@@ -454,6 +454,7 @@ const TIPS = {
   "trouble.sym.comms_drops": ["Checks the radio's connections, the battery, the laptop's link and its power saving.", "A link that drops for a moment is usually something loose or something sleeping.", null],
   "trouble.sym.after_event": ["Checks the robot radio still has the event's settings, the access point's power, and leftover addresses.", "An event's kiosk sets the robot radio for the event's network; at home it needs your own again.", null],
   "trouble.sym.brownout": ["Checks the drive current limit, the battery and CAN faults.", "Four drive motors at a high limit can sag the battery below what the robot controller (roboRIO or SystemCore) needs.", "voltage_sag"],
+  "trouble.sym.auto_first_run": ["Checks where the auto is built, PathPlanner's warmup, odometry reset, loop overruns and the gyro's start.", "The first path after a boot loads all of PathPlanner; if that happens as auto starts, the loop stalls just then.", null],
   "trouble.sym.auto_inaccurate": ["Checks PathPlanner's settings, odometry direction, wheel size, feedforward and slip.", "PathPlanner keeps its own copy of the robot; a wrong copy plans every path wrong.", "pathplanner_model"],
   "trouble.sym.twitchy": ["Checks max speed, stick shaping and drive kP.", "A straight-line stick is coarse at low speed; squaring it helps fine moves.", "deadband"],
   "trouble.sym.pod_jitter": ["Checks stick drift, encoder noise and steering kD.", "A stick resting slightly off center keeps sending tiny commands.", "stick_drift"],
