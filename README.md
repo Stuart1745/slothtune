@@ -67,6 +67,9 @@ py -3.12 -m slothtune gui --project Peashooter
 (`py -3.12 tools/slothtune gui` from the repository folder does the same.) The browser opens at
 `http://127.0.0.1:5806/`. [docs/SWERVE_TUNING_GUIDE.md](docs/SWERVE_TUNING_GUIDE.md) goes on from there.
 
+With a live robot, run the bring-up as a session: [docs/ROBOT_DAY.md](docs/ROBOT_DAY.md) (two networks at
+once, the steps in order, a record of the day).
+
 A robot project builds the Java library from source: its `build.gradle` adds
 `../common/slothtune/java` (and `../common/slothtune-photonvision/java`) as source folders.
 
