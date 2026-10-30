@@ -314,12 +314,14 @@ class BringupPlanTest(unittest.TestCase):
                  design_compare=[{"level": "error", "title": "Tower: CAN ID 18 in the design, 19 in the code", "why": ""}])
         self.assertEqual(jobs(SP.bringup(c))["code"], "attention")
 
-    def test_bringup_comes_first_only_once_started(self):
+    def test_bringup_comes_before_later_tools_only_once_started(self):
+        # The stages' order (stages.py): Config is the connect stage, Bring-up starts stage 2.
+        self.assertEqual(SP.CHAIN[:2], ["config", "bringup"])
         c = bctx()
-        self.assertIsNone(SP.with_order("config", c)["order"]["earlier"], "no design file: not a nag on an old robot")
+        self.assertIsNone(SP.with_order("motors", c)["order"]["earlier"], "no design file: not a nag on an old robot")
         c.update(design=design([dm("Tower", 18)]), design_check=[], design_compare=[])
-        self.assertEqual(SP.with_order("config", c)["order"]["earlier"]["tab"], "bringup")
-        self.assertEqual(SP.CHAIN[0], "bringup")
+        self.assertEqual(SP.with_order("motors", c)["order"]["earlier"]["tab"], "bringup")
+        self.assertIsNone(SP.with_order("config", c)["order"]["earlier"], "nothing comes before the first stage")
 
 
 class ServerTest(unittest.TestCase):

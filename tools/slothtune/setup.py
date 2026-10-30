@@ -25,6 +25,7 @@ Every job has a status:
 import os
 import time
 
+from . import stages
 from . import units as U
 
 STAMP = "%Y%m%d-%H%M%S"
@@ -517,8 +518,9 @@ def bringup(ctx):
 
 TOOLS = {"bringup": bringup, "calibrate": calibrate, "config": config, "motors": motors, "wiring": wiring,
          "controllers": controllers_plan}
-# The order a new robot goes through them (each one's "after" points at the next).
-CHAIN = ["bringup", "config", "motors", "wiring", "calibrate", "controllers"]
+# The order a new robot goes through them: the stages' (stages.py), so it can't disagree with the
+# top bar, the Day page or the Guide.
+CHAIN = stages.chain(TOOLS)
 
 
 def with_order(tab, ctx, plans=None):
@@ -538,7 +540,11 @@ def with_order(tab, ctx, plans=None):
         if n:
             earlier = {"tab": t, "count": n}
             break
-    plan["order"] = {"chain": CHAIN, "index": i, "earlier": earlier}
+    plan["order"] = {"chain": CHAIN, "index": i, "earlier": earlier, "stage": stages.stage_of_tool(tab)}
+    # Done here: the next tool is the stages' next, whatever the tool itself thought.
+    if plan.get("after") is not None:
+        nxt = stages.after(tab)
+        plan["after"] = dict(nxt["go"], label=nxt["label"]) if nxt else None
     return plan
 
 

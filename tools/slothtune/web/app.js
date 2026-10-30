@@ -64,11 +64,9 @@ const App = {
   },
   closeModal() { $("#modal").hidden = true; $("#modal-body").innerHTML = ""; },
 
-  show(tab) {
-    $$(".tabs button").forEach(b => {
-      b.classList.toggle("on", b.dataset.tab === tab);
-      if (b.dataset.tab === tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
-    });
+  /** Shows a tab. ``picked``: the bar button that asked for it, when one did. */
+  show(tab, picked) {
+    markBar(tab, picked);
     $$(".tab").forEach(s => s.classList.toggle("on", s.id === "tab-" + tab));
     try { localStorage.setItem("slothtune.tab", tab); } catch (e) { /* storage blocked */ }
     this.emit("tab", tab);
@@ -424,7 +422,62 @@ async function pollState() {
   setTimeout(pollState, 1000);
 }
 
-$$(".tabs button").forEach(b => b.onclick = () => App.show(b.dataset.tab));
+// ------------------------------------------------------------------ the stage bar
+// stages.py writes the bar: Day, the six stages a robot is brought up in (the open one shows its
+// tools), then Live and Runs, always there. A tool is a tab, or a "go" the how-to follows: a tab's
+// panel, a Guide step, the battery picker.
+function barGo(b) { try { return JSON.parse(b.dataset.go || "{}"); } catch (e) { return {}; } }
+/** The tab a bar button opens: its own, or its go's (a Guide step opens the Guide). */
+function barTab(b) {
+  if (b.dataset.tab) return b.dataset.tab;
+  const g = barGo(b);
+  return g.tab || ("guide" in g ? "guide" : null);
+}
+
+/** Opens the stage a tab belongs to and marks its tool. The open stage keeps a tab it has (Calibrate
+ * serves three); a Guide step opens its own stage; Live and Runs leave the stages as they are. */
+function markBar(tab, picked) {
+  const stages = $$(".tabs .stage");
+  const has = s => !!s && $$(".stage-tools button", s).some(b => barTab(b) === tab);
+  let open = $(".tabs .stage.open");
+  if (picked && picked.closest(".stage")) open = picked.closest(".stage");
+  else if (tab === "day") open = null;
+  else if (tab === "guide") {
+    const step = window.Guide && Guide.active ? Guide.active() : null;
+    open = stages.find(s => (s.dataset.guide || "").split(" ").includes(step)) || (has(open) ? open : stages.find(has)) || open;
+  } else if (!has(open)) open = stages.find(has) || open;
+  stages.forEach(s => {
+    s.classList.toggle("open", s === open);
+    $(".stage-b", s).setAttribute("aria-expanded", s === open ? "true" : "false");
+  });
+  const own = picked && barTab(picked) === tab ? picked
+    : (open && $$(".stage-tools button", open).find(b => barTab(b) === tab))
+      || $$(".tabs .day-b, .tabs .nav-util button").find(b => b.dataset.tab === tab) || null;
+  $$(".tabs .day-b, .tabs .stage-tools button, .tabs .nav-util button").forEach(b => {
+    b.classList.toggle("on", b === own);
+    if (b === own) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+}
+
+/** A stage's tool, pressed: the stage remembers it, and the page goes where it says. */
+function openTool(b) {
+  const s = b.closest(".stage");
+  try { localStorage.setItem("slothtune.stage." + s.dataset.stage, String($$(".stage-tools button", s).indexOf(b))); }
+  catch (e) { /* storage blocked */ }
+  if (b.dataset.tab) { App.show(b.dataset.tab, b); return; }
+  HowTo.go(barGo(b));
+  if (barTab(b)) markBar(barTab(b), b);
+}
+
+$$(".tabs .day-b, .tabs .nav-util button").forEach(b => b.onclick = () => App.show(b.dataset.tab, b));
+$$(".tabs .stage-tools button").forEach(b => b.onclick = () => openTool(b));
+// A stage, pressed: its tool used last, or its first.
+$$(".tabs .stage-b").forEach(b => b.onclick = () => {
+  const tools = $$(".stage-tools button", b.closest(".stage"));
+  let i = 0;
+  try { i = +(localStorage.getItem("slothtune.stage." + b.dataset.stageBtn) || 0); } catch (e) { /* storage blocked */ }
+  openTool(tools[i] || tools[0]);
+});
 // The header wraps on a narrow screen, so its height is measured: the test banner and the
 // Lessons drawer sit just under it, and ABORT is never covered.
 // The work area under them fills the rest of the screen (--work-h in style.css).
@@ -446,8 +499,8 @@ window.addEventListener("DOMContentLoaded", async () => {
   await refreshLint();
   pollState();
   pollLive();
-  let tab = "bringup";
-  try { tab = localStorage.getItem("slothtune.tab") || "bringup"; } catch (e) { /* storage blocked */ }
+  let tab = "day";
+  try { tab = localStorage.getItem("slothtune.tab") || "day"; } catch (e) { /* storage blocked */ }
   if (location.hash.length > 1) tab = location.hash.slice(1);
   App.show(tab);
 });

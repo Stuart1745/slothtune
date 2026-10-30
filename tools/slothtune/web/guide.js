@@ -163,13 +163,6 @@ const Guide = (() => {
         };
       } },
 
-    { id: "steer-blocks", env: "BLOCKS", learn: ["step_response", "kP", "kD", "dead_time", "saturation"], title: "Steering, on blocks", where: "On blocks",
-      why: "Get the steering loop stable and quick in the air first, where nothing fights it. It passes at 80 out of 100 here: the floor finishes the job.",
-      need: ["On blocks, robot enabled", "Someone holding the deadman for the whole run: the tester's joystick right bumper (port 1), or Hold to run on screen"],
-      todo: ["Open the tuner (Steering, Robot).", "Run, read the advice, press Try this, run again. Repeat until it scores 80 or more (the score is on the result, under the run's title).", "Do not save yet: the floor will change the numbers."],
-      tune: "steer",
-      status: () => graded("steer_step", "BLOCKS", 80) },
-
     { id: "geometry", env: "DISABLED", learn: ["wheel_size", "gear_ratio", "coast_mode"], title: "Measure the robot: module positions and wheel sizes", where: "On the floor, robot disabled",
       why: "Odometry turns wheel turns into distance with the wheel size, and robot turns into module speeds with the module positions. Measured once and then trusted for everything after - the feedforward's kV is in volts per unit of wheel speed, so the wheel size must be right before it is measured.",
       need: ["A tape measure", "10 ft of straight floor", "Robot disabled"],
@@ -181,6 +174,13 @@ const Guide = (() => {
         $("#g-geo-done", box).onclick = async () => { if (await mark({ geometry: progress.geometry === "done" ? "" : "done" })) paint(); };
       },
       status: () => progress.geometry === "done" || ["cal_positions", "cal_wheels"].every(k => (progress[k] || {}).result === "pass") ? "done" : "todo" },
+
+    { id: "steer-blocks", env: "BLOCKS", learn: ["step_response", "kP", "kD", "dead_time", "saturation"], title: "Steering, on blocks", where: "On blocks",
+      why: "Get the steering loop stable and quick in the air first, where nothing fights it. It passes at 80 out of 100 here: the floor finishes the job.",
+      need: ["On blocks, robot enabled", "Someone holding the deadman for the whole run: the tester's joystick right bumper (port 1), or Hold to run on screen"],
+      todo: ["Open the tuner (Steering, Robot).", "Run, read the advice, press Try this, run again. Repeat until it scores 80 or more (the score is on the result, under the run's title).", "Do not save yet: the floor will change the numbers."],
+      tune: "steer",
+      status: () => graded("steer_step", "BLOCKS", 80) },
 
     { id: "steer-floor", env: "FIELD", learn: ["carpet_scrub", "steady_state_error", "kI", "iZone", "what_if"], title: "Steering, on the floor", where: "On the floor (the robot does not drive)",
       why: "Carpet holds a wheel still until the loop pushes hard enough. Gains that look perfect on blocks usually leave each wheel a few degrees short on carpet - and that is sideways drift.",
@@ -262,8 +262,9 @@ const Guide = (() => {
 
   const STATE_WORD = { done: "✓ Done", attention: "Needs a look", locked: "Locked", optional: "Optional" };
   // Where the robot is for each step: the rail's group headings.
-  const PLACE = { connect: "Laptop", health: "Robot disabled", hand: "Robot disabled", offsets: "Robot disabled",
-    directions: "On blocks", "steer-blocks": "On blocks", profile: "Finish", commit: "Finish" };
+  // Each step's stage, as the top bar has them (stages.py writes each stage's Guide steps there).
+  const STAGE = {};
+  $$(".tabs .stage").forEach(s => (s.dataset.guide || "").split(" ").filter(Boolean).forEach(id => { STAGE[id] = s.dataset.label; }));
   const SAFETY = {
     FIELD: "the robot moves. Bumpers on before it goes on the floor. Clear the space, set On the floor with real measurements, and give the deadman to someone watching the robot. Disable it before anyone walks up to it; enable only when everyone is clear.",
     BLOCKS: "the wheels spin while the deadman is held, starting with a short kick that checks they are off the floor. All four must be clear of the floor, and hands, hair and cables clear of every wheel. Disable before anyone touches a wheel.",
@@ -336,10 +337,10 @@ const Guide = (() => {
     const idx = Math.max(0, STEPS.findIndex(s => s.id === active));
     const step = STEPS[idx];
     const st = step.status(), next = STEPS[idx + 1];
-    // The steps in a rail, grouped by where the robot is: one line each, the open one says more.
+    // The steps in a rail, grouped by stage: one line each, the open one says more.
     let place = null;
     const rail = STEPS.map((s, i) => {
-      const ss = s.status(), p = PLACE[s.id] || "On the floor";
+      const ss = s.status(), p = STAGE[s.id] || "";
       const head = p !== place ? `${place === null ? "" : "</ol>"}<h3 class="rail-group">${p}</h3><ol class="rail">` : "";
       place = p;
       return head + `<li><button class="rail-item ${s.id === step.id ? "on" : ""} ${ss}" data-s="${s.id}" data-tip="guide.step.${s.id}" data-quiet ${s.id === step.id ? `aria-current="step"` : ""}>
@@ -410,5 +411,5 @@ const Guide = (() => {
   App.on("state", () => { if (root.classList.contains("on")) paintWhere(); });
   App.on("live", () => { if (root.classList.contains("on")) paintWhere(); });
 
-  return { refresh, firstOrderDone, go };
+  return { refresh, firstOrderDone, go, active: () => active };
 })();
