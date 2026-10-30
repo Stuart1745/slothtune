@@ -125,8 +125,11 @@ wheel; the robot's real top speed on carpet is lower, and the straight-line test
 to the steering gear: 46.42:1 exactly (9424:203).
 
 **Absolute encoder.** A Through Bore Encoder turned 1:1 by the steering gear, wired to the
-steering SPARK MAX's data port through the Absolute Encoder Adapter. V1 is 10-bit (about 0.35°),
-V2 12-bit (±0.5°).
+steering SPARK MAX's data port through the Absolute Encoder Adapter. The team's are **V2s**
+(REV-11-3174): 12-bit (about 0.09°), factory-calibrated to ±0.5°, its absolute pulse 3.9 to 998 µs of
+each 1,000 µs. V1 (REV-11-1271, discontinued) is 10-bit (about 0.35°), 1 to 1024 µs of 1,025. REVLib
+2026 has a setting for each (`AbsoluteEncoderConfig.Presets.REV_ThroughBoreEncoderV2`); a V2 read
+with V1's pulse widths is off by up to about 1.4°.
 
 **Zeroing (REV's way).** In REV Hardware Client: Utilities, Absolute Encoder; fit the Calibration
 Tool lip-side to the module with the bevel gear at the orange dot, then Set Zero Offset. The Guide

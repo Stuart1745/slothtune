@@ -625,7 +625,11 @@ SPEED_DELAY_MIN_S = 0.005  # no SPARK speed reading is quicker than this: a spee
 # So the tool sets the SPARK's kS to 0 in plain Position (decision 79; systems.MODE_ZERO).
 MODE_FF = {"Position": ("kG",), "MAXMotionPosition": ("kS", "kV", "kA", "kG"),
            "Velocity": ("kS", "kV"), "MAXMotionVelocity": ("kS", "kV", "kA")}
-MODE_SP_PERIOD = {"Position": 0.02, "Velocity": 0.02, "MAXMotionPosition": 0.01}
+# Position and Velocity: the roboRIO's 20 ms loop sends each setpoint (not a SPARK figure).
+# MAXMotionVelocity: REV publishes no period for it (its docs, REVLib 2026.0.5's sources and the
+# 25.0-26.1 firmware notes were read, 2026-10-30); assumed to step like MAXMotion position. The
+# MAXMotionSetpointVelocity status signal (REVLib 2026.0.0), logged fast, would measure it.
+MODE_SP_PERIOD = {"Position": 0.02, "Velocity": 0.02, "MAXMotionPosition": 0.01, "MAXMotionVelocity": 0.01}
 
 
 IZONE_FRACTION = 0.1   # a speed loop's integral counts within this fraction of its speed
