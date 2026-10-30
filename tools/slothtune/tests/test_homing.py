@@ -40,5 +40,28 @@ class HomeReportTest(unittest.TestCase):
         self.assertTrue(C.STATUS_DEADMAN_CONTROLLER.endswith("/Status/DeadmanController"))
 
 
+class LimitsAgreementTest(unittest.TestCase):
+    """Limits by hand also compare the code's reading with its motor's own encoder."""
+
+    def doc(self, r):
+        return {"test": "system_limits", "meta": {"min": 0.0, "max": 18.0, "sensor_r": r},
+                "notes": ["system: Intake pivot (PIVOT, rot)"]}
+
+    def test_readings_that_move_together_agree(self):
+        f = systems.limits_report(self.doc(-0.999))["findings"]
+        self.assertEqual([x["level"] for x in f], ["ok", "ok"])
+        self.assertIn("agree", f[1]["title"])
+
+    def test_a_slipping_belt_is_a_warning(self):
+        f = systems.limits_report(self.doc(0.81))["findings"]
+        self.assertEqual(f[1]["level"], "warn")
+        self.assertIn("slipping", f[1]["why"])
+
+    def test_no_second_reading_says_nothing_about_it(self):
+        doc = self.doc(0.9)
+        del doc["meta"]["sensor_r"]
+        self.assertEqual(len(systems.limits_report(doc)["findings"]), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

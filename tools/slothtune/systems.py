@@ -556,6 +556,16 @@ def limits_report(doc):
         summary = f"{name}: {lo * f_said:.4g} to {hi * f_said:.4g} {said}."
         F.append(advisor.finding("ok", f"Limits {lo * f_said:.4g} to {hi * f_said:.4g} {said}",
                                  "Held for this session; save them so the robot keeps them after a restart."))
+        r = meta.get("sensor_r")
+        if isinstance(r, (int, float)):
+            if abs(r) < 0.98:
+                F.append(advisor.finding("warn", "Its reading and its motor's own encoder didn't move together",
+                                         f"r {abs(r):.3f}, where 1 is a straight line: a belt or gear slipping, a loose "
+                                         "magnet or set screw, or the code reading a different encoder. Find it before "
+                                         "any test moves it."))
+            else:
+                F.append(advisor.finding("ok", "Its reading and its motor's own encoder agree",
+                                         f"They moved together as it was moved by hand (r {abs(r):.3f})."))
     return {"test": "system_limits", "env": doc.get("env", ""), "summary": summary, "findings": F, "targets": [],
             "score": None, "next": None, "modules": {}, "limits": {"min": lo, "max": hi, "units": units, "name": name}}
 

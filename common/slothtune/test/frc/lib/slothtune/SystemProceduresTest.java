@@ -563,4 +563,60 @@ class SystemProceduresTest {
     proc.end(c, true);
     assertFalse(s.homed);
   }
+
+  // ---------------------------------------------------------------- limits by hand: the two readings agree
+  /** Moves it through {@code path} by hand while its motor's own encoder reads {@code encoder(pos)}. */
+  TestContext movedByHand(Pivot p, TunableSystem s, java.util.function.DoubleUnaryOperator encoder, double[] path) {
+    SystemLimitsProcedure proc = new SystemLimitsProcedure();
+    TestContext c = ctx(s, new String[] {"system"}, new double[] {0});
+    proc.start(c);
+    for (double x : path) {
+      p.pos = x;
+      motor.feedbackPos = encoder.applyAsDouble(x);
+      proc.execute(c, 1);
+    }
+    proc.requestStop();
+    proc.execute(c, 2);
+    proc.end(c, false);
+    return c;
+  }
+
+  static double[] sweep() {
+    double[] path = new double[40];
+    for (int i = 0; i < path.length; i++) {
+      path[i] = i < 20 ? i : 39 - i;  // up to 19 and back
+    }
+    return path;
+  }
+
+  @Test
+  void movedByHandItsReadingAndItsMotorsEncoderAgree() {
+    Pivot p = new Pivot();
+    TunableSystem s = p.system();
+    TestContext c = movedByHand(p, s, x -> -3 * x + 7, sweep());  // geared, other units, the other way: still a line
+    assertEquals(1.0, Math.abs(c.meta().get("sensor_r")), 1e-9);
+    assertEquals(-3.0, c.meta().get("sensor_ratio"), 1e-9);
+    assertFalse(c.notes().stream().anyMatch(n -> n.contains("didn't move together")), c.notes().toString());
+  }
+
+  @Test
+  void aSlippingBeltShowsAsTheTwoReadingsDisagreeing() {
+    Pivot p = new Pivot();
+    TunableSystem s = p.system();
+    // The belt skips on the way back: the motor's encoder stops following past halfway.
+    double[] path = sweep();
+    SystemLimitsProcedure proc = new SystemLimitsProcedure();
+    TestContext c = ctx(s, new String[] {"system"}, new double[] {0});
+    proc.start(c);
+    for (int i = 0; i < path.length; i++) {
+      p.pos = path[i];
+      motor.feedbackPos = i < 30 ? path[i] : path[29];
+      proc.execute(c, 1);
+    }
+    proc.requestStop();
+    proc.execute(c, 2);
+    proc.end(c, false);
+    assertTrue(Math.abs(c.meta().get("sensor_r")) < SystemLimitsProcedure.AGREE_R, c.meta().toString());
+    assertTrue(c.notes().stream().anyMatch(n -> n.contains("didn't move together")), c.notes().toString());
+  }
 }
