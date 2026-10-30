@@ -273,6 +273,7 @@ def c_controllers(ctx):
 
     with ctx.link() as lk:
         live = lk.motors()["motors"]
+        enc = lk.live().get("abs_encoder") or []
     findings = motorinv.table(ctx.project_obj(), live)["findings"]
     missing = [m["name"] for m in live if m.get("present") != 1]
     flaky = [f"{m['name']} ({m.get('dropouts') or 0:.0f} dropouts, {m.get('resets') or 0:.0f} resets)" for m in live
@@ -284,10 +285,14 @@ def c_controllers(ctx):
         details.insert(0, "Dropped off CAN or reset since boot: " + ", ".join(flaky) + ". Wiggle-test their CAN and power.")
     if missing:
         details.insert(0, "Not answering on CAN: " + ", ".join(missing))
+    # Each steering Through Bore's version, as the robot code told it from the pulse period.
+    details += [f"Absolute encoder {i + 1}: {e}" for i, e in enumerate(enc) if e]
+    # No pulses, or a setting that didn't take: worth a person's look, though every controller answers.
+    enc_bad = [e for e in enc if any(w in e for w in ("no pulses", "failed", "didn't take", "never sent"))]
     firmware = sorted({m.get("firmware") for m in live if m.get("firmware")})
     summary = f"{len(live) - len(missing)} of {len(live)} controllers answer" + (
         f"; firmware {', '.join(firmware)}" if firmware else "; no firmware reported (the simulator has none)" if ctx.sim else "")
-    verdict = "fail" if (errs or missing) else "warn" if (warns or flaky) else "pass"
+    verdict = "fail" if (errs or missing) else "warn" if (warns or flaky or enc_bad) else "pass"
     return _r(verdict, summary, details,
               evidence={"rows": [{k: m.get(k) for k in ("name", "can_id", "controller", "firmware", "present")} for m in live]})
 
@@ -364,6 +369,11 @@ def c_offsets(ctx):
     details = [f"{n}: {offs[n]['old']:.2f} -> {offs[n]['new']:.2f} deg" for n in offs]
     if not big:
         return _r("pass", "Every module reads straight within 1 deg: the offsets are right.", details, files)
+    with ctx.link() as lk:
+        enc = lk.live().get("abs_encoder") or []
+    if any("setting applied" in e for e in enc):
+        details.append("The robot code matched each Through Bore's setting at boot: offsets taken before that "
+                       "move by up to about 1 deg, so take them again once.")
     return _r("person", f"{len(big)} offset(s) would change by more than 1 deg", details, files,
               then=f"If the wheels really were straight: slothtune offsets {doc['run_file']} --yes, then redeploy,"
                    " and run this step again.")

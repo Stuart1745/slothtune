@@ -100,6 +100,8 @@ LIVE_DRIVE_TEMP_C = LIVE + "DriveTempC"
 LIVE_STEER_TEMP_C = LIVE + "SteerTempC"
 LIVE_FAULTS = LIVE + "Faults"
 LIVE_ABS_READ_ISSUE = LIVE + "AbsoluteReadIssue"
+# Each module's steering absolute encoder: its Through Bore version and setting (ThroughBore.java).
+LIVE_ABS_ENCODER = LIVE + "AbsEncoder"
 LIVE_HEADING_DEG = LIVE + "HeadingDeg"
 LIVE_ACCEL = LIVE + "AccelMps2"
 LIVE_GYRO = LIVE + "Gyro"

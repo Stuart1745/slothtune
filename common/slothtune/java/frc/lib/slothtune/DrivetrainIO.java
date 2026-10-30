@@ -133,6 +133,17 @@ public interface DrivetrainIO {
   /** True when the last absolute encoder read failed and YAGSL fell back to the motor encoder. */
   boolean absoluteReadIssue(int module);
 
+  /**
+   * One loop of telling each steering absolute encoder's version and applying its setting
+   * (ThroughBore): it writes to a controller only while {@code disabled}.
+   */
+  default void checkSteerAbsEncoders(boolean disabled, double nowS) {}
+
+  /** What that found for one module, for the laptop; empty where there is nothing to tell. */
+  default String steerAbsEncoder(int module) {
+    return "";
+  }
+
   // ------------------------------------------------------------------ chassis reads
   /** Heading as odometry uses it, degrees, counter-clockwise positive. Unwrapped is not required. */
   double headingDeg();

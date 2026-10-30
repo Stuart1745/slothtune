@@ -9,7 +9,9 @@ import com.revrobotics.REVLibError;
 import com.revrobotics.ResetMode;
 import com.revrobotics.spark.SparkBase;
 import com.revrobotics.spark.SparkFlex;
+import com.revrobotics.spark.SparkLowLevel;
 import com.revrobotics.spark.SparkMax;
+import com.revrobotics.spark.config.AbsoluteEncoderConfig;
 import com.revrobotics.spark.config.SparkBaseConfig;
 import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
 import com.revrobotics.spark.config.SparkFlexConfig;
@@ -264,6 +266,73 @@ public final class YagslDrivetrainIO implements DrivetrainIO {
   @Override
   public boolean absoluteReadIssue(int m) {
     return !sim && modules[m].getAbsoluteEncoderReadIssue();
+  }
+
+  /** Each module's Through Bore check; null where the steering SPARK MAX doesn't read its own data port. */
+  private ThroughBore.Detector[] absDetectors;
+
+  @Override
+  public void checkSteerAbsEncoders(boolean disabled, double nowS) {
+    if (sim) {
+      return;
+    }
+    if (absDetectors == null) {
+      absDetectors = new ThroughBore.Detector[modules.length];
+      for (int m = 0; m < modules.length; m++) {
+        // YAGSL's "attached" encoder: the SPARK MAX's own absolute input, the one with the period.
+        if (spark(modules[m].getAngleMotor()) instanceof SparkMax max
+            && modules[m].getAbsoluteEncoder() instanceof swervelib.encoders.SparkMaxEncoderSwerve) {
+          absDetectors[m] = new ThroughBore.Detector(throughBorePort(max));
+        }
+      }
+    }
+    for (ThroughBore.Detector d : absDetectors) {
+      if (d != null) {
+        d.step(disabled, nowS);
+      }
+    }
+  }
+
+  @Override
+  public String steerAbsEncoder(int m) {
+    ThroughBore.Detector d = absDetectors == null ? null : absDetectors[m];
+    return d == null ? "" : d.note();
+  }
+
+  /** A SPARK MAX's absolute input for ThroughBore: its status frame 6, and settings not saved. */
+  private static ThroughBore.Port throughBorePort(SparkMax max) {
+    return new ThroughBore.Port() {
+      @Override
+      public double periodUs() {
+        SparkLowLevel.PeriodicStatus6 s6 = max.getPeriodicStatus6();
+        return s6 == null ? Double.NaN : s6.dutyCyclePeriod;
+      }
+
+      @Override
+      public boolean noSignal() {
+        SparkLowLevel.PeriodicStatus6 s6 = max.getPeriodicStatus6();
+        return s6 != null && s6.dutyCycleNoSignal;
+      }
+
+      @Override
+      public boolean sendPeriod(boolean on) {
+        SparkMaxConfig cfg = new SparkMaxConfig();
+        cfg.signals.dutyCyclePeriodAlwaysOn(on);
+        return max.configure(cfg, ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters)
+            == REVLibError.kOk;
+      }
+
+      @Override
+      public boolean apply(ThroughBore.Version v) {
+        SparkMaxConfig cfg = new SparkMaxConfig();
+        cfg.absoluteEncoder.apply(v == ThroughBore.Version.V2
+            ? AbsoluteEncoderConfig.Presets.REV_ThroughBoreEncoderV2
+            : AbsoluteEncoderConfig.Presets.REV_ThroughBoreEncoder);
+        cfg.signals.dutyCyclePeriodAlwaysOn(false);
+        return max.configure(cfg, ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters)
+            == REVLibError.kOk;
+      }
+    };
   }
 
   @Override

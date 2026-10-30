@@ -455,6 +455,8 @@ const TIPS = {
   "live.speedrow": ["Measured wheel speed and the speed it was told.", "A big gap with the motor flat out means it can't go faster, not that it's mistuned.", "saturation"],
   "live.current": ["Current in the drive and steering motors right now.", "Current makes push, and heat; the current limit caps both.", "current_limit"],
   "live.temp": ["Each motor's temperature sensor.", "It lags the windings by tens of seconds, so the heat estimate on the Motors tab is the faster warning.", "heat_estimate"],
+  "live.absenc": ["Each steering absolute encoder, as the robot code told it: a Through Bore V1 or V2, from how often it pulses.",
+    "The code applies the matching REVLib setting at every boot; read with the other's, a V2 is off by up to about 1.4°.", "encoder_magnetic"],
   "live.faults": ["Faults the motor controller reports for this module.", "\"sensor\" points at the encoder cable; CAN faults point at the wiring chain.", "can_bus"],
   "live.trouble": ["Opens the matching problem in Troubleshoot with its checks started.", "The tool answers what it can already see.", null],
   "live.startup": ["The settings the robot loaded from its files when its code started.", "A file change counts only after a redeploy; check here that yours loaded.", "redeploy"],

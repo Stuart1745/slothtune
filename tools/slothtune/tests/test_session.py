@@ -207,6 +207,18 @@ class VerdictTest(unittest.TestCase):
             self.assertEqual(r["verdict"], "fail")
             self.assertIn("Shooter", r["details"][0])
 
+    def test_each_through_bore_is_listed_and_a_dead_one_warns(self):
+        rows = [{"name": "frontleft steer", "present": 1.0, "firmware": "26.1.5", "dropouts": 0, "resets": 0}]
+        good = ["Through Bore V2 (a pulse every 1000 us): V2 setting applied", "", "", ""]
+        with mock.patch("slothtune.motorinv.table", return_value={"findings": []}), \
+                mock.patch.object(FakeCtx, "project_obj", lambda self: None, create=True):
+            r = S.c_controllers(FakeCtx(link=FakeLink(motors=rows, live={"abs_encoder": good})))
+            self.assertEqual(r["verdict"], "pass")
+            self.assertIn("Absolute encoder 1: Through Bore V2", r["details"][0])
+            dead = ["no pulses at the absolute encoder input: check its cable"]
+            r = S.c_controllers(FakeCtx(link=FakeLink(motors=rows, live={"abs_encoder": dead})))
+            self.assertEqual(r["verdict"], "warn")
+
     def test_firmware_for_2027_fails_the_controllers_step(self):
         rows = [{"name": "frontleft drive", "present": 1.0, "firmware": "27.0.0"}]
         with mock.patch("slothtune.motorinv.table", return_value={"findings": [
@@ -255,6 +267,11 @@ class VerdictTest(unittest.TestCase):
         r = S.c_offsets(FakeCtx({**run, "offsets": big}))
         self.assertEqual(r["verdict"], "person")
         self.assertIn("--yes", r["then"])
+        self.assertFalse(any("Through Bore" in d for d in r["details"]))
+        # The robot code just matched a Through Bore's setting: that is why the offsets moved.
+        applied = FakeLink(live={"abs_encoder": ["Through Bore V2 (a pulse every 1000 us): V2 setting applied"]})
+        r = S.c_offsets(FakeCtx({**run, "offsets": big}, link=applied))
+        self.assertIn("take them again once", r["details"][-1])
 
     def test_tests_on_blocks_need_a_persons_word(self):
         with self.assertRaises(S.SessionError):
