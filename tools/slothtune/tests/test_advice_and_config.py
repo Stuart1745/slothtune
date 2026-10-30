@@ -19,8 +19,10 @@ PEA = os.path.join(ROBOTS, "Peashooter")
 
 class AdvisorConvergesTest(unittest.TestCase):
     def test_steering_from_black_team_gains_on_carpet(self):
+        # With no ramp: the robots' 0.25 s is kept as it is (test_weight_and_ramp), and the practice
+        # pod cannot meet both carpet targets under it.
         h = rehearse.rehearse("steer", {"Steer/kP": 0.01, "Steer/kI": 0, "Steer/kD": 0.001,
-                                        "Steer/IZone": 0, "Steer/RampS": 0.25}, surface="floor")
+                                        "Steer/IZone": 0, "Steer/RampS": 0.0}, surface="floor")
         self.assertEqual(h[-1]["score"], 100, h[-1])
         # Each step is held to double or half (the agent's rule), so a far-off start takes a few more rounds.
         self.assertLessEqual(len(h), 10, "took too many rounds")
@@ -63,17 +65,20 @@ class LintRealRobotsTest(unittest.TestCase):
     @needs_robots
     def test_black_team(self):
         ids = self.ids(BLACK)
-        for expected in ("drive_inversion_mixed", "offsets_duplicate", "steer_ramp",
+        for expected in ("drive_inversion_mixed", "offsets_duplicate",
                          "drive_current_over_traction", "imu_spi_2027"):
             self.assertIn(expected, ids)
+        # Its 0.25 s steering ramp is the steadiest found on it: nothing to flag.
+        self.assertFalse({"steer_ramp", "steer_ramp_low"} & ids)
         self.assertNotIn("max_speed_unreal", ids)
 
     @needs_robots
     def test_peashooter(self):
         ids = self.ids(PEA)
         # PathPlanner's robot model was made to match on this branch; "Shoot B" stays unregistered.
-        for expected in ("pathplanner_names", "pathplanner_defaults", "drive_p_hot", "steer_ramp"):
+        for expected in ("pathplanner_names", "pathplanner_defaults", "drive_p_hot"):
             self.assertIn(expected, ids)
+        self.assertFalse({"steer_ramp", "steer_ramp_low"} & ids)
         self.assertNotIn("drive_inversion_mixed", ids)
         self.assertNotIn("max_speed_unreal", ids, "fixed: createSwerveDrive(MAX_SPEED = 3.9)")
 

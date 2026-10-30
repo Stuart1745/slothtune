@@ -292,16 +292,23 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT):
 
     floor = env in ("FIELD", "") or result.get("practice_surface") == "floor"
     sse_limit = STEER_TARGETS["small_sse_deg"] if floor else 0.5
-
-    if have_gains and ramp > 0.02 and (worst["os"] > 5 or worst["osc"] >= 1
-                                       or nz(worst["rise"]) > STEER_TARGETS["large_rise_s"]):
+    if have_gains and abs(ramp - revspecs.STEER_RAMP_S) <= 0.02 and nz(worst["rise"]) > STEER_TARGETS["large_rise_s"]:
         F.append(finding(
-            "warn", f"Steering ramp rate is {ramp:.2f} s: take it to 0",
+            "info", f"The {ramp:.2f} s steering ramp is part of this lag",
+            "It is what steadied our robots' steering (lower jittered), the best found so far, not a "
+            "rule. With these gains a lower ramp may hold steady and line up faster: try it live, "
+            "watch for jitter, and keep it only if the wheels stay steady."))
+
+    team_ramp = revspecs.STEER_RAMP_S
+    if have_gains and ramp > team_ramp + 0.02 and (worst["os"] > 5 or worst["osc"] >= 1
+                                                   or nz(worst["rise"]) > STEER_TARGETS["large_rise_s"]):
+        F.append(finding(
+            "warn", f"Steering ramp rate is {ramp:.2f} s: take it to {team_ramp:g}",
             "YAGSL applies the ramp rate to the closed loop too, so every steering correction is "
-            "slew-limited. That is pure added lag in a position loop: it slows the response and, "
-            "with any real kP, makes it overshoot. The current limit already protects the NEO 550. "
-            "Change only this, then run the same test again.",
-            gains_action(Steer__RampS=0.0)))
+            "slew-limited. That is added lag in a position loop: it slows the response and, with any "
+            f"real kP, makes it overshoot. Our robots run {team_ramp:g} s, the steadiest found so far "
+            "(lower jittered). Change only this, then run the same test again.",
+            gains_action(Steer__RampS=team_ramp)))
     elif worst["osc"] >= 2 or worst["os"] > 15:
         if have_gains and kD < 3 * kP:
             new_kd = min(2.0, max(kP * 5, kD * 2 if kD > 0 else kP * 5))
@@ -1263,9 +1270,10 @@ def health_report(result):
                 "Field-relative driving inherits this. Keep the robot still for the first few "
                 "seconds after power-on while the gyro calibrates."))
     bus = A.mean(ch.get("vbus", []))
-    if A.finite(bus) and bus < 12.2:
-        F.append(finding("info", f"Battery at rest {bus:.1f} V",
-                         "Below about 12.3 V at rest a battery is tired; tuning numbers move with it."))
+    if A.finite(bus) and bus < battery.REST_LOW_V:
+        F.append(finding("info", f"Battery at rest {bus:.2f} V",
+                         f"Under {battery.REST_LOW_V} V at rest, swap it and charge it: tuning numbers "
+                         "move with the battery."))
     report["targets"] = [_grade("encoder noise at rest (deg)", worst_noise, 0.3),
                          _grade("motor vs absolute (deg)", worst_gap, 2.0)]
     if long_enough:
@@ -1723,7 +1731,8 @@ def spin_ff_report(result, history=None, mass_kg=None, mass_source="", moi_estim
     if mass_kg is None:
         report["summary"] = f"Angular kA {kA_ang:.3f}; the MOI needs the robot's mass."
         F.append(finding("warn", "Weigh the robot to get its moment of inertia",
-                         "Put robotMassKg (with bumpers and battery) in slothtune.json, then re-open this run."))
+                         "Save its weight in the Calibrate tab (the inspection weight plus bumpers and battery), "
+                         "then re-open this run."))
         return _finish(report)
     moi = mass_kg * r * kA_ang / kA_lin
     report["measured"]["moi_kg_m2"] = moi
@@ -1742,9 +1751,9 @@ def spin_ff_report(result, history=None, mass_kg=None, mass_source="", moi_estim
         # The moment of inertia scales with the mass it was worked out from: a guessed mass gives a
         # guessed MOI, and saving it would put a guess into every auto PathPlanner plans.
         F.append(finding("warn", f"Moment of inertia: {U.inertia(moi)}{est}, from an assumed {U.mass(mass_kg)}",
-                         "It scales with the mass, and nobody has weighed the robot yet. Weigh it with "
-                         "bumpers and battery (Calibrate tab), save the mass, then re-open this run to "
-                         "save the moment of inertia."))
+                         "It scales with the mass, and nobody has weighed the robot yet. Save its weight in "
+                         "the Calibrate tab (the inspection weight plus bumpers and battery), then "
+                         "re-open this run to save the moment of inertia."))
         return _finish(report)
     F.append(finding("warn",
                      f"Moment of inertia: {U.inertia(moi)}{est}",

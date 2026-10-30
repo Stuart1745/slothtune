@@ -61,12 +61,12 @@ class SteerTest(unittest.TestCase):
 
 class SharedTest(unittest.TestCase):
     def test_a_shared_setting_every_pod_asks_for_is_changed_once(self):
-        g = spread(dict(STEER, **{"Steer/RampS": 0.25}), "Steer", [0.01] * 4)
+        g = spread(dict(STEER, **{"Steer/RampS": 0.5}), "Steer", [0.01] * 4)
         r = A.PracticeRunner(g, surface="blocks")
         _, res = tune(r, "steer")
-        # Made for every pod at once, a halving at a time like any other change.
-        self.assertLess(r.gains()["Steer/RampS"], 0.25)
-        self.assertGreaterEqual(r.gains()["Steer/RampS"], 0.25 / 2 ** len(res["notes"]) - 1e-12)
+        # Made for every pod at once, and never below the 0.25 s our robots run.
+        self.assertLess(r.gains()["Steer/RampS"], 0.5)
+        self.assertGreaterEqual(r.gains()["Steer/RampS"], 0.25 - 1e-12)
         self.assertTrue(res["notes"])
         self.assertTrue(all("every pod asked for the same shared change" in n for n in res["notes"]))
         self.assertTrue(all(p["status"] in ("done", "stopped") for p in res["pods"]))

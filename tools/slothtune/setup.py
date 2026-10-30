@@ -160,7 +160,7 @@ def calibrate(ctx):
         jobs.append(_job("moi", "5. Mass and moment of inertia", "done", f"{U.mass(mass)}, {U.inertia(moi)}.",
                          go={"tab": "calibrate", "panel": "cal-moi"}))
     elif not mass:
-        jobs.append(_job("moi", "5. Mass and moment of inertia", "todo", "Weigh the robot with bumpers and battery.",
+        jobs.append(_job("moi", "5. Mass and moment of inertia", "todo", "Save its weight: the inspection weight plus bumpers and battery.",
                          go={"tab": "calibrate", "panel": "cal-moi"}))
     elif _runs(ctx, "drive_ff", "FIELD"):
         jobs.append(_job("moi", "5. Mass and moment of inertia", "todo", f"Weighed ({U.mass(mass)}); now spin and measure.",

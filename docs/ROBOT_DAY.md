@@ -20,7 +20,7 @@ itself as much as the robot.
    (`tools/use_this_library.gradle`); no file in the team repo changes. That library has homing, the
    deadman's port 1 check and the robot's own module checks. The session's `link` step fails until
    it is deployed. (`robot build`, `robot test` and `robot sim --headless` work the same way.)
-3. Charge the batteries: 12.4 V or more at rest.
+3. Charge the batteries: 12.5 V or more at rest (12.7 V is fully charged).
 4. Driver Station: the driver's controller at **port 0**, the deadman's controller at **port 1**
    (USB tab; drag to reorder).
 5. Bring blocks that hold the wheels off the floor, a straight-edge, a tape measure and painter's tape.
@@ -76,7 +76,7 @@ and every run is in `tools/slothtune/runs/`. Neither is committed.
 | 2. Bring-up | controllers, can, health, hand-wheels, hand-steer, hand-gyro, offsets, directions, joysticks, pdh | Disabled; directions and pdh on blocks |
 | 3. Tuning | steer-blocks, steer-floor, slip, ff, drive, systems | Blocks, then the floor |
 | 4. Testing | spin, straight, maneuver, sticks | The floor, room to drive |
-| 5. A field or competition | pathplanner, vision, venue | The field |
+| 5. A field or competition | weight, pathplanner, vision, venue | The field |
 | 6. Troubleshooting | watch, fault-encoder, fault-controller, fault-deadman, fault-link, diagnose | Disabled; fault-deadman on blocks |
 
 ## Safety
@@ -88,3 +88,6 @@ and every run is in `tools/slothtune/runs/`. Neither is committed.
   Keep a hand near the keyboard whenever it is enabled.
 - On blocks, check the wheels are clear of the blocks and of hands before enabling.
 - On the floor: bumpers on, the clear floor measured and told to the robot, people out of the space.
+- **On your own**, one person enables, holds the deadman and watches. Set the laptop where you can
+  reach Enter and the space bar with the deadman controller in your hand; letting go of the deadman
+  stops a test. Disable before you touch the robot, and never reach into it while it is enabled.

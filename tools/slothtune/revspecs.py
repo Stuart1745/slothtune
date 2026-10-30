@@ -83,6 +83,10 @@ MIN_SEASON_FIRMWARE = 26
 # Firmware 27.0.0 (Oct 29, 2026, for REVLib 2027) removes the position and velocity conversion factors,
 # which YAGSL 2026 sets on every module: positions come back in rotations and speeds per minute.
 MAX_SEASON_FIRMWARE = 26
+# Team practice, not a REV spec: the steering ramp both robots run, the steadiest found so far
+# (lower made their steering jitter; Stuart, 2026-10-30). Not proven best: the tool flags more
+# than this as lag, and notes less as worth watching for jitter.
+STEER_RAMP_S = 0.25
 REVLIB = {"2026": "2026.0.5", "2027": "2027.0.0-alpha-8"}
 
 

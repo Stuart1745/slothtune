@@ -36,7 +36,7 @@ class SpinFfTest(unittest.TestCase):
         self.assertNotIn("moi_kg_m2", r["measured"])
 
     def test_an_assumed_mass_is_called_out_and_never_saved(self):
-        r = report(source="assumed (set robotMassKg in slothtune.json)")
+        r = report(source="assumed: nobody has saved its weight yet")
         moi = next(f for f in r["findings"] if f["title"].startswith("Moment of inertia"))
         self.assertIn("from an assumed 121 lb", moi["title"])   # 55 kg
         self.assertNotIn("action", moi, "a guessed mass gives a guessed MOI: weigh first")

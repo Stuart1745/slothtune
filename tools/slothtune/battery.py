@@ -37,9 +37,10 @@ BROWNOUT_V = 6.8
 # the battery alone at 1 kHz (what a battery tester reads), so a healthy one reads a few more here.
 GOOD_MAX_OHM = 0.020
 PRACTICE_MAX_OHM = 0.028
-# Resting voltage (an hour off the charger, nothing drawing): the usual AGM figures.
+# Resting voltage (an hour off the charger, nothing drawing): 12.7 V is a charged AGM. Under
+# 12.5 V, WPILib says swap it and charge it before a match; the tool uses that line everywhere.
 REST_FULL_V = 12.7
-REST_LOW_V = 12.3
+REST_LOW_V = 12.5
 MIN_SPREAD_A = 15.0
 MIN_SAMPLES = 20
 

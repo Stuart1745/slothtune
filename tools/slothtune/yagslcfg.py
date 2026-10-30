@@ -295,17 +295,32 @@ class Project:
     def offsets(self):
         return {n: float(self.module(n).get("absoluteEncoderOffset", 0)) for n in self.module_names()}
 
+    def mass_parts(self):
+        """How the saved mass is made up, kg each: the inspection weight (no bumpers, no battery: how
+        the rules weigh a robot), the bumpers and the battery. None when only a total is saved."""
+        keys = {"inspection_kg": "robotInspectionMassKg", "bumpers_kg": "bumperMassKg",
+                "battery_kg": "batteryMassKg"}
+        got = {k: self.tune.get(v) for k, v in keys.items()}
+        if not all(isinstance(v, (int, float)) and v >= 0 for v in got.values()) or not got["inspection_kg"]:
+            return None
+        return {k: float(v) for k, v in got.items()}
+
     def mass(self):
         """Robot mass and where it came from. Bumpers and battery included."""
         if self.tune.get("robotMassKg"):
-            return float(self.tune["robotMassKg"]), "slothtune.json"
+            m, parts = float(self.tune["robotMassKg"]), self.mass_parts()
+            # robotMassKg is what everything reads; the parts, saved with it, say where it came from.
+            if parts and abs(sum(parts.values()) - m) < 0.05:
+                return m, (f"slothtune.json: {U.mass(parts['inspection_kg'], 1)} at inspection + "
+                           f"{U.mass(parts['bumpers_kg'], 1)} bumpers + {U.mass(parts['battery_kg'], 1)} battery")
+            return m, "slothtune.json"
         pp = self.pathplanner or {}
         if pp.get("robotMass") and abs(pp["robotMass"] - PP_DEFAULT_MASS) > 0.5:
             return float(pp["robotMass"]), "PathPlanner settings"
         dm = self._design_mass()
         if dm:
             return dm, "assumed: the drivetrain design's, until the robot is weighed"
-        return 55.0, "assumed (set robotMassKg in slothtune.json)"
+        return 55.0, "assumed: nobody has saved its weight yet"
 
     def _design_mass(self):
         """A saved drivetrain design's mass, when its link set it (not the calculator's default)."""
@@ -614,15 +629,24 @@ def lint(project):
 
     # ---- ramp rates
     ramp = p.phys.get("rampRate", {})
-    if float(ramp.get("angle", 0)) > 0.02:
+    team_ramp = revspecs.STEER_RAMP_S
+    if float(ramp.get("angle", 0)) > team_ramp + 0.02:
         F.append(_f(
             "warn", "steer_ramp",
             f"Steering ramp rate is {ramp.get('angle')} s",
             "YAGSL applies the ramp rate to the closed loop as well as open loop, so every steering "
-            "correction is slew-limited: pure added lag in a position loop. The current limit "
-            "already protects the steering motor. Try 0, live, and compare a steer_step.",
+            f"correction is slew-limited: added lag in a position loop. Our robots run {team_ramp:g} s, the "
+            "steadiest found so far (lower jittered); more than that adds lag nothing has been found to repay.",
             {"kind": "edit", "file": "modules/physicalproperties.json", "path": ["rampRate", "angle"],
-             "value": 0.0}))
+             "value": team_ramp}))
+    elif float(ramp.get("angle", 0)) < team_ramp - 0.02:
+        F.append(_f(
+            "info", "steer_ramp_low",
+            f"Steering ramp rate is {ramp.get('angle')} s",
+            f"Under {team_ramp:g} s our robots' steering jittered. If a wheel shakes while it holds an "
+            f"angle, {team_ramp:g} s steadied it there; if it holds steady, a lower ramp corrects faster.",
+            {"kind": "edit", "file": "modules/physicalproperties.json", "path": ["rampRate", "angle"],
+             "value": team_ramp}))
     if float(ramp.get("drive", 0)) > 0.1:
         F.append(_f(
             "info", "drive_ramp",
@@ -882,6 +906,7 @@ def summary(project):
         "drive_motor": dk, "steer_motor": sk, "drive_gear": p.drive_gear(),
         "steer_gear": p.steer_gear(), "wheel_diameter_in": p.wheel_d_in(),
         "max_module_speed_mps": p.max_module_speed(), "mass_kg": mass, "mass_source": src,
+        "mass_parts": p.mass_parts(),
         "offsets": p.offsets(), "pidf": p.pidf, "ramp": p.phys.get("rampRate"),
         "current_limit": p.phys.get("currentLimit"), "vendordeps": p.vendordeps,
         "kv_nominal": 12.0 / p.max_module_speed() if dk else None,

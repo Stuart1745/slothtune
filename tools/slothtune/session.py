@@ -32,7 +32,7 @@ import sys
 import time
 from contextlib import redirect_stdout
 
-from . import advisor, bringup, contract as C, maneuvers, runs
+from . import advisor, battery, bringup, contract as C, maneuvers, runs, units as U
 
 SESSIONS = os.path.join(runs.RUNS, "sessions")
 CURRENT = os.path.join(SESSIONS, "current.txt")
@@ -237,7 +237,7 @@ def c_battery(ctx):
     v, mode = live.get("bus") or 0.0, live.get("mode")
     if mode not in ("DISABLED", None, "UNKNOWN"):
         return _r("warn", f"{v:.2f} V, but the robot is {mode}: read it disabled, at rest.")
-    if v >= 12.4:
+    if v >= battery.REST_LOW_V:
         return _r("pass", f"{v:.2f} V at rest: charged enough to test.")
     if v >= 12.0:
         return _r("warn", f"{v:.2f} V at rest: usable, but swap in a charged battery before tuning.")
@@ -473,6 +473,18 @@ def c_maneuver(ctx):
 # ---- 5. a field or competition
 
 
+def c_weight(ctx):
+    p = ctx.project_obj()
+    mass, src = p.mass()
+    how = ("Calibrate tab, 5: type the inspection weight (no bumpers, no battery), the average bumpers and a "
+           "battery with its leads, then Save the weight.")
+    if p.mass_parts():
+        return _r("pass", f"{U.mass(mass, 1)} ({src})")
+    if "assumed" not in src:
+        return _r("warn", f"{U.mass(mass, 1)} saved as one total ({src}), not how it splits", then=how)
+    return _r("warn", f"Not weighed: the tool assumes {U.mass(mass)} ({src})", then=how)
+
+
 def c_pathplanner(ctx):
     _code, d = ctx.cli("ppcheck")
     if not d.get("pathplanner") and d.get("error"):
@@ -620,7 +632,7 @@ STEPS = (
          "No errors in the YAGSL files or slothtune.json.", c_config),
     Step("versions", "connect", "Software versions", "Laptop", ["Nothing."], "Every library is this season's.", c_versions),
     Step("battery", "connect", "The battery", "Robot disabled, at rest", ["A charged battery in."],
-         "12.4 V or more at rest.", c_battery),
+         "12.5 V or more at rest.", c_battery),
     Step("deadman", "connect", "The deadman", "Robot disabled",
          ["The deadman's controller on Driver Station port 1.", "When it beeps: hold the deadman button two seconds, let go."],
          "The robot sees it held, then let go.", c_deadman, countdown=3),
@@ -671,6 +683,9 @@ STEPS = (
          ["Field-relative: stick forward drives away from the driver, right goes right, right stick right turns clockwise."],
          "A person drives it and every direction is right.", None, env="FIELD"),
 
+    Step("weight", "field", "The robot's weight", "Laptop",
+         ["The inspection weight (no bumpers, no battery), and the average bumpers and battery."],
+         "Inspection weight, bumpers and battery saved for this robot.", c_weight),
     Step("pathplanner", "field", "PathPlanner describes this robot", "Laptop", ["Nothing."],
          "PathPlanner's robot matches the code; the first auto after a boot will run.", c_pathplanner),
     Step("vision", "field", "Cameras at this venue", "On the field", ["Robot where it can see tags."],

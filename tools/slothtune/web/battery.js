@@ -45,7 +45,7 @@ const Battery = (() => {
           <span class="batt-n${b.id.length > 3 ? " long" : ""}">${esc(b.id)}</span>
           <span class="batt-s">${b.status ? `${WORDS[b.status]} · ${b.mohm} mΩ` : "not measured"}</span>${b.id === r.id ? `<span class="batt-in">in now</span>` : ""}${r.next && b.id === r.next.id ? `<span class="batt-in">next</span>` : ""}</button>`).join("")}</div>
       ${r.id && r.rest_v > 1 ? `<p class="small">Battery ${esc(r.id)} read ${fmt(r.rest_v, 2)} V at rest when it was picked
-        (${r.rest_v >= 12.3 ? charge(r.rest_v) : `<b>${charge(r.rest_v)}</b>`}).</p>` : ""}
+        (${r.rest_v >= 12.5 ? charge(r.rest_v) : `<b>${charge(r.rest_v)}</b>`}).</p>` : ""}
       <div class="row learn-row" style="flex-wrap:wrap"><span class="small muted" data-tip="battery.plug">Its plug and leads:</span>${Learn.chips(["crimp_sb50", "wire_gauge", "wire_loss"])}</div>
       <div class="row learn-row" style="flex-wrap:wrap"><span class="small muted" data-tip="battery.how">How a battery works:</span>${Learn.chips(["lead_acid", "battery_charging", "battery_types"])}</div>
       <details class="batt-details"><summary>How each battery is doing</summary>
@@ -76,7 +76,7 @@ const Battery = (() => {
   }
 
   // The charge check on a resting voltage: the same words the robot puts on the dashboard.
-  const charge = v => !(v > 1) ? "" : v >= 12.7 ? "charged" : v >= 12.3 ? "partly charged" : "CHARGE IT before a match";
+  const charge = v => !(v > 1) ? "" : v >= 12.7 ? "charged" : v >= 12.5 ? "partly charged" : "CHARGE IT before a match";
 
   async function pick(id) {
     const r = await App.api("/api/battery/pick", { id });

@@ -45,7 +45,7 @@ def _spot(part, label):
     return {"part": part, "state": "here", "label": label}
 
 
-SEE_POWER = {"view": "power", "lights": ["REV PDH", "roboRIO"], "focus": [_spot("battery", "Battery: 12.3 V or more at rest"),
+SEE_POWER = {"view": "power", "lights": ["REV PDH", "roboRIO"], "focus": [_spot("battery", "Battery: 12.5 V or more at rest"),
                                         _spot("breaker", "120 A main breaker: tight lugs"),
                                         _spot("pdh_battery", "Battery leads into the PDH: no wobble"),
                                         _spot("pdh_display", "The PDH shows the voltage")]}
@@ -242,14 +242,14 @@ SYMPTOMS = [
         "looks_like": "A wheel wobbles back and forth around its angle, or a drive motor buzzes "
                       "or whines while holding speed.",
         "checks": [
-            check("Is the steering ramp rate 0?",
-                  "A ramp rate in a position loop adds lag, and lag plus kP is how oscillation "
-                  "starts.",
+            check("Is the steering ramp near the 0.25 s our robots run?",
+                  "Under 0.25 s our robots' steering jittered; over it the ramp adds lag, and lag "
+                  "plus kP is how oscillation starts.",
                   DISABLED,
-                  "The steering loop is slew-limited.",
-                  "Set the steering Ramp to 0 live, run the Steering test, compare.",
+                  "The steering ramp is off the 0.25 s that steadied our robots.",
+                  "Set the steering Ramp to 0.25 s live, run the Steering test, compare.",
                   {"type": "tune", "loop": "steer"},
-                  {"lint": ["steer_ramp"]}),
+                  {"lint": ["steer_ramp", "steer_ramp_low"]}),
             check("Does the Steering test show under 10% overshoot and no ringing?",
                   "Tune drive train, Steering, on blocks then on the floor.",
                   BLOCKS,
@@ -287,8 +287,9 @@ SYMPTOMS = [
         "looks_like": "Wheels take a visible moment to point where the stick says, the robot "
                       "skids on direction changes, or one module lags the others.",
         "checks": [
-            check("Is the steering ramp rate 0?", "Config tab.", DISABLED,
-                  "Every steering correction is slew-limited.", "Set it to 0.",
+            check("Is the steering ramp rate no more than the 0.25 s our robots run?", "Config tab.", DISABLED,
+                  "Every steering correction is slew-limited more than it needs.",
+                  "Set it to 0.25 s. Lower lines up faster if the wheels stay steady: try it live.",
                   {"type": "tune", "loop": "steer"}, {"lint": ["steer_ramp"]}),
             check("Does the Steering test ON THE FLOOR meet the rise-time target?",
                   "Tune drive train, Steering, floor (the robot does not drive; wheels turn in place).",
@@ -412,7 +413,7 @@ SYMPTOMS = [
                   "One module is binding.",
                   "Spin it by hand against the others; fix the drag.",
                   {"type": "run", "test": "drive_ff", "env": BLOCKS}),
-            check("Is the battery above 12.3 V at rest?", "Live view.", DISABLED,
+            check("Is the battery at 12.5 V or more at rest?", "Live view.", DISABLED,
                   "A tired battery.", "Swap it.", None, diagram=SEE_POWER),
         ],
     },
@@ -443,7 +444,7 @@ SYMPTOMS = [
                   "Four drive motors at a high limit draw far more than the breaker sustains.",
                   "Lower the drive current limit.", None,
                   {"lint": ["drive_current_over_traction"]}),
-            check("Is the battery healthy?", "Live view at rest: above 12.3 V.", DISABLED,
+            check("Is the battery healthy?", "Live view at rest: 12.5 V or more.", DISABLED,
                   "A tired battery sags under load.", "Swap it.", None, diagram=SEE_POWER),
             check("Are there no CAN faults in the Live view?", "Faults per module.", DISABLED,
                   "CAN errors look like stutters.", "Check CAN wiring and termination.", None,
@@ -924,9 +925,9 @@ def groups(symptom_id):
 # needs measuring - so nothing is suggested there, and a person answers.
 SETTLED_BY_CONFIG = {
     ("wheel_backwards", "Do all four modules have the same drive inversion"),
-    ("pod_oscillates", "Is the steering ramp rate 0"),
+    ("pod_oscillates", "Is the steering ramp near"),
     ("pod_oscillates", "Is the drive kP gentle"),
-    ("pod_slow", "Is the steering ramp rate 0"),
+    ("pod_slow", "Is the steering ramp rate no more than"),
     ("robot_slow", "Is the max speed handed to YAGSL"),
     ("brownout", "Is four times the drive current limit sensible"),
     ("auto_inaccurate", "Does PathPlanner's robot config match YAGSL's"),

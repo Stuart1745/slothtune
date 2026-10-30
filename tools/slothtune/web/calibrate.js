@@ -103,14 +103,17 @@
           <button class="btn" id="mi-practice" data-tip="cal.practice" data-quiet>Practice</button>
         </div>
         <div data-faults="moi"></div>
-        ${HowTo.block(`<p class="small">PathPlanner plans every auto from the robot's mass and its moment of inertia (how hard it is to start and stop turning). Weigh the robot with bumpers and battery. The moment of inertia can't be weighed: spinning the robot in place, with every wheel pushing along its circle, measures it against how hard the robot is to push in a straight line.</p>`, "What it's for")}
+        ${HowTo.block(`<p class="small">PathPlanner plans every auto from the robot's mass and its moment of inertia (how hard it is to start and stop turning). The mass is the robot as it plays: the inspection weight (no bumpers, no battery, as the inspectors weigh it) plus its bumpers and a battery. The moment of inertia can't be weighed: spinning the robot in place, with every wheel pushing along its circle, measures it against how hard the robot is to push in a straight line.</p>`, "What it's for")}
         <div class="row" style="flex-wrap:wrap">
-          <label class="small" data-tip="cal.mass">Weight with bumpers and battery (lb) <input type="number" id="mi-mass" step="0.5" min="22" max="176" style="width:7em"></label>
-          <button class="btn" id="mi-mass-save" data-tip="cal.mass-save">Save the mass…</button>
-          <span class="small" id="mi-now"></span>
+          <label class="small" data-tip="cal.mass">At inspection, no bumpers or battery (lb) <input type="number" id="mi-insp" step="0.1" min="20" max="160" style="width:6em"></label>
+          <label class="small" data-tip="cal.bumpers">+ bumpers, average set (lb) <input type="number" id="mi-bump" step="0.1" min="0" max="40" style="width:5em"></label>
+          <label class="small" data-tip="cal.battery-mass">+ battery with leads, average (lb) <input type="number" id="mi-batt" step="0.1" min="8" max="20" style="width:5em"></label>
+          <span class="small mono" id="mi-total"></span>
+          <button class="btn" id="mi-mass-save" data-tip="cal.mass-save">Save the weight…</button>
         </div>
+        <div class="small" id="mi-now"></div>
         <div id="mi-assumed" class="callout warn" hidden></div>
-        ${HowTo.steps({ steps: ["Weigh the robot with bumpers and battery; type it and <b>Save the mass</b>.",
+        ${HowTo.steps({ steps: ["Type the robot's inspection weight (no bumpers, no battery), the average of its bumper sets and of a battery with its leads, then <b>Save the weight</b>. The tool adds them up.",
           "Measure the feedforward on the floor first (Guide step 10, <b>Measure the feedforward</b>): this compares against it.",
           "Robot on the floor, at least 3 ft clear all round. Press <b>Spin and measure</b> and hold the deadman for about 20 seconds while it spins each way, slowly, then briskly."],
           good: "a fit the tool calls plausible (it accepts 5,000 to 51,000 lb·in²; a robot like ours lands near 20,000). It saves the number for PathPlanner." })}
@@ -445,7 +448,14 @@
   async function showMass() {
     const lint = App.lint || await App.api("/api/lint");
     const s = (lint && lint.summary) || {};
-    if (s.mass_kg) $("#mi-now", root).textContent = `Now: ${U.mass(s.mass_kg)} (${s.mass_source || ""})`;
+    if (s.mass_kg) $("#mi-now", root).textContent = `Now: ${U.mass(s.mass_kg, 1)} (${s.mass_source || ""})`;
+    // Fill in what was saved, so changing one part (new bumpers) keeps the others.
+    const parts = s.mass_parts || {};
+    [["#mi-insp", parts.inspection_kg], ["#mi-bump", parts.bumpers_kg], ["#mi-batt", parts.battery_kg]].forEach(([id, kg]) => {
+      const el = $(id, root);
+      if (kg != null && el.value === "") el.value = +U.lb(kg).toFixed(1);
+    });
+    showTotal();
     const assumed = /assumed/.test(s.mass_source || "");
     $("#mi-assumed", root).hidden = !assumed;
     if (!assumed) return;
@@ -454,14 +464,30 @@
     const pp = await App.api("/api/ppcheck");
     const row = ((pp && pp.rows) || []).find(x => x.key === "robotMass");
     const theirs = row && row.pathplanner != null ? `PathPlanner plans every auto with ${U.mass(row.pathplanner)}${row.status === "unknown" ? " (its default)" : ""}, and this` : "This";
-    $("#mi-assumed", root).textContent = `Not weighed yet: ${theirs} tool assumes ${U.mass(s.mass_kg)}. Weigh the robot with bumpers and battery, and save it here.`;
+    $("#mi-assumed", root).textContent = `Not weighed yet: ${theirs} tool assumes ${U.mass(s.mass_kg)}. Type its inspection weight, bumpers and battery here, and save.`;
   }
+  // The three parts in pounds, as typed; NaN for one left empty.
+  const weights = () => ["#mi-insp", "#mi-bump", "#mi-batt"].map(id => {
+    const t = $(id, root).value.trim();
+    return t === "" ? NaN : +t;
+  });
+  function showTotal() {
+    const w = weights();
+    $("#mi-total", root).textContent = w.every(Number.isFinite) ? `= ${fmt(w[0] + w[1] + w[2], 1)} lb` : "";
+  }
+  ["#mi-insp", "#mi-bump", "#mi-batt"].forEach(id => $(id, root).addEventListener("input", showTotal));
   $("#mi-mass-save", root).onclick = async () => {
-    // Typed in pounds; slothtune.json keeps kilograms (robotMassKg).
-    const lb = +$("#mi-mass", root).value;
-    if (!(lb >= 22 && lb <= 176)) { App.toast("Type the weighed robot in pounds (22 to 176)."); return; }
-    const kg = +U.kgFromLb(lb).toFixed(3);
-    if (await App.previewAndSave({ kind: "edit", file: "slothtune.json", path: ["robotMassKg"], value: kg }, "Robot mass")) showMass();
+    // Typed in pounds; slothtune.json keeps kilograms: the three parts, and robotMassKg, their sum,
+    // which is what PathPlanner's check, the slip estimate and the moment of inertia read.
+    const [insp, bump, batt] = weights();
+    if (!(insp >= 20 && insp <= 160)) { App.toast("Type the inspection weight in pounds (20 to 160): the robot without bumpers or battery."); return; }
+    if (!(bump >= 0 && bump <= 40)) { App.toast("Type the bumpers' weight in pounds (0 to 40): the average of the red and blue sets."); return; }
+    if (!(batt >= 8 && batt <= 20)) { App.toast("Type a battery's weight in pounds (8 to 20), with its leads and connector."); return; }
+    const kg = v => +U.kgFromLb(v).toFixed(3);
+    const parts = [["robotInspectionMassKg", kg(insp)], ["bumperMassKg", kg(bump)], ["batteryMassKg", kg(batt)]];
+    const total = +parts.reduce((a, [, v]) => a + v, 0).toFixed(3);
+    const edits = [...parts, ["robotMassKg", total]].map(([k, v]) => ({ file: "slothtune.json", path: [k], value: v }));
+    if (await App.previewAndSave({ kind: "edits", edits }, "Robot weight")) showMass();
   };
   $("#mi-run", root).onclick = async () => {
     if (!["FIELD", "SIM"].includes(App.env())) { App.toast("Set the environment to On the floor first (top bar)."); return; }
