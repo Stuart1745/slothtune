@@ -84,6 +84,7 @@ class Pod:
         self.seen = set()
         self.want_ff = False
         self.shared = None
+        self.tried = []           # its steering kP probes, oldest first
 
     def to_json(self):
         return {"pod": self.name, "status": self.status, "reason": self.reason, "rounds": self.rounds,
@@ -219,7 +220,9 @@ class AutoTune(_Loop):
         """One pod's report, recorded; returns the change to make for it, or None."""
         mine = advisor.pod_doc(doc, p.name)
         g = pod_gains(gains, p.name)
-        rep = advisor.analyze(mine, g, **self.runner.context(self.loop))
+        rep = advisor.analyze(mine, g, tried=p.tried, **self.runner.context(self.loop))
+        if rep.get("probe"):
+            p.tried.append(rep["probe"])   # this pod's kP so far: the advice brackets kP with them
         nxt = rep.get("next")
         entry = {"round": self.round + 1, "gains": {k: v for k, v in gains.items() if k.startswith(self.mine(p.name))},
                  "score": rep.get("score"), "cost": rep.get("cost"), "advice": nxt["title"] if nxt else None,

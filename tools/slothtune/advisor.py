@@ -174,7 +174,46 @@ def _practice_note(result, report):
 # ============================================================================ steering
 
 
-def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT):
+# A steering tune's kP probes. Each run says whether its kP was too soft (stopped short of a small
+# move, or slow on a big one with the motor not flat out) or went past (overshot or rang). Earlier runs at the same kD, kI, ramp and surface bracket the kP that does
+# both, so a change aims inside the bracket instead of jumping back over it: under our 0.25 s ramp
+# on carpet the bracket can be narrow. One this narrow, as a share of kP, has nothing left to find.
+BRACKET_CLOSED = 0.08
+SOFT_WORDS = {"short": "stopped short of small moves", "slow": "was slow on big moves"}
+
+
+def _same(a, b):
+    a, b = a or 0.0, b or 0.0
+    return abs(a - b) <= 0.01 * max(abs(a), abs(b), 1e-9)
+
+
+def steer_bracket(tried, probe):
+    """(the highest kP below this run's that was too soft, why it was, the lowest kP above it that
+    went past), from earlier probes at this run's kD, kI, ramp and surface. None where there is none."""
+    kP = probe["kP"]
+    same = [t for t in (tried or []) if t and t.get("env") == probe.get("env")
+            and all(_same(t.get(k), probe.get(k)) for k in ("kD", "kI", "ramp"))]
+    below = [(t["kP"], t["soft"]) for t in same if t.get("soft") and not t.get("over") and t["kP"] < kP]
+    above = [t["kP"] for t in same if t.get("over") and t["kP"] > kP]
+    lo, why = max(below) if below else (None, None)
+    return lo, why, (min(above) if above else None)
+
+
+def steer_rise_bound(tried, probe):
+    """Whether big moves stay as slow however high kP goes at this ramp and surface: an earlier slow
+    run, at least 30% lower in kP at any damping, took within 10% as long. Something else sets the
+    pace then (the ramp, mostly), and raising kP only trades it for overshoot."""
+    rise = probe.get("rise")
+    if probe.get("soft") != "slow" or not rise:
+        return False
+    return any(t and t.get("soft") == "slow" and t.get("env") == probe.get("env")
+               and _same(t.get("ramp"), probe.get("ramp")) and t.get("rise")
+               and t["kP"] * 1.3 <= probe["kP"] and abs(t["rise"] - rise) <= 0.1 * rise
+               for t in (tried or []))
+
+
+def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, tried=None):
+    """``tried``: earlier probes of this tune (each report's ``probe``), to bracket kP with."""
     ch = result["channels"]
     env = result.get("env", "")
     gains = gains or result.get("gains") or {}
@@ -292,6 +331,17 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT):
 
     floor = env in ("FIELD", "") or result.get("practice_surface") == "floor"
     sse_limit = STEER_TARGETS["small_sse_deg"] if floor else 0.5
+    over = worst["os"] > STEER_TARGETS["overshoot_pct"] or worst["osc"] >= 1
+    slow = nz(worst["rise"]) > STEER_TARGETS["large_rise_s"] and worst["sat"] < 0.5
+    soft = None if over else "short" if nz(worst["sse"]) > sse_limit else "slow" if slow else None
+    probe = ({"kP": kP, "kD": kD, "kI": kI, "ramp": ramp, "env": "floor" if floor else "blocks",
+              "over": bool(over), "soft": soft, "rise": worst["rise"] if A.finite(worst["rise"]) else None}
+             if have_gains else None)
+    report["probe"] = probe
+    lo, lo_why, hi = steer_bracket(tried, probe) if probe else (None, None, None)
+    # kP can't go up without reaching one that went past, or down without one that stopped short.
+    shut_above = hi is not None and kP > 0 and (hi - kP) / kP <= BRACKET_CLOSED
+    shut_below = lo is not None and lo > 0 and (kP - lo) / lo <= BRACKET_CLOSED
     if have_gains and abs(ramp - revspecs.STEER_RAMP_S) <= 0.02 and nz(worst["rise"]) > STEER_TARGETS["large_rise_s"]:
         F.append(finding(
             "info", f"The {ramp:.2f} s steering ramp is part of this lag",
@@ -318,12 +368,27 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT):
                 "fast the error is closing, which brakes the module as it arrives. On a SPARK, kD is "
                 f"per 1 ms step, so kD = kP x 5 means 'look 5 ms ahead'. Try kD {new_kd:.4g}.",
                 gains_action(Steer__kD=new_kd)))
-        elif have_gains:
+        elif have_gains and shut_below:
+            integral = lo_why == "short" and kI == 0
             F.append(finding(
-                "warn", "Still ringing with damping: lower kP",
+                "warn", f"No kP between {lo:.4g} and {kP:.4g} does both: back to {lo:.4g}"
+                + (" with a little integral" if integral else ""),
+                f"At kP {lo:.4g} it {SOFT_WORDS[lo_why]}; at {kP:.4g} it rings even with this damping, and "
+                "there is nothing left between them. Go back to the steady one"
+                + (", and let a small integral term, limited to the last few degrees by IZone, finish "
+                   "small moves." if integral else ": that is as quick as steering gets at this ramp and damping."),
+                gains_action(Steer__kP=lo, Steer__kI=min(0.01, lo / 100), Steer__IZone=3.0) if integral
+                else gains_action(Steer__kP=lo)))
+        elif have_gains:
+            new_kp = _clamp_ratio(kP * 0.7, kP)
+            halfway = lo is not None and new_kp <= lo
+            F.append(finding(
+                "warn", "Still ringing with damping: lower kP" + (" halfway" if halfway else ""),
                 "kD is already several times kP and it still rings, so the loop is simply too "
-                "aggressive for the delay in it. Back kP off by 30%.",
-                gains_action(Steer__kP=_clamp_ratio(kP * 0.7, kP))))
+                "aggressive for the delay in it. "
+                + (f"At kP {lo:.4g} it {SOFT_WORDS[lo_why]}, so go halfway: {(kP + lo) / 2:.4g}."
+                   if halfway else "Back kP off by 30%."),
+                gains_action(Steer__kP=(kP + lo) / 2 if halfway else new_kp)))
     elif worst["os"] > STEER_TARGETS["overshoot_pct"] and have_gains:
         new_kd = max(kD, kP * 3) if kD < kP * 3 else kD * 1.5
         F.append(finding(
@@ -332,8 +397,10 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT):
             "the start much.", gains_action(Steer__kD=min(2.0, new_kd))))
     elif nz(worst["sse"]) > sse_limit or unsettled_frac > 0.25:
         if have_gains:
-            if worst["os"] < 3:
+            if worst["os"] < 3 and not shut_above:
                 new_kp = _clamp_ratio(kP * 1.5, kP)
+                halfway = hi is not None and new_kp >= hi
+                new_kp = (kP + hi) / 2 if halfway else new_kp
                 # Sideways drift over 10 ft of driving, inches: 120 in times the tangent.
                 lateral = math.tan(math.radians(min(nz(worst["sse"]), 20))) * 120
                 F.append(finding(
@@ -341,12 +408,15 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT):
                     "Friction (carpet scrub, mostly) holds the wheel until the error is big enough "
                     "for kP to push through it. Every degree of steering error is about "
                     f"{math.tan(math.radians(1)) * 120:.1f} in of sideways drift per 10 ft driven, "
-                    f"so this one is about {lateral:.1f} in per 10 ft. Raise kP 50%.",
+                    f"so this one is about {lateral:.1f} in per 10 ft. "
+                    + (f"kP {hi:.4g} went past earlier, so go halfway: {new_kp:.4g}." if halfway
+                       else "Raise kP 50%."),
                     gains_action(Steer__kP=new_kp)))
             elif kI == 0:
                 F.append(finding(
                     "warn", "Friction leaves an error and kP cannot go higher without overshoot",
-                    "Add a small integral term, limited to the last few degrees by IZone so it cannot "
+                    (f"kP {hi:.4g} already went past. " if shut_above else "")
+                    + "Add a small integral term, limited to the last few degrees by IZone so it cannot "
                     "wind up during big moves. kI = kP / 100 per ms with a 3 degree IZone is a safe "
                     "start.", gains_action(Steer__kI=min(0.01, kP / 100), Steer__IZone=3.0)))
     elif nz(worst["rise"]) > STEER_TARGETS["large_rise_s"]:
@@ -360,11 +430,21 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT):
                 "motor on the robot, so this is as fast as the hardware allows. What still helps: "
                 "less steering friction (worn tread scrubbing, a tight bearing), and later a motion "
                 "profile that plans each move instead of slamming into it."))
-        elif have_gains:
+        elif have_gains and steer_rise_bound(tried, probe):
+            F.append(finding(
+                "info", f"Big moves take {worst['rise'] * 1000:.0f} ms however high kP goes",
+                "An earlier run with kP 30% lower took about as long, so something other than kP sets "
+                f"the pace: at a {ramp:.2f} s steering ramp, mostly the ramp. More kP would only trade it "
+                "for overshoot, so this is as quick as steering gets here."))
+        elif have_gains and not shut_above:
+            new_kp = _clamp_ratio(kP * 1.4, kP)
+            halfway = hi is not None and new_kp >= hi
             F.append(finding(
                 "warn", f"Big moves are slow ({worst['rise'] * 1000:.0f} ms) with no overshoot",
                 "There is room to be more aggressive: no overshoot and the motor is not working "
-                "flat out. Raise kP 40%.", gains_action(Steer__kP=_clamp_ratio(kP * 1.4, kP))))
+                "flat out. " + (f"kP {hi:.4g} went past earlier, so go halfway: {(kP + hi) / 2:.4g}."
+                                if halfway else "Raise kP 40%."),
+                gains_action(Steer__kP=(kP + hi) / 2 if halfway else new_kp)))
 
     F.extend(steer_ratio_findings(result))
     if worst["asym"] > 0.3:
@@ -1875,7 +1955,7 @@ def _analyze_test(result, gains=None, **kw):
     if len((result.get("channels") or {}).get("t", [])) < 5:
         return no_data_report(result)
     if test == "steer_step":
-        return steer_report(result, gains, **{k: v for k, v in kw.items() if k == "current_limit"})
+        return steer_report(result, gains, **{k: v for k, v in kw.items() if k in ("current_limit", "tried")})
     if test == "drive_step":
         return drive_report(result, gains, **{k: v for k, v in kw.items()
                                               if k in ("current_limit", "drive_kind", "wheel_d_in")})
