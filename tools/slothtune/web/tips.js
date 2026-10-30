@@ -177,7 +177,7 @@ const TIPS = {
     "The tool ticks it the first time its value changes. Untick it if it changed the wrong way: Means says which way is right.", null],
   "br.motors": ["Each mechanism motor run alone, briefly, at low power.",
     "The robot's code is paused while it runs; on blocks, with the deadman held.", null],
-  "br.run": ["Runs this motor at 8% for 0.6 s; its shaft partners are watched.",
+  "br.run": ["Runs this motor at 8% for 600 ms; its shaft partners are watched.",
     "Watch which way the mechanism goes: you will be asked.", null],
   "br.yes": ["It turned the way the design says is positive.",
     "Records it as right.", null],

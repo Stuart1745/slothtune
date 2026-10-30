@@ -88,6 +88,13 @@ def length(m, nd=1, sign=False):
     return f"{_n(None if m is None else inches(m), nd, sign)} in"
 
 
+def duration(s):
+    """A time as people read it (decision 97): under a second in ms, a second or more in seconds."""
+    if s is None or not math.isfinite(s):
+        return "-"
+    return f"{s * 1000:.0f} ms" if abs(s) < 1 else f"{s:.1f} s"
+
+
 def mass(kg, nd=0):
     return f"{_n(None if kg is None else lb(kg), nd)} lb"
 

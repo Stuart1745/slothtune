@@ -152,7 +152,8 @@ MAXSWERVE = {
     "wheel_d_in": 3.0,
     "wheel_center_from_edge_in": 1.75,
     "mass_kg_with_neo": 1.72,
-    "abs_encoder": "Through Bore Encoder on the steering gear, 1:1; V1 is 10-bit (about 0.35°), V2 12-bit",
+    "abs_encoder": "Through Bore Encoder on the steering gear, 1:1. The team's are V2s (REV-11-3174): 12-bit, "
+                   "about 0.09°, factory-calibrated to ±0.5°. V1 (REV-11-1271, discontinued): 10-bit, about 0.35°",
     "tread": "Plastic V2 wheel: replace when the tread is gone; REV advises at 1/2 in depth loss. "
              "Spiky tread: replace at 1/8 in less diameter, or on flat spots.",
     "source": "https://www.revrobotics.com/rev-21-3005/",

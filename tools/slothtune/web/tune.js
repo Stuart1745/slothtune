@@ -72,6 +72,9 @@ const Tune = (() => {
   const GAIN_LABEL = Object.fromEntries(Object.values(GAINS).flat().map(([k, l]) => [k, l]));
   const gainName = k => GAIN_LABEL[k] || k.replace(/^FF\/(\w+)\/(k[SVA])$/, (_, m, g) => `${abbr(m)} ${g}`);
   const num = v => v == null || !isFinite(v) ? "–" : String(+(+v).toPrecision(4));
+  // A goal's number: a time (unit "s") under a second in ms, longer in seconds (decision 97).
+  const goalNum = (t, v) => t.unit !== "s" || v == null || !isFinite(v) ? num(v)
+    : Math.abs(v) < 1 ? `${Math.round(v * 1000)} ms` : `${num(v)} s`;
   // The gains a test uses: a steering run's "what changed" is about steering gains only.
   const USES = { steer_step: ["Steer/"], drive_step: ["Drive/", "FF/"], drive_ff: ["FF/", "Drive/"], slip: ["Drive/"],
                  spin: ["Chassis/", "EncoderSync/", "Steer/"], straight: ["Chassis/", "EncoderSync/", "Steer/", "Drive/", "FF/"] };
@@ -677,7 +680,7 @@ const Tune = (() => {
     const g = gainDiff(current.test, a, b).map(k => `${gainName(k)} ${num(a[k] || 0)} → ${num(b[k] || 0)}`);
     const was = Object.fromEntries(((compare.report || {}).targets || []).map(t => [t.name, t.value]));
     const t = ((current.report || {}).targets || []).filter(x => x.name in was && num(was[x.name]) !== num(x.value))
-      .map(x => `${x.name} ${num(was[x.name])} → ${num(x.value)}`);
+      .map(x => `${x.name} ${goalNum(x, was[x.name])} → ${goalNum(x, x.value)}`);
     return `<p class="small"><b>Since the run before:</b> ${g.length ? esc(g.join(", ")) : "no gain changed"}${t.length ? " · " + esc(t.join(" · ")) : " · no goal moved"}.</p>`;
   }
 
@@ -687,9 +690,9 @@ const Tune = (() => {
     box.hidden = false;
     if (!rep) { box.innerHTML = `<span class="hint">No analysis for this run.</span>`; card.hidden = true; return; }
     const T = rep.targets || [];
-    const goal = t => `${t.lower_is_better === false ? "at least" : "under"} ${num(t.target)}`;
+    const goal = t => `${t.lower_is_better === false ? "at least" : "under"} ${goalNum(t, t.target)}`;
     const targets = T.map(t => `<div class="target ${t.met ? "met" : "miss"}"><span aria-hidden="true">${t.met ? "✓" : "✗"}</span>
-      <span><span class="sr">${t.met ? "met:" : "missed:"}</span> ${esc(t.name)}</span><span class="v">${typeof t.value === "number" ? num(t.value) : t.value == null ? (t.lower_is_better === false ? "–" : "never") : esc(t.value)}, goal ${goal(t)}</span></div>`).join("");
+      <span><span class="sr">${t.met ? "met:" : "missed:"}</span> ${esc(t.name)}</span><span class="v">${typeof t.value === "number" ? goalNum(t, t.value) : t.value == null ? (t.lower_is_better === false ? "–" : "never") : esc(t.value)}, goal ${goal(t)}</span></div>`).join("");
     // rep.next is a copy of one finding after JSON parsing, so find it by content, not identity.
     const nextIdx = rep.next ? (rep.findings || []).findIndex(f => f.title === rep.next.title
       && JSON.stringify(f.action || null) === JSON.stringify(rep.next.action || null)) : -1;

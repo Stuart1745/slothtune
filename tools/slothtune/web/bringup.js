@@ -70,7 +70,7 @@ const Bringup = (() => {
       <div class="panel" id="br-motors">
         <h2 data-tip="br.motors">Each mechanism motor, one at a time</h2>
         ${HowTo.steps({ need: "The robot on blocks, enabled; someone holding the deadman; someone watching the mechanism, clear of hands and hard stops.",
-          steps: ["Press <b>Run</b>: the robot's code pauses and the motor runs at 8% for 0.6 s.",
+          steps: ["Press <b>Run</b>: the robot's code pauses and the motor runs at 8% for 600 ms.",
             "Say which way it went. Its encoder always agrees with the code, so only a person can tell if the code's direction is the mechanism's right direction.",
             "A motor that didn't turn: check its PDH port and breaker, then its CAN plug."],
           good: "every motor turned, the way its design says is positive, on its designed PDH port.",

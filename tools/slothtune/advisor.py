@@ -149,9 +149,13 @@ def _worse(cur, value):
     return float("inf") if not A.finite(value) else max(cur, value)
 
 
-def _grade(name, value, target, lower_is_better=True):
+def _grade(name, value, target, lower_is_better=True, unit=None):
+    """One goal. ``unit`` "s": a time, kept in seconds; the page writes one under a second in ms."""
     met = A.finite(value) and (value <= target if lower_is_better else value >= target)
-    return {"name": name, "value": value, "target": target, "met": bool(met), "lower_is_better": lower_is_better}
+    g = {"name": name, "value": value, "target": target, "met": bool(met), "lower_is_better": lower_is_better}
+    if unit:
+        g["unit"] = unit
+    return g
 
 
 def _finish(report):
@@ -284,9 +288,9 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
         return x if A.finite(x) else float("inf")
 
     report["targets"] = [
-        _grade("large-step rise time, 45-90° (s)", nz(worst["rise"]), STEER_TARGETS["large_rise_s"]),
+        _grade("large-step rise time, 45-90°", nz(worst["rise"]), STEER_TARGETS["large_rise_s"], unit="s"),
         _grade("overshoot (%)", worst["os"], STEER_TARGETS["overshoot_pct"]),
-        _grade("settling time (s)", nz(worst["settle"]), STEER_TARGETS["settle_s"]),
+        _grade("settling time", nz(worst["settle"]), STEER_TARGETS["settle_s"], unit="s"),
         _grade("small-step error (deg)", nz(worst["sse"]), STEER_TARGETS["small_sse_deg"]),
         _grade("jitter when settled (deg)", worst["noise"], STEER_TARGETS["noise_deg"]),
     ]
@@ -422,7 +426,7 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
     elif nz(worst["rise"]) > STEER_TARGETS["large_rise_s"]:
         if worst["sat"] >= 0.5:
             F.append(finding(
-                "info", f"Big moves take {worst['rise'] * 1000:.0f} ms, but the motor is already "
+                "info", f"Big moves take {U.duration(worst['rise'])}, but the motor is already "
                 "giving everything",
                 f"The steering motor sat at its {current_limit:.0f} A limit or full voltage for "
                 f"{worst['sat'] * 100:.0f}% of the move, so a higher kP cannot make it faster. "
@@ -440,7 +444,7 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
             new_kp = _clamp_ratio(kP * 1.4, kP)
             halfway = hi is not None and new_kp >= hi
             F.append(finding(
-                "warn", f"Big moves are slow ({worst['rise'] * 1000:.0f} ms) with no overshoot",
+                "warn", f"Big moves are slow ({U.duration(worst['rise'])}) with no overshoot",
                 "There is room to be more aggressive: no overshoot and the motor is not working "
                 "flat out. " + (f"kP {hi:.4g} went past earlier, so go halfway: {(kP + hi) / 2:.4g}."
                                 if halfway else "Raise kP 40%."),
@@ -477,7 +481,7 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
             "ok", "Steering meets every target" if all_met else "Steering is as good as its limits allow",
             "Save these gains so they survive a restart. Then run it once more on the floor if this "
             "was on blocks.", {"type": "save", "what": "steer_pid"}))
-    rise = f"{worst['rise'] * 1000:.0f} ms" if A.finite(worst["rise"]) else "never finished"
+    rise = f"{U.duration(worst['rise'])}" if A.finite(worst["rise"]) else "never finished"
     sse = f"{worst['sse']:.2f}°" if A.finite(worst["sse"]) else "never settled"
     report["summary"] = (f"Steering: {met}/{len(report['targets'])} targets met; large-step rise "
                          f"{rise}, overshoot {worst['os']:.0f}%, small-step error {sse}.")
@@ -560,7 +564,7 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
     dead_t = A.median(dead)
 
     report["targets"] = [
-        _grade("response delay (s)", dead_t, DRIVE_TARGETS["dead_time_s"]),
+        _grade("response delay", dead_t, DRIVE_TARGETS["dead_time_s"], unit="s"),
         _grade("overshoot (%)", os_, DRIVE_TARGETS["overshoot_pct"]),
         _grade("steady speed error (fraction)", sse_frac, DRIVE_TARGETS["sse_frac"]),
         _grade("module-to-module spread (%)", spread, DRIVE_TARGETS["module_spread_pct"]),
@@ -609,13 +613,13 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
         # Attribute the delay before prescribing for it: ramp first, then the sensor filter.
         if ramp > 0.05 and have:
             F.append(finding(
-                "warn", f"{dead_t * 1000:.0f} ms before the wheel responds: the ramp rate is part of it",
+                "warn", f"{U.duration(dead_t)} before the wheel responds: the ramp rate is part of it",
                 f"A {ramp:.2f} s ramp lets the output climb only {12 / ramp:.0f} V per second, so the "
                 "first volts of every correction arrive late. The current limit is what protects the "
                 "wheels and gearbox; 0.05 s is plenty of ramp.", gains_action(Drive__RampS=0.05)))
         elif (period or sensor_period) > 16:
             F.append(finding(
-                "warn", f"Speed is measured {dead_t * 1000:.0f} ms late",
+                "warn", f"Speed is measured {U.duration(dead_t)} late",
                 f"Before the controller can correct an error it has to see it. The speed comes from "
                 f"{sensor_words}, and YAGSL doesn't shorten that window for a NEO (it sets a different, "
                 "quadrature, filter). Delay caps how hard the velocity loop can push before it "
@@ -623,7 +627,7 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
                 gains_action(Drive__VelPeriodMs=16, Drive__VelDepth=2)))
         else:
             F.append(finding(
-                "info", f"{dead_t * 1000:.0f} ms of delay remains",
+                "info", f"{U.duration(dead_t)} of delay remains",
                 "With the ramp and the sensor window already short, what is left is the 20 ms robot "
                 "loop and CAN. That is normal; tune the gains around it."))
     if jitter > DRIVE_TARGETS["jitter_mps"] and have and (kP > 0.15 or kD > 0):

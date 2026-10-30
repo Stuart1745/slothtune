@@ -32,6 +32,7 @@ import cmath
 import math
 
 from . import analysis as A
+from . import units as U
 
 SPARK_DT = 0.001          # a SPARK's closed loop runs every millisecond
 V_HEADROOM = 0.8          # MAXMotion plans with 80% of the voltage, leaving the rest for feedback
@@ -388,15 +389,15 @@ def filter_suggestion(delay_s, controller, ms=None, depth=None, speed_loop=True)
         out["why"] = "The run had no speed reading from the SPARK to time against its position."
         return out
     if not speed_loop:
-        out["why"] = (f"Its speed reading is {delay_s * 1000:.0f} ms late; its position loop on the SPARK "
+        out["why"] = (f"Its speed reading is {U.duration(delay_s)} late; its position loop on the SPARK "
                       f"doesn't read it, so it doesn't matter here.")
         return out
     if delay_s <= FILTER_OK_S:
-        out["why"] = f"Its speed reading is {delay_s * 1000:.0f} ms late: short enough for a speed loop."
+        out["why"] = f"Its speed reading is {U.duration(delay_s)} late: short enough for a speed loop."
         return out
     try_ms, try_depth = FILTER_TRY.get(controller, FILTER_TRY["SPARK MAX"])
     if ms and depth and ms <= try_ms and depth <= try_depth:
-        out["why"] = (f"Its speed reading is {delay_s * 1000:.0f} ms late although its filter is already short "
+        out["why"] = (f"Its speed reading is {U.duration(delay_s)} late although its filter is already short "
                       f"({ms} ms, depth {depth}): the delay is elsewhere (the code's own filter, or the CAN status rate).")
         return out
     spec = FILTERS.get(controller, FILTERS["SPARK MAX"])
@@ -405,10 +406,10 @@ def filter_suggestion(delay_s, controller, ms=None, depth=None, speed_loop=True)
     said = ""
     if ms and depth:
         said = f" (now {ms} ms, depth {depth}"
-        said += f", which the filter's rule puts at {expected * 1000:.0f} ms)" if expected else ")"
-    out["why"] = (f"Its speed reading is {delay_s * 1000:.0f} ms late, and a speed loop can only be as quick as "
+        said += f", which the filter's rule puts at {U.duration(expected)})" if expected else ")"
+    out["why"] = (f"Its speed reading is {U.duration(delay_s)} late, and a speed loop can only be as quick as "
                   f"what it reads. Try the {spec['name']} filter at {try_ms} ms, depth {try_depth}{said}: about "
-                  f"{after * 1000:.0f} ms late. Shorter is noisier, so measure again: the next run reads the new "
+                  f"{U.duration(after)} late. Shorter is noisier, so measure again: the next run reads the new "
                   "delay, and its noise.")
     return out
 
@@ -624,7 +625,11 @@ SPEED_DELAY_MIN_S = 0.005  # no SPARK speed reading is quicker than this: a spee
 # So the tool sets the SPARK's kS to 0 in plain Position (decision 79; systems.MODE_ZERO).
 MODE_FF = {"Position": ("kG",), "MAXMotionPosition": ("kS", "kV", "kA", "kG"),
            "Velocity": ("kS", "kV"), "MAXMotionVelocity": ("kS", "kV", "kA")}
-MODE_SP_PERIOD = {"Position": 0.02, "Velocity": 0.02, "MAXMotionPosition": 0.01}
+# Position and Velocity: the roboRIO's 20 ms loop sends each setpoint (not a SPARK figure).
+# MAXMotionVelocity: REV publishes no period for it (its docs, REVLib 2026.0.5's sources and the
+# 25.0-26.1 firmware notes were read, 2026-10-30); assumed to step like MAXMotion position. The
+# MAXMotionSetpointVelocity status signal (REVLib 2026.0.0), logged fast, would measure it.
+MODE_SP_PERIOD = {"Position": 0.02, "Velocity": 0.02, "MAXMotionPosition": 0.01, "MAXMotionVelocity": 0.01}
 
 
 IZONE_FRACTION = 0.1   # a speed loop's integral counts within this fraction of its speed

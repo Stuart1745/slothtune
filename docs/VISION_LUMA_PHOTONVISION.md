@@ -97,6 +97,9 @@ of the holes toward the edge away from the name, and its front is 0.12 in out fr
 or take 0.06 in as it screws in and out to focus. Luma's drawing is in millimeters: 72.2 x 44.2
 case, holes 64 x 36 apart, lens 4 off center and 3 out, give or take 1.5
 ([Luma's drawing](https://docs.luma.vision/p1/files/P1%20Assembly%20Public%20Drawing.pdf)).
+A **Luma P2** has the same camera (OV9281, 1280 x 800, 80° x 56°) in its own aluminum case, and Luma
+has not published that case's drawing: don't use the P1's numbers for it. Measure a P2's lens with
+calipers once, or trust the Calibrate tab's answer, which needs no drawing.
 
 ## 4. At an event: survey the field
 
