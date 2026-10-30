@@ -361,7 +361,8 @@ def _number(v, what):
 
 def compare(project, design):
     """Where the code disagrees with the design: IDs, controllers, motors, followers, inversion,
-    brake/coast, current limits, PDH ports, roboRIO ports, and devices one has and the other not."""
+    brake/coast, current limits, swerve gearing, PDH ports, roboRIO ports, and devices one has and
+    the other not."""
     F = []
     code = {m["name"]: m for m in code_motors(project)}
     by_id = {m["can_id"]: m for m in code.values() if m["can_id"] is not None}
@@ -410,6 +411,7 @@ def compare(project, design):
         if n not in seen:
             F.append(_f("warn", f"{n}: in the code (CAN {c['can_id']}), not in the design",
                         f"Add it to the design file, or remove it from the code ({c['source']}).", motor=n))
+    F.extend(_swerve_gearing(project, design))
     # roboRIO ports.
     want = {}
     for s in design.get("sensors") or []:
@@ -426,6 +428,29 @@ def compare(project, design):
     for k, w in have.items():
         if k not in want:
             F.append(_f("warn", f"The code opens {k[0]} port {k[1]} ({w}); the design has nothing there", "Add it to the design, or fix the port in the code."))
+    return F
+
+
+def _swerve_gearing(project, design):
+    """The design's swerve gear ratios against YAGSL's files (one ratio for every module), once each
+    for drive and steering. A drive ratio off moves every distance and speed the code works out."""
+    F = []
+    factors = (project.phys or {}).get("conversionFactors") or {}
+    for part, label in (("drive", "drive"), ("angle", "steer")):
+        have = (factors.get(part) or {}).get("gearRatio")
+        wants = {m.get("gearRatio") for m in design.get("motors") or []
+                 if m.get("gearRatio") and any(m.get("name") == f"{n} {label}" for n in project.module_names())}
+        for want in sorted(wants):
+            if not have or abs(want - have) / want <= 0.005:
+                continue
+            why = (f"modules/physicalproperties.json says {have:g}:1. ")
+            if part == "drive":
+                # If the design is right: distance read = true x want/have; speed = told x have/want.
+                why += (f"If the design is right, odometry reads {abs(1 - want / have):.0%} "
+                        f"{'short' if want < have else 'long'} and the robot drives {abs(have / want - 1):.0%} "
+                        f"{'faster' if have > want else 'slower'} than it is told. ")
+            why += "Count the gear teeth on one module, then correct whichever is wrong."
+            F.append(_f("error", f"Swerve {label} gear ratio {want:g}:1 in the design, {have:g}:1 in the code", why))
     return F
 
 

@@ -120,6 +120,18 @@ class DesignAgainstCodeTest(unittest.TestCase):
         self.assertTrue(any("Intake pivot: in the code" in t for t in W))
         self.assertTrue(any("Climber: not in the code" in t for t in E))
 
+    def test_swerve_gearing_against_yagsls_files(self):
+        d = copy.deepcopy(self.draft)
+        for m in d["motors"]:
+            if m["name"].endswith(" drive"):
+                m["gearRatio"] = 4.71   # MAXSwerve High, 14T, where the code says Low
+        E = titles(D.compare(self.p, d), "error")
+        hit = [t for t in E if t.startswith("Swerve drive gear ratio")]
+        self.assertEqual(hit, ["Swerve drive gear ratio 4.71:1 in the design, 5.5:1 in the code"], "once, not per module")
+        why = next(f["why"] for f in D.compare(self.p, d) if f["title"] == hit[0])
+        self.assertIn("odometry reads 14% short", why)
+        self.assertIn("drives 17% faster", why)
+
 
 class FillInTheBlanksTest(unittest.TestCase):
     """What a draft leaves blank (positive, a shared shaft's gear ratios, PDH port, breaker), filled in
