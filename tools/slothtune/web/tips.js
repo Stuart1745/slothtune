@@ -288,8 +288,8 @@ const TIPS = {
   // ---------------------------------------------------------------- tabs
   "tab.day": ["Today's session, stage by stage: every step, how it went, and the one to do next.",
     "It reads the record the session command keeps, so a step checked there shows here within seconds.", null],
-  "stage.connect": ["Stage 1: the laptop on both networks, the robot answering with its newest code, the files and the battery.",
-    "Nothing moves in this stage.", null],
+  "stage.connect": ["Stage 1: both networks, the robot's newest code, the files and the battery. Opens Config, where every swerve number is checked.",
+    "Nothing moves in this stage. Most swerve problems are a wrong number in a file, and Config checks each against physics and the others.", null],
   "stage.bringup": ["Stage 2: every controller, sensor and wheel checked, robot disabled, then with the wheels on blocks.",
     "A new robot goes through it once; a rebuilt part goes through its own part of it again.", null],
   "stage.tuning": ["Stage 3: steering, slip, feedforward and drive speed tuned, then each mechanism.",
@@ -298,8 +298,8 @@ const TIPS = {
     "A miss here goes back to the stage it came from.", null],
   "stage.field": ["Stage 5: what changes with the field or the event: cameras, the field's tags, PathPlanner, batteries.",
     "Do it again at each new venue.", null],
-  "stage.trouble": ["Stage 6: from a symptom to its cause when something is wrong.",
-    "A session also causes known faults here on purpose, to prove the tool spots them.", null],
+  "stage.trouble": ["Stage 6: pick what the robot is doing wrong and answer yes/no questions until the cause shows.",
+    "The cheapest, most likely causes come first. A session also causes known faults here on purpose, to prove the tool spots them.", null],
   "stage.cal-moi": ["Opens Calibrate at the robot's weight and moment of inertia.", "PathPlanner plans every auto with both.", "moment_of_inertia"],
   "stage.cal-accuracy": ["Opens Calibrate at the accuracy maneuvers: drive a pattern, tape where it stops.",
     "It says how far odometry and vision drift over a real path.", null],
@@ -404,8 +404,6 @@ const TIPS = {
   "sys.speed-half": ["Runs the test at half its planned speed.", "Start here on the real robot: a mechanism's first runs go slowly.", null],
   "sys.speed-full": ["Runs the test at its planned speed.", "After a clean half-speed run on the real robot.", null],
   "tab.controllers": ["Checks each drive team joystick for drift, dead buttons and worn sticks.", "A joystick that drifts makes the robot creep; this finds it before a match.", "stick_drift"],
-  "tab.trouble": ["Pick what the robot is doing wrong and answer yes/no questions until the cause shows.", "The cheapest, most likely causes come first.", null],
-  "tab.config": ["Every number in the robot's swerve files, checked against physics and each other.", "Most swerve problems are a wrong number in a file, and finding one costs nothing.", null],
   "tab.runs": ["Every test you've run, plus the robot's match logs.", "Open a run to see its graphs and advice again.", null],
 
   // ---------------------------------------------------------------- guide

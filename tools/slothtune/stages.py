@@ -129,21 +129,26 @@ def stage_of_tool(tab):
 def nav_html():
     """The top bar: Day, the six stages (each with its tools, shown for the chosen one), then the
     utilities. Written into the page by the server, so the order lives only here."""
-    def tool(lab, go, tip):
+    def opens(go):
         if set(go) == {"tab"}:
-            return f'<button data-tab="{go["tab"]}" data-tip="{tip}">{html.escape(lab)}</button>'
-        return (f'<button data-go="{html.escape(json.dumps(go, separators=(",", ":")))}" data-tip="{tip}">'
-                f'{html.escape(lab)}</button>')
+            return f'data-tab="{go["tab"]}"'
+        return f'data-go="{html.escape(json.dumps(go, separators=(",", ":")))}"'
+
+    def tool(lab, go, tip):
+        return f'<button {opens(go)} data-tip="{tip}">{html.escape(lab)}</button>'
     parts = ['<button data-tab="day" class="day-b" data-tip="tab.day">Day</button>']
     for s in stages():
-        tools = "".join(tool(t["label"], t["go"], t["tip"]) for t in s["tools"])
+        # One tool: the stage's button is the tool (no second button of the same job beside it).
+        single = len(s["tools"]) == 1
+        tools = "" if single else "".join(tool(t["label"], t["go"], t["tip"]) for t in s["tools"])
         guide = " ".join(g for g, k in GUIDE.items() if k == s["id"])
-        parts.append(f'<div class="stage" data-stage="{s["id"]}" data-label="{s["n"]}. {html.escape(s["short"])}" '
+        parts.append(f'<div class="stage{" single" if single else ""}" data-stage="{s["id"]}" data-label="{s["n"]}. {html.escape(s["short"])}" '
                      f'data-n="{s["n"]}" data-short="{html.escape(s["short"])}" data-guide="{guide}" role="group" '
                      f'aria-label="{html.escape(s["title"])}">'
-                     f'<button class="stage-b" data-stage-btn="{s["id"]}" data-tip="stage.{s["id"]}">'
+                     f'<button class="stage-b" data-stage-btn="{s["id"]}" data-tip="stage.{s["id"]}"'
+                     + (f' {opens(s["tools"][0]["go"])}' if single else "") + '>'
                      f'<span class="sn">{s["n"]}</span> {html.escape(s["short"])}</button>'
-                     f'<span class="stage-tools">{tools}</span></div>')
+                     + ("" if single else f'<span class="stage-tools">{tools}</span>') + '</div>')
     util = "".join(tool(lab, go, tip) for lab, go, tip in UTILITIES)
     parts.append(f'<span class="nav-util">{util}</span>')
     return "\n  ".join(parts)

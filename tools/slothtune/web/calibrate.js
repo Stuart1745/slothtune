@@ -692,6 +692,7 @@
   // ---------------------------------------------------------------- 9. New field
   // Light, tags and the mount: newfield.py on the server, the camera through CameraUI's connection.
   let nfTimer = null;
+  let lightMarked = null;
   function paintLight(L) {
     const out = $("#nf-light-out", root), msg = $("#nf-light-msg", root);
     if (!L || L.state === "none") return;
@@ -705,6 +706,11 @@
         <td class="num">${t.gain}</td><td class="num">${Math.round(t.seen * 100)}%</td><td class="num">${fmt(t.tags, 1)}</td>
         <td class="num">${t.ambiguity == null ? "–" : fmt(t.ambiguity, 2)}</td></tr>`).join("")}</tbody></table>
         <p class="small muted">Exposure ${L.exposure_us} µs: a fast turn smears a tag by a few pixels at most.</p>` : "";
+    // Finished with a setting found: this venue's light is done (A new field or event counts it).
+    if (L.state === "finished" && L.result && lightMarked !== L.message) {
+      lightMarked = L.message;
+      HowTo.mark("calibrate", "cal_light", true, `Exposure ${L.result.exposure_us} µs, gain ${L.result.gain}.`);
+    }
   }
   function paintNewField(r) {
     if (!r || !r.ok) return;

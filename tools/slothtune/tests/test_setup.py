@@ -168,6 +168,11 @@ class PartTest(unittest.TestCase):
         c = ctx(prog=prog, layout_saved=True, layout_mtime=LATE)
         st = jobs(SP.part_plan("field", "", c, START))
         self.assertEqual((st["type"], st["survey"], st["upload"]), ("done", "done", "todo"))
+        self.assertEqual((st["light"], st["carpet"]), ("todo", "optional"))
+        c["prog"]["cal_light"] = mark()
+        c["runs"] = [{"test": t, "env": "FIELD", "outcome": "DONE", "saved": LATE} for t in ("slip", "drive_ff")]
+        st = jobs(SP.part_plan("field", "", c, START))
+        self.assertEqual((st["light"], st["carpet"]), ("done", "done"))
         c["layout_mtime"] = EARLY
         self.assertEqual(jobs(SP.part_plan("field", "", c, START))["survey"], "todo", "last event's survey")
 

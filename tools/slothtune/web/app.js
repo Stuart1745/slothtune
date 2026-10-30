@@ -438,7 +438,9 @@ function barTab(b) {
  * serves three); a Guide step opens its own stage; Live and Runs leave the stages as they are. */
 function markBar(tab, picked) {
   const stages = $$(".tabs .stage");
-  const has = s => !!s && $$(".stage-tools button", s).some(b => barTab(b) === tab);
+  // A stage's tools: its tool buttons, or the stage button itself when it has just one tool.
+  const toolsOf = s => $$(".stage-tools button, .stage-b[data-tab], .stage-b[data-go]", s);
+  const has = s => !!s && toolsOf(s).some(b => barTab(b) === tab);
   let open = $(".tabs .stage.open");
   if (picked && picked.closest(".stage")) open = picked.closest(".stage");
   else if (tab === "day") open = null;
@@ -451,9 +453,9 @@ function markBar(tab, picked) {
     $(".stage-b", s).setAttribute("aria-expanded", s === open ? "true" : "false");
   });
   const own = picked && barTab(picked) === tab ? picked
-    : (open && $$(".stage-tools button", open).find(b => barTab(b) === tab))
+    : (open && toolsOf(open).find(b => barTab(b) === tab))
       || $$(".tabs .day-b, .tabs .nav-util button").find(b => b.dataset.tab === tab) || null;
-  $$(".tabs .day-b, .tabs .stage-tools button, .tabs .nav-util button").forEach(b => {
+  $$(".tabs .day-b, .tabs .stage-tools button, .tabs .stage-b[data-tab], .tabs .stage-b[data-go], .tabs .nav-util button").forEach(b => {
     b.classList.toggle("on", b === own);
     if (b === own) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   });
@@ -462,8 +464,10 @@ function markBar(tab, picked) {
 /** A stage's tool, pressed: the stage remembers it, and the page goes where it says. */
 function openTool(b) {
   const s = b.closest(".stage");
-  try { localStorage.setItem("slothtune.stage." + s.dataset.stage, String($$(".stage-tools button", s).indexOf(b))); }
-  catch (e) { /* storage blocked */ }
+  const i = $$(".stage-tools button", s).indexOf(b);
+  if (i >= 0) {
+    try { localStorage.setItem("slothtune.stage." + s.dataset.stage, String(i)); } catch (e) { /* storage blocked */ }
+  }
   if (b.dataset.tab) { App.show(b.dataset.tab, b); return; }
   HowTo.go(barGo(b));
   if (barTab(b)) markBar(barTab(b), b);
@@ -473,6 +477,7 @@ $$(".tabs .day-b, .tabs .nav-util button").forEach(b => b.onclick = () => App.sh
 $$(".tabs .stage-tools button").forEach(b => b.onclick = () => openTool(b));
 // A stage, pressed: its tool used last, or its first.
 $$(".tabs .stage-b").forEach(b => b.onclick = () => {
+  if (b.dataset.tab || b.dataset.go) { openTool(b); return; }   // a one-tool stage is its tool
   const tools = $$(".stage-tools button", b.closest(".stage"));
   let i = 0;
   try { i = +(localStorage.getItem("slothtune.stage." + b.dataset.stageBtn) || 0); } catch (e) { /* storage blocked */ }

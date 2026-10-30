@@ -146,7 +146,9 @@ const HowTo = (() => {
     const open = $(".tabs .stage.open");
     const tools = open ? $$(".stage-tools button", open) : [];
     const here = tools.findIndex(b => b.classList.contains("on"));
-    const order = here >= 0 ? `<p class="small muted rail-chain">Stage ${esc(open.dataset.n)} of ${$$(".tabs .stage").length}, ${esc(open.dataset.short)}: ${tools.map((b, i) => i === here ? `<b>${esc(b.textContent)}</b>` : esc(b.textContent)).join(" → ")}</p>` : "";
+    const stageLine = open ? `Stage ${esc(open.dataset.n)} of ${$$(".tabs .stage").length}, ${esc(open.dataset.short)}` : "";
+    const order = here >= 0 ? `<p class="small muted rail-chain">${stageLine}: ${tools.map((b, i) => i === here ? `<b>${esc(b.textContent)}</b>` : esc(b.textContent)).join(" → ")}</p>`
+      : open && open.classList.contains("single") ? `<p class="small muted rail-chain">${stageLine}</p>` : "";
     // Opened for another stage's work (Calibrate's cameras, at a field), this tool's own order says nothing.
     const away = !!(open && ord.stage && open.dataset.stage !== ord.stage.stage);
     const earlier = ord.earlier && !away ? `<div class="callout warn small"><b>${esc(NAME[ord.earlier.tab])}</b> comes first: ${ord.earlier.count} job${ord.earlier.count === 1 ? "" : "s"} to do.

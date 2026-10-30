@@ -621,6 +621,9 @@ def part_plan(kind, which, ctx, started):
                      f"{(fm or {}).get('detail') or vf or 'welded'}." if fm else
                      f"Now {vf or 'welded (the default)'}. The event's documents say which; the survey can tell too.",
                      how=["Read the event's field documents (welded or AndyMark).", "Pick it here and save."]),
+                _from_mark(_mark(prog, "cal_light", since), "light", "Tune each camera to this light",
+                           "Match lighting on, the robot still and facing two or more tags: New field, step 1.",
+                           {"tab": "calibrate", "panel": "cal-newfield"}),
                 _job("survey", "Survey the tags", "done" if ctx.get("layout_mtime", "") >= since and ctx.get("layout_saved") else "todo",
                      "Drive past every group of tags, then Work it out and save.",
                      go={"tab": "calibrate", "panel": "cal-field"}),
@@ -629,8 +632,15 @@ def part_plan(kind, which, ctx, started):
                      how=["Open each camera's PhotonVision page.", "Settings, AprilTag field layout: upload "
                           "src/main/deploy/apriltags/surveyed.json.", "Then press Done here."]),
                 _job("cameras", "A camera knocked in transit? Measure it again", "optional",
-                     "Pick \"A camera\" for it.", go={"part": "camera"}, optional=True)]
-        return _plan("A new field or event", "Tags on a real field sit where people hung them: measure where.",
+                     "Pick \"A camera\" for it.", go={"part": "camera"}, optional=True),
+                # The carpet differs too: where the wheels slip, and the feedforward, on this floor.
+                _job("carpet", "This carpet: where the wheels slip, and the feedforward", *(
+                    ("done", "Both measured on this floor since the event began.")
+                    if _runs(ctx, "slip", "FIELD", since=since) and _runs(ctx, "drive_ff", "FIELD", since=since)
+                    else ("optional", "If it feels different from the shop's: the slip test, then the feedforward.")),
+                     go={"guide": "slip"}, optional=True)]
+        return _plan("A new field or event", "What differs field to field: the lights, where people hung the tags, and "
+                     "the carpet. Measure them here, at the event.",
                      ["The robot on the field, a camera fitted", "The event's field documents"], jobs,
                      {"guide": "", "label": "Back to the Guide"})
     if kind == "system":

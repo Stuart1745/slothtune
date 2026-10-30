@@ -127,6 +127,8 @@ input[type=number] { width: 7.5em; font-family: var(--mono); }
 /* The bar scrolls sideways, which clips an outline: the focus ring is drawn inside, as .seg's is. */
 .tabs button:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 0 4px var(--panel); }
 .tabs .stage-tools button:last-child { border-radius: 0 10px 10px 0; }
+/* A one-tool stage is its tool: one round button, filled while it shows. */
+.tabs .stage.single .stage-b, .tabs .stage.open.single .stage-b { border-radius: 10px; }
 .tabs .nav-util button:first-child { margin-left: 0; border-radius: 10px 0 0 10px; }
 .tabs .nav-util button:last-child { border-radius: 0 10px 10px 0; }
 .tabs .stage-b .sn { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-right: 6px;
