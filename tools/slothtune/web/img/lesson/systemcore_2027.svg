@@ -2,7 +2,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 452" width="520" height="452" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="systemcore_2027-title systemcore_2027-desc">
 <rect width="100%" height="100%" fill="#ffffff"/>
 <title id="systemcore_2027-title">From the roboRIO to SystemCore in 2027</title>
-<desc id="systemcore_2027-desc">Animated, two columns: the roboRIO today and SystemCore in 2027. Left, a navX sits on the roboRIO's MXP port, which it talks to over SPI, and the roboRIO has one CAN bus. The navX lifts off and is crossed out, because SystemCore has no MXP port and no SPI. Right, SystemCore has an IMU of its own on board and five CAN buses, each CAN-H in its own color and every CAN-L green, with messages moving along each; a Redux Canandgyro appears on the first bus. Below, a switch on a digital input opens and closes. On the roboRIO the input is pulled up to 5 volts and the switch goes to ground, so it reads high when open and low when closed. On SystemCore's 3.3-volt Smart I/O the input is pulled down and the switch goes to 3.3 volts, so it reads low when open and high when closed. Sensors made for the roboRIO's inputs may need different wiring. SystemCore's numbers come from its June 2025 alpha specification.</desc>
+<desc id="systemcore_2027-desc">Animated, two columns: the roboRIO today and SystemCore in 2027. Left, a navX sits on the roboRIO's MXP port, which it talks to over SPI, and the roboRIO has one CAN bus. The navX lifts off and is crossed out, because SystemCore has no MXP port and no SPI. Right, SystemCore has an IMU of its own on board and five CAN buses, each CAN-H in its own color and every CAN-L green, with messages moving along each; a Redux Canandgyro appears on the first bus. Below, a switch on a digital input opens and closes. On the roboRIO the input is pulled up to 3.3 volts (its power pin gives 5 volts) and the switch goes to ground, so it reads high when open and low when closed. On SystemCore's 3.3-volt Smart I/O the input is pulled down and the switch goes to 3.3 volts, so it reads low when open and high when closed. Sensors made for the roboRIO's inputs may need different wiring. SystemCore's numbers come from its June 2025 alpha specification.</desc>
 <style>
 .sc-navx{animation:sc-navx 8s ease-in-out infinite}
 .sc-x{opacity:0;animation:sc-x 8s linear infinite}
@@ -65,8 +65,8 @@
 
 <line x1="16" y1="276" x2="504" y2="276" stroke="#e2e2e2" stroke-width="1"/>
 
-<text x="24" y="286" font-size="12" font-weight="700" fill="#222222">DIO: pull-up to 5 V</text>
-<text x="40" y="304" font-size="12" fill="#5c5c5c" text-anchor="end">5 V</text>
+<text x="24" y="286" font-size="12" font-weight="700" fill="#222222">DIO: pull-up to 3.3 V</text>
+<text x="44" y="304" font-size="12" fill="#5c5c5c" text-anchor="end">3.3 V</text>
 <path d="M62 300 V306" stroke="#444444" stroke-width="1.6"/><circle cx="62" cy="300" r="2.5" fill="#444444"/>
 <path d="M62 306 L68 307.3 L56 310.0 L68 312.7 L56 315.3 L68 318.0 L56 320.7 L62 322" fill="none" stroke="#444444" stroke-width="1.6" stroke-linejoin="round"/>
 <path d="M62 322 V330 H112" fill="none" stroke="#444444" stroke-width="1.6"/>

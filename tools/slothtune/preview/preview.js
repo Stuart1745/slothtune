@@ -29,7 +29,7 @@
     booted: { label: "Just turned on", pick: "", text: "A fresh power-on: no battery picked yet. Robot Health asks for its number, and Battery check names the one to put in next." },
     ready: { label: "Ready to queue", pick: "7", text: "Battery 7 picked and read at rest. Robot Health is empty: nothing to fix before queuing." },
     after_match: { label: "Back from a match", pick: "2", text: "Battery 2, a practice-only battery, read once the robot was disabled. A hot shooter, a motor the code creates as the wrong controller, CAN errors, a drive motor that dropped off the bus and a module that wandered." },
-    override: { label: "Heat override held", pick: "3", text: "The driver holds the heat override: shut-off motors run at half power for 14 s more. A stalled intake stays off." },
+    override: { label: "Heat override held", pick: "3", text: "The driver holds the heat override: shut-off motors run at half their current limit for 14 s more. A stalled intake stays off." },
     charge_it: { label: "Battery needs charging", pick: "4", text: "Battery 4 picked and read at rest: 12.21 V, below the line for a match. Nothing else wrong." },
   };
   const about = k => MOMENTS[k] || { label: k, pick: "", text: "" };

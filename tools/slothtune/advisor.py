@@ -775,7 +775,7 @@ def feedforward_report(result, gains=None, history=None, ctx=None):
         for n, f in good.items():
             if f.get("r2", 1) < 0.95:
                 F.append(finding("warn", f"{n}: weak fit (R² {f['r2']:.3f})",
-                                 "R² says how well the straight line through the run's points fits them: 1.00 "
+                                 "R² says how much of the run's measured motion the fitted model explains: 1.00 "
                                  "is perfect, under 0.95 something else pushed on the wheel. Look for wheel "
                                  "slip or a bump during the run, then repeat it.",
                                  {"type": "run", "test": "drive_ff", "env": "FIELD", "args": {}}))

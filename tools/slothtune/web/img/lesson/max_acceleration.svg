@@ -2,7 +2,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 342" width="520" height="342" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="max_acceleration-title max_acceleration-desc">
 <rect width="100%" height="100%" fill="#ffffff"/>
 <title id="max_acceleration-title">Max acceleration: how steep the slopes are</title>
-<desc id="max_acceleration-desc">Animated, two speed-time graphs drawn left to right together, with the profile's slopes highlighted. Left, with a margin: the dashed profile ramps up and down at a gentle slope, its max acceleration, and the measured speed keeps up. Right, too high: the profile's slopes are very steep; the measured speed cannot climb or fall that fast, so it lags behind, and red gaps show saturation and current spikes. The current limit sets how hard the motor can push, so it sets the real maximum acceleration: measure it (kA tells you), then use a margin. In MAXMotion it is in RPM per second, scaled by the conversion factor.</desc>
+<desc id="max_acceleration-desc">Animated, two speed-time graphs drawn left to right together, with the profile's slopes highlighted. Left, with a margin: the dashed profile ramps up and down at a gentle slope, its max acceleration, and the measured speed keeps up. Right, too high: the profile's slopes are very steep; the measured speed cannot climb or fall that fast, so it lags behind, and red gaps show saturation and current spikes. The current limit, and the volts left once it is moving, set the real maximum acceleration: measure it (kA tells you), then use a margin. In MAXMotion it is in RPM per second, scaled by the conversion factor.</desc>
 <style>
 @keyframes ma-cov{0%,4%{transform:scaleX(1)}72%,100%{transform:scaleX(0)}}
 .ma-fade{animation:ma-fade 8s linear infinite}
@@ -81,7 +81,7 @@
 <circle class="ma-pmR" cx="0" cy="0" r="5" fill="#c2410c" stroke="#ffffff" stroke-width="2"/>
 <circle class="ma-psR" cx="0" cy="0" r="5" fill="#446ce3" stroke="#ffffff" stroke-width="2"/>
 <line x1="16" y1="272" x2="504" y2="272" stroke="#d6d6d6" stroke-width="1"/>
-<text x="16" y="292" font-size="13" fill="#222222" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">The current limit sets how hard the motor can push, so it sets the real</text>
+<text x="16" y="292" font-size="13" fill="#222222" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">The current limit, and the volts left once it is moving, set the real</text>
 <text x="16" y="310" font-size="13" fill="#222222" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">maximum acceleration. Measure it (kA tells you), then use a margin.</text>
 <text x="16" y="328" font-size="12" fill="#5c5c5c" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">In MAXMotion it is in RPM per second, scaled by the conversion factor.</text>
 </svg>

@@ -18,14 +18,14 @@ const Tune = (() => {
       blurb: "Drives a measured line with no heading correction and stops at the far end. Scores against a tape measure from your start mark, or AprilTags in view at both ends." },
   };
   const GAINS = {
-    steer: [["Steer/kP", "kP", "output per degree of error"], ["Steer/kI", "kI", "per degree, per ms"],
-            ["Steer/kD", "kD", "per degree change per ms"], ["Steer/IZone", "IZone", "degrees"],
+    steer: [["Steer/kP", "kP", "duty cycle per degree of error"], ["Steer/kI", "kI", "duty cycle per degree·ms of error"],
+            ["Steer/kD", "kD", "duty cycle per degree change per ms"], ["Steer/IZone", "IZone", "degrees"],
             ["Steer/RampS", "Ramp", "seconds to full output"]],
-    drive: [["Drive/kP", "kP", "output per m/s of error"], ["Drive/kI", "kI", "per m/s, per ms"],
-            ["Drive/kD", "kD", "per m/s change per ms"], ["Drive/RampS", "Ramp", "seconds to full output"],
-            ["Drive/VelPeriodMs", "Speed window", "ms (0 = controller default)"],
-            ["Drive/VelDepth", "Speed averaging", "samples (0 = default)"]],
-    chassis: [["Chassis/AngVelCoeff", "Skew correction", "-0.15 to 0.15"],
+    drive: [["Drive/kP", "kP", "duty cycle per m/s of error"], ["Drive/kI", "kI", "duty cycle per m/s·ms of error"],
+            ["Drive/kD", "kD", "duty cycle per m/s change per ms"], ["Drive/RampS", "Ramp", "seconds to full output"],
+            ["Drive/VelPeriodMs", "Speed window", "ms (0 = YAGSL's: 10 ms on a SPARK Flex; 8 or more to change live)"],
+            ["Drive/VelDepth", "Speed averaging", "samples (0 = YAGSL's: 2 on a SPARK Flex)"]],
+    chassis: [["Chassis/AngVelCoeff", "Skew correction", "seconds (usually -0.15 to 0.15; the robot takes ±0.3)"],
               ["EncoderSync/Enabled", "Encoder auto-sync", "1 = on"],
               ["EncoderSync/DeadbandDeg", "Sync deadband", "degrees"]],
   };
@@ -463,7 +463,7 @@ const Tune = (() => {
     const c = [
       { x: t, y: ex.battery, color: "--bad", dash: [6, 4], width: 1, label: "battery", learn: "voltage_sag" },
       { x: t, y: neg, color: "--bad", dash: [6, 4], width: 1 },
-      ...(ex.loop === "drive" ? [{ x: t, y: ex.ff, color: "--sp", width: 1.6, label: "FF", learn: "feedforward" }] : []),
+      ...(ex.loop === "drive" ? [{ x: t, y: ex.ff, color: "--sp", width: 1.6, label: "FF (kS + kV·speed; kA not drawn)", learn: "feedforward" }] : []),
       { x: t, y: ex.p, color: "--s0", width: 1.4, label: "P", learn: "kP" },
       ...(ex.gains.kI ? [{ x: t, y: ex.i, color: "--s3", width: 1.4, label: "I", learn: "kI" }] : []),
       ...(ex.gains.kD ? [{ x: t, y: ex.d, color: "--s2", width: 1.4, label: "D", learn: "kD" }] : []),
@@ -558,7 +558,7 @@ const Tune = (() => {
       ${row("Settle", "settling_time", s => s.settled === false ? "never" : ms(s.settling_time))}
       ${row("Left over", "steady_state_error", s => s.steady_state_error == null ? "–" : fmt(s.steady_state_error * f, 3) + u)}
       ${row("Swings", "oscillation", s => s.oscillations == null ? "–" : s.oscillations)}</tbody></table>
-      <p class="hint">${esc(p.note)} Learned: kS ${fmt(p.model.kS, 3)} V, kV ${fmt(p.model.kV, 4)}, kA ${fmt(p.model.kA, 5)}; the recording runs ${p.delay_ms} ms late.</p>`;
+      <p class="hint">${esc(p.note)} Learned: kS ${fmt(p.model.kS, 3)} V, kV ${fmt(p.model.kV, 4)} V per ${(p.loop || ex.loop) === "steer" ? "°/s" : "m/s"}, kA ${fmt(p.model.kA, 5)} V per ${(p.loop || ex.loop) === "steer" ? "°/s²" : "m/s²"}; the recording runs ${p.delay_ms} ms late.</p>`;
   }
 
   function paintExplain() {

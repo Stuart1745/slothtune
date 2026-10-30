@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 402" width="520" height="402" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="sc-title sc-desc">
 <title id="sc-title">How current is sensed</title>
-<desc id="sc-desc">Animated. Current, drawn as moving yellow dots, flows along a wire through a shunt resistor of a few thousandths of an ohm. The current speeds up and slows down in a loop, between 40 A and 5 A. By Ohm's law, the small voltage across the shunt is current times resistance: 40 A through 0.001 ohm gives 0.04 V. A small bar shows that tiny voltage rising and falling with the current, and its number steps with the readout: 0.040 V at 40.0 A, 0.014 V at 13.8 A, 0.005 V at 5.0 A. A current-sense amplifier makes it bigger, shown by a taller bar that follows it. An ADC, an analog-to-digital converter, turns it into a number, and the readout steps through values such as 40.0 A, 22.5 A and 5.0 A. Side note: the other way is a Hall-effect sensor around the wire, which feels the current's magnetic field, with no resistor in the path. Footer: the PDH reads its channels with current-sense amplifiers; each SPARK senses the current in its motor's phases (REV).</desc>
+<desc id="sc-desc">Animated. Current, drawn as moving yellow dots, flows along a wire through a shunt resistor of a few thousandths of an ohm. The current speeds up and slows down in a loop, between 40 A and 5 A. By Ohm's law, the small voltage across the shunt is current times resistance: 40 A through 0.001 ohm gives 0.04 V. A small bar shows that tiny voltage rising and falling with the current, and its number steps with the readout: 0.040 V at 40.0 A, 0.014 V at 13.8 A, 0.005 V at 5.0 A. A current-sense amplifier makes it bigger, shown by a taller bar that follows it. An ADC, an analog-to-digital converter, turns it into a number, and the readout steps through values such as 40.0 A, 22.5 A and 5.0 A. Side note: the other way is a Hall-effect sensor around the wire, which feels the current's magnetic field, with no resistor in the path. Footer: each SPARK senses the current in its motor's phases (REV); REV doesn't say how the PDH senses its channels.</desc>
 <style>
 /* One 6 s loop. The current is 40 A at 0 s, eases down to 5 A at 3 s and back up:
    I = 22.5 + 17.5 cos(2 pi t / 6 s). Every moving part follows that one curve, sampled every 5 %.
@@ -177,7 +177,7 @@
 
 <line x1="16" y1="354" x2="504" y2="354" stroke="#e2e2e2"/>
 <g font-size="12" fill="#222222">
-  <text x="16" y="372">The PDH reads its channels with current-sense amplifiers; each SPARK</text>
-  <text x="16" y="388">senses the current in its motor's phases (REV).</text>
+  <text x="16" y="372">Each SPARK senses the current in its motor's phases (REV). REV</text>
+  <text x="16" y="388">doesn't say how the PDH senses its channels.</text>
 </g>
 </svg>

@@ -499,7 +499,7 @@ def maxmotion(model, volts, current_limit_a=None, motor="NEO", motors=1, move=No
     v_top = max(0.0, (v_ff - kS - kG) / kV)
     cruise = 0.8 * v_top
     a_v = max(0.0, (v_ff - kS - kG - kV * cruise) / kA)
-    why = [f"{V_HEADROOM:.0%} of {volts:.1f} V measured under load"]
+    why = [f"{V_HEADROOM:.0%} of {volts:.1f} V, the compensation voltage"]
     a_i = None
     if current_limit_a:
         ohms = STALL_OHMS.get(motor, 12 / 105)
@@ -616,14 +616,15 @@ SPEED_DELAY_MIN_S = 0.005  # no SPARK speed reading is quicker than this: a spee
 
 
 # The feedforward the tool sets, and predicts, in each closed-loop mode, and how often the setpoint
-# moves: a profile on the roboRIO steps each 20 ms loop, MAXMotion's every millisecond. REV applies
+# moves: a profile on the roboRIO steps each 20 ms loop, MAXMotion position's every 10 ms (REV: "MAXMotion
+# updates its motion profile every 10ms and the underlying PID controller every 1ms"). REV applies
 # kS in plain Position too, with no target speed to point it: reportedly by the error's sign, which
 # dithers near the target (CTRE warns the same of its UseClosedLoopSign). Best practice (WPILib,
 # CTRE, REV's examples) signs kS by a profile's speed: MAXMotion, or a roboRIO profile's feedforward.
 # So the tool sets the SPARK's kS to 0 in plain Position (decision 79; systems.MODE_ZERO).
 MODE_FF = {"Position": ("kG",), "MAXMotionPosition": ("kS", "kV", "kA", "kG"),
            "Velocity": ("kS", "kV"), "MAXMotionVelocity": ("kS", "kV", "kA")}
-MODE_SP_PERIOD = {"Position": 0.02, "Velocity": 0.02}
+MODE_SP_PERIOD = {"Position": 0.02, "Velocity": 0.02, "MAXMotionPosition": 0.01}
 
 
 IZONE_FRACTION = 0.1   # a speed loop's integral counts within this fraction of its speed

@@ -7,7 +7,7 @@
   const t = (key, text) => `<span class="term" tabindex="0" data-tip="${key}" data-quiet>${esc(text)}</span>`;
   // Four stages, four looks: OK is plain, WARN a tint, DERATE solid amber, SHUTOFF solid red.
   const STAGE_CLASS = { OK: "", WARN: "warn", DERATE: "derate", SHUTOFF: "shutoff" };
-  const STAGE_DO = { WARN: "getting hot: ease off", DERATE: "at half power to cool", SHUTOFF: "cut to 2 A until it cools" };
+  const STAGE_DO = { WARN: "getting hot: ease off", DERATE: "at half its current limit to cool", SHUTOFF: "cut to 2 A until it cools" };
   root.innerHTML = `
     <div class="jobs" data-jobs="motors">
     ${HowTo.slot("motors")}
@@ -34,7 +34,7 @@
         <div class="panel">
           <h3 data-tip="motors.override"><span class="term" tabindex="0" data-learn="thermal_override">Thermal override</span></h3>
           ${HowTo.block(`<p class="small">For the end of a match, when losing a motor costs more than the motor. A motor the guard
-            cut off for heat runs at half power instead, for up to <span id="ovr-max">20</span> s. Never lifts a stall cut, and never
+            cut off for heat runs at half its current limit instead, for up to <span id="ovr-max">20</span> s. Never lifts a stall cut, and never
             holds off a motor already 10 °C past its shutoff or at 95% heat: past those it is being destroyed.
             The driver's Back button does the same for every motor: a short buzz when it took, a long one when a motor stays off.</p>`, "How it works", { inline: true })}
           <div id="ovr-now" class="callout warn" hidden></div>
@@ -125,7 +125,7 @@
 
     const left = Math.max(0, ...rows.map(m => m.override_s || 0));
     $("#ovr-now", root).hidden = !(left > 0);
-    $("#ovr-now", root).textContent = left > 0 ? `Override on, ${fmt(left, 0)} s left: motors cut off for heat run at half power. Stalls still cut out.` : "";
+    $("#ovr-now", root).textContent = left > 0 ? `Override on, ${fmt(left, 0)} s left: motors cut off for heat run at half their current limit. Stalls still cut out.` : "";
     const sel = $("#ovr-name", root);
     const names = rows.map(m => m.name);
     if (sel.dataset.names !== names.join("|")) {

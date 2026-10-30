@@ -2,7 +2,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 426" width="520" height="426" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="io-title io-desc">
 <rect width="100%" height="100%" fill="#ffffff"/>
 <title id="io-title">Inrunner vs outrunner</title>
-<desc id="io-desc">Two animated motor cross sections side by side. Left, an inrunner: the stator coils are on the outside and stay still, and the magnet rotor inside turns. Inrunner: rotor inside, spins fast, needs gearing. Right, an outrunner: the stator coils are in the middle and stay still, and the magnets are on a rotating outer can that turns around them. Outrunner: rotating outer can, more poles, more torque at low speed. Only the rotating parts move. REV calls the NEO V1.1, NEO 2.0 and NEO 550 out-runners; WCP calls the Kraken X60 and X44 outrunners. REV doesn't say which the Vortex is.</desc>
+<desc id="io-desc">Two animated motor cross sections side by side. Left, an inrunner: the stator coils are on the outside and stay still, and the magnet rotor inside turns. Inrunner: rotor inside, spins fast, needs gearing. Right, an outrunner: the stator coils are in the middle and stay still, and the magnets are on a rotating outer can that turns around them. Outrunner: rotating outer can, more poles, more torque at low speed. Only the rotating parts move. REV calls the NEO V1.1, NEO 2.0, NEO 550 and NEO Vortex outrunners; WCP calls the Kraken X60 and X44 outrunners. Keep wires clear of a Vortex's spinning rotor (REV).</desc>
 <defs>
   <!-- inrunner tooth, pointing in from the outer ring -->
   <path id="io-in-tooth" d="M-7 -88L-7 -56.57A57 57 0 0 0 -20.43 -53.21L-18.64 -48.55A52 52 0 0 1 18.64 -48.55L20.43 -53.21A57 57 0 0 0 7 -56.57L7 -88Z" fill="#b0b8c0" stroke="#444444" stroke-width="1.2" stroke-linejoin="round"/>
@@ -143,8 +143,8 @@
 
 <!-- note -->
 <g font-size="12" fill="#5c5c5c">
-  <text x="16" y="380">REV calls the NEO V1.1, NEO 2.0 and NEO 550 out-runners;</text>
+  <text x="16" y="380">REV calls the NEO V1.1, NEO 2.0, NEO 550 and NEO Vortex outrunners;</text>
   <text x="16" y="397">WCP calls the Kraken X60 and X44 outrunners.</text>
-  <text x="16" y="414">(REV doesn't say which the Vortex is.)</text>
+  <text x="16" y="414">Keep wires clear of a Vortex's spinning rotor (REV).</text>
 </g>
 </svg>

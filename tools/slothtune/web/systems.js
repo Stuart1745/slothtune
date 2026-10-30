@@ -127,7 +127,7 @@ const Systems = (() => {
               <label data-tip="sys.ph-armload">Load lb <input data-ph="load_kg" type="number" step="any" value="${phIn(typed, "load_kg")}" style="width:6em"></label>`}
         </div></details>
       <p class="small">${s.physics_error ? `<span class="bad-ink">${esc(s.physics_error)}</span>` : !s.physics ? `<span class="muted">No physics yet.</span>`
-        : `${esc(ph.count || 1)} × ${esc(ph.motor)} through ${n4(ph.ratio)}:1. Free speed ${n4(ff && ff.free_speed * (s.scale || 1) * k)} ${esc(label)}${rate}${ff ? ` · kV ${n4(ff.kV)} · kA ${n4(ff.kA)}${ff.kG ? ` · kG ${n4(ff.kG)} V` : ""} (per ${s.kind === "ELEVATOR" ? "meter" : "radian"})` : ""}${ph.calculator ? ` <span class="muted">From ${esc(ph.calculator)}.</span>` : ""}${(ph.notes || []).length ? ` <span class="warn-ink">${ph.notes.map(esc).join(" ")}</span>` : ""}`}</p>
+        : `${esc(ph.count || 1)} × ${esc(ph.motor)} through ${n4(ph.ratio)}:1. Free speed ${n4(ff && ff.free_speed * (s.scale || 1) * k)} ${esc(label)}${rate}${ff ? ` · kV ${n4(ff.kV)} V per ${s.kind === "ELEVATOR" ? "m/s" : "rad/s"} · kA ${n4(ff.kA)} V per ${s.kind === "ELEVATOR" ? "m/s²" : "rad/s²"}${ff.kG ? ` · kG ${n4(ff.kG)} V` : ""}` : ""}${ph.calculator ? ` <span class="muted">From ${esc(ph.calculator)}.</span>` : ""}${(ph.notes || []).length ? ` <span class="warn-ink">${ph.notes.map(esc).join(" ")}</span>` : ""}`}</p>
       <label class="row small" data-tip="sys.scale">One ${s.kind === "ELEVATOR" ? "meter" : "radian"} of it${positional(s) ? "" : " per second"} is <input id="sys-scale" type="number" step="any" value="${n4(s.scale)}" style="width:6em"> ${esc(s.units)}</label>
       ${positional(s) ? `<h3 data-tip="sys.limits">2. Its limits</h3>
         <div class="row small"><span style="flex:1">${Number.isFinite(s.min) && Number.isFinite(s.max) ? `${s.homed === false ? `<span class="warn-ink" data-tip="sys.homed">Not homed this boot:</span> ` : ""}${n4(s.min * k)} to ${n4(s.max * k)} ${esc(label)}${s.limits_from ? ` <span class="muted">(${esc(s.limits_from)})</span>` : ""}` : `<span class="warn-ink">Not set: nothing moves it until a person has moved it by hand to both ends.</span>`}</span>
@@ -137,7 +137,7 @@ const Systems = (() => {
       <div class="row small"><label data-tip="sys.vmax">Team's maximum <input id="sys-vmax" type="number" step="any" value="${shown(val("maxVelocity"), k)}" style="width:6em"> ${esc(label)}${rate}</label>
         <label data-tip="sys.amax">Max acceleration <input id="sys-amax" type="number" step="any" value="${shown(val("maxAccel"), k)}" style="width:6em"> ${esc(label)}/s${positional(s) ? "²" : ""}</label></div>
       <div class="row"><button class="btn small ${Object.keys(edits).length ? "primary" : ""}" id="sys-save" data-tip="sys.save">Save settings…</button></div>
-      ${Object.keys(s.gains || {}).length ? `<div class="row" style="justify-content:space-between"><h3 data-tip="sys.gains">Its gains, live</h3>
+      ${Object.keys(s.gains || {}).length ? `<div class="row" style="justify-content:space-between"><h3 data-tip="sys.gains">Its gains, live (in its SPARK's units)</h3>
           <span class="row small"><span class="muted">Live only: Auto-tune's Save gains (slothtune.json) or the code keeps a value.</span>
           <button class="btn small" id="sys-apply" data-tip="sys.apply">Apply live</button></span></div>
         <div class="gains sys-gains">${shownGains(s).map(([k, g]) => `<label class="gain" data-tip="sys.gain.${gainTipOf(k)}">${esc(k)}<input type="number" step="any" data-g="${esc(k)}" value="${n4(g.value)}"></label>`).join("")}</div>` : ""}`;
@@ -651,7 +651,7 @@ const Systems = (() => {
             ${p.has_piece ? ` · <span class="level ok">has a piece</span>` : ""}</div></div>
         <button class="btn" data-cal="${p.index}" data-tip="sys.piece-cal" ${ok ? "" : "disabled"}>Calibrate with pieces…</button></div>`).join("")}
       ${H.map(h => `<div class="pc-row"><div><b>Hold: ${esc(h.motor)}</b>
-          <div class="small">${h.amps.toFixed(0)} A at ${h.duty.toFixed(2)} power${h.tuned ? "" : ` · <span class="warn-ink">not tuned: half its limit</span>`}${h.on ? ` · <span class="level ok">holding</span>` : ""}</div></div>
+          <div class="small">${h.amps.toFixed(0)} A at ${h.duty.toFixed(2)} duty cycle${h.tuned ? "" : ` · <span class="warn-ink">not tuned: half its limit</span>`}${h.on ? ` · <span class="level ok">holding</span>` : ""}</div></div>
         <button class="btn" data-hold="${h.index}" data-tip="sys.hold-tune" ${ok ? "" : "disabled"}>Tune the hold current…</button></div>`).join("")}
       ${ok ? "" : `<p class="small muted">Connect, and say where the robot is (on blocks, or on the floor for a ground intake), to run these.</p>`}
       <div id="pc-report" class="small"></div>`;

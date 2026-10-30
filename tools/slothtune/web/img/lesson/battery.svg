@@ -2,7 +2,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 414" width="520" height="414" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="battery-title battery-desc">
 <rect width="100%" height="100%" fill="#ffffff"/>
 <title id="battery-title">The battery: volts drop under load</title>
-<desc id="battery-desc">Animated. A battery drawn as a steady 12.7 V source behind a small resistance inside it, 20 milliohms, wired to the robot's motors. When the motors pull 150 A, current dots flow around the loop and a bar of the volts at the battery's terminals shrinks from 12.7 V to 9.7 V: 20 milliohms times 150 A is 3 V lost inside. When the motors stop, the bar returns to 12.7 V at rest. Below, a scale of sag in milliohms: good up to 20, practice up to 28, retire above; a new battery is about 12. A loose Anderson connector or breaker bolt looks exactly like a tired battery, so check those first.</desc>
+<desc id="battery-desc">Animated. A battery drawn as a steady 12.7 V source behind a small resistance, 20 milliohms (the battery's own plus its connector and leads), wired to the robot's motors. When the motors pull 150 A, current dots flow around the loop and a bar of the volts at the battery's terminals shrinks from 12.7 V to 9.7 V: 20 milliohms times 150 A is 3 V lost on the way. When the motors stop, the bar returns to 12.7 V at rest. Below, a scale of sag in milliohms: good up to 20, practice up to 28, retire above; a new battery is about 12. A loose Anderson connector or breaker bolt looks exactly like a tired battery, so check those first.</desc>
 <style>
 .bt-flow{stroke-dashoffset:0;animation:bt-flow 8s linear infinite}
 @keyframes bt-flow{0%{stroke-dashoffset:0}100%{stroke-dashoffset:-320}}
@@ -48,10 +48,10 @@
 <path d="M344 232 H396 M390 79.6 H397 M390 115.6 H397" fill="none" stroke="#444444" stroke-width="1.2"/>
 <text x="344" y="236" font-size="12" fill="#5c5c5c" text-anchor="end">0 V</text>
 <text x="401" y="84" font-size="13" font-weight="700" fill="#222222">12.7 V at rest</text>
-<text x="401" y="102" font-size="12" font-weight="700" fill="#c62828" class="bt-dim">3 V lost inside</text>
+<text x="401" y="102" font-size="12" font-weight="700" fill="#c62828" class="bt-dim">3 V lost</text>
 <text x="401" y="120" font-size="12" font-weight="700" fill="#1a7f37" class="bt-dim">9.7 V under load</text>
-<text x="16" y="258" font-size="13" fill="#222222">20 mΩ × 150 A = 3 V lost inside, so 12.7 V at rest becomes 9.7 V.</text>
-<text x="16" y="276" font-size="12" fill="#5c5c5c">A match pulls 100 to 200 A in bursts.</text>
+<text x="16" y="258" font-size="13" fill="#222222">20 mΩ × 150 A = 3 V lost on the way, so 12.7 V at rest becomes 9.7 V.</text>
+<text x="16" y="276" font-size="12" fill="#5c5c5c">The 20 mΩ is the battery with its connector and leads. A match pulls 100-200 A.</text>
 <line x1="16" y1="290" x2="504" y2="290" stroke="#e2e2e2"/>
 <text x="16" y="312" font-size="13" font-weight="700" fill="#222222">Its sag, in milliohms, tells a healthy battery from a tired one:</text>
 <rect x="30" y="324" width="262.9" height="22" fill="#1a7f37"/>

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 384" width="520" height="384" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="r_squared-title r_squared-desc">
 <rect width="100%" height="100%" fill="#ffffff"/>
-<title id="r_squared-title">R²: how well a straight line fits</title>
-<desc id="r_squared-desc">Animated, two scatter plots of volts against speed. Measured points appear one by one, then a straight blue line is drawn through them. Left, a good fit: every point sits close to the line, marked 'R² near 1.00'. Right, a poor fit: the same points, but some are pushed well above the line by extra volts, with red marks showing the gaps the line can't explain, marked 'R² under 0.95: something else pushed on the wheel'. The feedforward test fits volts = kS + kV × speed + kA × acceleration to every sample; a slipping wheel, a bump in the carpet, a cable catching or someone touching the robot add volts the line can't explain, and R² drops. Re-run it on clear carpet.</desc>
+<title id="r_squared-title">R²: how well a fit fits</title>
+<desc id="r_squared-desc">Animated, two scatter plots of volts against speed. Measured points appear one by one, then a straight blue line is drawn through them. Left, a good fit: every point sits close to the line, marked 'R² near 1.00'. Right, a poor fit: the same points, but some are pushed well above the line by extra volts, with red marks showing the gaps the line can't explain, marked 'R² under 0.95: something else pushed on the wheel'. The feedforward test fits volts = kS + kV × speed + kA × acceleration to every sample; a slipping wheel, a bump in the carpet, a cable catching or someone touching the robot add pushes the model can't explain, and R² drops. Re-run it on clear carpet.</desc>
 <style>
 .r2-p0{animation:r2-p0 8s linear infinite}
 @keyframes r2-p0{0%,5%{opacity:0}6.5%,92%{opacity:1}100%{opacity:0}}
@@ -38,8 +38,8 @@
 @keyframes r2-l1{0%,42%{stroke-dashoffset:204.7}56%,92%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
-<text x="16" y="28" font-size="16" font-weight="700" fill="#222222">R²: how well a straight line fits</text>
-<text x="16" y="47" font-size="12" fill="#5c5c5c">How well a straight line through the measured points fits them.</text>
+<text x="16" y="28" font-size="16" font-weight="700" fill="#222222">R²: how well a fit fits</text>
+<text x="16" y="47" font-size="12" fill="#5c5c5c">How well the fitted model explains the measured points.</text>
 <text x="40" y="78" font-size="13" font-weight="700" fill="#1a7f37">A good fit</text>
 <path d="M40 92V262H236" fill="none" stroke="#444444" stroke-width="1.4"/><path d="M236 258L244 262L236 266Z" fill="#444444"/>
 <path d="M36 100L40 92L44 100Z" fill="#444444"/>
@@ -57,6 +57,6 @@
 <line x1="16" y1="290" x2="504" y2="290" stroke="#d6d6d6" stroke-width="1"/>
 <text x="16" y="310" font-size="13" fill="#222222">The feedforward test fits volts = kS + kV × speed + kA × acceleration</text>
 <text x="16" y="328" font-size="13" fill="#222222">to every sample. A slipping wheel, a bump in the carpet, a cable catching</text>
-<text x="16" y="346" font-size="13" fill="#222222">or someone touching the robot add volts the line can't explain, and R² drops.</text>
+<text x="16" y="346" font-size="13" fill="#222222">or someone touching the robot add pushes the model can't explain: R² drops.</text>
 <text x="16" y="364" font-size="12" fill="#5c5c5c">Under 0.95 something else pushed on the wheel: re-run it on clear carpet.</text>
 </svg>

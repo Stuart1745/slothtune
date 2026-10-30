@@ -2,7 +2,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 412" width="520" height="412" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="od-title od-desc">
 <rect width="100%" height="100%" fill="#ffffff"/>
 <title id="od-title">Odometry: adding up wheel motion into a position</title>
-<desc id="od-desc">Animated. A field seen from above with WPILib's directions in the corner: x is forward, y is left, and counter-clockwise turns are positive. A robot drives a curve, turning left. A dashed blue outline, where odometry thinks the robot is, follows it, leaving a trail of blue dots as the code adds up each wheel's motion and the gyro's heading every 20 ms. Partway along, a wheel slips: the robot hardly moves but the estimate keeps going, counting ground the robot never covered. By the end the estimate is ahead of the real robot: errors add up. Then a camera sees an AprilTag on the wall and the estimate jumps back onto the robot. Below: a wheel 2% smaller than the code thinks makes every distance 2% short, and a slipping wheel counts ground it never covered.</desc>
+<desc id="od-desc">Animated. A field seen from above with WPILib's directions in the corner: x is forward, y is left, and counter-clockwise turns are positive. A robot drives a curve, turning left. A dashed blue outline, where odometry thinks the robot is, follows it, leaving a trail of blue dots as the code adds up each wheel's motion and the gyro's heading every 20 ms. Partway along, a wheel slips: the robot hardly moves but the estimate keeps going, counting ground the robot never covered. By the end the estimate is ahead of the real robot: errors add up. Then a camera sees an AprilTag on the wall and the estimate jumps back onto the robot. Below: a wheel 2% smaller than the code thinks makes odometry read every distance 2% long, and a slipping wheel counts ground it never covered.</desc>
 <style>
 .od-real { transform-box: view-box; transform-origin: 0 0; transform: translate(384.0px, 150.0px) rotate(-54.9deg); animation: od-real 8s linear infinite; }
 .od-est { transform-box: view-box; transform-origin: 0 0; transform: translate(419.0px, 143.9px) rotate(-54.9deg); animation: od-est 8s linear infinite; }
@@ -469,8 +469,8 @@
 <rect x="124" y="303" width="14" height="14" rx="2" fill="#446ce3" fill-opacity="0.12" stroke="#446ce3" stroke-width="1.5" stroke-dasharray="3 2"/><text x="144" y="314" font-size="12" fill="#222222">where odometry thinks it is</text>
 <circle cx="318" cy="310" r="3" fill="#446ce3"/><text x="327" y="314" font-size="12" fill="#222222">its estimate, moved every 20 ms</text>
 <line x1="16" y1="328" x2="504" y2="328" stroke="#e2e2e2"/>
-<text x="16" y="348" font-size="13" fill="#222222">Every 20 ms the code adds each module's wheel turns × wheel size, at its</text>
+<text x="16" y="348" font-size="13" fill="#222222">Every 20 ms the code adds each module's wheel turns × π × diameter, at its</text>
 <text x="16" y="366" font-size="13" fill="#222222">angle, plus the gyro's heading. A wheel 2% smaller than the code thinks</text>
-<text x="16" y="384" font-size="13" fill="#222222">makes every distance 2% short, and a slipping wheel counts ground it</text>
+<text x="16" y="384" font-size="13" fill="#222222">makes odometry read every distance 2% long; a slipping wheel counts ground it</text>
 <text x="16" y="402" font-size="13" fill="#222222">never covered.</text>
 </svg>
