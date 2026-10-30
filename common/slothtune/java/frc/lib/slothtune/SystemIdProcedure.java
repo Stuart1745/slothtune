@@ -155,7 +155,6 @@ final class SystemIdProcedure implements Procedure {
   private boolean wasStill;
   private double turnU;
   private double turnV = Double.NaN;
-  private double stillSince = Double.NaN;
   private double stallSince = Double.NaN;
   private double lastT = Double.NaN;
   /** The last few readings (position, or a flywheel's speed) and their times. */
@@ -380,12 +379,11 @@ final class SystemIdProcedure implements Procedure {
     stageCode = s.ordinal();
     stageStart = t;
     phase = 0;
-    stillSince = Double.NaN;
     stallSince = Double.NaN;
   }
 
   /** The next leg after a hold, or done. */
-  private boolean nextLeg(TestContext ctx, double t, double p) {
+  private boolean nextLeg(double t, double p) {
     if (leg >= legs.size()) {
       enter(Stage.DONE, t);
       return true;
@@ -452,6 +450,7 @@ final class SystemIdProcedure implements Procedure {
   }
 
   @Override
+  @SuppressWarnings("NonAtomicVolatileUpdate") // Only the robot loop writes cmd and loops; others only read.
   public boolean execute(TestContext ctx, double t) {
     double dt = Double.isFinite(lastT) ? Math.max(1e-3, t - lastT) : 0.02;
     lastT = t;
@@ -720,6 +719,7 @@ final class SystemIdProcedure implements Procedure {
     return false;
   }
 
+  @SuppressWarnings("NonAtomicVolatileUpdate") // Only the robot loop writes cmd and loops; others only read.
   private boolean positionStep(TestContext ctx, double t, double p, double v, double vq, double dt) {
     double vth = 0.02 * vmax;
     boolean moving = Math.abs(v) > vth;
@@ -805,7 +805,7 @@ final class SystemIdProcedure implements Procedure {
         }
         // Pushing well past the guess toward a stop it is already beyond: it is on the stop.
         boolean intoStop = findDir > 0 ? p > hi : p < lo;
-        stall(ctx, t, moving, intoStop && Math.abs(cmd - guess) > INTO_STOP_V);
+        stall(t, moving, intoStop && Math.abs(cmd - guess) > INTO_STOP_V);
         if (cut != null) {
           return false;
         }
@@ -834,7 +834,7 @@ final class SystemIdProcedure implements Procedure {
         if (ts >= STILL_S && spread(STILL_S) <= 0.5 * vth * STILL_S) {
           holds.add(new double[] {p, cmd});
           uHold = cmd;
-          return nextLeg(ctx, t, p);
+          return nextLeg(t, p);
         }
         if (ts > HOLD_MAX_S) {
           cut = String.format(Locale.ROOT, "%s wouldn't stay still at %.2f V: stopped.", sys.name, cmd);
@@ -873,7 +873,7 @@ final class SystemIdProcedure implements Procedure {
         if (ending || backward || Math.abs(vq) > (stage == Stage.STEP ? 0.9 : 0.8) * vmax) {
           return brake(t, p, vq);
         }
-        stall(ctx, t, moving, Math.abs(cmd - holdAt(p)) > 2);
+        stall(t, moving, Math.abs(cmd - holdAt(p)) > 2);
         if (ts > 30) {
           cut = "A sweep across " + sys.name + "'s travel took over 30 s: stopped.";
         }
@@ -886,7 +886,7 @@ final class SystemIdProcedure implements Procedure {
   }
 
   /** Driven hard and not moving, or drawing past the stop current while slow: something holds it. */
-  private void stall(TestContext ctx, double t, boolean moving, boolean pushing) {
+  private void stall(double t, boolean moving, boolean pushing) {
     double amps = 0;
     for (MotorGuard.MotorChannel c : all) {
       double a = c.amps();
@@ -934,7 +934,7 @@ final class SystemIdProcedure implements Procedure {
         }
       } else if (!moving || ts > 3) {
         leg++;
-        return nextLeg(ctx, t, Double.NaN);
+        return nextLeg(t, Double.NaN);
       }
       cmd = uRamp;
     } else {
@@ -963,11 +963,11 @@ final class SystemIdProcedure implements Procedure {
         cmd = 0;
         if (!moving || ts > 3) {
           leg++;
-          return nextLeg(ctx, t, Double.NaN);
+          return nextLeg(t, Double.NaN);
         }
       }
     }
-    stall(ctx, t, moving, Math.abs(cmd) > 2);
+    stall(t, moving, Math.abs(cmd) > 2);
     return false;
   }
 

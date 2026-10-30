@@ -162,15 +162,18 @@ public final class SlothTuneTopics {
   public static final String LIVE_ABS_READ_ISSUE = LIVE + "AbsoluteReadIssue";
   /** Each module's steering absolute encoder: its Through Bore version and setting (ThroughBore). */
   public static final String LIVE_ABS_ENCODER = LIVE + "AbsEncoder";
-  /** Heading as odometry uses it: degrees, counter-clockwise positive. */
+  /**
+   * The gyro's yaw (DrivetrainIO.headingDeg): degrees, counter-clockwise positive. Odometry
+   * integrates it; the pose's own heading, which a reset or vision moves, is the pose's third value.
+   */
   public static final String LIVE_HEADING_DEG = LIVE + "HeadingDeg";
   /** Field-relative acceleration from the IMU, m/s^2, {@code x, y, z}. Empty if the IMU has none. */
   public static final String LIVE_ACCEL = LIVE + "AccelMps2";
   /** Gyro {@code {type, connected|NOT CONNECTED, calibrating|ready, faults}}. */
   public static final String LIVE_GYRO = LIVE + "Gyro";
   /**
-   * The gyro's numbers, {@code {heading deg, turn rate deg/s, roll deg, pitch deg}}: heading as
-   * odometry uses it (counter-clockwise positive), its rate from the heading's own change, and the
+   * The gyro's numbers, {@code {yaw deg, turn rate deg/s, roll deg, pitch deg}}: the yaw odometry
+   * integrates (counter-clockwise positive), its rate from the yaw's own change, and the
    * gyro's raw roll and pitch (how far it is mounted off level, on a level floor). NaN where unknown.
    */
   public static final String LIVE_GYRO_NUMBERS = LIVE + "GyroNumbers";

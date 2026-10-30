@@ -132,7 +132,7 @@ final class ModuleWatch {
 
     /** Whether Robot Health shows it, given whether the motor guard watches any motor. */
     boolean shows(boolean guarded) {
-      return show == Show.ALWAYS || show == Show.UNGUARDED && !guarded;
+      return show == Show.ALWAYS || (show == Show.UNGUARDED && !guarded);
     }
   }
 

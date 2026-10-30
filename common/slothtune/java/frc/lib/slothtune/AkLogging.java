@@ -14,6 +14,7 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.littletonrobotics.conduit.ConduitApi;
 import org.littletonrobotics.junction.Logger;
@@ -226,7 +227,7 @@ public final class AkLogging {
    */
   static List<File> pruneOldLogs(File dir, long wantFreeBytes, int keepNewest, long usableBytes) {
     List<File> deleted = new ArrayList<>();
-    File[] logs = dir.listFiles((d, name) -> name.toLowerCase().endsWith(".wpilog"));
+    File[] logs = dir.listFiles((d, name) -> name.toLowerCase(Locale.ROOT).endsWith(".wpilog"));
     if (logs == null || usableBytes >= wantFreeBytes) {
       return deleted;
     }

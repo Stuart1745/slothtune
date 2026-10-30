@@ -72,6 +72,7 @@ final class SensorProcedure implements Procedure {
     }
 
     /** One reading, on the sampler's thread; NaN when it can't be read. */
+    @SuppressWarnings("NonAtomicVolatileUpdate") // Only the sampler's thread writes these; others only read.
     double sample() {
       if (reader == null || closed) {
         return Double.NaN;

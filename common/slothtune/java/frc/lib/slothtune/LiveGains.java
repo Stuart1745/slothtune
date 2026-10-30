@@ -10,6 +10,7 @@ import edu.wpi.first.networktables.StringSubscriber;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -105,6 +106,19 @@ final class LiveGains {
   /** Whether a gain changed since {@link #takeChanged} was last asked; true at the start. */
   private boolean changed = true;
 
+  /**
+   * The drive speed filter in force, so the tuner shows real numbers rather than 0 for "not set":
+   * the robot's own setting if it has one, else what stands on the motor. YAGSL sets a SPARK's
+   * quadrature window to 10 ms x 2, which a Vortex's encoder uses; a NEO's hall sensor keeps the
+   * SPARK's 32 ms x 8 (the laptop's revspecs.drive_speed_sensor says the same).
+   */
+  static int[] driveFilterInForce(int periodMs, int depth, MotorKind kind) {
+    if (periodMs > 0 && depth > 0) {
+      return new int[] {periodMs, depth};
+    }
+    return kind == MotorKind.VORTEX ? new int[] {10, 2} : new int[] {32, 8};
+  }
+
   LiveGains(NetworkTableInstance nt, DrivetrainIO io, SlothTuneConfig config, long bootId) {
     this.io = io;
     this.bootId = bootId;
@@ -123,7 +137,7 @@ final class LiveGains {
         for (String k : PID_KEYS) {
           Spec shared = specByKey.get(loop + "/" + k);
           String key = podKey(io.moduleName(m), loop, k);
-          specByKey.put(key, new Spec(key, shared.min(), shared.max(), loop.toLowerCase() + "Pid:" + m));
+          specByKey.put(key, new Spec(key, shared.min(), shared.max(), loop.toLowerCase(Locale.ROOT) + "Pid:" + m));
         }
       }
     }
@@ -141,8 +155,9 @@ final class LiveGains {
     current.put("Drive/IZone", dp[3]);
     current.put("Steer/RampS", ramps[0]);
     current.put("Drive/RampS", ramps[1]);
-    current.put("Drive/VelPeriodMs", (double) config.driveVelocityPeriodMs);
-    current.put("Drive/VelDepth", (double) config.driveVelocityDepth);
+    int[] filter = driveFilterInForce(config.driveVelocityPeriodMs, config.driveVelocityDepth, io.driveMotorKind());
+    current.put("Drive/VelPeriodMs", (double) filter[0]);
+    current.put("Drive/VelDepth", (double) filter[1]);
     current.put("Chassis/AngVelCoeff", config.angularVelocityCoefficient);
     current.put("EncoderSync/Enabled", config.encoderAutoSync ? 1.0 : 0.0);
     current.put("EncoderSync/DeadbandDeg", config.encoderAutoSyncDeadbandDeg);

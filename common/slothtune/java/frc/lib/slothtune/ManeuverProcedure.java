@@ -267,7 +267,7 @@ final class ManeuverProcedure implements Procedure {
     Pose2d expected = ManeuverCatalog.expectedPose(new Pose2d(), legs);
     double[] extent = ManeuverCatalog.extentM(legs);
     ctx.meta("maneuver_index", index);
-    ctx.meta("maneuver_id", maneuver.id());
+    ctx.meta("maneuver_id", (double) maneuver.id());
     ctx.meta("family", maneuver.family().ordinal());
     ctx.meta("returns", maneuver.returnsToStart() ? 1 : 0);
     ctx.meta("legs", legs.size());

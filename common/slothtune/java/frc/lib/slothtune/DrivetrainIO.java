@@ -145,7 +145,11 @@ public interface DrivetrainIO {
   }
 
   // ------------------------------------------------------------------ chassis reads
-  /** Heading as odometry uses it, degrees, counter-clockwise positive. Unwrapped is not required. */
+  /**
+   * The gyro's yaw as the drivetrain library reads it (YAGSL's getYaw): degrees, counter-clockwise
+   * positive, unwrapped not required. It is what odometry integrates, not the pose's heading: a
+   * pose reset or a vision update moves that one (the third value of {@link #pose()}).
+   */
   double headingDeg();
 
   /**

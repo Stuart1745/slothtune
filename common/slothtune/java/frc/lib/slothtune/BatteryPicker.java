@@ -52,9 +52,12 @@ final class BatteryPicker {
   static final double FRESH_POWER_ON_S = 120.0;
   static final List<String> DEFAULT_ROSTER = numbers(12);
   static final String BORROWED = "Borrowed";
-  /** Resting voltage of a charged ES17-12, and the line below which it needs charging (battery.py). */
+  /**
+   * Resting voltage of a charged ES17-12, and the line below which it needs charging: WPILib's
+   * before a match, and the laptop's everywhere (battery.py REST_LOW_V).
+   */
   static final double CHARGED_V = 12.7;
-  static final double CHARGE_IT_V = 12.3;
+  static final double CHARGE_IT_V = 12.5;
 
   private final List<String> roster;
   private final Map<String, String> grades;

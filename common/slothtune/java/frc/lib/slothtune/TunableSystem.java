@@ -327,6 +327,7 @@ public final class TunableSystem {
    * saved limits move by the difference, into this boot's encoder readings; the encoder itself, and
    * the team's own code, are left alone.
    */
+  @SuppressWarnings("NonAtomicVolatileUpdate") // Single writer: only the robot loop writes this; the sampler and dashboards only read it, so the update can't be lost.
   void home(boolean atMax, double reading) {
     double shift = reading - (atMax ? max : min);
     min += shift;

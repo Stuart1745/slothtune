@@ -134,8 +134,8 @@ final class SystemBoard {
     for (int i = 0; i < n; i++) {
       TunableSystem s = systems.get(i);
       hm[i] = s.homed;
-      pos[i] = safe(s.position::getAsDouble);
-      vel[i] = safe(s.velocity::getAsDouble);
+      pos[i] = safe(s.position);
+      vel[i] = safe(s.velocity);
       gl[i] = s.lastGoal;
       lim[4 * i] = s.min;
       lim[4 * i + 1] = s.max;

@@ -304,7 +304,7 @@ public final class SlothTune {
     this.config = config;
     this.manualSampling = manualSampling;
     this.supervisor = new SafetySupervisor(config.limits);
-    this.bootId = 1 + new Random().nextInt(Integer.MAX_VALUE - 1);
+    this.bootId = 1L + new Random().nextInt(Integer.MAX_VALUE - 1);
 
     procedures.put("capture", CaptureProcedure::new);
     procedures.put("steer_step", SteerStepProcedure::new);
@@ -629,7 +629,7 @@ public final class SlothTune {
       n[i] = s.name;
       String sys = "";
       for (TunableSystem y : systems) {
-        if (s.position != null && y.position == s.position || y.motors.contains(s.motorName)) {
+        if ((s.position != null && y.position == s.position) || y.motors.contains(s.motorName)) {
           sys = y.name;
           break;
         }
@@ -1630,7 +1630,7 @@ public final class SlothTune {
     ctx.meta("space_forward_m", ctx.spaceForwardM);
     ctx.meta("space_side_m", ctx.spaceSideM);
     ctx.meta("vision_in_use", ctx.visionInUse ? 1 : 0);
-    ctx.meta("boot_id", bootId);
+    ctx.meta("boot_id", (double) bootId);
     // Self-describing results: the laptop checks real against configured ratios from these.
     ctx.meta("drive_gear_ratio", io.driveGearRatio());
     ctx.meta("steer_gear_ratio", io.steerGearRatio());

@@ -56,7 +56,7 @@ public final class TestArgs {
     return v == null ? fallback : v != 0.0;
   }
 
-  /** {@code prefix0, prefix1, ...} up to the first gap, or null if {@code prefix0} is absent. */
+  /** The arguments named the prefix then 0, 1, 2 ... up to the first gap; null if the first is absent. */
   public double[] list(String prefix) {
     List<Double> out = new ArrayList<>();
     for (int i = 0; values.containsKey(prefix + i); i++) {
