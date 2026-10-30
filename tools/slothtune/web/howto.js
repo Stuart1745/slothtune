@@ -142,10 +142,14 @@ const HowTo = (() => {
     const parts = { calibrate: "camera", motors: "motor", wiring: "motor" }[tab];
     const ord = p.order || {};
     // The order between tools, and an earlier one still to finish.
-    // Where this tool sits: its stage, and the stage's tools in order (stages.py).
-    const st = ord.stage;
-    const order = st ? `<p class="small muted rail-chain">Stage ${st.n} of ${st.of}, ${esc(st.title)}: ${st.tools.map((t, i) => i === st.index ? `<b>${esc(t)}</b>` : esc(t)).join(" → ")}</p>` : "";
-    const earlier = ord.earlier ? `<div class="callout warn small"><b>${esc(NAME[ord.earlier.tab])}</b> comes first: ${ord.earlier.count} job${ord.earlier.count === 1 ? "" : "s"} to do.
+    // Where this tool sits: the stage open on the top bar (Calibrate serves three), its tools in order.
+    const open = $(".tabs .stage.open");
+    const tools = open ? $$(".stage-tools button", open) : [];
+    const here = tools.findIndex(b => b.classList.contains("on"));
+    const order = here >= 0 ? `<p class="small muted rail-chain">Stage ${esc(open.dataset.n)} of ${$$(".tabs .stage").length}, ${esc(open.dataset.short)}: ${tools.map((b, i) => i === here ? `<b>${esc(b.textContent)}</b>` : esc(b.textContent)).join(" → ")}</p>` : "";
+    // Opened for another stage's work (Calibrate's cameras, at a field), this tool's own order says nothing.
+    const away = !!(open && ord.stage && open.dataset.stage !== ord.stage.stage);
+    const earlier = ord.earlier && !away ? `<div class="callout warn small"><b>${esc(NAME[ord.earlier.tab])}</b> comes first: ${ord.earlier.count} job${ord.earlier.count === 1 ? "" : "s"} to do.
       <button class="btn small" data-go-tab="${esc(ord.earlier.tab)}" data-tip="howto.earlier">Start there →</button></div>` : "";
     const jobs = p.jobs.map(j => {
       const isNext = p.next && j.id === p.next.id, away = !inTool(j) && j.go;
@@ -161,7 +165,7 @@ const HowTo = (() => {
     box.innerHTML = `<div class="rail-head"><h2 data-tip="howto.plan">${esc(NAME[tab] || tab)}</h2><span class="small muted">${p.done} of ${p.of} done</span></div>
       <p class="sr-status" aria-live="polite">${esc(head)}: ${p.next ? esc(p.next.title) : esc((p.after || {}).label || "")}</p>
       ${order}${earlier}
-      ${!p.next && p.after && !ord.earlier ? `<button class="btn primary" data-go-after data-tip="howto.after">${esc(p.after.label)} →</button>` : ""}
+      ${!p.next && p.after && !ord.earlier && !away ? `<button class="btn primary" data-go-after data-tip="howto.after">${esc(p.after.label)} →</button>` : ""}
       <ol class="rail">${jobs}</ol>
       ${also ? `<h3 class="rail-group">Also here</h3><ol class="rail">${also}</ol>` : ""}
       <details class="rail-about"><summary class="small" data-tip="howto.about">What this tool is for</summary>

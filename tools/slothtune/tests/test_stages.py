@@ -64,7 +64,7 @@ class OrderTest(unittest.TestCase):
 
     def test_the_tools_checklist_order_is_the_stages(self):
         self.assertEqual(SP.CHAIN, ["config", "bringup", "motors", "wiring", "controllers", "calibrate"])
-        self.assertEqual(stages.after("config")["label"], "Next stage: Bring-up")
+        self.assertEqual(stages.after("config")["label"], "Next stage: Bring-up (Design check)")
         self.assertEqual(stages.after("bringup")["go"], {"tab": "motors"})
         self.assertEqual(stages.after("calibrate")["go"], {"guide": "steer-blocks"})
         self.assertEqual(stages.stage_of_tool("wiring")["n"], 2)

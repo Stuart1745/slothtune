@@ -6,7 +6,7 @@
 
 const Day = (() => {
   const root = $("#tab-day");
-  const MARK = { pass: "✓", warn: "!", fail: "✗", person: "?", skip: "–", error: "✗" };
+  const MARK = { pass: "✓", warn: "!", fail: "✗", person: "?", skip: "–", error: "✗", todo: "○" };
   const WORD = { pass: "passed", warn: "passed, with a warning", fail: "failed", person: "a person to look",
     skip: "skipped", error: "the check broke" };
   let data = null, timer = null;
@@ -15,7 +15,7 @@ const Day = (() => {
     const st = s.state || "";
     const isNext = data.next && data.next.id === s.id;
     return `<li class="day-step ${esc(st || "todo")}${isNext ? " next" : ""}">
-      <span class="m" aria-hidden="true">${MARK[st] || ""}</span>
+      <span class="m" aria-hidden="true">${MARK[st || "todo"] || ""}</span>
       <span class="t"><span class="tt">${esc(s.title)}</span>${st ? ` <span class="st">· ${WORD[st]}</span>` : ""}${s.optional ? ` <span class="st">· optional</span>` : ""}${isNext ? ` <span class="chip info next-chip">Next</span>` : ""}
         <span class="d">${esc(s.where)}</span></span>
       ${s.go ? `<button class="btn small" data-open="${esc(s.id)}" data-tip="day.open" data-quiet aria-label="Open: ${esc(s.title)}">Open</button>` : ""}

@@ -20,7 +20,7 @@ SHORT = {"connect": "Connect", "bringup": "Bring-up", "tuning": "Tuning", "testi
 
 TOOLS = {
     "connect": [("Config", {"tab": "config"}, "tab.config")],
-    "bringup": [("Bring-up", {"tab": "bringup"}, "tab.bringup"),
+    "bringup": [("Design check", {"tab": "bringup"}, "tab.bringup"),
                 ("Motors", {"tab": "motors"}, "tab.motors"),
                 ("Wiring", {"tab": "wiring"}, "tab.wiring"),
                 ("Guide", {"guide": "health"}, "tab.guide"),
@@ -33,7 +33,7 @@ TOOLS = {
     "testing": [("Guide", {"guide": "spin"}, "tab.guide"),
                 ("Accuracy", {"tab": "calibrate", "panel": "cal-accuracy"}, "stage.cal-accuracy")],
     "field": [("Cameras", {"tab": "calibrate", "panel": "cal-lens"}, "stage.cal-cameras"),
-              ("Field", {"tab": "calibrate", "panel": "cal-field"}, "stage.cal-field"),
+              ("Field tags", {"tab": "calibrate", "panel": "cal-field"}, "stage.cal-field"),
               ("PathPlanner", {"tab": "config", "panel": "pp-panel"}, "stage.pp"),
               ("Batteries", {"battery": True}, "stage.batteries")],
     "trouble": [("Troubleshoot", {"tab": "trouble"}, "tab.trouble")],
@@ -139,9 +139,10 @@ def nav_html():
         tools = "".join(tool(t["label"], t["go"], t["tip"]) for t in s["tools"])
         guide = " ".join(g for g, k in GUIDE.items() if k == s["id"])
         parts.append(f'<div class="stage" data-stage="{s["id"]}" data-label="{s["n"]}. {html.escape(s["short"])}" '
-                     f'data-guide="{guide}" role="group" aria-label="{html.escape(s["title"])}">'
+                     f'data-n="{s["n"]}" data-short="{html.escape(s["short"])}" data-guide="{guide}" role="group" '
+                     f'aria-label="{html.escape(s["title"])}">'
                      f'<button class="stage-b" data-stage-btn="{s["id"]}" data-tip="stage.{s["id"]}">'
-                     f'<span class="sn" aria-hidden="true">{s["n"]}</span>{html.escape(s["short"])}</button>'
+                     f'<span class="sn">{s["n"]}</span> {html.escape(s["short"])}</button>'
                      f'<span class="stage-tools">{tools}</span></div>')
     util = "".join(tool(lab, go, tip) for lab, go, tip in UTILITIES)
     parts.append(f'<span class="nav-util">{util}</span>')
