@@ -450,7 +450,11 @@ def _swerve_gearing(project, design):
                         f"{'short' if want < have else 'long'} and the robot drives {abs(have / want - 1):.0%} "
                         f"{'faster' if have > want else 'slower'} than it is told. ")
             why += "Count the gear teeth on one module, then correct whichever is wrong."
-            F.append(_f("error", f"Swerve {label} gear ratio {want:g}:1 in the design, {have:g}:1 in the code", why))
+            # The fix offered: the code takes the design's ratio. If the design is the wrong one, the
+            # design file is corrected instead, and this finding goes away either way.
+            F.append(_f("error", f"Swerve {label} gear ratio {want:g}:1 in the design, {have:g}:1 in the code", why,
+                        fix={"file": "modules/physicalproperties.json", "path": ["conversionFactors", part, "gearRatio"],
+                             "value": want, "label": f"Set the code to {want:g}:1"}))
     return F
 
 

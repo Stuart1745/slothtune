@@ -887,6 +887,13 @@ def spin_report(result):
         _grade("wheels agree with command (|1 - ratio|)", abs(1 - w_ratio), 0.08),
     ]
     report["cost"] = round(abs(1 - g_ratio) * 10 + abs(1 - w_ratio) * 10, 3)
+    # Turning more than the wheels allow can't be slip: it is gearing on every module, or module
+    # positions bigger than the real ones. A step that is one of the known ratios names the gearing.
+    gw = g_ratio / w_ratio if w_ratio else float("nan")
+    gear = (R.drive_scale_hint(gw, meta.get("drive_gear_ratio"), meta.get("steer_gear_ratio"))
+            if A.finite(gw) and gw > 1 else None)
+    if gear:
+        report["measured"]["drive_ratio_from_spin"] = gear["real"]
     if g_ratio < 0:
         F.append(finding(
             "error", "The gyro says the robot turned the other way",
@@ -899,6 +906,16 @@ def spin_report(result):
             "warn", f"Robot turned {g_ratio / w_ratio * 100:.0f}% as fast as its wheels imply",
             "Either the wheels are slipping (try a lower spin rate), or the module locations in the "
             "module JSON files are smaller than the real ones. Measure axle center to axle center."))
+    elif gear:
+        F.append(finding(
+            "warn", f"The spin points to {gear['name']} ({gear['ratio']:.2f}:1), not the configured {gear['configured']:g}:1",
+            "Spinning in place, the gyro measures how far the robot really turned while every wheel rolls its own "
+            f"circle, so the drive encoders should agree with it. The robot turned {(gw - 1) * 100:.0f}% more than the "
+            f"wheels counted: the step from {gear['configured']:g}:1 to that ratio. Count a pinion's teeth before "
+            "changing anything. If the gearing is right after all, the module positions in the files are bigger "
+            "than the real ones (Calibrate, Module positions).",
+            {"type": "config", "file": "modules/physicalproperties.json",
+             "path": ["conversionFactors", "drive", "gearRatio"], "value": gear["ratio"]}))
     elif g_ratio / max(w_ratio, 1e-6) > 1.05:
         F.append(finding(
             "warn", f"Robot turned {g_ratio / w_ratio * 100:.0f}% as fast as its wheels imply",

@@ -17,9 +17,11 @@ const Bringup = (() => {
     ((d && d.motors) || []).forEach(m => { if (m.shaft) (out[m.shaft] = out[m.shaft] || []).push(m); });
     return Object.fromEntries(Object.entries(out).filter(([, v]) => v.length > 1));
   };
-  const findings = F => (F || []).length ? `<div class="cfg-list">${F.map(f => `<div class="finding" data-level="${esc(f.level)}">
+  const findings = F => (F || []).length ? `<div class="cfg-list">${F.map((f, i) => `<div class="finding" data-level="${esc(f.level)}">
       <div class="head"><span class="level ${f.level}">${f.level}</span><span class="title">${esc(f.title)}</span></div>
-      <div class="why">${Learn.link(f.why, 2)}</div></div>`).join("")}</div>` : `<p><span class="level ok">ok</span> Nothing to fix.</p>`;
+      <div class="why">${Learn.link(f.why, 2)}</div>
+      ${f.fix ? `<div class="row"><button class="btn small" data-fix="${i}" data-tip="br.fix">${esc(f.fix.label)}…</button></div>` : ""}</div>`).join("")}</div>`
+    : `<p><span class="level ok">ok</span> Nothing to fix.</p>`;
   const swatch = c => `<span class="bus-swatch" style="--c:${esc((data.colors || {})[c] || "#999")}" aria-hidden="true"></span>`;
 
   root.innerHTML = `
@@ -124,6 +126,11 @@ const Bringup = (() => {
     const em = $("#br-motors-edit", root);
     if (em) em.onclick = () => editMotors(d);
     $("#br-code-body", root).innerHTML = d ? findings(data.compare) : `<p class="hint">Needs the design file.</p>`;
+    // A fix the check offers (a swerve gear ratio): the change shown first, written only on Write.
+    $$("#br-code-body [data-fix]", root).forEach(b => b.onclick = async () => {
+      const f = data.compare[+b.dataset.fix].fix;
+      if (await App.previewAndSave({ kind: "edit", file: f.file, path: f.path, value: f.value }, f.label)) load();
+    });
     paintHandover(d);
     paintSensors(d);
     paintMotors(d);

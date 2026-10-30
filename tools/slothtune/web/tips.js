@@ -286,6 +286,8 @@ const TIPS = {
     "Use it the moment anything looks wrong: stopping is always safe.", null],
 
   // ---------------------------------------------------------------- tabs
+  "br.fix": ["Shows the change to the robot's file, then writes it when you press Write.",
+    "If the design file is the wrong one, correct it instead. Redeploy after either: the robot reads its files at startup.", "redeploy"],
   "tab.guide": ["The tuning steps in order, one at a time.", "Start here. Each step says where the robot must be and what to press.", null],
   "tab.live": ["Every module right now: where it points, how fast it spins, and anything that looks wrong.", "Leave it open while you drive to watch the loops work.", "swerve_module"],
   "tab.motors": ["Every motor's heat, current and protection, and what the code says about it.", "The robot cuts power to a motor before it burns out; this shows why.", "heat_estimate"],

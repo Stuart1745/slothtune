@@ -20,6 +20,7 @@ from __future__ import annotations
 import math
 
 from . import analysis as A
+from . import ratios as R
 from . import units as U
 
 IN = 0.0254
@@ -164,7 +165,16 @@ def wheel_sizes(capture, tape_m, configured_in, names=None):
                     "drags while driving straight.", where={"devices": [worst["name"] + " drive"]}))
     edits = []
     change = avg / configured_in - 1
-    if abs(change) > DIAMETER_REFUSE:
+    meta = capture.get("meta") or {}
+    # A wheel can't be 17% bigger, but every motor turning 17% more per wheel turn can: the gearing.
+    gear = R.drive_scale_hint(1 + change, meta.get("drive_gear_ratio"), meta.get("steer_gear_ratio"))
+    if abs(change) > DIAMETER_REFUSE and gear:
+        F.append(_f("error", f"The push says the wheels are {abs(change) * 100:.0f}% {'smaller' if change < 0 else 'bigger'}: "
+                             f"that matches {gear['name']} ({gear['ratio']:.2f}:1), not the configured {gear['configured']:g}:1",
+                    "No wheel wears or grows that much, but a different pinion turns the motor that much more (or "
+                    "less) per wheel turn. Count a pinion's teeth; with the right gear ratio in the files, push again. "
+                    "Nothing will be saved from this push."))
+    elif abs(change) > DIAMETER_REFUSE:
         F.append(_f("error", f"The push says the wheels are {abs(change) * 100:.0f}% "
                              f"{'smaller' if change < 0 else 'bigger'} than configured: that is a measuring mistake",
                     f"Worn tread is at most about 4% smaller. Check that {U.length(tape)} is how far the robot really "
