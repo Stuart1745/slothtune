@@ -2,7 +2,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 404" width="520" height="404" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="pp-title pp-desc">
 <rect width="100%" height="100%" fill="#ffffff"/>
 <title id="pp-title">Pole pairs: one turn, seven electrical cycles</title>
-<desc id="pp-desc">Animated. Left, a rotor ring with 14 magnets, alternating north in red and south in blue, making 7 north-south pairs, turns slowly past a fixed marker at the top. Right, a wave shows the electrical cycle, what the controller switches: 7 full cycles across one turn of the rotor, peaking when a north magnet is at the marker and dipping when a south magnet is. A cursor sweeps across the wave in step with the rotor, so one rotor revolution carries it across all 7 cycles, while a row of 42 boxes fills in: 6 Hall states times 7 pole pairs is 42 counts a turn, a NEO's built-in encoder. Electrical frequency equals rpm times pole pairs divided by 60. REV lists the NEO Vortex at 7 pole pairs: at its 6784 rpm free speed that is about 791 switching cycles a second.</desc>
+<desc id="pp-desc">Animated. Left, a rotor ring with 14 magnets, alternating north in red and south in blue, making 7 north-south pairs, turns slowly past a fixed marker at the top. Right, a wave shows the electrical cycle, what the controller switches: 7 full cycles across one turn of the rotor, peaking when a north magnet is at the marker and dipping when a south magnet is. A cursor sweeps across the wave in step with the rotor, so one rotor revolution carries it across all 7 cycles, while a row of 42 boxes fills in: 6 Hall states times 7 pole pairs is 42 counts a turn, a NEO's built-in encoder. Electrical frequency equals rpm times pole pairs divided by 60. REV lists the NEO Vortex at 7 pole pairs: at its 6784 rpm free speed that is about 791 electrical cycles a second.</desc>
 <style>
   .spin { transform-box: view-box; transform-origin: 0 0; animation: pp-spin 7s linear infinite; }
   .sweep { animation: pp-sweep 7s linear infinite; }
@@ -96,7 +96,7 @@
 <g font-size="13" fill="#222222">
   <text x="16" y="334"><tspan font-weight="700">Electrical frequency = rpm × pole pairs / 60.</tspan></text>
   <text x="16" y="353">REV lists the NEO Vortex at 7 pole pairs: at its 6784 rpm free speed</text>
-  <text x="16" y="370">that is about 791 switching cycles a second.</text>
+  <text x="16" y="370">that is about 791 electrical cycles a second.</text>
 </g>
 <text x="16" y="389" font-size="12" fill="#5c5c5c">6784 × 7 / 60 ≈ 791</text>
 </svg>

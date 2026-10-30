@@ -96,7 +96,7 @@
 <text x="332" y="200" font-size="12" fill="#222222">it was published (µs)</text>
 <path d="M300 214 Q306 206 318 204" fill="none" stroke="#9aa3ad" stroke-width="1.4"/>
 <line x1="16" y1="274" x2="504" y2="274" stroke="#d6d6d6" stroke-width="1"/>
-<text x="16" y="294" font-size="13" fill="#222222">A topic's type never changes: boolean, integer, float or double,</text>
-<text x="16" y="312" font-size="13" fill="#222222">string, raw bytes, or an array of one of those.</text>
+<text x="16" y="294" font-size="13" fill="#222222">A topic's type never changes: boolean, integer, float, double, string</text>
+<text x="16" y="312" font-size="13" fill="#222222">or raw bytes, or an array of boolean, integer, float, double or string.</text>
 <text x="16" y="329" font-size="12" fill="#5c5c5c">The slashes make a tree: /SlothTune holds Systems, which holds Names.</text>
 </svg>

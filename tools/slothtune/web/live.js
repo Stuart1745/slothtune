@@ -48,11 +48,11 @@
   const svg = $("#robot", root);
 
   // ---------------------------------------------------------------- the gyro
-  // Its health, then its numbers: heading (what field-relative driving and odometry turn on), how
+  // Its health, then its numbers: its own yaw (odometry's pose has its own heading, on the pose line), how
   // fast it is turning, its tilt as mounted, acceleration in the team's units, and its temperature.
   // Built once; only the values change, ten times a second.
   const GYRO_CELLS = [
-    ["heading", "Heading", "heading"], ["rate", "Turning", "rate"], ["pitch", "Pitch", "tilt"], ["roll", "Roll", "tilt"],
+    ["heading", "Gyro yaw", "heading"], ["rate", "Turning", "rate"], ["pitch", "Pitch", "tilt"], ["roll", "Roll", "tilt"],
     ["accel", "Acceleration", "accel"], ["temp", "Temperature", "temp"]];
   function paintGyro(live) {
     const box = $("#live-gyro", root);
@@ -189,13 +189,13 @@
         else if (Math.abs(v - vsp) / Math.abs(vsp) > 0.25) cls = "lag";
       }
       p.vel.setAttribute("class", "vel " + cls);
-      speedWord[i] = cls === "bad" ? " · <b>WRONG WAY</b>" : cls === "lag" ? " · <b>behind</b>" : "";
+      speedWord[i] = cls === "bad" ? " · <b>WRONG WAY</b>" : cls !== "lag" ? "" : Math.abs(v) < Math.abs(vsp) ? " · <b>behind</b>" : " · <b>too fast</b>";
       p.ring.setAttribute("class", "pod-ring" + (flagged.has(L.names[i]) ? " flag" : ""));
       p.val.textContent = `${fmt(a, 1)}°  ${U.speed(v)}`;
     }
     pods.head.setAttribute("transform", `rotate(${rot(live.heading || 0)})`);
     $("#live-pose", root).textContent = live.pose && live.pose.length
-      ? `Odometry x ${U.length(live.pose[0])}, y ${U.length(live.pose[1])} · heading ${fmt(live.heading, 1)}°`
+      ? `Odometry x ${U.length(live.pose[0])}, y ${U.length(live.pose[1])} · heading ${fmt(live.pose[2], 1)}°`
         + (live.vision_pose && live.vision_pose.length ? ` · vision x ${U.length(live.vision_pose[0])}, y ${U.length(live.vision_pose[1])}` : "")
         + (L.seen_tags && !fieldMissing() ? ` · ${L.seen_tags.length} tag${L.seen_tags.length === 1 ? "" : "s"} in view` : "")
         + (live.vision_counts && live.vision_counts.length && (live.vision_counts[0] || live.vision_counts[1])

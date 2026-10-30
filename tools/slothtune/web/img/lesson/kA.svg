@@ -2,7 +2,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 394" width="520" height="394" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="kA-title kA-desc">
 <rect width="100%" height="100%" fill="#ffffff"/>
 <title id="kA-title">kA: extra volts to speed up</title>
-<desc id="kA-desc">Animated, two graphs drawn left to right together. Top: speed, which is zero, rises steadily while the robot speeds up, then holds. Bottom: volts. A dashed gray line shows kV times speed, just to hold each speed. The green line, the volts sent, sits above it by a shaded extra while the robot is speeding up: kA times acceleration. When the speed stops changing the extra drops away and the green line falls back onto the dashed one. Speeding up takes force, force takes current, and current takes volts; kA reflects how heavy the robot is: tiny on blocks, a quarter of the robot on the floor.</desc>
+<desc id="kA-desc">Animated, two graphs drawn left to right together. Top: speed, which is zero, rises steadily while the robot speeds up, then holds. Bottom: volts. A dashed gray line shows kV times speed, what holding each speed takes on top of kS. The green line, the volts sent, sits above it by a shaded extra while the robot is speeding up: kA times acceleration. When the speed stops changing the extra drops away and the green line falls back onto the dashed one. Speeding up takes force, force takes current, and current takes volts; kA reflects how heavy the robot is: tiny on blocks, a quarter of the robot on the floor.</desc>
 <style>
 .ka-cov{transform-box:view-box;transform-origin:492px 0;transform:scaleX(0);animation:ka-cov 8s linear infinite}
 @keyframes ka-cov{0%,4%{transform:scaleX(1)}72%,100%{transform:scaleX(0)}}
@@ -40,7 +40,7 @@
 <line x1="262" y1="70" x2="262" y2="304" stroke="#9aa3ad" stroke-width="1" stroke-dasharray="2 4"/>
 <text x="197" y="72" font-size="13" font-weight="700" fill="#222222" text-anchor="middle">speeding up</text><text x="375" y="110" font-size="13" font-weight="700" fill="#222222" text-anchor="middle">holding speed</text>
 <g class="ka-extra"><text x="180" y="282" font-size="13" font-weight="700" fill="#1a7f37">extra: kA × acceleration</text><line x1="215" y1="266" x2="215" y2="220.4" stroke="#1a7f37" stroke-width="1.2"/></g>
-<g class="ka-hold"><text x="284" y="234" font-size="12" font-weight="700" fill="#5c5c5c">kV × speed: just to hold the speed</text><text x="284" y="250" font-size="12" fill="#5c5c5c">(the extra is gone)</text></g>
+<g class="ka-hold"><text x="284" y="234" font-size="12" font-weight="700" fill="#5c5c5c">kV × speed (+ kS): to hold the speed</text><text x="284" y="250" font-size="12" fill="#5c5c5c">(the extra is gone)</text></g>
 <line class="ka-cur" x1="63" y1="70" x2="63" y2="304" stroke="#b0b8c0" stroke-width="1.5"/>
 <circle class="ka-ps" cx="0" cy="0" r="5" fill="#c2410c" stroke="#ffffff" stroke-width="2"/>
 <circle class="ka-pv" cx="0" cy="0" r="5" fill="#1a7f37" stroke="#ffffff" stroke-width="2"/>

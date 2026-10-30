@@ -2,7 +2,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 456" width="520" height="456" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="tof-title tof-desc">
 <rect width="100%" height="100%" fill="#ffffff"/>
 <title id="tof-title">Time-of-flight distance sensor</title>
-<desc id="tof-desc">Animated time-of-flight measurement: a sensor on the left fires a short light pulse that travels to a target 1 m (3.3 ft) away on the right and back. A round-trip timer bar fills and its reading counts up in steps from 0.0 to 6.7 ns while the pulse is out; when the pulse returns, the distance reading shows 1 m (3.3 ft), then the timer resets and the loop repeats. Formula: distance = speed of light x time / 2, divided by 2 because the light goes there and back. Light is fast: 1 m (3.3 ft) away is a 6.7 ns round trip. FRC parts: Grapple LaserCAN, 0-4 m (0-13 ft), CAN, 10-50 Hz; CTRE CANrange, 1-300 cm (0.4-118 in), CAN, up to 100 Hz; Playing With Fusion, up to 4 m (13 ft), CAN, 50 Hz; REV 2m Distance Sensor, 5-200 cm (2-79 in), I2C. Bright light and dark targets shorten the range (ST's VL53L1X chip: 360 cm on white in the dark, 73 cm in strong light).</desc>
+<desc id="tof-desc">Animated time-of-flight measurement: a sensor on the left fires a short light pulse that travels to a target 3.3 ft (1 m) away on the right and back. A round-trip timer bar fills and its reading counts up in steps from 0.0 to 6.7 ns while the pulse is out; when the pulse returns, the distance reading shows 3.3 ft (1 m), then the timer resets and the loop repeats. Formula: distance = speed of light x time / 2, divided by 2 because the light goes there and back. Light is fast: 3.3 ft (1 m) away is a 6.7 ns round trip. FRC parts: Grapple LaserCAN, 0-13 ft (0-4 m), CAN, 10-50 Hz; CTRE CANrange, 0.4-118 in (1-300 cm), CAN, up to 100 Hz; Playing With Fusion, up to 13 ft (4 m), CAN, 50 Hz; REV 2m Distance Sensor, 2-79 in (5-200 cm), I2C. Bright light and dark targets shorten the range (ST's VL53L1X chip: 11.8 ft (360 cm) on white in the dark, 29 in (73 cm) in strong light).</desc>
 <style>
 /* One 6 s loop, starting on the finished reading: result 0-14 %, reset 14-16 %,
    pulse out 20-50 %, back 50-80 %, new result 80-100 %. */
@@ -76,7 +76,7 @@
   <line x1="448" y1="161" x2="448" y2="175"/>
 </g>
 <path d="M72 168 L80 164.5 L80 171.5 Z M448 168 L440 164.5 L440 171.5 Z" fill="#5c5c5c"/>
-<text x="260" y="185" font-size="12" fill="#5c5c5c" text-anchor="middle">1 m (3.3 ft) away</text>
+<text x="260" y="185" font-size="12" fill="#5c5c5c" text-anchor="middle">3.3 ft (1 m) away</text>
 
 <!-- ===== Timer and reading ===== -->
 <text x="16" y="210" font-size="13" font-weight="700" fill="#222222">Round-trip timer</text>
@@ -93,13 +93,13 @@
 </g>
 <text x="16" y="236" font-size="13" font-weight="700" fill="#222222">Distance:</text>
 <text class="wait" x="86" y="236" font-size="13" fill="#5c5c5c">waiting for the pulse to come back</text>
-<text class="done" x="86" y="236" font-size="14" font-weight="700" fill="#446ce3">1 m (3.3 ft)<tspan font-size="12" font-weight="400" fill="#5c5c5c"> = speed of light × 6.7 ns / 2</tspan></text>
+<text class="done" x="86" y="236" font-size="14" font-weight="700" fill="#446ce3">3.3 ft (1 m)<tspan font-size="12" font-weight="400" fill="#5c5c5c"> = speed of light × 6.7 ns / 2</tspan></text>
 
 <!-- ===== Formula ===== -->
 <rect x="16" y="250" width="488" height="40" rx="4" fill="#f4f4f4" stroke="#d6d6d6" stroke-width="1"/>
 <text x="260" y="269" font-size="15" font-weight="700" fill="#222222" text-anchor="middle">distance = speed of light × time / 2</text>
 <text x="260" y="284" font-size="12" fill="#5c5c5c" text-anchor="middle">Divide by 2: the light goes there and back.</text>
-<text x="16" y="311" font-size="13" fill="#222222"><tspan font-weight="700">Light is fast:</tspan> 1 m (3.3 ft) away is a 6.7 ns round trip.</text>
+<text x="16" y="311" font-size="13" fill="#222222"><tspan font-weight="700">Light is fast:</tspan> 3.3 ft (1 m) away is a 6.7 ns round trip.</text>
 
 <!-- ===== FRC parts ===== -->
 <g font-size="12" font-weight="700" fill="#5c5c5c">
@@ -111,25 +111,25 @@
 <line x1="16" y1="340" x2="504" y2="340" stroke="#d6d6d6" stroke-width="1"/>
 <g font-size="13" fill="#222222">
   <text x="16" y="357">Grapple LaserCAN</text>
-  <text x="182" y="357">0–4 m (0–13 ft)</text>
+  <text x="182" y="357">0–13 ft (0–4 m)</text>
   <text x="336" y="357">CAN</text>
   <text x="384" y="357">10–50 Hz</text>
   <text x="16" y="374">CTRE CANrange</text>
-  <text x="182" y="374">1–300 cm (0.4–118 in)</text>
+  <text x="182" y="374">0.4–118 in (1–300 cm)</text>
   <text x="336" y="374">CAN</text>
   <text x="384" y="374">up to 100 Hz</text>
   <text x="16" y="391">Playing With Fusion</text>
-  <text x="182" y="391">up to 4 m (13 ft)</text>
+  <text x="182" y="391">up to 13 ft (4 m)</text>
   <text x="336" y="391">CAN</text>
   <text x="384" y="391">50 Hz</text>
   <text x="16" y="408">REV 2m Distance Sensor</text>
-  <text x="182" y="408">5–200 cm (2–79 in)</text>
+  <text x="182" y="408">2–79 in (5–200 cm)</text>
   <text x="336" y="408">I2C</text>
   <text x="384" y="408" fill="#5c5c5c">–</text>
 </g>
 <line x1="16" y1="416" x2="504" y2="416" stroke="#d6d6d6" stroke-width="1"/>
 <g font-size="13" fill="#222222">
   <text x="16" y="434">Bright light and dark targets shorten the range (ST's VL53L1X chip:</text>
-  <text x="16" y="450">360 cm on white in the dark, 73 cm in strong light).</text>
+  <text x="16" y="450">11.8 ft (360 cm) on white in the dark, 29 in (73 cm) in strong light).</text>
 </g>
 </svg>

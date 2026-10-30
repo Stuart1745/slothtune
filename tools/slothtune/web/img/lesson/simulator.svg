@@ -2,7 +2,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 420" width="520" height="420" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="sim-title sim-desc">
 <rect width="100%" height="100%" fill="#ffffff"/>
 <title id="sim-title">The simulator: your code, pretend physics</title>
-<desc id="sim-desc">Animated. At the top, one card: your robot code. Arrows carry the same code to two places. Left, the simulator on this laptop, with a physics model of the drivetrain: its graph draws a smooth measured curve that rises to the dashed setpoint, because its sensors are perfect: no noise, no backlash, no carpet, no battery sag. Right, the real robot: its graph draws the same kind of curve, but jagged with noise. Below: nothing real moves in the simulator, so it is a good place to learn each test and check code changes; gains that pass there still need tuning on the robot, so simulator runs never tick a Guide step.</desc>
+<desc id="sim-desc">Animated. At the top, one card: your robot code. Arrows carry the same code to two places. Left, the simulator on this laptop, with a physics model of the drivetrain: its graph draws a smooth measured curve that rises to the dashed setpoint, because it is a model: YAGSL runs the simulated modules on its own controller, so your gains do nothing there. Right, the real robot: its graph draws the same kind of curve, but jagged with noise. Below: nothing real moves in the simulator, so it is a good place to learn each test and check code changes; your gains have to be tuned on the robot, so simulator runs never tick a Guide step.</desc>
 <style>
 .sim-tr { stroke-dasharray: 1000; animation: sim-tr 8s linear infinite; }
 @keyframes sim-tr { 0%, 14% { stroke-dashoffset: 1000; opacity: 1; } 70%, 92% { stroke-dashoffset: 0; opacity: 1; } 97%, 100% { stroke-dashoffset: 0; opacity: 0; } }
@@ -32,9 +32,9 @@
 <text x="238" y="188" font-size="12" font-weight="700" fill="#446ce3" text-anchor="end">setpoint</text>
 <path class="sim-tr" pathLength="1000" d="M60 266L61.48 266L62.97 266L64.45 266L65.93 266L67.42 266L68.9 266L70.38 266L71.87 266L73.35 266L74.83 266L76.32 266L77.8 266L79.28 261.53L80.77 257.34L82.25 253.4L83.73 249.72L85.22 246.26L86.7 243.01L88.18 239.97L89.67 237.11L91.15 234.44L92.63 231.93L94.12 229.57L95.6 227.36L97.08 225.29L98.57 223.35L100.05 221.53L101.53 219.82L103.02 218.21L104.5 216.71L105.98 215.3L107.47 213.98L108.95 212.74L110.43 211.57L111.92 210.48L113.4 209.46L114.88 208.5L116.37 207.6L117.85 206.75L119.33 205.96L120.82 205.22L122.3 204.52L123.78 203.87L125.27 203.26L126.75 202.68L128.23 202.14L129.72 201.64L131.2 201.16L132.68 200.72L134.17 200.3L135.65 199.91L137.13 199.54L138.62 199.2L140.1 198.88L141.58 198.57L143.07 198.29L144.55 198.02L146.03 197.77L147.52 197.54L149 197.32L150.48 197.11L151.97 196.92L153.45 196.74L154.93 196.57L156.42 196.41L157.9 196.26L159.38 196.12L160.87 195.99L162.35 195.86L163.83 195.75L165.32 195.64L166.8 195.54L168.28 195.44L169.77 195.35L171.25 195.27L172.73 195.19L174.22 195.12L175.7 195.05L177.18 194.98L178.67 194.92L180.15 194.86L181.63 194.81L183.12 194.76L184.6 194.71L186.08 194.67L187.57 194.63L189.05 194.59L190.53 194.55L192.02 194.52L193.5 194.49L194.98 194.46L196.47 194.43L197.95 194.4L199.43 194.38L200.92 194.35L202.4 194.33L203.88 194.31L205.37 194.29L206.85 194.27L208.33 194.26L209.82 194.24L211.3 194.22L212.78 194.21L214.27 194.2L215.75 194.19L217.23 194.17L218.72 194.16L220.2 194.15L221.68 194.14L223.17 194.13L224.65 194.13L226.13 194.12L227.62 194.11L229.1 194.1L230.58 194.1L232.07 194.09L233.55 194.09L235.03 194.08L236.52 194.08L238 194.07" fill="none" stroke="#c2410c" stroke-width="2.4" stroke-linejoin="round"/>
 <text x="236" y="252" font-size="12" font-weight="700" fill="#c2410c" text-anchor="end">measured</text>
-<text x="136" y="304" font-size="12" font-weight="700" fill="#222222" text-anchor="middle">Perfect sensors:</text>
-<text x="136" y="320" font-size="12" fill="#222222" text-anchor="middle">no noise, no backlash,</text>
-<text x="136" y="336" font-size="12" fill="#222222" text-anchor="middle">no carpet, no battery sag</text>
+<text x="136" y="304" font-size="12" font-weight="700" fill="#222222" text-anchor="middle">A model:</text>
+<text x="136" y="320" font-size="12" fill="#222222" text-anchor="middle">YAGSL's own controller,</text>
+<text x="136" y="336" font-size="12" fill="#222222" text-anchor="middle">your gains do nothing</text>
 <rect x="274" y="168" width="220" height="118" rx="6" fill="#fbfbfc" stroke="#b0b8c0" stroke-width="1.2"/>
 <path d="M308 176V266H486" fill="none" stroke="#444444" stroke-width="1.2"/>
 <text x="314" y="186" font-size="12" fill="#5c5c5c">speed</text>
@@ -48,6 +48,6 @@
 <text x="384" y="336" font-size="12" fill="#222222" text-anchor="middle">carpet, battery sag</text>
 <line x1="16" y1="350" x2="504" y2="350" stroke="#e2e2e2"/>
 <text x="16" y="370" font-size="13" fill="#222222">Nothing real moves: a good place to learn each test and check code changes.</text>
-<text x="16" y="388" font-size="13" fill="#222222">Gains that pass here still have to be tuned on the robot,</text>
+<text x="16" y="388" font-size="13" fill="#222222">Your gains have no effect here: tune them on the robot,</text>
 <text x="16" y="406" font-size="13" font-weight="700" fill="#222222">so simulator runs never tick a Guide step.</text>
 </svg>

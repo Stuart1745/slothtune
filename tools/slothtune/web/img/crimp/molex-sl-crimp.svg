@@ -2,7 +2,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 520 646" width="520" height="646" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="mxc-title mxc-desc">
 <rect width="100%" height="100%" fill="#ffffff"/>
 <title id="mxc-title">Crimping a Molex SL terminal for CAN</title>
-<desc id="mxc-desc">Side view of a good crimp on a Molex SL female terminal 16-02-0103 (22-24 AWG wire, Molex hand tool 63811-8700), labeled from the mating end back: contact area, conductor brush, conductor crimp, bellmouth, inspection window and insulation crimp. Below it: strip 0.100-0.125 in (2.5-3.2 mm); pull test, a good 24 AWG crimp holds at least 6.5 lb (28.9 N); and four common bad crimps, each marked with a red X: insulation under the conductor crimp, strands outside the barrel, wire pushed in too far, and a terminal not latched in the housing.</desc>
+<desc id="mxc-desc">Side view of a good crimp on a Molex SL female terminal 16-02-0103 (22-24 AWG wire, Molex hand tool 63811-8700), labeled from the mating end back: contact area, conductor brush, conductor crimp, bellmouth, inspection window and insulation crimp. Below it: strip 0.100-0.125 in (2.5-3.2 mm); pull test, a good 24 AWG crimp holds at least 5 lb (22.3 N); and four common bad crimps, each marked with a red X: insulation under the conductor crimp, strands outside the barrel, wire pushed in too far, and a terminal not latched in the housing.</desc>
 <defs>
   <g id="mxc-box">
     <rect x="30" y="158" width="120" height="44" rx="3" fill="#b0b8c0" stroke="#7d8790" stroke-width="1.5"/>
@@ -145,7 +145,7 @@
 <g font-size="12" fill="#5c5c5c">
   <text x="272" y="370">Tug each crimped wire, one at a time.</text>
   <text x="272" y="384">A good 24 AWG crimp holds at least</text>
-  <text x="272" y="398" font-weight="700" fill="#222222">6.5 lb (28.9 N).</text>
+  <text x="272" y="398" font-weight="700" fill="#222222">5 lb (22.3 N).</text>
 </g>
 
 <line x1="16" y1="408" x2="504" y2="408" stroke="#d6d6d6" stroke-width="1"/>

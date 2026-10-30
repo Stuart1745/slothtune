@@ -2,7 +2,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 440" width="520" height="440" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="env-title env-desc">
 <rect width="100%" height="100%" fill="#ffffff"/>
 <title id="env-title">Where the robot is changes the safety rules</title>
-<desc id="env-desc">Animated. Three rows, one for each place the robot can be. On blocks: the robot's frame sits on a block with its wheels off the floor; the wheels spin and the robot stays put. Rule: if the gyro or cameras see motion, or a wheel works like it carries weight, it is not on blocks and the test stops. On the floor: the robot drives forward and back inside a dashed space budget. Rule: the space budget is enforced and an impact stops everything. Simulator: a small robot drives on a laptop screen; it all happens on the computer. Below: on blocks and on the floor a deadman must be held, because 'on blocks' is only what someone told the tool.</desc>
+<desc id="env-desc">Animated. Three rows, one for each place the robot can be. On blocks: the robot's frame sits on a block with its wheels off the floor; the wheels spin and the robot stays put. Rule: if the gyro or accelerometer sees motion, or a wheel works like it carries weight, it is not on blocks and the test stops. On the floor: the robot drives forward and back inside a dashed space budget. Rule: the space budget is enforced and an impact stops everything. Simulator: a small robot drives on a laptop screen; it all happens on the computer. Below: on blocks and on the floor a deadman must be held, because 'on blocks' is only what someone told the tool.</desc>
 <style>
 .env-spin { transform-box: view-box; transform-origin: 0 0; animation: env-spin 8s linear infinite; }
 @keyframes env-spin { from { transform: rotate(0deg); } to { transform: rotate(2880deg); } }
@@ -30,7 +30,7 @@
 <g><path d="M139.21 109.16A20 20 0 0 1 160.77 96.19" fill="none" stroke="#444444" stroke-width="1.8"/><path d="M164.84 97.21L156.89 98.57L159.63 91.05Z" fill="#444444"/></g>
 <text x="232" y="82" font-size="14" font-weight="700" fill="#222222">On blocks</text>
 <text x="232" y="102" font-size="13" fill="#222222">The wheels spin and the robot stays put.</text>
-<text x="232" y="122" font-size="12" fill="#b45309">If the gyro or cameras see motion,</text>
+<text x="232" y="122" font-size="12" fill="#b45309">If the gyro or accelerometer sees motion,</text>
 <text x="232" y="138" font-size="12" fill="#b45309">or a wheel works like it carries weight,</text>
 <text x="232" y="154" font-size="12" font-weight="700" fill="#b45309">it is not on blocks: the test stops.</text>
 <line x1="24" y1="254" x2="208" y2="254" stroke="#444444" stroke-width="1.5"/><path d="M34 254l-6 7M46 254l-6 7M58 254l-6 7M70 254l-6 7M82 254l-6 7M94 254l-6 7M106 254l-6 7M118 254l-6 7M130 254l-6 7M142 254l-6 7M154 254l-6 7M166 254l-6 7M178 254l-6 7M190 254l-6 7M202 254l-6 7" stroke="#b0b8c0" stroke-width="1.2"/>

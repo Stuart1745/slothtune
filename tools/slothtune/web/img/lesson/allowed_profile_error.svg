@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 352" width="520" height="352" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="allowed_profile_error-title allowed_profile_error-desc">
 <rect width="100%" height="100%" fill="#ffffff"/>
-<title id="allowed_profile_error-title">Allowed profile error: how far behind it may fall</title>
-<desc id="allowed_profile_error-desc">Animated graph of position over time, drawn left to right. The dashed blue plan rises along an S from start to target. Below it, a shaded band as deep as the allowed profile error shows how far behind the plan the mechanism may fall. The solid orange measured position falls further and further behind until it touches the edge of the band; a red ring flashes there and MAXMotion re-plans from where it really is: a new dashed plan starts at the measured point and reaches the target later, while the rest of the old plan turns gray. Small: re-plans often, consistent motion, harder to see a bad tune. Large: shows the tune honestly but can lurch when it finally re-plans.</desc>
+<title id="allowed_profile_error-title">Allowed profile error: how far off it may get</title>
+<desc id="allowed_profile_error-desc">Animated graph of position over time, drawn left to right. The dashed blue plan rises along an S from start to target. Below it, a shaded band as deep as the allowed profile error shows how far off the plan (here, behind) the mechanism may get. The solid orange measured position falls further and further behind until it touches the edge of the band; a red ring flashes there and MAXMotion re-plans from where it really is: a new dashed plan starts at the measured point and reaches the target later, while the rest of the old plan turns gray. Small: re-plans often, consistent motion, harder to see a bad tune. Large: shows the tune honestly but can lurch when it finally re-plans.</desc>
 <style>
 @keyframes ae-cov{0%,4%{transform:scaleX(1)}72%,100%{transform:scaleX(0)}}
 .ae-fade{animation:ae-fade 8s linear infinite}
@@ -25,8 +25,8 @@
 @keyframes ae-ring{0%,33.551%{opacity:0;transform:scale(1)}33.851%{opacity:1;transform:scale(1)}40.551%,100%{opacity:0;transform:scale(3)}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
-<text x="16" y="28" font-size="16" font-weight="700" fill="#222222" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Allowed profile error: how far behind it may fall</text>
-<text x="16" y="47" font-size="12" fill="#5c5c5c" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Fall this far behind the plan, and MAXMotion re-plans from where it really is.</text>
+<text x="16" y="28" font-size="16" font-weight="700" fill="#222222" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Allowed profile error: how far off it may get</text>
+<text x="16" y="47" font-size="12" fill="#5c5c5c" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">This far off the plan, behind or ahead, and MAXMotion re-plans from where it is.</text>
 <line x1="300" y1="62" x2="324" y2="62" stroke="#446ce3" stroke-width="2.5" stroke-dasharray="6 4"/><text x="330" y="66" font-size="12" fill="#222222" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">plan</text>
 <line x1="378" y1="62" x2="402" y2="62" stroke="#c2410c" stroke-width="2.5"/><text x="408" y="66" font-size="12" fill="#222222" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">measured</text>
 <g class="ae-fade">
@@ -45,8 +45,8 @@
 <line x1="57" y1="242" x2="60" y2="242" stroke="#444444" stroke-width="1.4"/><text x="54" y="246" font-size="12" fill="#5c5c5c" text-anchor="end" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">start</text>
 <text x="504" y="278" font-size="12" fill="#5c5c5c" text-anchor="end" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">time</text>
 <g class="ae-lb"><path d="M201 179.2H206V203.2H201" fill="none" stroke="#446ce3" stroke-width="2"/><line x1="200" y1="179.2" x2="146" y2="166" stroke="#446ce3" stroke-width="1"/><text x="70" y="128" font-size="13" font-weight="700" fill="#446ce3" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">allowed profile error:</text>
-<text x="70" y="145" font-size="12" fill="#222222" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">how far behind the plan</text>
-<text x="70" y="160" font-size="12" fill="#222222" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">it may fall</text>
+<text x="70" y="145" font-size="12" fill="#222222" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">how far off the plan</text>
+<text x="70" y="160" font-size="12" fill="#222222" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">it may get</text>
 </g>
 <circle class="ae-ring" cx="250" cy="172.9" r="8" fill="none" stroke="#c62828" stroke-width="2.5"/>
 <g class="ae-lr"><circle cx="250" cy="172.9" r="7" fill="none" stroke="#c62828" stroke-width="2.5"/><text x="262" y="208.9" font-size="12" font-weight="700" fill="#c62828" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">too far behind: it re-plans</text>

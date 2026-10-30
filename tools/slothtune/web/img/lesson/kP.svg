@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 418" width="520" height="418" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="kP-title kP-desc">
 <title id="kP-title">kP, the spring: push = kP × error</title>
-<desc id="kP-desc">Animated. A block sits on a floor, tied by a spring to a dashed target line. The block is pulled out to some distance from the target, held, then pulled out twice as far, held, and let go: it slides back to the target. A blue arrow on the block shows the push toward the target, and it is always proportional to the distance, the error: twice the error, twice the push, and no push on the target. Below, a straight-line graph of push against error, with a dot riding the line in step with the block, marks 1 times and 2 times. Footer: steering kP 0.01 means 1% of the battery per degree, so 10 degrees of error gives 0.1 times 12 V, 1.2 V.</desc>
+<desc id="kP-desc">Animated. A block sits on a floor, tied by a spring to a dashed target line. The block is pulled out to some distance from the target, held, then pulled out twice as far, held, and let go: it slides back to the target. A blue arrow on the block shows the push toward the target, and it is always proportional to the distance, the error: twice the error, twice the push, and no push on the target. Below, a straight-line graph of push against error, with a dot riding the line in step with the block, marks 1 times and 2 times. Footer: steering kP 0.01 means 1% of 12 V per degree (voltage compensation), so 10 degrees of error gives 0.1 times 12 V, 1.2 V.</desc>
 <style>
 .kp-blk, .kp-hd, .kp-tick { animation: kp-blk 8s linear infinite; }
 .kp-hd { animation-name: kp-hd; }
@@ -306,6 +306,6 @@
 <text x="144" y="334" font-size="12" fill="#5c5c5c" text-anchor="end">0</text>
 <g class="kp-dot"><circle cx="470" cy="234" r="6" fill="#446ce3" stroke="#ffffff" stroke-width="2"/></g>
 <line x1="16" y1="372" x2="504" y2="372" stroke="#e2e2e2"/>
-<text x="16" y="390" font-size="13" fill="#222222">In REV units, steering kP 0.01 means 1% of the battery per degree,</text>
+<text x="16" y="390" font-size="13" fill="#222222">In REV units, steering kP 0.01 means 1% of 12 V per degree (compensated),</text>
 <text x="16" y="407" font-size="13" fill="#222222">so 10° of error gives 0.1 × 12 V = 1.2 V.</text>
 </svg>

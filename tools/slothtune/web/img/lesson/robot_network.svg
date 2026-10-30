@@ -2,7 +2,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 410" width="520" height="410" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="rn-title rn-desc">
 <rect width="100%" height="100%" fill="#ffffff"/>
 <title id="rn-title">The robot's network</title>
-<desc id="rn-desc">Animated. A dashed outline marks the robot. Inside it, the radio at 10.17.45.1 sits in the middle, wired to the robot controller (roboRIO or SystemCore) at 10.17.45.2 and to a coprocessor. Outside it, the Driver Station laptop (Driver Station and dashboards) and this laptop (Sloth Tune) both connect to the radio and get their 10.17.45.x addresses from it. Blue dots, one message at a time, travel from a laptop or the coprocessor to the radio and on to where they are going; the radio glows each time one passes through. Team 1745's number becomes the 17 and 45 in every address.</desc>
+<desc id="rn-desc">Animated. A dashed outline marks the robot. Inside it, the radio at 10.17.45.1 sits in the middle, wired to the robot controller (roboRIO or SystemCore) at 10.17.45.2 and to a coprocessor. Outside it, the Driver Station laptop (Driver Station and dashboards) and this laptop (Sloth Tune) both connect to the radio and get their 10.17.45.x addresses automatically: from the radio at home and in the pits, from the field on the field. Blue dots, one message at a time, travel from a laptop or the coprocessor to the radio and on to where they are going; the radio glows each time one passes through. Team 1745's number becomes the 17 and 45 in every address.</desc>
 <style>
 .rn-p0 { transform: translate(272px, 147.5px); animation: rn-p0 8s linear infinite; }
 @keyframes rn-p0 {
@@ -86,15 +86,15 @@
 <path d="M10 174 H198 L190 184 H18 Z" fill="#b0b8c0" stroke="#444444" stroke-width="1.2"/>
 <text x="26" y="132" font-size="13" fill="#222222" font-weight="700">Driver Station laptop</text>
 <text x="26" y="149" font-size="12" fill="#5c5c5c">Driver Station, dashboards</text>
-<text x="26" y="167" font-size="13" fill="#446ce3" font-weight="700">10.17.45.x</text><text x="106" y="167" font-size="12" fill="#5c5c5c">from the radio</text>
+<text x="26" y="167" font-size="13" fill="#446ce3" font-weight="700">10.17.45.x</text><text x="106" y="167" font-size="12" fill="#5c5c5c">automatic</text>
 <rect x="16" y="201" width="176" height="62" rx="5" fill="#ffffff" stroke="#444444" stroke-width="1.5"/>
 <path d="M10 263 H198 L190 273 H18 Z" fill="#b0b8c0" stroke="#444444" stroke-width="1.2"/>
 <text x="26" y="221" font-size="13" fill="#222222" font-weight="700">this laptop</text>
 <text x="26" y="238" font-size="12" fill="#5c5c5c">Sloth Tune</text>
-<text x="26" y="256" font-size="13" fill="#446ce3" font-weight="700">10.17.45.x</text><text x="106" y="256" font-size="12" fill="#5c5c5c">from the radio</text>
+<text x="26" y="256" font-size="13" fill="#446ce3" font-weight="700">10.17.45.x</text><text x="106" y="256" font-size="12" fill="#5c5c5c">automatic</text>
 <line x1="16" y1="318" x2="504" y2="318" stroke="#d6d6d6" stroke-width="1"/>
 <text x="16" y="338" font-size="13" fill="#222222">The robot controller is at .2 and the radio at .1; the laptops get</text>
-<text x="16" y="356" font-size="13" fill="#222222">their addresses from the radio.</text>
+<text x="16" y="356" font-size="13" fill="#222222">their addresses automatically: from the radio, or on the field from the field.</text>
 <text x="16" y="373" font-size="12" fill="#5c5c5c">A roboRIO also answers to roboRIO-1745-FRC.local.</text>
 <text x="16" y="390" font-size="12" fill="#5c5c5c">Each dot is a message: control packets, NetworkTables, camera streams.</text>
 </svg>

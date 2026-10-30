@@ -30,7 +30,7 @@
               steps: ["Measure between the <b>centers of the wheels</b>, not the frame: the wheels sit inside it.",
                 "Wheelbase is front axle to back axle; track width is the middle of a left wheel to the middle of the right one. Inches, to the nearest 1/8.",
                 "Type both and press <b>Compare with the files</b>. If a module moves, <b>Save to the robot files</b>, then redeploy."],
-              good: "every module within about 1/8 in of the files. A bigger difference means the code has a wrong number." })}
+              good: "every module within 1/4 in of the files. The tool marks anything further off and offers the change." })}
             <div class="row" style="flex-wrap:wrap">
               <label class="small" data-tip="cal.wb">Wheelbase (in) <input type="number" id="cg-wb" step="0.125" min="6" max="40" style="width:7em"></label>
               <label class="small" data-tip="cal.tw">Track width (in) <input type="number" id="cg-tw" step="0.125" min="6" max="40" style="width:7em"></label>
@@ -86,7 +86,7 @@
           <li><b>Standing still:</b> after the gyro has finished calibrating (the top bar), record a minute with nobody touching the robot.</li>
           <li><b>Full turns:</b> line a bumper edge up with a tape line on the floor. Start recording, then turn the robot counter-clockwise (seen from above) exactly that many full turns, with the sticks or by hand, and stop with the same edge back on the line. Press <b>Back on the line</b> (it appears once the recording starts).</li>
         </ol>
-        <p class="small good-result"><b>A good result:</b> under 0.5° a minute of drift standing still, and full turns that read within 1% of 360° each. The team corrects the scale only when it is more than 1% off.</p>`)}
+        <p class="small good-result"><b>A good result:</b> under 0.5° a minute of drift standing still, and full turns that read within 0.25% of 360° (under 1° a turn). Between 0.25% and 1% the tool warns; past 1% is an error, and only then does the team correct the scale.</p>`)}
         <div class="row" style="flex-wrap:wrap">
           <button class="btn" id="gy-still" data-tip="cal.still">Record a minute still</button>
           <label class="small" data-tip="cal.turns">Full turns <input type="number" id="gy-turns" value="5" min="1" max="20" style="width:5em"></label>
@@ -113,7 +113,7 @@
         ${HowTo.steps({ steps: ["Weigh the robot with bumpers and battery; type it and <b>Save the mass</b>.",
           "Measure the feedforward on the floor first (Guide step 10, <b>Measure the feedforward</b>): this compares against it.",
           "Robot on the floor, at least 3 ft clear all round. Press <b>Spin and measure</b> and hold the deadman for about 20 seconds while it spins each way, slowly, then briskly."],
-          good: "a fit the tool calls plausible: for a robot this size, roughly 10,000 to 25,000 lb·in². It saves the number for PathPlanner." })}
+          good: "a fit the tool calls plausible (it accepts 5,000 to 51,000 lb·in²; a robot like ours lands near 20,000). It saves the number for PathPlanner." })}
         <div class="row"><button class="btn primary" id="mi-run" data-tip="cal.moi-run">Spin and measure</button></div>
         <div id="mi-out"></div>
         ${HowTo.nextLine("moi")}
@@ -269,7 +269,7 @@
     const out = $("#cg-tape-out", root);
     const r = await App.api("/api/geometry/tape", { wheelbase_in: $("#cg-wb", root).value, track_in: $("#cg-tw", root).value });
     if (!r.ok) { out.innerHTML = `<p class="hint">${esc(r.error)}</p>`; return; }
-    out.innerHTML = (r.rows.length ? `<div class="tblwrap"><table class="t" style="width:auto"><thead><tr><th>Module</th><th data-tip="cal.tape-now" data-quiet>Front / left now</th><th data-tip="cal.tape-new" data-quiet>From the tape</th><th></th></tr></thead><tbody>
+    out.innerHTML = (r.rows.length ? `<div class="tblwrap"><table class="t" style="width:auto"><thead><tr><th>Module</th><th data-tip="cal.tape-now" data-quiet>Front / left now (in)</th><th data-tip="cal.tape-new" data-quiet>From the tape (in)</th><th></th></tr></thead><tbody>
         ${r.rows.map(x => `<tr><td>${esc(x.name)}</td><td class="num mono">${fmt(x.front, 3)} / ${fmt(x.left, 3)}</td>
           <td class="num mono">${fmt(x.new_front, 3)} / ${fmt(x.new_left, 3)}</td>
           <td>${x.change ? `<span class="chip warn">moves ${fmt(x.moved_in, 2)} in</span>` : `<span class="chip good">matches</span>`}</td></tr>`).join("")}

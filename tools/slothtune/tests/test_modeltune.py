@@ -230,6 +230,12 @@ class MaxMotionTest(unittest.TestCase):
     def test_less_battery_less_speed(self):
         self.assertLess(M.maxmotion(ELEVATOR, 10.0)["cruise"], M.maxmotion(ELEVATOR, 12.0)["cruise"])
 
+    def test_its_setpoint_steps_every_10_ms(self):
+        # REV, MAXMotion position control: "MAXMotion updates its motion profile every 10ms and the
+        # underlying PID controller every 1ms". The prediction holds each setpoint that long.
+        self.assertEqual(M.MODE_SP_PERIOD["MAXMotionPosition"], 0.01)
+        self.assertEqual(M.MODE_SP_PERIOD["Position"], 0.02, "a roboRIO profile steps each 20 ms loop")
+
 
 class SparkUnitsTest(unittest.TestCase):
     def test_reves_units(self):

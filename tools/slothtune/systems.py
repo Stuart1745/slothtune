@@ -916,7 +916,8 @@ def model_gains(basis, aggressiveness=1.0):
             note_title = f"{name}'s code profiles on the roboRIO in plain Position mode"
             note = ("REV doesn't apply kV or kA there, so kP carries it along the profile, and its kS is set to 0: with no "
                     "profile speed to sign it, a kS pushed by the error dithers at the target. MAXMotion would add the "
-                    f"speed feedforward and a 1 kHz profile: cruise {spark.get('mmCruise', 0):.4g}, acceleration "
+                    f"speed feedforward and an onboard profile (setpoint every 10 ms, PID at 1 kHz): cruise "
+                    f"{spark.get('mmCruise', 0):.4g}, acceleration "
                     f"{spark.get('mmAccel', 0):.4g} in its SPARK's units.")
     keep = set(keep)
     zero = set(MODE_ZERO.get(mode, ())) if keep else set()
