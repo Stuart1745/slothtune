@@ -159,7 +159,7 @@ const HowTo = (() => {
     box.innerHTML = `<div class="rail-head"><h2 data-tip="howto.plan">${esc(NAME[tab] || tab)}</h2><span class="small muted">${p.done} of ${p.of} done</span></div>
       <p class="sr-status" aria-live="polite">${esc(head)}: ${p.next ? esc(p.next.title) : esc((p.after || {}).label || "")}</p>
       ${order}${earlier}
-      ${!p.next && p.after ? `<button class="btn primary" data-go-after data-tip="howto.after">${esc(p.after.label)} →</button>` : ""}
+      ${!p.next && p.after && !ord.earlier ? `<button class="btn primary" data-go-after data-tip="howto.after">${esc(p.after.label)} →</button>` : ""}
       <ol class="rail">${jobs}</ol>
       ${also ? `<h3 class="rail-group">Also here</h3><ol class="rail">${also}</ol>` : ""}
       <details class="rail-about"><summary class="small" data-tip="howto.about">What this tool is for</summary>

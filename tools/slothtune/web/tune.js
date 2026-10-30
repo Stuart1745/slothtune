@@ -740,7 +740,9 @@ const Tune = (() => {
   async function loadHistory() {
     const r = await App.api("/api/runs");
     const test = LOOPS[loop].test;
-    const list = (r.runs || []).filter(x => x.test === test).slice(0, 12);
+    // This robot's runs only: "same gains" against another robot's run means nothing.
+    const mine = x => !x.robot || !App.state.project || x.robot === App.state.project;
+    const list = (r.runs || []).filter(x => x.test === test && mine(x)).slice(0, 12);
     // What each run changed from the one before it (the list is newest first).
     const changed = (x, prev) => {
       if (!prev) return "";

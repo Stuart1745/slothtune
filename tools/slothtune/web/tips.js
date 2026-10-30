@@ -559,6 +559,7 @@ const TIPS = {
   "runs.f.robot": ["Shows runs on the real robot only.", "Only these numbers belong in the files.", "environment"],
   "runs.f.sim": ["Shows runs in the simulator only.", "Good for learning; its sensors are perfect, so its numbers aren't the robot's.", "simulator"],
   "runs.f.practice": ["Shows practice pod runs only.", "Those numbers come from a model of one module, not your robot.", null],
+  "runs.mine": ["Shows only the runs of the robot picked at the top.", "Untick it to see every robot's runs together.", null],
   "runs.f.all": ["Shows every saved run.", "Handy for comparing practice with the real robot.", null],
   "runs.when": ["When the run was saved; press it to open the run.", "Opening it shows its graphs and advice in Tune drive train.", null],
   "runs.where": ["Where it ran: on blocks, on the floor, the simulator or the practice pod.", "The same gains act differently on carpet than in the air.", "environment"],

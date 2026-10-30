@@ -4,6 +4,7 @@
 (() => {
   const root = $("#tab-runs");
   let filter = "all";
+  let mineOnly = true;
   // Robot runs are the real robot only: the simulator's sensors are perfect, and the practice pod is a model.
   const KIND = x => x.practice ? "practice" : x.env === "SIM" ? "sim" : "robot";
   const stamp = s => {
@@ -15,7 +16,9 @@
 
   async function paint() {
     const r = await App.api("/api/runs");
-    const list = (r.runs || []).filter(x => filter === "all" || KIND(x) === filter);
+    const robot = App.state.project;
+    const list = (r.runs || []).filter(x => (filter === "all" || KIND(x) === filter)
+      && (!mineOnly || !robot || !x.robot || x.robot === robot));
     const logs = `<div class="panel runs-logs">
       <div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2 data-tip="runs.logs">Match logs</h2>
         <div class="row" style="flex-wrap:wrap"><label class="row small" data-tip="runs.folder">Log folder <input id="lg-folder" placeholder="USB stick or AdvantageScope downloads"></label>
@@ -24,6 +27,7 @@
       <div id="lg-list"></div><div id="lg-report"></div></div>`;
     root.innerHTML = `<div class="runs2"><div class="panel runs-saved">
       <div class="row" style="justify-content:space-between"><h2 data-tip="runs.saved">Saved runs</h2>
+        ${robot ? `<label class="row small" data-tip="runs.mine"><input type="checkbox" id="rf-mine"${mineOnly ? " checked" : ""}> ${esc(robot)} only</label>` : ""}
         <div class="seg" id="rf" role="group" aria-label="Show"><button data-f="robot" data-tip="runs.f.robot">Robot</button><button data-f="sim" data-tip="runs.f.sim">Simulator</button><button data-f="practice" data-tip="runs.f.practice">Practice pod</button><button data-f="all" data-tip="runs.f.all">All</button></div></div>
       <p class="hint">Stored in tools/slothtune/runs (not committed). Press a run's time to open it; reopening re-checks it with the current advice.</p>
       ${list.length ? `<div class="tblwrap"><table class="t"><thead><tr><th><span class="term" tabindex="0" data-tip="runs.when" data-quiet>When</span></th><th>Robot</th><th>Test</th><th><span class="term" tabindex="0" data-tip="runs.where" data-quiet>Where</span></th><th><span class="term" tabindex="0" data-tip="runs.outcome" data-quiet>Outcome</span></th><th class="num"><span class="term" tabindex="0" data-tip="runs.score" data-quiet>Score</span></th><th>Summary</th></tr></thead><tbody>
@@ -40,6 +44,8 @@
       Tune.show(d);
     });
     $$("[data-tape]", root).forEach(b => b.onclick = () => tape(b.dataset.tape));
+    const mineBox = $("#rf-mine", root);
+    if (mineBox) mineBox.onchange = () => { mineOnly = mineBox.checked; paint(); };
     let folder = "";
     try { folder = localStorage.getItem("slothtune.logfolder") || ""; } catch (e) { /* storage blocked */ }
     $("#lg-folder", root).value = folder;

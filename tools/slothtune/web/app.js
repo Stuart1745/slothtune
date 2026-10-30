@@ -446,8 +446,8 @@ window.addEventListener("DOMContentLoaded", async () => {
   await refreshLint();
   pollState();
   pollLive();
-  let tab = "guide";
-  try { tab = localStorage.getItem("slothtune.tab") || "guide"; } catch (e) { /* storage blocked */ }
+  let tab = "bringup";
+  try { tab = localStorage.getItem("slothtune.tab") || "bringup"; } catch (e) { /* storage blocked */ }
   if (location.hash.length > 1) tab = location.hash.slice(1);
   App.show(tab);
 });

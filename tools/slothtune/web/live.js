@@ -275,7 +275,7 @@
   function paintMissing(m) {
     fieldEmpty.innerHTML = `${esc(m.text)}${m.error ? `<div class="small muted">${esc(m.error)}</div>` : ""}
       ${m.camera === false ? `<div class="small">The robot says it has a camera once its code sets one up and it is deployed; Calibrate, step 6 checks the camera.</div>` : ""}
-      ${m.surveyed === false ? `<div class="small">Put the robot on this field and run New field: it sweeps, works out where every tag really is, and saves the layout.</div>
+      ${m.surveyed === false && m.camera !== false ? `<div class="small">Put the robot on this field and run New field: it sweeps, works out where every tag really is, and saves the layout.</div>
         <div class="row" style="justify-content:center;margin-top:10px"><button class="btn primary" data-newfield data-tip="live.field-survey">Survey this field</button></div>` : ""}`;
     const b = $("[data-newfield]", fieldEmpty);
     if (b) b.onclick = () => { App.show("calibrate"); const p = $("#cal-newfield"); if (p) p.scrollIntoView({ block: "start" }); };

@@ -533,7 +533,8 @@ def with_order(tab, ctx, plans=None):
         if t == "bringup" and not ctx.get("design"):
             continue
         p = plans.get(t) or TOOLS[t](ctx)
-        n = sum(1 for j in p["jobs"] if j["status"] in WORK)
+        # Numbering the batteries is work for an event, not something the next tool needs first.
+        n = sum(1 for j in p["jobs"] if j["status"] in WORK and j["id"] != "batteries")
         if n:
             earlier = {"tab": t, "count": n}
             break

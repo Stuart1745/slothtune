@@ -111,6 +111,7 @@ const Bringup = (() => {
     if (data.ok === false) { $("#br-design-body", root).innerHTML = `<p class="hint">${esc(data.error)}</p>`; return; }
     const d = data.design;
     if (d && d.controller) $("#br-ctl", root).value = d.controller;
+    $("#br-draft", root).classList.toggle("primary", !d && !data.error);
     $("#br-design-body", root).innerHTML = data.error ? `<div class="callout bad">${esc(data.error)}</div>` : !d
       ? `<p>No design file yet (<span class="mono">${esc(data.path)}</span>). Draft one from the code, or import the design team's spreadsheet.</p>`
       : `<p class="small"><span class="mono">${esc(data.path)}</span> · ${esc(d.controller || "")} ·

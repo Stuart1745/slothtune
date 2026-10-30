@@ -123,7 +123,7 @@ const Battery = (() => {
       chip.dataset.tipNow = "Nobody has said which battery is in. Tap to pick its number.";
       // Once per robot boot, ask straight away - unless something else is on screen or running.
       const boot = robot && robot.boot_id;
-      if (boot && askedBoot !== boot && $("#modal").hidden && !(App.state.test || {}).running) {
+      if (boot && askedBoot !== boot && App.env() !== "SIM" && $("#modal").hidden && !(App.state.test || {}).running) {
         askedBoot = boot;
         open();
       }
