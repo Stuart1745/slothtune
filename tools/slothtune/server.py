@@ -67,6 +67,8 @@ class Session:
         self.test_thread = None
         self.test_state = {"running": False}
         self.last_run = None
+        # This server's steering runs, oldest first: the advice brackets kP with a robot's earlier ones.
+        self.steer_probes = []
         self.autotune = None        # the auto-tuner, while it runs and after (its result, to save)
         self.sys_autotune = None    # a mechanism's auto-tuner (the Systems tab), the same way
         self.connect_error = ""
@@ -108,6 +110,18 @@ class Session:
             self.forget_where(self.link, "restart")
 
     # ------------------------------------------------------------------ project
+    def steer_tried(self, robot, before=None):
+        """The kP probes of this robot's steering runs since the tool started (the advice keeps to
+        those at the same kD, kI, ramp and surface). ``before``: only those before that run; None if
+        that run isn't one of them (an older run is judged on its own)."""
+        out = []
+        for e in list(self.steer_probes):
+            if before is not None and e["run"] == before:
+                return out
+            if e["robot"] == robot:
+                out.append(e["probe"])
+        return None if before is not None else out
+
     def set_project(self, name):
         for d in yagslcfg.find_projects(runs.ROBOTS):
             if os.path.basename(d) == name:
@@ -250,10 +264,14 @@ class Session:
             self.test_state.update(running=False, state="REFUSED", message=res.message)
             return res, None, None
         lim = self.limits()
+        robot = self.project.name if self.project else None
         rep = advisor.analyze(doc, gains, current_limit=lim["steer" if test == "steer_step" else "drive"],
+                              tried=self.steer_tried(robot) if test == "steer_step" else None,
                               **advisor.robot_context(self.project))
         path = runs.save(doc, rep, gains)
         self.last_run = os.path.basename(path)
+        if rep.get("probe"):
+            self.steer_probes.append({"run": self.last_run, "robot": robot, "probe": rep["probe"]})
         # A real run of a Guide test ticks (or un-ticks) its step for this robot.
         progress.record_run(self.project.name if self.project else None, doc, rep, self.last_run)
         self.test_state.update(running=False, state=res.outcome, message=res.message, run=self.last_run, progress=1.0)
@@ -904,9 +922,12 @@ def api_run(name, query=None):
         doc = advisor.pod_doc(doc, query["pod"])
     # Re-analyze on every open: the advisor may be newer than the run, and the channels are kept.
     lim = S.limits()
+    # A whole-robot steering run is judged with the runs before it, as it was when it ran.
+    tried = (S.steer_tried(S.project.name if S.project else None, before=name)
+             if doc.get("test") == "steer_step" and not (query or {}).get("pod") else None)
     doc["report"] = advisor.analyze(doc, doc.get("gains"),
                                     current_limit=lim["steer" if doc.get("test") == "steer_step" else "drive"],
-                                    **advisor.robot_context(S.project))
+                                    tried=tried, **advisor.robot_context(S.project))
     doc["explain"] = explain.explain(doc, doc.get("gains"), lim)
     return doc
 

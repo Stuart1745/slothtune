@@ -65,9 +65,12 @@ def rehearse(loop, gains, surface="floor", rounds=12, log=None, motor="neo"):
             g.setdefault(f"FF/{m}/kA", 0.0)
     history = []
     seen = set()
+    tried = []   # each steering round's kP probe: the advice brackets kP with them
     for i in range(rounds):
         run = _steer_once(g, surface) if loop == "steer" else _drive_once(g, surface, motor)
-        rep = advisor.analyze(run, gains=g)
+        rep = advisor.analyze(run, gains=g, tried=tried)
+        if rep.get("probe"):
+            tried.append(rep["probe"])
         nxt = rep.get("next")
         entry = {"round": i, "gains": {k: v for k, v in g.items() if not k.startswith("FF/")},
                  "ff": {k: v for k, v in g.items() if k.startswith(f"FF/{MODULES[0]}/")},
