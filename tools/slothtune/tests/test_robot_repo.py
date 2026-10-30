@@ -23,6 +23,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PKG = os.path.dirname(HERE)
 TOOLS = os.path.dirname(PKG)
 REPO = os.path.dirname(TOOLS)
+# The copy synced into the team repo sits beside the robots; Sloth Tune's own repo has none.
+IN_TEAM_REPO = os.path.isdir(os.path.join(REPO, "Peashooter"))
+# The docs Sloth Tune ships, and copies into the team repo. The team repo has its own docs beside them
+# (the controls review), and its own README, which are not Sloth Tune's to check.
+SHIPPED_DOCS = ("AGENT_TUNING.md", "GYRO_CANANDGYRO.md", "MIGRATION_2027.md", "NETWORK_CHECK.md",
+                "REV_HARDWARE.md", "SWERVE_TUNING_GUIDE.md", "VISION_LUMA_PHOTONVISION.md")
 
 
 def read(path):
@@ -133,6 +139,7 @@ class RequirementsTest(unittest.TestCase):
 class SetupDocsTest(unittest.TestCase):
     """Since the split, "this branch" is wrong from Sloth Tune's own repo: say which repo and branch."""
 
+    @unittest.skipIf(IN_TEAM_REPO, "the team repo's README is the team's: its Sloth Tune section is checked below")
     def test_the_readme_says_where_the_robots_are_and_how_to_point_at_them(self):
         text = read(os.path.join(REPO, "README.md"))
         setup = text.split("## Setting up")[1].split("\n## ")[0]
@@ -140,8 +147,22 @@ class SetupDocsTest(unittest.TestCase):
                      "set SLOTHTUNE_ROBOT_REPO=", "$env:SLOTHTUNE_ROBOT_REPO", "py -3.12 -m slothtune gui --project Peashooter"):
             self.assertIn(want, setup)
 
+    @unittest.skipUnless(IN_TEAM_REPO, "only the team repo's README has a Sloth Tune section")
+    def test_the_team_readme_says_how_to_install_and_where_sloth_tune_is_made(self):
+        text = read(os.path.join(REPO, "README.md"))
+        for want in ("py -3.12 -m pip install -r tools/requirements.txt", "py -3.12 tools/slothtune gui",
+                     "developed in its own repository"):
+            self.assertIn(want, text)
+
+    @unittest.skipIf(IN_TEAM_REPO, "checks Sloth Tune's own docs folder")
+    def test_the_shipped_docs_list_is_the_docs_folder(self):
+        # SHIPPED_DOCS is also the list copied into the team repo: a new doc must be added to it.
+        found = sorted(os.path.basename(p) for p in glob.glob(os.path.join(REPO, "docs", "*.md")))
+        self.assertEqual(sorted(SHIPPED_DOCS), found)
+
     def test_nothing_a_person_reads_says_this_branch(self):
-        files = (glob.glob(os.path.join(REPO, "docs", "*.md")) + [os.path.join(REPO, "README.md")]
+        files = ([os.path.join(REPO, "docs", d) for d in SHIPPED_DOCS]
+                 + ([] if IN_TEAM_REPO else [os.path.join(REPO, "README.md")])
                  + glob.glob(os.path.join(PKG, "*.py")) + glob.glob(os.path.join(PKG, "web", "*.js")))
         for path in files:
             text = read(path)
