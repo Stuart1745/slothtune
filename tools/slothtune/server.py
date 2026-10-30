@@ -34,7 +34,7 @@ from urllib.parse import parse_qsl, unquote, urlparse
 from . import setup as setup_plans
 from . import (advisor, akit, battery, camcal, contract as C, controllers, diagnose, explain, fieldsurvey, geometry,
                designcheck, designlinks, logsummary, monitor, motorinv, netcheck, pdhports, plant, ppcheck, predict, progress,
-               rehearse, revspecs, robotlog, robotrepo, runs, systems, wiring, yagslcfg)
+               rehearse, revspecs, robotlog, robotrepo, runs, session, stages, systems, wiring, yagslcfg)
 
 # A fresh secret each run: only the page this run served can change anything (see Handler).
 TOKEN = secrets.token_urlsafe(18)
@@ -1107,6 +1107,22 @@ def _setup_ctx():
     return setup_plans.gather(S.project, link=S.link, battery_grades_stale=stale, measured=measured)
 
 
+def api_day(_=None):
+    """The Day page: today's session (the newest record), every step by stage, the next one."""
+    try:
+        rec = session.Record.current()
+    except session.SessionError:
+        rec = None
+    d = stages.day(rec)
+    if d["session"] and d["session"].get("started"):
+        from . import bringup as bu
+        d["session"]["started_text"] = bu._local_and_utc(d["session"]["started"])
+        # On this laptop's calendar: a session from another day is the last one, not today's.
+        d["session"]["today"] = time.strftime("%Y-%m-%d", time.localtime(d["session"]["started"])) == time.strftime("%Y-%m-%d")
+    d["project"] = S.project.name if S.project else None
+    return d
+
+
 def api_setup(query=None):
     """A tool's checklist: ``?tab=calibrate`` (config, motors, wiring, controllers), or every tool."""
     tab = (query or {}).get("tab") or ""
@@ -2142,7 +2158,7 @@ def api_sim(body):
     return {"ok": True}
 
 
-GET = {"/api/projects": api_projects, "/api/lint": api_lint, "/api/state": api_state, "/api/autotune": api_autotune,
+GET = {"/api/projects": api_projects, "/api/day": api_day, "/api/lint": api_lint, "/api/state": api_state, "/api/autotune": api_autotune,
        "/api/systems/autotune": api_sys_autotune,
        "/api/camera/lighting": api_camera_lighting_state, "/api/newfield": api_newfield, "/api/field": api_field,
        "/api/live": api_live, "/api/runs": api_runs, "/api/symptoms": api_symptoms, "/api/maneuvers": api_maneuvers,
@@ -2237,6 +2253,8 @@ class Handler(BaseHTTPRequestHandler):
                 ctype = mimetypes.guess_type(full)[0] or "application/octet-stream"
                 data = fh.read()
             if rel == "index.html":
+                # The stage bar, from stages.py: the one order every screen follows.
+                data = data.replace(b"<!--STAGES-->", stages.nav_html().encode(), 1)
                 # The page carries this run's token; every change it asks for sends it back.
                 data = data.replace(b"</head>", f'<meta name="slothtune-token" content="{TOKEN}">\n</head>'.encode(), 1)
             return self._send(200, data, ctype)

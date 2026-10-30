@@ -113,8 +113,20 @@ input[type=number] { width: 7.5em; font-family: var(--mono); }
 .tabs { display: flex; align-items: center; gap: 0; padding: 5px 16px; background: var(--panel); border-bottom: 1px solid var(--rule); overflow-x: auto; }
 .tabs button { height: 30px; margin-left: -1px; padding: 0 12px; border: 1px solid var(--edge); background: var(--seg);
   color: var(--ink); cursor: pointer; white-space: nowrap; font-weight: 500; }
-.tabs button:first-child { margin-left: 0; border-radius: 10px 0 0 10px; }
-.tabs button:last-child { border-radius: 0 10px 10px 0; }
+/* The stage bar (stages.py): Day, the six stages (the open one shows its tools), Live and Runs.
+   Each group is its own segmented control, rounded at its own ends. */
+.tabs { gap: 6px; }
+.tabs .stage, .tabs .stage-tools, .tabs .nav-util { display: flex; align-items: center; }
+.tabs .stage:not(.open) .stage-tools { display: none; }
+.tabs .day-b, .tabs .stage:not(.open) .stage-b { margin-left: 0; border-radius: 10px; }
+.tabs .stage.open .stage-b { margin-left: 0; border-radius: 10px 0 0 10px; font-weight: 700;
+  box-shadow: inset 0 -3px 0 var(--accent); }
+.tabs .stage-tools button:last-child { border-radius: 0 10px 10px 0; }
+.tabs .nav-util button:first-child { margin-left: 0; border-radius: 10px 0 0 10px; }
+.tabs .nav-util button:last-child { border-radius: 0 10px 10px 0; }
+.tabs .stage-b .sn { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-right: 6px;
+  border-radius: 9px; font-size: 11px; font-weight: 700; background: var(--rule); color: var(--ink); }
+.tabs .stage.open .stage-b .sn { background: var(--accent); color: var(--accent-ink); }
 .tabs button:not(.on):hover { background: var(--seg-hover); }
 .tabs button.on { position: relative; z-index: 1; background: var(--seg-on); border-color: var(--seg-on-edge); color: var(--seg-on-ink); font-weight: 600; }
 /* The tabs and a running test's status, one bar that never changes height. */
@@ -1048,3 +1060,25 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 @media (min-height: 700px) {
   .parts-split > .panel { max-height: var(--work-h); overflow-y: auto; }
 }
+
+/* The Day page (day.js): today's session in the stages' order, one Next. */
+.day { display: grid; gap: 12px; }
+.day-head h2 { margin: 0 0 4px; }
+.day-next { margin-top: 6px; }
+.day-cmd { padding: 2px 6px; border-radius: 4px; background: var(--seg); font-family: var(--mono); font-size: 12px;
+  overflow-wrap: anywhere; }
+.day-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; align-items: start; }
+.day-stage-head { justify-content: space-between; }
+.day-stage h3 { margin: 0; font-size: 15px; }
+.day-about { margin: 2px 0 0; }
+.day-steps { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 2px; }
+.day-step { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 6px; align-items: center;
+  padding: 3px 4px; border-radius: 6px; }
+.day-step .tt { font-weight: 600; }
+.day-step .st { color: var(--muted); font-size: 12px; }
+.day-step .d { display: block; color: var(--muted); font-size: 12px; }
+.day-step .m { font-weight: 800; text-align: center; }
+.day-step.next { outline: 2px solid var(--accent); outline-offset: -2px; }
+.day-step.pass .m { color: var(--ok); }
+.day-step.warn .m, .day-step.person .m { color: var(--warn); }
+.day-step.fail .m, .day-step.error .m { color: var(--bad); }

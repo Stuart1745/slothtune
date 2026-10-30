@@ -1,0 +1,175 @@
+"""One order for the whole app (decision 89): the six stages a robot is brought up in, from the
+session's PHASES, and the tools for each, in the order they are used. The top bar, the Day page,
+the Guide's headings and each tool's "Next" all read it, so they can't disagree again.
+
+A tool is a label and a ``go``: where the page takes a person (HowTo.go follows it), a tab, a tab's
+panel, a Guide step or the battery picker. A tab can serve more than one stage (Calibrate measures
+the robot in bring-up, its inertia in tuning, its cameras at a field); its first stage is its home.
+"""
+
+from __future__ import annotations
+
+import html
+import json
+
+from . import session
+
+# The bar's short names; the session keeps the full titles.
+SHORT = {"connect": "Connect", "bringup": "Bring-up", "tuning": "Tuning", "testing": "Testing",
+         "field": "Field", "trouble": "Troubleshoot"}
+
+TOOLS = {
+    "connect": [("Config", {"tab": "config"}, "tab.config")],
+    "bringup": [("Bring-up", {"tab": "bringup"}, "tab.bringup"),
+                ("Motors", {"tab": "motors"}, "tab.motors"),
+                ("Wiring", {"tab": "wiring"}, "tab.wiring"),
+                ("Guide", {"guide": "health"}, "tab.guide"),
+                ("Joysticks", {"tab": "controllers"}, "tab.controllers"),
+                ("Calibrate", {"tab": "calibrate", "panel": "cal-positions"}, "tab.calibrate")],
+    "tuning": [("Guide", {"guide": "steer-blocks"}, "tab.guide"),
+               ("Tune drive train", {"tab": "tune"}, "tab.tune"),
+               ("Systems", {"tab": "systems"}, "tab.systems"),
+               ("Mass and inertia", {"tab": "calibrate", "panel": "cal-moi"}, "stage.cal-moi")],
+    "testing": [("Guide", {"guide": "spin"}, "tab.guide"),
+                ("Accuracy", {"tab": "calibrate", "panel": "cal-accuracy"}, "stage.cal-accuracy")],
+    "field": [("Cameras", {"tab": "calibrate", "panel": "cal-lens"}, "stage.cal-cameras"),
+              ("Field", {"tab": "calibrate", "panel": "cal-field"}, "stage.cal-field"),
+              ("PathPlanner", {"tab": "config", "panel": "pp-panel"}, "stage.pp"),
+              ("Batteries", {"battery": True}, "stage.batteries")],
+    "trouble": [("Troubleshoot", {"tab": "trouble"}, "tab.trouble")],
+}
+# Always there, whatever the stage: the robot as it is now, and every run so far.
+UTILITIES = [("Live", {"tab": "live"}, "tab.live"), ("Runs", {"tab": "runs"}, "tab.runs")]
+
+# The Guide's steps by stage, in the Guide's own order.
+GUIDE = {"connect": "connect", "health": "bringup", "hand": "bringup", "offsets": "bringup",
+         "directions": "bringup", "geometry": "bringup", "steer-blocks": "tuning", "steer-floor": "tuning",
+         "slip": "tuning", "ff": "tuning", "drive": "tuning", "spin": "testing", "straight": "testing",
+         "sticks": "testing", "profile": "testing", "commit": "testing"}
+
+# Where each session step is done in the app; None: only the session's own check covers it.
+STEP_GO = {
+    "network": {"tab": "trouble", "panel": "tr-net"}, "link": {"connect": True}, "config": {"tab": "config"},
+    "versions": None, "battery": {"battery": True}, "deadman": {"tab": "live"},
+    "controllers": {"tab": "motors"}, "can": {"tab": "wiring"}, "health": {"guide": "health"},
+    "hand-wheels": {"guide": "hand"}, "hand-steer": {"guide": "hand"}, "hand-gyro": {"guide": "hand"},
+    "offsets": {"guide": "offsets"}, "directions": {"guide": "directions"}, "joysticks": {"tab": "controllers"},
+    "pdh": {"tab": "wiring"},
+    "steer-blocks": {"guide": "steer-blocks"}, "steer-floor": {"guide": "steer-floor"}, "slip": {"guide": "slip"},
+    "ff": {"guide": "ff"}, "drive": {"guide": "drive"}, "systems": {"tab": "systems"},
+    "spin": {"guide": "spin"}, "straight": {"guide": "straight"},
+    "maneuver": {"tab": "calibrate", "panel": "cal-accuracy"}, "sticks": {"guide": "sticks"},
+    "weight": {"tab": "calibrate", "panel": "cal-moi"}, "pathplanner": {"tab": "config", "panel": "pp-panel"},
+    "vision": {"tab": "calibrate", "panel": "cal-camera"}, "venue": {"tab": "calibrate", "panel": "cal-field"},
+    "watch": {"tab": "live"},
+    "fault-encoder": {"tab": "trouble"}, "fault-controller": {"tab": "trouble"},
+    "fault-deadman": {"tab": "trouble"}, "fault-link": {"tab": "trouble"}, "diagnose": {"tab": "trouble"},
+}
+
+
+def stages():
+    """The stages in order: id, number, short name, the session's title, tools."""
+    return [{"id": k, "n": i + 1, "short": SHORT[k], "title": title,
+             "tools": [{"label": lab, "go": go, "tip": tip} for lab, go, tip in TOOLS[k]]}
+            for i, (k, title) in enumerate(session.PHASES)]
+
+
+def home(tab):
+    """The first stage a tab serves (None for a utility or a tab no stage lists)."""
+    for k, _ in session.PHASES:
+        if any(go.get("tab") == tab for _, go, _ in TOOLS[k]):
+            return k
+    return None
+
+
+def flat():
+    """Every stage's tools, in order: (stage, label, go)."""
+    return [(k, lab, go) for k, _ in session.PHASES for lab, go, _ in TOOLS[k]]
+
+
+def chain(tabs):
+    """The tabs among ``tabs`` in the order the stages first use them: the tools' checklist order."""
+    out = []
+    for _, _, go in flat():
+        t = go.get("tab")
+        if t in tabs and t not in out:
+            out.append(t)
+    return out
+
+
+def after(tab):
+    """What comes after a tool once its own jobs are done: the next tool, in its stage or the next
+    one, that isn't this tab. {"go", "label"}, or None at the very end."""
+    tools = flat()
+    first = next((i for i, (_, _, go) in enumerate(tools) if go.get("tab") == tab), None)
+    if first is None:
+        return None
+    for k, lab, go in tools[first + 1:]:
+        if go.get("tab") != tab:
+            stage = dict(session.PHASES)[k]
+            here = tools[first][0]
+            cross = f"Next stage: {SHORT[k]}" + ("" if lab == SHORT[k] else f" ({lab})")
+            return {"go": go, "label": f"Next: {lab}" if k == here else cross,
+                    "stage": k, "stage_title": stage}
+    return None
+
+
+def stage_of_tool(tab):
+    """A tool tab's place in its home stage: {"stage", "n", "of", "title", "tools", "index"}."""
+    k = home(tab)
+    if k is None:
+        return None
+    tools = TOOLS[k]
+    idx = next(i for i, (_, go, _) in enumerate(tools) if go.get("tab") == tab)
+    n = [p for p, _ in session.PHASES].index(k) + 1
+    return {"stage": k, "n": n, "of": len(session.PHASES), "title": SHORT[k],
+            "tools": [lab for lab, _, _ in tools], "index": idx}
+
+
+def nav_html():
+    """The top bar: Day, the six stages (each with its tools, shown for the chosen one), then the
+    utilities. Written into the page by the server, so the order lives only here."""
+    def tool(lab, go, tip):
+        if set(go) == {"tab"}:
+            return f'<button data-tab="{go["tab"]}" data-tip="{tip}">{html.escape(lab)}</button>'
+        return (f'<button data-go="{html.escape(json.dumps(go, separators=(",", ":")))}" data-tip="{tip}">'
+                f'{html.escape(lab)}</button>')
+    parts = ['<button data-tab="day" class="day-b" data-tip="tab.day">Day</button>']
+    for s in stages():
+        tools = "".join(tool(t["label"], t["go"], t["tip"]) for t in s["tools"])
+        guide = " ".join(g for g, k in GUIDE.items() if k == s["id"])
+        parts.append(f'<div class="stage" data-stage="{s["id"]}" data-label="{s["n"]}. {html.escape(s["short"])}" '
+                     f'data-guide="{guide}" role="group" aria-label="{html.escape(s["title"])}">'
+                     f'<button class="stage-b" data-stage-btn="{s["id"]}" data-tip="stage.{s["id"]}">'
+                     f'<span class="sn" aria-hidden="true">{s["n"]}</span>{html.escape(s["short"])}</button>'
+                     f'<span class="stage-tools">{tools}</span></div>')
+    util = "".join(tool(lab, go, tip) for lab, go, tip in UTILITIES)
+    parts.append(f'<span class="nav-util">{util}</span>')
+    return "\n  ".join(parts)
+
+
+def day(record=None):
+    """The Day page: every session step by stage, with its state from today's session record, where
+    in the app it is done, and the command that checks it; and the one step to do next."""
+    out, nxt = [], None
+    for k, title in session.PHASES:
+        steps = []
+        for st in session.STEPS:
+            if st.phase != k:
+                continue
+            state = record.state(st.id) if record else None
+            steps.append({"id": st.id, "title": st.title, "where": st.where, "do": st.do, "passes": st.passes,
+                          "optional": st.optional, "state": state, "go": STEP_GO.get(st.id),
+                          "command": f"py -3.12 tools/slothtune session check {st.id}"
+                          if st.check else f"py -3.12 tools/slothtune session mark {st.id} pass"})
+            if nxt is None and state not in session.DONE and not st.optional:
+                nxt = dict(steps[-1], stage=k, stage_title=title)
+        counted = [s for s in steps if not s["optional"]]
+        out.append({"id": k, "n": len(out) + 1, "short": SHORT[k], "title": title, "steps": steps,
+                    "done": sum(1 for s in counted if s["state"] in session.DONE), "of": len(counted)})
+    rec = None
+    if record:
+        d = record.data
+        rec = {"project": d.get("project"), "who": d.get("who"), "started": d.get("started"),
+               "file": record.path}
+    return {"session": rec, "stages": out, "next": nxt}

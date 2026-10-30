@@ -10,6 +10,8 @@ import os
 import re
 import unittest
 
+from slothtune import stages
+
 from slothtune import diagnose
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -28,6 +30,8 @@ TIPS = {m.group(1): (m.group(2), m.group(3), m.group(5))
 LESSONS = set(re.findall(r"^\s{4}(\w+): \{ title:", read(os.path.join(WEB, "learn.js")), re.M))
 SOURCES = {os.path.basename(p): read(p) for p in glob.glob(os.path.join(WEB, "*.js")) + [os.path.join(WEB, "index.html")]
            if not p.endswith("tips.js")}
+# The top bar: the server writes it into index.html from stages.py.
+SOURCES["stages.py (the top bar)"] = stages.nav_html()
 
 # Keys written out in full, and keys built from a template such as "guide.step.${s.id}".
 USED, PATTERNS = {}, []

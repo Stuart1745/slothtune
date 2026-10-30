@@ -142,7 +142,9 @@ const HowTo = (() => {
     const parts = { calibrate: "camera", motors: "motor", wiring: "motor" }[tab];
     const ord = p.order || {};
     // The order between tools, and an earlier one still to finish.
-    const order = ord.chain ? `<p class="small muted rail-chain">Tool ${ord.index + 1} of ${ord.chain.length}: ${ord.chain.map(t => t === tab ? `<b>${NAME[t]}</b>` : NAME[t]).join(" → ")}</p>` : "";
+    // Where this tool sits: its stage, and the stage's tools in order (stages.py).
+    const st = ord.stage;
+    const order = st ? `<p class="small muted rail-chain">Stage ${st.n} of ${st.of}, ${esc(st.title)}: ${st.tools.map((t, i) => i === st.index ? `<b>${esc(t)}</b>` : esc(t)).join(" → ")}</p>` : "";
     const earlier = ord.earlier ? `<div class="callout warn small"><b>${esc(NAME[ord.earlier.tab])}</b> comes first: ${ord.earlier.count} job${ord.earlier.count === 1 ? "" : "s"} to do.
       <button class="btn small" data-go-tab="${esc(ord.earlier.tab)}" data-tip="howto.earlier">Start there →</button></div>` : "";
     const jobs = p.jobs.map(j => {

@@ -330,6 +330,9 @@ def build(rec_dir=REC, site=SITE, web=WEB):
     os.makedirs(os.path.join(site, "rec", "runs"))
     with open(os.path.join(web, "index.html"), encoding="utf-8") as fh:
         html = fh.read()
+    # The stage bar, as the tool's server writes it.
+    from slothtune import stages
+    html = html.replace("<!--STAGES-->", stages.nav_html(), 1)
     scripts = re.findall(r'<script src="([^"]+)"></script>', html)
     for f in scripts:
         shutil.copy(os.path.join(web, f), os.path.join(site, f))
