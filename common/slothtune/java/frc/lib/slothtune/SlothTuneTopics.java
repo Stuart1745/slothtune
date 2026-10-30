@@ -160,6 +160,8 @@ public final class SlothTuneTopics {
   public static final String LIVE_STEER_TEMP_C = LIVE + "SteerTempC";
   public static final String LIVE_FAULTS = LIVE + "Faults";
   public static final String LIVE_ABS_READ_ISSUE = LIVE + "AbsoluteReadIssue";
+  /** Each module's steering absolute encoder: its Through Bore version and setting (ThroughBore). */
+  public static final String LIVE_ABS_ENCODER = LIVE + "AbsEncoder";
   /** Heading as odometry uses it: degrees, counter-clockwise positive. */
   public static final String LIVE_HEADING_DEG = LIVE + "HeadingDeg";
   /** Field-relative acceleration from the IMU, m/s^2, {@code x, y, z}. Empty if the IMU has none. */

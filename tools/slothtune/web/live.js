@@ -130,13 +130,14 @@
     ["speed", `<span class="term" tabindex="0" data-tip="live.speedrow" data-quiet>Speed</span>`],
     ["current", `<span class="term" tabindex="0" data-tip="live.current" data-quiet>Current</span>`],
     ["temp", `<span class="term" tabindex="0" data-tip="live.temp" data-quiet>Temperature</span>`],
+    ["absenc", `<span class="term" tabindex="0" data-tip="live.absenc" data-quiet>Absolute encoder</span>`],
     ["faults", `<span class="term" tabindex="0" data-tip="live.faults" data-quiet>Faults</span>`],
   ];
   let modsKey = null, cells = {};
   function buildMods(names) {
     $("#mods", root).innerHTML = `<table class="t mods-t" aria-labelledby="mods-h"><thead><tr><td></td>${names.map((n, i) =>
       `<th scope="col" data-col="${i}"><b>${abbr(n)}</b><span class="flag-word"></span> <span class="muted small">${esc(n)}</span></th>`).join("")}</tr></thead>
-      <tbody>${MOD_ROWS.map(([k, label]) => `<tr data-row="${k}"${k === "faults" ? " hidden" : ""}><th scope="row">${label}</th>${names.map((_, i) =>
+      <tbody>${MOD_ROWS.map(([k, label]) => `<tr data-row="${k}"${k === "faults" || k === "absenc" ? " hidden" : ""}><th scope="row">${label}</th>${names.map((_, i) =>
         `<td data-c="${k}-${i}"></td>`).join("")}</tr>`).join("")}</tbody></table>`;
     cells = {};
     $$("#mods [data-c]", root).forEach(td => { cells[td.dataset.c] = td; });
@@ -220,6 +221,9 @@
       setCell("current", i, `drive ${fmt(live.drive_amps[i], 1)} A<small>steer ${fmt(live.steer_amps[i], 1)} A</small>`);
       setCell("temp", i, `drive ${fmt(live.drive_temp[i], 0)} °C<small>steer ${fmt(live.steer_temp[i], 0)} °C</small>`);
       setCell("faults", i, fault ? `<span class="bad-ink">${esc(fault)}</span>` : "");
+      // The robot code tells each Through Bore's version from its pulse period (ThroughBore.java).
+      const abs = (live.abs_encoder || [])[i] || "";
+      setCell("absenc", i, abs ? `${esc(abs.replace(/ us\b/g, " µs"))}` : "");
       const on = flagged.has(name), th = $(`#mods th[data-col="${i}"]`, root);
       if (th && th.classList.contains("flag") !== on) {
         th.classList.toggle("flag", on);
@@ -229,6 +233,8 @@
     });
     const fr = $('#mods tr[data-row="faults"]', root);
     if (fr) fr.hidden = !anyFault;
+    const ar = $('#mods tr[data-row="absenc"]', root);
+    if (ar) ar.hidden = !(live.abs_encoder || []).some(Boolean);
 
     // Rebuilt only when the problems themselves change: rebuilding the rows every repaint lost a
     // click on Troubleshoot and threw keyboard focus off it.

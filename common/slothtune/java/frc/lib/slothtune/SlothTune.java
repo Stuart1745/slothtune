@@ -204,6 +204,7 @@ public final class SlothTune {
   private final StringPublisher liveMode;
   private final BooleanPublisher liveFms;
   private final StringArrayPublisher liveFaults;
+  private final StringArrayPublisher liveAbsEncoder;
   private final StringArrayPublisher liveGyro;
   private final StringArrayPublisher liveGyroDetails;
   private double lastGyroDetails = -1;
@@ -392,6 +393,7 @@ public final class SlothTune {
     liveMode = nt.getStringTopic(SlothTuneTopics.LIVE_ROBOT_MODE).publish();
     liveFms = nt.getBooleanTopic(SlothTuneTopics.LIVE_FMS_ATTACHED).publish();
     liveFaults = nt.getStringArrayTopic(SlothTuneTopics.LIVE_FAULTS).publish();
+    liveAbsEncoder = nt.getStringArrayTopic(SlothTuneTopics.LIVE_ABS_ENCODER).publish();
     liveGyro = nt.getStringArrayTopic(SlothTuneTopics.LIVE_GYRO).publish();
     liveGyroDetails = nt.getStringArrayTopic(SlothTuneTopics.LIVE_GYRO_DETAILS).publish();
     liveAbsIssue = nt.getDoubleArrayTopic(SlothTuneTopics.LIVE_ABS_READ_ISSUE).publish();
@@ -1820,6 +1822,9 @@ public final class SlothTune {
 
   private void publishLive(double now) {
     int n = io.moduleCount();
+    // Each steering Through Bore's version and setting: written only while disabled (ThroughBore).
+    io.checkSteerAbsEncoders(!signals.enabled(), now);
+    String[] absEncoder = new String[n];
     double[] steer = new double[n];
     double[] steerSp = new double[n];
     double[] steerMotor = new double[n];
@@ -1851,6 +1856,7 @@ public final class SlothTune {
       steerTemp[m] = io.steerTempC(m);
       absIssue[m] = io.absoluteReadIssue(m) ? 1 : 0;
       faults[m] = io.faults(m);
+      absEncoder[m] = io.steerAbsEncoder(m);
     }
     liveArray(SlothTuneTopics.LIVE_STEER_DEG).set(steer);
     liveArray(SlothTuneTopics.LIVE_STEER_SETPOINT_DEG).set(steerSp);
@@ -1867,6 +1873,7 @@ public final class SlothTune {
     liveArray(SlothTuneTopics.LIVE_STEER_TEMP_C).set(steerTemp);
     liveAbsIssue.set(absIssue);
     liveFaults.set(faults);
+    liveAbsEncoder.set(absEncoder);
     if (watch == null) {
       String[] mods = new String[n];
       for (int m = 0; m < n; m++) {
