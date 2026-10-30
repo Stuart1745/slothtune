@@ -1,0 +1,27 @@
+// CI only (decision 100): Google's Error Prone over Sloth Tune's own Java, the robot library under
+// common/slothtune*, while a robot project compiles it. The robots' own code is skipped
+// (excludedPaths), so a team's build never changes and only this repo's mistakes fail the build.
+//
+//     ./gradlew compileJava --init-script <this repo>/tools/errorprone.gradle
+//
+// Error-level bug patterns fail the build; warnings are printed.
+
+initscript {
+    repositories { gradlePluginPortal() }
+    dependencies { classpath 'net.ltgt.gradle:gradle-errorprone-plugin:4.1.0' }
+}
+
+allprojects { p ->
+    p.pluginManager.withPlugin('java') {
+        p.apply plugin: net.ltgt.gradle.errorprone.ErrorPronePlugin
+        p.repositories { mavenCentral() }
+        p.dependencies { errorprone 'com.google.errorprone:error_prone_core:2.36.0' }
+        p.tasks.withType(JavaCompile).configureEach {
+            options.errorprone {
+                // Only files whose path has common/slothtune in it (either slash): everything else is the robot's.
+                excludedPaths = '^(?!.*[/\\\\]common[/\\\\]slothtune).*$'
+                disableWarningsInGeneratedCode = true
+            }
+        }
+    }
+}

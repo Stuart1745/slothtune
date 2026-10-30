@@ -206,7 +206,7 @@ def _moments(out, t, sp, y, err, p, d, ff, asked, applied, amps, vbus, limit, lo
 
         if mt["dead_time"] and mt["dead_time"] > 0.004:
             _note(out, "response", "vspan", "dead_time",
-                  f"{step_name}: for {mt['dead_time'] * 1000:.0f} ms nothing moves. The new setpoint "
+                  f"{step_name}: for {U.duration(mt['dead_time'])} nothing moves. The new setpoint "
                   "has to reach the controller, current has to build, and friction has to give. No "
                   "gain removes dead time; it limits how aggressive any gain can safely be.",
                   x0=t0, x1=t0 + mt["dead_time"])
@@ -221,7 +221,7 @@ def _moments(out, t, sp, y, err, p, d, ff, asked, applied, amps, vbus, limit, lo
         i10, i90 = cross(0.1), cross(0.9)
         if i10 is not None and i90 is not None and i90 > i10:
             _note(out, "response", "rise", "rise_time",
-                  f"{step_name}: 10% to 90% of the way in {(t[i90] - t[i10]) * 1000:.0f} ms. Rise time "
+                  f"{step_name}: 10% to 90% of the way in {U.duration((t[i90] - t[i10]))}. Rise time "
                   "is mostly kP (the spring) and how hard the motor can push.",
                   x0=t[i10], x1=t[i90], y0=y[i10], y1=y[i90])
 
@@ -295,7 +295,7 @@ def _moments(out, t, sp, y, err, p, d, ff, asked, applied, amps, vbus, limit, lo
         band = mt["band"]
         _note(out, "response", "band", "settling_time",
               f"{step_name}: the settling band is ±{band * k_say:.3g}{say}. "
-              + (f"It stays inside after {mt['settling_time'] * 1000:.0f} ms." if mt["settled"]
+              + (f"It stays inside after {U.duration(mt['settling_time'])}." if mt["settled"]
                  else "It never settles inside it."),
               x0=t0, x1=t[b - 1], y0=r - band, y1=r + band)
         sse = mt["steady_state_error"]
