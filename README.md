@@ -67,6 +67,10 @@ py -3.12 -m slothtune gui --project Peashooter
 (`py -3.12 tools/slothtune gui` from the repository folder does the same.) The browser opens at
 `http://127.0.0.1:5806/`. [docs/SWERVE_TUNING_GUIDE.md](docs/SWERVE_TUNING_GUIDE.md) goes on from there.
 
+To build, simulate or deploy a robot from the team repo with this repo's robot library (no file
+there changes): `py -3.12 tools/slothtune robot deploy --project "Black team"` (or `build`, `test`,
+`sim --headless`).
+
 With a live robot, run the bring-up as a session: [docs/ROBOT_DAY.md](docs/ROBOT_DAY.md) (two networks at
 once, the steps in order, a record of the day).
 

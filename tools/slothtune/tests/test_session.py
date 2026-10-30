@@ -5,6 +5,7 @@ way the command line or the robot would, so every verdict is pinned without a ro
 """
 
 import io
+import os
 import json
 import re
 import tempfile
@@ -186,7 +187,7 @@ class VerdictTest(unittest.TestCase):
         self.assertEqual(ok["verdict"], "pass")
         old = S.c_link(FakeCtx({"status": status}, missing=["homing"]))
         self.assertEqual(old["verdict"], "fail")
-        self.assertIn("StuartTesting", old["details"][0])
+        self.assertIn("robot deploy", old["details"][0])
         wrong = S.c_link(FakeCtx({"status": {**status, "robot": {**status["robot"], "name": "Peashooter"}}}))
         self.assertEqual(wrong["verdict"], "fail")
 
@@ -286,6 +287,26 @@ class VerdictTest(unittest.TestCase):
             self.assertEqual(res["verdict"], "error")
             self.assertIn("ValueError", res["summary"])
             self.assertEqual(rec.state("boom"), "error")
+
+
+class RobotGradleTest(unittest.TestCase):
+    """slothtune robot: a robot's own Gradle, with this repo's library swapped in for the team repo's."""
+
+    def test_each_task_runs_the_robots_gradle_with_this_repos_library(self):
+        project = mock.Mock(path=os.path.join("x", "Black team"), year="2026")
+        for task, gradle in (("build", "build"), ("test", "test"), ("sim", "simulateJava"), ("deploy", "deploy")):
+            argv, cwd, _env = cli.robot_gradle(project, task, headless=True)
+            self.assertEqual(cwd, project.path)
+            self.assertEqual(argv[1:4], [gradle, "--init-script", cli.LIBRARY_SCRIPT])
+            self.assertEqual("-PheadlessSim" in argv, task == "sim")
+        self.assertTrue(os.path.isfile(cli.LIBRARY_SCRIPT))
+
+    def test_the_init_script_swaps_only_folders_under_the_team_repos_common(self):
+        with open(cli.LIBRARY_SCRIPT, encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertIn("new File(p.projectDir, '../common')", text)
+        self.assertIn("SLOTHTUNE_LIBRARY", text)
+        self.assertIn("return d", text, "a source folder outside common/ is left alone")
 
 
 class CommandTest(unittest.TestCase):

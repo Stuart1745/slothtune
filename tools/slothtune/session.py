@@ -200,8 +200,9 @@ def c_link(ctx):
     missing = ctx.missing_topics()
     if missing:
         verdict = "fail"
-        details.insert(0, "The robot's code is older than this tool: it has no " + ", ".join(missing)
-                       + ". Deploy " + ctx.project + " from the team repo's StuartTesting branch, then check again.")
+        details.insert(0, "The robot's code is older than this tool (missing: " + ", ".join(missing) + ")"
+                       + ". Deploy it with this repo's robot library:  slothtune robot deploy --project \"" + ctx.project
+                       + "\"  then check again.")
     if live.get("mode") in (None, "UNKNOWN"):
         verdict = "fail" if verdict == "fail" else "warn"
         details.append("The robot doesn't say its mode: is the Driver Station connected?")
@@ -507,7 +508,7 @@ def c_watch(ctx):
     checks = live.get("watch") or []
     if not checks:
         return _r("fail", "The robot publishes none of its own module checks: its code is older than this tool."
-                          " Deploy from StuartTesting.")
+                          " Deploy it with this repo's library: slothtune robot deploy.")
     active = [c for c in checks if c["active"]]
     details = [f"{c['rule']} {c['who'] or 'robot'}" for c in active]
     return _r("warn" if active else "pass",
@@ -613,7 +614,7 @@ STEPS = (
          ["Laptop on the robot's network (Ethernet to the radio for the first session) and on the internet."],
          "A robot adapter on 10.TE.AM.x, the internet on the other, routes kept apart.", c_network),
     Step("link", "connect", "The robot answers, with this robot's newest code", "Robot on, Driver Station connected",
-         ["Robot on; Driver Station open and connected.", f"Robot code deployed from the team repo's StuartTesting branch."],
+         ["Robot on; Driver Station open and connected.", "Robot code deployed with this repo's library: slothtune robot deploy --project <robot>."],
          "Connected; the robot's name matches; nothing missing that the newest code publishes.", c_link),
     Step("config", "connect", "The configuration files", "Laptop", ["Nothing: the tool reads the robot's files."],
          "No errors in the YAGSL files or slothtune.json.", c_config),

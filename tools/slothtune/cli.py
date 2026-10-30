@@ -946,6 +946,44 @@ def cmd_sim(args, out):
         lk.close()
 
 
+LIBRARY_SCRIPT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "use_this_library.gradle")
+GRADLE_TASKS = {"build": "build", "test": "test", "sim": "simulateJava", "deploy": "deploy"}
+
+
+def robot_gradle(project, task, headless=False, offline=False):
+    """The command, folder and environment that run a robot project's Gradle with this repo's robot
+    library (tools/use_this_library.gradle) and WPILib's own JDK."""
+    gradlew = os.path.join(project.path, "gradlew.bat" if os.name == "nt" else "gradlew")
+    argv = [gradlew, GRADLE_TASKS[task], "--init-script", LIBRARY_SCRIPT]
+    argv += (["-PheadlessSim"] if task == "sim" and headless else []) + (["--offline"] if offline else [])
+    env = dict(os.environ)
+    jdk = os.path.join(os.environ.get("PUBLIC", "C:/Users/Public"), "wpilib", str(project.year or 2026), "jdk")
+    if os.path.isdir(jdk):
+        env["JAVA_HOME"] = jdk
+    return argv, project.path, env
+
+
+def cmd_robot(args, out):
+    """A robot project's build, test, simulator or deploy, with Sloth Tune's robot library from this
+    repo: the team repo's common/ copy is swapped out as Gradle reads the build, and no file there
+    changes."""
+    import subprocess
+
+    if not args.project:
+        return out.done(out.fail('robot needs --project, e.g. --project "Black team".'))
+    project = resolve_project(args.project)
+    argv, cwd, env = robot_gradle(project, args.task, args.headless, args.offline)
+    out.say(f"{project.name}: gradlew {GRADLE_TASKS[args.task]} with this repo's library "
+            f"({os.path.join(os.path.dirname(os.path.dirname(LIBRARY_SCRIPT)), 'common')})")
+    # Gradle's own output streams as it runs; under --json it goes to stderr, so stdout stays one object.
+    code = subprocess.call(argv, cwd=cwd, env=env, stdout=sys.stderr if args.json else None)
+    out.put(ok=code == 0, task=args.task, project=project.name, gradle_exit=code)
+    if code:
+        return out.done(out.fail(f"gradlew {GRADLE_TASKS[args.task]} failed (exit {code}): read Gradle's output above.",
+                                 code="GRADLE"))
+    return out.done()
+
+
 def _say_plan(out, plan):
     mark = {"done": "x", "attention": "!", "todo": " ", "later": "~", "optional": "o", "skip": "-"}
     out.say(f"{plan['title']}  ({plan['done']} of {plan['of']} done)")
@@ -1304,6 +1342,13 @@ def build_parser():
     s = sub.add_parser("sim", help="enable or disable the simulated robot")
     s.add_argument("state", choices=["on", "off"])
     s.set_defaults(fn=cmd_sim)
+
+    s = sub.add_parser("robot", help="build, test, simulate or deploy a robot with this repo's robot library"
+                                     " (no file in the team repo changes)")
+    s.add_argument("task", choices=list(GRADLE_TASKS))
+    s.add_argument("--headless", action="store_true", help="sim: no simulator window")
+    s.add_argument("--offline", action="store_true", help="only Gradle's cached libraries")
+    s.set_defaults(fn=cmd_robot)
 
     s = sub.add_parser("netcheck", help="the robot and the internet (Claude, over a VPN) at the same time")
     s.add_argument("--adapter", help="the network adapter on the robot's Wi-Fi, if it can't be found")

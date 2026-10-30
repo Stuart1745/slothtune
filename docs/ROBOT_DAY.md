@@ -11,10 +11,15 @@ itself as much as the robot.
 
 ## Before you go
 
-1. **Deploy the newest robot code** from the team repo's StuartTesting branch (`cd "Black team"`,
-   `./gradlew deploy`, robot connected). The robot code now has homing, the deadman's port 1 check and
-   its own module checks. The session's `link` step fails until it is deployed.
-2. On the laptop: pull StuartTesting, then `py -3.12 -m pip install -r tools/requirements.txt`.
+1. On the laptop: pull this repo (Stuart1745/slothtune), and the team repo's checkout for the robots.
+   Point Sloth Tune at the robots once: `setx SLOTHTUNE_ROBOT_REPO "C:\path\to\NTX2027Offseason"`, then
+   open a new terminal. Install the packages: `py -3.12 -m pip install -r tools/requirements.txt`.
+2. **Deploy the robot with this repo's robot library**, robot connected:
+   `py -3.12 tools/slothtune robot deploy --project "Black team"`. It runs the robot's own
+   `gradlew deploy` from the team repo's checkout, with `common/` taken from this repo instead
+   (`tools/use_this_library.gradle`); no file in the team repo changes. That library has homing, the
+   deadman's port 1 check and the robot's own module checks. The session's `link` step fails until
+   it is deployed. (`robot build`, `robot test` and `robot sim --headless` work the same way.)
 3. Charge the batteries: 12.4 V or more at rest.
 4. Driver Station: the driver's controller at **port 0**, the deadman's controller at **port 1**
    (USB tab; drag to reorder).
@@ -37,7 +42,7 @@ robot's network Public and its firewall is blocking the Driver Station there: al
 
 ## Running the session
 
-From the repo's root folder:
+From this repo's root folder (`~/FRC/slothtune`):
 
 ```
 py -3.12 tools/slothtune session start --project "Black team" --who "Stuart"
