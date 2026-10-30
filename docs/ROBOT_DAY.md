@@ -11,9 +11,11 @@ itself as much as the robot.
 
 ## Before you go
 
-1. On the laptop: pull this repo (Stuart1745/slothtune), and the team repo's checkout for the robots.
-   Point Sloth Tune at the robots once: `setx SLOTHTUNE_ROBOT_REPO "C:\path\to\NTX2027Offseason"`, then
-   open a new terminal. Install the packages: `py -3.12 -m pip install -r tools/requirements.txt`.
+1. On the laptop: pull this repo (Stuart1745/slothtune), and the team repo's checkout of its
+   **StuartTesting** branch: there Black team and Peashooter build Sloth Tune's library (on main they
+   don't, and `robot deploy` refuses them). Point Sloth Tune at that checkout once, e.g.
+   `setx SLOTHTUNE_ROBOT_REPO "C:\Users\Stuart Rampy\FRC\NTX2027Offseason-worktrees\StuartTesting"`,
+   then open a new terminal (or double-click `Sloth Tune.cmd` in this repo for the app). Install the packages: `py -3.12 -m pip install -r tools/requirements.txt`.
 2. **Deploy the robot with this repo's robot library**, robot connected:
    `py -3.12 tools/slothtune robot deploy --project "Black team"`. It runs the robot's own
    `gradlew deploy` from the team repo's checkout, with `common/` taken from this repo instead

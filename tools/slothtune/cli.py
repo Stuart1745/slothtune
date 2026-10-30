@@ -963,6 +963,16 @@ def robot_gradle(project, task, headless=False, offline=False):
     return argv, project.path, env
 
 
+def builds_the_library(project):
+    """Whether a robot project's build compiles Sloth Tune's robot library: its build.gradle adds
+    ../common/slothtune/java. The team repo's StuartTesting branch does; its main branch doesn't."""
+    try:
+        with open(os.path.join(project.path, "build.gradle"), encoding="utf-8", errors="replace") as fh:
+            return "common/slothtune/java" in fh.read().replace("\\", "/")
+    except OSError:
+        return False
+
+
 def cmd_robot(args, out):
     """A robot project's build, test, simulator or deploy, with Sloth Tune's robot library from this
     repo: the team repo's common/ copy is swapped out as Gradle reads the build, and no file there
@@ -972,6 +982,14 @@ def cmd_robot(args, out):
     if not args.project:
         return out.done(out.fail('robot needs --project, e.g. --project "Black team".'))
     project = resolve_project(args.project)
+    if not builds_the_library(project):
+        # Deployed, it would leave the robot without the library: the session's link step would then
+        # ask for a deploy that can never fix it.
+        return out.done(out.fail(
+            f"{project.name}'s build.gradle never adds Sloth Tune's library (../common/slothtune/java), so "
+            f"this would build the robot without it. {os.path.dirname(project.path)} isn't a checkout of the "
+            "team repo's StuartTesting branch: point SLOTHTUNE_ROBOT_REPO at one that is, then open a new "
+            "terminal.", code="NO_LIBRARY"))
     argv, cwd, env = robot_gradle(project, args.task, args.headless, args.offline)
     out.say(f"{project.name}: gradlew {GRADLE_TASKS[args.task]} with this repo's library "
             f"({os.path.join(os.path.dirname(os.path.dirname(LIBRARY_SCRIPT)), 'common')})")

@@ -301,6 +301,27 @@ class RobotGradleTest(unittest.TestCase):
             self.assertEqual("-PheadlessSim" in argv, task == "sim")
         self.assertTrue(os.path.isfile(cli.LIBRARY_SCRIPT))
 
+    def test_a_robot_whose_build_has_no_library_is_refused_before_gradle(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            proj = os.path.join(tmp, "Black team")
+            os.makedirs(proj)
+            gradle = os.path.join(proj, "build.gradle")
+            with open(gradle, "w") as fh:
+                fh.write("plugins { id 'java' }\n")   # the team repo's main: no Sloth Tune
+            p = mock.Mock(path=proj)
+            p.name = "Black team"
+            self.assertFalse(cli.builds_the_library(p))
+            buf = io.StringIO()
+            with mock.patch("subprocess.call") as call, mock.patch.object(cli, "resolve_project", return_value=p), \
+                    redirect_stdout(buf):
+                code = cli.main(["robot", "deploy", "--project", "Black team", "--json"])
+            call.assert_not_called()
+            self.assertNotEqual(code, 0)
+            self.assertEqual(json.loads(buf.getvalue())["code"], "NO_LIBRARY")
+            with open(gradle, "a") as fh:
+                fh.write("sourceSets { main { java { srcDir '..\\common\\slothtune\\java' } } }\n")
+            self.assertTrue(cli.builds_the_library(p), "either slash")
+
     def test_the_init_script_swaps_only_folders_under_the_team_repos_common(self):
         with open(cli.LIBRARY_SCRIPT, encoding="utf-8") as fh:
             text = fh.read()
