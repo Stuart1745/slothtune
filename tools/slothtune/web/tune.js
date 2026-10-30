@@ -466,7 +466,7 @@ const Tune = (() => {
     const c = [
       { x: t, y: ex.battery, color: "--bad", dash: [6, 4], width: 1, label: "battery", learn: "voltage_sag" },
       { x: t, y: neg, color: "--bad", dash: [6, 4], width: 1 },
-      ...(ex.loop === "drive" ? [{ x: t, y: ex.ff, color: "--sp", width: 1.6, label: "FF (kS + kV·speed; kA not drawn)", learn: "feedforward" }] : []),
+      ...(ex.loop === "drive" ? [{ x: t, y: ex.ff, color: "--sp", width: 1.6, label: "FF (kS + kV·speed + kA·change)", learn: "feedforward" }] : []),
       { x: t, y: ex.p, color: "--s0", width: 1.4, label: "P", learn: "kP" },
       ...(ex.gains.kI ? [{ x: t, y: ex.i, color: "--s3", width: 1.4, label: "I", learn: "kI" }] : []),
       ...(ex.gains.kD ? [{ x: t, y: ex.d, color: "--s2", width: 1.4, label: "D", learn: "kD" }] : []),

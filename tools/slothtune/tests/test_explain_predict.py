@@ -124,3 +124,19 @@ class PredictTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FeedforwardWithKaTest(unittest.TestCase):
+    """The graph's feedforward is WPILib's calculateWithVelocities, as YAGSL calls it each loop."""
+
+    def test_without_ka_it_is_ks_and_kv(self):
+        self.assertAlmostEqual(explain.ff_with_velocities(0.2, 2.0, 0.0, 1.0, 1.5), 0.2 + 3.0)
+
+    def test_a_steady_speed_needs_no_ka(self):
+        # Holding 1.5 m/s: the discrete model's answer is kS + kV x speed, whatever kA is.
+        self.assertAlmostEqual(explain.ff_with_velocities(0.2, 2.0, 0.3, 1.5, 1.5), 0.2 + 3.0, places=6)
+
+    def test_a_step_gets_a_one_loop_kick(self):
+        # 0 to 1 m/s in one 20 ms loop with kA 0.3: far more than kV alone, as the robot really asks.
+        kick = explain.ff_with_velocities(0.0, 2.0, 0.3, 0.0, 1.0)
+        self.assertGreater(kick, 2.0 + 0.3 * (1.0 / 0.02) * 0.9)

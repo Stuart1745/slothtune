@@ -9,8 +9,9 @@ computed it:
 * **P term** - ``kP x error``: a spring pulling toward the target, harder the further away;
 * **I term** - ``kI x accumulated error``: pushes harder the longer an error persists;
 * **D term** - ``kD x change in error``: a damper that brakes the motion as the target nears;
-* **feedforward** (drive only) - ``kS + kV x speed``: the voltage physics says the speed needs,
-  sent before any error appears;
+* **feedforward** (drive only) - what YAGSL asks WPILib for every 20 ms loop: ``kS + kV x speed``,
+  plus kA for the change from the speed asked the loop before (a step's first loop gets a kick),
+  the voltage physics says the motion needs, sent before any error appears;
 * **asked** - their sum, as volts; **applied** - what the controller really put out, which is less
   when the battery, the current limit or the ramp rate held it back.
 
@@ -28,6 +29,8 @@ advisor judges, this explains.
 
 from __future__ import annotations
 
+import math
+
 from . import analysis as A
 from . import units as U
 
@@ -35,6 +38,22 @@ from . import units as U
 # speeds in ft/s.
 STEER_ERROR_UNITS = "°"
 DRIVE_ERROR_UNITS = "m/s"
+
+
+# YAGSL's SwerveModule calls the drive feedforward once a robot loop, with the speed it asked the
+# loop before and the one it asks now (SimpleMotorFeedforward's default step, 20 ms).
+YAGSL_LOOP_S = 0.020
+
+
+def ff_with_velocities(kS, kV, kA, current, nxt, dt=YAGSL_LOOP_S):
+    """WPILib 2026's SimpleMotorFeedforward.calculateWithVelocities: the volts to go from
+    ``current`` to ``nxt`` in one step of the motor's model. Without kA, kS and kV for the new speed."""
+    if kA < 1e-9:
+        return kS * _sgn(nxt) + kV * nxt
+    a, b = -kV / kA, 1.0 / kA
+    ad = math.exp(a * dt)
+    bd = b * dt if a > -1e-9 else (ad - 1.0) / a * b
+    return kS * _sgn(current) + (nxt - ad * current) / bd
 
 
 def _sgn(x):
@@ -147,7 +166,14 @@ def explain_module(result, gains, m, loop, current_limit=None):
         err, p, i_t, d = _terms(t, sp, meas, per_duty, kP, kI, kD, i_zone, wrap=False)
         kS = _gain(gains, f"FF/{name}/kS")
         kV = _gain(gains, f"FF/{name}/kV", 0.0)
-        ff = [kS * _sgn(s) + kV * s if A.finite(s) else float("nan") for s in sp]
+        kA = _gain(gains, f"FF/{name}/kA", 0.0)
+        # Each sample's feedforward from the speed asked one robot loop before it (YAGSL's lastState).
+        ff, j = [], 0
+        for k, s in enumerate(sp):
+            while j + 1 < k and t[j + 1] <= t[k] - YAGSL_LOOP_S + 1e-9:
+                j += 1
+            before = sp[j] if j < k and t[j] <= t[k] - YAGSL_LOOP_S + 1e-9 and A.finite(sp[j]) else s
+            ff.append(ff_with_velocities(kS, kV, kA, before, s) if A.finite(s) else float("nan"))
         units = DRIVE_ERROR_UNITS
         sensor = "the drive motor's encoder, after its speed filter"
 
