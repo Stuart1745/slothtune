@@ -436,7 +436,7 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
                 "profile that plans each move instead of slamming into it."))
         elif have_gains and steer_rise_bound(tried, probe):
             F.append(finding(
-                "info", f"Big moves take {worst['rise'] * 1000:.0f} ms however high kP goes",
+                "info", f"Big moves take {U.duration(worst['rise'])} however high kP goes",
                 "An earlier run with kP 30% lower took about as long, so something other than kP sets "
                 f"the pace: at a {ramp:.2f} s steering ramp, mostly the ramp. More kP would only trade it "
                 "for overshoot, so this is as quick as steering gets here."))
