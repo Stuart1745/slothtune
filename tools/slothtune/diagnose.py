@@ -510,12 +510,13 @@ SYMPTOMS = [
                   "Something else holds up the loop the first time: a log, a camera or a motor being "
                   "set up when auto starts.",
                   "Move that work to startup, so it is done before the match.", None),
-            check("Was the robot kept still for about 7 seconds after it was turned on?",
-                  "The Canandgyro calibrates itself at power-on: its light is solid yellow until it is "
-                  "done, then slow green (docs/GYRO_CANANDGYRO.md).", DISABLED,
+            check("Was the robot kept still after it was turned on, until its gyro finished calibrating?",
+                  "Both robots' navX calibrates its gyro as it powers up and must be held still while it "
+                  "does: about 15 s on an original navX-MXP, about 1 s on a navX2 (Kauai Labs). Next "
+                  "year's Canandgyro takes about 7 s (docs/GYRO_CANANDGYRO.md).", DISABLED,
                   "A gyro moved while it calibrates drifts more, so the heading wanders through the auto.",
-                  "Turn the robot on where it sits and touch nothing until the gyro's light is slow green. "
-                  "If it was bumped: Calibrate tab, 4. Gyro, Calibrate it.", None),
+                  "Turn the robot on where it sits and touch nothing for 15 seconds. Then check its drift: "
+                  "Calibrate tab, 4. Gyro.", None),
         ],
     },
     {
