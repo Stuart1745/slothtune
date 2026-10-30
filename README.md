@@ -17,16 +17,55 @@ lessons and animated drawings.
 
 The paths match the robot repo it came from, so files copy between the two unchanged.
 
-## Robots
+## Setting up
 
-The tool works on robot projects (folders with `src/main/deploy/swerve`). In a robot repo it finds them
-beside `tools/`. Here there are none, so point it at a checkout of a robot repo:
+### Where the robots are
+
+The robots (Peashooter, Black team, Examples) and the simulator live in the team repo,
+[richardson-area-wide-robotics/NTX2027Offseason](https://github.com/richardson-area-wide-robotics/NTX2027Offseason),
+on its `StuartTesting` branch. A copy of Sloth Tune is synced there: its `tools/` and `common/` sit beside
+the robots, and every robot builds the robot-side library from that `common/`.
+
+- **The team's laptops** run the tool from the team repo's `StuartTesting` branch. The robots sit beside
+  `tools/`, so nothing needs setting.
+- **Working from this repo** (changing Sloth Tune itself): this repo has no robots, so point the tool at a
+  checkout of the team repo. `setx` keeps the setting for every terminal opened after it (not the one
+  you typed it in):
+
+  ```
+  setx SLOTHTUNE_ROBOT_REPO "C:\path\to\NTX2027Offseason"
+  ```
+
+  For one terminal only:
+
+  ```
+  set SLOTHTUNE_ROBOT_REPO=C:\path\to\NTX2027Offseason            (cmd)
+  $env:SLOTHTUNE_ROBOT_REPO = "C:\path\to\NTX2027Offseason"       (PowerShell)
+  ```
+
+With no robots where it looks, the tool says so and how to fix it, rather than showing an empty list.
+
+### Install (once per laptop)
+
+1. WPILib 2026 (it brings the JDK and VS Code), and Python 3.12 from python.org.
+2. The Python packages, from the repository folder (either repo):
+
+   ```
+   py -3.12 -m pip install -r tools/requirements.txt
+   ```
+
+   That is pyntcore, to talk to the robot, and robotpy-wpiutil, to read `.wpilog` files: the 2026
+   versions, matching the robot code. Playwright is only for one test, which skips without it.
+
+### Starting it
 
 ```
-set SLOTHTUNE_ROBOT_REPO=C:\path\to\robot-repo        (PowerShell: $env:SLOTHTUNE_ROBOT_REPO = "...")
 cd tools
 py -3.12 -m slothtune gui --project Peashooter
 ```
+
+(`py -3.12 tools/slothtune gui` from the repository folder does the same.) The browser opens at
+`http://127.0.0.1:5806/`. [docs/SWERVE_TUNING_GUIDE.md](docs/SWERVE_TUNING_GUIDE.md) goes on from there.
 
 A robot project builds the Java library from source: its `build.gradle` adds
 `../common/slothtune/java` (and `../common/slothtune-photonvision/java`) as source folders.
@@ -38,5 +77,5 @@ cd tools
 py -3.12 -m unittest discover -s slothtune/tests
 ```
 
-Without a robot repo, the tests that read real robots skip and say why. With `SLOTHTUNE_ROBOT_REPO` set,
-all of them run.
+Without the robots (in this repo, with `SLOTHTUNE_ROBOT_REPO` not set), the tests that read real robots
+skip and say why. With it set, or in the team repo, all of them run.

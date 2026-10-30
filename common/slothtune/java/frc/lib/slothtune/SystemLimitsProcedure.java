@@ -11,7 +11,10 @@ import java.util.Locale;
  * and no closed-loop test of it runs without them.
  *
  * <p>Arg {@code system}: the system's index in the robot's list. Ends when asked (the laptop's
- * Done) or after {@code duration_s}. Channels {@code pos}, {@code vel}; meta {@code min}, {@code max}.
+ * Done) or after {@code duration_s}; stops at once if the robot is enabled meanwhile (its code
+ * would drive the mechanism under someone's hands), its motors put back and no limits set, as a
+ * capture that coasts the drivetrain ends. Channels {@code pos}, {@code vel}; meta {@code min},
+ * {@code max}.
  */
 final class SystemLimitsProcedure implements Procedure {
   static final double MIN_RANGE_FRACTION = 1e-3;
@@ -115,6 +118,16 @@ final class SystemLimitsProcedure implements Procedure {
   public boolean execute(TestContext ctx, double t) {
     track(sys.position.getAsDouble());
     return stopRequested || t >= durationS;
+  }
+
+  /** Enabled mid-run: stopped, so end() puts its motors back to their own idle mode at once. */
+  @Override
+  public String abortReason(TestContext ctx) {
+    if (ctx.enabled.getAsBoolean()) {
+      return "The robot was enabled while " + sys.name + " was being moved by hand: stopped, and its motors put "
+          + "back in their normal idle mode. Its limits weren't set: disable the robot and find them again.";
+    }
+    return null;
   }
 
   @Override
