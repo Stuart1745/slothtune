@@ -77,8 +77,16 @@ class VersionsTest(unittest.TestCase):
         self.assertEqual(c["photonlib-black-team"]["level"], "ok")
         self.assertEqual(c["camera-photonvision"]["level"], "ok")
         self.assertEqual(c["vendordep-revlib"]["level"], "ok", "a 2027 beta is not an update for 2026 code")
-        self.assertEqual(c["vendordep-yagsl"]["level"], "warn")
+        # YAGSL 2026.10.03 is the rewrite on YAMS: said, never offered as an update.
+        self.assertEqual(c["vendordep-yagsl"]["level"], "info")
         self.assertIn("2026.10.03", c["vendordep-yagsl"]["title"])
+        self.assertIn("YAMS", c["vendordep-yagsl"]["why"])
+
+    def test_an_update_before_a_rewrite_is_still_one(self):
+        robots = [project(self.tmp.name, "A", {"y.json": lib("YAGSL", "2026.3.12", "https://yagsl/old.json")})]
+        fake = Fake({"https://yagsl/old.json": {"version": "2026.4.1", "frcYear": "2026"}})
+        c = self.by_id(V.checks(robots, None, fetch=fake, is_online=True))
+        self.assertEqual(c["vendordep-yagsl"]["level"], "warn")
 
     def test_an_older_photonlib(self):
         c = self.by_id(V.checks(self.robots(photon="v2026.3.3"), None, fetch=self.fake()))
@@ -103,7 +111,7 @@ class VersionsTest(unittest.TestCase):
         b = project(self.tmp.name, "B", {"y.json": lib("YAGSL", "2026.10.03", "https://yagsl/latest.json")})
         found = [c for c in V.checks([a, b], None, fetch=self.fake()) if c["id"].startswith("vendordep-yagsl")]
         self.assertEqual(len(found), 2)
-        self.assertEqual({c["level"] for c in found}, {"warn", "ok"})
+        self.assertEqual({c["level"] for c in found}, {"info", "ok"})
         self.assertTrue(all(c["title"].startswith(("A: ", "B: ")) for c in found))
 
     def test_versions_compare_as_numbers(self):
