@@ -1,0 +1,231 @@
+{
+  "version": 1,
+  "robot": "Black team",
+  "controller": "roborio2",
+  "_readme": "Black team as designed: the 2026 Everybot's mechanisms (Team 118 Robonauts) on REV MAXSwerve. Drafted 2026-10-30 from the code, the Everybot's published code and build docs, and the team's answers (2026-10-30). Blank fields are not known yet: the mechanical and electrical teams fill them in (Bring-up tab, Design check). Bring-up checks the robot against this file.",
+  "canBuses": [
+    {
+      "name": "rio",
+      "color": "yellow",
+      "terminated": [
+        "roboRIO",
+        "PDH"
+      ]
+    }
+  ],
+  "pdh": {
+    "type": "rev_pdh",
+    "id": 1,
+    "canbus": "rio"
+  },
+  "motors": [
+    {
+      "name": "frontleft drive",
+      "subsystem": "Drive",
+      "motor": {
+        "type": "sparkflex_vortex",
+        "id": 7,
+        "canbus": "rio"
+      },
+      "inverted": false,
+      "idleMode": null,
+      "currentLimit": 80,
+      "pdh": {
+        "port": null,
+        "breaker": null
+      },
+      "gearRatio": 4.71,
+      "positive": "the robot drives forward",
+      "shaft": null,
+      "follows": null
+    },
+    {
+      "name": "frontleft steer",
+      "subsystem": "Drive",
+      "motor": {
+        "type": "sparkmax_neo550",
+        "id": 8,
+        "canbus": "rio"
+      },
+      "inverted": false,
+      "idleMode": null,
+      "currentLimit": 20,
+      "pdh": {
+        "port": null,
+        "breaker": null
+      },
+      "gearRatio": 46.42,
+      "positive": "the wheel turns counter-clockwise, seen from above",
+      "shaft": null,
+      "follows": null
+    },
+    {
+      "name": "frontright drive",
+      "subsystem": "Drive",
+      "motor": {
+        "type": "sparkflex_vortex",
+        "id": 1,
+        "canbus": "rio"
+      },
+      "inverted": true,
+      "idleMode": null,
+      "currentLimit": 80,
+      "pdh": {
+        "port": null,
+        "breaker": null
+      },
+      "gearRatio": 4.71,
+      "positive": "the robot drives forward",
+      "shaft": null,
+      "follows": null
+    },
+    {
+      "name": "frontright steer",
+      "subsystem": "Drive",
+      "motor": {
+        "type": "sparkmax_neo550",
+        "id": 2,
+        "canbus": "rio"
+      },
+      "inverted": false,
+      "idleMode": null,
+      "currentLimit": 20,
+      "pdh": {
+        "port": null,
+        "breaker": null
+      },
+      "gearRatio": 46.42,
+      "positive": "the wheel turns counter-clockwise, seen from above",
+      "shaft": null,
+      "follows": null
+    },
+    {
+      "name": "backleft drive",
+      "subsystem": "Drive",
+      "motor": {
+        "type": "sparkflex_vortex",
+        "id": 5,
+        "canbus": "rio"
+      },
+      "inverted": false,
+      "idleMode": null,
+      "currentLimit": 80,
+      "pdh": {
+        "port": null,
+        "breaker": null
+      },
+      "gearRatio": 4.71,
+      "positive": "the robot drives forward",
+      "shaft": null,
+      "follows": null
+    },
+    {
+      "name": "backleft steer",
+      "subsystem": "Drive",
+      "motor": {
+        "type": "sparkmax_neo550",
+        "id": 6,
+        "canbus": "rio"
+      },
+      "inverted": false,
+      "idleMode": null,
+      "currentLimit": 20,
+      "pdh": {
+        "port": null,
+        "breaker": null
+      },
+      "gearRatio": 46.42,
+      "positive": "the wheel turns counter-clockwise, seen from above",
+      "shaft": null,
+      "follows": null
+    },
+    {
+      "name": "backright drive",
+      "subsystem": "Drive",
+      "motor": {
+        "type": "sparkflex_vortex",
+        "id": 3,
+        "canbus": "rio"
+      },
+      "inverted": false,
+      "idleMode": null,
+      "currentLimit": 80,
+      "pdh": {
+        "port": null,
+        "breaker": null
+      },
+      "gearRatio": 4.71,
+      "positive": "the robot drives forward",
+      "shaft": null,
+      "follows": null
+    },
+    {
+      "name": "backright steer",
+      "subsystem": "Drive",
+      "motor": {
+        "type": "sparkmax_neo550",
+        "id": 4,
+        "canbus": "rio"
+      },
+      "inverted": false,
+      "idleMode": null,
+      "currentLimit": 20,
+      "pdh": {
+        "port": null,
+        "breaker": null
+      },
+      "gearRatio": 46.42,
+      "positive": "the wheel turns counter-clockwise, seen from above",
+      "shaft": null,
+      "follows": null
+    },
+    {
+      "name": "Intake",
+      "subsystem": "Intake",
+      "motor": {
+        "type": "sparkmax_neo2",
+        "id": 9,
+        "canbus": "rio"
+      },
+      "inverted": false,
+      "idleMode": "coast",
+      "currentLimit": 80,
+      "pdh": {
+        "port": null,
+        "breaker": null
+      },
+      "gearRatio": null,
+      "positive": "it pulls a ball in",
+      "shaft": null,
+      "follows": null
+    },
+    {
+      "name": "Shooter",
+      "subsystem": "Shooter",
+      "motor": {
+        "type": "sparkmax_neo2",
+        "id": 10,
+        "canbus": "rio"
+      },
+      "inverted": true,
+      "idleMode": "coast",
+      "currentLimit": 80,
+      "pdh": {
+        "port": null,
+        "breaker": null
+      },
+      "gearRatio": null,
+      "positive": "the launcher wheels throw a ball out",
+      "shaft": null,
+      "follows": null
+    }
+  ],
+  "sensors": [],
+  "_notes": [
+    "Drive gearRatio 4.71: MAXSwerve High, 14T pinion, 22T spur (the team, 2026-10-30). The code's modules/physicalproperties.json still says 5.50 (Low, 12T): the Design check offers the fix. Drive.java's MAX_SPEED 4.1 m/s was really about 4.8 m/s on the wrong ratio; 4.8 keeps the feel the drivers know.",
+    "Shooter: one NEO 2.0 (CAN 10). The Everybot's launcher has two NEOs; Black team's other one drives the intake (the 'Intake', NEO 2.0, CAN 9). The Everybot launcher's 40T to 60T gearing (1.5:1, from its parts list) is left blank here until Black team's is checked.",
+    "No climber on Black team.",
+    "PDH ports and breakers: the electrical team's to fill in.",
+    "Sources: github.com/Robonauts-Everybot/FRC-Everybot-2026-Code (v1.0.1); 118everybot.org build docs; www.revrobotics.com/rev-21-3005/ (MAXSwerve ratios)."
+  ]
+}

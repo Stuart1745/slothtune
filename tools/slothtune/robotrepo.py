@@ -1,9 +1,9 @@
 """Where the robot projects are.
 
-In the team's robot repo, Sloth Tune lives in tools/slothtune and the robots (Peashooter, Black team,
-Examples) sit beside tools/. In Sloth Tune's own repo there are no robots: set SLOTHTUNE_ROBOT_REPO to a
-checkout of the robot repo and the tool, and its tests of the real robots, read the robots from there.
-The robots are in the team repo, NTX2027Offseason, on its StuartTesting branch.
+The robots (Peashooter, Black team, Examples) sit beside tools/ and common/, in Sloth Tune's own repo
+(copies from the team repo, NTX2027Offseason, its StuartTesting branch) as in the team repo, so nothing
+needs setting. SLOTHTUNE_ROBOT_REPO points the tool, and its tests of the real robots, at another
+checkout's robots instead.
 """
 import os
 import unittest
@@ -15,7 +15,8 @@ TOOL_REPO = os.path.dirname(os.path.dirname(HERE))
 ROBOTS = os.path.abspath(os.environ.get("SLOTHTUNE_ROBOT_REPO") or TOOL_REPO)
 
 HAVE_ROBOTS = all(os.path.isdir(os.path.join(ROBOTS, d)) for d in ("Peashooter", "Black team", "Examples"))
-WHY = "reads the team's real robots: run it in the robot repo, or set SLOTHTUNE_ROBOT_REPO to a checkout of it"
+WHY = ("reads the real robots: Sloth Tune's repo has them beside tools/, or SLOTHTUNE_ROBOT_REPO names a "
+       "checkout that has them")
 
 # For tests that read the real robots' files: skipped, saying why, where there are no robots.
 needs_robots = unittest.skipUnless(HAVE_ROBOTS, WHY)
@@ -29,13 +30,17 @@ def skip_module_without_robots():
 
 def none_found(robots=None):
     """What the GUI and the command line say when there are no robot projects where they look
-    (robots, else ROBOTS), and how to fix it: run from the team repo, or point
-    SLOTHTUNE_ROBOT_REPO at a checkout of it."""
+    (robots, else ROBOTS), and how to fix it: clear SLOTHTUNE_ROBOT_REPO, pull Sloth Tune's repo
+    again, or point the setting at a checkout of the team repo."""
     robots = robots or ROBOTS
-    where = (f"SLOTHTUNE_ROBOT_REPO is {robots}, and there are no robot projects there"
-             if os.environ.get("SLOTHTUNE_ROBOT_REPO") else f"No robot projects found in {robots}")
-    return (f"{where} (a robot project is a folder with src/main/deploy/swerve). The robots are in the team "
-            "repo, NTX2027Offseason, on its StuartTesting branch. Run Sloth Tune from there, where nothing "
-            "needs setting, or point this copy at a checkout of it: "
-            'setx SLOTHTUNE_ROBOT_REPO "C:\\path\\to\\NTX2027Offseason", then open a new terminal and start '
-            "it again.")
+    if os.environ.get("SLOTHTUNE_ROBOT_REPO"):
+        where = (f"SLOTHTUNE_ROBOT_REPO is {robots}, and there are no robot projects there (a robot project is a "
+                 "folder with src/main/deploy/swerve). Sloth Tune's repo has the robots beside tools/: clear the "
+                 "setting to use them ([Environment]::SetEnvironmentVariable(\"SLOTHTUNE_ROBOT_REPO\", $null, "
+                 "\"User\") in PowerShell)")
+    else:
+        where = (f"No robot projects found in {robots} (a robot project is a folder with src/main/deploy/swerve). "
+                 "Sloth Tune's repo has them beside tools/ (Peashooter, Black team, Examples): pull it again")
+    return (f"{where}, or point the tool at a checkout of the team repo, NTX2027Offseason, on its StuartTesting "
+            'branch: setx SLOTHTUNE_ROBOT_REPO "C:\\path\\to\\NTX2027Offseason". Then open a new terminal '
+            "and start it again.")

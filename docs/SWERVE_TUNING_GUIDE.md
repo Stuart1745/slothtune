@@ -16,11 +16,11 @@ in the code's units, so the number on screen is the number in the file.
 ## Setting up (once per laptop)
 
 1. Install WPILib 2026 (it brings the JDK and VS Code), and Python 3.12 from python.org.
-2. Get the team repo, NTX2027Offseason, on its `StuartTesting` branch (clone it, or pull the
-   latest). The robots' code and Sloth Tune (in `tools/`) are both there, so nothing needs setting.
-   Running Sloth Tune from its own repo instead: it has no robots, so set `SLOTHTUNE_ROBOT_REPO` to
-   the team repo's folder once, with `setx SLOTHTUNE_ROBOT_REPO "C:\path\to\NTX2027Offseason"`, and
-   open a new terminal (Sloth Tune's README has the details).
+2. Get Sloth Tune's repo, Stuart1745/slothtune (clone it, or pull the latest). Sloth Tune (in
+   `tools/`) and the robots' code (copies from the team repo, NTX2027Offseason) are both there, so
+   nothing needs setting. To use another checkout's robots instead, set `SLOTHTUNE_ROBOT_REPO` to its
+   folder once, with `setx SLOTHTUNE_ROBOT_REPO "C:\path\to\NTX2027Offseason"`, and open a new
+   terminal (Sloth Tune's README has the details).
 3. In a terminal, from the repository folder, install the Python packages the tools need
    (pyntcore and robotpy-wpiutil, the 2026 versions):
 
@@ -644,8 +644,8 @@ prints the rules an agent follows (`docs/AGENT_TUNING.md`).
 
 - **"pyntcore is not installed"**: run the pip command above with `py -3.12`.
 - **Can't connect**: is the laptop on the robot's network (or is the simulator running)? Is the
-  team number right? The robot code must come from the team repo's `StuartTesting` branch, as new
-  as the tool: the tools check they match. With two
+  team number right? The robot code must be deployed from the same Sloth Tune as the tool
+  (`robot deploy`): the tools check they match. With two
   networks or a VPN, press **Check the networks**.
 - **A Python change doesn't show up**: stop the app (Ctrl+C) and start it again. Browser-only
   changes just need a page reload.

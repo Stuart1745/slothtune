@@ -21,16 +21,17 @@ The paths match the robot repo it came from, so files copy between the two uncha
 
 ### Where the robots are
 
-The robots (Peashooter, Black team, Examples) and the simulator live in the team repo,
+The robots (Peashooter, Black team, Examples) are in this repo, beside `tools/` and `common/`, and
+every one builds the robot-side library from this `common/`, so nothing needs setting. They are copies
+from the team repo,
 [richardson-area-wide-robotics/NTX2027Offseason](https://github.com/richardson-area-wide-robotics/NTX2027Offseason),
-on its `StuartTesting` branch. A copy of Sloth Tune is synced there: its `tools/` and `common/` sit beside
-the robots, and every robot builds the robot-side library from that `common/`.
+its `StuartTesting` branch at dd4ce99, so Sloth Tune is tested, simulated and deployed from here without
+changing anything there. Black team also has its design file (`src/main/deploy/design/devices.json`),
+which the team repo doesn't. A change made to a robot here is not in the team repo: taking it across is
+the team's call.
 
-- **The team's laptops** run the tool from the team repo's `StuartTesting` branch. The robots sit beside
-  `tools/`, so nothing needs setting.
-- **Working from this repo** (changing Sloth Tune itself): this repo has no robots, so point the tool at a
-  checkout of the team repo. `setx` keeps the setting for every terminal opened after it (not the one
-  you typed it in):
+- **Another checkout's robots** (the team repo's, say): point the tool at it. `setx` keeps the setting
+  for every terminal opened after it (not the one you typed it in):
 
   ```
   setx SLOTHTUNE_ROBOT_REPO "C:\path\to\NTX2027Offseason"
@@ -43,7 +44,25 @@ the robots, and every robot builds the robot-side library from that `common/`.
   $env:SLOTHTUNE_ROBOT_REPO = "C:\path\to\NTX2027Offseason"       (PowerShell)
   ```
 
+  To go back to this repo's robots, clear it (PowerShell), then open a new terminal:
+
+  ```
+  [Environment]::SetEnvironmentVariable("SLOTHTUNE_ROBOT_REPO", $null, "User")
+  ```
+
 With no robots where it looks, the tool says so and how to fix it, rather than showing an empty list.
+
+### Taking the team's newer robot code
+
+The team's changes since the last copy (dd4ce99), on top of any made here, from this repo's folder:
+
+```
+git fetch https://github.com/richardson-area-wide-robotics/NTX2027Offseason.git StuartTesting
+git diff --binary dd4ce99 FETCH_HEAD -- "Black team" Peashooter Examples | git apply -3 --index
+```
+
+Settle any conflict it reports, run the tests, and commit it as `Robots: from the team repo <sha>`, with
+the `FETCH_HEAD` sha, which is the one to diff from next time (and to put in place of dd4ce99 above).
 
 ### Install (once per laptop)
 
@@ -69,9 +88,10 @@ py -3.12 -m slothtune gui --project Peashooter
 keeps it running, and closing it stops Sloth Tune. It is a local app in the browser: not an editor
 extension, and not a driver dashboard. [docs/SWERVE_TUNING_GUIDE.md](docs/SWERVE_TUNING_GUIDE.md) goes on from there.
 
-To build, simulate or deploy a robot from the team repo with this repo's robot library (no file
-there changes): `py -3.12 tools/slothtune robot deploy --project "Black team"` (or `build`, `test`,
-`sim --headless`).
+To build, simulate or deploy a robot with WPILib's JDK and this repo's robot library:
+`py -3.12 tools/slothtune robot deploy --project "Black team"` (or `build`, `test`, `sim --headless`).
+A robot from another checkout (`SLOTHTUNE_ROBOT_REPO`) gets this repo's library too, and no file there
+changes.
 
 With a live robot, run the bring-up as a session: [docs/ROBOT_DAY.md](docs/ROBOT_DAY.md) (two networks at
 once, the steps in order, a record of the day).
@@ -86,5 +106,15 @@ cd tools
 py -3.12 -m unittest discover -s slothtune/tests
 ```
 
-Without the robots (in this repo, with `SLOTHTUNE_ROBOT_REPO` not set), the tests that read real robots
-skip and say why. With it set, or in the team repo, all of them run.
+With the robots beside `tools/` (this repo, or the team repo), all of them run. With
+`SLOTHTUNE_ROBOT_REPO` set to a folder without robots, the tests that read real robots skip and say why
+(CI runs them both ways):
+
+```
+mkdir %TEMP%\no-robots
+set SLOTHTUNE_ROBOT_REPO=%TEMP%\no-robots
+py -3.12 -m unittest discover -s slothtune/tests
+```
+
+The robots' own Java tests build in place: `./gradlew build` in `Black team`, `Peashooter` or
+`Examples` (`py -3.12 tools/slothtune robot test --project Peashooter` finds WPILib's JDK).

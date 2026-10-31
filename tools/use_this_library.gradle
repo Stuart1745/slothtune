@@ -1,8 +1,9 @@
-// Builds, simulates or deploys a robot project from the team repo with Sloth Tune's robot library
-// taken from THIS repo (Stuart1745/slothtune) instead of the copy in the team repo's common/.
-// Nothing in the team repo changes: the robot's build.gradle still names '../common/...', and this
-// script swaps each such source folder for the same folder under this repo's common/ as Gradle reads
-// the build. Run it through the command line, which also finds WPILib's JDK:
+// Builds, simulates or deploys a robot project from another checkout (the team repo's, through
+// SLOTHTUNE_ROBOT_REPO) with Sloth Tune's robot library taken from THIS repo (Stuart1745/slothtune)
+// instead of the copy in that checkout's common/. Nothing there changes: the robot's build.gradle still
+// names '../common/...', and this script swaps each such source folder for the same folder under this
+// repo's common/ as Gradle reads the build. The robots in this repo build this common/ already, and
+// it leaves them as they are. Run it through the command line, which also finds WPILib's JDK:
 //
 //     py -3.12 tools/slothtune robot deploy --project "Black team"
 //
@@ -16,6 +17,7 @@ allprojects { p ->
     p.pluginManager.withPlugin('java') {
         p.afterEvaluate {
             def teamCommon = new File(p.projectDir, '../common').canonicalFile
+            if (teamCommon == thisCommon) return
             def swapped = []
             p.sourceSets.each { ss ->
                 [ss.java, ss.resources].each { dirs ->
