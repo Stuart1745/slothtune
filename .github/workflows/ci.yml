@@ -1,10 +1,9 @@
 name: CI
 
-# Sloth Tune lives here; the robots it works on (Peashooter, Black team, Examples) live in the team's
-# public repo, richardson-area-wide-robotics/NTX2027Offseason, on its StuartTesting branch. Every job
-# checks that repo out beside this one. The Python tests read the real robots through
-# SLOTHTUNE_ROBOT_REPO, and each robot project is built against THIS repo's library (common/), so a
-# library change compiles and passes its tests on all three robots before it is copied across.
+# Sloth Tune lives here, and so do the robots it works on (Peashooter, Black team, Examples): copies
+# from the team's public repo, richardson-area-wide-robotics/NTX2027Offseason, its StuartTesting
+# branch. The Python tests read those robots, and each robot project builds THIS repo's library
+# (../common), so a library change compiles and passes its tests on all three robots in the same commit.
 
 on:
   push:
@@ -20,10 +19,6 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  ROBOT_REPO: richardson-area-wide-robotics/NTX2027Offseason
-  ROBOT_REF: StuartTesting
-
 jobs:
   python:
     name: Sloth Tune (Python)
@@ -32,13 +27,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-
-      - name: Check out the robots
-        uses: actions/checkout@v7
-        with:
-          repository: ${{ env.ROBOT_REPO }}
-          ref: ${{ env.ROBOT_REF }}
-          path: robots
 
       - name: Set up Python
         uses: actions/setup-python@v6
@@ -53,12 +41,12 @@ jobs:
       - name: Test against the real robots
         run: python -m unittest discover -s slothtune/tests -v
         working-directory: tools
-        env:
-          SLOTHTUNE_ROBOT_REPO: ${{ github.workspace }}/robots
 
-      - name: Test on its own (the real-robot tests skip, saying why)
-        run: python -m unittest discover -s slothtune/tests
+      - name: Test without them (the real-robot tests skip, saying why)
+        run: mkdir -p "$SLOTHTUNE_ROBOT_REPO" && python -m unittest discover -s slothtune/tests
         working-directory: tools
+        env:
+          SLOTHTUNE_ROBOT_REPO: ${{ runner.temp }}/no-robots
 
   robots:
     name: Robot build (${{ matrix.project }})
@@ -71,19 +59,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-        with:
-          path: slothtune
-
-      - name: Check out the robots
-        uses: actions/checkout@v7
-        with:
-          repository: ${{ env.ROBOT_REPO }}
-          ref: ${{ env.ROBOT_REF }}
-          path: robots
-
-      - name: Build against this repo's library
-        # The robots compile ../common/slothtune: swap in this repo's copy.
-        run: rm -rf robots/common && cp -r slothtune/common robots/common
 
       - name: Set up JDK 17
         uses: actions/setup-java@v6
@@ -97,16 +72,16 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.gradle/permwrapper
-          key: gradle-dist-${{ runner.os }}-${{ hashFiles('robots/**/gradle/wrapper/gradle-wrapper.properties') }}
+          key: gradle-dist-${{ runner.os }}-${{ hashFiles('**/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: gradle-dist-${{ runner.os }}-
 
       - name: Make gradlew executable
         run: chmod +x ./gradlew
-        working-directory: robots/${{ matrix.project }}
+        working-directory: ${{ matrix.project }}
 
       - name: Build and test
         run: ./gradlew build --no-daemon --stacktrace
-        working-directory: robots/${{ matrix.project }}
+        working-directory: ${{ matrix.project }}
 
       - name: Error Prone on the library
         # Decision 100: Google's Error Prone over common/slothtune* only (tools/errorprone.gradle skips
@@ -128,6 +103,6 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: test-report-${{ matrix.project }}
-          path: robots/${{ matrix.project }}/build/reports/tests/test
+          path: ${{ matrix.project }}/build/reports/tests/test
           if-no-files-found: ignore
           retention-days: 14

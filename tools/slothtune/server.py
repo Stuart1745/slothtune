@@ -160,16 +160,16 @@ class Session:
             return False
         if not lk.has_harness():
             lk.close()
-            self.connect_error = ("Connected, but this robot code does not have Sloth Tune in it. Deploy the "
-                                  "robot code from the team repo's StuartTesting branch.")
+            self.connect_error = ("Connected, but this robot code does not have Sloth Tune in it. Deploy it "
+                                  "with this Sloth Tune: py -3.12 tools/slothtune robot deploy --project <robot>.")
             return False
         proto = lk.get("int", C.PROTOCOL)
         if proto != C.PROTOCOL_VERSION:
             lk.close()
             self.connect_error = (f"Robot speaks protocol {proto}, this tool {C.PROTOCOL_VERSION}: the robot code "
                                   "and this tool come from different versions of Sloth Tune. Deploy the robot code "
-                                  "from the team repo's StuartTesting branch, and run this tool from it too (or "
-                                  "from a Sloth Tune as new).")
+                                  "with this one (py -3.12 tools/slothtune robot deploy --project <robot>), so the "
+                                  "two match.")
             return False
         lk.set_gui_deadman(False)  # this client owns the deadman topic
         self.forget_where(lk, "connect")

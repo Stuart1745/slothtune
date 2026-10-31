@@ -1,8 +1,8 @@
 """Setting the tool up: where the robots come from, what to say when there are none, what to install.
 
-Sloth Tune lives in its own repo and is synced into the team repo (NTX2027Offseason, StuartTesting
-branch), where the robots are. Run from either, nothing it tells a person may be wrong: an empty
-robot list says why and how to fix it, and the setup steps name the repo that has the robots.
+Sloth Tune lives in its own repo, with copies of the team's robots beside it, and is synced into the
+team repo (NTX2027Offseason, StuartTesting branch). Run from either, nothing it tells a person may be
+wrong: an empty robot list says why and how to fix it, and the setup steps say where the robots are.
 """
 
 import ast
@@ -13,6 +13,7 @@ import os
 import re
 import sys
 import tempfile
+import types
 import unittest
 from contextlib import redirect_stdout
 from unittest import mock
@@ -23,17 +24,17 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PKG = os.path.dirname(HERE)
 TOOLS = os.path.dirname(PKG)
 REPO = os.path.dirname(TOOLS)
-# The copy synced into the team repo sits beside the robots; Sloth Tune's own repo has none.
-IN_TEAM_REPO = os.path.isdir(os.path.join(REPO, "Peashooter"))
+# Both have the robots beside tools/; the team repo's README is the team's own.
+def read(path):
+    with open(path, encoding="utf-8") as fh:
+        return fh.read()
+
+
+IN_TEAM_REPO = not read(os.path.join(REPO, "README.md")).startswith("# Sloth Tune")
 # The docs Sloth Tune ships, and copies into the team repo. The team repo has its own docs beside them
 # (the controls review), and its own README, which are not Sloth Tune's to check.
 SHIPPED_DOCS = ("AGENT_TUNING.md", "GYRO_CANANDGYRO.md", "MIGRATION_2027.md", "NETWORK_CHECK.md",
                 "REV_HARDWARE.md", "ROBOT_DAY.md", "SWERVE_TUNING_GUIDE.md", "VISION_LUMA_PHOTONVISION.md")
-
-
-def read(path):
-    with open(path, encoding="utf-8") as fh:
-        return fh.read()
 
 
 def run_cli(*argv):
@@ -86,6 +87,14 @@ class NoRobotsTest(unittest.TestCase):
 
 
 class RobotsHereTest(unittest.TestCase):
+    def test_the_robots_are_beside_tools_and_build_this_library(self):
+        # Nothing to set: the default robot folder is the repo the tool is in, and `robot deploy`
+        # (which refuses a robot that doesn't build the library) takes each of them.
+        self.assertEqual(os.path.normcase(robotrepo.TOOL_REPO), os.path.normcase(REPO))
+        for name in ("Peashooter", "Black team", "Examples"):
+            here = types.SimpleNamespace(path=os.path.join(REPO, name))
+            self.assertTrue(cli.builds_the_library(here), name)
+
     @robotrepo.needs_robots
     def test_with_robots_the_list_and_the_known_names_are_there(self):
         p = server.api_projects(None)
@@ -143,8 +152,10 @@ class SetupDocsTest(unittest.TestCase):
     def test_the_readme_says_where_the_robots_are_and_how_to_point_at_them(self):
         text = read(os.path.join(REPO, "README.md"))
         setup = text.split("## Setting up")[1].split("\n## ")[0]
-        for want in ("NTX2027Offseason", "StuartTesting", 'setx SLOTHTUNE_ROBOT_REPO "C:\\path\\to\\NTX2027Offseason"',
-                     "set SLOTHTUNE_ROBOT_REPO=", "$env:SLOTHTUNE_ROBOT_REPO", "py -3.12 -m slothtune gui --project Peashooter"):
+        for want in ("are in this repo", "NTX2027Offseason", "StuartTesting",
+                     'setx SLOTHTUNE_ROBOT_REPO "C:\\path\\to\\NTX2027Offseason"', "set SLOTHTUNE_ROBOT_REPO=",
+                     "$env:SLOTHTUNE_ROBOT_REPO", '[Environment]::SetEnvironmentVariable("SLOTHTUNE_ROBOT_REPO", $null, "User")',
+                     "git apply -3", "py -3.12 -m slothtune gui --project Peashooter"):
             self.assertIn(want, setup)
 
     @unittest.skipUnless(IN_TEAM_REPO, "only the team repo's README has a Sloth Tune section")
@@ -169,9 +180,9 @@ class SetupDocsTest(unittest.TestCase):
             for bad in ("this branch", "this repository on the `StuartTesting` branch"):
                 self.assertNotIn(bad, text, os.path.relpath(path, REPO))
 
-    def test_the_connect_errors_name_the_team_repo(self):
-        self.assertIn("team repo's StuartTesting branch", read(os.path.join(PKG, "server.py")))
-        self.assertIn("team repo's StuartTesting", read(os.path.join(PKG, "web", "app.js")))
+    def test_the_connect_errors_say_how_to_deploy_it(self):
+        self.assertEqual(read(os.path.join(PKG, "server.py")).count("py -3.12 tools/slothtune robot deploy --project <robot>"), 2)
+        self.assertIn("py -3.12 tools/slothtune robot deploy --project &lt;robot&gt;", read(os.path.join(PKG, "web", "app.js")))
 
 
 if __name__ == "__main__":

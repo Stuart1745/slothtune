@@ -11,13 +11,15 @@ itself as much as the robot.
 
 ## Before you go
 
-1. On the laptop: pull this repo (Stuart1745/slothtune), and the team repo's checkout of its
-   **StuartTesting** branch: there Black team and Peashooter build Sloth Tune's library (on main they
-   don't, and `robot deploy` refuses them). Point Sloth Tune at that checkout once, e.g.
-   `setx SLOTHTUNE_ROBOT_REPO "C:\Users\Stuart Rampy\FRC\NTX2027Offseason-worktrees\StuartTesting"`,
-   then open a new terminal (or double-click `Sloth Tune.cmd` in this repo for the app). Install the packages: `py -3.12 -m pip install -r tools/requirements.txt`.
+1. On the laptop: pull this repo (Stuart1745/slothtune). The robots are in it, beside `tools/`
+   (copies of Black team, Peashooter and Examples from the team repo's StuartTesting branch at
+   dd4ce99, plus Black team's design file), so nothing else is needed and no file in the team repo
+   changes. If `SLOTHTUNE_ROBOT_REPO` is set from an earlier day, clear it so Sloth Tune uses these
+   robots: `[Environment]::SetEnvironmentVariable("SLOTHTUNE_ROBOT_REPO", $null, "User")` in
+   PowerShell, then open a new terminal (or double-click `Sloth Tune.cmd` in this repo for the app). Install the packages: `py -3.12 -m pip install -r tools/requirements.txt`.
 2. **Black team: set its drive gear ratio to 4.71:1 before deploying.** Its modules are MAXSwerve
-   High (14T pinion), but `modules/physicalproperties.json` still says 5.50, so the robot drives
+   High (14T pinion), but `Black team/src/main/deploy/swerve/modules/physicalproperties.json` still
+   says 5.50, so the robot drives
    17% faster than it is told and every speed and distance it reports is short. Open the app
    (`Sloth Tune.cmd`), **Bring-up**, *The code against the design*: press **Set the code to
    4.71:1…**, check the one changed line, then **Write files** (or change `"gearRatio": 5.50` to
@@ -28,8 +30,8 @@ itself as much as the robot.
    it had.
 3. **Deploy the robot with this repo's robot library**, robot connected:
    `py -3.12 tools/slothtune robot deploy --project "Black team"`. It runs the robot's own
-   `gradlew deploy` from the team repo's checkout, with `common/` taken from this repo instead
-   (`tools/use_this_library.gradle`); no file in the team repo changes. That library has homing, the
+   `gradlew deploy` with WPILib's JDK, building this repo's robot library (`common/`). That library
+   has homing, the
    deadman's port 1 check and the robot's own module checks. The session's `link` step fails until
    it is deployed. (`robot build`, `robot test` and `robot sim --headless` work the same way.)
 4. Charge the batteries: 12.5 V or more at rest (12.7 V is fully charged).
