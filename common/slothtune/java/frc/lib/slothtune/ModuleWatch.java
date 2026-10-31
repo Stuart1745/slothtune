@@ -5,6 +5,7 @@ import edu.wpi.first.networktables.DoubleArrayPublisher;
 import edu.wpi.first.networktables.NetworkTableInstance;
 import edu.wpi.first.networktables.StringArrayPublisher;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -18,7 +19,9 @@ import java.util.Map;
  * Thresholds, hold times and words are the laptop's: a check must hold for its time before it
  * fires, and clears once its condition has been gone for a second.
  *
- * <p>Thirteen of the laptop's fifteen rules run here. The two that stay on the laptop, motor_hot
+ * <p>Sixteen of the laptop's eighteen rules run here. Three of them run only here, the mechanism
+ * checks: they compare each mechanism's SPARK setpoint with that SPARK's own encoder, which the
+ * laptop never sees. The two that stay on the laptop, motor_hot
  * and motor_failing, only put words to the motor guard's stage and flags, which MotorGuard already
  * judges here every loop, logs, and shows on Robot Health; repeating them would show each twice.
  * The laptop also keeps every rule for robot code from before this, which publishes no flags.
@@ -28,15 +31,19 @@ import java.util.Map;
  * but never shown there: both fire all match long while the robot pushes or is pushed.
  *
  * <p>Cheap enough for the 20 ms loop: {@link #update} allocates nothing (ModuleWatchTest measures
- * it) and does a fixed amount of work per module and motor. A flag's words are built only when
+ * it) and does a fixed amount of work per module, motor and mechanism. A flag's words are built only when
  * something shows them.
  */
 final class ModuleWatch {
-  /** Where a check looks: once per module, once for the whole robot, or once per swerve motor. */
+  /**
+   * Where a check looks: once per module, once for the whole robot, once per swerve motor, or once
+   * per mechanism (each {@link TunableSystem}).
+   */
   enum Scope {
     MODULE,
     ROBOT,
-    MOTOR
+    MOTOR,
+    SYSTEM
   }
 
   /** When Robot Health shows a check that has happened. */
@@ -107,7 +114,20 @@ final class ModuleWatch {
         "runs much hotter than the matching motors on the other modules: binding, a dragging "
             + "bearing or a failing motor",
         "Turn that module by hand: it should spin freely. Troubleshoot, \"A motor gets hot, goes "
-            + "weak or cuts out\".");
+            + "weak or cuts out\"."),
+    OFF_TARGET("OffTarget", "system_off_target", Scope.SYSTEM, 1.0, true, Show.ALWAYS,
+        "stopped, but not where it is told to go",
+        "Something blocks it, its belt or chain skips, or its gains are too soft to hold it there "
+            + "(gravity, on an arm or elevator): Troubleshoot, \"An arm, elevator or shooter doesn't "
+            + "get where it's told\"."),
+    BELOW_SPEED("BelowSpeed", "system_below_speed", Scope.SYSTEM, 2.0, true, Show.ALWAYS,
+        "not reaching its set speed",
+        "A weak battery, more speed than the motor can give, drag or a jam, or too little kV: "
+            + "Troubleshoot, \"An arm, elevator or shooter doesn't get where it's told\"."),
+    PAST_LIMIT("PastLimit", "system_past_limit", Scope.SYSTEM, 0.3, true, Show.ALWAYS,
+        "past its saved limits",
+        "Its position is off: a belt or chain skipped, or it started somewhere else and needs homing "
+            + "(Systems tab). Troubleshoot, \"An arm, elevator or shooter doesn't get where it's told\".");
 
     final String key;
     final String laptop;
@@ -149,6 +169,30 @@ final class ModuleWatch {
   static final double RATIO_MIN_TRAVEL_M = 3.0;
   /** Worn tread is up to about 4%, one pinion tooth about 8%: between them, a wheel to measure. */
   static final double RATIO_FLAG = 0.05;
+  /** A mechanism standing still this far from its SPARK's target, as a share of its range, is off it. */
+  static final double OFF_FRACTION = 0.05;
+  /**
+   * Moving less than this share of its range in a check's hold time is standing still: an elevator
+   * on a slow profile is still on its way.
+   */
+  static final double STILL_FRACTION = 0.02;
+  /** A speed loop more than this share under its setpoint is not reaching it. */
+  static final double SLOW_FRACTION = 0.10;
+  /** A speed under this share of the fastest asked of it this session is an idle, not a shot. */
+  static final double IDLE_FRACTION = 0.2;
+  /** This share of its range past a saved limit is past it: more than a reading's wobble. */
+  static final double PAST_FRACTION = 0.03;
+  /** How far a mechanism must move, as a share of its range, before its SPARK's units are known. */
+  static final double LEARN_FRACTION = 0.2;
+  /**
+   * A loop's move under this share of its range is left out of learning the SPARK's units: standing
+   * still, the two sensors' noise would pull the learned ratio toward zero.
+   */
+  static final double LEARN_STEP = 0.002;
+  /** What a mechanism's SPARK runs, in {@link Inputs#sysLoop}: no closed loop, a position, a speed. */
+  static final int OPEN = 0;
+  static final int POSITION = 1;
+  static final int SPEED = 2;
   /** Numbers per check for the laptop: active, episodes, since (robot s), and two readings. */
   static final int STRIDE = 5;
   /** Sign changes kept per module: far more than a second's worth at 50 Hz can ever need. */
@@ -186,6 +230,20 @@ final class ModuleWatch {
     boolean gyroConnected = true;
     boolean gyroCalibrating;
     String gyroFaults = "";
+    /**
+     * Each mechanism, in {@link #bindSystems} order: where it is and its saved limits (its own
+     * units), 1 where its position lines up with them this boot, what its SPARK runs
+     * ({@link #OPEN}, {@link #POSITION}, {@link #SPEED}), and that SPARK's setpoint and own
+     * position and speed, in the SPARK's units.
+     */
+    double[] sysPos;
+    double[] sysMin;
+    double[] sysMax;
+    double[] sysHomed;
+    int[] sysLoop;
+    double[] sysSp;
+    double[] sysFbPos;
+    double[] sysFbVel;
   }
 
   /** One check on one module, motor, or the whole robot. */
@@ -255,6 +313,14 @@ final class ModuleWatch {
           return s.toString();
         case SIBLINGS:
           return String.format(Locale.ROOT, "%.0f \u00b0C vs %.0f \u00b0C", a, b);
+        case OFF_TARGET:
+          return String.format(Locale.ROOT, "%.0f%% of its range %s its target", Math.abs(a) * 100,
+              a > 0 ? "below" : "above");
+        case BELOW_SPEED:
+          return String.format(Locale.ROOT, "at %.0f%% of its set speed", a * 100);
+        case PAST_LIMIT:
+          return String.format(Locale.ROOT, "%.0f%% of its range past its %s end", Math.abs(a) * 100,
+              a > 0 ? "high" : "low");
         default:
           return "";
       }
@@ -290,6 +356,24 @@ final class ModuleWatch {
   private int[] motorGroup = new int[0];
   private double[] temps = new double[0];
   private double[] sorted = new double[0];
+
+  // The mechanism checks: each mechanism, whether it moves to a position, and its flags (null where
+  // a check doesn't apply: a flywheel has no position, an arm no speed to reach).
+  private String[] systemNames = new String[0];
+  private boolean[] positional = new boolean[0];
+  private Flag[] offFlags = new Flag[0];
+  private Flag[] slowFlags = new Flag[0];
+  private Flag[] pastFlags = new Flag[0];
+  // Its SPARK's units per unit of its own position, learned from how the two move together.
+  private double[] sumPs = new double[0];
+  private double[] sumPp = new double[0];
+  private double[] moved = new double[0];
+  private double[] lastP = new double[0];
+  private double[] lastS = new double[0];
+  /** Where it was when it last moved a {@link #STILL_FRACTION} step. */
+  private double[] anchorP = new double[0];
+  /** The fastest its speed loop has been asked to go this session, the SPARK's units. */
+  private double[] topSpeed = new double[0];
 
   ModuleWatch(String[] moduleNames) {
     names = moduleNames.clone();
@@ -335,6 +419,11 @@ final class ModuleWatch {
   /** How many motors the motor guard watched when they were last bound. */
   int motorCount() {
     return motors.length;
+  }
+
+  /** How many mechanisms were bound. */
+  int systemCount() {
+    return systemNames.length;
   }
 
   /** Whether the motor guard watches any motor: its own checks then cover heat and faults. */
@@ -385,6 +474,57 @@ final class ModuleWatch {
     }
     changes++;
     layout++;
+  }
+
+  /**
+   * The mechanisms ({@link TunableSystem}), whenever that list changes: a pivot or elevator
+   * ({@code moves}) is watched for stopping off its target and for being past its saved limits, a
+   * flywheel or roller for not reaching its speed. A check already watched keeps its count; what was
+   * learned of a SPARK's units is learned again.
+   */
+  void bindSystems(String[] names, boolean[] moves) {
+    Map<String, Flag> old = new HashMap<>();
+    for (Flag f : flags) {
+      if (f.rule.scope == Scope.SYSTEM) {
+        old.put(f.module + "/" + f.rule.key, f);
+      }
+    }
+    flags.removeIf(f -> f.rule.scope == Scope.SYSTEM);
+    int n = names.length;
+    systemNames = names.clone();
+    positional = moves.clone();
+    offFlags = new Flag[n];
+    slowFlags = new Flag[n];
+    pastFlags = new Flag[n];
+    sumPs = new double[n];
+    sumPp = new double[n];
+    moved = new double[n];
+    lastP = new double[n];
+    lastS = new double[n];
+    anchorP = new double[n];
+    topSpeed = new double[n];
+    Arrays.fill(lastP, Double.NaN);
+    Arrays.fill(lastS, Double.NaN);
+    Arrays.fill(anchorP, Double.NaN);
+    for (int i = 0; i < n; i++) {
+      if (positional[i]) {
+        offFlags[i] = keep(old, names[i], Rule.OFF_TARGET);
+        pastFlags[i] = keep(old, names[i], Rule.PAST_LIMIT);
+      } else {
+        slowFlags[i] = keep(old, names[i], Rule.BELOW_SPEED);
+      }
+    }
+    changes++;
+    layout++;
+  }
+
+  private Flag keep(Map<String, Flag> old, String name, Rule rule) {
+    Flag f = old.get(name + "/" + rule.key);
+    if (f == null) {
+      f = new Flag(name, rule);
+    }
+    flags.add(f);
+    return f;
   }
 
   /** Angle a minus b, wrapped into -180..180. */
@@ -469,6 +609,7 @@ final class ModuleWatch {
       g.text2 = gyroFaults;
     }
     siblings(nowS);
+    systems(nowS, in, on, judge);
   }
 
   private void raise(Flag f, double nowS, boolean condition, double a, double b) {
@@ -623,6 +764,73 @@ final class ModuleWatch {
         raise(motorFlags[i], nowS, t - mid > SIBLING_HOT_C, t, mid);
       }
     }
+  }
+
+  /**
+   * The mechanism checks. Each compares a SPARK's setpoint with that SPARK's own encoder, so the
+   * units always agree; a position is judged against the mechanism's range, so its SPARK's units
+   * per unit of the mechanism's position are learned first ({@link #learn}). Every one rests while
+   * a test runs: a test moves mechanisms on purpose, and finding limits moves one past its old ones.
+   */
+  private void systems(double nowS, Inputs in, boolean on, boolean judge) {
+    for (int i = 0; i < systemNames.length; i++) {
+      int loop = in.sysLoop != null && i < in.sysLoop.length ? in.sysLoop[i] : OPEN;
+      double sp = at(in.sysSp, i);
+      if (!positional[i]) {
+        double v = at(in.sysFbVel, i);
+        boolean speedLoop = on && loop == SPEED && Double.isFinite(sp) && Double.isFinite(v);
+        if (speedLoop) {
+          topSpeed[i] = Math.max(topSpeed[i], Math.abs(sp));
+        }
+        // A shot, not an idle: well up toward the fastest asked, and judged only below the speed (a
+        // flywheel slowing to a lower one coasts down, and that is no fault).
+        boolean asked = judge && speedLoop && sp != 0 && Math.abs(sp) >= IDLE_FRACTION * topSpeed[i];
+        double share = asked ? v / sp : Double.NaN;
+        raise(slowFlags[i], nowS, asked && share < 1 - SLOW_FRACTION, share, sp);
+        continue;
+      }
+      double p = at(in.sysPos, i);
+      double lo = at(in.sysMin, i);
+      double hi = at(in.sysMax, i);
+      double range = hi - lo;
+      boolean limits = Double.isFinite(range) && range > 0;
+      double s = at(in.sysFbPos, i);
+      double k = limits ? learn(i, p, s, range) : Double.NaN;
+      // Standing still: it hasn't moved a STILL_FRACTION step since the last one it did.
+      boolean still = Double.isFinite(p) && Math.abs(p - anchorP[i]) <= STILL_FRACTION * range;
+      if (!still) {
+        anchorP[i] = p;
+      }
+      // How far its target is from where it is, in its own units, as a share of its range.
+      double off = loop == POSITION && Double.isFinite(k) && k != 0 && Double.isFinite(sp)
+          && Double.isFinite(s) ? (sp - s) / k / range : Double.NaN;
+      raise(offFlags[i], nowS, judge && on && still && Math.abs(off) > OFF_FRACTION, off, 0);
+      double past = !(Double.isFinite(p) && limits) ? 0 : p > hi ? (p - hi) / range : p < lo ? (p - lo) / range : 0;
+      raise(pastFlags[i], nowS, judge && at(in.sysHomed, i) == 1 && Math.abs(past) > PAST_FRACTION, past, 0);
+    }
+  }
+
+  /**
+   * A mechanism's SPARK units per unit of its own position, NaN until it has moved
+   * {@link #LEARN_FRACTION} of its range: the least-squares slope of each loop's change in the
+   * SPARK's reading against its change in position. Whatever gearing and units sit between them,
+   * the two move together (1 when the code reads that same encoder). Loops it barely moves are left
+   * out, and so is a jump of a quarter of its range in one loop: a re-zeroed or wrapping encoder.
+   */
+  private double learn(int i, double p, double s, double range) {
+    if (Double.isFinite(p) && Double.isFinite(s) && Double.isFinite(lastP[i]) && Double.isFinite(lastS[i])) {
+      double dp = p - lastP[i];
+      double ds = s - lastS[i];
+      double step = Math.abs(dp);
+      if (step >= LEARN_STEP * range && step < 0.25 * range) {
+        sumPs[i] += dp * ds;
+        sumPp[i] += dp * dp;
+        moved[i] += step;
+      }
+    }
+    lastP[i] = p;
+    lastS[i] = s;
+    return moved[i] >= LEARN_FRACTION * range && sumPp[i] > 0 ? sumPs[i] / sumPp[i] : Double.NaN;
   }
 
   private static boolean plausible(double c) {

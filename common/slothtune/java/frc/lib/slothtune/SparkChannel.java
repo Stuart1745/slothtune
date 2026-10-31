@@ -211,6 +211,11 @@ public final class SparkChannel implements MotorGuard.MotorChannel {
     return b.toString();
   }
 
+  /** The channel the motor guard reads this SPARK through; null when it watches no such SPARK. */
+  static SparkChannel of(SparkBase spark) {
+    return spark == null ? null : BY_SPARK.get(spark);
+  }
+
   /**
    * A setting changed live on this SPARK (the Tune or Systems tab): recorded on its settings and
    * listed as live, so the laptop shows what it runs now, not only what it started with. Pairs of

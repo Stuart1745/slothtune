@@ -690,6 +690,57 @@ SYMPTOMS = [
                   {"type": "run", "test": "drive_ff", "env": BLOCKS}),
         ],
     },
+    # The robot's mechanism checks (ModuleWatch) point here: each compares a SPARK's setpoint
+    # with its own encoder, and Robot Health and the Live tab name the mechanism.
+    {
+        "id": "mechanism_off",
+        "title": "An arm, elevator or shooter doesn't get where it's told",
+        "looks_like": "An arm or elevator stops short of its target, a shooter never gets up to speed, or a "
+                      "mechanism ends up past its limits; Robot Health or the Live tab names it.",
+        "checks": [
+            # Each flag sits on the question it answers: Troubleshoot marks that one "no" while it shows.
+            check("Is it homed this boot, or does it read an absolute encoder? (A shooter or roller: yes.)",
+                  "A relative encoder starts at wherever the mechanism was at power-on. The Systems tab offers "
+                  "Home it until its limits line up this boot.",
+                  DISABLED,
+                  "It started somewhere else (a battery swap with the arm resting up), so its targets and "
+                  "limits sit in the wrong place.",
+                  "Home it from the Systems tab, start the robot with it resting at its home, or read an "
+                  "absolute encoder (a REV Through Bore)."),
+            check("Robot disabled and in coast, does it move freely by hand through all its travel?",
+                  "Feel for a tight spot: a rubbing belt, a bent shaft, a cable caught in it.",
+                  DISABLED,
+                  "Something blocks or drags it: the motor works against that, not the job.",
+                  "Free the binding, then try it again."),
+            check("Does its belt or chain stay tight, with its pulleys and sprockets fast on their shafts?",
+                  "Mark a pulley and its shaft with a paint pen: after a few moves the marks still line up. "
+                  "Past its limits once homed means it lost its place.",
+                  DISABLED,
+                  "A belt or chain that skips, or a pulley slipping on its shaft, loses the mechanism's place: "
+                  "it then stops off its target, or runs past the limits it was given.",
+                  "Tension the belt or chain and tighten the set screws or clamping hubs. Then home it, or set "
+                  "its limits by hand again (Systems tab).",
+                  None,
+                  {"monitor": ["system_past_limit"]}),
+            check("On a charged battery, does a shooter or roller reach its speed? (An arm or elevator: yes.)",
+                  "Systems tab: its speed against its goal, with the battery at 12.5 V or more at rest.",
+                  BLOCKS,
+                  "More speed than the motor can give, or a weak battery: its loop runs out of volts.",
+                  "Ask for a speed it reaches with volts to spare, or gear it for less speed. Check the battery "
+                  "(Batteries).",
+                  None,
+                  {"monitor": ["system_below_speed"]}),
+            check("Do its gains hold it there: a kG for an arm or elevator, a kV for a shooter?",
+                  "Systems tab, Test it: a step shows how far short it settles and how long it takes.",
+                  BLOCKS,
+                  "With kP alone an arm or elevator settles short, where gravity balances the push, and a "
+                  "shooter runs under its speed.",
+                  "Run the Systems tab's tests (or Auto-tune) and save the gains they find: kG for an arm "
+                  "or elevator, kV for a shooter.",
+                  None,
+                  {"monitor": ["system_off_target"]}),
+        ],
+    },
     {
         "id": "pod_drifts",
         "title": "Lines up at boot, gets worse during a match",
@@ -857,6 +908,7 @@ SYMPTOMS = [
     },
 ]
 
+
 BY_ID = {s["id"]: s for s in SYMPTOMS}
 
 
@@ -910,6 +962,7 @@ GROUPS = {
     "no_robot_code": (["connect"], ["controller"]),
     "comms_drops": (["connect", "power"], ["network", "power"]),
     "after_event": (["connect"], ["network"]),
+    "mechanism_off": (["weak", "accuracy"], ["mechanisms", "settings"]),
 }
 
 

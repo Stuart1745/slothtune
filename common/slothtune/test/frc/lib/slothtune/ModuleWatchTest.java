@@ -371,6 +371,179 @@ class ModuleWatchTest {
     assertNull(alerts.showing.get("watch/frontleft/AbsoluteReadIssue"), "not a line per module as well");
   }
 
+  // ------------------------------------------------------------------ the mechanism checks
+
+  /**
+   * An arm (degrees, limits 0 to 90, homed) and a shooter on the four-module robot. The arm's SPARK
+   * reads a quarter rotation per degree from 3 rotations: other units than the code's, as on a robot
+   * whose code reads a through-bore on the arm and whose SPARK reads its motor.
+   */
+  private void mechanisms() {
+    w4.bindSystems(new String[] {"Arm", "Shooter"}, new boolean[] {true, false});
+    in.sysPos = new double[2];
+    in.sysMin = new double[] {0, Double.NaN};
+    in.sysMax = new double[] {90, Double.NaN};
+    in.sysHomed = new double[] {1, 0};
+    in.sysLoop = new int[] {ModuleWatch.POSITION, ModuleWatch.SPEED};
+    in.sysSp = new double[2];
+    in.sysFbPos = new double[2];
+    in.sysFbVel = new double[2];
+  }
+
+  private void arm(double deg, double targetDeg) {
+    in.sysPos[0] = deg;
+    in.sysFbPos[0] = 3 + 0.25 * deg;
+    in.sysSp[0] = 3 + 0.25 * targetDeg;
+  }
+
+  private void shooter(double rpm, double setRpm) {
+    in.sysFbVel[1] = rpm;
+    in.sysSp[1] = setRpm;
+  }
+
+  private ModuleWatch.Flag sys(String name, Rule r) {
+    return w4.flags().stream().filter(f -> f.module.equals(name) && f.rule == r).findFirst().orElseThrow();
+  }
+
+  /** Moves the arm at a steady rate toward its target, stopping there or at {@code stuckAt}. */
+  private void swing(double seconds, double[] at, double degPerS, double target, double stuckAt) {
+    step(seconds, () -> {
+      at[0] = Math.min(Math.min(target, stuckAt), at[0] + degPerS * 0.02);
+      arm(at[0], target);
+    });
+  }
+
+  @Test
+  void anArmStoppedOffItsTargetOnceItsSparksUnitsAreKnown() {
+    mechanisms();
+    double[] at = {0};
+    arm(0, 60);
+    step(3.0);
+    assertEquals(0, sys("Arm", Rule.OFF_TARGET).count, "never moved: its SPARK's units aren't known yet");
+    // Up at 60 degrees a second toward 60, stuck at 50: its SPARK says 2.5 rotations short.
+    swing(0.9, at, 60, 60, 50);
+    swing(0.9, at, 60, 60, 50);
+    ModuleWatch.Flag f = sys("Arm", Rule.OFF_TARGET);
+    assertFalse(f.active, "held for a second first");
+    swing(0.3, at, 60, 60, 50);
+    assertTrue(f.active);
+    assertEquals(1, f.count);
+    assertEquals("11% of its range below its target", f.detail());
+    // Freed, it reaches its target and the flag clears; nothing else was said about it.
+    swing(2.0, at, 60, 60, 99);
+    assertFalse(f.active);
+    assertEquals(0, sys("Arm", Rule.PAST_LIMIT).count);
+  }
+
+  @Test
+  void anArmOnASlowProfileIsStillOnItsWay() {
+    mechanisms();
+    double[] at = {0};
+    swing(0.5, at, 60, 30, 99);
+    // Three degrees a second toward 60: a slow MAXMotion profile, moving, not stuck.
+    swing(5.0, at, 3, 60, 99);
+    assertEquals(0, sys("Arm", Rule.OFF_TARGET).count);
+    // A degree a second is barely moving: stuck in all but name.
+    swing(2.0, at, 1, 60, 99);
+    assertEquals(1, sys("Arm", Rule.OFF_TARGET).count);
+  }
+
+  @Test
+  void anArmOutsideAPositionLoopOrDisabledIsNotJudged() {
+    mechanisms();
+    double[] at = {0};
+    swing(1.0, at, 60, 60, 50);
+    in.sysLoop[0] = ModuleWatch.OPEN;
+    step(3.0);
+    assertEquals(0, sys("Arm", Rule.OFF_TARGET).count, "driven by duty cycle: there is no target");
+    in.sysLoop[0] = ModuleWatch.POSITION;
+    in.enabled = false;
+    step(3.0);
+    assertEquals(0, sys("Arm", Rule.OFF_TARGET).count, "disabled, nothing drives it");
+  }
+
+  @Test
+  void aShooterUnderItsSetSpeedButNotSpinningUpIdlingOrSlowingDown() {
+    mechanisms();
+    double[] rpm = {0};
+    step(1.5, () -> {
+      rpm[0] = Math.min(3000, rpm[0] + 40);
+      shooter(rpm[0], 3000);
+    });
+    step(1.0, () -> shooter(3000, 3000));
+    ModuleWatch.Flag f = sys("Shooter", Rule.BELOW_SPEED);
+    assertEquals(0, f.count, "spinning up for a second and a half is on its way");
+    shooter(2500, 3000);
+    step(1.9);
+    assertFalse(f.active, "held for two seconds first");
+    step(0.2);
+    assertTrue(f.active);
+    assertEquals("at 83% of its set speed", f.detail());
+    shooter(0, 300);
+    step(3.0);
+    assertFalse(f.active, "an idle a tenth of the top speed is not a shot");
+    shooter(2400, 1500);
+    step(3.0);
+    shooter(0, 3000);
+    in.sysLoop[1] = ModuleWatch.OPEN;
+    step(3.0);
+    assertEquals(1, f.count, "coasting down to a lower speed, and duty cycle, are no fault");
+    assertTrue(shown("watch/Shooter/BelowSpeed").startsWith("kWarning: Shooter: not reaching its set speed, once"),
+        alerts.showing.toString());
+  }
+
+  @Test
+  void pastItsSavedLimitsOnlyWhenItsPositionLinesUpWithThem() {
+    mechanisms();
+    in.sysLoop[0] = ModuleWatch.OPEN;
+    in.sysHomed[0] = 0;
+    arm(100, 100);
+    step(1.0);
+    ModuleWatch.Flag f = sys("Arm", Rule.PAST_LIMIT);
+    assertEquals(0, f.count, "not homed this boot: its saved limits may sit anywhere");
+    in.sysHomed[0] = 1;
+    arm(92, 92);
+    step(1.0);
+    assertEquals(0, f.count, "2% past is a reading's wobble");
+    arm(-10, -10);
+    step(0.2);
+    assertFalse(f.active);
+    step(0.2);
+    assertTrue(f.active);
+    assertEquals("11% of its range past its low end", f.detail());
+    assertTrue(shown("watch/Arm/PastLimit").contains("Arm: past its saved limits now"), alerts.showing.toString());
+  }
+
+  @Test
+  void aTestRestsTheMechanismChecks() {
+    mechanisms();
+    double[] at = {0};
+    swing(1.0, at, 60, 60, 99);
+    in.testing = true;
+    arm(-20, 60);
+    shooter(1000, 3000);
+    step(5.0);
+    assertTrue(w4.flags().stream().filter(f -> f.rule.scope == ModuleWatch.Scope.SYSTEM).noneMatch(f -> f.count > 0),
+        "a test moves mechanisms on purpose, and finding limits moves one past its old ones");
+  }
+
+  @Test
+  void aMechanismRegisteringLaterKeepsTheOthersCounts() {
+    mechanisms();
+    shooter(3000, 3000);
+    step(0.5);
+    shooter(1000, 3000);
+    step(2.5);
+    int layout = w4.layout();
+    w4.bindSystems(new String[] {"Arm", "Shooter", "Intake"}, new boolean[] {true, false, false});
+    assertEquals(1, sys("Shooter", Rule.BELOW_SPEED).count);
+    assertEquals(0, sys("Intake", Rule.BELOW_SPEED).count);
+    assertTrue(w4.layout() > layout, "the laptop is sent the names again");
+    assertEquals(3, w4.systemCount());
+    assertTrue(w4.flags().stream().noneMatch(f -> f.module.equals("Shooter") && f.rule == Rule.OFF_TARGET),
+        "a shooter has no position target");
+  }
+
   @Test
   void theLaptopReadsEveryCheckOverNetworkTables() {
     NetworkTableInstance nt = NetworkTableInstance.create();
@@ -380,6 +553,8 @@ class ModuleWatchTest {
       double[] now = {100};
       SlothTune tune = new SlothTune(io, nt, ds, () -> now[0], "test robot", SlothTuneConfig.parse("{}"), false,
           new SlothTuneHarnessTest.Ownership(), true);
+      tune.system("Arm", TunableSystem.Kind.PIVOT);
+      tune.system("Shooter", TunableSystem.Kind.FLYWHEEL);
       io.bus = 7.0;
       for (int i = 0; i < 25; i++) {
         io.step(0.02);
@@ -400,6 +575,7 @@ class ModuleWatchTest {
       assertEquals(1, values[battery * ModuleWatch.STRIDE + 1], "one episode");
       assertEquals(7.0, values[battery * ModuleWatch.STRIDE + 3], 1e-9);
       assertTrue(Arrays.asList(who).contains("frontleft steer"), "the guard's swerve motors are compared too");
+      assertTrue(Arrays.asList(who).contains("Arm") && Arrays.asList(who).contains("Shooter"), "and the mechanisms");
     } finally {
       nt.close();
     }
@@ -416,6 +592,7 @@ class ModuleWatchTest {
     List<MotorGuard.Motor> list = motors(" drive", 62, 44, 45, 43);
     list.addAll(motors(" steer", 40, 41, 39, 40));
     w4.bindMotors(list);
+    mechanisms();
     in.onField = true;
     in.faults[3] = "drive CAN fault";
     in.gyroCalibrating = true;
@@ -447,6 +624,9 @@ class ModuleWatchTest {
     for (int m = 0; m < 4; m++) {
       in.pos[m] += 0.02 * (m == 2 ? 0.92 : 1);
     }
+    // The arm swings and sticks, the shooter sags and recovers: every mechanism check at work.
+    arm((i / 3) % 100 < 60 ? (i / 3) % 100 : 50, 60);
+    shooter((i / 120) % 2 == 0 ? 3000 : 2400, 3000);
     w4.update(t, in);
   }
 }

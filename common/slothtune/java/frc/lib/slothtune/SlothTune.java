@@ -161,6 +161,11 @@ public final class SlothTune {
   private final List<String> drivetrainMotors = new ArrayList<>();
   private final List<Sensors.Registered> sensors = new ArrayList<>();
   private final List<TunableSystem> systems = new ArrayList<>();
+  /** Bumped as a mechanism registers, so the watch is given the new list. */
+  private int systemsVersion;
+  private int watchedSystems = -1;
+  /** Each watched mechanism's SPARK as the motor guard reads it: its closed loop's own sensor. */
+  private SparkChannel[] watchChannels = new SparkChannel[0];
   private final List<CurrentSensor> currentSensors = new ArrayList<>();
   private final List<HoldCurrent> holds = new ArrayList<>();
   private StringArrayPublisher pieceNames;
@@ -558,6 +563,7 @@ public final class SlothTune {
       s.maxAccel = lim[3];
     }
     systems.add(s);
+    systemsVersion++;
     return s;
   }
 
@@ -610,6 +616,90 @@ public final class SlothTune {
     holds.removeIf(x -> x.motorName.equals(motorName));
     holds.add(h);
     return h;
+  }
+
+  /** The mechanisms for the watch, and the arrays their readings go into each loop. */
+  private void bindWatchSystems() {
+    int k = systems.size();
+    String[] names = new String[k];
+    boolean[] moves = new boolean[k];
+    for (int i = 0; i < k; i++) {
+      names[i] = systems.get(i).name;
+      moves[i] = systems.get(i).kind.positional;
+    }
+    watch.bindSystems(names, moves);
+    ModuleWatch.Inputs in = watchIn;
+    in.sysPos = new double[k];
+    in.sysMin = new double[k];
+    in.sysMax = new double[k];
+    in.sysHomed = new double[k];
+    in.sysLoop = new int[k];
+    in.sysSp = new double[k];
+    in.sysFbPos = new double[k];
+    in.sysFbVel = new double[k];
+    watchChannels = new SparkChannel[k];
+  }
+
+  /**
+   * Each mechanism's readings for the watch. A SPARK's setpoint is asked for only while its code runs
+   * a closed loop on it (REVLib reads it from the SPARK; the mode is the last one the code set).
+   */
+  private void watchSystems(ModuleWatch.Inputs in) {
+    for (int i = 0; i < in.sysPos.length && i < systems.size(); i++) {
+      TunableSystem s = systems.get(i);
+      in.sysPos[i] = read(s.position);
+      in.sysMin[i] = s.min;
+      in.sysMax[i] = s.max;
+      in.sysHomed[i] = s.homed ? 1 : 0;
+      in.sysLoop[i] = ModuleWatch.OPEN;
+      in.sysSp[i] = Double.NaN;
+      in.sysFbPos[i] = Double.NaN;
+      in.sysFbVel[i] = Double.NaN;
+      if (s.spark == null) {
+        continue;
+      }
+      if (watchChannels[i] == null) {
+        watchChannels[i] = SparkChannel.of(s.spark);
+      }
+      SparkChannel ch = watchChannels[i];
+      try {
+        var cl = s.spark.getClosedLoopController();
+        int loop = loopOf(cl.getControlType());
+        if (loop != ModuleWatch.OPEN && ch != null) {
+          in.sysLoop[i] = loop;
+          in.sysSp[i] = cl.getSetpoint();
+          in.sysFbPos[i] = ch.feedbackPosition();
+          in.sysFbVel[i] = ch.feedbackVelocity();
+        }
+      } catch (RuntimeException e) {
+        // It won't say: nothing about its loop is judged this time.
+      }
+    }
+  }
+
+  /** What a SPARK's control type is to the watch: a position loop, a speed loop, or neither. */
+  static int loopOf(com.revrobotics.spark.SparkBase.ControlType t) {
+    if (t == null) {
+      return ModuleWatch.OPEN;
+    }
+    switch (t) {
+      case kPosition:
+      case kMAXMotionPositionControl:
+        return ModuleWatch.POSITION;
+      case kVelocity:
+      case kMAXMotionVelocityControl:
+        return ModuleWatch.SPEED;
+      default:
+        return ModuleWatch.OPEN;
+    }
+  }
+
+  private static double read(java.util.function.DoubleSupplier s) {
+    try {
+      return s.getAsDouble();
+    } catch (RuntimeException e) {
+      return Double.NaN;
+    }
   }
 
   /** The game-piece sensors and holds on NetworkTables, for the Systems tab. */
@@ -1888,7 +1978,12 @@ public final class SlothTune {
     if (guard.motorCount() != watch.motorCount()) {
       watch.bindMotors(guard.motors());
     }
+    if (watchedSystems != systemsVersion) {
+      watchedSystems = systemsVersion;
+      bindWatchSystems();
+    }
     ModuleWatch.Inputs in = watchIn;
+    watchSystems(in);
     in.enabled = signals.enabled();
     // A tuning test makes big steering errors on purpose: it isn't a module going wrong.
     in.testing = state == State.RUNNING || state == State.WAITING;

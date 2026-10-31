@@ -193,6 +193,59 @@ class TheMatchLogWordsEveryCheckTest(unittest.TestCase):
                                    " buzzes or oscillates\".")
         self.assertIn("steering more than 10", texts[1])
 
+    def test_a_mechanism_check_names_the_mechanism_and_its_problem(self):
+        rep = logsummary.summarize({self.W + "Shooter/BelowSpeed": [(1.0, 0), (40.0, 1)]})
+        texts = [e["text"] for e in rep["events"] if e["text"].startswith("Shooter")]
+        self.assertEqual(texts, ["Shooter: not reaching its set speed. Troubleshoot: \"An arm, elevator or shooter"
+                                 " doesn't get where it's told\"."])
+
+    def test_mechanisms_are_never_modules_at_once(self):
+        series = {self.W + f"{m}/BelowSpeed": [(1.0, 0), (10.0 + 0.1 * i, 1)]
+                  for i, m in enumerate(("Shooter", "Feeder", "Intake"))}
+        texts = [e["text"] for e in logsummary.summarize(series)["events"] if "set speed" in e["text"]]
+        self.assertEqual(len(texts), 3, texts)
+        self.assertFalse(any("modules" in t for t in texts), texts)
+
+
+class TheMechanismChecksTest(unittest.TestCase):
+    """Decision 103: a pivot or elevator stopped off its target, a flywheel or roller under its set
+    speed, a mechanism past its saved limits. Only the robot sees a SPARK's setpoint, so only it
+    judges them; the laptop shows its flags and Troubleshoot explains them."""
+
+    def test_only_the_robot_judges_them(self):
+        self.assertEqual(monitor.ROBOT_ONLY, {"system_off_target", "system_below_speed", "system_past_limit"})
+        self.assertLessEqual(monitor.ROBOT_ONLY, monitor.ON_ROBOT)
+        self.assertTrue(all(monitor.RULES[r][0] == "mechanism_off" for r in monitor.ROBOT_ONLY))
+        src = java_source()
+        for name, value in (("OFF_FRACTION", 0.05), ("STILL_FRACTION", 0.02), ("SLOW_FRACTION", 0.10),
+                            ("PAST_FRACTION", 0.03)):
+            self.assertEqual(float(re.search(rf"static final double {name} = ([\d.]+);", src).group(1)), value, name)
+
+    def test_the_laptop_shows_a_mechanism_flag_in_its_own_words(self):
+        now = [100.0]
+        m = monitor.Monitor(clock=lambda: now[0])
+        live = snap(watch=monitor.robot_checks(
+            ["system_below_speed", "system_off_target", "system_past_limit"], ["Shooter", "Arm", "Arm"],
+            [1, 1, 48.0, 2500 / 3000, 3000, 1, 2, 47.0, 0.111, 0, 0, 0, float("nan"), float("nan"), float("nan")]))
+        flags = {f["rule"]: f for f in m.update(live, NAMES, "BLOCKS")}
+        self.assertEqual(set(flags), {"system_below_speed", "system_off_target"})
+        f = flags["system_below_speed"]
+        self.assertEqual((f["module"], f["text"], f["detail"], f["symptom"]),
+                         ("Shooter", "Shooter is not reaching its set speed.", "at 83% of its set speed", "mechanism_off"))
+        self.assertEqual(flags["system_off_target"]["text"], "Arm is stopped, but not where it is told to go.")
+        self.assertEqual(flags["system_off_target"]["detail"], "11% of its range below its target")
+        self.assertEqual(monitor.detail("system_past_limit", -0.111), "11% of its range past its low end")
+
+    def test_troubleshoot_marks_the_question_each_flag_answers(self):
+        from slothtune import diagnose as D
+        checks = D.evaluate("mechanism_off", monitor_flags=[{"rule": "system_off_target"}])["checks"]
+        marked = [c["q"] for c in checks if c.get("auto_answer") == "no"]
+        self.assertEqual(len(marked), 1)
+        self.assertTrue(marked[0].startswith("Do its gains hold it there"), "stopped off target: soft gains, most often")
+        self.assertFalse(checks[1].get("auto_answer"), "never 'it binds' on that flag alone")
+        past = D.evaluate("mechanism_off", monitor_flags=[{"rule": "system_past_limit"}])["checks"]
+        self.assertTrue([c for c in past if c.get("auto_answer")][0]["q"].startswith("Does its belt or chain"))
+
 
 if __name__ == "__main__":
     unittest.main()

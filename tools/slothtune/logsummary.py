@@ -264,7 +264,9 @@ def summarize(series, wiring_map=None):
         together = [j for j in range(i, len(starts)) if j not in told and starts[j][1] == rule
                     and starts[j][0] - t <= 1.0]
         mods = sorted({starts[j][2] for j in together})
-        if len(mods) >= 3 and 2 * len(mods) > len(watched[rule]):
+        # Modules share a battery and a bus; mechanisms are each their own (and not modules).
+        swerve = not monitor.ROBOT_LOG_NAMES.get(rule, "").startswith("system_")
+        if swerve and len(mods) >= 3 and 2 * len(mods) > len(watched[rule]):
             told.update(together)
             ev(t, "warn", f"{len(mods)} modules at once ({', '.join(mods)}): {what}. Look first at what they"
                f" share: pushing or being pushed, the battery, the CAN bus.{look}", None,

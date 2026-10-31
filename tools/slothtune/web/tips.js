@@ -521,6 +521,7 @@ const TIPS = {
   "trouble.sym.gear_ratio": ["Checks the hand-check ratio, each module's distance, and a taped straight line.", "Our files give all four modules one ratio (physicalproperties.json), but a module's own file can override it; a different pinion fights the others.", "gear_ratio"],
   "trouble.sym.motor_hot": ["Checks current limits, drag, stalls, then whether the motor is too small.", "Heat grows with current squared, so a high limit cooks a motor fast.", "heat_estimate"],
   "trouble.sym.motor_dead": ["Checks faults, current flow, a hand spin, and kV over time.", "Output with no current means a broken wire; a falling kV means heat-weakened magnets.", "kV"],
+  "trouble.sym.mechanism_off": ["Checks homing, drag, a skipping belt, the battery, then the gains.", "Robot Health names the mechanism; with kP alone an arm settles short of its target.", "kG"],
   "trouble.sym.pod_drifts": ["Checks the motor encoder against the absolute encoder, then the pinion.", "The loop trusts the motor encoder, which can slip away from the true angle.", "encoder_sync"],
   "trouble.back": ["Back to the full list of problems.", "Your answers on this one are cleared.", null],
   "trouble.where": ["Where the robot must be to answer this question.", "Checks with the robot disabled come first, because nothing can move.", "environment"],

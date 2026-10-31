@@ -11,7 +11,8 @@ troubleshooter checks for (see :mod:`diagnose`).
 The robot runs most of these rules itself, every loop, matches included, with the same thresholds,
 hold times and words (``ModuleWatch.java``); see :data:`ON_ROBOT`. When its snapshot carries the
 robot's flags, the laptop shows those for those rules and judges only the rest, so no rule is
-reported twice.
+reported twice. The mechanism checks (``system_*``) only the robot can judge: they compare each
+SPARK's own setpoint with its own encoder, which the laptop never sees (:data:`ROBOT_ONLY`).
 """
 
 from __future__ import annotations
@@ -43,6 +44,9 @@ RULES = {
     "motor_hotter_than_siblings": ("motor_hot", "runs much hotter than the matching motors on the"
                                                 " other modules: binding, a dragging bearing or a"
                                                 " failing motor"),
+    "system_off_target": ("mechanism_off", "is stopped, but not where it is told to go"),
+    "system_below_speed": ("mechanism_off", "is not reaching its set speed"),
+    "system_past_limit": ("mechanism_off", "is past its saved limits"),
 }
 
 # How long each rule's condition must hold before it fires, seconds. The robot's copies use the
@@ -52,6 +56,7 @@ HOLD_S = {
     "absolute_read_issue": 0.2, "drive_backwards": 0.3, "drive_lagging": 1.0, "stall": 0.4,
     "hot": 2.0, "faults": 0.0, "low_battery": 0.25, "gyro_problem": 0.5, "drive_ratio_mismatch": 0.0,
     "motor_hot": 0.0, "motor_failing": 0.0, "motor_hotter_than_siblings": 5.0,
+    "system_off_target": 1.0, "system_below_speed": 2.0, "system_past_limit": 0.3,
 }
 
 # The rules the robot judges itself every loop, so they watch matches and need no laptop, and
@@ -62,6 +67,8 @@ ON_ROBOT = frozenset(RULES) - {"motor_hot", "motor_failing"}
 # second robot-side copy would show each twice. Every rule also stays here for robot code from
 # before ModuleWatch published its flags, so an older robot is watched as before.
 LAPTOP_ONLY = frozenset(RULES) - ON_ROBOT
+# The mechanism checks: a SPARK's setpoint never reaches the laptop, so only the robot judges them.
+ROBOT_ONLY = frozenset(r for r in RULES if r.startswith("system_"))
 
 # The robot's names for its checks in a match log (RealOutputs/SlothTune/Watch/<who>/<name>).
 ROBOT_LOG_NAMES = {
@@ -70,6 +77,7 @@ ROBOT_LOG_NAMES = {
     "Backwards": "drive_backwards", "DriveLagging": "drive_lagging", "Stall": "stall", "Hot": "hot",
     "Faults": "faults", "DriveRatioMismatch": "drive_ratio_mismatch", "LowBattery": "low_battery",
     "GyroProblem": "gyro_problem", "HotterThanSiblings": "motor_hotter_than_siblings",
+    "OffTarget": "system_off_target", "BelowSpeed": "system_below_speed", "PastLimit": "system_past_limit",
 }
 
 # Numbers per check in contract.WATCH_VALUES: active, episodes, since (robot s), two readings.
@@ -110,14 +118,22 @@ def detail(rule, a=NAN, b=NAN):
         return f"{(a - 1) * 100:+.1f}% over {U.inches(b):.0f} in"
     if rule == "motor_hotter_than_siblings":
         return f"{a:.0f} °C vs {b:.0f} °C"
+    if rule == "system_off_target":
+        return f"{abs(a) * 100:.0f}% of its range {'below' if a > 0 else 'above'} its target" if A.finite(a) else ""
+    if rule == "system_below_speed":
+        return f"at {a * 100:.0f}% of its set speed" if A.finite(a) else ""
+    if rule == "system_past_limit":
+        return f"{abs(a) * 100:.0f}% of its range past its {'high' if a > 0 else 'low'} end" if A.finite(a) else ""
     return ""
 
 
 def sentence(rule, module):
-    """The flag's sentence for a student: a module's, a motor's, or the whole robot's."""
+    """The flag's sentence for a student: a module's, a motor's, a mechanism's, or the whole robot's."""
     text = RULES[rule][1]
     if rule.startswith("motor_"):
         return f"{module} motor {text}."
+    if rule.startswith("system_"):
+        return f"{module} {text}."
     who = f"Module {module}" if module is not None else "The robot"
     return f"{who}: {text}."
 
