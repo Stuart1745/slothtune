@@ -37,6 +37,17 @@
               <button class="btn" id="cg-tape" data-tip="cal.compare">Compare with the files</button>
             </div>
             <div id="cg-tape-out"></div>
+            <details class="cg-each" id="cg-each-box"><summary class="small" data-tip="cal.each">Each module on its own: a frame that isn't even</summary>
+              <p class="small">The frame's outside size (no bumpers), then for each wheel two short readings from its axle center: to the nearest front or back edge, and to the nearest left or right edge. On MAXSwerve corner modules each is about 1.75 in.</p>
+              <div class="row" style="flex-wrap:wrap">
+                <label class="small" data-tip="cal.frame-l">Frame front to back (in) <input type="number" id="cg-fl" step="0.125" min="12" max="40" style="width:6em"></label>
+                <label class="small" data-tip="cal.frame-w">Side to side (in) <input type="number" id="cg-fw" step="0.125" min="12" max="40" style="width:6em"></label></div>
+              <table class="t small" style="width:auto"><thead><tr><th>Module</th><th data-tip="cal.edge-fb" data-quiet>To the front or back edge (in)</th><th data-tip="cal.edge-lr" data-quiet>To the left or right edge (in)</th></tr></thead>
+                <tbody>${App.modules().map(n => `<tr><td>${esc(n)}</td><td><input type="number" step="0.0625" min="0" max="20" style="width:6em" data-edge-fb="${esc(n)}" data-tip="cal.edge-fb" data-quiet aria-label="${esc(n)}: to the front or back edge, inches"></td>
+                  <td><input type="number" step="0.0625" min="0" max="20" style="width:6em" data-edge-lr="${esc(n)}" data-tip="cal.edge-lr" data-quiet aria-label="${esc(n)}: to the left or right edge, inches"></td></tr>`).join("")}</tbody></table>
+              <div class="row"><button class="btn" id="cg-each" data-tip="cal.compare-each">Compare with the files</button></div>
+              <div id="cg-each-out"></div>
+            </details>
             ${HowTo.nextLine("positions")}
           </div>
         </div>
@@ -268,22 +279,44 @@
   }
 
   // ---------------------------------------------------------------- tape
-  $("#cg-tape", root).onclick = async () => {
-    const out = $("#cg-tape-out", root);
-    const r = await App.api("/api/geometry/tape", { wheelbase_in: $("#cg-wb", root).value, track_in: $("#cg-tw", root).value });
-    if (!r.ok) { out.innerHTML = `<p class="hint">${esc(r.error)}</p>`; return; }
+  // A tape's answer, either way it was measured: the table, the findings, and Save.
+  function showTape(out, r, saveId) {
     out.innerHTML = (r.rows.length ? `<div class="tblwrap"><table class="t" style="width:auto"><thead><tr><th>Module</th><th data-tip="cal.tape-now" data-quiet>Front / left now (in)</th><th data-tip="cal.tape-new" data-quiet>From the tape (in)</th><th></th></tr></thead><tbody>
         ${r.rows.map(x => `<tr><td>${esc(x.name)}</td><td class="num mono">${fmt(x.front, 3)} / ${fmt(x.left, 3)}</td>
           <td class="num mono">${fmt(x.new_front, 3)} / ${fmt(x.new_left, 3)}</td>
           <td>${x.change ? `<span class="chip warn">moves ${fmt(x.moved_in, 2)} in</span>` : `<span class="chip good">matches</span>`}</td></tr>`).join("")}
-      </tbody></table></div>` : "") + findings(r.findings) + saveButton("cg-tape-save", r.edits);
-    const b = $("#cg-tape-save", out);
+      </tbody></table></div>` : "") + findings(r.findings) + saveButton(saveId, r.edits);
+    const b = $("#" + saveId, out);
     if (b) b.onclick = async () => {
       if (await App.previewAndSave({ kind: "edits", edits: r.edits }, "Module positions from the tape")) HowTo.mark("calibrate", "cal_positions", true, "Saved: redeploy.");
     };
     if (r.rows.length && r.rows.every(x => !x.change)) HowTo.mark("calibrate", "cal_positions", true, "Matches the files.");
+  }
+  $("#cg-tape", root).onclick = async () => {
+    const out = $("#cg-tape-out", root);
+    const r = await App.api("/api/geometry/tape", { wheelbase_in: $("#cg-wb", root).value, track_in: $("#cg-tw", root).value });
+    if (!r.ok) { out.innerHTML = `<p class="hint">${esc(r.error)}</p>`; return; }
+    showTape(out, r, "cg-tape-save");
     try { localStorage.setItem("slothtune.tape", JSON.stringify({ wb: $("#cg-wb", root).value, tw: $("#cg-tw", root).value })); } catch (e) { /* storage blocked */ }
   };
+  // Each module on its own: the frame's size and two readings per wheel (geometry.tape_each_module).
+  $("#cg-each", root).onclick = async () => {
+    const out = $("#cg-each-out", root), edges = {};
+    $$("[data-edge-fb]", root).forEach(i => { (edges[i.dataset.edgeFb] = edges[i.dataset.edgeFb] || {}).fb = i.value; });
+    $$("[data-edge-lr]", root).forEach(i => { (edges[i.dataset.edgeLr] = edges[i.dataset.edgeLr] || {}).lr = i.value; });
+    const r = await App.api("/api/geometry/tape", { mode: "each", length_in: $("#cg-fl", root).value, width_in: $("#cg-fw", root).value, edges });
+    if (!r.ok) { out.innerHTML = `<p class="hint">${esc(r.error)}</p>`; return; }
+    showTape(out, r, "cg-each-save");
+    try { localStorage.setItem("slothtune.tape-each", JSON.stringify({ l: $("#cg-fl", root).value, w: $("#cg-fw", root).value, edges })); } catch (e) { /* storage blocked */ }
+  };
+  try {
+    const e = JSON.parse(localStorage.getItem("slothtune.tape-each") || "null");
+    if (e) {
+      $("#cg-fl", root).value = e.l; $("#cg-fw", root).value = e.w;
+      $$("[data-edge-fb]", root).forEach(i => { i.value = ((e.edges || {})[i.dataset.edgeFb] || {}).fb || ""; });
+      $$("[data-edge-lr]", root).forEach(i => { i.value = ((e.edges || {})[i.dataset.edgeLr] || {}).lr || ""; });
+    }
+  } catch (err) { /* storage blocked */ }
   try {
     const t = JSON.parse(localStorage.getItem("slothtune.tape") || "null");
     if (t) { $("#cg-wb", root).value = t.wb; $("#cg-tw", root).value = t.tw; }

@@ -1492,11 +1492,18 @@ def _edit_dicts(edits):
 
 
 def api_geometry_tape(body):
-    """Module locations from a tape-measured wheelbase and track width."""
+    """Module locations from a tape: a wheelbase and track width, or (mode "each") the frame's size
+    and two readings per wheel, for a frame that isn't even."""
     if not S.project:
         return {"ok": False, "error": "Pick a robot project first."}
     try:
-        r = geometry.tape_locations(S.project, float(body.get("wheelbase_in")), float(body.get("track_in")))
+        if body.get("mode") == "each":
+            from . import ratios
+            r = geometry.tape_each_module(S.project, float(body.get("length_in")), float(body.get("width_in")),
+                                          body.get("edges") or {},
+                                          maxswerve=ratios.family(S.project.steer_gear()) == "maxswerve")
+        else:
+            r = geometry.tape_locations(S.project, float(body.get("wheelbase_in")), float(body.get("track_in")))
     except (TypeError, ValueError):
         return {"ok": False, "error": "Type both measurements, in inches."}
     r["edits"] = _edit_dicts(r["edits"])

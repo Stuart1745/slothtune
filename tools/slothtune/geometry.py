@@ -93,6 +93,99 @@ def tape_locations(project, wheelbase_in, track_in):
     return {"rows": rows, "edits": edits, "findings": F, "wheelbase_in": wb, "track_in": tw}
 
 
+# REV: a MAXSwerve wheel's center is 1.75 in from the module's outside edges, so on a module flush
+# with the frame's corner it is 1.75 in from both frame edges (revspecs.MAXSWERVE).
+MAXSWERVE_EDGE_IN = 1.75
+SIDES_DIFFER_IN = 0.25       # the two sides' wheelbases (or tracks) this far apart: a module sits shifted
+OFF_CENTER_IN = 0.25         # the wheels' middle this far off the frame's: the robot spins about the frame's
+
+
+def tape_each_module(project, length_in, width_in, edges, maxswerve=False):
+    """Each module's location from a tape, for a frame that isn't even: ``{"rows", "edits", "findings"}``.
+
+    ``length_in`` and ``width_in`` are the frame's outside size, front to back and side to side;
+    ``edges`` gives, for each module, ``{"fb": in, "lr": in}``: its axle center to the nearest front
+    or back edge, and to the nearest left or right edge. The frame's center is the origin, as the
+    files have it; each module keeps its quadrant (from its name, or the sign configured).
+    """
+    L, W = float(length_in), float(width_in)
+    F = []
+    if not (12 <= L <= 40 and 12 <= W <= 40):
+        return {"rows": [], "edits": [], "findings": [_f(
+            "error", "Those frame sizes don't look like a robot",
+            "Measure the frame's outside, in inches, without bumpers: front to back, then side to side. "
+            "A typical frame is 20 to 30 inches.")]}
+    rows, edits, bad = [], [], []
+    for n in project.module_names():
+        e = (edges or {}).get(n) or {}
+        try:
+            fb, lr = float(e.get("fb")), float(e.get("lr"))
+        except (TypeError, ValueError):
+            bad.append(n)
+            continue
+        if not (0 <= fb < L / 2 and 0 <= lr < W / 2):
+            bad.append(n)
+            continue
+        loc = project.module(n).get("location") or {}
+        f, l = float(loc.get("front", 0)), float(loc.get("left", 0))
+        nf = round(_quadrant(n, f, "front", "back") * (L / 2 - fb), 3)
+        nl = round(_quadrant(n, l, "left", "right") * (W / 2 - lr), 3)
+        moved = math.hypot(nf - f, nl - l)
+        rows.append({"name": n, "front": f, "left": l, "new_front": nf, "new_left": nl, "moved_in": moved,
+                     "change": moved >= LOCATION_EDIT_IN, "fb": fb, "lr": lr})
+        if moved >= LOCATION_EDIT_IN:
+            edits += [(f"modules/{n}.json", ("location", "front"), nf),
+                      (f"modules/{n}.json", ("location", "left"), nl)]
+    if bad:
+        return {"rows": [], "edits": [], "findings": [_f(
+            "error", f"Two readings for every module, please: {', '.join(bad)}",
+            "For each wheel: its axle center to the nearest front or back edge of the frame, and to the "
+            "nearest left or right edge, in inches. Each is less than half the frame.")]}
+    if edits:
+        worst = max(rows, key=lambda r: r["moved_in"])
+        F.append(_f("warn", f"The module files are up to {worst['moved_in']:.2f} in from the tape",
+                    "Odometry turns every rotation of the robot into module speeds using these "
+                    "positions. Wrong ones make the wheels fight each other while turning (scrub), and "
+                    "the robot's turns come out too big or too small."))
+    else:
+        F.append(_f("ok", "The module files match the tape", f"Every module within {LOCATION_EDIT_IN} in."))
+    by = {}
+    for r in rows:
+        by[(r["new_front"] > 0, r["new_left"] > 0)] = r
+    corners = [by.get(k) for k in ((True, True), (True, False), (False, True), (False, False))]
+    if all(corners):
+        fl, fr, bl, br = corners
+        wb_l, wb_r = fl["new_front"] - bl["new_front"], fr["new_front"] - br["new_front"]
+        tw_f, tw_b = fl["new_left"] - fr["new_left"], bl["new_left"] - br["new_left"]
+        if abs(wb_l - wb_r) > SIDES_DIFFER_IN:
+            F.append(_f("warn", f"The left wheels are {abs(wb_l - wb_r):.2f} in {'further apart' if wb_l > wb_r else 'closer together'} than the right",
+                        f"Wheelbase {wb_l:.2f} in on the left, {wb_r:.2f} in on the right: a module sits shifted on "
+                        "the frame, or a reading is off. Measure that side again; the files take each "
+                        "module where it really is either way."))
+        if abs(tw_f - tw_b) > SIDES_DIFFER_IN:
+            F.append(_f("warn", f"The front wheels are {abs(tw_f - tw_b):.2f} in {'further apart' if tw_f > tw_b else 'closer together'} than the back",
+                        f"Track width {tw_f:.2f} in at the front, {tw_b:.2f} in at the back: a module sits shifted, "
+                        "or a reading is off. Measure again; the files take each module where it really is."))
+        cx = (fl["new_front"] + fr["new_front"] + bl["new_front"] + br["new_front"]) / 4
+        cy = (fl["new_left"] + fr["new_left"] + bl["new_left"] + br["new_left"]) / 4
+        if math.hypot(cx, cy) > OFF_CENTER_IN:
+            where = " and ".join(w for w in (f"{abs(cx):.2f} in toward the {'front' if cx > 0 else 'back'}" if abs(cx) > 0.05 else "",
+                                             f"{abs(cy):.2f} in to the {'left' if cy > 0 else 'right'}" if abs(cy) > 0.05 else "") if w)
+            F.append(_f("info", f"The wheels' middle is {where} of the frame's",
+                        "The files measure from the frame's center, so the robot turns about that point and "
+                        "the wheels' middle swings a little as it does. That is fine, and it is where the "
+                        "camera positions and PathPlanner measure from too: keep all three on the frame's center."))
+    if maxswerve:
+        odd = [r for r in rows if max(abs(r["fb"] - MAXSWERVE_EDGE_IN), abs(r["lr"] - MAXSWERVE_EDGE_IN)) > 0.5]
+        if odd:
+            F.append(_f("info", f"{', '.join(r['name'] for r in odd)}: not {MAXSWERVE_EDGE_IN} in from the frame's edges",
+                        f"REV puts a MAXSwerve wheel's center {MAXSWERVE_EDGE_IN} in from the module's outside edges, "
+                        "so a module flush with the frame's corner reads that from both edges. Another number "
+                        "means the module sits inset (fine, measured as it is) or the tape went to the "
+                        "module's edge instead of the wheel's center."))
+    return {"rows": rows, "edits": edits, "findings": F, "length_in": L, "width_in": W}
+
+
 def _module_count(ch):
     return len({k.split(".")[0] for k in ch if k.startswith("m") and k.endswith(".pos")})
 
