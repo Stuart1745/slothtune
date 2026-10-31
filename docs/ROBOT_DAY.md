@@ -17,17 +17,16 @@ itself as much as the robot.
    changes. If `SLOTHTUNE_ROBOT_REPO` is set from an earlier day, clear it so Sloth Tune uses these
    robots: `[Environment]::SetEnvironmentVariable("SLOTHTUNE_ROBOT_REPO", $null, "User")` in
    PowerShell, then open a new terminal (or double-click `Sloth Tune.cmd` in this repo for the app). Install the packages: `py -3.12 -m pip install -r tools/requirements.txt`.
-2. **Black team: set its drive gear ratio to 4.71:1 before deploying.** Its modules are MAXSwerve
-   High (14T pinion), but `Black team/src/main/deploy/swerve/modules/physicalproperties.json` still
-   says 5.50, so the robot drives
-   17% faster than it is told and every speed and distance it reports is short. Open the app
-   (`Sloth Tune.cmd`), **Bring-up**, *The code against the design*: press **Set the code to
-   4.71:1…**, check the one changed line, then **Write files** (or change `"gearRatio": 5.50` to
-   `4.71` by hand). `py -3.12 tools/slothtune design --project "Black team"` then shows no error (until
-   then the session's `config` step fails).
-   Full stick gets about 14% slower, because the code was driving the wheels faster than it
-   thought: `MAX_SPEED` in `Drive.java` is 4.1 m/s (13.5 ft/s); 4.8 (15.7 ft/s) gives back the speed
-   it had.
+2. **Black team's drive gear ratio is 4.71:1** (decision 109, set 10-31 in this repo's copy). Its
+   modules are MAXSwerve High (14T pinion), and
+   `Black team/src/main/deploy/swerve/modules/physicalproperties.json` said 5.50, so the robot drove
+   17% faster than it was told and every speed and distance it reported was short. Check it before
+   deploying: `py -3.12 tools/slothtune design --project "Black team"` shows no error (with one, the
+   session's `config` step fails, and the app's **Bring-up** tab, *The code against the design*,
+   has the button that fixes it).
+   Full stick is about 14% slower than before, because the code was driving the wheels faster than
+   it thought: `MAX_SPEED` in `Drive.java` stays 4.1 m/s (13.5 ft/s) for this first test; 4.8
+   (15.7 ft/s) gives back the speed it had, after it.
 3. **Deploy the robot with this repo's robot library**, robot connected:
    `py -3.12 tools/slothtune robot deploy --project "Black team"`. It runs the robot's own
    `gradlew deploy` with WPILib's JDK, building this repo's robot library (`common/`). That library
