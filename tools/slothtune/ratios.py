@@ -10,8 +10,10 @@ outside reference:
 * **Drive, one module unlike the others:** on the floor the chassis makes every wheel travel the
   same distance, so each module's reported travel is proportional to its real ratio. A module
   reporting 8% less than the others has 8% less reduction - one pinion tooth on a MAXSwerve.
-* **Drive, every module the same and wrong:** only a ground reference finds it: a tape measure or
-  AprilTags in the straight-line test. A scale near a ratio step (8%) is gearing; 1-3% is tread.
+* **Drive, every module the same and wrong:** only a ground reference finds it: the gyro in a spin
+  (each wheel rolls its own circle, so no tape is needed), a tape measure or AprilTags in the
+  straight-line test, or the tape in a wheel-size push. A scale near a ratio step (8%) is gearing;
+  1-3% is tread (:func:`drive_scale_hint`).
 
 On blocks nothing couples the wheels, so blocks runs cannot detect a drive ratio at all.
 """
@@ -45,6 +47,20 @@ def candidates(real_ratio, fam=None, tolerance=0.02):
     scored = sorted(pool, key=lambda nr: abs(nr[1] - real_ratio) / real_ratio)
     return [{"name": n, "ratio": round(r, 4), "off_pct": round(100 * (r - real_ratio) / real_ratio, 2)}
             for n, r in scored if abs(r - real_ratio) / real_ratio <= tolerance][:3]
+
+
+def drive_scale_hint(scale, configured_ratio, steer_ratio=None, tolerance=0.02):
+    """Every module off by the same factor against a ground truth: the known drive ratio that
+    explains it, or None. ``scale`` is the configured ratio over the real one, which is what the
+    ground truth reads over what the drive encoders read (5.50 configured on a real 4.71: 1.17).
+    Under 4% is tread, never gearing; a match must be another ratio than the configured one."""
+    if not configured_ratio or not scale or not scale > 0 or abs(scale - 1) < 0.04:
+        return None
+    real = configured_ratio / scale
+    c = candidates(real, family(steer_ratio), tolerance)
+    if not c or abs(c[0]["ratio"] - configured_ratio) / configured_ratio <= 0.02:
+        return None
+    return dict(c[0], real=round(real, 3), configured=configured_ratio)
 
 
 def module_ratio_findings(travel, configured_ratio, fam=None, threshold=0.03):

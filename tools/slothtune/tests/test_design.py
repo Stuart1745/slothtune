@@ -131,6 +131,9 @@ class DesignAgainstCodeTest(unittest.TestCase):
         why = next(f["why"] for f in D.compare(self.p, d) if f["title"] == hit[0])
         self.assertIn("odometry reads 14% short", why)
         self.assertIn("drives 17% faster", why)
+        fix = next(f["fix"] for f in D.compare(self.p, d) if f["title"] == hit[0])
+        self.assertEqual((fix["file"], fix["path"], fix["value"]),
+                         ("modules/physicalproperties.json", ["conversionFactors", "drive", "gearRatio"], 4.71))
 
 
 class FillInTheBlanksTest(unittest.TestCase):
