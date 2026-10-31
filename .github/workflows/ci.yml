@@ -91,12 +91,12 @@ jobs:
         if: matrix.project == 'Black team'
         shell: bash
         run: |
-          ./gradlew compileJava compileTestJava --no-daemon --rerun-tasks --init-script "$GITHUB_WORKSPACE/slothtune/tools/errorprone.gradle" 2>&1 | tee errorprone.log
+          ./gradlew compileJava compileTestJava --no-daemon --rerun-tasks --init-script "$GITHUB_WORKSPACE/tools/errorprone.gradle" 2>&1 | tee errorprone.log
           if grep -E 'common/slothtune[^/]*/java/.*: warning: \[' errorprone.log; then
             echo "::error::Error Prone warnings in the library's own code (above): fix each, or suppress it where it is meant, with the reason."
             exit 1
           fi
-        working-directory: robots/${{ matrix.project }}
+        working-directory: ${{ matrix.project }}
 
       - name: Upload test report
         if: always()

@@ -33,7 +33,7 @@ class ErrorProneTest(unittest.TestCase):
     def test_ci_runs_it_once(self):
         with open(CI, encoding="utf-8") as fh:
             ci = fh.read()
-        self.assertEqual(ci.count("--init-script \"$GITHUB_WORKSPACE/slothtune/tools/errorprone.gradle\""), 1)
+        self.assertEqual(ci.count("--init-script \"$GITHUB_WORKSPACE/tools/errorprone.gradle\""), 1)
         self.assertIn("if: matrix.project == 'Black team'", ci)
 
 
