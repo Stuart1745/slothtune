@@ -334,6 +334,8 @@ const TIPS = {
   "tab.systems": ["Tunes the robot's mechanisms, a shooter or an intake pivot, through their own control loops, grouped by subsystem.", "Physics first, then limits by hand, then a test that never moves too fast.", null],
   "sys.title": ["The mechanisms the robot code registers for tuning.", "A subsystem registers one with tune.system(...); see the guide.", null],
   "sys.pick": ["Which mechanism to set up and test.", "Each keeps its own settings in slothtune.json.", null],
+  "sys.watch": ["The robot's own checks on this mechanism, every loop: stopped off its target, under its set speed, past its limits.",
+    "Robot Health lists them with the swerve's; Troubleshoot walks through the causes.", null],
   "sys.autotune": ["Tunes this mechanism's gains one of two ways: measure it once and compute every gain (recommended), or change one gain a round.",
     "Either ends on its best gains; Save keeps them.", "model_tuning"],
   "sys.at-start": ["Starts once the deadman is held: the measuring run first, or round 1 when tuning round by round.",

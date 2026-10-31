@@ -45,6 +45,7 @@ const Systems = (() => {
           <div class="row"><span class="small mono" id="sys-now"></span>
             <button class="btn small" id="sys-walk" data-tip="sys.walk">First time on the real robot? Walk me through it</button></div></div>
         <div id="sys-faults"></div>
+        <div id="sys-watch"></div>
       </div>
       <div class="sys-cols">
         <div class="panel sys-groups"><h3 data-tip="sys.groups">Subsystems</h3><div id="sys-groups" class="small"></div></div>
@@ -72,9 +73,43 @@ const Systems = (() => {
   function paintPick() {
     const S = (data && data.systems) || [];
     $("#sys-pick", root).innerHTML = S.map(s => `<button data-sys="${esc(s.name)}" class="${s.name === pick ? "on" : ""}" aria-pressed="${s.name === pick}"
-      data-tip="sys.pick">${esc(s.name)}${s.name.toLowerCase().includes(KIND[s.kind] || "~") ? "" : ` <span class="muted small">${KIND[s.kind] || ""}</span>`}</button>`).join("")
+      data-tip="sys.pick">${esc(s.name)}${s.name.toLowerCase().includes(KIND[s.kind] || "~") ? "" : ` <span class="muted small">${KIND[s.kind] || ""}</span>`}${flagCount(s.name)}</button>`).join("")
       || `<span class="small muted">${data && data.connected ? "The robot code registers no mechanism yet: see the guide for tune.system(...)." : "Connect to the robot to see its mechanisms."}</span>`;
     $$("#sys-pick [data-sys]", root).forEach(b => b.onclick = () => { pick = b.dataset.sys; edits = {}; last = null; speed = "half"; paintPick(); paintGroups(); paintSetup(); paintTest(); });
+    paintWatch();
+  }
+
+  // The robot's own checks on a mechanism, every loop (stopped off its target, not reaching its set
+  // speed, past its saved limits): a count on its button, and the picked one's flags with
+  // Troubleshoot. Robot Health lists them with the swerve's. Rebuilt only when the flags themselves
+  // change, so a click or keyboard focus isn't lost; the numbers in them update in place.
+  let watch = [], watchKey = "";
+  const watchOf = name => watch.filter(f => f.module === name);
+  function flagCount(name) {
+    const n = watchOf(name).length;
+    return n ? ` <span class="bad-ink small" data-tip="sys.watch">${n} ${n === 1 ? "problem" : "problems"}</span>` : "";
+  }
+  function takeWatch(L) {
+    watch = ((L && L.flags) || []).filter(f => f.source === "robot" && String(f.rule || "").startsWith("system_"));
+    const key = JSON.stringify(watch.map(f => [f.rule, f.module]));
+    if (key === watchKey) return false;
+    watchKey = key;
+    return true;
+  }
+  function paintWatch() {
+    const box = $("#sys-watch", root);
+    if (!box) return;
+    box.innerHTML = watchOf(pick).map((f, k) => `<div class="flagrow">
+        <span>${Learn.link(f.text, 2)} <span class="mono small" data-watch-detail="${k}"></span></span>
+        <button class="btn small" data-sym="${esc(f.symptom)}" data-tip="live.trouble">Troubleshoot</button></div>`).join("");
+    $$("#sys-watch [data-sym]", root).forEach(b => b.onclick = () => Trouble.open(b.dataset.sym));
+    paintWatchDetail();
+  }
+  function paintWatchDetail() {
+    watchOf(pick).forEach((f, k) => {
+      const d = $(`[data-watch-detail="${k}"]`, root);
+      if (d && d.textContent !== (f.detail || "")) d.textContent = f.detail || "";
+    });
   }
 
   function paintGroups() {
@@ -399,6 +434,7 @@ const Systems = (() => {
   let liveWas = false;
   App.on("live", L => {
     if (!root.classList.contains("on")) return;
+    if (takeWatch(L)) paintPick(); else paintWatchDetail();
     const running = !!(L && L.test && L.test.running);
     if (takeLive(L) || (liveWas && !running)) drawLive();
     liveWas = running;
