@@ -34,6 +34,13 @@ class ManeuverCatalogTest {
     return ManeuverCatalog.all().stream().filter(m -> m.name().equals(name)).findFirst().orElseThrow();
   }
 
+  @Test
+  void theFamiliesAreInTheOrderTheLaptopNumbersThem() {
+    // A run keeps the family as its number; maneuvers.py reads PERMUTATION, SAME_PATH,
+    // DIFFERENT_PATH as 0, 1, 2.
+    assertEquals(List.of(Family.PERMUTATION, Family.SAME_PATH, Family.DIFFERENT_PATH), List.of(Family.values()));
+  }
+
   // ------------------------------------------------------------------ geometry
 
   @Test

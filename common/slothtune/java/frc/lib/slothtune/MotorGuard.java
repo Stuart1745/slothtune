@@ -41,7 +41,7 @@ import java.util.function.Consumer;
  * <p>Free of WPILib and REVLib, so it is tested on a laptop with fake motors.
  */
 public final class MotorGuard {
-  /** How worried to be. Order matters: later is worse. */
+  /** How worried to be. Order matters: later is worse, and {@code compareTo} ranks them. */
   public enum Stage {
     OK,
     WARN,
@@ -611,7 +611,7 @@ public final class MotorGuard {
     Motor worst = null;
     for (String n : names) {
       Motor m = motors.get(n);
-      if (m != null && (worst == null || m.stage.ordinal() > worst.stage.ordinal())) {
+      if (m != null && (worst == null || m.stage.compareTo(worst.stage) > 0)) {
         worst = m;
       }
     }
@@ -696,10 +696,10 @@ public final class MotorGuard {
     Stage target = max(sensor, max(model, m.stallLatch));
 
     // Step down only once comfortably clear of the stage being left.
-    if (target.ordinal() < m.stage.ordinal()) {
+    if (target.compareTo(m.stage) < 0) {
       Stage cool = max(max(sensorStage(k, trusted, HYSTERESIS_C), heatStage(heat, HYSTERESIS_HEAT)),
           m.stallLatch);
-      target = cool.ordinal() < m.stage.ordinal() ? cool : m.stage;
+      target = cool.compareTo(m.stage) < 0 ? cool : m.stage;
     }
 
     // An override holds a heat SHUTOFF at DERATE, within absolute limits; never a stall.
@@ -719,7 +719,7 @@ public final class MotorGuard {
     // winding, an open phase): in every case the module can't aim.
     boolean steerCut = steer != null && (steer.stage == Stage.SHUTOFF || !steer.present
         || steer.flags.contains("output but no current"));
-    if (steerCut && target.ordinal() < Stage.DERATE.ordinal()) {
+    if (steerCut && target.compareTo(Stage.DERATE) < 0) {
       target = Stage.DERATE;
     }
 
@@ -754,11 +754,11 @@ public final class MotorGuard {
       m.lastLimitSendS = nowS;
     }
     if (target != m.stage) {
-      String verb = target.ordinal() > m.stage.ordinal() ? "up" : "down";
+      String verb = target.compareTo(m.stage) > 0 ? "up" : "down";
       // Counted on the way up, so the drive team still sees it after the motor has cooled.
-      if (target.ordinal() > m.stage.ordinal() && target == Stage.SHUTOFF) {
+      if (target.compareTo(m.stage) > 0 && target == Stage.SHUTOFF) {
         m.shutoffs++;
-      } else if (target.ordinal() > m.stage.ordinal() && target == Stage.DERATE) {
+      } else if (target.compareTo(m.stage) > 0 && target == Stage.DERATE) {
         m.derates++;
       }
       event(nowS, String.format("%s %s %s -> %s: %s; limit %d A", m.name, verb, m.stage, target,
@@ -800,18 +800,18 @@ public final class MotorGuard {
       return "";
     }
     List<String> why = new ArrayList<>();
-    if (m.stallLatch.ordinal() >= Stage.WARN.ordinal()) {
+    if (m.stallLatch.compareTo(Stage.WARN) >= 0) {
       why.add(String.format("stalled %.0f s", m.stallS));
     }
-    if (model.ordinal() >= Stage.WARN.ordinal() || heat >= WARN_HEAT - HYSTERESIS_HEAT) {
+    if (model.compareTo(Stage.WARN) >= 0 || heat >= WARN_HEAT - HYSTERESIS_HEAT) {
       why.add(String.format("heat estimate %.0f%%", 100 * heat));
     }
-    if (sensor.ordinal() >= Stage.WARN.ordinal()
+    if (sensor.compareTo(Stage.WARN) >= 0
         || (Double.isFinite(temp) && temp >= m.kind.warnC - HYSTERESIS_C)) {
       why.add(String.format("sensor %.0f C", temp));
     }
     String text = String.join(", ", why);
-    boolean cooling = target.ordinal() > max(sensor, max(model, m.stallLatch)).ordinal();
+    boolean cooling = target.compareTo(max(sensor, max(model, m.stallLatch))) > 0;
     return cooling ? "cooling: " + text : text;
   }
 
@@ -845,7 +845,7 @@ public final class MotorGuard {
   }
 
   private static Stage max(Stage a, Stage b) {
-    return a.ordinal() >= b.ordinal() ? a : b;
+    return a.compareTo(b) >= 0 ? a : b;
   }
 
   /** The REVLib class for a controller model: "SPARK Flex" is {@code SparkFlex}, else {@code SparkMax}. */

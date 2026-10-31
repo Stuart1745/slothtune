@@ -411,11 +411,15 @@ final class ModuleWatch {
     scratch = new double[n];
   }
 
+  // A rule's place among the flags is its place in Rule: an index into this watch's own list, never
+  // stored or sent.
+  @SuppressWarnings("EnumOrdinal")
   Flag flag(int module, Rule rule) {
     return flags.get(module * moduleRules + rule.ordinal());
   }
 
   /** The whole robot's flag for a robot-wide check. */
+  @SuppressWarnings("EnumOrdinal")
   Flag robot(Rule rule) {
     return flags.get(names.length * moduleRules + rule.ordinal() - moduleRules);
   }

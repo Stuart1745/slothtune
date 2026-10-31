@@ -4,7 +4,9 @@
 //
 //     ./gradlew compileJava --init-script <this repo>/tools/errorprone.gradle
 //
-// Error-level bug patterns fail the build; warnings are printed.
+// Error-level bug patterns fail the build; warnings are printed. CI also fails on a warning in the
+// library's own code, common/slothtune*/java (decision 105); its tests' warnings are only printed.
+// A warning that is meant is suppressed where it is, with the reason beside it.
 
 initscript {
     repositories { gradlePluginPortal() }

@@ -38,6 +38,8 @@ final class Sensors {
   }
 
   /** A sensor in the design file: its type ({@code digital}, {@code analog}, ...) and ports. */
+  // Read, never compared or hashed: the array's identity equals is never used.
+  @SuppressWarnings("ArrayRecordComponent")
   record Designed(String name, String type, int[] ports) {}
 
   /** A sensor the robot code registered: a switch reads 1 or 0, a number anything. */

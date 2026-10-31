@@ -1305,7 +1305,7 @@ public final class SlothTune {
     in.gyroConnected = gyro.connected();
     in.gyroCalibrating = gyro.calibrating();
     MotorGuard.Motor worst = guard.worst(drivetrainMotors);
-    if (worst != null && worst.stage().ordinal() >= MotorGuard.Stage.DERATE.ordinal()) {
+    if (worst != null && worst.stage().compareTo(MotorGuard.Stage.DERATE) >= 0) {
       in.hotMotor = String.format("The %s motor is at %s (%s).", worst.name, worst.stage(),
           worst.cause());
     }
@@ -1462,7 +1462,10 @@ public final class SlothTune {
       return all;
     }
     List<Integer> picked = new ArrayList<>();
-    for (String part : text.split(",")) {
+    for (String part : text.split(",", -1)) {
+      if (part.isBlank()) {
+        continue;
+      }
       int m = moduleIndex(part.trim());
       if (m < 0) {
         return null;
@@ -1718,7 +1721,11 @@ public final class SlothTune {
     }
     double rate = proc.sampleRateHz(ctx);
     ctx.meta("sample_rate_hz", rate);
-    ctx.meta("env_code", ctx.env.ordinal());
+    // The run file keeps the environment as its number in TestEnvironment's order (the laptop reads
+    // its name from the request): reorder that enum and old runs read the wrong one.
+    @SuppressWarnings("EnumOrdinal")
+    int envCode = ctx.env.ordinal();
+    ctx.meta("env_code", envCode);
     ctx.meta("speed_cap", ctx.speedCapMps);
     ctx.meta("space_forward_m", ctx.spaceForwardM);
     ctx.meta("space_side_m", ctx.spaceSideM);

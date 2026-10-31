@@ -374,9 +374,18 @@ final class SystemIdProcedure implements Procedure {
     }
   }
 
+  /**
+   * The run's "stage" channel: the stage's number in Stage's order. Reorder the enum and old runs
+   * read the wrong one.
+   */
+  @SuppressWarnings("EnumOrdinal")
+  private static double code(Stage s) {
+    return s.ordinal();
+  }
+
   private void enter(Stage s, double t) {
     stage = s;
-    stageCode = s.ordinal();
+    stageCode = code(s);
     stageStart = t;
     phase = 0;
     stallSince = Double.NaN;
@@ -1020,7 +1029,7 @@ final class SystemIdProcedure implements Procedure {
           // Its signals stay fast until the robot restarts: more CAN traffic, nothing worse.
         }
       }
-      stageCode = Stage.DONE.ordinal();
+      stageCode = code(Stage.DONE);
     }
   }
 

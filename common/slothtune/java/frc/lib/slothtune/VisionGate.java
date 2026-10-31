@@ -44,6 +44,8 @@ public final class VisionGate {
   }
 
   /** Accepted with these standard deviations {@code {x m, y m, theta rad}}, or rejected with why. */
+  // Read, never compared or hashed: the array's identity equals is never used.
+  @SuppressWarnings("ArrayRecordComponent")
   public record Verdict(boolean accepted, String reason, double[] stdDevs) {}
 
   private final Limits limits;

@@ -55,7 +55,10 @@ public final class ManeuverCatalog {
     TURN
   }
 
-  /** The three families, in catalog order. */
+  /**
+   * The three families, in catalog order. A run keeps one as its number, which the laptop reads
+   * (maneuvers.py), so the order stays.
+   */
   public enum Family {
     PERMUTATION,
     SAME_PATH,

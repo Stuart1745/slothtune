@@ -268,7 +268,11 @@ final class ManeuverProcedure implements Procedure {
     double[] extent = ManeuverCatalog.extentM(legs);
     ctx.meta("maneuver_index", index);
     ctx.meta("maneuver_id", (double) maneuver.id());
-    ctx.meta("family", maneuver.family().ordinal());
+    // The laptop reads the family as its number (maneuvers.py: PERMUTATION, SAME_PATH, DIFFERENT_PATH);
+    // ManeuverCatalogTest pins the order.
+    @SuppressWarnings("EnumOrdinal")
+    int family = maneuver.family().ordinal();
+    ctx.meta("family", family);
     ctx.meta("returns", maneuver.returnsToStart() ? 1 : 0);
     ctx.meta("legs", legs.size());
     for (int i = 0; i < legs.size(); i++) {

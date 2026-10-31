@@ -110,10 +110,17 @@ jobs:
 
       - name: Error Prone on the library
         # Decision 100: Google's Error Prone over common/slothtune* only (tools/errorprone.gradle skips
-        # the robot's own code). Error-level bug patterns fail; warnings are printed. One robot is
+        # the robot's own code). Error-level bug patterns fail. Decision 105: so does a warning in the
+        # library's own code (common/slothtune*/java); its tests' warnings are printed. One robot is
         # enough: the library is the same in all three.
         if: matrix.project == 'Black team'
-        run: ./gradlew compileJava compileTestJava --no-daemon --rerun-tasks --init-script "$GITHUB_WORKSPACE/slothtune/tools/errorprone.gradle"
+        shell: bash
+        run: |
+          ./gradlew compileJava compileTestJava --no-daemon --rerun-tasks --init-script "$GITHUB_WORKSPACE/slothtune/tools/errorprone.gradle" 2>&1 | tee errorprone.log
+          if grep -E 'common/slothtune[^/]*/java/.*: warning: \[' errorprone.log; then
+            echo "::error::Error Prone warnings in the library's own code (above): fix each, or suppress it where it is meant, with the reason."
+            exit 1
+          fi
         working-directory: robots/${{ matrix.project }}
 
       - name: Upload test report
