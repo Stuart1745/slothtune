@@ -215,11 +215,20 @@ def c_config(ctx):
     _code, d = ctx.cli("lint")
     res = (d.get("projects") or {}).get(ctx.project_name()) or {}
     findings = res.get("findings") or []
+    # The design file, when the robot has one: code that disagrees with it (a swerve gear ratio, a
+    # CAN ID) is fixed before anything moves. A robot with no design file has nothing to compare.
+    _code, des = ctx.cli("design")
+    designed = des.get("findings") or []
+    findings = findings + [{**f, "title": f"{f['title']} (design file)"} for f in designed]
     errs = [f for f in findings if f["level"] == "error"]
     warns = [f for f in findings if f["level"] == "warn"]
     details = [f"{f['level'].upper()}: {f['title']}" for f in errs + warns]
+    if any(f["level"] == "error" for f in designed):
+        details.append("Fix it in the app's Bring-up tab, 'The code against the design' (a button where "
+                       "there is one), then redeploy the robot.")
+    where = "configuration files and design file" if des.get("ok") else "configuration files"
     return _r("fail" if errs else "warn" if warns else "pass",
-              f"{len(errs)} errors, {len(warns)} warnings in the robot's configuration files", details)
+              f"{len(errs)} errors, {len(warns)} warnings in the robot's {where}", details)
 
 
 def c_versions(ctx):
@@ -629,7 +638,7 @@ STEPS = (
          ["Robot on; Driver Station open and connected.", "Robot code deployed with this repo's library: slothtune robot deploy --project <robot>."],
          "Connected; the robot's name matches; nothing missing that the newest code publishes.", c_link),
     Step("config", "connect", "The configuration files", "Laptop", ["Nothing: the tool reads the robot's files."],
-         "No errors in the YAGSL files or slothtune.json.", c_config),
+         "No errors in the YAGSL files, slothtune.json or the design file.", c_config),
     Step("versions", "connect", "Software versions", "Laptop", ["Nothing."], "Every library is this season's.", c_versions),
     Step("battery", "connect", "The battery", "Robot disabled, at rest", ["A charged battery in."],
          "12.5 V or more at rest.", c_battery),

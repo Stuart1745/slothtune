@@ -180,6 +180,20 @@ class VerdictTest(unittest.TestCase):
         self.assertIn("Ethernet 2", r["summary"])
         self.assertTrue(any("-Fix" in d for d in r["details"]))
 
+    def test_code_that_disagrees_with_the_design_file_fails_the_config_step(self):
+        lint = {"projects": {"Black team": {"findings": []}}}
+        ratio = {"ok": True, "findings": [{"level": "error", "why": "w",
+                 "title": "Swerve drive gear ratio 4.71:1 in the design, 5.5:1 in the code"}]}
+        r = S.c_config(FakeCtx({"lint": lint, "design": ratio}))
+        self.assertEqual(r["verdict"], "fail")
+        self.assertIn("design file", r["summary"])
+        self.assertIn("4.71:1", r["details"][0])
+        self.assertIn("Bring-up", r["details"][-1])
+        none = {"ok": False, "code": "NOT_FOUND", "error": "No design file yet"}
+        r = S.c_config(FakeCtx({"lint": lint, "design": none}))
+        self.assertEqual((r["verdict"], r["details"]), ("pass", []))
+        self.assertNotIn("design", r["summary"])
+
     def test_old_robot_code_fails_the_link_and_says_to_deploy(self):
         status = {"ok": True, "robot": {"name": "Black team", "address": "10.17.45.2", "startup_report": []},
                   "live": {"mode": "DISABLED", "bus": 12.8}}
