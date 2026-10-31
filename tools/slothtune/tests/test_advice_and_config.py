@@ -65,9 +65,11 @@ class LintRealRobotsTest(unittest.TestCase):
     @needs_robots
     def test_black_team(self):
         ids = self.ids(BLACK)
-        for expected in ("drive_inversion_mixed", "offsets_duplicate",
-                         "drive_current_over_traction", "imu_spi_2027"):
+        for expected in ("drive_inversion_mixed", "offsets_duplicate", "imu_spi_2027"):
             self.assertIn(expected, ids)
+        # At its real 4.71:1 (decision 109) the wheels slip near 80 A, so its 80 A drive limit is no
+        # longer above traction; at the 5.50 it had, they slipped near 69 A.
+        self.assertNotIn("drive_current_over_traction", ids)
         # Its 0.25 s steering ramp is the steadiest found on it: nothing to flag.
         self.assertFalse({"steer_ramp", "steer_ramp_low"} & ids)
         self.assertNotIn("max_speed_unreal", ids)
