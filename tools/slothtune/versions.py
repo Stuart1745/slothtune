@@ -6,9 +6,10 @@
 * The camera's PhotonVision (read from the robot's NetworkTables, ``/photonvision/version``): it
   must be the same version as the PhotonLib in the code, and should be the newest release.
 
-Only the same FRC year counts as newer: a 2027 alpha is not an update for 2026 code. Nothing here
-changes a file; each finding says what to do. Answers are kept for a few hours, and with no
-internet the checks say so rather than waiting on each address.
+Only the same FRC year counts as newer: a 2027 alpha is not an update for 2026 code. Nor does a
+rewrite of a library under the same name (``REWRITES``): Check for Updates would break the build.
+Nothing here changes a file; each finding says what to do. Answers are kept for a few hours,
+and with no internet the checks say so rather than waiting on each address.
 """
 
 import glob
@@ -24,6 +25,12 @@ PV_RELEASES = "https://api.github.com/repos/PhotonVision/photonvision/releases?p
 PV_PAGE = "https://github.com/PhotonVision/photonvision/releases"
 CACHE_S = 6 * 3600
 _cache = {}
+# A library whose newer versions, from this one on, are a different library under the same name.
+# YAGSL from 2026.8 is a rewrite on YAMS: no swervelib.SwerveDrive, and configuration files that
+# keep only gearing and current (no ramp rates). Sloth Tune's robot library drives the one before.
+REWRITES = {"yagsl": ("2026.8.0", "a rewrite on YAMS: a different SwerveDrive and different configuration "
+                       "files, which these robots and Sloth Tune's library don't use. Don't take it from "
+                       "Check for Updates: the robot code stops building.")}
 
 
 def _check(cid, level, title, why):
@@ -168,6 +175,7 @@ def checks(projects, camera_version=None, fetch=fetch_json, is_online=None):
             found = list(pool.map(newest, others))
         for key, new, new_year in found:
             lib, have, _url, dep_year = key
+            rewrite = REWRITES.get(lib.lower())
             cid = "vendordep-" + re.sub(r"\W+", "-", lib.lower()).strip("-")
             if lib in split:
                 cid += "-" + re.sub(r"\W+", "-", str(have))
@@ -176,6 +184,9 @@ def checks(projects, camera_version=None, fetch=fetch_json, is_online=None):
                 out.append(_check(cid, "info", f"{lib} {have}: couldn't read its newest version", "Its update address didn't answer."))
             elif new_year and dep_year and new_year != dep_year:
                 out.append(_check(cid, "ok", f"{lib} {have}", f"Its newest is for {new_year}; this code is {dep_year}."))
+            elif rewrite and vkey(have) < vkey(rewrite[0]) <= vkey(new):
+                out.append(_check(cid, "info", f"{lib} {have}: {new} is a different library",
+                                  f"{new} is {rewrite[1]}"))
             elif vkey(new) > vkey(have):
                 out.append(_check(cid, "warn", f"{lib} {have}, and {new} is out",
                                   "WPILib's Manage Vendor Libraries, Check for Updates (online) updates it. Read its "
