@@ -46,6 +46,8 @@ public final class SparkChannel implements MotorGuard.MotorChannel {
   /** Its closed loop's sensor: position and velocity, in the units its gains use. */
   private final java.util.function.DoubleSupplier feedbackPos;
   private final java.util.function.DoubleSupplier feedbackVel;
+  /** The largest allowed closed-loop error its slots were given at startup, its units; 0 for none. */
+  private final double allowedError;
 
   public SparkChannel(SparkBase spark, boolean simulation) {
     this.spark = spark;
@@ -85,6 +87,8 @@ public final class SparkChannel implements MotorGuard.MotorChannel {
     this.bootReport = report;
     this.settingsMap = readSettings(a);
     this.settings = join(settingsMap, live);
+    String err = settingsMap.get("allowedErr");
+    this.allowedError = err == null ? 0 : Double.parseDouble(err);
     BY_SPARK.put(spark, this);
     boolean follows = settingsMap.containsKey("follows");
     try {
@@ -180,6 +184,15 @@ public final class SparkChannel implements MotorGuard.MotorChannel {
     putNum(out, "kI", a.closedLoop::getI, false);
     putNum(out, "kD", a.closedLoop::getD, false);
     putNum(out, "iZone", a.closedLoop::getIZone, true);
+    // How far from its setpoint the code calls it there (REV: "how much deviation from the setpoint
+    // is tolerated"), the largest of its four slots: the robot's watch never flags inside it.
+    putNum(out, "allowedErr", () -> {
+      double most = 0;
+      for (com.revrobotics.spark.ClosedLoopSlot slot : com.revrobotics.spark.ClosedLoopSlot.values()) {
+        most = Math.max(most, a.closedLoop.getAllowedClosedLoopError(slot));
+      }
+      return most;
+    }, true);
     putNum(out, "kS", a.closedLoop.feedForward::getkS, true);
     putNum(out, "kV", a.closedLoop.feedForward::getkV, true);
     putNum(out, "kA", a.closedLoop.feedForward::getkA, true);
@@ -209,6 +222,11 @@ public final class SparkChannel implements MotorGuard.MotorChannel {
       b.append(b.length() == 0 ? "" : ";").append("live=").append(String.join(",", live));
     }
     return b.toString();
+  }
+
+  /** The largest allowed closed-loop error its slots were given at startup, its units; 0 for none. */
+  double allowedError() {
+    return allowedError;
   }
 
   /** The channel the motor guard reads this SPARK through; null when it watches no such SPARK. */

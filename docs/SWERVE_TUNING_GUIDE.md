@@ -560,11 +560,13 @@ open the Battery tab, press **Send the grades to the robot**, and redeploy. Do i
    its count. "A wheel short of its speed" and "a stalled drive motor" are left off, since pushing
    does both all match; they are in the match log with the rest, and on the laptop's Live tab.
    Each mechanism registered for the Systems tab is watched too, against its own SPARK's setpoint:
-   an arm or elevator stopped for a second more than 5% of its range off its target, a shooter or
-   roller more than 10% under its set speed for two seconds, a mechanism more than 3% of its range
-   past its saved limits once homed. An arm's check waits until the arm has moved a fifth of its
-   range, which is how it learns its SPARK's units. All of them rest while a test runs, and
-   Troubleshoot's "An arm, elevator or shooter doesn't get where it's told" explains each.
+   an arm or elevator stopped for a second more than 5% of its range off its target (never inside
+   the allowed closed-loop error the code set on its SPARK), a shooter or roller that has stopped
+   getting faster for two seconds more than 10% under its set speed (so a heavy flywheel's long
+   spin-up never counts), a mechanism more than 3% of its range past its saved limits once homed.
+   An arm's check waits until the arm has moved a fifth of its range, which is how it learns its
+   SPARK's units. All of them rest while a test runs, and Troubleshoot's "An arm, elevator or
+   shooter doesn't get where it's told" explains each.
    Once the Wiring tab's map is saved and deployed, each line also says where to look: a power
    fault names the motor's PDH port, a CAN fault the devices either side of it on the cable (only
    after the cable order has been checked on the robot).

@@ -493,6 +493,34 @@ class ModuleWatchTest {
   }
 
   @Test
+  void aHeavyFlywheelSpinningUpForFiveSecondsIsOnItsWay() {
+    mechanisms();
+    double[] rpm = {0};
+    // Up to 2550 RPM of 3000 in five seconds, then no faster: 85%, and only then short of it.
+    step(5.0, () -> {
+      rpm[0] = Math.min(2550, rpm[0] + 10.2);
+      shooter(rpm[0], 3000);
+    });
+    ModuleWatch.Flag f = sys("Shooter", Rule.BELOW_SPEED);
+    assertEquals(0, f.count, "still getting faster");
+    step(2.2, () -> shooter(2550, 3000));
+    assertTrue(f.active, "two seconds after it stopped getting faster");
+    assertEquals("at 85% of its set speed", f.detail());
+  }
+
+  @Test
+  void anArmInsideTheErrorItsSparkAllowsIsThere() {
+    mechanisms();
+    // Its SPARK allows 3 rotations, 12 degrees: 10 degrees off is where its own code calls it done.
+    in.sysTol = new double[] {3, 0};
+    double[] at = {0};
+    swing(3.0, at, 60, 60, 50);
+    assertEquals(0, sys("Arm", Rule.OFF_TARGET).count);
+    step(3.0, () -> arm(44, 60));
+    assertEquals(1, sys("Arm", Rule.OFF_TARGET).count, "16 degrees is past the 12 it allows");
+  }
+
+  @Test
   void pastItsSavedLimitsOnlyWhenItsPositionLinesUpWithThem() {
     mechanisms();
     in.sysLoop[0] = ModuleWatch.OPEN;

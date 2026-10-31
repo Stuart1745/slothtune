@@ -681,7 +681,7 @@ const Wiring = (() => {
       st.rampS ? `closed-loop ramp ${nm(st.rampS)} s${mark("rampS")}` : null,
       st.openRampS ? `open-loop ramp ${nm(st.openRampS)} s${mark("openRampS")}` : null].filter(Boolean).join(" · ");
     if (mode) sets.push(["Mode", mode]);
-    for (const [title, keys] of [["PID", [["kP", "kP"], ["kI", "kI"], ["kD", "kD"], ["iZone", "I zone"]]],
+    for (const [title, keys] of [["PID", [["kP", "kP"], ["kI", "kI"], ["kD", "kD"], ["iZone", "I zone"], ["allowedErr", "allowed error"]]],
       ["Feedforward", [["kS", "kS"], ["kV", "kV"], ["kA", "kA"], ["kG", "kG"], ["kCos", "kCos"]]],
       ["MAXMotion", [["mmCruise", "cruise"], ["mmAccel", "accel"], ["mmError", "allowed error"]]]]) {
       const t = list(keys);

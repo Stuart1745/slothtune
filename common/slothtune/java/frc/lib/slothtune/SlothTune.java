@@ -637,6 +637,7 @@ public final class SlothTune {
     in.sysSp = new double[k];
     in.sysFbPos = new double[k];
     in.sysFbVel = new double[k];
+    in.sysTol = new double[k];
     watchChannels = new SparkChannel[k];
   }
 
@@ -655,6 +656,7 @@ public final class SlothTune {
       in.sysSp[i] = Double.NaN;
       in.sysFbPos[i] = Double.NaN;
       in.sysFbVel[i] = Double.NaN;
+      in.sysTol[i] = 0;
       if (s.spark == null) {
         continue;
       }
@@ -670,6 +672,7 @@ public final class SlothTune {
           in.sysSp[i] = cl.getSetpoint();
           in.sysFbPos[i] = ch.feedbackPosition();
           in.sysFbVel[i] = ch.feedbackVelocity();
+          in.sysTol[i] = ch.allowedError();
         }
       } catch (RuntimeException e) {
         // It won't say: nothing about its loop is judged this time.

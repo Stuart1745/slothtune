@@ -173,7 +173,8 @@ final class ModuleWatch {
   static final double OFF_FRACTION = 0.05;
   /**
    * Moving less than this share of its range in a check's hold time is standing still: an elevator
-   * on a slow profile is still on its way.
+   * on a slow profile is still on its way. A speed rising less than this share of its setpoint in
+   * the hold time has stopped getting faster: a heavy flywheel spinning up is still on its way.
    */
   static final double STILL_FRACTION = 0.02;
   /** A speed loop more than this share under its setpoint is not reaching it. */
@@ -244,6 +245,11 @@ final class ModuleWatch {
     double[] sysSp;
     double[] sysFbPos;
     double[] sysFbVel;
+    /**
+     * The largest allowed closed-loop error the code set on its SPARK's slots, the SPARK's units; 0
+     * for none. Inside it the team's own code calls the mechanism there, so it is never off target.
+     */
+    double[] sysTol;
   }
 
   /** One check on one module, motor, or the whole robot. */
@@ -374,6 +380,8 @@ final class ModuleWatch {
   private double[] anchorP = new double[0];
   /** The fastest its speed loop has been asked to go this session, the SPARK's units. */
   private double[] topSpeed = new double[0];
+  /** Its slowest speed since it last got a {@link #STILL_FRACTION} step faster, toward its setpoint. */
+  private double[] speedLow = new double[0];
 
   ModuleWatch(String[] moduleNames) {
     names = moduleNames.clone();
@@ -503,6 +511,8 @@ final class ModuleWatch {
     lastS = new double[n];
     anchorP = new double[n];
     topSpeed = new double[n];
+    speedLow = new double[n];
+    Arrays.fill(speedLow, Double.NaN);
     Arrays.fill(lastP, Double.NaN);
     Arrays.fill(lastS, Double.NaN);
     Arrays.fill(anchorP, Double.NaN);
@@ -786,7 +796,17 @@ final class ModuleWatch {
         // flywheel slowing to a lower one coasts down, and that is no fault).
         boolean asked = judge && speedLoop && sp != 0 && Math.abs(sp) >= IDLE_FRACTION * topSpeed[i];
         double share = asked ? v / sp : Double.NaN;
-        raise(slowFlags[i], nowS, asked && share < 1 - SLOW_FRACTION, share, sp);
+        // Still getting faster is still on its way, however heavy the flywheel: a step faster than its
+        // slowest since the last one starts the hold again.
+        double toward = asked ? v * Math.signum(sp) : Double.NaN;
+        boolean rising = false;
+        if (!(toward >= speedLow[i])) {
+          speedLow[i] = toward;
+        } else if (toward - speedLow[i] > STILL_FRACTION * Math.abs(sp)) {
+          speedLow[i] = toward;
+          rising = true;
+        }
+        raise(slowFlags[i], nowS, asked && !rising && share < 1 - SLOW_FRACTION, share, sp);
         continue;
       }
       double p = at(in.sysPos, i);
@@ -804,7 +824,11 @@ final class ModuleWatch {
       // How far its target is from where it is, in its own units, as a share of its range.
       double off = loop == POSITION && Double.isFinite(k) && k != 0 && Double.isFinite(sp)
           && Double.isFinite(s) ? (sp - s) / k / range : Double.NaN;
-      raise(offFlags[i], nowS, judge && on && still && Math.abs(off) > OFF_FRACTION, off, 0);
+      // Never inside the allowed closed-loop error the team set on its SPARK: its own code calls that there.
+      double tol = at(in.sysTol, i);
+      double band = Double.isFinite(tol) && tol > 0 && Double.isFinite(k) && k != 0
+          ? Math.max(OFF_FRACTION, tol / Math.abs(k) / range) : OFF_FRACTION;
+      raise(offFlags[i], nowS, judge && on && still && Math.abs(off) > band, off, 0);
       double past = !(Double.isFinite(p) && limits) ? 0 : p > hi ? (p - hi) / range : p < lo ? (p - lo) / range : 0;
       raise(pastFlags[i], nowS, judge && at(in.sysHomed, i) == 1 && Math.abs(past) > PAST_FRACTION, past, 0);
     }

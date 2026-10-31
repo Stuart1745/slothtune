@@ -244,7 +244,8 @@ public final class SlothTuneTopics {
 
   /**
    * Each controller's settings as it reported them at startup, "name=value;name=value": idle,
-   * inverted, stallA, freeA, secondaryA, rampS, openRampS, kP, kI, kD, iZone, kS, kV, kA, kG, kCos,
+   * inverted, stallA, freeA, secondaryA, rampS, openRampS, kP, kI, kD, iZone, allowedErr (the largest
+   * allowed closed-loop error of its slots), kS, kV, kA, kG, kCos,
    * mmCruise, mmAccel, mmError (MAXMotion), sensor, follows. Empty when it can't say.
    */
   public static final String MOTORS_SETTINGS = MOTORS + "Settings";
