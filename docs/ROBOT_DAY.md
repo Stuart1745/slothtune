@@ -35,7 +35,8 @@ itself as much as the robot.
    it is deployed. (`robot build`, `robot test` and `robot sim --headless` work the same way.)
 4. Charge the batteries: 12.5 V or more at rest (12.7 V is fully charged).
 5. Driver Station: the driver's controller at **port 0**, the deadman's controller at **port 1**
-   (USB tab; drag to reorder).
+   (USB tab; drag to reorder). Its **Team Number** (Setup tab, the gear) is the robot's: **9990**
+   for Black team, 1745 for Peashooter.
 6. Bring blocks that hold the wheels off the floor, a straight-edge, a tape measure and painter's tape.
 
 ## The laptop on two networks
@@ -48,8 +49,11 @@ rule out when a link drops.
 py -3.12 tools/slothtune netcheck --project "Black team"
 ```
 
-It finds the adapter on 10.17.45.x, checks robot traffic leaves by it and everything else by the
-internet adapter, and says the one fix if not (run as Administrator, with `-Fix`). If the Driver
+It finds the adapter on the robot's network, checks robot traffic leaves by it and everything else
+by the internet adapter, and says the one fix if not (run as Administrator, with `-Fix`). The
+network comes from the robot's team number: **Black team is team 9990, so 10.99.90.x** (radio
+10.99.90.1, robot 10.99.90.2), not 10.17.45.x, which is Peashooter's. If nothing answers on
+10.99.90.x, check the radio was programmed for 9990 (docs/NETWORK_CHECK.md has the table). If the Driver
 Station shows communications but no robot code while Sloth Tune connects fine, Windows calls the
 robot's network Public and its firewall is blocking the Driver Station there: allow it.
 
@@ -91,6 +95,28 @@ and every run is in `tools/slothtune/runs/`. Neither is committed.
 | 4. Testing | spin, straight, maneuver, sticks | The floor, room to drive |
 | 5. A field or competition | weight, pathplanner, vision, venue | The field |
 | 6. Troubleshooting | watch, fault-encoder, fault-controller, fault-deadman, fault-link, diagnose | Disabled; fault-deadman on blocks |
+
+## Black team's wheels: one inversion and four offsets to fix
+
+Its module files have never been measured: the offsets are round numbers (frontleft 263,
+frontright 185, backleft 185, backright 85 degrees; two the same), and only frontright has its
+drive inverted (`py -3.12 tools/slothtune lint --project "Black team"`: *Drive inversion differs
+on frontright*). That is the usual sign of a module set up 180 degrees out, its wheel then made to
+roll the right way by inverting the motor. Expect it in two steps:
+
+1. **hand-wheels** says `frontright INVERTED`. In
+   `Black team/src/main/deploy/swerve/modules/frontright.json`, under `"inverted"`, set
+   `"drive": false` (the other three are false), redeploy, and run the step again. If a different
+   module is the odd one out, flip that one instead: the check says which.
+2. **offsets** says the offsets would change by more than 1 degree, frontright's by about 180. With
+   every wheel straight ahead against the straight-edge, bevel gears to the robot's left, write
+   them (`py -3.12 tools/slothtune offsets <the run it names> --yes`), redeploy, and run the step
+   again. The tool writes only the offsets, never the inversion, which is why step 1 comes first.
+
+Then **directions**, on blocks, shows every wheel's top rolling toward the front. These offsets
+are taken with this library as it is today, which reads a Through Bore V2 encoder as a V1 (up to
+about 1.4 degrees off): take them once more after the robot library's next update, when the
+offsets step says why they moved.
 
 ## Safety
 
