@@ -76,6 +76,17 @@ the `FETCH_HEAD` sha, which is the one to diff from next time (and to put in pla
    That is pyntcore, to talk to the robot, and robotpy-wpiutil, to read `.wpilog` files: the 2026
    versions, matching the robot code. Playwright is only for one test, which skips without it.
 
+### A laptop with no internet
+
+The app's **Installers** button (or `py -3.12 tools/slothtune installers`) makes one zip of the
+season's offline installers, each straight from its publisher: NI's FRC Game Tools, WPILib, the REV
+Hardware Client, Phoenix and PathPlanner, plus every vendor library the robots here use, laid out
+like `C:\Users\Public\wpilib\2026` with an `Install vendor libraries.cmd` that copies them there.
+Each is its newest for the robots' year, except a library rewrite under the same name (YAGSL from
+2026.8), which stays at the robots' version. It is about 5 GB, saved to Downloads; the downloads are
+kept in `%LOCALAPPDATA%\SlothTune\installers`, so the next zip only fetches what changed. The zip's
+README says the install order. `--list` only says what it would hold.
+
 ### Starting it
 
 ```

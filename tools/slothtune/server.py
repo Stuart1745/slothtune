@@ -2186,6 +2186,69 @@ def api_sim(body):
     return {"ok": True}
 
 
+# ---------------------------------------------------------------------- the season's installers
+# One zip of the offline installers and the robots' vendor libraries (installers.py), made in a
+# thread: the page asks how it goes once a second.
+INSTALLERS = {"job": None}
+
+
+def _installers():
+    from . import installers
+
+    if INSTALLERS["job"] is None:
+        INSTALLERS["job"] = installers.Job()
+    projects = yagslcfg.find_projects(runs.ROBOTS)
+    return installers, INSTALLERS["job"], projects, installers.season(projects)
+
+
+def api_installers(query=None):
+    """What the zip holds (once checked) and how making it goes."""
+    import shutil
+
+    I, job, _projects, year = _installers()
+    v = job.view()
+    out = I.default_out(year) if year else None
+    try:
+        free = shutil.disk_usage(os.path.dirname(out)).free if out and os.path.isdir(os.path.dirname(out)) else None
+    except OSError:
+        free = None
+    v.update(ok=True, year=year, out=v.get("zip") or out, cache=I.cache_dir(year) if year else None, free=free)
+    return v
+
+
+def _installers_start(make):
+    I, job, projects, year = _installers()
+    if not year:
+        return {"ok": False, "error": "No robot project here says which FRC year it is for."}
+    if not job.start(year, projects, make=make):
+        return {"ok": False, "error": "Already working on it."}
+    return {"ok": True}
+
+
+def api_installers_check(body=None):
+    return _installers_start(False)
+
+
+def api_installers_make(body=None):
+    return _installers_start(True)
+
+
+def api_installers_stop(body=None):
+    _installers()[1].stop()
+    return {"ok": True}
+
+
+def api_installers_show(body=None):
+    """Opens File Explorer on the zip just made (only that one: the page names no path)."""
+    import subprocess
+
+    path = _installers()[1].view().get("zip")
+    if not path or not os.path.isfile(path):
+        return {"ok": False, "error": "No zip made yet."}
+    subprocess.Popen(["explorer", "/select,", os.path.normpath(path)])
+    return {"ok": True, "path": path}
+
+
 GET = {"/api/projects": api_projects, "/api/day": api_day, "/api/lint": api_lint, "/api/state": api_state, "/api/autotune": api_autotune,
        "/api/systems/autotune": api_sys_autotune,
        "/api/camera/lighting": api_camera_lighting_state, "/api/newfield": api_newfield, "/api/field": api_field,
@@ -2199,7 +2262,7 @@ GET = {"/api/projects": api_projects, "/api/day": api_day, "/api/lint": api_lint
        "/api/motors/inventory": api_motor_inventory, "/api/battery": api_battery,
        "/api/controllers/code": api_controllers_code, "/api/controllers/history": api_controllers_history,
        "/api/setup": api_setup, "/api/parts": api_parts, "/api/parts/plan": api_part_plan,
-       "/api/bringup": api_bringup}
+       "/api/bringup": api_bringup, "/api/installers": api_installers}
 POST = {"/api/project": api_set_project, "/api/connect": api_connect, "/api/netcheck": api_netcheck, "/api/netcheck/save": api_netcheck_save,
         "/api/disconnect": api_disconnect, "/api/env": api_env, "/api/test": api_test,
         "/api/abort": api_abort, "/api/stop": api_stop, "/api/deadman": api_deadman,
@@ -2230,7 +2293,9 @@ POST = {"/api/project": api_set_project, "/api/connect": api_connect, "/api/netc
         "/api/controllers/robot": api_controllers_robot,
         "/api/controllers/save": api_controllers_save, "/api/mark": api_mark,
         "/api/parts/start": api_part_start, "/api/parts/mark": api_part_mark, "/api/parts/stop": api_part_stop,
-        "/api/bringup/draft": api_bringup_draft}
+        "/api/bringup/draft": api_bringup_draft,
+        "/api/installers/check": api_installers_check, "/api/installers/make": api_installers_make,
+        "/api/installers/stop": api_installers_stop, "/api/installers/show": api_installers_show}
 
 
 class Handler(BaseHTTPRequestHandler):

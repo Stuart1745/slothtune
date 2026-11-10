@@ -1078,6 +1078,51 @@ def cmd_setup(args, out):
             lk.close()
 
 
+def cmd_installers(args, out):
+    from . import installers as I
+
+    projects = yagslcfg.find_projects(runs.ROBOTS)
+    year = args.year or I.season(projects)
+    if not year:
+        return out.done(out.fail("Which FRC year? No robot project here says: give --year."))
+    out.say(f"Finding the newest FRC {year} installers and vendor libraries (about a minute)…")
+    try:
+        cat = I.catalog(year, projects)
+    except Exception as e:  # noqa: BLE001 - no internet, a publisher down: say which
+        return out.done(out.fail(f"Couldn't find them all: {e}"))
+    s = I.summary(cat)
+    out.put(catalog=s)
+    for i in s["items"]:
+        out.say(f"  {i['name']:22s} {i['version']:12s} {i['size'] / 1e6:7.0f} MB" + (f"   {i['note']}" if i["note"] else ""))
+    for lib in s["libraries"]:
+        out.say(f"    {lib['name']:20s} {lib['version']:12s} {lib['from']}" + (f" ({lib['why']})" if lib["why"] else ""))
+        for m in lib["missing"]:
+            out.say(f"      not found: {m}")
+    out.say(f"  In all: {s['size'] / 1e9:.1f} GB")
+    if args.list:
+        return out.done()
+    path = os.path.abspath(args.out) if args.out else I.default_out(year)
+    last = [None, -1]
+
+    def progress(stage, label, done, total):
+        pct = int(100 * done / total) if total else 0
+        if stage != last[0] or pct >= last[1] + 5:
+            last[:] = [stage, pct]
+            if stage == "check":
+                out.say("  Checking each file (SHA-256)…")
+            word = {"download": "Downloading", "zip": "Zipping"}.get(stage)
+            if word:
+                out.say(f"  {word}: {pct:3d}%  {label}")
+
+    try:
+        m = I.build(cat, path, progress=progress)
+    except Exception as e:  # noqa: BLE001
+        return out.done(out.fail(f"{e} What was downloaded is kept in {I.cache_dir(year)}: run it again to carry on."))
+    out.put(zip=m["zip"], bytes=m["zip_bytes"], cache=I.cache_dir(year))
+    out.say(f"Written: {m['zip']} ({m['zip_bytes'] / 1e9:.1f} GB). The downloads stay in {I.cache_dir(year)} for next time.")
+    return out.done()
+
+
 def cmd_dslog(args, out):
     from . import dslog
     if args.file:
@@ -1377,6 +1422,12 @@ def build_parser():
     s = sub.add_parser("versions", help="is each robot's software the newest for its year (vendor libraries, PhotonLib, the camera)")
     s.add_argument("--camera", help="the camera's PhotonVision version, if known (the page reads it from the robot)")
     s.set_defaults(fn=cmd_versions)
+    s = sub.add_parser("installers", help="one zip of the season's offline installers and the robots' vendor libraries, "
+                                          "for a laptop with no internet")
+    s.add_argument("--year", help="the FRC year (default: the robots' own)")
+    s.add_argument("--out", help="where to write the zip (default: Downloads)")
+    s.add_argument("--list", action="store_true", help="only say what it would hold")
+    s.set_defaults(fn=cmd_installers)
     s = sub.add_parser("dslog", help="what a Driver Station log recorded of the link: drops, packet loss, brownouts")
     s.add_argument("file", nargs="?", help="a .dslog file (default: this laptop's newest session with a robot)")
     s.set_defaults(fn=cmd_dslog)
