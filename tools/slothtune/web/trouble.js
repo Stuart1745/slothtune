@@ -238,12 +238,15 @@ const Trouble = (() => {
     const at = failed >= 0 ? failed : firstOpen;
     // One drawing, beside the checks: where to look for the check being answered (or the one that failed).
     const mapAt = at >= 0 && c.checks[at] && c.checks[at].diagram && answers[at] !== "yes" ? at : -1;
+    // A hand-test check: the robot itself beside it, live (decision 116), in place of FIRST's drawing.
+    const robotAt = at >= 0 && c.checks[at] && c.checks[at].handtest && answers[at] !== "yes" ? at : -1;
+    const sideAt = robotAt >= 0 ? robotAt : mapAt;
     root.innerHTML = `<div class="tr-view">
       <div class="panel"><div class="row" style="justify-content:space-between"><h2>${esc(c.title)}</h2>
         <button class="btn" id="tr-back" data-tip="trouble.back" data-quiet>All symptoms</button></div><p class="hint wide">${esc(c.looks_like)}</p>
         ${c.note ? `<div class="callout info">${Learn.link(c.note, 2)}</div>` : ""}
         <p class="small"><b>Yes</b> means that part is fine. The first <b>No</b> is usually the cause.</p></div>
-      <div class="tr2 ${mapAt >= 0 ? "has-map" : ""}"><div class="checks">${c.checks.map((k, i) => {
+      <div class="tr2 ${sideAt >= 0 ? "has-map" : ""}"><div class="checks">${c.checks.map((k, i) => {
         const a = answers[i];
         const state = a === "yes" ? "passed" : a === "no" ? "failed" : i === at ? "current" : "";
         return `<div class="check ${state}">
@@ -259,7 +262,10 @@ const Trouble = (() => {
              <button class="btn small" data-no="${i}" aria-describedby="tq-${i}" data-tip="trouble.no" data-quiet>No</button>${actionButton(k.action)}${lightsButton(k)}</div>` : ""}
         </div>`;
       }).join("")}</div>
-      ${mapAt >= 0 ? `<div class="panel tr-where"><h3>Where to look: check ${mapAt + 1}</h3><div class="frc-slot" data-diagram="${mapAt}"></div></div>` : ""}</div>
+      ${robotAt >= 0 ? `<div class="panel tr-where" id="tr-robot"><h3 data-tip="trouble.robot">On the robot: check ${robotAt + 1}</h3>
+          <div class="live-result" data-r="result" role="status"></div><div class="row" data-r="ctl"></div>
+          <svg class="robot-svg" viewBox="-200 -200 400 400" role="img" aria-label="Swerve modules seen from above"></svg></div>`
+        : mapAt >= 0 ? `<div class="panel tr-where"><h3>Where to look: check ${mapAt + 1}</h3><div class="frc-slot" data-diagram="${mapAt}"></div></div>` : ""}</div>
       ${failed < 0 && firstOpen < 0 ? `<div class="panel"><b>Every usual cause checked out.</b>
         <p>Record a capture while the problem happens (the Guide's Sensor health step), then bring the saved run to a mentor - the Runs tab has the data.</p></div>` : ""}
     </div>`;
@@ -271,7 +277,37 @@ const Trouble = (() => {
     $$("[data-redo]", root).forEach(b => b.onclick = () => answer(+b.dataset.redo, null));
     $$("[data-act]", root).forEach(b => b.onclick = () => act(JSON.parse(b.dataset.act)));
     $$("[data-lights]", root).forEach(b => b.onclick = () => showLights(JSON.parse(b.dataset.lights)[0], c.id));
+    mountRobot(robotAt >= 0 ? c.checks[robotAt].handtest : null);
   }
+
+  // The robot beside a hand-test check: its own drawing, the same panel as Live's modes.
+  let trRobot = null;
+  const KINDS = { wheel: ["wheel"], steer: ["steer"], both: ["wheel", "steer"] };
+  function mountRobot(kind) {
+    const box = $("#tr-robot", root);
+    trRobot = box && kind ? { view: RobotView.create($("svg", box)), kind,
+      result: $('[data-r="result"]', box), ctl: $('[data-r="ctl"]', box) } : null;
+    if (!trRobot) return;
+    paintRobotCtl();
+    if (App.live && App.live.connected && App.live.live) paintRobot(App.live);
+    else trRobot.result.innerHTML = Verdict.html("idle", "Connect to the robot to see it here.");
+  }
+  const robotGone = () => !trRobot || !document.body.contains(trRobot.result);
+  function paintRobotCtl() {
+    if (robotGone()) { trRobot = null; return; }
+    if (trRobot.kind === "straight") { trRobot.ctl.innerHTML = RobotPanels.STRAIGHT_HINT; return; }
+    RobotPanels.hand(trRobot.view, trRobot.result, trRobot.ctl, KINDS[trRobot.kind]);
+  }
+  function paintRobot(L) {
+    if (robotGone()) { trRobot = null; return; }
+    if (!L || !L.connected || !L.live) return;
+    const by = {};
+    for (const f of L.flags || []) (by[f.module] = by[f.module] || new Set()).add(f.rule);
+    trRobot.view.paint(L, n => by[n] || new Set());
+    if (trRobot.kind === "straight") RobotPanels.straight(trRobot.view, trRobot.result, L);
+  }
+  App.on("live", L => { if (trRobot) paintRobot(L); });
+  HandRun.on(() => { if (trRobot) paintRobotCtl(); });
 
   // Every answer repaints the list, so focus moves to the question now waiting, not to the page top.
   function answer(i, v) {

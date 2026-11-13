@@ -469,7 +469,13 @@ const TIPS = {
   "guide.mark": ["Records that you finished this step.", "The tool can't see your tape measure or your git commit, so you tell it.", null],
 
   // ---------------------------------------------------------------- live
-  "live.above": ["The robot from above, with every wheel where it really points.", "Front is up. A wheel that doesn't cover its faint ghost is behind or broken.", "swerve_module"],
+  "live.above": ["The robot from above, with every wheel where it really points.", "Front is up. Faint wheel: where it was told to point. Arrows: how fast, full length at top speed; green on target, amber behind, red the wrong way. The faint arrow: the speed it was told.", "swerve_module"],
+  "live.mode-live": ["Every wheel and arrow as the robot drives.", "A ring turns red when the tool spots a problem with that module.", null],
+  "live.mode-hand": ["One corner at a time: it says which to roll or turn, then shows which corner's numbers moved, which way and how far.",
+    "Rolling all four at once can't show two module files swapped; one at a time it can. The motors coast while it runs.", "hand_check"],
+  "live.mode-straight": ["Every wheel set straight should read 0° within 1°.", "Near 180°: its bevel gear faces the other way, or its offset is half a turn out.", "offset"],
+  "live.hand-go": ["Starts the hand test: each wheel rolled, then each module turned, one corner at a time.", "Robot disabled. It ends by itself after the last corner, or press Stop.", "hand_check"],
+  "live.hand-stop": ["Stops the hand test and lets the motors hold again.", "What it found so far stays on the drawing.", null],
   "live.view-field": ["The robot on the field: where it thinks it is, where the cameras put it, and which tags they see.", "Needs a camera on the robot and this field's tags surveyed (Calibrate, 9. New field).", "vision_pose"],
   "live.field-robot": ["Where the robot thinks it is on the field: wheels and gyro, blended with the cameras when vision is on.", "The point is the front. If it drifts from where the robot really sits, check odometry and the camera mount.", "odometry"],
   "live.field-vision": ["Where the cameras alone put the robot, from the tags in view.", "It should sit on the solid robot. A steady offset means the camera's mount transform is off; jumping means bad sightings.", "camera_mount"],
@@ -867,6 +873,8 @@ const TIPS = {
     "SPARK MAX and Flex, roboRIO and SystemCore, the robot signal light, the radio, the PDH, and the gyro: the navX today, the Canandgyro from 2027. Connected, the rows the robot should be showing now are marked.", null],
   "trouble.cause": ["Which of the four causes it is: a CAN ID in the wrong module file, a corner in the wrong place, something counting the wrong way, or a zero or size that's off.",
     "Naming the cause first narrows the search before anyone touches the robot.", "swerve_module"],
+  "trouble.robot": ["The robot itself, live, for this check: start the hand test here, or set the wheels straight and read each corner.",
+    "The same drawing and test as the Live tab's; the first No above is still yours to press.", "hand_check"],
   "trouble.lint": ["What the robot's files show for each cause, and whether the robot runs these files' CAN IDs.",
     "No robot needed for the files; the CAN ID check needs one connected. A clean file can still hide a swapped cable.", null],
   "trouble.lint-again": ["Reads the files, and the robot's CAN IDs, again.", "After fixing a file, or deploying.", null],

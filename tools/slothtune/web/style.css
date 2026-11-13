@@ -845,7 +845,7 @@ table.t td > select { padding-block: 1px; }
   /* Live: the robot drawing sized to the screen, not to its column. */
   /* The robot from above and on the field side by side; the flags, gyro and modules beside them. */
   #tab-live > .grid2 { grid-template-columns: minmax(0, 1fr) minmax(340px, 420px); }
-  #tab-live .live-views { grid-template-columns: min(460px, calc(var(--work-h) - 230px)) minmax(0, 1fr); }
+  #tab-live .live-views { grid-template-columns: min(480px, calc(var(--work-h) - 190px)) minmax(0, 1fr); }
   #tab-live .field-svg { max-height: calc(var(--work-h) - 190px); }
   #tab-live > .grid2 > .stack { max-height: var(--work-h); overflow-y: auto; }
   /* Motors: the side column (recent changes, override, the guard's rules) scrolls by itself. */
@@ -1126,3 +1126,15 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .tr-lint { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .gyro-cell.check { min-width: 9em; }
 .tr-lint-found { margin: 6px 0 0; padding-left: 20px; color: var(--ink); }
+/* Live's modes (decision 116): the one-line result, read from a meter away, and each corner's badge.
+   The badge sits on a casing in the panel color; its color is its state's (.verdict above). */
+.live-modes { justify-content: space-between; flex-wrap: wrap; }
+.live-result { font: 600 18px/1.3 var(--sans); min-height: 1.3em; }
+.robot-svg text.verdict { fill: currentColor; font: 700 20px var(--mono); paint-order: stroke; stroke: var(--panel); stroke-width: 5px; stroke-linejoin: round; }
+.robot-svg .target { fill: var(--accent); }
+@media (min-width: 901px) {
+  /* A test mode's result and controls take two lines more: the drawing gives them back. */
+  #tab-live .live-views.testing { grid-template-columns: min(480px, calc(var(--work-h) - 250px)) minmax(0, 1fr); }
+}
+/* The robot beside a hand-test check: sized to the screen's height, its result and Start above it. */
+#tr-robot .robot-svg { max-width: min(400px, calc(var(--work-h) - 250px)); }

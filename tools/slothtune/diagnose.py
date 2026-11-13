@@ -27,8 +27,15 @@ BLOCKS = "BLOCKS"       # wheels in the air
 FIELD = "FIELD"         # on the floor, it moves
 
 
-def check(q, how, where, if_no, fix, action=None, auto=None, diagram=None):
+# A hand test the page runs beside a check (web/handtest.js): "wheel" (each wheel rolled), "steer"
+# (each module turned), "both", or "straight" (every wheel set straight reads 0°).
+HANDTESTS = ("wheel", "steer", "both", "straight")
+
+
+def check(q, how, where, if_no, fix, action=None, auto=None, diagram=None, handtest=None):
     c = {"q": q, "how": how, "where": where, "if_no": if_no, "fix": fix}
+    if handtest:
+        c["handtest"] = handtest
     if action:
         c["action"] = action
     if auto:
@@ -87,7 +94,7 @@ SYMPTOMS = [
                   "A module reading far from 0° (often 90° or 180°) has a wrong offset.",
                   "Recapture offsets for that module. A module near 180° with its drive motor "
                   "inverted is the same mistake in disguise - see 'One wheel drives backwards'.",
-                  {"type": "guide", "step": "offsets"}),
+                  {"type": "guide", "step": "offsets"}, handtest="straight"),
             check("Turning a module counter-clockwise by hand (seen from above), does its angle "
                   "go UP?",
                   "Guide, Hand check: the tool records it with the motors in coast.",
@@ -217,7 +224,7 @@ SYMPTOMS = [
                   "Swap the drive IDs between the two module files, or set the SPARKs' IDs with the "
                   "REV Hardware Client to match their labels. Redeploy, roll the wheels again.",
                   {"type": "guide", "step": "hand"},
-                  {"lint": ["can_duplicate"]}),
+                  {"lint": ["can_duplicate"]}, handtest="wheel"),
             check("Turning only the front-left module by hand, does only FL's angle change? And the "
                   "same for each corner?",
                   "Robot disabled. The absolute encoder plugs into the steering SPARK's data port, "
@@ -229,7 +236,7 @@ SYMPTOMS = [
                   "Swap the angle IDs between the two module files, or renumber the SPARKs in the "
                   "REV Hardware Client. Then capture the offsets again: they belong to the "
                   "encoders, and those just moved files.",
-                  {"type": "guide", "step": "hand"}),
+                  {"type": "guide", "step": "hand"}, handtest="steer"),
             check("Does every module file's location match its name (+front toward the robot's "
                   "front, +left toward its left)?",
                   "Config tab. Front-left is +front +left, front-right +front -left, back-left "
@@ -318,7 +325,7 @@ SYMPTOMS = [
                   DISABLED,
                   "CAN IDs are swapped between module files.",
                   "See 'Drives sideways when pushed forward'.",
-                  {"type": "troubleshoot", "symptom": "drives_sideways"}),
+                  {"type": "troubleshoot", "symptom": "drives_sideways"}, handtest="both"),
             check("Do the hand checks pass: wheels, steering and gyro all count the right way?",
                   "The Guide's hand checks, motors coasting.",
                   DISABLED,

@@ -26,6 +26,14 @@ class CausesTest(unittest.TestCase):
             self.assertIn(step, session.BY_ID, step)
             self.assertIn(sid, D.BY_ID, step)
 
+    def test_hand_test_checks(self):
+        found = {(s["id"], c["handtest"]) for s in D.SYMPTOMS for c in s["checks"] if c.get("handtest")}
+        for _, kind in found:
+            self.assertIn(kind, D.HANDTESTS)
+        self.assertIn(("drives_sideways", "wheel"), found)
+        self.assertIn(("drives_sideways", "steer"), found)
+        self.assertIn(("pod_wrong_direction", "straight"), found)
+
     def test_the_order_is_the_sessions_own_order(self):
         steps = [s.id for s in session.STEPS]
         idx = [steps.index(st) for st, _, _ in D.ORDER]
