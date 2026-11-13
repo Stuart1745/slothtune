@@ -6,6 +6,9 @@ const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = (v, d = 2) => (v == null || !isFinite(v)) ? "–" : Number(v).toFixed(d).replace(/^-(0(?:\.0+)?)$/, "$1");
+// An angle as -180 to 180°, like analysis.wrap180. JavaScript's % keeps the sign of what it divides,
+// so the old (x + 540) % 360 - 180 gave -360 for steering at 10° with its motor encoder at 730°.
+const wrap180 = d => ((((d + 180) % 360) + 360) % 360) - 180;
 const ABBR = { frontleft: "FL", frontright: "FR", backleft: "BL", backright: "BR" };
 const abbr = n => ABBR[n] || n;
 // One word for each place the robot can be, used by every screen (the robot's own names are

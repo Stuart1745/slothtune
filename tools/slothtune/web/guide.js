@@ -136,7 +136,7 @@ const Guide = (() => {
         $("#g-ver", box).onclick = async () => {
           const live = App.live && App.live.live;
           if (!live) { App.toast("Connect first."); return; }
-          const bad = (live.steer || []).map((a, i) => [App.modules()[i], ((a + 180) % 360) - 180]).filter(([, e]) => Math.abs(e) > 2);
+          const bad = (live.steer || []).map((a, i) => [App.modules()[i], wrap180(a)]).filter(([, e]) => Math.abs(e) > 2);
           if (bad.length) App.toast("Still off: " + bad.map(([n, e]) => `${abbr(n)} ${fmt(e, 1)}°`).join(", ") + ". Is the new code deployed and the wheels straight?", 7000);
           else if (await mark({ offsets: "verified" })) { paint(); App.toast("Every wheel reads straight."); }
         };

@@ -184,11 +184,10 @@
       const lenSp = isFinite(vsp) ? Math.min(1, Math.abs(vsp) / vmax) * ARROW * Math.sign(vsp || 0) : NaN;
       p.ghostVel.setAttribute("d", arrow(lenSp));
       p.ghostVel.setAttribute("transform", `rotate(${rot(isFinite(sp) ? sp : a)})`);
-      let cls = "ok";
-      if (isFinite(vsp) && Math.abs(vsp) > 0.1) {
-        if (v * vsp < 0) cls = "bad";
-        else if (Math.abs(v - vsp) / Math.abs(vsp) > 0.25) cls = "lag";
-      }
+      // The monitor's own verdicts (monitor.py: its thresholds and hold times, the robot's too), so
+      // the arrow never says WRONG WAY or behind while What looks wrong stays empty.
+      const rules = new Set((L.flags || []).filter(f => f.module === (L.names || [])[i]).map(f => f.rule));
+      const cls = rules.has("drive_backwards") ? "bad" : rules.has("drive_lagging") ? "lag" : "ok";
       p.vel.setAttribute("class", "vel " + cls);
       speedWord[i] = cls === "bad" ? " · <b>WRONG WAY</b>" : cls !== "lag" ? "" : Math.abs(v) < Math.abs(vsp) ? " · <b>behind</b>" : " · <b>too fast</b>";
       p.ring.setAttribute("class", "pod-ring" + (flagged.has(L.names[i]) ? " flag" : ""));
@@ -210,12 +209,12 @@
     if (modsKey !== names.join("|")) buildMods(names);
     let anyFault = false;
     names.forEach((name, i) => {
-      const err = isFinite(live.steer_sp[i]) ? ((live.steer_sp[i] - live.steer[i] + 540) % 360) - 180 : NaN;
-      const gap = ((live.steer[i] - live.steer_motor[i] + 540) % 360) - 180;
+      const err = isFinite(live.steer_sp[i]) ? wrap180(live.steer_sp[i] - live.steer[i]) : NaN;
+      const gap = wrap180(live.steer[i] - live.steer_motor[i]);
       const fault = live.faults && live.faults[i];
       anyFault = anyFault || !!fault;
       setCell("angle", i, `${fmt(live.steer[i], 1)}°<small>told ${fmt(live.steer_sp[i], 1)}°, off ${fmt(err, 1)}°</small>`);
-      setCell("motorenc", i, `${fmt(live.steer_motor[i] % 360, 1)}°<small>gap ${fmt(gap, 1)}°</small>`);
+      setCell("motorenc", i, `${fmt(wrap180(live.steer_motor[i]), 1)}°<small>gap ${fmt(gap, 1)}°</small>`);
       setCell("raw", i, `${fmt(live.steer_raw[i], 1)}°`);
       setCell("speed", i, `${U.speed(live.v[i])}<small>told ${U.speed(live.v_sp[i])}${speedWord[i] || ""}</small>`);
       setCell("current", i, `drive ${fmt(live.drive_amps[i], 1)} A<small>steer ${fmt(live.steer_amps[i], 1)} A</small>`);
