@@ -9,6 +9,18 @@ const fmt = (v, d = 2) => (v == null || !isFinite(v)) ? "–" : Number(v).toFixe
 // An angle as -180 to 180°, like analysis.wrap180. JavaScript's % keeps the sign of what it divides,
 // so the old (x + 540) % 360 - 180 gave -360 for steering at 10° with its motor encoder at 730°.
 const wrap180 = d => ((((d + 180) % 360) + 360) % 360) - 180;
+// A number with its sign always shown: +4.1, -0.3, 0.0.
+const signed = (v, d = 1) => (v > 0 && fmt(v, d) !== fmt(0, d) ? "+" : "") + fmt(v, d);
+// A troubleshooting verdict: one state (ok, warn, bad, idle), its symbol, its word for a screen reader,
+// and the text. Never color alone: the symbol and the word say it too (style.css .verdict).
+const Verdict = {
+  GLYPH: { ok: "✓", warn: "!", bad: "✕", idle: "·" },
+  WORD: { ok: "fine", warn: "check it", bad: "wrong", idle: "not measured yet" },
+  html(state, text, extra = "") {
+    return `<b class="verdict${extra ? " " + extra : ""}" data-state="${state}"><span aria-hidden="true">${this.GLYPH[state]}</span> ${text}`
+      + `<span class="vw"> (${this.WORD[state]})</span></b>`;
+  },
+};
 const ABBR = { frontleft: "FL", frontright: "FR", backleft: "BL", backright: "BR" };
 const abbr = n => ABBR[n] || n;
 // One word for each place the robot can be, used by every screen (the robot's own names are

@@ -52,13 +52,44 @@ const Trouble = (() => {
 
   // Which cause: what it looks like against the four causes, each row opening its problem; and,
   // starting from nothing, the session's own steps in order, stopping at the first that fails.
+  // The files' own evidence for each cause, and whether the robot runs these files (/api/causes):
+  // read when the view opens and on Check again, not on every repaint.
+  let causeStates = null, causeLoading = false;
+  async function loadCauses() {
+    causeLoading = true;
+    try { causeStates = await App.api("/api/causes"); } catch (e) { causeStates = { ok: false, error: String(e.message || e) }; }
+    causeLoading = false;
+    if (homeView === "cause" && $(".tr-start", root)) paintList();
+  }
+  function lintStrip() {
+    if (!causeStates) return `<p class="hint">Checking the files…</p>`;
+    if (!causeStates.ok) return `<div class="callout warn">${esc(causeStates.error || "Couldn't check the files.")}</div>`;
+    const chip = (st, label) => `<span class="chip verdict" data-state="${st}">${Verdict.GLYPH[st]} ${esc(label)}`
+      + `<span class="vw"> (${Verdict.WORD[st]})</span></span>`;
+    const d = causeStates.deployed || {};
+    const found = [...causeStates.causes.flatMap(c => c.found), ...(d.found || [])];
+    return `<div class="tr-lint" role="group" aria-label="What the files show">
+        <span class="small muted" data-tip="trouble.lint">In the files:</span>
+        ${causeStates.causes.map(c => chip(c.state, c.name)).join("")}
+        ${chip(d.state || "idle", "The robot runs these files")}
+        <button class="btn small" id="tr-lint-again" data-tip="trouble.lint-again">Check again</button></div>
+      ${found.length ? `<ul class="small tr-lint-found">${found.map(f => `<li>${esc(f)}</li>`).join("")}</ul>`
+        : `<p class="small muted">${esc(d.text || "")} A clean file can still hide a swapped cable: the hand checks find that.</p>`}`;
+  }
+
   function causeHtml() {
     const name = id => (causes.find(c => c.id === id) || {}).name || id;
     const title = id => (symptoms.find(s => s.id === id) || {}).title || id;
-    return `<div class="tr-start">
+    const stateOf = id => ((causeStates && causeStates.causes) || []).find(c => c.id === id);
+    const causeChip = id => { const s = stateOf(id); return s && s.state !== "ok"
+      ? `<span class="chip verdict" data-state="${s.state}">${Verdict.GLYPH[s.state]} ${esc(name(id))}<span class="vw"> (the files show it)</span></span>`
+      : `<span class="chip">${esc(name(id))}</span>`; };
+    if (!causeStates && !causeLoading) loadCauses();
+    return `<div class="panel">${lintStrip()}</div>
+    <div class="tr-start">
       <div class="panel"><h3 data-tip="trouble.cause-table">What it looks like, and the likely cause</h3>
         <div class="tblwrap"><table class="t"><thead><tr><th>What it looks like</th><th>Most likely, first</th><th></th></tr></thead><tbody>
-        ${triage.map(t => `<tr><td>${esc(t.looks)}</td><td>${t.causes.map(c => `<span class="chip">${esc(name(c))}</span>`).join(" ")}</td>
+        ${triage.map(t => `<tr><td>${esc(t.looks)}</td><td>${t.causes.map(causeChip).join(" ")}</td>
           <td class="nowrap"><button class="btn small nowrap" data-open="${esc(t.symptom)}" data-tip="trouble.cause-open" data-quiet>Check it</button></td></tr>`).join("")}
         </tbody></table></div>
         <h3>The four causes</h3>
@@ -99,7 +130,13 @@ const Trouble = (() => {
     $$("[data-by]", root).forEach(b => b.onclick = () => { groupBy = b.dataset.by; cat = "all"; saveGroups(); paintList(); });
     $$("[data-cat]", root).forEach(b => b.onclick = () => { cat = b.dataset.cat; saveGroups(); paintList(); });
     $("#tr-net", root).onclick = () => App.checkNetworks();
-    $$("[data-home]", root).forEach(b => b.onclick = () => { homeView = b.dataset.home; lightsFrom = null; paintList(); });
+    const again = $("#tr-lint-again", root);
+    if (again) again.onclick = () => { causeStates = null; paintList(); };
+    $$("[data-home]", root).forEach(b => b.onclick = () => {
+      homeView = b.dataset.home; lightsFrom = null;
+      if (homeView === "cause") causeStates = null;   // the files, or the robot, may have changed
+      paintList();
+    });
     $$("[data-light-dev]", root).forEach(b => b.onclick = () => { lightsDevice = b.dataset.lightDev; paintList(); });
     $$("[data-light-go]", root).forEach(b => b.onclick = () => Blinks.go(JSON.parse(b.dataset.lightGo)));
     const back = $("#tr-lights-back", root);

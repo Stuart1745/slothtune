@@ -46,6 +46,50 @@ class CausesTest(unittest.TestCase):
         self.assertEqual((first["step"], first["title"]), ("controllers", session.BY_ID["controllers"].title))
 
 
+class WhatTheFilesShowTest(unittest.TestCase):
+    """Which cause?'s strip (decision 115): each cause from the lint, and the robot's CAN IDs."""
+
+    def test_every_cause_has_its_checks_and_they_exist(self):
+        self.assertEqual(set(D.CAUSE_LINT), {c[0] for c in D.CAUSES})
+        with open(os.path.join(os.path.dirname(yagslcfg.__file__), "yagslcfg.py"), encoding="utf-8") as fh:
+            src = fh.read()
+        for ids in D.CAUSE_LINT.values():
+            for i in ids:
+                self.assertIn(f'"{i}"', src, i)
+
+    def test_an_error_is_bad_a_warning_warns_none_is_ok(self):
+        lint = [{"id": "location_units", "level": "error", "title": "Module locations look like meters"},
+                {"id": "drive_inversion_mixed", "level": "warn", "title": "Drive inversion differs on frontright"}]
+        st = {c["id"]: c for c in D.cause_states(lint)}
+        self.assertEqual((st["location"]["state"], st["inversion"]["state"], st["ids"]["state"]), ("bad", "warn", "ok"))
+        self.assertEqual(st["location"]["found"], ["Module locations look like meters"])
+
+    @needs_robots
+    def test_black_team_shows_its_inversion_and_offsets(self):
+        st = {c["id"]: c["state"] for c in D.cause_states(yagslcfg.lint(yagslcfg.Project(os.path.join(ROBOTS, "Black team"))))}
+        self.assertEqual(st["inversion"], "warn", "frontright's drive is inverted")
+        self.assertEqual(st["calibration"], "warn", "frontright and backleft share an offset")
+
+    def test_the_robot_runs_these_files(self):
+        files = {"frontleft": {"drive": 7, "angle": 8}, "frontright": {"drive": 9, "angle": 10}}
+        same = [{"name": "frontleft drive", "can_id": 7}, {"name": "frontleft steer", "can_id": 8},
+                {"name": "frontright drive", "can_id": 9}, {"name": "frontright steer", "can_id": 10}]
+        self.assertEqual(D.deployed_state(files, same)["state"], "ok")
+        swapped = [dict(m) for m in same]
+        swapped[0]["can_id"], swapped[2]["can_id"] = 9, 7
+        d = D.deployed_state(files, swapped)
+        self.assertEqual(d["state"], "bad")
+        self.assertIn("frontleft drive: the robot runs CAN ID 9, the file says 7", d["found"])
+        self.assertEqual(D.deployed_state(files, None)["state"], "idle")
+        self.assertEqual(D.deployed_state(files, [{"name": "Intake", "can_id": 20}])["state"], "idle")
+
+    def test_the_page_gets_them(self):
+        r = server.api_causes(None)
+        self.assertTrue(r["ok"])
+        self.assertEqual(len(r["causes"]), 4)
+        self.assertIn(r["deployed"]["state"], ("idle", "ok", "bad"))
+
+
 class LocationUnitsTest(unittest.TestCase):
     def ids(self, p):
         return {f["id"] for f in yagslcfg.lint(p)}

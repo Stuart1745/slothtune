@@ -2116,6 +2116,19 @@ def api_symptoms(_):
                        "pass": p, "symptom": s} for st, p, s in diagnose.ORDER]}
 
 
+def api_causes(_):
+    """Which cause?'s strip: each cause as the files show it, and whether the robot runs these
+    files' CAN IDs (only with a robot connected)."""
+    lint = yagslcfg.lint(S.project) if S.project else []
+    files = {}
+    if S.project:
+        for n in S.project.module_names():
+            m = S.project.module(n)
+            files[n] = {"drive": (m.get("drive") or {}).get("id"), "angle": (m.get("angle") or {}).get("id")}
+    motors = S.link.motors().get("motors") if S.link and S.link.is_connected() else None
+    return {"ok": True, "causes": diagnose.cause_states(lint), "deployed": diagnose.deployed_state(files, motors)}
+
+
 def api_diagnose(sid):
     lint = yagslcfg.lint(S.project) if S.project else []
     return diagnose.evaluate(sid, lint, S.flags, S.netcheck_last)
@@ -2269,7 +2282,7 @@ GET = {"/api/projects": api_projects, "/api/day": api_day, "/api/lint": api_lint
        "/api/motors/inventory": api_motor_inventory, "/api/battery": api_battery,
        "/api/controllers/code": api_controllers_code, "/api/controllers/history": api_controllers_history,
        "/api/setup": api_setup, "/api/parts": api_parts, "/api/parts/plan": api_part_plan,
-       "/api/bringup": api_bringup, "/api/installers": api_installers}
+       "/api/bringup": api_bringup, "/api/installers": api_installers, "/api/causes": api_causes}
 POST = {"/api/project": api_set_project, "/api/connect": api_connect, "/api/netcheck": api_netcheck, "/api/netcheck/save": api_netcheck_save,
         "/api/disconnect": api_disconnect, "/api/env": api_env, "/api/test": api_test,
         "/api/abort": api_abort, "/api/stop": api_stop, "/api/deadman": api_deadman,

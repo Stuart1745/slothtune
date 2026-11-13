@@ -1159,6 +1159,52 @@ CAUSES = [            # (key, name, what it is, where it lives)
      "this robot, or the steering motor's encoder was set from a bad read at boot.",
      "absoluteEncoderOffset in each module file; physicalproperties.json; the gyro's zero"),
 ]
+# The configuration checks (yagslcfg.lint ids) that show each cause in the files, no robot needed.
+CAUSE_LINT = {
+    "ids": ["can_duplicate"],
+    "location": ["location_sign", "location_units"],
+    "inversion": ["drive_inversion_mixed", "abs_inversion_mixed", "angle_inversion_mixed"],
+    "calibration": ["offsets_duplicate", "offsets_round"],
+}
+
+
+def cause_states(lint_findings):
+    """Each cause as the files show it: ``bad`` for an error, ``warn`` for a warning, ``ok`` with
+    neither, and the findings' titles. Only the files: a clean file can still hide a swapped cable."""
+    by_id = {f["id"]: f for f in lint_findings}
+    out = []
+    for key, name, _what, _where in CAUSES:
+        hits = [by_id[i] for i in CAUSE_LINT[key] if i in by_id]
+        state = "bad" if any(h["level"] == "error" for h in hits) else "warn" if hits else "ok"
+        out.append({"id": key, "name": name, "state": state, "found": [h["title"] for h in hits]})
+    return out
+
+
+def deployed_state(files, motors):
+    """The robot's own CAN IDs against the module files: does the robot run these files?
+
+    ``files`` is {module: {"drive": id, "angle": id}} from the laptop's module files; ``motors``
+    is the robot's published motor list (names "<module> drive" and "<module> steer", each with its
+    can_id). ``idle`` with no robot, or a robot that doesn't publish its IDs."""
+    if not motors:
+        return {"state": "idle", "text": "Connect to compare the robot's CAN IDs with these files.", "found": []}
+    robot = {r.get("name"): r.get("can_id") for r in motors if r.get("name")}
+    found, compared = [], 0
+    for module, ids in files.items():
+        for part, word in (("drive", "drive"), ("angle", "steer")):
+            have = robot.get(f"{module} {word}")
+            if have is None or ids.get(part) is None:
+                continue
+            compared += 1
+            if int(have) != int(ids[part]):
+                found.append(f"{module} {word}: the robot runs CAN ID {int(have)}, the file says {int(ids[part])}")
+    if not compared:
+        return {"state": "idle", "text": "The robot doesn't publish its CAN IDs.", "found": []}
+    if found:
+        return {"state": "bad", "text": "The robot runs other CAN IDs than these files: deploy them.", "found": found}
+    return {"state": "ok", "text": f"The robot runs these files' CAN IDs ({compared} motors).", "found": []}
+
+
 # What it looks like, the likely causes in order, and the problem to open.
 TRIAGE = [
     ("Drives straight, but turns the wrong way", ["inversion"], "robot_wrong_direction"),

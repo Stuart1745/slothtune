@@ -35,7 +35,8 @@
           <div class="gyro-strip" id="live-gyro" role="group" aria-label="The gyro"><span class="hint">Not connected.</span></div>
         </div>
         <div class="panel">
-          <h3 data-tip="live.mods" id="mods-h">Modules</h3>
+          <div class="row" style="justify-content:space-between"><h3 data-tip="live.mods" id="mods-h">Modules</h3>
+            <label class="small muted" data-tip="live.mods-adv"><input type="checkbox" id="mods-adv"> Advanced</label></div>
           <div id="mods" class="mods"></div>
         </div>
         <div class="panel">
@@ -53,15 +54,70 @@
   // Built once; only the values change, ten times a second.
   const GYRO_CELLS = [
     ["heading", "Gyro yaw", "heading"], ["rate", "Turning", "rate"], ["pitch", "Pitch", "tilt"], ["roll", "Roll", "tilt"],
-    ["accel", "Acceleration", "accel"], ["temp", "Temperature", "temp"]];
-  function paintGyro(live) {
+    ["accel", "Acceleration", "accel"], ["temp", "Temperature", "temp"], ["check", "Gyro check", "check"]];
+
+  // Gyro check: whichever question the robot is answering now, from the heading (counter-clockwise
+  // positive, as YAGSL and the hand check read it).
+  //  * Spinning on its wheels: the gyro's turn rate against the rate the wheels imply, from each
+  //    module's speed, angle and location; 0.90-1.05 is right, negative is an inverted gyro (advisor's
+  //    spin check), below 0.05 rad/s it isn't judged.
+  //  * Turned by hand, 20° or more (the hand check's min_travel): heading UP is right, DOWN inverted.
+  //  * Sitting still: drift over a minute, 0.5° at most (diagnose.py, field-relative).
+  const SPIN_MIN = 0.05 * 180 / Math.PI, SPIN_LO = 0.90, SPIN_HI = 1.05, DRIFT_S = 60, DRIFT_MAX = 0.5;
+  const gc = { h: null, t: null, net: 0, since: null, quiet: 0, last: null, g: 0, w: 0 };
+  function wheelsTurnRate(L) {
+    const live = L.live, locs = L.locations || [];
+    let num = 0, den = 0, moving = false;
+    for (let i = 0; i < locs.length; i++) {
+      const v = live.v[i], a = live.steer[i] * Math.PI / 180, [x, y] = locs[i];
+      if (!isFinite(v) || !isFinite(a)) return NaN;
+      if (Math.abs(v) > 0.1) moving = true;
+      num += x * v * Math.sin(a) - y * v * Math.cos(a);
+      den += x * x + y * y;
+    }
+    return moving && den > 0 ? (num / den) * 180 / Math.PI : NaN;
+  }
+  function gyroCheck(L) {
+    const h = L.live.heading, t = performance.now() / 1000;
+    if (!isFinite(h)) return Verdict.html("idle", "no heading");
+    const dt = gc.t == null ? 0 : t - gc.t, dh = gc.h == null ? 0 : wrap180(h - gc.h);
+    gc.h = h; gc.t = t;
+    const rate = dt > 0 ? dh / dt : 0, w = wheelsTurnRate(L), k = Math.min(1, dt / 0.5);
+    if (isFinite(w) && Math.abs(w) > SPIN_MIN) {
+      gc.g += (rate - gc.g) * k; gc.w += (w - gc.w) * k;
+      gc.net = 0; gc.since = null;
+      const r = gc.g / gc.w;
+      gc.last = Verdict.html(r < 0 ? "bad" : r >= SPIN_LO && r <= SPIN_HI ? "ok" : "warn", `${fmt(r * 100, 0)}% of wheels`);
+      return gc.last;
+    }
+    gc.g = gc.w = 0;
+    gc.net += dh;
+    const still = Math.abs(rate) < 1;
+    gc.quiet = still ? gc.quiet + dt : 0;
+    if (Math.abs(gc.net) >= TURN_DEG) {
+      gc.last = Verdict.html(gc.net > 0 ? "ok" : "bad", `${gc.net > 0 ? "UP" : "DOWN"} ${fmt(Math.abs(gc.net), 0)}°`);
+      if (gc.quiet > 5) { gc.net = 0; gc.since = null; }   // still again: start the drift minute over
+      return gc.last;
+    }
+    if (!still) { gc.since = null; return gc.last || Verdict.html("idle", "turning"); }
+    if (gc.since == null) { gc.since = t; gc.net = 0; }
+    const s = t - gc.since;
+    if (s >= DRIFT_S) {
+      gc.last = Verdict.html(Math.abs(gc.net) <= DRIFT_MAX ? "ok" : "bad", `drift ${signed(gc.net, 1)}°/min`);
+      gc.since = t; gc.net = 0;
+      return gc.last;
+    }
+    return gc.last || Verdict.html("idle", `still ${fmt(s, 0)} s, ${signed(gc.net, 1)}°`);
+  }
+
+  function paintGyro(live, L) {
     const box = $("#live-gyro", root);
     const g = live.gyro || [], nums = live.gyro_numbers || [], det = live.gyro_details || {};
     if (!g.length && !nums.length) return;
     if (!box._built) {
       box._built = true;
       box.innerHTML = `<div class="gyro-state"></div>` + GYRO_CELLS.map(([k, label, tip]) =>
-        `<div class="gyro-cell" data-tip="live.gyro-${tip}"><span class="small muted">${label}</span><b class="mono" data-g="${k}">–</b></div>`).join("");
+        `<div class="gyro-cell${k === "check" ? " check" : ""}" data-tip="live.gyro-${tip}"><span class="small muted">${label}</span><b class="mono" data-g="${k}">–</b></div>`).join("");
     }
     const [type, conn, cal, faults] = g;
     const bad = conn && conn !== "connected", wait = cal === "calibrating";
@@ -80,6 +136,10 @@
     set("roll", ok(nums[2]) ? `${fmt(nums[2], 1)}°` : "–");
     set("accel", ok(horiz) ? U.accel(horiz, 1) : "–");
     set("temp", ok(+det.temperature) ? `${fmt(+det.temperature, 0)} °C` : "–");
+    if (L) {
+      const c = $('[data-g="check"]', box), html = gyroCheck(L);
+      if (c._h !== html) { c._h = html; c.innerHTML = html; }
+    }
   }
   $("[data-connect]", root).onclick = () => $("#connect").click();
   $$("[data-netcheck]", root).forEach(b => b.onclick = () => App.checkNetworks());
@@ -125,7 +185,7 @@
   // text changes (rebuilt ten times a second, its terms lost focus and clicks).
   const MOD_ROWS = [
     ["angle", `<span class="term" tabindex="0" data-tip="live.angle" data-quiet>Angle</span>`],
-    ["motorenc", `<span class="term" tabindex="0" data-tip="live.motorenc" data-quiet>Motor encoder</span>`],
+    ["sensors", `<span class="term" tabindex="0" data-tip="live.sensors" data-quiet>Steering sensors</span>`],
     ["raw", `<span class="term" tabindex="0" data-tip="live.raw" data-quiet>Absolute, raw</span>`],
     ["speed", `<span class="term" tabindex="0" data-tip="live.speedrow" data-quiet>Speed</span>`],
     ["current", `<span class="term" tabindex="0" data-tip="live.current" data-quiet>Current</span>`],
@@ -134,10 +194,45 @@
     ["faults", `<span class="term" tabindex="0" data-tip="live.faults" data-quiet>Faults</span>`],
   ];
   let modsKey = null, cells = {};
+  // "Absolute, raw" only under Advanced: with the encoder on the SPARK it can match Angle or not,
+  // depending on where YAGSL applies the offset, and students read it as a second angle.
+  let advanced = false;
+  try { advanced = localStorage.getItem("slothtune.live.advanced") === "1"; } catch (e) { /* no storage */ }
+  const advBox = $("#mods-adv", root);
+  advBox.checked = advanced;
+  advBox.onchange = () => {
+    advanced = advBox.checked;
+    try { localStorage.setItem("slothtune.live.advanced", advanced ? "1" : "0"); } catch (e) { /* no storage */ }
+    const r = $('#mods tr[data-row="raw"]', root);
+    if (r) r.hidden = !advanced;
+  };
+
+  // Steering sensors: how far the steering motor's encoder is from the absolute encoder (monitor.py
+  // flags over 3° at rest for 1 s; 2° is diagnose.py's line), and, once a module has turned 20° (the
+  // hand check's min_travel), motor degrees per module degree: 1.00 within 0.03 (session.py), near -1
+  // a steering motor inversion, anything else the steering gear ratio.
+  const GAP_OK = 2, RATIO_TOL = 0.03, TURN_DEG = 20;
+  let sens = [];
+  function steerSensors(i, abs, motor) {
+    const s = sens[i] || (sens[i] = { pa: abs, pm: motor, sa: 0, sm: 0, ratio: null });
+    if (isFinite(abs) && isFinite(motor) && isFinite(s.pa) && isFinite(s.pm)) {
+      s.sa += wrap180(abs - s.pa);
+      s.sm += motor - s.pm;
+      if (Math.abs(s.sa) >= TURN_DEG) { s.ratio = s.sm / s.sa; s.sa = 0; s.sm = 0; }
+    }
+    s.pa = abs; s.pm = motor;
+    return s.ratio;
+  }
+  function ratioVerdict(r) {
+    if (r == null || !isFinite(r)) return `<span class="muted">turn for ×</span>`;
+    const st = r < 0 ? "bad" : Math.abs(r - 1) <= RATIO_TOL ? "ok" : "warn";
+    return Verdict.html(st, `×${fmt(r, 2)}`) + (st === "bad" ? " inverted" : st === "warn" ? " ratio?" : "");
+  }
+
   function buildMods(names) {
     $("#mods", root).innerHTML = `<table class="t mods-t" aria-labelledby="mods-h"><thead><tr><td></td>${names.map((n, i) =>
       `<th scope="col" data-col="${i}"><b>${abbr(n)}</b><span class="flag-word"></span> <span class="muted small">${esc(n)}</span></th>`).join("")}</tr></thead>
-      <tbody>${MOD_ROWS.map(([k, label]) => `<tr data-row="${k}"${k === "faults" || k === "absenc" ? " hidden" : ""}><th scope="row">${label}</th>${names.map((_, i) =>
+      <tbody>${MOD_ROWS.map(([k, label]) => `<tr data-row="${k}"${k === "faults" || k === "absenc" || (k === "raw" && !advanced) ? " hidden" : ""}><th scope="row">${label}</th>${names.map((_, i) =>
         `<td data-c="${k}-${i}"></td>`).join("")}</tr>`).join("")}</tbody></table>`;
     cells = {};
     $$("#mods [data-c]", root).forEach(td => { cells[td.dataset.c] = td; });
@@ -167,6 +262,10 @@
     const live = L.live, n = (live.steer || []).length;
     if (!built || pods.length !== n) build(L.locations, L.names);
     const flagged = new Set((L.flags || []).map(f => f.module));
+    // Each module's monitor rules now (monitor.py), for its arrow, its ring and its sensors.
+    const byModule = {};
+    for (const f of L.flags || []) (byModule[f.module] = byModule[f.module] || new Set()).add(f.rule);
+    const rulesOf = name => byModule[name] || new Set();
     const speedWord = [];
     // Against the top speed, not the fastest wheel now: the arrows grow as the robot speeds up.
     const vmax = Math.max(topSpeed(), ...(live.v_sp || []).map(Math.abs), ...(live.v || []).map(Math.abs));
@@ -186,11 +285,12 @@
       p.ghostVel.setAttribute("transform", `rotate(${rot(isFinite(sp) ? sp : a)})`);
       // The monitor's own verdicts (monitor.py: its thresholds and hold times, the robot's too), so
       // the arrow never says WRONG WAY or behind while What looks wrong stays empty.
-      const rules = new Set((L.flags || []).filter(f => f.module === (L.names || [])[i]).map(f => f.rule));
+      const rules = rulesOf((L.names || [])[i]);
       const cls = rules.has("drive_backwards") ? "bad" : rules.has("drive_lagging") ? "lag" : "ok";
       p.vel.setAttribute("class", "vel " + cls);
       speedWord[i] = cls === "bad" ? " · <b>WRONG WAY</b>" : cls !== "lag" ? "" : Math.abs(v) < Math.abs(vsp) ? " · <b>behind</b>" : " · <b>too fast</b>";
-      p.ring.setAttribute("class", "pod-ring" + (flagged.has(L.names[i]) ? " flag" : ""));
+      if (flagged.has(L.names[i])) p.ring.setAttribute("data-state", "bad");
+      else p.ring.removeAttribute("data-state");
       p.val.textContent = `${fmt(a, 1)}°  ${U.speed(v)}`;
     }
     pods.head.setAttribute("transform", `rotate(${rot(live.heading || 0)})`);
@@ -203,7 +303,7 @@
             + (live.vision_last_reject ? ` (last: ${live.vision_last_reject})` : "") : "")
       : "";
 
-    paintGyro(live);
+    paintGyro(live, L);
 
     const names = L.names || [];
     if (modsKey !== names.join("|")) buildMods(names);
@@ -214,7 +314,10 @@
       const fault = live.faults && live.faults[i];
       anyFault = anyFault || !!fault;
       setCell("angle", i, `${fmt(live.steer[i], 1)}°<small>told ${fmt(live.steer_sp[i], 1)}°, off ${fmt(err, 1)}°</small>`);
-      setCell("motorenc", i, `${fmt(wrap180(live.steer_motor[i]), 1)}°<small>gap ${fmt(gap, 1)}°</small>`);
+      const ratio = steerSensors(i, live.steer[i], live.steer_motor[i]);
+      const apart = Math.abs(gap);
+      const gapState = !isFinite(apart) ? "idle" : rulesOf(name).has("motor_vs_absolute") ? "bad" : apart > GAP_OK ? "warn" : "ok";
+      setCell("sensors", i, `${Verdict.html(gapState, `${fmt(apart, 1)}°`)} apart<small>${ratioVerdict(ratio)}</small>`);
       setCell("raw", i, `${fmt(live.steer_raw[i], 1)}°`);
       setCell("speed", i, `${U.speed(live.v[i])}<small>told ${U.speed(live.v_sp[i])}${speedWord[i] || ""}</small>`);
       setCell("current", i, `drive ${fmt(live.drive_amps[i], 1)} A<small>steer ${fmt(live.steer_amps[i], 1)} A</small>`);
@@ -227,7 +330,6 @@
       if (th && th.classList.contains("flag") !== on) {
         th.classList.toggle("flag", on);
         $(".flag-word", th).textContent = on ? " · flagged" : "";
-        $$(`#mods td[data-c$="-${i}"]`, root).forEach(td => td.classList.toggle("flag", on));
       }
     });
     const fr = $('#mods tr[data-row="faults"]', root);
@@ -414,6 +516,8 @@
       $("#live-empty", root).hidden = false;
       $("#mods", root).innerHTML = "";
       modsKey = null;
+      sens = [];
+      Object.assign(gc, { h: null, t: null, net: 0, since: null, quiet: 0, last: null, g: 0, w: 0 });
       $("#flags", root)._key = null;
       $("#live-pose", root).textContent = "";
       $("#flags", root).innerHTML = `<span class="hint">Not checking: no robot connected.</span>`;
