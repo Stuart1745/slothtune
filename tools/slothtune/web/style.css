@@ -1097,3 +1097,11 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .day-step.pass .m { color: var(--ok); }
 .day-step.warn .m, .day-step.person .m { color: var(--warn); }
 .day-step.fail .m, .day-step.error .m { color: var(--bad); }
+
+/* Troubleshoot's Which cause? view: the table and the four causes beside the order to check; one column when narrow. */
+.tr-start { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+@media (max-width: 1100px) { .tr-start { grid-template-columns: minmax(0, 1fr); } }
+.tr-causes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tr-cause { border-left: 3px solid var(--accent); padding: 2px 0 2px 8px; }
+.tr-order { margin: 4px 0; padding-left: 22px; }
+.tr-order li { margin-bottom: 6px; }

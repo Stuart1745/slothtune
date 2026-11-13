@@ -2104,9 +2104,16 @@ def api_handcheck(body):
 def api_symptoms(_):
     """Every problem Troubleshoot knows, with the groups it shows under (kind of problem, and device
     or system), and those groups' names in order."""
+    from . import session
+
     return {"symptoms": [{"id": s["id"], "title": s["title"], "looks_like": s["looks_like"],
                           **diagnose.groups(s["id"])} for s in diagnose.SYMPTOMS],
-            "groups": {"issues": [list(g) for g in diagnose.ISSUES], "devices": [list(g) for g in diagnose.DEVICES]}}
+            "groups": {"issues": [list(g) for g in diagnose.ISSUES], "devices": [list(g) for g in diagnose.DEVICES]},
+            # Which cause: the four, what each looks like, and the order to check from nothing.
+            "causes": [{"id": k, "name": n, "what": w, "where": at} for k, n, w, at in diagnose.CAUSES],
+            "triage": [{"looks": t, "causes": c, "symptom": s} for t, c, s in diagnose.TRIAGE],
+            "order": [{"step": st, "title": session.BY_ID[st].title, "where": session.BY_ID[st].where,
+                       "pass": p, "symptom": s} for st, p, s in diagnose.ORDER]}
 
 
 def api_diagnose(sid):

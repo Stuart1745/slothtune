@@ -201,6 +201,62 @@ SYMPTOMS = [
         ],
     },
     {
+        "id": "drives_sideways",
+        "title": "Drives sideways when pushed forward",
+        "looks_like": "Forward on the stick goes diagonally or sideways, or a spin in place sweeps "
+                      "round in an arc: a corner is wired, numbered or placed where the code "
+                      "thinks another one is.",
+        "checks": [
+            check("Rolling only the front-left wheel by hand, does only FL's Speed move in the Live "
+                  "view? And the same for each corner?",
+                  "Robot disabled, motors coasting. One wheel at a time, the others still: rolling "
+                  "all four together, as the hand check does, can't show a swap.",
+                  DISABLED,
+                  "Another corner's number moved: that corner's drive SPARK has the CAN ID the "
+                  "other module's file names (IDs swapped between two files).",
+                  "Swap the drive IDs between the two module files, or set the SPARKs' IDs with the "
+                  "REV Hardware Client to match their labels. Redeploy, roll the wheels again.",
+                  {"type": "guide", "step": "hand"},
+                  {"lint": ["can_duplicate"]}),
+            check("Turning only the front-left module by hand, does only FL's angle change? And the "
+                  "same for each corner?",
+                  "Robot disabled. The absolute encoder plugs into the steering SPARK's data port, "
+                  "so it reports under that SPARK's CAN ID: a swapped steering ID moves another "
+                  "corner's angle.",
+                  DISABLED,
+                  "That corner's steering SPARK (and the encoder on it) has the ID another "
+                  "module's file names.",
+                  "Swap the angle IDs between the two module files, or renumber the SPARKs in the "
+                  "REV Hardware Client. Then capture the offsets again: they belong to the "
+                  "encoders, and those just moved files.",
+                  {"type": "guide", "step": "hand"}),
+            check("Does every module file's location match its name (+front toward the robot's "
+                  "front, +left toward its left)?",
+                  "Config tab. Front-left is +front +left, front-right +front -left, back-left "
+                  "-front +left, back-right -front -left.",
+                  DISABLED,
+                  "A corner's location has a sign swapped, so the robot's turning sends it the "
+                  "wrong speed and direction.",
+                  "Fix the signs in that module file's location.",
+                  None, {"lint": ["location_sign"]}),
+            check("Are the locations in inches, each about half the axle-to-axle distance?",
+                  "YAGSL's module files take inches. Meters typed in (0.3 for 12 in) make a robot "
+                  "an inch across, and every turn becomes a lurch.",
+                  DISABLED,
+                  "The locations are in the wrong units, or measured from the frame rail rather "
+                  "than the wheel's axle.",
+                  "Measure axle center to axle center front-to-back and side-to-side, halve each, "
+                  "and write them in inches.",
+                  None, {"lint": ["location_units"]}),
+            check("Does the spin test turn the robot in place, without sliding off?",
+                  "Tune drive train, Spin, on the floor.",
+                  FIELD,
+                  "Something above is still wrong, or a corner is weaker than the rest.",
+                  "Work back up this list; then 'Won't drive straight'.",
+                  {"type": "run", "test": "spin", "env": FIELD}),
+        ],
+    },
+    {
         "id": "field_relative_wrong",
         "title": "Field-relative driving is off",
         "looks_like": "Forward is not away from the driver station, or it drifts further off as "
@@ -209,9 +265,12 @@ SYMPTOMS = [
             check("Turning the robot counter-clockwise by hand, does the heading go UP?",
                   "Robot disabled, on the floor, push it round by hand, watch the heading.",
                   DISABLED,
-                  "The gyro is inverted, so field-relative rotates the wrong way as the robot "
-                  "turns.",
-                  "Flip invertedIMU in swervedrive.json.",
+                  "Goes DOWN: the gyro is inverted, so field-relative rotates the wrong way as the "
+                  "robot turns. Doesn't change at all: the gyro isn't reporting, so 'forward' "
+                  "turns with the robot and anything that holds a heading turns without stopping.",
+                  "Down: flip invertedIMU in swervedrive.json. Not changing: check the gyro's "
+                  "connection (Black team's navX: its SPI on the roboRIO's MXP port, and its lights) "
+                  "and that swervedrive.json names the gyro it really is.",
                   None),
             check("Was the robot facing straight away from the driver station when the heading "
                   "was zeroed?",
@@ -237,6 +296,53 @@ SYMPTOMS = [
         ],
     },
     {
+        "id": "sim_ok_robot_wrong",
+        "title": "Right in the simulator, wrong on the robot",
+        "looks_like": "Every test passes in the simulator, but the real robot points, drives or "
+                      "turns wrong.",
+        "note": "The simulator runs ideal modules: it never reads a CAN ID, an inversion, an "
+                "absolute encoder offset or how the gyro is mounted, so it can't catch any of them. "
+                "These checks are the ones only the real robot answers.",
+        "checks": [
+            check("Does every SPARK the code creates answer, with no faults?",
+                  "Live view, or the session's controllers step. A SPARK on the wrong ID, or two "
+                  "on the same one, shows up here first.",
+                  DISABLED,
+                  "A SPARK is missing, duplicated or faulted on the CAN bus.",
+                  "See 'A motor does nothing': its CAN ID in the REV Hardware Client, the CAN "
+                  "wiring, its status light.",
+                  {"type": "troubleshoot", "symptom": "motor_dead"},
+                  {"monitor": ["faults"], "lint": ["can_duplicate"]}),
+            check("Does each corner's hand check move only that corner's numbers?",
+                  "Roll one wheel, turn one module: only its own row should change.",
+                  DISABLED,
+                  "CAN IDs are swapped between module files.",
+                  "See 'Drives sideways when pushed forward'.",
+                  {"type": "troubleshoot", "symptom": "drives_sideways"}),
+            check("Do the hand checks pass: wheels, steering and gyro all count the right way?",
+                  "The Guide's hand checks, motors coasting.",
+                  DISABLED,
+                  "An inversion the simulator can't see.",
+                  "Flip the setting the hand check names, for that module only.",
+                  {"type": "guide", "step": "hand"},
+                  {"lint": ["drive_inversion_mixed", "abs_inversion_mixed", "angle_inversion_mixed"]}),
+            check("Were the offsets captured on this robot?",
+                  "Copied, duplicated or round-number offsets come from a template, not these "
+                  "modules.",
+                  DISABLED,
+                  "The offsets describe some other set of modules.",
+                  "Capture them: wheels straight against a straight-edge, bevel gears to the LEFT.",
+                  {"type": "guide", "step": "offsets"},
+                  {"lint": ["offsets_duplicate", "offsets_round"]}),
+            check("On blocks, does the top of every tire roll toward the front when driving forward?",
+                  "Tune drive train, Drive speed, on blocks.",
+                  BLOCKS,
+                  "A drive inversion is wrong on that module.",
+                  "See 'One wheel drives backwards'.",
+                  {"type": "run", "test": "drive_step", "env": BLOCKS}),
+        ],
+    },
+    {
         "id": "pod_oscillates",
         "title": "A module shakes, buzzes or oscillates",
         "looks_like": "A wheel wobbles back and forth around its angle, or a drive motor buzzes "
@@ -250,6 +356,18 @@ SYMPTOMS = [
                   "Set the steering Ramp to 0.25 s live, run the Steering test, compare.",
                   {"type": "tune", "loop": "steer"},
                   {"lint": ["steer_ramp", "steer_ramp_low"]}),
+            check("Turning the module counter-clockwise by hand, do its absolute encoder AND its "
+                  "steering motor both count up?",
+                  "The Guide's hand check, motors coasting. Worst on slow turns: the modules fight "
+                  "or grind instead of settling.",
+                  DISABLED,
+                  "The steering motor and the absolute encoder disagree on direction, so the loop "
+                  "pushes the wrong way: the module slams back and forth or runs away.",
+                  "Flip inverted.angle or absoluteEncoderInverted, whichever the hand check names, "
+                  "for that module. On MAXSwerve both are the same on every module (Black team: "
+                  "absoluteEncoderInverted true, inverted.angle false).",
+                  {"type": "guide", "step": "hand"},
+                  {"lint": ["abs_inversion_mixed", "angle_inversion_mixed"]}),
             check("Does the Steering test show under 10% overshoot and no ringing?",
                   "Tune drive train, Steering, on blocks then on the floor.",
                   BLOCKS,
@@ -764,6 +882,54 @@ SYMPTOMS = [
         ],
     },
     {
+        "id": "wrong_after_restart",
+        "title": "Wrong after a restart or a battery change",
+        "looks_like": "A wheel, or the heading, is wrong straight after the robot boots, and "
+                      "another restart fixes it; or it went wrong after a battery swap or repair.",
+        "note": "The Through Bore absolute encoder keeps its position with the power off, so it "
+                "never needs zeroing again after a restart. What is set once at boot is the "
+                "steering motor's own encoder (copied from the absolute encoder) and the gyro's "
+                "zero: those are where a bad boot shows.",
+        "checks": [
+            check("Is the steering resynced from the absolute encoder after boot?",
+                  "Config tab: encoderAutoSync in slothtune.json, or steering on the absolute "
+                  "encoder. Without either, YAGSL copies the absolute encoder into the NEO 550's "
+                  "encoder once at boot and never looks again.",
+                  DISABLED,
+                  "One bad read at boot leaves that module pointing wrong until the next restart.",
+                  "Turn on encoderAutoSync (resyncs whenever the modules are still), or steer on "
+                  "the absolute encoder. Try it on blocks first.",
+                  {"type": "config", "file": "slothtune.json",
+                   "path": ["encoderAutoSync", "enabled"], "value": True},
+                  {"lint": ["steer_feedback"]}),
+            check("Is every absolute encoder reporting cleanly, its cable seated at the SPARK's "
+                  "data port?",
+                  "The Guide's Sensor health step. A loose cable reads fine some boots and not "
+                  "others.",
+                  DISABLED,
+                  "An absolute encoder drops out or reads garbage.",
+                  "Reseat the cable at both ends; replace it if it is pinched or worn.",
+                  {"type": "run", "test": "capture", "env": "ANY", "args": {"duration_s": 3}},
+                  {"monitor": ["absolute_read_issue"]}),
+            check("Was the robot completely still for the first few seconds after power-on, facing "
+                  "away from the driver station?",
+                  "The navX calibrates while the robot sits still at boot, and the heading starts "
+                  "from wherever it faced.",
+                  DISABLED,
+                  "The gyro calibrated while moving, or zeroed facing the wrong way.",
+                  "Power on with the robot still; face it away from the driver station and press "
+                  "the zero-gyro button.",
+                  {"type": "troubleshoot", "symptom": "field_relative_wrong"}),
+            check("Has nobody taken a module apart, or swapped a steering motor or encoder, since "
+                  "the offsets were captured?",
+                  "A module put back together can be any number of degrees out, often 180.",
+                  DISABLED,
+                  "The offset no longer describes that module.",
+                  "Capture that module's offset again, bevel gear to the LEFT.",
+                  {"type": "guide", "step": "offsets"}),
+        ],
+    },
+    {
         "id": "no_comms",
         "title": "The Driver Station shows no communications",
         "looks_like": "The Driver Station's Communications light stays red: it can't reach the robot at all.",
@@ -963,7 +1129,66 @@ GROUPS = {
     "comms_drops": (["connect", "power"], ["network", "power"]),
     "after_event": (["connect"], ["network"]),
     "mechanism_off": (["weak", "accuracy"], ["mechanisms", "settings"]),
+    "drives_sideways": (["direction", "accuracy"], ["can", "drive", "steer", "settings"]),
+    "sim_ok_robot_wrong": (["direction"], ["can", "steer", "drive", "gyro", "settings"]),
+    "wrong_after_restart": (["direction", "accuracy"], ["steer", "gyro"]),
 }
+
+
+# ------------------------------------------------------------------- which cause, before which symptom
+# Every swerve fault that makes the robot go, point or turn wrong comes down to one of four causes.
+# Naming the cause first narrows the search before anyone touches the robot. Adapted for YAGSL on
+# REV hardware (SPARK MAX and SPARK Flex, NEO, NEO 550 and Vortex, a Through Bore absolute encoder
+# on each steering SPARK's data port) from Industrial Monitor Direct's swerve troubleshooting guide.
+CAUSES = [            # (key, name, what it is, where it lives)
+    ("ids", "A CAN ID in the wrong module file",
+     "A SPARK answers on an ID that the code gives to another corner. Each MAXSwerve corner has two: "
+     "its drive SPARK and its steering SPARK. Its absolute encoder has none of its own: it reports "
+     "through the steering SPARK, so it moves with that ID.",
+     "drive.id and angle.id in each module file; each SPARK's ID in the REV Hardware Client"),
+    ("location", "A corner in the wrong place",
+     "The module file says the corner is somewhere it isn't: a swapped sign, or the wrong units "
+     "(YAGSL takes inches).",
+     "location.front and location.left in each module file"),
+    ("inversion", "Something counting the wrong way",
+     "A motor, an encoder or the gyro counts opposite to what the code expects.",
+     "inverted.drive, inverted.angle and absoluteEncoderInverted in each module file; invertedIMU in "
+     "swervedrive.json"),
+    ("calibration", "A zero or a size that's off",
+     "An absolute encoder offset, the gyro's zero, a gear ratio or the wheel size doesn't describe "
+     "this robot, or the steering motor's encoder was set from a bad read at boot.",
+     "absoluteEncoderOffset in each module file; physicalproperties.json; the gyro's zero"),
+]
+# What it looks like, the likely causes in order, and the problem to open.
+TRIAGE = [
+    ("Drives straight, but turns the wrong way", ["inversion"], "robot_wrong_direction"),
+    ("Drives sideways or diagonally when pushed forward", ["ids", "location"], "drives_sideways"),
+    ("Spins in place in an arc instead of on the spot", ["location", "ids"], "drives_sideways"),
+    ("Field-relative forward wanders as it turns, or the heading never changes", ["inversion", "calibration"], "field_relative_wrong"),
+    ("Modules fight or grind on slow turns, or one runs away", ["inversion"], "pod_oscillates"),
+    ("A wheel points the wrong way", ["calibration", "inversion"], "pod_wrong_direction"),
+    ("Wheels point right, but one tire rolls backwards", ["inversion", "calibration"], "wheel_backwards"),
+    ("Right in the simulator, wrong on the robot", ["ids", "inversion", "calibration"], "sim_ok_robot_wrong"),
+    ("Wrong after a restart, a battery change or a repair", ["calibration"], "wrong_after_restart"),
+    ("Paths end well off the target", ["calibration", "location"], "auto_inaccurate"),
+]
+# Starting from nothing: the order to check, stopping at the first that fails. Each is a step of the
+# session (session.py), and the problem to open when it fails.
+ORDER = [
+    ("controllers", "Every SPARK answers on the CAN bus, with no faults and this season's firmware.", "motor_dead"),
+    ("can", "The CAN bus has room: load well under its limit.", "brownout"),
+    ("hand-wheels", "Rolled forward by hand, every drive encoder counts up; rolled one at a time, only that "
+                    "corner's Speed moves in the Live view.", "drives_sideways"),
+    ("hand-steer", "Turned counter-clockwise by hand, every absolute encoder and steering motor count up together; "
+                   "turned one at a time, only that corner's angle moves.", "pod_wrong_direction"),
+    ("hand-gyro", "Turning the robot counter-clockwise by hand turns the heading up.", "field_relative_wrong"),
+    ("offsets", "Every wheel set straight reads 0° within a degree.", "pod_wrong_direction"),
+    ("directions", "On blocks, every tire's top rolls toward the front.", "wheel_backwards"),
+    ("steer-blocks", "Each module steps to its target and settles, no ringing.", "pod_oscillates"),
+    ("spin", "On the floor, it spins on the spot, wheels and gyro agreeing.", "drives_sideways"),
+    ("straight", "Straight ahead, it holds its heading and ends on the tape.", "wont_drive_straight"),
+    ("sticks", "Driven with the sticks: forward is away, left is left, right stick right turns clockwise.", "robot_wrong_direction"),
+]
 
 
 def groups(symptom_id):

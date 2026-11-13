@@ -1,0 +1,78 @@
+"""Troubleshoot's Which cause? view (diagnose.CAUSES, TRIAGE, ORDER), adapted for YAGSL on REV
+hardware: every row points at a real cause, problem and session step, it stays REV (no CTRE parts),
+and the module-location units lint catches meters typed where YAGSL wants inches."""
+
+import json
+import os
+import re
+import shutil
+import tempfile
+import unittest
+
+from slothtune import diagnose as D, server, session, yagslcfg
+from slothtune.robotrepo import ROBOTS, needs_robots
+
+CTRE = re.compile(r"\b(Kraken|Talon|TalonFX|CANcoder|CANCoder|Pigeon|Tuner X|Phoenix)\b")
+
+
+class CausesTest(unittest.TestCase):
+    def test_every_row_points_at_something_real(self):
+        causes = {c[0] for c in D.CAUSES}
+        self.assertEqual(causes, {"ids", "location", "inversion", "calibration"})
+        for looks, cs, sid in D.TRIAGE:
+            self.assertTrue(cs and set(cs) <= causes, looks)
+            self.assertIn(sid, D.BY_ID, looks)
+        for step, passes, sid in D.ORDER:
+            self.assertIn(step, session.BY_ID, step)
+            self.assertIn(sid, D.BY_ID, step)
+
+    def test_the_order_is_the_sessions_own_order(self):
+        steps = [s.id for s in session.STEPS]
+        idx = [steps.index(st) for st, _, _ in D.ORDER]
+        self.assertEqual(idx, sorted(idx), "Which cause? must ask in the order the session does")
+
+    def test_rev_hardware_only(self):
+        # Sloth Tune's robots are SPARKs and REV encoders: nothing here sends anyone to CTRE parts.
+        new = [s for s in D.SYMPTOMS if s["id"] in ("drives_sideways", "sim_ok_robot_wrong", "wrong_after_restart")]
+        text = json.dumps([D.CAUSES, D.TRIAGE, D.ORDER, new])
+        self.assertIsNone(CTRE.search(text), CTRE.search(text) and CTRE.search(text).group(0))
+        self.assertIn("SPARK", text)
+
+    def test_the_page_gets_them(self):
+        r = server.api_symptoms(None)
+        self.assertEqual(len(r["causes"]), 4)
+        self.assertEqual(len(r["triage"]), len(D.TRIAGE))
+        first = r["order"][0]
+        self.assertEqual((first["step"], first["title"]), ("controllers", session.BY_ID["controllers"].title))
+
+
+class LocationUnitsTest(unittest.TestCase):
+    def ids(self, p):
+        return {f["id"] for f in yagslcfg.lint(p)}
+
+    @needs_robots
+    def test_meters_typed_where_yagsl_wants_inches(self):
+        # Peashooter's own files, with each location typed in meters (12 in -> 0.3048).
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        deploy = os.path.join(tmp, "src", "main", "deploy")
+        shutil.copytree(os.path.join(ROBOTS, "Peashooter", "src", "main", "deploy"), deploy)
+        mods = os.path.join(deploy, "swerve", "modules")
+        for f in os.listdir(mods):
+            with open(os.path.join(mods, f), encoding="utf-8") as fh:
+                m = json.load(fh)
+            if "location" not in m:
+                continue  # physicalproperties.json and pidfproperties.json sit beside the modules
+            m["location"] = {k: round(v * 0.0254, 4) for k, v in m["location"].items()}
+            with open(os.path.join(mods, f), "w", encoding="utf-8") as fh:
+                json.dump(m, fh)
+        self.assertIn("location_units", self.ids(yagslcfg.Project(tmp)))
+
+    @needs_robots
+    def test_the_robots_are_in_inches(self):
+        for name in ("Black team", "Peashooter"):
+            self.assertNotIn("location_units", self.ids(yagslcfg.Project(os.path.join(ROBOTS, name))), name)
+
+
+if __name__ == "__main__":
+    unittest.main()

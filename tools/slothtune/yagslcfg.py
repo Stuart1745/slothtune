@@ -574,6 +574,14 @@ def lint(project):
                         f"{n} is at front={front}, left={left}. +front is toward the front of the "
                         "robot and +left toward its left. A swapped sign makes the kinematics send "
                         "this corner the wrong speed whenever the robot turns."))
+    # YAGSL's module locations are inches; no FRC drive train has its wheels within 2 in of its center.
+    spans = [max(abs(m.get("location", {}).get("front", 0)), abs(m.get("location", {}).get("left", 0)))
+             for m in mods.values()]
+    if spans and 0 < max(spans) < 2:
+        F.append(_f("error", "location_units", "Module locations look like meters",
+                    f"The largest is {max(spans):g}: YAGSL's module files take inches, so this is a "
+                    "robot about an inch across, and every turn is wrong. Measure axle center to axle "
+                    "center, halve it, and write it in inches (12 for a wheel 12 in from the center)."))
 
     # ---- inversions
     drive_inv = {n: bool(m.get("inverted", {}).get("drive", False)) for n, m in mods.items()}

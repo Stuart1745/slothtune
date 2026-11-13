@@ -5,6 +5,8 @@
 const Trouble = (() => {
   const root = $("#tab-trouble");
   let symptoms = [], current = null, answers = [];
+  // Which cause: the four causes, what each looks like, and the order to check from nothing (diagnose.py).
+  let causes = [], triage = [], order = [];
   // The Status lights view: which device, and the symptom it was opened from (to go back to).
   let lightsDevice = "SPARK MAX", lightsFrom = null, lightsNow = "";
 
@@ -12,6 +14,7 @@ const Trouble = (() => {
     const r = await App.api("/api/symptoms");
     symptoms = r.symptoms || [];
     groupNames = r.groups || groupNames;
+    causes = r.causes || []; triage = r.triage || []; order = r.order || [];
     paintList();
   }
 
@@ -47,26 +50,52 @@ const Trouble = (() => {
       </div></div>`;
   }
 
+  // Which cause: what it looks like against the four causes, each row opening its problem; and,
+  // starting from nothing, the session's own steps in order, stopping at the first that fails.
+  function causeHtml() {
+    const name = id => (causes.find(c => c.id === id) || {}).name || id;
+    const title = id => (symptoms.find(s => s.id === id) || {}).title || id;
+    return `<div class="tr-start">
+      <div class="panel"><h3 data-tip="trouble.cause-table">What it looks like, and the likely cause</h3>
+        <div class="tblwrap"><table class="t"><thead><tr><th>What it looks like</th><th>Most likely, first</th><th></th></tr></thead><tbody>
+        ${triage.map(t => `<tr><td>${esc(t.looks)}</td><td>${t.causes.map(c => `<span class="chip">${esc(name(c))}</span>`).join(" ")}</td>
+          <td class="nowrap"><button class="btn small nowrap" data-open="${esc(t.symptom)}" data-tip="trouble.cause-open" data-quiet>Check it</button></td></tr>`).join("")}
+        </tbody></table></div>
+        <h3>The four causes</h3>
+        <div class="tr-causes">${causes.map(c => `<div class="tr-cause"><b>${esc(c.name)}</b><div class="small">${esc(c.what)}</div>
+          <div class="small muted">Where: ${esc(c.where)}</div></div>`).join("")}</div></div>
+      <div class="panel"><h3 data-tip="trouble.order">Starting from nothing: stop at the first that fails</h3>
+        <ol class="tr-order">${order.map(o => `<li><b>${esc(o.title)}</b> <span class="small muted">${esc(o.where)}</span>
+          <div class="small">${esc(o.pass)}</div>
+          <div class="small">If not: <button class="linkbtn" data-open="${esc(o.symptom)}">${esc(title(o.symptom))}</button>
+            <span class="muted">· <code>session check ${esc(o.step)}</code></span></div></li>`).join("")}</ol>
+        <p class="small muted">Adapted for YAGSL on REV hardware from Industrial Monitor Direct's swerve troubleshooting guide.</p></div>
+    </div>`;
+  }
+
   // The first page shows the symptoms or the robot's messages, one at a time: side by side, neither
   // fit a laptop screen. The switch carries the messages' count, red while an error keeps happening.
   let homeView = "symptoms";
   function paintList() {
     root.innerHTML = `<div class="stack">
       <div class="panel"><div class="row" style="justify-content:space-between;flex-wrap:wrap">
-          <h2 data-tip="trouble.list">${{ symptoms: "What is the robot doing?", msgs: "What the robot keeps reporting", lights: "What does its status light mean?" }[homeView]}</h2>
+          <h2 data-tip="trouble.list">${{ symptoms: "What is the robot doing?", cause: "Which cause is it?", msgs: "What the robot keeps reporting", lights: "What does its status light mean?" }[homeView]}</h2>
           <div class="row"><button class="btn" id="tr-net" data-tip="net.check">Check the networks</button>
           <div class="seg" role="group" aria-label="Show">
             <button data-home="symptoms" class="${homeView === "symptoms" ? "on" : ""}" aria-pressed="${homeView === "symptoms"}" data-tip="trouble.list">Symptoms</button>
+            <button data-home="cause" class="${homeView === "cause" ? "on" : ""}" aria-pressed="${homeView === "cause"}" data-tip="trouble.cause">Which cause?</button>
             <button data-home="msgs" class="${homeView === "msgs" ? "on" : ""}" aria-pressed="${homeView === "msgs"}" data-tip="trouble.msgs">Robot messages <span id="tr-msgs-count" class="chip"></span></button>
             <button data-home="lights" class="${homeView === "lights" ? "on" : ""}" aria-pressed="${homeView === "lights"}" data-tip="trouble.lights">Status lights</button></div></div></div>
         ${homeView === "symptoms" ? `<p class="hint wide">Pick the closest. Then answer one yes/no question at a time: <b>yes means that part is fine</b>, and the first <b>no</b> is usually the cause. The questions go cheapest and most likely first; nothing needs the robot moving until the motionless checks pass.</p>`
+          : homeView === "cause" ? `<p class="hint wide">Every swerve fault that makes the robot go, point or turn wrong comes down to one of four causes. Find what it looks like for the likely ones, or start from nothing and stop at the first check that fails.</p>`
           : homeView === "lights" ? `<p class="hint wide">Pick the device, then find its light's color and pattern. Each row says what it means and what to do; with the robot connected, the rows it should be showing now are marked.</p>`
           : `<div class="row" style="justify-content:space-between"><p class="small muted" id="tr-msgs-src"></p>
               <button class="btn small" id="tr-msgs-clear" data-tip="trouble.msgs-clear" data-quiet>Clear the counts</button></div>`}</div>
       ${homeView === "symptoms" ? symptomsHtml()
+        : homeView === "cause" ? causeHtml()
         : homeView === "lights" ? lightsHtml()
         : `<div class="panel tr-msgs"><div id="tr-msgs-list" class="tr-msgs-list"></div></div>`}</div>`;
-    $$(".symptom", root).forEach(b => b.onclick = () => open(b.dataset.id));
+    $$(".symptom, [data-open]", root).forEach(b => b.onclick = () => open(b.dataset.id || b.dataset.open));
     $$("[data-by]", root).forEach(b => b.onclick = () => { groupBy = b.dataset.by; cat = "all"; saveGroups(); paintList(); });
     $$("[data-cat]", root).forEach(b => b.onclick = () => { cat = b.dataset.cat; saveGroups(); paintList(); });
     $("#tr-net", root).onclick = () => App.checkNetworks();
