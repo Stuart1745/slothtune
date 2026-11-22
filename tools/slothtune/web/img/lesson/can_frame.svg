@@ -4,13 +4,13 @@
 <title id="can_frame-title">A CAN message: its parts</title>
 <desc id="can_frame-desc">Animated. One CAN message, a frame, drawn as a strip sent from left to right: the ID, which says who sent it and what it is; the length; up to 8 bytes of data; a checksum (a 15-bit CRC); and an acknowledge bit. A cursor sends it bit by bit while the bus below glows, then a listener sets the acknowledge bit to say it heard a good message. Every device on the bus hears it: the robot controller (roboRIO or SystemCore) keeps it because it listens for that ID, and another SPARK ignores it. At 1 megabit a second, a full message takes about 0.13 ms. It is a broadcast, like a group chat.</desc>
 <style>
-.cf-cov{opacity:0;animation:cf-cov 8s linear infinite}
+.cf-cov{opacity:0;animation:cf-cov 8s linear 1}
 @keyframes cf-cov{0%{opacity:0;transform:translateX(0px)}8%{opacity:0;transform:translateX(0px)}10%{opacity:1;transform:translateX(0px)}60%{opacity:1;transform:translateX(488px)}62%{opacity:0;transform:translateX(488px)}100%{opacity:0;transform:translateX(488px)}}
-.cf-ack{animation:cf-ack 8s linear infinite}
+.cf-ack{animation:cf-ack 8s linear 1}
 @keyframes cf-ack{0%{opacity:1}8%{opacity:1}10%{opacity:0}60%{opacity:0}62%{opacity:1}100%{opacity:1}}
-.cf-resp{animation:cf-resp 8s linear infinite}
+.cf-resp{animation:cf-resp 8s linear 1}
 @keyframes cf-resp{0%{opacity:1}8%{opacity:1}10%{opacity:0}64%{opacity:0}67%{opacity:1}100%{opacity:1}}
-.cf-bus{opacity:0;animation:cf-bus 8s linear infinite}
+.cf-bus{opacity:0;animation:cf-bus 8s linear 1}
 @keyframes cf-bus{0%{opacity:0}10%{opacity:0}11%{opacity:1}60%{opacity:1}62%{opacity:0}100%{opacity:0}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

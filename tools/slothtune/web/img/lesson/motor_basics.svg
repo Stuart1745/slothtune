@@ -4,11 +4,11 @@
 <title id="mb-title">What a motor's numbers mean</title>
 <desc id="mb-desc">Animated. A graph of a NEO V1.1 at 12 V: speed falls in a straight line from its free speed, 5676 rpm with no load, to zero at its stall torque, 1.92 ft·lb (2.6 N·m) and 105 A when held still. A green power-out curve under the line peaks at 406 W at half speed and half torque. An orange dot slides along the line between free speed and stall; two bars beside it show the power out, largest at the middle and zero at both ends, and the heat, which grows as current squared and is largest at stall.</desc>
 <style>
-.mb-x { animation: mb-x 8s linear infinite; }
-.mb-ys { animation: mb-ys 8s linear infinite; }
-.mb-yp { animation: mb-yp 8s linear infinite; }
-.mb-pow { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(1); animation: mb-pow 8s linear infinite; }
-.mb-heat { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(0.25); animation: mb-heat 8s linear infinite; }
+.mb-x { animation: mb-x 8s linear 1; }
+.mb-ys { animation: mb-ys 8s linear 1; }
+.mb-yp { animation: mb-yp 8s linear 1; }
+.mb-pow { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(1); animation: mb-pow 8s linear 1; }
+.mb-heat { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(0.25); animation: mb-heat 8s linear 1; }
 @keyframes mb-x {
   0% { transform: translateX(0px); }
   2.5% { transform: translateX(0px); }

@@ -4,13 +4,13 @@
 <title id="sim_vs_real-title">Why the simulator's gains differ</title>
 <desc id="sim_vs_real-desc">Animated, two timelines drawn left to right over three robot loops. In each, a gray line shows where the mechanism really is and an orange line shows what the SPARK's loop sees. Top, a real SPARK: its loop runs every 1 ms, so what it sees follows the gray line closely. Bottom, the simulator: its loop runs once per 20 ms robot loop, so what it sees is a staircase that holds each value for 20 ms; a red mark shows it a whole 20 ms late. Below: on the robot, gains built for a 1 ms loop; in the simulator, softer gains, kP only, because it applies kD far harder. Practice the steps in the simulator; the numbers that count come from the robot.</desc>
 <style>
-.sv-w{animation:sv-w 8s linear infinite}
+.sv-w{animation:sv-w 8s linear 1}
 @keyframes sv-w{0%,4%{transform:translateX(-428px)}84%,100%{transform:translateX(0px)}}
-.sv-cur{opacity:0;animation:sv-cur 8s linear infinite}
+.sv-cur{opacity:0;animation:sv-cur 8s linear 1}
 @keyframes sv-cur{0%,3.5%{opacity:0;transform:translateX(0px)}4%{opacity:1;transform:translateX(0px)}84%{opacity:1;transform:translateX(420px)}85.5%,100%{opacity:0;transform:translateX(420px)}}
-.sv-f{animation:sv-f 8s linear infinite}
+.sv-f{animation:sv-f 8s linear 1}
 @keyframes sv-f{0%,96%{opacity:1}99%,100%{opacity:0}}
-.sv-late{animation:sv-late 8s linear infinite}
+.sv-late{animation:sv-late 8s linear 1}
 @keyframes sv-late{0%,57.33%{opacity:0}58.83%,96%{opacity:1}99%,100%{opacity:0}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

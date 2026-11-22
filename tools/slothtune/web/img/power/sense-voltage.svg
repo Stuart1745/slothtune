@@ -7,14 +7,14 @@
    (2.5-3.5 s), then recovers by 5.5 s. Sampled every 0.5 s: 12.8 12.8 12.2 10.6 9.4 9.0 9.0 9.0 9.6 11.0 12.2 12.8,
    all even tenths, so a quarter of each is exact to 0.01 V. The bars pass through those values at those moments. */
 /* both bars: width = V / 12.8 V (the drawn width is the 12.8 V width) */
-.lvl { transform-box: fill-box; transform-origin: 0% 50%; animation: lvl 6s linear infinite; }
+.lvl { transform-box: fill-box; transform-origin: 0% 50%; animation: lvl 6s linear 1; }
 @keyframes lvl {
   0%, 8.3333% { transform: scaleX(1); } 16.6667% { transform: scaleX(0.9531); } 25% { transform: scaleX(0.8281); }
   33.3333% { transform: scaleX(0.7344); } 41.6667%, 58.3333% { transform: scaleX(0.7031); } 66.6667% { transform: scaleX(0.75); }
   75% { transform: scaleX(0.8594); } 83.3333% { transform: scaleX(0.9531); } 91.6667%, 100% { transform: scaleX(1); }
 }
 /* the load current: none at rest, full at 9.0 V (load = (12.8 - V) / 3.8) */
-.load { opacity: 0; animation: load 6s linear infinite; }
+.load { opacity: 0; animation: load 6s linear 1; }
 @keyframes load {
   0%, 8.3333% { opacity: 0; } 16.6667% { opacity: 0.16; } 25% { opacity: 0.58; } 33.3333% { opacity: 0.89; }
   41.6667%, 58.3333% { opacity: 1; } 66.6667% { opacity: 0.84; } 75% { opacity: 0.47; } 83.3333% { opacity: 0.16; }
@@ -22,7 +22,7 @@
 }
 /* dot travel is the running total of the load current: 235 px per loop = 10 dot gaps of 23.5 px,
    and the loop path is 376 px = 16 gaps, so it wraps seamlessly */
-.flow { animation: flow 6s linear infinite; }
+.flow { animation: flow 6s linear 1; }
 @keyframes flow {
   0%, 8.3333% { stroke-dashoffset: 0px; } 10.4167% { stroke-dashoffset: -0.19px; } 12.5% { stroke-dashoffset: -0.76px; }
   14.5833% { stroke-dashoffset: -1.71px; } 16.6667% { stroke-dashoffset: -3.04px; } 18.75% { stroke-dashoffset: -5.06px; }
@@ -41,7 +41,7 @@
 }
 /* every number: the ADC takes a sample every 0.5 s and holds it, so all the numbers step together.
    Sample k shows from k x 0.5 s: one shared keyframe set, shifted by a negative delay. */
-.ro { opacity: 0; animation: ro 6s linear infinite; }
+.ro { opacity: 0; animation: ro 6s linear 1; }
 .r0 { opacity: 1; }
 @keyframes ro { 0%, 8.3% { opacity: 1; } 8.32%, 100% { opacity: 0; } }
 .r1 { animation-delay: -5.5s; } .r2 { animation-delay: -5s; } .r3 { animation-delay: -4.5s; }

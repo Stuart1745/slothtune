@@ -4,19 +4,19 @@
 <title id="traction-title">Traction: push past the grip and the wheel spins</title>
 <desc id="traction-desc">Animated. Left: a wheel with the weight on it presses on carpet that slides by as the robot drives. Right: two bars, the push the motor asks for and the push the robot gets, with a dashed limit line, grip times weight, the most the carpet can pass on. While the asked push grows up to the limit, both bars grow together and the wheel turns with the carpet. When the asked push goes past the limit, the extra turns red, the wheel breaks loose and spins fast, and the push the robot gets drops below the limit, because sliding friction is lower than gripping friction. Then the push eases off and it grips again.</desc>
 <style>
-.tr-wheel{transform-box:view-box;transform-origin:128px 160px;animation:tr-wheel 8s linear infinite}
+.tr-wheel{transform-box:view-box;transform-origin:128px 160px;animation:tr-wheel 8s linear 1}
 @keyframes tr-wheel{0%{transform:rotate(0deg)}46%{transform:rotate(126.5deg)}88%{transform:rotate(1227.0deg)}100%{transform:rotate(1260.0deg)}}
-.tr-ground{animation:tr-ground 8s linear infinite}
+.tr-ground{animation:tr-ground 8s linear 1}
 @keyframes tr-ground{0%{transform:translateX(0px)}100%{transform:translateX(-240px)}}
-.tr-ask{transform-box:view-box;transform-origin:290px 0;transform:scaleX(1.000);animation:tr-ask 8s linear infinite}
+.tr-ask{transform-box:view-box;transform-origin:290px 0;transform:scaleX(1.000);animation:tr-ask 8s linear 1}
 @keyframes tr-ask{0%{transform:scaleX(0.000)}6%{transform:scaleX(0.000)}46%{transform:scaleX(0.741)}60%{transform:scaleX(1.000)}84%{transform:scaleX(1.000)}88%{transform:scaleX(0.593)}95%{transform:scaleX(0.000)}100%{transform:scaleX(0.000)}}
-.tr-pass{transform-box:view-box;transform-origin:290px 0;transform:scaleX(0.593);animation:tr-pass 8s linear infinite}
+.tr-pass{transform-box:view-box;transform-origin:290px 0;transform:scaleX(0.593);animation:tr-pass 8s linear 1}
 @keyframes tr-pass{0%{transform:scaleX(0.000)}6%{transform:scaleX(0.000)}46%{transform:scaleX(0.741)}50%{transform:scaleX(0.593)}88%{transform:scaleX(0.593)}95%{transform:scaleX(0.000)}100%{transform:scaleX(0.000)}}
-.tr-grip{opacity:0;animation:tr-grip 8s linear infinite}
+.tr-grip{opacity:0;animation:tr-grip 8s linear 1}
 @keyframes tr-grip{0%,45.5%{opacity:1}46%,88%{opacity:0}88.5%,100%{opacity:1}}
-.tr-slip{animation:tr-slip 8s linear infinite}
+.tr-slip{animation:tr-slip 8s linear 1}
 @keyframes tr-slip{0%,45.5%{opacity:0}46%,88%{opacity:1}88.5%,100%{opacity:0}}
-.tr-dust{animation:tr-dust 0.3s linear infinite alternate,tr-slip 8s linear infinite}
+.tr-dust{animation:tr-dust 0.3s linear 27 alternate,tr-slip 8s linear 1}
 @keyframes tr-dust{from{transform:translateX(0px)}to{transform:translateX(-6px)}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

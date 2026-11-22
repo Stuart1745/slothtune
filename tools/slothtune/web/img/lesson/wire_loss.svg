@@ -4,19 +4,19 @@
 <title id="wire_loss-title">Lost volts and heat in a wire</title>
 <desc id="wire_loss-desc">Animated. A 3 ft lead of 12 AWG runs from a PDH port at 12 V to a motor controller: current goes out on the red wire and comes back on the black one, so it is 6 ft of wire, about 9.5 milliohms. At 40 A, current dots flow and the wire glows a little: 0.38 V is lost, so the controller sees 11.6 V, and the wire makes 15 W of heat. Then the current rises to a stalled NEO's 105 A: the dots move faster, the wire glows hot and 1 V is lost. Volts lost is current times resistance; heat is current squared times resistance, so double the current makes four times the heat. Twice the length doubles both; three gauges thicker halves both.</desc>
 <style>
-.wl-flow{animation:wl-flow 8s linear infinite}
+.wl-flow{animation:wl-flow 8s linear 1}
 @keyframes wl-flow{0%{stroke-dashoffset:0}45%{stroke-dashoffset:-144}50%{stroke-dashoffset:-173}95%{stroke-dashoffset:-551}100%{stroke-dashoffset:-576}}
-.wl-a{animation:wl-a 8s linear infinite}
+.wl-a{animation:wl-a 8s linear 1}
 @keyframes wl-a{0%{opacity:1}45%{opacity:1}50%{opacity:0}95%{opacity:0}100%{opacity:1}}
-.wl-b{opacity:0;animation:wl-b 8s linear infinite}
+.wl-b{opacity:0;animation:wl-b 8s linear 1}
 @keyframes wl-b{0%{opacity:0}45%{opacity:0}50%{opacity:1}95%{opacity:1}100%{opacity:0}}
-.wl-ra{animation:wl-ra 8s linear infinite}
+.wl-ra{animation:wl-ra 8s linear 1}
 @keyframes wl-ra{0%{opacity:1}45%{opacity:1}50%{opacity:0.3}95%{opacity:0.3}100%{opacity:1}}
-.wl-rb{animation:wl-rb 8s linear infinite}
+.wl-rb{animation:wl-rb 8s linear 1}
 @keyframes wl-rb{0%{opacity:0.3}45%{opacity:0.3}50%{opacity:1}95%{opacity:1}100%{opacity:0.3}}
-.wl-glow{opacity:0.22;animation:wl-glow 8s linear infinite}
+.wl-glow{opacity:0.22;animation:wl-glow 8s linear 1}
 @keyframes wl-glow{0%{opacity:0.22}45%{opacity:0.22}50%{opacity:0.8}95%{opacity:0.8}100%{opacity:0.22}}
-.wl-heat{opacity:0;animation:wl-heat 8s linear infinite}
+.wl-heat{opacity:0;animation:wl-heat 8s linear 1}
 @keyframes wl-heat{0%{opacity:0;transform:translateY(0px)}48%{opacity:0;transform:translateY(0px)}55%{opacity:1;transform:translateY(-3px)}62%{opacity:0.4;transform:translateY(-6px)}69%{opacity:1;transform:translateY(-3px)}76%{opacity:0.4;transform:translateY(-6px)}83%{opacity:1;transform:translateY(-3px)}92%{opacity:0;transform:translateY(-6px)}100%{opacity:0;transform:translateY(0px)}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

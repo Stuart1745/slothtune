@@ -4,7 +4,7 @@
 <title id="mxs-title">Crimping a Molex SL terminal, step by step</title>
 <desc id="mxs-desc">Animated, six steps in a 12 second loop, with a numbered step list that lights up in step. 1: strip 0.100-0.125 in (2.5-3.2 mm) from 22-24 AWG wire; the cut piece of insulation slides off the bare strands. 2: the terminal (Molex 16-02-0103) lies open in the jaws of the Molex 63811-8700 hand tool and the wire slides in, bare copper under the conductor crimp and insulation under the insulation crimp. 3: the jaws close and both crimps fold around the wire. 4: check the crimp, front to back: nothing in the contact; the conductor crimp on bare copper only, seam closed; the strands 0-0.04 in (0-1.0 mm) past it; a window where copper and insulation both show; the insulation crimp gripping the insulation. 5: push the terminal into the housing until it latches; pin 1, the one the triangle on the housing marks, takes CAN-H, the bus's own color and never green; pin 2 takes CAN-L, always green. 6: tug each wire, one at a time; a good 24 AWG crimp holds at least 5 lb. A still panel shows the housing's end view: the triangle marks pin 1, CAN-H there, green CAN-L on pin 2, the same on every plug. With reduced motion the drawing shows the checked crimp.</desc>
 <style>
-.mxA { opacity: 0; animation: mxA 12s linear infinite; }
+.mxA { opacity: 0; animation: mxA 12s linear 1; }
 @keyframes mxA {
   0% { opacity: 1; }
   15% { opacity: 1; }
@@ -12,7 +12,7 @@
   98.5% { opacity: 0; }
   100% { opacity: 1; }
 }
-.mxSlugX { transform: translateX(0px); animation: mxSlugX 12s ease-in-out infinite; }
+.mxSlugX { transform: translateX(0px); animation: mxSlugX 12s ease-in-out 1; }
 @keyframes mxSlugX {
   0% { transform: translateX(0px); }
   4.583% { transform: translateX(0px); }
@@ -21,7 +21,7 @@
   18.333% { transform: translateX(0px); }
   100% { transform: translateX(0px); }
 }
-.mxSlugO { opacity: 1; animation: mxSlugO 12s linear infinite; }
+.mxSlugO { opacity: 1; animation: mxSlugO 12s linear 1; }
 @keyframes mxSlugO {
   0% { opacity: 1; }
   6.667% { opacity: 1; }
@@ -30,7 +30,7 @@
   18.333% { opacity: 1; }
   100% { opacity: 1; }
 }
-.mxBladeT { transform: translateY(-14px); animation: mxBladeT 12s ease-in-out infinite; }
+.mxBladeT { transform: translateY(-14px); animation: mxBladeT 12s ease-in-out 1; }
 @keyframes mxBladeT {
   0% { transform: translateY(-14px); }
   1.25% { transform: translateY(-14px); }
@@ -39,7 +39,7 @@
   9.167% { transform: translateY(-14px); }
   100% { transform: translateY(-14px); }
 }
-.mxBladeB { transform: translateY(14px); animation: mxBladeB 12s ease-in-out infinite; }
+.mxBladeB { transform: translateY(14px); animation: mxBladeB 12s ease-in-out 1; }
 @keyframes mxBladeB {
   0% { transform: translateY(14px); }
   1.25% { transform: translateY(14px); }
@@ -48,7 +48,7 @@
   9.167% { transform: translateY(14px); }
   100% { transform: translateY(14px); }
 }
-.mxBlades { opacity: 0; animation: mxBlades 12s linear infinite; }
+.mxBlades { opacity: 0; animation: mxBlades 12s linear 1; }
 @keyframes mxBlades {
   0% { opacity: 0; }
   0.417% { opacity: 0; }
@@ -57,7 +57,7 @@
   10.417% { opacity: 0; }
   100% { opacity: 0; }
 }
-.mxDimA { opacity: 0; animation: mxDimA 12s linear infinite; }
+.mxDimA { opacity: 0; animation: mxDimA 12s linear 1; }
 @keyframes mxDimA {
   0% { opacity: 0; }
   9.583% { opacity: 0; }
@@ -66,7 +66,7 @@
   16.667% { opacity: 0; }
   100% { opacity: 0; }
 }
-.mxTerm { opacity: 1; animation: mxTerm 12s linear infinite; }
+.mxTerm { opacity: 1; animation: mxTerm 12s linear 1; }
 @keyframes mxTerm {
   0% { opacity: 0; }
   16.667% { opacity: 0; }
@@ -75,7 +75,7 @@
   98.333% { opacity: 0; }
   100% { opacity: 0; }
 }
-.mxWireX { transform: translateX(0px); animation: mxWireX 12s ease-in-out infinite; }
+.mxWireX { transform: translateX(0px); animation: mxWireX 12s ease-in-out 1; }
 @keyframes mxWireX {
   0% { transform: translateX(60px); }
   16.667% { transform: translateX(60px); }
@@ -85,7 +85,7 @@
   98.583% { transform: translateX(60px); }
   100% { transform: translateX(60px); }
 }
-.mxJawL { opacity: 0; animation: mxJawL 12s linear infinite; }
+.mxJawL { opacity: 0; animation: mxJawL 12s linear 1; }
 @keyframes mxJawL {
   0% { opacity: 0; }
   16.667% { opacity: 0; }
@@ -94,7 +94,7 @@
   49.583% { opacity: 0; }
   100% { opacity: 0; }
 }
-.mxLblB { opacity: 0; animation: mxLblB 12s linear infinite; }
+.mxLblB { opacity: 0; animation: mxLblB 12s linear 1; }
 @keyframes mxLblB {
   0% { opacity: 0; }
   25.417% { opacity: 0; }
@@ -103,7 +103,7 @@
   33.75% { opacity: 0; }
   100% { opacity: 0; }
 }
-.mxJawU { opacity: 0; animation: mxJawU 12s linear infinite; }
+.mxJawU { opacity: 0; animation: mxJawU 12s linear 1; }
 @keyframes mxJawU {
   0% { opacity: 0; }
   33.333% { opacity: 0; }
@@ -112,7 +112,7 @@
   49.583% { opacity: 0; }
   100% { opacity: 0; }
 }
-.mxJawY { transform: translateY(0px); animation: mxJawY 12s ease-in-out infinite; }
+.mxJawY { transform: translateY(0px); animation: mxJawY 12s ease-in-out 1; }
 @keyframes mxJawY {
   0% { transform: translateY(0px); }
   33.333% { transform: translateY(0px); }
@@ -122,7 +122,7 @@
   47.083% { transform: translateY(0px); }
   100% { transform: translateY(0px); }
 }
-.mxWingO { opacity: 0; animation: mxWingO 12s linear infinite; }
+.mxWingO { opacity: 0; animation: mxWingO 12s linear 1; }
 @keyframes mxWingO {
   0% { opacity: 0; }
   16.667% { opacity: 0; }
@@ -131,7 +131,7 @@
   41.25% { opacity: 0; }
   100% { opacity: 0; }
 }
-.mxWingC { opacity: 1; animation: mxWingC 12s linear infinite; }
+.mxWingC { opacity: 1; animation: mxWingC 12s linear 1; }
 @keyframes mxWingC {
   0% { opacity: 0; }
   37.5% { opacity: 0; }
@@ -140,7 +140,7 @@
   98.333% { opacity: 0; }
   100% { opacity: 0; }
 }
-.mxChk1 { opacity: 1; animation: mxChk1 12s linear infinite; }
+.mxChk1 { opacity: 1; animation: mxChk1 12s linear 1; }
 @keyframes mxChk1 {
   0% { opacity: 0; }
   49.167% { opacity: 0; }
@@ -149,7 +149,7 @@
   67.083% { opacity: 0; }
   100% { opacity: 0; }
 }
-.mxChk2 { opacity: 1; animation: mxChk2 12s linear infinite; }
+.mxChk2 { opacity: 1; animation: mxChk2 12s linear 1; }
 @keyframes mxChk2 {
   0% { opacity: 0; }
   51.667% { opacity: 0; }
@@ -158,7 +158,7 @@
   67.083% { opacity: 0; }
   100% { opacity: 0; }
 }
-.mxChk3 { opacity: 1; animation: mxChk3 12s linear infinite; }
+.mxChk3 { opacity: 1; animation: mxChk3 12s linear 1; }
 @keyframes mxChk3 {
   0% { opacity: 0; }
   54.167% { opacity: 0; }
@@ -167,7 +167,7 @@
   67.083% { opacity: 0; }
   100% { opacity: 0; }
 }
-.mxChk4 { opacity: 1; animation: mxChk4 12s linear infinite; }
+.mxChk4 { opacity: 1; animation: mxChk4 12s linear 1; }
 @keyframes mxChk4 {
   0% { opacity: 0; }
   56.667% { opacity: 0; }
@@ -176,7 +176,7 @@
   67.083% { opacity: 0; }
   100% { opacity: 0; }
 }
-.mxChk5 { opacity: 1; animation: mxChk5 12s linear infinite; }
+.mxChk5 { opacity: 1; animation: mxChk5 12s linear 1; }
 @keyframes mxChk5 {
   0% { opacity: 0; }
   59.167% { opacity: 0; }
@@ -185,7 +185,7 @@
   67.083% { opacity: 0; }
   100% { opacity: 0; }
 }
-.mxHous { opacity: 0; animation: mxHous 12s linear infinite; }
+.mxHous { opacity: 0; animation: mxHous 12s linear 1; }
 @keyframes mxHous {
   0% { opacity: 0; }
   66.667% { opacity: 0; }
@@ -194,7 +194,7 @@
   98.333% { opacity: 0; }
   100% { opacity: 0; }
 }
-.mxAssy { transform: translateX(0px); animation: mxAssy 12s ease-in-out infinite; }
+.mxAssy { transform: translateX(0px); animation: mxAssy 12s ease-in-out 1; }
 @keyframes mxAssy {
   0% { transform: translateX(0px); }
   69.167% { transform: translateX(0px); }
@@ -208,7 +208,7 @@
   98.583% { transform: translateX(0px); }
   100% { transform: translateX(0px); }
 }
-.mxPush { opacity: 0; animation: mxPush 12s linear infinite; }
+.mxPush { opacity: 0; animation: mxPush 12s linear 1; }
 @keyframes mxPush {
   0% { opacity: 0; }
   68.75% { opacity: 0; }
@@ -217,7 +217,7 @@
   77.917% { opacity: 0; }
   100% { opacity: 0; }
 }
-.mxLatch { opacity: 0; animation: mxLatch 12s linear infinite; }
+.mxLatch { opacity: 0; animation: mxLatch 12s linear 1; }
 @keyframes mxLatch {
   0% { opacity: 0; }
   77.5% { opacity: 0; }
@@ -226,7 +226,7 @@
   98.333% { opacity: 0; }
   100% { opacity: 0; }
 }
-.mxTug { opacity: 0; animation: mxTug 12s linear infinite; }
+.mxTug { opacity: 0; animation: mxTug 12s linear 1; }
 @keyframes mxTug {
   0% { opacity: 0; }
   85% { opacity: 0; }
@@ -235,7 +235,7 @@
   95.833% { opacity: 0; }
   100% { opacity: 0; }
 }
-.mxHold { opacity: 0; animation: mxHold 12s linear infinite; }
+.mxHold { opacity: 0; animation: mxHold 12s linear 1; }
 @keyframes mxHold {
   0% { opacity: 0; }
   88.333% { opacity: 0; }
@@ -244,7 +244,7 @@
   98.333% { opacity: 0; }
   100% { opacity: 0; }
 }
-.mxs-hl1 { opacity: 0; animation: mxs-hl1 12s linear infinite; }
+.mxs-hl1 { opacity: 0; animation: mxs-hl1 12s linear 1; }
 @keyframes mxs-hl1 {
   0% { opacity: 0; }
   0.167% { opacity: 0; }
@@ -253,7 +253,7 @@
   16.833% { opacity: 0; }
   100% { opacity: 0; }
 }
-.mxs-hl2 { opacity: 0; animation: mxs-hl2 12s linear infinite; }
+.mxs-hl2 { opacity: 0; animation: mxs-hl2 12s linear 1; }
 @keyframes mxs-hl2 {
   0% { opacity: 0; }
   16.833% { opacity: 0; }
@@ -262,7 +262,7 @@
   33.5% { opacity: 0; }
   100% { opacity: 0; }
 }
-.mxs-hl3 { opacity: 0; animation: mxs-hl3 12s linear infinite; }
+.mxs-hl3 { opacity: 0; animation: mxs-hl3 12s linear 1; }
 @keyframes mxs-hl3 {
   0% { opacity: 0; }
   33.5% { opacity: 0; }
@@ -271,7 +271,7 @@
   48.5% { opacity: 0; }
   100% { opacity: 0; }
 }
-.mxs-hl4 { opacity: 0; animation: mxs-hl4 12s linear infinite; }
+.mxs-hl4 { opacity: 0; animation: mxs-hl4 12s linear 1; }
 @keyframes mxs-hl4 {
   0% { opacity: 0; }
   48.5% { opacity: 0; }
@@ -280,7 +280,7 @@
   66.833% { opacity: 0; }
   100% { opacity: 0; }
 }
-.mxs-hl5 { opacity: 0; animation: mxs-hl5 12s linear infinite; }
+.mxs-hl5 { opacity: 0; animation: mxs-hl5 12s linear 1; }
 @keyframes mxs-hl5 {
   0% { opacity: 0; }
   66.833% { opacity: 0; }
@@ -289,7 +289,7 @@
   83.5% { opacity: 0; }
   100% { opacity: 0; }
 }
-.mxs-hl6 { opacity: 0; animation: mxs-hl6 12s linear infinite; }
+.mxs-hl6 { opacity: 0; animation: mxs-hl6 12s linear 1; }
 @keyframes mxs-hl6 {
   0% { opacity: 0.111; }
   0.167% { opacity: 0; }

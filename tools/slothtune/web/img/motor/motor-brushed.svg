@@ -4,11 +4,11 @@
 <title id="mb-title">Brushed DC motor</title>
 <desc id="mb-desc">Animated end view of a brushed DC motor. Two permanent magnets, north in red on the left and south in blue on the right, stay still inside the motor can. Between them a steel rotor carrying one coil (the armature) turns clockwise. On the same shaft, a two-segment commutator turns with the rotor while two carbon brushes, wired to plus and minus from the controller, press on it. The left coil side carries current toward you and the right side carries current away from you. Each time the coil sides pass the top and bottom, the gaps in the commutator pass under the brushes, the brushes swap segments, and the current in each coil side flips, so the rotor keeps turning the same way. A spark at the brushes marks each swap. The brushes and commutator flip the coil's current every half turn. Brushes wear and spark; the commutator heats. FRC still allows brushed motors such as the CIM and 775pro (2026 R501).</desc>
 <style>
-  .spin { transform-box: view-box; transform-origin: 0 0; animation: mb-spin 6s linear infinite; }
-  .upright { transform-box: view-box; transform-origin: 0 0; animation: mb-unspin 6s linear infinite; }
-  .half-a { animation: mb-half-a 6s linear infinite; }
-  .half-b { opacity: 0; animation: mb-half-b 6s linear infinite; }
-  .spark { opacity: 0; animation: mb-spark 6s linear infinite; }
+  .spin { transform-box: view-box; transform-origin: 0 0; animation: mb-spin 6s linear 1; }
+  .upright { transform-box: view-box; transform-origin: 0 0; animation: mb-unspin 6s linear 1; }
+  .half-a { animation: mb-half-a 6s linear 1; }
+  .half-b { opacity: 0; animation: mb-half-b 6s linear 1; }
+  .spark { opacity: 0; animation: mb-spark 6s linear 1; }
   @keyframes mb-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
   @keyframes mb-unspin { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
   @keyframes mb-half-a { 0%, 24.9% { opacity: 1; } 25%, 74.9% { opacity: 0; } 75%, 100% { opacity: 1; } }

@@ -4,21 +4,21 @@
 <title id="se-title">Why a straight-edge</title>
 <desc id="se-desc">Animated. A robot seen from above, front at the top, with its four wheels pointing roughly forward but each a few degrees crooked, as eyes leave them. A straight-edge comes in and is held against both wheels of the front pair; they turn until they sit flat against it, and two orange measurements from the front frame rail to the edge, one at each end, come out the same. Then the edge moves to the back pair, those wheels line up too, and the measurements from the back rail match. Eyes are good to 2-3 degrees, 4-6 in of drift per 10 ft; the straight-edge gets well under a degree.</desc>
 <style>
-.se-scene{animation:se-scene 8s linear infinite}
+.se-scene{animation:se-scene 8s linear 1}
 @keyframes se-scene{0%{opacity:1}88%{opacity:1}92%{opacity:0}95%{opacity:0}100%{opacity:1}}
-.se-edge{animation:se-edge 8s ease-in-out infinite}
+.se-edge{animation:se-edge 8s ease-in-out 1}
 @keyframes se-edge{0%{opacity:0;transform:translateY(14px)}5%{opacity:1;transform:translateY(14px)}16%{opacity:1;transform:translateY(0px)}40%{opacity:1;transform:translateY(0px)}54%{opacity:1;transform:translateY(52px)}92%{opacity:1;transform:translateY(52px)}93%{opacity:0;transform:translateY(14px)}100%{opacity:0;transform:translateY(14px)}}
-.se-fl{transform-box:view-box;transform-origin:90px 135px;animation:se-fl 8s ease-in-out infinite}
+.se-fl{transform-box:view-box;transform-origin:90px 135px;animation:se-fl 8s ease-in-out 1}
 @keyframes se-fl{0%{transform:rotate(8deg)}9%{transform:rotate(8deg)}16%{transform:rotate(0deg)}92%{transform:rotate(0deg)}93%{transform:rotate(8deg)}100%{transform:rotate(8deg)}}
-.se-fr{transform-box:view-box;transform-origin:200px 135px;animation:se-fr 8s ease-in-out infinite}
+.se-fr{transform-box:view-box;transform-origin:200px 135px;animation:se-fr 8s ease-in-out 1}
 @keyframes se-fr{0%{transform:rotate(-6deg)}9%{transform:rotate(-6deg)}16%{transform:rotate(0deg)}92%{transform:rotate(0deg)}93%{transform:rotate(-6deg)}100%{transform:rotate(-6deg)}}
-.se-bl{transform-box:view-box;transform-origin:90px 235px;animation:se-bl 8s ease-in-out infinite}
+.se-bl{transform-box:view-box;transform-origin:90px 235px;animation:se-bl 8s ease-in-out 1}
 @keyframes se-bl{0%{transform:rotate(-7deg)}49%{transform:rotate(-7deg)}55%{transform:rotate(0deg)}92%{transform:rotate(0deg)}93%{transform:rotate(-7deg)}100%{transform:rotate(-7deg)}}
-.se-br{transform-box:view-box;transform-origin:200px 235px;animation:se-br 8s ease-in-out infinite}
+.se-br{transform-box:view-box;transform-origin:200px 235px;animation:se-br 8s ease-in-out 1}
 @keyframes se-br{0%{transform:rotate(5deg)}49%{transform:rotate(5deg)}55%{transform:rotate(0deg)}92%{transform:rotate(0deg)}93%{transform:rotate(5deg)}100%{transform:rotate(5deg)}}
-.se-fd{opacity:1;animation:se-fd 8s linear infinite}
+.se-fd{opacity:1;animation:se-fd 8s linear 1}
 @keyframes se-fd{0%{opacity:0}17%{opacity:0}20%{opacity:1}40%{opacity:1}43%{opacity:0}100%{opacity:0}}
-.se-bd{opacity:0;animation:se-bd 8s linear infinite}
+.se-bd{opacity:0;animation:se-bd 8s linear 1}
 @keyframes se-bd{0%{opacity:0}56%{opacity:0}59%{opacity:1}84%{opacity:1}87%{opacity:0}100%{opacity:0}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

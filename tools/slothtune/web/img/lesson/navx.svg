@@ -4,12 +4,12 @@
 <title id="navx-title">The navX: keep still while it calibrates</title>
 <desc id="navx-desc">Animated. A navX board plugs into the 34-pin MXP port on top of the roboRIO. Its four lights are 3.3V (red, power), CAL (orange) and S1 and S2 (green). A cursor moves along a timeline after power-on: first every light comes on for a light check; then CAL blinks slowly while the gyro calibrates and the robot must be kept still, about 1 second on a navX2 and about 15 seconds on an older navX; then, after about 2 seconds with no motion, the navX sets its yaw to 0, and a dial that showed a wandering gray needle marked not set yet shows a green needle at 0; then it is ready and CAL is off. Bumped while it calibrates, it times out; its yaw may be less accurate. A navX2 drifts about 0.5 degrees a minute while moving and about 0.2 degrees an hour standing still. SystemCore, the 2027 controller, has no MXP port.</desc>
 <style>
-.nx-cal{opacity:1;animation:nx-cal 8s linear infinite}
-.nx-on{opacity:1;animation:nx-on 8s linear infinite}
-.nx-cur{transform:translateX(130px);animation:nx-cur 8s linear infinite}
-.nx-before{opacity:1;animation:nx-before 8s linear infinite}
-.nx-after{opacity:0;animation:nx-after 8s linear infinite}
-.nx-wander{transform-box:view-box;transform-origin:404px 150px;transform:rotate(40deg);animation:nx-wander 8s ease-in-out infinite}
+.nx-cal{opacity:1;animation:nx-cal 8s linear 1}
+.nx-on{opacity:1;animation:nx-on 8s linear 1}
+.nx-cur{transform:translateX(130px);animation:nx-cur 8s linear 1}
+.nx-before{opacity:1;animation:nx-before 8s linear 1}
+.nx-after{opacity:0;animation:nx-after 8s linear 1}
+.nx-wander{transform-box:view-box;transform-origin:404px 150px;transform:rotate(40deg);animation:nx-wander 8s ease-in-out 1}
 @keyframes nx-cal{0%{opacity:0}5.9%{opacity:0}6%{opacity:1}10.9%{opacity:1}11%{opacity:0.12}15.9%{opacity:0.12}16%{opacity:1}20.9%{opacity:1}21%{opacity:0.12}25.9%{opacity:0.12}26%{opacity:1}30.9%{opacity:1}31%{opacity:0.12}35.9%{opacity:0.12}36%{opacity:1}40.9%{opacity:1}41%{opacity:0.12}45.9%{opacity:0.12}46%{opacity:1}49.9%{opacity:1}50%{opacity:0}100%{opacity:0}}
 @keyframes nx-on{0%{opacity:0}0.5%{opacity:0}1%{opacity:1}100%{opacity:1}}
 @keyframes nx-cur{0%{transform:translateX(0px);opacity:0}1%{transform:translateX(0px);opacity:1}6%{transform:translateX(50px);opacity:1}50%{transform:translateX(260px);opacity:1}72%{transform:translateX(390px);opacity:1}95%{transform:translateX(488px);opacity:1}98%{transform:translateX(488px);opacity:0}100%{transform:translateX(488px);opacity:0}}

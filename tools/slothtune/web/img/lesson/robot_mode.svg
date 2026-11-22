@@ -4,21 +4,21 @@
 <title id="rm-title">Robot modes: only the Driver Station switches them</title>
 <desc id="rm-desc">Animated. At the top, two boxes: the Driver Station, with a green check, switches the robot's mode; Sloth Tune, this tool, with a red cross, never does. Below, three cards, each with a wheel: Disabled (nothing can move, the safe state), Enabled (motors follow the code) and E-stopped (off until the robot restarts, with a red lock). A highlight starts on Disabled; the Driver Station flashes and the enable arrow takes it to Enabled, where the wheel spins; the Driver Station flashes again and the space bar arrow takes it to E-stopped, where the wheel stays still; then the reboot arrow, the only way out of e-stop, brings it back to Disabled. An Enter arrow leads from Enabled back to Disabled. Text below: disabled, the roboRIO or SystemCore sends no motor commands, so the hand check and the offsets are done disabled; every tuning test needs Enabled; Sloth Tune's ABORT button and Esc stop a test without e-stopping.</desc>
 <style>
-.rm-hd { opacity: 1; animation: rm-hd 8s linear infinite; }
+.rm-hd { opacity: 1; animation: rm-hd 8s linear 1; }
 @keyframes rm-hd { 0%, 20% { opacity: 1; } 22%, 88% { opacity: 0; } 90%, 100% { opacity: 1; } }
-.rm-he { opacity: 0; animation: rm-he 8s linear infinite; }
+.rm-he { opacity: 0; animation: rm-he 8s linear 1; }
 @keyframes rm-he { 0%, 21% { opacity: 0; } 23%, 50% { opacity: 1; } 52%, 100% { opacity: 0; } }
-.rm-hs { opacity: 0; animation: rm-hs 8s linear infinite; }
+.rm-hs { opacity: 0; animation: rm-hs 8s linear 1; }
 @keyframes rm-hs { 0%, 51% { opacity: 0; } 53%, 84% { opacity: 1; } 86%, 100% { opacity: 0; } }
-.rm-fe { opacity: 0; animation: rm-fe 8s linear infinite; }
+.rm-fe { opacity: 0; animation: rm-fe 8s linear 1; }
 @keyframes rm-fe { 0%, 18% { opacity: 0; } 19.5%, 24% { opacity: 1; } 26%, 100% { opacity: 0; } }
-.rm-fs { opacity: 0; animation: rm-fs 8s linear infinite; }
+.rm-fs { opacity: 0; animation: rm-fs 8s linear 1; }
 @keyframes rm-fs { 0%, 48% { opacity: 0; } 49.5%, 54% { opacity: 1; } 56%, 100% { opacity: 0; } }
-.rm-fr { opacity: 0; animation: rm-fr 8s linear infinite; }
+.rm-fr { opacity: 0; animation: rm-fr 8s linear 1; }
 @keyframes rm-fr { 0%, 83% { opacity: 0; } 84.5%, 91% { opacity: 1; } 93%, 100% { opacity: 0; } }
-.rm-ds { opacity: 0; animation: rm-ds 8s linear infinite; }
+.rm-ds { opacity: 0; animation: rm-ds 8s linear 1; }
 @keyframes rm-ds { 0%, 18% { opacity: 0; } 19.5%, 24% { opacity: 1; } 26%, 48% { opacity: 0; } 49.5%, 54% { opacity: 1; } 56%, 100% { opacity: 0; } }
-.rm-spin { transform-box: view-box; transform-origin: 0 0; animation: rm-spin 8s linear infinite; }
+.rm-spin { transform-box: view-box; transform-origin: 0 0; animation: rm-spin 8s linear 1; }
 @keyframes rm-spin { 0%, 23% { transform: rotate(0deg); } 26% { transform: rotate(40deg); } 47% { transform: rotate(680deg); } 50%, 100% { transform: rotate(720deg); } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

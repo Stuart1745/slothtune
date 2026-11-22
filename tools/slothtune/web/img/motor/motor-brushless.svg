@@ -9,15 +9,15 @@
   <rect id="bl-coil-on" x="-17" y="-88" width="34" height="22" rx="3" fill="#c47a2c" stroke="#446ce3" stroke-width="3"/>
 </defs>
 <style>
-  .spin { transform-box: view-box; transform-origin: 0 0; animation: bl-spin 7.2s linear infinite; }
-  .upright { transform-box: view-box; transform-origin: 0 0; animation: bl-unspin 7.2s linear infinite; }
-  .on-a { opacity: 0; animation: bl-on-a 7.2s linear infinite; }
-  .on-b { animation: bl-on-b 7.2s linear infinite; }
-  .on-c { animation: bl-on-c 7.2s linear infinite; }
-  .h1 { animation: bl-h1 7.2s linear infinite; }
-  .h2 { opacity: 0; animation: bl-h2 7.2s linear infinite; }
-  .h3 { opacity: 0; animation: bl-h3 7.2s linear infinite; }
-  .step { animation: bl-step 7.2s linear infinite; }
+  .spin { transform-box: view-box; transform-origin: 0 0; animation: bl-spin 7.2s linear 1; }
+  .upright { transform-box: view-box; transform-origin: 0 0; animation: bl-unspin 7.2s linear 1; }
+  .on-a { opacity: 0; animation: bl-on-a 7.2s linear 1; }
+  .on-b { animation: bl-on-b 7.2s linear 1; }
+  .on-c { animation: bl-on-c 7.2s linear 1; }
+  .h1 { animation: bl-h1 7.2s linear 1; }
+  .h2 { opacity: 0; animation: bl-h2 7.2s linear 1; }
+  .h3 { opacity: 0; animation: bl-h3 7.2s linear 1; }
+  .step { animation: bl-step 7.2s linear 1; }
   @keyframes bl-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
   @keyframes bl-unspin { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
   /* six steps, switching every 60 degrees of rotor turn, at 1/12, 3/12, 5/12, 7/12, 9/12, 11/12 */

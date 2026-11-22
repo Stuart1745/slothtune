@@ -4,21 +4,21 @@
 <title id="bb-title">Button bounce</title>
 <desc id="bb-desc">Animated and slowed way down. Left: a finger presses a button once and lets go. Right, on the same clock: the finger's trace shows one press. What the robot reads shows the contact made, broken and made again, so it counts two presses, numbered 1 and 2, with a release shorter than 30 ms between them, which the check flags. Below, an intake toggle flips on at the first press and off at the second, so it ends where it started. A cursor sweeps across all three rows.</desc>
 <style>
-.bb-wipe { animation: bb-wipe 8s linear infinite; }
+.bb-wipe { animation: bb-wipe 8s linear 1; }
 @keyframes bb-wipe {
   0% { transform: translateX(-296px); }
   5% { transform: translateX(-296px); }
   80% { transform: translateX(0); }
   100% { transform: translateX(0); }
 }
-.bb-fade { animation: bb-fade 8s linear infinite; }
+.bb-fade { animation: bb-fade 8s linear 1; }
 @keyframes bb-fade {
   0% { opacity: 1; }
   90% { opacity: 1; }
   97% { opacity: 0; }
   100% { opacity: 0; }
 }
-.bb-cur { opacity: 0; animation: bb-cur 8s linear infinite; }
+.bb-cur { opacity: 0; animation: bb-cur 8s linear 1; }
 @keyframes bb-cur {
   0% { transform: translateX(0); opacity: 0; }
   4% { transform: translateX(0); opacity: 0; }
@@ -27,7 +27,7 @@
   84% { transform: translateX(296px); opacity: 0; }
   100% { transform: translateX(296px); opacity: 0; }
 }
-.bb-press { animation: bb-press 8s linear infinite; }
+.bb-press { animation: bb-press 8s linear 1; }
 @keyframes bb-press {
   0% { transform: translateY(0); }
   17.48% { transform: translateY(0); }
@@ -36,7 +36,7 @@
   63.46% { transform: translateY(0); }
   100% { transform: translateY(0); }
 }
-.bb-n0 { animation: bb-n0 8s linear infinite; }
+.bb-n0 { animation: bb-n0 8s linear 1; }
 @keyframes bb-n0 {
   0% { opacity: 0; }
   18.68% { opacity: 0; }
@@ -45,7 +45,7 @@
   97% { opacity: 0; }
   100% { opacity: 0; }
 }
-.bb-n1 { animation: bb-n1 8s linear infinite; }
+.bb-n1 { animation: bb-n1 8s linear 1; }
 @keyframes bb-n1 {
   0% { opacity: 0; }
   26.28% { opacity: 0; }
@@ -54,7 +54,7 @@
   97% { opacity: 0; }
   100% { opacity: 0; }
 }
-.bb-flag { animation: bb-flag 8s linear infinite; }
+.bb-flag { animation: bb-flag 8s linear 1; }
 @keyframes bb-flag {
   0% { opacity: 0; }
   26.28% { opacity: 0; }

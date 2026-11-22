@@ -4,25 +4,25 @@
 <title id="rd-title">Why redeploy</title>
 <desc id="rd-desc">Animated, three steps. One: the tool writes new values into the JSON files on the laptop; the file's value bar turns from gray, old, to blue, new. Two: deploying copies the file across to the robot controller, the roboRIO or SystemCore, whose copy turns blue, while the robot code still shows the old gray value. Three: the robot code restarts and reads the file once, at startup, and only then does its value turn blue. 'Apply live' changes vanish at the next restart; only the files are permanent, and the commit makes them the team's.</desc>
 <style>
-.rd-h1{opacity:0;animation:rd-h1 8s linear infinite}
+.rd-h1{opacity:0;animation:rd-h1 8s linear 1}
 @keyframes rd-h1{0%{opacity:0}3.5%{opacity:0}5%{opacity:1}24%{opacity:1}25.5%{opacity:0}100%{opacity:0}}
-.rd-h2{opacity:0;animation:rd-h2 8s linear infinite}
+.rd-h2{opacity:0;animation:rd-h2 8s linear 1}
 @keyframes rd-h2{0%{opacity:0}26.5%{opacity:0}28%{opacity:1}49%{opacity:1}50.5%{opacity:0}100%{opacity:0}}
-.rd-h3{opacity:0;animation:rd-h3 8s linear infinite}
+.rd-h3{opacity:0;animation:rd-h3 8s linear 1}
 @keyframes rd-h3{0%{opacity:0}51.5%{opacity:0}53%{opacity:1}88%{opacity:1}89.5%{opacity:0}100%{opacity:0}}
-.rd-lnew{opacity:1;animation:rd-lnew 8s linear infinite}
+.rd-lnew{opacity:1;animation:rd-lnew 8s linear 1}
 @keyframes rd-lnew{0%{opacity:0}8%{opacity:0}13%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}}
-.rd-copy{opacity:0;animation:rd-copy 8s ease-in-out infinite}
+.rd-copy{opacity:0;animation:rd-copy 8s ease-in-out 1}
 @keyframes rd-copy{0%{opacity:0;transform:translate(0px,0px)}29%{opacity:0;transform:translate(0px,0px)}31%{opacity:1;transform:translate(0px,0px)}46%{opacity:1;transform:translate(298px,6px)}48%{opacity:0;transform:translate(298px,6px)}100%{opacity:0;transform:translate(298px,6px)}}
-.rd-rnew{opacity:1;animation:rd-rnew 8s linear infinite}
+.rd-rnew{opacity:1;animation:rd-rnew 8s linear 1}
 @keyframes rd-rnew{0%{opacity:0}46%{opacity:0}48%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}}
-.rd-rs{transform-box:view-box;transform-origin:453px 174px;animation:rd-rs 8s ease-in-out infinite}
+.rd-rs{transform-box:view-box;transform-origin:453px 174px;animation:rd-rs 8s ease-in-out 1}
 @keyframes rd-rs{0%{transform:rotate(0deg)}54%{transform:rotate(0deg)}62%{transform:rotate(360deg)}100%{transform:rotate(360deg)}}
-.rd-dim{opacity:0;animation:rd-dim 8s linear infinite}
+.rd-dim{opacity:0;animation:rd-dim 8s linear 1}
 @keyframes rd-dim{0%{opacity:0}54%{opacity:0}56%{opacity:0.75}62%{opacity:0.75}64%{opacity:0}100%{opacity:0}}
-.rd-dot{opacity:0;animation:rd-dot 8s linear infinite}
+.rd-dot{opacity:0;animation:rd-dot 8s linear 1}
 @keyframes rd-dot{0%{opacity:0;transform:translateX(0px)}64%{opacity:0;transform:translateX(0px)}65%{opacity:1;transform:translateX(0px)}70%{opacity:1;transform:translateX(16px)}71%{opacity:0;transform:translateX(16px)}100%{opacity:0;transform:translateX(16px)}}
-.rd-cnew{opacity:1;animation:rd-cnew 8s linear infinite}
+.rd-cnew{opacity:1;animation:rd-cnew 8s linear 1}
 @keyframes rd-cnew{0%{opacity:0}70%{opacity:0}72%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

@@ -4,7 +4,7 @@
 <title id="he-title">The Hall effect</title>
 <desc id="he-desc">Animated. A thin plate carries a current from left to right, drawn as dots moving along it. A magnet above the plate moves in close and back out on a loop. While the magnet is close, the moving charges are pushed toward one edge of the plate, a voltmeter wired across the plate's two sides swings up, and a switch output lamp turns on. When the magnet moves away, the charges spread back out, the voltage falls and the lamp turns off. A magnetic field pushes moving charges sideways: a small voltage across the plate, growing with the field. Three in a NEO tell its controller where the rotor is; one in REV's magnetic limit switch sees a magnet about 0.4 in (10 mm) away (either pole).</desc>
 <style>
-  .magnet { transform: translateY(0px); animation: he-mag 6s linear infinite; }
+  .magnet { transform: translateY(0px); animation: he-mag 6s linear 1; }
   @keyframes he-mag {
     0% { transform: translateY(0px); }
     15% { transform: translateY(0px); animation-timing-function: ease-in-out; }
@@ -13,7 +13,7 @@
     87% { transform: translateY(0px); }
     100% { transform: translateY(0px); }
   }
-  .shadow { opacity: 0.15; animation: he-shadow 6s linear infinite; }
+  .shadow { opacity: 0.15; animation: he-shadow 6s linear 1; }
   @keyframes he-shadow {
     0% { opacity: 0.15; }
     15% { opacity: 0.15; animation-timing-function: ease-in-out; }
@@ -22,7 +22,7 @@
     87% { opacity: 0.15; }
     100% { opacity: 0.15; }
   }
-  .needle { transform-origin: 375px 176px; transform: rotate(50deg); animation: he-needle 6s linear infinite; }
+  .needle { transform-origin: 375px 176px; transform: rotate(50deg); animation: he-needle 6s linear 1; }
   @keyframes he-needle {
     0% { transform: rotate(50deg); }
     15% { transform: rotate(50deg); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
@@ -31,10 +31,10 @@
     87% { transform: rotate(50deg); }
     100% { transform: rotate(50deg); }
   }
-  .d1 { transform: translate(22px, -18px); animation: he-d1 6s linear infinite; }
-  .d2 { transform: translate(16.23px, -13.28px); animation: he-d2 6s linear infinite; }
-  .d3 { transform: translate(10.45px, -8.55px); animation: he-d3 6s linear infinite; }
-  .d4 { transform: translate(4.68px, -3.83px); animation: he-d4 6s linear infinite; }
+  .d1 { transform: translate(22px, -18px); animation: he-d1 6s linear 1; }
+  .d2 { transform: translate(16.23px, -13.28px); animation: he-d2 6s linear 1; }
+  .d3 { transform: translate(10.45px, -8.55px); animation: he-d3 6s linear 1; }
+  .d4 { transform: translate(4.68px, -3.83px); animation: he-d4 6s linear 1; }
   @keyframes he-d1 {
     0% { transform: translate(22px, -18px); }
     15% { transform: translate(22px, -18px); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
@@ -67,11 +67,11 @@
     87% { transform: translate(4.68px, -3.83px); }
     100% { transform: translate(4.68px, -3.83px); }
   }
-  .flow { animation: he-flow 1s linear infinite; }
+  .flow { animation: he-flow 1s linear 6; }
   @keyframes he-flow { 0% { transform: translateX(0px); } 100% { transform: translateX(24px); } }
-  .lampOn, .onTxt { opacity: 1; animation: he-on 6s step-end infinite; }
+  .lampOn, .onTxt { opacity: 1; animation: he-on 6s step-end 1; }
   @keyframes he-on { 0% { opacity: 1; } 19.19% { opacity: 0; } 82.83% { opacity: 1; } 100% { opacity: 1; } }
-  .offTxt { opacity: 0; animation: he-off 6s step-end infinite; }
+  .offTxt { opacity: 0; animation: he-off 6s step-end 1; }
   @keyframes he-off { 0% { opacity: 0; } 19.19% { opacity: 1; } 82.83% { opacity: 0; } 100% { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

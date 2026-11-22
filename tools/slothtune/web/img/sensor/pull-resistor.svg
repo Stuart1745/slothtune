@@ -5,7 +5,7 @@
 <style>
 /* One 6 s loop. Both switches move together: open 0-18 %, closing 18-25 %, closed 25-62 %, opening 62-69 %.
    The readings change the moment the contact touches (25 %) and lets go (62 %). */
-.blade { transform-box: view-box; transform: rotate(30deg); animation: blade 6s linear infinite; }
+.blade { transform-box: view-box; transform: rotate(30deg); animation: blade 6s linear 1; }
 .bL { transform-origin: 84px 284px; }
 .bR { transform-origin: 336px 202px; }
 @keyframes blade {
@@ -14,15 +14,15 @@
   69%, 100% { transform: rotate(30deg); }
 }
 /* what is true only while the switch is closed: the other reading, and the current */
-.on { opacity: 0; animation: on 6s linear infinite; }
+.on { opacity: 0; animation: on 6s linear 1; }
 @keyframes on { 0%, 24.9% { opacity: 0; } 25%, 62% { opacity: 1; } 62.1%, 100% { opacity: 0; } }
 /* the trickle: dots step one gap per second, so the 1 s loop repeats seamlessly */
-.dripL { animation: dripL 1s linear infinite; }
+.dripL { animation: dripL 1s linear 6; }
 @keyframes dripL { from { transform: translateY(0); } to { transform: translateY(22px); } }
-.dripR { animation: dripR 1s linear infinite; }
+.dripR { animation: dripR 1s linear 6; }
 @keyframes dripR { from { transform: translateY(0); } to { transform: translateY(24px); } }
 /* the floating input: HIGH covers LOW at irregular moments */
-.flhi { animation: flick 6s linear infinite; }
+.flhi { animation: flick 6s linear 1; }
 @keyframes flick {
   0%, 6% { opacity: 1; } 6.1%, 8.9% { opacity: 0; } 9%, 11% { opacity: 1; } 11.1%, 16.9% { opacity: 0; }
   17%, 29% { opacity: 1; } 29.1%, 32.9% { opacity: 0; } 33%, 35% { opacity: 1; } 35.1%, 40.9% { opacity: 0; }
@@ -30,7 +30,7 @@
   66%, 67.5% { opacity: 1; } 67.6%, 72.9% { opacity: 0; } 73%, 80% { opacity: 1; } 80.1%, 85.9% { opacity: 0; }
   86%, 88% { opacity: 1; } 88.1%, 92.9% { opacity: 0; } 93%, 100% { opacity: 1; }
 }
-.noise { animation: noise 6s linear infinite; }
+.noise { animation: noise 6s linear 1; }
 @keyframes noise {
   0% { opacity: 0.3; } 6% { opacity: 1; } 9% { opacity: 0.4; } 11% { opacity: 0.9; } 17% { opacity: 0.5; }
   23% { opacity: 0.25; } 29% { opacity: 1; } 33% { opacity: 0.6; } 41% { opacity: 1; } 47% { opacity: 0.3; }

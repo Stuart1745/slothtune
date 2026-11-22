@@ -4,27 +4,27 @@
 <title id="tm-title">How fresh a value is</title>
 <desc id="tm-desc">Animated. A graph of one value against time. The blue line is the value on the robot, as it happens: it rises quickly, overshoots a little, settles, dips briefly and comes back, then falls. The orange line is what a dashboard shows: it moves in steps, and each step comes a little after the blue line, because the changes are collected and sent in a batch about every 100 ms, marked by an envelope under the time axis that lights up as each batch goes. The brief dip comes and goes between two sends, so the dashboard never shows it. A cursor sweeps left to right, drawing both lines.</desc>
 <style>
-.tm-wipe { animation: tm-wipe 8s linear infinite; }
+.tm-wipe { animation: tm-wipe 8s linear 1; }
 @keyframes tm-wipe {
   0% { transform: translateX(-420px); }
   80% { transform: translateX(0); }
   100% { transform: translateX(0); }
 }
-.tm-fade { animation: tm-fade 8s linear infinite; }
+.tm-fade { animation: tm-fade 8s linear 1; }
 @keyframes tm-fade {
   0% { opacity: 1; }
   90% { opacity: 1; }
   97% { opacity: 0; }
   100% { opacity: 0; }
 }
-.tm-cur { opacity: 0; animation: tm-cur 8s linear infinite; }
+.tm-cur { opacity: 0; animation: tm-cur 8s linear 1; }
 @keyframes tm-cur {
   0% { transform: translateX(0); opacity: 1; }
   80% { transform: translateX(420px); opacity: 1; }
   84% { transform: translateX(420px); opacity: 0; }
   100% { transform: translateX(420px); opacity: 0; }
 }
-.tm-note { animation: tm-note 8s linear infinite; }
+.tm-note { animation: tm-note 8s linear 1; }
 @keyframes tm-note {
   0% { opacity: 0; }
   50.29% { opacity: 0; }
@@ -33,7 +33,7 @@
   97% { opacity: 0; }
   100% { opacity: 0; }
 }
-.tm-e0 { animation: tm-e0 8s linear infinite; }
+.tm-e0 { animation: tm-e0 8s linear 1; }
 @keyframes tm-e0 {
   0% { opacity: 0.25; }
   7.62% { opacity: 0.25; }
@@ -42,7 +42,7 @@
   97% { opacity: 0.25; }
   100% { opacity: 0.25; }
 }
-.tm-e1 { animation: tm-e1 8s linear infinite; }
+.tm-e1 { animation: tm-e1 8s linear 1; }
 @keyframes tm-e1 {
   0% { opacity: 0.25; }
   22.86% { opacity: 0.25; }
@@ -51,7 +51,7 @@
   97% { opacity: 0.25; }
   100% { opacity: 0.25; }
 }
-.tm-e2 { animation: tm-e2 8s linear infinite; }
+.tm-e2 { animation: tm-e2 8s linear 1; }
 @keyframes tm-e2 {
   0% { opacity: 0.25; }
   38.1% { opacity: 0.25; }
@@ -60,7 +60,7 @@
   97% { opacity: 0.25; }
   100% { opacity: 0.25; }
 }
-.tm-e3 { animation: tm-e3 8s linear infinite; }
+.tm-e3 { animation: tm-e3 8s linear 1; }
 @keyframes tm-e3 {
   0% { opacity: 0.25; }
   53.33% { opacity: 0.25; }
@@ -69,7 +69,7 @@
   97% { opacity: 0.25; }
   100% { opacity: 0.25; }
 }
-.tm-e4 { animation: tm-e4 8s linear infinite; }
+.tm-e4 { animation: tm-e4 8s linear 1; }
 @keyframes tm-e4 {
   0% { opacity: 0.25; }
   68.57% { opacity: 0.25; }

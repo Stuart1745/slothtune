@@ -1137,3 +1137,5 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 }
 /* The robot beside a hand-test check: sized to the screen's height, its result and Start above it. */
 #tr-robot .robot-svg { max-width: min(400px, calc(var(--work-h) - 250px)); }
+/* A lesson drawing's caption and its Replay (decision 121). */
+.learn-fig-foot { justify-content: space-between; align-items: start; flex-wrap: nowrap; }

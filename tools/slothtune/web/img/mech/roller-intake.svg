@@ -7,29 +7,29 @@
 /* One 8 s loop. Motor forward 0.3-3.2 s; piece rolls in 1.0-2.4 s, rollers pull it to the back stop
    2.4-3.2 s; hold 3.2-4.6 s; reverse 4.6-6.1 s, piece out 4.6-5.4 s, rolls away and fades 5.4-6.0 s;
    back at the start, faded in, by 7.0 s. Beam blocked 2.93-4.87 s. Rollers 2700/7 deg/s. */
-.rtop { transform-box: fill-box; transform-origin: 50% 50%; animation: rtop 8s linear infinite; }
+.rtop { transform-box: fill-box; transform-origin: 50% 50%; animation: rtop 8s linear 1; }
 @keyframes rtop { 0%, 3.75% { transform: rotate(0deg); } 40%, 57.5% { transform: rotate(1118.57deg); } 76.25%, 100% { transform: rotate(540deg); } }
-.rbot { transform-box: fill-box; transform-origin: 50% 50%; animation: rbot 8s linear infinite; }
+.rbot { transform-box: fill-box; transform-origin: 50% 50%; animation: rbot 8s linear 1; }
 @keyframes rbot { 0%, 3.75% { transform: rotate(0deg); } 40%, 57.5% { transform: rotate(-1118.57deg); } 76.25%, 100% { transform: rotate(-540deg); } }
-.pmove { transform: translateX(-360px); animation: pmove 8s linear infinite; }
+.pmove { transform: translateX(-360px); animation: pmove 8s linear 1; }
 @keyframes pmove { 0%, 12.5% { transform: translateX(0px); } 30% { transform: translateX(-252px); } 40%, 57.5% { transform: translateX(-360px); } 67.5% { transform: translateX(-252px); } 75%, 77% { transform: translateX(-140px); } 77.1%, 100% { transform: translateX(0px); } }
-.proll { transform-box: fill-box; transform-origin: 50% 50%; transform: rotate(-656.3deg); animation: proll 8s linear infinite; }
+.proll { transform-box: fill-box; transform-origin: 50% 50%; transform: rotate(-656.3deg); animation: proll 8s linear 1; }
 @keyframes proll { 0%, 12.5% { transform: rotate(0deg); } 30%, 67.5% { transform: rotate(-656.3deg); } 75%, 77% { transform: rotate(-364.6deg); } 77.1%, 100% { transform: rotate(0deg); } }
-.pfade { animation: pfade 8s linear infinite; }
+.pfade { animation: pfade 8s linear 1; }
 @keyframes pfade { 0%, 72% { opacity: 1; } 75%, 82.5% { opacity: 0; } 87.5%, 100% { opacity: 1; } }
-.beam { opacity: 0; animation: beam 8s linear infinite; }
+.beam { opacity: 0; animation: beam 8s linear 1; }
 @keyframes beam { 0%, 36.6% { opacity: 1; } 36.7%, 60.8% { opacity: 0; } 60.9%, 100% { opacity: 1; } }
-.seen { opacity: 1; animation: seen 8s linear infinite; }
+.seen { opacity: 1; animation: seen 8s linear 1; }
 @keyframes seen { 0%, 36.6% { opacity: 0; } 36.7%, 60.8% { opacity: 1; } 60.9%, 100% { opacity: 0; } }
-.st0 { opacity: 0; animation: st0 8s linear infinite; }
+.st0 { opacity: 0; animation: st0 8s linear 1; }
 @keyframes st0 { 0%, 3.7% { opacity: 1; } 3.8%, 76.2% { opacity: 0; } 76.3%, 100% { opacity: 1; } }
-.st1 { opacity: 0; animation: st1 8s linear infinite; }
+.st1 { opacity: 0; animation: st1 8s linear 1; }
 @keyframes st1 { 0%, 3.7% { opacity: 0; } 3.8%, 39.9% { opacity: 1; } 40%, 100% { opacity: 0; } }
-.st2 { opacity: 1; animation: st2 8s linear infinite; }
+.st2 { opacity: 1; animation: st2 8s linear 1; }
 @keyframes st2 { 0%, 39.9% { opacity: 0; } 40%, 57.4% { opacity: 1; } 57.5%, 100% { opacity: 0; } }
-.st3 { opacity: 0; animation: st3 8s linear infinite; }
+.st3 { opacity: 0; animation: st3 8s linear 1; }
 @keyframes st3 { 0%, 57.4% { opacity: 0; } 57.5%, 76.2% { opacity: 1; } 76.3%, 100% { opacity: 0; } }
-.cur { transform: translateX(214.5px); animation: cur 8s linear infinite; }
+.cur { transform: translateX(214.5px); animation: cur 8s linear 1; }
 @keyframes cur { 0% { transform: translateX(0px); } 100% { transform: translateX(440px); } }
 /* Reduced motion: the piece held inside, the beam blocked, the cursor in the hold. */
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }

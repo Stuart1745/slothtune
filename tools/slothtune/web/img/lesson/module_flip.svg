@@ -4,23 +4,23 @@
 <title id="mf-title">Module optimization: never turn more than 90°</title>
 <desc id="mf-desc">Animated. Two wheels seen from above, each with a white triangle marking its front, both starting pointed up inside a light green half circle that marks 90 degrees either way. Both must send the robot the same way: the green arrow, pointing 170 degrees around, almost straight back. Left, crossed out as never done: the wheel turns the long way, 170 degrees, a big red arc, and only then drives forward. Right, what happens instead: the wheel turns the short way, just 10 degrees, and drives backward, its tread rolling toward the back, so the robot goes the same way much sooner. Below: pointing 170 degrees the other way is the same as pointing 10 degrees and driving in reverse; YAGSL does this automatically, so steering never needs to move far.</desc>
 <style>
-.mf-rl { transform-box: view-box; transform-origin: 0 0; transform: rotate(170deg); animation: mf-rl 8s linear infinite; }
+.mf-rl { transform-box: view-box; transform-origin: 0 0; transform: rotate(170deg); animation: mf-rl 8s linear 1; }
 @keyframes mf-rl { 0%, 6% { transform: rotate(0deg); } 50%, 90% { transform: rotate(170deg); } 91%, 100% { transform: rotate(0deg); } }
-.mf-rr { transform-box: view-box; transform-origin: 0 0; transform: rotate(-10deg); animation: mf-rr 8s linear infinite; }
+.mf-rr { transform-box: view-box; transform-origin: 0 0; transform: rotate(-10deg); animation: mf-rr 8s linear 1; }
 @keyframes mf-rr { 0%, 6% { transform: rotate(0deg); } 14%, 90% { transform: rotate(-10deg); } 91%, 100% { transform: rotate(0deg); } }
-.mf-al { stroke-dasharray: 170 170; stroke-dashoffset: 0; animation: mf-al 8s linear infinite; }
+.mf-al { stroke-dasharray: 170 170; stroke-dashoffset: 0; animation: mf-al 8s linear 1; }
 @keyframes mf-al { 0%, 6% { stroke-dashoffset: 170; } 50%, 90% { stroke-dashoffset: 0; } 91%, 100% { stroke-dashoffset: 170; } }
-.mf-ar { stroke-dasharray: 10 10; stroke-dashoffset: 0; animation: mf-ar 8s linear infinite; }
+.mf-ar { stroke-dasharray: 10 10; stroke-dashoffset: 0; animation: mf-ar 8s linear 1; }
 @keyframes mf-ar { 0%, 6% { stroke-dashoffset: 10; } 14%, 90% { stroke-dashoffset: 0; } 91%, 100% { stroke-dashoffset: 10; } }
-.mf-tl { animation: mf-tl 8s linear infinite; }
+.mf-tl { animation: mf-tl 8s linear 1; }
 @keyframes mf-tl { 0%, 50% { transform: translateY(0px); } 84%, 100% { transform: translateY(-60px); } }
-.mf-tr { animation: mf-tr 8s linear infinite; }
+.mf-tr { animation: mf-tr 8s linear 1; }
 @keyframes mf-tr { 0%, 14% { transform: translateY(0px); } 84%, 100% { transform: translateY(120px); } }
-.mf-gl { opacity: 1; animation: mf-gl 8s linear infinite; }
+.mf-gl { opacity: 1; animation: mf-gl 8s linear 1; }
 @keyframes mf-gl { 0%, 50% { opacity: 0; } 52%, 92% { opacity: 1; } 93%, 100% { opacity: 0; } }
-.mf-gr { opacity: 1; animation: mf-gr 8s linear infinite; }
+.mf-gr { opacity: 1; animation: mf-gr 8s linear 1; }
 @keyframes mf-gr { 0%, 14% { opacity: 0; } 16%, 92% { opacity: 1; } 93%, 100% { opacity: 0; } }
-.mf-fade { animation: mf-fade 8s linear infinite; }
+.mf-fade { animation: mf-fade 8s linear 1; }
 @keyframes mf-fade { 0%, 86% { opacity: 1; } 89%, 95% { opacity: 0; } 99%, 100% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

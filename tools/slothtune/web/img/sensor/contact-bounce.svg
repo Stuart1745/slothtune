@@ -4,7 +4,7 @@
 <style>
 /* One 4 s loop, slowed down hugely: the blade hits at 14 %, bounces open three times, smaller each time,
    stays closed from 24.2 %, and lets go at 70-76 %. The cursor sweeps the graph (8-30 % of the loop) in step. */
-.blade { transform-box: view-box; transform-origin: 48px 111px; animation: blade 4s linear infinite; }
+.blade { transform-box: view-box; transform-origin: 48px 111px; animation: blade 4s linear 1; }
 @keyframes blade {
   0%, 10% { transform: rotate(-9deg); }
   14%, 15% { transform: rotate(0deg); }
@@ -16,18 +16,18 @@
   24.2%, 70% { transform: rotate(0deg); }
   76%, 100% { transform: rotate(-9deg); }
 }
-.push { animation: push 4s linear infinite; }
+.push { animation: push 4s linear 1; }
 @keyframes push {
   0%, 10% { transform: translateY(-14px); }
   14%, 70% { transform: translateY(0); }
   76%, 100% { transform: translateY(-14px); }
 }
-.cursor { animation: cursor 4s linear infinite; }
+.cursor { animation: cursor 4s linear 1; }
 @keyframes cursor {
   0%, 8% { transform: translateX(0); }
   30%, 100% { transform: translateX(260px); }
 }
-.spark { opacity: 0; animation: spark 4s linear infinite; }
+.spark { opacity: 0; animation: spark 4s linear 1; }
 @keyframes spark {
   0%, 13.9% { opacity: 0; } 14%, 15% { opacity: 1; } 15.1%, 18.9% { opacity: 0; } 19%, 19.8% { opacity: 1; }
   19.9%, 22.1% { opacity: 0; } 22.2%, 22.8% { opacity: 1; } 22.9%, 24.1% { opacity: 0; } 24.2%, 30% { opacity: 1; } 31%, 100% { opacity: 0; }

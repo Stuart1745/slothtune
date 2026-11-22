@@ -5,17 +5,17 @@
 <desc id="bb-desc">Animated top view of a through-beam break-beam sensor on a ball path: an IR emitter on one wall faces a receiver on the other wall across the gap, with the invisible beam drawn as a dashed line. A ball rolls along the path, blocks the beam as it passes, then rolls on, in a loop. While the beam is clear the output is HIGH and DigitalInput reads true; while the ball breaks the beam the output is LOW and it reads false. Adafruit's 3 mm IR pair has an open-collector output that needs a pull-up: the roboRIO has one, and on SystemCore's pull-down ports it needs its own. Inset, other kinds: retroreflective, with the emitter and receiver together and a reflector across; and diffuse, where the light bounces off the object itself. Note: sunlight can blind an IR receiver; shiny or dark objects change what reflective kinds see.</desc>
 <style>
 /* One 6 s loop: the ball fades in, rolls 12-88 %, fades out. It blocks the beam 40.7-59.3 %. */
-.ball{animation:ball 6s linear infinite}
+.ball{animation:ball 6s linear 1}
 @keyframes ball{0%{opacity:0;transform:translateX(0)}5%{opacity:1;transform:translateX(0)}12%{opacity:1;transform:translateX(0)}88%{opacity:1;transform:translateX(246px)}94%{opacity:0;transform:translateX(246px)}100%{opacity:0;transform:translateX(246px)}}
-.past{animation:clear 6s linear infinite}
+.past{animation:clear 6s linear 1}
 @keyframes clear{0%,40.6%{opacity:1}40.7%,59.2%{opacity:0}59.3%,100%{opacity:1}}
-.rxlens{animation:rxlens 6s linear infinite}
+.rxlens{animation:rxlens 6s linear 1}
 @keyframes rxlens{0%,40.6%{fill:#e65100}40.7%,59.2%{fill:#5c5c5c}59.3%,100%{fill:#e65100}}
-.isClear{animation:clear 6s linear infinite}
-.isBroken{opacity:0;animation:broken 6s linear infinite}
+.isClear{animation:clear 6s linear 1}
+.isBroken{opacity:0;animation:broken 6s linear 1}
 @keyframes broken{0%,40.6%{opacity:0}40.7%,59.2%{opacity:1}59.3%,100%{opacity:0}}
 /* light travelling along each dashed beam, start to end */
-.march{animation:march .75s linear infinite}
+.march{animation:march .75s linear 8}
 @keyframes march{from{stroke-dashoffset:9}to{stroke-dashoffset:0}}
 @media (prefers-reduced-motion: reduce){*{animation:none !important}}
 </style>

@@ -4,51 +4,51 @@
 <title id="hs-title">Why hold still</title>
 <desc id="hs-desc">Animated. Two charts fill in, dot by dot, with an encoder's readings over a few seconds. Held still: the readings only flicker by the last bit, the dashed average sits in the middle, the shaded spread is tiny, and the capture agrees and saves the offset. Bumped partway: the readings jump to a new level, the average lands between the two, a blurred position the wheel was never at, the spread is too big, and the capture asks again.</desc>
 <style>
-.hs-d0{opacity:1;animation:hs-d0 8s linear infinite}
+.hs-d0{opacity:1;animation:hs-d0 8s linear 1}
 @keyframes hs-d0{0%{opacity:0}6%{opacity:0}6.8%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}}
-.hs-d1{opacity:1;animation:hs-d1 8s linear infinite}
+.hs-d1{opacity:1;animation:hs-d1 8s linear 1}
 @keyframes hs-d1{0%{opacity:0}8.6%{opacity:0}9.4%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}}
-.hs-d2{opacity:1;animation:hs-d2 8s linear infinite}
+.hs-d2{opacity:1;animation:hs-d2 8s linear 1}
 @keyframes hs-d2{0%{opacity:0}11.2%{opacity:0}12%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}}
-.hs-d3{opacity:1;animation:hs-d3 8s linear infinite}
+.hs-d3{opacity:1;animation:hs-d3 8s linear 1}
 @keyframes hs-d3{0%{opacity:0}13.8%{opacity:0}14.6%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}}
-.hs-d4{opacity:1;animation:hs-d4 8s linear infinite}
+.hs-d4{opacity:1;animation:hs-d4 8s linear 1}
 @keyframes hs-d4{0%{opacity:0}16.4%{opacity:0}17.2%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}}
-.hs-d5{opacity:1;animation:hs-d5 8s linear infinite}
+.hs-d5{opacity:1;animation:hs-d5 8s linear 1}
 @keyframes hs-d5{0%{opacity:0}19%{opacity:0}19.8%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}}
-.hs-d6{opacity:1;animation:hs-d6 8s linear infinite}
+.hs-d6{opacity:1;animation:hs-d6 8s linear 1}
 @keyframes hs-d6{0%{opacity:0}21.6%{opacity:0}22.4%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}}
-.hs-d7{opacity:1;animation:hs-d7 8s linear infinite}
+.hs-d7{opacity:1;animation:hs-d7 8s linear 1}
 @keyframes hs-d7{0%{opacity:0}24.2%{opacity:0}25%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}}
-.hs-d8{opacity:1;animation:hs-d8 8s linear infinite}
+.hs-d8{opacity:1;animation:hs-d8 8s linear 1}
 @keyframes hs-d8{0%{opacity:0}26.8%{opacity:0}27.6%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}}
-.hs-d9{opacity:1;animation:hs-d9 8s linear infinite}
+.hs-d9{opacity:1;animation:hs-d9 8s linear 1}
 @keyframes hs-d9{0%{opacity:0}29.4%{opacity:0}30.2%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}}
-.hs-d10{opacity:1;animation:hs-d10 8s linear infinite}
+.hs-d10{opacity:1;animation:hs-d10 8s linear 1}
 @keyframes hs-d10{0%{opacity:0}32%{opacity:0}32.8%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}}
-.hs-d11{opacity:1;animation:hs-d11 8s linear infinite}
+.hs-d11{opacity:1;animation:hs-d11 8s linear 1}
 @keyframes hs-d11{0%{opacity:0}34.6%{opacity:0}35.4%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}}
-.hs-d12{opacity:1;animation:hs-d12 8s linear infinite}
+.hs-d12{opacity:1;animation:hs-d12 8s linear 1}
 @keyframes hs-d12{0%{opacity:0}37.2%{opacity:0}38%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}}
-.hs-d13{opacity:1;animation:hs-d13 8s linear infinite}
+.hs-d13{opacity:1;animation:hs-d13 8s linear 1}
 @keyframes hs-d13{0%{opacity:0}39.8%{opacity:0}40.6%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}}
-.hs-d14{opacity:1;animation:hs-d14 8s linear infinite}
+.hs-d14{opacity:1;animation:hs-d14 8s linear 1}
 @keyframes hs-d14{0%{opacity:0}42.4%{opacity:0}43.2%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}}
-.hs-d15{opacity:1;animation:hs-d15 8s linear infinite}
+.hs-d15{opacity:1;animation:hs-d15 8s linear 1}
 @keyframes hs-d15{0%{opacity:0}45%{opacity:0}45.8%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}}
-.hs-d16{opacity:1;animation:hs-d16 8s linear infinite}
+.hs-d16{opacity:1;animation:hs-d16 8s linear 1}
 @keyframes hs-d16{0%{opacity:0}47.6%{opacity:0}48.4%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}}
-.hs-d17{opacity:1;animation:hs-d17 8s linear infinite}
+.hs-d17{opacity:1;animation:hs-d17 8s linear 1}
 @keyframes hs-d17{0%{opacity:0}50.2%{opacity:0}51%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}}
-.hs-d18{opacity:1;animation:hs-d18 8s linear infinite}
+.hs-d18{opacity:1;animation:hs-d18 8s linear 1}
 @keyframes hs-d18{0%{opacity:0}52.8%{opacity:0}53.6%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}}
-.hs-d19{opacity:1;animation:hs-d19 8s linear infinite}
+.hs-d19{opacity:1;animation:hs-d19 8s linear 1}
 @keyframes hs-d19{0%{opacity:0}55.4%{opacity:0}56.2%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}}
-.hs-cur{opacity:0;animation:hs-cur 8s linear infinite}
+.hs-cur{opacity:0;animation:hs-cur 8s linear 1}
 @keyframes hs-cur{0%{opacity:0;transform:translateX(0px)}5%{opacity:0;transform:translateX(0px)}6%{opacity:1;transform:translateX(0px)}55.4%{opacity:1;transform:translateX(285px)}57%{opacity:0;transform:translateX(285px)}100%{opacity:0;transform:translateX(285px)}}
-.hs-res{opacity:1;animation:hs-res 8s linear infinite}
+.hs-res{opacity:1;animation:hs-res 8s linear 1}
 @keyframes hs-res{0%{opacity:0}58%{opacity:0}62%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}}
-.hs-bump{opacity:1;animation:hs-bump 8s linear infinite}
+.hs-bump{opacity:1;animation:hs-bump 8s linear 1}
 @keyframes hs-bump{0%{opacity:0}29.4%{opacity:0}30.2%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

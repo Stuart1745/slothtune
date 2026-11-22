@@ -4,37 +4,37 @@
 <title id="r_squared-title">R²: how well a fit fits</title>
 <desc id="r_squared-desc">Animated, two scatter plots of volts against speed. Measured points appear one by one, then a straight blue line is drawn through them. Left, a good fit: every point sits close to the line, marked 'R² near 1.00'. Right, a poor fit: the same points, but some are pushed well above the line by extra volts, with red marks showing the gaps the line can't explain, marked 'R² under 0.95: something else pushed on the wheel'. The feedforward test fits volts = kS + kV × speed + kA × acceleration to every sample; a slipping wheel, a bump in the carpet, a cable catching or someone touching the robot add pushes the model can't explain, and R² drops. Re-run it on clear carpet.</desc>
 <style>
-.r2-p0{animation:r2-p0 8s linear infinite}
+.r2-p0{animation:r2-p0 8s linear 1}
 @keyframes r2-p0{0%,5%{opacity:0}6.5%,92%{opacity:1}100%{opacity:0}}
-.r2-p1{animation:r2-p1 8s linear infinite}
+.r2-p1{animation:r2-p1 8s linear 1}
 @keyframes r2-p1{0%,8%{opacity:0}9.5%,92%{opacity:1}100%{opacity:0}}
-.r2-p2{animation:r2-p2 8s linear infinite}
+.r2-p2{animation:r2-p2 8s linear 1}
 @keyframes r2-p2{0%,11%{opacity:0}12.5%,92%{opacity:1}100%{opacity:0}}
-.r2-p3{animation:r2-p3 8s linear infinite}
+.r2-p3{animation:r2-p3 8s linear 1}
 @keyframes r2-p3{0%,14%{opacity:0}15.5%,92%{opacity:1}100%{opacity:0}}
-.r2-p4{animation:r2-p4 8s linear infinite}
+.r2-p4{animation:r2-p4 8s linear 1}
 @keyframes r2-p4{0%,17%{opacity:0}18.5%,92%{opacity:1}100%{opacity:0}}
-.r2-p5{animation:r2-p5 8s linear infinite}
+.r2-p5{animation:r2-p5 8s linear 1}
 @keyframes r2-p5{0%,20%{opacity:0}21.5%,92%{opacity:1}100%{opacity:0}}
-.r2-p6{animation:r2-p6 8s linear infinite}
+.r2-p6{animation:r2-p6 8s linear 1}
 @keyframes r2-p6{0%,23%{opacity:0}24.5%,92%{opacity:1}100%{opacity:0}}
-.r2-p7{animation:r2-p7 8s linear infinite}
+.r2-p7{animation:r2-p7 8s linear 1}
 @keyframes r2-p7{0%,26%{opacity:0}27.5%,92%{opacity:1}100%{opacity:0}}
-.r2-p8{animation:r2-p8 8s linear infinite}
+.r2-p8{animation:r2-p8 8s linear 1}
 @keyframes r2-p8{0%,29%{opacity:0}30.5%,92%{opacity:1}100%{opacity:0}}
-.r2-p9{animation:r2-p9 8s linear infinite}
+.r2-p9{animation:r2-p9 8s linear 1}
 @keyframes r2-p9{0%,32%{opacity:0}33.5%,92%{opacity:1}100%{opacity:0}}
-.r2-p10{animation:r2-p10 8s linear infinite}
+.r2-p10{animation:r2-p10 8s linear 1}
 @keyframes r2-p10{0%,35%{opacity:0}36.5%,92%{opacity:1}100%{opacity:0}}
-.r2-p11{animation:r2-p11 8s linear infinite}
+.r2-p11{animation:r2-p11 8s linear 1}
 @keyframes r2-p11{0%,38%{opacity:0}39.5%,92%{opacity:1}100%{opacity:0}}
-.r2-res{animation:r2-res 8s linear infinite}
+.r2-res{animation:r2-res 8s linear 1}
 @keyframes r2-res{0%,57%{opacity:0}59.5%,92%{opacity:1}100%{opacity:0}}
-.r2-badge{animation:r2-badge 8s linear infinite}
+.r2-badge{animation:r2-badge 8s linear 1}
 @keyframes r2-badge{0%,60%{opacity:0}62.5%,92%{opacity:1}100%{opacity:0}}
-.r2-l0{stroke-dasharray:199.2 199.2;animation:r2-l0 8s linear infinite}
+.r2-l0{stroke-dasharray:199.2 199.2;animation:r2-l0 8s linear 1}
 @keyframes r2-l0{0%,42%{stroke-dashoffset:199.2}56%,92%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
-.r2-l1{stroke-dasharray:204.7 204.7;animation:r2-l1 8s linear infinite}
+.r2-l1{stroke-dasharray:204.7 204.7;animation:r2-l1 8s linear 1}
 @keyframes r2-l1{0%,42%{stroke-dashoffset:204.7}56%,92%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

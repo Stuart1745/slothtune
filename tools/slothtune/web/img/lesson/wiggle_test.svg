@@ -4,25 +4,25 @@
 <title id="wiggle_test-title">The wiggle test</title>
 <desc id="wiggle_test-desc">Animated. With the robot on and disabled, a marker moves along the CAN chain from the robot controller (roboRIO or SystemCore) past three SPARKs, and each plug is wiggled in turn, steps 1 to 4. Below, a chart of the loops that saw an error is drawn as the test goes. Steps 1 and 2 change nothing. Wiggling plug 3, the input of the second SPARK, makes the two SPARKs past it flicker off the bus and the error chart spike; step 4 is quiet again. So the step that made something happen marks the bad connection: plug 3. Loose plugs and cracked wires usually work fine when nothing moves. Go in order along the CAN chain, then each controller's power leads, then the main power, and keep hands out while the robot is enabled.</desc>
 <style>
-.wt-mark{transform:translateX(263px);animation:wt-mark 8s linear infinite}
+.wt-mark{transform:translateX(263px);animation:wt-mark 8s linear 1}
 @keyframes wt-mark{0%{opacity:0;transform:translateX(109px)}2%{opacity:1;transform:translateX(109px)}4%{opacity:1;transform:translateX(109px)}22%{opacity:1;transform:translateX(109px)}23%{opacity:1;transform:translateX(145px)}41%{opacity:1;transform:translateX(145px)}42%{opacity:1;transform:translateX(263px)}60%{opacity:1;transform:translateX(263px)}61%{opacity:1;transform:translateX(381px)}79%{opacity:1;transform:translateX(381px)}83%{opacity:1;transform:translateX(263px)}96%{opacity:1;transform:translateX(263px)}100%{opacity:0;transform:translateX(263px)}}
-.wt-p0{transform-box:fill-box;transform-origin:50% 50%;animation:wt-p0 8s linear infinite}
+.wt-p0{transform-box:fill-box;transform-origin:50% 50%;animation:wt-p0 8s linear 1}
 @keyframes wt-p0{0%{transform:rotate(0deg)}4.5%{transform:rotate(0deg)}5.5%{transform:rotate(12deg)}6.75%{transform:rotate(-12deg)}8%{transform:rotate(12deg)}9.25%{transform:rotate(-12deg)}10.5%{transform:rotate(12deg)}11.75%{transform:rotate(-12deg)}13%{transform:rotate(12deg)}14.25%{transform:rotate(-12deg)}15.5%{transform:rotate(12deg)}16.75%{transform:rotate(-12deg)}18%{transform:rotate(12deg)}19.25%{transform:rotate(-12deg)}20.5%{transform:rotate(12deg)}22%{transform:rotate(0deg)}100%{transform:rotate(0deg)}}
-.wt-p1{transform-box:fill-box;transform-origin:50% 50%;animation:wt-p1 8s linear infinite}
+.wt-p1{transform-box:fill-box;transform-origin:50% 50%;animation:wt-p1 8s linear 1}
 @keyframes wt-p1{0%{transform:rotate(0deg)}23.5%{transform:rotate(0deg)}24.5%{transform:rotate(12deg)}25.75%{transform:rotate(-12deg)}27%{transform:rotate(12deg)}28.25%{transform:rotate(-12deg)}29.5%{transform:rotate(12deg)}30.75%{transform:rotate(-12deg)}32%{transform:rotate(12deg)}33.25%{transform:rotate(-12deg)}34.5%{transform:rotate(12deg)}35.75%{transform:rotate(-12deg)}37%{transform:rotate(12deg)}38.25%{transform:rotate(-12deg)}39.5%{transform:rotate(12deg)}41%{transform:rotate(0deg)}100%{transform:rotate(0deg)}}
-.wt-p2{transform-box:fill-box;transform-origin:50% 50%;animation:wt-p2 8s linear infinite}
+.wt-p2{transform-box:fill-box;transform-origin:50% 50%;animation:wt-p2 8s linear 1}
 @keyframes wt-p2{0%{transform:rotate(0deg)}42.5%{transform:rotate(0deg)}43.5%{transform:rotate(12deg)}44.75%{transform:rotate(-12deg)}46%{transform:rotate(12deg)}47.25%{transform:rotate(-12deg)}48.5%{transform:rotate(12deg)}49.75%{transform:rotate(-12deg)}51%{transform:rotate(12deg)}52.25%{transform:rotate(-12deg)}53.5%{transform:rotate(12deg)}54.75%{transform:rotate(-12deg)}56%{transform:rotate(12deg)}57.25%{transform:rotate(-12deg)}58.5%{transform:rotate(12deg)}60%{transform:rotate(0deg)}100%{transform:rotate(0deg)}}
-.wt-p3{transform-box:fill-box;transform-origin:50% 50%;animation:wt-p3 8s linear infinite}
+.wt-p3{transform-box:fill-box;transform-origin:50% 50%;animation:wt-p3 8s linear 1}
 @keyframes wt-p3{0%{transform:rotate(0deg)}61.5%{transform:rotate(0deg)}62.5%{transform:rotate(12deg)}63.75%{transform:rotate(-12deg)}65%{transform:rotate(12deg)}66.25%{transform:rotate(-12deg)}67.5%{transform:rotate(12deg)}68.75%{transform:rotate(-12deg)}70%{transform:rotate(12deg)}71.25%{transform:rotate(-12deg)}72.5%{transform:rotate(12deg)}73.75%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}76.25%{transform:rotate(-12deg)}77.5%{transform:rotate(12deg)}79%{transform:rotate(0deg)}100%{transform:rotate(0deg)}}
-.wt-ring{animation:wt-ring 8s linear infinite}
+.wt-ring{animation:wt-ring 8s linear 1}
 @keyframes wt-ring{0%{opacity:0}43%{opacity:0}44%{opacity:1}96%{opacity:1}100%{opacity:0}}
-.wt-res{animation:wt-res 8s linear infinite}
+.wt-res{animation:wt-res 8s linear 1}
 @keyframes wt-res{0%{opacity:0}80%{opacity:0}82%{opacity:1}96%{opacity:1}100%{opacity:0}}
-.wt-drop{animation:wt-drop 8s linear infinite}
+.wt-drop{animation:wt-drop 8s linear 1}
 @keyframes wt-drop{0%{opacity:0}43.5%{opacity:0}44%{opacity:1}45.6%{opacity:1}45.8%{opacity:0}47.4%{opacity:0}47.6%{opacity:1}49.2%{opacity:1}49.4%{opacity:0}51%{opacity:0}51.2%{opacity:1}52.8%{opacity:1}53%{opacity:0}54.6%{opacity:0}54.8%{opacity:1}56.4%{opacity:1}56.6%{opacity:0}58.2%{opacity:0}58.4%{opacity:1}60%{opacity:1}61%{opacity:0}100%{opacity:0}}
-.wt-cov{transform:translateX(450px);animation:wt-cov 8s linear infinite}
+.wt-cov{transform:translateX(450px);animation:wt-cov 8s linear 1}
 @keyframes wt-cov{0%{transform:translateX(0px)}4%{transform:translateX(0px)}80%{transform:translateX(440px)}100%{transform:translateX(440px)}}
-.wt-cur{opacity:0;animation:wt-cur 8s linear infinite}
+.wt-cur{opacity:0;animation:wt-cur 8s linear 1}
 @keyframes wt-cur{0%{opacity:1;transform:translateX(0px)}4%{opacity:1;transform:translateX(0px)}80%{opacity:1;transform:translateX(440px)}81%{opacity:0;transform:translateX(440px)}100%{opacity:0;transform:translateX(440px)}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

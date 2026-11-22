@@ -2,11 +2,11 @@
 <title id="kP-title">kP, the spring: push = kP × error</title>
 <desc id="kP-desc">Animated. A block sits on a floor, tied by a spring to a dashed target line. The block is pulled out to some distance from the target, held, then pulled out twice as far, held, and let go: it slides back to the target. A blue arrow on the block shows the push toward the target, and it is always proportional to the distance, the error: twice the error, twice the push, and no push on the target. Below, a straight-line graph of push against error, with a dot riding the line in step with the block, marks 1 times and 2 times. Footer: steering kP 0.01 means 1% of 12 V per degree (voltage compensation), so 10 degrees of error gives 0.1 times 12 V, 1.2 V.</desc>
 <style>
-.kp-blk, .kp-hd, .kp-tick { animation: kp-blk 8s linear infinite; }
+.kp-blk, .kp-hd, .kp-tick { animation: kp-blk 8s linear 1; }
 .kp-hd { animation-name: kp-hd; }
-.kp-spr, .kp-err { transform-box: view-box; transform-origin: 96px 0; animation: kp-spr 8s linear infinite; }
-.kp-sh { transform-box: view-box; transform-origin: 256px 0; animation: kp-sh 8s linear infinite; }
-.kp-dot { animation: kp-dot 8s linear infinite; }
+.kp-spr, .kp-err { transform-box: view-box; transform-origin: 96px 0; animation: kp-spr 8s linear 1; }
+.kp-sh { transform-box: view-box; transform-origin: 256px 0; animation: kp-sh 8s linear 1; }
+.kp-dot { animation: kp-dot 8s linear 1; }
 @keyframes kp-blk {
   0% { transform: translateX(-320px); }
   2% { transform: translateX(-320px); }

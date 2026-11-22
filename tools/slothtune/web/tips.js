@@ -873,6 +873,7 @@ const TIPS = {
     "SPARK MAX and Flex, roboRIO and SystemCore, the robot signal light, the radio, the PDH, and the gyro: the navX today, the Canandgyro from 2027. Connected, the rows the robot should be showing now are marked.", null],
   "trouble.cause": ["Which of the four causes it is: a CAN ID in the wrong module file, a corner in the wrong place, something counting the wrong way, or a zero or size that's off.",
     "Naming the cause first narrows the search before anyone touches the robot.", "swerve_module"],
+  "learn.replay": ["Plays the drawing's story again from the start.", "Each drawing plays once and holds still, so it never moves beside the words while you read.", null],
   "trouble.robot": ["The robot itself, live, for this check: start the hand test here, or set the wheels straight and read each corner.",
     "The same drawing and test as the Live tab's; the first No above is still yours to press.", "hand_check"],
   "trouble.lint": ["What the robot's files show for each cause, and whether the robot runs these files' CAN IDs.",

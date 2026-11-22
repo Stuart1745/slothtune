@@ -5,29 +5,29 @@
 <desc id="lim-desc">Animated wiring of limit switches to a roboRIO digital input. Top left, normally open: a lever switch is wired between a roboRIO DIO signal pin and ground, with the roboRIO's internal pull-up resistor drawn. A robot arm comes down, presses the lever and pushes the contact closed, then lifts away, in a loop. Not pressed, the circuit is open and DigitalInput reads TRUE; pressed, it is closed to ground and reads FALSE. Top right: real contacts bounce for a few milliseconds when they close, so debounce in code. Bottom left, normally closed, which WPILib calls the safer way: pressed opens the circuit and reads TRUE, not pressed reads FALSE, and a broken wire also reads TRUE, as if pressed: the safe way to fail. Bottom right, the REV Magnetic Limit Switch (Hall effect): a magnet slides over the top of the sensor and back. Its output is active-low: LOW, so FALSE, when the magnet is near. It triggers about 0.4 in (10 mm) from the top, with either pole.</desc>
 <style>
 /* One 6 s loop: press 28-36 %, held 36-64 %, release 64-72 %. */
-.arm{animation:arm 6s linear infinite}
+.arm{animation:arm 6s linear 1}
 @keyframes arm{0%,22%{transform:translateY(0)}28%{transform:translateY(11px)}36%,64%{transform:translateY(35px)}72%{transform:translateY(11px)}78%,100%{transform:translateY(0)}}
-.lever{transform-origin:196px 163px;animation:lever 6s linear infinite}
+.lever{transform-origin:196px 163px;animation:lever 6s linear 1}
 @keyframes lever{0%,28%{transform:rotate(0deg)}36%,64%{transform:rotate(13deg)}72%,100%{transform:rotate(0deg)}}
-.plunger{animation:plunger 6s linear infinite}
+.plunger{animation:plunger 6s linear 1}
 @keyframes plunger{0%,28%{transform:translateY(0)}36%,64%{transform:translateY(14.5px)}72%,100%{transform:translateY(0)}}
-.blade{transform-origin:204px 196px;animation:blade 6s linear infinite}
+.blade{transform-origin:204px 196px;animation:blade 6s linear 1}
 @keyframes blade{0%,28%{transform:rotate(0deg)}36%,64%{transform:rotate(15.7deg)}72%,100%{transform:rotate(0deg)}}
-.noT{animation:noT 6s linear infinite}
+.noT{animation:noT 6s linear 1}
 @keyframes noT{0%,35.9%{opacity:1}36%,63.9%{opacity:0}64%,100%{opacity:1}}
-.noF{opacity:0;animation:noF 6s linear infinite}
+.noF{opacity:0;animation:noF 6s linear 1}
 @keyframes noF{0%,35.9%{opacity:0}36%,63.9%{opacity:1}64%,100%{opacity:0}}
-.ncp{animation:ncp 6s linear infinite}
+.ncp{animation:ncp 6s linear 1}
 @keyframes ncp{0%,28%{transform:translateY(0)}36%,64%{transform:translateY(9px)}72%,100%{transform:translateY(0)}}
-.ncF{animation:ncF 6s linear infinite}
+.ncF{animation:ncF 6s linear 1}
 @keyframes ncF{0%,28.9%{opacity:1}29%,71.9%{opacity:0}72%,100%{opacity:1}}
-.ncT{opacity:0;animation:ncT 6s linear infinite}
+.ncT{opacity:0;animation:ncT 6s linear 1}
 @keyframes ncT{0%,28.9%{opacity:0}29%,71.9%{opacity:1}72%,100%{opacity:0}}
-.mag{animation:mag 6s linear infinite}
+.mag{animation:mag 6s linear 1}
 @keyframes mag{0%,22%{transform:translateX(0)}36%,64%{transform:translateX(48px)}78%,100%{transform:translateX(0)}}
-.magH{animation:magH 6s linear infinite}
+.magH{animation:magH 6s linear 1}
 @keyframes magH{0%,32.4%{opacity:1}32.5%,67.4%{opacity:0}67.5%,100%{opacity:1}}
-.magL,.zoneOn{opacity:0;animation:magL 6s linear infinite}
+.magL,.zoneOn{opacity:0;animation:magL 6s linear 1}
 @keyframes magL{0%,32.4%{opacity:0}32.5%,67.4%{opacity:1}67.5%,100%{opacity:0}}
 @media (prefers-reduced-motion: reduce){*{animation:none !important}}
 </style>

@@ -4,37 +4,37 @@
 <title id="check_runs-title">Check runs: how hard to push</title>
 <desc id="check_runs-desc">Animated, four step tests drawn one after another. Baseline, the gains it had: a slow gray line, the one to beat. 1.00x, the model's own gains: a clean rise, so it goes harder. 1.6x, harder: it overshoots and rings, too hard. Between the two best: quick and clean, the best, so it is kept and outlined in green. Below, a how-hard scale runs from half to double, with walls marked never past at both ends, and ticks at 0.6x softer, 1.00x, 1.6x harder and between; a dot appears on it for each check. It ends on the best; if that can't beat the baseline, it puts back every gain it started with and says why. Four checks at most.</desc>
 <style>
-.cr-w0{animation:cr-w0 8s linear infinite}
+.cr-w0{animation:cr-w0 8s linear 1}
 @keyframes cr-w0{0%,4%{transform:translateX(-104px)}16%,100%{transform:translateX(0px)}}
-.cr-f0{animation:cr-f0 8s linear infinite}
+.cr-f0{animation:cr-f0 8s linear 1}
 @keyframes cr-f0{0%,96%{opacity:1}99%,100%{opacity:0}}
-.cr-v0{animation:cr-v0 8s linear infinite}
+.cr-v0{animation:cr-v0 8s linear 1}
 @keyframes cr-v0{0%,16%{opacity:0}17.5%,96%{opacity:1}99%,100%{opacity:0}}
-.cr-w1{animation:cr-w1 8s linear infinite}
+.cr-w1{animation:cr-w1 8s linear 1}
 @keyframes cr-w1{0%,22%{transform:translateX(-104px)}34%,100%{transform:translateX(0px)}}
-.cr-f1{animation:cr-f1 8s linear infinite}
+.cr-f1{animation:cr-f1 8s linear 1}
 @keyframes cr-f1{0%,96%{opacity:1}99%,100%{opacity:0}}
-.cr-v1{animation:cr-v1 8s linear infinite}
+.cr-v1{animation:cr-v1 8s linear 1}
 @keyframes cr-v1{0%,34%{opacity:0}35.5%,96%{opacity:1}99%,100%{opacity:0}}
-.cr-w2{animation:cr-w2 8s linear infinite}
+.cr-w2{animation:cr-w2 8s linear 1}
 @keyframes cr-w2{0%,40%{transform:translateX(-104px)}52%,100%{transform:translateX(0px)}}
-.cr-f2{animation:cr-f2 8s linear infinite}
+.cr-f2{animation:cr-f2 8s linear 1}
 @keyframes cr-f2{0%,96%{opacity:1}99%,100%{opacity:0}}
-.cr-v2{animation:cr-v2 8s linear infinite}
+.cr-v2{animation:cr-v2 8s linear 1}
 @keyframes cr-v2{0%,52%{opacity:0}53.5%,96%{opacity:1}99%,100%{opacity:0}}
-.cr-w3{animation:cr-w3 8s linear infinite}
+.cr-w3{animation:cr-w3 8s linear 1}
 @keyframes cr-w3{0%,58%{transform:translateX(-104px)}70%,100%{transform:translateX(0px)}}
-.cr-f3{animation:cr-f3 8s linear infinite}
+.cr-f3{animation:cr-f3 8s linear 1}
 @keyframes cr-f3{0%,96%{opacity:1}99%,100%{opacity:0}}
-.cr-v3{animation:cr-v3 8s linear infinite}
+.cr-v3{animation:cr-v3 8s linear 1}
 @keyframes cr-v3{0%,70%{opacity:0}71.5%,96%{opacity:1}99%,100%{opacity:0}}
-.cr-keep{animation:cr-keep 8s linear infinite}
+.cr-keep{animation:cr-keep 8s linear 1}
 @keyframes cr-keep{0%,74%{opacity:0}75.5%,96%{opacity:1}99%,100%{opacity:0}}
-.cr-d0{animation:cr-d0 8s linear infinite}
+.cr-d0{animation:cr-d0 8s linear 1}
 @keyframes cr-d0{0%,22%{opacity:0}23.5%,96%{opacity:1}99%,100%{opacity:0}}
-.cr-d1{animation:cr-d1 8s linear infinite}
+.cr-d1{animation:cr-d1 8s linear 1}
 @keyframes cr-d1{0%,40%{opacity:0}41.5%,96%{opacity:1}99%,100%{opacity:0}}
-.cr-d2{animation:cr-d2 8s linear infinite}
+.cr-d2{animation:cr-d2 8s linear 1}
 @keyframes cr-d2{0%,58%{opacity:0}59.5%,96%{opacity:1}99%,100%{opacity:0}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

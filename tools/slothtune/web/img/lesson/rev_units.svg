@@ -2,11 +2,11 @@
 <title id="rev_units-title">REV's units: a fraction of full output, per 1 ms step</title>
 <desc id="rev_units-desc">Animated. Top: a battery with part of it filled; the filled fraction, the duty cycle, rises and falls. A SPARK's output is that fraction of full output, 12 V with compensation on: kP is duty cycle per unit of error, and multiplying by the compensation voltage (12 V on our swerve), or the battery's volts with it off, gives volts. Middle: a one second timeline, with its first sliver zoomed into 1 ms steps; a highlight steps from box to box, and each step the I sum grows by one more chunk, because REV adds the error once per 1 ms step. Bottom: kD looks at the change over one 1 ms step, 1/1000 of a second, so a REV kD is 1000 times WPILib's per-second kD; kI adds once per 1 ms step, so a REV kI is 1/1000 of WPILib's. The tool converts everything to volts on its graphs so the terms can be compared.</desc>
 <style>
-.ru-fill { transform-box: view-box; transform-origin: 20px 0; animation: ru-fill 8s ease-in-out infinite; }
+.ru-fill { transform-box: view-box; transform-origin: 20px 0; animation: ru-fill 8s ease-in-out 1; }
 @keyframes ru-fill { 0%, 100% { transform: scaleX(0.5833); } 45%, 55% { transform: scaleX(1.3333); } }
-.ru-step { animation: ru-step 8s steps(8, end) infinite; }
+.ru-step { animation: ru-step 8s steps(8, end) 1; }
 @keyframes ru-step { from { transform: translateX(0); } to { transform: translateX(320px); } }
-.ru-acc { transform-box: view-box; transform-origin: 0 300px; animation: ru-acc 8s steps(8, end) infinite; }
+.ru-acc { transform-box: view-box; transform-origin: 0 300px; animation: ru-acc 8s steps(8, end) 1; }
 @keyframes ru-acc { from { transform: scaleY(0.1250); } to { transform: scaleY(1.1250); } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

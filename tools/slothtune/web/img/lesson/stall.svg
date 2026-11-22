@@ -4,16 +4,16 @@
 <title id="st-title">Stall: all heat, no work</title>
 <desc id="st-desc">Animated. Left: a motor swings an arm up into a hard stop and keeps pushing. It is at the current limit but not turning: a stall. The motor glows hotter. Right: two lights, turning and at the current limit; when the turning light goes out and the limit light comes on, a STALL badge lights. A power bar shows some work while the arm moves, then all heat and no work once it is stalled. Bottom: the stall timer fills, warning at 3 s, then derating, then cutting the motor at its limit, after which the arm drops back.</desc>
 <style>
-.st-arm { transform-box: view-box; transform-origin: 0 0; animation: st-arm 8s linear infinite; }
-.st-glow { opacity: 0.9; animation: st-glow 8s linear infinite; }
-.st-turn { opacity: 0; animation: st-turn 8s linear infinite; }
-.st-lim { animation: st-lim 8s linear infinite; }
-.st-work { transform-box: fill-box; transform-origin: 0% 50%; transform: scaleX(0); animation: st-work 8s linear infinite; }
-.st-pbar { animation: st-pbar 8s linear infinite; }
-.st-tim { transform-box: fill-box; transform-origin: 0% 50%; transform: scaleX(0.7); animation: st-tim 8s linear infinite; }
-.st-cw { animation: st-cw 8s linear infinite; }
-.st-cd { animation: st-cd 8s linear infinite; }
-.st-cc { animation: st-cc 8s linear infinite; }
+.st-arm { transform-box: view-box; transform-origin: 0 0; animation: st-arm 8s linear 1; }
+.st-glow { opacity: 0.9; animation: st-glow 8s linear 1; }
+.st-turn { opacity: 0; animation: st-turn 8s linear 1; }
+.st-lim { animation: st-lim 8s linear 1; }
+.st-work { transform-box: fill-box; transform-origin: 0% 50%; transform: scaleX(0); animation: st-work 8s linear 1; }
+.st-pbar { animation: st-pbar 8s linear 1; }
+.st-tim { transform-box: fill-box; transform-origin: 0% 50%; transform: scaleX(0.7); animation: st-tim 8s linear 1; }
+.st-cw { animation: st-cw 8s linear 1; }
+.st-cd { animation: st-cd 8s linear 1; }
+.st-cc { animation: st-cc 8s linear 1; }
 @keyframes st-arm {
   0% { transform: rotate(42deg); animation-timing-function: cubic-bezier(.45,0,.75,.6); }
   20% { transform: rotate(0deg); }

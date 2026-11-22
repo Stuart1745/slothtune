@@ -1071,8 +1071,9 @@ const Learn = (() => {
   // A lesson's figures (drawings, each {src, alt, caption}): full size in the lesson; the first, small,
   // on a hover card, so a tip about a crimp shows the crimp.
   const figuresOf = l => (l && (l.figures || (l.figure ? [l.figure] : []))) || [];
-  // The motor and sensor drawings animate; each holds still on its own when the computer is set to
-  // reduce motion (Chromium passes the system setting into an SVG shown with <img>).
+  // The drawings animate: each plays its story once and holds still (decision 121; a drawing that
+  // moved forever beside the words broke WCAG 2.2.2), Replay plays it again, and each holds still on
+  // its own when the computer is set to reduce motion (Chromium passes that into an SVG in an <img>).
   const figEl = (f, cls) => `<img class="${cls}" src="${esc(f.src)}" alt="${esc(f.alt)}" loading="lazy">`;
   const thumb = l => {
     const f = figuresOf(l)[0];
@@ -1233,7 +1234,8 @@ const Learn = (() => {
       <h2>${esc(l.title)}</h2>
       <p class="learn-short">${esc(l.short)}</p>
       ${figuresOf(l).map(f => `<figure class="learn-fig"><a href="${esc(f.src)}" target="_blank" rel="noopener">${figEl(f, "learn-fig-art")}</a>
-        ${f.caption ? `<figcaption class="small muted">${esc(f.caption)}</figcaption>` : ""}</figure>`).join("")}
+        <div class="row learn-fig-foot">${f.caption ? `<figcaption class="small muted">${esc(f.caption)}</figcaption>` : ""}
+          <button class="btn small" data-replay data-tip="learn.replay">Replay</button></div></figure>`).join("")}
       ${(l.body || []).map(p => `<p>${p}</p>`).join("")}
       ${l.see ? `<div class="callout"><b>On the graphs:</b> ${esc(l.see)}</div>` : ""}
       ${l.try ? `<div class="callout"><b>Try it:</b> ${esc(l.try)}</div>` : ""}
@@ -1253,6 +1255,14 @@ const Learn = (() => {
   }
 
   function secondOrderReady() { return typeof Guide !== "undefined" && !!Guide.firstOrderDone && Guide.firstOrderDone(); }
+
+  // Replay: the same drawing loaded afresh starts its story from the beginning.
+  drawer.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-replay]");
+    if (!b) return;
+    const img = b.closest("figure").querySelector("img");
+    img.src = img.getAttribute("src").replace(/[?].*$/, "") + "?r=" + Date.now();
+  });
 
   let opener = null;
   function open(key) {

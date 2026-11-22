@@ -6,7 +6,7 @@
 /* One 6 s loop. The current is 40 A at 0 s, eases down to 5 A at 3 s and back up:
    I = 22.5 + 17.5 cos(2 pi t / 6 s). Every moving part follows that one curve, sampled every 5 %.
    Dot travel is the running total of the current (240 px per loop = 10 dot gaps, so it wraps seamlessly). */
-.flow { animation: flow 6s linear infinite; }
+.flow { animation: flow 6s linear 1; }
 @keyframes flow {
   0% { transform: translateX(0px); } 5% { transform: translateX(21.18px); } 10% { transform: translateX(41.46px); }
   15% { transform: translateX(60.04px); } 20% { transform: translateX(76.26px); } 25% { transform: translateX(89.71px); }
@@ -17,7 +17,7 @@
   90% { transform: translateX(198.54px); } 95% { transform: translateX(218.82px); } 100% { transform: translateX(240px); }
 }
 /* both voltage bars: height = I / 40 A */
-.lvl { transform-box: fill-box; transform-origin: 50% 100%; animation: lvl 6s linear infinite; }
+.lvl { transform-box: fill-box; transform-origin: 50% 100%; animation: lvl 6s linear 1; }
 @keyframes lvl {
   0% { transform: scaleY(1); } 5% { transform: scaleY(0.9785); } 10% { transform: scaleY(0.9165); }
   15% { transform: scaleY(0.8198); } 20% { transform: scaleY(0.6978); } 25% { transform: scaleY(0.5625); }
@@ -28,7 +28,7 @@
   90% { transform: scaleY(0.9165); } 95% { transform: scaleY(0.9785); } 100% { transform: scaleY(1); }
 }
 /* the magnetic field around the wire is stronger with more current */
-.field { animation: field 6s linear infinite; }
+.field { animation: field 6s linear 1; }
 @keyframes field {
   0% { opacity: 1; } 5% { opacity: 0.98; } 10% { opacity: 0.92; } 15% { opacity: 0.84; } 20% { opacity: 0.72; }
   25% { opacity: 0.6; } 30% { opacity: 0.48; } 35% { opacity: 0.37; } 40% { opacity: 0.28; } 45% { opacity: 0.22; }
@@ -37,7 +37,7 @@
 }
 /* the readout: the ADC takes a sample every 0.5 s and holds it, so the number steps.
    Readout k shows from k x 0.5 s: one shared keyframe set, shifted by a negative delay. */
-.ro { opacity: 0; animation: ro 6s linear infinite; }
+.ro { opacity: 0; animation: ro 6s linear 1; }
 .r0 { opacity: 1; }
 @keyframes ro { 0%, 8.3% { opacity: 1; } 8.32%, 100% { opacity: 0; } }
 .r1 { animation-delay: -5.5s; } .r2 { animation-delay: -5s; } .r3 { animation-delay: -4.5s; }

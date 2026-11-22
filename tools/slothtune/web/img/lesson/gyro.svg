@@ -4,7 +4,7 @@
 <title id="gyro-title">The gyro: heading from turning rate</title>
 <desc id="gyro-desc">Animated. A robot seen from above, with the gyro at its center, turns one full turn counter-clockwise from where it was zeroed, and a blue arc around it grows to show its heading. On the right, the turning rate the gyro measures rises, holds and falls; thin slices under it fill in as a cursor sweeps across, and the heading graph below, the sum of every little turn so far, climbs to one full turn. Small errors add up: a gyro that reads 1% short is 3.6 degrees off after one full turn, and 36 degrees after ten. Field-relative driving, odometry and every auto depend on that heading.</desc>
 <style>
-.gy-rob { transform-box: view-box; transform-origin: 112px 176px; transform: rotate(0deg); animation: gy-rob 8s linear infinite; }
+.gy-rob { transform-box: view-box; transform-origin: 112px 176px; transform: rotate(0deg); animation: gy-rob 8s linear 1; }
 @keyframes gy-rob {
   0% { transform: rotate(0deg); }
   0.5% { transform: rotate(0deg); }
@@ -208,7 +208,7 @@
   99.5% { transform: rotate(-360deg); }
   100% { transform: rotate(-360deg); }
 }
-.gy-arc { stroke-dasharray: 427.26 437.26; stroke-dashoffset: 0; animation: gy-arc 8s linear infinite; }
+.gy-arc { stroke-dasharray: 427.26 437.26; stroke-dashoffset: 0; animation: gy-arc 8s linear 1; }
 @keyframes gy-arc {
   0% { stroke-dashoffset: 427.26; }
   0.5% { stroke-dashoffset: 427.26; }
@@ -412,7 +412,7 @@
   99.5% { stroke-dashoffset: 0; }
   100% { stroke-dashoffset: 0; }
 }
-.gy-h { stroke-dasharray: 290.12 300.12; stroke-dashoffset: 0; animation: gy-h 8s linear infinite; }
+.gy-h { stroke-dasharray: 290.12 300.12; stroke-dashoffset: 0; animation: gy-h 8s linear 1; }
 @keyframes gy-h {
   0% { stroke-dashoffset: 290.12; }
   0.5% { stroke-dashoffset: 288.73; }
@@ -616,12 +616,12 @@
   99.5% { stroke-dashoffset: 1.39; }
   100% { stroke-dashoffset: 0; }
 }
-.gy-cov { transform-box: fill-box; transform-origin: 100% 50%; transform: scaleX(0); animation: gy-cov 8s linear infinite; }
+.gy-cov { transform-box: fill-box; transform-origin: 100% 50%; transform: scaleX(0); animation: gy-cov 8s linear 1; }
 @keyframes gy-cov {
   0% { transform: scaleX(1); }
   100% { transform: scaleX(0); }
 }
-.gy-cur { opacity: 0; transform: translateX(0px); animation: gy-cur 8s linear infinite; }
+.gy-cur { opacity: 0; transform: translateX(0px); animation: gy-cur 8s linear 1; }
 @keyframes gy-cur {
   0% { opacity: 1; transform: translateX(0px); }
   100% { opacity: 1; transform: translateX(278px); }

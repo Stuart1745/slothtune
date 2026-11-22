@@ -4,7 +4,7 @@
 <title id="inversion-title">Inversion: which way is positive?</title>
 <desc id="inversion-desc">Animated. Two steering modules, seen from above, each get a positive output toward a target counter-clockwise of the wheel. Left, with the sign wrong, the positive output turns the wheel clockwise, away from the target, and it keeps spinning faster: it runs away, the error only grows. Right, with the sign flipped, the same positive output turns the wheel counter-clockwise onto the target. Every motor and encoder has a direction; one wrong sign and a module runs away or fights the others. The hand check turns each part by hand, with the robot on but disabled and its motors coasting, and checks each sign agrees with the code.</desc>
 <style>
-.iv-r { transform-box: view-box; transform-origin: 370px 178px; transform: rotate(-60deg); animation: iv-r 8s linear infinite; }
+.iv-r { transform-box: view-box; transform-origin: 370px 178px; transform: rotate(-60deg); animation: iv-r 8s linear 1; }
 @keyframes iv-r {
   0% { transform: rotate(0deg); opacity: 1; }
   0.5% { transform: rotate(0deg); opacity: 1; }
@@ -210,7 +210,7 @@
   99.5% { transform: rotate(0deg); opacity: 1; }
   100% { transform: rotate(0deg); opacity: 1; }
 }
-.iv-l { transform-box: view-box; transform-origin: 130px 178px; transform: rotate(115deg); animation: iv-l 8s linear infinite; }
+.iv-l { transform-box: view-box; transform-origin: 130px 178px; transform: rotate(115deg); animation: iv-l 8s linear 1; }
 @keyframes iv-l {
   0% { transform: rotate(0deg); opacity: 1; }
   0.5% { transform: rotate(0deg); opacity: 1; }

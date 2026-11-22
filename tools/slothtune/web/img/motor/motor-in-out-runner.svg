@@ -12,8 +12,8 @@
   <rect id="io-out-coil" x="-8" y="-60" width="16" height="20" rx="2" fill="#c47a2c" stroke="#444444" stroke-width="1"/>
 </defs>
 <style>
-  .spin-fast { transform-box: view-box; transform-origin: 0 0; animation: io-spin 4s linear infinite; }
-  .spin-slow { transform-box: view-box; transform-origin: 0 0; animation: io-spin 8s linear infinite; }
+  .spin-fast { transform-box: view-box; transform-origin: 0 0; animation: io-spin 4s linear 2; }
+  .spin-slow { transform-box: view-box; transform-origin: 0 0; animation: io-spin 8s linear 1; }
   @keyframes io-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

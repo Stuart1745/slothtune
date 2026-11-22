@@ -2,11 +2,11 @@
 <title id="kI-title">kI, the grudge: a small error that won't go away</title>
 <desc id="kI-desc">Animated, drawn left to right. Top, a close-up near the target: the measured position is stuck a little short of the dashed target line, the last degree, and stays there. The error between them is shaded purple as it is added up over time. Below, the I push, kI times that running total, keeps climbing for as long as the error remains, until it is big enough to close the last degree. Once the error is gone the total stops growing, so the I push holds steady. Footer: WPILib's advice is that integral gain is generally not recommended for FRC; if you use it, keep it tiny and use an IZone.</desc>
 <style>
-.ki-wipe { animation: ki-wipe 8s linear infinite; }
+.ki-wipe { animation: ki-wipe 8s linear 1; }
 @keyframes ki-wipe { 0%, 4% { transform: translateX(-400px); } 84%, 100% { transform: translateX(0); } }
-.ki-fade { animation: ki-fade 8s linear infinite; }
+.ki-fade { animation: ki-fade 8s linear 1; }
 @keyframes ki-fade { 0%, 92% { opacity: 1; } 98%, 100% { opacity: 0; } }
-.ki-cursor { opacity: 0; animation: ki-cursor 8s linear infinite; }
+.ki-cursor { opacity: 0; animation: ki-cursor 8s linear 1; }
 @keyframes ki-cursor { 0%, 4% { transform: translateX(0); opacity: 1; } 84% { transform: translateX(400px); opacity: 1; } 88%, 100% { transform: translateX(400px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

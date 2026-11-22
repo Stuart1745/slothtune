@@ -2,19 +2,19 @@
 <title id="kD-title">kD, the damper: it brakes as the target gets close</title>
 <desc id="kD-desc">Animated. Two blocks are driven from the left to the same dashed target line with the same kP. Top lane, P only: the block shoots past the target and swings back and forth. Bottom lane, P plus D: a blue arrow, the P push, points at the target and shrinks as the error shrinks; a green arrow, the D push, points the other way and grows with how fast the block is closing in, so as the target gets close it brakes the block and it stops on the target. Below, a graph of the bottom lane's pushes over time: the P line is big just after the start and fades, and the D line points opposite the P line as the target nears: that is braking.</desc>
 <style>
-.kd-wipe { animation: kd-wipe 8s linear infinite; }
+.kd-wipe { animation: kd-wipe 8s linear 1; }
 @keyframes kd-wipe { 0%, 4% { transform: translateX(-400px); } 84%, 100% { transform: translateX(0); } }
-.kd-fade { animation: kd-fade 8s linear infinite; }
+.kd-fade { animation: kd-fade 8s linear 1; }
 @keyframes kd-fade { 0%, 92% { opacity: 1; } 98%, 100% { opacity: 0; } }
-.kd-cursor { opacity: 0; animation: kd-cursor 8s linear infinite; }
+.kd-cursor { opacity: 0; animation: kd-cursor 8s linear 1; }
 @keyframes kd-cursor { 0%, 4% { transform: translateX(0); opacity: 1; } 84% { transform: translateX(400px); opacity: 1; } 88%, 100% { transform: translateX(400px); opacity: 0; } }
 
-.kd-mp { animation: kd-mp 8s linear infinite; }
-.kd-md { animation: kd-md 8s linear infinite; }
-.kd-ps { transform-box: view-box; transform-origin: 181.1px 0; animation: kd-ps 8s linear infinite; }
-.kd-ph { animation: kd-ph 8s linear infinite; }
-.kd-ds { transform-box: view-box; transform-origin: 181.1px 0; animation: kd-ds 8s linear infinite; }
-.kd-dh { animation: kd-dh 8s linear infinite; }
+.kd-mp { animation: kd-mp 8s linear 1; }
+.kd-md { animation: kd-md 8s linear 1; }
+.kd-ps { transform-box: view-box; transform-origin: 181.1px 0; animation: kd-ps 8s linear 1; }
+.kd-ph { animation: kd-ph 8s linear 1; }
+.kd-ds { transform-box: view-box; transform-origin: 181.1px 0; animation: kd-ds 8s linear 1; }
+.kd-dh { animation: kd-dh 8s linear 1; }
 @keyframes kd-mp {
   0% { transform: translateX(-329.7px); }
   1% { transform: translateX(-329.7px); }

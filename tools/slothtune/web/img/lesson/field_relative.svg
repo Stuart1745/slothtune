@@ -4,13 +4,13 @@
 <title id="fr-title">Field-relative: away from you means away from you</title>
 <desc id="fr-desc">Animated. Two fields seen from above, the driver at the bottom of each. In both, the driver pushes the stick away from them while the robot turns half a turn. Left, field-relative, using the gyro, whose heading dial turns with the robot: the robot goes straight away from the driver the whole time, whichever way it faces. Right, robot-relative, skipping the gyro: forward is wherever the robot's front points, so the same push curves it around to the side and back toward the driver. Below: it needs the gyro heading to be right; a gyro that counts backwards, or a heading zeroed while the robot faced sideways, sends every push the wrong way; trying both is a quick way to tell a gyro problem from a module problem.</desc>
 <style>
-.fr-l { transform-box: view-box; transform-origin: 0 0; transform: translate(134.0px, 128.0px) rotate(180.0deg); animation: fr-l 8s linear infinite; }
-.fr-r { transform-box: view-box; transform-origin: 0 0; transform: translate(415.1px, 268.0px) rotate(180.0deg); animation: fr-r 8s linear infinite; }
-.fr-dial { transform-box: view-box; transform-origin: 0 0; transform: rotate(180deg); animation: fr-dial 8s linear infinite; }
-.fr-tr { stroke-dasharray: 1000 1000; stroke-dashoffset: 0; animation: fr-tr 8s linear infinite; }
-.fr-fade { animation: fr-fade 8s linear infinite; }
+.fr-l { transform-box: view-box; transform-origin: 0 0; transform: translate(134.0px, 128.0px) rotate(180.0deg); animation: fr-l 8s linear 1; }
+.fr-r { transform-box: view-box; transform-origin: 0 0; transform: translate(415.1px, 268.0px) rotate(180.0deg); animation: fr-r 8s linear 1; }
+.fr-dial { transform-box: view-box; transform-origin: 0 0; transform: rotate(180deg); animation: fr-dial 8s linear 1; }
+.fr-tr { stroke-dasharray: 1000 1000; stroke-dashoffset: 0; animation: fr-tr 8s linear 1; }
+.fr-fade { animation: fr-fade 8s linear 1; }
 @keyframes fr-fade { 0%, 86% { opacity: 1; } 89%, 95% { opacity: 0; } 99%, 100% { opacity: 1; } }
-.fr-stick { transform: translateY(-9px); animation: fr-stick 8s linear infinite; }
+.fr-stick { transform: translateY(-9px); animation: fr-stick 8s linear 1; }
 @keyframes fr-stick { 0%, 4% { transform: translateY(0px); } 6%, 70% { transform: translateY(-9px); } 72%, 100% { transform: translateY(0px); } }
 @keyframes fr-l {
   0% { transform: translate(134.0px, 268.0px) rotate(0.0deg); }

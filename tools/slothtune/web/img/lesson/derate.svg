@@ -4,13 +4,13 @@
 <title id="de-title">Derate: half the current, a quarter of the heat</title>
 <desc id="de-desc">Animated. Left: a square whose side is the current and whose area is the heat. At full current it fills all four quarters; at half current it fills one, a quarter of the heat. A motor below keeps turning, slower while derated. Right: a graph of temperature rising to the line; there the current limit drops to half, and the temperature falls until it is 10 degrees (or 10 points) below the line, when the full limit comes back and the cycle repeats.</desc>
 <style>
-.de-x { animation: de-x 8s linear infinite; }
-.de-yt { animation: de-yt 8s linear infinite; }
-.de-yl { animation: de-yl 8s linear infinite; }
-.de-sq { transform-box: fill-box; transform-origin: 0% 100%; transform: scale(0.5); animation: de-sq 8s linear infinite; }
-.de-rf { animation: de-rf 8s linear infinite; }
-.de-rh { animation: de-rh 8s linear infinite; }
-.de-rot { transform-box: view-box; transform-origin: 0 0; animation: de-rot 8s linear infinite; }
+.de-x { animation: de-x 8s linear 1; }
+.de-yt { animation: de-yt 8s linear 1; }
+.de-yl { animation: de-yl 8s linear 1; }
+.de-sq { transform-box: fill-box; transform-origin: 0% 100%; transform: scale(0.5); animation: de-sq 8s linear 1; }
+.de-rf { animation: de-rf 8s linear 1; }
+.de-rh { animation: de-rh 8s linear 1; }
+.de-rot { transform-box: view-box; transform-origin: 0 0; animation: de-rot 8s linear 1; }
 @keyframes de-x {
   0% { transform: translateX(-168px); }
   2% { transform: translateX(-163.2px); }

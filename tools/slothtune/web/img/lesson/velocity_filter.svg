@@ -4,7 +4,7 @@
 <title id="velocity_filter-title">Speed filter: smoother means later</title>
 <desc id="velocity_filter-desc">Animated. A graph of speed against time: the true speed ramps up and levels off. A shaded block of eight 32 ms windows slides along the time axis, and the SPARK's reading, the average of what is inside the block, is drawn at its leading edge. The reading traces the same ramp about 128 ms later, half the time it averages over, and levels off late too. A NEO on a SPARK MAX by default averages 8 windows of 32 ms end to end. Smoother means later: about half the time it averages over. A loop that reads a late speed must push gently, or it reacts to old news. A NEO's shorter windows are less late but jump more: the tool suggests 16 ms, depth 1 (8 ms late). Our drive is a NEO Vortex on a SPARK Flex, a quadrature encoder whose windows overlap: YAGSL sets it to 10 ms, depth 2, about 6 ms late.</desc>
 <style>
-.vf-win { transform: translateX(165px); opacity: 1; animation: vf-win 8s linear infinite; }
+.vf-win { transform: translateX(165px); opacity: 1; animation: vf-win 8s linear 1; }
 @keyframes vf-win {
   0% { transform: translateX(0px); opacity: 1; }
   0.5% { transform: translateX(0px); opacity: 1; }
@@ -209,7 +209,7 @@
   99.9% { transform: translateX(420px); opacity: 1; }
   100% { transform: translateX(420px); opacity: 1; }
 }
-.vf-dot { transform: translate(165px, -53.04px); opacity: 1; animation: vf-dot 8s linear infinite; }
+.vf-dot { transform: translate(165px, -53.04px); opacity: 1; animation: vf-dot 8s linear 1; }
 @keyframes vf-dot {
   0% { transform: translate(0px, 0px); opacity: 1; }
   0.5% { transform: translate(0px, 0px); opacity: 1; }
@@ -414,7 +414,7 @@
   99.9% { transform: translate(420px, -154px); opacity: 1; }
   100% { transform: translate(420px, -154px); opacity: 1; }
 }
-.vf-out { stroke-dasharray: 469.2 479.2; stroke-dashoffset: 0; opacity: 1; animation: vf-out 8s linear infinite; }
+.vf-out { stroke-dasharray: 469.2 479.2; stroke-dashoffset: 0; opacity: 1; animation: vf-out 8s linear 1; }
 @keyframes vf-out {
   0% { stroke-dashoffset: 469.2; opacity: 1; }
   2% { stroke-dashoffset: 469.2; opacity: 1; }

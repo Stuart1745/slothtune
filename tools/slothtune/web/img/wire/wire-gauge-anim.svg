@@ -4,13 +4,13 @@
 <title id="wga-title">Same current, two wire gauges</title>
 <desc id="wga-desc">Animated. The same 150 A flows through two battery leads, 2 ft each way, drawn one above the other with their copper to scale: 6 AWG, the battery path minimum (R609), and this team's thicker 4 AWG. Current dots move at the same rate through both. The thinner 6 AWG glows warm, with heat rising off it: it loses 0.24 V and makes 36 W of heat. The thicker 4 AWG stays cooler: 0.15 V lost and 22 W of heat. A smaller AWG number is thicker wire, and more copper means less resistance.</desc>
 <style>
-.wg-flow{animation:wg-flow 8s linear infinite}
+.wg-flow{animation:wg-flow 8s linear 1}
 @keyframes wg-flow{from{stroke-dashoffset:0}to{stroke-dashoffset:-512}}
-.wg-glow{opacity:0.4;animation:wg-glow 2s ease-in-out infinite}
+.wg-glow{opacity:0.4;animation:wg-glow 2s ease-in-out 4}
 @keyframes wg-glow{0%{opacity:0.22}50%{opacity:0.55}100%{opacity:0.22}}
-.wg-hot{opacity:0.24;animation:wg-hot 2s ease-in-out infinite}
+.wg-hot{opacity:0.24;animation:wg-hot 2s ease-in-out 4}
 @keyframes wg-hot{0%{opacity:0.12}50%{opacity:0.34}100%{opacity:0.12}}
-.wg-heat{animation:wg-heat 2s linear infinite}
+.wg-heat{animation:wg-heat 2s linear 4}
 @keyframes wg-heat{0%{opacity:0;transform:translateY(6px)}25%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
 .wg-d1{animation-delay:-0.5s}
 .wg-d2{animation-delay:-1s}

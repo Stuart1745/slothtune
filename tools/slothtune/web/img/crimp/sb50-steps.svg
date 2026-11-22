@@ -4,7 +4,7 @@
 <title id="sbs-title">Crimping the battery's SB50, step by step</title>
 <desc id="sbs-desc">Animated, six steps in a 12 second loop, with a numbered step list that lights up in step. This team runs 4 AWG wire in the SB50's 6 AWG contact; the barrel is the tight spot, so every crimp is checked. 1: strip 9/16 in (14 mm) and keep every strand; the cut piece of red insulation slides off. 2: push the wire into the contact's barrel (drawn cut away) so every strand is inside and the insulation butts up to the barrel. 3: crimp in the hex die 25 for 4 AWG; the die must fit the barrel; the dies close. 4: check the crimp: no strands outside the barrel and none trimmed to fit; the barrel closed evenly, not split or flared; the insulation butting up to the barrel. 5: push on the contact, not the insulation, into the housing (drawn cut away) with the notched side of the tongue toward the spring; the spring is pressed down as the tongue passes, then snaps into the notch. 6: tug the wire, then push the contact from the front: a seated contact holds 50 lb. A still panel shows an SB50 from the top: red wire to +, black to -. The housing has no + or - mark, so the wire color is the polarity; wire every SB50 on the team the same way. With reduced motion the drawing shows the checked crimp.</desc>
 <style>
-.sbA { opacity: 0; animation: sbA 12s linear infinite; }
+.sbA { opacity: 0; animation: sbA 12s linear 1; }
 @keyframes sbA {
   0% { opacity: 1; }
   15% { opacity: 1; }
@@ -12,7 +12,7 @@
   98.5% { opacity: 0; }
   100% { opacity: 1; }
 }
-.sbSlugX { transform: translateX(0px); animation: sbSlugX 12s ease-in-out infinite; }
+.sbSlugX { transform: translateX(0px); animation: sbSlugX 12s ease-in-out 1; }
 @keyframes sbSlugX {
   0% { transform: translateX(0px); }
   4.583% { transform: translateX(0px); }
@@ -21,7 +21,7 @@
   18.333% { transform: translateX(0px); }
   100% { transform: translateX(0px); }
 }
-.sbSlugO { opacity: 1; animation: sbSlugO 12s linear infinite; }
+.sbSlugO { opacity: 1; animation: sbSlugO 12s linear 1; }
 @keyframes sbSlugO {
   0% { opacity: 1; }
   6.667% { opacity: 1; }
@@ -30,7 +30,7 @@
   18.333% { opacity: 1; }
   100% { opacity: 1; }
 }
-.sbBladeT { transform: translateY(-16px); animation: sbBladeT 12s ease-in-out infinite; }
+.sbBladeT { transform: translateY(-16px); animation: sbBladeT 12s ease-in-out 1; }
 @keyframes sbBladeT {
   0% { transform: translateY(-16px); }
   1.25% { transform: translateY(-16px); }
@@ -39,7 +39,7 @@
   9.167% { transform: translateY(-16px); }
   100% { transform: translateY(-16px); }
 }
-.sbBladeB { transform: translateY(16px); animation: sbBladeB 12s ease-in-out infinite; }
+.sbBladeB { transform: translateY(16px); animation: sbBladeB 12s ease-in-out 1; }
 @keyframes sbBladeB {
   0% { transform: translateY(16px); }
   1.25% { transform: translateY(16px); }
@@ -48,7 +48,7 @@
   9.167% { transform: translateY(16px); }
   100% { transform: translateY(16px); }
 }
-.sbBlades { opacity: 0; animation: sbBlades 12s linear infinite; }
+.sbBlades { opacity: 0; animation: sbBlades 12s linear 1; }
 @keyframes sbBlades {
   0% { opacity: 0; }
   0.417% { opacity: 0; }
@@ -57,7 +57,7 @@
   10.417% { opacity: 0; }
   100% { opacity: 0; }
 }
-.sbDimA { opacity: 0; animation: sbDimA 12s linear infinite; }
+.sbDimA { opacity: 0; animation: sbDimA 12s linear 1; }
 @keyframes sbDimA {
   0% { opacity: 0; }
   9.583% { opacity: 0; }
@@ -66,7 +66,7 @@
   16.667% { opacity: 0; }
   100% { opacity: 0; }
 }
-.sbB { opacity: 1; animation: sbB 12s linear infinite; }
+.sbB { opacity: 1; animation: sbB 12s linear 1; }
 @keyframes sbB {
   0% { opacity: 0; }
   16.667% { opacity: 0; }
@@ -75,7 +75,7 @@
   67.083% { opacity: 0; }
   100% { opacity: 0; }
 }
-.sbWireX { transform: translateX(0px); animation: sbWireX 12s ease-in-out infinite; }
+.sbWireX { transform: translateX(0px); animation: sbWireX 12s ease-in-out 1; }
 @keyframes sbWireX {
   0% { transform: translateX(-50px); }
   16.667% { transform: translateX(-50px); }
@@ -85,7 +85,7 @@
   67.917% { transform: translateX(-50px); }
   100% { transform: translateX(-50px); }
 }
-.sbJawL { opacity: 0; animation: sbJawL 12s linear infinite; }
+.sbJawL { opacity: 0; animation: sbJawL 12s linear 1; }
 @keyframes sbJawL {
   0% { opacity: 0; }
   16.667% { opacity: 0; }
@@ -94,7 +94,7 @@
   49.583% { opacity: 0; }
   100% { opacity: 0; }
 }
-.sbLblB { opacity: 0; animation: sbLblB 12s linear infinite; }
+.sbLblB { opacity: 0; animation: sbLblB 12s linear 1; }
 @keyframes sbLblB {
   0% { opacity: 0; }
   25.417% { opacity: 0; }
@@ -103,7 +103,7 @@
   33.75% { opacity: 0; }
   100% { opacity: 0; }
 }
-.sbJawU { opacity: 0; animation: sbJawU 12s linear infinite; }
+.sbJawU { opacity: 0; animation: sbJawU 12s linear 1; }
 @keyframes sbJawU {
   0% { opacity: 0; }
   33.333% { opacity: 0; }
@@ -112,7 +112,7 @@
   49.583% { opacity: 0; }
   100% { opacity: 0; }
 }
-.sbJawY { transform: translateY(0px); animation: sbJawY 12s ease-in-out infinite; }
+.sbJawY { transform: translateY(0px); animation: sbJawY 12s ease-in-out 1; }
 @keyframes sbJawY {
   0% { transform: translateY(0px); }
   33.333% { transform: translateY(0px); }
@@ -122,7 +122,7 @@
   47.083% { transform: translateY(0px); }
   100% { transform: translateY(0px); }
 }
-.sbOpen { opacity: 0; animation: sbOpen 12s linear infinite; }
+.sbOpen { opacity: 0; animation: sbOpen 12s linear 1; }
 @keyframes sbOpen {
   0% { opacity: 0; }
   16.667% { opacity: 0; }
@@ -131,7 +131,7 @@
   41.25% { opacity: 0; }
   100% { opacity: 0; }
 }
-.sbShut { opacity: 1; animation: sbShut 12s linear infinite; }
+.sbShut { opacity: 1; animation: sbShut 12s linear 1; }
 @keyframes sbShut {
   0% { opacity: 0; }
   38.333% { opacity: 0; }
@@ -140,7 +140,7 @@
   67.083% { opacity: 0; }
   100% { opacity: 0; }
 }
-.sbChk1 { opacity: 1; animation: sbChk1 12s linear infinite; }
+.sbChk1 { opacity: 1; animation: sbChk1 12s linear 1; }
 @keyframes sbChk1 {
   0% { opacity: 0; }
   49.167% { opacity: 0; }
@@ -149,7 +149,7 @@
   67.083% { opacity: 0; }
   100% { opacity: 0; }
 }
-.sbChk2 { opacity: 1; animation: sbChk2 12s linear infinite; }
+.sbChk2 { opacity: 1; animation: sbChk2 12s linear 1; }
 @keyframes sbChk2 {
   0% { opacity: 0; }
   52.5% { opacity: 0; }
@@ -158,7 +158,7 @@
   67.083% { opacity: 0; }
   100% { opacity: 0; }
 }
-.sbChk3 { opacity: 1; animation: sbChk3 12s linear infinite; }
+.sbChk3 { opacity: 1; animation: sbChk3 12s linear 1; }
 @keyframes sbChk3 {
   0% { opacity: 0; }
   55.833% { opacity: 0; }
@@ -167,7 +167,7 @@
   67.083% { opacity: 0; }
   100% { opacity: 0; }
 }
-.sbE { opacity: 0; animation: sbE 12s linear infinite; }
+.sbE { opacity: 0; animation: sbE 12s linear 1; }
 @keyframes sbE {
   0% { opacity: 0; }
   66.667% { opacity: 0; }
@@ -176,7 +176,7 @@
   98.333% { opacity: 0; }
   100% { opacity: 0; }
 }
-.sbSeat { transform: translateX(0px); animation: sbSeat 12s linear infinite; }
+.sbSeat { transform: translateX(0px); animation: sbSeat 12s linear 1; }
 @keyframes sbSeat {
   0% { transform: translateX(-150px); }
   66.667% { transform: translateX(-150px); }
@@ -194,7 +194,7 @@
   98.75% { transform: translateX(-150px); }
   100% { transform: translateX(-150px); }
 }
-.sbSprUp { opacity: 1; animation: sbSprUp 12s linear infinite; }
+.sbSprUp { opacity: 1; animation: sbSprUp 12s linear 1; }
 @keyframes sbSprUp {
   0% { opacity: 1; }
   74.167% { opacity: 1; }
@@ -203,7 +203,7 @@
   79.167% { opacity: 1; }
   100% { opacity: 1; }
 }
-.sbSprDn { opacity: 0; animation: sbSprDn 12s linear infinite; }
+.sbSprDn { opacity: 0; animation: sbSprDn 12s linear 1; }
 @keyframes sbSprDn {
   0% { opacity: 0; }
   74.167% { opacity: 0; }
@@ -212,7 +212,7 @@
   79.167% { opacity: 0; }
   100% { opacity: 0; }
 }
-.sbPush { opacity: 0; animation: sbPush 12s linear infinite; }
+.sbPush { opacity: 0; animation: sbPush 12s linear 1; }
 @keyframes sbPush {
   0% { opacity: 0; }
   68.333% { opacity: 0; }
@@ -221,7 +221,7 @@
   79.167% { opacity: 0; }
   100% { opacity: 0; }
 }
-.sbSnap { opacity: 0; animation: sbSnap 12s linear infinite; }
+.sbSnap { opacity: 0; animation: sbSnap 12s linear 1; }
 @keyframes sbSnap {
   0% { opacity: 0; }
   78.917% { opacity: 0; }
@@ -230,7 +230,7 @@
   98.333% { opacity: 0; }
   100% { opacity: 0; }
 }
-.sbNotch { opacity: 0; animation: sbNotch 12s linear infinite; }
+.sbNotch { opacity: 0; animation: sbNotch 12s linear 1; }
 @keyframes sbNotch {
   0% { opacity: 0; }
   78.917% { opacity: 0; }
@@ -239,7 +239,7 @@
   98.333% { opacity: 0; }
   100% { opacity: 0; }
 }
-.sbTug { opacity: 0; animation: sbTug 12s linear infinite; }
+.sbTug { opacity: 0; animation: sbTug 12s linear 1; }
 @keyframes sbTug {
   0% { opacity: 0; }
   84.583% { opacity: 0; }
@@ -248,7 +248,7 @@
   90.417% { opacity: 0; }
   100% { opacity: 0; }
 }
-.sbFront { opacity: 0; animation: sbFront 12s linear infinite; }
+.sbFront { opacity: 0; animation: sbFront 12s linear 1; }
 @keyframes sbFront {
   0% { opacity: 0; }
   90.417% { opacity: 0; }
@@ -257,7 +257,7 @@
   96.667% { opacity: 0; }
   100% { opacity: 0; }
 }
-.sbHold { opacity: 0; animation: sbHold 12s linear infinite; }
+.sbHold { opacity: 0; animation: sbHold 12s linear 1; }
 @keyframes sbHold {
   0% { opacity: 0; }
   87.083% { opacity: 0; }
@@ -266,7 +266,7 @@
   98.333% { opacity: 0; }
   100% { opacity: 0; }
 }
-.sbs-hl1 { opacity: 0; animation: sbs-hl1 12s linear infinite; }
+.sbs-hl1 { opacity: 0; animation: sbs-hl1 12s linear 1; }
 @keyframes sbs-hl1 {
   0% { opacity: 0; }
   0.167% { opacity: 0; }
@@ -275,7 +275,7 @@
   16.833% { opacity: 0; }
   100% { opacity: 0; }
 }
-.sbs-hl2 { opacity: 0; animation: sbs-hl2 12s linear infinite; }
+.sbs-hl2 { opacity: 0; animation: sbs-hl2 12s linear 1; }
 @keyframes sbs-hl2 {
   0% { opacity: 0; }
   16.833% { opacity: 0; }
@@ -284,7 +284,7 @@
   33.5% { opacity: 0; }
   100% { opacity: 0; }
 }
-.sbs-hl3 { opacity: 0; animation: sbs-hl3 12s linear infinite; }
+.sbs-hl3 { opacity: 0; animation: sbs-hl3 12s linear 1; }
 @keyframes sbs-hl3 {
   0% { opacity: 0; }
   33.5% { opacity: 0; }
@@ -293,7 +293,7 @@
   48.5% { opacity: 0; }
   100% { opacity: 0; }
 }
-.sbs-hl4 { opacity: 0; animation: sbs-hl4 12s linear infinite; }
+.sbs-hl4 { opacity: 0; animation: sbs-hl4 12s linear 1; }
 @keyframes sbs-hl4 {
   0% { opacity: 0; }
   48.5% { opacity: 0; }
@@ -302,7 +302,7 @@
   66.833% { opacity: 0; }
   100% { opacity: 0; }
 }
-.sbs-hl5 { opacity: 0; animation: sbs-hl5 12s linear infinite; }
+.sbs-hl5 { opacity: 0; animation: sbs-hl5 12s linear 1; }
 @keyframes sbs-hl5 {
   0% { opacity: 0; }
   66.833% { opacity: 0; }
@@ -311,7 +311,7 @@
   83.5% { opacity: 0; }
   100% { opacity: 0; }
 }
-.sbs-hl6 { opacity: 0; animation: sbs-hl6 12s linear infinite; }
+.sbs-hl6 { opacity: 0; animation: sbs-hl6 12s linear 1; }
 @keyframes sbs-hl6 {
   0% { opacity: 0.111; }
   0.167% { opacity: 0; }

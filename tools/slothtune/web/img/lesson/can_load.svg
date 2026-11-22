@@ -4,55 +4,55 @@
 <title id="can_load-title">CAN bus load</title>
 <desc id="can_load-desc">Animated. A bar shows how busy the CAN bus is, from 0 to 100%; 1 Mbit/s carries about 7,500 full-size messages a second. Twenty SPARK tiles light up one at a time, and each adds about 2.7% to the bar: a swerve SPARK under YAGSL sends at least about 200 messages a second (applied output every 10 ms, faults and encoder position every 20 ms), so twenty fill about 54%. Then more messages push it past the line at about 80% busy, where messages start arriving late: arbitration makes the higher IDs wait, so their data arrives late and jittery. Waiting is not an error; errors come from the wires.</desc>
 <style>
-.cl-t0{opacity:1;animation:cl-t0 8s linear infinite}
+.cl-t0{opacity:1;animation:cl-t0 8s linear 1}
 @keyframes cl-t0{0%{opacity:1}3%{opacity:1}6%{opacity:0}7.7%{opacity:0}8%{opacity:1}100%{opacity:1}}
-.cl-t1{opacity:1;animation:cl-t1 8s linear infinite}
+.cl-t1{opacity:1;animation:cl-t1 8s linear 1}
 @keyframes cl-t1{0%{opacity:1}3%{opacity:1}6%{opacity:0}9.7%{opacity:0}10%{opacity:1}100%{opacity:1}}
-.cl-t2{opacity:1;animation:cl-t2 8s linear infinite}
+.cl-t2{opacity:1;animation:cl-t2 8s linear 1}
 @keyframes cl-t2{0%{opacity:1}3%{opacity:1}6%{opacity:0}11.7%{opacity:0}12%{opacity:1}100%{opacity:1}}
-.cl-t3{opacity:1;animation:cl-t3 8s linear infinite}
+.cl-t3{opacity:1;animation:cl-t3 8s linear 1}
 @keyframes cl-t3{0%{opacity:1}3%{opacity:1}6%{opacity:0}13.7%{opacity:0}14%{opacity:1}100%{opacity:1}}
-.cl-t4{opacity:1;animation:cl-t4 8s linear infinite}
+.cl-t4{opacity:1;animation:cl-t4 8s linear 1}
 @keyframes cl-t4{0%{opacity:1}3%{opacity:1}6%{opacity:0}15.7%{opacity:0}16%{opacity:1}100%{opacity:1}}
-.cl-t5{opacity:1;animation:cl-t5 8s linear infinite}
+.cl-t5{opacity:1;animation:cl-t5 8s linear 1}
 @keyframes cl-t5{0%{opacity:1}3%{opacity:1}6%{opacity:0}17.7%{opacity:0}18%{opacity:1}100%{opacity:1}}
-.cl-t6{opacity:1;animation:cl-t6 8s linear infinite}
+.cl-t6{opacity:1;animation:cl-t6 8s linear 1}
 @keyframes cl-t6{0%{opacity:1}3%{opacity:1}6%{opacity:0}19.7%{opacity:0}20%{opacity:1}100%{opacity:1}}
-.cl-t7{opacity:1;animation:cl-t7 8s linear infinite}
+.cl-t7{opacity:1;animation:cl-t7 8s linear 1}
 @keyframes cl-t7{0%{opacity:1}3%{opacity:1}6%{opacity:0}21.7%{opacity:0}22%{opacity:1}100%{opacity:1}}
-.cl-t8{opacity:1;animation:cl-t8 8s linear infinite}
+.cl-t8{opacity:1;animation:cl-t8 8s linear 1}
 @keyframes cl-t8{0%{opacity:1}3%{opacity:1}6%{opacity:0}23.7%{opacity:0}24%{opacity:1}100%{opacity:1}}
-.cl-t9{opacity:1;animation:cl-t9 8s linear infinite}
+.cl-t9{opacity:1;animation:cl-t9 8s linear 1}
 @keyframes cl-t9{0%{opacity:1}3%{opacity:1}6%{opacity:0}25.7%{opacity:0}26%{opacity:1}100%{opacity:1}}
-.cl-t10{opacity:1;animation:cl-t10 8s linear infinite}
+.cl-t10{opacity:1;animation:cl-t10 8s linear 1}
 @keyframes cl-t10{0%{opacity:1}3%{opacity:1}6%{opacity:0}27.7%{opacity:0}28%{opacity:1}100%{opacity:1}}
-.cl-t11{opacity:1;animation:cl-t11 8s linear infinite}
+.cl-t11{opacity:1;animation:cl-t11 8s linear 1}
 @keyframes cl-t11{0%{opacity:1}3%{opacity:1}6%{opacity:0}29.7%{opacity:0}30%{opacity:1}100%{opacity:1}}
-.cl-t12{opacity:1;animation:cl-t12 8s linear infinite}
+.cl-t12{opacity:1;animation:cl-t12 8s linear 1}
 @keyframes cl-t12{0%{opacity:1}3%{opacity:1}6%{opacity:0}31.7%{opacity:0}32%{opacity:1}100%{opacity:1}}
-.cl-t13{opacity:1;animation:cl-t13 8s linear infinite}
+.cl-t13{opacity:1;animation:cl-t13 8s linear 1}
 @keyframes cl-t13{0%{opacity:1}3%{opacity:1}6%{opacity:0}33.7%{opacity:0}34%{opacity:1}100%{opacity:1}}
-.cl-t14{opacity:1;animation:cl-t14 8s linear infinite}
+.cl-t14{opacity:1;animation:cl-t14 8s linear 1}
 @keyframes cl-t14{0%{opacity:1}3%{opacity:1}6%{opacity:0}35.7%{opacity:0}36%{opacity:1}100%{opacity:1}}
-.cl-t15{opacity:1;animation:cl-t15 8s linear infinite}
+.cl-t15{opacity:1;animation:cl-t15 8s linear 1}
 @keyframes cl-t15{0%{opacity:1}3%{opacity:1}6%{opacity:0}37.7%{opacity:0}38%{opacity:1}100%{opacity:1}}
-.cl-t16{opacity:1;animation:cl-t16 8s linear infinite}
+.cl-t16{opacity:1;animation:cl-t16 8s linear 1}
 @keyframes cl-t16{0%{opacity:1}3%{opacity:1}6%{opacity:0}39.7%{opacity:0}40%{opacity:1}100%{opacity:1}}
-.cl-t17{opacity:1;animation:cl-t17 8s linear infinite}
+.cl-t17{opacity:1;animation:cl-t17 8s linear 1}
 @keyframes cl-t17{0%{opacity:1}3%{opacity:1}6%{opacity:0}41.7%{opacity:0}42%{opacity:1}100%{opacity:1}}
-.cl-t18{opacity:1;animation:cl-t18 8s linear infinite}
+.cl-t18{opacity:1;animation:cl-t18 8s linear 1}
 @keyframes cl-t18{0%{opacity:1}3%{opacity:1}6%{opacity:0}43.7%{opacity:0}44%{opacity:1}100%{opacity:1}}
-.cl-t19{opacity:1;animation:cl-t19 8s linear infinite}
+.cl-t19{opacity:1;animation:cl-t19 8s linear 1}
 @keyframes cl-t19{0%{opacity:1}3%{opacity:1}6%{opacity:0}45.7%{opacity:0}46%{opacity:1}100%{opacity:1}}
-.cl-bar{transform-box:fill-box;transform-origin:0% 50%;transform:scaleX(0.54);animation:cl-bar 8s linear infinite}
+.cl-bar{transform-box:fill-box;transform-origin:0% 50%;transform:scaleX(0.54);animation:cl-bar 8s linear 1}
 @keyframes cl-bar{0%{transform:scaleX(0.54)}3%{transform:scaleX(0.54)}6%{transform:scaleX(0.001)}7.7%{transform:scaleX(0.001)}8%{transform:scaleX(0.027)}9.7%{transform:scaleX(0.027)}10%{transform:scaleX(0.054)}11.7%{transform:scaleX(0.054)}12%{transform:scaleX(0.081)}13.7%{transform:scaleX(0.081)}14%{transform:scaleX(0.108)}15.7%{transform:scaleX(0.108)}16%{transform:scaleX(0.135)}17.7%{transform:scaleX(0.135)}18%{transform:scaleX(0.162)}19.7%{transform:scaleX(0.162)}20%{transform:scaleX(0.189)}21.7%{transform:scaleX(0.189)}22%{transform:scaleX(0.216)}23.7%{transform:scaleX(0.216)}24%{transform:scaleX(0.243)}25.7%{transform:scaleX(0.243)}26%{transform:scaleX(0.270)}27.7%{transform:scaleX(0.270)}28%{transform:scaleX(0.297)}29.7%{transform:scaleX(0.297)}30%{transform:scaleX(0.324)}31.7%{transform:scaleX(0.324)}32%{transform:scaleX(0.351)}33.7%{transform:scaleX(0.351)}34%{transform:scaleX(0.378)}35.7%{transform:scaleX(0.378)}36%{transform:scaleX(0.405)}37.7%{transform:scaleX(0.405)}38%{transform:scaleX(0.432)}39.7%{transform:scaleX(0.432)}40%{transform:scaleX(0.459)}41.7%{transform:scaleX(0.459)}42%{transform:scaleX(0.486)}43.7%{transform:scaleX(0.486)}44%{transform:scaleX(0.513)}45.7%{transform:scaleX(0.513)}46%{transform:scaleX(0.540)}100%{transform:scaleX(0.54)}}
-.cl-more{transform-box:fill-box;transform-origin:0% 50%;animation:cl-more 8s linear infinite}
+.cl-more{transform-box:fill-box;transform-origin:0% 50%;animation:cl-more 8s linear 1}
 @keyframes cl-more{0%{opacity:1;transform:scaleX(1)}3%{opacity:1;transform:scaleX(1)}6%{opacity:0;transform:scaleX(0.001)}55%{opacity:0;transform:scaleX(0.001)}55.4%{opacity:1;transform:scaleX(0.02)}75%{opacity:1;transform:scaleX(1)}100%{opacity:1;transform:scaleX(1)}}
-.cl-twenty{opacity:1;animation:cl-twenty 8s linear infinite}
+.cl-twenty{opacity:1;animation:cl-twenty 8s linear 1}
 @keyframes cl-twenty{0%{opacity:1}3%{opacity:1}6%{opacity:0}47.7%{opacity:0}48%{opacity:1}100%{opacity:1}}
-.cl-late{opacity:1;animation:cl-late 8s linear infinite}
+.cl-late{opacity:1;animation:cl-late 8s linear 1}
 @keyframes cl-late{0%{opacity:1}3%{opacity:1}6%{opacity:0}70.7%{opacity:0}71%{opacity:1}100%{opacity:1}}
-.cl-mlab{opacity:1;animation:cl-mlab 8s linear infinite}
+.cl-mlab{opacity:1;animation:cl-mlab 8s linear 1}
 @keyframes cl-mlab{0%{opacity:1}3%{opacity:1}6%{opacity:0}70.7%{opacity:0}71%{opacity:1}100%{opacity:1}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

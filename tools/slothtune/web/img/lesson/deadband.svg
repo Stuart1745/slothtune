@@ -4,7 +4,7 @@
 <title id="dz-title">Deadband</title>
 <desc id="dz-desc">Animated. A graph of robot speed against the stick reading, from full left to full right. A shaded band around center, from -0.1 to 0.1, is the deadband: there the speed line lies flat at zero. Outside it the line starts from zero at the band's edge and climbs to full speed at full stick. Below, a stick knob slides along the same scale, and a robot sits on a floor line. The knob wiggles a little inside the band and the robot does not move; it is pushed right and the robot drives right; it rests a little off center and the robot stays still; it is pushed left and the robot drives back. Peashooter ignores 0.1, Black team 0.08.</desc>
 <style>
-.dz-knob { transform: translate(11.4px, 0px); animation: dz-knob 8s linear infinite; }
+.dz-knob { transform: translate(11.4px, 0px); animation: dz-knob 8s linear 1; }
 @keyframes dz-knob {
   0% { transform: translate(0px, 0px); }
   0.63% { transform: translate(0px, 0px); }
@@ -168,7 +168,7 @@
   99.38% { transform: translate(0px, 0px); }
   100% { transform: translate(0px, 0px); }
 }
-.dz-dot { transform: translate(11.4px, 0px); animation: dz-dot 8s linear infinite; }
+.dz-dot { transform: translate(11.4px, 0px); animation: dz-dot 8s linear 1; }
 @keyframes dz-dot {
   0% { transform: translate(0px, 0px); }
   0.63% { transform: translate(0px, 0px); }
@@ -332,7 +332,7 @@
   99.38% { transform: translate(0px, 0px); }
   100% { transform: translate(0px, 0px); }
 }
-.dz-robot { animation: dz-robot 8s linear infinite; }
+.dz-robot { animation: dz-robot 8s linear 1; }
 @keyframes dz-robot {
   0% { transform: translate(0px, 0px); }
   0.63% { transform: translate(0px, 0px); }

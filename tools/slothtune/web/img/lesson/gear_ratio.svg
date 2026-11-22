@@ -4,7 +4,7 @@
 <title id="gear_ratio-title">Gear ratio: motor turns per wheel turn</title>
 <desc id="gear_ratio-desc">Animated. A motor, seen end-on, drives a wheel through gears. The motor spins five and a half times while the wheel turns once, and two counter bars fill together: 5.5 motor turns for 1 wheel turn, the 5.50:1 of a MAXSwerve drive with a 12T pinion. A table lists 12T 5.50:1, 13T 5.08:1 and 14T 4.71:1. Below, two modules drive straight the same real distance: one with a 12T pinion and one built with a 14T pinion, both with the code saying 5.50; the second reports less. If the code's number is wrong, every distance and speed is wrong by the same factor. MAXSwerve drive is 3 times spur over pinion.</desc>
 <style>
-.gr-m { transform-box: view-box; transform-origin: 92px 150px; transform: rotate(1980deg); animation: gr-m 8s linear infinite; }
+.gr-m { transform-box: view-box; transform-origin: 92px 150px; transform: rotate(1980deg); animation: gr-m 8s linear 1; }
 @keyframes gr-m {
   0% { transform: rotate(0deg); }
   0.25% { transform: rotate(0deg); }
@@ -408,7 +408,7 @@
   99.75% { transform: rotate(1980deg); }
   100% { transform: rotate(1980deg); }
 }
-.gr-w { transform-box: view-box; transform-origin: 322px 150px; transform: rotate(360deg); animation: gr-w 8s linear infinite; }
+.gr-w { transform-box: view-box; transform-origin: 322px 150px; transform: rotate(360deg); animation: gr-w 8s linear 1; }
 @keyframes gr-w {
   0% { transform: rotate(0deg); }
   0.5% { transform: rotate(0deg); }
@@ -612,7 +612,7 @@
   99.5% { transform: rotate(360deg); }
   100% { transform: rotate(360deg); }
 }
-.gr-bar { transform-box: fill-box; transform-origin: 0 50%; transform: scaleX(1); animation: gr-bar 8s linear infinite; }
+.gr-bar { transform-box: fill-box; transform-origin: 0 50%; transform: scaleX(1); animation: gr-bar 8s linear 1; }
 @keyframes gr-bar {
   0% { transform: scaleX(0); }
   0.5% { transform: scaleX(0); }

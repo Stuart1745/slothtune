@@ -4,7 +4,7 @@
 <title id="quantization-title">Quantization: a sensor counts in steps</title>
 <desc id="quantization-desc">Animated. A dial marked with the 42 counts per turn of the steering NEO 550's built-in sensor (the Vortex drive on its SPARK Flex reads 7168): a thin gray needle turns smoothly, the true angle, while the orange needle, what the sensor reads, jumps from one count mark to the next. Beside it, the angle graph draws a smooth gray curve and an orange staircase of whole counts, one count per step. Below, the speed worked out from the counts jumps between zero and spikes while the true speed is a smooth hump. Through the 46.42:1 steering gearbox one count is about 0.18 degrees of module angle: fine for position. For speed it is coarse, so the SPARK averages, which adds delay. A high kP times a jumpy measurement makes a buzz.</desc>
 <style>
-.qz-true { transform-box: view-box; transform-origin: 106px 158px; transform: rotate(55.71deg); animation: qz-true 8s linear infinite; }
+.qz-true { transform-box: view-box; transform-origin: 106px 158px; transform: rotate(55.71deg); animation: qz-true 8s linear 1; }
 @keyframes qz-true {
   0% { transform: rotate(0deg); }
   0.5% { transform: rotate(0deg); }
@@ -208,7 +208,7 @@
   99.5% { transform: rotate(0deg); }
   100% { transform: rotate(0deg); }
 }
-.qz-read { transform-box: view-box; transform-origin: 106px 158px; transform: rotate(51.43deg); animation: qz-read 8s step-end infinite; }
+.qz-read { transform-box: view-box; transform-origin: 106px 158px; transform: rotate(51.43deg); animation: qz-read 8s step-end 1; }
 @keyframes qz-read {
   0% { transform: rotate(0deg); }
   15.27% { transform: rotate(8.57deg); }
@@ -225,7 +225,7 @@
   84.74% { transform: rotate(0deg); }
   100% { transform: rotate(0deg); }
 }
-.qz-pos { stroke-dasharray: 448 458; stroke-dashoffset: 0; animation: qz-pos 8s linear infinite; }
+.qz-pos { stroke-dasharray: 448 458; stroke-dashoffset: 0; animation: qz-pos 8s linear 1; }
 @keyframes qz-pos {
   0% { stroke-dashoffset: 448; }
   15.27% { stroke-dashoffset: 404.33; }
@@ -254,7 +254,7 @@
   84.741% { stroke-dashoffset: 43.64; }
   100% { stroke-dashoffset: 0; }
 }
-.qz-spd { stroke-dasharray: 766 776; stroke-dashoffset: 0; animation: qz-spd 8s linear infinite; }
+.qz-spd { stroke-dasharray: 766 776; stroke-dashoffset: 0; animation: qz-spd 8s linear 1; }
 @keyframes qz-spd {
   0% { stroke-dashoffset: 766; }
   17.5% { stroke-dashoffset: 715.95; }
@@ -291,7 +291,7 @@
   87.501% { stroke-dashoffset: 35.75; }
   100% { stroke-dashoffset: 0; }
 }
-.qz-cur { opacity: 0; transform: translateX(0px); animation: qz-cur 8s linear infinite; }
+.qz-cur { opacity: 0; transform: translateX(0px); animation: qz-cur 8s linear 1; }
 @keyframes qz-cur {
   0% { opacity: 1; transform: translateX(0px); }
   100% { opacity: 1; transform: translateX(286px); }

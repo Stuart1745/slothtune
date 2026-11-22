@@ -4,7 +4,7 @@
 <title id="offset-title">Offset: the reading when the wheel points straight</title>
 <desc id="offset-desc">Animated. Left, a steering module with its wheel squared to a straight-edge. Right, a dial: the encoder's raw reading points off at a random angle even though the wheel points straight, because the encoder was mounted at a random angle. That reading is the offset, drawn as an arc. Subtracting it swings the code's angle back to zero. Then the wheel steers and both needles turn together, the offset arc riding between them: raw minus offset is the angle the code uses. Below, drawn to scale, a path one degree off drifts about 2 in over 10 ft. Capture offsets with every wheel squared to a straight-edge, all bevel gears facing the same way. Copied or rounded offsets are the most common swerve fault.</desc>
 <style>
-.of-wh { transform-box: view-box; transform-origin: 125px 168px; transform: rotate(0deg); animation: of-wh 8s linear infinite; }
+.of-wh { transform-box: view-box; transform-origin: 125px 168px; transform: rotate(0deg); animation: of-wh 8s linear 1; }
 @keyframes of-wh {
   0% { transform: rotate(0deg); }
   0.5% { transform: rotate(0deg); }
@@ -208,7 +208,7 @@
   99.5% { transform: rotate(0deg); }
   100% { transform: rotate(0deg); }
 }
-.of-raw { transform-box: view-box; transform-origin: 380px 168px; transform: rotate(125deg); animation: of-raw 8s linear infinite; }
+.of-raw { transform-box: view-box; transform-origin: 380px 168px; transform: rotate(125deg); animation: of-raw 8s linear 1; }
 @keyframes of-raw {
   0% { transform: rotate(125deg); }
   0.5% { transform: rotate(125deg); }
@@ -412,7 +412,7 @@
   99.5% { transform: rotate(125deg); }
   100% { transform: rotate(125deg); }
 }
-.of-code { transform-box: view-box; transform-origin: 380px 168px; transform: rotate(0deg); opacity: 1; animation: of-code 8s linear infinite; }
+.of-code { transform-box: view-box; transform-origin: 380px 168px; transform: rotate(0deg); opacity: 1; animation: of-code 8s linear 1; }
 @keyframes of-code {
   0% { transform: rotate(125deg); opacity: 0; }
   0.5% { transform: rotate(125deg); opacity: 0; }
@@ -616,7 +616,7 @@
   99.5% { transform: rotate(0deg); opacity: 0; }
   100% { transform: rotate(0deg); opacity: 0; }
 }
-.of-arcg { transform-box: view-box; transform-origin: 380px 168px; transform: rotate(0deg); animation: of-arcg 8s linear infinite; }
+.of-arcg { transform-box: view-box; transform-origin: 380px 168px; transform: rotate(0deg); animation: of-arcg 8s linear 1; }
 @keyframes of-arcg {
   0% { transform: rotate(0deg); }
   0.5% { transform: rotate(0deg); }
@@ -820,7 +820,7 @@
   99.5% { transform: rotate(0deg); }
   100% { transform: rotate(0deg); }
 }
-.of-arc { stroke-dasharray: 78.54 88.54; stroke-dashoffset: 0; opacity: 1; animation: of-arc 8s linear infinite; }
+.of-arc { stroke-dasharray: 78.54 88.54; stroke-dashoffset: 0; opacity: 1; animation: of-arc 8s linear 1; }
 @keyframes of-arc {
   0% { stroke-dashoffset: 78.54; opacity: 1; }
   0.5% { stroke-dashoffset: 78.54; opacity: 1; }
@@ -1025,7 +1025,7 @@
   99.5% { stroke-dashoffset: 78.54; opacity: 0; }
   100% { stroke-dashoffset: 78.54; opacity: 0; }
 }
-.of-edge { opacity: 1; animation: of-edge 8s linear infinite; }
+.of-edge { opacity: 1; animation: of-edge 8s linear 1; }
 @keyframes of-edge {
   0% { opacity: 1; }
   0.5% { opacity: 1; }
@@ -1229,7 +1229,7 @@
   99.5% { opacity: 1; }
   100% { opacity: 1; }
 }
-.of-s1 { opacity: 0; animation: of-s1 8s linear infinite; }
+.of-s1 { opacity: 0; animation: of-s1 8s linear 1; }
 @keyframes of-s1 {
   0% { opacity: 1; }
   0.5% { opacity: 1; }
@@ -1433,7 +1433,7 @@
   99.5% { opacity: 1; }
   100% { opacity: 1; }
 }
-.of-s2 { opacity: 1; animation: of-s2 8s linear infinite; }
+.of-s2 { opacity: 1; animation: of-s2 8s linear 1; }
 @keyframes of-s2 {
   0% { opacity: 0; }
   0.5% { opacity: 0; }
@@ -1637,7 +1637,7 @@
   99.5% { opacity: 0; }
   100% { opacity: 0; }
 }
-.of-s3 { opacity: 0; animation: of-s3 8s linear infinite; }
+.of-s3 { opacity: 0; animation: of-s3 8s linear 1; }
 @keyframes of-s3 {
   0% { opacity: 0; }
   0.5% { opacity: 0; }

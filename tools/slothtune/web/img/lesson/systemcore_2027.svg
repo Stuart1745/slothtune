@@ -4,16 +4,16 @@
 <title id="systemcore_2027-title">From the roboRIO to SystemCore in 2027</title>
 <desc id="systemcore_2027-desc">Animated, two columns: the roboRIO today and SystemCore in 2027. Left, a navX sits on the roboRIO's MXP port, which it talks to over SPI, and the roboRIO has one CAN bus. The navX lifts off and is crossed out, because SystemCore has no MXP port and no SPI. Right, SystemCore has an IMU of its own on board and five CAN buses, each CAN-H in its own color and every CAN-L green, with messages moving along each; a Redux Canandgyro appears on the first bus. Below, a switch on a digital input opens and closes. On the roboRIO the input is pulled up to 3.3 volts (its power pin gives 5 volts) and the switch goes to ground, so it reads high when open and low when closed. On SystemCore's 3.3-volt Smart I/O the input is pulled down and the switch goes to 3.3 volts, so it reads low when open and high when closed. Sensors made for the roboRIO's inputs may need different wiring. SystemCore's numbers come from its June 2025 alpha specification.</desc>
 <style>
-.sc-navx{animation:sc-navx 8s ease-in-out infinite}
-.sc-x{opacity:0;animation:sc-x 8s linear infinite}
-.sc-cg{opacity:1;animation:sc-cg 8s linear infinite}
-.sc-sw{transform-box:view-box;transform:rotate(-34deg);animation:sc-sw 8s ease-in-out infinite}
+.sc-navx{animation:sc-navx 8s ease-in-out 1}
+.sc-x{opacity:0;animation:sc-x 8s linear 1}
+.sc-cg{opacity:1;animation:sc-cg 8s linear 1}
+.sc-sw{transform-box:view-box;transform:rotate(-34deg);animation:sc-sw 8s ease-in-out 1}
 .sc-swl{transform-origin:62px 330px}
 .sc-swr{transform-origin:318px 330px}
-.sc-ho{opacity:1;animation:sc-ho 8s linear infinite}
-.sc-hc{opacity:0;animation:sc-hc 8s linear infinite}
-.sc-p{opacity:0;animation:sc-p 8s linear infinite}
-.sc-pl{opacity:0;animation:sc-pl 8s linear infinite}
+.sc-ho{opacity:1;animation:sc-ho 8s linear 1}
+.sc-hc{opacity:0;animation:sc-hc 8s linear 1}
+.sc-p{opacity:0;animation:sc-p 8s linear 1}
+.sc-pl{opacity:0;animation:sc-pl 8s linear 1}
 .sc-p0{animation-delay:-0s}.sc-p1{animation-delay:-1.6s}.sc-p2{animation-delay:-3.2s}.sc-p3{animation-delay:-4.8s}.sc-p4{animation-delay:-6.4s}
 @keyframes sc-navx{0%{transform:translateY(0px);opacity:1}22%{transform:translateY(0px);opacity:1}34%{transform:translateY(-16px);opacity:0}88%{transform:translateY(-16px);opacity:0}96%{transform:translateY(0px);opacity:1}100%{transform:translateY(0px);opacity:1}}
 @keyframes sc-x{0%{opacity:0}32%{opacity:0}36%{opacity:1}86%{opacity:1}90%{opacity:0}100%{opacity:0}}

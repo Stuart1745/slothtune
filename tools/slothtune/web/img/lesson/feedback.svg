@@ -2,14 +2,14 @@
 <title id="feedback-title">Feedback: measure the error, push to shrink it</title>
 <desc id="feedback-desc">Animated. Top: the feedback loop as three steps that light up in turn: measure where the mechanism really is, work out the error as target minus measured, push to shrink the error, then the mechanism moves and it measures again. Below: a graph drawn left to right. The measured position sits on the dashed target line and the feedback push is zero. A bump knocks the mechanism off the target; the gap, the error, is shaded red. Only then does the push jump up, and it shrinks back to zero as the mechanism returns to the target. At the bottom, WPILib's one-line summary: P drives the position error to zero, D the velocity error, I the accumulated error.</desc>
 <style>
-.fb-wipe { animation: fb-wipe 8s linear infinite; }
+.fb-wipe { animation: fb-wipe 8s linear 1; }
 @keyframes fb-wipe { 0%, 4% { transform: translateX(-400px); } 84%, 100% { transform: translateX(0); } }
-.fb-fade { animation: fb-fade 8s linear infinite; }
+.fb-fade { animation: fb-fade 8s linear 1; }
 @keyframes fb-fade { 0%, 92% { opacity: 1; } 98%, 100% { opacity: 0; } }
-.fb-cursor { opacity: 0; animation: fb-cursor 8s linear infinite; }
+.fb-cursor { opacity: 0; animation: fb-cursor 8s linear 1; }
 @keyframes fb-cursor { 0%, 4% { transform: translateX(0); opacity: 1; } 84% { transform: translateX(400px); opacity: 1; } 88%, 100% { transform: translateX(400px); opacity: 0; } }
 
-.fb-hl { opacity: 0; animation: fb-hl 4s linear infinite; }
+.fb-hl { opacity: 0; animation: fb-hl 4s linear 2; }
 .fb-s1 { animation-delay: 0s; } .fb-s2 { animation-delay: -3s; }
 .fb-s3 { animation-delay: -2s; } .fb-s4 { animation-delay: -1s; }
 @keyframes fb-hl { 0% { opacity: 0; } 4%, 22% { opacity: 1; } 27%, 100% { opacity: 0; } }

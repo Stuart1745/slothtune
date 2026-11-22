@@ -4,27 +4,27 @@
 <title id="vp-title">Vision pose</title>
 <desc id="vp-desc">Animated, four steps, on a field seen from above. One: the robot's camera sees an AprilTag on the wall. Two: the tag's place on the field is known, so a dot travels back from the tag to the camera: that says where the camera is. Three: an orange arrow, the camera mount, goes from the camera to the robot's center: that says where the robot is, the vision pose. Four: odometry's dashed estimate, a little off, is pulled toward the vision pose as the code blends it in. The code accepts a sighting only when it is believable: close enough, clear enough, and not far from where odometry already puts the robot.</desc>
 <style>
-.vp-h1{opacity:0;animation:vp-h1 8s linear infinite}
+.vp-h1{opacity:0;animation:vp-h1 8s linear 1}
 @keyframes vp-h1{0%{opacity:0}3.5%{opacity:0}5%{opacity:1}20%{opacity:1}21.5%{opacity:0}100%{opacity:0}}
-.vp-h2{opacity:0;animation:vp-h2 8s linear infinite}
+.vp-h2{opacity:0;animation:vp-h2 8s linear 1}
 @keyframes vp-h2{0%{opacity:0}21.5%{opacity:0}23%{opacity:1}38%{opacity:1}39.5%{opacity:0}100%{opacity:0}}
-.vp-h3{opacity:0;animation:vp-h3 8s linear infinite}
+.vp-h3{opacity:0;animation:vp-h3 8s linear 1}
 @keyframes vp-h3{0%{opacity:0}39.5%{opacity:0}41%{opacity:1}54%{opacity:1}55.5%{opacity:0}100%{opacity:0}}
-.vp-h4{opacity:0;animation:vp-h4 8s linear infinite}
+.vp-h4{opacity:0;animation:vp-h4 8s linear 1}
 @keyframes vp-h4{0%{opacity:0}55.5%{opacity:0}57%{opacity:1}90%{opacity:1}91.5%{opacity:0}100%{opacity:0}}
-.vp-sl{stroke-dashoffset:0;animation:vp-sl 8s linear infinite}
+.vp-sl{stroke-dashoffset:0;animation:vp-sl 8s linear 1}
 @keyframes vp-sl{0%{opacity:1;stroke-dashoffset:100}5%{opacity:1;stroke-dashoffset:100}17%{opacity:1;stroke-dashoffset:0}90%{opacity:1;stroke-dashoffset:0}94%{opacity:0;stroke-dashoffset:0}95%{opacity:0;stroke-dashoffset:100}100%{opacity:1;stroke-dashoffset:100}}
-.vp-dot{opacity:0;animation:vp-dot 8s ease-in-out infinite}
+.vp-dot{opacity:0;animation:vp-dot 8s ease-in-out 1}
 @keyframes vp-dot{0%{opacity:0;transform:translate(0px,0px)}22%{opacity:0;transform:translate(0px,0px)}23%{opacity:1;transform:translate(0px,0px)}35%{opacity:1;transform:translate(-232px,78px)}37%{opacity:0;transform:translate(-232px,78px)}100%{opacity:0;transform:translate(-232px,78px)}}
-.vp-cg{opacity:0;animation:vp-cg 8s linear infinite}
+.vp-cg{opacity:0;animation:vp-cg 8s linear 1}
 @keyframes vp-cg{0%{opacity:0}34%{opacity:0}36%{opacity:1}40%{opacity:1}44%{opacity:0}100%{opacity:0}}
-.vp-ml{stroke-dashoffset:0;animation:vp-ml 8s linear infinite}
+.vp-ml{stroke-dashoffset:0;animation:vp-ml 8s linear 1}
 @keyframes vp-ml{0%{opacity:1;stroke-dashoffset:100}42%{opacity:1;stroke-dashoffset:100}50%{opacity:1;stroke-dashoffset:0}90%{opacity:1;stroke-dashoffset:0}94%{opacity:0;stroke-dashoffset:0}95%{opacity:0;stroke-dashoffset:100}100%{opacity:1;stroke-dashoffset:100}}
-.vp-mh{opacity:1;animation:vp-mh 8s linear infinite}
+.vp-mh{opacity:1;animation:vp-mh 8s linear 1}
 @keyframes vp-mh{0%{opacity:0}49%{opacity:0}51%{opacity:1}90%{opacity:1}94%{opacity:0}100%{opacity:0}}
-.vp-pose{opacity:1;animation:vp-pose 8s linear infinite}
+.vp-pose{opacity:1;animation:vp-pose 8s linear 1}
 @keyframes vp-pose{0%{opacity:0}56%{opacity:0}60%{opacity:1}90%{opacity:1}94%{opacity:0}100%{opacity:0}}
-.vp-gh{animation:vp-gh 8s ease-in-out infinite}
+.vp-gh{animation:vp-gh 8s ease-in-out 1}
 @keyframes vp-gh{0%{opacity:1;transform:translate(0px,0px)}62%{opacity:1;transform:translate(0px,0px)}80%{opacity:1;transform:translate(-35.2px,-14.4px)}88%{opacity:1;transform:translate(-35.2px,-14.4px)}91%{opacity:0;transform:translate(-35.2px,-14.4px)}93%{opacity:0;transform:translate(0px,0px)}100%{opacity:1;transform:translate(0px,0px)}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

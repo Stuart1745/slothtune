@@ -11,7 +11,7 @@
    63-86 %   tilted 30 deg about the chip's bottom-left corner (the mass shifts toward the low side)
    86-100 %  still and level; the chip fades out on the right and back in at the start (87.5-93 %).
    Scale: 1 g = 10 px of mass travel. The drawing itself is the frozen frame: at rest, level, 1 g. */
-.slide{animation:slide 10s linear infinite,fade 10s linear infinite}
+.slide{animation:slide 10s linear 1,fade 10s linear 1}
 @keyframes slide{
   0%,18%{transform:translateX(0px);animation-timing-function:cubic-bezier(.333,0,.667,.333)}
   40%{transform:translateX(58px);animation-timing-function:cubic-bezier(.333,.667,.667,1)}
@@ -19,9 +19,9 @@
   90%,100%{transform:translateX(0px)}
 }
 @keyframes fade{0%,87.5%{opacity:1}89.5%,90.5%{opacity:0}93%,100%{opacity:1}}
-.tilt{transform-box:fill-box;transform-origin:0% 100%;animation:tilt 10s ease-in-out infinite}
+.tilt{transform-box:fill-box;transform-origin:0% 100%;animation:tilt 10s ease-in-out 1}
 @keyframes tilt{0%,63.5%{transform:rotate(0deg)}68.5%,81%{transform:rotate(-30deg)}86%,100%{transform:rotate(0deg)}}
-.mass{animation:mass 10s ease-in-out infinite}
+.mass{animation:mass 10s ease-in-out 1}
 @keyframes mass{
   0%,18%{transform:translate(0px,0px)}
   20.5%,40%{transform:translate(-5px,0px)}
@@ -31,7 +31,7 @@
   86%,100%{transform:translate(0px,0px)}
 }
 /* Springs follow the mass: scaleY stretches or squeezes, skewX leans the free end sideways. */
-.sTop{transform-box:fill-box;transform-origin:50% 0%;animation:sTop 10s ease-in-out infinite}
+.sTop{transform-box:fill-box;transform-origin:50% 0%;animation:sTop 10s ease-in-out 1}
 @keyframes sTop{
   0%,18%{transform:skewX(0deg) scaleY(1)}
   20.5%,40%{transform:skewX(-6.07deg) scaleY(1)}
@@ -40,7 +40,7 @@
   68.5%,81%{transform:skewX(-6.24deg) scaleY(.9723)}
   86%,100%{transform:skewX(0deg) scaleY(1)}
 }
-.sBot{transform-box:fill-box;transform-origin:50% 100%;animation:sBot 10s ease-in-out infinite}
+.sBot{transform-box:fill-box;transform-origin:50% 100%;animation:sBot 10s ease-in-out 1}
 @keyframes sBot{
   0%,18%{transform:skewX(0deg) scaleY(1)}
   20.5%,40%{transform:skewX(10.49deg) scaleY(1)}
@@ -50,32 +50,32 @@
   86%,100%{transform:skewX(0deg) scaleY(1)}
 }
 /* Readout bars (1 g = 80 px) */
-.sideBar{transform-box:fill-box;transform-origin:0% 50%;transform:scaleX(0);animation:sideBar 10s ease-in-out infinite}
+.sideBar{transform-box:fill-box;transform-origin:0% 50%;transform:scaleX(0);animation:sideBar 10s ease-in-out 1}
 @keyframes sideBar{0%,18%{transform:scaleX(0)}20.5%,40%{transform:scaleX(.5)}43%,62%{transform:scaleX(-.5)}63.5%{transform:scaleX(0)}68.5%,81%{transform:scaleX(.5)}86%,100%{transform:scaleX(0)}}
-.udBar{transform-box:fill-box;transform-origin:0% 50%;animation:udBar 10s ease-in-out infinite}
+.udBar{transform-box:fill-box;transform-origin:0% 50%;animation:udBar 10s ease-in-out 1}
 @keyframes udBar{0%,63.5%{transform:scaleX(1)}68.5%,81%{transform:scaleX(.866)}86%,100%{transform:scaleX(1)}}
 /* Status lines, values and arrows: they stay put; only their opacity changes. */
-.s1{animation:s1 10s linear infinite}
+.s1{animation:s1 10s linear 1}
 @keyframes s1{0%,17.95%{opacity:1}18%,85.95%{opacity:0}86%,100%{opacity:1}}
-.s2,.aR{opacity:0;animation:s2 10s linear infinite}
+.s2,.aR{opacity:0;animation:s2 10s linear 1}
 @keyframes s2{0%,17.95%{opacity:0}18%,39.95%{opacity:1}40%,100%{opacity:0}}
-.s3{opacity:0;animation:s3 10s linear infinite}
+.s3{opacity:0;animation:s3 10s linear 1}
 @keyframes s3{0%,39.95%{opacity:0}40%,62.95%{opacity:1}63%,100%{opacity:0}}
-.aL{opacity:0;animation:aL 10s linear infinite}
+.aL{opacity:0;animation:aL 10s linear 1}
 @keyframes aL{0%,39.95%{opacity:0}40%,61.95%{opacity:1}62%,100%{opacity:0}}
-.s4{opacity:0;animation:s4 10s linear infinite}
+.s4{opacity:0;animation:s4 10s linear 1}
 @keyframes s4{0%,62.95%{opacity:0}63%,85.95%{opacity:1}86%,100%{opacity:0}}
-.ang{opacity:0;animation:ang 10s linear infinite}
+.ang{opacity:0;animation:ang 10s linear 1}
 @keyframes ang{0%,68%{opacity:0}69.5%,80.5%{opacity:1}81.5%,100%{opacity:0}}
-.v0{animation:v0 10s linear infinite}
+.v0{animation:v0 10s linear 1}
 @keyframes v0{0%,19.2%{opacity:1}19.25%,62.7%{opacity:0}62.75%,65.95%{opacity:1}66%,83.45%{opacity:0}83.5%,100%{opacity:1}}
-.vP{opacity:0;animation:vP 10s linear infinite}
+.vP{opacity:0;animation:vP 10s linear 1}
 @keyframes vP{0%,19.2%{opacity:0}19.25%,41.45%{opacity:1}41.5%,65.95%{opacity:0}66%,83.45%{opacity:1}83.5%,100%{opacity:0}}
-.vN{opacity:0;animation:vN 10s linear infinite}
+.vN{opacity:0;animation:vN 10s linear 1}
 @keyframes vN{0%,41.45%{opacity:0}41.5%,62.7%{opacity:1}62.75%,100%{opacity:0}}
-.u1{animation:u1 10s linear infinite}
+.u1{animation:u1 10s linear 1}
 @keyframes u1{0%,65.95%{opacity:1}66%,83.45%{opacity:0}83.5%,100%{opacity:1}}
-.u87{opacity:0;animation:u87 10s linear infinite}
+.u87{opacity:0;animation:u87 10s linear 1}
 @keyframes u87{0%,65.95%{opacity:0}66%,83.45%{opacity:1}83.5%,100%{opacity:0}}
 @media (prefers-reduced-motion: reduce){*{animation:none !important}}
 </style>

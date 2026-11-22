@@ -4,24 +4,24 @@
 <title id="mg-title">Magnetic absolute encoder: a magnet and a chip</title>
 <desc id="mg-desc">Animated. Side view: a shaft carries a disc magnet that is half north (red) and half south (blue) across its diameter; it spins just above a sensor chip, a grid of Hall elements on a circuit board. Top view: the magnet's north-south split turns over the chip, and a needle and arc show the angle, 0 to 360 degrees. Below, the duty-cycle output: the period stays fixed while the high time grows with the angle, shortest at 0 degrees and longest at 360, dropping back to shortest as the angle rolls over from 360 to 0. The chip reads which way the magnet's field points: the angle, even right after power-on. Duty cycle: the pulse is high for a share of each period that says the angle (REV Through Bore V2: 1 kHz, 12-bit; V1: about 976 Hz, 10-bit). Zero it with an offset, set so the 360 to 0 rollover isn't inside the mechanism's travel. REV Through Bore (MA600 chip on V2), CTRE CANcoder, Thrifty encoder: all a diametrically polarized magnet.</desc>
 <style>
-  .mag, .needle { transform-origin: 350px 150px; transform: rotate(90deg); animation: mg-turn 8s linear infinite; }
+  .mag, .needle { transform-origin: 350px 150px; transform: rotate(90deg); animation: mg-turn 8s linear 1; }
   @keyframes mg-turn { 0% { transform: rotate(90deg); } 100% { transform: rotate(450deg); } }
-  .let { transform-box: fill-box; transform-origin: center; transform: rotate(-90deg); animation: mg-unturn 8s linear infinite; }
+  .let { transform-box: fill-box; transform-origin: center; transform: rotate(-90deg); animation: mg-unturn 8s linear 1; }
   @keyframes mg-unturn { 0% { transform: rotate(-90deg); } 100% { transform: rotate(-450deg); } }
-  .arc { stroke-dasharray: 314.16 314.16; stroke-dashoffset: 235.62; animation: mg-arc 8s linear infinite; }
+  .arc { stroke-dasharray: 314.16 314.16; stroke-dashoffset: 235.62; animation: mg-arc 8s linear 1; }
   @keyframes mg-arc {
     0% { stroke-dashoffset: 235.62; } 74.99% { stroke-dashoffset: 0; }
     75% { stroke-dashoffset: 314.16; } 100% { stroke-dashoffset: 235.62; }
   }
-  .r1 { transform-box: fill-box; transform-origin: right center; transform: scaleX(0.5); animation: mg-r1 8s linear infinite; }
-  .r2 { transform-box: fill-box; transform-origin: left center; transform: scaleX(0); animation: mg-r2 8s linear infinite; }
+  .r1 { transform-box: fill-box; transform-origin: right center; transform: scaleX(0.5); animation: mg-r1 8s linear 1; }
+  .r2 { transform-box: fill-box; transform-origin: left center; transform: scaleX(0); animation: mg-r2 8s linear 1; }
   @keyframes mg-r1 { 0% { transform: scaleX(0.5); } 2.5% { transform: scaleX(0.578); } 5% { transform: scaleX(0.655); } 7.5% { transform: scaleX(0.727); } 10% { transform: scaleX(0.794); } 12.5% { transform: scaleX(0.854); } 15% { transform: scaleX(0.905); } 17.5% { transform: scaleX(0.946); } 20% { transform: scaleX(0.976); } 22.5% { transform: scaleX(0.994); } 25% { transform: scaleX(1); } 25.01% { transform: scaleX(0); } 75% { transform: scaleX(0); } 77.5% { transform: scaleX(0.006); } 80% { transform: scaleX(0.024); } 82.5% { transform: scaleX(0.054); } 85% { transform: scaleX(0.095); } 87.5% { transform: scaleX(0.146); } 90% { transform: scaleX(0.206); } 92.5% { transform: scaleX(0.273); } 95% { transform: scaleX(0.345); } 97.5% { transform: scaleX(0.422); } 100% { transform: scaleX(0.5); } }
   @keyframes mg-r2 { 0% { transform: scaleX(0); } 25% { transform: scaleX(0); } 25.01% { transform: scaleX(1); } 27.5% { transform: scaleX(0.994); } 30% { transform: scaleX(0.976); } 32.5% { transform: scaleX(0.946); } 35% { transform: scaleX(0.905); } 37.5% { transform: scaleX(0.854); } 40% { transform: scaleX(0.794); } 42.5% { transform: scaleX(0.727); } 45% { transform: scaleX(0.655); } 47.5% { transform: scaleX(0.578); } 50% { transform: scaleX(0.5); } 52.5% { transform: scaleX(0.422); } 55% { transform: scaleX(0.345); } 57.5% { transform: scaleX(0.273); } 60% { transform: scaleX(0.206); } 62.5% { transform: scaleX(0.146); } 65% { transform: scaleX(0.095); } 67.5% { transform: scaleX(0.054); } 70% { transform: scaleX(0.024); } 72.5% { transform: scaleX(0.006); } 75% { transform: scaleX(0); } 100% { transform: scaleX(0); } }
-  .pw { transform-box: fill-box; transform-origin: left center; transform: scaleX(0.27); animation: mg-pw 8s linear infinite; }
+  .pw { transform-box: fill-box; transform-origin: left center; transform: scaleX(0.27); animation: mg-pw 8s linear 1; }
   @keyframes mg-pw { 0% { transform: scaleX(0.27); } 74.99% { transform: scaleX(0.96); } 75% { transform: scaleX(0.04); } 100% { transform: scaleX(0.27); } }
-  .pf { transform: translateX(29.7px); animation: mg-pf 8s linear infinite; }
+  .pf { transform: translateX(29.7px); animation: mg-pf 8s linear 1; }
   @keyframes mg-pf { 0% { transform: translateX(29.7px); } 74.99% { transform: translateX(105.6px); } 75% { transform: translateX(4.4px); } 100% { transform: translateX(29.7px); } }
-  .pl { transform-box: fill-box; transform-origin: right center; transform: scaleX(0.73); animation: mg-pl 8s linear infinite; }
+  .pl { transform-box: fill-box; transform-origin: right center; transform: scaleX(0.73); animation: mg-pl 8s linear 1; }
   @keyframes mg-pl { 0% { transform: scaleX(0.73); } 74.99% { transform: scaleX(0.04); } 75% { transform: scaleX(0.96); } 100% { transform: scaleX(0.73); } }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

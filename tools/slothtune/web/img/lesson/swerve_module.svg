@@ -4,20 +4,20 @@
 <title id="sm-title">Swerve module: every corner steers and drives</title>
 <desc id="sm-desc">Animated. Left: a swerve robot seen from above, with a module at each corner; each module's wheel steers. Text under it: 4 corners times 2 loops is 8 loops for the robot. Right, one corner up close, in two steps. Step 1, steering, an angle: seen from above, the wheel turns until it lines up with a dashed target angle, and every corner of the robot turns with it; this is a position loop, like WPILib's turret tutorial. Step 2, drive, a speed: the wheel, seen from the side, spins, and the tread of the top-view wheel rolls; this is a velocity loop, like its flywheel tutorial. Then the wheels stop and steer back. Below: tune steering first, because a drive loop can't be judged while the wheel points the wrong way.</desc>
 <style>
-.sm-steer { transform-box: view-box; transform-origin: 0 0; transform: rotate(45deg); animation: sm-steer 8s infinite; }
+.sm-steer { transform-box: view-box; transform-origin: 0 0; transform: rotate(45deg); animation: sm-steer 8s 1; }
 @keyframes sm-steer {
   0%, 8% { transform: rotate(0deg); animation-timing-function: ease-out; }
   30% { transform: rotate(45deg); animation-timing-function: linear; }
   86% { transform: rotate(45deg); animation-timing-function: ease-in-out; }
   96%, 100% { transform: rotate(0deg); }
 }
-.sm-tread { animation: sm-tread 8s linear infinite; }
+.sm-tread { animation: sm-tread 8s linear 1; }
 @keyframes sm-tread { 0%, 32% { transform: translateY(0px); } 80%, 100% { transform: translateY(-64px); } }
-.sm-drive { transform-box: view-box; transform-origin: 0 0; animation: sm-drive 8s linear infinite; }
+.sm-drive { transform-box: view-box; transform-origin: 0 0; animation: sm-drive 8s linear 1; }
 @keyframes sm-drive { 0%, 32% { transform: rotate(0deg); } 34% { transform: rotate(10deg); } 78% { transform: rotate(710deg); } 80%, 100% { transform: rotate(720deg); } }
-.sm-h1 { opacity: 0; animation: sm-h1 8s linear infinite; }
+.sm-h1 { opacity: 0; animation: sm-h1 8s linear 1; }
 @keyframes sm-h1 { 0%, 7% { opacity: 0; } 9%, 30% { opacity: 1; } 32%, 100% { opacity: 0; } }
-.sm-h2 { opacity: 0; animation: sm-h2 8s linear infinite; }
+.sm-h2 { opacity: 0; animation: sm-h2 8s linear 1; }
 @keyframes sm-h2 { 0%, 31% { opacity: 0; } 33%, 80% { opacity: 1; } 82%, 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

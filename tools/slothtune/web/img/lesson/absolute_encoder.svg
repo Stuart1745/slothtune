@@ -4,7 +4,7 @@
 <title id="absolute_encoder-title">Absolute encoder: it knows the angle at power-on</title>
 <desc id="absolute_encoder-desc">Animated. Top view of a steering module with the absolute encoder on its steering axle, and a dial of what the encoder reads. The power goes off and the wheel is turned by hand to a new angle; when the power comes back on, the dial's needle points at the wheel's real angle at once. This repeats, turning the wheel back. The sensor on the module itself reads the real angle at power-on, every time. It is what offsets are measured against, and the truth the motor encoder is checked against. Slower than the motor encoder, and a 10-bit one is coarser too. On MAXSwerve it is the through-bore encoder on the steering axle.</desc>
 <style>
-.ab-wh { transform-box: view-box; transform-origin: 135px 182px; transform: rotate(35deg); animation: ab-wh 8s linear infinite; }
+.ab-wh { transform-box: view-box; transform-origin: 135px 182px; transform: rotate(35deg); animation: ab-wh 8s linear 1; }
 @keyframes ab-wh {
   0% { transform: rotate(35deg); }
   0.5% { transform: rotate(35deg); }
@@ -208,7 +208,7 @@
   99.5% { transform: rotate(35deg); }
   100% { transform: rotate(35deg); }
 }
-.ab-nd { transform-box: view-box; transform-origin: 398px 182px; transform: rotate(35deg); opacity: 1; animation: ab-nd 8s linear infinite; }
+.ab-nd { transform-box: view-box; transform-origin: 398px 182px; transform: rotate(35deg); opacity: 1; animation: ab-nd 8s linear 1; }
 @keyframes ab-nd {
   0% { transform: rotate(35deg); opacity: 1; }
   0.5% { transform: rotate(35deg); opacity: 1; }
@@ -412,7 +412,7 @@
   99.5% { transform: rotate(35deg); opacity: 1; }
   100% { transform: rotate(35deg); opacity: 1; }
 }
-.ab-on { opacity: 1; animation: ab-on 8s linear infinite; }
+.ab-on { opacity: 1; animation: ab-on 8s linear 1; }
 @keyframes ab-on {
   0% { opacity: 1; }
   0.5% { opacity: 1; }
@@ -616,7 +616,7 @@
   99.5% { opacity: 1; }
   100% { opacity: 1; }
 }
-.ab-off { opacity: 0; animation: ab-off 8s linear infinite; }
+.ab-off { opacity: 0; animation: ab-off 8s linear 1; }
 @keyframes ab-off {
   0% { opacity: 0; }
   0.5% { opacity: 0; }

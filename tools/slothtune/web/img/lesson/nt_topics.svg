@@ -4,7 +4,7 @@
 <title id="tp-title">Topics and tables</title>
 <desc id="tp-desc">Animated. The name /SlothTune/Systems/Names is split into three pieces, and each piece lights up in turn together with its place in a folder tree below: SlothTune is a table, a folder; Systems is a table inside it; Names is a topic inside that, one value. The tree lines grow from each folder to the next. A card for the topic Names shows its type, string array, which never changes, and that each value carries the time it was published, in microseconds.</desc>
 <style>
-.tp-h1 { opacity: 0; animation: tp-h1 8s linear infinite; }
+.tp-h1 { opacity: 0; animation: tp-h1 8s linear 1; }
 @keyframes tp-h1 {
   0% { opacity: 0; }
   3% { opacity: 0; }
@@ -13,7 +13,7 @@
   28% { opacity: 0; }
   100% { opacity: 0; }
 }
-.tp-h2 { opacity: 0; animation: tp-h2 8s linear infinite; }
+.tp-h2 { opacity: 0; animation: tp-h2 8s linear 1; }
 @keyframes tp-h2 {
   0% { opacity: 0; }
   28% { opacity: 0; }
@@ -22,7 +22,7 @@
   53% { opacity: 0; }
   100% { opacity: 0; }
 }
-.tp-h3 { opacity: 0; animation: tp-h3 8s linear infinite; }
+.tp-h3 { opacity: 0; animation: tp-h3 8s linear 1; }
 @keyframes tp-h3 {
   0% { opacity: 0; }
   53% { opacity: 0; }
@@ -31,7 +31,7 @@
   94% { opacity: 0; }
   100% { opacity: 0; }
 }
-.tp-hc { opacity: 0; animation: tp-hc 8s linear infinite; }
+.tp-hc { opacity: 0; animation: tp-hc 8s linear 1; }
 @keyframes tp-hc {
   0% { opacity: 0; }
   60% { opacity: 0; }
@@ -40,7 +40,7 @@
   94% { opacity: 0; }
   100% { opacity: 0; }
 }
-.tp-c1 { stroke-dasharray: 147; stroke-dashoffset: 0; animation: tp-c1 8s linear infinite; }
+.tp-c1 { stroke-dasharray: 147; stroke-dashoffset: 0; animation: tp-c1 8s linear 1; }
 @keyframes tp-c1 {
   0% { stroke-dashoffset: 147; opacity: 1; }
   26% { stroke-dashoffset: 147; opacity: 1; }
@@ -49,7 +49,7 @@
   97% { stroke-dashoffset: 0; opacity: 0; }
   100% { stroke-dashoffset: 147; opacity: 0; }
 }
-.tp-c2 { stroke-dasharray: 132; stroke-dashoffset: 0; animation: tp-c2 8s linear infinite; }
+.tp-c2 { stroke-dasharray: 132; stroke-dashoffset: 0; animation: tp-c2 8s linear 1; }
 @keyframes tp-c2 {
   0% { stroke-dashoffset: 132; opacity: 1; }
   51% { stroke-dashoffset: 132; opacity: 1; }
