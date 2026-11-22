@@ -195,8 +195,21 @@ const Trouble = (() => {
   setInterval(() => {
     if (!root.classList.contains("on") || !$(".lights-view", root)) return;
     const now = JSON.stringify([lightsDevice, [...Blinks.nowIds(lightsDevice, Blinks.liveCtx())]]);
-    if (now !== lightsNow) paintList();
+    if (now !== lightsNow) repaintKeepingFocus();
   }, 1000);
+  function repaintKeepingFocus() {
+    const a = document.activeElement;
+    let key = null;
+    if (a && root.contains(a)) {
+      if (a.id) key = `#${CSS.escape(a.id)}`;
+      else for (const k of ["data-light-dev", "data-home", "data-cat", "data-by", "data-light-go"]) {
+        if (a.hasAttribute(k)) { key = `[${k}="${CSS.escape(a.getAttribute(k))}"]`; break; }
+      }
+    }
+    paintList();
+    const b = key && $(key, root);
+    if (b) b.focus();
+  }
   function showLights(device, from) {
     lightsDevice = device;
     lightsFrom = from || null;
@@ -250,7 +263,7 @@ const Trouble = (() => {
         const a = answers[i];
         const state = a === "yes" ? "passed" : a === "no" ? "failed" : i === at ? "current" : "";
         return `<div class="check ${state}">
-          <div class="row" style="justify-content:space-between"><span class="q" id="tq-${i}">${a === "yes" ? `<span class="level ok">fine</span> ` : ""}${i + 1}. ${esc(k.q)}</span><span class="chip" data-tip="trouble.where" data-quiet>${esc(whereWord(k.where))}</span></div>
+          <div class="row" style="justify-content:space-between"><span class="q" id="tq-${i}" tabindex="-1">${a === "yes" ? `<span class="level ok">fine</span> ` : ""}${i + 1}. ${esc(k.q)}</span><span class="chip" data-tip="trouble.where" data-quiet>${esc(whereWord(k.where))}</span></div>
           ${a === "yes" ? "" : `<div class="hint">${Learn.link(k.how, 2)}</div>`}
           ${k.auto_answer === "no" ? `<div class="small"><span class="level error" data-tip="trouble.found" data-quiet>tool found</span> ${esc((k.evidence || []).join(", "))}</div>` : ""}
           ${k.suggest === "yes" && a === null ? (k.suggest_by === "net"
@@ -258,7 +271,7 @@ const Trouble = (() => {
             : `<div class="small"><span class="level ok" data-tip="trouble.found" data-quiet>config looks fine</span> the configuration check found nothing wrong here: press Yes if you agree</div>`) : ""}
           ${a === "no" ? `<div class="callout safety"><b>Cause:</b> ${esc(k.if_no)}<br><b>Fix:</b> ${esc(k.fix)}</div>
              <div class="row">${actionButton(k.action)}${lightsButton(k)}<button class="btn small" data-redo="${i}" data-tip="trouble.redo" data-quiet>I fixed it, check again</button></div>` : ""}
-          ${i === at && a === null ? `<div class="row"><button class="btn small primary" data-yes="${i}" aria-describedby="tq-${i}" data-tip="trouble.yes" data-quiet>Yes</button>
+          ${i === at && a === null ? `<div class="row"><button class="btn small" data-yes="${i}" aria-describedby="tq-${i}" data-tip="trouble.yes" data-quiet>Yes</button>
              <button class="btn small" data-no="${i}" aria-describedby="tq-${i}" data-tip="trouble.no" data-quiet>No</button>${actionButton(k.action)}${lightsButton(k)}</div>` : ""}
         </div>`;
       }).join("")}</div>
@@ -269,12 +282,12 @@ const Trouble = (() => {
       ${failed < 0 && firstOpen < 0 ? `<div class="panel"><b>Every usual cause checked out.</b>
         <p>Record a capture while the problem happens (the Guide's Sensor health step), then bring the saved run to a mentor - the Runs tab has the data.</p></div>` : ""}
     </div>`;
-    $("#tr-back", root).onclick = paintList;
+    $("#tr-back", root).onclick = () => { current = null; paintList(); };
     // Where to look, on FIRST's drawing: only for the check being answered, or one that failed.
     $$("[data-diagram]", root).forEach(el => FrcMap.render(el, c.checks[+el.dataset.diagram].diagram));
     $$("[data-yes]", root).forEach(b => b.onclick = () => answer(+b.dataset.yes, "yes"));
     $$("[data-no]", root).forEach(b => b.onclick = () => answer(+b.dataset.no, "no"));
-    $$("[data-redo]", root).forEach(b => b.onclick = () => answer(+b.dataset.redo, null));
+    $$("[data-redo]", root).forEach(b => b.onclick = () => recheck(+b.dataset.redo));
     $$("[data-act]", root).forEach(b => b.onclick = () => act(JSON.parse(b.dataset.act)));
     $$("[data-lights]", root).forEach(b => b.onclick = () => showLights(JSON.parse(b.dataset.lights)[0], c.id));
     mountRobot(robotAt >= 0 ? c.checks[robotAt].handtest : null);
@@ -309,12 +322,25 @@ const Trouble = (() => {
   App.on("live", L => { if (trRobot) paintRobot(L); });
   HandRun.on(() => { if (trRobot) paintRobotCtl(); });
 
-  // Every answer repaints the list, so focus moves to the question now waiting, not to the page top.
+  // Every answer repaints the list. Focus goes to the question now waiting, not to its Yes: with
+  // focus on Yes, Enter twice marked the next check fine with nobody reading it.
   function answer(i, v) {
     answers[i] = v;
     paint();
-    const b = $("[data-yes], [data-redo]", root);
-    if (b) b.focus();
+    focusNow();
+  }
+  function focusNow() {
+    const q = $(".check.current .q, .check.failed .q", root);
+    if (q) q.focus();
+  }
+  // "I fixed it, check again": ask the robot and the files again, so the evidence is today's, not
+  // what was found before the fix. Later answers depended on this one, so they are asked again too.
+  async function recheck(i) {
+    const fresh = await App.api("/api/diagnose/" + encodeURIComponent(current.id));
+    current = fresh;
+    for (let k = i; k < answers.length; k++) answers[k] = fresh.checks[k].auto_answer || null;
+    paint();
+    focusNow();
   }
 
   function act(a) {

@@ -825,8 +825,8 @@ table.t td > select { padding-block: 1px; }
 .tr-view { display: grid; gap: var(--gap); }
 .tr2 { display: grid; gap: var(--gap); grid-template-columns: minmax(0, 1fr); align-items: start; }
 .tr2.has-map { grid-template-columns: minmax(480px, 1fr) minmax(0, 1.25fr); }
-.tr-where { --frc-h: calc(var(--work-h) - 260px); position: sticky; top: calc(var(--top-h) + var(--bar-h) + var(--gap)); }
-@media (max-width: 900px) { .tr2.has-map { grid-template-columns: minmax(0, 1fr); } .tr-where { position: static; } }
+.tr-where { --frc-h: calc(var(--work-h) - 260px); }
+@media (max-width: 900px) { .tr2.has-map { grid-template-columns: minmax(0, 1fr); } }
 
 /* Bring-up: the bus colors (CTRE's cable: this color with green), the checklists, a shaft. */
 .bus-swatch { display: inline-block; width: 14px; height: 10px; margin-right: 4px; vertical-align: middle; border-radius: 2px;
@@ -865,7 +865,6 @@ table.t td > select { padding-block: 1px; }
   .tr-view { max-height: var(--work-h); grid-template-rows: auto minmax(0, 1fr); }
   .tr2 { min-height: 0; }
   .tr2 > * { min-height: 0; max-height: calc(var(--work-h) - 150px); overflow-y: auto; }
-  .tr-where { position: static; }
   .lights-box { max-height: calc(var(--work-h) - 290px); }
   /* Tune: two gains to a row in the narrow left column. */
   .tune-left .gains { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -1,0 +1,42 @@
+"""Troubleshoot's page behavior (decision 117, from the UX review): back clears the open symptom so
+Robot messages refreshes again, focus after an answer goes to the next question and not to its Yes,
+"I fixed it, check again" asks the robot again, and Status lights keeps keyboard focus."""
+
+import os
+import re
+import unittest
+
+WEB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web")
+
+
+def read(name):
+    with open(os.path.join(WEB, name), encoding="utf-8") as fh:
+        return fh.read()
+
+
+class TroublePageTest(unittest.TestCase):
+    def setUp(self):
+        self.js = read("trouble.js")
+
+    def test_back_clears_the_open_symptom(self):
+        self.assertIn('$("#tr-back", root).onclick = () => { current = null; paintList(); };', self.js)
+
+    def test_focus_goes_to_the_question_not_its_yes(self):
+        self.assertNotIn('$("[data-yes], [data-redo]", root)', self.js)
+        self.assertIn('tabindex="-1"', self.js)
+        self.assertIsNone(re.search(r'class="btn small primary" data-yes', self.js), "Yes and No weigh the same")
+
+    def test_check_again_asks_the_robot_again(self):
+        self.assertIn("recheck(+b.dataset.redo)", self.js)
+        body = self.js[self.js.index("async function recheck"):]
+        self.assertIn('App.api("/api/diagnose/"', body[:400])
+
+    def test_status_lights_keeps_focus(self):
+        self.assertIn("if (now !== lightsNow) repaintKeepingFocus();", self.js)
+
+    def test_no_dead_sticky_rule(self):
+        self.assertNotIn("position: sticky; top: calc(var(--top-h) + var(--bar-h) + var(--gap)); }", read("style.css"))
+
+
+if __name__ == "__main__":
+    unittest.main()
