@@ -10,7 +10,7 @@ log, which spans 0 to 200 A and more and so measures it best.
 
 Why it matters: every motor gets what is left after the sag. YAGSL compensates the SPARKs to 12 V,
 so a command means the same volts on any battery until the battery can't supply them: then full
-stick is slower than the code asks, and below about 6.8 V the roboRIO browns out and cuts the
+stick is slower than the code asks, and below about 6.75 V the controller browns out and cuts the
 motors. A worn battery (or a loose main connection) shows up as a bigger R long before it fails.
 
 From the datasheet (MK Battery ES17-12, 2018, https://revrobotics.com/content/docs/ES17-12_User_Guide.pdf):
@@ -31,8 +31,10 @@ ES17_12 = {
     "r_ohm": 0.012, "max_5s_a": 270.0, "mass_kg": 5.86,
     "source": "https://revrobotics.com/content/docs/ES17-12_User_Guide.pdf",
 }
-# roboRIO 1 browns out at 6.8 V (fixed); a roboRIO 2 at 6.75 V unless the code changes it.
-BROWNOUT_V = 6.8
+# SystemCore browns out at 6.75 V by default and recovers at 7.5 V (its firmware's default,
+# VBROWNOUT_DEFAULT = 6750 mV in WPILib's SystemCore testing; settable 5.0-8.0 V). A roboRIO 2 uses the
+# same 6.75 V unless the code changes it; a roboRIO 1 is fixed at 6.8 V.
+BROWNOUT_V = 6.75
 # Battery plus leads, connector and breaker, as the robot measures it. The datasheet's 12 mOhm is
 # the battery alone at 1 kHz (what a battery tester reads), so a healthy one reads a few more here.
 GOOD_MAX_OHM = 0.020

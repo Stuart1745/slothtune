@@ -87,7 +87,7 @@ Where REV's own pages disagree:
   old firmware. Firmware notes: [REV-Software-Binaries releases](https://github.com/REVrobotics/REV-Software-Binaries/releases).
 - **Each SPARK reports which kind it is** over CAN, so the robot flags one the code created as the
   other kind at boot.
-- **The battery browns out the roboRIO (about 6.8 V) before any SPARK** (5.5 V and 4.5 V).
+- **The battery browns out the controller (6.75 V: SystemCore's default, and a roboRIO 2's; a roboRIO 1 at 6.8 V) before any SPARK** (5.5 V and 4.5 V).
 - **Current**: the smart current limit holds the motor's *phase* current; what the PDH measures is
   the battery side, which is less at low speed. `getOutputCurrent()` is phase current.
 - **Voltage compensation**: YAGSL turns it on at 12 V for every swerve SPARK, so a duty of 0.5

@@ -43,7 +43,7 @@ class FitTest(unittest.TestCase):
         self.assertIn("Anderson connector", B.grade(0.035)[1], "a loose connection looks like a worn battery")
         f = {"r_ohm": 0.02, "v_rest": 12.8}
         self.assertAlmostEqual(B.volts_at(f, 150), 9.8)
-        self.assertAlmostEqual(B.brownout_amps(f), (12.8 - 6.8) / 0.02)
+        self.assertAlmostEqual(B.brownout_amps(f), (12.8 - 6.75) / 0.02)
 
     def test_charge_words(self):
         self.assertIn("charged", B.charge_words(12.85))

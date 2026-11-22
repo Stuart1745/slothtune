@@ -508,7 +508,7 @@ exactly which lines change (a diff) before it writes anything. Then:
 The team's batteries are MK ES17-12s: "12 V" on the label, about 12.7 to 13 V charged and at rest,
 and less under load. How far a battery's voltage drops per amp (its **sag**, in milliohms) is what
 tells a good one from a tired one. A tired battery makes the robot slow at full stick, and if it
-drops below about 6.8 V the roboRIO browns out and cuts the motors.
+drops below about 6.75 V the controller (SystemCore, or a roboRIO 2) browns out and cuts the motors.
 
 **Number every battery** (a big number in paint marker on the case). Then, after every swap:
 

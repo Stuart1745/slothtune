@@ -313,7 +313,7 @@ const Learn = (() => {
         "Each corner carries a different share of the weight, so each slips at a different push. The lightest corner slips first."] },
     voltage_sag: { title: "Voltage sag", short: "The battery voltage drops while current flows. The SPARKs make up for it until there aren't enough volts left; then the robot is slower than asked.",
       figure: { src: "img/lesson/voltage_sag.svg", alt: "Animated graph: battery volts dip each time current flows, and when drawing hard they sag below the 10 V full stick needs, so the robot is slower than asked.", caption: "Under load the battery sags; below what is asked, nothing can push harder." },
-      body: ["A tired battery or a robot drawing hard (all four drive motors accelerating) can sag below 10 V. Below 6.75 V a roboRIO 2 browns out and cuts the motors (a roboRIO 1 at 6.3 V); SystemCore has its own brownout level.",
+      body: ["A tired battery or a robot drawing hard (all four drive motors accelerating) can sag below 10 V. Below 6.75 V SystemCore browns out and cuts the motors, and recovers at 7.5 V; a roboRIO 2 uses the same 6.75 V by default, and a roboRIO 1 is fixed at 6.8 V.",
         "YAGSL turns on the SPARKs' voltage compensation at 12 V: a duty of 0.5 means 6 V on a full battery or a tired one, so the same gains do the same thing. That holds until the battery sags below what is asked - full stick needs about 10 V at these motors - and then nothing can push harder. Tests refuse to start on a low battery because every number would change."],
       links: ["issues", "combine", "frcbatt"] },
     deadband: { title: "Deadband", short: "Stick readings this close to center count as zero, so a stick that doesn't quite center can't drive the robot by itself.",
