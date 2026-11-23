@@ -1185,3 +1185,19 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 /* A long list of findings scrolls in its own box, so the problems to open stay under it, not a page away. */
 .ts-finds { margin: 0; padding-left: 20px; display: grid; gap: 8px; max-height: max(160px, calc(var(--work-h) - 470px)); overflow-y: auto; }
 .ts-find { display: grid; gap: 2px; }
+
+/* The symptoms page on a laptop screen (1536x740 up): the heading, then Start here beside the
+   problems, the whole page exactly the work area. Start here scrolls inside its panel (so its
+   findings need no box of their own), the problem cards inside their pane; the page never scrolls.
+   With a real robot the header wraps to two lines and --work-h shrinks with it. */
+.ts-home-body { display: grid; gap: var(--gap); min-width: 0; }
+@media (min-width: 1101px) and (min-height: 560px) {
+  .ts-home { height: var(--work-h); grid-template-rows: auto minmax(0, 1fr); }
+  .ts-home-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 0; }
+  .ts-home-body > .ts-entry { max-height: 100%; min-height: 0; overflow-y: auto; align-self: start; }
+  .ts-home-body > .ts-entry .ts-finds { max-height: none; overflow: visible; }
+  .ts-home-body > .sym-browse { height: 100%; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; overflow: hidden; }
+  .ts-home-body > .sym-browse > .sym-cats { min-height: 0; overflow-y: auto; }
+  .ts-home-body > .sym-browse > .sym-pane { display: flex; flex-direction: column; min-height: 0; }
+  .ts-home-body > .sym-browse > .sym-pane .symptoms { max-height: none; flex: 1 1 auto; min-height: 0; }
+}
