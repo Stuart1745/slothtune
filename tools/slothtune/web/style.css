@@ -1172,3 +1172,9 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .ts-art-slot > svg, .ts-art-slot > .ts-art-img { display: block; width: min(100%, calc((var(--work-h) - 200px) * 1.6)); height: auto; aspect-ratio: 16 / 10; border-radius: 8px; }
 @media (prefers-reduced-motion: reduce) { [data-art-replay] { display: none; } }
 .ts-files { margin: 0 0 10px; }
+
+/* Run diagnostics (decision 123): the findings, easiest first. */
+.ts-diag { display: grid; gap: 6px; margin: 0 0 10px; }
+.ts-diag h3 { margin: 4px 0 0; font-size: 15px; }
+.ts-finds { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.ts-find { display: grid; gap: 2px; }

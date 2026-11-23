@@ -61,7 +61,7 @@ const Trouble = (() => {
     causeLoading = true;
     try { causeStates = await App.api("/api/causes"); } catch (e) { causeStates = { ok: false, error: String(e.message || e) }; }
     causeLoading = false;
-    if (homeView === "symptoms" && !current && $(".ts-entry", root)) paintList();
+    if (homeView === "symptoms" && !current && $(".ts-entry", root)) repaintKeepingFocus();
   }
   function lintStrip() {
     if (!causeStates) return `<p class="hint">Checking the files…</p>`;
@@ -81,6 +81,40 @@ const Trouble = (() => {
 
   // "What is the robot doing?": a branch for each kind of trouble; one with several problems lists
   // them to choose from. The grouped list below it still has every problem.
+  // Run diagnostics (decision 123): the tool checks everything it can see at once (the network
+  // check afresh, the robot's files, the robot's own live checks) and lists what looks wrong, each
+  // finding opening the problems it shows up in at the check that failed. Kept until run again.
+  let diag = null, diagBusy = false;
+  const SOURCE = { files: "in the robot's files", robot: "the robot, live", network: "the network check" };
+  async function runDiagnostics() {
+    diagBusy = true;
+    paintList();
+    try { diag = await App.api("/api/diagnostics", {}); } catch (e) { diag = { ok: false, error: String(e.message || e) }; }
+    diagBusy = false;
+    causeStates = null;   // the files strip reads them again too
+    if (homeView === "symptoms" && !current) {
+      paintList();
+      const h = $("#ts-diag-h", root);
+      if (h) h.focus();
+    }
+  }
+  function diagHtml() {
+    const btn = `<button class="btn primary" id="ts-diag-run" data-tip="trouble.diag"${diagBusy ? " disabled" : ""}>${diagBusy ? "Checking…" : diag ? "Run diagnostics again" : "Run diagnostics"}</button>`;
+    if (diagBusy) return `<div class="ts-diag"><div class="row">${btn}<span class="hint" role="status">Checking the network, the robot's files and the robot's own checks: about 15 seconds.</span></div></div>`;
+    if (!diag) return `<div class="ts-diag"><div class="row">${btn}<span class="hint">The tool checks everything it can see and suggests what might be wrong.</span></div></div>`;
+    if (!diag.ok) return `<div class="ts-diag"><div class="row">${btn}</div><div class="callout warn">${esc(diag.error || "Couldn't run them.")}</div></div>`;
+    const F = diag.findings || [];
+    return `<div class="ts-diag"><div class="row">${btn}<span class="small muted">At ${esc(diag.when)}${diag.connected ? ", with the robot" : ", no robot connected: the files and this laptop only"}.</span></div>
+      <h3 id="ts-diag-h" tabindex="-1">${F.length ? `What might be wrong: ${F.length} finding${F.length === 1 ? "" : "s"}, easiest first` : "Nothing the tool can see looks wrong."}</h3>
+      ${F.length ? `<ol class="ts-finds">${F.map(f => `<li class="ts-find">
+          <div>${Verdict.html(f.state, esc(f.evidence.join("; ")))} <span class="small muted">${esc(SOURCE[f.source] || "")} · tier ${f.tier}</span></div>
+          ${f.cause ? `<div class="small">${esc(f.cause)}</div>` : ""}
+          ${f.fix ? `<div class="small"><b>Fix:</b> ${esc(f.fix)}</div>` : ""}
+          ${f.problems.length ? `<div class="small">Shows up as: ${f.problems.map(p => `<button class="linkbtn" data-open="${esc(p.id)}" data-tip="trouble.diag-open" data-quiet>${esc(p.title)}</button>`).join(" · ")}</div>` : ""}
+        </li>`).join("")}</ol>` : ""}
+      <p class="small muted">It can't see a loose plug, a wire in the wrong terminal or a slipping pulley: those are the checks a person answers in each problem.${diag.connected ? "" : " Connect to the robot for its own checks too."}</p></div>`;
+  }
+
   function entryHtml() {
     if (!entry.length) return "";
     const title = id => (symptoms.find(x => x.id === id) || {});
@@ -88,6 +122,7 @@ const Trouble = (() => {
     if (!causeStates && !causeLoading) loadCauses();
     return `<div class="panel ts-entry"><h3 data-tip="trouble.entry">Start here</h3>
       <div class="ts-files">${lintStrip()}</div>
+      ${diagHtml()}
       <div class="ts-branches">${entry.map(b => `<button class="ts-branch${b.key === openBranch ? " on" : ""}" data-branch="${esc(b.key)}"
           aria-expanded="${b.symptoms.length > 1 ? b.key === openBranch : "false"}"><span class="t">${esc(b.label)}</span><span class="d">${esc(b.looks_like)}</span></button>`).join("")}</div>
       ${br ? `<div class="symptoms ts-branch-list">${br.symptoms.map(id => { const x = title(id); return `<button class="symptom" data-id="${esc(id)}" data-tip="trouble.sym.${esc(id)}" data-quiet>
@@ -125,6 +160,8 @@ const Trouble = (() => {
     $$("[data-by]", root).forEach(b => b.onclick = () => { groupBy = b.dataset.by; cat = "all"; saveGroups(); paintList(); });
     $$("[data-cat]", root).forEach(b => b.onclick = () => { cat = b.dataset.cat; saveGroups(); paintList(); });
     $("#tr-net", root).onclick = () => App.checkNetworks();
+    const run = $("#ts-diag-run", root);
+    if (run) run.onclick = runDiagnostics;
     const again = $("#tr-lint-again", root);
     if (again) again.onclick = () => { causeStates = null; paintList(); };
     $$("[data-home]", root).forEach(b => b.onclick = () => {

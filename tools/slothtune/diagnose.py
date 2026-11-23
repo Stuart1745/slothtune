@@ -1794,6 +1794,68 @@ SETTLED_BY_CONFIG = {
 }
 
 
+def sweep(lint_findings=(), monitor_flags=(), net=None):
+    """Every problem at once (Run diagnostics, decision 123): what the robot's files, its live checks
+    and the network check show, as findings a student can act on.
+
+    A finding is one piece of evidence (a lint title, a live flag's sentence, a failed network check)
+    with the problems it shows up in, the check that failed in each (so the page opens the problem
+    there), and the cause and fix of the easiest such check. One inverted drive shows up in several
+    problems; it is one finding. Evidence no check asks about still counts. Easiest tier first, then
+    the finding that explains the most problems.
+    """
+    lint_said = {f.get("title") or f["id"]: f for f in lint_findings}
+    flag_said = {" ".join(x for x in (f.get("module"), f.get("text") or f["rule"]) if x): f for f in monitor_flags}
+    net_bad = {x.get("title"): x for x in (net or {}).get("checks") or [] if x.get("level") == "fail"}
+
+    def source(evidence):
+        if any(e in flag_said for e in evidence):
+            return "robot"
+        if any(e in net_bad for e in evidence):
+            return "network"
+        return "files"
+
+    def state(evidence):
+        if any(e in flag_said or e in net_bad for e in evidence):
+            return "bad"
+        return "bad" if any((lint_said.get(e) or {}).get("level") == "error" for e in evidence) else "warn"
+
+    groups = {}
+    for s in SYMPTOMS:
+        ev = evaluate(s["id"], lint_findings, monitor_flags, net)
+        i = ev.get("first_failing")
+        if i is None:
+            continue
+        c = ev["checks"][i]
+        key = tuple(c.get("evidence") or ())
+        g = groups.get(key)
+        if g is None or c.get("tier", 1) < g["tier"]:
+            g = groups[key] = dict(g or {"problems": []}, evidence=list(key), tier=c.get("tier", 1),
+                                   short=c.get("short"), cause=c["if_no"], fix=c["fix"], where=c["where"])
+        g["problems"].append({"id": s["id"], "title": s["title"], "check": i, "short": c.get("short")})
+    covered = {e for k in groups for e in k}
+    for title, f in lint_said.items():
+        if f.get("level") in ("error", "warn") and title not in covered:
+            groups[(title,)] = {"evidence": [title], "tier": 1, "short": None, "cause": f.get("why", ""),
+                                "fix": "", "where": LAPTOP, "problems": []}
+    for said, f in flag_said.items():
+        if said not in covered:
+            sym = f.get("symptom")
+            groups[(said,)] = {"evidence": [said], "tier": 1, "short": None, "cause": f.get("detail") or "",
+                               "fix": "", "where": DISABLED,
+                               "problems": [{"id": sym, "title": BY_ID[sym]["title"], "check": None, "short": None}]
+                               if sym in BY_ID else []}
+    for title, x in net_bad.items():
+        if title not in covered:
+            groups[(title,)] = {"evidence": [title], "tier": 1, "short": None, "cause": x.get("why", ""),
+                                "fix": "", "where": LAPTOP, "problems": []}
+    out = []
+    for g in groups.values():
+        out.append(dict(g, source=source(g["evidence"]), state=state(g["evidence"])))
+    out.sort(key=lambda g: (g["tier"], g["state"] != "bad", -len(g["problems"])))
+    return out
+
+
 def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None):
     """Pre-answers what the evidence settles.
 

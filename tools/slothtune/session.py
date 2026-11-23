@@ -629,15 +629,15 @@ def c_diagnose(ctx):
         for _ in range(40):
             flags = mon.update(lk.live(), info["modules"], lk.environment()["active"])
             time.sleep(0.05)
-    hits = []
-    for s in diagnose.SYMPTOMS:
-        ev = diagnose.evaluate(s["id"], lint, flags)
-        if ev.get("first_failing") is not None:
-            c = ev["checks"][ev["first_failing"]]
-            hits.append(f"{s['title']}: {c['q']} -> {c['fix']}")
+    # The same sweep as Troubleshoot's Run diagnostics: one line per piece of evidence, with the
+    # problems it shows up in and its fix, easiest first.
+    found = diagnose.sweep(lint, flags)
+    hits = [f"{'; '.join(f['evidence'])} (tier {f['tier']})"
+            + (f": shows up as {', '.join(p['title'] for p in f['problems'])}" if f["problems"] else "")
+            + (f" -> {f['fix']}" if f["fix"] else "") for f in found]
     return _r("warn" if hits else "pass",
-              f"The troubleshooter, on this robot as it is now: {len(hits)} of {len(diagnose.SYMPTOMS)} symptoms"
-              " have evidence", hits)
+              f"The troubleshooter, on this robot as it is now: {len(found)} finding{'' if len(found) == 1 else 's'}",
+              hits)
 
 
 STEPS = (

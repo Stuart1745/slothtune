@@ -2129,6 +2129,20 @@ def api_causes(_):
     return {"ok": True, "causes": diagnose.cause_states(lint), "deployed": diagnose.deployed_state(files, motors)}
 
 
+def api_diagnostics(body=None):
+    """Run diagnostics (decision 123): the network check afresh, the robot's files, and what the
+    robot's own live checks flag now, swept across every problem (diagnose.sweep). About 15 s, the
+    network check's time; without a robot it still reads the files and this laptop."""
+    net = api_netcheck({}) if not (body or {}).get("skip_net") else S.netcheck_last
+    lint = yagslcfg.lint(S.project) if S.project else []
+    connected = bool(S.link and S.link.is_connected())
+    flags = list(S.flags) if connected else []
+    findings = diagnose.sweep(lint, flags, net)
+    return {"ok": True, "findings": findings, "connected": connected,
+            "net_error": (net or {}).get("error"), "project": S.project.name if S.project else None,
+            "when": time.strftime("%I:%M %p").lstrip("0")}
+
+
 def api_diagnose(sid):
     lint = yagslcfg.lint(S.project) if S.project else []
     return diagnose.evaluate(sid, lint, S.flags, S.netcheck_last)
@@ -2315,7 +2329,8 @@ POST = {"/api/project": api_set_project, "/api/connect": api_connect, "/api/netc
         "/api/parts/start": api_part_start, "/api/parts/mark": api_part_mark, "/api/parts/stop": api_part_stop,
         "/api/bringup/draft": api_bringup_draft,
         "/api/installers/check": api_installers_check, "/api/installers/make": api_installers_make,
-        "/api/installers/stop": api_installers_stop, "/api/installers/show": api_installers_show}
+        "/api/installers/stop": api_installers_stop, "/api/installers/show": api_installers_show,
+        "/api/diagnostics": api_diagnostics}
 
 
 class Handler(BaseHTTPRequestHandler):
