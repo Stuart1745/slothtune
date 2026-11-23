@@ -16,7 +16,29 @@ from . import diagnose, monitor, wiring
 PREFIXES = ("/DriverStation/", "/SystemStats/", "/PowerDistribution/", "/RealOutputs/Motors/",
             "/RealOutputs/LoggedRobot/FullCycleMS", "/RealOutputs/SlothTune/Test",
             "/RealOutputs/SlothTune/Battery", "/RealOutputs/SlothTune/Watch/",
-            "/RealOutputs/SlothTune/Gains/", "/RealMetadata/")
+            "/RealOutputs/SlothTune/Gains/", "/RealMetadata/",
+            # The drive as the robot saw it (decision 126): wheel states, pose and heading, and the
+            # loop's own clock, so a log can be replayed through the monitor and tuned from.
+            "/RealOutputs/SwerveStates/", "/RealOutputs/Odometry/", "/RealOutputs/Drive/", "/Timestamp")
+# Every struct the robot logged as its own output is read, whatever its name. A replayed log's
+# ReplayOutputs are what the laptop's copy of the code computed, not what the robot did: never read.
+STRUCT_PREFIX = "/RealOutputs/"
+REPLAY_PREFIX = "/ReplayOutputs/"
+MEASURED, SETPOINTS = "/RealOutputs/SwerveStates/Measured", "/RealOutputs/SwerveStates/Setpoints"
+POSE = "/RealOutputs/Odometry/Robot"
+
+
+class Series(dict):
+    """``{key: [(seconds, value), ...]}``, and what the log said about itself: ``replayed`` (it has
+    ReplayOutputs, so it came out of AdvantageKit's replay), ``simulated`` (a simulator wrote it),
+    ``undecoded`` (struct entries with no schema, by type)."""
+
+    replayed = False
+    simulated = False
+
+    def __init__(self, *a, **kw):
+        super().__init__(*a, **kw)
+        self.undecoded = {}
 GAINS = "/RealOutputs/SlothTune/Gains/"
 PDH_FAULT_BITS = {24: "brownout", 25: "CAN warning", 26: "hardware fault"}
 PDH_STICKY_BITS = {24: "brownout", 25: "CAN warning", 26: "CAN bus-off", 27: "hardware fault",
@@ -26,19 +48,32 @@ OVERRUN_MS = 25.0
 
 
 def read(path):
-    """``{key: [(seconds, value), ...]}`` for the keys the summary reads."""
+    """``{key: [(seconds, value), ...]}`` for the keys the summary reads (a :class:`Series`).
+
+    Structs (``struct:Pose2d``, ``struct:SwerveModuleState[]``...) come out as dicts and lists of
+    dicts (:mod:`structs`), decoded by the schemas the log carries; WPILib's own geometry decodes
+    even before its schema record."""
     from wpiutil.log import DataLogReader
+
+    from . import structs
 
     reader = DataLogReader(path)
     if not reader.isValid():
         raise ValueError(f"{path} is not a WPILOG file")
-    starts, out = {}, {}
+    starts, out = {}, Series()
+    schemas = structs.registry()
     getters = {"boolean": "getBoolean", "int64": "getInteger", "double": "getDouble", "float": "getFloat",
                "string": "getString", "double[]": "getDoubleArray"}
     for rec in reader:
         if rec.isStart():
             d = rec.getStartData()
-            if d.name.startswith(PREFIXES) and d.type in getters:
+            if d.name.startswith(REPLAY_PREFIX):
+                out.replayed = True
+            elif d.type == "structschema":
+                starts[d.entry] = (d.name, "schema")
+            elif d.type.startswith(structs.SCHEMA_PREFIX) and d.name.startswith(STRUCT_PREFIX):
+                starts[d.entry] = (d.name, d.type)
+            elif d.name.startswith(PREFIXES) and d.type in getters:
                 starts[d.entry] = (d.name, getters[d.type])
             continue
         if rec.isControl():
@@ -47,13 +82,59 @@ def read(path):
         if not e:
             continue
         try:
-            v = getattr(rec, e[1])()
+            if e[1] == "schema":
+                schemas.add_entry(e[0], rec.getRaw())
+                continue
+            if e[1].startswith(structs.SCHEMA_PREFIX):
+                try:
+                    v = schemas.decode(e[1], rec.getRaw())
+                except structs.SchemaError:
+                    out.undecoded[e[1]] = out.undecoded.get(e[1], 0) + 1
+                    continue
+            else:
+                v = getattr(rec, e[1])()
         except Exception:  # noqa: BLE001 - a malformed record is skipped, not fatal
             continue
-        if isinstance(v, (list, tuple)) or e[1] == "getDoubleArray":
+        if isinstance(v, tuple) or e[1] == "getDoubleArray":
             v = list(v)
         out.setdefault(e[0], []).append((rec.getTimestamp() / 1e6, v))
+    out.simulated = is_simulated(out)
     return out
+
+
+def is_simulated(series):
+    """Whether a simulator wrote the log: Sloth Tune's robot library says so where it logs
+    (RealMetadata/LogDestination), and AdvantageKit's own metadata does on newer versions."""
+    for key in ("/RealMetadata/LogDestination", "/RealMetadata/RuntimeType"):
+        for _, v in series.get(key) or []:
+            if isinstance(v, str) and "simulat" in v.lower():
+                return True
+    return False
+
+
+def wheel_states(series, key=MEASURED):
+    """``[(t, [(speed m/s, angle deg), ...]), ...]``: a logged SwerveModuleState[] per loop."""
+    import math
+
+    out = []
+    for t, states in series.get(key) or []:
+        if isinstance(states, list):
+            out.append((t, [(s["speed"], math.degrees(s["angle"]["value"])) for s in states]))
+    return out
+
+
+def driving(series):
+    """How the robot drove: top wheel speed (m/s) and the distance its odometry covered (m), or
+    None for a log without them."""
+    import math
+
+    top = max((abs(sp) for _, row in wheel_states(series) for sp, _ in row), default=None)
+    pts = [(p["translation"]["x"], p["translation"]["y"]) for _, p in series.get(POSE) or []
+           if isinstance(p, dict)]
+    dist = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(pts, pts[1:])) if len(pts) > 1 else None
+    if top is None and dist is None:
+        return None
+    return {"top_speed_mps": top, "distance_m": dist}
 
 
 def _value_at(series, t):
@@ -357,9 +438,33 @@ def summarize(series, wiring_map=None):
         findings.append({"level": "info", "title": "Nobody picked which battery was in",
                          "why": "Pick it on the dashboard (Battery) after each swap, so this log counts "
                                 "toward that battery's history.", "learn": "battery"})
+    findings.extend(log_notes(series))
     return {"info": info, "duration_s": end, "phases": ph, "battery_min": min(batt) if batt else None,
             "loop_overruns": len(over), "events": events, "findings": findings, "summary": summary,
-            "battery": bat["battery"]}
+            "battery": bat["battery"], "driving": driving(series),
+            "simulated": bool(getattr(series, "simulated", False)),
+            "replayed": bool(getattr(series, "replayed", False))}
+
+
+def log_notes(series):
+    """What kind of log this is, where that changes what its numbers mean."""
+    out = []
+    if getattr(series, "simulated", False):
+        out.append({"level": "info", "title": "A simulator wrote this log",
+                    "why": "Its motors, battery and CAN bus are the simulator's, not a robot's: a clean "
+                           "summary says nothing about the real wiring, and the drive's voltages are not "
+                           "the SPARKs' (the simulated drive bypasses them), so it can't tune the drive."})
+    if getattr(series, "replayed", False):
+        out.append({"level": "info", "title": "A replayed log: read for what the robot did",
+                    "why": "AdvantageKit's replay added ReplayOutputs, what this laptop's copy of the code "
+                           "worked out afterwards. They are left out: this summary is the robot's own "
+                           "outputs (RealOutputs) from the match."})
+    skipped = getattr(series, "undecoded", None) or {}
+    if skipped:
+        out.append({"level": "info", "title": f"{sum(skipped.values())} logged values had no description to read them by",
+                    "why": "The log has no schema for " + ", ".join(sorted(k.split(":", 1)[-1] for k in skipped))
+                           + ". The rest of the log is read."})
+    return out
 
 
 def summarize_file(path, wiring_map=None):

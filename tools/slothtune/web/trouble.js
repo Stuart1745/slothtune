@@ -86,11 +86,12 @@ const Trouble = (() => {
   // check afresh, the robot's files, the robot's own live checks) and lists what looks wrong, each
   // finding opening the problems it shows up in at the check that failed. Kept until run again.
   let diag = null, diagBusy = false;
-  const SOURCE = { files: "in the robot's files", robot: "the robot, live", network: "the network check" };
-  async function runDiagnostics() {
+  const SOURCE = { files: "in the robot's files", robot: "the robot, live", network: "the network check", log: "the match log" };
+  async function runDiagnostics(file) {
     diagBusy = true;
     paintList();
-    try { diag = await App.api("/api/diagnostics", {}); } catch (e) { diag = { ok: false, error: String(e.message || e) }; }
+    try { diag = await (typeof file === "string" ? App.api("/api/diagnostics/log", { file }) : App.api("/api/diagnostics", {})); }
+    catch (e) { diag = { ok: false, error: String(e.message || e) }; }
     diagBusy = false;
     causeStates = null;   // the files strip reads them again too
     if (homeView === "symptoms" && !current) {
@@ -99,18 +100,47 @@ const Trouble = (() => {
       if (h) h.focus();
     }
   }
+  // Run diagnostics on a match log (decision 126): the log replayed through the same live checks.
+  async function pickLog() {
+    let folder = "";
+    try { folder = localStorage.getItem("slothtune.logfolder") || ""; } catch (e) { /* storage blocked */ }
+    App.modal(`<h2>Run diagnostics on a match log</h2>
+      <p>The log is played back through the robot's live checks, loop by loop, with the robot's files. Use it after a match, when the robot isn't here.</p>
+      <div class="row"><label class="row small" data-tip="runs.folder">Log folder <input id="tl-folder" value="${esc(folder)}" placeholder="USB stick or AdvantageScope downloads"></label>
+        <button class="btn" id="tl-go" data-tip="runs.list">List logs</button></div>
+      <div id="tl-list" class="ts-loglist"></div>
+      <div class="row"><button class="btn" id="tl-cancel">Cancel</button></div>`, box => {
+      $("#tl-cancel", box).onclick = () => App.closeModal();
+      const list = async () => {
+        const f = $("#tl-folder", box).value;
+        try { localStorage.setItem("slothtune.logfolder", f); } catch (e) { /* storage blocked */ }
+        const r = await App.api("/api/logs?folder=" + encodeURIComponent(f));
+        const out = $("#tl-list", box);
+        if (!r.ok) { out.innerHTML = `<p class="hint">${esc(r.error)}</p>`; return; }
+        out.innerHTML = r.files.length ? r.files.slice(0, 12).map(x => `<button class="linkbtn" data-file="${esc(x.path)}" data-tip="trouble.diag-log-file" data-quiet>${esc(x.name)}</button>
+          <span class="small muted">${new Date(x.mtime * 1000).toLocaleString()}</span>`).join("<br>") : `<p class="hint">No .wpilog files in that folder.</p>`;
+        $$("[data-file]", out).forEach(b => b.onclick = () => { App.closeModal(); runDiagnostics(b.dataset.file); });
+      };
+      $("#tl-go", box).onclick = list;
+      if (folder) list();
+    });
+  }
   function diagHtml() {
-    const btn = `<button class="btn primary" id="ts-diag-run" data-tip="trouble.diag"${diagBusy ? " disabled" : ""}>${diagBusy ? "Checking…" : diag ? "Run diagnostics again" : "Run diagnostics"}</button>`;
-    if (diagBusy) return `<div class="ts-diag"><div class="row">${btn}<span class="hint" role="status">Checking the network, the robot's files and the robot's own checks: about 15 seconds.</span></div></div>`;
+    const btn = `<button class="btn primary" id="ts-diag-run" data-tip="trouble.diag"${diagBusy ? " disabled" : ""}>${diagBusy ? "Checking…" : diag && !diag.log ? "Run diagnostics again" : "Run diagnostics"}</button>
+      <button class="btn" id="ts-diag-log" data-tip="trouble.diag-log"${diagBusy ? " disabled" : ""}>From a log…</button>`;
+    if (diagBusy) return `<div class="ts-diag"><div class="row">${btn}<span class="hint" role="status">Checking: the network check takes about 15 seconds; a log, a few.</span></div></div>`;
     if (!diag) return `<div class="ts-diag"><div class="row">${btn}<span class="hint">The tool checks everything it can see and suggests what might be wrong.</span></div></div>`;
     if (!diag.ok) return `<div class="ts-diag"><div class="row">${btn}</div><div class="callout warn">${esc(diag.error || "Couldn't run them.")}</div></div>`;
     const F = diag.findings || [];
     const netFailed = diag.net_error ? `<div class="callout warn">The network check didn't finish: ${esc(diag.net_error)}. Its faults aren't in this list; Check the networks runs it again.</div>` : "";
-    return `<div class="ts-diag"><div class="row">${btn}<span class="small muted">At ${esc(diag.when)}${diag.connected ? ", with the robot" : ", no robot connected: the files and this laptop only"}.</span></div>
+    const L = diag.log;
+    const when = L ? `${esc(L.name)}: ${esc(L.about)}${L.simulated ? " A simulator wrote it: its motors aren't real ones." : ""}`
+      : `At ${esc(diag.when)}${diag.connected ? ", with the robot" : ", no robot connected: the files and this laptop only"}.`;
+    return `<div class="ts-diag"><div class="row">${btn}<span class="small muted">${when}</span></div>
       ${netFailed}
       <h3 id="ts-diag-h" tabindex="-1">${F.length ? `What might be wrong: ${F.length} finding${F.length === 1 ? "" : "s"}, easiest first` : "Nothing the tool can see looks wrong."}</h3>
       ${F.length ? `<ol class="ts-finds">${F.map(f => `<li class="ts-find">
-          <div>${Verdict.html(f.state, esc(f.evidence.join("; ")))} <span class="small muted">${esc(SOURCE[f.source] || "")} · tier ${f.tier}</span></div>
+          <div>${Verdict.html(f.state, esc(f.evidence.join("; ")))} <span class="small muted">${esc(SOURCE[f.source] || "")}${f.at_s != null ? `, from ${fmt(f.at_s, 1)} s` : ""} · tier ${f.tier}</span></div>
           ${f.cause ? `<div class="small">${esc(f.cause)}</div>` : ""}
           ${f.fix ? `<div class="small"><b>Fix:</b> ${esc(f.fix)}</div>` : ""}
           ${f.problems.length ? `<div class="small">Shows up as: ${f.problems.map(p => `<button class="linkbtn" data-open="${esc(p.id)}" data-tip="trouble.diag-open" data-quiet>${esc(p.title)}</button>`).join(" · ")}</div>` : ""}
@@ -164,7 +194,9 @@ const Trouble = (() => {
     $$("[data-cat]", root).forEach(b => b.onclick = () => { cat = b.dataset.cat; saveGroups(); paintList(); });
     $("#tr-net", root).onclick = () => App.checkNetworks();
     const run = $("#ts-diag-run", root);
-    if (run) run.onclick = runDiagnostics;
+    if (run) run.onclick = () => runDiagnostics();
+    const fromLog = $("#ts-diag-log", root);
+    if (fromLog) fromLog.onclick = pickLog;
     const again = $("#tr-lint-again", root);
     if (again) again.onclick = () => { causeStates = null; paintList(); };
     $$("[data-home]", root).forEach(b => b.onclick = () => {

@@ -2356,6 +2356,29 @@ POST = {"/api/project": api_set_project, "/api/connect": api_connect, "/api/netc
         "/api/diagnostics": api_diagnostics}
 
 
+# ---------------------------------------------------------------------- a match log (126, 127)
+def api_diagnostics_log(body=None):
+    """Run diagnostics on a match log (decision 126): the robot's files, and every live check the
+    log raises when replayed through the monitor, with the robot's own logged checks. No network
+    check: a log can't say how this laptop reaches the robot."""
+    from . import logreplay
+    path = str((body or {}).get("file") or "")
+    try:
+        series = _log_series(path)
+    except (ValueError, OSError) as e:
+        return {"ok": False, "error": str(e)}
+    lint = yagslcfg.lint(S.project) if S.project else []
+    names = S.project.module_names() if S.project else None
+    rep = logreplay.diagnostics(series, lint, names, S.limits()["drive"])
+    return {"ok": True, "findings": rep["findings"], "connected": False, "net_error": None,
+            "project": S.project.name if S.project else None, "when": time.strftime("%I:%M %p").lstrip("0"),
+            "log": {"file": path, "name": os.path.basename(path), "about": logreplay.describe(rep),
+                    "simulated": rep["simulated"], "replayed": rep["replayed"], "flags": len(rep["flags"])}}
+
+
+POST["/api/diagnostics/log"] = api_diagnostics_log
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *a):  # keep the console readable
         pass

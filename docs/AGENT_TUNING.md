@@ -112,10 +112,11 @@ person and a `code` (below). Exit codes: 0 done, 1 a test stopped part-way, 2 re
 | `watch [--seconds 30]` | Prints problems as the robot's monitor spots them (a dropout, a hot motor, a brownout) while people drive. |
 | `diagnose [symptom]` | The troubleshooter: one problem's checks, pre-answered from the files. |
 | `diagnose --all --project P` | Every problem at once from the robot's files: one finding per piece of evidence, the problems it shows up in and its fix, easiest first; exits 1 when one is wrong (not just check-it). The GUI's Run diagnostics adds the robot's live checks and the network check. |
+| `diagnose --all --project P --log F` | The same, plus a match log (.wpilog) played back through the live checks loop by loop, with the robot's own logged checks: each finding from the log says when it began. A simulator's log says so. |
 | `installers [--list] [--year Y] [--out F]` | One zip of the season's offline installers and the robots' vendor libraries, for a laptop with no internet; `--list` only says what it would hold. About 5 GB: ask a person first. |
 | `motors` | Heat, stalls and failures for every watched motor. With `--project`, also what each motor and controller is, and any fix as an `edits` list: each edit is one `config --file --path --value`, shown to a person before `--yes`. |
 | `practice steer|drive ...` / `rehearse steer|drive ...` | One run, or the whole advice loop, on the simulated practice pod. Its JSON carries `"practice": true`: never save gains from it. |
-| `logsummary <file.wpilog> --project P` | What went wrong in a match log, and where to look. |
+| `logsummary <file.wpilog> --project P` | What went wrong in a match log, and where to look. It also reads the log's structs (SwerveStates, Odometry, any the robot logged with a schema), says when a simulator wrote it, and leaves out a replayed log's ReplayOutputs. |
 | `pdhports <run or .wpilog> --project P` | Which PDH port feeds each motor. |
 | `design --project P [--draft \| --csv FILE] [--yes]` | The robot's design file (`src/main/deploy/design/devices.json`): what doesn't add up in it, and where the code disagrees with it (CAN IDs, MAX vs Flex, followers, inversion, ports). `--draft` drafts one from the code, `--csv` imports the design team's spreadsheet; `--yes` writes it only when none exists, with a person's OK. Exits 1 on an error. |
 

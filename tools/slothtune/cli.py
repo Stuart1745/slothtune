@@ -807,19 +807,39 @@ def cmd_offsets(args, out):
 
 
 def cmd_diagnose(args, out):
+    if args.log and not args.all:
+        return out.done(out.fail("--log goes with --all: every problem at once, from that log", code="USAGE"))
     if args.all:
         # Every problem at once from the robot's files (Troubleshoot's Run diagnostics also has the
-        # robot's live checks and the network check).
+        # robot's live checks and the network check); with --log, also what a match log shows.
         if not args.project:
             # With no robot named it would read no files and say nothing looks wrong.
             return out.done(out.fail("Which robot? --project, one of: "
                                      + ", ".join(os.path.basename(d) for d in project_dirs()), code="NO_PROJECT"))
-        found = diagnose.sweep(yagslcfg.lint(resolve_project(args.project)), [])
-        out.put(findings=found)
-        out.say(f"{len(found)} finding{'' if len(found) == 1 else 's'} in the files, easiest first:" if found
-                else "Nothing in the files looks wrong. Troubleshoot's Run diagnostics also checks the robot live.")
+        project = resolve_project(args.project)
+        lint = yagslcfg.lint(project)
+        if args.log:
+            from . import logreplay
+            try:
+                series = logsummary.read(args.log)
+            except (ValueError, OSError) as e:
+                return out.done(out.fail(f"Can't read {args.log}: {e}", code="BAD_LOG"))
+            limit = float(project.phys.get("currentLimit", {}).get("drive", 40))
+            rep = logreplay.diagnostics(series, lint, project.module_names(), limit)
+            found = rep["findings"]
+            out.put(findings=_clean(found), log={"file": args.log, "about": logreplay.describe(rep),
+                                                 "simulated": rep["simulated"], "flags": _clean(rep["flags"])})
+            out.say(logreplay.describe(rep))
+        else:
+            found = diagnose.sweep(lint, [])
+            out.put(findings=found)
+        where = "in the files and the log" if args.log else "in the files"
+        out.say(f"{len(found)} finding{'' if len(found) == 1 else 's'} {where}, easiest first:" if found
+                else f"Nothing {where} looks wrong."
+                + ("" if args.log else " Troubleshoot's Run diagnostics also checks the robot live."))
         for f in found:
-            out.say(f"\n [{f['state']}] tier {f['tier']}: {'; '.join(f['evidence'])}")
+            at = f" (from {f['at_s']:.1f} s into the log)" if f.get("at_s") is not None else ""
+            out.say(f"\n [{f['state']}] tier {f['tier']}: {'; '.join(f['evidence'])}{at}")
             if f["problems"]:
                 out.say(f"    shows up as: {', '.join(p['title'] for p in f['problems'])}")
             if f["fix"]:
@@ -1408,6 +1428,7 @@ def build_parser():
     s = sub.add_parser("diagnose", help="the troubleshooter")
     s.add_argument("symptom", nargs="?")
     s.add_argument("--all", action="store_true", help="every problem at once: what the robot's files show (needs --project)")
+    s.add_argument("--log", help="with --all: also replay this match log (.wpilog) through the live checks")
     s.set_defaults(fn=cmd_diagnose)
 
     s = sub.add_parser("watch", help="print problems as the monitor spots them")

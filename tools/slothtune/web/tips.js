@@ -887,6 +887,8 @@ const TIPS = {
   "trouble.diag": ["Checks everything the tool can see at once, the network, the robot's files and its own live checks, and lists what might be wrong.",
     "About 15 seconds. Each finding opens the problems it shows up in, at the check that failed. A person still checks what the tool can't see.", null],
   "trouble.diag-open": ["Opens this problem at the check the finding failed.", "Its earlier checks stay open to answer too.", null],
+  "trouble.diag-log": ["Runs the same diagnostics on a match log: the robot's live checks, played back loop by loop.", "For after a match, when the robot isn't here; each finding says when in the log it began.", null],
+  "trouble.diag-log-file": ["Runs diagnostics on this log.", "It takes a few seconds; the findings replace the list.", null],
   "trouble.entry": ["Pick what the robot is doing; each opens its checks, easiest first.", "A branch with several problems lists them; the full list is below.", null],
   "trouble.reopen": ["Opens this check again: it and every check after it are asked again.", "For when an answer was wrong, or something changed since.", null],
   "trouble.robot": ["The robot itself, live, for this check: start the hand test here, or set the wheels straight and read each corner.",
