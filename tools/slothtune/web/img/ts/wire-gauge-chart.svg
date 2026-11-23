@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" class="ts-art ts-wire-gauge-chart" role="img">
+<title>Smallest wire for each breaker</title>
+<desc>Still. A chart from the 2026 Game Manual, R622 (Table 8-4): each row is a wire drawn at its relative thickness with a stripped copper end, its gauge on the left and what it may be used on at the right. 6 AWG: battery, 120 A main breaker and PDH. 12 AWG: 31-40 A breaker, the SPARK channels (ringed in teal). 14 AWG: 21-30 A breaker. 18 AWG: 6-20 A breaker or 11-20 A fuse, and the radio with PoE passthrough. 22 AWG: up to 10 A fuse or 5 A breaker. 24 AWG: up to 2 A fuse. 28 AWG: signal and CAN, drawn as a yellow and green twisted pair. Wire thinner than its row is wrong. Footer: power wire colors from R624: red, yellow, white, brown or black-with-stripe positive; black or blue negative.</desc>
+<style>
+.ts-wire-gauge-chart .paper { fill: var(--paper, #fff); }
+.ts-wire-gauge-chart .here { fill: none; stroke: var(--paper-here, #0b6e7a); stroke-width: 4; }
+.ts-wire-gauge-chart .bad-t { fill: var(--paper-bad, #c62828); }
+.ts-wire-gauge-chart .copper { fill: #b87333; }
+.ts-wire-gauge-chart .wire-red { fill: #c62828; }
+.ts-wire-gauge-chart .can-h { stroke: #d4a800; }
+.ts-wire-gauge-chart .can-l { stroke: #2e7d32; }
+.ts-wire-gauge-chart .sig { fill: none; stroke-width: 3; stroke-linecap: round; }
+.ts-wire-gauge-chart text { font: 600 16px system-ui, "Segoe UI", Arial, sans-serif; fill: var(--paper-ink, #222); }
+.ts-wire-gauge-chart .title { font: 700 20px system-ui, "Segoe UI", Arial, sans-serif; }
+.ts-wire-gauge-chart .gauge { font-weight: 700; }
+</style>
+<rect class="paper" width="640" height="400" rx="8"/>
+<text class="title" x="16" y="34">Smallest wire by breaker: 2026 Game Manual R622</text>
+<text x="16" y="58">Use at least this gauge. Thinner wire on that breaker = <tspan class="bad-t">wrong</tspan></text>
+
+<!-- Look here: the SPARK channels -->
+<rect class="here" x="96" y="111" width="524" height="34" rx="10"/>
+
+<!-- 6 AWG -->
+<text class="gauge" x="16" y="96">6 AWG</text>
+<rect class="copper" x="250" y="81" width="36" height="18" rx="3"/>
+<rect class="wire-red" x="104" y="77" width="158" height="26" rx="13"/>
+<text x="300" y="96">battery, 120 A main, PDH</text>
+
+<!-- 12 AWG -->
+<text class="gauge" x="16" y="134">12 AWG</text>
+<rect class="copper" x="250" y="123.5" width="34" height="9" rx="2"/>
+<rect class="wire-red" x="104" y="120" width="158" height="16" rx="8"/>
+<text x="300" y="134">31-40 A breaker (SPARK channels)</text>
+
+<!-- 14 AWG -->
+<text class="gauge" x="16" y="168">14 AWG</text>
+<rect class="copper" x="250" y="158.5" width="34" height="7" rx="2"/>
+<rect class="wire-red" x="104" y="155" width="158" height="14" rx="7"/>
+<text x="300" y="168">21-30 A breaker</text>
+
+<!-- 18 AWG -->
+<text class="gauge" x="16" y="206">18 AWG</text>
+<rect class="copper" x="250" y="197.5" width="32" height="5" rx="1.5"/>
+<rect class="wire-red" x="104" y="194.5" width="158" height="11" rx="5.5"/>
+<text x="300" y="196">6-20 A breaker or 11-20 A fuse</text>
+<text x="300" y="216">radio with PoE passthrough</text>
+
+<!-- 22 AWG -->
+<text class="gauge" x="16" y="248">22 AWG</text>
+<rect class="copper" x="250" y="240.5" width="30" height="3" rx="1"/>
+<rect class="wire-red" x="104" y="238" width="158" height="8" rx="4"/>
+<text x="300" y="248">up to 10 A fuse or 5 A breaker</text>
+
+<!-- 24 AWG -->
+<text class="gauge" x="16" y="282">24 AWG</text>
+<rect class="copper" x="250" y="274.8" width="28" height="2.4" rx="1"/>
+<rect class="wire-red" x="104" y="272.5" width="158" height="7" rx="3.5"/>
+<text x="300" y="282">up to 2 A fuse</text>
+
+<!-- 28 AWG: twisted pair -->
+<text class="gauge" x="16" y="316">28 AWG</text>
+<path class="sig can-h" d="M104 310 q6 -7 12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0"/>
+<path class="sig can-l" d="M104 310 q6 7 12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0"/>
+<text x="300" y="316">signal and CAN</text>
+
+<!-- Footer: R624 colors -->
+<text x="16" y="354">Power: red, yellow, white, brown or black-with-stripe positive;</text>
+<text x="16" y="376">black or blue negative (R624)</text>
+</svg>

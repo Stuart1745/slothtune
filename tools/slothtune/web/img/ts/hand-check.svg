@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" class="ts-art ts-hand-check" role="img">
+<title>Hand check: drive distance sign</title>
+<desc>Animated, plays once. A MAXSwerve module seen from above, robot front at the top of the picture, bevel gear on the robot's left side of the wheel, wheel pointed straight ahead. A hand rolls the wheel so its top moves toward the robot's front: the tread marks slide upward. A readout labeled drive distance, ringed in teal, counts up from +0.0 to +2.4 in. Final frame: +2.4 in with a check mark and counts up = right. Inset, wrong: the same roll reads -2.4 in in red with an X: counts backwards, flip inverted.drive.</desc>
+<style>
+.ts-hand-check .paper { fill: var(--paper, #fff); }
+.ts-hand-check .line { fill: none; stroke: var(--paper-line, #7a7a7a); stroke-width: 2; }
+.ts-hand-check .part { fill: var(--paper, #fff); stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-hand-check .fillpart { fill: #d9dde1; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-hand-check .tire { fill: #4a4a4a; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-hand-check .stripe { fill: none; stroke: #e6e6e6; stroke-width: 3; }
+.ts-hand-check .here { fill: none; stroke: var(--paper-here, #0b6e7a); stroke-width: 4; }
+.ts-hand-check .ok { fill: none; stroke: var(--paper-ok, #2e7d32); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ts-hand-check .x-bad { fill: none; stroke: var(--paper-bad, #c62828); stroke-width: 3; stroke-linecap: round; }
+.ts-hand-check .bad-t { fill: var(--paper-bad, #c62828); }
+.ts-hand-check .ok-t { fill: var(--paper-ok, #2e7d32); }
+.ts-hand-check .arrow { fill: none; stroke: var(--paper-ink, #222); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ts-hand-check text { font: 600 16px system-ui, "Segoe UI", Arial, sans-serif; fill: var(--paper-ink, #222); }
+.ts-hand-check .title { font: 700 20px system-ui, "Segoe UI", Arial, sans-serif; }
+.ts-hand-check .num { font: 700 20px system-ui, "Segoe UI", Arial, sans-serif; }
+.ts-hand-check .m1 { animation: ts-hand-check-m1 .6s linear .2s 3 both; }
+@keyframes ts-hand-check-m1 { from { transform: translate(0, 24px); } to { transform: translate(0, 0); } }
+.ts-hand-check .c0, .ts-hand-check .c1, .ts-hand-check .c2 { opacity: 0; }
+.ts-hand-check .c0 { animation: ts-hand-check-show .8s linear 0s; }
+.ts-hand-check .c1 { animation: ts-hand-check-show .6s linear .8s; }
+.ts-hand-check .c2 { animation: ts-hand-check-show .6s linear 1.4s; }
+.ts-hand-check .c3 { animation: ts-hand-check-hide 2s linear 0s; }
+@keyframes ts-hand-check-show { from { opacity: 1; } to { opacity: 1; } }
+@keyframes ts-hand-check-hide { from { opacity: 0; } to { opacity: 0; } }
+.ts-hand-check .late { animation: ts-hand-check-late .4s ease-out 2.1s both; }
+@keyframes ts-hand-check-late { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ts-hand-check * { animation: none !important; } }
+</style>
+<rect class="paper" width="640" height="400" rx="8"/>
+<text class="title" x="16" y="34">Hand check: roll the wheel, read drive distance</text>
+
+<!-- Robot front -->
+<text x="48" y="70" text-anchor="middle">robot</text>
+<text x="48" y="90" text-anchor="middle">front</text>
+<path class="arrow" d="M48 172 L48 102 M38 114 L48 102 L58 114"/>
+
+<!-- MAXSwerve from above -->
+<rect class="line" x="112" y="104" width="176" height="176" rx="14"/>
+<circle class="line" cx="126" cy="118" r="4"/>
+<circle class="line" cx="274" cy="118" r="4"/>
+<circle class="line" cx="126" cy="266" r="4"/>
+<circle class="line" cx="274" cy="266" r="4"/>
+<rect class="tire" x="182" y="122" width="36" height="140" rx="8"/>
+<g class="m1">
+  <path class="stripe" d="M188 134 H212 M188 158 H212 M188 182 H212 M188 206 H212 M188 230 H212"/>
+</g>
+<path class="fillpart" d="M182 164 L182 220 L166 212 L166 172 Z"/>
+<path class="line" d="M166 180 H176 M166 188 H176 M166 196 H176 M166 204 H176"/>
+<line class="line" x1="104" y1="218" x2="164" y2="198"/>
+<text x="16" y="226">bevel gear</text>
+<text x="16" y="246">(left side)</text>
+<text x="200" y="304" text-anchor="middle">MAXSwerve, top view</text>
+
+<!-- Hand rolls the top toward the front -->
+<path class="arrow" d="M248 238 L248 150 M238 162 L248 150 L258 162"/>
+<text x="300" y="98">hand rolls the top</text>
+<text x="300" y="118">toward the front</text>
+
+<!-- Readout -->
+<rect class="part" x="300" y="170" width="190" height="74" rx="8"/>
+<text x="316" y="196">drive distance</text>
+<text class="num c0" x="316" y="230">+0.0 in</text>
+<text class="num c1" x="316" y="230">+0.8 in</text>
+<text class="num c2" x="316" y="230">+1.6 in</text>
+<text class="num ok-t c3" x="316" y="230">+2.4 in</text>
+<rect class="here" x="290" y="160" width="210" height="94" rx="12"/>
+<g class="late">
+  <path class="ok" d="M300 276 L305 282 L316 269"/>
+  <text class="ok-t" x="324" y="282">counts up = right</text>
+</g>
+
+<!-- Inset: wrong -->
+<rect class="line" x="296" y="300" width="324" height="76" rx="8"/>
+<text x="310" y="326">same roll:</text>
+<text class="num bad-t" x="310" y="360">-2.4 in</text>
+<path class="x-bad" d="M412 318 L424 330 M424 318 L412 330"/>
+<text class="bad-t" x="434" y="332">counts backwards:</text>
+<text class="bad-t" x="434" y="356">flip inverted.drive</text>
+</svg>

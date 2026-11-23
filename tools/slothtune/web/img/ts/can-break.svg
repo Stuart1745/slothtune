@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" class="ts-art ts-can-break" role="img">
+<title>CAN bus: a loose plug breaks the chain</title>
+<desc>A CAN daisy chain: roboRIO, SPARK 1, SPARK 2, SPARK 3, then the PDH with its TERM switch ON, joined by a yellow CAN High wire and a green CAN Low wire. A pulse dot leaves the roboRIO, runs along the chain and stops at a loose plug between SPARK 2 and SPARK 3; it runs three times and stops by 3 seconds. A teal ring marks the loose plug. SPARK 1 and SPARK 2 are heard; SPARK 3 and the PDH, past the break, are drawn dim and marked not heard. Below: a legend (yellow = CAN H, green = CAN L), the note "robot off: about 60 ohms across H and L", and two small plug pairs, wrong with a gap and right pushed together.</desc>
+<style>
+.ts-can-break .paper { fill: var(--paper, #fff); }
+.ts-can-break .frame { fill: none; stroke: var(--paper-line, #7a7a7a); stroke-width: 1.5; }
+.ts-can-break .fillpart { fill: #d9dde1; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-can-break .plug { fill: #f1f1ea; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-can-break .wire { fill: none; stroke-width: 5; stroke-linecap: butt; }
+.ts-can-break .can-h { stroke: #d4a800; }
+.ts-can-break .can-l { stroke: #2e7d32; }
+.ts-can-break .dim { opacity: .35; }
+.ts-can-break .pulse { fill: var(--paper-here, #0b6e7a); stroke: var(--paper, #fff); stroke-width: 2; }
+.ts-can-break .here { fill: none; stroke: var(--paper-here, #0b6e7a); stroke-width: 4; }
+.ts-can-break .ok { fill: none; stroke: var(--paper-ok, #2e7d32); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.ts-can-break .bad { fill: none; stroke: var(--paper-bad, #c62828); stroke-width: 4; stroke-linecap: round; }
+.ts-can-break text { font: 600 16px system-ui, "Segoe UI", Arial, sans-serif; fill: var(--paper-ink, #222); }
+.ts-can-break .ttl { font-size: 20px; font-weight: 700; }
+.ts-can-break .bad-t { fill: var(--paper-bad, #c62828); }
+.ts-can-break .ok-t { fill: var(--paper-ok, #2e7d32); }
+.ts-can-break .m-pulse { animation: ts-can-break-pulse .8s cubic-bezier(.4,0,.6,1) .2s 3 both; transform-box: fill-box; }
+@keyframes ts-can-break-pulse { 0% { transform: translate(-246px, 0); opacity: 1; } 85% { transform: none; opacity: 1; } 100% { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ts-can-break * { animation: none !important; } }
+</style>
+<rect class="paper" width="640" height="400" rx="8"/>
+<text class="ttl" x="24" y="36">CAN bus: a loose plug breaks the chain</text>
+
+<path class="wire can-h" d="M112 144 H148 M232 144 H268 M352 144 H366"/>
+<path class="wire can-l" d="M112 170 H148 M232 170 H268 M352 170 H366"/>
+<rect class="fillpart" x="24" y="120" width="88" height="76" rx="6"/>
+<text x="68" y="164" text-anchor="middle">roboRIO</text>
+<rect class="fillpart" x="148" y="120" width="84" height="76" rx="6"/>
+<text x="190" y="164" text-anchor="middle">SPARK 1</text>
+<rect class="fillpart" x="268" y="120" width="84" height="76" rx="6"/>
+<text x="310" y="164" text-anchor="middle">SPARK 2</text>
+
+<g class="dim">
+  <path class="wire can-h" d="M390 144 H404 M488 144 H524"/>
+  <path class="wire can-l" d="M390 170 H404 M488 170 H524"/>
+  <rect class="fillpart" x="404" y="120" width="84" height="76" rx="6"/>
+  <rect class="fillpart" x="524" y="120" width="92" height="76" rx="6"/>
+</g>
+<text x="446" y="164" text-anchor="middle">SPARK 3</text>
+<text x="570" y="152" text-anchor="middle">PDH</text>
+<text x="570" y="180" text-anchor="middle">TERM ON</text>
+
+<rect class="plug" x="360" y="134" width="12" height="46" rx="2"/>
+<rect class="plug" x="384" y="134" width="12" height="46" rx="2"/>
+<ellipse class="here" cx="378" cy="157" rx="34" ry="44"/>
+<text class="bad-t" x="378" y="102" text-anchor="middle">loose plug</text>
+
+<g class="m-pulse"><circle class="pulse" cx="358" cy="144" r="8"/></g>
+
+<text x="68" y="222" text-anchor="middle">sends</text>
+<text class="ok-t" x="190" y="222" text-anchor="middle">heard</text>
+<text class="ok-t" x="310" y="222" text-anchor="middle">heard</text>
+<text class="bad-t" x="446" y="222" text-anchor="middle">not heard</text>
+<text class="bad-t" x="570" y="222" text-anchor="middle">not heard</text>
+
+<path class="wire can-h" d="M24 254 H60"/>
+<text x="68" y="260">yellow = CAN H</text>
+<path class="wire can-l" d="M220 254 H256"/>
+<text x="264" y="260">green = CAN L</text>
+<text x="24" y="294">Robot off: about 60 ohms across H and L</text>
+
+<rect class="frame" x="24" y="314" width="284" height="70" rx="6"/>
+<path class="bad" d="M36 328 l12 12 m0 -12 l-12 12"/>
+<text class="bad-t" x="60" y="354">wrong: gap</text>
+<path class="wire can-h" d="M180 340 H214 M246 340 H280"/>
+<path class="wire can-l" d="M180 360 H214 M246 360 H280"/>
+<rect class="plug" x="206" y="330" width="10" height="40" rx="2"/>
+<rect class="plug" x="244" y="330" width="10" height="40" rx="2"/>
+
+<rect class="frame" x="332" y="314" width="284" height="70" rx="6"/>
+<path class="ok" d="M344 344 l7 7 l14 -16"/>
+<text class="ok-t" x="372" y="354">right: pushed in</text>
+<path class="wire can-h" d="M540 340 H560 M580 340 H604"/>
+<path class="wire can-l" d="M540 360 H560 M580 360 H604"/>
+<rect class="plug" x="558" y="330" width="12" height="40" rx="2"/>
+<rect class="plug" x="570" y="330" width="12" height="40" rx="2"/>
+</svg>

@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" class="ts-art ts-powerpole-seat" role="img">
+<title>Powerpole pair: slide together until flush</title>
+<desc>Top view of a mated red and black Powerpole pair: the SPARK lead (12 AWG) on the left, the extension on the right. The extension starts half-mated, a dashed red ghost showing the gap, and slides left on the dovetails until the two housings sit flush; then a check mark and "click: flush" appear. A teal ring marks the joint to look at. Note: red right, hood up (from the wire end). Below, two cutaway insets of one housing: wrong, the contact sits back from the face, not clicked in, which causes brownouts; right, the contact clicked in, flush with the face.</desc>
+<style>
+.ts-powerpole-seat .paper { fill: var(--paper, #fff); }
+.ts-powerpole-seat .line { fill: none; stroke: var(--paper-line, #7a7a7a); stroke-width: 2; }
+.ts-powerpole-seat .frame { fill: none; stroke: var(--paper-line, #7a7a7a); stroke-width: 1.5; }
+.ts-powerpole-seat .part { fill: var(--paper, #fff); stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-powerpole-seat .fillpart { fill: #d9dde1; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-powerpole-seat .metal { fill: #aeb4ba; stroke: var(--paper-ink, #222); stroke-width: 1.5; }
+.ts-powerpole-seat .h-red { fill: #c62828; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-powerpole-seat .h-black { fill: #333; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-powerpole-seat .wire-red { fill: #c62828; }
+.ts-powerpole-seat .wire-black { fill: #222; }
+.ts-powerpole-seat .here { fill: none; stroke: var(--paper-here, #0b6e7a); stroke-width: 4; }
+.ts-powerpole-seat .was { fill: none; stroke: var(--paper-bad, #c62828); stroke-width: 2.5; stroke-dasharray: 6 4; }
+.ts-powerpole-seat .ok { fill: none; stroke: var(--paper-ok, #2e7d32); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.ts-powerpole-seat .bad { fill: none; stroke: var(--paper-bad, #c62828); stroke-width: 4; stroke-linecap: round; }
+.ts-powerpole-seat text { font: 600 16px system-ui, "Segoe UI", Arial, sans-serif; fill: var(--paper-ink, #222); }
+.ts-powerpole-seat .ttl { font-size: 20px; font-weight: 700; }
+.ts-powerpole-seat .bad-t { fill: var(--paper-bad, #c62828); }
+.ts-powerpole-seat .ok-t { fill: var(--paper-ok, #2e7d32); }
+.ts-powerpole-seat .m1 { animation: ts-powerpole-seat-m1 1.2s cubic-bezier(.4,0,.2,1) .4s both; transform-box: fill-box; }
+@keyframes ts-powerpole-seat-m1 { from { transform: translate(40px, 0); } }
+.ts-powerpole-seat .late { animation: ts-powerpole-seat-late .4s ease-out 1.8s both; }
+@keyframes ts-powerpole-seat-late { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ts-powerpole-seat * { animation: none !important; } }
+</style>
+<rect class="paper" width="640" height="400" rx="8"/>
+<text class="ttl" x="24" y="40">Powerpole pair: slide together until flush</text>
+
+<text x="24" y="80">SPARK lead, 12 AWG</text>
+<text x="616" y="80" text-anchor="end">extension</text>
+
+<rect class="wire-black" x="24" y="99" width="130" height="16"/>
+<rect class="wire-red" x="24" y="137" width="130" height="16"/>
+<rect class="h-black" x="150" y="90" width="100" height="34" rx="3"/>
+<rect class="h-red" x="150" y="128" width="100" height="34" rx="3"/>
+
+<g class="m1">
+  <rect class="wire-black" x="346" y="99" width="270" height="16"/>
+  <rect class="wire-red" x="346" y="137" width="270" height="16"/>
+  <rect class="h-black" x="250" y="90" width="100" height="34" rx="3"/>
+  <rect class="h-red" x="250" y="128" width="100" height="34" rx="3"/>
+</g>
+
+<rect class="was" x="290" y="84" width="100" height="84" rx="4"/>
+<text class="bad-t" x="300" y="204">was: half-mated, gap</text>
+<ellipse class="here" cx="250" cy="126" rx="22" ry="52"/>
+
+<g class="late">
+  <path class="ok" d="M150 194 l7 7 l14 -16"/>
+  <text class="ok-t" x="176" y="204">click: flush</text>
+</g>
+
+<line class="frame" x1="24" y1="248" x2="616" y2="248"/>
+
+<rect class="frame" x="24" y="258" width="284" height="126" rx="6"/>
+<path class="bad" d="M34 266 l14 14 m0 -14 l-14 14"/>
+<text class="bad-t" x="58" y="280">wrong</text>
+<rect class="fillpart" x="120" y="294" width="150" height="44" rx="3"/>
+<rect class="part" x="124" y="304" width="146" height="24"/>
+<rect class="wire-red" x="40" y="308" width="118" height="16"/>
+<rect class="metal" x="156" y="306" width="38" height="20" rx="2"/>
+<rect class="metal" x="194" y="310" width="38" height="10"/>
+<ellipse class="here" cx="252" cy="316" rx="26" ry="30"/>
+<text class="bad-t" x="40" y="372">not clicked in: brownouts</text>
+
+<rect class="frame" x="332" y="258" width="284" height="126" rx="6"/>
+<path class="ok" d="M342 274 l7 7 l14 -16"/>
+<text class="ok-t" x="370" y="280">right</text>
+<rect class="fillpart" x="428" y="294" width="150" height="44" rx="3"/>
+<rect class="part" x="432" y="304" width="146" height="24"/>
+<rect class="wire-red" x="348" y="308" width="156" height="16"/>
+<rect class="metal" x="502" y="306" width="38" height="20" rx="2"/>
+<rect class="metal" x="540" y="310" width="38" height="10"/>
+<text class="ok-t" x="348" y="372">clicked in: flush</text>
+</svg>

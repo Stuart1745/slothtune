@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" class="ts-art ts-paint-pen" role="img">
+<title>Paint-pen marks: does the pulley slip?</title>
+<desc>Animated, plays once. End view of a toothed pulley on a hex shaft with one paint-pen line drawn straight from the shaft's center out across the pulley to its rim. The pulley turns a little on the shaft while the shaft stays put, so the pulley's mark drifts away from the shaft's mark. Final frame: the two marks sit apart, the gap between them is ringed in teal, a dashed line shows where the pulley's mark should be, and the label reads slipping: loose set screw, pointing out the backed-out set screw in the hub. A small inset shows the right state: marks in one straight line, tight. Note: aligned marks = tight; apart = it slips.</desc>
+<style>
+.ts-paint-pen .paper { fill: var(--paper, #fff); }
+.ts-paint-pen .ink { fill: var(--paper-ink, #222); }
+.ts-paint-pen .line { fill: none; stroke: var(--paper-line, #7a7a7a); stroke-width: 2; }
+.ts-paint-pen .fillpart { fill: #d9dde1; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-paint-pen .steel { fill: #9aa3ab; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-paint-pen .teeth { fill: none; stroke: var(--paper-ink, #222); stroke-width: 6; }
+.ts-paint-pen .teeth-big { stroke-dasharray: 5.55 5.55; }
+.ts-paint-pen .teeth-small { stroke-dasharray: 5.498 5.498; stroke-width: 4; }
+.ts-paint-pen .hub { fill: none; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-paint-pen .paint-edge { fill: none; stroke: var(--paper-ink, #222); stroke-width: 9; stroke-linecap: round; }
+.ts-paint-pen .paint { fill: none; stroke: #ffd600; stroke-width: 5; stroke-linecap: round; }
+.ts-paint-pen .trace { fill: none; stroke: var(--paper-ink, #222); stroke-width: 2; stroke-dasharray: 5 5; }
+.ts-paint-pen .bounds { fill: none; stroke: none; }
+.ts-paint-pen .here { fill: none; stroke: var(--paper-here, #0b6e7a); stroke-width: 4; }
+.ts-paint-pen .ok { fill: none; stroke: var(--paper-ok, #2e7d32); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ts-paint-pen .x-bad { fill: none; stroke: var(--paper-bad, #c62828); stroke-width: 3; stroke-linecap: round; }
+.ts-paint-pen .bad-t { fill: var(--paper-bad, #c62828); }
+.ts-paint-pen .ok-t { fill: var(--paper-ok, #2e7d32); }
+.ts-paint-pen .arrow { fill: none; stroke: var(--paper-ink, #222); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ts-paint-pen text { font: 600 16px system-ui, "Segoe UI", Arial, sans-serif; fill: var(--paper-ink, #222); }
+.ts-paint-pen .title { font: 700 20px system-ui, "Segoe UI", Arial, sans-serif; }
+.ts-paint-pen .m1 { transform-box: fill-box; transform-origin: center; transform: rotate(30deg); animation: ts-paint-pen-m1 1.4s cubic-bezier(.4,0,.2,1) .4s both; }
+@keyframes ts-paint-pen-m1 { 0% { transform: rotate(0deg); } 30% { transform: rotate(5deg); } 45% { transform: rotate(4deg); } }
+.ts-paint-pen .late { animation: ts-paint-pen-late .4s ease-out 1.9s both; }
+@keyframes ts-paint-pen-late { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ts-paint-pen * { animation: none !important; } }
+</style>
+<rect class="paper" width="640" height="400" rx="8"/>
+<text class="title" x="16" y="38">Paint-pen check: pulley on a hex shaft</text>
+
+<!-- Pulley: turns on the shaft -->
+<g class="m1">
+  <circle class="bounds" cx="210" cy="225" r="112"/>
+  <circle class="fillpart" cx="210" cy="225" r="112"/>
+  <circle class="teeth teeth-big" cx="210" cy="225" r="106"/>
+  <circle class="hub" cx="210" cy="225" r="54"/>
+  <rect class="ink" x="205" y="268" width="10" height="24" rx="2"/>
+  <line class="paint-edge" x1="210" y1="194" x2="210" y2="121"/>
+  <line class="paint" x1="210" y1="194" x2="210" y2="121"/>
+</g>
+
+<!-- Hex shaft: stays put -->
+<polygon class="steel" points="246,225 228,256.18 192,256.18 174,225 192,193.82 228,193.82"/>
+<line class="paint-edge" x1="210" y1="225" x2="210" y2="196"/>
+<line class="paint" x1="210" y1="225" x2="210" y2="196"/>
+
+<!-- What it means -->
+<g class="late">
+  <line class="trace" x1="210" y1="188" x2="210" y2="118"/>
+  <path class="arrow" d="M220.8 101.5 A124 124 0 0 1 268.2 115.5 M256.6 116.1 L268.2 115.5 L262.2 105.5"/>
+  <circle class="here" cx="222" cy="184" r="30"/>
+  <line class="line" x1="336" y1="146" x2="252" y2="176"/>
+  <path class="x-bad" d="M342 128 L354 140 M354 128 L342 140"/>
+  <text class="bad-t" x="362" y="140">slipping: loose set screw</text>
+  <line class="line" x1="102" y1="326" x2="176" y2="286"/>
+  <text x="16" y="342">set screw</text>
+</g>
+
+<!-- Inset: right -->
+<path class="ok" d="M444 214 L450 221 L462 207"/>
+<text class="ok-t" x="470" y="222">Right: tight</text>
+<circle class="fillpart" cx="520" cy="290" r="52"/>
+<circle class="teeth teeth-small" cx="520" cy="290" r="49"/>
+<circle class="hub" cx="520" cy="290" r="26"/>
+<polygon class="steel" points="537,290 528.5,304.72 511.5,304.72 503,290 511.5,275.28 528.5,275.28"/>
+<line class="paint-edge" x1="520" y1="290" x2="520" y2="246"/>
+<line class="paint" x1="520" y1="290" x2="520" y2="246"/>
+
+<text x="16" y="382">aligned marks = tight; apart = it slips</text>
+</svg>

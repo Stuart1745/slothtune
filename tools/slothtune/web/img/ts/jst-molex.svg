@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" class="ts-art ts-jst-molex" role="img">
+<title>CAN plugs: push in until they latch</title>
+<desc>Two panels. Left: a cutaway side view of a SPARK MAX CAN/PWM port; the JST-PH 4-pin plug with its yellow and green CAN wires starts short of the port, a dashed red ghost showing the gap, and slides right until its retention clip pops up into the window in the port; then a check mark and "seated, clip caught" appear. Right: a Molex SL locking pair, yellow (H) over green (L) on both halves; the right half slides left until its latch arm drops behind the ramp on the left half; then a check mark and "latched: H to H, L to L" appear. Teal rings mark the clip and the latch. Labels: JST-PH, the SPARK's stock CAN plug; Molex SL, a locking CAN joint whose colors match on both halves.</desc>
+<style>
+.ts-jst-molex .paper { fill: var(--paper, #fff); }
+.ts-jst-molex .frame { fill: none; stroke: var(--paper-line, #7a7a7a); stroke-width: 1.5; }
+.ts-jst-molex .part { fill: var(--paper, #fff); stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-jst-molex .fillpart { fill: #d9dde1; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-jst-molex .plug { fill: #f1f1ea; stroke: var(--paper-ink, #222); stroke-width: 2; stroke-linejoin: round; }
+.ts-jst-molex .clip { fill: none; stroke: var(--paper-ink, #222); stroke-width: 2.5; stroke-linecap: round; }
+.ts-jst-molex .wire { fill: none; stroke-width: 5; }
+.ts-jst-molex .can-h { stroke: #d4a800; }
+.ts-jst-molex .can-l { stroke: #2e7d32; }
+.ts-jst-molex .here { fill: none; stroke: var(--paper-here, #0b6e7a); stroke-width: 4; }
+.ts-jst-molex .was { fill: none; stroke: var(--paper-bad, #c62828); stroke-width: 2.5; stroke-dasharray: 6 4; }
+.ts-jst-molex .ok { fill: none; stroke: var(--paper-ok, #2e7d32); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.ts-jst-molex text { font: 600 16px system-ui, "Segoe UI", Arial, sans-serif; fill: var(--paper-ink, #222); }
+.ts-jst-molex .ttl { font-size: 20px; font-weight: 700; }
+.ts-jst-molex .bad-t { fill: var(--paper-bad, #c62828); }
+.ts-jst-molex .ok-t { fill: var(--paper-ok, #2e7d32); }
+.ts-jst-molex .m1 { animation: ts-jst-molex-m1 1s cubic-bezier(.4,0,.2,1) .3s both; transform-box: fill-box; }
+@keyframes ts-jst-molex-m1 { from { transform: translate(-24px, 0); } }
+.ts-jst-molex .m2 { animation: ts-jst-molex-m2 1s cubic-bezier(.4,0,.2,1) 1.2s both; transform-box: fill-box; }
+@keyframes ts-jst-molex-m2 { from { transform: translate(30px, 0); } }
+.ts-jst-molex .late1 { animation: ts-jst-molex-late .4s ease-out 1.4s both; }
+.ts-jst-molex .late2 { animation: ts-jst-molex-late .4s ease-out 2.3s both; }
+@keyframes ts-jst-molex-late { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ts-jst-molex * { animation: none !important; } }
+</style>
+<rect class="paper" width="640" height="400" rx="8"/>
+<text class="ttl" x="24" y="36">CAN plugs: push in until they latch</text>
+<line class="frame" x1="320" y1="64" x2="320" y2="384"/>
+
+<text x="237" y="80" text-anchor="middle">SPARK MAX</text>
+<rect class="fillpart" x="170" y="90" width="134" height="120" rx="6"/>
+<path class="part" d="M169 122 H196 V114 H208 V122 H232 V170 H169"/>
+<g class="m1">
+  <path class="wire can-h" d="M40 138 H142"/>
+  <path class="wire can-l" d="M40 154 H142"/>
+  <rect class="plug" x="140" y="124" width="88" height="44" rx="2"/>
+  <path class="clip" d="M146 126 L196 121"/>
+  <path class="plug" d="M194 122 L200 115 H206 V123 Z"/>
+</g>
+<rect class="was" x="116" y="124" width="88" height="44" rx="2"/>
+<circle class="here" cx="203" cy="118" r="20"/>
+<text class="bad-t" x="24" y="240">was: gap, clip not caught</text>
+<g class="late1">
+  <path class="ok" d="M24 258 l7 7 l14 -16"/>
+  <text class="ok-t" x="50" y="266">seated, clip caught</text>
+</g>
+<text x="24" y="304">JST-PH: the SPARK's</text>
+<text x="24" y="326">stock CAN plug</text>
+
+<path class="wire can-h" d="M340 126 H410"/>
+<path class="wire can-l" d="M340 154 H410"/>
+<text x="370" y="118">H</text>
+<text x="370" y="147">L</text>
+<rect class="fillpart" x="410" y="104" width="70" height="72" rx="3"/>
+<path class="fillpart" d="M440 104 V96 L462 104 Z"/>
+<g class="m2">
+  <path class="wire can-h" d="M550 126 H616"/>
+  <path class="wire can-l" d="M550 154 H616"/>
+  <rect class="fillpart" x="480" y="104" width="70" height="72" rx="3"/>
+  <rect class="fillpart" x="496" y="94" width="12" height="10"/>
+  <rect class="fillpart" x="430" y="86" width="82" height="8" rx="2"/>
+  <rect class="fillpart" x="430" y="94" width="8" height="10"/>
+</g>
+<text x="592" y="118">H</text>
+<text x="592" y="147">L</text>
+<rect class="was" x="506" y="80" width="76" height="100" rx="3"/>
+<circle class="here" cx="440" cy="96" r="22"/>
+<text class="bad-t" x="336" y="240">was: latch open</text>
+<g class="late2">
+  <path class="ok" d="M336 258 l7 7 l14 -16"/>
+  <text class="ok-t" x="362" y="266">latched: H to H, L to L</text>
+</g>
+<text x="336" y="304">Molex SL: locking CAN joint,</text>
+<text x="336" y="326">colors match on both halves</text>
+<text x="336" y="356">22-24 AWG contacts</text>
+</svg>

@@ -472,7 +472,8 @@ SYMPTOMS = [
                   "Robot disabled.", DISABLED,
                   "The absolute encoder is not reporting.",
                   "Reseat the encoder cable at the SPARK's data port.",
-                  {"type": "guide", "step": "hand"}, {"monitor": ["absolute_read_issue"]}, tier=2, short="Angle changes turned by hand"),
+                  {"type": "guide", "step": "hand"}, {"monitor": ["absolute_read_issue"]}, tier=2, short="Angle changes turned by hand",
+                  figure={"src": "img/ts/throughbore-cable.svg", "alt": "The Through Bore encoder's cable seated fully at the SPARK MAX's adapter, beside one half-seated."}),
             check("Is the steering motor's breaker or PDH channel fine, and does the motor make a "
                   "sound when the Steering test runs?",
                   "Run the Steering test on blocks with only that module.", BLOCKS,
@@ -586,7 +587,8 @@ SYMPTOMS = [
                       "brownouts.",
         "checks": [
             check("Is the battery healthy?", "Live view at rest: 12.5 V or more.", DISABLED,
-                  "A tired battery sags under load.", "Swap it.", None, diagram=SEE_POWER, tier=1, short="Battery healthy"),
+                  "A tired battery sags under load.", "Swap it.", None, diagram=SEE_POWER, tier=1, short="Battery healthy",
+                  figure={"src": "img/ts/brownout.svg", "alt": "The battery voltage diving under hard acceleration below the 6.75 V brownout line, the motors cut, then recovering above 7.5 V."}),
             check("Is four times the drive current limit sensible for a 120 A main breaker?",
                   "Config tab.", DISABLED,
                   "Four drive motors at a high limit draw far more than the breaker sustains.",
@@ -594,7 +596,8 @@ SYMPTOMS = [
                   {"lint": ["drive_current_over_traction"]}, tier=1, short="Drive limits fit 120 A breaker"),
             check("Are there no CAN faults in the Live view?", "Faults per module.", DISABLED,
                   "CAN errors look like stutters.", "Check CAN wiring and termination.", None,
-                  {"monitor": ["faults"]}, diagram=SEE_CAN, tier=2, short="No CAN faults"),
+                  {"monitor": ["faults"]}, diagram=SEE_CAN, tier=2, short="No CAN faults",
+                  figure={"src": "img/ts/can-break.svg", "alt": "A CAN chain from the roboRIO through three SPARKs to the PDH, the signal stopping at a loose plug; the devices past it are not heard."}),
         ],
     },
     {
@@ -772,7 +775,8 @@ SYMPTOMS = [
                   "Find and free the binding. A swerve motor much hotter than its three siblings "
                   "is the giveaway.",
                   None,
-                  {"monitor": ["motor_hotter_than_siblings"]}, tier=2, short="Turns freely by hand"),
+                  {"monitor": ["motor_hotter_than_siblings"]}, tier=2, short="Turns freely by hand",
+                  figure={"src": "img/ts/wheel-bind.svg", "alt": "A swerve wheel turned by hand that goes stiff at one rub point."}),
             check("Is the motor free of jams and hard stops (stall time stays at 0 in the Motors "
                   "panel)?",
                   "Motors panel, Stall column, while the mechanism is used.",
@@ -824,7 +828,8 @@ SYMPTOMS = [
                   "Check all three motor phase leads and the power connector. A burnt motor often "
                   "turns lumpy by hand and smells of varnish.",
                   None,
-                  {"monitor": ["motor_failing"]}, diagram=SEE_FEED, tier=2, short="Current flows when told to run"),
+                  {"monitor": ["motor_failing"]}, diagram=SEE_FEED, tier=2, short="Current flows when told to run",
+                  figure={"src": "img/ts/powerpole-seat.svg", "alt": "A red and black Powerpole pair slid together until flush, and a contact not clicked into its housing."}),
             check("For a drive motor: does the Feedforward test measure the same kV as on the other modules "
                   "and in its own earlier runs?",
                   "Run the Feedforward test on blocks; the report compares each module's kV and kS with the "
@@ -857,7 +862,8 @@ SYMPTOMS = [
                   "Feel for a tight spot: a rubbing belt, a bent shaft, a cable caught in it.",
                   DISABLED,
                   "Something blocks or drags it: the motor works against that, not the job.",
-                  "Free the binding, then try it again.", tier=2, short="Moves freely by hand"),
+                  "Free the binding, then try it again.", tier=2, short="Moves freely by hand",
+                  figure={"src": "img/ts/wheel-bind.svg", "alt": "A swerve wheel turned by hand that goes stiff at one rub point."}),
             check("Does its belt or chain stay tight, with its pulleys and sprockets fast on their shafts?",
                   "Mark a pulley and its shaft with a paint pen: after a few moves the marks still line up. "
                   "Past its limits once homed means it lost its place.",
@@ -867,7 +873,8 @@ SYMPTOMS = [
                   "Tension the belt or chain and tighten the set screws or clamping hubs. Then home it, or set "
                   "its limits by hand again (Systems tab).",
                   None,
-                  {"monitor": ["system_past_limit"]}, tier=2, short="Belts tight, pulleys fast"),
+                  {"monitor": ["system_past_limit"]}, tier=2, short="Belts tight, pulleys fast",
+                  figure={"src": "img/ts/paint-pen.svg", "alt": "Paint-pen marks across a pulley and its hex shaft drifting apart as the pulley slips: a loose set screw."}),
             check("On a charged battery, does a shooter or roller reach its speed? (An arm or elevator: yes.)",
                   "Systems tab: its speed against its goal, with the battery at 12.5 V or more at rest.",
                   BLOCKS,
@@ -896,7 +903,8 @@ SYMPTOMS = [
             check("Is the steering pinion tight and the belt/gears intact?",
                   "A slipping pinion is exactly this symptom.", DISABLED,
                   "The motor turns without the module following.",
-                  "Tighten or replace the set screw / pinion.", None, tier=2, short="Steering pinion tight"),
+                  "Tighten or replace the set screw / pinion.", None, tier=2, short="Steering pinion tight",
+                  figure={"src": "img/ts/paint-pen.svg", "alt": "Paint-pen marks across a pulley and its hex shaft drifting apart as the pulley slips: a loose set screw."}),
             check("Does the steering motor encoder stay within 2° of the absolute encoder while "
                   "driving?",
                   "Live view: each module shows both.", FIELD,
@@ -947,7 +955,8 @@ SYMPTOMS = [
                   "An absolute encoder drops out or reads garbage.",
                   "Reseat the cable at both ends; replace it if it is pinched or worn.",
                   {"type": "run", "test": "capture", "env": "ANY", "args": {"duration_s": 3}},
-                  {"monitor": ["absolute_read_issue"]}, tier=2, short="Absolute encoders read cleanly"),
+                  {"monitor": ["absolute_read_issue"]}, tier=2, short="Absolute encoders read cleanly",
+                  figure={"src": "img/ts/throughbore-cable.svg", "alt": "The Through Bore encoder's cable seated fully at the SPARK MAX's adapter, beside one half-seated."}),
             check("Has nobody taken a module apart, or swapped a steering motor or encoder, since "
                   "the offsets were captured?",
                   "A module put back together can be any number of degrees out, often 180.",
@@ -1000,7 +1009,8 @@ SYMPTOMS = [
                   "The radio is up but the roboRIO isn't reachable: still booting, or the Ethernet cable between "
                   "the radio's RIO port and the roboRIO is loose.",
                   "Give it time to boot; reseat that cable at both ends.", NETCHECK, {"net": ["robot-ping"]},
-                  diagram=SEE_RIO_LINK, tier=1, short="Robot answers at 10.TE.AM.2"),
+                  diagram=SEE_RIO_LINK, tier=1, short="Robot answers at 10.TE.AM.2",
+                  figure={"src": "img/ts/rj45-latch.svg", "alt": "An Ethernet plug pushed into the radio or roboRIO until its latch clicks."}),
             check("Does the firewall let the Driver Station in?",
                   "Windows Firewall needs a rule allowing it on the robot's kind of network; an antivirus firewall "
                   "can block it too.", LAPTOP,
@@ -1018,7 +1028,8 @@ SYMPTOMS = [
                   "When it runs, its NetworkTables port (5810) answers; a crash at startup shows in the robot's "
                   "messages here and in the console (RioLog).", DISABLED,
                   "There's no code on the roboRIO, or it crashed at startup.",
-                  "Deploy again (./gradlew deploy) and read the console for the error.", NETCHECK, {"net": ["nt4"]}, tier=1, short="Robot code running"),
+                  "Deploy again (./gradlew deploy) and read the console for the error.", NETCHECK, {"net": ["nt4"]}, tier=1, short="Robot code running",
+                  figure={"src": "img/ts/ds-lights.svg", "alt": "The Driver Station's Communications, Robot Code and Joysticks lights, and what green and red mean."}),
             check("Is the roboRIO's image the same year as the code?",
                   "Once connected, Check the networks reads the image from the robot.", DISABLED,
                   "Code for one year doesn't run on another year's image.",
@@ -1061,7 +1072,8 @@ SYMPTOMS = [
                   "(Check the networks reads it) shows each drop.", DISABLED,
                   "A loose connection drops the link whenever the robot is bumped.",
                   "Reseat and secure them, with strain relief on the cables.", NETCHECK, {"net": ["dslog-drops"]},
-                  diagram=SEE_RADIO, tier=2, short="Radio power, Ethernet tight"),
+                  diagram=SEE_RADIO, tier=2, short="Radio power, Ethernet tight",
+                  figure={"src": "img/ts/rj45-latch.svg", "alt": "An Ethernet plug pushed into the radio or roboRIO until its latch clicks."}),
             check("Does the battery stay healthy under load?",
                   "The Live view shows its voltage; the Driver Station's log records each brownout.", FIELD,
                   "A sagging battery browns the robot out.",
@@ -1120,7 +1132,8 @@ SYMPTOMS = [
                   "The three lights on the Driver Station's left.", LAPTOP,
                   "No robot code to enable: see 'Communications, but no robot code'.",
                   "Open that problem.", {"type": "troubleshoot", "symptom": "no_robot_code"},
-                  tier=1, short="Comms and Robot Code green"),
+                  tier=1, short="Comms and Robot Code green",
+                  figure={"src": "img/ts/ds-lights.svg", "alt": "The Driver Station's Communications, Robot Code and Joysticks lights, and what green and red mean."}),
             check("Is the battery at 12.5 V or more at rest?",
                   "The Driver Station's voltage, robot disabled.", DISABLED,
                   "A flat battery browns the robot out as soon as anything pulls current.",
@@ -1149,7 +1162,8 @@ SYMPTOMS = [
                   "Look at the roboRIO and the PDH's display.", DISABLED,
                   "The 120 A main breaker is off or tripped, or a battery lead is loose.",
                   "Reset the main breaker. If it trips again, turn the robot off and look for a short "
-                  "before trying again.", None, None, SEE_POWER, tier=1, short="roboRIO and PDH powered"),
+                  "before trying again.", None, None, SEE_POWER, tier=1, short="roboRIO and PDH powered",
+                  figure={"src": "img/ts/main-breaker.svg", "alt": "A 120 A main breaker tripped, its lever popped out, beside one set, pressed in until it latches."}),
             check("Is the driver's controller on Driver Station port 0, and do its sticks move on the "
                   "USB tab?",
                   "The Driver Station's USB tab: drag the controllers to reorder them.", LAPTOP,
@@ -1162,7 +1176,8 @@ SYMPTOMS = [
                   "A break in the CAN chain: every SPARK past it is silent.",
                   "Wiggle along the chain to find it, robot disabled; then, robot off, reseat or "
                   "recrimp that plug.", None, {"monitor": ["faults"]}, SEE_CAN,
-                  tier=2, short="Every SPARK on CAN"),
+                  tier=2, short="Every SPARK on CAN",
+                  figure={"src": "img/ts/can-break.svg", "alt": "A CAN chain from the roboRIO through three SPARKs to the PDH, the signal stopping at a loose plug; the devices past it are not heard."}),
             check("Robot off, does a meter across CAN High and CAN Low read about 60 ohms?",
                   "Battery unplugged. Measure at a SPARK's CAN plug or the PDH's CAN terminals.", DISABLED,
                   "About 120 ohms: one end has no terminator (the PDH's TERM switch off). About 40: one "
@@ -1175,7 +1190,8 @@ SYMPTOMS = [
                   "No power to those controllers: a tripped or unseated breaker, or a half-seated "
                   "Powerpole.",
                   "Robot off, then reseat the breaker and push the Powerpoles together until they click.",
-                  None, None, SEE_FEED, tier=2, short="Every SPARK powered"),
+                  None, None, SEE_FEED, tier=2, short="Every SPARK powered",
+                  figure={"src": "img/ts/pdh-channel.svg", "alt": "A REV PDH channel with its breaker lifted and the light red, beside a seated breaker with the light off."}),
         ],
     },
     {
@@ -1242,7 +1258,8 @@ SYMPTOMS = [
                   "Counting down: that drive motor's inversion is wrong. All four down: every one is.",
                   "Flip inverted.drive in each module file that counts down.",
                   {"type": "guide", "step": "hand"}, handtest="wheel",
-                  tier=2, short="Wheels count up rolled forward"),
+                  tier=2, short="Wheels count up rolled forward",
+                  figure={"src": "img/ts/hand-check.svg", "alt": "A wheel rolled by hand, top toward the front, its drive distance counting up; counting down means flip its drive inversion."}),
             check("With every wheel set straight, bevel gears to the LEFT, does each module read 0°?",
                   "A straight-edge along the wheels, robot disabled.", DISABLED,
                   "Every module near 180°: the offsets were captured with the bevel gears to the right, "
@@ -1316,7 +1333,57 @@ SYMPTOMS = [
                   "A loose connector or lug opens under load or on a bump: the whole robot browns out "
                   "or reboots.",
                   "Robot off: tighten the nuts, reseat the SB50 until it latches.", None, None, SEE_POWER,
-                  tier=2, short="SB50 latched, lugs tight"),
+                  tier=2, short="SB50 latched, lugs tight",
+                  figure={"src": "img/ts/sb50-wiggle.svg", "alt": "A half-mated SB50 wiggled while the battery voltage flickers, then pushed fully home and steady at 12.6 V."}),
+            check("Robot off, is every Powerpole pair slid together flush, each contact clicked into its housing?",
+                  "SPARK power and motor leads: push each pair together, tug each wire. A contact that "
+                  "pushes back into its housing wasn't clicked in.", DISABLED,
+                  "A contact sitting back, or a pair half-mated, opens on a bump or under load: that "
+                  "SPARK browns out.",
+                  "Robot off: push the contact in until it clicks (crimp it again if it won't), slide the "
+                  "pair together on its dovetails until flush. 12 AWG on a 40 A breaker.",
+                  None, None, None, tier=2, short="Powerpoles clicked and flush",
+                  figure={"src": "img/ts/powerpole-seat.svg", "alt": "A red and black Powerpole pair slid together until flush, and a contact not clicked into its housing."}),
+            check("Robot off, is every wire at the PDH clamped: lever down, bare copper only, one wire each?",
+                  "Tug each wire at the PDH. Channels 0-19 strip 0.5 in; the main input 0.75 in.", DISABLED,
+                  "A lever left up, insulation under the clamp or splayed strands lose contact under "
+                  "load: that channel's device resets, or the whole robot browns out at the main input.",
+                  "Robot off: lever up, strip to length, insert fully, lever down, tug. One wire per "
+                  "terminal (R618).",
+                  None, None, None, tier=2, short="PDH terminals clamped",
+                  figure={"src": "img/ts/wago-pdh.svg", "alt": "A REV PDH lever terminal: lever up, insert the wire stripped 0.5 in, lever down, tug; the lever left up, insulation under the clamp and splayed strands are wrong."}),
+            check("Robot off, are the roboRIO's CAN wires and the radio's 12 V wires held in their "
+                  "push-button terminals, one wire per hole?",
+                  "Tug each: they mustn't move. Strip about 5/16 in, no whiskers outside the hole.", DISABLED,
+                  "A wire loose at the roboRIO's CAN terminal drops the whole bus; one at the radio's "
+                  "input reboots the radio and the link drops.",
+                  "Robot off: hold the button down, insert the wire fully, release, tug. One wire per "
+                  "hole (R716).",
+                  None, None, None, tier=2, short="roboRIO CAN, radio power held",
+                  figure={"src": "img/ts/weidmuller.svg", "alt": "A Weidmüller push-button terminal: press, insert the stripped wire fully, release, tug; whiskers, clamped insulation and two wires in one hole are wrong."}),
+            check("Robot off, is every ferrule full: all strands inside the sleeve, crimped square?",
+                  "The radio PoE adapter's leads into PDH 20-22, and any stranded wire in a lever or "
+                  "push-button terminal.", DISABLED,
+                  "A stray strand shorts to the next terminal; a loose ferrule pulls out: the radio or "
+                  "the roboRIO reboots.",
+                  "Robot off: cut it off, strip again, all strands into a ferrule of the right size, crimp "
+                  "square.",
+                  None, None, None, tier=2, short="Ferrules full, crimped square",
+                  figure={"src": "img/ts/ferrule.svg", "alt": "Every strand into a ferrule's sleeve and crimped square; strands outside or a crushed ferrule are wrong."}),
+            check("Are the CAN plugs latched: each SPARK's JST-PH clip caught, each Molex SL joint locked, "
+                  "yellow to yellow and green to green?",
+                  "Look at every CAN joint along the chain; a gentle tug mustn't move one.", DISABLED,
+                  "A plug not caught works loose: every device past it drops off CAN.",
+                  "Push each plug until its clip or latch catches; match the colors on both halves.",
+                  None, None, SEE_CAN, tier=2, short="CAN plugs latched",
+                  figure={"src": "img/ts/jst-molex.svg", "alt": "A JST-PH plug pushed into the SPARK MAX until its clip catches, and a Molex SL pair latched with yellow to yellow, green to green."}),
+            check("Is every wire at least the gauge its breaker needs?",
+                  "Read the AWG printed on the insulation against the breaker on its PDH channel.", DISABLED,
+                  "A wire thinner than its breaker heats and sags the voltage under load, and fails "
+                  "inspection.",
+                  "Replace it with the gauge the 2026 Game Manual's R622 table gives for that breaker.",
+                  None, None, None, tier=2, short="Wire gauge fits each breaker",
+                  figure={"src": "img/ts/wire-gauge-chart.svg", "alt": "The smallest wire for each breaker from the 2026 Game Manual: 6 AWG for the battery and main, 12 AWG for 40 A SPARK channels, down to 28 AWG for CAN."}),
             check("Are the radio's power and Ethernet connections tight?",
                   "Tug each gently; the Driver Station log shows drops if not.", DISABLED,
                   "A loose radio lead reboots the radio on a bump: the link drops for about a minute.",
@@ -1333,7 +1400,8 @@ SYMPTOMS = [
                   "The network check reads the newest Driver Station log.", FIELD,
                   "The battery or its wiring can't hold the voltage under load.",
                   "See 'Stutters or browns out'.", NETCHECK, {"net": ["dslog-brownout"]},
-                  tier=3, short="No brownouts under load"),
+                  tier=3, short="No brownouts under load",
+                  figure={"src": "img/ts/brownout.svg", "alt": "The battery voltage diving under hard acceleration below the 6.75 V brownout line, the motors cut, then recovering above 7.5 V."}),
             check("Does the Driver Station log show the link steady, with no lost packets?",
                   "The network check reads the newest Driver Station log.", FIELD,
                   "The radio link drops or lags.",
@@ -1374,7 +1442,8 @@ SYMPTOMS = [
                   "Another corner moves: CAN IDs are swapped between two module files.",
                   "Not read: the next check. Down: flip inverted.drive in that file. Another corner: "
                   "see 'Drives sideways when pushed forward'.", {"type": "guide", "step": "hand"},
-                  handtest="wheel", tier=2, short="Each wheel counts up, alone"),
+                  handtest="wheel", tier=2, short="Each wheel counts up, alone",
+                  figure={"src": "img/ts/hand-check.svg", "alt": "A wheel rolled by hand, top toward the front, its drive distance counting up; counting down means flip its drive inversion."}),
             check("For a NEO, is its sensor cable plugged firmly into the SPARK MAX's ENCODER port? For "
                   "a Vortex, are its docking screws all in?",
                   "Robot off: look and push.", DISABLED,

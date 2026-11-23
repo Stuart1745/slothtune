@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" class="ts-art ts-ds-lights" role="img">
+<title>Driver Station lights</title>
+<desc>Still. The Driver Station's three indicators in a strip, ringed as the place to look: Communications, Robot Code and Joysticks, each a small colored bar, green with a check when good. Below, a table of the three common states. All three green: ready to enable. Communications red (Robot Code red with it): the laptop can't reach the robot, shown as No Robot Communication. Communications green and Robot Code red: no code is running. Green bars carry a check and red bars an X, so color is not the only cue.</desc>
+<style>
+.ts-ds-lights .paper { fill: var(--paper, #fff); }
+.ts-ds-lights .fillpart { fill: #d9dde1; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-ds-lights .here { fill: none; stroke: var(--paper-here, #0b6e7a); stroke-width: 4; }
+.ts-ds-lights .ok { fill: none; stroke: var(--paper-ok, #2e7d32); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ts-ds-lights .bad-x { fill: none; stroke: var(--paper-bad, #c62828); stroke-width: 3; stroke-linecap: round; }
+.ts-ds-lights .bad-t { fill: var(--paper-bad, #c62828); }
+.ts-ds-lights .ok-t { fill: var(--paper-ok, #2e7d32); }
+.ts-ds-lights .led-g { fill: var(--paper-ok, #2e7d32); stroke: var(--paper-ink, #222); stroke-width: 1.5; }
+.ts-ds-lights .led-r { fill: var(--paper-bad, #c62828); stroke: var(--paper-ink, #222); stroke-width: 1.5; }
+.ts-ds-lights .mk { fill: none; stroke: #fff; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.ts-ds-lights .rule { fill: none; stroke: var(--paper-line, #7a7a7a); stroke-width: 1; }
+.ts-ds-lights text { font: 600 16px system-ui, "Segoe UI", Arial, sans-serif; fill: var(--paper-ink, #222); }
+.ts-ds-lights .title { font-size: 20px; font-weight: 700; }
+.ts-ds-lights .mid { text-anchor: middle; }
+</style>
+<rect class="paper" width="640" height="400" rx="8"/>
+<text class="title" x="24" y="36">Driver Station: read the three lights</text>
+
+<!-- The strip, as on the Driver Station -->
+<rect class="fillpart" x="40" y="58" width="560" height="56" rx="6"/>
+<rect class="led-g" x="58" y="76" width="34" height="20" rx="3"/>
+<path class="mk" d="M67 86 L72 91 L83 80"/>
+<text x="100" y="92">Communications</text>
+<rect class="led-g" x="268" y="76" width="34" height="20" rx="3"/>
+<path class="mk" d="M277 86 L282 91 L293 80"/>
+<text x="310" y="92">Robot Code</text>
+<rect class="led-g" x="448" y="76" width="34" height="20" rx="3"/>
+<path class="mk" d="M457 86 L462 91 L473 80"/>
+<text x="490" y="92">Joysticks</text>
+<rect class="here" x="32" y="50" width="576" height="72" rx="12"/>
+
+<!-- Table of the three common states -->
+<text class="mid" x="80" y="160">Comms</text>
+<text class="mid" x="160" y="160">Code</text>
+<text class="mid" x="240" y="160">Joysticks</text>
+<text x="334" y="160">What it means</text>
+<path class="rule" d="M40 170 H600 M40 226 H600 M40 282 H600 M40 338 H600"/>
+
+<!-- Row 1: all green -->
+<rect class="led-g" x="63" y="188" width="34" height="20" rx="3"/>
+<path class="mk" d="M73 198 L78 203 L88 193"/>
+<rect class="led-g" x="143" y="188" width="34" height="20" rx="3"/>
+<path class="mk" d="M153 198 L158 203 L168 193"/>
+<rect class="led-g" x="223" y="188" width="34" height="20" rx="3"/>
+<path class="mk" d="M233 198 L238 203 L248 193"/>
+<path class="ok" d="M300 198 L307 205 L320 190"/>
+<text class="ok-t" x="334" y="204">Ready to enable</text>
+
+<!-- Row 2: Communications red -->
+<rect class="led-r" x="63" y="244" width="34" height="20" rx="3"/>
+<path class="mk" d="M75 249 L85 259 M85 249 L75 259"/>
+<rect class="led-r" x="143" y="244" width="34" height="20" rx="3"/>
+<path class="mk" d="M155 249 L165 259 M165 249 L155 259"/>
+<rect class="led-g" x="223" y="244" width="34" height="20" rx="3"/>
+<path class="mk" d="M233 254 L238 259 L248 249"/>
+<path class="bad-x" d="M303 247 L317 261 M317 247 L303 261"/>
+<text class="bad-t" x="334" y="250">Can't reach the robot</text>
+<text x="334" y="270">"No Robot Communication"</text>
+
+<!-- Row 3: Communications green, Robot Code red -->
+<rect class="led-g" x="63" y="300" width="34" height="20" rx="3"/>
+<path class="mk" d="M73 310 L78 315 L88 305"/>
+<rect class="led-r" x="143" y="300" width="34" height="20" rx="3"/>
+<path class="mk" d="M155 305 L165 315 M165 305 L155 315"/>
+<rect class="led-g" x="223" y="300" width="34" height="20" rx="3"/>
+<path class="mk" d="M233 310 L238 315 L248 305"/>
+<path class="bad-x" d="M303 303 L317 317 M317 303 L303 317"/>
+<text class="bad-t" x="334" y="316">No code running</text>
+
+<text x="40" y="372">Green = good, red = bad. Read Communications first.</text>
+</svg>

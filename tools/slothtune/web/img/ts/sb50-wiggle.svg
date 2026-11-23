@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" class="ts-art ts-sb50-wiggle" role="img">
+<title>SB50 wiggle test</title>
+<desc>Animated, about 3 seconds, plays once. Side view of an SB50 battery connector: the battery half on the left, the robot half on the right, red and black wires out of each. It starts half mated, a gap showing the copper contacts; the robot half wiggles up and down a few times while the battery voltage readout beside it flickers between 12.6 V and 9.8 V. Then the robot half is pushed fully home against the battery half, the readout holds 12.6 V and a check mark appears. The final frame shows the connector fully mated with a dashed red outline where the half-mated half was, the seam ringed as the place to look, and labels: half in, the voltage flickers; fully home with no wobble, steady.</desc>
+<style>
+.ts-sb50-wiggle .paper { fill: var(--paper, #fff); }
+.ts-sb50-wiggle .part { fill: var(--paper, #fff); stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-sb50-wiggle .fillpart { fill: #d9dde1; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-sb50-wiggle .copper { fill: #b87333; }
+.ts-sb50-wiggle .wire-red { fill: #c62828; stroke: var(--paper-ink, #222); stroke-width: 1; }
+.ts-sb50-wiggle .wire-black { fill: #222; stroke: var(--paper-ink, #222); stroke-width: 1; }
+.ts-sb50-wiggle .here { fill: none; stroke: var(--paper-here, #0b6e7a); stroke-width: 4; }
+.ts-sb50-wiggle .was { fill: none; stroke: var(--paper-bad, #c62828); stroke-width: 2.5; stroke-dasharray: 6 4; }
+.ts-sb50-wiggle .ok { fill: none; stroke: var(--paper-ok, #2e7d32); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ts-sb50-wiggle .bad-t { fill: var(--paper-bad, #c62828); }
+.ts-sb50-wiggle .ok-t { fill: var(--paper-ok, #2e7d32); }
+.ts-sb50-wiggle .arrow { fill: none; stroke: var(--paper-ink, #222); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ts-sb50-wiggle text { font: 600 16px system-ui, "Segoe UI", Arial, sans-serif; fill: var(--paper-ink, #222); }
+.ts-sb50-wiggle .title { font-size: 20px; font-weight: 700; }
+.ts-sb50-wiggle .read { font-size: 20px; font-weight: 700; }
+.ts-sb50-wiggle .mid { text-anchor: middle; }
+.ts-sb50-wiggle .m1 { animation: ts-sb50-wiggle-m1 2.4s cubic-bezier(.4,0,.2,1) both; transform-box: fill-box; }
+@keyframes ts-sb50-wiggle-m1 { 0%, 70% { transform: translate(30px, 0); } 100% { transform: none; } }
+.ts-sb50-wiggle .m2 { animation: ts-sb50-wiggle-m2 .3s ease-in-out .1s 5 both; transform-box: fill-box; transform-origin: 0% 50%; }
+@keyframes ts-sb50-wiggle-m2 { 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+.ts-sb50-wiggle .lo { opacity: 0; animation: ts-sb50-wiggle-lo .3s steps(1, end) .1s 5 both; }
+@keyframes ts-sb50-wiggle-lo { 0% { opacity: 0; } 40% { opacity: 1; } 80%, 100% { opacity: 0; } }
+.ts-sb50-wiggle .hi { animation: ts-sb50-wiggle-hi .3s steps(1, end) .1s 5 both; }
+@keyframes ts-sb50-wiggle-hi { 0% { opacity: 1; } 40% { opacity: 0; } 80%, 100% { opacity: 1; } }
+.ts-sb50-wiggle .late { animation: ts-sb50-wiggle-late .4s ease-out 2.4s both; }
+@keyframes ts-sb50-wiggle-late { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ts-sb50-wiggle * { animation: none !important; } }
+</style>
+<rect class="paper" width="640" height="400" rx="8"/>
+<text class="title" x="24" y="36">SB50: wiggle it, watch the voltage</text>
+
+<!-- Battery half (fixed) -->
+<rect class="wire-red" x="24" y="180" width="80" height="14"/>
+<rect class="wire-black" x="24" y="216" width="80" height="14"/>
+<rect class="copper" x="200" y="184" width="52" height="6"/>
+<rect class="copper" x="200" y="220" width="52" height="6"/>
+<rect class="fillpart" x="100" y="170" width="120" height="70" rx="6"/>
+
+<!-- Robot half: half mated, wiggles, then pushed home -->
+<g class="m1"><g class="m2">
+  <rect class="fillpart" x="220" y="170" width="120" height="70" rx="6"/>
+  <rect class="wire-red" x="338" y="180" width="62" height="14"/>
+  <rect class="wire-black" x="338" y="216" width="62" height="14"/>
+</g></g>
+
+<!-- Ghost of the half-mated half -->
+<rect class="was" x="250" y="170" width="120" height="70" rx="6" transform="rotate(4 250 205)"/>
+<ellipse class="here" cx="220" cy="205" rx="28" ry="52"/>
+
+<text class="mid" x="160" y="276">battery</text>
+<text class="mid" x="280" y="276">robot</text>
+
+<!-- Wiggle arrow -->
+<path class="arrow" d="M270 150 Q300 128 330 150 M282 149 L270 150 L275 139 M318 149 L330 150 L325 139"/>
+<text class="mid" x="300" y="120">wiggle</text>
+
+<!-- Push home arrow -->
+<path class="arrow" d="M370 290 H300 M310 281 L300 290 L310 299"/>
+<text x="380" y="296">push fully home</text>
+
+<!-- Voltage readout -->
+<text x="440" y="140">battery voltage</text>
+<rect class="part" x="440" y="150" width="170" height="60" rx="6"/>
+<text class="read hi" x="460" y="188">12.6 V</text>
+<text class="read bad-t lo" x="460" y="188">9.8 V</text>
+<path class="ok late" d="M566 180 L574 188 L590 170"/>
+
+<!-- Legend -->
+<path class="was" d="M40 334 H72"/>
+<text class="bad-t" x="84" y="340">half in: the voltage flickers</text>
+<path class="ok" d="M44 362 L51 369 L66 354"/>
+<text class="ok-t" x="84" y="370">fully home, no wobble: steady</text>
+</svg>

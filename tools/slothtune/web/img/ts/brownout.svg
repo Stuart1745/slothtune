@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" class="ts-art ts-brownout" role="img">
+<title>Brownout voltage dip</title>
+<desc>Animated, about 2.6 seconds, plays once. A graph of battery voltage against time. The trace draws itself from left to right: flat at rest, then under hard acceleration it dives below the dashed red 6.75 V brownout line, where "motors cut" appears with a ring on the dip, then climbs back above the 7.5 V recovery line and "recovered" appears. Labels on the right: battery at rest 12.5 V or more; recovers 7.5 V; SystemCore browns out at 6.75 V (roboRIO 1 at 6.8 V); SPARK MAX 5.5 V; SPARK Flex 4.5 V.</desc>
+<style>
+.ts-brownout .paper { fill: var(--paper, #fff); }
+.ts-brownout .axis { fill: none; stroke: var(--paper-ink, #222); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ts-brownout .thin { fill: none; stroke: var(--paper-line, #7a7a7a); stroke-width: 1.5; stroke-dasharray: 2 5; }
+.ts-brownout .line { fill: none; stroke: var(--paper-line, #7a7a7a); stroke-width: 2; }
+.ts-brownout .here { fill: none; stroke: var(--paper-here, #0b6e7a); stroke-width: 4; }
+.ts-brownout .was { fill: none; stroke: var(--paper-bad, #c62828); stroke-width: 2.5; stroke-dasharray: 6 4; }
+.ts-brownout .bad-t { fill: var(--paper-bad, #c62828); }
+.ts-brownout .ok-t { fill: var(--paper-ok, #2e7d32); }
+.ts-brownout .trace { fill: none; stroke: var(--paper-ink, #222); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+.ts-brownout text { font: 600 16px system-ui, "Segoe UI", Arial, sans-serif; fill: var(--paper-ink, #222); }
+.ts-brownout .title { font-size: 20px; font-weight: 700; }
+.ts-brownout .mid { text-anchor: middle; }
+.ts-brownout .end { text-anchor: end; }
+.ts-brownout .draw { animation: ts-brownout-draw 2.4s linear .2s both; }
+@keyframes ts-brownout-draw { from { stroke-dashoffset: 1; } }
+.ts-brownout .late1 { animation: ts-brownout-late .4s ease-out 1.1s both; }
+.ts-brownout .late2 { animation: ts-brownout-late .4s ease-out 2.2s both; }
+@keyframes ts-brownout-late { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ts-brownout * { animation: none !important; } }
+</style>
+<rect class="paper" width="640" height="400" rx="8"/>
+<text class="title" x="24" y="36">Brownout: the voltage dips under load</text>
+
+<!-- Threshold lines: y = 352 - (V - 4) * 32 -->
+<path class="thin" d="M70 80 H420"/>
+<path class="thin" d="M70 240 H420"/>
+<path class="was" d="M70 264 H420"/>
+<path class="thin" d="M70 304 H420 M70 336 H420"/>
+
+<!-- Axes -->
+<path class="axis" d="M70 64 V352 H420"/>
+<text x="20" y="62">volts</text>
+<text class="end" x="420" y="382">time</text>
+
+<!-- Side labels -->
+<text x="430" y="80">battery at rest</text>
+<text x="430" y="98">12.5 V or more</text>
+<text class="ok-t" x="430" y="246">recovers 7.5 V</text>
+<text class="bad-t" x="430" y="270">SystemCore 6.75 V</text>
+<text x="430" y="288">(roboRIO 1: 6.8 V)</text>
+<text x="430" y="310">SPARK MAX 5.5 V</text>
+<text x="430" y="342">SPARK Flex 4.5 V</text>
+<text class="bad-t" x="76" y="258">brownout</text>
+
+<!-- Hard acceleration span -->
+<path class="line" d="M140 360 V366 H245 V360"/>
+<text class="mid" x="192" y="382">hard acceleration</text>
+
+<!-- The trace, drawn once -->
+<path class="trace draw" pathLength="1" d="M70 80 H140 C160 80 170 270 195 282 S230 285 245 268 C260 240 280 140 330 125 S400 115 420 112"/>
+
+<!-- Markers -->
+<g class="late1">
+  <ellipse class="here" cx="215" cy="278" rx="34" ry="18"/>
+  <path class="line" d="M166 290 L181 284"/>
+  <text class="bad-t end" x="162" y="296">motors cut</text>
+</g>
+<text class="ok-t late2" x="296" y="196">recovered</text>
+</svg>

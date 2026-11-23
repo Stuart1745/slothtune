@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" class="ts-art ts-throughbore-cable" role="img">
+<title>Through Bore cable: seated vs half-seated</title>
+<desc>Still. Two views side by side of a SPARK MAX with the Absolute Encoder Adapter on its data port and the REV Through Bore encoder's 6-pin JST cable plugged into the adapter. Left, right: the plug is pushed all the way in with no gap (check mark). Right, wrong: the plug sits half out, drawn with a dashed red outline, the bare pins showing in the gap, ringed in teal; the angle reads nothing or jumps.</desc>
+<style>
+.ts-throughbore-cable .paper { fill: var(--paper, #fff); }
+.ts-throughbore-cable .ink { fill: var(--paper-ink, #222); }
+.ts-throughbore-cable .line { fill: none; stroke: var(--paper-line, #7a7a7a); stroke-width: 2; }
+.ts-throughbore-cable .part { fill: var(--paper, #fff); stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-throughbore-cable .fillpart { fill: #d9dde1; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-throughbore-cable .here { fill: none; stroke: var(--paper-here, #0b6e7a); stroke-width: 4; }
+.ts-throughbore-cable .was { fill: none; stroke: var(--paper-bad, #c62828); stroke-width: 2.5; stroke-dasharray: 6 4; }
+.ts-throughbore-cable .ok { fill: none; stroke: var(--paper-ok, #2e7d32); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ts-throughbore-cable .x-bad { fill: none; stroke: var(--paper-bad, #c62828); stroke-width: 3; stroke-linecap: round; }
+.ts-throughbore-cable .bad-t { fill: var(--paper-bad, #c62828); }
+.ts-throughbore-cable .ok-t { fill: var(--paper-ok, #2e7d32); }
+.ts-throughbore-cable .cable { fill: none; stroke: var(--paper-ink, #222); stroke-width: 7; stroke-linecap: round; }
+.ts-throughbore-cable .pin { fill: none; stroke: #b87333; stroke-width: 2; }
+.ts-throughbore-cable .latch { fill: none; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-throughbore-cable text { font: 600 16px system-ui, "Segoe UI", Arial, sans-serif; fill: var(--paper-ink, #222); }
+.ts-throughbore-cable .title { font: 700 20px system-ui, "Segoe UI", Arial, sans-serif; }
+</style>
+<rect class="paper" width="640" height="400" rx="8"/>
+<text class="title" x="16" y="38">Through Bore cable: push the plug all the way in</text>
+<line class="line" x1="320" y1="60" x2="320" y2="372"/>
+
+<!-- Left: right, seated fully -->
+<path class="ok" d="M24 72 L30 79 L42 65"/>
+<text class="ok-t" x="50" y="80">Right: seated fully</text>
+<rect class="fillpart" x="24" y="110" width="130" height="76" rx="6"/>
+<text x="89" y="154" text-anchor="middle">SPARK MAX</text>
+<rect class="part" x="154" y="118" width="34" height="60" rx="3"/>
+<text x="171" y="204" text-anchor="middle">adapter</text>
+<rect class="ink" x="188" y="134" width="6" height="28"/>
+<path class="cable" d="M222 148 C262 148 262 190 252 228"/>
+<rect class="part" x="188" y="130" width="34" height="36" rx="3"/>
+<path class="latch" d="M196 140 H214 M196 156 H214"/>
+<text x="188" y="120">6-pin JST</text>
+<rect class="part" x="242" y="224" width="20" height="10" rx="2"/>
+<rect class="fillpart" x="212" y="234" width="80" height="80" rx="10"/>
+<circle class="part" cx="252" cy="274" r="24"/>
+<polygon class="ink" points="265,274 258.5,285.3 245.5,285.3 239,274 245.5,262.7 258.5,262.7"/>
+<text x="200" y="268" text-anchor="end">Through Bore</text>
+<text x="200" y="288" text-anchor="end">encoder</text>
+<text class="ok-t" x="24" y="356">no gap: plug against the adapter</text>
+
+<!-- Right: wrong, half-seated -->
+<g transform="translate(320 0)">
+  <path class="x-bad" d="M16 66 L30 80 M30 66 L16 80"/>
+  <text class="bad-t" x="40" y="80">Wrong: half-seated</text>
+  <rect class="fillpart" x="24" y="110" width="130" height="76" rx="6"/>
+  <text x="89" y="154" text-anchor="middle">SPARK MAX</text>
+  <rect class="part" x="154" y="118" width="34" height="60" rx="3"/>
+  <rect class="ink" x="188" y="134" width="6" height="28"/>
+  <path class="pin" d="M188 136 H204 M188 141 H204 M188 146 H204 M188 151 H204 M188 156 H204 M188 161 H204"/>
+  <path class="cable" d="M236 148 C268 148 262 190 252 228"/>
+  <rect class="part" x="202" y="130" width="34" height="36" rx="3"/>
+  <path class="latch" d="M210 140 H228 M210 156 H228"/>
+  <rect class="was" x="202" y="130" width="34" height="36" rx="3"/>
+  <circle class="here" cx="197" cy="148" r="30"/>
+  <text class="bad-t" x="197" y="200" text-anchor="middle">gap</text>
+  <rect class="part" x="242" y="224" width="20" height="10" rx="2"/>
+  <rect class="fillpart" x="212" y="234" width="80" height="80" rx="10"/>
+  <circle class="part" cx="252" cy="274" r="24"/>
+  <polygon class="ink" points="265,274 258.5,285.3 245.5,285.3 239,274 245.5,262.7 258.5,262.7"/>
+  <text class="bad-t" x="16" y="356">angle reads nothing or jumps</text>
+</g>
+</svg>

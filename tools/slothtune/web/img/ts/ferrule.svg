@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" class="ts-art ts-ferrule" role="img">
+<title>Ferrule: every strand in, then crimp</title>
+<desc>Cutaway side view of a stranded wire and a ferrule. The stripped wire slides right until every strand reaches the end of the metal sleeve and the insulation butts into the plastic collar; then two crimp jaws close on the sleeve, squeezing the round sleeve square, and open again. The final frame shows the crimped ferrule, a teal ring at the sleeve tip and a check mark. Used on the radio PoE adapter leads into PDH channels 20-22. Still insets show what wrong looks like: strands folded back or outside the sleeve, and a sleeve crushed flat instead of square (end views). A key gives the DIN collar colors: 20 AWG white, 18 AWG gray or red, 16 AWG black, 14 AWG blue, 12 AWG gray.</desc>
+<style>
+.ts-ferrule .paper { fill: var(--paper, #fff); }
+.ts-ferrule .frame { fill: none; stroke: var(--paper-line, #7a7a7a); stroke-width: 1.5; }
+.ts-ferrule .lead { fill: none; stroke: var(--paper-ink, #222); stroke-width: 1.5; }
+.ts-ferrule .fillpart { fill: #d9dde1; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-ferrule .outline { fill: none; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-ferrule .sleeve { fill: #e3e6e9; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-ferrule .jaw { fill: #6b7178; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-ferrule .copper { fill: #b87333; }
+.ts-ferrule .cu-s { fill: none; stroke: #b87333; stroke-width: 3; stroke-linecap: round; }
+.ts-ferrule .wire-red { fill: #c62828; }
+.ts-ferrule .c-white { fill: #fff; stroke: var(--paper-ink, #222); stroke-width: 1.5; }
+.ts-ferrule .c-gray { fill: #9e9e9e; stroke: var(--paper-ink, #222); stroke-width: 1.5; }
+.ts-ferrule .c-red { fill: #c62828; stroke: var(--paper-ink, #222); stroke-width: 1.5; }
+.ts-ferrule .c-black { fill: #222; stroke: var(--paper-ink, #222); stroke-width: 1.5; }
+.ts-ferrule .c-blue { fill: #1565c0; stroke: var(--paper-ink, #222); stroke-width: 1.5; }
+.ts-ferrule .here { fill: none; stroke: var(--paper-here, #0b6e7a); stroke-width: 4; }
+.ts-ferrule .ok { fill: none; stroke: var(--paper-ok, #2e7d32); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.ts-ferrule .bad { fill: none; stroke: var(--paper-bad, #c62828); stroke-width: 4; stroke-linecap: round; }
+.ts-ferrule text { font: 600 16px system-ui, "Segoe UI", Arial, sans-serif; fill: var(--paper-ink, #222); }
+.ts-ferrule .ttl { font-size: 20px; font-weight: 700; }
+.ts-ferrule .bad-t { fill: var(--paper-bad, #c62828); }
+.ts-ferrule .ok-t { fill: var(--paper-ok, #2e7d32); }
+.ts-ferrule .m1 { animation: ts-ferrule-m1 1s cubic-bezier(.4,0,.2,1) .2s both; transform-box: fill-box; }
+@keyframes ts-ferrule-m1 { from { transform: translate(-170px, 0); } }
+.ts-ferrule .sq { animation: ts-ferrule-sq 1s ease-in-out 1.3s both; transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes ts-ferrule-sq { 0% { transform: scale(1, 1.22); } 30% { transform: scale(1, 1.22); } 50% { transform: none; } }
+.ts-ferrule .jt { opacity: 0; animation: ts-ferrule-jt 1s ease-in-out 1.3s both; transform-box: fill-box; }
+@keyframes ts-ferrule-jt { 0% { opacity: 1; transform: translate(0, -16px); } 50% { opacity: 1; transform: none; } 80% { opacity: 1; transform: translate(0, -16px); } 100% { opacity: 0; transform: translate(0, -16px); } }
+.ts-ferrule .jb { opacity: 0; animation: ts-ferrule-jb 1s ease-in-out 1.3s both; transform-box: fill-box; }
+@keyframes ts-ferrule-jb { 0% { opacity: 1; transform: translate(0, 16px); } 50% { opacity: 1; transform: none; } 80% { opacity: 1; transform: translate(0, 16px); } 100% { opacity: 0; transform: translate(0, 16px); } }
+.ts-ferrule .late { animation: ts-ferrule-late .4s ease-out 2.4s both; }
+@keyframes ts-ferrule-late { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ts-ferrule * { animation: none !important; } }
+</style>
+<rect class="paper" width="640" height="400" rx="8"/>
+<text class="ttl" x="24" y="36">Ferrule: every strand in, then crimp</text>
+
+<path class="fillpart" d="M330 114 L380 128 L380 152 L330 166 Z"/>
+<rect class="sleeve sq" x="378" y="131" width="150" height="18" rx="2"/>
+<g class="m1">
+  <rect class="wire-red" x="40" y="128" width="328" height="24"/>
+  <path class="cu-s" d="M366 134 H524 M366 138 H524 M366 142 H524 M366 146 H524"/>
+</g>
+<path class="outline" d="M330 114 L380 128 L380 152 L330 166 Z"/>
+<rect class="outline sq" x="378" y="131" width="150" height="18" rx="2"/>
+<rect class="jaw jt" x="400" y="107" width="110" height="24" rx="3"/>
+<rect class="jaw jb" x="400" y="149" width="110" height="24" rx="3"/>
+<ellipse class="here" cx="528" cy="140" rx="22" ry="30"/>
+
+<path class="lead" d="M150 188 L358 156 M560 188 L540 164"/>
+<text x="24" y="206">insulation into the collar</text>
+<text x="616" y="206" text-anchor="end">strands to the end</text>
+
+<g class="late">
+  <path class="ok" d="M24 226 l7 7 l14 -16"/>
+  <text class="ok-t" x="50" y="236">right: all strands in, crimped square</text>
+</g>
+<text x="24" y="258">Used on: radio PoE adapter leads into PDH 20-22</text>
+
+<rect class="frame" x="24" y="264" width="192" height="120" rx="6"/>
+<path class="bad" d="M34 274 l12 12 m0 -12 l-12 12"/>
+<rect class="wire-red" x="36" y="318" width="88" height="14"/>
+<path class="fillpart" d="M120 310 L146 318 L146 332 L120 340 Z"/>
+<rect class="sleeve" x="145" y="319" width="56" height="12" rx="2"/>
+<path class="cu-s" d="M124 322 H198 M124 328 H198 M122 321 Q112 300 84 310 M122 329 Q112 350 82 342"/>
+<text class="bad-t" x="36" y="360">strands folded back</text>
+<text class="bad-t" x="36" y="378">or outside</text>
+
+<rect class="frame" x="224" y="264" width="192" height="120" rx="6"/>
+<path class="bad" d="M234 274 l12 12 m0 -12 l-12 12"/>
+<ellipse class="sleeve" cx="282" cy="318" rx="42" ry="9"/>
+<circle class="copper" cx="258" cy="318" r="3"/>
+<circle class="copper" cx="270" cy="318" r="3"/>
+<circle class="copper" cx="282" cy="318" r="3"/>
+<circle class="copper" cx="294" cy="318" r="3"/>
+<circle class="copper" cx="306" cy="318" r="3"/>
+<text class="bad-t" x="236" y="360">crushed flat</text>
+<path class="ok" d="M352 282 l6 6 l12 -14"/>
+<rect class="sleeve" x="354" y="300" width="36" height="36" rx="2"/>
+<circle class="copper" cx="364" cy="310" r="4"/>
+<circle class="copper" cx="380" cy="310" r="4"/>
+<circle class="copper" cx="364" cy="326" r="4"/>
+<circle class="copper" cx="380" cy="326" r="4"/>
+<text class="ok-t" x="346" y="360">square</text>
+
+<rect class="frame" x="428" y="264" width="188" height="120" rx="6"/>
+<text x="440" y="284">DIN colors (AWG)</text>
+<rect class="c-white" x="442" y="291" width="24" height="12"/>
+<text x="476" y="303">20 white</text>
+<rect class="c-gray" x="442" y="309" width="12" height="12"/>
+<rect class="c-red" x="454" y="309" width="12" height="12"/>
+<text x="476" y="321">18 gray / red</text>
+<rect class="c-black" x="442" y="327" width="24" height="12"/>
+<text x="476" y="339">16 black</text>
+<rect class="c-blue" x="442" y="345" width="24" height="12"/>
+<text x="476" y="357">14 blue</text>
+<rect class="c-gray" x="442" y="363" width="24" height="12"/>
+<text x="476" y="375">12 gray</text>
+</svg>
