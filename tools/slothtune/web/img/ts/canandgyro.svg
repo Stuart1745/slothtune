@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" class="ts-art ts-canandgyro" role="img">
+<title>Canandgyro: four wires into its push-button terminals</title>
+<desc>A Redux Boron Canandgyro seen from above, drawn from Redux's product picture. On one edge, a block of four push-button terminals labeled, in order, VIN (red), GND (black), CANH (yellow) and CANL (green). Four stripped wires, red, black, yellow and green, slide into their matching terminals and a check mark appears. The lid shows the USB port and the yaw axis, Z, counter-clockwise positive. Notes: 4.3 to 16 V; push the button, insert, release, tug; one wire per terminal; yellow to CANH and green to CANL, matching the robot's CAN colors.</desc>
+<style>
+.ts-canandgyro .paper { fill: var(--paper, #fff); }
+.ts-canandgyro .part { fill: var(--paper, #fff); stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-canandgyro .fillpart { fill: #d9dde1; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-canandgyro .btn { fill: #f4f4f4; stroke: var(--paper-ink, #222); stroke-width: 1.5; }
+.ts-canandgyro .here { fill: none; stroke: var(--paper-here, #0b6e7a); stroke-width: 4; }
+.ts-canandgyro .ok { fill: none; stroke: var(--paper-ok, #2e7d32); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ts-canandgyro .ok-t { fill: var(--paper-ok, #2e7d32); }
+.ts-canandgyro .arrow { fill: none; stroke: var(--paper-ink, #222); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.ts-canandgyro .lab-red { fill: #c62828; } .ts-canandgyro .lab-black { fill: #2b2222; }
+.ts-canandgyro .lab-yellow { fill: #e0c400; } .ts-canandgyro .lab-green { fill: #2fb83a; }
+.ts-canandgyro .w-red { fill: #c62828; } .ts-canandgyro .w-black { fill: #222; }
+.ts-canandgyro .w-yellow { fill: #d4a800; } .ts-canandgyro .w-green { fill: #2e7d32; }
+.ts-canandgyro .copper { fill: #b87333; }
+.ts-canandgyro text { font: 600 16px system-ui, "Segoe UI", Arial, sans-serif; fill: var(--paper-ink, #222); }
+.ts-canandgyro .title { font-size: 20px; font-weight: 700; }
+.ts-canandgyro .small { font-size: 14px; font-weight: 500; }
+.ts-canandgyro .on-lab { fill: #fff; font-size: 15px; font-weight: 700; }
+.ts-canandgyro .on-yel { fill: #222; font-size: 15px; font-weight: 700; }
+.ts-canandgyro .wires { animation: ts-canandgyro-in 1.2s cubic-bezier(.4,0,.2,1) .5s both; }
+.ts-canandgyro .late { animation: ts-canandgyro-late .4s ease-out 1.9s both; }
+@keyframes ts-canandgyro-in { from { transform: translate(90px, 0); } }
+@keyframes ts-canandgyro-late { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ts-canandgyro * { animation: none !important; } }
+</style>
+<rect class="paper" width="640" height="400" rx="8"/>
+<text class="title" x="24" y="40">Canandgyro: four wires, push-button terminals</text>
+
+<!-- The gyro from above, its terminal edge on the left. -->
+<rect class="part" x="250" y="70" width="230" height="210" rx="22"/>
+<circle class="fillpart" cx="272" cy="92" r="8"/><circle class="fillpart" cx="458" cy="92" r="8"/>
+<circle class="fillpart" cx="272" cy="258" r="8"/><circle class="fillpart" cx="458" cy="258" r="8"/>
+<text x="330" y="104">Redux</text>
+<text x="330" y="124">Boron Canandgyro</text>
+<rect class="fillpart" x="440" y="150" width="22" height="46" rx="3"/>
+<text class="small" x="402" y="178">USB</text>
+<!-- The yaw axis as printed: Z, counter-clockwise positive. -->
+<circle class="part" cx="350" cy="200" r="14"/>
+<text x="344" y="206">Z</text>
+<path class="arrow" d="M 372 182 A 28 28 0 1 0 376 214"/>
+<path class="arrow" d="M 370 176 L 373 183 L 380 180"/>
+<text class="small" x="384" y="182">+</text>
+<text class="small" x="292" y="262">+ is counter-clockwise</text>
+
+<!-- The four labels and terminals, top to bottom: VIN, GND, CANH, CANL. -->
+<rect class="lab-red" x="262" y="140" width="62" height="22"/><text class="on-lab" x="276" y="157">VIN</text>
+<rect class="lab-black" x="262" y="164" width="62" height="22"/><text class="on-lab" x="274" y="181">GND</text>
+<rect class="lab-yellow" x="262" y="188" width="62" height="22"/><text class="on-yel" x="268" y="205">CANH</text>
+<rect class="lab-green" x="262" y="212" width="62" height="22"/><text class="on-lab" x="269" y="229">CANL</text>
+<rect class="part" x="226" y="136" width="30" height="102" rx="4"/>
+<rect class="btn" x="230" y="141" width="22" height="20" rx="2"/>
+<rect class="btn" x="230" y="165" width="22" height="20" rx="2"/>
+<rect class="btn" x="230" y="189" width="22" height="20" rx="2"/>
+<rect class="btn" x="230" y="213" width="22" height="20" rx="2"/>
+
+<!-- The wires, each to its color; they slide in once. -->
+<g class="wires">
+  <rect class="w-red" x="110" y="145" width="100" height="10" rx="3"/><rect class="copper" x="210" y="146" width="18" height="8"/>
+  <rect class="w-black" x="110" y="169" width="100" height="10" rx="3"/><rect class="copper" x="210" y="170" width="18" height="8"/>
+  <rect class="w-yellow" x="110" y="193" width="100" height="10" rx="3"/><rect class="copper" x="210" y="194" width="18" height="8"/>
+  <rect class="w-green" x="110" y="217" width="100" height="10" rx="3"/><rect class="copper" x="210" y="218" width="18" height="8"/>
+</g>
+<text class="small" x="24" y="155">12 V</text>
+<text class="small" x="24" y="179">ground</text>
+<text class="small" x="24" y="203">CAN H</text>
+<text class="small" x="24" y="227">CAN L</text>
+<ellipse class="here" cx="236" cy="187" rx="34" ry="64"/>
+
+<g class="late">
+  <path class="ok" d="M 506 110 L 516 121 L 536 98"/>
+  <text class="ok-t" x="544" y="116">held:</text>
+  <text class="ok-t" x="506" y="140">tug, it holds</text>
+</g>
+<text class="small" x="500" y="176">4.3 to 16 V</text>
+<text class="small" x="500" y="196">one wire per</text>
+<text class="small" x="500" y="214">terminal</text>
+
+<text x="24" y="318">Press the button, insert the stripped wire fully, release, tug.</text>
+<text x="24" y="342">Yellow to CANH and green to CANL, as on every CAN plug on the robot.</text>
+<text class="small" x="24" y="372">Drawn from Redux's product picture (shop.reduxrobotics.com/products/boron-canandgyro).</text>
+</svg>

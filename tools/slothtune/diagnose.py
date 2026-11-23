@@ -1352,14 +1352,14 @@ SYMPTOMS = [
                   "terminal (R618).",
                   None, None, None, tier=2, short="PDH terminals clamped",
                   figure={"src": "img/ts/wago-pdh.svg", "alt": "A REV PDH lever terminal: lever up, insert the wire stripped 0.5 in, lever down, tug; the lever left up, insulation under the clamp and splayed strands are wrong."}),
-            check("Robot off, are the roboRIO's CAN wires and the radio's 12 V wires held in their "
-                  "push-button terminals, one wire per hole?",
+            check("Robot off, are the roboRIO's CAN wires, the radio's 12 V wires and the Canandgyro's "
+                  "wires held in their push-button terminals, one wire per hole?",
                   "Tug each: they mustn't move. Strip about 5/16 in, no whiskers outside the hole.", DISABLED,
                   "A wire loose at the roboRIO's CAN terminal drops the whole bus; one at the radio's "
-                  "input reboots the radio and the link drops.",
+                  "input reboots the radio and the link drops; one at the Canandgyro loses the heading.",
                   "Robot off: hold the button down, insert the wire fully, release, tug. One wire per "
                   "hole (R716).",
-                  None, None, None, tier=2, short="roboRIO CAN, radio power held",
+                  None, None, None, tier=2, short="Push-button terminals held",
                   figure={"src": "img/ts/weidmuller.svg", "alt": "A Weidmüller push-button terminal: press, insert the stripped wire fully, release, tug; whiskers, clamped insulation and two wires in one hole are wrong."}),
             check("Robot off, is every ferrule full: all strands inside the sleeve, crimped square?",
                   "The radio PoE adapter's leads into PDH 20-22, and any stranded wire in a lever or "
@@ -1370,8 +1370,8 @@ SYMPTOMS = [
                   "square.",
                   None, None, None, tier=2, short="Ferrules full, crimped square",
                   figure={"src": "img/ts/ferrule.svg", "alt": "Every strand into a ferrule's sleeve and crimped square; strands outside or a crushed ferrule are wrong."}),
-            check("Are the CAN plugs latched: each SPARK's JST-PH clip caught, each Molex SL joint locked, "
-                  "yellow to yellow and green to green?",
+            check("Are the CAN plugs latched: each 2-pin Molex SL joint locked, each SPARK's JST-PH clip "
+                  "caught, yellow to yellow and green to green?",
                   "Look at every CAN joint along the chain; a gentle tug mustn't move one.", DISABLED,
                   "A plug not caught works loose: every device past it drops off CAN.",
                   "Push each plug until its clip or latch catches; match the colors on both halves.",
@@ -1498,6 +1498,15 @@ SYMPTOMS = [
                   "roboRIO's power.",
                   "Robot off: reseat it straight; keep its lid on.", None,
                   tier=2, short="navX seated, lid on"),
+            check("With a Canandgyro, robot off: is each wire held in its push-button terminal, yellow "
+                  "to CANH, green to CANL, red to VIN, black to GND?",
+                  "Tug each wire; read the colored labels beside the terminals. Its light shows it has "
+                  "power and CAN.", DISABLED,
+                  "A wire loose or in the wrong terminal: no CAN, so no heading, or no power at all.",
+                  "Robot off: press the button, insert the stripped wire fully, release, tug; match the "
+                  "colors. 4.3 to 16 V.", None,
+                  tier=2, short="Canandgyro wires held",
+                  figure={"src": "img/ts/canandgyro.svg", "alt": "A Canandgyro from above with its four push-button terminals, VIN red, GND black, CANH yellow, CANL green, and a wire of each color pushed into its terminal."}),
             check("Turning the robot counter-clockwise by hand, does the heading go UP?",
                   "Robot disabled, on the floor: push it round by hand.", DISABLED,
                   "The gyro is inverted: field-relative driving turns the wrong way.",

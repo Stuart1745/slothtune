@@ -26,9 +26,14 @@ Yaw is counterclockwise positive, the same as WPILib.
   acceleration when the robot turns, which costs accuracy.
 - **Away from hard hits and vibration.** Heavy vibration or frequent collisions add drift while
   moving.
-- **Wiring:** CAN High to the yellow terminal, CAN Low to the green, 12 V to the red, ground to the
-  black (or the solder pads). It is a CAN device like any other on the chain: the bus still needs
-  its 120 Ω terminator at each end (the Wiring tab checks that).
+- **Wiring:** four push-button (Weidmüller) terminals on one edge, labeled VIN (red), GND (black),
+  CANH (yellow) and CANL (green): CAN High to the yellow, CAN Low to the green, 12 V to the red,
+  ground to the black (or the solder pads). Press the button, insert the stripped wire fully,
+  release, tug; one wire per terminal. It takes 4.3 to 16 V. Redux's picture shows the block and its
+  labels: <https://shop.reduxrobotics.com/gyro/gyro.webp>; Sloth Tune's drawing of it is
+  `tools/slothtune/web/img/ts/canandgyro.svg` (Troubleshoot, the gyro). It is a CAN device like any
+  other on the chain: the bus still needs its 120 Ω terminator at each end (the Wiring tab checks
+  that). Our CAN joints between devices are 2-pin locking Molex SL.
 - Its case screw goes into plastic: don't overtighten it.
 
 ## Setting it up with Alchemist
@@ -152,7 +157,8 @@ See docs/MIGRATION_2027.md.
 ## Sources
 
 - Redux Robotics: <https://docs.reduxrobotics.com/canandgyro/> (overview, specifications, LED codes,
-  calibrating, settings, faults, known issues) and Alchemist,
+  calibrating, settings, faults, known issues), the product picture for the terminal block and its
+  labels, <https://shop.reduxrobotics.com/products/boron-canandgyro>, and Alchemist,
   <https://docs.reduxrobotics.com/alchemist/>.
 - ReduxLib 2026.1.2 API: <https://apidocs.reduxrobotics.com/v2026.1.2/java/>. The method names the
   robot code uses were checked against the library itself.

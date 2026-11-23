@@ -33,7 +33,7 @@
 </style>
 <rect class="paper" width="640" height="400" rx="8"/>
 <text class="ttl" x="24" y="36">Weidm&#252;ller push-button terminal</text>
-<text x="24" y="60">roboRIO CAN, VH-109 radio 12 V input</text>
+<text x="24" y="60">roboRIO CAN, VH-109 radio 12 V input, Canandgyro</text>
 
 <rect class="fillpart" x="270" y="104" width="200" height="128" rx="6"/>
 <path class="part" d="M269 152 H380 V158 H440 V186 H380 V192 H269"/>

@@ -48,7 +48,7 @@ class FiguresTest(unittest.TestCase):
     def test_the_connector_checks_stay_rev(self):
         cuts = D.BY_ID["cuts_out"]["checks"]
         shorts = [c["short"] for c in cuts]
-        for s in ("Powerpoles clicked and flush", "PDH terminals clamped", "roboRIO CAN, radio power held",
+        for s in ("Powerpoles clicked and flush", "PDH terminals clamped", "Push-button terminals held",
                   "Ferrules full, crimped square", "CAN plugs latched", "Wire gauge fits each breaker"):
             self.assertIn(s, shorts)
         tiers = [c["tier"] for c in cuts]
