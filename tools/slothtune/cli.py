@@ -137,8 +137,12 @@ def resolve_project(name):
                    + ", ".join(os.path.basename(d) for d in project_dirs()), code="NO_PROJECT")
 
 
-def open_link(args, out):
+def open_link(args, out, readonly_ok=False):
+    """The robot's link. Robot code without Sloth Tune's library (or ``--read-only``) gets a
+    read-only one for the commands that only read (``readonly_ok``: status, watch, motors, setup
+    --live); every other command refuses with code READ_ONLY."""
     from . import link as L
+    from . import standardnt
 
     if L.ntcore is None:
         out.fail(L.INSTALL_HINT)
@@ -159,10 +163,20 @@ def open_link(args, out):
         out.fail("Could not reach the robot at " + ", ".join(hosts) + ". Is robot code running? "
                  "With two networks or a VPN on this laptop, run: slothtune netcheck.", tried=hosts, code="NOT_CONNECTED")
         return None
-    if not lk.has_harness():
-        lk.close()
-        out.fail("Connected, but the robot code does not have SlothTune installed.")
-        return None
+    if getattr(args, "read_only", False) or not lk.has_harness():
+        if not readonly_ok:
+            lk.close()
+            out.fail(standardnt.READ_ONLY, code="READ_ONLY")
+            return None
+        ro = standardnt.StandardLink(lk.hosts, inst=lk.inst)
+        project = resolve_project(args.project) if args.project else None
+        if project:
+            ro.order = list(project.module_names())
+        out.put(readonly=True)
+        if not args.json:
+            print("Read-only: this robot code has no Sloth Tune library, so this only reads what it publishes "
+                  "(YAGSL, AdvantageKit, FMSInfo).", file=sys.stderr)
+        return ro
     proto = lk.get("int", C.PROTOCOL)
     if proto != C.PROTOCOL_VERSION:
         lk.close()
@@ -217,7 +231,7 @@ def cmd_lint(args, out):
 
 
 def cmd_status(args, out):
-    lk = open_link(args, out)
+    lk = open_link(args, out, readonly_ok=True)
     if not lk:
         return out.done(2)
     try:
@@ -230,16 +244,19 @@ def cmd_status(args, out):
             time.sleep(0.05)
         out.put(robot=info, environment=env, live=_clean(live), status=lk.status(),
                 gains=_clean(lk.gains()), flags=flags)
-        out.say(f"{info['name']} at {info['address']}  mode {live['mode']}  battery {live['bus']:.1f} V")
+        out.say(f"{info['name'] or 'Robot (read-only)'} at {info['address']}  mode {live['mode']}"
+                f"  battery {_fmt(live['bus'], '.1f')} V")
         out.say(f"environment {env['active']}  apriltags {'on' if env['apriltags'] else 'off'}"
                 f"  space {U.inches(env['space_forward']):.0f} x {U.inches(env['space_side']):.0f} in"
                 f"  cap {U.speed(env['speed_cap'], 1)}")
         for line in info["startup_report"]:
             out.say("  startup: " + line)
+        at = lambda k, i: live[k][i] if i < len(live.get(k) or []) else None  # noqa: E731
         for i, n in enumerate(info["modules"]):
-            out.say(f"  {n:11s} steer {live['steer'][i]:7.1f}° (sp {live['steer_sp'][i]:7.1f})"
-                    f"  speed {U.fps(live['v'][i]):+6.2f} ft/s  drive {live['drive_amps'][i]:4.1f} A"
-                    f"  {live['faults'][i] if i < len(live['faults']) else ''}")
+            v = at("v", i)
+            out.say(f"  {n:11s} steer {_fmt(at('steer', i), '7.1f')}° (sp {_fmt(at('steer_sp', i), '7.1f')})"
+                    f"  speed {_fmt(U.fps(v) if v is not None else None, '+6.2f')} ft/s"
+                    f"  drive {_fmt(at('drive_amps', i), '4.1f')} A  {at('faults', i) or ''}")
         for f in flags:
             out.say(f"  ! {f['text']} {f['detail']}  (troubleshoot: {f['symptom']})")
         return out.done()
@@ -833,7 +850,7 @@ def cmd_diagnose(args, out):
 
 
 def cmd_watch(args, out):
-    lk = open_link(args, out)
+    lk = open_link(args, out, readonly_ok=True)
     if not lk:
         return out.done(2)
     try:
@@ -863,7 +880,7 @@ def _fmt(x, spec):
 
 
 def cmd_motors(args, out):
-    lk = open_link(args, out)
+    lk = open_link(args, out, readonly_ok=args.override is None)
     if not lk:
         return out.done(2)
     try:
@@ -1044,7 +1061,7 @@ def cmd_setup(args, out):
     project = resolve_project(args.project)
     if not project:
         return out.done(out.fail("Which robot? Pass --project.", code="NO_PROJECT"))
-    lk = open_link(args, out) if args.live else None
+    lk = open_link(args, out, readonly_ok=True) if args.live else None
     if args.live and not lk:
         return out.done(2)
     try:
@@ -1267,6 +1284,8 @@ def _common(parser, suppress):
     parser.add_argument("--sim", action="store_true", default=d(False),
                         help="talk to the simulator on this laptop")
     parser.add_argument("--connect-timeout", type=float, default=d(6.0))
+    parser.add_argument("--read-only", action="store_true", default=d(False),
+                        help="only read the robot, as for robot code without Sloth Tune's library")
 
 
 class _Sub(argparse.ArgumentParser):
@@ -1496,6 +1515,10 @@ def main(argv=None):
         return out.done(130)
     except CliError as e:
         return out.done(out.fail(str(e), code=e.code))
+    except RuntimeError as e:
+        if getattr(e, "code", None) != "READ_ONLY":
+            raise
+        return out.done(out.fail(str(e), code="READ_ONLY"))
     except Exception as e:  # noqa: BLE001 - --json promises one JSON object, whatever happened
         if not args.json:
             raise

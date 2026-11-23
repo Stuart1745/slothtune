@@ -34,7 +34,7 @@ from urllib.parse import parse_qsl, unquote, urlparse
 from . import setup as setup_plans
 from . import (advisor, akit, battery, camcal, contract as C, controllers, diagnose, explain, fieldsurvey, geometry,
                designcheck, designlinks, logsummary, monitor, motorinv, netcheck, pdhports, plant, ppcheck, predict, progress,
-               rehearse, revspecs, robotlog, robotrepo, runs, session, stages, systems, wiring, yagslcfg)
+               rehearse, revspecs, robotlog, robotrepo, runs, session, stages, standardnt, systems, wiring, yagslcfg)
 
 # A fresh secret each run: only the page this run served can change anything (see Handler).
 TOKEN = secrets.token_urlsafe(18)
@@ -142,7 +142,10 @@ class Session:
                 self.monitor = keep
 
     # ------------------------------------------------------------------ robot
-    def connect(self, target, host=None):
+    def connect(self, target, host=None, readonly=False):
+        """Connects to the robot. Robot code without Sloth Tune's library (or ``readonly``, or
+        SLOTHTUNE_READONLY=1) gets a read-only link: Live, the robot's messages and Run diagnostics
+        from the NetworkTables every robot publishes, and nothing written to the robot."""
         from . import link as L
 
         self.disconnect()
@@ -158,11 +161,9 @@ class Session:
             self.connect_error = ("No robot answered at " + ", ".join(hosts) + ". Is robot code "
                                   "running? Is the laptop on the robot's network?")
             return False
-        if not lk.has_harness():
-            lk.close()
-            self.connect_error = ("Connected, but this robot code does not have Sloth Tune in it. Deploy it "
-                                  "with this Sloth Tune: py -3.12 tools/slothtune robot deploy --project <robot>.")
-            return False
+        if readonly or os.environ.get("SLOTHTUNE_READONLY") == "1" or not lk.has_harness():
+            self.link, self.target, self.connect_error = read_only_link(lk, self.project), target, ""
+            return True
         proto = lk.get("int", C.PROTOCOL)
         if proto != C.PROTOCOL_VERSION:
             lk.close()
@@ -227,6 +228,8 @@ class Session:
             return False, "A test is already running."
         if not self.link:
             return False, "Not connected to a robot."
+        if standardnt.is_readonly(self.link):
+            return False, standardnt.READ_ONLY
         if self.autotune and self.autotune.state in ("running", "paused"):
             return False, "The auto-tuner is running: stop it first."
 
@@ -308,10 +311,27 @@ def api_lint(_):
             "swervedrive": S.project.data["swervedrive.json"]}
 
 
+def read_only_link(lk, project):
+    """A read-only link on ``lk``'s connection, told the project's module order and locations (YAGSL
+    publishes its modules by name, its states in the drive's order)."""
+    ro = standardnt.StandardLink(lk.hosts, inst=lk.inst)
+    if project:
+        try:
+            names = project.module_names()
+            ro.order = list(names)
+            ro.locations_in = [[float(project.module(n)["location"]["front"]), float(project.module(n)["location"]["left"])]
+                               for n in names]
+        except (KeyError, TypeError, ValueError):
+            ro.locations_in = None
+    return ro
+
+
 def api_connect(body):
     with S.lock:
-        ok = S.connect(body.get("target", "robot"), body.get("host"))
-    return {"ok": ok, "error": S.connect_error}
+        ok = S.connect(body.get("target", "robot"), body.get("host"), readonly=bool(body.get("readonly")))
+    return {"ok": ok, "error": S.connect_error,
+            "readonly": bool(ok and standardnt.is_readonly(S.link)),
+            "message": standardnt.READ_ONLY if ok and standardnt.is_readonly(S.link) else ""}
 
 
 def api_netcheck(body=None):
@@ -382,7 +402,8 @@ def api_state(_):
     st = {"connected": S.link is not None and S.link.is_connected(), "target": S.target,
           "project": S.project.name if S.project else None, "test": S.test_state,
           "last_run": S.last_run, "connect_error": S.connect_error, "where_asked": S.where_asked}
-    st.update(motor_kinds=C.MOTOR_KINDS, max_override_s=C.MAX_OVERRIDE_S)
+    st.update(motor_kinds=C.MOTOR_KINDS, max_override_s=C.MAX_OVERRIDE_S,
+              readonly=standardnt.is_readonly(S.link), readonly_why=standardnt.READ_ONLY if standardnt.is_readonly(S.link) else "")
     if S.link:
         st.update(robot=S.link.robot_info(), environment=S.link.environment(),
                   status=S.link.status(), gains=S.link.gains())
@@ -399,6 +420,7 @@ def api_live(_):
     S.feed_sample(live, S.wiring_map())
     _watch_robot_messages()
     return {"connected": S.link.is_connected(), "live": live, "flags": S.flags,
+            "readonly": standardnt.is_readonly(S.link),
             "status": S.link.status(), "test": S.test_state, "names": names,
             "locations": S.link.robot_info()["locations"],
             "deadman": S.link.get("bool", C.STATUS_DEADMAN_HELD),
@@ -2139,6 +2161,7 @@ def api_diagnostics(body=None):
     flags = list(S.flags) if connected else []
     findings = diagnose.sweep(lint, flags, net)
     return {"ok": True, "findings": findings, "connected": connected,
+            "readonly": connected and standardnt.is_readonly(S.link),
             "net_error": (net or {}).get("error"), "project": S.project.name if S.project else None,
             "when": time.strftime("%I:%M %p").lstrip("0")}
 
@@ -2407,7 +2430,12 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(raw or b"{}")
             if path not in POST:
                 return self._send(404, {"ok": False, "error": "no such action"})
+            if path in standardnt.ROBOT_WRITES and standardnt.is_readonly(S.link):
+                return self._send(200, {"ok": False, "code": "READ_ONLY", "error": standardnt.READ_ONLY,
+                                        "message": standardnt.READ_ONLY})
             return self._send(200, POST[path](body))
+        except standardnt.ReadOnly as e:
+            return self._send(200, {"ok": False, "code": "READ_ONLY", "error": str(e), "message": str(e)})
         except Exception as e:  # noqa: BLE001
             traceback.print_exc()
             return self._send(500, {"ok": False, "error": str(e)})

@@ -97,6 +97,7 @@ person and a `code` (below). Exit codes: 0 done, 1 a test stopped part-way, 2 re
 | `setup --project P [--tab calibrate] [--part module:frontleft --start] [--live]` | Where to start and what to do next: each tool's jobs in order with their status (`done`, `attention`, `todo`, `later` with what it waits for, `optional`, `skip`), and `next`. `--part` is one part that changed (a replaced module, a moved camera, a new field): only work done since it was started counts. Tell the person the next job; the hands-on ones are theirs. |
 | `ppcheck --project Peashooter` | Whether PathPlanner's settings describe the same robot as the code. Exits 1 on an error; report it, never edit PathPlanner's files. |
 | `status` | Robot, environment, live modules, problems. |
+| `status`, `watch`, `motors`, `setup --live` on robot code without Sloth Tune's library (or with `--read-only`) | Read-only: the robot's own YAGSL, AdvantageKit, FMSInfo and PathPlanner topics, in the same shape (what it can't know is empty or null), with `"readonly": true`. Every other robot command refuses with `READ_ONLY`. |
 | `netcheck` | Whether this laptop reaches the robot and the internet at the same time (two networks, a VPN). It also checks the Driver Station's year and team number, this laptop's address, the firewall, the radios, and, once connected, the roboRIO image. Run it when `status` can't reach the robot, and tell the person what it says. Never change a network, firewall or radio setting yourself. |
 | `versions [--camera vX]` | Is each robot's software the newest for its year: every vendor library against the address it names for its newest, PhotonLib against PhotonVision's releases (never a next-year alpha), and the camera's PhotonVision against PhotonLib (they must match). Report; never update a library yourself. |
 | `dslog [file]` | What a Driver Station log recorded of the link (default: this laptop's newest session with a robot): drops and whether the robot was enabled, brownouts, trip time, packet loss, CPU, and which links the Driver Station's pings found bad. |
@@ -222,6 +223,7 @@ Act on `next.action` and only on it. Every action is one the commands above carr
 | `FMS_ATTACHED`, `AUTONOMOUS` | Nothing runs on a match field or in autonomous. Stop. |
 | `ENV_UNSET`, `ENV_CHANGED` | Ask a person where the robot is; never set it to make a test run. |
 | `NO_HEARTBEAT`, `NOT_CONNECTED` | The laptop lost the robot. Reconnect; tell the person. |
+| `READ_ONLY` | The robot code has no Sloth Tune library, so the tool only watches it. Tell the person; deploying the library is their call. |
 | `GYRO` | The gyro isn't reporting or is calibrating. Wait, then ask a person. |
 | `NO_SPACE` | A person must measure the clear floor and put the bumpers on (`env --mode FIELD --space --side --bumpers`). |
 | `DEADMAN`, `DRIVER_INPUT`, `ABORTED_BY_PERSON` | A person let go, drove, or aborted: ask why before anything else. |

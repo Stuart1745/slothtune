@@ -142,6 +142,8 @@ class TestResult:
 class RobotLink:
     """One connection to one robot (or the simulator)."""
 
+    readonly = False   # standardnt.StandardLink, for robot code without Sloth Tune's library, is True
+
     def __init__(self, hosts, client_name="slothtune"):
         if ntcore is None:
             raise RuntimeError(INSTALL_HINT)
@@ -200,6 +202,14 @@ class RobotLink:
         try:
             _call(self.inst, "stopClient")
         except Exception:  # noqa: BLE001 - closing must never raise
+            pass
+        # ntcore keeps at most 16 instances in a process; one never destroyed stays counted, so a
+        # page that connected 16 times could never connect again.
+        try:
+            if self._hb_thread and self._hb_thread.is_alive():
+                self._hb_thread.join(0.5)
+            ntcore.NetworkTableInstance.destroy(self.inst)
+        except Exception:  # noqa: BLE001
             pass
 
     # ------------------------------------------------------------------ connection

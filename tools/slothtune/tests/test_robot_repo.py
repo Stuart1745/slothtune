@@ -181,7 +181,9 @@ class SetupDocsTest(unittest.TestCase):
                 self.assertNotIn(bad, text, os.path.relpath(path, REPO))
 
     def test_the_connect_errors_say_how_to_deploy_it(self):
-        self.assertEqual(read(os.path.join(PKG, "server.py")).count("py -3.12 tools/slothtune robot deploy --project <robot>"), 2)
+        # The protocol mismatch says it; code without the library connects read-only, whose reason says it.
+        self.assertEqual(read(os.path.join(PKG, "server.py")).count("py -3.12 tools/slothtune robot deploy --project <robot>"), 1)
+        self.assertIn("py -3.12 tools/slothtune robot deploy --project <robot>", read(os.path.join(PKG, "standardnt.py")))
         self.assertIn("py -3.12 tools/slothtune robot deploy --project &lt;robot&gt;", read(os.path.join(PKG, "web", "app.js")))
 
 

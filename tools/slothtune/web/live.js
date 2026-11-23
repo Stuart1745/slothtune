@@ -13,7 +13,7 @@
           <div class="row live-modes"><h2 data-tip="live.above">The robot from above</h2>
             <div class="seg" role="group" aria-label="What the drawing shows">
               <button data-mode="live" class="on" aria-pressed="true" data-tip="live.mode-live">Live</button>
-              <button data-mode="hand" aria-pressed="false" data-tip="live.mode-hand">Hand test</button>
+              <button data-mode="hand" aria-pressed="false" data-tip="live.mode-hand" data-needs-library>Hand test</button>
               <button data-mode="straight" aria-pressed="false" data-tip="live.mode-straight">Straight check</button></div></div>
           <div class="live-result" id="live-result" role="status"></div>
           <div class="row" id="live-mode-ctl"></div>

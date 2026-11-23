@@ -55,6 +55,13 @@ const App = {
   },
 
   async api(path, body) {
+    // Read-only (robot code without Sloth Tune's library): what would write to the robot is refused
+    // here with the reason, as the server would refuse it.
+    if (body !== undefined && this.readonly() && ROBOT_WRITES.includes(path)) {
+      const why = this.state.readonly_why || RO_SHORT;
+      this.toast(why, 8000);
+      return { ok: false, code: "READ_ONLY", error: why, message: why };
+    }
     const opt = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json", "X-SlothTune-Token": this.token }, body: JSON.stringify(body) };
     const r = await fetch(path, opt);
     const j = await r.json().catch(() => ({ ok: false, error: "The tool's server sent something unreadable." }));
@@ -88,6 +95,7 @@ const App = {
   },
 
   connected() { return !!(this.state && this.state.connected); },
+  readonly() { return !!(this.state && this.state.connected && this.state.readonly); },
   env() { return (this.state.environment && this.state.environment.active) || "UNSET"; },
   modules() { return (this.state.robot && this.state.robot.modules) || ["frontleft", "frontright", "backleft", "backright"]; },
   gains() { return this.state.gains || {}; },
@@ -95,6 +103,7 @@ const App = {
   // Runs a test on the robot and resolves with the saved run (channels + report).
   async runTest(test, module = "ALL", args = {}) {
     if (!this.connected()) throw new Error("Connect to a robot (or the simulator) first.");
+    if (this.readonly()) throw new Error(this.state.readonly_why || RO_SHORT);
     const r = await this.api("/api/test", { test, module, args });
     if (!r.ok) throw new Error(r.message || r.error);
     for (;;) {
@@ -360,6 +369,17 @@ function setChip(el, text, cls) {
   if (el.className !== want) el.className = want;
 }
 const MODE_WORD = { DISABLED: "Disabled", ESTOP: "E-STOPPED", TELEOP: "Enabled (teleop)", AUTO: "Enabled (auto)", TEST: "Enabled (test)" };
+// Read-only links (standardnt.py): the page's actions that write to the robot, as the server lists them.
+const ROBOT_WRITES = ["/api/test", "/api/env", "/api/gyro/command", "/api/gains", "/api/motors/clear-sticky",
+  "/api/motors/override", "/api/systems/gains", "/api/battery/pick", "/api/controllers/robot", "/api/newfield/sweep",
+  "/api/sim", "/api/deadman", "/api/autotune/start", "/api/autotune/continue", "/api/systems/autotune/start",
+  "/api/systems/autotune/continue"];
+const RO_SHORT = "Read-only: this robot code has no Sloth Tune library, so tests, gains and the deadman are off.";
+$("#mode-chip").addEventListener("click", () => { if (App.readonly()) App.toast(App.state.readonly_why || RO_SHORT, 9000); });
+document.addEventListener("click", e => {
+  const b = App.readonly() && e.target.closest && e.target.closest("[data-needs-library]");
+  if (b) { e.preventDefault(); e.stopImmediatePropagation(); App.toast(RO_SHORT, 6000); }
+}, true);
 
 function paintHeader() {
   const st = App.state, live = App.live && App.live.live;
@@ -368,12 +388,21 @@ function paintHeader() {
   if (!btn.disabled) btn.textContent = on ? "Disconnect" : "Connect";
   btn.classList.toggle("primary", !on);  // when nothing is connected, Connect is the one thing to do
   if (on && st.target && document.activeElement !== $("#target")) $("#target").value = st.target;
-  const env = App.env();
-  ["env-chip", "bus-chip", "battery-chip", "tags-chip"].forEach(id => { $("#" + id).hidden = !on; });
-  $("#deadman-chip").hidden = !(on && (env === "FIELD" || env === "BLOCKS"));
+  const env = App.env(), ro = App.readonly();
+  // Read-only: where the robot is, the battery pick, AprilTags and the deadman need the library.
+  ["env-chip", "battery-chip", "tags-chip"].forEach(id => { $("#" + id).hidden = !on || ro; });
+  $("#bus-chip").hidden = !on;
+  $("#deadman-chip").hidden = !(on && !ro && (env === "FIELD" || env === "BLOCKS"));
+  if (document.body.classList.contains("readonly") !== ro) document.body.classList.toggle("readonly", ro);
+  // A control that needs the library: shown off, still focusable so its tip says why (a tap says it too).
+  $$("[data-needs-library]").forEach(b => {
+    if ((b.getAttribute("aria-disabled") === "true") === ro) return;
+    b.setAttribute("aria-disabled", String(ro));
+    if (ro) b.dataset.tipNow = RO_SHORT; else delete b.dataset.tipNow;
+  });
   if (on && live) {
     const m = live.mode;
-    setChip($("#mode-chip"), (st.robot && st.robot.name ? st.robot.name + " · " : "") + (MODE_WORD[m] || m),
+    setChip($("#mode-chip"), (ro ? "Read-only · " : st.robot && st.robot.name ? st.robot.name + " · " : "") + (MODE_WORD[m] || m),
       m === "DISABLED" ? "" : m === "ESTOP" ? "bad" : "warn");
     // Disabled, the battery is at rest: grade it like the charge check (12.7 charged, under 12.5
     // charge it). Enabled, it sags with load: amber under 12.2, red under 11.5.
