@@ -766,6 +766,8 @@ table.t td > select { padding-block: 1px; }
 .runs2 > .runs-logs { overflow-y: auto; }
 .runs2 table.t thead th { position: sticky; top: 0; z-index: 1; background: var(--panel); box-shadow: inset 0 -1px 0 var(--rule); }
 #lg-list { max-height: 240px; overflow-y: auto; }
+#lg-list .lg-name { overflow-wrap: anywhere; }
+#lg-list .lg-btns { display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
 @media (max-width: 1100px) { .runs2 { grid-template-columns: minmax(0, 1fr); } .runs2 > .panel { max-height: none; } }
 
 /* The Guide: the steps in the rail, the open step in two columns (what to do; what you need and why). */
@@ -1101,7 +1103,9 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .verdict[data-state="bad"] { color: var(--bad); font-weight: 700; }
 .verdict[data-state="idle"] { color: var(--muted); }
 /* Words for a screen reader only: a verdict's state, the check page's announcements. */
-.vw { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Read by a screen reader, never seen. Pinned to the top corner of whatever holds it: left where it
+   falls, one inside a scrolling list measured below the window and gave the whole page a scrollbar. */
+.vw { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* --ok/--ok-bg 4.56/7.47, --warn/--warn-bg 5.20/7.90, --bad/--bad-bg 5.03/6.33 (light/dark). */
 .chip.verdict[data-state="ok"] { background: var(--ok-bg); border-color: currentColor; }
 .chip.verdict[data-state="warn"] { background: var(--warn-bg); border-color: currentColor; }
@@ -1178,5 +1182,6 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 /* Run diagnostics (decision 123): the findings, easiest first. */
 .ts-diag { display: grid; gap: 6px; margin: 0 0 10px; }
 .ts-diag h3 { margin: 4px 0 0; font-size: 15px; }
-.ts-finds { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+/* A long list of findings scrolls in its own box, so the problems to open stay under it, not a page away. */
+.ts-finds { margin: 0; padding-left: 20px; display: grid; gap: 8px; max-height: max(160px, calc(var(--work-h) - 470px)); overflow-y: auto; }
 .ts-find { display: grid; gap: 2px; }

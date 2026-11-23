@@ -23,7 +23,7 @@
       <div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2 data-tip="runs.logs">Match logs</h2>
         <div class="row" style="flex-wrap:wrap"><label class="row small" data-tip="runs.folder">Log folder <input id="lg-folder" placeholder="USB stick or AdvantageScope downloads"></label>
         <button class="btn" id="lg-go" data-tip="runs.list">List logs</button></div></div>
-      ${HowTo.block(`<p class="small">AdvantageKit writes one log per power-up: to the USB stick in the roboRIO (/U/logs) or, on a roboRIO 2 with no stick, to its SD card (/home/lvuser/logs; to download those, set AdvantageScope's roboRIO log folder to that path). A roboRIO 1 without a stick keeps no logs. Copy them here, or point at the folder AdvantageScope downloads to.</p>`, "Where the logs are")}
+      ${HowTo.block(`<p class="small">AdvantageKit writes one log per power-up: to the USB stick in the roboRIO (/U/logs) or, on a roboRIO 2 with no stick, to its SD card (/home/lvuser/logs; to download those, set AdvantageScope's roboRIO log folder to that path). A roboRIO 1 without a stick keeps no logs. Copy them here, or point at the folder AdvantageScope downloads to.</p><p class="small">REVLib also writes its own log of every SPARK, REV_&lt;date&gt;_&lt;time&gt;.revlog, in the same folders, even when the robot code logs nothing. It has each drive motor's volts and speed, so <b>Tune from this log</b> works on it too.</p>`, "Where the logs are")}
       <div id="lg-list"></div><div id="lg-report"></div></div>`;
     root.innerHTML = `<div class="runs2"><div class="panel runs-saved">
       <div class="row" style="justify-content:space-between"><h2 data-tip="runs.saved">Saved runs</h2>
@@ -58,10 +58,11 @@
     const r = await App.api("/api/logs?folder=" + encodeURIComponent(folder));
     const box = $("#lg-list", root);
     if (!r.ok) { box.innerHTML = `<p class="hint">${esc(r.error)}</p>`; return; }
+    // The log column is narrow: the name over its size and time, the buttons stacked beside them.
+    const when = s => new Date(s * 1000).toLocaleString([], { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
     box.innerHTML = r.files.length ? `<div class="tblwrap"><table class="t"><tbody>${r.files.map(f => `<tr>
-        <td class="mono small">${esc(f.name)}</td><td class="num small">${fmt(f.size / 1e6, 1)} MB</td>
-        <td class="small">${new Date(f.mtime * 1000).toLocaleString()}</td>
-        <td class="nowrap">${f.kind === "revlog" ? "" : `<button class="btn small" data-log="${esc(f.path)}">Summarize</button>`}
+        <td><div class="mono small lg-name">${esc(f.name)}</div><div class="small muted">${fmt(f.size / 1e6, 1)} MB · ${when(f.mtime)}</div></td>
+        <td class="lg-btns">${f.kind === "revlog" ? "" : `<button class="btn small" data-log="${esc(f.path)}">Summarize</button>`}
           <button class="btn small" data-logtune="${esc(f.path)}" data-tip="runs.logtune" data-quiet>Tune from this log</button></td></tr>`).join("")}</tbody></table></div>`
       : `<p class="hint">No .wpilog or .revlog files in that folder.</p>`;
     $$("[data-log]", box).forEach(b => b.onclick = () => summarize(b.dataset.log));
