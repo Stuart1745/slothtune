@@ -165,8 +165,10 @@ const Trouble = (() => {
   // The first page shows the symptoms or the robot's messages, one at a time: side by side, neither
   // fit a laptop screen. The switch carries the messages' count, red while an error keeps happening.
   let homeView = "symptoms";
+  // On a laptop screen the symptoms page fits the work area: Start here beside the problems, each
+  // scrolling inside itself (style.css .ts-home), never the page.
   function paintList() {
-    root.innerHTML = `<div class="stack">
+    root.innerHTML = `<div class="stack${homeView === "symptoms" ? " ts-home" : ""}">
       <div class="panel"><div class="row" style="justify-content:space-between;flex-wrap:wrap">
           <h2 data-tip="trouble.list">${{ symptoms: "What is the robot doing?", msgs: "What the robot keeps reporting", lights: "What does its status light mean?" }[homeView]}</h2>
           <div class="row"><button class="btn" id="tr-net" data-tip="net.check">Check the networks</button>
@@ -178,7 +180,7 @@ const Trouble = (() => {
           : homeView === "lights" ? `<p class="hint wide">Pick the device, then find its light's color and pattern. Each row says what it means and what to do; with the robot connected, the rows it should be showing now are marked.</p>`
           : `<div class="row" style="justify-content:space-between"><p class="small muted" id="tr-msgs-src"></p>
               <button class="btn small" id="tr-msgs-clear" data-tip="trouble.msgs-clear" data-quiet>Clear the counts</button></div>`}</div>
-      ${homeView === "symptoms" ? entryHtml() + symptomsHtml()
+      ${homeView === "symptoms" ? `<div class="ts-home-body">${entryHtml()}${symptomsHtml()}</div>`
         : homeView === "lights" ? lightsHtml()
         : `<div class="panel tr-msgs"><div id="tr-msgs-list" class="tr-msgs-list"></div></div>`}</div>`;
     $$(".symptom, [data-open]", root).forEach(b => b.onclick = () => open(b.dataset.id || b.dataset.open));
