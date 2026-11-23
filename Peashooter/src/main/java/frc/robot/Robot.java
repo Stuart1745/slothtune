@@ -80,10 +80,12 @@ public class Robot extends LoggedRobot {
 
     // The left stick is deadbanded by its distance from center (a round deadband), not each axis on
     // its own, so a gentle diagonal push keeps both axes instead of snapping to a straight line.
+    // The right stick is negated: it reads +1 pushed right, and a positive turn is counterclockwise
+    // (to the left), so right on the stick turns the robot right.
     drive.setDefaultCommand(drive.drive(
         () -> leftStick().get(0),
         () -> leftStick().get(1),
-        () -> MathUtil.applyDeadband(controller.getRightX(), 0.1)
+        () -> MathUtil.applyDeadband(-controller.getRightX(), 0.1)
       )
     );
 
