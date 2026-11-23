@@ -2376,6 +2376,23 @@ def api_diagnostics_log(body=None):
                     "simulated": rep["simulated"], "replayed": rep["replayed"], "flags": len(rep["flags"])}}
 
 
+def api_logtune(query=None):
+    """Tuning from the driving in a match log (decision 127): per module drive feedforward with its
+    confidence, steering tracking, and the slothtune.json edits for the save preview. Nothing is
+    written here; the page shows the edits and the person presses Write."""
+    from . import passivetune
+    path = (query or {}).get("file") or ""
+    try:
+        series = _log_series(path)
+    except (ValueError, OSError) as e:
+        return {"ok": False, "error": str(e)}
+    S.reload_project()
+    rep = passivetune.analyze(series, S.project)
+    rep["file"] = path
+    return rep
+
+
+GET["/api/logtune"] = api_logtune
 POST["/api/diagnostics/log"] = api_diagnostics_log
 
 

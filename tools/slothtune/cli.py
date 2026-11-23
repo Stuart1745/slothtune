@@ -627,6 +627,40 @@ def cmd_logsummary(args, out):
     return out.done()
 
 
+def cmd_logtune(args, out):
+    """Tuning from logged driving (decision 127). Prints; never writes: the gains go into the files
+    only through the GUI's save preview or a `config` change a person agrees to."""
+    from . import passivetune
+    project = resolve_project(args.project) if args.project else None
+    try:
+        rep = passivetune.analyze(logsummary.read(args.log), project)
+    except (ValueError, OSError) as e:
+        return out.done(out.fail(f"Can't read {args.log}: {e}", code="BAD_LOG"))
+    out.put(logtune=_clean(rep))
+    out.say(f"{os.path.basename(args.log)}: {rep['summary']}")
+    for n, m in rep["modules"].items():
+        d, s, cur = m["drive"], m["steer"], m["current"]
+        if d.get("ok"):
+            now = f"  (files: kS {cur['kS']}, kV {cur['kV']}, kA {cur['kA']})" if cur else ""
+            reach = (f"{d['cover'] * 100:.0f}% of top speed" if d.get("cover") is not None
+                     else f"up to {d['top_mps'] / 0.3048:.1f} ft/s")
+            out.say(f"  {n:11s} kS {d['kS']:.3f} V  kV {d['kV']:.3f} V per m/s  kA {d['kA']:.3f} V per m/s^2"
+                    f"  [{d['confidence']}: {d['samples']} loops, {reach}, r2 {d['r2']:.3f}]{now}")
+        if d.get("reason") and len(rep["reasons"]) > 1:
+            out.say(f"  {n:11s} {d['reason']}")
+        if s.get("p95_deg") is not None:
+            lag = f", about {s['lag_ms']:.0f} ms late" if s.get("lag_ms") is not None else ""
+            out.say(f"  {n:11s} steering: {s['median_deg']:.1f} deg typical, worst 5% {s['p95_deg']:.1f} deg{lag}")
+    for note in rep["steer_notes"]:
+        out.say("  " + note)
+    if rep["edits"]:
+        out.say("  To use these gains: the GUI's Runs tab (Logs, Tune from this log) shows the change to"
+                " slothtune.json and writes it when you press Write.")
+    if not project:
+        out.say("  (add --project Peashooter for its module order, top speed and current gains)")
+    return out.done()
+
+
 def cmd_layout(args, out):
     projects = [resolve_project(args.project)] if args.project else all_projects()
     paths = [akit.write_layout(p, args.out_dir) for p in projects]
@@ -1377,6 +1411,10 @@ def build_parser():
     s = sub.add_parser("logsummary", help="what went wrong in a match log (.wpilog), and where to look")
     s.add_argument("log")
     s.set_defaults(fn=cmd_logsummary)
+
+    s = sub.add_parser("logtune", help="drive feedforward and steering from the driving in a match log (.wpilog)")
+    s.add_argument("log")
+    s.set_defaults(fn=cmd_logtune)
 
     s = sub.add_parser("design", help="the robot's design file: check it, compare the code with it, draft or import one")
     s.add_argument("--draft", action="store_true", help="draft a design file from what the code says")

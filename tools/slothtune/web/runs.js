@@ -61,9 +61,49 @@
     box.innerHTML = r.files.length ? `<div class="tblwrap"><table class="t"><tbody>${r.files.map(f => `<tr>
         <td class="mono small">${esc(f.name)}</td><td class="num small">${fmt(f.size / 1e6, 1)} MB</td>
         <td class="small">${new Date(f.mtime * 1000).toLocaleString()}</td>
-        <td><button class="btn small" data-log="${esc(f.path)}">Summarize</button></td></tr>`).join("")}</tbody></table></div>`
+        <td class="nowrap"><button class="btn small" data-log="${esc(f.path)}">Summarize</button>
+          <button class="btn small" data-logtune="${esc(f.path)}" data-tip="runs.logtune" data-quiet>Tune from this log</button></td></tr>`).join("")}</tbody></table></div>`
       : `<p class="hint">No .wpilog files in that folder.</p>`;
     $$("[data-log]", box).forEach(b => b.onclick = () => summarize(b.dataset.log));
+    $$("[data-logtune]", box).forEach(b => b.onclick = () => logTune(b.dataset.logtune));
+  }
+
+  // Tuning from the driving the log recorded (decision 127): each module's drive feedforward fitted
+  // from its logged volts and wheel speed, how far to trust it, and the steering's tracking. The
+  // gains reach the files only through the save preview, after Write.
+  const CONF = { high: ["ok", "high"], medium: ["warn", "medium"], low: ["idle", "low: not offered"], none: ["bad", "no fit"] };
+  async function logTune(path) {
+    const box = $("#lg-report", root);
+    box.innerHTML = `<p class="hint" role="status">Fitting the driving in ${esc(path)}…</p>`;
+    const r = await App.api("/api/logtune?file=" + encodeURIComponent(path));
+    if (r.ok === false) { box.innerHTML = `<p class="hint">${esc(r.error)}</p>`; return; }
+    const g = (x, d) => x == null || !isFinite(x) ? "–" : (+x).toFixed(d);
+    // The log column is narrow: five columns, and under each number what the files say now.
+    const now = (c, k) => c && c[k] != null ? `<div class="small muted">now ${g(c[k], 3)}</div>` : "";
+    const rows = r.names.map(n => {
+      const m = r.modules[n], d = m.drive, c = m.current;
+      const [look, word] = CONF[d.confidence] || CONF.none;
+      const reach = d.cover != null ? `${Math.round(d.cover * 100)}% of top speed` : d.top_mps != null ? `to ${g(U.fps(d.top_mps), 1)} ft/s` : "";
+      return `<tr><td>${esc(n)}</td><td class="num">${g(d.kS, 3)}${now(c, "kS")}</td><td class="num">${g(d.kV, 3)}${now(c, "kV")}</td><td class="num">${g(d.kA, 3)}${now(c, "kA")}</td>
+        <td>${Verdict.html(look, esc(word))}${d.samples != null ? `<div class="small muted">${d.samples} loops${reach ? ", " + reach : ""}</div>` : ""}</td></tr>`;
+    }).join("");
+    const steer = r.names.filter(n => r.modules[n].steer.p95_deg != null).map(n => {
+      const s = r.modules[n].steer;
+      return `<tr><td>${esc(n)}</td><td class="num">${g(s.median_deg, 1)}°</td><td class="num">${g(s.p95_deg, 1)}°</td><td class="num">${s.lag_ms == null ? "–" : Math.round(s.lag_ms) + " ms"}</td></tr>`;
+    }).join("");
+    const notes = [...(r.reasons.length > 1 ? r.reasons : []), ...r.steer_notes];
+    box.innerHTML = `<h3>${esc(r.summary)}</h3>
+      <p class="small muted">From the volts each drive motor logged and how fast its wheel turned, while enabled and moving${r.top_mps ? `; top speed ${g(U.fps(r.top_mps), 1)} ft/s` : ""}${r.kv_spread_pct != null ? ` · kV spread ${g(r.kv_spread_pct, 0)}%` : ""}.</p>
+      <div class="tblwrap"><table class="t"><thead><tr><th>Module</th><th class="num">kS</th><th class="num">kV</th><th class="num">kA</th>
+        <th><span class="term" tabindex="0" data-tip="runs.logtune.conf" data-quiet>Trust</span></th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="small muted">kS in volts, kV in volts per m/s, kA in volts per m/s², as the files keep them. <span class="term" tabindex="0" data-tip="runs.logtune.cover" data-quiet>Speed range</span>: how much of top speed the driving reached.</p>
+      ${steer ? `<div class="tblwrap"><table class="t"><thead><tr><th><span class="term" tabindex="0" data-tip="runs.logtune.steer" data-quiet>Steering</span></th><th class="num">Typical off</th><th class="num">Worst 5%</th><th class="num">Late</th></tr></thead><tbody>${steer}</tbody></table></div>` : ""}
+      ${notes.length ? `<ul class="small">${notes.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+      ${r.edits.length ? `<div class="row"><button class="btn primary" id="lt-apply" data-tip="runs.logtune.apply">Write these gains…</button>
+        <span class="small muted">Only the medium and high rows. Shows the change to slothtune.json first; nothing is written until you press Write.</span></div>`
+        : `<p class="hint">No gains to offer from this log. The drive_ff test (Tune tab, on blocks) measures them directly.</p>`}`;
+    const apply = $("#lt-apply", box);
+    if (apply) apply.onclick = () => App.previewAndSave({ kind: "edits", edits: r.edits }, "Drive feedforward from this log");
   }
 
   async function summarize(path) {
