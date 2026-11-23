@@ -102,9 +102,13 @@ public class Robot extends LoggedRobot {
 
   }
 
-  /** The left stick as (Y, X), zero within 0.1 of center and rescaled from there: a round deadband. */
+  /**
+   * The left stick as (forward, left), zero within 0.1 of center and rescaled from there: a round
+   * deadband. Both axes are negated: an Xbox stick reads -1 pushed forward and -1 pushed left, and
+   * the field's +x is away from the blue driver and +y is to their left.
+   */
   private Vector<N2> leftStick() {
-    return MathUtil.applyDeadband(VecBuilder.fill(controller.getLeftY(), controller.getLeftX()), 0.1);
+    return MathUtil.applyDeadband(VecBuilder.fill(-controller.getLeftY(), -controller.getLeftX()), 0.1);
   }
 
   @Override
