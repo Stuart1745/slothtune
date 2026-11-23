@@ -274,13 +274,13 @@ const Tune = (() => {
       delete groups[""];
       html = `<p><b>${esc(abbr(me))}'s own.</b> ${same.length ? `${same.join(", ")}: the same. ` : ""}${Object.entries(groups).map(([d, ms]) =>
         `<span class="warn-ink">${ms.join(", ")}: ${esc(d)}.</span>`).join(" ")}
-        <button class="btn small" id="pod-all" data-tip="tune.pod-all" ${Object.keys(groups).length ? "" : "disabled"}>Use on every pod</button></p>`;
+        <button class="btn small" id="pod-all" data-tip="tune.pod-all" ${target !== "practice" ? "data-needs-library" : ""} ${Object.keys(groups).length ? "" : "disabled"}>Use on every pod</button></p>`;
     }
     if (box._html !== html) {
       box._html = html;
       box.innerHTML = html;
       const b = $("#pod-all", box);
-      if (b) b.onclick = () => applyEdits(Object.fromEntries(keys.map(k => [`${L}/${k}`, +mine(k)])),
+      if (b) b.onclick = () => applyEdits(Object.fromEntries(keys.map(k => [`${L}/${k}`, +mine(k)])),  // needs-library: #pod-all
         `Tune drive train: ${PODS[pod].toLowerCase()}'s ${L.toLowerCase()} gains on every pod`);
     }
     // Which pods' gains differ from the shared ones: a mark on their buttons.
@@ -303,7 +303,7 @@ const Tune = (() => {
     }
     if (!App.connected()) { App.toast("Connect first."); return false; }
     // The reason goes into the robot's match log with the change.
-    const r = await App.api("/api/gains", { values: vals, reason: reason || "Tune drive train: typed by hand" });
+    const r = await App.api("/api/gains", { values: vals, reason: reason || "Tune drive train: typed by hand" });  // needs-library: helper applyEdits
     App.toast(r.status || r.error, 6000);
     if (r.gains) App.state.gains = r.gains;
     edits = {};
@@ -338,9 +338,9 @@ const Tune = (() => {
         doc = await App.api("/api/practice", { loop, surface, gains: practiceGains || fromFiles() });
         if (doc.ok === false) throw new Error(doc.error);
       } else {
-        if (Object.keys(edits).length && !(await applyEdits())) return;
+        if (Object.keys(edits).length && !(await applyEdits())) return;  // needs-library: #run
         const args = loop === "steer" ? { pattern } : {};
-        doc = await App.runTest(L.test, loop === "steer" ? module : "ALL", args);
+        doc = await App.runTest(L.test, loop === "steer" ? module : "ALL", args);  // needs-library: #run
         if (stage === "pod") doc = await podView(doc._file);
       }
       show(doc);
@@ -645,7 +645,7 @@ const Tune = (() => {
   async function doAction(a, why) {
     if (a.type === "gains") {
       // The advice names the shared gains; in the Each pod stage it is about this pod's own.
-      await applyEdits(podifyAll(Object.fromEntries(Object.entries(a.values).map(([k, v]) => [k, +v]))),
+      await applyEdits(podifyAll(Object.fromEntries(Object.entries(a.values).map(([k, v]) => [k, +v]))),  // needs-library: [data-i]
         (why ? "Tune drive train, advice: " + why : "Tune drive train, advice") + (stage === "pod" ? ` (${podName()})` : ""));
       if (a.then) {
         // Gains measured by one test are checked by another (the feedforward, by Drive speed).
@@ -700,7 +700,7 @@ const Tune = (() => {
     const where = target === "practice" ? ", then runs again on the practice pod" : next && next.action.type === "gains" ? ", live on the robot" : "";
     card.innerHTML = `<p><b>${esc(rep.summary || "")}</b></p>
       ${T.length ? `<p class="small">${T.filter(t => t.met).length} of ${T.length} goals met${rep.score != null ? ` · score ${rep.score}` : ""}.</p>` : ""}
-      ${next && next.action.type !== "stop" ? `<div class="row"><button class="btn primary" data-i="${nextIdx}" data-tip="tune.next" data-quiet>Try this</button>
+      ${next && next.action.type !== "stop" ? `<div class="row"><button class="btn primary" data-i="${nextIdx}" data-tip="tune.next" data-quiet ${target !== "practice" && next.action.type === "gains" ? "data-needs-library" : ""}>Try this</button>
         <span><b>${esc(next.title)}</b> <span class="small muted">${esc(describeAction(next.action))}${where}</span></span></div>` : ""}
       ${whatChanged()}`;
     card.hidden = false;
@@ -708,7 +708,7 @@ const Tune = (() => {
     const findings = (rep.findings || []).map((f, i) => f.kind === "practice" ? "" : `<div class="finding">
       <div class="head"><span class="level ${f.level}">${f.level}</span><span class="title">${esc(f.title)}</span>${i === nextIdx ? `<span class="small muted">· the next step, above</span>` : ""}</div>
       <div class="why">${Learn.link(f.why, 3)}</div>
-      ${f.action && i !== nextIdx && f.action.type !== "stop" ? `<div class="row"><button class="btn small" data-i="${i}" data-tip="tune.do" data-quiet>Do this</button>
+      ${f.action && i !== nextIdx && f.action.type !== "stop" ? `<div class="row"><button class="btn small" data-i="${i}" data-tip="tune.do" data-quiet ${target !== "practice" && f.action.type === "gains" ? "data-needs-library" : ""}>Do this</button>
         <span class="small muted">${esc(describeAction(f.action))}</span></div>` : ""}</div>`).join("");
     box.innerHTML = `<div class="stack">
       ${targets ? `<div><h3>Goals</h3><div class="targets">${targets}</div></div>` : ""}
@@ -833,6 +833,9 @@ const Tune = (() => {
     $("#auto", root).hidden = !(stage === "pod" && (loop === "steer" || loop === "drive"));
     $("#run", root).textContent = target === "practice" ? "Run on the practice pod" : "Run on the robot";
     $("#apply", root).textContent = target === "practice" ? "Use these" : "Apply live";
+    // On the practice pod nothing reaches the robot: these work on a read-only link too.
+    App.needsLibrary($("#run", root), target !== "practice");
+    App.needsLibrary($("#apply", root), target !== "practice");
     paintGains();
   }
 
@@ -852,7 +855,7 @@ const Tune = (() => {
     const r = await App.api("/api/export", { file: current._file });
     App.toast(r.ok ? `Wrote ${r.path}. Open it in AdvantageScope${r.sysid ? " or SysId" : ""}.` : (r.error || "Export failed."), 8000);
   };
-  $("#apply", root).onclick = () => applyEdits();
+  $("#apply", root).onclick = () => applyEdits();  // needs-library: #apply
   $("#revert", root).onclick = () => { edits = {}; paintGains(); };
   $("#save", root).onclick = saveGains;
   $("#cmp", root).onchange = redraw;

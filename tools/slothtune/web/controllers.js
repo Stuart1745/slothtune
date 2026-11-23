@@ -260,7 +260,7 @@
     $("#ct-steps", root).innerHTML = STEPS.map(s => {
       const r = results[s.id];
       const bad = r && r.findings.some(f => f.level === "error"), warn = r && r.findings.some(f => f.level === "warn");
-      return `<li><button class="btn ${recording && recording.step.id === s.id ? "primary" : ""}" data-step="${s.id}" data-tip="ct.step.${s.id}"
+      return `<li><button class="btn ${recording && recording.step.id === s.id ? "primary" : ""}" data-step="${s.id}" data-tip="ct.step.${s.id}" ${src !== "laptop" ? "data-needs-library" : ""}
         ${recording ? "disabled" : ""}>${esc(s.title)}</button>
         ${r ? `<span class="chip ${bad ? "bad" : warn ? "warn" : "good"}">${bad ? "problem" : warn ? "check" : "ok"}</span>` : ""}</li>`;
     }).join("");
@@ -310,7 +310,7 @@
       setTimeout(tick, 100);
     };
     tick();
-    const r = await App.api("/api/controllers/robot", { step: step.id, port: +src, secs });
+    const r = await App.api("/api/controllers/robot", { step: step.id, port: +src, secs });  // needs-library: [data-step]
     recording = null;
     show(step, r);
   }

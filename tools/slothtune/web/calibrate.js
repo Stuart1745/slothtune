@@ -67,7 +67,7 @@
         </ol>
         <p class="small good-result"><b>A good result:</b> all four wheels within about 1% of each other, and close to the 3 in on the drawing. One wheel far off the others is worn tread, or it slipped during the push.</p>`)}
         <div class="row" style="flex-wrap:wrap">
-          <button class="btn primary" id="cg-push" data-tip="cal.push">Record the push</button>
+          <button class="btn primary" id="cg-push" data-needs-library data-tip="cal.push">Record the push</button>
           <label class="small" data-tip="cal.distance">Distance moved (in) <input type="number" id="cg-tape-in" step="0.125" min="20" placeholder="tape it" style="width:7em"></label>
           <button class="btn" id="cg-measure" disabled data-tip="cal.measure">Measure</button>
           <span class="small muted" id="cg-push-state"></span>
@@ -99,9 +99,9 @@
         </ol>
         <p class="small good-result"><b>A good result:</b> under 0.5° a minute of drift standing still, and full turns that read within 0.25% of 360° (under 1° a turn). Between 0.25% and 1% the tool warns; past 1% is an error, and only then does the team correct the scale.</p>`)}
         <div class="row" style="flex-wrap:wrap">
-          <button class="btn" id="gy-still" data-tip="cal.still">Record a minute still</button>
+          <button class="btn" id="gy-still" data-needs-library data-tip="cal.still">Record a minute still</button>
           <label class="small" data-tip="cal.turns">Full turns <input type="number" id="gy-turns" value="5" min="1" max="20" style="width:5em"></label>
-          <button class="btn" id="gy-turn" data-tip="cal.turn">Start recording the turns</button>
+          <button class="btn" id="gy-turn" data-needs-library data-tip="cal.turn">Start recording the turns</button>
           <button class="btn primary" id="gy-done" hidden data-tip="cal.done">Back on the line</button>
           <span class="small muted" id="gy-state"></span>
         </div>
@@ -128,7 +128,7 @@
           "Measure the feedforward on the floor first (Guide step 10, <b>Measure the feedforward</b>): this compares against it.",
           "Robot on the floor, at least 3 ft clear all round. Press <b>Spin and measure</b> and hold the deadman for about 20 seconds while it spins each way, slowly, then briskly."],
           good: "a fit the tool calls plausible (it accepts 5,000 to 51,000 lb·in²; a robot like ours lands near 20,000). It saves the number for PathPlanner." })}
-        <div class="row"><button class="btn primary" id="mi-run" data-tip="cal.moi-run">Spin and measure</button></div>
+        <div class="row"><button class="btn primary" id="mi-run" data-needs-library data-tip="cal.moi-run">Spin and measure</button></div>
         <div id="mi-out"></div>
         ${HowTo.nextLine("moi")}
       </div>
@@ -238,7 +238,7 @@
             <span class="small muted" id="nf-light-msg"></span></div>
           <div id="nf-light-out"></div></div>
         <div class="nf-part"><h3 data-tip="cal.nf-tags">2. Tags</h3>
-          <div class="row" style="flex-wrap:wrap"><button class="btn primary" id="nf-sweep" data-tip="cal.nf-sweep">Sweep here</button>
+          <div class="row" style="flex-wrap:wrap"><button class="btn primary" id="nf-sweep" data-needs-library data-tip="cal.nf-sweep">Sweep here</button>
             <button class="btn" id="nf-solve" data-tip="cal.fs-solve">Work out where the tags are</button>
             <button class="btn" id="nf-reset" data-tip="cal.nf-reset">Start over</button>
             <span class="small muted" id="nf-msg"></span></div>
@@ -256,7 +256,7 @@
           good: "within 1 in for every 10 ft driven (a 20 ft maneuver: 2 in), facing within 0.5°. Run a maneuver and its mirror: an error that changes sides with the turn is a turn error that depends on direction." })}
         <div class="row" style="flex-wrap:wrap">
           <label class="small" data-tip="cal.ac-pick">Maneuver <select id="ac-pick" style="max-width:30em"></select></label>
-          <button class="btn primary" id="ac-run" data-tip="cal.ac-run">Run it</button>
+          <button class="btn primary" id="ac-run" data-needs-library data-tip="cal.ac-run">Run it</button>
           <span class="small muted" id="ac-info"></span>
         </div>
         <div class="row" style="flex-wrap:wrap">
@@ -351,7 +351,7 @@
     try {
       st.textContent = "Recording for 20 s: push now.";
       App.toast("Recording: push the robot from mark to mark now.", 6000);
-      const doc = await App.runTest("capture", "ALL", { duration_s: 20, coast: 1 });
+      const doc = await App.runTest("capture", "ALL", { duration_s: 20, coast: 1 });  // needs-library: #cg-push
       pushRun = doc._file;
       st.textContent = "Recorded. Type the distance and press Measure.";
       $("#cg-measure", root).disabled = false;
@@ -394,9 +394,9 @@
     const html = `<div class="row cg-status" style="flex-wrap:wrap"><span class="small" data-tip="cal.cg.status-line">${status}</span>
         <span class="lit small" tabindex="0" data-blink="${fitted === "navX" ? "navX" : "Canandgyro"}">its light</span></div>
       ${cg ? `<div class="row" style="flex-wrap:wrap">
-        <button class="btn" id="cg-cal" data-tip="cal.cg.calibrate" ${can ? "" : "disabled"}>Calibrate it</button>
-        <button class="btn" id="cg-blink" data-tip="cal.cg.identify" ${can ? "" : "disabled"}>Blink its light</button>
-        <button class="btn" id="cg-clear" data-tip="cal.cg.clear" ${can ? "" : "disabled"}>Clear its sticky faults</button>
+        <button class="btn" id="cg-cal" data-needs-library data-tip="cal.cg.calibrate" ${can ? "" : "disabled"}>Calibrate it</button>
+        <button class="btn" id="cg-blink" data-needs-library data-tip="cal.cg.identify" ${can ? "" : "disabled"}>Blink its light</button>
+        <button class="btn" id="cg-clear" data-needs-library data-tip="cal.cg.clear" ${can ? "" : "disabled"}>Clear its sticky faults</button>
         <span class="small muted" id="cg-msg"></span></div>
       <details class="cg-rates"><summary data-tip="cal.cg.rates">Canandgyro report rates</summary>
         <p class="small">How often it sends each reading over CAN. YAGSL resets the gyro to its factory settings at every startup, so the robot code sets these again each time (not saved on the gyro). Saved to slothtune.json; they take effect when the robot code restarts.</p>
@@ -412,9 +412,9 @@
     box.innerHTML = html;
     if (open && $(".cg-rates", box)) $(".cg-rates", box).open = true;
     const say = r => { const m = $("#cg-msg", box); if (m) m.textContent = r.ok ? r.message : (r.error || r.message || "It didn't work."); };
-    if ($("#cg-cal", box)) $("#cg-cal", box).onclick = async () => say(await App.api("/api/gyro/command", { action: "calibrate" }));
-    if ($("#cg-blink", box)) $("#cg-blink", box).onclick = async () => say(await App.api("/api/gyro/command", { action: "identify", seconds: 10 }));
-    if ($("#cg-clear", box)) $("#cg-clear", box).onclick = async () => say(await App.api("/api/gyro/command", { action: "clear_faults" }));
+    if ($("#cg-cal", box)) $("#cg-cal", box).onclick = async () => say(await App.api("/api/gyro/command", { action: "calibrate" }));  // needs-library: #cg-cal
+    if ($("#cg-blink", box)) $("#cg-blink", box).onclick = async () => say(await App.api("/api/gyro/command", { action: "identify", seconds: 10 }));  // needs-library: #cg-blink
+    if ($("#cg-clear", box)) $("#cg-clear", box).onclick = async () => say(await App.api("/api/gyro/command", { action: "clear_faults" }));  // needs-library: #cg-clear
     if ($("#cg-save", box)) $("#cg-save", box).onclick = () => {
       const edits = $$("[data-cg]", box).map(i => ({ file: "slothtune.json", path: ["canandgyro", i.dataset.cg], value: Math.max(0, Math.round(+i.value || 0)) }));
       App.previewAndSave({ kind: "edits", edits }, "Canandgyro report rates");
@@ -442,7 +442,7 @@
   $("#gy-still", root).onclick = async () => {
     $("#gy-state", root).textContent = "Recording a minute: don't touch the robot.";
     try {
-      const doc = await App.runTest("capture", "ALL", { duration_s: 60 });
+      const doc = await App.runTest("capture", "ALL", { duration_s: 60 });  // needs-library: #gy-still
       showGyro(await App.api("/api/gyro", { kind: "still", file: doc._file }));
       $("#gy-state", root).textContent = "";
     } catch (e) { $("#gy-state", root).textContent = e.message; }
@@ -452,7 +452,7 @@
     $("#gy-state", root).textContent = `Recording: turn it ${turns} times counter-clockwise, then stop on the line.`;
     $("#gy-done", root).hidden = false;
     try {
-      const doc = await App.runTest("capture", "ALL", { duration_s: 120 });
+      const doc = await App.runTest("capture", "ALL", { duration_s: 120 });  // needs-library: #gy-turn
       showGyro(await App.api("/api/gyro", { kind: "turns", file: doc._file, turns }));
       $("#gy-state", root).textContent = "";
     } catch (e) { $("#gy-state", root).textContent = e.message; }
@@ -525,7 +525,7 @@
   $("#mi-run", root).onclick = async () => {
     if (!["FIELD", "SIM"].includes(App.env())) { App.toast("Set the environment to On the floor first (top bar)."); return; }
     $("#mi-out", root).innerHTML = `<p class="hint">Hold the deadman: spinning each way, slowly then briskly (about 20 s)…</p>`;
-    try { showInertia(await App.runTest("spin_ff", "ALL", {})); } catch (e) { $("#mi-out", root).innerHTML = `<p class="hint">${esc(e.message)}</p>`; }
+    try { showInertia(await App.runTest("spin_ff", "ALL", {})); } catch (e) { $("#mi-out", root).innerHTML = `<p class="hint">${esc(e.message)}</p>`; }  // needs-library: #mi-run
   };
   $("#mi-practice", root).onclick = async () => showInertia(await App.api("/api/practice", { loop: "spin_ff" }));
   App.on("tab", t => { if (t === "calibrate") showMass(); });
@@ -775,7 +775,7 @@
   $("#nf-light-stop", root).onclick = () => App.api("/api/camera/lighting/stop", {}).then(pollNewField);
   $("#nf-light-back", root).onclick = () => App.api("/api/camera/lighting/restore", {}).then(pollNewField);
   $("#nf-sweep", root).onclick = async () => {
-    const r = await App.api("/api/newfield/sweep", {});
+    const r = await App.api("/api/newfield/sweep", {});  // needs-library: #nf-sweep
     if (!r.ok) { $("#nf-msg", root).textContent = r.error; return; }
     pollNewField();
   };
@@ -848,7 +848,7 @@
         ${row("Plan", m.expected_x_m, m.expected_y_m, m.expected_deg, null)}
         ${row("Odometry", m.odometry_x_m, m.odometry_y_m, m.odometry_deg, m.odometry_residual_m)}${truth}</tbody></table></div>` : ""}
       ${findings((r.findings || []).filter(f => f.learn !== "battery"))}
-      ${mirror ? `<div class="row"><button class="btn small" id="ac-mirror" data-tip="cal.ac-mirror">Run its mirror: ${esc(mirror.name)}</button></div>` : ""}`;
+      ${mirror ? `<div class="row"><button class="btn small" id="ac-mirror" data-needs-library data-tip="cal.ac-mirror">Run its mirror: ${esc(mirror.name)}</button></div>` : ""}`;
     const b = $("#ac-mirror", out);
     if (b) b.onclick = () => { $("#ac-pick", root).value = String(mirror.id); paintPick(); $("#ac-run", root).click(); };
   }
@@ -860,7 +860,7 @@
     $("#ac-out", root).innerHTML = `<p class="hint">Hold the deadman: ${esc(m.name)}, ${fmt(m.travel_m * U.FT_PER_M, 0)} ft, leg by leg, until it stands still…</p>`;
     $("#ac-run", root).disabled = true;
     try {
-      acRun = await App.runTest("maneuver", "ALL", { id: m.id });
+      acRun = await App.runTest("maneuver", "ALL", { id: m.id });  // needs-library: #ac-run
       ["#ac-fwd", "#ac-left", "#ac-hdg"].forEach(id => { $(id, root).value = ""; });
       $("#ac-score", root).disabled = false;
       showAccuracy(acRun);

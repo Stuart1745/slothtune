@@ -60,14 +60,14 @@ const Guide = (() => {
              "Press Record the gyro (20 s). Robot on the floor: turn the whole robot counter-clockwise, seen from above, about a quarter turn, by hand. Its heading must go up: counter-clockwise is positive.",
              "Every row must say AGREES, and 'motor per module' must be 1.00 ± 0.03."],
       status: () => progress.hand === "pass" ? "done" : progress.hand === "fail" ? "attention" : "todo",
-      body: () => `<div class="row"><button class="btn primary" id="g-hw" data-tip="guide.hw">Record wheels</button><button class="btn primary" id="g-hs" data-tip="guide.hs">Record steering</button><button class="btn primary" id="g-hg" data-tip="guide.hg">Record the gyro</button></div>
+      body: () => `<div class="row"><button class="btn primary" id="g-hw" data-needs-library data-tip="guide.hw">Record wheels</button><button class="btn primary" id="g-hs" data-needs-library data-tip="guide.hs">Record steering</button><button class="btn primary" id="g-hg" data-needs-library data-tip="guide.hg">Record the gyro</button></div>
         <div id="g-hand" class="verdicts">${handView}</div>`,
       mount: box => {
         const go = async (kind) => {
           try {
             App.toast(kind === "wheel" ? "Recording: roll each wheel forward now." : kind === "gyro" ? "Recording: turn the whole robot counter-clockwise now."
               : "Recording: turn each module counter-clockwise now.", 6000);
-            const doc = await App.runTest("capture", "ALL", { duration_s: 20, coast: 1 });
+            const doc = await App.runTest("capture", "ALL", { duration_s: 20, coast: 1 });  // needs-library: #g-hw, #g-hs, #g-hg
             const v = await App.api("/api/handcheck", { file: doc._file, kind, sign: 1 });
             if (kind === "gyro") {
               const g = v.gyro || {}, h = g.heading || {}, ok = h.verdict === "AGREES";
@@ -119,11 +119,11 @@ const Guide = (() => {
              "Press Capture offsets and keep the wheels still for 4 seconds.",
              "Review the change, Write files, redeploy, then press Verify: every module must read within 2° of zero."],
       status: () => progress.offsets === "verified" ? "done" : progress.offsets === "written" ? "attention" : "todo",
-      body: () => `<div class="row"><button class="btn primary" id="g-off" data-tip="guide.off">Capture offsets</button><button class="btn" id="g-ver" data-tip="guide.ver">Verify after redeploy</button></div><div id="g-offres">${shown.offsets || ""}</div>`,
+      body: () => `<div class="row"><button class="btn primary" id="g-off" data-needs-library data-tip="guide.off">Capture offsets</button><button class="btn" id="g-ver" data-tip="guide.ver">Verify after redeploy</button></div><div id="g-offres">${shown.offsets || ""}</div>`,
       mount: box => {
         $("#g-off", box).onclick = async () => {
           try {
-            const doc = await App.runTest("capture", "ALL", { duration_s: 4, coast: 1 });
+            const doc = await App.runTest("capture", "ALL", { duration_s: 4, coast: 1 });  // needs-library: #g-off
             const res = await App.api("/api/offsets", { file: doc._file });
             shown.offsets = `<table class="t"><tr><th>Module</th><th class="num" data-tip="guide.off-reads" data-quiet>Reads</th><th class="num" data-tip="guide.off-now" data-quiet>Offset now</th><th class="num" data-tip="guide.off-new" data-quiet>New offset</th><th></th></tr>${Object.entries(res).map(([n, r]) =>
               `<tr><td>${abbr(n)}</td><td class="num">${fmt(r.reading_deg, 2)}°</td><td class="num">${fmt(r.old, 2)}°</td><td class="num">${fmt(r.new, 2)}°</td><td>${r.steady ? "" : "moved: capture again"}</td></tr>`).join("")}</table>`;
@@ -359,7 +359,7 @@ const Guide = (() => {
           ${SAFETY_STEP[step.id] || SAFETY[step.env] ? `<div class="callout safety"><b>Safety:</b> ${SAFETY_STEP[step.id] || SAFETY[step.env]} Esc or ABORT stops everything.</div>` : ""}
           <div><b>Do this</b><ol class="do">${step.todo.map(t => `<li>${Learn.link(t, 2)}</li>`).join("")}</ol></div>
           ${step.run || step.tune ? `<div class="row">
-            ${step.run ? `<button class="btn primary" id="g-run" data-tip="guide.run">${esc(step.run.label)}</button>` : ""}
+            ${step.run ? `<button class="btn primary" id="g-run" data-needs-library data-tip="guide.run">${esc(step.run.label)}</button>` : ""}
             ${step.tune ? `<button class="btn primary" id="g-tune" data-tip="guide.tune">Open the tuner</button>` : ""}
           </div>` : ""}
           ${(st === "done" || st === "optional") && next ? `<div class="row"><button class="btn primary" data-step="${next.id}" data-tip="guide.next">Next: ${idx + 2}. ${esc(next.title)} →</button></div>` : ""}
@@ -385,7 +385,7 @@ const Guide = (() => {
     if (step.run) $("#g-run", root).onclick = async () => {
       if (step.env === "BLOCKS" && App.env() !== "BLOCKS" && !sim()) { openEnvironment("BLOCKS"); return; }
       try {
-        const doc = await App.runTest(step.run.test, "ALL", step.run.args);
+        const doc = await App.runTest(step.run.test, "ALL", step.run.args);  // needs-library: #g-run
         const rep = doc.report || {};
         shown[step.id] = `<div class="panel"><b>${esc(rep.summary || doc.outcome)}</b>${(rep.findings || []).map(f =>
           `<div class="finding"><div class="head"><span class="level ${f.level}">${f.level}</span><span class="title">${esc(f.title)}</span></div><div class="why">${Learn.link(f.why, 2)}</div></div>`).join("")}</div>`;

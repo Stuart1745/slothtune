@@ -41,8 +41,8 @@
           <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px">
             <label class="row small" data-tip="motors.ovr-name">Motor <select id="ovr-name"><option value="ALL">Every motor</option></select></label>
             <label class="row small" data-tip="motors.ovr-secs">for <input id="ovr-secs" type="number" min="0" max="20" step="1" value="20" style="width:5em"> s</label>
-            <button id="ovr-go" class="btn" data-tip="motors.ovr-go">Keep running past shutoff</button>
-            <button id="ovr-cancel" class="btn" data-tip="motors.ovr-cancel">Cancel override</button>
+            <button id="ovr-go" class="btn" data-needs-library data-tip="motors.ovr-go">Keep running past shutoff</button>
+            <button id="ovr-cancel" class="btn" data-needs-library data-tip="motors.ovr-cancel">Cancel override</button>
           </div>
           <div id="ovr-reply" class="small" style="margin-top:6px"></div>
         </div>
@@ -149,13 +149,13 @@
   }
 
   async function override(seconds) {
-    const r = await App.api("/api/motors/override", { name: $("#ovr-name", root).value, seconds });
+    const r = await App.api("/api/motors/override", { name: $("#ovr-name", root).value, seconds });  // needs-library: helper override
     $("#ovr-reply", root).textContent = r.message || r.error || "";
     $("#ovr-reply", root).className = "small " + (r.ok === false ? "bad-ink" : "");
     if (r.ok === false) App.toast(r.error || "The override did not reach the robot.");
   }
-  $("#ovr-go", root).onclick = () => override(Number($("#ovr-secs", root).value) || 0);
-  $("#ovr-cancel", root).onclick = () => override(0);
+  $("#ovr-go", root).onclick = () => override(Number($("#ovr-secs", root).value) || 0);  // needs-library: #ovr-go
+  $("#ovr-cancel", root).onclick = () => override(0);  // needs-library: #ovr-cancel
   $("#motors-chip").onclick = () => App.show("motors");
 
   App.on("live", L => {

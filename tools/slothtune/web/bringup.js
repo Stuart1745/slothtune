@@ -196,7 +196,7 @@ const Bringup = (() => {
           <td class="small" data-now></td>
           <td><input type="checkbox" data-sn="${esc(s.name)}" ${ticked.has(s.name) ? "checked" : ""} aria-label="${esc(s.name)} reads right"></td></tr>`).join("")}</tbody></table></div>
       <div class="row">
-        <button class="btn primary" id="br-sn-live" data-tip="br.sn-live" ${can && !reading ? "" : "disabled"} ${reading ? "hidden" : ""}>Start the live readout</button>
+        <button class="btn primary" id="br-sn-live" data-tip="br.sn-live" data-needs-library ${can && !reading ? "" : "disabled"} ${reading ? "hidden" : ""}>Start the live readout</button>
         <button class="btn primary" id="br-sn-stop" data-tip="br.sn-stop" ${reading ? "" : "hidden"}>Stop</button>
         <button class="btn" id="br-sn-ok" data-tip="br.sn-ok" disabled>Every sensor reads right</button>
         <button class="btn" id="br-sn-bad" data-tip="br.sn-bad">One doesn't…</button>
@@ -248,7 +248,7 @@ const Bringup = (() => {
       if (fresh) paintSensors(d); else paintLive();
     }, 100);
     try {
-      const doc = await App.runTest("sensors", "ALL", { duration_s: 300 });
+      const doc = await App.runTest("sensors", "ALL", { duration_s: 300 });  // needs-library: #br-sn-live
       sensorRep = doc.report || null;
       // The robot counted every sample: a beam blocked between two of these polls still counts.
       for (const r of (sensorRep && sensorRep.sensors) || []) {
@@ -280,7 +280,7 @@ const Bringup = (() => {
     if (!App.connected()) { App.toast("Connect to the robot first."); return null; }
     if (App.env() !== "BLOCKS" && App.env() !== "SIM") { openEnvironment("BLOCKS"); return null; }
     try {
-      const doc = await App.runTest("motor_test", "ALL", args);
+      const doc = await App.runTest("motor_test", "ALL", args);  // needs-library: helper runTest
       last[key] = doc.report || {};
       return doc;
     } catch (e) { App.toast(e.message, 6000); return null; }
@@ -306,14 +306,14 @@ const Bringup = (() => {
             ${rep && (rep.ask || []).length ? `<div class="row"><span class="small">${esc(rep.ask[0].question)}</span>
               ${/^Did /.test(rep.ask[0].question) ? `<button class="btn small" data-yes="${i}" data-tip="br.yes">Yes</button><button class="btn small" data-no="${i}" data-tip="br.no">No, the other way</button>`
                 : (rep.ask[0].ways || []).length ? `${rep.ask[0].ways.map((w, j) => `<button class="btn small" data-way="${i}:${j}" data-tip="br.way">${esc(w.say)}</button>`).join("")}<button class="btn small" data-way="${i}:other" data-tip="br.way-other">Other…</button>` : ""}</div>` : ""}</td>
-          <td><button class="btn small" data-run="${i}" data-tip="br.run" ${can && here ? "" : "disabled"}>Run</button>
+          <td><button class="btn small" data-run="${i}" data-tip="br.run" data-needs-library ${can && here ? "" : "disabled"}>Run</button>
             ${can && !here ? `<div class="small warn-ink">Not one of the motors the robot watches</div>` : ""}</td></tr>`;
       }).join("")}</tbody></table></div>
       ${can ? "" : `<p class="hint">Connect to the robot, on blocks, to run them.</p>`}`;
     $$("[data-run]", box).forEach(b => b.onclick = async () => {
       const m = M[+b.dataset.run], p = partnersOf(d, m);
       b.disabled = true;
-      await runTest("m:" + m.name, { drive: mask([m.name]), watch: mask(p.watch), zero: mask(p.zero) });
+      await runTest("m:" + m.name, { drive: mask([m.name]), watch: mask(p.watch), zero: mask(p.zero) });  // needs-library: [data-run]
       paintMotors(d);
     });
     const answer = (i, ok) => {
@@ -381,14 +381,14 @@ const Bringup = (() => {
       return `<div class="br-shaft"><div class="row" style="justify-content:space-between"><h3>${esc(k)}</h3>
           ${mk ? `<span class="chip ${mk.result === "pass" ? "good" : "bad"}">${mk.result === "pass" ? "turn together" : "needs a fix"}</span>` : ""}</div>
         <p class="small">${ms.map(m => `${esc(m.name)}${m.follows ? ` (follows ${esc(m.follows.leader)}${m.follows.inverted ? ", opposite" : ""})` : ""} ×${esc(m.gearRatio ?? "?")}`).join(" · ")}</p>
-        <div class="row"><button class="btn" data-one="${esc(k)}" data-tip="br.one" ${can ? "" : "disabled"}>1. ${esc(first.name)} alone</button>
-          ${free.length > 1 ? `<button class="btn" data-all="${esc(k)}" data-tip="br.all" ${can && a && !(a.findings || []).some(f => f.level === "error") ? "" : "disabled"}>2. All together</button>` : ""}</div>
+        <div class="row"><button class="btn" data-one="${esc(k)}" data-tip="br.one" data-needs-library ${can ? "" : "disabled"}>1. ${esc(first.name)} alone</button>
+          ${free.length > 1 ? `<button class="btn" data-all="${esc(k)}" data-tip="br.all" data-needs-library ${can && a && !(a.findings || []).some(f => f.level === "error") ? "" : "disabled"}>2. All together</button>` : ""}</div>
         ${verdict(a)}${verdict(b)}</div>`;
     }).join("");
     const done = (k, ok, detail) => HowTo.mark("bringup", "bu_shaft:" + k, ok, detail).then(load);
     $$("[data-one]", box).forEach(btn => btn.onclick = async () => {
       const k = btn.dataset.one, ms = S[k], free = ms.filter(m => !m.follows), first = free[0] || ms[0];
-      const doc = await runTest("s1:" + k, { drive: mask([first.name]), zero: mask(free.slice(1).map(m => m.name)),
+      const doc = await runTest("s1:" + k, { drive: mask([first.name]), zero: mask(free.slice(1).map(m => m.name)),  // needs-library: [data-one]
                                              watch: mask(ms.filter(m => m.follows).map(m => m.name)) });
       if (!doc) return;
       const bad = ((doc.report || {}).findings || []).find(f => f.level === "error");
@@ -397,7 +397,7 @@ const Bringup = (() => {
     });
     $$("[data-all]", box).forEach(btn => btn.onclick = async () => {
       const k = btn.dataset.all, free = S[k].filter(m => !m.follows);
-      const doc = await runTest("s2:" + k, { drive: mask(free.map(m => m.name)), watch: mask(S[k].filter(m => m.follows).map(m => m.name)) });
+      const doc = await runTest("s2:" + k, { drive: mask(free.map(m => m.name)), watch: mask(S[k].filter(m => m.follows).map(m => m.name)) });  // needs-library: [data-all]
       if (!doc) return;
       const bad = ((doc.report || {}).findings || []).find(f => f.level === "error");
       await done(k, !bad && doc.outcome === "DONE", bad ? bad.title : doc.outcome !== "DONE" ? doc.message || "Stopped." : "Together they turned freely at low current.");
