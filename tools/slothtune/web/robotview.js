@@ -136,7 +136,7 @@ const HandRun = (() => {
   const emit = () => listeners.forEach(f => { try { f(); } catch (e) { console.error(e); } });
   function coast() {
     if (!running) return;
-    App.runTest("capture", "ALL", { duration_s: 120, coast: 1 })
+    App.runTest("capture", "ALL", { duration_s: 120, coast: 1 })  // needs-library: [data-hand-go]
       .then(() => { if (running && s && !s.done) coast(); })
       .catch(e => { if (running) { err = String(e.message || e); running = false; emit(); } });
   }
@@ -211,7 +211,7 @@ const RobotPanels = (() => {
       say(resultEl, err ? Verdict.html("warn", esc(err)) : "");
     }
     const what = kinds.length > 1 ? "each wheel rolled, then each module turned" : kinds[0] === "wheel" ? "each wheel rolled" : "each module turned";
-    controls(ctlEl, `<button class="btn primary" data-hand-go data-tip="live.hand-go">${ours ? "Start again" : "Start the hand test"}</button>
+    controls(ctlEl, `<button class="btn primary" data-hand-go data-needs-library data-tip="live.hand-go">${ours ? "Start again" : "Start the hand test"}</button>
       <span class="hint">Disabled; wheels straight, bevel gears LEFT. Then ${what}, one corner at a time.</span>`,
       () => { $("[data-hand-go]", ctlEl).onclick = () => { view.clearMarks(); HandRun.start(kinds); }; });
   }

@@ -41,7 +41,7 @@ const Battery = (() => {
       ${r.robot_path ? `<div class="callout warn"><b>${esc(r.robot_path.title)}.</b> ${esc(r.robot_path.why)}</div>` : ""}
       ${r.next ? `<p class="batt-next" data-tip="battery.next"><b>Next to use: Battery ${esc(r.next.id)}</b>, ${esc(r.next.why)}</p>` : ""}
       <div class="batt-grid" ${shown.some(b => b.id === r.id) ? "" : "data-nofocus"}>${shown.map(b => `<button class="batt ${b.status || ""} ${b.id === r.id ? "on" : ""}" data-id="${esc(b.id)}" ${b.id === r.id ? "autofocus" : ""}
-          ${r.connected ? "" : "disabled"} aria-label="Battery ${esc(b.id)}${b.status ? ", " + WORDS[b.status] : ""}">
+          ${r.connected ? "" : "disabled"} data-needs-library aria-label="Battery ${esc(b.id)}${b.status ? ", " + WORDS[b.status] : ""}">
           <span class="batt-n${b.id.length > 3 ? " long" : ""}">${esc(b.id)}</span>
           <span class="batt-s">${b.status ? `${WORDS[b.status]} · ${b.mohm} mΩ` : "not measured"}</span>${b.id === r.id ? `<span class="batt-in">in now</span>` : ""}${r.next && b.id === r.next.id ? `<span class="batt-in">next</span>` : ""}</button>`).join("")}</div>
       ${r.id && r.rest_v > 1 ? `<p class="small">Battery ${esc(r.id)} read ${fmt(r.rest_v, 2)} V at rest when it was picked
@@ -79,7 +79,7 @@ const Battery = (() => {
   const charge = v => !(v > 1) ? "" : v >= 12.7 ? "charged" : v >= 12.5 ? "partly charged" : "CHARGE IT before a match";
 
   async function pick(id) {
-    const r = await App.api("/api/battery/pick", { id });
+    const r = await App.api("/api/battery/pick", { id });  // needs-library: [data-id]
     if (!r.ok) { App.toast(r.error); return; }
     App.closeModal();
     const b = row(id);

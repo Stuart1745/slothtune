@@ -140,15 +140,15 @@ const Parts = (() => {
     const g = job.go || {};
     const kind = sel.kind;
     if (kind === "module" && job.id === "hand_wheel") return `<p class="small">Robot disabled. Press Record, then roll <b>${esc(sel.which)}</b>'s wheel so its top moves toward the front, about one turn. Leave the others alone.</p>
-      <button class="btn primary" data-act="hand_wheel" data-tip="parts.record">Record (20 s)</button>`;
+      <button class="btn primary" data-act="hand_wheel" data-needs-library data-tip="parts.record">Record (20 s)</button>`;
     if (kind === "module" && job.id === "hand_steer") return `<p class="small">Robot disabled. Press Record, then turn <b>${esc(sel.which)}</b> counter-clockwise, seen from above, about a quarter turn.</p>
-      <button class="btn primary" data-act="hand_steer" data-tip="parts.record">Record (20 s)</button>`;
+      <button class="btn primary" data-act="hand_steer" data-needs-library data-tip="parts.record">Record (20 s)</button>`;
     if (kind === "module" && job.id === "offset") return `<p class="small">Robot disabled. Point <b>${esc(sel.which)}</b>'s wheel straight ahead with the bevel gear (the gear on the side of the wheel) toward the robot's LEFT; hold it with a straight-edge against the frame. Then capture: only its offset changes.</p>
-      <button class="btn primary" data-act="offset" data-tip="parts.offset">Capture its offset (4 s)</button>`;
+      <button class="btn primary" data-act="offset" data-needs-library data-tip="parts.offset">Capture its offset (4 s)</button>`;
     if (kind === "module" && job.id === "direction") return `<p class="small">On blocks, robot enabled, deadman held. All four wheels spin (forward, stop, backward); watch the TOP of <b>${esc(sel.which)}</b>'s tire while the speed is positive.</p>
-      <button class="btn primary" data-act="direction" data-tip="parts.direction">Run it</button>`;
+      <button class="btn primary" data-act="direction" data-needs-library data-tip="parts.direction">Run it</button>`;
     if (kind === "gyro" && job.id === "hand_gyro") return `<p class="small">Robot disabled, on the floor. Press Record, then turn the whole robot counter-clockwise, seen from above, about a quarter turn.</p>
-      <button class="btn primary" data-act="hand_gyro" data-tip="parts.record-gyro">Record (20 s)</button>`;
+      <button class="btn primary" data-act="hand_gyro" data-needs-library data-tip="parts.record-gyro">Record (20 s)</button>`;
     if (kind === "field" && job.id === "type") return `<div class="row"><label class="small" data-tip="parts.field">This field is <select id="p-field"><option value="welded">Welded</option><option value="andymark">AndyMark</option></select></label>
       <button class="btn primary" data-act="type" data-tip="parts.field-save">Save it</button></div>`;
     if (kind === "system" && job.id === "direction") return `<p class="small">Robot disabled. Move <b>${esc(sel.which)}</b> by hand toward its top (deployed, raised) end and watch its reading: <b class="mono" id="p-sys-live">…</b></p>
@@ -250,7 +250,7 @@ const Parts = (() => {
       } else if (what === "hand_wheel" || what === "hand_steer") {
         const kind = what === "hand_wheel" ? "wheel" : "steer";
         App.toast(kind === "wheel" ? `Recording: roll ${m}'s wheel forward now.` : `Recording: turn ${m} counter-clockwise now.`, 6000);
-        const doc = await App.runTest("capture", "ALL", { duration_s: 20, coast: 1 });
+        const doc = await App.runTest("capture", "ALL", { duration_s: 20, coast: 1 });  // needs-library: [data-act="hand_wheel"], [data-act="hand_steer"]
         const v = (await App.api("/api/handcheck", { file: doc._file, kind, sign: 1 }))[m];
         if (!v) { App.toast(`No reading for ${m}: is it named that in the robot's files?`, 6000); return; }
         const ok = kind === "wheel" ? v.drive.verdict === "AGREES"
@@ -262,7 +262,7 @@ const Parts = (() => {
         await markStep(what, ok, ok ? "Every sensor agrees." : word);
       } else if (what === "hand_gyro") {
         App.toast("Recording: turn the whole robot counter-clockwise now.", 6000);
-        const doc = await App.runTest("capture", "ALL", { duration_s: 20, coast: 1 });
+        const doc = await App.runTest("capture", "ALL", { duration_s: 20, coast: 1 });  // needs-library: [data-act="hand_gyro"]
         const g = (await App.api("/api/handcheck", { file: doc._file, kind: "gyro", sign: 1 })).gyro || {};
         const h = g.heading || {}, ok = h.verdict === "AGREES";
         result.hand_gyro = `<p><span class="level ${ok ? "ok" : "error"}">${esc(h.verdict || "NO_DATA")}</span> turned ${fmt(h.net || 0, 1)}°.
@@ -273,7 +273,7 @@ const Parts = (() => {
         if (fx && g.fix) fx.onclick = () => App.previewAndSave({ kind: "edit", file: g.fix.file, path: g.fix.path, value: g.fix.value }, "Flip the gyro's direction");
         return;
       } else if (what === "offset") {
-        const doc = await App.runTest("capture", "ALL", { duration_s: 4, coast: 1 });
+        const doc = await App.runTest("capture", "ALL", { duration_s: 4, coast: 1 });  // needs-library: [data-act="offset"]
         const r = (await App.api("/api/offsets", { file: doc._file }))[m];
         if (!r) { App.toast(`No reading for ${m}.`, 6000); return; }
         result.offset = `<p class="small">Reads ${fmt(r.reading_deg, 2)}° · offset now ${fmt(r.old, 2)}° → new ${fmt(r.new, 2)}°${r.steady ? "" : " · <b>it moved during the capture: hold it still and capture again</b>"}</p>`;
@@ -284,7 +284,7 @@ const Parts = (() => {
         }
       } else if (what === "direction") {
         if (App.env() !== "BLOCKS" && App.env() !== "SIM") { openEnvironment("BLOCKS"); return; }
-        const doc = await App.runTest("drive_step", m, { s0: 0.4, s1: 0, s2: -0.4, s3: 0, hold_s: 1.5 });
+        const doc = await App.runTest("drive_step", m, { s0: 0.4, s1: 0, s2: -0.4, s3: 0, hold_s: 1.5 });  // needs-library: [data-act="direction"]
         if (doc.outcome !== "DONE") { App.toast(doc.message || "Stopped part-way.", 6000); return; }
         asking = { step: "direction", html: `<p>Did the top of <b>${esc(m)}</b>'s tire roll toward the front while the speed was positive?</p>
           <div class="row"><button class="btn primary" data-dir="yes" data-tip="parts.dir-yes">Yes</button><button class="btn" data-dir="no" data-tip="parts.dir-no">No, backwards</button></div>` };

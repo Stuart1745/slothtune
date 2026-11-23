@@ -96,6 +96,13 @@ const App = {
 
   connected() { return !!(this.state && this.state.connected); },
   readonly() { return !!(this.state && this.state.connected && this.state.readonly); },
+  /** Marks a control as one that writes to the robot (``on``), or not: on a read-only link it is
+   *  shown off with the reason, and a tap on it is refused (data-needs-library). */
+  needsLibrary(el, on = true) {
+    if (!el || el.hasAttribute("data-needs-library") === !!on) return;
+    el.toggleAttribute("data-needs-library", !!on);
+    paintNeedsLibrary();
+  },
   env() { return (this.state.environment && this.state.environment.active) || "UNSET"; },
   modules() { return (this.state.robot && this.state.robot.modules) || ["frontleft", "frontright", "backleft", "backright"]; },
   gains() { return this.state.gains || {}; },
@@ -293,7 +300,7 @@ function openEnvironment(preset, why) {
     <label class="row" data-tip="env.tags"><input type="checkbox" id="env-tags" ${env.apriltags ? "checked" : ""}> AprilTags are on this field
       <span class="hint">${env.vision_available ? "Robot code has a vision source." : "Robot code has no vision source yet; tests use the gyro and a tape measure."}</span></label>
     <div id="env-checks" class="stack"></div>
-    <div class="row"><button class="btn primary" id="env-save" disabled data-tip="env.set">Set</button>
+    <div class="row"><button class="btn primary" id="env-save" disabled data-tip="env.set" data-needs-library>Set</button>
       <button class="btn" id="env-cancel">Cancel</button></div>`, root => {
     // Each check is its own box, ticked by a person: Set waits for every one.
     const CHECKS = {
@@ -321,7 +328,7 @@ function openEnvironment(preset, why) {
         body.space_side = U.mFromIn(+$("#env-side", root).value);
         body.bumpers = true;  // its box is ticked: Set waits for every check
       }
-      const r = await App.api("/api/env", body);
+      const r = await App.api("/api/env", body);  // needs-library: #env-save
       if (!r.ok) { App.toast(r.error); return; }
       App.closeModal();
       App.toast("The robot now knows it is " + (mode === "FIELD" ? "on the floor." : "on blocks."));
@@ -339,17 +346,19 @@ document.addEventListener("keydown", e => {
 // key: on the Driver Station laptop SPACE is the Driver Station's E-STOP, whatever has focus.
 let deadmanTimer = null;
 function holdDeadman(e) {
+  if (App.readonly()) return;  // a hold, not a click: the click guard below can't see it
   if (e.pointerType === "mouse" && e.button !== 0) return;
   e.preventDefault();
   try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) { /* released anyway on pointerup */ }
   if (deadmanTimer) return;
-  const send = () => App.api("/api/deadman", { held: true });
+  const send = () => App.api("/api/deadman", { held: true });  // needs-library: #hold
   send();
   deadmanTimer = setInterval(send, 100);
   $("#hold").classList.add("held");
   $("#hold").textContent = "Holding: let go to stop";
 }
 function releaseDeadman() {
+  // needs-library: none - sends only after a hold started, and #hold is marked
   if (deadmanTimer) { clearInterval(deadmanTimer); deadmanTimer = null; App.api("/api/deadman", { held: false }); }
   $("#hold").classList.remove("held");
   $("#hold").textContent = "Hold to run";
@@ -378,8 +387,26 @@ const RO_SHORT = "Read-only: this robot code has no Sloth Tune library, so tests
 $("#mode-chip").addEventListener("click", () => { if (App.readonly()) App.toast(App.state.readonly_why || RO_SHORT, 9000); });
 document.addEventListener("click", e => {
   const b = App.readonly() && e.target.closest && e.target.closest("[data-needs-library]");
-  if (b) { e.preventDefault(); e.stopImmediatePropagation(); App.toast(RO_SHORT, 6000); }
+  if (b) { e.preventDefault(); e.stopImmediatePropagation(); App.toast(App.state.readonly_why || RO_SHORT, 8000); }
 }, true);
+// A control that needs the library: on a read-only link, shown off and still focusable so its tip
+// says why (a tap says it too). Run when the header paints and when the page draws new controls (a
+// modal, a tab's body), so a control drawn later is marked as it appears.
+function paintNeedsLibrary() {
+  const ro = App.readonly(), why = (App.state && App.state.readonly_why) || RO_SHORT;
+  $$("[data-needs-library], [data-ro-marked]").forEach(b => {
+    const want = ro && b.hasAttribute("data-needs-library");
+    if (want === b.hasAttribute("data-ro-marked") && (!want || b.dataset.tipNow === why)) return;
+    if (want) { b.setAttribute("aria-disabled", "true"); b.dataset.tipNow = why; b.setAttribute("data-ro-marked", ""); }
+    else { b.removeAttribute("aria-disabled"); delete b.dataset.tipNow; b.removeAttribute("data-ro-marked"); }
+  });
+}
+let roQueued = false;
+new MutationObserver(() => {
+  if (roQueued || !(App.readonly() || document.querySelector("[data-ro-marked]"))) return;
+  roQueued = true;
+  requestAnimationFrame(() => { roQueued = false; paintNeedsLibrary(); });
+}).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-needs-library"] });
 
 function paintHeader() {
   const st = App.state, live = App.live && App.live.live;
@@ -394,12 +421,7 @@ function paintHeader() {
   $("#bus-chip").hidden = !on;
   $("#deadman-chip").hidden = !(on && !ro && (env === "FIELD" || env === "BLOCKS"));
   if (document.body.classList.contains("readonly") !== ro) document.body.classList.toggle("readonly", ro);
-  // A control that needs the library: shown off, still focusable so its tip says why (a tap says it too).
-  $$("[data-needs-library]").forEach(b => {
-    if ((b.getAttribute("aria-disabled") === "true") === ro) return;
-    b.setAttribute("aria-disabled", String(ro));
-    if (ro) b.dataset.tipNow = RO_SHORT; else delete b.dataset.tipNow;
-  });
+  paintNeedsLibrary();
   if (on && live) {
     const m = live.mode;
     setChip($("#mode-chip"), (ro ? "Read-only · " : st.robot && st.robot.name ? st.robot.name + " · " : "") + (MODE_WORD[m] || m),

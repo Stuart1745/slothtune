@@ -174,14 +174,14 @@ const Systems = (() => {
       <div class="row"><button class="btn small ${Object.keys(edits).length ? "primary" : ""}" id="sys-save" data-tip="sys.save">Save settings…</button></div>
       ${Object.keys(s.gains || {}).length ? `<div class="row" style="justify-content:space-between"><h3 data-tip="sys.gains">Its gains, live (in its SPARK's units)</h3>
           <span class="row small"><span class="muted">Live only: Auto-tune's Save gains (slothtune.json) or the code keeps a value.</span>
-          <button class="btn small" id="sys-apply" data-tip="sys.apply">Apply live</button></span></div>
+          <button class="btn small" id="sys-apply" data-needs-library data-tip="sys.apply">Apply live</button></span></div>
         <div class="gains sys-gains">${shownGains(s).map(([k, g]) => `<label class="gain" data-tip="sys.gain.${gainTipOf(k)}">${esc(k)}<input type="number" step="any" data-g="${esc(k)}" value="${n4(g.value)}"></label>`).join("")}</div>` : ""}`;
     const ap = $("#sys-apply", box);
     if (ap) ap.onclick = async () => {
       const v = {};
       $$("[data-g]", box).forEach(i => { if (i.value !== "" && +i.value !== +((s.gains[i.dataset.g] || {}).value)) v[`${s.name}/${i.dataset.g}`] = +i.value; });
       if (!Object.keys(v).length) { App.toast("Nothing changed."); return; }
-      const r = await App.api("/api/systems/gains", { values: v });
+      const r = await App.api("/api/systems/gains", { values: v });  // needs-library: #sys-apply
       App.toast(r.status || r.error, 6000);
       load();
     };
@@ -241,7 +241,7 @@ const Systems = (() => {
         <li>Move it by hand all the way to one end, against its hard stop, and hold it still. The lower end is the way its reading goes down.</li>
         <li>Press the end it is at.</li></ol>
       <p class="mono" id="sh-live">Reads ${n4(s.position * k)} ${esc(label)}</p>
-      <div class="row"><button class="btn primary" id="sh-lo">At its lower end</button><button class="btn primary" id="sh-hi">At its upper end</button><button class="btn" id="sh-x">Cancel</button></div>
+      <div class="row"><button class="btn primary" id="sh-lo" data-needs-library>At its lower end</button><button class="btn primary" id="sh-hi" data-needs-library>At its upper end</button><button class="btn" id="sh-x">Cancel</button></div>
       <div id="sh-out" class="small"></div>`, m => {
       const poll = setInterval(async () => {
         const r = await App.api("/api/systems");
@@ -253,7 +253,7 @@ const Systems = (() => {
       const go = async end => {
         $("#sh-lo", m).disabled = $("#sh-hi", m).disabled = true;
         try {
-          const doc = await App.runTest("system_home", "ALL", { system: s.index, end });
+          const doc = await App.runTest("system_home", "ALL", { system: s.index, end });  // needs-library: #sh-lo, #sh-hi
           const rep = doc.report || {};
           $("#sh-out", m).innerHTML = `<p><b>${esc(rep.summary || "")}</b></p>${(rep.findings || []).map(f => `<div class="${f.level === "error" ? "bad-ink" : f.level === "warn" ? "warn-ink" : ""}">${esc(f.title)}: ${esc(f.why)}</div>`).join("")}`;
           load();
@@ -273,7 +273,7 @@ const Systems = (() => {
         <li>Move it slowly all the way one way, to its hard stop, and all the way the other.</li>
         <li>Press <b>Done</b>. The lowest and highest it read become its limits; nothing tests it beyond them.</li></ol>
       <p class="mono" id="sl-live">Waiting for the robot…</p>
-      <div class="row"><button class="btn primary" id="sl-go">Start</button><button class="btn" id="sl-done" disabled>Done</button><button class="btn" id="sl-x">Cancel</button></div>
+      <div class="row"><button class="btn primary" id="sl-go" data-needs-library>Start</button><button class="btn" id="sl-done" disabled>Done</button><button class="btn" id="sl-x">Cancel</button></div>
       <div id="sl-out" class="small"></div>`, m => {
       let poll = null;
       $("#sl-x", m).onclick = () => { App.api("/api/stop", {}); clearInterval(poll); App.closeModal(); };
@@ -286,7 +286,7 @@ const Systems = (() => {
           if (msg) $("#sl-live", m).textContent = msg;
         }, 200);
         try {
-          const doc = await App.runTest("system_limits", "ALL", { system: s.index, duration_s: 180 });
+          const doc = await App.runTest("system_limits", "ALL", { system: s.index, duration_s: 180 });  // needs-library: #sl-go
           const rep = doc.report || {};
           $("#sl-out", m).innerHTML = `<p><b>${esc(rep.summary || "")}</b></p>${(rep.findings || []).map(f => `<div class="${f.level === "error" ? "bad-ink" : ""}">${esc(f.title)}: ${esc(f.why)}</div>`).join("")}`;
           load();
@@ -316,7 +316,7 @@ const Systems = (() => {
         <div class="row"><div class="seg" id="sys-speed" role="group" aria-label="Test speed">${["half", "full"].map(k =>
           `<button data-speed="${k}" class="${speed === k ? "on" : ""}" aria-pressed="${speed === k}" data-tip="sys.speed-${k}">${k === "half" ? "Half speed" : "Full speed"}</button>`).join("")}</div>
         <button class="btn" id="sys-autotune" data-tip="sys.autotune" ${p.ok && Object.keys(s.gains || {}).length ? "" : "disabled"}>Auto-tune…</button>
-        <button class="btn primary" id="sys-run" data-tip="sys.run" ${p.ok && App.connected() && where ? "" : "disabled"}>Run</button></div></div>
+        <button class="btn primary" id="sys-run" data-needs-library data-tip="sys.run" ${p.ok && App.connected() && where ? "" : "disabled"}>Run</button></div></div>
       <div id="sys-at" class="small" hidden></div>
       <p class="small sys-live-note" id="sys-live-note" data-tip="sys.live"></p>
       <div class="plotwrap"><canvas class="plot short" id="sys-plot" role="img" aria-label="The setpoint and where the mechanism is"></canvas></div>
@@ -347,7 +347,7 @@ const Systems = (() => {
     const s = current(), p = scaled(s);
     $("#sys-run", root).disabled = true;
     try {
-      last = await App.runTest("system_step", "ALL", { system: s.index, a: p.a, b: p.b, vmax: p.vmax, amax: p.amax, hold_s: 1, moves: 2 });
+      last = await App.runTest("system_step", "ALL", { system: s.index, a: p.a, b: p.b, vmax: p.vmax, amax: p.amax, hold_s: 1, moves: 2 });  // needs-library: #sys-run
     } catch (e) { App.toast(e.message, 8000); }
     finally { $("#sys-run", root).disabled = false; }
     drawRun();
@@ -468,10 +468,10 @@ const Systems = (() => {
     const rep = last.report || {};
     out.innerHTML = `<p><b>${esc(rep.summary || "")}</b>${rep.score != null ? ` · score ${rep.score}` : ""}</p>
       ${(rep.findings || []).map(f => `<div class="finding"><div class="head"><span class="level ${f.level}">${f.level}</span><span class="title">${esc(f.title)}</span></div><div class="why">${esc(f.why)}</div></div>`).join("")}
-      ${(rep.actions || []).map((a, i) => `<button class="btn small" data-act="${i}" data-tip="sys.try">${esc(a.label)}</button>`).join(" ")}`;
+      ${(rep.actions || []).map((a, i) => `<button class="btn small" data-act="${i}" data-needs-library data-tip="sys.try">${esc(a.label)}</button>`).join(" ")}`;
     $$("[data-act]", out).forEach(b => b.onclick = async () => {
       const a = rep.actions[+b.dataset.act];
-      const r = await App.api("/api/systems/gains", { values: a.values });
+      const r = await App.api("/api/systems/gains", { values: a.values });  // needs-library: [data-act]
       App.toast((r.status || r.error) + " Run again to see it.", 7000);
       load();
     });
@@ -533,8 +533,8 @@ const Systems = (() => {
       </ol>`}
       <div class="row" style="justify-content:flex-end">
         <button class="btn" id="sat-cancel" data-tip="autotune.cancel">Cancel</button>
-        <button class="btn" id="sat-practice" data-tip="sys.at-practice">Try on a made-up ${positional(s) ? "elevator" : "flywheel"}</button>
-        <button class="btn primary" id="sat-start" data-tip="sys.at-start" disabled>Start</button></div>`, m => {
+        <button class="btn" id="sat-practice" data-needs-library data-tip="sys.at-practice">Try on a made-up ${positional(s) ? "elevator" : "flywheel"}</button>
+        <button class="btn primary" id="sat-start" data-needs-library data-tip="sys.at-start" disabled>Start</button></div>`, m => {
       const boxes = $$("[data-sat-check]", m);
       const ready = () => { $("#sat-start", m).disabled = !robot || !boxes.every(b => b.checked); };
       boxes.forEach(b => b.onchange = ready);
@@ -547,7 +547,7 @@ const Systems = (() => {
       const go = async body => {
         App.closeModal();
         const full = (s.plan || {}).vmax;
-        const r = await App.api("/api/systems/autotune/start", Object.assign({ system: s.name, args, mode: model ? "model" : "rounds",
+        const r = await App.api("/api/systems/autotune/start", Object.assign({ system: s.name, args, mode: model ? "model" : "rounds",  // needs-library: #sat-start, #sat-practice
           id_args: full ? { vmax: full } : {} }, body));
         if (!r.ok) { App.toast(r.error || "The auto-tuner didn't start.", 6000); return; }
         tuneState = r;
@@ -584,13 +584,13 @@ const Systems = (() => {
     el.innerHTML = `<p><b data-tip="sys.autotune">Auto-tune ${esc(r.system)}</b>${r.target === "practice" ? " (made-up mechanism)" : ""}
         · ${method} · ${STATE_WORD[r.state] || esc(r.state)}: <span class="${r.state === "paused" ? "warn-ink" : ""}">${say}</span></p>
       <span class="row">
-        ${r.state === "paused" ? `<button class="btn small primary" id="sat-continue" data-tip="sys.at-continue">Continue</button>` : ""}
+        ${r.state === "paused" ? `<button class="btn small primary" id="sat-continue" data-needs-library data-tip="sys.at-continue">Continue</button>` : ""}
         ${live ? `<button class="btn small" id="sat-stop" data-tip="sys.at-stop">Stop</button>` : ""}
         ${!live && changed.length && r.target !== "practice" ? `<button class="btn small primary" id="sat-save" data-tip="sys.at-save">Save gains…</button>` : ""}
         ${!live ? `<button class="btn small" id="sat-close" data-tip="sys.at-close">Close</button>` : ""}</span>`;
     const more = $("#sys-at-more", root);
     const c = $("#sat-continue", el), st = $("#sat-stop", el), cl = $("#sat-close", el);
-    if (c) c.onclick = async () => { await App.api("/api/systems/autotune/continue", {}); pollTune(); };
+    if (c) c.onclick = async () => { await App.api("/api/systems/autotune/continue", {}); pollTune(); };  // needs-library: #sat-continue
     if (st) st.onclick = () => App.api("/api/systems/autotune/stop", {});
     if (cl) cl.onclick = () => { tuneState = null; el.hidden = true; el.innerHTML = ""; if (more) { more.hidden = true; more.innerHTML = ""; } };
     return more;
@@ -700,7 +700,7 @@ const Systems = (() => {
   function walk(title, checks, body, start) {
     App.modal(`<h2>${title}</h2><ul class="checklist">${checks.map((t, k) => `<li><label class="row"><input type="checkbox" data-pc-check="${k}"> <span>${t}</span></label></li>`).join("")}</ul>
       ${body}<div class="row" style="justify-content:flex-end"><button class="btn" id="pc-cancel" data-tip="autotune.cancel">Cancel</button>
-      <button class="btn primary" id="pc-go" data-tip="sys.piece-go" disabled>Start</button></div>`, m => {
+      <button class="btn primary" id="pc-go" data-needs-library data-tip="sys.piece-go" disabled>Start</button></div>`, m => {
       const boxes = $$("[data-pc-check]", m);
       // A roller needs its speed: Start waits for it too.
       const ready = () => { const g = $("#pc-goal", m); $("#pc-go", m).disabled = !boxes.every(y => y.checked) || (g && !(Math.abs(+g.value) > 0)); };
@@ -743,7 +743,7 @@ const Systems = (() => {
 
   async function runPiece(r) {
     try {
-      lastPiece = await App.runTest(r.test, "ALL", r.args);
+      lastPiece = await App.runTest(r.test, "ALL", r.args);  // needs-library: #pc-go
     } catch (e) {
       lastPiece = { report: { summary: e.message, findings: [] } };   // a refusal shows where the result would
     }
