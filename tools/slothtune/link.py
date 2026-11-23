@@ -694,6 +694,37 @@ class RobotLink:
             time.sleep(0.02)
         return "No answer from the robot about clearing the sticky faults."
 
+    # ------------------------------------------------------------------ LED controllers
+    def leds(self):
+        """The LED devices the robot code registered (LedBoard.java): ``[{"name", "kind", "info",
+        "code", "shown", "try_left"}]``, ``code`` what the code asks for and ``shown`` what is sent now, in
+        each kind's words (leds.describe names and draws them)."""
+        names = list(self.get("str[]", C.LEDS_NAMES))
+        col = lambda t: list(self.get("str[]", t)) + [""] * len(names)
+        kinds, info, code, shown = col(C.LEDS_KINDS), col(C.LEDS_INFO), col(C.LEDS_CODE), col(C.LEDS_SHOWN)
+        left = list(self.get("double[]", C.LEDS_TRY_LEFT)) + [0.0] * len(names)
+        return [{"name": n, "kind": kinds[i], "info": info[i], "code": code[i], "shown": shown[i],
+                 "try_left": left[i]} for i, n in enumerate(names)]
+
+    def try_led(self, name, pattern, seconds, timeout=3.0):
+        """Shows ``pattern`` on one LED device for ``seconds``, then the robot hands it back to the
+        team's code; an empty pattern hands it back now. Returns the robot's answer."""
+        self.put("int", C.LEDS_TRY_BOOT_ID, self.get("int", C.BOOT_ID))
+        self.put("str", C.LEDS_TRY_NAME, str(name))
+        self.put("str", C.LEDS_TRY_PATTERN, str(pattern))
+        self.put("double", C.LEDS_TRY_SECONDS, float(seconds))
+        self.flush()
+        time.sleep(0.05)
+        seq = int(time.time() * 1000) % (2 ** 52)
+        self.put("int", C.LEDS_TRY_SEQ, seq)
+        self.flush()
+        end = time.time() + timeout
+        while time.time() < end:
+            if self.get("int", C.LEDS_TRY_ACK_SEQ) == seq:
+                return self.get("str", C.LEDS_TRY_ACK_MESSAGE)
+            time.sleep(0.02)
+        return "No answer from the robot about the LED try."
+
     # ------------------------------------------------------------------ simulation
     def sim_enable(self, on):
         self.put("bool", C.SIM_REQUEST_ENABLE, bool(on))

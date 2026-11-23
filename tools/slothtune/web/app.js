@@ -382,7 +382,7 @@ const MODE_WORD = { DISABLED: "Disabled", ESTOP: "E-STOPPED", TELEOP: "Enabled (
 const ROBOT_WRITES = ["/api/test", "/api/env", "/api/gyro/command", "/api/gains", "/api/motors/clear-sticky",
   "/api/motors/override", "/api/systems/gains", "/api/battery/pick", "/api/controllers/robot", "/api/newfield/sweep",
   "/api/sim", "/api/deadman", "/api/autotune/start", "/api/autotune/continue", "/api/systems/autotune/start",
-  "/api/systems/autotune/continue"];
+  "/api/systems/autotune/continue", "/api/leds/try"];
 // An auto-tune on a made-up practice model drives nothing on the robot, so read-only lets it through
 // (server.practice_only decides from the running tuner; a continue says which it is as a hint).
 function practiceOnly(path, body) {

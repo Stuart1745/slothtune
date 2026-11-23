@@ -17,11 +17,14 @@ import edu.wpi.first.networktables.StringArrayPublisher;
 import edu.wpi.first.networktables.StringArraySubscriber;
 import edu.wpi.first.networktables.StringPublisher;
 import edu.wpi.first.networktables.StringSubscriber;
+import edu.wpi.first.wpilibj.AddressableLED;
+import edu.wpi.first.wpilibj.AddressableLEDBuffer;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.Filesystem;
 import edu.wpi.first.wpilibj.Notifier;
 import edu.wpi.first.wpilibj.RobotBase;
 import edu.wpi.first.wpilibj.Timer;
+import edu.wpi.first.wpilibj.motorcontrol.PWMMotorController;
 import edu.wpi.first.wpilibj.simulation.DriverStationSim;
 import com.revrobotics.spark.SparkBase;
 import edu.wpi.first.wpilibj2.command.Subsystem;
@@ -190,6 +193,7 @@ public final class SlothTune {
   private IntegerPublisher clearAckSeq;
   private StringPublisher clearAckMessage;
   private long lastClearSeq;
+  private final LedBoard ledBoard;
   private int publishedReportLines = -1;
   private DashboardAlerts dashboard;
   private double[] lastCan = new double[0];
@@ -359,6 +363,7 @@ public final class SlothTune {
     clearBootId = nt.getIntegerTopic(SlothTuneTopics.MOTORS_CLEAR_BOOT_ID).subscribe(0);
     clearAckSeq = nt.getIntegerTopic(SlothTuneTopics.MOTORS_CLEAR_ACK_SEQ).publish();
     clearAckMessage = nt.getStringTopic(SlothTuneTopics.MOTORS_CLEAR_ACK_MESSAGE).publish();
+    ledBoard = new LedBoard(nt, bootId);
     motorsReport = nt.getStringArrayTopic(SlothTuneTopics.MOTORS_REPORT).publish();
     motorsEvents = nt.getStringArrayTopic(SlothTuneTopics.MOTORS_EVENTS).publish();
     nt.getBooleanTopic(SlothTuneTopics.MOTORS_GUARD_ON).publish().set(config.motorGuard);
@@ -703,6 +708,27 @@ public final class SlothTune {
     } catch (RuntimeException e) {
       return Double.NaN;
     }
+  }
+
+  /**
+   * A REV Blinkin LED Driver on a PWM port, created as a SPARK as REV says to (new Spark(channel)):
+   * the Live tab shows the pattern the code sets, by its name in REV's table, and can try another.
+   */
+  public void led(String name, PWMMotorController blinkin) {
+    led(name, LedDevice.blinkin(blinkin));
+  }
+
+  /**
+   * An addressable LED strip: its AddressableLED and the buffer the code fills and sends with
+   * setData. The Live tab draws the buffer's colors and can try a color, a rainbow or a walk along it.
+   */
+  public void led(String name, AddressableLED strip, AddressableLEDBuffer buffer) {
+    led(name, LedDevice.strip(strip, buffer));
+  }
+
+  /** Any other LED controller, as a {@link LedDevice} of its own kind. */
+  public void led(String name, LedDevice device) {
+    ledBoard.add(name, device);
   }
 
   /** The game-piece sensors and holds on NetworkTables, for the Systems tab. */
@@ -1187,6 +1213,7 @@ public final class SlothTune {
       publishMotors();
       handleMotorOverride(now);
       handleClearSticky();
+      ledBoard.periodic(now, signals.enabled(), signals.fmsAttached(), simulation);
       AkLogging.record(io, guard.motors(), state == State.RUNNING ? lastTest : "");
       handleSimEnable();
       // No gain changes during a match or a test, from any path: the laptop, an agent, AdvantageScope.
