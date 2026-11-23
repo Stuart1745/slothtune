@@ -61,9 +61,9 @@
     box.innerHTML = r.files.length ? `<div class="tblwrap"><table class="t"><tbody>${r.files.map(f => `<tr>
         <td class="mono small">${esc(f.name)}</td><td class="num small">${fmt(f.size / 1e6, 1)} MB</td>
         <td class="small">${new Date(f.mtime * 1000).toLocaleString()}</td>
-        <td class="nowrap"><button class="btn small" data-log="${esc(f.path)}">Summarize</button>
+        <td class="nowrap">${f.kind === "revlog" ? "" : `<button class="btn small" data-log="${esc(f.path)}">Summarize</button>`}
           <button class="btn small" data-logtune="${esc(f.path)}" data-tip="runs.logtune" data-quiet>Tune from this log</button></td></tr>`).join("")}</tbody></table></div>`
-      : `<p class="hint">No .wpilog files in that folder.</p>`;
+      : `<p class="hint">No .wpilog or .revlog files in that folder.</p>`;
     $$("[data-log]", box).forEach(b => b.onclick = () => summarize(b.dataset.log));
     $$("[data-logtune]", box).forEach(b => b.onclick = () => logTune(b.dataset.logtune));
   }
@@ -91,9 +91,9 @@
       const s = r.modules[n].steer;
       return `<tr><td>${esc(n)}</td><td class="num">${g(s.median_deg, 1)}°</td><td class="num">${g(s.p95_deg, 1)}°</td><td class="num">${s.lag_ms == null ? "–" : Math.round(s.lag_ms) + " ms"}</td></tr>`;
     }).join("");
-    const notes = [...(r.reasons.length > 1 ? r.reasons : []), ...r.steer_notes];
+    const notes = [...(r.revlog_notes || []), ...(r.reasons.length > 1 ? r.reasons : []), ...r.steer_notes];
     box.innerHTML = `<h3>${esc(r.summary)}</h3>
-      <p class="small muted">From the volts each drive motor logged and how fast its wheel turned, while enabled and moving${r.top_mps ? `; top speed ${g(U.fps(r.top_mps), 1)} ft/s` : ""}${r.kv_spread_pct != null ? ` · kV spread ${g(r.kv_spread_pct, 0)}%` : ""}.</p>
+      <p class="small muted">${r.source === "revlog" ? "From REVLib's own log of each drive SPARK: its applied volts and how fast it turned" : "From the volts each drive motor logged and how fast its wheel turned"}, while enabled and moving${r.top_mps ? `; top speed ${g(U.fps(r.top_mps), 1)} ft/s` : ""}${r.kv_spread_pct != null ? ` · kV spread ${g(r.kv_spread_pct, 0)}%` : ""}.</p>
       <div class="tblwrap"><table class="t"><thead><tr><th>Module</th><th class="num">kS</th><th class="num">kV</th><th class="num">kA</th>
         <th><span class="term" tabindex="0" data-tip="runs.logtune.conf" data-quiet>Trust</span></th></tr></thead><tbody>${rows}</tbody></table></div>
       <p class="small muted">kS in volts, kV in volts per m/s, kA in volts per m/s², as the files keep them. <span class="term" tabindex="0" data-tip="runs.logtune.cover" data-quiet>Speed range</span>: how much of top speed the driving reached.</p>

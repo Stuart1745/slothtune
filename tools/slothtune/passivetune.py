@@ -37,7 +37,11 @@ NO_VOLTS = ("This log has no drive motor voltages to fit: {why} Run the drive_ff
 
 
 def _speed_source(series, names, i, project):
-    """``(cursor, how)``: the wheel speed in m/s, from the logged states or the motor's rpm."""
+    """``(cursor, how)``: the wheel speed in m/s, from the logged states, the drive SPARK's own
+    velocity (a REVLib .revlog), or the motor's rpm."""
+    mps = series.get(f"{R.M}{names[i]} drive/Mps")
+    if mps:
+        return R._Cursor(mps), "the drive SPARK's velocity"
     states = L.wheel_states(series)
     if states and all(len(row) > i for _, row in states):
         return R._Cursor([(t, row[i][0]) for t, row in states]), "SwerveStates/Measured"
@@ -118,7 +122,8 @@ def drive(series, names, i, project=None, top_mps=None):
     if not series.get(vkey):
         return {"ok": False, "confidence": "none",
                 "reason": NO_VOLTS.format(why="it doesn't record the drive motors' volts (robot code without "
-                                              "Sloth Tune's library logs no motor volts).")}
+                                              "Sloth Tune's library logs no motor volts). REVLib's own "
+                                              ".revlog files from the robot do: tune from one of those.")}
     if len(moving_volts) < 2:
         return {"ok": False, "confidence": "none",
                 "reason": NO_VOLTS.format(why="the drive motors' volts never changed while it was enabled. "

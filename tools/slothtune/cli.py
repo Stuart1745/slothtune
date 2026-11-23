@@ -633,7 +633,12 @@ def cmd_logtune(args, out):
     from . import passivetune
     project = resolve_project(args.project) if args.project else None
     try:
-        rep = passivetune.analyze(logsummary.read(args.log), project)
+        if args.log.lower().endswith(".revlog"):
+            from . import revlog
+            series = revlog.to_series(revlog.read(args.log), project)
+        else:
+            series = logsummary.read(args.log)
+        rep = passivetune.analyze(series, project)
     except (ValueError, OSError) as e:
         return out.done(out.fail(f"Can't read {args.log}: {e}", code="BAD_LOG"))
     out.put(logtune=_clean(rep))
@@ -1412,7 +1417,8 @@ def build_parser():
     s.add_argument("log")
     s.set_defaults(fn=cmd_logsummary)
 
-    s = sub.add_parser("logtune", help="drive feedforward and steering from the driving in a match log (.wpilog)")
+    s = sub.add_parser("logtune", help="drive feedforward and steering from the driving in a match log "
+                                       "(.wpilog), or drive feedforward from REVLib's .revlog (needs --project)")
     s.add_argument("log")
     s.set_defaults(fn=cmd_logtune)
 

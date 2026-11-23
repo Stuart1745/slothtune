@@ -986,10 +986,23 @@ _LOG_CACHE = {}
 def _log_series(path):
     if not path.lower().endswith(".wpilog") or not os.path.isfile(path):
         raise ValueError("not a .wpilog file: " + path)
-    key = (path, os.path.getmtime(path))
+    return _cached_log(path, logsummary.read)
+
+
+def _tune_series(path):
+    """A log to tune from: a .wpilog, or a REVLib .revlog read through the project's module files."""
+    if path.lower().endswith(".revlog") and os.path.isfile(path):
+        from . import revlog
+        # Which SPARK is which wheel comes from the robot picked: a different robot, a new read.
+        return _cached_log(path, lambda p: revlog.to_series(revlog.read(p), S.project), id(S.project))
+    return _log_series(path)
+
+
+def _cached_log(path, read, extra=None):
+    key = (path, os.path.getmtime(path), extra)
     if key not in _LOG_CACHE:
         _LOG_CACHE.clear()
-        _LOG_CACHE[key] = logsummary.read(path)
+        _LOG_CACHE[key] = read(path)
     return _LOG_CACHE[key]
 
 
@@ -1043,16 +1056,16 @@ def api_design_read(body):
 
 
 def api_logs(query=None):
-    """The .wpilog files in a folder, newest first."""
+    """The .wpilog files (and REVLib's .revlog files, which only tune) in a folder, newest first."""
     folder = os.path.expanduser((query or {}).get("folder") or "")
     if not folder or not os.path.isdir(folder):
         return {"ok": False, "error": "Not a folder: " + folder}
     files = []
     for name in os.listdir(folder):
-        if name.lower().endswith(".wpilog"):
+        if name.lower().endswith((".wpilog", ".revlog")):
             full = os.path.join(folder, name)
             files.append({"name": name, "path": full, "size": os.path.getsize(full),
-                          "mtime": os.path.getmtime(full)})
+                          "mtime": os.path.getmtime(full), "kind": name.lower().rsplit(".", 1)[-1]})
     files.sort(key=lambda f: -f["mtime"])
     return {"ok": True, "folder": folder, "files": files[:200]}
 
@@ -2382,14 +2395,30 @@ def api_logtune(query=None):
     written here; the page shows the edits and the person presses Write."""
     from . import passivetune
     path = (query or {}).get("file") or ""
+    S.reload_project()
     try:
-        series = _log_series(path)
+        series = _tune_series(path)
     except (ValueError, OSError) as e:
         return {"ok": False, "error": str(e)}
-    S.reload_project()
     rep = passivetune.analyze(series, S.project)
+    _revlog_notes(series, rep)
     rep["file"] = path
     return rep
+
+
+def _revlog_notes(series, rep):
+    """What a .revlog couldn't say: drive motors it never heard from, and speeds read as rpm."""
+    if getattr(series, "source", None) != "revlog":
+        return
+    rep["source"] = "revlog"
+    notes = []
+    if getattr(series, "missing", None):
+        notes.append("No SPARK frames in this log for " + ", ".join(series.missing)
+                     + "'s drive motor: check its CAN ID in the module file.")
+    if getattr(series, "velocity_units", None) == "rpm":
+        notes.append("The drive SPARKs report rpm (no velocity conversion factor), so speeds went "
+                     "through the robot's gear ratio and wheel.")
+    rep["revlog_notes"] = notes
 
 
 GET["/api/logtune"] = api_logtune

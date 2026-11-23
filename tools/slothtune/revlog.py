@@ -29,6 +29,7 @@ report meters per second and meters).
 
 from __future__ import annotations
 
+import math
 import struct
 
 REV = 5
@@ -253,4 +254,87 @@ def write_v2(frames, bus=0, bus_name="rio", enabled_at=None):
         for t, i, f, d in groups[g]:
             body += struct.pack("<HIB", round(t * 1e6) - base, message_id(i, f), len(d)) + bytes(d)
         out += _rec(6, body)
+    return out
+
+
+# ---------------------------------------------------------------- for tuning from logged driving
+
+RPM_IF_OVER = 2.5   # a drive "speed" this many times the module's top speed is motor rpm, not m/s
+
+
+def drive_ids(project):
+    """``{CAN ID: module name}`` for the drive motors, from the robot's YAGSL module files."""
+    out = {}
+    for cid, users in project.can_ids().items():
+        for u in users:
+            if u.endswith(" drive"):
+                out[cid] = u[:-len(" drive")]
+    return out
+
+
+def _volts_between(s):
+    """The volts that drove the wheel from each velocity frame to the next, keyed at the first.
+
+    A SPARK sends its frames on its own clock, out of step with the robot's loop: the volts last
+    reported at a velocity frame can be a loop old for much of the stretch that follows (kA came
+    out 11% high that way). The mean of the volts it reported over the stretch is what the wheel saw."""
+    import bisect
+    volts, out = s.volts(), []
+    for k, t in enumerate(s.t2):
+        end = s.t2[k + 1] if k + 1 < len(s.t2) else None
+        lo = bisect.bisect_right(s.t0, t)
+        hi = bisect.bisect_right(s.t0, end) if end is not None else lo
+        if hi > lo:
+            out.append((t, sum(volts[lo:hi]) / (hi - lo)))
+        elif lo:
+            out.append((t, volts[lo - 1]))
+    return out
+
+
+def to_series(log, project=None, drives=None):
+    """The log as the ``{key: [(seconds, value)]}`` series :mod:`passivetune` reads, under
+    AdvantageKit's names: each drive motor's ``AppliedVolts`` and its wheel speed (``Mps``), the
+    loops at the drive SPARKs' velocity frames, and enabled (format 1 has no robot state, so the
+    whole log counts and the volts say when it drove). ``drives`` (``{CAN ID: module}``) comes from
+    the project's module files when not given.
+
+    Velocity is in whatever units the code's conversion factor set: YAGSL's drive is meters per
+    second. A robot whose drive SPARK reports rpm (speeds far past the module's top speed) is
+    converted through the project's gear ratio and wheel."""
+    from . import logsummary as L
+    if drives is None:
+        if project is None:
+            raise RevlogError("pick the robot first: its module files say which SPARK drives which wheel")
+        drives = drive_ids(project)
+    out = L.Series()
+    out.source = "revlog"
+    out.revlog = log.summary()
+    found = {}
+    for cid, name in drives.items():
+        s = log.spark(cid)
+        if s is not None and s.t0:
+            found[name] = s
+    out.missing = sorted(set(drives.values()) - set(found))
+    if not found:
+        return out
+    top = per_rpm = None
+    if project is not None:
+        try:
+            top = project.max_module_speed()
+            per_rpm = math.pi * project.wheel_d_in() * 0.0254 / 60.0 / project.drive_gear()
+        except (AttributeError, KeyError, TypeError, ValueError, ZeroDivisionError):
+            pass
+    fastest = max((abs(v) for s in found.values() for v in s.velocity), default=0.0)
+    scale = 1.0
+    if top and per_rpm and fastest > RPM_IF_OVER * top:
+        scale = per_rpm
+        out.velocity_units = "rpm"
+    for name, s in found.items():
+        out[f"/RealOutputs/Motors/{name} drive/AppliedVolts"] = _volts_between(s)
+        out[f"/RealOutputs/Motors/{name} drive/Mps"] = [(t, v * scale) for t, v in zip(s.t2, s.velocity)]
+    first = min(found.values(), key=lambda s: -len(s.t2))
+    out["/Timestamp"] = [(t, t) for t in first.t2]
+    t_start = min(s.t0[0] for s in found.values())
+    out["/DriverStation/Enabled"] = ([(t, on) for t, on in log.enabled] if log.enabled
+                                     else [(t_start, True)])
     return out
