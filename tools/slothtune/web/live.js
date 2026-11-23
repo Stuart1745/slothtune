@@ -39,6 +39,11 @@
           <h3 data-tip="live.gyro"><span class="term" tabindex="0" data-learn="gyro">Gyro</span></h3>
           <div class="gyro-strip" id="live-gyro" role="group" aria-label="The gyro"><span class="hint">Not connected.</span></div>
         </div>
+        <div class="panel" id="live-leds-panel" hidden>
+          <div class="row" style="justify-content:space-between"><h3 data-tip="live.leds">LEDs</h3>
+            <span class="small muted" data-tip="live.leds-what">What the code asks for</span></div>
+          <div id="live-leds" class="leds" role="group" aria-label="The robot's LED controllers"></div>
+        </div>
         <div class="panel">
           <div class="row" style="justify-content:space-between"><h3 data-tip="live.mods" id="mods-h">Modules</h3>
             <label class="small muted" data-tip="live.mods-adv"><input type="checkbox" id="mods-adv"> Advanced</label></div>
@@ -415,6 +420,7 @@
     $("#field-wrap", root).hidden = false;
     $("#live-empty", root).hidden = true;
     paint(L);
+    Leds.paintLive($("#live-leds-panel", root), L.leds);
     if (!field || !field.ok || fieldProject !== (App.state || {}).project) loadField();
     paintField(L);
   });
@@ -433,6 +439,7 @@
       modsKey = null;
       sens = [];
       gyroState.reset();
+      Leds.paintLive($("#live-leds-panel", root), []);
       $("#flags", root)._key = null;
       $("#live-pose", root).textContent = "";
       $("#flags", root).innerHTML = `<span class="hint">Not checking: no robot connected.</span>`;

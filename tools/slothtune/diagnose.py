@@ -1577,6 +1577,87 @@ SYMPTOMS = [
                   tier=3, short="Vision agrees with odometry"),
         ],
     },
+    {
+        "id": "leds_dark",
+        "title": "The LEDs are dark, stuck, or show the wrong thing",
+        "looks_like": "A Blinkin or an LED strip stays dark, shows its own pattern whatever the code "
+                      "asks, lights only part of the strip, or shows the wrong colors.",
+        "note": "Only LED controllers the robot code registers with Sloth Tune (tune.led) show on the "
+                "Live tab. Black team and Peashooter have none in their code yet; Examples has a "
+                "Blinkin and a strip.",
+        "checks": [
+            check("Does the LED controller have power: a Blinkin's Status light on, and its 12V or 5V "
+                  "light showing the kind of strip you have?",
+                  "Look at the Blinkin. A strip on the roboRIO has no light of its own: look at the "
+                  "5 V supply feeding it.", DISABLED,
+                  "No power, or a Blinkin driving the other kind of strip.",
+                  "Check its supply (a Blinkin takes 12 V through its XT30, from a PDH channel with a "
+                  "breaker). Hold Strip Select until the light for your strip comes on.",
+                  None,
+                  diagram={"view": "power", "lights": ["Blinkin"],
+                           "focus": [_spot("breaker", "Its supply: a PDH channel and its breaker")]},
+                  tier=1, short="LED controller has power"),
+            check("Does the Live tab's LEDs panel show what the code should be asking for now?",
+                  "Live tab, LEDs: each controller the code registered, with the pattern or colors "
+                  "it is sending.", LAPTOP,
+                  "The code isn't asking for what you expect, or never registered the controller "
+                  "(no LEDs panel at all).",
+                  "Fix the code's logic for that state. To see a controller here, register it: "
+                  "tune.led(\"Name\", blinkin) or tune.led(\"Name\", strip, buffer).",
+                  {"type": "tab", "tab": "live", "why": "it shows what the code asks each LED controller for"},
+                  tier=1, short="Live shows what the code asks"),
+            check("Is the strip fed from the right end: the arrows printed on it pointing away from "
+                  "the controller?",
+                  "Look along the strip at the end the cable joins.", DISABLED,
+                  "Addressable LEDs pass their data one way. Fed from the far end, none light.",
+                  "Move the connector to the end the arrows point away from.", None,
+                  tier=2, short="Strip fed from its input end"),
+            check("Is the strip powered at its own voltage: a 5 V addressable strip on 5 V, sharing "
+                  "a ground with what drives its data?",
+                  "Check the strip's label and what feeds it: the Blinkin's 5V output, or a 5 V "
+                  "regulator for a strip on the roboRIO.", DISABLED,
+                  "12 V on a 5 V strip ruins it; no shared ground leaves the data unreadable, so the "
+                  "colors come out random or not at all.",
+                  "Feed it the voltage on its label, from a supply sized for the strip, with a ground "
+                  "shared with the controller.", None,
+                  tier=2, short="Strip at its own voltage"),
+            check("Does Walk (Try a pattern on a strip) reach the strip's last LED?",
+                  "Live tab, LEDs, Try a pattern, Walk: one white LED moves along from the red first one.",
+                  DISABLED,
+                  "It stops short: the code's length is less than the strip's, or one LED is dead and "
+                  "every LED after it stays dark.",
+                  "Set the length (setLength and the buffer) to the strip's count. Cut out a dead LED "
+                  "and join the strip again.", {"type": "tab", "tab": "live", "why": "Try a pattern is there"},
+                  tier=2, short="Walk reaches the last LED"),
+            check("With the robot enabled, is a Blinkin's Status light solid blue (it hears the PWM "
+                  "signal)?",
+                  "Enable the robot on blocks and look at the Blinkin's Status light.", BLOCKS,
+                  "Blinking blue is no PWM signal: the Blinkin shows its own no-signal pattern. That "
+                  "is normal while the robot is disabled, since the roboRIO keeps its PWM outputs off.",
+                  "Check the PWM cable is on the port the code names (new Spark(port)), its signal wire "
+                  "on the S pin, and that the Blinkin and the roboRIO share a ground.",
+                  None,
+                  diagram={"view": "rio", "lights": ["Blinkin", "roboRIO"],
+                           "focus": [_spot("rio", "The roboRIO: the PWM port the code names")]},
+                  tier=2, short="Blinkin hears the PWM signal"),
+            check("Does Try a pattern on the Live tab light the LEDs as it says?",
+                  "Live tab, LEDs, Try a pattern: a solid color first, the robot enabled on blocks "
+                  "(a Blinkin needs it enabled; a strip works either way).", BLOCKS,
+                  "It lights for a try but not for the code: the code is the problem. Dark for a try "
+                  "too: the wiring or the controller.",
+                  "For the code, see the check above. For the wiring, the checks below.",
+                  {"type": "tab", "tab": "live", "why": "Try a pattern is there"},
+                  tier=2, short="Try a pattern lights it"),
+            check("Are the LEDs near the end of the strip as bright and as true in color as the "
+                  "first ones?",
+                  "A solid white or a bright color along the whole strip.", BLOCKS,
+                  "The strip draws more current than its supply gives, or the voltage drops along "
+                  "it (REV's Blinkin troubleshooting).",
+                  "Turn the brightness down, light fewer LEDs at once, or shorten the strip and feed "
+                  "a second length in parallel.", None,
+                  tier=3, short="End of the strip as bright"),
+        ],
+    },
 ]
 
 
@@ -1607,6 +1688,7 @@ DEVICES = [
     ("mechanisms", "Mechanisms: arms, elevators, shooters", "Mechanisms"),
     ("settings", "Code settings: gains, limits, YAGSL", "Settings"),
     ("vision", "Cameras and vision", "Vision"),
+    ("leds", "LED controllers and strips", "LEDs"),
 ]
 # Each problem's groups: (kinds of problem, devices or systems).
 GROUPS = {
@@ -1647,6 +1729,7 @@ GROUPS = {
     "drive_encoder": (["accuracy", "direction"], ["drive", "settings"]),
     "gyro": (["accuracy", "direction"], ["gyro"]),
     "camera": (["accuracy"], ["vision", "autos"]),
+    "leds_dark": (["power", "connect"], ["leds", "power"]),
 }
 
 
@@ -1661,8 +1744,9 @@ ENTRY = [            # (key, label, what it looks like, problems)
      ["wont_enable"]),
     ("still", "Enables, but nothing moves", "Enabled, and nothing turns: it doesn't drive at all.",
      ["nothing_moves"]),
-    ("one", "One thing doesn't move, or is weak", "One motor, module or mechanism does nothing, runs weak "
-     "or rough, or gets hot.", ["motor_dead", "pod_not_moving", "mechanism_off", "motor_hot"]),
+    ("one", "One thing doesn't work, or is weak", "One motor, module or mechanism does nothing, runs weak "
+     "or rough, or gets hot; or the LEDs stay dark.", ["motor_dead", "pod_not_moving", "mechanism_off", "motor_hot",
+                                                      "leds_dark"]),
     ("drive", "Drives the wrong way", "Rotates by itself, goes backwards, left and right flipped, crabs "
      "sideways, a wheel points or rolls wrong, or it doesn't drive at all.",
      ["rotates_on_its_own", "goes_backwards", "directions_flipped", "nothing_moves", "drives_sideways",

@@ -65,6 +65,7 @@ const Blinks = (() => {
   const REDUX = { title: "Redux Robotics: Canandgyro LED codes", url: "https://docs.reduxrobotics.com/canandgyro/led-codes/" };
   const KAUAI = { title: "Kauai Labs: navX-sensor LED test procedure", url: "https://www.kauailabs.com/support/navx-mxp/kb/faq.php?id=50" };
   const LIMELIGHT = { title: "Limelight: SystemCore specifications (alpha)", url: "https://downloads.limelightvision.io/documents/systemcore_specifications_june15_2025_alpha.pdf" };
+  const BLINKIN = { title: "REV: Blinkin troubleshooting, status LED patterns", url: "https://docs.revrobotics.com/rev-crossover-products/blinkin/troubleshooting" };
   const NAMES = ["CAL", "S1", "S2"];
   const AT_HOME = "At home that is the access point radio (10.TE.AM.4).";
   const BATTERY = "A radio set up as the access point turns its Wi-Fi off when it sees a robot battery: power it from its own supply.";
@@ -193,6 +194,28 @@ const Blinks = (() => {
         row(L("orange", "blink"), "Held 10 s: a brief flash. Factory gyro recalibration requested.", { n: ["CAL"], s: "Factory recalibration asked for.", d: "Press RESET, then hold it still and level." }),
       ] },
     ] },
+    "Blinkin": { pic: null, light: "A Status light, and two lights by the strip connector that show which strip it drives: 12V and 5V.", source: BLINKIN, groups: [
+      { title: "Status", rows: [
+        row(L("blue"), "Running, and it hears a PWM signal: the code picks its pattern.", { n: ["Status"], s: "Running, hears the PWM signal.", id: "signal" }),
+        row(L("blue", "blink"), "Running, and it hears no PWM signal: it shows its own no-signal pattern.",
+          { n: ["Status"], s: "No PWM signal: its own pattern.", id: "no signal",
+            d: "Normal while the robot is disabled: the roboRIO keeps its PWM outputs off. Enabled, check the PWM cable (its signal wire on the S pin), the port number in the code, and that the Blinkin and the roboRIO share a ground." }),
+        row(L("blue/magenta", "blink"), "Solid blue with a magenta blink: it has just heard a new pattern command.",
+          { n: ["Status"], s: "A new pattern command.", d: "With some commands the magenta lasts until the next one." }),
+        row(L("yellow"), "Setup mode, hearing a PWM signal.", { n: ["Status"], s: "Setup mode.",
+          d: "Hold Mode and Strip Select about 6 s to save and leave setup mode; hold Mode alone to leave without saving." }),
+        row(L("yellow", "blink"), "Setup mode, no PWM signal.", { n: ["Status"], s: "Setup mode, no signal.",
+          d: "Hold Mode and Strip Select about 6 s to save and leave setup mode; hold Mode alone to leave without saving." }),
+      ] },
+      { title: "12V and 5V: the strip it drives", rows: [
+        row(L("blue"), "12V on: it drives a 12 V strip (not addressable: every LED the same color).", { n: ["12V"], s: "Driving a 12 V strip." }),
+        row(L("blue"), "5V on: it drives a 5 V addressable strip (WS2812).", { n: ["5V"], s: "Driving a 5 V addressable strip." }),
+        row([L("blue"), L("blue")], "Both on at once: its settings are in a bad state.", { n: ["12V", "5V"], s: "Both on: settings in a bad state.",
+          d: "Factory reset it: power off, hold Mode and Strip Select, power on, wait about 2 s, let go." }),
+        row(L(null), "Neither on, the strip dark: no power, or the wrong strip selected.", { n: ["12V"], s: "No strip selected.",
+          d: "Check its 12 V supply (XT30). With power, hold Strip Select until the light for your strip comes on." }),
+      ] },
+    ] },
     "Canandgyro": { pic: null, light: "One light on the case.", source: REDUX, groups: [
       { title: "The light", rows: [
         row(L("green", "slow"), "Working, and sees the robot controller on the CAN bus.", { id: "ok" }),
@@ -205,7 +228,7 @@ const Blinks = (() => {
       ] },
     ] },
   };
-  const ORDER = ["SPARK MAX", "SPARK Flex", "roboRIO", "SystemCore", "RSL", "VH-109 radio", "REV PDH", "navX", "Canandgyro"];
+  const ORDER = ["SPARK MAX", "SPARK Flex", "roboRIO", "SystemCore", "RSL", "VH-109 radio", "REV PDH", "navX", "Canandgyro", "Blinkin"];
 
   /** A light drawn as a dot that blinks like the real one (still, half and half, for reduced motion). */
   function dot(l) {
@@ -244,6 +267,8 @@ const Blinks = (() => {
       if (mode === "ESTOP") ids.add("estop");
       else if (["DISABLED", "AUTO", "TELEOP", "TEST"].includes(mode)) ids.add(mode);
     }
+    // A Blinkin hears the roboRIO's PWM only while the robot is enabled.
+    if (name === "Blinkin" && mode) ids.add(mode === "DISABLED" ? "no signal" : ["AUTO", "TELEOP", "TEST"].includes(mode) ? "signal" : "");
     if ((name === "RSL" || name === "SystemCore") && mode) ids.add(mode === "DISABLED" ? "DISABLED" : ["AUTO", "TELEOP", "TEST"].includes(mode) ? "enabled" : "");
     // A gyro's own report (the Live data's gyro: type, connected, ready or calibrating, faults).
     const g = ctx.gyro || [];

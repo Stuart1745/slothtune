@@ -33,7 +33,7 @@ from urllib.parse import parse_qsl, unquote, urlparse
 
 from . import setup as setup_plans
 from . import (advisor, akit, battery, camcal, contract as C, controllers, diagnose, explain, fieldsurvey, geometry,
-               designcheck, designlinks, logsummary, monitor, motorinv, netcheck, pdhports, plant, ppcheck, predict, progress,
+               designcheck, designlinks, leds, logsummary, monitor, motorinv, netcheck, pdhports, plant, ppcheck, predict, progress,
                rehearse, revspecs, robotlog, robotrepo, runs, session, stages, standardnt, systems, wiring, yagslcfg)
 
 # A fresh secret each run: only the page this run served can change anything (see Handler).
@@ -429,7 +429,9 @@ def api_live(_):
             # A running test's newest rows, for a live graph (the Systems tab's).
             "test_live": S.link.test_live() if S.test_state.get("running") else None,
             "seen_tags": seen_tags(S.link.sightings(), live.get("t")),
-            "motor_guard": {k: v for k, v in S.link.motors().items() if k != "motors"}}
+            "motor_guard": {k: v for k, v in S.link.motors().items() if k != "motors"},
+            # LED controllers the code registered (leds.py): none from robot code without them.
+            "leds": leds.describe(S.link.leds()) if hasattr(S.link, "leds") else []}
 
 
 SEEN_S = 0.5     # a tag counts as in view while its newest sighting is this fresh
@@ -1345,6 +1347,30 @@ def api_systems_physics(body):
     from . import mechanics
     return {"ok": True, "physics": phys, "feedforward": mechanics.feedforward(phys) if phys else None,
             "plan": systems.plan(entry, registered), "scale": systems.scale(entry, registered.get("units"), phys)}
+
+
+def api_leds_patterns(_):
+    """What Live's "Try a pattern" offers: every Blinkin pattern by name, and a strip's tries."""
+    return {"ok": True, **leds.patterns()}
+
+
+def api_leds_try(body):
+    """Shows a pattern on one LED device for a few seconds, then the robot hands it back to the
+    team's code; an empty pattern hands it back now (the Live tab's Try a pattern)."""
+    if not (S.link and S.link.is_connected()):
+        return {"ok": False, "error": "Connect to the robot first."}
+    body = body or {}
+    name = str(body.get("name") or "")
+    if not name:
+        return {"ok": False, "error": "Pick the LED device."}
+    try:
+        seconds = float(body.get("seconds") or leds.DEFAULT_TRY_S)
+    except (TypeError, ValueError):
+        seconds = leds.DEFAULT_TRY_S
+    seconds = max(1.0, min(float(C.LEDS_MAX_TRY_S), seconds))
+    msg = S.link.try_led(name, str(body.get("pattern") or ""), seconds)
+    bad = msg.startswith(("No answer", "Ignored", "Not during", "The robot code has no", "A Blinkin pattern", "A strip's"))
+    return {"ok": not bad, "message": msg}
 
 
 def api_motors_clear_sticky(_body):
@@ -2334,7 +2360,7 @@ def api_installers_show(body=None):
 GET = {"/api/projects": api_projects, "/api/day": api_day, "/api/lint": api_lint, "/api/state": api_state, "/api/autotune": api_autotune,
        "/api/systems/autotune": api_sys_autotune,
        "/api/camera/lighting": api_camera_lighting_state, "/api/newfield": api_newfield, "/api/field": api_field,
-       "/api/live": api_live, "/api/runs": api_runs, "/api/symptoms": api_symptoms, "/api/maneuvers": api_maneuvers,
+       "/api/live": api_live, "/api/leds/patterns": api_leds_patterns, "/api/runs": api_runs, "/api/symptoms": api_symptoms, "/api/maneuvers": api_maneuvers,
        "/api/progress": api_progress_get, "/api/wiring": api_wiring, "/api/logs": api_logs,
        "/api/robotlog": api_robotlog, "/api/systems": api_systems,
        "/api/designs": api_designs,
@@ -2349,7 +2375,7 @@ POST = {"/api/project": api_set_project, "/api/connect": api_connect, "/api/netc
         "/api/disconnect": api_disconnect, "/api/env": api_env, "/api/test": api_test,
         "/api/abort": api_abort, "/api/stop": api_stop, "/api/deadman": api_deadman,
         "/api/autotune/start": api_autotune_start, "/api/autotune/continue": api_autotune_continue,
-        "/api/motors/clear-sticky": api_motors_clear_sticky,
+        "/api/motors/clear-sticky": api_motors_clear_sticky, "/api/leds/try": api_leds_try,
         "/api/systems/autotune/start": api_sys_autotune_start, "/api/systems/autotune/continue": api_sys_autotune_continue,
         "/api/systems/autotune/stop": api_sys_autotune_stop,
         "/api/autotune/stop": api_autotune_stop, "/api/gyro/command": api_gyro_command,

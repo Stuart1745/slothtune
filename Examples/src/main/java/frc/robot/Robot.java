@@ -8,6 +8,7 @@ import frc.lib.slothtune.SlothTune;
 import frc.robot.Subsystems.Climber;
 import frc.robot.Subsystems.Elevator;
 import frc.robot.Subsystems.Feeder;
+import frc.robot.Subsystems.Lights;
 import frc.robot.Subsystems.Shooter;
 import frc.robot.Subsystems.ShooterPivot;
 import frc.robot.Subsystems.TwoJointArm;
@@ -28,6 +29,7 @@ public class Robot extends LoggedRobot {
   Shooter shooter = new Shooter();
   Feeder feeder = new Feeder();
   Climber climber = new Climber();
+  Lights lights = new Lights();
   // Port 0 drives, port 1 is the tester's deadman (slothtune.json), port 2 runs the mechanisms.
   CommandXboxController driver = new CommandXboxController(0);
   CommandXboxController operator = new CommandXboxController(2);
@@ -47,6 +49,8 @@ public class Robot extends LoggedRobot {
     arm.tuneWith(tune);
     shooter.tuneWith(tune);
     feeder.tuneWith(tune);
+    // The Blinkin and the LED strip, on the Live tab.
+    lights.tuneWith(tune);
 
     drive.setDefaultCommand(drive.drive(
         () -> MathUtil.applyDeadband(driver.getLeftY(), 0.1),

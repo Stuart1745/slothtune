@@ -223,6 +223,23 @@ LIVE_FMS_ATTACHED = LIVE + "FmsAttached"
 LIVE_TIMESTAMP = LIVE + "Timestamp"
 
 # simulation only
+# LED controllers (LedBoard.java): every registered device, what the code asks it to show, and a try.
+LEDS = ROOT + "/Leds/"
+LEDS_NAMES = LEDS + "Names"
+LEDS_KINDS = LEDS + "Kinds"
+LEDS_INFO = LEDS + "Info"
+LEDS_CODE = LEDS + "Code"
+LEDS_SHOWN = LEDS + "Shown"
+LEDS_TRY_LEFT = LEDS + "TryLeft"
+LEDS_TRY_SEQ = LEDS + "Try/Seq"
+LEDS_TRY_BOOT_ID = LEDS + "Try/BootId"
+LEDS_TRY_NAME = LEDS + "Try/Name"
+LEDS_TRY_PATTERN = LEDS + "Try/Pattern"
+LEDS_TRY_SECONDS = LEDS + "Try/Seconds"
+LEDS_TRY_ACK_SEQ = LEDS + "Try/AckSeq"
+LEDS_TRY_ACK_MESSAGE = LEDS + "Try/AckMessage"
+# LedBoard.MAX_TRY_S: the longest a try may last, seconds.
+LEDS_MAX_TRY_S = 15
 SIM_REQUEST_ENABLE = ROOT + "/Sim/RequestEnable"
 
 # Live per-module arrays, in the order the GUI shows them.

@@ -367,6 +367,35 @@ public final class SlothTuneTopics {
   /** Robot-side timestamp of this sample, seconds. */
   public static final String LIVE_TIMESTAMP = LIVE + "Timestamp";
 
+  // ---------------------------------------------------------------- LED controllers (LedBoard)
+  /** Every registered LED device, in order; the arrays below follow it. */
+  public static final String LEDS = ROOT + "/Leds/";
+  public static final String LEDS_NAMES = LEDS + "Names";
+  /** Each one's kind ({@link LedDevice#kind}): {@code BLINKIN} or {@code STRIP}. */
+  public static final String LEDS_KINDS = LEDS + "Kinds";
+  /** One line about each, e.g. {@code PWM 9} or {@code 60 LEDs}. */
+  public static final String LEDS_INFO = LEDS + "Info";
+  /**
+   * What the team's code asks each to show, in its kind's words: a Blinkin's SPARK value
+   * ({@code 0.57}), a strip's colors as hex ({@code rrggbb} an LED, at most 120 LEDs, sampled evenly).
+   */
+  public static final String LEDS_CODE = LEDS + "Code";
+  /** What each is sent now: the code's, or the dashboard's try while one runs. */
+  public static final String LEDS_SHOWN = LEDS + "Shown";
+  /** Seconds left of each one's try; 0 when the team's code has it. */
+  public static final String LEDS_TRY_LEFT = LEDS + "TryLeft";
+  /** Bumped to try a pattern; ignored unless {@link #LEDS_TRY_BOOT_ID} matches. */
+  public static final String LEDS_TRY_SEQ = LEDS + "Try/Seq";
+  public static final String LEDS_TRY_BOOT_ID = LEDS + "Try/BootId";
+  /** The LED device's registered name. */
+  public static final String LEDS_TRY_NAME = LEDS + "Try/Name";
+  /** In its kind's words ({@link LedDevice#refuse}); empty hands it back to the team's code now. */
+  public static final String LEDS_TRY_PATTERN = LEDS + "Try/Pattern";
+  /** How long, seconds, at most {@link LedBoard#MAX_TRY_S}. */
+  public static final String LEDS_TRY_SECONDS = LEDS + "Try/Seconds";
+  public static final String LEDS_TRY_ACK_SEQ = LEDS + "Try/AckSeq";
+  public static final String LEDS_TRY_ACK_MESSAGE = LEDS + "Try/AckMessage";
+
   // ---------------------------------------------------------------- simulation only
   /** Lets a laptop tool enable the simulated robot without the sim GUI. Ignored on a real robot. */
   public static final String SIM_REQUEST_ENABLE = ROOT + "/Sim/RequestEnable";

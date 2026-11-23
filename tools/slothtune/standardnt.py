@@ -397,6 +397,9 @@ class StandardLink(RobotLink):
     def systems(self):
         return []
 
+    def leds(self):
+        return []
+
     # ------------------------------------------------------------------ nothing is written
     def put(self, kind, name, value):
         raise ReadOnly("Writing " + name)
@@ -453,7 +456,7 @@ ROBOT_WRITES = frozenset({
     "/api/test", "/api/env", "/api/gyro/command", "/api/gains", "/api/motors/clear-sticky",
     "/api/motors/override", "/api/systems/gains", "/api/battery/pick", "/api/controllers/robot",
     "/api/newfield/sweep", "/api/sim", "/api/deadman", "/api/autotune/start", "/api/autotune/continue",
-    "/api/systems/autotune/start", "/api/systems/autotune/continue",
+    "/api/systems/autotune/start", "/api/systems/autotune/continue", "/api/leds/try",
 })
 
 
