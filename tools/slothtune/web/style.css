@@ -332,11 +332,6 @@ ol.do { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 .symptom .g { display: block; margin-top: 4px; font-size: 11px; color: var(--accent); }
 @media (max-width: 900px) { .sym-browse { grid-template-columns: minmax(0, 1fr); } }
 .symptom .d { color: var(--muted); font-size: 13px; }
-.checks { display: grid; gap: 8px; }
-.check { border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px; display: grid; gap: 6px; background: var(--panel); }
-.check.current { border-color: var(--accent); }
-.check.passed { border-color: var(--ok); }
-.check.failed { border-color: var(--bad); }
 .check .q { font-weight: 600; }
 
 /* ---------------------------------------------------------------- modal, toast */
@@ -822,11 +817,7 @@ table.t td > select { padding-block: 1px; }
 }
 
 /* Troubleshoot: the checks, and one drawing beside them for the check being answered. */
-.tr-view { display: grid; gap: var(--gap); }
-.tr2 { display: grid; gap: var(--gap); grid-template-columns: minmax(0, 1fr); align-items: start; }
-.tr2.has-map { grid-template-columns: minmax(480px, 1fr) minmax(0, 1.25fr); }
 .tr-where { --frc-h: calc(var(--work-h) - 260px); }
-@media (max-width: 900px) { .tr2.has-map { grid-template-columns: minmax(0, 1fr); } }
 
 /* Bring-up: the bus colors (CTRE's cable: this color with green), the checklists, a shaft. */
 .bus-swatch { display: inline-block; width: 14px; height: 10px; margin-right: 4px; vertical-align: middle; border-radius: 2px;
@@ -862,9 +853,6 @@ table.t td > select { padding-block: 1px; }
   .symptoms { grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 6px; }
   /* Every word of a symptom shows: a clipped one hid the very clue that tells two apart. */
   .symptom .d { font-size: 12px; }
-  .tr-view { max-height: var(--work-h); grid-template-rows: auto minmax(0, 1fr); }
-  .tr2 { min-height: 0; }
-  .tr2 > * { min-height: 0; max-height: calc(var(--work-h) - 150px); overflow-y: auto; }
   .lights-box { max-height: calc(var(--work-h) - 290px); }
   /* Tune: two gains to a row in the narrow left column. */
   .tune-left .gains { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1102,13 +1090,6 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .day-step.warn .m, .day-step.person .m { color: var(--warn); }
 .day-step.fail .m, .day-step.error .m { color: var(--bad); }
 
-/* Troubleshoot's Which cause? view: the table and the four causes beside the order to check; one column when narrow. */
-.tr-start { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px; align-items: start; }
-@media (max-width: 1100px) { .tr-start { grid-template-columns: minmax(0, 1fr); } }
-.tr-causes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.tr-cause { border-left: 3px solid var(--accent); padding: 2px 0 2px 8px; }
-.tr-order { margin: 4px 0; padding-left: 22px; }
-.tr-order li { margin-bottom: 6px; }
 
 /* Troubleshooting verdicts (the FRC mentor and UX reviews): one state, a symbol (written by Verdict
    in app.js, aria-hidden), the state's word for screen readers, and a signed number with its unit. */
@@ -1117,7 +1098,8 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .verdict[data-state="warn"] { color: var(--warn); }
 .verdict[data-state="bad"] { color: var(--bad); font-weight: 700; }
 .verdict[data-state="idle"] { color: var(--muted); }
-.verdict .vw { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+/* Words for a screen reader only: a verdict's state, the check page's announcements. */
+.vw { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* --ok/--ok-bg 4.56/7.47, --warn/--warn-bg 5.20/7.90, --bad/--bad-bg 5.03/6.33 (light/dark). */
 .chip.verdict[data-state="ok"] { background: var(--ok-bg); border-color: currentColor; }
 .chip.verdict[data-state="warn"] { background: var(--warn-bg); border-color: currentColor; }
@@ -1137,5 +1119,56 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 }
 /* The robot beside a hand-test check: sized to the screen's height, its result and Start above it. */
 #tr-robot .robot-svg { max-width: min(400px, calc(var(--work-h) - 250px)); }
+
+/* Troubleshoot's check page, one question at a time (decision 118, the UX review's spine): the path,
+   grouped by tier, the question open now, its picture. Each column scrolls by itself on a laptop. */
+.ts-wrap { display: grid; gap: var(--gap); }
+.ts-head h2 { margin: 0; }
+.ts-run { display: grid; gap: var(--gap); align-items: start; grid-template-columns: minmax(240px, 300px) minmax(340px, 440px) minmax(0, 1fr); }
+.ts-run.no-fig { grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); }
+@media (min-width: 901px) { .ts-run > * { max-height: calc(var(--work-h) - 120px); overflow-y: auto; } }
+@media (max-width: 900px) { .ts-run, .ts-run.no-fig { grid-template-columns: minmax(0, 1fr); } }
+.ts-path, .ts-steps { list-style: none; margin: 0; padding: 0; display: grid; }
+.ts-path { gap: 12px; }
+.ts-tier > h3 { font-size: 13px; margin: 0 0 4px; }
+/* The spine itself carries meaning: --edge (4.29 / 3.87:1), not the hairline --rule. */
+.ts-steps { gap: 2px; margin-left: 8px; padding-left: 8px; border-left: 2px solid var(--edge); }
+.ts-step > * { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 6px; align-items: baseline; width: 100%;
+  padding: 4px 8px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; }
+.ts-step > button { cursor: pointer; }
+.ts-step > button:focus-visible { outline-offset: -2px; }
+.ts-step > button:hover .ts-s { text-decoration: underline; }
+.ts-step .ts-w { font-size: 12px; }
+.ts-step[data-state="ahead"], .ts-step[data-state="fine"] { color: var(--muted); }
+.ts-step[aria-current="step"] > * { box-shadow: inset 4px 0 0 var(--accent); font-weight: 700; color: var(--ink); }
+.ts-step[data-state="found"] > * { box-shadow: inset 4px 0 0 var(--bad); font-weight: 700; color: var(--bad); }
+.ts-node { display: grid; gap: 12px; align-content: start; }
+.ts-kicker { font-size: 13px; color: var(--muted); }
+.ts-q { font-size: 20px; line-height: 1.3; margin: 0; }
+.ts-look { font-size: 15px; }
+.ts-answer { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ts-answer > .btn { min-height: 44px; font-size: 16px; font-weight: 700; }
+.ts-answer kbd { font-size: 11px; color: var(--muted); margin-left: 4px; }
+.ts-note { display: grid; gap: 4px; padding: 8px 12px; border-radius: 6px; background: var(--bg); box-shadow: inset 4px 0 0 var(--edge); }
+.ts-note.ok { background: var(--ok-bg); box-shadow: inset 4px 0 0 var(--ok); }
+.ts-note.bad { background: var(--bad-bg); box-shadow: inset 4px 0 0 var(--bad); }
+.ts-fig .robot-svg { max-width: min(400px, calc(var(--work-h) - 260px)); }
+/* "What is the robot doing?": the branches, then that branch's problems. */
+.ts-entry h3 { margin: 0 0 8px; }
+.ts-branches { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; }
+.ts-branch { display: grid; gap: 2px; text-align: left; padding: 8px 10px; border: 1px solid var(--edge); border-radius: 8px;
+  background: var(--panel); color: inherit; font: inherit; cursor: pointer; }
+.ts-branch .t { font-weight: 700; }
+.ts-branch .d { font-size: 12px; color: var(--muted); }
+.ts-branch.on { box-shadow: inset 0 -3px 0 var(--accent); }
+.ts-branch-list { margin-top: 8px; }
 /* A lesson drawing's caption and its Replay (decision 121). */
 .learn-fig-foot { justify-content: space-between; align-items: start; flex-wrap: nowrap; }
+
+/* A check's drawing (decision 120): white paper in both themes (the paper tokens hold in dark mode on
+   purpose); 16:10, as large as the column and the screen's height allow. */
+:root { --paper: #ffffff; --paper-ink: #222222; --paper-line: #7a7a7a; --paper-here: #0b6e7a; --paper-bad: #c62828; --paper-ok: #2e7d32; }
+.ts-art-slot { margin: 0; }
+.ts-art-slot > svg, .ts-art-slot > .ts-art-img { display: block; width: min(100%, calc((var(--work-h) - 200px) * 1.6)); height: auto; aspect-ratio: 16 / 10; border-radius: 8px; }
+@media (prefers-reduced-motion: reduce) { [data-art-replay] { display: none; } }
+.ts-files { margin: 0 0 10px; }

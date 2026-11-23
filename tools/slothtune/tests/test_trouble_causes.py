@@ -1,6 +1,7 @@
-"""Troubleshoot's Which cause? view (diagnose.CAUSES, TRIAGE, ORDER), adapted for YAGSL on REV
-hardware: every row points at a real cause, problem and session step, it stays REV (no CTRE parts),
-and the module-location units lint catches meters typed where YAGSL wants inches."""
+"""Troubleshoot's four causes (diagnose.CAUSES, TRIAGE), adapted for YAGSL on REV hardware: every
+row points at a real cause and problem, Group by cause lists them for mentors (decision 119: the
+Which cause? view left the student path), it stays REV (no CTRE parts), and the module-location
+units lint catches meters typed where YAGSL wants inches."""
 
 import json
 import os
@@ -9,7 +10,7 @@ import shutil
 import tempfile
 import unittest
 
-from slothtune import diagnose as D, server, session, yagslcfg
+from slothtune import diagnose as D, server, yagslcfg
 from slothtune.robotrepo import ROBOTS, needs_robots
 
 CTRE = re.compile(r"\b(Kraken|Talon|TalonFX|CANcoder|CANCoder|Pigeon|Tuner X|Phoenix)\b")
@@ -22,9 +23,6 @@ class CausesTest(unittest.TestCase):
         for looks, cs, sid in D.TRIAGE:
             self.assertTrue(cs and set(cs) <= causes, looks)
             self.assertIn(sid, D.BY_ID, looks)
-        for step, passes, sid in D.ORDER:
-            self.assertIn(step, session.BY_ID, step)
-            self.assertIn(sid, D.BY_ID, step)
 
     def test_hand_test_checks(self):
         found = {(s["id"], c["handtest"]) for s in D.SYMPTOMS for c in s["checks"] if c.get("handtest")}
@@ -34,24 +32,23 @@ class CausesTest(unittest.TestCase):
         self.assertIn(("drives_sideways", "steer"), found)
         self.assertIn(("pod_wrong_direction", "straight"), found)
 
-    def test_the_order_is_the_sessions_own_order(self):
-        steps = [s.id for s in session.STEPS]
-        idx = [steps.index(st) for st, _, _ in D.ORDER]
-        self.assertEqual(idx, sorted(idx), "Which cause? must ask in the order the session does")
-
     def test_rev_hardware_only(self):
         # Sloth Tune's robots are SPARKs and REV encoders: nothing here sends anyone to CTRE parts.
         new = [s for s in D.SYMPTOMS if s["id"] in ("drives_sideways", "sim_ok_robot_wrong", "wrong_after_restart")]
-        text = json.dumps([D.CAUSES, D.TRIAGE, D.ORDER, new])
+        text = json.dumps([D.CAUSES, D.TRIAGE, new])
         self.assertIsNone(CTRE.search(text), CTRE.search(text) and CTRE.search(text).group(0))
         self.assertIn("SPARK", text)
 
-    def test_the_page_gets_them(self):
+    def test_group_by_cause(self):
         r = server.api_symptoms(None)
+        self.assertEqual([g[0] for g in r["groups"]["causes"]], ["ids", "location", "inversion", "calibration"])
         self.assertEqual(len(r["causes"]), 4)
-        self.assertEqual(len(r["triage"]), len(D.TRIAGE))
-        first = r["order"][0]
-        self.assertEqual((first["step"], first["title"]), ("controllers", session.BY_ID["controllers"].title))
+        by = {s["id"]: s["causes"] for s in r["symptoms"]}
+        self.assertEqual(by["drives_sideways"], ["ids", "location"])
+        for looks, cs, sid in D.TRIAGE:
+            self.assertTrue(set(cs) <= set(by[sid]), looks)
+        self.assertNotIn("order", r)
+        self.assertFalse(hasattr(D, "ORDER"), "the tiers replaced the starting-from-nothing order")
 
 
 class WhatTheFilesShowTest(unittest.TestCase):

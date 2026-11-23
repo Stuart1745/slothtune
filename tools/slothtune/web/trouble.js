@@ -5,8 +5,10 @@
 const Trouble = (() => {
   const root = $("#tab-trouble");
   let symptoms = [], current = null, answers = [];
-  // Which cause: the four causes, what each looks like, and the order to check from nothing (diagnose.py).
-  let causes = [], triage = [], order = [];
+  // The four causes (diagnose.CAUSES): Group by cause's headers, for mentors (decision 119).
+  let causes = [];
+  // The flow chart's start (decision 118): "What is the robot doing?", its branches, the tiers' names.
+  let entry = [], tierNames = {}, openBranch = null;
   // The Status lights view: which device, and the symptom it was opened from (to go back to).
   let lightsDevice = "SPARK MAX", lightsFrom = null, lightsNow = "";
 
@@ -14,7 +16,8 @@ const Trouble = (() => {
     const r = await App.api("/api/symptoms");
     symptoms = r.symptoms || [];
     groupNames = r.groups || groupNames;
-    causes = r.causes || []; triage = r.triage || []; order = r.order || [];
+    causes = r.causes || [];
+    entry = r.entry || []; tierNames = Object.fromEntries((r.tiers || []).map(t => [t.tier, t.name]));
     paintList();
   }
 
@@ -24,11 +27,11 @@ const Trouble = (() => {
   let groupBy = "issues", cat = "all", groupNames = { issues: [], devices: [] };
   try {
     const g = JSON.parse(localStorage.getItem("slothtune.trouble.groups") || "{}");
-    if (g.by === "devices") groupBy = "devices";
+    if (g.by === "devices" || g.by === "causes") groupBy = g.by;
     if (typeof g.cat === "string") cat = g.cat;
   } catch (e) { /* no storage */ }
   const saveGroups = () => { try { localStorage.setItem("slothtune.trouble.groups", JSON.stringify({ by: groupBy, cat })); } catch (e) { /* no storage */ } };
-  const OTHER = { issues: "devices", devices: "issues" };
+  const OTHER = { issues: "devices", devices: "issues", causes: "issues" };
   const groupName = (by, k, short) => { const g = (groupNames[by] || []).find(x => x[0] === k); return g ? g[short ? 2 : 1] : k; };
   function symptomsHtml() {
     const G = groupNames[groupBy] || [];
@@ -38,20 +41,19 @@ const Trouble = (() => {
     const cats = [["all", "All problems", symptoms.length], ...G.map(g => [g[0], g[1], count(g[0])])].filter(c => c[2]);
     return `<div class="panel sym-browse">
       <nav class="sym-cats" aria-label="Groups">
-        <div class="seg" role="group" aria-label="Group by">${[["issues", "Kind of problem"], ["devices", "Device or system"]].map(([k, l]) =>
+        <div class="seg" role="group" aria-label="Group by">${[["issues", "Kind of problem"], ["devices", "Device or system"], ["causes", "Cause"]].map(([k, l]) =>
           `<button data-by="${k}" class="${groupBy === k ? "on" : ""}" aria-pressed="${groupBy === k}" data-tip="trouble.by-${k}">${l}</button>`).join("")}</div>
         <ul>${cats.map(([k, n, c]) => `<li><button data-cat="${esc(k)}" class="${cat === k ? "on" : ""}" aria-pressed="${cat === k}"><span>${esc(n)}</span><span class="n">${c}</span></button></li>`).join("")}</ul>
       </nav>
       <div class="sym-pane">
         <h3>${esc(cat === "all" ? "All problems" : groupName(groupBy, cat))} <span class="muted small">${S.length}</span></h3>
+        ${groupBy === "causes" && cat !== "all" ? (c => c ? `<p class="small">${esc(c.what)}</p><p class="small muted">Where: ${esc(c.where)}</p>` : "")(causes.find(x => x.id === cat)) : ""}
         <div class="symptoms">${S.map(s => `<button class="symptom" data-id="${esc(s.id)}" data-tip="trouble.sym.${esc(s.id)}" data-quiet>
           <span class="t">${esc(s.title)}</span><span class="d">${esc(s.looks_like)}</span>
           <span class="g">${(s[OTHER[groupBy]] || []).map(k => esc(groupName(OTHER[groupBy], k, true))).join(" · ")}</span></button>`).join("")}</div>
       </div></div>`;
   }
 
-  // Which cause: what it looks like against the four causes, each row opening its problem; and,
-  // starting from nothing, the session's own steps in order, stopping at the first that fails.
   // The files' own evidence for each cause, and whether the robot runs these files (/api/causes):
   // read when the view opens and on Check again, not on every repaint.
   let causeStates = null, causeLoading = false;
@@ -59,7 +61,7 @@ const Trouble = (() => {
     causeLoading = true;
     try { causeStates = await App.api("/api/causes"); } catch (e) { causeStates = { ok: false, error: String(e.message || e) }; }
     causeLoading = false;
-    if (homeView === "cause" && $(".tr-start", root)) paintList();
+    if (homeView === "symptoms" && !current && $(".ts-entry", root)) paintList();
   }
   function lintStrip() {
     if (!causeStates) return `<p class="hint">Checking the files…</p>`;
@@ -77,31 +79,19 @@ const Trouble = (() => {
         : `<p class="small muted">${esc(d.text || "")} A clean file can still hide a swapped cable: the hand checks find that.</p>`}`;
   }
 
-  function causeHtml() {
-    const name = id => (causes.find(c => c.id === id) || {}).name || id;
-    const title = id => (symptoms.find(s => s.id === id) || {}).title || id;
-    const stateOf = id => ((causeStates && causeStates.causes) || []).find(c => c.id === id);
-    const causeChip = id => { const s = stateOf(id); return s && s.state !== "ok"
-      ? `<span class="chip verdict" data-state="${s.state}">${Verdict.GLYPH[s.state]} ${esc(name(id))}<span class="vw"> (the files show it)</span></span>`
-      : `<span class="chip">${esc(name(id))}</span>`; };
+  // "What is the robot doing?": a branch for each kind of trouble; one with several problems lists
+  // them to choose from. The grouped list below it still has every problem.
+  function entryHtml() {
+    if (!entry.length) return "";
+    const title = id => (symptoms.find(x => x.id === id) || {});
+    const br = entry.find(b => b.key === openBranch);
     if (!causeStates && !causeLoading) loadCauses();
-    return `<div class="panel">${lintStrip()}</div>
-    <div class="tr-start">
-      <div class="panel"><h3 data-tip="trouble.cause-table">What it looks like, and the likely cause</h3>
-        <div class="tblwrap"><table class="t"><thead><tr><th>What it looks like</th><th>Most likely, first</th><th></th></tr></thead><tbody>
-        ${triage.map(t => `<tr><td>${esc(t.looks)}</td><td>${t.causes.map(causeChip).join(" ")}</td>
-          <td class="nowrap"><button class="btn small nowrap" data-open="${esc(t.symptom)}" data-tip="trouble.cause-open" data-quiet>Check it</button></td></tr>`).join("")}
-        </tbody></table></div>
-        <h3>The four causes</h3>
-        <div class="tr-causes">${causes.map(c => `<div class="tr-cause"><b>${esc(c.name)}</b><div class="small">${esc(c.what)}</div>
-          <div class="small muted">Where: ${esc(c.where)}</div></div>`).join("")}</div></div>
-      <div class="panel"><h3 data-tip="trouble.order">Starting from nothing: stop at the first that fails</h3>
-        <ol class="tr-order">${order.map(o => `<li><b>${esc(o.title)}</b> <span class="small muted">${esc(o.where)}</span>
-          <div class="small">${esc(o.pass)}</div>
-          <div class="small">If not: <button class="linkbtn" data-open="${esc(o.symptom)}">${esc(title(o.symptom))}</button>
-            <span class="muted">· <code>session check ${esc(o.step)}</code></span></div></li>`).join("")}</ol>
-        <p class="small muted">Adapted for YAGSL on REV hardware from Industrial Monitor Direct's swerve troubleshooting guide.</p></div>
-    </div>`;
+    return `<div class="panel ts-entry"><h3 data-tip="trouble.entry">Start here</h3>
+      <div class="ts-files">${lintStrip()}</div>
+      <div class="ts-branches">${entry.map(b => `<button class="ts-branch${b.key === openBranch ? " on" : ""}" data-branch="${esc(b.key)}"
+          aria-expanded="${b.symptoms.length > 1 ? b.key === openBranch : "false"}"><span class="t">${esc(b.label)}</span><span class="d">${esc(b.looks_like)}</span></button>`).join("")}</div>
+      ${br ? `<div class="symptoms ts-branch-list">${br.symptoms.map(id => { const x = title(id); return `<button class="symptom" data-id="${esc(id)}" data-tip="trouble.sym.${esc(id)}" data-quiet>
+          <span class="t">${esc(x.title || id)}</span><span class="d">${esc(x.looks_like || "")}</span></button>`; }).join("")}</div>` : ""}</div>`;
   }
 
   // The first page shows the symptoms or the robot's messages, one at a time: side by side, neither
@@ -110,23 +100,28 @@ const Trouble = (() => {
   function paintList() {
     root.innerHTML = `<div class="stack">
       <div class="panel"><div class="row" style="justify-content:space-between;flex-wrap:wrap">
-          <h2 data-tip="trouble.list">${{ symptoms: "What is the robot doing?", cause: "Which cause is it?", msgs: "What the robot keeps reporting", lights: "What does its status light mean?" }[homeView]}</h2>
+          <h2 data-tip="trouble.list">${{ symptoms: "What is the robot doing?", msgs: "What the robot keeps reporting", lights: "What does its status light mean?" }[homeView]}</h2>
           <div class="row"><button class="btn" id="tr-net" data-tip="net.check">Check the networks</button>
           <div class="seg" role="group" aria-label="Show">
             <button data-home="symptoms" class="${homeView === "symptoms" ? "on" : ""}" aria-pressed="${homeView === "symptoms"}" data-tip="trouble.list">Symptoms</button>
-            <button data-home="cause" class="${homeView === "cause" ? "on" : ""}" aria-pressed="${homeView === "cause"}" data-tip="trouble.cause">Which cause?</button>
             <button data-home="msgs" class="${homeView === "msgs" ? "on" : ""}" aria-pressed="${homeView === "msgs"}" data-tip="trouble.msgs">Robot messages <span id="tr-msgs-count" class="chip"></span></button>
             <button data-home="lights" class="${homeView === "lights" ? "on" : ""}" aria-pressed="${homeView === "lights"}" data-tip="trouble.lights">Status lights</button></div></div></div>
         ${homeView === "symptoms" ? `<p class="hint wide">Pick the closest. Then answer one yes/no question at a time: <b>yes means that part is fine</b>, and the first <b>no</b> is usually the cause. The questions go cheapest and most likely first; nothing needs the robot moving until the motionless checks pass.</p>`
-          : homeView === "cause" ? `<p class="hint wide">Every swerve fault that makes the robot go, point or turn wrong comes down to one of four causes. Find what it looks like for the likely ones, or start from nothing and stop at the first check that fails.</p>`
           : homeView === "lights" ? `<p class="hint wide">Pick the device, then find its light's color and pattern. Each row says what it means and what to do; with the robot connected, the rows it should be showing now are marked.</p>`
           : `<div class="row" style="justify-content:space-between"><p class="small muted" id="tr-msgs-src"></p>
               <button class="btn small" id="tr-msgs-clear" data-tip="trouble.msgs-clear" data-quiet>Clear the counts</button></div>`}</div>
-      ${homeView === "symptoms" ? symptomsHtml()
-        : homeView === "cause" ? causeHtml()
+      ${homeView === "symptoms" ? entryHtml() + symptomsHtml()
         : homeView === "lights" ? lightsHtml()
         : `<div class="panel tr-msgs"><div id="tr-msgs-list" class="tr-msgs-list"></div></div>`}</div>`;
     $$(".symptom, [data-open]", root).forEach(b => b.onclick = () => open(b.dataset.id || b.dataset.open));
+    $$("[data-branch]", root).forEach(b => b.onclick = () => {
+      const br = entry.find(x => x.key === b.dataset.branch);
+      if (br && br.symptoms.length === 1) { open(br.symptoms[0]); return; }
+      openBranch = openBranch === b.dataset.branch ? null : b.dataset.branch;
+      paintList();
+      const first = $(".ts-branch-list .symptom", root);
+      if (first) first.focus();
+    });
     $$("[data-by]", root).forEach(b => b.onclick = () => { groupBy = b.dataset.by; cat = "all"; saveGroups(); paintList(); });
     $$("[data-cat]", root).forEach(b => b.onclick = () => { cat = b.dataset.cat; saveGroups(); paintList(); });
     $("#tr-net", root).onclick = () => App.checkNetworks();
@@ -134,7 +129,7 @@ const Trouble = (() => {
     if (again) again.onclick = () => { causeStates = null; paintList(); };
     $$("[data-home]", root).forEach(b => b.onclick = () => {
       homeView = b.dataset.home; lightsFrom = null;
-      if (homeView === "cause") causeStates = null;   // the files, or the robot, may have changed
+      if (homeView === "symptoms") causeStates = null;   // the files, or the robot, may have changed
       paintList();
     });
     $$("[data-light-dev]", root).forEach(b => b.onclick = () => { lightsDevice = b.dataset.lightDev; paintList(); });
@@ -223,6 +218,7 @@ const Trouble = (() => {
     current = await App.api("/api/diagnose/" + encodeURIComponent(id));
     answers = current.checks.map(c => c.auto_answer || null);
     paint();
+    focusNow();
   }
 
   // Which tuner each test lives in. A "run" action opens that tuner; it never starts a test by itself.
@@ -244,54 +240,133 @@ const Trouble = (() => {
   const lightsButton = k => k.lights ? `<button class="btn small" data-lights='${esc(JSON.stringify(k.lights))}' data-tip="trouble.check-lights" data-quiet>${
     k.lights.length > 1 ? "What their lights mean" : "What its lights mean"}</button>` : "";
 
+  // One question at a time (decision 118, the UX review's spine). Down the left, every check of this
+  // problem grouped by tier, easiest first: what's ruled out, the one now, what's ahead. In the
+  // middle, that one question, big, with Yes and No the same weight. Beside it, its picture.
+  const TIER_WORD = { 1: "Easiest", 2: "Electrical, then mechanical", 3: "Hardest" };
+  function railHtml(c, at) {
+    const tiers = [...new Set(c.checks.map(k => k.tier || 1))].sort();
+    return `<ol class="ts-path">${tiers.map(t => `<li class="ts-tier"><h3 id="ts-t${t}">Tier ${t}: ${esc(tierNames[t] || TIER_WORD[t] || "")}</h3>
+      <ol class="ts-steps" aria-labelledby="ts-t${t}">${c.checks.map((k, i) => {
+        if ((k.tier || 1) !== t) return "";
+        const a = answers[i];
+        const state = a === "no" ? "found" : i === at ? "now" : a === "yes" ? "fine" : "ahead";
+        const glyph = { found: "\u2715", now: "\u203a", fine: "\u2713", ahead: "\u00b7" }[state];
+        const word = { found: "cause", now: "now", fine: k.auto_answer === "yes" || k.suggest === "yes" ? "fine, checked" : "fine", ahead: "" }[state];
+        const inner = `<span class="ts-g" aria-hidden="true">${glyph}</span><span class="ts-s">${esc(k.short || k.q)}</span><span class="ts-w">${word}</span>`;
+        return `<li class="ts-step" data-state="${state}"${i === at ? ' aria-current="step"' : ""}>${a ? `<button data-reopen="${i}" data-tip="trouble.reopen" data-quiet>${inner}</button>` : `<span>${inner}</span>`}</li>`;
+      }).join("")}</ol></li>`).join("")}</ol>`;
+  }
+  // What the tool already knows about this check, in words; color carries only the result.
+  function evidenceHtml(k) {
+    if (k.auto_answer === "no") return `<div class="ts-note bad" data-tip="trouble.found" data-quiet><b>The tool found: not fine.</b><span>${esc((k.evidence || []).join(", "))}</span></div>`;
+    if (k.suggest === "yes") return `<div class="ts-note ok" data-tip="trouble.found" data-quiet><b>${k.suggest_by === "net" ? "The network check found this fine." : "The robot's files look fine here."}</b><span>Press Yes if you agree.</span></div>`;
+    const auto = k.auto || {};
+    if ((auto.monitor || auto.net) && !App.connected()) return `<div class="ts-note"><span>Connect to the robot to check this automatically.</span></div>`;
+    return "";
+  }
+  function nodeHtml(c, i) {
+    const k = c.checks[i], a = answers[i], t = k.tier || 1;
+    const moves = k.where === "BLOCKS" || k.where === "FIELD";
+    return `<div class="ts-kicker">Tier ${t} · check ${i + 1} of ${c.checks.length} · <span class="chip" data-tip="trouble.where" data-quiet>${esc(whereWord(k.where))}</span></div>
+      <h2 class="ts-q" id="ts-q" tabindex="-1">${esc(k.q)}</h2>
+      ${evidenceHtml(k)}
+      <div class="ts-look"><b>Look at:</b> ${Learn.link(k.how, 2)}</div>
+      ${moves && a !== "no" ? `<div class="callout safety"><b>The robot moves here.</b> ${k.where === "BLOCKS" ? "Wheels off the floor on blocks" : "Clear floor, bumpers on"}, deadman held, hands clear. Enter disables; the space bar is the emergency stop.</div>` : ""}
+      ${a === "no" ? `<div class="ts-note bad"><b>Cause:</b><span>${esc(k.if_no)}</span><b>Fix:</b><span>${esc(k.fix)}</span></div>
+          <div class="row">${actionButton(k.action)}${lightsButton(k)}<button class="btn" data-redo="${i}" data-tip="trouble.redo" data-quiet>I fixed it, check again</button></div>`
+        : `<div class="ts-answer"><button class="btn" data-yes="${i}" aria-describedby="ts-q" data-tip="trouble.yes" data-quiet>Yes, fine <kbd>Y</kbd></button>
+           <button class="btn" data-no="${i}" aria-describedby="ts-q" data-tip="trouble.no" data-quiet>No <kbd>N</kbd></button></div>
+           <div class="row">${actionButton(k.action)}${lightsButton(k)}</div>`}`;
+  }
   function paint() {
     const c = current;
     const firstOpen = answers.findIndex(a => a === null);
     const failed = answers.indexOf("no");
     const at = failed >= 0 ? failed : firstOpen;
-    // One drawing, beside the checks: where to look for the check being answered (or the one that failed).
-    const mapAt = at >= 0 && c.checks[at] && c.checks[at].diagram && answers[at] !== "yes" ? at : -1;
-    // A hand-test check: the robot itself beside it, live (decision 116), in place of FIRST's drawing.
-    const robotAt = at >= 0 && c.checks[at] && c.checks[at].handtest && answers[at] !== "yes" ? at : -1;
-    const sideAt = robotAt >= 0 ? robotAt : mapAt;
-    root.innerHTML = `<div class="tr-view">
-      <div class="panel"><div class="row" style="justify-content:space-between"><h2>${esc(c.title)}</h2>
-        <button class="btn" id="tr-back" data-tip="trouble.back" data-quiet>All symptoms</button></div><p class="hint wide">${esc(c.looks_like)}</p>
-        ${c.note ? `<div class="callout info">${Learn.link(c.note, 2)}</div>` : ""}
-        <p class="small"><b>Yes</b> means that part is fine. The first <b>No</b> is usually the cause.</p></div>
-      <div class="tr2 ${sideAt >= 0 ? "has-map" : ""}"><div class="checks">${c.checks.map((k, i) => {
-        const a = answers[i];
-        const state = a === "yes" ? "passed" : a === "no" ? "failed" : i === at ? "current" : "";
-        return `<div class="check ${state}">
-          <div class="row" style="justify-content:space-between"><span class="q" id="tq-${i}" tabindex="-1">${a === "yes" ? `<span class="level ok">fine</span> ` : ""}${i + 1}. ${esc(k.q)}</span><span class="chip" data-tip="trouble.where" data-quiet>${esc(whereWord(k.where))}</span></div>
-          ${a === "yes" ? "" : `<div class="hint">${Learn.link(k.how, 2)}</div>`}
-          ${k.auto_answer === "no" ? `<div class="small"><span class="level error" data-tip="trouble.found" data-quiet>tool found</span> ${esc((k.evidence || []).join(", "))}</div>` : ""}
-          ${k.suggest === "yes" && a === null ? (k.suggest_by === "net"
-            ? `<div class="small"><span class="level ok" data-tip="trouble.found" data-quiet>network check: fine</span> the network check found this part fine: press Yes if you agree</div>`
-            : `<div class="small"><span class="level ok" data-tip="trouble.found" data-quiet>config looks fine</span> the configuration check found nothing wrong here: press Yes if you agree</div>`) : ""}
-          ${a === "no" ? `<div class="callout safety"><b>Cause:</b> ${esc(k.if_no)}<br><b>Fix:</b> ${esc(k.fix)}</div>
-             <div class="row">${actionButton(k.action)}${lightsButton(k)}<button class="btn small" data-redo="${i}" data-tip="trouble.redo" data-quiet>I fixed it, check again</button></div>` : ""}
-          ${i === at && a === null ? `<div class="row"><button class="btn small" data-yes="${i}" aria-describedby="tq-${i}" data-tip="trouble.yes" data-quiet>Yes</button>
-             <button class="btn small" data-no="${i}" aria-describedby="tq-${i}" data-tip="trouble.no" data-quiet>No</button>${actionButton(k.action)}${lightsButton(k)}</div>` : ""}
-        </div>`;
-      }).join("")}</div>
-      ${robotAt >= 0 ? `<div class="panel tr-where" id="tr-robot"><h3 data-tip="trouble.robot">On the robot: check ${robotAt + 1}</h3>
+    const k = at >= 0 ? c.checks[at] : null;
+    // Its picture: the robot itself for a hand test (decision 116), else where to look on FIRST's drawing.
+    const robotAt = k && k.handtest ? at : -1;
+    const artAt = robotAt < 0 && k && k.figure ? at : -1;
+    const mapAt = robotAt < 0 && artAt < 0 && k && k.diagram ? at : -1;
+    const fig = robotAt >= 0 ? `<section class="panel ts-fig tr-where" id="tr-robot"><h3 data-tip="trouble.robot">On the robot</h3>
           <div class="live-result" data-r="result" role="status"></div><div class="row" data-r="ctl"></div>
-          <svg class="robot-svg" viewBox="-200 -200 400 400" role="img" aria-label="Swerve modules seen from above"></svg></div>`
-        : mapAt >= 0 ? `<div class="panel tr-where"><h3>Where to look: check ${mapAt + 1}</h3><div class="frc-slot" data-diagram="${mapAt}"></div></div>` : ""}</div>
-      ${failed < 0 && firstOpen < 0 ? `<div class="panel"><b>Every usual cause checked out.</b>
-        <p>Record a capture while the problem happens (the Guide's Sensor health step), then bring the saved run to a mentor - the Runs tab has the data.</p></div>` : ""}
+          <svg class="robot-svg" viewBox="-200 -200 400 400" role="img" aria-label="Swerve modules seen from above"></svg></section>`
+      : artAt >= 0 ? `<section class="panel ts-fig tr-where"><div class="row" style="justify-content:space-between"><h3>What to look for</h3>
+            <button class="btn small" data-art-replay data-tip="trouble.art-replay">Replay</button></div>
+            <figure class="ts-art-slot" data-art="${artAt}"></figure></section>`
+      : mapAt >= 0 ? `<section class="panel ts-fig tr-where"><h3>Where to look</h3><div class="frc-slot" data-diagram="${mapAt}"></div></section>` : "";
+    root.innerHTML = `<div class="ts-wrap">
+      <div class="panel ts-head"><div class="row" style="justify-content:space-between"><h2>${esc(c.title)}</h2>
+        <button class="btn" id="tr-back" data-tip="trouble.back" data-quiet>All symptoms</button></div><p class="hint wide">${esc(c.looks_like)}
+        Yes means that part is fine; the first No is usually the cause.</p>
+        ${c.note ? `<div class="callout info">${Learn.link(c.note, 2)}</div>` : ""}</div>
+      <div class="ts-run${fig ? "" : " no-fig"}">
+        <nav class="panel ts-rail" aria-label="The checks, easiest first">${railHtml(c, at)}</nav>
+        <section class="panel ts-node">${at >= 0 ? nodeHtml(c, at)
+          : `<h2 class="ts-q" id="ts-q" tabindex="-1">Every usual cause checked out.</h2>
+             <p>Record a capture while the problem happens (the Guide's Sensor health step), then bring the saved run to a mentor: the Runs tab has the data.</p>`}</section>
+        ${fig}
+      </div>
+      <div class="vw" role="status" id="ts-said"></div>
     </div>`;
     $("#tr-back", root).onclick = () => { current = null; paintList(); };
     // Where to look, on FIRST's drawing: only for the check being answered, or one that failed.
     $$("[data-diagram]", root).forEach(el => FrcMap.render(el, c.checks[+el.dataset.diagram].diagram));
+    $$("[data-art]", root).forEach(el => showArt(el, c.checks[+el.dataset.art].figure));
+    $$("[data-art-replay]", root).forEach(b => b.onclick = () => replayArt($(".ts-art-slot", root)));
     $$("[data-yes]", root).forEach(b => b.onclick = () => answer(+b.dataset.yes, "yes"));
     $$("[data-no]", root).forEach(b => b.onclick = () => answer(+b.dataset.no, "no"));
     $$("[data-redo]", root).forEach(b => b.onclick = () => recheck(+b.dataset.redo));
+    $$("[data-reopen]", root).forEach(b => b.onclick = () => reopen(+b.dataset.reopen));
     $$("[data-act]", root).forEach(b => b.onclick = () => act(JSON.parse(b.dataset.act)));
     $$("[data-lights]", root).forEach(b => b.onclick = () => showLights(JSON.parse(b.dataset.lights)[0], c.id));
     mountRobot(robotAt >= 0 ? c.checks[robotAt].handtest : null);
   }
+  // A check's own drawing (decision 120). The troubleshooting drawings (img/ts/) go in as SVG, so
+  // they take the page's paper colors and replay in place; a lesson's drawing stays an <img> and
+  // replays by loading afresh. Each plays once and holds still on what to look for.
+  const ART = {};
+  async function showArt(el, f) {
+    if (!f || !f.src) return;
+    if (!/^img\/ts\//.test(f.src)) {
+      el.innerHTML = `<img class="ts-art-img" src="${esc(f.src)}" alt="${esc(f.alt || "")}">`;
+      return;
+    }
+    try {
+      ART[f.src] = ART[f.src] || fetch(f.src).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); });
+      const text = await ART[f.src];
+      if (!document.body.contains(el)) return;
+      el.innerHTML = text.replace(/^<\?xml[^>]*>\s*/, "");
+      const svg = $("svg", el);
+      if (svg) { svg.setAttribute("aria-label", f.alt || ""); svg.removeAttribute("aria-labelledby"); }
+    } catch (e) {
+      delete ART[f.src];
+      el.innerHTML = `<p class="hint">${esc(f.alt || "")}</p>`;
+    }
+  }
+  function replayArt(el) {
+    if (!el) return;
+    const img = $("img", el);
+    if (img) { img.src = img.getAttribute("src").replace(/[?].*$/, "") + "?r=" + Date.now(); return; }
+    const svg = $("svg", el);
+    if (svg && svg.getAnimations) svg.getAnimations({ subtree: true }).forEach(a => { a.cancel(); a.play(); });
+  }
+
+  // A step already answered, opened again: it and every step after it are asked again.
+  function reopen(i) {
+    answers[i] = null;
+    for (let k = i + 1; k < answers.length; k++) answers[k] = current.checks[k].auto_answer || null;
+    paint();
+    focusNow();
+  }
+  // Y and N answer the question open now, while focus is in it (never a page-wide shortcut).
+  root.addEventListener("keydown", e => {
+    if (!e.target.closest || !e.target.closest(".ts-node") || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    const b = e.key === "y" || e.key === "Y" ? $("[data-yes]", root) : e.key === "n" || e.key === "N" ? $("[data-no]", root) : null;
+    if (b) { e.preventDefault(); b.click(); }
+  });
 
   // The robot beside a hand-test check: its own drawing, the same panel as Live's modes.
   let trRobot = null;
@@ -328,9 +403,11 @@ const Trouble = (() => {
     answers[i] = v;
     paint();
     focusNow();
+    const said = $("#ts-said", root);
+    if (said) said.textContent = v === "yes" ? "Marked fine." : "Cause found.";
   }
   function focusNow() {
-    const q = $(".check.current .q, .check.failed .q", root);
+    const q = $("#ts-q", root);
     if (q) q.focus();
   }
   // "I fixed it, check again": ask the robot and the files again, so the evidence is today's, not

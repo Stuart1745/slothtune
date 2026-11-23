@@ -2104,16 +2104,16 @@ def api_handcheck(body):
 def api_symptoms(_):
     """Every problem Troubleshoot knows, with the groups it shows under (kind of problem, and device
     or system), and those groups' names in order."""
-    from . import session
-
     return {"symptoms": [{"id": s["id"], "title": s["title"], "looks_like": s["looks_like"],
-                          **diagnose.groups(s["id"])} for s in diagnose.SYMPTOMS],
-            "groups": {"issues": [list(g) for g in diagnose.ISSUES], "devices": [list(g) for g in diagnose.DEVICES]},
-            # Which cause: the four, what each looks like, and the order to check from nothing.
-            "causes": [{"id": k, "name": n, "what": w, "where": at} for k, n, w, at in diagnose.CAUSES],
-            "triage": [{"looks": t, "causes": c, "symptom": s} for t, c, s in diagnose.TRIAGE],
-            "order": [{"step": st, "title": session.BY_ID[st].title, "where": session.BY_ID[st].where,
-                       "pass": p, "symptom": s} for st, p, s in diagnose.ORDER]}
+                          **diagnose.groups(s["id"]), "causes": diagnose.causes_of(s["id"])} for s in diagnose.SYMPTOMS],
+            "groups": {"issues": [list(g) for g in diagnose.ISSUES], "devices": [list(g) for g in diagnose.DEVICES],
+                       "causes": [[k, n, n] for k, n, _w, _at in diagnose.CAUSES]},
+            # The flow chart's start (decision 118): "What is the robot doing?", its branches and the tiers.
+            "entry": [{"key": k, "label": label, "looks_like": looks, "symptoms": list(ids)}
+                      for k, label, looks, ids in getattr(diagnose, "ENTRY", [])],
+            "tiers": [{"tier": t, "name": n} for t, n in getattr(diagnose, "TIERS", [])],
+            # Group by cause (decision 119): what each cause is and where it lives, for its header.
+            "causes": [{"id": k, "name": n, "what": w, "where": at} for k, n, w, at in diagnose.CAUSES]}
 
 
 def api_causes(_):
