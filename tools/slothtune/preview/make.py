@@ -166,6 +166,9 @@ def record(project_name, *, seconds=14.0, say=print, note="", marks=None):
         post("/api/sim", {"on": False})
         time.sleep(1.5)
         rec["state"] = [c.get("/api/state")]
+        # Troubleshoot's Run diagnostics, with the simulator connected: the files and its live checks
+        # (no network check while recording; the page's own call gets this answer).
+        post("/api/diagnostics", {"skip_net": True})
 
         # Every GET the server has, with the parameters the page sends.
         names = server.S.project.module_names() if server.S.project else ["frontleft"]

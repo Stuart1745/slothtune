@@ -11,6 +11,7 @@ const Trouble = (() => {
   let entry = [], tierNames = {}, openBranch = null;
   // The Status lights view: which device, and the symptom it was opened from (to go back to).
   let lightsDevice = "SPARK MAX", lightsFrom = null, lightsNow = "";
+  let lightsReturn = null;   // the open problem and its answers, while its Status lights are shown
 
   async function list() {
     const r = await App.api("/api/symptoms");
@@ -18,7 +19,7 @@ const Trouble = (() => {
     groupNames = r.groups || groupNames;
     causes = r.causes || [];
     entry = r.entry || []; tierNames = Object.fromEntries((r.tiers || []).map(t => [t.tier, t.name]));
-    paintList();
+    if (!current) paintList();
   }
 
   // The problems, grouped by the kind of problem or by the device or system: a problem sits in every
@@ -104,7 +105,9 @@ const Trouble = (() => {
     if (!diag) return `<div class="ts-diag"><div class="row">${btn}<span class="hint">The tool checks everything it can see and suggests what might be wrong.</span></div></div>`;
     if (!diag.ok) return `<div class="ts-diag"><div class="row">${btn}</div><div class="callout warn">${esc(diag.error || "Couldn't run them.")}</div></div>`;
     const F = diag.findings || [];
+    const netFailed = diag.net_error ? `<div class="callout warn">The network check didn't finish: ${esc(diag.net_error)}. Its faults aren't in this list; Check the networks runs it again.</div>` : "";
     return `<div class="ts-diag"><div class="row">${btn}<span class="small muted">At ${esc(diag.when)}${diag.connected ? ", with the robot" : ", no robot connected: the files and this laptop only"}.</span></div>
+      ${netFailed}
       <h3 id="ts-diag-h" tabindex="-1">${F.length ? `What might be wrong: ${F.length} finding${F.length === 1 ? "" : "s"}, easiest first` : "Nothing the tool can see looks wrong."}</h3>
       ${F.length ? `<ol class="ts-finds">${F.map(f => `<li class="ts-find">
           <div>${Verdict.html(f.state, esc(f.evidence.join("; ")))} <span class="small muted">${esc(SOURCE[f.source] || "")} · tier ${f.tier}</span></div>
@@ -165,14 +168,23 @@ const Trouble = (() => {
     const again = $("#tr-lint-again", root);
     if (again) again.onclick = () => { causeStates = null; paintList(); };
     $$("[data-home]", root).forEach(b => b.onclick = () => {
-      homeView = b.dataset.home; lightsFrom = null;
+      homeView = b.dataset.home; lightsFrom = null; lightsReturn = null;
       if (homeView === "symptoms") causeStates = null;   // the files, or the robot, may have changed
       paintList();
     });
     $$("[data-light-dev]", root).forEach(b => b.onclick = () => { lightsDevice = b.dataset.lightDev; paintList(); });
     $$("[data-light-go]", root).forEach(b => b.onclick = () => Blinks.go(JSON.parse(b.dataset.lightGo)));
     const back = $("#tr-lights-back", root);
-    if (back) back.onclick = () => open(lightsFrom);
+    if (back) back.onclick = () => {
+      const r = lightsReturn;
+      lightsReturn = null;
+      if (!r || r.current.id !== lightsFrom) { open(lightsFrom); return; }
+      current = r.current;
+      answers = r.answers;
+      homeView = "symptoms";
+      paint();
+      focusNow();
+    };
     const clear = $("#tr-msgs-clear", root);
     if (clear) clear.onclick = async () => { await App.api("/api/robotlog/clear", {}); loadMessages(); };
     loadMessages();
@@ -245,6 +257,8 @@ const Trouble = (() => {
   function showLights(device, from) {
     lightsDevice = device;
     lightsFrom = from || null;
+    lightsReturn = current && from === current.id ? { current, answers: answers.slice() } : null;
+    current = null;
     homeView = "lights";
     paintList();
   }
@@ -252,7 +266,14 @@ const Trouble = (() => {
   async function open(id) {
     App.show("trouble");
     homeView = "symptoms";
-    current = await App.api("/api/diagnose/" + encodeURIComponent(id));
+    const r = await App.api("/api/diagnose/" + encodeURIComponent(id));
+    if (!r || !Array.isArray(r.checks)) {
+      App.toast((r && r.error) || "Couldn't open that problem.", 6000);
+      current = null;
+      paintList();
+      return;
+    }
+    current = r;
     answers = current.checks.map(c => c.auto_answer || null);
     paint();
     focusNow();
@@ -263,10 +284,13 @@ const Trouble = (() => {
   const LOOP_NAME = { steer: "Steering", drive: "Drive speed", ff: "Feedforward", slip: "Slip current", spin: "Spin", straight: "Straight line" };
   const loopOf = a => TEST_LOOP[a.test] || (a.loop === "chassis" ? "spin" : a.loop) || "spin";
 
+  // A check the tool answers in another tab: which tab, by its name on the bar.
+  const TAB_NAME = { live: "Live", motors: "Motors", calibrate: "Calibrate", wiring: "Wiring", controllers: "Controllers", runs: "Runs" };
   function actionButton(a) {
     if (!a) return "";
     let label = { guide: "Open that Guide step", troubleshoot: "Open that symptom", config: "Preview the file change",
       netcheck: "Check the networks" }[a.type] || "Do this";
+    if (a.type === "tab") label = `Open the ${TAB_NAME[a.tab] || a.tab} tab`;
     if (a.type === "run" || a.type === "tune") {
       const where = a.env && a.env !== "ANY" ? ` (${whereWord(a.env).toLowerCase()})` : "";
       label = a.test === "capture" ? "Open Sensor health in the Guide" : `Open the ${LOOP_NAME[loopOf(a)]} tuner${where}`;
@@ -399,7 +423,7 @@ const Trouble = (() => {
   }
   // Y and N answer the question open now, while focus is in it (never a page-wide shortcut).
   root.addEventListener("keydown", e => {
-    if (!e.target.closest || !e.target.closest(".ts-node") || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.repeat || !e.target.closest || !e.target.closest(".ts-node") || e.ctrlKey || e.metaKey || e.altKey) return;
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     const b = e.key === "y" || e.key === "Y" ? $("[data-yes]", root) : e.key === "n" || e.key === "N" ? $("[data-no]", root) : null;
     if (b) { e.preventDefault(); b.click(); }
@@ -420,7 +444,7 @@ const Trouble = (() => {
   const robotGone = () => !trRobot || !document.body.contains(trRobot.result);
   function paintRobotCtl() {
     if (robotGone()) { trRobot = null; return; }
-    if (trRobot.kind === "straight") { trRobot.ctl.innerHTML = RobotPanels.STRAIGHT_HINT; return; }
+    if (trRobot.kind === "straight") { trRobot.ctl._h = ""; trRobot.ctl.innerHTML = RobotPanels.STRAIGHT_HINT; return; }
     RobotPanels.hand(trRobot.view, trRobot.result, trRobot.ctl, KINDS[trRobot.kind]);
   }
   function paintRobot(L) {
@@ -451,6 +475,7 @@ const Trouble = (() => {
   // what was found before the fix. Later answers depended on this one, so they are asked again too.
   async function recheck(i) {
     const fresh = await App.api("/api/diagnose/" + encodeURIComponent(current.id));
+    if (!fresh || !Array.isArray(fresh.checks)) { App.toast((fresh && fresh.error) || "Couldn't check again.", 6000); return; }
     current = fresh;
     for (let k = i; k < answers.length; k++) answers[k] = fresh.checks[k].auto_answer || null;
     paint();
@@ -463,6 +488,9 @@ const Trouble = (() => {
       Tune.open(loopOf(a), { target: "robot" });
       // Ask where the robot is now, rather than letting Run refuse later.
       if (a.env && a.env !== "ANY" && App.connected() && App.env() !== a.env && App.env() !== "SIM") openEnvironment(a.env);
+    } else if (a.type === "tab") {
+      App.show(a.tab);
+      if (a.why) App.toast(`${TAB_NAME[a.tab] || a.tab}: ${a.why}.`, 6000);
     } else if (a.type === "guide") {
       Guide.go(a.step);
     } else if (a.type === "troubleshoot") {

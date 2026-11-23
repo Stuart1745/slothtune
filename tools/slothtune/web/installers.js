@@ -31,7 +31,8 @@ const Installers = (() => {
         ${c.libraries.some(l => l.missing.length) ? `<div class="small warn">Not found, so these need the internet once:
           ${c.libraries.flatMap(l => l.missing).map(esc).join(", ")}</div>` : ""}</td>
         <td></td><td class="num nowrap">${MB(c.size - c.items.reduce((s, i) => s + i.size, 0))}</td></tr>
-      </tbody></table></div>`;
+      </tbody></table></div>
+      ${(c.missing || []).length ? `<div class="callout warn"><b>Not in this zip:</b> ${c.missing.map(m => `${esc(m.name)}: ${esc(m.why)}`).join(" ")}</div>` : ""}`;
   }
 
   function paint(v) {

@@ -345,6 +345,58 @@ class AWebPageIsNotAFile(unittest.TestCase):
             self.assertEqual(fh.read(), b"PK-real-jar")
 
 
+class WhatCanGoWrong(unittest.TestCase):
+    """The review: a missing installer leaves the rest; a resume the server ignores is uncounted;
+    a whole part file (its size unknown) is the file."""
+
+    def test_a_missing_installer_leaves_the_rest(self):
+        web = FakeWeb({page("wpilibsuite/allwpilib"): [], page("REVrobotics/REV-Software-Binaries"): [],
+                       page("CrossTheRoadElec/Phoenix-Releases"): [], page("mjansen4857/pathplanner"): [],
+                       page("Mechanical-Advantage/AdvantageKit"): [], I.versions.PV_RELEASES: []})
+        cat = I.catalog(2026, [], web)
+        self.assertEqual(cat["items"], [])
+        self.assertEqual({m["name"] for m in cat["missing"]},
+                         {"NI FRC Game Tools", "WPILib", "REV Hardware Client", "Phoenix (CTRE)", "PathPlanner"})
+        self.assertIn(I.NI_PAGE, next(m["why"] for m in cat["missing"] if m["name"] == "NI FRC Game Tools"))
+        self.assertEqual(I.summary(cat)["missing"], cat["missing"])
+
+    def test_a_resume_the_server_ignores_is_uncounted(self):
+        counted = []
+        r = mock.MagicMock()
+        r.status = 200
+        r.headers = {}
+        r.headers = __import__("email.message").message.Message()
+        r.headers["Content-Type"] = "application/octet-stream"
+        r.read.side_effect = [b"abcdef", b""]
+        r.__enter__.return_value = r
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        part = os.path.join(tmp, "f.part")
+        with open(part, "wb") as fh:
+            fh.write(b"abc")
+        with mock.patch.object(I.urllib.request, "urlopen", return_value=r):
+            I.Web().fetch("https://x/f", part, 3, counted.append, threading.Event())
+        self.assertEqual(sum(counted), 6 - 3, "the 3 kept bytes were uncounted before the 6 came again")
+        with open(part, "rb") as fh:
+            self.assertEqual(fh.read(), b"abcdef")
+
+    def test_a_whole_part_file_is_the_file(self):
+        import urllib.error
+
+        class Done(FakeWeb):
+            def fetch(self, url, dest, start, on_bytes, stop):
+                raise urllib.error.HTTPError(url, 416, "Range Not Satisfiable", {}, None)
+
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        dest = os.path.join(tmp, "f.bin")
+        with open(dest + ".part", "wb") as fh:
+            fh.write(b"whole")
+        I._download(Done(), "https://x/f", dest, 0, lambda n: None, threading.Event())
+        with open(dest, "rb") as fh:
+            self.assertEqual(fh.read(), b"whole")
+
+
 class ThePage(unittest.TestCase):
     def test_the_button_the_script_and_the_routes(self):
         from slothtune import server

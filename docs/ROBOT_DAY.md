@@ -17,6 +17,10 @@ itself as much as the robot.
    changes. If `SLOTHTUNE_ROBOT_REPO` is set from an earlier day, clear it so Sloth Tune uses these
    robots: `[Environment]::SetEnvironmentVariable("SLOTHTUNE_ROBOT_REPO", $null, "User")` in
    PowerShell, then open a new terminal (or double-click `Sloth Tune.cmd` in this repo for the app). Install the packages: `py -3.12 -m pip install -r tools/requirements.txt`.
+   The robots build with WPILib 2026.2.1 (GradleRIO): a laptop with an older WPILib needs the
+   internet for that build, or WPILib 2026.2.1 installed first. The app's **Installers** button (top
+   bar) makes one offline zip of the season's installers and the robots' vendor libraries, for a
+   laptop with no internet (`py -3.12 tools/slothtune installers` does the same).
 2. **Black team's drive gear ratio is 4.71:1** (decision 109, set 10-31 in this repo's copy). Its
    modules are MAXSwerve High (14T pinion), and
    `Black team/src/main/deploy/swerve/modules/physicalproperties.json` said 5.50, so the robot drove
@@ -96,6 +100,11 @@ and every run is in `tools/slothtune/runs/`. Neither is committed.
 | 5. A field or competition | weight, pathplanner, vision, venue | The field |
 | 6. Troubleshooting | watch, fault-encoder, fault-controller, fault-deadman, fault-link, diagnose | Disabled; fault-deadman on blocks |
 
+When something is wrong, the app's **Troubleshoot** tab starts from what the robot is doing, easiest
+checks first, and its **Run diagnostics** checks everything the tool can see at once (the network,
+the robot's files, the robot's own live checks) and suggests what might be wrong; the `diagnose`
+step runs the same sweep.
+
 ## Black team's wheels: one inversion and four offsets to fix
 
 Its module files have never been measured: the offsets are round numbers (frontleft 263,
@@ -103,6 +112,9 @@ frontright 185, backleft 185, backright 85 degrees; two the same), and only fron
 drive inverted (`py -3.12 tools/slothtune lint --project "Black team"`: *Drive inversion differs
 on frontright*). That is the usual sign of a module set up 180 degrees out, its wheel then made to
 roll the right way by inverting the motor. Expect it in two steps:
+
+Live's **Hand test** does these hand checks one corner at a time, which also catches two module
+files with swapped CAN IDs; its **Straight check** reads each wheel set straight.
 
 1. **hand-wheels** says `frontright INVERTED`. In
    `Black team/src/main/deploy/swerve/modules/frontright.json`, under `"inverted"`, set
@@ -113,10 +125,10 @@ roll the right way by inverting the motor. Expect it in two steps:
    them (`py -3.12 tools/slothtune offsets <the run it names> --yes`), redeploy, and run the step
    again. The tool writes only the offsets, never the inversion, which is why step 1 comes first.
 
-Then **directions**, on blocks, shows every wheel's top rolling toward the front. These offsets
-are taken with this library as it is today, which reads a Through Bore V2 encoder as a V1 (up to
-about 1.4 degrees off): take them once more after the robot library's next update, when the
-offsets step says why they moved.
+Then **directions**, on blocks, shows every wheel's top rolling toward the front. This library
+tells a Through Bore V1 from a V2 and reads each right (decision 101), so offsets taken with it hold.
+Offsets taken with an older library that read a V2 as a V1 (up to about 1.4 degrees off) move once
+under this one: take them again, and the offsets step says why they moved.
 
 ## Safety
 

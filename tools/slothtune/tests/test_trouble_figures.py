@@ -45,6 +45,22 @@ class FiguresTest(unittest.TestCase):
                 self.assertIn("prefers-reduced-motion", src, f"{name}: no still frame for reduced motion")
             self.assertIn("<title>", src, name)
 
+    def test_no_drawing_anywhere_moves_forever(self):
+        # Decision 121: every drawing (lessons, crimps, motors, sensors, troubleshooting) plays its
+        # story once; a lesson's drawing has Replay.
+        found = 0
+        for dirpath, _dirs, files in os.walk(os.path.join(WEB, "img")):
+            for f in files:
+                if f.endswith(".svg"):
+                    found += 1
+                    with open(os.path.join(dirpath, f), encoding="utf-8") as fh:
+                        self.assertNotIn("infinite", fh.read(), os.path.join(dirpath, f))
+        self.assertGreater(found, 150)
+        with open(os.path.join(WEB, "learn.js"), encoding="utf-8") as fh:
+            learn = fh.read()
+        self.assertIn("data-replay", learn)
+        self.assertIn('"?r=" + Date.now()', learn)
+
     def test_the_connector_checks_stay_rev(self):
         cuts = D.BY_ID["cuts_out"]["checks"]
         shorts = [c["short"] for c in cuts]

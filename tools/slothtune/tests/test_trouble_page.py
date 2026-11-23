@@ -34,6 +34,20 @@ class TroublePageTest(unittest.TestCase):
     def test_status_lights_keeps_focus(self):
         self.assertIn("if (now !== lightsNow) repaintKeepingFocus();", self.js)
 
+    def test_a_held_key_answers_once(self):
+        self.assertIn("if (e.repeat ||", self.js)
+
+    def test_status_lights_and_back_keeps_the_answers(self):
+        self.assertIn("lightsReturn = current && from === current.id ? { current, answers: answers.slice() } : null;", self.js)
+        self.assertIn("answers = r.answers;", self.js)
+
+    def test_a_late_list_never_paints_over_an_open_problem(self):
+        self.assertIn("if (!current) paintList();", self.js)
+
+    def test_a_server_error_says_so(self):
+        self.assertIn("Couldn't open that problem.", self.js)
+        self.assertIn("The network check didn't finish", self.js)
+
     def test_no_dead_sticky_rule(self):
         self.assertNotIn("position: sticky; top: calc(var(--top-h) + var(--bar-h) + var(--gap)); }", read("style.css"))
 

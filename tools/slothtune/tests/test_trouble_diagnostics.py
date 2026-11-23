@@ -45,6 +45,32 @@ class SweepTest(unittest.TestCase):
         keys = [(f["tier"], f["state"] != "bad") for f in found]
         self.assertEqual(keys, sorted(keys))
 
+    def test_one_flag_on_two_modules_is_one_finding(self):
+        # The review: the second module's flag came back as a finding of its own, with no fix, first.
+        flags = [{"rule": "motor_vs_absolute", "module": m, "text": "steering motor encoder disagrees with the absolute encoder",
+                  "symptom": "pod_drifts", "detail": "4.0°"} for m in ("frontleft", "frontright")]
+        found = D.sweep([], flags)
+        self.assertEqual(len(found), 1, found)
+        self.assertEqual(len(found[0]["evidence"]), 2)
+        self.assertTrue(found[0]["fix"])
+
+    def test_every_modules_lint_finding_reaches_its_check(self):
+        lint = [{"id": "location_sign", "level": "error", "title": f"{m}: location does not match its name", "why": "w"}
+                for m in ("frontleft", "frontright")]
+        ev = D.evaluate("drives_sideways", lint)
+        c = next(c for c in ev["checks"] if c.get("auto_answer") == "no")
+        self.assertEqual(len(c["evidence"]), 2)
+        found = D.sweep(lint)
+        self.assertEqual(len(found), 1, "both modules, one finding")
+
+    def test_every_tab_action_names_a_tab(self):
+        with open(os.path.join(os.path.dirname(D.__file__), "web", "index.html"), encoding="utf-8") as fh:
+            page = fh.read()
+        tabs = [c["action"]["tab"] for s in D.SYMPTOMS for c in s["checks"] if (c.get("action") or {}).get("type") == "tab"]
+        self.assertGreaterEqual(len(tabs), 6)
+        for t in tabs:
+            self.assertIn(f'id="tab-{t}"', page, t)
+
     @needs_robots
     def test_black_team_from_its_files(self):
         found = D.sweep(yagslcfg.lint(yagslcfg.Project(os.path.join(ROBOTS, "Black team"))))
@@ -67,6 +93,73 @@ class ApiTest(unittest.TestCase):
             js = fh.read()
         self.assertIn('id="ts-diag-run"', js)
         self.assertIn('App.api("/api/diagnostics", {})', js)
+
+    def test_skip_net_and_a_failed_network_check(self):
+        with mock.patch.object(server, "api_netcheck") as net:
+            r = server.api_diagnostics({"skip_net": True})
+        net.assert_not_called()
+        self.assertTrue(r["ok"])
+        with mock.patch.object(server, "api_netcheck", return_value={"error": "PowerShell didn't answer"}):
+            r = server.api_diagnostics({})
+        self.assertEqual(r["net_error"], "PowerShell didn't answer")
+
+
+class CliTest(unittest.TestCase):
+    def run_cli(self, *argv):
+        import contextlib
+        import io
+        import json
+        from slothtune import cli
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            code = cli.main(["--json", "diagnose", "--all", *argv])
+        return code, json.loads(out.getvalue())
+
+    def test_all_needs_a_robot(self):
+        code, d = self.run_cli()
+        self.assertNotEqual(code, 0)
+        self.assertIn("Which robot?", d["error"])
+
+    @needs_robots
+    def test_all_on_black_team(self):
+        code, d = self.run_cli("--project", "Black team")
+        said = [e for f in d["findings"] for e in f["evidence"]]
+        self.assertIn("Drive inversion differs on frontright", said)
+        self.assertEqual(code, 1 if any(f["state"] == "bad" for f in d["findings"]) else 0)
+
+
+class SessionStepTest(unittest.TestCase):
+    def test_the_troubleshooter_step_uses_the_sweep(self):
+        import contextlib
+        from slothtune import session
+
+        class Link:
+            def robot_info(self):
+                return {"modules": ["frontleft", "frontright", "backleft", "backright"]}
+
+            def live(self):
+                return {}
+
+            def environment(self):
+                return {"active": "DISABLED"}
+
+        class Ctx:
+            def project_obj(self):
+                return None
+
+            @contextlib.contextmanager
+            def link(self):
+                yield Link()
+
+        flag = {"rule": "motor_vs_absolute", "module": "frontleft", "symptom": "pod_drifts",
+                "text": "steering motor encoder disagrees with the absolute encoder", "detail": "4.0°"}
+        with mock.patch("slothtune.yagslcfg.lint", return_value=[INV]),                 mock.patch("slothtune.monitor.Monitor") as M, mock.patch("time.sleep"):
+            M.return_value.update.return_value = [flag]
+            r = session.c_diagnose(Ctx())
+        self.assertEqual(r["verdict"], "warn")
+        self.assertIn("2 findings", r["summary"])
+        self.assertTrue(any("Drive inversion differs on frontright" in d for d in r["details"]))
+
 
 
 if __name__ == "__main__":

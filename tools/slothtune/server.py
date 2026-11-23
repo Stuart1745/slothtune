@@ -2117,7 +2117,7 @@ def api_symptoms(_):
 
 
 def api_causes(_):
-    """Which cause?'s strip: each cause as the files show it, and whether the robot runs these
+    """Start here's files strip (decisions 115, 119): each cause as the files show it, and whether the robot runs these
     files' CAN IDs (only with a robot connected)."""
     lint = yagslcfg.lint(S.project) if S.project else []
     files = {}

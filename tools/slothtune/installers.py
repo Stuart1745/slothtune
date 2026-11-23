@@ -106,7 +106,8 @@ class Web:
             if _html(r):
                 raise IOError(f"{url} answered with a web page, not the file.")
             if start and r.status != 206:
-                start = 0  # the server ignored the range: start over
+                on_bytes(-start)  # the server ignored the range: start over, and uncount what was kept
+                start = 0
             with open(dest, "ab" if start else "wb") as fh:
                 while True:
                     if stop.is_set():
@@ -447,18 +448,24 @@ def catalog(year, projects, web=None):
     """Everything the zip holds for ``year``, found fresh from each publisher."""
     web = web or Web()
     rev_releases = _releases(web, "REVrobotics/REV-Software-Binaries", pages=3)
-    items = [game_tools(web, year), wpilib(web, year), rev_client(web, year, rev_releases),
-             phoenix(web, year), pathplanner(web, year)]
+    items, missing = [], []
+    for name, find in (("NI FRC Game Tools", lambda: game_tools(web, year)), ("WPILib", lambda: wpilib(web, year)),
+                       ("REV Hardware Client", lambda: rev_client(web, year, rev_releases)),
+                       ("Phoenix (CTRE)", lambda: phoenix(web, year)), ("PathPlanner", lambda: pathplanner(web, year))):
+        try:
+            items.append(find())
+        except LookupError as e:
+            missing.append({"name": name, "why": str(e)})
     libs = libraries(web, year, projects, rev_releases)
     lib_bytes = sum((l["package"] or {}).get("size", 0) for l in libs) + sum(n or 0 for l in libs for _, _, n in l["maven"])
-    return {"year": str(year), "items": items, "libraries": libs,
+    return {"year": str(year), "items": items, "libraries": libs, "missing": missing,
             "size": sum(i["size"] for i in items) + lib_bytes,
             "checked": datetime.datetime.now().astimezone().isoformat(timespec="seconds")}
 
 
 def summary(cat):
     """The list without the per-file detail, for the page and ``--json``."""
-    return {"year": cat["year"], "size": cat["size"], "checked": cat["checked"],
+    return {"year": cat["year"], "size": cat["size"], "checked": cat["checked"], "missing": cat.get("missing", []),
             "items": [{k: i[k] for k in ("id", "name", "version", "size", "what", "note", "page")} for i in cat["items"]],
             "libraries": [{"name": l["name"], "version": l["version"], "why": l["why"],
                            "from": "the vendor's offline package" if l["package"] else "built from the vendor's Maven files",
@@ -498,7 +505,11 @@ def _download(web, url, dest, size, on_bytes, stop):
         os.remove(part)
         have = 0
     on_bytes(have)
-    web.fetch(url, part, have, on_bytes, stop)
+    try:
+        web.fetch(url, part, have, on_bytes, stop)
+    except urllib.error.HTTPError as e:
+        if not (e.code == 416 and have):
+            raise
     got = os.path.getsize(part)
     if size and got != size:
         raise IOError(f"{os.path.basename(dest)}: {got} of {size} bytes arrived. Make the zip again to finish it.")
@@ -588,6 +599,8 @@ def readme(cat, manifest):
         if i.get("note"):
             lines.append(f"   {i['note']}")
         lines.append("")
+    for m in cat.get("missing", []):
+        lines += [f"Not in this zip: {m['name']}", f"   {m['why']}", ""]
     lines += [f"{LIBS}: every vendor library this team's robots use",
               f"   Run 'Install vendor libraries.cmd' (after WPILib): it copies wpilib-{y} into C:\\Users\\Public\\wpilib\\{y}.",
               "   Then in VS Code: WPILib, Manage Vendor Libraries, Install new libraries (offline).", ""]

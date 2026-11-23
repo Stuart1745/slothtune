@@ -1,11 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" class="ts-art ts-main-breaker" role="img">
 <title>120 A main breaker</title>
-<desc>Still, side view of a generic 120 A main breaker shown twice. Left, wrong: tripped, its red lever popped up out of the body, ringed as the place to look. Right, right: set, the lever pressed back in until it latches, sitting nearly flush, with a dashed red outline where the popped-out lever was, a press arrow and a check mark. A warning across the bottom: robot off before touching battery wiring.</desc>
+<desc>Still, side view of a generic 120 A main breaker shown twice. Left, wrong: tripped, its reset lever popped up out of the body, ringed as the place to look. Right, right: set, the lever pressed back in until it latches, sitting nearly flush, with a dashed red outline where the popped-out lever was, a press arrow and a check mark. Each body also has a small trip button, labeled, which trips it on purpose; the reset lever is what sets it again. The colors of a real breaker's lever and button vary by model. A warning across the bottom: robot off before touching battery wiring.</desc>
 <style>
 .ts-main-breaker .paper { fill: var(--paper, #fff); }
 .ts-main-breaker .fillpart { fill: #d9dde1; stroke: var(--paper-ink, #222); stroke-width: 2; }
 .ts-main-breaker .metal { fill: #b0b8c0; stroke: var(--paper-ink, #222); stroke-width: 1.5; }
-.ts-main-breaker .lever { fill: #c62828; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-main-breaker .lever { fill: #4a4a4a; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-main-breaker .tripbtn { fill: #f4f4f4; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-main-breaker .lbl { font-size: 15px; font-weight: 500; }
 .ts-main-breaker .wire-red { fill: #c62828; stroke: var(--paper-ink, #222); stroke-width: 1; }
 .ts-main-breaker .here { fill: none; stroke: var(--paper-here, #0b6e7a); stroke-width: 4; }
 .ts-main-breaker .was { fill: none; stroke: var(--paper-bad, #c62828); stroke-width: 2.5; stroke-dasharray: 6 4; }
@@ -34,6 +36,9 @@
 <rect class="metal" x="222" y="148" width="24" height="10" rx="2"/>
 <rect class="lever" x="150" y="108" width="40" height="66" rx="4"/>
 <rect class="fillpart" x="80" y="170" width="180" height="90" rx="10"/>
+<circle class="tripbtn" cx="236" cy="190" r="8"/>
+<text class="lbl" x="210" y="106">reset lever</text>
+<text class="lbl" x="140" y="196">trip button</text>
 <text class="mid big" x="170" y="222">120 A</text>
 <rect class="here" x="138" y="96" width="64" height="84" rx="12"/>
 <path class="bad-x" d="M92 280 L106 294 M106 280 L92 294"/>
@@ -49,6 +54,8 @@
 <rect class="metal" x="522" y="148" width="24" height="10" rx="2"/>
 <rect class="lever" x="450" y="160" width="40" height="14" rx="3"/>
 <rect class="fillpart" x="380" y="170" width="180" height="90" rx="10"/>
+<circle class="tripbtn" cx="536" cy="190" r="8"/>
+<text class="lbl" x="440" y="196">trip button</text>
 <text class="mid big" x="470" y="222">120 A</text>
 <rect class="was" x="450" y="108" width="40" height="66" rx="4"/>
 <path class="arrow" d="M470 62 V100 M461 91 L470 100 L479 91"/>

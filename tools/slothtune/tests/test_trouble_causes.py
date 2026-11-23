@@ -1,4 +1,4 @@
-"""Troubleshoot's four causes (diagnose.CAUSES, TRIAGE), adapted for YAGSL on REV hardware: every
+"""Troubleshoot's four causes (diagnose.CAUSES, CAUSES_OF), adapted for YAGSL on REV hardware: every
 row points at a real cause and problem, Group by cause lists them for mentors (decision 119: the
 Which cause? view left the student path), it stays REV (no CTRE parts), and the module-location
 units lint catches meters typed where YAGSL wants inches."""
@@ -20,9 +20,10 @@ class CausesTest(unittest.TestCase):
     def test_every_row_points_at_something_real(self):
         causes = {c[0] for c in D.CAUSES}
         self.assertEqual(causes, {"ids", "location", "inversion", "calibration"})
-        for looks, cs, sid in D.TRIAGE:
-            self.assertTrue(cs and set(cs) <= causes, looks)
-            self.assertIn(sid, D.BY_ID, looks)
+        for sid, cs in D.CAUSES_OF.items():
+            self.assertTrue(cs and set(cs) <= causes, sid)
+            self.assertIn(sid, D.BY_ID, sid)
+            self.assertEqual(len(cs), len(set(cs)), sid)
 
     def test_hand_test_checks(self):
         found = {(s["id"], c["handtest"]) for s in D.SYMPTOMS for c in s["checks"] if c.get("handtest")}
@@ -35,7 +36,7 @@ class CausesTest(unittest.TestCase):
     def test_rev_hardware_only(self):
         # Sloth Tune's robots are SPARKs and REV encoders: nothing here sends anyone to CTRE parts.
         new = [s for s in D.SYMPTOMS if s["id"] in ("drives_sideways", "sim_ok_robot_wrong", "wrong_after_restart")]
-        text = json.dumps([D.CAUSES, D.TRIAGE, new])
+        text = json.dumps([D.CAUSES, D.CAUSES_OF, new])
         self.assertIsNone(CTRE.search(text), CTRE.search(text) and CTRE.search(text).group(0))
         self.assertIn("SPARK", text)
 
@@ -45,8 +46,8 @@ class CausesTest(unittest.TestCase):
         self.assertEqual(len(r["causes"]), 4)
         by = {s["id"]: s["causes"] for s in r["symptoms"]}
         self.assertEqual(by["drives_sideways"], ["ids", "location"])
-        for looks, cs, sid in D.TRIAGE:
-            self.assertTrue(set(cs) <= set(by[sid]), looks)
+        for sid, cs in D.CAUSES_OF.items():
+            self.assertEqual(by[sid], cs, sid)
         self.assertNotIn("order", r)
         self.assertFalse(hasattr(D, "ORDER"), "the tiers replaced the starting-from-nothing order")
 

@@ -107,6 +107,11 @@ changes.
 With a live robot, run the bring-up as a session: [docs/ROBOT_DAY.md](docs/ROBOT_DAY.md) (two networks at
 once, the steps in order, a record of the day).
 
+When something is wrong, the app's **Troubleshoot** tab starts from what the robot is doing, asks
+one question at a time with the easiest checks first, and its **Run diagnostics** suggests what
+might be wrong from everything the tool can see (`py -3.12 tools/slothtune diagnose --all --project
+"Black team"` does the files' part).
+
 A robot project builds the Java library from source: its `build.gradle` adds
 `../common/slothtune/java` (and `../common/slothtune-photonvision/java`) as source folders.
 

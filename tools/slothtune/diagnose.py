@@ -292,7 +292,8 @@ SYMPTOMS = [
         "checks": [
             check("Was the robot facing straight away from the driver station when the heading "
                   "was zeroed?",
-                  "Field-relative uses the heading at boot (or at the reset button) as forward.",
+                  "Field-relative uses the heading at boot (or at the zero-gyro button, where the code "
+                  "has one) as forward.",
                   DISABLED,
                   "Forward is wherever the robot faced when the heading was zeroed.",
                   "Face the robot away from the driver station and press the zero-gyro button "
@@ -306,7 +307,7 @@ SYMPTOMS = [
                   "Down: flip invertedIMU in swervedrive.json. Not changing: check the gyro's "
                   "connection (Black team's navX: its SPI on the roboRIO's MXP port, and its lights) "
                   "and that swervedrive.json names the gyro it really is.",
-                  None, tier=2, short="Heading goes up turned by hand"),
+                  {"type": "tab", "tab": "live", "why": "its Gyro check reads UP or DOWN as you turn it"}, tier=2, short="Heading goes up turned by hand"),
             check("Sitting still for a minute, does the heading stay within 0.5°?",
                   "The Guide's Sensor health step, or watch the heading in the Live view.",
                   DISABLED,
@@ -1126,7 +1127,7 @@ SYMPTOMS = [
                   "Look at the roboRIO's Comm light, or the Driver Station's messages.", DISABLED,
                   "An E-stop holds until the roboRIO restarts. The space bar on the Driver Station "
                   "laptop is the emergency stop: an elbow on it is enough.",
-                  "Reboot the roboRIO (the Driver Station's Diagnostics tab), then enable.",
+                  "Reboot the roboRIO: the Driver Station's Diagnostics tab, Reboot roboRIO. Then enable.",
                   None, None, SEE_RIO_LEDS, tier=1, short="Not E-stopped"),
             check("Are the Driver Station's Communications and Robot Code lights both green?",
                   "The three lights on the Driver Station's left.", LAPTOP,
@@ -1303,11 +1304,15 @@ SYMPTOMS = [
                   "The gyro is inverted: field-relative directions swing round the wrong way.",
                   "Flip invertedIMU in swervedrive.json.", {"type": "troubleshoot", "symptom": "gyro"},
                   tier=2, short="Heading goes up turned by hand"),
-            check("On the red alliance, is forward still away from the driver station?",
-                  "Field-relative driving uses the blue alliance's field: on red, pushing forward drives "
-                  "toward the red driver station unless the code flips it.", FIELD,
-                  "The code doesn't flip field-relative driving for the red alliance.",
-                  "When DriverStation.getAlliance() is red, flip the driver's x and y inputs.", None,
+            check("After an auto has set the robot's position on the red alliance, does stick forward "
+                  "still drive away from the driver?",
+                  "Peashooter flips its PathPlanner paths for red and resets odometry from them, but its "
+                  "teleop drive doesn't flip: after an auto on red, field-relative forward points at the "
+                  "red driver station. Black team has no auto yet, so forward is the way it booted.", FIELD,
+                  "Teleop field-relative driving uses the blue alliance's field while the pose came from "
+                  "a red auto.",
+                  "When DriverStation.getAlliance() is red, negate the driver's x and y in the drive "
+                  "command (a 180° turn of the stick).", None,
                   tier=3, short="Red alliance forward is away"),
             check("Does the spin test show gyro, wheels and command agreeing?",
                   "Tune drive train, Spin, on the floor.", FIELD,
@@ -1428,7 +1433,8 @@ SYMPTOMS = [
                   "The Motors tab, or the REV Hardware Client: each SPARK's firmware.", LAPTOP,
                   "27.x firmware drops the conversion factors this season's library sets, so distances "
                   "and speeds come out in rotations: wrong.",
-                  "Put 26.x back with REV Hardware Client 2.", None,
+                  "Put 26.x back with REV Hardware Client 2.",
+                  {"type": "tab", "tab": "motors", "why": "it lists every SPARK's firmware"},
                   tier=1, short="SPARK firmware 26.x"),
             check("Do all four modules have the same drive inversion in their files?",
                   "Config tab.", DISABLED,
@@ -1510,7 +1516,7 @@ SYMPTOMS = [
             check("Turning the robot counter-clockwise by hand, does the heading go UP?",
                   "Robot disabled, on the floor: push it round by hand.", DISABLED,
                   "The gyro is inverted: field-relative driving turns the wrong way.",
-                  "Flip invertedIMU in swervedrive.json.", None,
+                  "Flip invertedIMU in swervedrive.json.", {"type": "tab", "tab": "live", "why": "its Gyro check reads UP or DOWN as you turn it"},
                   tier=2, short="Heading goes up turned by hand"),
             check("Sitting still for a minute, does the heading stay within 0.5°?",
                   "The Guide's Sensor health step, or the Live view's Gyro check.", DISABLED,
@@ -1546,7 +1552,7 @@ SYMPTOMS = [
             check("Is the camera's PhotonVision the same version as the robot code's PhotonLib?",
                   "Calibrate tab, 6. Camera lens: Connect to the camera shows both.", LAPTOP,
                   "PhotonVision and PhotonLib must match, or the robot can't read the camera.",
-                  "Update both to the same release.", None, tier=1, short="PhotonVision matches PhotonLib"),
+                  "Update both to the same release.", {"type": "tab", "tab": "calibrate", "why": "its camera steps check it"}, tier=1, short="PhotonVision matches PhotonLib"),
             check("Is the AprilTag pipeline set: family 36h11, 3D on, multi-target on, tag size 0.1651 m?",
                   "PhotonVision's pipeline page.", LAPTOP,
                   "A wrong family or tag size gives no tags, or poses at the wrong distance.",
@@ -1556,18 +1562,19 @@ SYMPTOMS = [
                   "and its lens not refocused since?",
                   "Calibrate tab, 6. Camera lens.", DISABLED,
                   "Uncalibrated (a Luma ships that way) or refocused since: every pose is off.",
-                  "Calibrate it again, the tool leading.", None, tier=2, short="Lens calibrated, under 1 px"),
+                  "Calibrate it again, the tool leading.", {"type": "tab", "tab": "calibrate", "why": "its camera steps check it"}, tier=2, short="Lens calibrated, under 1 px"),
             check("Is the camera mounted solidly, and its place on the robot measured?",
                   "Calibrate tab, 7. Camera positions.", DISABLED,
                   "A camera that moves, or sits somewhere other than the code thinks, puts every pose off.",
-                  "Fix the mount; measure its position with the tool, save, redeploy.", None,
+                  "Fix the mount; measure its position with the tool, save, redeploy.", {"type": "tab", "tab": "calibrate", "why": "its camera steps check it"},
                   tier=2, short="Mounted solid, place measured"),
             check("On the field, do vision poses sit close to odometry, with most estimates accepted?",
                   "Live tab: vision poses beside odometry, with accepted and rejected counts.", FIELD,
                   "A wrong camera position, the wrong field layout (2026 welded or AndyMark, up to "
                   "1.4 in apart) or a bad calibration.",
                   "Measure the position again; use the event's layout; survey the field (Calibrate, "
-                  "Field tags).", None, tier=3, short="Vision agrees with odometry"),
+                  "Field tags).", {"type": "tab", "tab": "live", "why": "it shows vision poses beside odometry"},
+                  tier=3, short="Vision agrees with odometry"),
         ],
     },
 ]
@@ -1673,9 +1680,10 @@ ENTRY = [            # (key, label, what it looks like, problems)
 ]
 
 
-# ------------------------------------------------------------------- which cause, before which symptom
-# Every swerve fault that makes the robot go, point or turn wrong comes down to one of four causes.
-# Naming the cause first narrows the search before anyone touches the robot. Adapted for YAGSL on
+# ------------------------------------------------------------------- the four causes, for mentors
+# Every swerve fault that makes the robot go, point or turn wrong comes down to one of four causes:
+# Troubleshoot's Group by cause (decision 119). Students start from what the robot is doing (ENTRY),
+# so the easy checks come first; a mentor who suspects a cause finds its problems there. Adapted for YAGSL on
 # REV hardware (SPARK MAX and SPARK Flex, NEO, NEO 550 and Vortex, a Through Bore absolute encoder
 # on each steering SPARK's data port) from Industrial Monitor Direct's swerve troubleshooting guide.
 CAUSES = [            # (key, name, what it is, where it lives)
@@ -1707,22 +1715,17 @@ CAUSE_LINT = {
 
 
 def causes_of(symptom_id):
-    """The causes a problem is listed under in TRIAGE, most likely first: Troubleshoot's Group by
+    """The causes a problem is listed under in CAUSES_OF, most likely first: Troubleshoot's Group by
     cause, for mentors (decision 119: students start from what the robot is doing)."""
-    out = []
-    for _looks, causes, sid in TRIAGE:
-        if sid == symptom_id:
-            out += [c for c in causes if c not in out]
-    return out
+    return list(CAUSES_OF.get(symptom_id, []))
 
 
 def cause_states(lint_findings):
     """Each cause as the files show it: ``bad`` for an error, ``warn`` for a warning, ``ok`` with
     neither, and the findings' titles. Only the files: a clean file can still hide a swapped cable."""
-    by_id = {f["id"]: f for f in lint_findings}
     out = []
     for key, name, _what, _where in CAUSES:
-        hits = [by_id[i] for i in CAUSE_LINT[key] if i in by_id]
+        hits = [f for i in CAUSE_LINT[key] for f in lint_findings if f["id"] == i]
         state = "bad" if any(h["level"] == "error" for h in hits) else "warn" if hits else "ok"
         out.append({"id": key, "name": name, "state": state, "found": [h["title"] for h in hits]})
     return out
@@ -1753,19 +1756,18 @@ def deployed_state(files, motors):
     return {"state": "ok", "text": f"The robot runs these files' CAN IDs ({compared} motors).", "found": []}
 
 
-# What it looks like, the likely causes in order, and the problem to open.
-TRIAGE = [
-    ("Drives straight, but turns the wrong way", ["inversion"], "robot_wrong_direction"),
-    ("Drives sideways or diagonally when pushed forward", ["ids", "location"], "drives_sideways"),
-    ("Spins in place in an arc instead of on the spot", ["location", "ids"], "drives_sideways"),
-    ("Field-relative forward wanders as it turns, or the heading never changes", ["inversion", "calibration"], "field_relative_wrong"),
-    ("Modules fight or grind on slow turns, or one runs away", ["inversion"], "pod_oscillates"),
-    ("A wheel points the wrong way", ["calibration", "inversion"], "pod_wrong_direction"),
-    ("Wheels point right, but one tire rolls backwards", ["inversion", "calibration"], "wheel_backwards"),
-    ("Right in the simulator, wrong on the robot", ["ids", "inversion", "calibration"], "sim_ok_robot_wrong"),
-    ("Wrong after a restart, a battery change or a repair", ["calibration"], "wrong_after_restart"),
-    ("Paths end well off the target", ["calibration", "location"], "auto_inaccurate"),
-]
+# Each problem's likely causes, most likely first: Group by cause.
+CAUSES_OF = {
+    "robot_wrong_direction": ["inversion"],
+    "drives_sideways": ["ids", "location"],
+    "field_relative_wrong": ["inversion", "calibration"],
+    "pod_oscillates": ["inversion"],
+    "pod_wrong_direction": ["calibration", "inversion"],
+    "wheel_backwards": ["inversion", "calibration"],
+    "sim_ok_robot_wrong": ["ids", "inversion", "calibration"],
+    "wrong_after_restart": ["calibration"],
+    "auto_inaccurate": ["calibration", "location"],
+}
 
 
 def groups(symptom_id):
@@ -1868,10 +1870,11 @@ def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None):
     lint_ids = {f["id"] for f in lint_findings}
     flags = {f["rule"] for f in monitor_flags}
     # Evidence in words a student reads: the finding's title and the flag's sentence, not their ids.
-    lint_said = {f["id"]: f.get("title") or f["id"] for f in lint_findings}
-    flag_said = {}
+    lint_said, flag_said = {}, {}
+    for f in lint_findings:
+        lint_said.setdefault(f["id"], []).append(f.get("title") or f["id"])
     for f in monitor_flags:
-        flag_said.setdefault(f["rule"], " ".join(x for x in (f.get("module"), f.get("text") or f["rule"]) if x))
+        flag_said.setdefault(f["rule"], []).append(" ".join(x for x in (f.get("module"), f.get("text") or f["rule"]) if x))
     # The last network check: what failed, by id, with its title as the evidence; and what passed.
     net_checks = (net or {}).get("checks") or []
     net_bad = {}
@@ -1884,8 +1887,8 @@ def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None):
     for i, c in enumerate(sym["checks"]):
         c = dict(c)
         auto = c.get("auto") or {}
-        hits = [lint_said[x] for x in auto.get("lint", []) if x in lint_ids]
-        hits += [flag_said[x] for x in auto.get("monitor", []) if x in flags]
+        hits = [t for x in auto.get("lint", []) if x in lint_ids for t in lint_said[x]]
+        hits += [t for x in auto.get("monitor", []) if x in flags for t in flag_said[x]]
         hits += [net_bad[x] for x in auto.get("net", []) if x in net_bad]
         if auto:
             if hits:

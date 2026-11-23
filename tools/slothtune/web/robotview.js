@@ -142,6 +142,9 @@ const HandRun = (() => {
   }
   function start(kinds) {
     if (!App.connected()) { err = "Connect to the robot (or the simulator) first."; emit(); return; }
+    // One at a time: a second start would ask for a second capture, which the robot refuses while
+    // the first coasts on with nobody stopping it.
+    if (running) { err = "A hand test is already running: stop it first."; emit(); return; }
     s = HandTest.create((App.live && App.live.names) || App.modules(), kinds);
     err = null; running = true;
     coast();
@@ -167,17 +170,32 @@ const RobotPanels = (() => {
   const say = (el, html) => { if (el._h !== html) { el._h = html; el.innerHTML = html; } };
   const RANK = { bad: 3, warn: 2, ok: 1 };
 
+  // The controls change a few times a test, not with every frame: rebuilt only when their text does,
+  // so a click on Stop isn't lost to a rebuild under the mouse, and focus stays on it.
+  function controls(ctlEl, html, bind) {
+    if (ctlEl._h === html) return;
+    ctlEl._h = html;
+    ctlEl.innerHTML = html;
+    bind();
+  }
   function hand(view, resultEl, ctlEl, kinds) {
     const { s, running, err } = HandRun.now();
     const ours = s && s.kinds.join() === kinds.join();
     if (running && ours) {
       const st = s.steps[s.at];
       say(resultEl, esc(HandTest.prompt(s) || ""));
-      view.target(s.shownAt == null ? s.names.indexOf(st.name) : null);
+      view.target(s.shownAt == null && !s.waiting ? s.names.indexOf(st.name) : null);
       HandTest.marks(s, st.kind).forEach((m, i) => view.mark(i, m ? m.state : null, m ? m.text : null));
-      ctlEl.innerHTML = `<span class="small muted">${s.at + 1} of ${s.steps.length} · ${st.kind === "wheel" ? "wheels" : "steering"}</span>
-        <button class="btn small" data-hand-stop data-tip="live.hand-stop">Stop</button>`;
-      $("[data-hand-stop]", ctlEl).onclick = () => HandRun.stop();
+      controls(ctlEl, `<span class="small muted">${s.at + 1} of ${s.steps.length} · ${st.kind === "wheel" ? "wheels" : "steering"}</span>
+        <button class="btn small" data-hand-stop data-tip="live.hand-stop">Stop</button>`,
+        () => { $("[data-hand-stop]", ctlEl).onclick = () => HandRun.stop(); });
+      return;
+    }
+    if (running) {
+      // Another screen's hand test: say so, and offer only its Stop.
+      say(resultEl, Verdict.html("idle", "A hand test is running on another screen."));
+      controls(ctlEl, `<button class="btn small" data-hand-stop data-tip="live.hand-stop">Stop it</button>`,
+        () => { $("[data-hand-stop]", ctlEl).onclick = () => HandRun.stop(); });
       return;
     }
     view.target(null);
@@ -193,9 +211,9 @@ const RobotPanels = (() => {
       say(resultEl, err ? Verdict.html("warn", esc(err)) : "");
     }
     const what = kinds.length > 1 ? "each wheel rolled, then each module turned" : kinds[0] === "wheel" ? "each wheel rolled" : "each module turned";
-    ctlEl.innerHTML = `<button class="btn primary" data-hand-go data-tip="live.hand-go">${ours ? "Start again" : "Start the hand test"}</button>
-      <span class="hint">Disabled; wheels straight, bevel gears LEFT. Then ${what}, one corner at a time.</span>`;
-    $("[data-hand-go]", ctlEl).onclick = () => { view.clearMarks(); HandRun.start(kinds); };
+    controls(ctlEl, `<button class="btn primary" data-hand-go data-tip="live.hand-go">${ours ? "Start again" : "Start the hand test"}</button>
+      <span class="hint">Disabled; wheels straight, bevel gears LEFT. Then ${what}, one corner at a time.</span>`,
+      () => { $("[data-hand-go]", ctlEl).onclick = () => { view.clearMarks(); HandRun.start(kinds); }; });
   }
 
   function straight(view, resultEl, L) {

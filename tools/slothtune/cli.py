@@ -793,8 +793,11 @@ def cmd_diagnose(args, out):
     if args.all:
         # Every problem at once from the robot's files (Troubleshoot's Run diagnostics also has the
         # robot's live checks and the network check).
-        lint = yagslcfg.lint(resolve_project(args.project)) if args.project else []
-        found = diagnose.sweep(lint, [])
+        if not args.project:
+            # With no robot named it would read no files and say nothing looks wrong.
+            return out.done(out.fail("Which robot? --project, one of: "
+                                     + ", ".join(os.path.basename(d) for d in project_dirs()), code="NO_PROJECT"))
+        found = diagnose.sweep(yagslcfg.lint(resolve_project(args.project)), [])
         out.put(findings=found)
         out.say(f"{len(found)} finding{'' if len(found) == 1 else 's'} in the files, easiest first:" if found
                 else "Nothing in the files looks wrong. Troubleshoot's Run diagnostics also checks the robot live.")
@@ -1385,7 +1388,7 @@ def build_parser():
 
     s = sub.add_parser("diagnose", help="the troubleshooter")
     s.add_argument("symptom", nargs="?")
-    s.add_argument("--all", action="store_true", help="every problem at once: what the robot's files show (--project)")
+    s.add_argument("--all", action="store_true", help="every problem at once: what the robot's files show (needs --project)")
     s.set_defaults(fn=cmd_diagnose)
 
     s = sub.add_parser("watch", help="print problems as the monitor spots them")

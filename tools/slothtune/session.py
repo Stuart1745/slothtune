@@ -629,8 +629,9 @@ def c_diagnose(ctx):
         for _ in range(40):
             flags = mon.update(lk.live(), info["modules"], lk.environment()["active"])
             time.sleep(0.05)
-    # The same sweep as Troubleshoot's Run diagnostics: one line per piece of evidence, with the
-    # problems it shows up in and its fix, easiest first.
+    # Troubleshoot's Run diagnostics sweep, from the files and the robot's live checks (the session's
+    # own network step covers the network): one line per piece of evidence, with the problems it shows
+    # up in and its fix, easiest first.
     found = diagnose.sweep(lint, flags)
     hits = [f"{'; '.join(f['evidence'])} (tier {f['tier']})"
             + (f": shows up as {', '.join(p['title'] for p in f['problems'])}" if f["problems"] else "")

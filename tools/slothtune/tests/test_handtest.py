@@ -29,8 +29,12 @@ def run_js(body):
 
 @unittest.skipIf(shutil.which("node") is None, "Node isn't installed")
 class HandTestTest(unittest.TestCase):
-    def frames(self, kinds, script):
-        """``script``: [(t, pos[4], steer[4])]; returns the results, the last prompt and done."""
+    def frames(self, kinds, script, settle=True):
+        """``script``: [(t, pos[4], steer[4])]; returns the results, the last prompt and done. With
+        ``settle``, half a second of the first frame comes first: the test waits for still wheels."""
+        if settle:
+            t0, pos0, steer0 = script[0]
+            script = [(t0 - 1, pos0, steer0), (t0 - 0.5, pos0, steer0)] + list(script)
         body = (f"const s = HandTest.create({json.dumps(NAMES)}, {json.dumps(kinds)});\n"
                 f"for (const [t, pos, steer] of {json.dumps(script)}) HandTest.step(s, {{pos, steer}}, t);\n"
                 "console.log(JSON.stringify({results: s.results, done: s.done, at: s.at, prompt: HandTest.prompt(s),"
@@ -65,21 +69,32 @@ class HandTestTest(unittest.TestCase):
 
     def test_nothing_moving_times_out_as_a_warning_then_moves_on(self):
         z = [0, 0, 0, 0]
-        r = self.frames(["wheel"], [(0, z, z), (21, z, z), (23, z, z), (23.1, z, z)])
+        r = self.frames(["wheel"], [(0, z, z), (21, z, z), (23, z, z), (23.1, z, z), (23.6, z, z)])
         self.assertEqual(r["results"][0]["state"], "warn")
         self.assertIn("nothing moved in 20 s", r["results"][0]["text"])
         self.assertEqual(r["at"], 1, "after showing it, on to FR")
         self.assertIn("Roll FR", r["prompt"])
 
+    def test_a_wheel_still_rolling_is_not_blamed_for_the_next_corner(self):
+        # FL rolled, judged, and still rolling when FR's turn comes: the test waits for it to stop.
+        r = self.frames(["wheel"], [(0, [0, 0, 0, 0], [0] * 4), (0.1, [0.06, 0, 0, 0], [0] * 4),
+                                    (1.7, [0.12, 0, 0, 0], [0] * 4), (1.8, [0.14, 0, 0, 0], [0] * 4),
+                                    (1.9, [0.16, 0, 0, 0], [0] * 4)])
+        self.assertEqual(r["at"], 1)
+        self.assertEqual(r["prompt"], "Let go: waiting for every wheel to stop.")
+        self.assertEqual(len(r["results"]), 1, "nothing judged for FR while FL still rolls")
+
     def test_the_whole_run(self):
         z, script, t = [0.0] * 4, [], 0.0
         pos = [0.0] * 4
         for i in range(4):
-            script.append((t, pos[:], z)); t += 0.1
+            script += [(t, pos[:], z), (t + 0.5, pos[:], z)]   # still: the test takes its base
+            t += 0.6
             pos[i] += 0.06
-            script.append((t, pos[:], z)); t += 2.0
+            script.append((t, pos[:], z))                     # that corner rolled: judged
+            t += 1.6                                          # its verdict shows, then the next corner
         script.append((t, pos[:], z))
-        r = self.frames(["wheel"], script)
+        r = self.frames(["wheel"], script, settle=False)
         self.assertTrue(r["done"])
         self.assertEqual([m["state"] for m in r["marks"]], ["ok"] * 4)
         self.assertEqual(r["summary"]["state"], "ok")

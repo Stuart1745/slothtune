@@ -13,13 +13,17 @@
 
 const HandTest = (() => {
   const WHEEL_M = 0.05, STEER_DEG = 20, TIMEOUT_S = 20, SHOW_S = 1.5, STRAIGHT_DEG = 1, HALF_TURN = 170;
+  // Before each corner every wheel must be still this long: one still rolling from the last step
+  // would move first and be blamed for the next corner.
+  const CALM_S = 0.4, CALM_M = 0.002, CALM_DEG = 0.5;
   const IN_PER_M = 39.3701;
   const short = n => ({ frontleft: "FL", frontright: "FR", backleft: "BL", backright: "BR" }[n] || n);
 
   // kinds: ["wheel"], ["steer"] or both, in that order; every corner for each.
   function create(names, kinds) {
     return { names: names.slice(), kinds: kinds.slice(), steps: kinds.flatMap(k => names.map(n => ({ kind: k, name: n }))),
-      at: 0, base: null, prev: null, acc: null, t0: null, shownAt: null, results: [], done: false };
+      at: 0, base: null, prev: null, acc: null, t0: null, shownAt: null, results: [], done: false,
+      waiting: true, calmPrev: null, calmSince: null };
   }
 
   const amount = (kind, x) => kind === "wheel" ? `${signed(x * IN_PER_M, 1)} in` : `${signed(x, 0)}°`;
@@ -51,13 +55,19 @@ const HandTest = (() => {
     if (s.done) return s;
     if (s.shownAt != null) {
       if (t - s.shownAt < SHOW_S) return s;
-      s.at++; s.shownAt = null; s.base = null;
+      s.at++; s.shownAt = null; s.base = null; s.waiting = true; s.calmPrev = null;
       if (s.at >= s.steps.length) { s.done = true; return s; }
     }
     const st = s.steps[s.at], wheel = st.kind === "wheel";
     const vals = wheel ? live.pos : live.steer;
     if (!vals || vals.length !== s.names.length || vals.some(x => !Number.isFinite(x))) return s;
     if (s.base == null) {
+      if (s.calmPrev == null) { s.calmPrev = vals.slice(); s.calmSince = t; return s; }
+      const moving = vals.some((x, i) => Math.abs(wheel ? x - s.calmPrev[i] : wrap180(x - s.calmPrev[i])) > (wheel ? CALM_M : CALM_DEG));
+      s.calmPrev = vals.slice();
+      if (moving) { s.calmSince = t; return s; }
+      if (t - s.calmSince < CALM_S) return s;
+      s.waiting = false; s.calmPrev = null;
       s.base = vals.slice(); s.prev = vals.slice(); s.acc = vals.map(() => 0); s.t0 = t;
       return s;
     }
@@ -80,6 +90,7 @@ const HandTest = (() => {
     if (s.done) return null;
     const st = s.steps[s.at], T = short(st.name);
     if (s.shownAt != null) return s.results[s.results.length - 1].text;
+    if (s.waiting) return "Let go: waiting for every wheel to stop.";
     return st.kind === "wheel"
       ? `Roll ${T}: its top toward the front, one turn. Only ${T}.`
       : `Turn ${T} counter-clockwise from above, a quarter turn. Only ${T}.`;
