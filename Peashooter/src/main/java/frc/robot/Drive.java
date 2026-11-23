@@ -33,13 +33,15 @@ public class Drive extends SubsystemBase {
 
     public Drive() {
         File swerveConfigDirectory = new File(Filesystem.getDeployDirectory(), "swerve");
+        // Before createSwerveDrive: YAGSL reads the verbosity while it builds the drive and its
+        // modules, so set after, some of its telemetry (and Sloth Tune's read of it) is never set up.
+        SwerveDriveTelemetry.verbosity = TelemetryVerbosity.HIGH;
         try {
             swerveDrive = new SwerveParser(swerveConfigDirectory).createSwerveDrive(MAX_SPEED,
                 new Pose2d(new Translation2d(2, 2), new Rotation2d()));
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
-        SwerveDriveTelemetry.verbosity = TelemetryVerbosity.HIGH;
     }
         public void setupPathPlanner() {
 
