@@ -262,6 +262,24 @@ class Server(Base):
             self.assertFalse(r["ok"])
         self.assertTrue(self.c.post("/api/abort", {})["ok"])
 
+    def test_practice_autotune_runs_read_only(self):
+        # A made-up practice model drives nothing on the robot, so read-only lets it start; a robot run
+        # (and a continue of one) is still refused.
+        from slothtune import server
+        keep = server.S.autotune
+        try:
+            r = self.c.post("/api/autotune/start", {"loop": "steer", "target": "practice", "rounds": 1})
+            self.assertNotEqual(r.get("code"), "READ_ONLY", r)
+            self.assertTrue(r["ok"], r)
+            self.assertEqual(server.S.autotune.target, "practice")
+        finally:
+            self.c.post("/api/autotune/stop", {})
+            server.S.autotune = keep
+        self.assertEqual(self.c.post("/api/autotune/start", {"loop": "steer", "target": "robot"}).get("code"), "READ_ONLY")
+        self.assertTrue(server.practice_only("/api/systems/autotune/start", {"practice": True}))
+        self.assertFalse(server.practice_only("/api/systems/autotune/start", {}))
+        self.assertFalse(server.practice_only("/api/test", {"target": "practice", "practice": True}))
+
     def test_diagnostics_still_run(self):
         r = self.c.post("/api/diagnostics", {"skip_net": True})
         self.assertTrue(r["ok"])

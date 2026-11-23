@@ -57,7 +57,7 @@ const App = {
   async api(path, body) {
     // Read-only (robot code without Sloth Tune's library): what would write to the robot is refused
     // here with the reason, as the server would refuse it.
-    if (body !== undefined && this.readonly() && ROBOT_WRITES.includes(path)) {
+    if (body !== undefined && this.readonly() && ROBOT_WRITES.includes(path) && !practiceOnly(path, body)) {
       const why = this.state.readonly_why || RO_SHORT;
       this.toast(why, 8000);
       return { ok: false, code: "READ_ONLY", error: why, message: why };
@@ -383,6 +383,13 @@ const ROBOT_WRITES = ["/api/test", "/api/env", "/api/gyro/command", "/api/gains"
   "/api/motors/override", "/api/systems/gains", "/api/battery/pick", "/api/controllers/robot", "/api/newfield/sweep",
   "/api/sim", "/api/deadman", "/api/autotune/start", "/api/autotune/continue", "/api/systems/autotune/start",
   "/api/systems/autotune/continue"];
+// An auto-tune on a made-up practice model drives nothing on the robot, so read-only lets it through
+// (server.practice_only decides from the running tuner; a continue says which it is as a hint).
+function practiceOnly(path, body) {
+  if (path === "/api/autotune/start") return !!body && body.target === "practice";
+  if (path.endsWith("/autotune/start") || path.endsWith("/autotune/continue")) return !!body && !!body.practice;
+  return false;
+}
 const RO_SHORT = "Read-only: this robot code has no Sloth Tune library, so tests, gains and the deadman are off.";
 $("#mode-chip").addEventListener("click", () => { if (App.readonly()) App.toast(App.state.readonly_why || RO_SHORT, 9000); });
 document.addEventListener("click", e => {

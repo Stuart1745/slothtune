@@ -679,6 +679,18 @@ def api_autotune(_):
     return {"ok": True, "target": getattr(S.autotune, "target", "robot"), **S.autotune.to_json()}
 
 
+def practice_only(path, body):
+    """True when an auto-tune call drives only a made-up practice model on this laptop (never the
+    robot), so a read-only link lets it through: starting a practice run, or continuing one."""
+    body = body if isinstance(body, dict) else {}
+    if path == "/api/autotune/start":
+        return body.get("target") == "practice"
+    if path == "/api/systems/autotune/start":
+        return bool(body.get("practice"))
+    tuner = {"/api/autotune/continue": S.autotune, "/api/systems/autotune/continue": S.sys_autotune}.get(path)
+    return bool(tuner) and getattr(tuner, "target", "robot") == "practice"
+
+
 def api_autotune_continue(_):
     if not S.autotune or S.autotune.state != "paused":
         return {"ok": False, "error": "The auto-tuner isn't paused."}
@@ -2499,7 +2511,7 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(raw or b"{}")
             if path not in POST:
                 return self._send(404, {"ok": False, "error": "no such action"})
-            if path in standardnt.ROBOT_WRITES and standardnt.is_readonly(S.link):
+            if path in standardnt.ROBOT_WRITES and standardnt.is_readonly(S.link) and not practice_only(path, body):
                 return self._send(200, {"ok": False, "code": "READ_ONLY", "error": standardnt.READ_ONLY,
                                         "message": standardnt.READ_ONLY})
             return self._send(200, POST[path](body))

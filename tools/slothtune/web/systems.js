@@ -533,7 +533,7 @@ const Systems = (() => {
       </ol>`}
       <div class="row" style="justify-content:flex-end">
         <button class="btn" id="sat-cancel" data-tip="autotune.cancel">Cancel</button>
-        <button class="btn" id="sat-practice" data-needs-library data-tip="sys.at-practice">Try on a made-up ${positional(s) ? "elevator" : "flywheel"}</button>
+        <button class="btn" id="sat-practice" data-tip="sys.at-practice">Try on a made-up ${positional(s) ? "elevator" : "flywheel"}</button>
         <button class="btn primary" id="sat-start" data-needs-library data-tip="sys.at-start" disabled>Start</button></div>`, m => {
       const boxes = $$("[data-sat-check]", m);
       const ready = () => { $("#sat-start", m).disabled = !robot || !boxes.every(b => b.checked); };
@@ -544,10 +544,11 @@ const Systems = (() => {
         tuneMethod = b.dataset.m;
         openAutoTune(s, p, boxes.filter(x => x.checked).map(x => x.dataset.satCheck));
       });
+      // #sat-practice carries no read-only mark: a practice run drives only a made-up model here.
       const go = async body => {
         App.closeModal();
         const full = (s.plan || {}).vmax;
-        const r = await App.api("/api/systems/autotune/start", Object.assign({ system: s.name, args, mode: model ? "model" : "rounds",  // needs-library: #sat-start, #sat-practice
+        const r = await App.api("/api/systems/autotune/start", Object.assign({ system: s.name, args, mode: model ? "model" : "rounds",  // needs-library: #sat-start
           id_args: full ? { vmax: full } : {} }, body));
         if (!r.ok) { App.toast(r.error || "The auto-tuner didn't start.", 6000); return; }
         tuneState = r;
@@ -584,13 +585,13 @@ const Systems = (() => {
     el.innerHTML = `<p><b data-tip="sys.autotune">Auto-tune ${esc(r.system)}</b>${r.target === "practice" ? " (made-up mechanism)" : ""}
         · ${method} · ${STATE_WORD[r.state] || esc(r.state)}: <span class="${r.state === "paused" ? "warn-ink" : ""}">${say}</span></p>
       <span class="row">
-        ${r.state === "paused" ? `<button class="btn small primary" id="sat-continue" data-needs-library data-tip="sys.at-continue">Continue</button>` : ""}
+        ${r.state === "paused" ? `<button class="btn small primary" id="sat-continue" ${r.target !== "practice" ? "data-needs-library" : ""} data-tip="sys.at-continue">Continue</button>` : ""}
         ${live ? `<button class="btn small" id="sat-stop" data-tip="sys.at-stop">Stop</button>` : ""}
         ${!live && changed.length && r.target !== "practice" ? `<button class="btn small primary" id="sat-save" data-tip="sys.at-save">Save gains…</button>` : ""}
         ${!live ? `<button class="btn small" id="sat-close" data-tip="sys.at-close">Close</button>` : ""}</span>`;
     const more = $("#sys-at-more", root);
     const c = $("#sat-continue", el), st = $("#sat-stop", el), cl = $("#sat-close", el);
-    if (c) c.onclick = async () => { await App.api("/api/systems/autotune/continue", {}); pollTune(); };  // needs-library: #sat-continue
+    if (c) c.onclick = async () => { await App.api("/api/systems/autotune/continue", { practice: r.target === "practice" }); pollTune(); };  // needs-library: #sat-continue
     if (st) st.onclick = () => App.api("/api/systems/autotune/stop", {});
     if (cl) cl.onclick = () => { tuneState = null; el.hidden = true; el.innerHTML = ""; if (more) { more.hidden = true; more.innerHTML = ""; } };
     return more;
