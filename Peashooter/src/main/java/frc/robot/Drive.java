@@ -97,10 +97,13 @@ public class Drive extends SubsystemBase {
         return this.run(() -> {
             SmartDashboard.putNumber("x", translationX.getAsDouble());
             SmartDashboard.putNumber("y", translationY.getAsDouble());
+            // Field-relative is from the blue wall: forward is toward the red wall. A red driver
+            // stands at the red wall, so their forward is the other way.
+            double flip = fieldR && isRed() ? -1 : 1;
             swerveDrive.drive(
                 new Translation2d(
-                    translationX.getAsDouble()*swerveDrive.getMaximumChassisVelocity(),
-                    translationY.getAsDouble()*swerveDrive.getMaximumChassisVelocity()
+                    flip*translationX.getAsDouble()*swerveDrive.getMaximumChassisVelocity(),
+                    flip*translationY.getAsDouble()*swerveDrive.getMaximumChassisVelocity()
                 ),
                 rotation.getAsDouble()*3,
                 fieldR,
@@ -112,8 +115,18 @@ public class Drive extends SubsystemBase {
     public Command toggleFieldRelative() {
         return this.runOnce(() -> fieldR = !fieldR);
     }
+    /** Zeroes the heading with the robot facing away from the driver: 0 degrees for blue, 180 for red. */
     public Command resetPosition() {
-        return this.runOnce(() -> swerveDrive.zeroGyro());
+        return this.runOnce(() -> {
+            swerveDrive.zeroGyro();
+            if (isRed()) {
+                swerveDrive.resetOdometry(new Pose2d(swerveDrive.getPose().getTranslation(), Rotation2d.k180deg));
+            }
+        });
+    }
+
+    private static boolean isRed() {
+        return DriverStation.getAlliance().map(a -> a == DriverStation.Alliance.Red).orElse(false);
     }
 
     /** The YAGSL drive, for the swerve tuning tools. */
