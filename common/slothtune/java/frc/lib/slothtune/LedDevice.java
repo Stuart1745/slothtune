@@ -79,13 +79,15 @@ public interface LedDevice {
   /**
    * A REV PDH's switchable channel, powering a 12 V strip: on or off, and the PDH says which it is.
    * Only a REV PDH has one: anything else is refused (SlothTune.led says why and shows nothing). The
-   * simulator reports every power distribution module as the other type, so there it is taken as asked.
+   * simulator reports every power distribution module as the other type, so there it is taken as asked;
+   * it doesn't model the switch either, so there the switch says it isn't read.
    */
   static LedDevice pdhSwitch(PowerDistribution pdh) {
     if (RobotBase.isReal() && pdh.getType() != PowerDistribution.ModuleType.kRev) {
       throw new IllegalArgumentException("it is not a REV PDH: only a REV PDH has a switchable channel");
     }
-    return new Switch(pdh::getSwitchableChannel, pdh::setSwitchableChannel, "CAN " + pdh.getModule());
+    return new Switch(pdh::getSwitchableChannel, pdh::setSwitchableChannel, "CAN " + pdh.getModule(),
+        RobotBase.isReal());
   }
 
   /**
@@ -317,18 +319,29 @@ public interface LedDevice {
    * the code last asked for and what it reports back. The switch takes at most about ten changes a
    * second, so a try sets it once when it starts and once when it hands back; the team's code that
    * sets it every loop wins over a try (the dashboard then shows it reporting the team's state).
+   * WPILib's simulator ignores the switch and always reads it off (its HAL's sim
+   * PowerDistribution.cpp), so there a switch is built unreadable and says {@link #NOT_READ}.
    */
   final class Switch implements LedDevice {
+    /** The code and the state of a switch that can't be read: in the simulator. */
+    public static final String NOT_READ = "unread";
     private final BooleanSupplier get;
     private final Consumer<Boolean> set;
     private final String where;
+    private final boolean readable;
     private boolean team;
     private Boolean ours;
 
     public Switch(BooleanSupplier get, Consumer<Boolean> set, String where) {
+      this(get, set, where, true);
+    }
+
+    /** {@code readable} false: the switch can't be read back (the simulator), so it never claims on or off. */
+    public Switch(BooleanSupplier get, Consumer<Boolean> set, String where, boolean readable) {
       this.get = get;
       this.set = set;
       this.where = where;
+      this.readable = readable;
     }
 
     @Override
@@ -347,6 +360,9 @@ public interface LedDevice {
 
     @Override
     public String code() {
+      if (!readable) {
+        return NOT_READ;
+      }
       if (ours == null) {
         team = get.getAsBoolean();
       }
@@ -360,7 +376,7 @@ public interface LedDevice {
 
     @Override
     public String reported() {
-      return "ok|" + word(get.getAsBoolean());
+      return readable ? "ok|" + word(get.getAsBoolean()) : "ok|not read: the simulator doesn't model the switch";
     }
 
     @Override
@@ -372,7 +388,7 @@ public interface LedDevice {
     @Override
     public void showTry(String pattern, double t) {
       boolean want = pattern.trim().equalsIgnoreCase("on");
-      if (ours == null) {
+      if (ours == null && readable) {
         team = get.getAsBoolean();
       }
       if (ours == null || ours != want) {
@@ -383,7 +399,8 @@ public interface LedDevice {
 
     @Override
     public void handBack() {
-      if (ours != null && ours != team) {
+      // An unreadable switch's own state isn't known, so there is nothing to put back.
+      if (readable && ours != null && ours != team) {
         set.accept(team);
       }
       ours = null;

@@ -166,6 +166,25 @@ class LedBoardTest {
   }
 
   @Test
+  void aSwitchTheSimulatorCantReadNeverClaimsOnOrOff() {
+    // WPILib's simulator ignores the switch and always reads it off, whatever the code set.
+    List<Boolean> sent = new ArrayList<>();
+    board.add("Underglow", new LedDevice.Switch(() -> false, sent::add, "CAN 1", false));
+    board.periodic(0, false, false, false);
+    assertEquals(LedDevice.Switch.NOT_READ, strings(SlothTuneTopics.LEDS_CODE, 0));
+    assertEquals(LedDevice.Switch.NOT_READ, strings(SlothTuneTopics.LEDS_SHOWN, 0));
+    assertTrue(strings(SlothTuneTopics.LEDS_REPORTED, 0).startsWith("ok|not read"));
+
+    assertTrue(tryIt("Underglow", "on", 2, BOOT, 0.2, false).contains("Underglow shows on"));
+    board.periodic(0.4, false, false, false);
+    assertEquals("on", strings(SlothTuneTopics.LEDS_SHOWN, 0), "what the try sent");
+    board.periodic(2.3, false, false, false);   // the try is over
+    board.periodic(2.5, false, false, false);
+    assertEquals(List.of(true), sent, "its own state isn't known, so the hand-back sets nothing");
+    assertEquals(LedDevice.Switch.NOT_READ, strings(SlothTuneTopics.LEDS_SHOWN, 0));
+  }
+
+  @Test
   void aLimelightTryRestoresTheTeamsModeAndItsHeartbeatSaysIfItAnswers() {
     double[] mode = {1};
     double[] beat = {Double.NaN};

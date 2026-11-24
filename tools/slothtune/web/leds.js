@@ -44,6 +44,8 @@ const Leds = (() => {
       return { draw: cells(s.colors || []), words: `${lit} of ${(s.colors || []).length} lit`, value: "" };
     }
     if (style === "switch") {
+      // "unread": WPILib's simulator doesn't model the PDH's switch, so it can't say on or off.
+      if (s.text === "unread") return { draw: "", words: "Not read in the simulator", value: "" };
       const on = s.text === "on";
       return { draw: `<div class="led-strip ${on ? "led-on" : "led-off"}" role="img" aria-label="${on ? "On" : "Off"}"></div>`,
         words: s.text ? (on ? "On" : "Off") : "Not read yet", value: "" };

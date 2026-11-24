@@ -13,7 +13,8 @@ Two kinds come from the robot library (common/slothtune/java/.../LedDevice.java)
   sent as ``rrggbb`` an LED (at most 120, sampled evenly from a longer strip).
 * ``PDH``: a REV PDH's switchable channel powering a 12 V strip, ``on`` or ``off`` (12 V, up to 15 A,
   about ten changes a second at most: docs.revrobotics.com/ion-control/pdh/specs). The PDH says
-  which it is, so this one reports back.
+  which it is, so this one reports back. In the simulator it is ``unread``: WPILib's simulator
+  doesn't model the switch and always reads it off.
 * ``LIMELIGHT``: a Limelight camera's LEDs, its ``ledMode``: ``pipeline`` (0, the pipeline's own
   setting), ``off`` (1), ``blink`` (2), ``on`` (3) (docs.limelightvision.io, Complete NetworkTables
   API). Its heartbeat says whether the camera is answering. The LL3G, LL3A and LL4 have no

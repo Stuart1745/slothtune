@@ -130,6 +130,18 @@ class StripAndPageTest(unittest.TestCase):
         for kind in leds.STYLE:
             self.assertIn(f'"{kind}"', device + read(REPO, "docs", "LEDS.md"), kind)
 
+    def test_a_switch_the_simulator_cant_read_is_drawn_as_such(self):
+        # WPILib's simulator ignores a PDH's switch and always reads it off: the robot sends "unread"
+        # there, and the page says so instead of drawing it off.
+        self.assertIn('NOT_READ = "unread"', read(JAVA, "LedDevice.java"))
+        page = read(REPO, "tools", "slothtune", "web", "leds.js")
+        self.assertIn('s.text === "unread"', page)
+        self.assertIn("Not read in the simulator", page)
+        out = leds.describe([{"name": "Under-glow", "kind": "PDH", "info": "CAN 1", "code": "unread",
+                              "shown": "unread", "reported": "ok|not read: the simulator doesn't model the switch"}])
+        self.assertEqual(out[0]["code"], {"text": "unread"})
+        self.assertTrue(out[0]["reported"]["ok"])
+
     def test_connectorx_adapter_uses_lumyns_names(self):
         # The adapter in docs/LEDS.md was compiled against LumynLabs-java 2026.1.2 and 2026.2.0. These
         # are the names javap printed from those jars; the lower-case guesses it once used don't exist.
