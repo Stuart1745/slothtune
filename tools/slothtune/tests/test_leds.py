@@ -102,7 +102,7 @@ class StripAndPageTest(unittest.TestCase):
 
     def test_describe_the_kinds_that_report_back(self):
         out = leds.describe([
-            {"name": "Glow", "kind": "PDH", "info": "PDH CAN 1, switchable channel", "code": "on", "shown": "off",
+            {"name": "Glow", "kind": "PDH", "info": "CAN 1", "code": "on", "shown": "off",
              "reported": "ok|off", "try_left": 2},
             {"name": "Camera", "kind": "LIMELIGHT", "info": "NetworkTables limelight", "code": "off", "shown": "off",
              "reported": "bad|no answer: its heartbeat stopped", "try_left": 0},

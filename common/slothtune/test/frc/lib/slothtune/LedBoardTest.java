@@ -141,10 +141,10 @@ class LedBoardTest {
   void aPdhSwitchReportsBackAndATrySetsItOnceEachWay() {
     boolean[] on = {false};
     List<Boolean> sent = new ArrayList<>();
-    board.add("Underglow", new LedDevice.Switch(() -> on[0], v -> { on[0] = v; sent.add(v); }, "PDH CAN 1"));
+    board.add("Underglow", new LedDevice.Switch(() -> on[0], v -> { on[0] = v; sent.add(v); }, "CAN 1"));
     board.periodic(0, false, false, false);
     assertEquals("PDH", strings(SlothTuneTopics.LEDS_KINDS, 0));
-    assertEquals("PDH CAN 1", strings(SlothTuneTopics.LEDS_INFO, 0));
+    assertEquals("CAN 1", strings(SlothTuneTopics.LEDS_INFO, 0));
     assertEquals("off", strings(SlothTuneTopics.LEDS_CODE, 0));
     assertEquals("ok|off", strings(SlothTuneTopics.LEDS_REPORTED, 0));
 

@@ -85,7 +85,7 @@ public interface LedDevice {
     if (RobotBase.isReal() && pdh.getType() != PowerDistribution.ModuleType.kRev) {
       throw new IllegalArgumentException("it is not a REV PDH: only a REV PDH has a switchable channel");
     }
-    return new Switch(pdh::getSwitchableChannel, pdh::setSwitchableChannel, "PDH CAN " + pdh.getModule());
+    return new Switch(pdh::getSwitchableChannel, pdh::setSwitchableChannel, "CAN " + pdh.getModule());
   }
 
   /**
