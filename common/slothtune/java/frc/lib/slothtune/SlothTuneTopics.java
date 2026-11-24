@@ -371,7 +371,7 @@ public final class SlothTuneTopics {
   /** Every registered LED device, in order; the arrays below follow it. */
   public static final String LEDS = ROOT + "/Leds/";
   public static final String LEDS_NAMES = LEDS + "Names";
-  /** Each one's kind ({@link LedDevice#kind}): {@code BLINKIN} or {@code STRIP}. */
+  /** Each one's kind ({@link LedDevice#kind}): {@code BLINKIN}, {@code STRIP}, {@code PDH}, {@code LIMELIGHT}, ... */
   public static final String LEDS_KINDS = LEDS + "Kinds";
   /** One line about each, e.g. {@code PWM 9} or {@code 60 LEDs}. */
   public static final String LEDS_INFO = LEDS + "Info";
@@ -382,6 +382,11 @@ public final class SlothTuneTopics {
   public static final String LEDS_CODE = LEDS + "Code";
   /** What each is sent now: the code's, or the dashboard's try while one runs. */
   public static final String LEDS_SHOWN = LEDS + "Shown";
+  /**
+   * What each says back about itself ({@link LedDevice#reported}): {@code ok|words} or
+   * {@code bad|words}, empty for a kind that can't (a Blinkin, a strip).
+   */
+  public static final String LEDS_REPORTED = LEDS + "Reported";
   /** Seconds left of each one's try; 0 when the team's code has it. */
   public static final String LEDS_TRY_LEFT = LEDS + "TryLeft";
   /** Bumped to try a pattern; ignored unless {@link #LEDS_TRY_BOOT_ID} matches. */
