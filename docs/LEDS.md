@@ -59,50 +59,74 @@ tune.led("Camera", LedDevice.limelight("limelight"));   // the camera's NetworkT
 ## Lumyn Labs ConnectorX (adapter)
 
 Sloth Tune's library doesn't depend on Lumyn's vendor library, so every robot builds without it. A
-team with a ConnectorX copies this adapter into its own code. The adapter wraps the ConnectorX's
-LED zone as a strip, which gives it the Live drawing and the strip's tries (color, rainbow, walk,
-off). It also reports whether the board is connected, through `LedDevice.reporting(...)`.
+team with a ConnectorX installs Lumyn's vendordep and copies this adapter into its own code. The
+adapter drives one of the ConnectorX's LED zones as a strip, which gives it the Live drawing and
+the strip's tries (color, rainbow, walk, off). It also reports whether the board is connected,
+through `LedDevice.reporting(...)`.
 
-> **Check the Lumyn names against Lumyn's docs before you use this.** The class and method names
-> below (`ConnectorX`, `connect`, `USBPort.kUSB1`, `isConnected`, a zone's `DirectLED` taking a WPILib
-> buffer) follow
-> [Getting Started with WPILib](https://docs.lumynlabs.com/programming-guide/getting-started-wpilib.html),
-> [Connecting to devices](https://docs.lumynlabs.com/programming-guide/connecting-to-devices.html) and
-> [DirectLED](https://docs.lumynlabs.com/programming-guide/directled.html). Sloth Tune's authors
-> could not check their exact spelling or capitalization in Java, so they are **not verified**.
-> Sloth Tune's own part (`LedDevice.Strip`, `LedDevice.reporting`, `ok|`/`bad|`) is tested.
+**Checked against Lumyn's library:** this adapter compiles, with every javac warning on, against
+`LumynLabs-java` 2026.1.2 and 2026.2.0 (Lumyn's 2026 releases) and Sloth Tune's library on WPILib
+2026.2.1. The names come from those jars: `Connect` and `IsConnected` start with a capital letter,
+and a zone comes from `cx.leds.createDirectLED(zone, count)`. It has not run on a real ConnectorX
+yet.
 
-What Lumyn's docs say, as far as they could be read:
+What Lumyn's docs say
+([Getting Started with WPILib](https://docs.lumynlabs.com/programming-guide/getting-started-wpilib.html),
+[Connecting to devices](https://docs.lumynlabs.com/programming-guide/connecting-to-devices.html),
+[DirectLED](https://docs.lumynlabs.com/programming-guide/directled.html)):
 
-- **Connecting:** the connect call returns at once and connects in the background.
+- **Connecting:** `Connect` returns at once and connects in the background. It returns whether it
+  connected; the adapter ignores that and reports `IsConnected()` on the panel instead.
 - **On SystemCore:** UART doesn't connect yet; use USB.
-- **Zones:** each one comes from Lumyn Studio.
+- **Zones:** each one is named in Lumyn Studio, and the name and LED count here must match it.
 - **Errors:** connection and error events also appear as WPILib alerts.
+- **A ConnectorX Animate:** it has the same `leds.createDirectLED`. Change `ConnectorX` to
+  `ConnectorXAnimate` (the import and the field); that version compiles against both releases too.
 
 ```java
+import com.lumynlabs.connection.usb.USBPort;
+import com.lumynlabs.devices.ConnectorX;
+import com.lumynlabs.domain.led.DirectLED;
 import edu.wpi.first.wpilibj.AddressableLEDBuffer;
 import frc.lib.slothtune.LedDevice;
 import frc.lib.slothtune.SlothTune;
-// import the Lumyn vendordep's classes here (see Lumyn's docs for the exact package)
 
+/** One LED zone of a Lumyn Labs ConnectorX, driven like a strip and shown on Sloth Tune's Live tab. */
 public final class ConnectorXLeds {
-  /** Registers a ConnectorX zone of {@code count} LEDs; the code fills {@code buffer()} as it would a strip. */
-  public static AddressableLEDBuffer register(SlothTune tune, String name, int count) {
-    var cx = new ConnectorX();                     // UNVERIFIED name
-    cx.connect(USBPort.kUSB1);                     // UNVERIFIED: returns at once, connects in the background
-    var zone = cx.directLed("main", count);        // UNVERIFIED: the zone id from Lumyn Studio
-    var buffer = new AddressableLEDBuffer(count);
-    LedDevice strip = new LedDevice.Strip(buffer, zone::update);   // UNVERIFIED: sends a buffer
-    tune.led(name, LedDevice.reporting(strip, "CONNECTORX", "USB 1, zone main",
-        () -> cx.isConnected() ? "ok|connected" : "bad|not connected"));   // UNVERIFIED: isConnected
+  private final ConnectorX cx = new ConnectorX();
+  private final DirectLED zone;
+  private final AddressableLEDBuffer buffer;
+
+  /** {@code zoneId} is the zone's name in Lumyn Studio; {@code count} is its number of LEDs. */
+  public ConnectorXLeds(String zoneId, int count) {
+    cx.Connect(USBPort.kUSB1);
+    zone = cx.leds.createDirectLED(zoneId, count);
+    buffer = new AddressableLEDBuffer(count);
+  }
+
+  /** The colors to show: fill it, for example with {@code LEDPattern.applyTo(buffer())}, then {@link #send()}. */
+  public AddressableLEDBuffer buffer() {
     return buffer;
+  }
+
+  /** Sends the buffer to the ConnectorX. Call it every loop, after filling the buffer. */
+  public void send() {
+    zone.update(buffer);
+  }
+
+  /** Shows the zone on the Live tab, which can try a color, rainbow, walk or off on it. */
+  public void tuneWith(SlothTune tune, String name) {
+    LedDevice strip = new LedDevice.Strip(buffer, zone::update);
+    tune.led(name, LedDevice.reporting(strip, "CONNECTORX", "USB 1, zone " + zone.getZoneId(),
+        () -> cx.IsConnected() ? "ok|connected" : "bad|not connected"));
   }
 }
 ```
 
-The team's code then fills the buffer, for example with `LEDPattern.applyTo(buffer)`. It sends the
-buffer the way Lumyn's DirectLED does. A report that throws shows as `bad|` on the panel instead of
-stopping the robot code.
+The team's code fills `buffer()` and calls `send()` every loop, as it would `setData` on a WPILib
+strip. A try draws in a buffer of its own and sends it after the team's code each loop, so the try
+shows until it hands back. A report that throws shows as `bad|` on the panel instead of stopping
+the robot code.
 
 ## Another kind
 

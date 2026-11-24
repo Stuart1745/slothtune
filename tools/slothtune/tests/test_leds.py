@@ -130,6 +130,19 @@ class StripAndPageTest(unittest.TestCase):
         for kind in leds.STYLE:
             self.assertIn(f'"{kind}"', device + read(REPO, "docs", "LEDS.md"), kind)
 
+    def test_connectorx_adapter_uses_lumyns_names(self):
+        # The adapter in docs/LEDS.md was compiled against LumynLabs-java 2026.1.2 and 2026.2.0. These
+        # are the names javap printed from those jars; the lower-case guesses it once used don't exist.
+        doc = read(REPO, "docs", "LEDS.md")
+        block = re.search(r"## Lumyn Labs ConnectorX \(adapter\).*?```java\n(.*?)```", doc, re.S).group(1)
+        for name in ("import com.lumynlabs.connection.usb.USBPort;", "import com.lumynlabs.devices.ConnectorX;",
+                     "import com.lumynlabs.domain.led.DirectLED;", "cx.Connect(USBPort.kUSB1)",
+                     "cx.leds.createDirectLED(zoneId, count)", "zone.update(buffer)", "zone::update",
+                     "zone.getZoneId()", "cx.IsConnected()"):
+            self.assertIn(name, block)
+        for guess in ("cx.connect(", "isConnected(", "directLed(", "UNVERIFIED"):
+            self.assertNotIn(guess, block)
+
     def test_the_reported_topic_is_the_robots(self):
         topics = read(JAVA, "SlothTuneTopics.java")
         self.assertIn('LEDS_REPORTED = LEDS + "Reported"', topics)
