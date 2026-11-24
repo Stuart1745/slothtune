@@ -1,28 +1,52 @@
 package frc.lib.slothtune;
 
+import edu.wpi.first.networktables.NetworkTable;
+import edu.wpi.first.networktables.NetworkTableInstance;
 import edu.wpi.first.wpilibj.AddressableLED;
 import edu.wpi.first.wpilibj.AddressableLEDBuffer;
+import edu.wpi.first.wpilibj.PowerDistribution;
+import edu.wpi.first.wpilibj.RobotBase;
+import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.motorcontrol.PWMMotorController;
 import java.util.Locale;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
 import java.util.function.DoubleSupplier;
+import java.util.function.Supplier;
 
 /**
  * An LED controller the dashboard shows and can try a pattern on: register one with
  * {@code SlothTune.led(...)}. Each kind says what the team's code asks it to show, in its own words,
  * and can show a try from the dashboard for a few seconds and then hand back.
  *
- * <p>Two kinds come with the library: a REV Blinkin LED Driver (REV-11-1105) on a PWM port, and an
- * addressable strip driven by WPILib's {@link AddressableLED}. Another kind implements this
- * interface, names its own {@link #kind}, and the laptop learns to draw it.
+ * <p>The kinds that come with the library: a REV Blinkin LED Driver (REV-11-1105) on a PWM port; an
+ * addressable strip driven by WPILib's {@link AddressableLED}; a REV PDH's switchable channel
+ * powering a 12 V strip ({@link Switch}); and a Limelight camera's LEDs ({@link Limelight}). Another
+ * kind implements this interface, names its own {@link #kind}, and the laptop learns to draw it;
+ * {@link #reporting} adds what a controller says back about itself (the Lumyn ConnectorX adapter in
+ * docs/LEDS.md uses it) without the library needing that controller's vendor library.
  *
  * <p>The dashboard shows what the code asked for. A Blinkin can't say what it shows: it has no way
- * back to the robot. A strip shows the colors its buffer holds once the code calls setData.
+ * back to the robot. A strip shows the colors its buffer holds once the code calls setData. A kind
+ * that can say something back (a PDH's switch, a camera answering, a controller connected) says it
+ * in {@link #reported}, which the dashboard shows apart from what the code asks for.
  */
 public interface LedDevice {
-  /** What it is, for the laptop to draw: {@code BLINKIN} or {@code STRIP}, or a new kind's own word. */
+  /**
+   * What it is, for the laptop to draw: {@code BLINKIN}, {@code STRIP}, {@code PDH},
+   * {@code LIMELIGHT}, {@code CONNECTORX}, or a new kind's own word.
+   */
   String kind();
+
+  /**
+   * What the device itself says back, as {@code ok|words} or {@code bad|words} ({@code ok|on},
+   * {@code bad|not connected}), or empty for a kind that can't say anything back (a Blinkin, a
+   * strip): SlothTuneTopics.LEDS_REPORTED.
+   */
+  default String reported() {
+    return "";
+  }
 
   /** One line about it, e.g. {@code PWM 9} or {@code 60 LEDs}. */
   String info();
@@ -50,6 +74,39 @@ public interface LedDevice {
   /** An addressable strip: the AddressableLED and the buffer the team's code fills and sends. */
   static LedDevice strip(AddressableLED led, AddressableLEDBuffer buffer) {
     return new Strip(buffer, led::setData);
+  }
+
+  /**
+   * A REV PDH's switchable channel, powering a 12 V strip: on or off, and the PDH says which it is.
+   * Only a REV PDH has one: anything else is refused (SlothTune.led says why and shows nothing). The
+   * simulator reports every power distribution module as the other type, so there it is taken as asked.
+   */
+  static LedDevice pdhSwitch(PowerDistribution pdh) {
+    if (RobotBase.isReal() && pdh.getType() != PowerDistribution.ModuleType.kRev) {
+      throw new IllegalArgumentException("it is not a REV PDH: only a REV PDH has a switchable channel");
+    }
+    return new Switch(pdh::getSwitchableChannel, pdh::setSwitchableChannel, "PDH CAN " + pdh.getModule());
+  }
+
+  /**
+   * A Limelight camera's LEDs, by its NetworkTables name ({@code "limelight"} unless it was renamed):
+   * the team's code sets its {@code ledMode}, and the camera's heartbeat says whether it is answering.
+   */
+  static LedDevice limelight(String table) {
+    NetworkTable t = NetworkTableInstance.getDefault().getTable(table);
+    var mode = t.getEntry("ledMode");
+    var hb = t.getEntry("hb");
+    return new Limelight(() -> mode.getDouble(Double.NaN), mode::setDouble,
+        () -> hb.getDouble(Double.NaN), Timer::getFPGATimestamp, table);
+  }
+
+  /**
+   * Another kind that says something back about itself: {@code inner} does the showing and trying
+   * (a {@link Strip} on the controller's own buffer, say), {@code report} says {@code ok|words} or
+   * {@code bad|words} each time the dashboard is sent its state (ten times a second).
+   */
+  static LedDevice reporting(LedDevice inner, String kind, String info, Supplier<String> report) {
+    return new Reporting(inner, kind, info, report);
   }
 
   /**
@@ -251,6 +308,256 @@ public interface LedDevice {
         send.accept(team);
       }
       trying = false;
+    }
+  }
+
+  /**
+   * A REV PDH's switchable channel (12 V, up to 15 A; REV's PDH specs, docs.revrobotics.com/ion-control/pdh/specs),
+   * powering a 12 V strip: {@code on} or {@code off}. The PDH says which it is, so that is both what
+   * the code last asked for and what it reports back. The switch takes at most about ten changes a
+   * second, so a try sets it once when it starts and once when it hands back; the team's code that
+   * sets it every loop wins over a try (the dashboard then shows it reporting the team's state).
+   */
+  final class Switch implements LedDevice {
+    private final BooleanSupplier get;
+    private final Consumer<Boolean> set;
+    private final String where;
+    private boolean team;
+    private Boolean ours;
+
+    public Switch(BooleanSupplier get, Consumer<Boolean> set, String where) {
+      this.get = get;
+      this.set = set;
+      this.where = where;
+    }
+
+    @Override
+    public String kind() {
+      return "PDH";
+    }
+
+    @Override
+    public String info() {
+      return where;
+    }
+
+    static String word(boolean on) {
+      return on ? "on" : "off";
+    }
+
+    @Override
+    public String code() {
+      if (ours == null) {
+        team = get.getAsBoolean();
+      }
+      return word(team);
+    }
+
+    @Override
+    public String shown() {
+      return ours != null ? word(ours) : code();
+    }
+
+    @Override
+    public String reported() {
+      return "ok|" + word(get.getAsBoolean());
+    }
+
+    @Override
+    public String refuse(String pattern) {
+      String p = pattern == null ? "" : pattern.trim().toLowerCase(Locale.ROOT);
+      return p.equals("on") || p.equals("off") ? null : "A switchable channel's try is on or off.";
+    }
+
+    @Override
+    public void showTry(String pattern, double t) {
+      boolean want = pattern.trim().equalsIgnoreCase("on");
+      if (ours == null) {
+        team = get.getAsBoolean();
+      }
+      if (ours == null || ours != want) {
+        ours = want;
+        set.accept(want);
+      }
+    }
+
+    @Override
+    public void handBack() {
+      if (ours != null && ours != team) {
+        set.accept(team);
+      }
+      ours = null;
+    }
+  }
+
+  /**
+   * A Limelight camera's LEDs: its {@code ledMode} on NetworkTables, 0 the pipeline's own setting, 1
+   * off, 2 blinking, 3 on (Limelight's NetworkTables API, docs.limelightvision.io, Complete
+   * NetworkTables API). The camera can't say what its LEDs show; its heartbeat ({@code hb}, one more
+   * every frame) says whether it is answering at all. The LL3G, LL3A and LL4 have no illumination LEDs.
+   */
+  final class Limelight implements LedDevice {
+    /** ledMode's values, in order. */
+    static final String[] WORDS = {"pipeline", "off", "blink", "on"};
+    /** The heartbeat must change within this long, seconds, for the camera to count as answering. */
+    static final double ANSWER_S = 1.0;
+    private final DoubleSupplier get;
+    private final DoubleConsumer set;
+    private final DoubleSupplier heartbeat;
+    private final DoubleSupplier clock;
+    private final String table;
+    private double team = Double.NaN;
+    private double ours = Double.NaN;
+    private boolean trying;
+    private double lastBeat = Double.NaN;
+    private double lastBeatAt = Double.NEGATIVE_INFINITY;
+
+    public Limelight(DoubleSupplier get, DoubleConsumer set, DoubleSupplier heartbeat, DoubleSupplier clock, String table) {
+      this.get = get;
+      this.set = set;
+      this.heartbeat = heartbeat;
+      this.clock = clock;
+      this.table = table;
+    }
+
+    @Override
+    public String kind() {
+      return "LIMELIGHT";
+    }
+
+    @Override
+    public String info() {
+      return "NetworkTables " + table;
+    }
+
+    static String word(double v) {
+      long i = Double.isFinite(v) ? Math.round(v) : -1;
+      return i >= 0 && i < WORDS.length ? WORDS[(int) i] : "";
+    }
+
+    static double mode(String pattern) {
+      String p = pattern == null ? "" : pattern.trim().toLowerCase(Locale.ROOT);
+      for (int i = 0; i < WORDS.length; i++) {
+        if (WORDS[i].equals(p)) {
+          return i;
+        }
+      }
+      return Double.NaN;
+    }
+
+    @Override
+    public String code() {
+      if (!trying) {
+        team = get.getAsDouble();
+      }
+      return word(team);
+    }
+
+    @Override
+    public String shown() {
+      return trying ? word(ours) : code();
+    }
+
+    @Override
+    public String reported() {
+      double beat = heartbeat.getAsDouble();
+      double now = clock.getAsDouble();
+      if (Double.isNaN(beat)) {
+        return "bad|no answer: nothing on " + table + "/hb";
+      }
+      if (Double.compare(beat, lastBeat) != 0) {
+        lastBeat = beat;
+        lastBeatAt = now;
+      }
+      return now - lastBeatAt <= ANSWER_S ? "ok|camera answering" : "bad|no answer: its heartbeat stopped";
+    }
+
+    @Override
+    public String refuse(String pattern) {
+      return Double.isNaN(mode(pattern)) ? "A Limelight's try is pipeline, off, blink or on." : null;
+    }
+
+    @Override
+    public void showTry(String pattern, double t) {
+      double v = get.getAsDouble();
+      if (!trying) {
+        team = v;
+      } else if (Double.compare(v, ours) != 0) {
+        team = v;   // the team's code set a new mode this loop: hand back to that one
+      }
+      trying = true;
+      ours = mode(pattern);
+      set.accept(ours);
+    }
+
+    @Override
+    public void handBack() {
+      if (trying) {
+        // A team that never set one leaves the camera on its pipeline's own setting (0).
+        set.accept(Double.isFinite(team) ? team : 0);
+      }
+      trying = false;
+      ours = Double.NaN;
+    }
+  }
+
+  /** Another kind with a report of its own: {@link #reporting}. */
+  final class Reporting implements LedDevice {
+    private final LedDevice inner;
+    private final String kind;
+    private final String info;
+    private final Supplier<String> report;
+
+    public Reporting(LedDevice inner, String kind, String info, Supplier<String> report) {
+      this.inner = inner;
+      this.kind = kind;
+      this.info = info;
+      this.report = report;
+    }
+
+    @Override
+    public String kind() {
+      return kind;
+    }
+
+    @Override
+    public String info() {
+      return info;
+    }
+
+    @Override
+    public String code() {
+      return inner.code();
+    }
+
+    @Override
+    public String shown() {
+      return inner.shown();
+    }
+
+    @Override
+    public String reported() {
+      try {
+        String r = report.get();
+        return r == null ? "" : r;
+      } catch (RuntimeException e) {
+        return "bad|its report raised " + e.getClass().getSimpleName();
+      }
+    }
+
+    @Override
+    public String refuse(String pattern) {
+      return inner.refuse(pattern);
+    }
+
+    @Override
+    public void showTry(String pattern, double t) {
+      inner.showTry(pattern, t);
+    }
+
+    @Override
+    public void handBack() {
+      inner.handBack();
     }
   }
 }

@@ -1580,11 +1580,12 @@ SYMPTOMS = [
     {
         "id": "leds_dark",
         "title": "The LEDs are dark, stuck, or show the wrong thing",
-        "looks_like": "A Blinkin or an LED strip stays dark, shows its own pattern whatever the code "
-                      "asks, lights only part of the strip, or shows the wrong colors.",
+        "looks_like": "A Blinkin, an LED strip, a strip on the PDH's switchable channel, a Limelight's "
+                      "LEDs or a ConnectorX stays dark, shows its own pattern whatever the code asks, "
+                      "lights only part of the strip, or shows the wrong colors.",
         "note": "Only LED controllers the robot code registers with Sloth Tune (tune.led) show on the "
                 "Live tab. Black team and Peashooter have none in their code yet; Examples has a "
-                "Blinkin and a strip.",
+                "Blinkin, a strip and a strip on the PDH's switchable channel.",
         "checks": [
             check("Does the LED controller have power: a Blinkin's Status light on, and its 12V or 5V "
                   "light showing the kind of strip you have?",
@@ -1606,6 +1607,24 @@ SYMPTOMS = [
                   "tune.led(\"Name\", blinkin) or tune.led(\"Name\", strip, buffer).",
                   {"type": "tab", "tab": "live", "why": "it shows what the code asks each LED controller for"},
                   tier=1, short="Live shows what the code asks"),
+            check("Where the Live tab shows what a device reports back, is it good: a PDH switch "
+                  "reporting on, a Limelight answering, a ConnectorX connected?",
+                  "Live tab, LEDs: the \"It reports\" line under each device that can say something "
+                  "back (a Blinkin and a strip can't).", LAPTOP,
+                  "The device says what is wrong: a PDH switch off, a camera that doesn't answer, a "
+                  "ConnectorX not connected.",
+                  "A switch off: the code never turns it on, or turns it off; Try a pattern, On, to "
+                  "check the strip. No answer from the camera: its power and Ethernet, and the name "
+                  "the code gives it. Not connected: the checks for its cable below.",
+                  {"type": "tab", "tab": "live", "why": "it shows what each LED device reports back"},
+                  tier=1, short="Devices report back fine"),
+            check("Does your Limelight have illumination LEDs at all?",
+                  "Look at the camera's face: the Limelight 1, 2 and 3 have a ring of green LEDs. The "
+                  "Limelight 3G, 3A and 4 have none (Limelight's hardware comparison).", DISABLED,
+                  "No LEDs to light: ledMode changes nothing on that camera.",
+                  "Nothing to fix: light the target another way, or leave the camera off the LEDs "
+                  "panel.", None,
+                  tier=1, short="The Limelight has LEDs"),
             check("Is the strip fed from the right end: the arrows printed on it pointing away from "
                   "the controller?",
                   "Look along the strip at the end the cable joins.", DISABLED,
@@ -1629,6 +1648,35 @@ SYMPTOMS = [
                   "Set the length (setLength and the buffer) to the strip's count. Cut out a dead LED "
                   "and join the strip again.", {"type": "tab", "tab": "live", "why": "Try a pattern is there"},
                   tier=2, short="Walk reaches the last LED"),
+            check("Is a strip on the PDH's switchable channel a 12 V strip, its fuse in place and "
+                  "good, and its draw under the channel's 15 A?",
+                  "Look at the PDH's switchable channel, its fuse, and the strip's label.", DISABLED,
+                  "The switchable channel gives 12 V and at most 15 A (REV's PDH specs): a 5 V strip "
+                  "on it is ruined, a blown fuse leaves it dark however the switch reports.",
+                  "Put a 12 V strip on it (a 5 V addressable strip needs a Blinkin or a 5 V supply), "
+                  "replace the fuse, and keep the strip's draw under 15 A.", None,
+                  diagram={"view": "power", "lights": [],
+                           "focus": [_spot("breaker", "The PDH: its switchable channel and fuse")]},
+                  tier=2, short="PDH switch: 12 V strip, fuse"),
+            check("Does the Limelight's ledMode leave its LEDs to a pipeline whose LEDs are on, or "
+                  "force them on?",
+                  "Live tab, LEDs: the camera's ledMode. With \"pipeline\" (0), the pipeline's own "
+                  "LED setting in the Limelight's web page decides.", LAPTOP,
+                  "The code forces them off (ledMode 1), or leaves them to a pipeline set to LEDs "
+                  "off.",
+                  "Set the mode you want in the code (LimelightHelpers setLEDMode), or turn the "
+                  "pipeline's LEDs on in the Limelight's web page.",
+                  {"type": "tab", "tab": "live", "why": "it shows the camera's ledMode"},
+                  tier=2, short="Limelight's LED mode is on"),
+            check("Is a ConnectorX's cable seated (USB, or UART on a roboRIO's MXP), and does the Live "
+                  "tab say it is connected?",
+                  "Look at the cable at both ends; Live tab, LEDs: \"It reports: connected\".", DISABLED,
+                  "Not connected: the robot can't reach it, so it shows nothing the code asks. On "
+                  "SystemCore its UART doesn't connect yet: use USB (Lumyn's docs).",
+                  "Seat the cable, check the port the code connects on, and see that the adapter "
+                  "(docs/LEDS.md) reports connected.",
+                  {"type": "tab", "tab": "live", "why": "it shows whether the ConnectorX is connected"},
+                  tier=2, short="ConnectorX is connected"),
             check("With the robot enabled, is a Blinkin's Status light solid blue (it hears the PWM "
                   "signal)?",
                   "Enable the robot on blocks and look at the Blinkin's Status light.", BLOCKS,

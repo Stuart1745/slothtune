@@ -11,6 +11,18 @@ Two kinds come from the robot library (common/slothtune/java/.../LedDevice.java)
   Gold 0xFFEA00, REV's factory defaults); a team that turned the knobs has its own.
 * ``STRIP``: an addressable strip driven by WPILib's AddressableLED. Its colors are the code's buffer,
   sent as ``rrggbb`` an LED (at most 120, sampled evenly from a longer strip).
+* ``PDH``: a REV PDH's switchable channel powering a 12 V strip, ``on`` or ``off`` (12 V, up to 15 A,
+  about ten changes a second at most: docs.revrobotics.com/ion-control/pdh/specs). The PDH says
+  which it is, so this one reports back.
+* ``LIMELIGHT``: a Limelight camera's LEDs, its ``ledMode``: ``pipeline`` (0, the pipeline's own
+  setting), ``off`` (1), ``blink`` (2), ``on`` (3) (docs.limelightvision.io, Complete NetworkTables
+  API). Its heartbeat says whether the camera is answering. The LL3G, LL3A and LL4 have no
+  illumination LEDs (docs.limelightvision.io, hardware comparison).
+* ``CONNECTORX``: a Lumyn Labs ConnectorX or ConnectorX Animate (docs.lumynlabs.com) through the
+  copy-paste adapter in docs/LEDS.md: drawn and tried like a strip, and it says whether it is connected.
+
+A device that can say something back about itself sends ``ok|words`` or ``bad|words``
+(LedDevice.reported); the page shows that apart from what the code asks for.
 
 Another kind shows its name, its line of info and its value as text until it is taught here.
 """
@@ -157,6 +169,16 @@ STRIP_TRIES = [
     ("off", "Off"),
 ]
 
+# How the page draws each kind: a Blinkin's pattern, LED-by-LED colors, an on/off switch, a camera's mode.
+STYLE = {"BLINKIN": "blinkin", "STRIP": "strip", "CONNECTORX": "strip", "PDH": "switch", "LIMELIGHT": "camera"}
+# What each kind calls itself on the page.
+LABEL = {"BLINKIN": "Blinkin", "STRIP": "LED strip", "CONNECTORX": "Lumyn ConnectorX", "PDH": "PDH switchable channel",
+         "LIMELIGHT": "Limelight LEDs"}
+# A PDH switchable channel's tries (LedDevice.Switch), and a Limelight's (LedDevice.Limelight).
+SWITCH_TRIES = [("on", "On"), ("off", "Off")]
+CAMERA_MODES = {"pipeline": "Its pipeline's own setting", "off": "Off", "blink": "Blinking", "on": "On"}
+CAMERA_TRIES = [("on", "On"), ("blink", "Blinking"), ("off", "Off"), ("pipeline", "Its pipeline's own setting")]
+
 
 def _colors(kind, name):
     if kind == "Solid color":
@@ -222,20 +244,37 @@ def strip_colors(hexes):
     return out
 
 
+def reported(text):
+    """What a device says back about itself (``ok|words`` / ``bad|words``) as ``{"ok", "text"}``, or
+    None when it says nothing (a Blinkin, a strip, robot code older than the topic)."""
+    s = str(text or "")
+    if not s:
+        return None
+    state, _, words = s.partition("|")
+    if state not in ("ok", "bad"):
+        return {"ok": True, "text": s}
+    return {"ok": state == "ok", "text": words}
+
+
 def describe(raw):
     """The robot's LED devices (RobotLink.leds) as the page draws them: each with what the code
-    asks for and what it is sent now, named (a Blinkin) or as colors (a strip), and the seconds left
-    of a try."""
+    asks for and what it is sent now, named (a Blinkin), as colors (a strip), on or off (a PDH
+    switch) or a mode (a camera), what it says back about itself, and the seconds left of a try."""
     out = []
     for d in raw or []:
-        e = {"name": d.get("name", ""), "kind": d.get("kind", ""), "info": d.get("info", ""),
-             "try_left": d.get("try_left") or 0}
+        kind = d.get("kind", "")
+        style = STYLE.get(kind, "text")
+        e = {"name": d.get("name", ""), "kind": kind, "style": style, "label": LABEL.get(kind, kind),
+             "info": d.get("info", ""), "try_left": d.get("try_left") or 0,
+             "reported": reported(d.get("reported", ""))}
         for key in ("code", "shown"):
             text = d.get(key, "")
-            if e["kind"] == "BLINKIN":
+            if style == "blinkin":
                 e[key] = {"text": text, "pattern": blinkin(text)}
-            elif e["kind"] == "STRIP":
+            elif style == "strip":
                 e[key] = {"text": "", "colors": strip_colors(text)}
+            elif style == "camera":
+                e[key] = {"text": text, "words": CAMERA_MODES.get(text, "")}
             else:
                 e[key] = {"text": text}
         out.append(e)
@@ -244,6 +283,6 @@ def describe(raw):
 
 def patterns():
     """What "Try a pattern" offers each kind."""
-    return {"blinkin": blinkin_patterns(),
-            "strip": [{"pattern": p, "label": label} for p, label in STRIP_TRIES],
-            "max_s": C.LEDS_MAX_TRY_S, "default_s": DEFAULT_TRY_S}
+    pick = lambda tries: [{"pattern": p, "label": label} for p, label in tries]
+    return {"blinkin": blinkin_patterns(), "strip": pick(STRIP_TRIES), "switch": pick(SWITCH_TRIES),
+            "camera": pick(CAMERA_TRIES), "max_s": C.LEDS_MAX_TRY_S, "default_s": DEFAULT_TRY_S}

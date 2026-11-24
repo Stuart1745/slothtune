@@ -138,6 +138,90 @@ class LedBoardTest {
   }
 
   @Test
+  void aPdhSwitchReportsBackAndATrySetsItOnceEachWay() {
+    boolean[] on = {false};
+    List<Boolean> sent = new ArrayList<>();
+    board.add("Underglow", new LedDevice.Switch(() -> on[0], v -> { on[0] = v; sent.add(v); }, "PDH CAN 1"));
+    board.periodic(0, false, false, false);
+    assertEquals("PDH", strings(SlothTuneTopics.LEDS_KINDS, 0));
+    assertEquals("PDH CAN 1", strings(SlothTuneTopics.LEDS_INFO, 0));
+    assertEquals("off", strings(SlothTuneTopics.LEDS_CODE, 0));
+    assertEquals("ok|off", strings(SlothTuneTopics.LEDS_REPORTED, 0));
+
+    assertTrue(tryIt("Underglow", "on", 2, BOOT, 0.2, false).contains("Underglow shows on"));
+    for (int i = 1; i <= 10; i++) {
+      board.periodic(0.2 + 0.02 * i, false, false, false);
+    }
+    assertEquals(List.of(true), sent, "the switch is set once, not every loop (about 10 changes a second at most)");
+    board.periodic(0.6, false, false, false);
+    assertEquals("on", strings(SlothTuneTopics.LEDS_SHOWN, 0));
+    assertEquals("off", strings(SlothTuneTopics.LEDS_CODE, 0));
+    assertEquals("ok|on", strings(SlothTuneTopics.LEDS_REPORTED, 0));
+    board.periodic(2.3, false, false, false);   // the try is over
+    assertEquals(List.of(true, false), sent);
+    board.periodic(2.5, false, false, false);
+    assertEquals("off", strings(SlothTuneTopics.LEDS_SHOWN, 0));
+    assertNotNull(tryIt("Underglow", "blink", 2, BOOT, 3, false));
+    assertEquals(List.of(true, false), sent, "a try it can't show changes nothing");
+  }
+
+  @Test
+  void aLimelightTryRestoresTheTeamsModeAndItsHeartbeatSaysIfItAnswers() {
+    double[] mode = {1};
+    double[] beat = {Double.NaN};
+    double[] now = {0};
+    List<Double> sent = new ArrayList<>();
+    LedDevice.Limelight ll = new LedDevice.Limelight(() -> mode[0], v -> { mode[0] = v; sent.add(v); },
+        () -> beat[0], () -> now[0], "limelight");
+    board.add("Camera", ll);
+    board.periodic(0, true, false, false);
+    assertEquals("LIMELIGHT", strings(SlothTuneTopics.LEDS_KINDS, 0));
+    assertEquals("off", strings(SlothTuneTopics.LEDS_CODE, 0));
+    assertTrue(strings(SlothTuneTopics.LEDS_REPORTED, 0).startsWith("bad|no answer"));
+    beat[0] = 10;
+    now[0] = 0.5;
+    assertEquals("ok|camera answering", ll.reported());
+    now[0] = 2;
+    assertTrue(ll.reported().startsWith("bad|"), "a heartbeat that stops is no answer");
+
+    assertTrue(tryIt("Camera", "blink", 2, BOOT, 0.2, false).contains("Camera shows blink"));
+    assertEquals(2.0, mode[0]);
+    board.periodic(0.6, true, false, false);
+    assertEquals("blink", strings(SlothTuneTopics.LEDS_SHOWN, 0));
+    assertEquals("off", strings(SlothTuneTopics.LEDS_CODE, 0));
+    assertTrue(tryIt("Camera", "", 0, BOOT, 0.8, false).contains("back with the team's code"));
+    assertEquals(1.0, mode[0], "the team's mode is put back");
+    assertNotNull(ll.refuse("strobe"));
+    assertNull(ll.refuse("Pipeline"));
+  }
+
+  @Test
+  void aReportingKindSaysItsOwnStateAndTriesThroughItsInnerDevice() {
+    AddressableLEDBuffer team = new AddressableLEDBuffer(2);
+    List<AddressableLEDBuffer> sent = new ArrayList<>();
+    boolean[] connected = {false};
+    board.add("Lights", LedDevice.reporting(new LedDevice.Strip(team, sent::add), "CONNECTORX", "USB 1, zone main",
+        () -> connected[0] ? "ok|connected" : "bad|not connected"));
+    board.periodic(0, false, false, false);
+    assertEquals("CONNECTORX", strings(SlothTuneTopics.LEDS_KINDS, 0));
+    assertEquals("USB 1, zone main", strings(SlothTuneTopics.LEDS_INFO, 0));
+    assertEquals("bad|not connected", strings(SlothTuneTopics.LEDS_REPORTED, 0));
+    connected[0] = true;
+    assertTrue(tryIt("Lights", "#00ff00", 2, BOOT, 0.2, false).contains("Lights shows #00ff00"));
+    assertEquals("00ff00".repeat(2), strings(SlothTuneTopics.LEDS_SHOWN, 0));
+    assertEquals("ok|connected", strings(SlothTuneTopics.LEDS_REPORTED, 0));
+    LedDevice broken = LedDevice.reporting(new LedDevice.Strip(team, sent::add), "CONNECTORX", "x",
+        () -> { throw new IllegalStateException("no board"); });
+    assertTrue(broken.reported().startsWith("bad|"));
+  }
+
+  @Test
+  void aBlinkinOrStripReportsNothingBack() {
+    assertEquals("", new LedDevice.Blinkin(() -> 0.57, v -> { }, "PWM 9").reported());
+    assertEquals("", new LedDevice.Strip(new AddressableLEDBuffer(1), b -> { }).reported());
+  }
+
+  @Test
   void aLongStripIsSampledEvenly() {
     AddressableLEDBuffer b = new AddressableLEDBuffer(300);
     b.setRGB(0, 255, 0, 0);

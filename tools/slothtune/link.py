@@ -697,14 +697,17 @@ class RobotLink:
     # ------------------------------------------------------------------ LED controllers
     def leds(self):
         """The LED devices the robot code registered (LedBoard.java): ``[{"name", "kind", "info",
-        "code", "shown", "try_left"}]``, ``code`` what the code asks for and ``shown`` what is sent now, in
-        each kind's words (leds.describe names and draws them)."""
+        "code", "shown", "reported", "try_left"}]``, ``code`` what the code asks for, ``shown`` what is
+        sent now, in each kind's words (leds.describe names and draws them), and ``reported`` what the
+        device says back about itself (``ok|words`` / ``bad|words``; empty when it can't, or from robot
+        code older than the topic)."""
         names = list(self.get("str[]", C.LEDS_NAMES))
         col = lambda t: list(self.get("str[]", t)) + [""] * len(names)
         kinds, info, code, shown = col(C.LEDS_KINDS), col(C.LEDS_INFO), col(C.LEDS_CODE), col(C.LEDS_SHOWN)
+        reported = col(C.LEDS_REPORTED)
         left = list(self.get("double[]", C.LEDS_TRY_LEFT)) + [0.0] * len(names)
         return [{"name": n, "kind": kinds[i], "info": info[i], "code": code[i], "shown": shown[i],
-                 "try_left": left[i]} for i, n in enumerate(names)]
+                 "reported": reported[i], "try_left": left[i]} for i, n in enumerate(names)]
 
     def try_led(self, name, pattern, seconds, timeout=3.0):
         """Shows ``pattern`` on one LED device for ``seconds``, then the robot hands it back to the

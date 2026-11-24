@@ -22,6 +22,7 @@ import edu.wpi.first.wpilibj.AddressableLEDBuffer;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.Filesystem;
 import edu.wpi.first.wpilibj.Notifier;
+import edu.wpi.first.wpilibj.PowerDistribution;
 import edu.wpi.first.wpilibj.RobotBase;
 import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.motorcontrol.PWMMotorController;
@@ -724,6 +725,19 @@ public final class SlothTune {
    */
   public void led(String name, AddressableLED strip, AddressableLEDBuffer buffer) {
     led(name, LedDevice.strip(strip, buffer));
+  }
+
+  /**
+   * A REV PDH's switchable channel powering a 12 V strip: the Live tab shows it on or off, as the PDH
+   * reports it, and can try the other for a few seconds. Anything but a REV PDH has no switchable
+   * channel: it is not shown, and the Driver Station says why.
+   */
+  public void led(String name, PowerDistribution pdh) {
+    try {
+      led(name, LedDevice.pdhSwitch(pdh));
+    } catch (IllegalArgumentException e) {
+      DriverStation.reportWarning("SlothTune: LED '" + name + "' is not shown: " + e.getMessage() + ".", false);
+    }
   }
 
   /** Any other LED controller, as a {@link LedDevice} of its own kind. */

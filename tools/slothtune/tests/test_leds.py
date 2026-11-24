@@ -100,6 +100,41 @@ class StripAndPageTest(unittest.TestCase):
         pats = leds.patterns()
         self.assertEqual((pats["max_s"], pats["default_s"], len(pats["blinkin"])), (15, 5, 100))
 
+    def test_describe_the_kinds_that_report_back(self):
+        out = leds.describe([
+            {"name": "Glow", "kind": "PDH", "info": "PDH CAN 1, switchable channel", "code": "on", "shown": "off",
+             "reported": "ok|off", "try_left": 2},
+            {"name": "Camera", "kind": "LIMELIGHT", "info": "NetworkTables limelight", "code": "off", "shown": "off",
+             "reported": "bad|no answer: its heartbeat stopped", "try_left": 0},
+            {"name": "Lights", "kind": "CONNECTORX", "info": "USB 1, zone main", "code": "00ff00", "shown": "00ff00",
+             "reported": "ok|connected", "try_left": 0},
+            {"name": "Old", "kind": "STRIP", "info": "1 LED", "code": "000000", "shown": "000000", "try_left": 0},
+        ])
+        self.assertEqual([d["style"] for d in out], ["switch", "camera", "strip", "strip"])
+        self.assertEqual(out[0]["code"]["text"], "on")
+        self.assertEqual(out[0]["reported"], {"ok": True, "text": "off"})
+        self.assertEqual(out[1]["code"]["words"], "Off")
+        self.assertEqual(out[1]["reported"]["ok"], False)
+        self.assertEqual(out[2]["code"]["colors"], ["#00ff00"])
+        self.assertEqual(out[2]["label"], "Lumyn ConnectorX")
+        self.assertIsNone(out[3]["reported"], "robot code older than the topic, or a kind that can't report")
+        self.assertEqual(leds.reported("plain words"), {"ok": True, "text": "plain words"})
+
+    def test_switch_and_camera_tries_are_the_robots_words(self):
+        device = read(JAVA, "LedDevice.java")
+        pats = leds.patterns()
+        self.assertEqual([p["pattern"] for p in pats["switch"]], ["on", "off"])
+        words = re.search(r'WORDS = \{([^}]*)\}', device).group(1)
+        self.assertEqual(re.findall(r'"(\w+)"', words), list(leds.CAMERA_MODES))
+        self.assertEqual({p["pattern"] for p in pats["camera"]}, set(leds.CAMERA_MODES))
+        for kind in leds.STYLE:
+            self.assertIn(f'"{kind}"', device + read(REPO, "docs", "LEDS.md"), kind)
+
+    def test_the_reported_topic_is_the_robots(self):
+        topics = read(JAVA, "SlothTuneTopics.java")
+        self.assertIn('LEDS_REPORTED = LEDS + "Reported"', topics)
+        self.assertEqual(C.LEDS_REPORTED, C.LEDS + "Reported")
+
     def test_the_try_is_a_robot_write(self):
         from slothtune import standardnt
         self.assertIn("/api/leds/try", standardnt.ROBOT_WRITES)
@@ -165,7 +200,7 @@ class RoundTripTest(unittest.TestCase):
         self.pubs[0].set(77)
         for topic, value in ((C.LEDS_NAMES, ["Blinkin", "Strip"]), (C.LEDS_KINDS, ["BLINKIN", "STRIP"]),
                              (C.LEDS_INFO, ["PWM 9", "2 LEDs"]), (C.LEDS_CODE, ["0.61", "ff0000ff0000"]),
-                             (C.LEDS_SHOWN, ["0.61", "ff0000ff0000"])):
+                             (C.LEDS_SHOWN, ["0.61", "ff0000ff0000"]), (C.LEDS_REPORTED, ["", "ok|connected"])):
             p = s.getStringArrayTopic(topic).publish()
             p.set(value)
             self.pubs.append(p)
@@ -215,6 +250,7 @@ class RoundTripTest(unittest.TestCase):
         self.assertEqual([(d["name"], d["kind"], d["info"], d["code"]) for d in got],
                          [("Blinkin", "BLINKIN", "PWM 9", "0.61"), ("Strip", "STRIP", "2 LEDs", "ff0000ff0000")])
         self.assertEqual(leds.describe(got)[0]["code"]["pattern"]["name"], "Red")
+        self.assertEqual([d["reported"] for d in got], ["", "ok|connected"])
         while time.time() < end and self.link.get("int", C.BOOT_ID) != 77:
             time.sleep(0.05)
         self.assertEqual(self.link.try_led("Blinkin", "0.57", 4), "boot 77: Blinkin shows 0.57 for 4 s")

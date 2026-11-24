@@ -1213,6 +1213,9 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .led-strip { position: relative; height: 14px; border-radius: 7px; border: 1px solid var(--rule); overflow: hidden;
   background: var(--g, #000); background-size: 200% 100%; }
 .led-strip.led-unset { background: repeating-linear-gradient(90deg, var(--seg) 0 6px, transparent 6px 12px); }
+/* A PDH switchable channel: a 12 V strip lit warm white, or dark. */
+.led-strip.led-on { background: linear-gradient(90deg, #fff4d6, #ffe7a3, #fff4d6); }
+.led-strip.led-off { background: #111; }
 .led-strip.wave { animation: led-wave 4s linear infinite; }
 .led-strip.breath { animation: led-breath 3s ease-in-out infinite; }
 .led-strip.pulse { animation: led-pulse 1.2s ease-in-out infinite; }

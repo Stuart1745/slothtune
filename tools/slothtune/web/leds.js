@@ -4,8 +4,11 @@
 //
 // A Blinkin (REV-11-1105) is named from REV's pattern table (leds.py) and drawn from its colors,
 // moving the way the pattern moves; it can't report what it shows, so this is what the code asked
-// for. A strip (WPILib AddressableLED) is drawn from its buffer's colors, LED by LED. Another kind
-// shows its value as text.
+// for. A strip (WPILib AddressableLED, or a Lumyn ConnectorX through its adapter) is drawn from its
+// buffer's colors, LED by LED. A REV PDH's switchable channel is on or off; a Limelight's LEDs are a
+// mode. What a device says back about itself (a PDH's switch, a camera answering, a ConnectorX
+// connected) is a line of its own, apart from what the code asks for. Another kind shows its value
+// as text.
 "use strict";
 
 const Leds = (() => {
@@ -32,16 +35,33 @@ const Leds = (() => {
   /** What one side (the code's, or what is sent now) looks like: the drawing and its words. */
   function look(d, side) {
     const s = d[side] || {};
-    if (d.kind === "BLINKIN") {
+    const style = d.style || (d.kind === "BLINKIN" ? "blinkin" : d.kind === "STRIP" ? "strip" : "text");
+    if (style === "blinkin") {
       return { draw: blinkinStrip(s.pattern), words: patternWords(s.pattern), value: s.text ? `SPARK ${s.text}` : "" };
     }
-    if (d.kind === "STRIP") {
+    if (style === "strip") {
       const lit = (s.colors || []).filter(c => c !== "#000000").length;
       return { draw: cells(s.colors || []), words: `${lit} of ${(s.colors || []).length} lit`, value: "" };
+    }
+    if (style === "switch") {
+      const on = s.text === "on";
+      return { draw: `<div class="led-strip ${on ? "led-on" : "led-off"}" role="img" aria-label="${on ? "On" : "Off"}"></div>`,
+        words: s.text ? (on ? "On" : "Off") : "Not read yet", value: "" };
+    }
+    if (style === "camera") {
+      return { draw: "", words: s.words || "Not set by the code (its pipeline's own setting)", value: s.text ? `ledMode ${s.text}` : "" };
     }
     return { draw: "", words: s.text || "–", value: "" };
   }
 
+  /** What the device says back about itself, apart from what the code asks for: "" when it can't. */
+  function reportLine(d) {
+    const r = d.reported;
+    if (!r) return "";
+    return `<span class="${r.ok ? "" : "bad-ink"}">${r.ok ? "✓" : "⚠"} It reports: ${esc(r.text)}</span>`;
+  }
+
+  const kindLabel = d => d.label || (d.kind === "BLINKIN" ? "Blinkin" : d.kind === "STRIP" ? "LED strip" : d.kind);
   const key = list => list.map(d => `${d.name}|${d.kind}|${d.info}`).join(";");
 
   /** The Live tab's LEDs panel: hidden when the code registered none. */
@@ -54,12 +74,13 @@ const Leds = (() => {
     if (panel._key !== k) {
       panel._key = k;
       box.innerHTML = list.map((d, i) => `<div class="led-dev" data-led="${i}">
-          <div class="row led-head"><b>${esc(d.name)}</b><span class="small muted">${esc(d.kind === "BLINKIN" ? "Blinkin" : d.kind === "STRIP" ? "LED strip" : d.kind)} · ${esc(d.info)}</span>
+          <div class="row led-head"><b>${esc(d.name)}</b><span class="small muted">${esc(kindLabel(d))} · ${esc(d.info)}</span>
             <span class="chip warn" data-led-left hidden data-tip="live.leds-trying"></span>
             <span class="led-btns"><button class="btn small" data-led-back hidden data-needs-library data-tip="live.leds-back">Hand back</button>
             <button class="btn small" data-led-try data-needs-library data-tip="live.leds-try">Try a pattern…</button></span></div>
           <div data-led-draw></div>
           <div class="small led-words"><span data-led-words></span> <span class="muted mono" data-led-value></span></div>
+          <div class="small" data-led-report data-tip="live.leds-reported" hidden></div>
           <div class="small muted" data-led-code hidden></div></div>`).join("");
       $$("[data-led-try]", box).forEach(b => b.onclick = () => openTry(list[+b.closest("[data-led]").dataset.led].name));
       $$("[data-led-back]", box).forEach(b => b.onclick = () => handBack(list[+b.closest("[data-led]").dataset.led].name));
@@ -74,6 +95,9 @@ const Leds = (() => {
       if (draw._h !== now.draw) { draw._h = now.draw; draw.innerHTML = now.draw; }
       $("[data-led-words]", row).textContent = (trying ? "Trying: " : "") + now.words;
       $("[data-led-value]", row).textContent = now.value;
+      const rep = $("[data-led-report]", row), line = reportLine(d);
+      rep.hidden = !line;
+      if (rep._h !== line) { rep._h = line; rep.innerHTML = line; }
       const left = $("[data-led-left]", row);
       left.hidden = !trying;
       left.textContent = trying ? `${Math.ceil(d.try_left)} s left` : "";
@@ -102,7 +126,15 @@ const Leds = (() => {
       patterns = r;
     }
     let pick;
-    if (d.kind === "BLINKIN") {
+    const style = d.style || (d.kind === "BLINKIN" ? "blinkin" : d.kind === "STRIP" ? "strip" : "text");
+    const radios = (list, note) => `<fieldset class="led-choices" data-tip="live.leds-pattern"><legend class="small">Show</legend>
+          ${list.map((p, i) => `<label class="small"><input type="radio" name="led-pat" value="${esc(p.pattern)}"${i ? "" : " checked"}> ${esc(p.label)}</label>`).join("")}
+        </fieldset><p class="small muted">${note}</p>`;
+    if (style === "switch") {
+      pick = radios(patterns.switch || [], "The PDH's switchable channel gives 12 V, up to 15 A, to whatever is wired to it, and the PDH says back whether it is on. It takes about ten changes a second at most, so the try sets it once, and once again when it hands back.");
+    } else if (style === "camera") {
+      pick = radios(patterns.camera || [], "The camera can't say what its LEDs show: watch them. The Limelight 3G, 3A and 4 have no illumination LEDs at all, so nothing changes on those.");
+    } else if (style === "blinkin") {
       const groups = [];
       patterns.blinkin.forEach(p => {
         let g = groups.find(x => x.type === p.type);
@@ -116,13 +148,14 @@ const Leds = (() => {
         <div id="led-preview"></div>
         <p class="small muted">Colors are drawn from REV's pattern names; Color 1 and Color 2 as the factory set them (sky blue and gold). Turning the Blinkin's knobs changes those, and its speed and brightness.</p>
         <p class="small">On a real robot the roboRIO keeps its PWM outputs off while the robot is disabled, so a Blinkin shows its own no-signal pattern until the robot is enabled.</p>`;
-    } else if (d.kind === "STRIP") {
+    } else if (style === "strip") {
       pick = `<fieldset class="led-choices" data-tip="live.leds-pattern"><legend class="small">Show</legend>
           ${patterns.strip.map((p, i) => `<label class="small"><input type="radio" name="led-pat" value="${esc(p.pattern)}"${i ? "" : " checked"}>
             ${p.pattern.startsWith("#") ? `<i class="led-swatch" style="background:${p.pattern}"></i>` : ""}${esc(p.label)}</label>`).join("")}
           <label class="small"><input type="radio" name="led-pat" value="custom"> Another color <input type="color" id="led-color" value="#800080" data-tip="live.leds-color"></label>
         </fieldset>
-        <p class="small muted">An addressable strip runs while the robot is disabled too. A bright color on a long strip draws a lot of current: these are at half brightness.</p>`;
+        <p class="small muted">An addressable strip runs while the robot is disabled too. A bright color on a long strip draws a lot of current: these are at half brightness.</p>
+        ${d.kind === "CONNECTORX" ? `<p class="small muted">A ConnectorX shows it only while it is connected: the panel says whether it is.</p>` : ""}`;
     } else {
       App.toast(`The tool can't try patterns on a ${d.kind} yet.`, 5000);
       return;

@@ -49,6 +49,7 @@ final class LedBoard {
   private final StringArrayPublisher info;
   private final StringArrayPublisher code;
   private final StringArrayPublisher shown;
+  private final StringArrayPublisher reported;
   private final DoubleArrayPublisher tryLeft;
   private final IntegerSubscriber trySeq;
   private final IntegerSubscriber tryBoot;
@@ -72,6 +73,7 @@ final class LedBoard {
     info = nt.getStringArrayTopic(SlothTuneTopics.LEDS_INFO).publish();
     code = nt.getStringArrayTopic(SlothTuneTopics.LEDS_CODE).publish();
     shown = nt.getStringArrayTopic(SlothTuneTopics.LEDS_SHOWN).publish();
+    reported = nt.getStringArrayTopic(SlothTuneTopics.LEDS_REPORTED).publish();
     tryLeft = nt.getDoubleArrayTopic(SlothTuneTopics.LEDS_TRY_LEFT).publish();
     trySeq = nt.getIntegerTopic(SlothTuneTopics.LEDS_TRY_SEQ).subscribe(0);
     tryBoot = nt.getIntegerTopic(SlothTuneTopics.LEDS_TRY_BOOT_ID).subscribe(0);
@@ -191,15 +193,18 @@ final class LedBoard {
     }
     String[] c = new String[n];
     String[] s = new String[n];
+    String[] r = new String[n];
     double[] left = new double[n];
     for (int i = 0; i < n; i++) {
       Entry e = leds.get(i);
       c[i] = e.device.code();
       s[i] = e.device.shown();
+      r[i] = e.device.reported();
       left[i] = e == trying ? Math.max(0, tryEnd - now) : 0;
     }
     code.set(c);
     shown.set(s);
+    reported.set(r);
     tryLeft.set(left);
   }
 }
