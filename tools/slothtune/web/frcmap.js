@@ -3,14 +3,15 @@
 // these robots don't use (pneumatics, Talon SRX, Koors, Krakens, the servo), dims everything but the
 // parts a check is about, outlines and labels those, and can brighten the CAN wiring.
 //
-// The art is inlined (so the CAN wires can be lifted above the dimming) once per view; a refresh
-// redraws only the labels on top.
+// The art is drawn as one image under each view, never inlined: inlined, each view on a page held
+// its own copy of the 2 MB drawing (about 6,500 elements each). Only the 14 CAN wires are read out
+// of it, once, so they can be lifted above the dimming. A refresh redraws only the labels on top.
 "use strict";
 
 const FrcMap = (() => {
   const SRC = "img/frc-control-system-layout-rev.svg";
   const NS = "http://www.w3.org/2000/svg";
-  let art = null, n = 0;
+  let wires = null, wireNodes = null, n = 0;
 
   // Where each part sits, in the drawing's own units (its viewBox is 2592 x 1728).
   const P = {
@@ -45,13 +46,19 @@ const FrcMap = (() => {
   // White text on each passes 4.5:1 (the amber is the app's own --warn).
   const COLOR = { bad: "#c62828", warn: "#8a5a00", ok: "#2e7d32", info: "#0b6e7a", here: "#0b6e7a" };
 
+  // The CAN pair's wires, copied out of the drawing into this page; the parsed drawing is then let go.
   // One request however many views ask at once; a failed one is forgotten so the next can retry.
-  function load() {
-    if (!art) {
-      art = fetch(SRC).then(r => r.text()).then(t => t.slice(t.indexOf(">", t.indexOf("<svg")) + 1, t.lastIndexOf("</svg>")));
-      art.catch(() => { art = null; });
+  function loadWires() {
+    if (!wires) {
+      wires = fetch(SRC).then(r => r.text()).then(t => {
+        const doc = new DOMParser().parseFromString(t, "image/svg+xml");
+        wireNodes = [...doc.querySelectorAll("[style*='stroke: #d6dc27'], [style*='stroke: #37b04a']")]
+          .map(w => document.importNode(w, true));
+        return wireNodes;
+      });
+      wires.catch(() => { wires = null; });
     }
-    return art;
+    return wires;
   }
 
   /** The device kind, from a controller's model or YAGSL type: "sparkmax" or "sparkflex". */
@@ -66,15 +73,14 @@ const FrcMap = (() => {
    */
   async function render(el, opts) {
     const view = VIEWS[opts.view] ? opts.view : "all";
+    if (opts.wires === "can") await loadWires().catch(() => null);
     if (!el._frc || el._frc.view !== view) {
-      const src = await load();
       const k = ++n;
-      const inner = src.replace(/id="([^"]+)"/g, `id="$1-f${k}"`).replace(/url\(#([^)]+)\)/g, `url(#$1-f${k})`);
       const vb = VIEWS[view];
       // Sized to the view's own shape: a tall view in a wide box left the drawing a third of the width.
       el.innerHTML = `<figure class="frcmap"><svg viewBox="${vb.join(" ")}" role="img" aria-label="${esc(opts.alt || "The robot's control system, as FIRST draws it")}"
         style="aspect-ratio:${vb[2]}/${vb[3]};width:min(100%, calc(var(--frc-h, 72vh) * ${(vb[2] / vb[3]).toFixed(3)}))">
-        <g class="frc-art">${inner}</g><g class="frc-over"></g></svg>
+        <g class="frc-art"><image href="${SRC}" x="0" y="0" width="2592" height="1728" preserveAspectRatio="none"/></g><g class="frc-over"></g></svg>
         <figcaption class="small muted">From <a href="https://docs.wpilib.org/en/stable/docs/controls-overviews/control-system-hardware.html" target="_blank" rel="noopener">FRC Control System - REV</a>
           by Team 3161 for WPILib, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>: cropped, dimmed and labeled by this tool.${opts.caption ? " " + esc(opts.caption) : ""}</figcaption></figure>`;
       el._frc = { view, k };
@@ -121,8 +127,8 @@ const FrcMap = (() => {
     }
     g.innerHTML = h;
     // The CAN pair, lifted above the dimming and brightened.
-    if (opts.wires === "can") {
-      el.querySelectorAll(".frc-art [style*='stroke: #d6dc27'], .frc-art [style*='stroke: #37b04a']").forEach(w => {
+    if (opts.wires === "can" && wireNodes) {
+      wireNodes.forEach(w => {
         const c = w.cloneNode(true);
         c.classList.add("frc-can");
         g.appendChild(c);
