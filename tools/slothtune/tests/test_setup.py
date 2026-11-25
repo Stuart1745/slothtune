@@ -105,11 +105,12 @@ class OtherToolsTest(unittest.TestCase):
         c = ctx(lint=[{"id": "x", "level": "error"}, {"id": "y", "level": "warn"}, {"id": "pathplanner_names", "level": "error"}],
                 pp={"used": True, "rows": [{"key": "robotMass", "status": "unknown"}], "findings": []})
         st = jobs(SP.config(c))
-        self.assertEqual((st["errors"], st["warnings"], st["pathplanner"], st["batteries"]), ("attention", "optional", "later", "todo"))
+        self.assertEqual((st["config"], st["warnings"], st["pathplanner"], st["batteries"]), ("attention", "optional", "later", "todo"))
         c = ctx(tune={"batteries": [1, 2]}, battery_grades_stale=True,
                 pp={"used": True, "rows": [{"key": "maxDriveSpeed", "status": "differs"}], "findings": []})
         st = jobs(SP.config(c))
-        self.assertEqual((st["errors"], st["pathplanner"], st["batteries"]), ("done", "attention", "attention"))
+        self.assertEqual((st["config"], st["pathplanner"], st["batteries"]), ("todo", "attention", "attention"),
+                         "no errors now, but Day's check of the files hasn't run")
 
     def test_motors_needs_the_robot(self):
         st = jobs(SP.motors(ctx()))

@@ -27,6 +27,12 @@ const Systems = (() => {
   const GAIN_TIP = { kP: "kP", kI: "kI", kD: "kD", kS: "kS", kV: "kV", kA: "kA", kG: "kG", kCos: "kCos", iZone: "iZone",
     mmCruise: "mmCruise", mmAccel: "mmAccel", vComp: "vComp", velMs: "velMs", velDepth: "velDepth" };
   const gainTipOf = k => GAIN_TIP[k] || "other";
+  // A SPARK setting with no textbook name gets plain words, its SPARK name under them (the robot
+  // registers it by that name, and the tip and the code use it). kP, kV, kG and iZone are the lessons' names.
+  const PLAIN = { mmCruise: "Cruise speed", mmAccel: "Max accel", vComp: "Fixed volts", velMs: "Speed window", velDepth: "Speed average" };
+  const gainLabel = k => PLAIN[k] ? `${esc(PLAIN[k])}<span class="gk">${esc(k)}</span>` : esc(k);
+  // Its code's units, said once: "1 meter" or "2 rotations", never "1 meters".
+  const unitsOf = (n, units) => { const u = String(units || ""); return n === "1" && u.endsWith("s") ? u.slice(0, -1) : u; };
   // What kind of mechanism it is, in one line: the word opens its lesson and animated drawing.
   const KIND_LINE = {
     ELEVATOR: ["An", "elevator", "mech_elevator", " (continuous or cascade): it moves to heights, and kG holds it up against gravity."],
@@ -178,7 +184,7 @@ const Systems = (() => {
         </div></details>
       <p class="small">${s.physics_error ? `<span class="bad-ink">${esc(s.physics_error)}</span>` : !s.physics ? `<span class="muted">No physics yet.</span>`
         : `${esc(ph.count || 1)} × ${esc(ph.motor)} through ${n4(ph.ratio)}:1. Free speed ${n4(ff && ff.free_speed * (s.scale || 1) * k)} ${esc(label)}${rate}${ff ? ` · kV ${n4(ff.kV)} V per ${s.kind === "ELEVATOR" ? "m/s" : "rad/s"} · kA ${n4(ff.kA)} V per ${s.kind === "ELEVATOR" ? "m/s²" : "rad/s²"}${ff.kG ? ` · kG ${n4(ff.kG)} V` : ""}` : ""}${ph.calculator ? ` <span class="muted">From ${esc(ph.calculator)}.</span>` : ""}${(ph.notes || []).length ? ` <span class="warn-ink">${ph.notes.map(esc).join(" ")}</span>` : ""}`}</p>
-      <label class="row small" data-tip="sys.scale">One ${s.kind === "ELEVATOR" ? "meter" : "radian"} of it${positional(s) ? "" : " per second"} is <input id="sys-scale" type="number" step="any" value="${n4(s.scale)}" style="width:6em"> ${esc(s.units)}</label>
+      <label class="row small" data-tip="sys.scale">In the code's units: one ${s.kind === "ELEVATOR" ? "meter" : "radian"} of it${positional(s) ? "" : " per second"} is <input id="sys-scale" type="number" step="any" value="${n4(s.scale)}" style="width:6em"> ${esc(unitsOf(n4(s.scale), s.units))}${positional(s) && Number.isFinite(+s.scale) && +s.scale ? ` <span class="muted">(one ${s.kind === "ELEVATOR" ? "inch" : "degree"} is ${n4(+s.scale * (s.kind === "ELEVATOR" ? 0.0254 : Math.PI / 180))} ${esc(s.units)})</span>` : ""}</label>
       ${positional(s) ? `<h3 data-tip="sys.limits">2. Its limits</h3>
         <div class="row small"><span style="flex:1">${Number.isFinite(s.min) && Number.isFinite(s.max) ? `${s.homed === false ? `<span class="warn-ink" data-tip="sys.homed">Not homed this boot:</span> ` : ""}${n4(s.min * k)} to ${n4(s.max * k)} ${esc(label)}${s.limits_from ? ` <span class="muted">(${esc(s.limits_from)})</span>` : ""}` : `<span class="warn-ink">Not set: nothing moves it until a person has moved it by hand to both ends.</span>`}</span>
           ${s.homed === false && Number.isFinite(s.min) ? `<button class="btn small primary" id="sys-home" data-tip="sys.home-run">Home it…</button>` : ""}
@@ -190,7 +196,7 @@ const Systems = (() => {
       ${Object.keys(s.gains || {}).length ? `<div class="row" style="justify-content:space-between"><h3 data-tip="sys.gains">Its gains, live (in its SPARK's units)</h3>
           <span class="row small"><span class="muted">Live only: Auto-tune's Save gains (slothtune.json) or the code keeps a value.</span>
           <button class="btn small" id="sys-apply" data-needs-library data-tip="sys.apply">Apply live</button></span></div>
-        <div class="gains sys-gains">${shownGains(s).map(([k, g]) => `<label class="gain" data-tip="sys.gain.${gainTipOf(k)}">${esc(k)}<input type="number" step="any" data-g="${esc(k)}" value="${n4(g.value)}"></label>`).join("")}</div>` : ""}`;
+        <div class="gains sys-gains">${shownGains(s).map(([k, g]) => `<label class="gain" data-tip="sys.gain.${gainTipOf(k)}">${gainLabel(k)}<input type="number" step="any" data-g="${esc(k)}" value="${n4(g.value)}"></label>`).join("")}</div>` : ""}`;
     const ap = $("#sys-apply", box);
     if (ap) ap.onclick = async () => {
       const v = {};

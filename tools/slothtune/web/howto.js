@@ -177,9 +177,14 @@ const HowTo = (() => {
       : open && open.classList.contains("single") ? `<p class="small muted rail-chain">${stageLine}</p>` : "";
     // Opened for another stage's work (Calibrate's cameras, at a field), this tool's own order says nothing.
     const away = !!(open && ord.stage && open.dataset.stage !== ord.stage.stage);
-    const earlier = ord.earlier && !away && !practice ? `<div class="callout warn small"><b>${esc(NAME[ord.earlier.tab])}</b> comes first: ${ord.earlier.count} job${ord.earlier.count === 1 ? "" : "s"} to do.
+    // "Connect comes first: 1 step needs a fix": its unit (Connect's are Day's steps) and whether it is a fix.
+    const E = ord.earlier || {}, unit = (E.unit || "job") + (E.count === 1 ? "" : "s");
+    const owes = E.fix ? (E.count === 1 ? "needs a fix" : "need a fix") : "to do";
+    const earlier = ord.earlier && !away && !practice ? `<div class="callout warn small"><b>${esc(NAME[E.tab])}</b> comes first: ${E.count} ${unit} ${owes}.
       <button class="btn small" data-go-tab="${esc(ord.earlier.tab)}" data-tip="howto.earlier">Start there →</button></div>` : "";
-    const jobs = p.jobs.map(j => {
+    // A job this tool holds for a later stage (Connect's PathPlanner and batteries: Field) is listed
+    // apart, under that stage's name, and never counted or picked as Next here.
+    const railJob = j => {
       const isNext = p.next && j.id === p.next.id, away = !inTool(j) && j.go;
       // The state in words beside the mark (never the mark's shape alone); "to do" goes without saying.
       const title = `<span class="tt">${esc(j.title)}</span>${j.status !== "todo" ? ` <span class="st">· ${esc(WORD[j.status])}</span>` : ""}${isNext ? ` <span class="chip info next-chip">Next</span>` : ""}${away ? ` <span class="away" aria-hidden="true">↗</span>` : ""}`;
@@ -188,13 +193,18 @@ const HowTo = (() => {
         ? `<button class="btn small rail-first" data-go-unblock="${esc(j.id)}" data-tip="howto.unblock" data-quiet>First: ${esc(j.unblock.label)} →</button>` : "";
       return railItem(`data-rail-job="${esc(j.id)}" aria-label="${esc(j.title)}, ${esc(WORD[j.status])}${isNext ? ", next" : ""}${away ? ", opens elsewhere" : ""}"`,
         j.status, MARK[j.status] || "", title, esc(j.detail || ""), first);
-    }).join("");
+    };
+    const jobs = p.jobs.filter(j => !j.stage).map(railJob).join("");
+    const laterStages = [...new Set(p.jobs.filter(j => j.stage).map(j => j.stage_short || j.stage))];
+    const later = laterStages.map(s => `<h3 class="rail-group">For the ${esc(s)} stage</h3><ol class="rail">${
+      p.jobs.filter(j => j.stage && (j.stage_short || j.stage) === s).map(railJob).join("")}</ol>`).join("");
     const also = others.map(s => railItem(`data-rail-sec="${esc(keyOf(s))}"`, "view", "", `<span class="tt">${esc(labelOf(s))}</span>`, "")).join("");
     box.innerHTML = `<div class="rail-head"><h2 data-tip="howto.plan">${esc(toolName(tab))}</h2>${countLine ? `<span class="small muted rail-count">${countLine}</span>` : ""}</div>
       <p class="sr-status" aria-live="polite">${esc(head)}: ${p.next ? esc(p.next.title) : esc((p.after || {}).label || "")}</p>
       ${order}${earlier}
       ${!p.next && p.after && !ord.earlier && !away ? `<button class="btn primary" data-go-after data-tip="howto.after">${esc(p.after.label)} →</button>` : ""}
       <ol class="rail">${jobs}</ol>
+      ${later}
       ${also ? `<h3 class="rail-group">Also here</h3><ol class="rail">${also}</ol>` : ""}
       <details class="rail-about"><summary class="small" data-tip="howto.about">What this tool is for</summary>
         <p class="small">${esc(p.what)}</p>${(p.bring || []).length ? `<p class="small muted"><b>Bring:</b> ${p.bring.map(esc).join(" · ")}</p>` : ""}</details>

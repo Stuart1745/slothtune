@@ -633,6 +633,8 @@ const TIPS = {
   "tune.title": ["Which test this is, where it ran, and when.", "Every run is saved; reopen it any time from here or the Runs tab.", null],
   "tune.cmp": ["Draws your previous run of this test behind this one, dotted.", "Before and after on one graph shows what your change did.", "step_response"],
   "tune.export": ["Saves this run as a log AdvantageScope opens (and SysId, for a feedforward run).", "Study it in the team's usual tools.", null],
+  "guide.day": ["Opens Day: every step of every stage, and which are done.", "Day keeps the one count of what is done; the Guide and the tools read it.", null],
+  "tune.again": ["Starts the same test again, with the same gains.", "You pressed ABORT, so nothing was scored or changed.", null],
   "tune.next": ["The one change the advice suggests trying next.", "One change per run, so you can tell what it did.", null],
   "tune.do": ["Makes the change written next to it.", "On the practice pod it also runs again; on the robot it changes the live robot.", null],
   "tune.steps": ["Zooms the graphs to one jump of the target; Whole run zooms back out.", "\"+45°\" means the target jumped 45 degrees.", "step_response"],
