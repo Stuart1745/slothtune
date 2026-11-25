@@ -1150,7 +1150,8 @@ const Learn = (() => {
     const r = el.getBoundingClientRect(), clear = el.closest("[data-tip-clear]");
     // Inside a [data-tip-side] block (Tune's gain boxes), the card opens beside the whole block, level
     // with the field: below it, it covered the next row's boxes (kD under kP) while you typed.
-    const side = el.closest("[data-tip-side]");
+    // Inside a dialog it opens beside the whole dialog: below a button it hid the buttons next to it.
+    const side = el.closest("[data-tip-side]") || el.closest(".modal-box");
     if (side) { placeBeside(side.getBoundingClientRect(), r.top); return; }
     const b = clear ? clear.getBoundingClientRect() : r;
     place(r.left + r.width / 2, b.bottom, b.top);
@@ -1207,7 +1208,10 @@ const Learn = (() => {
   });
   // Keyboard focus shows the card; a mouse click on a button or tab does not (it would sit over
   // the page until something else took focus). Text fields always count: you are about to type.
+  // Not on a touch screen: a tap on a field focused it and opened a card over the tabs, which then
+  // took the next tap. There a tap on a term (the click handler below) still shows its card.
   document.addEventListener("focusin", e => {
+    if (touch()) return;
     const el = e.target.closest && e.target.closest(TIP_SEL);
     if (el && (e.target.matches(":focus-visible") || e.target.matches("input:not([type=checkbox]), textarea"))) showFor(el);
   });
@@ -1302,7 +1306,13 @@ const Learn = (() => {
   function closeDrawer() {
     if (drawer.hidden) return;
     drawer.hidden = true;
+    // Back to what opened it. Lessons in the Help menu is hidden once the menu closes, so its focus()
+    // does nothing and focus fell to the page: then Help itself takes it.
     if (opener && document.contains(opener)) opener.focus();
+    if (opener && document.activeElement !== opener) {
+      const help = document.getElementById("help");
+      if (help && opener.closest && opener.closest(".help-menu")) help.focus();
+    }
     opener = null;
   }
   drawer.addEventListener("click", e => {

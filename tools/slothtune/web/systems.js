@@ -163,7 +163,7 @@ const Systems = (() => {
     const { label, k } = unit(s), rate = positional(s) ? "/s" : "";
     box.innerHTML = `${kindLine(s)}
       <h3 data-tip="sys.physics">1. Its physics</h3>
-      <div class="row"><input id="sys-link" data-tip="sys.link" placeholder="Paste its ReCalc or AMBcalc link" value="${esc(val("link") || "")}" style="flex:1">
+      <div class="row"><input id="sys-link" data-tip="sys.link" aria-label="ReCalc or AMBcalc link" placeholder="Paste its ReCalc or AMBcalc link" value="${esc(val("link") || "")}" style="flex:1">
         <button class="btn small" id="sys-read" data-tip="sys.read">Read it</button></div>
       <details ${typed.motor ? "open" : ""}><summary class="small">Or type the numbers (from the AMB spreadsheet)</summary>
         <div class="row small sys-typed">

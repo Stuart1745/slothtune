@@ -96,7 +96,11 @@ const App = {
     }
     // [autofocus] picks what gets focus; [data-nofocus] means nothing should look chosen yet, so the
     // dialog itself takes focus (a screen reader still lands inside it).
-    const first = $("#modal-body [autofocus]") || $("#modal-body button, #modal-body input");
+    // The first control a person can see: a field inside a hidden block (the floor sizes, while the
+    // robot is on blocks) cannot take focus, and focus then landed nowhere behind an inert page.
+    const visible = el => el.getClientRects().length > 0 && !el.disabled;
+    const first = $("#modal-body [autofocus]") ||
+      $$("#modal-body button, #modal-body input, #modal-body select, #modal-body textarea").find(visible);
     if (first && !$("#modal-body [data-nofocus]")) first.focus();
     else if (!box.contains(document.activeElement)) box.focus();
   },
@@ -310,11 +314,11 @@ function openEnvironment(preset, why) {
   const cap = +U.fps(env.speed_cap || 1.0).toFixed(1);
   App.modal(`<h2>Where is the robot?</h2>
     <p>${why ? `<b>${esc(why)}: say where the robot is, and tick each check again.</b> ` : ""}This decides which tests may run and how the robot keeps everyone safe. ${sim ? "<b>Simulation is always SIM.</b>" : ""}</p>
-    <div class="grid2">
-      <div class="envopt" data-mode="BLOCKS" data-tip="env.blocks"><b>On blocks</b>
-        <span class="hint">Frame on blocks, all four wheels clear of the floor. Wheels spin only while someone holds the deadman; the robot must not move. If it turns, or a wheel works like it carries weight, the test stops.</span></div>
-      <div class="envopt" data-mode="FIELD" data-tip="env.field"><b>On the floor</b>
-        <span class="hint">It will really drive. Bumpers on first. Every motion test needs the deadman held, fits in the space below, and stops on impact or any stick.</span></div>
+    <div class="grid2" role="radiogroup" aria-label="Where is the robot?">
+      <label class="envopt" data-mode="BLOCKS" data-tip="env.blocks"><input type="radio" name="env-mode" value="BLOCKS" class="envradio" ${mode === "BLOCKS" ? "checked autofocus" : ""}><b>On blocks</b>
+        <span class="hint">Frame on blocks, all four wheels clear of the floor. Wheels spin only while someone holds the deadman; the robot must not move. If it turns, or a wheel works like it carries weight, the test stops.</span></label>
+      <label class="envopt" data-mode="FIELD" data-tip="env.field"><input type="radio" name="env-mode" value="FIELD" class="envradio" ${mode === "FIELD" ? "checked autofocus" : ""}><b>On the floor</b>
+        <span class="hint">It will really drive. Bumpers on first. Every motion test needs the deadman held, fits in the space below, and stops on impact or any stick.</span></label>
     </div>
     <div id="field-opts" class="stack">
       <div class="row">
@@ -338,6 +342,7 @@ function openEnvironment(preset, why) {
     };
     const sync = () => {
       $$(".envopt", root).forEach(o => o.classList.toggle("on", o.dataset.mode === mode));
+      $$(".envradio", root).forEach(r => { r.checked = r.value === mode; });
       $("#field-opts", root).hidden = mode !== "FIELD";
       $("#env-checks", root).innerHTML = CHECKS[mode] || "";
       $("#env-save", root).disabled = true;
@@ -345,7 +350,8 @@ function openEnvironment(preset, why) {
         $("#env-save", root).disabled = !$$(".env-check", root).every(x => x.checked);
       });
     };
-    $$(".envopt", root).forEach(o => o.onclick = () => { mode = o.dataset.mode; sync(); });
+    // A real radio group: Tab reaches it, the arrow keys choose, and a click on the card still works.
+    $$(".envradio", root).forEach(r => r.onchange = () => { if (r.checked) { mode = r.value; sync(); } });
     $("#env-cancel", root).onclick = () => App.closeModal();
     $("#env-save", root).onclick = async () => {
       const capFps = +$("#env-cap", root).value;
