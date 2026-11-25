@@ -456,7 +456,7 @@ const Bringup = (() => {
       $("#bb-add", m).disabled = B.length >= colors.length;
     };
     App.modal(`<h2>CAN buses</h2>
-      <p class="small">What people call each bus, the name the code uses for it (YAGSL's <span class="mono">"canbus"</span>), and its cable color: CAN-H is that color, CAN-L green on every bus.</p>
+      <p class="small">What people call each bus, the name the code uses for it (the swerve library ${Learn.term("yagsl", "YAGSL")}'s <span class="mono">"canbus"</span>), and its cable color: CAN-H is that color, CAN-L green on every bus.</p>
       <table class="t"><thead><tr><th></th><th>Called</th><th>In the code</th><th>Cable</th></tr></thead><tbody id="bb-rows"></tbody></table>
       <div class="row"><button class="btn" id="bb-add" data-tip="br.bus-add">Add a bus</button>
         <button class="btn primary" id="bb-save">Save to the design file…</button><button class="btn" id="bb-x">Cancel</button></div>`, m => {

@@ -110,18 +110,21 @@ const HandTest = (() => {
     return { state: bad.some(r => r.state === "bad") ? "bad" : "warn", text: bad.map(r => r.text).join(" ") };
   }
 
-  // Every wheel set straight: [{state, text, note}] for each corner (text for its badge, note for
-  // the sentence under the drawing).
+  // Every wheel set straight: [{state, text, note, said}] for each corner (text for its badge, note
+  // for the sentence under the drawing, said for a screen reader: the same verdict without the
+  // reading, which changes every frame).
   function straight(steer, names) {
     return steer.map((a, i) => {
       const T = short((names || [])[i] || "");
-      if (!Number.isFinite(a)) return { state: "idle", text: "–", note: "" };
+      if (!Number.isFinite(a)) return { state: "idle", text: "–", note: "", said: "" };
       const off = wrap180(a);
       if (Math.abs(off) > HALF_TURN) {
-        return { state: "bad", text: `${signed(off, 0)}°`, note: `${T} reads half a turn out: set its bevel gear to the LEFT like the others, or its offset is 180° out.` };
+        return { state: "bad", text: `${signed(off, 0)}°`, note: `${T} reads half a turn out: set its bevel gear to the LEFT like the others, or its offset is 180° out.`,
+          said: `${T} reads half a turn out.` };
       }
       const ok = Math.abs(off) <= STRAIGHT_DEG;
-      return { state: ok ? "ok" : "bad", text: `${signed(off, 1)}°`, note: ok ? "" : `${T} reads ${signed(off, 1)}° set straight: capture its offset again.` };
+      return { state: ok ? "ok" : "bad", text: `${signed(off, 1)}°`, note: ok ? "" : `${T} reads ${signed(off, 1)}° set straight: capture its offset again.`,
+        said: ok ? "" : `${T} is not straight: capture its offset again.` };
     });
   }
 

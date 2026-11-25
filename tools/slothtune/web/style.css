@@ -52,9 +52,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .mono, code, kbd { font-family: var(--mono); }
 kbd { border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--panel); }
 code { background: var(--bg); padding: 1px 4px; border-radius: 3px; font-size: .92em; }
-h2 { font-size: 18px; line-height: 1.35; margin: 0; }
+/* The type steps: body 14, h3 16, h2 20 (1.14 then 1.25), so a section head reads as one at a glance;
+   15 and 18 were too close to the body and to each other (UX audit). */
+h2 { font-size: 20px; line-height: 1.3; margin: 0; }
 .podkeys { white-space: nowrap; }
-h3, h2.h-sub { font-size: 15px; line-height: 1.35; margin: 0; }
+h3, h2.h-sub { font-size: 16px; line-height: 1.3; margin: 0; }
 p { margin: 0; }
 a { color: var(--accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
@@ -155,16 +157,17 @@ input[type=number] { width: 7.5em; font-family: var(--mono); }
 @media (min-width: 601px) {
   .bar2 > .tabs { padding: 0 0 5px; background: none; border-bottom: 0; }   /* room for the open stage's rail */
   .bar2 > .banner { position: static; flex: 1 1 520px; min-width: 0; display: grid; align-items: center;
-    grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 28px 3px; gap: 2px 12px;
-    padding: 2px 4px 1px 10px; border: 1px solid var(--info); border-radius: 6px; }
+    grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 30px 3px; gap: 3px 12px;
+    padding: 4px 6px 3px 12px; border: 1px solid var(--info); border-radius: 6px; }
   /* The tint alone is 1.2:1 on the panel; the edge in the state's color is 6.9:1 (light) / 8.2:1 (dark). */
   .bar2 > .banner.waiting { border-color: var(--warn); }
-  .bar2 > .banner .banner-text { font-size: 12px; line-height: 14px; overflow: hidden;
+  /* Two lines of 12 px on 15 px leading: 14 px leading and 1-2 px padding read cramped (UX audit). */
+  .bar2 > .banner .banner-text { font-size: 12px; line-height: 15px; overflow: hidden;
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   .bar2 > .banner .bar { grid-column: 1; height: 3px; }
   .bar2 > .banner .banner-hold { grid-column: 2; grid-row: 1 / -1; flex-wrap: nowrap; gap: 10px; }
   .bar2 > .banner .hold { min-height: 0; height: 30px; padding: 0 14px; border-radius: 6px; }
-  .bar2 > .banner .banner-hint { font-size: 12px; line-height: 14px; max-width: 270px; font-weight: 600; }
+  .bar2 > .banner .banner-hint { font-size: 12px; line-height: 15px; max-width: 270px; font-weight: 600; }
 }
 @media (min-width: 601px) and (pointer: coarse) { .bar2 > .banner .hold { height: auto; min-height: 44px; } }
 main { padding: var(--gap) 16px; max-width: 1920px; margin: 0 auto; }
@@ -184,6 +187,17 @@ main { padding: var(--gap) 16px; max-width: 1920px; margin: 0 auto; }
 .small { font-size: 12px; }
 .hint { color: var(--muted); font-size: 13px; }
 .empty { color: var(--muted); padding: 24px; text-align: center; border: 1px dashed var(--rule); border-radius: 8px; }
+/* Not connected (Offline, faults.js): what the screen shows once connected, then the ways to connect.
+   The sentence is ink, not muted: it is the screen's content until a robot is there. */
+.empty.offline { display: grid; gap: 12px; justify-items: center; color: var(--ink); }
+.empty.offline > p { max-width: 70ch; }
+.empty.offline > p.small { color: var(--muted); }
+.offline-acts { justify-content: center; }
+/* Live with no robot: the block alone, not the drawings' headings and the field's legend over nothing. */
+.live-views.offline > section, .live-views.offline > #live-pose { display: none; }
+/* Systems with no mechanism: one block across the setup and test columns, not two empty boxes. */
+.sys-cols.none > .sys-test { display: none; }
+@media (min-width: 1101px) { .sys-cols.none > .sys-setup { grid-column: 2 / -1; } }
 table.t { width: 100%; border-collapse: collapse; font-size: 13px; }
 table.t th, table.t td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
 table.t th { color: var(--muted); font-weight: 600; font-size: 12px; }
@@ -881,18 +895,32 @@ table.t td > select { padding-block: 1px; }
 /* ---------------------------------------------------------------- phones and touch screens
    Last in the file, so these win over the base rules above them. */
 /* Phones: the header wrapped to four rows (29% of the screen) with ABORT alone on the last one. ABORT
-   is pinned to the bottom corner instead (#abort-pin, outside the header), under the thumb and above
-   every drawer, dialog and toast, and the title goes so the header stays short. */
+   is pinned instead (#abort-pin, outside the header), under the thumb and above every drawer, dialog
+   and toast, and the title goes so the header stays short. It is a bar the width of the screen, not a
+   button in the corner: a corner button sat over whatever column ran under it (Day's Open buttons),
+   where a bar covers one strip that the page, the drawer and dialogs all keep clear of. */
 .abort.pin { display: none; }
 @media (max-width: 600px) {
+  :root { --abort-h: calc(56px + env(safe-area-inset-bottom)); }
   .plan-jobs li { grid-template-columns: 5.5em minmax(0, 1fr) auto; gap: 6px; padding: 5px 4px; }
   .frc-notours-t { display: none; }
-  #abort { display: none; }
-  .top { gap: 6px 10px; padding: 8px 12px; }
-  .abort.pin { display: block; position: fixed; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 70;
-    padding: 16px 24px; font-size: 18px; border-radius: 12px; box-shadow: 0 4px 14px rgba(0, 0, 0, .35); }
-  main { padding-bottom: 96px; }  /* the last row of a page scrolls clear of ABORT */
-  .toast { bottom: 88px; }
+  #abort { display: none; }  /* the h1 stays for screen readers (see .brand above) */
+  .top { gap: 6px 8px; padding: 6px 12px; }
+  /* Three rows, not four: the robot code shares a row with Connect (each select gives up width; the
+     selects keep their names for a screen reader), then the header's buttons, then the chips. */
+  .top > .field { flex: 0 0 30%; min-width: 0; }
+  .top > .field select { width: 100%; min-width: 0; }
+  /* 30% + 60% (growing to the rest) fills the row, so the header's buttons start the next one. */
+  .top > .conn { flex: 1 0 60%; min-width: 0; flex-wrap: wrap; }
+  .top > .conn #target { flex: 1 1 0; min-width: 0; width: 0; }
+  .top > .conn #host { flex: 1 1 100%; order: 3; }
+  .top > .conn #connect { flex: none; }
+  .abort.pin { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 70; height: var(--abort-h);
+    padding: 0 16px env(safe-area-inset-bottom); font-size: 18px; border-radius: 0; box-shadow: 0 -2px 10px rgba(0, 0, 0, .25); }
+  main { padding-bottom: calc(var(--abort-h) + 16px); }  /* the last row of a page scrolls clear of ABORT */
+  .toast { bottom: calc(var(--abort-h) + 12px); }
+  .learn-drawer { bottom: var(--abort-h); }
+  .modal { padding-bottom: calc(var(--abort-h) + 16px); }
   /* Connected, the header's chips wrapped it to a third of the screen. It scrolls away with the page
      instead: ABORT is pinned anyway, and the test banner (with Hold to run) takes the top. The chips
      sit in one row that scrolls sideways. */
@@ -1197,7 +1225,9 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .ts-fig .robot-svg { max-width: min(400px, calc(var(--work-h) - 260px)); }
 /* "What is the robot doing?": the branches, then that branch's problems. */
 .ts-entry h3 { margin: 0 0 8px; }
-.ts-branches { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; }
+/* Full width now that Start here is the one way in: 240 px cards set the nine branches out 5 + 4 at
+   1536 px, not 8 + 1. */
+.ts-branches { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 6px; }
 .ts-branch { display: grid; gap: 2px; text-align: left; padding: 8px 10px; border: 1px solid var(--edge); border-radius: 8px;
   background: var(--panel); color: inherit; font: inherit; cursor: pointer; }
 .ts-branch .t { font-weight: 700; }
@@ -1222,14 +1252,15 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .ts-finds { margin: 0; padding-left: 20px; display: grid; gap: 8px; max-height: max(160px, calc(var(--work-h) - 470px)); overflow-y: auto; }
 .ts-find { display: grid; gap: 2px; }
 
-/* The symptoms page on a laptop screen (1536x740 up): the heading, then Start here beside the
-   problems, the whole page exactly the work area. Start here scrolls inside its panel (so its
-   findings need no box of their own), the problem cards inside their pane; the page never scrolls.
-   With a real robot the header wraps to two lines and --work-h shrinks with it. */
+/* The problem views on a laptop screen (1536x740 up): the heading, then Start here or every problem
+   grouped (one at a time: side by side they were two ways in), the whole page exactly the work area.
+   Start here scrolls inside its panel (so its findings need no box of their own), the problem cards
+   inside their pane; the page never scrolls. With a real robot the header wraps to two lines and
+   --work-h shrinks with it. */
 .ts-home-body { display: grid; gap: var(--gap); min-width: 0; }
 @media (min-width: 1101px) and (min-height: 560px) {
   .ts-home { height: var(--work-h); grid-template-rows: auto minmax(0, 1fr); }
-  .ts-home-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 0; }
+  .ts-home-body { grid-template-columns: minmax(0, 1fr); min-height: 0; }
   .ts-home-body > .ts-entry { max-height: 100%; min-height: 0; overflow-y: auto; align-self: start; }
   .ts-home-body > .ts-entry .ts-finds { max-height: none; overflow: visible; }
   .ts-home-body > .sym-browse { height: 100%; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; overflow: hidden; }

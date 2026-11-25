@@ -159,28 +159,35 @@ const Trouble = (() => {
       <div class="ts-branches">${entry.map(b => `<button class="ts-branch${b.key === openBranch ? " on" : ""}" data-branch="${esc(b.key)}"
           aria-expanded="${b.symptoms.length > 1 ? b.key === openBranch : "false"}"><span class="t">${esc(b.label)}</span><span class="d">${esc(b.looks_like)}</span></button>`).join("")}</div>
       ${br ? `<div class="symptoms ts-branch-list">${br.symptoms.map(id => { const x = title(id); return `<button class="symptom" data-id="${esc(id)}" data-tip="trouble.sym.${esc(id)}" data-quiet>
-          <span class="t">${esc(x.title || id)}</span><span class="d">${esc(x.looks_like || "")}</span></button>`; }).join("")}</div>` : ""}</div>`;
+          <span class="t">${esc(x.title || id)}</span><span class="d">${esc(x.looks_like || "")}</span></button>`; }).join("")}</div>` : ""}
+      <p class="small">None of these? <button class="linkbtn" data-home="all" data-tip="trouble.all">See all ${symptoms.length} problems, grouped</button></p></div>`;
   }
 
-  // The first page shows the symptoms or the robot's messages, one at a time: side by side, neither
-  // fit a laptop screen. The switch carries the messages' count, red while an error keeps happening.
+  // The first page shows one view at a time: Start here (the one way in), every problem grouped, the
+  // robot's messages, or the status lights. Side by side, none fit a laptop screen, and Start here
+  // beside the grouped list was two ways in to the same problems. The switch carries the messages'
+  // count, red while an error keeps happening.
   let homeView = "symptoms";
-  // On a laptop screen the symptoms page fits the work area: Start here beside the problems, each
-  // scrolling inside itself (style.css .ts-home), never the page.
+  const LIST_VIEWS = ["symptoms", "all"];
+  // On a laptop screen the problem views fit the work area, scrolling inside themselves (style.css
+  // .ts-home), never the page.
   function paintList() {
-    root.innerHTML = `<div class="stack${homeView === "symptoms" ? " ts-home" : ""}">
+    const on = k => `data-home="${k}" class="${homeView === k ? "on" : ""}" aria-pressed="${homeView === k}"`;
+    root.innerHTML = `<div class="stack${LIST_VIEWS.includes(homeView) ? " ts-home" : ""}">
       <div class="panel"><div class="row" style="justify-content:space-between;flex-wrap:wrap">
-          <h2 data-tip="trouble.list">${{ symptoms: "What is the robot doing?", msgs: "What the robot keeps reporting", lights: "What does its status light mean?" }[homeView]}</h2>
+          <h2 data-tip="trouble.list">${{ symptoms: "What is the robot doing?", all: "Every problem, grouped", msgs: "What the robot keeps reporting", lights: "What does its status light mean?" }[homeView]}</h2>
           <div class="row"><button class="btn" id="tr-net" data-tip="net.check">Check the networks</button>
           <div class="seg" role="group" aria-label="Show">
-            <button data-home="symptoms" class="${homeView === "symptoms" ? "on" : ""}" aria-pressed="${homeView === "symptoms"}" data-tip="trouble.list">Symptoms</button>
-            <button data-home="msgs" class="${homeView === "msgs" ? "on" : ""}" aria-pressed="${homeView === "msgs"}" data-tip="trouble.msgs">Robot messages <span id="tr-msgs-count" class="chip"></span></button>
-            <button data-home="lights" class="${homeView === "lights" ? "on" : ""}" aria-pressed="${homeView === "lights"}" data-tip="trouble.lights">Status lights</button></div></div></div>
-        ${homeView === "symptoms" ? `<p class="hint wide">Pick the closest. Then answer one yes/no question at a time: <b>yes means that part is fine</b>, and the first <b>no</b> is usually the cause. The questions go cheapest and most likely first; nothing needs the robot moving until the motionless checks pass.</p>`
+            <button ${on("symptoms")} data-tip="trouble.list">Start here</button>
+            <button ${on("all")} data-tip="trouble.all">All problems</button>
+            <button ${on("msgs")} data-tip="trouble.msgs">Robot messages <span id="tr-msgs-count" class="chip"></span></button>
+            <button ${on("lights")} data-tip="trouble.lights">Status lights</button></div></div></div>
+        ${LIST_VIEWS.includes(homeView) ? `<p class="hint wide">Pick the closest. Then answer one yes/no question at a time: <b>yes means that part is fine</b>, and the first <b>no</b> is usually the cause. The questions go cheapest and most likely first; nothing needs the robot moving until the motionless checks pass.</p>`
           : homeView === "lights" ? `<p class="hint wide">Pick the device, then find its light's color and pattern. Each row says what it means and what to do; with the robot connected, the rows it should be showing now are marked.</p>`
           : `<div class="row" style="justify-content:space-between"><p class="small muted" id="tr-msgs-src"></p>
               <button class="btn small" id="tr-msgs-clear" data-tip="trouble.msgs-clear" data-quiet>Clear the counts</button></div>`}</div>
-      ${homeView === "symptoms" ? `<div class="ts-home-body">${entryHtml()}${symptomsHtml()}</div>`
+      ${homeView === "symptoms" ? `<div class="ts-home-body">${entryHtml() || symptomsHtml()}</div>`
+        : homeView === "all" ? `<div class="ts-home-body">${symptomsHtml()}</div>`
         : homeView === "lights" ? lightsHtml()
         : `<div class="panel tr-msgs"><div id="tr-msgs-list" class="tr-msgs-list"></div></div>`}</div>`;
     $$(".symptom, [data-open]", root).forEach(b => b.onclick = () => open(b.dataset.id || b.dataset.open));
@@ -299,7 +306,8 @@ const Trouble = (() => {
 
   async function open(id) {
     App.show("trouble");
-    homeView = "symptoms";
+    // Back returns to the list it was picked from: Start here, or every problem grouped.
+    if (homeView !== "all") homeView = "symptoms";
     const r = await App.api("/api/diagnose/" + encodeURIComponent(id));
     if (!r || !Array.isArray(r.checks)) {
       App.toast((r && r.error) || "Couldn't open that problem.", 6000);
@@ -385,7 +393,7 @@ const Trouble = (() => {
     const artAt = robotAt < 0 && k && k.figure ? at : -1;
     const mapAt = robotAt < 0 && artAt < 0 && k && k.diagram ? at : -1;
     const fig = robotAt >= 0 ? `<section class="panel ts-fig tr-where" id="tr-robot"><h3 data-tip="trouble.robot">On the robot</h3>
-          <div class="live-result" data-r="result" role="status"></div><div class="row" data-r="ctl"></div>
+          <div class="live-result" data-r="result"></div><div class="row" data-r="ctl"></div>
           <svg class="robot-svg" viewBox="-200 -200 400 400" role="img" aria-label="Swerve modules seen from above"></svg></section>`
       : artAt >= 0 ? `<section class="panel ts-fig tr-where"><div class="row" style="justify-content:space-between"><h3>What to look for</h3>
             <button class="btn small" data-art-replay data-tip="trouble.art-replay">Replay</button></div>

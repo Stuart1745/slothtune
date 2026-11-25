@@ -169,6 +169,25 @@ const HandRun = (() => {
 const RobotPanels = (() => {
   const say = (el, html) => { if (el._h !== html) { el._h = html; el.innerHTML = html; } };
   const RANK = { bad: 3, warn: 2, ok: 1 };
+  // What a screen reader hears: not the result line itself (it carries readings that change ten times
+  // a second), but its own polite region beside it, told only when the words change, and at most
+  // once every 2 s, the last words winning.
+  const QUIET_MS = 2000;
+  function announce(resultEl, text) {
+    let sr = resultEl._sr;
+    if (!sr) {
+      sr = resultEl._sr = document.createElement("p");
+      sr.className = "sr-status";
+      sr.setAttribute("aria-live", "polite");
+      resultEl.after(sr);
+    }
+    if (sr._want === text) return;
+    sr._want = text;
+    const put = () => { sr._timer = null; sr._at = performance.now(); if (sr.textContent !== sr._want) sr.textContent = sr._want; };
+    if (sr._timer) return;
+    const wait = QUIET_MS - (performance.now() - (sr._at || -QUIET_MS));
+    if (wait <= 0) put(); else sr._timer = setTimeout(put, wait);
+  }
 
   // The controls change a few times a test, not with every frame: rebuilt only when their text does,
   // so a click on Stop isn't lost to a rebuild under the mouse, and focus stays on it.
@@ -184,6 +203,7 @@ const RobotPanels = (() => {
     if (running && ours) {
       const st = s.steps[s.at];
       say(resultEl, esc(HandTest.prompt(s) || ""));
+      announce(resultEl, HandTest.prompt(s) || "");
       view.target(s.shownAt == null && !s.waiting ? s.names.indexOf(st.name) : null);
       HandTest.marks(s, st.kind).forEach((m, i) => view.mark(i, m ? m.state : null, m ? m.text : null));
       controls(ctlEl, `<span class="small muted">${s.at + 1} of ${s.steps.length} · ${st.kind === "wheel" ? "wheels" : "steering"}</span>
@@ -194,6 +214,7 @@ const RobotPanels = (() => {
     if (running) {
       // Another screen's hand test: say so, and offer only its Stop.
       say(resultEl, Verdict.html("idle", "A hand test is running on another screen."));
+      announce(resultEl, "A hand test is running on another screen.");
       controls(ctlEl, `<button class="btn small" data-hand-stop data-tip="live.hand-stop">Stop it</button>`,
         () => { $("[data-hand-stop]", ctlEl).onclick = () => HandRun.stop(); });
       return;
@@ -207,8 +228,10 @@ const RobotPanels = (() => {
       });
       const sum = HandTest.summary(s);
       say(resultEl, Verdict.html(sum.state, esc(s.done ? sum.text : "Stopped. " + sum.text)));
+      announce(resultEl, s.done ? sum.text : "Stopped. " + sum.text);
     } else {
       say(resultEl, err ? Verdict.html("warn", esc(err)) : "");
+      announce(resultEl, err || "");
     }
     const what = kinds.length > 1 ? "each wheel rolled, then each module turned" : kinds[0] === "wheel" ? "each wheel rolled" : "each module turned";
     controls(ctlEl, `<button class="btn primary" data-hand-go data-needs-library data-tip="live.hand-go">${ours ? "Start again" : "Start the hand test"}</button>
@@ -219,9 +242,10 @@ const RobotPanels = (() => {
   function straight(view, resultEl, L) {
     const r = HandTest.straight(L.live.steer || [], L.names || []);
     r.forEach((m, i) => view.mark(i, m.state, m.text));
-    const notes = r.map(m => m.note).filter(Boolean);
-    say(resultEl, notes.length ? Verdict.html("bad", esc(notes.join(" "))) : r.length && r.every(m => m.state === "ok")
+    const notes = r.map(m => m.note).filter(Boolean), allOk = r.length && r.every(m => m.state === "ok");
+    say(resultEl, notes.length ? Verdict.html("bad", esc(notes.join(" "))) : allOk
       ? Verdict.html("ok", "Every wheel reads straight within 1°.") : "");
+    announce(resultEl, notes.length ? r.map(m => m.said).filter(Boolean).join(" ") : allOk ? "Every wheel reads straight within 1°." : "");
   }
 
   const STRAIGHT_HINT = `<span class="hint">Disabled; every wheel straight against a straight-edge, bevel gears LEFT; hold still.</span>`;

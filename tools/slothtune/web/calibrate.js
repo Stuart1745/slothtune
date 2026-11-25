@@ -399,7 +399,7 @@
         <button class="btn" id="cg-clear" data-needs-library data-tip="cal.cg.clear" ${can ? "" : "disabled"}>Clear its sticky faults</button>
         <span class="small muted" id="cg-msg"></span></div>
       <details class="cg-rates"><summary data-tip="cal.cg.rates">Canandgyro report rates</summary>
-        <p class="small">How often it sends each reading over CAN. YAGSL resets the gyro to its factory settings at every startup, so the robot code sets these again each time (not saved on the gyro). Saved to slothtune.json; they take effect when the robot code restarts.</p>
+        <p class="small">How often it sends each reading over CAN. ${Learn.term("yagsl", "YAGSL")} (the swerve library) resets the gyro to its factory settings at every startup, so the robot code sets these again each time (not saved on the gyro). Saved to slothtune.json; they take effect when the robot code restarts.</p>
         <table class="t small"><thead><tr><th>Reading</th><th class="num" data-tip="cal.cg.every" data-quiet>Every (ms)</th><th class="num" data-tip="cal.cg.default" data-quiet>Redux default</th></tr></thead><tbody>
           ${CG_RATES.map(([k, name, ours, redux]) => `<tr><td>${name}</td>
             <td class="num"><input type="number" min="0" max="${k === "statusFramePeriodMs" ? 16383 : 65535}" step="1" data-cg="${k}" value="${file[k] != null ? file[k] : ours}" style="width:6em" data-tip="cal.cg.rate"></td>
