@@ -27,7 +27,7 @@
       <div id="lg-list"></div><div id="lg-report"></div></div>`;
     root.innerHTML = `<div class="runs2"><div class="panel runs-saved">
       <div class="row" style="justify-content:space-between"><h2 data-tip="runs.saved">Saved runs</h2>
-        ${robot ? `<label class="row small" data-tip="runs.mine"><input type="checkbox" id="rf-mine"${mineOnly ? " checked" : ""}> ${esc(robot)} only</label>` : ""}
+        ${robot ? `<label class="row small" data-tip="runs.mine"><input type="checkbox" id="rf-mine"${mineOnly ? " checked" : ""}> Only this robot's runs (${esc(robot)})</label>` : ""}
         <div class="seg" id="rf" role="group" aria-label="Show"><button data-f="robot" data-tip="runs.f.robot">Robot</button><button data-f="sim" data-tip="runs.f.sim">Simulator</button><button data-f="practice" data-tip="runs.f.practice">Practice pod</button><button data-f="all" data-tip="runs.f.all">All</button></div></div>
       <p class="hint">Stored in tools/slothtune/runs (not committed). Press a run's time to open it; reopening re-checks it with the current advice.</p>
       ${list.length ? `<div class="tblwrap"><table class="t"><thead><tr><th><span class="term" tabindex="0" data-tip="runs.when" data-quiet>When</span></th><th>Robot</th><th>Test</th><th><span class="term" tabindex="0" data-tip="runs.where" data-quiet>Where</span></th><th><span class="term" tabindex="0" data-tip="runs.outcome" data-quiet>Outcome</span></th><th class="num"><span class="term" tabindex="0" data-tip="runs.score" data-quiet>Score</span></th><th>Summary</th></tr></thead><tbody>

@@ -167,7 +167,7 @@ const Learn = (() => {
     { id: "network", title: "4. The robot's network and NetworkTables", lessons: ["robot_network", "networktables", "nt_topics", "nt_timing", "dashboards"] },
     { id: "controllers", title: "5. The drive team's joysticks", lessons: ["deadband", "stick_drift", "button_bounce"] },
     { id: "safety", title: "6. Running tests safely", lessons: ["robot_mode", "environment", "deadman", "simulator", "what_if"] },
-    { id: "swerve", title: "7. Swerve drive", lessons: ["swerve_module", "carpet_scrub", "module_flip", "yagsl_compensation", "odometry", "field_relative"] },
+    { id: "swerve", title: "7. Swerve drive", lessons: ["swerve_module", "yagsl", "carpet_scrub", "module_flip", "yagsl_compensation", "odometry", "field_relative"] },
     { id: "calibrate", title: "8. Calibrating: what each step does and why", lessons: ["hand_check", "bevel_gear", "straight_edge", "hold_still",
       "redeploy", "wheel_size", "slip_current", "moment_of_inertia", "pathplanner_model", "pathplanner_settings"] },
     { id: "vision", title: "9. Cameras and the field", lessons: ["apriltag_detect", "vision_pose", "camera_mount", "field_survey"] },
@@ -984,6 +984,11 @@ const Learn = (() => {
         "<b>The other fix</b> keeps the motor encoder and turns on <b>encoder auto-sync</b>: whenever the module is still and the two disagree by more than the deadband, YAGSL copies the absolute angle in again.",
         "In YAGSL 2026.8 and later, an absolute encoder plugged into the SPARK is always the loop's sensor, and there is no factor 360 to set. This lesson is about 2026.4.1, which the robots use."],
       links: ["yagsl_modules", "yagsl_schema", "revabs", "revtbe"] },
+    yagsl: { title: "YAGSL", short: "Yet Another Generic Swerve Library: the swerve code our robots use. It reads every module's motors, encoders, offsets and gains from JSON files in the deploy folder, and drives the four modules from one speed command.",
+      body: ["The robot code says how fast to go and turn; YAGSL works out each module's angle and wheel speed and sends them to the SPARKs. What it knows about the robot comes from the files in <span class=\"mono\">src/main/deploy/swerve</span>: one per module, plus the drive's own settings and gains.",
+        "So most swerve problems are a line in those files: a CAN ID in the wrong module's file, an offset, a motor counting the wrong way. Sloth Tune reads the same files, checks them against the robot, and writes its fixes back to them.",
+        "YAGSL also applies some corrections on its own, between the speed asked for and the wheels: see its skew and cosine compensation."],
+      links: ["yagsl_modules", "yagsl_schema"] },
     yagsl_compensation: { title: "YAGSL's skew and cosine compensation", short: "Two corrections between the speed asked for and the wheels. Cosine compensation slows a wheel that is still turning; skew (angular velocity) compensation keeps drive-while-spinning paths straight.",
       figure: { src: "img/lesson/yagsl_compensation.svg", alt: "Top, a wheel turns from 90 degrees off its target to pointing at it, while the speed sent grows from none to the full speed asked for: the asked speed times the cosine of how far off it is. Bottom, two robots drive right along a dashed line while spinning one full turn: without skew correction the path bows away in red; with it the robot stays on the line in green.", caption: "Cosine: speed × cos(how far off). Skew: aim a little ahead of the spin." },
       body: [
@@ -1056,7 +1061,7 @@ const Learn = (() => {
     ["system identification", "system_id"], ["measuring run", "system_id"], ["least squares", "least_squares"], ["LQR", "lqr"], ["SIMC", "simc"],
     ["voltage compensation", "voltage_compensation"], ["hold band", "hold_band"], ["NetworkTables", "networktables"], ["arbitration", "can_arbitration"],
     ["CAN FD", "can_fd"], ["bus load", "can_load"], ["dashboard", "dashboards"],
-    ["useExternalFeedbackSensor", "steer_on_absolute"], ["steerFeedback", "steer_on_absolute"], ["angular velocity compensation", "yagsl_compensation"], ["cosine compensation", "yagsl_compensation"], ["AngVelCoeff", "yagsl_compensation"], ["REV Hardware Client", "spark_firmware"], ["SPARK firmware", "spark_firmware"], ["Robot Config", "pathplanner_settings"], ["warmupCommand", "pathplanner_settings"], ["warmup", "pathplanner_settings"], ["main breaker", "breaker_sizing"], ["breaker", "breaker_sizing"], ["Smart I/O", "systemcore_2027"], ["SystemCore", "systemcore_2027"], ["navX", "navx"], ["MXP", "navx"], ["skew", "yagsl_compensation"],
+    ["useExternalFeedbackSensor", "steer_on_absolute"], ["steerFeedback", "steer_on_absolute"], ["angular velocity compensation", "yagsl_compensation"], ["cosine compensation", "yagsl_compensation"], ["AngVelCoeff", "yagsl_compensation"], ["REV Hardware Client", "spark_firmware"], ["SPARK firmware", "spark_firmware"], ["Robot Config", "pathplanner_settings"], ["warmupCommand", "pathplanner_settings"], ["warmup", "pathplanner_settings"], ["main breaker", "breaker_sizing"], ["breaker", "breaker_sizing"], ["Smart I/O", "systemcore_2027"], ["SystemCore", "systemcore_2027"], ["navX", "navx"], ["MXP", "navx"], ["skew", "yagsl_compensation"], ["YAGSL", "yagsl"],
   ];
 
   // ---------------------------------------------------------------- the hover card

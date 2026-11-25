@@ -72,9 +72,12 @@ const Systems = (() => {
 
   function paintPick() {
     const S = (data && data.systems) || [];
+    // No mechanism: no picker (its outline around a sentence read as a button) and no walkthrough;
+    // the work area says why instead (paintNone).
+    $("#sys-pick", root).hidden = !S.length;
+    $("#sys-walk", root).hidden = !S.length;
     $("#sys-pick", root).innerHTML = S.map(s => `<button data-sys="${esc(s.name)}" class="${s.name === pick ? "on" : ""}" aria-pressed="${s.name === pick}"
-      data-tip="sys.pick">${esc(s.name)}${s.name.toLowerCase().includes(KIND[s.kind] || "~") ? "" : ` <span class="muted small">${KIND[s.kind] || ""}</span>`}${flagCount(s.name)}</button>`).join("")
-      || `<span class="small muted">${data && data.connected ? "The robot code registers no mechanism yet: see the guide for tune.system(...)." : "Connect to the robot to see its mechanisms."}</span>`;
+      data-tip="sys.pick">${esc(s.name)}${s.name.toLowerCase().includes(KIND[s.kind] || "~") ? "" : ` <span class="muted small">${KIND[s.kind] || ""}</span>`}${flagCount(s.name)}</button>`).join("");
     $$("#sys-pick [data-sys]", root).forEach(b => b.onclick = () => { pick = b.dataset.sys; edits = {}; last = null; speed = "half"; paintPick(); paintGroups(); paintSetup(); paintTest(); });
     paintWatch();
   }
@@ -140,9 +143,21 @@ const Systems = (() => {
   // ---------------------------------------------------------------- setup
   function val(k) { const s = current(); return k in edits ? edits[k] : ((s && s.settings) || {})[k]; }
 
+  // No mechanism to show: one block across the setup and test columns, not two empty boxes. Not
+  // connected, it offers the ways to connect; connected, it says how the code registers one.
+  function paintNone(box) {
+    const html = data && data.connected
+      ? `<div class="empty"><p><b>The robot code registers no mechanism yet.</b> Each mechanism shows here once the code registers it with
+          <code>tune.system(...)</code>: its physics, its limits and top speed, then a test. docs/SWERVE_TUNING_GUIDE.md shows where that line goes.</p></div>`
+      : Offline.html("Systems lists each mechanism the robot code registers (an arm, an elevator, a flywheel, a roller) and tunes it: its physics, its limits and top speed, then a test. The subsystems on the left come from the code, so they show without a robot.");
+    if (box._h !== html) { box._h = html; box.innerHTML = html; }
+  }
+
   function paintSetup() {
     const box = $("#sys-setup", root), s = current();
-    if (!s) { box.innerHTML = ""; return; }
+    root.querySelector(".sys-cols").classList.toggle("none", !s);
+    if (!s) { paintNone(box); return; }
+    box._h = null;
     const ph = (s.physics || {}), typed = val("physics") || {}, ff = s.feedforward || (s.plan && s.plan.feedforward) || null;
     const kindNow = (s.physics && s.physics.kind) || (KIND[s.kind] === "roller" ? "flywheel" : KIND[s.kind]);
     const { label, k } = unit(s), rate = positional(s) ? "/s" : "";
@@ -781,7 +796,7 @@ const Systems = (() => {
           const mine = ((data && data.systems) || []).find(x => x.name === s.name);
           if (mine) Object.assign(mine, { position: s.position, velocity: s.velocity, goal: s.goal, min: s.min, max: s.max, limits_from: s.limits_from });
         }
-        if (data && (r.systems || []).length !== (data.systems || []).length) load(); else paintNow();
+        if (data && ((r.systems || []).length !== (data.systems || []).length || !!r.connected !== !!data.connected)) load(); else paintNow();
       }
     }, 1000);
   });

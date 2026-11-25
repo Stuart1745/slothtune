@@ -6,16 +6,14 @@
   root.innerHTML = `
     <div class="grid2">
       <div class="panel live-views">
-        <div id="live-empty" class="empty">Not connected. Connect to a robot or the simulator to see every module live.
-          <div class="row" style="justify-content:center;margin-top:10px"><button class="btn primary" data-connect>Connect</button>
-          <button class="btn" data-netcheck data-tip="net.check">Check the networks</button></div></div>
+        <div id="live-empty"></div>
         <section class="live-view-robot">
           <div class="row live-modes"><h2 data-tip="live.above">The robot from above</h2>
             <div class="seg" role="group" aria-label="What the drawing shows">
               <button data-mode="live" class="on" aria-pressed="true" data-tip="live.mode-live">Live</button>
               <button data-mode="hand" aria-pressed="false" data-tip="live.mode-hand" data-needs-library>Hand test</button>
               <button data-mode="straight" aria-pressed="false" data-tip="live.mode-straight">Straight check</button></div></div>
-          <div class="live-result" id="live-result" role="status"></div>
+          <div class="live-result" id="live-result"></div>
           <div class="row" id="live-mode-ctl"></div>
           <svg id="robot" class="robot-svg" viewBox="-200 -200 400 400" role="img" aria-label="Swerve modules seen from above" hidden></svg>
         </section>
@@ -104,8 +102,18 @@
       if (c._h !== html) { c._h = html; c.innerHTML = html; }
     }
   }
-  $("[data-connect]", root).onclick = () => $("#connect").click();
-  $$("[data-netcheck]", root).forEach(b => b.onclick = () => App.checkNetworks());
+  // Not connected: what Live shows once it is, and the ways to connect (Offline, faults.js), in place
+  // of the drawings' headings and the field's legend, which would sit over nothing.
+  function offline(on) {
+    const box = $("#live-empty", root);
+    if (on) {
+      const h = Offline.html("Live shows the robot from above with each module's angle, setpoint and speed, the robot on the field, the gyro, and what looks wrong.");
+      if (box._h !== h) { box._h = h; box.innerHTML = h; }
+    }
+    box.hidden = !on;
+    root.querySelector(".live-views").classList.toggle("offline", on);
+  }
+  offline(true);
   const view = RobotView.create(svg);
   const NS = "http://www.w3.org/2000/svg";
   const el = (tag, attrs, parent) => {
@@ -263,7 +271,11 @@
   }
   $$("[data-mode]", root).forEach(b => b.onclick = () => setMode(b.dataset.mode));
   function paintMode() {
-    if (mode === "live") { resultEl._h = ""; resultEl.innerHTML = ""; ctlEl._h = ""; ctlEl.innerHTML = ""; return; }
+    if (mode === "live") {
+      resultEl._h = ""; resultEl.innerHTML = ""; ctlEl._h = ""; ctlEl.innerHTML = "";
+      if (resultEl._sr) { clearTimeout(resultEl._sr._timer); resultEl._sr._timer = null; resultEl._sr._want = ""; resultEl._sr.textContent = ""; }
+      return;
+    }
     if (mode === "straight") {
       ctlEl._h = ""; ctlEl.innerHTML = RobotPanels.STRAIGHT_HINT;
       if (App.live && App.live.live) paintStraight(App.live);
@@ -418,7 +430,7 @@
     // An <svg> has no hidden property (only HTML elements do): the attribute itself.
     svg.toggleAttribute("hidden", false);
     $("#field-wrap", root).hidden = false;
-    $("#live-empty", root).hidden = true;
+    offline(false);
     paint(L);
     Leds.paintLive($("#live-leds-panel", root), L.leds);
     if (!field || !field.ok || fieldProject !== (App.state || {}).project) loadField();
@@ -434,7 +446,7 @@
       svg.toggleAttribute("hidden", true);
       $("#field-wrap", root).hidden = true;
       trail = [];
-      $("#live-empty", root).hidden = false;
+      offline(true);
       $("#mods", root).innerHTML = "";
       modsKey = null;
       sens = [];

@@ -73,3 +73,28 @@ const Faults = (() => {
   App.on("live", () => strips.forEach(paintOne));
   return { html, mount, refresh: () => strips.forEach(paintOne) };
 })();
+
+// Not connected: one block for a screen that shows nothing without a robot. It says what the
+// screen shows once connected and offers the ways to connect: the header's Connect (whatever is
+// chosen there), the simulator on this laptop, and the network check. The buttons work on every
+// screen through one listener, so a block repainted later needs no wiring of its own.
+const Offline = (() => {
+  function html(what) {
+    const project = (App.state && App.state.project) || ($("#project") && $("#project").value) || "<robot>";
+    return `<div class="empty offline"><p><b>Not connected.</b> ${what}</p>
+      <div class="row offline-acts"><button class="btn primary" data-connect data-tip="header.connect">Connect</button>
+        <button class="btn" data-connect="sim" data-tip="header.target">Use the simulator</button>
+        <button class="btn" data-netcheck data-tip="net.check">Check the networks</button></div>
+      <p class="small muted">Connect uses the choice at the top of the page. The simulator has to be running first:
+        <code>py -3.12 tools/slothtune robot sim --project ${esc(project)}</code></p></div>`;
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-connect], [data-netcheck]");
+    if (!b) return;
+    if (b.hasAttribute("data-netcheck")) { App.checkNetworks(); return; }
+    const target = $("#target");
+    if (b.dataset.connect && target) { target.value = b.dataset.connect; target.dispatchEvent(new Event("change")); }
+    if (!App.connected()) $("#connect").click();
+  });
+  return { html };
+})();
