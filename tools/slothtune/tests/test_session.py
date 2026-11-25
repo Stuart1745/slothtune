@@ -13,7 +13,21 @@ import unittest
 from contextlib import redirect_stdout
 from unittest import mock
 
-from slothtune import cli, contract as C, session as S
+from slothtune import cli, contract as C, progress, session as S
+
+# A session's verdicts go into the robot's one record (progress.py, decision 146): here, a temporary
+# one, never the laptop's real record.
+_PROGRESS = tempfile.TemporaryDirectory()
+_PATCH = mock.patch.object(progress, "PATH", os.path.join(_PROGRESS.name, "guide_progress.json"))
+
+
+def setUpModule():
+    _PATCH.start()
+
+
+def tearDownModule():
+    _PATCH.stop()
+    _PROGRESS.cleanup()
 
 
 class FakeLink:
@@ -87,6 +101,10 @@ class RecordTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.dir = self.tmp.name
+        # Each test its own robot record: one test's passes never tick another's steps.
+        fresh = mock.patch.object(progress, "PATH", os.path.join(self.dir, "guide_progress.json"))
+        fresh.start()
+        self.addCleanup(fresh.stop)
 
     def tearDown(self):
         self.tmp.cleanup()

@@ -19,7 +19,9 @@ SHORT = {"connect": "Connect", "bringup": "Bring-up", "tuning": "Tuning", "testi
          "field": "Field", "trouble": "Troubleshoot"}
 
 TOOLS = {
-    "connect": [("Config", {"tab": "config"}, "tab.config")],
+    # The Connect stage's one tool is its button: the screen carries the stage's name, so "1 Connect"
+    # never opens a screen called something else.
+    "connect": [("Connect", {"tab": "config"}, "tab.config")],
     "bringup": [("Design check", {"tab": "bringup"}, "tab.bringup"),
                 ("Motors", {"tab": "motors"}, "tab.motors"),
                 ("Wiring", {"tab": "wiring"}, "tab.wiring"),
@@ -154,18 +156,27 @@ def nav_html():
     return "\n  ".join(parts)
 
 
-def day(record=None):
-    """The Day page: every session step by stage, with its state from today's session record, where
-    in the app it is done, and the command that checks it; and the one step to do next."""
+def day(record=None, states=None):
+    """The Day page: every session step by stage, with its state from the robot's one record
+    (``states``: session.states, decision 146; without it, the session record's own), where in the
+    app it is done, and the command that checks it; and the one step to do next. A session in the
+    simulator is practice: its own results show, and none count for the robot."""
+    if states is None:
+        states = {s.id: record.state(s.id) for s in session.STEPS} if record else {}
+    sim = bool(record is not None and getattr(record, "sim", False))
     out, nxt = [], None
     for k, title in session.PHASES:
         steps = []
         for st in session.STEPS:
             if st.phase != k:
                 continue
-            state = record.state(st.id) if record else None
+            e = states.get(st.id)
+            state = (e or {}).get("verdict") if isinstance(e, dict) else e
             steps.append({"id": st.id, "title": st.title, "where": st.where, "do": st.do, "passes": st.passes,
                           "optional": st.optional, "state": state, "go": STEP_GO.get(st.id),
+                          # Who set it: "day", "mark" (a person), "check", "guide", "run".
+                          "by": (e or {}).get("by") if isinstance(e, dict) else None,
+                          "person": st.check is None,
                           "command": f"py -3.12 tools/slothtune session check {st.id}"
                           if st.check else f"py -3.12 tools/slothtune session mark {st.id} pass"})
             if nxt is None and state not in session.DONE and not st.optional:
@@ -177,7 +188,7 @@ def day(record=None):
     if record:
         d = record.data
         rec = {"project": d.get("project"), "who": d.get("who"), "started": d.get("started"),
-               "file": record.path}
+               "file": record.path, "sim": sim}
     return {"session": rec, "stages": out, "next": nxt, "guide": guide_steps()}
 
 

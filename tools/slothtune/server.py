@@ -1177,13 +1177,27 @@ def _setup_ctx():
     return setup_plans.gather(S.project, link=S.link, battery_grades_stale=stale, measured=measured)
 
 
+def _session_now():
+    try:
+        return session.Record.current()
+    except session.SessionError:
+        return None
+
+
+def _day_states(rec):
+    """Every step's state for the robot picked at the top (decision 146: one record, progress.py),
+    the newest session's checks copied in; a simulator session's own practice results instead."""
+    robot = S.project.name if S.project else None
+    if rec is not None and (rec.sim or not robot):
+        return session.states(rec, detail=True)
+    return session.states(rec if rec is not None and rec.data.get("project") == robot else None,
+                          detail=True, robot=robot)
+
+
 def api_day(_=None):
     """The Day page: today's session (the newest record), every step by stage, the next one."""
-    try:
-        rec = session.Record.current()
-    except session.SessionError:
-        rec = None
-    d = stages.day(rec)
+    rec = _session_now()
+    d = stages.day(rec, _day_states(rec))
     if d["session"] and d["session"].get("started"):
         from . import bringup as bu
         d["session"]["started_text"] = bu._local_and_utc(d["session"]["started"])
@@ -1200,9 +1214,27 @@ def api_setup(query=None):
     if tab:
         if tab not in setup_plans.TOOLS:
             return {"ok": False, "error": f"No checklist for {tab}."}
-        return dict(setup_plans.with_order(tab, ctx), ok=True, tab=tab)
+        plan = setup_plans.with_order(tab, ctx)
+        _steps_from_tools({tab: plan}, ctx)
+        return dict(plan, ok=True, tab=tab)
     plans = {t: fn(ctx) for t, fn in setup_plans.TOOLS.items()}
-    return {"ok": True, "tools": {t: setup_plans.with_order(t, ctx, plans) for t in plans}}
+    out = {t: setup_plans.with_order(t, ctx, plans) for t in plans}
+    _steps_from_tools(out, ctx)
+    return {"ok": True, "tools": out}
+
+
+def _steps_from_tools(plans, ctx):
+    """A tool job that is one of Day's steps and found done by its own evidence (every controller
+    heard, every PDH port found) is recorded in the robot's one record, so Day shows it too. Never
+    from the simulator."""
+    if not S.project or _in_sim():
+        return
+    have = progress.step_states(ctx.get("prog"))
+    for tab, plan in plans.items():
+        for sid in setup_plans.steps_found(tab, plan):
+            if (have.get(sid) or {}).get("verdict") not in progress.DONE:
+                progress.set_step(S.project.name, sid, "pass", "tool")
+                have[sid] = {"verdict": "pass"}
 
 
 def _parts():
@@ -2280,11 +2312,55 @@ def api_practice(body):
 
 
 def api_progress_get(_):
-    return progress.load(S.project.name if S.project else None)
+    """One robot's progress, with ``states``: every session step's state from the one record, the
+    same Day shows (decision 146), so the Guide ticks a step checked on the command line or on Day."""
+    p = progress.load(S.project.name if S.project else None)
+    if S.project:
+        rec = _session_now()
+        p["states"] = session.states(rec if rec is not None and not rec.sim and rec.data.get("project") == S.project.name
+                                     else None, robot=S.project.name)
+    return p
 
 
 def api_progress_put(body):
-    return progress.update(S.project.name if S.project else None, body)
+    b = dict(body or {})
+    if _in_sim():
+        # The simulator never ticks a step for the robot (the Guide refuses too, on the page).
+        for k in progress.MARK_STEPS:
+            b.pop(k, None)
+    progress.update(S.project.name if S.project else None, b)
+    return api_progress_get(None)
+
+
+def api_step(body):
+    """A person marks one of Day's steps: ``{"step": "sticks", "verdict": "pass"}`` (``""`` undoes it).
+    Into the robot's one record, and into today's session if one is open for this robot."""
+    b = body or {}
+    sid, verdict = str(b.get("step") or ""), str(b.get("verdict") or "")
+    if sid not in session.BY_ID:
+        return {"ok": False, "error": "Which step?"}
+    if verdict not in ("", "pass", "fail", "skip"):
+        return {"ok": False, "error": "Mark it pass, fail or skip."}
+    if not S.project:
+        return {"ok": False, "error": "Pick the robot at the top first."}
+    if _in_sim():
+        return {"ok": False, "error": "The simulator never ticks a step for the robot: nothing was recorded."}
+    rec = _session_now()
+    if rec is not None and not rec.sim and rec.data.get("project") == S.project.name:
+        rec.verdict("mark", sid, verdict or None, note="On the Day page" if verdict else "Undone on the Day page")
+    progress.set_step(S.project.name, sid, verdict or None, "day")
+    return {"ok": True}
+
+
+def api_session_start(body):
+    """Starts a session from the Day page, as ``session start`` does on the command line."""
+    if not S.project:
+        return {"ok": False, "error": "Pick the robot at the top first."}
+    sim = S.target == "sim" or _in_sim()
+    who = str((body or {}).get("who") or "").strip()[:60]
+    rec = session.Record.new(S.project.name, {"sim": sim, "host": None, "team": None}, who or None)
+    rec.add("start", note=f"Session for {S.project.name}" + (" in the simulator" if sim else "") + ", from the Day page")
+    return {"ok": True, "file": rec.path, "sim": sim}
 
 
 def api_sim(body):
@@ -2388,6 +2464,7 @@ POST = {"/api/project": api_set_project, "/api/connect": api_connect, "/api/netc
         "/api/save/apply": api_save_apply, "/api/analyze": api_analyze,
         "/api/offsets": api_offsets, "/api/handcheck": api_handcheck,
         "/api/practice": api_practice, "/api/progress": api_progress_put,
+        "/api/step": api_step, "/api/session/start": api_session_start,
         "/api/designs/read": api_design_read, "/api/sim": api_sim,
         "/api/motors/override": api_motor_override, "/api/predict": api_predict,
         "/api/export": api_export, "/api/wiring/termination": api_wiring_termination,

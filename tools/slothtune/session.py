@@ -32,7 +32,7 @@ import sys
 import time
 from contextlib import redirect_stdout
 
-from . import advisor, battery, bringup, contract as C, maneuvers, runs, units as U
+from . import advisor, battery, bringup, contract as C, maneuvers, progress, runs, units as U
 
 SESSIONS = os.path.join(runs.RUNS, "sessions")
 CURRENT = os.path.join(SESSIONS, "current.txt")
@@ -111,11 +111,42 @@ class Record:
         return ev
 
     def state(self, step_id):
-        """The step's latest verdict: a check's, or a person's mark, whichever came last."""
+        """The step's latest verdict IN THIS SESSION: a check's, or a person's mark, whichever came
+        last. What is done for the robot is ``states`` (the robot's one record, progress.py)."""
         for ev in reversed(self.data["events"]):
             if ev.get("step") == step_id and ev["kind"] in ("check", "mark"):
                 return ev["verdict"]
         return None
+
+    @property
+    def sim(self):
+        return bool((self.data.get("conn") or {}).get("sim"))
+
+    def verdict(self, kind, step_id, verdict, clock=time.time, **kw):
+        """A check's or a mark's verdict: into this session's file, and (a real robot only) into the
+        robot's one record, so Day, the Guide and the tools' rails show it too (decision 146)."""
+        ev = self.add(kind, step_id, clock=clock, verdict=verdict, **kw)
+        if not self.sim:
+            progress.set_step(self.data.get("project"), step_id, verdict, kind, kw.get("summary") or kw.get("note") or "",
+                              session=os.path.basename(self.path), clock=lambda: ev["t"])
+        return ev
+
+
+def states(rec, detail=False, robot=None):
+    """Each step's state, ``{step id: verdict}`` (``detail``: progress.step_states' entries, with who
+    set it): the robot's one record (progress.py), whoever set it (this session, another, Day, the
+    Guide, a run). ``robot`` defaults to the session's. A session in the simulator counts only its
+    own verdicts: the simulator never ticks a step for the robot."""
+    if rec is not None and rec.sim:
+        own = {s.id: rec.state(s.id) for s in STEPS if rec.state(s.id)}
+        return {k: {"verdict": v, "by": "sim"} for k, v in own.items()} if detail else own
+    robot = robot or (rec.data.get("project") if rec is not None else None)
+    if not robot:
+        return {}
+    if rec is not None and rec.data.get("project") == robot:
+        progress.absorb(robot, rec.data.get("events"), os.path.basename(rec.path))
+    st = progress.step_states(progress.load(robot))
+    return st if detail else {k: e["verdict"] for k, e in st.items()}
 
 
 # ---------------------------------------------------------------------------- the steps
@@ -731,9 +762,10 @@ STEPS = (
 BY_ID = {s.id: s for s in STEPS}
 
 
-def next_step(rec):
+def next_step(rec, st=None):
     """The first step in order that isn't done (passed, warned or skipped), optional ones last."""
-    todo = [s for s in STEPS if rec.state(s.id) not in DONE]
+    st = states(rec) if st is None else st
+    todo = [s for s in STEPS if st.get(s.id) not in DONE]
     required = [s for s in todo if not s.optional]
     return (required or todo or [None])[0]
 
@@ -850,8 +882,10 @@ def run_check(rec, step, args, opts=None, err=sys.stderr):
     except Exception as e:  # noqa: BLE001 - a crash in a check is a Sloth Tune defect: record it, keep the session
         res = _r("error", f"{type(e).__name__}: {e}", then="This is a Sloth Tune defect: log it with  session issue.")
     res["seconds"] = round(time.time() - started, 1)
-    rec.add("check", step.id, **res)
-    return res
+    res = dict(res)
+    v = res.pop("verdict")
+    rec.verdict("check", step.id, v, **res)
+    return {"verdict": v, **res}
 
 
 # ---------------------------------------------------------------------------- the report
@@ -942,20 +976,24 @@ def _session(args, out):
         return out.done()
     rec = Record.current()
     if action == "plan":
-        rows = [{**s.card(), "state": rec.state(s.id)} for s in STEPS]
-        out.put(project=rec.data["project"], steps=rows, next=(next_step(rec) or Step("", "", "", "", [], "")).id or None)
+        st = states(rec)
+        rows = [{**s.card(), "state": st.get(s.id)} for s in STEPS]
+        out.put(project=rec.data["project"], steps=rows, next=(next_step(rec, st) or Step("", "", "", "", [], "")).id or None)
+        if rec.sim:
+            out.say("A simulator session: these are its own results; none count for the robot.")
         for key, title in PHASES:
             out.say(f"\n{title}")
             for s in [s for s in STEPS if s.phase == key]:
-                out.say(f"  [{(rec.state(s.id) or ' ')[:6]:6s}] {s.id:17s} {s.title}" + ("  (optional)" if s.optional else ""))
+                out.say(f"  [{(st.get(s.id) or ' ')[:6]:6s}] {s.id:17s} {s.title}" + ("  (optional)" if s.optional else ""))
         return out.done()
     if action in ("next", "show"):
-        step = next_step(rec) if action == "next" else BY_ID.get(what[0] if what else "")
+        st = states(rec)
+        step = next_step(rec, st) if action == "next" else BY_ID.get(what[0] if what else "")
         if not step:
             return out.done(out.fail("Every step is done: session report." if action == "next" else
                                      "Which step? " + ", ".join(BY_ID)))
-        out.put(step={**step.card(), "state": rec.state(step.id)})
-        _print_card(out, step, rec.state(step.id))
+        out.put(step={**step.card(), "state": st.get(step.id)})
+        _print_card(out, step, st.get(step.id))
         return out.done()
     if action == "check":
         if not what or what[0] not in BY_ID:
@@ -974,7 +1012,7 @@ def _session(args, out):
     if action == "mark":
         if len(what) < 2 or what[0] not in BY_ID or what[1] not in ("pass", "fail", "skip", "warn"):
             return out.done(out.fail("mark STEP pass|fail|skip|warn --note \"what you saw\""))
-        ev = rec.add("mark", what[0], verdict=what[1], note=args.note or "")
+        ev = rec.verdict("mark", what[0], what[1], note=args.note or "")
         out.put(event=ev)
         out.say(f"{what[0]}: {what[1]}" + (f" ({args.note})" if args.note else ""))
         return out.done()

@@ -25,7 +25,7 @@ Every job has a status:
 import os
 import time
 
-from . import stages
+from . import progress, stages
 from . import units as U
 
 STAMP = "%Y%m%d-%H%M%S"
@@ -223,7 +223,7 @@ def calibrate(ctx):
 def config(ctx):
     p = ctx.get("project")
     if not p:
-        return _plan("Config", "What the robot's files say.", [],
+        return _plan("Connect", "What the robot's files say.", [],
                      [_job("project", "Pick the robot", "todo", "Pick the robot project at the top of the page.")], None)
     lint = ctx.get("lint") or []
     own = [f for f in lint if not str(f.get("id", "")).startswith("pathplanner")]
@@ -513,7 +513,7 @@ def bringup(ctx):
                  "A robot just handed over by the mechanical and electrical teams, checked against its design file "
                  "before it is tuned: the code, the robot off, the first power-on, then one motor at a time.",
                  ["The design file (CAN IDs, ports, the ReCalc/AMBcalc designs)", "A multimeter", "Blocks under the frame",
-                  "The mechanical and electrical leads"], jobs, {"tab": "config", "label": "Next: Config"})
+                  "The mechanical and electrical leads"], jobs, {"tab": "config", "label": "Next: Connect"})
 
 
 TOOLS = {"bringup": bringup, "calibrate": calibrate, "config": config, "motors": motors, "wiring": wiring,
@@ -523,10 +523,46 @@ TOOLS = {"bringup": bringup, "calibrate": calibrate, "config": config, "motors":
 CHAIN = stages.chain(TOOLS)
 
 
+# A tool's job that IS one of the session's steps (decision 146): the same work, one record.
+RAIL_STEPS = {("motors", "live"): "controllers", ("bringup", "heard"): "controllers",
+              ("wiring", "pdh"): "pdh", ("config", "pathplanner"): "pathplanner"}
+WHO = {"check": "checked in a session", "mark": "marked done in a session", "day": "marked done on Day",
+       "guide": "done in the Guide", "run": "a real run passed", "tool": "done in this tool"}
+
+
+def with_steps(tab, plan, prog):
+    """A job that is one of the session's steps reads done once the robot's one record says so (a
+    session check, Day), so the rail agrees with Day. A job its own evidence says needs a fix stays."""
+    st = progress.step_states(prog)
+    changed = False
+    for j in plan.get("jobs") or []:
+        sid = RAIL_STEPS.get((tab, j["id"]))
+        e = st.get(sid) if sid else None
+        if e and e["verdict"] in progress.DONE and j["status"] in ("todo", "later"):
+            j["status"], j["detail"] = "done", f"Done: {WHO.get(e.get('by'), 'recorded')}."
+            j.pop("unblock", None)
+            j["from_step"] = sid
+            changed = True
+    if changed:
+        jobs = plan["jobs"]
+        nxt = next((j for j in jobs if j["status"] in WORK), None)
+        counted = [j for j in jobs if j["status"] != "skip" and not (j.get("optional") and j["status"] != "done")]
+        plan.update(next=nxt, done=sum(1 for j in counted if j["status"] == "done"), of=len(counted))
+        if nxt is None and plan.get("after") is None:
+            plan["after"] = {"tab": tab}  # with_order puts the stages' next tool here
+    return plan
+
+
+def steps_found(tab, plan):
+    """The session steps this tool's own evidence found done: ``[step id]`` (server.py records them)."""
+    return [RAIL_STEPS[(tab, j["id"])] for j in plan.get("jobs") or []
+            if (tab, j["id"]) in RAIL_STEPS and j["status"] == "done" and not j.get("from_step")]
+
+
 def with_order(tab, ctx, plans=None):
     """A tool's plan, with where it sits in the order and the first earlier tool still to finish."""
     plans = plans if plans is not None else {}
-    plan = plans.get(tab) or TOOLS[tab](ctx)
+    plan = with_steps(tab, plans.get(tab) or TOOLS[tab](ctx), ctx.get("prog"))
     i = CHAIN.index(tab) if tab in CHAIN else -1
     earlier = None
     for t in CHAIN[:max(i, 0)]:
@@ -534,7 +570,7 @@ def with_order(tab, ctx, plans=None):
         # file), never as a nag on a robot that was brought up long ago.
         if t == "bringup" and not ctx.get("design"):
             continue
-        p = plans.get(t) or TOOLS[t](ctx)
+        p = with_steps(t, plans.get(t) or TOOLS[t](ctx), ctx.get("prog"))
         # Numbering the batteries is work for an event, not something the next tool needs first.
         n = sum(1 for j in p["jobs"] if j["status"] in WORK and j["id"] != "batteries")
         if n:
