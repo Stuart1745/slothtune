@@ -123,13 +123,27 @@ select, input[type=text], input[type=number], input:not([type]) { border: 1px so
   border-radius: 6px; padding: 4px 8px; }
 input[type=number] { width: 7.5em; font-family: var(--mono); }
 
-.banner { position: sticky; top: var(--top-h, 57px); z-index: 9; background: var(--info-bg); color: var(--ink); padding: 8px 16px;
-  display: grid; gap: 6px; border-bottom: 1px solid var(--rule); }
+/* A running test's row (decision 151): full width under the header, read from arm's length. The
+   state word is 20 px, Hold to run and ABORT 44 px; how far it has got runs along the bottom edge.
+   Ink on the tints: 13.2:1 / 14.0:1 light, 12.4:1 / 11.6:1 dark (info / warn); the progress fill
+   3.9-7.9:1 on them, so it reads as a 4 px edge. */
+.banner { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px;
+  padding: 6px 16px 10px; background: var(--info-bg); color: var(--ink); }
 .banner.waiting { background: var(--warn-bg); }
+.banner-text { flex: 1 1 360px; min-width: 0; font-size: 14px; line-height: 20px; overflow: hidden;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.banner-text b { font-size: 20px; line-height: 28px; font-weight: 800; margin-right: 8px; }
+.banner-left { flex: none; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.banner-left:empty { display: none; }
 .bar { height: 6px; background: var(--rule); border-radius: 3px; overflow: hidden; }
 .bar > div { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
-.banner-hint { font-weight: 600; }
-.banner-hold { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.banner > .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; border-radius: 0; }
+.banner.waiting > .bar > div { background: var(--warn); }
+.banner-hint { font-size: 14px; line-height: 20px; font-weight: 600; max-width: 310px; }
+.banner-hold { flex: none; display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; }
+/* Its width is set for the longer "Holding: let go to stop", so the button does not jump under the finger. */
+.banner .hold { min-height: 44px; min-width: 216px; padding: 8px 20px; border-radius: 8px; font-size: 16px; }
+.banner > .abort { flex: none; min-height: 44px; padding: 0 22px; font-size: 16px; }
 /* The deadman: big, and nothing a finger does (scroll, select, long-press menu) takes it away. */
 .hold { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   min-height: 48px; padding: 10px 22px; border-radius: 10px; border: 2px solid var(--ok); background: var(--panel);
@@ -160,31 +174,16 @@ input[type=number] { width: 7.5em; font-family: var(--mono); }
 .tabs .stage-b .sn { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-right: 6px;
   border-radius: 9px; font-size: 12px; font-weight: 700; background: var(--panel); color: var(--ink); }
 .tabs .stage.open:has(.on) .stage-b .sn { background: var(--accent); color: var(--accent-ink); }
-/* While a test runs, the open stage shows only its tool on: the bar then leaves the status banner its
-   row at 1536 px, so nothing jumps as a student reaches for Hold to run. */
-.bar2:has(> #banner:not([hidden])) .tabs .stage-tools button:not(.on) { display: none; }
-.bar2:has(> #banner:not([hidden])) .tabs .stage-tools button.on { border-radius: 0 10px 10px 0; }
 .tabs button:not(.on):hover { background: var(--seg-hover); }
 .tabs button.on { position: relative; z-index: 1; background: var(--seg-on); border-color: var(--seg-on-edge); color: var(--seg-on-ink); font-weight: 600; }
-/* The tabs and a running test's status, one bar that never changes height. */
+/* A running test's row, then the tabs: --bar-h measures both, so the work area gives up the row's
+   height while a test runs and takes it back when it ends. */
 .bar2 { position: sticky; top: var(--top-h); z-index: 9; display: flex; flex-wrap: wrap; align-items: center;
   gap: 0 16px; padding: 0 16px; background: var(--panel); border-bottom: 1px solid var(--rule); }
 @media (min-width: 601px) {
   .bar2 > .tabs { padding: 0 0 5px; background: none; border-bottom: 0; }   /* room for the open stage's rail */
-  .bar2 > .banner { position: static; flex: 1 1 520px; min-width: 0; display: grid; align-items: center;
-    grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 30px 3px; gap: 3px 12px;
-    padding: 4px 6px 3px 12px; border: 1px solid var(--info); border-radius: 6px; }
-  /* The tint alone is 1.2:1 on the panel; the edge in the state's color is 6.9:1 (light) / 8.2:1 (dark). */
-  .bar2 > .banner.waiting { border-color: var(--warn); }
-  /* Two lines of 12 px on 15 px leading: 14 px leading and 1-2 px padding read cramped (UX audit). */
-  .bar2 > .banner .banner-text { font-size: 12px; line-height: 15px; overflow: hidden;
-    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-  .bar2 > .banner .bar { grid-column: 1; height: 3px; }
-  .bar2 > .banner .banner-hold { grid-column: 2; grid-row: 1 / -1; flex-wrap: nowrap; gap: 10px; }
-  .bar2 > .banner .hold { min-height: 0; height: 30px; padding: 0 14px; border-radius: 6px; }
-  .bar2 > .banner .banner-hint { font-size: 12px; line-height: 15px; max-width: 270px; font-weight: 600; }
+  .bar2 > .banner { flex: 1 1 100%; margin: 0 -16px; }   /* the full width: .bar2 pads its sides 16 px */
 }
-@media (min-width: 601px) and (pointer: coarse) { .bar2 > .banner .hold { height: auto; min-height: 44px; } }
 main { padding: var(--gap) 16px; max-width: 1920px; margin: 0 auto; }
 .tab { display: none; }
 .tab.on { display: block; }
@@ -950,7 +949,11 @@ table.t td > select { padding-block: 1px; }
      sit in one row that scrolls sideways. */
   .top { position: static; }
   .bar2 { display: contents; }
-  .banner { top: 0; }
+  /* The header scrolls away; the test's row stays on top. ABORT is the pinned bar at the bottom. */
+  .banner { position: sticky; top: 0; z-index: 9; }
+  .banner > .abort { display: none; }
+  .banner-hold { flex: 1 1 100%; min-width: 0; flex-wrap: wrap; }
+  .banner-hint { max-width: none; }
   .learn-drawer { top: 0; }
   .chips { flex: 1 1 100%; order: 5; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
   .chips::-webkit-scrollbar { display: none; }

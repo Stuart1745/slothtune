@@ -292,7 +292,7 @@ async function checkNetworks() {
 }
 App.checkNetworks = checkNetworks;
 
-for (const b of ["#abort", "#abort-pin"]) $(b).onclick = () => abortNow();
+for (const b of ["#abort", "#abort-pin", "#banner-abort"]) $(b).onclick = () => abortNow();
 // Esc sends ABORT whenever a test is running, whatever else it closes. With nothing running and a
 // dialog or the lessons open, Esc only closes them; otherwise it sends ABORT anyway, and the toast
 // says whether anything was running, so "stopped" never becomes a message students learn to ignore.
@@ -482,6 +482,20 @@ new MutationObserver(() => {
   requestAnimationFrame(() => { roQueued = false; paintNeedsLibrary(); });
 }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-needs-library"] });
 
+// How long a running test has left, from how fast its progress has moved so far. Only time spent
+// RUNNING counts (a test WAITING for the deadman has its clock stopped), and nothing is guessed
+// before 5% or 2 s: a number that swings wildly is worse than none.
+let runClock = null;
+function timeLeft(key, state, p) {
+  const now = performance.now();
+  if (!runClock || runClock.key !== key) runClock = { key, ms: 0, at: now };
+  if (state === "RUNNING") runClock.ms += now - runClock.at;
+  runClock.at = now;
+  if (!(p >= 0.05 && p < 1) || runClock.ms < 2000) return "";
+  const s = Math.max(1, Math.round(runClock.ms * (1 - p) / p / 1000));
+  return s >= 90 ? `about ${Math.round(s / 60)} min left` : `about ${s} s left`;
+}
+
 function paintHeader() {
   const st = App.state, live = App.live && App.live.live;
   const on = App.connected();
@@ -528,6 +542,7 @@ function paintHeader() {
   const running = t.running || status.state === "RUNNING" || status.state === "WAITING";
   setHidden(banner, !running);
   if (!running && deadmanTimer) releaseDeadman();
+  if (!running) runClock = null;
   if (running) {
     const waiting = status.state === "WAITING" || t.state === "WAITING";
     const bannerCls = "banner" + (waiting ? " waiting" : "");
@@ -539,8 +554,11 @@ function paintHeader() {
     const msg = status.message || t.message || "", sl = App.sensorLine(msg);
     const seen = sl ? Object.values(sl) : [];
     say($("#banner-msg"), sl ? `${seen.filter(x => x.changed).length} of ${seen.length} sensors changed so far. Trip each one by hand; Stop on the Bring-up tab when done.` : msg);
-    const barW = Math.round(100 * (status.progress || t.progress || 0)) + "%";
+    const p = status.progress || t.progress || 0;
+    const barW = Math.round(100 * p) + "%";
     if ($("#banner-bar").style.width !== barW) $("#banner-bar").style.width = barW;
+    const left = timeLeft((status.test || t.test || "") + ":" + (status.seq != null ? status.seq : ""), status.state || t.state, p);
+    say($("#banner-left"), p > 0 && p < 1 ? barW + " done" + (left ? " · " + left : "") : "");
     // Only a test that moves a motor needs the deadman: not a capture, a hand check or a joystick check.
     const MOVES = ["drive_step", "drive_ff", "steer_step", "slip", "spin", "spin_ff", "straight", "maneuver", "pdh_map", "motor_test", "system_step", "system_id"];
     $("#banner-hold").hidden = !((env === "FIELD" || env === "BLOCKS") && MOVES.includes(status.test || t.test));
