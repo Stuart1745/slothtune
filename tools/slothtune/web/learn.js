@@ -1140,8 +1140,11 @@ const Learn = (() => {
     shown = sig;
     tip.innerHTML = t ? tipCard(t, extra) : card(key, extra);
     tip.hidden = false;
-    const r = el.getBoundingClientRect();
-    place(r.left + r.width / 2, r.bottom, r.top);
+    // Inside a [data-tip-clear] row (Tune's pickers), the card opens below the whole row, or above it,
+    // so it never covers the toggles next to the one it explains.
+    const r = el.getBoundingClientRect(), clear = el.closest("[data-tip-clear]");
+    const b = clear ? clear.getBoundingClientRect() : r;
+    place(r.left + r.width / 2, b.bottom, b.top);
   }
 
   // For things drawn on a canvas: a lesson key plus the specific sentence about this moment.

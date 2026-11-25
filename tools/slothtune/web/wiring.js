@@ -790,11 +790,12 @@ const Wiring = (() => {
         </tbody></table></div>` : ""}
       ${(r.findings || []).map(f => `<div class="finding"><div class="head"><span class="level ${f.level}">${f.level}</span><span class="title">${esc(f.title)}</span></div>
         <div class="why">${Learn.link(f.why, 2)}</div></div>`).join("")}
-      ${r.plot && r.plot.t.length ? `<h4>What the PDH saw</h4><canvas id="wf-plot" style="width:100%;height:240px" aria-label="PDH channel currents during the pulses"></canvas>
+      ${r.plot && r.plot.t.length ? `<h4>What the PDH saw</h4><canvas id="wf-plot" role="img" style="width:100%;height:240px" aria-label="Plot: current on each PDH port during the motor pulses"></canvas>
         <p class="hint">Current on each PDH port, in amps. Each shaded span is one motor's pulse: the line that jumps inside it is that motor's port. Hover a span for its numbers.</p>` : ""}
       ${rows.some(usable) ? `<button class="btn primary" id="wf-save">Save the ticked ports to the map…</button>` : ""}`;
     if (r.plot && r.plot.t.length) {
-      const cols = ["--s0", "--s1", "--s2", "--s3", "--accent", "#e48b32", "#d660a8", "--muted"];
+      // Tokens, so each line keeps 3:1+ on the panel in both themes (the old fixed orange was 2.61:1 on white).
+      const cols = ["--s0", "--s1", "--s2", "--s3", "--accent", "--operator", "#d660a8", "--muted"];
       const series = Object.entries(r.plot.channels).map(([p, y], i) => ({ x: r.plot.t, y, color: cols[i % cols.length], width: 1.4, label: "port " + p }));
       const notes = r.plot.pulses.map(s => ({ type: "vspan", x0: s.x0, x1: s.x1, learn: "battery_current",
         label: s.name.replace(/^(front|back)(left|right) /, (m, a, b) => a[0].toUpperCase() + b[0].toUpperCase() + " "),
