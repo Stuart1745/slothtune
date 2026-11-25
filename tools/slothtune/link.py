@@ -486,12 +486,14 @@ class RobotLink:
             return result
         deadline = time.time() + (timeout or 180)
         last = None
+        ran = False  # the robot reported RUNNING for this test: it may have recorded something
         while time.time() < deadline:
             st = self.status()
             if st["seq"] == seq:
                 if on_status and st != last:
                     on_status(st)
                 last = st
+                ran = ran or st["state"] == "RUNNING"
                 if st["state"] in ("DONE", "ABORTED"):
                     result.message = st["message"]
                     result.outcome = st["state"]
@@ -502,8 +504,11 @@ class RobotLink:
             result.outcome = "ABORTED"
             result.message = "Timed out waiting for the robot; abort sent."
             return result
-        # Results follow the status; wait for the data to land.
-        end = time.time() + 5
+        # Results follow the status; wait for the data to land. A test stopped before it ever ran
+        # (ABORT or "gave up" while WAITING) recorded nothing: waiting 5 s for data that never comes
+        # kept the laptop "running" and refused the next test (decision 153). Half a second is
+        # still left for a status that skipped past RUNNING between two polls.
+        end = time.time() + (5 if ran or result.outcome != "ABORTED" else 0.5)
         while time.time() < end and self.get("int", C.RESULT_SEQ) != seq:
             time.sleep(0.05)
         if self.get("int", C.RESULT_SEQ) != seq:

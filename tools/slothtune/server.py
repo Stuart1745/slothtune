@@ -259,7 +259,7 @@ class Session:
                 gains.update({f"{s['name']}/{k}": g["value"] for k, g in (s.get("gains") or {}).items()})
 
         def on_status(st):
-            self.test_state.update(state=st["state"], message=st["message"], progress=st["progress"])
+            self.test_state.update(state=st["state"], message=st["message"], progress=st["progress"], seq=st["seq"])
 
         res = self.link.run_test(test, module, args, on_status=on_status)
         doc = res.to_json()

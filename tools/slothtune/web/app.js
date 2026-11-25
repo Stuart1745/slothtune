@@ -537,9 +537,14 @@ function paintHeader() {
     held ? "good" : noPad ? "warn" : "");
 
   const t = (App.live && App.live.test) || st.test || {};
-  const status = (App.live && App.live.status) || st.status || {};
+  const robot = (App.live && App.live.status) || st.status || {};
+  // While a test from this laptop runs, the server's copy of its status is the one matched to it by
+  // sequence number: the robot's own status can still carry the previous test's words (decision 153).
+  const status = t.running ? { test: t.test, state: t.state, message: t.message, progress: t.progress, seq: t.seq } : robot;
   const banner = $("#banner");
-  const running = t.running || status.state === "RUNNING" || status.state === "WAITING";
+  // A test that has ended (DONE or ABORTED) drops the bar at once, even while its data still lands.
+  const ended = status.state === "DONE" || status.state === "ABORTED";
+  const running = !ended && (t.running || robot.state === "RUNNING" || robot.state === "WAITING");
   setHidden(banner, !running);
   if (!running && deadmanTimer) releaseDeadman();
   if (!running) runClock = null;
