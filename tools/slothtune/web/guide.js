@@ -36,13 +36,18 @@ const Guide = (() => {
       why: "Most swerve problems are a wrong number in a JSON file. The tool reads every file, does the physics, and lists what does not add up - before anything moves.",
       need: ["The laptop on the robot's network (or the simulator running)"],
       get todo() { const p = ($("#project") || {}).value; return [`Pick this robot's code in the first menu at the top${p ? ` (now: ${p})` : ""}.`, "Press Connect.", "Read every red and yellow item on the Connect screen (1 Connect on the top bar). Fix the red swerve ones before going on; auto (PathPlanner) problems don't block swerve tuning."]; },
-      status: () => !App.connected() ? "todo" : swerveLint().some(f => f.level === "error") ? "attention" : "done",
+      // What it sees NOW, never "Done": Day counts the Connect stage's six steps in the robot's one
+      // record (decision 146), and a live connection is not those steps checked (decision 152).
+      status: () => !App.connected() ? "todo" : swerveLint().some(f => f.level === "error") ? "attention" : "connected",
       body: () => {
         const f = swerveLint(), auto = ((App.lint && App.lint.findings) || []).length - f.length;
         const e = f.filter(x => x.level === "error").length, w = f.filter(x => x.level === "warn").length;
         const n = (k, word) => `<b>${k}</b> ${word}${k === 1 ? "" : "s"}`;
+        const c = dayCounts.connect;
         return `<p>${App.connected() ? "Connected." : "Not connected."} The swerve configuration has ${n(e, "error")} and ${n(w, "warning")}${auto > 0 ? `, plus ${auto} auto (PathPlanner) item${auto === 1 ? "" : "s"} for whoever writes the autos` : ""}.</p>
-          <div class="row"><button class="btn primary" data-go="config" data-tip="guide.config">Open the Connect screen</button></div>`;
+          ${c ? `<p class="small g-day-count">Day counts this stage: <b>Connect, ${c.done} of ${c.of} steps done</b>. Connecting here is not those steps checked.</p>` : ""}
+          <div class="row"><button class="btn primary" data-go="config" data-tip="guide.config">Open the Connect screen</button>
+            <button class="btn" data-go="day" data-tip="guide.day">Open Day</button></div>`;
       } },
 
     { id: "health", env: "DISABLED", learn: ["quantization", "motor_encoder", "absolute_encoder"], title: "Sensor health", where: "Robot disabled",
@@ -262,7 +267,8 @@ const Guide = (() => {
       mount: box => { $("#g-commit", box).onclick = async () => { if (await mark({ commit: progress.commit === "done" ? "" : "done" })) paint(); }; } },
   ];
 
-  const STATE_WORD = { done: "✓ Done", attention: "Needs a look", locked: "Locked", optional: "Optional" };
+  // "connected": step 1's live state, said as what it is. Only Day's record says a stage is done.
+  const STATE_WORD = { done: "✓ Done", attention: "Needs a look", locked: "Locked", optional: "Optional", connected: "Connected now" };
   // Where the robot is for each step: the rail's group headings.
   // Each step's stage, as the top bar has them (stages.py writes each stage's Guide steps there).
   const STAGE = {};
@@ -294,11 +300,13 @@ const Guide = (() => {
 
   // Day's list (session.py, through stages.py): a step that is one of Day's steps takes Day's name,
   // and a step that covers several says which, so the two never name the same work differently.
-  let dayGuide = null;
+  let dayGuide = null, dayCounts = {};
   async function names() {
-    if (dayGuide) return;
     const d = await App.api("/api/day");
     if (!d || d.ok === false || !d.guide) return;
+    // Each stage's count, Day's, fresh on every refresh: the Guide quotes it, never its own.
+    dayCounts = Object.fromEntries((d.stages || []).map(s => [s.id, s]));
+    if (dayGuide) return;
     dayGuide = d.guide;
     STEPS.forEach(s => { const g = dayGuide[s.id]; if (g && g.title) Object.assign(s, { title: g.title }); });
   }
@@ -323,7 +331,7 @@ const Guide = (() => {
       // Opened from a stage on the top bar: that stage's steps first, then the whole path.
       const open = $(".tabs .stage.open");
       const mine = open ? (open.dataset.guide || "").split(" ").filter(Boolean) : [];
-      const todo = s => !["done", "locked", "optional"].includes(s.status());
+      const todo = s => !["done", "locked", "optional", "connected"].includes(s.status());
       active = (STEPS.find(s => mine.includes(s.id) && todo(s)) || STEPS.find(todo) || STEPS[STEPS.length - 1]).id;
     }
     paint();
@@ -395,7 +403,7 @@ const Guide = (() => {
             ${step.run ? `<button class="btn primary" id="g-run" data-needs-library data-tip="guide.run">${esc(step.run.label)}</button>` : ""}
             ${step.tune ? `<button class="btn primary" id="g-tune" data-tip="guide.tune">Open the tuner</button>` : ""}
           </div>` : ""}
-          ${(st === "done" || st === "optional") && next ? `<div class="row"><button class="btn primary" data-step="${next.id}" data-tip="guide.next">Next: ${idx + 2}. ${esc(next.title)} →</button></div>` : ""}
+          ${(st === "done" || st === "optional" || st === "connected") && next ? `<div class="row"><button class="btn primary" data-step="${next.id}" data-tip="guide.next">Next: ${idx + 2}. ${esc(next.title)} →</button></div>` : ""}
         </div><div>
           <div><b>You need</b><ul style="margin:4px 0 0;padding-left:18px">${step.need.map(n => `<li>${Learn.link(n, 2)}</li>`).join("")}</ul></div>
           <div id="g-extra">${step.body ? step.body() : ""}</div>
@@ -421,7 +429,7 @@ const Guide = (() => {
         const doc = await App.runTest(step.run.test, "ALL", step.run.args);  // needs-library: #g-run
         const rep = doc.report || {};
         shown[step.id] = `<div class="panel"><b>${esc(rep.summary || doc.outcome)}</b>${(rep.findings || []).map(f =>
-          `<div class="finding"><div class="head"><span class="level ${f.level}">${f.level}</span><span class="title">${esc(f.title)}</span></div><div class="why">${Learn.link(f.why, 2)}</div></div>`).join("")}</div>`;
+          `<div class="finding"><div class="head"><span class="level ${f.level}">${f.action && f.action.by === "person" ? "stopped" : f.level}</span><span class="title">${esc(f.title)}</span></div><div class="why">${Learn.link(f.why, 2)}</div></div>`).join("")}</div>`;
         if (step.run.record && doc.outcome === "DONE" && !doc.practice && doc.env !== "SIM") {
           await mark({ [step.run.record]: rep.score === 100 ? "pass" : "fail" });
           // With the time it happened, for a part's checklist ("only since it changed").

@@ -25,7 +25,7 @@ Every job has a status:
 import os
 import time
 
-from . import progress, stages
+from . import progress, session, stages
 from . import units as U
 
 STAMP = "%Y%m%d-%H%M%S"
@@ -51,10 +51,20 @@ def _job(jid, title, status, detail="", go=None, how=None, unblock=None, optiona
     return j
 
 
+def _counted(jobs):
+    """The jobs a tool counts: every one that applies, an optional one only once it is done, and
+    never one that belongs to a later stage (shown here because its tool is here, counted there)."""
+    return [j for j in jobs if j["status"] != "skip" and not j.get("stage")
+            and not (j.get("optional") and j["status"] != "done")]
+
+
+def _next(jobs):
+    return next((j for j in jobs if j["status"] in WORK and not j.get("stage")), None)
+
+
 def _plan(title, what, bring, jobs, after):
-    nxt = next((j for j in jobs if j["status"] in WORK), None)
-    # Counted: every job that applies, an optional one only once it is done.
-    counted = [j for j in jobs if j["status"] != "skip" and not (j.get("optional") and j["status"] != "done")]
+    nxt = _next(jobs)
+    counted = _counted(jobs)
     done = sum(1 for j in counted if j["status"] == "done")
     return {"title": title, "what": what, "bring": bring, "jobs": jobs, "next": nxt,
             "after": None if nxt else after, "done": done, "of": len(counted)}
@@ -220,6 +230,43 @@ def calibrate(ctx):
                  jobs, {"tab": "controllers", "label": "Next: Joysticks"})
 
 
+def _connect_steps(ctx, errors):
+    """The Connect stage's own steps, as Day lists them (session.STEPS): Connect's one tool IS the
+    stage, so its rail is Day's six steps, done as the robot's one record says (decision 146) and
+    counted once. What the files say now still counts: an error in them needs a fix whatever was
+    recorded."""
+    states = progress.step_states(ctx.get("prog"))
+    out = []
+    for s in session.STEPS:
+        if s.phase != "connect":
+            continue
+        e = states.get(s.id) or {}
+        v = e.get("verdict")
+        go = {"tab": "config", "panel": "cfg-findings"} if s.id == "config" else stages.STEP_GO.get(s.id) or {"tab": "day"}
+        if s.id == "config" and errors:
+            status, detail = "attention", (f"{len(errors)} error{'s' if len(errors) != 1 else ''} in the files: "
+                                           "each says how to fix it.")
+        elif v in progress.DONE:
+            status, detail = "done", f"Done: {WHO.get(e.get('by'), 'recorded')}."
+        elif v in ("fail", "error"):
+            status, detail = "attention", (e.get("note") or "Its last check failed.") + " Check it again on Day."
+        elif v == "person":
+            status, detail = "attention", "Waiting for a person to look at it, on Day."
+        else:
+            status, detail = "todo", s.passes
+        j = _job(s.id, s.title, status, detail, go=go, optional=s.optional)
+        j["session"] = True  # checked each session on Day: never a nag on the tools after it
+        out.append(j)
+    return out
+
+
+def _later_stage(j, stage):
+    """A job this tool holds for a later stage (PathPlanner and the batteries are Field work, done on
+    this screen): listed apart and counted in its own stage, never in this one."""
+    j["stage"], j["stage_short"] = stage, stages.SHORT[stage]
+    return j
+
+
 def config(ctx):
     p = ctx.get("project")
     if not p:
@@ -229,12 +276,11 @@ def config(ctx):
     own = [f for f in lint if not str(f.get("id", "")).startswith("pathplanner")]
     errors = [f for f in own if f.get("level") == "error"]
     warns = [f for f in own if f.get("level") == "warn"]
-    jobs = [_job("errors", "Fix what doesn't add up", "attention" if errors else "done",
-                 f"{len(errors)} error{'s' if len(errors) != 1 else ''} in the files: each says how to fix it."
-                 if errors else "No errors in the swerve files.", go={"tab": "config", "panel": "cfg-findings"}),
-            _job("warnings", "Read the warnings", "optional",
-                 f"{len(warns)} to read. Most are settled by the Guide's tests; none stop a test." if warns
-                 else "None.", go={"tab": "config", "panel": "cfg-findings"}, optional=True)]
+    jobs = _connect_steps(ctx, errors) + [
+        _job("warnings", "Read the warnings", "optional",
+             f"{len(warns)} to read. Most are settled by the Guide's tests; none stop a test." if warns
+             else "None.", go={"tab": "config", "panel": "cfg-findings"}, optional=True)]
+    field = len(jobs)
 
     pp = ctx.get("pp")
     if not pp or not pp.get("used"):
@@ -271,6 +317,8 @@ def config(ctx):
                          go={"battery": 1}))
     else:
         jobs.append(_job("batteries", "Number the batteries", "done", f"{len(batteries)} listed.", go={"battery": 1}))
+    for j in jobs[field:]:
+        _later_stage(j, "field")
 
     designs = [k for k, v in (tune.get("designs") or {}).items() if v]
     jobs.append(_job("designs", "Mechanism designs", "optional",
@@ -545,8 +593,7 @@ def with_steps(tab, plan, prog):
             changed = True
     if changed:
         jobs = plan["jobs"]
-        nxt = next((j for j in jobs if j["status"] in WORK), None)
-        counted = [j for j in jobs if j["status"] != "skip" and not (j.get("optional") and j["status"] != "done")]
+        nxt, counted = _next(jobs), _counted(jobs)
         plan.update(next=nxt, done=sum(1 for j in counted if j["status"] == "done"), of=len(counted))
         if nxt is None and plan.get("after") is None:
             plan["after"] = {"tab": tab}  # with_order puts the stages' next tool here
@@ -571,10 +618,14 @@ def with_order(tab, ctx, plans=None):
         if t == "bringup" and not ctx.get("design"):
             continue
         p = with_steps(t, plans.get(t) or TOOLS[t](ctx), ctx.get("prog"))
-        # Numbering the batteries is work for an event, not something the next tool needs first.
-        n = sum(1 for j in p["jobs"] if j["status"] in WORK and j["id"] != "batteries")
-        if n:
-            earlier = {"tab": t, "count": n}
+        # Only this stage's own work, never a later stage's job its tool holds (PathPlanner, the
+        # batteries: Field). A session step (Connect's) is checked each session on Day, so only one
+        # that needs a fix stops a later tool.
+        work = [j for j in p["jobs"] if j["status"] in WORK and not j.get("stage") and j["id"] != "batteries"
+                and (j["status"] == "attention" or not j.get("session"))]
+        if work:
+            earlier = {"tab": t, "count": len(work), "fix": all(j["status"] == "attention" for j in work),
+                       "unit": "step" if any(j.get("session") for j in work) else "job"}
             break
     plan["order"] = {"chain": CHAIN, "index": i, "earlier": earlier, "stage": stages.stage_of_tool(tab)}
     # Done here: the next tool is the stages' next, whatever the tool itself thought.

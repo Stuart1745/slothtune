@@ -718,6 +718,9 @@ const Tune = (() => {
     return `<p class="small"><b>Since the run before:</b> ${g.length ? esc(g.join(", ")) : "no gain changed"}${t.length ? " · " + esc(t.join(" · ")) : " · no goal moved"}.</p>`;
   }
 
+  // A finding's badge: its level, except a person's ABORT, which is a stop, not an error.
+  const levelWord = f => f.action && f.action.type === "stop" && f.action.by === "person" ? "stopped" : f.level;
+
   function paintReport() {
     const rep = current && current.report;
     const box = $("#report", root), card = $("#next-step", root);
@@ -732,15 +735,19 @@ const Tune = (() => {
       && JSON.stringify(f.action || null) === JSON.stringify(rep.next.action || null)) : -1;
     const next = nextIdx >= 0 ? rep.findings[nextIdx] : null;
     const where = target === "practice" ? ", then runs again on the practice pod" : next && next.action.type === "gains" ? ", live on the robot" : "";
+    // A person's ABORT is the right call, not a fault (decision 152): say so calmly and offer the run again.
+    const byYou = !!(next && next.action.type === "stop" && next.action.by === "person");
     card.innerHTML = `<p><b>${esc(rep.summary || "")}</b></p>
       ${T.length ? `<p class="small">${T.filter(t => t.met).length} of ${T.length} goals met${rep.score != null ? ` · score ${rep.score}` : ""}.</p>` : ""}
       ${next && next.action.type !== "stop" ? `<div class="row"><button class="btn primary" data-i="${nextIdx}" data-tip="tune.next" data-quiet ${target !== "practice" && next.action.type === "gains" ? "data-needs-library" : ""}>Try this</button>
         <span><b>${esc(next.title)}</b> <span class="small muted">${esc(describeAction(next.action))}${where}</span></span></div>` : ""}
+      ${byYou ? `<div class="row"><button class="btn primary" id="run-again" data-tip="tune.again">Run again</button></div>` : ""}
       ${whatChanged()}`;
     card.hidden = false;
     // The banner already says "practice pod", so its finding would only repeat it.
+    // "The next step, above" only when the card above shows one: a stop has no step to try.
     const findings = (rep.findings || []).map((f, i) => f.kind === "practice" ? "" : `<div class="finding">
-      <div class="head"><span class="level ${f.level}">${f.level}</span><span class="title">${esc(f.title)}</span>${i === nextIdx ? `<span class="small muted">· the next step, above</span>` : ""}</div>
+      <div class="head"><span class="level ${f.level}">${levelWord(f)}</span><span class="title">${esc(f.title)}</span>${i === nextIdx && next.action.type !== "stop" ? `<span class="small muted">· the next step, above</span>` : ""}</div>
       <div class="why">${Learn.link(f.why, 3)}</div>
       ${f.action && i !== nextIdx && f.action.type !== "stop" ? `<div class="row"><button class="btn small" data-i="${i}" data-tip="tune.do" data-quiet ${target !== "practice" && f.action.type === "gains" ? "data-needs-library" : ""}>Do this</button>
         <span class="small muted">${esc(describeAction(f.action))}</span></div>` : ""}</div>`).join("");
@@ -748,6 +755,12 @@ const Tune = (() => {
       ${targets ? `<div><h3>Goals</h3><div class="targets">${targets}</div></div>` : ""}
       <div>${findings}</div></div>`;
     $$("[data-i]", box).concat($$("[data-i]", card)).forEach(b => b.onclick = () => doAction(rep.findings[+b.dataset.i].action, rep.findings[+b.dataset.i].title));
+    const again = $("#run-again", card);
+    if (again) again.onclick = () => {
+      const r = $("#run", root);
+      if (r && !r.disabled) r.click();
+      else if (r) { r.focus(); App.toast("Run is waiting: the reason is under it."); }
+    };
   }
 
   function show(doc) {

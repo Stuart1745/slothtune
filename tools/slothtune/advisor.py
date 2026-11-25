@@ -1869,11 +1869,14 @@ def spin_ff_report(result, history=None, mass_kg=None, mass_source="", moi_estim
 GYRO_DRIFT_MIN_S = 30.0  # one threshold everywhere: the health capture and Calibrate's minute
 
 
+NO_DATA = "Nothing was measured"
+
+
 def no_data_report(result):
     """A run that recorded nothing gets no score. An empty run must never read as a pass."""
     why = result.get("message") or "The run recorded no samples."
     return {"test": result.get("test"), "env": result.get("env", ""), "summary": "No usable data: " + why,
-            "findings": [finding("error", "Nothing was measured", why
+            "findings": [finding("error", NO_DATA, why
                                  + " Fix whatever stopped it (the message says), then run it again.")],
             "targets": [], "score": None, "cost": None, "next": None, "modules": {}}
 
@@ -1952,12 +1955,29 @@ def analyze(result, gains=None, **kw):
     return rep
 
 
+def stopped_by_person(message):
+    """A run a person stopped with ABORT (Esc, the button, the phone's bar): the robot says "Aborted
+    from the laptop.", the auto-tuner "Stopped by ABORT.". Anything else stopped it for a reason."""
+    from .contract import stop_code
+    m = str(message or "")
+    return (stop_code(m) == "ABORTED_BY_PERSON" and "lift check" not in m) or "Stopped by ABORT" in m
+
+
 def _stopped(result, rep):
     """A run that was stopped part-way: no score, no gains to change, and the next step is to find
     out why it stopped. What it did measure stays, for reading only."""
     why = result.get("message") or "it was stopped before the end"
     for f in rep["findings"]:
         f.pop("action", None)
+    if stopped_by_person(why):
+        # Pressing ABORT was the right call, not a fault: one calm line, no red ERROR, and nothing
+        # about what it failed to measure (decision 152). Red stays for real faults.
+        stop = finding("info", "Stopped by you (ABORT)",
+                       "Nothing changed: it has no score, changes no gains and counts toward no step. "
+                       "Run it again when you are ready.", {"type": "stop", "reason": why, "by": "person"})
+        rep["findings"] = [stop] + [f for f in rep["findings"] if f.get("title") != NO_DATA]
+        rep.update(targets=[], score=None, cost=None, next=stop, summary="Stopped by you (ABORT). Nothing changed.")
+        return rep
     stop = finding("error", f"Stopped before it finished: {why}",
                    "Its numbers cover only part of the test, so they can't be scored or used to change "
                    "gains. Find out why it stopped (the reason above), fix that, and run it again.",
