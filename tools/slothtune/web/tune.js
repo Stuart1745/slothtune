@@ -113,7 +113,7 @@ const Tune = (() => {
       <div class="tune-col tune-left">
         <div class="panel">
           <div class="row" style="justify-content:space-between"><h2 class="h-sub" data-tip="tune.gains">Gains</h2><span class="hint" id="gainsrc"></span></div>
-          <div class="gains" id="gains"></div>
+          <div class="gains" id="gains" data-tip-side></div>
           <div id="podcmp" class="small"></div>
           <div class="row">
             <button class="btn" id="apply" data-tip="tune.apply">Apply live</button>

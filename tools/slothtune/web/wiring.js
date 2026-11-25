@@ -386,7 +386,7 @@ const Wiring = (() => {
         g.onfocus = () => { if (g.matches(":focus-visible")) showCard(name, g); };
         g.onblur = hideCard;
         // Enter opens it. Not Space: on the Driver Station laptop Space is the E-STOP.
-        g.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); g.onclick(); } if (e.key === "Escape") hideCard(); };
+        g.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); g.onclick(); } if (e.key === "Escape") { e.preventDefault(); hideCard(); } };  // handled: no ABORT unless a test runs (app.js)
       });
       const pdhSlot = slots.find(x => x.name === "PDH");
       if (!m.pdh.terminationOn && pdhSlot) {

@@ -167,12 +167,17 @@ const HowTo = (() => {
     const tools = open ? $$(".stage-tools button", open) : [];
     const here = tools.findIndex(b => b.classList.contains("on"));
     const sc = open ? counts[open.dataset.stage] : null;
-    const stageLine = open ? `Stage ${esc(open.dataset.n)} of ${$$(".tabs .stage").length}, ${esc(open.dataset.short)}${sc ? ` (Day: ${sc.done} of ${sc.of} steps done)` : ""}` : "";
+    const stageLine = open ? `Stage ${esc(open.dataset.n)} of ${$$(".tabs .stage").length}, ${esc(open.dataset.short)}` : "";
+    // One count per stage, everywhere: Day's (decision 149). The rail ticks its own jobs but never
+    // counts them, so "3 of 3" can't sit over "0 of 9". In the simulator nothing counts: say so.
+    const practice = App.connected() && (App.env() === "SIM" || App.state.target === "sim");
+    const countLine = practice ? "Practice: results won't count"
+      : sc ? `${esc(open.dataset.short)}: ${sc.done} of ${sc.of} steps done` : "";
     const order = here >= 0 ? `<p class="small muted rail-chain">${stageLine}: ${tools.map((b, i) => i === here ? `<b>${esc(b.textContent)}</b>` : esc(b.textContent)).join(" → ")}</p>`
       : open && open.classList.contains("single") ? `<p class="small muted rail-chain">${stageLine}</p>` : "";
     // Opened for another stage's work (Calibrate's cameras, at a field), this tool's own order says nothing.
     const away = !!(open && ord.stage && open.dataset.stage !== ord.stage.stage);
-    const earlier = ord.earlier && !away ? `<div class="callout warn small"><b>${esc(NAME[ord.earlier.tab])}</b> comes first: ${ord.earlier.count} job${ord.earlier.count === 1 ? "" : "s"} to do.
+    const earlier = ord.earlier && !away && !practice ? `<div class="callout warn small"><b>${esc(NAME[ord.earlier.tab])}</b> comes first: ${ord.earlier.count} job${ord.earlier.count === 1 ? "" : "s"} to do.
       <button class="btn small" data-go-tab="${esc(ord.earlier.tab)}" data-tip="howto.earlier">Start there →</button></div>` : "";
     const jobs = p.jobs.map(j => {
       const isNext = p.next && j.id === p.next.id, away = !inTool(j) && j.go;
@@ -185,9 +190,7 @@ const HowTo = (() => {
         j.status, MARK[j.status] || "", title, esc(j.detail || ""), first);
     }).join("");
     const also = others.map(s => railItem(`data-rail-sec="${esc(keyOf(s))}"`, "view", "", `<span class="tt">${esc(labelOf(s))}</span>`, "")).join("");
-    // The count is this tool's jobs that apply; the rest are said, not silently left out.
-    const uncounted = p.jobs.filter(j => j.status === "skip" || (j.optional && j.status !== "done")).length;
-    box.innerHTML = `<div class="rail-head"><h2 data-tip="howto.plan">${esc(toolName(tab))}</h2><span class="small muted">${p.done} of ${p.of} done${uncounted ? ` · ${uncounted} not counted` : ""}</span></div>
+    box.innerHTML = `<div class="rail-head"><h2 data-tip="howto.plan">${esc(toolName(tab))}</h2>${countLine ? `<span class="small muted rail-count">${countLine}</span>` : ""}</div>
       <p class="sr-status" aria-live="polite">${esc(head)}: ${p.next ? esc(p.next.title) : esc((p.after || {}).label || "")}</p>
       ${order}${earlier}
       ${!p.next && p.after && !ord.earlier && !away ? `<button class="btn primary" data-go-after data-tip="howto.after">${esc(p.after.label)} →</button>` : ""}

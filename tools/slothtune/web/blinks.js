@@ -380,7 +380,8 @@ const Blinks = (() => {
   document.addEventListener("mouseout", e => { const el = e.target.closest && e.target.closest("[data-blink]"); if (el && !el.contains(e.relatedTarget)) hide(el); });
   document.addEventListener("focusin", e => { const el = e.target.closest && e.target.closest("[data-blink]"); if (el) show(el); });
   document.addEventListener("focusout", e => { const el = e.target.closest && e.target.closest("[data-blink]"); if (el) hide(el); });
-  document.addEventListener("keydown", e => { if (e.key === "Escape") hide(); });
+  // Closing the card takes the key, so app.js sends no ABORT for it unless a test runs.
+  document.addEventListener("keydown", e => { if (e.key === "Escape") { if (pop && !pop.hidden) e.preventDefault(); hide(); } });
 
   /** Where a row's "go" leads: a symptom, a tab, or the network check. */
   function go(g) {

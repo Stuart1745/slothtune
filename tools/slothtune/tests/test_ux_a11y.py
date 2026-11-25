@@ -90,8 +90,15 @@ class DialogFocus(unittest.TestCase):
 
     def test_esc_aborts_a_running_test_but_only_closes_a_dialog_otherwise(self):
         src = read("app.js")
-        self.assertIn("if (testRunning() || !open) abortNow();", src)
+        self.assertIn("if (testRunning() || (!open && !card && !e.defaultPrevented)) abortNow();", src)
         self.assertIn('.learn-drawer:not([hidden])', src)
+
+    def test_esc_on_a_card_closes_it_without_abort(self):
+        # A hover card that closes on Esc takes the key, in whichever order the listeners run.
+        self.assertIn('if (e.key === "Escape") { e.preventDefault(); hideCard(); }', read("wiring.js"))
+        self.assertIn("if (!tip.hidden) e.preventDefault();", read("learn.js"))
+        self.assertIn("if (pop && !pop.hidden) e.preventDefault();", read("blinks.js"))
+        self.assertIn("#learn-tip, [role=\"tooltip\"]", read("app.js"))
 
 
 class Structure(unittest.TestCase):

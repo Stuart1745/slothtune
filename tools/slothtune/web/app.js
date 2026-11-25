@@ -367,7 +367,10 @@ function openEnvironment(preset, why) {
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") {
     const open = !$("#modal").hidden || !!document.querySelector(".learn-drawer:not([hidden])");
-    if (testRunning() || !open) abortNow();
+    // A running test always stops. Otherwise Esc closes what is open first: a dialog, the lessons, or a
+    // card that took the key itself (preventDefault, e.g. a Wiring hover card) sends no ABORT.
+    const card = [...document.querySelectorAll('#learn-tip, [role="tooltip"]')].some(t => !t.hidden && t.getClientRects().length);
+    if (testRunning() || (!open && !card && !e.defaultPrevented)) abortNow();
     if (!$("#modal").hidden) App.closeModal();
     return;
   }
@@ -628,6 +631,20 @@ if (window.ResizeObserver) {
   ro.observe($(".bar2"));
 }
 $("#lessons").onclick = () => Learn.open(null);
+// Help: Lessons and Installers behind one button. A choice, a click elsewhere or Esc closes it; Esc
+// here takes the key (preventDefault), so it sends no ABORT unless a test runs.
+{
+  const help = $("#help"), list = $("#help-list");
+  const shut = (refocus) => { list.hidden = true; help.setAttribute("aria-expanded", "false"); if (refocus) help.focus(); };
+  help.onclick = () => {
+    const open = list.hidden;
+    list.hidden = !open; help.setAttribute("aria-expanded", String(open));
+    if (open) $("button", list).focus();
+  };
+  list.addEventListener("click", e => { if (e.target.closest("button")) shut(false); });
+  $(".help-menu").addEventListener("keydown", e => { if (e.key === "Escape" && !list.hidden) { e.preventDefault(); shut(true); } });
+  document.addEventListener("click", e => { if (!list.hidden && !e.target.closest(".help-menu")) shut(false); });
+}
 $("#modal").addEventListener("click", e => { if (e.target.id === "modal") App.closeModal(); });
 
 window.addEventListener("DOMContentLoaded", async () => {

@@ -12,8 +12,10 @@
   --edge: #7a7a7a;
   /* AdvantageScope's segments: #eee, #ddd on hover; chosen #aaa with a #222 edge. */
   --seg: #eeeeee; --seg-hover: #dddddd; --seg-on: #aaaaaa; --seg-on-edge: #222222; --seg-on-ink: #222222; --sel: #d4d4d4;
-  /* Text on a solid state fill (ABORT, a done step): 5.35-6.84:1 on --ok/--warn/--bad/--info/--accent. */
+  /* Text on a solid state fill (a done step, a danger button): 5.35-6.84:1 on --ok/--warn/--bad/--info/--accent. */
   --on-state: #ffffff;
+  /* ABORT's own alarm red, white text in both themes (decision 148): 5.62:1, and 4.63:1 on --bg. */
+  --abort: #c62828; --on-abort: #ffffff;
   /* Whose joystick a press is on: the driver's, the tester's or an operator's (4.5:1+ on the panel). */
   --driver: #446ce3; --operator: #c2410c;
   /* AdvantageScope's GraphColors, so a module is the same color here and there. FR is darkened in
@@ -40,6 +42,8 @@
     --edge: #7d7d7d;      /* 3.9:1 on --panel */
     --seg: #444444; --seg-hover: #555555; --seg-on: #888888; --seg-on-edge: #eeeeee; --seg-on-ink: #111111; --sel: #3d3d3d;
     --on-state: #10161c;  /* 7.97-10.67:1 on the dark state fills (white was 1.7-2.3:1) */
+    /* ABORT stays a saturated red with white text, not the pastel --bad: 4.98:1 text, 3.20:1 on --panel. */
+    --abort: #d32f2f; --on-abort: #ffffff;
     --driver: #58a7ff; --operator: #fb923c;
     --s0: #5b93d1; --s1: #e5b31b; --s2: #e0505f; --s3: #b48cc4;
     color-scheme: dark;
@@ -64,13 +68,21 @@ a { color: var(--accent); }
 /* ---------------------------------------------------------------- header */
 .top { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px;
   padding: 6px 16px; background: var(--panel); border-bottom: 1px solid var(--rule); }
-/* Under 1700 px the name and the "Robot code" label give their room to the chips (the select keeps
-   its tip and its accessible name). */
+/* Under 1700 px the name gives its room to the chips. The "Robot code" label stays (without it the
+   select read only "Examples"); it goes only on a phone, where the select keeps its accessible name. */
 @media (max-width: 1700px) {
   /* Kept for screen readers: it is the page's h1. */
   .brand { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@media (max-width: 600px) {
   .field-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
+/* Help: Lessons and Installers in one menu under the button, right-aligned to it. */
+.help-menu { position: relative; }
+.help-list { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; display: grid; gap: 4px; min-width: 150px;
+  padding: 6px; background: var(--panel); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 18px rgba(0, 0, 0, .25); }
+.help-list[hidden] { display: none; }
+.help-list .btn { width: 100%; text-align: left; }
 .brand { font-weight: 700; font-size: 16px; letter-spacing: .02em; margin: 0; line-height: inherit; }
 .field { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
 .conn { display: flex; align-items: center; gap: 6px; }
@@ -101,7 +113,7 @@ button.chip:not(.learn-chip)::after { content: "\25BE" / ""; margin-left: 2px; }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 /* Read-only link (robot code without Sloth Tune's library): what needs the library shows off. */
 body.readonly [data-needs-library] { opacity: .45; cursor: not-allowed; }
-.abort { background: var(--bad); color: var(--on-state); border: 0; border-radius: 6px; padding: 7px 18px; font-weight: 800;
+.abort { background: var(--abort); color: var(--on-abort); border: 0; border-radius: 6px; padding: 7px 18px; font-weight: 800;
   letter-spacing: .06em; cursor: pointer; }
 .btn[aria-pressed="true"] { background: var(--seg-on); border-color: var(--seg-on-edge); color: var(--seg-on-ink); }
 select, input[type=text], input[type=number], input:not([type]) { border: 1px solid var(--edge); background: var(--panel);
@@ -865,6 +877,9 @@ table.t td > select { padding-block: 1px; }
   #tab-live .live-views { grid-template-columns: min(480px, calc(var(--work-h) - 190px)) minmax(0, 1fr); }
   #tab-live .field-svg { max-height: calc(var(--work-h) - 190px); }
   #tab-live > .grid2 > .stack { max-height: var(--work-h); overflow-y: auto; }
+  /* Explain on adds a line under each mode button and one at the foot: the views scroll inside
+     themselves, never the page (it was 838 px in a 740 px window at 1536 with Explain on). */
+  #tab-live .live-views { max-height: var(--work-h); overflow-y: auto; }
   /* Motors: the side column (recent changes, override, the guard's rules) scrolls by itself. */
   #motors-live > .motors-side { max-height: calc(var(--work-h) - 2px); overflow-y: auto; }
   /* Config: the robot's files in two columns; the findings and PathPlanner's lists in their own boxes. */
@@ -1312,4 +1327,12 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 #led-preview { margin: 6px 0; }
 @media (prefers-reduced-motion: reduce) {
   .led-strip, .led-strip::after { animation: none !important; }
+}
+
+/* Phones (last, so they win): the Systems picker wraps instead of running 537 px wide on a 390 px
+   screen, and Day puts Today (its Next) above the six-stage list, which is still one tap below. */
+@media (max-width: 600px) {
+  #sys-pick { display: flex; flex-wrap: wrap; max-width: 100%; }
+  #sys-pick button { flex: 1 1 auto; border-bottom: 1px solid var(--edge); margin-bottom: -1px; }
+  .day > .day-main { order: -1; }
 }

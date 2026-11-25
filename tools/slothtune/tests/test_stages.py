@@ -141,7 +141,10 @@ class OneStepList(unittest.TestCase):
         # A rail is named for its tool, never its stage, and a stage's count on it is Day's.
         self.assertNotIn('bringup: "Bring-up"', howto)
         self.assertIn('App.api("/api/day")', howto)
-        self.assertIn("(Day: ${sc.done} of ${sc.of} steps done)", howto)
+        self.assertIn("${sc.done} of ${sc.of} steps done", howto)
+        # Decision 149: the rail never counts its own jobs, and in the simulator nothing counts.
+        self.assertNotIn("${p.done} of ${p.of} done", howto)
+        self.assertIn("Practice: results won't count", howto)
         # Day counts only from stages.day.
         self.assertIn("${s.done} of ${s.of}", day)
         # The Guide names the project the top menu shows, not two robots by name.

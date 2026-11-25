@@ -1148,8 +1148,25 @@ const Learn = (() => {
     // Inside a [data-tip-clear] row (Tune's pickers), the card opens below the whole row, or above it,
     // so it never covers the toggles next to the one it explains.
     const r = el.getBoundingClientRect(), clear = el.closest("[data-tip-clear]");
+    // Inside a [data-tip-side] block (Tune's gain boxes), the card opens beside the whole block, level
+    // with the field: below it, it covered the next row's boxes (kD under kP) while you typed.
+    const side = el.closest("[data-tip-side]");
+    if (side) { placeBeside(side.getBoundingClientRect(), r.top); return; }
     const b = clear ? clear.getBoundingClientRect() : r;
     place(r.left + r.width / 2, b.bottom, b.top);
+  }
+
+  // Right of the block, or left of it when the screen has no room on the right; never over it.
+  function placeBeside(box, y) {
+    tip.style.left = "0px"; tip.style.top = "0px";
+    const r = tip.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+    let left = box.right + 14;
+    if (left + r.width > vw - 8) left = box.left - r.width - 14;
+    if (left < 8) { place(box.left + box.width / 2, box.bottom, box.top); return; }
+    const top = Math.min(Math.max(8, y), vh - r.height - 8);
+    tip.style.left = left + window.scrollX + "px";
+    tip.style.top = top + window.scrollY + "px";
   }
 
   // For things drawn on a canvas: a lesson key plus the specific sentence about this moment.
@@ -1203,7 +1220,8 @@ const Learn = (() => {
   tip.addEventListener("mouseenter", () => clearTimeout(hideTimer));
   tip.addEventListener("mouseleave", hideSoon);
   // Esc also aborts any running test (app.js); that is deliberate, since stopping is always safe.
-  document.addEventListener("keydown", e => { if (e.key === "Escape") { hide(); closeDrawer(); } });
+  // Closing a card takes the key (preventDefault), so app.js sends no ABORT for it unless a test runs.
+  document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!tip.hidden) e.preventDefault(); hide(); closeDrawer(); } });
   document.addEventListener("click", e => {
     const more = e.target.closest && e.target.closest("[data-lesson]");
     if (more) { e.preventDefault(); hide(); open(more.dataset.lesson); return; }

@@ -278,6 +278,8 @@ const TIPS = {
     "Let go, or move to another window, and the test stops. The tester's joystick right bumper does the same job and is better: you can stand where you see the robot.", "deadman"],
   "header.motors": ["The hottest or least healthy motor. Tap it to open the Motors tab.",
     "The robot estimates each motor's winding heat from its current and cuts power before the motor burns out.", "heat_estimate"],
+  "header.help": ["Opens Help: the Lessons (the course behind every dotted word) and the offline Installers.",
+    "Explain, beside it, labels this screen instead.", null],
   "header.lessons": ["Opens the course, from what a control loop is up to motion profiles.",
     "Every dotted-underlined word in the tool opens one of these lessons.", "control_loop"],
   "header.installers": ["Makes one zip of this season's installers (NI Game Tools, WPILib, REV, Phoenix, PathPlanner) and the robots' vendor libraries.",
