@@ -21,8 +21,10 @@ const Tune = (() => {
     steer: [["Steer/kP", "kP", "duty cycle per degree of error"], ["Steer/kI", "kI", "duty cycle per degree·ms of error"],
             ["Steer/kD", "kD", "duty cycle per degree change per ms"], ["Steer/IZone", "IZone", "degrees"],
             ["Steer/RampS", "Ramp", "seconds to full output"]],
-    drive: [["Drive/kP", "kP", "duty cycle per m/s of error"], ["Drive/kI", "kI", "duty cycle per m/s·ms of error"],
-            ["Drive/kD", "kD", "duty cycle per m/s change per ms"], ["Drive/RampS", "Ramp", "seconds to full output"],
+    // A fourth entry marks a gain per m/s: the box keeps the code's number, and the unit line also gives
+    // the same gain in these ft/s words (decision 143).
+    drive: [["Drive/kP", "kP", "duty cycle per m/s of error", "per ft/s"], ["Drive/kI", "kI", "duty cycle per m/s·ms of error", "per ft/s·ms"],
+            ["Drive/kD", "kD", "duty cycle per m/s change per ms", "per ft/s change per ms"], ["Drive/RampS", "Ramp", "seconds to full output"],
             ["Drive/VelPeriodMs", "Speed window", "ms (0 = YAGSL's: 10 ms on a SPARK Flex; 8 or more to change live)"],
             ["Drive/VelDepth", "Speed averaging", "samples (0 = YAGSL's: 2 on a SPARK Flex)"]],
     chassis: [["Chassis/AngVelCoeff", "Skew correction", "seconds (usually -0.15 to 0.15; the robot takes ±0.3)"],
@@ -223,13 +225,14 @@ const Tune = (() => {
   }
 
   function fields() {
-    const own = list => list.map(([k, label, unit]) => [podify(k), podify(k) === k ? label + (stage === "pod" && target !== "practice" ? " (every pod)" : "") : label, unit]);
+    const own = list => list.map(([k, label, unit, per]) => [podify(k), podify(k) === k ? label + (stage === "pod" && target !== "practice" ? " (every pod)" : "") : label, unit, per]);
     if (loop === "steer") return own(GAINS.steer);
     if (loop === "drive") return own(GAINS.drive);
     if (loop === "slip") return [];
     if (loop === "ff") {
       const mods = target === "practice" ? ["frontleft"] : App.modules();
-      return mods.flatMap(m => [[`FF/${m}/kS`, `${abbr(m)} kS`, "volts"], [`FF/${m}/kV`, `${abbr(m)} kV`, "V per m/s"], [`FF/${m}/kA`, `${abbr(m)} kA`, "V per m/s²"]]);
+      return mods.flatMap(m => [[`FF/${m}/kS`, `${abbr(m)} kS`, "volts"], [`FF/${m}/kV`, `${abbr(m)} kV`, "V per m/s", "V per ft/s"],
+        [`FF/${m}/kA`, `${abbr(m)} kA`, "V per m/s²", "V per ft/s²"]]);
     }
     return GAINS.chassis;
   }
@@ -237,22 +240,50 @@ const Tune = (() => {
   function paintGains() {
     const g = liveGains();
     $("#gainsrc", root).textContent = target === "practice" ? "the practice pod's own copy" : (App.connected() ? "running on the robot" : "connect to see the robot's");
-    if (!fields().length) {
-      $("#gains", root).innerHTML = `<p class="hint">Nothing to set by hand here: the test measures the drive ${Learn.term("current_limit", "current limit")} and offers to write it to the files.</p>`;
+    const box = $("#gains", root);
+    const fs = fields();
+    if (!fs.length) {
+      if (box._keys !== "") {
+        box._keys = "";
+        box.innerHTML = `<p class="hint">Nothing to set by hand here: the test measures the drive ${Learn.term("current_limit", "current limit")} and offers to write it to the files.</p>`;
+      }
       return;
     }
-    $("#gains", root).innerHTML = fields().map(([key, label, unit]) => {
-      const v = key in edits ? edits[key] : g[key];
-      const lk = learnKey(key);
+    // Rebuilt only when the boxes themselves change (another loop, pod or target). The page repaints
+    // with every state poll, and a rebuilt box loses the keyboard focus and its tip, so otherwise each
+    // value is patched in place, and never in the box that has the focus.
+    const keys = JSON.stringify(fs);
+    if (box._keys !== keys) {
+      box._keys = keys;
       // A feedforward has a box per module: the same tip four times would bury the screen, so it shows on hover only.
-      return `<label class="gain" data-tip="tune.gain.${gainTip(key)}" ${key.startsWith("FF/") ? "data-quiet" : ""}>${esc(label)}<input type="number" step="any" data-key="${esc(key)}" value="${v == null || !isFinite(v) ? "" : +(+v).toPrecision(6)}" class="${key in edits ? "changed" : ""}"><span class="unit">${esc(unit)}</span></label>`;
-    }).join("");
-    $$("#gains input", root).forEach(inp => inp.oninput = () => {
+      box.innerHTML = fs.map(([key, label, unit, per]) =>
+        `<label class="gain" data-tip="tune.gain.${gainTip(key)}" ${key.startsWith("FF/") ? "data-quiet" : ""}>${esc(label)}<input type="number" step="any" data-key="${esc(key)}"><span class="unit">${esc(unit)}${per ? ` <span class="per-fps" data-unit="${esc(per)}"></span>` : ""}</span></label>`).join("");
+      $$("#gains input", root).forEach(inp => inp.oninput = () => {
+        const k = inp.dataset.key;
+        if (inp.value === "") delete edits[k]; else edits[k] = +inp.value;
+        inp.classList.toggle("changed", k in edits);
+        perFps(inp, edits[k]);
+      });
+    }
+    $$("#gains input", root).forEach(inp => {
       const k = inp.dataset.key;
-      if (inp.value === "") delete edits[k]; else edits[k] = +inp.value;
+      const v = k in edits ? edits[k] : g[k];
+      if (inp !== document.activeElement) {
+        const text = v == null || !isFinite(v) ? "" : String(+(+v).toPrecision(6));
+        if (inp.value !== text) inp.value = text;
+      }
       inp.classList.toggle("changed", k in edits);
+      perFps(inp, inp === document.activeElement && inp.value !== "" ? +inp.value : v);
     });
     paintPodCmp();
+  }
+
+  /** The line under a per-m/s gain's box: the same gain per ft/s, for reading (decision 143). */
+  function perFps(inp, v) {
+    const out = inp.parentElement && inp.parentElement.querySelector(".per-fps");
+    if (!out) return;
+    const text = v == null || v === "" || !isFinite(v) ? "" : `(= ${+U.perFps(+v).toPrecision(4)} ${out.dataset.unit})`;
+    if (out.textContent !== text) out.textContent = text;
   }
 
   // This pod's gains against the others', and the way to give every pod the same. Rebuilt only when

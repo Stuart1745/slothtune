@@ -83,11 +83,15 @@ button.chip { cursor: pointer; font: inherit; font-size: 12px; }
 /* A chip that opens something says so. */
 button.chip:not(.learn-chip)::after { content: "\25BE" / ""; margin-left: 2px; }
 .btn { border: 1px solid var(--edge); background: var(--seg); color: var(--ink); border-radius: 6px; padding: 5px 12px; cursor: pointer; }
-.btn:not(.primary):hover:not(:disabled) { background: var(--seg-hover); }
-.btn:not(.primary):active:not(:disabled) { background: var(--seg-on); }
+.btn:not(.primary):not(.danger):hover:not(:disabled) { background: var(--seg-hover); }
+.btn:not(.primary):not(.danger):active:not(:disabled) { background: var(--seg-on); }
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
 /* A primary keeps its fill on hover (the label must stay readable while someone confirms it). */
 .btn.primary:hover:not(:disabled) { box-shadow: inset 0 0 0 2px var(--accent-ink); }
+/* An action that risks the hardware (the thermal override): the ABORT red, so it never reads as Cancel.
+   --on-state on --bad: 6.23:1 light, 7.97:1 dark (the state-fill pairs measured above). */
+.btn.danger { background: var(--bad); color: var(--on-state); border-color: var(--bad); font-weight: 600; }
+.btn.danger:hover:not(:disabled) { box-shadow: inset 0 0 0 2px var(--on-state); }
 .btn.small { padding: 2px 8px; font-size: 12px; }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 /* Read-only link (robot code without Sloth Tune's library): what needs the library shows off. */

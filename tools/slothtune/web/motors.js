@@ -8,6 +8,24 @@
   // Four stages, four looks: OK is plain, WARN a tint, DERATE solid amber, SHUTOFF solid red.
   const STAGE_CLASS = { OK: "", WARN: "warn", DERATE: "derate", SHUTOFF: "shutoff" };
   const STAGE_DO = { WARN: "getting hot: ease off", DERATE: "at half its current limit to cool", SHUTOFF: "cut to 2 A until it cools" };
+  // The override's motor list starts on a placeholder: nothing is chosen until someone chooses it.
+  const OVR_PICK = `<option value="" selected disabled>Pick a motor</option><option value="ALL">Every motor</option>`;
+
+  /** Asks before an override, naming the motor (or every motor) and the seconds; true to go ahead. */
+  function confirmOverride(name, secs) {
+    const who = name === "ALL" ? "every motor" : name;
+    const whose = name === "ALL" ? "their" : "its";
+    return new Promise(resolve => {
+      App.modal(`<h2>Keep ${esc(who)} running past ${whose} heat shutoff for ${secs} s?</h2>
+        <p>For ${secs} s, a motor cut off for heat runs at half its current limit instead, and gets hotter.
+        Stalls still cut out, and a motor 10 °C past its shutoff or at 95% heat is still held off.</p>
+        <div class="row"><button class="btn danger" id="ovr-yes">Keep running for ${secs} s</button>
+        <button class="btn" id="ovr-no" autofocus>Cancel</button></div>`, box => {
+        $("#ovr-no", box).onclick = () => { App.closeModal(); resolve(false); };
+        $("#ovr-yes", box).onclick = () => { App.closeModal(); resolve(true); };
+      });
+    });
+  }
   root.innerHTML = `
     <div class="jobs" data-jobs="motors">
     ${HowTo.slot("motors")}
@@ -39,9 +57,9 @@
             The driver's Back button does the same for every motor: a short buzz when it took, a long one when a motor stays off.</p>`, "How it works", { inline: true })}
           <div id="ovr-now" class="callout warn" hidden></div>
           <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px">
-            <label class="row small" data-tip="motors.ovr-name">Motor <select id="ovr-name"><option value="ALL">Every motor</option></select></label>
+            <label class="row small" data-tip="motors.ovr-name">Motor <select id="ovr-name">${OVR_PICK}</select></label>
             <label class="row small" data-tip="motors.ovr-secs">for <input id="ovr-secs" type="number" min="0" max="20" step="1" value="20" style="width:5em"> s</label>
-            <button id="ovr-go" class="btn" data-needs-library data-tip="motors.ovr-go">Keep running past shutoff</button>
+            <button id="ovr-go" class="btn danger" data-needs-library data-tip="motors.ovr-go" disabled>Keep running past shutoff</button>
             <button id="ovr-cancel" class="btn" data-needs-library data-tip="motors.ovr-cancel">Cancel override</button>
           </div>
           <div id="ovr-reply" class="small" style="margin-top:6px"></div>
@@ -130,7 +148,10 @@
     const names = rows.map(m => m.name);
     if (sel.dataset.names !== names.join("|")) {
       sel.dataset.names = names.join("|");
-      sel.innerHTML = `<option value="ALL">Every motor</option>` + names.map(n => `<option>${esc(n)}</option>`).join("");
+      const was = sel.value;
+      sel.innerHTML = OVR_PICK + names.map(n => `<option>${esc(n)}</option>`).join("");
+      if ([...sel.options].some(o => o.value === was && !o.disabled)) sel.value = was;
+      goReady();
     }
   }
 
@@ -154,7 +175,17 @@
     $("#ovr-reply", root).className = "small " + (r.ok === false ? "bad-ink" : "");
     if (r.ok === false) App.toast(r.error || "The override did not reach the robot.");
   }
-  $("#ovr-go", root).onclick = () => override(Number($("#ovr-secs", root).value) || 0);  // needs-library: #ovr-go
+  // Decision 144: no motor is picked until someone picks one, and the override is confirmed by name and
+  // seconds; Cancel override stays one click.
+  function goReady() { $("#ovr-go", root).disabled = !$("#ovr-name", root).value; }
+  $("#ovr-name", root).onchange = goReady;
+  $("#ovr-go", root).onclick = async () => {
+    const name = $("#ovr-name", root).value;
+    const secs = Math.min(20, Math.round(Number($("#ovr-secs", root).value) || 0));
+    if (!name) return;
+    if (secs <= 0) { App.toast("Set how long: 1 to 20 seconds."); return; }
+    if (await confirmOverride(name, secs)) override(secs);  // needs-library: #ovr-go
+  };
   $("#ovr-cancel", root).onclick = () => override(0);  // needs-library: #ovr-cancel
   $("#motors-chip").onclick = () => App.show("motors");
 

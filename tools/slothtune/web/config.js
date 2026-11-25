@@ -27,7 +27,7 @@
             <tr><th scope="row"><span class="term" tabindex="0" data-tip="config.sum-steer">Steering</span></th><td>${esc(s.steer_motor)} at ${s.steer_gear}:1</td></tr>
             <tr><th scope="row"><span class="term" tabindex="0" data-tip="config.topspeed">Module top speed</span></th><td class="mono">${U.speed(s.max_module_speed_mps)} (from motor free speed)</td></tr>
             <tr><th scope="row"><span class="term" tabindex="0" data-tip="config.maxspeed">Speed given to YAGSL</span></th><td class="mono">${s.create_swerve_max_speed.value == null ? "?" : U.speed(s.create_swerve_max_speed.value)} <span class="muted">(${esc(s.create_swerve_max_speed.literal || "")})</span></td></tr>
-            <tr><th scope="row"><span class="term" tabindex="0" data-tip="config.kv">Nominal kV</span></th><td class="mono">${fmt(s.kv_nominal, 3)} V per m/s <span class="muted">(the code's units)</span></td></tr>
+            <tr><th scope="row"><span class="term" tabindex="0" data-tip="config.kv">Nominal kV</span></th><td class="mono">${fmt(s.kv_nominal, 3)} V per m/s <span class="muted">(the code's units; ${fmt(s.kv_nominal == null ? null : U.perFps(s.kv_nominal), 3)} V per ft/s)</span></td></tr>
             <tr><th scope="row"><span class="term" tabindex="0" data-tip="config.slip">Wheels slip at</span></th><td class="mono">${fmt(s.traction_current_a, 0)} A per motor <span class="muted">(${U.mass(s.mass_kg)}, ${esc(s.mass_source)})</span></td></tr>
             <tr><th scope="row"><span class="term" tabindex="0" data-tip="config.sum-limits">Current limits</span></th><td class="mono">drive ${esc((s.current_limit || {}).drive)} A · steer ${esc((s.current_limit || {}).angle)} A</td></tr>
             <tr><th scope="row"><span class="term" tabindex="0" data-tip="config.sum-ramp">Ramp rates</span></th><td class="mono">drive ${esc((s.ramp || {}).drive)} s · steer ${esc((s.ramp || {}).angle)} s</td></tr>
@@ -44,7 +44,7 @@
           <tr><th></th><th class="num">${Learn.term("kP", "kP")}</th><th class="num">${Learn.term("kI", "kI")}</th><th class="num">${Learn.term("kD", "kD")}</th><th class="num">${Learn.term("iZone", "IZone")}</th><th class="num">${Learn.term("feedforward", "FF")}</th></tr>
           ${["angle", "drive"].map(k => { const p = (L.pidf || {})[k] || {}; return `<tr><th scope="row">${k === "angle" ? "Steering" : "Drive"}</th>
             <td class="num">${p.p}</td><td class="num">${p.i}</td><td class="num">${p.d}</td><td class="num">${p.iz}</td><td class="num">${p.f}</td></tr>`; }).join("")}
-        </table><p class="hint">Units are the SPARK's: output (duty cycle) per degree for steering, per m/s for drive; kD is per 1 ms controller step. YAGSL never sends FF to a SPARK: the real feedforward is measured per module in Tune drive train.</p></div>
+        </table><p class="hint">Units are the SPARK's: output (duty cycle) per degree for steering, per m/s for drive (a gain per m/s times 0.3048 is the same gain per ft/s); kD is per 1 ms controller step. YAGSL never sends FF to a SPARK: the real feedforward is measured per module in Tune drive train.</p></div>
       </div>
       <div class="panel" id="cfg-findings"><h2 data-tip="config.findings">What does not add up</h2>
         ${HowTo.steps({ steps: ["<b>Errors</b> first: each says what is wrong, why it matters, and how to fix it.",
