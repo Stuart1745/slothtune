@@ -76,15 +76,38 @@ const App = {
     this._toast = setTimeout(() => { t.hidden = true; }, ms);
   },
 
+  /** Opens the dialog. Its first heading names it; the page behind is inert while it is open; focus
+   *  moves in, Tab stays inside, and closing puts focus back on what opened it. */
   modal(html, mount) {
+    const box = $("#modal .modal-box");
+    if ($("#modal").hidden) modalOpener = document.activeElement;
     $("#modal-body").innerHTML = html;
     $("#modal").hidden = false;
+    setBehindModal(true);
     if (mount) mount($("#modal-body"));
-    // [autofocus] picks what gets focus; [data-nofocus] means nothing should look chosen yet.
+    const head = $("#modal-body h1, #modal-body h2, #modal-body h3");
+    if (head) {
+      if (!head.id) head.id = "modal-title";
+      box.setAttribute("aria-labelledby", head.id);
+      box.removeAttribute("aria-label");
+    } else {
+      box.removeAttribute("aria-labelledby");
+      box.setAttribute("aria-label", "Sloth Tune");
+    }
+    // [autofocus] picks what gets focus; [data-nofocus] means nothing should look chosen yet, so the
+    // dialog itself takes focus (a screen reader still lands inside it).
     const first = $("#modal-body [autofocus]") || $("#modal-body button, #modal-body input");
     if (first && !$("#modal-body [data-nofocus]")) first.focus();
+    else if (!box.contains(document.activeElement)) box.focus();
   },
-  closeModal() { $("#modal").hidden = true; $("#modal-body").innerHTML = ""; },
+  closeModal() {
+    const was = !$("#modal").hidden;
+    $("#modal").hidden = true; $("#modal-body").innerHTML = "";
+    setBehindModal(false);
+    const back = modalOpener;
+    modalOpener = null;
+    if (was && back && back.isConnected && typeof back.focus === "function" && !back.closest("[inert]")) back.focus();
+  },
 
   /** Shows a tab. ``picked``: the bar button that asked for it, when one did. */
   show(tab, picked) {
@@ -262,10 +285,14 @@ async function checkNetworks() {
 App.checkNetworks = checkNetworks;
 
 for (const b of ["#abort", "#abort-pin"]) $(b).onclick = () => abortNow();
-// Esc always sends ABORT, whatever else it closes. The toast says whether anything was running,
-// so "stopped" never becomes a message students learn to ignore.
+// Esc sends ABORT whenever a test is running, whatever else it closes. With nothing running and a
+// dialog or the lessons open, Esc only closes them; otherwise it sends ABORT anyway, and the toast
+// says whether anything was running, so "stopped" never becomes a message students learn to ignore.
+function testRunning() {
+  return !!((((App.live || {}).test) || {}).running || ((App.state || {}).test || {}).running);
+}
 async function abortNow() {
-  const running = !!((((App.live || {}).test) || {}).running || (App.state.test || {}).running);
+  const running = testRunning();
   await App.api("/api/abort", {});
   App.toast(running ? "Stopped. ABORT sent to the robot." : "Esc always sends ABORT. Nothing was running.");
 }
@@ -338,8 +365,35 @@ function openEnvironment(preset, why) {
 }
 
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape") { abortNow(); if (!$("#modal").hidden) App.closeModal(); }
+  if (e.key === "Escape") {
+    const open = !$("#modal").hidden || !!document.querySelector(".learn-drawer:not([hidden])");
+    if (testRunning() || !open) abortNow();
+    if (!$("#modal").hidden) App.closeModal();
+    return;
+  }
+  // Tab stays inside an open dialog: from the last control to the first, and back.
+  if (e.key === "Tab" && !$("#modal").hidden) {
+    const box = $("#modal .modal-box");
+    const all = $$("button, [href], input, select, textarea, summary, [tabindex]:not([tabindex='-1'])", box)
+      .filter(el => !el.disabled && !el.hidden && el.getClientRects().length);
+    if (!all.length) { e.preventDefault(); box.focus(); return; }
+    const first = all[0], last = all[all.length - 1];
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === box)) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (document.activeElement === last || !box.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
+  }
 });
+
+// What the dialog covers: inert while it is open, so neither Tab nor a screen reader reaches it. The
+// toast stays out of it: it is the page's live region and still speaks.
+let modalOpener = null;
+function setBehindModal(on) {
+  for (const el of document.body.children) {
+    // The phone's pinned ABORT sits above the dialog and must always work.
+    if (el.id === "modal" || el.id === "toast" || el.id === "abort-pin" || el.tagName === "SCRIPT") continue;
+    if (on && !el.inert) { el.inert = true; el.dataset.modalInert = "1"; }
+    else if (!on && el.dataset.modalInert) { el.inert = false; delete el.dataset.modalInert; }
+  }
+}
 
 // ------------------------------------------------------------------ deadman: the Hold to run button
 // Held by mouse or touch, refreshed every 100 ms; anything that could mean "let go" lets go. Never a
@@ -419,9 +473,11 @@ function paintHeader() {
   const st = App.state, live = App.live && App.live.live;
   const on = App.connected();
   const btn = $("#connect");
-  if (!btn.disabled) btn.textContent = on ? "Disconnect" : "Connect";
+  // Written only when it changes: this runs ten times a second.
+  const btnWord = on ? "Disconnect" : "Connect";
+  if (!btn.disabled && btn.textContent !== btnWord) btn.textContent = btnWord;
   btn.classList.toggle("primary", !on);  // when nothing is connected, Connect is the one thing to do
-  if (on && st.target && document.activeElement !== $("#target")) $("#target").value = st.target;
+  if (on && st.target && document.activeElement !== $("#target") && $("#target").value !== st.target) $("#target").value = st.target;
   const env = App.env(), ro = App.readonly();
   // Read-only: where the robot is, the battery pick, AprilTags and the deadman need the library.
   ["env-chip", "battery-chip", "tags-chip"].forEach(id => { $("#" + id).hidden = !on || ro; });
@@ -461,7 +517,8 @@ function paintHeader() {
   if (!running && deadmanTimer) releaseDeadman();
   if (running) {
     const waiting = status.state === "WAITING" || t.state === "WAITING";
-    banner.className = "banner" + (waiting ? " waiting" : "");
+    const bannerCls = "banner" + (waiting ? " waiting" : "");
+    if (banner.className !== bannerCls) banner.className = bannerCls;
     // Written only when it changes: it is a live region, and this repaints ten times a second.
     const say = (el, text) => { if (el.textContent !== text) el.textContent = text; };
     say($("#banner-state"), testName(status.test || t.test || "test") + " · " + (status.state || t.state || ""));
@@ -469,7 +526,8 @@ function paintHeader() {
     const msg = status.message || t.message || "", sl = App.sensorLine(msg);
     const seen = sl ? Object.values(sl) : [];
     say($("#banner-msg"), sl ? `${seen.filter(x => x.changed).length} of ${seen.length} sensors changed so far. Trip each one by hand; Stop on the Bring-up tab when done.` : msg);
-    $("#banner-bar").style.width = Math.round(100 * (status.progress || t.progress || 0)) + "%";
+    const barW = Math.round(100 * (status.progress || t.progress || 0)) + "%";
+    if ($("#banner-bar").style.width !== barW) $("#banner-bar").style.width = barW;
     // Only a test that moves a motor needs the deadman: not a capture, a hand check or a joystick check.
     const MOVES = ["drive_step", "drive_ff", "steer_step", "slip", "spin", "spin_ff", "straight", "maneuver", "pdh_map", "motor_test", "system_step", "system_id"];
     $("#banner-hold").hidden = !((env === "FIELD" || env === "BLOCKS") && MOVES.includes(status.test || t.test));

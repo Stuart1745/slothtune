@@ -33,7 +33,23 @@ const Plot = (() => {
     return [min, max];
   }
 
+  // Every canvas drawn, with what it was drawn from: the colors are read from the theme when drawn,
+  // so a light/dark switch redraws each one still on the page.
+  const drawn = new Set();
+  if (window.matchMedia) {
+    const dark = matchMedia("(prefers-color-scheme: dark)");
+    const redraw = () => {
+      for (const c of drawn) {
+        if (!c.isConnected) { drawn.delete(c); continue; }
+        if (c.clientWidth && c._plotOpts) draw(c, c._plotOpts);
+      }
+    };
+    if (dark.addEventListener) dark.addEventListener("change", redraw); else if (dark.addListener) dark.addListener(redraw);
+  }
+
   function draw(canvas, opts) {
+    canvas._plotOpts = opts;
+    drawn.add(canvas);
     const dpr = window.devicePixelRatio || 1;
     const w = canvas.clientWidth, h = canvas.clientHeight;
     canvas.width = Math.round(w * dpr);

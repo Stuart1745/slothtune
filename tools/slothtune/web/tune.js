@@ -94,9 +94,9 @@ const Tune = (() => {
   root.innerHTML = `
     <div class="tune">
       <div class="panel tune-bar">
-        <div class="row tune-picks">
+        <div class="row tune-picks" data-tip-clear>
           <div class="seg" id="stageseg" role="group" aria-label="What to tune"><button data-stage="pod" data-tip="tune.stage.pod">Each pod</button><button data-stage="whole" data-tip="tune.stage.whole">Whole drive train</button></div>
-          <div class="seg" id="podseg" role="group" aria-label="Pod">${Object.entries(PODS).map(([k, v]) => `<button data-pod="${k}" data-tip="tune.pod">${v}</button>`).join("")}</div>
+          <div class="seg" id="podseg" role="group" aria-label="Pod (keys [ and ] step through them)">${Object.entries(PODS).map(([k, v]) => `<button data-pod="${k}" data-tip="tune.pod" aria-keyshortcuts="[ ]">${v}</button>`).join("")}</div>
           <div class="seg" id="loopseg" role="group" aria-label="Test">${Object.entries(LOOPS).map(([k, v]) => `<button data-loop="${k}" data-tip="tune.loop.${k}">${v.label}</button>`).join("")}</div>
           <div class="row"><span class="small muted" id="lbl-target">Run on</span>
             <div class="seg" id="targetseg" role="group" aria-labelledby="lbl-target"><button data-t="robot" data-tip="tune.target.robot">Robot</button><button data-t="practice" data-tip="tune.target.practice">Practice pod</button></div></div>
@@ -110,7 +110,7 @@ const Tune = (() => {
       </div>
       <div class="tune-col tune-left">
         <div class="panel">
-          <div class="row" style="justify-content:space-between"><h3 data-tip="tune.gains">Gains</h3><span class="hint" id="gainsrc"></span></div>
+          <div class="row" style="justify-content:space-between"><h2 class="h-sub" data-tip="tune.gains">Gains</h2><span class="hint" id="gainsrc"></span></div>
           <div class="gains" id="gains"></div>
           <div id="podcmp" class="small"></div>
           <div class="row">
@@ -123,7 +123,7 @@ const Tune = (() => {
             <button class="btn" id="auto" data-tip="tune.auto" hidden>Auto-tune…</button></div>
         </div>
         <details class="panel" id="history-panel" open>
-          <summary><h3 data-tip="tune.history">Earlier runs</h3></summary>
+          <summary><h2 class="h-sub" data-tip="tune.history">Earlier runs</h2></summary>
           <div id="history" class="small"></div>
         </details>
       </div>
@@ -844,7 +844,8 @@ const Tune = (() => {
     edits = {};
     if (!LOOPS[l].practice) target = "robot";
     $$("#loopseg button", root).forEach(b => b.classList.toggle("on", b.dataset.loop === l));
-    $("#blurb", root).innerHTML = Learn.link(stage === "pod" && POD_BLURB[l] ? POD_BLURB[l] : LOOPS[l].blurb, 3);
+    $("#blurb", root).innerHTML = Learn.link(stage === "pod" && POD_BLURB[l] ? POD_BLURB[l] : LOOPS[l].blurb, 3)
+      + (stage === "pod" ? ' <span class="podkeys">Keys <kbd>[</kbd> and <kbd>]</kbd> step through the pods.</span>' : "");
     $("#modrow", root).hidden = l !== "steer";
     sync();
     loadHistory();
@@ -873,6 +874,20 @@ const Tune = (() => {
   $$("#loopseg button", root).forEach(b => b.onclick = () => setLoop(b.dataset.loop));
   $$("#stageseg button", root).forEach(b => b.onclick = () => setStage(b.dataset.stage));
   $$("#podseg button", root).forEach(b => b.onclick = () => setPod(b.dataset.pod));
+  // [ and ] step to the pod before or after, on this screen, outside a text field and a dialog. Never
+  // Space: on the Driver Station laptop that is the E-STOP.
+  document.addEventListener("keydown", e => {
+    if (e.key !== "[" && e.key !== "]") return;
+    if (e.ctrlKey || e.metaKey || e.altKey || !root.classList.contains("on") || stage !== "pod") return;
+    if (!$("#modal").hidden || (e.target.closest && e.target.closest("input, select, textarea, [contenteditable]"))) return;
+    const keys = Object.keys(PODS), i = keys.indexOf(pod);
+    const next = keys[(i + (e.key === "]" ? 1 : keys.length - 1)) % keys.length];
+    e.preventDefault();
+    setPod(next);
+    const b = $(`#podseg button[data-pod="${next}"]`, root);
+    if (b && root.contains(document.activeElement) && document.activeElement.closest("#podseg")) b.focus();
+    App.toast(PODS[next]);
+  });
   $$("#targetseg button", root).forEach(b => b.onclick = () => { target = b.dataset.t; edits = {}; sync(); });
   $$("#surfseg button", root).forEach(b => b.onclick = () => { surface = b.dataset.s; sync(); });
   $("#pattern", root).onchange = e => { pattern = +e.target.value; };
