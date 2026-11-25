@@ -39,8 +39,8 @@ class GainsPerFootPerSecond(unittest.TestCase):
 
     def test_every_per_m_s_gain_names_its_ft_s_words(self):
         src = read("tune.js")
-        for mps, fps in (("duty cycle per m/s of error", "per ft/s"), ("duty cycle per m/s·ms of error", "per ft/s·ms"),
-                         ("duty cycle per m/s change per ms", "per ft/s change per ms"),
+        for mps, fps in (("output per m/s off", "per ft/s"), ("output per m/s off, added each ms", "per ft/s, each ms"),
+                         ("output per m/s the error changes in 1 ms", "per ft/s change in 1 ms"),
                          ("V per m/s", "V per ft/s"), ("V per m/s²", "V per ft/s²")):
             self.assertRegex(src, re.escape(f'"{mps}", "{fps}"]'), mps)
         cfg = read("config.js")

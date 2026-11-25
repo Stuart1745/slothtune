@@ -18,13 +18,15 @@ const Tune = (() => {
       blurb: "Drives a measured line with no heading correction and stops at the far end. Scores against a tape measure from your start mark, or AprilTags in view at both ends." },
   };
   const GAINS = {
-    steer: [["Steer/kP", "kP", "duty cycle per degree of error"], ["Steer/kI", "kI", "duty cycle per degree·ms of error"],
-            ["Steer/kD", "kD", "duty cycle per degree change per ms"], ["Steer/IZone", "IZone", "degrees"],
+    // The unit lines in plain words (UX review): "output" is the SPARK's duty cycle, 1 being full; "off"
+    // is the error. Each gain's tip and lesson carry the rest.
+    steer: [["Steer/kP", "kP", "output per degree off"], ["Steer/kI", "kI", "output per degree off, added each ms"],
+            ["Steer/kD", "kD", "output per degree the error changes in 1 ms"], ["Steer/IZone", "IZone", "degrees: kI works only this close"],
             ["Steer/RampS", "Ramp", "seconds to full output"]],
     // A fourth entry marks a gain per m/s: the box keeps the code's number, and the unit line also gives
     // the same gain in these ft/s words (decision 143).
-    drive: [["Drive/kP", "kP", "duty cycle per m/s of error", "per ft/s"], ["Drive/kI", "kI", "duty cycle per m/s·ms of error", "per ft/s·ms"],
-            ["Drive/kD", "kD", "duty cycle per m/s change per ms", "per ft/s change per ms"], ["Drive/RampS", "Ramp", "seconds to full output"],
+    drive: [["Drive/kP", "kP", "output per m/s off", "per ft/s"], ["Drive/kI", "kI", "output per m/s off, added each ms", "per ft/s, each ms"],
+            ["Drive/kD", "kD", "output per m/s the error changes in 1 ms", "per ft/s change in 1 ms"], ["Drive/RampS", "Ramp", "seconds to full output"],
             ["Drive/VelPeriodMs", "Speed window", "ms (0 = YAGSL's: 10 ms on a SPARK Flex; 8 or more to change live)"],
             ["Drive/VelDepth", "Speed averaging", "samples (0 = YAGSL's: 2 on a SPARK Flex)"]],
     chassis: [["Chassis/AngVelCoeff", "Skew correction", "seconds (usually -0.15 to 0.15; the robot takes ±0.3)"],
@@ -305,7 +307,8 @@ const Tune = (() => {
       delete groups[""];
       html = `<p><b>${esc(abbr(me))}'s own.</b> ${same.length ? `${same.join(", ")}: the same. ` : ""}${Object.entries(groups).map(([d, ms]) =>
         `<span class="warn-ink">${ms.join(", ")}: ${esc(d)}.</span>`).join(" ")}
-        <button class="btn small" id="pod-all" data-tip="tune.pod-all" ${target !== "practice" ? "data-needs-library" : ""} ${Object.keys(groups).length ? "" : "disabled"}>Use on every pod</button></p>`;
+        <button class="btn small" id="pod-all" data-tip="tune.pod-all" ${target !== "practice" ? "data-needs-library" : ""} ${Object.keys(groups).length ? "" : `disabled aria-describedby="pod-all-why"`}>Use on every pod</button>${
+          Object.keys(groups).length ? "" : ` <span class="small muted" id="pod-all-why">Every pod already has these gains.</span>`}</p>`;
     }
     if (box._html !== html) {
       box._html = html;
