@@ -159,11 +159,17 @@ const Wiring = (() => {
   wireCalc();
 
   // ---------------------------------------------------------------- data
-  async function refresh() {
+  // The timer's once-a-second check repaints only when the answer changed (a robot at rest, or none,
+  // gives the same one); a refresh someone asked for always repaints.
+  let lastSig = null;
+  async function refresh(asked = true) {
     if (editing) return;
     const q = logAt ? `?log=${encodeURIComponent(logAt.path)}&t=${logAt.t}` : demo ? "?demo=" + encodeURIComponent(demo) : "";
     const d = await App.api("/api/wiring" + q);
-    if (d.ok === false) { $("#w-meta", root).textContent = d.error; return; }
+    if (d.ok === false) { $("#w-meta", root).textContent = d.error; lastSig = null; return; }
+    const sig = JSON.stringify(d);
+    if (!asked && sig === lastSig && data) return;
+    lastSig = sig;
     data = d;
     // A map saved before its buses had labels takes the design file's.
     (data.map.buses || []).forEach((b, i) => { if (!b.label && (data.bus_labels || [])[i]) b.label = data.bus_labels[i]; });
@@ -1054,7 +1060,7 @@ const Wiring = (() => {
       $("#w-demo", root).innerHTML = `<option value="">Live robot</option>` +
         Object.entries(data.demos).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
     }
-    timer = setInterval(refresh, 1000);
+    timer = setInterval(() => refresh(false), 1000);
   });
   window.addEventListener("resize", () => { if (data && root.classList.contains("on")) paint(); });
   // Its section opened from the rail: fit at once, not at the next repaint.

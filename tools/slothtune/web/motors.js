@@ -202,7 +202,7 @@
     const worst = rows.reduce((w, m) => order.indexOf(m.stage) > order.indexOf(w.stage) ? m : w, { stage: "OK" });
     // Only what is broken now is red; a fault that already cleared is "to check".
     const failing = rows.filter(m => m.flags).length, check = rows.filter(m => m.history).length;
-    chip.hidden = !rows.length;
+    setHidden(chip, !rows.length);
     setChip(chip, failing ? `Motors: ${failing} broken` : worst.stage !== "OK" ? `${worst.name}: ${worst.stage}`
       : check ? `Motors: ${check} to check` : "Motors OK",
       failing ? "bad" : worst.stage !== "OK" ? STAGE_CLASS[worst.stage] : check ? "warn" : "");
@@ -288,8 +288,10 @@
 
   App.on("state", st => {
     const kinds = st.motor_kinds || {};
-    $("#ovr-max", root).textContent = st.max_override_s || 20;
-    $("#ovr-secs", root).max = st.max_override_s || 20;
+    // Written only when it changes: the state arrives every second.
+    const most = String(st.max_override_s || 20), mostEl = $("#ovr-max", root);
+    if (mostEl.textContent !== most) mostEl.textContent = most;
+    setAttr($("#ovr-secs", root), "max", most);
     setHTML($("#motor-kinds", root), Object.values(kinds).map(([label, amps, w, d, s]) =>
       `<tr><td>${esc(label)}</td><td class="num">${amps} A</td><td class="num">${w} °C</td><td class="num">${d} °C</td><td class="num">${s} °C</td></tr>`).join(""));
   });

@@ -6,6 +6,10 @@ const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = (v, d = 2) => (v == null || !isFinite(v)) ? "–" : Number(v).toFixed(d).replace(/^-(0(?:\.0+)?)$/, "$1");
+// Written only when it changes: setting even the same value is a change to the page, and the header,
+// Live and the robot drawing repaint ten times a second.
+const setHidden = (el, h) => { if (el && el.hidden !== h) el.hidden = h; };
+const setAttr = (el, k, v) => { v = String(v); if (el.getAttribute(k) !== v) el.setAttribute(k, v); };
 // An angle as -180 to 180°, like analysis.wrap180. JavaScript's % keeps the sign of what it divides,
 // so the old (x + 540) % 360 - 180 gave -360 for steering at 10° with its motor encoder at 730°.
 const wrap180 = d => ((((d + 180) % 360) + 360) % 360) - 180;
@@ -483,9 +487,9 @@ function paintHeader() {
   if (on && st.target && document.activeElement !== $("#target") && $("#target").value !== st.target) $("#target").value = st.target;
   const env = App.env(), ro = App.readonly();
   // Read-only: where the robot is, the battery pick, AprilTags and the deadman need the library.
-  ["env-chip", "battery-chip", "tags-chip"].forEach(id => { $("#" + id).hidden = !on || ro; });
-  $("#bus-chip").hidden = !on;
-  $("#deadman-chip").hidden = !(on && !ro && (env === "FIELD" || env === "BLOCKS"));
+  ["env-chip", "battery-chip", "tags-chip"].forEach(id => setHidden($("#" + id), !on || ro));
+  setHidden($("#bus-chip"), !on);
+  setHidden($("#deadman-chip"), !(on && !ro && (env === "FIELD" || env === "BLOCKS")));
   if (document.body.classList.contains("readonly") !== ro) document.body.classList.toggle("readonly", ro);
   paintNeedsLibrary();
   if (on && live) {
@@ -516,7 +520,7 @@ function paintHeader() {
   const status = (App.live && App.live.status) || st.status || {};
   const banner = $("#banner");
   const running = t.running || status.state === "RUNNING" || status.state === "WAITING";
-  banner.hidden = !running;
+  setHidden(banner, !running);
   if (!running && deadmanTimer) releaseDeadman();
   if (running) {
     const waiting = status.state === "WAITING" || t.state === "WAITING";

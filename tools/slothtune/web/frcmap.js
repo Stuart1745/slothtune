@@ -11,7 +11,7 @@
 const FrcMap = (() => {
   const SRC = "img/frc-control-system-layout-rev.svg";
   const NS = "http://www.w3.org/2000/svg";
-  let wires = null, wireNodes = null, n = 0;
+  let wires = null, wireNodes = null, n = 0, artUrl = null;
 
   // Where each part sits, in the drawing's own units (its viewBox is 2592 x 1728).
   const P = {
@@ -48,9 +48,13 @@ const FrcMap = (() => {
 
   // The CAN pair's wires, copied out of the drawing into this page; the parsed drawing is then let go.
   // One request however many views ask at once; a failed one is forgotten so the next can retry.
+  // The 2 MB file is fetched once: the picture and the PDH thumbnail use the same copy (artUrl).
   function loadWires() {
     if (!wires) {
-      wires = fetch(SRC).then(r => r.text()).then(t => {
+      wires = fetch(SRC).then(r => r.blob()).then(b => {
+        if (!artUrl) artUrl = URL.createObjectURL(b);
+        return b.text();
+      }).then(t => {
         const doc = new DOMParser().parseFromString(t, "image/svg+xml");
         wireNodes = [...doc.querySelectorAll("[style*='stroke: #d6dc27'], [style*='stroke: #37b04a']")]
           .map(w => document.importNode(w, true));
@@ -80,7 +84,7 @@ const FrcMap = (() => {
       // Sized to the view's own shape: a tall view in a wide box left the drawing a third of the width.
       el.innerHTML = `<figure class="frcmap"><svg viewBox="${vb.join(" ")}" role="img" aria-label="${esc(opts.alt || "The robot's control system, as FIRST draws it")}"
         style="aspect-ratio:${vb[2]}/${vb[3]};width:min(100%, calc(var(--frc-h, 72vh) * ${(vb[2] / vb[3]).toFixed(3)}))">
-        <g class="frc-art"><image href="${SRC}" x="0" y="0" width="2592" height="1728" preserveAspectRatio="none"/></g><g class="frc-over"></g></svg>
+        <g class="frc-art"><image href="${artUrl || SRC}" x="0" y="0" width="2592" height="1728" preserveAspectRatio="none"/></g><g class="frc-over"></g></svg>
         <figcaption class="small muted">From <a href="https://docs.wpilib.org/en/stable/docs/controls-overviews/control-system-hardware.html" target="_blank" rel="noopener">FRC Control System - REV</a>
           by Team 3161 for WPILib, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>: cropped, dimmed and labeled by this tool.${opts.caption ? " " + esc(opts.caption) : ""}</figcaption></figure>`;
       el._frc = { view, k };
@@ -214,8 +218,9 @@ const FrcMap = (() => {
   async function drawSheet() {
     if (!sheet) {
       sheet = (async () => {
+        await loadWires().catch(() => null);  // the one copy of the file, once it is here
         const img = new Image();
-        img.src = SRC;
+        img.src = artUrl || SRC;
         await img.decode();
         const c = document.createElement("canvas");
         c.width = 2592; c.height = 1728;

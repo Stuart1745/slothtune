@@ -69,7 +69,7 @@ const Leds = (() => {
   /** The Live tab's LEDs panel: hidden when the code registered none. */
   function paintLive(panel, list) {
     list = list || [];
-    panel.hidden = !list.length;
+    setHidden(panel, !list.length);
     if (!list.length) { panel._key = null; return; }
     const box = $("#live-leds", panel);
     const k = key(list);

@@ -10,6 +10,9 @@
   /* --rule is the hairline for dividers; a control's edge needs 3:1, so it uses --edge (4.3:1 on the
      panel, 3.5:1 on the sidebar gray). */
   --edge: #7a7a7a;
+  /* The state edge (a row picked, a callout's kind, a battery's state): one inset shadow this wide
+     (--rail-w is the job rail's width). */
+  --mark-w: 4px;
   /* AdvantageScope's segments: #eee, #ddd on hover; chosen #aaa with a #222 edge. */
   --seg: #eeeeee; --seg-hover: #dddddd; --seg-on: #aaaaaa; --seg-on-edge: #222222; --seg-on-ink: #222222; --sel: #d4d4d4;
   /* Text on a solid state fill (a done step, a danger button): 5.35-6.84:1 on --ok/--warn/--bad/--info/--accent. */
@@ -219,7 +222,7 @@ table.t th.num { text-align: right; }
 table.t tbody th[scope=row] { color: var(--ink); font-size: 13px; }
 .tblwrap { overflow-x: auto; }
 
-.level { font: 700 11px/1 var(--mono); text-transform: uppercase; padding: 3px 6px; border-radius: 3px; }
+.level { font: 700 12px/1 var(--mono); text-transform: uppercase; padding: 3px 6px; border-radius: 3px; }
 .level.error { background: var(--bad-bg); color: var(--bad); }
 .level.warn { background: var(--warn-bg); color: var(--warn); }
 .level.info { background: var(--info-bg); color: var(--info); }
@@ -282,7 +285,7 @@ table.t tbody th[scope=row] { color: var(--ink); font-size: 13px; }
 table.t.mods-t { table-layout: fixed; width: 100%; }
 .mods-t th[scope=row] { width: 9em; font-weight: 400; }
 .mods-t td { font: 12px/1.4 var(--mono); font-variant-numeric: tabular-nums; vertical-align: top; }
-.mods-t td small { display: block; color: var(--muted); font-size: 11px; }
+.mods-t td small { display: block; color: var(--muted); font-size: 12px; }
 /* A flagged module: its header only. Tinting the whole column made a healthy temperature look red. */
 .mods-t thead th.flag { background: var(--bad-bg); color: var(--bad); box-shadow: inset 0 3px 0 var(--bad); }
 .flags { display: grid; gap: 6px; }
@@ -308,7 +311,7 @@ canvas.plot { width: 100%; height: 320px; display: block; background: var(--pane
 .target.miss .v { color: inherit; }
 .target.met { color: var(--muted); }
 /* The one next step, under the run's title: the loudest thing after ABORT. */
-.next-step { display: grid; gap: 8px; padding: 12px 14px 12px 18px; border: 1px solid var(--edge); border-radius: 8px; box-shadow: inset 4px 0 0 var(--accent); }
+.next-step { display: grid; gap: 8px; padding: 12px 14px 12px 18px; border: 1px solid var(--edge); border-radius: 8px; box-shadow: inset var(--mark-w) 0 0 var(--accent); }
 .next-step .btn.primary { padding: 8px 18px; font-size: 15px; }
 .legend { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 4px 0 0; padding: 0; list-style: none; font-size: 13px; }
 .legend li { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; }
@@ -317,7 +320,7 @@ canvas.plot { width: 100%; height: 320px; display: block; background: var(--pane
 .linkbtn { border: 0; background: none; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
 .nowrap { white-space: nowrap; }
 .sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-#history tr[aria-current] td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+#history tr[aria-current] td:first-child { box-shadow: inset var(--mark-w) 0 0 var(--accent); }
 tr.stopped td { color: var(--muted); }
 details.panel > summary { cursor: pointer; list-style-position: inside; }
 details.panel > summary h3, details.panel > summary h2 { display: inline; }
@@ -336,10 +339,10 @@ details > summary { cursor: pointer; font-weight: 600; }
 /* ---------------------------------------------------------------- guide */
 @media (max-width: 900px) { #gbody { order: -1; } }  /* phone: the step before the list */
 .need-where { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 6px; background: var(--bg); }
-.need-where.met { box-shadow: inset 4px 0 0 var(--ok); }
-.need-where.unmet { background: var(--warn-bg); box-shadow: inset 4px 0 0 var(--warn); }
-.callout { border-left: 3px solid var(--accent); background: var(--bg); padding: 8px 12px; margin: 0; border-radius: 0 6px 6px 0; }
-.callout.safety { border-left-color: var(--bad); }
+.need-where.met { box-shadow: inset var(--mark-w) 0 0 var(--ok); }
+.need-where.unmet { background: var(--warn-bg); box-shadow: inset var(--mark-w) 0 0 var(--warn); }
+.callout { --rail: var(--accent); box-shadow: inset var(--mark-w) 0 0 var(--rail); background: var(--bg); padding: 8px 12px 8px 16px; margin: 0; border-radius: 0 6px 6px 0; }
+.callout.safety { --rail: var(--bad); }
 ol.do { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 .verdicts { display: grid; gap: 4px; }
 .verdict { display: flex; gap: 8px; align-items: baseline; }
@@ -364,7 +367,7 @@ ol.do { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 .sym-pane h3 { margin: 2px 0 8px; }
 /* Every problem at once outgrows a 740 px screen: the cards scroll inside their pane, never the page. */
 .sym-pane .symptoms { max-height: calc(var(--work-h) - 160px); overflow-y: auto; padding: 2px 6px 2px 2px; }
-.symptom .g { display: block; margin-top: 4px; font-size: 11px; color: var(--accent); }
+.symptom .g { display: block; margin-top: 4px; font-size: 12px; color: var(--accent); }
 @media (max-width: 900px) { .sym-browse { grid-template-columns: minmax(0, 1fr); } }
 .symptom .d { color: var(--muted); font-size: 13px; }
 .check .q { font-weight: 600; }
@@ -434,14 +437,14 @@ pre.diff .add { color: var(--ok); } pre.diff .del { color: var(--bad); } pre.dif
 /* Battery picker: big targets for a drive team at the cart. */
 .batt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; margin: 6px 0 12px; }
 .batt { display: grid; place-items: center; gap: 4px; min-height: 88px; padding: 10px 6px; border-radius: 10px;
-  border: 2px solid var(--rule); border-left-width: 8px; background: var(--panel); color: var(--ink); cursor: pointer; font: inherit; }
+  --rail: var(--rule); border: 2px solid var(--rule); border-left-color: var(--rail); box-shadow: inset calc(2 * var(--mark-w) - 2px) 0 0 var(--rail); background: var(--panel); color: var(--ink); cursor: pointer; font: inherit; }
 /* The left edge is the battery's state: hover and "in now" never repaint it. */
 .batt:hover:not(:disabled) { border-top-color: var(--accent); border-right-color: var(--accent); border-bottom-color: var(--accent); }
 .batt:disabled { opacity: .55; cursor: not-allowed; }
-.batt.good { border-left-color: var(--ok); }
-.batt.practice { border-left-color: var(--warn); }
-.batt.retire { border-left-color: var(--bad); }
-.batt.on { box-shadow: inset 0 0 0 3px var(--accent); }
+.batt.good { --rail: var(--ok); }
+.batt.practice { --rail: var(--warn); }
+.batt.retire { --rail: var(--bad); }
+.batt.on { box-shadow: inset calc(2 * var(--mark-w) - 2px) 0 0 var(--rail), inset 0 0 0 3px var(--accent); }
 .batt-in { font-size: 12px; font-weight: 700; color: var(--accent); }
 .batt-n.long { font-size: 18px; }  /* "Borrowed": a word, not a painted number, must fit the button */
 .batt-next { margin: 0; }
@@ -457,8 +460,8 @@ pre.diff .add { color: var(--ok); } pre.diff .del { color: var(--bad); } pre.dif
 /* ---------------------------------------------------------------- motors */
 /* Motor rows: red rail = broken now; amber rail = happened earlier or heating. */
 table.t tr.flagged > td { background: var(--bad-bg); }
-table.t tr.flagged > td:first-child { box-shadow: inset 4px 0 0 var(--bad); }
-table.t tr.history > td:first-child { box-shadow: inset 4px 0 0 var(--warn); }
+table.t tr.flagged > td:first-child { box-shadow: inset var(--mark-w) 0 0 var(--bad); }
+table.t tr.history > td:first-child { box-shadow: inset var(--mark-w) 0 0 var(--warn); }
 .bad-ink { color: var(--bad); }
 /* Stage ladder: DERATE and SHUTOFF are solid, so they read apart from a WARN tint. */
 .chip.derate { background: var(--warn); color: var(--on-state); border-color: var(--warn); }
@@ -474,15 +477,15 @@ table.t tr.history > td:first-child { box-shadow: inset 4px 0 0 var(--warn); }
   background: linear-gradient(to right, transparent 49.5%, var(--muted) 49.5% 50.5%, transparent 50.5% 69.5%,
     var(--muted) 69.5% 70.5%, transparent 70.5% 84.5%, var(--muted) 84.5% 85.5%, transparent 85.5%); }
 .heat-pct { font: 12px/1 var(--mono); font-variant-numeric: tabular-nums; min-width: 4ch; text-align: right; }
-.callout.bad { background: var(--bad-bg); color: var(--bad); border-left-color: var(--bad); }
-.callout.warn { background: var(--warn-bg); border-left-color: var(--warn); }
-.callout.info { background: var(--info-bg); border-left-color: var(--info); }
+.callout.bad { background: var(--bad-bg); color: var(--bad); --rail: var(--bad); }
+.callout.warn { background: var(--warn-bg); --rail: var(--warn); }
+.callout.info { background: var(--info-bg); --rail: var(--info); }
 
 /* ---------------------------------------------------------------- learning */
 .term { text-decoration: underline dotted var(--accent); text-underline-offset: 3px; cursor: help; }
 .learn-tip { position: absolute; z-index: 50; max-width: 340px; background: var(--panel); color: var(--ink);
-  border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 8px; padding: 10px 12px;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, .18); font-size: 13px; line-height: 1.45; }
+  border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px 10px 16px;
+  box-shadow: inset var(--mark-w) 0 0 var(--accent), 0 6px 24px rgba(0, 0, 0, .18); font-size: 13px; line-height: 1.45; }
 /* With a mouse, a click on the card's text reaches the control beneath it; only its links take
    clicks. A hover card often sits over the next control down, and it must never eat that click. On a
    touch screen the card stays solid: a tap on it must not press something hidden beneath. */
@@ -495,7 +498,7 @@ table.t tr.history > td:first-child { box-shadow: inset 4px 0 0 var(--warn); }
 /* A lesson's drawing: its own light page in both themes (a printed diagram), full width in the
    lesson, small on a hover card. Opens full size in a tab. */
 .learn-thumb { display: block; width: 100%; height: 250px; object-fit: contain; border-radius: 6px;
-  background: #ffffff; border: 1px solid var(--rule); }
+  background: var(--paper); border: 1px solid var(--rule); }
 /* A card with a drawing: words left, drawing right. The drawing's box has a fixed height, so the card
    is its full size before the image loads and is placed on screen once. */
 .learn-tip.wide { max-width: 720px; display: grid; grid-template-columns: minmax(200px, 290px) 360px; gap: 0 16px; align-items: start; }
@@ -503,11 +506,11 @@ table.t tr.history > td:first-child { box-shadow: inset 4px 0 0 var(--warn); }
 .lt-fig figcaption { margin-top: 4px; font-size: 12px; line-height: 1.35; color: var(--muted); }
 @media (max-width: 760px) { .learn-tip.wide { grid-template-columns: 1fr; max-width: calc(100vw - 16px); } .lt-fig { margin-top: 6px; } }
 .learn-fig { margin: 8px 0; }
-.learn-fig .learn-fig-art { display: block; width: 100%; height: auto; border-radius: 8px; background: #ffffff; border: 1px solid var(--rule); }
+.learn-fig .learn-fig-art { display: block; width: 100%; height: auto; border-radius: 8px; background: var(--paper); border: 1px solid var(--rule); }
 .learn-fig figcaption { margin-top: 4px; }
 /* The wire calculator: the chosen gauge marked the way Tune marks its current run. */
 .wc-table { max-width: 520px; margin-top: 6px; }
-.wc-table tr.on > td:first-child { box-shadow: inset 3px 0 0 var(--accent); font-weight: 600; }
+.wc-table tr.on > td:first-child { box-shadow: inset var(--mark-w) 0 0 var(--accent); font-weight: 600; }
 .learn-how { color: var(--muted); margin-top: 2px; }
 .term:focus-visible { outline-offset: 1px; }
 .tipline { display: block; font-size: 12px; line-height: 1.35; color: var(--muted); font-weight: 400; letter-spacing: 0;
@@ -604,9 +607,9 @@ canvas.plot.sys-err { height: 120px; margin-top: 4px; }
 .dcard-faults p, .dcard-settings p { margin: 2px 0; }
 .lights-only { margin: 4px 0 0; }
 .live-mark { margin-left: 3px; padding: 0 4px; border-radius: 4px; background: var(--info-bg, var(--seg-on)); color: var(--accent);
-  font: 700 9px var(--sans); letter-spacing: .03em; text-transform: uppercase; }
-.fault-key { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; margin-right: 4px;
-  font: 800 11px var(--sans); vertical-align: middle; }
+  font: 700 12px var(--sans); text-transform: uppercase; }
+.fault-key { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; margin-right: 4px;
+  font: 800 12px var(--sans); vertical-align: middle; }
 .fault-key.bad { background: var(--bad); color: var(--on-state); }
 .fault-key.warn { background: var(--warn); color: var(--on-state); }
 .schematic .warn-text { font: 600 12px var(--sans); fill: var(--bad); }
@@ -627,7 +630,7 @@ canvas.plot.sys-err { height: 120px; margin-top: 4px; }
 .geo-diagram .ext { stroke: var(--muted); stroke-dasharray: 3 3; }
 .geo-diagram .lbl { font: 600 12px var(--sans); fill: var(--ink); }
 .warn-ink { color: var(--warn); font-weight: 600; }
-.good-result { border-left: 3px solid var(--ok); padding-left: 8px; }
+.good-result { box-shadow: inset var(--mark-w) 0 0 var(--ok); padding-left: 12px; }
 details.design { border-top: 1px solid var(--rule); padding: 8px 0; }
 details.design > summary { cursor: pointer; }
 .fs-map { width: 100%; height: auto; display: block; margin: 8px 0 2px; }
@@ -666,12 +669,12 @@ ol.chain-edit input { width: 5em; }
 /* ---------------------------------------------------------------- how-to, where to start, one part
    Each tool's card lists its jobs in order and highlights the next; a panel's instructions fold
    away under one switch; a panel whose job is done says what comes next. */
-.plan { border-left: 4px solid var(--accent); }
+.plan { box-shadow: inset var(--mark-w) 0 0 var(--accent); padding-left: 18px; }
 .plan h2 { margin: 0; }
 .plan-jobs { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
 .plan-jobs li { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 5px 8px; border-radius: 6px; }
 .plan-jobs li .chip { justify-content: center; }
-.plan-jobs li.now { box-shadow: inset 4px 0 0 var(--accent); background: var(--panel); }
+.plan-jobs li.now { box-shadow: inset var(--mark-w) 0 0 var(--accent); background: var(--panel); }
 .plan-t { min-width: 0; }
 details.howto { border: 1px dashed var(--rule); border-radius: 6px; padding: 2px 10px; }
 details.howto > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--accent); padding: 6px 0; }
@@ -682,19 +685,19 @@ details.howto > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
 .flash { animation: plan-flash 1.6s ease-out; }
 @media (prefers-reduced-motion: reduce) { .flash { animation: none; outline: 2px solid var(--accent); } }
 .part-kind { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 6px; }
-.part-kind.on { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
-.part-job { border-left: 3px solid var(--accent); }
+.part-kind.on { border-color: var(--accent); box-shadow: inset var(--mark-w) 0 0 var(--accent); }
+.part-job { box-shadow: inset var(--mark-w) 0 0 var(--accent); padding-left: 18px; }
 .linkish { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; text-align: left; }
 
 /* ---------------------------------------------------------------- the robot as FIRST draws it
    The drawing is white in both themes, so its caption and labels carry their own colors. */
-.frcmap { margin: 0; background: #fff; border: 1px solid var(--rule); border-radius: 8px; padding: 6px; display: grid; gap: 4px; }
+.frcmap { margin: 0; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 6px; display: grid; gap: 4px; }
 .frcmap svg { height: auto; display: block; margin-inline: auto; max-width: 100%; }
 .frcmap figcaption { color: #4a5663; padding: 0 4px; }
 .frcmap figcaption a { color: #0b5f69; }
-.frc-notours { fill: #fff; opacity: .84; }
+.frc-notours { fill: var(--paper); opacity: .84; }
 .frc-notours-t { fill: #4a5663; text-anchor: middle; dominant-baseline: middle; font-family: var(--sans); }
-.frc-dim { fill: #fff; opacity: .62; }
+.frc-dim { fill: var(--paper); opacity: .62; }
 .frc-ring { fill: none; }
 .frc-tag { text-anchor: middle; font-family: var(--sans); font-weight: 600; }
 .frc-can { stroke-width: 7px !important; filter: drop-shadow(0 0 5px #b8c400); }
@@ -704,10 +707,10 @@ details.howto > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
 .chip.todo { border-color: var(--edge); font-weight: 600; color: var(--ink); }
 .chip.opt { border-style: dashed; color: var(--muted); }
 .sr-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.art-tile { fill: #fff; stroke: var(--rule); }
+.art-tile { fill: var(--paper); stroke: var(--rule); }
 .ctl-pics { display: flex; flex-wrap: wrap; gap: 16px; }
 .ctl-pics figure { margin: 0; display: grid; gap: 4px; justify-items: start; }
-.ctl-pics img { width: 160px; height: auto; background: #fff; border: 1px solid var(--rule); border-radius: 6px; padding: 4px; }
+.ctl-pics img { width: 160px; height: auto; background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: 4px; }
 .inv-art .ctl-pics img { width: auto; height: 64px; }
 @media (prefers-color-scheme: dark) {
   /* The drawing stays white; take the glare off it. */
@@ -746,7 +749,7 @@ details.howto > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
   cursor: pointer; color: var(--ink); font: inherit; }
 .rail-item:not(.on):hover { background: var(--seg-hover); }
 /* The open section: accent edge and rail, 4.67:1 (light) / 6.35:1 (dark) on the panel. */
-.rail-item.on { background: var(--sel); box-shadow: inset 3px 0 0 var(--accent); }
+.rail-item.on { background: var(--sel); box-shadow: inset var(--mark-w) 0 0 var(--accent); }
 .rail-item .n { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
   font: 700 12px var(--sans); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--edge); }
 .rail-item.done .n { background: var(--ok); color: var(--on-state); box-shadow: none; }
@@ -761,7 +764,7 @@ details.howto > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
 .rail-item:not(.on) .d { display: none; }
 .rail-item .st { font-size: 12px; color: var(--muted); font-weight: 400; }
 .rail > li:not(:has(> .rail-item.on)) > .rail-first { display: none; }
-.rail-item .next-chip { padding: 0 6px; font-size: 11px; }
+.rail-item .next-chip { padding: 0 6px; font-size: 12px; }
 .rail-item .away { color: var(--muted); }
 .rail-first { justify-self: start; margin: 2px 0 2px 38px; }
 .rail-about > summary { cursor: pointer; color: var(--muted); }
@@ -787,7 +790,7 @@ details.howto > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
 #motors-live { grid-template-columns: minmax(0, 1fr) var(--side-w); }
 .cfg-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); column-gap: 24px; align-content: start; }
 .cfg-list > .finding { border-top: 0; border-bottom: 1px solid var(--rule); }
-.cfg-list > .finding[data-level="error"] { padding-left: 12px; box-shadow: inset 4px 0 0 var(--bad); }
+.cfg-list > .finding[data-level="error"] { padding-left: 12px; box-shadow: inset var(--mark-w) 0 0 var(--bad); }
 .pp-cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 @media (max-width: 1200px) { #motors-live, .pp-cols { grid-template-columns: minmax(0, 1fr); } }
 table.t td > select { padding-block: 1px; }
@@ -867,7 +870,7 @@ table.t td > select { padding-block: 1px; }
    The same one-screen rule with less room: a narrower rail, and long lists scroll in their own box. */
 @media (max-width: 1700px) {
   :root { --rail-w: 300px; }
-  #tab-tune .steps button { padding: 1px 6px; font-size: 11px; }
+  #tab-tune .steps button { padding: 1px 6px; font-size: 12px; }
   #tab-tune .tune-plots > .panel { padding: 10px 12px; }
 }
 @media (min-width: 901px) {
@@ -959,7 +962,7 @@ table.t td > select { padding-block: 1px; }
 .cal-lens { display: grid; grid-template-columns: minmax(170px, 250px) 1fr; gap: 16px; align-items: start; }
 /* 7. Camera positions: where a Luma P1's lens is, on white like every part drawing. */
 .cam-lens-fig { margin: 6px 0 0; display: grid; gap: 4px; }
-.cam-lens-fig img { width: 150px; height: auto; background: #fff; border-radius: 6px; padding: 4px; }
+.cam-lens-fig img { width: 150px; height: auto; background: var(--paper); border-radius: 6px; padding: 4px; }
 .cam-lens-fig figcaption { margin: 0; }
 .board-fig { margin: 0; }
 .board-svg { width: 100%; height: auto; max-height: 340px; display: block; }
@@ -970,8 +973,8 @@ table.t td > select { padding-block: 1px; }
 /* Faults on the devices a job depends on (faults.js): one quiet line when there are none. */
 .fault-strip { margin: 4px 0 6px; }
 .fault-strip ul { margin: 2px 0 0; padding-left: 18px; }
-.fault-strip.bad { border-left: 3px solid var(--bad); padding-left: 8px; }
-.fault-strip:not(.ok):not(.bad) { border-left: 3px solid var(--warn); padding-left: 8px; }
+.fault-strip.bad { box-shadow: inset var(--mark-w) 0 0 var(--bad); padding-left: 12px; }
+.fault-strip:not(.ok):not(.bad) { box-shadow: inset var(--mark-w) 0 0 var(--warn); padding-left: 12px; }
 
 /* Troubleshoot's first page, its Robot messages view: the list scrolls inside its panel. */
 .tr-msgs { max-height: calc(var(--work-h) - 110px); overflow: auto; }
@@ -987,15 +990,15 @@ table.t td > select { padding-block: 1px; }
 .dcard-head { display: flex; flex-direction: column; gap: 2px; margin-bottom: 6px; }
 /* The part's drawing and its motor's, on white (the drawings are dark parts on nothing). A fixed
    height, so the card knows its size before they load and is placed on screen once. */
-.dcard-pics { display: flex; justify-content: center; align-items: flex-end; gap: 8px; background: #fff; border-radius: 6px; padding: 6px; margin: 4px 0 6px; }
+.dcard-pics { display: flex; justify-content: center; align-items: flex-end; gap: 8px; background: var(--paper); border-radius: 6px; padding: 6px; margin: 4px 0 6px; }
 .dcard-pics figure { margin: 0; display: grid; justify-items: center; gap: 2px; min-width: 0; }
 .dcard-pics img { height: 84px; width: auto; max-width: 100%; object-fit: contain; }
-.dcard-pics figcaption { font-size: 10px; color: #3a3f45; }
+.dcard-pics figcaption { font-size: 12px; color: var(--paper-ink); }
 .dcard p { margin: 4px 0; }
 .dcard-facts { display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; margin: 6px 0; font-size: 12px; }
 .dcard-facts dt { color: var(--muted); }
 .dcard-facts dd { margin: 0; }
-.dcard-credit { font-size: 10px; color: var(--muted); }
+.dcard-credit { font-size: 12px; color: var(--muted); }
 /* A card with the device's status light: the facts and the light side by side. */
 .dcard.wide { width: 720px; display: grid; grid-template-columns: 290px 1fr; gap: 14px; }
 .dcard-lights h4 { margin: 0 0 2px; font-size: 13px; }
@@ -1033,7 +1036,7 @@ table.lights td.led-cell { white-space: nowrap; }
 table.lights td.led-cell .chip { margin-top: 3px; }
 table.lights tr.now td { background: var(--warn-bg); }
 table.lights .lights-group th { text-align: left; font-size: 12px; color: var(--muted); padding: 8px 6px 2px; border-bottom: 1px solid var(--rule); }
-table.lights.compact { font-size: 11.5px; table-layout: fixed; width: 100%; }
+table.lights.compact { font-size: 12px; table-layout: fixed; width: 100%; }
 table.lights.compact td { padding: 2px 6px 2px 0; }
 table.lights.compact td.led-cell { width: 50%; white-space: normal; }
 table.lights.compact .lights-group th { padding-top: 5px; }
@@ -1067,7 +1070,7 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 /* Troubleshoot's Status lights: the devices, then the chosen one's table, which scrolls in its box. */
 .lights-devs { flex-wrap: wrap; gap: 6px; }
 .lights-dev { display: inline-flex; align-items: center; gap: 6px; }
-.lights-dev img { height: 22px; width: auto; background: #fff; border-radius: 3px; padding: 1px; }
+.lights-dev img { height: 22px; width: auto; background: var(--paper); border-radius: 3px; padding: 1px; }
 .lights-dev.on { border-color: var(--seg-on-edge); background: var(--seg-on); color: var(--seg-on-ink); }
 .lights-box { overflow: auto; }
 /* The auto-tuner: its checklist before it starts, and its panel on the Tune tab. */
@@ -1084,11 +1087,11 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .next-step.compact { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
   gap: 4px 12px; padding: 6px 10px 6px 14px; margin: 4px 0; }
 .next-step.compact p { margin: 0; flex: 1 1 240px; }
-.next-step.compact.paused { box-shadow: inset 4px 0 0 var(--warn); }
+.next-step.compact.paused { box-shadow: inset var(--mark-w) 0 0 var(--warn); }
 .sys-at-panel { border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
 .sys-at-panel p { margin: 4px 0; }
 /* The best row: the accent rail Tune marks its current run with (the hover tint was 1.36:1 light). */
-.sys-at-panel tr.best > td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.sys-at-panel tr.best > td:first-child { box-shadow: inset var(--mark-w) 0 0 var(--accent); }
 
 /* Tune drive train: a pod whose gains differ from the shared ones. */
 #podseg button.own::after { content: " \2022"; color: var(--warn); }
@@ -1098,7 +1101,7 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .sys { display: grid; gap: var(--gap); }
 .sys-cols { display: grid; grid-template-columns: minmax(200px, 240px) minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--gap); align-items: start; }
 .sys-group { padding: 6px 0; border-top: 1px solid var(--rule); }
-.sys-group.on { box-shadow: inset 3px 0 0 var(--accent); padding-left: 8px; }
+.sys-group.on { box-shadow: inset var(--mark-w) 0 0 var(--accent); padding-left: 8px; }
 .sys-group .chip { margin: 2px 2px 0 0; }
 .sys-setup h3, .sys-test h3 { margin: 8px 0 4px; }
 .sys-setup h3:first-child { margin-top: 0; }
@@ -1225,18 +1228,18 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .ts-step > button:hover .ts-s { text-decoration: underline; }
 .ts-step .ts-w { font-size: 12px; }
 .ts-step[data-state="ahead"], .ts-step[data-state="fine"] { color: var(--muted); }
-.ts-step[aria-current="step"] > * { box-shadow: inset 4px 0 0 var(--accent); font-weight: 700; color: var(--ink); }
-.ts-step[data-state="found"] > * { box-shadow: inset 4px 0 0 var(--bad); font-weight: 700; color: var(--bad); }
+.ts-step[aria-current="step"] > * { box-shadow: inset var(--mark-w) 0 0 var(--accent); font-weight: 700; color: var(--ink); }
+.ts-step[data-state="found"] > * { box-shadow: inset var(--mark-w) 0 0 var(--bad); font-weight: 700; color: var(--bad); }
 .ts-node { display: grid; gap: 12px; align-content: start; }
 .ts-kicker { font-size: 13px; color: var(--muted); }
 .ts-q { font-size: 20px; line-height: 1.3; margin: 0; }
 .ts-look { font-size: 15px; }
 .ts-answer { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .ts-answer > .btn { min-height: 44px; font-size: 16px; font-weight: 700; }
-.ts-answer kbd { font-size: 11px; color: var(--muted); margin-left: 4px; }
-.ts-note { display: grid; gap: 4px; padding: 8px 12px; border-radius: 6px; background: var(--bg); box-shadow: inset 4px 0 0 var(--edge); }
-.ts-note.ok { background: var(--ok-bg); box-shadow: inset 4px 0 0 var(--ok); }
-.ts-note.bad { background: var(--bad-bg); box-shadow: inset 4px 0 0 var(--bad); }
+.ts-answer kbd { font-size: 12px; color: var(--muted); margin-left: 4px; }
+.ts-note { display: grid; gap: 4px; padding: 8px 12px; border-radius: 6px; background: var(--bg); box-shadow: inset var(--mark-w) 0 0 var(--edge); }
+.ts-note.ok { background: var(--ok-bg); box-shadow: inset var(--mark-w) 0 0 var(--ok); }
+.ts-note.bad { background: var(--bad-bg); box-shadow: inset var(--mark-w) 0 0 var(--bad); }
 .ts-fig .robot-svg { max-width: min(400px, calc(var(--work-h) - 260px)); }
 /* "What is the robot doing?": the branches, then that branch's problems. */
 .ts-entry h3 { margin: 0 0 8px; }
@@ -1247,7 +1250,7 @@ table.lights.compact .lights-group th { padding-top: 5px; }
   background: var(--panel); color: inherit; font: inherit; cursor: pointer; }
 .ts-branch .t { font-weight: 700; }
 .ts-branch .d { font-size: 12px; color: var(--muted); }
-.ts-branch.on { box-shadow: inset 0 -3px 0 var(--accent); }
+.ts-branch.on { box-shadow: inset 0 calc(-1 * var(--mark-w)) 0 var(--accent); }
 .ts-branch-list { margin-top: 8px; }
 /* A lesson drawing's caption and its Replay (decision 121). */
 .learn-fig-foot { justify-content: space-between; align-items: start; flex-wrap: nowrap; }

@@ -58,7 +58,7 @@ class WiringDrawsTheArtOnce(unittest.TestCase):
     JS = read("frcmap.js")
 
     def test_the_drawing_is_an_image_not_an_inlined_copy(self):
-        self.assertIn('<image href="${SRC}" x="0" y="0" width="2592" height="1728"', self.JS)
+        self.assertIn('<image href="${artUrl || SRC}" x="0" y="0" width="2592" height="1728"', self.JS)
         self.assertNotIn("src.replace(", self.JS, "no per-view copy with renamed ids")
 
     def test_only_the_can_wires_are_copied_out(self):
@@ -73,6 +73,78 @@ class WiringDrawsTheArtOnce(unittest.TestCase):
         self.assertEqual(len(wires), 14, "the CAN pair as the drawing has it")
         for w in wires:
             self.assertNotRegex(w, r"url\(|transform|clip", "a wire copied alone draws the same")
+
+class TheDrawingIsFetchedOnce(unittest.TestCase):
+    """Decision 152: the 2 MB drawing came down twice per view (the wires' fetch and the picture),
+    every time, because every answer was no-store."""
+
+    JS = read("frcmap.js")
+
+    def test_the_wires_fetch_keeps_the_file_for_the_picture(self):
+        load = self.JS.split("function loadWires() {")[1].split("\n  }\n")[0]
+        self.assertIn("r.blob()", load)
+        self.assertIn("artUrl = URL.createObjectURL(b)", load)
+        self.assertIn("img.src = artUrl || SRC;", self.JS, "the PDH thumbnail reuses it too")
+
+    def test_pictures_may_be_cached_and_nothing_else(self):
+        with open(os.path.join(os.path.dirname(WEB), "server.py"), encoding="utf-8") as fh:
+            py = fh.read()
+        self.assertIn('IMG_CACHE = "private, max-age=3600"', py)
+        self.assertIn('IMG_CACHE if rel.startswith("img/") else "no-store"', py)
+        self.assertIn('def _send(self, code, body, ctype="application/json", cache="no-store"):', py)
+
+
+def body(js, start, end="\n  }\n"):
+    return js.split(start)[1].split(end)[0]
+
+
+class HeaderAndLiveWriteOnlyOnChange(unittest.TestCase):
+    """Decision 152: at rest the header wrote about 30 unchanged values a second on every screen,
+    and Live 576 (wheel turns, arrows, rows shown or hidden), all the same as before."""
+
+    APP, BAT, RV, LIVE = read("app.js"), read("battery.js"), read("robotview.js"), read("live.js")
+
+    def test_the_helpers(self):
+        self.assertIn("const setHidden = (el, h) => { if (el && el.hidden !== h) el.hidden = h; };", self.APP)
+        self.assertIn("const setAttr = (el, k, v) => { v = String(v); if (el.getAttribute(k) !== v) el.setAttribute(k, v); };", self.APP)
+
+    def test_the_header_chips_and_banner(self):
+        head = body(self.APP, "function paintHeader() {", "\n}\n")
+        self.assertNotRegex(head, r'\$\("#(?:env|battery|tags|bus|deadman)-chip"\)\.hidden\s*=')
+        self.assertNotRegex(head, r'[ (]\$\("#" \+ id\)\.hidden\s*=')
+        self.assertNotRegex(head, r"banner\.hidden\s*=")
+        chip = body(self.BAT, "function paintChip(live, robot) {")
+        self.assertNotRegex(chip, r"chip\.dataset\.tipNow\s*=", "the battery's line, through setTipNow")
+
+    def test_the_robot_drawing(self):
+        paint = body(self.RV, "v.paint = (L, rulesOf) => {", "\n    };\n")
+        self.assertNotRegex(paint, r"\.setAttribute\(")
+        # A write only behind its own "if (... !== ...)" on the same line.
+        self.assertNotRegex(paint, r"(?m)^(?!.*!==).*\.(?:textContent|style\.display)\s*=(?!=)")
+
+    def test_live(self):
+        for start in ("function paint(L) {", "function paintField(L) {", "function paintGyro(live, L) {", "function offline(on) {"):
+            part = body(self.LIVE, start)
+            self.assertNotRegex(part, r"(?<!el)\.hidden\s*=(?!=)", start)
+            self.assertNotRegex(part, r"\.setAttribute\(", start)
+        field = body(self.LIVE, "function paintField(L) {")
+        self.assertIn('if (redraw) { fb.rays._key = rayKey; fb.rays.innerHTML = ""; }', field, "rays only when they move")
+        self.assertIn("last[0] = now;", field, "a robot at rest does not pile up trail points")
+        gyro = body(self.LIVE, "function paintGyro(live, L) {")
+        self.assertIn("if (st._h !== stHtml)", gyro)
+        self.assertIn("if (poseEl.textContent !== poseLine)", self.LIVE)
+
+    def test_the_once_a_second_state_too(self):
+        """With no robot, Day and Wiring still changed the page about 15 times a second: the motors
+        chip hidden again ten times a second, and Wiring, Motors and Live repainting the same state."""
+        wiring, motors, leds = read("wiring.js"), read("motors.js"), read("leds.js")
+        self.assertIn("timer = setInterval(() => refresh(false), 1000);", wiring)
+        self.assertIn("if (!asked && sig === lastSig && data) return;", wiring)
+        self.assertIn("setHidden(chip, !rows.length);", motors)
+        self.assertIn('setAttr($("#ovr-secs", root), "max", most);', motors)
+        self.assertIn("setHidden(panel, !list.length);", leds)
+        self.assertIn("if (startup._h !== sHtml)", self.LIVE)
+        self.assertIn('if (fl._key !== "none")', self.LIVE)
 
 
 if __name__ == "__main__":

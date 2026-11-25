@@ -80,10 +80,12 @@
     const [type, conn, cal, faults] = g;
     const bad = conn && conn !== "connected", wait = cal === "calibrating";
     const st = $(".gyro-state", box);
-    st.className = "gyro-state " + (bad ? "bad" : wait || faults ? "warn" : "ok");
-    st.innerHTML = `<b>${esc(type || "?")}</b>: ${esc(conn || "?")}`
+    const stCls = "gyro-state " + (bad ? "bad" : wait || faults ? "warn" : "ok");
+    if (st.className !== stCls) st.className = stCls;
+    const stHtml = `<b>${esc(type || "?")}</b>: ${esc(conn || "?")}`
       + `${cal ? ` · ${esc(cal)}` : ""}${faults ? ` · <span class="warn-ink">${esc(faults)}</span>` : ""}`
       + `${det.sticky ? ` · sticky: ${esc(det.sticky)}` : ""}`;
+    if (st._h !== stHtml) { st._h = stHtml; st.innerHTML = stHtml; }
     const ok = v => v != null && isFinite(v);
     const a = live.accel || [];
     const horiz = a.length >= 2 && ok(a[0]) && ok(a[1]) ? Math.hypot(a[0], a[1]) : NaN;
@@ -110,7 +112,7 @@
       const h = Offline.html("Live shows the robot from above with each module's angle, setpoint and speed, the robot on the field, the gyro, and what looks wrong.");
       if (box._h !== h) { box._h = h; box.innerHTML = h; }
     }
-    box.hidden = !on;
+    setHidden(box, !on);
     root.querySelector(".live-views").classList.toggle("offline", on);
   }
   offline(true);
@@ -194,7 +196,9 @@
         : Math.abs(v) < Math.abs(vsp) ? " · <b>behind</b>" : " · <b>too fast</b>";
     }
     if (mode === "straight") paintStraight(L);
-    $("#live-pose", root).textContent = live.pose && live.pose.length
+    // Written only when it changes, like every part of this repaint: a robot at rest sends the same
+    // frame ten times a second.
+    const poseLine = live.pose && live.pose.length
       ? `Odometry x ${U.length(live.pose[0])}, y ${U.length(live.pose[1])} · heading ${fmt(live.pose[2], 1)}°`
         + (live.vision_pose && live.vision_pose.length ? ` · vision x ${U.length(live.vision_pose[0])}, y ${U.length(live.vision_pose[1])}` : "")
         + (L.seen_tags && !fieldMissing() ? ` · ${L.seen_tags.length} tag${L.seen_tags.length === 1 ? "" : "s"} in view` : "")
@@ -202,6 +206,8 @@
           ? ` · vision ${live.vision_counts[0]} accepted, ${live.vision_counts[1]} rejected`
             + (live.vision_last_reject ? ` (last: ${live.vision_last_reject})` : "") : "")
       : "";
+    const poseEl = $("#live-pose", root);
+    if (poseEl.textContent !== poseLine) poseEl.textContent = poseLine;
 
     paintGyro(live, L);
 
@@ -233,9 +239,9 @@
       }
     });
     const fr = $('#mods tr[data-row="faults"]', root);
-    if (fr) fr.hidden = !anyFault;
+    if (fr) setHidden(fr, !anyFault);
     const ar = $('#mods tr[data-row="absenc"]', root);
-    if (ar) ar.hidden = !(live.abs_encoder || []).some(Boolean);
+    if (ar) setHidden(ar, !(live.abs_encoder || []).some(Boolean));
 
     // Rebuilt only when the problems themselves change: rebuilding the rows every repaint lost a
     // click on Troubleshoot and threw keyboard focus off it.
@@ -384,29 +390,37 @@
 
   function paintField(L) {
     const miss = fieldMissing();
-    fieldEmpty.hidden = !miss;
+    setHidden(fieldEmpty, !miss);
     fieldSvg.toggleAttribute("hidden", !!miss);
     if (miss) { paintMissing(miss); trail = []; return; }
     if (!fb || fb.key !== JSON.stringify(L.locations)) buildField(L.locations);
     const live = L.live, pose = live.pose || [], vp = live.vision_pose || [];
     const place = (g, p) => {
       const ok = p.length >= 3 && p.slice(0, 3).every(Number.isFinite);
-      g.style.display = ok ? "" : "none";
-      if (ok) g.setAttribute("transform", `translate(${fb.sx(p[0])} ${fb.sy(p[1])}) rotate(${-p[2]})`);
+      if (g.style.display !== (ok ? "" : "none")) g.style.display = ok ? "" : "none";
+      if (ok) setAttr(g, "transform", `translate(${fb.sx(p[0])} ${fb.sy(p[1])}) rotate(${-p[2]})`);
       return ok;
     };
     const here = place(fb.bot, pose);
     place(fb.ghost, vp);
     const now = performance.now();
-    if (here) trail.push([now, fb.sx(pose[0]), fb.sy(pose[1])]);
+    if (here) {
+      // Standing still, the last point only gets newer: the trail stays put instead of piling up copies.
+      const x = fb.sx(pose[0]), y = fb.sy(pose[1]), last = trail[trail.length - 1];
+      if (last && last[1].toFixed(1) === x.toFixed(1) && last[2].toFixed(1) === y.toFixed(1)) last[0] = now;
+      else trail.push([now, x, y]);
+    }
     trail = trail.filter(p => now - p[0] < TRAIL_MS);
-    fb.trailEl.setAttribute("points", trail.map(p => `${p[1].toFixed(1)},${p[2].toFixed(1)}`).join(" "));
+    setAttr(fb.trailEl, "points", trail.map(p => `${p[1].toFixed(1)},${p[2].toFixed(1)}`).join(" "));
     const seen = new Set(L.seen_tags || []);
-    fb.rays.innerHTML = "";
+    // The rays are redrawn only when the robot or the tags in view move.
+    const rayKey = JSON.stringify([here ? [fb.sx(pose[0]).toFixed(1), fb.sy(pose[1]).toFixed(1)] : null, [...seen]]);
+    const redraw = fb.rays._key !== rayKey;
+    if (redraw) { fb.rays._key = rayKey; fb.rays.innerHTML = ""; }
     for (const [id, t] of Object.entries(fb.tags)) {
       const on = seen.has(Number(id));
       t.g.classList.toggle("seen", on);
-      if (!on) continue;
+      if (!on || !redraw) continue;
       if (here) el("line", { x1: fb.sx(pose[0]), y1: fb.sy(pose[1]), x2: t.x, y2: t.y, class: "ray" }, fb.rays);
       el("text", { x: t.x, y: t.y - 0.3 * fb.k, "text-anchor": "middle", class: "tag-id" }, fb.rays).textContent = id;
     }
@@ -429,7 +443,7 @@
     if (!L || !L.connected || !L.live || !root.classList.contains("on")) return;
     // An <svg> has no hidden property (only HTML elements do): the attribute itself.
     svg.toggleAttribute("hidden", false);
-    $("#field-wrap", root).hidden = false;
+    setHidden($("#field-wrap", root), false);
     offline(false);
     paint(L);
     Leds.paintLive($("#live-leds-panel", root), L.leds);
@@ -438,13 +452,15 @@
   });
   App.on("state", st => {
     const lines = (st.robot && st.robot.startup_report) || [];
-    $("#startup", root).innerHTML = lines.length ? lines.map(l => `<li>${esc(l)}</li>`).join("")
+    // Written only when it changes: the state arrives every second.
+    const startup = $("#startup", root), sHtml = lines.length ? lines.map(l => `<li>${esc(l)}</li>`).join("")
       : `<li class="muted">Connect to see what the robot applied from slothtune.json.</li>`;
+    if (startup._h !== sHtml) { startup._h = sHtml; startup.innerHTML = sHtml; }
     if (!st.connected) {
       // Nothing is measured, so nothing may look fine: no drawing, no modules, no "nothing wrong".
       view.reset();
       svg.toggleAttribute("hidden", true);
-      $("#field-wrap", root).hidden = true;
+      setHidden($("#field-wrap", root), true);
       trail = [];
       offline(true);
       $("#mods", root).innerHTML = "";
@@ -452,9 +468,9 @@
       sens = [];
       gyroState.reset();
       Leds.paintLive($("#live-leds-panel", root), []);
-      $("#flags", root)._key = null;
+      const fl = $("#flags", root), none = `<span class="hint">Not checking: no robot connected.</span>`;
       $("#live-pose", root).textContent = "";
-      $("#flags", root).innerHTML = `<span class="hint">Not checking: no robot connected.</span>`;
+      if (fl._key !== "none") { fl._key = "none"; fl.innerHTML = none; }
     }
   });
 })();

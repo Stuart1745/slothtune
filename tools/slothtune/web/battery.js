@@ -108,6 +108,8 @@ const Battery = (() => {
     });
   }
 
+  // Written only when it changes: the header calls this ten times a second.
+  const setTipNow = (el, s) => { if (el.dataset.tipNow !== s) el.dataset.tipNow = s; };
   // Called by the header on every live poll.
   function paintChip(live, robot) {
     const chip = $("#battery-chip");
@@ -120,7 +122,7 @@ const Battery = (() => {
     }
     if (!id) {
       setChip(chip, "Battery ?", "warn");
-      chip.dataset.tipNow = "Nobody has said which battery is in. Tap to pick its number.";
+      setTipNow(chip, "Nobody has said which battery is in. Tap to pick its number.");
       // Once per robot boot, ask straight away - unless something else is on screen or running.
       const boot = robot && robot.boot_id;
       if (boot && askedBoot !== boot && App.env() !== "SIM" && $("#modal").hidden && !(App.state.test || {}).running) {
@@ -131,7 +133,7 @@ const Battery = (() => {
     }
     const b = row(id);
     setChip(chip, "Battery " + id, b.status === "retire" ? "bad" : b.status === "practice" ? "warn" : b.status === "good" ? "good" : "");
-    chip.dataset.tipNow = b.status ? `Battery ${id}: ${WORDS[b.status]}, ${b.mohm} mΩ when last measured.` : `Battery ${id} has not been measured yet.`;
+    setTipNow(chip, b.status ? `Battery ${id}: ${WORDS[b.status]}, ${b.mohm} mΩ when last measured.` : `Battery ${id} has not been measured yet.`);
   }
 
   $("#battery-chip").onclick = () => open();
