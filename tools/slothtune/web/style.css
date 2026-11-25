@@ -1068,19 +1068,42 @@ table.lights.compact .lights-group th { padding-top: 5px; }
   .parts-split > .panel { max-height: var(--work-h); overflow-y: auto; }
 }
 
-/* The Day page (day.js): today's session in the stages' order, one Next. */
+/* The Day page (day.js): today's session in the stages' order, one Next. The six stages are a list
+   with their counts; beside it, today's Next and the steps of one stage (the next step's, or the one
+   picked), so the page fits one laptop screen at 1536x740 without scrolling. */
 .day { display: grid; gap: 12px; }
+.day-main { display: grid; gap: 12px; align-content: start; min-height: 0; }
 .day-head h2 { margin: 0 0 4px; }
 .day-next { margin-top: 6px; }
 .day-cmd { padding: 2px 6px; border-radius: 4px; background: var(--seg); font-family: var(--mono); font-size: 12px;
   overflow-wrap: anywhere; }
-/* Columns, not a grid: the short stages fill in under the short cards, so 5 and 6 aren't below the fold. */
-.day-grid { columns: 330px; column-gap: 12px; }
-.day-grid > .day-stage { break-inside: avoid; margin-bottom: 12px; }
+.day-stages h2 { margin: 0 0 8px; font-size: 18px; }
+.day-stage-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.day-stage-b { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px; align-items: center; width: 100%;
+  padding: 7px 8px; border: 1px solid transparent; border-radius: 8px; background: none; color: inherit; font: inherit;
+  text-align: left; cursor: pointer; }
+.day-stage-b:not(.on):hover { background: var(--seg-hover); }
+/* The stage shown: a tint and a full outline, the same in both themes. */
+.day-stage-b.on { background: var(--sel); border-color: var(--accent); }
+.day-stage-b .sn { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 700;
+  font-size: 13px; border: 1.5px solid var(--edge); }
+.day-stage-b.all .sn { background: var(--ok); border-color: var(--ok); color: var(--on-state); }
+.day-stage-b .tt { display: block; font-weight: 600; }
+.day-stage-b .d { display: block; color: var(--muted); font-size: 12px; }
+.day-stage-b .c { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .day-stage-head { justify-content: space-between; }
 .day-stage h3 { margin: 0; font-size: 15px; }
 .day-about { margin: 2px 0 0; }
 .day-steps { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 2px; }
+@media (min-width: 1101px) {
+  .day { grid-template-columns: 280px minmax(0, 1fr); height: var(--work-h); align-items: stretch; }
+  .day-stages { overflow-y: auto; }
+  .day-main { grid-template-rows: auto minmax(0, 1fr); }
+  /* A long stage's steps run in columns, and scroll inside their panel if the window is short. */
+  .day-main > .day-stage { overflow-y: auto; }
+  .day-main .day-steps { display: block; columns: 330px; column-gap: 16px; }
+  .day-main .day-step { break-inside: avoid; margin-bottom: 2px; }
+}
 .day-step { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 6px; align-items: center;
   padding: 3px 4px; border-radius: 6px; }
 .day-step .tt { font-weight: 600; }

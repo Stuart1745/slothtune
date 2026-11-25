@@ -178,4 +178,18 @@ def day(record=None):
         d = record.data
         rec = {"project": d.get("project"), "who": d.get("who"), "started": d.get("started"),
                "file": record.path}
-    return {"session": rec, "stages": out, "next": nxt}
+    return {"session": rec, "stages": out, "next": nxt, "guide": guide_steps()}
+
+
+def guide_steps():
+    """Each Guide step and the session steps it covers, so the Guide names its steps as Day does (one
+    list: session.STEPS). A step that is one session step takes that step's title; ``covers`` lists
+    the session steps it is where to do (STEP_GO); a step with none (connecting, measuring the robot,
+    saving) keeps the Guide's own title."""
+    out = {}
+    for gid, k in GUIDE.items():
+        covers = [st.id for st in session.STEPS if STEP_GO.get(st.id) == {"guide": gid}]
+        one = session.BY_ID[gid].title if covers == [gid] else None
+        out[gid] = {"stage": k, "covers": [{"id": c, "title": session.BY_ID[c].title} for c in covers],
+                    "title": one}
+    return out
