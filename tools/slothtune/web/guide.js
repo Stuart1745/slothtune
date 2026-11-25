@@ -3,7 +3,9 @@
 //
 // It opens on the first step not yet done, checks the robot is where that step needs it, and
 // ticks a step only from what it measured on the real robot: the simulator and the practice pod
-// teach, but never tick. Progress is kept for each robot (server: progress.py).
+// teach, but never tick. Progress is kept for each robot (server: progress.py), in ONE record with
+// Day's steps (decision 146): a Guide step that is Day's steps is done when they are, whoever did
+// them (a session check, a mark on Day, this page), and a mark here ticks them on Day.
 "use strict";
 
 const Guide = (() => {
@@ -33,14 +35,14 @@ const Guide = (() => {
     { id: "connect", env: null, learn: ["control_loop", "gear_ratio", "current_limit"], title: "Connect and check the configuration", where: "Laptop, robot on",
       why: "Most swerve problems are a wrong number in a JSON file. The tool reads every file, does the physics, and lists what does not add up - before anything moves.",
       need: ["The laptop on the robot's network (or the simulator running)"],
-      get todo() { const p = ($("#project") || {}).value; return [`Pick this robot's code in the first menu at the top${p ? ` (now: ${p})` : ""}.`, "Press Connect.", "Read every red and yellow item in the Config tab. Fix the red swerve ones before going on; auto (PathPlanner) problems don't block swerve tuning."]; },
+      get todo() { const p = ($("#project") || {}).value; return [`Pick this robot's code in the first menu at the top${p ? ` (now: ${p})` : ""}.`, "Press Connect.", "Read every red and yellow item on the Connect screen (1 Connect on the top bar). Fix the red swerve ones before going on; auto (PathPlanner) problems don't block swerve tuning."]; },
       status: () => !App.connected() ? "todo" : swerveLint().some(f => f.level === "error") ? "attention" : "done",
       body: () => {
         const f = swerveLint(), auto = ((App.lint && App.lint.findings) || []).length - f.length;
         const e = f.filter(x => x.level === "error").length, w = f.filter(x => x.level === "warn").length;
         const n = (k, word) => `<b>${k}</b> ${word}${k === 1 ? "" : "s"}`;
         return `<p>${App.connected() ? "Connected." : "Not connected."} The swerve configuration has ${n(e, "error")} and ${n(w, "warning")}${auto > 0 ? `, plus ${auto} auto (PathPlanner) item${auto === 1 ? "" : "s"} for whoever writes the autos` : ""}.</p>
-          <div class="row"><button class="btn primary" data-go="config" data-tip="guide.config">Open the Config tab</button></div>`;
+          <div class="row"><button class="btn primary" data-go="config" data-tip="guide.config">Open the Connect screen</button></div>`;
       } },
 
     { id: "health", env: "DISABLED", learn: ["quantization", "motor_encoder", "absolute_encoder"], title: "Sensor health", where: "Robot disabled",
@@ -301,6 +303,18 @@ const Guide = (() => {
     STEPS.forEach(s => { const g = dayGuide[s.id]; if (g && g.title) Object.assign(s, { title: g.title }); });
   }
   const covers = id => ((dayGuide || {})[id] || {}).covers || [];
+  // A step that is some of Day's steps: their state in the one record (/api/progress "states"), the
+  // same Day shows. Every one done is done; one failed, or waiting for a person, needs a look.
+  const DONE = ["pass", "warn", "skip"];
+  function joined(s) {
+    const cs = covers(s.id);
+    if (!cs.length) return s.own();
+    const vs = cs.map(c => (progress.states || {})[c.id]);
+    if (vs.every(v => DONE.includes(v))) return "done";
+    if (vs.some(v => ["fail", "error", "person"].includes(v))) return "attention";
+    return "todo";
+  }
+  STEPS.forEach(s => { s.own = s.status; s.status = () => joined(s); });
 
   async function refresh() {
     [progress] = await Promise.all([App.api("/api/progress"), names()]);
@@ -424,7 +438,23 @@ const Guide = (() => {
     if (focus) { const h = $("#gbody h2", root); if (h) h.focus(); }
   }
 
-  App.on("tab", t => { if (t === "guide") refresh(); });
+  // The one record changes from elsewhere too (a session check on the command line, a mark on Day):
+  // look every 5 s while the Guide is open, and repaint only when a step's state changed.
+  let poll = null;
+  async function follow() {
+    if (!root.classList.contains("on") || Parts.on) return;
+    const p = await App.api("/api/progress");
+    if (!p || p.ok === false || JSON.stringify(p.states || {}) === JSON.stringify(progress.states || {})) return;
+    progress = p;
+    progress.runs = progress.runs || {};
+    paint();
+  }
+  App.on("tab", t => {
+    clearInterval(poll);
+    if (t !== "guide") return;
+    refresh();
+    poll = setInterval(follow, 5000);
+  });
   App.on("lint", () => { if (root.classList.contains("on")) paint(); });
   App.on("run", () => { if (root.classList.contains("on")) refresh(); });
   App.on("state", () => { if (root.classList.contains("on")) paintWhere(); });

@@ -1,7 +1,9 @@
 // The Day page (decision 89): today's session, stage by stage. The steps and their order are the
 // session's (session.py), grouped as the top bar groups the tools (stages.py); each says where in
-// the tool it is done, and one button goes to the next step that isn't done. It reads the record the
-// command line keeps, so a step checked there shows here within a few seconds.
+// the tool it is done, and one button goes to the next step that isn't done. Its states are the
+// robot's ONE record (decision 146, progress.py): a step checked on the command line, marked here,
+// ticked in the Guide or found by a tool shows here within a few seconds, and everywhere else too.
+// A first-year starts here with a button, not a terminal: the commands are folded away beneath.
 "use strict";
 
 const Day = (() => {
@@ -20,8 +22,25 @@ const Day = (() => {
       <span class="m" aria-hidden="true">${MARK[st || "todo"] || ""}</span>
       <span class="t"><span class="tt">${esc(s.title)}</span>${st ? ` <span class="st">· ${WORD[st]}</span>` : ""}${s.optional ? ` <span class="st">· optional</span>` : ""}${isNext ? ` <span class="chip info next-chip">Next</span>` : ""}
         <span class="d">${esc(s.where)}</span></span>
-      ${s.go ? `<button class="btn small" data-open="${esc(s.id)}" data-tip="day.open" data-quiet aria-label="Open: ${esc(s.title)}">Open</button>` : ""}
+      <span class="day-acts">${markButton(s)}${s.go ? `<button class="btn small" data-open="${esc(s.id)}" data-tip="day.open" data-quiet aria-label="Open: ${esc(s.title)}">Open</button>` : ""}</span>
     </li>`;
+  }
+
+  // A person's own mark can be undone here; a step only a person can judge (no tool checks it) can
+  // be marked here. Checks, Guide results and runs are undone by doing the work again.
+  function markButton(s) {
+    const done = ["pass", "warn", "skip"].includes(s.state);
+    if (done && ["day", "mark"].includes(s.by))
+      return `<button class="btn small" data-mark="${esc(s.id)}" data-verdict="" data-tip="day.undo" data-quiet aria-label="Undo the mark: ${esc(s.title)}">Undo</button>`;
+    if (!done && s.person)
+      return `<button class="btn small" data-mark="${esc(s.id)}" data-verdict="pass" data-tip="day.mark" data-quiet aria-label="Mark done: ${esc(s.title)}">Mark done</button>`;
+    return "";
+  }
+
+  // The command line, for whoever runs the session from a terminal: there, never in the way.
+  function terminal(cmd) {
+    return `<details class="day-cli small"><summary data-tip="day.cli">From a terminal</summary>
+      <div class="row"><code class="day-cmd">${esc(cmd)}</code><button class="btn small" data-copy="${esc(cmd)}" data-tip="day.copy">Copy</button></div></details>`;
   }
 
   const about = s => s.title.replace(/^\d+\.\s*[^:]*:?\s*/, "");
@@ -47,16 +66,19 @@ const Day = (() => {
   function paint() {
     const d = data, n = d.next, ses = d.session;
     const start = `py -3.12 tools/slothtune session start --project "${d.project || "Black team"}"`;
-    const startRow = `<div class="row small"><code class="day-cmd">${esc(start)}</code><button class="btn small" data-copy="${esc(start)}" data-tip="day.copy">Copy</button></div>`;
-    const head = !ses ? `<p class="small">No session yet. Start one in a terminal in this repository's folder; this page follows it.</p>${startRow}`
+    const startRow = `<div class="row"><button class="btn${n ? "" : " primary"}" id="day-start" data-tip="day.start">Start today's session</button>
+      <span class="small muted">Keeps today's checks in order, with who did them and when.</span></div>${terminal(start)}`;
+    const head = !ses ? `<p class="small">No session yet${d.project ? ` for <b>${esc(d.project)}</b>` : ""}. What is done counts anyway; a session also keeps a record of the day.</p>${startRow}`
       : `<p class="small">${ses.today ? "Session" : "The last session"} for <b>${esc(ses.project || "")}</b>${ses.who ? ` with ${esc(ses.who)}` : ""}, started ${esc(ses.started_text || "")}.</p>`
-        + (ses.today ? "" : `<p class="small">A new day: start today's, and this page follows it.</p>${startRow}`);
+        + (ses.sim ? `<p class="small muted">In the simulator: practice. Its results show here, and none count for the robot.</p>` : "")
+        + (ses.today ? "" : startRow);
     const title = ses && !ses.today ? "The last session" : "Today";
-    const next = !n ? `<p><b>Every step is done.</b> The session's report: <code>py -3.12 tools/slothtune session report</code></p>`
+    const next = !n ? `<p><b>Every step is done.</b></p>${terminal("py -3.12 tools/slothtune session report")}`
       : `<div class="row day-next">
           <button class="btn primary" id="day-next" data-tip="day.next">Next: ${esc(n.title)} →</button>
+          <button class="btn" data-mark="${esc(n.id)}" data-verdict="pass" data-tip="day.mark">Mark done</button>
           <span class="small muted">${esc(n.stage_title)} · ${esc(n.where)}</span></div>
-        <div class="row small"><code class="day-cmd">${esc(n.command)}</code><button class="btn small" data-copy="${esc(n.command)}" data-tip="day.copy">Copy</button></div>`;
+        ${terminal(n.command)}`;
     const first = d.stages.find(s => s.done < s.of) || d.stages[d.stages.length - 1];
     const shown = d.stages.some(s => s.id === picked) ? picked : (n && n.stage) || (first && first.id);
     const stage = d.stages.find(s => s.id === shown);
@@ -70,6 +92,9 @@ const Day = (() => {
     const steps = Object.fromEntries(d.stages.flatMap(s => s.steps).map(s => [s.id, s]));
     $$("[data-open]", root).forEach(b => b.onclick = () => HowTo.go(steps[b.dataset.open].go));
     $$("[data-copy]", root).forEach(b => b.onclick = () => copy(b.dataset.copy));
+    $$("[data-mark]", root).forEach(b => b.onclick = () => mark(b.dataset.mark, b.dataset.verdict));
+    const sb = $("#day-start", root);
+    if (sb) sb.onclick = startSession;
     const nb = $("#day-next", root);
     if (nb) nb.onclick = () => {
       if (n.go) HowTo.go(n.go);
@@ -77,14 +102,34 @@ const Day = (() => {
     };
   }
 
+  // A mark into the robot's one record (and today's session, if one is open): every page shows it.
+  async function mark(step, verdict) {
+    const d = await App.api("/api/step", { step, verdict });
+    if (d.ok === false) { App.toast(d.error, 6000); return; }
+    App.toast(verdict ? "Marked done." : "Mark undone.");
+    await refresh(true);
+    const back = $(`[data-mark="${step}"]`, root) || $("#day-next", root);
+    if (back) back.focus();
+  }
+
+  async function startSession() {
+    const d = await App.api("/api/session/start", {});
+    if (d.ok === false) { App.toast(d.error, 6000); return; }
+    App.toast(d.sim ? "Simulator session started: practice, nothing counts for the robot." : "Session started.");
+    await refresh(true);
+    const nb = $("#day-next", root);
+    if (nb) nb.focus();
+  }
+
   async function copy(text) {
     try { await navigator.clipboard.writeText(text); App.toast("Copied."); }
     catch (e) { App.toast("Select the command and copy it: this browser won't let the page."); }
   }
 
-  async function refresh() {
+  async function refresh(force) {
     const d = await App.api("/api/day");
     if (!root.classList.contains("on")) return;
+    if (force) data = null;
     if (d.ok === false) { root.innerHTML = `<div class="panel"><p class="hint">${esc(d.error)}</p></div>`; return; }
     // Repaint only on a change, so a button being pressed is never replaced under the pointer.
     if (data && JSON.stringify(d) === JSON.stringify(data)) return;

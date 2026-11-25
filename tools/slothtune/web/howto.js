@@ -2,31 +2,39 @@
 // configuration tool. Each tool is a rail, one section, and that section's how-to: the rail lists
 // the tool's jobs in order with what the robot's files, the saved runs and the robot itself say is
 // done (server: setup.py) and marks the next one; beside it only the section being worked on shows,
-// so every job fits one laptop screen; beside that, its how-to instructions, in their own column. One switch shows or hides
-// the instructions everywhere (remembered on this laptop); when a job checks out, its section says
-// what comes next, right where the person is looking.
+// so every job fits one laptop screen; beside that, its how-to instructions, in their own column. Each
+// tool has its own switch for them, off until a person turns it on (remembered for that tool on this
+// laptop), so a long how-to never fills the screen by default; when a job checks out, its section
+// says what comes next, right where the person is looking.
 "use strict";
 
 const HowTo = (() => {
-  const KEY = "slothtune.howto";
+  const KEY = "slothtune.howto.";  // + the tool's tab
   const WORD = { done: "done", attention: "needs a fix", todo: "to do", later: "later", optional: "optional", skip: "not needed" };
   const MARK = { done: "✓", attention: "!" };
   // A rail is named for its tool, as the top bar names it (stages.py): "Design check", never its stage's
   // name, so its own count is never read as the stage's.
-  const NAME = { bringup: "Design check", config: "Config", motors: "Motors", wiring: "Wiring", calibrate: "Calibrate", controllers: "Joysticks" };
+  // Config is the Connect stage's one tool, so it takes the stage's name, as the top bar's button does.
+  const NAME = { bringup: "Design check", config: "Connect", motors: "Motors", wiring: "Wiring", calibrate: "Calibrate", controllers: "Joysticks" };
   const toolName = tab => { const b = $(`.tabs .stage-tools button[data-tab="${tab}"]`); return (b && b.textContent.trim()) || NAME[tab] || tab; };
   const plans = {};   // tab -> the last plan shown
   const seqs = {};    // tab -> the newest paint asked for: a slow answer never paints over it
 
-  function shown() {
-    try { return localStorage.getItem(KEY) !== "off"; } catch (e) { return true; }
+  // The tool on screen: its own switch decides.
+  const current = () => { const t = $("section[id^='tab-'].on"); return t ? t.id.slice(4) : ""; };
+  // Off until turned on, for each tool (decision 145: a long how-to open by default buried the
+  // controls it explains). With storage blocked, remembered for this page only.
+  const blocked = {};
+  function shown(tab = current()) {
+    try { return localStorage.getItem(KEY + tab) === "on"; } catch (e) { return !!blocked[tab]; }
   }
 
-  function set(on) {
-    try { localStorage.setItem(KEY, on ? "on" : "off"); } catch (e) { /* storage blocked: this page only */ }
-    apply(document);
-    $$("[data-howto-switch]").forEach(c => { c.checked = on; });
-    $$(".job-side").forEach(s => { s.hidden = !on || !s._src; });
+  function set(on, tab = current()) {
+    try { localStorage.setItem(KEY + tab, on ? "on" : "off"); } catch (e) { blocked[tab] = on; }
+    const root = $("#tab-" + tab) || document;
+    apply(root, tab);
+    $$("[data-howto-switch]", root).forEach(c => { c.checked = on; });
+    $$(".job-side", root).forEach(s => { s.hidden = !on || !s._src; });
   }
 
   /** A panel's instructions, folded away when the switch is off (each one can still be opened). In a
@@ -45,8 +53,8 @@ const HowTo = (() => {
       ${learn ? `<div class="row learn-row" style="flex-wrap:wrap">${learn}</div>` : ""}`);
   }
 
-  function apply(root) {
-    const on = shown();
+  function apply(root, tab) {
+    const on = shown(tab);
     $$("details.howto", root).forEach(d => { d.open = on; });
   }
 
@@ -115,7 +123,7 @@ const HowTo = (() => {
       side._src = html;
       side.innerHTML = html;
     }
-    side.hidden = !html || !shown();
+    side.hidden = !html || !shown(wrap.dataset.jobs);
   }
 
   function railItem(attrs, cls, mark, title, sub, extra = "") {
@@ -188,7 +196,7 @@ const HowTo = (() => {
       <details class="rail-about"><summary class="small" data-tip="howto.about">What this tool is for</summary>
         <p class="small">${esc(p.what)}</p>${(p.bring || []).length ? `<p class="small muted"><b>Bring:</b> ${p.bring.map(esc).join(" · ")}</p>` : ""}</details>
       <div class="row rail-foot">${parts ? `<button class="btn small" data-parts="${parts}" data-tip="howto.parts">Redo one part</button>` : ""}
-        <label class="row small howto-switch" data-tip="howto.switch"><input type="checkbox" data-howto-switch ${shown() ? "checked" : ""}> How-to</label></div>`;
+        <label class="row small howto-switch" data-tip="howto.switch"><input type="checkbox" data-howto-switch ${shown(tab) ? "checked" : ""}> How-to</label></div>`;
     // Each rail item knows its section: a job in this tool selects it; a job elsewhere goes there.
     $$("[data-rail-job]", box).forEach(b => {
       const j = p.jobs.find(x => x.id === b.dataset.railJob);
@@ -199,7 +207,7 @@ const HowTo = (() => {
       b._sec = secs.find(s => keyOf(s) === b.dataset.railSec);
       b.onclick = () => select(tab, b._sec, true);
     });
-    $("[data-howto-switch]", box).onchange = e => set(e.target.checked);
+    $("[data-howto-switch]", box).onchange = e => set(e.target.checked, tab);
     $$("[data-go-unblock]", box).forEach(b => b.onclick = () => go((p.jobs.find(j => j.id === b.dataset.goUnblock) || {}).unblock));
     const after = $("[data-go-after]", box);
     if (after) after.onclick = () => go(p.after);
@@ -264,7 +272,9 @@ const HowTo = (() => {
       if (sec) select(g.tab, sec, true);
       const target = el || $(`[data-plan="${g.tab}"]`);
       if (!target) return;
-      target.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      // Reduced motion: jump, don't glide (prefers-reduced-motion).
+      const still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      target.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "nearest" });
       target.classList.remove("flash"); void target.offsetWidth; target.classList.add("flash");
       if (!sec) {
         const h = target.querySelector("h2, h3");
