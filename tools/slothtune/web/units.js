@@ -32,6 +32,9 @@ const U = (() => {
     lb: kg => kg * LB_PER_KG,
     ftlb: nm => nm * FTLB_PER_NM,
     deg: rad => rad * DEG_PER_RAD,
+    // A gain per m/s (or per m/s², or per m/s·ms) as the same gain per ft/s: one ft/s is 0.3048 m/s,
+    // so it asks for 0.3048 times the output. For reading only: the code keeps the per-m/s number.
+    perFps: perMps => perMps / FT_PER_M,
     // And back, for a number a person typed.
     mpsFromFps: v => v / FT_PER_M,
     mFromIn: v => v / IN_PER_M,
