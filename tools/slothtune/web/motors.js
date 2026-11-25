@@ -109,41 +109,80 @@
       <span class="heat-pct">${known ? fmt(pct, 0) + "%" : "–"}</span></div>`;
   };
 
+  // The live data comes 10 times a second. Each part of the page is written only when what it shows
+  // changed, and the table row by row and cell by cell, keyed by motor name: rebuilding the whole
+  // table every tick rewrote every cell, idle or not.
+  const setHTML = (el, html) => { if (el._html !== html) { el._html = html; el.innerHTML = html; } };
+  const setText = (el, s) => { if (el.textContent !== s) el.textContent = s; };
+  const setHidden = (el, h) => { if (el.hidden !== h) el.hidden = h; };
+  const CELL_CLASS = ["", "muted small", "", "", "num", "num", "num small", "num", "small"];
+
+  /** One motor's row: its class and its nine cells' HTML. */
+  function motorCells(m) {
+    const limit = m.limit < m.base_limit
+      ? `<b style="color:var(--bad)">${fmt(m.limit, 0)}</b> of ${fmt(m.base_limit, 0)} A`
+      : `${fmt(m.base_limit, 0)} A`;
+    const ovr = m.override_s > 0 ? ` <span class="chip info">override ${fmt(m.override_s, 0)} s</span>` : "";
+    // Red: broken now. Amber: happened earlier, or a stage short of a cut.
+    const row = m.flags ? "flagged" : (m.history || m.stage === "WARN" || m.stage === "DERATE") ? "history" : "";
+    return { row, cells: [
+      `<b>${esc(m.name)}</b>`, esc(m.kind),
+      `${m.stage === "OK" ? `<span class="muted">OK</span>` : `<span class="chip ${STAGE_CLASS[m.stage] || ""}">${esc(m.stage)}</span>`}${ovr}`,
+      heatBar(Number.isFinite(m.amps) ? m.heat_pct : NaN),
+      Number.isFinite(m.temp) ? fmt(m.temp, 0) + " °C" : "–",
+      Number.isFinite(m.amps) ? fmt(m.amps, 1) + " A" : "–", limit,
+      m.stall_s > 0 ? fmt(m.stall_s, 1) + " s" : "–",
+      `${STAGE_DO[m.stage] ? `<b>${STAGE_DO[m.stage]}</b>${m.cause ? ": " : ""}` : ""}${esc(m.cause || "")}
+          ${m.flags ? `<div class="bad-ink"><b>Broken now:</b> ${esc(m.flags)}</div>` : ""}
+          ${m.history ? `<div class="warn-ink">Earlier: ${esc(m.history)}</div>` : ""}`] };
+  }
+
+  function paintRows(body, rows, connected) {
+    if (!rows.length) {
+      setHTML(body, `<tr><td colspan="9" class="muted">No motors are being watched${connected ? "" : " (not connected)"}.</td></tr>`);
+      return;
+    }
+    // Leaving the "no motors" line: start from an empty table of keyed rows.
+    if (body._html !== undefined) { body._html = undefined; body.innerHTML = ""; }
+    const have = new Map([...body.children].map(tr => [tr.dataset.motor, tr]));
+    let at = body.firstElementChild;
+    const seen = {};
+    for (const m of rows) {
+      // Keyed by name; a second motor of the same name gets its own row.
+      const n = seen[m.name] = (seen[m.name] || 0) + 1, key = n > 1 ? `${m.name}#${n}` : m.name;
+      let tr = have.get(key);
+      if (tr) have.delete(key);
+      else {
+        tr = document.createElement("tr");
+        tr.dataset.motor = key;
+        CELL_CLASS.forEach(c => { const td = document.createElement("td"); if (c) td.className = c; tr.appendChild(td); });
+      }
+      const { row, cells } = motorCells(m);
+      if (tr.className !== row) tr.className = row;
+      cells.forEach((h, i) => setHTML(tr.children[i], h));
+      // In the robot's order; a row already in place is not moved.
+      if (tr !== at) body.insertBefore(tr, at); else at = at.nextElementSibling;
+    }
+    have.forEach(tr => tr.remove());
+  }
+
   function paint(L) {
     const rows = (L.live && L.live.motors) || [];
     const guard = L.motor_guard || {};
-    $("#motor-off", root).hidden = guard.guard_on !== false;
-    $("#motor-rows", root).innerHTML = rows.length ? rows.map(m => {
-      const limit = m.limit < m.base_limit
-        ? `<b style="color:var(--bad)">${fmt(m.limit, 0)}</b> of ${fmt(m.base_limit, 0)} A`
-        : `${fmt(m.base_limit, 0)} A`;
-      const ovr = m.override_s > 0 ? ` <span class="chip info">override ${fmt(m.override_s, 0)} s</span>` : "";
-      // Red: broken now. Amber: happened earlier, or a stage short of a cut.
-      const row = m.flags ? "flagged" : (m.history || m.stage === "WARN" || m.stage === "DERATE") ? "history" : "";
-      return `<tr class="${row}">
-        <td><b>${esc(m.name)}</b></td><td class="muted small">${esc(m.kind)}</td>
-        <td>${m.stage === "OK" ? `<span class="muted">OK</span>` : `<span class="chip ${STAGE_CLASS[m.stage] || ""}">${esc(m.stage)}</span>`}${ovr}</td>
-        <td>${heatBar(Number.isFinite(m.amps) ? m.heat_pct : NaN)}</td>
-        <td class="num">${Number.isFinite(m.temp) ? fmt(m.temp, 0) + " °C" : "–"}</td>
-        <td class="num">${Number.isFinite(m.amps) ? fmt(m.amps, 1) + " A" : "–"}</td><td class="num small">${limit}</td>
-        <td class="num">${m.stall_s > 0 ? fmt(m.stall_s, 1) + " s" : "–"}</td>
-        <td class="small">${STAGE_DO[m.stage] ? `<b>${STAGE_DO[m.stage]}</b>${m.cause ? ": " : ""}` : ""}${esc(m.cause || "")}
-          ${m.flags ? `<div class="bad-ink"><b>Broken now:</b> ${esc(m.flags)}</div>` : ""}
-          ${m.history ? `<div class="warn-ink">Earlier: ${esc(m.history)}</div>` : ""}</td>
-      </tr>`;
-    }).join("") : `<tr><td colspan="9" class="muted">No motors are being watched${L.connected ? "" : " (not connected)"}.</td></tr>`;
+    setHidden($("#motor-off", root), guard.guard_on !== false);
+    paintRows($("#motor-rows", root), rows, L.connected);
 
     const events = guard.events || [];
-    $("#motor-events", root).innerHTML = events.length
+    setHTML($("#motor-events", root), events.length
       ? events.slice().reverse().map(e => `<li>${esc(e)}</li>`).join("")
-      : `<li class="muted">No stage changes since the robot started.</li>`;
+      : `<li class="muted">No stage changes since the robot started.</li>`);
     const report = guard.report || [];
-    $("#motor-report", root).innerHTML = report.length ? report.map(l => `<li>${esc(l)}</li>`).join("")
-      : `<li class="muted">Every motor's current limit is within the team policy.</li>`;
+    setHTML($("#motor-report", root), report.length ? report.map(l => `<li>${esc(l)}</li>`).join("")
+      : `<li class="muted">Every motor's current limit is within the team policy.</li>`);
 
     const left = Math.max(0, ...rows.map(m => m.override_s || 0));
-    $("#ovr-now", root).hidden = !(left > 0);
-    $("#ovr-now", root).textContent = left > 0 ? `Override on, ${fmt(left, 0)} s left: motors cut off for heat run at half their current limit. Stalls still cut out.` : "";
+    setHidden($("#ovr-now", root), !(left > 0));
+    setText($("#ovr-now", root), left > 0 ? `Override on, ${fmt(left, 0)} s left: motors cut off for heat run at half their current limit. Stalls still cut out.` : "");
     const sel = $("#ovr-name", root);
     const names = rows.map(m => m.name);
     if (sel.dataset.names !== names.join("|")) {
@@ -251,8 +290,8 @@
     const kinds = st.motor_kinds || {};
     $("#ovr-max", root).textContent = st.max_override_s || 20;
     $("#ovr-secs", root).max = st.max_override_s || 20;
-    $("#motor-kinds", root).innerHTML = Object.values(kinds).map(([label, amps, w, d, s]) =>
-      `<tr><td>${esc(label)}</td><td class="num">${amps} A</td><td class="num">${w} °C</td><td class="num">${d} °C</td><td class="num">${s} °C</td></tr>`).join("");
+    setHTML($("#motor-kinds", root), Object.values(kinds).map(([label, amps, w, d, s]) =>
+      `<tr><td>${esc(label)}</td><td class="num">${amps} A</td><td class="num">${w} °C</td><td class="num">${d} °C</td><td class="num">${s} °C</td></tr>`).join(""));
   });
   // What each controller and motor looks like, from their own drawings: a SPARK MAX and the three
   // NEOs it drives (a NEO V1.1 and a NEO 2.0 spin alike, so only their look tells them apart), and a

@@ -206,6 +206,11 @@
     return new Set(DIGITAL.filter(i => names.includes(BUTTONS[i])));
   }
 
+  // Each frame builds what it would draw and writes only what differs from what is already drawn: a
+  // joystick at rest (or none plugged in) changes nothing on the page. Rewriting the drawing 60 times a
+  // second whether or not a stick moved was 360 page changes a second, idle.
+  const setAttr = (el, k, v) => { if (el.getAttribute(k) !== v) el.setAttribute(k, v); };
+  const setText = (el, s) => { if (el.textContent !== s) el.textContent = s; };
   function paint() {
     if (!root.classList.contains("on")) return;
     const p = current();
@@ -214,16 +219,18 @@
       trails[k].push([a[i], a[i + 1]]);
       if (trails[k].length > 60) trails[k].shift();
     }
-    $("#ct-svg", root).innerHTML = stickSvg(85, a[0], a[1], trails.left, "Left stick", "left") + stickSvg(255, a[2], a[3], trails.right, "Right stick", "right");
+    const svg = $("#ct-svg", root);
+    const html = stickSvg(85, a[0], a[1], trails.left, "Left stick", "left") + stickSvg(255, a[2], a[3], trails.right, "Right stick", "right");
+    if (svg._drawn !== html) { svg._drawn = html; svg.innerHTML = html; }
     const b = i => (p && p.buttons[i] ? p.buttons[i].value : 0);
     if (!$("#ct-buttons [data-b]", root)) buildButtons();
     for (const [id, i] of [["#ct-lt", 6], ["#ct-rt", 7]]) {
       const v = Math.max(0, Math.min(1, b(i))), el = $(id, root);
-      if (el) { el.setAttribute("height", (20 * v).toFixed(1)); el.setAttribute("y", (22 - 20 * v).toFixed(1)); }
+      if (el) { setAttr(el, "height", (20 * v).toFixed(1)); setAttr(el, "y", (22 - 20 * v).toFixed(1)); }
     }
-    $("#ct-axes", root).textContent = p
+    setText($("#ct-axes", root), p
       ? `Left X ${fmt(a[0], 3)}  Y ${fmt(a[1], 3)} · Right X ${fmt(a[2], 3)}  Y ${fmt(a[3], 3)} · LT ${fmt(b(6), 2)}  RT ${fmt(b(7), 2)}`
-      : "No joystick yet.";
+      : "No joystick yet.");
     const viaRobot = recording && recording.robot ? robotPressed() : null;
     if (viaRobot) viaRobot.forEach(i => seen.add(i));
     const pad = $("#ct-buttons", root), who = role();
@@ -253,7 +260,14 @@
     if (html !== keyWas) { keyWas = html; $("#ct-pad-key", root).innerHTML = html; }
   }
 
-  function frame() { paint(); requestAnimationFrame(frame); }
+  // The drawing loop runs only while this tab is open; showing the tab starts it again.
+  let looping = false;
+  function frame() {
+    if (!root.classList.contains("on")) { looping = false; return; }
+    paint();
+    requestAnimationFrame(frame);
+  }
+  function loop() { if (!looping) { looping = true; requestAnimationFrame(frame); } }
 
   // ---------------------------------------------------------------- steps
   function paintSteps() {
@@ -439,11 +453,16 @@
   window.addEventListener("gamepadconnected", listPads);
   window.addEventListener("gamepaddisconnected", listPads);
   App.on("tab", t => {
-    if (t !== "controllers") return;
+    if (t !== "controllers") {
+      // Away from this tab, the 4 ms joystick poll stops too, unless a check is recording.
+      if (poller && !recording) { clearInterval(poller); poller = null; }
+      return;
+    }
     listPads(); loadCode(); history(); paintSteps();
     if (!poller) poller = setInterval(poll, 4);
+    loop();
   });
   App.on("lint", loadCode);  // sent after the robot project changes
   paintSteps();
-  requestAnimationFrame(frame);
+  loop();
 })();
