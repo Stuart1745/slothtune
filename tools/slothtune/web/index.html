@@ -49,20 +49,27 @@
 <button id="abort-pin" class="abort pin" data-tip="header.abort" aria-keyshortcuts="Escape">ABORT</button>
 
 <div class="bar2">
-<nav class="tabs" aria-label="Screens">
-  <!-- The stages and their tools: the server writes them here from stages.py. -->
-  <!--STAGES-->
-</nav>
+<!-- Decision 151: a running test owns a full-width row under the header, not a 12 px strip beside the
+     tabs: a 20 px state word, how far it has got, Hold to run at 44 px and ABORT, read from arm's
+     length in a noisy shop. Hidden when nothing runs; the work area shrinks by its height (--bar-h). -->
 <div id="banner" class="banner" hidden>
   <div class="banner-text" role="status" data-tip="banner.status"><b id="banner-state"></b> <span id="banner-msg"></span></div>
-  <div class="bar"><div id="banner-bar"></div></div>
+  <!-- Outside the live region: it changes every second, and a screen reader would read each one. -->
+  <span id="banner-left" class="banner-left mono" data-tip="banner.left"></span>
   <!-- The deadman: the tester's joystick bumper, or this button held by mouse or touch. Never a
        key: on the Driver Station laptop, SPACE is the Driver Station's E-STOP. -->
   <div id="banner-hold" class="banner-hold" hidden>
     <button id="hold" class="hold" data-tip="banner.hold" data-needs-library>Hold to run</button>
     <span class="banner-hint">Or hold the tester's joystick right bumper (Driver Station port 1). Let go to stop.</span>
   </div>
+  <!-- The same ABORT as the header's (abortNow), beside the hand that holds the deadman. -->
+  <button id="banner-abort" class="abort" data-tip="header.abort" aria-keyshortcuts="Escape">ABORT</button>
+  <div class="bar"><div id="banner-bar"></div></div>
 </div>
+<nav class="tabs" aria-label="Screens">
+  <!-- The stages and their tools: the server writes them here from stages.py. -->
+  <!--STAGES-->
+</nav>
 </div>
 
 <main>

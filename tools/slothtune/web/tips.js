@@ -129,6 +129,8 @@ const TIPS = {
     "On the last step it finishes and marks what caused trouble on the map.", null],
   "wiring.wiggle-stop": ["Stops the wiggle test now.",
     "A stopped test counts nothing for the Wiring checklist; run every step for that.", null],
+  "banner.left": ["How much of the test is done, and roughly how long it has left at the pace so far.",
+    "The time is a guess from how fast it has gone; it pauses while the test waits for the deadman.", null],
   "banner.status": ["The test that is running: its name, what it is doing and how far along it is.",
     "ABORT or Escape stops it. When it moves a motor, it runs only while the deadman is held.", null],
   "howto.about": ["What this tool checks, and what to bring to the robot for it.",
