@@ -33,7 +33,7 @@ const Guide = (() => {
     { id: "connect", env: null, learn: ["control_loop", "gear_ratio", "current_limit"], title: "Connect and check the configuration", where: "Laptop, robot on",
       why: "Most swerve problems are a wrong number in a JSON file. The tool reads every file, does the physics, and lists what does not add up - before anything moves.",
       need: ["The laptop on the robot's network (or the simulator running)"],
-      todo: ["Pick the robot code at the top (Black team or Peashooter).", "Press Connect.", "Read every red and yellow item in the Config tab. Fix the red swerve ones before going on; auto (PathPlanner) problems don't block swerve tuning."],
+      get todo() { const p = ($("#project") || {}).value; return [`Pick this robot's code in the first menu at the top${p ? ` (now: ${p})` : ""}.`, "Press Connect.", "Read every red and yellow item in the Config tab. Fix the red swerve ones before going on; auto (PathPlanner) problems don't block swerve tuning."]; },
       status: () => !App.connected() ? "todo" : swerveLint().some(f => f.level === "error") ? "attention" : "done",
       body: () => {
         const f = swerveLint(), auto = ((App.lint && App.lint.findings) || []).length - f.length;
@@ -290,10 +290,28 @@ const Guide = (() => {
     return steerFloor() === "done" && !!(d && d.score === 100);
   }
 
+  // Day's list (session.py, through stages.py): a step that is one of Day's steps takes Day's name,
+  // and a step that covers several says which, so the two never name the same work differently.
+  let dayGuide = null;
+  async function names() {
+    if (dayGuide) return;
+    const d = await App.api("/api/day");
+    if (!d || d.ok === false || !d.guide) return;
+    dayGuide = d.guide;
+    STEPS.forEach(s => { const g = dayGuide[s.id]; if (g && g.title) Object.assign(s, { title: g.title }); });
+  }
+  const covers = id => ((dayGuide || {})[id] || {}).covers || [];
+
   async function refresh() {
-    progress = await App.api("/api/progress");
+    [progress] = await Promise.all([App.api("/api/progress"), names()]);
     progress.runs = progress.runs || {};
-    if (!picked) active = (STEPS.find(s => !["done", "locked", "optional"].includes(s.status())) || STEPS[STEPS.length - 1]).id;
+    if (!picked) {
+      // Opened from a stage on the top bar: that stage's steps first, then the whole path.
+      const open = $(".tabs .stage.open");
+      const mine = open ? (open.dataset.guide || "").split(" ").filter(Boolean) : [];
+      const todo = s => !["done", "locked", "optional"].includes(s.status());
+      active = (STEPS.find(s => mine.includes(s.id) && todo(s)) || STEPS.find(todo) || STEPS[STEPS.length - 1]).id;
+    }
     paint();
   }
 
@@ -355,6 +373,7 @@ const Guide = (() => {
       <div class="panel" id="gbody">
         <div class="g-cols"><div>
           <h2 tabindex="-1">${idx + 1}. ${esc(step.title)}</h2>
+          ${covers(step.id).length > 1 ? `<p class="small muted g-covers">Day's steps: ${covers(step.id).map(c => esc(c.title)).join(" · ")}</p>` : ""}
           <div id="g-where-row"></div>
           ${SAFETY_STEP[step.id] || SAFETY[step.env] ? `<div class="callout safety"><b>Safety:</b> ${SAFETY_STEP[step.id] || SAFETY[step.env]} Esc or ABORT stops everything.</div>` : ""}
           <div><b>Do this</b><ol class="do">${step.todo.map(t => `<li>${Learn.link(t, 2)}</li>`).join("")}</ol></div>

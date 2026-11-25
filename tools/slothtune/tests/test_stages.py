@@ -109,5 +109,44 @@ class DayTest(unittest.TestCase):
         self.assertTrue(steps[person.id]["command"].endswith(f"session mark {person.id} pass"))
 
 
+class OneStepList(unittest.TestCase):
+    """Decision 142: Day, the tools' rails and the Guide count and name a stage's steps from ONE list,
+    session.STEPS through stages.day (/api/day). Day said "Bring-up 0 of 9" while Design check's rail,
+    titled "Bring-up", said "0 of 10" (its own jobs); the Guide named Day's steps its own way."""
+
+    def test_a_stage_counts_its_required_session_steps(self):
+        d = stages.day(None)
+        for st in d["stages"]:
+            want = [s.id for s in session.STEPS if s.phase == st["id"] and not s.optional]
+            self.assertEqual(st["of"], len(want), st["id"])
+        self.assertEqual(next(s for s in d["stages"] if s["id"] == "bringup")["of"], 9)
+
+    def test_every_guide_step_names_the_session_steps_it_covers(self):
+        g = stages.day(None)["guide"]
+        self.assertEqual(set(g), set(GUIDE_STEPS), "every Guide step, and only those")
+        for gid, info in g.items():
+            for c in info["covers"]:
+                self.assertEqual(session.BY_ID[c["id"]].phase, info["stage"], f"{gid} covers {c['id']} from another stage")
+                self.assertEqual(c["title"], session.BY_ID[c["id"]].title)
+            if gid in session.BY_ID:
+                self.assertEqual(info["title"], session.BY_ID[gid].title, "a Guide step that is one session step takes its name")
+        self.assertEqual([c["id"] for c in g["hand"]["covers"]], ["hand-wheels", "hand-steer", "hand-gyro"])
+
+    def test_the_pages_read_the_one_list(self):
+        guide, howto, day = read("guide.js"), read("howto.js"), read("day.js")
+        # The Guide takes Day's names and says what a step covers.
+        self.assertIn('App.api("/api/day")', guide)
+        self.assertIn("Object.assign(s, { title: g.title })", guide)
+        self.assertIn("Day's steps:", guide)
+        # A rail is named for its tool, never its stage, and a stage's count on it is Day's.
+        self.assertNotIn('bringup: "Bring-up"', howto)
+        self.assertIn('App.api("/api/day")', howto)
+        self.assertIn("(Day: ${sc.done} of ${sc.of} steps done)", howto)
+        # Day counts only from stages.day.
+        self.assertIn("${s.done} of ${s.of}", day)
+        # The Guide names the project the top menu shows, not two robots by name.
+        self.assertNotIn("Black team or Peashooter", guide)
+
+
 if __name__ == "__main__":
     unittest.main()

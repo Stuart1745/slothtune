@@ -10,6 +10,8 @@ const Day = (() => {
   const WORD = { pass: "passed", warn: "passed, with a warning", fail: "failed", person: "a person to look",
     skip: "skipped", error: "the check broke" };
   let data = null, timer = null;
+  // The stage whose steps show: the next step's, until a person picks another (kept while the page is open).
+  let picked = null;
 
   function stepLine(s) {
     const st = s.state || "";
@@ -22,11 +24,23 @@ const Day = (() => {
     </li>`;
   }
 
+  const about = s => s.title.replace(/^\d+\.\s*[^:]*:?\s*/, "");
+
+  // One line a stage: its number, name, what it is, and how many of its steps are done. Every count of
+  // a stage in the app is this one (stages.day): the tools' rails show it too.
+  function stageRow(s, shown) {
+    const all = s.of > 0 && s.done === s.of;
+    return `<li><button class="day-stage-b${s.id === shown ? " on" : ""}${all ? " all" : ""}" data-day-stage="${esc(s.id)}" aria-pressed="${s.id === shown}"
+        data-tip="day.stage" data-quiet aria-label="${esc(s.short)}: ${s.done} of ${s.of} done">
+      <span class="sn" aria-hidden="true">${all ? "✓" : s.n}</span>
+      <span class="t"><span class="tt">${esc(s.short)}</span><span class="d">${esc(about(s))}</span></span>
+      <span class="c">${s.done} of ${s.of}</span></button></li>`;
+  }
+
   function stageCard(s) {
-    const about = s.title.replace(/^\d+\.\s*[^:]*:?\s*/, "");
     return `<section class="panel day-stage" aria-label="${esc(s.title)}">
       <div class="row day-stage-head"><h3>${s.n}. ${esc(s.short)}</h3><span class="small muted">${s.done} of ${s.of} done</span></div>
-      ${about ? `<p class="small muted day-about">${esc(about)}</p>` : ""}
+      ${about(s) ? `<p class="small muted day-about">${esc(about(s))}</p>` : ""}
       <ol class="day-steps">${s.steps.map(stepLine).join("")}</ol></section>`;
   }
 
@@ -43,9 +57,16 @@ const Day = (() => {
           <button class="btn primary" id="day-next" data-tip="day.next">Next: ${esc(n.title)} →</button>
           <span class="small muted">${esc(n.stage_title)} · ${esc(n.where)}</span></div>
         <div class="row small"><code class="day-cmd">${esc(n.command)}</code><button class="btn small" data-copy="${esc(n.command)}" data-tip="day.copy">Copy</button></div>`;
+    const first = d.stages.find(s => s.done < s.of) || d.stages[d.stages.length - 1];
+    const shown = d.stages.some(s => s.id === picked) ? picked : (n && n.stage) || (first && first.id);
+    const stage = d.stages.find(s => s.id === shown);
     root.innerHTML = `<div class="day">
-      <div class="panel day-head"><h2>${title}</h2>${head}${next}</div>
-      <div class="day-grid">${d.stages.map(stageCard).join("")}</div></div>`;
+      <nav class="panel day-stages" aria-label="The session's stages">
+        <h2>Stages</h2><ol class="day-stage-list">${d.stages.map(s => stageRow(s, shown)).join("")}</ol></nav>
+      <div class="day-main">
+        <div class="panel day-head"><h2>${title}</h2>${head}${next}</div>
+        ${stage ? stageCard(stage) : ""}</div></div>`;
+    $$("[data-day-stage]", root).forEach(b => b.onclick = () => { picked = b.dataset.dayStage; paint(); $(`[data-day-stage="${picked}"]`, root).focus(); });
     const steps = Object.fromEntries(d.stages.flatMap(s => s.steps).map(s => [s.id, s]));
     $$("[data-open]", root).forEach(b => b.onclick = () => HowTo.go(steps[b.dataset.open].go));
     $$("[data-copy]", root).forEach(b => b.onclick = () => copy(b.dataset.copy));

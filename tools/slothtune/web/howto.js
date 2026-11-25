@@ -11,7 +11,10 @@ const HowTo = (() => {
   const KEY = "slothtune.howto";
   const WORD = { done: "done", attention: "needs a fix", todo: "to do", later: "later", optional: "optional", skip: "not needed" };
   const MARK = { done: "✓", attention: "!" };
-  const NAME = { bringup: "Bring-up", config: "Config", motors: "Motors", wiring: "Wiring", calibrate: "Calibrate", controllers: "Joysticks" };
+  // A rail is named for its tool, as the top bar names it (stages.py): "Design check", never its stage's
+  // name, so its own count is never read as the stage's.
+  const NAME = { bringup: "Design check", config: "Config", motors: "Motors", wiring: "Wiring", calibrate: "Calibrate", controllers: "Joysticks" };
+  const toolName = tab => { const b = $(`.tabs .stage-tools button[data-tab="${tab}"]`); return (b && b.textContent.trim()) || NAME[tab] || tab; };
   const plans = {};   // tab -> the last plan shown
   const seqs = {};    // tab -> the newest paint asked for: a slow answer never paints over it
 
@@ -120,12 +123,21 @@ const HowTo = (() => {
       <span class="n" aria-hidden="true">${mark}</span><span class="t">${title}${sub ? `<span class="d">${sub}</span>` : ""}</span></button>${extra}</li>`;
   }
 
+  // Each stage's count is Day's (stages.day, one list: session.py's steps), wherever a stage is counted.
+  let dayStages = null, dayAt = 0;
+  async function stageCounts() {
+    if (dayStages && Date.now() - dayAt < 5000) return dayStages;
+    const d = await App.api("/api/day");
+    if (d && d.ok !== false && d.stages) { dayStages = Object.fromEntries(d.stages.map(s => [s.id, s])); dayAt = Date.now(); }
+    return dayStages || {};
+  }
+
   async function paint(tab) {
     if (!$(`[data-plan="${tab}"]`)) return;
     const wrap0 = wrapOf(tab);
     if (wrap0 && !$(".job-off", wrap0)) select(tab, remembered(tab));
     const my = seqs[tab] = (seqs[tab] || 0) + 1;
-    const p = await App.api("/api/setup?tab=" + tab);
+    const [p, counts] = await Promise.all([App.api("/api/setup?tab=" + tab), stageCounts()]);
     // The tool may have repainted itself (Config does, on every lint) while this was on its way.
     const box = $(`[data-plan="${tab}"]`);
     if (!box || my !== seqs[tab]) return;
@@ -146,7 +158,8 @@ const HowTo = (() => {
     const open = $(".tabs .stage.open");
     const tools = open ? $$(".stage-tools button", open) : [];
     const here = tools.findIndex(b => b.classList.contains("on"));
-    const stageLine = open ? `Stage ${esc(open.dataset.n)} of ${$$(".tabs .stage").length}, ${esc(open.dataset.short)}` : "";
+    const sc = open ? counts[open.dataset.stage] : null;
+    const stageLine = open ? `Stage ${esc(open.dataset.n)} of ${$$(".tabs .stage").length}, ${esc(open.dataset.short)}${sc ? ` (Day: ${sc.done} of ${sc.of} steps done)` : ""}` : "";
     const order = here >= 0 ? `<p class="small muted rail-chain">${stageLine}: ${tools.map((b, i) => i === here ? `<b>${esc(b.textContent)}</b>` : esc(b.textContent)).join(" → ")}</p>`
       : open && open.classList.contains("single") ? `<p class="small muted rail-chain">${stageLine}</p>` : "";
     // Opened for another stage's work (Calibrate's cameras, at a field), this tool's own order says nothing.
@@ -164,7 +177,9 @@ const HowTo = (() => {
         j.status, MARK[j.status] || "", title, esc(j.detail || ""), first);
     }).join("");
     const also = others.map(s => railItem(`data-rail-sec="${esc(keyOf(s))}"`, "view", "", `<span class="tt">${esc(labelOf(s))}</span>`, "")).join("");
-    box.innerHTML = `<div class="rail-head"><h2 data-tip="howto.plan">${esc(NAME[tab] || tab)}</h2><span class="small muted">${p.done} of ${p.of} done</span></div>
+    // The count is this tool's jobs that apply; the rest are said, not silently left out.
+    const uncounted = p.jobs.filter(j => j.status === "skip" || (j.optional && j.status !== "done")).length;
+    box.innerHTML = `<div class="rail-head"><h2 data-tip="howto.plan">${esc(toolName(tab))}</h2><span class="small muted">${p.done} of ${p.of} done${uncounted ? ` · ${uncounted} not counted` : ""}</span></div>
       <p class="sr-status" aria-live="polite">${esc(head)}: ${p.next ? esc(p.next.title) : esc((p.after || {}).label || "")}</p>
       ${order}${earlier}
       ${!p.next && p.after && !ord.earlier && !away ? `<button class="btn primary" data-go-after data-tip="howto.after">${esc(p.after.label)} →</button>` : ""}
