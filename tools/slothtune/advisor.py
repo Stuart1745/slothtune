@@ -1967,6 +1967,9 @@ def _stopped(result, rep):
     """A run that was stopped part-way: no score, no gains to change, and the next step is to find
     out why it stopped. What it did measure stays, for reading only."""
     why = result.get("message") or "it was stopped before the end"
+    if stopped_by_person(why):
+        # A part-run's gain advice ("Raise kP 40%") judges a test that never finished: drop it.
+        rep["findings"] = [f for f in rep["findings"] if (f.get("action") or {}).get("type") != "gains"]
     for f in rep["findings"]:
         f.pop("action", None)
     if stopped_by_person(why):

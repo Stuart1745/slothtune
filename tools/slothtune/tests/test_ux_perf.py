@@ -147,5 +147,16 @@ class HeaderAndLiveWriteOnlyOnChange(unittest.TestCase):
         self.assertIn('if (fl._key !== "none")', self.LIVE)
 
 
+    def test_live_led_rows_write_only_on_change(self):
+        """Connected, Live still rewrote each LED row's hidden flags and words at the poll rate
+        (about 100 same-value writes a second): every write in the row loop is guarded."""
+        leds = read("leds.js")
+        loop = leds[leds.index("list.forEach((d, i) => {"):leds.index("async function handBack")]
+        self.assertNotRegex(loop, r"\.hidden\s*=\s*!", "use setHidden")
+        bare = loop.replace("if (el.textContent !== t) el.textContent = t;", "")
+        self.assertNotRegex(bare, r"\.textContent\s*=[^=]", "use put()")
+        self.assertIn("if (el.textContent !== t) el.textContent = t;", loop)
+        self.assertIn("if (fieldEmpty._h === html) return;", read("live.js"), "the no-field note is built once")
+
 if __name__ == "__main__":
     unittest.main()

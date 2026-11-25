@@ -561,7 +561,7 @@ function paintHeader() {
     say($("#banner-left"), p > 0 && p < 1 ? barW + " done" + (left ? " · " + left : "") : "");
     // Only a test that moves a motor needs the deadman: not a capture, a hand check or a joystick check.
     const MOVES = ["drive_step", "drive_ff", "steer_step", "slip", "spin", "spin_ff", "straight", "maneuver", "pdh_map", "motor_test", "system_step", "system_id"];
-    $("#banner-hold").hidden = !((env === "FIELD" || env === "BLOCKS") && MOVES.includes(status.test || t.test));
+    setHidden($("#banner-hold"), !((env === "FIELD" || env === "BLOCKS") && MOVES.includes(status.test || t.test)));
   }
 }
 

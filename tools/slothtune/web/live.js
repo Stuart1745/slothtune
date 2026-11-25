@@ -319,10 +319,12 @@
   }
 
   function paintMissing(m) {
-    fieldEmpty.innerHTML = `${esc(m.text)}${m.error ? `<div class="small muted">${esc(m.error)}</div>` : ""}
+    const html = `${esc(m.text)}${m.error ? `<div class="small muted">${esc(m.error)}</div>` : ""}
       ${m.camera === false ? `<div class="small">The robot says it has a camera once its code sets one up and it is deployed; Calibrate, step 6 checks the camera.</div>` : ""}
       ${m.surveyed === false && m.camera !== false ? `<div class="small">Put the robot on this field and run New field: it sweeps, works out where every tag really is, and saves the layout.</div>
         <div class="row" style="justify-content:center;margin-top:10px"><button class="btn primary" data-newfield data-tip="live.field-survey">Survey this field</button></div>` : ""}`;
+    if (fieldEmpty._h === html) return;  // Live calls this at the poll rate: the same note is not rebuilt
+    fieldEmpty._h = html; fieldEmpty.innerHTML = html;
     const b = $("[data-newfield]", fieldEmpty);
     if (b) b.onclick = () => { App.show("calibrate"); const p = $("#cal-newfield"); if (p) p.scrollIntoView({ block: "start" }); };
   }

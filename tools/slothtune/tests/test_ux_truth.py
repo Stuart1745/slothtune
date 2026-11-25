@@ -98,6 +98,14 @@ class APersonsAbortIsAStop(unittest.TestCase):
             self.assertNotIn(advisor.NO_DATA, [f["title"] for f in rep["findings"]], "not 'Nothing was measured' too")
             self.assertIsNone(rep["score"])
 
+    def test_no_gain_advice_from_a_run_you_stopped(self):
+        # A small kP on a short steer pattern draws "Raise kP" advice on a full run; after ABORT it must not.
+        full = advisor.analyze({"test": "steer_step", "channels": plant.steer_step(rehearse.STEER_PATTERN, kP=0.01),
+                                "env": "BLOCKS", "robot": {"modules": ["frontleft"]}}, {"Steer/kP": 0.01})
+        self.assertTrue(any((f.get("action") or {}).get("type") == "gains" for f in full["findings"]), "fixture gives advice")
+        rep = self.report("Aborted from the laptop.")
+        self.assertFalse([f for f in rep["findings"] if "kP" in f["why"] or "kP" in f["title"]])
+
     def test_a_real_fault_stays_red(self):
         rep = self.report("Impact: 14.2 m/s^2")
         self.assertEqual(rep["findings"][0]["level"], "error")

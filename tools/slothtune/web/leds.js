@@ -95,18 +95,20 @@ const Leds = (() => {
       const now = look(d, trying ? "shown" : "code");
       const draw = $("[data-led-draw]", row);
       if (draw._h !== now.draw) { draw._h = now.draw; draw.innerHTML = now.draw; }
-      $("[data-led-words]", row).textContent = (trying ? "Trying: " : "") + now.words;
-      $("[data-led-value]", row).textContent = now.value;
+      // Live repaints this at the poll rate: write only what changed (a screen at rest writes nothing).
+      const put = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+      put($("[data-led-words]", row), (trying ? "Trying: " : "") + now.words);
+      put($("[data-led-value]", row), now.value == null ? "" : String(now.value));
       const rep = $("[data-led-report]", row), line = reportLine(d);
-      rep.hidden = !line;
+      setHidden(rep, !line);
       if (rep._h !== line) { rep._h = line; rep.innerHTML = line; }
       const left = $("[data-led-left]", row);
-      left.hidden = !trying;
-      left.textContent = trying ? `${Math.ceil(d.try_left)} s left` : "";
-      $("[data-led-back]", row).hidden = !trying;
+      setHidden(left, !trying);
+      put(left, trying ? `${Math.ceil(d.try_left)} s left` : "");
+      setHidden($("[data-led-back]", row), !trying);
       const code = $("[data-led-code]", row);
-      code.hidden = !trying;
-      code.textContent = trying ? `The code asks for: ${look(d, "code").words}` : "";
+      setHidden(code, !trying);
+      put(code, trying ? `The code asks for: ${look(d, "code").words}` : "");
     });
   }
 
