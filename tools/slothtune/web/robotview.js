@@ -56,7 +56,11 @@ const RobotView = (() => {
         // The corner to do next: an accent bar under its name.
         const target = el("rect", { x: -16, y: (front ? -40 : 60), width: 32, height: 4, rx: 2, class: "target" }, g);
         target.style.display = "none";
-        const val = el("text", { x: 0, y: (front ? 54 : -42), "text-anchor": "middle", class: "val" }, g);
+        // The angle and speed sit inside the frame on the corner's own side, clear of the frame line
+        // (centered under the ring they ran over the frame at the corners).
+        const px = -y * k, side = px < -1 ? -1 : px > 1 ? 1 : 0;
+        const val = el("text", { x: side ? side * 144 - px : 0, y: (front ? 54 : -42),
+          "text-anchor": side < 0 ? "start" : side > 0 ? "end" : "middle", class: "val" }, g);
         const badge = el("text", { x: 0, y: (front ? 62 : -46), "text-anchor": "middle", class: "verdict" }, g);
         badge.style.display = "none";
         return { ring, ghost, ghostVel, wheel, velCase, vel, val, badge, target };
@@ -96,28 +100,30 @@ const RobotView = (() => {
       for (let i = 0; i < n; i++) {
         const p = v.pods[i];
         const a = live.steer[i], sp = live.steer_sp[i], s = live.v[i], ssp = live.v_sp[i];
-        p.wheel.setAttribute("transform", `rotate(${rot(a)})`);
-        p.ghost.setAttribute("transform", `rotate(${rot(isFinite(sp) ? sp : a)})`);
-        p.ghost.style.display = isFinite(sp) ? "" : "none";
+        // Written only when it changes: a robot at rest sends the same frame ten times a second.
+        setAttr(p.wheel, "transform", `rotate(${rot(a)})`);
+        setAttr(p.ghost, "transform", `rotate(${rot(isFinite(sp) ? sp : a)})`);
+        if (p.ghost.style.display !== (isFinite(sp) ? "" : "none")) p.ghost.style.display = isFinite(sp) ? "" : "none";
         const len = Math.min(1, Math.abs(s) / vmax) * ARROW * Math.sign(s || 0);
         for (const line of [p.velCase, p.vel]) {
-          line.setAttribute("d", arrow(len));
-          line.setAttribute("transform", `rotate(${rot(a)})`);
+          setAttr(line, "d", arrow(len));
+          setAttr(line, "transform", `rotate(${rot(a)})`);
         }
         const lenSp = isFinite(ssp) ? Math.min(1, Math.abs(ssp) / vmax) * ARROW * Math.sign(ssp || 0) : NaN;
-        p.ghostVel.setAttribute("d", arrow(lenSp));
-        p.ghostVel.setAttribute("transform", `rotate(${rot(isFinite(sp) ? sp : a)})`);
+        setAttr(p.ghostVel, "d", arrow(lenSp));
+        setAttr(p.ghostVel, "transform", `rotate(${rot(isFinite(sp) ? sp : a)})`);
         // The monitor's own verdicts (monitor.py: its thresholds and hold times, the robot's too), so
         // the arrow never says WRONG WAY or behind while What looks wrong stays empty.
         const rules = rulesOf((L.names || [])[i]);
-        p.vel.setAttribute("class", "vel " + (rules.has("drive_backwards") ? "bad" : rules.has("drive_lagging") ? "lag" : "ok"));
+        setAttr(p.vel, "class", "vel " + (rules.has("drive_backwards") ? "bad" : rules.has("drive_lagging") ? "lag" : "ok"));
         if (!(i in v.marks)) {
-          if (rules.size) p.ring.setAttribute("data-state", "bad");
+          if (rules.size) setAttr(p.ring, "data-state", "bad");
           else p.ring.removeAttribute("data-state");
         }
-        p.val.textContent = `${fmt(a, 1)}°  ${U.speed(s)}`;
+        const word = `${fmt(a, 1)}°  ${U.speed(s)}`;
+        if (p.val.textContent !== word) p.val.textContent = word;
       }
-      v.pods.head.setAttribute("transform", `rotate(${rot(live.heading || 0)})`);
+      setAttr(v.pods.head, "transform", `rotate(${rot(live.heading || 0)})`);
     };
     v.reset = () => { v.built = false; v.key = null; svg.innerHTML = ""; };
     return v;
