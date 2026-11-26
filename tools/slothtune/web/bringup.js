@@ -34,10 +34,10 @@ const Bringup = (() => {
             <option value="roborio2">roboRIO 2</option><option value="roborio">roboRIO 1</option><option value="systemcore">SystemCore</option></select></label>
             <button class="btn" id="br-draft" data-tip="br.draft">Draft from the code…</button>
             <label class="btn" data-tip="br.csv">Import a spreadsheet (CSV)…<input type="file" id="br-csv" accept=".csv,text/csv" hidden></label></div></div>
-        ${HowTo.steps({ need: "The design team's list of every device: CAN IDs, PDH ports and breakers, roboRIO ports, gear ratios, which way is positive, and which motors share a shaft.",
+        ${HowTo.steps({ need: "The design team's list of every device: CAN IDs, " + Learn.term("pdh", "PDH") + " ports and breakers, roboRIO ports, gear ratios, which way is positive, and which motors share a shaft.",
           steps: ["No file yet: <b>Draft from the code</b> writes one from what the code says; or <b>Import a spreadsheet</b> saved as CSV (one row per motor or sensor).",
             "Go through it with the mechanical and electrical leads: correct anything the code got wrong, fill in breakers, ratios and the positive direction (<b>Edit motors</b>).",
-            "Save it. It lives with the code (deployed with it), in YAGSL's style: each device is <span class=\"mono\">{\"type\", \"id\", \"canbus\"}</span>."],
+            "Save it. It lives with the code (deployed with it), in " + Learn.term("yagsl", "YAGSL") + "'s style: each device is <span class=\"mono\">{\"type\", \"id\", \"canbus\"}</span>."],
           good: "nothing to fix in the file itself." })}
         <div id="br-design-body"><p class="hint">Reading the design file…</p></div>
         ${HowTo.nextLine("design")}

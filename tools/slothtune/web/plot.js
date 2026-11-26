@@ -78,10 +78,13 @@ const Plot = (() => {
     // grid and axes
     g.strokeStyle = grid; g.lineWidth = 1; g.fillStyle = muted;
     const xs = niceStep(x1 - x0, Math.max(4, pw / 90));
+    // The x unit sits on the tick labels' own line, at the axis's right end (UX 154: under the last
+    // tick it read as a stray second line); a tick label that would run into it gives way.
+    const xlAt = opts.xlabel ? L + pw - g.measureText(opts.xlabel).width : Infinity;
     for (let v = Math.ceil(x0 / xs) * xs; v <= x1 + 1e-9; v += xs) {
       g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), T + ph); g.stroke();
-      const label = +v.toFixed(6);
-      g.fillText(String(label), X(v) - 8, T + ph + 16);
+      const label = String(+v.toFixed(6)), lx = X(v) - 8;
+      if (lx + g.measureText(label).width < xlAt - 6) g.fillText(label, lx, T + ph + 16);
     }
     const ys = niceStep(y1 - y0, Math.max(3, ph / 50));
     for (let v = Math.ceil(y0 / ys) * ys; v <= y1 + 1e-9; v += ys) {
@@ -90,7 +93,7 @@ const Plot = (() => {
       g.fillText(String(label), 4, Y(v) + 4);
     }
     g.fillStyle = muted;
-    if (opts.xlabel) g.fillText(opts.xlabel, L + pw - g.measureText(opts.xlabel).width, h - 4);
+    if (opts.xlabel) g.fillText(opts.xlabel, xlAt, T + ph + 16);
     if (opts.ylabel) g.fillText(opts.ylabel, L, 13);
 
     const hits = [];

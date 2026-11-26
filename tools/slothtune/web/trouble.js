@@ -67,14 +67,20 @@ const Trouble = (() => {
   function lintStrip() {
     if (!causeStates) return `<p class="hint">Checking the files…</p>`;
     if (!causeStates.ok) return `<div class="callout warn">${esc(causeStates.error || "Couldn't check the files.")}</div>`;
-    const chip = (st, label) => `<span class="chip verdict" data-state="${st}">${Verdict.GLYPH[st]} ${esc(label)}`
-      + `<span class="vw"> (${Verdict.WORD[st]})</span></span>`;
-    const d = causeStates.deployed || {};
+    // Each chip says its result in words before the cause: a cause is named as the fault ("A CAN ID in
+    // the wrong module file"), so a tick beside the bare name read as "yes, that fault is here". The
+    // words are what a screen reader hears too; the symbol is only for the eye.
+    const LEAD = { ok: "None found", warn: "Maybe", bad: "Found", idle: "Not checked" };
+    const lower = s => s.charAt(0).toLowerCase() + s.slice(1);
+    const chip = (st, text) => `<span class="chip verdict" data-state="${st}"><span aria-hidden="true">${Verdict.GLYPH[st]}</span> ${esc(text)}</span>`;
+    const d = causeStates.deployed || {}, ds = d.state || "idle";
+    const DEPLOYED = { ok: "Checked: the robot runs these files", bad: "Found: the robot runs other CAN IDs",
+      warn: "Maybe: the robot runs other files", idle: "Not checked: whether the robot runs these files" };
     const found = [...causeStates.causes.flatMap(c => c.found), ...(d.found || [])];
     return `<div class="tr-lint" role="group" aria-label="What the files show">
         <span class="small muted" data-tip="trouble.lint">In the files:</span>
-        ${causeStates.causes.map(c => chip(c.state, c.name)).join("")}
-        ${chip(d.state || "idle", "The robot runs these files")}
+        ${causeStates.causes.map(c => chip(c.state, `${LEAD[c.state] || LEAD.idle}: ${lower(c.name)}`)).join("")}
+        ${chip(ds, DEPLOYED[ds] || DEPLOYED.idle)}
         <button class="btn small" id="tr-lint-again" data-tip="trouble.lint-again">Check again</button></div>
       ${found.length ? `<ul class="small tr-lint-found">${found.map(f => `<li>${esc(f)}</li>`).join("")}</ul>`
         : `<p class="small muted">${esc(d.text || "")} A clean file can still hide a swapped cable: the hand checks find that.</p>`}`;

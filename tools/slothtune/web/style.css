@@ -201,6 +201,10 @@ main { padding: var(--gap) 16px; max-width: 1920px; margin: 0 auto; }
 .small { font-size: 12px; }
 .hint { color: var(--muted); font-size: 13px; }
 .empty { color: var(--muted); padding: 24px; text-align: center; border: 1px dashed var(--rule); border-radius: 8px; }
+/* An empty state inside a panel: plain text and its one action, never a second card inside the card
+   (UX 154: Tune's "Start here" and Live's missing field view). */
+.empty-state { display: grid; gap: 8px; justify-items: start; padding: 4px 0; max-width: 70ch; color: var(--ink); }
+.empty-state > p { margin: 0; }
 /* Not connected (Offline, faults.js): what the screen shows once connected, then the ways to connect.
    The sentence is ink, not muted: it is the screen's content until a robot is there. */
 .empty.offline { display: grid; gap: 12px; justify-items: center; color: var(--ink); }
@@ -300,6 +304,11 @@ table.t.mods-t { table-layout: fixed; width: 100%; }
 .gain .unit { font-size: 12px; color: var(--muted); }
 .gain .gk { display: block; font: 12px var(--mono); color: var(--muted); }
 .gain input.changed + .unit::before { content: "edited, not applied yet · "; color: var(--warn); font-weight: 600; }
+/* Tune: each gain's name beside its box and its line under both, so the left column keeps room for
+   Earlier runs (UX 154: at 1536x740 it had shrunk to a 34 px box). */
+.tune-left .gain { grid-template-columns: minmax(0, max-content) minmax(56px, 1fr); align-items: center; column-gap: 6px; }
+.tune-left .gain > .gl { font-weight: 600; }
+.tune-left .gain > .unit, .tune-left .gain > .tipline { grid-column: 1 / -1; line-height: 1.3; }
 canvas.plot { width: 100%; height: 320px; display: block; background: var(--panel); border-radius: 6px; }
 .steps { display: flex; flex-wrap: wrap; gap: 6px; }
 .steps button { font-family: var(--mono); font-size: 12px; }
@@ -323,11 +332,16 @@ canvas.plot { width: 100%; height: 320px; display: block; background: var(--pane
 /* A panel that scrolls inside itself holds its .sr text: Tune's earlier-runs table has a .sr caption,
    and without this it escaped the panel and made the whole page scroll (797 px in a 740 px window). */
 #history-panel { position: relative; }
+/* Earlier runs in tight rows, its header kept in view: at least three runs show at 1536x740 (UX 154). */
+#history table.t th, #history table.t td { padding: 3px 6px; }
+#history table.t thead th { position: sticky; top: 0; z-index: 1; background: var(--panel); }
 #history tr[aria-current] td:first-child { box-shadow: inset var(--mark-w) 0 0 var(--accent); }
 tr.stopped td { color: var(--muted); }
 details.panel > summary { cursor: pointer; list-style-position: inside; }
 details.panel > summary h3, details.panel > summary h2 { display: inline; }
 details > summary { cursor: pointer; font-weight: 600; }
+/* Motors' folded expert panels: the heading, then one plain line of what is inside. */
+.motors-fold > summary > .small { display: block; margin: 2px 0 0 1.25em; font-weight: 400; }
 .practice-flag { background: var(--info-bg); color: var(--info); padding: 6px 10px; border-radius: 6px; font-weight: 600; }
 .seg { display: inline-flex; border: 1px solid var(--edge); border-radius: 10px; overflow: hidden; }
 .seg button { border: 0; background: var(--seg); color: var(--ink); padding: 5px 12px; cursor: pointer; border-right: 1px solid var(--edge); }
@@ -1111,12 +1125,21 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .sys { display: grid; gap: var(--gap); }
 .sys-cols { display: grid; grid-template-columns: minmax(200px, 240px) minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--gap); align-items: start; }
 .sys-group { padding: 6px 0; border-top: 1px solid var(--rule); }
-.sys-group.on { box-shadow: inset var(--mark-w) 0 0 var(--accent); padding-left: 8px; }
-.sys-group .chip { margin: 2px 2px 0 0; }
+/* Systems' one picker: each mechanism a row under its subsystem, picked the way a rail item is. */
+.sys-mechs { list-style: none; margin: 4px 0 2px; padding: 0; display: grid; gap: 2px; }
+.sys-mech { display: block; width: 100%; min-height: 32px; padding: 4px 8px; border: 1px solid transparent; border-radius: 6px;
+  background: none; text-align: left; cursor: pointer; color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; }
+.sys-mech .muted { font-weight: 400; font-size: 12px; }
+.sys-mech:not(.on):hover { background: var(--seg-hover); }
+.sys-mech.on { background: var(--sel); box-shadow: inset var(--mark-w) 0 0 var(--accent); }
+/* Muted on the picked row's gray was 4.51:1 (light): the kind keeps its lighter weight, in ink. */
+.sys-mech.on .muted { color: inherit; }
+.sys-parts { margin: 2px 0 0; }
 .sys-setup h3, .sys-test h3 { margin: 8px 0 4px; }
 .sys-setup h3:first-child { margin-top: 0; }
 .sys-typed label { display: flex; gap: 4px; align-items: center; }
-.sys-gains { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px 8px; }
+.sys-gains { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px 8px; align-items: start; }
+.sys-gains .unit { line-height: 1.3; }
 .sys-gains input { width: 100%; font-size: 12px; padding-left: 4px; padding-right: 2px; }
 @media (max-width: 1100px) { .sys-cols { grid-template-columns: 1fr; } }
 /* One screen: the bar on top, the three columns share what's left, and a column that outgrows it
@@ -1342,10 +1365,8 @@ table.lights.compact .lights-group th { padding-top: 5px; }
   .led-strip, .led-strip::after { animation: none !important; }
 }
 
-/* Phones (last, so they win): the Systems picker wraps instead of running 537 px wide on a 390 px
-   screen, and Day puts Today (its Next) above the six-stage list, which is still one tap below. */
+/* Phones (last, so they win): Day puts Today (its Next) above the six-stage list, which is still one
+   tap below. */
 @media (max-width: 600px) {
-  #sys-pick { display: flex; flex-wrap: wrap; max-width: 100%; }
-  #sys-pick button { flex: 1 1 auto; border-bottom: 1px solid var(--edge); margin-bottom: -1px; }
   .day > .day-main { order: -1; }
 }

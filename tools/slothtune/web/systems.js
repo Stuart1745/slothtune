@@ -31,6 +31,16 @@ const Systems = (() => {
   // registers it by that name, and the tip and the code use it). kP, kV, kG and iZone are the lessons' names.
   const PLAIN = { mmCruise: "Cruise speed", mmAccel: "Max accel", vComp: "Fixed volts", velMs: "Speed window", velDepth: "Speed average" };
   const gainLabel = k => PLAIN[k] ? `${esc(PLAIN[k])}<span class="gk">${esc(k)}</span>` : esc(k);
+  // What each textbook gain does, in a few plain words under its box, as Tune's gains say it (UX 154:
+  // a bare kI or iZone told a first-year student nothing). The tip and lesson carry the units.
+  const GAIN_HINT = { kP: "pulls to the target", kI: "fixes a miss that stays", kD: "brakes the swing", iZone: "kI only this close",
+    kS: "volts to start moving", kV: "volts per speed", kA: "volts to speed up", kG: "volts to hold it up", kCos: "volts to hold it level" };
+  const gainHint = k => GAIN_HINT[k] ? `<span class="unit">${GAIN_HINT[k]}</span>` : "";
+  // The scale line in what a student measures (UX 154): one inch of an elevator's travel, one degree
+  // of a pivot, one RPM of a wheel; ``per`` is that in the meters, radians or rad/s the code's scale
+  // (unitsPerRadian) is kept in.
+  const teamUnit = s => s.kind === "ELEVATOR" ? { word: "inch", many: "inches", per: 0.0254 }
+    : positional(s) ? { word: "degree", many: "degrees", per: Math.PI / 180 } : { word: "RPM", many: "RPM", per: Math.PI / 30 };
   // Its code's units, said once: "1 meter" or "2 rotations", never "1 meters".
   const unitsOf = (n, units) => { const u = String(units || ""); return n === "1" && u.endsWith("s") ? u.slice(0, -1) : u; };
   // What kind of mechanism it is, in one line: the word opens its lesson and animated drawing.
@@ -46,7 +56,7 @@ const Systems = (() => {
     <div class="sys">
       <div class="panel sys-bar">
         <div class="row sys-bar-row">
-          <div class="row"><h2 data-tip="sys.title">Systems</h2><div class="seg" id="sys-pick" role="group" aria-label="Mechanism"></div></div>
+          <h2 data-tip="sys.title">Systems</h2>
           <p class="hint" id="sys-blurb">Each mechanism the robot code registers, tuned through its own control loop. Set it up top to bottom: physics, limits, top speed; then test it.</p>
           <div class="row"><span class="small mono" id="sys-now"></span>
             <button class="btn small" id="sys-walk" data-tip="sys.walk">First time on the real robot? Walk me through it</button></div></div>
@@ -54,7 +64,7 @@ const Systems = (() => {
         <div id="sys-watch"></div>
       </div>
       <div class="sys-cols">
-        <div class="panel sys-groups"><h3 data-tip="sys.groups">Subsystems</h3><div id="sys-groups" class="small"></div></div>
+        <nav class="panel sys-groups" aria-labelledby="sys-groups-h"><h3 id="sys-groups-h" data-tip="sys.groups">Mechanisms</h3><div id="sys-pick" class="small"></div></nav>
         <div class="panel sys-setup" id="sys-setup"></div>
         <div class="panel sys-test" id="sys-test"></div>
       </div>
@@ -64,11 +74,10 @@ const Systems = (() => {
 
   async function load() {
     data = await App.api("/api/systems");
-    if (!data || data.ok === false) { $("#sys-groups", root).innerHTML = `<p class="hint">${esc((data || {}).error || "")}</p>`; return; }
+    if (!data || data.ok === false) { $("#sys-pick", root).innerHTML = `<p class="hint">${esc((data || {}).error || "")}</p>`; return; }
     const S = data.systems || [];
-    if (!pick || !S.some(s => s.name === pick)) pick = S.length ? S[0].name : null;
+    if (!pick || !S.some(s => s.name === pick)) pick = S.length ? (pickOrder()[0] || S[0]).name : null;
     paintPick();
-    paintGroups();
     paintSetup();
     paintTest();
     // Settings typed but not saved yet stay in force: work out their plan again.
@@ -76,15 +85,40 @@ const Systems = (() => {
   }
   const current = () => ((data && data.systems) || []).find(s => s.name === pick);
 
+  // ONE picker (UX 154): the mechanisms, listed under the subsystem each belongs to. A row of
+  // mechanism buttons on the bar beside a list of every subsystem's motors as pills was two pickers
+  // for one choice; the motors are now a plain line under their subsystem, and only a mechanism
+  // the code registers is a button. One the subsystems don't name lists under "Other".
+  function pickGroups() {
+    const S = (data && data.systems) || [], named = new Set();
+    const G = ((data && data.groups) || []).map(g => {
+      const mine = g.systems.map(n => S.find(s => s.name === n)).filter(Boolean);
+      mine.forEach(s => named.add(s.name));
+      return { g, mine };
+    });
+    const rest = S.filter(s => !named.has(s.name));
+    if (rest.length) G.push({ g: { name: "Other", from: [], aka: [], motors: [], sensors: [] }, mine: rest });
+    return G;
+  }
+  const pickOrder = () => pickGroups().flatMap(x => x.mine);
   function paintPick() {
     const S = (data && data.systems) || [];
-    // No mechanism: no picker (its outline around a sentence read as a button) and no walkthrough;
-    // the work area says why instead (paintNone).
-    $("#sys-pick", root).hidden = !S.length;
+    // No mechanism: no walkthrough; the work area says why instead (paintNone).
     $("#sys-walk", root).hidden = !S.length;
-    $("#sys-pick", root).innerHTML = S.map(s => `<button data-sys="${esc(s.name)}" class="${s.name === pick ? "on" : ""}" aria-pressed="${s.name === pick}"
-      data-tip="sys.pick">${esc(s.name)}${s.name.toLowerCase().includes(KIND[s.kind] || "~") ? "" : ` <span class="muted small">${KIND[s.kind] || ""}</span>`}${flagCount(s.name)}</button>`).join("");
-    $$("#sys-pick [data-sys]", root).forEach(b => b.onclick = () => { pick = b.dataset.sys; edits = {}; last = null; speed = "half"; paintPick(); paintGroups(); paintSetup(); paintTest(); });
+    const mech = s => `<li><button class="sys-mech${s.name === pick ? " on" : ""}" data-sys="${esc(s.name)}" aria-pressed="${s.name === pick}" data-tip="sys.pick" data-quiet>
+      ${esc(s.name)}${s.name.toLowerCase().includes(KIND[s.kind] || "~") ? "" : ` <span class="muted">${KIND[s.kind] || ""}</span>`}${flagCount(s.name)}</button></li>`;
+    $("#sys-pick", root).innerHTML = pickGroups().map(({ g, mine }) => `<div class="sys-group">
+        <b>${esc(g.name)}</b>${g.from.length ? ` <span class="muted">${g.from.join(" + ")}${(g.aka || []).length ? ` · the design file says ${g.aka.map(esc).join(", ")}` : ""}</span>` : ""}
+        ${mine.length ? `<ul class="sys-mechs">${mine.map(mech).join("")}</ul>` : ""}
+        ${g.motors.length || g.sensors.length ? `<p class="muted sys-parts">${g.motors.length ? `Motors: ${g.motors.map(esc).join(", ")}` : ""}${g.motors.length && g.sensors.length ? "; " : ""}${g.sensors.length ? `sensors: ${g.sensors.map(esc).join(", ")}` : ""}</p>` : ""}</div>`).join("")
+      || `<p class="hint">No subsystems found in the code.</p>`;
+    $$("#sys-pick [data-sys]", root).forEach(b => b.onclick = () => {
+      if (pick === b.dataset.sys) return;
+      pick = b.dataset.sys; edits = {}; last = null; speed = "half";
+      paintPick(); paintSetup(); paintTest();
+      const again = $(`#sys-pick [data-sys="${CSS.escape(pick)}"]`, root);
+      if (again) again.focus();
+    });
     paintWatch();
   }
 
@@ -119,15 +153,6 @@ const Systems = (() => {
       const d = $(`[data-watch-detail="${k}"]`, root);
       if (d && d.textContent !== (f.detail || "")) d.textContent = f.detail || "";
     });
-  }
-
-  function paintGroups() {
-    const G = (data && data.groups) || [];
-    $("#sys-groups", root).innerHTML = G.map(g => `<div class="sys-group${g.systems.includes(pick) ? " on" : ""}">
-        <b>${esc(g.name)}</b> <span class="muted">${g.from.join(" + ")}${(g.aka || []).length ? ` · the design file says ${g.aka.map(esc).join(", ")}` : ""}</span>
-        <div>${g.motors.map(m => `<span class="chip">${esc(m)}</span>`).join(" ")}${g.sensors.map(s => ` <span class="chip info">${esc(s)}</span>`).join("")}</div>
-        ${g.systems.length ? `<div class="muted">Tunable: ${g.systems.map(esc).join(", ")}</div>` : ""}</div>`).join("")
-      || `<p class="hint">No subsystems found in the code.</p>`;
   }
 
   // The live line: where it is, or how fast, and its goal.
@@ -166,7 +191,7 @@ const Systems = (() => {
     box._h = null;
     const ph = (s.physics || {}), typed = val("physics") || {}, ff = s.feedforward || (s.plan && s.plan.feedforward) || null;
     const kindNow = (s.physics && s.physics.kind) || (KIND[s.kind] === "roller" ? "flywheel" : KIND[s.kind]);
-    const { label, k } = unit(s), rate = positional(s) ? "/s" : "";
+    const { label, k } = unit(s), rate = positional(s) ? "/s" : "", tu = teamUnit(s);
     box.innerHTML = `${kindLine(s)}
       <h3 data-tip="sys.physics">1. Its physics</h3>
       <div class="row"><input id="sys-link" data-tip="sys.link" aria-label="ReCalc or AMBcalc link" placeholder="Paste its ReCalc or AMBcalc link" value="${esc(val("link") || "")}" style="flex:1">
@@ -183,8 +208,8 @@ const Systems = (() => {
               <label data-tip="sys.ph-armload">Load lb <input data-ph="load_kg" type="number" step="any" value="${phIn(typed, "load_kg")}" style="width:6em"></label>`}
         </div></details>
       <p class="small">${s.physics_error ? `<span class="bad-ink">${esc(s.physics_error)}</span>` : !s.physics ? `<span class="muted">No physics yet.</span>`
-        : `${esc(ph.count || 1)} × ${esc(ph.motor)} through ${n4(ph.ratio)}:1. Free speed ${n4(ff && ff.free_speed * (s.scale || 1) * k)} ${esc(label)}${rate}${ff ? ` · kV ${n4(ff.kV)} V per ${s.kind === "ELEVATOR" ? "m/s" : "rad/s"} · kA ${n4(ff.kA)} V per ${s.kind === "ELEVATOR" ? "m/s²" : "rad/s²"}${ff.kG ? ` · kG ${n4(ff.kG)} V` : ""}` : ""}${ph.calculator ? ` <span class="muted">From ${esc(ph.calculator)}.</span>` : ""}${(ph.notes || []).length ? ` <span class="warn-ink">${ph.notes.map(esc).join(" ")}</span>` : ""}`}</p>
-      <label class="row small" data-tip="sys.scale">In the code's units: one ${s.kind === "ELEVATOR" ? "meter" : "radian"} of it${positional(s) ? "" : " per second"} is <input id="sys-scale" type="number" step="any" value="${n4(s.scale)}" style="width:6em"> ${esc(unitsOf(n4(s.scale), s.units))}${positional(s) && Number.isFinite(+s.scale) && +s.scale ? ` <span class="muted">(one ${s.kind === "ELEVATOR" ? "inch" : "degree"} is ${n4(+s.scale * (s.kind === "ELEVATOR" ? 0.0254 : Math.PI / 180))} ${esc(s.units)})</span>` : ""}</label>
+        : `${esc(ph.count || 1)} × ${esc(ph.motor)} through ${n4(ph.ratio)}:1. Free speed ${n4(ff && ff.free_speed * (s.scale || 1) * k)} ${esc(label)}${rate}${ff ? ` · kV ${n4(ff.kV)} V per ${s.kind === "ELEVATOR" ? "m/s" : "rad/s"} · kA ${n4(ff.kA)} V per ${s.kind === "ELEVATOR" ? "m/s²" : "rad/s²"}${ff.kG ? ` · kG ${n4(ff.kG)} V` : ""} <span class="muted">(kV and kA per ${s.kind === "ELEVATOR" ? "meter" : "radian"}: the code's feedforward units.)</span>` : ""}${ph.calculator ? ` <span class="muted">From ${esc(ph.calculator)}.</span>` : ""}${(ph.notes || []).length ? ` <span class="warn-ink">${ph.notes.map(esc).join(" ")}</span>` : ""}`}</p>
+      <label class="row small" data-tip="sys.scale">In the code's units: one ${tu.word} of it is <input id="sys-scale" type="number" step="any" value="${n4(+s.scale * tu.per)}" style="width:6em"> ${esc(unitsOf(n4(+s.scale * tu.per), s.units))}${label !== s.units ? ` <span class="muted">(the robot code counts ${esc(s.units)}; this page shows ${tu.many})</span>` : ""}</label>
       ${positional(s) ? `<h3 data-tip="sys.limits">2. Its limits</h3>
         <div class="row small"><span style="flex:1">${Number.isFinite(s.min) && Number.isFinite(s.max) ? `${s.homed === false ? `<span class="warn-ink" data-tip="sys.homed">Not homed this boot:</span> ` : ""}${n4(s.min * k)} to ${n4(s.max * k)} ${esc(label)}${s.limits_from ? ` <span class="muted">(${esc(s.limits_from)})</span>` : ""}` : `<span class="warn-ink">Not set: nothing moves it until a person has moved it by hand to both ends.</span>`}</span>
           ${s.homed === false && Number.isFinite(s.min) ? `<button class="btn small primary" id="sys-home" data-tip="sys.home-run">Home it…</button>` : ""}
@@ -196,7 +221,7 @@ const Systems = (() => {
       ${Object.keys(s.gains || {}).length ? `<div class="row" style="justify-content:space-between"><h3 data-tip="sys.gains">Its gains, live (in its SPARK's units)</h3>
           <span class="row small"><span class="muted">Live only: Auto-tune's Save gains (slothtune.json) or the code keeps a value.</span>
           <button class="btn small" id="sys-apply" data-needs-library data-tip="sys.apply">Apply live</button></span></div>
-        <div class="gains sys-gains">${shownGains(s).map(([k, g]) => `<label class="gain" data-tip="sys.gain.${gainTipOf(k)}">${gainLabel(k)}<input type="number" step="any" data-g="${esc(k)}" value="${n4(g.value)}"></label>`).join("")}</div>` : ""}`;
+        <div class="gains sys-gains">${shownGains(s).map(([k, g]) => `<label class="gain" data-tip="sys.gain.${gainTipOf(k)}">${gainLabel(k)}<input type="number" step="any" data-g="${esc(k)}" value="${n4(g.value)}">${gainHint(k)}</label>`).join("")}</div>` : ""}`;
     const ap = $("#sys-apply", box);
     if (ap) ap.onclick = async () => {
       const v = {};
@@ -215,7 +240,8 @@ const Systems = (() => {
       edits.link = "";
       preview();
     });
-    $("#sys-scale", box).onchange = e => { edits.unitsPerRadian = +e.target.value; preview(); };
+    // Typed per inch, degree or RPM; kept as the code's number per meter or radian (unitsPerRadian).
+    $("#sys-scale", box).onchange = e => { edits.unitsPerRadian = +e.target.value / tu.per; preview(); };
     $("#sys-vmax", box).onchange = e => { edits.maxVelocity = e.target.value === "" ? null : +e.target.value / k; preview(); };
     $("#sys-amax", box).onchange = e => { edits.maxAccel = e.target.value === "" ? null : +e.target.value / k; };
     $("#sys-save", box).onclick = save;

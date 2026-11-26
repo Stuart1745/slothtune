@@ -79,7 +79,7 @@ const Wiring = (() => {
         </div>
       </div>
       <div class="panel">
-        <h3 data-tip="wiring.pdh"><span class="term" tabindex="0" data-learn="power_path">PDH ports</span></h3>
+        <h3 data-tip="wiring.pdh"><span class="term" tabindex="0" data-learn="pdh">PDH ports</span></h3>
         <div id="w-pdh-map" class="frc-slot"></div>
         <details class="small" ${matchMedia("(max-width: 600px)").matches ? "open" : ""}><summary data-tip="wiring.pdh-table">The ports as a table</summary><div id="w-pdh" class="pdh-grid"></div></details>
       </div>
