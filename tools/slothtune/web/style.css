@@ -355,7 +355,7 @@ table.t.mods-t { table-layout: fixed; width: 100%; }
    Earlier runs (UX 154: at 1536x740 it had shrunk to a 34 px box). */
 .tune-left .gain { grid-template-columns: minmax(0, max-content) minmax(56px, 1fr); align-items: center; column-gap: 6px; }
 .tune-left .gain > .gl { font-weight: 600; }
-.tune-left .gain > .unit, .tune-left .gain > .tipline { grid-column: 1 / -1; line-height: 1.3; }
+.tune-left .gain > .unit { grid-column: 1 / -1; line-height: 1.3; }
 canvas.plot { width: 100%; height: 320px; display: block; background: var(--panel); border-radius: 6px; touch-action: pan-y; }
 .steps { display: flex; flex-wrap: wrap; gap: 6px; }
 .steps button { font-family: var(--mono); font-size: 12px; }

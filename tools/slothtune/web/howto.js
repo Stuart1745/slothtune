@@ -72,11 +72,10 @@ const HowTo = (() => {
   }
   /** The section that holds an element (a job's go.panel), in its tool. */
   const sectionOf = el => el && el.closest(".job-area > *");
-  /** A section's name: its first heading, without Explain's printed line. */
+  /** A section's name: its first heading. */
   function labelOf(sec) {
     const h = sec.querySelector("h2, h3");
-    if (!h) return "";
-    return [...h.childNodes].filter(n => !(n.classList && n.classList.contains("tipline"))).map(n => n.textContent).join("").trim();
+    return h ? h.textContent.trim() : "";
   }
   function remembered(tab) {
     try { return localStorage.getItem("slothtune.section." + tab) || ""; } catch (e) { return ""; }
