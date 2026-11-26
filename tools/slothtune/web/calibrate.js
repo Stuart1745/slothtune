@@ -31,20 +31,20 @@
                 "Wheelbase is front axle to back axle; track width is the middle of a left wheel to the middle of the right one. Inches, to the nearest 1/8.",
                 "Type both and press <b>Compare with the files</b>. If a module moves, <b>Save to the robot files</b>, then redeploy."],
               good: "every module within 1/4 in of the files. The tool marks anything further off and offers the change." })}
-            <div class="row" style="flex-wrap:wrap">
-              <label class="small" data-tip="cal.wb">Wheelbase (in) <input type="number" id="cg-wb" step="0.125" min="6" max="40" style="width:7em"></label>
-              <label class="small" data-tip="cal.tw">Track width (in) <input type="number" id="cg-tw" step="0.125" min="6" max="40" style="width:7em"></label>
+            <div class="row">
+              <label class="small" data-tip="cal.wb">Wheelbase (in) <input class="in-7" type="number" id="cg-wb" step="0.125" min="6" max="40"></label>
+              <label class="small" data-tip="cal.tw">Track width (in) <input class="in-7" type="number" id="cg-tw" step="0.125" min="6" max="40"></label>
               <button class="btn" id="cg-tape" data-tip="cal.compare">Compare with the files</button>
             </div>
             <div id="cg-tape-out"></div>
             <details class="cg-each" id="cg-each-box"><summary class="small" data-tip="cal.each">Each module on its own: a frame that isn't even</summary>
               <p class="small">The frame's outside size (no bumpers), then for each wheel two short readings from its axle center: to the nearest front or back edge, and to the nearest left or right edge. On MAXSwerve corner modules each is about 1.75 in.</p>
-              <div class="row" style="flex-wrap:wrap">
-                <label class="small" data-tip="cal.frame-l">Frame front to back (in) <input type="number" id="cg-fl" step="0.125" min="12" max="40" style="width:6em"></label>
-                <label class="small" data-tip="cal.frame-w">Side to side (in) <input type="number" id="cg-fw" step="0.125" min="12" max="40" style="width:6em"></label></div>
-              <table class="t small" style="width:auto"><thead><tr><th>Module</th><th data-tip="cal.edge-fb" data-quiet>To the front or back edge (in)</th><th data-tip="cal.edge-lr" data-quiet>To the left or right edge (in)</th></tr></thead>
-                <tbody>${App.modules().map(n => `<tr><td>${esc(n)}</td><td><input type="number" step="0.0625" min="0" max="20" style="width:6em" data-edge-fb="${esc(n)}" data-tip="cal.edge-fb" data-quiet aria-label="${esc(n)}: to the front or back edge, inches"></td>
-                  <td><input type="number" step="0.0625" min="0" max="20" style="width:6em" data-edge-lr="${esc(n)}" data-tip="cal.edge-lr" data-quiet aria-label="${esc(n)}: to the left or right edge, inches"></td></tr>`).join("")}</tbody></table>
+              <div class="row">
+                <label class="small" data-tip="cal.frame-l">Frame front to back (in) <input class="in-6" type="number" id="cg-fl" step="0.125" min="12" max="40"></label>
+                <label class="small" data-tip="cal.frame-w">Side to side (in) <input class="in-6" type="number" id="cg-fw" step="0.125" min="12" max="40"></label></div>
+              <table class="t small fit-w"><thead><tr><th>Module</th><th data-tip="cal.edge-fb" data-quiet>To the front or back edge (in)</th><th data-tip="cal.edge-lr" data-quiet>To the left or right edge (in)</th></tr></thead>
+                <tbody>${App.modules().map(n => `<tr><td>${esc(n)}</td><td><input class="in-6" type="number" step="0.0625" min="0" max="20" data-edge-fb="${esc(n)}" data-tip="cal.edge-fb" data-quiet aria-label="${esc(n)}: to the front or back edge, inches"></td>
+                  <td><input class="in-6" type="number" step="0.0625" min="0" max="20" data-edge-lr="${esc(n)}" data-tip="cal.edge-lr" data-quiet aria-label="${esc(n)}: to the left or right edge, inches"></td></tr>`).join("")}</tbody></table>
               <div class="row"><button class="btn" id="cg-each" data-tip="cal.compare-each">Compare with the files</button></div>
               <div id="cg-each-out"></div>
             </details>
@@ -53,7 +53,7 @@
         </div>
       </div>
       <div class="panel" id="cal-wheels">
-        <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+        <div class="row" style="justify-content:space-between">
           <h2 data-tip="cal.wheels">2. Wheel sizes</h2>
           <button class="btn" id="cg-wheel-practice" data-tip="cal.practice" data-quiet>Practice</button>
         </div>
@@ -66,9 +66,9 @@
           <li>Type how far one point of the robot really moved, then <b>Measure</b>.</li>
         </ol>
         <p class="small good-result"><b>A good result:</b> all four wheels within about 1% of each other, and close to the 3 in on the drawing. One wheel far off the others is worn tread, or it slipped during the push.</p>`)}
-        <div class="row" style="flex-wrap:wrap">
+        <div class="row">
           <button class="btn primary" id="cg-push" data-needs-library data-tip="cal.push">Record the push</button>
-          <label class="small" data-tip="cal.distance">Distance moved (in) <input type="number" id="cg-tape-in" step="0.125" min="20" placeholder="tape it" style="width:7em"></label>
+          <label class="small" data-tip="cal.distance">Distance moved (in) <input class="in-7" type="number" id="cg-tape-in" step="0.125" min="20" placeholder="tape it"></label>
           <button class="btn" id="cg-measure" disabled data-tip="cal.measure">Measure</button>
           <span class="small muted" id="cg-push-state"></span>
         </div>
@@ -86,7 +86,7 @@
         ${HowTo.nextLine("spin")}
       </div>
       <div class="panel" id="cal-gyro">
-        <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+        <div class="row" style="justify-content:space-between">
           <h2 data-tip="cal.gyro">4. Gyro</h2>
           <button class="btn" id="gy-practice" data-tip="cal.practice" data-quiet>Practice</button>
         </div>
@@ -98,9 +98,9 @@
           <li><b>Full turns:</b> line a bumper edge up with a tape line on the floor. Start recording, then turn the robot counter-clockwise (seen from above) exactly that many full turns, with the sticks or by hand, and stop with the same edge back on the line. Press <b>Back on the line</b> (it appears once the recording starts).</li>
         </ol>
         <p class="small good-result"><b>A good result:</b> under 0.5° a minute of drift standing still, and full turns that read within 0.25% of 360° (under 1° a turn). Between 0.25% and 1% the tool warns; past 1% is an error, and only then does the team correct the scale.</p>`)}
-        <div class="row" style="flex-wrap:wrap">
+        <div class="row">
           <button class="btn" id="gy-still" data-needs-library data-tip="cal.still">Record a minute still</button>
-          <label class="small" data-tip="cal.turns">Full turns <input type="number" id="gy-turns" value="5" min="1" max="20" style="width:5em"></label>
+          <label class="small" data-tip="cal.turns">Full turns <input class="in-5" type="number" id="gy-turns" value="5" min="1" max="20"></label>
           <button class="btn" id="gy-turn" data-needs-library data-tip="cal.turn">Start recording the turns</button>
           <button class="btn primary" id="gy-done" hidden data-tip="cal.done">Back on the line</button>
           <span class="small muted" id="gy-state"></span>
@@ -109,16 +109,16 @@
         ${HowTo.nextLine("gyro")}
       </div>
       <div class="panel" id="cal-moi">
-        <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+        <div class="row" style="justify-content:space-between">
           <h2 data-tip="cal.moi">5. Mass and moment of inertia</h2>
           <button class="btn" id="mi-practice" data-tip="cal.practice" data-quiet>Practice</button>
         </div>
         <div data-faults="moi"></div>
         ${HowTo.block(`<p class="small">PathPlanner plans every auto from the robot's mass and its moment of inertia (how hard it is to start and stop turning). The mass is the robot as it plays: the inspection weight (no bumpers, no battery, as the inspectors weigh it) plus its bumpers and a battery. The moment of inertia can't be weighed: spinning the robot in place, with every wheel pushing along its circle, measures it against how hard the robot is to push in a straight line.</p>`, "What it's for")}
-        <div class="row" style="flex-wrap:wrap">
-          <label class="small" data-tip="cal.mass">At inspection, no bumpers or battery (lb) <input type="number" id="mi-insp" step="0.1" min="20" max="160" style="width:6em"></label>
-          <label class="small" data-tip="cal.bumpers">+ bumpers, average set (lb) <input type="number" id="mi-bump" step="0.1" min="0" max="40" style="width:5em"></label>
-          <label class="small" data-tip="cal.battery-mass">+ battery with leads, average (lb) <input type="number" id="mi-batt" step="0.1" min="8" max="20" style="width:5em"></label>
+        <div class="row">
+          <label class="small" data-tip="cal.mass">At inspection, no bumpers or battery (lb) <input class="in-6" type="number" id="mi-insp" step="0.1" min="20" max="160"></label>
+          <label class="small" data-tip="cal.bumpers">+ bumpers, average set (lb) <input class="in-5" type="number" id="mi-bump" step="0.1" min="0" max="40"></label>
+          <label class="small" data-tip="cal.battery-mass">+ battery with leads, average (lb) <input class="in-5" type="number" id="mi-batt" step="0.1" min="8" max="20"></label>
           <span class="small mono" id="mi-total"></span>
           <button class="btn" id="mi-mass-save" data-tip="cal.mass-save">Save the weight…</button>
         </div>
@@ -155,10 +155,10 @@
               <tr><td>Board width × height</td><td class="mono">8 × 8</td></tr>
               <tr><td>Old OpenCV pattern</td><td class="mono">off</td></tr></tbody></table>
             <p class="small muted">If your ruler says a square isn't 1 in, type what it is as the pattern spacing, and the marker's own width as the marker size.</p>
-            <div class="row" style="flex-wrap:wrap;gap:10px">
-              <label class="small" data-tip="cal.cam">Camera <input id="cl-cam" value="front" style="width:7em"></label>
-              <label class="small" data-tip="cal.lens-res">Resolution <input id="cl-res" placeholder="1280x800" style="width:7em"></label>
-              <label class="small" data-tip="cal.lens-err">Mean error <input id="cl-err" inputmode="decimal" style="width:4em"> px</label>
+            <div class="row" style="gap:10px">
+              <label class="small" data-tip="cal.cam">Camera <input class="in-7" id="cl-cam" value="front"></label>
+              <label class="small" data-tip="cal.lens-res">Resolution <input class="in-7" id="cl-res" placeholder="1280x800"></label>
+              <label class="small" data-tip="cal.lens-err">Mean error <input class="in-4" id="cl-err" inputmode="decimal"> px</label>
               <button class="btn primary" id="cl-done" data-tip="cal.lens-done">Record it</button>
             </div>
             <div id="cl-out" class="small"></div>
@@ -167,7 +167,7 @@
         ${HowTo.nextLine("lens")}
       </div>
       <div class="panel" id="cal-camera">
-        <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+        <div class="row" style="justify-content:space-between">
           <h2 data-tip="cal.camera">7. Camera positions</h2>
           <button class="btn" id="cc-practice" data-tip="cal.practice" data-quiet>Practice</button>
         </div>
@@ -185,13 +185,13 @@
             centered across, 0.16 in (4 mm) off the middle of the four holes toward the edge away from the name, and its front is 0.12 in (3 mm)
             out from the case (±0.06 in: it screws in and out to focus). From <a href="https://docs.luma.vision/p1/files/P1%20Assembly%20Public%20Drawing.pdf" target="_blank" rel="noopener">Luma's drawing</a>.</figcaption>
         </figure>`)}
-        <div class="row" style="flex-wrap:wrap;gap:10px">
-          <label class="small" data-tip="cal.cam">Camera <input id="cc-cam" value="front" style="width:8em"></label>
-          <label class="small" data-tip="cal.tag">Tag ID <input type="number" id="cc-tag" value="1" min="0" style="width:5em"></label>
+        <div class="row" style="gap:10px">
+          <label class="small" data-tip="cal.cam">Camera <input class="in-8" id="cc-cam" value="front"></label>
+          <label class="small" data-tip="cal.tag">Tag ID <input class="in-5" type="number" id="cc-tag" value="1" min="0"></label>
           <label class="small" data-tip="cal.side">Side facing the wall <select id="cc-side"><option>front</option><option>back</option><option>left</option><option>right</option></select></label>
-          <label class="small" data-tip="cal.wall">Wall to center (in) <input type="number" id="cc-d" step="0.125" style="width:6em"></label>
-          <label class="small" data-tip="cal.left">Tag left of center (in) <input type="number" id="cc-l" step="0.125" value="0" style="width:6em"></label>
-          <label class="small" data-tip="cal.height">Tag height (in) <input type="number" id="cc-h" step="0.125" style="width:6em"></label>
+          <label class="small" data-tip="cal.wall">Wall to center (in) <input class="in-6" type="number" id="cc-d" step="0.125"></label>
+          <label class="small" data-tip="cal.left">Tag left of center (in) <input class="in-6" type="number" id="cc-l" step="0.125" value="0"></label>
+          <label class="small" data-tip="cal.height">Tag height (in) <input class="in-6" type="number" id="cc-h" step="0.125"></label>
           <button class="btn primary" id="cc-take" data-tip="cal.sight">Take a sighting</button>
         </div>
         <div id="cc-spots"></div>
@@ -200,7 +200,7 @@
         ${HowTo.nextLine("camera")}
       </div>
       <div class="panel" id="cal-field">
-        <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+        <div class="row" style="justify-content:space-between">
           <h2 data-tip="cal.field">8. Field tags</h2>
           <button class="btn" id="fs-practice" data-tip="cal.practice" data-quiet>Practice</button>
         </div>
@@ -212,7 +212,7 @@
           <li><b>Save the surveyed layout</b>, redeploy, and upload <span class="mono">surveyed.json</span> to each camera in PhotonVision: the camera solves its multi-tag poses itself.</li>
         </ol>
         <p class="small good-result"><b>A good result:</b> most tags where the field drawing puts them. Only tags measured to have moved by more than the noise change; a move over about 12 in is refused as a misread.</p>`)}
-        <div class="row" style="flex-wrap:wrap">
+        <div class="row">
           <button class="btn primary" id="fs-start" data-tip="cal.fs-start">Start recording</button>
           <button class="btn" id="fs-stop" disabled data-tip="cal.fs-stop">Stop</button>
           <label class="small" data-tip="cal.fs-variant">Field <select id="fs-variant"><option value="">Tell from the tags</option><option value="welded">Welded</option><option value="andymark">AndyMark</option></select></label>
@@ -232,13 +232,13 @@
         </ol>
         <p class="small good-result"><b>A good result:</b> tags seen in nearly every frame at a low gain, most tags where the field drawing puts them, and the vision pose within about 1 in while it spins.</p>`)}
         <div class="nf-part"><h3 data-tip="cal.nf-light">1. Light</h3>
-          <div class="row" style="flex-wrap:wrap"><button class="btn primary" id="nf-light" data-tip="cal.nf-light-go">Tune the camera to this light</button>
+          <div class="row"><button class="btn primary" id="nf-light" data-tip="cal.nf-light-go">Tune the camera to this light</button>
             <button class="btn" id="nf-light-stop" data-tip="cal.nf-light-stop" hidden>Stop</button>
             <button class="btn" id="nf-light-back" data-tip="cal.nf-light-back" hidden>Put the old settings back</button>
             <span class="small muted" id="nf-light-msg"></span></div>
           <div id="nf-light-out"></div></div>
         <div class="nf-part"><h3 data-tip="cal.nf-tags">2. Tags</h3>
-          <div class="row" style="flex-wrap:wrap"><button class="btn primary" id="nf-sweep" data-needs-library data-tip="cal.nf-sweep">Sweep here</button>
+          <div class="row"><button class="btn primary" id="nf-sweep" data-needs-library data-tip="cal.nf-sweep">Sweep here</button>
             <button class="btn" id="nf-solve" data-tip="cal.fs-solve">Work out where the tags are</button>
             <button class="btn" id="nf-reset" data-tip="cal.nf-reset">Start over</button>
             <span class="small muted" id="nf-msg"></span></div>
@@ -254,15 +254,15 @@
             "Pick a maneuver and press <b>Run it</b>. Hold the deadman until it stops: it drives each leg on its own odometry, at the speed cap or slower, then stands still.",
             "Measure from the mark to the robot's center: forward along the line, and left of it (right is negative). Type both, and the degrees it faces off if you can, then <b>Score it</b>."],
           good: "within 1 in for every 10 ft driven (a 20 ft maneuver: 2 in), facing within 0.5°. Run a maneuver and its mirror: an error that changes sides with the turn is a turn error that depends on direction." })}
-        <div class="row" style="flex-wrap:wrap">
+        <div class="row">
           <label class="small" data-tip="cal.ac-pick">Maneuver <select id="ac-pick" style="max-width:30em"></select></label>
           <button class="btn primary" id="ac-run" data-needs-library data-tip="cal.ac-run">Run it</button>
           <span class="small muted" id="ac-info"></span>
         </div>
-        <div class="row" style="flex-wrap:wrap">
-          <label class="small" data-tip="cal.ac-fwd">Forward (in) <input type="number" id="ac-fwd" step="0.125" style="width:6em"></label>
-          <label class="small" data-tip="cal.ac-left">Left (in) <input type="number" id="ac-left" step="0.125" style="width:6em"></label>
-          <label class="small" data-tip="cal.ac-hdg">Facing off (°, left +) <input type="number" id="ac-hdg" step="0.1" style="width:5em"></label>
+        <div class="row">
+          <label class="small" data-tip="cal.ac-fwd">Forward (in) <input class="in-6" type="number" id="ac-fwd" step="0.125"></label>
+          <label class="small" data-tip="cal.ac-left">Left (in) <input class="in-6" type="number" id="ac-left" step="0.125"></label>
+          <label class="small" data-tip="cal.ac-hdg">Facing off (°, left +) <input class="in-5" type="number" id="ac-hdg" step="0.1"></label>
           <button class="btn" id="ac-score" disabled data-tip="cal.ac-score">Score it</button>
         </div>
         <div id="ac-out"></div>
@@ -281,7 +281,7 @@
   // ---------------------------------------------------------------- tape
   // A tape's answer, either way it was measured: the table, the findings, and Save.
   function showTape(out, r, saveId) {
-    out.innerHTML = (r.rows.length ? `<div class="tblwrap"><table class="t" style="width:auto"><thead><tr><th>Module</th><th data-tip="cal.tape-now" data-quiet>Front / left now (in)</th><th data-tip="cal.tape-new" data-quiet>From the tape (in)</th><th></th></tr></thead><tbody>
+    out.innerHTML = (r.rows.length ? `<div class="tblwrap"><table class="t fit-w"><thead><tr><th>Module</th><th data-tip="cal.tape-now" data-quiet>Front / left now (in)</th><th data-tip="cal.tape-new" data-quiet>From the tape (in)</th><th></th></tr></thead><tbody>
         ${r.rows.map(x => `<tr><td>${esc(x.name)}</td><td class="num mono">${fmt(x.front, 3)} / ${fmt(x.left, 3)}</td>
           <td class="num mono">${fmt(x.new_front, 3)} / ${fmt(x.new_left, 3)}</td>
           <td>${x.change ? `<span class="chip warn">moves ${fmt(x.moved_in, 2)} in</span>` : `<span class="chip good">matches</span>`}</td></tr>`).join("")}
@@ -328,7 +328,7 @@
     wheels = r.ok ? r : null;
     if (!r.ok) { out.innerHTML = `<p class="hint">${esc(r.error)}</p>`; return; }
     out.innerHTML = `${r.practice ? `<div class="callout info">Practice: a made-up push of about 10 ft with one worn wheel and one wheel turned a little. Nothing here can be saved.</div>` : ""}
-      ${r.rows.length ? `<div class="tblwrap"><table class="t" style="width:auto"><thead><tr><th>Module</th><th data-tip="cal.wh-encoder" data-quiet>Encoder said</th><th data-tip="cal.wh-angle" data-quiet>Wheel angle</th><th data-tip="cal.wh-diameter" data-quiet>Real diameter</th><th data-tip="cal.wh-average" data-quiet>Against the average</th></tr></thead><tbody>
+      ${r.rows.length ? `<div class="tblwrap"><table class="t fit-w"><thead><tr><th>Module</th><th data-tip="cal.wh-encoder" data-quiet>Encoder said</th><th data-tip="cal.wh-angle" data-quiet>Wheel angle</th><th data-tip="cal.wh-diameter" data-quiet>Real diameter</th><th data-tip="cal.wh-average" data-quiet>Against the average</th></tr></thead><tbody>
         ${r.rows.map(x => `<tr><td>${esc(x.name)}</td><td class="num mono">${U.length(x.encoder_m, 1)}</td><td class="num mono">${fmt(x.angle_deg, 1)}°</td>
           <td class="num mono">${fmt(x.diameter_in, 3)} in</td>
           <td class="num mono ${Math.abs(x.vs_average) > 0.01 ? "warn-ink" : ""}">${x.vs_average >= 0 ? "+" : ""}${fmt(x.vs_average * 100, 1)}%</td></tr>`).join("")}
@@ -391,9 +391,9 @@
         + (d.temperature ? ` · ${esc(d.temperature)} °C` : "") + (d.firmware ? ` · firmware ${esc(d.firmware)}` : "")
         + (g[3] ? ` · <span class="bad-ink">${esc(g[3])}</span>` : "") + (d.sticky ? ` · <span class="warn-ink">earlier: ${esc(d.sticky)}</span>` : "");
     const can = fitted === "Canandgyro";
-    const html = `<div class="row cg-status" style="flex-wrap:wrap"><span class="small" data-tip="cal.cg.status-line">${status}</span>
+    const html = `<div class="row cg-status"><span class="small" data-tip="cal.cg.status-line">${status}</span>
         <span class="lit small" tabindex="0" data-blink="${fitted === "navX" ? "navX" : "Canandgyro"}">its light</span></div>
-      ${cg ? `<div class="row" style="flex-wrap:wrap">
+      ${cg ? `<div class="row">
         <button class="btn" id="cg-cal" data-needs-library data-tip="cal.cg.calibrate" ${can ? "" : "disabled"}>Calibrate it</button>
         <button class="btn" id="cg-blink" data-needs-library data-tip="cal.cg.identify" ${can ? "" : "disabled"}>Blink its light</button>
         <button class="btn" id="cg-clear" data-needs-library data-tip="cal.cg.clear" ${can ? "" : "disabled"}>Clear its sticky faults</button>
@@ -402,7 +402,7 @@
         <p class="small">How often it sends each reading over CAN. ${Learn.term("yagsl", "YAGSL")} (the swerve library) resets the gyro to its factory settings at every startup, so the robot code sets these again each time (not saved on the gyro). Saved to slothtune.json; they take effect when the robot code restarts.</p>
         <table class="t small"><thead><tr><th>Reading</th><th class="num" data-tip="cal.cg.every" data-quiet>Every (ms)</th><th class="num" data-tip="cal.cg.default" data-quiet>Redux default</th></tr></thead><tbody>
           ${CG_RATES.map(([k, name, ours, redux]) => `<tr><td>${name}</td>
-            <td class="num"><input type="number" min="0" max="${k === "statusFramePeriodMs" ? 16383 : 65535}" step="1" data-cg="${k}" value="${file[k] != null ? file[k] : ours}" style="width:6em" data-tip="cal.cg.rate"></td>
+            <td class="num"><input class="in-6" type="number" min="0" max="${k === "statusFramePeriodMs" ? 16383 : 65535}" step="1" data-cg="${k}" value="${file[k] != null ? file[k] : ours}" data-tip="cal.cg.rate"></td>
             <td class="num">${redux}</td></tr>`).join("")}</tbody></table>
         <div class="row"><button class="btn" id="cg-save" data-tip="cal.cg.save">Save the report rates…</button></div>
       </details>` : `<p class="small muted">${fitted === "navX" ? "A navX calibrates itself when it powers on: keep the robot still for a few seconds after turning it on (its CAL light goes off when it's done)." : ""}</p>`}`;
@@ -598,7 +598,7 @@
 
   function paintSpots() {
     const box = $("#cc-spots", root);
-    box.innerHTML = spots.length ? `<div class="tblwrap"><table class="t" style="width:auto"><thead><tr><th>#</th><th>Side</th><th data-tip="cal.wall" data-quiet>Wall to center</th><th data-tip="cal.left" data-quiet>Tag left</th><th data-tip="cal.height" data-quiet>Tag height</th><th>Tag</th><th data-tip="cal.spot-sightings" data-quiet>Sightings</th><th></th></tr></thead><tbody>
+    box.innerHTML = spots.length ? `<div class="tblwrap"><table class="t fit-w"><thead><tr><th>#</th><th>Side</th><th data-tip="cal.wall" data-quiet>Wall to center</th><th data-tip="cal.left" data-quiet>Tag left</th><th data-tip="cal.height" data-quiet>Tag height</th><th>Tag</th><th data-tip="cal.spot-sightings" data-quiet>Sightings</th><th></th></tr></thead><tbody>
       ${spots.map((s, i) => `<tr><td>${i + 1}</td><td>${esc(s.side)}</td><td class="num mono">${inch(s.distance_m)}</td><td class="num mono">${inch(s.lateral_m)}</td>
         <td class="num mono">${inch(s.height_m)}</td><td class="num">${s.tag_id}</td><td class="num">${s.count ?? (s.samples || []).length}</td>
         <td>${s.practice ? "" : `<button class="btn small" data-drop="${i}" data-tip="cal.drop" data-quiet aria-label="Remove spot ${i + 1}">Remove</button>`}</td></tr>`).join("")}
@@ -612,7 +612,7 @@
     if (!r.ok) { out.innerHTML = `<p class="hint">${esc(r.error)}</p>`; return; }
     const res = r.result, cur = r.current, truth = r.true_mount;
     out.innerHTML = `${r.practice ? `<div class="callout info">Practice: three made-up spots of a camera whose real mount is known (last column). Nothing here can be saved.</div>` : ""}
-      ${res ? `<div class="tblwrap"><table class="t" style="width:auto"><thead><tr><th></th><th data-tip="cal.mount-now" data-quiet>Now in slothtune.json</th><th data-tip="cal.mount-measured" data-quiet>Measured</th>${truth ? `<th data-tip="cal.mount-really" data-quiet>Really</th>` : ""}</tr></thead><tbody>
+      ${res ? `<div class="tblwrap"><table class="t fit-w"><thead><tr><th></th><th data-tip="cal.mount-now" data-quiet>Now in slothtune.json</th><th data-tip="cal.mount-measured" data-quiet>Measured</th>${truth ? `<th data-tip="cal.mount-really" data-quiet>Really</th>` : ""}</tr></thead><tbody>
         ${AXES.map(({ k, show }) => `<tr><td>${k}</td><td class="num mono">${cur && cur[k] != null ? show(cur[k]) : "–"}</td>
           <td class="num mono"><b>${show(res[k])}</b></td>${truth ? `<td class="num mono">${show(truth[k])}</td>` : ""}</tr>`).join("")}
       </tbody></table></div>
@@ -693,7 +693,7 @@
     const moved = (r.rows || []).filter(x => x.measured && (x.significant || !x.trusted));
     out.innerHTML = `${r.practice ? `<div class="callout info">Practice: a made-up drive on a field with three tags moved (1.6 in, 1.1 in, a 3° turn) and one on the wrong bracket. Nothing here can be saved.</div>` : ""}
       ${r.official ? fieldMap(r) : ""}
-      ${moved.length ? `<div class="tblwrap"><table class="t" style="width:auto"><thead><tr><th>Tag</th><th data-tip="cal.fs-moved" data-quiet>Moved</th><th data-tip="cal.fs-xyz" data-quiet>x / y / z (in)</th><th data-tip="cal.fs-turned" data-quiet>Turned</th><th data-tip="cal.fs-sigma" data-quiet>±</th><th data-tip="cal.fs-views" data-quiet>Views</th><th></th></tr></thead><tbody>
+      ${moved.length ? `<div class="tblwrap"><table class="t fit-w"><thead><tr><th>Tag</th><th data-tip="cal.fs-moved" data-quiet>Moved</th><th data-tip="cal.fs-xyz" data-quiet>x / y / z (in)</th><th data-tip="cal.fs-turned" data-quiet>Turned</th><th data-tip="cal.fs-sigma" data-quiet>±</th><th data-tip="cal.fs-views" data-quiet>Views</th><th></th></tr></thead><tbody>
         ${moved.map(x => `<tr><td>${x.id}</td><td class="num mono">${cmIn(x.moved_cm)} in</td>
           <td class="num mono">${cmIn(x.dx_cm)} / ${cmIn(x.dy_cm)} / ${cmIn(x.dz_cm)}</td><td class="num mono">${fmt(x.turned_deg, 1)}°</td>
           <td class="num mono small">${cmIn(x.sigma_cm)} in, ${fmt(x.sigma_deg, 1)}°</td><td class="num">${x.views}</td>
@@ -843,7 +843,7 @@
     const fam = (r.findings || []).find(f => f.kind === "family");
     const mirror = fam && fam.action && fam.action.args ? (maneuvers || []).find(x => x.id === fam.action.args.id) : null;
     out.innerHTML = `<p><b>${esc(r.summary || "")}</b></p>
-      ${m.expected_x_m != null ? `<div class="tblwrap"><table class="t" style="width:auto"><thead><tr><th></th><th data-tip="cal.ac-fwd" data-quiet>Forward</th>
+      ${m.expected_x_m != null ? `<div class="tblwrap"><table class="t fit-w"><thead><tr><th></th><th data-tip="cal.ac-fwd" data-quiet>Forward</th>
         <th data-tip="cal.ac-left" data-quiet>Left</th><th data-tip="cal.ac-facing" data-quiet>Facing</th><th data-tip="cal.ac-off" data-quiet>From the plan</th></tr></thead><tbody>
         ${row("Plan", m.expected_x_m, m.expected_y_m, m.expected_deg, null)}
         ${row("Odometry", m.odometry_x_m, m.odometry_y_m, m.odometry_deg, m.odometry_residual_m)}${truth}</tbody></table></div>` : ""}

@@ -84,7 +84,7 @@ const App = {
    *  moves in, Tab stays inside, and closing puts focus back on what opened it. */
   modal(html, mount) {
     const box = $("#modal .modal-box");
-    if ($("#modal").hidden) modalOpener = document.activeElement;
+    if ($("#modal").hidden) { modalOpener = document.activeElement; modalHome = disclosureOf(modalOpener); }
     $("#modal-body").innerHTML = html;
     $("#modal").hidden = false;
     setBehindModal(true);
@@ -112,9 +112,17 @@ const App = {
     const was = !$("#modal").hidden;
     $("#modal").hidden = true; $("#modal-body").innerHTML = "";
     setBehindModal(false);
-    const back = modalOpener;
-    modalOpener = null;
-    if (was && back && back.isConnected && typeof back.focus === "function" && !back.closest("[inert]")) back.focus();
+    const back = modalOpener, home = modalHome;
+    modalOpener = modalHome = null;
+    if (!was) return;
+    // Back to what opened it. An opener that is now hidden (Installers, in the Help menu that closed
+    // behind the dialog) or gone (its screen drew itself again) cannot take focus, and focus fell to
+    // the page: then the same control drawn again, or the button that showed the hidden one, takes it.
+    const can = el => !!el && el.isConnected && typeof el.focus === "function" && !el.closest("[inert]") &&
+      el.getClientRects().length > 0;
+    const again = back && back.id ? document.getElementById(back.id) : null;
+    const to = [back, again, home].find(can);
+    if (to) to.focus();
   },
 
   /** Shows a tab. ``picked``: the bar button that asked for it, when one did. */
@@ -398,7 +406,17 @@ document.addEventListener("keydown", e => {
 
 // What the dialog covers: inert while it is open, so neither Tab nor a screen reader reaches it. The
 // toast stays out of it: it is the page's live region and still speaks.
-let modalOpener = null;
+let modalOpener = null, modalHome = null;
+// The button that shows the block holding ``el`` (Help, for the Help menu's Installers), kept when a
+// dialog opens: if the block is shut by the time the dialog closes, focus goes back to that button.
+function disclosureOf(el) {
+  for (let p = el && el.parentElement; p && p !== document.body; p = p.parentElement) {
+    if (!p.id) continue;
+    const b = document.querySelector(`[aria-controls="${CSS.escape(p.id)}"]`);
+    if (b && !p.contains(b)) return b;
+  }
+  return null;
+}
 function setBehindModal(on) {
   for (const el of document.body.children) {
     // The phone's pinned ABORT sits above the dialog and must always work.

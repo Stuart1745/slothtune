@@ -22,9 +22,9 @@ const Wiring = (() => {
       ${HowTo.slot("wiring")}
       <div class="job-area">
       <div class="panel">
-        <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+        <div class="row" style="justify-content:space-between">
           <h2 data-tip="wiring.title">Wiring</h2>
-          <div class="row" style="flex-wrap:wrap">
+          <div class="row">
             <label class="small" data-tip="wiring.demo">See a practice fault
               <select id="w-demo"><option value="">Live robot</option></select></label>
             <button class="btn" id="w-clear" data-needs-library data-tip="wiring.clear-sticky">Clear sticky faults</button>
@@ -35,7 +35,7 @@ const Wiring = (() => {
         <div id="w-banner"></div>
         <div class="schematic-wrap"><svg id="w-svg" class="schematic" role="group" aria-label="CAN chain and power schematic, in cable order"></svg></div>
         <div id="w-card" class="dcard" role="tooltip" hidden></div>
-        <div class="row small muted" style="flex-wrap:wrap;gap:14px">
+        <div class="row small muted" style="gap:14px">
           <span><span class="swatch can-h"></span><span class="term" tabindex="0" data-learn="can_bus">CAN-H / CAN-L</span>: CAN-H in each bus's cable color, CAN-L green on every bus; numbered in cable order from the robot controller</span>
           <span><span class="swatch ok"></span>heard on the bus</span>
           <span><span class="swatch warn"></span>had trouble</span>
@@ -45,7 +45,7 @@ const Wiring = (() => {
           <span><span class="term" tabindex="0" data-learn="can_termination">Ω = terminator</span></span>
           <span>Point at a box (or Tab to it) to see what the part is; click it (or press Enter) for its place on the robot below.</span>
         </div>
-        <div class="row learn-row" style="flex-wrap:wrap"><span class="small muted" data-tip="wiring.learn">How CAN works:</span>${Learn.chips(CAN_LESSONS.learn)}</div>
+        <div class="row learn-row"><span class="small muted" data-tip="wiring.learn">How CAN works:</span>${Learn.chips(CAN_LESSONS.learn)}</div>
         <div id="w-detail" class="callout" hidden></div>
         <div id="w-detail-map" class="frc-slot"></div>
       </div>
@@ -67,8 +67,8 @@ const Wiring = (() => {
               good: "about 60 Ω, then about 120 Ω: both terminators work." })}
             <div id="w-ohms-map" class="frc-slot"></div>
             <div id="w-ohms-bus"></div>
-            <div class="row"><label class="row small" data-tip="wiring.ohms-in">Terminator in <input id="w-ohms" inputmode="decimal" style="width:5em"> Ω</label>
-              <label class="row small" data-tip="wiring.ohms-out">Out <input id="w-ohms2" inputmode="decimal" style="width:5em"> Ω</label>
+            <div class="row"><label class="row small" data-tip="wiring.ohms-in">Terminator in <input class="in-5" id="w-ohms" inputmode="decimal"> Ω</label>
+              <label class="row small" data-tip="wiring.ohms-out">Out <input class="in-5" id="w-ohms2" inputmode="decimal"> Ω</label>
               <button class="btn" id="w-ohms-go" data-tip="wiring.ohms-go">Check</button></div>
             <div id="w-ohms-out" class="small"></div>
             <div class="row small" style="margin-top:6px"><button class="btn small" id="w-load" data-needs-library data-tip="wiring.load">Load the bus (robot on)…</button>
@@ -84,9 +84,9 @@ const Wiring = (() => {
         <details class="small" ${matchMedia("(max-width: 600px)").matches ? "open" : ""}><summary data-tip="wiring.pdh-table">The ports as a table</summary><div id="w-pdh" class="pdh-grid"></div></details>
       </div>
       <div class="panel" id="w-find">
-        <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+        <div class="row" style="justify-content:space-between">
           <h3 data-tip="wiring.find">Find the PDH ports</h3>
-          <div class="row" style="flex-wrap:wrap">
+          <div class="row">
             <button class="btn" id="wf-pulse" data-needs-library data-tip="wiring.pulse">Swerve motors: pulse on blocks</button>
             <button class="btn" id="wf-log" data-tip="wiring.fromlog">Every motor: from a practice log</button>
             <button class="btn" id="wf-practice" data-tip="wiring.practice">Practice</button>
@@ -101,13 +101,13 @@ const Wiring = (() => {
       </div>
       <div class="panel" id="w-wire">
         <h3 data-tip="wiring.wire"><span class="term" tabindex="0" data-learn="wire_loss">Wire: length, gauge and lost power</span></h3>
-        <div class="row learn-row" style="flex-wrap:wrap" id="w-wire-learn"><span class="small muted" data-tip="wiring.wire-learn">How wire works:</span>${Learn.chips(WIRE_LESSONS.learn)}</div>
-        <div class="row" style="flex-wrap:wrap;gap:12px;align-items:flex-end">
+        <div class="row learn-row" id="w-wire-learn"><span class="small muted" data-tip="wiring.wire-learn">How wire works:</span>${Learn.chips(WIRE_LESSONS.learn)}</div>
+        <div class="row" style="gap:12px;align-items:flex-end">
           <label class="gain" data-tip="wiring.wire-gauge">Gauge<select id="wc-gauge">${Object.keys(AWG_OHMS_KFT).map(Number).sort((a, b) => a - b)
             .map(g => `<option value="${g}" ${g === 12 ? "selected" : ""}>${g} AWG</option>`).join("")}</select></label>
-          <label class="gain" data-tip="wiring.wire-len">Length, one way<span class="row"><input id="wc-len" type="number" min="1" step="1" value="36" style="width:6em"> in</span></label>
-          <label class="gain" data-tip="wiring.wire-amps">Current<span class="row"><input id="wc-amps" type="number" min="0" step="1" value="40" style="width:6em"> A</span></label>
-          <div class="row" style="flex-wrap:wrap" data-tip="wiring.wire-preset">
+          <label class="gain" data-tip="wiring.wire-len">Length, one way<span class="row"><input class="in-6" id="wc-len" type="number" min="1" step="1" value="36"> in</span></label>
+          <label class="gain" data-tip="wiring.wire-amps">Current<span class="row"><input class="in-6" id="wc-amps" type="number" min="0" step="1" value="40"> A</span></label>
+          <div class="row" data-tip="wiring.wire-preset">
             <button class="btn small" data-wc="4,24,150">Battery leads</button>
             <button class="btn small" data-wc="12,36,40">A 40 A motor lead</button>
             <button class="btn small" data-wc="12,36,105">The same, a NEO stalled</button>
@@ -116,9 +116,9 @@ const Wiring = (() => {
         <div id="wc-out" class="small" aria-live="polite"></div>
       </div>
       <div class="panel" id="w-wiggle">
-        <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+        <div class="row" style="justify-content:space-between">
           <h3 data-tip="wiring.wiggle"><span class="term" tabindex="0" data-learn="wiggle_test">Wiggle test</span></h3>
-          <div class="row" style="flex-wrap:wrap">
+          <div class="row">
             <button class="btn" id="ww-start" data-tip="wiring.wiggle-start">Start on the robot</button>
             <button class="btn" id="ww-practice" data-tip="wiring.practice">Practice</button>
           </div>
@@ -544,8 +544,8 @@ const Wiring = (() => {
       ${editing.buses.length > 1 ? `<div class="seg" style="width:max-content" role="group" aria-label="Bus">${editing.buses.map((b, i) =>
         `<button data-bus="${i}" class="${i === editBus ? "on" : ""}" aria-pressed="${i === editBus}" data-tip="wiring.bus-pick">${esc(labelOf(b))}</button>`).join("")}</div>` : ""}
       <div class="row small">
-        <label class="row" data-tip="wiring.bus-label">Called <input id="we-label" value="${esc(bus.label || "")}" placeholder="Drive train" style="width:9em"></label>
-        <label class="row" data-tip="wiring.bus-name">In the code <input id="we-name" value="${esc(bus.name)}" style="width:7em"></label>
+        <label class="row" data-tip="wiring.bus-label">Called <input class="in-9" id="we-label" value="${esc(bus.label || "")}" placeholder="Drive train"></label>
+        <label class="row" data-tip="wiring.bus-name">In the code <input class="in-7" id="we-name" value="${esc(bus.name)}"></label>
         <label class="row" data-tip="wiring.bus-color">Cable <select id="we-color">${Object.keys(palette).map(c =>
           `<option value="${c}" ${colorNow(bus, editBus) === c ? "selected" : ""} ${taken.includes(c) ? "disabled" : ""}>${c === "lightblue" ? "light blue" : c} / green</option>`).join("")}</select></label>
         <button class="btn small" id="we-add" data-tip="wiring.bus-add" ${editing.buses.length >= Object.keys(palette).length ? "disabled" : ""}>Add a bus</button>
@@ -755,7 +755,7 @@ const Wiring = (() => {
     try { folder = localStorage.getItem("slothtune.logfolder") || ""; } catch (e) { /* storage blocked */ }
     const box = $("#wf-logs", root);
     $("#wf-out", root).innerHTML = "";
-    box.innerHTML = `<div class="row" style="flex-wrap:wrap"><input id="wf-folder" style="min-width:22em" placeholder="Folder with .wpilog files" aria-label="Log folder" value="${esc(folder)}" data-tip="wiring.logfolder">
+    box.innerHTML = `<div class="row"><input id="wf-folder" style="min-width:22em" placeholder="Folder with .wpilog files" aria-label="Log folder" value="${esc(folder)}" data-tip="wiring.logfolder">
       <button class="btn" id="wf-list">List logs</button></div><p class="hint">Best: a practice log where each mechanism ran on its own for a moment.</p><div id="wf-loglist"></div>`;
     const list = async () => {
       const f = $("#wf-folder", box).value;
@@ -784,7 +784,7 @@ const Wiring = (() => {
     extra = (r.findings || []).filter(f => f.where);
     out.innerHTML = `
       ${r.practice ? `<div class="callout info">Practice data from a made-up robot, so nothing here can be saved. One motor is fed from somewhere else on purpose.</div>` : ""}
-      ${rows.length ? `<div class="tblwrap"><table class="t" style="width:auto;min-width:min(100%,640px)"><thead><tr><th>Motor</th><th data-tip="wiring.pf-found" data-quiet>Found port</th>
+      ${rows.length ? `<div class="tblwrap"><table class="t fit-w" style="min-width:min(100%,640px)"><thead><tr><th>Motor</th><th data-tip="wiring.pf-found" data-quiet>Found port</th>
           <th>${source === "log" ? `<span class="term" data-learn="battery_current">Match</span>` : `<span class="term" data-learn="battery_current">Rise</span>`}</th>
           <th data-tip="wiring.pf-map" data-quiet>In the map</th><th></th><th>Use</th></tr></thead><tbody>
         ${rows.map((x, i) => `<tr><td>${esc(x.name)}</td>

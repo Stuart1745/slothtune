@@ -53,7 +53,7 @@ const Parts = (() => {
       const act = cat.active.filter(a => a.kind === k.kind);
       return `<div class="part-kind ${sel && sel.kind === k.kind ? "on" : ""}">
         <div><b>${esc(k.title)}</b><br><span class="small muted">${esc(k.when)}</span></div>
-        <div class="row" style="flex-wrap:wrap">
+        <div class="row">
           ${k.choices ? `<select data-pick="${k.kind}" aria-label="Which ${esc(k.title.toLowerCase())}" data-tip="parts.pick" data-quiet>${k.choices.map(c =>
             `<option ${sel && sel.kind === k.kind && sel.which === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>` : ""}
           <button class="btn small" data-show="${k.kind}" data-tip="parts.show" data-quiet>Show its checklist</button>
@@ -116,7 +116,7 @@ const Parts = (() => {
     const job = plan.jobs.find(j => j.id === picked) || plan.next || plan.jobs[0];
     picked = job ? job.id : null;
     const allDone = !plan.next;
-    return `<div class="row" style="justify-content:space-between;flex-wrap:wrap">
+    return `<div class="row" style="justify-content:space-between">
         <h2 tabindex="-1">${esc(plan.title)} <span class="muted small">${plan.done} of ${plan.of} done · started ${when(plan.started)}</span></h2>
         <div class="row">
           <label class="row small howto-switch" data-tip="howto.switch"><input type="checkbox" data-howto-switch ${HowTo.shown() ? "checked" : ""}> How-to instructions</label>

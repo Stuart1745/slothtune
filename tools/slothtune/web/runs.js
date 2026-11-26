@@ -20,8 +20,8 @@
     const list = (r.runs || []).filter(x => (filter === "all" || KIND(x) === filter)
       && (!mineOnly || !robot || !x.robot || x.robot === robot));
     const logs = `<div class="panel runs-logs">
-      <div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2 data-tip="runs.logs">Match logs</h2>
-        <div class="row" style="flex-wrap:wrap"><label class="row small" data-tip="runs.folder">Log folder <input id="lg-folder" placeholder="USB stick or AdvantageScope downloads"></label>
+      <div class="row" style="justify-content:space-between"><h2 data-tip="runs.logs">Match logs</h2>
+        <div class="row"><label class="row small" data-tip="runs.folder">Log folder <input id="lg-folder" placeholder="USB stick or AdvantageScope downloads"></label>
         <button class="btn" id="lg-go" data-tip="runs.list">List logs</button></div></div>
       ${HowTo.block(`<p class="small">AdvantageKit writes one log per power-up: to the USB stick in the roboRIO (/U/logs) or, on a roboRIO 2 with no stick, to its SD card (/home/lvuser/logs; to download those, set AdvantageScope's roboRIO log folder to that path). A roboRIO 1 without a stick keeps no logs. Copy them here, or point at the folder AdvantageScope downloads to.</p><p class="small">REVLib also writes its own log of every SPARK, REV_&lt;date&gt;_&lt;time&gt;.revlog, in the same folders, even when the robot code logs nothing. It has each drive motor's volts and speed, so <b>Tune from this log</b> works on it too.</p>`, "Where the logs are")}
       <div id="lg-list"></div><div id="lg-report"></div></div>`;

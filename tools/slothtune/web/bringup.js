@@ -417,9 +417,9 @@ const Bringup = (() => {
         <th data-tip="br.m-ratio" data-quiet>Gear ratio</th><th data-tip="br.m-port" data-quiet>PDH port</th><th data-tip="br.m-breaker" data-quiet>Breaker (A)</th></tr></thead><tbody>
       ${M.map((m, i) => { const w = was(m); return `<tr><td><b>${esc(m.name)}</b>${m.follows ? ` <span class="small muted">follows ${esc(m.follows.leader)}</span>` : ""}</td>
         <td><input data-me="${i}" data-k="positive" value="${esc(w.positive)}" placeholder="e.g. it goes up" aria-label="${esc(m.name)}: positive is" data-tip="br.m-positive"></td>
-        <td><input type="number" data-me="${i}" data-k="gearRatio" step="any" min="0" style="width:5.5em" value="${esc(w.gearRatio)}" aria-label="${esc(m.name)}: gear ratio" data-tip="br.m-ratio"></td>
-        <td><input type="number" data-me="${i}" data-k="pdhPort" step="1" min="0" max="23" style="width:4.5em" value="${esc(w.pdhPort)}" aria-label="${esc(m.name)}: PDH port" data-tip="br.m-port"></td>
-        <td><input type="number" data-me="${i}" data-k="breaker" step="5" min="0" max="40" style="width:4.5em" value="${esc(w.breaker)}" aria-label="${esc(m.name)}: breaker" data-tip="br.m-breaker"></td></tr>`; }).join("")}
+        <td><input class="in-5-5" type="number" data-me="${i}" data-k="gearRatio" step="any" min="0" value="${esc(w.gearRatio)}" aria-label="${esc(m.name)}: gear ratio" data-tip="br.m-ratio"></td>
+        <td><input class="in-4-5" type="number" data-me="${i}" data-k="pdhPort" step="1" min="0" max="23" value="${esc(w.pdhPort)}" aria-label="${esc(m.name)}: PDH port" data-tip="br.m-port"></td>
+        <td><input class="in-4-5" type="number" data-me="${i}" data-k="breaker" step="5" min="0" max="40" value="${esc(w.breaker)}" aria-label="${esc(m.name)}: breaker" data-tip="br.m-breaker"></td></tr>`; }).join("")}
       </tbody></table></div>
       <div class="row"><button class="btn primary" id="bm-save" data-tip="br.m-save">Save to the design file…</button><button class="btn" id="bm-x">Cancel</button></div>`, m => {
       $("#bm-x", m).onclick = () => App.closeModal();
@@ -447,7 +447,7 @@ const Bringup = (() => {
       $("#bb-rows", m).innerHTML = B.map((b, i) => `<tr>
         <td><span class="bus-swatch" style="--c:${esc((data.colors || {})[b.color] || "#999")}" aria-hidden="true"></span></td>
         <td><input data-bl="${i}" value="${esc(b.label || "")}" placeholder="Drive train" aria-label="What people call bus ${i + 1}" data-tip="br.bus-label"></td>
-        <td><input data-bn="${i}" value="${esc(b.name || "")}" style="width:7em" aria-label="Bus ${i + 1} in the code" data-tip="br.bus-name"></td>
+        <td><input class="in-7" data-bn="${i}" value="${esc(b.name || "")}" aria-label="Bus ${i + 1} in the code" data-tip="br.bus-name"></td>
         <td><select data-bc="${i}" aria-label="Bus ${i + 1} cable color" data-tip="br.bus-color">${colors.map(c => `<option value="${c}" ${b.color === c ? "selected" : ""}
           ${B.some((x, j) => j !== i && x.color === c) ? "disabled" : ""}>${c === "lightblue" ? "light blue" : c} / green</option>`).join("")}</select></td></tr>`).join("");
       $$("[data-bl]", m).forEach(x => x.onchange = () => { B[+x.dataset.bl].label = x.value.trim(); });
