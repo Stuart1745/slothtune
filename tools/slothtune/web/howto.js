@@ -14,8 +14,8 @@ const HowTo = (() => {
   const MARK = { done: "✓", attention: "!" };
   // A rail is named for its tool, as the top bar names it (stages.py): "Design check", never its stage's
   // name, so its own count is never read as the stage's.
-  // Config is the Connect stage's one tool, so it takes the stage's name, as the top bar's button does.
-  const NAME = { bringup: "Design check", config: "Connect", motors: "Motors", wiring: "Wiring", calibrate: "Calibrate", controllers: "Joysticks" };
+  // Config is the Get connected stage's one tool, so it takes the stage's name, as the top bar's button does.
+  const NAME = { bringup: "Design check", config: "Get connected", motors: "Motors", wiring: "Wiring", calibrate: "Calibrate", controllers: "Joysticks" };
   const toolName = tab => { const b = $(`.tabs .stage-tools button[data-tab="${tab}"]`); return (b && b.textContent.trim()) || NAME[tab] || tab; };
   const plans = {};   // tab -> the last plan shown
   const seqs = {};    // tab -> the newest paint asked for: a slow answer never paints over it
@@ -164,7 +164,7 @@ const HowTo = (() => {
     // The order between tools, and an earlier one still to finish.
     // Where this tool sits: the stage open on the top bar (Calibrate serves three), its tools in order.
     const open = $(".tabs .stage.open");
-    const tools = open ? $$(".stage-tools button", open) : [];
+    const tools = App.stageTools(open);   // the bar's tools area, after every stage (decision 154)
     const here = tools.findIndex(b => b.classList.contains("on"));
     const sc = open ? counts[open.dataset.stage] : null;
     const stageLine = open ? `Stage ${esc(open.dataset.n)} of ${$$(".tabs .stage").length}, ${esc(open.dataset.short)}` : "";
@@ -177,12 +177,12 @@ const HowTo = (() => {
       : open && open.classList.contains("single") ? `<p class="small muted rail-chain">${stageLine}</p>` : "";
     // Opened for another stage's work (Calibrate's cameras, at a field), this tool's own order says nothing.
     const away = !!(open && ord.stage && open.dataset.stage !== ord.stage.stage);
-    // "Connect comes first: 1 step needs a fix": its unit (Connect's are Day's steps) and whether it is a fix.
+    // "Get connected comes first: 1 step needs a fix": its unit (its are Day's steps) and whether it is a fix.
     const E = ord.earlier || {}, unit = (E.unit || "job") + (E.count === 1 ? "" : "s");
     const owes = E.fix ? (E.count === 1 ? "needs a fix" : "need a fix") : "to do";
     const earlier = ord.earlier && !away && !practice ? `<div class="callout warn small"><b>${esc(NAME[E.tab])}</b> comes first: ${E.count} ${unit} ${owes}.
       <button class="btn small" data-go-tab="${esc(ord.earlier.tab)}" data-tip="howto.earlier">Start there →</button></div>` : "";
-    // A job this tool holds for a later stage (Connect's PathPlanner and batteries: Field) is listed
+    // A job this tool holds for a later stage (Get connected's PathPlanner and batteries: Field) is listed
     // apart, under that stage's name, and never counted or picked as Next here.
     const railJob = j => {
       const isNext = p.next && j.id === p.next.id, away = !inTool(j) && j.go;

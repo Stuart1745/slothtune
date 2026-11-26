@@ -125,7 +125,7 @@
         <div class="small" id="mi-now"></div>
         <div id="mi-assumed" class="callout warn" hidden></div>
         ${HowTo.steps({ steps: ["Type the robot's inspection weight (no bumpers, no battery), the average of its bumper sets and of a battery with its leads, then <b>Save the weight</b>. The tool adds them up.",
-          "Measure the feedforward on the floor first (Guide step 10, <b>Measure the feedforward</b>): this compares against it.",
+          "Measure the feedforward on the floor first (Tuning, step 4 of 6 on Day: <b>Drive feedforward</b>, in the Guide): this compares against it.",
           "Robot on the floor, at least 3 ft clear all round. Press <b>Spin and measure</b> and hold the deadman for about 20 seconds while it spins each way, slowly, then briskly."],
           good: "a fit the tool calls plausible (it accepts 5,000 to 51,000 lb·in²; a robot like ours lands near 20,000). It saves the number for PathPlanner." })}
         <div class="row"><button class="btn primary" id="mi-run" data-needs-library data-tip="cal.moi-run">Spin and measure</button></div>

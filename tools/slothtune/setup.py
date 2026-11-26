@@ -270,7 +270,7 @@ def _later_stage(j, stage):
 def config(ctx):
     p = ctx.get("project")
     if not p:
-        return _plan("Connect", "What the robot's files say.", [],
+        return _plan("Get connected", "What the robot's files say.", [],
                      [_job("project", "Pick the robot", "todo", "Pick the robot project at the top of the page.")], None)
     lint = ctx.get("lint") or []
     own = [f for f in lint if not str(f.get("id", "")).startswith("pathplanner")]
@@ -561,7 +561,7 @@ def bringup(ctx):
                  "A robot just handed over by the mechanical and electrical teams, checked against its design file "
                  "before it is tuned: the code, the robot off, the first power-on, then one motor at a time.",
                  ["The design file (CAN IDs, ports, the ReCalc/AMBcalc designs)", "A multimeter", "Blocks under the frame",
-                  "The mechanical and electrical leads"], jobs, {"tab": "config", "label": "Next: Connect"})
+                  "The mechanical and electrical leads"], jobs, {"tab": "config", "label": "Next: Get connected"})
 
 
 TOOLS = {"bringup": bringup, "calibrate": calibrate, "config": config, "motors": motors, "wiring": wiring,

@@ -168,8 +168,9 @@ class ThePagesReadTheOneRecord(unittest.TestCase):
         self.assertIn('prefers-reduced-motion: reduce', howto)
 
     def test_connect_opens_a_screen_called_connect(self):
+        # Decision 154: the stage (and its screen) is "Get connected"; the header's button is Connect.
         self.assertEqual(stages.TOOLS["connect"][0][0], stages.SHORT["connect"])
-        self.assertRegex(read("howto.js"), re.escape('config: "Connect"'))
+        self.assertRegex(read("howto.js"), re.escape('config: "Get connected"'))
 
 
 if __name__ == "__main__":

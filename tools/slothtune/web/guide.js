@@ -35,7 +35,7 @@ const Guide = (() => {
     { id: "connect", env: null, learn: ["control_loop", "gear_ratio", "current_limit"], title: "Connect and check the configuration", where: "Laptop, robot on",
       why: "Most swerve problems are a wrong number in a JSON file. The tool reads every file, does the physics, and lists what does not add up - before anything moves.",
       need: ["The laptop on the robot's network (or the simulator running)"],
-      get todo() { const p = ($("#project") || {}).value; return [`Pick this robot's code in the first menu at the top${p ? ` (now: ${p})` : ""}.`, "Press Connect.", "Read every red and yellow item on the Connect screen (1 Connect on the top bar). Fix the red swerve ones before going on; auto (PathPlanner) problems don't block swerve tuning."]; },
+      get todo() { const p = ($("#project") || {}).value; return [`Pick this robot's code in the first menu at the top${p ? ` (now: ${p})` : ""}.`, "Press Connect.", "Read every red and yellow item on the Get connected screen (1 Get connected on the top bar). Fix the red swerve ones before going on; auto (PathPlanner) problems don't block swerve tuning."]; },
       // What it sees NOW, never "Done": Day counts the Connect stage's six steps in the robot's one
       // record (decision 146), and a live connection is not those steps checked (decision 152).
       status: () => !App.connected() ? "todo" : swerveLint().some(f => f.level === "error") ? "attention" : "connected",
@@ -45,8 +45,8 @@ const Guide = (() => {
         const n = (k, word) => `<b>${k}</b> ${word}${k === 1 ? "" : "s"}`;
         const c = dayCounts.connect;
         return `<p>${App.connected() ? "Connected." : "Not connected."} The swerve configuration has ${n(e, "error")} and ${n(w, "warning")}${auto > 0 ? `, plus ${auto} auto (PathPlanner) item${auto === 1 ? "" : "s"} for whoever writes the autos` : ""}.</p>
-          ${c ? `<p class="small g-day-count">Day counts this stage: <b>Connect, ${c.done} of ${c.of} steps done</b>. Connecting here is not those steps checked.</p>` : ""}
-          <div class="row"><button class="btn primary" data-go="config" data-tip="guide.config">Open the Connect screen</button>
+          ${c ? `<p class="small g-day-count">Day counts this stage: <b>${esc(c.short)}, ${c.done} of ${c.of} steps done</b>. Connecting here is not those steps checked.</p>` : ""}
+          <div class="row"><button class="btn primary" data-go="config" data-tip="guide.config">Open Get connected</button>
             <button class="btn" data-go="day" data-tip="guide.day">Open Day</button></div>`;
       } },
 
@@ -67,7 +67,7 @@ const Guide = (() => {
              "Press Record the gyro (20 s). Robot on the floor: turn the whole robot counter-clockwise, seen from above, about a quarter turn, by hand. Its heading must go up: counter-clockwise is positive.",
              "Every row must say AGREES, and 'motor per module' must be 1.00 ± 0.03."],
       status: () => progress.hand === "pass" ? "done" : progress.hand === "fail" ? "attention" : "todo",
-      body: () => `<div class="row"><button class="btn primary" id="g-hw" data-needs-library data-tip="guide.hw">Record wheels</button><button class="btn primary" id="g-hs" data-needs-library data-tip="guide.hs">Record steering</button><button class="btn primary" id="g-hg" data-needs-library data-tip="guide.hg">Record the gyro</button></div>
+      body: () => `<div class="row"><button class="btn primary" id="g-hw" data-needs-library data-robot data-tip="guide.hw">Record wheels</button><button class="btn primary" id="g-hs" data-needs-library data-robot data-tip="guide.hs">Record steering</button><button class="btn primary" id="g-hg" data-needs-library data-robot data-tip="guide.hg">Record the gyro</button>${offline()}</div>
         <div id="g-hand" class="verdicts">${handView}</div>`,
       mount: box => {
         const go = async (kind) => {
@@ -126,7 +126,7 @@ const Guide = (() => {
              "Press Capture offsets and keep the wheels still for 4 seconds.",
              "Review the change, Write files, redeploy, then press Verify: every module must read within 2° of zero."],
       status: () => progress.offsets === "verified" ? "done" : progress.offsets === "written" ? "attention" : "todo",
-      body: () => `<div class="row"><button class="btn primary" id="g-off" data-needs-library data-tip="guide.off">Capture offsets</button><button class="btn" id="g-ver" data-tip="guide.ver">Verify after redeploy</button></div><div id="g-offres">${shown.offsets || ""}</div>`,
+      body: () => `<div class="row"><button class="btn primary" id="g-off" data-needs-library data-robot data-tip="guide.off">Capture offsets</button><button class="btn" id="g-ver" data-robot data-tip="guide.ver">Verify after redeploy</button>${offline()}</div><div id="g-offres">${shown.offsets || ""}</div>`,
       mount: box => {
         $("#g-off", box).onclick = async () => {
           try {
@@ -267,12 +267,16 @@ const Guide = (() => {
       mount: box => { $("#g-commit", box).onclick = async () => { if (await mark({ commit: progress.commit === "done" ? "" : "done" })) paint(); }; } },
   ];
 
-  // "connected": step 1's live state, said as what it is. Only Day's record says a stage is done.
+  // "connected": the first step's live state, said as what it is. Only Day's record says a stage is done.
   const STATE_WORD = { done: "✓ Done", attention: "Needs a look", locked: "Locked", optional: "Optional", connected: "Connected now" };
-  // Where the robot is for each step: the rail's group headings.
-  // Each step's stage, as the top bar has them (stages.py writes each stage's Guide steps there).
+  // Each step's stage, as the top bar has them (stages.py writes each stage's Guide steps there): the
+  // rail's groups until Day's list (/api/day) answers with the same, counted.
   const STAGE = {};
-  $$(".tabs .stage").forEach(s => (s.dataset.guide || "").split(" ").filter(Boolean).forEach(id => { STAGE[id] = s.dataset.label; }));
+  $$(".tabs .stage").forEach(s => (s.dataset.guide || "").split(" ").filter(Boolean).forEach(id => {
+    STAGE[id] = { id: s.dataset.stage, n: s.dataset.n, short: s.dataset.short };
+  }));
+  // A robot action needs a robot: off while nothing is connected, and the reason sits beside it.
+  const offline = () => `<span class="small muted g-offline" id="g-offline"${App.connected() ? " hidden" : ""}>Connect first (Connect, at the top of the page).</span>`;
   const SAFETY = {
     FIELD: "the robot moves. Bumpers on before it goes on the floor. Clear the space, set On the floor with real measurements, and give the deadman to someone watching the robot. Disable it before anyone walks up to it; enable only when everyone is clear.",
     BLOCKS: "the wheels spin while the deadman is held, starting with a short kick that checks they are off the floor. All four must be clear of the floor, and hands, hair and cables clear of every wheel. Disable before anyone touches a wheel.",
@@ -311,6 +315,23 @@ const Guide = (() => {
     STEPS.forEach(s => { const g = dayGuide[s.id]; if (g && g.title) Object.assign(s, { title: g.title }); });
   }
   const covers = id => ((dayGuide || {})[id] || {}).covers || [];
+  // Where a step is on Day (decision 154): the Guide is a view of Day's list, so a step says its stage
+  // and its number there in Day's words, "Bring-up, step 3 of 9", and its group heading is Day's
+  // count. A step Day doesn't list (measuring the robot, profiles, saving) says so.
+  function onDay(s) {
+    const g = (dayGuide || {})[s.id];
+    if (!g) return { num: "", text: "" };
+    const ns = (g.covers || []).map(c => c.n);
+    const num = !ns.length ? "" : ns.length === 1 ? String(ns[0]) : `${ns[0]}–${ns[ns.length - 1]}`;
+    const text = ns.length ? `${g.short}, step${ns.length > 1 ? "s" : ""} ${num} of ${g.of}`
+      : s.id === "connect" ? `the whole ${g.short} stage, ${g.of} steps` : "";
+    return { num, text, short: g.short };
+  }
+  // A step's stage, from Day's list once it has answered: {id, n, short, done, of}.
+  function stageOfStep(id) {
+    const g = (dayGuide || {})[id], k = g ? g.stage : (STAGE[id] || {}).id;
+    return dayCounts[k] || STAGE[id] || { id: k, n: "", short: "" };
+  }
   // A step that is some of Day's steps: their state in the one record (/api/progress "states"), the
   // same Day shows. Every one done is done; one failed, or waiting for a person, needs a look.
   const DONE = ["pass", "warn", "skip"];
@@ -358,6 +379,15 @@ const Guide = (() => {
   function paintWhere() {
     const box = $("#g-where-row", root), step = STEPS.find(s => s.id === active);
     if (!box || !step) return;
+    const off = !App.connected();
+    $$("[data-robot]", root).forEach(b => {
+      if (b.disabled !== off) b.disabled = off;
+      // The reason joins whatever else describes it (Explain's line), and leaves with the cause.
+      const ids = (b.getAttribute("aria-describedby") || "").split(/\s+/).filter(x => x && x !== "g-offline");
+      if (off) ids.push("g-offline");
+      if (ids.length) setAttr(b, "aria-describedby", ids.join(" ")); else b.removeAttribute("aria-describedby");
+    });
+    setHidden($("#g-offline", root), !off);
     const html = whereRow(step);
     if (html === lastWhere) return;
     lastWhere = html;
@@ -377,33 +407,37 @@ const Guide = (() => {
     const idx = Math.max(0, STEPS.findIndex(s => s.id === active));
     const step = STEPS[idx];
     const st = step.status(), next = STEPS[idx + 1];
-    // The steps in a rail, grouped by stage: one line each, the open one says more.
+    // The steps in a rail, grouped by Day's stages with Day's counts: one line each, numbered as Day
+    // numbers them in their stage (no numbering of the Guide's own), the open one says more.
     let place = null;
-    const rail = STEPS.map((s, i) => {
-      const ss = s.status(), p = STAGE[s.id] || "";
-      const head = p !== place ? `${place === null ? "" : "</ol>"}<h3 class="rail-group">${p}</h3><ol class="rail">` : "";
-      place = p;
-      return head + `<li><button class="rail-item ${s.id === step.id ? "on" : ""} ${ss}" data-s="${s.id}" data-tip="guide.step.${s.id}" data-quiet ${s.id === step.id ? `aria-current="step"` : ""}>
-        <span class="n" aria-hidden="true">${i + 1}</span>
-        <span class="t"><span class="tt">${esc(s.title)}</span>${STATE_WORD[ss] ? ` <span class="st">· ${STATE_WORD[ss]}</span>` : ""}<span class="d">${esc(s.where)}</span></span></button></li>`;
+    const rail = STEPS.map(s => {
+      const ss = s.status(), st = stageOfStep(s.id), d = onDay(s);
+      const count = st.of != null && st.done != null ? ` <span class="rail-count">· ${st.done} of ${st.of} done</span>` : "";
+      const head = st.id !== place ? `${place === null ? "" : "</ol>"}<h3 class="rail-group">${st.n ? `${st.n}. ` : ""}${esc(st.short || "")}${count}</h3><ol class="rail">` : "";
+      place = st.id;
+      return head + `<li><button class="rail-item ${s.id === step.id ? "on" : ""} ${ss}${d.num ? "" : " extra"}" data-s="${s.id}" data-tip="guide.step.${s.id}" data-quiet ${s.id === step.id ? `aria-current="step"` : ""}>
+        <span class="n${d.num.length > 2 ? " wide" : ""}" aria-hidden="true">${d.num}</span>
+        <span class="t"><span class="tt">${esc(s.title)}</span>${STATE_WORD[ss] ? ` <span class="st">· ${STATE_WORD[ss]}</span>` : ""}<span class="sr">${d.text ? `. On Day: ${esc(d.text)}` : ". Not one of Day's steps"}</span><span class="d">${esc(s.where)}</span></span></button></li>`;
     }).join("") + "</ol>";
+    const here = onDay(step), nextDay = next ? onDay(next) : null;
     root.innerHTML = `<div class="jobs">
-      <nav class="panel rail-panel" aria-label="Guide steps">
+      <nav class="panel rail-panel g-rail" aria-label="Guide steps">
         <div class="rail-head"><h2 data-tip="guide.rail">The path to a tight swerve</h2></div>
         <div class="row"><button class="btn small" id="g-parts" data-tip="guide.parts">Already set up? Redo one part</button></div>
         ${rail}</nav>
       <div class="panel" id="gbody">
         <div class="g-cols"><div>
-          <h2 tabindex="-1">${idx + 1}. ${esc(step.title)}</h2>
+          <h2 tabindex="-1">${esc(step.title)}</h2>
+          <p class="small muted g-on-day">${here.text ? `On Day: <b>${esc(here.text)}</b>` : `Not one of Day's steps: the Guide's own, in ${esc(stageOfStep(step.id).short || "")}.`}</p>
           ${covers(step.id).length > 1 ? `<p class="small muted g-covers">Day's steps: ${covers(step.id).map(c => esc(c.title)).join(" · ")}</p>` : ""}
           <div id="g-where-row"></div>
           ${SAFETY_STEP[step.id] || SAFETY[step.env] ? `<div class="callout safety"><b>Safety:</b> ${SAFETY_STEP[step.id] || SAFETY[step.env]} Esc or ABORT stops everything.</div>` : ""}
           <div><b>Do this</b><ol class="do">${step.todo.map(t => `<li>${Learn.link(t, 2)}</li>`).join("")}</ol></div>
           ${step.run || step.tune ? `<div class="row">
-            ${step.run ? `<button class="btn primary" id="g-run" data-needs-library data-tip="guide.run">${esc(step.run.label)}</button>` : ""}
+            ${step.run ? `<button class="btn primary" id="g-run" data-needs-library data-robot data-tip="guide.run">${esc(step.run.label)}</button>${offline()}` : ""}
             ${step.tune ? `<button class="btn primary" id="g-tune" data-tip="guide.tune">Open the tuner</button>` : ""}
           </div>` : ""}
-          ${(st === "done" || st === "optional" || st === "connected") && next ? `<div class="row"><button class="btn primary" data-step="${next.id}" data-tip="guide.next">Next: ${idx + 2}. ${esc(next.title)} →</button></div>` : ""}
+          ${(st === "done" || st === "optional" || st === "connected") && next ? `<div class="row"><button class="btn primary" data-step="${next.id}" data-tip="guide.next">Next: ${esc(next.title)} →</button>${nextDay.text ? `<span class="small muted">${esc(nextDay.text)}</span>` : ""}</div>` : ""}
         </div><div>
           <div><b>You need</b><ul style="margin:4px 0 0;padding-left:18px">${step.need.map(n => `<li>${Learn.link(n, 2)}</li>`).join("")}</ul></div>
           <div id="g-extra">${step.body ? step.body() : ""}</div>
@@ -414,6 +448,8 @@ const Guide = (() => {
       </div></div>`;
     lastWhere = null;
     paintWhere();
+    // The top bar opens the stage of the step on screen, so the bar, the rail and Day agree.
+    if (root.classList.contains("on")) markBar("guide");
     $$("[data-s]", root).forEach(b => b.onclick = () => go(b.dataset.s));
     const on = $(".rail-item.on", root);
     if (on) on.scrollIntoView({ block: "nearest" });
@@ -468,5 +504,11 @@ const Guide = (() => {
   App.on("state", () => { if (root.classList.contains("on")) paintWhere(); });
   App.on("live", () => { if (root.classList.contains("on")) paintWhere(); });
 
-  return { refresh, firstOrderDone, go, active: () => active };
+  /** A step's own words, for Day's how-to: why it matters. */
+  function info(id) {
+    const s = STEPS.find(x => x.id === id);
+    return s ? { why: s.why, title: s.title } : null;
+  }
+
+  return { refresh, firstOrderDone, go, info, active: () => active };
 })();
