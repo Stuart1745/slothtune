@@ -116,13 +116,13 @@ const Tune = (() => {
           <div class="gains" id="gains" data-tip-side></div>
           <div id="podcmp" class="small"></div>
           <div class="row">
-            <button class="btn" id="apply" data-tip="tune.apply">Apply live</button>
-            <button class="btn" id="revert" data-tip="tune.revert">Revert</button>
+            <button class="btn" id="apply" data-tip="tune.apply" data-test-lock>Apply live</button>
+            <button class="btn" id="revert" data-tip="tune.revert" data-test-lock>Revert</button>
             <button class="btn" id="save" data-tip="tune.save">Save…</button>
           </div>
           <div id="needs"></div>
-          <div class="row"><button class="btn primary" id="run" aria-describedby="needs" data-tip="tune.run">Run</button>
-            <button class="btn" id="auto" data-tip="tune.auto" hidden>Auto-tune…</button></div>
+          <div class="row"><button class="btn primary" id="run" aria-describedby="needs" data-tip="tune.run" data-test-lock>Run</button>
+            <button class="btn" id="auto" data-tip="tune.auto" data-test-lock hidden>Auto-tune…</button></div>
         </div>
         <details class="panel" id="history-panel" open>
           <summary><h2 class="h-sub" data-tip="tune.history">Earlier runs</h2></summary>
@@ -140,7 +140,7 @@ const Tune = (() => {
           </div>
           <div id="practice-flag" class="practice-flag" hidden>Practice pod: a model of a MAXSwerve module, not your robot.</div>
           <div id="empty-run" class="callout"><b>Start here.</b> No run yet. The practice pod is a model of one MAXSwerve module: nothing moves, so it's the place to learn what each gain does before touching the robot.
-            <div class="row" style="margin-top:8px"><button class="btn primary" id="try-practice" data-tip="tune.try-practice">Try the practice pod</button></div></div>
+            <div class="row" style="margin-top:8px"><button class="btn primary" id="try-practice" data-tip="tune.try-practice" data-test-lock>Try the practice pod</button></div></div>
           <div id="run-view" class="stack" hidden>
             <div class="plotwrap"><canvas class="plot" id="plot" role="img" aria-label="The setpoint and what the mechanism did" aria-describedby="story"></canvas></div>
             <div class="steps" id="steps" role="group" aria-label="Zoom to a step"></div>
@@ -346,6 +346,12 @@ const Tune = (() => {
   }
 
   // ---------------------------------------------------------------- run
+  // A run on the robot moves something: its button says what (decision 154), in the motion style.
+  function runWords() {
+    return { steer: stage === "pod" ? `Run: steers ${PODS[pod].toLowerCase()}` : "Run: steers every wheel",
+      drive: "Run: spins every wheel", ff: "Run: spins every wheel", slip: "Run: pushes into the wall",
+      spin: "Run: spins the robot", straight: "Run: drives the robot" }[loop] || "Run on the robot";
+  }
   // What stands between the student and a run: a blocker disables Run and says how to clear it;
   // an instruction is what to do while it runs.
   function needs() {
@@ -741,7 +747,7 @@ const Tune = (() => {
       ${T.length ? `<p class="small">${T.filter(t => t.met).length} of ${T.length} goals met${rep.score != null ? ` · score ${rep.score}` : ""}.</p>` : ""}
       ${next && next.action.type !== "stop" ? `<div class="row"><button class="btn primary" data-i="${nextIdx}" data-tip="tune.next" data-quiet ${target !== "practice" && next.action.type === "gains" ? "data-needs-library" : ""}>Try this</button>
         <span><b>${esc(next.title)}</b> <span class="small muted">${esc(describeAction(next.action))}${where}</span></span></div>` : ""}
-      ${byYou ? `<div class="row"><button class="btn primary" id="run-again" data-tip="tune.again">Run again</button></div>` : ""}
+      ${byYou ? `<div class="row"><button class="btn ${target !== "practice" ? "moves" : "primary"}" id="run-again" data-tip="tune.again" data-test-lock>${target !== "practice" ? esc(runWords().replace("Run:", "Run again:")) : "Run again"}</button></div>` : ""}
       ${whatChanged()}`;
     card.hidden = false;
     // The banner already says "practice pod", so its finding would only repeat it.
@@ -879,7 +885,10 @@ const Tune = (() => {
     $("#run", root).disabled = why.block;
     // The auto-tuner: every pod at once, so only in the Each pod stage, for steering and drive speed.
     $("#auto", root).hidden = !(stage === "pod" && (loop === "steer" || loop === "drive"));
-    $("#run", root).textContent = target === "practice" ? "Run on the practice pod" : "Run on the robot";
+    const runB = $("#run", root), runText = target === "practice" ? "Run on the practice pod" : runWords();
+    const runClass = "btn " + (target === "practice" ? "primary" : "moves");
+    if (runB.textContent !== runText) runB.textContent = runText;
+    if (runB.className !== runClass) runB.className = runClass;
     $("#apply", root).textContent = target === "practice" ? "Use these" : "Apply live";
     // On the practice pod nothing reaches the robot: these work on a read-only link too.
     App.needsLibrary($("#run", root), target !== "practice");

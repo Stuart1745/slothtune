@@ -48,7 +48,7 @@ const AutoTuneUI = (() => {
       </ol>
       <div class="row" style="justify-content:flex-end">
         <button class="btn" id="at-cancel" data-tip="autotune.cancel">Cancel</button>
-        <button class="btn primary" id="at-start" data-tip="autotune.start" ${o.target !== "practice" ? "data-needs-library" : ""} ${robot ? "disabled" : ""}>Start</button></div>`, root => {
+        <button class="btn ${o.target !== "practice" ? "moves" : "primary"}" id="at-start" data-tip="autotune.start" ${o.target !== "practice" ? "data-needs-library" : ""} ${robot ? "disabled" : ""}>${o.target !== "practice" ? `Start: ${o.loop === "steer" ? "steers" : "spins"} every wheel` : "Start"}</button></div>`, root => {
       const boxes = $$("[data-at-check]", root);
       const ready = () => { $("#at-start", root).disabled = !!blocker || !boxes.every(b => b.checked); };
       boxes.forEach(b => b.onchange = ready);
@@ -108,7 +108,7 @@ const AutoTuneUI = (() => {
       ${reasons(r.pods)}
       ${(r.notes || []).length ? `<div class="callout info small">${r.notes.map(esc).join("<br>")}</div>` : ""}
       <div class="row">
-        ${r.state === "paused" ? `<button class="btn primary" id="at-continue" data-tip="autotune.continue" ${r.target !== "practice" ? "data-needs-library" : ""}>Continue</button>` : ""}
+        ${r.state === "paused" ? `<button class="btn ${r.target !== "practice" ? "moves" : "primary"}" id="at-continue" data-tip="autotune.continue" ${r.target !== "practice" ? "data-needs-library" : ""}>${r.target !== "practice" ? `Continue: ${r.loop === "steer" ? "steers" : "spins"} every wheel` : "Continue"}</button>` : ""}
         ${active ? `<button class="btn" id="at-stop" data-tip="autotune.stop">Stop</button>` : ""}
         ${!active && r.target !== "practice" && Object.keys(r.best_gains || {}).length ? `<button class="btn primary" id="at-save" data-tip="autotune.save">Save these gains…</button>` : ""}
         ${!active ? `<button class="btn" id="at-close" data-tip="autotune.close">Close</button>` : ""}</div>`;

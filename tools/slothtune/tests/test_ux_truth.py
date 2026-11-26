@@ -156,7 +156,8 @@ class APersonsAbortIsAStop(unittest.TestCase):
     def test_tune_offers_the_run_again_and_drops_the_dangling_pointer(self):
         t = read("tune.js")
         self.assertIn('i === nextIdx && next.action.type !== "stop" ? `<span class="small muted">· the next step, above</span>`', t)
-        self.assertIn('id="run-again" data-tip="tune.again">Run again</button>', t)
+        # Decision 154: on the robot it is a motion button that says what moves.
+        self.assertIn('id="run-again" data-tip="tune.again" data-test-lock>${target !== "practice" ? esc(runWords().replace("Run:", "Run again:")) : "Run again"}</button>', t)
         self.assertIn('const levelWord = f => f.action && f.action.type === "stop" && f.action.by === "person" ? "stopped" : f.level;', t)
         self.assertIn('"tune.again"', read("tips.js"))
 

@@ -87,7 +87,7 @@ const Wiring = (() => {
         <div class="row" style="justify-content:space-between;flex-wrap:wrap">
           <h3 data-tip="wiring.find">Find the PDH ports</h3>
           <div class="row" style="flex-wrap:wrap">
-            <button class="btn" id="wf-pulse" data-needs-library data-tip="wiring.pulse">Swerve motors: pulse on blocks</button>
+            <button class="btn moves" id="wf-pulse" data-needs-library data-tip="wiring.pulse">Swerve motors: pulse on blocks</button>
             <button class="btn" id="wf-log" data-tip="wiring.fromlog">Every motor: from a practice log</button>
             <button class="btn" id="wf-practice" data-tip="wiring.practice">Practice</button>
           </div>

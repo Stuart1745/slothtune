@@ -718,9 +718,16 @@ def api_deadman(body):
     return {"ok": True}
 
 
+# Decision 154: no gains change while a test runs (a nervous second click sent them mid-test). The
+# page shows those controls off too; this is the same rule for anything else that asks.
+TEST_RUNNING = "A test is running: change gains after it ends, or ABORT it."
+
+
 def api_gains(body):
     if not S.link:
         return {"ok": False, "error": "Not connected."}
+    if S.test_state.get("running"):
+        return {"ok": False, "error": TEST_RUNNING}
     values = {k: float(v) for k, v in (body.get("values") or {}).items()}
     status, gains = S.link.set_gains(values, reason=str(body.get("reason") or "from the GUI")[:200])
     return {"ok": "REFUSED" not in status, "status": status, "gains": gains}
@@ -1416,6 +1423,8 @@ def api_motors_clear_sticky(_body):
 def api_systems_gains(body):
     if not (S.link and S.link.is_connected()):
         return {"ok": False, "error": "Connect to the robot first."}
+    if S.test_state.get("running"):
+        return {"ok": False, "error": TEST_RUNNING}
     values = {k: float(v) for k, v in ((body or {}).get("values") or {}).items()}
     status = S.link.set_system_gains(values)
     return {"ok": "REFUSED" not in status and "No answer" not in status, "status": status}

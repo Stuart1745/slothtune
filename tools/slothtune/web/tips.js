@@ -295,7 +295,7 @@ const TIPS = {
   "inst.close": ["Closes this. A zip being made carries on.", "Open Installers again to see how it is going.", null],
   "inst.why": ["Why this library isn't its publisher's newest.",
     "A rewrite under the same name, or a newer year's version, would stop the robot code building: the zip carries the version the robots use.", null],
-  "header.explain": ["Shows a short line under each control saying what it does.",
+  "header.explain": ["Says what the control you point at, or Tab to, does, on one line at the foot of the screen.",
     "Turn it off once you know the tool. Hovering or focusing anything still shows its card.", null],
   "header.abort": ["Stops any running test right now. Esc does the same.",
     "Use it the moment anything looks wrong: stopping is always safe.", null],

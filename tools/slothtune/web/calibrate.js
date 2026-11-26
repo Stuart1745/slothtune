@@ -128,7 +128,7 @@
           "Measure the feedforward on the floor first (Guide step 10, <b>Measure the feedforward</b>): this compares against it.",
           "Robot on the floor, at least 3 ft clear all round. Press <b>Spin and measure</b> and hold the deadman for about 20 seconds while it spins each way, slowly, then briskly."],
           good: "a fit the tool calls plausible (it accepts 5,000 to 51,000 lb·in²; a robot like ours lands near 20,000). It saves the number for PathPlanner." })}
-        <div class="row"><button class="btn primary" id="mi-run" data-needs-library data-tip="cal.moi-run">Spin and measure</button></div>
+        <div class="row"><button class="btn moves" id="mi-run" data-needs-library data-tip="cal.moi-run">Spin and measure</button></div>
         <div id="mi-out"></div>
         ${HowTo.nextLine("moi")}
       </div>
@@ -238,7 +238,7 @@
             <span class="small muted" id="nf-light-msg"></span></div>
           <div id="nf-light-out"></div></div>
         <div class="nf-part"><h3 data-tip="cal.nf-tags">2. Tags</h3>
-          <div class="row" style="flex-wrap:wrap"><button class="btn primary" id="nf-sweep" data-needs-library data-tip="cal.nf-sweep">Sweep here</button>
+          <div class="row" style="flex-wrap:wrap"><button class="btn moves" id="nf-sweep" data-needs-library data-tip="cal.nf-sweep">Sweep here: spins the robot</button>
             <button class="btn" id="nf-solve" data-tip="cal.fs-solve">Work out where the tags are</button>
             <button class="btn" id="nf-reset" data-tip="cal.nf-reset">Start over</button>
             <span class="small muted" id="nf-msg"></span></div>
@@ -256,7 +256,7 @@
           good: "within 1 in for every 10 ft driven (a 20 ft maneuver: 2 in), facing within 0.5°. Run a maneuver and its mirror: an error that changes sides with the turn is a turn error that depends on direction." })}
         <div class="row" style="flex-wrap:wrap">
           <label class="small" data-tip="cal.ac-pick">Maneuver <select id="ac-pick" style="max-width:30em"></select></label>
-          <button class="btn primary" id="ac-run" data-needs-library data-tip="cal.ac-run">Run it</button>
+          <button class="btn moves" id="ac-run" data-needs-library data-tip="cal.ac-run">Run it: drives the robot</button>
           <span class="small muted" id="ac-info"></span>
         </div>
         <div class="row" style="flex-wrap:wrap">
@@ -848,7 +848,7 @@
         ${row("Plan", m.expected_x_m, m.expected_y_m, m.expected_deg, null)}
         ${row("Odometry", m.odometry_x_m, m.odometry_y_m, m.odometry_deg, m.odometry_residual_m)}${truth}</tbody></table></div>` : ""}
       ${findings((r.findings || []).filter(f => f.learn !== "battery"))}
-      ${mirror ? `<div class="row"><button class="btn small" id="ac-mirror" data-needs-library data-tip="cal.ac-mirror">Run its mirror: ${esc(mirror.name)}</button></div>` : ""}`;
+      ${mirror ? `<div class="row"><button class="btn small moves" id="ac-mirror" data-needs-library data-tip="cal.ac-mirror">Drive its mirror: ${esc(mirror.name)}</button></div>` : ""}`;
     const b = $("#ac-mirror", out);
     if (b) b.onclick = () => { $("#ac-pick", root).value = String(mirror.id); paintPick(); $("#ac-run", root).click(); };
   }

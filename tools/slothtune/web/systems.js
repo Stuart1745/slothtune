@@ -336,8 +336,8 @@ const Systems = (() => {
       <div class="row" style="justify-content:space-between"><h3 data-tip="sys.test">${positional(s) ? "4" : "3"}. Test it</h3>
         <div class="row"><div class="seg" id="sys-speed" role="group" aria-label="Test speed">${["half", "full"].map(k =>
           `<button data-speed="${k}" class="${speed === k ? "on" : ""}" aria-pressed="${speed === k}" data-tip="sys.speed-${k}">${k === "half" ? "Half speed" : "Full speed"}</button>`).join("")}</div>
-        <button class="btn" id="sys-autotune" data-tip="sys.autotune" ${p.ok && Object.keys(s.gains || {}).length ? "" : "disabled"}>Auto-tune…</button>
-        <button class="btn primary" id="sys-run" data-needs-library data-tip="sys.run" ${p.ok && App.connected() && where ? "" : "disabled"}>Run</button></div></div>
+        <button class="btn" id="sys-autotune" data-tip="sys.autotune" data-test-lock ${p.ok && Object.keys(s.gains || {}).length ? "" : "disabled"}>Auto-tune…</button>
+        <button class="btn moves" id="sys-run" data-needs-library data-tip="sys.run" ${p.ok && App.connected() && where ? "" : "disabled"}>Run: moves ${esc(s.name)}</button></div></div>
       <div id="sys-at" class="small" hidden></div>
       <p class="small sys-live-note" id="sys-live-note" data-tip="sys.live"></p>
       <div class="plotwrap"><canvas class="plot short" id="sys-plot" role="img" aria-label="The setpoint and where the mechanism is"></canvas></div>
@@ -555,7 +555,7 @@ const Systems = (() => {
       <div class="row" style="justify-content:flex-end">
         <button class="btn" id="sat-cancel" data-tip="autotune.cancel">Cancel</button>
         <button class="btn" id="sat-practice" data-tip="sys.at-practice">Try on a made-up ${positional(s) ? "elevator" : "flywheel"}</button>
-        <button class="btn primary" id="sat-start" data-needs-library data-tip="sys.at-start" disabled>Start</button></div>`, m => {
+        <button class="btn moves" id="sat-start" data-needs-library data-tip="sys.at-start" disabled>Start: moves ${esc(s.name)}</button></div>`, m => {
       const boxes = $$("[data-sat-check]", m);
       const ready = () => { $("#sat-start", m).disabled = !robot || !boxes.every(b => b.checked); };
       boxes.forEach(b => b.onchange = ready);
@@ -606,7 +606,7 @@ const Systems = (() => {
     el.innerHTML = `<p><b data-tip="sys.autotune">Auto-tune ${esc(r.system)}</b>${r.target === "practice" ? " (made-up mechanism)" : ""}
         · ${method} · ${STATE_WORD[r.state] || esc(r.state)}: <span class="${r.state === "paused" ? "warn-ink" : ""}">${say}</span></p>
       <span class="row">
-        ${r.state === "paused" ? `<button class="btn small primary" id="sat-continue" ${r.target !== "practice" ? "data-needs-library" : ""} data-tip="sys.at-continue">Continue</button>` : ""}
+        ${r.state === "paused" ? `<button class="btn small ${r.target !== "practice" ? "moves" : "primary"}" id="sat-continue" ${r.target !== "practice" ? "data-needs-library" : ""} data-tip="sys.at-continue">${r.target !== "practice" ? `Continue: moves ${esc(r.system)}` : "Continue"}</button>` : ""}
         ${live ? `<button class="btn small" id="sat-stop" data-tip="sys.at-stop">Stop</button>` : ""}
         ${!live && changed.length && r.target !== "practice" ? `<button class="btn small primary" id="sat-save" data-tip="sys.at-save">Save gains…</button>` : ""}
         ${!live ? `<button class="btn small" id="sat-close" data-tip="sys.at-close">Close</button>` : ""}</span>`;
@@ -719,10 +719,10 @@ const Systems = (() => {
     paintPieceReport();
   }
 
-  function walk(title, checks, body, start) {
+  function walk(title, checks, body, start, what) {
     App.modal(`<h2>${title}</h2><ul class="checklist">${checks.map((t, k) => `<li><label class="row"><input type="checkbox" data-pc-check="${k}"> <span>${t}</span></label></li>`).join("")}</ul>
       ${body}<div class="row" style="justify-content:flex-end"><button class="btn" id="pc-cancel" data-tip="autotune.cancel">Cancel</button>
-      <button class="btn primary" id="pc-go" data-needs-library data-tip="sys.piece-go" disabled>Start</button></div>`, m => {
+      <button class="btn moves" id="pc-go" data-needs-library data-tip="sys.piece-go" disabled>Start: ${what}</button></div>`, m => {
       const boxes = $$("[data-pc-check]", m);
       // A roller needs its speed: Start waits for it too.
       const ready = () => { const g = $("#pc-goal", m); $("#pc-go", m).disabled = !boxes.every(y => y.checked) || (g && !(Math.abs(+g.value) > 0)); };
@@ -750,7 +750,7 @@ const Systems = (() => {
         const n = Math.max(1, Math.min(10, +$("#pc-n", m).value || 3));
         return { test: "system_piece", args: Object.assign({ sensor: p.index, system: s.index, pieces: n },
           pos ? { vmax: (plan.vmax || 0) * 0.5, amax: (plan.amax || 0) * 0.5 } : { goal: (+$("#pc-goal", m).value || 0) / k }) };
-      });
+      }, `${pos ? "moves" : "spins"} ${esc(s.name)}`);
   }
   const env = () => App.env();
 
@@ -760,7 +760,7 @@ const Systems = (() => {
       "The robot is enabled and someone holds the deadman for the whole run.",
       "Someone pulls the piece out steadily when the banner says, the same way every time (a hand, or a spring scale at a set pull), hands clear of the rollers.",
     ], `<p class="small">It holds at its limit (30 A at most) while the piece seats, then lowers the current every 2.5 s while you pull. When the roller turns, the piece is slipping: it then holds at 1.5 times that current for 10 s, with the pull let go, to see how warm the motor gets. Like the slip test for the drive.</p>`,
-      () => ({ test: "system_hold", args: { hold: h.index } }));
+      () => ({ test: "system_hold", args: { hold: h.index } }), `runs ${esc(h.motor)}`);
   }
 
   async function runPiece(r) {

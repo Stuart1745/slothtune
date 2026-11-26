@@ -19,6 +19,10 @@
   --on-state: #ffffff;
   /* ABORT's own alarm red, white text in both themes (decision 148): 5.62:1, and 4.63:1 on --bg. */
   --abort: #c62828; --on-abort: #ffffff;
+  /* A button that moves a motor (decision 154): hazard yellow, used for nothing else, so it never reads
+     as Next or Connect (--accent) or as ABORT. Ink 10.69:1; its edge is the ink (18.0:1 on --panel,
+     14.9:1 on --bg) because the fill alone is 1.7:1 on white. */
+  --move: #f2c12e; --on-move: #1c1600; --move-edge: #1c1600;
   /* Whose joystick a press is on: the driver's, the tester's or an operator's (4.5:1+ on the panel). */
   --driver: #446ce3; --operator: #c2410c;
   /* AdvantageScope's GraphColors, so a module is the same color here and there. FR is darkened in
@@ -31,7 +35,9 @@
   --top-h: 48px; --bar-h: 40px; --gap: 12px; --rail-w: 380px;
   /* A side column (Motors' live side, Runs' match logs): 420 px at 1920 wide, 369 at 1536. */
   --side-w: clamp(360px, 24vw, 420px);
-  --work-h: calc(100dvh - var(--top-h) - var(--bar-h) - 2 * var(--gap));
+  /* Explain's line at the foot of the screen (decision 154): 0 while Explain is off. */
+  --explain-h: 0px;
+  --work-h: calc(100dvh - var(--top-h) - var(--bar-h) - 2 * var(--gap) - var(--explain-h));
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -47,6 +53,8 @@
     --on-state: #10161c;  /* 7.97-10.67:1 on the dark state fills (white was 1.7-2.3:1) */
     /* ABORT stays a saturated red with white text, not the pastel --bad: 4.98:1 text, 3.20:1 on --panel. */
     --abort: #d32f2f; --on-abort: #ffffff;
+    /* Ink 9.79:1; the fill itself is 8.6:1 on --panel, so it is its own edge. */
+    --move: #e8b923; --on-move: #1c1600; --move-edge: #e8b923;
     --driver: #58a7ff; --operator: #fb923c;
     --s0: #5b93d1; --s1: #e5b31b; --s2: #e0505f; --s3: #b48cc4;
     color-scheme: dark;
@@ -103,8 +111,8 @@ button.chip { cursor: pointer; font: inherit; font-size: 12px; }
 /* A chip that opens something says so. */
 button.chip:not(.learn-chip)::after { content: "\25BE" / ""; margin-left: 2px; }
 .btn { border: 1px solid var(--edge); background: var(--seg); color: var(--ink); border-radius: 6px; padding: 5px 12px; cursor: pointer; }
-.btn:not(.primary):not(.danger):hover:not(:disabled) { background: var(--seg-hover); }
-.btn:not(.primary):not(.danger):active:not(:disabled) { background: var(--seg-on); }
+.btn:not(.primary):not(.danger):not(.moves):hover:not(:disabled) { background: var(--seg-hover); }
+.btn:not(.primary):not(.danger):not(.moves):active:not(:disabled) { background: var(--seg-on); }
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
 /* A primary keeps its fill on hover (the label must stay readable while someone confirms it). */
 .btn.primary:hover:not(:disabled) { box-shadow: inset 0 0 0 2px var(--accent-ink); }
@@ -112,10 +120,20 @@ button.chip:not(.learn-chip)::after { content: "\25BE" / ""; margin-left: 2px; }
    --on-state on --bad: 6.23:1 light, 7.97:1 dark (the state-fill pairs measured above). */
 .btn.danger { background: var(--bad); color: var(--on-state); border-color: var(--bad); font-weight: 600; }
 .btn.danger:hover:not(:disabled) { box-shadow: inset 0 0 0 2px var(--on-state); }
+/* A button that starts a motor (decision 154): its own fill, a turning-arrow mark and words that say
+   what moves ("Run: steers all four wheels"). Only for tests that move a motor (app.js MOVES). */
+.btn.moves { display: inline-flex; align-items: center; gap: 6px; background: var(--move); color: var(--on-move);
+  border-color: var(--move-edge); font-weight: 700; }
+.btn.moves::before { content: ""; flex: none; width: 1.15em; height: 1.15em; background: currentColor;
+  -webkit-mask: var(--move-mark) center / contain no-repeat; mask: var(--move-mark) center / contain no-repeat; }
+.btn.moves:hover:not(:disabled) { box-shadow: inset 0 0 0 2px var(--on-move); }
+:root { --move-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13.6 9.2A5.6 5.6 0 1 1 11.9 4'/%3E%3Cpath d='M12.2 1.2V4.3H9.1'/%3E%3C/svg%3E"); }
 .btn.small { padding: 2px 8px; font-size: 12px; }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 /* Read-only link (robot code without Sloth Tune's library): what needs the library shows off. */
 body.readonly [data-needs-library] { opacity: .45; cursor: not-allowed; }
+/* Off while a test runs (decision 154, app.js paintTestLock): shown off, still focusable, a click refused. */
+[data-test-locked] { opacity: .45; cursor: not-allowed; }
 .abort { background: var(--abort); color: var(--on-abort); border: 0; border-radius: 6px; padding: 7px 18px; font-weight: 800;
   letter-spacing: .06em; cursor: pointer; }
 .btn[aria-pressed="true"] { background: var(--seg-on); border-color: var(--seg-on-edge); color: var(--seg-on-ink); }
@@ -132,7 +150,8 @@ input[type=number] { width: 7.5em; font-family: var(--mono); }
 .banner.waiting { background: var(--warn-bg); }
 .banner-text { flex: 1 1 360px; min-width: 0; font-size: 14px; line-height: 20px; overflow: hidden;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.banner-text b { font-size: 20px; line-height: 28px; font-weight: 800; margin-right: 8px; }
+/* 24 px line + one 20 px line = 44 px: the two lines fit the 48 px header row it covers (decision 154). */
+.banner-text b { font-size: 20px; line-height: 24px; font-weight: 800; margin-right: 8px; }
 .banner-left { flex: none; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .banner-left:empty { display: none; }
 .bar { height: 6px; background: var(--rule); border-radius: 3px; overflow: hidden; }
@@ -176,14 +195,23 @@ input[type=number] { width: 7.5em; font-family: var(--mono); }
 .tabs .stage.open:has(.on) .stage-b .sn { background: var(--accent); color: var(--accent-ink); }
 .tabs button:not(.on):hover { background: var(--seg-hover); }
 .tabs button.on { position: relative; z-index: 1; background: var(--seg-on); border-color: var(--seg-on-edge); color: var(--seg-on-ink); font-weight: 600; }
-/* A running test's row, then the tabs: --bar-h measures both, so the work area gives up the row's
-   height while a test runs and takes it back when it ends. */
+/* The stage bar's row. A running test's row (decision 154) lies over the header row instead of adding
+   a row: starting and ending a test moves nothing on the page, so the pointer that pressed Run never
+   lands on Apply live. The header is the only row tall enough for 44 px Hold and ABORT (48 px at
+   1920, 72 px where its chips wrap), what it holds (Disconnect, the project, Where) must not change
+   mid-test anyway, ABORT stays in the same corner, and the stage bar stays usable (Live during a run). */
 .bar2 { position: sticky; top: var(--top-h); z-index: 9; display: flex; flex-wrap: wrap; align-items: center;
   gap: 0 16px; padding: 0 16px; background: var(--panel); border-bottom: 1px solid var(--rule); }
 @media (min-width: 601px) {
   .bar2 > .tabs { padding: 0 0 5px; background: none; border-bottom: 0; }   /* room for the open stage's rail */
-  .bar2 > .banner { flex: 1 1 100%; margin: 0 -16px; }   /* the full width: .bar2 pads its sides 16 px */
+  .bar2 > .banner { position: absolute; left: 0; right: 0; bottom: 100%; height: var(--top-h); flex-wrap: nowrap;
+    padding: 0 16px 4px; }   /* exactly the header's box; 4 px at the bottom for the progress edge */
+  .bar2:has(> .banner:not([hidden])) { z-index: 11; }   /* above the header (10) while it covers it */
+  .bar2 > .banner .banner-hold { flex: 0 1 auto; min-width: 0; }
+  .bar2 > .banner .banner-hint { flex: 0 1 310px; min-width: 0; overflow: hidden;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 }
+@media (min-width: 601px) and (max-width: 1200px) { .bar2 > .banner .banner-hint { display: none; } }
 main { padding: var(--gap) 16px; max-width: 1920px; margin: 0 auto; }
 .tab { display: none; }
 .tab.on { display: block; }
@@ -383,7 +411,7 @@ ol.do { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
   padding: 18px 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 pre.diff { background: var(--bg); border-radius: 6px; padding: 10px; overflow-x: auto; font: 12px/1.45 var(--mono); margin: 0; }
 pre.diff .add { color: var(--ok); } pre.diff .del { color: var(--bad); } pre.diff .hdr { color: var(--muted); }
-.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg);
+.toast { position: fixed; bottom: calc(20px + var(--explain-h)); left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg);
   padding: 10px 16px; border-radius: 8px; z-index: 60; max-width: 90vw; }
 .envopt { position: relative; display: grid; gap: 6px; border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px; cursor: pointer; }
 /* The radio itself is hidden; the whole card is the choice, and the card shows the focus ring. */
@@ -519,10 +547,14 @@ table.t tr.history > td:first-child { box-shadow: inset var(--mark-w) 0 0 var(--
 .wc-table tr.on > td:first-child { box-shadow: inset var(--mark-w) 0 0 var(--accent); font-weight: 600; }
 .learn-how { color: var(--muted); margin-top: 2px; }
 .term:focus-visible { outline-offset: 1px; }
-.tipline { display: block; font-size: 12px; line-height: 1.35; color: var(--muted); font-weight: 400; letter-spacing: 0;
-  text-transform: none; white-space: normal; }
-.row > .tipline, .chips > .tipline, .learn-row > .tipline { flex-basis: 100%; margin-top: -4px; }
-th > .tipline, h2 > .tipline, h3 > .tipline, label > .tipline { margin-top: 2px; }
+/* Explain (decision 154): what the control under the pointer or with focus does, on one fixed line
+   at the foot of the screen. The work area gives up its height (--explain-h), so no screen reflows.
+   --ink on --panel: 15.9:1 light, 13.6:1 dark. */
+:root:has(body.explain) { --explain-h: 34px; }
+.explain-line { position: fixed; left: 0; right: 0; bottom: var(--abort-h, 0px); z-index: 55; height: var(--explain-h);
+  padding: 7px 16px; background: var(--panel); color: var(--ink); border-top: 1px solid var(--edge);
+  font-size: 13px; line-height: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.explain .learn-drawer { bottom: calc(var(--abort-h, 0px) + var(--explain-h)); }
 .learn-extra { margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--rule); }
 .learn-more { margin-top: 6px; border: 0; background: none; color: var(--accent); padding: 0; cursor: pointer; font-weight: 600; }
 .learn-drawer { position: fixed; z-index: 40; top: calc(var(--top-h, 0px) + var(--bar-h, 0px)); right: 0; bottom: 0; width: min(480px, 100vw); overflow-y: auto;
@@ -941,8 +973,11 @@ table.t td > select { padding-block: 1px; }
   .top > .conn #connect { flex: none; }
   .abort.pin { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 70; height: var(--abort-h);
     padding: 0 16px env(safe-area-inset-bottom); font-size: 18px; border-radius: 0; box-shadow: 0 -2px 10px rgba(0, 0, 0, .25); }
-  main { padding-bottom: calc(var(--abort-h) + 16px); }  /* the last row of a page scrolls clear of ABORT */
-  .toast { bottom: calc(var(--abort-h) + 12px); }
+  main { padding-bottom: calc(var(--abort-h) + 16px + var(--explain-h)); }  /* the last row of a page scrolls clear of ABORT */
+  .toast { bottom: calc(var(--abort-h) + 12px + var(--explain-h)); }
+  /* Explain's line gets two lines on a phone: a tip's first sentence does not fit one at 390 px. */
+  :root:has(body.explain) { --explain-h: 52px; }
+  .explain-line { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   .learn-drawer { bottom: var(--abort-h); }
   .modal { padding-bottom: calc(var(--abort-h) + 16px); }
   /* Connected, the header's chips wrapped it to a third of the screen. It scrolls away with the page

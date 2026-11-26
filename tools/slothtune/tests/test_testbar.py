@@ -41,7 +41,8 @@ class TestBarTest(unittest.TestCase):
         bar = self.html[self.html.index('<div class="bar2">'):self.html.index("<main>")]
         self.assertLess(bar.index('id="banner"'), bar.index('<nav class="tabs"'),
                         "the test's row sits directly under the header, above the tabs")
-        self.assertIn("flex: 1 1 100%", rule(self.css, ".bar2 > .banner"))
+        # Decision 154: on a laptop it spans the full width over the header row, not a row of its own.
+        self.assertIn("left: 0; right: 0; bottom: 100%; height: var(--top-h);", rule(self.css, ".bar2 > .banner"))
 
     def test_the_old_strip_beside_the_tabs_is_gone(self):
         self.assertNotIn(".bar2 > .banner .banner-text", self.css)

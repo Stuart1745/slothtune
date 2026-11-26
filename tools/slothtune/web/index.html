@@ -49,9 +49,10 @@
 <button id="abort-pin" class="abort pin" data-tip="header.abort" aria-keyshortcuts="Escape">ABORT</button>
 
 <div class="bar2">
-<!-- Decision 151: a running test owns a full-width row under the header, not a 12 px strip beside the
-     tabs: a 20 px state word, how far it has got, Hold to run at 44 px and ABORT, read from arm's
-     length in a noisy shop. Hidden when nothing runs; the work area shrinks by its height (--bar-h). -->
+<!-- Decision 151: a running test owns a full-width row, not a 12 px strip beside the tabs: a 20 px
+     state word, how far it has got, Hold to run at 44 px and ABORT, read from arm's length in a noisy
+     shop. Hidden when nothing runs. Decision 154: on a laptop it lies over the header row (style.css
+     .bar2 > .banner), so starting or ending a test moves nothing on the page. -->
 <div id="banner" class="banner" hidden>
   <div class="banner-text" role="status" data-tip="banner.status"><b id="banner-state"></b> <span id="banner-msg"></span></div>
   <!-- Outside the live region: it changes every second, and a screen reader would read each one. -->

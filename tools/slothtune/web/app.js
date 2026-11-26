@@ -36,6 +36,13 @@ const TEST_NAME = { steer_step: "Steering", drive_step: "Drive speed", drive_ff:
   spin: "Spin", straight: "Straight line", maneuver: "Accuracy maneuver", capture: "Sensor capture", pdh_map: "PDH port finder", motor_test: "Motor test",
   moi: "Moment of inertia", controller: "Joystick check", spin_ff: "Spin feedforward", sensors: "Sensor readout", can_load: "CAN load test", system_limits: "Limits by hand", system_home: "Homing", system_step: "System test", system_id: "System measure" };
 const testName = k => TEST_NAME[k] || k;
+// The tests that move a motor: they need the deadman (the test bar's Hold to run), and the button that
+// starts one wears the motion style (style.css .btn.moves): not a capture, a hand check, a joystick
+// check, a CAN load or an LED try.
+const MOVES = ["drive_step", "drive_ff", "steer_step", "slip", "spin", "spin_ff", "straight", "maneuver", "pdh_map",
+  "motor_test", "system_step", "system_id", "system_piece", "system_hold"];
+// What a motion button wears: "moves" when the test moves a motor, else the action it was (decision 154).
+const runCls = (test, other = "primary") => MOVES.includes(test) ? "moves" : other;
 
 const App = {
   state: {}, live: null, lint: null, listeners: {},
@@ -564,11 +571,56 @@ function paintHeader() {
     if ($("#banner-bar").style.width !== barW) $("#banner-bar").style.width = barW;
     const left = timeLeft((status.test || t.test || "") + ":" + (status.seq != null ? status.seq : ""), status.state || t.state, p);
     say($("#banner-left"), p > 0 && p < 1 ? barW + " done" + (left ? " · " + left : "") : "");
-    // Only a test that moves a motor needs the deadman: not a capture, a hand check or a joystick check.
-    const MOVES = ["drive_step", "drive_ff", "steer_step", "slip", "spin", "spin_ff", "straight", "maneuver", "pdh_map", "motor_test", "system_step", "system_id"];
+    // Only a test that moves a motor needs the deadman (MOVES, at the top).
     setHidden($("#banner-hold"), !((env === "FIELD" || env === "BLOCKS") && MOVES.includes(status.test || t.test)));
   }
+  // Decision 154: on a laptop the row lies over the header, so what it covers is out of reach too
+  // (and stays inert behind an open dialog); an open Help menu closes under it.
+  const top = $(".top"), over = running && LAPTOP.matches, inert = over || !!top.dataset.modalInert;
+  if (top.inert !== inert) top.inert = inert;
+  if (over && !$("#help-list").hidden) { $("#help-list").hidden = true; $("#help").setAttribute("aria-expanded", "false"); }
+  // No hover cards while a test runs (learn.js): one open as it starts closes.
+  if (running && !App.busy && typeof Learn !== "undefined") Learn.hide();
+  App.busy = running;
+  paintTestLock();
 }
+const LAPTOP = window.matchMedia ? matchMedia("(min-width: 601px)") : { matches: true };
+
+// ------------------------------------------------------------------ while a test runs
+// Decision 154: what starts a test or changes gains is off while one runs (the server's test, or the
+// robot RUNNING or WAITING), with the reason in its tip, so a nervous second click sends nothing
+// mid-test. That is every control that writes to the robot (data-needs-library) and any marked
+// data-test-lock, except TEST_FREE: the deadman, the motor heat override (a safety action, not a
+// test), the LED tries and saying which battery is in. ABORT, Esc, Stop and Hold to run are never
+// marked. Shown off like a read-only control (aria-disabled, still focusable so the tip says why);
+// a click is refused.
+const TEST_FREE = "#hold, #ovr-go, #ovr-cancel, #led-go, [data-led-back], .batt[data-id]";
+const BUSY_WHY = "A test is running. This waits until it ends; ABORT (or Esc) stops it now.";
+function paintTestLock() {
+  const busy = !!App.busy;
+  $$("[data-needs-library], [data-test-lock], [data-test-locked]").forEach(b => {
+    // A read-only link runs no tests: its own marking (paintNeedsLibrary) stands.
+    const want = busy && !b.hasAttribute("data-ro-marked")
+      && (b.hasAttribute("data-test-lock") || (b.hasAttribute("data-needs-library") && !b.matches(TEST_FREE)));
+    if (want === b.hasAttribute("data-test-locked")) return;
+    if (want) { b.setAttribute("data-test-locked", ""); b.setAttribute("aria-disabled", "true"); b.dataset.tipNow = BUSY_WHY; }
+    else {
+      b.removeAttribute("data-test-locked");
+      if (!b.hasAttribute("data-ro-marked")) { b.removeAttribute("aria-disabled"); delete b.dataset.tipNow; }
+    }
+  });
+}
+document.addEventListener("click", e => {
+  const b = App.busy && e.target.closest && e.target.closest("[data-test-locked]");
+  if (b) { e.preventDefault(); e.stopImmediatePropagation(); App.toast(BUSY_WHY, 5000); }
+}, true);
+// A control drawn while a test runs (a tab's body, a dialog) is marked as it appears.
+let lockQueued = false;
+new MutationObserver(() => {
+  if (lockQueued || !App.busy) return;
+  lockQueued = true;
+  requestAnimationFrame(() => { lockQueued = false; paintTestLock(); });
+}).observe(document.body, { childList: true, subtree: true });
 
 async function pollLive() {
   try {
