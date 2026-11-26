@@ -155,7 +155,7 @@ const Guide = (() => {
              "Someone holding the deadman for the whole run: the tester's joystick right bumper (port 1), or Hold to run on screen"],
       todo: ["Enable the robot in the Driver Station (Teleop or Test mode). The wheels stay still until you press Run.",
              "Press Run directions, then hold the deadman. The wheels give a short kick first: the tool checking they spin free, off the floor. Then watch the TOP of each tire while the speed is positive: it must roll toward the front of the robot.", "Tick each wheel that did, then Confirm."],
-      run: { label: "Run directions", test: "drive_step", args: { s0: 0.4, s1: 0, s2: -0.4, s3: 0, hold_s: 1.5 } },
+      run: { label: "Run directions: spins every wheel", test: "drive_step", args: { s0: 0.4, s1: 0, s2: -0.4, s3: 0, hold_s: 1.5 } },
       status: () => progress.directions === "pass" ? "done" : progress.directions === "fail" ? "attention" : "todo",
       body: () => `<div class="row">${App.modules().map(m => `<label class="row" data-tip="guide.dir"><input type="checkbox" class="g-dir" value="${esc(m)}" ${((progress.dirs || {})[m]) ? "checked" : ""}> ${abbr(m)} rolled forward</label>`).join("")}</div>
         <div class="row"><button class="btn" id="g-dirok" data-tip="guide.dirok">Confirm</button></div>`,
@@ -400,7 +400,7 @@ const Guide = (() => {
           ${SAFETY_STEP[step.id] || SAFETY[step.env] ? `<div class="callout safety"><b>Safety:</b> ${SAFETY_STEP[step.id] || SAFETY[step.env]} Esc or ABORT stops everything.</div>` : ""}
           <div><b>Do this</b><ol class="do">${step.todo.map(t => `<li>${Learn.link(t, 2)}</li>`).join("")}</ol></div>
           ${step.run || step.tune ? `<div class="row">
-            ${step.run ? `<button class="btn primary" id="g-run" data-needs-library data-tip="guide.run">${esc(step.run.label)}</button>` : ""}
+            ${step.run ? `<button class="btn ${runCls(step.run.test)}" id="g-run" data-needs-library data-tip="guide.run">${esc(step.run.label)}</button>` : ""}
             ${step.tune ? `<button class="btn primary" id="g-tune" data-tip="guide.tune">Open the tuner</button>` : ""}
           </div>` : ""}
           ${(st === "done" || st === "optional" || st === "connected") && next ? `<div class="row"><button class="btn primary" data-step="${next.id}" data-tip="guide.next">Next: ${idx + 2}. ${esc(next.title)} →</button></div>` : ""}

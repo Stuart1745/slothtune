@@ -146,7 +146,7 @@ const Parts = (() => {
     if (kind === "module" && job.id === "offset") return `<p class="small">Robot disabled. Point <b>${esc(sel.which)}</b>'s wheel straight ahead with the bevel gear (the gear on the side of the wheel) toward the robot's LEFT; hold it with a straight-edge against the frame. Then capture: only its offset changes.</p>
       <button class="btn primary" data-act="offset" data-needs-library data-tip="parts.offset">Capture its offset (4 s)</button>`;
     if (kind === "module" && job.id === "direction") return `<p class="small">On blocks, robot enabled, deadman held. All four wheels spin (forward, stop, backward); watch the TOP of <b>${esc(sel.which)}</b>'s tire while the speed is positive.</p>
-      <button class="btn primary" data-act="direction" data-needs-library data-tip="parts.direction">Run it</button>`;
+      <button class="btn moves" data-act="direction" data-needs-library data-tip="parts.direction">Run it: spins every wheel</button>`;
     if (kind === "gyro" && job.id === "hand_gyro") return `<p class="small">Robot disabled, on the floor. Press Record, then turn the whole robot counter-clockwise, seen from above, about a quarter turn.</p>
       <button class="btn primary" data-act="hand_gyro" data-needs-library data-tip="parts.record-gyro">Record (20 s)</button>`;
     if (kind === "field" && job.id === "type") return `<div class="row"><label class="small" data-tip="parts.field">This field is <select id="p-field"><option value="welded">Welded</option><option value="andymark">AndyMark</option></select></label>

@@ -1134,12 +1134,26 @@ const Learn = (() => {
     return !x && !extra;
   };
 
+  // Decision 154: while a test runs no card opens (a lesson card covered the gains column during a
+  // live test), except the one line on a control that is off for it: why it is off (app.js).
+  const busy = () => typeof App !== "undefined" && !!App.busy;
   function showFor(el) {
+    cancelShow();
+    if (busy() && !el.hasAttribute("data-test-locked")) return;
     const t = tipOf(el), key = el.dataset.learn;
-    if (!t && !L[key]) return;
+    if (!t && !L[key] && !busy()) return;
     clearTimeout(hideTimer);
     anchor = el;
     el.setAttribute("aria-describedby", "learn-tip");
+    if (busy()) {
+      if (keep("busy", el.dataset.tipNow)) return;
+      shown = "busy";
+      tip.innerHTML = layout(`<div class="learn-extra">${esc(el.dataset.tipNow || "A test is running.")}</div>`, "");
+      tip.hidden = false;
+      const rb = el.getBoundingClientRect();
+      place(rb.left + rb.width / 2, rb.bottom, rb.top);
+      return;
+    }
     const sig = t ? "tip:" + el.dataset.tip : "learn:" + key, extra = t ? el.dataset.tipNow : el.dataset.learnText;
     if (keep(sig, extra)) return;
     shown = sig;
@@ -1172,6 +1186,7 @@ const Learn = (() => {
 
   // For things drawn on a canvas: a lesson key plus the specific sentence about this moment.
   function showAt(key, clientX, clientY, extra) {
+    if (busy()) { if (shown && shown !== "busy") hide(); return; }
     clearTimeout(hideTimer);
     anchor = null;
     if (keep("learn:" + key, extra)) return;
@@ -1189,7 +1204,20 @@ const Learn = (() => {
       anchor = null; shown = null;
     }, 220);
   }
-  function hide() { clearTimeout(hideTimer); tip.hidden = true; anchor = null; shown = null; }
+  function hide() { cancelShow(); clearTimeout(hideTimer); tip.hidden = true; anchor = null; shown = null; }
+
+  // Decision 154: a card waits for the pointer to rest (HOVER_MS), so sweeping across the page opens
+  // nothing; leaving first cancels it. Once a card is up, the next control's shows at once. Keyboard
+  // focus waits only FOCUS_MS: Tab is deliberate.
+  const HOVER_MS = 500, FOCUS_MS = 150;
+  let showTimer = null, pending = null;
+  function showSoon(el, ms) {
+    if (pending === el) return;
+    clearTimeout(showTimer);
+    pending = el;
+    showTimer = setTimeout(() => { pending = null; if (el.isConnected) showFor(el); }, ms);
+  }
+  function cancelShow() { clearTimeout(showTimer); showTimer = null; pending = null; }
 
   const touch = () => window.matchMedia && matchMedia("(hover: none)").matches;
   // With a mouse, the card lets clicks through to the control beneath it (style.css), so a card that
@@ -1203,9 +1231,14 @@ const Learn = (() => {
   document.addEventListener("mouseover", e => {
     if (!touch() && inCard(e.clientX, e.clientY)) { clearTimeout(hideTimer); return; }
     const el = e.target.closest && e.target.closest(TIP_SEL);
-    if (el) { if (el !== anchor) showFor(el); else clearTimeout(hideTimer); }
-    else if (!e.target.closest || !e.target.closest(".learn-tip")) { if (anchor) hideSoon(); }
+    if (el) {
+      if (el === anchor) clearTimeout(hideTimer);
+      else if (!tip.hidden && !touch()) showFor(el);   // a card is up: the next one at once
+      else showSoon(el, HOVER_MS);
+    } else if (!e.target.closest || !e.target.closest(".learn-tip")) { cancelShow(); if (anchor) hideSoon(); }
   });
+  // The pointer left the window before the card's delay ran out: nothing opens.
+  document.addEventListener("mouseout", e => { if (!e.relatedTarget) cancelShow(); });
   // Keyboard focus shows the card; a mouse click on a button or tab does not (it would sit over
   // the page until something else took focus). Text fields always count: you are about to type.
   // Not on a touch screen: a tap on a field focused it and opened a card over the tabs, which then
@@ -1213,14 +1246,15 @@ const Learn = (() => {
   document.addEventListener("focusin", e => {
     if (touch()) return;
     const el = e.target.closest && e.target.closest(TIP_SEL);
-    if (el && (e.target.matches(":focus-visible") || e.target.matches("input:not([type=checkbox]), textarea"))) showFor(el);
+    if (el && (e.target.matches(":focus-visible") || e.target.matches("input:not([type=checkbox]), textarea"))) showSoon(el, FOCUS_MS);
   });
   document.addEventListener("mousedown", e => {
+    cancelShow();   // a click is not a rest: the card that was waiting does not open over the page
     if (anchor && e.target.closest && e.target.closest(TIP_SEL) === anchor) hide();
     // A click through the card, onto the control beneath, is done with the card.
     else if (!touch() && inCard(e.clientX, e.clientY) && !(e.target.closest && e.target.closest(".learn-tip"))) hide();
   });
-  document.addEventListener("focusout", e => { if (e.target.closest && e.target.closest(TIP_SEL)) hideSoon(); });
+  document.addEventListener("focusout", e => { if (e.target.closest && e.target.closest(TIP_SEL)) { cancelShow(); hideSoon(); } });
   tip.addEventListener("mouseenter", () => clearTimeout(hideTimer));
   tip.addEventListener("mouseleave", hideSoon);
   // Esc also aborts any running test (app.js); that is deliberate, since stopping is always safe.
@@ -1351,62 +1385,55 @@ const Learn = (() => {
   const chips = keys => keys.filter(k => L[k]).map(k => `<button class="chip learn-chip" data-lesson="${k}" data-learn="${k}">${esc(L[k].title)}</button>`).join("");
 
   // ---------------------------------------------------------------- Explain mode
-  // Prints the first sentence of each control's tip under it, so a new student can read the whole
-  // screen without hovering. Off by default, so every section fits one laptop screen; the tips
-  // still show on hover, focus and tap. The header stays compact either way.
-  const main = document.querySelector("main");
-  const OBS = { childList: true, subtree: true };
-  const INSIDE = new Set(["TH", "H2", "H3", "LABEL", "SUMMARY", "LEGEND"]);
-  let explainOn = false, seq = 0;
+  // Decision 154: one fixed line at the foot of the screen says what the control under the pointer,
+  // or the one with keyboard focus, does: the first sentence of its tip, at once (no card delay). It
+  // used to print that line under every control, which pushed Tune's top bar from 76 to 441 px and
+  // Run off the screen. Now nothing on the page moves: the work area gives up the line's height
+  // (--explain-h in style.css) and every screen already fits whatever --work-h is. The cards still
+  // open on hover and focus, with the lesson.
+  let explainOn = false;
   try { explainOn = localStorage.getItem("slothtune.explain") === "on"; } catch (e) { /* storage blocked */ }
-
-  function line(text) {
-    const s = document.createElement("small");
-    s.className = "tipline";
-    s.id = "tl-" + (++seq);
-    s.innerHTML = text;
-    return s;
-  }
-  const isLine = n => !!(n && n.classList && n.classList.contains("tipline"));
-  function annotate() {
-    const scope = [main, document.getElementById("modal")].filter(Boolean);
-    for (const el of scope.flatMap(r => [...r.querySelectorAll("[data-tip]")])) {
-      // Drawings, segmented pickers and hover-only tips (data-quiet) get no printed line.
-      if (el.hasAttribute("data-quiet") || el.closest("svg, .seg, .tipline")) continue;
-      const t = tipOf(el);
-      if (!t) continue;
-      const inside = INSIDE.has(el.tagName) || (el.parentElement && el.parentElement.classList.contains("kv"));
-      if (inside ? isLine(el.lastElementChild) : isLine(el.nextElementSibling)) continue;
-      const s = line(esc(t[0]));
-      if (inside) el.appendChild(s); else el.after(s);
-      el.setAttribute("aria-describedby", [el.getAttribute("aria-describedby"), s.id].filter(Boolean).join(" "));
+  const xline = document.createElement("div");
+  xline.className = "explain-line";
+  xline.id = "explain-line";
+  xline.hidden = true;
+  document.body.appendChild(xline);
+  const IDLE = "<b>Explain is on.</b> Point at any control, or Tab to it: this line says what it does.";
+  // A control's name as a person reads it: its own words, not the choices of a select inside it.
+  function nameOf(el) {
+    let s = el.getAttribute("aria-label") || "";
+    if (!s) {
+      const c = el.cloneNode(true);
+      c.querySelectorAll("select, input, textarea, .unit, .per-fps, svg").forEach(x => x.remove());
+      s = c.textContent;
     }
-    // A segmented picker gets one line listing every choice.
-    for (const seg of main.querySelectorAll(".seg")) {
-      if (isLine(seg.nextElementSibling)) continue;
-      const items = $$("[data-tip]", seg).map(b => [b.textContent.trim(), tipOf(b)]).filter(([, t]) => t);
-      if (items.length) seg.after(line(items.map(([n, t]) => `<b>${esc(n)}:</b> ${esc(t[0])}`).join("<br>")));
-    }
+    s = s.replace(/\s+/g, " ").trim();
+    return s.length > 48 ? s.slice(0, 47) + "…" : s;
   }
-  // Explain covers dialogs too: "Where is the robot?" is a safety dialog.
-  const modal = document.getElementById("modal");
-  const observe = () => { mo.observe(main, OBS); if (modal) mo.observe(modal, OBS); };
-  const mo = new MutationObserver(() => { mo.disconnect(); annotate(); observe(); });
+  function explainFor(el) {
+    const t = tipOf(el), key = el.dataset.learn;
+    const what = el.hasAttribute("data-test-locked") ? el.dataset.tipNow : t ? t[0] : L[key] ? L[key].short : "";
+    if (!what) return;
+    const name = nameOf(el) || (L[key] && L[key].title) || "";
+    const html = `${name ? `<b>${esc(name)}:</b> ` : ""}${esc(what)}`;
+    if (xline._html !== html) { xline._html = html; xline.innerHTML = html; }
+  }
+  const pointAt = e => {
+    if (!explainOn) return;
+    const el = e.target.closest && e.target.closest(TIP_SEL);
+    if (el && !el.closest(".explain-line")) explainFor(el);
+  };
+  document.addEventListener("mouseover", pointAt);
+  document.addEventListener("focusin", pointAt);
   function setExplain(on) {
     explainOn = on;
     try { localStorage.setItem("slothtune.explain", on ? "on" : "off"); } catch (e) { /* storage blocked */ }
     document.body.classList.toggle("explain", on);
     const b = document.getElementById("explain");
     if (b) { b.setAttribute("aria-pressed", String(on)); b.textContent = on ? "Explain: on" : "Explain: off"; }
-    mo.disconnect();
-    if (on) { annotate(); observe(); }
-    else {
-      $$(".tipline", main).forEach(s => s.remove());
-      $$("[aria-describedby*='tl-']", main).forEach(e => {
-        const keep = e.getAttribute("aria-describedby").split(/\s+/).filter(x => !x.startsWith("tl-")).join(" ");
-        if (keep) e.setAttribute("aria-describedby", keep); else e.removeAttribute("aria-describedby");
-      });
-    }
+    xline.hidden = !on;
+    xline._html = IDLE;
+    xline.innerHTML = IDLE;
   }
   const explainBtn = document.getElementById("explain");
   if (explainBtn) explainBtn.onclick = () => setExplain(!explainOn);

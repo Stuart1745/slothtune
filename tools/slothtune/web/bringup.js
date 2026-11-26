@@ -306,7 +306,7 @@ const Bringup = (() => {
             ${rep && (rep.ask || []).length ? `<div class="row"><span class="small">${esc(rep.ask[0].question)}</span>
               ${/^Did /.test(rep.ask[0].question) ? `<button class="btn small" data-yes="${i}" data-tip="br.yes">Yes</button><button class="btn small" data-no="${i}" data-tip="br.no">No, the other way</button>`
                 : (rep.ask[0].ways || []).length ? `${rep.ask[0].ways.map((w, j) => `<button class="btn small" data-way="${i}:${j}" data-tip="br.way">${esc(w.say)}</button>`).join("")}<button class="btn small" data-way="${i}:other" data-tip="br.way-other">Other…</button>` : ""}</div>` : ""}</td>
-          <td><button class="btn small" data-run="${i}" data-tip="br.run" data-needs-library ${can && here ? "" : "disabled"}>Run</button>
+          <td><button class="btn small moves" data-run="${i}" data-tip="br.run" data-needs-library ${can && here ? "" : "disabled"}>Run: spins it</button>
             ${can && !here ? `<div class="small warn-ink">Not one of the motors the robot watches</div>` : ""}</td></tr>`;
       }).join("")}</tbody></table></div>
       ${can ? "" : `<p class="hint">Connect to the robot, on blocks, to run them.</p>`}`;
@@ -381,8 +381,8 @@ const Bringup = (() => {
       return `<div class="br-shaft"><div class="row" style="justify-content:space-between"><h3>${esc(k)}</h3>
           ${mk ? `<span class="chip ${mk.result === "pass" ? "good" : "bad"}">${mk.result === "pass" ? "turn together" : "needs a fix"}</span>` : ""}</div>
         <p class="small">${ms.map(m => `${esc(m.name)}${m.follows ? ` (follows ${esc(m.follows.leader)}${m.follows.inverted ? ", opposite" : ""})` : ""} ×${esc(m.gearRatio ?? "?")}`).join(" · ")}</p>
-        <div class="row"><button class="btn" data-one="${esc(k)}" data-tip="br.one" data-needs-library ${can ? "" : "disabled"}>1. ${esc(first.name)} alone</button>
-          ${free.length > 1 ? `<button class="btn" data-all="${esc(k)}" data-tip="br.all" data-needs-library ${can && a && !(a.findings || []).some(f => f.level === "error") ? "" : "disabled"}>2. All together</button>` : ""}</div>
+        <div class="row"><button class="btn moves" data-one="${esc(k)}" data-tip="br.one" data-needs-library ${can ? "" : "disabled"}>1. ${esc(first.name)} alone: turns the shaft</button>
+          ${free.length > 1 ? `<button class="btn moves" data-all="${esc(k)}" data-tip="br.all" data-needs-library ${can && a && !(a.findings || []).some(f => f.level === "error") ? "" : "disabled"}>2. All together: turns the shaft</button>` : ""}</div>
         ${verdict(a)}${verdict(b)}</div>`;
     }).join("");
     const done = (k, ok, detail) => HowTo.mark("bringup", "bu_shaft:" + k, ok, detail).then(load);
