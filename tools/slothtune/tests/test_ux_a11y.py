@@ -74,7 +74,8 @@ class DialogFocus(unittest.TestCase):
         self.assertIn("modalOpener = document.activeElement", body)
         self.assertIn("setBehindModal(true)", body)
         self.assertIn("setBehindModal(false)", body)
-        self.assertIn("back.focus()", body, "closing puts focus back on the opener")
+        # Closing puts focus back on the opener first (decision 154: then a fallback when it is hidden).
+        self.assertIn("const to = [back, again, home].find(can);", body, "closing puts focus back on the opener")
 
     def test_the_page_behind_is_inert_but_abort_and_the_toast_are_not(self):
         src = read("app.js")

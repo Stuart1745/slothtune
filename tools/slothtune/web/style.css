@@ -10,8 +10,9 @@
   /* --rule is the hairline for dividers; a control's edge needs 3:1, so it uses --edge (4.3:1 on the
      panel, 3.5:1 on the sidebar gray). */
   --edge: #7a7a7a;
-  /* The state edge (a row picked, a callout's kind, a battery's state): one inset shadow this wide
-     (--rail-w is the job rail's width). */
+  /* The edge: one inset shadow this wide down a row's left side means "this row" (picked, current,
+     flagged). It goes on rows and square selections only; a note or card says its kind with a tint,
+     a hairline in its own color and its bold label (decision 154). --rail-w is the job rail's width. */
   --mark-w: 4px;
   /* AdvantageScope's segments: #eee, #ddd on hover; chosen #aaa with a #222 edge. */
   --seg: #eeeeee; --seg-hover: #dddddd; --seg-on: #aaaaaa; --seg-on-edge: #222222; --seg-on-ink: #222222; --sel: #d4d4d4;
@@ -122,6 +123,11 @@ body.readonly [data-needs-library] { opacity: .45; cursor: not-allowed; }
 select, input[type=text], input[type=number], input:not([type]) { border: 1px solid var(--edge); background: var(--panel);
   border-radius: 6px; padding: 4px 8px; }
 input[type=number] { width: 7.5em; font-family: var(--mono); }
+/* A hint in an empty field: --muted, 6.7:1 on the light panel and 7.6:1 on the dark one (the browser's
+   own #757575 was 3.45:1 on #222). Firefox dims placeholders to .54: not here. */
+::placeholder { color: var(--muted); opacity: 1; }
+/* A table as wide as its columns, not the panel. */
+table.t.fit-w { width: auto; }
 
 /* A running test's row (decision 151): full width under the header, read from arm's length. The
    state word is 20 px, Hold to run and ABORT 44 px; how far it has got runs along the bottom edge.
@@ -137,6 +143,8 @@ input[type=number] { width: 7.5em; font-family: var(--mono); }
 .banner-left:empty { display: none; }
 .bar { height: 6px; background: var(--rule); border-radius: 3px; overflow: hidden; }
 .bar > div { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+/* Installers: a failure's raw text, under its plain words (a long URL breaks anywhere). */
+.inst-detail { margin-top: 4px; overflow-wrap: anywhere; }
 .banner > .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; border-radius: 0; }
 .banner.waiting > .bar > div { background: var(--warn); }
 .banner-hint { font-size: 14px; line-height: 20px; font-weight: 600; max-width: 310px; }
@@ -300,7 +308,7 @@ table.t.mods-t { table-layout: fixed; width: 100%; }
 .gain .unit { font-size: 12px; color: var(--muted); }
 .gain .gk { display: block; font: 12px var(--mono); color: var(--muted); }
 .gain input.changed + .unit::before { content: "edited, not applied yet · "; color: var(--warn); font-weight: 600; }
-canvas.plot { width: 100%; height: 320px; display: block; background: var(--panel); border-radius: 6px; }
+canvas.plot { width: 100%; height: 320px; display: block; background: var(--panel); border-radius: 6px; touch-action: pan-y; }
 .steps { display: flex; flex-wrap: wrap; gap: 6px; }
 .steps button { font-family: var(--mono); font-size: 12px; }
 .steps button.on { background: var(--seg-on); color: var(--seg-on-ink); border-color: var(--seg-on-edge); }
@@ -311,7 +319,7 @@ canvas.plot { width: 100%; height: 320px; display: block; background: var(--pane
 .target.miss .v { color: inherit; }
 .target.met { color: var(--muted); }
 /* The one next step, under the run's title: the loudest thing after ABORT. */
-.next-step { display: grid; gap: 8px; padding: 12px 14px 12px 18px; border: 1px solid var(--edge); border-radius: 8px; box-shadow: inset var(--mark-w) 0 0 var(--accent); }
+.next-step { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--accent); border-radius: 8px; }
 .next-step .btn.primary { padding: 8px 18px; font-size: 15px; }
 .legend { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 4px 0 0; padding: 0; list-style: none; font-size: 13px; }
 .legend li { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; }
@@ -327,7 +335,9 @@ canvas.plot { width: 100%; height: 320px; display: block; background: var(--pane
 tr.stopped td { color: var(--muted); }
 details.panel > summary { cursor: pointer; list-style-position: inside; }
 details.panel > summary h3, details.panel > summary h2 { display: inline; }
-details > summary { cursor: pointer; font-weight: 600; }
+details > summary { cursor: pointer; font-weight: 600; min-height: 24px; }
+/* One line of a small summary was 18 px tall: its line is 24 px, so the target is too (WCAG 2.5.8). */
+details > summary:not(:has(h2, h3)) { line-height: 24px; }
 .practice-flag { background: var(--info-bg); color: var(--info); padding: 6px 10px; border-radius: 6px; font-weight: 600; }
 .seg { display: inline-flex; border: 1px solid var(--edge); border-radius: 10px; overflow: hidden; }
 .seg button { border: 0; background: var(--seg); color: var(--ink); padding: 5px 12px; cursor: pointer; border-right: 1px solid var(--edge); }
@@ -341,11 +351,15 @@ details > summary { cursor: pointer; font-weight: 600; }
 
 /* ---------------------------------------------------------------- guide */
 @media (max-width: 900px) { #gbody { order: -1; } }  /* phone: the step before the list */
-.need-where { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 6px; background: var(--bg); }
-.need-where.met { box-shadow: inset var(--mark-w) 0 0 var(--ok); }
-.need-where.unmet { background: var(--warn-bg); box-shadow: inset var(--mark-w) 0 0 var(--warn); }
-.callout { --rail: var(--accent); box-shadow: inset var(--mark-w) 0 0 var(--rail); background: var(--bg); padding: 8px 12px 8px 16px; margin: 0; border-radius: 0 6px 6px 0; }
-.callout.safety { --rail: var(--bad); }
+.need-where { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 7px 11px; border-radius: 6px; background: var(--bg);
+  border: 1px solid var(--tone, transparent); }
+.need-where.met { --tone: color-mix(in srgb, var(--ok) 55%, transparent); }
+.need-where.unmet { background: var(--warn-bg); --tone: color-mix(in srgb, var(--warn) 55%, transparent); }
+/* A note's kind: its tint, a hairline in its own color and its bold label ("Safety:", "Not in this
+   zip:"), never the row edge. The 1 px border replaces 1 px of padding, so nothing moves. */
+.callout { --rail: var(--accent); background: var(--bg); padding: 7px 11px; margin: 0; border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--rail) 45%, transparent); }
+.callout.safety { --rail: var(--bad); background: var(--bad-bg); }
 ol.do { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 .verdicts { display: grid; gap: 4px; }
 .verdict { display: flex; gap: 8px; align-items: baseline; }
@@ -490,8 +504,8 @@ table.t tr.history > td:first-child { box-shadow: inset var(--mark-w) 0 0 var(--
 /* ---------------------------------------------------------------- learning */
 .term { text-decoration: underline dotted var(--accent); text-underline-offset: 3px; cursor: help; }
 .learn-tip { position: absolute; z-index: 50; max-width: 340px; background: var(--panel); color: var(--ink);
-  border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px 10px 16px;
-  box-shadow: inset var(--mark-w) 0 0 var(--accent), 0 6px 24px rgba(0, 0, 0, .18); font-size: 13px; line-height: 1.45; }
+  border: 1px solid var(--edge); border-radius: 8px; padding: 10px 12px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .18); font-size: 13px; line-height: 1.45; }
 /* With a mouse, a click on the card's text reaches the control beneath it; only its links take
    clicks. A hover card often sits over the next control down, and it must never eat that click. On a
    touch screen the card stays solid: a tap on it must not press something hidden beneath. */
@@ -755,7 +769,7 @@ details.howto > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
   cursor: pointer; color: var(--ink); font: inherit; }
 .rail-item:not(.on):hover { background: var(--seg-hover); }
 /* The open section: accent edge and rail, 4.67:1 (light) / 6.35:1 (dark) on the panel. */
-.rail-item.on { background: var(--sel); box-shadow: inset var(--mark-w) 0 0 var(--accent); }
+.rail-item.on { background: var(--sel); box-shadow: inset var(--mark-w) 0 0 var(--accent); border-radius: 0; }
 .rail-item .n { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
   font: 700 12px var(--sans); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--edge); }
 .rail-item.done .n { background: var(--ok); color: var(--on-state); box-shadow: none; }
@@ -965,6 +979,10 @@ table.t td > select { padding-block: 1px; }
   .btn.small { min-height: 36px; }
   button.chip { min-height: 32px; }
   input[type=checkbox], input[type=radio] { width: 22px; height: 22px; }
+  /* A summary opens with a finger: 44 px. (details.howto's own 6 px padding is matched here.) */
+  details > summary, details.howto > summary { min-height: 44px; padding-block: 10px; }
+  /* A term opens its card with a tap: at least 24 px each way (WCAG 2.5.8), without leaving its line. */
+  .term[tabindex] { display: inline-block; min-height: 24px; min-width: 24px; line-height: 24px; text-align: center; }
 }
 
 /* Calibrate, 6. Camera lens: the board beside its settings. The board is a picture of a real
@@ -1097,7 +1115,7 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .next-step.compact { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
   gap: 4px 12px; padding: 6px 10px 6px 14px; margin: 4px 0; }
 .next-step.compact p { margin: 0; flex: 1 1 240px; }
-.next-step.compact.paused { box-shadow: inset var(--mark-w) 0 0 var(--warn); }
+.next-step.compact.paused { border-color: var(--warn); }
 .sys-at-panel { border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
 .sys-at-panel p { margin: 4px 0; }
 /* The best row: the accent rail Tune marks its current run with (the hover tint was 1.36:1 light). */
@@ -1247,9 +1265,10 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .ts-answer { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .ts-answer > .btn { min-height: 44px; font-size: 16px; font-weight: 700; }
 .ts-answer kbd { font-size: 12px; color: var(--muted); margin-left: 4px; }
-.ts-note { display: grid; gap: 4px; padding: 8px 12px; border-radius: 6px; background: var(--bg); box-shadow: inset var(--mark-w) 0 0 var(--edge); }
-.ts-note.ok { background: var(--ok-bg); box-shadow: inset var(--mark-w) 0 0 var(--ok); }
-.ts-note.bad { background: var(--bad-bg); box-shadow: inset var(--mark-w) 0 0 var(--bad); }
+.ts-note { display: grid; gap: 4px; padding: 7px 11px; border-radius: 6px; background: var(--bg);
+  border: 1px solid color-mix(in srgb, var(--tone, var(--edge)) 55%, transparent); }
+.ts-note.ok { background: var(--ok-bg); --tone: var(--ok); }
+.ts-note.bad { background: var(--bad-bg); --tone: var(--bad); }
 .ts-fig .robot-svg { max-width: min(400px, calc(var(--work-h) - 260px)); }
 /* "What is the robot doing?": the branches, then that branch's problems. */
 .ts-entry h3 { margin: 0 0 8px; }
@@ -1349,3 +1368,8 @@ table.lights.compact .lights-group th { padding-top: 5px; }
   #sys-pick button { flex: 1 1 auto; border-bottom: 1px solid var(--edge); margin-bottom: -1px; }
   .day > .day-main { order: -1; }
 }
+
+/* A field's width in characters (was a style="width:6em" on each). Last in the sheet, so it wins over a
+   container's own rule (.gain input is 100% wide) the way the inline style did. */
+input.in-4 { width: 4em; } input.in-4-5 { width: 4.5em; } input.in-5 { width: 5em; } input.in-5-5 { width: 5.5em; }
+input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; } input.in-9 { width: 9em; }

@@ -29,7 +29,7 @@
     ${HowTo.slot("controllers")}
     <div class="job-area">
     <div class="panel" id="ct-check">
-      <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+      <div class="row" style="justify-content:space-between">
         <h2 data-tip="ct.title">Check a joystick</h2>
         <span id="ct-rate" class="small muted"></span>
       </div>
@@ -39,7 +39,7 @@
           "Run the Steps in order: rest, sticks, return to center, triggers, buttons.",
           "Read the report, then <b>Save the check</b>."],
         good: "drift inside the code's deadband, full reach every way, and no stuck or bouncing button." })}
-      <div class="row" style="flex-wrap:wrap;gap:12px">
+      <div class="row" style="gap:12px">
         <label class="gain" data-tip="ct.src">Read from<select id="ct-src">
           <option value="laptop">This laptop (USB)</option>
           <option value="0">The robot: Driver Station port 0 (driver)</option>
@@ -362,7 +362,7 @@
     const done = STEPS.filter(s => results[s.id]).length;
     const code = codeDb.length ? Math.min(...codeDb.map(d => d.value)) : null;
     box.innerHTML = `
-      <div class="row" style="gap:16px;flex-wrap:wrap">
+      <div class="row" style="gap:16px">
         <span class="chip ${rep.verdict === "error" ? "bad" : rep.verdict === "warn" ? "warn" : "good"}">${rep.verdict === "error" ? "don't use in a match" : rep.verdict === "warn" ? "check the notes" : "good"}</span>
         <span>Drift <b class="mono">${A_finite(rep.worst_offset) ? fmt(rep.worst_offset, 3) : "–"}</b>
           <span class="small muted">${Object.entries(rep.round_deadbands || {}).map(([n]) => `${esc(n)} stick from center ${fmt((rep.stick_drift || {})[n], 2)}`)

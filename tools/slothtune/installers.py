@@ -29,6 +29,8 @@ import json
 import os
 import re
 import shutil
+import socket
+import ssl
 import threading
 import urllib.error
 import urllib.request
@@ -117,6 +119,46 @@ class Web:
                         break
                     fh.write(b)
                     on_bytes(len(b))
+
+
+def plain_error(e):
+    """``(what went wrong, in plain words; the raw text)`` for an error while checking or downloading.
+
+    A failed check used to show urlopen's own text (``<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED]
+    ...>``), which tells a student nothing. The network's usual failures each get a sentence that says
+    what to do; the raw text stays as the details line. Sloth Tune's own messages are already plain:
+    they come back as they are, with no details."""
+    raw = str(e) or type(e).__name__
+    if isinstance(e, urllib.error.HTTPError):
+        if e.code in (403, 429):
+            return ("A publisher's site said too many requests from this network (GitHub allows 60 an hour"
+                    " without signing in). Wait an hour, then check again.", raw)
+        if e.code >= 500:
+            return (f"A publisher's site is having trouble right now (it answered {e.code}). Try again later.", raw)
+        return (f"A publisher's site refused a file (it answered {e.code}). Try again later.", raw)
+    why = e.reason if isinstance(e, urllib.error.URLError) else e
+    text = f"{raw} {why}".lower()
+    errno = getattr(why, "errno", None)
+    if isinstance(why, ssl.SSLCertVerificationError) or "certificate_verify_failed" in text or "certificate verify failed" in text:
+        return ("This laptop could not confirm a download site is the real one (its certificate check failed)."
+                " School and company networks that inspect web traffic do this: try another network, such as"
+                " a phone's hotspot.", raw)
+    if isinstance(why, socket.gaierror) or "getaddrinfo failed" in text or "name or service not known" in text             or "nodename nor servname" in text or "temporary failure in name resolution" in text:
+        return ("Could not find the download sites: this laptop does not seem to be on the internet. Connect"
+                " to the internet, then check again.", raw)
+    if isinstance(why, (TimeoutError, socket.timeout)) or "timed out" in text:
+        return ("A download site took too long to answer. The network may be slow or blocking it: try again,"
+                " or try another network.", raw)
+    if isinstance(why, ConnectionRefusedError) or errno in (61, 111, 10061) or "refused" in text:
+        return ("A download site refused the connection. A firewall or proxy on this network may be blocking"
+                " it: try another network.", raw)
+    if errno in (50, 51, 65, 100, 101, 113, 10050, 10051, 10065) or "network is unreachable" in text             or "no route to host" in text:
+        return "This laptop has no internet connection. Connect to the internet, then check again.", raw
+    if isinstance(why, (ConnectionResetError, ConnectionAbortedError)) or "reset by peer" in text             or "forcibly closed" in text:
+        return ("The connection dropped partway. Try again: what was already downloaded is kept.", raw)
+    if isinstance(why, ssl.SSLError):
+        return ("The secure connection to a download site failed. Try again, or try another network.", raw)
+    return raw[:400], ""
 
 
 # ------------------------------------------------------------------------------- finding each one
@@ -759,7 +801,7 @@ class Job:
         self.stop_ev = threading.Event()
         self.thread = None
         self.cat = None
-        self.state = {"stage": "idle", "label": "", "done": 0, "total": 0, "message": "", "zip": None}
+        self.state = {"stage": "idle", "label": "", "done": 0, "total": 0, "message": "", "detail": "", "zip": None}
 
     def _set(self, **kw):
         with self.lock:
@@ -776,7 +818,7 @@ class Job:
         if self.thread and self.thread.is_alive():
             return False
         self.stop_ev.clear()
-        self._set(stage="checking", label="", done=0, total=0, message="", zip=None)
+        self._set(stage="checking", label="", done=0, total=0, message="", detail="", zip=None)
 
         def work():
             try:
@@ -792,7 +834,8 @@ class Job:
             except Stopped:
                 self._set(stage="stopped", message="Stopped. What was downloaded is kept: making it again carries on.")
             except Exception as e:  # noqa: BLE001 - a publisher down, no room, no internet: say which
-                self._set(stage="error", message=str(e)[:400])
+                message, detail = plain_error(e)
+                self._set(stage="error", message=message, detail=detail[:400])
 
         self.thread = threading.Thread(target=work, name="slothtune-installers", daemon=True)
         self.thread.start()

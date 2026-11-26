@@ -50,7 +50,7 @@ const HowTo = (() => {
       ${list ? `<ol class="small">${list.map(s => `<li>${s}</li>`).join("")}</ol>` : ""}
       ${note ? `<p class="small">${note}</p>` : ""}
       ${good ? `<p class="small good-result"><b>A good result:</b> ${good}</p>` : ""}
-      ${learn ? `<div class="row learn-row" style="flex-wrap:wrap">${learn}</div>` : ""}`);
+      ${learn ? `<div class="row learn-row">${learn}</div>` : ""}`);
   }
 
   function apply(root, tab) {

@@ -35,18 +35,18 @@ const CameraUI = (() => {
     const cams = (info && info.cameras) || [];
     const cam = cams[0];
     const lib = info && info.photonlib;
-    box.innerHTML = `<div class="row" style="flex-wrap:wrap;gap:8px">
-        <label class="small" data-tip="cam.host">Camera address <input id="cm-host" value="${esc(host || defaultHost())}" placeholder="10.17.45.11" style="width:9em"></label>
+    box.innerHTML = `<div class="row" style="gap:8px">
+        <label class="small" data-tip="cam.host">Camera address <input class="in-9" id="cm-host" value="${esc(host || defaultHost())}" placeholder="10.17.45.11"></label>
         <button class="btn" id="cm-connect" data-tip="cam.connect">${info ? "Connected: again" : "Connect to the camera"}</button></div>
       ${msg ? `<p class="small bad-ink">${esc(msg)}</p>` : ""}
       ${info ? `<p class="small">PhotonVision <b>${esc(info.version)}</b> on a ${esc(info.hardware || "camera")}${cams.length ? ` · ${cams.map(c => esc(c.nickname || c.unique)).join(", ")}` : " · no camera found"}.
           ${info.match ? `<span class="level ok">ok</span> the same as the robot code's PhotonLib.`
             : lib ? `<span class="level error">error</span> The robot code has PhotonLib ${esc(lib)}: they must match, or the robot gets no camera data. Check the networks, Software versions, says how.` : ""}</p>
-        ${cam ? `<div class="row" style="flex-wrap:wrap;gap:8px">
+        ${cam ? `<div class="row" style="gap:8px">
           ${cams.length > 1 ? `<label class="small" data-tip="cal.cam">Camera <select id="cm-cam">${cams.map(c => `<option value="${esc(c.unique)}">${esc(c.nickname || c.unique)}</option>`).join("")}</select></label>` : ""}
           <label class="small" data-tip="cam.mode">Resolution <select id="cm-mode">${cam.modes.map(m => `<option value="${m.index}" ${m.width === 1280 ? "selected" : ""}>${m.width} × ${m.height}</option>`).join("")}</select></label>
-          <label class="small" data-tip="cam.square">Square <input id="cm-square" value="1.00" inputmode="decimal" style="width:4em"> in</label>
-          <label class="small" data-tip="cam.marker">Marker <input id="cm-marker" value="0.75" inputmode="decimal" style="width:4em"> in</label>
+          <label class="small" data-tip="cam.square">Square <input class="in-4" id="cm-square" value="1.00" inputmode="decimal"> in</label>
+          <label class="small" data-tip="cam.marker">Marker <input class="in-4" id="cm-marker" value="0.75" inputmode="decimal"> in</label>
           <button class="btn primary" id="cm-guided" data-tip="cam.guided">Calibrate, the tool leading…</button></div>
           ${cam.calibrations.length ? `<p class="small muted">Calibrated now: ${cam.calibrations.map(c => `${c.width} × ${c.height}${c.mean_error_px != null ? `, ${c.mean_error_px} px` : ""}${c.hfov_deg ? `, ${c.hfov_deg}° × ${c.vfov_deg}°` : ""}`).join("; ")}.</p>` : `<p class="small muted">No lens calibration on it yet.</p>`}` : ""}` : ""}`;
     $("#cm-connect", box).onclick = connect;
@@ -111,7 +111,7 @@ const CameraUI = (() => {
           ${grid(area)}
           <p class="cg-big">The <b>${AREA[area]}</b> of the picture, ${DIST[dist]}, <b>${tilt}</b>.</p>
           <p class="cg-big cg-now" id="cg-now">${esc(note)}</p>
-          <div class="row" style="flex-wrap:wrap">
+          <div class="row">
             <button class="btn" id="cg-pause" data-tip="cam.pause">${paused ? "Go on" : "Pause"}</button>
             <button class="btn" id="cg-skip" data-tip="cam.skip">Skip this pose</button>
             <button class="btn primary" id="cg-finish" data-tip="cam.finish" ${count >= 12 ? "" : "disabled"}>Work it out</button>

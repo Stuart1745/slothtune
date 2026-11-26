@@ -264,7 +264,20 @@ const Plot = (() => {
       }
     };
     canvas.addEventListener("pointermove", point);
-    canvas.addEventListener("pointerdown", point);
+    // A finger keeps the cursor while it scrubs sideways, even past the plot's edge (pointer capture);
+    // lifting it lets go. When the finger goes up or down instead, the browser takes it to scroll the
+    // page (pointercancel): the cursor goes too, as it would for a mouse leaving.
+    canvas.addEventListener("pointerdown", e => {
+      if (e.pointerType !== "mouse") { try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* already up */ } }
+      point(e);
+    });
+    const release = e => { if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId); };
+    canvas.addEventListener("pointerup", release);
+    canvas.addEventListener("pointercancel", e => {
+      release(e);
+      if (line) { line.hidden = true; box.hidden = true; }
+      if (teaching && (typeof Learn !== "undefined")) { Learn.hide(); teaching = false; }
+    });
     // The page hides a card on any click outside it; a tap that just showed one keeps it.
     canvas.addEventListener("click", e => { if (teaching) e.stopPropagation(); });
     canvas.addEventListener("pointerleave", e => {

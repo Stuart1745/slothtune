@@ -174,24 +174,24 @@ const Systems = (() => {
       <details ${typed.motor ? "open" : ""}><summary class="small">Or type the numbers (from the AMB spreadsheet)</summary>
         <div class="row small sys-typed">
           <label data-tip="sys.ph-motor">Motor <select data-ph="motor">${(data.motors || []).map(m => `<option ${typed.motor === m ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
-          <label data-tip="sys.ph-count">How many <input data-ph="count" type="number" min="1" value="${esc(typed.count ?? 1)}" style="width:4em"></label>
-          <label data-tip="sys.ph-ratio">Ratio <input data-ph="ratio" type="number" step="any" value="${esc(typed.ratio ?? "")}" placeholder="50" style="width:5em"></label>
-          ${kindNow === "flywheel" ? `<label data-tip="sys.ph-moi">Inertia lb·in² <input data-ph="moi_kgm2" type="number" step="any" value="${phIn(typed, "moi_kgm2")}" style="width:6em"></label>`
-            : kindNow === "elevator" ? `<label data-tip="sys.ph-load">Load lb <input data-ph="load_kg" type="number" step="any" value="${phIn(typed, "load_kg")}" style="width:6em"></label>
-              <label data-tip="sys.ph-spool">Spool diameter in <input data-ph="spool_diameter_m" type="number" step="any" value="${phIn(typed, "spool_diameter_m")}" style="width:6em"></label>`
-            : `<label data-tip="sys.ph-arm">Arm length in <input data-ph="arm_length_m" type="number" step="any" value="${phIn(typed, "arm_length_m")}" style="width:6em"></label>
-              <label data-tip="sys.ph-armload">Load lb <input data-ph="load_kg" type="number" step="any" value="${phIn(typed, "load_kg")}" style="width:6em"></label>`}
+          <label data-tip="sys.ph-count">How many <input class="in-4" data-ph="count" type="number" min="1" value="${esc(typed.count ?? 1)}"></label>
+          <label data-tip="sys.ph-ratio">Ratio <input class="in-5" data-ph="ratio" type="number" step="any" value="${esc(typed.ratio ?? "")}" placeholder="50"></label>
+          ${kindNow === "flywheel" ? `<label data-tip="sys.ph-moi">Inertia lb·in² <input class="in-6" data-ph="moi_kgm2" type="number" step="any" value="${phIn(typed, "moi_kgm2")}"></label>`
+            : kindNow === "elevator" ? `<label data-tip="sys.ph-load">Load lb <input class="in-6" data-ph="load_kg" type="number" step="any" value="${phIn(typed, "load_kg")}"></label>
+              <label data-tip="sys.ph-spool">Spool diameter in <input class="in-6" data-ph="spool_diameter_m" type="number" step="any" value="${phIn(typed, "spool_diameter_m")}"></label>`
+            : `<label data-tip="sys.ph-arm">Arm length in <input class="in-6" data-ph="arm_length_m" type="number" step="any" value="${phIn(typed, "arm_length_m")}"></label>
+              <label data-tip="sys.ph-armload">Load lb <input class="in-6" data-ph="load_kg" type="number" step="any" value="${phIn(typed, "load_kg")}"></label>`}
         </div></details>
       <p class="small">${s.physics_error ? `<span class="bad-ink">${esc(s.physics_error)}</span>` : !s.physics ? `<span class="muted">No physics yet.</span>`
         : `${esc(ph.count || 1)} × ${esc(ph.motor)} through ${n4(ph.ratio)}:1. Free speed ${n4(ff && ff.free_speed * (s.scale || 1) * k)} ${esc(label)}${rate}${ff ? ` · kV ${n4(ff.kV)} V per ${s.kind === "ELEVATOR" ? "m/s" : "rad/s"} · kA ${n4(ff.kA)} V per ${s.kind === "ELEVATOR" ? "m/s²" : "rad/s²"}${ff.kG ? ` · kG ${n4(ff.kG)} V` : ""}` : ""}${ph.calculator ? ` <span class="muted">From ${esc(ph.calculator)}.</span>` : ""}${(ph.notes || []).length ? ` <span class="warn-ink">${ph.notes.map(esc).join(" ")}</span>` : ""}`}</p>
-      <label class="row small" data-tip="sys.scale">In the code's units: one ${s.kind === "ELEVATOR" ? "meter" : "radian"} of it${positional(s) ? "" : " per second"} is <input id="sys-scale" type="number" step="any" value="${n4(s.scale)}" style="width:6em"> ${esc(unitsOf(n4(s.scale), s.units))}${positional(s) && Number.isFinite(+s.scale) && +s.scale ? ` <span class="muted">(one ${s.kind === "ELEVATOR" ? "inch" : "degree"} is ${n4(+s.scale * (s.kind === "ELEVATOR" ? 0.0254 : Math.PI / 180))} ${esc(s.units)})</span>` : ""}</label>
+      <label class="row small" data-tip="sys.scale">In the code's units: one ${s.kind === "ELEVATOR" ? "meter" : "radian"} of it${positional(s) ? "" : " per second"} is <input class="in-6" id="sys-scale" type="number" step="any" value="${n4(s.scale)}"> ${esc(unitsOf(n4(s.scale), s.units))}${positional(s) && Number.isFinite(+s.scale) && +s.scale ? ` <span class="muted">(one ${s.kind === "ELEVATOR" ? "inch" : "degree"} is ${n4(+s.scale * (s.kind === "ELEVATOR" ? 0.0254 : Math.PI / 180))} ${esc(s.units)})</span>` : ""}</label>
       ${positional(s) ? `<h3 data-tip="sys.limits">2. Its limits</h3>
         <div class="row small"><span style="flex:1">${Number.isFinite(s.min) && Number.isFinite(s.max) ? `${s.homed === false ? `<span class="warn-ink" data-tip="sys.homed">Not homed this boot:</span> ` : ""}${n4(s.min * k)} to ${n4(s.max * k)} ${esc(label)}${s.limits_from ? ` <span class="muted">(${esc(s.limits_from)})</span>` : ""}` : `<span class="warn-ink">Not set: nothing moves it until a person has moved it by hand to both ends.</span>`}</span>
           ${s.homed === false && Number.isFinite(s.min) ? `<button class="btn small primary" id="sys-home" data-tip="sys.home-run">Home it…</button>` : ""}
           <button class="btn small" id="sys-limits" data-tip="sys.limits-run">Set limits by hand…</button></div>` : ""}
       <h3 data-tip="sys.top">${positional(s) ? "3" : "2"}. Its top speed</h3>
-      <div class="row small"><label data-tip="sys.vmax">Team's maximum <input id="sys-vmax" type="number" step="any" value="${shown(val("maxVelocity"), k)}" style="width:6em"> ${esc(label)}${rate}</label>
-        <label data-tip="sys.amax">Max acceleration <input id="sys-amax" type="number" step="any" value="${shown(val("maxAccel"), k)}" style="width:6em"> ${esc(label)}/s${positional(s) ? "²" : ""}</label></div>
+      <div class="row small"><label data-tip="sys.vmax">Team's maximum <input class="in-6" id="sys-vmax" type="number" step="any" value="${shown(val("maxVelocity"), k)}"> ${esc(label)}${rate}</label>
+        <label data-tip="sys.amax">Max acceleration <input class="in-6" id="sys-amax" type="number" step="any" value="${shown(val("maxAccel"), k)}"> ${esc(label)}/s${positional(s) ? "²" : ""}</label></div>
       <div class="row"><button class="btn small ${Object.keys(edits).length ? "primary" : ""}" id="sys-save" data-tip="sys.save">Save settings…</button></div>
       ${Object.keys(s.gains || {}).length ? `<div class="row" style="justify-content:space-between"><h3 data-tip="sys.gains">Its gains, live (in its SPARK's units)</h3>
           <span class="row small"><span class="muted">Live only: Auto-tune's Save gains (slothtune.json) or the code keeps a value.</span>
@@ -528,7 +528,7 @@ const Systems = (() => {
     const method = `<div class="seg" id="sat-method" role="group" aria-label="How to tune" data-tip="sys.at-method">
       <button data-m="model" class="${model ? "on" : ""}" aria-pressed="${model}" ${model ? "autofocus" : ""}>Measure, then compute</button><button data-m="rounds" class="${model ? "" : "on"}" aria-pressed="${!model}" ${model ? "" : "autofocus"}>Round by round</button></div>`;
     App.modal(`<h2>Auto-tune ${esc(s.name)}</h2>
-      <div class="row" style="flex-wrap:wrap">${method}<span class="small muted">${model ? "Recommended: one measuring run, then every gain from the model." : "One gain at a time, from each run's advice."}</span></div>
+      <div class="row">${method}<span class="small muted">${model ? "Recommended: one measuring run, then every gain from the model." : "One gain at a time, from each run's advice."}</span></div>
       ${blocker ? `<div class="callout warn">${esc(blocker)}</div>` : ""}
       ${robot ? `<h3>Before you start: tick each one</h3>
       <ul class="checklist">${checks.map(([k, t]) => `<li><label class="row"><input type="checkbox" data-sat-check="${k}" ${ticked.includes(k) ? "checked" : ""}> <span>${t}</span></label></li>`).join("")}</ul>` : ""}
@@ -543,7 +543,7 @@ const Systems = (() => {
         ${robot ? `<li><b>Let go of the deadman at any time</b>: the run stops and it waits. Hold it again and press <b>Continue</b>. <b>ABORT</b> (or Esc) stops it for good.</li>` : ""}
         <li><b>Nothing is written to a file</b> until you press Save, which writes the gains to slothtune.json; the robot sets them every time it starts.</li>
       </ol>
-      <div class="row learn-row" style="flex-wrap:wrap"><span class="small muted">How it works:</span>${Learn.chips(MODEL_LESSONS.learn)}</div>` : `
+      <div class="row learn-row"><span class="small muted">How it works:</span>${Learn.chips(MODEL_LESSONS.learn)}</div>` : `
       <ol class="small">
         <li>It runs the test you see on this panel (${speed === "half" ? "half" : "full"} speed), reads the result and changes <b>one gain</b>: gravity (kG) or speed (kV) first, from the physics or from the run itself, then kP.</li>
         <li>Again, round after round: up to 8. Each change at most doubles or halves a gain, and stays inside the range the code allows.</li>
@@ -656,7 +656,7 @@ const Systems = (() => {
           <td>${x.meas.settled == null ? "–" : x.meas.settled ? "yes" : "no"}</td><td class="num mono">${x.cost == null ? "–" : fmt(x.cost, 1)}</td></tr>`).join("")}</tbody></table>` : ""}
       ${changed.length && !live ? `<table class="t small" data-tip="sys.at-changes"><thead><tr><th>What it changes</th><th class="num" data-tip="sys.at-had" data-quiet>It had</th><th class="num" data-tip="sys.at-now" data-quiet>Now</th></tr></thead><tbody>
         ${changed.map(([k, v]) => `<tr><td>${esc(k.split("/").pop())}</td><td class="num mono">${n4(before[k])}</td><td class="num mono">${n4(v)}</td></tr>`).join("")}</tbody></table>` : ""}
-      <details class="small"><summary>How it works: the lessons</summary><div class="row learn-row" style="flex-wrap:wrap">${Learn.chips(MODEL_LESSONS.learn)}</div></details></div>`;
+      <details class="small"><summary>How it works: the lessons</summary><div class="row learn-row">${Learn.chips(MODEL_LESSONS.learn)}</div></details></div>`;
     more.hidden = false;
     const sv = $("#sat-save", el);
     if (sv) sv.onclick = () => App.previewAndSave({ kind: "edits", edits: changed.map(([k, v]) =>
@@ -741,8 +741,8 @@ const Systems = (() => {
       pos ? `${esc(s.name)}'s limits are set, and it is clear to sweep between them.` : "Hands stay clear of the rollers: feed each piece the way the game does (roll it in), never by hand into the rollers.",
       "You have the pieces ready, the same kind the robot will see in a match.",
       env() === "FIELD" ? "On the floor: a ground intake picks pieces off the carpet, as in a match." : "On blocks: for a ground intake, do it on the carpet too (Where: on the floor).",
-    ], `<div class="row" style="gap:10px"><label class="small" data-tip="sys.piece-n">Pieces <input type="number" id="pc-n" value="3" min="1" max="10" style="width:4em"></label>
-      ${pos ? "" : `<label class="small" data-tip="sys.piece-speed">Runs at <input type="number" id="pc-goal" value="${n4((plan.a || 0) * k)}" step="any" style="width:6em"> ${esc(label)}</label>`}</div>
+    ], `<div class="row" style="gap:10px"><label class="small" data-tip="sys.piece-n">Pieces <input class="in-4" type="number" id="pc-n" value="3" min="1" max="10"></label>
+      ${pos ? "" : `<label class="small" data-tip="sys.piece-speed">Runs at <input class="in-6" type="number" id="pc-goal" value="${n4((plan.a || 0) * k)}" step="any"> ${esc(label)}</label>`}</div>
       <p class="small">${pos ? "It sweeps slowly between its limits empty, then once with each piece: put a piece in when the banner says, take it out when it says."
         : "It runs empty, then for each piece it starts, the banner says <b>Feed piece 1 now</b>, and it stops so you can take it out. About 7 s a piece."}
        The tool then sets the threshold halfway between empty and a piece, and how long to ignore its spin-up.</p>`,

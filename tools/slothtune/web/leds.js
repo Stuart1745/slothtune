@@ -167,7 +167,7 @@ const Leds = (() => {
     App.modal(`<h2>Try a pattern on ${esc(d.name)}</h2>
       <p class="small">The robot shows it for the time you pick, then goes back to what the team's code asks for. It moves nothing, so it needs no deadman; it is refused during a match.</p>
       ${pick}
-      <label class="small" data-tip="live.leds-seconds">For <input type="number" id="led-s" min="1" max="${patterns.max_s}" step="1" value="${patterns.default_s}" style="width:4em"> s</label>
+      <label class="small" data-tip="live.leds-seconds">For <input class="in-4" type="number" id="led-s" min="1" max="${patterns.max_s}" step="1" value="${patterns.default_s}"> s</label>
       <div class="row" style="justify-content:flex-end">
         <button class="btn" id="led-cancel" data-tip="live.leds-cancel">Cancel</button>
         <button class="btn primary" id="led-go" data-needs-library data-tip="live.leds-go" autofocus>Try it</button></div>`, root => {
