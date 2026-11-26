@@ -143,7 +143,8 @@ def plain_error(e):
         return ("This laptop could not confirm a download site is the real one (its certificate check failed)."
                 " School and company networks that inspect web traffic do this: try another network, such as"
                 " a phone's hotspot.", raw)
-    if isinstance(why, socket.gaierror) or "getaddrinfo failed" in text or "name or service not known" in text             or "nodename nor servname" in text or "temporary failure in name resolution" in text:
+    if (isinstance(why, socket.gaierror) or "getaddrinfo failed" in text or "name or service not known" in text
+            or "nodename nor servname" in text or "temporary failure in name resolution" in text):
         return ("Could not find the download sites: this laptop does not seem to be on the internet. Connect"
                 " to the internet, then check again.", raw)
     if isinstance(why, (TimeoutError, socket.timeout)) or "timed out" in text:
@@ -152,9 +153,11 @@ def plain_error(e):
     if isinstance(why, ConnectionRefusedError) or errno in (61, 111, 10061) or "refused" in text:
         return ("A download site refused the connection. A firewall or proxy on this network may be blocking"
                 " it: try another network.", raw)
-    if errno in (50, 51, 65, 100, 101, 113, 10050, 10051, 10065) or "network is unreachable" in text             or "no route to host" in text:
+    if (errno in (50, 51, 65, 100, 101, 113, 10050, 10051, 10065) or "network is unreachable" in text
+            or "no route to host" in text):
         return "This laptop has no internet connection. Connect to the internet, then check again.", raw
-    if isinstance(why, (ConnectionResetError, ConnectionAbortedError)) or "reset by peer" in text             or "forcibly closed" in text:
+    if (isinstance(why, (ConnectionResetError, ConnectionAbortedError)) or "reset by peer" in text
+            or "forcibly closed" in text):
         return ("The connection dropped partway. Try again: what was already downloaded is kept.", raw)
     if isinstance(why, ssl.SSLError):
         return ("The secure connection to a download site failed. Try again, or try another network.", raw)

@@ -1182,8 +1182,9 @@ def cmd_installers(args, out):
     out.say(f"Finding the newest FRC {year} installers and vendor libraries (about a minute)…")
     try:
         cat = I.catalog(year, projects)
-    except Exception as e:  # noqa: BLE001 - no internet, a publisher down: say which
-        return out.done(out.fail(f"Couldn't find them all: {e}"))
+    except Exception as e:  # noqa: BLE001 - no internet, a publisher down: say which, in plain words
+        what, raw = I.plain_error(e)
+        return out.done(out.fail(f"Couldn't find them all. {what}" + (f" (Details: {raw})" if raw and raw != what else "")))
     s = I.summary(cat)
     out.put(catalog=s)
     for i in s["items"]:
@@ -1211,7 +1212,9 @@ def cmd_installers(args, out):
     try:
         m = I.build(cat, path, progress=progress)
     except Exception as e:  # noqa: BLE001
-        return out.done(out.fail(f"{e} What was downloaded is kept in {I.cache_dir(year)}: run it again to carry on."))
+        what, raw = I.plain_error(e)
+        return out.done(out.fail(f"{what} What was downloaded is kept in {I.cache_dir(year)}: run it again to carry on."
+                                 + (f" (Details: {raw})" if raw and raw != what else "")))
     out.put(zip=m["zip"], bytes=m["zip_bytes"], cache=I.cache_dir(year))
     out.say(f"Written: {m['zip']} ({m['zip_bytes'] / 1e9:.1f} GB). The downloads stay in {I.cache_dir(year)} for next time.")
     return out.done()

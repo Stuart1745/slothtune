@@ -293,7 +293,7 @@ async function checkNetworks() {
     ${r.fix ? `<div class="callout warn"><b>One-time fix, as Administrator.</b> Open PowerShell as Administrator
       (right-click it, Run as administrator) and run:<pre class="diff">${esc(r.fix)}</pre>
       It sets the robot adapter's metric to 500, so it never carries the internet. Nothing else changes.</div>` : ""}`}
-    <div class="row learn-row" style="flex-wrap:wrap"><span class="small muted" data-tip="net.learn">How it works:</span>${Learn.chips(NET_LESSONS.learn)}</div>
+    <div class="row learn-row"><span class="small muted" data-tip="net.learn">How it works:</span>${Learn.chips(NET_LESSONS.learn)}</div>
     <div class="row"><button class="btn" id="nc-again" data-tip="net.check">Check again</button>
       ${r.error ? "" : `<button class="btn" id="nc-save" data-tip="net.save">Save a copy to send</button>`}
       <button class="btn" onclick="App.closeModal()" autofocus>Close</button></div>`, root => {

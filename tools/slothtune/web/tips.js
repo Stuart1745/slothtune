@@ -343,7 +343,7 @@ const TIPS = {
   "cal.edge-fb": ["From the wheel's axle center to the nearest front or back edge of the frame, in inches.", "A MAXSwerve corner module reads about 1.75 in.", null],
   "cal.edge-lr": ["From the wheel's center to the nearest left or right edge of the frame, in inches.", "A MAXSwerve corner module reads about 1.75 in.", null],
   "cal.compare-each": ["Works out each module's position from your readings and compares it with the files.", "It offers the change for any module more than 1/4 in off, and says when a module sits shifted.", null],
-  "tab.guide": ["The tuning steps in order, one at a time.", "Start here. Each step says where the robot must be and what to press.", null],
+  "tab.guide": ["Day's steps in order, one at a time, with the why.", "Each step shows its place on Day, where the robot must be and what to press.", null],
   "tab.live": ["Every module right now: where it points, how fast it spins, and anything that looks wrong.", "Leave it open while you drive to watch the loops work.", "swerve_module"],
   "tab.motors": ["Every motor's heat, current and protection, and what the code says about it.", "The robot cuts power to a motor before it burns out; this shows why.", "heat_estimate"],
   "tab.wiring": ["The CAN chain and power feeds, with faults marked where they are.", "Most \"the robot died\" problems are a loose plug; this points at which one.", "can_bus"],

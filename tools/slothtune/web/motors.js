@@ -60,9 +60,9 @@
             holds off a motor already 10 °C past its shutoff or at 95% heat: past those it is being destroyed.
             The driver's Back button does the same for every motor: a short buzz when it took, a long one when a motor stays off.</p>`, "How it works", { inline: true })}
           <div id="ovr-now" class="callout warn" hidden></div>
-          <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px">
+          <div class="row" style="margin-top:8px;gap:8px">
             <label class="row small" data-tip="motors.ovr-name">Motor <select id="ovr-name">${OVR_PICK}</select></label>
-            <label class="row small" data-tip="motors.ovr-secs">for <input id="ovr-secs" type="number" min="0" max="20" step="1" value="20" style="width:5em"> s</label>
+            <label class="row small" data-tip="motors.ovr-secs">for <input class="in-5" id="ovr-secs" type="number" min="0" max="20" step="1" value="20"> s</label>
             <button id="ovr-go" class="btn danger" data-needs-library data-tip="motors.ovr-go" disabled>Keep running past shutoff</button>
             <button id="ovr-cancel" class="btn" data-needs-library data-tip="motors.ovr-cancel">Cancel override</button>
           </div>
@@ -89,7 +89,7 @@
       </div>
     </div>
     <div class="panel" id="motor-inventory">
-      <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+      <div class="row" style="justify-content:space-between">
         <h2 data-tip="motors.inventory">Motors and controllers</h2>
         <div id="inv-art" class="frc-slot inv-art"></div>
         <button class="btn" id="inv-refresh" data-tip="motors.refresh">Check again</button>
