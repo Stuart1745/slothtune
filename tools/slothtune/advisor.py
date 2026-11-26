@@ -265,7 +265,9 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
                 "feedback: the steering motor and the sensor it is controlled by disagree about which "
                 "way is positive. No gain fixes it.",
                 {"type": "troubleshoot", "symptom": "pod_wrong_direction"}))
-        if moved < 0.2 and not runaway:
+        # No step at all (a run stopped inside its settle phase) says nothing about the module: "barely
+        # moved" there blamed a CAN ID for a setpoint that never changed.
+        if steps and moved < 0.2 and not runaway:
             report["findings"].append(finding(
                 "error", f"{name}: steering barely moved",
                 "The setpoint changed but the angle did not follow. Usually a CAN ID, an unplugged "
@@ -1968,8 +1970,10 @@ def _stopped(result, rep):
     out why it stopped. What it did measure stays, for reading only."""
     why = result.get("message") or "it was stopped before the end"
     if stopped_by_person(why):
-        # A part-run's gain advice ("Raise kP 40%") judges a test that never finished: drop it.
-        rep["findings"] = [f for f in rep["findings"] if (f.get("action") or {}).get("type") != "gains"]
+        # Only a fault seen in what it did record stays (it points to Troubleshoot: a wheel driving
+        # backwards, a pod that ignored its setpoint), since that may be why they pressed ABORT. Gain
+        # advice ("Raise kP 40%"), a fit that failed and a kV range judge a test the person cut short.
+        rep["findings"] = [f for f in rep["findings"] if (f.get("action") or {}).get("type") == "troubleshoot"]
     for f in rep["findings"]:
         f.pop("action", None)
     if stopped_by_person(why):

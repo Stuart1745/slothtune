@@ -388,6 +388,9 @@ def fit_feedforward(t, volts, v, min_speed=0.05):
         result.update(ok=False, reason="kA came out negative, which is not physical: something else "
                       "pushed the robot during the run (a collision, wheel slip). Run it again on clear carpet")
         return result
+    if kS < KS_FLOOR:
+        result.update(ok=False, reason=negative_ks(kS))
+        return result
     result["ok"] = True
 
     # direct fit with central-difference acceleration, as a cross-check
@@ -405,6 +408,18 @@ def fit_feedforward(t, volts, v, min_speed=0.05):
     return result
 
 
+# kS is the volts friction takes before a wheel turns, so it is never below zero; a little under it is
+# noise on a nearly frictionless wheel. Below this, something other than the volts moved the wheel
+# (a real robot's .revlog, 11-26: a SPARK held back by its current limit fitted kS -0.31 V).
+KS_FLOOR = -0.05
+
+
+def negative_ks(kS):
+    return (f"kS came out negative ({kS:.2f} V), which is not physical: friction never pushes a wheel. "
+            "Usually the current limit held the motor back, or another motor on the same shaft moved it. "
+            "Check the current limit, then run it again")
+
+
 def fit_static(volts, v, min_speed=0.05):
     """kS and kV only, from steady samples. Used on blocks, where kA means nothing."""
     rows, ys = [], []
@@ -417,6 +432,8 @@ def fit_static(volts, v, min_speed=0.05):
     beta, r2 = ols(rows, ys)
     if beta is None:
         return {"ok": False, "samples": len(rows), "reason": "singular fit"}
+    if beta[0] < KS_FLOOR:
+        return {"ok": False, "kS": beta[0], "kV": beta[1], "r2": r2, "samples": len(rows), "reason": negative_ks(beta[0])}
     return {"ok": True, "kS": beta[0], "kV": beta[1], "r2": r2, "samples": len(rows)}
 
 

@@ -180,5 +180,36 @@ class Pooled(unittest.TestCase):
         self.assertAlmostEqual(f["kA"], kA, places=6)
 
 
+    def pairs(self, kS, kV=2.5, kA=0.4, dt=0.02):
+        import math
+        a = math.exp(-kV / kA * dt)
+        b = (1 - a) / kV
+        out, v = [], 0.5
+        for k in range(600):
+            V = 6.0 if (k // 40) % 2 == 0 else 2.0
+            v1 = a * v + b * (V - kS)
+            out.append((v, V, v1))
+            v = v1
+        return out
+
+    def test_a_negative_ks_is_refused(self):
+        # A real REVLib 2026 .revlog (11-26): the SPARK that hit OVERCURRENT fitted kS -0.31 V and was offered.
+        f = P.fit_pooled(self.pairs(-0.31), 0.02)
+        self.assertFalse(f["ok"])
+        self.assertIn("kS came out negative (-0.31 V)", f["reason"])
+        self.assertIn("current limit", f["reason"])
+
+    def test_a_hair_under_zero_is_noise_and_kept(self):
+        self.assertTrue(P.fit_pooled(self.pairs(-0.02), 0.02)["ok"])
+
+    def test_the_active_fits_refuse_it_too(self):
+        from slothtune import analysis as A
+        v = [0.1 * k for k in range(1, 60)]
+        f = A.fit_static([-0.3 + 2.5 * s for s in v], v)
+        self.assertFalse(f["ok"])
+        self.assertIn("kS came out negative", f["reason"])
+        self.assertTrue(A.fit_static([0.2 + 2.5 * s for s in v], v)["ok"])
+
+
 if __name__ == "__main__":
     unittest.main()

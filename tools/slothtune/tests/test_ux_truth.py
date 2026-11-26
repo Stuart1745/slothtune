@@ -106,6 +106,45 @@ class APersonsAbortIsAStop(unittest.TestCase):
         rep = self.report("Aborted from the laptop.")
         self.assertFalse([f for f in rep["findings"] if "kP" in f["why"] or "kP" in f["title"]])
 
+    def test_stopped_inside_the_settle_phase_blames_no_hardware(self):
+        # Sim, 11-26: ABORT 0.8 s in left 0.27 s of samples, all before the first setpoint change, and
+        # the report said all four pods' steering "barely moved" (a CAN ID, an encoder, a breaker).
+        ch = plant.steer_step(rehearse.STEER_PATTERN, kP=0.01)
+        n = next(i for i, s in enumerate(ch["m0.sp"]) if s != ch["m0.sp"][0])
+        cut = {k: v[:n - 1] for k, v in ch.items()}
+        for outcome, message in (("ABORTED", "Aborted from the laptop."), ("DONE", "Finished.")):
+            rep = advisor.analyze({"test": "steer_step", "channels": cut, "env": "BLOCKS", "outcome": outcome,
+                                   "message": message, "robot": {"modules": ["frontleft"]}}, {"Steer/kP": 0.01})
+            self.assertFalse([f for f in rep["findings"] if "barely moved" in f["title"]], outcome)
+
+    def test_a_feedforward_you_stopped_has_no_fit_verdicts(self):
+        # Sim, 11-26: a drive_ff stopped 1 s in said 'no usable fit' in red on all four wheels.
+        ch = plant.drive_ff()
+        cut = {k: v[:len(v) // 20] for k, v in ch.items()}  # about 1 s
+        mods = {"modules": ["frontleft", "frontright", "backleft", "backright"]}
+        full = advisor.analyze({"test": "drive_ff", "channels": cut, "env": "BLOCKS", "outcome": "DONE", "robot": mods}, {})
+        self.assertTrue([f for f in full["findings"] if f["level"] == "error"], "fixture: the short data does fail the fit")
+        rep = advisor.analyze({"test": "drive_ff", "channels": cut, "env": "BLOCKS", "outcome": "ABORTED",
+                               "message": "Aborted from the laptop.", "robot": mods}, {})
+        titles = [f["title"] for f in rep["findings"]]
+        self.assertEqual(titles[0], "Stopped by you (ABORT)")
+        self.assertFalse([t for t in titles if "no usable fit" in t or t.startswith("kV was measured")], titles)
+        self.assertNotIn("error", [f["level"] for f in rep["findings"]])
+
+    def test_a_fault_seen_before_you_stopped_stays(self):
+        ch = plant.steer_step(rehearse.STEER_PATTERN, kP=0.01)
+        ch["m0.steer"] = [ch["m0.steer"][0]] * len(ch["m0.steer"])
+        rep = advisor.analyze({"test": "steer_step", "channels": ch, "env": "BLOCKS", "outcome": "ABORTED",
+                               "message": "Aborted from the laptop.", "robot": {"modules": ["frontleft"]}}, {"Steer/kP": 0.01})
+        self.assertEqual([f["title"] for f in rep["findings"]], ["Stopped by you (ABORT)", "frontleft: steering barely moved"])
+
+    def test_a_pod_that_ignores_its_setpoint_is_still_flagged(self):
+        ch = plant.steer_step(rehearse.STEER_PATTERN, kP=0.01)
+        ch["m0.steer"] = [ch["m0.steer"][0]] * len(ch["m0.steer"])
+        rep = advisor.analyze({"test": "steer_step", "channels": ch, "env": "BLOCKS", "outcome": "DONE",
+                               "robot": {"modules": ["frontleft"]}}, {"Steer/kP": 0.01})
+        self.assertIn("frontleft: steering barely moved", [f["title"] for f in rep["findings"]])
+
     def test_a_real_fault_stays_red(self):
         rep = self.report("Impact: 14.2 m/s^2")
         self.assertEqual(rep["findings"][0]["level"], "error")

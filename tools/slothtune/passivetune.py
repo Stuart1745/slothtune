@@ -96,6 +96,9 @@ def fit_pooled(pairs, dt):
     if kA < 0:
         out.update(ok=False, reason="the robot was pushed (a collision, defense or slipping): kA came out negative")
         return out
+    if kS < A.KS_FLOOR:
+        out.update(ok=False, reason=A.negative_ks(kS))
+        return out
     out["ok"] = True
     return out
 
@@ -119,16 +122,34 @@ def drive(series, names, i, project=None, top_mps=None):
     enabled = _enabled(series)
     volts = [(t, v) for t, v in series.get(vkey) or [] if isinstance(v, (int, float)) and math.isfinite(v)]
     moving_volts = {round(v, 2) for t, v in volts if enabled(t) and abs(v) > 0.05}
+    if getattr(series, "clock_problem", None):
+        return {"ok": False, "confidence": "none", "reason": series.clock_problem}
+    if getattr(series, "source", None) == "revlog" and name in (getattr(series, "missing", None) or []):
+        cid = (getattr(series, "drive_ids", None) or {}).get(name)
+        ids = ", ".join(str(i) for i in getattr(series, "log_ids", []) or []) or "none"
+        return {"ok": False, "confidence": "none",
+                "reason": f"This log has no SPARK with CAN ID {cid}, which the robot's files say drives {name} "
+                          f"(the log has SPARKs {ids}). Is it from another robot, or was the CAN ID changed?"}
+    if getattr(series, "source", None) == "revlog" and not series.get(vkey):
+        cid = (getattr(series, "drive_ids", None) or {}).get(name)
+        return {"ok": False, "confidence": "none",
+                "reason": f"SPARK {cid} ({name}'s drive) is in this log but sent no speed frames (STATUS_2), so "
+                          "its volts can't be matched to a speed. The robot code may have turned that frame "
+                          "off; with it on, the next log can be tuned from."}
     if not series.get(vkey):
         return {"ok": False, "confidence": "none",
                 "reason": NO_VOLTS.format(why="it doesn't record the drive motors' volts (robot code without "
                                               "Sloth Tune's library logs no motor volts). REVLib's own "
                                               ".revlog files from the robot do: tune from one of those.")}
     if len(moving_volts) < 2:
-        return {"ok": False, "confidence": "none",
-                "reason": NO_VOLTS.format(why="the drive motors' volts never changed while it was enabled. "
-                                              "A simulated robot's drive bypasses the SPARKs, so a simulator's "
-                                              "log never has them.")}
+        if getattr(series, "source", None) == "revlog":
+            # A .revlog is always a real robot's: the SPARKs logged, but nobody drove.
+            why = ("the drive motors' volts never changed: nobody drove the robot while this log was "
+                   "recording. Use a log from a session where it was driven.")
+        else:
+            why = ("the drive motors' volts never changed while it was enabled. A simulated robot's drive "
+                   "bypasses the SPARKs, so a simulator's log never has them.")
+        return {"ok": False, "confidence": "none", "reason": NO_VOLTS.format(why=why)}
     speed, how = _speed_source(series, names, i, project)
     if speed is None:
         return {"ok": False, "confidence": "none", "reason": "This log has no wheel speeds (SwerveStates or "

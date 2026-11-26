@@ -172,8 +172,31 @@ class Revlog:
                 if p[k + 1] == 1:   # stream overflow
                     self.dropped += int.from_bytes(p[k + 2:k + 6], "little")
 
+    def clock_problem(self):
+        """Why this log's own clock can't be trusted, or None. A SPARK sends STATUS_0 every 10-20 ms
+        and the logger writes its frames in order, so a log whose frames sit seconds apart or run
+        backwards has a broken clock: REVLib 2027 alpha on Systemcore wrote times about a million
+        times too large that wrapped around (wpilibsuite/SystemcoreTesting #398). Timing is all a
+        feedforward fit has, so nothing is fitted from such a log."""
+        gaps, back = [], 0
+        for s in self.sparks.values():
+            d = [b - a for a, b in zip(s.t0, s.t0[1:])]
+            gaps += [x for x in d if x > 0]
+            back += sum(1 for x in d if x < -0.001)
+        if not gaps:
+            return None
+        gaps.sort()
+        typical = gaps[len(gaps) // 2]
+        if typical > 1.0 or back:
+            return (f"This log's clock is broken: its SPARKs' frames are {typical:,.0f} s apart (they are sent "
+                    f"every 10-20 ms)" + (f" and its times run backwards {back} times" if back else "")
+                    + ". REVLib 2027's preview logger on Systemcore writes such times; a fit needs real timing, "
+                    "so nothing is fitted from it. Use a log from REVLib 2026 on the roboRIO.")
+        return None
+
     def summary(self):
         return {"version": self.version, "buses": self.buses, "dropped_frames": self.dropped,
+                "clock_problem": self.clock_problem(),
                 "sparks": [s.to_json() for _, s in sorted(self.sparks.items())]}
 
 
@@ -309,12 +332,15 @@ def to_series(log, project=None, drives=None):
     out = L.Series()
     out.source = "revlog"
     out.revlog = log.summary()
+    out.clock_problem = out.revlog["clock_problem"]
     found = {}
     for cid, name in drives.items():
         s = log.spark(cid)
         if s is not None and s.t0:
             found[name] = s
     out.missing = sorted(set(drives.values()) - set(found))
+    out.drive_ids = {name: cid for cid, name in drives.items()}
+    out.log_ids = sorted({i for _, i in log.sparks})
     if not found:
         return out
     top = per_rpm = None

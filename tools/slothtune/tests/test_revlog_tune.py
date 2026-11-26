@@ -129,6 +129,59 @@ class WhichWheel(unittest.TestCase):
         self.assertNotIn("/RealOutputs/Motors/backright drive/AppliedVolts", series)
 
 
+class RealLogsSaid(unittest.TestCase):
+    """What two real robot logs found (11-26): a Systemcore log from REVLib 2027's preview, whose times
+    were about a million times too large and wrapped (wpilibsuite/SystemcoreTesting #398), and a
+    roboRIO log in which nobody drove."""
+
+    def frames(self, stretch=1.0, cmd=0.0):
+        out = []
+        for k in range(600):
+            ms = round(k * 20 * stretch) % 2 ** 32   # the 2027 preview: 20 ms became 20,000 s, then wrapped
+            for cid in IDS:
+                out.append((ms / 1000.0, cid, 0, revlog.status0(cmd, 12.3)))
+                out.append((ms / 1000.0, cid, 2, revlog.status2(0.0, 0.0)))
+        return out
+
+    def test_a_broken_clock_is_named_and_nothing_fitted(self):
+        log = revlog.read(revlog.write_v1(self.frames(stretch=1e6)))
+        self.assertIn("clock is broken", log.clock_problem())
+        rep = P.analyze(revlog.to_series(log, Robot()), Robot())
+        for n, m in rep["modules"].items():
+            self.assertFalse(m["drive"]["ok"])
+            self.assertIn("clock is broken", m["drive"]["reason"], n)
+        self.assertIn("clock is broken", rep["summary"])
+        self.assertEqual(rep["edits"], [])
+
+    def test_a_good_clock_says_nothing(self):
+        self.assertIsNone(revlog.read(revlog.write_v1(self.frames())).clock_problem())
+        self.assertIsNone(revlog.read(Recovers.blob if hasattr(Recovers, "blob") else drive(seconds=5)).clock_problem())
+
+    def test_nobody_drove_is_not_blamed_on_a_simulator(self):
+        rep = P.analyze(revlog.to_series(revlog.read(revlog.write_v1(self.frames())), Robot()), Robot())
+        why = rep["modules"]["frontleft"]["drive"]["reason"]
+        self.assertIn("nobody drove the robot", why)
+        self.assertNotIn("simulat", why)
+
+
+class RealLogsNameTheSpark(unittest.TestCase):
+    def test_a_drive_spark_not_in_the_log_is_named_by_can_id(self):
+        # A real log from another robot (11-26) was told it 'doesn't record the drive motors' volts'.
+        series = revlog.to_series(revlog.read(drive(seconds=5, skip=("backright",))), Robot())
+        why = P.analyze(series, Robot())["modules"]["backright"]["drive"]["reason"]
+        cid = {n: c for c, n in IDS.items()}["backright"]
+        self.assertIn(f"no SPARK with CAN ID {cid}", why)
+        self.assertNotIn("Sloth Tune's library", why)
+
+    def test_a_drive_spark_with_no_speed_frames_says_so(self):
+        cid = {n: c for c, n in IDS.items()}["frontleft"]
+        frames = [(k * 0.01, c, f, revlog.status0(0.2, 12.3) if f == 0 else revlog.status2(1.0, 0.0))
+                  for k in range(400) for c in IDS for f in (0, 2) if not (c == cid and f == 2)]
+        series = revlog.to_series(revlog.read(revlog.write_v1(frames)), Robot())
+        why = P.analyze(series, Robot())["modules"]["frontleft"]["drive"]["reason"]
+        self.assertIn(f"SPARK {cid} (frontleft's drive) is in this log but sent no speed frames", why)
+
+
 class ServerAndCli(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
