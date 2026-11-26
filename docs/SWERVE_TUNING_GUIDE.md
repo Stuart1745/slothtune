@@ -57,7 +57,7 @@ the VPN included, must use the school Wi-Fi.
 2. Plug in the USB Wi-Fi adapter. In the Wi-Fi menu, pick that adapter from the list at the top
    (it shows as "Wi-Fi 2" or similar) and join the robot's network with it. Not the other way
    round: the school Wi-Fi stays on the laptop's own adapter.
-3. In the app, press **Check the networks** (under Connect, or after a failed Connect), or run
+3. In the app, press **Check the networks** (Day's first step, Two networks at once, opens it; so does a failed Connect), or run
    `py -3.12 tools/slothtune netcheck`. It says which network carries the robot, which carries
    Claude, and what to change.
 4. **Once per laptop**, as Administrator, run the fix it gives you:
@@ -83,7 +83,7 @@ USB Ethernet adapter instead; the same check and the same fix apply to it.
 
 ## When the robot won't connect
 
-Press **Check the networks**. It's under Connect, after a failed Connect, and in Troubleshoot. Or
+Press **Check the networks**. Day's first step opens it, and it is after a failed Connect and in Troubleshoot. Or
 run `py -3.12 tools/slothtune netcheck --project Peashooter`. It reads these and changes nothing:
 
 - **The Driver Station:**
@@ -227,27 +227,39 @@ purple, each with green.
 
 ## The path (the Guide tab)
 
-The same 16 steps, with the same numbers, as the Guide tab:
+The Guide walks Day's steps in Day's order, with Day's numbers: it has no numbering of its own.
+Each step says where it is on Day ("Bring-up, step 3 of 9"), each group of steps is one of Day's
+stages with Day's count, and the few steps Day doesn't list say so. The Guide has one button of its
+own on the top bar, after Day, because its steps run through four stages.
 
-1. Connect and check the configuration.
-2. Sensor health (robot disabled).
-3. Hand check: every module straight with its bevel gear to the robot's left, then turn each wheel
-   and module by hand, then the whole robot counter-clockwise; the app checks every sensor, the gyro
-   included, counts the right way.
-4. Set the wheel offsets (wheels straight, bevel gears to the left, a straight-edge squared to the
-   frame).
-5. On blocks: every wheel drives the right way. The first step with the robot enabled.
-6. Steering, on blocks.
-7. Measure the robot: module positions with a tape measure, wheel sizes with a push (Calibrate).
-8. Steering, on the floor.
-9. Find where the wheels slip, so the drive current limit sits just under it.
-10. Measure the feedforward.
-11. Drive speed.
-12. Spin check.
-13. Straight line (graded on a tape, or AprilTags at both ends).
-14. Drive it with the sticks: forward, sideways and turning each go the right way.
-15. Advanced: motion profiles. Optional, and locked until steering and drive pass on the floor.
-16. Save and commit.
+**1. Get connected**
+- Connect and check the configuration: the whole stage on Day, its six steps.
+
+**2. Bring-up**
+- Step 3: Sensor health (robot disabled).
+- Steps 4-6: Hand check: every module straight with its bevel gear to the robot's left, then turn
+  each wheel and module by hand, then the whole robot counter-clockwise; the app checks every
+  sensor, the gyro included, counts the right way.
+- Step 7: Wheel offsets (wheels straight, bevel gears to the left, a straight-edge squared to the
+  frame).
+- Step 8: On blocks, every wheel drives the right way. The first step with the robot enabled.
+- Not one of Day's steps: measure the robot, module positions with a tape measure, wheel sizes
+  with a push (Calibrate).
+
+**3. Tuning**
+- Step 1: Steering, on blocks.
+- Step 2: Steering, on the floor.
+- Step 3: Where the wheels slip, so the drive current limit sits just under it.
+- Step 4: Drive feedforward.
+- Step 5: Drive speed.
+
+**4. Testing**
+- Step 1: Spin check.
+- Step 2: Straight line (graded on a tape, or AprilTags at both ends).
+- Step 4: Drive it with the sticks: forward, sideways and turning each go the right way.
+- Not one of Day's steps: motion profiles. Optional, and locked until steering and drive pass on
+  the floor.
+- Not one of Day's steps: save and commit.
 
 Each step says where the robot must be (and checks it), why it matters, what you need, and what
 to do. A step ticks itself off when a test on the real robot passes; simulator and practice runs

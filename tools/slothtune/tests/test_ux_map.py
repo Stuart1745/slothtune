@@ -1,0 +1,145 @@
+"""Decision 154, the 11-26 critique's map findings: ONE progress map (the Guide is a view of Day's list,
+numbered as Day numbers it, with one place of its own on the bar), a stage bar whose buttons never
+move, the stage and the header's button no longer both called Connect, a one-row header, a Day page
+with one primary action, and the Guide's robot actions off while nothing is connected."""
+
+import os
+import re
+import unittest
+
+from slothtune import session, stages
+
+WEB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web")
+
+
+def read(name):
+    with open(os.path.join(WEB, name), encoding="utf-8") as fh:
+        return fh.read()
+
+
+class Rec:
+    def __init__(self, states):
+        self.states, self.path, self.data = states, "x.json", {"project": "Black team", "started": 0}
+
+    def state(self, sid):
+        return self.states.get(sid)
+
+
+class TheGuideIsAViewOfDay(unittest.TestCase):
+    def test_each_guide_step_carries_days_place(self):
+        g = stages.guide_steps()
+        self.assertEqual((g["health"]["short"], g["health"]["of"], [c["n"] for c in g["health"]["covers"]]),
+                         ("Bring-up", 9, [3]))
+        self.assertEqual([c["n"] for c in g["hand"]["covers"]], [4, 5, 6])
+        self.assertEqual((g["sticks"]["short"], [c["n"] for c in g["sticks"]["covers"]]), ("Testing", [4]))
+        # The numbers are Day's: a covered step's n is its place in Day's list for that stage.
+        day = {s["id"]: s for st in stages.day(None)["stages"] for s in st["steps"]}
+        for info in g.values():
+            for c in info["covers"]:
+                self.assertEqual(c["n"], day[c["id"]]["n"], c["id"])
+
+    def test_days_next_says_its_place_in_days_words(self):
+        n = stages.day(Rec({s.id: "pass" for s in session.STEPS[:6]}))["next"]
+        self.assertEqual((n["stage_short"], n["n"], n["of"]), ("Bring-up", 1, 9))
+
+    def test_the_guide_has_no_numbering_of_its_own(self):
+        g = read("guide.js")
+        self.assertNotIn("${i + 1}", g)
+        self.assertNotIn("${idx + 1}. ", g)
+        self.assertNotIn("Next: ${idx + 2}.", g)
+        self.assertIn("On Day: <b>${esc(here.text)}</b>", g)
+        self.assertIn('`${g.short}, step${ns.length > 1 ? "s" : ""} ${num} of ${g.of}`', g)
+        # Its groups are Day's stages with Day's count.
+        self.assertIn("· ${st.done} of ${st.of} done", g)
+        self.assertNotIn("Step 14", read("tips.js"))
+
+    def test_day_numbers_its_steps_as_the_guide_quotes_them(self):
+        d = read("day.js")
+        self.assertIn('<span class="dn">${s.n}.</span>', d)
+        self.assertIn("step ${s.n} of ${s.of}", d)
+
+
+class TheBarNeverMoves(unittest.TestCase):
+    def test_every_stage_button_comes_before_any_tools(self):
+        nav = stages.nav_html()
+        last_stage = max(m.start() for m in re.finditer(r'class="stage-b"', nav))
+        first_tools = nav.index('class="stage-tools"')
+        self.assertLess(last_stage, first_tools, "tools inserted among the stages push the later stages along")
+        for div in re.findall(r'<div class="stage[^"]*"[^>]*>.*?</div>', nav):
+            self.assertNotIn("stage-tools", div, "a stage's tools live after every stage, not inside it")
+        self.assertGreater(nav.index('class="nav-util"'), nav.rindex('class="stage-tools"'))
+        css = read("style.css")
+        self.assertIn(".tabs .stage-tools:not(.open) { display: none; }", css)
+        self.assertIn(".tabs .nav-util { margin-left: auto; }", css)
+
+    def test_the_guide_has_one_home(self):
+        nav = stages.nav_html()
+        self.assertEqual(nav.count('data-tab="guide"'), 1)
+        self.assertNotIn("&quot;guide&quot;", nav, "no stage lists the Guide as one of its tools")
+        self.assertLess(nav.index('class="guide-b"'), nav.index('class="stage"'))
+        # The order between tools still runs through it.
+        self.assertEqual(stages.after("calibrate")["go"], {"guide": "steer-blocks"})
+
+    def test_the_open_stage_and_tool_are_announced_and_scrolled_into_view(self):
+        app = read("app.js")
+        self.assertIn('const cur = b === own ? "page" : open && b === $(".stage-b", open)', app)
+        self.assertIn('? "step" : null;', app)
+        self.assertIn("bar.scrollLeft", app)
+        self.assertIn('typeof Guide !== "undefined"', app)
+        self.assertNotIn("window.Guide", app + read("day.js"))
+
+
+class ConnectIsTheButton(unittest.TestCase):
+    def test_one_word_one_thing(self):
+        self.assertEqual(stages.SHORT["connect"], "Get connected")
+        self.assertTrue(session.PHASES[0][1].startswith("1. Get connected:"))
+        self.assertIn('id="connect" class="btn primary" data-tip="header.connect">Connect<', read("index.html"))
+        self.assertNotIn("1 Connect", read("guide.js"))
+
+
+class TheHeaderIsOneRow(unittest.TestCase):
+    def test_connected_the_choice_gives_its_room_back(self):
+        app = read("app.js")
+        self.assertIn('setHidden($("#target"), on);', app)
+        self.assertIn('<option value="robot">Robot</option>', read("index.html"))
+
+    def test_only_calm_chips_tuck_away(self):
+        app = read("app.js")
+        tuck = re.search(r"const TUCK = \[(.*?)\]\];", app, re.S).group(1)
+        self.assertEqual(re.findall(r'"([\w-]+-chip)"', tuck), ["tags-chip", "motors-chip", "battery-chip"])
+        for safety in ("mode-chip", "env-chip", "bus-chip", "deadman-chip"):
+            self.assertNotIn(safety, tuck)
+        self.assertIn('id="more-chip"', read("index.html"))
+        self.assertIn('"header.more"', read("tips.js"))
+        self.assertIn(".chips > [data-tucked] { display: none; }", read("style.css"))
+
+    def test_the_phone_header_is_two_rows(self):
+        css = read("style.css")
+        self.assertIn("grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; gap: 4px 6px; padding: 4px 12px 3px;", css)
+
+
+class DayHasOnePrimary(unittest.TestCase):
+    def test_one_primary_one_terminal_and_the_next_steps_how_to(self):
+        d = read("day.js")
+        paint = d[d.index("  function paint() {"):d.index("  // A mark into the robot's one record")]
+        self.assertEqual(paint.count("terminal("), 1, "one From a terminal on the card")
+        self.assertEqual(paint.count("btn primary"), 1, "Next is the one primary while a step is left")
+        self.assertIn('btn${n ? " small" : " primary"}', paint)
+        self.assertIn('<button class="btn small" data-mark=', paint)
+        self.assertIn("howTo(n)", paint)
+        self.assertIn("<b>It passes when:</b>", d)
+
+
+class TheGuidesRobotActionsNeedARobot(unittest.TestCase):
+    def test_off_with_the_reason_while_nothing_is_connected(self):
+        g = read("guide.js")
+        self.assertIn('id="g-run" data-needs-library data-robot', g)
+        for b in ("g-hw", "g-hs", "g-hg", "g-off"):
+            self.assertRegex(g, rf'id="{b}" data-needs-library data-robot')
+        self.assertIn("Connect first (Connect, at the top of the page).", g)
+        self.assertIn('$$("[data-robot]", root).forEach(b => {', g)
+        self.assertIn("if (b.disabled !== off) b.disabled = off;", g)
+
+
+if __name__ == "__main__":
+    unittest.main()

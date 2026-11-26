@@ -15,8 +15,9 @@
   </label>
   <div class="conn">
     <select id="target" aria-label="Connect to" data-tip="header.target">
-      <option value="robot">Robot (team number)</option>
-      <option value="sim">Simulator on this laptop</option>
+      <!-- Short words, so the choice reads whole on a phone; its tip says what each one is. -->
+      <option value="robot">Robot</option>
+      <option value="sim">Simulator</option>
       <option value="host">Address…</option>
     </select>
     <input id="host" placeholder="10.17.45.2" aria-label="Robot address" hidden>
@@ -32,6 +33,8 @@
     <button id="tags-chip" class="chip" data-tip="header.tags" hidden>AprilTags off</button>
     <span id="deadman-chip" class="chip" data-tip="header.deadman" hidden>Deadman: not held</span>
     <button id="motors-chip" class="chip" data-tip="header.motors" hidden>Motors OK</button>
+    <!-- When the chips don't fit one row, the calm ones step aside into this one (app.js fitChips). -->
+    <button id="more-chip" class="chip" data-tip="header.more" aria-expanded="false" hidden>more</button>
   </div>
   <button id="explain" class="btn" aria-pressed="false" data-tip="header.explain">Explain: off</button>
   <!-- Lessons and Installers share one Help menu: at 1536 px the header had 13 controls and wrapped. -->

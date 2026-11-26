@@ -109,6 +109,8 @@ button.chip { cursor: pointer; font: inherit; font-size: 12px; }
 .chip.info { background: var(--info-bg); color: var(--info); border-color: currentColor; }
 .chip.lead { font-size: 14px; font-weight: 600; padding: 3px 12px; }
 .chip.mono { font-variant-numeric: tabular-nums; }
+/* A calm chip tucked into "N more" while the header is short of room (app.js fitChips). */
+.chips > [data-tucked] { display: none; }
 /* A chip that opens something says so. */
 button.chip:not(.learn-chip)::after { content: "\25BE" / ""; margin-left: 2px; }
 .btn { border: 1px solid var(--edge); background: var(--seg); color: var(--ink); border-radius: 6px; padding: 5px 12px; cursor: pointer; }
@@ -180,27 +182,35 @@ table.t.fit-w { width: auto; }
 .tabs { display: flex; align-items: center; gap: 6px; padding: 5px 16px; background: var(--panel); border-bottom: 1px solid var(--rule); overflow-x: auto; }
 .tabs button { height: 30px; margin-left: -1px; padding: 0 12px; border: 1px solid var(--edge); background: var(--seg);
   color: var(--ink); cursor: pointer; white-space: nowrap; font-weight: 500; }
-/* The stage bar (stages.py): Day, the six stages (the open one shows its tools), Live and Runs.
-   Each group is its own segmented control, rounded at its own ends. The tool showing is the fill;
-   the open stage is a rail under its group, drawn only while it holds that tool (UX review). */
+/* The stage bar (stages.py): Day and the Guide, the six stages, the open stage's tools, then Live and
+   Runs at the far end. Every stage button keeps its place: the open stage's tools come after all of
+   them (decision 154), so pressing another stage never moves it. The tool showing is the fill; the
+   open stage and its tools share a rail underneath, which is what ties them together. */
 .tabs .stage, .tabs .stage-tools, .tabs .nav-util { display: flex; align-items: center; }
-.tabs .stage:not(.open) .stage-tools { display: none; }
-.tabs .day-b, .tabs .stage:not(.open) .stage-b { margin-left: 0; border-radius: 10px; }
-.tabs .stage.open .stage-b { margin-left: 0; border-radius: 10px 0 0 10px; }
-.tabs .stage { position: relative; }
-/* --accent on --panel: 4.67:1 light, 6.35:1 dark; it never sits on a segment's fill. */
-.tabs .stage.open:has(.on)::after { content: ""; position: absolute; left: 4px; right: 4px; bottom: -5px; height: 3px;
-  border-radius: 2px; background: var(--accent); pointer-events: none; }
+.tabs .stage-tools:not(.open) { display: none; }
+.tabs .day-b, .tabs .guide-b, .tabs .stage-b { margin-left: 0; border-radius: 10px; }
+.tabs .stage, .tabs .stage-tools { position: relative; }
+/* The tools stand apart from the stages by a hairline, as their own segmented control. */
+.tabs .stage-tools.open { margin-left: 4px; padding-left: 10px; }
+.tabs .stage-tools.open::before { content: ""; position: absolute; left: 0; top: 5px; bottom: 5px; width: 1px; background: var(--edge); }
+.tabs .stage-tools button:first-child { margin-left: 0; border-radius: 10px 0 0 10px; }
+.tabs .stage-tools button:last-child { border-radius: 0 10px 10px 0; }
+.tabs .stage-tools button:only-child { border-radius: 10px; }
+/* --accent on --panel: 4.67:1 light, 6.35:1 dark; it never sits on a segment's fill. Not drawn while
+   Live or Runs shows: they belong to no stage. */
+.tabs .stage.open::after, .tabs .stage-tools.open::after { content: ""; position: absolute; left: 4px; right: 4px; bottom: -5px;
+  height: 3px; border-radius: 2px; background: var(--accent); pointer-events: none; }
+.tabs .stage-tools.open::after { left: 14px; }
+.tabs:has(.nav-util .on) :is(.stage, .stage-tools).open::after { display: none; }
 /* The bar scrolls sideways, which clips an outline: the focus ring is drawn inside, as .seg's is. */
 .tabs button:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 0 4px var(--panel); }
-.tabs .stage-tools button:last-child { border-radius: 0 10px 10px 0; }
-/* A one-tool stage is its tool: one round button, filled while it shows. */
-.tabs .stage.single .stage-b, .tabs .stage.open.single .stage-b { border-radius: 10px; }
+/* Live and Runs keep the far end, where nothing before them can push them along. */
+.tabs .nav-util { margin-left: auto; }
 .tabs .nav-util button:first-child { margin-left: 0; border-radius: 10px 0 0 10px; }
 .tabs .nav-util button:last-child { border-radius: 0 10px 10px 0; }
 .tabs .stage-b .sn { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-right: 6px;
   border-radius: 9px; font-size: 12px; font-weight: 700; background: var(--panel); color: var(--ink); }
-.tabs .stage.open:has(.on) .stage-b .sn { background: var(--accent); color: var(--accent-ink); }
+.tabs:not(:has(.nav-util .on)) .stage.open .stage-b .sn { background: var(--accent); color: var(--accent-ink); }
 .tabs button:not(.on):hover { background: var(--seg-hover); }
 .tabs button.on { position: relative; z-index: 1; background: var(--seg-on); border-color: var(--seg-on-edge); color: var(--seg-on-ink); font-weight: 600; }
 /* The stage bar's row. A running test's row (decision 154) lies over the header row instead of adding
@@ -211,7 +221,8 @@ table.t.fit-w { width: auto; }
 .bar2 { position: sticky; top: var(--top-h); z-index: 9; display: flex; flex-wrap: wrap; align-items: center;
   gap: 0 16px; padding: 0 16px; background: var(--panel); border-bottom: 1px solid var(--rule); }
 @media (min-width: 601px) {
-  .bar2 > .tabs { padding: 0 0 5px; background: none; border-bottom: 0; }   /* room for the open stage's rail */
+  /* Its own line, the full width (Live and Runs keep the far end), under a running test's row. */
+  .bar2 > .tabs { flex: 1 1 100%; min-width: 0; padding: 0 0 5px; background: none; border-bottom: 0; }   /* room for the open stage's rail */
   .bar2 > .banner { position: absolute; left: 0; right: 0; bottom: 100%; height: var(--top-h); flex-wrap: nowrap;
     padding: 0 16px 4px; }   /* exactly the header's box; 4 px at the bottom for the progress edge */
   .bar2:has(> .banner:not([hidden])) { z-index: 11; }   /* above the header (10) while it covers it */
@@ -861,6 +872,16 @@ table.t td > select { padding-block: 1px; }
 
 /* The Guide: the steps in the rail, the open step in two columns (what to do; what you need and why). */
 #gbody { max-height: var(--work-h); overflow-y: auto; }
+/* The Guide's rail is a view of Day's list (decision 154): each step carries Day's number in its
+   stage ("4–6" for the hand check's three), each group Day's count, and a step Day doesn't list has
+   an empty, dashed mark. */
+/* Positioned, so each step's screen-reader place (.sr, absolutely placed) stays inside it. */
+.g-rail .rail-item { position: relative; grid-template-columns: 32px minmax(0, 1fr); }
+.g-rail .rail-item .n { justify-self: center; }
+.g-rail .rail-item .n.wide { width: 32px; border-radius: 11px; }
+.g-rail .rail-item.extra:not(.done):not(.attention) .n { box-shadow: none; border: 1.5px dashed var(--edge); }
+.g-rail .rail-count { font-weight: 400; }
+.g-on-day { margin-top: -4px; }
 .g-cols { display: grid; grid-template-columns: minmax(0, 84ch) minmax(300px, 1fr); gap: 8px 28px; align-items: start; }
 .g-cols > div { display: grid; gap: 8px; min-width: 0; align-content: start; }
 @media (max-width: 1200px) { .g-cols { grid-template-columns: minmax(0, 1fr); } }
@@ -975,13 +996,16 @@ table.t td > select { padding-block: 1px; }
   .plan-jobs li { grid-template-columns: 5.5em minmax(0, 1fr) auto; gap: 6px; padding: 5px 4px; }
   .frc-notours-t { display: none; }
   #abort { display: none; }  /* the h1 stays for screen readers (see .brand above) */
-  .top { gap: 6px 8px; padding: 6px 12px; }
-  /* Three rows, not four: the robot code shares a row with Connect (each select gives up width; the
-     selects keep their names for a screen reader), then the header's buttons, then the chips. */
-  .top > .field { flex: 0 0 30%; min-width: 0; }
+  /* Two rows, not three (decision 154: 147 px of 844 was the header): the robot code beside Connect
+     (each select gives up width; the selects keep their names for a screen reader), then the chips,
+     one row that scrolls sideways, beside Explain and Help. */
+  .top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; gap: 4px 6px; padding: 4px 12px 3px; }
+  .top > .field { grid-area: 1 / 1; min-width: 0; }
   .top > .field select { width: 100%; min-width: 0; }
-  /* 30% + 60% (growing to the rest) fills the row, so the header's buttons start the next one. */
-  .top > .conn { flex: 1 0 60%; min-width: 0; flex-wrap: wrap; }
+  .top > .conn { grid-area: 1 / 2 / 2 / 5; min-width: 0; flex-wrap: wrap; }
+  .top > .chips { grid-area: 2 / 1 / 3 / 3; align-self: center; }
+  .top > #explain { grid-area: 2 / 3; }
+  .top > .help-menu { grid-area: 2 / 4; }
   .top > .conn #target { flex: 1 1 0; min-width: 0; width: 0; }
   .top > .conn #host { flex: 1 1 100%; order: 3; }
   .top > .conn #connect { flex: none; }
@@ -1005,7 +1029,7 @@ table.t td > select { padding-block: 1px; }
   .banner-hold { flex: 1 1 100%; min-width: 0; flex-wrap: wrap; }
   .banner-hint { max-width: none; }
   .learn-drawer { top: 0; }
-  .chips { flex: 1 1 100%; order: 5; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .chips { min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
   .chips::-webkit-scrollbar { display: none; }
 }
 /* Touch screens: 44 px for anything pressed with a finger. Chips share the header, so they get 32 px. */
@@ -1191,11 +1215,24 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .day { display: grid; gap: 12px; }
 .day-main { display: grid; gap: 12px; align-content: start; min-height: 0; }
 .day-head h2 { margin: 0 0 4px; }
-.day-next { margin-top: 6px; }
+/* Today: the session's line, then the one primary action (the next step) at a size of its own; the
+   session's button and Mark done stay quiet. Beside it, that step's how-to fills what was empty. */
+.day-now { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.day-start { gap: 6px 10px; }
+.day-next { display: grid; gap: 4px; justify-items: start; margin-top: 6px; }
+.day-go { font-size: 16px; padding: 8px 18px; }
+.day-howto { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.day-howto h3 { font-size: 16px; }
+.day-do { margin: 0; padding-left: 20px; display: grid; gap: 2px; }
+.day-howto p { max-width: 75ch; }
+@media (min-width: 1101px) {
+  .day-head.has-howto { grid-template-columns: minmax(300px, 1fr) minmax(0, 1.25fr); column-gap: 32px; }
+}
 /* The command line, folded away under the in-app action (a first-year never starts at a terminal). */
 .day-cli { margin-top: 4px; }
 .day-cli > summary { cursor: pointer; color: var(--muted); width: fit-content; }
 .day-cli > .row { margin-top: 4px; }
+.day-cli-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; margin-top: 4px; }
 .day-acts { display: flex; gap: 4px; }
 .day-cmd { padding: 2px 6px; border-radius: 4px; background: var(--seg); font-family: var(--mono); font-size: 12px;
   overflow-wrap: anywhere; }
@@ -1222,13 +1259,15 @@ table.lights.compact .lights-group th { padding-top: 5px; }
   .day-stages { overflow-y: auto; }
   .day-main { grid-template-rows: auto minmax(0, 1fr); }
   /* A long stage's steps run in columns, and scroll inside their panel if the window is short. */
-  .day-main > .day-stage { overflow-y: auto; }
+  .day-main > .day-stage { overflow-y: auto; align-self: start; max-height: 100%; }
   .day-main .day-steps { display: block; columns: 330px; column-gap: 16px; }
   .day-main .day-step { break-inside: avoid; margin-bottom: 2px; }
 }
 .day-step { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 6px; align-items: center;
   padding: 3px 4px; border-radius: 6px; }
 .day-step .tt { font-weight: 600; }
+/* Its place in its stage: the number the Guide quotes ("Bring-up, step 3 of 9"). */
+.day-step .dn { color: var(--muted); font-variant-numeric: tabular-nums; }
 .day-step .st { color: var(--muted); font-size: 12px; }
 .day-step .d { display: block; color: var(--muted); font-size: 12px; }
 .day-step .m { font-weight: 800; text-align: center; }

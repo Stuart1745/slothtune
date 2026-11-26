@@ -529,6 +529,11 @@ function paintHeader() {
   const btnWord = on ? "Disconnect" : "Connect";
   if (!btn.disabled && btn.textContent !== btnWord) btn.textContent = btnWord;
   btn.classList.toggle("primary", !on);  // when nothing is connected, Connect is the one thing to do
+  // Connected, what it is connected to is the chips' to say (the robot's name, Simulator), and the
+  // choice can't change until Disconnect: it gives its room back, so the header stays one row at
+  // 1536 px with every chip (decision 154). It is back the moment the link drops.
+  setHidden($("#target"), on);
+  setHidden($("#host"), on || $("#target").value !== "host");
   if (on && st.target && document.activeElement !== $("#target") && $("#target").value !== st.target) $("#target").value = st.target;
   const env = App.env(), ro = App.readonly();
   // Read-only: where the robot is, the battery pick, AprilTags and the deadman need the library.
@@ -601,6 +606,7 @@ function paintHeader() {
   if (running && !App.busy && typeof Learn !== "undefined") Learn.hide();
   App.busy = running;
   paintTestLock();
+  fitChips();
 }
 const LAPTOP = window.matchMedia ? matchMedia("(min-width: 601px)") : { matches: true };
 
@@ -640,6 +646,48 @@ new MutationObserver(() => {
   requestAnimationFrame(() => { lockQueued = false; paintTestLock(); });
 }).observe(document.body, { childList: true, subtree: true });
 
+// The header is one row at 1536 px (decision 154). When the chips don't fit (a real robot adds the
+// deadman's chip, a long robot name), the ones with nothing to say step aside into one "N more" chip:
+// AprilTags, then Motors while OK, then the battery while good. Hovering or focusing it lists them;
+// pressing it shows them all. The robot's mode, where it is, the voltage and the deadman never step
+// aside, and a tucked chip with news comes straight back: only a calm one tucks.
+const TUCK = [["tags-chip", () => true],
+  ["motors-chip", el => !/\b(bad|warn|derate|shutoff)\b/.test(el.className)],
+  ["battery-chip", el => /\bgood\b/.test(el.className)]];
+let chipsAll = false, fitSig = "";
+function headerWraps() {
+  const mid = e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; };
+  const y = mid($("#mode-chip"));
+  return [...$$(".chips > .chip"), $("#explain"), $("#abort")]
+    .some(e => !e.hidden && e.getClientRects().length && Math.abs(mid(e) - y) > 6);
+}
+function fitChips(force) {
+  const more = $("#more-chip"), chips = $$(".chips > .chip").filter(c => c !== more);
+  const sig = [innerWidth, chipsAll, ...chips.map(c => c.id + (c.hidden ? 0 : 1) + c.className + c.textContent.length)].join("|");
+  if (!force && sig === fitSig) return;
+  fitSig = sig;
+  chips.forEach(c => c.removeAttribute("data-tucked"));
+  setHidden(more, true);
+  if (innerWidth <= 600) return;   // a phone's chips are one row that scrolls sideways
+  const tucked = [];
+  for (const [id, calm] of TUCK) {
+    if (!headerWraps()) break;
+    const el = $("#" + id);
+    if (el.hidden || !calm(el)) continue;
+    el.setAttribute("data-tucked", "");
+    tucked.push(el);
+    more.textContent = `${tucked.length} more`;
+    setHidden(more, false);
+  }
+  if (!tucked.length) return;
+  const names = tucked.map(c => c.textContent.trim()).join(" · ");
+  more.dataset.tipNow = names;
+  setAttr(more, "aria-label", `${tucked.length} more: ${names}`);
+  setAttr(more, "aria-expanded", String(chipsAll));
+  if (chipsAll) { tucked.forEach(c => c.removeAttribute("data-tucked")); more.textContent = "Fewer"; }
+}
+$("#more-chip").onclick = () => { chipsAll = !chipsAll; fitChips(true); };
+
 async function pollLive() {
   try {
     App.live = await App.api("/api/live");
@@ -660,9 +708,9 @@ async function pollState() {
 }
 
 // ------------------------------------------------------------------ the stage bar
-// stages.py writes the bar: Day, the six stages a robot is brought up in (the open one shows its
-// tools), then Live and Runs, always there. A tool is a tab, or a "go" the how-to follows: a tab's
-// panel, a Guide step, the battery picker.
+// stages.py writes the bar: Day and the Guide, the six stages a robot is brought up in, the open
+// stage's tools after ALL of them (so opening one never moves another, decision 154), then Live and
+// Runs, always there. A tool is a tab, or a "go" the how-to follows: a tab's panel, the battery picker.
 function barGo(b) { try { return JSON.parse(b.dataset.go || "{}"); } catch (e) { return {}; } }
 /** The tab a bar button opens: its own, or its go's (a Guide step opens the Guide). */
 function barTab(b) {
@@ -671,37 +719,63 @@ function barTab(b) {
   return g.tab || ("guide" in g ? "guide" : null);
 }
 
+/** A stage's own tools, in the bar's tools area. */
+function stageTools(s) { return s ? $$(`.tabs .stage-tools[data-for="${s.dataset.stage}"] button`) : []; }
+/** The stage a bar button belongs to: its own, or the one whose tools it is. */
+function stageOf(b) {
+  const box = b && b.closest(".stage-tools");
+  return box ? $(`.tabs .stage[data-stage="${box.dataset.for}"]`) : (b && b.closest(".stage"));
+}
+App.stageTools = stageTools;
+
 /** Opens the stage a tab belongs to and marks its tool. The open stage keeps a tab it has (Calibrate
- * serves three); a Guide step opens its own stage; Live and Runs leave the stages as they are. */
+ * serves three); the Guide opens the stage of the step it shows; Live and Runs leave the stages as
+ * they are. The open stage says so to a screen reader (aria-current="step"), the tool showing too
+ * (aria-current="page"); on a phone the bar scrolls them into view. */
 function markBar(tab, picked) {
   const stages = $$(".tabs .stage");
   // A stage's tools: its tool buttons, or the stage button itself when it has just one tool.
-  const toolsOf = s => $$(".stage-tools button, .stage-b[data-tab], .stage-b[data-go]", s);
+  const toolsOf = s => [...$$(".stage-b[data-tab], .stage-b[data-go]", s), ...stageTools(s)];
   const has = s => !!s && toolsOf(s).some(b => barTab(b) === tab);
   let open = $(".tabs .stage.open");
-  if (picked && picked.closest(".stage")) open = picked.closest(".stage");
+  if (picked && stageOf(picked)) open = stageOf(picked);
   else if (tab === "day") open = null;
   else if (tab === "guide") {
-    const step = window.Guide && Guide.active ? Guide.active() : null;
+    // Guide is a top-level const, never a property of the window object: asked for there, it was
+    // always undefined, so the Guide never opened the stage of the step it showed.
+    const step = typeof Guide !== "undefined" && Guide.active ? Guide.active() : null;
     open = stages.find(s => (s.dataset.guide || "").split(" ").includes(step)) || (has(open) ? open : stages.find(has)) || open;
   } else if (!has(open)) open = stages.find(has) || open;
   stages.forEach(s => {
     s.classList.toggle("open", s === open);
-    $(".stage-b", s).setAttribute("aria-expanded", s === open ? "true" : "false");
+    const sb = $(".stage-b", s);
+    if (sb.hasAttribute("aria-expanded")) setAttr(sb, "aria-expanded", s === open ? "true" : "false");
   });
+  $$(".tabs .stage-tools").forEach(box => box.classList.toggle("open", !!open && box.dataset.for === open.dataset.stage));
   const own = picked && barTab(picked) === tab ? picked
     : (open && toolsOf(open).find(b => barTab(b) === tab))
-      || $$(".tabs .day-b, .tabs .nav-util button").find(b => b.dataset.tab === tab) || null;
-  $$(".tabs .day-b, .tabs .stage-tools button, .tabs .stage-b[data-tab], .tabs .stage-b[data-go], .tabs .nav-util button").forEach(b => {
+      || $$(".tabs .day-b, .tabs .guide-b, .tabs .nav-util button").find(b => b.dataset.tab === tab) || null;
+  $$(".tabs button").forEach(b => {
     b.classList.toggle("on", b === own);
-    if (b === own) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    // The tool showing is the page; the open stage, when it is not itself that tool, is the step
+    // (not while Live or Runs shows: they belong to no stage).
+    const cur = b === own ? "page" : open && b === $(".stage-b", open) && !(own && own.closest(".nav-util")) ? "step" : null;
+    if (cur) setAttr(b, "aria-current", cur); else b.removeAttribute("aria-current");
   });
+  // A phone's bar scrolls sideways: bring the tool showing (or the open stage) into view.
+  const bar = $(".tabs"), see = own && own.closest(".tabs") ? own : open && $(".stage-b", open);
+  if (bar && see && bar.scrollWidth > bar.clientWidth) {
+    const r = see.getBoundingClientRect(), box = bar.getBoundingClientRect();
+    if (r.left < box.left + 8) bar.scrollLeft -= box.left + 8 - r.left;
+    else if (r.right > box.right - 8) bar.scrollLeft += r.right - (box.right - 8);
+  }
 }
+App.markBar = markBar;
 
 /** A stage's tool, pressed: the stage remembers it, and the page goes where it says. */
 function openTool(b) {
-  const s = b.closest(".stage");
-  const i = $$(".stage-tools button", s).indexOf(b);
+  const s = stageOf(b);
+  const i = stageTools(s).indexOf(b);
   if (i >= 0) {
     try { localStorage.setItem("slothtune.stage." + s.dataset.stage, String(i)); } catch (e) { /* storage blocked */ }
   }
@@ -710,12 +784,12 @@ function openTool(b) {
   if (barTab(b)) markBar(barTab(b), b);
 }
 
-$$(".tabs .day-b, .tabs .nav-util button").forEach(b => b.onclick = () => App.show(b.dataset.tab, b));
+$$(".tabs .day-b, .tabs .guide-b, .tabs .nav-util button").forEach(b => b.onclick = () => App.show(b.dataset.tab, b));
 $$(".tabs .stage-tools button").forEach(b => b.onclick = () => openTool(b));
 // A stage, pressed: its tool used last, or its first.
 $$(".tabs .stage-b").forEach(b => b.onclick = () => {
   if (b.dataset.tab || b.dataset.go) { openTool(b); return; }   // a one-tool stage is its tool
-  const tools = $$(".stage-tools button", b.closest(".stage"));
+  const tools = stageTools(b.closest(".stage"));
   let i = 0;
   try { i = +(localStorage.getItem("slothtune.stage." + b.dataset.stageBtn) || 0); } catch (e) { /* storage blocked */ }
   openTool(tools[i] || tools[0]);

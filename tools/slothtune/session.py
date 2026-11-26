@@ -38,7 +38,7 @@ SESSIONS = os.path.join(runs.RUNS, "sessions")
 CURRENT = os.path.join(SESSIONS, "current.txt")
 
 PHASES = (
-    ("connect", "1. Connect: laptop, network, robot code"),
+    ("connect", "1. Get connected: laptop, network, robot code"),
     ("bringup", "2. Bring-up: robot disabled, then on blocks"),
     ("tuning", "3. Tuning"),
     ("testing", "4. Testing on the floor"),

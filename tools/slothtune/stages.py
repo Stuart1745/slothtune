@@ -15,13 +15,15 @@ import json
 from . import session
 
 # The bar's short names; the session keeps the full titles.
-SHORT = {"connect": "Connect", "bringup": "Bring-up", "tuning": "Tuning", "testing": "Testing",
+# Stage 1 is "Get connected", not "Connect": the header's button that links to the robot is Connect,
+# and a stage tab with the same word as that button read as the button (decision 154).
+SHORT = {"connect": "Get connected", "bringup": "Bring-up", "tuning": "Tuning", "testing": "Testing",
          "field": "Field", "trouble": "Troubleshoot"}
 
 TOOLS = {
-    # The Connect stage's one tool is its button: the screen carries the stage's name, so "1 Connect"
-    # never opens a screen called something else.
-    "connect": [("Connect", {"tab": "config"}, "tab.config")],
+    # The Get connected stage's one tool is its button: the screen carries the stage's name, so
+    # "1 Get connected" never opens a screen called something else.
+    "connect": [("Get connected", {"tab": "config"}, "tab.config")],
     "bringup": [("Design check", {"tab": "bringup"}, "tab.bringup"),
                 ("Motors", {"tab": "motors"}, "tab.motors"),
                 ("Wiring", {"tab": "wiring"}, "tab.wiring"),
@@ -128,9 +130,18 @@ def stage_of_tool(tab):
             "tools": [lab for lab, _, _ in tools], "index": idx}
 
 
+def bar_tools(k):
+    """A stage's tools as the top bar shows them: all but the Guide, which has one button of its own
+    at the bar's start (its steps run through four stages). ``flat`` and ``after`` keep the Guide's
+    place in the order, so a tool's Next still leads into it."""
+    return [(lab, go, tip) for lab, go, tip in TOOLS[k] if "guide" not in go]
+
+
 def nav_html():
-    """The top bar: Day, the six stages (each with its tools, shown for the chosen one), then the
-    utilities. Written into the page by the server, so the order lives only here."""
+    """The top bar: Day and the Guide, the six stages, then the open stage's tools, then Live and Runs.
+    The tools come after EVERY stage button (decision 154): opening a stage used to insert its tools
+    after it and push the later stages along, so the button being aimed at moved. Written into the
+    page by the server, so the order lives only here."""
     def opens(go):
         if set(go) == {"tab"}:
             return f'data-tab="{go["tab"]}"'
@@ -138,20 +149,25 @@ def nav_html():
 
     def tool(lab, go, tip):
         return f'<button {opens(go)} data-tip="{tip}">{html.escape(lab)}</button>'
-    parts = ['<button data-tab="day" class="day-b" data-tip="tab.day">Day</button>']
+    parts = ['<button data-tab="day" class="day-b" data-tip="tab.day">Day</button>',
+             '<button data-tab="guide" class="guide-b" data-tip="tab.guide">Guide</button>']
+    boxes = []
     for s in stages():
-        # One tool: the stage's button is the tool (no second button of the same job beside it).
-        single = len(s["tools"]) == 1
-        tools = "" if single else "".join(tool(t["label"], t["go"], t["tip"]) for t in s["tools"])
+        tools = bar_tools(s["id"])
+        # One tool named as the stage: the stage's button is the tool (no second button of the same job).
+        single = len(tools) == 1 and tools[0][0] == s["short"]
         guide = " ".join(g for g, k in GUIDE.items() if k == s["id"])
+        box = f"tools-{s['id']}"
         parts.append(f'<div class="stage{" single" if single else ""}" data-stage="{s["id"]}" data-label="{s["n"]}. {html.escape(s["short"])}" '
-                     f'data-n="{s["n"]}" data-short="{html.escape(s["short"])}" data-guide="{guide}" role="group" '
-                     f'aria-label="{html.escape(s["title"])}">'
+                     f'data-n="{s["n"]}" data-short="{html.escape(s["short"])}" data-guide="{guide}">'
                      f'<button class="stage-b" data-stage-btn="{s["id"]}" data-tip="stage.{s["id"]}"'
-                     + (f' {opens(s["tools"][0]["go"])}' if single else "") + '>'
-                     f'<span class="sn">{s["n"]}</span> {html.escape(s["short"])}</button>'
-                     + ("" if single else f'<span class="stage-tools">{tools}</span>') + '</div>')
+                     + (f' {opens(tools[0][1])}' if single else f' aria-controls="{box}" aria-expanded="false"') + '>'
+                     f'<span class="sn">{s["n"]}</span> {html.escape(s["short"])}</button></div>')
+        if not single:
+            boxes.append(f'<span class="stage-tools" id="{box}" data-for="{s["id"]}" role="group" '
+                         f'aria-label="{html.escape(s["short"])}: its tools">{"".join(tool(*t) for t in tools)}</span>')
     util = "".join(tool(lab, go, tip) for lab, go, tip in UTILITIES)
+    parts += boxes
     parts.append(f'<span class="nav-util">{util}</span>')
     return "\n  ".join(parts)
 
@@ -172,7 +188,8 @@ def day(record=None, states=None):
                 continue
             e = states.get(st.id)
             state = (e or {}).get("verdict") if isinstance(e, dict) else e
-            steps.append({"id": st.id, "title": st.title, "where": st.where, "do": st.do, "passes": st.passes,
+            # n: its place in its stage, as Day numbers it; the Guide quotes it ("Bring-up, step 3 of 9").
+            steps.append({"id": st.id, "n": len(steps) + 1, "title": st.title, "where": st.where, "do": st.do, "passes": st.passes,
                           "optional": st.optional, "state": state, "go": STEP_GO.get(st.id),
                           # Who set it: "day", "mark" (a person), "check", "guide", "run".
                           "by": (e or {}).get("by") if isinstance(e, dict) else None,
@@ -184,6 +201,9 @@ def day(record=None, states=None):
         counted = [s for s in steps if not s["optional"]]
         out.append({"id": k, "n": len(out) + 1, "short": SHORT[k], "title": title, "steps": steps,
                     "done": sum(1 for s in counted if s["state"] in session.DONE), "of": len(counted)})
+    if nxt:
+        here = next(s for s in out if s["id"] == nxt["stage"])
+        nxt.update(stage_short=here["short"], of=here["of"])
     rec = None
     if record:
         d = record.data
@@ -196,11 +216,18 @@ def guide_steps():
     """Each Guide step and the session steps it covers, so the Guide names its steps as Day does (one
     list: session.STEPS). A step that is one session step takes that step's title; ``covers`` lists
     the session steps it is where to do (STEP_GO); a step with none (connecting, measuring the robot,
-    saving) keeps the Guide's own title."""
+    saving) keeps the Guide's own title.
+
+    The Guide is a view of Day's list (decision 154): each step says where it is on Day, in Day's words
+    and numbers. ``n`` is a covered step's place in its stage as Day numbers it, ``of`` the stage's
+    count of required steps, ``short`` its name: "Bring-up, step 3 of 9"."""
     out = {}
     for gid, k in GUIDE.items():
+        mine = [st.id for st in session.STEPS if st.phase == k]
+        of = sum(1 for st in session.STEPS if st.phase == k and not st.optional)
         covers = [st.id for st in session.STEPS if STEP_GO.get(st.id) == {"guide": gid}]
         one = session.BY_ID[gid].title if covers == [gid] else None
-        out[gid] = {"stage": k, "covers": [{"id": c, "title": session.BY_ID[c].title} for c in covers],
+        out[gid] = {"stage": k, "short": SHORT[k], "of": of,
+                    "covers": [{"id": c, "title": session.BY_ID[c].title, "n": mine.index(c) + 1} for c in covers],
                     "title": one}
     return out

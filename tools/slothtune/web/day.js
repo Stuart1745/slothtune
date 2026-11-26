@@ -4,6 +4,10 @@
 // robot's ONE record (decision 146, progress.py): a step checked on the command line, marked here,
 // ticked in the Guide or found by a tool shows here within a few seconds, and everywhere else too.
 // A first-year starts here with a button, not a terminal: the commands are folded away beneath.
+// Decision 154: ONE primary action, the next step; the session's button and Mark done are quiet;
+// one "From a terminal" holds every command; and the room beside Next shows that step's how-to (the
+// session's own words for it, and the Guide's why when the Guide is where it is done). Steps are
+// numbered in their stage, the numbers the Guide quotes ("Bring-up, step 3 of 9").
 "use strict";
 
 const Day = (() => {
@@ -20,7 +24,7 @@ const Day = (() => {
     const isNext = data.next && data.next.id === s.id;
     return `<li class="day-step ${esc(st || "todo")}${isNext ? " next" : ""}">
       <span class="m" aria-hidden="true">${MARK[st || "todo"] || ""}</span>
-      <span class="t"><span class="tt">${esc(s.title)}</span>${st ? ` <span class="st">· ${WORD[st]}</span>` : ""}${s.optional ? ` <span class="st">· optional</span>` : ""}${isNext ? ` <span class="chip info next-chip">Next</span>` : ""}
+      <span class="t"><span class="tt"><span class="dn">${s.n}.</span> ${esc(s.title)}</span>${st ? ` <span class="st">· ${WORD[st]}</span>` : ""}${s.optional ? ` <span class="st">· optional</span>` : ""}${isNext ? ` <span class="chip info next-chip">Next</span>` : ""}
         <span class="d">${esc(s.where)}</span></span>
       <span class="day-acts">${markButton(s)}${s.go ? `<button class="btn small" data-open="${esc(s.id)}" data-tip="day.open" data-quiet aria-label="Open: ${esc(s.title)}">Open</button>` : ""}</span>
     </li>`;
@@ -37,10 +41,25 @@ const Day = (() => {
     return "";
   }
 
-  // The command line, for whoever runs the session from a terminal: there, never in the way.
-  function terminal(cmd) {
+  // The command line, for whoever runs the session from a terminal: there, never in the way. One
+  // disclosure holds every command the card offers, each with what it does.
+  function terminal(cmds) {
     return `<details class="day-cli small"><summary data-tip="day.cli">From a terminal</summary>
-      <div class="row"><code class="day-cmd">${esc(cmd)}</code><button class="btn small" data-copy="${esc(cmd)}" data-tip="day.copy">Copy</button></div></details>`;
+      ${cmds.map(([what, cmd]) => `<div class="day-cli-row"><span class="muted">${esc(what)}</span><code class="day-cmd">${esc(cmd)}</code><button class="btn small" data-copy="${esc(cmd)}" data-tip="day.copy" aria-label="Copy: ${esc(what)}">Copy</button></div>`).join("")}</details>`;
+  }
+
+  // Where a step sits, in Day's words: "Bring-up, step 3 of 9" (the Guide says it the same way).
+  const place = s => s.optional ? `${esc(s.stage_short)}, optional step` : `${esc(s.stage_short)}, step ${s.n} of ${s.of}`;
+
+  // The next step's how-to, in the room beside Next: the session's own words for it (what to do, when
+  // it passes) and, when the Guide is where it is done, the Guide's why.
+  function howTo(n) {
+    const g = n.go && n.go.guide && typeof Guide !== "undefined" ? Guide.info(n.go.guide) : null;
+    return `<section class="day-howto" aria-label="How to do it: ${esc(n.title)}">
+      <h3>How to do it</h3>
+      ${(n.do || []).length ? `<ol class="day-do">${n.do.map(t => `<li>${esc(t)}</li>`).join("")}</ol>` : ""}
+      ${n.passes ? `<p><b>It passes when:</b> ${esc(n.passes)}</p>` : ""}
+      ${g && g.why ? `<p class="muted"><b>Why:</b> ${esc(g.why)}</p>` : ""}</section>`;
   }
 
   const about = s => s.title.replace(/^\d+\.\s*[^:]*:?\s*/, "");
@@ -66,19 +85,21 @@ const Day = (() => {
   function paint() {
     const d = data, n = d.next, ses = d.session;
     const start = `py -3.12 tools/slothtune session start --project "${d.project || "Black team"}"`;
-    const startRow = `<div class="row"><button class="btn${n ? "" : " primary"}" id="day-start" data-tip="day.start">Start today's session</button>
-      <span class="small muted">Keeps today's checks in order, with who did them and when.</span></div>${terminal(start)}`;
-    const head = !ses ? `<p class="small">No session yet${d.project ? ` for <b>${esc(d.project)}</b>` : ""}. What is done counts anyway; a session also keeps a record of the day.</p>${startRow}`
+    const needStart = !ses || !ses.today;
+    // The session is a record, not the work: its button is quiet, and with nothing left to do it leads.
+    const startRow = needStart ? `<div class="row day-start"><button class="btn${n ? " small" : " primary"}" id="day-start" data-tip="day.start">Start today's session</button>
+      <span class="small muted">Keeps today's checks in order, with who did them and when.</span></div>` : "";
+    const head = (!ses ? `<p class="small">No session yet${d.project ? ` for <b>${esc(d.project)}</b>` : ""}. What is done counts anyway; a session also keeps a record of the day.</p>`
       : `<p class="small">${ses.today ? "Session" : "The last session"} for <b>${esc(ses.project || "")}</b>${ses.who ? ` with ${esc(ses.who)}` : ""}, started ${esc(ses.started_text || "")}.</p>`
-        + (ses.sim ? `<p class="small muted">In the simulator: practice. Its results show here, and none count for the robot.</p>` : "")
-        + (ses.today ? "" : startRow);
+        + (ses.sim ? `<p class="small muted">In the simulator: practice. Its results show here, and none count for the robot.</p>` : "")) + startRow;
     const title = ses && !ses.today ? "The last session" : "Today";
-    const next = !n ? `<p><b>Every step is done.</b></p>${terminal("py -3.12 tools/slothtune session report")}`
-      : `<div class="row day-next">
-          <button class="btn primary" id="day-next" data-tip="day.next">Next: ${esc(n.title)} →</button>
-          <button class="btn" data-mark="${esc(n.id)}" data-verdict="pass" data-tip="day.mark">Mark done</button>
-          <span class="small muted">${esc(n.stage_title)} · ${esc(n.where)}</span></div>
-        ${terminal(n.command)}`;
+    const cmds = [...(needStart ? [["Start today's session", start]] : []),
+      n ? [n.person ? `Mark ${n.title} done` : `Check ${n.title}`, n.command] : ["The day's report", "py -3.12 tools/slothtune session report"]];
+    const next = !n ? `<p class="day-done"><b>Every step is done.</b></p>`
+      : `<div class="day-next">
+          <button class="btn primary day-go" id="day-next" data-tip="day.next">Next: ${esc(n.title)} →</button>
+          <p class="small muted">${place(n)} · ${esc(n.where)}</p>
+          <div class="row"><button class="btn small" data-mark="${esc(n.id)}" data-verdict="pass" data-tip="day.mark" aria-label="Mark done: ${esc(n.title)}">Mark done</button></div></div>`;
     const first = d.stages.find(s => s.done < s.of) || d.stages[d.stages.length - 1];
     const shown = d.stages.some(s => s.id === picked) ? picked : (n && n.stage) || (first && first.id);
     const stage = d.stages.find(s => s.id === shown);
@@ -86,7 +107,8 @@ const Day = (() => {
       <nav class="panel day-stages" aria-label="The session's stages">
         <h2>Stages</h2><ol class="day-stage-list">${d.stages.map(s => stageRow(s, shown)).join("")}</ol></nav>
       <div class="day-main">
-        <div class="panel day-head"><h2>${title}</h2>${head}${next}</div>
+        <div class="panel day-head${n ? " has-howto" : ""}"><div class="day-now"><h2>${title}</h2>${head}${next}${terminal(cmds)}</div>
+          ${n ? howTo(n) : ""}</div>
         ${stage ? stageCard(stage) : ""}</div></div>`;
     $$("[data-day-stage]", root).forEach(b => b.onclick = () => { picked = b.dataset.dayStage; paint(); $(`[data-day-stage="${picked}"]`, root).focus(); });
     const steps = Object.fromEntries(d.stages.flatMap(s => s.steps).map(s => [s.id, s]));
