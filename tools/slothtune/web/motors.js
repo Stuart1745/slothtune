@@ -33,7 +33,7 @@
     <div class="grid2" id="motors-live">
       <div class="stack">
         <div class="panel">
-          <h2 data-tip="motors.title">Motors</h2>
+          <h2 data-tip="motors.title">Motor guard: heat and current</h2>
           <p class="hint">Red edge: broken now, fix it. Amber edge: happened earlier or getting hot, check it.</p>
           <div id="motor-off" class="callout bad" hidden>The motor guard is switched off in slothtune.json: nothing protects these motors from heat, stalls or failure.</div>
           <div class="tblwrap">
@@ -49,8 +49,12 @@
           <h3 data-tip="motors.events">Recent changes</h3>
           <ul id="motor-events" class="small mono" style="margin:0;padding-left:18px"></ul>
         </div>
-        <div class="panel">
-          <h3 data-tip="motors.override"><span class="term" tabindex="0" data-learn="thermal_override">Thermal override</span></h3>
+        <!-- UX 154: the override and the guard's policy are for someone who knows what they are doing,
+             so both start folded, each with a summary that says what is inside; a newcomer with no
+             robot yet sees the motors and what changed first. An override that is on opens its own. -->
+        <details class="panel motors-fold" id="ovr-panel">
+          <summary><h3 data-tip="motors.override" data-quiet>Thermal override</h3>
+            <span class="small muted" id="ovr-sum">Connect to a robot to use it.</span></summary>
           ${HowTo.block(`<p class="small">For the end of a match, when losing a motor costs more than the motor. A motor the guard
             cut off for heat runs at half its current limit instead, for up to <span id="ovr-max">20</span> s. Never lifts a stall cut, and never
             holds off a motor already 10 °C past its shutoff or at 95% heat: past those it is being destroyed.
@@ -63,9 +67,10 @@
             <button id="ovr-cancel" class="btn" data-needs-library data-tip="motors.ovr-cancel">Cancel override</button>
           </div>
           <div id="ovr-reply" class="small" style="margin-top:6px"></div>
-        </div>
-        <div class="panel">
-          <h3 data-tip="motors.rules">How the guard decides</h3>
+        </details>
+        <details class="panel motors-fold" id="rules-panel">
+          <summary><h3 data-tip="motors.rules" data-quiet>How the guard decides</h3>
+            <span class="small muted">Its three judges and each motor type's limits.</span></summary>
           <ul class="small" style="margin:0;padding-left:18px">
             <li><b>Heat estimate</b> from current: the only judge fast enough for a NEO 550, whose sensor lags its windings by tens of seconds.</li>
             <li><b>Sensor temperature</b>: a slower second opinion.</li>
@@ -76,7 +81,7 @@
             <thead><tr><th>Motor</th><th class="num">${t("motors.policy", "Policy")}</th><th class="num">${t("motors.warn", "Warn")}</th><th class="num">${t("motors.derate", "Derate")}</th><th class="num">${t("motors.shutoff", "Shutoff")}</th></tr></thead>
             <tbody id="motor-kinds"></tbody>
           </table>
-        </div>
+        </details>
         <div class="panel">
           <h3 data-tip="motors.startup">At startup</h3>
           <ul id="motor-report" class="small" style="margin:0;padding-left:18px"></ul>
@@ -91,7 +96,7 @@
       </div>
       ${HowTo.steps({ note: "What each controller is, three ways: what the code creates, what the controller itself reports over CAN (when connected), and what motor it drives, set here by hand or read from the code. A drive_ff run also measures the drive motors' speed per volt, which tells a NEO from a Vortex.",
         steps: ["Connect to the robot, so each controller says what it is and which firmware it runs.",
-          "For any row marked red, fix what it says: usually the code creates the wrong controller, or YAGSL names the wrong motor (<b>Fix</b> writes all four module files).",
+          "For any row marked red, fix what it says: usually the code creates the wrong controller, or " + Learn.term("yagsl", "YAGSL") + " names the wrong motor (<b>Fix</b> writes all four module files).",
           "Pick each motor's type where it says <i>not said anywhere</i>, then <b>Save the motor inventory</b>.",
           "Old firmware: update it with REV Hardware Client, robot connected by USB."],
         good: "every row the same three ways, every motor named.",
@@ -181,6 +186,9 @@
       : `<li class="muted">Every motor's current limit is within the team policy.</li>`);
 
     const left = Math.max(0, ...rows.map(m => m.override_s || 0));
+    setText($("#ovr-sum", root), left > 0 ? `On: ${fmt(left, 0)} s left.` : rows.length ? "End of a match: keep a heat-cut motor running." : "No motors are being watched.");
+    // An override that is on is never folded away.
+    if (left > 0 && !$("#ovr-panel", root).open) $("#ovr-panel", root).open = true;
     setHidden($("#ovr-now", root), !(left > 0));
     setText($("#ovr-now", root), left > 0 ? `Override on, ${fmt(left, 0)} s left: motors cut off for heat run at half their current limit. Stalls still cut out.` : "");
     const sel = $("#ovr-name", root);
@@ -230,6 +238,7 @@
 
   App.on("live", L => {
     paintChip(L);
+    if (!L || !L.connected) setText($("#ovr-sum", root), "Connect to a robot to use it.");
     if (!L || !L.connected || !root.classList.contains("on")) return;
     paint(L);
   });

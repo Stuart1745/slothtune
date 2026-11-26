@@ -19,14 +19,15 @@ const Tune = (() => {
   };
   const GAINS = {
     // The unit lines in plain words (UX review): "output" is the SPARK's duty cycle, 1 being full; "off"
-    // is the error. Each gain's tip and lesson carry the rest.
-    steer: [["Steer/kP", "kP", "output per degree off"], ["Steer/kI", "kI", "output per degree off, added each ms"],
-            ["Steer/kD", "kD", "output per degree the error changes in 1 ms"], ["Steer/IZone", "IZone", "degrees: kI works only this close"],
+    // is the error. Each PID gain's line says first what it does, for a first-year student (UX 154),
+    // then its unit. Each gain's tip and lesson carry the rest.
+    steer: [["Steer/kP", "kP", "pulls to the target: output per degree off"], ["Steer/kI", "kI", "fixes a miss that stays: per degree off, each ms"],
+            ["Steer/kD", "kD", "brakes the swing: per degree changed in 1 ms"], ["Steer/IZone", "IZone", "degrees: kI only works this close"],
             ["Steer/RampS", "Ramp", "seconds to full output"]],
     // A fourth entry marks a gain per m/s: the box keeps the code's number, and the unit line also gives
     // the same gain in these ft/s words (decision 143).
-    drive: [["Drive/kP", "kP", "output per m/s off", "per ft/s"], ["Drive/kI", "kI", "output per m/s off, added each ms", "per ft/s, each ms"],
-            ["Drive/kD", "kD", "output per m/s the error changes in 1 ms", "per ft/s change in 1 ms"], ["Drive/RampS", "Ramp", "seconds to full output"],
+    drive: [["Drive/kP", "kP", "pulls to the target: output per m/s off", "per ft/s"], ["Drive/kI", "kI", "fixes a miss that stays: per m/s off, each ms", "per ft/s, each ms"],
+            ["Drive/kD", "kD", "brakes the swing: per m/s changed in 1 ms", "per ft/s change in 1 ms"], ["Drive/RampS", "Ramp", "seconds to full output"],
             ["Drive/VelPeriodMs", "Speed window", "ms (0 = YAGSL's: 10 ms on a SPARK Flex; 8 or more to change live)"],
             ["Drive/VelDepth", "Speed averaging", "samples (0 = YAGSL's: 2 on a SPARK Flex)"]],
     chassis: [["Chassis/AngVelCoeff", "Skew correction", "seconds (usually -0.15 to 0.15; the robot takes ±0.3)"],
@@ -114,7 +115,7 @@ const Tune = (() => {
         <div class="panel">
           <div class="row" style="justify-content:space-between"><h2 class="h-sub" data-tip="tune.gains">Gains</h2><span class="hint" id="gainsrc"></span></div>
           <div class="gains" id="gains" data-tip-side></div>
-          <div id="podcmp" class="small"></div>
+          <div id="podcmp" class="small" hidden></div>
           <div class="row">
             <button class="btn" id="apply" data-tip="tune.apply" data-test-lock>Apply live</button>
             <button class="btn" id="revert" data-tip="tune.revert" data-test-lock>Revert</button>
@@ -139,8 +140,8 @@ const Tune = (() => {
             </div>
           </div>
           <div id="practice-flag" class="practice-flag" hidden>Practice pod: a model of a MAXSwerve module, not your robot.</div>
-          <div id="empty-run" class="callout"><b>Start here.</b> No run yet. The practice pod is a model of one MAXSwerve module: nothing moves, so it's the place to learn what each gain does before touching the robot.
-            <div class="row" style="margin-top:8px"><button class="btn primary" id="try-practice" data-tip="tune.try-practice" data-test-lock>Try the practice pod</button></div></div>
+          <div id="empty-run" class="empty-state"><p><b>Start here.</b> No run yet. The practice pod is a model of one MAXSwerve module: nothing moves, so it's the place to learn what each gain does before touching the robot.</p>
+            <div class="row"><button class="btn primary" id="try-practice" data-tip="tune.try-practice" data-test-lock>Try the practice pod</button></div></div>
           <div id="run-view" class="stack" hidden>
             <div class="plotwrap"><canvas class="plot" id="plot" role="img" aria-label="The setpoint and what the mechanism did" aria-describedby="story"></canvas></div>
             <div class="steps" id="steps" role="group" aria-label="Zoom to a step"></div>
@@ -227,7 +228,8 @@ const Tune = (() => {
   }
 
   function fields() {
-    const own = list => list.map(([k, label, unit, per]) => [podify(k), podify(k) === k ? label + (stage === "pod" && target !== "practice" ? " (every pod)" : "") : label, unit, per]);
+    // A shared gain in the Each pod stage says so on its unit line: the label stays short, beside its box.
+    const own = list => list.map(([k, label, unit, per]) => [podify(k), label, podify(k) === k && stage === "pod" && target !== "practice" ? `${unit}, every pod` : unit, per]);
     if (loop === "steer") return own(GAINS.steer);
     if (loop === "drive") return own(GAINS.drive);
     if (loop === "slip") return [];
@@ -259,7 +261,7 @@ const Tune = (() => {
       box._keys = keys;
       // A feedforward has a box per module: the same tip four times would bury the screen, so it shows on hover only.
       box.innerHTML = fs.map(([key, label, unit, per]) =>
-        `<label class="gain" data-tip="tune.gain.${gainTip(key)}" ${key.startsWith("FF/") ? "data-quiet" : ""}>${esc(label)}<input type="number" step="any" data-key="${esc(key)}"><span class="unit">${esc(unit)}${per ? ` <span class="per-fps" data-unit="${esc(per)}"></span>` : ""}</span></label>`).join("");
+        `<label class="gain" data-tip="tune.gain.${gainTip(key)}" ${key.startsWith("FF/") ? "data-quiet" : ""}><span class="gl">${esc(label)}</span><input type="number" step="any" data-key="${esc(key)}"><span class="unit">${esc(unit)}${per ? ` <span class="per-fps" data-unit="${esc(per)}"></span>` : ""}</span></label>`).join("");
       $$("#gains input", root).forEach(inp => inp.oninput = () => {
         const k = inp.dataset.key;
         if (inp.value === "") delete edits[k]; else edits[k] = +inp.value;
@@ -305,14 +307,18 @@ const Tune = (() => {
       }
       const same = groups[""] || [];
       delete groups[""];
-      html = `<p><b>${esc(abbr(me))}'s own.</b> ${same.length ? `${same.join(", ")}: the same. ` : ""}${Object.entries(groups).map(([d, ms]) =>
+      // Every pod the same: nothing to compare and nothing to copy, so no line and no button that can't
+      // do anything (the bar's blurb says the gains are this pod's own). UX 154: the left column's
+      // height goes to Earlier runs.
+      html = !Object.keys(groups).length ? ""
+        : `<p><b>${esc(abbr(me))}'s own.</b> ${same.length ? `${same.join(", ")}: the same. ` : ""}${Object.entries(groups).map(([d, ms]) =>
         `<span class="warn-ink">${ms.join(", ")}: ${esc(d)}.</span>`).join(" ")}
-        <button class="btn small" id="pod-all" data-tip="tune.pod-all" ${target !== "practice" ? "data-needs-library" : ""} ${Object.keys(groups).length ? "" : `disabled aria-describedby="pod-all-why"`}>Use on every pod</button>${
-          Object.keys(groups).length ? "" : ` <span class="small muted" id="pod-all-why">Every pod already has these gains.</span>`}</p>`;
+        <button class="btn small" id="pod-all" data-tip="tune.pod-all" ${target !== "practice" ? "data-needs-library" : ""}>Use on every pod</button></p>`;
     }
     if (box._html !== html) {
       box._html = html;
       box.innerHTML = html;
+      box.hidden = !html;
       const b = $("#pod-all", box);
       if (b) b.onclick = () => applyEdits(Object.fromEntries(keys.map(k => [`${L}/${k}`, +mine(k)])),  // needs-library: #pod-all
         `Tune drive train: ${PODS[pod].toLowerCase()}'s ${L.toLowerCase()} gains on every pod`);

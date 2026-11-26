@@ -161,7 +161,7 @@ const Learn = (() => {
     { id: "sensors", title: "2. Sensors: how they work", lessons: ["pull_resistor", "limit_switch", "contact_bounce", "break_beam", "time_of_flight",
       "hall_effect", "encoder_quadrature", "encoder_magnetic", "motor_encoder", "absolute_encoder", "offset", "inversion", "gear_ratio",
       "encoder_sync", "steer_on_absolute", "quantization", "velocity_filter", "gyro_mems", "accelerometer", "gyro", "navx", "systemcore_2027", "current_sensing"] },
-    { id: "wiring", title: "3. Power, wiring and CAN", lessons: ["lead_acid", "battery_charging", "battery", "battery_types", "power_path", "wire_gauge", "wire_loss", "battery_current", "breaker_sizing",
+    { id: "wiring", title: "3. Power, wiring and CAN", lessons: ["lead_acid", "battery_charging", "battery", "battery_types", "power_path", "pdh", "wire_gauge", "wire_loss", "battery_current", "breaker_sizing",
       "crimp_sb50", "crimp_powerpole", "wago_lever", "can_bus", "crimp_molex_sl", "can_frame", "can_arbitration", "frc_can_id", "spark_firmware", "can_heartbeat",
       "can_load", "can_fd", "can_termination", "wiggle_test"] },
     { id: "network", title: "4. The robot's network and NetworkTables", lessons: ["robot_network", "networktables", "nt_topics", "nt_timing", "dashboards"] },
@@ -989,6 +989,11 @@ const Learn = (() => {
         "So most swerve problems are a line in those files: a CAN ID in the wrong module's file, an offset, a motor counting the wrong way. Sloth Tune reads the same files, checks them against the robot, and writes its fixes back to them.",
         "YAGSL also applies some corrections on its own, between the speed asked for and the wheels: see its skew and cosine compensation."],
       links: ["yagsl_modules", "yagsl_schema"] },
+    // UX 154: PDH, like YAGSL and CAN FD, is explained where the screens first use the word.
+    pdh: { title: "PDH: the Power Distribution Hub", short: "REV's Power Distribution Hub: the battery feeds it through the main breaker, and it feeds each motor controller through that port's own breaker, on ports 0 to 23. It measures each port's current and reports it over CAN.",
+      body: ["Every motor controller's power leads run to one PDH port, each with its own breaker sized to the wire. The PDH measures the current on every port and sends it over the CAN bus, so the code (and Sloth Tune) can see which port feeds which motor and how hard it works.",
+        "It also has one switchable channel, 12 V at up to 15 A, that the code turns on and off: LED strips often hang there. Its TERM switch puts a CAN terminator at its end of the bus."],
+      links: ["brk_pdh", "revpdh"] },
     yagsl_compensation: { title: "YAGSL's skew and cosine compensation", short: "Two corrections between the speed asked for and the wheels. Cosine compensation slows a wheel that is still turning; skew (angular velocity) compensation keeps drive-while-spinning paths straight.",
       figure: { src: "img/lesson/yagsl_compensation.svg", alt: "Top, a wheel turns from 90 degrees off its target to pointing at it, while the speed sent grows from none to the full speed asked for: the asked speed times the cosine of how far off it is. Bottom, two robots drive right along a dashed line while spinning one full turn: without skew correction the path bows away in red; with it the robot stays on the line in green.", caption: "Cosine: speed × cos(how far off). Skew: aim a little ahead of the spin." },
       body: [
@@ -1061,7 +1066,7 @@ const Learn = (() => {
     ["system identification", "system_id"], ["measuring run", "system_id"], ["least squares", "least_squares"], ["LQR", "lqr"], ["SIMC", "simc"],
     ["voltage compensation", "voltage_compensation"], ["hold band", "hold_band"], ["NetworkTables", "networktables"], ["arbitration", "can_arbitration"],
     ["CAN FD", "can_fd"], ["bus load", "can_load"], ["dashboard", "dashboards"],
-    ["useExternalFeedbackSensor", "steer_on_absolute"], ["steerFeedback", "steer_on_absolute"], ["angular velocity compensation", "yagsl_compensation"], ["cosine compensation", "yagsl_compensation"], ["AngVelCoeff", "yagsl_compensation"], ["REV Hardware Client", "spark_firmware"], ["SPARK firmware", "spark_firmware"], ["Robot Config", "pathplanner_settings"], ["warmupCommand", "pathplanner_settings"], ["warmup", "pathplanner_settings"], ["main breaker", "breaker_sizing"], ["breaker", "breaker_sizing"], ["Smart I/O", "systemcore_2027"], ["SystemCore", "systemcore_2027"], ["navX", "navx"], ["MXP", "navx"], ["skew", "yagsl_compensation"], ["YAGSL", "yagsl"],
+    ["useExternalFeedbackSensor", "steer_on_absolute"], ["steerFeedback", "steer_on_absolute"], ["angular velocity compensation", "yagsl_compensation"], ["cosine compensation", "yagsl_compensation"], ["AngVelCoeff", "yagsl_compensation"], ["REV Hardware Client", "spark_firmware"], ["SPARK firmware", "spark_firmware"], ["Robot Config", "pathplanner_settings"], ["warmupCommand", "pathplanner_settings"], ["warmup", "pathplanner_settings"], ["main breaker", "breaker_sizing"], ["breaker", "breaker_sizing"], ["Smart I/O", "systemcore_2027"], ["SystemCore", "systemcore_2027"], ["navX", "navx"], ["MXP", "navx"], ["skew", "yagsl_compensation"], ["YAGSL", "yagsl"], ["PDH", "pdh"],
   ];
 
   // ---------------------------------------------------------------- the hover card

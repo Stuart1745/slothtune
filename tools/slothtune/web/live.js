@@ -21,7 +21,7 @@
           <h2 data-tip="live.view-field">On the field</h2>
           <p class="hint">Blue wall on the left. Solid robot: where it thinks it is. Faint dashed robot: where the cameras alone put it. Green tags: in view now, with a line to each. Faint trail: the last 8 seconds.</p>
           <div id="field-wrap" hidden>
-            <div id="field-empty" class="empty" hidden></div>
+            <div id="field-empty" class="empty-state" hidden></div>
             <svg id="field" class="field-svg" role="img" aria-label="The robot on the field, seen from above" hidden></svg>
             <div class="small muted" id="field-credit"></div>
           </div>
@@ -30,25 +30,25 @@
       </div>
       <div class="stack">
         <div class="panel">
-          <h3 data-tip="live.flags">What looks wrong</h3>
+          <h2 class="h-sub" data-tip="live.flags">What looks wrong</h2>
           <div id="flags" class="flags"><span class="hint">Not checking: no robot connected.</span></div>
         </div>
         <div class="panel">
-          <h3 data-tip="live.gyro"><span class="term" tabindex="0" data-learn="gyro">Gyro</span></h3>
+          <h2 class="h-sub" data-tip="live.gyro"><span class="term" tabindex="0" data-learn="gyro">Gyro</span></h2>
           <div class="gyro-strip" id="live-gyro" role="group" aria-label="The gyro"><span class="hint">Not connected.</span></div>
         </div>
         <div class="panel" id="live-leds-panel" hidden>
-          <div class="row" style="justify-content:space-between"><h3 data-tip="live.leds">LEDs</h3>
+          <div class="row" style="justify-content:space-between"><h2 class="h-sub" data-tip="live.leds">LEDs</h2>
             <span class="small muted" data-tip="live.leds-what">What the code asks for</span></div>
           <div id="live-leds" class="leds" role="group" aria-label="The robot's LED controllers"></div>
         </div>
         <div class="panel">
-          <div class="row" style="justify-content:space-between"><h3 data-tip="live.mods" id="mods-h">Modules</h3>
+          <div class="row" style="justify-content:space-between"><h2 class="h-sub" data-tip="live.mods" id="mods-h">Modules</h2>
             <label class="small muted" data-tip="live.mods-adv"><input type="checkbox" id="mods-adv"> Advanced</label></div>
           <div id="mods" class="mods"></div>
         </div>
         <div class="panel">
-          <h3 data-tip="live.startup">At startup the robot applied</h3>
+          <h2 class="h-sub" data-tip="live.startup">At startup the robot applied</h2>
           <ul id="startup" class="small" style="margin:0;padding-left:18px"></ul>
         </div>
       </div>
@@ -322,7 +322,7 @@
     const html = `${esc(m.text)}${m.error ? `<div class="small muted">${esc(m.error)}</div>` : ""}
       ${m.camera === false ? `<div class="small">The robot says it has a camera once its code sets one up and it is deployed; Calibrate, step 6 checks the camera.</div>` : ""}
       ${m.surveyed === false && m.camera !== false ? `<div class="small">Put the robot on this field and run New field: it sweeps, works out where every tag really is, and saves the layout.</div>
-        <div class="row" style="justify-content:center;margin-top:10px"><button class="btn primary" data-newfield data-tip="live.field-survey">Survey this field</button></div>` : ""}`;
+        <div class="row"><button class="btn primary" data-newfield data-tip="live.field-survey">Survey this field</button></div>` : ""}`;
     if (fieldEmpty._h === html) return;  // Live calls this at the poll rate: the same note is not rebuilt
     fieldEmpty._h = html; fieldEmpty.innerHTML = html;
     const b = $("[data-newfield]", fieldEmpty);
@@ -455,7 +455,7 @@
   App.on("state", st => {
     const lines = (st.robot && st.robot.startup_report) || [];
     // Written only when it changes: the state arrives every second.
-    const startup = $("#startup", root), sHtml = lines.length ? lines.map(l => `<li>${esc(l)}</li>`).join("")
+    const startup = $("#startup", root), sHtml = lines.length ? lines.map(l => `<li>${Learn.link(l, 2)}</li>`).join("")
       : `<li class="muted">Connect to see what the robot applied from slothtune.json.</li>`;
     if (startup._h !== sHtml) { startup._h = sHtml; startup.innerHTML = sHtml; }
     if (!st.connected) {

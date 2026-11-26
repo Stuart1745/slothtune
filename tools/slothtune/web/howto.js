@@ -82,8 +82,13 @@ const HowTo = (() => {
     try { return localStorage.getItem("slothtune.section." + tab) || ""; } catch (e) { return ""; }
   }
 
-  /** Shows one section of a tool and marks it in the rail; the rest wait their turn. */
-  function select(tab, sec, focusIt) {
+  // tab -> the rail item last clicked: two jobs can share one section (Wiring's cable order and its
+  // save both work on the map), and only the one being worked on is marked.
+  const picked = {};
+
+  /** Shows one section of a tool and marks ONE rail item for it (``pick``, the item clicked, when it
+   *  is for that section; else the one clicked last, the Next job, or the first); the rest wait. */
+  function select(tab, sec, focusIt, pick) {
     const wrap = wrapOf(tab);
     const secs = sectionsOf(wrap);
     if (!secs.length) return;
@@ -92,11 +97,14 @@ const HowTo = (() => {
     if (!sec || !secs.includes(sec) || sec.hidden) sec = secs[0];
     secs.forEach(s => s.classList.toggle("job-off", s !== sec));
     try { localStorage.setItem("slothtune.section." + tab, keyOf(sec)); } catch (e) { /* storage blocked */ }
-    let first = true;
-    $$("[data-rail-job], [data-rail-sec]", wrap).forEach(b => {
-      const on = b._sec === sec;
+    const items = $$("[data-rail-job], [data-rail-sec]", wrap), mine = items.filter(b => b._sec === sec);
+    const key = b => b.dataset.railJob || b.dataset.railSec;
+    if (pick && mine.includes(pick)) picked[tab] = key(pick);
+    const one = mine.find(b => key(b) === picked[tab]) || mine.find(b => $(".next-chip", b)) || mine[0];
+    items.forEach(b => {
+      const on = b === one;
       b.classList.toggle("on", on);
-      if (on && first) { b.setAttribute("aria-current", "step"); first = false; } else b.removeAttribute("aria-current");
+      if (on) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
     });
     copyHowTo(wrap, sec);
     if (focusIt) {
@@ -214,11 +222,11 @@ const HowTo = (() => {
     $$("[data-rail-job]", box).forEach(b => {
       const j = p.jobs.find(x => x.id === b.dataset.railJob);
       b._sec = inTool(j);
-      b.onclick = () => { if (b._sec) select(tab, b._sec, true); else go(j && j.go); };
+      b.onclick = () => { if (b._sec) select(tab, b._sec, true, b); else go(j && j.go); };
     });
     $$("[data-rail-sec]", box).forEach(b => {
       b._sec = secs.find(s => keyOf(s) === b.dataset.railSec);
-      b.onclick = () => select(tab, b._sec, true);
+      b.onclick = () => select(tab, b._sec, true, b);
     });
     $("[data-howto-switch]", box).onchange = e => set(e.target.checked, tab);
     $$("[data-go-unblock]", box).forEach(b => b.onclick = () => go((p.jobs.find(j => j.id === b.dataset.goUnblock) || {}).unblock));

@@ -76,7 +76,7 @@ const Leds = (() => {
     if (panel._key !== k) {
       panel._key = k;
       box.innerHTML = list.map((d, i) => `<div class="led-dev" data-led="${i}">
-          <div class="row led-head"><b>${esc(d.name)}</b><span class="small muted">${esc(kindLabel(d))} · ${esc(d.info)}</span>
+          <div class="row led-head"><b>${esc(d.name)}</b><span class="small muted">${Learn.link(kindLabel(d), 1)} · ${esc(d.info)}</span>
             <span class="chip warn" data-led-left hidden data-tip="live.leds-trying"></span>
             <span class="led-btns"><button class="btn small" data-led-back hidden data-needs-library data-tip="live.leds-back">Hand back</button>
             <button class="btn small" data-led-try data-needs-library data-tip="live.leds-try">Try a pattern…</button></span></div>
