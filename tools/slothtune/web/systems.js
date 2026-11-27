@@ -1,6 +1,6 @@
 // Systems tab: the robot's mechanisms, grouped by subsystem, and the tuning of each one the code
 // registers (TunableSystem). Each is set up in order: its physics (a ReCalc link, or the numbers
-// from the AMB spreadsheet), its limits (a person moves it by hand to both ends), its top speed;
+// typed in), its limits (a person moves it by hand to both ends), its top speed;
 // then a closed-loop test that never moves faster than the physics and the team allow.
 "use strict";
 
@@ -194,9 +194,9 @@ const Systems = (() => {
     const { label, k } = unit(s), rate = positional(s) ? "/s" : "", tu = teamUnit(s);
     box.innerHTML = `${kindLine(s)}
       <h3 data-tip="sys.physics">1. Its physics</h3>
-      <div class="row"><input id="sys-link" data-tip="sys.link" aria-label="ReCalc or AMBcalc link" placeholder="Paste its ReCalc or AMBcalc link" value="${esc(val("link") || "")}" style="flex:1">
+      <div class="row"><label class="small sys-link-l" for="sys-link"><b>ReCalc link</b> (optional)</label><input id="sys-link" data-tip="sys.link" placeholder="A share link from ReCalc or AMBcalc: its numbers fill in below" value="${esc(val("link") || "")}" style="flex:1">
         <button class="btn small" id="sys-read" data-tip="sys.read">Read it</button></div>
-      <details ${typed.motor ? "open" : ""}><summary class="small">Or type the numbers (from the AMB spreadsheet)</summary>
+      <details ${typed.motor ? "open" : ""}><summary class="small">Or type the numbers yourself: motor, ratio and load</summary>
         <div class="row small sys-typed">
           <label data-tip="sys.ph-motor">Motor <select data-ph="motor">${(data.motors || []).map(m => `<option ${typed.motor === m ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
           <label data-tip="sys.ph-count">How many <input class="in-4" data-ph="count" type="number" min="1" value="${esc(typed.count ?? 1)}"></label>
@@ -617,7 +617,7 @@ const Systems = (() => {
       <ol class="small">
         <li>It runs the test you see on this panel (${speed === "half" ? "half" : "full"} speed), reads the result and changes <b>one gain</b>: gravity (kG) or speed (kV) first, from the physics or from the run itself, then kP.</li>
         <li>Again, round after round: up to 8. Each change at most doubles or halves a gain, and stays inside the range the code allows.</li>
-        <li>A change that makes it much worse is undone at once and not tried again. It stops when it meets every target, when the advice needs a person (a gain it doesn't have, a kP of 0), or when two rounds don't beat its best.</li>
+        <li>A change that makes it much worse is undone at once and not tried again. It stops when it meets every goal, when the advice needs a person (a gain it doesn't have, a kP of 0), or when two rounds don't beat its best.</li>
         ${robot ? `<li><b>Let go of the deadman at any time</b>: the round stops and it waits. Hold it again and press <b>Continue</b>.</li>
         <li><b>ABORT</b> (or Esc) stops it for good.</li>` : ""}
         <li>At the end it goes back to its best round's gains. <b>Nothing is written to a file</b> until you press Save, which writes them to slothtune.json; the robot sets them every time it starts.</li>

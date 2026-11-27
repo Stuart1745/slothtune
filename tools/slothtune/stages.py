@@ -176,7 +176,8 @@ def day(record=None, states=None):
     """The Day page: every session step by stage, with its state from the robot's one record
     (``states``: session.states, decision 146; without it, the session record's own), where in the
     app it is done, and the command that checks it; and the one step to do next. A session in the
-    simulator is practice: its own results show, and none count for the robot."""
+    simulator is practice: the page shows the robot's record beside it, never the simulator's own
+    results as done (decision 158; server._day_states)."""
     if states is None:
         states = {s.id: record.state(s.id) for s in session.STEPS} if record else {}
     sim = bool(record is not None and getattr(record, "sim", False))

@@ -18,13 +18,13 @@ const Guide = (() => {
   // The newest real result of a test, recorded by the server when the run was saved.
   const result = (test, env) => (progress.runs || {})[`${test}/${env}`];
   const graded = (test, env, pass = 100) => { const r = result(test, env); return !r ? "todo" : r.score >= pass ? "done" : "attention"; };
-  // Steering on the floor is done at every target, or when nothing is left to tune ("as good as its
+  // Steering on the floor is done at every goal, or when nothing is left to tune ("as good as its
   // limits allow": the hardware, not the gains).
   const steerFloor = () => { const r = result("steer_step", "FIELD"); return !r ? "todo" : (r.score === 100 || r.limited) ? "done" : "attention"; };
   // The straight line is graded on a ground truth: a tape entered in Runs, or AprilTags.
   const straightDone = () => { const r = result("straight", "FIELD"); return !r ? "todo" : r.needs_truth ? "attention" : r.score === 100 ? "done" : "attention"; };
   let dirErr = null;  // the directions run's own verdict: a wheel it saw drive backwards
-  const sim = () => App.connected() && (App.env() === "SIM" || App.state.target === "sim");
+  const sim = () => App.practice();
 
   // The swerve configuration's findings: PathPlanner's auto checks are for whoever writes the autos.
   const swerveLint = () => ((App.lint && App.lint.findings) || []).filter(f => !String(f.id || "").startsWith("pathplanner"));
@@ -36,15 +36,21 @@ const Guide = (() => {
       why: "Most swerve problems are a wrong number in a JSON file. The tool reads every file, does the physics, and lists what does not add up - before anything moves.",
       need: ["The laptop on the robot's network (or the simulator running)"],
       get todo() { const p = ($("#project") || {}).value; return [`Pick this robot's code in the first menu at the top${p ? ` (now: ${p})` : ""}.`, "Press Connect.", "Read every red and yellow item on the Get connected screen (1 Get connected on the top bar). Fix the red swerve ones before going on; auto (PathPlanner) problems don't block swerve tuning."]; },
-      // What it sees NOW, never "Done": Day counts the Connect stage's six steps in the robot's one
-      // record (decision 146), and a live connection is not those steps checked (decision 152).
-      status: () => !App.connected() ? "todo" : swerveLint().some(f => f.level === "error") ? "attention" : "connected",
+      // Done only when Day's record says the Get connected stage is (decision 146), so the Guide opens
+      // where Day's Next is (decision 158). A live connection is live state, said as such in the body,
+      // never this step done (decision 152).
+      status: () => {
+        const c = dayCounts.connect;
+        if (App.connected() && swerveLint().some(f => f.level === "error")) return "attention";
+        return c && c.of > 0 && c.done >= c.of ? "done" : "todo";
+      },
       body: () => {
         const f = swerveLint(), auto = ((App.lint && App.lint.findings) || []).length - f.length;
         const e = f.filter(x => x.level === "error").length, w = f.filter(x => x.level === "warn").length;
         const n = (k, word) => `<b>${k}</b> ${word}${k === 1 ? "" : "s"}`;
         const c = dayCounts.connect;
-        return `<p>${App.connected() ? "Connected." : "Not connected."} The swerve configuration has ${n(e, "error")} and ${n(w, "warning")}${auto > 0 ? `, plus ${auto} auto (PathPlanner) item${auto === 1 ? "" : "s"} for whoever writes the autos` : ""}.</p>
+        const live = !App.connected() ? "Not connected." : `<span class="g-live"><b>Live now:</b> connected to ${sim() ? "the simulator" : "the robot"}.</span>`;
+        return `<p>${live} The swerve configuration has ${n(e, "error")} and ${n(w, "warning")}${auto > 0 ? `, plus ${auto} auto (PathPlanner) item${auto === 1 ? "" : "s"} for whoever writes the autos` : ""}.</p>
           ${c ? `<p class="small g-day-count">Day counts this stage: <b>${esc(c.short)}, ${c.done} of ${c.of} steps done</b>. Connecting here is not those steps checked.</p>` : ""}
           <div class="row"><button class="btn primary" data-go="config" data-tip="guide.config">Open Get connected</button>
             <button class="btn" data-go="day" data-tip="guide.day">Open Day</button></div>`;
@@ -54,7 +60,7 @@ const Guide = (() => {
       why: "A noisy encoder or a drifting gyro makes every later number wrong. Three seconds standing still finds a noisy or slipped encoder. A gyro's drift is too small to see in three seconds, so it gets a minute of its own in the Calibrate tab.",
       need: ["Robot on, disabled, not moving"],
       todo: ["Leave the robot completely still.", "Press Run health check.",
-             "Once per robot, and after the gyro is moved: Calibrate tab, panel 4 (Gyro), Record a minute still."],
+             { html: `Once per robot, and after the gyro is moved: ${HowTo.link("Calibrate: Gyro", { tab: "calibrate", panel: "cal-gyro" })}, Record a minute still.` }],
       run: { label: "Run health check", test: "capture", args: { duration_s: 3 }, record: "health" },
       status: () => progress.health === "pass" ? "done" : progress.health === "fail" ? "attention" : "todo" },
 
@@ -173,8 +179,9 @@ const Guide = (() => {
     { id: "geometry", env: "DISABLED", learn: ["wheel_size", "gear_ratio", "coast_mode"], title: "Measure the robot: module positions and wheel sizes", where: "On the floor, robot disabled",
       why: "Odometry turns wheel turns into distance with the wheel size, and robot turns into module speeds with the module positions. Measured once and then trusted for everything after - the feedforward's kV is in volts per unit of wheel speed, so the wheel size must be right before it is measured.",
       need: ["A tape measure", "10 ft of straight floor", "Robot disabled"],
-      todo: ["Calibrate tab, Module positions: measure wheelbase and track width between wheel centers, compare, save.",
-             "Calibrate tab, Wheel sizes: record a 10 ft push in coast, type the distance, measure, save.", "Redeploy, then come back and press Mark as done."],
+      todo: [{ html: `${HowTo.link("Calibrate: Module positions", { tab: "calibrate", panel: "cal-positions" })}: measure wheelbase and track width between wheel centers, compare, save.` },
+             { html: `${HowTo.link("Calibrate: Wheel sizes", { tab: "calibrate", panel: "cal-wheels" })}: record a 10 ft push in coast, type the distance, measure, save.` },
+             "Redeploy, then come back and press Mark as done."],
       body: () => `<div class="row"><button class="btn primary" data-go="calibrate" data-tip="guide.calibrate">Open Calibrate</button>
         <button class="btn" id="g-geo-done" data-tip="guide.mark">${progress.geometry === "done" ? "Done ✓ (press to undo)" : "Mark as done"}</button></div>`,
       mount: box => {
@@ -192,7 +199,7 @@ const Guide = (() => {
     { id: "steer-floor", env: "FIELD", learn: ["carpet_scrub", "steady_state_error", "kI", "iZone", "what_if"], title: "Steering, on the floor", where: "On the floor (the robot does not drive)",
       why: "Carpet holds a wheel still until the loop pushes hard enough. Gains that look perfect on blocks usually leave each wheel a few degrees short on carpet - and that is sideways drift.",
       need: ["Robot on carpet, enabled", "Someone holding the deadman for the whole run: the tester's joystick right bumper (port 1), or Hold to run on screen"],
-      todo: ["Open the tuner (Steering, Robot). The wheels turn in place; the robot stays put.", "Follow the advice until every target is met.", "Save to files."],
+      todo: ["Open the tuner (Steering, Robot). The wheels turn in place; the robot stays put.", "Follow the advice until every goal is met.", "Save to files."],
       tune: "steer",
       status: steerFloor },
 
@@ -209,7 +216,7 @@ const Guide = (() => {
       why: "Out of the box YAGSL guesses the drive voltage from the motor datasheet, with nothing for friction and nothing for acceleration. Measured per module, the wheel is within a few percent of its target before the PID does anything.",
       need: ["10 ft or more of clear carpet ahead", "A fresh battery", "Someone holding the deadman for the whole run: the tester's joystick right bumper (port 1), or Hold to run on screen"],
       todo: ["Open the tuner (Feedforward, Robot) and Run. The robot drives forward and back several feet.", "Press Try this when it offers the measured feedforward (if it asks for something else first, do that): it applies them and opens Drive speed, the next step.",
-             "Then, in the Calibrate tab, save the robot's weight (the inspection weight plus bumpers and battery) and measure its moment of inertia: PathPlanner needs both.",
+             { html: `Then, in ${HowTo.link("Calibrate: Mass and moment of inertia", { tab: "calibrate", panel: "cal-moi" })}, save the robot's weight (the inspection weight plus bumpers and battery) and measure its moment of inertia: PathPlanner needs both.` },
              "Once a season, and after any drive motor is swapped, run Feedforward on blocks too: each wheel spins free there, so the tool compares those runs to spot a motor getting weaker."],
       tune: "ff",
       status: () => graded("drive_ff", "FIELD") },
@@ -217,7 +224,7 @@ const Guide = (() => {
     { id: "drive", env: "FIELD", learn: ["feedback", "kP", "velocity_filter", "ff_uses_setpoint"], title: "Drive speed", where: "On the floor",
       why: "With the feedforward measured, the drive PID only has to correct small errors, so it can stay gentle and quiet.",
       need: ["Clear carpet", "Someone holding the deadman for the whole run: the tester's joystick right bumper (port 1), or Hold to run on screen"],
-      todo: ["Open the tuner (Drive speed, Robot).", "Follow the advice until every target is met.", "Save to files."],
+      todo: ["Open the tuner (Drive speed, Robot).", "Follow the advice until every goal is met.", "Save to files."],
       tune: "drive",
       status: () => graded("drive_step", "FIELD") },
 
@@ -253,7 +260,7 @@ const Guide = (() => {
     { id: "profile", env: null, title: "Advanced: second-order motion profiles", where: "After steering and drive pass on the floor",
       learn: ["motion_profile", "trapezoid_profile", "cruise_velocity", "max_acceleration", "ff_uses_setpoint", "maxmotion_position", "maxmotion_velocity", "allowed_profile_error"],
       why: "A step asks a mechanism to be somewhere instantly; a motion profile plans a path it can actually follow, limiting both speed and acceleration. That is second-order control, and REV's MAXMotion runs it inside the SPARK. It only helps once the first-order loops - feedforward and PID - are already right, so this step stays locked until they pass.",
-      need: ["Steering on the floor and drive speed both passing their targets"],
+      need: ["Steering on the floor and drive speed both passing their goals"],
       todo: ["Read the lessons below, in order.", "The profile tuner arrives here once the first-order steps pass on a real robot."],
       status: () => firstOrderDone() ? "optional" : "locked" },
 
@@ -267,8 +274,8 @@ const Guide = (() => {
       mount: box => { $("#g-commit", box).onclick = async () => { if (await mark({ commit: progress.commit === "done" ? "" : "done" })) paint(); }; } },
   ];
 
-  // "connected": the first step's live state, said as what it is. Only Day's record says a stage is done.
-  const STATE_WORD = { done: "✓ Done", attention: "Needs a look", locked: "Locked", optional: "Optional", connected: "Connected now" };
+  // A step's state from the record. Live state (connected now) is never a step's state (decision 158).
+  const STATE_WORD = { done: "✓ Done", attention: "Needs a look", locked: "Locked", optional: "Optional" };
   // Each step's stage, as the top bar has them (stages.py writes each stage's Guide steps there): the
   // rail's groups until Day's list (/api/day) answers with the same, counted.
   const STAGE = {};
@@ -290,7 +297,7 @@ const Guide = (() => {
   // Saves marks a person or a measurement set. In the simulator nothing is ticked: it teaches the
   // steps, but its sensors are perfect, so its results say nothing about the robot.
   async function mark(changes) {
-    if (sim()) { App.toast("Simulator: the result shows, but nothing is ticked. Tick steps on the real robot.", 5000); return false; }
+    if (sim()) { App.toast(`${App.practiceWords()}: the result shows, but nothing is ticked. Tick steps on the real robot.`, 5000); return false; }
     progress = await App.api("/api/progress", changes);
     progress.runs = progress.runs || {};
     return true;
@@ -352,7 +359,8 @@ const Guide = (() => {
       // Opened from a stage on the top bar: that stage's steps first, then the whole path.
       const open = $(".tabs .stage.open");
       const mine = open ? (open.dataset.guide || "").split(" ").filter(Boolean) : [];
-      const todo = s => !["done", "locked", "optional", "connected"].includes(s.status());
+      // The first step not done in the robot's record: where Day's Next is (decision 158).
+      const todo = s => !["done", "locked", "optional"].includes(s.status());
       active = (STEPS.find(s => mine.includes(s.id) && todo(s)) || STEPS.find(todo) || STEPS[STEPS.length - 1]).id;
     }
     paint();
@@ -363,7 +371,7 @@ const Guide = (() => {
     if (!step.env) return "";
     const tip = `data-tip="guide.where"`;
     if (!App.connected()) return `<div class="need-where unmet" ${tip}><b>Needs:</b> ${esc(step.where)}. Connect first.</div>`;
-    if (sim()) return `<div class="need-where met" ${tip}><b>Simulator:</b> practice only. Results show, but nothing is ticked.</div>`;
+    if (sim()) return `<div class="need-where practice" ${tip}>${App.practiceTag()} <span>Results show; nothing is ticked for the robot.</span></div>`;
     if (step.env === "DISABLED") {
       const m = ((App.live || {}).live || {}).mode;
       return m === "DISABLED" ? `<div class="need-where met" ${tip}><b>✓ Ready:</b> the robot is disabled.</div>`
@@ -423,6 +431,7 @@ const Guide = (() => {
     root.innerHTML = `<div class="jobs">
       <nav class="panel rail-panel g-rail" aria-label="Guide steps">
         <div class="rail-head"><h2 data-tip="guide.rail">The path to a tight swerve</h2></div>
+        ${sim() ? `<p class="small g-practice">${App.practiceTag()} <span class="muted">Counts: ${esc(App.recordWord.toLowerCase())}.</span></p>` : ""}
         <div class="row"><button class="btn small" id="g-parts" data-tip="guide.parts">Already set up? Redo one part</button></div>
         ${rail}</nav>
       <div class="panel" id="gbody">
@@ -432,12 +441,12 @@ const Guide = (() => {
           ${covers(step.id).length > 1 ? `<p class="small muted g-covers">Day's steps: ${covers(step.id).map(c => esc(c.title)).join(" · ")}</p>` : ""}
           <div id="g-where-row"></div>
           ${SAFETY_STEP[step.id] || SAFETY[step.env] ? `<div class="callout safety"><b>Safety:</b> ${SAFETY_STEP[step.id] || SAFETY[step.env]} Esc or ABORT stops everything.</div>` : ""}
-          <div><b>Do this</b><ol class="do">${step.todo.map(t => `<li>${Learn.link(t, 2)}</li>`).join("")}</ol></div>
+          <div><b>Do this</b><ol class="do">${step.todo.map(t => `<li>${typeof t === "string" ? Learn.link(t, 2) : t.html}</li>`).join("")}</ol></div>
           ${step.run || step.tune ? `<div class="row">
             ${step.run ? `<button class="btn ${runCls(step.run.test)}" id="g-run" data-needs-library data-robot data-tip="guide.run">${esc(step.run.label)}</button>${offline()}` : ""}
             ${step.tune ? `<button class="btn primary" id="g-tune" data-tip="guide.tune">Open the tuner</button>` : ""}
           </div>` : ""}
-          ${(st === "done" || st === "optional" || st === "connected") && next ? `<div class="row"><button class="btn primary" data-step="${next.id}" data-tip="guide.next">Next: ${esc(next.title)} →</button>${nextDay.text ? `<span class="small muted">${esc(nextDay.text)}</span>` : ""}</div>` : ""}
+          ${(st === "done" || st === "optional") && next ? `<div class="row"><button class="btn primary" data-step="${next.id}" data-tip="guide.next">Next: ${esc(next.title)} →</button>${nextDay.text ? `<span class="small muted">${esc(nextDay.text)}</span>` : ""}</div>` : ""}
         </div><div>
           <div><b>You need</b><ul style="margin:4px 0 0;padding-left:18px">${step.need.map(n => `<li>${Learn.link(n, 2)}</li>`).join("")}</ul></div>
           <div id="g-extra">${step.body ? step.body() : ""}</div>

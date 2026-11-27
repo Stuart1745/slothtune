@@ -66,7 +66,8 @@ class LessonsGiveFocusBack(unittest.TestCase):
 
 class Names(unittest.TestCase):
     def test_the_systems_link_field_has_a_name(self):
-        self.assertRegex(read("systems.js"), r'<input id="sys-link"[^>]*aria-label="ReCalc or AMBcalc link"')
+        # Decision 156: a visible label says what it is (was an aria-label over a bare URL box).
+        self.assertIn('<label class="small sys-link-l" for="sys-link"><b>ReCalc link</b> (optional)</label><input id="sys-link"', read("systems.js"))
 
     def test_help_is_a_disclosure_not_a_menu(self):
         html = read("index.html")

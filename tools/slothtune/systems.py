@@ -270,7 +270,7 @@ def run_feedforward(ch, kind, units=""):
 def tune_options(name, positional, moves, gains, ff=None, k=None, kind="", fit=None):
     """Every change worth trying for a mechanism after its step test, the likeliest first: each
     ``{"title", "why", "action"}`` with a ``gains`` action (its own ``Name/k`` gains only) or a
-    ``person`` one (a gain it doesn't have, a kP of 0); ``save`` alone when it meets every target.
+    ``person`` one (a gain it doesn't have, a kP of 0); ``save`` alone when it meets every goal.
 
     A pivot or elevator: gravity first (kG from the physics, when it has none), then overshoot or
     ringing (kP x0.7), lag behind the moving goal (kV from the physics, then kP x1.5), settling
@@ -338,7 +338,7 @@ def tune_options(name, positional, moves, gains, ff=None, k=None, kind="", fit=N
         elif unsettled and worst_os <= OVERSHOOT_OK:
             kp(SLOWER, "Never settles at its speed", "It hunts around its speed: less kP.")
     if not out:
-        out.append({"title": "Meets every target", "why": "Save its gains to slothtune.json.", "action": {"type": "save"}})
+        out.append({"title": "Meets every goal", "why": "Save its gains to slothtune.json.", "action": {"type": "save"}})
     return out
 
 

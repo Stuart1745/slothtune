@@ -8,6 +8,8 @@
 // one "From a terminal" holds every command; and the room beside Next shows that step's how-to (the
 // session's own words for it, and the Guide's why when the Guide is where it is done). Steps are
 // numbered in their stage, the numbers the Guide quotes ("Bring-up, step 3 of 9").
+// Decision 158: in the simulator Day says "Practice: doesn't count" (App.practiceTag, the words every
+// progress view uses), its counts are the robot's record, and nothing here can be marked.
 "use strict";
 
 const Day = (() => {
@@ -22,10 +24,14 @@ const Day = (() => {
   function stepLine(s) {
     const st = s.state || "";
     const isNext = data.next && data.next.id === s.id;
+    // Each step's own how (the session's words), where a tall screen has room for it (style.css shows
+    // .how from 860 px high); the next step's is already in the head, beside Next.
+    const how = !isNext && ((s.do || []).length || s.passes)
+      ? `<span class="how">${(s.do || []).map(esc).join(" ")}${s.passes ? ` <b>Passes when:</b> ${esc(s.passes)}` : ""}</span>` : "";
     return `<li class="day-step ${esc(st || "todo")}${isNext ? " next" : ""}">
       <span class="m" aria-hidden="true">${MARK[st || "todo"] || ""}</span>
       <span class="t"><span class="tt"><span class="dn">${s.n}.</span> ${esc(s.title)}</span>${st ? ` <span class="st">· ${WORD[st]}</span>` : ""}${s.optional ? ` <span class="st">· optional</span>` : ""}${isNext ? ` <span class="chip info next-chip">Next</span>` : ""}
-        <span class="d">${esc(s.where)}</span></span>
+        <span class="d">${esc(s.where)}</span>${how}</span>
       <span class="day-acts">${markButton(s)}${s.go ? `<button class="btn small" data-open="${esc(s.id)}" data-tip="day.open" data-quiet aria-label="Open: ${esc(s.title)}">Open</button>` : ""}</span>
     </li>`;
   }
@@ -33,6 +39,7 @@ const Day = (() => {
   // A person's own mark can be undone here; a step only a person can judge (no tool checks it) can
   // be marked here. Checks, Guide results and runs are undone by doing the work again.
   function markButton(s) {
+    if (practice()) return "";   // the simulator never marks a step for the robot
     const done = ["pass", "warn", "skip"].includes(s.state);
     if (done && ["day", "mark"].includes(s.by))
       return `<button class="btn small" data-mark="${esc(s.id)}" data-verdict="" data-tip="day.undo" data-quiet aria-label="Undo the mark: ${esc(s.title)}">Undo</button>`;
@@ -61,6 +68,9 @@ const Day = (() => {
       ${n.passes ? `<p><b>It passes when:</b> ${esc(n.passes)}</p>` : ""}
       ${g && g.why ? `<p class="muted"><b>Why:</b> ${esc(g.why)}</p>` : ""}</section>`;
   }
+
+  // Connected to the simulator now (decision 158): the server's answer, or the page's own.
+  const practice = () => !!(data && data.practice) || App.practice();
 
   const about = s => s.title.replace(/^\d+\.\s*[^:]*:?\s*/, "");
 
@@ -91,7 +101,8 @@ const Day = (() => {
       <span class="small muted">Keeps today's checks in order, with who did them and when.</span></div>` : "";
     const head = (!ses ? `<p class="small">No session yet${d.project ? ` for <b>${esc(d.project)}</b>` : ""}. What is done counts anyway; a session also keeps a record of the day.</p>`
       : `<p class="small">${ses.today ? "Session" : "The last session"} for <b>${esc(ses.project || "")}</b>${ses.who ? ` with ${esc(ses.who)}` : ""}, started ${esc(ses.started_text || "")}.</p>`
-        + (ses.sim ? `<p class="small muted">In the simulator: practice. Its results show here, and none count for the robot.</p>` : "")) + startRow;
+        + (ses.sim && !practice() ? `<p class="small muted">That session was in the simulator. ${App.practiceWords()}: the steps show the robot's record.</p>` : ""))
+      + (practice() ? `<p class="small day-practice">${App.practiceTag()} <span class="muted">Connected to the simulator. The steps and counts are the robot's record; nothing done here is added to it.</span></p>` : "") + startRow;
     const title = ses && !ses.today ? "The last session" : "Today";
     const cmds = [...(needStart ? [["Start today's session", start]] : []),
       n ? [n.person ? `Mark ${n.title} done` : `Check ${n.title}`, n.command] : ["The day's report", "py -3.12 tools/slothtune session report"]];
@@ -99,13 +110,13 @@ const Day = (() => {
       : `<div class="day-next">
           <button class="btn primary day-go" id="day-next" data-tip="day.next">Next: ${esc(n.title)} →</button>
           <p class="small muted">${place(n)} · ${esc(n.where)}</p>
-          <div class="row"><button class="btn small" data-mark="${esc(n.id)}" data-verdict="pass" data-tip="day.mark" aria-label="Mark done: ${esc(n.title)}">Mark done</button></div></div>`;
+          ${practice() ? "" : `<div class="row"><button class="btn small" data-mark="${esc(n.id)}" data-verdict="pass" data-tip="day.mark" aria-label="Mark done: ${esc(n.title)}">Mark done</button></div>`}</div>`;
     const first = d.stages.find(s => s.done < s.of) || d.stages[d.stages.length - 1];
     const shown = d.stages.some(s => s.id === picked) ? picked : (n && n.stage) || (first && first.id);
     const stage = d.stages.find(s => s.id === shown);
     root.innerHTML = `<div class="day">
       <nav class="panel day-stages" aria-label="The session's stages">
-        <h2>Stages</h2><ol class="day-stage-list">${d.stages.map(s => stageRow(s, shown)).join("")}</ol></nav>
+        <h2>Stages</h2>${practice() ? `<p class="small muted day-record">${App.recordWord}</p>` : ""}<ol class="day-stage-list">${d.stages.map(s => stageRow(s, shown)).join("")}</ol></nav>
       <div class="day-main">
         <div class="panel day-head${n ? " has-howto" : ""}"><div class="day-now"><h2>${title}</h2>${head}${next}${terminal(cmds)}</div>
           ${n ? howTo(n) : ""}</div>
@@ -137,7 +148,7 @@ const Day = (() => {
   async function startSession() {
     const d = await App.api("/api/session/start", {});
     if (d.ok === false) { App.toast(d.error, 6000); return; }
-    App.toast(d.sim ? "Simulator session started: practice, nothing counts for the robot." : "Session started.");
+    App.toast(d.sim ? `Simulator session started. ${App.practiceWords()}.` : "Session started.");
     await refresh(true);
     const nb = $("#day-next", root);
     if (nb) nb.focus();

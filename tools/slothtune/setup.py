@@ -18,6 +18,8 @@ Every job has a status:
     later      waits for something else first (``unblock`` says what)
     optional   worth doing, not needed
     skip       doesn't apply to this robot (no camera listed)
+    now        live state, true this moment (connected): never a job done (decision 158)
+    practice   the simulator showed it: it doesn't count for the robot (decision 158)
 
 ``next`` is the first todo or attention job. With none left, ``after`` says where to go next.
 """
@@ -300,7 +302,7 @@ def config(ctx):
             jobs.append(_job("pathplanner", "PathPlanner matches the code", "later",
                              "Matches, except " + ", ".join(r.get("key", "") for r in unknown)
                              + ": measured in Calibrate, then sent here.", go={"tab": "config", "panel": "pp-panel"},
-                             unblock={"tab": "calibrate", "panel": "cal-moi", "label": "Calibrate 5: Mass and moment of inertia"}))
+                             unblock={"tab": "calibrate", "panel": "cal-moi", "label": "Calibrate: Mass and moment of inertia"}))
         else:
             jobs.append(_job("pathplanner", "PathPlanner matches the code", "done", "Every setting matches.",
                              go={"tab": "config", "panel": "pp-panel"}))
@@ -333,12 +335,16 @@ def config(ctx):
 
 def motors(ctx):
     connected = bool(ctx.get("connected"))
+    # In the simulator what the live link shows is practice: never a job done (decision 158).
+    sim = connected and ctx.get("env") == "SIM"
     inv = ctx.get("inventory") or {"rows": [], "findings": []}
     rows = inv.get("rows") or []
     bad = [f for f in inv.get("findings") or [] if f.get("level") in ("error", "warn")]
     unnamed = [r["name"] for r in rows if not r.get("motor")]
-    jobs = [_job("connect", "Connect to the robot", "done" if connected else "todo",
-                 "Connected." if connected else "Connect at the top of the page (robot on, laptop on its network).")]
+    # Connected is live state, true this moment, not a step done (decision 158).
+    jobs = [_job("connect", "Connect to the robot", "now" if connected else "todo",
+                 ("Connected now, to the simulator. Practice: doesn't count." if sim else "Connected now.")
+                 if connected else "Connect at the top of the page (robot on, laptop on its network).")]
     if bad:
         jobs.append(_job("inventory", "Every motor named, with its type", "attention",
                          f"{len(bad)} to fix: the code, the files and the controllers disagree.", go={"tab": "motors", "panel": "motor-inventory"}))
@@ -357,10 +363,12 @@ def motors(ctx):
         # Only motors the robot watches report in; one it doesn't watch is never "missing".
         missing = [r.get("name") for r in ctx.get("live_motors") or [] if not r.get("present", 1)]
         old = [f for f in inv.get("findings") or [] if "firmware" in f.get("title", "").lower()]
-        jobs.append(_job("live", "Every controller heard, firmware current", "attention" if (missing or old) else "done",
+        st = "attention" if (missing or old) else "practice" if sim else "done"
+        jobs.append(_job("live", "Every controller heard, firmware current", st,
                          ("Not heard: " + ", ".join(missing[:6]) + ". " if missing else "")
                          + (f"{len(old)} on old firmware: update with REV Hardware Client." if old else "")
-                         or "All heard, firmware current.", go={"tab": "motors", "panel": "motor-inventory"}))
+                         or ("All heard in the simulator. Practice: doesn't count." if sim else "All heard, firmware current."),
+                         go={"tab": "motors", "panel": "motor-inventory"}))
     return _plan("Motors: what each motor is",
                  "Every motor the code creates, with its controller, its type and its firmware, and the guard "
                  "that protects them from heat and stalls.",
@@ -586,7 +594,7 @@ def with_steps(tab, plan, prog):
     for j in plan.get("jobs") or []:
         sid = RAIL_STEPS.get((tab, j["id"]))
         e = st.get(sid) if sid else None
-        if e and e["verdict"] in progress.DONE and j["status"] in ("todo", "later"):
+        if e and e["verdict"] in progress.DONE and j["status"] in ("todo", "later", "practice"):
             j["status"], j["detail"] = "done", f"Done: {WHO.get(e.get('by'), 'recorded')}."
             j.pop("unblock", None)
             j["from_step"] = sid

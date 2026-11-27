@@ -1,4 +1,4 @@
-// The camera from this laptop (Calibrate, 6. Camera lens): connect to its PhotonVision, see its
+// The camera from this laptop (Calibrate: Camera lens): connect to its PhotonVision, see its
 // version against the robot code's PhotonLib, and calibrate the lens with the tool leading the
 // person who holds the board, pose by pose, in letters big enough to read from a few feet away.
 // PhotonVision does the solving, as its own page does (photon.py talks to it the same way).
@@ -24,7 +24,7 @@ const CameraUI = (() => {
 
   const defaultHost = () => (App.cameraHost || "");
 
-  /** The connect box in step 6. */
+  /** The connect box in Calibrate: Camera lens. */
   function mount(el) {
     box = el;
     paint();

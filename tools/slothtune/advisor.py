@@ -6,7 +6,7 @@ same way::
     {
       "test": "steer_step", "env": "FIELD", "practice": False,
       "summary": "one line a person can read",
-      "score": 0-100,          # share of the targets met
+      "score": 0-100,          # share of the goals met
       "cost": float,           # lower is better; what an agent should minimize
       "targets": [{"name", "value", "target", "met"}],
       "modules": {name: {...metrics...}},
@@ -480,12 +480,12 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
         if not all_met:
             report["limited"] = True  # nothing left to tune: the Guide counts it done
         F.append(finding(
-            "ok", "Steering meets every target" if all_met else "Steering is as good as its limits allow",
+            "ok", "Steering meets every goal" if all_met else "Steering is as good as its limits allow",
             "Save these gains so they survive a restart. Then run it once more on the floor if this "
             "was on blocks.", {"type": "save", "what": "steer_pid"}))
     rise = f"{U.duration(worst['rise'])}" if A.finite(worst["rise"]) else "never finished"
     sse = f"{worst['sse']:.2f}°" if A.finite(worst["sse"]) else "never settled"
-    report["summary"] = (f"Steering: {met}/{len(report['targets'])} targets met; large-step rise "
+    report["summary"] = (f"Steering: {met} of {len(report['targets'])} goals met; large-step rise "
                          f"{rise}, overshoot {worst['os']:.0f}%, small-step error {sse}.")
     _practice_note(result, report)
     return _finish(report)
@@ -708,7 +708,7 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
             "the wheels from slipping. 0.05 s keeps the gearbox happy without the lag.",
             gains_action(Drive__RampS=0.05)))
     # The pod has no sensor noise, module flex or gear lash, so a gain far past the feedforward's
-    # own slope can pass every target here and still buzz on a robot. The same line as the config
+    # own slope can pass every goal here and still buzz on a robot. The same line as the config
     # check (yagslcfg drive_p_hot): kP over twice the feedforward's slope, or kD over 0.05.
     kvs = [v for k, v in gains.items() if k.startswith("FF/") and k.endswith("/kV") and A.finite(v) and v > 0]
     kv = A.median(kvs) if kvs else _nominal_kv(kind, (result.get("meta") or {}).get("drive_gear_ratio") or 5.5,
@@ -731,16 +731,16 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
             {"type": "gains", "values": halve}))
     met = sum(t["met"] for t in report["targets"])
     if not any(f["level"] in ("warn", "error") for f in F):
-        F.append(finding("ok", "Drive velocity meets every target",
+        F.append(finding("ok", "Drive velocity meets every goal",
                          "Save these gains.", {"type": "save", "what": "drive_pid"}))
     if have and kP > 0.3 and not ff_measured:
         F.append(finding(
             "info", f"kP {kP:.2f} is doing the feedforward's job",
-            "This meets the targets, but only because a large kP is making up for a feedforward "
+            "This meets the goals, but only because a large kP is making up for a feedforward "
             "that was never measured. Large kP amplifies sensor noise and battery sag. Measuring the "
             "feedforward lets kP drop to a gentle correction (around 0.04), which holds up better "
             "over a match."))
-    report["summary"] = (f"Drive: {met}/{len(report['targets'])} targets met; delay "
+    report["summary"] = (f"Drive: {met} of {len(report['targets'])} goals met; delay "
                          f"{dead_t * 1000 if A.finite(dead_t) else float('nan'):.0f} ms, overshoot "
                          f"{os_:.0f}%, speed error {sse_frac * 100 if A.finite(sse_frac) else float('nan'):.1f}%.")
     _practice_note(result, report)

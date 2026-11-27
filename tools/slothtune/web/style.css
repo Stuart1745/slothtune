@@ -442,6 +442,8 @@ details > summary:not(:has(h2, h3)) { line-height: 24px; }
   border: 1px solid var(--tone, transparent); }
 .need-where.met { --tone: color-mix(in srgb, var(--ok) 55%, transparent); }
 .need-where.unmet { background: var(--warn-bg); --tone: color-mix(in srgb, var(--warn) 55%, transparent); }
+.need-where.practice { --tone: color-mix(in srgb, var(--info) 55%, transparent); }
+.g-practice { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; }
 /* A note's kind: its tint, a hairline in its own color and its bold label ("Safety:", "Not in this
    zip:"), never the row edge. The 1 px border replaces 1 px of padding, so nothing moves. */
 .callout { --rail: var(--accent); background: var(--bg); padding: 7px 11px; margin: 0; border-radius: 6px;
@@ -875,6 +877,11 @@ details.howto > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
 /* "Needs a fix" is amber, as in the Guide: red is for broken now and ABORT. */
 .rail-item.attention .n { background: var(--warn); color: var(--on-state); box-shadow: none; }
 .rail-item:is(.later, .optional, .skip, .locked) .n { box-shadow: none; border: 1.5px dashed var(--edge); }
+/* Decision 158: live state is not a job done. Connected now: a ring with a dot in the info blue (the live
+   link, not a tick); seen in the simulator: a dashed info ring (practice, it doesn't count). */
+.rail-item.now .n { box-shadow: inset 0 0 0 1.5px var(--info); background: radial-gradient(circle, var(--info) 0 4px, transparent 4.5px); }
+.rail-item.practice .n { box-shadow: none; border: 1.5px dashed var(--info); }
+.rail-record { margin: 0; }
 .rail-item.view .n { box-shadow: none; border: 1.5px solid var(--rule); border-radius: 4px; width: 14px; height: 14px; justify-self: center; }
 .rail-item .tt { font-weight: 600; }
 .rail-item:is(.later, .skip, .locked) .tt { color: var(--muted); }
@@ -953,9 +960,14 @@ table.t td > select { padding-block: 1px; }
 .tune-plots { grid-area: plots; }
 .tune-right { grid-area: right; }
 .tune-col { display: grid; gap: var(--gap); align-content: start; min-width: 0; }
-.tune-picks { gap: 8px 20px; }
+.tune-picks { gap: 8px 16px; }
+/* Decision 156: the strip reads as four decisions (What, Which pod, Run on, Steps), each named, with a
+   hairline between them, not eleven choices in one row. */
+.tune-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.tune-group + .tune-group { padding-left: 16px; border-left: 1px solid var(--rule); }
+.tg-l { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
 /* The six tests in one row across the top (the picker is a wrapping grid elsewhere). */
-@media (min-width: 901px) { .tune-picks > #loopseg { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: max-content; } }
+@media (min-width: 901px) { .tune-picks #loopseg { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: max-content; } }
 .panes { gap: 8px; }
 .panes > .pane:not(.sel) { display: none; }
 .pane { display: grid; gap: 8px; min-width: 0; align-content: start; }
@@ -1373,6 +1385,18 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .day-step.pass .m { color: var(--ok); }
 .day-step.warn .m, .day-step.person .m { color: var(--warn); }
 .day-step.fail .m, .day-step.error .m { color: var(--bad); }
+/* Each step's own how (decision 156): on a screen tall enough for it, the stage's list is the day's
+   instructions, not a list of names over empty space. The next step's is in the head already. */
+.day-step .how { display: none; }
+@media (min-width: 1101px) and (min-height: 860px) {
+  .day-main .day-step { align-items: start; }
+  .day-main .day-step .how { display: block; margin-top: 2px; font-size: 12px; line-height: 1.4; max-width: 75ch; }
+}
+/* Decision 158: the one way a progress view says it is the simulator (App.practiceTag), and the label
+   that its counts are the robot's own record. */
+.practice-tag { font-weight: 600; white-space: nowrap; }
+.day-practice { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.day-record { margin: -4px 0 8px; }
 
 
 /* Troubleshooting verdicts (the FRC mentor and UX reviews): one state, a symbol (written by Verdict
@@ -1451,6 +1475,12 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .ts-branch .d { font-size: 12px; color: var(--muted); }
 .ts-branch.on { box-shadow: inset 0 calc(-1 * var(--mark-w)) 0 var(--accent); }
 .ts-branch-list { margin-top: 8px; }
+.ts-branch-card { display: grid; align-content: start; gap: 4px; min-width: 0; }
+.ts-branch-sx { display: none; }
+@media (min-width: 1101px) and (min-height: 860px) {
+  .ts-branch-sx { display: grid; gap: 4px; margin: 0; padding: 0 10px 4px 11px; list-style: none; font-size: 13px; line-height: 1.35; }
+  .ts-branch-sx .linkbtn { text-align: left; text-underline-offset: 2px; }
+}
 /* A lesson drawing's caption and its Replay (decision 121). */
 .learn-fig-foot { justify-content: space-between; align-items: start; flex-wrap: nowrap; }
 

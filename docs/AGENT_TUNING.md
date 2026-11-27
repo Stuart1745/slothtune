@@ -191,7 +191,7 @@ Every report has the same shape:
 
 ```
 summary   one line for a person
-score     0-100: the share of the targets met; null when the run stopped part-way
+score     0-100: the share of the goals met; null when the run stopped part-way
 cost      lower is better: what you are minimizing
 targets   [{name, value, target, met, lower_is_better}]
 findings  [{level, title, why, action?}], most important first

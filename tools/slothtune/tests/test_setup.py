@@ -116,7 +116,8 @@ class OtherToolsTest(unittest.TestCase):
         st = jobs(SP.motors(ctx()))
         self.assertEqual((st["connect"], st["live"]), ("todo", "later"))
         st = jobs(SP.motors(ctx(connected=True, live_motors=[{"name": "Shooter leader", "present": 0}])))
-        self.assertEqual((st["connect"], st["live"]), ("done", "attention"))
+        # Decision 158: connected is live state ("now"), never a job done.
+        self.assertEqual((st["connect"], st["live"]), ("now", "attention"))
 
     def test_wiring_counts_the_ports_and_the_order(self):
         c = ctx(controllers=["a", "b"], wiring_map={"pdhPorts": {"a": 3}, "buses": [{"orderConfirmed": True}]},
