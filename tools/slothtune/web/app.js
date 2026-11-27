@@ -1126,11 +1126,14 @@ const TUCK = [["tags-chip", () => true],
   ["motors-chip", el => !/\b(bad|warn|derate|shutoff)\b/.test(el.className)],
   ["battery-chip", el => /\bgood\b/.test(el.className)]];
 let chipsAll = false, fitSig = "";
+// A narrow or zoomed laptop window (decision 160, style.css): the chips have the header's second row to
+// themselves, so they wrap only when that row does.
+const TWO_ROW = window.matchMedia ? matchMedia("(min-width: 601px) and (max-width: 1100px)") : { matches: false };
 function headerWraps() {
   if (!LAPTOP.matches) { const row = $(".chips"); return row.scrollWidth > row.clientWidth + 1; }
   const mid = e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; };
   const y = mid($("#mode-chip"));
-  return [...$$(".chips > .chip"), $("#explain"), $("#abort")]
+  return [...$$(".chips > .chip"), ...(TWO_ROW.matches ? [] : [$("#explain"), $("#abort")])]
     .some(e => !e.hidden && e.getClientRects().length && Math.abs(mid(e) - y) > 6);
 }
 function fitChips(force) {

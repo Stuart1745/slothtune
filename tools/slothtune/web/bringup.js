@@ -25,7 +25,7 @@ const Bringup = (() => {
   const swatch = c => `<span class="bus-swatch" style="--c:${esc((data.colors || {})[c] || "#999")}" aria-hidden="true"></span>`;
 
   root.innerHTML = `
-    <div class="jobs" data-jobs="bringup">
+    <div class="jobs" data-jobs="bringup" data-pair>
     ${HowTo.slot("bringup")}
     <div class="job-area">
       <div class="panel" id="br-design">

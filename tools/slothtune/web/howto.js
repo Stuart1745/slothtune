@@ -115,6 +115,11 @@ const HowTo = (() => {
     if (typeof sec === "string") sec = secs.find(s => keyOf(s) === sec);
     if (!sec || !secs.includes(sec) || sec.hidden) sec = secs[0];
     secs.forEach(s => s.classList.toggle("job-off", s !== sec));
+    // Decision 160: a tool that opts in (data-pair) shows the next job's section beside the open one on
+    // a wide screen with the how-to off (style.css), so a short job does not leave half of a 1920 px
+    // screen empty. The rail still marks only the open one.
+    const pair = wrap.hasAttribute("data-pair") ? secs.slice(secs.indexOf(sec) + 1).find(s => !s.hidden) : null;
+    secs.forEach(s => s.classList.toggle("job-pair", s === pair));
     try { localStorage.setItem("slothtune.section." + tab, keyOf(sec)); } catch (e) { /* storage blocked */ }
     const items = $$("[data-rail-job], [data-rail-sec]", wrap), mine = items.filter(b => b._sec === sec);
     const key = b => b.dataset.railJob || b.dataset.railSec;

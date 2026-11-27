@@ -208,7 +208,8 @@ class OneMeaningForTheEdge(unittest.TestCase):
         for sel in (".callout", ".learn-tip {", ".ts-note", ".need-where", ".next-step"):
             for body in rules(css, sel):
                 self.assertNotIn("--mark-w", body, sel)
-        self.assertIn(".rail-item.on { background: var(--sel); box-shadow: inset var(--mark-w) 0 0 var(--accent); border-radius: 0; }", css)
+        # Decision 160: the open job is "you are here", one style with the stage bar's: a tint and a full ring.
+        self.assertIn(".rail-item.on { background: var(--here-bg); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }", css)
 
     def test_the_tinted_notes_keep_their_text_readable(self):
         for name, t in zip(("light", "dark"), tokens()):

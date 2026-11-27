@@ -151,10 +151,12 @@ class DesignDrift(unittest.TestCase):
         pk = rule(self.CSS, ".part-kind.on")
         self.assertNotIn("--mark-w", pk)
         self.assertIn("inset 0 0 0 1px var(--accent)", pk)
-        # A mechanism is a row, picked the way a rail item is: the edge, on square corners.
+        # A mechanism is picked the way a rail item is. Decision 160: "you are here" is one style, the
+        # accent tint with a 2 px accent ring all the way round (it was the left edge on square corners).
         sm = rule(self.CSS, ".sys-mech.on")
-        self.assertIn("inset var(--mark-w) 0 0 var(--accent)", sm)
-        self.assertIn("border-radius: 0", sm)
+        self.assertEqual(sm, rule(self.CSS, ".rail-item.on"))
+        self.assertIn("background: var(--here-bg)", sm)
+        self.assertNotIn("--mark-w", sm)
 
     def test_the_drawings_caption_uses_the_paper_tokens(self):
         for sel in (".frcmap figcaption", ".frcmap figcaption a", ".frc-notours-t"):
@@ -194,10 +196,8 @@ class SystemsGainsOnScreen(unittest.TestCase):
     def test_a_cut_column_says_there_is_more(self):
         block = self.CSS.split("  .sys { height: var(--work-h);")[1].split("\n}\n")[0]
         self.assertIn(".sys-cols > .panel { max-height: 100%; overflow-y: auto; }", block)
-        # Hidden unless the column scrolls (no scroll, no timeline, no fade), gone at the end.
-        self.assertRegex(block, r"\.sys-cols > \.panel::after \{[^}]*position: sticky;[^}]*opacity: 0; \}")
-        self.assertIn("animation-timeline: scroll();", block)
-        self.assertRegex(self.CSS, r"@keyframes sys-more \{ from, 97% \{ opacity: 1; \} to \{ opacity: 0; \} \}")
+        # Decision 160: the cue is every scroll region's now (test_ux160_layout), Systems' columns among them.
+        self.assertIn(".sys-cols > .panel", self.CSS.split("@keyframes more-below")[0].split(":where(")[-1])
 
 
 if __name__ == "__main__":

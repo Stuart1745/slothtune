@@ -34,7 +34,6 @@ const Wiring = (() => {
         <p class="hint" id="w-meta"></p>
         <div id="w-banner"></div>
         <div class="schematic-wrap"><svg id="w-svg" class="schematic" role="group" aria-label="CAN chain and power schematic, in cable order"></svg></div>
-        <div id="w-card" class="dcard" role="tooltip" hidden></div>
         <div class="row small muted" style="gap:14px">
           <span><span class="swatch can-h"></span><span class="term" tabindex="0" data-learn="can_bus">CAN-H / CAN-L</span>: CAN-H in each bus's cable color, CAN-L green on every bus; numbered in cable order from the robot controller</span>
           <span><span class="swatch ok"></span>heard on the bus</span>
@@ -128,6 +127,13 @@ const Wiring = (() => {
         ${HowTo.nextLine("wiggle")}
       </div>
     </div></div>`;
+  // A device's card is fixed to the screen. It lives on the page itself, not in the map's section: a
+  // section that scrolls fades at its foot (decision 160, a mask), and a mask would cut the card off.
+  {
+    const card = document.createElement("div");
+    card.id = "w-card"; card.className = "dcard"; card.setAttribute("role", "tooltip"); card.hidden = true;
+    document.body.appendChild(card);
+  }
 
   // ---------------------------------------------------------------- the wire calculator
   // A run of two wires (out and back): its resistance, the volts it loses (V = I x R) and the heat it
@@ -201,15 +207,27 @@ const Wiring = (() => {
     return e;
   }
 
-  // The drawing fits what its section has left (a live alert above it takes some): taller than that,
-  // it shrinks, down to 70%, rather than scroll. Checked every repaint, as alerts come and go.
-  function fitDrawing(svg, H) {
-    svg._H = H;
-    svg.style.height = H + "px";
+  // The drawing fits what its section has left (a live alert above it takes some). Decision 160: at
+  // 1536x740 the fifth row of boxes was cut with nothing saying so. paint() lays the boxes out for the
+  // height the section has (svg._room): more boxes a row, fewer rows, drawn a little smaller, never
+  // under 70%; only past that does the map scroll in its box (style.css: its fade says so). Measured
+  // every repaint, as alerts come and go; a new room repaints once.
+  function fitDrawing(svg, H, W) {
+    svg._H = H; svg._W = W;
+    const width = svg.clientWidth || W, room0 = svg._room || 0;
+    const scale = Math.min(1, width / W, room0 > 0 ? Math.max(0.7, room0 / H) : 1);
+    svg.style.height = Math.round(H * scale) + "px";
     const wrap = svg.parentElement, sec = svg.closest(".job-area > *");
     if (!sec || sec.classList.contains("job-off")) return;
-    const over = Math.max(wrap.scrollHeight - wrap.clientHeight, sec.scrollHeight - sec.clientHeight);
-    if (over > 1) svg.style.height = Math.max(Math.round(H * 0.7), H - over) + "px";
+    const max = parseFloat(getComputedStyle(sec).maxHeight);
+    if (!Number.isFinite(max)) { if (svg._room) { svg._room = 0; paint(); } return; }
+    const used = sec.scrollHeight + (wrap.scrollHeight - wrap.clientHeight) + (sec.offsetHeight - sec.clientHeight);
+    const room = Math.floor(svg.getBoundingClientRect().height + max - used);
+    if (Math.abs(room - (svg._room || 0)) > 4 && !svg._fitting) {
+      svg._room = room;
+      svg._fitting = true;
+      try { paint(); } finally { svg._fitting = false; }
+    }
   }
 
   // What people call a bus ("Drive train"), else the name the code uses.
@@ -261,24 +279,38 @@ const Wiring = (() => {
     const svg = $("#w-svg", root);
     // Several buses draw smaller boxes, without the part's picture, so every bus fits on one screen.
     const multi = m.buses.length > 1;
-    const W = Math.max(640, svg.clientWidth || 900), pad = 26, padY = multi ? 6 : pad;
+    const Wa = Math.max(640, svg.clientWidth || 900), pad = 26, padY = multi ? 6 : pad;
     const [bw, bh, gx, gy] = multi ? [152, 64, 22, 26] : [196, 84, 36, 50];
-    const perRow = Math.max(2, Math.floor((W - 2 * pad + gx) / (bw + gx)));
+    const fits = Math.max(2, Math.floor((Wa - 2 * pad + gx) / (bw + gx)));
     // Each bus its own snake of boxes (so the cable stays one line), one bus under the next, with its
     // name and cable color above it when there is more than one.
     const labelH = multi ? 22 : 0;
-    const slots = [], busTop = [];
-    let y0 = padY;
-    m.buses.forEach((b, bi) => {
-      busTop.push(y0);
-      y0 += labelH;
-      b.chain.forEach((name, i) => {
-        const r = Math.floor(i / perRow), c = i % perRow, col = r % 2 === 0 ? c : perRow - 1 - c;
-        slots.push({ bi, i, name, x: pad + col * (bw + gx), y: y0 + r * (bh + gy) });
+    const layout = perRow => {
+      const slots = [], busTop = [];
+      let y0 = padY;
+      m.buses.forEach((b, bi) => {
+        busTop.push(y0);
+        y0 += labelH;
+        b.chain.forEach((name, i) => {
+          const r = Math.floor(i / perRow), c = i % perRow, col = r % 2 === 0 ? c : perRow - 1 - c;
+          slots.push({ bi, i, name, x: pad + col * (bw + gx), y: y0 + r * (bh + gy) });
+        });
+        y0 += Math.ceil(b.chain.length / perRow) * (bh + gy) - gy + (bi < m.buses.length - 1 ? gy : 0);
       });
-      y0 += Math.ceil(b.chain.length / perRow) * (bh + gy) - gy + (bi < m.buses.length - 1 ? gy : 0);
-    });
-    const H = y0 + padY + (multi ? 14 : 0);
+      const W = Math.max(Wa, 2 * pad + perRow * (bw + gx) - gx);
+      return { perRow, slots, busTop, W, H: y0 + padY + (multi ? 14 : 0) };
+    };
+    // As many boxes a row as the width holds; when the section is short of height, more a row (drawn
+    // smaller) until every row shows, down to 70%.
+    const longest = Math.max(...m.buses.map(b => b.chain.length));
+    let best = layout(fits);
+    const room = svg._room || 0, scaleOf = o => Math.min(1, Wa / o.W, room > 0 ? room / o.H : 1);
+    for (let per = fits + 1; room > 0 && scaleOf(best) < 1 && per <= longest; per++) {
+      const o = layout(per);
+      if (Wa / o.W < 0.7) break;
+      if (scaleOf(o) > scaleOf(best) + 0.005) best = o;
+    }
+    const { slots, busTop, W, H } = best;
     const center = s0 => ({ x: s0.x + bw / 2, y: s0.y + bh / 2 });
 
     // What each box shows, worked out first: the drawing is rebuilt only when that changes.
@@ -314,7 +346,7 @@ const Wiring = (() => {
     });
     // The schematic repaints every second with the live data. Rebuilding it when nothing had changed
     // destroyed the box a person had tabbed to, and pressing Enter destroyed the box pressed.
-    const key = JSON.stringify([W, focus, m.pdh.terminationOn, data.bus_colors, m.buses.map(b => [b.name, b.label]), data.termination,
+    const key = JSON.stringify([W, best.perRow, focus, m.pdh.terminationOn, data.bus_colors, m.buses.map(b => [b.name, b.label]), data.termination,
       hl.segs.map(x => [x.a, x.b, x.f.title]),
       nodes.map(n => [n.name, n.state, n.word, n.sub, n.type, !!n.pic, n.ohm, n.mark]), data.controller]);
     if (key !== svg._key) {
@@ -413,7 +445,7 @@ const Wiring = (() => {
       // And an open card follows its box into the new drawing.
       if (hoverName) hoverEl = [...svg.querySelectorAll("[data-name]")].find(x => x.getAttribute("data-name") === hoverName) || null;
     }
-    fitDrawing(svg, H);
+    fitDrawing(svg, H, W);
     // An open card shows the newest health each second.
     if (hoverName) { if (hoverEl && hoverEl.isConnected) showCard(hoverName, hoverEl); else hideCard(); }
     const det = $("#w-detail", root);
@@ -721,7 +753,7 @@ const Wiring = (() => {
 
   let hoverName = null, hoverEl = null;
   function showCard(name, g) {
-    const card = $("#w-card", root);
+    const card = $("#w-card");
     hoverName = name;
     hoverEl = g;
     card.innerHTML = cardHtml(name);
@@ -735,7 +767,7 @@ const Wiring = (() => {
     card.style.left = x + "px";
     card.style.top = y + "px";
   }
-  function hideCard() { hoverName = null; hoverEl = null; $("#w-card", root).hidden = true; }
+  function hideCard() { hoverName = null; hoverEl = null; $("#w-card").hidden = true; }
 
   // ---------------------------------------------------------------- finding PDH ports
   const STATUS = { found: "found", none: "nothing rose", unclear: "unclear", together: "ran together", idle: "never ran" };
@@ -1072,7 +1104,7 @@ const Wiring = (() => {
   });
   window.addEventListener("resize", () => { if (data && root.classList.contains("on")) paint(); });
   // Its section opened from the rail: fit at once, not at the next repaint.
-  new ResizeObserver(() => { const svg = $("#w-svg", root); if (svg._H) fitDrawing(svg, svg._H); })
+  new ResizeObserver(() => { const svg = $("#w-svg", root); if (svg._H) fitDrawing(svg, svg._H, svg._W); })
     .observe($("#w-svg", root).closest(".job-area > *"));
   return {
     /** Shows the map as it was at a moment in a match log. */

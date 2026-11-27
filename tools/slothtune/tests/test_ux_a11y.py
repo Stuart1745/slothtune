@@ -106,7 +106,8 @@ class Structure(unittest.TestCase):
     def test_the_page_has_one_h1(self):
         html = read("index.html")
         self.assertEqual(len(re.findall(r"<h1\b", html)), 1)
-        self.assertIn('<h1 class="brand">Sloth Tune</h1>', html)
+        # Decision 160: the app's mark beside the name; the name is the heading's text.
+        self.assertRegex(html, r'<h1 class="brand"><svg class="brand-mark"[^>]*aria-hidden="true">.*?</svg><span class="brand-t">Sloth Tune</span></h1>')
         # Narrow windows hide the name visually only.
         self.assertNotIn(".brand { display: none; }", read("style.css"))
         self.assertNotIn(".brand, #abort { display: none; }", read("style.css"))
