@@ -8,7 +8,7 @@
   let spots = [], surveyTimer = null;
 
   root.innerHTML = `
-    <div class="jobs" data-jobs="calibrate">
+    <div class="jobs" data-jobs="calibrate" data-pair>
       ${HowTo.slot("calibrate")}
       <div class="job-area">
       <div class="panel" id="cal-positions">

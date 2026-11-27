@@ -93,6 +93,11 @@ const Tune = (() => {
     const h = +m[4];
     return `${h % 12 || 12}:${m[5]} ${h < 12 ? "AM" : "PM"}`;
   }
+  // Decision 160: before the first run the graph's place shows what a run's graph will show (the step
+  // response lesson's own drawing and caption), at the size the column has, not an empty column.
+  const STEP = Learn.L.step_response;
+  const stepFig = STEP && STEP.figure ? `<figure class="tune-empty-fig"><img src="${esc(STEP.figure.src)}" alt="${esc(STEP.figure.alt)}">
+      <figcaption class="row small muted"><span>${esc(STEP.figure.caption)}</span>${Learn.chips(["step_response"])}</figcaption></figure>` : "";
 
   root.innerHTML = `
     <div class="tune">
@@ -144,7 +149,8 @@ const Tune = (() => {
           </div>
           <div id="practice-flag" class="practice-flag" hidden>Practice pod: a model of a MAXSwerve module, not your robot.</div>
           <div id="empty-run" class="empty-state"><p><b>Start here.</b> No run yet. The practice pod is a model of one MAXSwerve module: nothing moves, so it's the place to learn what each gain does before touching the robot.</p>
-            <div class="row"><button class="btn primary" id="try-practice" data-tip="tune.try-practice" data-test-lock>Try the practice pod</button></div></div>
+            <div class="row"><button class="btn primary" id="try-practice" data-tip="tune.try-practice" data-test-lock>Try the practice pod</button></div>
+            ${stepFig}</div>
           <!-- Decision 157: while a drive-train test runs, its place shows it live (paintLive). -->
           <div id="live-run" class="stack" hidden>
             <p class="small" id="live-head"><b class="live-dot">Live</b> <span id="live-what"></span></p>

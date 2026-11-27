@@ -16,6 +16,13 @@
   --mark-w: 4px;
   /* AdvantageScope's segments: #eee, #ddd on hover; chosen #aaa with a #222 edge. */
   --seg: #eeeeee; --seg-hover: #dddddd; --seg-on: #aaaaaa; --seg-on-edge: #222222; --seg-on-ink: #222222; --sel: #d4d4d4;
+  /* Decision 160: "you are here" is one style everywhere (the stage bar's screen, a rail's open job, the
+     Guide's step, Day's stage, Systems' mechanism): this accent tint with a 2 px accent ring. Ink on the
+     tint 12.9:1 light, 10.4:1 dark (--muted 5.4:1 / 5.8:1); the ring 3.8:1 / 4.8:1 on the tint and 3.8:1+ on
+     --seg and --bg.
+     A chosen option (a segment, a pressed toggle) is the other style: a solid --accent fill with
+     --accent-ink text (4.67:1 light, 6.9:1 dark), 3.9:1+ against the --seg beside it. */
+  --here-bg: color-mix(in srgb, var(--accent) 16%, var(--panel));
   /* Text on a solid state fill (a done step, a danger button): 5.35-6.84:1 on --ok/--warn/--bad/--info/--accent. */
   --on-state: #ffffff;
   /* ABORT's own alarm red, white text in both themes (decision 148): 5.62:1, and 4.63:1 on --bg. */
@@ -36,7 +43,8 @@
   --top-h: 48px; --bar-h: 40px; --gap: 12px; --rail-w: 380px;
   /* A side column (Motors' live side, Runs' match logs): 420 px at 1920 wide, 369 at 1536. */
   --side-w: clamp(360px, 24vw, 420px);
-  /* Explain's line at the foot of the screen (decision 154): 0 while Explain is off. */
+  /* Explain's line had a strip at the foot of the screen (decision 154); since decision 160 it is a label
+     beside the control, so the strip is 0 whether Explain is on or off. */
   --explain-h: 0px;
   --work-h: calc(100dvh - var(--top-h) - var(--bar-h) - 2 * var(--gap) - var(--explain-h));
   color-scheme: light;
@@ -95,10 +103,21 @@ a { color: var(--accent); }
 /* ---------------------------------------------------------------- header */
 .top { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px;
   padding: 6px 16px; background: var(--panel); border-bottom: 1px solid var(--rule); }
-/* Under 1700 px the name gives its room to the chips. The "Robot code" label stays (without it the
-   select read only "Examples"); it goes only on a phone, where the select keeps its accessible name. */
+/* Under 1700 px the name gives its room to the chips, and the mark (the app's icon, 22 px) stays, so
+   the tool still says what it is (decision 160). The "Robot code" label stays (without it the select
+   read only "Examples"); it goes only on a phone, where the select keeps its accessible name. */
+.brand { display: inline-flex; align-items: center; gap: 8px; }
+.brand-mark { flex: none; width: 22px; height: 22px; display: block; }
+/* The icon's teal: 6.0:1 on the light panel; in dark mode a lighter teal, 6.7:1 on #222. Its bar is
+   --on-state (white light, near-black dark): 6.0:1 / 7.6:1 on the teal. */
+.brand-mark circle { fill: #0b6e7a; }
+.brand-mark rect { fill: var(--on-state); }
+@media (prefers-color-scheme: dark) { .brand-mark circle { fill: #3fb8c6; } }
 @media (max-width: 1700px) {
   /* Kept for screen readers: it is the page's h1. */
+  .brand-t { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@media (max-width: 600px) {
   .brand { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 @media (max-width: 600px) {
@@ -154,10 +173,17 @@ body.readonly [data-needs-library] { opacity: .45; cursor: not-allowed; }
 [data-test-locked] { opacity: .45; cursor: not-allowed; }
 .abort { background: var(--abort); color: var(--on-abort); border: 0; border-radius: 6px; padding: 7px 18px; font-weight: 800;
   letter-spacing: .06em; cursor: pointer; }
-.btn[aria-pressed="true"] { background: var(--seg-on); border-color: var(--seg-on-edge); color: var(--seg-on-ink); }
+/* A chosen option (decision 160): the solid accent, so it never reads as "you are here" (--here-bg). */
+.btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
 select, input[type=text], input[type=number], input:not([type]) { border: 1px solid var(--edge); background: var(--panel);
   border-radius: 6px; padding: 4px 8px; }
 input[type=number] { width: 7.5em; font-family: var(--mono); }
+/* WCAG 1.4.10 (decision 160): nothing is wider than a 320 px screen. A select as wide as its longest
+   choice (Wiring's practice faults, Joysticks' source) shrinks to its box, and a label holding one
+   wraps its words above it instead of pushing the page sideways. */
+select { max-width: 100%; }
+.row > label, .row > .row { max-width: 100%; min-width: 0; }
+.gain { grid-template-columns: minmax(0, 1fr); }
 /* A hint in an empty field: --muted, 6.7:1 on the light panel and 7.6:1 on the dark one (the browser's
    own #757575 was 3.45:1 on #222). Firefox dims placeholders to .54: not here. */
 ::placeholder { color: var(--muted); opacity: 1; }
@@ -228,12 +254,11 @@ table.t.fit-w { width: auto; }
 .tabs .stage-tools button:first-child { margin-left: 0; border-radius: 10px 0 0 10px; }
 .tabs .stage-tools button:last-child { border-radius: 0 10px 10px 0; }
 .tabs .stage-tools button:only-child { border-radius: 10px; }
-/* --accent on --panel: 4.67:1 light, 6.35:1 dark; it never sits on a segment's fill. Not drawn while
-   Live or Runs shows: they belong to no stage. */
-.tabs .stage.open::after, .tabs .stage-tools.open::after { content: ""; position: absolute; left: 4px; right: 4px; bottom: -5px;
-  height: 3px; border-radius: 2px; background: var(--accent); pointer-events: none; }
-.tabs .stage-tools.open::after { left: 14px; }
-.tabs:has(.nav-util .on) :is(.stage, .stage-tools).open::after { display: none; }
+/* Decision 160: one signal for "you are here", not three (a gray fill, a blue rail under the stage and
+   a blue number disc). The screen showing wears the location style (--here-bg and a 2 px accent ring);
+   while one of a stage's tools shows, that stage's button wears the tint alone, so the two read as one
+   place. Day, the Guide, Live and Runs belong to no stage: then only their own button is marked. */
+.tabs:has(.stage-tools.open button.on) .stage.open .stage-b { background: var(--here-bg); }
 /* The bar scrolls sideways, which clips an outline: the focus ring is drawn inside, as .seg's is. */
 .tabs button:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 0 4px var(--panel); }
 /* Live and Runs keep the far end, where nothing before them can push them along. */
@@ -242,9 +267,9 @@ table.t.fit-w { width: auto; }
 .tabs .nav-util button:last-child { border-radius: 0 10px 10px 0; }
 .tabs .stage-b .sn { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-right: 6px;
   border-radius: 9px; font-size: 12px; font-weight: 700; background: var(--panel); color: var(--ink); }
-.tabs:not(:has(.nav-util .on)) .stage.open .stage-b .sn { background: var(--accent); color: var(--accent-ink); }
 .tabs button:not(.on):hover { background: var(--seg-hover); }
-.tabs button.on { position: relative; z-index: 1; background: var(--seg-on); border-color: var(--seg-on-edge); color: var(--seg-on-ink); font-weight: 600; }
+.tabs button.on { position: relative; z-index: 1; background: var(--here-bg); border-color: var(--accent); color: var(--ink); font-weight: 600; }
+.tabs button.on:not(:focus-visible) { box-shadow: inset 0 0 0 1px var(--accent); }
 /* The stage bar's row. A running test's row (decision 154) lies over the header row instead of adding
    a row: starting and ending a test moves nothing on the page, so the pointer that pressed Run never
    lands on Apply live. The header is the only row tall enough for 44 px Hold and ABORT (48 px at
@@ -307,6 +332,40 @@ table.t td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; t
 table.t th.num { text-align: right; }
 table.t tbody th[scope=row] { color: var(--ink); font-size: 13px; }
 .tblwrap { overflow-x: auto; }
+/* Decision 160: every region that scrolls inside the screen says so (decision 156 did it for Systems'
+   columns only; the Guide's rail, Bring-up's rail, Live's column and the Wiring map clipped with no
+   cue). While a region has more below, its last 32 px fade out; scrolled to the end, the fade goes; a
+   region that fits has no scroll timeline, so no fade. The scrollbar strip on the right never fades,
+   and the scrollbar is thin and themed: quiet until the pointer or focus is in the region, then
+   --edge (3:1+ on both panels). :where(), so a section's own animation (.flash) still wins. */
+:where(.rail-panel, .job-area > *, .job-side, #gbody, .tune-col, .tune-left > #history-panel[open], .tune-right .pane,
+  .sys-cols > .panel, .day-stages, .day-main > .day-stage, #tab-live > .grid2 > .stack, #tab-live .live-views,
+  #motors-live > .motors-side, #cfg-findings .cfg-list, .pp-cols > *, #inv-body .tblwrap, .schematic-wrap, .br-motors,
+  .tr-msgs, .lights-box, .ts-run > *, .ts-finds, .ts-home-body > .ts-entry, .sym-cats, .sym-pane .symptoms,
+  .runs2 > .runs-saved > .tblwrap, .runs2 > .runs-logs, #lg-list, .parts-split > .panel, .learn-drawer) {
+  scrollbar-width: thin; scrollbar-color: var(--rule) transparent;
+  mask-size: 100% 100%, 14px 100%; mask-position: 0 0, 100% 0; mask-repeat: no-repeat;
+}
+:where(.rail-panel, .job-area > *, .job-side, #gbody, .tune-col, .tune-left > #history-panel[open], .tune-right .pane,
+  .sys-cols > .panel, .day-stages, .day-main > .day-stage, #tab-live > .grid2 > .stack, #tab-live .live-views,
+  #motors-live > .motors-side, #cfg-findings .cfg-list, .pp-cols > *, #inv-body .tblwrap, .schematic-wrap, .br-motors,
+  .tr-msgs, .lights-box, .ts-run > *, .ts-finds, .ts-home-body > .ts-entry, .sym-cats, .sym-pane .symptoms,
+  .runs2 > .runs-saved > .tblwrap, .runs2 > .runs-logs, #lg-list, .parts-split > .panel, .learn-drawer):is(:hover, :focus-within) {
+  scrollbar-color: var(--edge) transparent;
+}
+@supports (animation-timeline: scroll()) {
+  :where(.rail-panel, .job-area > *, .job-side, #gbody, .tune-col, .tune-left > #history-panel[open], .tune-right .pane,
+    .sys-cols > .panel, .day-stages, .day-main > .day-stage, #tab-live > .grid2 > .stack, #tab-live .live-views,
+    #motors-live > .motors-side, #cfg-findings .cfg-list, .pp-cols > *, #inv-body .tblwrap, .schematic-wrap, .br-motors,
+    .tr-msgs, .lights-box, .ts-run > *, .ts-finds, .ts-home-body > .ts-entry, .sym-cats, .sym-pane .symptoms,
+    .runs2 > .runs-saved > .tblwrap, .runs2 > .runs-logs, #lg-list, .parts-split > .panel, .learn-drawer) {
+    animation: more-below linear both; animation-timeline: scroll(self);
+  }
+}
+@keyframes more-below {
+  from, 97% { mask-image: linear-gradient(#000 calc(100% - 32px), transparent), linear-gradient(#000, #000); }
+  to { mask-image: none; }
+}
 
 .level { font: 700 12px/1 var(--mono); text-transform: uppercase; padding: 3px 6px; border-radius: 3px; }
 .level.error { background: var(--bad-bg); color: var(--bad); }
@@ -395,7 +454,7 @@ table.t.mods-t { table-layout: fixed; width: 100%; }
 canvas.plot { width: 100%; height: 320px; display: block; background: var(--panel); border-radius: 6px; touch-action: pan-y; }
 .steps { display: flex; flex-wrap: wrap; gap: 6px; }
 .steps button { font-family: var(--mono); font-size: 12px; }
-.steps button.on { background: var(--seg-on); color: var(--seg-on-ink); border-color: var(--seg-on-edge); }
+.steps button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
 .targets { display: grid; gap: 3px; font-size: 13px; }
 .target { display: grid; grid-template-columns: 18px 1fr auto; gap: 6px; align-items: baseline; }
 .target .v { font-family: var(--mono); font-size: 12px; color: var(--muted); }
@@ -435,8 +494,9 @@ details > summary:not(:has(h2, h3)) { line-height: 24px; }
 .seg button:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 0 4px var(--panel); }
 .seg button:disabled { color: var(--muted); cursor: not-allowed; }
 .seg button:last-child { border-right: 0; }
-.seg button.on { background: var(--seg-on); color: var(--seg-on-ink); font-weight: 600; }
-.seg button.on:not(:focus-visible) { box-shadow: inset 0 0 0 1px var(--seg-on-edge); }
+/* The chosen segment (decision 160): the solid accent, --accent-ink text (4.67:1 light, 6.9:1 dark); the
+   fill is 3.9:1+ against the --seg beside it, so the choice reads without the words. */
+.seg button.on { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 
 /* ---------------------------------------------------------------- guide */
 @media (max-width: 900px) { #gbody { order: -1; } }  /* phone: the step before the list */
@@ -469,7 +529,7 @@ ol.do { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 .sym-cats li button { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; text-align: left;
   border: 0; background: none; color: var(--ink); padding: 6px 10px; border-radius: 6px; cursor: pointer; font: inherit; }
 .sym-cats li button:hover { background: var(--seg-hover); }
-.sym-cats li button.on { background: var(--seg-on); color: var(--seg-on-ink); font-weight: 600; box-shadow: inset 0 0 0 1px var(--seg-on-edge); }
+.sym-cats li button.on { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .sym-cats .n { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; }
 .sym-cats li button.on .n { color: inherit; }
 .sym-pane h3 { margin: 2px 0 8px; }
@@ -624,14 +684,14 @@ table.t tr.history > td:first-child { box-shadow: inset var(--mark-w) 0 0 var(--
 .wc-table tr.on > td:first-child { box-shadow: inset var(--mark-w) 0 0 var(--accent); font-weight: 600; }
 .learn-how { color: var(--muted); margin-top: 2px; }
 .term:focus-visible { outline-offset: 1px; }
-/* Explain (decision 154): what the control under the pointer or with focus does, on one fixed line
-   at the foot of the screen. The work area gives up its height (--explain-h), so no screen reflows.
-   --ink on --panel: 15.9:1 light, 13.6:1 dark. */
-:root:has(body.explain) { --explain-h: 34px; }
-.explain-line { position: fixed; left: 0; right: 0; bottom: var(--abort-h, 0px); z-index: 55; height: var(--explain-h);
-  padding: 7px 16px; background: var(--panel); color: var(--ink); border-top: 1px solid var(--edge);
-  font-size: 13px; line-height: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-body.explain .learn-drawer { bottom: calc(var(--abort-h, 0px) + var(--explain-h)); }
+/* Explain (decisions 154, 160): what the control under the pointer or with focus does, in a small
+   label next to it (learn.js placeLine puts it under the control, or over it, never on ABORT or a
+   graph). Fixed and out of the flow: turning Explain on or off moves nothing, and it never takes a
+   click. Up to three lines; --ink on --panel: 15.9:1 light, 13.6:1 dark. */
+.explain-line { position: fixed; left: 0; top: 0; z-index: 55; max-width: min(380px, calc(100vw - 16px));
+  padding: 5px 10px; background: var(--panel); color: var(--ink); border: 1px solid var(--edge); border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .18); font-size: 13px; line-height: 18px; pointer-events: none;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .learn-extra { margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--rule); }
 .learn-more { margin-top: 6px; border: 0; background: none; color: var(--accent); padding: 0; cursor: pointer; font-weight: 600; }
 .learn-drawer { position: fixed; z-index: 40; top: calc(var(--top-h, 0px) + var(--bar-h, 0px)); right: 0; bottom: 0; width: min(480px, 100vw); overflow-y: auto;
@@ -679,7 +739,7 @@ canvas.plot.sys-err { height: 120px; margin-top: 4px; }
 /* Six tests: a grid of separate buttons, so a wrapped row never ends on a dangling divider. */
 #loopseg { display: grid; grid-template-columns: repeat(auto-fill, minmax(8em, 1fr)); gap: 6px; border: 0; overflow: visible; }
 #loopseg button { border: 1px solid var(--edge); border-radius: 6px; }
-#loopseg button.on { border-color: var(--seg-on-edge); }
+#loopseg button.on { border-color: var(--accent); }
 
 /* ---------------------------------------------------------------- wiring */
 .schematic-wrap { overflow-x: auto; }
@@ -849,6 +909,13 @@ details.howto > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
 .jobs { display: grid; grid-template-columns: var(--rail-w) minmax(0, 1fr); gap: var(--gap); align-items: start; }
 .job-area { display: grid; gap: var(--gap); min-width: 0; }
 .job-area > .job-off { display: none; }             /* a class, not [hidden]: a tool's own hidden panels stay hidden */
+/* Decision 160: on a wide screen with the how-to off, a tool that opts in (data-pair: Calibrate, Design
+   check) shows its next job beside the open one: two columns of its jobs, not one short section over
+   empty space. 1600 px and up, so a 1536 px laptop keeps one section at the full width. */
+@media (min-width: 1600px) {
+  .jobs[data-pair]:not(:has(> .job-side:not([hidden]))) > .job-area:has(> .job-pair) { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .jobs[data-pair]:not(:has(> .job-side:not([hidden]))) > .job-area > .job-off.job-pair { display: grid; }
+}
 .job-area details.howto:not(.inline) { display: none; }   /* shown in .job-side, beside the section it is for */
 .job-side { position: sticky; top: calc(var(--top-h) + var(--bar-h) + var(--gap)); max-height: var(--work-h);
   overflow-y: auto; display: grid; gap: 12px; align-content: start; }
@@ -871,8 +938,9 @@ details.howto > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
   padding: 4px 8px; border: 1px solid transparent; border-radius: 6px; background: none; text-align: left;
   cursor: pointer; color: var(--ink); font: inherit; }
 .rail-item:not(.on):hover { background: var(--seg-hover); }
-/* The open section: accent edge and rail, 4.67:1 (light) / 6.35:1 (dark) on the panel. */
-.rail-item.on { background: var(--sel); box-shadow: inset var(--mark-w) 0 0 var(--accent); border-radius: 0; }
+/* The open job, and the Guide's step: the one "you are here" style (decision 160), a 2 px accent ring
+   (3.8:1 on the rail's --bg light, 5.8:1 dark) round the --here-bg tint. */
+.rail-item.on { background: var(--here-bg); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .rail-item .n { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
   font: 700 12px var(--sans); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--edge); }
 .rail-item.done .n { background: var(--ok); color: var(--on-state); box-shadow: none; }
@@ -970,6 +1038,14 @@ table.t td > select { padding-block: 1px; }
 .tg-l { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
 /* The six tests in one row across the top (the picker is a wrapping grid elsewhere). */
 @media (min-width: 901px) { .tune-picks #loopseg { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: max-content; } }
+/* Narrower (decision 160), the tests showing are one switch on their own row, the full width: on a
+   phone Steer motor and Drive motor stacked as two full-width buttons. */
+@media (max-width: 900px) {
+  .tune-picks #loopseg { flex: 1 1 100%; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(0, 1fr);
+    gap: 0; border: 1px solid var(--edge); border-radius: 10px; overflow: hidden; }
+  .tune-picks #loopseg button { border: 0; border-radius: 0; border-right: 1px solid var(--edge); padding-inline: 6px; }
+  .tune-picks #loopseg button:not(:has(~ button:not([hidden]))) { border-right: 0; }
+}
 .panes { gap: 8px; }
 .panes > .pane:not(.sel) { display: none; }
 .pane { display: grid; gap: 8px; min-width: 0; align-content: start; }
@@ -1002,6 +1078,14 @@ table.t td > select { padding-block: 1px; }
 /* A running test's live graph (decision 157): what Tune's column leaves it (tune.js sizeLive). */
 #tab-tune canvas.plot#live-plot { height: var(--live-h, 240px); }
 #live-head { margin: 0 0 2px; }
+/* Before the first run (decision 160): the step response drawing fills what the graphs will take, on
+   its own white page in both themes, like every lesson drawing. */
+#empty-run { max-width: none; }
+#empty-run > p { max-width: 70ch; }
+.tune-empty-fig { margin: 6px 0 0; display: grid; gap: 4px; justify-items: start; width: 100%; }
+.tune-empty-fig img { display: block; width: 100%; height: max(160px, calc(var(--work-h) - 330px)); object-fit: contain;
+  background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; }
+.tune-empty-fig figcaption { gap: 4px 10px; }
 
 /* Troubleshoot: the checks, and one drawing beside them for the check being answered. */
 .tr-where { --frc-h: calc(var(--work-h) - 260px); }
@@ -1072,7 +1156,7 @@ table.t td > select { padding-block: 1px; }
   /* Two rows, not three (decision 154: 147 px of 844 was the header): the robot code beside Connect
      (each select gives up width; the selects keep their names for a screen reader), then the chips,
      one row that scrolls sideways, beside Explain and Help. */
-  .top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; gap: 4px 6px; padding: 4px 12px 3px; }
+  .top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; gap: 3px 6px; padding: 3px 12px; }
   .top > .field { grid-area: 1 / 1; min-width: 0; }
   .top > .field select { width: 100%; min-width: 0; }
   .top > .conn { grid-area: 1 / 2 / 2 / 5; min-width: 0; flex-wrap: wrap; }
@@ -1086,9 +1170,6 @@ table.t td > select { padding-block: 1px; }
     padding: 0 16px env(safe-area-inset-bottom); font-size: 18px; border-radius: 0; box-shadow: 0 -2px 10px rgba(0, 0, 0, .25); }
   main { padding-bottom: calc(var(--abort-h) + 16px + var(--explain-h)); }  /* the last row of a page scrolls clear of ABORT */
   .toast { bottom: calc(var(--abort-h) + 12px + var(--explain-h)); }
-  /* Explain's line gets two lines on a phone: a tip's first sentence does not fit one at 390 px. */
-  :root:has(body.explain) { --explain-h: 52px; }
-  .explain-line { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   .learn-drawer { bottom: var(--abort-h); }
   .modal { padding-bottom: calc(var(--abort-h) + 16px); }
   /* Connected, the header's chips wrapped it to a third of the screen. It scrolls away with the page
@@ -1116,18 +1197,50 @@ table.t td > select { padding-block: 1px; }
   .top:has(#target[hidden]) > .help-menu { grid-area: 1 / 4; }
   .top:has(#target[hidden]) > .chips { grid-area: 2 / 1 / 3 / 5; }
   .chips > .chip.bad, .chips > .chip.warn { order: -1; }
-  .chips > #env-chip { order: -3; }
-  .chips > #bus-chip { order: -2; }
+  /* Where, the voltage, then the robot's mode (decision 160: "Enabled (teleop)" was cut by the row's
+     edge behind a battery chip), each a little tighter, so the three fit a 390 px row whole. */
+  .chips > #env-chip { order: -5; }
+  .chips > #bus-chip { order: -4; }
+  .chips > #mode-chip { order: -3; }
+  .chips > .chip { padding-inline: 8px; }
+  .chips > .chip.lead { font-size: 13px; padding-inline: 9px; }
+  /* The first row's buttons give the robot code's menu their spare padding. */
+  .top > .conn .btn, .top > #explain, .top > .help-menu > .btn { padding-inline: 9px; }
   .chips > #more-chip { order: 1; }
   .chips.fade-r { mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
   .chips.fade-l { mask-image: linear-gradient(to right, transparent, #000 32px); }
   .chips.fade-l.fade-r { mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); }
 }
+/* A narrow laptop window or a zoomed one (200% on a 1536 px laptop is 768 px wide), decision 160: the
+   header is two rows, never three, and ABORT keeps the first row's far end at any zoom. Row one is the
+   mark, the robot code, Connect, Explain, Help and ABORT; row two is the chips (app.js fitChips tucks
+   the calm ones, then they wrap). */
+@media (min-width: 601px) and (max-width: 1100px) {
+  .top { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto auto; gap: 4px 12px; }
+  .top > .brand { grid-area: 1 / 1; }
+  .top > .field { grid-area: 1 / 2; }
+  .top > .conn { grid-area: 1 / 3; min-width: 0; flex-wrap: wrap; }
+  .top > #explain { grid-area: 1 / 4; }
+  .top > .help-menu { grid-area: 1 / 5; }
+  .top > #abort { grid-area: 1 / 6; }
+  .top > .chips { grid-area: 2 / 1 / 3 / -1; }
+}
+@media (min-width: 601px) and (max-width: 800px) {
+  .field-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+/* A zoomed laptop window (601-800 px): the stage bar wraps instead of scrolling sideways, so no label
+   is cut at the edge. (A phone keeps one row that a thumb swipes; the bar brings the screen showing
+   into view.) */
+@media (min-width: 601px) and (max-width: 800px) {
+  .tabs { flex-wrap: wrap; row-gap: 4px; overflow-x: visible; }
+}
 /* Touch screens: 44 px for anything pressed with a finger. Chips share the header, so they get 32 px. */
 @media (pointer: coarse) {
   .btn, .abort, .tabs button, .seg button, select, input[type=text], input[type=number], input:not([type]) { min-height: 44px; }
-  .btn.small { min-height: 36px; }
-  button.chip { min-height: 32px; }
+  /* Decision 160: every control a finger presses is 44 px, the small buttons, rail rows and the
+     header's chips too (they were 36 and 32; 4-12 a screen were under 44). */
+  .btn.small, button.chip, .chips > .chip, .rail-item, .sys-mechs .sys-mech, .day-stage-b, .ts-step > button, .sym-cats li button,
+    .ts-branch, .lights-dev { min-height: 44px; }
   input[type=checkbox], input[type=radio] { width: 22px; height: 22px; }
   /* A summary opens with a finger: 44 px. (details.howto's own 6 px padding is matched here.) */
   details > summary, details.howto > summary { min-height: 44px; padding-block: 10px; }
@@ -1250,7 +1363,7 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .lights-devs { flex-wrap: wrap; gap: 6px; }
 .lights-dev { display: inline-flex; align-items: center; gap: 6px; }
 .lights-dev img { height: 22px; width: auto; background: var(--paper); border-radius: 3px; padding: 1px; }
-.lights-dev.on { border-color: var(--seg-on-edge); background: var(--seg-on); color: var(--seg-on-ink); }
+.lights-dev.on { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
 .lights-box { overflow: auto; }
 /* The auto-tuner: its checklist before it starts, and its panel on the Tune tab. */
 .checklist { list-style: none; padding: 0; margin: 4px 0 8px; display: grid; gap: 6px; }
@@ -1286,8 +1399,8 @@ table.lights.compact .lights-group th { padding-top: 5px; }
   background: none; text-align: left; cursor: pointer; color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; }
 .sys-mech .muted { font-weight: 400; font-size: 12px; }
 .sys-mech:not(.on):hover { background: var(--seg-hover); }
-.sys-mech.on { background: var(--sel); box-shadow: inset var(--mark-w) 0 0 var(--accent); border-radius: 0; }
-/* Muted on the picked row's gray was 4.51:1 (light): the kind keeps its lighter weight, in ink. */
+.sys-mech.on { background: var(--here-bg); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+/* The kind keeps its lighter weight, in ink, on the picked row's tint. */
 .sys-mech.on .muted { color: inherit; }
 .sys-parts { margin: 2px 0 0; }
 .sys-setup h3, .sys-test h3 { margin: 8px 0 4px; }
@@ -1302,17 +1415,9 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 @media (min-width: 1101px) and (min-height: 700px) {
   .sys { height: var(--work-h); grid-template-rows: auto minmax(0, 1fr); }
   .sys-cols { min-height: 0; height: 100%; }
+  /* A column the screen cuts says so: the scroll cue below (decision 160, every inner scroll region). */
   .sys-cols > .panel { max-height: 100%; overflow-y: auto; }
-  /* A column the screen cuts fades into the panel at its foot until it is scrolled to the end, so a
-     cut row reads as "more below", not as broken (156). Tied to the column's own scroll: a column
-     that fits has no scroll, so no fade. */
-  .sys-cols > .panel::after { content: ""; position: sticky; bottom: -12px; height: 36px; margin-top: -36px;
-    background: linear-gradient(transparent, var(--panel) 85%); pointer-events: none; opacity: 0; }
-  @supports (animation-timeline: scroll()) {
-    .sys-cols > .panel::after { animation: sys-more linear both; animation-timeline: scroll(); }
-  }
 }
-@keyframes sys-more { from, 97% { opacity: 1; } to { opacity: 0; } }
 
 /* Redo one part: the parts list and the checklist each fit the screen, scrolling inside themselves. */
 @media (min-height: 700px) {
@@ -1352,8 +1457,8 @@ table.lights.compact .lights-group th { padding-top: 5px; }
   padding: 7px 8px; border: 1px solid transparent; border-radius: 8px; background: none; color: inherit; font: inherit;
   text-align: left; cursor: pointer; }
 .day-stage-b:not(.on):hover { background: var(--seg-hover); }
-/* The stage shown: a tint and a full outline, the same in both themes. */
-.day-stage-b.on { background: var(--sel); border-color: var(--accent); }
+/* The stage shown: the "you are here" style (decision 160). */
+.day-stage-b.on { background: var(--here-bg); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .day-stage-b .sn { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 700;
   font-size: 13px; border: 1.5px solid var(--edge); }
 .day-stage-b.all .sn { background: var(--ok); border-color: var(--ok); color: var(--on-state); }
@@ -1416,6 +1521,8 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .chip.verdict[data-state="ok"] { background: var(--ok-bg); border-color: currentColor; }
 .chip.verdict[data-state="warn"] { background: var(--warn-bg); border-color: currentColor; }
 .chip.verdict[data-state="bad"] { background: var(--bad-bg); border-color: currentColor; }
+/* A verdict chip's words wrap on a narrow screen (it was nowrap: 328 px on a 320 px phone). */
+.chip.verdict { white-space: normal; max-width: 100%; }
 .tr-lint { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .gyro-cell.check { min-width: 9em; }
 .tr-lint-found { margin: 6px 0 0; padding-left: 20px; color: var(--ink); }

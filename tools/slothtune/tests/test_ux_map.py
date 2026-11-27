@@ -115,7 +115,8 @@ class TheHeaderIsOneRow(unittest.TestCase):
 
     def test_the_phone_header_is_two_rows(self):
         css = read("style.css")
-        self.assertIn("grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; gap: 4px 6px; padding: 4px 12px 3px;", css)
+        # Decision 160: 3 px gaps, so two 44 px rows (the chips are 44 px on a touch screen) stay 100 px.
+        self.assertIn("grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; gap: 3px 6px; padding: 3px 12px;", css)
 
 
 class DayHasOnePrimary(unittest.TestCase):

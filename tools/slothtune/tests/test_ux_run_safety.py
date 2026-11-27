@@ -227,10 +227,11 @@ class ExplainMovesNothing(unittest.TestCase):
         self.assertNotIn("tipline", src)
         self.assertNotIn(".tipline", css)
         self.assertIn('xline.className = "explain-line";', src)
-        self.assertIn("position: fixed", rule(css, ".explain-line"))
-        self.assertIn("white-space: nowrap", rule(css, ".explain-line"))
-        self.assertIn("- var(--explain-h));", css, "the work area gives up the line's height")
-        self.assertIn(":root:has(body.explain) { --explain-h: 34px; }", css)
+        # Decision 160: one label beside the control, fixed and out of the flow: still nothing moves.
+        line = rule(css, ".explain-line")
+        self.assertIn("position: fixed", line)
+        self.assertIn("pointer-events: none", line)
+        self.assertNotIn(":root:has(body.explain) { --explain-h:", css, "no strip at the foot any more")
 
 
 if __name__ == "__main__":

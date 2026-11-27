@@ -1435,12 +1435,14 @@ const Learn = (() => {
   const chips = keys => keys.filter(k => L[k]).map(k => `<button class="chip learn-chip" data-lesson="${k}" data-learn="${k}">${esc(L[k].title)}</button>`).join("");
 
   // ---------------------------------------------------------------- Explain mode
-  // Decision 154: one fixed line at the foot of the screen says what the control under the pointer,
-  // or the one with keyboard focus, does: the first sentence of its tip, at once (no card delay). It
-  // used to print that line under every control, which pushed Tune's top bar from 76 to 441 px and
-  // Run off the screen. Now nothing on the page moves: the work area gives up the line's height
-  // (--explain-h in style.css) and every screen already fits whatever --work-h is. The cards still
-  // open on hover and focus, with the lesson.
+  // Decision 154: one line says what the control under the pointer, or the one with keyboard focus,
+  // does: the first sentence of its tip, at once (no card delay). It used to print that line under
+  // every control, which pushed Tune's top bar from 76 to 441 px and Run off the screen. Decision 160:
+  // the line sat at the foot of the screen, up to 900 px from the control it was about; now it is a
+  // small label next to that control (under it, or over it when there is no room), position: fixed, so
+  // still nothing on the page moves when Explain is turned on or off. It never covers ABORT or a
+  // graph (it goes to the other side, or waits), and while a test runs it shows only on a control that
+  // is off for the test, saying why. The cards still open on hover and focus, with the lesson.
   let explainOn = false;
   try { explainOn = localStorage.getItem("slothtune.explain") === "on"; } catch (e) { /* storage blocked */ }
   const xline = document.createElement("div");
@@ -1449,6 +1451,28 @@ const Learn = (() => {
   xline.hidden = true;
   document.body.appendChild(xline);
   const IDLE = "<b>Explain is on.</b> Point at any control, or Tab to it: this line says what it does.";
+  // Where the label must never sit: ABORT (each of its three) and the graphs a person is reading.
+  const AVOID = "#abort, #abort-pin, #banner-abort, canvas.plot";
+  let xAnchor = null;
+  function hideLine() { xAnchor = null; if (!xline.hidden) xline.hidden = true; }
+  /** Puts the label under ``el`` (or over it), inside the screen, clear of ABORT and the graphs. */
+  function placeLine(el) {
+    if (!explainOn || !el || !el.isConnected || !el.getClientRects().length) { hideLine(); return; }
+    if (busy() && !el.hasAttribute("data-test-locked")) { hideLine(); return; }
+    xAnchor = el;
+    xline.hidden = false;
+    xline.style.left = "0px"; xline.style.top = "0px";
+    const r = el.getBoundingClientRect(), w = xline.offsetWidth, h = xline.offsetHeight;
+    const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+    const left = Math.min(Math.max(8, r.left), vw - w - 8);
+    const avoid = [...document.querySelectorAll(AVOID)].filter(a => a.getClientRects().length).map(a => a.getBoundingClientRect());
+    const clear = top => top >= 4 && top + h <= vh - 4
+      && !avoid.some(a => left < a.right && left + w > a.left && top < a.bottom && top + h > a.top);
+    const top = [r.bottom + 6, r.top - h - 6].find(clear);
+    if (top == null) { hideLine(); return; }
+    xline.style.left = left + "px";
+    xline.style.top = top + "px";
+  }
   // A control's name as a person reads it: its own words, not the choices of a select inside it.
   function nameOf(el) {
     let s = el.getAttribute("aria-label") || "";
@@ -1463,33 +1487,44 @@ const Learn = (() => {
   function explainFor(el) {
     const t = tipOf(el), key = el.dataset.learn;
     // A lesson term opens its card instead (showFor): the line goes back to saying how it works.
-    if (!t && !el.hasAttribute("data-test-locked")) { if (xline._html !== IDLE) { xline._html = IDLE; xline.innerHTML = IDLE; } return; }
+    if (!t && !el.hasAttribute("data-test-locked")) { hideLine(); return; }
     const what = el.hasAttribute("data-test-locked") ? el.dataset.tipNow : t ? t[0] : L[key] ? L[key].short : "";
-    if (!what) return;
+    if (!what) { hideLine(); return; }
     const name = nameOf(el) || (L[key] && L[key].title) || "";
     const html = `${name ? `<b>${esc(name)}:</b> ` : ""}${esc(what)}`;
     if (xline._html !== html) { xline._html = html; xline.innerHTML = html; }
+    placeLine(el);
   }
   const pointAt = e => {
     if (!explainOn) return;
     const el = e.target.closest && e.target.closest(TIP_SEL);
     if (el && !el.closest(".explain-line")) explainFor(el);
+    // The pointer on nothing with a tip: the label goes, unless it is for the control with focus.
+    else if (e.type === "mouseover" && xAnchor && xAnchor !== document.activeElement) hideLine();
   };
   document.addEventListener("mouseover", pointAt);
   document.addEventListener("focusin", pointAt);
-  function setExplain(on) {
+  document.addEventListener("focusout", e => { if (explainOn && e.target === xAnchor) hideLine(); });
+  // A scrolled or resized page carries the control away: the label follows it.
+  const follow = () => { if (explainOn && xAnchor && !xline.hidden) placeLine(xAnchor); };
+  document.addEventListener("scroll", follow, { capture: true, passive: true });
+  window.addEventListener("resize", follow);
+  function setExplain(on, say = true) {
     explainOn = on;
     try { localStorage.setItem("slothtune.explain", on ? "on" : "off"); } catch (e) { /* storage blocked */ }
     document.body.classList.toggle("explain", on);
     const b = document.getElementById("explain");
     if (b) { b.setAttribute("aria-pressed", String(on)); b.textContent = on ? "Explain: on" : "Explain: off"; }
-    xline.hidden = !on;
     xline._html = IDLE;
     xline.innerHTML = IDLE;
+    // Turned on: the label says how it works, under the button just pressed. Off: it goes.
+    if (on && b && say) placeLine(b); else hideLine();
   }
   const explainBtn = document.getElementById("explain");
   if (explainBtn) explainBtn.onclick = () => setExplain(!explainOn);
-  setExplain(explainOn);
+  setExplain(explainOn, false);
 
-  return { L, UNITS, open, showAt, hide, link, term, chips, setExplain };
+  // A test starting (app.js) or a graph taking over closes the card, and the Explain label with it.
+  const hideAll = () => { hide(); if (!xAnchor || !xAnchor.hasAttribute("data-test-locked")) hideLine(); };
+  return { L, UNITS, open, showAt, hide: hideAll, link, term, chips, setExplain };
 })();
