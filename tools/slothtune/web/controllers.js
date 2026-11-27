@@ -29,7 +29,7 @@
     ${HowTo.slot("controllers")}
     <div class="job-area">
     <div class="panel" id="ct-check">
-      <div class="row" style="justify-content:space-between">
+      <div class="row spread">
         <h2 data-tip="ct.title">Check a joystick</h2>
         <span id="ct-rate" class="small muted"></span>
       </div>

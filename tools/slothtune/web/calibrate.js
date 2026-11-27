@@ -53,7 +53,7 @@
         </div>
       </div>
       <div class="panel" id="cal-wheels">
-        <div class="row" style="justify-content:space-between">
+        <div class="row spread">
           <h2 data-tip="cal.wheels">2. Wheel sizes</h2>
           <button class="btn" id="cg-wheel-practice" data-tip="cal.practice" data-quiet>Practice</button>
         </div>
@@ -86,7 +86,7 @@
         ${HowTo.nextLine("spin")}
       </div>
       <div class="panel" id="cal-gyro">
-        <div class="row" style="justify-content:space-between">
+        <div class="row spread">
           <h2 data-tip="cal.gyro">4. Gyro</h2>
           <button class="btn" id="gy-practice" data-tip="cal.practice" data-quiet>Practice</button>
         </div>
@@ -109,7 +109,7 @@
         ${HowTo.nextLine("gyro")}
       </div>
       <div class="panel" id="cal-moi">
-        <div class="row" style="justify-content:space-between">
+        <div class="row spread">
           <h2 data-tip="cal.moi">5. Mass and moment of inertia</h2>
           <button class="btn" id="mi-practice" data-tip="cal.practice" data-quiet>Practice</button>
         </div>
@@ -167,7 +167,7 @@
         ${HowTo.nextLine("lens")}
       </div>
       <div class="panel" id="cal-camera">
-        <div class="row" style="justify-content:space-between">
+        <div class="row spread">
           <h2 data-tip="cal.camera">7. Camera positions</h2>
           <button class="btn" id="cc-practice" data-tip="cal.practice" data-quiet>Practice</button>
         </div>
@@ -200,7 +200,7 @@
         ${HowTo.nextLine("camera")}
       </div>
       <div class="panel" id="cal-field">
-        <div class="row" style="justify-content:space-between">
+        <div class="row spread">
           <h2 data-tip="cal.field">8. Field tags</h2>
           <button class="btn" id="fs-practice" data-tip="cal.practice" data-quiet>Practice</button>
         </div>

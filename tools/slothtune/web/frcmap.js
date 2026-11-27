@@ -46,15 +46,26 @@ const FrcMap = (() => {
   // White text on each passes 4.5:1 (the amber is the app's own --warn).
   const COLOR = { bad: "#c62828", warn: "#8a5a00", ok: "#2e7d32", info: "#0b6e7a", here: "#0b6e7a" };
 
+  // The 2 MB file comes down once, as one blob every use shares: each view's picture (artUrl), the
+  // CAN wires and the PDH thumbnail. A view never points its picture at the file itself (Wiring
+  // fetched it twice: once for the wires, once for a picture drawn before they arrived). One request
+  // however many ask at once; a failed one is forgotten so the next can retry.
+  let art = null;
+  function loadArt() {
+    if (!art) {
+      art = fetch(SRC).then(r => { if (!r.ok) throw new Error("drawing: " + r.status); return r.blob(); }).then(b => {
+        if (!artUrl) artUrl = URL.createObjectURL(b);
+        return b;
+      });
+      art.catch(() => { art = null; });
+    }
+    return art;
+  }
+
   // The CAN pair's wires, copied out of the drawing into this page; the parsed drawing is then let go.
-  // One request however many views ask at once; a failed one is forgotten so the next can retry.
-  // The 2 MB file is fetched once: the picture and the PDH thumbnail use the same copy (artUrl).
   function loadWires() {
     if (!wires) {
-      wires = fetch(SRC).then(r => r.blob()).then(b => {
-        if (!artUrl) artUrl = URL.createObjectURL(b);
-        return b.text();
-      }).then(t => {
+      wires = loadArt().then(b => b.text()).then(t => {
         const doc = new DOMParser().parseFromString(t, "image/svg+xml");
         wireNodes = [...doc.querySelectorAll("[style*='stroke: #d6dc27'], [style*='stroke: #37b04a']")]
           .map(w => document.importNode(w, true));
@@ -84,10 +95,15 @@ const FrcMap = (() => {
       // Sized to the view's own shape: a tall view in a wide box left the drawing a third of the width.
       el.innerHTML = `<figure class="frcmap"><svg viewBox="${vb.join(" ")}" role="img" aria-label="${esc(opts.alt || "The robot's control system, as FIRST draws it")}"
         style="aspect-ratio:${vb[2]}/${vb[3]};width:min(100%, calc(var(--frc-h, 72vh) * ${(vb[2] / vb[3]).toFixed(3)}))">
-        <g class="frc-art"><image href="${artUrl || SRC}" x="0" y="0" width="2592" height="1728" preserveAspectRatio="none"/></g><g class="frc-over"></g></svg>
+        <g class="frc-art"><image ${artUrl ? `href="${artUrl}" ` : ""}x="0" y="0" width="2592" height="1728" preserveAspectRatio="none"/></g><g class="frc-over"></g></svg>
         <figcaption class="small muted">From <a href="https://docs.wpilib.org/en/stable/docs/controls-overviews/control-system-hardware.html" target="_blank" rel="noopener">FRC Control System - REV</a>
           by Team 3161 for WPILib, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>: cropped, dimmed and labeled by this tool.${opts.caption ? " " + esc(opts.caption) : ""}</figcaption></figure>`;
       el._frc = { view, k };
+      // Drawn before the one copy is here: the picture waits for it (the file itself only if that failed).
+      if (!artUrl) {
+        const img = el.querySelector(".frc-art image");
+        loadArt().catch(() => null).then(() => img.setAttribute("href", artUrl || SRC));
+      }
       // Labels are sized for the screen: draw them again when the drawing's size changes (a tab
       // shown, a window resized).
       if (window.ResizeObserver && !el._ro) {
@@ -218,7 +234,7 @@ const FrcMap = (() => {
   async function drawSheet() {
     if (!sheet) {
       sheet = (async () => {
-        await loadWires().catch(() => null);  // the one copy of the file, once it is here
+        await loadArt().catch(() => null);  // the one copy of the file, once it is here
         const img = new Image();
         img.src = artUrl || SRC;
         await img.decode();

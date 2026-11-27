@@ -38,8 +38,8 @@ class PreviewBuildTest(unittest.TestCase):
     def test_the_page_is_the_tools_own_with_the_mock_first(self):
         page = self.read("index.html")
         with open(os.path.join(make.WEB, "index.html"), encoding="utf-8") as fh:
-            scripts = re.findall(r'<script src="([^"]+)"></script>', fh.read())
-        order = re.findall(r'<script src="([^"]+)"></script>', page)
+            scripts = re.findall(r'<script src="([^"]+)"(?: defer)?></script>', fh.read())
+        order = re.findall(r'<script src="([^"]+)"(?: defer)?></script>', page)
         self.assertEqual(order, ["mock.js"] + scripts + ["preview.js"], "the mock answers before the page asks")
         for f in scripts + ["style.css", "img/frc-control-system-layout-rev.svg", "rec/rec.json", "rec/elastic.json"]:
             self.assertIn(f, self.files)

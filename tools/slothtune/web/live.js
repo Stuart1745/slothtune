@@ -38,12 +38,12 @@
           <div class="gyro-strip" id="live-gyro" role="group" aria-label="The gyro"><span class="hint">Not connected.</span></div>
         </div>
         <div class="panel" id="live-leds-panel" hidden>
-          <div class="row" style="justify-content:space-between"><h2 class="h-sub" data-tip="live.leds">LEDs</h2>
+          <div class="row spread"><h2 class="h-sub" data-tip="live.leds">LEDs</h2>
             <span class="small muted" data-tip="live.leds-what">What the code asks for</span></div>
           <div id="live-leds" class="leds" role="group" aria-label="The robot's LED controllers"></div>
         </div>
         <div class="panel">
-          <div class="row" style="justify-content:space-between"><h2 class="h-sub" data-tip="live.mods" id="mods-h">Modules</h2>
+          <div class="row spread"><h2 class="h-sub" data-tip="live.mods" id="mods-h">Modules</h2>
             <label class="small muted" data-tip="live.mods-adv"><input type="checkbox" id="mods-adv"> Advanced</label></div>
           <div id="mods" class="mods"></div>
         </div>

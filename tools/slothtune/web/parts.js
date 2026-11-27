@@ -116,7 +116,7 @@ const Parts = (() => {
     const job = plan.jobs.find(j => j.id === picked) || plan.next || plan.jobs[0];
     picked = job ? job.id : null;
     const allDone = !plan.next;
-    return `<div class="row" style="justify-content:space-between">
+    return `<div class="row spread">
         <h2 tabindex="-1">${esc(plan.title)} <span class="muted small">${plan.done} of ${plan.of} done · started ${when(plan.started)}</span></h2>
         <div class="row">
           <label class="row small howto-switch" data-tip="howto.switch"><input type="checkbox" data-howto-switch ${HowTo.shown() ? "checked" : ""}> How-to instructions</label>

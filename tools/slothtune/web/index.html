@@ -99,36 +99,38 @@
 </div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="plot.js"></script>
-<script src="units.js"></script>
-<script src="app.js"></script>
-<script src="tips.js"></script>
-<script src="learn.js"></script>
-<script src="howto.js"></script>
-<script src="faults.js"></script>
-<script src="frcmap.js"></script>
-<script src="blinks.js"></script>
-<script src="battery.js"></script>
-<script src="livecheck.js"></script>
-<script src="handtest.js"></script>
-<script src="robotview.js"></script>
-<script src="leds.js"></script>
-<script src="live.js"></script>
-<script src="motors.js"></script>
-<script src="wiring.js"></script>
-<script src="autotune.js"></script>
-<script src="tune.js"></script>
-<script src="systems.js"></script>
-<script src="camera.js"></script>
-<script src="calibrate.js"></script>
-<script src="controllers.js"></script>
-<script src="parts.js"></script>
-<script src="guide.js"></script>
-<script src="trouble.js"></script>
-<script src="config.js"></script>
-<script src="runs.js"></script>
-<script src="bringup.js"></script>
-<script src="day.js"></script>
-<script src="installers.js"></script>
+<!-- Every script defers, in this order: the page draws before they run, and they run before
+     DOMContentLoaded (app.js starts the tool there), as they did at the end of the body. -->
+<script src="plot.js" defer></script>
+<script src="units.js" defer></script>
+<script src="app.js" defer></script>
+<script src="tips.js" defer></script>
+<script src="learn.js" defer></script>
+<script src="howto.js" defer></script>
+<script src="faults.js" defer></script>
+<script src="frcmap.js" defer></script>
+<script src="blinks.js" defer></script>
+<script src="battery.js" defer></script>
+<script src="livecheck.js" defer></script>
+<script src="handtest.js" defer></script>
+<script src="robotview.js" defer></script>
+<script src="leds.js" defer></script>
+<script src="live.js" defer></script>
+<script src="motors.js" defer></script>
+<script src="wiring.js" defer></script>
+<script src="autotune.js" defer></script>
+<script src="tune.js" defer></script>
+<script src="systems.js" defer></script>
+<script src="camera.js" defer></script>
+<script src="calibrate.js" defer></script>
+<script src="controllers.js" defer></script>
+<script src="parts.js" defer></script>
+<script src="guide.js" defer></script>
+<script src="trouble.js" defer></script>
+<script src="config.js" defer></script>
+<script src="runs.js" defer></script>
+<script src="bringup.js" defer></script>
+<script src="day.js" defer></script>
+<script src="installers.js" defer></script>
 </body>
 </html>

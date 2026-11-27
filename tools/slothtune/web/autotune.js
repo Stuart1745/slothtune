@@ -98,7 +98,7 @@ const AutoTuneUI = (() => {
     panel.hidden = false;
     const active = ["running", "paused"].includes(r.state);
     const scores = p => p.rounds.map(x => x.score == null ? "ff" : x.score).join(" → ") || "–";
-    const html = `<div class="row" style="justify-content:space-between">
+    const html = `<div class="row spread">
         <h3 data-tip="autotune.panel">Auto-tune: ${esc(NAME[r.loop] || r.loop)}${r.target === "practice" ? " (practice pods)" : ""}</h3>
         <span class="chip ${CHIP[r.state] || ""}">${esc(WORD[r.state] || r.state)} · round ${Math.min(r.round + (active ? 1 : 0), r.max_rounds)} of ${r.max_rounds}</span></div>
       <p class="small ${r.state === "paused" ? "warn-ink" : ""}">${esc(r.message || "")}</p>

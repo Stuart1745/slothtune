@@ -113,7 +113,7 @@ const Tune = (() => {
       </div>
       <div class="tune-col tune-left">
         <div class="panel">
-          <div class="row" style="justify-content:space-between"><h2 class="h-sub" data-tip="tune.gains">Gains</h2><span class="hint" id="gainsrc"></span></div>
+          <div class="row spread"><h2 class="h-sub" data-tip="tune.gains">Gains</h2><span class="hint" id="gainsrc"></span></div>
           <div class="gains" id="gains" data-tip-side></div>
           <div id="podcmp" class="small" hidden></div>
           <div class="row">
@@ -132,7 +132,7 @@ const Tune = (() => {
       </div>
       <div class="tune-col tune-plots">
         <div class="panel">
-          <div class="row" style="justify-content:space-between;align-items:flex-start">
+          <div class="row spread" style="align-items:flex-start">
             <div><h2 id="res-title" data-tip="tune.title" data-quiet>No run yet</h2><div class="small muted mono" id="res-file"></div></div>
             <div class="row">
               <label class="row small" id="cmp-wrap" data-tip="tune.cmp" data-quiet hidden><input type="checkbox" id="cmp" checked> overlay the run before</label>
@@ -145,7 +145,7 @@ const Tune = (() => {
           <div id="run-view" class="stack" hidden>
             <div class="plotwrap"><canvas class="plot" id="plot" role="img" aria-label="The setpoint and what the mechanism did" aria-describedby="story"></canvas></div>
             <div class="steps" id="steps" role="group" aria-label="Zoom to a step"></div>
-            <div id="explain-head" class="row" style="justify-content:space-between" hidden>
+            <div id="explain-head" class="row spread" hidden>
               <h3>What the controller <span class="term" tabindex="0" data-learn="error">saw</span> and <span class="term" tabindex="0" data-learn="control_effort">did</span></h3>
               <label class="row small" data-tip="tune.xmod">Module <select id="xmod"></select></label>
             </div>
@@ -166,7 +166,7 @@ const Tune = (() => {
             <button data-pane="story-panel" data-tip="tune.story">What this run shows</button></div>
           <div class="pane" id="report" hidden></div>
           <div class="pane" id="whatif" hidden>
-            <div class="row" style="justify-content:space-between"><span class="small"><span class="term" tabindex="0" data-learn="what_if">What if…</span></span><span class="small" id="wi-quality"></span></div>
+            <div class="row spread"><span class="small"><span class="term" tabindex="0" data-learn="what_if">What if…</span></span><span class="small" id="wi-quality"></span></div>
             <div class="row"><button class="btn" id="wi-use" data-tip="tune.wi-use">Put these in the gains box</button><button class="btn" id="wi-reset" data-tip="tune.wi-reset">Back to the run's gains</button></div>
             <p class="hint">Drag a gain: the "what if" line on the top graph becomes the prediction for this same run with the new value.</p>
             <div id="wi-sliders" class="wi-sliders"></div>
