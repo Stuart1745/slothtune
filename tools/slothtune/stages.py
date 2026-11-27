@@ -71,6 +71,62 @@ STEP_GO = {
 }
 
 
+def step_ids():
+    """ONE short ID for each of Day's steps (decision 161): its stage's number, a dot, its place in
+    that stage on Day. "2.3" is Bring-up's third step, Sensor health. Numbers, not letters: the bar
+    already numbers the stages 1 to 6, and three of them start with T (Tuning, Testing, Troubleshoot).
+    Day, the Guide, every tool's rail, each Next and the command line all show this one, served from
+    here; nothing else numbers a step."""
+    out = {}
+    for i, (k, _) in enumerate(session.PHASES):
+        mine = [st.id for st in session.STEPS if st.phase == k]
+        out.update({sid: f"{i + 1}.{n + 1}" for n, sid in enumerate(mine)})
+    return out
+
+
+IDS = step_ids()
+
+
+def id_range(sids):
+    """Several of Day's steps as one: "2.4–2.6" (in Day's order), or the one ID."""
+    nums = [IDS[s] for s in sids if s in IDS]
+    if not nums:
+        return ""
+    return nums[0] if len(nums) == 1 else f"{nums[0]}–{nums[-1]}"
+
+
+def labeled(sid):
+    """A Day step as every page names it: its ID and its title, "2.7 Wheel offsets"."""
+    return f"{IDS[sid]} {session.BY_ID[sid].title}"
+
+
+def tool_name(go):
+    """The tool a ``go`` opens, as the top bar names it: an exact match first (Accuracy), else the
+    first tool on that tab (Calibrate's camera panel is Calibrate)."""
+    if not go:
+        return None
+    if "guide" in go:
+        return "Guide"
+    if go.get("connect"):
+        return "Connect"
+    every =[(lab, g) for k, _ in session.PHASES for lab, g, _ in TOOLS[k]] + [(lab, g) for lab, g, _ in UTILITIES]
+    hit = next((lab for lab, g in every if g == go), None)
+    if hit or not go.get("tab"):
+        return hit or ("Batteries" if go.get("battery") else None)
+    return next((lab for lab, g in every if g.get("tab") == go["tab"]), None)
+
+
+def guide_for(sid):
+    """The Guide step a Day step is walked in: the one its STEP_GO names, the Guide's Connect step for
+    the whole Get connected stage, else None (it is done in a tool, and the Guide points there)."""
+    go = STEP_GO.get(sid) or {}
+    if go.get("guide") in GUIDE:
+        return go["guide"]
+    if session.BY_ID[sid].phase == "connect":
+        return "connect"
+    return None
+
+
 def stages():
     """The stages in order: id, number, short name, the session's title, tools."""
     return [{"id": k, "n": i + 1, "short": SHORT[k], "title": title,
@@ -189,8 +245,9 @@ def day(record=None, states=None):
                 continue
             e = states.get(st.id)
             state = (e or {}).get("verdict") if isinstance(e, dict) else e
-            # n: its place in its stage, as Day numbers it; the Guide quotes it ("Bring-up, step 3 of 9").
-            steps.append({"id": st.id, "n": len(steps) + 1, "title": st.title, "where": st.where, "do": st.do, "passes": st.passes,
+            # n: its place in its stage; num: its one ID everywhere ("2.3", decision 161).
+            steps.append({"id": st.id, "n": len(steps) + 1, "num": IDS[st.id], "title": st.title, "where": st.where,
+                          "do": st.do, "passes": st.passes, "tool": tool_name(STEP_GO.get(st.id)),
                           "optional": st.optional, "state": state, "go": STEP_GO.get(st.id),
                           # Who set it: "day", "mark" (a person), "check", "guide", "run".
                           "by": (e or {}).get("by") if isinstance(e, dict) else None,
@@ -204,7 +261,8 @@ def day(record=None, states=None):
                     "done": sum(1 for s in counted if s["state"] in session.DONE), "of": len(counted)})
     if nxt:
         here = next(s for s in out if s["id"] == nxt["stage"])
-        nxt.update(stage_short=here["short"], of=here["of"])
+        # guide: the Guide step it is walked in, so the Guide opens on Day's Next (None: done in a tool).
+        nxt.update(stage_short=here["short"], of=here["of"], guide=guide_for(nxt["id"]))
     rec = None
     if record:
         d = record.data
@@ -219,16 +277,19 @@ def guide_steps():
     the session steps it is where to do (STEP_GO); a step with none (connecting, measuring the robot,
     saving) keeps the Guide's own title.
 
-    The Guide is a view of Day's list (decision 154): each step says where it is on Day, in Day's words
-    and numbers. ``n`` is a covered step's place in its stage as Day numbers it, ``of`` the stage's
-    count of required steps, ``short`` its name: "Bring-up, step 3 of 9"."""
+    The Guide is a view of Day's list (decision 154): each step says where it is on Day, by Day's IDs
+    (decision 161). ``num`` is the ID of the one Day step it is, or the range of those it covers
+    ("2.4–2.6"; its Connect step walks the whole stage, "1.1–1.6"); a Guide step of its own has none.
+    ``n`` is a covered step's place in its stage, ``of`` the stage's count of required steps."""
     out = {}
     for gid, k in GUIDE.items():
         mine = [st.id for st in session.STEPS if st.phase == k]
         of = sum(1 for st in session.STEPS if st.phase == k and not st.optional)
         covers = [st.id for st in session.STEPS if STEP_GO.get(st.id) == {"guide": gid}]
         one = session.BY_ID[gid].title if covers == [gid] else None
-        out[gid] = {"stage": k, "short": SHORT[k], "of": of,
-                    "covers": [{"id": c, "title": session.BY_ID[c].title, "n": mine.index(c) + 1} for c in covers],
+        walks = [sid for sid in mine if guide_for(sid) == gid]
+        out[gid] = {"stage": k, "short": SHORT[k], "of": of, "num": id_range(walks),
+                    "covers": [{"id": c, "title": session.BY_ID[c].title, "n": mine.index(c) + 1, "num": IDS[c]}
+                               for c in covers],
                     "title": one}
     return out

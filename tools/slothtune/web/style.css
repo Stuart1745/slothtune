@@ -937,14 +937,18 @@ table.t td > select { padding-block: 1px; }
 
 /* The Guide: the steps in the rail, the open step in two columns (what to do; what you need and why). */
 #gbody { max-height: var(--work-h); overflow-y: auto; }
-/* The Guide's rail is a view of Day's list (decision 154): each step carries Day's number in its
-   stage ("4–6" for the hand check's three), each group Day's count, and a step Day doesn't list has
-   an empty, dashed mark. */
+/* The Guide's rail is a view of Day's list (decisions 154, 161): each step carries Day's one ID beside
+   its title ("2.4–2.6" for the hand check's three), its mark is its state as on every rail, each group
+   is Day's count, and a step Day doesn't list has no ID and an empty, dashed mark. */
 /* Positioned, so each step's screen-reader place (.sr, absolutely placed) stays inside it. */
-.g-rail .rail-item { position: relative; grid-template-columns: 32px minmax(0, 1fr); }
-.g-rail .rail-item .n { justify-self: center; }
-.g-rail .rail-item .n.wide { width: 32px; border-radius: 11px; }
+.g-rail .rail-item { position: relative; }
 .g-rail .rail-item.extra:not(.done):not(.attention) .n { box-shadow: none; border: 1.5px dashed var(--edge); }
+.g-lede { margin: -2px 0 0; }
+/* Day's one ID for a step (decision 161), the same on Day, the Guide and every rail: "2.3". Tabular,
+   so a column of them lines up; muted ink (4.6:1 and up on every rail's ground), the title leads. */
+.sid { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* On the open row's selection ground the muted ink is 4.5:1, at the floor: the ID takes the title's ink. */
+.rail-item.on .sid { color: var(--ink); }
 .g-rail .rail-count { font-weight: 400; }
 .g-on-day { margin-top: -4px; }
 .g-cols { display: grid; grid-template-columns: minmax(0, 84ch) minmax(300px, 1fr); gap: 8px 28px; align-items: start; }
@@ -1326,7 +1330,7 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .day-main { display: grid; gap: 12px; align-content: start; min-height: 0; }
 .day-head h2 { margin: 0 0 4px; }
 /* Today: the session's line, then the one primary action (the next step) at a size of its own; the
-   session's button and Mark done stay quiet. Beside it, that step's how-to fills what was empty. */
+   session's button stays quiet. Beside it, that step's how-to fills what was empty, with Mark done. */
 .day-now { display: grid; gap: 6px; align-content: start; min-width: 0; }
 .day-start { gap: 6px 10px; }
 .day-next { display: grid; gap: 4px; justify-items: start; margin-top: 6px; }
@@ -1335,6 +1339,8 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .day-howto h3 { font-size: 16px; }
 .day-do { margin: 0; padding-left: 20px; display: grid; gap: 2px; }
 .day-howto p { max-width: 75ch; }
+/* Mark done: under the step's pass condition, a column away from Next; it asks once (day.js). */
+.day-mark-row { gap: 4px 10px; margin-top: 2px; }
 @media (min-width: 1101px) {
   .day-head.has-howto { grid-template-columns: minmax(300px, 1fr) minmax(0, 1.25fr); column-gap: 32px; }
 }
@@ -1376,8 +1382,8 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .day-step { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 6px; align-items: center;
   padding: 3px 4px; border-radius: 6px; }
 .day-step .tt { font-weight: 600; }
-/* Its place in its stage: the number the Guide quotes ("Bring-up, step 3 of 9"). */
-.day-step .dn { color: var(--muted); font-variant-numeric: tabular-nums; }
+/* Its one ID ("2.3", decision 161): the one the Guide, the rails and the command line show. */
+.day-step .dn { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .day-step .st { color: var(--muted); font-size: 12px; }
 .day-step .d { display: block; color: var(--muted); font-size: 12px; }
 .day-step .m { font-weight: 800; text-align: center; }

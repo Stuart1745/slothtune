@@ -91,14 +91,18 @@ and every run is in `tools/slothtune/runs/`. Neither is committed.
 
 ## The steps
 
+Each step has ONE ID, its stage's number and its place in that stage (decision 161): `2.4` is
+hand-wheels. The app's Day page, the Guide, every tool's list and `session plan` all show it, and
+the commands take either: `session check 2.4` is `session check hand-wheels`.
+
 | Phase | Steps | Where the robot is |
 |---|---|---|
-| 1. Connect | network, link, config, versions, battery, deadman | On, disabled |
-| 2. Bring-up | controllers, can, health, hand-wheels, hand-steer, hand-gyro, offsets, directions, joysticks, pdh | Disabled; directions and pdh on blocks |
-| 3. Tuning | steer-blocks, steer-floor, slip, ff, drive, systems | Blocks, then the floor |
-| 4. Testing | spin, straight, maneuver, sticks | The floor, room to drive |
-| 5. A field or competition | weight, pathplanner, vision, venue | The field |
-| 6. Troubleshooting | watch, fault-encoder, fault-controller, fault-deadman, fault-link, diagnose | Disabled; fault-deadman on blocks |
+| 1. Connect | 1.1 network, 1.2 link, 1.3 config, 1.4 versions, 1.5 battery, 1.6 deadman | On, disabled |
+| 2. Bring-up | 2.1 controllers, 2.2 can, 2.3 health, 2.4 hand-wheels, 2.5 hand-steer, 2.6 hand-gyro, 2.7 offsets, 2.8 directions, 2.9 joysticks, 2.10 pdh (optional) | Disabled; directions and pdh on blocks |
+| 3. Tuning | 3.1 steer-blocks, 3.2 steer-floor, 3.3 slip, 3.4 ff, 3.5 drive, 3.6 systems | Blocks, then the floor |
+| 4. Testing | 4.1 spin, 4.2 straight, 4.3 maneuver, 4.4 sticks | The floor, room to drive |
+| 5. A field or competition | 5.1 weight, 5.2 pathplanner, 5.3 vision (optional), 5.4 venue (optional) | The field |
+| 6. Troubleshooting | 6.1 watch, 6.2 fault-encoder, 6.3 fault-controller, 6.4 fault-deadman, 6.5 fault-link, 6.6 diagnose | Disabled; fault-deadman on blocks |
 
 When something is wrong, the app's **Troubleshoot** tab starts from what the robot is doing, easiest
 checks first, and its **Run diagnostics** checks everything the tool can see at once (the network,

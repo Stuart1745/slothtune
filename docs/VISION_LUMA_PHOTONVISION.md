@@ -20,7 +20,7 @@ carry on unchanged through 2027.
    never square-on. Keep going until the mean reprojection error is low (under about a pixel).
    Pose estimation is only as good as this, and the Luma image ships uncalibrated.
 
-   **From the tool (easier):** Calibrate tab, **6. Camera lens**: type the camera's address and
+   **From the tool (easier):** Calibrate tab, **Camera lens**: type the camera's address and
    **Connect to the camera** (it shows PhotonVision's version against the robot code's PhotonLib:
    they must match). Check a square and a marker with calipers and type what they measure, pick
    the resolution, then **Calibrate, the tool leading**. After five checks (the board printed at
@@ -65,7 +65,7 @@ tags beyond 157 in (about 13 ft) or with ambiguity over 0.2, multi-tag solves be
 (about 20 ft), poses off the floor or off the field, and a single tag claiming a jump of more than
 59 in (about 5 ft). Each rejection says why.
 
-## At a new field: Calibrate, 9. New field
+## At a new field: Calibrate, New field
 
 The lens doesn't change between fields; the light and the tags do. With the field's match lighting
 on:
@@ -87,7 +87,7 @@ on:
 
 ## 3. Measure where the camera sits
 
-Calibrate tab, **7. Camera positions**: tape one tag flat on a wall, put the robot square to it at
+Calibrate tab, **Camera positions**: tape one tag flat on a wall, put the robot square to it at
 three or more measured spots, take a sighting at each, and **Work it out**. The spread between the
 spots says how far to trust the answer. Save, redeploy.
 

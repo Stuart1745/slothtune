@@ -975,7 +975,10 @@ function markBar(tab, picked) {
     // Guide is a top-level const, never a property of the window object: asked for there, it was
     // always undefined, so the Guide never opened the stage of the step it showed.
     const step = typeof Guide !== "undefined" && Guide.active ? Guide.active() : null;
-    open = stages.find(s => (s.dataset.guide || "").split(" ").includes(step)) || (has(open) ? open : stages.find(has)) || open;
+    // Day's Next done in a tool (decision 161) is on no stage's Guide list: its stage, from the Guide.
+    const k = typeof Guide !== "undefined" && Guide.activeStage ? Guide.activeStage() : null;
+    open = stages.find(s => (s.dataset.guide || "").split(" ").includes(step)) || stages.find(s => k && s.dataset.stage === k)
+      || (has(open) ? open : stages.find(has)) || open;
   } else if (!has(open)) open = stages.find(has) || open;
   stages.forEach(s => {
     s.classList.toggle("open", s === open);

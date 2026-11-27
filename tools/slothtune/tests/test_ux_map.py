@@ -48,15 +48,17 @@ class TheGuideIsAViewOfDay(unittest.TestCase):
         self.assertNotIn("${idx + 1}. ", g)
         self.assertNotIn("Next: ${idx + 2}.", g)
         self.assertIn("On Day: <b>${esc(here.text)}</b>", g)
-        self.assertIn('`${g.short}, step${ns.length > 1 ? "s" : ""} ${num} of ${g.of}`', g)
+        # Decision 161: Day's one ID, served (g.num), "step 2.3 of Bring-up" (test_ux161_ids).
+        self.assertIn('`${g.num.includes("–") ? "steps" : "step"} ${g.num} of ${g.short}', g)
         # Its groups are Day's stages with Day's count.
         self.assertIn("· ${st.done} of ${st.of} done", g)
         self.assertNotIn("Step 14", read("tips.js"))
 
     def test_day_numbers_its_steps_as_the_guide_quotes_them(self):
         d = read("day.js")
-        self.assertIn('<span class="dn">${s.n}.</span>', d)
-        self.assertIn("step ${s.n} of ${s.of}", d)
+        # Decision 161: by the one ID, "2.3", not its place in its stage.
+        self.assertIn('<span class="dn">${esc(s.num)}</span>', d)
+        self.assertIn('"Step"} ${esc(s.num)} of ${esc(s.stage_short)}', d)
 
 
 class TheBarNeverMoves(unittest.TestCase):
@@ -121,12 +123,14 @@ class TheHeaderIsOneRow(unittest.TestCase):
 class DayHasOnePrimary(unittest.TestCase):
     def test_one_primary_one_terminal_and_the_next_steps_how_to(self):
         d = read("day.js")
-        paint = d[d.index("  function paint() {"):d.index("  // A mark into the robot's one record")]
+        paint = d[d.index("  function paint() {"):d.index("  // A person's mark is their own word")]
         self.assertEqual(paint.count("terminal("), 1, "one From a terminal on the card")
         self.assertEqual(paint.count("btn primary"), 1, "Next is the one primary while a step is left")
         self.assertIn('btn${n ? " small" : " primary"}', paint)
-        self.assertIn('<button class="btn small" data-mark=', paint)
         self.assertIn("howTo(n)", paint)
+        # Decision 161: Mark done is quiet, in the how-to under the pass condition, not under Next.
+        how = d[d.index("  function howTo(n) {"):d.index("  // Connected to the simulator now")]
+        self.assertIn('<button class="btn small" data-mark=', how)
         self.assertIn("<b>It passes when:</b>", d)
 
 

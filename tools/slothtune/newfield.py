@@ -147,5 +147,5 @@ def mount_check(samples, min_samples=20):
     ok = spread_cm <= 3.0 and abs(head_deg) <= 1.5
     why = ("The vision pose stayed put as the robot turned: the mount is right." if ok else
            f"As the robot turned, the vision pose wandered about {spread_cm / 2.54:.1f} in and its heading sat {head_deg}° off "
-           "the gyro's: the camera's mount is off. Measure it again (7. Camera positions).")
+           "the gyro's: the camera's mount is off. Measure it again (Calibrate: Camera positions).")
     return {"ok": ok, "samples": len(pts), "spread_cm": spread_cm, "heading_offset_deg": head_deg, "why": why}
