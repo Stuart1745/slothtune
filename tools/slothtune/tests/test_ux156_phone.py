@@ -96,7 +96,7 @@ class TheKeyboardPathIsShort(unittest.TestCase):
         self.assertIn("e.preventDefault();", skip, "no hash: the page reads its hash as a tab")
         self.assertIn('const tab = $(".tab.on");', skip)
         self.assertIn("tab.focus()", skip)
-        self.assertIn(".skip:not(:focus) {", self.css)
+        self.assertIn(".skip-link:not(:focus) {", self.css)
 
     def test_tunes_pickers_are_radio_groups(self):
         for seg in ("stageseg", "podseg", "loopseg", "targetseg", "surfseg", "paneseg"):
