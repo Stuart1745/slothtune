@@ -225,8 +225,9 @@ class RefusalsStayBesideTheControl(unittest.TestCase):
         self.assertIn("App.refuse(runB, e.message);", read("tune.js"))
         self.assertNotIn("The test did not run", read("tune.js"), "not a dialog")
         self.assertIn('App.refuse($("#sys-run", root) || b, e.message);', read("systems.js"))
-        self.assertIn('App.refuse(b, "Set the environment to On blocks first', read("wiring.js"))
-        self.assertIn('App.refuse(b, "Set the environment to On the floor first', read("calibrate.js"))
+        # Merged with decision 160's TOKENS slice: one name for the Where chip ("Say where the robot is first").
+        self.assertIn("App.refuse(b, 'Say where the robot is first: On blocks", read("wiring.js"))
+        self.assertIn("App.refuse(b, 'Say where the robot is first: On the floor", read("calibrate.js"))
 
     def test_it_reads_in_both_themes(self):
         for th in themes(read("style.css")):
