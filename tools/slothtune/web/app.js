@@ -157,6 +157,7 @@ const App = {
   async runTest(test, module = "ALL", args = {}) {
     if (!this.connected()) throw new Error("Connect to a robot (or the simulator) first.");
     if (this.readonly()) throw new Error(this.state.readonly_why || RO_SHORT);
+    clearStop();   // the next test replaces what the last ABORT left in the bar (decision 157)
     const r = await this.api("/api/test", { test, module, args });
     if (!r.ok) throw new Error(r.message || r.error);
     for (;;) {
@@ -314,10 +315,82 @@ for (const b of ["#abort", "#abort-pin", "#banner-abort"]) $(b).onclick = () => 
 function testRunning() {
   return !!((((App.live || {}).test) || {}).running || ((App.state || {}).test || {}).running);
 }
-async function abortNow() {
-  const running = testRunning();
-  await App.api("/api/abort", {});
-  App.toast(running ? "Stopped. ABORT sent to the robot." : "Esc always sends ABORT. Nothing was running.");
+// Decision 157: ABORT that stopped a test is not a 3 s toast. The bar stays where the test's row was,
+// saying when it stopped and whether the robot says its motors are idle, until Dismiss, Esc again or
+// the next test. ``quiet``: Esc putting that away, which still sends ABORT but says nothing new.
+async function abortNow(quiet) {
+  const running = testRunning() || barRunning();
+  if (running) holdStop();
+  let r;
+  try { r = await App.api("/api/abort", {}); } catch (e) { r = { ok: false, error: "the tool's server did not answer" }; }
+  if (running && stopHeld && r.ok === false) stopHeld.failed = r.error || r.message || "the robot did not answer";
+  if (running) paintHeader();
+  else if (!quiet) App.toast("Esc always sends ABORT. Nothing was running.");
+}
+
+// ------------------------------------------------------------------ what ABORT left (decision 157)
+// Held from a person's ABORT until Dismiss, Esc a second time or the next test: when it stopped (the
+// laptop's clock, 12-hour), then, once the robot says so, "motors idle", in calm colors. Anything
+// else the robot reports (the test still RUNNING, a motor still driven, no robot) is said instead,
+// with what to do. The row is not a live region while stopped: #stop-say says the outcome once.
+let stopHeld = null;
+const clock12 = d => `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")} ${d.getHours() < 12 ? "AM" : "PM"}`;
+function holdStop() {
+  if (stopHeld) { stopHeld.since = performance.now(); stopHeld.failed = null; return; }   // ABORT again
+  const L = App.live || {}, t = L.test || {}, st = L.status || {};
+  stopHeld = { at: new Date(), since: performance.now(), seq: t.running ? t.seq : st.seq,
+    focus: document.activeElement, verdict: "", said: "", failed: null };
+  $("#stop-say").textContent = "";
+}
+function clearStop() {
+  if (!stopHeld) return;
+  stopHeld = null;
+  $("#stop-say").textContent = "";
+}
+function dismissStop() {
+  if (!stopHeld) return;
+  const back = stopHeld.focus, had = document.activeElement;
+  clearStop();
+  paintHeader();
+  // Focus is never moved by the stop; only Dismiss, going away under it, hands it back.
+  if (had !== $("#stop-dismiss") && had !== document.body) return;
+  const can = el => !!el && el.isConnected && !el.closest("[inert]") && el.getClientRects().length > 0;
+  const to = [back, $(".tabs button.on")].find(can);
+  if (to) to.focus();
+}
+$("#stop-dismiss").onclick = () => dismissStop();
+/** What the robot says since ABORT: {kind: unsure | idle | moving, word, msg}. Idle, once seen, stays. */
+function stopVerdict() {
+  const s = stopHeld, at = clock12(s.at);
+  if (s.failed) return { kind: "moving", word: "ABORT not sent", msg: `at ${at}: ${s.failed}. Disable the robot at the Driver Station.` };
+  const L = App.live || {}, st = L.status || {}, live = L.live;
+  if (!App.connected() || !live) {
+    return { kind: "moving", word: "ABORT sent", msg: `at ${at}, but the robot is not connected, so it cannot say its motors stopped. Disable it at the Driver Station.` };
+  }
+  if (s.verdict !== "idle") {
+    const abs = a => (a || []).filter(v => v != null && isFinite(v)).map(Math.abs);
+    const volts = Math.max(0, ...abs(live.drive_volts), ...abs(live.steer_volts));
+    const duty = Math.max(0, ...abs((live.motors || []).map(m => m.duty)));
+    const busy = st.state === "RUNNING" || st.state === "WAITING";
+    const why = busy ? `the robot still reports ${testName(st.test || "a test")} ${st.state}`
+      : volts > 1 ? `a motor still shows ${fmt(volts, 1)} V` : duty > 0.08 ? `a motor is still driven at ${Math.round(duty * 100)}%` : "";
+    if (!why) s.verdict = "idle";
+    else if (performance.now() - s.since < 1500) {
+      return { kind: "unsure", word: "Stopping:", msg: `ABORT sent at ${at}. Waiting for the robot to say its motors are idle.` };
+    } else return { kind: "moving", word: "ABORT sent", msg: `at ${at}, but ${why}. Press ABORT again, or disable the robot at the Driver Station.` };
+  }
+  return { kind: "idle", word: "Stopped by ABORT", msg: `at ${at} · motors idle`, say: `Stopped by ABORT at ${at}. Motors idle.` };
+}
+function paintStop() {
+  const v = stopVerdict(), banner = $("#banner"), cls = "banner stop " + v.kind;
+  if (banner.className !== cls) banner.className = cls;
+  sayText($("#stop-word"), v.word);
+  sayText($("#stop-msg"), v.msg);
+  // Said once, when the robot has answered (and again only if the answer changes).
+  if (v.kind !== "unsure" && stopHeld.said !== v.kind) {
+    stopHeld.said = v.kind;
+    $("#stop-say").textContent = v.say || `${v.word} ${v.msg}`;
+  }
 }
 
 $("#env-chip").onclick = () => openEnvironment();
@@ -395,6 +468,13 @@ document.addEventListener("keydown", e => {
     // A running test always stops. Otherwise Esc closes what is open first: a dialog, the lessons, or a
     // card that took the key itself (preventDefault, e.g. a Wiring hover card) sends no ABORT.
     const card = [...document.querySelectorAll('#learn-tip, [role="tooltip"]')].some(t => !t.hidden && t.getClientRects().length);
+    // With ABORT's stop held and nothing running, Esc a second time puts it away once the robot says
+    // its motors are idle (and sends ABORT again, quietly: Esc always does).
+    if (stopHeld && !testRunning() && !barRunning() && !open && !card && !e.defaultPrevented) {
+      abortNow(true);
+      if (stopHeld.verdict === "idle") dismissStop();
+      return;
+    }
     if (testRunning() || (!open && !card && !e.defaultPrevented)) abortNow();
     if (!$("#modal").hidden) App.closeModal();
     return;
@@ -548,10 +628,7 @@ function paintHeader() {
       m === "DISABLED" ? "" : m === "ESTOP" ? "bad" : "warn");
     // Disabled, the battery is at rest: grade it like the charge check (12.7 charged, under 12.5
     // charge it). Enabled, it sags with load: amber under 12.2, red under 11.5.
-    const rest = m === "DISABLED";
-    setChip($("#bus-chip"), "Voltage " + fmt(live.bus, 1) + " V" + (rest ? " at rest" : ""),
-      rest ? (live.bus >= 12.7 ? "good" : live.bus >= 12.5 ? "warn" : "bad")
-        : (live.bus < 11.5 ? "bad" : live.bus < 12.2 ? "warn" : "good"));
+    setChip($("#bus-chip"), ...busChip(live));
   } else {
     setChip($("#mode-chip"), on ? "Connected · waiting for data" : "Not connected");
     setChip($("#bus-chip"), "Voltage –");
@@ -563,8 +640,8 @@ function paintHeader() {
   const held = App.live && App.live.deadman;
   // One controller plugged in lands on port 0, where its right bumper is the robot code's own button.
   const noPad = !held && App.live && App.live.deadman_controller === false;
-  setChip($("#deadman-chip"), held ? "Deadman: HELD" : noPad ? "Deadman: no port 1 controller" : "Deadman: not held",
-    held ? "good" : noPad ? "warn" : "");
+  const deadman = [held ? "Deadman: HELD" : noPad ? "Deadman: no port 1 controller" : "Deadman: not held", held ? "good" : noPad ? "warn" : ""];
+  setChip($("#deadman-chip"), ...deadman);
 
   const t = (App.live && App.live.test) || st.test || {};
   const robot = (App.live && App.live.status) || st.status || {};
@@ -572,18 +649,21 @@ function paintHeader() {
   // sequence number: the robot's own status can still carry the previous test's words (decision 153).
   const status = t.running ? { test: t.test, state: t.state, message: t.message, progress: t.progress, seq: t.seq } : robot;
   const banner = $("#banner");
-  // A test that has ended (DONE or ABORTED) drops the bar at once, even while its data still lands.
-  const ended = status.state === "DONE" || status.state === "ABORTED";
-  const running = !ended && (t.running || robot.state === "RUNNING" || robot.state === "WAITING");
-  setHidden(banner, !running);
-  if (!running && deadmanTimer) releaseDeadman();
+  const running = barRunning();
+  // A new test puts away what the last ABORT left (decision 157); until then the row says that.
+  if (stopHeld && running && status.seq != null && status.seq !== stopHeld.seq) clearStop();
+  const stopped = !!stopHeld;
+  setHidden(banner, !(running || stopped));
+  setHidden($("#banner-stop"), !stopped);
+  if ((!running || stopped) && deadmanTimer) releaseDeadman();
   if (!running) runClock = null;
-  if (running) {
+  if (stopped) paintStop();
+  else if (running) {
     const waiting = status.state === "WAITING" || t.state === "WAITING";
     const bannerCls = "banner" + (waiting ? " waiting" : "");
     if (banner.className !== bannerCls) banner.className = bannerCls;
     // Written only when it changes: it is a live region, and this repaints ten times a second.
-    const say = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+    const say = sayText;
     say($("#banner-state"), testName(status.test || t.test || "test") + " · " + (status.state || t.state || ""));
     // The sensor readout's line names every sensor: the banner says only how far it has got.
     const msg = status.message || t.message || "", sl = App.sensorLine(msg);
@@ -593,13 +673,22 @@ function paintHeader() {
     const barW = Math.round(100 * p) + "%";
     if ($("#banner-bar").style.width !== barW) $("#banner-bar").style.width = barW;
     const left = timeLeft((status.test || t.test || "") + ":" + (status.seq != null ? status.seq : ""), status.state || t.state, p);
-    say($("#banner-left"), p > 0 && p < 1 ? barW + " done" + (left ? " · " + left : "") : "");
+    // Decision 157: the step it is on, when the test's plan says it (testplan.py), else how much is done.
+    const step = t.running && (status.state || t.state) === "RUNNING" && Array.isArray(t.step) ? t.step : null;
+    const done = step ? (step[0] ? `step ${step[0]} of ${step[1]}` : `getting ready, then ${step[1]} steps`) : p > 0 && p < 1 ? barW + " done" : "";
+    say($("#banner-left"), done && (left ? done + " · " + left : done));
     // Only a test that moves a motor needs the deadman (MOVES, at the top).
-    setHidden($("#banner-hold"), !((env === "FIELD" || env === "BLOCKS") && MOVES.includes(status.test || t.test)));
+    const deadmanToo = (env === "FIELD" || env === "BLOCKS") && MOVES.includes(status.test || t.test);
+    setHidden($("#banner-hold"), !deadmanToo);
+    // The header's voltage and deadman chips are under this row: it says them too, the same way.
+    setHidden($("#banner-bus"), !(on && live));
+    if (on && live) setChip($("#banner-bus"), ...busChip(live));
+    setHidden($("#banner-dead"), !(deadmanToo && !ro));
+    if (deadmanToo && !ro) setChip($("#banner-dead"), ...deadman);
   }
   // Decision 154: on a laptop the row lies over the header, so what it covers is out of reach too
   // (and stays inert behind an open dialog); an open Help menu closes under it.
-  const top = $(".top"), over = running && LAPTOP.matches, inert = over || !!top.dataset.modalInert;
+  const top = $(".top"), over = (running || stopped) && LAPTOP.matches, inert = over || !!top.dataset.modalInert;
   if (top.inert !== inert) top.inert = inert;
   if (over && !$("#help-list").hidden) { $("#help-list").hidden = true; $("#help").setAttribute("aria-expanded", "false"); }
   // No hover cards while a test runs (learn.js): one open as it starts closes.
@@ -609,6 +698,117 @@ function paintHeader() {
   fitChips();
 }
 const LAPTOP = window.matchMedia ? matchMedia("(min-width: 601px)") : { matches: true };
+// Written only when it changes: the bar's lines are a live region, and they repaint ten times a second.
+function sayText(el, text) { if (el.textContent !== text) el.textContent = text; }
+/** The test row is up: a test from this laptop, or the robot RUNNING or WAITING. One that has ended
+ *  (DONE or ABORTED) drops it at once, even while its data still lands. */
+function barRunning() {
+  const t = (App.live && App.live.test) || App.state.test || {};
+  const robot = (App.live && App.live.status) || App.state.status || {};
+  // While a test from this laptop runs, the server's copy of its status is the one matched to it by
+  // sequence number: the robot's own status can still carry the previous test's words (decision 153).
+  const status = t.running ? { test: t.test, state: t.state, message: t.message, progress: t.progress, seq: t.seq } : robot;
+  const ended = status.state === "DONE" || status.state === "ABORTED";
+  const running = !ended && (t.running || robot.state === "RUNNING" || robot.state === "WAITING");
+  return !!running;
+}
+/** The voltage chip, the header's and the test row's alike: [text, state]. Disabled, the battery is at
+ *  rest: graded like the charge check (12.7 charged, under 12.5 charge it: battery.py REST_FULL_V and
+ *  REST_LOW_V). Enabled, it sags with load: amber under 12.2, red under 11.5. */
+function busChip(live) {
+  const rest = live.mode === "DISABLED", v = live.bus;
+  return ["Voltage " + fmt(v, 1) + " V" + (rest ? " at rest" : ""),
+    rest ? (v >= 12.7 ? "good" : v >= 12.5 ? "warn" : "bad") : (v < 11.5 ? "bad" : v < 12.2 ? "warn" : "good")];
+}
+
+// ------------------------------------------------------------------ a running test, live (decision 157)
+// What a running drive-train test is doing, for the work area's live graph (Tune, Systems). The robot
+// sends its live numbers ten times a second (link.live); each poll adds one row while the robot itself
+// runs this test. Steering: each tested pod's angle and setpoint, both from where that pod started,
+// so the setpoints are one line and a pod that lags or overshoots stands out. Drive: each wheel's
+// speed against the speed asked, in ft/s. A mechanism's own test has its own rows (systems.js).
+const RunLive = (() => {
+  const KIND = { steer_step: "steer", drive_step: "drive", drive_ff: "drive", slip: "drive", spin: "drive",
+    spin_ff: "drive", straight: "drive" };
+  const COLORS = ["--s0", "--s1", "--s2", "--s3"];
+  const POD = { FL: "front left", FR: "front right", BL: "back left", BR: "back right" };
+  let run = null;
+  /** Adds the newest row; true when it added one. */
+  function take(L) {
+    const t = L && L.test, st = (L && L.status) || {}, live = L && L.live;
+    if (!t || !t.running || !KIND[t.test]) { if (run) run.over = true; return false; }
+    const key = t.test + ":" + t.module + ":" + JSON.stringify(t.args || {});
+    if (!run || run.key !== key || run.over || (run.seq != null && t.seq != null && run.seq !== t.seq)) {
+      run = { key, seq: null, test: t.test, kind: KIND[t.test], module: t.module, names: (L.names || []).slice(),
+        t0: null, at: null, start: [], rows: [], over: false };
+    }
+    // Until the robot runs this very test, its numbers are from before it.
+    if (!live || st.state !== "RUNNING" || st.seq !== t.seq || st.test !== t.test || live.t == null || live.t === run.at) return false;
+    const steer = run.kind === "steer", sp = steer ? live.steer_sp : live.v_sp, y = steer ? live.steer : live.v;
+    if (!sp || !y) return false;
+    run.seq = t.seq;
+    run.at = live.t;
+    if (run.t0 == null) run.t0 = live.t;
+    const row = [live.t - run.t0];
+    for (let m = 0; m < y.length; m++) {
+      if (steer) {
+        if (run.start[m] == null && sp[m] != null) run.start[m] = sp[m];
+        // A step is never past 175° (SteerStepProcedure), so the setpoint wraps onto -180..180 from
+        // the start, and the angle is read around the setpoint: neither jumps a turn.
+        const s0 = run.start[m], rel = sp[m] == null || s0 == null ? null : wrap180(sp[m] - s0);
+        row.push(rel, rel == null || y[m] == null ? null : rel + wrap180(y[m] - sp[m]));
+      } else row.push(sp[m] == null ? null : U.fps(sp[m]), y[m] == null ? null : U.fps(y[m]));
+    }
+    run.rows.push(row);
+    if (run.rows.length > 1800) run.rows.shift();   // three minutes at ten a second
+    return true;
+  }
+  /** The pods a run tests: every one, or the one its module names (FL, or frontleft). */
+  function tested(r) {
+    const all = r.names.map((n, i) => i);
+    if (!r.module || r.module === "ALL" || r.kind !== "steer") return all;
+    const one = all.filter(i => abbr(r.names[i]) === r.module || r.names[i] === r.module);
+    return one.length ? one : all;
+  }
+  /** Plot.draw's series for the target graph and the error graph under it. */
+  function series(r) {
+    const col = c => r.rows.map(row => row[c]), x = col(0), pods = tested(r), steer = r.kind === "steer";
+    const asked = col(1 + 2 * pods[0]);
+    const any = asked.some(v => v != null && Math.abs(v) > 1e-6);
+    const target = steer || any ? [{ x, y: asked, color: "--sp", dash: [6, 4], width: 1.6,
+      label: steer ? "setpoint" : "speed asked", learn: "setpoint" }] : [];
+    const main = target.concat(pods.map(i => ({ x, y: col(2 + 2 * i), color: COLORS[i % 4], width: 2,
+      label: abbr(r.names[i]), learn: "measurement" })));
+    const err = steer || any ? pods.map(i => ({ x, color: COLORS[i % 4], width: 1.4,
+      y: r.rows.map(row => (row[1 + 2 * i] == null || row[2 + 2 * i] == null ? null : row[1 + 2 * i] - row[2 + 2 * i])) })) : [];
+    return { main, err, x };
+  }
+  const live = () => (run && !run.over ? run : null);
+  return {
+    take,
+    /** The drive-train run being recorded, while one is: {test, kind, rows, ...}; null otherwise. */
+    run: live,
+    series: () => (live() ? series(run) : null),
+    /** The y axis's label, in the team's units. */
+    ylabel: () => (run && run.kind === "steer" ? "degrees from its start" : "ft/s"),
+    /** Which pods, in words: "every pod", "front left". */
+    who: () => {
+      if (!live()) return "";
+      const pods = tested(run);
+      return pods.length === run.names.length ? "every pod" : pods.map(i => POD[abbr(run.names[i])] || run.names[i]).join(", ");
+    },
+  };
+})();
+App.RunLive = RunLive;
+/** The step a running test is on, in words, when its plan says (testplan.py): "Step 4 of 12: to -10°". */
+App.stepWords = t => {
+  const st = t && t.running && Array.isArray(t.step) ? t.step : null;
+  if (!st) return "";
+  if (!st[0]) return `Getting ready, then ${st[1]} steps`;
+  const plan = t.plan || {}, v = (plan.targets || [])[st[0] - 1];
+  const to = v == null ? "" : plan.unit === "deg" ? `: to ${signed(v, 0)}°` : plan.unit === "m/s" ? `: ${signed(U.fps(v), 1)} ft/s` : "";
+  return `Step ${st[0]} of ${st[1]}${to}`;
+};
 
 // ------------------------------------------------------------------ while a test runs
 // Decision 154: what starts a test or changes gains is off while one runs (the server's test, or the
@@ -691,6 +891,7 @@ $("#more-chip").onclick = () => { chipsAll = !chipsAll; fitChips(true); };
 async function pollLive() {
   try {
     App.live = await App.api("/api/live");
+    RunLive.take(App.live);
     App.emit("live", App.live);
   } catch (e) { App.live = null; }
   paintHeader();

@@ -60,6 +60,9 @@
   <div class="banner-text" role="status" data-tip="banner.status"><b id="banner-state"></b> <span id="banner-msg"></span></div>
   <!-- Outside the live region: it changes every second, and a screen reader would read each one. -->
   <span id="banner-left" class="banner-left mono" data-tip="banner.left"></span>
+  <!-- Decision 157: the header's voltage and deadman chips, which the row covers, said here too. -->
+  <span id="banner-bus" class="chip mono" data-chip="mono" data-tip="header.bus" hidden></span>
+  <span id="banner-dead" class="chip" data-tip="header.deadman" hidden></span>
   <!-- The deadman: the tester's joystick bumper, or this button held by mouse or touch. Never a
        key: on the Driver Station laptop, SPACE is the Driver Station's E-STOP. -->
   <div id="banner-hold" class="banner-hold" hidden>
@@ -67,6 +70,13 @@
     <span class="banner-hint">Or hold the tester's joystick right bumper (Driver Station port 1). Let go to stop.</span>
   </div>
   <!-- The same ABORT as the header's (abortNow), beside the hand that holds the deadman. -->
+  <!-- Decision 157: after a person's ABORT the row stays, saying when it stopped and whether the
+       robot says its motors are idle, until Dismiss, Esc again or the next test (app.js holdStop). -->
+  <div id="banner-stop" class="banner-stop" hidden>
+    <svg class="stop-mark" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.2 1h7.6L19 6.2v7.6L13.8 19H6.2L1 13.8V6.2z"/></svg>
+    <span class="stop-text"><b id="stop-word"></b> <span id="stop-msg"></span></span>
+    <button id="stop-dismiss" class="btn" data-tip="banner.dismiss" aria-keyshortcuts="Escape">Dismiss</button>
+  </div>
   <button id="banner-abort" class="abort" data-tip="header.abort" aria-keyshortcuts="Escape">ABORT</button>
   <div class="bar"><div id="banner-bar"></div></div>
 </div>
@@ -98,6 +108,8 @@
   </div>
 </div>
 <div id="toast" class="toast" role="status" hidden></div>
+<!-- What ABORT did, said once to a screen reader (the row itself is not a live region while stopped). -->
+<div id="stop-say" class="sr" role="status"></div>
 
 <script src="plot.js"></script>
 <script src="units.js"></script>

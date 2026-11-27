@@ -173,6 +173,23 @@ table.t.fit-w { width: auto; }
 /* Its width is set for the longer "Holding: let go to stop", so the button does not jump under the finger. */
 .banner .hold { min-height: 44px; min-width: 216px; padding: 8px 20px; border-radius: 8px; font-size: 16px; }
 .banner > .abort { flex: none; min-height: 44px; padding: 0 22px; font-size: 16px; }
+/* Decision 157: the header's voltage and deadman chips, which the row covers, at the row's 14 px. */
+.banner > .chip { flex: none; font-size: 14px; font-weight: 600; padding: 3px 12px; }
+/* What ABORT left (app.js holdStop), in the row's own box: nothing on the page moves. While the robot
+   has not yet said its motors are idle, or says they are not, the stop's red tint (ink 12.9:1 light,
+   12.5:1 dark; the word in --bad 5.03:1 / 6.33:1); once idle, calm gray (ink 13.1:1 / 12.5:1 on --bg)
+   with the stop mark and a 4 px edge in the stop's red (--bad: 5.13:1 / 6.37:1 on --bg) where the
+   progress edge was. */
+.banner.stop { background: var(--bg); box-shadow: inset 0 -4px 0 var(--bad); }
+.banner.stop.unsure, .banner.stop.moving { background: var(--bad-bg); }
+.banner.stop > :not(#banner-stop, #banner-abort) { display: none; }
+.banner-stop { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 12px; }
+.stop-mark { flex: none; width: 24px; height: 24px; fill: var(--bad); }
+.stop-text { flex: 1 1 auto; min-width: 0; font-size: 14px; line-height: 20px; overflow: hidden;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.stop-text b { font-size: 20px; line-height: 24px; font-weight: 800; margin-right: 8px; }
+.banner.stop.moving .stop-text b, .banner.stop.unsure .stop-text b { color: var(--bad); }
+.banner-stop > .btn { flex: none; min-height: 44px; padding: 0 20px; font-size: 16px; font-weight: 600; }
 /* The deadman: big, and nothing a finger does (scroll, select, long-press menu) takes it away. */
 .hold { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   min-height: 48px; padding: 10px 22px; border-radius: 10px; border: 2px solid var(--ok); background: var(--panel);
@@ -946,6 +963,9 @@ table.t td > select { padding-block: 1px; }
   #tab-tune canvas.plot.short { height: max(84px, calc((var(--work-h) - 420px) * .4)); }
   #tab-tune #run-view { gap: 6px; }
 }
+/* A running test's live graph (decision 157): what Tune's column leaves it (tune.js sizeLive). */
+#tab-tune canvas.plot#live-plot { height: var(--live-h, 240px); }
+#live-head { margin: 0 0 2px; }
 
 /* Troubleshoot: the checks, and one drawing beside them for the check being answered. */
 .tr-where { --frc-h: calc(var(--work-h) - 260px); }
@@ -1045,6 +1065,8 @@ table.t td > select { padding-block: 1px; }
   .banner > .abort { display: none; }
   .banner-hold { flex: 1 1 100%; min-width: 0; flex-wrap: wrap; }
   .banner-hint { max-width: none; }
+  /* The mark, the words and Dismiss share the row; the words take up to four lines. */
+  .stop-text { flex: 1 1 0; -webkit-line-clamp: 4; }
   .learn-drawer { top: 0; }
   .chips { min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
   .chips::-webkit-scrollbar { display: none; }
