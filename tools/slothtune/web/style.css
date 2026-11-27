@@ -724,7 +724,7 @@ table.t tr.history > td:first-child { box-shadow: inset var(--mark-w) 0 0 var(--
    click. Up to three lines; --ink on --panel: 15.9:1 light, 13.6:1 dark. */
 .explain-line { position: fixed; left: 0; top: 0; z-index: 55; max-width: min(380px, calc(100vw - 16px));
   padding: 5px 10px; background: var(--panel); color: var(--ink); border: 1px solid var(--edge); border-radius: 6px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, .18); font-size: 13px; line-height: 18px; pointer-events: none;
+  box-shadow: var(--shadow-1); font-size: 13px; line-height: 18px; pointer-events: none;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .learn-extra { margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--rule); }
 .learn-more { margin-top: 6px; border: 0; background: none; color: var(--accent); padding: 0; cursor: pointer; font-weight: 600; }

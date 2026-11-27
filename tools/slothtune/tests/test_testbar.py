@@ -93,7 +93,7 @@ class TestBarTest(unittest.TestCase):
         light = dict(re.findall(r"(--[\w-]+):\s*(#[0-9a-fA-F]{6})\b", self.css[:dark_at]))
         dark = dict(light)
         dark.update(re.findall(r"(--[\w-]+):\s*(#[0-9a-fA-F]{6})\b",
-                               self.css[dark_at:self.css.index("color-scheme: dark", dark_at)]))
+                               self.css[dark_at:self.css.index("color-scheme: dark;", dark_at)]))
         for theme in (light, dark):
             for bg in ("--info-bg", "--warn-bg"):
                 self.assertGreaterEqual(ratio(theme["--ink"], theme[bg]), 4.5, bg)

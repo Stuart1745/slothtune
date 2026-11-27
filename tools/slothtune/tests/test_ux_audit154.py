@@ -38,7 +38,7 @@ def tokens():
     dark_at = css.index("@media (prefers-color-scheme: dark)")
     light = dict(re.findall(r"(--[\w-]+):\s*(#[0-9a-fA-F]{6})\b", css[:dark_at]))
     dark = dict(light)
-    dark.update(re.findall(r"(--[\w-]+):\s*(#[0-9a-fA-F]{6})\b", css[dark_at:css.index("color-scheme: dark", dark_at)]))
+    dark.update(re.findall(r"(--[\w-]+):\s*(#[0-9a-fA-F]{6})\b", css[dark_at:css.index("color-scheme: dark;", dark_at)]))
     return light, dark
 
 
