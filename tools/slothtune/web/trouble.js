@@ -162,8 +162,14 @@ const Trouble = (() => {
     return `<div class="panel ts-entry"><h3 data-tip="trouble.entry">Start here</h3>
       <div class="ts-files">${lintStrip()}</div>
       ${diagHtml()}
-      <div class="ts-branches">${entry.map(b => `<button class="ts-branch${b.key === openBranch ? " on" : ""}" data-branch="${esc(b.key)}"
-          aria-expanded="${b.symptoms.length > 1 ? b.key === openBranch : "false"}"><span class="t">${esc(b.label)}</span><span class="d">${esc(b.looks_like)}</span></button>`).join("")}</div>
+      <div class="ts-branches">${entry.map(b => `<div class="ts-branch-card"><button class="ts-branch${b.key === openBranch ? " on" : ""}" data-branch="${esc(b.key)}"
+          aria-expanded="${b.symptoms.length > 1 ? b.key === openBranch : "false"}"><span class="t">${esc(b.label)}</span><span class="d">${esc(b.looks_like)}</span></button>${
+          // Decision 156: on a screen tall enough (style.css), each branch lists its problems under it,
+          // each one a way straight in, instead of empty space below nine short cards.
+          // The first four, most common first; a longer branch says how many more and opens its list.
+          b.symptoms.length > 1 ? `<ul class="ts-branch-sx" aria-label="${esc(b.label)}: its problems">${b.symptoms.slice(0, 4).map(id =>
+            `<li><button class="linkbtn" data-open="${esc(id)}" data-tip="trouble.sym.${esc(id)}" data-quiet>${esc(title(id).title || id)}</button></li>`).join("")}${
+            b.symptoms.length > 4 ? `<li><button class="linkbtn" data-branch="${esc(b.key)}" data-tip="trouble.more" data-quiet>${b.symptoms.length - 4} more…</button></li>` : ""}</ul>` : ""}</div>`).join("")}</div>
       ${br ? `<div class="symptoms ts-branch-list">${br.symptoms.map(id => { const x = title(id); return `<button class="symptom" data-id="${esc(id)}" data-tip="trouble.sym.${esc(id)}" data-quiet>
           <span class="t">${esc(x.title || id)}</span><span class="d">${esc(x.looks_like || "")}</span></button>`; }).join("")}</div>` : ""}
       <p class="small">None of these? <button class="linkbtn" data-home="all" data-tip="trouble.all">See all ${symptoms.length} problems, grouped</button></p></div>`;
@@ -338,7 +344,8 @@ const Trouble = (() => {
     if (!a) return "";
     let label = { guide: "Open that Guide step", troubleshoot: "Open that symptom", config: "Preview the file change",
       netcheck: "Check the networks" }[a.type] || "Do this";
-    if (a.type === "tab") label = `Open the ${TAB_NAME[a.tab] || a.tab} tab`;
+    // A named place in a tab goes there by its name (decision 156): "Open Calibrate: Camera lens".
+    if (a.type === "tab") label = a.name ? `Open ${TAB_NAME[a.tab] || a.tab}: ${a.name}` : `Open the ${TAB_NAME[a.tab] || a.tab} tab`;
     if (a.type === "run" || a.type === "tune") {
       const where = a.env && a.env !== "ANY" ? ` (${whereWord(a.env).toLowerCase()})` : "";
       label = a.test === "capture" ? "Open Sensor health in the Guide" : `Open the ${LOOP_NAME[loopOf(a)]} tuner${where}`;
@@ -537,7 +544,7 @@ const Trouble = (() => {
       // Ask where the robot is now, rather than letting Run refuse later.
       if (a.env && a.env !== "ANY" && App.connected() && App.env() !== a.env && App.env() !== "SIM") openEnvironment(a.env);
     } else if (a.type === "tab") {
-      App.show(a.tab);
+      if (a.panel) HowTo.go({ tab: a.tab, panel: a.panel }); else App.show(a.tab);
       if (a.why) App.toast(`${TAB_NAME[a.tab] || a.tab}: ${a.why}.`, 6000);
     } else if (a.type === "guide") {
       Guide.go(a.step);

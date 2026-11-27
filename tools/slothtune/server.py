@@ -1193,9 +1193,12 @@ def _session_now():
 
 def _day_states(rec):
     """Every step's state for the robot picked at the top (decision 146: one record, progress.py),
-    the newest session's checks copied in; a simulator session's own practice results instead."""
+    the newest session's checks copied in. A simulator session's own practice results never show as
+    done (decision 158): Day shows the robot's record, and says it is practice."""
     robot = S.project.name if S.project else None
-    if rec is not None and (rec.sim or not robot):
+    if rec is not None and rec.sim:
+        return session.states(None, detail=True, robot=robot) if robot else {}
+    if rec is not None and not robot:
         return session.states(rec, detail=True)
     return session.states(rec if rec is not None and rec.data.get("project") == robot else None,
                           detail=True, robot=robot)
@@ -1211,6 +1214,9 @@ def api_day(_=None):
         # On this laptop's calendar: a session from another day is the last one, not today's.
         d["session"]["today"] = time.strftime("%Y-%m-%d", time.localtime(d["session"]["started"])) == time.strftime("%Y-%m-%d")
     d["project"] = S.project.name if S.project else None
+    # Decision 158: in the simulator every progress view says "Practice: doesn't count", and its counts
+    # are the robot's record. The page asks App.practice(); this is the same answer, for the record.
+    d["practice"] = _in_sim() or (S.target == "sim" and bool(S.link and S.link.is_connected()))
     return d
 
 

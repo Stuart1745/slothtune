@@ -150,6 +150,14 @@ const App = {
     paintNeedsLibrary();
   },
   env() { return (this.state.environment && this.state.environment.active) || "UNSET"; },
+  /** Decision 158: connected to the simulator, where nothing done counts for the robot. Every progress
+   *  view (Day, the Guide, each tool's rail) asks this one question and says it with practiceTag(). */
+  practice() { return this.connected() && (this.env() === "SIM" || this.state.target === "sim"); },
+  /** The one way a progress view says it is practice: the same words, the same chip, everywhere. Its
+   *  counts beside it are the robot's own record (recordWord), never anything done in the simulator. */
+  practiceTag() { return `<span class="chip info practice-tag" data-tip="practice.tag">${PRACTICE_WORDS}</span>`; },
+  practiceWords() { return PRACTICE_WORDS; },
+  recordWord: "The robot's record",
   modules() { return (this.state.robot && this.state.robot.modules) || ["frontleft", "frontright", "backleft", "backright"]; },
   gains() { return this.state.gains || {}; },
 
@@ -482,6 +490,8 @@ function practiceOnly(path, body) {
   if (path.endsWith("/autotune/start") || path.endsWith("/autotune/continue")) return !!body && !!body.practice;
   return false;
 }
+// Decision 158: the words every progress view uses in the simulator (App.practiceTag).
+const PRACTICE_WORDS = "Practice: doesn't count";
 const RO_SHORT = "Read-only: this robot code has no Sloth Tune library, so tests, gains and the deadman are off.";
 $("#mode-chip").addEventListener("click", () => { if (App.readonly()) App.toast(App.state.readonly_why || RO_SHORT, 9000); });
 document.addEventListener("click", e => {

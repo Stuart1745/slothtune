@@ -10,7 +10,10 @@
 
 const HowTo = (() => {
   const KEY = "slothtune.howto.";  // + the tool's tab
-  const WORD = { done: "done", attention: "needs a fix", todo: "to do", later: "later", optional: "optional", skip: "not needed" };
+  // now: live state (connected this moment), never a job done; practice: the simulator showed it, and it
+  // doesn't count (decision 158, setup.py).
+  const WORD = { done: "done", attention: "needs a fix", todo: "to do", later: "later", optional: "optional", skip: "not needed",
+                 now: "connected now", practice: "seen in practice" };
   const MARK = { done: "✓", attention: "!" };
   // A rail is named for its tool, as the top bar names it (stages.py): "Design check", never its stage's
   // name, so its own count is never read as the stage's.
@@ -43,6 +46,19 @@ const HowTo = (() => {
   function block(html, label = "How to do it", { inline = false } = {}) {
     return `<details class="howto${inline ? " inline" : ""}" data-label="${esc(label)}" ${shown() ? "open" : ""}><summary data-tip="howto.block">${esc(label)}</summary><div class="howto-body">${html}</div></details>`;
   }
+
+  /** A cross-reference that names the place and goes there (decision 156: recognition over recall):
+   *  "Calibrate: Gyro", never a panel's number to remember. ``g`` is a go (see go below). */
+  function link(label, g) {
+    return `<button type="button" class="linkbtn" data-go-to='${esc(JSON.stringify(g))}' data-tip="howto.link">${esc(label)}</button>`;
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-go-to]");
+    if (!b) return;
+    let g = null;
+    try { g = JSON.parse(b.dataset.goTo); } catch (err) { return; }
+    go(g);
+  });
 
   /** Steps, a good result and what you need, in the house layout. */
   function steps({ need, steps: list, good, note, learn } = {}) {
@@ -176,10 +192,12 @@ const HowTo = (() => {
     const sc = open ? counts[open.dataset.stage] : null;
     const stageLine = open ? `Stage ${esc(open.dataset.n)} of ${$$(".tabs .stage").length}, ${esc(open.dataset.short)}` : "";
     // One count per stage, everywhere: Day's (decision 149). The rail ticks its own jobs but never
-    // counts them, so "3 of 3" can't sit over "0 of 9". In the simulator nothing counts: say so.
-    const practice = App.connected() && (App.env() === "SIM" || App.state.target === "sim");
-    const countLine = practice ? "Practice: results won't count"
-      : sc ? `${esc(open.dataset.short)}: ${sc.done} of ${sc.of} steps done` : "";
+    // counts them, so "3 of 3" can't sit over "0 of 9". In the simulator (decision 158) the rail says
+    // so as every progress view does, and its count is labeled as the robot's record.
+    const practice = App.practice();
+    const stageCount = sc ? `${esc(open.dataset.short)}: ${sc.done} of ${sc.of} steps done` : "";
+    const countLine = practice ? App.practiceTag() : stageCount;
+    const recordLine = practice && stageCount ? `<p class="small muted rail-record">${esc(App.recordWord)}: ${stageCount}</p>` : "";
     const order = here >= 0 ? `<p class="small muted rail-chain">${stageLine}: ${tools.map((b, i) => i === here ? `<b>${esc(b.textContent)}</b>` : esc(b.textContent)).join(" → ")}</p>`
       : open && open.classList.contains("single") ? `<p class="small muted rail-chain">${stageLine}</p>` : "";
     // Opened for another stage's work (Calibrate's cameras, at a field), this tool's own order says nothing.
@@ -208,7 +226,7 @@ const HowTo = (() => {
     const also = others.map(s => railItem(`data-rail-sec="${esc(keyOf(s))}"`, "view", "", `<span class="tt">${esc(labelOf(s))}</span>`, "")).join("");
     box.innerHTML = `<div class="rail-head"><h2 data-tip="howto.plan">${esc(toolName(tab))}</h2>${countLine ? `<span class="small muted rail-count">${countLine}</span>` : ""}</div>
       <p class="sr-status" aria-live="polite">${esc(head)}: ${p.next ? esc(p.next.title) : esc((p.after || {}).label || "")}</p>
-      ${order}${earlier}
+      ${recordLine}${order}${earlier}
       ${!p.next && p.after && !ord.earlier && !away ? `<button class="btn primary" data-go-after data-tip="howto.after">${esc(p.after.label)} →</button>` : ""}
       <ol class="rail">${jobs}</ol>
       ${later}
@@ -314,5 +332,5 @@ const HowTo = (() => {
   App.on("saved", () => TABS.forEach(t => { if ($(`#tab-${t}`).classList.contains("on")) paint(t); }));
   App.on("run", () => TABS.forEach(t => { if ($(`#tab-${t}`).classList.contains("on")) paint(t); }));
 
-  return { block, steps, slot, nextLine, paint, mark, go, select, shown, set, apply };
+  return { block, steps, slot, nextLine, paint, mark, go, select, shown, set, apply, link };
 })();

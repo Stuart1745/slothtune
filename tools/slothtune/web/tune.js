@@ -44,7 +44,7 @@ const Tune = (() => {
   const POD_LABEL = { steer: "Steer motor", drive: "Drive motor" };
   const WHOLE_LABEL = { steer: "All pods: steering", drive: "All pods: drive speed" };
   const POD_BLURB = {
-    steer: "This pod's steering motor on its own: the other pods hold still. Tune it until it meets every target, then the next pod. The gains here are this pod's own; when every pod wants the same, Use on every pod.",
+    steer: "This pod's steering motor on its own: the other pods hold still. Tune it until it meets every goal, then the next pod. The gains here are this pod's own; when every pod wants the same, Use on every pod.",
     drive: "This pod's drive motor. The test runs all four wheels (on the floor the robot rolls on all of them), and this shows this pod's response, judged on its own, and changes this pod's gains only.",
   };
   const PODS = { FL: "Front left", FR: "Front right", BL: "Back left", BR: "Back right" };
@@ -97,16 +97,19 @@ const Tune = (() => {
   root.innerHTML = `
     <div class="tune">
       <div class="panel tune-bar">
+        <!-- Decision 156: four decisions, each under its own name (What, Which pod, Run on, Steps), not
+             eleven loose choices in one row. Every option and the [ ] pod keys are as they were. -->
         <div class="row tune-picks" data-tip-clear>
-          <div class="seg" id="stageseg" role="group" aria-label="What to tune"><button data-stage="pod" data-tip="tune.stage.pod">Each pod</button><button data-stage="whole" data-tip="tune.stage.whole">Whole drive train</button></div>
-          <div class="seg" id="podseg" role="group" aria-label="Pod (keys [ and ] step through them)">${Object.entries(PODS).map(([k, v]) => `<button data-pod="${k}" data-tip="tune.pod" aria-keyshortcuts="[ ]">${v}</button>`).join("")}</div>
-          <div class="seg" id="loopseg" role="group" aria-label="Test">${Object.entries(LOOPS).map(([k, v]) => `<button data-loop="${k}" data-tip="tune.loop.${k}">${v.label}</button>`).join("")}</div>
-          <div class="row"><span class="small muted" id="lbl-target">Run on</span>
-            <div class="seg" id="targetseg" role="group" aria-labelledby="lbl-target"><button data-t="robot" data-tip="tune.target.robot">Robot</button><button data-t="practice" data-tip="tune.target.practice">Practice pod</button></div></div>
-          <div class="row" id="surfacerow"><span class="small muted" id="lbl-surf">Practice surface</span>
-            <div class="seg" id="surfseg" role="group" aria-labelledby="lbl-surf"><button data-s="floor" data-tip="tune.surface.floor">Floor</button><button data-s="blocks" data-tip="tune.surface.blocks">Blocks</button></div></div>
-          <div class="row" id="modrow">
-            <label class="row small" data-tip="tune.pattern">Steps <select id="pattern"><option value="0">Standard</option><option value="1">Small (friction)</option><option value="2">Large (flat out)</option></select></label></div>
+          <div class="tune-group" role="group" aria-labelledby="lbl-what"><span class="tg-l" id="lbl-what">What</span>
+            <div class="seg" id="stageseg" role="group" aria-label="What to tune"><button data-stage="pod" data-tip="tune.stage.pod">Each pod</button><button data-stage="whole" data-tip="tune.stage.whole">Whole drive train</button></div>
+            <div class="seg" id="loopseg" role="group" aria-label="Test">${Object.entries(LOOPS).map(([k, v]) => `<button data-loop="${k}" data-tip="tune.loop.${k}">${v.label}</button>`).join("")}</div></div>
+          <div class="tune-group" id="podgroup"><span class="tg-l" id="lbl-pod" aria-hidden="true">Which pod</span>
+            <div class="seg" id="podseg" role="group" aria-label="Which pod (keys [ and ] step through them)">${Object.entries(PODS).map(([k, v]) => `<button data-pod="${k}" data-tip="tune.pod" aria-keyshortcuts="[ ]">${v}</button>`).join("")}</div></div>
+          <div class="tune-group"><span class="tg-l" id="lbl-target">Run on</span>
+            <div class="seg" id="targetseg" role="group" aria-labelledby="lbl-target"><button data-t="robot" data-tip="tune.target.robot">Robot</button><button data-t="practice" data-tip="tune.target.practice">Practice pod</button></div>
+            <span class="row" id="surfacerow"><span class="small muted" id="lbl-surf">on</span>
+              <span class="seg" id="surfseg" role="group" aria-label="Practice surface"><button data-s="floor" data-tip="tune.surface.floor">Floor</button><button data-s="blocks" data-tip="tune.surface.blocks">Blocks</button></span></span></div>
+          <div class="tune-group" id="modrow"><label class="row" data-tip="tune.pattern"><span class="tg-l">Steps</span> <select id="pattern"><option value="0">Standard</option><option value="1">Small (friction)</option><option value="2">Large (flat out)</option></select></label></div>
         </div>
         <p class="hint" id="blurb"></p>
         <div id="tune-faults"></div>
@@ -749,9 +752,12 @@ const Tune = (() => {
     const where = target === "practice" ? ", then runs again on the practice pod" : next && next.action.type === "gains" ? ", live on the robot" : "";
     // A person's ABORT is the right call, not a fault (decision 152): say so calmly and offer the run again.
     const byYou = !!(next && next.action.type === "stop" && next.action.by === "person");
+    // A run in the simulator: its gains change nothing real (the advisor says so beside it), so the
+    // offer is a quiet button that says it is practice (decision 158). Real robots are unchanged.
+    const simRun = current.env === "SIM" && !current.practice;
     card.innerHTML = `<p><b>${esc(rep.summary || "")}</b></p>
       ${T.length ? `<p class="small">${T.filter(t => t.met).length} of ${T.length} goals met${rep.score != null ? ` · score ${rep.score}` : ""}.</p>` : ""}
-      ${next && next.action.type !== "stop" ? `<div class="row"><button class="btn primary" data-i="${nextIdx}" data-tip="tune.next" data-quiet ${target !== "practice" && next.action.type === "gains" ? "data-needs-library" : ""}>Try this</button>
+      ${next && next.action.type !== "stop" ? `<div class="row"><button class="btn${simRun ? "" : " primary"}" data-i="${nextIdx}" data-tip="tune.next" data-quiet ${target !== "practice" && next.action.type === "gains" ? "data-needs-library" : ""}>${simRun ? "Try it (practice only)" : "Try this"}</button>
         <span><b>${esc(next.title)}</b> <span class="small muted">${esc(describeAction(next.action))}${where}</span></span></div>` : ""}
       ${byYou ? `<div class="row"><button class="btn ${target !== "practice" ? "moves" : "primary"}" id="run-again" data-tip="tune.again" data-test-lock>${target !== "practice" ? esc(runWords().replace("Run:", "Run again:")) : "Run again"}</button></div>` : ""}
       ${whatChanged()}`;
@@ -776,6 +782,7 @@ const Tune = (() => {
   }
 
   function show(doc) {
+    latestSeq++;   // a run shown on purpose: a latest-run fetch still on its way never replaces it
     if (current && current.test === doc.test) compare = current;
     current = doc;
     zoom = null;
@@ -819,6 +826,19 @@ const Tune = (() => {
       : `<span class="hint">None yet for this test.</span>`;
     $$("#history [data-open]", root).forEach(b => b.onclick = async () => show(await podView(b.dataset.open)));
     if (current) $$("#history tr", root).forEach(tr => tr.toggleAttribute("aria-current", tr.dataset.f === current._file));
+    if ((!current || current.test !== test) && list.length) openLatest(list, test);
+  }
+
+  // Nothing on screen yet, and this test has runs: open the newest one for where it would run now (the
+  // robot's, or the practice pod's), so a mentor coming back sees the last result (decision 156). A run
+  // started meanwhile, or another test picked, wins.
+  let latestSeq = 0;
+  async function openLatest(list, test) {
+    const mine = list.find(x => (target === "practice") === !!x.practice) || list[0];
+    const seq = ++latestSeq;
+    const doc = await podView(mine.file);
+    if (seq !== latestSeq || (current && current.test === test) || LOOPS[loop].test !== test || !doc || doc.ok === false) return;
+    show(doc);
   }
 
   async function saveGains() {
@@ -849,7 +869,7 @@ const Tune = (() => {
     stage = s;
     module = stage === "pod" ? pod : "ALL";
     $$("#stageseg button", root).forEach(b => { b.classList.toggle("on", b.dataset.stage === s); b.setAttribute("aria-pressed", b.dataset.stage === s); });
-    $("#podseg", root).hidden = s !== "pod";
+    $("#podgroup", root).hidden = s !== "pod";
     $$("#loopseg button", root).forEach(b => {
       const k = b.dataset.loop;
       b.hidden = !STAGE_LOOPS[s].includes(k);
@@ -948,7 +968,8 @@ const Tune = (() => {
 
   App.on("state", () => { if (root.classList.contains("on") && !Object.keys(edits).length) { sync(); } });
   App.on("lint", () => { practiceGains = null; paintGains(); });
-  App.on("tab", t => { if (t === "tune") { sync(); redraw(); } });
+  // Opened: the runs again (this robot's, now the robot is known), and the newest if nothing shows.
+  App.on("tab", t => { if (t === "tune") { sync(); redraw(); loadHistory(); } });
   App.on("run", doc => { if (root.classList.contains("on")) return; if (Object.values(LOOPS).some(v => v.test === doc.test)) show(doc); });
 
   // On a phone the earlier-runs list starts closed, so the result isn't pushed below it.

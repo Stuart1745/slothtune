@@ -75,7 +75,8 @@ class WeightStepTest(unittest.TestCase):
     def test_a_total_alone_asks_for_the_split(self):
         r = S.c_weight(self.Ctx({"robotMassKg": 60.0}))
         self.assertEqual(r["verdict"], "warn")
-        self.assertIn("Calibrate tab", r["then"])
+        # Decision 156: the place by its name, not its number.
+        self.assertIn("Calibrate: Mass and moment of inertia", r["then"])
 
     def test_unweighed_warns(self):
         r = S.c_weight(self.Ctx({}))

@@ -294,7 +294,7 @@
 
   // ---------------------------------------------------------------------------- on the field
   // The robot on this field, once there is a camera to place it and the field's tags are surveyed
-  // (Calibrate, 9. New field): without both, a pose on the field is a guess.
+  // (Calibrate: New field): without both, a pose on the field is a guess.
   const fieldSvg = $("#field", root), fieldEmpty = $("#field-empty", root);
   const TRAIL_MS = 8000;
   let field = null, fieldProject = null, fb = null, trail = [];
@@ -320,7 +320,7 @@
 
   function paintMissing(m) {
     const html = `${esc(m.text)}${m.error ? `<div class="small muted">${esc(m.error)}</div>` : ""}
-      ${m.camera === false ? `<div class="small">The robot says it has a camera once its code sets one up and it is deployed; Calibrate, step 6 checks the camera.</div>` : ""}
+      ${m.camera === false ? `<div class="small">The robot says it has a camera once its code sets one up and it is deployed; ${HowTo.link("Calibrate: Camera lens", { tab: "calibrate", panel: "cal-lens" })} checks the camera.</div>` : ""}
       ${m.surveyed === false && m.camera !== false ? `<div class="small">Put the robot on this field and run New field: it sweeps, works out where every tag really is, and saves the layout.</div>
         <div class="row"><button class="btn primary" data-newfield data-tip="live.field-survey">Survey this field</button></div>` : ""}`;
     if (fieldEmpty._h === html) return;  // Live calls this at the poll rate: the same note is not rebuilt

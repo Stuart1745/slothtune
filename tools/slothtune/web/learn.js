@@ -957,7 +957,7 @@ const Learn = (() => {
         "<b>Keep the robot still at power-on.</b> The navX calibrates its gyro as it starts: about 1 s on a navX2, about 15 s on an older navX. Its orange CAL light blinks while it does. Moved the whole time, the calibration times out and the heading may not be as accurate.",
         "Then, after about 2 s with no motion, it takes the way it faces as its starting heading, so the heading reads 0. Moving keeps that from happening, too.",
         "Later, whenever it sits still for several seconds, it re-calibrates its gyro on its own, because gyros change with temperature. It does not reset the heading when it does.",
-        "Every gyro drifts. Kauai Labs gives a navX2 about 0.5° a minute while moving and about 0.2° an hour standing still. Check yours: Calibrate tab, 4. Gyro.",
+        "Every gyro drifts. Kauai Labs gives a navX2 about 0.5° a minute while moving and about 0.2° an hour standing still. Check yours: Calibrate: Gyro.",
         "<b>It goes away in 2027.</b> SystemCore has no MXP port and no SPI, so the navX can't sit where it does now. The team's 2027 gyro is the Redux Canandgyro, on CAN. The newer YAGSL (2026.8 and later) doesn't build an SPI navX either."],
       links: ["navxcal", "navx_install", "navx_specs", "navx_omni", "sc_removed", "yagsl_gyros", "reduxgyro"] },
     systemcore_2027: { title: "Moving to SystemCore in 2027", short: "SystemCore replaces the roboRIO in 2027: no MXP port or SPI (so the navX goes), several CAN buses, inputs with pull-downs and a 3.3 V power pin, and an IMU of its own.",
@@ -1319,7 +1319,7 @@ const Learn = (() => {
         <span class="row">${wideBtn()}<button class="btn small" data-lclose="1" aria-label="Close lessons">✕</button></span></div>
       <p class="small muted">From the hardware up: motors, sensors and wiring first, then the network, driving and testing safely, calibrating, and then control - feedforward before feedback, as WPILib teaches it. Every underlined word in the tool opens one of these.</p>
       ${UNITS.map(u => `<div class="learn-unit ${u.locked && !secondOrderReady() ? "locked" : ""}"><h3>${esc(u.title)}</h3>
-        ${u.locked && !secondOrderReady() ? `<p class="small muted">Unlocks once steering and drive pass their first-order targets in the Guide. You can still read ahead.</p>` : ""}
+        ${u.locked && !secondOrderReady() ? `<p class="small muted">Unlocks once steering and drive pass their first-order goals in the Guide. You can still read ahead.</p>` : ""}
         <div class="learn-list">${u.lessons.map(k => `<button class="btn small" data-lesson="${k}">${esc(L[k].title)}</button>`).join("")}</div></div>`).join("")}`;
   }
 

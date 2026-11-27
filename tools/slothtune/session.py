@@ -516,7 +516,7 @@ def c_maneuver(ctx):
     if res["runs"] and res["verdict"] in ("pass", "warn"):
         res["verdict"] = "person"
         res["then"] = (f"Tape the end pose, then: slothtune analyze {res['runs'][0]} --tape-forward <in> "
-                       "--tape-lateral <in> --tape-heading <deg>. Or score it in Calibrate, 10. Accuracy.")
+                       "--tape-lateral <in> --tape-heading <deg>. Or score it in Calibrate: Accuracy.")
     return res
 
 
@@ -526,7 +526,7 @@ def c_maneuver(ctx):
 def c_weight(ctx):
     p = ctx.project_obj()
     mass, src = p.mass()
-    how = ("Calibrate tab, 5: type the inspection weight (no bumpers, no battery), the average bumpers and a "
+    how = ("Calibrate: Mass and moment of inertia. Type the inspection weight (no bumpers, no battery), the average bumpers and a "
            "battery with its leads, then Save the weight.")
     if p.mass_parts():
         return _r("pass", f"{U.mass(mass, 1)} ({src})")
@@ -714,14 +714,14 @@ STEPS = (
          ["On blocks, enabled, deadman held: each motor turns briefly."], "Each motor's PDH channel found.", c_pdh, env="BLOCKS", optional=True),
 
     Step("steer-blocks", "tuning", "Steering, on blocks", "On blocks, deadman held", ["On blocks, enabled, deadman held."],
-         "Steering steps meet their targets.", c_steer_blocks, env="BLOCKS"),
+         "Steering steps meet their goals.", c_steer_blocks, env="BLOCKS"),
     Step("steer-floor", "tuning", "Steering, on the floor", "On the floor, the robot doesn't drive",
-         ["Robot on the floor, bumpers on; environment FIELD with the clear floor measured."], "Steps meet their targets on carpet.", c_steer_floor, env="FIELD"),
+         ["Robot on the floor, bumpers on; environment FIELD with the clear floor measured."], "Steps meet their goals on carpet.", c_steer_floor, env="FIELD"),
     Step("slip", "tuning", "Where the wheels slip", "On the floor, front bumper against a solid wall",
          ["Front bumper flat against a wall."], "A slip current found; a limit just under it suggested.", c_slip, env="FIELD"),
     Step("ff", "tuning", "Drive feedforward", "On the floor, about 10 ft clear", ["10 ft clear ahead."],
          "kS, kV, kA measured with a good fit.", c_ff, env="FIELD"),
-    Step("drive", "tuning", "Drive speed", "On the floor", ["Clear floor ahead."], "Speed steps meet their targets.", c_drive, env="FIELD"),
+    Step("drive", "tuning", "Drive speed", "On the floor", ["Clear floor ahead."], "Speed steps meet their goals.", c_drive, env="FIELD"),
     Step("systems", "tuning", "Mechanisms", "Depends on the mechanism", ["Systems tab, each mechanism in turn."],
          "Each mechanism's limits, homing (pivots, elevators), measuring run and steps done.", c_systems),
 
@@ -971,6 +971,8 @@ def _session(args, out):
         rec.add("start", note=f"Session for {proj.name}" + (" in the simulator" if args.sim else ""))
         out.put(session=os.path.basename(rec.path), path=rec.path, steps=[s.card() for s in STEPS])
         out.say(f"Session started: {rec.path}")
+        if args.sim:
+            out.say("Practice: doesn't count. In the simulator nothing is added to the robot's record.")
         step = next_step(rec)
         _print_card(out, step, None)
         return out.done()
@@ -980,7 +982,8 @@ def _session(args, out):
         rows = [{**s.card(), "state": st.get(s.id)} for s in STEPS]
         out.put(project=rec.data["project"], steps=rows, next=(next_step(rec, st) or Step("", "", "", "", [], "")).id or None)
         if rec.sim:
-            out.say("A simulator session: these are its own results; none count for the robot.")
+            # Decision 158: the words every progress view uses in the simulator.
+            out.say("Practice: doesn't count. A simulator session: these are its own results, not the robot's record.")
         for key, title in PHASES:
             out.say(f"\n{title}")
             for s in [s for s in STEPS if s.phase == key]:

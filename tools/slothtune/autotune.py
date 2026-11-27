@@ -12,7 +12,7 @@ holds it for the whole tune. Letting go stops that round and pauses the tuner; i
 the same round when the person presses Continue. It stops for good on ABORT, a refused or failed
 run, Stop, or when every pod is finished. Each pod finishes on its own when:
 
-* it meets every target (score 100, or the advice is to save);
+* it meets every goal (score 100, or the advice is to save);
 * the advice isn't a change to its own gains (a limit, a configuration fix, a test other than the
   drive feedforward): a person's call, said in its reason. A setting every pod shares (a ramp
   rate, the velocity filter) is changed only when every pod still tuning asks for the same change,
@@ -185,7 +185,7 @@ class AutoTune(_Loop):
             if self.round >= self.max_rounds:
                 for p in self.pods:
                     if p.status == "tuning":
-                        p.status, p.reason = "stopped", f"{self.max_rounds} rounds without meeting every target."
+                        p.status, p.reason = "stopped", f"{self.max_rounds} rounds without meeting every goal."
                 break
             gains = self.runner.gains()
             want_ff = [p for p in self.pods if p.status == "tuning" and p.want_ff]
@@ -213,7 +213,7 @@ class AutoTune(_Loop):
             done = sum(p.status == "done" for p in self.pods)
             self.state = "stopped" if self._stop else "finished"
             self.message = self.message if self._stop else (
-                f"Finished: {done} of {len(self.pods)} pods meet every target. Each pod is back on its best "
+                f"Finished: {done} of {len(self.pods)} pods meet every goal. Each pod is back on its best "
                 "gains; Save gains writes them to the robot's files.")
 
     def _judge(self, p, doc, gains):
@@ -236,7 +236,7 @@ class AutoTune(_Loop):
         elif cost is not None:
             p.stalls += 1
         if (rep.get("score") or 0) >= 100 or (nxt and nxt["action"]["type"] == "save") or rep.get("limited"):
-            p.status, p.reason = "done", "Meets every target."
+            p.status, p.reason = "done", "Meets every goal."
             return None
         if p.stalls >= STALL:
             p.status, p.reason = "stopped", f"{STALL} rounds without beating its best: it goes back to round {p.best['round']}'s gains."
@@ -426,7 +426,7 @@ class SystemTune(_Loop):
     (``WORSE`` times its cost) is backed out at once, and that change, that way, isn't tried again:
     the next one the best round's report offered is. (A code that holds a position in the SPARK's
     own loop gives it no speed, so a kV there only pushes it off: the physics are right, the code
-    can't use them.) It finishes when it meets every target; it stops for a person when nothing it
+    can't use them.) It finishes when it meets every goal; it stops for a person when nothing it
     may try is left, the advice isn't a gain change, two rounds don't beat its best, or after
     ``max_rounds``. ``runner`` is a :class:`RobotSystemRunner` or a :class:`PracticeSystemRunner`."""
 
@@ -472,7 +472,7 @@ class SystemTune(_Loop):
     def run(self):
         while not self._stop:
             if self.round >= self.max_rounds:
-                self._finish("stopped", f"{self.max_rounds} rounds without meeting every target.")
+                self._finish("stopped", f"{self.max_rounds} rounds without meeting every goal.")
                 break
             gains = self.runner.gains()
             doc = self._test("system_step", f"{self.name}'s step test")
@@ -504,7 +504,7 @@ class SystemTune(_Loop):
                 self.stalls += 1
             if not worse and options and options[0]["action"]["type"] == "save":
                 entry["advice"] = options[0]["title"]
-                self._finish("done", "Meets every target.")
+                self._finish("done", "Meets every goal.")
                 break
             if self.stalls >= STALL:
                 self._finish("stopped", f"{STALL} rounds without beating its best: it goes back to round {self.best['round']}'s gains.")
@@ -556,7 +556,7 @@ class ModelTune(_Loop):
     4. Trim the one setting the model leaves open, how hard the loop pushes (``aggressiveness``,
        half to double): a check that overshoots or rings more than the model said goes softer,
        one that is clean goes harder, then one between the two best. At most ``max_checks``.
-    5. End on the best check's gains. A first check that meets every target ends it at once; a
+    5. End on the best check's gains. A first check that meets every goal ends it at once; a
        best that doesn't beat the baseline, or still rings, puts back what it started on.
 
     Nothing is written to a file: Save writes the gains to slothtune.json as usual."""
@@ -715,7 +715,7 @@ class ModelTune(_Loop):
                         self._finish("stopped", "Needs a person: " + (entry["summary"] or "the check run can't be judged."))
                         break
                     if entry["meets"] and len(self.checks) == 1:
-                        self._finish("done", "The model's gains meet every target on the first check.")
+                        self._finish("done", "The model's gains meet every goal on the first check.")
                         break
                     agg = self._next_trim()
                 base = self.baseline or {}

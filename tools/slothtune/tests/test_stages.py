@@ -144,7 +144,8 @@ class OneStepList(unittest.TestCase):
         self.assertIn("${sc.done} of ${sc.of} steps done", howto)
         # Decision 149: the rail never counts its own jobs, and in the simulator nothing counts.
         self.assertNotIn("${p.done} of ${p.of} done", howto)
-        self.assertIn("Practice: results won't count", howto)
+        # Decision 158: in the simulator the rail says it as every progress view does.
+        self.assertIn("const countLine = practice ? App.practiceTag() : stageCount;", howto)
         # Day counts only from stages.day.
         self.assertIn("${s.done} of ${s.of}", day)
         # The Guide names the project the top menu shows, not two robots by name.

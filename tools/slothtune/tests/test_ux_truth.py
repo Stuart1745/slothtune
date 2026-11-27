@@ -73,13 +73,14 @@ class ConnectIsDaysSixSteps(unittest.TestCase):
 
     def test_the_guide_never_says_connect_is_done_from_a_live_link(self):
         g = read("guide.js")
-        line = next(x for x in g.splitlines() if "swerveLint().some(f => f.level === \"error\")" in x and "status:" in x)
-        self.assertIn('"connected"', line)
-        self.assertNotIn('"done"', line, "only Day's record says the stage is done")
-        self.assertIn('connected: "Connected now"', g)
+        # Decision 158: done only from Day's record; a live link is said as live state in the body, and
+        # the Guide opens where Day's Next is (it used to skip "connected" and open on Sensor health).
+        self.assertIn('return c && c.of > 0 && c.done >= c.of ? "done" : "todo";', g)
+        self.assertNotIn('connected: "Connected now"', g)
+        self.assertIn("<b>Live now:</b> connected to", g)
         # Decision 154: the stage's name is Day's (Get connected), not written into the Guide.
         self.assertIn("Day counts this stage: <b>${esc(c.short)}, ${c.done} of ${c.of} steps done</b>", g)
-        self.assertIn('const todo = s => !["done", "locked", "optional", "connected"].includes(s.status());', g)
+        self.assertIn('const todo = s => !["done", "locked", "optional"].includes(s.status());', g)
 
 
 class APersonsAbortIsAStop(unittest.TestCase):
