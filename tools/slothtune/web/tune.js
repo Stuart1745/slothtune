@@ -166,6 +166,9 @@ const Tune = (() => {
       <div class="tune-col tune-right">
         <div class="panel at-panel" id="autotune" hidden></div>
         <div id="next-step" class="next-step" hidden></div>
+        <!-- While a test runs, the last run's verdict and advice step aside: beside the live trace they
+             read as this run's (decision 157 follow-up). -->
+        <p id="live-side" class="small muted" hidden>This run's goals and advice appear here when it ends.</p>
         <!-- The advice, the prediction and the story take turns in one pane. -->
         <div class="panel panes" id="panes" hidden>
           <div class="seg" id="paneseg" role="radiogroup" aria-label="Show">
@@ -195,7 +198,9 @@ const Tune = (() => {
   function paintPanes() {
     const box = $("#panes", root), ids = ["report", "whatif", "story-panel"];
     const has = Object.fromEntries(ids.map(id => [id, !$("#" + id, root).hidden]));
-    box.hidden = !ids.some(id => has[id]);
+    // A live run: the last run's advice steps aside. Written only on change: this runs from a watcher on
+    // [hidden], and writing the same value again is a change it sees, so it would call itself forever.
+    setHidden(box, liveOn || !ids.some(id => has[id]));
     if (!has[pane]) pane = ids.find(id => has[id]) || "report";
     ids.forEach(id => $("#" + id, root).classList.toggle("sel", id === pane));
     $$("#paneseg button", root).forEach(b => {
@@ -761,7 +766,8 @@ const Tune = (() => {
     // offer is a quiet button that says it is practice (decision 158). Real robots are unchanged.
     const simRun = current.env === "SIM" && !current.practice;
     card.innerHTML = `<p><b>${esc(rep.summary || "")}</b></p>
-      ${T.length ? `<p class="small">${T.filter(t => t.met).length} of ${T.length} goals met${rep.score != null ? ` · score ${rep.score}` : ""}.</p>` : ""}
+      ${T.length && !/goals met/.test(rep.summary || "") ? `<p class="small">${T.filter(t => t.met).length} of ${T.length} goals met${rep.score != null ? ` · score ${rep.score}` : ""}.</p>`
+        : rep.score != null ? `<p class="small">Score ${rep.score}.</p>` : ""}
       ${next && next.action.type !== "stop" ? `<div class="row"><button class="btn${simRun ? "" : " primary"}" data-i="${nextIdx}" data-tip="tune.next" data-quiet ${target !== "practice" && next.action.type === "gains" ? "data-needs-library" : ""}>${simRun ? "Try it (practice only)" : "Try this"}</button>
         <span><b>${esc(next.title)}</b> <span class="small muted">${esc(describeAction(next.action))}${where}</span></span></div>` : ""}
       ${byYou ? `<div class="row"><button class="btn ${target !== "practice" ? "moves" : "primary"}" id="run-again" data-tip="tune.again" data-test-lock>${target !== "practice" ? esc(runWords().replace("Run:", "Run again:")) : "Run again"}</button></div>` : ""}
@@ -792,7 +798,13 @@ const Tune = (() => {
   // comes in. The run's own result replaces it when it ends; a run that ends with nothing (ABORT,
   // refused) puts back what was there.
   let liveOn = false, liveDrawn = -1, titleWas = "";
+  let sideWas = null;   // the last result's next step, put back if no new result comes
   function liveViews(on) {
+    const next = $("#next-step", root);
+    if (on && sideWas === null) { sideWas = next.hidden; next.hidden = true; }
+    else if (!on && sideWas !== null) { next.hidden = sideWas; sideWas = null; }
+    paintPanes();   // it hides the panes while liveOn
+    $("#live-side", root).hidden = !on;
     $("#live-run", root).hidden = !on;
     $("#empty-run", root).hidden = on || !!current;
     $("#run-view", root).hidden = on || !current;

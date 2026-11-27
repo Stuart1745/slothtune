@@ -125,7 +125,8 @@ class TuneOpensOnTheLatestRun(unittest.TestCase):
         t = read("tune.js")
         self.assertIn("if ((!current || current.test !== test) && list.length) openLatest(list, test);", t)
         self.assertIn("const mine = list.find(x => (target === \"practice\") === !!x.practice) || list[0];", t)
-        self.assertIn('App.on("tab", t => { if (t === "tune") { sync(); redraw(); loadHistory(); } });', t)
+        # Merged with decision 157's live view, which repaints on the same event.
+        self.assertIn('App.on("tab", t => { if (t === "tune") { sync(); redraw(); paintLive(App.live); loadHistory(); } });', t)
 
     def test_a_simulators_gain_change_is_practice(self):
         t = read("tune.js")

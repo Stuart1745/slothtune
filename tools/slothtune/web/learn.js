@@ -1305,7 +1305,7 @@ const Learn = (() => {
     const unit = UNITS.find(u => u.lessons.includes(key));
     const idx = unit ? unit.lessons.indexOf(key) : -1;
     const next = unit && unit.lessons[idx + 1];
-    return `<div class="row" style="justify-content:space-between">
+    return `<div class="row spread">
         <button class="btn small" data-lindex="1">← All lessons</button>
         <span class="row">${wideBtn()}<button class="btn small" data-lclose="1" aria-label="Close lessons">✕</button></span></div>
       ${unit ? `<div class="muted small">${esc(unit.title)}</div>` : ""}
@@ -1324,7 +1324,7 @@ const Learn = (() => {
   }
 
   function indexHtml() {
-    return `<div class="row" style="justify-content:space-between"><h2>Lessons</h2>
+    return `<div class="row spread"><h2>Lessons</h2>
         <span class="row">${wideBtn()}<button class="btn small" data-lclose="1" aria-label="Close lessons">✕</button></span></div>
       <p class="small muted">From the hardware up: motors, sensors and wiring first, then the network, driving and testing safely, calibrating, and then control - feedforward before feedback, as WPILib teaches it. Every underlined word in the tool opens one of these.</p>
       ${UNITS.map(u => `<div class="learn-unit ${u.locked && !secondOrderReady() ? "locked" : ""}"><h3>${esc(u.title)}</h3>
