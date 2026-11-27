@@ -1144,6 +1144,9 @@ const Learn = (() => {
   const busy = () => typeof App !== "undefined" && !!App.busy;
   function showFor(el) {
     cancelShow();
+    // Explain on (decision 156): the line at the foot already says what a control does, so its card
+    // would say it twice. A lesson term (no tip of its own) keeps its card: that is where its lesson is.
+    if (explainOn && tipOf(el)) return;
     if (busy() && !el.hasAttribute("data-test-locked")) return;
     const t = tipOf(el), key = el.dataset.learn;
     if (!t && !L[key] && !busy()) return;
@@ -1233,8 +1236,14 @@ const Learn = (() => {
     const r = tip.getBoundingClientRect();
     return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
   };
+  // Decision 156: a card opens for a pointer that moved onto a control, never for a control that
+  // moved under a resting pointer. Connect reflows the header and the browser then reports a
+  // mouseover at the very spot of the last mousemove: the Robot mode card popped over the stage bar.
+  let lastX = null, lastY = null;
+  document.addEventListener("mousemove", e => { lastX = e.clientX; lastY = e.clientY; }, true);
   document.addEventListener("mouseover", e => {
     if (!touch() && inCard(e.clientX, e.clientY)) { clearTimeout(hideTimer); return; }
+    if (!touch() && e.clientX === lastX && e.clientY === lastY) { cancelShow(); return; }
     const el = e.target.closest && e.target.closest(TIP_SEL);
     if (el) {
       if (el === anchor) clearTimeout(hideTimer);
@@ -1333,11 +1342,45 @@ const Learn = (() => {
     img.src = img.getAttribute("src").replace(/[?].*$/, "") + "?r=" + Date.now();
   });
 
+  // Decision 156 (WCAG 2.4.11): nothing that takes focus sits hidden under the drawer. At the side,
+  // on a laptop, the screen gives up the drawer's width (body.learn-side in style.css) and keeps
+  // working beside it: read a lesson while you tune. Expanded, it covers the screen, so the screen
+  // behind it is inert; the header and the stage bar above it stay live (ABORT, Hold to run). On a
+  // phone it is the whole screen, so it is a dialog like #modal: all else inert but the pinned ABORT,
+  // Tab stays inside, Esc closes it and focus goes back to what opened it.
+  const PHONE = window.matchMedia ? matchMedia("(max-width: 600px)") : { matches: false };
+  const STAYS_LIVE = ["abort-pin", "modal", "toast", "learn-tip", "explain-line"];
+  function drawerMode() {
+    const shown = !drawer.hidden, phone = shown && PHONE.matches;
+    const wide = shown && !phone && drawer.classList.contains("wide");
+    document.body.classList.toggle("learn-side", shown && !phone && !wide);
+    if (phone) { drawer.setAttribute("role", "dialog"); drawer.setAttribute("aria-modal", "true"); }
+    else { drawer.removeAttribute("role"); drawer.removeAttribute("aria-modal"); }
+    const behind = phone ? [...document.body.children].filter(el => el !== drawer && el.tagName !== "SCRIPT" && !STAYS_LIVE.includes(el.id))
+      : wide ? [document.querySelector("main")] : [];
+    document.querySelectorAll("[data-drawer-inert]").forEach(el => {
+      if (!behind.includes(el)) { el.inert = false; delete el.dataset.drawerInert; }
+    });
+    behind.forEach(el => { if (el && !el.inert) { el.inert = true; el.dataset.drawerInert = "1"; } });
+  }
+  if (PHONE.addEventListener) PHONE.addEventListener("change", drawerMode);
+  // A dialog keeps Tab inside it: from the last control to the first, and back (as app.js does #modal).
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Tab" || drawer.getAttribute("aria-modal") !== "true" || drawer.hidden) return;
+    const all = [...drawer.querySelectorAll("button, [href], input, select, textarea, summary, [tabindex]:not([tabindex='-1'])")]
+      .filter(el => !el.disabled && el.getClientRects().length);
+    if (!all.length) return;
+    const first = all[0], last = all[all.length - 1], at = document.activeElement;
+    if (e.shiftKey && (at === first || !drawer.contains(at))) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (at === last || !drawer.contains(at))) { e.preventDefault(); first.focus(); }
+  });
+
   let opener = null;
   function open(key) {
     if (drawer.hidden) opener = document.activeElement;
     drawer.innerHTML = key && L[key] ? lessonHtml(key) : indexHtml();
     drawer.hidden = false;
+    drawerMode();
     drawer.scrollTop = 0;
     const first = drawer.querySelector("h2");
     if (first) { first.tabIndex = -1; first.focus(); }
@@ -1345,6 +1388,7 @@ const Learn = (() => {
   function closeDrawer() {
     if (drawer.hidden) return;
     drawer.hidden = true;
+    drawerMode();
     // Back to what opened it. Lessons in the Help menu is hidden once the menu closes, so its focus()
     // does nothing and focus fell to the page: then Help itself takes it.
     if (opener && document.contains(opener)) opener.focus();
@@ -1360,6 +1404,7 @@ const Learn = (() => {
     else if (e.target.closest("[data-lwide]")) {
       const on = !drawer.classList.contains("wide");
       drawer.classList.toggle("wide", on);
+      drawerMode();
       try { localStorage.setItem("slothtune.learn.wide", on ? "on" : "off"); } catch (err) { /* storage blocked */ }
       $$("[data-lwide]", drawer).forEach(b => { b.textContent = on ? "Shrink" : "Expand"; b.setAttribute("aria-pressed", String(on)); });
     }
@@ -1417,6 +1462,8 @@ const Learn = (() => {
   }
   function explainFor(el) {
     const t = tipOf(el), key = el.dataset.learn;
+    // A lesson term opens its card instead (showFor): the line goes back to saying how it works.
+    if (!t && !el.hasAttribute("data-test-locked")) { if (xline._html !== IDLE) { xline._html = IDLE; xline.innerHTML = IDLE; } return; }
     const what = el.hasAttribute("data-test-locked") ? el.dataset.tipNow : t ? t[0] : L[key] ? L[key].short : "";
     if (!what) return;
     const name = nameOf(el) || (L[key] && L[key].title) || "";
