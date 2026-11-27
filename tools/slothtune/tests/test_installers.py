@@ -405,7 +405,7 @@ class ThePage(unittest.TestCase):
         with open(os.path.join(web, "index.html"), encoding="utf-8") as fh:
             page = fh.read()
         self.assertIn('id="installers"', page)
-        self.assertIn('<script src="installers.js"></script>', page)
+        self.assertIn('<script src="installers.js" defer></script>', page)
         self.assertIn("/api/installers", server.GET)
         for p in ("check", "make", "stop", "show"):
             self.assertIn("/api/installers/" + p, server.POST)

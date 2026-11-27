@@ -180,7 +180,7 @@ const Trouble = (() => {
   function paintList() {
     const on = k => `data-home="${k}" class="${homeView === k ? "on" : ""}" aria-pressed="${homeView === k}"`;
     root.innerHTML = `<div class="stack${LIST_VIEWS.includes(homeView) ? " ts-home" : ""}">
-      <div class="panel"><div class="row" style="justify-content:space-between">
+      <div class="panel"><div class="row spread">
           <h2 data-tip="trouble.list">${{ symptoms: "What is the robot doing?", all: "Every problem, grouped", msgs: "What the robot keeps reporting", lights: "What does its status light mean?" }[homeView]}</h2>
           <div class="row"><button class="btn" id="tr-net" data-tip="net.check">Check the networks</button>
           <div class="seg" role="group" aria-label="Show">
@@ -190,7 +190,7 @@ const Trouble = (() => {
             <button ${on("lights")} data-tip="trouble.lights">Status lights</button></div></div></div>
         ${LIST_VIEWS.includes(homeView) ? `<p class="hint wide">Pick the closest. Then answer one yes/no question at a time: <b>yes means that part is fine</b>, and the first <b>no</b> is usually the cause. The questions go cheapest and most likely first; nothing needs the robot moving until the motionless checks pass.</p>`
           : homeView === "lights" ? `<p class="hint wide">Pick the device, then find its light's color and pattern. Each row says what it means and what to do; with the robot connected, the rows it should be showing now are marked.</p>`
-          : `<div class="row" style="justify-content:space-between"><p class="small muted" id="tr-msgs-src"></p>
+          : `<div class="row spread"><p class="small muted" id="tr-msgs-src"></p>
               <button class="btn small" id="tr-msgs-clear" data-tip="trouble.msgs-clear" data-quiet>Clear the counts</button></div>`}</div>
       ${homeView === "symptoms" ? `<div class="ts-home-body">${entryHtml() || symptomsHtml()}</div>`
         : homeView === "all" ? `<div class="ts-home-body">${symptomsHtml()}</div>`
@@ -401,12 +401,12 @@ const Trouble = (() => {
     const fig = robotAt >= 0 ? `<section class="panel ts-fig tr-where" id="tr-robot"><h3 data-tip="trouble.robot">On the robot</h3>
           <div class="live-result" data-r="result"></div><div class="row" data-r="ctl"></div>
           <svg class="robot-svg" viewBox="-200 -200 400 400" role="img" aria-label="Swerve modules seen from above"></svg></section>`
-      : artAt >= 0 ? `<section class="panel ts-fig tr-where"><div class="row" style="justify-content:space-between"><h3>What to look for</h3>
+      : artAt >= 0 ? `<section class="panel ts-fig tr-where"><div class="row spread"><h3>What to look for</h3>
             <button class="btn small" data-art-replay data-tip="trouble.art-replay">Replay</button></div>
             <figure class="ts-art-slot" data-art="${artAt}"></figure></section>`
       : mapAt >= 0 ? `<section class="panel ts-fig tr-where"><h3>Where to look</h3><div class="frc-slot" data-diagram="${mapAt}"></div></section>` : "";
     root.innerHTML = `<div class="ts-wrap">
-      <div class="panel ts-head"><div class="row" style="justify-content:space-between"><h2>${esc(c.title)}</h2>
+      <div class="panel ts-head"><div class="row spread"><h2>${esc(c.title)}</h2>
         <button class="btn" id="tr-back" data-tip="trouble.back" data-quiet>All symptoms</button></div><p class="hint wide">${esc(c.looks_like)}
         Yes means that part is fine; the first No is usually the cause.</p>
         ${c.note ? `<div class="callout info">${Learn.link(c.note, 2)}</div>` : ""}</div>

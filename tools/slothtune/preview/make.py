@@ -336,7 +336,8 @@ def build(rec_dir=REC, site=SITE, web=WEB):
     # The stage bar, as the tool's server writes it.
     from slothtune import stages
     html = html.replace("<!--STAGES-->", stages.nav_html(), 1)
-    scripts = re.findall(r'<script src="([^"]+)"></script>', html)
+    tags = re.findall(r'<script src="[^"]+"(?: defer)?></script>', html)
+    scripts = [re.search(r'src="([^"]+)"', t).group(1) for t in tags]
     for f in scripts:
         shutil.copy(os.path.join(web, f), os.path.join(site, f))
     shutil.copytree(os.path.join(web, "img"), os.path.join(site, "img"), dirs_exist_ok=True)
@@ -360,9 +361,11 @@ def build(rec_dir=REC, site=SITE, web=WEB):
 
     # The page: the tool's own body, the mock ahead of its scripts, the ribbon and dashboard ahead of it.
     body = html[html.index("<body>") + len("<body>"):html.index("</body>")].strip()
-    first, last = scripts[0], scripts[-1]
-    body = body.replace(f'<script src="{first}"></script>', f'<script src="mock.js"></script>\n<script src="{first}"></script>', 1)
-    body = body.replace(f'<script src="{last}"></script>', f'<script src="{last}"></script>\n<script src="preview.js"></script>', 1)
+    # The page's scripts defer: the mock and preview.js load the same way, so they keep their places.
+    first, last = tags[0], tags[-1]
+    mode = " defer" if " defer" in first else ""
+    body = body.replace(first, f'<script src="mock.js"{mode}></script>\n{first}', 1)
+    body = body.replace(last, f'{last}\n<script src="preview.js"{mode}></script>', 1)
     project = next((p["body"].get("name") for p in rec["post"] if p["path"] == "/api/project"), "the robot")
     # One line, so the tool below it keeps its full height: the long story is behind "About".
     ribbon = f"""<div class="pv-ribbon">

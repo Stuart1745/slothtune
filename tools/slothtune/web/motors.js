@@ -89,7 +89,7 @@
       </div>
     </div>
     <div class="panel" id="motor-inventory">
-      <div class="row" style="justify-content:space-between">
+      <div class="row spread">
         <h2 data-tip="motors.inventory">Motors and controllers</h2>
         <div id="inv-art" class="frc-slot inv-art"></div>
         <button class="btn" id="inv-refresh" data-tip="motors.refresh">Check again</button>

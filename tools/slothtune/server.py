@@ -18,6 +18,7 @@ Two safety details:
 
 from __future__ import annotations
 
+import gzip
 import hmac
 import json
 import math
@@ -2570,18 +2571,51 @@ POST["/api/diagnostics/log"] = api_diagnostics_log
 
 
 IMG_CACHE = "private, max-age=3600"
+# Text files go out gzipped when the browser asks (all of them do): 1.2 MB of scripts and the 2 MB
+# Wiring drawing are mostly words and coordinates, a fifth of that or less once squeezed. Each file
+# is squeezed once per change, keyed by its path, size and time (the page itself every time: it
+# carries this run's token and stage bar).
+GZIP_TYPES = (".js", ".css", ".svg", ".html", ".json")
+_GZ = {}
+
+
+def accepts_gzip(header):
+    """True when an Accept-Encoding header allows gzip (named, and not with q=0)."""
+    for part in header.lower().split(","):
+        name, _, params = part.partition(";")
+        if name.strip() in ("gzip", "*"):
+            q = params.strip()
+            try:
+                return not q.startswith("q=") or float(q[2:]) > 0
+            except ValueError:
+                return True
+    return False
+
+
+def gzipped(full, data, key=True):
+    """data squeezed, remembered per (path, size, mtime) unless key is False."""
+    if not key:
+        return gzip.compress(data, 6, mtime=0)
+    st = os.stat(full)
+    k = (full, st.st_size, st.st_mtime_ns)
+    hit = _GZ.get(full)
+    if hit is None or hit[0] != k:
+        hit = _GZ[full] = (k, gzip.compress(data, 6, mtime=0))
+    return hit[1]
 
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *a):  # keep the console readable
         pass
 
-    def _send(self, code, body, ctype="application/json", cache="no-store"):
+    def _send(self, code, body, ctype="application/json", cache="no-store", headers=()):
         data = body if isinstance(body, bytes) else json.dumps(clean(body)).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", cache)
+        for k, v in headers:
+            self.send_header(k, v)
         self.end_headers()
         self.wfile.write(data)
 
@@ -2626,7 +2660,14 @@ class Handler(BaseHTTPRequestHandler):
                 data = data.replace(b"</head>", f'<meta name="slothtune-token" content="{TOKEN}">\n</head>'.encode(), 1)
             # Pictures may be kept for an hour: the Wiring drawing is 2 MB and a view showed it twice,
             # each one fetched again. The page, its scripts and every answer stay no-store.
-            return self._send(200, data, ctype, IMG_CACHE if rel.startswith("img/") else "no-store")
+            cache = IMG_CACHE if rel.startswith("img/") else "no-store"
+            if full.lower().endswith(GZIP_TYPES):
+                headers = [("Vary", "Accept-Encoding")]
+                if accepts_gzip(self.headers.get("Accept-Encoding", "")):
+                    data = gzipped(full, data, key=rel != "index.html")
+                    headers.append(("Content-Encoding", "gzip"))
+                return self._send(200, data, ctype, cache, headers)
+            return self._send(200, data, ctype, cache)
         except Exception as e:  # noqa: BLE001
             traceback.print_exc()
             return self._send(500, {"ok": False, "error": str(e)})

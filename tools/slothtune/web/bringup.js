@@ -29,7 +29,7 @@ const Bringup = (() => {
     ${HowTo.slot("bringup")}
     <div class="job-area">
       <div class="panel" id="br-design">
-        <div class="row" style="justify-content:space-between"><h2 data-tip="br.design">The design file</h2>
+        <div class="row spread"><h2 data-tip="br.design">The design file</h2>
           <div class="row"><label class="row small" data-tip="br.controller">Controller <select id="br-ctl">
             <option value="roborio2">roboRIO 2</option><option value="roborio">roboRIO 1</option><option value="systemcore">SystemCore</option></select></label>
             <button class="btn" id="br-draft" data-tip="br.draft">Draft from the code…</button>
@@ -378,7 +378,7 @@ const Bringup = (() => {
     box.innerHTML = Object.entries(S).map(([k, ms]) => {
       const free = ms.filter(m => !m.follows), first = free[0] || ms[0], mk = marks["bu_shaft:" + k];
       const a = last["s1:" + k], b = last["s2:" + k];
-      return `<div class="br-shaft"><div class="row" style="justify-content:space-between"><h3>${esc(k)}</h3>
+      return `<div class="br-shaft"><div class="row spread"><h3>${esc(k)}</h3>
           ${mk ? `<span class="chip ${mk.result === "pass" ? "good" : "bad"}">${mk.result === "pass" ? "turn together" : "needs a fix"}</span>` : ""}</div>
         <p class="small">${ms.map(m => `${esc(m.name)}${m.follows ? ` (follows ${esc(m.follows.leader)}${m.follows.inverted ? ", opposite" : ""})` : ""} ×${esc(m.gearRatio ?? "?")}`).join(" · ")}</p>
         <div class="row"><button class="btn moves" data-one="${esc(k)}" data-tip="br.one" data-needs-library ${can ? "" : "disabled"}>1. ${esc(first.name)} alone: turns the shaft</button>

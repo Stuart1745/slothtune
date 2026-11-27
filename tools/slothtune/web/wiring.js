@@ -22,7 +22,7 @@ const Wiring = (() => {
       ${HowTo.slot("wiring")}
       <div class="job-area">
       <div class="panel">
-        <div class="row" style="justify-content:space-between">
+        <div class="row spread">
           <h2 data-tip="wiring.title">Wiring</h2>
           <div class="row">
             <label class="small" data-tip="wiring.demo">See a practice fault
@@ -84,7 +84,7 @@ const Wiring = (() => {
         <details class="small" ${matchMedia("(max-width: 600px)").matches ? "open" : ""}><summary data-tip="wiring.pdh-table">The ports as a table</summary><div id="w-pdh" class="pdh-grid"></div></details>
       </div>
       <div class="panel" id="w-find">
-        <div class="row" style="justify-content:space-between">
+        <div class="row spread">
           <h3 data-tip="wiring.find">Find the PDH ports</h3>
           <div class="row">
             <button class="btn moves" id="wf-pulse" data-needs-library data-tip="wiring.pulse">Swerve motors: pulse on blocks</button>
@@ -116,7 +116,7 @@ const Wiring = (() => {
         <div id="wc-out" class="small" aria-live="polite"></div>
       </div>
       <div class="panel" id="w-wiggle">
-        <div class="row" style="justify-content:space-between">
+        <div class="row spread">
           <h3 data-tip="wiring.wiggle"><span class="term" tabindex="0" data-learn="wiggle_test">Wiggle test</span></h3>
           <div class="row">
             <button class="btn" id="ww-start" data-tip="wiring.wiggle-start">Start on the robot</button>

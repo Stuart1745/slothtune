@@ -58,7 +58,8 @@ class WiringDrawsTheArtOnce(unittest.TestCase):
     JS = read("frcmap.js")
 
     def test_the_drawing_is_an_image_not_an_inlined_copy(self):
-        self.assertIn('<image href="${artUrl || SRC}" x="0" y="0" width="2592" height="1728"', self.JS)
+        # Decision 156: the picture takes the one fetched copy (artUrl), never the file itself.
+        self.assertIn('<image ${artUrl ? `href="${artUrl}" ` : ""}x="0" y="0" width="2592" height="1728"', self.JS)
         self.assertNotIn("src.replace(", self.JS, "no per-view copy with renamed ids")
 
     def test_only_the_can_wires_are_copied_out(self):
@@ -81,9 +82,10 @@ class TheDrawingIsFetchedOnce(unittest.TestCase):
     JS = read("frcmap.js")
 
     def test_the_wires_fetch_keeps_the_file_for_the_picture(self):
-        load = self.JS.split("function loadWires() {")[1].split("\n  }\n")[0]
-        self.assertIn("r.blob()", load)
-        self.assertIn("artUrl = URL.createObjectURL(b)", load)
+        art = self.JS.split("function loadArt() {")[1].split("\n  }\n")[0]
+        self.assertIn("r.blob()", art)
+        self.assertIn("artUrl = URL.createObjectURL(b)", art)
+        self.assertIn("wires = loadArt().then(", self.JS, "the wires read the same copy")
         self.assertIn("img.src = artUrl || SRC;", self.JS, "the PDH thumbnail reuses it too")
 
     def test_pictures_may_be_cached_and_nothing_else(self):
@@ -91,7 +93,7 @@ class TheDrawingIsFetchedOnce(unittest.TestCase):
             py = fh.read()
         self.assertIn('IMG_CACHE = "private, max-age=3600"', py)
         self.assertIn('IMG_CACHE if rel.startswith("img/") else "no-store"', py)
-        self.assertIn('def _send(self, code, body, ctype="application/json", cache="no-store"):', py)
+        self.assertIn('def _send(self, code, body, ctype="application/json", cache="no-store", headers=()):', py)
 
 
 def body(js, start, end="\n  }\n"):

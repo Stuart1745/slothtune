@@ -216,9 +216,9 @@ const Systems = (() => {
           <button class="btn small" id="sys-limits" data-tip="sys.limits-run">Set limits by hand…</button></div>` : ""}
       <h3 data-tip="sys.top">${positional(s) ? "3" : "2"}. Its top speed</h3>
       <div class="row small"><label data-tip="sys.vmax">Team's maximum <input class="in-6" id="sys-vmax" type="number" step="any" value="${shown(val("maxVelocity"), k)}"> ${esc(label)}${rate}</label>
-        <label data-tip="sys.amax">Max acceleration <input class="in-6" id="sys-amax" type="number" step="any" value="${shown(val("maxAccel"), k)}"> ${esc(label)}/s${positional(s) ? "²" : ""}</label></div>
-      <div class="row"><button class="btn small ${Object.keys(edits).length ? "primary" : ""}" id="sys-save" data-tip="sys.save">Save settings…</button></div>
-      ${Object.keys(s.gains || {}).length ? `<div class="row" style="justify-content:space-between"><h3 data-tip="sys.gains">Its gains, live (in its SPARK's units)</h3>
+        <label data-tip="sys.amax">Max acceleration <input class="in-6" id="sys-amax" type="number" step="any" value="${shown(val("maxAccel"), k)}"> ${esc(label)}/s${positional(s) ? "²" : ""}</label>
+        <button class="btn small ${Object.keys(edits).length ? "primary" : ""}" id="sys-save" data-tip="sys.save">Save settings…</button></div>
+      ${Object.keys(s.gains || {}).length ? `<div class="row spread"><h3 data-tip="sys.gains">Its gains, live (in its SPARK's units)</h3>
           <span class="row small"><span class="muted">Live only: Auto-tune's Save gains (slothtune.json) or the code keeps a value.</span>
           <button class="btn small" id="sys-apply" data-needs-library data-tip="sys.apply">Apply live</button></span></div>
         <div class="gains sys-gains">${shownGains(s).map(([k, g]) => `<label class="gain" data-tip="sys.gain.${gainTipOf(k)}">${gainLabel(k)}<input type="number" step="any" data-g="${esc(k)}" value="${n4(g.value)}">${gainHint(k)}</label>`).join("")}</div>` : ""}`;
@@ -359,7 +359,7 @@ const Systems = (() => {
     const where = ["BLOCKS", "FIELD", "SIM"].includes(env);
     box.innerHTML = `
       ${viewSeg()}
-      <div class="row" style="justify-content:space-between"><h3 data-tip="sys.test">${positional(s) ? "4" : "3"}. Test it</h3>
+      <div class="row spread"><h3 data-tip="sys.test">${positional(s) ? "4" : "3"}. Test it</h3>
         <div class="row"><div class="seg" id="sys-speed" role="group" aria-label="Test speed">${["half", "full"].map(k =>
           `<button data-speed="${k}" class="${speed === k ? "on" : ""}" aria-pressed="${speed === k}" data-tip="sys.speed-${k}">${k === "half" ? "Half speed" : "Full speed"}</button>`).join("")}</div>
         <button class="btn" id="sys-autotune" data-tip="sys.autotune" data-test-lock ${p.ok && Object.keys(s.gains || {}).length ? "" : "disabled"}>Auto-tune…</button>
