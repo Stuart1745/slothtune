@@ -94,13 +94,16 @@ class OffWhileATestRuns(unittest.TestCase):
         self.assertRegex(self.sys, r'<button[^>]*id="sys-run"[^>]*data-needs-library')
 
     def test_every_robot_write_locks_but_the_deadman(self):
-        self.assertIn('$$("[data-needs-library], [data-test-lock], [data-test-locked]")', self.app)
+        # Decision 160: and a button whose own test is under way (App.whileRunning, data-run-held).
+        self.assertIn('$$("[data-needs-library], [data-test-lock], [data-test-locked], [data-run-held]")', self.app)
         free = re.search(r'const TEST_FREE = "([^"]*)"', self.app).group(1)
         self.assertIn("#hold", free)
         for never in ("#abort", "#banner-abort", "#run", "#apply", "#sys-run"):
             self.assertNotIn(never + ",", free + ",")
         self.assertIn('b.dataset.tipNow = BUSY_WHY;', self.app, "the reason is in its tip")
-        self.assertIn('const b = App.busy && e.target.closest && e.target.closest("[data-test-locked]");', self.app)
+        # Decision 160: refused beside the control (App.refuse), whether the bar or the button's own run locked it.
+        self.assertIn('const b = e.target.closest && e.target.closest("[data-test-locked]");', self.app)
+        self.assertIn("App.refuse(b, BUSY_WHY);", self.app)
         paint = self.app[self.app.index("function paintHeader("):self.app.index("async function pollLive(")]
         self.assertIn("App.busy = running;", paint)
         self.assertIn("paintTestLock();", paint)
@@ -184,7 +187,9 @@ class MotionHasItsOwnLook(unittest.TestCase):
         self.assertIn('class="btn ${o.target !== "practice" ? "moves" : "primary"}" id="at-start"', read("autotune.js"))
         for bid in ("sat-start", "pc-go"):
             self.assertRegex(read("systems.js"), r'class="btn moves" id="%s"' % bid)
-        self.assertRegex(read("systems.js"), r'class="btn moves" id="sys-run"[^>]*>Run: moves \$\{esc\(s\.name\)\}')
+        # Decision 160: "Run again: moves Arm" once a run of it shows, as Tune's Run.
+        self.assertRegex(read("systems.js"), r'class="btn moves" id="sys-run"[^>]*>\$\{runLabel\(s\)\}')
+        self.assertIn('function runLabel(s) { return `${last ? "Run again" : "Run"}: moves ${esc(s.name)}`; }', read("systems.js"))
         self.assertIn('id="g-run"', read("guide.js"))
         self.assertIn('${runCls(step.run.test)}" id="g-run"', read("guide.js"))
         self.assertIn('class="btn moves" id="nf-sweep"', read("calibrate.js"))

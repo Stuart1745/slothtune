@@ -276,14 +276,22 @@ const Bringup = (() => {
              zero: onShaft.filter(x => !x.follows).map(x => x.name) };
   }
 
-  async function runTest(key, args) {
-    if (!App.connected()) { App.toast("Connect to the robot first."); return null; }
+  // Decision 160: the button that was pressed keeps the keyboard focus while its motor runs (locked
+  // the app's way by App.whileRunning, never disabled), the motor waits its second (App.runTest), and a
+  // refusal is said beside that button until the next action. ``then(doc)``: what redraws the result,
+  // inside the lock, so focus can follow the button to its new copy.
+  async function runTest(key, args, btn, then) {
+    if (!App.connected()) { App.refuse(btn, "Connect to the robot first."); return null; }
     if (App.env() !== "BLOCKS" && App.env() !== "SIM") { openEnvironment("BLOCKS"); return null; }
-    try {
-      const doc = await App.runTest("motor_test", "ALL", args);  // needs-library: helper runTest
-      last[key] = doc.report || {};
+    return App.whileRunning(btn, async () => {
+      let doc;
+      try {
+        doc = await App.runTest("motor_test", "ALL", args);  // needs-library: helper runTest
+        last[key] = doc.report || {};
+      } catch (e) { App.refuse(btn, e.message); return null; }
+      if (then) await then(doc);
       return doc;
-    } catch (e) { App.toast(e.message, 6000); return null; }
+    }, "#br-motors-body");
   }
 
   function verdict(rep) {
@@ -312,9 +320,7 @@ const Bringup = (() => {
       ${can ? "" : `<p class="hint">Connect to the robot, on blocks, to run them.</p>`}`;
     $$("[data-run]", box).forEach(b => b.onclick = async () => {
       const m = M[+b.dataset.run], p = partnersOf(d, m);
-      b.disabled = true;
-      await runTest("m:" + m.name, { drive: mask([m.name]), watch: mask(p.watch), zero: mask(p.zero) });  // needs-library: [data-run]
-      paintMotors(d);
+      await runTest("m:" + m.name, { drive: mask([m.name]), watch: mask(p.watch), zero: mask(p.zero) }, b, () => paintMotors(d));  // needs-library: [data-run]
     });
     const answer = (i, ok) => {
       const m = M[i], rep = last["m:" + m.name] || {};
@@ -388,19 +394,19 @@ const Bringup = (() => {
     const done = (k, ok, detail) => HowTo.mark("bringup", "bu_shaft:" + k, ok, detail).then(load);
     $$("[data-one]", box).forEach(btn => btn.onclick = async () => {
       const k = btn.dataset.one, ms = S[k], free = ms.filter(m => !m.follows), first = free[0] || ms[0];
-      const doc = await runTest("s1:" + k, { drive: mask([first.name]), zero: mask(free.slice(1).map(m => m.name)),  // needs-library: [data-one]
-                                             watch: mask(ms.filter(m => m.follows).map(m => m.name)) });
-      if (!doc) return;
-      const bad = ((doc.report || {}).findings || []).find(f => f.level === "error");
-      if (bad || free.length < 2) await done(k, !bad, bad ? bad.title : "Every motor on the shaft turned with it, the expected way.");
-      else paintShafts(d);
+      await runTest("s1:" + k, { drive: mask([first.name]), zero: mask(free.slice(1).map(m => m.name)),  // needs-library: [data-one]
+                                 watch: mask(ms.filter(m => m.follows).map(m => m.name)) }, btn, async doc => {
+        const bad = ((doc.report || {}).findings || []).find(f => f.level === "error");
+        if (bad || free.length < 2) await done(k, !bad, bad ? bad.title : "Every motor on the shaft turned with it, the expected way.");
+        else paintShafts(d);
+      });
     });
     $$("[data-all]", box).forEach(btn => btn.onclick = async () => {
       const k = btn.dataset.all, free = S[k].filter(m => !m.follows);
-      const doc = await runTest("s2:" + k, { drive: mask(free.map(m => m.name)), watch: mask(S[k].filter(m => m.follows).map(m => m.name)) });  // needs-library: [data-all]
-      if (!doc) return;
-      const bad = ((doc.report || {}).findings || []).find(f => f.level === "error");
-      await done(k, !bad && doc.outcome === "DONE", bad ? bad.title : doc.outcome !== "DONE" ? doc.message || "Stopped." : "Together they turned freely at low current.");
+      await runTest("s2:" + k, { drive: mask(free.map(m => m.name)), watch: mask(S[k].filter(m => m.follows).map(m => m.name)) }, btn, async doc => {  // needs-library: [data-all]
+        const bad = ((doc.report || {}).findings || []).find(f => f.level === "error");
+        await done(k, !bad && doc.outcome === "DONE", bad ? bad.title : doc.outcome !== "DONE" ? doc.message || "Stopped." : "Together they turned freely at low current.");
+      });
     });
   }
 

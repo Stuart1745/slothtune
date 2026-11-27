@@ -106,7 +106,7 @@ const Tune = (() => {
           <div class="tune-group" id="podgroup"><span class="tg-l" id="lbl-pod" aria-hidden="true">Which pod</span>
             <div class="seg" id="podseg" role="radiogroup" aria-label="Which pod (keys [ and ] step through them)">${Object.entries(PODS).map(([k, v]) => `<button data-pod="${k}" data-tip="tune.pod" aria-keyshortcuts="[ ]">${v}</button>`).join("")}</div></div>
           <div class="tune-group"><span class="tg-l" id="lbl-target">Run on</span>
-            <div class="seg" id="targetseg" role="radiogroup" aria-labelledby="lbl-target"><button data-t="robot" data-tip="tune.target.robot">Robot</button><button data-t="practice" data-tip="tune.target.practice">Practice pod</button></div>
+            <div class="seg" id="targetseg" role="radiogroup" aria-labelledby="lbl-target"><button data-t="robot" data-tip="tune.target.robot">Robot (not connected)</button><button data-t="practice" data-tip="tune.target.practice">Practice pod</button></div>
             <span class="row" id="surfacerow"><span class="small muted" id="lbl-surf">on</span>
               <span class="seg" id="surfseg" role="radiogroup" aria-label="Practice surface"><button data-s="floor" data-tip="tune.surface.floor">Floor</button><button data-s="blocks" data-tip="tune.surface.blocks">Blocks</button></span></span></div>
           <div class="tune-group" id="modrow"><label class="row" data-tip="tune.pattern"><span class="tg-l">Steps</span> <select id="pattern"><option value="0">Standard</option><option value="1">Small (friction)</option><option value="2">Large (flat out)</option></select></label></div>
@@ -120,12 +120,12 @@ const Tune = (() => {
           <div class="gains" id="gains" data-tip-side></div>
           <div id="podcmp" class="small" hidden></div>
           <div class="row">
-            <button class="btn" id="apply" data-tip="tune.apply" data-test-lock>Apply live</button>
+            <button class="btn" id="apply" data-tip="tune.apply" data-test-lock data-key-apply aria-keyshortcuts="Control+Shift+Enter">Apply live</button>
             <button class="btn" id="revert" data-tip="tune.revert" data-test-lock>Revert</button>
             <button class="btn" id="save" data-tip="tune.save">Save…</button>
           </div>
           <div id="needs"></div>
-          <div class="row"><button class="btn primary" id="run" aria-describedby="needs" data-tip="tune.run" data-test-lock>Run</button>
+          <div class="row"><button class="btn primary" id="run" aria-describedby="needs" data-tip="tune.run" data-test-lock data-key-run aria-keyshortcuts="Control+Enter">Run</button>
             <button class="btn" id="auto" data-tip="tune.auto" data-test-lock hidden>Auto-tune…</button></div>
         </div>
         <details class="panel" id="history-panel" open>
@@ -256,7 +256,9 @@ const Tune = (() => {
 
   function paintGains() {
     const g = liveGains();
-    $("#gainsrc", root).textContent = target === "practice" ? "the practice pod's own copy" : (App.connected() ? "running on the robot" : "connect to see the robot's");
+    // Decision 160: where these gains are running, by its live name ("running on the simulator").
+    const src = target === "practice" ? "the practice pod's own copy" : (App.connected() ? `running on ${App.onWhat()}` : "connect to see the robot's");
+    if ($("#gainsrc", root).textContent !== src) $("#gainsrc", root).textContent = src;
     const box = $("#gains", root);
     const fs = fields();
     if (!fs.length) {
@@ -354,10 +356,11 @@ const Tune = (() => {
       App.toast("Practice gains set. Run again to see the effect.");
       return true;
     }
-    if (!App.connected()) { App.toast("Connect first."); return false; }
+    if (!App.connected()) { App.refuse(null, "Connect first: the gains go to the robot or the simulator."); return false; }
     // The reason goes into the robot's match log with the change.
     const r = await App.api("/api/gains", { values: vals, reason: reason || "Tune drive train: typed by hand" });  // needs-library: helper applyEdits
-    App.toast(r.status || r.error, 6000);
+    // A refusal is said beside the button that was pressed (decision 160); a change made is news.
+    if (r.ok) App.toast(r.status || "Applied.", 6000); else if (r.code !== "READ_ONLY") App.refuse(null, r.error || r.status || "The robot refused the change.");
     if (r.gains) App.state.gains = r.gains;
     edits = {};
     paintGains();
@@ -388,27 +391,32 @@ const Tune = (() => {
     return say("");
   }
 
+  // Decision 160: Run keeps the keyboard focus while its test runs (App.whileRunning locks it the app's
+  // way), a motor waits its second first (App.startSoon: the typed gains are not sent until then), and
+  // a refusal is said beside Run until the next action, not in a dialog.
   async function run() {
-    const L = LOOPS[loop];
-    $("#run", root).disabled = true;
-    try {
-      let doc;
-      if (target === "practice") {
-        doc = await App.api("/api/practice", { loop, surface, gains: practiceGains || fromFiles() });
-        if (doc.ok === false) throw new Error(doc.error);
-      } else {
-        if (Object.keys(edits).length && !(await applyEdits())) return;  // needs-library: #run
-        const args = loop === "steer" ? { pattern } : {};
-        doc = await App.runTest(L.test, loop === "steer" ? module : "ALL", args);  // needs-library: #run
-        if (stage === "pod") doc = await podView(doc._file);
+    const L = LOOPS[loop], runB = $("#run", root);
+    await App.whileRunning(runB, async () => {
+      try {
+        let doc;
+        if (target === "practice") {
+          doc = await App.api("/api/practice", { loop, surface, gains: practiceGains || fromFiles() });
+          if (doc.ok === false) throw new Error(doc.error);
+        } else {
+          const mod = loop === "steer" ? module : "ALL", what = runWords().replace(/^Run: /, "");
+          if (!App.connected()) throw new Error("Connect to a robot (or the simulator) first.");
+          if (!(await App.startSoon(what, L.test, mod))) throw App.cancelled();
+          if (Object.keys(edits).length && !(await applyEdits())) return;  // needs-library: #run
+          const args = loop === "steer" ? { pattern } : {};
+          doc = await App.runTest(L.test, mod, args, { counted: true });  // needs-library: #run
+          if (stage === "pod") doc = await podView(doc._file);
+        }
+        show(doc);
+        loadHistory();
+      } catch (e) {
+        App.refuse(runB, e.message);
       }
-      show(doc);
-      loadHistory();
-    } catch (e) {
-      App.modal(`<h2>The test did not run</h2><p>${esc(e.message)}</p><div class="row"><button class="btn" onclick="App.closeModal()">OK</button></div>`);
-    } finally {
-      $("#run", root).disabled = false;
-    }
+    }, $("#res-title", root));
   }
 
   // A run as one pod sees it: its own channels, judged against its own gains.
@@ -770,7 +778,7 @@ const Tune = (() => {
         : rep.score != null ? `<p class="small">Score ${rep.score}.</p>` : ""}
       ${next && next.action.type !== "stop" ? `<div class="row"><button class="btn${simRun ? "" : " primary"}" data-i="${nextIdx}" data-tip="tune.next" data-quiet ${target !== "practice" && next.action.type === "gains" ? "data-needs-library" : ""}>${simRun ? "Try it (practice only)" : "Try this"}</button>
         <span><b>${esc(next.title)}</b> <span class="small muted">${esc(describeAction(next.action))}${where}</span></span></div>` : ""}
-      ${byYou ? `<div class="row"><button class="btn ${target !== "practice" ? "moves" : "primary"}" id="run-again" data-tip="tune.again" data-test-lock>${target !== "practice" ? esc(runWords().replace("Run:", "Run again:")) : "Run again"}</button></div>` : ""}
+      ${byYou ? `<p class="small">Nothing was scored or changed. <b>Run again</b>, under the gains, starts it over.</p>` : ""}
       ${whatChanged()}`;
     card.hidden = false;
     // The banner already says "practice pod", so its finding would only repeat it.
@@ -784,12 +792,7 @@ const Tune = (() => {
       ${targets ? `<div><h3>Goals</h3><div class="targets">${targets}</div></div>` : ""}
       <div>${findings}</div></div>`;
     $$("[data-i]", box).concat($$("[data-i]", card)).forEach(b => b.onclick = () => doAction(rep.findings[+b.dataset.i].action, rep.findings[+b.dataset.i].title));
-    const again = $("#run-again", card);
-    if (again) again.onclick = () => {
-      const r = $("#run", root);
-      if (r && !r.disabled) r.click();
-      else if (r) { r.focus(); App.toast("Run is waiting: the reason is under it."); }
-    };
+    sync();   // Run reads "Run again" now a result of it shows (decision 160)
   }
 
   // ---------------------------------------------------------------- a run, live (decision 157)
@@ -981,6 +984,8 @@ const Tune = (() => {
     $$("#targetseg button", root).forEach(b => {
       b.classList.toggle("on", b.dataset.t === target);
       b.disabled = b.dataset.t === "practice" && !LOOPS[loop].practice;
+      // Decision 160: the choice names what it runs on: "Simulator", "Robot 1745", "Robot (not connected)".
+      if (b.dataset.t === "robot" && b.textContent !== App.targetWord()) b.textContent = App.targetWord();
     });
     $$("#surfseg button", root).forEach(b => b.classList.toggle("on", b.dataset.s === surface));
     $("#surfacerow", root).hidden = target !== "practice";
@@ -989,7 +994,11 @@ const Tune = (() => {
     $("#run", root).disabled = why.block;
     // The auto-tuner: every pod at once, so only in the Each pod stage, for steering and drive speed.
     $("#auto", root).hidden = !(stage === "pod" && (loop === "steer" || loop === "drive"));
-    const runB = $("#run", root), runText = target === "practice" ? "Run on the practice pod" : runWords();
+    // Decision 160: one Run. With a result of this very test showing, it reads "Run again" (the
+    // result card no longer has its own), in the same place, so the button never moves.
+    const again = !!current && current.test === LOOPS[loop].test && !!current.practice === (target === "practice");
+    const runB = $("#run", root), runText = (target === "practice" ? "Run on the practice pod" : runWords())
+      .replace(/^Run/, again ? "Run again" : "Run");
     const runClass = "btn " + (target === "practice" ? "primary" : "moves");
     if (runB.textContent !== runText) runB.textContent = runText;
     if (runB.className !== runClass) runB.className = runClass;

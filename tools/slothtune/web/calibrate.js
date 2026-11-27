@@ -128,7 +128,7 @@
           `Measure the feedforward on the floor first (${HowTo.link("Guide: Drive feedforward", { guide: "ff" })}): this compares against it.`,
           "Robot on the floor, at least 3 ft clear all round. Press <b>Spin and measure</b> and hold the deadman for about 20 seconds while it spins each way, slowly, then briskly."],
           good: "a fit the tool calls plausible (it accepts 5,000 to 51,000 lb·in²; a robot like ours lands near 20,000). It saves the number for PathPlanner." })}
-        <div class="row"><button class="btn moves" id="mi-run" data-needs-library data-tip="cal.moi-run">Spin and measure</button></div>
+        <div class="row"><button class="btn moves" id="mi-run" data-needs-library data-tip="cal.moi-run" data-key-run aria-keyshortcuts="Control+Enter">Spin and measure</button></div>
         <div id="mi-out"></div>
         ${HowTo.nextLine("moi")}
       </div>
@@ -238,7 +238,7 @@
             <span class="small muted" id="nf-light-msg"></span></div>
           <div id="nf-light-out"></div></div>
         <div class="nf-part"><h3 data-tip="cal.nf-tags">2. Tags</h3>
-          <div class="row"><button class="btn moves" id="nf-sweep" data-needs-library data-tip="cal.nf-sweep">Sweep here: spins the robot</button>
+          <div class="row"><button class="btn moves" id="nf-sweep" data-needs-library data-tip="cal.nf-sweep" data-key-run aria-keyshortcuts="Control+Enter">Sweep here: spins the robot</button>
             <button class="btn" id="nf-solve" data-tip="cal.fs-solve">Work out where the tags are</button>
             <button class="btn" id="nf-reset" data-tip="cal.nf-reset">Start over</button>
             <span class="small muted" id="nf-msg"></span></div>
@@ -256,7 +256,7 @@
           good: "within 1 in for every 10 ft driven (a 20 ft maneuver: 2 in), facing within 0.5°. Run a maneuver and its mirror: an error that changes sides with the turn is a turn error that depends on direction." })}
         <div class="row">
           <label class="small" data-tip="cal.ac-pick">Maneuver <select id="ac-pick" style="max-width:30em"></select></label>
-          <button class="btn moves" id="ac-run" data-needs-library data-tip="cal.ac-run">Run it: drives the robot</button>
+          <button class="btn moves" id="ac-run" data-needs-library data-tip="cal.ac-run" data-key-run aria-keyshortcuts="Control+Enter">Run it: drives the robot</button>
           <span class="small muted" id="ac-info"></span>
         </div>
         <div class="row">
@@ -522,10 +522,15 @@
     const edits = [...parts, ["robotMassKg", total]].map(([k, v]) => ({ file: "slothtune.json", path: [k], value: v }));
     if (await App.previewAndSave({ kind: "edits", edits }, "Robot weight")) showMass();
   };
+  // Decision 160: refused beside the button until the next action; the button keeps the focus while
+  // it runs (App.whileRunning), and the robot waits its second before it spins (App.runTest).
   $("#mi-run", root).onclick = async () => {
-    if (!["FIELD", "SIM"].includes(App.env())) { App.toast("Set the environment to On the floor first (top bar)."); return; }
+    const b = $("#mi-run", root);
+    if (!["FIELD", "SIM"].includes(App.env())) { App.refuse(b, "Set the environment to On the floor first (the Where chip at the top)."); return; }
     $("#mi-out", root).innerHTML = `<p class="hint">Hold the deadman: spinning each way, slowly then briskly (about 20 s)…</p>`;
-    try { showInertia(await App.runTest("spin_ff", "ALL", {})); } catch (e) { $("#mi-out", root).innerHTML = `<p class="hint">${esc(e.message)}</p>`; }  // needs-library: #mi-run
+    await App.whileRunning(b, async () => {
+      try { showInertia(await App.runTest("spin_ff", "ALL", {})); } catch (e) { $("#mi-out", root).innerHTML = `<p class="hint">${esc(e.message)}</p>`; }  // needs-library: #mi-run
+    });
   };
   $("#mi-practice", root).onclick = async () => showInertia(await App.api("/api/practice", { loop: "spin_ff" }));
   App.on("tab", t => { if (t === "calibrate") showMass(); });
@@ -775,6 +780,8 @@
   $("#nf-light-stop", root).onclick = () => App.api("/api/camera/lighting/stop", {}).then(pollNewField);
   $("#nf-light-back", root).onclick = () => App.api("/api/camera/lighting/restore", {}).then(pollNewField);
   $("#nf-sweep", root).onclick = async () => {
+    // It spins the robot: the second's wait and cancel every motor start has (decision 160).
+    if (!(await App.startSoon("spins the robot in place", "spin", "ALL"))) { $("#nf-msg", root).textContent = App.cancelled().message; return; }
     const r = await App.api("/api/newfield/sweep", {});  // needs-library: #nf-sweep
     if (!r.ok) { $("#nf-msg", root).textContent = r.error; return; }
     pollNewField();
@@ -854,18 +861,19 @@
   }
   $("#ac-pick", root).onchange = paintPick;
   $("#ac-run", root).onclick = async () => {
-    const m = picked();
-    if (!m) { App.toast("The maneuver list didn't load: reload the page."); return; }
-    if (App.env() !== "FIELD") { App.toast("Set the environment to On the floor first (top bar), with the clear floor ahead and to each side."); return; }
+    const m = picked(), b = $("#ac-run", root);
+    if (!m) { App.refuse(b, "The maneuver list didn't load: reload the page."); return; }
+    if (App.env() !== "FIELD") { App.refuse(b, "Set the environment to On the floor first (the Where chip at the top), with the clear floor ahead and to each side."); return; }
     $("#ac-out", root).innerHTML = `<p class="hint">Hold the deadman: ${esc(m.name)}, ${fmt(m.travel_m * U.FT_PER_M, 0)} ft, leg by leg, until it stands still…</p>`;
-    $("#ac-run", root).disabled = true;
-    try {
-      acRun = await App.runTest("maneuver", "ALL", { id: m.id });  // needs-library: #ac-run
-      ["#ac-fwd", "#ac-left", "#ac-hdg"].forEach(id => { $(id, root).value = ""; });
-      $("#ac-score", root).disabled = false;
-      showAccuracy(acRun);
-    } catch (e) { $("#ac-out", root).innerHTML = `<p class="hint">${esc(e.message)}</p>`; }
-    $("#ac-run", root).disabled = false;
+    // Decision 160: locked the app's way while it runs, so the keyboard focus stays on it.
+    await App.whileRunning(b, async () => {
+      try {
+        acRun = await App.runTest("maneuver", "ALL", { id: m.id }, { what: `drives the robot: ${m.name}` });  // needs-library: #ac-run
+        ["#ac-fwd", "#ac-left", "#ac-hdg"].forEach(id => { $(id, root).value = ""; });
+        $("#ac-score", root).disabled = false;
+        showAccuracy(acRun);
+      } catch (e) { $("#ac-out", root).innerHTML = `<p class="hint">${esc(e.message)}</p>`; }
+    });
   };
   $("#ac-score", root).onclick = async () => {
     if (!acRun) return;

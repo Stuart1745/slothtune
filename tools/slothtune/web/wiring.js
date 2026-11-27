@@ -87,7 +87,7 @@ const Wiring = (() => {
         <div class="row spread">
           <h3 data-tip="wiring.find">Find the PDH ports</h3>
           <div class="row">
-            <button class="btn moves" id="wf-pulse" data-needs-library data-tip="wiring.pulse">Swerve motors: pulse on blocks</button>
+            <button class="btn moves" id="wf-pulse" data-needs-library data-tip="wiring.pulse" data-key-run aria-keyshortcuts="Control+Enter">Swerve motors: pulse on blocks</button>
             <button class="btn" id="wf-log" data-tip="wiring.fromlog">Every motor: from a practice log</button>
             <button class="btn" id="wf-practice" data-tip="wiring.practice">Practice</button>
           </div>
@@ -741,13 +741,18 @@ const Wiring = (() => {
   async function findByPulse() {
     const out = $("#wf-out", root);
     $("#wf-logs", root).innerHTML = "";
-    if (!App.connected()) { App.toast("Connect to the robot first (or try Practice)."); return; }
-    if (!["BLOCKS", "SIM"].includes(App.env())) { App.toast("Set the environment to On blocks first (top bar)."); return; }
+    // Decision 160: refused beside the button until the next action, not in a toast; the button keeps
+    // the focus while it runs (App.whileRunning), and the motors wait their second (App.runTest).
+    const b = $("#wf-pulse", root);
+    if (!App.connected()) { App.refuse(b, "Connect to the robot first (or try Practice)."); return; }
+    if (!["BLOCKS", "SIM"].includes(App.env())) { App.refuse(b, "Set the environment to On blocks first (the Where chip at the top)."); return; }
     out.innerHTML = `<div class="callout info">Every wheel off the ground. Enable the robot, then hold the deadman (the tester's joystick right bumper, or Hold to run on screen) for about 12 seconds while each swerve motor turns in turn.</div>`;
-    try {
-      const doc = await App.runTest("pdh_map", "ALL", {});  // needs-library: #wf-pulse
-      showFound(await App.api("/api/wiring/pdhfind?run=" + encodeURIComponent(doc._file)), "pulse");
-    } catch (e) { out.innerHTML = `<p class="hint">${esc(e.message)}</p>`; }
+    await App.whileRunning(b, async () => {
+      try {
+        const doc = await App.runTest("pdh_map", "ALL", {});  // needs-library: #wf-pulse
+        showFound(await App.api("/api/wiring/pdhfind?run=" + encodeURIComponent(doc._file)), "pulse");
+      } catch (e) { out.innerHTML = `<p class="hint">${esc(e.message)}</p>`; }
+    });
   }
 
   async function chooseLog() {
@@ -1019,19 +1024,19 @@ const Wiring = (() => {
 
   // The load test: errors that show only on a busy bus. A clean result proves little; the meter does.
   $("#w-load", root).onclick = async () => {
-    if (!App.connected()) { App.toast("Connect to the robot first: the robot on, disabled is fine."); return; }
     const out = $("#w-load-out", root), b = $("#w-load", root);
-    b.disabled = true;
+    if (!App.connected()) { App.refuse(b, "Connect to the robot first: the robot on, disabled is fine."); return; }
     out.innerHTML = `<p class="muted">About 13 seconds: quiet, loaded, quiet again.</p>`;
-    try {
-      const doc = await App.runTest("can_load", "ALL", {});  // needs-library: #w-load
-      const rep = doc.report || {};
-      out.innerHTML = `<p><b>${esc(rep.summary || "")}</b></p>${(rep.findings || []).map(f => `<div class="finding"><div class="head"><span class="level ${f.level}">${f.level}</span><span class="title">${esc(f.title)}</span></div><div class="why">${Learn.link(f.why, 3)}</div></div>`).join("")}`;
-    } catch (e) {
-      out.innerHTML = `<p class="bad-ink">${esc(e.message)}</p>`;
-    } finally {
-      b.disabled = false;
-    }
+    // Decision 160: locked the app's way while it runs (never disabled), so the keyboard focus stays.
+    await App.whileRunning(b, async () => {
+      try {
+        const doc = await App.runTest("can_load", "ALL", {});  // needs-library: #w-load
+        const rep = doc.report || {};
+        out.innerHTML = `<p><b>${esc(rep.summary || "")}</b></p>${(rep.findings || []).map(f => `<div class="finding"><div class="head"><span class="level ${f.level}">${f.level}</span><span class="title">${esc(f.title)}</span></div><div class="why">${Learn.link(f.why, 3)}</div></div>`).join("")}`;
+      } catch (e) {
+        out.innerHTML = `<p class="bad-ink">${esc(e.message)}</p>`;
+      }
+    });
   };
 
   $("#w-ohms-go", root).onclick = async () => {

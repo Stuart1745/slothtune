@@ -419,10 +419,13 @@ def api_disconnect(_):
 
 
 def api_state(_):
+    from . import link as L
     S.last_poll = time.monotonic()
     st = {"connected": S.link is not None and S.link.is_connected(), "target": S.target,
           "project": S.project.name if S.project else None, "test": S.test_state,
-          "last_run": S.last_run, "connect_error": S.connect_error, "where_asked": S.where_asked}
+          "last_run": S.last_run, "connect_error": S.connect_error, "where_asked": S.where_asked,
+          # Decision 160: Tune's "Run on" names the robot it runs on ("Robot 1745"), from the project.
+          "team": L.team_from_project(S.project.path) if S.project else None}
     st.update(motor_kinds=C.MOTOR_KINDS, max_override_s=C.MAX_OVERRIDE_S,
               readonly=standardnt.is_readonly(S.link), readonly_why=standardnt.READ_ONLY if standardnt.is_readonly(S.link) else "")
     if S.link:
