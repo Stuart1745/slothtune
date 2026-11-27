@@ -428,25 +428,33 @@ const Systems = (() => {
     if (!t || !t.running || !tl || !(tl.names || []).length || !/^system_(step|id)$/.test(t.test || "")) return false;
     const ti = tl.names.indexOf("t");
     if (ti < 0) return false;
-    // Until the robot itself is running this test, the topic still holds the last run's rows.
+    // Until the robot itself is running this test, the topic still holds the last run's rows: the
+    // last run is not shown as this one (decision 157), so only this run's own rows count.
     const robot = L.status || {};
-    if (robot.state !== "RUNNING" || robot.test !== t.test) return !!liveRun;
+    if (robot.state !== "RUNNING" || robot.test !== t.test) return !!liveRun && liveRun.seq === t.seq && t.seq != null;
     const key = `${t.test}:${(t.args || {}).system}`;
-    const fresh = !liveRun || liveRun.key !== key || liveRun.names.join() !== tl.names.join();
+    const fresh = !liveRun || liveRun.key !== key || liveRun.seq !== t.seq || liveRun.names.join() !== tl.names.join();
     const newest = (tl.rows || []).length ? tl.rows[tl.rows.length - 1][ti] : null;
     const lastT = liveRun && liveRun.rows.length ? liveRun.rows[liveRun.rows.length - 1][ti] : -Infinity;
     // A new run's clock starts again at zero: a fresh graph.
     if (fresh || (newest != null && newest < lastT - 0.5)) {
-      liveRun = { key, test: t.test, system: (t.args || {}).system, names: tl.names, rows: [] };
+      liveRun = { key, seq: t.seq, test: t.test, system: (t.args || {}).system, names: tl.names, rows: [] };
     }
     const after = liveRun.rows.length ? liveRun.rows[liveRun.rows.length - 1][ti] : -Infinity;
     for (const r of tl.rows || []) if (r[ti] > after + 1e-9) liveRun.rows.push(r);
     return true;
   }
 
+  // The mechanism a run moves: the one showing, or (an auto-tune's, another screen's) its own.
+  const sysAt = i => ((data && data.systems) || []).find(x => +x.index === +i);
   function drawLive() {
-    const s = current(), cv = $("#sys-plot", root), ev = $("#sys-err", root), note = $("#sys-live-note", root);
-    if (!cv || !ev || !s || !liveRun || +liveRun.system !== +s.index || !liveRun.rows.length) return false;
+    const cv = $("#sys-plot", root), ev = $("#sys-err", root), note = $("#sys-live-note", root);
+    const s = liveRun && sysAt(liveRun.system);
+    if (!cv || !ev || !s || !liveRun || !liveRun.rows.length) return false;
+    // Done, another mechanism's run gives the graphs back to this one's own last run.
+    const mine = current() && +current().index === +s.index;
+    if (!mine && !(App.live && App.live.test && App.live.test.running)) return false;
+    note._html = "";
     const N = liveRun.names, R = liveRun.rows;
     const col = n => { const i = N.indexOf(n); return i < 0 ? [] : R.map(r => (r[i] == null || !isFinite(r[i]) ? null : r[i])); };
     const pos = positional(s), { label, k } = unit(s);
@@ -478,18 +486,54 @@ const Systems = (() => {
     return true;
   }
 
+  // Decision 157: any other test running shows here too, never this mechanism's empty graph: the
+  // drive train's live (app.js RunLive) with the step it is on, or, until a test's first rows come,
+  // what it is waiting for. Written only when something new comes in.
+  let otherKey = "";
+  function drawOther(L) {
+    const cv = $("#sys-plot", root), ev = $("#sys-err", root), note = $("#sys-live-note", root);
+    if (!cv || !ev || !note) return;
+    const t = L.test, r = App.RunLive.run(), n = r ? r.rows.length : 0, step = App.stepWords(t);
+    const head = n ? `<b class="live-dot">Live</b>: ${esc(testName(t.test))}, ${esc(App.RunLive.who())}${step ? ` · ${esc(step)}` : ""}. `
+      + (r.kind === "steer" ? "Each pod's angle (solid) against its setpoint (dashed), from where it started; below, the error."
+        : "Each wheel's speed (solid) against the speed asked (dashed); below, the error.")
+      : `<b>${esc(testName(t.test))}</b>: ${t.state === "WAITING" ? "waiting for the deadman" : "waiting for the robot to start it"}.`;
+    if (note._html !== head) { note.innerHTML = head; note._html = head; }
+    const key = t.test + ":" + (n || "none " + t.state);
+    if (key === otherKey) return;
+    otherKey = key;
+    const s = n ? App.RunLive.series() : null;
+    if (!s) {
+      Plot.draw(cv, { series: [], empty: "The graph draws as soon as the robot starts moving" });
+      Plot.draw(ev, { series: [], empty: "" });
+      return;
+    }
+    const xrange = [0, Math.max(5, s.x[s.x.length - 1] || 0)];
+    Plot.draw(cv, { xlabel: "s", ylabel: App.RunLive.ylabel(), xrange, series: s.main });
+    Plot.draw(ev, { xlabel: "s", ylabel: r.kind === "steer" ? "error, degrees" : "error, ft/s", xrange,
+      series: [{ x: [xrange[0], xrange[1]], y: [0, 0], color: "--muted", width: 1 }, ...s.err] });
+  }
+
   let liveWas = false;
   App.on("live", L => {
     if (!root.classList.contains("on")) return;
     if (takeWatch(L)) paintPick(); else paintWatchDetail();
-    const running = !!(L && L.test && L.test.running);
-    if (takeLive(L) || (liveWas && !running)) drawLive();
+    const running = !!(L && L.test && L.test.running), mine = takeLive(L);
+    if (running) {
+      if (!mine || !drawLive()) drawOther(L); else otherKey = "";
+    } else if (liveWas) {
+      // Ended: a mechanism's run stays drawn as its last run; anything else gives the graphs back.
+      const other = otherKey;
+      otherKey = "";
+      if (other || !drawLive()) drawRun();
+    }
     liveWas = running;
   });
 
   function drawRun() {
     const out = $("#sys-report", root), cv = $("#sys-plot", root), ev = $("#sys-err", root), note = $("#sys-live-note", root);
     if (!cv) return;
+    if (note) note._html = "";
     if (!last) {
       Plot.draw(cv, { series: [], empty: "The setpoint and where it is show here, live, while a test of it runs" });
       if (ev) Plot.draw(ev, { series: [], empty: "And the error between them here" });

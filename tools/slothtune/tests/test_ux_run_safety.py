@@ -76,7 +76,8 @@ class NothingMovesWhenATestStarts(unittest.TestCase):
         self.assertIn("min-height: 44px", rule(self.css, ".banner > .abort"))
 
     def test_what_it_covers_is_out_of_reach(self):
-        self.assertIn('const top = $(".top"), over = running && LAPTOP.matches, inert = over || !!top.dataset.modalInert || !!top.dataset.drawerInert;',
+        # Decision 157: and while ABORT's stop is held in the row's place.
+        self.assertIn('const top = $(".top"), over = (running || stopped) && LAPTOP.matches, inert = over || !!top.dataset.modalInert || !!top.dataset.drawerInert;',
                       self.app)
         self.assertIn('const LAPTOP = window.matchMedia ? matchMedia("(min-width: 601px)")', self.app)
 

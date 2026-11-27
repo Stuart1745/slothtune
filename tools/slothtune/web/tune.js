@@ -142,6 +142,11 @@ const Tune = (() => {
           <div id="practice-flag" class="practice-flag" hidden>Practice pod: a model of a MAXSwerve module, not your robot.</div>
           <div id="empty-run" class="empty-state"><p><b>Start here.</b> No run yet. The practice pod is a model of one MAXSwerve module: nothing moves, so it's the place to learn what each gain does before touching the robot.</p>
             <div class="row"><button class="btn primary" id="try-practice" data-tip="tune.try-practice" data-test-lock>Try the practice pod</button></div></div>
+          <!-- Decision 157: while a drive-train test runs, its place shows it live (paintLive). -->
+          <div id="live-run" class="stack" hidden>
+            <p class="small" id="live-head"><b class="live-dot">Live</b> <span id="live-what"></span></p>
+            <div class="plotwrap"><canvas class="plot" id="live-plot" role="img" aria-label="Live: the setpoint and what each tested pod is doing"></canvas></div>
+          </div>
           <div id="run-view" class="stack" hidden>
             <div class="plotwrap"><canvas class="plot" id="plot" role="img" aria-label="The setpoint and what the mechanism did" aria-describedby="story"></canvas></div>
             <div class="steps" id="steps" role="group" aria-label="Zoom to a step"></div>
@@ -775,7 +780,68 @@ const Tune = (() => {
     };
   }
 
+  // ---------------------------------------------------------------- a run, live (decision 157)
+  // While a drive-train test runs, from here or anywhere, the result's place shows it live: the
+  // setpoint and each tested pod (app.js RunLive) and the step it is on, redrawn only when a new row
+  // comes in. The run's own result replaces it when it ends; a run that ends with nothing (ABORT,
+  // refused) puts back what was there.
+  let liveOn = false, liveDrawn = -1, titleWas = "";
+  function liveViews(on) {
+    $("#live-run", root).hidden = !on;
+    $("#empty-run", root).hidden = on || !!current;
+    $("#run-view", root).hidden = on || !current;
+    $("#practice-flag", root).hidden = on || !(current && current.practice);
+    $("#export", root).hidden = on || !current || !current._file || !!current.practice;
+    $("#cmp-wrap", root).hidden = on || !(compare && current && compare.test === current.test);
+  }
+  function paintLive(L) {
+    const t = L && L.test;
+    const on = !!(t && t.running && Object.values(LOOPS).some(v => v.test === t.test));
+    if (on !== liveOn) {
+      liveOn = on;
+      liveDrawn = -1;
+      if (on) titleWas = $("#res-title", root).textContent;
+      else $("#res-title", root).textContent = titleWas;   // a result, when one comes, retitles it
+      liveViews(on);
+    }
+    if (!on) return;
+    sayText($("#res-title", root), `${testName(t.test)} · running now`);
+    const r = App.RunLive.run(), n = r ? r.rows.length : 0;
+    const what = !n ? "" : r.kind === "steer"
+      ? `${App.RunLive.who()}: the angle (solid) against the setpoint (dashed), from where each started.`
+      : "each wheel's speed (solid) against the speed asked (dashed).";
+    sayText($("#live-what", root), [App.stepWords(t), what].filter(Boolean).join(" · ") || "Starting.");
+    const key = n || "none " + t.state;   // no rows yet: redrawn only when the state changes
+    if (key === liveDrawn) return;
+    liveDrawn = key;
+    const s = n ? App.RunLive.series() : null;
+    const cv = $("#live-plot", root);
+    Plot.draw(cv, s
+      ? { series: s.main, xlabel: "s", ylabel: App.RunLive.ylabel(), xrange: [0, Math.max(5, s.x[s.x.length - 1] || 0)] }
+      : { series: [], empty: t.state === "WAITING" ? "Waiting for the deadman: the graph starts when the robot does."
+        : "Waiting for the robot to start: the graph draws as it moves." });
+    if (sizeLive()) Plot.draw(cv, cv._plotOpts);
+  }
+  // Where the screen holds Tune to its height (style.css .tune), the live graph takes what its column
+  // leaves, measured once it has its legend: the column never scrolls, and nothing else moves.
+  function sizeLive() {
+    const col = $(".tune-plots", root), panel = col && col.firstElementChild, cv = $("#live-plot", root);
+    if (!col || !panel || !cv || $("#live-run", root).hidden) return false;
+    if (getComputedStyle(col).overflowY !== "auto") {
+      if (!root.style.getPropertyValue("--live-h")) return false;
+      root.style.removeProperty("--live-h");
+      return true;
+    }
+    const h = Math.max(128, Math.floor(cv.clientHeight + col.clientHeight - panel.offsetHeight - 2));
+    if (Math.abs(h - cv.clientHeight) < 3) return false;
+    root.style.setProperty("--live-h", h + "px");
+    return true;
+  }
+  App.on("live", L => { if (root.classList.contains("on")) paintLive(L); });
+  window.addEventListener("resize", () => { if (liveOn && sizeLive()) Plot.draw($("#live-plot", root), $("#live-plot", root)._plotOpts); });
+
   function show(doc) {
+    if (liveOn) { liveOn = false; liveViews(false); }
     if (current && current.test === doc.test) compare = current;
     current = doc;
     zoom = null;
@@ -950,7 +1016,7 @@ const Tune = (() => {
 
   App.on("state", () => { if (root.classList.contains("on") && !Object.keys(edits).length) { sync(); } });
   App.on("lint", () => { practiceGains = null; paintGains(); });
-  App.on("tab", t => { if (t === "tune") { sync(); redraw(); } });
+  App.on("tab", t => { if (t === "tune") { sync(); redraw(); paintLive(App.live); } });
   App.on("run", doc => { if (root.classList.contains("on")) return; if (Object.values(LOOPS).some(v => v.test === doc.test)) show(doc); });
 
   // On a phone the earlier-runs list starts closed, so the result isn't pushed below it.

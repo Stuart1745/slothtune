@@ -32,6 +32,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qsl, unquote, urlparse
 
 from . import setup as setup_plans
+from . import testplan
 from . import (advisor, akit, battery, camcal, contract as C, controllers, diagnose, explain, fieldsurvey, geometry,
                designcheck, designlinks, leds, logsummary, monitor, motorinv, netcheck, pdhports, plant, ppcheck, predict, progress,
                rehearse, revspecs, robotlog, robotrepo, runs, session, stages, standardnt, systems, wiring, yagslcfg)
@@ -241,16 +242,33 @@ class Session:
                 self.test_state.update(running=False, state="ERROR", message=str(e))
 
         self.test_state = {"running": True, "test": test, "module": module, "state": "SENDING",
-                           "message": "Sending to the robot...", "progress": 0.0, "args": dict(args or {})}
+                           "message": "Sending to the robot...", "progress": 0.0, "args": dict(args or {}),
+                           "plan": self.test_plan(test, args)}
         self.test_thread = threading.Thread(target=work, name="slothtune-test", daemon=True)
         self.test_thread.start()
         return True, "Started."
 
+    def test_plan(self, test, args):
+        """The steps this test will run (testplan.plan), from where the robot is now; None when it
+        has no fixed plan or the robot can't say."""
+        try:
+            env = self.link.environment() if self.link else {}
+            positional = True
+            if test == "system_step":
+                idx = int((args or {}).get("system", -1))
+                kinds = [s.get("kind") for s in self.link.systems() if int(s.get("index", -2)) == idx]
+                positional = bool(kinds) and kinds[0] in ("PIVOT", "ELEVATOR")
+            return testplan.plan(test, args, env.get("active", ""), env.get("speed_cap", 1.0), positional)
+        except Exception:  # noqa: BLE001 - a step count is a nicety: never stop a test over it
+            return None
+
     def run_test_sync(self, test, module, args):
         """Runs one test to its end, the banner following it, and saves the run like any other:
         ``(result, document, saved run's file name)``; the document is None when it was refused."""
+        plan = self.test_plan(test, args)
         self.test_state = {"running": True, "test": test, "module": module, "state": "SENDING",
-                           "message": "Sending to the robot...", "progress": 0.0, "args": dict(args or {})}
+                           "message": "Sending to the robot...", "progress": 0.0, "args": dict(args or {}),
+                           "plan": plan}
         gains = self.link.gains()
         if test.startswith("system_"):
             # A mechanism's run keeps the mechanism's own gains ("Elevator/kP"): its report's next
@@ -260,6 +278,8 @@ class Session:
 
         def on_status(st):
             self.test_state.update(state=st["state"], message=st["message"], progress=st["progress"], seq=st["seq"])
+            # Decision 157: the step it is on, "step 4 of 12", when the test's plan says (testplan.py).
+            self.test_state["step"] = testplan.step(plan, st["progress"]) if st["state"] == "RUNNING" else None
 
         res = self.link.run_test(test, module, args, on_status=on_status)
         doc = res.to_json()
