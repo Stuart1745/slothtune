@@ -5,7 +5,9 @@
 // so every job fits one laptop screen; beside that, its how-to instructions, in their own column. Each
 // tool has its own switch for them, off until a person turns it on (remembered for that tool on this
 // laptop), so a long how-to never fills the screen by default; when a job checks out, its section
-// says what comes next, right where the person is looking.
+// says what comes next, right where the person is looking. A job that IS one of Day's steps shows
+// Day's one ID for it ("2.1", served by setup.py from stages.py, decision 161); a tool's own job has
+// no number, so nothing on a rail looks like a step it is not.
 "use strict";
 
 const HowTo = (() => {
@@ -20,6 +22,8 @@ const HowTo = (() => {
   // Config is the Get connected stage's one tool, so it takes the stage's name, as the top bar's button does.
   const NAME = { bringup: "Design check", config: "Get connected", motors: "Motors", wiring: "Wiring", calibrate: "Calibrate", controllers: "Joysticks" };
   const toolName = tab => { const b = $(`.tabs .stage-tools button[data-tab="${tab}"]`); return (b && b.textContent.trim()) || NAME[tab] || tab; };
+  // A job by its name, with Day's ID first when it is one of Day's steps: "2.1 Every controller heard".
+  const named = j => `${j.num ? `${j.num} ` : ""}${j.title}`;
   const plans = {};   // tab -> the last plan shown
   const seqs = {};    // tab -> the newest paint asked for: a slow answer never paints over it
 
@@ -212,11 +216,11 @@ const HowTo = (() => {
     const railJob = j => {
       const isNext = p.next && j.id === p.next.id, away = !inTool(j) && j.go;
       // The state in words beside the mark (never the mark's shape alone); "to do" goes without saying.
-      const title = `<span class="tt">${esc(j.title)}</span>${j.status !== "todo" ? ` <span class="st">· ${esc(WORD[j.status])}</span>` : ""}${isNext ? ` <span class="chip info next-chip">Next</span>` : ""}${away ? ` <span class="away" aria-hidden="true">↗</span>` : ""}`;
+      const title = `<span class="tt">${j.num ? `<span class="sid">${esc(j.num)}</span> ` : ""}${esc(j.title)}</span>${j.status !== "todo" ? ` <span class="st">· ${esc(WORD[j.status])}</span>` : ""}${isNext ? ` <span class="chip info next-chip">Next</span>` : ""}${away ? ` <span class="away" aria-hidden="true">↗</span>` : ""}`;
       // A blocked job's way forward is what it waits for; its own section can't be used yet.
       const first = j.unblock && j.status === "later"
         ? `<button class="btn small rail-first" data-go-unblock="${esc(j.id)}" data-tip="howto.unblock" data-quiet>First: ${esc(j.unblock.label)} →</button>` : "";
-      return railItem(`data-rail-job="${esc(j.id)}" aria-label="${esc(j.title)}, ${esc(WORD[j.status])}${isNext ? ", next" : ""}${away ? ", opens elsewhere" : ""}"`,
+      return railItem(`data-rail-job="${esc(j.id)}" aria-label="${esc(named(j))}, ${esc(WORD[j.status])}${isNext ? ", next" : ""}${away ? ", opens elsewhere" : ""}"`,
         j.status, MARK[j.status] || "", title, esc(j.detail || ""), first);
     };
     const jobs = p.jobs.filter(j => !j.stage).map(railJob).join("");
@@ -225,7 +229,7 @@ const HowTo = (() => {
       p.jobs.filter(j => j.stage && (j.stage_short || j.stage) === s).map(railJob).join("")}</ol>`).join("");
     const also = others.map(s => railItem(`data-rail-sec="${esc(keyOf(s))}"`, "view", "", `<span class="tt">${esc(labelOf(s))}</span>`, "")).join("");
     box.innerHTML = `<div class="rail-head"><h2 data-tip="howto.plan">${esc(toolName(tab))}</h2>${countLine ? `<span class="small muted rail-count">${countLine}</span>` : ""}</div>
-      <p class="sr-status" aria-live="polite">${esc(head)}: ${p.next ? esc(p.next.title) : esc((p.after || {}).label || "")}</p>
+      <p class="sr-status" aria-live="polite">${esc(head)}: ${p.next ? esc(named(p.next)) : esc((p.after || {}).label || "")}</p>
       ${recordLine}${order}${earlier}
       ${!p.next && p.after && !ord.earlier && !away ? `<button class="btn primary" data-go-after data-tip="howto.after">${esc(p.after.label)} →</button>` : ""}
       <ol class="rail">${jobs}</ol>
@@ -261,7 +265,7 @@ const HowTo = (() => {
     if (before) {
       const was = Object.fromEntries(before.jobs.map(j => [j.id, j.status]));
       const now = p.jobs.find(j => j.status === "done" && was[j.id] && was[j.id] !== "done");
-      if (now && !lines.has(now.id)) App.toast(`${now.title}: done.${p.next ? ` Next: ${p.next.title}.` : p.after ? ` ${p.after.label}.` : ""}`, 6000);
+      if (now && !lines.has(now.id)) App.toast(`${named(now)}: done.${p.next ? ` Next: ${named(p.next)}.` : p.after ? ` ${p.after.label}.` : ""}`, 6000);
     }
   }
 
@@ -280,7 +284,7 @@ const HowTo = (() => {
       const r = el.getBoundingClientRect();
       if (r.bottom > 0 && r.top < innerHeight) showing.add(j.id);
       el.innerHTML = `<span class="chip good">✓ done</span> ${esc(j.detail || "")}
-        ${p.next ? goButton(p.next, `Next: ${p.next.title} →`) : p.after ? `<button class="btn primary" data-go-after data-tip="howto.after">${esc(p.after.label)} →</button>` : ""}`;
+        ${p.next ? goButton(p.next, `Next: ${named(p.next)} →`) : p.after ? `<button class="btn primary" data-go-after data-tip="howto.after">${esc(p.after.label)} →</button>` : ""}`;
       $$("[data-go-job]", el).forEach(b => b.onclick = () => go((p.jobs.find(x => x.id === b.dataset.goJob) || {}).go));
       const a = $("[data-go-after]", el);
       if (a) a.onclick = () => go(p.after);

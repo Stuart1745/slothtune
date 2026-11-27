@@ -132,93 +132,93 @@ def calibrate(ctx):
     offsets_ok = _guide_done(prog, "offsets", ("verified", "written"))
 
     st = _mark_status(_mark(prog, "cal_positions"), "the tape differs from the files: save the new positions")
-    jobs.append(_job("positions", "1. Module positions", *(st or ("todo", "A tape measure; the robot anywhere.")),
+    jobs.append(_job("positions", "Module positions", *(st or ("todo", "A tape measure; the robot anywhere.")),
                      go={"tab": "calibrate", "panel": "cal-positions"}))
 
     st = _mark_status(_mark(prog, "cal_wheels"), "measured: save the wheel size")
     if st:
-        jobs.append(_job("wheels", "2. Wheel sizes", *st, go={"tab": "calibrate", "panel": "cal-wheels"}))
+        jobs.append(_job("wheels", "Wheel sizes", *st, go={"tab": "calibrate", "panel": "cal-wheels"}))
     elif not offsets_ok:
-        jobs.append(_job("wheels", "2. Wheel sizes", "later", "A crooked wheel measures short: set the offsets first.",
+        jobs.append(_job("wheels", "Wheel sizes", "later", "A crooked wheel measures short: set the offsets first.",
                          go={"tab": "calibrate", "panel": "cal-wheels"},
-                         unblock={"guide": "offsets", "label": "Guide step 4: Set the wheel offsets"}))
+                         unblock={"guide": "offsets", "label": stages.labeled("offsets")}))
     else:
-        jobs.append(_job("wheels", "2. Wheel sizes", "todo", "10 ft of floor, a tape measure; robot disabled.",
+        jobs.append(_job("wheels", "Wheel sizes", "todo", "10 ft of floor, a tape measure; robot disabled.",
                          go={"tab": "calibrate", "panel": "cal-wheels"}))
 
-    st = _mark_status(_mark(prog, "cal_spin"), "the gyro and the wheels disagree: recheck 1 and 2")
+    st = _mark_status(_mark(prog, "cal_spin"), "the gyro and the wheels disagree: recheck Module positions and Wheel sizes")
     if st:
-        jobs.append(_job("spin", "3. Check with a spin", *st, go={"tab": "calibrate", "panel": "cal-spin"}))
+        jobs.append(_job("spin", "Check with a spin", *st, go={"tab": "calibrate", "panel": "cal-spin"}))
     elif _runs(ctx, "spin", "FIELD"):
-        jobs.append(_job("spin", "3. Check with a spin", "todo", "A floor spin is saved: check it.",
+        jobs.append(_job("spin", "Check with a spin", "todo", "A floor spin is saved: check it.",
                          go={"tab": "calibrate", "panel": "cal-spin"}))
     else:
-        jobs.append(_job("spin", "3. Check with a spin", "later", "Needs a Spin run on the floor first.",
+        jobs.append(_job("spin", "Check with a spin", "later", "Needs a Spin run on the floor first.",
                          go={"tab": "calibrate", "panel": "cal-spin"},
-                         unblock={"guide": "spin", "label": "Guide step 12: Spin check"}))
+                         unblock={"guide": "spin", "label": stages.labeled("spin")}))
 
     still, turns = _mark(prog, "cal_gyro_still"), _mark(prog, "cal_gyro_turns")
     if still and turns:
         bad = [m for m in (still, turns) if m.get("result") != "pass"]
-        jobs.append(_job("gyro", "4. Gyro", "attention" if bad else "done",
+        jobs.append(_job("gyro", "Gyro", "attention" if bad else "done",
                          "; ".join(m.get("detail", "") for m in bad) or "Drift and full turns check out.",
                          go={"tab": "calibrate", "panel": "cal-gyro"}))
     else:
         left = [w for w, m in (("a minute standing still", still), ("full turns", turns)) if not m]
-        jobs.append(_job("gyro", "4. Gyro", "attention" if (still or turns) and (still or turns).get("result") != "pass" else "todo",
+        jobs.append(_job("gyro", "Gyro", "attention" if (still or turns) and (still or turns).get("result") != "pass" else "todo",
                          "Still to do: " + " and ".join(left) + ".", go={"tab": "calibrate", "panel": "cal-gyro"}))
 
     mass, moi = tune.get("robotMassKg"), tune.get("robotMoiKgM2")
     if mass and moi:
-        jobs.append(_job("moi", "5. Mass and moment of inertia", "done", f"{U.mass(mass)}, {U.inertia(moi)}.",
+        jobs.append(_job("moi", "Mass and moment of inertia", "done", f"{U.mass(mass)}, {U.inertia(moi)}.",
                          go={"tab": "calibrate", "panel": "cal-moi"}))
     elif not mass:
-        jobs.append(_job("moi", "5. Mass and moment of inertia", "todo", "Save its weight: the inspection weight plus bumpers and battery.",
+        jobs.append(_job("moi", "Mass and moment of inertia", "todo", "Save its weight: the inspection weight plus bumpers and battery.",
                          go={"tab": "calibrate", "panel": "cal-moi"}))
     elif _runs(ctx, "drive_ff", "FIELD"):
-        jobs.append(_job("moi", "5. Mass and moment of inertia", "todo", f"Weighed ({U.mass(mass)}); now spin and measure.",
+        jobs.append(_job("moi", "Mass and moment of inertia", "todo", f"Weighed ({U.mass(mass)}); now spin and measure.",
                          go={"tab": "calibrate", "panel": "cal-moi"}))
     else:
-        jobs.append(_job("moi", "5. Mass and moment of inertia", "later",
+        jobs.append(_job("moi", "Mass and moment of inertia", "later",
                          f"Weighed ({U.mass(mass)}). The spin compares against the floor feedforward, so that first.",
                          go={"tab": "calibrate", "panel": "cal-moi"},
-                         unblock={"guide": "ff", "label": "Guide step 10: Measure the feedforward"}))
+                         unblock={"guide": "ff", "label": stages.labeled("ff")}))
 
     cams = [str(c) for c in ((tune.get("vision") or {}).get("cameras") or [])]
     # The lens first: a pose is only as good as the camera's calibration, and it ships with none.
     if not cams:
-        jobs.append(_job("lens", "6. Camera lens", "skip",
+        jobs.append(_job("lens", "Camera lens", "skip",
                          "No camera listed in slothtune.json (\"vision\": {\"cameras\": [...]}).",
                          go={"tab": "calibrate", "panel": "cal-lens"}))
     else:
         marks = {c: _mark(prog, f"cal_lens_{c}") for c in cams}
         bad = [c for c, mk in marks.items() if mk and mk.get("result") != "pass"]
         left = [c for c, mk in marks.items() if not mk]
-        jobs.append(_job("lens", "6. Camera lens", "attention" if bad else "todo" if left else "done",
+        jobs.append(_job("lens", "Camera lens", "attention" if bad else "todo" if left else "done",
                          (f"Recalibrate: {', '.join(bad)}." if bad else ("Not calibrated yet: " + ", ".join(left)) if left
                           else "Every camera calibrated."),
                          go={"tab": "calibrate", "panel": "cal-lens"}))
     if not cams:
-        jobs.append(_job("camera", "7. Camera positions", "skip",
+        jobs.append(_job("camera", "Camera positions", "skip",
                          "No camera listed in slothtune.json (\"vision\": {\"cameras\": [...]}).",
                          go={"tab": "calibrate", "panel": "cal-camera"}))
     else:
         left = [c for c in cams if not _mark(prog, f"cal_camera_{c}")]
-        jobs.append(_job("camera", "7. Camera positions", "todo" if left else "done",
+        jobs.append(_job("camera", "Camera positions", "todo" if left else "done",
                          ("Not measured yet: " + ", ".join(left)) if left else "Every camera measured.",
                          go={"tab": "calibrate", "panel": "cal-camera"}))
 
     if ctx.get("layout_saved"):
-        jobs.append(_job("field", "8. Field tags", "done",
+        jobs.append(_job("field", "Field tags", "done",
                          "A surveyed layout is saved. Upload it to each camera too (vision doc).",
                          go={"tab": "calibrate", "panel": "cal-field"}))
     else:
-        jobs.append(_job("field", "8. Field tags", "optional",
+        jobs.append(_job("field", "Field tags", "optional",
                          "On a field with tags, at an event or a practice field: needs a camera.",
                          go={"tab": "calibrate", "panel": "cal-field"}, optional=True))
 
     nf = _mark(prog, "cal_newfield")
-    jobs.append(_job("newfield", "9. New field", ("done" if nf.get("result") == "pass" else "attention") if nf else "optional",
+    jobs.append(_job("newfield", "New field", ("done" if nf.get("result") == "pass" else "attention") if nf else "optional",
                      (nf.get("detail") or "Swept.") if nf else
                      "At each new venue: the camera tuned to its light, its tags swept, the mount checked. Needs a camera.",
                      go={"tab": "calibrate", "panel": "cal-newfield"}, optional=not nf))
@@ -258,6 +258,7 @@ def _connect_steps(ctx, errors):
             status, detail = "todo", s.passes
         j = _job(s.id, s.title, status, detail, go=go, optional=s.optional)
         j["session"] = True  # checked each session on Day: never a nag on the tools after it
+        j["num"] = stages.IDS[s.id]  # Day's ID for it (decision 161): "1.3"
         out.append(j)
     return out
 
@@ -593,6 +594,9 @@ def with_steps(tab, plan, prog):
     changed = False
     for j in plan.get("jobs") or []:
         sid = RAIL_STEPS.get((tab, j["id"]))
+        if sid:
+            # Day's ID for it (decision 161): a tool's own job, not one of Day's steps, has none.
+            j["num"] = stages.IDS[sid]
         e = st.get(sid) if sid else None
         if e and e["verdict"] in progress.DONE and j["status"] in ("todo", "later", "practice"):
             j["status"], j["detail"] = "done", f"Done: {WHO.get(e.get('by'), 'recorded')}."

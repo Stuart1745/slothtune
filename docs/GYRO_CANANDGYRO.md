@@ -93,7 +93,7 @@ flip `invertedIMU`.
 seconds, the robot kept still), then **slow green**. It works while yellow, but less accurately.
 **Keep the robot still for about 7 seconds after turning it on.**
 
-**Again, from the tool:** Calibrate tab, **4. Gyro**, **Calibrate it**. The robot must be
+**Again, from the tool:** Calibrate tab, **Gyro**, **Calibrate it**. The robot must be
 **disabled**, and the robot must stay completely still for about 7 seconds. Do this:
 
 - if the robot was moving or bumped when it powered on (the standing-still drift will be high);

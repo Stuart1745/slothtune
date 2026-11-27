@@ -404,7 +404,7 @@ class CommandTest(unittest.TestCase):
         self.assertEqual(code, 0)
         with open(d["report"], encoding="utf-8") as fh:
             text = fh.read()
-        for want in ("# Sloth Tune session: Black team", "## 2. Bring-up", "| Every wheel drives the right way | pass |",
+        for want in ("# Sloth Tune session: Black team", "## 2. Bring-up", "| 2.8 Every wheel drives the right way | pass |",
                      "## Sloth Tune issues found", "the chip said held when it wasn't (step deadman)", "UTC"):
             self.assertIn(want, text)
 

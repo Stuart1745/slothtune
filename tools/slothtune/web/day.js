@@ -6,8 +6,10 @@
 // A first-year starts here with a button, not a terminal: the commands are folded away beneath.
 // Decision 154: ONE primary action, the next step; the session's button and Mark done are quiet;
 // one "From a terminal" holds every command; and the room beside Next shows that step's how-to (the
-// session's own words for it, and the Guide's why when the Guide is where it is done). Steps are
-// numbered in their stage, the numbers the Guide quotes ("Bring-up, step 3 of 9").
+// session's own words for it, and the Guide's why when the Guide is where it is done).
+// Decision 161: each step shows its ONE ID ("2.3": its stage, its place there), served by stages.py
+// and shown the same on the Guide, every tool's rail, each Next and the command line. Mark done sits
+// with the step's pass condition, apart from Next, and asks once: a mark is a person's own word.
 // Decision 158: in the simulator Day says "Practice: doesn't count" (App.practiceTag, the words every
 // progress view uses), its counts are the robot's record, and nothing here can be marked.
 "use strict";
@@ -30,7 +32,7 @@ const Day = (() => {
       ? `<span class="how">${(s.do || []).map(esc).join(" ")}${s.passes ? ` <b>Passes when:</b> ${esc(s.passes)}` : ""}</span>` : "";
     return `<li class="day-step ${esc(st || "todo")}${isNext ? " next" : ""}">
       <span class="m" aria-hidden="true">${MARK[st || "todo"] || ""}</span>
-      <span class="t"><span class="tt"><span class="dn">${s.n}.</span> ${esc(s.title)}</span>${st ? ` <span class="st">· ${WORD[st]}</span>` : ""}${s.optional ? ` <span class="st">· optional</span>` : ""}${isNext ? ` <span class="chip info next-chip">Next</span>` : ""}
+      <span class="t"><span class="tt"><span class="dn">${esc(s.num)}</span> ${esc(s.title)}</span>${st ? ` <span class="st">· ${WORD[st]}</span>` : ""}${s.optional ? ` <span class="st">· optional</span>` : ""}${isNext ? ` <span class="chip info next-chip">Next</span>` : ""}
         <span class="d">${esc(s.where)}</span>${how}</span>
       <span class="day-acts">${markButton(s)}${s.go ? `<button class="btn small" data-open="${esc(s.id)}" data-tip="day.open" data-quiet aria-label="Open: ${esc(s.title)}">Open</button>` : ""}</span>
     </li>`;
@@ -44,7 +46,7 @@ const Day = (() => {
     if (done && ["day", "mark"].includes(s.by))
       return `<button class="btn small" data-mark="${esc(s.id)}" data-verdict="" data-tip="day.undo" data-quiet aria-label="Undo the mark: ${esc(s.title)}">Undo</button>`;
     if (!done && s.person)
-      return `<button class="btn small" data-mark="${esc(s.id)}" data-verdict="pass" data-tip="day.mark" data-quiet aria-label="Mark done: ${esc(s.title)}">Mark done</button>`;
+      return `<button class="btn small" data-mark="${esc(s.id)}" data-verdict="pass" data-tip="day.mark" data-quiet aria-label="Mark done: ${esc(s.num)} ${esc(s.title)}">Mark done…</button>`;
     return "";
   }
 
@@ -55,18 +57,21 @@ const Day = (() => {
       ${cmds.map(([what, cmd]) => `<div class="day-cli-row"><span class="muted">${esc(what)}</span><code class="day-cmd">${esc(cmd)}</code><button class="btn small" data-copy="${esc(cmd)}" data-tip="day.copy" aria-label="Copy: ${esc(what)}">Copy</button></div>`).join("")}</details>`;
   }
 
-  // Where a step sits, in Day's words: "Bring-up, step 3 of 9" (the Guide says it the same way).
-  const place = s => s.optional ? `${esc(s.stage_short)}, optional step` : `${esc(s.stage_short)}, step ${s.n} of ${s.of}`;
+  // Where a step sits, by its one ID: "Step 2.3 of Bring-up" (the Guide says it the same way).
+  const place = s => `${s.optional ? "Optional step" : "Step"} ${esc(s.num)} of ${esc(s.stage_short)}`;
 
   // The next step's how-to, in the room beside Next: the session's own words for it (what to do, when
-  // it passes) and, when the Guide is where it is done, the Guide's why.
+  // it passes) and, when the Guide is where it is done, the Guide's why. Mark done sits under its pass
+  // condition, a column away from Next, so a click meant for Next never lands on it.
   function howTo(n) {
     const g = n.go && n.go.guide && typeof Guide !== "undefined" ? Guide.info(n.go.guide) : null;
     return `<section class="day-howto" aria-label="How to do it: ${esc(n.title)}">
       <h3>How to do it</h3>
       ${(n.do || []).length ? `<ol class="day-do">${n.do.map(t => `<li>${esc(t)}</li>`).join("")}</ol>` : ""}
       ${n.passes ? `<p><b>It passes when:</b> ${esc(n.passes)}</p>` : ""}
-      ${g && g.why ? `<p class="muted"><b>Why:</b> ${esc(g.why)}</p>` : ""}</section>`;
+      ${g && g.why ? `<p class="muted"><b>Why:</b> ${esc(g.why)}</p>` : ""}
+      ${practice() ? "" : `<div class="row day-mark-row"><button class="btn small" data-mark="${esc(n.id)}" data-verdict="pass" data-tip="day.mark" aria-label="Mark done: ${esc(n.num)} ${esc(n.title)}">Mark done…</button>
+        <span class="small muted">When you checked it yourself.</span></div>`}</section>`;
   }
 
   // Connected to the simulator now (decision 158): the server's answer, or the page's own.
@@ -105,12 +110,11 @@ const Day = (() => {
       + (practice() ? `<p class="small day-practice">${App.practiceTag()} <span class="muted">Connected to the simulator. The steps and counts are the robot's record; nothing done here is added to it.</span></p>` : "") + startRow;
     const title = ses && !ses.today ? "The last session" : "Today";
     const cmds = [...(needStart ? [["Start today's session", start]] : []),
-      n ? [n.person ? `Mark ${n.title} done` : `Check ${n.title}`, n.command] : ["The day's report", "py -3.12 tools/slothtune session report"]];
+      n ? [n.person ? `Mark ${n.num} ${n.title} done` : `Check ${n.num} ${n.title}`, n.command] : ["The day's report", "py -3.12 tools/slothtune session report"]];
     const next = !n ? `<p class="day-done"><b>Every step is done.</b></p>`
       : `<div class="day-next">
-          <button class="btn primary day-go" id="day-next" data-tip="day.next">Next: ${esc(n.title)} →</button>
-          <p class="small muted">${place(n)} · ${esc(n.where)}</p>
-          ${practice() ? "" : `<div class="row"><button class="btn small" data-mark="${esc(n.id)}" data-verdict="pass" data-tip="day.mark" aria-label="Mark done: ${esc(n.title)}">Mark done</button></div>`}</div>`;
+          <button class="btn primary day-go" id="day-next" data-tip="day.next">Next: ${esc(n.num)} ${esc(n.title)} →</button>
+          <p class="small muted">${place(n)} · ${esc(n.where)}</p></div>`;
     const first = d.stages.find(s => s.done < s.of) || d.stages[d.stages.length - 1];
     const shown = d.stages.some(s => s.id === picked) ? picked : (n && n.stage) || (first && first.id);
     const stage = d.stages.find(s => s.id === shown);
@@ -125,7 +129,7 @@ const Day = (() => {
     const steps = Object.fromEntries(d.stages.flatMap(s => s.steps).map(s => [s.id, s]));
     $$("[data-open]", root).forEach(b => b.onclick = () => HowTo.go(steps[b.dataset.open].go));
     $$("[data-copy]", root).forEach(b => b.onclick = () => copy(b.dataset.copy));
-    $$("[data-mark]", root).forEach(b => b.onclick = () => mark(b.dataset.mark, b.dataset.verdict));
+    $$("[data-mark]", root).forEach(b => b.onclick = () => b.dataset.verdict ? confirmMark(steps[b.dataset.mark]) : mark(b.dataset.mark, ""));
     const sb = $("#day-start", root);
     if (sb) sb.onclick = startSession;
     const nb = $("#day-next", root);
@@ -133,6 +137,21 @@ const Day = (() => {
       if (n.go) HowTo.go(n.go);
       else { copy(n.command); App.toast("The session checks this one: its command is copied. Run it in a terminal."); }
     };
+  }
+
+  // A person's mark is their own word that a step passed: it asks once, naming the step by its ID and
+  // showing what passing means (decision 161). One confirm, focused, so Enter marks it; Esc or Cancel
+  // leaves it as it was (Esc still sends ABORT while a test runs: app.js).
+  function confirmMark(s) {
+    if (!s) return;
+    App.modal(`<h2>Mark ${esc(s.num)} ${esc(s.title)} done?</h2>
+      <p>You checked it yourself. Day, the Guide and the tools will all show it done for this robot.</p>
+      ${s.passes ? `<p><b>It passes when:</b> ${esc(s.passes)}</p>` : ""}
+      <div class="row"><button class="btn primary" id="m-mark" data-tip="day.mark-yes" autofocus>Mark ${esc(s.num)} done</button>
+        <button class="btn" id="m-cancel">Cancel</button></div>`, box => {
+      $("#m-cancel", box).onclick = () => App.closeModal();
+      $("#m-mark", box).onclick = () => { App.closeModal(); mark(s.id, "pass"); };
+    });
   }
 
   // A mark into the robot's one record (and today's session, if one is open): every page shows it.

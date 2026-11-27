@@ -335,7 +335,8 @@ const TIPS = {
   "day.stage": ["Shows this stage's steps beside the list.", "The count is how many of its steps are done; an optional step counts once it is done. The tools show the same count.", null],
   "day.open": ["Opens the tool this step is done in.", "From a terminal, under Next, has the command that checks it in a session.", null],
   "day.copy": ["Copies the command.", "Paste it into a terminal in this repository's folder.", null],
-  "day.mark": ["Marks this step done for this robot.", "Day, the Guide and the tools all show it, and today's session records it. Undo takes it back.", null],
+  "day.mark": ["Marks this step done for this robot, after asking once.", "It records your own word that the step passed. Day, the Guide and the tools all show it, and today's session records it. Undo takes it back.", null],
+  "day.mark-yes": ["Records that you checked this step yourself and it passed.", "Enter does the same. Undo on Day takes it back.", null],
   "day.undo": ["Takes back a mark a person made.", "A step a tool checked is redone by checking it again.", null],
   "day.start": ["Starts today's session for the robot picked at the top.", "A session keeps every check and mark of the day in order, with who and when, for the report. Steps count without one.", null],
   "practice.tag": ["Connected to the simulator: nothing done here is added to the robot's record.",
@@ -445,8 +446,10 @@ const TIPS = {
   "tab.runs": ["Every test you've run, plus the robot's match logs.", "Open a run to see its graphs and advice again.", null],
 
   // ---------------------------------------------------------------- guide
-  "guide.rail": ["The steps in order, from checking the files to a robot that drives straight.",
-    "Each step trusts the ones before it. ✓ Done means every goal was met on the real robot; steering on blocks only needs 80 out of 100, because the floor finishes it.", null],
+  "guide.rail": ["Day's steps in Day's order, with Day's IDs (2.3 is Bring-up's third), and why each matters.",
+    "Day keeps the record. ✓ Done means every goal was met on the real robot; steering on blocks needs only 80 of 100, as the floor finishes it. A step with no number is the Guide's own.", null],
+  "guide.step.day-next": ["Day's next step, done in a tool: the Guide shows it in its place on the path.", "The Guide always opens on Day's Next, the same step.", null],
+  "guide.elsewhere": ["Opens the tool that does Day's next step.", "This step is done in a tool, not on a page of the Guide's; Day records it either way.", null],
   "guide.step.connect": ["Connects and reads every robot file for numbers that don't add up.", "Most swerve problems are a wrong number in a file, and finding one costs nothing.", "gear_ratio"],
   "guide.step.health": ["Records 3 seconds standing still and checks every sensor is quiet.", "A noisy encoder or a drifting gyro makes every later measurement wrong.", "absolute_encoder"],
   "guide.step.hand": ["You turn wheels and modules by hand while the tool checks each sensor counts the right way.", "One backwards sign makes a module run away, and it looks like a tuning problem.", "hand_check"],

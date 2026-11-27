@@ -12,7 +12,7 @@
       ${HowTo.slot("calibrate")}
       <div class="job-area">
       <div class="panel" id="cal-positions">
-        <h2 data-tip="cal.positions">1. Module positions</h2>
+        <h2 data-tip="cal.positions">Module positions</h2>
         <div class="grid2">
           <div>
             <svg viewBox="0 0 320 300" class="geo-diagram" role="img" aria-label="Top view of the robot: wheelbase is front axle to back axle, track width is left wheel to right wheel">
@@ -54,7 +54,7 @@
       </div>
       <div class="panel" id="cal-wheels">
         <div class="row spread">
-          <h2 data-tip="cal.wheels">2. Wheel sizes</h2>
+          <h2 data-tip="cal.wheels">Wheel sizes</h2>
           <button class="btn" id="cg-wheel-practice" data-tip="cal.practice" data-quiet>Practice</button>
         </div>
         <div data-faults="wheels"></div>
@@ -76,7 +76,7 @@
         ${HowTo.nextLine("wheels")}
       </div>
       <div class="panel" id="cal-spin">
-        <h2 data-tip="cal.spin">3. Check with a spin</h2>
+        <h2 data-tip="cal.spin">Check with a spin</h2>
         <div data-faults="spin"></div>
         ${HowTo.steps({ steps: ["After the positions and wheel sizes are in, run the <b>Spin</b> test on the floor (Tune drive train, or the Guide's Spin check).",
           "Press <b>Check the newest floor spin</b>: turning on the spot, the gyro's turn rate against the wheels' speeds says whether the two agree as a whole."],
@@ -87,7 +87,7 @@
       </div>
       <div class="panel" id="cal-gyro">
         <div class="row spread">
-          <h2 data-tip="cal.gyro">4. Gyro</h2>
+          <h2 data-tip="cal.gyro">Gyro</h2>
           <button class="btn" id="gy-practice" data-tip="cal.practice" data-quiet>Practice</button>
         </div>
         <div data-faults="gyro"></div>
@@ -110,7 +110,7 @@
       </div>
       <div class="panel" id="cal-moi">
         <div class="row spread">
-          <h2 data-tip="cal.moi">5. Mass and moment of inertia</h2>
+          <h2 data-tip="cal.moi">Mass and moment of inertia</h2>
           <button class="btn" id="mi-practice" data-tip="cal.practice" data-quiet>Practice</button>
         </div>
         <div data-faults="moi"></div>
@@ -133,7 +133,7 @@
         ${HowTo.nextLine("moi")}
       </div>
       <div class="panel" id="cal-lens">
-        <h2 data-tip="cal.lens">6. Camera lens</h2>
+        <h2 data-tip="cal.lens">Camera lens</h2>
         ${HowTo.block(`<p class="small">Every pose is only as good as the camera's lens calibration, and a Luma ships with none. PhotonVision measures the lens from pictures of the team's ChArUco board, at each resolution separately: calibrate at the one the AprilTag pipeline uses.</p>
         <ol class="small">
           <li>Find the board: the one drawn here. Check a square with a ruler: 1 inch.</li>
@@ -168,7 +168,7 @@
       </div>
       <div class="panel" id="cal-camera">
         <div class="row spread">
-          <h2 data-tip="cal.camera">7. Camera positions</h2>
+          <h2 data-tip="cal.camera">Camera positions</h2>
           <button class="btn" id="cc-practice" data-tip="cal.practice" data-quiet>Practice</button>
         </div>
         ${HowTo.block(`<p class="small">Every vision pose passes through where the code thinks the camera is. A degree of tilt it doesn't know about moves poses about 1.5 in at 7 ft. So measure the mount with the camera itself: one tag on a wall, the robot square to it at a few measured spots.</p>
@@ -201,7 +201,7 @@
       </div>
       <div class="panel" id="cal-field">
         <div class="row spread">
-          <h2 data-tip="cal.field">8. Field tags</h2>
+          <h2 data-tip="cal.field">Field tags</h2>
           <button class="btn" id="fs-practice" data-tip="cal.practice" data-quiet>Practice</button>
         </div>
         ${HowTo.block(`<p class="small">Tags on a real field are hung by people: an inch or two off, a degree turned, now and then one on the wrong bracket. This measures where they really are, and the robot localizes with that instead. Measure the camera positions first.</p>
@@ -223,7 +223,7 @@
         ${HowTo.nextLine("field")}
       </div>
       <div class="panel" id="cal-newfield">
-        <h2 data-tip="cal.newfield">9. New field</h2>
+        <h2 data-tip="cal.newfield">New field</h2>
         ${HowTo.block(`<p class="small">At a new venue the lens is the same, but the light and the tags are not. With the field's match lighting on, do these three: the robot does the work, a person holds the deadman for the sweep.</p>
         <ol class="small">
           <li><b>Light.</b> Robot still, facing two or more tags 6 to 13 ft away. The tool sets the exposure short enough that a fast turn doesn't blur a tag, then tries the gain from low to high and keeps the lowest that sees the tags well, plus a margin. It stays on the camera; the old settings are kept to put back.</li>
@@ -246,7 +246,7 @@
         <div class="nf-part"><h3 data-tip="cal.nf-mount">3. Mount</h3><div id="nf-mount" class="small"><span class="muted">After a sweep.</span></div></div>
       </div>
       <div class="panel" id="cal-accuracy">
-        <h2 data-tip="cal.accuracy">10. Accuracy</h2>
+        <h2 data-tip="cal.accuracy">Accuracy</h2>
         <div data-faults="accuracy"></div>
         ${HowTo.steps({ need: "Clear floor (the picker says how much; the robot adds room to turn), a tape measure, masking tape, and someone holding the deadman.",
           steps: ["Measure the positions, wheel sizes and gyro first (1 to 4): this checks them all together, the way an auto uses them.",
@@ -781,7 +781,7 @@
   };
   $("#nf-reset", root).onclick = () => App.api("/api/newfield/reset", {}).then(pollNewField);
   $("#nf-solve", root).onclick = async () => {
-    // Step 8 works it out and saves it: show it there.
+    // Field tags works it out and saves it: show it there.
     showSurvey(await App.api("/api/survey/solve", { variant: $("#fs-variant", root).value }));
     const job = $('#tab-calibrate [data-rail-job="field"]');
     if (job) job.click();

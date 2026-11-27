@@ -178,8 +178,8 @@ back from an event. **Run diagnostics** runs it afresh with everything else the 
 | **Systems** | The robot's other mechanisms, grouped by subsystem (from the code and the design file) with their motors and sensors. Each one the code registers, such as a shooter's flywheel or an intake's pivot, is set up and tested through its own control loop: its physics, its limits found by hand, the team's top speed, then a test that stays inside the limits and under that speed. See [Tuning a mechanism](#tuning-a-mechanism-the-systems-tab). |
 | **Calibrate** | Measuring the robot itself: module positions, wheel sizes, the gyro, mass and moment of inertia, each camera's lens (PhotonVision, with the team's 9 x 11 in 8 x 8 ChArUco board, drawn), where the cameras sit, and where the field's AprilTags really are. Faults on the motors and gyro a measurement depends on show with it. |
 | **Joysticks** | Checks the drive team's joysticks, no robot needed: stick drift against the code's deadband, reach, triggers, and buttons that bounce. |
-| **Gyro** (Calibrate, 4. Gyro) | Drift standing still and the scale over full turns, for any gyro. For a Canandgyro (next year's gyro, the Boron) it also shows what the gyro reports about itself (temperature, firmware, faults now and earlier), and can **Calibrate it** (robot disabled, about 7 s still), **Blink its light**, **Clear its sticky faults**, and set its **report rates**. Setting one up with Alchemist: [GYRO_CANANDGYRO.md](GYRO_CANANDGYRO.md). |
-| **Camera** (Calibrate, 6. Camera lens and 9. New field) | Connects to the camera's PhotonVision from the laptop: its version against PhotonLib, a guided lens calibration that tells the person holding the board where to put it, and at a new field, the camera tuned to its light, a slow spin at each spot to sweep the tags, and a check of the camera's mount. [VISION_LUMA_PHOTONVISION.md](VISION_LUMA_PHOTONVISION.md). |
+| **Gyro** (Calibrate, Gyro) | Drift standing still and the scale over full turns, for any gyro. For a Canandgyro (next year's gyro, the Boron) it also shows what the gyro reports about itself (temperature, firmware, faults now and earlier), and can **Calibrate it** (robot disabled, about 7 s still), **Blink its light**, **Clear its sticky faults**, and set its **report rates**. Setting one up with Alchemist: [GYRO_CANANDGYRO.md](GYRO_CANANDGYRO.md). |
+| **Camera** (Calibrate, Camera lens and New field) | Connects to the camera's PhotonVision from the laptop: its version against PhotonLib, a guided lens calibration that tells the person holding the board where to put it, and at a new field, the camera tuned to its light, a slow spin at each spot to sweep the tags, and a check of the camera's mount. [VISION_LUMA_PHOTONVISION.md](VISION_LUMA_PHOTONVISION.md). |
 | **Game pieces** (Systems, a mechanism, Game pieces) | A game piece sensed through a motor's own current (the motor controller reports it; no extra hardware), and held by a current limit, as in 2024. In the subsystem: `tune.currentSensor("Intake has piece", "Intake roller")`, whose `hasPiece()` the code reads (and `clear()`s once the piece is gone); and `tune.holdCurrent("Intake roller", motor::set).subsystem(this)`, with `on()` and `off()`. **Calibrate with pieces** runs it with a set number of pieces fed one at a time when the banner says (an arm sweeps empty, then once with each) and sets the threshold halfway between empty and a piece, how long it must last, and how long to ignore each start's spin-up; for an arm, the current it draws empty at each position too. **Tune the hold current** works like the slip test: with a piece in, the limit steps down while a person pulls the piece the same way each time; where it slips, times 1.5, is the hold, and it checks how fast the motor warms there. The motor guard treats a hold as a stall on purpose but still protects it from heat. Both save to `slothtune.json` after a preview. A ground intake is calibrated on the carpet too. Examples' feeder shows both. |
 | **LEDs** (Live, LEDs) | Each LED controller the code registers, drawn the way it lights: a REV Blinkin's pattern by its name in REV's table, and an addressable strip's LEDs by color. A Blinkin can't report what it shows, so this is what the code asks for. **Try a pattern** shows a Blinkin pattern, or a color, a rainbow or a **walk** (one LED moving along, to check the strip's length and direction) for up to 15 s, then the robot hands the LEDs back to the team's code; nothing moves, so no deadman, and it is refused during a match. On a real robot a Blinkin shows patterns only while the robot is enabled (the roboRIO keeps PWM outputs off while disabled); a strip works disabled too. In the robot code: `tune.led("Underglow", new Spark(9))` for a Blinkin, `tune.led("Strip", led, buffer)` for an AddressableLED and the buffer the code sends, `tune.led("Under-glow", pdh)` for a REV PDH's switchable channel (on or off, and the PDH reports which), `tune.led("Camera", LedDevice.limelight("limelight"))` for a Limelight's LEDs; a Lumyn ConnectorX goes through the adapter in [LEDS.md](LEDS.md). A device that can say something back shows it on its own line ("It reports: on", "camera answering", "connected"). Examples' `Lights` shows a Blinkin, a strip and the PDH switch; Troubleshoot's **The LEDs are dark** walks through the rest. |
 | **Auto-tune** (Tune drive train, Each pod) | Tunes every pod's own steering, or drive speed, by itself: it runs the test on all four pods, reads each pod's result on its own, changes only that pod's gains, and goes again, up to 8 rounds. A person holds the deadman the whole time; letting go pauses it (**Continue** runs that round again), and ABORT stops it. Each change at most doubles or halves a gain. A pod that meets every goal stops changing; when every pod asks for the same change to a shared setting (a ramp rate), it is made once for all. Drive speed on the floor first measures each pod's feedforward; on blocks it can't (the wheels carry no weight) and says so. At the end every pod is back on its best gains, and **Save these gains** writes them, after the usual preview. It shows what to check before it starts. |
@@ -227,36 +227,45 @@ purple, each with green.
 
 ## The path (the Guide tab)
 
-The Guide walks Day's steps in Day's order, with Day's numbers: it has no numbering of its own.
-Each step says where it is on Day ("Bring-up, step 3 of 9"), each group of steps is one of Day's
-stages with Day's count, and the few steps Day doesn't list say so. The Guide has one button of its
-own on the top bar, after Day, because its steps run through four stages.
+The Guide walks Day's steps in Day's order, one at a time, with why each matters; Day keeps the
+record. Every one of Day's steps has ONE ID, its stage's number and its place in that stage on Day
+("2.3" is Bring-up's Sensor health), and Day, the Guide, every tool's list, each Next and the command
+line (`session plan`, `session check 2.3`) all show that same ID. A Guide step that walks several of
+Day's steps shows their range ("2.4–2.6"); a step of the Guide's own, and a tool's job that is not
+one of Day's steps, has no number. Counts ("0 of 9") count only Day's steps. The Guide opens on Day's
+Next; when that step is done in a tool (2.1 in Motors), the Guide shows it in its place and opens that
+tool. The Guide has one button of its own on the top bar, after Day, because its steps run through
+four stages.
 
 **1. Get connected**
-- Connect and check the configuration: the whole stage on Day, its six steps.
+- 1.1–1.6: Connect and check the configuration: the whole stage on Day.
 
 **2. Bring-up**
-- Step 3: Sensor health (robot disabled).
-- Steps 4-6: Hand check: every module straight with its bevel gear to the robot's left, then turn
+- 2.1 and 2.2 (every controller heard, CAN bus load) are done in Motors and Wiring.
+- 2.3: Sensor health (robot disabled).
+- 2.4–2.6: Hand check: every module straight with its bevel gear to the robot's left, then turn
   each wheel and module by hand, then the whole robot counter-clockwise; the app checks every
   sensor, the gyro included, counts the right way.
-- Step 7: Wheel offsets (wheels straight, bevel gears to the left, a straight-edge squared to the
+- 2.7: Wheel offsets (wheels straight, bevel gears to the left, a straight-edge squared to the
   frame).
-- Step 8: On blocks, every wheel drives the right way. The first step with the robot enabled.
+- 2.8: On blocks, every wheel drives the right way. The first step with the robot enabled.
 - Not one of Day's steps: measure the robot, module positions with a tape measure, wheel sizes
   with a push (Calibrate).
+- 2.9 (the driver's controller) is done in Joysticks; 2.10 (PDH channels, optional) in Wiring.
 
 **3. Tuning**
-- Step 1: Steering, on blocks.
-- Step 2: Steering, on the floor.
-- Step 3: Where the wheels slip, so the drive current limit sits just under it.
-- Step 4: Drive feedforward.
-- Step 5: Drive speed.
+- 3.1: Steering, on blocks.
+- 3.2: Steering, on the floor.
+- 3.3: Where the wheels slip, so the drive current limit sits just under it.
+- 3.4: Drive feedforward.
+- 3.5: Drive speed.
+- 3.6 (mechanisms) is done in Systems.
 
 **4. Testing**
-- Step 1: Spin check.
-- Step 2: Straight line (graded on a tape, or AprilTags at both ends).
-- Step 4: Drive it with the sticks: forward, sideways and turning each go the right way.
+- 4.1: Spin check.
+- 4.2: Straight line (graded on a tape, or AprilTags at both ends).
+- 4.3 (a maneuver, scored) is done in Calibrate, Accuracy.
+- 4.4: Drive it with the sticks: forward, sideways and turning each go the right way.
 - Not one of Day's steps: motion profiles. Optional, and locked until steering and drive pass on
   the floor.
 - Not one of Day's steps: save and commit.

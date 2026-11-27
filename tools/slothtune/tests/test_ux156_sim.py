@@ -58,7 +58,8 @@ class OnePracticePhrase(unittest.TestCase):
     def test_day_marks_nothing_in_the_simulator(self):
         d = read("day.js")
         self.assertIn('if (practice()) return "";   // the simulator never marks a step for the robot', d)
-        self.assertIn('${practice() ? "" : `<div class="row"><button class="btn small" data-mark=', d)
+        # Decision 161: the next step's Mark done sits in its how-to; still none in the simulator.
+        self.assertIn('${practice() ? "" : `<div class="row day-mark-row"><button class="btn small" data-mark=', d)
 
     def test_the_command_line_says_it_too(self):
         s = src("session.py")

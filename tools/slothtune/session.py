@@ -159,7 +159,7 @@ class Step:
         self.countdown, self.optional = countdown, optional
 
     def card(self):
-        return {"id": self.id, "phase": self.phase, "title": self.title, "where": self.where, "do": self.do,
+        return {"id": self.id, "num": step_num(self.id), "phase": self.phase, "title": self.title, "where": self.where, "do": self.do,
                 "passes": self.passes, "env": self.env, "tool_checks": self.check is not None,
                 "countdown_s": self.countdown, "optional": self.optional}
 
@@ -762,6 +762,25 @@ STEPS = (
 BY_ID = {s.id: s for s in STEPS}
 
 
+def step_num(sid):
+    """A step's one ID, as Day, the Guide and every tool show it ("2.3", decision 161). Made in ONE
+    place, stages.py (which reads this module, so it is imported when first asked)."""
+    from . import stages
+
+    return stages.IDS.get(sid, "")
+
+
+def find_step(word):
+    """A step by its name ("health") or its ID ("2.3"): the command line takes either."""
+    if word in BY_ID:
+        return BY_ID[word]
+    return next((s for s in STEPS if word and step_num(s.id) == word), None)
+
+
+def _which():
+    return "Which step? " + ", ".join(f"{step_num(s.id)} {s.id}" for s in STEPS)
+
+
 def next_step(rec, st=None):
     """The first step in order that isn't done (passed, warned or skipped), optional ones last."""
     st = states(rec) if st is None else st
@@ -909,7 +928,7 @@ def report_markdown(rec):
         for s in [s for s in STEPS if s.phase == key]:
             last = next((e for e in reversed(d["events"]) if e.get("step") == s.id and e["kind"] in ("check", "mark")), None)
             found = (last.get("summary") or last.get("note") or "").replace("|", "/") if last else ""
-            lines.append(f"| {s.title} | {last['verdict'] if last else 'not run'} | {found} |")
+            lines.append(f"| {step_num(s.id)} {s.title} | {last['verdict'] if last else 'not run'} | {found} |")
         lines.append("")
     issues = [e for e in d["events"] if e["kind"] == "issue"]
     lines += ["## Sloth Tune issues found", ""] + ([f"- {_when(e['t'])}: {e['text']}" + (f" (step {e['step']})" if e.get("step") else "")
@@ -933,7 +952,7 @@ def report_markdown(rec):
 def add_parser(sub):
     s = sub.add_parser("session", help="a bring-up session on a live robot: steps in order, checks, a record")
     s.add_argument("action", choices=["start", "plan", "next", "show", "check", "mark", "note", "issue", "report"])
-    s.add_argument("what", nargs="*", help="a step id; for mark: step and pass|fail|skip; for note/issue: the text")
+    s.add_argument("what", nargs="*", help="a step, by name or ID (health, 2.3); for mark: step and pass|fail|skip; for note/issue: the text")
     s.add_argument("--who", help="start: who is at the robot")
     s.add_argument("--note", help="mark: what the person saw")
     s.add_argument("--blocks", action="store_true", help="check: a person checked the robot is on blocks, wheels free")
@@ -943,7 +962,7 @@ def add_parser(sub):
 
 
 def _print_card(out, step, state):
-    out.say(f"\n[{state or 'not run'}] {step.id}: {step.title}   ({dict(PHASES)[step.phase]})")
+    out.say(f"\n[{state or 'not run'}] {step_num(step.id)} {step.id}: {step.title}   ({dict(PHASES)[step.phase]})")
     out.say(f"  where: {step.where}")
     for x in step.do:
         out.say(f"  do:    {x}")
@@ -987,40 +1006,40 @@ def _session(args, out):
         for key, title in PHASES:
             out.say(f"\n{title}")
             for s in [s for s in STEPS if s.phase == key]:
-                out.say(f"  [{(st.get(s.id) or ' ')[:6]:6s}] {s.id:17s} {s.title}" + ("  (optional)" if s.optional else ""))
+                out.say(f"  [{(st.get(s.id) or ' ')[:6]:6s}] {step_num(s.id):5s} {s.id:17s} {s.title}" + ("  (optional)" if s.optional else ""))
         return out.done()
     if action in ("next", "show"):
         st = states(rec)
-        step = next_step(rec, st) if action == "next" else BY_ID.get(what[0] if what else "")
+        step = next_step(rec, st) if action == "next" else find_step(what[0] if what else "")
         if not step:
-            return out.done(out.fail("Every step is done: session report." if action == "next" else
-                                     "Which step? " + ", ".join(BY_ID)))
+            return out.done(out.fail("Every step is done: session report." if action == "next" else _which()))
         out.put(step={**step.card(), "state": st.get(step.id)})
         _print_card(out, step, st.get(step.id))
         return out.done()
     if action == "check":
-        if not what or what[0] not in BY_ID:
-            return out.done(out.fail("Which step? " + ", ".join(BY_ID)))
-        step = BY_ID[what[0]]
+        step = find_step(what[0]) if what else None
+        if not step:
+            return out.done(out.fail(_which()))
         res = run_check(rec, step, args, {"blocks": args.blocks, "maneuver": args.maneuver})
         out.put(step=step.id, **res)
-        out.say(f"\n{step.id}: {res['verdict'].upper()}  {res['summary']}")
+        out.say(f"\n{step_num(step.id)} {step.id}: {res['verdict'].upper()}  {res['summary']}")
         for x in res["details"]:
             out.say(f"  - {x}")
         if res.get("then"):
             out.say(f"  next: {res['then']}")
         nxt = next_step(rec)
-        out.say(f"\nnext step: {nxt.id}" if nxt else "\nEvery step is done: session report")
+        out.say(f"\nnext step: {step_num(nxt.id)} {nxt.id}" if nxt else "\nEvery step is done: session report")
         return out.done(0 if res["verdict"] in ("pass", "warn", "skip", "person") else 1)
     if action == "mark":
-        if len(what) < 2 or what[0] not in BY_ID or what[1] not in ("pass", "fail", "skip", "warn"):
-            return out.done(out.fail("mark STEP pass|fail|skip|warn --note \"what you saw\""))
-        ev = rec.verdict("mark", what[0], what[1], note=args.note or "")
+        step = find_step(what[0]) if what else None
+        if len(what) < 2 or not step or what[1] not in ("pass", "fail", "skip", "warn"):
+            return out.done(out.fail("mark STEP pass|fail|skip|warn --note \"what you saw\" (STEP: its name or its ID, 2.3)"))
+        ev = rec.verdict("mark", step.id, what[1], note=args.note or "")
         out.put(event=ev)
-        out.say(f"{what[0]}: {what[1]}" + (f" ({args.note})" if args.note else ""))
+        out.say(f"{step_num(step.id)} {step.id}: {what[1]}" + (f" ({args.note})" if args.note else ""))
         return out.done()
     if action in ("note", "issue"):
-        step = what[0] if what and what[0] in BY_ID and len(what) > 1 else None
+        step = find_step(what[0]).id if what and find_step(what[0]) and len(what) > 1 else None
         text = " ".join(what[1:] if step else what).strip()
         if not text:
             return out.done(out.fail(f"{action} needs some text."))

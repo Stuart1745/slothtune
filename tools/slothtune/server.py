@@ -1929,7 +1929,7 @@ def api_camera_lighting(body):
                 if mode and ((c.get("resolution") or {}).get("width"), (c.get("resolution") or {}).get("height"))
                 == (mode["width"], mode["height"])), None)
     if not cal or not cal.get("fx"):
-        return {"ok": False, "error": "Calibrate the lens at the resolution the pipeline uses first (6. Camera lens): "
+        return {"ok": False, "error": "Calibrate the lens at the resolution the pipeline uses first (Calibrate: Camera lens): "
                                       "the exposure is worked out from it."}
     if CAMERA["lighting"] and CAMERA["lighting"].state == "running":
         return {"ok": False, "error": "It's already tuning."}
