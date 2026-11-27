@@ -151,7 +151,7 @@
   // The buttons, drawn where they are on an Xbox controller (browser button numbers: 0 A, 1 B,
   // 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 Back, 9 Start, 10 and 11 the stick presses, 12-15 the
   // D-pad). Built once; only their classes change, 60 times a second, so a focus or tip on one
-  // survives. A press lights in the joystick's color: the driver's blue, the tester's orange.
+  // survives. A press lights in the joystick's color: the driver's blue, the tester's pink.
   const PAD = (() => {
     const btn = (i, shape, lx, ly, text, nx, ny, caption) => ({ i, shape, lx, ly, text, nx, ny, caption });
     const c = (cx, cy, r) => `<circle cx="${cx}" cy="${cy}" r="${r}" class="ct-btn"/>`;
@@ -250,7 +250,7 @@
   let keyWas = "";
   function paintKey(who) {
     const whom = who === "driver" ? `<b class="ct-key-driver">Driver's joystick</b>: presses light blue.`
-      : who === "operator" ? `<b class="ct-key-operator">Tester's or operator's joystick</b>: presses light orange.`
+      : who === "operator" ? `<b class="ct-key-operator">Tester's or operator's joystick</b>: presses light pink.`
       : `<b>Not named yet</b>: presses fill solid. Say which one it is above to color them.`;
     const left = DIGITAL.filter(i => !seen.has(i));
     const checking = recording && recording.step.id === "buttons";

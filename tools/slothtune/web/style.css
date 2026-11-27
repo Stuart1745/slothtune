@@ -4,7 +4,10 @@
 :root {
   --bg: #e9e9e9; --panel: #ffffff; --ink: #222222; --muted: #5c5c5c; --rule: #dddddd;
   --accent: #446ce3; --accent-ink: #ffffff;
-  --ok: #1f7a45; --ok-bg: #e0f1e7; --warn: #8a5a00; --warn-bg: #fbefd6;
+  /* A warning is orange, never yellow: hazard yellow (--move) means only "this moves a motor" (decision
+     162). --warn 6.24:1 on --panel, 5.14:1 on --bg, 5.35:1 on --warn-bg; --ink 13.6:1 and --muted 5.7:1
+     on --warn-bg. Against --move: OKLCH hue 47 vs 89 degrees, CIEDE2000 41.5 (it was 34.2, amber). */
+  --ok: #1f7a45; --ok-bg: #e0f1e7; --warn: #a24400; --warn-bg: #fdeadd;
   --bad: #b0342b; --bad-bg: #f9e2df; --info: #3e5b8a; --info-bg: #e3eaf6;
   --sp: #7a7a7a; --grid: #eeeeee;
   /* --rule is the hairline for dividers; a control's edge needs 3:1, so it uses --edge (4.3:1 on the
@@ -24,11 +27,19 @@
      as Next or Connect (--accent) or as ABORT. Ink 10.69:1; its edge is the ink (18.0:1 on --panel,
      14.9:1 on --bg) because the fill alone is 1.7:1 on white. */
   --move: #f2c12e; --on-move: #1c1600; --move-edge: #1c1600;
-  /* Whose joystick a press is on: the driver's, the tester's or an operator's (4.5:1+ on the panel). */
-  --driver: #446ce3; --operator: #c2410c;
+  /* Whose joystick a press is on: the driver's, the tester's or an operator's (4.5:1+ on the panel). The
+     operator's is pink, not the orange it was: orange now means a warning (decision 162). 6.0:1, 7.0:1 dark. */
+  --driver: #446ce3; --operator: #b4237f;
   /* AdvantageScope's GraphColors, so a module is the same color here and there. FR is darkened in
      light mode: AdvantageScope's #e5b31b is 1.95:1 on white, too faint for a line that means something. */
   --s0: #2b66a2; --s1: #a87d00; --s2: #af2437; --s3: #80588e;
+  /* A fifth line color for a plot with more lines than modules (the PDH finder): 3.4:1 on --panel, 4.6:1 dark. */
+  --s4: #d660a8;
+  /* Depth, from one dark tone: a small lift (the skip link, a hover box) and a floating card (menus,
+     tips, the Learn drawer); --scrim dims the page behind a dialog. Darker in the dark theme, where a
+     .25 black shadow on #222 did not show. */
+  --shadow-tone: rgba(0, 0, 0, .22); --shadow-1: 0 4px 14px var(--shadow-tone); --shadow-2: 0 6px 24px var(--shadow-tone);
+  --scrim: rgba(0, 0, 0, .45);
   --mono: Consolas, "Cascadia Mono", "SF Mono", Menlo, monospace;
   --sans: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
   /* Sizes (the same in both themes). app.js measures the header and the tab bar into --top-h and
@@ -46,7 +57,10 @@
     --bg: #292929; --panel: #222222; --ink: #eeeeee; --muted: #b3b3b3;  /* 4.65:1 on --seg chips, 6.94:1 on --bg */
     --rule: #3a3a3a;
     --accent: #58a7ff; --accent-ink: #0d1b2a;
-    --ok: #6fd39a; --ok-bg: #173323; --warn: #f0bf5a; --warn-bg: #392d13;
+    /* Orange, not the amber that sat 6 degrees from --move (decision 162): 7.93:1 on --panel, 6.98:1 on
+       --warn-bg; --ink 12.1:1, --muted 6.7:1 on --warn-bg. Against --move: OKLCH hue 51 vs 89 degrees,
+       CIEDE2000 22.1 (it was 5.4). */
+    --ok: #6fd39a; --ok-bg: #173323; --warn: #ffa066; --warn-bg: #3f2615;
     --bad: #f2918a; --bad-bg: #431f1c; --info: #9db8ea; --info-bg: #1d2a42;
     --sp: #8f8f8f; --grid: #333333;
     --edge: #7d7d7d;      /* 3.9:1 on --panel */
@@ -56,8 +70,9 @@
     --abort: #d32f2f; --on-abort: #ffffff;
     /* Ink 9.79:1; the fill itself is 8.6:1 on --panel, so it is its own edge. */
     --move: #e8b923; --on-move: #1c1600; --move-edge: #e8b923;
-    --driver: #58a7ff; --operator: #fb923c;
+    --driver: #58a7ff; --operator: #f28ac4;
     --s0: #5b93d1; --s1: #e5b31b; --s2: #e0505f; --s3: #b48cc4;
+    --shadow-tone: rgba(0, 0, 0, .55); --scrim: rgba(0, 0, 0, .6);
     color-scheme: dark;
   }
 }
@@ -68,17 +83,22 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .mono, code, kbd { font-family: var(--mono); }
 kbd { border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--panel); }
 code { background: var(--bg); padding: 1px 4px; border-radius: 3px; font-size: .92em; }
-/* The type steps: body 14, h3 16, h2 20 (1.14 then 1.25), so a section head reads as one at a glance;
-   15 and 18 were too close to the body and to each other (UX audit). */
+/* The type steps: body 14, h3 16, a side panel's h2 (.h-sub) 18, a screen's h2 20: each level its own
+   size (1.14, 1.13, 1.11), where the side panels' h2 matched h3 at 16 (decision 160). 15 and 18 for h3
+   and h2 were too close to the body and to each other (UX audit); 22 wrapped the rails' titles. */
 h2 { font-size: 20px; line-height: 1.3; margin: 0; }
 .podkeys { white-space: nowrap; }
-h3, h2.h-sub { font-size: 16px; line-height: 1.3; margin: 0; }
+h3 { font-size: 16px; line-height: 1.3; margin: 0; }
+h2.h-sub { font-size: 18px; line-height: 1.3; margin: 0; }
 p { margin: 0; }
 /* No word left alone on a paragraph's last line ("apart.", "day."), and headings that break evenly
    (156). The style longhand only: it never turns wrapping back on where a rule says nowrap. Neither
    adds a line, so nothing on a screen grows. */
 p, li, dd, figcaption, .small, .hint, .callout, .why, .howto-body, .empty { text-wrap-style: pretty; }
 h1, h2, h3, h4 { text-wrap-style: balance; }
+/* Running text stops at about 75 characters a line, however wide its panel (decision 160: the
+   Guide's steps ran to 96, Config's hints to 97, a Systems note to 123). */
+.tab p, .tab li, .tab .callout { max-width: 75ch; }
 a { color: var(--accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
 /* Skip to screen (decision 156): the first Tab stop, out of sight until it has focus. Its class is not the
@@ -86,7 +106,7 @@ a { color: var(--accent); }
    shared name hid those steps as 2 px boxes (159 audit). --accent-ink on
    --accent: 4.67:1 light, 7.0:1 dark (the .btn.primary pair). */
 .skip-link { position: fixed; left: 12px; top: 8px; z-index: 90; padding: 8px 14px; border-radius: 6px; background: var(--accent);
-  color: var(--accent-ink); font-weight: 600; text-decoration: none; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
+  color: var(--accent-ink); font-weight: 600; text-decoration: none; box-shadow: var(--shadow-1); }
 .skip-link:not(:focus) { width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; box-shadow: none; }
 .skip-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 /* Where it lands: the screen showing. Its ring is drawn inside, so it is seen without a scrollbar. */
@@ -107,7 +127,7 @@ a { color: var(--accent); }
 /* Help: Lessons and Installers in one menu under the button, right-aligned to it. */
 .help-menu { position: relative; }
 .help-list { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; display: grid; gap: 4px; min-width: 150px;
-  padding: 6px; background: var(--panel); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 18px rgba(0, 0, 0, .25); }
+  padding: 6px; background: var(--panel); border: 1px solid var(--edge); border-radius: 8px; box-shadow: var(--shadow-2); }
 .help-list[hidden] { display: none; }
 .help-list .btn { width: 100%; text-align: left; }
 .brand { font-weight: 700; font-size: 16px; letter-spacing: .02em; margin: 0; line-height: inherit; }
@@ -166,7 +186,7 @@ table.t.fit-w { width: auto; }
 
 /* A running test's row (decision 151): full width under the header, read from arm's length. The
    state word is 20 px, Hold to run and ABORT 44 px; how far it has got runs along the bottom edge.
-   Ink on the tints: 13.2:1 / 14.0:1 light, 12.4:1 / 11.6:1 dark (info / warn); the progress fill
+   Ink on the tints: 13.2:1 / 13.6:1 light, 12.4:1 / 12.1:1 dark (info / warn); the progress fill
    3.9-7.9:1 on them, so it reads as a 4 px edge. */
 .banner { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px;
   padding: 6px 16px 10px; background: var(--info-bg); color: var(--ink); }
@@ -325,7 +345,7 @@ table.t tbody th[scope=row] { color: var(--ink); font-size: 13px; }
 .robot-svg .front { fill: var(--muted); font: 600 11px var(--sans); letter-spacing: .1em; }
 .robot-svg .pod-ring { fill: var(--panel); stroke: var(--rule); stroke-width: 1.5; }
 /* One state per corner, never by color alone: ok solid 3, warn dashed 3, bad solid 5, idle dotted.
-   On --panel, light/dark: --ok 5.35/8.68, --warn 5.93/9.32, --bad 6.23/6.96, --edge 4.29/3.9. */
+   On --panel, light/dark: --ok 5.35/8.68, --warn 6.24/7.93, --bad 6.23/6.96, --edge 4.29/3.9. */
 .robot-svg .pod-ring[data-state="ok"] { stroke: var(--ok); stroke-width: 3; }
 .robot-svg .pod-ring[data-state="warn"] { stroke: var(--warn); stroke-width: 3; stroke-dasharray: 7 4; }
 .robot-svg .pod-ring[data-state="bad"] { stroke: var(--bad); stroke-width: 5; }
@@ -481,7 +501,7 @@ ol.do { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 .check .q { font-weight: 600; }
 
 /* ---------------------------------------------------------------- modal, toast */
-.modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: grid; place-items: center; z-index: 50; padding: 16px;
+.modal { position: fixed; inset: 0; background: var(--scrim); display: grid; place-items: center; z-index: 50; padding: 16px;
   grid-template-columns: minmax(0, 1fr); }  /* a long diff line must scroll inside the box, not widen it past the screen */
 .modal-box:focus { outline: none; }  /* focused only so a screen reader lands inside; its controls show focus */
 .modal-box { background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; max-width: 760px; width: 100%; min-width: 0; max-height: 90vh; overflow: auto;
@@ -507,7 +527,7 @@ pre.diff .add { color: var(--ok); } pre.diff .del { color: var(--bad); } pre.dif
 .ct-label { fill: var(--muted); font-size: 12px; }
 .ct-key-rec { color: var(--ok); font-weight: 600; }
 /* The joystick check's Xbox drawing. A press fills in the joystick's role color: the driver's
-   blue, the tester's or operator's orange, one not named yet in ink; a button seen keeps a green
+   blue, the tester's or operator's pink, one not named yet in ink; a button seen keeps a green
    ring, and the line under the drawing names the ones still to press. */
 .ct-pad { --press: var(--ink); width: 100%; max-width: 560px; height: auto; display: block; margin: 2px auto; }
 /* A short screen (a 1080p laptop at 125%): the sticks and the pad a little smaller, so the check fits. */
@@ -596,7 +616,7 @@ table.t tr.history > td:first-child { box-shadow: inset var(--mark-w) 0 0 var(--
 .term { text-decoration: underline dotted var(--accent); text-underline-offset: 3px; cursor: help; }
 .learn-tip { position: absolute; z-index: 50; max-width: 340px; background: var(--panel); color: var(--ink);
   border: 1px solid var(--edge); border-radius: 8px; padding: 10px 12px;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, .18); font-size: 13px; line-height: 1.45; }
+  box-shadow: var(--shadow-2); font-size: 13px; line-height: 1.45; }
 /* With a mouse, a click on the card's text reaches the control beneath it; only its links take
    clicks. A hover card often sits over the next control down, and it must never eat that click. On a
    touch screen the card stays solid: a tap on it must not press something hidden beneath. */
@@ -635,7 +655,7 @@ body.explain .learn-drawer { bottom: calc(var(--abort-h, 0px) + var(--explain-h)
 .learn-extra { margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--rule); }
 .learn-more { margin-top: 6px; border: 0; background: none; color: var(--accent); padding: 0; cursor: pointer; font-weight: 600; }
 .learn-drawer { position: fixed; z-index: 40; top: calc(var(--top-h, 0px) + var(--bar-h, 0px)); right: 0; bottom: 0; width: min(480px, 100vw); overflow-y: auto;
-  background: var(--panel); border-left: 1px solid var(--rule); padding: 16px; box-shadow: -8px 0 30px rgba(0, 0, 0, .15);
+  background: var(--panel); border-left: 1px solid var(--rule); padding: 16px; box-shadow: -8px 0 30px var(--shadow-tone);
   display: grid; gap: 10px; align-content: start; }
 .learn-short { font-weight: 600; }
 /* At the side on a laptop (decision 156), the screen gives up the drawer's width while it is open, so
@@ -668,7 +688,7 @@ canvas.plot.sys-err { height: 120px; margin-top: 4px; }
 @media (prefers-reduced-motion: reduce) { .live-dot::before { animation: none; } }
 .plot-cursor { position: absolute; width: 1px; background: var(--accent); pointer-events: none; opacity: .7; }
 .plot-readout { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--rule);
-  border-radius: 6px; padding: 6px 8px; font: 12px/1.5 var(--mono); box-shadow: 0 4px 14px rgba(0, 0, 0, .12); white-space: nowrap; }
+  border-radius: 6px; padding: 6px 8px; font: 12px/1.5 var(--mono); box-shadow: var(--shadow-1); white-space: nowrap; }
 .c-p { color: var(--s0); } .c-i { color: var(--s3); } .c-d { color: var(--s2); } .c-ff { color: var(--sp); }
 .wi-sliders { display: grid; gap: 6px; }
 .wi { display: grid; grid-template-columns: 4em 1fr 5em 6em; align-items: center; gap: 8px; }
@@ -798,6 +818,8 @@ ol.chain-edit input { width: 5em; }
 .plan-jobs li.now { box-shadow: inset var(--mark-w) 0 0 var(--accent); background: var(--panel); }
 .plan-t { min-width: 0; }
 details.howto { border: 1px dashed var(--rule); border-radius: 6px; padding: 2px 10px; }
+/* Inside a panel it is the panel's own disclosure, not a card in a card (decision 160). */
+.panel details.howto { border: 0; border-radius: 0; padding: 0; }
 details.howto > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--accent); padding: 6px 0; }
 .howto-body { display: grid; gap: 6px; padding-bottom: 6px; }
 .howto-next { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 6px; background: var(--ok-bg); }
@@ -1083,7 +1105,7 @@ table.t td > select { padding-block: 1px; }
   .top > .conn #host { flex: 1 1 100%; order: 3; }
   .top > .conn #connect { flex: none; }
   .abort.pin { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 70; height: var(--abort-h);
-    padding: 0 16px env(safe-area-inset-bottom); font-size: 18px; border-radius: 0; box-shadow: 0 -2px 10px rgba(0, 0, 0, .25); }
+    padding: 0 16px env(safe-area-inset-bottom); font-size: 18px; border-radius: 0; box-shadow: 0 -2px 10px var(--shadow-tone); }
   main { padding-bottom: calc(var(--abort-h) + 16px + var(--explain-h)); }  /* the last row of a page scrolls clear of ABORT */
   .toast { bottom: calc(var(--abort-h) + 12px + var(--explain-h)); }
   /* Explain's line gets two lines on a phone: a tip's first sentence does not fit one at 390 px. */
@@ -1165,7 +1187,7 @@ table.t td > select { padding-block: 1px; }
 
 /* Wiring: a device's card, on hover or keyboard focus. */
 .dcard { position: fixed; z-index: 30; width: 330px; max-height: calc(100vh - 16px); overflow: auto; background: var(--panel);
-  color: var(--ink); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 24px rgba(0, 0, 0, .25); padding: 10px 12px; pointer-events: none; }
+  color: var(--ink); border: 1px solid var(--edge); border-radius: 8px; box-shadow: var(--shadow-2); padding: 10px 12px; pointer-events: none; }
 .dcard-head { display: flex; flex-direction: column; gap: 2px; margin-bottom: 6px; }
 /* The part's drawing and its motor's, on white (the drawings are dark parts on nothing). A fixed
    height, so the card knows its size before they load and is placed on screen once. */
@@ -1412,7 +1434,7 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 /* Read by a screen reader, never seen. Pinned to the top corner of whatever holds it: left where it
    falls, one inside a scrolling list measured below the window and gave the whole page a scrollbar. */
 .vw { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-/* --ok/--ok-bg 4.56/7.47, --warn/--warn-bg 5.20/7.90, --bad/--bad-bg 5.03/6.33 (light/dark). */
+/* --ok/--ok-bg 4.56/7.47, --warn/--warn-bg 5.35/6.98, --bad/--bad-bg 5.03/6.33 (light/dark). */
 .chip.verdict[data-state="ok"] { background: var(--ok-bg); border-color: currentColor; }
 .chip.verdict[data-state="warn"] { background: var(--warn-bg); border-color: currentColor; }
 .chip.verdict[data-state="bad"] { background: var(--bad-bg); border-color: currentColor; }
@@ -1489,7 +1511,7 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 /* A check's drawing (decision 120): white paper in both themes (the paper tokens hold in dark mode on
    purpose); 16:10, as large as the column and the screen's height allow. */
 :root { --paper: #ffffff; --paper-ink: #222222; --paper-line: #7a7a7a; --paper-here: #0b6e7a; --paper-bad: #c62828; --paper-ok: #2e7d32;
-  --paper-muted: #4a5663; }  /* 7.5:1 on the paper; --paper-here 6.0:1 */
+  --paper-warn: #a24400; --paper-muted: #4a5663; }  /* 7.5:1 on the paper; --paper-here 6.0:1; white on --paper-warn 6.2:1 */
 .ts-art-slot { margin: 0; }
 .ts-art-slot > svg, .ts-art-slot > .ts-art-img { display: block; width: min(100%, calc((var(--work-h) - 200px) * 1.6)); height: auto; aspect-ratio: 16 / 10; border-radius: 8px; }
 @media (prefers-reduced-motion: reduce) { [data-art-replay] { display: none; } }

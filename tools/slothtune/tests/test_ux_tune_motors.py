@@ -42,7 +42,8 @@ class GainsPerFootPerSecond(unittest.TestCase):
         # UX 154: each PID line now leads with what the gain does; the units after it are unchanged.
         for mps, fps in (("pulls to the target: output per m/s off", "per ft/s"), ("fixes a miss that stays: per m/s off, each ms", "per ft/s, each ms"),
                          ("brakes the swing: per m/s changed in 1 ms", "per ft/s change in 1 ms"),
-                         ("V per m/s", "V per ft/s"), ("V per m/s²", "V per ft/s²")):
+                         # Decision 160: the feedforward lines lead with what the gain does too.
+                         ("holds a speed: V per m/s", "V per ft/s"), ("speeds it up: V per m/s²", "V per ft/s²")):
             self.assertRegex(src, re.escape(f'"{mps}", "{fps}"]'), mps)
         cfg = read("config.js")
         self.assertIn("U.perFps(s.kv_nominal)", cfg)

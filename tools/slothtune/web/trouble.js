@@ -239,7 +239,7 @@ const Trouble = (() => {
       focusNow();
     };
     const clear = $("#tr-msgs-clear", root);
-    if (clear) clear.onclick = async () => { await App.api("/api/robotlog/clear", {}); loadMessages(); };
+    if (clear) clear.onclick = async () => { await App.api("/api/robotlog/clear", {}); loadMessages(true); };
     loadMessages();
   }
 
@@ -247,8 +247,13 @@ const Trouble = (() => {
   // Every error and warning the robot has reported, each once with how often and how recently: not a
   // stream of lines, so what keeps coming back stands out.
   const ago = s => s < 60 ? `${Math.round(s)} s ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : `${(s / 3600).toFixed(1)} h ago`;
-  async function loadMessages() {
-    const r = await App.api("/api/robotlog");
+  // A repaint of the list (the causes arriving just after it opened) draws the answer it just had
+  // instead of asking the server again (it asked twice at startup); the 2 s refresh and Clear ask fresh.
+  let lastLog = null, lastLogAt = 0;
+  async function loadMessages(fresh = false) {
+    const recent = !fresh && lastLog && Date.now() - lastLogAt < 1500;
+    const r = recent ? lastLog : await App.api("/api/robotlog");
+    if (!recent) { lastLog = r; lastLogAt = Date.now(); }
     if (!r || r.ok === false) return;
     const M0 = r.messages || [], count = $("#tr-msgs-count", root);
     if (count) {
@@ -272,7 +277,7 @@ const Trouble = (() => {
           <td class="num"><b>${m.count}×</b>${m.ongoing ? `<div><span class="chip ${m.level === "error" ? "bad" : "warn"}">still happening</span></div>` : `<div class="small muted">stopped</div>`}</td></tr>`).join("")}</tbody></table>`;
     if (list._h !== html) { list._h = html; list.innerHTML = html; }
   }
-  setInterval(() => { if (root.classList.contains("on") && !current) loadMessages(); }, 2000);
+  setInterval(() => { if (root.classList.contains("on") && !current) loadMessages(true); }, 2000);
 
   // ---------------------------------------------------------------- what a status light means
   function lightsHtml() {

@@ -17,7 +17,7 @@ const Faults = (() => {
     return !mod || mod.every(w => name.toLowerCase().includes(w));
   }
 
-  // What one motor has reported: broken now (red), and what happened earlier (amber).
+  // What one motor has reported: broken now (red), and what happened earlier (orange).
   function lines(m, report) {
     const now = [], earlier = [];
     if (m.present === 0) now.push("off the CAN bus");

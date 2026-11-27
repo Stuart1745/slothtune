@@ -109,7 +109,7 @@ their official place. Save, redeploy. The Driver Station prints which tags were 
 
 ## Checking it works
 
-- The top bar's AprilTags chip says "on" once a source is set and the environment has tags.
+- The top bar's AprilTags chip says "on" once a source is set and AprilTags are on in the Where dialog.
 - The Live tab shows vision poses next to odometry, with accepted and rejected counts.
 - The straight-line test uses vision as ground truth when AprilTags are on.
 

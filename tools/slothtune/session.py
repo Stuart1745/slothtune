@@ -642,9 +642,9 @@ def c_fault_link(ctx):
         time.sleep(1.0)
         after = lk.environment().get("active")
         ctx.beep(2)
-    detail = [f"Dropped after {t_gone:.1f} s, back {t_back:.1f} s later; environment {before} before, {after} after."]
+    detail = [f"Dropped after {t_gone:.1f} s, back {t_back:.1f} s later; where it was {before} before, {after} after."]
     if before not in (None, "UNSET", "SIM") and after != "UNSET":
-        return _r("fail", "After the link came back the robot still believed its old environment.", detail)
+        return _r("fail", "After the link came back the robot still believed its old place (Where).", detail)
     return _r("pass", "The tool reconnected by itself" + (", and the robot forgot where it was, as it must"
                                                           if before not in (None, "UNSET", "SIM") else ""), detail)
 
@@ -716,7 +716,7 @@ STEPS = (
     Step("steer-blocks", "tuning", "Steering, on blocks", "On blocks, deadman held", ["On blocks, enabled, deadman held."],
          "Steering steps meet their goals.", c_steer_blocks, env="BLOCKS"),
     Step("steer-floor", "tuning", "Steering, on the floor", "On the floor, the robot doesn't drive",
-         ["Robot on the floor, bumpers on; environment FIELD with the clear floor measured."], "Steps meet their goals on carpet.", c_steer_floor, env="FIELD"),
+         ["Robot on the floor, bumpers on; Where: On the floor (FIELD), with the clear floor measured."], "Steps meet their goals on carpet.", c_steer_floor, env="FIELD"),
     Step("slip", "tuning", "Where the wheels slip", "On the floor, front bumper against a solid wall",
          ["Front bumper flat against a wall."], "A slip current found; a limit just under it suggested.", c_slip, env="FIELD"),
     Step("ff", "tuning", "Drive feedforward", "On the floor, about 10 ft clear", ["10 ft clear ahead."],
@@ -742,7 +742,7 @@ STEPS = (
     Step("vision", "field", "Cameras at this venue", "On the field", ["Robot where it can see tags."],
          "Each camera sees the tags it should.", c_vision, optional=True),
     Step("venue", "field", "This venue's floor", "On the field",
-         ["Measure the clear floor; set the environment: slothtune env --mode FIELD --space <in> --side <in> --bumpers."],
+         ["Measure the clear floor; say where the robot is: slothtune env --mode FIELD --space <in> --side <in> --bumpers."],
          "Slip and feedforward re-measured on this carpet if it differs from the shop's.", None, optional=True),
 
     Step("watch", "trouble", "The robot's own checks", "Any", ["Nothing."], "The robot runs its checks; none raised at rest.", c_watch),
@@ -755,7 +755,7 @@ STEPS = (
          ["On blocks, enabled; hold the deadman, then let go once the wheels turn."], "The test stops at once.", c_fault_deadman, env="BLOCKS"),
     Step("fault-link", "trouble", "Drop the robot link", "Robot disabled",
          ["When it beeps: unplug the laptop's robot network for 5 s, then reconnect."],
-         "The tool reconnects; the robot forgets its environment.", c_fault_link, countdown=3),
+         "The tool reconnects; the robot forgets where it is.", c_fault_link, countdown=3),
     Step("diagnose", "trouble", "The troubleshooter on this robot", "Any", ["Nothing."],
          "Nothing it can see is wrong, or it says exactly what.", c_diagnose),
 )

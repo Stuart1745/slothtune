@@ -248,8 +248,9 @@ const Tune = (() => {
     if (loop === "slip") return [];
     if (loop === "ff") {
       const mods = target === "practice" ? ["frontleft"] : App.modules();
-      return mods.flatMap(m => [[`FF/${m}/kS`, `${abbr(m)} kS`, "volts"], [`FF/${m}/kV`, `${abbr(m)} kV`, "V per m/s", "V per ft/s"],
-        [`FF/${m}/kA`, `${abbr(m)} kA`, "V per m/s²", "V per ft/s²"]]);
+      // Each line says first what the gain does, as the PID lines do (decision 160: "kS" alone meant nothing).
+      return mods.flatMap(m => [[`FF/${m}/kS`, `${abbr(m)} kS`, "gets it moving: volts"], [`FF/${m}/kV`, `${abbr(m)} kV`, "holds a speed: V per m/s", "V per ft/s"],
+        [`FF/${m}/kA`, `${abbr(m)} kA`, "speeds it up: V per m/s²", "V per ft/s²"]]);
     }
     return GAINS.chassis;
   }

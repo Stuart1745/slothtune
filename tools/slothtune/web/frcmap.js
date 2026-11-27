@@ -43,8 +43,9 @@ const FrcMap = (() => {
     all: [0, 0, 2592, 1728], pdh: [1580, 80, 530, 980], controllers: [1170, 70, 1360, 990],
     can: [60, 60, 2490, 1000], power: [1560, 60, 990, 1300], rio: [200, 440, 580, 560], radio: [80, 80, 940, 300],
   };
-  // White text on each passes 4.5:1 (the amber is the app's own --warn).
-  const COLOR = { bad: "#c62828", warn: "#8a5a00", ok: "#2e7d32", info: "#0b6e7a", here: "#0b6e7a" };
+  // The drawing is white paper in both themes, so its marks are the paper's tokens (style.css), not
+  // copies of them: the paper's white text passes 4.5:1 on each.
+  const COLOR = { bad: "var(--paper-bad)", warn: "var(--paper-warn)", ok: "var(--paper-ok)", info: "var(--paper-here)", here: "var(--paper-here)" };
 
   // The 2 MB file comes down once, as one blob every use shares: each view's picture (artUrl), the
   // CAN wires and the PDH thumbnail. A view never points its picture at the file itself (Wiring
@@ -174,7 +175,7 @@ const FrcMap = (() => {
       if (f.label) {
         const t = document.createElementNS(NS, "text");
         t.setAttribute("class", "frc-tag");
-        t.setAttribute("style", `font-size:${fs}px;fill:#fff`);
+        t.setAttribute("style", `font-size:${fs}px;fill:var(--paper)`);
         t.textContent = f.label;
         g.appendChild(t);
         // Its width: measured, or (a view drawn while its tab is hidden measures nothing) guessed.
