@@ -8,6 +8,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%230b6e7a'/%3E%3Crect x='6' y='3' width='4' height='10' rx='1' fill='%23fff'/%3E%3C/svg%3E">
 </head>
 <body>
+<!-- The first Tab stop (decision 156): past the header and the stage bar to the screen showing. -->
+<a id="skip" class="skip" href="#main">Skip to screen</a>
 <header class="top">
   <h1 class="brand">Sloth Tune</h1>
   <label class="field" data-tip="header.project"><span class="field-t">Robot code</span>
@@ -63,7 +65,8 @@
   <!-- The deadman: the tester's joystick bumper, or this button held by mouse or touch. Never a
        key: on the Driver Station laptop, SPACE is the Driver Station's E-STOP. -->
   <div id="banner-hold" class="banner-hold" hidden>
-    <button id="hold" class="hold" data-tip="banner.hold" data-needs-library>Hold to run</button>
+    <button id="hold" class="hold" data-tip="banner.hold" data-needs-library
+      aria-description="Mouse, touch or the tester's joystick only. No key holds it: on the Driver Station laptop, SPACE is the E-STOP.">Hold to run</button>
     <span class="banner-hint">Or hold the tester's joystick right bumper (Driver Station port 1). Let go to stop.</span>
   </div>
   <!-- The same ABORT as the header's (abortNow), beside the hand that holds the deadman. -->
@@ -76,20 +79,20 @@
 </nav>
 </div>
 
-<main>
-  <section id="tab-day" class="tab on"></section>
-  <section id="tab-bringup" class="tab"></section>
-  <section id="tab-guide" class="tab"></section>
-  <section id="tab-live" class="tab"></section>
-  <section id="tab-motors" class="tab"></section>
-  <section id="tab-wiring" class="tab"></section>
-  <section id="tab-tune" class="tab"></section>
-  <section id="tab-systems" class="tab"></section>
-  <section id="tab-calibrate" class="tab"></section>
-  <section id="tab-controllers" class="tab"></section>
-  <section id="tab-trouble" class="tab"></section>
-  <section id="tab-config" class="tab"></section>
-  <section id="tab-runs" class="tab"></section>
+<main id="main">
+  <section id="tab-day" class="tab on" tabindex="-1"></section>
+  <section id="tab-bringup" class="tab" tabindex="-1"></section>
+  <section id="tab-guide" class="tab" tabindex="-1"></section>
+  <section id="tab-live" class="tab" tabindex="-1"></section>
+  <section id="tab-motors" class="tab" tabindex="-1"></section>
+  <section id="tab-wiring" class="tab" tabindex="-1"></section>
+  <section id="tab-tune" class="tab" tabindex="-1"></section>
+  <section id="tab-systems" class="tab" tabindex="-1"></section>
+  <section id="tab-calibrate" class="tab" tabindex="-1"></section>
+  <section id="tab-controllers" class="tab" tabindex="-1"></section>
+  <section id="tab-trouble" class="tab" tabindex="-1"></section>
+  <section id="tab-config" class="tab" tabindex="-1"></section>
+  <section id="tab-runs" class="tab" tabindex="-1"></section>
 </main>
 
 <div id="modal" class="modal" hidden>

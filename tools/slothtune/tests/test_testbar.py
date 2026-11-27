@@ -38,7 +38,7 @@ class TestBarTest(unittest.TestCase):
         self.html, self.css, self.app = read("index.html"), read("style.css"), read("app.js")
 
     def test_the_row_comes_first_in_the_bar_and_spans_it(self):
-        bar = self.html[self.html.index('<div class="bar2">'):self.html.index("<main>")]
+        bar = self.html[self.html.index('<div class="bar2">'):self.html.index("<main")]
         self.assertLess(bar.index('id="banner"'), bar.index('<nav class="tabs"'),
                         "the test's row sits directly under the header, above the tabs")
         # Decision 154: on a laptop it spans the full width over the header row, not a row of its own.

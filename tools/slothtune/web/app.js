@@ -458,6 +458,10 @@ function releaseDeadman() {
 $("#hold").addEventListener("pointerdown", holdDeadman);
 ["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => $("#hold").addEventListener(ev, releaseDeadman));
 $("#hold").addEventListener("contextmenu", e => e.preventDefault());  // a long press on a phone
+// Enter on Hold to run (a click with no pointer) holds nothing: it says what does (decision 156).
+$("#hold").addEventListener("click", e => {
+  if (e.detail === 0) App.toast("Hold to run works by mouse, touch or the tester's joystick right bumper. No key holds it: SPACE is the Driver Station's E-STOP.", 6000);
+});
 window.addEventListener("blur", releaseDeadman);
 document.addEventListener("visibilitychange", () => { if (document.hidden) releaseDeadman(); });
 
@@ -544,7 +548,10 @@ function paintHeader() {
   paintNeedsLibrary();
   if (on && live) {
     const m = live.mode;
-    setChip($("#mode-chip"), (ro ? "Read-only · " : st.robot && st.robot.name ? st.robot.name + " · " : "") + (MODE_WORD[m] || m),
+    // On a phone the robot code's name is the picker beside it: the chip says only the mode, so
+    // Where and the voltage fit beside it (decision 156).
+    const named = LAPTOP.matches && st.robot && st.robot.name;
+    setChip($("#mode-chip"), (ro ? "Read-only · " : named ? st.robot.name + " · " : "") + (MODE_WORD[m] || m),
       m === "DISABLED" ? "" : m === "ESTOP" ? "bad" : "warn");
     // Disabled, the battery is at rest: grade it like the charge check (12.7 charged, under 12.5
     // charge it). Enabled, it sags with load: amber under 12.2, red under 11.5.
@@ -599,7 +606,7 @@ function paintHeader() {
   }
   // Decision 154: on a laptop the row lies over the header, so what it covers is out of reach too
   // (and stays inert behind an open dialog); an open Help menu closes under it.
-  const top = $(".top"), over = running && LAPTOP.matches, inert = over || !!top.dataset.modalInert;
+  const top = $(".top"), over = running && LAPTOP.matches, inert = over || !!top.dataset.modalInert || !!top.dataset.drawerInert;
   if (top.inert !== inert) top.inert = inert;
   if (over && !$("#help-list").hidden) { $("#help-list").hidden = true; $("#help").setAttribute("aria-expanded", "false"); }
   // No hover cards while a test runs (learn.js): one open as it starts closes.
@@ -651,11 +658,15 @@ new MutationObserver(() => {
 // AprilTags, then Motors while OK, then the battery while good. Hovering or focusing it lists them;
 // pressing it shows them all. The robot's mode, where it is, the voltage and the deadman never step
 // aside, and a tucked chip with news comes straight back: only a calm one tucks.
+// On a phone (decision 156) the chips are one row of 366 px under the robot code and Disconnect:
+// Where and the voltage lead, then any chip with news (style.css orders them), the calm ones tuck the
+// same way, and a row that still overflows scrolls sideways with a fade at the edge that has more.
 const TUCK = [["tags-chip", () => true],
   ["motors-chip", el => !/\b(bad|warn|derate|shutoff)\b/.test(el.className)],
   ["battery-chip", el => /\bgood\b/.test(el.className)]];
 let chipsAll = false, fitSig = "";
 function headerWraps() {
+  if (!LAPTOP.matches) { const row = $(".chips"); return row.scrollWidth > row.clientWidth + 1; }
   const mid = e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; };
   const y = mid($("#mode-chip"));
   return [...$$(".chips > .chip"), $("#explain"), $("#abort")]
@@ -668,7 +679,6 @@ function fitChips(force) {
   fitSig = sig;
   chips.forEach(c => c.removeAttribute("data-tucked"));
   setHidden(more, true);
-  if (innerWidth <= 600) return;   // a phone's chips are one row that scrolls sideways
   const tucked = [];
   for (const [id, calm] of TUCK) {
     if (!headerWraps()) break;
@@ -679,14 +689,24 @@ function fitChips(force) {
     more.textContent = `${tucked.length} more`;
     setHidden(more, false);
   }
-  if (!tucked.length) return;
-  const names = tucked.map(c => c.textContent.trim()).join(" · ");
-  more.dataset.tipNow = names;
-  setAttr(more, "aria-label", `${tucked.length} more: ${names}`);
-  setAttr(more, "aria-expanded", String(chipsAll));
-  if (chipsAll) { tucked.forEach(c => c.removeAttribute("data-tucked")); more.textContent = "Fewer"; }
+  if (tucked.length) {
+    const names = tucked.map(c => c.textContent.trim()).join(" · ");
+    more.dataset.tipNow = names;
+    setAttr(more, "aria-label", `${tucked.length} more: ${names}`);
+    setAttr(more, "aria-expanded", String(chipsAll));
+    if (chipsAll) { tucked.forEach(c => c.removeAttribute("data-tucked")); more.textContent = "Fewer"; }
+  }
+  chipFade();
 }
 $("#more-chip").onclick = () => { chipsAll = !chipsAll; fitChips(true); };
+/** A chip row that scrolls sideways (a phone) fades at each edge that has more past it. */
+function chipFade() {
+  const row = $(".chips"), over = row.scrollWidth > row.clientWidth + 1;
+  const l = over && row.scrollLeft > 2, r = over && row.scrollLeft + row.clientWidth < row.scrollWidth - 2;
+  if (row.classList.contains("fade-l") !== l) row.classList.toggle("fade-l", l);
+  if (row.classList.contains("fade-r") !== r) row.classList.toggle("fade-r", r);
+}
+$(".chips").addEventListener("scroll", chipFade, { passive: true });
 
 async function pollLive() {
   try {
@@ -769,8 +789,72 @@ function markBar(tab, picked) {
     if (r.left < box.left + 8) bar.scrollLeft -= box.left + 8 - r.left;
     else if (r.right > box.right - 8) bar.scrollLeft += r.right - (box.right - 8);
   }
+  roveBar();
 }
 App.markBar = markBar;
+
+// ------------------------------------------------------------------ keyboard paths (decision 156)
+// Skip to screen: the page's first Tab stop, shown only when it has focus. It moves focus to the
+// screen showing (each .tab is tabindex=-1), past the header and the stage bar. No hash: the page
+// reads its hash as the tab to open.
+$("#skip").addEventListener("click", e => {
+  e.preventDefault();
+  const tab = $(".tab.on");
+  if (tab) { tab.focus(); tab.scrollIntoView({ block: "nearest" }); }
+});
+
+/** Arrow keys inside a row of buttons: the next or previous one that shows (Home, End: the ends). */
+function arrowStep(e, buttons) {
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+  if (!step && e.key !== "Home" && e.key !== "End") return null;
+  if (e.altKey || e.ctrlKey || e.metaKey) return null;
+  const live = buttons.filter(b => !b.disabled && b.getClientRects().length);
+  if (!live.length) return null;
+  const i = live.indexOf(document.activeElement);
+  e.preventDefault();
+  if (e.key === "Home") return live[0];
+  if (e.key === "End") return live[live.length - 1];
+  return live[(Math.max(i, 0) + step + live.length) % live.length];
+}
+
+// The stage bar is one Tab stop (a toolbar): Tab lands on the screen showing, the arrow keys move
+// along the bar, and Enter or a click opens one. Moving along it opens nothing: every screen redraws.
+function roveBar() {
+  const all = $$(".tabs button"), shown = all.filter(b => b.getClientRects().length);
+  const cur = shown.find(b => b.getAttribute("aria-current") === "page") || shown[0];
+  all.forEach(b => setAttr(b, "tabindex", b === cur ? "0" : "-1"));
+}
+$(".tabs").addEventListener("keydown", e => {
+  const to = e.target.closest("button") && arrowStep(e, $$(".tabs button"));
+  if (!to) return;
+  $$(".tabs button").forEach(b => setAttr(b, "tabindex", b === to ? "0" : "-1"));
+  to.focus();
+  to.scrollIntoView({ block: "nearest", inline: "nearest" });
+});
+// Leaving the bar, Tab comes back to the screen showing, not the last button the arrows reached.
+$(".tabs").addEventListener("focusout", e => { if (!$(".tabs").contains(e.relatedTarget)) roveBar(); });
+
+/** Single-choice segments (.seg with role="radiogroup", as Tune's pickers): one Tab stop each, the
+ *  arrow keys choose, like the robot-mode cards. The chosen button is the one with .on; call this
+ *  after changing it. */
+App.paintRadios = root => {
+  $$('.seg[role="radiogroup"]', root).forEach(g => {
+    const bs = $$("button", g), on = bs.find(b => b.classList.contains("on"));
+    const stop = on && !on.disabled && !on.hidden ? on : bs.find(b => !b.disabled && !b.hidden);
+    bs.forEach(b => {
+      setAttr(b, "role", "radio");
+      setAttr(b, "aria-checked", String(b === on));
+      setAttr(b, "tabindex", b === stop ? "0" : "-1");
+    });
+  });
+};
+document.addEventListener("keydown", e => {
+  const g = e.target.closest && e.target.closest('.seg[role="radiogroup"]');
+  const to = g && arrowStep(e, $$("button", g));
+  if (!to) return;
+  to.click();
+  to.focus();
+});
 
 /** A stage's tool, pressed: the stage remembers it, and the page goes where it says. */
 function openTool(b) {

@@ -98,13 +98,13 @@ const Tune = (() => {
     <div class="tune">
       <div class="panel tune-bar">
         <div class="row tune-picks" data-tip-clear>
-          <div class="seg" id="stageseg" role="group" aria-label="What to tune"><button data-stage="pod" data-tip="tune.stage.pod">Each pod</button><button data-stage="whole" data-tip="tune.stage.whole">Whole drive train</button></div>
-          <div class="seg" id="podseg" role="group" aria-label="Pod (keys [ and ] step through them)">${Object.entries(PODS).map(([k, v]) => `<button data-pod="${k}" data-tip="tune.pod" aria-keyshortcuts="[ ]">${v}</button>`).join("")}</div>
-          <div class="seg" id="loopseg" role="group" aria-label="Test">${Object.entries(LOOPS).map(([k, v]) => `<button data-loop="${k}" data-tip="tune.loop.${k}">${v.label}</button>`).join("")}</div>
+          <div class="seg" id="stageseg" role="radiogroup" aria-label="What to tune"><button data-stage="pod" data-tip="tune.stage.pod">Each pod</button><button data-stage="whole" data-tip="tune.stage.whole">Whole drive train</button></div>
+          <div class="seg" id="podseg" role="radiogroup" aria-label="Pod (keys [ and ] step through them)">${Object.entries(PODS).map(([k, v]) => `<button data-pod="${k}" data-tip="tune.pod" aria-keyshortcuts="[ ]">${v}</button>`).join("")}</div>
+          <div class="seg" id="loopseg" role="radiogroup" aria-label="Test">${Object.entries(LOOPS).map(([k, v]) => `<button data-loop="${k}" data-tip="tune.loop.${k}">${v.label}</button>`).join("")}</div>
           <div class="row"><span class="small muted" id="lbl-target">Run on</span>
-            <div class="seg" id="targetseg" role="group" aria-labelledby="lbl-target"><button data-t="robot" data-tip="tune.target.robot">Robot</button><button data-t="practice" data-tip="tune.target.practice">Practice pod</button></div></div>
+            <div class="seg" id="targetseg" role="radiogroup" aria-labelledby="lbl-target"><button data-t="robot" data-tip="tune.target.robot">Robot</button><button data-t="practice" data-tip="tune.target.practice">Practice pod</button></div></div>
           <div class="row" id="surfacerow"><span class="small muted" id="lbl-surf">Practice surface</span>
-            <div class="seg" id="surfseg" role="group" aria-labelledby="lbl-surf"><button data-s="floor" data-tip="tune.surface.floor">Floor</button><button data-s="blocks" data-tip="tune.surface.blocks">Blocks</button></div></div>
+            <div class="seg" id="surfseg" role="radiogroup" aria-labelledby="lbl-surf"><button data-s="floor" data-tip="tune.surface.floor">Floor</button><button data-s="blocks" data-tip="tune.surface.blocks">Blocks</button></div></div>
           <div class="row" id="modrow">
             <label class="row small" data-tip="tune.pattern">Steps <select id="pattern"><option value="0">Standard</option><option value="1">Small (friction)</option><option value="2">Large (flat out)</option></select></label></div>
         </div>
@@ -160,7 +160,7 @@ const Tune = (() => {
         <div id="next-step" class="next-step" hidden></div>
         <!-- The advice, the prediction and the story take turns in one pane. -->
         <div class="panel panes" id="panes" hidden>
-          <div class="seg" id="paneseg" role="group" aria-label="Show">
+          <div class="seg" id="paneseg" role="radiogroup" aria-label="Show">
             <button data-pane="report" data-tip="tune.pane.report">Goals and advice</button>
             <button data-pane="whatif" data-tip="tune.whatif">What if…</button>
             <button data-pane="story-panel" data-tip="tune.story">What this run shows</button></div>
@@ -194,8 +194,8 @@ const Tune = (() => {
       const on = b.dataset.pane === pane;
       b.disabled = !has[b.dataset.pane];
       b.classList.toggle("on", on);
-      b.setAttribute("aria-pressed", String(on));
     });
+    App.paintRadios($("#paneseg", root).parentNode);
   }
   function showPane(id) { pane = id; paintPanes(); }
   $$("#paneseg button", root).forEach(b => b.onclick = () => showPane(b.dataset.pane));
@@ -848,7 +848,7 @@ const Tune = (() => {
   function setStage(s) {
     stage = s;
     module = stage === "pod" ? pod : "ALL";
-    $$("#stageseg button", root).forEach(b => { b.classList.toggle("on", b.dataset.stage === s); b.setAttribute("aria-pressed", b.dataset.stage === s); });
+    $$("#stageseg button", root).forEach(b => b.classList.toggle("on", b.dataset.stage === s));
     $("#podseg", root).hidden = s !== "pod";
     $$("#loopseg button", root).forEach(b => {
       const k = b.dataset.loop;
@@ -860,7 +860,7 @@ const Tune = (() => {
   function setPod(p) {
     pod = p;
     if (stage === "pod") module = pod;
-    $$("#podseg button", root).forEach(b => { b.classList.toggle("on", b.dataset.pod === p); b.setAttribute("aria-pressed", b.dataset.pod === p); });
+    $$("#podseg button", root).forEach(b => b.classList.toggle("on", b.dataset.pod === p));
     edits = {};
     current = null;
     sync();
@@ -899,6 +899,8 @@ const Tune = (() => {
     // On the practice pod nothing reaches the robot: these work on a read-only link too.
     App.needsLibrary($("#run", root), target !== "practice");
     App.needsLibrary($("#apply", root), target !== "practice");
+    // Each picker is one choice: a radio group, one Tab stop, the arrow keys choose (decision 156).
+    App.paintRadios($(".tune-picks", root));
     paintGains();
   }
 

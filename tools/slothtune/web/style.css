@@ -76,6 +76,14 @@ h3, h2.h-sub { font-size: 16px; line-height: 1.3; margin: 0; }
 p { margin: 0; }
 a { color: var(--accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+/* Skip to screen (decision 156): the first Tab stop, out of sight until it has focus. --accent-ink on
+   --accent: 4.67:1 light, 7.0:1 dark (the .btn.primary pair). */
+.skip { position: fixed; left: 12px; top: 8px; z-index: 90; padding: 8px 14px; border-radius: 6px; background: var(--accent);
+  color: var(--accent-ink); font-weight: 600; text-decoration: none; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
+.skip:not(:focus) { width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; box-shadow: none; }
+.skip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+/* Where it lands: the screen showing. Its ring is drawn inside, so it is seen without a scrollbar. */
+.tab:focus-visible { outline-offset: -2px; border-radius: 6px; }
 
 /* ---------------------------------------------------------------- header */
 .top { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px;
@@ -602,6 +610,11 @@ body.explain .learn-drawer { bottom: calc(var(--abort-h, 0px) + var(--explain-h)
   background: var(--panel); border-left: 1px solid var(--rule); padding: 16px; box-shadow: -8px 0 30px rgba(0, 0, 0, .15);
   display: grid; gap: 10px; align-content: start; }
 .learn-short { font-weight: 600; }
+/* At the side on a laptop (decision 156), the screen gives up the drawer's width while it is open, so
+   no control sits hidden under it (WCAG 2.4.11): main's right padding is the drawer plus the gutter,
+   less whatever margin centers main on a screen wider than 1920 px. Expanded or on a phone, the page
+   behind is inert instead (learn.js drawerMode). */
+body.learn-side main { padding-right: max(16px, calc(16px + min(480px, 100vw) - max(0px, (100vw - 1920px) / 2))); }
 /* Expanded: most of the screen, the text in a readable column and the drawings bigger. */
 .learn-drawer.wide { width: min(1180px, calc(100vw - 24px)); }
 .learn-drawer.wide > * { width: 100%; max-width: 920px; justify-self: center; }
@@ -1048,6 +1061,22 @@ table.t td > select { padding-block: 1px; }
   .learn-drawer { top: 0; }
   .chips { min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
   .chips::-webkit-scrollbar { display: none; }
+  /* Decision 156: connected, the robot code shares the first row with Disconnect, Explain and Help, and
+     the chips get the whole second row. Where and the voltage lead it, then any chip with news; the
+     calm ones tuck into "N more", last (app.js fitChips). A row that still overflows fades at the edge
+     that has more past it (app.js chipFade). */
+  .top:has(#target[hidden]) { grid-template-columns: minmax(0, 1fr) auto auto auto; }
+  .top:has(#target[hidden]) > .conn { grid-area: 1 / 2; }
+  .top:has(#target[hidden]) > #explain { grid-area: 1 / 3; }
+  .top:has(#target[hidden]) > .help-menu { grid-area: 1 / 4; }
+  .top:has(#target[hidden]) > .chips { grid-area: 2 / 1 / 3 / 5; }
+  .chips > .chip.bad, .chips > .chip.warn { order: -1; }
+  .chips > #env-chip { order: -3; }
+  .chips > #bus-chip { order: -2; }
+  .chips > #more-chip { order: 1; }
+  .chips.fade-r { mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
+  .chips.fade-l { mask-image: linear-gradient(to right, transparent, #000 32px); }
+  .chips.fade-l.fade-r { mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); }
 }
 /* Touch screens: 44 px for anything pressed with a finger. Chips share the header, so they get 32 px. */
 @media (pointer: coarse) {
