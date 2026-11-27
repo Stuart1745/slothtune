@@ -16,7 +16,7 @@ yours, and nothing in the tools will stop you from breaking them:
    deadman (the tester's joystick right bumper on Driver Station port 1, or the GUI's Hold to
    run button). On blocks too: "blocks" is only what someone told the tool. The CLI keeps the
    laptop's heartbeat alive; it never holds the deadman for anyone.
-2. **Only set the environment you were told.** `env --mode BLOCKS` only when a person says every
+2. **Only say where the robot is when you were told.** `env --mode BLOCKS` only when a person says every
    wheel is off the ground. `env --mode FIELD --space <in> --side <in> --bumpers` only with
    distances a person measured (in inches), and only once a person has said the bumpers are on. Never guess, and never change the mode to make a refused test run.
    The GUI tells the robot UNSET each time it connects and whenever the robot code restarts, so an
@@ -55,7 +55,7 @@ yours, and nothing in the tools will stop you from breaking them:
 ## What the robot stops by itself
 
 The robot refuses to start, or aborts, when: the FMS is attached; it is in autonomous; the
-environment is unset; the laptop heartbeat is lost (0.5 s); the gyro isn't reporting; a FIELD
+Where (the robot's place: blocks or floor) is unset; the laptop heartbeat is lost (0.5 s); the gyro isn't reporting; a FIELD
 test has no measured clear space; the deadman is released mid-test (on blocks or the floor); a driver
 touches a stick; the chassis turns, or the lift check before a blocks drive test finds the wheels
 carrying weight (a short pulse, NOT_ON_BLOCKS), while "on blocks"; the robot leaves its space (geofence), hits something (impact),
@@ -96,7 +96,7 @@ person and a `code` (below). Exit codes: 0 done, 1 a test stopped part-way, 2 re
 | `lint --project Peashooter` | Checks the YAGSL config files; no robot needed. Start here. Each finding's `fix` says what carries it out: `edit` is one `config` change (a person's OK first), `tune` is the test for that loop (`steer` is `steer_step`, `drive` is `drive_step`, `slip` is `slip`), `pathplanner` is `ppcheck`, and `guide` (with a `symptom`, `diagnose <symptom>`) is a step a person does in the GUI's Guide tab: tell them which. |
 | `setup --project P [--tab calibrate] [--part module:frontleft --start] [--live]` | Where to start and what to do next: each tool's jobs in order with their status (`done`, `attention`, `todo`, `later` with what it waits for, `optional`, `skip`), and `next`. `--part` is one part that changed (a replaced module, a moved camera, a new field): only work done since it was started counts. Tell the person the next job; the hands-on ones are theirs. |
 | `ppcheck --project Peashooter` | Whether PathPlanner's settings describe the same robot as the code. Exits 1 on an error; report it, never edit PathPlanner's files. |
-| `status` | Robot, environment, live modules, problems. |
+| `status` | Robot, where it is, live modules, problems. |
 | `status`, `watch`, `motors`, `setup --live` on robot code without Sloth Tune's library (or with `--read-only`) | Read-only: the robot's own YAGSL, AdvantageKit, FMSInfo and PathPlanner topics, in the same shape (what it can't know is empty or null), with `"readonly": true`. Every other robot command refuses with `READ_ONLY`. |
 | `netcheck` | Whether this laptop reaches the robot and the internet at the same time (two networks, a VPN). It also checks the Driver Station's year and team number, this laptop's address, the firewall, the radios, and, once connected, the roboRIO image. Run it when `status` can't reach the robot, and tell the person what it says. Never change a network, firewall or radio setting yourself. |
 | `versions [--camera vX]` | Is each robot's software the newest for its year: every vendor library against the address it names for its newest, PhotonLib against PhotonVision's releases (never a next-year alpha), and the camera's PhotonVision against PhotonLib (they must match). Report; never update a library yourself. |
@@ -206,8 +206,8 @@ Act on `next.action` and only on it. Every action is one the commands above carr
 - `{"type": "gains", "values": {...}}`: `gains set` exactly those values with `--why` the finding's
   title and `--from-run` the run the report came from, then rerun the same test, or the test in `then` when the action has one (`{"test":
   "drive_step", "env": "FIELD"}` after a measured feedforward).
-- `{"type": "run", "test": ..., "env": ...}`: run that test next (ask a person to change the
-  environment if it differs).
+- `{"type": "run", "test": ..., "env": ...}`: run that test next (ask a person to move the
+  robot and say where it is, if it differs).
 - `{"type": "config", "file", "path", "value"}`: a file change that needs a redeploy. Run
   `config --file <file> --path <path joined by dots> --value <value as JSON>`, show the diff to a
   person, and add `--yes` only with their OK.
@@ -256,7 +256,7 @@ Act on `next.action` and only on it. Every action is one the commands above carr
 | `ODOMETRY_FROZEN` | A maneuver's pose stopped changing while its wheels drove, so the closed loop was steering on nothing: odometry stopped updating, or the robot is stuck. A person looks at the robot and the drivetrain's odometry before anything drives again. |
 | `NO_MOTORS`, `NOT_SUPPORTED` | The robot has no motors registered with its motor guard, or one the test can't run: tell the person. |
 | `NO_PROJECT`, `NOT_FOUND` | A robot project or saved run that doesn't exist: `runs` lists runs; the projects are Peashooter and Black team. |
-| `WRONG_PLACE` | The test can't run where the robot is (a floor test on blocks, the PDH map on the floor): ask a person to move it and set the environment. |
+| `WRONG_PLACE` | The test can't run where the robot is (a floor test on blocks, the PDH map on the floor): ask a person to move it and say where it is (`env`). |
 | `GAINS_REFUSED` | The robot refused a gain change (a test running, the FMS attached): nothing changed; wait, then `gains show`. |
 | `WRONG_ROBOT` | `--from-run` names another robot's run, or the practice pod's: run the test on this robot. |
 | `STALE_RUN` | `--from-run` names a run more than a day old: run the test again; `--force` only with a person's OK. |

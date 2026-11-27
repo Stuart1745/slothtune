@@ -218,8 +218,8 @@ const Systems = (() => {
       <div class="row small"><label data-tip="sys.vmax">Team's maximum <input class="in-6" id="sys-vmax" type="number" step="any" value="${shown(val("maxVelocity"), k)}"> ${esc(label)}${rate}</label>
         <label data-tip="sys.amax">Max acceleration <input class="in-6" id="sys-amax" type="number" step="any" value="${shown(val("maxAccel"), k)}"> ${esc(label)}/s${positional(s) ? "²" : ""}</label>
         <button class="btn small ${Object.keys(edits).length ? "primary" : ""}" id="sys-save" data-tip="sys.save">Save settings…</button></div>
-      ${Object.keys(s.gains || {}).length ? `<div class="row spread"><h3 data-tip="sys.gains">Its gains, live (in its SPARK's units)</h3>
-          <span class="row small"><span class="muted">Live only: Auto-tune's Save gains (slothtune.json) or the code keeps a value.</span>
+      ${Object.keys(s.gains || {}).length ? `<div class="row spread"><h3 data-tip="sys.gains">Its gains, live</h3>
+          <span class="row small"><span class="muted">In the ${Learn.term("rev_units", "SPARK's units")}. Live only: Auto-tune's Save gains (slothtune.json) or the code keeps a value.</span>
           <button class="btn small" id="sys-apply" data-needs-library data-tip="sys.apply" data-key-apply aria-keyshortcuts="Control+Shift+Enter">Apply live</button></span></div>
         <div class="gains sys-gains">${shownGains(s).map(([k, g]) => `<label class="gain" data-tip="sys.gain.${gainTipOf(k)}">${gainLabel(k)}<input type="number" step="any" data-g="${esc(k)}" value="${n4(g.value)}">${gainHint(k)}</label>`).join("")}</div>` : ""}`;
     const ap = $("#sys-apply", box);
@@ -686,7 +686,7 @@ const Systems = (() => {
   // A measure-then-compute run: the model it fitted, what it found, and each check against the
   // gains it had (the baseline), predicted beside measured.
   // The strip above the graphs: which tuner, its state and message, and its one or two buttons (the
-  // loudest thing after ABORT, like Tune's next step). Paused is amber: Continue is the way on.
+  // loudest thing after ABORT, like Tune's next step). Paused is orange: Continue is the way on.
   function tuneStrip(r, el, method, changed) {
     const live = ["running", "paused"].includes(r.state);
     const done = r.status === "done" ? "Done" : "Stopped";

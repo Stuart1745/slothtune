@@ -380,7 +380,7 @@ const Wiring = (() => {
         if (word) el("text", { x: p.x + 10, y: p.y + y3, class: "state" }, g, word);
         if (ohm) el("text", { x: p.x + bw - (pic ? 80 : 20), y: p.y + y1, class: "ohm" }, g, "Ω");
         if (mark) {
-          // Flashing on its corner: a red X for a fault now, an amber ! for one it remembers.
+          // Flashing on its corner: a red X for a fault now, an orange ! for one it remembers.
           const b = el("g", { class: "fault-badge " + mark }, g);
           el("circle", { cx: p.x + bw - 2, cy: p.y + 2, r: 10 }, b);
           el("text", { x: p.x + bw - 2, y: p.y + 7, "text-anchor": "middle" }, b, mark === "bad" ? "✕" : "!");
@@ -462,6 +462,9 @@ const Wiring = (() => {
     const m = data.map, cur = (((data.snapshot || {}).pdh) || {}).currents || [];
     const byPort = {};
     for (const [n, p] of Object.entries(m.pdhPorts)) (byPort[p] = byPort[p] || []).push(n);
+    // The simulator has no PDH currents (zeros, or none): 24 empty bars at 0.0 A read as broken
+    // (decision 160), so the bars and the zeros go and the line under the ports says why.
+    const noAmps = App.practice() && !cur.some(a => Number.isFinite(a) && a !== 0);
     const cells = [];
     for (let p = 0; p < 24; p++) {
       const amps = cur[p], names = byPort[p] || [];
@@ -469,8 +472,8 @@ const Wiring = (() => {
       cells.push(`<div class="pdh-port ${names.length ? "" : "unmapped"}">
         <span class="mono small">${p}${p >= 20 ? (p === 23 ? " switchable" : " low current") : ""}</span>
         <span class="small names">${esc(names.join(", ") || "nothing mapped")}</span>
-        <div class="pdh-bar"><div style="width:${pct}%"></div></div>
-        <span class="mono small">${Number.isFinite(amps) ? fmt(amps, 1) + " A" : ""}</span></div>`);
+        ${noAmps ? "" : `<div class="pdh-bar"><div style="width:${pct}%"></div></div>`}
+        <span class="mono small">${Number.isFinite(amps) && !noAmps ? fmt(amps, 1) + " A" : ""}</span></div>`);
     }
     // The same ports on FIRST's drawing of the PDH: what each one feeds, and how hard.
     const bad = new Set((data.findings || []).filter(f => f.where && f.where.pdh_port != null).map(f => f.where.pdh_port));
@@ -479,10 +482,10 @@ const Wiring = (() => {
       focus: Object.entries(byPort).map(([p, names]) => {
         const a = cur[p];
         return { part: "pdh_" + p, state: bad.has(+p) ? "bad" : Number.isFinite(a) && a >= 30 ? "warn" : "info",
-          label: names.join(", ") + (Number.isFinite(a) ? ` · ${fmt(a, 0)} A` : "") };
+          label: names.join(", ") + (Number.isFinite(a) && !noAmps ? ` · ${fmt(a, 0)} A` : "") };
       }) });
     $("#w-pdh", root).innerHTML = cells.join("") +
-      `<p class="hint" style="grid-column:1/-1">Ports 0-19 take 40 A breakers, 20-22 are low-current, 23 is switchable. Each bar is full at 40 A. Live currents come from AdvantageKit's PDH log.</p>`;
+      `<p class="hint" style="grid-column:1/-1">${noAmps ? "No current data in the simulator: each port's bar shows on the real robot. " : ""}Ports 0-19 take 40 A breakers, 20-22 are low-current, 23 is switchable. ${noAmps ? "" : "Each bar is full at 40 A. "}Live currents come from AdvantageKit's PDH log.</p>`;
   }
 
   function paintFindings() {
@@ -745,7 +748,7 @@ const Wiring = (() => {
     // the focus while it runs (App.whileRunning), and the motors wait their second (App.runTest).
     const b = $("#wf-pulse", root);
     if (!App.connected()) { App.refuse(b, "Connect to the robot first (or try Practice)."); return; }
-    if (!["BLOCKS", "SIM"].includes(App.env())) { App.refuse(b, "Set the environment to On blocks first (the Where chip at the top)."); return; }
+    if (!["BLOCKS", "SIM"].includes(App.env())) { App.refuse(b, 'Say where the robot is first: On blocks (the "Where" chip at the top).'); return; }
     out.innerHTML = `<div class="callout info">Every wheel off the ground. Enable the robot, then hold the deadman (the tester's joystick right bumper, or Hold to run on screen) for about 12 seconds while each swerve motor turns in turn.</div>`;
     await App.whileRunning(b, async () => {
       try {
@@ -806,7 +809,7 @@ const Wiring = (() => {
       ${rows.some(usable) ? `<button class="btn primary" id="wf-save">Save the ticked ports to the map…</button>` : ""}`;
     if (r.plot && r.plot.t.length) {
       // Tokens, so each line keeps 3:1+ on the panel in both themes (the old fixed orange was 2.61:1 on white).
-      const cols = ["--s0", "--s1", "--s2", "--s3", "--accent", "--operator", "#d660a8", "--muted"];
+      const cols = ["--s0", "--s1", "--s2", "--s3", "--accent", "--s4", "--muted"];
       const series = Object.entries(r.plot.channels).map(([p, y], i) => ({ x: r.plot.t, y, color: cols[i % cols.length], width: 1.4, label: "port " + p }));
       const notes = r.plot.pulses.map(s => ({ type: "vspan", x0: s.x0, x1: s.x1, learn: "battery_current",
         label: s.name.replace(/^(front|back)(left|right) /, (m, a, b) => a[0].toUpperCase() + b[0].toUpperCase() + " "),

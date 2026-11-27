@@ -95,9 +95,9 @@
     const notes = [...(r.revlog_notes || []), ...(r.reasons.length > 1 ? r.reasons : []), ...r.steer_notes];
     box.innerHTML = `<h3>${esc(r.summary)}</h3>
       <p class="small muted">${r.source === "revlog" ? "From REVLib's own log of each drive SPARK: its applied volts and how fast it turned" : "From the volts each drive motor logged and how fast its wheel turned"}, while enabled and moving${r.top_mps ? `; top speed ${g(U.fps(r.top_mps), 1)} ft/s` : ""}${r.kv_spread_pct != null ? ` · kV spread ${g(r.kv_spread_pct, 0)}%` : ""}.</p>
-      <div class="tblwrap"><table class="t"><thead><tr><th>Module</th><th class="num">kS</th><th class="num">kV</th><th class="num">kA</th>
+      <div class="tblwrap"><table class="t"><thead><tr><th>Module</th><th class="num">${Learn.term("kS", "kS")}</th><th class="num">${Learn.term("kV", "kV")}</th><th class="num">${Learn.term("kA", "kA")}</th>
         <th><span class="term" tabindex="0" data-tip="runs.logtune.conf" data-quiet>Trust</span></th></tr></thead><tbody>${rows}</tbody></table></div>
-      <p class="small muted">kS in volts, kV in volts per m/s, kA in volts per m/s², as the files keep them. <span class="term" tabindex="0" data-tip="runs.logtune.cover" data-quiet>Speed range</span>: how much of top speed the driving reached.</p>
+      <p class="small muted">kS: volts to start moving. kV: volts per m/s to hold a speed. kA: volts per m/s² to speed up. As the files keep them. <span class="term" tabindex="0" data-tip="runs.logtune.cover" data-quiet>Speed range</span>: how much of top speed the driving reached.</p>
       ${steer ? `<div class="tblwrap"><table class="t"><thead><tr><th><span class="term" tabindex="0" data-tip="runs.logtune.steer" data-quiet>Steering</span></th><th class="num">Typical off</th><th class="num">Worst 5%</th><th class="num">Late</th></tr></thead><tbody>${steer}</tbody></table></div>` : ""}
       ${notes.length ? `<ul class="small">${notes.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
       ${r.edits.length ? `<div class="row"><button class="btn primary" id="lt-apply" data-tip="runs.logtune.apply">Write these gains…</button>

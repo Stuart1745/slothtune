@@ -8,7 +8,7 @@ description: Tune, check or troubleshoot the Peashooter or Black team YAGSL swer
 1. **Read the brief first, every session:** `py -3.12 tools/slothtune brief`. It is
    `docs/AGENT_TUNING.md`: the hard rules, what the robot stops by itself, the commands, the
    report loop and the order. The rules are not optional. Above all: a person holds the deadman for
-   anything that moves, you only set the environment you were told, and nothing is written to the
+   anything that moves, you only say where the robot is when you were told, and nothing is written to the
    repository without a person's OK.
 2. Add `--json` to every command and parse the single object it prints. Act only on a report's
    `next`.

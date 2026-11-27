@@ -246,7 +246,7 @@ def cmd_status(args, out):
                 gains=_clean(lk.gains()), flags=flags)
         out.say(f"{info['name'] or 'Robot (read-only)'} at {info['address']}  mode {live['mode']}"
                 f"  battery {_fmt(live['bus'], '.1f')} V")
-        out.say(f"environment {env['active']}  apriltags {'on' if env['apriltags'] else 'off'}"
+        out.say(f"where {env['active']}  apriltags {'on' if env['apriltags'] else 'off'}"
                 f"  space {U.inches(env['space_forward']):.0f} x {U.inches(env['space_side']):.0f} in"
                 f"  cap {U.speed(env['speed_cap'], 1)}")
         for line in info["startup_report"]:
@@ -1364,7 +1364,7 @@ def build_parser():
 
     sub.add_parser("lint", help="check YAGSL configs (no robot needed)").set_defaults(fn=cmd_lint)
 
-    s = sub.add_parser("status", help="robot, environment, live modules, problems")
+    s = sub.add_parser("status", help="robot, where it is, live modules, problems")
     s.add_argument("--watch", type=float, default=1.0, help="seconds of live data to judge")
     s.set_defaults(fn=cmd_status)
 

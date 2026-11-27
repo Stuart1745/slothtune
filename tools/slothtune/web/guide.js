@@ -39,7 +39,7 @@ const Guide = (() => {
     { id: "connect", env: null, learn: ["control_loop", "gear_ratio", "current_limit"], title: "Connect and check the configuration", where: "Laptop, robot on",
       why: "Most swerve problems are a wrong number in a JSON file. The tool reads every file, does the physics, and lists what does not add up - before anything moves.",
       need: ["The laptop on the robot's network (or the simulator running)"],
-      get todo() { const p = ($("#project") || {}).value; return [`Pick this robot's code in the first menu at the top${p ? ` (now: ${p})` : ""}.`, "Press Connect.", "Read every red and yellow item on the Get connected screen (1 Get connected on the top bar). Fix the red swerve ones before going on; auto (PathPlanner) problems don't block swerve tuning."]; },
+      get todo() { const p = ($("#project") || {}).value; return [`Pick this robot's code in the first menu at the top${p ? ` (now: ${p})` : ""}.`, "Press Connect.", "Read every red and orange item on the Get connected screen (1 Get connected on the top bar). Fix the red swerve ones before going on; auto (PathPlanner) problems don't block swerve tuning."]; },
       // Done only when Day's record says the Get connected stage is (decision 146), so the Guide opens
       // where Day's Next is (decision 158). A live connection is live state, said as such in the body,
       // never this step done (decision 152).
@@ -487,7 +487,7 @@ const Guide = (() => {
           ${step.need.length ? `<div><b>You need</b><ul style="margin:4px 0 0;padding-left:18px">${step.need.map(n => `<li>${Learn.link(n, 2)}</li>`).join("")}</ul></div>` : ""}
           <div id="g-extra">${step.body ? step.body() : ""}</div>
           <div id="g-result">${shown[step.id] || ""}</div>
-          ${step.why ? `<div class="callout"><b>Why this step:</b> ${Learn.link(step.why, 3)}</div>` : ""}
+          ${step.why ? `<p class="g-why"><b>Why this step:</b> ${Learn.link(step.why, 3)}</p>` : ""}
           ${(step.learn || []).length ? `<div class="row learn-row"><span class="small muted">Learn:</span>${Learn.chips(step.learn)}</div>` : ""}
         </div></div>
       </div></div>`;

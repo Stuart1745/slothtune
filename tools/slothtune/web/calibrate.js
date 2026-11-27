@@ -471,7 +471,7 @@
     const act = r.next && r.next.action;
     out.innerHTML = `${doc.practice ? `<div class="callout info">Practice: a made-up robot of 121 lb whose moment of inertia is really about 20,500 lb·in². Nothing here can be saved.</div>` : ""}
       <p><b>${esc(r.summary || "")}</b></p>
-      ${a.ok ? `<p class="small muted">Turning, in the code's units: kS ${fmt(a.kS, 3)} V, kV ${fmt(a.kV, 3)} V per rad/s, kA ${fmt(a.kA, 3)} V per rad/s² (R² ${fmt(a.r2, 3)}).</p>` : ""}
+      ${a.ok ? `<p class="small muted">Turning, in the code's units: ${Learn.term("kS", "kS")} ${fmt(a.kS, 3)} V, ${Learn.term("kV", "kV")} ${fmt(a.kV, 3)} V per rad/s, ${Learn.term("kA", "kA")} ${fmt(a.kA, 3)} V per rad/s² (R² ${fmt(a.r2, 3)}).</p>` : ""}
       ${findings(r.findings)}
       ${act && act.type === "config" && !doc.practice ? `<button class="btn primary" id="mi-save" data-tip="cal.save">Save to slothtune.json…</button>` : ""}`;
     const b = $("#mi-save", out);
@@ -526,7 +526,7 @@
   // it runs (App.whileRunning), and the robot waits its second before it spins (App.runTest).
   $("#mi-run", root).onclick = async () => {
     const b = $("#mi-run", root);
-    if (!["FIELD", "SIM"].includes(App.env())) { App.refuse(b, "Set the environment to On the floor first (the Where chip at the top)."); return; }
+    if (!["FIELD", "SIM"].includes(App.env())) { App.refuse(b, 'Say where the robot is first: On the floor (the "Where" chip at the top).'); return; }
     $("#mi-out", root).innerHTML = `<p class="hint">Hold the deadman: spinning each way, slowly then briskly (about 20 s)…</p>`;
     await App.whileRunning(b, async () => {
       try { showInertia(await App.runTest("spin_ff", "ALL", {})); } catch (e) { $("#mi-out", root).innerHTML = `<p class="hint">${esc(e.message)}</p>`; }  // needs-library: #mi-run
@@ -863,7 +863,7 @@
   $("#ac-run", root).onclick = async () => {
     const m = picked(), b = $("#ac-run", root);
     if (!m) { App.refuse(b, "The maneuver list didn't load: reload the page."); return; }
-    if (App.env() !== "FIELD") { App.refuse(b, "Set the environment to On the floor first (the Where chip at the top), with the clear floor ahead and to each side."); return; }
+    if (App.env() !== "FIELD") { App.refuse(b, 'Say where the robot is first: On the floor, with the clear floor ahead and to each side (the "Where" chip at the top).'); return; }
     $("#ac-out", root).innerHTML = `<p class="hint">Hold the deadman: ${esc(m.name)}, ${fmt(m.travel_m * U.FT_PER_M, 0)} ft, leg by leg, until it stands still…</p>`;
     // Decision 160: locked the app's way while it runs, so the keyboard focus stays on it.
     await App.whileRunning(b, async () => {

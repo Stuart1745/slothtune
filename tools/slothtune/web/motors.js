@@ -5,10 +5,13 @@
   const root = $("#tab-motors");
   // A column header that explains itself on hover, focus or tap (no printed line: columns are narrow).
   const t = (key, text) => `<span class="term" tabindex="0" data-tip="${key}" data-quiet>${esc(text)}</span>`;
-  // Four stages, four looks: OK is plain, WARN a tint, DERATE solid amber, SHUTOFF solid red.
+  // Four stages, four looks: OK is plain, WARN a tint, DERATE solid orange, SHUTOFF solid red.
   const STAGE_CLASS = { OK: "", WARN: "warn", DERATE: "derate", SHUTOFF: "shutoff" };
   const STAGE_DO = { WARN: "getting hot: ease off", DERATE: "at half its current limit to cool", SHUTOFF: "cut to 2 A until it cools" };
   // The override's motor list starts on a placeholder: nothing is chosen until someone chooses it.
+  // The line above the table: what a row's edge means, or, in the simulator, why the table is empty.
+  const EDGE_KEY = "Red edge: broken now, fix it. Orange edge: happened earlier or getting hot, check it.";
+  const SIM_KEY = "No heat data in the simulator: its SPARKs report no current or temperature. Heat, current and stalls show on the real robot.";
   const OVR_PICK = `<option value="" selected disabled>Pick a motor</option><option value="ALL">Every motor</option>`;
 
   /** Asks before an override, naming the motor (or every motor) and the seconds; true to go ahead. */
@@ -34,7 +37,7 @@
       <div class="stack">
         <div class="panel">
           <h2 data-tip="motors.title">Motor guard: heat and current</h2>
-          <p class="hint">Red edge: broken now, fix it. Amber edge: happened earlier or getting hot, check it.</p>
+          <p class="hint" id="motor-key">${EDGE_KEY}</p>
           <div id="motor-off" class="callout bad" hidden>The motor guard is switched off in slothtune.json: nothing protects these motors from heat, stalls or failure.</div>
           <div class="tblwrap">
             <table class="t">
@@ -105,8 +108,12 @@
       <div id="inv-body"><p class="hint">Reading the code…</p></div>
     </div></div></div>`;
 
-  // The number sits beside the bar, never on it: on the fill it was 1.4-3.1:1.
+  // The number sits beside the bar, never on it: on the fill it was 1.4-3.1:1. In the simulator the
+  // SPARKs report no current or temperature: a row of empty bars read as broken (decision 160), so the
+  // cell says it has nothing, like Temp and Current beside it, and the line above the table says why.
+  let noHeatData = false;
   const heatBar = pct => {
+    if (noHeatData && !Number.isFinite(pct)) return `<span class="muted">–</span>`;
     const known = Number.isFinite(pct);
     const v = known ? Math.max(0, Math.min(100, pct)) : 0;
     const cls = v >= 85 ? "bad" : v >= 50 ? "warn" : "good";
@@ -128,7 +135,7 @@
       ? `<b style="color:var(--bad)">${fmt(m.limit, 0)}</b> of ${fmt(m.base_limit, 0)} A`
       : `${fmt(m.base_limit, 0)} A`;
     const ovr = m.override_s > 0 ? ` <span class="chip info">override ${fmt(m.override_s, 0)} s</span>` : "";
-    // Red: broken now. Amber: happened earlier, or a stage short of a cut.
+    // Red: broken now. Orange: happened earlier, or a stage short of a cut.
     const row = m.flags ? "flagged" : (m.history || m.stage === "WARN" || m.stage === "DERATE") ? "history" : "";
     return { row, cells: [
       `<b>${esc(m.name)}</b>`, esc(m.kind),
@@ -175,6 +182,8 @@
     const rows = (L.live && L.live.motors) || [];
     const guard = L.motor_guard || {};
     setHidden($("#motor-off", root), guard.guard_on !== false);
+    noHeatData = App.practice() && rows.length > 0 && !rows.some(m => Number.isFinite(m.amps));
+    setText($("#motor-key", root), noHeatData ? SIM_KEY : EDGE_KEY);
     paintRows($("#motor-rows", root), rows, L.connected);
 
     const events = guard.events || [];

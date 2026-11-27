@@ -79,7 +79,7 @@ py -3.12 tools/slothtune session report               # the write-up, beside the
 - A step where you move something (the hand checks, the deadman, the faults) **counts down and
   beeps**: start when you hear GO, stop at the double beep.
 - A step on blocks needs `--blocks`: it means a person looked and the wheels are free.
-- A floor step needs the environment set first, with the clear floor measured:
+- A floor step needs Where (the robot's place) said first, with the clear floor measured:
   `py -3.12 tools/slothtune env --mode FIELD --space 120 --side 60 --bumpers --project "Black team"`.
 - Some things only a person can see (which way a wheel turned on blocks, the sticks). The tool does
   its part, then says what to watch and how to mark it.

@@ -52,10 +52,18 @@ const Plot = (() => {
     drawn.add(canvas);
     const dpr = window.devicePixelRatio || 1;
     const w = canvas.clientWidth, h = canvas.clientHeight;
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
+    // The bitmap is resized only when the box or the screen's scale changed: assigning width or height
+    // reallocates and clears it even at the same size, and a live run redraws ten times a second
+    // (36 of 87 page mutations in 2 s were these). A kept bitmap keeps the last draw's state too, so
+    // reset() puts back what the resize used to (alpha, dashes, text alignment), and setTransform, not
+    // scale, sets the screen's scale once.
+    const bw = Math.round(w * dpr), bh = Math.round(h * dpr);
+    if (canvas.width !== bw) canvas.width = bw;
+    if (canvas.height !== bh) canvas.height = bh;
     const g = canvas.getContext("2d");
-    g.scale(dpr, dpr);
+    if (typeof g.reset === "function") g.reset();
+    else { g.globalAlpha = 1; g.setLineDash([]); g.lineWidth = 1; g.textAlign = "start"; g.textBaseline = "alphabetic"; }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, w, h);
     const series = (opts.series || []).filter(s => s && s.x && s.x.length);
     const ink = css("--ink"), muted = css("--muted"), grid = css("--grid");
@@ -224,7 +232,7 @@ const Plot = (() => {
     lg.hidden = !lines.length && !shades.length;
   }
 
-  // Lesson colors: red for flat out, amber for limits and ringing, green for good, blue otherwise.
+  // Lesson colors: red for flat out, orange for limits and ringing, green for good, blue otherwise.
   const TONE = { saturation: "--bad", current_limit: "--warn", oscillation: "--warn", overshoot: "--warn",
                  steady_state_error: "--bad", dead_time: "--info", feedforward: "--ok", settling_time: "--ok",
                  rise_time: "--accent", kP: "--s0", kD: "--s2", kI: "--s3", ramp_rate: "--warn" };

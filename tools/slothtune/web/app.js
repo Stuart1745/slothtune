@@ -44,6 +44,9 @@ const MOVES = ["drive_step", "drive_ff", "steer_step", "slip", "spin", "spin_ff"
 // What a motion button wears: "moves" when the test moves a motor, else the action it was (decision 154).
 const runCls = (test, other = "primary") => MOVES.includes(test) ? "moves" : other;
 
+// Reads on their way, by path: App.api shares one instead of sending it again.
+const pendingGets = new Map();
+
 const App = {
   state: {}, live: null, lint: null, listeners: {},
 
@@ -73,7 +76,18 @@ const App = {
       App.refuse(null, why);
       return { ok: false, code: "READ_ONLY", error: why, message: why };
     }
-    const opt = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json", "X-SlothTune-Token": this.token }, body: JSON.stringify(body) };
+    if (body === undefined) {
+      // A read already on its way is shared, not sent again: at startup Tune asked for /api/runs, and then
+      // the same 145 KB run file, twice, and Day's, the Guide's and the robot log's lists went twice too.
+      // Each caller gets its own copy, so one changing what it got never changes another's.
+      const first = !pendingGets.has(path);
+      if (first) pendingGets.set(path, this.fetchJson(path, {}).finally(() => pendingGets.delete(path)));
+      const j = await pendingGets.get(path);
+      return first || typeof structuredClone !== "function" ? j : structuredClone(j);
+    }
+    return this.fetchJson(path, { method: "POST", headers: { "Content-Type": "application/json", "X-SlothTune-Token": this.token }, body: JSON.stringify(body) });
+  },
+  async fetchJson(path, opt) {
     const r = await fetch(path, opt);
     const j = await r.json().catch(() => ({ ok: false, error: "The tool's server sent something unreadable." }));
     if (!r.ok && j.ok === undefined) j.ok = false;
@@ -723,7 +737,7 @@ function paintHeader() {
     setChip($("#mode-chip"), (ro ? "Read-only · " : named ? st.robot.name + " · " : "") + (MODE_WORD[m] || m),
       m === "DISABLED" ? "" : m === "ESTOP" ? "bad" : "warn");
     // Disabled, the battery is at rest: grade it like the charge check (12.7 charged, under 12.5
-    // charge it). Enabled, it sags with load: amber under 12.2, red under 11.5.
+    // charge it). Enabled, it sags with load: orange under 12.2, red under 11.5.
     setChip($("#bus-chip"), ...busChip(live));
   } else {
     setChip($("#mode-chip"), on ? "Connected · waiting for data" : "Not connected");
@@ -843,7 +857,7 @@ function barRunning() {
 }
 /** The voltage chip, the header's and the test row's alike: [text, state]. Disabled, the battery is at
  *  rest: graded like the charge check (12.7 charged, under 12.5 charge it: battery.py REST_FULL_V and
- *  REST_LOW_V). Enabled, it sags with load: amber under 12.2, red under 11.5. */
+ *  REST_LOW_V). Enabled, it sags with load: orange under 12.2, red under 11.5. */
 function busChip(live) {
   const rest = live.mode === "DISABLED", v = live.bus;
   return ["Voltage " + fmt(v, 1) + " V" + (rest ? " at rest" : ""),
