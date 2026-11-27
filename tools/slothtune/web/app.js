@@ -70,7 +70,7 @@ const App = {
     // here with the reason, as the server would refuse it.
     if (body !== undefined && this.readonly() && ROBOT_WRITES.includes(path) && !practiceOnly(path, body)) {
       const why = this.state.readonly_why || RO_SHORT;
-      this.toast(why, 8000);
+      App.refuse(null, why);
       return { ok: false, code: "READ_ONLY", error: why, message: why };
     }
     const opt = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json", "X-SlothTune-Token": this.token }, body: JSON.stringify(body) };
@@ -161,10 +161,46 @@ const App = {
   modules() { return (this.state.robot && this.state.robot.modules) || ["frontleft", "frontright", "backleft", "backright"]; },
   gains() { return this.state.gains || {}; },
 
-  // Runs a test on the robot and resolves with the saved run (channels + report).
-  async runTest(test, module = "ALL", args = {}) {
+  /** Decision 160: what a Run runs on, by its live name, for the choice that picks it ("Run on:"):
+   *  "Simulator", "Robot 1745" (the team, else the robot code's name), or "Robot (not connected)". */
+  targetWord() {
+    if (!this.connected()) return "Robot (not connected)";
+    return this.simTarget() ? "Simulator" : robotName() || "Robot";
+  },
+  /** The same, inside a sentence: "on the simulator", "on Robot 1745". */
+  onWhat() {
+    if (!this.connected()) return "the robot (not connected)";
+    return this.simTarget() ? "the simulator" : robotName() || "the robot";
+  },
+  simTarget() { return this.env() === "SIM" || this.state.target === "sim"; },
+
+  /** Decision 160: a motor never starts on one click. The test bar says what is about to move, and on
+   *  what, for START_MS; Esc or ABORT in that time cancels it before anything is sent. Resolves true
+   *  to go on, false when cancelled. ``what``: the motion in words ("steers front left"). */
+  startSoon(what, test, module) {
+    if (starting) return Promise.resolve(false);
+    clearStop();   // the next test replaces what the last ABORT left in the bar (decision 157)
+    return new Promise(resolve => {
+      starting = { what, test, module, at: performance.now(), resolve };
+      starting.timer = setTimeout(() => endStart(true), START_MS);
+      paintHeader();
+    });
+  },
+  /** The error a cancelled start throws: every caller shows it where its own errors go. */
+  cancelled() {
+    const e = new Error("Cancelled before it started: nothing was sent.");
+    e.cancelled = true;
+    return e;
+  },
+
+  // Runs a test on the robot and resolves with the saved run (channels + report). A test that moves a
+  // motor waits START_MS first (startSoon), unless the caller already did (``opts.counted``).
+  async runTest(test, module = "ALL", args = {}, opts = {}) {
     if (!this.connected()) throw new Error("Connect to a robot (or the simulator) first.");
     if (this.readonly()) throw new Error(this.state.readonly_why || RO_SHORT);
+    if (MOVES.includes(test) && !opts.counted && !(await this.startSoon(opts.what || moveWords(test, module, args), test, module))) {
+      throw this.cancelled();
+    }
     clearStop();   // the next test replaces what the last ABORT left in the bar (decision 157)
     const r = await this.api("/api/test", { test, module, args });
     if (!r.ok) throw new Error(r.message || r.error);
@@ -321,12 +357,55 @@ for (const b of ["#abort", "#abort-pin", "#banner-abort"]) $(b).onclick = () => 
 // dialog or the lessons open, Esc only closes them; otherwise it sends ABORT anyway, and the toast
 // says whether anything was running, so "stopped" never becomes a message students learn to ignore.
 function testRunning() {
-  return !!((((App.live || {}).test) || {}).running || ((App.state || {}).test || {}).running);
+  return !!starting || !!((((App.live || {}).test) || {}).running || ((App.state || {}).test || {}).running);
+}
+
+// ------------------------------------------------------------------ starting a motor (decision 160)
+// One second between Run and the motor: the bar says what is about to move and on what, and Esc or
+// ABORT cancels it before the test is sent. Practice-pod runs move nothing and start at once.
+const START_MS = 1000;
+let starting = null;
+function endStart(go) {
+  const s = starting;
+  if (!s) return;
+  clearTimeout(s.timer);
+  starting = null;
+  paintHeader();
+  s.resolve(go);
+}
+/** The robot by its own name: "Robot 1745" (the project's team number), else the robot code's name. */
+function robotName() {
+  const st = App.state || {};
+  return st.team ? `Robot ${st.team}` : (st.robot && st.robot.name) || "";
+}
+const POD_WORD = { FL: "front left", FR: "front right", BL: "back left", BR: "back right" };
+/** Which part a test drives, in words: a pod ("front left"), a mechanism, or every wheel. */
+function runWho(test, module, args) {
+  const pod = POD_WORD[abbr(module)];
+  if (pod) return pod;
+  const sys = args && args.system != null && App.systemName ? App.systemName(args.system) : "";
+  if (sys) return sys;
+  return /^(steer_step|drive_step|drive_ff|slip|spin_ff)$/.test(test) ? "every wheel" : "";
+}
+/** What a test about to start moves, in words, when its button did not say: "steers front left". */
+function moveWords(test, module, args) {
+  const verb = { steer_step: "steers", drive_step: "spins", drive_ff: "spins", slip: "pushes", spin: "spins the robot",
+    spin_ff: "spins the robot", straight: "drives the robot", maneuver: "drives the robot", pdh_map: "pulses each swerve motor",
+    motor_test: "spins a motor" }[test] || "moves";
+  const who = runWho(test, module, args);
+  return /robot|motor/.test(verb) || !who ? verb : `${verb} ${who}`;
 }
 // Decision 157: ABORT that stopped a test is not a 3 s toast. The bar stays where the test's row was,
 // saying when it stopped and whether the robot says its motors are idle, until Dismiss, Esc again or
 // the next test. ``quiet``: Esc putting that away, which still sends ABORT but says nothing new.
 async function abortNow(quiet) {
+  // A test still counting down (decision 160) was never sent: cancelling it is the whole stop, so the
+  // bar holds no "Stopped by ABORT". ABORT still goes to the robot (harmless, and Esc always sends it).
+  if (starting) {
+    endStart(false);
+    App.api("/api/abort", {}).catch(() => {});
+    return;
+  }
   const running = testRunning() || barRunning();
   if (running) holdStop();
   let r;
@@ -515,7 +594,7 @@ function disclosureOf(el) {
 function setBehindModal(on) {
   for (const el of document.body.children) {
     // The phone's pinned ABORT sits above the dialog and must always work.
-    if (el.id === "modal" || el.id === "toast" || el.id === "abort-pin" || el.tagName === "SCRIPT") continue;
+    if (el.id === "modal" || el.id === "toast" || el.id === "refusal" || el.id === "abort-pin" || el.tagName === "SCRIPT") continue;
     if (on && !el.inert) { el.inert = true; el.dataset.modalInert = "1"; }
     else if (!on && el.dataset.modalInert) { el.inert = false; delete el.dataset.modalInert; }
   }
@@ -580,7 +659,7 @@ const RO_SHORT = "Read-only: this robot code has no Sloth Tune library, so tests
 $("#mode-chip").addEventListener("click", () => { if (App.readonly()) App.toast(App.state.readonly_why || RO_SHORT, 9000); });
 document.addEventListener("click", e => {
   const b = App.readonly() && e.target.closest && e.target.closest("[data-needs-library]");
-  if (b) { e.preventDefault(); e.stopImmediatePropagation(); App.toast(App.state.readonly_why || RO_SHORT, 8000); }
+  if (b) { e.preventDefault(); e.stopImmediatePropagation(); App.refuse(b, App.state.readonly_why || RO_SHORT); }
 }, true);
 // A control that needs the library: on a read-only link, shown off and still focusable so its tip
 // says why (a tap says it too). Run when the header paints and when the page draws new controls (a
@@ -676,28 +755,46 @@ function paintHeader() {
   if (!running) runClock = null;
   if (stopped) paintStop();
   else if (running) {
-    const waiting = status.state === "WAITING" || t.state === "WAITING";
-    const bannerCls = "banner" + (waiting ? " waiting" : "");
+    const waiting = !starting && (status.state === "WAITING" || t.state === "WAITING");
+    const bannerCls = "banner" + (starting ? " starting" : waiting ? " waiting" : "");
     if (banner.className !== bannerCls) banner.className = bannerCls;
     // Written only when it changes: it is a live region, and this repaints ten times a second.
     const say = sayText;
-    say($("#banner-state"), testName(status.test || t.test || "test") + " · " + (status.state || t.state || ""));
-    // The sensor readout's line names every sensor: the banner says only how far it has got.
-    const msg = status.message || t.message || "", sl = App.sensorLine(msg);
-    const seen = sl ? Object.values(sl) : [];
-    say($("#banner-msg"), sl ? `${seen.filter(x => x.changed).length} of ${seen.length} sensors changed so far. Trip each one by hand; Stop on the Bring-up tab when done.` : msg);
-    const p = status.progress || t.progress || 0;
-    const barW = Math.round(100 * p) + "%";
-    if ($("#banner-bar").style.width !== barW) $("#banner-bar").style.width = barW;
-    const left = timeLeft((status.test || t.test || "") + ":" + (status.seq != null ? status.seq : ""), status.state || t.state, p);
-    // Decision 157: the step it is on, when the test's plan says it (testplan.py), else how much is done.
-    const step = t.running && (status.state || t.state) === "RUNNING" && Array.isArray(t.step) ? t.step : null;
-    const done = step ? (step[0] ? `step ${step[0]} of ${step[1]}` : `getting ready, then ${step[1]} steps`) : p > 0 && p < 1 ? barW + " done" : "";
-    say($("#banner-left"), done && (left ? done + " · " + left : done));
+    const test = starting ? starting.test : status.test || t.test || "test";
+    if (starting) {
+      // Decision 160: what is about to move and on what, before anything is sent; said once.
+      say($("#banner-state"), "Starting in 1 s");
+      say($("#banner-msg"), `${cap(starting.what)} on ${App.onWhat()}. Esc or ABORT cancels.`);
+      const barW = Math.min(100, Math.round(100 * (performance.now() - starting.at) / START_MS)) + "%";
+      if ($("#banner-bar").style.width !== barW) $("#banner-bar").style.width = barW;
+      say($("#banner-left"), "");
+    } else {
+      // Decision 160: what is being driven and where ("Steering · front left", "Running on the
+      // simulator"), and the robot's own words only when they say something the state does not.
+      const state = status.state || t.state || "";
+      say($("#banner-state"), [testName(test), runWho(test, t.module, t.args)].filter(Boolean).join(" · "));
+      // The sensor readout's line names every sensor: the banner says only how far it has got.
+      const msg = status.message || t.message || "", sl = App.sensorLine(msg);
+      const seen = sl ? Object.values(sl) : [];
+      const news = sl ? `${seen.filter(x => x.changed).length} of ${seen.length} sensors changed so far. Trip each one by hand; Stop on the Bring-up tab when done.`
+        : sayNew(msg, state) ? msg : "";
+      say($("#banner-msg"), `${STATE_ON[state] || cap(state.toLowerCase()) + " on"} ${App.onWhat()}${news ? ": " + news : "."}`);
+      const p = status.progress || t.progress || 0;
+      const barW = Math.round(100 * p) + "%";
+      if ($("#banner-bar").style.width !== barW) $("#banner-bar").style.width = barW;
+      const left = timeLeft((status.test || t.test || "") + ":" + (status.seq != null ? status.seq : ""), state, p);
+      // Decision 157: the step it is on, when the test's plan says it (testplan.py), else how much is done.
+      const step = t.running && state === "RUNNING" && Array.isArray(t.step) ? t.step : null;
+      const done = step ? (step[0] ? `step ${step[0]} of ${step[1]}` : `getting ready, then ${step[1]} steps`) : p > 0 && p < 1 ? barW + " done" : "";
+      say($("#banner-left"), done && (left ? done + " · " + left : done));
+    }
     // Only a test that moves a motor needs the deadman (MOVES, at the top).
-    const deadmanToo = (env === "FIELD" || env === "BLOCKS") && MOVES.includes(status.test || t.test);
+    const deadmanToo = (env === "FIELD" || env === "BLOCKS") && MOVES.includes(test);
     setHidden($("#banner-hold"), !deadmanToo);
-    // The header's voltage and deadman chips are under this row: it says them too, the same way.
+    // The header's mode, voltage and deadman chips are under this row: it says them too, the same way
+    // (decision 160: Enabled or Disabled is what a person checks before a motor moves).
+    setHidden($("#banner-mode"), !(on && live));
+    if (on && live) setChip($("#banner-mode"), MODE_WORD[live.mode] || live.mode, live.mode === "DISABLED" ? "" : live.mode === "ESTOP" ? "bad" : "warn");
     setHidden($("#banner-bus"), !(on && live));
     if (on && live) setChip($("#banner-bus"), ...busChip(live));
     setHidden($("#banner-dead"), !(deadmanToo && !ro));
@@ -711,15 +808,30 @@ function paintHeader() {
   // No hover cards while a test runs (learn.js): one open as it starts closes.
   if (running && !App.busy && typeof Learn !== "undefined") Learn.hide();
   App.busy = running;
+  // "A test is running" is untrue once it ends: that one refusal goes with the test (decision 160).
+  if (!running && refusalWhy === BUSY_WHY && !$("[data-run-held]")) clearRefusal();
   paintTestLock();
   fitChips();
 }
 const LAPTOP = window.matchMedia ? matchMedia("(min-width: 601px)") : { matches: true };
 // Written only when it changes: the bar's lines are a live region, and they repaint ten times a second.
 function sayText(el, text) { if (el.textContent !== text) el.textContent = text; }
-/** The test row is up: a test from this laptop, or the robot RUNNING or WAITING. One that has ended
- *  (DONE or ABORTED) drops it at once, even while its data still lands. */
+const cap = s => (s ? s[0].toUpperCase() + s.slice(1) : "");
+// The bar's second line: the state, then where (decision 160). "RUNNING" with "Running." under it said
+// one thing twice.
+const STATE_ON = { SENDING: "Sending to", RUNNING: "Running on", WAITING: "Waiting on" };
+const plainWords = s => String(s || "").toLowerCase().replace(/[^a-z]+/g, " ").trim();
+/** The robot's message says something the state does not: not "Running." under RUNNING, not the
+ *  server's "Sending to the robot..." (the line already says what it is sent to). */
+function sayNew(msg, state) {
+  const m = plainWords(msg);
+  return !!m && m !== plainWords(state) && m !== "sending to the robot";
+}
+/** The test row is up: a test counting down to its start (decision 160), a test from this laptop, or
+ *  the robot RUNNING or WAITING. One that has ended (DONE or ABORTED) drops it at once, even while its
+ *  data still lands. */
 function barRunning() {
+  if (starting) return true;
   const t = (App.live && App.live.test) || App.state.test || {};
   const robot = (App.live && App.live.status) || App.state.status || {};
   // While a test from this laptop runs, the server's copy of its status is the one matched to it by
@@ -839,10 +951,11 @@ const TEST_FREE = "#hold, #ovr-go, #ovr-cancel, #led-go, [data-led-back], .batt[
 const BUSY_WHY = "A test is running. This waits until it ends; ABORT (or Esc) stops it now.";
 function paintTestLock() {
   const busy = !!App.busy;
-  $$("[data-needs-library], [data-test-lock], [data-test-locked]").forEach(b => {
-    // A read-only link runs no tests: its own marking (paintNeedsLibrary) stands.
-    const want = busy && !b.hasAttribute("data-ro-marked")
-      && (b.hasAttribute("data-test-lock") || (b.hasAttribute("data-needs-library") && !b.matches(TEST_FREE)));
+  $$("[data-needs-library], [data-test-lock], [data-test-locked], [data-run-held]").forEach(b => {
+    // A read-only link runs no tests: its own marking (paintNeedsLibrary) stands. A button whose own
+    // test is under way (App.whileRunning) is locked from its press, before the bar is up.
+    const want = !b.hasAttribute("data-ro-marked") && (b.hasAttribute("data-run-held") || (busy
+      && (b.hasAttribute("data-test-lock") || (b.hasAttribute("data-needs-library") && !b.matches(TEST_FREE)))));
     if (want === b.hasAttribute("data-test-locked")) return;
     if (want) { b.setAttribute("data-test-locked", ""); b.setAttribute("aria-disabled", "true"); b.dataset.tipNow = BUSY_WHY; }
     else {
@@ -851,10 +964,134 @@ function paintTestLock() {
     }
   });
 }
+// A locked control refuses a click, and says so beside it (decision 160), not in a 3 s toast.
 document.addEventListener("click", e => {
-  const b = App.busy && e.target.closest && e.target.closest("[data-test-locked]");
-  if (b) { e.preventDefault(); e.stopImmediatePropagation(); App.toast(BUSY_WHY, 5000); }
+  const b = e.target.closest && e.target.closest("[data-test-locked]");
+  if (b) { e.preventDefault(); e.stopImmediatePropagation(); App.refuse(b, BUSY_WHY); }
 }, true);
+
+/** Decision 160 (audit P2): a button that starts a test keeps the keyboard focus while it runs. It is
+ *  locked the app's way (data-test-locked, aria-disabled: still focusable, a press refused), never
+ *  ``disabled``, which dropped focus to the page. When the test ends focus stays where it is; if the
+ *  button itself was drawn again meanwhile, focus goes to its new copy, else to ``result`` (the
+ *  result's heading). Resolves with what ``work`` returns. */
+App.whileRunning = async (btn, work, result) => {
+  const had = !!btn && document.activeElement === btn;
+  const key = btn ? controlKey(btn) : "";
+  if (btn) { btn.setAttribute("data-run-held", ""); paintTestLock(); }
+  try {
+    return await work();
+  } finally {
+    if (btn) { btn.removeAttribute("data-run-held"); paintTestLock(); }
+    const lost = !document.activeElement || document.activeElement === document.body;
+    if (had && lost && !btn.isConnected) {
+      const again = key ? document.querySelector(key) : null;
+      const head = typeof result === "string" ? document.querySelector(result) : result;
+      const to = [again, head].find(el => el && el.isConnected && el.getClientRects().length && !el.closest("[inert]"));
+      if (to) {
+        if (to === head && !to.matches("a, button, input, select, textarea, [tabindex]")) to.tabIndex = -1;
+        to.focus();
+      }
+    }
+  }
+};
+/** A selector for the same control drawn again: its id, else its own data-* key (data-run="2"). */
+function controlKey(b) {
+  if (b.id) return "#" + CSS.escape(b.id);
+  const a = [...b.attributes].find(x => /^data-(run|one|all|act|i)$/.test(x.name));
+  return a ? `[${a.name}="${CSS.escape(a.value)}"]` : "";
+}
+
+// ------------------------------------------------------------------ refusals (decision 160)
+// A refusal of what a person just tried (Run refused, Apply refused, read-only, a test running) is
+// said beside the control that was refused and stays until their next action: a 3.2 s toast at the
+// foot of the screen was gone before anyone in a noisy shop looked down. Toasts stay for passive news.
+// One at a time, pinned to the control (it moves nothing on the page), and read out at once (role=alert).
+let refusalAt = null, refusalWhy = "", lastActor = null;
+App.refuse = (el, msg) => {
+  const can = x => !!x && x.isConnected && x.getClientRects().length > 0 && !x.closest("[hidden]");
+  const at = can(el) ? el : can(lastActor) ? lastActor : null;
+  if (!at) { App.toast(msg, 8000); return; }
+  clearRefusal();
+  // The control's own hover card would say the same thing behind it.
+  if (typeof Learn !== "undefined") Learn.hide();
+  refusalWhy = msg;
+  const box = $("#refusal");
+  box.hidden = false;
+  // Written after it shows, so a screen reader hears the same refusal twice in a row too.
+  requestAnimationFrame(() => { $("#refusal-text").textContent = msg; placeRefusal(); });
+  refusalAt = at;
+  const ids = (at.getAttribute("aria-describedby") || "").split(" ").filter(Boolean);
+  if (!ids.includes("refusal")) at.setAttribute("aria-describedby", [...ids, "refusal"].join(" "));
+  placeRefusal();
+};
+function clearRefusal() {
+  const box = $("#refusal");
+  if (!box || box.hidden) return;
+  box.hidden = true;
+  $("#refusal-text").textContent = "";
+  if (refusalAt) {
+    const ids = (refusalAt.getAttribute("aria-describedby") || "").split(" ").filter(x => x && x !== "refusal");
+    if (ids.length) refusalAt.setAttribute("aria-describedby", ids.join(" ")); else refusalAt.removeAttribute("aria-describedby");
+  }
+  refusalAt = null;
+  refusalWhy = "";
+}
+App.clearRefusal = clearRefusal;
+/** Under the control (above it when there is no room below), inside the screen. */
+function placeRefusal() {
+  const box = $("#refusal");
+  if (box.hidden || !refusalAt) return;
+  if (!refusalAt.isConnected || !refusalAt.getClientRects().length) { clearRefusal(); return; }
+  const r = refusalAt.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight;
+  const below = r.bottom + 8 + h <= innerHeight - 8 || r.top - 8 - h < 8;
+  const left = Math.max(8, Math.min(r.left, innerWidth - w - 8));
+  box.classList.toggle("above", !below);
+  box.style.top = Math.round(below ? r.bottom + 8 : r.top - 8 - h) + "px";
+  box.style.left = Math.round(left) + "px";
+  box.style.setProperty("--notch", Math.round(Math.max(12, Math.min(w - 12, r.left + Math.min(r.width / 2, 24) - left))) + "px");
+}
+// The next action puts it away: any press (before the press is itself refused), Esc, another screen.
+window.addEventListener("click", e => {
+  if (e.target.closest && e.target.closest("#refusal")) return;
+  clearRefusal();
+  const c = e.target.closest && e.target.closest("button, [role='button'], a, input, select, label");
+  if (c) lastActor = c;
+}, true);
+window.addEventListener("keydown", e => { if (e.key === "Escape") clearRefusal(); }, true);
+window.addEventListener("scroll", () => placeRefusal(), true);
+window.addEventListener("resize", () => placeRefusal());
+App.on("tab", () => clearRefusal());
+
+// ------------------------------------------------------------------ shortcuts (decision 160)
+// Ctrl+Enter: the screen's own Run ([data-key-run]); Ctrl+Shift+Enter: its Apply live ([data-key-apply]).
+// Each is a press of that button, so a motor still waits its second (startSoon), and every lock and
+// refusal still applies. Never one key, never Space: on the Driver Station laptop Space is the E-STOP.
+function keyTarget(sel) {
+  const tab = $(".tab.on");
+  if (!tab) return null;
+  const shown = $$(sel, tab).filter(b => b.getClientRects().length && !b.closest("[hidden]"));
+  // Two on one screen (Calibrate's jobs): the one in the panel that has the focus.
+  const near = shown.find(b => { const p = b.closest(".panel, details, section"); return p && p.contains(document.activeElement); });
+  return near || shown[0] || null;
+}
+document.addEventListener("keydown", e => {
+  if (e.key !== "Enter" || !(e.ctrlKey || e.metaKey) || e.altKey || e.repeat) return;
+  if (!$("#modal").hidden) return;   // a dialog's own buttons
+  const b = keyTarget(e.shiftKey ? "[data-key-apply]" : "[data-key-run]");
+  if (!b) return;
+  e.preventDefault();
+  clearRefusal();
+  lastActor = b;
+  if (b.disabled) {
+    // Off, so a click would do nothing: say why where the button is (its own note, when it has one).
+    const note = (b.getAttribute("aria-describedby") || "").split(" ").filter(id => id !== "refusal")
+      .map(id => document.getElementById(id)).filter(Boolean).map(x => x.textContent.trim()).filter(Boolean).join(" ");
+    App.refuse(b, b.dataset.offWhy || note || "Not ready to run yet: the notes on this screen say what it needs first.");
+    return;
+  }
+  b.click();
+});
 // A control drawn while a test runs (a tab's body, a dialog) is marked as it appears.
 let lockQueued = false;
 new MutationObserver(() => {

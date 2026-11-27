@@ -220,15 +220,16 @@ const Systems = (() => {
         <button class="btn small ${Object.keys(edits).length ? "primary" : ""}" id="sys-save" data-tip="sys.save">Save settings…</button></div>
       ${Object.keys(s.gains || {}).length ? `<div class="row spread"><h3 data-tip="sys.gains">Its gains, live (in its SPARK's units)</h3>
           <span class="row small"><span class="muted">Live only: Auto-tune's Save gains (slothtune.json) or the code keeps a value.</span>
-          <button class="btn small" id="sys-apply" data-needs-library data-tip="sys.apply">Apply live</button></span></div>
+          <button class="btn small" id="sys-apply" data-needs-library data-tip="sys.apply" data-key-apply aria-keyshortcuts="Control+Shift+Enter">Apply live</button></span></div>
         <div class="gains sys-gains">${shownGains(s).map(([k, g]) => `<label class="gain" data-tip="sys.gain.${gainTipOf(k)}">${gainLabel(k)}<input type="number" step="any" data-g="${esc(k)}" value="${n4(g.value)}">${gainHint(k)}</label>`).join("")}</div>` : ""}`;
     const ap = $("#sys-apply", box);
     if (ap) ap.onclick = async () => {
       const v = {};
       $$("[data-g]", box).forEach(i => { if (i.value !== "" && +i.value !== +((s.gains[i.dataset.g] || {}).value)) v[`${s.name}/${i.dataset.g}`] = +i.value; });
-      if (!Object.keys(v).length) { App.toast("Nothing changed."); return; }
+      if (!Object.keys(v).length) { App.refuse(ap, "Nothing changed: type a new gain first."); return; }
       const r = await App.api("/api/systems/gains", { values: v });  // needs-library: #sys-apply
-      App.toast(r.status || r.error, 6000);
+      // A refusal beside Apply live until the next action (decision 160); a change made is news.
+      if (r.ok) App.toast(r.status || "Applied.", 6000); else if (r.code !== "READ_ONLY") App.refuse(ap, r.error || r.status || "The robot refused the change.");
       load();
     };
     $("#sys-link", box).onchange = e => { edits.link = e.target.value.trim(); };
@@ -357,13 +358,16 @@ const Systems = (() => {
     if (view === "pieces") { paintPieces(box, s); return; }
     const p = scaled(s), env = App.env(), { label, k } = unit(s), u = esc(label);
     const where = ["BLOCKS", "FIELD", "SIM"].includes(env);
+    // What keeps Run off, said beside it when Ctrl+Enter presses it anyway (decision 160).
+    const off = !App.connected() ? "Connect to the robot or the simulator first." : !where ? "Say where the robot is first: On blocks or On the floor (the Where chip at the top)."
+      : !p.ok ? `Before it can be tested: ${(p.missing || ["its settings"]).join("; ")}.` : "";
     box.innerHTML = `
       ${viewSeg()}
       <div class="row spread"><h3 data-tip="sys.test">${positional(s) ? "4" : "3"}. Test it</h3>
         <div class="row"><div class="seg" id="sys-speed" role="group" aria-label="Test speed">${["half", "full"].map(k =>
           `<button data-speed="${k}" class="${speed === k ? "on" : ""}" aria-pressed="${speed === k}" data-tip="sys.speed-${k}">${k === "half" ? "Half speed" : "Full speed"}</button>`).join("")}</div>
         <button class="btn" id="sys-autotune" data-tip="sys.autotune" data-test-lock ${p.ok && Object.keys(s.gains || {}).length ? "" : "disabled"}>Auto-tune…</button>
-        <button class="btn moves" id="sys-run" data-needs-library data-tip="sys.run" ${p.ok && App.connected() && where ? "" : "disabled"}>Run: moves ${esc(s.name)}</button></div></div>
+        <button class="btn moves" id="sys-run" data-needs-library data-tip="sys.run" data-key-run aria-keyshortcuts="Control+Enter" data-off-why="${esc(off)}" ${off ? "disabled" : ""}>${runLabel(s)}</button></div></div>
       <div id="sys-at" class="small" hidden></div>
       <p class="small sys-live-note" id="sys-live-note" data-tip="sys.live"></p>
       <div class="plotwrap"><canvas class="plot short" id="sys-plot" role="img" aria-label="The setpoint and where the mechanism is"></canvas></div>
@@ -390,13 +394,19 @@ const Systems = (() => {
     return Object.assign({}, p, { vmax: p.vmax * f, amax: p.amax * f }, positional(s) ? {} : { a: p.a * f, b: p.b * f });
   }
 
+  // Decision 160: one Run, the same as Tune's: "Run again" once a run of this mechanism shows.
+  function runLabel(s) { return `${last ? "Run again" : "Run"}: moves ${esc(s.name)}`; }
+  // Run keeps the keyboard focus while the test runs (App.whileRunning), the motor waits its second
+  // (App.runTest), and a refusal is said beside Run until the next action.
   async function run() {
-    const s = current(), p = scaled(s);
-    $("#sys-run", root).disabled = true;
-    try {
-      last = await App.runTest("system_step", "ALL", { system: s.index, a: p.a, b: p.b, vmax: p.vmax, amax: p.amax, hold_s: 1, moves: 2 });  // needs-library: #sys-run
-    } catch (e) { App.toast(e.message, 8000); }
-    finally { $("#sys-run", root).disabled = false; }
+    const s = current(), p = scaled(s), b = $("#sys-run", root);
+    await App.whileRunning(b, async () => {
+      try {
+        last = await App.runTest("system_step", "ALL", { system: s.index, a: p.a, b: p.b, vmax: p.vmax, amax: p.amax, hold_s: 1, moves: 2 });  // needs-library: #sys-run
+      } catch (e) { App.refuse($("#sys-run", root) || b, e.message); }
+    }, "#sys-test h3");
+    const again = $("#sys-run", root);
+    if (again && current() === s && again.innerHTML !== runLabel(s)) again.innerHTML = runLabel(s);
     drawRun();
   }
 
@@ -447,6 +457,8 @@ const Systems = (() => {
 
   // The mechanism a run moves: the one showing, or (an auto-tune's, another screen's) its own.
   const sysAt = i => ((data && data.systems) || []).find(x => +x.index === +i);
+  // The test bar names the mechanism a run moves (decision 160): "System test · Elevator".
+  App.systemName = i => (sysAt(i) || {}).name || "";
   function drawLive() {
     const cv = $("#sys-plot", root), ev = $("#sys-err", root), note = $("#sys-live-note", root);
     const s = liveRun && sysAt(liveRun.system);
@@ -638,10 +650,17 @@ const Systems = (() => {
       // #sat-practice carries no read-only mark: a practice run drives only a made-up model here.
       const go = async body => {
         App.closeModal();
+        // Decision 160: on the robot, the second's wait every motor start has (Esc or ABORT cancels);
+        // a refusal is said beside Auto-tune, which opened this, until the next action.
+        const opener = $("#sys-autotune", root);
+        if (!body.practice && !(await App.startSoon(`moves ${s.name} (auto-tune)`, "system_step", "ALL"))) {
+          App.refuse(opener, App.cancelled().message);
+          return;
+        }
         const full = (s.plan || {}).vmax;
         const r = await App.api("/api/systems/autotune/start", Object.assign({ system: s.name, args, mode: model ? "model" : "rounds",  // needs-library: #sat-start
           id_args: full ? { vmax: full } : {} }, body));
-        if (!r.ok) { App.toast(r.error || "The auto-tuner didn't start.", 6000); return; }
+        if (!r.ok) { App.refuse(opener, r.error || "The auto-tuner didn't start."); return; }
         tuneState = r;
         paintTest();
         pollTune();
@@ -682,7 +701,12 @@ const Systems = (() => {
         ${!live ? `<button class="btn small" id="sat-close" data-tip="sys.at-close">Close</button>` : ""}</span>`;
     const more = $("#sys-at-more", root);
     const c = $("#sat-continue", el), st = $("#sat-stop", el), cl = $("#sat-close", el);
-    if (c) c.onclick = async () => { await App.api("/api/systems/autotune/continue", { practice: r.target === "practice" }); pollTune(); };  // needs-library: #sat-continue
+    if (c) c.onclick = async () => {
+      // On the robot it moves again: the second's wait first (decision 160).
+      if (r.target !== "practice" && !(await App.startSoon(`moves ${r.system} (auto-tune)`, "system_step", "ALL"))) { App.refuse(c, App.cancelled().message); return; }
+      await App.api("/api/systems/autotune/continue", { practice: r.target === "practice" });  // needs-library: #sat-continue
+      pollTune();
+    };
     if (st) st.onclick = () => App.api("/api/systems/autotune/stop", {});
     if (cl) cl.onclick = () => { tuneState = null; el.hidden = true; el.innerHTML = ""; if (more) { more.hidden = true; more.innerHTML = ""; } };
     return more;

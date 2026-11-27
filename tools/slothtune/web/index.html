@@ -62,7 +62,9 @@
   <div class="banner-text" role="status" data-tip="banner.status"><b id="banner-state"></b> <span id="banner-msg"></span></div>
   <!-- Outside the live region: it changes every second, and a screen reader would read each one. -->
   <span id="banner-left" class="banner-left mono" data-tip="banner.left"></span>
-  <!-- Decision 157: the header's voltage and deadman chips, which the row covers, said here too. -->
+  <!-- Decision 157: the header's voltage and deadman chips, which the row covers, said here too;
+       decision 160: and its Enabled or Disabled, what a person checks before a motor moves. -->
+  <span id="banner-mode" class="chip" data-tip="header.mode" hidden></span>
   <span id="banner-bus" class="chip mono" data-chip="mono" data-tip="header.bus" hidden></span>
   <span id="banner-dead" class="chip" data-tip="header.deadman" hidden></span>
   <!-- The deadman: the tester's joystick bumper, or this button held by mouse or touch. Never a
@@ -111,6 +113,9 @@
   </div>
 </div>
 <div id="toast" class="toast" role="status" hidden></div>
+<!-- Decision 160: a refusal of what a person just tried, pinned beside that control until their next
+     action (app.js App.refuse); toasts are for passive news. -->
+<div id="refusal" class="refusal" role="alert" hidden><b class="refusal-word">Not done:</b> <span id="refusal-text"></span></div>
 <!-- What ABORT did, said once to a screen reader (the row itself is not a live region while stopped). -->
 <div id="stop-say" class="sr" role="status"></div>
 

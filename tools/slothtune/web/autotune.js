@@ -57,8 +57,15 @@ const AutoTuneUI = (() => {
       $("#at-cancel", root).onclick = () => App.closeModal();
       $("#at-start", root).onclick = async () => {
         App.closeModal();
+        // Decision 160: on the robot, the second's wait every motor start has (Esc or ABORT cancels);
+        // a refusal is said beside Auto-tune, the button that opened this, until the next action.
+        const robotRun = o.target !== "practice", opener = $("#auto");
+        if (robotRun && !(await App.startSoon(`${o.loop === "steer" ? "steers" : "spins"} every wheel (auto-tune)`, o.loop === "steer" ? "steer_step" : "drive_step", "ALL"))) {
+          App.refuse(opener, App.cancelled().message);
+          return;
+        }
         const r = await App.api("/api/autotune/start", { loop: o.loop, target: o.target, surface: o.surface, gains: o.gains });  // needs-library: #at-start
-        if (!r.ok) { App.toast(r.error || "The auto-tuner didn't start.", 6000); return; }
+        if (!r.ok) { App.refuse(opener, r.error || "The auto-tuner didn't start."); return; }
         show(r);
         poll();
       };
@@ -116,7 +123,13 @@ const AutoTuneUI = (() => {
       panel._h = html;
       panel.innerHTML = html;
       const b = id => $(id, panel);
-      if (b("#at-continue")) b("#at-continue").onclick = () => App.api("/api/autotune/continue", { practice: r.target === "practice" }).then(poll);  // needs-library: #at-continue
+      if (b("#at-continue")) b("#at-continue").onclick = async () => {
+        // On the robot the wheels move again: the second's wait first (decision 160).
+        const c = b("#at-continue");
+        if (r.target !== "practice" && !(await App.startSoon(`${r.loop === "steer" ? "steers" : "spins"} every wheel (auto-tune)`,
+          r.loop === "steer" ? "steer_step" : "drive_step", "ALL"))) { App.refuse(c, App.cancelled().message); return; }
+        App.api("/api/autotune/continue", { practice: r.target === "practice" }).then(poll);  // needs-library: #at-continue
+      };
       if (b("#at-stop")) b("#at-stop").onclick = () => App.api("/api/autotune/stop", {}).then(poll);
       if (b("#at-close")) b("#at-close").onclick = () => { panel.hidden = true; panel._h = ""; };
       if (b("#at-save")) b("#at-save").onclick = save;

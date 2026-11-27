@@ -138,14 +138,16 @@ button.chip:not(.learn-chip)::after { content: "\25BE" / ""; margin-left: 2px; }
    --on-state on --bad: 6.23:1 light, 7.97:1 dark (the state-fill pairs measured above). */
 .btn.danger { background: var(--bad); color: var(--on-state); border-color: var(--bad); font-weight: 600; }
 .btn.danger:hover:not(:disabled) { box-shadow: inset 0 0 0 2px var(--on-state); }
-/* A button that starts a motor (decision 154): its own fill, a turning-arrow mark and words that say
-   what moves ("Run: steers all four wheels"). Only for tests that move a motor (app.js MOVES). */
+/* A button that starts a motor (decision 154): its own fill, a start mark and words that say what moves
+   ("Run: steers all four wheels"). Only for tests that move a motor (app.js MOVES). Decision 160: the
+   mark is a play triangle with two motion lines behind it ("starts something that moves"); the turning
+   arrow it replaced read as Refresh. Drawn in the button's ink, 10.7:1 / 9.8:1 on the fill. */
 .btn.moves { display: inline-flex; align-items: center; gap: 6px; background: var(--move); color: var(--on-move);
   border-color: var(--move-edge); font-weight: 700; }
 .btn.moves::before { content: ""; flex: none; width: 1.15em; height: 1.15em; background: currentColor;
   -webkit-mask: var(--move-mark) center / contain no-repeat; mask: var(--move-mark) center / contain no-repeat; }
 .btn.moves:hover:not(:disabled) { box-shadow: inset 0 0 0 2px var(--on-move); }
-:root { --move-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13.6 9.2A5.6 5.6 0 1 1 11.9 4'/%3E%3Cpath d='M12.2 1.2V4.3H9.1'/%3E%3C/svg%3E"); }
+:root { --move-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M6.2 2.6Q5.5 2.2 5.5 3v10q0 .8.7.4l8.1-4.9q.7-.5 0-1z' fill='black'/%3E%3Cpath d='M1 5.5h2.6M.6 8h2.4M1 10.5h2.6' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E"); }
 .btn.small { padding: 2px 8px; font-size: 12px; }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 /* Read-only link (robot code without Sloth Tune's library): what needs the library shows off. */
@@ -170,7 +172,7 @@ table.t.fit-w { width: auto; }
    3.9-7.9:1 on them, so it reads as a 4 px edge. */
 .banner { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px;
   padding: 6px 16px 10px; background: var(--info-bg); color: var(--ink); }
-.banner.waiting { background: var(--warn-bg); }
+.banner.waiting, .banner.starting { background: var(--warn-bg); }
 .banner-text { flex: 1 1 360px; min-width: 0; font-size: 14px; line-height: 20px; overflow: hidden;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 /* 24 px line + one 20 px line = 44 px: the two lines fit the 48 px header row it covers (decision 154). */
@@ -182,7 +184,9 @@ table.t.fit-w { width: auto; }
 /* Installers: a failure's raw text, under its plain words (a long URL breaks anywhere). */
 .inst-detail { margin-top: 4px; overflow-wrap: anywhere; }
 .banner > .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; border-radius: 0; }
-.banner.waiting > .bar > div { background: var(--warn); }
+.banner.waiting > .bar > div, .banner.starting > .bar > div { background: var(--warn); }
+/* Decision 160: the second before a motor starts fills the edge evenly, not in .2 s jumps. */
+.banner.starting > .bar > div { transition: width .1s linear; }
 .banner-hint { font-size: 14px; line-height: 20px; font-weight: 600; max-width: 310px; }
 .banner-hold { flex: none; display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; }
 /* Its width is set for the longer "Holding: let go to stop", so the button does not jump under the finger. */
@@ -490,6 +494,16 @@ pre.diff { background: var(--bg); border-radius: 6px; padding: 10px; overflow-x:
 pre.diff .add { color: var(--ok); } pre.diff .del { color: var(--bad); } pre.diff .hdr { color: var(--muted); }
 .toast { position: fixed; bottom: calc(20px + var(--explain-h)); left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg);
   padding: 10px 16px; border-radius: 8px; z-index: 60; max-width: 90vw; }
+/* Decision 160: a refusal, pinned beside the control that was refused until the next action (app.js
+   App.refuse). The warning tint with a full edge in its own color and a notch toward the control; ink
+   on --warn-bg 14.0:1 light, 11.6:1 dark; the word in --warn 5.2:1 / 7.9:1; the edge 5.9:1 / 9.3:1 on the panel. */
+.refusal { position: fixed; z-index: 65; max-width: min(380px, calc(100vw - 16px)); padding: 8px 12px; border: 1px solid var(--warn);
+  border-radius: 6px; background: var(--warn-bg); color: var(--ink); font-size: 14px; line-height: 20px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / .18); --notch: 16px; }
+.refusal::before { content: ""; position: absolute; left: calc(var(--notch) - 6px); top: -7px; width: 10px; height: 10px;
+  background: inherit; border: inherit; border-width: 1px 0 0 1px; transform: rotate(45deg); }
+.refusal.above::before { top: auto; bottom: -7px; border-width: 0 1px 1px 0; }
+.refusal-word { color: var(--warn); font-weight: 700; }
 .envopt { position: relative; display: grid; gap: 6px; border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px; cursor: pointer; }
 /* The radio itself is hidden; the whole card is the choice, and the card shows the focus ring. */
 .envradio { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
