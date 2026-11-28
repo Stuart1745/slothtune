@@ -33,11 +33,10 @@ class RealRobotsTest(unittest.TestCase):
         r = M.table(Y.Project(PEA))
         x = rows(r)
         self.assertEqual(r["findings"], [])
-        # The team's Daily 651749e: NEO drives on SPARK MAXes, and slothtune.json no longer names the
-        # drive motor, so the YAGSL type says it: a NEO, V1.1 or 2.0 unknown.
+        # The team's Daily 651749e: NEO drives on SPARK MAXes; slothtune.json names them NEO 2.0
+        # (decision 164).
         self.assertEqual(x["frontleft drive"]["code_controller"], "SPARK MAX")
-        self.assertEqual(x["frontleft drive"]["motor"], "NEO")
-        self.assertEqual(x["frontleft drive"]["motor_source"], "YAGSL type")
+        self.assertEqual(x["frontleft drive"]["motor"], "NEO 2.0")
         self.assertEqual(x["frontleft drive"]["key"], "drive")
         self.assertEqual(x["backright steer"]["code_controller"], "SPARK MAX")
         self.assertEqual(x["backright steer"]["motor"], "NEO 550")
@@ -52,9 +51,9 @@ class RealRobotsTest(unittest.TestCase):
         r = M.table(Y.Project(BLACK))
         x = rows(r)
         self.assertEqual(r["findings"], [])
-        # The team's Daily 651749e: a sparkmax_neo on every module, and no drive motor in slothtune.json.
+        # The team's Daily 651749e: a sparkmax_neo on every module, named NEO 2.0 in slothtune.json (164).
         self.assertEqual({x[f"{m} drive"]["motor"] for m in ("frontleft", "frontright", "backleft", "backright")},
-                         {"NEO"})
+                         {"NEO 2.0"})
         self.assertEqual([v["motor"] for k, v in x.items() if k.startswith(("Intake", "Shooter"))],
                          ["NEO 2.0"] * sum(1 for k in x if k.startswith(("Intake", "Shooter"))))
 

@@ -17,9 +17,9 @@ change; the team repo is never edited. What is new from the team, and what this 
 
 - **Gyro: Redux Canandgyro** on both (Black team CAN 12, Peashooter CAN 40). Calibrate it with the robot
   still (the code starts its calibration at boot); Bring-up's **hand-gyro** and Calibrate's gyro panel check it.
-- **Drive motors are NEOs** (the module files say `sparkmax_neo`). Which NEO is not written anywhere yet,
-  so the motor guard holds them to 60 A (NEO V1.1's policy) and Robot Health says so. For a NEO 2.0, add
-  `"drive": "NEO 2.0"` under `"motors"` in that robot's `swerve/slothtune.json` and redeploy.
+- **Drive motors are NEO 2.0s** on SPARK MAXes (the module files say `sparkmax_neo`; Stuart, 11-28,
+  decision 164): `"drive": "NEO 2.0"` under `"motors"` in each robot's `swerve/slothtune.json`, so the
+  motor guard allows their 80 A policy.
 - **Peashooter** in this copy: sticks drive the right way on both alliances (decisions 129-132, checked
   in the simulator), the auto is built at boot again, and its swerve gains come from
   `modules/pidfproperties.json` (the team's code set them in Drive.java at boot, which would have undone

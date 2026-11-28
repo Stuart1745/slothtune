@@ -65,10 +65,11 @@ class LintRealRobotsTest(unittest.TestCase):
     @needs_robots
     def test_black_team(self):
         ids = self.ids(BLACK)
-        # The team's Daily 651749e: only backright's drive is inverted now; NEO drives (unnamed in
-        # slothtune.json, so the 60 A NEO policy) on an 80 A limit; steering limited to 10 A.
-        for expected in ("drive_inversion_mixed", "drive_current_over_policy", "steer_current"):
+        # The team's Daily 651749e: only backright's drive is inverted now; steering limited to 10 A.
+        # Its NEO 2.0 drives (decision 164, named in slothtune.json) allow its 80 A limit.
+        for expected in ("drive_inversion_mixed", "steer_current"):
             self.assertIn(expected, ids)
+        self.assertNotIn("drive_current_over_policy", ids)
         # A NEO at its real 4.71:1 (decision 109) slips its wheels near 54 A, so the 80 A limit is above
         # traction again (a Vortex there slipped near 80 A).
         self.assertIn("drive_current_over_traction", ids)

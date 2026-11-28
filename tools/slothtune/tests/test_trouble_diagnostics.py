@@ -75,11 +75,11 @@ class SweepTest(unittest.TestCase):
     def test_black_team_from_its_files(self):
         found = D.sweep(yagslcfg.lint(yagslcfg.Project(os.path.join(ROBOTS, "Black team"))))
         said = [e for f in found for e in f["evidence"]]
-        # The team's Daily 651749e: backright's drive is the inverted one, the offsets are all
-        # different, and the NEO drives' 80 A limit is over the 60 A policy.
+        # The team's Daily 651749e: backright's drive is the inverted one and the offsets are all
+        # different; its NEO 2.0 drives (decision 164) allow the 80 A limit.
         self.assertIn("Drive inversion differs on backright", said)
         self.assertFalse(any("identical offset" in e for e in said))
-        self.assertIn("Drive current limit 80 A is over the 60 A policy for a NEO (1.1 or 2.0?)", said)
+        self.assertFalse(any("over the 60 A policy" in e for e in said))
 
 
 class ApiTest(unittest.TestCase):
