@@ -20,6 +20,9 @@ import frc.robot.Subsystems.Intake;
 import frc.robot.Subsystems.Shooter;
 import swervelib.SwerveDrive;
 import swervelib.encoders.SwerveAbsoluteEncoder;
+import edu.wpi.first.wpilibj.GenericHID.RumbleType;
+import edu.wpi.first.wpilibj2.command.Commands;
+import frc.lib.slothtune.SlothTune;
 
 public class Robot extends TimedRobot {
 
@@ -28,11 +31,29 @@ public class Robot extends TimedRobot {
   Feeder feeder = new Feeder();
   Intake intake = new Intake();
   Shooter shooter = new Shooter();
+  // Sloth Tune (our copy only): swerve tuning and troubleshooting; see docs/SWERVE_TUNING_GUIDE.md.
+  SlothTune tune = SlothTune.install(drive.getSwerveDrive(), drive, "Peashooter");
   CommandXboxController controller = new CommandXboxController(0);
   //CommandGenericHID controller = new CommandGenericHID(0);
 
   private Command autonomousCommand; 
   public Robot() {
+    // Sloth Tune (our copy only): heat, stall and failure protection for every mechanism motor (the
+    // swerve motors are already watched), and the mechanisms the Systems tab tunes.
+    feeder.watchMotors(tune::watchMotor);
+    intake.watchMotors(tune::watchMotor);
+    shooter.watchMotors(tune::watchMotor);
+    shooter.tuneWith(tune);
+    intake.tuneWith(tune);
+    // Back button: hold off heat shutoffs for 20 s in a match (stalls still cut out). A short buzz
+    // says it took; a long one says a motor is still off and Robot Health names it.
+    controller.back().onTrue(Commands.runOnce(() -> tune.overrideMotorShutoffs(20))
+        .andThen(Commands.either(
+            Commands.startEnd(() -> controller.setRumble(RumbleType.kBothRumble, 1.0),
+                () -> controller.setRumble(RumbleType.kBothRumble, 0)).withTimeout(1.0),
+            Commands.startEnd(() -> controller.setRumble(RumbleType.kBothRumble, 0.6),
+                () -> controller.setRumble(RumbleType.kBothRumble, 0)).withTimeout(0.3),
+            () -> !tune.motorsStillOff().isEmpty())));
     CanandEventLoop.getInstance();
     m_gyro.startCalibration();
     NamedCommands.registerCommand("Shoot Hub", shooter.shootA());
@@ -73,6 +94,7 @@ public class Robot extends TimedRobot {
   @Override
   public void robotPeriodic() {
     CommandScheduler.getInstance().run();
+    tune.periodic();
   }
 
   @Override

@@ -160,4 +160,8 @@ public class Drive extends SubsystemBase {
         return this.runOnce(() -> swerveDrive.zeroGyro());
     }
 
+    /** Sloth Tune (our copy only): the YAGSL drive it tunes and watches. */
+    public SwerveDrive getSwerveDrive() {
+        return swerveDrive;
+    }
 }

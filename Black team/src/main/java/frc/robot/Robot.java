@@ -7,6 +7,9 @@ import edu.wpi.first.wpilibj.TimedRobot;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 import frc.robot.Subsystems.*;
+import edu.wpi.first.wpilibj.GenericHID.RumbleType;
+import edu.wpi.first.wpilibj2.command.Commands;
+import frc.lib.slothtune.SlothTune;
 
 public class Robot extends TimedRobot {
   Canandgyro canandgyro = new Canandgyro(12);
@@ -14,10 +17,26 @@ public class Robot extends TimedRobot {
   Drive drive = new Drive();
   Shooter shooter = new Shooter();
   Intake intake = new Intake();
+  // Sloth Tune (our copy only): swerve tuning and troubleshooting; see docs/SWERVE_TUNING_GUIDE.md.
+  SlothTune tune = SlothTune.install(drive.getSwerveDrive(), drive, "Black team");
   CommandXboxController controller = new CommandXboxController(0);
 
 
   public Robot() {
+    // Sloth Tune (our copy only): heat, stall and failure protection for every mechanism motor (the
+    // swerve motors are already watched), and the mechanisms the Systems tab tunes.
+    shooter.watchMotors(tune::watchMotor);
+    intake.watchMotors(tune::watchMotor);
+    shooter.tuneWith(tune);
+    // Back button: hold off heat shutoffs for 20 s in a match (stalls still cut out). A short buzz
+    // says it took; a long one says a motor is still off and Robot Health names it.
+    controller.back().onTrue(Commands.runOnce(() -> tune.overrideMotorShutoffs(20))
+        .andThen(Commands.either(
+            Commands.startEnd(() -> controller.setRumble(RumbleType.kBothRumble, 1.0),
+                () -> controller.setRumble(RumbleType.kBothRumble, 0)).withTimeout(1.0),
+            Commands.startEnd(() -> controller.setRumble(RumbleType.kBothRumble, 0.6),
+                () -> controller.setRumble(RumbleType.kBothRumble, 0)).withTimeout(0.3),
+            () -> !tune.motorsStillOff().isEmpty())));
    
 
     drive.setDefaultCommand(drive.drive(
@@ -47,6 +66,7 @@ public class Robot extends TimedRobot {
   @Override
   public void robotPeriodic() {
     CommandScheduler.getInstance().run();
+    tune.periodic();
     drive.addVisionMeasurement(vision.poseEstimations, vision.poseEstimationsTimestamps, vision.calculateStdDeviations());
     vision.clearResults();
   }
