@@ -32,13 +32,17 @@ def rows(**kw):
 
 class DiscoveryTest(unittest.TestCase):
     def test_every_can_device_is_found_with_its_id(self):
+        # The team's Daily 651749e put a Redux Canandgyro on CAN on both robots (40 on Peashooter, 12 on
+        # Black team): one device more on each bus.
         pea = {d["name"]: d["can_id"] for d in W.discover(PEA)}
-        self.assertEqual(len(pea), 15)
+        self.assertEqual(len(pea), 16)
         self.assertEqual(pea["Spindexter"], 14)
         self.assertEqual(pea["frontleft steer"], 6)
+        self.assertEqual(pea["gyro"], 40)
         black = {d["name"]: d["can_id"] for d in W.discover(BLACK)}
         self.assertEqual(black["Intake"], 9, "a CAN_ID constant is resolved")
-        self.assertEqual(len(black), 10)
+        self.assertEqual(black["gyro"], 12)
+        self.assertEqual(len(black), 11)
 
     def test_each_device_says_what_it_is(self):
         self.assertEqual(W.device_type("sparkflex_vortex"), "SPARK Flex · NEO Vortex")
@@ -56,7 +60,8 @@ class DiscoveryTest(unittest.TestCase):
         chain = m["buses"][0]["chain"]
         self.assertEqual((chain[0], chain[-1]), ("roboRIO", "PDH"))
         self.assertFalse(m["buses"][0]["orderConfirmed"])
-        self.assertEqual(W.bus_length(m["buses"][0]), (8.0, 0, 16))
+        # 16 devices between the roboRIO and the PDH (the Canandgyro is the 16th): 17 cables.
+        self.assertEqual(W.bus_length(m["buses"][0]), (8.5, 0, 17))
 
 
 class BusesTest(unittest.TestCase):

@@ -62,12 +62,22 @@ class PracticeApiTest(unittest.TestCase):
     @needs_robots
     def test_the_apps_practice_runs_use_the_robots_drive_motor(self):
         from slothtune import server
-        with tempfile.TemporaryDirectory() as d, mock.patch.object(runs, "RUNS", d):
-            self.assertTrue(server.S.set_project("Peashooter"))
-            doc = server.api_practice({"loop": "drive_ff", "surface": "floor", "gains": {}})
+
+        def practice(robot):
+            with tempfile.TemporaryDirectory() as d, mock.patch.object(runs, "RUNS", d):
+                self.assertTrue(server.S.set_project(robot))
+                return server.api_practice({"loop": "drive_ff", "surface": "floor", "gains": {}})
+        # The Examples robot's drives are Vortexes.
+        doc = practice("Examples")
         self.assertEqual(doc["meta"]["pod_motor"], "vortex")
         self.assertIn("NEO Vortex", doc["robot"]["name"])
         self.assertEqual(doc["report"]["motor"]["kind"], "vortex")
+        # Peashooter's became NEOs in the team's Daily 651749e (sparkmax_neo, unnamed in slothtune.json).
+        doc = practice("Peashooter")
+        self.assertEqual(doc["meta"]["pod_motor"], "neo")
+        self.assertIn("NEO", doc["robot"]["name"])
+        self.assertNotIn("Vortex", doc["robot"]["name"])
+        self.assertEqual(doc["report"]["motor"]["kind"], "neo")
 
 
 if __name__ == "__main__":

@@ -14,6 +14,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 PEA = os.path.join(ROBOTS, "Peashooter")
 BLACK = os.path.join(ROBOTS, "Black team")
+# Vortex drives on SPARK Flexes, named "NEO Vortex" in slothtune.json: what the planted tests start from.
+# (Both robots' drives became NEOs on SPARK MAXes in the team's Daily 651749e.)
+EXAMPLES = os.path.join(ROBOTS, "Examples")
 
 
 def rows(r):
@@ -30,8 +33,11 @@ class RealRobotsTest(unittest.TestCase):
         r = M.table(Y.Project(PEA))
         x = rows(r)
         self.assertEqual(r["findings"], [])
-        self.assertEqual(x["frontleft drive"]["code_controller"], "SPARK Flex")
-        self.assertEqual(x["frontleft drive"]["motor"], "NEO Vortex")
+        # The team's Daily 651749e: NEO drives on SPARK MAXes, and slothtune.json no longer names the
+        # drive motor, so the YAGSL type says it: a NEO, V1.1 or 2.0 unknown.
+        self.assertEqual(x["frontleft drive"]["code_controller"], "SPARK MAX")
+        self.assertEqual(x["frontleft drive"]["motor"], "NEO")
+        self.assertEqual(x["frontleft drive"]["motor_source"], "YAGSL type")
         self.assertEqual(x["frontleft drive"]["key"], "drive")
         self.assertEqual(x["backright steer"]["code_controller"], "SPARK MAX")
         self.assertEqual(x["backright steer"]["motor"], "NEO 550")
@@ -46,7 +52,9 @@ class RealRobotsTest(unittest.TestCase):
         r = M.table(Y.Project(BLACK))
         x = rows(r)
         self.assertEqual(r["findings"], [])
-        self.assertEqual(x["frontright drive"]["motor"], "NEO Vortex")
+        # The team's Daily 651749e: a sparkmax_neo on every module, and no drive motor in slothtune.json.
+        self.assertEqual({x[f"{m} drive"]["motor"] for m in ("frontleft", "frontright", "backleft", "backright")},
+                         {"NEO"})
         self.assertEqual([v["motor"] for k, v in x.items() if k.startswith(("Intake", "Shooter"))],
                          ["NEO 2.0"] * sum(1 for k in x if k.startswith(("Intake", "Shooter"))))
 
@@ -56,7 +64,7 @@ class RobotReportsTest(unittest.TestCase):
     def test_a_controller_that_is_not_what_the_code_creates(self):
         live = [{"name": "frontleft drive", "controller": "SPARK MAX", "firmware": "25.1.0"},
                 {"name": "frontright drive", "controller": "SPARK Flex", "firmware": "25.1.0"}]
-        r = M.table(Y.Project(PEA), live)
+        r = M.table(Y.Project(EXAMPLES), live)
         x = rows(r)
         self.assertEqual(x["frontleft drive"]["status"], "bad")
         self.assertEqual(x["frontleft drive"]["controller"], "SPARK MAX")
@@ -89,7 +97,7 @@ class PlantedTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.dir = os.path.join(self.tmp.name, "robot")
-        shutil.copytree(PEA, self.dir, ignore=shutil.ignore_patterns("build", ".gradle", "bin"))
+        shutil.copytree(EXAMPLES, self.dir, ignore=shutil.ignore_patterns("build", ".gradle", "bin"))
         self.swerve = os.path.join(self.dir, "src", "main", "deploy", "swerve")
 
     def tearDown(self):

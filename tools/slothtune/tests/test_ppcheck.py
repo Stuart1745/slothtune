@@ -26,8 +26,9 @@ class RealRobotsTest(unittest.TestCase):
         r = P.check(Y.Project(PEA))
         rows = {x["key"]: x for x in r["rows"]}
         self.assertEqual({k for k, x in rows.items() if x["status"] != "ok"}, {"robotMass", "robotMOI"})
-        self.assertEqual(rows["driveMotorType"]["code"], "vortex", "Vortex on SPARK Flex")
-        self.assertEqual(rows["maxDriveSpeed"]["code"], 3.9, "the code's MAX_SPEED")
+        # The team's Daily 651749e: NEO drives on SPARK MAXes; Drive.java calls createSwerveDrive(4.1, ...).
+        self.assertEqual(rows["driveMotorType"]["code"], "NEO", "NEO on SPARK MAX")
+        self.assertEqual(rows["maxDriveSpeed"]["code"], 4.1, "the code's max speed")
         self.assertEqual(rows["wheelCOF"]["status"], "ok", "1.2 against 1.19 is within tolerance")
         self.assertEqual(r["fixes"], [])
         self.assertIn("Named command 'Shoot B' is used by auto 'Kishores Auto' but the code never registers it",
@@ -36,9 +37,13 @@ class RealRobotsTest(unittest.TestCase):
 
     @needs_robots
     def test_black_team_has_no_pathplanner(self):
+        # The team's Daily 651749e: Drive.java imports AutoBuilder and RobotConfig and never calls them,
+        # and there is no deploy/pathplanner: not a robot using PathPlanner, one INFO line, no error.
         r = P.check(Y.Project(BLACK))
         self.assertFalse(r["used"])
-        self.assertEqual(r["findings"], [])
+        self.assertEqual([(f["level"], f["title"]) for f in r["findings"]],
+                         [("info", "PathPlanner is imported but never set up")])
+        self.assertEqual(r["fixes"], [])
 
 
 class PlantedTest(unittest.TestCase):

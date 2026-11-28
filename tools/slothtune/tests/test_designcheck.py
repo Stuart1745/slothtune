@@ -103,7 +103,9 @@ class DrivetrainTest(unittest.TestCase):
     def test_a_maxswerve_design_fills_in_the_gearing_but_never_the_current_limit(self):
         url = recalc("drive", motor={"name": "NEO Vortex", "quantity": 4}, ratio={"magnitude": 5.08, "ratioType": "Reduction"},
                      wheelDiameter={"s": 3, "u": "in"}, motorCurrentLimit={"s": 60, "u": "A"})
-        out = K.evaluate(url, PEA)
+        # The Examples robot: Vortex drives at 5.5:1 with a 40 A limit (Peashooter's drives became 60 A
+        # NEOs in the team's Daily 651749e, so a 60 A design no longer differs from its files).
+        out = K.evaluate(url, Y.Project(os.path.join(ROBOTS, "Examples")))
         self.assertIn({"file": "modules/physicalproperties.json", "path": ["conversionFactors", "drive", "gearRatio"],
                        "value": 5.08, "label": "Drive gear ratio 5.5 → 5.08"}, out["edits"])
         self.assertFalse(any("currentLimit" in e["path"] for e in out["edits"]), "the slip test owns the drive limit")

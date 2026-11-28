@@ -73,8 +73,13 @@ class WhatTheFilesShowTest(unittest.TestCase):
     @needs_robots
     def test_black_team_shows_its_inversion_and_offsets(self):
         st = {c["id"]: c["state"] for c in D.cause_states(yagslcfg.lint(yagslcfg.Project(os.path.join(ROBOTS, "Black team"))))}
-        self.assertEqual(st["inversion"], "warn", "frontright's drive is inverted")
-        self.assertEqual(st["calibration"], "warn", "frontright and backleft share an offset")
+        # The team's Daily 651749e: backright's drive is the inverted one, and the four offsets
+        # (90.5, 175.5, 3.1, 86.7) are all different now.
+        self.assertEqual(st["inversion"], "warn", "backright's drive is inverted")
+        self.assertEqual(st["calibration"], "ok", "no two modules share an offset")
+        # Two modules sharing an offset, as frontright and backleft did until 11-28, still warns.
+        dup = [{"id": "offsets_duplicate", "level": "warn", "title": "Modules share an identical offset: frontright, backleft"}]
+        self.assertEqual({c["id"]: c["state"] for c in D.cause_states(dup)}["calibration"], "warn")
 
     def test_the_robot_runs_these_files(self):
         files = {"frontleft": {"drive": 7, "angle": 8}, "frontright": {"drive": 9, "angle": 10}}

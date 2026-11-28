@@ -64,7 +64,9 @@ class LintTest(unittest.TestCase):
         p = pea()
         names = p.module_names()
         bad = copy.deepcopy(p.data["modules/" + names[0] + ".json"] if not names[0].endswith(".json") else p.data["modules/" + names[0]])
-        bad["drive"]["type"] = "sparkmax_neo"
+        # One module gets a drive motor the others don't have (whichever the robot has today: its
+        # drives became NEOs in the team's Daily 651749e).
+        bad["drive"]["type"] = "sparkflex_vortex" if bad["drive"]["type"] != "sparkflex_vortex" else "sparkmax_neo"
         bad["absoluteEncoderOffset"] = -15.0
         key = "modules/" + (names[0] if names[0].endswith(".json") else names[0] + ".json")
         p.data[key] = bad

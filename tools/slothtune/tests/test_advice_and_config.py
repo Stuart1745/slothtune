@@ -65,24 +65,35 @@ class LintRealRobotsTest(unittest.TestCase):
     @needs_robots
     def test_black_team(self):
         ids = self.ids(BLACK)
-        for expected in ("drive_inversion_mixed", "offsets_duplicate", "imu_spi_2027"):
+        # The team's Daily 651749e: only backright's drive is inverted now; NEO drives (unnamed in
+        # slothtune.json, so the 60 A NEO policy) on an 80 A limit; steering limited to 10 A.
+        for expected in ("drive_inversion_mixed", "drive_current_over_policy", "steer_current"):
             self.assertIn(expected, ids)
-        # At its real 4.71:1 (decision 109) the wheels slip near 80 A, so its 80 A drive limit is no
-        # longer above traction; at the 5.50 it had, they slipped near 69 A.
-        self.assertNotIn("drive_current_over_traction", ids)
+        # A NEO at its real 4.71:1 (decision 109) slips its wheels near 54 A, so the 80 A limit is above
+        # traction again (a Vortex there slipped near 80 A).
+        self.assertIn("drive_current_over_traction", ids)
+        # Gone with the Daily: offsets 90.5/175.5/3.1/86.7 are all different, and the gyro is a CAN
+        # Canandgyro, not a navX on SPI.
+        self.assertFalse({"offsets_duplicate", "imu_spi_2027"} & ids)
         # Its 0.25 s steering ramp is the steadiest found on it: nothing to flag.
         self.assertFalse({"steer_ramp", "steer_ramp_low"} & ids)
         self.assertNotIn("max_speed_unreal", ids)
+        # It imports PathPlanner but never sets it up: not a robot using PathPlanner (test_pp_import_only).
+        self.assertFalse({"pathplanner_mismatch", "pathplanner_no_warmup"} & ids)
 
     @needs_robots
     def test_peashooter(self):
         ids = self.ids(PEA)
         # PathPlanner's robot model was made to match on this branch; "Shoot B" stays unregistered.
-        for expected in ("pathplanner_names", "pathplanner_defaults", "drive_p_hot"):
+        for expected in ("pathplanner_names", "pathplanner_defaults"):
             self.assertIn(expected, ids)
+        self.assertNotIn("pathplanner_mismatch", ids)
+        # The team's Daily 651749e: drive kP 0.05, kD 0 (was 1 / 0.4), so no longer hot.
+        self.assertNotIn("drive_p_hot", ids)
         self.assertFalse({"steer_ramp", "steer_ramp_low"} & ids)
-        self.assertNotIn("drive_inversion_mixed", ids)
-        self.assertNotIn("max_speed_unreal", ids, "fixed: createSwerveDrive(MAX_SPEED = 3.9)")
+        # The team's Daily 651749e inverts frontleft's drive only.
+        self.assertIn("drive_inversion_mixed", ids)
+        self.assertNotIn("max_speed_unreal", ids, "createSwerveDrive(4.1): a NEO at 5.5:1 does 4.12 m/s")
 
     @needs_robots
     def test_an_impossible_max_speed_is_caught(self):
@@ -92,14 +103,21 @@ class LintRealRobotsTest(unittest.TestCase):
             drive = os.path.join(dst, "src", "main", "java", "frc", "robot", "Drive.java")
             with open(drive, encoding="utf-8") as fh:
                 src = fh.read()
+            # Whatever the first argument is today (a constant or a number), make it 40 m/s.
+            src, n = re.subn(r"createSwerveDrive\(\s*[^,()]+,", "createSwerveDrive(40,", src, count=1)
+            self.assertEqual(n, 1, "Peashooter's Drive.java no longer calls createSwerveDrive")
             with open(drive, "w", encoding="utf-8") as fh:
-                fh.write(src.replace("createSwerveDrive(MAX_SPEED,", "createSwerveDrive(40,"))
+                fh.write(src)
             self.assertIn("max_speed_unreal", self.ids(dst))
 
     @needs_robots
     def test_physics(self):
+        # The team's Daily 651749e: Peashooter's drives are NEOs now.
         p = yagslcfg.Project(PEA)
-        self.assertAlmostEqual(p.max_module_speed(), 4.921, delta=0.01, msg="Vortex at 5.5:1, 3 in")
+        self.assertAlmostEqual(p.max_module_speed(), 4.117, delta=0.01, msg="NEO at 5.5:1, 3 in")
+        # The Examples robot keeps a Vortex at 5.5:1 on 3 in wheels.
+        ex = yagslcfg.Project(os.path.join(ROBOTS, "Examples"))
+        self.assertAlmostEqual(ex.max_module_speed(), 4.921, delta=0.01, msg="Vortex at 5.5:1, 3 in")
         self.assertAlmostEqual(yagslcfg.traction_current("neo", 5.5, 3.0, 55, 1.19), 47, delta=2)
         self.assertAlmostEqual(yagslcfg.traction_current("vortex", 5.5, 3.0, 55, 1.19), 69, delta=2)
 

@@ -116,9 +116,21 @@ class PolicyLintTest(unittest.TestCase):
         return {f["id"]: f for f in yagslcfg.lint(yagslcfg.Project(dst))}
 
     @needs_robots
-    def test_black_team_as_built_is_within_policy(self):
-        ids = {f["id"] for f in yagslcfg.lint(yagslcfg.Project(BLACK))}
-        self.assertFalse({"drive_current_over_policy", "steer_current_over_policy"} & ids,
+    def test_black_team_as_built_is_over_the_unknown_neo_policy(self):
+        # The team's Daily 651749e: NEO drives (sparkmax_neo) that slothtune.json doesn't name, on an
+        # 80 A limit: over the 60 A policy for a NEO that may be a V1.1. Steering 10 A is within 20 A.
+        found = {f["id"]: f for f in yagslcfg.lint(yagslcfg.Project(BLACK))}
+        self.assertIn("drive_current_over_policy", found)
+        self.assertIn("80 A is over the 60 A policy", found["drive_current_over_policy"]["title"])
+        self.assertEqual(found["drive_current_over_policy"]["fix"]["value"], 60)
+        self.assertNotIn("steer_current_over_policy", found)
+
+    @needs_robots
+    def test_vortex_drives_allow_80_a(self):
+        # Black team's 80 A limit, on the Vortexes it had until 11-28.
+        found = self.black_team_with({"guard": True, "drive": "NEO Vortex", "steer": "NEO 550"},
+                                     drive_type="sparkflex_vortex")
+        self.assertFalse({"drive_current_over_policy", "steer_current_over_policy"} & set(found),
                          "Vortex drives allow 80 A")
 
     @needs_robots

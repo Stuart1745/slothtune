@@ -4,6 +4,7 @@ import math
 import os
 import random
 import unittest
+from types import SimpleNamespace
 
 from slothtune import controllers as C, yagslcfg as Y
 from slothtune.robotrepo import ROBOTS, needs_robots
@@ -166,22 +167,49 @@ class CodeTest(unittest.TestCase):
     @needs_robots
     def test_the_axes_each_robot_reads(self):
         pea = Y.Project(os.path.join(ROBOTS, "Peashooter"))
-        # Peashooter names its axes: a round deadband on the left stick, right X on its own.
+        # Peashooter names its axes. The team's Daily 651749e deadbands each one on its own (left Y,
+        # left X, right X), no round deadband on the left stick any more.
         db = C.code_deadbands(pea)
-        self.assertEqual([d["axes"] for d in db if d.get("round")], [[0, 1]])
-        self.assertEqual([d["axis"] for d in db if not d.get("round")], [2])
+        self.assertEqual([d["axes"] for d in db if d.get("round")], [])
+        self.assertEqual([d["axis"] for d in db if not d.get("round")], [1, 0, 2])
         self.assertEqual(C.axes_read(pea), [0, 1, 2], "left X, left Y, right X; never right Y")
         black = Y.Project(os.path.join(ROBOTS, "Black team"))
         self.assertEqual({d["axis"] for d in C.code_deadbands(black)}, {None}, "suppliers passed in from Robot.java")
         self.assertEqual(C.axes_read(black), [0, 1, 2])
 
     @needs_robots
-    def test_both_robots_deadband_the_left_stick_round(self):
+    def test_both_robots_deadband_each_axis_on_its_own(self):
+        # The team's Daily 651749e: both robots went back to MathUtil.applyDeadband on each axis (a
+        # square deadband); the round left-stick deadband is gone from both.
         for robot, value in (("Peashooter", 0.1), ("Black team", 0.08)):
             p = Y.Project(os.path.join(ROBOTS, robot))
-            self.assertEqual(C.round_sticks(C.code_deadbands(p), C.axes_read(p)), {"left": value}, robot)
-            self.assertEqual(C.stick_deadbands(p), {"left": {"value": value, "round": True},
+            self.assertEqual(C.round_sticks(C.code_deadbands(p), C.axes_read(p)), {}, robot)
+            self.assertEqual(C.stick_deadbands(p), {"left": {"value": value, "round": False},
                                                     "right": {"value": value, "round": False}}, robot)
+
+    def test_a_round_left_stick_deadband_is_found_in_the_code(self):
+        # The robots' code as it was on 10-31: Peashooter names both left axes in a vector deadband;
+        # Black team deadbands a vector of suppliers passed in from Robot.java, which read left X/Y
+        # and right X.
+        pea = SimpleNamespace(java={"Robot.java": (
+            "    () -> leftStick().get(0),\n"
+            "    () -> MathUtil.applyDeadband(-controller.getRightX(), 0.1)\n"
+            "  private Vector<N2> leftStick() {\n"
+            "    return MathUtil.applyDeadband(VecBuilder.fill(-controller.getLeftY(), -controller.getLeftX()), 0.1);\n"
+            "  }\n")})
+        db = C.code_deadbands(pea)
+        self.assertEqual([d["axes"] for d in db if d.get("round")], [[0, 1]])
+        self.assertEqual([d["axis"] for d in db if not d.get("round")], [2])
+        black = SimpleNamespace(java={
+            "Robot.java": ("        () -> controller.getLeftX(),\n        () -> controller.getLeftY(),\n"
+                           "        () -> -controller.getRightX()));\n"),
+            "Drive.java": ("        Vector<N2> stick = MathUtil.applyDeadband(\n"
+                           "            VecBuilder.fill(translationY.getAsDouble(), translationX.getAsDouble()), 0.08);\n"
+                           "            -MathUtil.applyDeadband(rotation.getAsDouble(), 0.08) * MAX_ROTATION,\n")})
+        for p, value in ((pea, 0.1), (black, 0.08)):
+            self.assertEqual(C.round_sticks(C.code_deadbands(p), C.axes_read(p)), {"left": value})
+            self.assertEqual(C.stick_deadbands(p), {"left": {"value": value, "round": True},
+                                                    "right": {"value": value, "round": False}})
 
     def test_a_round_deadband_judges_the_distance_from_center(self):
         # 0.07 on both left axes is 0.099 from center: inside a round 0.1, outside a round 0.08.
