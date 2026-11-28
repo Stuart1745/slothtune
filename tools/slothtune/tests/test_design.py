@@ -102,11 +102,10 @@ class DesignAgainstCodeTest(unittest.TestCase):
         self.assertEqual(by["Shooter leader"]["shaft"], by["Shooter follower"]["shaft"])
         self.assertEqual(by["Shooter follower"]["follows"], {"leader": "Shooter leader", "inverted": True})
 
-    @unittest.skip("Sloth Tune bug found 11-28: on a NEO the code leaves unnamed (MotorKind 'NEO', Peashooter "
-                   "since the team's Daily 651749e), from_code drafts sparkmax_neo and compare() then reads that "
-                   "as a NEO V1.1 and warns 'a NEO V1.1 in the design, the code says NEO' on every drive motor; "
-                   "compare() only lets 'NEO (V1.1 or 2.0?)' through, not plain 'NEO'")
     def test_the_code_matches_its_own_draft(self):
+        # Bug found 11-28: on a NEO the code leaves unnamed (MotorKind 'NEO'), from_code drafts
+        # sparkmax_neo and compare() read it as a NEO V1.1, warning on every drive motor; it only let
+        # 'NEO (V1.1 or 2.0?)' through, not plain 'NEO'.
         self.assertEqual(D.compare(self.p, self.draft), [])
 
     def test_the_code_disagreeing_with_the_design(self):

@@ -390,7 +390,7 @@ def compare(project, design):
                         "A SPARK Flex created as a SPARK MAX (or the reverse) misreads its sensor and limits." + where, motor=n))
         want_kind = MOTOR_SUFFIXES.get(mot)
         if want_kind and c["kind"] and want_kind.split()[0] == "NEO" and c["kind"] != want_kind \
-                and not (mot == "neo" and c["kind"].startswith("NEO (")):
+                and not (mot == "neo" and (c["kind"] == "NEO" or c["kind"].startswith("NEO ("))):
             F.append(_f("warn", f"{n}: a {want_kind} in the design, the code says {c['kind']}",
                         "The motor guard's heat limits follow the code's MotorKind." + where, motor=n))
         for key, label in (("inverted", "inverted"), ("idleMode", "brake/coast"), ("currentLimit", "current limit")):

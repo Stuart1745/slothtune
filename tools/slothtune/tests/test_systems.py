@@ -30,10 +30,9 @@ class GroupsTest(unittest.TestCase):
         self.assertEqual(g["Intake"]["systems"], ["Intake pivot"], "found by its motor")
         self.assertIn("Intake roller 1", g["Intake"]["motors"])
 
-    @unittest.skip("Sloth Tune bug found 11-28: systems.code_subsystems takes every device wiring.discover "
-                   "finds, so the CAN Canandgyro (kind 'gyro', CAN 40, from the team's Daily 651749e) is listed "
-                   "as a ninth Drive train motor ('Motors: ..., gyro' on the Systems tab)")
     def test_the_drive_train_has_its_eight_motors(self):
+        # Bug found 11-28: code_subsystems took every device wiring.discover finds, so the CAN
+        # Canandgyro (kind 'gyro', CAN 40) showed as a ninth Drive train motor on the Systems tab.
         g = {x["name"]: x for x in SY.groups(PEA, None, [PIVOT, SHOOTER])}
         self.assertNotIn("gyro", g["Drive train"]["motors"])
         self.assertEqual(len(g["Drive train"]["motors"]), 8)

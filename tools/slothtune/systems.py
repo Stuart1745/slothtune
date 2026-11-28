@@ -37,6 +37,10 @@ def code_subsystems(project):
             stems[os.path.basename(rel)] = m.group(1)
             out.setdefault(m.group(1), [])
     for d in wiring.discover(project):
+        # Motors only: the swerve files also hold the gyro (a CAN Canandgyro since 11-28), which is
+        # no drive-train motor.
+        if d.get("kind") not in (None, "controller"):
+            continue
         src = d.get("source") or ""
         if src.startswith("swerve/"):
             out.setdefault("Drive train", []).append(d["name"])
