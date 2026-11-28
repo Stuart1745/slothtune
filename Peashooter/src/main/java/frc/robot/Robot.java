@@ -68,10 +68,13 @@ public class Robot extends TimedRobot {
 
     drive.setupPathPlanner();
 
+    // Our copy (decisions 131, 132): every stick axis negated. An Xbox stick reads -1 pushed forward
+    // and -1 pushed left, the field's +x is away from the blue driver and +y to their left, and a
+    // positive turn is counterclockwise: so forward drives away, left goes left, right turns right.
     drive.setDefaultCommand(drive.drive(
-        () -> MathUtil.applyDeadband(controller.getLeftY(), 0.1),
-        () -> MathUtil.applyDeadband(controller.getLeftX(), 0.1),
-        () -> MathUtil.applyDeadband(controller.getRightX(), 0.1)
+        () -> MathUtil.applyDeadband(-controller.getLeftY(), 0.1),
+        () -> MathUtil.applyDeadband(-controller.getLeftX(), 0.1),
+        () -> MathUtil.applyDeadband(-controller.getRightX(), 0.1)
       )
     );
 

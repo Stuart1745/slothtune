@@ -35,22 +35,22 @@ public class Drive extends SubsystemBase {
 
     public Drive() {
         File swerveConfigDirectory = new File(Filesystem.getDeployDirectory(), "swerve");
+        // Our copy (decision 128): before createSwerveDrive. YAGSL reads the verbosity while it builds
+        // the drive and its modules, so set after, some of its telemetry (and Sloth Tune's read of it)
+        // is never set up.
+        SwerveDriveTelemetry.verbosity = TelemetryVerbosity.HIGH;
         try {
             swerveDrive = new SwerveParser(swerveConfigDirectory).createSwerveDrive(4.1,
                 new Pose2d(new Translation2d(2, 2), new Rotation2d()));
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
-        SwerveDriveTelemetry.verbosity = TelemetryVerbosity.HIGH;
 
         swerveDrive.setChassisDiscretization(true, 0.02);
 
-        // Same PID on every module: mismatched drive P makes one end pull harder and the robot twist.
-        for (SwerveModule m : swerveDrive.getModules()) {
-            setModulePID(m,
-                new PIDFConfig(0.05, 0, 0, 0, 0),
-                new PIDFConfig(0.01, 0, 0.0001, 0, 0));
-        } 
+        // Our copy: the team set every module's PID here at boot (drive P 0.05; steer P 0.01, D 0.0001),
+        // over modules/pidfproperties.json. Those numbers are in pidfproperties.json now, so the robot
+        // runs the same gains, and a gain Sloth Tune saves there is the one that runs after a restart.
     }
 
     public ChassisSpeeds getSpeeds() {
@@ -140,10 +140,13 @@ public class Drive extends SubsystemBase {
 
             double max = swerveDrive.getMaximumChassisVelocity()*0.8;
 
+            // Our copy (decision 129): field-relative is from the blue wall, forward toward the red wall. A
+            // red driver stands at the red wall, so their forward is the other way.
+            double flip = fieldR && isRed() ? -1 : 1;
             swerveDrive.drive(
                 new Translation2d(
-                    translationX.getAsDouble() * max,
-                    translationY.getAsDouble() * max
+                    flip * translationX.getAsDouble() * max,
+                    flip * translationY.getAsDouble() * max
                 ),
                 rotation.getAsDouble()*3,
                 fieldR,
@@ -156,8 +159,18 @@ public class Drive extends SubsystemBase {
         return this.runOnce(() -> fieldR = !fieldR);
     }
 
+    /** Our copy (decision 130): zeroes the heading facing away from the driver: 0 for blue, 180 for red. */
     public Command resetPosition() {
-        return this.runOnce(() -> swerveDrive.zeroGyro());
+        return this.runOnce(() -> {
+            swerveDrive.zeroGyro();
+            if (isRed()) {
+                swerveDrive.resetOdometry(new Pose2d(swerveDrive.getPose().getTranslation(), Rotation2d.k180deg));
+            }
+        });
+    }
+
+    private static boolean isRed() {
+        return DriverStation.getAlliance().map(a -> a == DriverStation.Alliance.Red).orElse(false);
     }
 
     /** Sloth Tune (our copy only): the YAGSL drive it tunes and watches. */
