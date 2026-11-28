@@ -1,55 +1,31 @@
 package frc.robot;
 
-import edu.wpi.first.wpilibj.GenericHID.RumbleType;
+import com.reduxrobotics.canand.CanandEventLoop;
+import com.reduxrobotics.sensors.canandgyro.Canandgyro;
+
+import edu.wpi.first.wpilibj.TimedRobot;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
-import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
-import frc.lib.slothtune.AkLogging;
-import frc.lib.slothtune.SlothTune;
-import frc.lib.slothtune.photonvision.PhotonVisionSetup;
-import org.littletonrobotics.junction.LoggedRobot;
-import frc.robot.subsystems.Intake;
-import frc.robot.subsystems.Shooter;
+import frc.robot.Subsystems.*;
 
-public class Robot extends LoggedRobot {
-
+public class Robot extends TimedRobot {
+  Canandgyro canandgyro = new Canandgyro(12);
+  Vision vision = new Vision();
   Drive drive = new Drive();
   Shooter shooter = new Shooter();
   Intake intake = new Intake();
   CommandXboxController controller = new CommandXboxController(0);
-  // Swerve tuning and troubleshooting tools; see docs/SWERVE_TUNING_GUIDE.md.
-  SlothTune tune = SlothTune.install(drive.getSwerveDrive(), drive, "Black team");
+
 
   public Robot() {
-    // AdvantageKit first: every match logged to the USB stick and streamed to AdvantageScope.
-    AkLogging.start("Black team");
-    // Heat, stall and failure protection for every mechanism motor; the swerve motors are
-    // already watched.
-    shooter.watchMotors(tune::watchMotor);
-    intake.watchMotors(tune::watchMotor);
-    // Mechanisms the Systems tab tunes, through each subsystem's own loop. The intake runs open
-    // loop, so it has nothing to tune.
-    shooter.tuneWith(tune);
-    // Cameras: whatever slothtune.json's "vision" lists (none yet). Fitting one is a config change;
-    // see docs/VISION_LUMA_PHOTONVISION.md.
-    PhotonVisionSetup.install(tune);
-    // Back button: hold off heat shutoffs for 20 s in a match (stalls still cut out).
-    controller.back().onTrue(Commands.runOnce(() -> tune.overrideMotorShutoffs(20))
-        // A short buzz says it took. A long one says a motor is still off (stalled, or too hot to
-        // save) and Robot Health names it. "Heat override ON" shows the time left.
-        .andThen(Commands.either(
-            Commands.startEnd(() -> controller.setRumble(RumbleType.kBothRumble, 1.0),
-                () -> controller.setRumble(RumbleType.kBothRumble, 0)).withTimeout(1.0),
-            Commands.startEnd(() -> controller.setRumble(RumbleType.kBothRumble, 0.6),
-                () -> controller.setRumble(RumbleType.kBothRumble, 0)).withTimeout(0.3),
-            () -> !tune.motorsStillOff().isEmpty())));
+   
 
     drive.setDefaultCommand(drive.drive(
         () -> controller.getLeftX(),
         () -> controller.getLeftY(),
-        () -> controller.getRightX()));
+        () -> -controller.getRightX()));
 
-        controller.y().onTrue(drive.toggleFieldRelative());
+        controller.y().onTrue(drive.zeroGyro());
     controller.rightTrigger().whileTrue(shooter.shootHub());
     controller.b().whileTrue(shooter.shootCornerA());
     controller.leftTrigger().whileTrue(shooter.shootIntake());
@@ -60,14 +36,19 @@ public class Robot extends LoggedRobot {
     // other intakes during shoots
     //controller.a().whileTrue(intake.intakeIn());
     //controller.b().whileTrue(intake.intakeIn());
+  
 }
 
  
-
+  public void robotInit(){
+    CanandEventLoop.getInstance();
+    canandgyro.startCalibration();
+  }
   @Override
   public void robotPeriodic() {
     CommandScheduler.getInstance().run();
-    tune.periodic();
+    drive.addVisionMeasurement(vision.poseEstimations, vision.poseEstimationsTimestamps, vision.calculateStdDeviations());
+    vision.clearResults();
   }
 
   @Override
@@ -77,10 +58,12 @@ public class Robot extends LoggedRobot {
   public void autonomousPeriodic() {}
 
   @Override
-  public void teleopInit() {}
+  public void teleopInit() {    if(canandgyro.isCalibrating()) {System.err.println("Teleop started before Gyro finished calibrating;\nyou're on your own now");}
+}
 
   @Override
-  public void teleopPeriodic() {}
+  public void teleopPeriodic() {
+  }
 
   @Override
   public void disabledInit() {}

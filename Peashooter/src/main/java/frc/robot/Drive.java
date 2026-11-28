@@ -4,46 +4,87 @@ import java.io.File;
 import java.io.IOException;
 import java.util.function.DoubleSupplier;
 
-
-
 import com.pathplanner.lib.auto.AutoBuilder;
 import com.pathplanner.lib.config.PIDConstants;
 import com.pathplanner.lib.config.RobotConfig;
 import com.pathplanner.lib.controllers.PPHolonomicDriveController;
 
+import edu.wpi.first.apriltag.AprilTag;
+import edu.wpi.first.apriltag.AprilTagFieldLayout;
+import edu.wpi.first.apriltag.AprilTagFields;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.geometry.Translation2d;
+import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.Filesystem;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import swervelib.SwerveDrive;
+import swervelib.SwerveModule;
+import swervelib.parser.PIDFConfig;
 import swervelib.parser.SwerveParser;
 import swervelib.telemetry.SwerveDriveTelemetry;
 import swervelib.telemetry.SwerveDriveTelemetry.TelemetryVerbosity;
 
 public class Drive extends SubsystemBase {
-    // NEO Vortex, 5.50:1, 3 in wheel: about 4.9 m/s free; 3.9 leaves headroom for the loop to correct.
-    // This is what full stick means: getMaximumChassisVelocity() returns it.
-    private static final double MAX_SPEED = 3.9;
     private SwerveDrive swerveDrive;
     private boolean fieldR = true;
+    private final AprilTagFieldLayout tags = AprilTagFieldLayout.loadField(AprilTagFields.kDefaultField);
 
     public Drive() {
         File swerveConfigDirectory = new File(Filesystem.getDeployDirectory(), "swerve");
-        // Before createSwerveDrive: YAGSL reads the verbosity while it builds the drive and its
-        // modules, so set after, some of its telemetry (and Sloth Tune's read of it) is never set up.
-        SwerveDriveTelemetry.verbosity = TelemetryVerbosity.HIGH;
         try {
-            swerveDrive = new SwerveParser(swerveConfigDirectory).createSwerveDrive(MAX_SPEED,
+            swerveDrive = new SwerveParser(swerveConfigDirectory).createSwerveDrive(4.1,
                 new Pose2d(new Translation2d(2, 2), new Rotation2d()));
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+        SwerveDriveTelemetry.verbosity = TelemetryVerbosity.HIGH;
+
+        swerveDrive.setChassisDiscretization(true, 0.02);
+
+        // Same PID on every module: mismatched drive P makes one end pull harder and the robot twist.
+        for (SwerveModule m : swerveDrive.getModules()) {
+            setModulePID(m,
+                new PIDFConfig(0.05, 0, 0, 0, 0),
+                new PIDFConfig(0.01, 0, 0.0001, 0, 0));
+        } 
     }
-        public void setupPathPlanner() {
+
+    public ChassisSpeeds getSpeeds() {
+        return swerveDrive.getRobotVelocity();
+    }
+
+    @Override
+    public void periodic() {
+        var v = swerveDrive.getFieldVelocity();
+        SmartDashboard.putNumber("Velocity X (mps)", v.vxMetersPerSecond);
+        SmartDashboard.putNumber("Velocity Y (mps)", v.vyMetersPerSecond);
+        SmartDashboard.putNumber("Speed (mps)", Math.hypot(v.vxMetersPerSecond, v.vyMetersPerSecond));
+        SmartDashboard.putNumber("Direction (deg)", Math.toDegrees(Math.atan2(v.vyMetersPerSecond, v.vxMetersPerSecond)));
+
+        // Distance from odometry pose to the nearest AprilTag on the field
+        Translation2d pos = swerveDrive.getPose().getTranslation();
+        AprilTag nearest = null;
+        double best = Double.MAX_VALUE;
+        for (AprilTag t : tags.getTags()) {
+            double d = pos.getDistance(t.pose.toPose2d().getTranslation());
+            if (d < best) { best = d; nearest = t; }
+        }
+        if (nearest != null) {
+            SmartDashboard.putNumber("Nearest Tag ID", nearest.ID);
+            SmartDashboard.putNumber("Nearest Tag Dist (m)", best);
+        }
+    }
+
+    private void setModulePID(SwerveModule module, PIDFConfig drive, PIDFConfig angle) {
+        module.getDriveMotor().configurePIDF(drive);
+        module.getAngleMotor().configurePIDF(angle);
+    }
+//`
+    public void setupPathPlanner() {
 
         RobotConfig config;
 
@@ -57,53 +98,52 @@ public class Drive extends SubsystemBase {
         }
 
         AutoBuilder.configure(
-                // Robot pose supplier
+                
                 swerveDrive::getPose,
 
-                // Reset robot odometry
+                
                 swerveDrive::resetOdometry,
 
-                // Current robot-relative chassis speeds
                 swerveDrive::getRobotVelocity,
 
-                // Drive robot-relative
+                
                 (speeds, feedforwards) -> {
                     swerveDrive.setChassisSpeeds(speeds);
                 },
 
-                // Holonomic controller
+               
                 new PPHolonomicDriveController(
                         new PIDConstants(5.0, 0.0, 0.1),
                         new PIDConstants(5.0, 0.0, 0.0)
                 ),
 
-                // PathPlanner robot configuration
+                
                 config,
 
-                // Mirror paths for red alliance
+                
                 () -> DriverStation.getAlliance()
                         .map(alliance ->
                                 alliance == DriverStation.Alliance.Red)
                         .orElse(false),
 
-                // Subsystem requirement
+                
                 this
         );
     }
 
     public Command drive(DoubleSupplier translationX, DoubleSupplier translationY, DoubleSupplier rotation) {
-        
 
         return this.run(() -> {
             SmartDashboard.putNumber("x", translationX.getAsDouble());
             SmartDashboard.putNumber("y", translationY.getAsDouble());
-            // Field-relative is from the blue wall: forward is toward the red wall. A red driver
-            // stands at the red wall, so their forward is the other way.
-            double flip = fieldR && isRed() ? -1 : 1;
+            SmartDashboard.putNumber("rot", rotation.getAsDouble());
+
+            double max = swerveDrive.getMaximumChassisVelocity()*0.8;
+
             swerveDrive.drive(
                 new Translation2d(
-                    flip*translationX.getAsDouble()*swerveDrive.getMaximumChassisVelocity(),
-                    flip*translationY.getAsDouble()*swerveDrive.getMaximumChassisVelocity()
+                    translationX.getAsDouble() * max,
+                    translationY.getAsDouble() * max
                 ),
                 rotation.getAsDouble()*3,
                 fieldR,
@@ -111,27 +151,13 @@ public class Drive extends SubsystemBase {
             );
         });
     }
-    
+
     public Command toggleFieldRelative() {
         return this.runOnce(() -> fieldR = !fieldR);
     }
-    /** Zeroes the heading with the robot facing away from the driver: 0 degrees for blue, 180 for red. */
+
     public Command resetPosition() {
-        return this.runOnce(() -> {
-            swerveDrive.zeroGyro();
-            if (isRed()) {
-                swerveDrive.resetOdometry(new Pose2d(swerveDrive.getPose().getTranslation(), Rotation2d.k180deg));
-            }
-        });
+        return this.runOnce(() -> swerveDrive.zeroGyro());
     }
 
-    private static boolean isRed() {
-        return DriverStation.getAlliance().map(a -> a == DriverStation.Alliance.Red).orElse(false);
-    }
-
-    /** The YAGSL drive, for the swerve tuning tools. */
-    public SwerveDrive getSwerveDrive() {
-        return swerveDrive;
-    }
-    
 }

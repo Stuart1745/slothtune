@@ -12,10 +12,6 @@ import com.revrobotics.spark.config.SparkFlexConfig;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
-import frc.lib.slothtune.MotorKind;
-import frc.lib.slothtune.MotorWatcher;
-import frc.lib.slothtune.SlothTune;
-import frc.lib.slothtune.TunableSystem;
 
 public class Intake extends SubsystemBase {
 
@@ -98,28 +94,5 @@ public class Intake extends SubsystemBase {
           intakeSpinMotorOne.set(0);
           intakeSpinMotorTwo.set(0);
         });
-  }
-
-  /** Lists this subsystem's motors for the motor guard (heat, stalls, failure). */
-  public void watchMotors(MotorWatcher w) {
-    w.watch("Intake pivot", intakeMoveMotor, MotorKind.VORTEX);
-    w.watch("Intake roller 1", intakeSpinMotorOne, MotorKind.VORTEX);
-    w.watch("Intake roller 2", intakeSpinMotorTwo, MotorKind.VORTEX);
-  }
-
-  /**
-   * Sloth Tune's Systems tab: the pivot's position in motor rotations (0 up, about 17.8
-   * down), set through targetPosition, which periodic() sends to the SPARK's own position loop.
-   */
-  public void tuneWith(SlothTune tune) {
-    tune.system("Intake pivot", TunableSystem.Kind.PIVOT)
-        .units("motor rotations")
-        .position(moveEncoder::getPosition)
-        .velocity(() -> moveEncoder.getVelocity() / 60.0)
-        .goal(p -> targetPosition = p)
-        .stop(() -> targetPosition = moveEncoder.getPosition())
-        .subsystem(this)
-        .motors("Intake pivot")
-        .sparkGains(intakeMoveMotor);
   }
 }

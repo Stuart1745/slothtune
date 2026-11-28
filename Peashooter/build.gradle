@@ -75,24 +75,13 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-// The swerve tuning library in ../common is shared by every robot in this repo, so both
-// projects compile the same copy rather than each carrying its own. See ../common/README.md.
-sourceSets {
-    // The PhotonVision adapter needs PhotonLib (vendordeps/photonlib.json, pinned to the 2026
-    // release the cameras run). With no camera listed in slothtune.json it does nothing.
-    main { java { srcDir '../common/slothtune/java'; srcDir '../common/slothtune-photonvision/java' } }
-    test { java { srcDir '../common/slothtune/test' } }
-}
-
 test {
     useJUnitPlatform()
     systemProperty 'junit.jupiter.extensions.autodetection.enabled', 'true'
 }
 
 // Simulation configuration (e.g. environment variables).
-// ./gradlew simulateJava -PheadlessSim runs with no window, for scripts and AI agents that
-// enable the robot themselves (tools/slothtune sim on).
-wpi.sim.addGui().defaultEnabled = !project.hasProperty('headlessSim')
+wpi.sim.addGui().defaultEnabled = true
 wpi.sim.addDriverstation()
 
 // Setting up my Jar File. In this case, adding all libraries into the main jar ('fat jar')

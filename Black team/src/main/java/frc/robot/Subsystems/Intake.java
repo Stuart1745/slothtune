@@ -1,4 +1,4 @@
-package frc.robot.subsystems;
+package frc.robot.Subsystems;
 
 import com.revrobotics.spark.SparkBase.PersistMode;
 import com.revrobotics.spark.SparkBase.ResetMode;
@@ -9,10 +9,7 @@ import com.revrobotics.spark.config.SparkMaxConfig;
 
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
-import frc.lib.slothtune.MotorKind;
-import frc.lib.slothtune.MotorWatcher;
 
-/** Simple intake: one NEO 2.0 on a SPARK MAX, in or out. */
 public class Intake extends SubsystemBase {
 
   private static final int CAN_ID = 9;
@@ -35,10 +32,5 @@ public class Intake extends SubsystemBase {
   /** Intake out while held. */
   public Command intakeOut() {
     return startEnd(() -> motor.set(OUT_SPEED), motor::stopMotor);
-  }
-
-  /** Lists this subsystem's motors for the motor guard (heat, stalls, failure). */
-  public void watchMotors(MotorWatcher w) {
-    w.watch("Intake", motor, MotorKind.NEO_2_0);
   }
 }

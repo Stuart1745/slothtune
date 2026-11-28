@@ -10,8 +10,6 @@ import com.revrobotics.spark.config.SparkMaxConfig;
 
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
-import frc.lib.slothtune.MotorKind;
-import frc.lib.slothtune.MotorWatcher;
 
 public class Feeder extends SubsystemBase{
 
@@ -47,10 +45,4 @@ public class Feeder extends SubsystemBase{
     public Command load(boolean forward){
         return this.runEnd(() -> runFeeder(forward), () -> stopFeeder());
     }
-
-    /** Lists this subsystem's motors for the motor guard (heat, stalls, failure). */
-    public void watchMotors(MotorWatcher w) {
-        w.watch("Spindexter", spindexterMotor, MotorKind.NEO_2_0);
-        w.watch("Tower", towerMotor, MotorKind.VORTEX);
-    }
-}
+}   

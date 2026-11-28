@@ -10,10 +10,6 @@ import com.revrobotics.spark.config.SparkFlexConfig;
 
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
-import frc.lib.slothtune.MotorKind;
-import frc.lib.slothtune.MotorWatcher;
-import frc.lib.slothtune.SlothTune;
-import frc.lib.slothtune.TunableSystem;
 
 public class Shooter extends SubsystemBase{
 // ids 10, 11
@@ -45,26 +41,5 @@ SparkClosedLoopController leaderPID = leader.getClosedLoopController();
     }
     public Command shootX() {
         return this.startEnd(() -> leaderPID.setSetpoint(9999, ControlType.kVelocity), () -> leader.set(0));
-    }
-
-    /** Lists this subsystem's motors for the motor guard (heat, stalls, failure). */
-    public void watchMotors(MotorWatcher w) {
-        w.watch("Shooter leader", leader, MotorKind.VORTEX);
-        w.watch("Shooter follower", follower, MotorKind.VORTEX);
-    }
-
-    /**
-     * Sloth Tune's Systems tab: the flywheel's speed in RPM, set through its own closed loop
-     * on the leader SPARK (the follower follows). Its gains change live there, never saved.
-     */
-    public void tuneWith(SlothTune tune) {
-        tune.system("Shooter", TunableSystem.Kind.FLYWHEEL)
-            .units("RPM")
-            .velocity(() -> leader.getEncoder().getVelocity())
-            .goal(rpm -> leaderPID.setSetpoint(rpm, ControlType.kVelocity))
-            .stop(() -> leader.set(0))
-            .subsystem(this)
-            .motors("Shooter leader", "Shooter follower")
-            .sparkGains(leader);
     }
 }

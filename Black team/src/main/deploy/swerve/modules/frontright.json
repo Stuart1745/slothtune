@@ -1,6 +1,6 @@
 {
   "drive": {
-    "type": "sparkflex_vortex",
+    "type": "sparkmax_neo",
     "id": 1,
     "canbus": null
   },
@@ -15,11 +15,11 @@
     "canbus": null
   },
   "inverted": {
-    "drive": true,
+    "drive": false,
     "angle": false
   },
   "absoluteEncoderInverted": true,
-  "absoluteEncoderOffset":  185, 
+  "absoluteEncoderOffset":  175.5, 
   "location": {
     "front": 12,
     "left": -12
