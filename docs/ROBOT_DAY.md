@@ -9,11 +9,30 @@ The order is how a robot is brought up: **connect**, **bring-up** (robot disable
 where you cause a known fault on purpose and the tool must spot it. That last part tests Sloth Tune
 itself as much as the robot.
 
+## The robots' code (synced 11-28)
+
+Black team (team **9990**, 10.99.90.x) and Peashooter (team **1745**, 10.17.45.x) are the team's code
+from NTX2027Offseason `Daily` 651749e (11-21), with Sloth Tune hooked back in. Only this repo's copies
+change; the team repo is never edited. What is new from the team, and what this repo adds:
+
+- **Gyro: Redux Canandgyro** on both (Black team CAN 12, Peashooter CAN 40). Calibrate it with the robot
+  still (the code starts its calibration at boot); Bring-up's **hand-gyro** and Calibrate's gyro panel check it.
+- **Drive motors are NEOs** (the module files say `sparkmax_neo`). Which NEO is not written anywhere yet,
+  so the motor guard holds them to 60 A (NEO V1.1's policy) and Robot Health says so. For a NEO 2.0, add
+  `"drive": "NEO 2.0"` under `"motors"` in that robot's `swerve/slothtune.json` and redeploy.
+- **Peashooter** in this copy: sticks drive the right way on both alliances (decisions 129-132, checked
+  in the simulator), the auto is built at boot again, and its swerve gains come from
+  `modules/pidfproperties.json` (the team's code set them in Drive.java at boot, which would have undone
+  every gain Sloth Tune saves; same numbers, now in the file).
+- **Black team** drives the right way in the simulator as the team wrote it (forward goes forward,
+  right turns right); nothing changed there. Its code references PathPlanner but has no
+  `deploy/pathplanner/settings.json`: no autos on Black team today.
+
 ## Before you go
 
 1. On the laptop: pull this repo (Stuart1745/slothtune). The robots are in it, beside `tools/`
-   (copies of Black team, Peashooter and Examples from the team repo's StuartTesting branch at
-   dd4ce99, plus Black team's design file), so nothing else is needed and no file in the team repo
+   (copies of Black team and Peashooter from the team repo's Daily branch at 651749e, synced 11-28 as
+   below, Examples, and Black team's design file), so nothing else is needed and no file in the team repo
    changes. If `SLOTHTUNE_ROBOT_REPO` is set from an earlier day, clear it so Sloth Tune uses these
    robots: `[Environment]::SetEnvironmentVariable("SLOTHTUNE_ROBOT_REPO", $null, "User")` in
    PowerShell, then open a new terminal (or double-click `Sloth Tune.cmd` in this repo for the app). Install the packages: `py -3.12 -m pip install -r tools/requirements.txt`.
@@ -109,25 +128,24 @@ checks first, and its **Run diagnostics** checks everything the tool can see at 
 the robot's files, the robot's own live checks) and suggests what might be wrong; the `diagnose`
 step runs the same sweep.
 
-## Black team's wheels: one inversion and four offsets to fix
+## Black team's wheels: measured by the team, checked here
 
-Its module files have never been measured: the offsets are round numbers (frontleft 263,
-frontright 185, backleft 185, backright 85 degrees; two the same), and only frontright has its
-drive inverted (`py -3.12 tools/slothtune lint --project "Black team"`: *Drive inversion differs
-on frontright*). That is the usual sign of a module set up 180 degrees out, its wheel then made to
-roll the right way by inverting the motor. Expect it in two steps:
+The team's code from 11-21 (Daily 651749e, synced into this repo 11-28) has measured offsets
+(frontleft 90.5, frontright 175.5, backleft 3.1, backright 86.7 degrees) and the frontright inversion
+is gone; **backright** is now the only module with its drive inverted, so lint still says *Drive
+inversion differs on backright*. That can be right (a motor mounted the other way) or a module set up
+180 degrees out: the checks tell which.
 
 Live's **Hand test** does these hand checks one corner at a time, which also catches two module
 files with swapped CAN IDs; its **Straight check** reads each wheel set straight.
 
-1. **hand-wheels** says `frontright INVERTED`. In
-   `Black team/src/main/deploy/swerve/modules/frontright.json`, under `"inverted"`, set
-   `"drive": false` (the other three are false), redeploy, and run the step again. If a different
-   module is the odd one out, flip that one instead: the check says which.
-2. **offsets** says the offsets would change by more than 1 degree, frontright's by about 180. With
-   every wheel straight ahead against the straight-edge, bevel gears to the robot's left, write
-   them (`py -3.12 tools/slothtune offsets <the run it names> --yes`), redeploy, and run the step
-   again. The tool writes only the offsets, never the inversion, which is why step 1 comes first.
+1. **hand-wheels**: if it says `backright INVERTED`, set `"drive": false` under `"inverted"` in
+   `Black team/src/main/deploy/swerve/modules/backright.json`, redeploy, and run the step again. If it
+   says nothing, the inversion is right. If a different module is the odd one out, flip that one.
+2. **offsets**: if it says an offset would change by more than 1 degree, with every wheel straight
+   ahead against the straight-edge, bevel gears to the robot's left, write them
+   (`py -3.12 tools/slothtune offsets <the run it names> --yes`), redeploy, and run the step again. The
+   tool writes only the offsets, never the inversion, which is why step 1 comes first.
 
 Then **directions**, on blocks, shows every wheel's top rolling toward the front. This library
 tells a Through Bore V1 from a V2 and reads each right (decision 101), so offsets taken with it hold.
