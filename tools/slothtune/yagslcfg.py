@@ -515,7 +515,9 @@ def first_auto_findings(p):
     looks fine."""
     java = p.java or {}
     code = "\n".join(java.values())
-    if not re.search(r"\bAutoBuilder\b|\bPathPlannerAuto\b", code):
+    # Used, not just imported: Black team's 11-21 code imports AutoBuilder and never calls it (11-28).
+    used = re.sub(r"(?m)^\s*import\s+[^;]*;", "", code)
+    if not re.search(r"\bAutoBuilder\b|\bPathPlannerAuto\b", used):
         return []
     F = []
     for rel, src in sorted(java.items()):

@@ -182,12 +182,22 @@ def check(project):
     paths = {os.path.splitext(os.path.basename(f))[0]: f for f in glob.glob(os.path.join(base, "paths", "*.path"))}
     code = "\n".join(project.java.values())
     uses_pp = "pathplanner" in code.lower()
+    # Set up, not just imported: only these read settings.json at boot (and throw without it). Black
+    # team's 11-21 code imports PathPlanner and never calls it; that is no error (11-28).
+    sets_up = re.search(r"RobotConfig\s*\.\s*fromGUISettings|AutoBuilder\s*\.\s*configure", code) is not None
     F = []
     if pp is None:
-        return {"used": uses_pp or bool(autos), "rows": [], "fixes": [], "findings": [] if not (uses_pp or autos) else [
-            {"level": "error", "kind": "model", "title": "The code uses PathPlanner but there is no settings.json",
-             "why": "RobotConfig.fromGUISettings() reads deploy/pathplanner/settings.json; open the project "
-                    "in the PathPlanner app and set the robot config."}]}
+        if sets_up or autos:
+            found = [{"level": "error", "kind": "model", "title": "The code uses PathPlanner but there is no settings.json",
+                      "why": "RobotConfig.fromGUISettings() reads deploy/pathplanner/settings.json; open the project "
+                             "in the PathPlanner app and set the robot config."}]
+        elif uses_pp:
+            found = [{"level": "info", "kind": "model", "title": "PathPlanner is imported but never set up",
+                      "why": "Nothing calls AutoBuilder.configure or reads settings.json, so this robot runs no "
+                             "PathPlanner autos; no settings.json is needed until it does."}]
+        else:
+            found = []
+        return {"used": sets_up or bool(autos), "rows": [], "fixes": [], "findings": found}
     rows = robot_model(project, pp)
     differs = [r for r in rows if r["status"] in ("differs", "missing")]
     if differs:
