@@ -3,7 +3,8 @@ package frc.robot;
 import com.reduxrobotics.canand.CanandEventLoop;
 import com.reduxrobotics.sensors.canandgyro.Canandgyro;
 
-import edu.wpi.first.wpilibj.TimedRobot;
+import org.littletonrobotics.junction.LoggedRobot;
+import frc.lib.slothtune.AkLogging;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 import frc.robot.Subsystems.*;
@@ -11,7 +12,7 @@ import edu.wpi.first.wpilibj.GenericHID.RumbleType;
 import edu.wpi.first.wpilibj2.command.Commands;
 import frc.lib.slothtune.SlothTune;
 
-public class Robot extends TimedRobot {
+public class Robot extends LoggedRobot {
   Canandgyro canandgyro = new Canandgyro(12);
   Vision vision = new Vision();
   Drive drive = new Drive();
@@ -23,6 +24,9 @@ public class Robot extends TimedRobot {
 
 
   public Robot() {
+    // Our copy: AdvantageKit first (LoggedRobot), as before the team's 11-21 code: every session is
+    // logged to the USB stick, and Sloth Tune's PDH readings and PDH map step work.
+    AkLogging.start("Black team");
     // Sloth Tune (our copy only): heat, stall and failure protection for every mechanism motor (the
     // swerve motors are already watched), and the mechanisms the Systems tab tunes.
     shooter.watchMotors(tune::watchMotor);
@@ -67,7 +71,10 @@ public class Robot extends TimedRobot {
   public void robotPeriodic() {
     CommandScheduler.getInstance().run();
     tune.periodic();
-    drive.addVisionMeasurement(vision.poseEstimations, vision.poseEstimationsTimestamps, vision.calculateStdDeviations());
+    // Our copy: only when switched on (Constants.Vision), and never while Sloth Tune measures the drive.
+    if (Constants.Vision.VISION_ENABLED && !tune.isTestActive()) {
+      drive.addVisionMeasurement(vision.poseEstimations, vision.poseEstimationsTimestamps, vision.calculateStdDeviations());
+    }
     vision.clearResults();
   }
 

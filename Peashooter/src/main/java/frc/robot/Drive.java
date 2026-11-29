@@ -166,7 +166,24 @@ public class Drive extends SubsystemBase {
             if (isRed()) {
                 swerveDrive.resetOdometry(new Pose2d(swerveDrive.getPose().getTranslation(), Rotation2d.k180deg));
             }
+            headingSet = true;
         });
+    }
+
+    private boolean headingSet = false;
+
+    /**
+     * Our copy (review 11-28): teleop with no auto since boot on red. The heading starts at 0 (the way
+     * the robot faced at boot, as on blue), and the red flip then drove forward stick toward the
+     * driver until someone pressed Y. Once per boot, red's heading is turned 180 so the robot's boot
+     * facing is "away from the red driver", as Y would set it.
+     */
+    public void faceAwayOnRedOnce() {
+        if (!headingSet && isRed()) {
+            Pose2d p = swerveDrive.getPose();
+            swerveDrive.resetOdometry(new Pose2d(p.getTranslation(), p.getRotation().plus(Rotation2d.k180deg)));
+        }
+        headingSet = true;
     }
 
     private static boolean isRed() {

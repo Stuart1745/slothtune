@@ -52,7 +52,7 @@ public class Vision extends SubsystemBase{
 private void updateVisionEstimate(List<PhotonPipelineResult> results){
     for (PhotonPipelineResult result : results){
         for(var target : result.targets){
-            System.out.println(target.fiducialId);
+            // Our copy: no print here; it ran for every tag in every frame (tens of lines a second).
         }
         Optional<EstimatedRobotPose> estimation = poseEstimator.estimateCoprocMultiTagPose(result);
         if (estimation.isEmpty()) estimation = poseEstimator.estimateLowestAmbiguityPose(result);

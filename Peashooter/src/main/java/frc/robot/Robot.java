@@ -12,7 +12,8 @@ import com.reduxrobotics.canand.CanandEventLoop;
 import com.reduxrobotics.sensors.canandgyro.Canandgyro;
 
 import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj.TimedRobot;
+import org.littletonrobotics.junction.LoggedRobot;
+import frc.lib.slothtune.AkLogging;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
@@ -25,7 +26,7 @@ import edu.wpi.first.wpilibj.GenericHID.RumbleType;
 import edu.wpi.first.wpilibj2.command.Commands;
 import frc.lib.slothtune.SlothTune;
 
-public class Robot extends TimedRobot {
+public class Robot extends LoggedRobot {
 
   Canandgyro m_gyro = new Canandgyro(40);
   Drive drive = new Drive();
@@ -39,6 +40,9 @@ public class Robot extends TimedRobot {
 
   private Command autonomousCommand; 
   public Robot() {
+    // Our copy: AdvantageKit first (LoggedRobot), as before the team's 11-21 code: every session is
+    // logged to the USB stick, and Sloth Tune's PDH readings and PDH map step work.
+    AkLogging.start("Peashooter");
     // Sloth Tune (our copy only): heat, stall and failure protection for every mechanism motor (the
     // swerve motors are already watched), and the mechanisms the Systems tab tunes.
     feeder.watchMotors(tune::watchMotor);
@@ -110,6 +114,7 @@ public class Robot extends TimedRobot {
 
   @Override
   public void autonomousInit() {
+    autoRan = true;   // the auto's own starting pose sets the heading
     if (autonomousCommand != null) { CommandScheduler.getInstance().schedule(autonomousCommand); }
   }
 
@@ -117,7 +122,14 @@ public class Robot extends TimedRobot {
   public void autonomousPeriodic() {}
 
   @Override
-  public void teleopInit() {}
+  public void teleopInit() {
+    // Our copy: no auto since boot, so nothing set the heading for red (see Drive.faceAwayOnRedOnce).
+    if (!autoRan) {
+      drive.faceAwayOnRedOnce();
+    }
+  }
+
+  private boolean autoRan = false;
 
   @Override
   public void teleopPeriodic() {

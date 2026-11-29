@@ -9,7 +9,10 @@ public class Constants {
     
     public static final class Vision {
         public static final double LAST_VISION_MEASURMENT_TIMER = 0.5;
-        public static final boolean VISION_ENABLED = true;
+        // Our copy, 11-28: off for the first live test. Vision.java's camera position is a placeholder
+        // (robot centre, facing backward), so its poses would pull the odometry, and the heading
+        // field-relative driving uses, off. Measure the camera's position (Calibrate tab) first.
+        public static final boolean VISION_ENABLED = false;
 
         public static final double STD_TRUSTABLE_DISTANCE = 6;
 
