@@ -4,7 +4,8 @@ What goes in, for Windows and one FRC year (a newer year's alpha never counts, a
 
 1. NI's FRC Game Tools (the Driver Station, the roboRIO Imaging Tool): the offline ISO.
 2. WPILib (VS Code, the JDK, AdvantageScope, Elastic and the tools): the offline ISO.
-3. REV Hardware Client: its offline FRC build.
+3. REV Hardware Client 2 (its full offline package, the .msix; Client 1 is no longer supported) and
+   REV's offline FRC firmware pack, which Client 2 imports on a laptop with no internet.
 4. Phoenix (CTRE): the newest offline installer for the year. A newer Phoenix release without one
    is said in its note; its Phoenix 6 library is in the vendor libraries either way.
 5. PathPlanner: the Windows installer.
@@ -45,6 +46,13 @@ GH = "https://api.github.com/repos/"
 NI = ("https://download.ni.com/support/nipkg/products/ni-f/ni-frc-{year}-game-tools/{yy}.{m}/offline/"
       "ni-frc-{year}-game-tools_{yy}.{m}.{p}_offline.iso")
 NI_PAGE = "https://www.ni.com/en/support/downloads/drivers/download.frc-game-tools.html"
+# REV Hardware Client 2 is published only here (REV-Software-Binaries keeps Client 1's builds). Its .exe is a
+# web installer that downloads the app when it runs; the .msix is the whole app, so it is the one carried.
+RHC2 = "https://rhc2.revrobotics.com/download/"
+RHC2_PAGE = RHC2 + "download.html"
+# Every public FRC firmware version, for Client 2's Import Pack (its index.js lists the packs).
+RHC2_FIRMWARE = RHC2 + "firmware/"
+RHC2_FRC_PACK = "rhc2-firmware-frc-all.zip"
 CENTRAL = "https://repo1.maven.org/maven2/"
 # The parts of a library a Java robot needs: the roboRIO's, and this laptop's for tests and the simulator.
 PLATFORMS = ("linuxathena", "windowsx86-64")
@@ -93,6 +101,17 @@ class Web:
         try:
             with urllib.request.urlopen(req, timeout=30) as r:
                 return None if _html(r) else r.read()
+        except urllib.error.HTTPError as e:
+            if e.code in (403, 404, 410):
+                return None
+            raise
+
+    def page(self, url):
+        """A web page's text (an HTML page is what is wanted here, unlike ``text``), or None."""
+        req = urllib.request.Request(url, headers={"User-Agent": UA})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return r.read().decode("utf-8", "replace")
         except urllib.error.HTTPError as e:
             if e.code in (403, 404, 410):
                 return None
@@ -229,13 +248,45 @@ def wpilib(web, year):
             "size": web.size(url) or 0, "page": rel.get("html_url") or "", "note": ""}
 
 
-def rev_client(web, year, rev_releases):
-    rel, asset = _newest(rev_releases, "rhc-", r"offline-FRC.*\.exe$")
-    if not rel:
-        raise LookupError("No REV Hardware Client offline installer found.")
-    return _asset_item("rev-client", "REV Hardware Client", "3 REV Hardware Client",
-                       "Updates and sets up SPARK MAX, SPARK Flex, the PDH, the Servo Hub and other REV devices.",
-                       rel, asset, rel["tag_name"][4:], "The FRC build: it carries the FRC devices' firmware.")
+# For 2026 robot code: SPARK firmware 27 drops the conversion factors REVLib and YAGSL 2026 set
+# (revspecs.firmware_finding says the same of a robot that has it).
+FIRMWARE_2026 = ("For this season's robot code keep SPARKs on 26.x (SPARK MAX 26.1.5, SPARK Flex 26.1.6): "
+                 "27.x is for 2027 code and drops the conversion factors REVLib and YAGSL 2026 set.")
+
+
+def rev_client(web, year):
+    """REV Hardware Client 2: the version REV's download page names and its full offline .msix."""
+    page = web.page(RHC2_PAGE) or ""
+    ver = re.search(r"Version\s+(\d+\.\d+\.\d+)", page)
+    msix = re.search(r'href="(rev-hardware-client-[\d.]+\.x64\.msix)"', page)
+    if not (ver and msix):
+        raise LookupError(f"REV Hardware Client 2's download page didn't list its Windows package. Get it from {RHC2_PAGE}.")
+    url = RHC2 + msix.group(1)
+    return {"id": "rev-client", "name": "REV Hardware Client 2", "folder": "3 REV Hardware Client 2",
+            "what": "Updates and sets up SPARK MAX, SPARK Flex, the PDH, the Servo Hub and other REV devices.",
+            "version": ver.group(1), "url": url, "file": msix.group(1), "size": web.size(url) or 0,
+            "page": RHC2_PAGE,
+            "note": "Double-click the .msix to install (the whole app; REV's .exe is a web installer). Client 1 "
+                    "is no longer supported. " + FIRMWARE_2026}
+
+
+def rev_firmware(web, year):
+    """REV's offline FRC firmware pack (every public version), as REV's firmware index lists it."""
+    raw = web.text(RHC2_FIRMWARE + "index.js") or b""
+    text = raw.decode("utf-8", "replace") if isinstance(raw, bytes) else raw
+    try:
+        packs = json.loads(text[text.index("{"):text.rindex("}") + 1]).get("packs") or []
+    except ValueError:
+        packs = []
+    pack = next((p for p in packs if p.get("name") == RHC2_FRC_PACK), None)
+    if not pack:
+        raise LookupError(f"REV's offline FRC firmware pack isn't listed. Get it from {RHC2_PAGE} (Offline firmware).")
+    url = RHC2_FIRMWARE + RHC2_FRC_PACK
+    return {"id": "rev-firmware", "name": "REV firmware (offline, FRC)", "folder": "3 REV Hardware Client 2",
+            "what": "Every public FRC firmware version for REV's devices, for a laptop with no internet.",
+            "version": str(pack.get("updated") or "")[:10], "url": url, "file": RHC2_FRC_PACK,
+            "size": int(pack.get("sizeBytes") or 0) or (web.size(url) or 0), "page": RHC2_PAGE,
+            "note": "In REV Hardware Client 2: Downloads, Import Pack, then pick this zip. " + FIRMWARE_2026}
 
 
 def phoenix(web, year):
@@ -495,7 +546,8 @@ def catalog(year, projects, web=None):
     rev_releases = _releases(web, "REVrobotics/REV-Software-Binaries", pages=3)
     items, missing = [], []
     for name, find in (("NI FRC Game Tools", lambda: game_tools(web, year)), ("WPILib", lambda: wpilib(web, year)),
-                       ("REV Hardware Client", lambda: rev_client(web, year, rev_releases)),
+                       ("REV Hardware Client 2", lambda: rev_client(web, year)),
+                       ("REV firmware (offline, FRC)", lambda: rev_firmware(web, year)),
                        ("Phoenix (CTRE)", lambda: phoenix(web, year)), ("PathPlanner", lambda: pathplanner(web, year))):
         try:
             items.append(find())

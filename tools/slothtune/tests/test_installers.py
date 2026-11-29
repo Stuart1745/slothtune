@@ -36,6 +36,9 @@ class FakeWeb:
     def text(self, url):
         return self.files.get(url)
 
+    def page(self, url):
+        return self.files.get(url)
+
     def fetch(self, url, dest, start, on_bytes, stop):
         self.fetched.append(url)
         data = self.files[url][start:]
@@ -356,7 +359,8 @@ class WhatCanGoWrong(unittest.TestCase):
         cat = I.catalog(2026, [], web)
         self.assertEqual(cat["items"], [])
         self.assertEqual({m["name"] for m in cat["missing"]},
-                         {"NI FRC Game Tools", "WPILib", "REV Hardware Client", "Phoenix (CTRE)", "PathPlanner"})
+                         {"NI FRC Game Tools", "WPILib", "REV Hardware Client 2", "REV firmware (offline, FRC)",
+                          "Phoenix (CTRE)", "PathPlanner"})
         self.assertIn(I.NI_PAGE, next(m["why"] for m in cat["missing"] if m["name"] == "NI FRC Game Tools"))
         self.assertEqual(I.summary(cat)["missing"], cat["missing"])
 
@@ -419,6 +423,51 @@ class ThePage(unittest.TestCase):
             r = server.api_installers_show({"path": "C:\\Windows"})
         self.assertFalse(r["ok"])
         popen.assert_not_called()
+
+
+# 11-28: REV Hardware Client 1 told Stuart it is no longer supported; Client 2 lives on its own site.
+RHC2_PAGE_HTML = """<p>Version 1.5.0 <span>Released November 25, 2026</span></p>
+<a href="rev-hardware-client.exe">Windows</a> <a href="rev-hardware-client-1.5.0.x64.msix">MSIX</a>
+<a href="rev-hardware-client-1.5.0-windows-amd64.zip">zip</a>"""
+RHC2_INDEX_JS = """window.RHC2_FIRMWARE_PACKS = {
+  "packs" : [ {"name" : "rhc2-firmware-frc-latest.zip", "files" : 7, "sizeBytes" : 484852,
+    "updated" : "2026-11-20T22:08:13.748173143Z"},
+  {"name" : "rhc2-firmware-frc-all.zip", "files" : 35, "sizeBytes" : 2682148,
+    "updated" : "2026-11-20T22:08:17.941878162Z"} ]
+};
+"""
+
+
+class RevHardwareClient2(unittest.TestCase):
+    def web(self, page=RHC2_PAGE_HTML, index=RHC2_INDEX_JS):
+        return FakeWeb(files={I.RHC2_PAGE: page, I.RHC2_FIRMWARE + "index.js": index,
+                              I.RHC2 + "rev-hardware-client-1.5.0.x64.msix": b"x" * 300})
+
+    def test_client_2_is_its_full_offline_msix_not_the_web_installer(self):
+        item = I.rev_client(self.web(), 2026)
+        self.assertEqual((item["name"], item["version"]), ("REV Hardware Client 2", "1.5.0"))
+        self.assertEqual(item["url"], "https://rhc2.revrobotics.com/download/rev-hardware-client-1.5.0.x64.msix")
+        self.assertEqual(item["size"], 300)
+        self.assertIn("26.1.5", item["note"])
+        self.assertIn("27.x", item["note"])
+
+    def test_the_frc_firmware_pack_with_every_public_version(self):
+        item = I.rev_firmware(self.web(), 2026)
+        self.assertEqual(item["file"], "rhc2-firmware-frc-all.zip")
+        self.assertEqual(item["url"], "https://rhc2.revrobotics.com/download/firmware/rhc2-firmware-frc-all.zip")
+        self.assertEqual((item["size"], item["version"]), (2682148, "2026-11-20"))
+        self.assertIn("Import Pack", item["note"])
+
+    def test_a_page_without_them_says_where_to_get_them(self):
+        with self.assertRaises(LookupError) as e:
+            I.rev_client(self.web(page="<html>moved</html>"), 2026)
+        self.assertIn(I.RHC2_PAGE, str(e.exception))
+        with self.assertRaises(LookupError):
+            I.rev_firmware(self.web(index="window.RHC2_FIRMWARE_PACKS = {\"packs\": []};"), 2026)
+
+    def test_client_1_is_never_fetched(self):
+        src = open(I.__file__, encoding="utf-8").read()
+        self.assertNotIn('"rhc-"', src)
 
 
 if __name__ == "__main__":
