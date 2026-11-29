@@ -189,7 +189,7 @@ if ($fullTunnel.Count -and $school) {
 # ---------------------------------------------------------------- the robot side
 if ($null -eq $robotIdx) {
     $spare = @(Get-NetAdapter | Where-Object { $_.MediaType -eq 'Native 802.11' -and $_.ifIndex -ne $schoolIdx })
-    $hint = if ($spare.Count) { "Join the robot's Wi-Fi with '$($spare[0].Name)' (in the Wi-Fi menu, pick that adapter from the list at the top)." } else { "Plug in the USB Wi-Fi adapter and join the robot's Wi-Fi with it." }
+    $hint = if ($spare.Count) { "Join the robot's Wi-Fi with '$($spare[0].Name)' (in the Wi-Fi menu, pick that adapter from the list at the top)." } else { "Plug an Ethernet cable from this laptop (or its USB Ethernet adapter) into the robot's radio; or join the robot's Wi-Fi with a USB Wi-Fi adapter (this laptop's own Wi-Fi stays on the school network)." }
     $link = $st.addrs | Where-Object { $_.IPAddress -like '169.254.*' -and -not (Is-Tunnel $st $_.InterfaceIndex) } | Select-Object -First 1
     if ($link) { $hint += " '$($st.adapters[[int]$link.InterfaceIndex].Name)' has no address from a radio yet (169.254.x): wait a few seconds, or check it joined the right network." }
     Add-Check "robot-adapter" "warn" "No adapter on the robot's network ($Subnet.x) yet" $hint

@@ -81,6 +81,15 @@ network comes from the robot's team number: **Black team is team 9990, so 10.99.
 Station shows communications but no robot code while Sloth Tune connects fine, Windows calls the
 robot's network Public and its firewall is blocking the Driver Station there: allow it.
 
+### Switching between the robots
+
+Double-click **Switch to Black team.cmd** or **Switch to Peashooter.cmd** (in this repo) after moving the Ethernet
+cable to that robot's radio. It sets the Driver Station's team number (9990 or 1745; with the Driver Station
+closed, or it says to change it on the Setup tab), checks both networks for that robot (robot on Ethernet,
+internet and the VPN on Wi-Fi, so Claude keeps working) and opens Sloth Tune on it. The same script:
+`powershell -ExecutionPolicy Bypass -File tools\robot_switch.ps1 -Robot "Peashooter"` (add `-Fix`, as
+Administrator, once per adapter if the check says the robot adapter's metric is too low).
+
 ## Running the session
 
 From this repo's root folder (`~/FRC/slothtune`):
