@@ -42,7 +42,8 @@ const Wiring = (() => {
           <span><span class="fault-key bad">✕</span>a fault now</span>
           <span><span class="fault-key warn">!</span>a sticky fault (Clear sticky faults clears it)</span>
           <span><span class="term" tabindex="0" data-learn="can_termination">Ω = terminator</span></span>
-          <span>Point at a box (or Tab to it) to see what the part is; click it (or press Enter) for its place on the robot below.</span>
+          <span class="if-mouse">Point at a box (or Tab to it) to see what the part is; click it (or press Enter) for its place on the robot below.</span>
+          <span class="if-touch">Press and hold a box to see what the part is; tap it for its place on the robot below.</span>
         </div>
         <div class="row learn-row"><span class="small muted" data-tip="wiring.learn">How CAN works:</span>${Learn.chips(CAN_LESSONS.learn)}</div>
         <div id="w-detail" class="callout" hidden></div>
@@ -419,8 +420,10 @@ const Wiring = (() => {
         }
         g.onclick = () => { focus = focus === name ? null : name; paint(); };
         // Its card on hover, and on keyboard focus too (not for a mouse click: that opens the details).
-        g.onmouseenter = () => showCard(name, g);
-        g.onmouseleave = hideCard;
+        // By touch (touch.js), a press and hold shows it: a tap opens the details, as a click does.
+        g.onmouseenter = e => { if (typeof Touch === "undefined" || !Touch.fromTouch(e)) showCard(name, g); };
+        g.onmouseleave = e => { if (typeof Touch === "undefined" || !Touch.fromTouch(e)) hideCard(); };
+        g.addEventListener("slothtune:press", e => { e.preventDefault(); showCard(name, g); });
         g.onfocus = () => { if (g.matches(":focus-visible")) showCard(name, g); };
         g.onblur = hideCard;
         // Enter opens it. Not Space: on the Driver Station laptop Space is the E-STOP.
@@ -768,6 +771,11 @@ const Wiring = (() => {
     card.style.top = y + "px";
   }
   function hideCard() { hoverName = null; hoverEl = null; $("#w-card").hidden = true; }
+  // A card a finger held open goes at the next touch anywhere but its own box (a hold sends no
+  // mouseleave). Not mid-hold: that touch is the one opening it.
+  document.addEventListener("pointerdown", e => {
+    if (e.pointerType === "touch" && hoverName && !(hoverEl && hoverEl.contains(e.target)) && !$("#w-card").contains(e.target)) hideCard();
+  }, true);
 
   // ---------------------------------------------------------------- finding PDH ports
   const STATUS = { found: "found", none: "nothing rose", unclear: "unclear", together: "ran together", idle: "never ran" };
@@ -837,7 +845,7 @@ const Wiring = (() => {
       ${(r.findings || []).map(f => `<div class="finding"><div class="head"><span class="level ${f.level}">${f.level}</span><span class="title">${esc(f.title)}</span></div>
         <div class="why">${Learn.link(f.why, 2)}</div></div>`).join("")}
       ${r.plot && r.plot.t.length ? `<h4>What the PDH saw</h4><canvas id="wf-plot" role="img" style="width:100%;height:240px" aria-label="Plot: current on each PDH port during the motor pulses"></canvas>
-        <p class="hint">Current on each PDH port, in amps. Each shaded span is one motor's pulse: the line that jumps inside it is that motor's port. Hover a span for its numbers.</p>` : ""}
+        <p class="hint">Current on each PDH port, in amps. Each shaded span is one motor's pulse: the line that jumps inside it is that motor's port. <span class="if-mouse">Hover a span</span><span class="if-touch">Tap a span</span> for its numbers.</p>` : ""}
       ${rows.some(usable) ? `<button class="btn primary" id="wf-save">Save the ticked ports to the map…</button>` : ""}`;
     if (r.plot && r.plot.t.length) {
       // Tokens, so each line keeps 3:1+ on the panel in both themes (the old fixed orange was 2.61:1 on white).

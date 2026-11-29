@@ -156,7 +156,8 @@ class AMotorWaitsASecond(unittest.TestCase):
         self.assertLess(ab.index("if (starting) {"), ab.index("holdStop()"))
         self.assertIn("endStart(false);", ab)
         self.assertIn("if (starting) return true;", body(self.app, "function barRunning() {", "\n}"))
-        self.assertIn('say($("#banner-msg"), `${cap(starting.what)} on ${App.onWhat()}. Esc or ABORT cancels.`);', self.app)
+        # Touchscreen support (11-28): by touch there is no Esc, so the line says ABORT alone (test_ux_touch).
+        self.assertIn('say($("#banner-msg"), `${cap(starting.what)} on ${App.onWhat()}. ${typeof Touch !== "undefined" && Touch.on() ? "Tap ABORT, or the button again, to cancel." : "Esc or ABORT cancels."}`);', self.app)
 
     def test_every_motor_start_waits_and_practice_does_not(self):
         tune = read("tune.js")

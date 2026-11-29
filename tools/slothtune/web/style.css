@@ -1288,6 +1288,61 @@ table.t td > select { padding-block: 1px; }
   .term[tabindex] { display: inline-block; min-height: 24px; min-width: 24px; line-height: 24px; text-align: center; }
 }
 
+/* Touch mode (touch.js, 11-28): the laptop's own touch screen. Its primary pointer is the trackpad, so
+   (pointer: coarse) above never matched it. touch.js sets data-input="touch" once a finger is used,
+   and a mouse or trackpad that moves sets it back: these rules are for a finger, a glove or a shaky
+   hand on a cart, and the dense layout stays for the trackpad. Every control a finger presses is
+   44 px each way; a link or a term inside a line of text is 24 px (WCAG 2.5.8) so its line holds.
+   The 44 px rule is :where(), (0,2,0): it never outranks a rule a control owns (Hold to run's width,
+   a state's fill), and the rules below that must win say so by id. */
+:root[data-input="touch"] :where(button, .btn, select, summary, [role=button], .rail-item, .chips > .chip,
+    input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file])):not(:where(.linkbtn, .linkish, .term)) {
+  min-height: 44px; min-width: 44px; }
+:root[data-input="touch"] .btn.small { padding: 4px 12px; font-size: 13px; }
+:root[data-input="touch"] details > summary, :root[data-input="touch"] details.howto > summary { padding-block: 10px; }
+:root[data-input="touch"] input[type=checkbox], :root[data-input="touch"] input[type=radio] { width: 22px; height: 22px; }
+:root[data-input="touch"] label:has(> input[type=checkbox], > input[type=radio]) { min-height: 44px; }
+:root[data-input="touch"] label:not(.row):has(> input[type=checkbox], > input[type=radio]) { display: inline-flex; align-items: center; gap: 8px; }
+:root[data-input="touch"] :is(.linkbtn, .linkish) { min-height: 24px; padding-block: 3px; }
+/* A link that is a list's whole row (Troubleshoot's problems) or a table cell's whole content (a run
+   in Tune's history, Runs) is a row a finger opens: 44 px. */
+:root[data-input="touch"] :is(li, td) > :is(.linkbtn, .linkish):only-child { min-height: 44px; text-align: left; }
+/* A term or a status light in a line: 24 px each way, its padding outside the line box (the negative
+   margin), so the lines it sits on keep their height. */
+:root[data-input="touch"] :is(.term[tabindex], .lit[tabindex]) { display: inline-block; min-width: 24px; padding-block: 3px; margin-block: -3px;
+  line-height: 18px; text-align: center; }
+/* What a finger presses is not text to select, and a long press on it asks for its card (touch.js),
+   not the browser's menu. A scroll that starts on a button still scrolls (manipulation is pan + zoom);
+   Hold to run and ABORT are left out: they take no pan at all (below). */
+:root[data-input="touch"] :is(button, .btn, .chip, .term, .lit, summary, .rail-item, [data-tip]:not(:has(input, textarea))):not(.hold, .abort) {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+/* ABORT is the touch screen's Esc: wider and heavier, in the header and beside Hold to run, and a finger
+   that slides on it never pans the page instead (app.js sends ABORT the moment it lands). */
+:root[data-input="touch"] :is(#abort, #banner-abort, #abort-pin) { min-width: 112px; padding-inline: 22px; font-size: 16px; touch-action: none; }
+/* Hold to run: wide enough for "Holding: let go to stop" at this size, so the bar never reflows under
+   the finger holding it. */
+:root[data-input="touch"] #hold { min-height: 48px; min-width: 264px; padding-inline: 24px; font-size: 16px; touch-action: none; }
+/* A card stays solid under a finger: a tap on it never presses what is hidden beneath (with a mouse it
+   lets clicks through, above). A lesson card closes with its Close button; a device card (Wiring, a
+   status light) with a touch anywhere outside it. */
+:root[data-input="touch"] .learn-tip, :root[data-input="touch"] .dcard { pointer-events: auto; }
+.learn-foot { display: flex; justify-content: flex-end; margin-top: 8px; }
+/* A finger leaves :hover on the last thing it tapped (to the browser this screen still hovers), and the
+   hover fill would read as chosen. In touch mode hover paints nothing on a control that is not chosen;
+   a press does (:active, --seg-on-ink on --seg-on: 6.85:1 light, 5.32:1 dark). */
+:root[data-input="touch"] :is(.btn:not(.primary, .danger, .moves), .tabs button, .seg button):not(.on, [aria-pressed="true"], :disabled):hover { background: var(--seg); }
+:root[data-input="touch"] :is(.sym-cats li button, .rail-item, .sys-mech, .day-stage-b):not(.on):hover { background: none; }
+/* A pressed toggle (Explain: on) under the finger's leftover hover keeps its accent: the mouse hover
+   gray under its white words is 1.36:1. (0,6,0), after the mouse rule of the same weight. */
+:root[data-input="touch"] .btn[aria-pressed="true"]:hover:not(:disabled) { background: var(--accent); }
+:root[data-input="touch"] :is(.btn.primary, .btn.danger, .btn.moves):hover:not(:disabled) { box-shadow: none; }
+:root[data-input="touch"] .symptom:hover { border-color: var(--rule); }
+:root[data-input="touch"] :is(.btn:not(.primary, .danger, .moves), .tabs button, .seg button, .sym-cats li button, .rail-item, .sys-mech,
+  .day-stage-b):not(.on, [aria-pressed="true"], :disabled):active { background: var(--seg-on); color: var(--seg-on-ink); }
+:root[data-input="touch"] :is(.btn.primary, .btn.danger, .btn.moves, .abort):active:not(:disabled) { filter: brightness(.88); }
+/* Words for the hand in use: "Hover a tag" to a mouse, "Tap a tag" to a finger. */
+:root[data-input="touch"] .if-mouse, :root:not([data-input="touch"]) .if-touch { display: none; }
+
 /* Calibrate, 6. Camera lens: the board beside its settings. The board is a picture of a real
    object, so it stays black on white in both themes. */
 .cal-lens { display: grid; grid-template-columns: minmax(170px, 250px) 1fr; gap: 16px; align-items: start; }

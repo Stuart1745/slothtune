@@ -681,14 +681,14 @@
         arrow = `<line x1="${X(o.x)}" y1="${Y(o.y)}" x2="${X(o.x) + dx}" y2="${Y(o.y) + dy}" class="fs-arrow ${cls}"></line>`;
       }
       const tip = row ? `Tag ${id}: ${row.measured ? `${cmIn(row.moved_cm)} in, ${fmt(row.turned_deg, 1)}° from official (±${cmIn(row.sigma_cm)} in, ${row.views} views)` : "seen, not measured"}` : `Tag ${id}: not seen`;
-      return `<g class="fs-tag ${cls}"><title>${esc(tip)}</title>${arrow}
+      return `<g class="fs-tag ${cls}" data-tip-text="${esc(tip)}">${arrow}
         <line x1="${X(o.x)}" y1="${Y(o.y)}" x2="${X(o.x) + nx}" y2="${Y(o.y) - ny}" class="fs-face"></line>
         <circle cx="${X(o.x)}" cy="${Y(o.y)}" r="5"></circle></g>`;
     }).join("");
     const text = labels.map(l => `<text x="${l.x + 7}" y="${l.y - 7}" class="fs-label">${l.ids.join(", ")}</text>`).join("");
     return `<svg viewBox="-12 -16 ${W + 60} ${H + 30}" class="fs-map" role="img" aria-label="Field map of AprilTags and how far each was measured from its official place">
       <rect x="0" y="0" width="${W}" height="${H}" class="fs-field"></rect>${marks}${text}</svg>
-      <p class="hint">Arrows show how far a tag moved, drawn ${EX} times longer (the longest are cut short). Hover a tag for its numbers.
+      <p class="hint">Arrows show how far a tag moved, drawn ${EX} times longer (the longest are cut short). <span class="if-mouse">Hover a tag</span><span class="if-touch">Tap a tag</span> for its numbers.
         <span class="fs-key ok">official</span> <span class="fs-key moved">moved</span> <span class="fs-key bad">refused</span> <span class="fs-key lone">not measured</span> <span class="fs-key unseen">not seen</span></p>`;
   }
 

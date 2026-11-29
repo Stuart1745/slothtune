@@ -377,9 +377,17 @@ const Blinks = (() => {
   /** What the connected robot says, for marking rows: its mode and its gyro's report. */
   const liveCtx = () => ({ mode: liveMode(), gyro: (App.connected() && App.live && App.live.live && App.live.live.gyro) || [] });
   document.addEventListener("mouseover", e => { const el = e.target.closest && e.target.closest("[data-blink]"); if (el && el !== popFor) show(el); });
-  document.addEventListener("mouseout", e => { const el = e.target.closest && e.target.closest("[data-blink]"); if (el && !el.contains(e.relatedTarget)) hide(el); });
+  // Not for a finger's mouseout: the card it just opened can land under it (touch.js).
+  document.addEventListener("mouseout", e => {
+    if (typeof Touch !== "undefined" && Touch.fromTouch(e)) return;
+    const el = e.target.closest && e.target.closest("[data-blink]"); if (el && !el.contains(e.relatedTarget)) hide(el);
+  });
   document.addEventListener("focusin", e => { const el = e.target.closest && e.target.closest("[data-blink]"); if (el) show(el); });
   document.addEventListener("focusout", e => { const el = e.target.closest && e.target.closest("[data-blink]"); if (el) hide(el); });
+  // Touch (touch.js): a press and hold shows it too (a hold sends no mouseover), and the next touch
+  // anywhere else puts it away (nor does it send a mouseout).
+  document.addEventListener("slothtune:press", e => { const el = e.target.closest && e.target.closest("[data-blink]"); if (el) { e.preventDefault(); show(el); } });
+  document.addEventListener("pointerdown", e => { if (e.pointerType === "touch" && popFor && !popFor.contains(e.target) && !(pop && pop.contains(e.target))) hide(); }, true);
   // Closing the card takes the key, so app.js sends no ABORT for it unless a test runs.
   document.addEventListener("keydown", e => { if (e.key === "Escape") { if (pop && !pop.hidden) e.preventDefault(); hide(); } });
 

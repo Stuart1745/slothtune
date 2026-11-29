@@ -164,7 +164,7 @@ const Tune = (() => {
               <label class="row small" data-tip="tune.xmod">Module <select id="xmod"></select></label>
             </div>
             <div class="plotwrap" id="plot2wrap" hidden><canvas class="plot short" id="plot2" role="img" aria-label="The controller's output, split into its parts, in volts"></canvas></div>
-            <p class="hint" id="explain-hint" hidden>Volts, so the parts add up. Hover the graph to read every part at that moment; hover a shaded area or a marker to learn what is happening there.</p>
+            <p class="hint" id="explain-hint" hidden>Volts, so the parts add up. <span class="if-mouse">Hover the graph to read every part at that moment; hover a shaded area or a marker</span><span class="if-touch">Touch or drag along the graph to read every part at that moment; tap a shaded area or a marker</span> to learn what is happening there.</p>
             <details id="metrics-wrap" hidden><summary data-tip="tune.metrics" data-quiet>Every step, in numbers</summary><div class="tblwrap" id="metrics"></div></details>
           </div>
         </div>
