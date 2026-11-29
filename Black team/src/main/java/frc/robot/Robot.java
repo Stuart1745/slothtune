@@ -46,7 +46,9 @@ public class Robot extends LoggedRobot {
     drive.setDefaultCommand(drive.drive(
         () -> controller.getLeftX(),
         () -> controller.getLeftY(),
-        () -> -controller.getRightX()));
+        // Our copy (decision 165): not negated here. Drive.drive negates the turn itself, so the team's
+        // -getRightX() (11-19, "new gyro (in progress)") made right on the stick turn the robot left.
+        () -> controller.getRightX()));
 
         controller.y().onTrue(drive.zeroGyro());
     controller.rightTrigger().whileTrue(shooter.shootHub());

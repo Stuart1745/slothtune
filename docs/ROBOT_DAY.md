@@ -24,9 +24,10 @@ change; the team repo is never edited. What is new from the team, and what this 
   in the simulator), the auto is built at boot again, and its swerve gains come from
   `modules/pidfproperties.json` (the team's code set them in Drive.java at boot, which would have undone
   every gain Sloth Tune saves; same numbers, now in the file).
-- **Black team** drives the right way in the simulator as the team wrote it (forward goes forward,
-  right turns right); nothing changed there. Its code references PathPlanner but has no
-  `deploy/pathplanner/settings.json`: no autos on Black team today.
+- **Black team**: right on the stick turns right again in this copy (decision 165: the team's 11-19 code
+  negated the turn twice, so it turned left). Check it on blocks before driving: right stick right spins
+  the wheels clockwise. Its camera poses are switched off for today (placeholder camera position). Its
+  code references PathPlanner but has no `deploy/pathplanner/settings.json`: no autos on Black team today.
 
 ## Before you go
 
