@@ -1091,9 +1091,13 @@ const Learn = (() => {
   };
   // A card with a drawing is wide, not tall: the words on the left, the drawing and its caption on
   // the right. One without stays a narrow column.
+  // In touch mode (touch.js) the card ends in a Close button: a tap outside the card would also
+  // press whatever is under that finger.
   const layout = (text, fig) => {
     tip.classList.toggle("wide", !!fig);
-    return fig ? `<div class="lt-text">${text}</div>${fig}` : text;
+    // Always drawn, shown by the mode (style.css .if-touch): a card stays right when the hand changes.
+    const close = `<div class="learn-foot if-touch"><button class="btn small" data-learn-close>Close</button></div>`;
+    return fig ? `<div class="lt-text">${text}${close}</div>${fig}` : text + close;
   };
   function card(key, extra) {
     const l = L[key];
@@ -1112,8 +1116,11 @@ const Learn = (() => {
       ${how ? `<div class="learn-how">${esc(how)}</div>` : ""}
       ${l ? `<button class="learn-more" data-lesson="${esc(key)}">Lesson: ${esc(l.title)} →</button>` : ""}`, l ? thumb(l) : "");
   }
-  const TIP_SEL = "[data-learn], [data-tip]";
-  const tipOf = el => (typeof TIPS !== "undefined" && el.dataset.tip && TIPS[el.dataset.tip]) || null;
+  // data-tip-text: a card of its own words, for a mark drawn with its numbers in it (the field survey's
+  // tags): an SVG <title> shows only to a resting mouse, never to a finger.
+  const TIP_SEL = "[data-learn], [data-tip], [data-tip-text]";
+  const tipOf = el => (typeof TIPS !== "undefined" && el.dataset.tip && TIPS[el.dataset.tip])
+    || (el.dataset.tipText ? [el.dataset.tipText, "", null] : null);
 
   // Below the thing it describes, or above it when there's no room below: never over it, or the
   // card would take the click meant for the control (it flipped above the control's bottom edge).
@@ -1162,7 +1169,7 @@ const Learn = (() => {
       place(rb.left + rb.width / 2, rb.bottom, rb.top);
       return;
     }
-    const sig = t ? "tip:" + el.dataset.tip : "learn:" + key, extra = t ? el.dataset.tipNow : el.dataset.learnText;
+    const sig = t ? "tip:" + (el.dataset.tip || el.dataset.tipText) : "learn:" + key, extra = t ? el.dataset.tipNow : el.dataset.learnText;
     if (keep(sig, extra)) return;
     shown = sig;
     tip.innerHTML = t ? tipCard(t, extra) : card(key, extra);
@@ -1227,7 +1234,11 @@ const Learn = (() => {
   }
   function cancelShow() { clearTimeout(showTimer); showTimer = null; pending = null; }
 
-  const touch = () => window.matchMedia && matchMedia("(hover: none)").matches;
+  // A touch screen: a phone's (hover: none), or the laptop's touch mode (touch.js: a finger was the
+  // last thing used). finger(e): a mouse event that a finger's tap made (its compatibility mouseover
+  // and mousedown), which must not open a card over the control that finger just pressed.
+  const touch = () => (typeof Touch !== "undefined" && Touch.on()) || !!(window.matchMedia && matchMedia("(hover: none)").matches);
+  const finger = e => typeof Touch !== "undefined" && Touch.fromTouch(e);
   // With a mouse, the card lets clicks through to the control beneath it (style.css), so a card that
   // sits over the next control never takes its click. While the pointer is inside the card, though,
   // the card stays: it doesn't switch to the control beneath, so its lesson link can be reached.
@@ -1243,6 +1254,7 @@ const Learn = (() => {
   document.addEventListener("mousemove", e => { lastX = e.clientX; lastY = e.clientY; }, true);
   document.addEventListener("mouseover", e => {
     if (!touch() && inCard(e.clientX, e.clientY)) { clearTimeout(hideTimer); return; }
+    if (finger(e)) return;   // a tap: its card comes from a press and hold (below), or a tap on a term
     if (!touch() && e.clientX === lastX && e.clientY === lastY) { cancelShow(); return; }
     const el = e.target.closest && e.target.closest(TIP_SEL);
     if (el) {
@@ -1259,31 +1271,63 @@ const Learn = (() => {
   // took the next tap. There a tap on a term (the click handler below) still shows its card.
   document.addEventListener("focusin", e => {
     if (touch()) return;
+    if (typeof Touch !== "undefined" && Touch.recent()) return;   // a tap's focus, before touch mode is on
     const el = e.target.closest && e.target.closest(TIP_SEL);
     if (el && (e.target.matches(":focus-visible") || e.target.matches("input:not([type=checkbox]), textarea"))) showSoon(el, FOCUS_MS);
   });
   document.addEventListener("mousedown", e => {
     cancelShow();   // a click is not a rest: the card that was waiting does not open over the page
+    if (finger(e)) return;   // a tap: the click below decides
     if (anchor && e.target.closest && e.target.closest(TIP_SEL) === anchor) hide();
     // A click through the card, onto the control beneath, is done with the card.
     else if (!touch() && inCard(e.clientX, e.clientY) && !(e.target.closest && e.target.closest(".learn-tip"))) hide();
   });
-  document.addEventListener("focusout", e => { if (e.target.closest && e.target.closest(TIP_SEL)) { cancelShow(); hideSoon(); } });
+  // A finger moves focus with every tap and hold: the hold that opens a card blurs the control tapped
+  // before it, which must not shut that new card. By touch the card goes by Close or a tap elsewhere.
+  document.addEventListener("focusout", e => {
+    if (typeof Touch !== "undefined" && Touch.recent()) return;
+    if (e.target.closest && e.target.closest(TIP_SEL)) { cancelShow(); hideSoon(); }
+  });
   tip.addEventListener("mouseenter", () => clearTimeout(hideTimer));
-  tip.addEventListener("mouseleave", hideSoon);
+  tip.addEventListener("mouseleave", e => { if (!finger(e)) hideSoon(); });
   // Esc also aborts any running test (app.js); that is deliberate, since stopping is always safe.
   // Closing a card takes the key (preventDefault), so app.js sends no ABORT for it unless a test runs.
   document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!tip.hidden) e.preventDefault(); hide(); closeDrawer(); } });
   document.addEventListener("click", e => {
+    if (e.target.closest && e.target.closest("[data-learn-close]")) { hide(); return; }
     const more = e.target.closest && e.target.closest("[data-lesson]");
     if (more) { e.preventDefault(); hide(); open(more.dataset.lesson); return; }
     const el = e.target.closest && e.target.closest(TIP_SEL);
     if (!el) { if (!e.target.closest || !e.target.closest(".learn-tip")) hide(); return; }
-    // Inputs and buttons keep their job; their tip shows on hover, on focus, and in Explain mode.
-    if (el.matches("input, select, button, textarea") || el.closest("button, label")) return;
+    // Inputs and buttons keep their job; their tip shows on hover, on focus, on a press and hold, and
+    // in Explain mode. A tap never both presses a control and opens its card.
+    // Measured from what was pressed, not from the block with the tip: a radio (or its label) inside a
+    // fieldset with a tip selects, and opens nothing.
+    const ctl = e.target.closest("input, select, button, textarea, a[href], label");
+    if (el.matches("input, select, button, textarea") || el.closest("button") || (ctl && el.contains(ctl))) {
+      // A finger on another control is done with the card it held open (no mousedown came first).
+      if (!tip.hidden && el !== anchor && (touch() || e.pointerType === "touch")) hide();
+      return;
+    }
+    if (el.closest("label")) {
+      // A lesson term inside a label: by touch its tap shows its card instead of ticking the label's
+      // box; a click keeps the label's job (the term's card comes on hover).
+      if ((touch() || e.pointerType === "touch") && el.matches(".term, [data-learn]")) { e.preventDefault(); showFor(el); }
+      return;
+    }
     // A tap on a touch screen shows the card (it has the lesson link); a click on a term opens the lesson.
-    if (touch() || !L[el.dataset.learn]) { showFor(el); return; }
+    if (touch() || e.pointerType === "touch" || !L[el.dataset.learn]) { showFor(el); return; }
     hide(); open(el.dataset.learn);
+  });
+  // Touch (touch.js): a press and hold on anything with a card shows it, or with Explain on, its
+  // label; the click that follows the hold is dropped, so holding a button never presses it.
+  document.addEventListener("slothtune:press", e => {
+    if (e.defaultPrevented) return;
+    const el = e.target.closest && e.target.closest(TIP_SEL);
+    if (!el || el.closest(".learn-tip, .explain-line") || e.target.closest("[data-blink]")) return;   // blinks.js has its own
+    e.preventDefault();
+    if (explainOn && (tipOf(el) || el.hasAttribute("data-test-locked"))) explainFor(el);
+    else showFor(el);
   });
 
   // ---------------------------------------------------------------- the lesson drawer
@@ -1450,7 +1494,9 @@ const Learn = (() => {
   xline.id = "explain-line";
   xline.hidden = true;
   document.body.appendChild(xline);
-  const IDLE = "<b>Explain is on.</b> Point at any control, or Tab to it: this line says what it does.";
+  // How to ask, by the hand in use: a finger presses and holds (a tap would press the control).
+  const IDLE = () => "<b>Explain is on.</b> <span class=\"if-mouse\">Point at any control, or Tab to it: this line says what it does.</span>"
+    + "<span class=\"if-touch\">Press and hold any control: this line says what it does. A hold never presses it.</span>";
   // Where the label must never sit: ABORT (each of its three) and the graphs a person is reading.
   const AVOID = "#abort, #abort-pin, #banner-abort, canvas.plot";
   let xAnchor = null;
@@ -1497,6 +1543,9 @@ const Learn = (() => {
   }
   const pointAt = e => {
     if (!explainOn) return;
+    // A tap's compatibility mouseover, or the focus a tap gives a button: the finger pressed it, so the
+    // label waits for a press and hold (the slothtune:press listener above).
+    if (e.type === "mouseover" ? finger(e) : (typeof Touch !== "undefined" && Touch.recent() && !e.target.matches(":focus-visible"))) return;
     const el = e.target.closest && e.target.closest(TIP_SEL);
     if (el && !el.closest(".explain-line")) explainFor(el);
     // The pointer on nothing with a tip: the label goes, unless it is for the control with focus.
@@ -1515,8 +1564,8 @@ const Learn = (() => {
     document.body.classList.toggle("explain", on);
     const b = document.getElementById("explain");
     if (b) { b.setAttribute("aria-pressed", String(on)); b.textContent = on ? "Explain: on" : "Explain: off"; }
-    xline._html = IDLE;
-    xline.innerHTML = IDLE;
+    xline._html = IDLE();
+    xline.innerHTML = xline._html;
     // Turned on: the label says how it works, under the button just pressed. Off: it goes.
     if (on && b && say) placeLine(b); else hideLine();
   }

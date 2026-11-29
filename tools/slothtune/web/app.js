@@ -367,6 +367,21 @@ async function checkNetworks() {
 App.checkNetworks = checkNetworks;
 
 for (const b of ["#abort", "#abort-pin", "#banner-abort"]) $(b).onclick = () => abortNow();
+for (const b of ["#abort", "#abort-pin", "#banner-abort"]) {
+  // By touch ABORT acts the moment a finger lands on it (touch.js): a panicked press that slides or
+  // holds is still an ABORT. The click that follows is that same press, so it sends nothing more.
+  let touchedAt = -1e9;
+  $(b).addEventListener("pointerdown", e => { if (e.pointerType === "touch") { touchedAt = performance.now(); abortNow(); } });
+  $(b).addEventListener("click", e => { if (performance.now() - touchedAt < 2000) { touchedAt = -1e9; e.stopImmediatePropagation(); } }, true);
+}
+// Touch (11-28): the banner's ABORT is a long reach from the button just pressed, inside the 1 s
+// count. A second tap on a motor button while the count runs cancels it, where the finger already is.
+window.addEventListener("click", e => {
+  if (!starting || e.pointerType !== "touch" || !(e.target.closest && e.target.closest(".btn.moves"))) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  abortNow();
+}, true);
 // Esc sends ABORT whenever a test is running, whatever else it closes. With nothing running and a
 // dialog or the lessons open, Esc only closes them; otherwise it sends ABORT anyway, and the toast
 // says whether anything was running, so "stopped" never becomes a message students learn to ignore.
@@ -778,7 +793,8 @@ function paintHeader() {
     if (starting) {
       // Decision 160: what is about to move and on what, before anything is sent; said once.
       say($("#banner-state"), "Starting in 1 s");
-      say($("#banner-msg"), `${cap(starting.what)} on ${App.onWhat()}. Esc or ABORT cancels.`);
+      // By touch there is no Esc: ABORT is the one way (touch.js).
+      say($("#banner-msg"), `${cap(starting.what)} on ${App.onWhat()}. ${typeof Touch !== "undefined" && Touch.on() ? "Tap ABORT, or the button again, to cancel." : "Esc or ABORT cancels."}`);
       const barW = Math.min(100, Math.round(100 * (performance.now() - starting.at) / START_MS)) + "%";
       if ($("#banner-bar").style.width !== barW) $("#banner-bar").style.width = barW;
       say($("#banner-left"), "");
@@ -1138,7 +1154,7 @@ function headerWraps() {
 }
 function fitChips(force) {
   const more = $("#more-chip"), chips = $$(".chips > .chip").filter(c => c !== more);
-  const sig = [innerWidth, chipsAll, ...chips.map(c => c.id + (c.hidden ? 0 : 1) + c.className + c.textContent.length)].join("|");
+  const sig = [innerWidth, chipsAll, document.documentElement.dataset.input, ...chips.map(c => c.id + (c.hidden ? 0 : 1) + c.className + c.textContent.length)].join("|");
   if (!force && sig === fitSig) return;
   fitSig = sig;
   chips.forEach(c => c.removeAttribute("data-tucked"));
