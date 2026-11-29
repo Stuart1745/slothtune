@@ -1057,6 +1057,42 @@ def robot_gradle(project, task, headless=False, offline=False):
     return argv, project.path, env
 
 
+def stale_class_dirs(project):
+    """Compiled-class folders whose name differs from their source folder only by letter case.
+
+    Windows ignores case, so when a package folder is renamed (Black team's subsystems ->
+    Subsystems, the team's Daily, synced 11-28), javac keeps writing into the old build folder, the
+    jar stores the classes under the old spelling, and the robot dies at boot with
+    ClassNotFoundException: inside a jar, case matters. A fresh checkout never has it."""
+    src_root = os.path.join(project.path, "src", "main", "java")
+    out_root = os.path.join(project.path, "build", "classes", "java", "main")
+    stale = []
+    for here, dirs, _files in os.walk(out_root):
+        rel = os.path.relpath(here, out_root)
+        src_here = os.path.normpath(os.path.join(src_root, rel))
+        try:
+            src_dirs = [d for d in os.listdir(src_here) if os.path.isdir(os.path.join(src_here, d))]
+        except OSError:
+            continue
+        for d in dirs:
+            twin = [s for s in src_dirs if s.lower() == d.lower()]
+            if twin and twin[0] != d:
+                stale.append(os.path.join(rel, d) if rel != "." else d)
+    return stale
+
+
+def clean_stale_classes(project):
+    """Removes the compiled classes (and javac's incremental state) when a folder's case is stale, so
+    Gradle compiles them again under the source's spelling. Returns what was stale."""
+    import shutil
+
+    stale = stale_class_dirs(project)
+    if stale:
+        for part in (("classes",), ("tmp", "compileJava"), ("libs",)):
+            shutil.rmtree(os.path.join(project.path, "build", *part), ignore_errors=True)
+    return stale
+
+
 def builds_the_library(project):
     """Whether a robot project's build compiles Sloth Tune's robot library: its build.gradle adds
     ../common/slothtune/java. The robots in Sloth Tune's repo do, as do the team repo's on its
@@ -1086,6 +1122,10 @@ def cmd_robot(args, out):
             "a checkout of the team repo's StuartTesting branch: clear SLOTHTUNE_ROBOT_REPO to use the robots "
             "in Sloth Tune's repo, or point it at one that has the library, then open a new terminal.",
             code="NO_LIBRARY"))
+    stale = clean_stale_classes(project)
+    if stale:
+        out.say(f"{project.name}: compiled folders spelled differently from the source ({', '.join(stale)}): "
+                "removed them so this build puts every class where the robot looks for it.")
     argv, cwd, env = robot_gradle(project, args.task, args.headless, args.offline)
     out.say(f"{project.name}: gradlew {GRADLE_TASKS[args.task]} with this repo's library "
             f"({os.path.join(os.path.dirname(os.path.dirname(LIBRARY_SCRIPT)), 'common')})")
