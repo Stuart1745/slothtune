@@ -153,7 +153,19 @@ def main(argv=None):
     found = scan_secrets(added)
     s.line("fail" if found else "ok", "Secrets: " + ("; ".join(f"{w} ({k})" for w, k in found[:5]) if found
                                                       else "nothing in the change looks like a key, token or password"))
+    built = build_outputs(D.git("ls-files", "--cached", check=False).splitlines()
+                          + D.git("ls-files", "--others", "--exclude-standard", check=False).splitlines())
+    s.line("fail" if built else "ok", "Build outputs: " + ("in git or about to be: " + ", ".join(built[:5]) if built
+                                                            else "none tracked (no .pyc, __pycache__, build/, .class)"))
     return s.done("Gate passed.")
+
+
+BUILT = re.compile(r"(^|/)(__pycache__|build|\.gradle)/|\.(pyc|class)$")
+
+
+def build_outputs(paths):
+    """Paths that are compiled or built output (5e85250 committed tools/dev/__pycache__ by accident)."""
+    return [p for p in paths if BUILT.search(p)]
 
 
 def conflict_markers(lines):

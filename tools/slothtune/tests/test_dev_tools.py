@@ -51,6 +51,12 @@ class GateTest(unittest.TestCase):
                'String d = "escaped \\" quote — still inside";\n')
         self.assertEqual(gate.non_ascii_literal_lines(src), [3, 5, 6])
 
+    def test_build_outputs(self):
+        paths = ["tools/dev/__pycache__/gate.cpython-312.pyc", "Peashooter/build/libs/x.jar", "a/B.class",
+                 "Black team/.gradle/8.11/x.lock", "tools/dev/gate.py", "docs/build-notes.md",
+                 "Peashooter/src/main/java/frc/robot/Robot.java"]
+        self.assertEqual(gate.build_outputs(paths), paths[:4])
+
     def test_conflict_markers(self):
         lines = [("x.java:1", "<<<<<<< ours"), ("x.java:2", "int a;"), ("x.java:5", ">>>>>>> team 651749e"),
                  ("README.md:3", "=======")]
