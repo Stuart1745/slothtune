@@ -70,9 +70,12 @@ public class Drive extends SubsystemBase {
     public Command drive(DoubleSupplier translationX, DoubleSupplier translationY, DoubleSupplier rotation) {
     return this.run(() -> {
         // Xbox stick: up/left are negative; WPILib: +x forward, +y left, +rot CCW
+        // Our copy (decision 174): on red, field-relative forward is the other way once the field is the
+        // real one (see FIELD_IS_ABSOLUTE).
+        double flip = fieldR && FIELD_IS_ABSOLUTE && isRed() ? -1 : 1;
         swerveDrive.drive(new Translation2d(
-                -MathUtil.applyDeadband(translationY.getAsDouble(), 0.08) * MAX_SPEED,
-                -MathUtil.applyDeadband(translationX.getAsDouble(), 0.08) * MAX_SPEED),
+                -flip * MathUtil.applyDeadband(translationY.getAsDouble(), 0.08) * MAX_SPEED,
+                -flip * MathUtil.applyDeadband(translationX.getAsDouble(), 0.08) * MAX_SPEED),
                 -MathUtil.applyDeadband(rotation.getAsDouble(), 0.08) * MAX_ROTATION,
             fieldR,
             false);
@@ -88,9 +91,41 @@ public class Drive extends SubsystemBase {
     }
 
     public Command zeroGyro() {
-    return this.runOnce(() -> swerveDrive.zeroGyro());
-    
+    return this.runOnce(() -> {
+        swerveDrive.zeroGyro();
+        // Our copy (decision 174): with a real field, "facing away from the driver" is 180 on red.
+        if (FIELD_IS_ABSOLUTE && isRed()) {
+            swerveDrive.resetOdometry(new Pose2d(swerveDrive.getPose().getTranslation(), Rotation2d.k180deg));
+        }
+        headingSet = true;
+    });
+
 }
+
+    /**
+     * Our copy (decision 174). Field-relative driving uses one of two fields. Until vision (or an auto)
+     * sets the robot's field position, the field is wherever the driver zeroed the gyro (Y) facing away
+     * from themselves, and that is right on both alliances with no flip. Once vision is on, the field is
+     * the real one, measured from the blue wall: a red driver's forward is then -x, Y must face 180 and
+     * the heading the robot booted with must be turned around on red (as in Peashooter, decisions
+     * 129-130). An auto that sets the pose makes the field real too: make this true when one is added.
+     */
+    private static final boolean FIELD_IS_ABSOLUTE = Constants.Vision.VISION_ENABLED;
+
+    private boolean headingSet = false;
+
+    /** Our copy (decision 174): on red with a real field and no Y since boot, face away from the red driver. */
+    public void faceAwayOnRedOnce() {
+        if (FIELD_IS_ABSOLUTE && !headingSet && isRed()) {
+            Pose2d p = swerveDrive.getPose();
+            swerveDrive.resetOdometry(new Pose2d(p.getTranslation(), p.getRotation().plus(Rotation2d.k180deg)));
+        }
+        headingSet = true;
+    }
+
+    private static boolean isRed() {
+        return DriverStation.getAlliance().map(a -> a == DriverStation.Alliance.Red).orElse(false);
+    }
 
     /** Sloth Tune (our copy only): the YAGSL drive it tunes and watches. */
     public SwerveDrive getSwerveDrive() {

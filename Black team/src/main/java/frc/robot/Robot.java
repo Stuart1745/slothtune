@@ -88,6 +88,8 @@ public class Robot extends LoggedRobot {
 
   @Override
   public void teleopInit() {    if(canandgyro.isCalibrating()) {System.err.println("Teleop started before Gyro finished calibrating;\nyou're on your own now");}
+    // Our copy (decision 174): does nothing until vision is on (Drive.FIELD_IS_ABSOLUTE).
+    drive.faceAwayOnRedOnce();
 }
 
   @Override

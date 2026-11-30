@@ -28,6 +28,10 @@ change; the team repo is never edited. What is new from the team, and what this 
   negated the turn twice, so it turned left). Check it on blocks before driving: right stick right spins
   the wheels clockwise. Its camera poses are switched off for today (placeholder camera position). Its
   code references PathPlanner but has no `deploy/pathplanner/settings.json`: no autos on Black team today.
+  With no vision and no autos, its field is wherever the driver pressed Y facing away, which is right on
+  both alliances. Turning vision on (`Constants.Vision.VISION_ENABLED`) also turns on Peashooter's red
+  handling (decision 174, `Drive.FIELD_IS_ABSOLUTE`): forward flips on red, Y faces 180 on red. An auto
+  that sets the pose needs the same: make `FIELD_IS_ABSOLUTE` true when one is added.
 
 ## Before you go
 
@@ -105,7 +109,8 @@ its Driver Station socket open (`-PsimDS`, simulator only), and `py -3.12 tools/
 then plays Driver Station on each alliance: stick up must drive away from the driver, left stick right to
 the driver's right, right stick right clockwise. Black team reads wrong on red there and is still right on
 the field: it has no autos or vision setting its position, so its field is wherever the driver zeroed the
-gyro (Y) facing away.
+gyro (Y) facing away. With vision on it reads right on both (checked 11-30 with vision switched on for the
+run only).
 
 ## Running the session
 
