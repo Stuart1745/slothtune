@@ -27,7 +27,7 @@ description: Tune, check or troubleshoot the Peashooter or Black team YAGSL swer
    and files. Everything you say to a person is in the team's units: ft/s (never "fps"), inches,
    pounds, foot-pounds, degrees. Gains stay in the code's units.
    `env --space/--side` and `analyze --tape-forward` take inches. The brief's **Units** part has the conversion factors.
-7. **Testing a change to Sloth Tune:** `py -3.12 tools/run_tests.py` runs both test passes in about a
-   minute and prints one line each; `--serial` is the slow plain command CI runs.
+7. **Changing Sloth Tune or the robots' code** (not tuning): use the `slothtune-dev` skill
+   (`tools/dev/`: status, worktrees, the gate, UI fit, CI, the team sync).
 
 Other references: `docs/REV_HARDWARE.md`, `docs/VISION_LUMA_PHOTONVISION.md`, `docs/MIGRATION_2027.md`.

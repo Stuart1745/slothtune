@@ -14,6 +14,9 @@ lessons and animated drawings.
 | `common/slothtune-photonvision/` | The optional PhotonVision part of the library |
 | `docs/` | Tuning guide, agent brief, vision, gyro, network and 2027 migration notes |
 | `tools/robot_preflight.ps1` | Checks the laptop reaches the robot and the internet at the same time |
+| `tools/robot_day.ps1` | One command at the robot: team number, network, versions, config, deploy, robot (one line each) |
+| `tools/run_tests.py` | Both test passes in parallel, about a minute (`--serial`: the plain commands CI runs) |
+| `tools/dev/` | For changing this repo: `status`, `worktree`, `edit`, `gate`, `uicheck`, `api`, `ci`, `sync_team` (see `.claude/skills/slothtune-dev`) |
 
 The paths match the robot repo it came from, so files copy between the two unchanged.
 
@@ -116,6 +119,10 @@ A robot project builds the Java library from source: its `build.gradle` adds
 `../common/slothtune/java` (and `../common/slothtune-photonvision/java`) as source folders.
 
 ## Tests
+
+`py -3.12 tools/run_tests.py` runs both passes below in parallel in about a minute, one line each, and
+`py -3.12 tools/dev/gate.py` adds the JS, Java-literal, conflict-marker and secret checks. The plain
+commands:
 
 ```
 cd tools
