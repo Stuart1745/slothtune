@@ -669,7 +669,7 @@ mode.
 ## For AI agents
 
 `py -3.12 tools/slothtune --help` lists the command line, and `py -3.12 tools/slothtune brief`
-prints the rules an agent follows (`docs/AGENT_TUNING.md`).
+prints the rules an agent follows (`docs/AGENT_TUNING.md`; its command reference with `brief --section commands`).
 
 ## When the tools themselves misbehave
 

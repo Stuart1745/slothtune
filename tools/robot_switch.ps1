@@ -29,10 +29,13 @@
 .PARAMETER NoApp
   Don't start Sloth Tune.
 
+.PARAMETER SkipPreflight
+  Don't run robot_preflight.ps1 (tools/robot_day.ps1 runs its own network check).
+
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File tools\robot_switch.ps1 -Robot "Black team"
 #>
-param([Parameter(Mandatory = $true)][string]$Robot, [switch]$Fix, [switch]$NoApp)
+param([Parameter(Mandatory = $true)][string]$Robot, [switch]$Fix, [switch]$NoApp, [switch]$SkipPreflight)
 
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
@@ -72,11 +75,13 @@ if ($dsOpen) {
 }
 
 # --- 2. Both networks, for this team
-Write-Host ""
-$pre = Join-Path $PSScriptRoot 'robot_preflight.ps1'
-$preArgs = @{ Team = $team }
-if ($Fix) { $preArgs.Fix = $true }
-& $pre @preArgs
+if (-not $SkipPreflight) {
+    Write-Host ""
+    $pre = Join-Path $PSScriptRoot 'robot_preflight.ps1'
+    $preArgs = @{ Team = $team }
+    if ($Fix) { $preArgs.Fix = $true }
+    & $pre @preArgs
+}
 
 # --- 3. Sloth Tune on this robot
 if (-not $NoApp) {

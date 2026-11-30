@@ -1044,17 +1044,71 @@ LIBRARY_SCRIPT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__
 GRADLE_TASKS = {"build": "build", "test": "test", "sim": "simulateJava", "deploy": "deploy"}
 
 
-def robot_gradle(project, task, headless=False, offline=False):
+def robot_gradle(project, task, headless=False, offline=False, ds=False):
     """The command, folder and environment that run a robot project's Gradle with this repo's robot
-    library (tools/use_this_library.gradle) and WPILib's own JDK."""
+    library (tools/use_this_library.gradle) and WPILib's own JDK. ``ds``: the simulator also opens its
+    Driver Station socket (-PsimDS), for ``fakeds``."""
     gradlew = os.path.join(project.path, "gradlew.bat" if os.name == "nt" else "gradlew")
     argv = [gradlew, GRADLE_TASKS[task], "--init-script", LIBRARY_SCRIPT]
-    argv += (["-PheadlessSim"] if task == "sim" and headless else []) + (["--offline"] if offline else [])
+    argv += (["-PheadlessSim"] if task == "sim" and headless else []) + (["-PsimDS"] if task == "sim" and ds else [])
+    argv += ["--offline"] if offline else []
     env = dict(os.environ)
     jdk = os.path.join(os.environ.get("PUBLIC", "C:/Users/Public"), "wpilib", str(project.year or 2026), "jdk")
     if os.path.isdir(jdk):
         env["JAVA_HOME"] = jdk
     return argv, project.path, env
+
+
+def sim_ds_ready(project):
+    """Whether the robot's build.gradle opens the simulator's Driver Station socket for -PsimDS."""
+    try:
+        with open(os.path.join(project.path, "build.gradle"), encoding="utf-8") as fh:
+            return "hasProperty('simDS')" in fh.read()
+    except OSError:
+        return False
+
+
+def cmd_fakeds(args, out):
+    from . import fakeds
+
+    if not args.check and not args.axis and args.enable is None:
+        return out.done(out.fail("Say what to do: --check, or --enable/--disable with --axis lx=-1 and --seconds.",
+                                 code="BAD_ARGS"))
+    if args.check:
+        try:
+            res = fakeds.check(tuple(args.alliance or ("blue", "red")), args.connect_timeout)
+        except RuntimeError as e:
+            return out.done(out.fail(str(e), code="NOT_CONNECTED"))
+        out.put(ok=all(r["ok"] for r in res), alliances=res)
+        for r in res:
+            out.say(f"{r['alliance']:5s} {'OK ' if r['ok'] else 'BAD'}  " + "; ".join(c["text"] for c in r["checks"]))
+        blue_ok = all(r["ok"] for r in res if r["alliance"].startswith("blue"))
+        if blue_ok and any(not r["ok"] for r in res if r["alliance"].startswith("red")):
+            hint = ("Blue is right and red drives as if on blue. That is right on the field only for a robot whose "
+                    "'field' is where the driver zeroed the gyro facing away (no autos, no vision setting its "
+                    "position). Once autos or vision set the position, red drives toward the driver.")
+            out.put(red_hint=hint)
+            out.say(hint)
+        return out.done(0 if all(r["ok"] for r in res) else 1)
+    axes = {}
+    for a in args.axis or []:
+        k, _, v = a.partition("=")
+        if k not in fakeds.AXES:
+            return out.done(out.fail(f"No axis {k!r}: use {', '.join(fakeds.AXES)}.", code="BAD_ARGS"))
+        try:
+            axes[k] = float(v)
+        except ValueError:
+            return out.done(out.fail(f"{a}: the value must be a number from -1 to 1.", code="BAD_ARGS"))
+    side = (args.alliance or ["blue"])[0]
+    ds = fakeds.FakeDS()
+    try:
+        ds.send_for(args.seconds, enabled=bool(args.enable), station=side, axes=axes, mode=args.mode)
+    finally:
+        ds.close()
+    out.put(ok=True, alliance=side, enabled=bool(args.enable), axes=axes, seconds=args.seconds)
+    out.say(f"Sent {args.seconds:g} s of Driver Station to the simulator: {side}, "
+            f"{'enabled ' + args.mode if args.enable else 'disabled'}, {axes or 'sticks centered'}.")
+    return out.done()
 
 
 def stale_class_dirs(project):
@@ -1126,7 +1180,10 @@ def cmd_robot(args, out):
     if stale:
         out.say(f"{project.name}: compiled folders spelled differently from the source ({', '.join(stale)}): "
                 "removed them so this build puts every class where the robot looks for it.")
-    argv, cwd, env = robot_gradle(project, args.task, args.headless, args.offline)
+    if args.ds and args.task == "sim" and not sim_ds_ready(project):
+        out.say(f"{project.name}'s build.gradle doesn't read -PsimDS, so its simulator won't open the Driver Station "
+                "socket: set wpi.sim.addDriverstation().defaultEnabled = project.hasProperty('simDS') there.")
+    argv, cwd, env = robot_gradle(project, args.task, args.headless, args.offline, args.ds)
     out.say(f"{project.name}: gradlew {GRADLE_TASKS[args.task]} with this repo's library "
             f"({os.path.join(os.path.dirname(os.path.dirname(LIBRARY_SCRIPT)), 'common')})")
     # Gradle's own output streams as it runs; under --json it goes to stderr, so stdout stays one object.
@@ -1354,13 +1411,48 @@ def cmd_netcheck(args, out):
     return out.done(0 if r.get("ok") else 1)
 
 
+# The brief's reference parts, printed only when asked for (decision 172); every other part prints every time.
+BRIEF_ON_DEMAND = ("The commands", "Why a test was refused or stopped")
+
+
+def brief_parts(text):
+    """The brief as (heading, text) pairs; the intro before the first heading has the heading ''."""
+    parts, head, lines = [], "", []
+    for line in text.splitlines():
+        if line.startswith("## "):
+            parts.append((head, "\n".join(lines).strip()))
+            head, lines = line[3:].strip(), []
+        lines.append(line)
+    parts.append((head, "\n".join(lines).strip()))
+    return parts
+
+
 def cmd_brief(args, out):
     path = os.path.join(REPO, "docs", "AGENT_TUNING.md")
-    text = "docs/AGENT_TUNING.md is missing."
-    if os.path.exists(path):
-        with open(path, encoding="utf-8") as fh:
-            text = fh.read()
-    out.put(brief=text)
+    if not os.path.exists(path):
+        out.put(brief="docs/AGENT_TUNING.md is missing.", sections=[])
+        out.say("docs/AGENT_TUNING.md is missing.")
+        return out.done(1)
+    with open(path, encoding="utf-8") as fh:
+        parts = brief_parts(fh.read())
+    heads = [h for h, _ in parts if h]
+    if args.section:
+        want = [w.lower() for w in args.section]
+        chosen = [(h, s) for h, s in parts if h and any(w in h.lower() for w in want)]
+        if not chosen:
+            out.put(brief="", sections=heads)
+            out.say("No part of the brief matches " + ", ".join(args.section) + ". Its parts: " + "; ".join(heads))
+            return out.done(1)
+    elif args.all:
+        chosen = parts
+    else:
+        chosen = [(h, s) for h, s in parts if h not in BRIEF_ON_DEMAND]
+    text = "\n\n".join(s for _, s in chosen)
+    if not (args.section or args.all):
+        more = [f"`brief --section {h.split()[-1].lower()}` ({h}, {len(s) // 1000 + 1} KB)"
+                for h, s in parts if h in BRIEF_ON_DEMAND]
+        text += "\n\nReference parts, printed when you need them: " + "; ".join(more) + ". `brief --all` prints everything."
+    out.put(brief=text, sections=heads)
     out.say(text)
     return out.done()
 
@@ -1559,7 +1651,24 @@ def build_parser():
     s.add_argument("task", choices=list(GRADLE_TASKS))
     s.add_argument("--headless", action="store_true", help="sim: no simulator window")
     s.add_argument("--offline", action="store_true", help="only Gradle's cached libraries")
+    s.add_argument("--ds", action="store_true", help="sim: open the simulator's Driver Station socket, for fakeds")
     s.set_defaults(fn=cmd_robot)
+
+    from . import fakeds
+
+    s = sub.add_parser("fakeds", help="play Driver Station to the simulator on this laptop (never a robot): "
+                                      "--check drives each alliance and judges the stick directions")
+    s.add_argument("--check", action="store_true", help="stick up, left stick right and right stick right on "
+                   "each alliance: away from the driver, to the driver's right, clockwise")
+    s.add_argument("--alliance", action="append", choices=sorted(fakeds.STATIONS),
+                   help="blue (default) or red, or a station like red2; repeat for --check")
+    en = s.add_mutually_exclusive_group()
+    en.add_argument("--enable", dest="enable", action="store_true", default=None)
+    en.add_argument("--disable", dest="enable", action="store_false")
+    s.add_argument("--mode", choices=["teleop", "auto", "test"], default="teleop")
+    s.add_argument("--axis", action="append", help="an Xbox axis and value, e.g. ly=-1 (stick up), rx=0.5; repeatable")
+    s.add_argument("--seconds", type=float, default=1.0, help="how long to send it")
+    s.set_defaults(fn=cmd_fakeds)
 
     s = sub.add_parser("netcheck", help="the robot and the internet (Claude, over a VPN) at the same time")
     s.add_argument("--adapter", help="the network adapter on the robot's Wi-Fi, if it can't be found")
@@ -1584,7 +1693,10 @@ def build_parser():
     s.add_argument("--start", action="store_true", help="start (or start over) that part's checklist")
     s.add_argument("--live", action="store_true", help="also ask the robot (connects)")
     s.set_defaults(fn=cmd_setup)
-    sub.add_parser("brief", help="the rules an AI agent follows").set_defaults(fn=cmd_brief)
+    s = sub.add_parser("brief", help="the rules an AI agent follows (the reference parts with --section or --all)")
+    s.add_argument("--section", action="append", help="only the part(s) whose heading has this word, e.g. commands")
+    s.add_argument("--all", action="store_true", help="the whole brief, reference parts too")
+    s.set_defaults(fn=cmd_brief)
 
     from . import session
     session.add_parser(sub).set_defaults(fn=session.cmd_session)

@@ -1,7 +1,10 @@
 # Tuning the swerve with an AI agent
 
 This is the brief for an AI agent running Sloth Tune (`tools/slothtune`). `py -3.12
-tools/slothtune brief` prints it. Read all of it before your first command.
+tools/slothtune brief` prints every part except two reference parts: read all of what it prints
+before your first command. Read the commands (`brief --section commands`) before you run one you have
+not used this session, and the refusal codes (`brief --section stopped`) when a test is refused or
+stops. `brief --all` prints the whole brief.
 
 The tools do the measuring and the judging. Your job is to run the loop they define, one change at
 a time, and to keep the people at the robot informed and in control.
@@ -116,6 +119,7 @@ person and a `code` (below). Exit codes: 0 done, 1 a test stopped part-way, 2 re
 | `installers [--list] [--year Y] [--out F]` | One zip of the season's offline installers and the robots' vendor libraries, for a laptop with no internet; `--list` only says what it would hold. About 5 GB: ask a person first. |
 | `motors` | Heat, stalls and failures for every watched motor. With `--project`, also what each motor and controller is, and any fix as an `edits` list: each edit is one `config --file --path --value`, shown to a person before `--yes`. |
 | `practice steer|drive ...` / `rehearse steer|drive ...` | One run, or the whole advice loop, on the simulated practice pod. Its JSON carries `"practice": true`: never save gains from it. |
+| `robot sim --headless --ds --project P` then `fakeds --check` | Starts a robot's simulator with its Driver Station socket open, then plays Driver Station on each alliance and judges the sticks: up drives away from the driver, left stick right to their right, right stick right clockwise. Only ever the simulator on this laptop. A robot whose field is where the driver zeroed the gyro (no autos or vision setting its position) reads wrong on red here and is right on the field; the JSON's `red_hint` says so. |
 | `logsummary <file.wpilog> --project P` | What went wrong in a match log, and where to look. It also reads the log's structs (SwerveStates, Odometry, any the robot logged with a schema), says when a simulator wrote it, and leaves out a replayed log's ReplayOutputs. |
 | `logtune <file.wpilog> --project P` | Drive feedforward per module (kS, kV, kA) fitted from the driving a match or practice log recorded (logged volts and wheel speed, SysId's model), with how far to trust it, and each module's steering tracking. Prints only: the gains reach slothtune.json through the GUI's save preview (Runs, Tune from this log), after the person presses Write. A simulator's log has no drive volts: it says to run `drive_ff`. It also takes REVLib's own `REV_<date>_<time>.revlog` (REVLib 2026 writes one on the robot by itself, in `/home/lvuser/logs/` or `/u/logs/` with a USB stick): every drive SPARK's applied volts and velocity, so even robot code that logs nothing can be tuned; `--project` is required, since the module files say which SPARK drives which wheel. |
 | `pdhports <run or .wpilog> --project P` | Which PDH port feeds each motor. |
@@ -201,7 +205,7 @@ next      the finding to act on: {level, title, why, action}, or null
 People can also change gains from AdvantageScope's tuning mode while you work. Run `gains show`
 before each test, and if a gain isn't what you last set, ask before going on.
 
-Act on `next.action` and only on it. Every action is one the commands above carry out as written:
+Act on `next.action` and only on it. Every action is one the commands (`brief --section commands`) carry out as written:
 
 - `{"type": "gains", "values": {...}}`: `gains set` exactly those values with `--why` the finding's
   title and `--from-run` the run the report came from, then rerun the same test, or the test in `then` when the action has one (`{"test":
@@ -293,7 +297,7 @@ Follow the GUI's Guide tab order; each step depends on the ones before it:
 On a live robot, run that order as a **session** (`docs/ROBOT_DAY.md`): `session start --project P`,
 then `session next`, `session check STEP` (add `--blocks` once a person has checked the wheels are
 free), `session mark STEP pass|fail --note "..."` for what only a person can see, and `session issue`
-for anything wrong with Sloth Tune itself. Each check runs the commands above and records the
+for anything wrong with Sloth Tune itself. Each check runs those commands and records the
 result, so `session report` is the record of the day. A step that needs the person to move
 something counts down and beeps on the laptop: tell them what to do before you start it.
 

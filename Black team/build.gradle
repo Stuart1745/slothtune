@@ -92,8 +92,10 @@ test {
 // Simulation configuration (e.g. environment variables).
 // ./gradlew simulateJava -PheadlessSim runs with no window, for scripts and AI agents that
 // enable the robot themselves (tools/slothtune sim on).
+// -PsimDS also opens the simulator's Driver Station socket, so a script can play Driver Station
+// with joysticks (tools/slothtune fakeds). Simulator only: nothing here goes onto the robot.
 wpi.sim.addGui().defaultEnabled = !project.hasProperty('headlessSim')
-wpi.sim.addDriverstation()
+wpi.sim.addDriverstation().defaultEnabled = project.hasProperty('simDS')
 
 // Setting up my Jar File. In this case, adding all libraries into the main jar ('fat jar')
 // in order to make them all available at runtime. Also adding the manifest so WPILib

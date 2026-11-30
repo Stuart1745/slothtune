@@ -90,6 +90,23 @@ internet and the VPN on Wi-Fi, so Claude keeps working) and opens Sloth Tune on 
 `powershell -ExecutionPolicy Bypass -File tools\robot_switch.ps1 -Robot "Peashooter"` (add `-Fix`, as
 Administrator, once per adapter if the check says the robot adapter's metric is too low).
 
+### One command at the robot
+
+`powershell -ExecutionPolicy Bypass -File tools\robot_day.ps1 -Robot "Peashooter" -Deploy` does the switch
+above and then prints one line per check: network, software versions, the swerve config, the deploy (Gradle's
+output goes to a log file it names), then waits for the robot code and reads its battery, mode and motor
+guard, and opens Sloth Tune. Leave out `-Deploy` to only check the laptop, or use `-Wait` when the code
+is already on the robot. Nothing in it moves the robot. It ends `Ready.`, or says how many checks failed.
+
+### Checking the sticks in the simulator
+
+`py -3.12 tools/slothtune robot sim --headless --ds --project "Black team"` starts a robot's simulator with
+its Driver Station socket open (`-PsimDS`, simulator only), and `py -3.12 tools/slothtune fakeds --check`
+then plays Driver Station on each alliance: stick up must drive away from the driver, left stick right to
+the driver's right, right stick right clockwise. Black team reads wrong on red there and is still right on
+the field: it has no autos or vision setting its position, so its field is wherever the driver zeroed the
+gyro (Y) facing away.
+
 ## Running the session
 
 From this repo's root folder (`~/FRC/slothtune`):

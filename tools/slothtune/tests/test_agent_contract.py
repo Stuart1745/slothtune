@@ -67,6 +67,50 @@ class BriefTest(unittest.TestCase):
             self.assertIn(f'{{"type": "{t}"', self.BRIEF, t)
 
 
+class BriefPartsTest(unittest.TestCase):
+    """Decision 172: `brief` prints the rules every time and the two reference parts on request."""
+
+    def brief(self, *args):
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rc = cli.main(["brief", "--json", *args])
+        return rc, json.loads(buf.getvalue())
+
+    def test_every_part_but_the_reference_ones_prints_by_default(self):
+        _, d = self.brief()
+        for head in d["sections"]:
+            if head in cli.BRIEF_ON_DEMAND:
+                self.assertNotIn("## " + head, d["brief"], head)
+                self.assertIn("brief --section " + head.split()[-1].lower(), d["brief"], "says how to get it")
+            else:
+                self.assertIn("## " + head, d["brief"], head)
+        self.assertLess(len(d["brief"]), len(BriefTest.BRIEF) / 2, "the default read is the short one")
+
+    def test_the_reference_parts_are_real_headings(self):
+        _, d = self.brief()
+        for head in cli.BRIEF_ON_DEMAND:
+            self.assertIn(head, d["sections"], "a renamed heading would quietly fall back into the default read")
+
+    def test_a_section_by_its_word(self):
+        _, d = self.brief("--section", "commands")
+        self.assertTrue(d["brief"].startswith("## The commands"))
+        self.assertIn("Tests for `run`:", d["brief"])
+        self.assertNotIn("## The hard rules", d["brief"])
+        _, d = self.brief("--section", "stopped")
+        self.assertTrue(d["brief"].startswith("## Why a test was refused or stopped"))
+
+    def test_all_is_every_word_of_the_brief(self):
+        _, d = self.brief("--all")
+        squash = lambda s: re.sub(r"\s+", " ", s).strip()
+        self.assertEqual(squash(d["brief"]), squash(BriefTest.BRIEF))
+
+    def test_an_unknown_section_names_the_parts(self):
+        rc, d = self.brief("--section", "nonsense")
+        self.assertEqual(rc, 1)
+        self.assertEqual(d["brief"], "")
+        self.assertIn("The hard rules", d["sections"])
+
+
 class ActionsTest(unittest.TestCase):
     def rep(self, action):
         return {"findings": [{"level": "warn", "title": "t", "why": "w.", "action": action}], "next": None}
