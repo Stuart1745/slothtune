@@ -101,6 +101,9 @@ above and then prints one line per check: network, software versions, the swerve
 output goes to a log file it names), then waits for the robot code and reads its battery, mode and motor
 guard, and opens Sloth Tune. Leave out `-Deploy` to only check the laptop, or use `-Wait` when the code
 is already on the robot. Nothing in it moves the robot. It ends `Ready.`, or says how many checks failed.
+A failure the team has seen and will fix later is listed in the robot's `slothtune.json` under
+`knownFailures` (decision 175: Peashooter's 9999 rpm shooter): it still prints as `[FAIL]`, marked known,
+and the run ends "Ready, with 1 known failure to fix later".
 
 ### Checking the sticks in the simulator
 

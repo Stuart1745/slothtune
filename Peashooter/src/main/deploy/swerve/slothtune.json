@@ -16,6 +16,11 @@
     "minStartVoltsBlocks": 11.0
   },
   "advantageScopeTuning": true,
+  "knownFailures": [
+    {"_readme": "Failed checks the team has seen and will fix later (decision 175): they still show as failures, marked known, and don't hold up robot_day.ps1's Ready.",
+     "id": "setpoint_unreachable", "match": "Shooter.java",
+     "why": "the team's way of asking for full speed (decision 175, 11-30); pick a speed the Vortex can hold, about 5400 rpm, when the shooter is tuned"}
+  ],
   "pathplanner": {
     "_readme": "Named commands an auto uses that the code doesn't register, kept on purpose: the PathPlanner check lists them as warnings, not errors.",
     "knownUnregistered": ["Shoot B"]

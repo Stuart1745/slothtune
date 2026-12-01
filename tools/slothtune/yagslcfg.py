@@ -897,9 +897,24 @@ def lint(project):
                     "The 2027 control system has no MXP or SPI port. Plan on its onboard IMU (YAGSL "
                     "2027 type 'systemcore') or a CAN gyro. See docs/MIGRATION_2027.md."))
 
+    mark_known_failures(F, p.tune.get("knownFailures"))
     order = {"error": 0, "warn": 1, "info": 2}
     F.sort(key=lambda f: order[f["level"]])
     return F
+
+
+def mark_known_failures(findings, known):
+    """Decision 175: a failure the team has seen and will fix later stays a failure, marked ``known`` with the
+    reason from slothtune.json's ``knownFailures`` ({"id", "match", "why"}; ``match``: text in the title).
+    A check that reads every finding (robot_day.ps1's Ready line) can then tell old news from new."""
+    for k in known or []:
+        if not isinstance(k, dict) or not k.get("id"):
+            continue
+        for f in findings:
+            if f["id"] == k["id"] and str(k.get("match") or "") in f["title"]:
+                f["known"] = str(k.get("why") or "known: fix later")
+                if "Known, to fix later:" not in f["why"]:
+                    f["why"] += " Known, to fix later: " + f["known"]
 
 
 def A_finite(x):

@@ -44,6 +44,7 @@ $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $tool = Join-Path $repo 'tools\slothtune'
 $script:bad = 0
+$script:known = 0
 
 function Line([string]$level, [string]$text) {
     $tag = @{ ok = '[ OK ]'; warn = '[WARN]'; fail = '[FAIL]' }[$level]
@@ -110,11 +111,18 @@ $lint = Slothtune @('lint')
 if (-not $lint) { Line fail 'Config: the check did not run (py -3.12 tools\slothtune lint)' }
 else {
     $f = @($lint.projects.$Robot.findings)
-    $errs = @($f | Where-Object { $_.level -eq 'error' })
+    $errs = @($f | Where-Object { $_.level -eq 'error' -and -not $_.known })
+    $knownErrs = @($f | Where-Object { $_.level -eq 'error' -and $_.known })
     $warns = @($f | Where-Object { $_.level -eq 'warn' })
     if ($errs) { Line fail "Config: $(Titles $errs)" }
     elseif ($warns) { Line warn "Config: $(Titles $warns)" }
-    else { Line ok 'Config: no problems found' }
+    else { Line ok 'Config: no new problems found' }
+    # Decision 175: failures the team has seen and will fix later (slothtune.json knownFailures) still
+    # print as failures, but don't hold up Ready.
+    foreach ($k in $knownErrs) {
+        Write-Host "[FAIL] Config, known (to fix later): $($k.title)" -ForegroundColor Red
+        $script:known++
+    }
 }
 
 # --- 5. Deploy
@@ -164,4 +172,5 @@ if (-not $NoApp) {
 
 Write-Host ''
 if ($script:bad) { Write-Host "$($script:bad) check(s) failed: fix them, or decide they don't matter today, before the robot moves." -ForegroundColor Red; exit 1 }
+if ($script:known) { Write-Host "Ready, with $($script:known) known failure(s) to fix later (slothtune.json knownFailures)." -ForegroundColor Yellow; exit 0 }
 Write-Host 'Ready.' -ForegroundColor Green

@@ -58,6 +58,22 @@ class LintTest(unittest.TestCase):
         self.assertEqual(len(F), 1)
         self.assertIn("9999 rpm", F[0]["title"])
         self.assertIn("6784", F[0]["title"])
+        # Decision 175: still an error, marked as the team's known failure to fix later.
+        self.assertEqual(F[0]["level"], "error")
+        self.assertIn("decision 175", F[0]["known"])
+        self.assertIn("Known, to fix later:", F[0]["why"])
+
+    def test_known_failures_match_by_id_and_title_and_stay_failures(self):
+        F = [{"level": "error", "id": "setpoint_unreachable", "title": "Shooter.java asks for 9999 rpm", "why": "x."},
+             {"level": "error", "id": "setpoint_unreachable", "title": "Intake.java asks for 9000 rpm", "why": "y."},
+             {"level": "warn", "id": "other", "title": "Shooter.java", "why": "z."}]
+        Y.mark_known_failures(F, [{"id": "setpoint_unreachable", "match": "Shooter.java", "why": "later"},
+                                  {"match": "no id: ignored"}, "not a dict"])
+        self.assertEqual([f.get("known") for f in F], ["later", None, None])
+        self.assertEqual([f["level"] for f in F], ["error", "error", "warn"])
+        Y.mark_known_failures(F, [{"id": "setpoint_unreachable", "match": "Shooter.java", "why": "later"}])
+        self.assertEqual(F[0]["why"].count("Known, to fix later:"), 1, "marking twice doesn't repeat it")
+        Y.mark_known_failures(F, None)
 
     @needs_robots
     def test_modules_with_different_motors_offsets_out_of_a_turn_and_a_ratio_rev_doesnt_sell(self):
