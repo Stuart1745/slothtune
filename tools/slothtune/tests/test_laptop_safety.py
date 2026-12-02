@@ -332,6 +332,23 @@ while True:
         self.assertEqual(self.s.link._hb_value, beats, "and no heartbeat while the page is gone")
 
 
+class SetGainsSendsTheWholeSetTest(unittest.TestCase):
+    """Decision 178: the robot applies every Gains box, and after it restarts this laptop's NetworkTables
+    client sends its last values again, so each change carries every gain as the robot runs it now."""
+
+    def test_every_running_gain_goes_with_the_change(self):
+        lk = L.RobotLink.__new__(L.RobotLink)
+        sent = {}
+        lk.put = lambda kind, name, value: sent.__setitem__(name, value)
+        lk.flush = lambda: None
+        lk.get = lambda kind, name, default=None: 0 if kind == "int" else ""
+        lk.gains = lambda: {"Steer/kP": 0.01, "Drive/kP": 0.002, "FF/FL/kS": float("nan")}
+        lk.set_gains({"Steer/kP": 0.02}, timeout=0.05)
+        self.assertEqual(sent[C.GAINS + "Steer/kP"], 0.02, "the change")
+        self.assertEqual(sent[C.GAINS + "Drive/kP"], 0.002, "the rest as running, over any older value")
+        self.assertNotIn(C.GAINS + "FF/FL/kS", sent, "a gain the robot doesn't report is left alone")
+
+
 class SurveyDropTest(unittest.TestCase):
     """The field survey's recording pauses when the robot drops out, and says so."""
 

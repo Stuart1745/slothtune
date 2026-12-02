@@ -315,6 +315,9 @@ SlothTune** table: type a new value and press Enter. The robot checks it against
 as the app, and puts the field back to what is really running if it refuses (`Status`, in the same
 table, says why). Edits wait while a test is running and are refused with the FMS attached. The
 app and AdvantageScope always show the same values, and every change goes into the match log.
+For 2 seconds after AdvantageScope (or any laptop) connects, its values are put back rather than
+used: on connecting it sends its last values again, and after a robot restart those would bring back
+a gain you tried and never saved. If an edit says "sent again", type it again.
 `"advantageScopeTuning": true` in `slothtune.json` turns this on; both robots have it on.
 
 ## Keeping PathPlanner in step

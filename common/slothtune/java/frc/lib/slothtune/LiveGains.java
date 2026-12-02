@@ -8,10 +8,13 @@ import edu.wpi.first.networktables.NetworkTableInstance;
 import edu.wpi.first.networktables.StringPublisher;
 import edu.wpi.first.networktables.StringSubscriber;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Gains that can be changed on the running robot from the laptop, without a redeploy.
@@ -105,6 +108,15 @@ final class LiveGains {
   private final StringPublisher tuningStatus;
   /** Whether a gain changed since {@link #takeChanged} was last asked; true at the start. */
   private boolean changed = true;
+  /**
+   * Decision 178: how long after a client connects its AdvantageScope values are taken as re-sent, not
+   * edited. A NetworkTables client sends its last values again when it (re)connects, and AdvantageScope
+   * can't say which robot program an edit was for, so a value tried before a reboot came back live.
+   */
+  static final double RECONNECT_GRACE_S = 2.0;
+  private final Set<String> peers = new HashSet<>();
+  private double clockS;
+  private double reconnectUntilS = Double.NEGATIVE_INFINITY;
 
   /**
    * The drive speed filter in force, so the tuner shows real numbers rather than 0 for "not set":
@@ -243,6 +255,9 @@ final class LiveGains {
     }
     lastSeq = seq;
     if (applyBootId.get() != bootId) {
+      // Decision 178: and the boxes go back to what is running, so a value from before the reboot can't
+      // ride along with the next real change.
+      sync();
       status.set("Ignored a gain change meant for an earlier run of the robot program.");
       appliedSeq.set(seq);
       return;
@@ -264,6 +279,28 @@ final class LiveGains {
     String msg = apply(wanted);
     appliedSeq.set(seq);
     status.set(msg);
+  }
+
+  /**
+   * Who is connected, each loop before {@link #pollTuning}: a connection not here last loop starts
+   * {@link #RECONNECT_GRACE_S} in which AdvantageScope's values are snapped back rather than applied.
+   *
+   * @param ids one per connection, unique to it (its name, address and port)
+   * @param nowS the robot's clock, seconds
+   */
+  void peers(Collection<String> ids, double nowS) {
+    clockS = nowS;
+    boolean fresh = false;
+    for (String id : ids) {
+      if (!peers.contains(id)) {
+        fresh = true;
+      }
+    }
+    peers.clear();
+    peers.addAll(ids);
+    if (fresh) {
+      reconnectUntilS = nowS + RECONNECT_GRACE_S;
+    }
   }
 
   /**
@@ -289,7 +326,11 @@ final class LiveGains {
       return;
     }
     String msg;
-    if (blockedReason != null) {
+    if (clockS < reconnectUntilS) {
+      msg = "Not applied (" + String.join(", ", edited) + "): it arrived as a client connected, so it is an old"
+          + " value sent again, not an edit. Edit it again to try it.";
+      sync();
+    } else if (blockedReason != null) {
       msg = "Not applied (" + String.join(", ", edited) + "): " + blockedReason + ".";
       sync();
     } else {

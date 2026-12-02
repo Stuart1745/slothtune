@@ -15,6 +15,7 @@ rules easy to follow.
 from __future__ import annotations
 
 import json
+import math
 import os
 import socket
 import threading
@@ -566,7 +567,12 @@ class RobotLink:
         """Applies several gains together. Returns (status text, gains now running). ``reason`` (a
         short sentence) goes into the robot's match log with the change."""
         self.put("str", C.GAINS_REASON, str(reason or "")[:200])
-        for key, value in values.items():
+        # Decision 178: the whole set, the rest as the robot runs them now. The robot applies every box,
+        # and after a robot restart this laptop's NetworkTables client sends its last values again: a
+        # gain tried before the restart then rode along with the next change of any other gain.
+        full = {k: v for k, v in self.gains().items() if isinstance(v, (int, float)) and math.isfinite(v)}
+        full.update(values)
+        for key, value in full.items():
             self.put("double", C.GAINS + key, float(value))
         self.put("int", C.GAINS_BOOT_ID, self.get("int", C.BOOT_ID))
         self.flush()

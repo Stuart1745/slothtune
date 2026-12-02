@@ -1217,7 +1217,13 @@ public final class SlothTune {
       trackChassis(now);
       guard.update(now);
       readPdhPower();
-      String batteryId = battery.update(now, nt.getConnections().length, io.busVolts(), !signals.enabled());
+      edu.wpi.first.networktables.ConnectionInfo[] conns = nt.getConnections();
+      String batteryId = battery.update(now, conns.length, io.busVolts(), !signals.enabled());
+      List<String> peerIds = new ArrayList<>(conns.length);
+      for (edu.wpi.first.networktables.ConnectionInfo c : conns) {
+        peerIds.add(c.remote_id + "@" + c.remote_ip + ":" + c.remote_port);
+      }
+      gains.peers(peerIds, now);  // decision 178: values re-sent on connecting aren't edits
       if (dashboard != null) {
         dashboard.battery(batteryId);
       }
