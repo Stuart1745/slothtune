@@ -53,6 +53,8 @@ class PsScriptsTest(unittest.TestCase):
         shells = [s for s in (shutil.which("powershell"), shutil.which("pwsh")) if s]
         if not shells:
             self.skipTest("no PowerShell on this machine")
+        if not shutil.which("py"):
+            self.skipTest("no Windows py launcher (robot_day.ps1 runs Sloth Tune through it)")
         import tempfile
         with tempfile.TemporaryDirectory() as d:
             noisy = os.path.join(d, "noisy.py")
