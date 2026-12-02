@@ -1426,11 +1426,17 @@ public final class SlothTune {
           + (env == TestEnvironment.UNSET ? " Say where the robot is first." : ""));
       return;
     }
-    double cap = Math.max(0.1, Math.min(config.maxSpeedCapMps, speedCap.get()));
+    // Review 12-02: a NaN passes through Math.max/min, and a NaN cap or space turns the overspeed and space
+    // checks off (every comparison with NaN is false). Not a number: the default cap, and no space.
+    double rawCap = speedCap.get();
+    double cap = Math.max(0.1, Math.min(config.maxSpeedCapMps,
+        Double.isFinite(rawCap) ? rawCap : config.defaultSpeedCapMps));
     TestArgs args = TestArgs.of(cmdArgKeys.get(), cmdArgValues.get());
     Sampler sampler = Sampler.create(16);
-    double fwd = Math.max(0, spaceForward.get());
-    double side = Math.max(0, spaceSide.get());
+    double rawFwd = spaceForward.get();
+    double rawSide = spaceSide.get();
+    double fwd = Double.isFinite(rawFwd) ? Math.max(0, rawFwd) : 0;
+    double side = Double.isFinite(rawSide) ? Math.max(0, rawSide) : 0;
     if (env == TestEnvironment.SIM) {
       fwd = Math.max(fwd, SIM_SPACE_M);
       side = Math.max(side, SIM_SPACE_M);
@@ -1860,7 +1866,13 @@ public final class SlothTune {
       ctx.note("Stopped early: " + reason);
     }
     if (started) {
-      publishResult(outcome);
+      try {
+        publishResult(outcome);
+      } catch (RuntimeException e) {
+        // Review 12-02: a throw here once left the test half-finished, and periodic()'s catch then called
+        // finish() again, which threw out of robotPeriodic and ended the robot program.
+        DriverStation.reportError("[slothtune] could not publish the result: " + e, e.getStackTrace());
+      }
     }
     state = outcome;
     message = reason;

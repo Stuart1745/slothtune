@@ -56,6 +56,10 @@ function Line([string]$level, [string]$text) {
 function Slothtune([string[]]$cmd, [string]$errLog) {
     # One JSON object on stdout; anything else (Gradle) goes to $errLog or is dropped.
     $all = @($cmd) + @('--json', '--project', $Robot)
+    # Review 12-02: Windows PowerShell 5.1 (the docs' 'powershell ...') turns the first line a native
+    # program writes to stderr into an error, and 'Stop' then kills the script mid-deploy (Gradle writes
+    # there under --json). 'Continue' here, in this function only, keeps that output in $errLog.
+    $ErrorActionPreference = 'Continue'
     if ($errLog) { $raw = & py -3.12 $tool @all 2> $errLog } else { $raw = & py -3.12 $tool @all 2> $null }
     $text = ($raw | Out-String).Trim()
     if (-not $text) { return $null }
@@ -148,12 +152,20 @@ if ($Deploy -or $Wait) {
         $level = if ($volts -lt 12.0) { 'warn' } else { 'ok' }
         Line $level ("Robot: {0} at {1}, {2}, battery {3:N1} V{4}" -f $st.robot.name, $st.robot.address, $st.live.mode, $volts,
             $(if ($volts -lt 12.0) { ' (charge it: 12.5 V or more for tuning)' } else { '' }))
+        # Review 12-02: the USB and robot.local addresses reach whichever robot is plugged in, so name it.
+        if ($st.readonly) {
+            Line fail "Robot: its code has no Sloth Tune library (read-only): deploy with -Deploy"
+        } elseif ($st.robot.name -and $st.robot.name -ne $Robot) {
+            Line fail "Robot: this is '$($st.robot.name)', not '$Robot': plug into $Robot, or run with -Robot `"$($st.robot.name)`""
+        }
         $flags = @($st.flags)
         if ($flags) { Line warn "Robot flags: $((@($flags | Select-Object -First 3 | ForEach-Object { $_.text })) -join '; ')" }
         $mot = Slothtune @('motors')
         if ($mot -and $mot.motors) {
             if ($mot.motors.guard_on) { Line ok 'Motor guard: on' }
             else { Line fail 'Motor guard: OFF in slothtune.json (no heat, stall or failure protection)' }
+        } else {
+            Line warn 'Motor guard: no answer from the robot; check Robot Health in Sloth Tune'
         }
     }
 }

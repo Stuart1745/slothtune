@@ -315,6 +315,22 @@ while True:
         self.assertGreaterEqual(gone, 0.25, "not before its 300 ms")
         self.assertLess(gone, 0.8, "300 ms, then a 50 ms beat and the network")
 
+    def test_a_test_run_keeps_the_browser_gate(self):
+        # Review 12-02: run_test() restarts the heartbeat with no gate. That once wiped the GUI's gate, so
+        # after the first test a held Hold to run never expired and a closed tab kept the heartbeat going.
+        self.robot(1001)
+        self.assertTrue(self.s.connect("host", "127.0.0.1"))
+        self.s.link.start_heartbeat()            # what run_test() does first
+        with mock.patch.object(server, "S", self.s):
+            server.api_deadman({"held": True})
+            self.assertTrue(self.until(lambda: self.now(1001)[1], 0.5), "held")
+            self.polling = False                  # the tab closes mid-hold
+            self.assertTrue(self.until(lambda: not self.now(1001)[1], 2.0), "let go once the page is gone")
+        time.sleep(0.6)                           # past the page's half second of grace
+        beats = self.s.link._hb_value
+        time.sleep(0.4)
+        self.assertEqual(self.s.link._hb_value, beats, "and no heartbeat while the page is gone")
+
 
 class SurveyDropTest(unittest.TestCase):
     """The field survey's recording pauses when the robot drops out, and says so."""

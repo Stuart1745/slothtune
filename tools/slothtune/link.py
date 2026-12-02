@@ -161,6 +161,7 @@ class RobotLink:
         self._hb_value = 0.0
         self._hb_stop = threading.Event()
         self._hb_thread = None
+        self._gate = None  # the heartbeat's "still watching?" check; see start_heartbeat
         self._deadman = False
         self._gui_deadman = False
         self._lock = threading.Lock()
@@ -259,7 +260,11 @@ class RobotLink:
         within the last half second", so closing the browser tab stops a running test even though
         this process keeps running.
         """
-        self._gate = gate
+        # Review 12-02: only a caller that brings a gate replaces it. run_test() calls this with none, and
+        # wiping the GUI's "browser still here" gate there kept the heartbeat (and a held deadman) alive
+        # after the tab closed.
+        if gate is not None:
+            self._gate = gate
         if self._hb_thread and self._hb_thread.is_alive():
             return
         self._hb_started = time.time()

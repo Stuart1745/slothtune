@@ -154,8 +154,12 @@ public final class Sampler {
   public synchronized Map<String, double[]> snapshot() {
     Map<String, double[]> out = new LinkedHashMap<>();
     for (int c = 0; c < channels.size(); c++) {
-      double[] col = new double[count];
-      System.arraycopy(data[c], 0, col, 0, count);
+      // Review 12-02: before start() there is no data; a test that failed to start publishes empty columns.
+      int rows = c < data.length ? Math.min(count, data[c].length) : 0;
+      double[] col = new double[rows];
+      if (rows > 0) {
+        System.arraycopy(data[c], 0, col, 0, rows);
+      }
       out.put(channels.get(c).name, col);
     }
     return out;

@@ -112,6 +112,15 @@ class ConfigAndSamplerTest {
   }
 
   @Test
+  void aSamplerNeverStartedGivesEmptyColumns() {
+    // Review 12-02: a test that failed to start published from here, and that threw out of robotPeriodic.
+    Sampler s = Sampler.create(16).channel("x", () -> 1);
+    var data = s.snapshot();
+    assertEquals(0, data.get("x").length);
+    assertEquals(0, data.get("t").length);
+  }
+
+  @Test
   void samplerStopsAtCapacityAndSaysSo() {
     Sampler s = Sampler.create(16).channel("x", () -> 1);
     s.start(() -> 0);

@@ -1,6 +1,7 @@
 package frc.lib.slothtune;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -396,6 +397,35 @@ class SlothTuneHarnessTest {
     loop(2);
     assertFalse(ackAccepted());
     assertTrue(ackMessage().contains("Say where the robot is"), ackMessage());
+  }
+
+  @Test
+  void aTestThatCannotStartStopsWithoutEndingTheRobotProgram() {
+    // Review 12-02: a throw in a test's start once threw out of robotPeriodic, ending the robot program.
+    tune.system("Broken", TunableSystem.Kind.FLYWHEEL).units("RPM")
+        .velocity(() -> { throw new IllegalStateException("no encoder"); })
+        .goal(v -> { }).stop(() -> { });
+    onBlocks();
+    loop(2);
+    send("system_step", "ALL", "system", "0", "vmax", "100", "amax", "1000", "a", "50", "b", "80");
+    assertDoesNotThrow(() -> loop(5));
+    assertEquals(SlothTune.State.ABORTED, tune.state(), tune.message());
+    assertTrue(tune.message().contains("could not start"), tune.message());
+    assertDoesNotThrow(() -> loop(5));
+  }
+
+  @Test
+  void aFloorSpaceThatIsNotANumberIsNoSpace() {
+    // Review 12-02: NaN slipped through Math.max and every space check (NaN < 1.5 is false).
+    envMode.set("FIELD");
+    spaceFwd.set(Double.NaN);
+    spaceSide.set(Double.NaN);
+    ds.deadman = true;
+    loop(2);
+    send("straight", "ALL");
+    loop(2);
+    assertFalse(ackAccepted(), ackMessage());
+    assertTrue(ackMessage().contains("60 in"), ackMessage());
   }
 
   @Test

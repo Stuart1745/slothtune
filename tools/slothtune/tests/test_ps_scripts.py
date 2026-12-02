@@ -47,6 +47,35 @@ class PsScriptsTest(unittest.TestCase):
         for p in ("$Robot", "$NoApp", "$SkipPreflight"):
             self.assertIn(p, params)
 
+    def test_robot_day_survives_stderr_in_every_powershell(self):
+        # Review 12-02: under Windows PowerShell 5.1 with 'Stop', the first stderr line of a native program
+        # (Gradle, under --json) was a terminating error, and robot_day -Deploy died mid-deploy.
+        shells = [s for s in (shutil.which("powershell"), shutil.which("pwsh")) if s]
+        if not shells:
+            self.skipTest("no PowerShell on this machine")
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            noisy = os.path.join(d, "noisy.py")
+            with open(noisy, "w", encoding="ascii") as fh:
+                fh.write("import sys" + chr(10) + "sys.stderr.write('gradle output' + chr(10))" + chr(10)
+                         + "print('{\"ok\": true}')" + chr(10))
+            cmd = ("$ErrorActionPreference = 'Stop'; $Robot = 'X'; $tool = $env:ST_NOISY; "
+                   "$ast = [System.Management.Automation.Language.Parser]::ParseFile($env:ST_DAY, [ref]$null, [ref]$null); "
+                   "$f = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] "
+                   "-and $n.Name -eq 'Slothtune' }, $true); . ([scriptblock]::Create($f.Extent.Text)); "
+                   "$r = Slothtune @('status') $env:ST_LOG; 'ok=' + $r.ok")
+            for sh in shells:
+                log = os.path.join(d, "err.log")
+                env = dict(os.environ, ST_NOISY=noisy, ST_DAY=os.path.join(TOOLS, "robot_day.ps1"), ST_LOG=log)
+                r = subprocess.run([sh, "-NoProfile", "-NonInteractive", "-Command", cmd], capture_output=True,
+                                   text=True, timeout=120, env=env)
+                self.assertIn("ok=True", r.stdout, f"{os.path.basename(sh)}: {r.stdout} {r.stderr}")
+                with open(log, "rb") as fh:
+                    raw = fh.read()   # 5.1 writes a redirect as UTF-16, 7 as UTF-8
+                text = raw.decode("utf-16") if raw[:2] in (bytes((255, 254)), bytes((254, 255))) else raw.decode(
+                    "utf-8", "replace")
+                self.assertIn("gradle output", text, os.path.basename(sh))
+
     def test_robot_day_never_moves_the_robot(self):
         day = read("robot_day.ps1")
         for cmd in ("'run'", "'override'", "'enable'", "'sim', 'on'", "fakeds"):
