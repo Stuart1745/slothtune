@@ -48,6 +48,11 @@ final class SteerStepProcedure implements Procedure {
   }
 
   @Override
+  public boolean onlySteers() {
+    return true;
+  }
+
+  @Override
   public boolean movesChassis(TestContext ctx) {
     return false;
   }

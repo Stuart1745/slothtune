@@ -28,6 +28,14 @@ public interface Procedure {
     return false;
   }
 
+  /**
+   * Whether it turns only the steering motors (decision 180). On blocks the chassis-moving check
+   * leaves such a test out: steering moves no robot, and pods swung together shake a cart.
+   */
+  default boolean onlySteers() {
+    return false;
+  }
+
   /** Whether the chassis is expected to travel. Decides the geofence. */
   boolean movesChassis(TestContext ctx);
 

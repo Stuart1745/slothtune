@@ -158,6 +158,29 @@ class SafetySupervisorTest {
   }
 
   @Test
+  void aSteeringOnlyTestIsNotStoppedByTheFrameTwisting() {
+    // Decision 180 (Black team 12-03): four pods swung together on a cart twisted the frame, and the
+    // run stopped as "NOT on blocks" although it was. Steering can't move a robot anywhere.
+    TestProfile steerOnly = new TestProfile(true, false, 1.0, 0.0, false, true);
+    Inputs in = ok(TestEnvironment.BLOCKS);
+    in.yawRateDps = 45;
+    in.horizontalAccelSmoothedMps2 = 4.0;
+    for (int k = 0; k <= 20; k++) {
+      in.nowS = 10.0 + k * 0.02;
+      assertTrue(sup.check(in, steerOnly, true).isOk(), "sample " + k);
+    }
+    // A test that drives the wheels is still stopped, and says what it saw.
+    sup.reset();
+    in.horizontalAccelSmoothedMps2 = 0.1;
+    in.nowS = 20.0;
+    sup.check(in, driving, true);
+    in.nowS = 20.2;
+    Verdict v = sup.check(in, driving, true);
+    assertEquals(Action.ABORT, v.action());
+    assertTrue(v.reason().contains("turn at 45 deg/s"), v.reason());
+  }
+
+  @Test
   void blocksInterlockResetsWhenTheConditionClears() {
     Inputs in = ok(TestEnvironment.BLOCKS);
     in.yawRateDps = 45;

@@ -128,6 +128,7 @@ const Tune = (() => {
             <button class="btn" id="apply" data-tip="tune.apply" data-test-lock data-key-apply aria-keyshortcuts="Control+Shift+Enter">Apply live</button>
             <button class="btn" id="revert" data-tip="tune.revert" data-test-lock>Revert</button>
             <button class="btn" id="save" data-tip="tune.save">Save…</button>
+            <label class="row small" id="autosend-wrap" data-tip="tune.autosend"><input type="checkbox" id="autosend"> Send as I type</label>
           </div>
           <div id="needs"></div>
           <div class="row"><button class="btn primary" id="run" aria-describedby="needs" data-tip="tune.run" data-test-lock data-key-run aria-keyshortcuts="Control+Enter">Run</button>
@@ -289,6 +290,7 @@ const Tune = (() => {
         if (inp.value === "") delete edits[k]; else edits[k] = +inp.value;
         inp.classList.toggle("changed", k in edits);
         perFps(inp, edits[k]);
+        autoSendSoon();
       });
     }
     $$("#gains input", root).forEach(inp => {
@@ -372,6 +374,34 @@ const Tune = (() => {
     edits = {};
     paintGains();
     return r.ok;
+  }
+
+  // Send as I type (Stuart 12-03, decision 180): a typed gain goes to the robot once typing pauses, so
+  // nobody reaches for Enter (on the Driver Station laptop, Enter disables the robot from any window).
+  // Never while a test runs (its gains stay as it started them: the boxes stay orange, and Run or
+  // Apply live sends them), never a half-typed number, never to the practice pod (Use these is instant).
+  const AUTO_MS = 750;
+  let autoTimer = null, autoSend = true;
+  try { autoSend = localStorage.getItem("slothtune.autosend") !== "0"; } catch (e) { /* storage blocked */ }
+  function autoSendSoon() {
+    clearTimeout(autoTimer);
+    autoTimer = autoSend && target !== "practice" ? setTimeout(sendTyped, AUTO_MS) : null;
+  }
+  async function sendTyped() {
+    autoTimer = null;
+    if (!autoSend || target === "practice" || !App.connected() || App.readonly() || App.busy) return;
+    // "0." or "-" mid-number: the box reads as bad input (or not a number); the next keystroke tries again.
+    if ($$("#gains input", root).some(inp => inp.validity.badInput || (inp.value !== "" && !isFinite(+inp.value)))) return;
+    const vals = { ...edits };
+    if (!Object.keys(vals).length) return;
+    const r = await App.api("/api/gains", { values: vals, reason: "Tune drive train: sent as typed" });  // needs-library: none - returns above on a read-only link
+    if (r.gains) App.state.gains = r.gains;
+    if (r.ok) {
+      // Only what was sent: a box typed in while it was on its way stays orange and goes next.
+      for (const [k, v] of Object.entries(vals)) if (edits[k] === v) delete edits[k];
+      App.toast(r.status || "Sent.", 2500);
+    } else if (r.code !== "READ_ONLY") App.refuse(null, r.error || r.status || "The robot refused the change.");
+    paintGains();
   }
 
   // ---------------------------------------------------------------- run
@@ -1010,6 +1040,7 @@ const Tune = (() => {
     if (runB.textContent !== runText) runB.textContent = runText;
     if (runB.className !== runClass) runB.className = runClass;
     $("#apply", root).textContent = target === "practice" ? "Use these" : "Apply live";
+    setHidden($("#autosend-wrap", root), target === "practice");
     // On the practice pod nothing reaches the robot: these work on a read-only link too.
     App.needsLibrary($("#run", root), target !== "practice");
     App.needsLibrary($("#apply", root), target !== "practice");
@@ -1049,7 +1080,13 @@ const Tune = (() => {
     App.toast(r.ok ? `Wrote ${r.path}. Open it in AdvantageScope${r.sysid ? " or SysId" : ""}.` : (r.error || "Export failed."), 8000);
   };
   $("#apply", root).onclick = () => applyEdits();  // needs-library: #apply
-  $("#revert", root).onclick = () => { edits = {}; paintGains(); };
+  $("#revert", root).onclick = () => { clearTimeout(autoTimer); autoTimer = null; edits = {}; paintGains(); };
+  $("#autosend", root).checked = autoSend;
+  $("#autosend", root).onchange = e => {
+    autoSend = e.target.checked;
+    try { localStorage.setItem("slothtune.autosend", autoSend ? "1" : "0"); } catch (err) { /* storage blocked */ }
+    if (autoSend) autoSendSoon(); else { clearTimeout(autoTimer); autoTimer = null; }
+  };
   $("#save", root).onclick = saveGains;
   $("#cmp", root).onchange = redraw;
   $("#xmod", root).onchange = e => { xmod = +e.target.value; whatIf = { values: {}, pred: null, seq: whatIf.seq }; paintStory(); paintWhatIf(); redraw(); };

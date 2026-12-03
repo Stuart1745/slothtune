@@ -1470,7 +1470,7 @@ public final class SlothTune {
     // overspeed stop sits above that rather than at the speed cap it never asked for.
     SafetySupervisor.TestProfile prof = new SafetySupervisor.TestProfile(
         p.spinsWheels(), p.movesChassis(c), Math.max(cap, p.expectedTopSpeedMps(c)),
-        p.spaceBudgetM(c), p.pushesWall());
+        p.spaceBudgetM(c), p.pushesWall(), p.onlySteers());
     why = supervisor.refuseStart(gatherInputs(now), prof, p.needsEnabled());
     if (why != null) {
       ack(seq, false, why);

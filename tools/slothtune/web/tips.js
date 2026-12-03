@@ -634,6 +634,7 @@ const TIPS = {
   "tune.gain.sync": ["Whether the motor encoder is reset to the absolute encoder whenever the robot sits still (auto-sync).", "Off (0) is YAGSL's default and ours: the encoder is copied once, at boot. 1 turns it on, fixing slow drift between the two.", "encoder_sync"],
   "tune.gain.syncdb": ["How far apart the two encoders may be before a reset.", "Too small resets on noise; too big lets the wheel drift.", "encoder_sync"],
   "tune.apply": ["Sends the typed (orange) numbers to the robot right now, or to the practice pod. Ctrl+Shift+Enter presses it.", "It's temporary: a restart reloads the files.", "redeploy"],
+  "tune.autosend": ["On: a number you type goes to the robot a moment after you stop typing, as Apply live would. No Enter needed.", "On the Driver Station laptop Enter disables the robot. Not while a test runs: those numbers stay orange until Run or Apply live sends them. Like Apply live, a restart reloads the files.", "redeploy"],
   "tune.revert": ["Throws away the numbers you typed.", "The boxes go back to what is running now.", null],
   "tune.save": ["Shows the exact file change, then writes the gains the robot is running into the code.", "Files count once you redeploy and commit.", "redeploy"],
   "tune.history": ["Your past runs of this test, newest first; pick a time to open one.", "Compare runs to see whether your last change helped.", null],

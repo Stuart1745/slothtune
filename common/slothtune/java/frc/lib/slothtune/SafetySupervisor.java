@@ -163,10 +163,15 @@ public final class SafetySupervisor {
   /** What the running test is allowed to do, so the rules that apply can be chosen. */
   public record TestProfile(
       boolean spinsWheels, boolean movesChassis, double speedCapMps, double spaceBudgetM,
-      boolean pushesWall) {
+      boolean pushesWall, boolean onlySteers) {
     public TestProfile(boolean spinsWheels, boolean movesChassis, double speedCapMps,
         double spaceBudgetM) {
-      this(spinsWheels, movesChassis, speedCapMps, spaceBudgetM, false);
+      this(spinsWheels, movesChassis, speedCapMps, spaceBudgetM, false, false);
+    }
+
+    public TestProfile(boolean spinsWheels, boolean movesChassis, double speedCapMps,
+        double spaceBudgetM, boolean pushesWall) {
+      this(spinsWheels, movesChassis, speedCapMps, spaceBudgetM, pushesWall, false);
     }
   }
 
@@ -281,14 +286,19 @@ public final class SafetySupervisor {
     }
 
     if (in.env == TestEnvironment.BLOCKS) {
-      boolean chassisMoving =
-          Math.abs(in.yawRateDps) > limits.blocksYawRateDps
-              || (!Double.isNaN(in.horizontalAccelSmoothedMps2)
-                  && in.horizontalAccelSmoothedMps2 > limits.blocksAccelMps2);
-      if (sustained(chassisMoving, in.nowS, SustainTimer.BLOCKS)) {
-        return Verdict.abort(
-            "The chassis is moving, so the robot is NOT on blocks. Put it on blocks, or set"
-                + " On the floor.");
+      // Decision 180: a steering-only test is left out. Steering cannot carry the robot anywhere
+      // even on the floor, and four pods swung together twist a frame on a cart hard enough to
+      // trip this (Black team, 12-03, all four pods on blocks).
+      boolean turning = Math.abs(in.yawRateDps) > limits.blocksYawRateDps;
+      boolean shaking = !Double.isNaN(in.horizontalAccelSmoothedMps2)
+          && in.horizontalAccelSmoothedMps2 > limits.blocksAccelMps2;
+      if (sustained(!test.onlySteers() && (turning || shaking), in.nowS, SustainTimer.BLOCKS)) {
+        // The reading that tripped it, so a false alarm can be told from a real one.
+        String seen = turning
+            ? String.format("the gyro saw it turn at %.0f deg/s", Math.abs(in.yawRateDps))
+            : String.format("it shook at %.1f ft/s^2", Units.metersToFeet(in.horizontalAccelSmoothedMps2));
+        return Verdict.abort("NOT on blocks: the chassis is moving (" + seen + ")."
+            + " Put it on blocks, or set On the floor.");
       }
       int m = carryingWheel(in);
       if (m >= 0) {
