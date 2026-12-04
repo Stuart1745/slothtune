@@ -143,6 +143,7 @@ const Tune = (() => {
             <div class="row">
               <label class="row" data-tip="tune.sync"><input type="checkbox" id="sync-on" data-needs-library> <span><b>Encoder auto-sync</b></span></label>
               <label class="row" data-tip="tune.syncdb"><span>past</span><input type="number" id="sync-db" class="sync-db" step="0.25" min="0.25" max="10" aria-label="Auto-sync deadband, degrees" data-needs-library><span>°</span></label>
+              <label class="row" data-tip="tune.encwarn"><span>· warn past</span><input type="number" id="enc-warn-deg" class="sync-db" step="0.1" min="0.2" max="10" aria-label="Warn when the steering encoders are apart past, degrees"><span>°</span></label>
             </div>
             <div id="sync-gap" class="muted"></div>
           </div>
@@ -329,10 +330,17 @@ const Tune = (() => {
   // were about 1 deg on 12-03, enough to read as small-step error.
   const encHist = {};
   const wrapDeg = wrap180;   // app.js's
+  // Decision 195 (Stuart 12-04): how far apart the two steering encoders may be, per robot, from its
+  // slothtune.json ("steerEncoderWarnDeg"); 1 deg if it doesn't say (advisor.ENCODER_WARN_DEG).
+  function encoderWarnDeg() {
+    const v = ((App.lint || {}).slothtune || {}).steerEncoderWarnDeg;
+    return Number.isFinite(v) && v > 0 ? v : 1.0;
+  }
   function paintEncWarn() {
     const el = $("#enc-warn", root), L = App.live && App.live.live, g = liveGains();
     const sync = (g["EncoderSync/Enabled"] || 0) >= 0.5;
-    const limit = Math.max(1.0, sync && Number.isFinite(g["EncoderSync/DeadbandDeg"]) ? g["EncoderSync/DeadbandDeg"] : 1.0);
+    const warnAt = encoderWarnDeg();   // decision 195: the robot's own line
+    const limit = Math.max(warnAt, sync && Number.isFinite(g["EncoderSync/DeadbandDeg"]) ? g["EncoderSync/DeadbandDeg"] : warnAt);
     const bad = [];
     if (target !== "practice" && App.connected() && App.env() !== "SIM" && L && Array.isArray(L.steer) && Array.isArray(L.steer_motor)) {
       const now = performance.now() / 1000;
@@ -379,8 +387,9 @@ const Tune = (() => {
     const show = loop === "steer" && target !== "practice" && App.connected();
     if (row.hidden === show) row.hidden = !show;
     if (!show) return;
-    const g = liveGains(), on = $("#sync-on", root), db = $("#sync-db", root);
+    const g = liveGains(), on = $("#sync-on", root), db = $("#sync-db", root), warn = $("#enc-warn-deg", root);
     if (document.activeElement !== on) on.checked = (g["EncoderSync/Enabled"] || 0) >= 0.5;
+    if (document.activeElement !== warn) { const tx = String(encoderWarnDeg()); if (warn.value !== tx) warn.value = tx; }
     if (document.activeElement !== db) {
       const v = g["EncoderSync/DeadbandDeg"], tx = Number.isFinite(v) ? String(+(+v).toPrecision(3)) : "";
       if (db.value !== tx) db.value = tx;
@@ -1014,7 +1023,7 @@ const Tune = (() => {
     if ((rep.flipped || []).length) flags.push(`Turned around 180°: ${rep.flipped.map(abbr).join(", ")}. YAGSL runs `
       + `${rep.flipped.length === 1 ? "that wheel" : "those wheels"} backward on purpose, so ${rep.flipped.length === 1 ? "its" : "their"} speed reads negative; judged with the flip.`);
     // Decision 194: pods whose two steering encoders were apart once settled, in this run.
-    const apart = Object.entries(rep.modules || {}).filter(([, v]) => (v.motor_vs_absolute_deg || 0) > 1.0)
+    const apart = Object.entries(rep.modules || {}).filter(([, v]) => (v.motor_vs_absolute_deg || 0) > (rep.encoder_warn_deg || 1.0))
       .map(([m, v]) => `${abbr(m)} ${(+v.motor_vs_absolute_deg).toFixed(1)}°`);
     if (doc.test === "steer_step" && apart.length) flags.push(`Steering encoders apart when settled: ${apart.join(", ")} (gear backlash or drift; auto-sync can correct it).`);
     if (rep.mixed && Object.keys(rep.mixed).length) flags.push(`The pods ran different gains (${Object.entries(rep.mixed)
@@ -1198,6 +1207,15 @@ const Tune = (() => {
   $("#revert", root).onclick = () => { clearTimeout(autoTimer); autoTimer = null; edits = {}; paintGains(); };
   $("#sync-on", root).onchange = sendSync;
   $("#sync-db", root).onchange = sendSync;
+  // Decision 195: the warning's line is the robot's, kept in its slothtune.json; changing it previews the
+  // file change like any other save. The laptop only: the robot doesn't use it.
+  $("#enc-warn-deg", root).onchange = async e => {
+    const v = +e.target.value;
+    if (!(Number.isFinite(v) && v >= 0.2 && v <= 10)) { App.toast("Between 0.2 and 10 degrees."); e.target.value = String(encoderWarnDeg()); return; }
+    await App.previewAndSave({ kind: "edit", file: "slothtune.json", path: ["steerEncoderWarnDeg"], value: v },
+      `Warn when steering encoders are ${v}° apart`);
+    e.target.blur();
+  };
   $("#autosend", root).checked = autoSend;
   $("#autosend", root).onchange = e => {
     autoSend = e.target.checked;

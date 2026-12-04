@@ -225,6 +225,11 @@ def steer_targets(ramp):
 
 
 SMALL_OS_DEG = 1.0   # decision 186: a small step's overshoot counts only past this many degrees
+# Decision 195 (Stuart 12-04): how far apart a settled pod's motor encoder and absolute encoder may be
+# before it is flagged, per robot (slothtune.json "steerEncoderWarnDeg"). 1 deg by default: the two
+# sensors' own resolution allows about 0.5 (a NEO 550's 42 counts through 46.42:1 is 0.185 deg at the
+# wheel, a Through Bore V1's 10 bits 0.35), and Black team's gearing backlash is about 1.
+ENCODER_WARN_DEG = 1.0
 
 
 def mixed_pods(gains, names, loop="Steer"):
@@ -276,8 +281,10 @@ def steer_rise_bound(tried, probe):
                for t in (tried or []))
 
 
-def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, tried=None):
-    """``tried``: earlier probes of this tune (each report's ``probe``), to bracket kP with."""
+def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, tried=None,
+                 encoder_warn_deg=ENCODER_WARN_DEG):
+    """``tried``: earlier probes of this tune (each report's ``probe``), to bracket kP with.
+    ``encoder_warn_deg``: the robot's line for its two steering encoders disagreeing (decision 195)."""
     ch = result["channels"]
     env = result.get("env", "")
     gains = gains or result.get("gains") or {}
@@ -580,7 +587,8 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
             "noise, from backlash with high kP, or from a loose encoder magnet.",
             gains_action(Steer__kD=kD * 0.5) if have_gains and kD > 0 else
             {"type": "troubleshoot", "symptom": "pod_jitter"}))
-    if worst["disagree"] > 1.0:   # decision 194: Black team's backlash was about 1 deg (was 1.5)
+    report["encoder_warn_deg"] = encoder_warn_deg
+    if worst["disagree"] > encoder_warn_deg:   # decisions 194-195: the robot's line, 1 deg by default (was 1.5)
         F.append(finding(
             "info", f"Motor encoder and absolute encoder differ by {worst['disagree']:.1f}°",
             "Steering is controlled by one sensor and measured by the other. A gap this size is "
@@ -1846,6 +1854,7 @@ def robot_context(project):
     mass, source = project.mass()
     moi, _ = project.moi()
     inv = ((project.data.get("slothtune.json") or {}).get("motors") or {}).get("drive")
+    warn = (project.data.get("slothtune.json") or {}).get("steerEncoderWarnDeg")   # decision 195
     try:
         vmax = project.create_swerve_max_speed()[0] or project.max_module_speed()
     except (OSError, ValueError, KeyError, TypeError):
@@ -1854,7 +1863,8 @@ def robot_context(project):
             "wheel_d_in": project.wheel_d_in(), "drive_kind": project.drive_kind(), "drive_inventory": inv,
             "max_speed": vmax, "inverted_imu": bool((project.data.get("swervedrive.json") or {}).get("invertedIMU", False)),
             "design": _design(project),
-            "systems": (project.data.get("slothtune.json") or {}).get("systems") or {}}
+            "systems": (project.data.get("slothtune.json") or {}).get("systems") or {},
+            "encoder_warn_deg": float(warn) if isinstance(warn, (int, float)) and warn > 0 else ENCODER_WARN_DEG}
 
 
 def _design(project):
@@ -2146,7 +2156,7 @@ def _analyze_test(result, gains=None, **kw):
     if len((result.get("channels") or {}).get("t", [])) < 5:
         return no_data_report(result)
     if test == "steer_step":
-        return steer_report(result, gains, **{k: v for k, v in kw.items() if k in ("current_limit", "tried")})
+        return steer_report(result, gains, **{k: v for k, v in kw.items() if k in ("current_limit", "tried", "encoder_warn_deg")})
     if test == "drive_step":
         return drive_report(result, gains, **{k: v for k, v in kw.items()
                                               if k in ("current_limit", "drive_kind", "wheel_d_in")})

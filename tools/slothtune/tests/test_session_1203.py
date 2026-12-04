@@ -138,6 +138,28 @@ class JitterTest(unittest.TestCase):
         self.assertAlmostEqual(s["all"]["steady_state_noise"], 0.05)
 
 
+class EncoderWarnTest(unittest.TestCase):
+    """195 (Stuart 12-04): how far apart the two steering encoders may be is the robot's setting."""
+
+    def test_the_robots_line_decides(self):
+        doc = run(offset=0.8)   # settled 0.8 deg apart
+        self.assertFalse(any("differ by" in f["title"] for f in advisor.steer_report(doc, G)["findings"]))
+        tight = advisor.steer_report(doc, G, encoder_warn_deg=0.5)
+        self.assertTrue(any(f["title"].startswith("Motor encoder and absolute encoder differ by 0.8") for f in tight["findings"]))
+        self.assertEqual(tight["encoder_warn_deg"], 0.5)
+
+    def test_it_comes_from_slothtune_json(self):
+        class P:
+            data = {"slothtune.json": {"steerEncoderWarnDeg": 0.6}, "swervedrive.json": {}}
+            mass = moi = lambda self: (None, "")
+            drive_gear = wheel_d_in = drive_kind = max_module_speed = create_swerve_max_speed = lambda self: None
+        from unittest import mock
+        with mock.patch.object(advisor, "_design", lambda p: None):
+            self.assertEqual(advisor.robot_context(P())["encoder_warn_deg"], 0.6)
+            P.data = {"slothtune.json": {}, "swervedrive.json": {}}
+            self.assertEqual(advisor.robot_context(P())["encoder_warn_deg"], advisor.ENCODER_WARN_DEG)
+
+
 class IntegralOvershootTest(unittest.TestCase):
     """186: overshoot only on the 10 deg steps, with kI on, is kI's, not kP's."""
 

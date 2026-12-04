@@ -18,5 +18,6 @@
     "carryAmps": 30.0
   },
   "advantageScopeTuning": true,
+  "steerEncoderWarnDeg": 1.0,
   "podGains": {"frontleft": {"steer": {"p": 0.006693, "i": 9.6e-05, "d": 0.078, "iz": 3}}, "frontright": {"steer": {"p": 0.006693, "i": 9.6e-05, "d": 0.078, "iz": 3}}, "backleft": {"steer": {"p": 0.006693, "i": 9.6e-05, "d": 0.078, "iz": 3}}, "backright": {"steer": {"p": 0.006693, "i": 9.6e-05, "d": 0.078, "iz": 3}}}
 }
