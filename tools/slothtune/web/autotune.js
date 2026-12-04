@@ -30,6 +30,15 @@ const AutoTuneUI = (() => {
     const blocker = !robot ? "" : !App.connected() ? "Connect to the robot first."
       : !where ? "Say where the robot is first: on blocks or on the floor." : "";
     const floorOnly = o.loop === "drive" && env === "BLOCKS";
+    // Decision 184: pods running gains of their own, said before it starts. A Whole drive train tune puts
+    // every pod on the shared gains first (autotune.SharedTune); an Each pod tune keeps each pod's own.
+    const L = o.loop === "steer" ? "Steer" : "Drive", g = App.gains() || {}, PID = ["kP", "kI", "kD", "IZone"];
+    const own = robot ? App.modules().map(m => [m, PID.filter(k => Number.isFinite(g[`Pod/${m}/${L}/${k}`]) && Number.isFinite(g[`${L}/${k}`])
+      && Math.abs(g[`Pod/${m}/${L}/${k}`] - g[`${L}/${k}`]) > 1e-12).map(k => `${k} ${+(+g[`Pod/${m}/${L}/${k}`]).toPrecision(4)}`)])
+      .filter(([, d]) => d.length) : [];
+    const ownNote = !own.length ? "" : `<div class="callout">${o.shared
+      ? `<b>These pods run gains of their own:</b> ${own.map(([m, d]) => `${esc(abbr(m))} (${esc(d.join(", "))})`).join("; ")}. The tune first puts every pod on the shared gains (${PID.filter(k => Number.isFinite(g[`${L}/${k}`])).map(k => `${k} ${+(+g[`${L}/${k}`]).toPrecision(4)}`).join(", ")}), so every round is one set of gains.`
+      : `<b>Pods run different gains:</b> ${own.map(([m, d]) => `${esc(abbr(m))} (${esc(d.join(", "))})`).join("; ")}. Each pod is tuned from its own.`}</div>`;
     const checks = !robot ? [] : [
       ["place", env === "BLOCKS"
         ? "<b>All four wheels off the ground</b>, free to spin, nothing touching them or the steering."
@@ -43,6 +52,7 @@ const AutoTuneUI = (() => {
         <button class="btn small" id="at-where" data-tip="header.env">${where ? "Change where it is" : "Say where it is"}</button></p>` : `<p class="small">On the four practice pods: nothing moves, so this shows how the tuner works.</p>`}
       ${blocker ? `<div class="callout warn">${esc(blocker)}</div>` : ""}
       ${floorOnly ? `<div class="callout warn">On blocks the drive tune can tune the speed loop but can't measure the feedforward: the wheels carry no weight. It stops at that step and says so. Tune drive speed on the floor for the whole job.</div>` : ""}
+      ${ownNote}
       ${robot ? `<h3>Before you start: tick each one</h3>
       <ul class="checklist">${checks.map(([k, t]) => `<li><label class="row"><input type="checkbox" data-at-check="${k}"> <span>${t}</span></label></li>`).join("")}</ul>` : ""}
       <!-- Decision 183: folded, so the checks, the choices and Start fit the laptop without a scroll. -->

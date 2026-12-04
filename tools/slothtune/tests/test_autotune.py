@@ -102,8 +102,26 @@ class WholeDriveTrainTest(unittest.TestCase):
         t = A.SharedTune(r, "steer", check_every=0, max_rounds=A.MAX_ROUNDS)
         self.assertEqual(t.own_pods(r.gains()), ["frontleft"])
         t.start()
-        A.wait(t, 300)
+        res = A.wait(t, 300)
         self.assertEqual(t.own_pods(r.gains()), [])
+        # Decision 184: before round 1, not by the first round's advice, and said.
+        self.assertTrue(res["notes"][0].startswith("Before round 1: frontleft ran steer gains of its own"), res["notes"])
+        self.assertNotIn("mixed", res["pods"][0]["rounds"][0])
+
+    def test_a_mixed_round_is_never_the_best(self):
+        from unittest import mock
+
+        def analyze(doc, g, **_):
+            return {"cost": 0.1, "score": 99, "mixed": {"frontright": "kP 0.004"},
+                    "next": {"title": "The pods ran different steering gains", "action": {"type": "gains", "values": {"Steer/kP": 0.01}}}}
+        r = A.PracticeRunner(dict(STEER), surface="blocks")
+        with mock.patch.object(A.advisor, "analyze", analyze):
+            t = A.AutoTune(r, "steer", check_every=0, max_rounds=3)
+            t.start()
+            res = A.wait(t, 120)
+        for p in res["pods"]:
+            self.assertTrue(all(x.get("mixed") for x in p["rounds"]))
+            self.assertIsNone(p["best"], "a mixed round measures nothing")
 
 
 class RepeatAndAverageTest(unittest.TestCase):

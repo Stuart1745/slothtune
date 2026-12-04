@@ -49,7 +49,7 @@
       },
       "inverted": false,
       "idleMode": null,
-      "currentLimit": 20,
+      "currentLimit": 10,
       "pdh": {
         "port": null,
         "breaker": null
@@ -89,7 +89,7 @@
       },
       "inverted": false,
       "idleMode": null,
-      "currentLimit": 20,
+      "currentLimit": 10,
       "pdh": {
         "port": null,
         "breaker": null
@@ -129,7 +129,7 @@
       },
       "inverted": false,
       "idleMode": null,
-      "currentLimit": 20,
+      "currentLimit": 10,
       "pdh": {
         "port": null,
         "breaker": null
@@ -169,7 +169,7 @@
       },
       "inverted": false,
       "idleMode": null,
-      "currentLimit": 20,
+      "currentLimit": 10,
       "pdh": {
         "port": null,
         "breaker": null

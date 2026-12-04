@@ -123,6 +123,8 @@ const Tune = (() => {
         <div class="panel">
           <div class="row spread"><h2 class="h-sub" data-tip="tune.gains">Gains</h2><span class="hint" id="gainsrc"></span></div>
           <div class="gains" id="gains" data-tip-side></div>
+          <!-- Decision 187: what this loop is tuned against: its motor's current limit, its ramp and the goals they set. -->
+          <p id="tunes-against" class="small muted" hidden></p>
           <div id="podcmp" class="small" hidden></div>
           <div class="row">
             <button class="btn" id="apply" data-tip="tune.apply" data-test-lock data-key-apply aria-keyshortcuts="Control+Shift+Enter">Apply live</button>
@@ -133,6 +135,15 @@ const Tune = (() => {
           <div id="needs"></div>
           <div class="row"><button class="btn primary" id="run" aria-describedby="needs" data-tip="tune.run" data-test-lock data-key-run aria-keyshortcuts="Control+Enter">Run</button>
             <button class="btn" id="auto" data-tip="tune.auto" data-test-lock hidden>Auto-tune…</button></div>
+          <!-- Decision 192: encoder auto-sync, a switch, with each pod's motor-vs-absolute gap live under it
+               (what it does is in its tip). Below Run: it is set once, Run is pressed every time. -->
+          <div id="syncrow" class="small sync-row" hidden>
+            <div class="row">
+              <label class="row" data-tip="tune.sync"><input type="checkbox" id="sync-on" data-needs-library> <span><b>Encoder auto-sync</b></span></label>
+              <label class="row" data-tip="tune.syncdb"><span>past</span><input type="number" id="sync-db" class="sync-db" step="0.25" min="0.25" max="10" aria-label="Auto-sync deadband, degrees" data-needs-library><span>°</span></label>
+            </div>
+            <div id="sync-gap" class="muted"></div>
+          </div>
         </div>
         <details class="panel" id="history-panel" open>
           <summary><h2 class="h-sub" data-tip="tune.history">Earlier runs</h2></summary>
@@ -305,6 +316,56 @@ const Tune = (() => {
       perFps(inp, inp === document.activeElement && inp.value !== "" ? +inp.value : v);
     });
     paintPodCmp();
+    paintAgainst();
+    paintSync();
+  }
+
+  // Decision 187 (Stuart 12-04: "make sure we can see that on the tuning page"): what this loop is tuned
+  // against, from the robot's files and what it runs now: the motor's current limit and the ramp, and
+  // for steering the goals the ramp sets (server: advisor.steer_targets).
+  function paintAgainst() {
+    const el = $("#tunes-against", root), st = App.state || {}, lim = st.limits || {}, g = liveGains();
+    let text = "";
+    if (target !== "practice" && loop === "steer" && Number.isFinite(lim.steer)) {
+      const goals = st.steer_goals || {}, ramp = g["Steer/RampS"];
+      text = `Limit ${num(lim.steer)} A · ramp ${Number.isFinite(ramp) ? num(ramp) + " s" : "–"}`
+        + (Number.isFinite(goals.large_rise_s) ? ` · goals: rise ${goalNum({ unit: "s" }, goals.large_rise_s)}, settle ${goalNum({ unit: "s" }, goals.settle_s)}` : "");
+    } else if (target !== "practice" && ["drive", "ff", "slip"].includes(loop) && Number.isFinite(lim.drive)) {
+      const ramp = g["Drive/RampS"];
+      text = `Limit ${num(lim.drive)} A · ramp ${Number.isFinite(ramp) ? num(ramp) + " s" : "–"}`;
+    }
+    if (el.textContent !== text) el.textContent = text;
+    el.hidden = !text;
+  }
+
+  // Decision 192 (Stuart 12-04): encoder auto-sync as a switch to turn on and check. YAGSL, when a
+  // wheel sits still, resets its steering motor's encoder (the NEO 550's hall sensor, on the motor side
+  // of the gearing) to the absolute encoder (on the shaft) if they differ by more than the deadband.
+  // Each pod's gap now is beside it, so its effect can be seen. A live gain like the rest: Save writes it.
+  function paintSync() {
+    const row = $("#syncrow", root);
+    const show = loop === "steer" && target !== "practice" && App.connected();
+    if (row.hidden === show) row.hidden = !show;
+    if (!show) return;
+    const g = liveGains(), on = $("#sync-on", root), db = $("#sync-db", root);
+    if (document.activeElement !== on) on.checked = (g["EncoderSync/Enabled"] || 0) >= 0.5;
+    if (document.activeElement !== db) {
+      const v = g["EncoderSync/DeadbandDeg"], tx = Number.isFinite(v) ? String(+(+v).toPrecision(3)) : "";
+      if (db.value !== tx) db.value = tx;
+    }
+    const L = App.live && App.live.live, mods = App.modules();
+    const gap = (a, b) => Number.isFinite(a) && Number.isFinite(b) ? Math.abs((((a - b) % 360) + 540) % 360 - 180) : NaN;
+    const text = L && Array.isArray(L.steer) && Array.isArray(L.steer_motor)
+      ? "Motor vs absolute: " + mods.map((m, i) => { const d = gap(L.steer[i], L.steer_motor[i]);
+        return `${abbr(m)} ${Number.isFinite(d) ? d.toFixed(1) + "°" : "–"}`; }).join(", ")
+      : "";
+    const out = $("#sync-gap", root);
+    if (out.textContent !== text) out.textContent = text;
+  }
+  function sendSync() {
+    const on = $("#sync-on", root).checked, db = +$("#sync-db", root).value;
+    return applyEdits({ "EncoderSync/Enabled": on ? 1 : 0, "EncoderSync/DeadbandDeg": Number.isFinite(db) && db >= 0.25 ? db : 1 },  // needs-library: #sync-on, #sync-db
+      `Tune drive train: encoder auto-sync ${on ? "on" : "off"}`);
   }
 
   /** The line under a per-m/s gain's box: the same gain per ft/s, for reading (decision 143). */
@@ -425,8 +486,8 @@ const Tune = (() => {
     if (loop === "slip" && env === "BLOCKS") return block("The Slip current test needs the robot on carpet with a bumper against a wall: set On the floor.");
     if (loop === "slip" && env === "FIELD") return say("Front bumper flat against a solid wall, every wheel pointing into it. Hold the deadman for the whole run: the tester's joystick right bumper, or Hold to run on screen.");
     // Decision 183: one short line, not a box. The test row at the top says it again, beside Hold to run.
-    if (env === "FIELD") return say("On the floor: hold Hold to run (top right) or the tester's right bumper all run.");
-    if (env === "BLOCKS") return say("On blocks: hold Hold to run (top right) or the tester's right bumper all run.");
+    if (env === "FIELD") return say("Keep Hold to run (top) or the right bumper held all run.");
+    if (env === "BLOCKS") return say("Keep Hold to run (top) or the right bumper held all run.");
     return say("");
   }
 
@@ -975,7 +1036,7 @@ const Tune = (() => {
     if (target === "practice") { App.toast("Practice gains are not the robot's. Try them on the robot, then save."); return; }
     if (loop === "slip") { App.toast("Use Try this on the recommended limit to write it to the files."); return; }
     const L = { steer: "Steer", drive: "Drive" }[loop];
-    let prefix = { steer: ["Steer"], drive: ["Drive"], ff: ["FF"], spin: ["Chassis", "EncoderSync"], straight: ["Chassis", "EncoderSync"] }[loop];
+    let prefix = { steer: ["Steer", "EncoderSync"], drive: ["Drive"], ff: ["FF"], spin: ["Chassis", "EncoderSync"], straight: ["Chassis", "EncoderSync"] }[loop];
     // Each pod: this pod's own (and the shared ramp and filters it shows). Whole: the shared gains, and
     // every pod's own, so a pod that now runs the shared gains no longer overrides them in the files.
     if (L && stage === "pod") prefix = [`Pod/${podName()}/${L}/`, `${L}/RampS`, ...(L === "Drive" ? ["Drive/Vel"] : [])];
@@ -1097,6 +1158,8 @@ const Tune = (() => {
   };
   $("#apply", root).onclick = () => applyEdits();  // needs-library: #apply
   $("#revert", root).onclick = () => { clearTimeout(autoTimer); autoTimer = null; edits = {}; paintGains(); };
+  $("#sync-on", root).onchange = sendSync;
+  $("#sync-db", root).onchange = sendSync;
   $("#autosend", root).checked = autoSend;
   $("#autosend", root).onchange = e => {
     autoSend = e.target.checked;

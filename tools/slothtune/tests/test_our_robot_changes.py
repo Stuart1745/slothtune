@@ -75,6 +75,11 @@ class BlackTeamTest(unittest.TestCase):
             mod = deploy("Black team", "swerve", "modules", f"{m}.json")
             self.assertEqual(mod["drive"]["type"], "sparkflex_neo", m)
             self.assertEqual(mod["angle"]["type"], "sparkmax_neo550", m)
+        # 187 (Stuart 12-04): its steering motors are held to 10 A, as its code does; the design said 20.
+        design = deploy("Black team", "design", "devices.json")
+        steer = [d for d in design["motors"] if d["name"].endswith(" steer")]
+        self.assertEqual([d["currentLimit"] for d in steer], [10] * 4)
+        self.assertEqual(deploy("Black team", "swerve", "modules", "physicalproperties.json")["currentLimit"]["angle"], 10)
 
     def test_180_its_on_blocks_lines_are_its_own(self):
         # Measured on the robot 12-03: free wheels gain 0.57 m/s per amp-second and hold speed on 5-16 A.

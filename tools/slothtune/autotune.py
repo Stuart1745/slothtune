@@ -299,6 +299,11 @@ class AutoTune(_Loop):
         p.rounds.append(entry)
         if self.log:
             self.log(p.name, entry)
+        # Decision 184: a round where the pods ran different gains is no measure of the gains recorded
+        # for it: it is never the best and no stall; its advice (every pod on the shared gains) is taken.
+        if any(r.get("mixed") for r in reps):
+            entry["mixed"] = True
+            cost = None
         improved = cost is not None and (p.best is None or cost < p.best["cost"])
         if improved:
             p.best, p.stalls = entry, 0
@@ -522,6 +527,20 @@ class SharedTune(AutoTune):
         return [m for m in self.runner.modules()
                 if any(gains.get(f"Pod/{m}/{L}/{k}") is not None and gains.get(f"{L}/{k}") is not None
                        and abs(gains[f"Pod/{m}/{L}/{k}"] - gains[f"{L}/{k}"]) > 1e-12 for k in PID)]
+
+    def run(self):
+        # Decision 184 (Stuart 12-04: "fix it in the auto-tune too"): pods on gains of their own would
+        # make the first round a mixed run that teaches nothing. Every pod goes on the shared gains
+        # first (the robot gives a shared PID write to every pod), and the notes say so.
+        gains = self.runner.gains()
+        own = self.own_pods(gains)
+        if own:
+            L = LOOP_KEY[self.loop]
+            shared = {f"{L}/{k}": gains[f"{L}/{k}"] for k in PID if isinstance(gains.get(f"{L}/{k}"), (int, float))}
+            self.runner.apply(shared, f"Auto-tune {self.loop}: every pod on the shared gains first")
+            self.notes.append(f"Before round 1: {', '.join(own)} ran {self.loop} gains of {'its' if len(own) == 1 else 'their'} own; "
+                              "every pod was put on the shared ones so each round is one set of gains.")
+        super().run()
 
     def _feedforward(self, pods, gains, already):
         """Every pod's feedforward from one drive_ff run: each module keeps its own measured kS/kV/kA

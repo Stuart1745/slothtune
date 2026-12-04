@@ -1081,6 +1081,10 @@ table.t td > select { padding-block: 1px; }
 #tab-tune .tune-bar #blurb { max-width: none; }
 /* Decision 188: under a run's title, what to know before reading its graph (a wheel turned around). */
 .res-flags { margin: 4px 0 0; display: grid; gap: 2px; font-weight: 600; }
+/* Decision 192: the auto-sync switch, its deadband and the live gaps, under the steering gains. */
+.sync-row { display: grid; gap: 4px; }
+.sync-row .sync-db { width: 5.5em; }
+#tunes-against { margin: 0; }
 .tune-left { grid-area: left; }
 .tune-plots { grid-area: plots; }
 .tune-right { grid-area: right; }

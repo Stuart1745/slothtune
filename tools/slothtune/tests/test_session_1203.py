@@ -85,27 +85,36 @@ class MixedPodsTest(unittest.TestCase):
         self.assertNotIn("mixed", advisor.steer_report(run(), g))
 
 
-class MotorEncoderTest(unittest.TestCase):
-    """185: graded on the encoder the steering loop runs on."""
+class EncoderTest(unittest.TestCase):
+    """191 (Stuart 12-04, correcting 185): where the wheel ends up is the absolute encoder's (on the
+    shaft, past the gearing's backlash); how fast it gets there is timed on the motor encoder when the
+    robot steers on it (a value every 5 ms, where the absolute arrives every 20-25 ms, 15 ms late)."""
 
-    def test_graded_on_the_motor_encoder_when_the_robot_steers_on_it(self):
-        # The absolute encoder: 15 ms late, a new value every 25 ms, 0.8 deg off when still.
+    def test_where_it_ends_up_is_the_absolute_and_how_fast_is_the_motor(self):
+        # The wheel really sits 0.8 deg past where the motor side says (backlash); the absolute
+        # reports it 15 ms late, a value every 25 ms.
         doc = run(offset=0.8, lag=3, every=5, wrap=True)
-        before = advisor.steer_report(doc, G)
         doc["meta"] = {"steer_feedback_absolute": 0.0}
-        now = advisor.steer_report(doc, G)
-        self.assertEqual(before["graded_on"], "absolute encoder")
-        self.assertEqual(now["graded_on"], "motor encoder")
-        self.assertLess(now["worst"]["sse"], 0.1, "the 0.8 deg offset was the absolute encoder's")
-        self.assertGreater(before["worst"]["sse"], 0.7)
+        rep = advisor.steer_report(doc, G)
+        self.assertEqual((rep["graded_on"], rep["timed_on"]), ("absolute encoder", "motor encoder"))
+        self.assertGreater(rep["worst"]["sse"], 0.7, "the wheel's 0.8 deg is real error")
+        ch = doc["channels"]
+        motor = advisor._on_target_turn(ch["m0.motor"], ch["m0.steer"])
+        timed = analysis.summarize_steps(analysis.analyze_steps(ch["t"], ch["m0.sp"], motor, tol_abs=1.0))
+        self.assertAlmostEqual(rep["worst"]["rise"], timed["large"]["rise_time"])
         # The wrapped motor angle (-90 for 270) was put on the setpoint's turn, not read as 360 off.
-        self.assertLess(now["worst"]["os"], 5)
+        self.assertLess(rep["worst"]["rise"], 0.2)
+
+    def test_a_robot_that_steers_on_the_absolute_is_timed_on_it_too(self):
+        doc = run(offset=0.8, lag=3, every=5, wrap=True)
+        rep = advisor.steer_report(doc, G)   # no steer_feedback key: an older run
+        self.assertEqual((rep["graded_on"], rep["timed_on"]), ("absolute encoder", "absolute encoder"))
 
     def test_without_a_motor_channel_it_keeps_the_absolute(self):
         doc = run()
         doc["meta"] = {"steer_feedback_absolute": 0.0}
         del doc["channels"]["m0.motor"]
-        self.assertEqual(advisor.steer_report(doc, G)["graded_on"], "absolute encoder")
+        self.assertEqual(advisor.steer_report(doc, G)["timed_on"], "absolute encoder")
 
 
 class JitterTest(unittest.TestCase):
@@ -185,6 +194,19 @@ class RampGoalsTest(unittest.TestCase):
         self.assertGreater(t["large_rise_s"], 0.154)
         self.assertGreater(t["settle_s"], 0.395)
         self.assertLess(t["large_rise_s"], 0.2)
+
+    def test_the_tuning_page_is_told_them(self):
+        # Stuart 12-04: "make sure we can see that on the tuning page".
+        from unittest import mock
+        from slothtune import server
+        s = server.Session()
+        s.limits = lambda: {"steer": 10.0, "drive": 80.0}
+        s.link = mock.Mock(gains=lambda: {"Steer/RampS": 0.25}, robot_info=lambda: {}, environment=lambda: {},
+                           status=lambda: {}, is_connected=lambda: True)
+        with mock.patch.object(server, "S", s), mock.patch.object(server.standardnt, "is_readonly", lambda _: False):
+            st = server.api_state(None)
+        self.assertEqual(st["limits"], {"steer": 10.0, "drive": 80.0})
+        self.assertEqual(st["steer_goals"], advisor.steer_targets(0.25))
 
     def test_the_report_grades_against_them(self):
         rep = advisor.steer_report(run(), dict(G, **{"Steer/RampS": 0.25}))

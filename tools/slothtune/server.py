@@ -446,9 +446,18 @@ def api_state(_):
           "team": L.team_from_project(S.project.path) if S.project else None}
     st.update(motor_kinds=C.MOTOR_KINDS, max_override_s=C.MAX_OVERRIDE_S,
               readonly=standardnt.is_readonly(S.link), readonly_why=standardnt.READ_ONLY if standardnt.is_readonly(S.link) else "")
+    # Decision 187 (Stuart 12-04): the current limits the robot's files set, and the steering goals for
+    # the ramp it runs, so the Tuning page can say what it is tuning against.
+    try:
+        st["limits"] = S.limits()
+    except (TypeError, ValueError, AttributeError):   # a project file without numbers: say nothing
+        st["limits"] = {}
     if S.link:
         st.update(robot=S.link.robot_info(), environment=S.link.environment(),
                   status=S.link.status(), gains=S.link.gains())
+    from . import advisor
+    ramp = (st.get("gains") or {}).get("Steer/RampS") if isinstance(st.get("gains"), dict) else None
+    st["steer_goals"] = advisor.steer_targets(ramp if isinstance(ramp, (int, float)) else 0.0)
     return st
 
 

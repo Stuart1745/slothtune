@@ -291,12 +291,16 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
     report = {"test": "steer_step", "env": env, "practice": bool(result.get("practice")),
               "modules": {}, "findings": [], "targets": []}
     meta = result.get("meta") or {}
-    # Decision 185: graded on the sensor the steering loop runs on. With steer_feedback "motor" that
-    # is the motor encoder (a fresh value every 5 ms on Black team), not the absolute encoder (every
-    # 20-25 ms, 10-15 ms behind, 0.3-0.9 deg off it when still), whose lag read as dead time and its
-    # offset as small-step error. A run from before the robot said which (no key) keeps the absolute.
+    # Decision 191 (Stuart 12-04, correcting 185): where the wheel ends up is graded on the absolute
+    # encoder: it is on the module shaft, past the gearing, so it reads where the wheel points; the
+    # NEO 550's hall sensor reads the motor side of the gearing's backlash (front right's ~1 deg that
+    # flips with direction) and counts coarsely. How fast it gets there (rise) is timed on the motor
+    # encoder when the robot steers on it: a value every 5 ms, where the absolute reaches the laptop
+    # every 20-25 ms and 10-15 ms late, which blurs a 0.15 s rise. A run from before the robot said
+    # which encoder it steers on (no key) is timed on the absolute too.
     on_motor = meta.get("steer_feedback_absolute") == 0.0 or (result.get("robot") or {}).get("steer_feedback") == "motor"
     report["graded_on"] = "absolute encoder"
+    report["timed_on"] = "absolute encoder"
     ramp = (gains.get("Steer/RampS", 0.0) or 0.0)
     T = steer_targets(ramp)   # decision 187
 
@@ -306,14 +310,17 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
     for i in mods:
         sp, y = ch[f"m{i}.sp"], ch[f"m{i}.steer"]
         absolute = y
-        if on_motor and ch.get(f"m{i}.motor"):
-            y = _on_target_turn(ch[f"m{i}.motor"], [a if A.finite(a) else b for a, b in zip(absolute, sp)])
-            report["graded_on"] = "motor encoder"
         volts = ch.get(f"m{i}.volts")
         amps = ch.get(f"m{i}.amps")
         steps = A.analyze_steps(t, sp, y, volts, tol_abs=1.0, u_max=u_cap, amps=amps,
                                 amp_limit=current_limit)
         summ = A.summarize_steps(steps)
+        timing = summ
+        if on_motor and ch.get(f"m{i}.motor"):
+            ym = _on_target_turn(ch[f"m{i}.motor"], [a if A.finite(a) else b for a, b in zip(absolute, sp)])
+            timing = A.summarize_steps(A.analyze_steps(t, sp, ym, volts, tol_abs=1.0, u_max=u_cap, amps=amps,
+                                                       amp_limit=current_limit))
+            report["timed_on"] = "motor encoder"
         name = names[i]
         moved = max((abs(s["peak_progress"]) for s in steps), default=0.0)
         runaway = any(s["peak_progress"] < -0.5 for s in steps)
@@ -348,7 +355,7 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
                 "encoder, a breaker, or kP so small the motor cannot overcome friction.",
                 {"type": "troubleshoot", "symptom": "pod_not_moving"}))
         L, S = summ.get("large", {}), summ.get("small", {})
-        worst["rise"] = _worse(worst["rise"], L.get("rise_time"))
+        worst["rise"] = _worse(worst["rise"], (timing.get("large") or L).get("rise_time"))
         # Decision 186: a small step's overshoot counts past SMALL_OS_DEG degrees. 15-23% of a 10 deg
         # step was 1.5-2 deg, all of it from kI, while every 45 and 90 deg step stayed under 5%.
         os_large = (L.get("overshoot_pct", 0) or 0) if L else 0.0
