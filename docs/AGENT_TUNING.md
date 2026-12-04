@@ -161,7 +161,12 @@ speed),
 stopping between them; an arm or elevator sweeps empty, then once with each piece; a person is
 part of it, so never run it without one), `system_hold` (tunes a hold current like the slip test:
 `hold` by number, a piece in; the limit steps down from `start_a` while a person pulls the piece the
-same way each time, until it slips; then 1.5 times that is held for `heat_s` to see the motor warm).
+same way each time, until it slips; then 1.5 times that is held for `heat_s` to see the motor warm),
+`drive_backlash` (decision 198, on the floor only: each module straight ahead, then the diagonals push
+against each other, `volts` (0.5) one way and then the other, three times each, too little to move the
+robot, so each drive motor turns only through its gearbox's slack; the report gives each drive
+gearbox's backlash at the tread, the wheel and the motor; stops if the robot turns 2 deg or travels
+1.2 in).
 
 Their `--arg` keys (the robot clamps each to a safe range and says so). They go to the robot as
 typed, so they are in its units: m/s, meters, rad/s, as each key says:
@@ -235,6 +240,8 @@ Act on `next.action` and only on it. Every action is one the commands (`brief --
 | `DEADMAN`, `DRIVER_INPUT`, `ABORTED_BY_PERSON` | A person let go, drove, or aborted: ask why before anything else. |
 | `DRIVETRAIN_TAKEN` | Another command (a drive button) took the drivetrain mid-test: ask the people to keep drive buttons alone, then rerun. |
 | `NOT_ON_BLOCKS`, `IMPACT`, `GEOFENCE`, `NO_WALL`, `STALL`, `OVERSPEED` | Something physical: a person looks at the robot first. |
+| `ROBOT_MOVED` | The drive backlash push moved the robot: rerun with a smaller `volts`, on carpet that grips. |
+| `NEEDS_FOUR_MODULES` | The drive backlash test pushes diagonals against each other: it runs on a four-module swerve only. |
 | `BATTERY` | Swap the battery (and pick its number). |
 | `MOTOR_GUARD` | A motor is hot or stalled: let it cool; never override. |
 | `DISABLED`, `NEEDS_DISABLED` | The Driver Station mode is wrong for this test: ask a person. |

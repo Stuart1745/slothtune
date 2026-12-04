@@ -325,6 +325,7 @@ public final class SlothTune {
     procedures.put("maneuver", ManeuverProcedure::new);
     procedures.put("slip", SlipProcedure::new);
     procedures.put("pdh_map", PdhMapProcedure::new);
+    procedures.put("drive_backlash", DriveBacklashProcedure::new);   // decision 198
     procedures.put("spin_ff", SpinFeedforwardProcedure::new);
     procedures.put("controller", ControllerProcedure::new);
     procedures.put("motor_test", MotorTestProcedure::new);

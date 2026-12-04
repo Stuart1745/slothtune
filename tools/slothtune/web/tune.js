@@ -16,6 +16,9 @@ const Tune = (() => {
       blurb: "Spins in place both ways and compares command, gyro and wheels. Finds an inverted gyro and wrong module positions." },
     straight: { label: "Straight line", test: "straight", practice: false,
       blurb: "Drives a measured line with no heading correction and stops at the far end. Scores against a tape measure from your start mark, or AprilTags in view at both ends." },
+    // Decision 198 (Stuart 12-04): the drive gearboxes' backlash, on the floor.
+    backlash: { label: "Drive backlash", test: "drive_backlash", practice: false,
+      blurb: "On the floor: pushes each drive motor gently one way, then the other, the diagonals against each other so nothing moves. Too little to move the robot, so each motor turns only through its gearbox's slack: the backlash, at the wheel and at the motor." },
   };
   const GAINS = {
     // The unit lines in plain words (UX review): "output" is the SPARK's duty cycle, 1 being full; "off"
@@ -40,7 +43,7 @@ const Tune = (() => {
   // Each pod first: one pod's steer motor, then its drive motor, each with that pod's own gains.
   // Then the whole drive train: all pods together on the gains they share, and the chassis tests.
   let stage = "pod", pod = "FL";
-  const STAGE_LOOPS = { pod: ["steer", "drive"], whole: ["steer", "drive", "ff", "slip", "spin", "straight"] };
+  const STAGE_LOOPS = { pod: ["steer", "drive"], whole: ["steer", "drive", "ff", "slip", "backlash", "spin", "straight"] };
   const POD_LABEL = { steer: "Steer motor", drive: "Drive motor" };
   const WHOLE_LABEL = { steer: "All pods: steering", drive: "All pods: drive speed" };
   const POD_BLURB = {
@@ -81,7 +84,7 @@ const Tune = (() => {
   const goalNum = (t, v) => t.unit !== "s" || v == null || !isFinite(v) ? num(v)
     : Math.abs(v) < 1 ? `${Math.round(v * 1000)} ms` : `${num(v)} s`;
   // The gains a test uses: a steering run's "what changed" is about steering gains only.
-  const USES = { steer_step: ["Steer/"], drive_step: ["Drive/", "FF/"], drive_ff: ["FF/", "Drive/"], slip: ["Drive/"],
+  const USES = { steer_step: ["Steer/"], drive_step: ["Drive/", "FF/"], drive_ff: ["FF/", "Drive/"], slip: ["Drive/"], drive_backlash: [],
                  spin: ["Chassis/", "EncoderSync/", "Steer/"], straight: ["Chassis/", "EncoderSync/", "Steer/", "Drive/", "FF/"] };
   const uses = (test, k) => (USES[test] || [""]).some(p => k.startsWith(p));
   const gainDiff = (test, a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])]
@@ -271,7 +274,7 @@ const Tune = (() => {
     const own = list => list.map(([k, label, unit, per]) => [podify(k), label, podify(k) === k && stage === "pod" && target !== "practice" ? `${unit}, every pod` : unit, per]);
     if (loop === "steer") return own(GAINS.steer);
     if (loop === "drive") return own(GAINS.drive);
-    if (loop === "slip") return [];
+    if (loop === "slip" || loop === "backlash") return [];
     if (loop === "ff") {
       const mods = target === "practice" ? ["frontleft"] : App.modules();
       // Each line says first what the gain does, as the PID lines do (decision 160: "kS" alone meant nothing).
@@ -289,9 +292,13 @@ const Tune = (() => {
     const box = $("#gains", root);
     const fs = fields();
     if (!fs.length) {
-      if (box._keys !== "") {
-        box._keys = "";
-        box.innerHTML = `<p class="hint">Nothing to set by hand here: the test measures the drive ${Learn.term("current_limit", "current limit")} and offers to write it to the files.</p>`;
+      if (box._keys !== "empty:" + loop) {
+        box._keys = "empty:" + loop;
+        // Decision 198: the backlash test measures; its one setting is how hard it pushes.
+        box.innerHTML = loop === "backlash"
+          ? `<p class="hint">Nothing to tune here: it measures each drive gearbox's slack.</p>
+             <label class="gain" data-tip="tune.bl-volts"><span class="gl">Push volts</span><input type="number" id="bl-volts" step="0.05" min="0.1" max="1.5" value="0.5"><span class="unit">too little to move the robot: 0.1 to 1.5</span></label>`
+          : `<p class="hint">Nothing to set by hand here: the test measures the drive ${Learn.term("current_limit", "current limit")} and offers to write it to the files.</p>`;
       }
       return;
     }
@@ -560,6 +567,7 @@ const Tune = (() => {
   function runWords() {
     return { steer: stage === "pod" ? `Run: steers ${PODS[pod].toLowerCase()}` : "Run: steers every wheel",
       drive: "Run: spins every wheel", ff: "Run: spins every wheel", slip: "Run: pushes into the wall",
+      backlash: "Run: pushes the wheels gently",
       spin: "Run: spins the robot", straight: "Run: drives the robot" }[loop] || "Run on the robot";
   }
   // What stands between the student and a run: a blocker disables Run and says how to clear it;
@@ -573,6 +581,8 @@ const Tune = (() => {
     if (env === "UNSET") return block("Say where the robot is first: press \"Where: not set\" at the top.");
     if (loop === "straight" && env === "BLOCKS") return block("The Straight line test needs the robot on the floor.");
     if (loop === "slip" && env === "BLOCKS") return block("The Slip current test needs the robot on carpet with a bumper against a wall: set On the floor.");
+    if (loop === "backlash" && env === "BLOCKS") return block("Drive backlash needs the robot on the floor: a wheel in the air turns freely, so there is no slack to find.");
+    if (loop === "backlash" && env === "FIELD") return say("On carpet, nothing touching the robot. Keep Hold to run (top) or the right bumper held all run.");
     if (loop === "slip" && env === "FIELD") return say("Front bumper flat against a solid wall, every wheel pointing into it. Hold the deadman for the whole run: the tester's joystick right bumper, or Hold to run on screen.");
     // Decision 183: one short line, not a box. The test row at the top says it again, beside Hold to run.
     if (env === "FIELD") return say("Keep Hold to run (top) or the right bumper held all run.");
@@ -596,7 +606,8 @@ const Tune = (() => {
           if (!App.connected()) throw new Error("Connect to a robot (or the simulator) first.");
           if (!(await App.startSoon(what, L.test, mod))) throw App.cancelled();
           if (Object.keys(edits).length && !(await applyEdits())) return;  // needs-library: #run
-          const args = loop === "steer" ? { pattern } : {};
+          const blv = loop === "backlash" ? +(($("#bl-volts", root) || {}).value) : NaN;
+          const args = loop === "steer" ? { pattern } : loop === "backlash" ? { volts: Number.isFinite(blv) ? Math.min(1.5, Math.max(0.1, blv)) : 0.5 } : {};
           doc = await App.runTest(L.test, mod, args, { counted: true });  // needs-library: #run
           if (stage === "pod") doc = await podView(doc._file);
         }
@@ -663,13 +674,21 @@ const Tune = (() => {
       if (cap && !faded) out.push({ x: [t[0], t[t.length - 1]], y: [cap, cap], color: "--bad", dash: [6, 4], width: 1, label: "ceiling" });
     } else if (doc.test === "capture") {
       for (const i of modIdx(ch, "steer")) out.push({ x: t, y: ch[`m${i}.steer`], color: COLORS[i % 4], alpha: a, label: label(i) });
+    } else if (doc.test === "drive_backlash") {
+      // Decision 198: each wheel's turn from where it started, in degrees at the wheel.
+      const d = ((((App.lint || {}).physical || {}).conversionFactors || {}).drive || {}).diameter || 3;
+      for (const i of modIdx(ch, "pos")) {
+        const p = ch[`m${i}.pos`] || [], p0 = p.find(Number.isFinite);
+        out.push({ x: t, y: p.map(v => v == null || p0 == null ? null : (v - p0) / (Math.PI * d * 0.0254) * 360), color: COLORS[i % 4], alpha: a, label: label(i) });
+      }
     }
     return out;
   }
 
   function axes(doc) {
     return { steer_step: ["s", "degrees"], drive_step: ["s", "ft/s"], drive_ff: ["ft/s", "volts"], spin: ["s", "°/s"],
-             straight: ["x (in)", "y (in)"], maneuver: ["x (in)", "y (in)"], capture: ["s", "degrees"], slip: ["s", "amps"] }[doc.test] || ["s", ""];
+             straight: ["x (in)", "y (in)"], maneuver: ["x (in)", "y (in)"], capture: ["s", "degrees"], slip: ["s", "amps"],
+             drive_backlash: ["s", "wheel turned (°)"] }[doc.test] || ["s", ""];
   }
 
   function explained() {
@@ -1131,6 +1150,7 @@ const Tune = (() => {
   async function saveGains() {
     if (target === "practice") { App.toast("Practice gains are not the robot's. Try them on the robot, then save."); return; }
     if (loop === "slip") { App.toast("Use Try this on the recommended limit to write it to the files."); return; }
+    if (loop === "backlash") { App.toast("Nothing to save from this test: it measures the gearboxes."); return; }
     const L = { steer: "Steer", drive: "Drive" }[loop];
     let prefix = { steer: ["Steer", "EncoderSync"], drive: ["Drive"], ff: ["FF"], spin: ["Chassis", "EncoderSync"], straight: ["Chassis", "EncoderSync"] }[loop];
     // Each pod: this pod's own (and the shared ramp and filters it shows). Whole: the shared gains, and

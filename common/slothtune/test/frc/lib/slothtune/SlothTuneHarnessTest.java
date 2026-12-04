@@ -334,6 +334,63 @@ class SlothTuneHarnessTest {
   }
 
   @Test
+  void theDriveBacklashTestPushesTheDiagonalsAgainstEachOtherBothWays() {
+    // Decision 198: on the floor, front left and back right one way, the other diagonal the other.
+    envMode.set("FIELD");
+    ds.deadman = true;
+    loop(2);
+    send("drive_backlash", "ALL", "volts", "0.4");
+    loop(1);
+    assertTrue(ackAccepted(), ackMessage());
+    loop(300);
+    assertEquals(SlothTune.State.DONE, tune.state(), tune.message() + " " + notes());
+    double[] phase = data("phase");
+    double[] v0 = data("m0.volts");
+    double[] v1 = data("m1.volts");
+    double[] v3 = data("m3.volts");
+    boolean sawBoth = false;
+    int flips = 0;
+    for (int i = 1; i < phase.length; i++) {
+      if (phase[i] != 0 && Math.abs(v0[i]) > 0.3) {
+        assertTrue(v0[i] * v1[i] < 0, "the diagonals push opposite ways (sample " + i + ")");
+        assertTrue(v0[i] * v3[i] > 0, "front left and back right together (sample " + i + ")");
+        sawBoth = true;
+      }
+      if (phase[i] * phase[i - 1] < 0) {
+        flips++;
+      }
+    }
+    assertTrue(sawBoth);
+    assertEquals(DriveBacklashProcedure.PUSHES - 1, flips, "each push the other way");
+    assertEquals(0.4, meta("push_volts"), 1e-9);
+    assertTrue(io.stopped);
+  }
+
+  @Test
+  void theDriveBacklashTestStopsIfTheRobotTurns() {
+    envMode.set("FIELD");
+    ds.deadman = true;
+    loop(2);
+    send("drive_backlash", "ALL");
+    loop(1);
+    assertTrue(ackAccepted(), ackMessage());
+    loop(45);   // past the alignment, pushing
+    io.heading += 5;   // the carpet let go
+    loop(5);
+    assertEquals(SlothTune.State.ABORTED, tune.state());
+    assertTrue(tune.message().contains("The robot moved"), tune.message());
+  }
+
+  @Test
+  void theDriveBacklashTestIsFloorOnly() {
+    onBlocks();
+    loop(2);
+    send("drive_backlash", "ALL");
+    loop(1);
+    assertFalse(ackAccepted(), "a free wheel has no slack to find");
+  }
+
+  @Test
   void aCarpetThatOutgripsTheCeilingIsReportedNotForced() {
     io.wallSlipA = new double[] {70, 70, 70, 70};
     envMode.set("FIELD");

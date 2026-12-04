@@ -228,7 +228,9 @@ const Guide = (() => {
     { id: "drive", env: "FIELD", learn: ["feedback", "kP", "velocity_filter", "ff_uses_setpoint"], title: "Drive speed", where: "On the floor",
       why: "With the feedforward measured, the drive PID only has to correct small errors, so it can stay gentle and quiet.",
       need: ["Clear carpet", "Someone holding the deadman for the whole run: the tester's joystick right bumper (port 1), or Hold to run on screen"],
-      todo: ["Open the tuner (Drive speed, Robot).", "Follow the advice until every goal is met.", "Save to files."],
+      todo: ["Open the tuner (Drive speed, Robot).", "Follow the advice until every goal is met.", "Save to files.",
+             // Decision 198 (Stuart 12-04): the drive gearboxes' slack, measured on the same carpet.
+             "Then measure each drive gearbox's slack: Tune drive train, Whole drive train, Drive backlash. Gentle pushes, too small to move the robot; the test stops if it moves."],
       tune: "drive",
       status: () => graded("drive_step", "FIELD") },
 

@@ -675,6 +675,78 @@ def _nominal_kv(kind, gear, wheel_d_in):
     return 12.0 / (m["free_rpm"] / 60.0 / gear * math.pi * wheel_d_in * 0.0254)
 
 
+def drive_backlash_report(result, wheel_d_in=None, drive_gear=None):
+    """Decision 198 (Stuart 12-04): each drive gearbox's backlash from a drive_backlash run on the floor
+    (DriveBacklashProcedure). Each push stops the motor against the loaded wheel; the distance between
+    where it settles pushing one way and pushing the other is the slack. In tread millimeters, degrees
+    at the wheel and degrees at the motor."""
+    ch = result.get("channels") or {}
+    meta = result.get("meta") or {}
+    phase = ch.get("phase") or []
+    d_m = (wheel_d_in or 3.0) * 0.0254
+    gear = meta.get("drive_gear_ratio") or drive_gear or float("nan")
+    mods = _modules_in(ch, "pos")
+    names = _module_names(result, max(mods) + 1 if mods else 0)
+    report = {"test": "drive_backlash", "env": result.get("env", ""), "practice": bool(result.get("practice")),
+              "modules": {}, "findings": [], "targets": []}
+    F = report["findings"]
+    segs, i = [], 0
+    while i < len(phase):
+        j = i
+        while j < len(phase) and phase[j] == phase[i]:
+            j += 1
+        if A.finite(phase[i]) and phase[i] != 0:
+            segs.append((i, j))
+        i = j
+    for i in mods:
+        pos = ch[f"m{i}.pos"]
+        ends = []
+        for a, b in segs:
+            tail = [pos[k] for k in range(a + int(0.6 * (b - a)), b) if A.finite(pos[k])]
+            if len(tail) >= 3:
+                ends.append(A.median(tail))
+        gaps = [abs(q - p) for p, q in zip(ends, ends[1:])]
+        if len(gaps) < 2:
+            continue
+        slack = A.median(gaps)
+        wheel_deg = slack / (math.pi * d_m) * 360.0
+        report["modules"][names[i]] = {"slack_mm": round(slack * 1000, 3), "wheel_deg": round(wheel_deg, 3),
+                                       "motor_deg": round(wheel_deg * gear, 2) if A.finite(gear) else None,
+                                       "spread_mm": round((max(gaps) - min(gaps)) * 1000, 3)}
+    M = report["modules"]
+    if not M:
+        return no_data_report(dict(result, message="No push could be measured: the run has fewer than two pushes "
+                                                   "each way."))
+    volts = meta.get("push_volts")
+    report["backlash"] = {n: m["wheel_deg"] for n, m in M.items()}
+    sim = result.get("env") == "SIM"
+    if sim:
+        F.append(finding("info", "Simulation: no gear slack here",
+                         "The simulator's gearboxes have no backlash, so this run checks the push sequence only. "
+                         "Measure it on the robot, on the floor."))
+    still = [] if sim else [n for n, m in M.items() if m["slack_mm"] < 0.05]
+    rolled = [] if sim else [n for n, m in M.items() if m["slack_mm"] > 15]
+    if still:
+        push = f"A {volts:g} V push" if isinstance(volts, (int, float)) else "The push"
+        F.append(finding("warn", f"{', '.join(still)}: the motor didn't turn",
+                         push + " wasn't enough to turn that gearbox at all, so its slack wasn't found. Run it again "
+                         "with a little more push (Push volts, under the gains), still too little to move the robot."))
+    if rolled:
+        F.append(finding("warn", f"{', '.join(rolled)}: turned far more than gear slack",
+                         "Over 15 mm at the tread is the wheel itself turning: slipping on the floor, or the robot "
+                         "shifting. Run it again with less push, on carpet that grips."))
+    tread = ", ".join(f"{n} {m['slack_mm']:.2f} mm" for n, m in M.items())
+    at_motor = ", ".join(f"{n} {m['motor_deg']:.0f}°" for n, m in M.items() if m["motor_deg"] is not None)
+    F.append(finding(
+        "info", "Drive backlash: " + ", ".join(f"{n} {m['wheel_deg']:.2f}° at the wheel" for n, m in M.items()),
+        "The slack in each drive gearbox: how far the motor turns between pushing one way and the other before "
+        f"it meets the loaded wheel. At the tread that is {tread}" + (f"; at the motor {at_motor}" if at_motor else "")
+        + ". It shows in the speed loop as a dead spot whenever a wheel changes from driving to braking, and in "
+        "odometry as distance that never reached the floor."))
+    report["summary"] = "Drive backlash at the wheel: " + ", ".join(f"{n} {m['wheel_deg']:.2f}°" for n, m in M.items()) + "."
+    return _finish(report)
+
+
 def turned_around(result, mods, names):
     """Decision 188: the modules a drive run found pointing more than 90 deg from the angle it asked
     for (meta angle_deg): YAGSL turned them around and drives them backward, so their speed is the
@@ -2203,6 +2275,8 @@ def _analyze_test(result, gains=None, **kw):
         return no_data_report(result)
     if test == "steer_step":
         return steer_report(result, gains, **{k: v for k, v in kw.items() if k in ("current_limit", "tried", "encoder_warn_deg")})
+    if test == "drive_backlash":   # decision 198
+        return drive_backlash_report(result, wheel_d_in=kw.get("wheel_d_in"), drive_gear=kw.get("drive_gear"))
     if test == "drive_step":
         return drive_report(result, gains, **{k: v for k, v in kw.items()
                                               if k in ("current_limit", "drive_kind", "wheel_d_in")})

@@ -203,6 +203,43 @@ class BacklashTest(unittest.TestCase):
         self.assertTrue(any(f["title"].startswith("Steering backlash: frontleft 0.50") for f in rep["findings"]))
 
 
+class DriveBacklashTest(unittest.TestCase):
+    """198 (Stuart 12-04): each drive gearbox's slack, from the floor test's pushes."""
+
+    def run_doc(self, slack_m, stuck=()):
+        t, phase = [], []
+        ch = {f"m{i}.pos": [] for i in range(4)}
+        for k in range(7):   # alignment, then six pushes, alternating
+            p = 0 if k == 0 else k * (1 if k % 2 else -1)
+            for _ in range(50):
+                t.append(len(t) / 100.0)
+                phase.append(p)
+                for i in range(4):
+                    way = 0 if p == 0 else (1 if p > 0 else -1) * (1 if i in (0, 3) else -1)
+                    ch[f"m{i}.pos"].append(1.0 + (0 if i in stuck else way * slack_m / 2))
+        ch.update(t=t, phase=phase)
+        return {"test": "drive_backlash", "env": "FIELD", "channels": ch,
+                "robot": {"modules": ["frontleft", "frontright", "backleft", "backright"]},
+                "meta": {"push_volts": 0.5, "drive_gear_ratio": 4.71}}
+
+    def test_it_measures_each_gearbox(self):
+        rep = advisor.analyze(self.run_doc(0.0012), {}, wheel_d_in=3.0)
+        fl = rep["modules"]["frontleft"]
+        self.assertAlmostEqual(fl["slack_mm"], 1.2, places=3)
+        wheel = 0.0012 / (math.pi * 3 * 0.0254) * 360
+        self.assertAlmostEqual(fl["wheel_deg"], round(wheel, 3), places=3)
+        self.assertAlmostEqual(fl["motor_deg"], round(wheel * 4.71, 2), places=2)
+        self.assertTrue(rep["summary"].startswith("Drive backlash at the wheel: frontleft 1.80°"), rep["summary"])
+
+    def test_a_motor_that_never_turned_says_push_harder(self):
+        rep = advisor.analyze(self.run_doc(0.0012, stuck=(2,)), {}, wheel_d_in=3.0)
+        self.assertTrue(any(f["title"] == "backleft: the motor didn't turn" for f in rep["findings"]), rep["findings"])
+
+    def test_turning_far_more_than_slack_is_the_wheel(self):
+        rep = advisor.analyze(self.run_doc(0.03), {}, wheel_d_in=3.0)
+        self.assertTrue(any("turned far more than gear slack" in f["title"] for f in rep["findings"]))
+
+
 class IntegralOvershootTest(unittest.TestCase):
     """186: overshoot only on the 10 deg steps, with kI on, is kI's, not kP's."""
 

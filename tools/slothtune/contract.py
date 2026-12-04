@@ -341,6 +341,8 @@ STOP_CODES = [
     ("went past its limits", "PAST_LIMITS"), ("faster than the test allows", "OVERSPEED"), ("above the test's top speed", "OVERSPEED"), ("No motors are registered", "NO_MOTORS"), ("can't be run by a test", "NOT_SUPPORTED"),
     ("names a motor the robot", "BAD_ARGS"), ("No motor to run", "BAD_ARGS"),
     ("took the drivetrain", "DRIVETRAIN_TAKEN"), ("FMS", "FMS_ATTACHED"), ("autonomous", "AUTONOMOUS"), ("Say where the robot is", "ENV_UNSET"),
+    # Decision 198, the drive backlash test: its push moved the robot; a drivetrain without four modules.
+    ("harder than the carpet holds", "ROBOT_MOVED"), ("pushes the diagonals against each other", "NEEDS_FOUR_MODULES"),
     ("environment changed", "ENV_CHANGED"), ("heartbeat", "NO_HEARTBEAT"), ("gyro", "GYRO"),
     ("clear floor", "NO_SPACE"), ("eadman", "DEADMAN"), ("stick", "DRIVER_INPUT"),
     ("NOT on blocks", "NOT_ON_BLOCKS"), ("Impact", "IMPACT"), ("Left the declared space", "GEOFENCE"),
@@ -429,4 +431,4 @@ def gain_spec(key):
 ENVIRONMENTS = ("UNSET", "SIM", "BLOCKS", "FIELD")
 TESTS = ("capture", "steer_step", "drive_step", "drive_ff", "spin", "straight", "maneuver", "slip", "pdh_map", "spin_ff",
          "controller", "motor_test", "sensors", "can_load", "system_limits", "system_home", "system_step", "system_piece", "system_hold",
-         "system_id")
+         "system_id", "drive_backlash")
