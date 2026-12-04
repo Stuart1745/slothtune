@@ -45,7 +45,8 @@ const AutoTuneUI = (() => {
       ${floorOnly ? `<div class="callout warn">On blocks the drive tune can tune the speed loop but can't measure the feedforward: the wheels carry no weight. It stops at that step and says so. Tune drive speed on the floor for the whole job.</div>` : ""}
       ${robot ? `<h3>Before you start: tick each one</h3>
       <ul class="checklist">${checks.map(([k, t]) => `<li><label class="row"><input type="checkbox" data-at-check="${k}"> <span>${t}</span></label></li>`).join("")}</ul>` : ""}
-      <h3>What happens</h3>
+      <!-- Decision 183: folded, so the checks, the choices and Start fit the laptop without a scroll. -->
+      <details class="at-how"><summary data-tip="autotune.how"><b>What happens</b> <span class="small muted">(tap to read)</span></summary>
       <ol class="small">
         <li>It runs the ${o.loop === "steer" ? "steering steps" : "drive speed steps"} on <b>all four pods at once</b>${robot ? ", as soon as the deadman is held" : ""}, then ${o.shared
           ? "reads the <b>whole run</b> and changes the <b>one set of gains every pod shares</b>, as Whole drive train does by hand. Its first change puts every pod on those shared gains: <b>any pod's own gains are replaced</b>."
@@ -55,14 +56,14 @@ const AutoTuneUI = (() => {
         ${robot ? `<li><b>Let go of the deadman at any time</b>: the round stops and the tuner waits. Hold it again and press <b>Continue</b> to run that round again.</li>
         <li><b>ABORT</b> (or Esc) stops it for good.</li>` : ""}
         <li>At the end every pod goes back to the best gains it ran. <b>Nothing is written to a file</b> until you press Save.</li>
-      </ol>
+        <li>When the advice stops helping (3 rounds without a new best), it doesn't stop: it goes back to the best gains and tries each gain up and down, in smaller steps each time around, until nothing nearby is better.</li>
+      </ol></details>
       <h3>Each round</h3>
       <div class="stack small" role="radiogroup" aria-label="How each round is measured">
         <label class="row" data-tip="autotune.method.one"><input type="radio" name="at-method" value="1" ${method === 1 ? "checked" : ""}> <span><b>One run</b>: faster. A noisy run can send it the wrong way.</span></label>
         <label class="row" data-tip="autotune.method.avg"><input type="radio" name="at-method" value="${AVG_RUNS}" ${method !== 1 ? "checked" : ""}> <span><b>Average of ${AVG_RUNS} runs</b> of the same gains: ${AVG_RUNS} times as long, steadier when the same gains measure differently run to run.</span></label>
       </div>
       <label class="row small" data-tip="autotune.explore"><input type="checkbox" id="at-explore" ${explore ? "checked" : ""}> <span><b>Explore first</b>: before the advice, try kP and kD at half, the same and double (8 more rounds), and start from the best of them.</span></label>
-      <p class="small muted">When the advice stops helping (3 rounds without a new best), it doesn't stop: it goes back to the best gains and tries each gain up and down, in smaller steps each time around, until nothing nearby is better.</p>
       <div class="row" style="justify-content:flex-end">
         <button class="btn" id="at-cancel" data-tip="autotune.cancel">Cancel</button>
         <button class="btn ${o.target !== "practice" ? "moves" : "primary"}" id="at-start" data-tip="autotune.start" ${o.target !== "practice" ? "data-needs-library" : ""} ${robot ? "disabled" : ""}>${o.target !== "practice" ? `Start: ${o.loop === "steer" ? "steers" : "spins"} every wheel` : "Start"}</button></div>`, root => {

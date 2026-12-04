@@ -423,8 +423,9 @@ const Tune = (() => {
     if (loop === "straight" && env === "BLOCKS") return block("The Straight line test needs the robot on the floor.");
     if (loop === "slip" && env === "BLOCKS") return block("The Slip current test needs the robot on carpet with a bumper against a wall: set On the floor.");
     if (loop === "slip" && env === "FIELD") return say("Front bumper flat against a solid wall, every wheel pointing into it. Hold the deadman for the whole run: the tester's joystick right bumper, or Hold to run on screen.");
-    if (env === "FIELD") return say("On the floor: hold the deadman for the whole run (the tester's joystick right bumper, or Hold to run on screen).");
-    if (env === "BLOCKS") return say("On blocks: hold the deadman for the whole run (the tester's joystick right bumper, or Hold to run on screen).");
+    // Decision 183: one short line, not a box. The test row at the top says it again, beside Hold to run.
+    if (env === "FIELD") return say("On the floor: hold Hold to run (top right) or the tester's right bumper all run.");
+    if (env === "BLOCKS") return say("On blocks: hold Hold to run (top right) or the tester's right bumper all run.");
     return say("");
   }
 
@@ -1027,7 +1028,10 @@ const Tune = (() => {
     $$("#surfseg button", root).forEach(b => b.classList.toggle("on", b.dataset.s === surface));
     $("#surfacerow", root).hidden = target !== "practice";
     const why = needs();
-    $("#needs", root).innerHTML = why.text ? `<div class="callout ${why.block ? "warn" : ""}">${esc(why.text)}</div>` : "";
+    // Decision 183 (Black team 12-03: scrolling to reach things): a blocker stays a box; an instruction
+    // is a line of hint text, so Run and Earlier runs keep their place on a 1920x1080 laptop.
+    $("#needs", root).innerHTML = !why.text ? "" : why.block ? `<div class="callout warn">${esc(why.text)}</div>`
+      : `<p class="hint">${esc(why.text)}</p>`;
     $("#run", root).disabled = why.block;
     // The auto-tuner, for steering and drive speed: each pod's own gains in the Each pod stage, the shared
     // ones in Whole drive train (decision 180).

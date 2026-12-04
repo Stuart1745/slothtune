@@ -327,6 +327,14 @@ main { padding: var(--gap) 16px; max-width: 1920px; margin: 0 auto; }
 /* Grid children default to min-width: auto and grow to fit a wide table; let them shrink so .tblwrap scrolls. */
 .panel > *, .stack > * { min-width: 0; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* Decision 183 (Black team 12-03: "the check boxes are misaligned to the labels"): a checkbox or radio
+   that leads a row of words stays beside them, never wrapped onto a line of its own, and sits centered
+   on their first line while the words wrap beside it. --box is the box's own size: 13 px, 22 px for a
+   finger (below). Before this a long label wrapped under its box, or centered the box on all its lines. */
+:root { --box: 13px; }
+label.row:has(> input:is([type=checkbox], [type=radio]):first-child) { flex-wrap: nowrap; align-items: flex-start; }
+label.row > input:is([type=checkbox], [type=radio]):first-child { flex: none; margin: max(0px, calc((1lh - var(--box)) / 2)) 0 0; }
+label.row > input:is([type=checkbox], [type=radio]):first-child + span { flex: 1 1 auto; min-width: 0; }
 /* A heading at one end, its tools at the other (decision 156: was an inline style in 30 templates). */
 .row.spread { justify-content: space-between; }
 .muted { color: var(--muted); }
@@ -1068,10 +1076,15 @@ table.t td > select { padding-block: 1px; }
 .tune { display: grid; gap: var(--gap); grid-template-columns: minmax(0, 1fr); align-items: start;
   grid-template-areas: "bar" "left" "plots" "right"; }
 .tune-bar { grid-area: bar; padding: 8px 14px; gap: 4px; }
+/* Decision 183: the test's description runs the bar's full width (one or two lines, not three at the
+   75-character measure), so the columns below start higher. */
+#tab-tune .tune-bar #blurb { max-width: none; }
 .tune-left { grid-area: left; }
 .tune-plots { grid-area: plots; }
 .tune-right { grid-area: right; }
-.tune-col { display: grid; gap: var(--gap); align-content: start; min-width: 0; }
+/* position: relative (decision 183): the screen-reader words (.sr, absolutely placed) inside a column
+   that scrolls belong to it, not to the page; Goals' "met:" ones made the whole page scroll 77-99 px. */
+.tune-col { position: relative; display: grid; gap: var(--gap); align-content: start; min-width: 0; }
 .tune-picks { gap: 8px 16px; }
 /* Decision 156: the strip reads as four decisions (What, Which pod, Run on, Steps), each named, with a
    hairline between them, not eleven choices in one row. */
@@ -1109,8 +1122,12 @@ table.t td > select { padding-block: 1px; }
   .tune-col { min-height: 0; overflow-y: auto; }
   .tune-left { grid-template-rows: auto minmax(0, 1fr); }
   .tune-left > #history-panel[open] { min-height: 0; overflow-y: auto; }
-  .tune-right { grid-template-rows: auto minmax(0, 1fr); }
-  .tune-right > .panes { min-height: 0; grid-template-rows: auto minmax(0, 1fr); }
+  /* Decision 183 (Black team 12-03): a column, not a two-row grid. With the auto-tune panel on top the
+     grid gave its second row, the share of what's left, to the run's card, not to Goals: the card and
+     its Try this were squeezed to nothing. Now every card keeps its height and Goals takes the rest. */
+  .tune-right { display: flex; flex-direction: column; }
+  .tune-right > * { flex: none; }
+  .tune-right > .panes { flex: 1 1 auto; min-height: 160px; grid-template-rows: auto minmax(0, 1fr); }
   .tune-right .pane { min-height: 0; overflow-y: auto; }
   /* The two graphs share what the screen leaves them, 3:2 (about 245 and 163 px at 1920x1080). */
   #tab-tune canvas.plot { height: max(128px, calc((var(--work-h) - 420px) * .6)); }
@@ -1284,6 +1301,7 @@ table.t td > select { padding-block: 1px; }
   .btn.small, button.chip, .chips > .chip, .rail-item, .sys-mechs .sys-mech, .day-stage-b, .ts-step > button, .sym-cats li button,
     .ts-branch, .lights-dev { min-height: 44px; }
   input[type=checkbox], input[type=radio] { width: 22px; height: 22px; }
+  :root { --box: 22px; }
   /* A summary opens with a finger: 44 px. (details.howto's own 6 px padding is matched here.) */
   details > summary, details.howto > summary { min-height: 44px; padding-block: 10px; }
   /* A term opens its card with a tap: at least 24 px each way (WCAG 2.5.8), without leaving its line. */
@@ -1303,6 +1321,7 @@ table.t td > select { padding-block: 1px; }
 :root[data-input="touch"] .btn.small { padding: 4px 12px; font-size: 13px; }
 :root[data-input="touch"] details > summary, :root[data-input="touch"] details.howto > summary { padding-block: 10px; }
 :root[data-input="touch"] input[type=checkbox], :root[data-input="touch"] input[type=radio] { width: 22px; height: 22px; }
+:root[data-input="touch"] { --box: 22px; }
 :root[data-input="touch"] label:has(> input[type=checkbox], > input[type=radio]) { min-height: 44px; }
 :root[data-input="touch"] label:not(.row):has(> input[type=checkbox], > input[type=radio]) { display: inline-flex; align-items: center; gap: 8px; }
 :root[data-input="touch"] :is(.linkbtn, .linkish) { min-height: 24px; padding-block: 3px; }

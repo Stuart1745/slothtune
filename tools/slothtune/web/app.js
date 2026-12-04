@@ -529,7 +529,8 @@ function openEnvironment(preset, why) {
   // The robot keeps meters and m/s; a person types inches and ft/s.
   const inches = m => m > 0 ? Math.round(U.inches(m)) : "";
   const cap = +U.fps(env.speed_cap || 1.0).toFixed(1);
-  App.modal(`<h2>Where is the robot?</h2>
+  // Decision 183: one stack, so the cards, the AprilTags box, the checks and Set have room between them.
+  App.modal(`<div class="stack"><h2>Where is the robot?</h2>
     <p>${why ? `<b>${esc(why)}: say where the robot is, and tick each check again.</b> ` : ""}This decides which tests may run and how the robot keeps everyone safe. ${sim ? "<b>Simulation is always SIM.</b>" : ""}</p>
     <div class="grid2" role="radiogroup" aria-label="Where is the robot?">
       <label class="envopt" data-mode="BLOCKS" data-tip="env.blocks"><input type="radio" name="env-mode" value="BLOCKS" class="envradio" ${mode === "BLOCKS" ? "checked autofocus" : ""}><b>On blocks</b>
@@ -545,11 +546,11 @@ function openEnvironment(preset, why) {
       </div>
       <p class="hint">Measure the space; do not guess. Tests are sized to fit inside it and the robot stops if it leaves it.</p>
     </div>
-    <label class="row" data-tip="env.tags"><input type="checkbox" id="env-tags" ${env.apriltags ? "checked" : ""}> AprilTags are on this field
-      <span class="hint">${env.vision_available ? "Robot code has a vision source." : "Robot code has no vision source yet; tests use the gyro and a tape measure."}</span></label>
+    <label class="row" data-tip="env.tags"><input type="checkbox" id="env-tags" ${env.apriltags ? "checked" : ""}> <span>AprilTags are on this field
+      <span class="hint" style="display:block">${env.vision_available ? "Robot code has a vision source." : "Robot code has no vision source yet; tests use the gyro and a tape measure."}</span></span></label>
     <div id="env-checks" class="stack"></div>
     <div class="row"><button class="btn primary" id="env-save" disabled data-tip="env.set" data-needs-library>Set</button>
-      <button class="btn" id="env-cancel">Cancel</button></div>`, root => {
+      <button class="btn" id="env-cancel">Cancel</button></div></div>`, root => {
     // Each check is its own box, ticked by a person: Set waits for every one.
     const CHECKS = {
       FIELD: `<label class="row" data-tip="env.bumpers"><input type="checkbox" class="env-check"> The bumpers are on.</label>
