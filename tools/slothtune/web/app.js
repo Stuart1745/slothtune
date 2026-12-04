@@ -680,6 +680,23 @@ function setChip(el, text, cls) {
   const want = ["chip", el.dataset.chip, cls].filter(Boolean).join(" ");
   if (el.className !== want) el.className = want;
 }
+// Decision 202 (Black team 12-03: 11 e-stops, every one "DS Spacebar EStop" from a space typed into a
+// chat on the Driver Station laptop): while the robot is e-stopped, say what does it and how to get it
+// back. The Driver Station takes the space bar from every keyboard and every window, so nothing here
+// can stop it; a space typed on this page just before is said, so the cause is plain.
+let spaceAt = -1e9, estopSaid = null;
+document.addEventListener("keydown", e => { if (e.code === "Space" || e.key === " ") spaceAt = performance.now(); }, true);
+function paintEstop(mode) {
+  const el = $("#estop-note");
+  if (mode !== "ESTOP") { estopSaid = null; if (!el.hidden) el.hidden = true; return; }
+  if (estopSaid === null) estopSaid = performance.now() - spaceAt < 1500;
+  const text = "E-STOPPED. The Driver Station e-stops the robot on the space bar, from any keyboard and any window: "
+    + "a space typed into a chat or a prompt on this laptop does it" + (estopSaid ? " (one was typed on this page just now)" : "")
+    + ". To get it back: Restart Robot Code (Driver Station, Diagnostics tab), about 20 s, then enable. "
+    + "While the robot is connected, type messages on another device (Enter on this laptop disables it the same way).";
+  if (el.textContent !== text) el.textContent = text;
+  if (el.hidden) el.hidden = false;
+}
 const MODE_WORD = { DISABLED: "Disabled", ESTOP: "E-STOPPED", TELEOP: "Enabled (teleop)", AUTO: "Enabled (auto)", TEST: "Enabled (test)" };
 // Read-only links (standardnt.py): the page's actions that write to the robot, as the server lists them.
 const ROBOT_WRITES = ["/api/test", "/api/env", "/api/gyro/command", "/api/gains", "/api/motors/clear-sticky",
@@ -755,6 +772,7 @@ function paintHeader() {
   setHidden($("#deadman-chip"), !(on && !ro && (env === "FIELD" || env === "BLOCKS")));
   if (document.body.classList.contains("readonly") !== ro) document.body.classList.toggle("readonly", ro);
   paintNeedsLibrary();
+  paintEstop(on && live ? live.mode : null);
   if (on && live) {
     const m = live.mode;
     // On a phone the robot code's name is the picker beside it: the chip says only the mode, so

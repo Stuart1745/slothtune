@@ -584,6 +584,12 @@ pre.diff { background: var(--bg); border-radius: 6px; padding: 10px; overflow-x:
 pre.diff .add { color: var(--ok); } pre.diff .del { color: var(--bad); } pre.diff .hdr { color: var(--muted); }
 .toast { position: fixed; bottom: calc(20px + var(--explain-h)); left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg);
   padding: 10px 16px; border-radius: 8px; z-index: 60; max-width: 90vw; }
+/* Decision 202: while e-stopped, pinned under the header on every tab; it lies over the page rather than
+   pushing it, so nothing below moves (the chip's own pair: --bad on --bad-bg). */
+.estop-note { position: fixed; top: calc(var(--top-h) + var(--bar-h) + 8px); left: 50%; transform: translateX(-50%);
+  z-index: 45; width: min(760px, calc(100vw - 32px)); padding: 12px 16px; border-radius: 8px;
+  background: var(--bad-bg); color: var(--bad); border: 2px solid currentColor; font-weight: 600; line-height: 1.45;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.18); }
 /* Decision 160: a refusal, pinned beside the control that was refused until the next action (app.js
    App.refuse). The warning tint with a full edge in its own color and a notch toward the control; ink
    on --warn-bg 14.0:1 light, 11.6:1 dark; the word in --warn 5.2:1 / 7.9:1; the edge 5.9:1 / 9.3:1 on the panel. */
