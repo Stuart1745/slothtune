@@ -1437,6 +1437,21 @@ def brief_parts(text):
     return parts
 
 
+def cmd_uxreport(args, out):
+    """Decision 210: what the page's UX log says (uxreport.py)."""
+    from . import uxreport
+    events = uxreport.load(day=args.day, all_days=args.all)
+    if not events:
+        out.put(events=0)
+        out.say(f"No UX log for {'any day' if args.all else args.day or 'today'} in {uxreport.DIR} "
+                "(the page writes it while open, unless Help > UX log is off).")
+        return out.done()
+    r = uxreport.report(events)
+    out.put(**r)
+    out.say(uxreport.text(r))
+    return out.done()
+
+
 def cmd_brief(args, out):
     path = os.path.join(REPO, "docs", "AGENT_TUNING.md")
     if not os.path.exists(path):
@@ -1707,6 +1722,11 @@ def build_parser():
     s.add_argument("--section", action="append", help="only the part(s) whose heading has this word, e.g. commands")
     s.add_argument("--all", action="store_true", help="the whole brief, reference parts too")
     s.set_defaults(fn=cmd_brief)
+
+    s = sub.add_parser("uxreport", help="how the GUI was used, from its UX log: screens, clicks, back-and-forth, errors")
+    s.add_argument("--day", help="YYYY-MM-DD (default today)")
+    s.add_argument("--all", action="store_true", help="every day's log")
+    s.set_defaults(fn=cmd_uxreport)
 
     from . import session
     session.add_parser(sub).set_defaults(fn=session.cmd_session)

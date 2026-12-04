@@ -63,6 +63,8 @@ def check(port, connect, shots, schemes, modes):
                 for scheme in schemes:
                     ctx = b.new_context(viewport={"width": w, "height": h}, color_scheme=scheme,
                                         has_touch=mode == "touch")
+                    # Decision 210: a check's clicks are not a person's: the UX log stays off.
+                    ctx.add_init_script("try { localStorage.setItem('slothtune.uxlog', 'off'); } catch (e) {}")
                     pg = ctx.new_page()
                     pg.on("pageerror", lambda e: errors.append(str(e)[:160]))
                     pg.goto(f"http://127.0.0.1:{port}/", wait_until="load")

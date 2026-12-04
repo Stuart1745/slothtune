@@ -935,6 +935,38 @@ def _report_change(body):
     return path, old, text
 
 
+UXLOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uxlog")
+UXLOG_DAY_CAP = 20 * 1024 * 1024   # a day's file stops growing past this (a stuck page can't fill the disk)
+
+
+def api_uxlog(body):
+    """Decision 210: the page's log of how it is used (uxlog.js), one JSON line an event, in
+    uxlog/<date>.jsonl on this laptop (never committed; read by `slothtune uxreport`). Each line also
+    says which robot and where it was, from the tool's own state, at the moment it arrived."""
+    events = body.get("events")
+    if not isinstance(events, list):
+        return {"ok": False, "error": "no events"}
+    os.makedirs(UXLOG, exist_ok=True)
+    path = os.path.join(UXLOG, time.strftime("%Y-%m-%d") + ".jsonl")
+    try:
+        if os.path.getsize(path) > UXLOG_DAY_CAP:
+            return {"ok": True, "kept": 0, "full": True}
+    except OSError:
+        pass
+    ctx = {"sid": str(body.get("sid", ""))[:16], "project": S.project.name if S.project else None, "target": S.target,
+           "connected": bool(S.link and S.link.is_connected()),
+           "env": (S.link.environment() or {}).get("active") if S.link and S.link.is_connected() else None}
+    now = time.time()
+    lines = []
+    for e in events[:500]:
+        if isinstance(e, dict):
+            lines.append(json.dumps({"t": round(now, 3), **ctx, **{k: v for k, v in e.items() if k not in ctx}},
+                                    separators=(",", ":"), default=str)[:4000])
+    with open(path, "a", encoding="utf-8", newline="\n") as fh:
+        fh.write("".join(line + "\n" for line in lines))
+    return {"ok": True, "kept": len(lines)}
+
+
 def _bad_save(e):
     return {"ok": False, "error": f"Not saved: {e}"}
 
@@ -2586,7 +2618,7 @@ POST = {"/api/project": api_set_project, "/api/connect": api_connect, "/api/netc
         "/api/camera/cal/cancel": api_camera_cal_cancel, "/api/camera/lighting": api_camera_lighting,
         "/api/camera/lighting/stop": api_camera_lighting_stop, "/api/camera/lighting/restore": api_camera_lighting_restore,
         "/api/newfield/sweep": api_newfield_sweep, "/api/newfield/reset": api_newfield_reset,
-        "/api/gains": api_gains, "/api/save/preview": api_save_preview,
+        "/api/gains": api_gains, "/api/save/preview": api_save_preview, "/api/uxlog": api_uxlog,
         "/api/save/apply": api_save_apply, "/api/analyze": api_analyze,
         "/api/offsets": api_offsets, "/api/handcheck": api_handcheck,
         "/api/practice": api_practice, "/api/progress": api_progress_put,

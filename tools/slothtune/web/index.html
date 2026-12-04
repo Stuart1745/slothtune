@@ -46,6 +46,7 @@
     <div id="help-list" class="help-list" hidden>
       <button id="lessons" class="btn" data-tip="header.lessons">Lessons</button>
       <button id="installers" class="btn" data-tip="header.installers">Installers</button>
+      <button id="uxlog-t" class="btn" data-tip="header.uxlog">UX log: on</button>
     </div>
   </div>
   <button id="abort" class="abort" data-tip="header.abort" aria-keyshortcuts="Escape">ABORT</button>
@@ -129,6 +130,8 @@
 <script src="plot.js" defer></script>
 <script src="units.js" defer></script>
 <script src="app.js" defer></script>
+<!-- Decision 210: right after app.js, so every screen's clicks and answers go through it. -->
+<script src="uxlog.js" defer></script>
 <script src="touch.js" defer></script>
 <script src="tips.js" defer></script>
 <script src="learn.js" defer></script>
