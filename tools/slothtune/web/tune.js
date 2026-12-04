@@ -118,6 +118,8 @@ const Tune = (() => {
         </div>
         <p class="hint" id="blurb"></p>
         <div id="tune-faults"></div>
+        <!-- Decision 194: a pod whose two steering encoders stay apart while it sits still, whatever the test. -->
+        <p id="enc-warn" class="callout warn small" role="status" hidden></p>
       </div>
       <div class="tune-col tune-left">
         <div class="panel">
@@ -320,6 +322,36 @@ const Tune = (() => {
     paintSync();
   }
 
+  // Decision 194 (Stuart 12-04: "something that notifies us that something is off like that"): a pod
+  // whose motor encoder and absolute encoder stay more than 1 deg apart (or the auto-sync deadband, if
+  // larger) for a second while the wheel sits still. Gear backlash or drift: the wheel is not where the
+  // steering loop thinks. The robot's own fault (SensorsDisagree) only trips past 3 deg; Black team's
+  // were about 1 deg on 12-03, enough to read as small-step error.
+  const encHist = {};
+  const wrapDeg = wrap180;   // app.js's
+  function paintEncWarn() {
+    const el = $("#enc-warn", root), L = App.live && App.live.live, g = liveGains();
+    const sync = (g["EncoderSync/Enabled"] || 0) >= 0.5;
+    const limit = Math.max(1.0, sync && Number.isFinite(g["EncoderSync/DeadbandDeg"]) ? g["EncoderSync/DeadbandDeg"] : 1.0);
+    const bad = [];
+    if (target !== "practice" && App.connected() && App.env() !== "SIM" && L && Array.isArray(L.steer) && Array.isArray(L.steer_motor)) {
+      const now = performance.now() / 1000;
+      App.modules().forEach((m, i) => {
+        const a = L.steer[i], b = L.steer_motor[i];
+        if (!Number.isFinite(a) || !Number.isFinite(b)) { delete encHist[m]; return; }
+        const gap = Math.abs(wrapDeg(a - b));
+        const h = (encHist[m] = (encHist[m] || []).filter(x => now - x.t < 1.5));
+        h.push({ t: now, a, gap });
+        const still = now - h[0].t >= 1.0 && h.every(x => Math.abs(wrapDeg(x.a - a)) < 0.3);
+        if (still && h.every(x => x.gap > limit)) bad.push(`${abbr(m)} ${gap.toFixed(1)}°`);
+      });
+    }
+    const text = !bad.length ? "" : `Steering encoders apart while the wheel sits still: ${bad.join(", ")}. Gear backlash or drift: `
+      + (sync ? "auto-sync is on and hasn't closed it, so check that pod." : "the wheel isn't where the steering loop thinks. Encoder auto-sync (under the steering gains) can correct it.");
+    if (el.textContent !== text) el.textContent = text;
+    el.hidden = !text;
+  }
+
   // Decision 187 (Stuart 12-04: "make sure we can see that on the tuning page"): what this loop is tuned
   // against, from the robot's files and what it runs now: the motor's current limit and the ramp, and
   // for steering the goals the ramp sets (server: advisor.steer_targets).
@@ -354,7 +386,7 @@ const Tune = (() => {
       if (db.value !== tx) db.value = tx;
     }
     const L = App.live && App.live.live, mods = App.modules();
-    const gap = (a, b) => Number.isFinite(a) && Number.isFinite(b) ? Math.abs((((a - b) % 360) + 540) % 360 - 180) : NaN;
+    const gap = (a, b) => Number.isFinite(a) && Number.isFinite(b) ? Math.abs(wrap180(a - b)) : NaN;
     const text = L && Array.isArray(L.steer) && Array.isArray(L.steer_motor)
       ? "Motor vs absolute: " + mods.map((m, i) => { const d = gap(L.steer[i], L.steer_motor[i]);
         return `${abbr(m)} ${Number.isFinite(d) ? d.toFixed(1) + "°" : "–"}`; }).join(", ")
@@ -958,7 +990,9 @@ const Tune = (() => {
     root.style.setProperty("--live-h", h + "px");
     return true;
   }
-  App.on("live", L => { if (root.classList.contains("on")) paintLive(L); });
+  // Decision 194: the encoder warning and the auto-sync gaps follow the live data (10 a second), not the
+  // state poll (once a second, and skipped while gains are being typed).
+  App.on("live", L => { if (root.classList.contains("on")) { paintLive(L); paintEncWarn(); paintSync(); } });
   window.addEventListener("resize", () => { if (liveOn && sizeLive()) Plot.draw($("#live-plot", root), $("#live-plot", root)._plotOpts); });
 
   function show(doc) {
@@ -979,6 +1013,10 @@ const Tune = (() => {
     const rep = doc.report || {}, flags = [];
     if ((rep.flipped || []).length) flags.push(`Turned around 180°: ${rep.flipped.map(abbr).join(", ")}. YAGSL runs `
       + `${rep.flipped.length === 1 ? "that wheel" : "those wheels"} backward on purpose, so ${rep.flipped.length === 1 ? "its" : "their"} speed reads negative; judged with the flip.`);
+    // Decision 194: pods whose two steering encoders were apart once settled, in this run.
+    const apart = Object.entries(rep.modules || {}).filter(([, v]) => (v.motor_vs_absolute_deg || 0) > 1.0)
+      .map(([m, v]) => `${abbr(m)} ${(+v.motor_vs_absolute_deg).toFixed(1)}°`);
+    if (doc.test === "steer_step" && apart.length) flags.push(`Steering encoders apart when settled: ${apart.join(", ")} (gear backlash or drift; auto-sync can correct it).`);
     if (rep.mixed && Object.keys(rep.mixed).length) flags.push(`The pods ran different gains (${Object.entries(rep.mixed)
       .map(([m, d]) => `${abbr(m)}: ${d}`).join("; ")}): no advice from this run.`);
     const fl = $("#res-flags", root);

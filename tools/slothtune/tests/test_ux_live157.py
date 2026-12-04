@@ -136,7 +136,7 @@ class TheWorkAreaShowsTheRun(unittest.TestCase):
         for el in ("#empty-run", "#run-view", "#practice-flag"):
             self.assertIn(f'$("{el}", root).hidden = on', views, el + " gives way to the live run")
         self.assertIn("if (liveOn) { liveOn = false; liveViews(false); }", self.tune, "the result replaces it")
-        self.assertIn('App.on("live", L => { if (root.classList.contains("on")) paintLive(L); });', self.tune)
+        self.assertIn('App.on("live", L => { if (root.classList.contains("on")) { paintLive(L); paintEncWarn(); paintSync(); } });', self.tune)
 
     def test_systems_never_shows_an_empty_graph_mid_run(self):
         on = body(self.sys, '  App.on("live", L => {', "\n  });\n")

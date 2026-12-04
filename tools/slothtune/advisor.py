@@ -580,7 +580,7 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
             "noise, from backlash with high kP, or from a loose encoder magnet.",
             gains_action(Steer__kD=kD * 0.5) if have_gains and kD > 0 else
             {"type": "troubleshoot", "symptom": "pod_jitter"}))
-    if worst["disagree"] > 1.5:
+    if worst["disagree"] > 1.0:   # decision 194: Black team's backlash was about 1 deg (was 1.5)
         F.append(finding(
             "info", f"Motor encoder and absolute encoder differ by {worst['disagree']:.1f}°",
             "Steering is controlled by one sensor and measured by the other. A gap this size is "
