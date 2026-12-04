@@ -70,7 +70,10 @@ class SharedTest(unittest.TestCase):
         self.assertLess(r.gains()["Steer/RampS"], 0.5)
         self.assertGreaterEqual(r.gains()["Steer/RampS"], 0.25 - 1e-12)
         self.assertTrue(res["notes"])
-        self.assertTrue(all("every pod asked for the same shared change" in n for n in res["notes"]))
+        self.assertTrue(any("every pod asked for the same shared change" in n for n in res["notes"]))
+        # The rest are the search's (decision 182: the advice ran out, so it searched from the best).
+        self.assertTrue(all("every pod asked for the same shared change" in n or "Searching from round" in n
+                            for n in res["notes"]), res["notes"])
         self.assertTrue(all(p["status"] in ("done", "stopped") for p in res["pods"]))
 
 
@@ -142,6 +145,67 @@ class RepeatAndAverageTest(unittest.TestCase):
         res = A.wait(t, 60)
         self.assertEqual(s.calls, 3, "two runs, the let-go one again")
         self.assertEqual(res["round"], 1)
+
+
+class SearchTest(unittest.TestCase):
+    """Decision 182 (Stuart 12-03): when the advice makes it worse, go the other way from the best;
+    at least 10 rounds; and a coarse look around first so a better region isn't missed."""
+
+    BEST = {"Steer/kP": 0.02, "Steer/kD": 0.005}
+
+    def fake_analyze(self, advice=True):
+        """A report whose cost has one known best point; its advice always says lower kP (wrong here,
+        as "still ringing: lower kP" was on Black team)."""
+        import math as m
+
+        def analyze(doc, g, **_):
+            cost = sum(m.log(g[k] / v) ** 2 for k, v in self.BEST.items()) * 10
+            nxt = {"title": "Still ringing: lower kP", "action": {"type": "gains", "values": {"Steer/kP": g["Steer/kP"] * 0.7}}}
+            return {"cost": cost, "score": max(0, min(99, round(99 - cost))), "next": nxt if advice else None}
+        return analyze
+
+    def run_tune(self, start, advice=True, **kw):
+        from unittest import mock
+        g = dict(STEER, **start)
+        r = A.PracticeRunner(g, surface="blocks")
+        with mock.patch.object(A.advisor, "analyze", self.fake_analyze(advice)):
+            t = A.AutoTune(r, "steer", check_every=0, max_rounds=40, **kw)
+            t.start()
+            res = A.wait(t, 300)
+        return r, res
+
+    def best(self, res, pod="frontleft"):
+        p = next(x for x in res["pods"] if x["pod"] == pod)
+        return p, {k.rsplit("/", 2)[-2] + "/" + k.rsplit("/", 1)[1]: v for k, v in p["best"]["gains"].items()}
+
+    def test_wrong_advice_turns_into_a_search_the_other_way(self):
+        _, res = self.run_tune({"Steer/kP": 0.01, "Steer/kD": 0.005})
+        p, best = self.best(res)
+        # The advice lowered kP three times, all worse; the search raised it toward the real best.
+        self.assertGreater(best["Steer/kP"], 0.015, p["rounds"])
+        self.assertLess(best["Steer/kP"], 0.027)
+        self.assertTrue(any("Search" in (x["advice"] or "") for x in p["rounds"]))
+        self.assertTrue(any("Searching from round" in n for n in res["notes"]), res["notes"])
+        self.assertGreaterEqual(len(p["rounds"]), 10, "at least 10 rounds")
+
+    def test_explore_first_finds_the_better_region(self):
+        # The best is at double kP and half kD: two steps away, past a worse middle.
+        _, res = self.run_tune({"Steer/kP": 0.01, "Steer/kD": 0.01}, explore=True)
+        p, best = self.best(res)
+        first = [{k.rsplit("/", 1)[1]: round(v, 6) for k, v in x["gains"].items() if k.endswith(("kP", "kD"))} for x in p["rounds"][:9]]
+        self.assertEqual(len({tuple(sorted(f.items())) for f in first}), 9, "the start and its 8 neighbors")
+        self.assertTrue(res["explore"])
+        self.assertAlmostEqual(best["Steer/kP"], 0.02, places=6)
+        self.assertAlmostEqual(best["Steer/kD"], 0.005, places=6)
+
+    def test_the_search_stops_on_the_best_when_nothing_nearby_beats_it(self):
+        r, res = self.run_tune(dict(self.BEST), advice=False)
+        p, best = self.best(res)
+        self.assertEqual(p["status"], "stopped")
+        self.assertIn("nothing beats round 1", p["reason"])
+        self.assertGreaterEqual(len(p["rounds"]), 10)
+        self.assertAlmostEqual(r.gains()["Pod/frontleft/Steer/kP"], 0.02)
+        self.assertAlmostEqual(r.gains()["Pod/frontleft/Steer/kD"], 0.005)
 
 
 class LiveTunerTest(unittest.TestCase):

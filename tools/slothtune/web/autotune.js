@@ -18,7 +18,11 @@ const AutoTuneUI = (() => {
   function open(o) {
     const robot = o.target !== "practice";
     let method = 1;
-    try { method = +(localStorage.getItem("slothtune.autotune.repeats") || 1) === 1 ? 1 : AVG_RUNS; } catch (e) { /* storage blocked */ }
+    let explore = false;
+    try {
+      method = +(localStorage.getItem("slothtune.autotune.repeats") || 1) === 1 ? 1 : AVG_RUNS;
+      explore = localStorage.getItem("slothtune.autotune.explore") === "1";
+    } catch (e) { /* storage blocked */ }
     const env = App.env(), live = App.live && App.live.live;
     const volts = live && Number.isFinite(live.bus) ? live.bus : null;
     const where = env === "FIELD" ? "on the floor" : env === "BLOCKS" ? "on blocks" : env === "SIM" ? "in the simulator" : null;
@@ -57,6 +61,8 @@ const AutoTuneUI = (() => {
         <label class="row" data-tip="autotune.method.one"><input type="radio" name="at-method" value="1" ${method === 1 ? "checked" : ""}> <span><b>One run</b>: faster. A noisy run can send it the wrong way.</span></label>
         <label class="row" data-tip="autotune.method.avg"><input type="radio" name="at-method" value="${AVG_RUNS}" ${method !== 1 ? "checked" : ""}> <span><b>Average of ${AVG_RUNS} runs</b> of the same gains: ${AVG_RUNS} times as long, steadier when the same gains measure differently run to run.</span></label>
       </div>
+      <label class="row small" data-tip="autotune.explore"><input type="checkbox" id="at-explore" ${explore ? "checked" : ""}> <span><b>Explore first</b>: before the advice, try kP and kD at half, the same and double (8 more rounds), and start from the best of them.</span></label>
+      <p class="small muted">When the advice stops helping (3 rounds without a new best), it doesn't stop: it goes back to the best gains and tries each gain up and down, in smaller steps each time around, until nothing nearby is better.</p>
       <div class="row" style="justify-content:flex-end">
         <button class="btn" id="at-cancel" data-tip="autotune.cancel">Cancel</button>
         <button class="btn ${o.target !== "practice" ? "moves" : "primary"}" id="at-start" data-tip="autotune.start" ${o.target !== "practice" ? "data-needs-library" : ""} ${robot ? "disabled" : ""}>${o.target !== "practice" ? `Start: ${o.loop === "steer" ? "steers" : "spins"} every wheel` : "Start"}</button></div>`, root => {
@@ -69,7 +75,11 @@ const AutoTuneUI = (() => {
       $("#at-start", root).onclick = async () => {
         const picked = $("input[name=at-method]:checked", root);
         const repeats = picked ? +picked.value : 1;
-        try { localStorage.setItem("slothtune.autotune.repeats", String(repeats)); } catch (e) { /* storage blocked */ }
+        const exploreFirst = !!($("#at-explore", root) || {}).checked;
+        try {
+          localStorage.setItem("slothtune.autotune.repeats", String(repeats));
+          localStorage.setItem("slothtune.autotune.explore", exploreFirst ? "1" : "0");
+        } catch (e) { /* storage blocked */ }
         App.closeModal();
         // Decision 160: on the robot, the second's wait every motor start has (Esc or ABORT cancels);
         // a refusal is said beside Auto-tune, the button that opened this, until the next action.
@@ -78,7 +88,7 @@ const AutoTuneUI = (() => {
           App.refuse(opener, App.cancelled().message);
           return;
         }
-        const r = await App.api("/api/autotune/start", { loop: o.loop, target: o.target, surface: o.surface, gains: o.gains, shared: !!o.shared, repeats });  // needs-library: #at-start
+        const r = await App.api("/api/autotune/start", { loop: o.loop, target: o.target, surface: o.surface, gains: o.gains, shared: !!o.shared, repeats, explore: exploreFirst });  // needs-library: #at-start
         if (!r.ok) { App.refuse(opener, r.error || "The auto-tuner didn't start."); return; }
         show(r);
         poll();
@@ -121,7 +131,7 @@ const AutoTuneUI = (() => {
     const scores = p => p.rounds.map(x => x.score == null ? "ff" : x.score).join(" → ") || "–";
     const html = `<div class="row spread">
         <h3 data-tip="autotune.panel">Auto-tune: ${esc(NAME[r.loop] || r.loop)}${r.target === "practice" ? " (practice pods)" : ""}</h3>
-        <span class="chip ${CHIP[r.state] || ""}">${esc(WORD[r.state] || r.state)} · round ${Math.min(r.round + (active ? 1 : 0), r.max_rounds)}${r.check_every ? "" : ` of ${r.max_rounds}`}${r.repeats > 1 ? ` · average of ${r.repeats} runs` : ""}</span></div>
+        <span class="chip ${CHIP[r.state] || ""}">${esc(WORD[r.state] || r.state)} · round ${Math.min(r.round + (active ? 1 : 0), r.max_rounds)}${r.check_every ? "" : ` of ${r.max_rounds}`}${r.repeats > 1 ? ` · average of ${r.repeats} runs` : ""}${r.explore ? " · explored first" : ""}</span></div>
       <p class="small ${r.state === "paused" ? "warn-ink" : ""}">${esc(r.message || "")}</p>
       <table class="t small at-pods"><thead><tr><th>Pod</th><th data-tip="autotune.scores">Score each round</th><th data-tip="autotune.now" data-quiet>Now</th></tr></thead><tbody>
         ${r.pods.map(p => `<tr><td>${esc(podName(p.pod))}</td><td class="mono">${esc(scores(p))}</td>

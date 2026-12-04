@@ -636,6 +636,7 @@ const TIPS = {
   "tune.apply": ["Sends the typed (orange) numbers to the robot right now, or to the practice pod. Ctrl+Shift+Enter presses it.", "It's temporary: a restart reloads the files.", "redeploy"],
   "autotune.method.one": ["Each round runs the gains once and follows that run's advice.", "Quickest. On a robot whose runs differ a lot, one bad run can send the tune the wrong way.", null],
   "autotune.method.avg": ["Each round runs the same gains 3 times, judges their average, and follows the most typical run's advice.", "Three times as long per round. A pod counts as done only when every run of a round meets every goal.", null],
+  "autotune.explore": ["Before the advice, it tries kP and kD at half, the same and double around where they start, and goes on from the best.", "Eight more rounds. A better setting a few steps away isn't missed for the nearest dip.", null],
   "tune.autosend": ["On: a number you type goes to the robot a moment after you stop typing, as Apply live would. No Enter needed.", "On the Driver Station laptop Enter disables the robot. Not while a test runs: those numbers stay orange until Run or Apply live sends them. Like Apply live, a restart reloads the files.", "redeploy"],
   "tune.revert": ["Throws away the numbers you typed.", "The boxes go back to what is running now.", null],
   "tune.save": ["Shows the exact file change, then writes the gains the robot is running into the code.", "Files count once you redeploy and commit.", "redeploy"],

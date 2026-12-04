@@ -647,7 +647,8 @@ def api_autotune_start(body):
     # Decision 180: from Whole drive train, the gains every pod shares; from Each pod, each pod's own.
     kind = autotune.SharedTune if body.get("shared") and body.get("target") != "practice" else autotune.AutoTune
     S.autotune = kind(runner, loop, max_rounds=int(body.get("rounds") or autotune.POD_MAX_ROUNDS),
-                      repeats=int(body.get("repeats") or 1))   # decision 180: repeat and average
+                      repeats=int(body.get("repeats") or 1),   # decision 180: repeat and average
+                      explore=bool(body.get("explore")))       # decision 182: a coarse spread first
     S.autotune.target = "practice" if body.get("target") == "practice" else "robot"
     S.autotune.start()
     return {"ok": True, **S.autotune.to_json()}

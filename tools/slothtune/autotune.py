@@ -46,7 +46,10 @@ MAX_ROUNDS = 8          # a mechanism's tune (SystemTune), and the server's defa
 # asks a person every CHECK_EVERY rounds whether to keep going. POD_MAX_ROUNDS is only a ceiling.
 POD_MAX_ROUNDS = 40
 CHECK_EVERY = 5
-MAX_REPEATS = 5         # repeat and average: runs of the same gains per round, at most
+EXPLORE_FACTORS = (0.5, 1.0, 2.0)   # decision 182: the coarse spread around the start
+SEARCH_STEP = 1.5       # decision 182: the search's first step, x1.5 up or down
+SEARCH_MIN_STEP = 1.06  # it stops when the step would be smaller than this (6%)
+MAX_REPEATS = 5        # repeat and average: runs of the same gains per round, at most
 STALL = 3              # decision 180: one noisy round (same gains, 4% then 17% overshoot) no longer ends a pod
 TESTS = {"steer": "steer_step", "drive": "drive_step"}
 PID = ("kP", "kI", "kD", "IZone")
@@ -111,6 +114,12 @@ class Pod:
         self.want_ff = False
         self.shared = None
         self.tried = []           # its steering kP probes, oldest first
+        # Decision 182: how it picks its next gains. "advice" (the advisor's), "explore" (a coarse
+        # spread around the start, first), "search" (each gain up and down from its best, when the
+        # advice stops helping).
+        self.mode = "advice"
+        self.grid = []            # explore: the spread's points still to run
+        self.search = None        # search: {"step", "tried", "last"}
 
     def to_json(self):
         return {"pod": self.name, "status": self.status, "reason": self.reason, "rounds": self.rounds,
@@ -177,7 +186,8 @@ class AutoTune(_Loop):
     """One tune of one loop. ``runner`` runs a test and applies gains (:class:`RobotRunner`, or
     :class:`PracticeRunner` for practice and the tests)."""
 
-    def __init__(self, runner, loop, max_rounds=POD_MAX_ROUNDS, log=None, check_every=CHECK_EVERY, repeats=1):
+    def __init__(self, runner, loop, max_rounds=POD_MAX_ROUNDS, log=None, check_every=CHECK_EVERY, repeats=1,
+                 explore=False):
         if loop not in TESTS:
             raise ValueError("The auto-tuner tunes steer or drive.")
         self._init_loop(runner, max_rounds)
@@ -186,6 +196,7 @@ class AutoTune(_Loop):
         # Decision 180, the second method: each round runs the same gains this many times and is
         # judged on them together (typical()), so one noisy run can't steer the tune.
         self.repeats = max(1, min(MAX_REPEATS, int(repeats or 1)))
+        self.explore = bool(explore)   # decision 182: a coarse spread around the start first
         self.pods = [Pod(m) for m in runner.modules()]
         self.notes = []           # what it did beyond each pod's own changes
         self.shared_seen = set()
@@ -193,6 +204,7 @@ class AutoTune(_Loop):
     def to_json(self):
         return {"loop": self.loop, "state": self.state, "message": self.message, "round": self.round, "notes": self.notes,
                 "max_rounds": self.max_rounds, "check_every": self.check_every, "repeats": self.repeats,
+                "explore": self.explore,
                 "pods": [p.to_json() for p in self.pods],
                 "best_gains": self.best_gains()}
 
@@ -213,6 +225,8 @@ class AutoTune(_Loop):
     def run(self):
         test = TESTS[self.loop]
         ff_done = False
+        if self.explore:
+            self._plan_explore(self.runner.gains())
         while not self._stop and any(p.status == "tuning" for p in self.pods):
             if self.round >= self.max_rounds:
                 for p in self.pods:
@@ -285,7 +299,8 @@ class AutoTune(_Loop):
         p.rounds.append(entry)
         if self.log:
             self.log(p.name, entry)
-        if cost is not None and (p.best is None or cost < p.best["cost"]):
+        improved = cost is not None and (p.best is None or cost < p.best["cost"])
+        if improved:
             p.best, p.stalls = entry, 0
         elif cost is not None:
             p.stalls += 1
@@ -294,18 +309,23 @@ class AutoTune(_Loop):
                for r in reps):
             p.status, p.reason = "done", "Meets every goal."
             return None
+        if p.mode == "explore":
+            return self._explore_next(p, gains)
+        if p.mode == "search":
+            return self._search_next(p, improved)
         if p.stalls >= STALL:
-            p.status, p.reason = "stopped", f"{STALL} rounds without beating its best: it goes back to round {p.best['round']}'s gains."
-            return None
+            return self._start_search(p, f"{STALL} rounds without beating its best")
         if nxt and self.loop == "drive" and nxt["action"]["type"] == "run" and nxt["action"].get("test") == "drive_ff":
-            if doc.get("env") == "BLOCKS":
+            if docs[i].get("env") == "BLOCKS":
                 p.status, p.reason = "stopped", (f"Needs a person: {nxt['title']}. The feedforward is measured on the floor "
                                                  "(Field), where the wheels carry the robot: run the drive auto-tune there.")
             else:
                 p.want_ff = True   # the next round measures every pod's feedforward
             return None
-        if not nxt or nxt["action"]["type"] != "gains":
-            p.status, p.reason = "stopped", ("Needs a person: " + nxt["title"]) if nxt else "No more advice."
+        if not nxt:
+            return self._start_search(p, "No more advice")
+        if nxt["action"]["type"] != "gains":
+            p.status, p.reason = "stopped", "Needs a person: " + nxt["title"]
             return None
         values = nxt["action"]["values"]
         change = self._own(values, p.name)
@@ -319,9 +339,87 @@ class AutoTune(_Loop):
             return None
         key = tuple(sorted(change.items()))
         if key in p.seen and all(gains.get(k) == v for k, v in change.items()):
-            p.status, p.reason = "stopped", "The same advice again, with nothing left to change."
-            return None
+            return self._start_search(p, "The same advice again, with nothing left to change")
         p.seen.add(key)
+        return change
+
+    # ------------------------------------------------------------------ explore and search (decision 182)
+    def _search_keys(self, p, gains):
+        """The gains the explore and search steps move for a pod: this loop's kP and kD (and kI once it
+        is in use), by its own names. A gain at 0 is left alone: scaling can't move it."""
+        prefix = self.mine(p.name)[0]
+        return [prefix + n for n in ("kP", "kD", "kI") if (gains.get(prefix + n) or 0) > 0]
+
+    def _plan_explore(self, gains):
+        """Before the first round: each pod's coarse spread around where it starts, every searched gain
+        at half, the same and double (3 x 3 with kP and kD, the start itself being round 1). The best
+        point of it is where the advice then starts, so a better region a few steps away isn't missed
+        for the nearest dip."""
+        for p in self.pods:
+            keys = self._search_keys(p, gains)[:2]
+            pts = [{}]
+            for k in keys:
+                pts = [dict(pt, **{k: gains[k] * f}) for pt in pts for f in EXPLORE_FACTORS]
+            start = {k: gains[k] for k in keys}
+            p.grid = [pt for pt in pts if any(abs(pt[k] - start[k]) > 1e-15 for k in keys)]
+            if p.grid:
+                p.mode = "explore"
+
+    def _explore_next(self, p, gains):
+        """The next point of the spread; after the last, back to the best point found for the advice."""
+        n = len(p.grid)
+        if p.grid:
+            pt = p.grid.pop(0)
+            p.rounds[-1]["advice"] = "Explore: " + ", ".join(f"{k.rsplit('/', 1)[1]} {v:.3g}" for k, v in pt.items()) + f" ({n} left)"
+            return pt
+        p.mode, p.stalls = "advice", 0   # the spread's worse points aren't the advice's stalls
+        best = {k: v for k, v in p.best["gains"].items() if k in self._search_keys(p, p.best["gains"])} if p.best else {}
+        self.notes.append(f"Round {self.round + 1}, {p.name}: the spread's best was round {p.best['round'] if p.best else '?'}; "
+                          "the advice goes on from there.")
+        p.rounds[-1]["advice"] = f"Back to round {p.best['round']}'s gains, the spread's best" if p.best else None
+        return {k: v for k, v in best.items() if gains.get(k) != v} or None
+
+    def _start_search(self, p, why):
+        """The advice stopped helping: search from the best round instead of stopping (Stuart 12-03:
+        "if it gets worse, go the other way from the best and see if we can't make it better")."""
+        if p.best is None or not self._search_keys(p, p.best["gains"]):
+            p.status, p.reason = "stopped", why + "."
+            return None
+        p.mode, p.search = "search", {"step": SEARCH_STEP, "tried": set(), "last": None}
+        self.notes.append(f"Round {self.round + 1}, {p.name}: {why}. Searching from round {p.best['round']}'s gains: "
+                          "each gain up and down, smaller steps when neither way helps.")
+        return self._search_next(p, False)
+
+    def _search_next(self, p, improved):
+        """Compass search around the best round: one gain, one way, a step at a time. A step that
+        beats the best is taken again (and its way back is skipped); when no gain helps either way
+        the step shrinks, and when it is down to SEARCH_MIN_STEP the pod stops on its best."""
+        s, best = p.search, p.best["gains"]
+        keys = self._search_keys(p, best)
+        if improved and s["last"]:
+            k, d = s["last"]
+            s["tried"] = {(k, -d)}
+            move = (k, d)
+        else:
+            if s["last"]:
+                s["tried"].add(s["last"])
+            move = None
+            while move is None:
+                left = [(k, d) for k in keys for d in (1, -1) if (k, d) not in s["tried"]]
+                if left:
+                    move = left[0]
+                    break
+                s["step"], s["tried"] = math.sqrt(s["step"]), set()
+                if s["step"] < SEARCH_MIN_STEP:
+                    p.status, p.reason = "stopped", (f"Searched each gain both ways down to {100 * (SEARCH_MIN_STEP - 1):.0f}% steps: "
+                                                     f"nothing beats round {p.best['round']}. Back on its gains.")
+                    return None
+        s["last"] = move
+        k, d = move
+        change = {kk: best[kk] for kk in keys}
+        change[k] = best[k] * s["step"] ** d
+        p.rounds[-1]["advice"] = (f"Search: {k.rsplit('/', 1)[1]} {'up' if d > 0 else 'down'} to {change[k]:.3g} "
+                                f"(x{s['step'] ** d:.2f} from round {p.best['round']})")
         return change
 
     def _view(self, p, doc, gains):
