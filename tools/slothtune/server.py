@@ -434,6 +434,14 @@ def api_state(_):
     return st
 
 
+def live_tuner():
+    """The robot's running auto-tune (the drive train's or a mechanism's), or None."""
+    for t in (S.autotune, S.sys_autotune):
+        if t is not None and getattr(t, "target", "robot") == "robot" and t.state in ("running", "paused"):
+            return {"state": t.state, "message": t.message}
+    return None
+
+
 def api_live(_):
     S.last_poll = time.monotonic()
     if not S.link:
@@ -452,6 +460,9 @@ def api_live(_):
             "deadman_controller": S.link.get("bool", C.STATUS_DEADMAN_CONTROLLER, True),
             # A running test's newest rows, for a live graph (the Systems tab's).
             "test_live": S.link.test_live() if S.test_state.get("running") else None,
+            # Decision 180: an auto-tune on the robot between two rounds keeps the test row (and a
+            # held Hold to run) up, so one long hold carries it from round to round.
+            "tuner": live_tuner(),
             "seen_tags": seen_tags(S.link.sightings(), live.get("t")),
             "motor_guard": {k: v for k, v in S.link.motors().items() if k != "motors"},
             # LED controllers the code registered (leds.py): none from robot code without them.
@@ -613,7 +624,9 @@ def api_autotune_start(body):
         runner = autotune.RobotRunner(S)
         if not runner.modules():
             return {"ok": False, "error": "The robot didn't say what its pods are called."}
-    S.autotune = autotune.AutoTune(runner, loop, max_rounds=int(body.get("rounds") or autotune.POD_MAX_ROUNDS))
+    # Decision 180: from Whole drive train, the gains every pod shares; from Each pod, each pod's own.
+    kind = autotune.SharedTune if body.get("shared") and body.get("target") != "practice" else autotune.AutoTune
+    S.autotune = kind(runner, loop, max_rounds=int(body.get("rounds") or autotune.POD_MAX_ROUNDS))
     S.autotune.target = "practice" if body.get("target") == "practice" else "robot"
     S.autotune.start()
     return {"ok": True, **S.autotune.to_json()}

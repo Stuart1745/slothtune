@@ -39,7 +39,9 @@ const AutoTuneUI = (() => {
       <ul class="checklist">${checks.map(([k, t]) => `<li><label class="row"><input type="checkbox" data-at-check="${k}"> <span>${t}</span></label></li>`).join("")}</ul>` : ""}
       <h3>What happens</h3>
       <ol class="small">
-        <li>It runs the ${o.loop === "steer" ? "steering steps" : "drive speed steps"} on <b>all four pods at once</b>${robot ? ", as soon as the deadman is held" : ""}, then reads each pod's result <b>on its own</b> and changes <b>only that pod's</b> gains.${o.loop === "drive" ? " On the floor it first measures each pod's feedforward: a slow ramp, then steps." : ""}</li>
+        <li>It runs the ${o.loop === "steer" ? "steering steps" : "drive speed steps"} on <b>all four pods at once</b>${robot ? ", as soon as the deadman is held" : ""}, then ${o.shared
+          ? "reads the <b>whole run</b> and changes the <b>one set of gains every pod shares</b>, as Whole drive train does by hand. Its first change puts every pod on those shared gains: <b>any pod's own gains are replaced</b>."
+          : "reads each pod's result <b>on its own</b> and changes <b>only that pod's</b> gains."}${o.loop === "drive" ? " On the floor it first measures each pod's feedforward: a slow ramp, then steps." : ""}</li>
         <li>Again, round after round, until every pod meets its goals. Every 5 rounds it stops and asks whether to keep going. Each change at most doubles or halves a gain.</li>
         <li>A pod that meets every goal stops changing; the others carry on. When every pod asks for the same change to a setting they share (a ramp rate), it is made once, for all of them. A pod whose advice needs a person (a limit, a configuration fix) stops and says why.</li>
         ${robot ? `<li><b>Let go of the deadman at any time</b>: the round stops and the tuner waits. Hold it again and press <b>Continue</b> to run that round again.</li>
@@ -64,7 +66,7 @@ const AutoTuneUI = (() => {
           App.refuse(opener, App.cancelled().message);
           return;
         }
-        const r = await App.api("/api/autotune/start", { loop: o.loop, target: o.target, surface: o.surface, gains: o.gains });  // needs-library: #at-start
+        const r = await App.api("/api/autotune/start", { loop: o.loop, target: o.target, surface: o.surface, gains: o.gains, shared: !!o.shared });  // needs-library: #at-start
         if (!r.ok) { App.refuse(opener, r.error || "The auto-tuner didn't start."); return; }
         show(r);
         poll();
@@ -141,8 +143,10 @@ const AutoTuneUI = (() => {
     if (!last) return;
     const L = last.loop === "steer" ? "Steer" : "Drive";
     // Each pod's own, and the settings they share that the tuner may have changed for all of them.
-    const keys = [...App.modules().flatMap(m => [`Pod/${m}/${L}/`, ...(last.loop === "drive" ? [`FF/${m}/`] : [])]),
-      `${L}/RampS`, ...(last.loop === "drive" ? ["Drive/Vel"] : [])];
+    // A Whole drive train tune (decision 180) changed the shared gains: those, and each wheel's feedforward.
+    const keys = last.shared ? [`${L}/`, ...(last.loop === "drive" ? ["FF/"] : [])]
+      : [...App.modules().flatMap(m => [`Pod/${m}/${L}/`, ...(last.loop === "drive" ? [`FF/${m}/`] : [])]),
+        `${L}/RampS`, ...(last.loop === "drive" ? ["Drive/Vel"] : [])];
     await App.previewAndSave({ kind: "gains", keys }, `Save the auto-tuned ${NAME[last.loop]} gains`);
   }
 

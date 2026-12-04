@@ -43,6 +43,14 @@ class ConfigAndSamplerTest {
   }
 
   @Test
+  void theLiftCheckLineIsSetPerRobot() {
+    // Decision 180: Black team's wheels in the air measured 0.57 m/s per amp-second, under the default.
+    assertEquals(1.0, SlothTuneConfig.parse("{}").limits.liftMinMpsPerAmpS, 1e-12);
+    assertEquals(0.35, SlothTuneConfig.parse("{\"testLimits\": {\"liftMinMpsPerAmpS\": 0.35}}")
+        .limits.liftMinMpsPerAmpS, 1e-12);
+  }
+
+  @Test
   void missingFileChangesNothing() {
     SlothTuneConfig c = SlothTuneConfig.load(Path.of("definitely/not/here.json"));
     assertEquals("motor", c.steerFeedback);

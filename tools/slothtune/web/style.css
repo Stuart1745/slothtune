@@ -234,9 +234,11 @@ table.t.fit-w { width: auto; }
 /* Decision 160: the second before a motor starts fills the edge evenly, not in .2 s jumps. */
 .banner.starting > .bar > div { transition: width .1s linear; }
 .banner-hint { font-size: 14px; line-height: 20px; font-weight: 600; max-width: 310px; }
-.banner-hold { flex: none; display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; }
+/* Decision 180 (Black team 12-03, "the deadman keeps moving"): the button sits at the row's right end,
+   against ABORT, so nothing to its left (the words, the chips, the hint as it narrows) can move it. */
+.banner-hold { flex: none; display: flex; flex-direction: row-reverse; flex-wrap: nowrap; align-items: center; gap: 12px; }
 /* Its width is set for the longer "Holding: let go to stop", so the button does not jump under the finger. */
-.banner .hold { min-height: 44px; min-width: 216px; padding: 8px 20px; border-radius: 8px; font-size: 16px; }
+.banner .hold { flex: none; min-height: 44px; min-width: 216px; padding: 8px 20px; border-radius: 8px; font-size: 16px; }
 .banner > .abort { flex: none; min-height: 44px; padding: 0 22px; font-size: 16px; }
 /* Decision 157: the header's voltage and deadman chips, which the row covers, at the row's 14 px. */
 .banner > .chip { flex: none; font-size: 14px; font-weight: 600; padding: 3px 12px; }
@@ -1220,7 +1222,7 @@ table.t td > select { padding-block: 1px; }
   /* The header scrolls away; the test's row stays on top. ABORT is the pinned bar at the bottom. */
   .banner { position: sticky; top: 0; z-index: 9; }
   .banner > .abort { display: none; }
-  .banner-hold { flex: 1 1 100%; min-width: 0; flex-wrap: wrap; }
+  .banner-hold { flex: 1 1 100%; min-width: 0; flex-wrap: wrap; flex-direction: row; }
   .banner-hint { max-width: none; }
   /* The mark, the words and Dismiss share the row; the words take up to four lines. */
   .stop-text { flex: 1 1 0; -webkit-line-clamp: 4; }

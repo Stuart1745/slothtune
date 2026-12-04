@@ -808,7 +808,10 @@ function paintHeader() {
       const seen = sl ? Object.values(sl) : [];
       const news = sl ? `${seen.filter(x => x.changed).length} of ${seen.length} sensors changed so far. Trip each one by hand; Stop on the Bring-up tab when done.`
         : sayNew(msg, state) ? msg : "";
-      say($("#banner-msg"), `${STATE_ON[state] || cap(state.toLowerCase()) + " on"} ${App.onWhat()}${news ? ": " + news : "."}`);
+      // Between two auto-tune rounds the last round's "done" would mislead: the tuner says what's next.
+      const between = tunerBetween() && !t.running && state !== "RUNNING" && state !== "WAITING";
+      say($("#banner-msg"), between ? App.live.tuner.message || "Auto-tune: the next round starts in a moment. Keep holding."
+        : `${STATE_ON[state] || cap(state.toLowerCase()) + " on"} ${App.onWhat()}${news ? ": " + news : "."}`);
       const p = status.progress || t.progress || 0;
       const barW = Math.round(100 * p) + "%";
       if ($("#banner-bar").style.width !== barW) $("#banner-bar").style.width = barW;
@@ -857,11 +860,18 @@ function sayNew(msg, state) {
   const m = plainWords(msg);
   return !!m && m !== plainWords(state) && m !== "sending to the robot";
 }
+/** The robot's auto-tune is running (not paused) and no round's test is: it is between two rounds. */
+function tunerBetween() {
+  const tn = App.live && App.live.tuner;
+  return !!(tn && tn.state === "running");
+}
 /** The test row is up: a test counting down to its start (decision 160), a test from this laptop, or
  *  the robot RUNNING or WAITING. One that has ended (DONE or ABORTED) drops it at once, even while its
  *  data still lands. */
 function barRunning() {
   if (starting) return true;
+  // Decision 180: an auto-tune between rounds is still running: the row, and a held Hold to run, stay.
+  if (tunerBetween()) return true;
   const t = (App.live && App.live.test) || App.state.test || {};
   const robot = (App.live && App.live.status) || App.state.status || {};
   // While a test from this laptop runs, the server's copy of its status is the one matched to it by

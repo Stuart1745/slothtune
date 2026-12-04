@@ -235,8 +235,7 @@ class AutoTune(_Loop):
 
     def _judge(self, p, doc, gains):
         """One pod's report, recorded; returns the change to make for it, or None."""
-        mine = advisor.pod_doc(doc, p.name)
-        g = pod_gains(gains, p.name)
+        mine, g = self._view(p, doc, gains)
         rep = advisor.analyze(mine, g, tried=p.tried, **self.runner.context(self.loop))
         if rep.get("probe"):
             p.tried.append(rep["probe"])   # this pod's kP so far: the advice brackets kP with them
@@ -269,7 +268,7 @@ class AutoTune(_Loop):
             p.status, p.reason = "stopped", ("Needs a person: " + nxt["title"]) if nxt else "No more advice."
             return None
         values = nxt["action"]["values"]
-        change = own_change(values, p.name)
+        change = self._own(values, p.name)
         if change is not None and not all(k.startswith(self.mine(p.name)) for k in change):
             change = None   # e.g. drive advice on a steer gain: not this tune's to change
         if change is None:
@@ -284,6 +283,14 @@ class AutoTune(_Loop):
             return None
         p.seen.add(key)
         return change
+
+    def _view(self, p, doc, gains):
+        """The run and the gains as this pod sees them: its own channels, its own PID."""
+        return advisor.pod_doc(doc, p.name), pod_gains(gains, p.name)
+
+    def _own(self, values, pod):
+        """The advice as the gains this tune changes for a pod, or None when it is not its own."""
+        return own_change(values, pod)
 
     def _shared(self, gains):
         """A setting every pod shares (a ramp rate, the velocity filter): changed only when every pod
@@ -344,6 +351,62 @@ class AutoTune(_Loop):
                 back.update({k: v for k, v in p.best["gains"].items() if now.get(k) != v})
         if back:
             self.runner.apply(back, f"Auto-tune {self.loop}: each pod back on its best gains")
+
+
+class SharedTune(AutoTune):
+    """Decision 180 (Stuart 12-03): the Whole drive train's auto-tune. One set of gains every pod
+    shares (``Steer/kP`` ...), judged on the whole run as the Whole drive train screen judges it by
+    hand, and changed for all four at once. Its rules are :class:`AutoTune`'s, with one "pod" that is
+    every pod. Its first change puts every pod on the shared gains (the robot gives a shared PID
+    change to every pod), so gains a pod had of its own are replaced: the page says so first."""
+
+    ALL = "every pod"
+
+    def __init__(self, runner, loop, **kw):
+        super().__init__(runner, loop, **kw)
+        self.pods = [Pod(self.ALL)]
+
+    def to_json(self):
+        return dict(super().to_json(), shared=True)
+
+    def mine(self, pod):
+        return (f"{LOOP_KEY[self.loop]}/",) + (("FF/",) if self.loop == "drive" else ())
+
+    def _view(self, p, doc, gains):
+        return doc, gains
+
+    def _own(self, values, pod):
+        return dict(values) if values and all(k.startswith(self.mine(pod)) for k in values) else None
+
+    def own_pods(self, gains):
+        """The pods whose own PID for this loop differs from the shared one."""
+        L = LOOP_KEY[self.loop]
+        return [m for m in self.runner.modules()
+                if any(gains.get(f"Pod/{m}/{L}/{k}") is not None and gains.get(f"{L}/{k}") is not None
+                       and abs(gains[f"Pod/{m}/{L}/{k}"] - gains[f"{L}/{k}"]) > 1e-12 for k in PID)]
+
+    def _feedforward(self, pods, gains, already):
+        """Every pod's feedforward from one drive_ff run: each module keeps its own measured kS/kV/kA
+        (a feedforward is a property of each wheel), recorded as one round."""
+        if already:
+            for p in pods:
+                p.status, p.reason = "stopped", "Needs a person: it asked for the feedforward again after it was measured."
+            return {}
+        doc = self._test("drive_ff", "measuring every pod's feedforward (drive_ff)")
+        if doc is None:
+            return {}
+        rep = advisor.analyze(dict(doc, gains=gains), gains, **self.runner.context(self.loop))
+        nxt = rep.get("next")
+        values = nxt["action"].get("values") or {} if nxt and nxt["action"]["type"] == "gains" else {}
+        ff = {k: v for k, v in values.items() if k.startswith("FF/")}
+        for p in pods:
+            p.want_ff = False
+            if ff:
+                p.rounds.append({"round": self.round + 1, "gains": {k: v for k, v in gains.items() if k.startswith(self.mine(p.name))},
+                                 "score": None, "cost": None, "advice": f"Feedforward measured for {len(ff)} gains", "run": doc.get("_run")})
+            else:
+                p.status, p.reason = "stopped", "Needs a person: the feedforward test gave nothing" + (f" ({nxt['title']})." if nxt else ".")
+        return ff
 
 
 # ---------------------------------------------------------------------------- runners
@@ -427,6 +490,12 @@ class PracticeRunner:
 
     def apply(self, values, reason):
         self.g.update(values)
+        # As the robot does (LiveGains): a change to a shared PID applies that loop's whole shared PID to
+        # every pod, whose own then reads the same.
+        for loop in {k.partition("/")[0] for k in values if k.partition("/")[0] in ("Steer", "Drive") and k.partition("/")[2] in PID}:
+            for m in self.mods:
+                for name in PID:
+                    self.g[f"Pod/{m}/{loop}/{name}"] = self.g.get(f"{loop}/{name}", 0.0)
         return "Applied."
 
     def context(self, loop):

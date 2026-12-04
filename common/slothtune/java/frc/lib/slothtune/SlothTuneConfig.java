@@ -431,6 +431,9 @@ public final class SlothTuneConfig {
     c.limits.minStartVoltsBlocks = num(t.get("minStartVoltsBlocks"), c.limits.minStartVoltsBlocks);
     c.limits.impactMps2 = num(t.get("impactMps2"), c.limits.impactMps2);
     c.limits.blocksYawRateDps = num(t.get("blocksYawRateDps"), c.limits.blocksYawRateDps);
+    // Decision 180: the lift check's line, per robot. Black team's wheels in the air measured 0.57
+    // m/s per amp-second on 12-03, under the model's 1.0 (the model's floor tops out at 0.48).
+    c.limits.liftMinMpsPerAmpS = num(t.get("liftMinMpsPerAmpS"), c.limits.liftMinMpsPerAmpS);
     return c;
   }
 

@@ -74,6 +74,56 @@ class SharedTest(unittest.TestCase):
         self.assertTrue(all(p["status"] in ("done", "stopped") for p in res["pods"]))
 
 
+class WholeDriveTrainTest(unittest.TestCase):
+    """Decision 180 (Stuart 12-03): Auto-tune from Whole drive train tunes the gains every pod shares."""
+
+    def test_it_changes_only_the_shared_gains(self):
+        r = A.PracticeRunner(dict(STEER, **{"Steer/kP": 0.004}), surface="blocks")
+        t = A.SharedTune(r, "steer", check_every=0, max_rounds=A.MAX_ROUNDS)
+        t.start()
+        res = A.wait(t, 300)
+        self.assertTrue(res["shared"])
+        self.assertEqual([p["pod"] for p in res["pods"]], ["every pod"])
+        self.assertGreater(len(res["pods"][0]["rounds"]), 1, res["pods"][0])
+        self.assertTrue(res["best_gains"])
+        self.assertTrue(all(k.startswith("Steer/") for k in res["best_gains"]), res["best_gains"])
+        # Every change it made was to a shared steering gain, never a pod's own: every pod still runs the
+        # shared values, and those moved.
+        self.assertEqual(t.own_pods(r.gains()), [])
+        self.assertNotEqual(r.gains()["Steer/kP"], 0.004)
+
+    def test_a_pods_own_gains_are_replaced_by_the_shared_ones(self):
+        # The robot gives a shared PID change to every pod, so after the tune none has its own.
+        g = dict(STEER, **{"Steer/kP": 0.004, "Pod/frontleft/Steer/kD": 0.0065})
+        r = A.PracticeRunner(g, surface="blocks")
+        t = A.SharedTune(r, "steer", check_every=0, max_rounds=A.MAX_ROUNDS)
+        self.assertEqual(t.own_pods(r.gains()), ["frontleft"])
+        t.start()
+        A.wait(t, 300)
+        self.assertEqual(t.own_pods(r.gains()), [])
+
+
+class LiveTunerTest(unittest.TestCase):
+    """Decision 180: the page keeps the test row (and a held Hold to run) up between two rounds."""
+
+    def test_only_a_robot_tune_that_is_running_or_paused(self):
+        from types import SimpleNamespace as NS
+        from slothtune import server
+        was = (server.S.autotune, server.S.sys_autotune)
+        try:
+            server.S.sys_autotune = None
+            server.S.autotune = NS(target="robot", state="running", message="Round 3")
+            self.assertEqual(server.live_tuner(), {"state": "running", "message": "Round 3"})
+            server.S.autotune = NS(target="practice", state="running", message="")
+            self.assertIsNone(server.live_tuner(), "the practice pods move nothing")
+            server.S.autotune = NS(target="robot", state="finished", message="")
+            self.assertIsNone(server.live_tuner())
+            server.S.autotune, server.S.sys_autotune = None, NS(target="robot", state="paused", message="Hold")
+            self.assertEqual(server.live_tuner()["state"], "paused")
+        finally:
+            server.S.autotune, server.S.sys_autotune = was
+
+
 class DriveTest(unittest.TestCase):
     def test_the_floor_measures_each_pods_feedforward_then_tunes(self):
         r = A.PracticeRunner(DRIVE, surface="floor")

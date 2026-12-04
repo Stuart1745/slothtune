@@ -1029,8 +1029,9 @@ const Tune = (() => {
     const why = needs();
     $("#needs", root).innerHTML = why.text ? `<div class="callout ${why.block ? "warn" : ""}">${esc(why.text)}</div>` : "";
     $("#run", root).disabled = why.block;
-    // The auto-tuner: every pod at once, so only in the Each pod stage, for steering and drive speed.
-    $("#auto", root).hidden = !(stage === "pod" && (loop === "steer" || loop === "drive"));
+    // The auto-tuner, for steering and drive speed: each pod's own gains in the Each pod stage, the shared
+    // ones in Whole drive train (decision 180).
+    $("#auto", root).hidden = !(loop === "steer" || loop === "drive");
     // Decision 160: one Run. With a result of this very test showing, it reads "Run again" (the
     // result card no longer has its own), in the same place, so the button never moves.
     const again = !!current && current.test === LOOPS[loop].test && !!current.practice === (target === "practice");
@@ -1070,7 +1071,7 @@ const Tune = (() => {
   $$("#surfseg button", root).forEach(b => b.onclick = () => { surface = b.dataset.s; sync(); });
   $("#pattern", root).onchange = e => { pattern = +e.target.value; };
   $("#run", root).onclick = run;
-  $("#auto", root).onclick = () => AutoTuneUI.open({ loop, target, surface,
+  $("#auto", root).onclick = () => AutoTuneUI.open({ loop, target, surface, shared: stage === "whole" && target !== "practice",
     gains: target === "practice" ? (practiceGains || fromFiles()) : null });
   AutoTuneUI.attach($("#autotune", root));
   $("#try-practice", root).onclick = () => { target = "practice"; edits = {}; sync(); run(); };
