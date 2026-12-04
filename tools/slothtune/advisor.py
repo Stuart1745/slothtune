@@ -6,7 +6,7 @@ same way::
     {
       "test": "steer_step", "env": "FIELD", "practice": False,
       "summary": "one line a person can read",
-      "score": 0-100,          # share of the goals met
+      "score": 0-100,          # each goal's share, earned by how close it came; 100 = every goal met
       "cost": float,           # lower is better; what an agent should minimize
       "targets": [{"name", "value", "target", "met"}],
       "modules": {name: {...metrics...}},
@@ -158,9 +158,32 @@ def _grade(name, value, target, lower_is_better=True, unit=None):
     return g
 
 
+def _credit(t):
+    """How much of one goal a run earned, 0..1: all of it when met, else how close it came (the goal
+    over the value for lower-is-better, the value over the goal otherwise). Never reached: none."""
+    if t["met"]:
+        return 1.0
+    v, target = t.get("value"), t.get("target")
+    if not (isinstance(v, (int, float)) and A.finite(v) and isinstance(target, (int, float)) and A.finite(target)):
+        return 0.0
+    if t.get("lower_is_better", True):
+        return max(0.0, min(1.0, target / v)) if v > 0 else 0.0
+    return max(0.0, min(1.0, v / target)) if target > 0 else 0.0
+
+
+def score(targets):
+    """Decision 180 (Black team 12-03: "0, 20, 40 isn't useful"): 0-100, each goal's share of it earned
+    by how close it came, not only met or missed. 100 only when every goal is met: a run that misses
+    one tops out at 99, so "meets every goal" (the auto-tuner's finish) still means exactly that."""
+    if not targets:
+        return None
+    s = round(100.0 * sum(_credit(t) for t in targets) / len(targets))
+    return s if all(t["met"] for t in targets) else min(s, 99)
+
+
 def _finish(report):
     targets = report.get("targets", [])
-    report["score"] = round(100.0 * sum(t["met"] for t in targets) / len(targets)) if targets else None
+    report["score"] = score(targets)
     report["next"] = next((f for f in report["findings"] if f.get("action")), None)
     return report
 

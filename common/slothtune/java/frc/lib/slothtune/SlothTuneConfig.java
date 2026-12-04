@@ -434,6 +434,9 @@ public final class SlothTuneConfig {
     // Decision 180: the lift check's line, per robot. Black team's wheels in the air measured 0.57
     // m/s per amp-second on 12-03, under the model's 1.0 (the model's floor tops out at 0.48).
     c.limits.liftMinMpsPerAmpS = num(t.get("liftMinMpsPerAmpS"), c.limits.liftMinMpsPerAmpS);
+    // And the carrying-weight line: Black team's free wheels held 0.25 m/s on 5 to 13 A and 0.5 m/s on
+    // 8 to 16 A (12-03), over the model's 6 A, so every drive test on blocks stopped while running steady.
+    c.limits.carryAmps = num(t.get("carryAmps"), c.limits.carryAmps);
     return c;
   }
 

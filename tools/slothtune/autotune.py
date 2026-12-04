@@ -46,7 +46,7 @@ MAX_ROUNDS = 8          # a mechanism's tune (SystemTune), and the server's defa
 # asks a person every CHECK_EVERY rounds whether to keep going. POD_MAX_ROUNDS is only a ceiling.
 POD_MAX_ROUNDS = 40
 CHECK_EVERY = 5
-STALL = 2
+STALL = 3               # decision 180: one noisy round (same gains, 4% then 17% overshoot) no longer ends a pod
 TESTS = {"steer": "steer_step", "drive": "drive_step"}
 PID = ("kP", "kI", "kD", "IZone")
 LOOP_KEY = {"steer": "Steer", "drive": "Drive"}

@@ -48,6 +48,9 @@ class ConfigAndSamplerTest {
     assertEquals(1.0, SlothTuneConfig.parse("{}").limits.liftMinMpsPerAmpS, 1e-12);
     assertEquals(0.35, SlothTuneConfig.parse("{\"testLimits\": {\"liftMinMpsPerAmpS\": 0.35}}")
         .limits.liftMinMpsPerAmpS, 1e-12);
+    // And the carrying-weight line: its free wheels held 0.5 m/s on up to 16 A.
+    assertEquals(6.0, SlothTuneConfig.parse("{}").limits.carryAmps, 1e-12);
+    assertEquals(30.0, SlothTuneConfig.parse("{\"testLimits\": {\"carryAmps\": 30.0}}").limits.carryAmps, 1e-12);
   }
 
   @Test
