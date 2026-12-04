@@ -142,7 +142,8 @@ const Tune = (() => {
       <div class="tune-col tune-plots">
         <div class="panel">
           <div class="row spread" style="align-items:flex-start">
-            <div><h2 id="res-title" data-tip="tune.title" data-quiet>No run yet</h2><div class="small muted mono" id="res-file"></div></div>
+            <div><h2 id="res-title" data-tip="tune.title" data-quiet>No run yet</h2><div class="small muted mono" id="res-file"></div>
+              <p class="res-flags small warn-ink" id="res-flags" role="note" hidden></p></div>
             <div class="row">
               <label class="row small" id="cmp-wrap" data-tip="tune.cmp" data-quiet hidden><input type="checkbox" id="cmp" checked> overlay the run before</label>
               <button class="btn small" id="export" data-tip="tune.export" data-quiet hidden>Export</button>
@@ -912,6 +913,16 @@ const Tune = (() => {
     $("#res-title", root).textContent = [testName(doc.test), where, clock(doc.saved || (doc._file || "").slice(0, 15))]
       .filter(Boolean).join(" · ") + (doc.outcome && doc.outcome !== "DONE" ? ` · ${doc.outcome.toLowerCase()}` : "");
     $("#res-file", root).textContent = doc._file || "";
+    // Decision 188 (and 184): what about this run to know before reading its graph, said under its
+    // title where it can't be missed. Shown again only by a run that has it.
+    const rep = doc.report || {}, flags = [];
+    if ((rep.flipped || []).length) flags.push(`Turned around 180°: ${rep.flipped.map(abbr).join(", ")}. YAGSL runs `
+      + `${rep.flipped.length === 1 ? "that wheel" : "those wheels"} backward on purpose, so ${rep.flipped.length === 1 ? "its" : "their"} speed reads negative; judged with the flip.`);
+    if (rep.mixed && Object.keys(rep.mixed).length) flags.push(`The pods ran different gains (${Object.entries(rep.mixed)
+      .map(([m, d]) => `${abbr(m)}: ${d}`).join("; ")}): no advice from this run.`);
+    const fl = $("#res-flags", root);
+    fl.innerHTML = flags.map(f => `<span>${esc(f)}</span>`).join("");
+    fl.hidden = !flags.length;
     $("#export", root).hidden = !doc._file || !!doc.practice;
     $("#cmp-wrap", root).hidden = !(compare && compare.test === doc.test);
     $("#empty-run", root).hidden = true;

@@ -108,6 +108,18 @@ def smooth(xs, window):
     return out
 
 
+def detrend(x, y):
+    """``y`` less its least-squares straight line over ``x`` (finite pairs only; others dropped)."""
+    pts = [(a, b) for a, b in zip(x, y) if finite(a) and finite(b)]
+    if len(pts) < 3:
+        return [b for _, b in pts]
+    mx = sum(a for a, _ in pts) / len(pts)
+    my = sum(b for _, b in pts) / len(pts)
+    sxx = sum((a - mx) ** 2 for a, _ in pts)
+    slope = sum((a - mx) * (b - my) for a, b in pts) / sxx if sxx > 0 else 0.0
+    return [b - (my + slope * (a - mx)) for a, b in pts]
+
+
 def step_metrics(t, sp, y, u=None, tol=None, u_max=None, amps=None, amp_limit=None, window=1):
     """Metrics for one step, given the samples of a single constant-setpoint segment.
 
@@ -160,7 +172,11 @@ def step_metrics(t, sp, y, u=None, tol=None, u_max=None, amps=None, amp_limit=No
     tail = err[int(n * 0.8):] or err[-1:]
     ss = mean(tail)
     raw_tail = [(r - yi) * sign for yi in raw[int(n * 0.8):]] or tail
-    ss_noise = stdev(raw_tail)
+    # Decision 186 (Black team 12-03): jitter is the scatter around the tail's trend, not the trend.
+    # A module still creeping onto its target at 16-21 deg/s read as 0.5-0.9 deg of "jitter" (and
+    # advice to halve kD) when the scatter around that creep was 0.07 deg.
+    tail_t = rel[int(n * 0.8):]
+    ss_noise = stdev(detrend(tail_t, raw_tail)) if len(tail_t) == len(raw_tail) else stdev(raw_tail)
 
     # Ringing: swings beyond the band that alternate sides once it has first reached the target.
     # Excursions inside the band are noise, not oscillation - a coarse sensor wobbling by one count
@@ -237,7 +253,12 @@ def summarize_steps(steps, small=20.0):
                                  default=float("nan")),
             "unsettled": sum(1 for s in sel if not s["settled"]),
             "steady_state_error": mean([abs(s["steady_state_error"]) for s in sel]),
-            "steady_state_noise": mean([s["steady_state_noise"] for s in sel]),
+            # Decision 186: jitter only where the step settled (a step still on its way says nothing
+            # about how still a settled module sits); every step if none did.
+            "steady_state_noise": mean([s["steady_state_noise"] for s in sel if s["settled"]]
+                                       or [s["steady_state_noise"] for s in sel]),
+            # The largest overshoot in the step's own units (degrees for steering).
+            "overshoot_abs": max(s["overshoot_pct"] * abs(s["size"]) / 100.0 for s in sel),
             "oscillations": max(s["oscillations"] for s in sel),
             "saturation": mean([s["saturation"] for s in sel if s["saturation"] is not None]),
         }

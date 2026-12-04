@@ -1,0 +1,196 @@
+"""What Black team's first live session (2026-12-03) showed the steering report got wrong, decisions
+184-187: a run where the pods ran different gains, grading on the slow absolute encoder, "jitter" that
+was a module still creeping in, overshoot from kI blamed on kP, and goals no 0.25 s ramp can reach.
+Each run here is made up step by step, so what it should say is known."""
+
+import math
+import unittest
+
+from slothtune import advisor, analysis
+
+HZ = 200.0
+PATTERN = [10, 0, -10, 0, 45, 0, -45, 0, 90, 0, -90, 0]
+
+
+def response(t, y0, r, tau=0.03, os=0.0, tp=0.12, creep=0.0):
+    """A step from y0 to r: first-order, plus an overshoot bump of ``os`` (fraction of the step)
+    peaking at ``tp``, and an optional steady creep (deg/s) left over at the end."""
+    d = r - y0
+    bump = (t / tp) * math.exp(1 - t / tp) if t > 0 else 0.0
+    return y0 + d * (1 - math.exp(-t / tau)) + d * os * bump - math.copysign(creep, d) * max(0.0, 0.6 - t)
+
+
+def run(modules=1, os_small=0.0, os_large=0.0, creep=0.0, hold=0.6, offset=0.0, lag=0, every=1, wrap=False,
+        start=270.0):
+    """A steer_step run: each module steps through PATTERN around ``start``. ``offset``/``lag``/``every``
+    spoil the absolute encoder (m.steer) the way Black team's did; m.motor is the truth, wrapped to
+    -180..180 when ``wrap``."""
+    t, sp = [], []
+    k = 0
+    for target in [0] + PATTERN:
+        n = int((0.5 if k == 0 else hold) * HZ)
+        for _ in range(n):
+            t.append(len(t) / HZ)
+            sp.append(start + target)
+        k += 1
+    truth, y, r0 = [], start, sp[0]
+    seg_start, prev = 0, sp[0]
+    for i in range(len(t)):
+        if sp[i] != prev:
+            seg_start, r0, prev = i, y, sp[i]
+        dt = (i - seg_start) / HZ
+        size = abs(sp[i] - r0)
+        os = os_small if size <= 20 else os_large
+        y = response(dt, r0, sp[i], os=os, creep=creep) if size > 0 else sp[i]
+        truth.append(y)
+    ch = {"t": t}
+    for m in range(modules):
+        ch[f"m{m}.sp"] = list(sp)
+        ch[f"m{m}.motor"] = [((v + 180) % 360) - 180 if wrap else v for v in truth]
+        absolute, held = [], truth[0]
+        for i in range(len(t)):
+            if i % every == 0:
+                held = truth[max(0, i - lag)] + offset
+            absolute.append(held)
+        ch[f"m{m}.steer"] = absolute
+    names = ["frontleft", "frontright", "backleft", "backright"][:modules]
+    return {"test": "steer_step", "env": "BLOCKS", "channels": ch, "robot": {"modules": names}, "meta": {}}
+
+
+G = {"Steer/kP": 0.0067, "Steer/kI": 0.0, "Steer/kD": 0.078, "Steer/IZone": 0.0, "Steer/RampS": 0.0}
+
+
+class MixedPodsTest(unittest.TestCase):
+    """184: Black team's runs at 18:05-18:06 said kP 0.006693; only front left ran it."""
+
+    def test_a_run_whose_pods_differ_says_so_and_teaches_nothing(self):
+        g = dict(G, **{f"Pod/{m}/Steer/{k}": G[f"Steer/{k}"] for m in ("frontleft", "frontright") for k in ("kP", "kI", "kD", "IZone")})
+        g["Pod/frontright/Steer/kP"] = 0.004685
+        rep = advisor.steer_report(run(modules=2), g)
+        self.assertEqual(rep["mixed"], {"frontright": "kP 0.004685"})
+        self.assertIsNone(rep["probe"], "never a kP probe for the bracket")
+        self.assertEqual(rep["next"]["title"], "The pods ran different steering gains")
+        self.assertEqual(rep["next"]["action"]["values"]["Steer/kP"], 0.0067, "puts every pod on the shared gains")
+
+    def test_one_pods_own_view_is_not_mixed(self):
+        g = dict(G, **{"Pod/frontleft/Steer/kP": 0.0067, "Pod/frontright/Steer/kP": 0.004685})
+        doc = advisor.pod_doc(dict(run(modules=2), gains=g), "frontright")
+        rep = advisor.steer_report(doc, doc["gains"])
+        self.assertNotIn("mixed", rep)
+        self.assertIsNotNone(rep["probe"])
+        self.assertAlmostEqual(rep["probe"]["kP"], 0.004685)
+
+    def test_the_same_gains_everywhere_are_not_mixed(self):
+        g = dict(G, **{f"Pod/frontleft/Steer/{k}": G[f"Steer/{k}"] for k in ("kP", "kI", "kD", "IZone")})
+        self.assertNotIn("mixed", advisor.steer_report(run(), g))
+
+
+class MotorEncoderTest(unittest.TestCase):
+    """185: graded on the encoder the steering loop runs on."""
+
+    def test_graded_on_the_motor_encoder_when_the_robot_steers_on_it(self):
+        # The absolute encoder: 15 ms late, a new value every 25 ms, 0.8 deg off when still.
+        doc = run(offset=0.8, lag=3, every=5, wrap=True)
+        before = advisor.steer_report(doc, G)
+        doc["meta"] = {"steer_feedback_absolute": 0.0}
+        now = advisor.steer_report(doc, G)
+        self.assertEqual(before["graded_on"], "absolute encoder")
+        self.assertEqual(now["graded_on"], "motor encoder")
+        self.assertLess(now["worst"]["sse"], 0.1, "the 0.8 deg offset was the absolute encoder's")
+        self.assertGreater(before["worst"]["sse"], 0.7)
+        # The wrapped motor angle (-90 for 270) was put on the setpoint's turn, not read as 360 off.
+        self.assertLess(now["worst"]["os"], 5)
+
+    def test_without_a_motor_channel_it_keeps_the_absolute(self):
+        doc = run()
+        doc["meta"] = {"steer_feedback_absolute": 0.0}
+        del doc["channels"]["m0.motor"]
+        self.assertEqual(advisor.steer_report(doc, G)["graded_on"], "absolute encoder")
+
+
+class JitterTest(unittest.TestCase):
+    """186: a module still creeping in at 16-21 deg/s read as 0.5-0.9 deg of jitter."""
+
+    def test_a_creep_is_not_jitter(self):
+        t = [i / HZ for i in range(120)]
+        creeping = [10 - 2.0 + k / HZ * 18 for k in range(120)]               # 18 deg/s, still on its way
+        m = analysis.step_metrics(t, 10.0, [0.0] + creeping[1:])
+        self.assertLess(m["steady_state_noise"], 0.05, m["steady_state_noise"])
+        noisy = [10 + (0.3 if k % 2 else -0.3) for k in range(120)]
+        m2 = analysis.step_metrics(t, 10.0, [0.0] + noisy[1:])
+        self.assertGreater(m2["steady_state_noise"], 0.25, "real scatter still counts")
+
+    def test_jitter_counts_only_settled_steps(self):
+        s = analysis.summarize_steps([
+            {"size": 45, "rise_time": .1, "dead_time": .02, "overshoot_pct": 0, "settling_time": .2, "settled": True,
+             "steady_state_error": 0, "steady_state_noise": 0.05, "oscillations": 0, "saturation": 0},
+            {"size": 45, "rise_time": .1, "dead_time": .02, "overshoot_pct": 0, "settling_time": None, "settled": False,
+             "steady_state_error": 2, "steady_state_noise": 0.9, "oscillations": 0, "saturation": 0}])
+        self.assertAlmostEqual(s["all"]["steady_state_noise"], 0.05)
+
+
+class IntegralOvershootTest(unittest.TestCase):
+    """186: overshoot only on the 10 deg steps, with kI on, is kI's, not kP's."""
+
+    def test_small_steps_only_with_ki_blames_ki(self):
+        rep = advisor.steer_report(run(os_small=0.18, os_large=0.02), dict(G, **{"Steer/kI": 0.0001, "Steer/IZone": 3.0}))
+        self.assertIn("small steps only: the integral term", rep["next"]["title"])
+        self.assertEqual(rep["next"]["action"]["values"], {"Steer/kI": 0.00005})
+
+    def test_a_small_steps_overshoot_under_a_degree_doesnt_count(self):
+        rep = advisor.steer_report(run(os_small=0.08, os_large=0.02), G)   # 0.8 deg on a 10 deg step
+        self.assertLess(rep["worst"]["os"], 5)
+
+    def test_big_steps_overshooting_still_blames_the_loop(self):
+        rep = advisor.steer_report(run(os_small=0.0, os_large=0.25), dict(G, **{"Steer/kI": 0.0001}))
+        self.assertNotIn("integral term", rep["next"]["title"])
+
+
+class TurnedAroundTest(unittest.TestCase):
+    """188: a module YAGSL turned around (at 180 deg for a 0 deg command) drives backward on purpose."""
+
+    def drive_run(self, angles):
+        t = [i / 100.0 for i in range(300)]
+        sp = [0.0 if x < 0.5 else 0.25 if x < 1.5 else 0.5 for x in t]
+        ch = {"t": t, "sp": sp}
+        for i, a in enumerate(angles):
+            sign = -1.0 if abs(((a + 180) % 360) - 180) > 90 else 1.0
+            ch[f"m{i}.v"] = [sign * (s * (1 - math.exp(-((x - 0.5) % 1.0) / 0.05)) if x >= 0.5 else 0.0) for s, x in zip(sp, t)]
+            ch[f"m{i}.steer"] = [float(a)] * len(t)
+        names = ["frontleft", "frontright", "backleft", "backright"]
+        return {"test": "drive_step", "env": "BLOCKS", "channels": ch, "robot": {"modules": names},
+                "meta": {"angle_deg": 0.0}}
+
+    def test_turned_around_wheels_are_not_backwards(self):
+        rep = advisor.drive_report(self.drive_run([0, 179, 180.5, 2]), {"Drive/kP": 0.1})
+        self.assertEqual(rep["flipped"], ["frontright", "backleft"])
+        self.assertFalse(any(m["backwards"] for m in rep["modules"].values()))
+        self.assertTrue(any(f["title"].startswith("Turned around 180") for f in rep["findings"]))
+        self.assertNotIn("backwards", rep["summary"])
+
+    def test_a_wheel_really_backwards_still_is(self):
+        doc = self.drive_run([0, 0, 0, 0])
+        doc["channels"]["m1.v"] = [-x for x in doc["channels"]["m1.v"]]   # pointing ahead, driving back
+        rep = advisor.drive_report(doc, {"Drive/kP": 0.1})
+        self.assertNotIn("flipped", rep)
+        self.assertTrue(rep["modules"]["frontright"]["backwards"])
+
+
+class RampGoalsTest(unittest.TestCase):
+    """187: goals a 0.25 s ramp can reach (Black team: 0.145-0.154 s rise, 0.395 s settle at best)."""
+
+    def test_the_goals_follow_the_ramp(self):
+        self.assertEqual(advisor.steer_targets(0.0), advisor.STEER_TARGETS)
+        t = advisor.steer_targets(0.25)
+        self.assertGreater(t["large_rise_s"], 0.154)
+        self.assertGreater(t["settle_s"], 0.395)
+        self.assertLess(t["large_rise_s"], 0.2)
+
+    def test_the_report_grades_against_them(self):
+        rep = advisor.steer_report(run(), dict(G, **{"Steer/RampS": 0.25}))
+        rise = next(x for x in rep["targets"] if x["name"].startswith("large-step rise"))
+        self.assertEqual(rise["target"], advisor.steer_targets(0.25)["large_rise_s"])
+
+
+if __name__ == "__main__":
+    unittest.main()

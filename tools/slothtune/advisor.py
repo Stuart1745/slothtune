@@ -214,6 +214,43 @@ def _same(a, b):
     return abs(a - b) <= 0.01 * max(abs(a), abs(b), 1e-9)
 
 
+def steer_targets(ramp):
+    """Decision 187: the steering goals for the ramp the robot runs. A closed-loop ramp slew-limits
+    every correction, so a 0.12 s rise and a 0.3 s settle are out of reach behind one: Black team at a
+    0.25 s ramp (12-03) did 0.145-0.154 s at under 7% overshoot and settled in 0.395 s at best, and
+    tuned for a rise it could not reach. With no ramp these are STEER_TARGETS unchanged."""
+    r = max(0.0, ramp or 0.0)
+    return dict(STEER_TARGETS, large_rise_s=round(STEER_TARGETS["large_rise_s"] + 0.15 * r, 3),
+                settle_s=round(STEER_TARGETS["settle_s"] + 0.4 * r, 3))
+
+
+SMALL_OS_DEG = 1.0   # decision 186: a small step's overshoot counts only past this many degrees
+
+
+def mixed_pods(gains, names, loop="Steer"):
+    """Decision 184: the pods (of ``names``) whose own PID for ``loop`` differs from the shared one,
+    each with what differs, e.g. {"frontright": "kP 0.004685"}. A run where pods differ is not one
+    run of the shared gains: Black team 12-03 recorded two at kP 0.006693 that only one pod ran."""
+    out = {}
+    for name in names:
+        diff = [f"{k} {gains[f'Pod/{name}/{loop}/{k}']:.4g}" for k in ("kP", "kI", "kD", "IZone")
+                if isinstance(gains.get(f"Pod/{name}/{loop}/{k}"), (int, float))
+                and isinstance(gains.get(f"{loop}/{k}"), (int, float))
+                and abs(gains[f"Pod/{name}/{loop}/{k}"] - gains[f"{loop}/{k}"]) > 1e-12]
+        if diff:
+            out[name] = ", ".join(diff)
+    return out
+
+
+def _on_target_turn(y, ref):
+    """``y`` (degrees) moved by whole turns onto the turn of ``ref``, sample by sample: the motor
+    encoder's angle wraps differently from the absolute encoder's (-89 against 271 is the same)."""
+    out = []
+    for a, b in zip(y, ref):
+        out.append(a + 360.0 * round((b - a) / 360.0) if A.finite(a) and A.finite(b) else a)
+    return out
+
+
 def steer_bracket(tried, probe):
     """(the highest kP below this run's that was too soft, why it was, the lowest kP above it that
     went past), from earlier probes at this run's kD, kI, ramp and surface. None where there is none."""
@@ -253,11 +290,25 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
     names = _module_names(result, max(mods) + 1 if mods else 0)
     report = {"test": "steer_step", "env": env, "practice": bool(result.get("practice")),
               "modules": {}, "findings": [], "targets": []}
+    meta = result.get("meta") or {}
+    # Decision 185: graded on the sensor the steering loop runs on. With steer_feedback "motor" that
+    # is the motor encoder (a fresh value every 5 ms on Black team), not the absolute encoder (every
+    # 20-25 ms, 10-15 ms behind, 0.3-0.9 deg off it when still), whose lag read as dead time and its
+    # offset as small-step error. A run from before the robot said which (no key) keeps the absolute.
+    on_motor = meta.get("steer_feedback_absolute") == 0.0 or (result.get("robot") or {}).get("steer_feedback") == "motor"
+    report["graded_on"] = "absolute encoder"
+    ramp = (gains.get("Steer/RampS", 0.0) or 0.0)
+    T = steer_targets(ramp)   # decision 187
 
     worst = {"rise": 0.0, "os": 0.0, "settle": 0.0, "sse": 0.0, "osc": 0, "noise": 0.0,
-             "sat": 0.0, "unsettled": 0, "asym": 0.0, "steps": 0, "disagree": 0.0}
+             "sat": 0.0, "unsettled": 0, "asym": 0.0, "steps": 0, "disagree": 0.0,
+             "os_large": 0.0, "os_small": 0.0}
     for i in mods:
         sp, y = ch[f"m{i}.sp"], ch[f"m{i}.steer"]
+        absolute = y
+        if on_motor and ch.get(f"m{i}.motor"):
+            y = _on_target_turn(ch[f"m{i}.motor"], [a if A.finite(a) else b for a, b in zip(absolute, sp)])
+            report["graded_on"] = "motor encoder"
         volts = ch.get(f"m{i}.volts")
         amps = ch.get(f"m{i}.amps")
         steps = A.analyze_steps(t, sp, y, volts, tol_abs=1.0, u_max=u_cap, amps=amps,
@@ -274,8 +325,8 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
             settled = []
             for a0, b0, _ in A.segments(t, sp):
                 tail = range(a0 + int(0.7 * (b0 - a0)), b0)
-                settled += [abs(A.wrap180(y[k] - motor[k])) for k in tail
-                            if A.finite(y[k]) and A.finite(motor[k])]
+                settled += [abs(A.wrap180(absolute[k] - motor[k])) for k in tail
+                            if A.finite(absolute[k]) and A.finite(motor[k])]
             disagree = A.median(settled) if settled else 0.0
         report["modules"][name] = {
             "steps": steps, "summary": summ, "asymmetry": A.direction_asymmetry(summ),
@@ -298,7 +349,13 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
                 {"type": "troubleshoot", "symptom": "pod_not_moving"}))
         L, S = summ.get("large", {}), summ.get("small", {})
         worst["rise"] = _worse(worst["rise"], L.get("rise_time"))
-        worst["os"] = max(worst["os"], summ["all"].get("overshoot_pct", 0) or 0)
+        # Decision 186: a small step's overshoot counts past SMALL_OS_DEG degrees. 15-23% of a 10 deg
+        # step was 1.5-2 deg, all of it from kI, while every 45 and 90 deg step stayed under 5%.
+        os_large = (L.get("overshoot_pct", 0) or 0) if L else 0.0
+        os_small = (S.get("overshoot_pct", 0) or 0) if S and (not L or (S.get("overshoot_abs", 0) or 0) > SMALL_OS_DEG) else 0.0
+        worst["os_large"] = max(worst["os_large"], os_large)
+        worst["os_small"] = max(worst["os_small"], os_small)
+        worst["os"] = max(worst["os"], os_large, os_small)
         worst["settle"] = _worse(worst["settle"], L.get("settling_time"))
         worst["sse"] = _worse(worst["sse"], S.get("steady_state_error"))
         worst["osc"] = max(worst["osc"], summ["all"].get("oscillations", 0) or 0)
@@ -313,18 +370,18 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
         return x if A.finite(x) else float("inf")
 
     report["targets"] = [
-        _grade("large-step rise time, 45-90°", nz(worst["rise"]), STEER_TARGETS["large_rise_s"], unit="s"),
-        _grade("overshoot (%)", worst["os"], STEER_TARGETS["overshoot_pct"]),
-        _grade("settling time", nz(worst["settle"]), STEER_TARGETS["settle_s"], unit="s"),
-        _grade("small-step error (deg)", nz(worst["sse"]), STEER_TARGETS["small_sse_deg"]),
-        _grade("jitter when settled (deg)", worst["noise"], STEER_TARGETS["noise_deg"]),
+        _grade("large-step rise time, 45-90°", nz(worst["rise"]), T["large_rise_s"], unit="s"),
+        _grade("overshoot (%)", worst["os"], T["overshoot_pct"]),
+        _grade("settling time", nz(worst["settle"]), T["settle_s"], unit="s"),
+        _grade("small-step error (deg)", nz(worst["sse"]), T["small_sse_deg"]),
+        _grade("jitter when settled (deg)", worst["noise"], T["noise_deg"]),
     ]
     unsettled_frac = worst["unsettled"] / max(1, worst["steps"])
     report["cost"] = round(
-        min(nz(worst["rise"]), 1.0) / STEER_TARGETS["large_rise_s"]
+        min(nz(worst["rise"]), 1.0) / T["large_rise_s"]
         + worst["os"] / 10.0
-        + min(nz(worst["sse"]), 10.0) / STEER_TARGETS["small_sse_deg"]
-        + min(nz(worst["settle"]), 1.0) / STEER_TARGETS["settle_s"]
+        + min(nz(worst["sse"]), 10.0) / T["small_sse_deg"]
+        + min(nz(worst["settle"]), 1.0) / T["settle_s"]
         + 2.0 * max(0, worst["osc"] - 1)
         + 3.0 * unsettled_frac, 3)
     report["worst"] = worst
@@ -346,6 +403,21 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
     have_gains = A.finite(kP)
     F = report["findings"]
 
+    # Decision 184: pods on different gains make this no single run of the gains it shows. Say so, offer
+    # to put every pod on the shared ones, and give no advice from it and no probe for the kP bracket.
+    mixed = mixed_pods(gains, [names[i] for i in mods], "Steer")
+    if mixed:
+        report["mixed"] = mixed
+        shared = {k: gains[f"Steer/{k}"] for k in ("kP", "kI", "kD", "IZone") if isinstance(gains.get(f"Steer/{k}"), (int, float))}
+        F.append(finding(
+            "warn", "The pods ran different steering gains",
+            "Not one run of the gains shown: " + "; ".join(f"{n} ran {d}" for n, d in mixed.items())
+            + ". Its numbers can't say what the shared gains do, so no advice comes from it and the auto-tuner "
+            "doesn't learn from it. Put every pod on the shared gains (this does it) and run again, or judge "
+            "each pod on its own under Each pod.",
+            gains_action(**{f"Steer__{k}": v for k, v in shared.items()})))
+        have_gains = False
+
     if env == "SIM":
         F.append(finding(
             "info", "Simulation: gains have no effect here",
@@ -359,9 +431,9 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
             "with the robot on the floor (it does not drive, the wheels only turn in place)."))
 
     floor = env in ("FIELD", "") or result.get("practice_surface") == "floor"
-    sse_limit = STEER_TARGETS["small_sse_deg"] if floor else 0.5
-    over = worst["os"] > STEER_TARGETS["overshoot_pct"] or worst["osc"] >= 1
-    slow = nz(worst["rise"]) > STEER_TARGETS["large_rise_s"] and worst["sat"] < 0.5
+    sse_limit = T["small_sse_deg"] if floor else 0.5
+    over = worst["os"] > T["overshoot_pct"] or worst["osc"] >= 1
+    slow = nz(worst["rise"]) > T["large_rise_s"] and worst["sat"] < 0.5
     soft = None if over else "short" if nz(worst["sse"]) > sse_limit else "slow" if slow else None
     probe = ({"kP": kP, "kD": kD, "kI": kI, "ramp": ramp, "env": "floor" if floor else "blocks",
               "over": bool(over), "soft": soft, "rise": worst["rise"] if A.finite(worst["rise"]) else None}
@@ -371,16 +443,18 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
     # kP can't go up without reaching one that went past, or down without one that stopped short.
     shut_above = hi is not None and kP > 0 and (hi - kP) / kP <= BRACKET_CLOSED
     shut_below = lo is not None and lo > 0 and (kP - lo) / lo <= BRACKET_CLOSED
-    if have_gains and abs(ramp - revspecs.STEER_RAMP_S) <= 0.02 and nz(worst["rise"]) > STEER_TARGETS["large_rise_s"]:
+    if have_gains and abs(ramp - revspecs.STEER_RAMP_S) <= 0.02 and nz(worst["rise"]) > T["large_rise_s"]:
         F.append(finding(
             "info", f"The {ramp:.2f} s steering ramp is part of this lag",
             "It is what steadied our robots' steering (lower jittered), the best found so far, not a "
-            "rule. With these gains a lower ramp may hold steady and line up faster: try it live, "
-            "watch for jitter, and keep it only if the wheels stay steady."))
+            "rule. The goals allow for it (rise under "
+            f"{U.duration(T['large_rise_s'])}, settle under {U.duration(T['settle_s'])}). With these gains a lower "
+            "ramp may hold steady and line up faster: try it live, watch for jitter, and keep it only if the "
+            "wheels stay steady."))
 
     team_ramp = revspecs.STEER_RAMP_S
     if have_gains and ramp > team_ramp + 0.02 and (worst["os"] > 5 or worst["osc"] >= 1
-                                                   or nz(worst["rise"]) > STEER_TARGETS["large_rise_s"]):
+                                                   or nz(worst["rise"]) > T["large_rise_s"]):
         F.append(finding(
             "warn", f"Steering ramp rate is {ramp:.2f} s: take it to {team_ramp:g}",
             "YAGSL applies the ramp rate to the closed loop too, so every steering correction is "
@@ -388,6 +462,16 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
             f"real kP, makes it overshoot. Our robots run {team_ramp:g} s, the steadiest found so far "
             "(lower jittered). Change only this, then run the same test again.",
             gains_action(Steer__RampS=team_ramp)))
+    elif (have_gains and kI > 0 and worst["os_small"] > T["overshoot_pct"]
+          and worst["os_large"] <= T["overshoot_pct"] and worst["osc"] < 2):
+        # Decision 186 (Black team 12-03): kI alone took overshoot from 3.8% to 16.9%, all of it on the
+        # 10 deg steps; the advice said lower kP, and big moves only got slower.
+        F.append(finding(
+            "warn", f"Overshoots {worst['os_small']:.0f}% on small steps only: the integral term",
+            "Big moves arrive cleanly and only the small corrections go past: that is kI, building up "
+            "while the wheel closes the last few degrees (inside IZone) and carrying it through. Halve kI; "
+            "lowering kP would only make the big moves slower.",
+            gains_action(Steer__kI=kI * 0.5)))
     elif worst["osc"] >= 2 or worst["os"] > 15:
         if have_gains and kD < 3 * kP:
             new_kd = min(2.0, max(kP * 5, kD * 2 if kD > 0 else kP * 5))
@@ -418,7 +502,7 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
                 + (f"At kP {lo:.4g} it {SOFT_WORDS[lo_why]}, so go halfway: {(kP + lo) / 2:.4g}."
                    if halfway else "Back kP off by 30%."),
                 gains_action(Steer__kP=(kP + lo) / 2 if halfway else new_kp)))
-    elif worst["os"] > STEER_TARGETS["overshoot_pct"] and have_gains:
+    elif worst["os"] > T["overshoot_pct"] and have_gains:
         new_kd = max(kD, kP * 3) if kD < kP * 3 else kD * 1.5
         F.append(finding(
             "warn", f"Overshoots {worst['os']:.0f}%",
@@ -448,15 +532,15 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
                     + "Add a small integral term, limited to the last few degrees by IZone so it cannot "
                     "wind up during big moves. kI = kP / 100 per ms with a 3 degree IZone is a safe "
                     "start.", gains_action(Steer__kI=min(0.01, kP / 100), Steer__IZone=3.0)))
-    elif nz(worst["rise"]) > STEER_TARGETS["large_rise_s"]:
+    elif nz(worst["rise"]) > T["large_rise_s"]:
         if worst["sat"] >= 0.5:
             F.append(finding(
                 "info", f"Big moves take {U.duration(worst['rise'])}, but the motor is already "
                 "giving everything",
                 f"The steering motor sat at its {current_limit:.0f} A limit or full voltage for "
                 f"{worst['sat'] * 100:.0f}% of the move, so a higher kP cannot make it faster. "
-                "The team keeps a NEO 550 at 20 A because it has the least heat capacity of any "
-                "motor on the robot, so this is as fast as the hardware allows. What still helps: "
+                f"A steering NEO 550 is held to a low limit ({current_limit:.0f} A here) because it has the least "
+                "heat capacity of any motor on the robot, so this is as fast as the hardware allows. What still helps: "
                 "less steering friction (worn tread scrubbing, a tight bearing), and later a motion "
                 "profile that plans each move instead of slamming into it."))
         elif have_gains and steer_rise_bound(tried, probe):
@@ -482,7 +566,7 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
             "Gains are symmetric, so a direction-dependent response is mechanical: a rubbing belt or "
             "gear, a tight bearing, or a wire dragging. Fix the mechanism, not the gains.",
             {"type": "troubleshoot", "symptom": "pod_slow"}))
-    if worst["noise"] > STEER_TARGETS["noise_deg"]:
+    if worst["noise"] > T["noise_deg"]:
         F.append(finding(
             "warn", f"Jitters {worst['noise']:.2f}° once settled",
             "A settled module should sit still. Jitter comes from too much kD amplifying encoder "
@@ -530,6 +614,23 @@ def _nominal_kv(kind, gear, wheel_d_in):
     return 12.0 / (m["free_rpm"] / 60.0 / gear * math.pi * wheel_d_in * 0.0254)
 
 
+def turned_around(result, mods, names):
+    """Decision 188: the modules a drive run found pointing more than 90 deg from the angle it asked
+    for (meta angle_deg): YAGSL turned them around and drives them backward, so their speed is the
+    command's opposite on purpose (Black team 12-03: front right and back left at 178-180 deg, flagged
+    "turns the opposite way" though they tracked -0.25 m/s exactly)."""
+    ch = result.get("channels") or {}
+    want = (result.get("meta") or {}).get("angle_deg")
+    if not isinstance(want, (int, float)) or result.get("practice"):
+        return []
+    out = []
+    for i in mods:
+        angles = [a for a in ch.get(f"m{i}.steer") or [] if A.finite(a)]
+        if angles and abs(A.wrap180(A.median(angles) - want)) > 90:
+            out.append(names[i])
+    return out
+
+
 def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, drive_kind=None,
                  wheel_d_in=None):
     ch = result["channels"]
@@ -548,9 +649,14 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
     F = report["findings"]
     dead, os_, osc, sse_frac, steady = [], 0.0, 0, 0.0, {}
     low_err, high_err, jitter = [], [], 0.0
+    flipped = turned_around(result, mods, names)
     for i in mods:
         v = ch[f"m{i}.v"]
         name = names[i]
+        if name in flipped:
+            # Decision 188: YAGSL turned this module around and drives it backward on purpose; the
+            # logged setpoint is from before that flip, so its speed is judged flipped back.
+            v = [-x if A.finite(x) else x for x in v]
         steps = A.analyze_steps(t, sp, v, ch.get(f"m{i}.volts"), tol_abs=0.05, u_max=u_cap,
                                 amps=ch.get(f"m{i}.amps"), amp_limit=current_limit, window=5)
         summ = A.summarize_steps(steps, small=0.6)
@@ -583,6 +689,13 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
         osc = max(osc, summ["all"].get("oscillations", 0) or 0)
         for r, mv in speeds.items():
             steady.setdefault(r, []).append(mv)
+    if flipped:
+        report["flipped"] = flipped
+        F.append(finding(
+            "info", f"Turned around 180°: {', '.join(flipped)}",
+            "Rather than swing a module more than 90°, YAGSL points it the other way and runs its wheel "
+            "backward, so these wheels turned opposite to the command on purpose. Each is judged with that "
+            "flip; nothing is wrong with them. (Their speed lines on the graph read negative.)"))
     errs = low_err + high_err
     sse_frac = max(errs) if errs else float("nan")
     spread = max((A.spread_percent(vs) for vs in steady.values() if len(vs) > 1), default=0.0)

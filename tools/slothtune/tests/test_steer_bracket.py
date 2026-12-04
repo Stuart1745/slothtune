@@ -38,7 +38,9 @@ class RehearseTest(unittest.TestCase):
     def test_on_blocks_it_settles_at_our_ramp_without_flipping(self):
         h = rehearse.rehearse("steer", BLACK, surface="blocks", rounds=24)
         self.assertLessEqual(len(h), 12, [e["advice"] for e in h])
-        self.assertIn("as good as its limits allow", h[-1]["advice"])
+        # Decision 187: the goals allow for the ramp, so at our ramp on blocks it meets them (it used to
+        # stop "as good as its limits allow" against a rise no 0.25 s ramp reaches).
+        self.assertIn("meets every goal", h[-1]["advice"])
         self.assertTrue(all(e["gains"]["Steer/RampS"] == revspecs.STEER_RAMP_S for e in h))
 
     def test_on_carpet_it_brackets_then_finishes_small_moves_with_integral(self):

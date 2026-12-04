@@ -1,6 +1,7 @@
 """Our copies of the team's robots carry changes the team repo doesn't have (Stuart: "only fix it on our
 branch"). A sync from the team's code (tools/dev/sync_team.py) must keep every one: each is pinned here
 by the code that does it, so a sync that drops one fails the tests instead of failing on the field."""
+import json
 import os
 import re
 import unittest
@@ -11,6 +12,11 @@ from slothtune.robotrepo import ROBOTS, needs_robots
 def java(robot, name):
     with open(os.path.join(ROBOTS, robot, "src", "main", "java", "frc", "robot", name), encoding="utf-8") as fh:
         return re.sub(r"\s+", " ", fh.read())
+
+
+def deploy(robot, *path):
+    with open(os.path.join(ROBOTS, robot, "src", "main", "deploy", *path), encoding="utf-8") as fh:
+        return json.load(fh)
 
 
 @needs_robots
@@ -61,6 +67,20 @@ class BlackTeamTest(unittest.TestCase):
         self.assertIn("if (FIELD_IS_ABSOLUTE && isRed())", src, "Y faces 180 on red")
         self.assertIn("if (FIELD_IS_ABSOLUTE && !headingSet && isRed())", src, "boot heading on red")
         self.assertIn("drive.faceAwayOnRedOnce();", java("Black team", "Robot.java"))
+
+    def test_190_the_drive_motors_are_spark_flex(self):
+        # CAN 1/3/5/7 answer as SPARK Flex, and every boot said "not a SPARK MAX" (12-03); steering
+        # stays SPARK MAX.
+        for m in ("frontleft", "frontright", "backleft", "backright"):
+            mod = deploy("Black team", "swerve", "modules", f"{m}.json")
+            self.assertEqual(mod["drive"]["type"], "sparkflex_neo", m)
+            self.assertEqual(mod["angle"]["type"], "sparkmax_neo550", m)
+
+    def test_180_its_on_blocks_lines_are_its_own(self):
+        # Measured on the robot 12-03: free wheels gain 0.57 m/s per amp-second and hold speed on 5-16 A.
+        lim = deploy("Black team", "swerve", "slothtune.json")["testLimits"]
+        self.assertEqual(lim["liftMinMpsPerAmpS"], 0.35)
+        self.assertEqual(lim["carryAmps"], 30.0)
 
 
 if __name__ == "__main__":
