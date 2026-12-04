@@ -121,7 +121,7 @@ a { color: var(--accent); }
 .tab:focus-visible { outline-offset: -2px; border-radius: 6px; }
 
 /* ---------------------------------------------------------------- header */
-.top { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px;
+.top { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px;
   padding: 6px 16px; background: var(--panel); border-bottom: 1px solid var(--rule); }
 /* Under 1700 px the name gives its room to the chips, and the mark (the app's icon, 22 px) stays, so
    the tool still says what it is (decision 160). The "Robot code" label stays (without it the select
@@ -154,8 +154,8 @@ a { color: var(--accent); }
 .conn { display: flex; align-items: center; gap: 6px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
 .chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--rule); background: var(--seg);
-  border-radius: 999px; padding: 2px 10px; font-size: 12px; white-space: nowrap; }
-button.chip { cursor: pointer; font: inherit; font-size: 12px; }
+  border-radius: 999px; padding: 2px 10px; font-size: 13px; white-space: nowrap; }
+button.chip { cursor: pointer; font: inherit; font-size: 13px; }
 /* A tint alone is 1.10-1.24:1 against the header, so a state chip also gets an edge in its own color. */
 .chip.good { background: var(--ok-bg); color: var(--ok); border-color: currentColor; }
 .chip.warn { background: var(--warn-bg); color: var(--warn); border-color: currentColor; }
@@ -189,7 +189,7 @@ button.chip:not(.learn-chip)::after { content: "\25BE" / ""; margin-left: 2px; }
   -webkit-mask: var(--move-mark) center / contain no-repeat; mask: var(--move-mark) center / contain no-repeat; }
 .btn.moves:hover:not(:disabled) { box-shadow: inset 0 0 0 2px var(--on-move); }
 :root { --move-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M6.2 2.6Q5.5 2.2 5.5 3v10q0 .8.7.4l8.1-4.9q.7-.5 0-1z' fill='black'/%3E%3Cpath d='M1 5.5h2.6M.6 8h2.4M1 10.5h2.6' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E"); }
-.btn.small { padding: 2px 8px; font-size: 12px; }
+.btn.small { padding: 2px 8px; font-size: 13px; }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 /* Read-only link (robot code without Sloth Tune's library): what needs the library shows off. */
 body.readonly [data-needs-library] { opacity: .45; cursor: not-allowed; }
@@ -294,7 +294,7 @@ table.t.fit-w { width: auto; }
 .tabs .nav-util button:first-child { margin-left: 0; border-radius: 10px 0 0 10px; }
 .tabs .nav-util button:last-child { border-radius: 0 10px 10px 0; }
 .tabs .stage-b .sn { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-right: 6px;
-  border-radius: 9px; font-size: 12px; font-weight: 700; background: var(--panel); color: var(--ink); }
+  border-radius: 9px; font-size: 13px; font-weight: 700; background: var(--panel); color: var(--ink); }
 .tabs button:not(.on):hover { background: var(--seg-hover); }
 .tabs button.on { position: relative; z-index: 1; background: var(--here-bg); border-color: var(--accent); color: var(--ink); font-weight: 600; }
 .tabs button.on:not(:focus-visible) { box-shadow: inset 0 0 0 1px var(--accent); }
@@ -342,7 +342,7 @@ label.row > input:is([type=checkbox], [type=radio]):first-child + span { flex: 1
 /* A heading at one end, its tools at the other (decision 156: was an inline style in 30 templates). */
 .row.spread { justify-content: space-between; }
 .muted { color: var(--muted); }
-.small { font-size: 12px; }
+.small { font-size: 13px; }
 .hint { color: var(--muted); font-size: 13px; }
 .empty { color: var(--muted); padding: 24px; text-align: center; border: 1px dashed var(--rule); border-radius: 8px; }
 /* Inside a panel it is the panel's content, not a second card (154). */
@@ -364,7 +364,7 @@ label.row > input:is([type=checkbox], [type=radio]):first-child + span { flex: 1
 @media (min-width: 1101px) { .sys-cols.none > .sys-setup { grid-column: 2 / -1; } }
 table.t { width: 100%; border-collapse: collapse; font-size: 13px; }
 table.t th, table.t td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
-table.t th { color: var(--muted); font-weight: 600; font-size: 12px; }
+table.t th { color: var(--muted); font-weight: 600; font-size: 13px; }
 table.t thead th { border-bottom-color: var(--ink); }
 table.t td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
 table.t th.num { text-align: right; }
@@ -405,7 +405,7 @@ table.t tbody th[scope=row] { color: var(--ink); font-size: 13px; }
   to { mask-image: none; }
 }
 
-.level { font: 700 12px/1 var(--mono); text-transform: uppercase; padding: 3px 6px; border-radius: 3px; }
+.level { font: 700 13px/1 var(--mono); text-transform: uppercase; padding: 3px 6px; border-radius: 3px; }
 .level.error { background: var(--bad-bg); color: var(--bad); }
 .level.warn { background: var(--warn-bg); color: var(--warn); }
 .level.info { background: var(--info-bg); color: var(--info); }
@@ -441,7 +441,7 @@ table.t tbody th[scope=row] { color: var(--ink); font-size: 13px; }
 .robot-svg .head-arrow { stroke: var(--accent); stroke-width: 3; fill: none; }
 /* Live, on the field: blue wall on the left, red on the right, the robot where it thinks it is. */
 /* Live: the robot and the field, each with its own heading and key; one column on a phone. */
-.live-views { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 18px; align-content: start; }
+.live-views { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 20px; align-content: start; }
 .live-views > section { display: grid; gap: 6px; align-content: start; min-width: 0; }
 .live-views h2 { margin: 0; }
 .live-views > #live-empty, .live-views > #live-pose { grid-column: 1 / -1; }
@@ -467,8 +467,8 @@ table.t tbody th[scope=row] { color: var(--ink); font-size: 13px; }
 /* Live's modules: one table, a column a module (fixed columns: the numbers change ten times a second). */
 table.t.mods-t { table-layout: fixed; width: 100%; }
 .mods-t th[scope=row] { width: 9em; font-weight: 400; }
-.mods-t td { font: 12px/1.4 var(--mono); font-variant-numeric: tabular-nums; vertical-align: top; }
-.mods-t td small { display: block; color: var(--muted); font-size: 12px; }
+.mods-t td { font: 13px/1.4 var(--mono); font-variant-numeric: tabular-nums; vertical-align: top; }
+.mods-t td small { display: block; color: var(--muted); font-size: 13px; }
 /* A flagged module: its header only. Tinting the whole column made a healthy temperature look red. */
 .mods-t thead th.flag { background: var(--bad-bg); color: var(--bad); box-shadow: inset 0 3px 0 var(--bad); }
 .flags { display: grid; gap: 6px; }
@@ -481,8 +481,8 @@ table.t.mods-t { table-layout: fixed; width: 100%; }
 .gain { display: grid; gap: 2px; font-size: 13px; color: var(--ink); }
 .gain input { width: 100%; font-size: 14px; }
 .gain input.changed { border-color: var(--warn); background: var(--warn-bg); }
-.gain .unit { font-size: 12px; color: var(--muted); }
-.gain .gk { display: block; font: 12px var(--mono); color: var(--muted); }
+.gain .unit { font-size: 13px; color: var(--muted); }
+.gain .gk { display: block; font: 13px var(--mono); color: var(--muted); }
 .gain input.changed + .unit::before { content: "edited, not applied yet · "; color: var(--warn); font-weight: 600; }
 /* Tune: each gain's name beside its box and its line under both, so the left column keeps room for
    Earlier runs (UX 154: at 1536x740 it had shrunk to a 34 px box). */
@@ -491,18 +491,18 @@ table.t.mods-t { table-layout: fixed; width: 100%; }
 .tune-left .gain > .unit { grid-column: 1 / -1; line-height: 1.3; }
 canvas.plot { width: 100%; height: 320px; display: block; background: var(--panel); border-radius: 6px; touch-action: pan-y; }
 .steps { display: flex; flex-wrap: wrap; gap: 6px; }
-.steps button { font-family: var(--mono); font-size: 12px; }
+.steps button { font-family: var(--mono); font-size: 13px; }
 .steps button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
-.targets { display: grid; gap: 3px; font-size: 13px; }
+.targets { display: grid; gap: 4px; font-size: 13px; }
 .target { display: grid; grid-template-columns: 18px 1fr auto; gap: 6px; align-items: baseline; }
-.target .v { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.target .v { font-family: var(--mono); font-size: 13px; color: var(--muted); }
 .target.miss { color: var(--bad); font-weight: 600; }
 .target.miss .v { color: inherit; }
 .target.met { color: var(--muted); }
 /* The one next step, under the run's title: the loudest thing after ABORT. */
 .next-step { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--accent); border-radius: 8px; }
-.next-step .btn.primary { padding: 8px 18px; font-size: 15px; }
-.legend { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 4px 0 0; padding: 0; list-style: none; font-size: 13px; }
+.next-step .btn.primary { padding: 8px 18px; font-size: 16px; }
+.legend { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 4px 0 0; padding: 0; list-style: none; font-size: 13px; }
 .legend li { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; }
 .legend svg { width: 24px; height: 10px; flex: none; }
 .legend .shade { width: 14px; height: 10px; border-radius: 2px; flex: none; }
@@ -560,7 +560,7 @@ ol.do { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 .symptom:hover { border-color: var(--accent); }
 .symptom .t { font-weight: 700; }
 /* Troubleshoot's problems: the groups down the left, the chosen group's problems beside them. */
-.sym-browse { display: grid; grid-template-columns: minmax(250px, 300px) minmax(0, 1fr); gap: 18px; align-items: start; }
+.sym-browse { display: grid; grid-template-columns: minmax(250px, 300px) minmax(0, 1fr); gap: 20px; align-items: start; }
 .sym-cats { display: flex; flex-direction: column; gap: 10px; }
 .sym-cats .seg { align-self: flex-start; }
 .sym-cats ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
@@ -568,12 +568,12 @@ ol.do { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
   border: 0; background: none; color: var(--ink); padding: 6px 10px; border-radius: 6px; cursor: pointer; font: inherit; }
 .sym-cats li button:hover { background: var(--seg-hover); }
 .sym-cats li button.on { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
-.sym-cats .n { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; }
+.sym-cats .n { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; }
 .sym-cats li button.on .n { color: inherit; }
 .sym-pane h3 { margin: 2px 0 8px; }
 /* Every problem at once outgrows a 740 px screen: the cards scroll inside their pane, never the page. */
 .sym-pane .symptoms { max-height: calc(var(--work-h) - 160px); overflow-y: auto; padding: 2px 6px 2px 2px; }
-.symptom .g { display: block; margin-top: 4px; font-size: 12px; color: var(--accent); }
+.symptom .g { display: block; margin-top: 4px; font-size: 13px; color: var(--accent); }
 @media (max-width: 900px) { .sym-browse { grid-template-columns: minmax(0, 1fr); } }
 .symptom .d { color: var(--muted); font-size: 13px; }
 .check .q { font-weight: 600; }
@@ -584,7 +584,7 @@ ol.do { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 .modal-box:focus { outline: none; }  /* focused only so a screen reader lands inside; its controls show focus */
 .modal-box { background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; max-width: 760px; width: 100%; min-width: 0; max-height: 90vh; overflow: auto;
   padding: 18px 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-pre.diff { background: var(--bg); border-radius: 6px; padding: 10px; overflow-x: auto; font: 12px/1.45 var(--mono); margin: 0; }
+pre.diff { background: var(--bg); border-radius: 6px; padding: 10px; overflow-x: auto; font: 13px/1.45 var(--mono); margin: 0; }
 pre.diff .add { color: var(--ok); } pre.diff .del { color: var(--bad); } pre.diff .hdr { color: var(--muted); }
 .toast { position: fixed; bottom: calc(20px + var(--explain-h)); left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg);
   padding: 10px 16px; border-radius: 8px; z-index: 60; max-width: 90vw; }
@@ -610,7 +610,7 @@ pre.diff .add { color: var(--ok); } pre.diff .del { color: var(--bad); } pre.dif
 .envopt:has(.envradio:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .envopt.on { border-color: var(--accent); background: var(--bg); }
 /* Joysticks tab: the live sticks, triggers and buttons. */
-.ct-live { display: flex; gap: 14px; align-items: stretch; }
+.ct-live { display: flex; gap: 16px; align-items: stretch; }
 #ct-svg { width: 100%; max-width: 420px; height: auto; display: block; }
 .ct-ring { fill: var(--bg); stroke: var(--rule); stroke-width: 2; }
 .ct-axis { stroke: var(--rule); stroke-width: 1; }
@@ -618,7 +618,7 @@ pre.diff .add { color: var(--ok); } pre.diff .del { color: var(--bad); } pre.dif
 .ct-rec { fill: none; stroke: var(--ok); stroke-width: 1.5; }
 .ct-trail { fill: none; stroke: var(--accent); stroke-width: 1.5; opacity: .45; }
 .ct-dot { fill: var(--accent); }
-.ct-label { fill: var(--muted); font-size: 12px; }
+.ct-label { fill: var(--muted); font-size: 13px; }
 .ct-key-rec { color: var(--ok); font-weight: 600; }
 /* The joystick check's Xbox drawing. A press fills in the joystick's role color: the driver's
    blue, the tester's or operator's pink, one not named yet in ink; a button seen keeps a green
@@ -630,12 +630,12 @@ pre.diff .add { color: var(--ok); } pre.diff .del { color: var(--bad); } pre.dif
 @media (max-height: 760px) { .ct-pad { max-width: 370px; } #ct-svg { max-width: 250px; } }
 .ct-pad-key { margin: 2px 0 0; }
 /* The Live tab's gyro: its health, then its numbers in a row of small cells. */
-.gyro-strip { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline; }
+.gyro-strip { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: baseline; }
 .gyro-state { flex: 1 1 100%; font-size: 13px; }
 .gyro-state.bad { color: var(--bad); }
 .gyro-state.warn { color: var(--warn); }
 .gyro-cell { display: flex; flex-direction: column; min-width: 74px; }
-.gyro-cell b { font-size: 15px; }
+.gyro-cell b { font-size: 16px; }
 .sys-model-facts { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 4px 0; font-size: 13px; }
 .sys-model-facts b { font-weight: 600; }
 .ct-pad.role-driver { --press: var(--driver); }
@@ -643,10 +643,10 @@ pre.diff .add { color: var(--ok); } pre.diff .del { color: var(--bad); } pre.dif
 .ct-pad .ct-body { fill: var(--bg); stroke: var(--edge); stroke-width: 1.5; }
 .ct-pad .ct-btn { fill: var(--panel); stroke: var(--muted); stroke-width: 1.5; }
 .ct-pad .ct-trig-fill { fill: var(--press); opacity: .85; }
-.ct-pad .ct-btn-text { font-size: 12px; font-weight: 600; fill: var(--ink); pointer-events: none;
+.ct-pad .ct-btn-text { font-size: 13px; font-weight: 600; fill: var(--ink); pointer-events: none;
   paint-order: stroke; stroke: var(--panel); stroke-width: 3px; stroke-linejoin: round; }
-.ct-pad .ct-btn-num { font-size: 12px; fill: var(--muted); pointer-events: none; }
-.ct-pad .ct-btn-cap { font-size: 12px; font-weight: 600; fill: var(--muted); pointer-events: none; }
+.ct-pad .ct-btn-num { font-size: 13px; fill: var(--muted); pointer-events: none; }
+.ct-pad .ct-btn-cap { font-size: 13px; font-weight: 600; fill: var(--muted); pointer-events: none; }
 .ct-pad g.seen .ct-btn { stroke: var(--ok); stroke-width: 3; }
 .ct-pad g.down .ct-btn { fill: var(--press); stroke: var(--press); }
 .ct-pad g.down .ct-btn-text { fill: var(--on-state); stroke: none; }
@@ -661,7 +661,7 @@ pre.diff .add { color: var(--ok); } pre.diff .del { color: var(--bad); } pre.dif
 .ct-steps li { display: flex; gap: 8px; align-items: center; counter-increment: ct; }
 .ct-steps li > button { white-space: nowrap; }
 .ct-steps li::before { content: counter(ct); flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
-  font: 700 12px var(--mono); background: var(--rule); color: var(--ink); }
+  font: 700 13px var(--mono); background: var(--rule); color: var(--ink); }
 /* Battery picker: big targets for a drive team at the cart. */
 .batt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; margin: 6px 0 12px; }
 .batt { display: grid; place-items: center; gap: 4px; min-height: 88px; padding: 10px 6px; border-radius: 10px;
@@ -673,13 +673,13 @@ pre.diff .add { color: var(--ok); } pre.diff .del { color: var(--bad); } pre.dif
 .batt.practice { --rail: var(--warn); }
 .batt.retire { --rail: var(--bad); }
 .batt.on { box-shadow: inset calc(2 * var(--mark-w) - 2px) 0 0 var(--rail), inset 0 0 0 3px var(--accent); }
-.batt-in { font-size: 12px; font-weight: 700; color: var(--accent); }
+.batt-in { font-size: 13px; font-weight: 700; color: var(--accent); }
 .batt-n.long { font-size: 18px; }  /* "Borrowed": a word, not a painted number, must fit the button */
 .batt-next { margin: 0; }
 /* Every tile's number on one line across the grid: "next" or "in now" adds below it, never pushes it up. */
 .batt { align-content: start; }
 .batt-n { font-size: 30px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
-.batt-s { font-size: 12px; color: var(--muted); }
+.batt-s { font-size: 13px; color: var(--muted); }
 .batt-details { margin: 4px 0 12px; }
 .batt-details summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
 .batt-spark { width: 70px; height: 22px; display: block; }
@@ -698,7 +698,7 @@ table.t tr.history > td:first-child { box-shadow: inset var(--mark-w) 0 0 var(--
 .chip.shutoff { background: var(--bad); color: var(--on-state); border-color: var(--bad); }
 /* Heat bar: the % beside it; ticks under it at 50, 70 and 85%. */
 .heatcell { display: flex; align-items: center; gap: 8px; }
-.heat { position: relative; width: 110px; height: 12px; margin-bottom: 5px; background: var(--grid); border-radius: 3px; }
+.heat { position: relative; width: 110px; height: 12px; margin-bottom: 6px; background: var(--grid); border-radius: 3px; }
 .heat > div { height: 100%; border-radius: 3px; }
 .heat > div.good { background: var(--ok); }
 .heat > div.warn { background: var(--warn); }
@@ -706,7 +706,7 @@ table.t tr.history > td:first-child { box-shadow: inset var(--mark-w) 0 0 var(--
 .heat::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 5px; pointer-events: none;
   background: linear-gradient(to right, transparent 49.5%, var(--muted) 49.5% 50.5%, transparent 50.5% 69.5%,
     var(--muted) 69.5% 70.5%, transparent 70.5% 84.5%, var(--muted) 84.5% 85.5%, transparent 85.5%); }
-.heat-pct { font: 12px/1 var(--mono); font-variant-numeric: tabular-nums; min-width: 4ch; text-align: right; }
+.heat-pct { font: 13px/1 var(--mono); font-variant-numeric: tabular-nums; min-width: 4ch; text-align: right; }
 .callout.bad { background: var(--bad-bg); color: var(--bad); --rail: var(--bad); }
 .callout.warn { background: var(--warn-bg); --rail: var(--warn); }
 .callout.info { background: var(--info-bg); --rail: var(--info); }
@@ -733,7 +733,7 @@ table.t tr.history > td:first-child { box-shadow: inset var(--mark-w) 0 0 var(--
    is its full size before the image loads and is placed on screen once. */
 .learn-tip.wide { max-width: 720px; display: grid; grid-template-columns: minmax(200px, 290px) 360px; gap: 0 16px; align-items: start; }
 .lt-fig { margin: 0; }
-.lt-fig figcaption { margin-top: 4px; font-size: 12px; line-height: 1.35; color: var(--muted); }
+.lt-fig figcaption { margin-top: 4px; font-size: 13px; line-height: 1.35; color: var(--muted); }
 @media (max-width: 760px) { .learn-tip.wide { grid-template-columns: 1fr; max-width: calc(100vw - 16px); } .lt-fig { margin-top: 6px; } }
 .learn-fig { margin: 8px 0; }
 .learn-fig .learn-fig-art { display: block; width: 100%; height: auto; border-radius: 8px; background: var(--paper); border: 1px solid var(--rule); }
@@ -782,12 +782,12 @@ body.learn-side main { padding-right: max(16px, calc(16px + min(480px, 100vw) - 
 canvas.plot.sys-err { height: 120px; margin-top: 4px; }
 .sys-live-note { margin: 6px 0 2px; }
 .live-dot::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--bad);
-  margin-right: 5px; vertical-align: 1px; animation: live-blink 1.2s steps(2, start) infinite; }
+  margin-right: 6px; vertical-align: 1px; animation: live-blink 1.2s steps(2, start) infinite; }
 @keyframes live-blink { to { visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) { .live-dot::before { animation: none; } }
 .plot-cursor { position: absolute; width: 1px; background: var(--accent); pointer-events: none; opacity: .7; }
 .plot-readout { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--rule);
-  border-radius: 6px; padding: 6px 8px; font: 12px/1.5 var(--mono); box-shadow: var(--shadow-1); white-space: nowrap; }
+  border-radius: 6px; padding: 6px 8px; font: 13px/1.5 var(--mono); box-shadow: var(--shadow-1); white-space: nowrap; }
 .c-p { color: var(--s0); } .c-i { color: var(--s3); } .c-d { color: var(--s2); } .c-ff { color: var(--sp); }
 .wi-sliders { display: grid; gap: 6px; }
 .wi { display: grid; grid-template-columns: 4em 1fr 5em 6em; align-items: center; gap: 8px; }
@@ -809,7 +809,7 @@ canvas.plot.sys-err { height: 120px; margin-top: 4px; }
 /* Under each CAN-H wire a thin edge, so a white or grey bus still shows on a light page. */
 .schematic .wire.can-case { stroke: var(--edge); stroke-width: 4.5px; }
 .schematic .bus-label { font: 600 13px var(--sans); fill: var(--ink); }
-.schematic .hint-text { font: 12px var(--sans); fill: var(--muted); }
+.schematic .hint-text { font: 13px var(--sans); fill: var(--muted); }
 .schematic .term-ok { fill: var(--ok); font-weight: 600; }
 .schematic .term-bad { fill: var(--bad); font-weight: 700; }
 .schematic .term-none { fill: var(--muted); font-weight: 400; }
@@ -826,13 +826,13 @@ canvas.plot.sys-err { height: 120px; margin-top: 4px; }
 .schematic .node.bad .state { fill: var(--bad); }
 .schematic .node.warn .state { fill: var(--warn); }
 .schematic .nm { font: 600 13px var(--sans); fill: var(--ink); }
-.schematic .sub { font: 12px var(--mono); fill: var(--muted); }
-.schematic .dtype { font: 12px var(--sans); fill: var(--ink); }
+.schematic .sub { font: 13px var(--mono); fill: var(--muted); }
+.schematic .dtype { font: 13px var(--sans); fill: var(--ink); }
 .schematic .dtype.bad { fill: var(--bad); font-weight: 700; }
-.schematic .ohm { font: 700 15px var(--sans); fill: var(--accent); }
+.schematic .ohm { font: 700 16px var(--sans); fill: var(--accent); }
 .schematic .suspect-line { stroke: var(--bad); stroke-width: 7; stroke-dasharray: 10 6; opacity: .85; }
 .schematic .suspect-dot { fill: var(--bad); }
-.schematic .suspect-mark { font: 800 15px var(--sans); fill: var(--on-state); }
+.schematic .suspect-mark { font: 800 16px var(--sans); fill: var(--on-state); }
 /* A device with a fault: a red X (now) or an amber ! (sticky), flashing on its box's corner. */
 .schematic .fault-badge circle { stroke: var(--panel); stroke-width: 2; }
 .schematic .fault-badge.bad circle { fill: var(--bad); }
@@ -845,13 +845,13 @@ canvas.plot.sys-err { height: 120px; margin-top: 4px; }
 .dcard-faults h4, .dcard-settings h4 { margin: 8px 0 2px; }
 .dcard-faults p, .dcard-settings p { margin: 2px 0; }
 .lights-only { margin: 4px 0 0; }
-.live-mark { margin-left: 3px; padding: 0 4px; border-radius: 4px; background: var(--info-bg, var(--seg-on)); color: var(--accent);
-  font: 700 12px var(--sans); text-transform: uppercase; }
+.live-mark { margin-left: 4px; padding: 0 4px; border-radius: 4px; background: var(--info-bg, var(--seg-on)); color: var(--accent);
+  font: 700 13px var(--sans); text-transform: uppercase; }
 .fault-key { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; margin-right: 4px;
-  font: 800 12px var(--sans); vertical-align: middle; }
+  font: 800 13px var(--sans); vertical-align: middle; }
 .fault-key.bad { background: var(--bad); color: var(--on-state); }
 .fault-key.warn { background: var(--warn); color: var(--on-state); }
-.schematic .warn-text { font: 600 12px var(--sans); fill: var(--bad); }
+.schematic .warn-text { font: 600 13px var(--sans); fill: var(--bad); }
 .swatch { display: inline-block; width: 14px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: middle; border: 1px solid var(--rule); }
 .swatch.ok { background: var(--ok-bg); border-color: var(--ok); }
 .swatch.warn { background: var(--warn-bg); border-color: var(--warn); }
@@ -867,7 +867,7 @@ canvas.plot.sys-err { height: 120px; margin-top: 4px; }
 .geo-diagram .axle { fill: var(--accent); }
 .geo-diagram .dim { stroke: var(--accent); stroke-width: 2; }
 .geo-diagram .ext { stroke: var(--muted); stroke-dasharray: 3 3; }
-.geo-diagram .lbl { font: 600 12px var(--sans); fill: var(--ink); }
+.geo-diagram .lbl { font: 600 13px var(--sans); fill: var(--ink); }
 .warn-ink { color: var(--warn); font-weight: 600; }
 /* Notes and cards say their kind with a tint and a hairline in its color; the edge is for rows and picks (154). */
 .good-result { background: var(--ok-bg); border: 1px solid color-mix(in srgb, var(--ok) 45%, transparent); border-radius: 6px; padding: 7px 11px; }
@@ -994,7 +994,7 @@ details.howto > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
 .rail-chain { margin: 0; }
 .rail { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .rail > li { display: grid; }
-.rail-group { margin: 4px 0 0; font-size: 12px; font-weight: 600; color: var(--muted); }
+.rail-group { margin: 4px 0 0; font-size: 13px; font-weight: 600; color: var(--muted); }
 .rail-item { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; align-items: center; width: 100%;
   padding: 4px 8px; border: 1px solid transparent; border-radius: 6px; background: none; text-align: left;
   cursor: pointer; color: var(--ink); font: inherit; }
@@ -1003,7 +1003,7 @@ details.howto > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
    (3.8:1 on the rail's --bg light, 5.8:1 dark) round the --here-bg tint. */
 .rail-item.on { background: var(--here-bg); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .rail-item .n { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
-  font: 700 12px var(--sans); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--edge); }
+  font: 700 13px var(--sans); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--edge); }
 .rail-item.done .n { background: var(--ok); color: var(--on-state); box-shadow: none; }
 /* "Needs a fix" is amber, as in the Guide: red is for broken now and ABORT. */
 .rail-item.attention .n { background: var(--warn); color: var(--on-state); box-shadow: none; }
@@ -1018,11 +1018,11 @@ details.howto > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
 .rail-item .tt { font-weight: 600; }
 .rail-item:is(.later, .skip, .locked) .tt { color: var(--muted); }
 /* One line a job; the open job also says what it needs and what it waits for. */
-.rail-item .d { display: block; font-size: 12px; line-height: 1.35; color: var(--muted); }
+.rail-item .d { display: block; font-size: 13px; line-height: 1.35; color: var(--muted); }
 .rail-item:not(.on) .d { display: none; }
-.rail-item .st { font-size: 12px; color: var(--muted); font-weight: 400; }
+.rail-item .st { font-size: 13px; color: var(--muted); font-weight: 400; }
 .rail > li:not(:has(> .rail-item.on)) > .rail-first { display: none; }
-.rail-item .next-chip { padding: 0 6px; font-size: 12px; }
+.rail-item .next-chip { padding: 0 6px; font-size: 13px; }
 .rail-item .away { color: var(--muted); }
 .rail-first { justify-self: start; margin: 2px 0 2px 38px; }
 .rail-about > summary, .rail-other > summary { cursor: pointer; color: var(--muted); }
@@ -1126,16 +1126,19 @@ table.t td > select { padding-block: 1px; }
    hairline between them, not eleven choices in one row. */
 .tune-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .tune-group + .tune-group { padding-left: 16px; border-left: 1px solid var(--rule); }
-.tg-l { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.tg-l { font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
 /* The six tests in one row across the top (the picker is a wrapping grid elsewhere). */
-@media (min-width: 901px) { .tune-picks #loopseg { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: max-content; } }
+/* Decision 207: the tests are one joined switch at every width, like every other choice on the bar
+   (they were separate buttons on a laptop beside the joined What, Which pod and Run on). */
+.tune-picks #loopseg { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: max-content;
+  gap: 0; border: 1px solid var(--edge); border-radius: 10px; overflow: hidden; }
+.tune-picks #loopseg button { border: 0; border-radius: 0; border-right: 1px solid var(--edge); }
+.tune-picks #loopseg button:not(:has(~ button:not([hidden]))) { border-right: 0; }
 /* Narrower (decision 160), the tests showing are one switch on their own row, the full width: on a
    phone Steer motor and Drive motor stacked as two full-width buttons. */
 @media (max-width: 900px) {
-  .tune-picks #loopseg { flex: 1 1 100%; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(0, 1fr);
-    gap: 0; border: 1px solid var(--edge); border-radius: 10px; overflow: hidden; }
-  .tune-picks #loopseg button { border: 0; border-radius: 0; border-right: 1px solid var(--edge); padding-inline: 6px; }
-  .tune-picks #loopseg button:not(:has(~ button:not([hidden]))) { border-right: 0; }
+  .tune-picks #loopseg { flex: 1 1 100%; grid-auto-columns: minmax(0, 1fr); }
+  .tune-picks #loopseg button { padding-inline: 6px; }
 }
 .panes { gap: 8px; }
 .panes > .pane:not(.sel) { display: none; }
@@ -1197,7 +1200,7 @@ table.t td > select { padding-block: 1px; }
    The same one-screen rule with less room: a narrower rail, and long lists scroll in their own box. */
 @media (max-width: 1700px) {
   :root { --rail-w: 300px; }
-  #tab-tune .steps button { padding: 1px 6px; font-size: 12px; }
+  #tab-tune .steps button { padding: 1px 6px; font-size: 13px; }
   #tab-tune .tune-plots > .panel { padding: 10px 12px; }
 }
 @media (min-width: 901px) {
@@ -1225,7 +1228,7 @@ table.t td > select { padding-block: 1px; }
   .symptom { padding: 7px 11px; gap: 2px; }
   .symptoms { grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 6px; }
   /* Every word of a symptom shows: a clipped one hid the very clue that tells two apart. */
-  .symptom .d { font-size: 12px; }
+  .symptom .d { font-size: 13px; }
   .lights-box { max-height: calc(var(--work-h) - 290px); }
   /* Tune: two gains to a row in the narrow left column. */
   .tune-left .gains { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1255,7 +1258,7 @@ table.t td > select { padding-block: 1px; }
   /* Two rows, not three (decision 154: 147 px of 844 was the header): the robot code beside Connect
      (each select gives up width; the selects keep their names for a screen reader), then the chips,
      one row that scrolls sideways, beside Explain and Help. */
-  .top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; gap: 3px 6px; padding: 3px 12px; }
+  .top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; gap: 4px 6px; padding: 3px 12px; }
   .top > .field { grid-area: 1 / 1; min-width: 0; }
   .top > .field select { width: 100%; min-width: 0; }
   .top > .conn { grid-area: 1 / 2 / 2 / 5; min-width: 0; flex-wrap: wrap; }
@@ -1441,14 +1444,14 @@ table.t td > select { padding-block: 1px; }
 .dcard-pics { display: flex; justify-content: center; align-items: flex-end; gap: 8px; background: var(--paper); border-radius: 6px; padding: 6px; margin: 4px 0 6px; }
 .dcard-pics figure { margin: 0; display: grid; justify-items: center; gap: 2px; min-width: 0; }
 .dcard-pics img { height: 84px; width: auto; max-width: 100%; object-fit: contain; }
-.dcard-pics figcaption { font-size: 12px; color: var(--paper-ink); }
+.dcard-pics figcaption { font-size: 13px; color: var(--paper-ink); }
 .dcard p { margin: 4px 0; }
-.dcard-facts { display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; margin: 6px 0; font-size: 12px; }
+.dcard-facts { display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; margin: 6px 0; font-size: 13px; }
 .dcard-facts dt { color: var(--muted); }
 .dcard-facts dd { margin: 0; }
-.dcard-credit { font-size: 12px; color: var(--muted); }
+.dcard-credit { font-size: 13px; color: var(--muted); }
 /* A card with the device's status light: the facts and the light side by side. */
-.dcard.wide { width: 720px; display: grid; grid-template-columns: 290px 1fr; gap: 14px; }
+.dcard.wide { width: 720px; display: grid; grid-template-columns: 290px 1fr; gap: 16px; }
 .dcard-lights h4 { margin: 0 0 2px; font-size: 13px; }
 .dcard-lights > p { margin: 0 0 4px; }
 .lights-card { width: 470px; }
@@ -1458,7 +1461,7 @@ table.t td > select { padding-block: 1px; }
 .led { display: inline-block; flex: none; width: 13px; height: 13px; border-radius: 50%; background: var(--a);
        box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .35), 0 0 5px var(--a); }
 .led.off { background: #26292d; box-shadow: inset 0 0 0 1.5px #7b8188; }
-.led + .led { margin-left: -3px; }
+.led + .led { margin-left: -4px; }
 .led.blink { animation: led-blink 1s steps(1, end) infinite; }
 .led.alt { animation: led-alt 1s steps(1, end) infinite; }
 .led.slow { animation-duration: 2s; }
@@ -1478,13 +1481,13 @@ table.t td > select { padding-block: 1px; }
   .led.blink { background: transparent; box-shadow: inset 0 0 0 3px var(--a); }
 }
 .led-look { display: flex; align-items: center; gap: 6px; }
-.led-look + .led-look { margin-top: 3px; }
+.led-look + .led-look { margin-top: 4px; }
 table.lights td { vertical-align: top; }
 table.lights td.led-cell { white-space: nowrap; }
-table.lights td.led-cell .chip { margin-top: 3px; }
+table.lights td.led-cell .chip { margin-top: 4px; }
 table.lights tr.now td { background: var(--warn-bg); }
-table.lights .lights-group th { text-align: left; font-size: 12px; color: var(--muted); padding: 8px 6px 2px; border-bottom: 1px solid var(--rule); }
-table.lights.compact { font-size: 12px; table-layout: fixed; width: 100%; }
+table.lights .lights-group th { text-align: left; font-size: 13px; color: var(--muted); padding: 8px 6px 2px; border-bottom: 1px solid var(--rule); }
+table.lights.compact { font-size: 13px; table-layout: fixed; width: 100%; }
 table.lights.compact td { padding: 2px 6px 2px 0; }
 table.lights.compact td.led-cell { width: 50%; white-space: normal; }
 table.lights.compact .lights-group th { padding-top: 5px; }
@@ -1501,12 +1504,12 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .nf-part tr.now td { background: var(--ok-bg); }
 .nf-part table { max-width: 560px; }
 .modal-box:has(.cal-guide) { width: min(1200px, 96vw); max-width: none; }
-.cal-guide { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.cal-guide { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 .cal-guide .cg-view img { width: 100%; height: auto; background: #111; border-radius: 6px; }
 .cal-guide .cg-big { font-size: 22px; line-height: 1.35; margin: 6px 0; }
 .cal-guide .cg-now { font-weight: 700; min-height: 1.4em; }
 .cal-guide .cg-count { font-size: 16px; margin: 0 0 6px; }
-.cg-grid { display: grid; grid-template-columns: repeat(3, 34px); grid-template-rows: repeat(3, 22px); gap: 3px; margin: 4px 0 8px; }
+.cg-grid { display: grid; grid-template-columns: repeat(3, 34px); grid-template-rows: repeat(3, 22px); gap: 4px; margin: 4px 0 8px; }
 .cg-grid span { border: 1px solid var(--rule); border-radius: 3px; background: var(--panel); }
 .cg-grid span.on { background: var(--accent); border-color: var(--accent); }
 @media (max-width: 900px) { .cal-guide { grid-template-columns: 1fr; } }
@@ -1559,7 +1562,7 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .sys-mechs { list-style: none; margin: 4px 0 2px; padding: 0; display: grid; gap: 2px; }
 .sys-mech { display: block; width: 100%; min-height: 32px; padding: 4px 8px; border: 1px solid transparent; border-radius: 6px;
   background: none; text-align: left; cursor: pointer; color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; }
-.sys-mech .muted { font-weight: 400; font-size: 12px; }
+.sys-mech .muted { font-weight: 400; font-size: 13px; }
 .sys-mech:not(.on):hover { background: var(--seg-hover); }
 .sys-mech.on { background: var(--here-bg); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 /* The kind keeps its lighter weight, in ink, on the picked row's tint. */
@@ -1570,7 +1573,7 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .sys-typed label { display: flex; gap: 4px; align-items: center; }
 .sys-gains { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px 8px; align-items: start; }
 .sys-gains .unit { line-height: 1.3; }
-.sys-gains input { width: 100%; font-size: 12px; padding-left: 4px; padding-right: 2px; }
+.sys-gains input { width: 100%; font-size: 13px; padding-left: 4px; padding-right: 2px; }
 @media (max-width: 1100px) { .sys-cols { grid-template-columns: 1fr; } }
 /* One screen: the bar on top, the three columns share what's left, and a column that outgrows it
    scrolls inside itself, never the page. */
@@ -1613,7 +1616,7 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .day-cli > .row { margin-top: 4px; }
 .day-cli-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; margin-top: 4px; }
 .day-acts { display: flex; gap: 4px; }
-.day-cmd { padding: 2px 6px; border-radius: 4px; background: var(--seg); font-family: var(--mono); font-size: 12px;
+.day-cmd { padding: 2px 6px; border-radius: 4px; background: var(--seg); font-family: var(--mono); font-size: 13px;
   overflow-wrap: anywhere; }
 .day-stages h2 { margin: 0 0 8px; font-size: 18px; }
 .day-stage-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
@@ -1627,10 +1630,10 @@ table.lights.compact .lights-group th { padding-top: 5px; }
   font-size: 13px; border: 1.5px solid var(--edge); }
 .day-stage-b.all .sn { background: var(--ok); border-color: var(--ok); color: var(--on-state); }
 .day-stage-b .tt { display: block; font-weight: 600; }
-.day-stage-b .d { display: block; color: var(--muted); font-size: 12px; }
-.day-stage-b .c { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.day-stage-b .d { display: block; color: var(--muted); font-size: 13px; }
+.day-stage-b .c { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .day-stage-head { justify-content: space-between; }
-.day-stage h3 { margin: 0; font-size: 15px; }
+.day-stage h3 { margin: 0; font-size: 16px; }
 .day-about { margin: 2px 0 0; }
 .day-steps { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 2px; }
 @media (min-width: 1101px) {
@@ -1649,8 +1652,8 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .day-step .tt { font-weight: 600; }
 /* Its one ID ("2.3", decision 161): the one the Guide, the rails and the command line show. */
 .day-step .dn { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.day-step .st { color: var(--muted); font-size: 12px; }
-.day-step .d { display: block; color: var(--muted); font-size: 12px; }
+.day-step .st { color: var(--muted); font-size: 13px; }
+.day-step .d { display: block; color: var(--muted); font-size: 13px; }
 .day-step .m { font-weight: 800; text-align: center; }
 .day-step.next { box-shadow: inset 0 0 0 2px var(--accent); }
 .day-step.todo .m { color: var(--muted); }
@@ -1663,7 +1666,7 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .day-step .how { display: none; }
 @media (min-width: 1101px) and (min-height: 860px) {
   .day-main .day-step { align-items: start; }
-  .day-main .day-step .how { display: block; margin-top: 2px; font-size: 12px; line-height: 1.4; max-width: 75ch; }
+  .day-main .day-step .how { display: block; margin-top: 2px; font-size: 13px; line-height: 1.4; max-width: 75ch; }
 }
 /* Decision 158: the one way a progress view says it is the simulator (App.practiceTag), and the label
    that its counts are the robot's own record. */
@@ -1723,17 +1726,17 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .ts-step > button { cursor: pointer; }
 .ts-step > button:focus-visible { outline-offset: -2px; }
 .ts-step > button:hover .ts-s { text-decoration: underline; }
-.ts-step .ts-w { font-size: 12px; }
+.ts-step .ts-w { font-size: 13px; }
 .ts-step[data-state="ahead"], .ts-step[data-state="fine"] { color: var(--muted); }
 .ts-step[aria-current="step"] > * { box-shadow: inset var(--mark-w) 0 0 var(--accent); font-weight: 700; color: var(--ink); }
 .ts-step[data-state="found"] > * { box-shadow: inset var(--mark-w) 0 0 var(--bad); font-weight: 700; color: var(--bad); }
 .ts-node { display: grid; gap: 12px; align-content: start; }
 .ts-kicker { font-size: 13px; color: var(--muted); }
 .ts-q { font-size: 20px; line-height: 1.3; margin: 0; }
-.ts-look { font-size: 15px; }
+.ts-look { font-size: 16px; }
 .ts-answer { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .ts-answer > .btn { min-height: 44px; font-size: 16px; font-weight: 700; }
-.ts-answer kbd { font-size: 12px; color: var(--muted); margin-left: 4px; }
+.ts-answer kbd { font-size: 13px; color: var(--muted); margin-left: 4px; }
 .ts-note { display: grid; gap: 4px; padding: 7px 11px; border-radius: 6px; background: var(--bg);
   border: 1px solid color-mix(in srgb, var(--tone, var(--edge)) 55%, transparent); }
 .ts-note.ok { background: var(--ok-bg); --tone: var(--ok); }
@@ -1747,7 +1750,7 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .ts-branch { display: grid; gap: 2px; text-align: left; padding: 8px 10px; border: 1px solid var(--edge); border-radius: 8px;
   background: var(--panel); color: inherit; font: inherit; cursor: pointer; }
 .ts-branch .t { font-weight: 700; }
-.ts-branch .d { font-size: 12px; color: var(--muted); }
+.ts-branch .d { font-size: 13px; color: var(--muted); }
 .ts-branch.on { box-shadow: inset 0 calc(-1 * var(--mark-w)) 0 var(--accent); }
 .ts-branch-list { margin-top: 8px; }
 .ts-branch-card { display: grid; align-content: start; gap: 4px; min-width: 0; }
@@ -1770,7 +1773,7 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 
 /* Run diagnostics (decision 123): the findings, easiest first. */
 .ts-diag { display: grid; gap: 6px; margin: 0 0 10px; }
-.ts-diag h3 { margin: 4px 0 0; font-size: 15px; }
+.ts-diag h3 { margin: 4px 0 0; font-size: 16px; }
 /* A long list of findings scrolls in its own box, so the problems to open stay under it, not a page away. */
 .ts-finds { margin: 0; padding-left: 20px; display: grid; gap: 8px; max-height: max(160px, calc(var(--work-h) - 470px)); overflow-y: auto; }
 .ts-find { display: grid; gap: 2px; }
@@ -1796,7 +1799,7 @@ table.lights.compact .lights-group th { padding-top: 5px; }
    Blinkin's pattern is its colors as a gradient, moving the way the pattern moves; a strip is its
    LEDs, each its own color. Reduced motion: still. */
 .leds { display: grid; gap: 8px; }
-.led-dev { display: grid; gap: 3px; min-width: 0; }
+.led-dev { display: grid; gap: 4px; min-width: 0; }
 .led-head { gap: 6px; flex-wrap: wrap; align-items: baseline; }
 .led-head .led-btns { margin-left: auto; display: inline-flex; gap: 4px; }
 .led-words { overflow-wrap: anywhere; }

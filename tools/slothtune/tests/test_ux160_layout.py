@@ -175,7 +175,9 @@ class Phones(unittest.TestCase):
     def test_the_test_picker_is_one_switch(self):
         narrow = CSS[CSS.index("@media (max-width: 900px) {\n  .tune-picks #loopseg"):]
         narrow = narrow[:narrow.index("\n}\n")]
-        self.assertIn("grid-auto-flow: column;", narrow)
+        # Decision 207: one joined switch at every width (the base rule); a phone stretches it full width.
+        self.assertIn(".tune-picks #loopseg { grid-auto-flow: column;", CSS)
+        self.assertIn("gap: 0; border: 1px solid var(--edge); border-radius: 10px; overflow: hidden; }", CSS)
         self.assertIn("grid-auto-columns: minmax(0, 1fr);", narrow)
         self.assertIn("flex: 1 1 100%;", narrow)
 

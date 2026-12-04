@@ -1373,7 +1373,7 @@ const Learn = (() => {
       <p class="small muted">From the hardware up: motors, sensors and wiring first, then the network, driving and testing safely, calibrating, and then control - feedforward before feedback, as WPILib teaches it. Every underlined word in the tool opens one of these.</p>
       ${UNITS.map(u => `<div class="learn-unit ${u.locked && !secondOrderReady() ? "locked" : ""}"><h3>${esc(u.title)}</h3>
         ${u.locked && !secondOrderReady() ? `<p class="small muted">Unlocks once steering and drive pass their first-order goals in the Guide. You can still read ahead.</p>` : ""}
-        <div class="learn-list">${u.lessons.map(k => `<button class="btn small" data-lesson="${k}">${esc(L[k].title)}</button>`).join("")}</div></div>`).join("")}`;
+        <div class="learn-list">${u.lessons.map(k => `<button class="chip learn-chip" data-lesson="${k}">${esc(L[k].title)}</button>`).join("")}</div></div>`).join("")}`;
   }
 
   function secondOrderReady() { return typeof Guide !== "undefined" && !!Guide.firstOrderDone && Guide.firstOrderDone(); }

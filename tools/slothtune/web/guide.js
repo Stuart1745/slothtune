@@ -452,17 +452,32 @@ const Guide = (() => {
     // The steps in a rail, grouped by Day's stages with Day's counts: one line each, with Day's ID
     // (no numbering of the Guide's own; a step of its own has none), the mark its state, the open one
     // says more.
-    let place = null;
-    const rail = list.map(s => {
+    // Decision 206: each stage lists every one of Day's steps, in Day's order and under Day's IDs. The
+    // ones done in a tool (2.1 every controller heard: Motors) are marked as opening that tool, so the
+    // Guide's numbers never skip one of Day's. A step of the Guide's own (no ID) stays after the step
+    // before it on the path.
+    const walked = new Set(list.flatMap(s => [...(((dayGuide || {})[s.id] || {}).walks || []), ...(s.day && s.day.id ? [s.day.id] : [])]));
+    const minor = num => +String(num).split(/[–-]/)[0].split(".")[1] || 0;
+    const elsewhere = k => !k || !dayCounts[k] ? [] : (dayCounts[k].steps || []).filter(d => !walked.has(d.id) && d.go).map(d => ({ k: minor(d.num), html:
+      `<li><button class="rail-item ${DONE.includes(d.state) ? "done" : d.optional ? "optional" : "todo"} elsewhere" data-day-go="${esc(d.id)}" data-tip="guide.elsewhere" data-quiet>
+        <span class="n" aria-hidden="true">${DONE.includes(d.state) ? MARK.done || "" : ""}</span>
+        <span class="t"><span class="tt"><span class="sid">${esc(d.num)}</span> ${esc(d.title)}</span> <span class="st">· in ${esc(d.tool || "a tool")}</span> <span class="away" aria-hidden="true">↗</span></span></button></li>` }));
+    const groups = [];
+    list.forEach(s => {
       const ss = s.status(), st = stageOfStep(s.id), d = onDay(s);
-      const count = st.of != null && st.done != null ? ` <span class="rail-count">· ${st.done} of ${st.of} done</span>` : "";
-      const head = st.id !== place ? `${place === null ? "" : "</ol>"}<h3 class="rail-group">${st.n ? `${st.n}. ` : ""}${esc(st.short || "")}${count}</h3><ol class="rail">` : "";
-      place = st.id;
+      let g = groups[groups.length - 1];
+      if (!g || g.st.id !== st.id) groups.push(g = { st, items: [] });
       const away = s.day ? ` <span class="away" aria-hidden="true">↗</span>` : "";
-      return head + `<li><button class="rail-item ${s.id === step.id ? "on" : ""} ${ss}${d.num ? "" : " extra"}" data-s="${s.id}" data-tip="guide.step.${s.id}" data-quiet ${s.id === step.id ? `aria-current="step"` : ""}>
+      const last = g.items[g.items.length - 1];
+      g.items.push({ k: d.num ? minor(d.num) : (last ? last.k + 0.01 : 0), html: `<li><button class="rail-item ${s.id === step.id ? "on" : ""} ${ss}${d.num ? "" : " extra"}" data-s="${s.id}" data-tip="guide.step.${s.id}" data-quiet ${s.id === step.id ? `aria-current="step"` : ""}>
         <span class="n" aria-hidden="true">${MARK[ss] || ""}</span>
-        <span class="t"><span class="tt">${d.num ? `<span class="sid">${esc(d.num)}</span> ` : ""}${esc(s.title)}</span>${STATE_WORD[ss] ? ` <span class="st">· ${STATE_WORD[ss]}</span>` : ""}${away}<span class="sr">${d.text ? `. On Day: ${esc(d.text)}` : ". Not one of Day's steps"}${s.day ? `, done in ${esc(s.day.tool || "a tool")}` : ""}</span><span class="d">${esc(s.where)}</span></span></button></li>`;
-    }).join("") + "</ol>";
+        <span class="t"><span class="tt">${d.num ? `<span class="sid">${esc(d.num)}</span> ` : ""}${esc(s.title)}</span>${STATE_WORD[ss] ? ` <span class="st">· ${STATE_WORD[ss]}</span>` : ""}${away}<span class="sr">${d.text ? `. On Day: ${esc(d.text)}` : ". Not one of Day's steps"}${s.day ? `, done in ${esc(s.day.tool || "a tool")}` : ""}</span><span class="d">${esc(s.where)}</span></span></button></li>` });
+    });
+    const rail = groups.map(({ st, items }) => {
+      const count = st.of != null && st.done != null ? ` <span class="rail-count">· ${st.done} of ${st.of} done</span>` : "";
+      const all = items.concat(elsewhere(st.id)).sort((a, b) => a.k - b.k);   // stable: the path's order on a tie
+      return `<h3 class="rail-group">${st.n ? `${st.n}. ` : ""}${esc(st.short || "")}${count}</h3><ol class="rail">${all.map(x => x.html).join("")}</ol>`;
+    }).join("");
     const here = onDay(step), nextDay = next ? onDay(next) : null;
     root.innerHTML = `<div class="jobs">
       <nav class="panel rail-panel g-rail" aria-label="Guide steps">
@@ -498,6 +513,11 @@ const Guide = (() => {
     // The top bar opens the stage of the step on screen, so the bar, the rail and Day agree.
     if (root.classList.contains("on")) markBar("guide");
     $$("[data-s]", root).forEach(b => b.onclick = () => go(b.dataset.s));
+    // A Day step done in a tool: to that tool, where Day's Open goes.
+    $$("[data-day-go]", root).forEach(b => b.onclick = () => {
+      const d = Object.values(dayCounts).flatMap(k => k.steps || []).find(x => x.id === b.dataset.dayGo);
+      if (d && d.go) HowTo.go(d.go);
+    });
     const on = $(".rail-item.on", root);
     if (on) on.scrollIntoView({ block: "nearest" });
     $("#g-parts", root).onclick = () => Parts.open();

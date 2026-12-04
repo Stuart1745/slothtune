@@ -35,6 +35,12 @@ const HowTo = (() => {
   function shown(tab = current()) {
     try { return localStorage.getItem(KEY + tab) === "on"; } catch (e) { return !!blocked[tab]; }
   }
+  /** Has a person set this tool's switch, either way? (Decision 205: until then, a short job alone on a
+   *  wide screen shows its how-to in the column it would leave empty.) */
+  function chosen(tab) {
+    try { return localStorage.getItem(KEY + tab) !== null; } catch (e) { return tab in blocked; }
+  }
+  const WIDE = "(min-width: 1600px)";
 
   function set(on, tab = current()) {
     try { localStorage.setItem(KEY + tab, on ? "on" : "off"); } catch (e) { blocked[tab] = on; }
@@ -42,6 +48,12 @@ const HowTo = (() => {
     apply(root, tab);
     $$("[data-howto-switch]", root).forEach(c => { c.checked = on; });
     $$(".job-side", root).forEach(s => { s.hidden = !on || !s._src; });
+  }
+  // The window crossing the wide line puts the how-to beside a lone job, or takes it away.
+  if (window.matchMedia) {
+    const mq = matchMedia(WIDE);
+    const again = () => $$("[data-jobs]").forEach(w => { const s = $(":scope > .job-side", w); if (s) s.hidden = !s._src || !beside(w); });
+    if (mq.addEventListener) mq.addEventListener("change", again);
   }
 
   /** A panel's instructions, folded away when the switch is off (each one can still be opened). In a
@@ -133,7 +145,7 @@ const HowTo = (() => {
       b.classList.toggle("on", on);
       if (on) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
     });
-    copyHowTo(wrap, sec);
+    copyHowTo(wrap, sec, !pair);
     if (focusIt) {
       // The section's heading, not its first button: Enter twice must never start a run.
       const h = sec.querySelector("h2, h3");
@@ -143,8 +155,9 @@ const HowTo = (() => {
 
   // The open section's instructions, in their own column beside it (an <aside> after the section;
   // the section's own copy is hidden, so its width goes to its controls and results).
-  function copyHowTo(wrap, sec) {
+  function copyHowTo(wrap, sec, alone = false) {
     if (!wrap) return;
+    wrap._alone = alone;
     let side = $(":scope > .job-side", wrap);
     if (!side) {
       side = document.createElement("aside");
@@ -158,7 +171,15 @@ const HowTo = (() => {
       side._src = html;
       side.innerHTML = html;
     }
-    side.hidden = !html || !shown(wrap.dataset.jobs);
+    side.hidden = !html || !beside(wrap);
+    // The switch says what shows: on while the how-to is beside the job, whoever put it there.
+    $$("[data-howto-switch]", wrap).forEach(c => { c.checked = !side.hidden || shown(wrap.dataset.jobs); });
+  }
+  /** Is the how-to beside the job? Switched on; or (decision 205) the switch never touched, the job alone
+   *  (no next job paired beside it) and the screen wide: the column would otherwise sit empty. */
+  function beside(wrap) {
+    const tab = wrap.dataset.jobs;
+    return shown(tab) || (!chosen(tab) && !!wrap._alone && !!window.matchMedia && matchMedia(WIDE).matches);
   }
 
   function railItem(attrs, cls, mark, title, sub, extra = "") {

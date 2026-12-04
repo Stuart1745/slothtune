@@ -907,9 +907,12 @@ const Tune = (() => {
 
   function describeAction(a) {
     if (a.type === "gains") {
-      const g = liveGains();
-      // From what it is now: in the Each pod stage, this pod's own (Try this applies it there), else "–".
-      return Object.entries(a.values).map(([k, v]) => `${gainName(k)} ${num(g[podify(k)] !== undefined ? g[podify(k)] : g[k])} → ${num(v)}`).join(", ");
+      // From what it is now (in the Each pod stage, this pod's own: Try this applies it there). The card
+      // is drawn as a run opens, often before the robot's gains arrive: then the gains the run ran with
+      // (decision 204: it said "kI – → 0.000048").
+      const g = liveGains(), r = (current && current.gains) || {};
+      const from = k => [g[podify(k)], g[k], r[podify(k)], r[k]].find(x => x != null && isFinite(x));
+      return Object.entries(a.values).map(([k, v]) => `${gainName(k)} ${num(from(k))} → ${num(v)}`).join(", ");
     }
     if (a.type === "run") return `run ${testName(a.test)}${a.env && a.env !== "ANY" ? " (" + whereWord(a.env).toLowerCase() + ")" : ""}`;
     if (a.type === "config") return `edit ${a.file}: ${a.path.join(".")} = ${a.value}`;

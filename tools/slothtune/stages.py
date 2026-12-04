@@ -187,10 +187,11 @@ def stage_of_tool(tab):
 
 
 def bar_tools(k):
-    """A stage's tools as the top bar shows them: all but the Guide, which has one button of its own
-    at the bar's start (its steps run through four stages). ``flat`` and ``after`` keep the Guide's
-    place in the order, so a tool's Next still leads into it."""
-    return [(lab, go, tip) for lab, go, tip in TOOLS[k] if "guide" not in go]
+    """A stage's tools as the top bar shows them. The Guide keeps its one button at the bar's start (its
+    steps run through four stages); in a stage's row it is "Steps" (decision 206, Stuart 12-04: "4 Testing"
+    showed only Accuracy while 4.1, 4.2 and 4.4 are walked in the Guide), opening the Guide on that
+    stage's steps, in its place in the order."""
+    return [("Steps", go, "stage.steps") if "guide" in go else (lab, go, tip) for lab, go, tip in TOOLS[k]]
 
 
 def nav_html():
@@ -291,5 +292,8 @@ def guide_steps():
         out[gid] = {"stage": k, "short": SHORT[k], "of": of, "num": id_range(walks),
                     "covers": [{"id": c, "title": session.BY_ID[c].title, "n": mine.index(c) + 1, "num": IDS[c]}
                                for c in covers],
+                    # Decision 206: the Day steps walked on this page, so the Guide can list the rest of
+                    # its stage's steps (done in a tool) under the same IDs Day shows.
+                    "walks": walks,
                     "title": one}
     return out

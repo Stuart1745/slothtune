@@ -77,8 +77,12 @@ class TheBarNeverMoves(unittest.TestCase):
     def test_the_guide_has_one_home(self):
         nav = stages.nav_html()
         self.assertEqual(nav.count('data-tab="guide"'), 1)
-        self.assertNotIn("&quot;guide&quot;", nav, "no stage lists the Guide as one of its tools")
         self.assertLess(nav.index('class="guide-b"'), nav.index('class="stage"'))
+        # Decision 206: a stage the Guide walks lists it as "Steps", opening the Guide on that stage.
+        for k in ("bringup", "tuning", "testing"):
+            self.assertIn(("Steps", next(go for _, go, _ in stages.TOOLS[k] if "guide" in go), "stage.steps"), stages.bar_tools(k))
+        self.assertEqual(nav.count("&quot;guide&quot;"), 3, "one Steps tool for each stage the Guide walks")
+        self.assertNotIn(">Guide</button></span>", nav)
         # The order between tools still runs through it.
         self.assertEqual(stages.after("calibrate")["go"], {"guide": "steer-blocks"})
 
@@ -118,7 +122,7 @@ class TheHeaderIsOneRow(unittest.TestCase):
     def test_the_phone_header_is_two_rows(self):
         css = read("style.css")
         # Decision 160: 3 px gaps, so two 44 px rows (the chips are 44 px on a touch screen) stay 100 px.
-        self.assertIn("grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; gap: 3px 6px; padding: 3px 12px;", css)
+        self.assertIn("grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; gap: 4px 6px; padding: 3px 12px;", css)
 
 
 class DayHasOnePrimary(unittest.TestCase):
