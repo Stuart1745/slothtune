@@ -92,7 +92,8 @@ class TheDrawingIsFetchedOnce(unittest.TestCase):
         with open(os.path.join(os.path.dirname(WEB), "server.py"), encoding="utf-8") as fh:
             py = fh.read()
         self.assertIn('IMG_CACHE = "private, max-age=3600"', py)
-        self.assertIn('IMG_CACHE if rel.startswith("img/") else "no-store"', py)
+        # Decision 208: scripts and styles kept but checked each load (no-cache + ETag); the page never kept.
+        self.assertIn('IMG_CACHE if rel.startswith("img/") else "no-store" if rel == "index.html" else "no-cache"', py)
         self.assertIn('def _send(self, code, body, ctype="application/json", cache="no-store", headers=()):', py)
 
 

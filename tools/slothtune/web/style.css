@@ -4,6 +4,10 @@
 :root {
   --bg: #e9e9e9; --panel: #ffffff; --ink: #222222; --muted: #5c5c5c; --rule: #dddddd;
   --accent: #446ce3; --accent-ink: #ffffff;
+  /* Decision 208: link text, a step darker than --accent: 4.64:1 on the gray --bg (callouts, the rail,
+     the banner) where --accent gave 3.84:1, and 5.6:1 on --panel. Buttons keep --accent. */
+  --link: #3a5fd0;
+  --brand: #0b6e7a;  /* the icon's teal: 6.0:1 on --panel */
   /* A warning is orange, never yellow: hazard yellow (--move) means only "this moves a motor" (decision
      162). --warn 6.24:1 on --panel, 5.14:1 on --bg, 5.35:1 on --warn-bg; --ink 13.6:1 and --muted 5.7:1
      on --warn-bg. Against --move: OKLCH hue 47 vs 89 degrees, CIEDE2000 41.5 (it was 34.2, amber). */
@@ -64,7 +68,7 @@
   :root {
     --bg: #292929; --panel: #222222; --ink: #eeeeee; --muted: #b3b3b3;  /* 4.65:1 on --seg chips, 6.94:1 on --bg */
     --rule: #3a3a3a;
-    --accent: #58a7ff; --accent-ink: #0d1b2a;
+    --accent: #58a7ff; --accent-ink: #0d1b2a; --link: #58a7ff; --brand: #3fb8c6;
     /* Orange, not the amber that sat 6 degrees from --move (decision 162): 7.93:1 on --panel, 6.98:1 on
        --warn-bg; --ink 12.1:1, --muted 6.7:1 on --warn-bg. Against --move: OKLCH hue 51 vs 89 degrees,
        CIEDE2000 22.1 (it was 5.4). */
@@ -106,8 +110,9 @@ p, li, dd, figcaption, .small, .hint, .callout, .why, .howto-body, .empty { text
 h1, h2, h3, h4 { text-wrap-style: balance; }
 /* Running text stops at about 75 characters a line, however wide its panel (decision 160: the
    Guide's steps ran to 96, Config's hints to 97, a Systems note to 123). */
-.tab p, .tab li, .tab .callout { max-width: 75ch; }
-a { color: var(--accent); }
+/* Decision 208: 65ch of this face is about 78 letters (75ch measured 90-106): the reading measure. */
+.tab p, .tab li, .tab .callout { max-width: 65ch; }
+a { color: var(--link); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
 /* Skip to screen (decision 156): the first Tab stop, out of sight until it has focus. Its class is not the
    bare skip: rails mark a step that isn't needed with the status class "skip" (howto.js, guide.js), and the
@@ -130,9 +135,8 @@ a { color: var(--accent); }
 .brand-mark { flex: none; width: 22px; height: 22px; display: block; }
 /* The icon's teal: 6.0:1 on the light panel; in dark mode a lighter teal, 6.7:1 on #222. Its bar is
    --on-state (white light, near-black dark): 6.0:1 / 7.6:1 on the teal. */
-.brand-mark circle { fill: #0b6e7a; }
+.brand-mark circle { fill: var(--brand); }
 .brand-mark rect { fill: var(--on-state); }
-@media (prefers-color-scheme: dark) { .brand-mark circle { fill: #3fb8c6; } }
 @media (max-width: 1700px) {
   /* Kept for screen readers: it is the page's h1. */
   .brand-t { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -148,7 +152,9 @@ a { color: var(--accent); }
 .help-list { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; display: grid; gap: 4px; min-width: 150px;
   padding: 6px; background: var(--panel); border: 1px solid var(--edge); border-radius: 8px; box-shadow: var(--shadow-2); }
 .help-list[hidden] { display: none; }
-.help-list .btn { width: 100%; text-align: left; }
+/* Decision 208: menu rows, not a stack of bordered buttons: the menu's own frame groups them. */
+.help-list { gap: 0; padding: 4px; }
+.help-list .btn { width: 100%; text-align: left; border-color: transparent; background: none; border-radius: 4px; padding: 6px 10px; }
 .brand { font-weight: 700; font-size: 16px; letter-spacing: .02em; margin: 0; line-height: inherit; }
 .field { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
 .conn { display: flex; align-items: center; gap: 6px; }
@@ -335,9 +341,8 @@ main { padding: var(--gap) 16px; max-width: 1920px; margin: 0 auto; }
    finger (below). Before this a long label wrapped under its box, or centered the box on all its lines. */
 /* Decision 204: 16 px, not the browser's 13 (WCAG 2.5.8 counts the box, and a shop hand is gloved). */
 :root { --box: 16px; }
-label.row > input:is([type=checkbox], [type=radio]):first-child { width: var(--box); height: var(--box); }
 label.row:has(> input:is([type=checkbox], [type=radio]):first-child) { flex-wrap: nowrap; align-items: flex-start; }
-label.row > input:is([type=checkbox], [type=radio]):first-child { flex: none; margin: max(0px, calc((1lh - var(--box)) / 2)) 0 0; }
+label.row > input:is([type=checkbox], [type=radio]):first-child { flex: none; width: var(--box); height: var(--box); margin: max(0px, calc((1lh - var(--box)) / 2)) 0 0; }
 label.row > input:is([type=checkbox], [type=radio]):first-child + span { flex: 1 1 auto; min-width: 0; }
 /* A heading at one end, its tools at the other (decision 156: was an inline style in 30 templates). */
 .row.spread { justify-content: space-between; }
@@ -506,7 +511,7 @@ canvas.plot { width: 100%; height: 320px; display: block; background: var(--pane
 .legend li { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; }
 .legend svg { width: 24px; height: 10px; flex: none; }
 .legend .shade { width: 14px; height: 10px; border-radius: 2px; flex: none; }
-.linkbtn { border: 0; background: none; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
+.linkbtn { border: 0; background: none; padding: 0; font: inherit; color: var(--link); text-decoration: underline; cursor: pointer; }
 .nowrap { white-space: nowrap; }
 .sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 /* A panel that scrolls inside itself holds its .sr text: Tune's earlier-runs table has a .sr caption,
@@ -664,7 +669,9 @@ pre.diff .add { color: var(--ok); } pre.diff .del { color: var(--bad); } pre.dif
   font: 700 13px var(--mono); background: var(--rule); color: var(--ink); }
 /* Battery picker: big targets for a drive team at the cart. */
 .batt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; margin: 6px 0 12px; }
-.batt { display: grid; place-items: center; gap: 4px; min-height: 88px; padding: 10px 6px; border-radius: 10px;
+/* align-content: start (decision 204): every tile's number on one line across the grid; "next" or
+   "in now" adds below it, never pushes it up. */
+.batt { display: grid; place-items: center; align-content: start; gap: 4px; min-height: 88px; padding: 10px 6px; border-radius: 10px;
   --rail: var(--rule); border: 2px solid var(--rule); border-left-color: var(--rail); box-shadow: inset calc(2 * var(--mark-w) - 2px) 0 0 var(--rail); background: var(--panel); color: var(--ink); cursor: pointer; font: inherit; }
 /* The left edge is the battery's state: hover and "in now" never repaint it. */
 .batt:hover:not(:disabled) { border-top-color: var(--accent); border-right-color: var(--accent); border-bottom-color: var(--accent); }
@@ -676,8 +683,6 @@ pre.diff .add { color: var(--ok); } pre.diff .del { color: var(--bad); } pre.dif
 .batt-in { font-size: 13px; font-weight: 700; color: var(--accent); }
 .batt-n.long { font-size: 18px; }  /* "Borrowed": a word, not a painted number, must fit the button */
 .batt-next { margin: 0; }
-/* Every tile's number on one line across the grid: "next" or "in now" adds below it, never pushes it up. */
-.batt { align-content: start; }
 .batt-n { font-size: 30px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 .batt-s { font-size: 13px; color: var(--muted); }
 .batt-details { margin: 4px 0 12px; }
@@ -752,7 +757,7 @@ table.t tr.history > td:first-child { box-shadow: inset var(--mark-w) 0 0 var(--
   box-shadow: var(--shadow-1); font-size: 13px; line-height: 18px; pointer-events: none;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .learn-extra { margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--rule); }
-.learn-more { margin-top: 6px; border: 0; background: none; color: var(--accent); padding: 0; cursor: pointer; font-weight: 600; }
+.learn-more { margin-top: 6px; border: 0; background: none; color: var(--link); padding: 0; cursor: pointer; font-weight: 600; }
 .learn-drawer { position: fixed; z-index: 40; top: calc(var(--top-h, 0px) + var(--bar-h, 0px)); right: 0; bottom: 0; width: min(480px, 100vw); overflow-y: auto;
   background: var(--panel); border-left: 1px solid var(--rule); padding: 16px; box-shadow: -8px 0 30px var(--shadow-tone);
   display: grid; gap: 10px; align-content: start; }
@@ -919,7 +924,7 @@ ol.chain-edit input { width: 5em; }
 details.howto { border: 1px dashed var(--rule); border-radius: 6px; padding: 2px 10px; }
 /* Inside a panel it is the panel's own disclosure, not a card in a card (decision 160). */
 .panel details.howto { border: 0; border-radius: 0; padding: 0; }
-details.howto > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--accent); padding: 6px 0; }
+details.howto > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--link); padding: 6px 0; }
 .howto-body { display: grid; gap: 6px; padding-bottom: 6px; }
 .howto-next { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 6px; background: var(--ok-bg); }
 .howto-switch input { width: 18px; height: 18px; }
@@ -931,7 +936,7 @@ details.howto > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
    accent links keep the panel's 4.67:1 / 6.35:1. */
 .part-kind.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .part-job { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
-.linkish { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; text-align: left; }
+.linkish { background: none; border: 0; padding: 0; color: var(--link); text-decoration: underline; cursor: pointer; font: inherit; text-align: left; }
 
 /* ---------------------------------------------------------------- the robot as FIRST draws it
    The drawing is white in both themes, so its caption and labels carry their own colors. */
@@ -1545,7 +1550,8 @@ table.lights.compact .lights-group th { padding-top: 5px; }
   gap: 4px 12px; padding: 6px 10px 6px 14px; margin: 4px 0; }
 .next-step.compact p { margin: 0; flex: 1 1 240px; }
 .next-step.compact.paused { border-color: var(--warn); }
-.sys-at-panel { border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
+/* Decision 208: a rule above it, not a card inside the Systems panel's card. */
+.sys-at-panel { border-top: 1px solid var(--rule); padding: 8px 0 0; margin: 6px 0; }
 .sys-at-panel p { margin: 4px 0; }
 /* The best row: the accent rail Tune marks its current run with (the hover tint was 1.36:1 light). */
 .sys-at-panel tr.best > td:first-child { box-shadow: inset var(--mark-w) 0 0 var(--accent); }
@@ -1604,7 +1610,7 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .day-howto { display: grid; gap: 6px; align-content: start; min-width: 0; }
 .day-howto h3 { font-size: 16px; }
 .day-do { margin: 0; padding-left: 20px; display: grid; gap: 2px; }
-.day-howto p { max-width: 75ch; }
+.day-howto p { max-width: 65ch; }
 /* Mark done: under the step's pass condition, a column away from Next; it asks once (day.js). */
 .day-mark-row { gap: 4px 10px; margin-top: 2px; }
 @media (min-width: 1101px) {
@@ -1666,7 +1672,7 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .day-step .how { display: none; }
 @media (min-width: 1101px) and (min-height: 860px) {
   .day-main .day-step { align-items: start; }
-  .day-main .day-step .how { display: block; margin-top: 2px; font-size: 13px; line-height: 1.4; max-width: 75ch; }
+  .day-main .day-step .how { display: block; margin-top: 2px; font-size: 13px; line-height: 1.4; max-width: 65ch; }
 }
 /* Decision 158: the one way a progress view says it is the simulator (App.practiceTag), and the label
    that its counts are the robot's own record. */
@@ -1753,7 +1759,11 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .ts-branch .d { font-size: 13px; color: var(--muted); }
 .ts-branch.on { box-shadow: inset 0 calc(-1 * var(--mark-w)) 0 var(--accent); }
 .ts-branch-list { margin-top: 8px; }
-.ts-branch-card { display: grid; align-content: start; gap: 4px; min-width: 0; }
+/* Decision 208: each card and its list share two rows with the cards beside it (subgrid), so every card
+   in a row is one height and every list starts on one line (they were ragged: 3-line cards beside 2). */
+.ts-branch-card { display: grid; grid-row: span 2; grid-template-rows: subgrid; align-content: start; gap: 4px; min-width: 0; }
+/* A card or list taller than its words keeps them at its top, never spread down its height. */
+.ts-branch-card > :is(.ts-branch, .ts-branch-sx) { align-content: start; }
 .ts-branch-sx { display: none; }
 @media (min-width: 1101px) and (min-height: 860px) {
   .ts-branch-sx { display: grid; gap: 4px; margin: 0; padding: 0 10px 4px 11px; list-style: none; font-size: 13px; line-height: 1.35; }
@@ -1850,3 +1860,17 @@ table.lights.compact .lights-group th { padding-top: 5px; }
    container's own rule (.gain input is 100% wide) the way the inline style did. */
 input.in-4 { width: 4em; } input.in-4-5 { width: 4.5em; } input.in-5 { width: 5em; } input.in-5-5 { width: 5.5em; }
 input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; } input.in-9 { width: 9em; }
+/* Decision 208: Windows contrast themes (forced colors) drop every box-shadow and background, and with
+   them the focus rings of the bar and the switches, the chosen segment and the "current row" bars.
+   Here each is a real outline or border in the system's own colors. */
+@media (forced-colors: active) {
+  :is(.tabs button, .seg button, .rail-item, .btn, .chip, .envopt):focus-visible { outline: 2px solid Highlight; outline-offset: 1px; }
+  :is(.tabs button.on, .seg button.on, .rail-item.on, .btn[aria-pressed="true"], .batt.on) { outline: 2px solid Highlight; outline-offset: -2px; }
+  :is(#history tr[aria-current] td, table.t tr.flagged > td, table.t tr.history > td, .wc-table tr.on > td,
+    .sys-at-panel tr.best > td):first-child,
+  .plan-jobs li.now, .cfg-list > .finding[data-level="error"], .ts-step:is([aria-current="step"], [data-state="found"]) > * {
+    border-left: 4px solid Highlight; }
+  .rail-item .n, .day-step .m { forced-color-adjust: none; }
+  .abort, .btn.moves, .btn.primary, .btn.danger { border: 2px solid ButtonText; }
+  .load-fail, .estop-note { border: 3px solid CanvasText; }
+}

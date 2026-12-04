@@ -821,7 +821,7 @@
   function paintPick() {
     const m = picked();
     if (!m) return;
-    $("#ac-info", root).textContent = `${m.name}: ${fmt(m.travel_m * U.FT_PER_M, 0)} ft, budget ${U.length(m.budget_m)}; reaches ${U.length(m.ahead_m, 0)} ahead, ${U.length(m.side_m, 0)} to one side`;
+    $("#ac-info", root).textContent = `${fmt(m.travel_m * U.FT_PER_M, 0)} ft in all, budget ${U.length(m.budget_m)}; reaches ${U.length(m.ahead_m, 0)} ahead, ${U.length(m.side_m, 0)} to one side`;
     try { localStorage.setItem("slothtune.maneuver", m.name); } catch (e) { /* storage blocked */ }
   }
   async function loadManeuvers() {

@@ -67,7 +67,7 @@ class GzipStatic(unittest.TestCase):
         self.assertEqual(int(h["content-length"]), len(body))
 
     def test_scripts_styles_and_the_drawing_round_trip(self):
-        for path, cache in (("/app.js", "no-store"), ("/learn.js", "no-store"), ("/style.css", "no-store"),
+        for path, cache in (("/app.js", "no-cache"), ("/learn.js", "no-cache"), ("/style.css", "no-cache"),
                             ("/img/frc-control-system-layout-rev.svg", self.server.IMG_CACHE)):
             st, h, body = self.get(path)
             self.assertEqual((path, st, h.get("content-encoding")), (path, 200, "gzip"))
@@ -76,6 +76,25 @@ class GzipStatic(unittest.TestCase):
             self.assertLess(len(body), len(raw(path.lstrip("/"))) / 2, path)
         # Asked twice, squeezed once: the same bytes come back from the cache.
         self.assertEqual(self.get("/learn.js")[2], self.get("/learn.js")[2])
+
+    def test_an_unchanged_script_is_a_304(self):
+        """Decision 208: kept, checked every load; the same file comes back as 304 with no body, its tag
+        tells gzipped from plain, and the page (it carries the token) is never kept."""
+        st, h, body = self.get("/app.js")
+        tag = h.get("etag")
+        self.assertTrue(tag and tag.endswith('-gz"'), tag)
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        try:
+            c.request("GET", "/app.js", headers={"Accept-Encoding": "gzip", "If-None-Match": tag})
+            r = c.getresponse()
+            self.assertEqual((r.status, r.read()), (304, b""))
+            c.request("GET", "/app.js", headers={"If-None-Match": tag})   # plain this time: a new answer
+            r = c.getresponse()
+            self.assertEqual(r.status, 200)
+            self.assertEqual(r.read(), raw("app.js"))
+        finally:
+            c.close()
+        self.assertNotIn("etag", self.get("/")[1])
 
     def test_only_when_asked(self):
         for enc in (None, "identity", "gzip;q=0", "br"):

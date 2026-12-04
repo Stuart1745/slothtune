@@ -2730,15 +2730,28 @@ class Handler(BaseHTTPRequestHandler):
                 # The page carries this run's token; every change it asks for sends it back.
                 data = data.replace(b"</head>", f'<meta name="slothtune-token" content="{TOKEN}">\n</head>'.encode(), 1)
             # Pictures may be kept for an hour: the Wiring drawing is 2 MB and a view showed it twice,
-            # each one fetched again. The page, its scripts and every answer stay no-store.
-            cache = IMG_CACHE if rel.startswith("img/") else "no-store"
-            if full.lower().endswith(GZIP_TYPES):
-                headers = [("Vary", "Accept-Encoding")]
-                if accepts_gzip(self.headers.get("Accept-Encoding", "")):
-                    data = gzipped(full, data, key=rel != "index.html")
-                    headers.append(("Content-Encoding", "gzip"))
-                return self._send(200, data, ctype, cache, headers)
-            return self._send(200, data, ctype, cache)
+            # each one fetched again. The page itself (it carries this run's token) and every answer
+            # stay no-store. Decision 208: the scripts and the style sheet (about 1.5 MB) are kept but
+            # checked on every load (no-cache plus an ETag from the file's size and time), so an
+            # unchanged file is a 304 with no body and an edited one is never stale.
+            cache = IMG_CACHE if rel.startswith("img/") else "no-store" if rel == "index.html" else "no-cache"
+            gz = full.lower().endswith(GZIP_TYPES) and accepts_gzip(self.headers.get("Accept-Encoding", ""))
+            headers = [("Vary", "Accept-Encoding")] if full.lower().endswith(GZIP_TYPES) else []
+            if cache == "no-cache":
+                st = os.stat(full)
+                tag = f'"{st.st_size:x}-{st.st_mtime_ns:x}{"-gz" if gz else ""}"'
+                headers.append(("ETag", tag))
+                if tag in [t.strip() for t in (self.headers.get("If-None-Match") or "").split(",")]:
+                    self.send_response(304)
+                    self.send_header("Cache-Control", cache)
+                    for k, v in headers:
+                        self.send_header(k, v)
+                    self.end_headers()
+                    return None
+            if gz:
+                data = gzipped(full, data, key=rel != "index.html")
+                headers.append(("Content-Encoding", "gzip"))
+            return self._send(200, data, ctype, cache, headers)
         except Exception as e:  # noqa: BLE001
             traceback.print_exc()
             return self._send(500, {"ok": False, "error": str(e)})

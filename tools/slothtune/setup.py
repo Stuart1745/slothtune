@@ -193,7 +193,7 @@ def calibrate(ctx):
     # The lens first: a pose is only as good as the camera's calibration, and it ships with none.
     if not cams:
         jobs.append(_job("lens", "Camera lens", "skip",
-                         "No camera listed in slothtune.json (\"vision\": {\"cameras\": [...]}).",
+                         "No camera listed: add each camera's PhotonVision name to slothtune.json's vision cameras list, then redeploy.",
                          go={"tab": "calibrate", "panel": "cal-lens"}))
     else:
         marks = {c: _mark(prog, f"cal_lens_{c}") for c in cams}
@@ -205,7 +205,7 @@ def calibrate(ctx):
                          go={"tab": "calibrate", "panel": "cal-lens"}))
     if not cams:
         jobs.append(_job("camera", "Camera positions", "skip",
-                         "No camera listed in slothtune.json (\"vision\": {\"cameras\": [...]}).",
+                         "No camera listed: add each camera's PhotonVision name to slothtune.json's vision cameras list, then redeploy.",
                          go={"tab": "calibrate", "panel": "cal-camera"}))
     else:
         left = [c for c in cams if not _mark(prog, f"cal_camera_{c}")]

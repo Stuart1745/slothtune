@@ -39,7 +39,8 @@ TOOLS = {
     "field": [("Cameras", {"tab": "calibrate", "panel": "cal-lens"}, "stage.cal-cameras"),
               ("Field tags", {"tab": "calibrate", "panel": "cal-field"}, "stage.cal-field"),
               ("PathPlanner", {"tab": "config", "panel": "pp-panel"}, "stage.pp"),
-              ("Batteries", {"battery": True}, "stage.batteries")],
+              # "…": it opens a dialog, not a screen (decision 208), as Save… and Auto-tune… do.
+              ("Batteries…", {"battery": True}, "stage.batteries")],
     "trouble": [("Troubleshoot", {"tab": "trouble"}, "tab.trouble")],
 }
 # Always there, whatever the stage: the robot as it is now, and every run so far.
@@ -112,7 +113,7 @@ def tool_name(go):
     every =[(lab, g) for k, _ in session.PHASES for lab, g, _ in TOOLS[k]] + [(lab, g) for lab, g, _ in UTILITIES]
     hit = next((lab for lab, g in every if g == go), None)
     if hit or not go.get("tab"):
-        return hit or ("Batteries" if go.get("battery") else None)
+        return (hit or ("Batteries" if go.get("battery") else "")).rstrip("…") or None
     return next((lab for lab, g in every if g.get("tab") == go["tab"]), None)
 
 

@@ -9,7 +9,7 @@
   the robot log is asked once when the Troubleshoot list opens.
 * Jargon says what it means where a student meets it; "Where" is the one name for where the robot is.
 * The simulator says it has no heat or current data instead of drawing empty bars.
-* No card inside a card; running text stops at 75ch; each heading level has its own size.
+* No card inside a card; running text stops at 65ch; each heading level has its own size.
 """
 
 import json
@@ -238,8 +238,9 @@ class PlainInsideAPanel(unittest.TestCase):
         self.assertIn('<p class="g-why"><b>Why this step:', read("guide.js"))
         self.assertIn(".panel details.howto { border: 0; border-radius: 0; padding: 0; }", read("style.css"))
 
-    def test_running_text_stops_at_75ch(self):
-        self.assertIn(".tab p, .tab li, .tab .callout { max-width: 75ch; }", read("style.css"))
+    def test_running_text_stops_at_65ch(self):
+        # Decision 208: 65ch of Segoe UI is about 78 letters; 75ch measured 90-106.
+        self.assertIn(".tab p, .tab li, .tab .callout { max-width: 65ch; }", read("style.css"))
 
 
 class HeadingsHaveTheirOwnSizes(unittest.TestCase):
