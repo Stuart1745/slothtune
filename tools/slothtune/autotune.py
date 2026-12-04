@@ -41,7 +41,11 @@ import time
 
 from . import advisor, plant, rehearse, systems
 
-MAX_ROUNDS = 8
+MAX_ROUNDS = 8          # a mechanism's tune (SystemTune), and the server's default for it
+# Decision 180 (Stuart 12-03): the drive train's tune goes on until every pod meets its goals, and
+# asks a person every CHECK_EVERY rounds whether to keep going. POD_MAX_ROUNDS is only a ceiling.
+POD_MAX_ROUNDS = 40
+CHECK_EVERY = 5
 STALL = 2
 TESTS = {"steer": "steer_step", "drive": "drive_step"}
 PID = ("kP", "kI", "kD", "IZone")
@@ -150,18 +154,19 @@ class AutoTune(_Loop):
     """One tune of one loop. ``runner`` runs a test and applies gains (:class:`RobotRunner`, or
     :class:`PracticeRunner` for practice and the tests)."""
 
-    def __init__(self, runner, loop, max_rounds=MAX_ROUNDS, log=None):
+    def __init__(self, runner, loop, max_rounds=POD_MAX_ROUNDS, log=None, check_every=CHECK_EVERY):
         if loop not in TESTS:
             raise ValueError("The auto-tuner tunes steer or drive.")
         self._init_loop(runner, max_rounds)
         self.loop, self.log = loop, log
+        self.check_every, self._checked = check_every, 0
         self.pods = [Pod(m) for m in runner.modules()]
         self.notes = []           # what it did beyond each pod's own changes
         self.shared_seen = set()
 
     def to_json(self):
         return {"loop": self.loop, "state": self.state, "message": self.message, "round": self.round, "notes": self.notes,
-                "max_rounds": self.max_rounds, "pods": [p.to_json() for p in self.pods],
+                "max_rounds": self.max_rounds, "check_every": self.check_every, "pods": [p.to_json() for p in self.pods],
                 "best_gains": self.best_gains()}
 
     def mine(self, pod):
@@ -187,6 +192,18 @@ class AutoTune(_Loop):
                     if p.status == "tuning":
                         p.status, p.reason = "stopped", f"{self.max_rounds} rounds without meeting every goal."
                 break
+            if self.check_every and self.round and self.round % self.check_every == 0 and self._checked != self.round:
+                # Decision 180: every few rounds a person says whether to go on. Stop ends it on each
+                # pod's best gains, as at any other stop.
+                self._checked = self.round
+                done = sum(p.status == "done" for p in self.pods)
+                self.state, self.message = "paused", (
+                    f"{self.round} rounds done: {done} of {len(self.pods)} pods meet every goal. Continue for "
+                    f"{self.check_every} more rounds, or Stop: every pod goes back to its best gains.")
+                self._go.clear()
+                self._go.wait()
+                if self._stop:
+                    break
             gains = self.runner.gains()
             want_ff = [p for p in self.pods if p.status == "tuning" and p.want_ff]
             if want_ff:

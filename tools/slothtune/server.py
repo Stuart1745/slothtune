@@ -613,7 +613,7 @@ def api_autotune_start(body):
         runner = autotune.RobotRunner(S)
         if not runner.modules():
             return {"ok": False, "error": "The robot didn't say what its pods are called."}
-    S.autotune = autotune.AutoTune(runner, loop, max_rounds=int(body.get("rounds") or autotune.MAX_ROUNDS))
+    S.autotune = autotune.AutoTune(runner, loop, max_rounds=int(body.get("rounds") or autotune.POD_MAX_ROUNDS))
     S.autotune.target = "practice" if body.get("target") == "practice" else "robot"
     S.autotune.start()
     return {"ok": True, **S.autotune.to_json()}

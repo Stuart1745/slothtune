@@ -40,7 +40,7 @@ const AutoTuneUI = (() => {
       <h3>What happens</h3>
       <ol class="small">
         <li>It runs the ${o.loop === "steer" ? "steering steps" : "drive speed steps"} on <b>all four pods at once</b>${robot ? ", as soon as the deadman is held" : ""}, then reads each pod's result <b>on its own</b> and changes <b>only that pod's</b> gains.${o.loop === "drive" ? " On the floor it first measures each pod's feedforward: a slow ramp, then steps." : ""}</li>
-        <li>Again, round after round: up to 8. Each change at most doubles or halves a gain.</li>
+        <li>Again, round after round, until every pod meets its goals. Every 5 rounds it stops and asks whether to keep going. Each change at most doubles or halves a gain.</li>
         <li>A pod that meets every goal stops changing; the others carry on. When every pod asks for the same change to a setting they share (a ramp rate), it is made once, for all of them. A pod whose advice needs a person (a limit, a configuration fix) stops and says why.</li>
         ${robot ? `<li><b>Let go of the deadman at any time</b>: the round stops and the tuner waits. Hold it again and press <b>Continue</b> to run that round again.</li>
         <li><b>ABORT</b> (or Esc) stops it for good.</li>` : ""}
@@ -107,7 +107,7 @@ const AutoTuneUI = (() => {
     const scores = p => p.rounds.map(x => x.score == null ? "ff" : x.score).join(" → ") || "–";
     const html = `<div class="row spread">
         <h3 data-tip="autotune.panel">Auto-tune: ${esc(NAME[r.loop] || r.loop)}${r.target === "practice" ? " (practice pods)" : ""}</h3>
-        <span class="chip ${CHIP[r.state] || ""}">${esc(WORD[r.state] || r.state)} · round ${Math.min(r.round + (active ? 1 : 0), r.max_rounds)} of ${r.max_rounds}</span></div>
+        <span class="chip ${CHIP[r.state] || ""}">${esc(WORD[r.state] || r.state)} · round ${Math.min(r.round + (active ? 1 : 0), r.max_rounds)}${r.check_every ? "" : ` of ${r.max_rounds}`}</span></div>
       <p class="small ${r.state === "paused" ? "warn-ink" : ""}">${esc(r.message || "")}</p>
       <table class="t small at-pods"><thead><tr><th>Pod</th><th data-tip="autotune.scores">Score each round</th><th data-tip="autotune.now" data-quiet>Now</th></tr></thead><tbody>
         ${r.pods.map(p => `<tr><td>${esc(podName(p.pod))}</td><td class="mono">${esc(scores(p))}</td>

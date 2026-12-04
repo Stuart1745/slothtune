@@ -20,6 +20,8 @@ def spread(base, loop, values):
 
 
 def tune(runner, loop, **kw):
+    kw.setdefault("check_every", 0)   # a practice tune to its end: no person to ask (decision 180)
+    kw.setdefault("max_rounds", A.MAX_ROUNDS)
     t = A.AutoTune(runner, loop, **kw)
     t.start()
     return t, A.wait(t, 300)
@@ -120,7 +122,7 @@ class Scripted:
 class PersonTest(unittest.TestCase):
     def test_letting_go_pauses_and_continue_runs_the_same_round(self):
         s = Scripted(["DONE", "Deadman released."])
-        t = A.AutoTune(s, "steer")
+        t = A.AutoTune(s, "steer", check_every=0)
         t.start()
         for _ in range(200):
             if t.state == "paused":
@@ -141,9 +143,49 @@ class PersonTest(unittest.TestCase):
         self.assertIn("impact", res["message"])
         self.assertEqual(s.calls, 2)
 
+    def test_asks_every_five_rounds_and_goes_on_only_when_told(self):
+        # Decision 180 (Stuart 12-03): keep tuning until the goals are met, asking every 5 rounds.
+        class Endless(A.AutoTune):
+            """Every pod always has one more change and never stalls: only a person ends it."""
+            def _judge(self, p, doc, gains):
+                cost = 10.0 - self.round
+                entry = {"round": self.round + 1, "gains": {f"Pod/{p.name}/Steer/kP": 0.01 + self.round * 1e-4},
+                         "score": 50, "cost": cost, "advice": "more", "run": None}
+                p.rounds.append(entry)
+                p.best = entry
+                return {f"Pod/{p.name}/Steer/kP": 0.01 + (self.round + 1) * 1e-4}
+
+        def until_paused(t):
+            for _ in range(500):
+                if t.state == "paused":
+                    return
+                threading.Event().wait(0.02)
+            self.fail(f"never paused: {t.state} {t.message}")
+
+        s = Scripted([])
+        t = Endless(s, "steer")
+        self.assertEqual(t.max_rounds, A.POD_MAX_ROUNDS)
+        t.start()
+        until_paused(t)
+        self.assertEqual((t.round, s.calls), (5, 5), "it asks after round 5, before running a sixth")
+        self.assertIn("5 rounds done: 0 of 4 pods", t.message)
+        threading.Event().wait(0.2)
+        self.assertEqual(s.calls, 5, "nothing runs while it waits for an answer")
+        t.resume()
+        until_paused(t)
+        self.assertEqual((t.round, s.calls), (10, 10))
+        t.stop("Stopped.")
+        res = A.wait(t, 60)
+        self.assertEqual(res["state"], "stopped")
+        self.assertEqual(s.calls, 10)
+        # Ends on each pod's best round's gains, as any stop does.
+        for p in res["pods"]:
+            k = f"Pod/{p['pod']}/Steer/kP"
+            self.assertAlmostEqual(s.gains()[k], p["best"]["gains"][k])
+
     def test_stop_while_paused(self):
         s = Scripted(["Deadman released."])
-        t = A.AutoTune(s, "steer")
+        t = A.AutoTune(s, "steer", check_every=0)
         t.start()
         for _ in range(200):
             if t.state == "paused":
