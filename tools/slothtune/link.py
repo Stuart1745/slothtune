@@ -466,13 +466,19 @@ class RobotLink:
         self.flush()
         return seq
 
+    NO_ANSWER = "No answer from the robot. Is robot code running with SlothTune installed?"
+
     def _wait_ack(self, seq, timeout=3.0):
         end = time.time() + timeout
         while time.time() < end:
             if self.get("int", C.ACK_SEQ) == seq:
                 return self.get("bool", C.ACK_ACCEPTED), self.get("str", C.ACK_MESSAGE)
+            # Decision 177: its status already names this command: it took it, and the ack is late or
+            # lost on the way (a busy Wi-Fi link). Read as a refusal, the robot ran a test nobody watched.
+            if self.get("int", C.STATUS_SEQ) == seq:
+                return True, ""
             time.sleep(0.02)
-        return False, "No answer from the robot. Is robot code running with SlothTune installed?"
+        return False, self.NO_ANSWER
 
     def run_test(self, test, module="ALL", args=None, timeout=None, on_status=None):
         """Runs one test and blocks until its data is back.
@@ -485,6 +491,19 @@ class RobotLink:
         env = self.environment()["active"]
         seq = self._send(test, module, args)
         accepted, msg = self._wait_ack(seq)
+        if not accepted and msg == self.NO_ANSWER:
+            # Decision 177: no answer is not a no. The command may still reach the robot and start a
+            # test nobody is watching: ABORT it now, and stop it again if it shows up in the next 2 s.
+            self.abort()
+            end = time.time() + 2.0
+            while time.time() < end:
+                if seq in (self.get("int", C.ACK_SEQ), self.get("int", C.STATUS_SEQ)):
+                    self.abort()
+                    msg = "The robot answered late, after the laptop had given up: ABORT sent, nothing runs. Run it again."
+                    break
+                time.sleep(0.05)
+            else:
+                msg += " ABORT sent, in case the command reaches it late."
         result = TestResult(test=test, module=module or "ALL", args=dict(args or {}),
                             accepted=accepted, message=msg, seq=seq, robot=self.robot_info(),
                             env=env, battery=self.get("str", C.BATTERY_ID))

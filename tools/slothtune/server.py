@@ -939,9 +939,31 @@ def _bad_save(e):
     return {"ok": False, "error": f"Not saved: {e}"}
 
 
+def _other_robot():
+    """Decision 177: the robot connected, when it runs another project's code than the files open (the
+    Robot code picker on one robot, the laptop on the other's network): a save would write one robot's
+    gains into the other's files. Its name, or None (no robot, read-only code, or the same one)."""
+    if not (S.project and S.link and S.link.is_connected()):
+        return None
+    try:
+        name = str((S.link.robot_info() or {}).get("name") or "")
+    except Exception:  # noqa: BLE001 - robot code that publishes no name: nothing to compare
+        return None
+    return name if name and name.lower() != S.project.name.lower() else None
+
+
+def _wrong_robot(other):
+    return {"ok": False, "code": "WRONG_ROBOT",
+            "error": f"Not saved: the robot connected runs {other}'s code, and the files open are {S.project.name}'s. "
+                     f"Pick {other} under Robot code at the top, or connect to {S.project.name}'s robot, then save."}
+
+
 def api_save_preview(body):
     if not S.project:
         return {"ok": False, "error": "Pick a robot project first."}
+    other = _other_robot()
+    if other:
+        return _wrong_robot(other)
     if body.get("kind") in CHANGES:
         try:
             path, old, new = CHANGES[body["kind"]](body)
@@ -960,6 +982,9 @@ def api_save_preview(body):
 def api_save_apply(body):
     if not S.project:
         return {"ok": False, "error": "Pick a robot project first."}
+    other = _other_robot()
+    if other:
+        return _wrong_robot(other)
     if body.get("kind") in CHANGES:
         try:
             path, old, new = CHANGES[body["kind"]](body)

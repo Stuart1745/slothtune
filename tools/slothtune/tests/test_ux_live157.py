@@ -214,7 +214,7 @@ class AbortLeavesAMark(unittest.TestCase):
         self.assertIn('abortNow(true);\n      if (stopHeld.verdict === "idle") dismissStop();', esc)
 
     def test_the_next_test_puts_it_away(self):
-        run = body(self.app, "  async runTest(", "\n  },\n")
+        run = body(self.app, "  async _runTest(", "\n  },\n")   # decision 177: runTest guards, _runTest runs
         self.assertLess(run.index("clearStop();"), run.index('this.api("/api/test"'))
         paint = body(self.app, "function paintHeader() {")
         self.assertIn("if (stopHeld && running && status.seq != null && status.seq !== stopHeld.seq) clearStop();", paint)

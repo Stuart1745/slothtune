@@ -406,9 +406,31 @@ class Project:
             return False
         return r in self.files or r == "slothtune.json"
 
+    def _fresh(self, rel):
+        """Decision 177: the file as it is on disk now, not as it was when the project was opened. The
+        app keeps a project open for hours; a CLI save (or a hand edit) in between was written over by
+        the next GUI save, which edited its stale copy. A file that doesn't parse now refuses the save
+        (ValueError, said on the page) rather than writing over a half-edited file."""
+        full = os.path.join(self.swerve, rel)
+        try:
+            with open(full, encoding="utf-8") as fh:
+                text = fh.read()
+        except OSError:
+            return
+        if text != self.files.get(rel):
+            try:
+                data = json.loads(text)
+            except ValueError as e:
+                raise ValueError(f"{rel} doesn't read as JSON now ({e}): fix it, then save again") from e
+            self.files[rel], self.data[rel] = text, data
+
     def preview(self, edits):
-        """``edits``: list of (file, path, value). Returns {file: (old, new)} for changed files."""
+        """``edits``: list of (file, path, value). Returns {file: (old, new)} for changed files, each
+        from the file as it is on disk now."""
         out = {}
+        for rel in {e[0] for e in edits}:
+            if self.writable(rel):
+                self._fresh(rel)
         for rel, path, value in edits:
             if not self.writable(rel):
                 raise ValueError(f"{rel!r} is not one of this robot's config files")

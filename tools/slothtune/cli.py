@@ -150,12 +150,22 @@ def open_link(args, out, readonly_ok=False):
     team = args.team
     if not team and args.project:
         team = L.team_from_project(resolve_project(args.project).path)
-    if not team:
-        # No --project: every robot in this repo is the same team, so try its address first.
+    if not team and not args.host and not args.sim:
+        # No --project (decision 177): the robots here are two teams now (Peashooter 1745, Black team
+        # 9990), and the first one found was tried silently, so a command meant for one robot reached
+        # the other. One team among them: its address. Several: say so, never guess.
+        teams = {}
         for path in yagslcfg.find_projects(runs.ROBOTS):
-            team = L.team_from_project(path)
-            if team:
-                break
+            t = L.team_from_project(path)
+            if t:
+                teams.setdefault(t, []).append(os.path.basename(path))
+        if len(teams) == 1:
+            team = next(iter(teams))
+        elif teams:
+            out.fail("Which robot? This repo has more than one team: "
+                     + "; ".join(f"{', '.join(names)} ({t})" for t, names in sorted(teams.items()))
+                     + ". Pass --project (or --team, --host or --sim).", code="NO_PROJECT")
+            return None
     hosts = L.candidate_hosts(team=team, host=args.host, sim=args.sim)
     lk = L.RobotLink(hosts, client_name="slothtune-cli")
     if not lk.wait_connected(args.connect_timeout):

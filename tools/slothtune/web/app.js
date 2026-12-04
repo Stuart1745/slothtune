@@ -209,7 +209,23 @@ const App = {
 
   // Runs a test on the robot and resolves with the saved run (channels + report). A test that moves a
   // motor waits START_MS first (startSoon), unless the caller already did (``opts.counted``).
-  async runTest(test, module = "ALL", args = {}, opts = {}) {
+  // Decision 177: one run at a time from this page. A second click while the first is counting down or
+  // on its way (a double click) is that same run: it gets the same answer, never a "Cancelled" that
+  // reads as if the first stopped, and never a second test sent behind it. Another test meanwhile is
+  // refused, saying why.
+  runTest(test, module = "ALL", args = {}, opts = {}) {
+    const key = JSON.stringify([test, module, args]);
+    if (this._inflight) {
+      if (this._inflight.key === key) return this._inflight.p;
+      return Promise.reject(new Error("Another test is starting or running: wait for it, or ABORT it."));
+    }
+    const p = this._runTest(test, module, args, opts);
+    const mine = this._inflight = { key, p };
+    const clear = () => { if (this._inflight === mine) this._inflight = null; };
+    p.then(clear, clear);
+    return p;
+  },
+  async _runTest(test, module, args, opts) {
     if (!this.connected()) throw new Error("Connect to a robot (or the simulator) first.");
     if (this.readonly()) throw new Error(this.state.readonly_why || RO_SHORT);
     if (MOVES.includes(test) && !opts.counted && !(await this.startSoon(opts.what || moveWords(test, module, args), test, module))) {

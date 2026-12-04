@@ -144,7 +144,7 @@ class AMotorWaitsASecond(unittest.TestCase):
         self.app = read("app.js")
 
     def test_run_test_counts_down_before_it_sends(self):
-        rt = body(self.app, "  async runTest(test, module = \"ALL\", args = {}, opts = {}) {", "\n  },")
+        rt = body(self.app, "  async _runTest(test, module, args, opts) {", "\n  },")
         self.assertLess(rt.index("this.startSoon("), rt.index('this.api("/api/test"'), "the countdown comes before the test is sent")
         self.assertIn("if (MOVES.includes(test) && !opts.counted", rt)
         self.assertIn("throw this.cancelled();", rt)
