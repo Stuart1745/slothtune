@@ -270,10 +270,11 @@ const Wiring = (() => {
       : m.buses.map((b, bi) => `${swatchOf(bi)}${esc(labelOf(b))}: ${count(b)} devices, about ${ft(L(bi)[0])} ft`).join(" · ")
         + ` (${m.buses.reduce((a, b, bi) => a + L(bi)[1], 0)} of ${m.buses.reduce((a, b, bi) => a + L(bi)[2], 0)} segments measured; CAN allows about 130 ft on each bus)`;
     const confirmed = m.buses.every(b => b.orderConfirmed);
-    $("#w-meta", root).innerHTML = `${esc(data.path)} · ${busLine} ·
+    // The "·" stays with the chip after it: a wrap never starts a line with it (decision 204).
+    $("#w-meta", root).innerHTML = `${esc(data.path)} · ${busLine}<span class="nowrap">&nbsp;·
       ${confirmed ? `<span class="chip good">order checked on the robot</span>` : `<span class="chip warn">order not checked yet</span>`}
       ${logAt ? `<span class="chip info">from the log at ${fmt(logAt.t, 2)} s <button class="btn small" id="w-live">back to live</button></span>`
-        : data.demo ? `<span class="chip info">practice: ${esc(data.demos[data.demo])}</span>` : live ? "" : `<span class="chip">no live data</span>`}`;
+        : data.demo ? `<span class="chip info">practice: ${esc(data.demos[data.demo])}</span>` : live ? "" : `<span class="chip">no live data</span>`}</span>`;
     const back = $("#w-live", root);
     if (back) back.onclick = () => { logAt = null; refresh(); };
 

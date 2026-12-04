@@ -158,7 +158,7 @@ class MotionHasItsOwnLook(unittest.TestCase):
         for m in re.finditer(r"([^{}]+)\{([^{}]*var\(--(?:move|on-move|move-edge|move-mark)\)[^{}]*)\}", flat):
             sel = m.group(1).strip()
             self.assertTrue(sel.startswith(".btn.moves"), sel)
-        self.assertIn(".btn:not(.primary):not(.danger):not(.moves):hover:not(:disabled)", self.css, "hover keeps the fill")
+        self.assertIn('.btn:not(.primary):not(.danger):not(.moves):not([aria-pressed="true"]):hover:not(:disabled)', self.css, "hover keeps the fill")
         self.assertIn("mask: var(--move-mark)", self.css, "a drawn mark, not a text glyph")
 
     def test_every_button_that_starts_a_motor_wears_it(self):

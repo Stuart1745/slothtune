@@ -163,7 +163,7 @@
   }
   function ratioVerdict(r) {
     const st = LiveCheck.ratioState(r);
-    if (!st) return `<span class="muted">turn for ×</span>`;
+    if (!st) return `<span class="muted">ratio: turn it</span>`;
     return Verdict.html(st, `×${fmt(r, 2)}`) + (st === "bad" ? " inverted" : st === "warn" ? " ratio?" : "");
   }
 
@@ -176,6 +176,7 @@
     $$("#mods [data-c]", root).forEach(td => { cells[td.dataset.c] = td; });
     modsKey = names.join("|");
   }
+  const nb = s => esc(String(s)).replace(/ (?=\S+$)/, "&nbsp;");
   function setCell(k, i, html) {
     const td = cells[`${k}-${i}`];
     if (td && td._h !== html) { td._h = html; td.innerHTML = html; }
@@ -225,9 +226,10 @@
       const gapState = !isFinite(apart) ? "idle" : rulesOf(name).has("motor_vs_absolute") ? "bad" : apart > GAP_OK ? "warn" : "ok";
       setCell("sensors", i, `${Verdict.html(gapState, `${fmt(apart, 1)}°`)} apart<small>${ratioVerdict(ratio)}</small>`);
       setCell("raw", i, `${fmt(live.steer_raw[i], 1)}°`);
-      setCell("speed", i, `${U.speed(live.v[i])}<small>told ${U.speed(live.v_sp[i])}${speedWord[i] || ""}</small>`);
-      setCell("current", i, `drive ${fmt(live.drive_amps[i], 1)} A<small>steer ${fmt(live.steer_amps[i], 1)} A</small>`);
-      setCell("temp", i, `drive ${fmt(live.drive_temp[i], 0)} °C<small>steer ${fmt(live.steer_temp[i], 0)} °C</small>`);
+      // A value and its unit never part across lines ("0.0 / A").
+      setCell("speed", i, `${nb(U.speed(live.v[i]))}<small>told ${nb(U.speed(live.v_sp[i]))}${speedWord[i] || ""}</small>`);
+      setCell("current", i, `drive ${fmt(live.drive_amps[i], 1)}&nbsp;A<small>steer ${fmt(live.steer_amps[i], 1)}&nbsp;A</small>`);
+      setCell("temp", i, `drive ${fmt(live.drive_temp[i], 0)}&nbsp;°C<small>steer ${fmt(live.steer_temp[i], 0)}&nbsp;°C</small>`);
       setCell("faults", i, fault ? `<span class="bad-ink">${esc(fault)}</span>` : "");
       // The robot code tells each Through Bore's version from its pulse period (ThroughBore.java).
       const abs = (live.abs_encoder || [])[i] || "";

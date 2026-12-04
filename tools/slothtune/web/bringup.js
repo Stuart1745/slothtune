@@ -166,7 +166,7 @@ const Bringup = (() => {
   }
 
   function note(question, then) {
-    App.modal(`<h2>${esc(question)}</h2><textarea id="br-note" rows="3" style="width:100%" autofocus data-tip="br.note"></textarea>
+    App.modal(`<h2>${esc(question)}</h2><textarea id="br-note" rows="3" style="width:100%" autofocus data-tip="br.note" aria-label="${esc(question)}"></textarea>
       <div class="row"><button class="btn primary" id="br-note-ok">Record it</button><button class="btn" id="br-note-x">Cancel</button></div>`, m => {
       $("#br-note-x", m).onclick = () => App.closeModal();
       $("#br-note-ok", m).onclick = () => { const t = $("#br-note", m).value.trim(); App.closeModal(); if (t) then(t); };
@@ -334,7 +334,7 @@ const Bringup = (() => {
       const [i, j] = b.dataset.way.split(":"), m = M[+i], rep = last["m:" + m.name] || {}, W = rep.ask[0].ways;
       if (j === "other") {
         App.modal(`<h2>Which way did ${esc(m.name)} go?</h2>
-          <input id="bw-text" style="width:100%" placeholder="e.g. it lifts the hood" autofocus data-tip="br.way-text">
+          <input id="bw-text" style="width:100%" placeholder="e.g. it lifts the hood" autofocus data-tip="br.way-text" aria-label="Which way it went">
           <div class="row"><button class="btn primary" id="bw-next" data-tip="br.way-next">Next</button><button class="btn" id="bw-x">Cancel</button></div>`, mm => {
           $("#bw-x", mm).onclick = () => App.closeModal();
           $("#bw-next", mm).onclick = () => { const t = $("#bw-text", mm).value.trim(); if (t) went(m, rep, { positive: t }, null); };

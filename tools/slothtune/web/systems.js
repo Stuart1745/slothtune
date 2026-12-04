@@ -195,7 +195,7 @@ const Systems = (() => {
     box.innerHTML = `${kindLine(s)}
       <h3 data-tip="sys.physics">1. Its physics</h3>
       <div class="row"><label class="small sys-link-l" for="sys-link"><b>ReCalc link</b> (optional)</label><input id="sys-link" data-tip="sys.link" placeholder="A share link from ReCalc or AMBcalc: its numbers fill in below" value="${esc(val("link") || "")}" style="flex:1">
-        <button class="btn small" id="sys-read" data-tip="sys.read">Read it</button></div>
+        <button class="btn" id="sys-read" data-tip="sys.read">Read it</button></div>
       <details ${typed.motor ? "open" : ""}><summary class="small">Or type the numbers yourself: motor, ratio and load</summary>
         <div class="row small sys-typed">
           <label data-tip="sys.ph-motor">Motor <select data-ph="motor">${(data.motors || []).map(m => `<option ${typed.motor === m ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
@@ -368,6 +368,7 @@ const Systems = (() => {
           `<button data-speed="${k}" class="${speed === k ? "on" : ""}" aria-pressed="${speed === k}" data-tip="sys.speed-${k}">${k === "half" ? "Half speed" : "Full speed"}</button>`).join("")}</div>
         <button class="btn" id="sys-autotune" data-tip="sys.autotune" data-test-lock ${p.ok && Object.keys(s.gains || {}).length ? "" : "disabled"}>Auto-tune…</button>
         <button class="btn moves" id="sys-run" data-needs-library data-tip="sys.run" data-key-run aria-keyshortcuts="Control+Enter" data-off-why="${esc(off)}" ${off ? "disabled" : ""}>${runLabel(s)}</button></div></div>
+      ${p.ok ? "" : `<p class="small warn-ink sys-off">Before it can be tested: ${(p.missing || ["its settings"]).map(esc).join("; ")}.</p>`}
       <div id="sys-at" class="small" hidden></div>
       <p class="small sys-live-note" id="sys-live-note" data-tip="sys.live"></p>
       <div class="plotwrap"><canvas class="plot short" id="sys-plot" role="img" aria-label="The setpoint and where the mechanism is"></canvas></div>
@@ -378,7 +379,7 @@ const Systems = (() => {
           no faster than <b>${n4(by(p.vmax, k))}</b> ${u}${positional(s) ? "/s" : ""}${speed === "half" ? " (half its planned speed)" : ""}, changing at most ${n4(by(p.amax, k))}${u ? ` ${u}/s${positional(s) ? "²" : ""}` : ` per second${positional(s) ? " per second" : ""}`}.
           <span class="muted">${(p.why || []).map(esc).join("; ")}.</span></p>
         <p class="small muted">Robot enabled ${where ? "" : "<b class=\"warn-ink\">(set On blocks or On the floor first)</b> "}and the deadman held; someone watching it, hands clear. It stops at once if it leaves its limits or goes too fast.</p>`
-        : `<p class="small warn-ink">Before it can be tested: ${(p.missing || ["its settings"]).map(esc).join("; ")}.</p>`}`;
+        : ""}`;
     $("#sys-run", box).onclick = run;
     $("#sys-autotune", box).onclick = () => openAutoTune(s, p);
     if (tuneState && tuneState.system === s.name) paintTune(tuneState);

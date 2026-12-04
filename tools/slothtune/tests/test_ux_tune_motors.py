@@ -66,7 +66,7 @@ class OverrideIsDeliberate(unittest.TestCase):
     def test_the_danger_style_keeps_its_fill_on_hover(self):
         css = read("style.css")
         self.assertIn(".btn.danger { background: var(--bad); color: var(--on-state);", css)
-        self.assertIn(".btn:not(.primary):not(.danger):not(.moves):hover:not(:disabled)", css)  # decision 154: .moves too
+        self.assertIn('.btn:not(.primary):not(.danger):not(.moves):not([aria-pressed="true"]):hover:not(:disabled)', css)  # decision 154: .moves too
 
 
 if __name__ == "__main__":

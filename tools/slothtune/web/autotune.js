@@ -47,14 +47,15 @@ const AutoTuneUI = (() => {
       ["enabled", "The robot is <b>enabled</b> in the Driver Station (Teleop or Test), as for any test."],
       ["battery", `A charged battery: 12.5 V or more at rest${volts != null ? ` (it reads ${fmt(volts, 1)} V now)` : ""}. A sagging battery makes every round look worse.`],
     ];
-    App.modal(`<h2>Auto-tune every pod's ${NAME[o.loop]}</h2>
+    // Decision 204: one stack, even gaps between its parts; each part's heading sits on what it heads.
+    App.modal(`<div class="stack at-dlg"><div><h2>Auto-tune every pod's ${NAME[o.loop]}</h2>
       ${robot ? `<p class="small">${where ? `The robot is <b>${esc(where)}</b>.` : "Where the robot is: <b>not said yet</b>."}
-        <button class="btn small" id="at-where" data-tip="header.env">${where ? "Change where it is" : "Say where it is"}</button></p>` : `<p class="small">On the four practice pods: nothing moves, so this shows how the tuner works.</p>`}
+        <button class="btn small" id="at-where" data-tip="header.env">${where ? "Change where it is" : "Say where it is"}</button></p>` : `<p class="small">On the four practice pods: nothing moves, so this shows how the tuner works.</p>`}</div>
       ${blocker ? `<div class="callout warn">${esc(blocker)}</div>` : ""}
       ${floorOnly ? `<div class="callout warn">On blocks the drive tune can tune the speed loop but can't measure the feedforward: the wheels carry no weight. It stops at that step and says so. Tune drive speed on the floor for the whole job.</div>` : ""}
       ${ownNote}
-      ${robot ? `<h3>Before you start: tick each one</h3>
-      <ul class="checklist">${checks.map(([k, t]) => `<li><label class="row"><input type="checkbox" data-at-check="${k}"> <span>${t}</span></label></li>`).join("")}</ul>` : ""}
+      ${robot ? `<section><h3>Before you start: tick each one</h3>
+      <ul class="checklist">${checks.map(([k, t]) => `<li><label class="row"><input type="checkbox" data-at-check="${k}"> <span>${t}</span></label></li>`).join("")}</ul></section>` : ""}
       <!-- Decision 183: folded, so the checks, the choices and Start fit the laptop without a scroll. -->
       <details class="at-how"><summary data-tip="autotune.how"><b>What happens</b> <span class="small muted">(tap to read)</span></summary>
       <ol class="small">
@@ -68,15 +69,16 @@ const AutoTuneUI = (() => {
         <li>At the end every pod goes back to the best gains it ran. <b>Nothing is written to a file</b> until you press Save.</li>
         <li>When the advice stops helping (3 rounds without a new best), it doesn't stop: it goes back to the best gains and tries each gain up and down, in smaller steps each time around, until nothing nearby is better.</li>
       </ol></details>
-      <h3>Each round</h3>
-      <div class="stack small" role="radiogroup" aria-label="How each round is measured">
+      <section><h3>Each round</h3>
+      <div class="checklist small" role="radiogroup" aria-label="How each round is measured">
         <label class="row" data-tip="autotune.method.one"><input type="radio" name="at-method" value="1" ${method === 1 ? "checked" : ""}> <span><b>One run</b>: faster. A noisy run can send it the wrong way.</span></label>
         <label class="row" data-tip="autotune.method.avg"><input type="radio" name="at-method" value="${AVG_RUNS}" ${method !== 1 ? "checked" : ""}> <span><b>Average of ${AVG_RUNS} runs</b> of the same gains: ${AVG_RUNS} times as long, steadier when the same gains measure differently run to run.</span></label>
-      </div>
-      <label class="row small" data-tip="autotune.explore"><input type="checkbox" id="at-explore" ${explore ? "checked" : ""}> <span><b>Explore first</b>: before the advice, try kP and kD at half, the same and double (8 more rounds), and start from the best of them.</span></label>
-      <div class="row" style="justify-content:flex-end">
+      </div></section>
+      <section><h3>First</h3>
+      <div class="checklist small"><label class="row" data-tip="autotune.explore"><input type="checkbox" id="at-explore" ${explore ? "checked" : ""}> <span><b>Explore first</b>: before the advice, try kP and kD at half, the same and double (8 more rounds), and start from the best of them.</span></label></div></section>
+      <div class="row at-foot">
         <button class="btn" id="at-cancel" data-tip="autotune.cancel">Cancel</button>
-        <button class="btn ${o.target !== "practice" ? "moves" : "primary"}" id="at-start" data-tip="autotune.start" ${o.target !== "practice" ? "data-needs-library" : ""} ${robot ? "disabled" : ""}>${o.target !== "practice" ? `Start: ${o.loop === "steer" ? "steers" : "spins"} every wheel` : "Start"}</button></div>`, root => {
+        <button class="btn ${o.target !== "practice" ? "moves" : "primary"}" id="at-start" data-tip="autotune.start" ${o.target !== "practice" ? "data-needs-library" : ""} ${robot ? "disabled" : ""}>${o.target !== "practice" ? `Start: ${o.loop === "steer" ? "steers" : "spins"} every wheel` : "Start"}</button></div></div>`, root => {
       const boxes = $$("[data-at-check]", root);
       const ready = () => { $("#at-start", root).disabled = !!blocker || !boxes.every(b => b.checked); };
       boxes.forEach(b => b.onchange = ready);

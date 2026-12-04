@@ -69,8 +69,15 @@ const Plot = (() => {
     const ink = css("--ink"), muted = css("--muted"), grid = css("--grid");
     g.font = "11px " + css("--mono");
     if (!series.length) {
-      g.fillStyle = muted;
-      g.fillText(opts.empty || "No data yet", 16, 24);
+      // An empty graph says so in words, centered in its frame: prose, not a reading, so not monospace.
+      const say = opts.empty === undefined ? "No data yet" : opts.empty;
+      if (say) {
+        g.font = "13px " + css("--sans");
+        g.fillStyle = muted;
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        g.fillText(say, w / 2, h / 2, Math.max(40, w - 24));
+      }
       canvas._plot = null;
       return;
     }
@@ -88,12 +95,19 @@ const Plot = (() => {
     const xs = niceStep(x1 - x0, Math.max(4, pw / 90));
     // The x unit sits on the tick labels' own line, at the axis's right end (UX 154: under the last
     // tick it read as a stray second line); a tick label that would run into it gives way.
-    const xlAt = opts.xlabel ? L + pw - g.measureText(opts.xlabel).width : Infinity;
+    // Decision 204: a unit of a few letters ("s") rides on the last tick ("8 s"): at the axis's end on
+    // its own it took that tick's place and read as one ("7, s").
+    const unitTick = !!opts.xlabel && opts.xlabel.length <= 3;
+    const xlAt = opts.xlabel && !unitTick ? L + pw - g.measureText(opts.xlabel).width : Infinity;
+    const ticks = [];
     for (let v = Math.ceil(x0 / xs) * xs; v <= x1 + 1e-9; v += xs) {
       g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), T + ph); g.stroke();
-      const label = String(+v.toFixed(6)), lx = X(v) - 8;
-      if (lx + g.measureText(label).width < xlAt - 6) g.fillText(label, lx, T + ph + 16);
+      ticks.push([String(+v.toFixed(6)), X(v) - 8]);
     }
+    ticks.forEach(([label, lx], i) => {
+      const text = unitTick && i === ticks.length - 1 ? `${label} ${opts.xlabel}` : label, tw = g.measureText(text).width;
+      if (lx + tw < xlAt - 6) g.fillText(text, Math.min(lx, w - 2 - tw), T + ph + 16);
+    });
     const ys = niceStep(y1 - y0, Math.max(3, ph / 50));
     for (let v = Math.ceil(y0 / ys) * ys; v <= y1 + 1e-9; v += ys) {
       g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(L + pw, Y(v)); g.stroke();
@@ -101,7 +115,7 @@ const Plot = (() => {
       g.fillText(String(label), 4, Y(v) + 4);
     }
     g.fillStyle = muted;
-    if (opts.xlabel) g.fillText(opts.xlabel, xlAt, T + ph + 16);
+    if (opts.xlabel && !unitTick) g.fillText(opts.xlabel, xlAt, T + ph + 16);
     if (opts.ylabel) g.fillText(opts.ylabel, L, 13);
 
     const hits = [];

@@ -21,7 +21,7 @@
     const yes = v => v === true ? "<b>yes</b>" : v === false ? "no" : esc(String(v));
     root.innerHTML = `<div class="jobs" data-jobs="config">${HowTo.slot("config")}<div class="job-area">
       <div class="stack" id="cfg-files">
-        <div class="panel"><h2 data-tip="config.summary">${esc(L.project)} <span class="muted small">team ${esc(s.team)}</span></h2>
+        <div class="panel"><h2 data-tip="config.summary">${esc(L.project)} <span class="muted small">FRC ${esc(s.team)}</span></h2>
           <table class="t"><tbody>
             <tr><th scope="row"><span class="term" tabindex="0" data-tip="config.sum-drive">Drive</span></th><td>${esc(s.drive_motor)} at ${s.drive_gear}:1 on ${s.wheel_diameter_in} in wheels</td></tr>
             <tr><th scope="row"><span class="term" tabindex="0" data-tip="config.sum-steer">Steering</span></th><td>${esc(s.steer_motor)} at ${s.steer_gear}:1</td></tr>

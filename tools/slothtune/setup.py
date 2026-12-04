@@ -126,6 +126,11 @@ def _guide_done(prog, key, ok=("pass", "verified", "done")):
 # ---------------------------------------------------------------------------- tools
 
 
+# Calibrate's jobs that belong to a later stage than Bring-up (stages.TOOLS: Mass and inertia is a
+# Tuning tool, Cameras and Field tags are Field tools).
+CALIBRATE_STAGE = {"moi": "tuning", "lens": "field", "camera": "field", "field": "field", "newfield": "field"}
+
+
 def calibrate(ctx):
     prog, tune = ctx.get("prog") or {}, _tune(ctx)
     jobs = []
@@ -223,6 +228,13 @@ def calibrate(ctx):
                      "At each new venue: the camera tuned to its light, its tags swept, the mount checked. Needs a camera.",
                      go={"tab": "calibrate", "panel": "cal-newfield"}, optional=not nf))
 
+    # Decision 204: Calibrate's later jobs are other stages' work, done on this screen (the top bar opens
+    # it as Tuning's Mass and inertia and Field's Cameras and Field tags): listed under that stage, as
+    # Get connected lists PathPlanner, never Bring-up's Next.
+    for j in jobs:
+        later = CALIBRATE_STAGE.get(j["id"])
+        if later:
+            _later_stage(j, later)
     return _plan("Calibrate: measure the robot itself",
                  "Where the modules sit, how big the wheels are, how well the gyro reads, the robot's mass "
                  "and inertia, and where each camera looks: odometry, PathPlanner and vision all start from these. "

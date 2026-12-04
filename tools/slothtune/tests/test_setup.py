@@ -86,7 +86,20 @@ class CalibrateTest(unittest.TestCase):
                                    "cal_gyro_turns": mark()}, tune={"robotMassKg": 52, "robotMoiKgM2": 5.1}))
         self.assertIsNone(p["next"])
         self.assertEqual(p["after"], {"tab": "controllers", "label": "Next: Joysticks"}, "the tools run in order")
-        self.assertEqual((p["done"], p["of"]), (5, 5), "the skipped camera and optional field don't count")
+        self.assertEqual((p["done"], p["of"]), (4, 4), "Bring-up's four: mass and inertia counts in Tuning (204), "
+                         "the skipped camera and optional field don't count")
+
+    def test_later_stages_jobs_are_listed_under_their_stage(self):
+        """Decision 204: Calibrate opened as Tuning's Mass and inertia or Field's Cameras lists that
+        stage's jobs, never Bring-up's Next."""
+        p = SP.calibrate(ctx(tune={"robotMassKg": 52, "vision": {"cameras": ["front"]}}))
+        stage = {j["id"]: j.get("stage") for j in p["jobs"]}
+        self.assertEqual((stage["positions"], stage["gyro"], stage["moi"], stage["lens"], stage["camera"], stage["field"]),
+                         (None, None, "tuning", "field", "field", "field"))
+        self.assertEqual(p["next"]["id"], "positions")
+        p = SP.calibrate(ctx(prog={"cal_positions": mark(), "cal_wheels": mark(), "cal_spin": mark(), "cal_gyro_still": mark(),
+                                   "cal_gyro_turns": mark()}, tune={"vision": {"cameras": ["front"]}}))
+        self.assertIsNone(p["next"], "mass and the cameras wait for their own stages")
 
     def test_the_order_names_an_earlier_tool_with_jobs_left(self):
         c = ctx(tune={"robotMassKg": 52, "robotMoiKgM2": 5.1})

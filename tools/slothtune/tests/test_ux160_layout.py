@@ -122,7 +122,8 @@ class NoEmptyHalfAt1920(unittest.TestCase):
         self.assertIn('data-jobs="calibrate" data-pair>', read("calibrate.js"))
         self.assertIn('data-jobs="bringup" data-pair>', read("bringup.js"))
         h = read("howto.js")
-        self.assertIn('const pair = wrap.hasAttribute("data-pair") ? secs.slice(secs.indexOf(sec) + 1).find(s => !s.hidden) : null;', h)
+        # Decision 204: and only a section of the same stage's work (Mass and inertia never pairs with Camera lens).
+        self.assertIn('const pair = wrap.hasAttribute("data-pair") ? secs.slice(secs.indexOf(sec) + 1).find(s => !s.hidden && part(s) === part(sec)) : null;', h)
         wide = CSS[CSS.index("@media (min-width: 1600px) {\n  .jobs[data-pair]"):]
         wide = wide[:wide.index("\n}\n")]
         self.assertIn(":not(:has(> .job-side:not([hidden])))", wide, "only with the how-to off")

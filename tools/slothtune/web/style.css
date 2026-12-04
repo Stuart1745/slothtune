@@ -168,8 +168,10 @@ button.chip { cursor: pointer; font: inherit; font-size: 12px; }
 /* A chip that opens something says so. */
 button.chip:not(.learn-chip)::after { content: "\25BE" / ""; margin-left: 2px; }
 .btn { border: 1px solid var(--edge); background: var(--seg); color: var(--ink); border-radius: 6px; padding: 5px 12px; cursor: pointer; }
-.btn:not(.primary):not(.danger):not(.moves):hover:not(:disabled) { background: var(--seg-hover); }
-.btn:not(.primary):not(.danger):not(.moves):active:not(:disabled) { background: var(--seg-on); }
+/* A pressed toggle (Explain: on) keeps its accent fill on hover: the hover gray under its white text was unreadable. */
+.btn:not(.primary):not(.danger):not(.moves):not([aria-pressed="true"]):hover:not(:disabled) { background: var(--seg-hover); }
+.btn:not(.primary):not(.danger):not(.moves):not([aria-pressed="true"]):active:not(:disabled) { background: var(--seg-on); }
+.btn[aria-pressed="true"]:hover:not(:disabled) { box-shadow: inset 0 0 0 2px var(--accent-ink); }
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
 /* A primary keeps its fill on hover (the label must stay readable while someone confirms it). */
 .btn.primary:hover:not(:disabled) { box-shadow: inset 0 0 0 2px var(--accent-ink); }
@@ -331,7 +333,9 @@ main { padding: var(--gap) 16px; max-width: 1920px; margin: 0 auto; }
    that leads a row of words stays beside them, never wrapped onto a line of its own, and sits centered
    on their first line while the words wrap beside it. --box is the box's own size: 13 px, 22 px for a
    finger (below). Before this a long label wrapped under its box, or centered the box on all its lines. */
-:root { --box: 13px; }
+/* Decision 204: 16 px, not the browser's 13 (WCAG 2.5.8 counts the box, and a shop hand is gloved). */
+:root { --box: 16px; }
+label.row > input:is([type=checkbox], [type=radio]):first-child { width: var(--box); height: var(--box); }
 label.row:has(> input:is([type=checkbox], [type=radio]):first-child) { flex-wrap: nowrap; align-items: flex-start; }
 label.row > input:is([type=checkbox], [type=radio]):first-child { flex: none; margin: max(0px, calc((1lh - var(--box)) / 2)) 0 0; }
 label.row > input:is([type=checkbox], [type=radio]):first-child + span { flex: 1 1 auto; min-width: 0; }
@@ -651,8 +655,11 @@ pre.diff .add { color: var(--ok); } pre.diff .del { color: var(--bad); } pre.dif
 .ct-zoom { fill: var(--bg); stroke: var(--edge); stroke-width: 1; }
 .ct-key-code { color: var(--warn); font-weight: 600; }
 /* The steps keep their numbers (a flex li drops the list marker). */
-.ct-steps { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px 8px; margin: 0 0 8px; padding-left: 0; list-style: none; counter-reset: ct; }
-.ct-steps li { display: flex; gap: 10px; align-items: center; counter-increment: ct; }
+/* Decision 204: each step as wide as its name, on one line (a 140 px grid cell broke "Circle the sticks"
+   in two beside one-line "Hands off", so the five buttons were two heights). */
+.ct-steps { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 8px; padding-left: 0; list-style: none; counter-reset: ct; }
+.ct-steps li { display: flex; gap: 8px; align-items: center; counter-increment: ct; }
+.ct-steps li > button { white-space: nowrap; }
 .ct-steps li::before { content: counter(ct); flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
   font: 700 12px var(--mono); background: var(--rule); color: var(--ink); }
 /* Battery picker: big targets for a drive team at the cart. */
@@ -669,6 +676,8 @@ pre.diff .add { color: var(--ok); } pre.diff .del { color: var(--bad); } pre.dif
 .batt-in { font-size: 12px; font-weight: 700; color: var(--accent); }
 .batt-n.long { font-size: 18px; }  /* "Borrowed": a word, not a painted number, must fit the button */
 .batt-next { margin: 0; }
+/* Every tile's number on one line across the grid: "next" or "in now" adds below it, never pushes it up. */
+.batt { align-content: start; }
 .batt-n { font-size: 30px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 .batt-s { font-size: 12px; color: var(--muted); }
 .batt-details { margin: 4px 0 12px; }
@@ -1004,7 +1013,8 @@ details.howto > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
 .rail-item.now .n { box-shadow: inset 0 0 0 1.5px var(--info); background: radial-gradient(circle, var(--info) 0 4px, transparent 4.5px); }
 .rail-item.practice .n { box-shadow: none; border: 1.5px dashed var(--info); }
 .rail-record { margin: 0; }
-.rail-item.view .n { box-shadow: none; border: 1.5px solid var(--rule); border-radius: 4px; width: 14px; height: 14px; justify-self: center; }
+/* A section with no job of its own (Also here): a small dot, never an empty square that reads as a checkbox. */
+.rail-item.view .n { box-shadow: none; border: 0; border-radius: 50%; width: 6px; height: 6px; background: var(--edge); justify-self: center; }
 .rail-item .tt { font-weight: 600; }
 .rail-item:is(.later, .skip, .locked) .tt { color: var(--muted); }
 /* One line a job; the open job also says what it needs and what it waits for. */
@@ -1015,8 +1025,13 @@ details.howto > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
 .rail-item .next-chip { padding: 0 6px; font-size: 12px; }
 .rail-item .away { color: var(--muted); }
 .rail-first { justify-self: start; margin: 2px 0 2px 38px; }
-.rail-about > summary { cursor: pointer; color: var(--muted); }
+.rail-about > summary, .rail-other > summary { cursor: pointer; color: var(--muted); }
+/* Decision 204: another stage's tool on this screen folds this screen's own jobs away. */
+.rail-other[open] { display: grid; gap: 6px; }
+.rail-other > summary { margin: 4px 0 0; }
 .rail-foot { justify-content: space-between; }
+/* With no Redo one part beside it, the How-to switch still sits at the right. */
+.rail-foot > .howto-switch { margin-left: auto; }
 /* Joysticks: one check, Live beside the Steps and the Report. */
 /* Steps across the top; the sticks and the Xbox drawing side by side (the drawing as wide as its
    half allows); the report below both. */
@@ -1049,6 +1064,14 @@ table.t td > select { padding-block: 1px; }
 .runs2 > .runs-saved { display: flex; flex-direction: column; }
 .runs2 > .runs-saved > .tblwrap { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .runs2 > .runs-logs { overflow-y: auto; }
+/* Decision 204: a page whose scripts didn't all load says so over everything (index.html). */
+.load-fail { position: fixed; inset: 0 0 auto 0; z-index: 1000; display: flex; gap: 12px; align-items: center; justify-content: center;
+  padding: 14px 16px; background: var(--bad); color: var(--on-state); font-size: 16px; }
+/* Wiring's file and bus line: the panel's width, not the prose measure (75ch left an orphan "·"). */
+#w-meta { max-width: none; }
+/* The folder box takes the row, so its placeholder reads whole. */
+.lg-pick > label { flex: 1 1 auto; }
+.lg-pick > label > input { flex: 1 1 auto; min-width: 0; }
 .runs2 table.t thead th { position: sticky; top: 0; z-index: 1; background: var(--panel); box-shadow: inset 0 -1px 0 var(--rule); }
 #lg-list { max-height: 240px; overflow-y: auto; }
 #lg-list .lg-name { overflow-wrap: anywhere; }
@@ -1118,6 +1141,8 @@ table.t td > select { padding-block: 1px; }
 .panes > .pane:not(.sel) { display: none; }
 .pane { display: grid; gap: 8px; min-width: 0; align-content: start; }
 #paneseg button:disabled { opacity: .45; cursor: not-allowed; }
+/* A grid child stretches: the switch is as wide as its three buttons, not an empty bordered tail across the pane. */
+#paneseg { justify-self: start; }
 .next-step { background: var(--panel); }
 @media (min-width: 901px) {
   .tune { grid-template-columns: 340px minmax(0, 1fr); grid-template-areas: "bar bar" "left plots" "left right"; }
@@ -1178,7 +1203,9 @@ table.t td > select { padding-block: 1px; }
 @media (min-width: 901px) {
   /* Live: the robot drawing sized to the screen, not to its column. */
   /* The robot from above and on the field side by side; the flags, gyro and modules beside them. */
-  #tab-live > .grid2 { grid-template-columns: minmax(0, 1fr) minmax(340px, 420px); }
+  /* Decision 204: the modules table is what a person watches while driving: a third of the screen
+     (about 630 px at 1903, 510 at 1536), so a value and its unit stay on one line. */
+  #tab-live > .grid2 { grid-template-columns: minmax(0, 1fr) clamp(400px, 33vw, 640px); }
   #tab-live .live-views { grid-template-columns: min(480px, calc(var(--work-h) - 190px)) minmax(0, 1fr); }
   #tab-live .field-svg { max-height: calc(var(--work-h) - 190px); }
   #tab-live > .grid2 > .stack { max-height: var(--work-h); overflow-y: auto; }
@@ -1446,7 +1473,7 @@ table.t td > select { padding-block: 1px; }
 @keyframes led-count4 { 0% { opacity: 1; } 7% { opacity: .15; } 14% { opacity: 1; } 21% { opacity: .15; } 28% { opacity: 1; } 35% { opacity: .15; } 42% { opacity: 1; } 49% { opacity: .15; } }
 @media (prefers-reduced-motion: reduce) {
   /* Still: two colors half and half, a blinking light as a ring. The words say the pattern. */
-  .led.blink, .led.alt { animation: none; }
+  .led.blink, .led.alt, .led.count2, .led.count3, .led.count4 { animation: none; }
   .led.alt { background: linear-gradient(90deg, var(--a) 50%, var(--b) 50%); }
   .led.blink { background: transparent; box-shadow: inset 0 0 0 3px var(--a); }
 }
@@ -1499,6 +1526,12 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .checklist label { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 8px; }
 .checklist label > span { flex: 1 1 auto; min-width: 0; }
 .checklist input { margin-top: 2px; flex: none; }
+/* Decision 204: the auto-tune dialog's parts, evenly apart (the .stack gap); a heading sits on its list. */
+.at-dlg :is(h2, h3) { margin: 0; }
+.at-dlg > div > p { margin: 4px 0 0; }
+.at-dlg > section > h3 { margin-bottom: 6px; }
+.at-dlg .checklist { margin: 0; }
+.at-foot { justify-content: flex-end; padding-top: 4px; }
 .at-panel table.at-pods td { vertical-align: top; }
 .at-why { margin: 6px 0; padding-left: 18px; }
 .at-why li + li { margin-top: 2px; }
@@ -1606,8 +1639,10 @@ table.lights.compact .lights-group th { padding-top: 5px; }
   .day-main { grid-template-rows: auto minmax(0, 1fr); }
   /* A long stage's steps run in columns, and scroll inside their panel if the window is short. */
   .day-main > .day-stage { overflow-y: auto; align-self: start; max-height: 100%; }
-  .day-main .day-steps { display: block; columns: 330px; column-gap: 16px; }
-  .day-main .day-step { break-inside: avoid; margin-bottom: 2px; }
+  /* Decision 204: a grid read left to right, row by row, each step's Open at the top of its cell (the
+     masonry columns stacked 1.3 over 1.4 and left 1.1 alone). */
+  .day-main .day-steps { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 8px 16px; align-items: start; }
+  .day-main .day-step { align-items: start; }
 }
 .day-step { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 6px; align-items: center;
   padding: 3px 4px; border-radius: 6px; }

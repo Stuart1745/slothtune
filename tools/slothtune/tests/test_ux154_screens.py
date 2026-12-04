@@ -166,12 +166,15 @@ console.log(JSON.stringify(calls));
 
     def test_the_unit_shares_the_tick_labels_line(self):
         calls = json.loads(node(self.PROBE.replace("PATH", json.dumps(os.path.join(WEB, "plot.js")))))
-        unit = [c for c in calls if c[0] == "s"]
+        # Decision 204: a short unit rides on the last tick ("5 s"): alone at the axis's end it took the
+        # last tick's place and read as a tick ("4, s").
+        unit = [c for c in calls if re.fullmatch(r"-?\d+(\.\d+)? s", c[0])]
         self.assertEqual(len(unit), 1)
+        self.assertNotIn("s", [c[0] for c in calls], "never a bare unit where a tick would be")
         ticks = [c for c in calls if re.fullmatch(r"-?\d+(\.\d+)?", c[0]) and c[1] != 4]   # x ticks (y ticks sit at x=4)
         self.assertTrue(ticks)
         self.assertEqual({c[2] for c in ticks}, {unit[0][2]}, "the unit sits on the tick labels' line, not under it")
-        # No tick label runs into it.
+        # It is the last tick, and no tick label runs into it.
         self.assertTrue(all(c[1] + 7 * len(c[0]) < unit[0][1] for c in ticks))
 
 

@@ -33,6 +33,13 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qsl, unquote, urlparse
 
+
+class Server(ThreadingHTTPServer):
+    """Decision 204: a page asks for 33 scripts at once; the default queue of 5 waiting connections
+    refused some when two or three pages loaded together, and a page without app.js showed an ABORT
+    that did nothing."""
+    request_queue_size = 64
+
 from . import setup as setup_plans
 from . import testplan
 from . import (advisor, akit, battery, camcal, contract as C, controllers, diagnose, explain, fieldsurvey, geometry,
@@ -2775,7 +2782,7 @@ def main(args):
     else:
         S.set_project(os.path.basename(projects[0]))
     port = getattr(args, "port", 5806)
-    srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    srv = Server(("127.0.0.1", port), Handler)
     url = f"http://127.0.0.1:{port}/"
     print(f"Sloth Tune running at {url}  (Ctrl+C to stop)")
     if not getattr(args, "no_browser", False):

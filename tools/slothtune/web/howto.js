@@ -118,7 +118,10 @@ const HowTo = (() => {
     // Decision 160: a tool that opts in (data-pair) shows the next job's section beside the open one on
     // a wide screen with the how-to off (style.css), so a short job does not leave half of a 1920 px
     // screen empty. The rail still marks only the open one.
-    const pair = wrap.hasAttribute("data-pair") ? secs.slice(secs.indexOf(sec) + 1).find(s => !s.hidden) : null;
+    // Decision 204: only a section of the same stage's work (Mass and inertia, a Tuning job, never pairs
+    // with Camera lens, a Field one); a section no job names goes with the tool's own stage.
+    const g = wrap._group, part = s => (g && g.get(s)) || "";
+    const pair = wrap.hasAttribute("data-pair") ? secs.slice(secs.indexOf(sec) + 1).find(s => !s.hidden && part(s) === part(sec)) : null;
     secs.forEach(s => s.classList.toggle("job-pair", s === pair));
     try { localStorage.setItem("slothtune.section." + tab, keyOf(sec)); } catch (e) { /* storage blocked */ }
     const items = $$("[data-rail-job], [data-rail-sec]", wrap), mine = items.filter(b => b._sec === sec);
@@ -228,18 +231,36 @@ const HowTo = (() => {
       return railItem(`data-rail-job="${esc(j.id)}" aria-label="${esc(named(j))}, ${esc(WORD[j.status])}${isNext ? ", next" : ""}${away ? ", opens elsewhere" : ""}"`,
         j.status, MARK[j.status] || "", title, esc(j.detail || ""), first);
     };
+    // Decision 204: opened as another stage's tool (Calibrate as Tuning's Mass and inertia, Testing's
+    // Accuracy, Field's Cameras; Get connected's screen as Field's PathPlanner), the rail is named for
+    // that tool and leads with that stage's jobs (and the tool's own section); this screen's other jobs
+    // fold away under its own name, so its Next never reads as this stage's.
+    const onTool = here >= 0 ? tools[here] : null;
+    let onGo = {};
+    try { onGo = JSON.parse((onTool && onTool.dataset.go) || "{}"); } catch (e) { /* no go */ }
+    const stageId = open ? open.dataset.stage : "";
+    const toolSec = away && onGo.panel ? sectionOf(document.getElementById(onGo.panel)) : null;
+    const viewItem = s => railItem(`data-rail-sec="${esc(keyOf(s))}"`, "view", "", `<span class="tt">${esc(labelOf(s))}</span>`, "");
     const jobs = p.jobs.filter(j => !j.stage).map(railJob).join("");
-    const laterStages = [...new Set(p.jobs.filter(j => j.stage).map(j => j.stage_short || j.stage))];
+    const laterStages = [...new Set(p.jobs.filter(j => j.stage && !(away && j.stage === stageId)).map(j => j.stage_short || j.stage))];
     const later = laterStages.map(s => `<h3 class="rail-group">For the ${esc(s)} stage</h3><ol class="rail">${
       p.jobs.filter(j => j.stage && (j.stage_short || j.stage) === s).map(railJob).join("")}</ol>`).join("");
-    const also = others.map(s => railItem(`data-rail-sec="${esc(keyOf(s))}"`, "view", "", `<span class="tt">${esc(labelOf(s))}</span>`, "")).join("");
-    box.innerHTML = `<div class="rail-head"><h2 data-tip="howto.plan">${esc(toolName(tab))}</h2>${countLine ? `<span class="small muted rail-count">${countLine}</span>` : ""}</div>
+    const also = others.filter(s => s !== toolSec).map(viewItem).join("");
+    const mine = away ? p.jobs.filter(j => j.stage === stageId).map(railJob).join("") + (toolSec && others.includes(toolSec) ? viewItem(toolSec) : "") : "";
+    const rest = `${jobs ? `<ol class="rail">${jobs}</ol>` : ""}${later}${also ? `<h3 class="rail-group">Also here</h3><ol class="rail">${also}</ol>` : ""}`;
+    const title = away && onTool ? onTool.textContent.trim() : toolName(tab);
+    // Which part of the work each section belongs to: a short job pairs only with its own (select).
+    const group = new Map();
+    p.jobs.forEach(j => { const s = inTool(j); if (s && !group.has(s)) group.set(s, j.stage || ""); });
+    if (toolSec && !group.has(toolSec)) group.set(toolSec, stageId);
+    if (wrap) wrap._group = group;
+    box.innerHTML = `<div class="rail-head"><h2 data-tip="howto.plan">${esc(title)}</h2>${countLine ? `<span class="small muted rail-count">${countLine}</span>` : ""}</div>
       <p class="sr-status" aria-live="polite">${esc(head)}: ${p.next ? esc(named(p.next)) : esc((p.after || {}).label || "")}</p>
       ${recordLine}${order}${earlier}
       ${!p.next && p.after && !ord.earlier && !away ? `<button class="btn primary" data-go-after data-tip="howto.after">${esc(p.after.label)} →</button>` : ""}
-      <ol class="rail">${jobs}</ol>
-      ${later}
-      ${also ? `<h3 class="rail-group">Also here</h3><ol class="rail">${also}</ol>` : ""}
+      ${away ? `${mine ? `<ol class="rail">${mine}</ol>` : ""}
+        <details class="rail-other"${mine ? "" : " open"}><summary class="small" data-tip="howto.other">${esc(toolName(tab))}: its other jobs</summary>${rest}</details>`
+        : rest}
       <details class="rail-about"><summary class="small" data-tip="howto.about">What this tool is for</summary>
         <p class="small">${esc(p.what)}</p>${(p.bring || []).length ? `<p class="small muted"><b>Bring:</b> ${p.bring.map(esc).join(" · ")}</p>` : ""}</details>
       <div class="row rail-foot">${parts ? `<button class="btn small" data-parts="${parts}" data-tip="howto.parts">Redo one part</button>` : ""}

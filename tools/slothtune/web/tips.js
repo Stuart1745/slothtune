@@ -137,6 +137,8 @@ const TIPS = {
     "Starting the next test puts it away by itself.", null],
   "banner.status": ["The test: what it drives, what it runs on (the robot or the simulator), and how far along it is.",
     "Before a motor starts it says for one second what is about to move: Esc or ABORT cancels, and nothing is sent. ABORT or Escape stops a running test. A test that moves a motor runs only while the deadman is held.", null],
+  "howto.other": ["This screen's jobs for other stages, folded away: the list above is this stage's.",
+    "One screen can serve several stages (Calibrate is Bring-up's Calibrate, Tuning's Mass and inertia, Testing's Accuracy and Field's Cameras).", null],
   "howto.about": ["What this tool checks, and what to bring to the robot for it.",
     "Read it once; the jobs above are the order to do it in.", null],
   "motors.kind": ["What kind of motor this is, as the code and the motor inventory say.",
