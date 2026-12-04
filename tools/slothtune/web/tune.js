@@ -137,16 +137,20 @@ const Tune = (() => {
           <div id="needs"></div>
           <div class="row"><button class="btn primary" id="run" aria-describedby="needs" data-tip="tune.run" data-test-lock data-key-run aria-keyshortcuts="Control+Enter">Run</button>
             <button class="btn" id="auto" data-tip="tune.auto" data-test-lock hidden>Auto-tune…</button></div>
-          <!-- Decision 192: encoder auto-sync, a switch, with each pod's motor-vs-absolute gap live under it
-               (what it does is in its tip). Below Run: it is set once, Run is pressed every time. -->
-          <div id="syncrow" class="small sync-row" hidden>
+          <!-- Decisions 192, 195, 197: the steering encoders, folded to one line that says how they stand
+               (auto-sync, the warning line, the backlash); opened, auto-sync, the lines, the live gaps and
+               the backlash with its suggestions. Below Run: set once, Run is pressed every time. The
+               warning itself is in the bar at the top, folded or not. -->
+          <details id="syncrow" class="small sync-row" hidden>
+            <summary data-tip="tune.encoders"><b>Encoders</b> <span id="sync-sum" class="muted"></span></summary>
             <div class="row">
-              <label class="row" data-tip="tune.sync"><input type="checkbox" id="sync-on" data-needs-library> <span><b>Encoder auto-sync</b></span></label>
+              <label class="row" data-tip="tune.sync"><input type="checkbox" id="sync-on" data-needs-library> <span><b>Auto-sync</b></span></label>
               <label class="row" data-tip="tune.syncdb"><span>past</span><input type="number" id="sync-db" class="sync-db" step="0.25" min="0.25" max="10" aria-label="Auto-sync deadband, degrees" data-needs-library><span>°</span></label>
-              <label class="row" data-tip="tune.encwarn"><span>· warn past</span><input type="number" id="enc-warn-deg" class="sync-db" step="0.1" min="0.2" max="10" aria-label="Warn when the steering encoders are apart past, degrees"><span>°</span></label>
+              <label class="row" data-tip="tune.encwarn"><span>warn past</span><input type="number" id="enc-warn-deg" class="sync-db" step="0.1" min="0.2" max="10" aria-label="Warn when the steering encoders are apart past, degrees"><span>°</span></label>
             </div>
             <div id="sync-gap" class="muted"></div>
-          </div>
+            <div id="sync-bl" class="muted" hidden></div>
+          </details>
         </div>
         <details class="panel" id="history-panel" open>
           <summary><h2 class="h-sub" data-tip="tune.history">Earlier runs</h2></summary>
@@ -402,7 +406,51 @@ const Tune = (() => {
       : "";
     const out = $("#sync-gap", root);
     if (out.textContent !== text) out.textContent = text;
+    // Folded, the one line says how they stand.
+    const bl = Object.values((backlashInfo || {}).backlash || {}).filter(Number.isFinite);
+    const sum = [`auto-sync ${on.checked ? "on, past " + num(+db.value || 1) + "°" : "off"}`, `warn past ${num(encoderWarnDeg())}°`,
+      bl.length ? `backlash ${num(Math.min(...bl))}–${num(Math.max(...bl))}°` : ""].filter(Boolean).join(" · ");
+    const so = $("#sync-sum", root);
+    if (so.textContent !== sum) so.textContent = sum;
   }
+  // Decision 197 (Stuart 12-04: measure the steering gearing's backlash and calibrate with it): each pod's
+  // backlash, the median of this robot's last steering runs (server: api_backlash; one run is noisy), and
+  // the lines it suggests, which Use these sets: the auto-sync deadband live, the warning in slothtune.json.
+  let backlashInfo = null;
+  async function loadBacklash() {
+    if (target === "practice") return;
+    try { backlashInfo = await App.api("/api/backlash"); } catch (e) { backlashInfo = null; }
+    paintBacklash();
+  }
+  function paintBacklash() {
+    const box = $("#sync-bl", root), b = backlashInfo;
+    let html = "";
+    if (b && b.ok && b.backlash && Object.keys(b.backlash).length) {
+      const s = b.suggest || {};
+      html = `Backlash, median of the last ${b.runs} steering run${b.runs === 1 ? "" : "s"}: `
+        + Object.entries(b.backlash).map(([m, v]) => `${esc(abbr(m))} ${(+v).toFixed(2)}°`).join(", ")
+        + (s.encoder_warn_deg ? `. Suggests warn past ${s.encoder_warn_deg}°, auto-sync past ${s.sync_deadband_deg}°.
+          <button class="btn small" id="bl-use" data-tip="tune.bl-use" data-needs-library>Use these</button>` : "");
+    }
+    if (box._h !== html) {
+      box._h = html;
+      box.innerHTML = html;
+      box.hidden = !html;
+      const u = $("#bl-use", box);
+      if (u) u.onclick = useBacklash;
+    }
+  }
+  async function useBacklash() {
+    const s = (backlashInfo || {}).suggest;
+    if (!s) return;
+    $("#sync-db", root).value = String(s.sync_deadband_deg);
+    await sendSync();   // the deadband, live; auto-sync stays on or off as it is
+    if (Math.abs(s.encoder_warn_deg - encoderWarnDeg()) > 1e-9) {
+      await App.previewAndSave({ kind: "edit", file: "slothtune.json", path: ["steerEncoderWarnDeg"], value: s.encoder_warn_deg },
+        `Warn when steering encoders are ${s.encoder_warn_deg}° apart`);
+    }
+  }
+
   function sendSync() {
     const on = $("#sync-on", root).checked, db = +$("#sync-db", root).value;
     return applyEdits({ "EncoderSync/Enabled": on ? 1 : 0, "EncoderSync/DeadbandDeg": Number.isFinite(db) && db >= 0.25 ? db : 1 },  // needs-library: #sync-on, #sync-db
@@ -1045,6 +1093,7 @@ const Tune = (() => {
   }
 
   async function loadHistory() {
+    if (loop === "steer") loadBacklash();   // decision 197: a new steering run may move it
     const r = await App.api("/api/runs");
     const test = LOOPS[loop].test;
     // This robot's runs only: "same gains" against another robot's run means nothing.

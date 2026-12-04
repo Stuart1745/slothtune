@@ -247,6 +247,38 @@ def mixed_pods(gains, names, loop="Steer"):
     return out
 
 
+def steer_backlash(t, sp, absolute, motor):
+    """Decision 197 (Stuart 12-04: the NEO 550's gearing has backlash, "measure and calibrate it as part
+    of tuning"): the module's steering backlash, degrees, from one steering run. The absolute encoder is
+    on the shaft and the motor encoder on the motor side of the gearing, so once settled the gap between
+    them differs by the slack depending on which way the wheel arrived: the median gap after steps from
+    above, less the median after steps from below. Within one run, so a drift between the two (which
+    moved up to 1.7 deg run to run on Black team) cancels. None with under two settled steps each way.
+    Black team 12-03, 31 runs: about 0.45 deg on three pods, under the 0.35 deg absolute step on one."""
+    up, dn, prev = [], [], None
+    for a, b, r in A.segments(t, sp):
+        if prev is not None and abs(r - prev) > 0.5:
+            g = [A.wrap180(absolute[k] - motor[k]) for k in range(a + int(0.7 * (b - a)), b)
+                 if A.finite(absolute[k]) and A.finite(motor[k])]
+            if len(g) > 5:
+                (up if r > prev else dn).append(A.median(g))
+        prev = r
+    if len(up) < 2 or len(dn) < 2:
+        return None
+    return round(abs(A.median(dn) - A.median(up)), 3)
+
+
+def backlash_suggestions(backlash):
+    """Decision 197: the lines a measured backlash suggests, degrees. The warning just past the slack
+    plus the two sensors' own resolution (about 0.5); auto-sync's deadband past the slack, in its 0.25
+    steps, so it never resets on every change of direction."""
+    worst = max((v for v in backlash.values() if v is not None), default=None)
+    if worst is None:
+        return None
+    return {"encoder_warn_deg": math.ceil((worst + 0.5) * 10) / 10,
+            "sync_deadband_deg": max(0.25, math.ceil((worst + 0.1) * 4) / 4)}
+
+
 def _on_target_turn(y, ref):
     """``y`` (degrees) moved by whole turns onto the turn of ``ref``, sample by sample: the motor
     encoder's angle wraps differently from the absolute encoder's (-89 against 271 is the same)."""
@@ -345,6 +377,7 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
         report["modules"][name] = {
             "steps": steps, "summary": summ, "asymmetry": A.direction_asymmetry(summ),
             "moved": moved, "runaway": runaway, "motor_vs_absolute_deg": disagree,
+            "backlash_deg": steer_backlash(t, sp, absolute, motor) if motor and env != "SIM" else None,
         }
         if runaway:
             report["findings"].append(finding(
@@ -588,6 +621,19 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
             gains_action(Steer__kD=kD * 0.5) if have_gains and kD > 0 else
             {"type": "troubleshoot", "symptom": "pod_jitter"}))
     report["encoder_warn_deg"] = encoder_warn_deg
+    # Decision 197: each pod's steering backlash, and the lines it suggests.
+    backlash = {n: m.get("backlash_deg") for n, m in report["modules"].items() if m.get("backlash_deg") is not None}
+    if backlash:
+        report["backlash"] = backlash
+        report["backlash_suggest"] = backlash_suggestions(backlash)
+        s = report["backlash_suggest"]
+        F.append(finding(
+            "info", "Steering backlash: " + ", ".join(f"{n} {v:.2f}°" for n, v in backlash.items()),
+            "The slack in each steering gearbox, measured in this run: how far the motor side and the wheel side "
+            "settle apart depending on which way the wheel arrived. Under about 0.35° is the absolute encoder's "
+            f"own step. It suggests warning past {s['encoder_warn_deg']}° (the slack plus the sensors' own "
+            f"resolution) and an auto-sync deadband of {s['sync_deadband_deg']}° (past the slack, so it doesn't "
+            "reset on every change of direction): Use these, under the steering gains."))
     if worst["disagree"] > encoder_warn_deg:   # decisions 194-195: the robot's line, 1 deg by default (was 1.5)
         F.append(finding(
             "info", f"Motor encoder and absolute encoder differ by {worst['disagree']:.1f}°",

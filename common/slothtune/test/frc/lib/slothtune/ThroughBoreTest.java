@@ -51,6 +51,17 @@ class ThroughBoreTest {
   }
 
   @Test
+  void blackTeamsV1sAreV1s() {
+    // Decision 196: they measured 1018, 1033, 1035 and 1051 us on 12-03 and were all "not a Through Bore".
+    for (double us : new double[] {1018, 1033, 1035, 1051}) {
+      assertEquals(ThroughBore.Version.V1, ThroughBore.fromPeriodUs(us), us + " us");
+    }
+    assertEquals(ThroughBore.Version.V2, ThroughBore.fromPeriodUs(985.0), "a V2 a little fast");
+    assertEquals(ThroughBore.Version.OTHER, ThroughBore.fromPeriodUs(1080.0), "past 5% of a V1's");
+    assertEquals(ThroughBore.Version.OTHER, ThroughBore.fromPeriodUs(1014.0), "too near halfway to tell");
+  }
+
+  @Test
   void aV2GetsItsSettingOnceWhileDisabled() {
     FakePort port = new FakePort();
     ThroughBore.Detector d = new ThroughBore.Detector(port);

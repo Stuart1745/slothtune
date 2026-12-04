@@ -28,19 +28,25 @@ final class ThroughBore {
 
   static final double V1_PERIOD_US = 1025.0;
   static final double V2_PERIOD_US = 1000.0;
-  /** Within this of a version's period: that version. The two are 25 us apart. */
-  static final double TOLERANCE_US = 6.0;
+  /**
+   * Decision 196 (Black team 12-03): the nearer version's, split halfway between them. Within 6 us of
+   * a period was too strict: Black team's four V1s measured 1018, 1033, 1035 and 1051 us (an encoder's
+   * own clock runs a few percent off) and were all called "not a Through Bore".
+   */
+  static final double SPLIT_US = (V1_PERIOD_US + V2_PERIOD_US) / 2;
+  /** Further than this from both, by a fraction of the period: some other sensor (5%). */
+  static final double TOLERANCE_FRAC = 0.05;
+  /** This close to halfway can't be told apart: left as configured rather than guessed. */
+  static final double UNSURE_US = 3.0;
 
   private ThroughBore() {}
 
   static Version fromPeriodUs(double us) {
-    if (Math.abs(us - V2_PERIOD_US) <= TOLERANCE_US) {
-      return Version.V2;
+    if (!(us >= V2_PERIOD_US * (1 - TOLERANCE_FRAC) && us <= V1_PERIOD_US * (1 + TOLERANCE_FRAC))
+        || Math.abs(us - SPLIT_US) < UNSURE_US) {
+      return Version.OTHER;
     }
-    if (Math.abs(us - V1_PERIOD_US) <= TOLERANCE_US) {
-      return Version.V1;
-    }
-    return Version.OTHER;
+    return us < SPLIT_US ? Version.V2 : Version.V1;
   }
 
   /** One steering SPARK's absolute input, as the detector needs it. */

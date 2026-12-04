@@ -160,6 +160,49 @@ class EncoderWarnTest(unittest.TestCase):
             self.assertEqual(advisor.robot_context(P())["encoder_warn_deg"], advisor.ENCODER_WARN_DEG)
 
 
+class BacklashTest(unittest.TestCase):
+    """197 (Stuart 12-04): the steering gearing's backlash, measured as part of tuning."""
+
+    def slack_run(self, slack, drift=0.0):
+        """Settled where told; the wheel side sits half the slack past the motor side, toward where it
+        came from (as gearing slack does), and the two have drifted ``drift`` apart."""
+        t, sp, motor, absolute = [], [], [], []
+        prev = 270.0
+        for target in [0] + PATTERN:
+            r = 270.0 + target
+            way = 1 if r > prev else -1 if r < prev else 0
+            for _ in range(int(0.6 * HZ)):
+                t.append(len(t) / HZ)
+                sp.append(r)
+                motor.append(r)
+                absolute.append(r + drift - way * slack / 2)
+            prev = r
+        return t, sp, absolute, motor
+
+    def test_it_measures_the_slack_and_drift_cancels(self):
+        for drift in (0.0, 0.9, -0.7):
+            self.assertAlmostEqual(advisor.steer_backlash(*self.slack_run(0.5, drift)), 0.5, places=3)
+
+    def test_no_slack_reads_none_and_too_few_steps_say_nothing(self):
+        self.assertAlmostEqual(advisor.steer_backlash(*self.slack_run(0.0)), 0.0, places=6)
+        t, sp, ab, mo = self.slack_run(0.5)
+        n = int(0.6 * HZ) * 3
+        self.assertIsNone(advisor.steer_backlash(t[:n], sp[:n], ab[:n], mo[:n]))
+
+    def test_the_lines_it_suggests(self):
+        s = advisor.backlash_suggestions({"frontleft": 0.53, "frontright": 0.33, "backleft": 0.6, "backright": 0.54})
+        self.assertEqual(s, {"encoder_warn_deg": 1.1, "sync_deadband_deg": 0.75})
+        self.assertIsNone(advisor.backlash_suggestions({}))
+
+    def test_a_steering_report_says_it(self):
+        t, sp, ab, mo = self.slack_run(0.5)
+        doc = {"test": "steer_step", "env": "BLOCKS", "robot": {"modules": ["frontleft"]}, "meta": {},
+               "channels": {"t": t, "m0.sp": sp, "m0.steer": ab, "m0.motor": mo}}
+        rep = advisor.steer_report(doc, G)
+        self.assertAlmostEqual(rep["backlash"]["frontleft"], 0.5, places=3)
+        self.assertTrue(any(f["title"].startswith("Steering backlash: frontleft 0.50") for f in rep["findings"]))
+
+
 class IntegralOvershootTest(unittest.TestCase):
     """186: overshoot only on the 10 deg steps, with kI on, is kI's, not kP's."""
 

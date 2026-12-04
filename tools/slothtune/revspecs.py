@@ -32,10 +32,13 @@ MOTORS = {
     },
     "neo2": {
         "label": "NEO 2.0", "part": "REV-21-1653", "kv_rpm_per_v": 473, "free_rpm": 5676, "free_a": 1.8,
-        "stall_a": 150, "stall_nm": 3.75, "peak_w": 540, "counts_per_rev": {},
+        # Decision 199 (Stuart 12-04): "for NEO 2.0s use the NEO 1.1 specs for the encoders". REV publishes
+        # none for the NEO 2.0 (its spec pages, 12-04); like the V1.1 it is a 3-phase hall sensor.
+        "stall_a": 150, "stall_nm": 3.75, "peak_w": 540, "counts_per_rev": {"SPARK MAX": 42, "SPARK Flex": 42},
         "mass_kg": 0.364, "shaft": "15T spline", "current_limit_a": None,
         "note": "REV's table mixes the NEO V1.1's empirical speed with its theoretical stall numbers; no "
-                "NEO 2.0 current-limit advice or encoder resolution is published. It spins exactly like a "
+                "NEO 2.0 current-limit advice or encoder resolution is published, so its encoder is taken as the "
+                "V1.1's (42 counts a turn). It spins exactly like a "
                 "V1.1, so only a person can tell them apart: spline shaft, detachable sensor cable, 1.9 in (48 mm) body.",
         "source": "https://docs.revrobotics.com/brushless/neo/2.0",
     },
