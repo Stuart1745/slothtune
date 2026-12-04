@@ -1452,6 +1452,20 @@ def cmd_uxreport(args, out):
     return out.done()
 
 
+def cmd_sessionwatch(args, out):
+    """Decision 211: what changed since the last look, during a robot session (sessionwatch.py)."""
+    from . import sessionwatch
+    if args.reset:
+        sessionwatch.gather(port=args.port, mark=True)
+        out.put(reset=True)
+        out.say("Watching from now.")
+        return out.done()
+    d = sessionwatch.gather(port=args.port, mark=not args.peek)
+    out.put(**d)
+    out.say(sessionwatch.text(d))
+    return out.done()
+
+
 def cmd_brief(args, out):
     path = os.path.join(REPO, "docs", "AGENT_TUNING.md")
     if not os.path.exists(path):
@@ -1727,6 +1741,12 @@ def build_parser():
     s.add_argument("--day", help="YYYY-MM-DD (default today)")
     s.add_argument("--all", action="store_true", help="every day's log")
     s.set_defaults(fn=cmd_uxreport)
+
+    s = sub.add_parser("sessionwatch", help="during a robot session: what changed since the last look (GUI, UX log, runs, tool errors)")
+    s.add_argument("--port", type=int, default=5806, help="the running GUI's port")
+    s.add_argument("--peek", action="store_true", help="don't mark what it showed as read")
+    s.add_argument("--reset", action="store_true", help="start counting from now")
+    s.set_defaults(fn=cmd_sessionwatch)
 
     from . import session
     session.add_parser(sub).set_defaults(fn=session.cmd_session)

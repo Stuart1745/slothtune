@@ -105,7 +105,7 @@ class Session:
             try:
                 self.watch_restart()
             except Exception:  # noqa: BLE001 - never stop the heartbeat; the next beat looks again
-                traceback.print_exc()
+                _trace()
         return alive
 
     # ------------------------------------------------------------------ where the robot is
@@ -264,7 +264,7 @@ class Session:
             try:
                 self.run_test_sync(test, module, args)
             except Exception as e:  # noqa: BLE001 - the GUI must hear about any failure
-                traceback.print_exc()
+                _trace()
                 self.test_state.update(running=False, state="ERROR", message=str(e))
 
         self.test_state = {"running": True, "test": test, "module": module, "state": "SENDING",
@@ -939,6 +939,21 @@ UXLOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uxlog")
 UXLOG_DAY_CAP = 20 * 1024 * 1024   # a day's file stops growing past this (a stuck page can't fill the disk)
 
 
+def _trace():
+    """An exception the tool caught and lived through: printed to its console as before, and (decision
+    211) kept in uxlog/server-<date>.log beside the UX log, so a watch during a robot session sees it
+    even when nobody is looking at the console."""
+    traceback.print_exc()
+    if os.environ.get("SLOTHTUNE_UXLOG") == "0":   # the test suite's exceptions are made on purpose
+        return
+    try:
+        os.makedirs(UXLOG, exist_ok=True)
+        with open(os.path.join(UXLOG, "server-" + time.strftime("%Y-%m-%d") + ".log"), "a", encoding="utf-8") as fh:
+            fh.write(time.strftime("%H:%M:%S ") + traceback.format_exc() + "\n")
+    except OSError:
+        pass
+
+
 def api_uxlog(body):
     """Decision 210: the page's log of how it is used (uxlog.js), one JSON line an event, in
     uxlog/<date>.jsonl on this laptop (never committed; read by `slothtune uxreport`). Each line also
@@ -946,6 +961,9 @@ def api_uxlog(body):
     events = body.get("events")
     if not isinstance(events, list):
         return {"ok": False, "error": "no events"}
+    # The test suite's pages are not a person's (tools/run_tests.py sets this): nothing kept.
+    if os.environ.get("SLOTHTUNE_UXLOG") == "0":
+        return {"ok": True, "kept": 0, "off": True}
     os.makedirs(UXLOG, exist_ok=True)
     path = os.path.join(UXLOG, time.strftime("%Y-%m-%d") + ".jsonl")
     try:
@@ -2810,7 +2828,7 @@ class Handler(BaseHTTPRequestHandler):
                 headers.append(("Content-Encoding", "gzip"))
             return self._send(200, data, ctype, cache, headers)
         except Exception as e:  # noqa: BLE001
-            traceback.print_exc()
+            _trace()
             return self._send(500, {"ok": False, "error": str(e)})
 
     def do_POST(self):
@@ -2837,7 +2855,7 @@ class Handler(BaseHTTPRequestHandler):
         except standardnt.ReadOnly as e:
             return self._send(200, {"ok": False, "code": "READ_ONLY", "error": str(e), "message": str(e)})
         except Exception as e:  # noqa: BLE001
-            traceback.print_exc()
+            _trace()
             return self._send(500, {"ok": False, "error": str(e)})
 
 

@@ -139,6 +139,8 @@ def main(argv=None):
     ap.add_argument("--serial", action="store_true", help="the plain unittest commands, one after the other")
     ap.add_argument("-j", "--workers", type=int, default=max(2, (os.cpu_count() or 4) - 2))
     a = ap.parse_args(argv)
+    # Decision 211: the suite's own pages never write to the UX log a robot session is read from.
+    os.environ["SLOTHTUNE_UXLOG"] = "0"
     passes = [True] if a.one else [True, False]
     if a.serial:
         if a.files:

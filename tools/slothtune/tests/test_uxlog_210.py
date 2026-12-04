@@ -22,8 +22,12 @@ class TheServerKeepsIt(unittest.TestCase):
         self.dir = tempfile.mkdtemp(prefix="uxlog-")
         self.p = mock.patch.object(server, "UXLOG", self.dir)
         self.p.start()
+        # The suite runs with the log off (decision 211); these tests are about it on.
+        self.env = mock.patch.dict(os.environ, {"SLOTHTUNE_UXLOG": "1"})
+        self.env.start()
 
     def tearDown(self):
+        self.env.stop()
         self.p.stop()
         shutil.rmtree(self.dir, ignore_errors=True)
 
