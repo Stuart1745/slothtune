@@ -46,7 +46,8 @@ MAX_ROUNDS = 8          # a mechanism's tune (SystemTune), and the server's defa
 # asks a person every CHECK_EVERY rounds whether to keep going. POD_MAX_ROUNDS is only a ceiling.
 POD_MAX_ROUNDS = 40
 CHECK_EVERY = 5
-STALL = 3               # decision 180: one noisy round (same gains, 4% then 17% overshoot) no longer ends a pod
+MAX_REPEATS = 5         # repeat and average: runs of the same gains per round, at most
+STALL = 3              # decision 180: one noisy round (same gains, 4% then 17% overshoot) no longer ends a pod
 TESTS = {"steer": "steer_step", "drive": "drive_step"}
 PID = ("kP", "kI", "kD", "IZone")
 LOOP_KEY = {"steer": "Steer", "drive": "Drive"}
@@ -61,6 +62,27 @@ def pod_gains(gains, pod):
             if v is not None:
                 g[f"{loop}/{k}"] = v
     return g
+
+
+def typical(reports):
+    """Decision 180, repeat and average: several runs of the same gains as one result. Returns the
+    index of the typical run (its cost nearest the runs' median: its advice is followed), the runs'
+    mean cost, and their mean score (at most 99 unless every run met every goal). One run: itself."""
+    costs = [(i, r["cost"]) for i, r in enumerate(reports)
+             if isinstance(r.get("cost"), (int, float)) and math.isfinite(r["cost"])]
+    scores = [r["score"] for r in reports if isinstance(r.get("score"), (int, float))]
+    if not costs:
+        return 0, reports[0].get("cost"), reports[0].get("score")
+    values = sorted(c for _, c in costs)
+    mid = len(values) // 2
+    median = values[mid] if len(values) % 2 else (values[mid - 1] + values[mid]) / 2
+    i = min(costs, key=lambda ic: (abs(ic[1] - median), ic[0]))[0]
+    score = None
+    if scores:
+        score = round(sum(scores) / len(scores))
+        if not all(s >= 100 for s in scores):
+            score = min(score, 99)
+    return i, sum(c for _, c in costs) / len(costs), score
 
 
 def own_change(values, pod):
@@ -142,9 +164,10 @@ class _Loop:
             if "deadman" not in (why or "").lower():
                 self.state, self.message = "stopped", f"Stopped: the run ended {outcome.lower()}: {why}"
                 return None
-            # Let go: wait for the person, then the same round again.
+            # Let go: wait for the person, then the same round (repeat and average: the same run of it) again.
+            part = what.rpartition(", ")[2] if ", run " in what else ""
             self.state, self.message = "paused", (f"Paused: the deadman was let go. Hold it again and press "
-                                                  f"Continue to run round {self.round + 1} again.")
+                                                  f"Continue to run round {self.round + 1}{', ' + part + ',' if part else ''} again.")
             self._go.clear()
             self._go.wait()
         return None
@@ -154,19 +177,23 @@ class AutoTune(_Loop):
     """One tune of one loop. ``runner`` runs a test and applies gains (:class:`RobotRunner`, or
     :class:`PracticeRunner` for practice and the tests)."""
 
-    def __init__(self, runner, loop, max_rounds=POD_MAX_ROUNDS, log=None, check_every=CHECK_EVERY):
+    def __init__(self, runner, loop, max_rounds=POD_MAX_ROUNDS, log=None, check_every=CHECK_EVERY, repeats=1):
         if loop not in TESTS:
             raise ValueError("The auto-tuner tunes steer or drive.")
         self._init_loop(runner, max_rounds)
         self.loop, self.log = loop, log
         self.check_every, self._checked = check_every, 0
+        # Decision 180, the second method: each round runs the same gains this many times and is
+        # judged on them together (typical()), so one noisy run can't steer the tune.
+        self.repeats = max(1, min(MAX_REPEATS, int(repeats or 1)))
         self.pods = [Pod(m) for m in runner.modules()]
         self.notes = []           # what it did beyond each pod's own changes
         self.shared_seen = set()
 
     def to_json(self):
         return {"loop": self.loop, "state": self.state, "message": self.message, "round": self.round, "notes": self.notes,
-                "max_rounds": self.max_rounds, "check_every": self.check_every, "pods": [p.to_json() for p in self.pods],
+                "max_rounds": self.max_rounds, "check_every": self.check_every, "repeats": self.repeats,
+                "pods": [p.to_json() for p in self.pods],
                 "best_gains": self.best_gains()}
 
     def mine(self, pod):
@@ -210,15 +237,19 @@ class AutoTune(_Loop):
                 changes = self._feedforward(want_ff, gains, ff_done)
                 ff_done = True
             else:
-                doc = self._test(test, f"{test} on every pod")
-                if doc is None:
+                docs = []
+                for i in range(self.repeats):
+                    d = self._test(test, f"{test} on every pod" + (f", run {i + 1} of {self.repeats}" if self.repeats > 1 else ""))
+                    if d is None:
+                        break
+                    docs.append(dict(d, gains=gains))
+                if len(docs) < self.repeats:
                     break
-                doc = dict(doc, gains=gains)
                 changes = {}
                 for p in self.pods:
                     if p.status == "tuning":
                         p.shared = None
-                        changes.update(self._judge(p, doc, gains) or {})
+                        changes.update(self._judge(p, docs if self.repeats > 1 else docs[0], gains) or {})
                 changes.update(self._shared(gains))
             if self._stop or self.state == "stopped":
                 break
@@ -234,24 +265,33 @@ class AutoTune(_Loop):
                 "gains; Save gains writes them to the robot's files.")
 
     def _judge(self, p, doc, gains):
-        """One pod's report, recorded; returns the change to make for it, or None."""
-        mine, g = self._view(p, doc, gains)
-        rep = advisor.analyze(mine, g, tried=p.tried, **self.runner.context(self.loop))
+        """One pod's report, recorded; returns the change to make for it, or None. ``doc`` is one run, or
+        (repeat and average) a list of runs of the same gains, judged together by :func:`typical`."""
+        docs = doc if isinstance(doc, list) else [doc]
+        reps = []
+        for d in docs:
+            mine, g = self._view(p, d, gains)
+            reps.append(advisor.analyze(mine, g, tried=p.tried, **self.runner.context(self.loop)))
+        i, cost, score = typical(reps)
+        rep = reps[i]
         if rep.get("probe"):
             p.tried.append(rep["probe"])   # this pod's kP so far: the advice brackets kP with them
         nxt = rep.get("next")
         entry = {"round": self.round + 1, "gains": {k: v for k, v in gains.items() if k.startswith(self.mine(p.name))},
-                 "score": rep.get("score"), "cost": rep.get("cost"), "advice": nxt["title"] if nxt else None,
-                 "run": doc.get("_run")}
+                 "score": score, "cost": cost, "advice": nxt["title"] if nxt else None,
+                 "run": docs[i].get("_run")}
+        if len(reps) > 1:
+            entry["costs"] = [r.get("cost") for r in reps]   # the spread: how noisy this round was
         p.rounds.append(entry)
         if self.log:
             self.log(p.name, entry)
-        cost = rep.get("cost")
         if cost is not None and (p.best is None or cost < p.best["cost"]):
             p.best, p.stalls = entry, 0
         elif cost is not None:
             p.stalls += 1
-        if (rep.get("score") or 0) >= 100 or (nxt and nxt["action"]["type"] == "save") or rep.get("limited"):
+        # Every goal met in every run of the round, not just a lucky one.
+        if all((r.get("score") or 0) >= 100 or (r.get("next") and r["next"]["action"]["type"] == "save") or r.get("limited")
+               for r in reps):
             p.status, p.reason = "done", "Meets every goal."
             return None
         if p.stalls >= STALL:

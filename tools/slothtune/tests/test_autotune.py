@@ -103,6 +103,47 @@ class WholeDriveTrainTest(unittest.TestCase):
         self.assertEqual(t.own_pods(r.gains()), [])
 
 
+class RepeatAndAverageTest(unittest.TestCase):
+    """Decision 180, the second method: each round runs the same gains several times."""
+
+    def test_typical_is_the_median_run_and_the_mean_cost(self):
+        reps = [{"cost": 1.0, "score": 100}, {"cost": 10.0, "score": 60}, {"cost": 2.0, "score": 90}]
+        i, cost, score = A.typical(reps)
+        self.assertEqual(i, 2, "the run nearest the median cost, not the lucky one")
+        self.assertAlmostEqual(cost, 13.0 / 3)
+        self.assertEqual(score, 83)
+        # Every run met every goal: 100. One didn't: never 100.
+        self.assertEqual(A.typical([{"cost": 1, "score": 100}] * 2)[2], 100)
+        self.assertEqual(A.typical([{"cost": 1, "score": 100}, {"cost": 1, "score": 99.6}])[2], 99)
+        # One run is itself.
+        self.assertEqual(A.typical([{"cost": 4.0, "score": 40}]), (0, 4.0, 40))
+        self.assertEqual(A.typical([{"cost": None, "score": None}]), (0, None, None))
+
+    def test_each_round_runs_the_gains_three_times(self):
+        r = A.PracticeRunner(spread(STEER, "Steer", [0.004, 0.01, 0.03, 0.15]), surface="blocks")
+        t, res = tune(r, "steer", repeats=3)
+        self.assertEqual(res["repeats"], 3)
+        rounds = max(len(p["rounds"]) for p in res["pods"])
+        self.assertEqual(r.runs, 3 * rounds)
+        self.assertTrue(all(len(x["costs"]) == 3 for p in res["pods"] for x in p["rounds"]))
+        self.assertEqual(res["state"], "finished")
+
+    def test_letting_go_mid_round_reruns_only_that_run(self):
+        s = Scripted(["DONE", "Deadman released."])
+        t = A.AutoTune(s, "steer", check_every=0, repeats=2, max_rounds=1)
+        t.start()
+        for _ in range(200):
+            if t.state == "paused":
+                break
+            threading.Event().wait(0.02)
+        self.assertEqual(t.state, "paused")
+        self.assertIn("run 2 of 2", t.message)
+        t.resume()
+        res = A.wait(t, 60)
+        self.assertEqual(s.calls, 3, "two runs, the let-go one again")
+        self.assertEqual(res["round"], 1)
+
+
 class LiveTunerTest(unittest.TestCase):
     """Decision 180: the page keeps the test row (and a held Hold to run) up between two rounds."""
 
