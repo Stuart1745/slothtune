@@ -26,7 +26,6 @@ import math
 import mimetypes
 import os
 import secrets
-import statistics
 import threading
 import time
 import traceback
@@ -1028,37 +1027,14 @@ def api_runs(_):
     return {"runs": runs.list_runs(100)}
 
 
-BACKLASH_RUNS = 10
-
-
 def api_backlash(_):
     """Decision 197: each pod's steering backlash, the median over this robot's last BACKLASH_RUNS
     steering runs on the robot (one run is noisy: Black team's front left read 0.40, 0.60 and 0.51 in
     three runs a few seconds apart), and the lines it suggests."""
-    robot = S.project.name if S.project else None
-    rows = [r for r in runs.list_runs(300) if r.get("test") == "steer_step" and not r.get("practice")
-            and r.get("env") in ("BLOCKS", "FIELD") and r.get("outcome") == "DONE" and (robot is None or r.get("robot") == robot)]
-    per = {}
-    used = 0
-    for r in rows[:BACKLASH_RUNS]:
-        try:
-            d = runs.load(r["file"])
-        except (OSError, ValueError):
-            continue
-        ch = d.get("channels") or {}
-        names = (d.get("robot") or {}).get("modules") or []
-        got = False
-        for i, name in enumerate(names):
-            sp, ab, mo = ch.get(f"m{i}.sp"), ch.get(f"m{i}.steer"), ch.get(f"m{i}.motor")
-            if sp and ab and mo and ch.get("t"):
-                v = advisor.steer_backlash(ch["t"], sp, ab, mo)
-                if v is not None:
-                    per.setdefault(name, []).append(v)
-                    got = True
-        used += got
-    backlash = {n: round(statistics.median(v), 2) for n, v in per.items()}
-    return {"ok": True, "runs": used, "backlash": backlash,
-            "suggest": advisor.backlash_suggestions(backlash) if backlash else None}
+    b = advisor.robot_backlash(S.project.name if S.project else None)   # decision 200: one place for it
+    backlash = b["steer"]
+    return {"ok": True, "runs": b["steer_runs"], "backlash": backlash, "drive_wheel": b["drive_wheel"],
+            "drive_motor": b["drive_motor"], "suggest": advisor.backlash_suggestions(backlash) if backlash else None}
 
 
 def api_run(name, query=None):

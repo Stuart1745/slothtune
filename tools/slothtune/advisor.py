@@ -268,6 +268,89 @@ def steer_backlash(t, sp, absolute, motor):
     return round(abs(A.median(dn) - A.median(up)), 3)
 
 
+def steer_hunting(t, sp, absolute, slack):
+    """Decision 200 (B): whether a settled wheel rocks back and forth across its gear slack, the way a
+    loop closed on the shaft's encoder does when kI or a high kP keeps pushing the motor from one side of
+    the slack to the other. On the absolute encoder (the wheel), the second half of each step, its creep
+    taken out: swings past a quarter of the slack on alternate sides, at least twice, half the slack or
+    more from top to bottom. None without a slack to judge against; else {"steps", "of", "p2p"} or None."""
+    if not slack or slack < 0.2:
+        return None
+    hunted, judged, p2ps = 0, 0, []
+    thr = max(0.15, 0.25 * slack)
+    for a, b, r in A.segments(t, sp)[1:]:
+        ks = [k for k in range(a + int(0.5 * (b - a)), b) if A.finite(absolute[k])]
+        if len(ks) < 10:
+            continue
+        judged += 1
+        e = A.detrend([t[k] for k in ks], [absolute[k] - r for k in ks])
+        p2p = max(e) - min(e)
+        flips, last = 0, 0
+        for x in e:
+            if abs(x) < thr:
+                continue
+            s = 1 if x > 0 else -1
+            if last and s != last:
+                flips += 1
+            last = s
+        if flips >= 2 and p2p >= max(0.3, 0.5 * slack):
+            hunted += 1
+            p2ps.append(p2p)
+    if judged and hunted >= max(2, judged // 3):
+        return {"steps": hunted, "of": judged, "p2p": round(A.median(p2ps), 2)}
+    return None
+
+
+BACKLASH_RUNS = 10
+_BACKLASH_CACHE = {}
+
+
+def robot_backlash(robot):
+    """Decision 200: a robot's measured gear slack, for the tuning advice and the Tuning tab.
+    ``{"steer": {pod: deg}, "steer_runs": n, "drive_motor": {pod: deg}, "drive_wheel": {pod: deg}}``:
+    steering, the median over its last BACKLASH_RUNS steering runs on the robot (one run is noisy);
+    drive, its latest drive_backlash run on the floor. Cached until a new run is saved."""
+    from . import runs   # runs never imports the advisor; a late import keeps it that way
+    rows = runs.list_runs(300)
+    key = (robot, rows[0]["file"] if rows else None)
+    if key in _BACKLASH_CACHE:
+        return _BACKLASH_CACHE[key]
+    mine = [r for r in rows if not r.get("practice") and r.get("outcome") == "DONE"
+            and (robot is None or r.get("robot") == robot)]
+    per, used = {}, 0
+    for r in [r for r in mine if r.get("test") == "steer_step" and r.get("env") in ("BLOCKS", "FIELD")][:BACKLASH_RUNS]:
+        try:
+            d = runs.load(r["file"])
+        except (OSError, ValueError):
+            continue
+        ch = d.get("channels") or {}
+        got = False
+        for i, name in enumerate((d.get("robot") or {}).get("modules") or []):
+            sp, ab, mo = ch.get(f"m{i}.sp"), ch.get(f"m{i}.steer"), ch.get(f"m{i}.motor")
+            if sp and ab and mo and ch.get("t"):
+                v = steer_backlash(ch["t"], sp, ab, mo)
+                if v is not None:
+                    per.setdefault(name, []).append(v)
+                    got = True
+        used += got
+    out = {"steer": {n: round(A.median(v), 2) for n, v in per.items()}, "steer_runs": used,
+           "drive_motor": {}, "drive_wheel": {}}
+    drive = next((r for r in mine if r.get("test") == "drive_backlash" and r.get("env") == "FIELD"), None)
+    if drive:
+        try:
+            rep = drive_backlash_report(runs.load(drive["file"]))
+            for n, m in (rep.get("modules") or {}).items():
+                if m.get("motor_deg") is not None:
+                    out["drive_motor"][n] = m["motor_deg"]
+                out["drive_wheel"][n] = m["wheel_deg"]
+            out["drive_run"] = drive["file"]
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+    _BACKLASH_CACHE.clear()
+    _BACKLASH_CACHE[key] = out
+    return out
+
+
 def backlash_suggestions(backlash):
     """Decision 197: the lines a measured backlash suggests, degrees. The warning just past the slack
     plus the two sensors' own resolution (about 0.5); auto-sync's deadband past the slack, in its 0.25
@@ -314,9 +397,11 @@ def steer_rise_bound(tried, probe):
 
 
 def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, tried=None,
-                 encoder_warn_deg=ENCODER_WARN_DEG):
+                 encoder_warn_deg=ENCODER_WARN_DEG, known_slack=None):
     """``tried``: earlier probes of this tune (each report's ``probe``), to bracket kP with.
-    ``encoder_warn_deg``: the robot's line for its two steering encoders disagreeing (decision 195)."""
+    ``encoder_warn_deg``: the robot's line for its two steering encoders disagreeing (decision 195).
+    ``known_slack``: the robot's measured slack per pod, degrees (robot_backlash; decision 200); this
+    run's own measurement stands in where it has none."""
     ch = result["channels"]
     env = result.get("env", "")
     gains = gains or result.get("gains") or {}
@@ -332,12 +417,14 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
     meta = result.get("meta") or {}
     # Decision 191 (Stuart 12-04, correcting 185): where the wheel ends up is graded on the absolute
     # encoder: it is on the module shaft, past the gearing, so it reads where the wheel points; the
-    # NEO 550's hall sensor reads the motor side of the gearing's backlash (front right's ~1 deg that
-    # flips with direction) and counts coarsely. How fast it gets there (rise) is timed on the motor
+    # NEO 550's hall sensor reads the motor side of the gearing's backlash (about 0.5 deg on Black team,
+    # decision 197) and counts coarsely. How fast it gets there (rise) is timed on the motor
     # encoder when the robot steers on it: a value every 5 ms, where the absolute reaches the laptop
     # every 20-25 ms and 10-15 ms late, which blurs a 0.15 s rise. A run from before the robot said
     # which encoder it steers on (no key) is timed on the absolute too.
     on_motor = meta.get("steer_feedback_absolute") == 0.0 or (result.get("robot") or {}).get("steer_feedback") == "motor"
+    # Decision 200 (B): a loop closed on the absolute encoder has the slack inside it, and can hunt across it.
+    on_abs_loop = meta.get("steer_feedback_absolute") == 1.0 or (result.get("robot") or {}).get("steer_feedback") == "absolute"
     report["graded_on"] = "absolute encoder"
     report["timed_on"] = "absolute encoder"
     ramp = (gains.get("Steer/RampS", 0.0) or 0.0)
@@ -379,6 +466,13 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
             "moved": moved, "runaway": runaway, "motor_vs_absolute_deg": disagree,
             "backlash_deg": steer_backlash(t, sp, absolute, motor) if motor and env != "SIM" else None,
         }
+        # Decision 200: the robot's measured slack for this pod (this run's where it has none), and
+        # whether the wheel hunts across it.
+        slack = (known_slack or {}).get(name)
+        if slack is None:
+            slack = report["modules"][name]["backlash_deg"]
+        report["modules"][name]["slack_deg"] = slack
+        report["modules"][name]["hunting"] = steer_hunting(t, sp, absolute, slack) if env != "SIM" else None
         if runaway:
             report["findings"].append(finding(
                 "error", f"{name}: steering runs away from its setpoint",
@@ -416,6 +510,15 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
     def nz(x):
         return x if A.finite(x) else float("inf")
 
+    # Decision 200 (A): no loop gets a wheel nearer its target than half its gear slack (where it rests
+    # depends on which way it came), plus half the absolute encoder's 0.35 deg step. The small-step goal
+    # never asks for less, so no advice raises kP or kI chasing what the gearing leaves.
+    slacks = [m["slack_deg"] for m in report["modules"].values() if m.get("slack_deg") is not None]
+    slack_floor = round(max(slacks) / 2 + 0.2, 2) if slacks else 0.0
+    report["slack_floor_deg"] = slack_floor
+    goal_raised = slack_floor > T["small_sse_deg"]
+    if goal_raised:
+        T = dict(T, small_sse_deg=slack_floor)
     report["targets"] = [
         _grade("large-step rise time, 45-90°", nz(worst["rise"]), T["large_rise_s"], unit="s"),
         _grade("overshoot (%)", worst["os"], T["overshoot_pct"]),
@@ -478,7 +581,17 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
             "with the robot on the floor (it does not drive, the wheels only turn in place)."))
 
     floor = env in ("FIELD", "") or result.get("practice_surface") == "floor"
-    sse_limit = T["small_sse_deg"] if floor else 0.5
+    sse_limit = max(T["small_sse_deg"] if floor else 0.5, slack_floor)   # decision 200 (A)
+    if goal_raised:
+        F.append(finding(
+            "info", f"Small-step goal {slack_floor:.2f}°: the gear slack allows no better",
+            f"The steering gearing has up to {max(slacks):.2f}° of slack, so a wheel rests up to half of it off "
+            "its target depending on which way it came, and the absolute encoder reads in 0.35° steps. No gain "
+            "removes that, so the goal and the advice stop there."))
+    # Decision 200 (B): a loop on the absolute encoder rocking across the slack.
+    hunt = {n: m["hunting"] for n, m in report["modules"].items() if m.get("hunting")} if on_abs_loop else {}
+    if hunt:
+        report["hunting"] = hunt
     over = worst["os"] > T["overshoot_pct"] or worst["osc"] >= 1
     slow = nz(worst["rise"]) > T["large_rise_s"] and worst["sat"] < 0.5
     soft = None if over else "short" if nz(worst["sse"]) > sse_limit else "slow" if slow else None
@@ -500,8 +613,22 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
             "wheels stay steady."))
 
     team_ramp = revspecs.STEER_RAMP_S
-    if have_gains and ramp > team_ramp + 0.02 and (worst["os"] > 5 or worst["osc"] >= 1
-                                                   or nz(worst["rise"]) > T["large_rise_s"]):
+    if have_gains and hunt:
+        # Decision 200 (B): first, because it also reads as overshoot, ringing and jitter, whose own
+        # advice (halve kD, lower kP for the wrong reason) would not reach it.
+        worst_hunt = max(hunt.items(), key=lambda kv: kv[1]["p2p"])
+        F.append(finding(
+            "warn", f"Hunts across the gear slack: {', '.join(hunt)}",
+            f"Settled, the wheel rocks back and forth about {worst_hunt[1]['p2p']:.1f}° (in {worst_hunt[1]['steps']} of "
+            f"{worst_hunt[1]['of']} steps on {worst_hunt[0]}): with the steering loop on the absolute encoder the "
+            "slack is inside the loop, and "
+            + ("the integral term winds up while the motor crosses the slack, then carries it through. Halve kI."
+               if kI > 0 else "kP pushes the motor across the slack every time the wheel is a hair off. Lower kP 20%.")
+            + " (A SPARK can also be told to leave errors under half the slack alone, REVLib's allowed closed-loop "
+            "error; Sloth Tune doesn't set it yet.)",
+            gains_action(Steer__kI=kI * 0.5) if kI > 0 else gains_action(Steer__kP=kP * 0.8)))
+    elif have_gains and ramp > team_ramp + 0.02 and (worst["os"] > 5 or worst["osc"] >= 1
+                                                     or nz(worst["rise"]) > T["large_rise_s"]):
         F.append(finding(
             "warn", f"Steering ramp rate is {ramp:.2f} s: take it to {team_ramp:g}",
             "YAGSL applies the ramp rate to the closed loop too, so every steering correction is "
@@ -613,7 +740,7 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
             "Gains are symmetric, so a direction-dependent response is mechanical: a rubbing belt or "
             "gear, a tight bearing, or a wire dragging. Fix the mechanism, not the gains.",
             {"type": "troubleshoot", "symptom": "pod_slow"}))
-    if worst["noise"] > T["noise_deg"]:
+    if worst["noise"] > T["noise_deg"] and not hunt:   # hunting is said above, with its own advice
         F.append(finding(
             "warn", f"Jitters {worst['noise']:.2f}° once settled",
             "A settled module should sit still. Jitter comes from too much kD amplifying encoder "
@@ -764,8 +891,41 @@ def turned_around(result, mods, names):
     return out
 
 
+def slack_crossing_steps(steps):
+    """Decision 200 (C): the steps where the motor's push reverses (from speeding up to slowing down, or
+    back), which is where a drive motor crosses its gearbox's slack before it can act on the wheel: a
+    jump and a dip in its own speed reading that are the gearing, not the loop."""
+    out = []
+    for k, s in enumerate(steps):
+        if k and (s["size"] > 0) != (steps[k - 1]["size"] > 0):
+            out.append(s)
+    return out
+
+
+def drive_chatter(t, sp, v):
+    """Decision 200 (C): a wheel told to stop that keeps flipping direction: the speed loop knocking the
+    motor back and forth across the gear slack. The number of flips past 0.03 m/s once a stop has had
+    0.3 s to settle, in the run's worst stop."""
+    worst = 0
+    for a, b, r in A.segments(t, sp):
+        if abs(r) > 0.01:
+            continue
+        flips, last = 0, 0
+        for k in range(a, b):
+            if t[k] - t[a] < 0.3 or not A.finite(v[k]) or abs(v[k]) < 0.03:
+                continue
+            s = 1 if v[k] > 0 else -1
+            if last and s != last:
+                flips += 1
+            last = s
+        worst = max(worst, flips)
+    return worst
+
+
 def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, drive_kind=None,
-                 wheel_d_in=None):
+                 wheel_d_in=None, drive_backlash=None):
+    """``drive_backlash``: the robot's measured drive slack per pod, degrees at the motor (robot_backlash;
+    decision 200). With it, steps that cross the slack aren't graded for overshoot or settling."""
     ch = result["channels"]
     # A practice run says which motor the pod modeled; a robot run uses the robot's drive motor.
     kind = ((result.get("meta") or {}).get("pod_motor") or "neo") if result.get("practice") else (drive_kind or "neo")
@@ -818,10 +978,43 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
                 {"type": "troubleshoot", "symptom": "wheel_backwards"}))
         if A.finite(d):
             dead.append(d)
-        os_ = max(os_, summ["all"].get("overshoot_pct", 0) or 0)
-        osc = max(osc, summ["all"].get("oscillations", 0) or 0)
+        # Decision 200 (C): with this pod's slack measured, the steps that cross it are left out of
+        # overshoot and ringing: what the speed reading does there is the gearing, not the loop.
+        graded = summ
+        crossing = slack_crossing_steps(steps) if (drive_backlash or {}).get(name) else []
+        if crossing:
+            keep = [s for s in steps if s not in crossing]
+            graded = A.summarize_steps(keep, small=0.6) if keep else summ
+            report["modules"][name]["slack_steps_skipped"] = len(steps) - len(keep)
+        os_ = max(os_, graded["all"].get("overshoot_pct", 0) or 0)
+        osc = max(osc, graded["all"].get("oscillations", 0) or 0)
+        report["modules"][name]["chatter_flips"] = drive_chatter(t, sp, v)
         for r, mv in speeds.items():
             steady.setdefault(r, []).append(mv)
+    skipped = {n: m["slack_steps_skipped"] for n, m in report["modules"].items() if m.get("slack_steps_skipped")}
+    if skipped:
+        F.append(finding(
+            "info", "Steps that cross the gear slack aren't graded for overshoot",
+            "Where the motor's push reverses (from speeding up to slowing down, or back), it first turns "
+            "through its gearbox's slack, measured at " + ", ".join(f"{n} {drive_backlash[n]:.0f}°" for n in skipped)
+            + " at the motor, and its speed reading jumps and dips before the wheel answers. That is the "
+            "gearing, so those steps are left out of overshoot and ringing."))
+    # Only where the slack is measured: without slack a flip after a stop is the loop's ringing, which the
+    # overshoot advice below already answers (the practice pod rings so at a high kP).
+    chatter = {n: m["chatter_flips"] for n, m in report["modules"].items()
+               if m.get("chatter_flips", 0) >= 3 and n in (drive_backlash or {})}
+    if chatter and env != "SIM" and not result.get("practice"):
+        report["chatter"] = chatter
+        kD_now = (gains.get("Drive/kD", 0.0) or 0.0)
+        kP_now = gains.get("Drive/kP", float("nan"))
+        slack_words = " Its gearbox slack (" + ", ".join(f"{n} {drive_backlash[n]:.0f}°" for n in chatter) + " at the motor) is what it rattles across."
+        F.append(finding(
+            "warn", f"Chatters around a stop: {', '.join(chatter)}",
+            "Told to stop, the wheel kept flipping direction: the speed loop knocks the motor back and forth "
+            "across the gear slack, which wears the gears and wastes battery." + slack_words
+            + (" kD on a velocity loop drives it hardest: set it to 0." if kD_now > 0 else " Lower kP 30%."),
+            gains_action(Drive__kD=0.0) if kD_now > 0 else
+            gains_action(Drive__kP=_clamp_ratio(kP_now * 0.7, kP_now)) if A.finite(kP_now) else None))
     if flipped:
         report["flipped"] = flipped
         F.append(finding(
@@ -1982,7 +2175,19 @@ def robot_context(project):
             "max_speed": vmax, "inverted_imu": bool((project.data.get("swervedrive.json") or {}).get("invertedIMU", False)),
             "design": _design(project),
             "systems": (project.data.get("slothtune.json") or {}).get("systems") or {},
-            "encoder_warn_deg": float(warn) if isinstance(warn, (int, float)) and warn > 0 else ENCODER_WARN_DEG}
+            "encoder_warn_deg": float(warn) if isinstance(warn, (int, float)) and warn > 0 else ENCODER_WARN_DEG,
+            **_backlash_context(getattr(project, "name", None))}
+
+
+def _backlash_context(robot):
+    """Decision 200: the robot's measured slack for the reports, or nothing for a project without a name."""
+    if not robot:
+        return {}
+    try:
+        b = robot_backlash(robot)
+    except (OSError, ValueError):
+        return {}
+    return {"steer_backlash": b["steer"], "drive_backlash": b["drive_motor"]}
 
 
 def _design(project):
@@ -2274,12 +2479,13 @@ def _analyze_test(result, gains=None, **kw):
     if len((result.get("channels") or {}).get("t", [])) < 5:
         return no_data_report(result)
     if test == "steer_step":
-        return steer_report(result, gains, **{k: v for k, v in kw.items() if k in ("current_limit", "tried", "encoder_warn_deg")})
+        return steer_report(result, gains, known_slack=kw.get("steer_backlash"),
+                            **{k: v for k, v in kw.items() if k in ("current_limit", "tried", "encoder_warn_deg")})
     if test == "drive_backlash":   # decision 198
         return drive_backlash_report(result, wheel_d_in=kw.get("wheel_d_in"), drive_gear=kw.get("drive_gear"))
     if test == "drive_step":
         return drive_report(result, gains, **{k: v for k, v in kw.items()
-                                              if k in ("current_limit", "drive_kind", "wheel_d_in")})
+                                              if k in ("current_limit", "drive_kind", "wheel_d_in", "drive_backlash")})
     if test == "drive_ff":
         history = kw.get("history")
         if history is None and not result.get("practice"):

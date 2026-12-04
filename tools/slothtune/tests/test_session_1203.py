@@ -240,6 +240,78 @@ class DriveBacklashTest(unittest.TestCase):
         self.assertTrue(any("turned far more than gear slack" in f["title"] for f in rep["findings"]))
 
 
+class SlackInTheAdviceTest(unittest.TestCase):
+    """200 (Stuart 12-04: "all three now"): the measured slack used in the tuning advice."""
+
+    def steer_doc(self, slack, feedback=None, hunt=0.0):
+        t, sp, ab, mo = BacklashTest().slack_run(slack)
+        if hunt:   # settled, the wheel rocks +/- hunt across the slack, a swing every 60 ms
+            seg_start = 0
+            for k in range(1, len(t)):
+                if sp[k] != sp[k - 1]:
+                    seg_start = k
+                if k - seg_start > 60:
+                    ab[k] += hunt if ((k - seg_start) // 12) % 2 else -hunt
+        meta = {} if feedback is None else {"steer_feedback_absolute": 1.0 if feedback == "absolute" else 0.0}
+        return {"test": "steer_step", "env": "BLOCKS", "robot": {"modules": ["frontleft"]}, "meta": meta,
+                "channels": {"t": t, "m0.sp": sp, "m0.steer": ab, "m0.motor": mo}}
+
+    def test_a_goal_no_gain_can_reach_is_raised_to_what_the_slack_allows(self):
+        rep = advisor.steer_report(self.steer_doc(1.6), G)
+        goal = next(x for x in rep["targets"] if x["name"].startswith("small-step"))
+        self.assertAlmostEqual(goal["target"], 1.0)   # 1.6 / 2 + 0.2
+        self.assertTrue(any(f["title"].startswith("Small-step goal 1.00") for f in rep["findings"]))
+        # The robot's own measured slack is used before this run's.
+        rep2 = advisor.steer_report(self.steer_doc(1.6), G, known_slack={"frontleft": 0.4})
+        goal2 = next(x for x in rep2["targets"] if x["name"].startswith("small-step"))
+        self.assertAlmostEqual(goal2["target"], 0.75, msg="0.4 / 2 + 0.2 is under the usual goal")
+
+    def test_a_loop_on_the_absolute_encoder_that_hunts_is_told_so(self):
+        g = dict(G, **{"Steer/kI": 0.0001, "Steer/IZone": 3.0})
+        rep = advisor.steer_report(self.steer_doc(0.6, "absolute", hunt=0.4), g)
+        self.assertIn("frontleft", rep["hunting"])
+        self.assertTrue(rep["next"]["title"].startswith("Hunts across the gear slack"), rep["next"]["title"])
+        self.assertEqual(rep["next"]["action"]["values"], {"Steer/kI": 0.00005})
+        self.assertFalse(any(f["title"].startswith("Jitters") for f in rep["findings"]), "not halve kD")
+        no_ki = advisor.steer_report(self.steer_doc(0.6, "absolute", hunt=0.4), G)
+        self.assertAlmostEqual(no_ki["next"]["action"]["values"]["Steer/kP"], 0.0067 * 0.8)
+
+    def test_on_the_motor_encoder_the_slack_is_outside_the_loop(self):
+        rep = advisor.steer_report(self.steer_doc(0.6, "motor", hunt=0.4), G)
+        self.assertNotIn("hunting", rep)
+
+    def drive_doc(self, chatter=False):
+        t = [i / 100.0 for i in range(500)]
+        sp = [0.0 if x < 0.5 else 0.5 if x < 1.5 else 1.0 if x < 2.5 else 0.5 if x < 3.5 else 0.0 for x in t]
+        ch = {"t": t, "sp": sp}
+        for i in range(4):
+            v, y = [], 0.0
+            for k, s in enumerate(sp):
+                y += (s - y) * 0.2
+                jiggle = (0.06 if (k // 3) % 2 else -0.06) if chatter and t[k] > 3.8 else 0.0
+                v.append(y + jiggle)
+            ch[f"m{i}.v"] = v
+        return {"test": "drive_step", "env": "FIELD", "channels": ch,
+                "robot": {"modules": ["frontleft", "frontright", "backleft", "backright"]}, "meta": {}}
+
+    def test_steps_that_cross_the_drive_slack_are_not_graded(self):
+        slack = {"frontleft": 6.0, "frontright": 6.0, "backleft": 6.0, "backright": 6.0}
+        rep = advisor.drive_report(self.drive_doc(), {"Drive/kP": 0.1}, drive_backlash=slack)
+        self.assertTrue(all(m.get("slack_steps_skipped") for m in rep["modules"].values()))
+        self.assertTrue(any(f["title"].startswith("Steps that cross the gear slack") for f in rep["findings"]))
+        plain = advisor.drive_report(self.drive_doc(), {"Drive/kP": 0.1})
+        self.assertFalse(any(m.get("slack_steps_skipped") for m in plain["modules"].values()), "not without a measured slack")
+
+    def test_chatter_around_a_stop_is_found_and_kD_goes(self):
+        rep = advisor.drive_report(self.drive_doc(chatter=True), {"Drive/kP": 0.1, "Drive/kD": 0.01},
+                                   drive_backlash={"frontleft": 6.0})
+        self.assertIn("frontleft", rep["chatter"])
+        f = next(x for x in rep["findings"] if x["title"].startswith("Chatters around a stop"))
+        self.assertEqual(f["action"]["values"], {"Drive/kD": 0.0})
+        self.assertIn("6° at the motor", f["why"])
+        self.assertNotIn("chatter", advisor.drive_report(self.drive_doc(), {"Drive/kP": 0.1}))
+
+
 class IntegralOvershootTest(unittest.TestCase):
     """186: overshoot only on the 10 deg steps, with kI on, is kI's, not kP's."""
 
