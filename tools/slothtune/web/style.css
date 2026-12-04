@@ -1030,7 +1030,7 @@ details.howto > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
 .rail-item .next-chip { padding: 0 6px; font-size: 13px; }
 .rail-item .away { color: var(--muted); }
 .rail-first { justify-self: start; margin: 2px 0 2px 38px; }
-.rail-about > summary, .rail-other > summary { cursor: pointer; color: var(--muted); }
+.rail-other > summary { cursor: pointer; color: var(--muted); }
 /* Decision 204: another stage's tool on this screen folds this screen's own jobs away. */
 .rail-other[open] { display: grid; gap: 6px; }
 .rail-other > summary { margin: 4px 0 0; }

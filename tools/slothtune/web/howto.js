@@ -165,8 +165,8 @@ const HowTo = (() => {
       side.setAttribute("aria-label", "How to do it");
       wrap.append(side);
     }
-    const html = sec ? [...sec.querySelectorAll("details.howto:not(.inline)")].map(d =>
-      `<section><h3>${esc(d.dataset.label || "How to do it")}</h3><div class="howto-body">${$(".howto-body", d).innerHTML}</div></section>`).join("") : "";
+    const html = (wrap._about || "") + (sec ? [...sec.querySelectorAll("details.howto:not(.inline)")].map(d =>
+      `<section><h3>${esc(d.dataset.label || "How to do it")}</h3><div class="howto-body">${$(".howto-body", d).innerHTML}</div></section>`).join("") : "");
     if (side._src !== html) {
       side._src = html;
       side.innerHTML = html;
@@ -275,6 +275,12 @@ const HowTo = (() => {
     p.jobs.forEach(j => { const s = inTool(j); if (s && !group.has(s)) group.set(s, j.stage || ""); });
     if (toolSec && !group.has(toolSec)) group.set(toolSec, stageId);
     if (wrap) wrap._group = group;
+    // Decision 209 (Stuart 12-04, one fewer kind of help): what the tool is for and what to bring head
+    // the How-to column, beside the job, not a fold of their own at the foot of the rail.
+    // Opened as another stage's tool (Mass and inertia), the screen's own purpose (all of Calibrate) is
+    // not this job's: its section's own "What it's for" says that.
+    if (wrap) wrap._about = p.what && !away ? `<section class="job-about" data-tip="howto.about"><h3>What ${esc(title)} is for</h3><p>${esc(p.what)}</p>${
+      (p.bring || []).length ? `<p class="small"><b>Bring:</b> ${p.bring.map(esc).join(" · ")}</p>` : ""}</section>` : "";
     box.innerHTML = `<div class="rail-head"><h2 data-tip="howto.plan">${esc(title)}</h2>${countLine ? `<span class="small muted rail-count">${countLine}</span>` : ""}</div>
       <p class="sr-status" aria-live="polite">${esc(head)}: ${p.next ? esc(named(p.next)) : esc((p.after || {}).label || "")}</p>
       ${recordLine}${order}${earlier}
@@ -282,8 +288,6 @@ const HowTo = (() => {
       ${away ? `${mine ? `<ol class="rail">${mine}</ol>` : ""}
         <details class="rail-other"${mine ? "" : " open"}><summary class="small" data-tip="howto.other">${esc(toolName(tab))}: its other jobs</summary>${rest}</details>`
         : rest}
-      <details class="rail-about"><summary class="small" data-tip="howto.about">What this tool is for</summary>
-        <p class="small">${esc(p.what)}</p>${(p.bring || []).length ? `<p class="small muted"><b>Bring:</b> ${p.bring.map(esc).join(" · ")}</p>` : ""}</details>
       <div class="row rail-foot">${parts ? `<button class="btn small" data-parts="${parts}" data-tip="howto.parts">Redo one part</button>` : ""}
         <label class="row small howto-switch" data-tip="howto.switch"><input type="checkbox" data-howto-switch ${shown(tab) ? "checked" : ""}> How-to</label></div>`;
     // Each rail item knows its section: a job in this tool selects it; a job elsewhere goes there.
