@@ -109,18 +109,41 @@ class WhereIsAskedAgainTest(unittest.TestCase):
         with mock.patch.object(server, "S", self.s):
             self.assertEqual(server.api_state(None)["where_asked"], {"n": 1, "why": "connect"}, "the page asks again")
 
-    def test_a_restart_of_the_robot_code_tells_it_unset_again(self):
+    def test_a_restart_of_the_robot_code_asks_again_after_on_the_floor(self):
         self.s.connect("host", "127.0.0.1")
         lk = self.links[0]
-        lk.env.append("BLOCKS")          # a person ticked the checklist
+        lk.env.append("FIELD")           # a person ticked the floor checklist
+        self.s.where_said = "FIELD"
         self.s.browser_alive()
-        self.assertEqual(lk.env, ["UNSET", "BLOCKS"], "the same robot code: nothing to ask")
+        self.assertEqual(lk.env, ["UNSET", "FIELD"], "the same robot code: nothing to ask")
         lk.boot = 202                     # the robot code restarted
         self.s.browser_alive()
-        self.assertEqual(lk.env, ["UNSET", "BLOCKS", "UNSET"])
+        self.assertEqual(lk.env, ["UNSET", "FIELD", "UNSET"])
         self.assertEqual(self.s.where_asked, {"n": 2, "why": "restart"})
         self.s.browser_alive()
         self.assertEqual(len(lk.env), 3, "once per restart")
+
+    def test_a_restart_keeps_on_blocks_and_says_so(self):
+        # Decision 181 (Stuart 12-03): "On blocks" stays across a restart of the robot code.
+        self.s.connect("host", "127.0.0.1")
+        lk = self.links[0]
+        with mock.patch.object(server, "S", self.s):
+            self.assertTrue(server.api_env({"mode": "BLOCKS"})["ok"])
+        self.assertEqual(lk.env, ["UNSET", "BLOCKS"])
+        lk.boot = 202
+        self.s.browser_alive()
+        self.assertEqual(lk.env, ["UNSET", "BLOCKS", "BLOCKS"], "said again, never UNSET")
+        self.assertEqual(self.s.where_asked, {"n": 1, "why": "connect"}, "not asked again")
+        self.assertEqual(self.s.where_kept, {"n": 1, "mode": "BLOCKS"}, "the page says it was kept")
+        self.s.browser_alive()
+        self.assertEqual(len(lk.env), 3, "once per restart")
+        # A new connection still starts UNSET, and a restart after that asks.
+        self.s.disconnect()
+        self.s.connect("host", "127.0.0.1")
+        self.assertEqual(self.links[1].env, ["UNSET"])
+        self.links[1].boot = 303
+        self.s.browser_alive()
+        self.assertEqual(self.s.where_asked["why"], "restart")
 
     def test_reconnecting_asks_again(self):
         self.s.connect("host", "127.0.0.1")
@@ -268,12 +291,14 @@ while True:
         threading.Thread(target=poll, daemon=True).start()
         self.addCleanup(setattr, self, "polling", False)
 
-    def restart_after_blocks(self):
-        """Connects, a person says BLOCKS, then the robot code restarts: returns the new robot's boot id."""
+    def restart_after_blocks(self, mode="BLOCKS"):
+        """Connects, a person says BLOCKS (or ``mode``), then the robot code restarts: returns the new
+        robot's boot id."""
         first = self.robot(1001)
         self.assertTrue(self.s.connect("host", "127.0.0.1"))
-        self.s.link.set_environment("BLOCKS")
-        self.assertTrue(self.until(lambda: self.now(1001)[0] == "BLOCKS"))
+        self.s.link.set_environment(mode)
+        self.s.where_said = mode
+        self.assertTrue(self.until(lambda: self.now(1001)[0] == mode))
         self.stop_robot(first)
         self.robot(2002)
         return 2002
@@ -290,12 +315,21 @@ while True:
         self.assertTrue(self.s.connect("host", "127.0.0.1"))
         self.assertTrue(self.until(lambda: self.now(1001)[0] == "UNSET"), self.now(1001))
 
-    def test_a_restarted_robot_is_told_unset_again(self):
-        boot = self.restart_after_blocks()
+    def test_a_restarted_robot_is_told_unset_again_after_the_floor(self):
+        boot = self.restart_after_blocks(mode="FIELD")
         self.assertTrue(self.until(lambda: self.s.where_asked["why"] == "restart"), self.s.where_asked)
         self.assertTrue(self.until(lambda: self.now(boot)[0] == "UNSET"), self.now(boot))
         time.sleep(0.5)
         self.assertEqual(self.now(boot)[0], "UNSET", "and it stays UNSET")
+
+    def test_a_restarted_robot_stays_on_blocks(self):
+        # Decision 181, over a real NetworkTables link: the restarted robot code holds BLOCKS.
+        boot = self.restart_after_blocks()
+        self.assertTrue(self.until(lambda: self.s.where_kept["n"] == 1), self.s.where_kept)
+        self.assertTrue(self.until(lambda: self.now(boot)[0] == "BLOCKS"), self.now(boot))
+        time.sleep(0.5)
+        self.assertEqual(self.now(boot)[0], "BLOCKS", "and it stays BLOCKS")
+        self.assertEqual(self.s.where_asked["why"], "connect", "never asked again")
 
     def test_without_the_watch_a_restarted_robot_comes_back_on_blocks(self):
         # The hazard the restart watch closes: this laptop's own publisher sends its last value again.

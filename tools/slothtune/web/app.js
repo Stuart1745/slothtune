@@ -328,6 +328,15 @@ function askWhere(now) {
   if ($("#modal").hidden) openEnvironment(null, why);
   else App.toast(`${why}: say where the robot is again (the "Where" chip at the top).`, 6000);
 }
+// Decision 181: after a restart of the robot code "On blocks" is kept (server.py watch_restart): said,
+// not asked, with the Where chip at the top one tap away if the robot moved meanwhile.
+let keptSeen = null;
+function sayKept() {
+  const k = App.state.where_kept || { n: 0 };
+  const fresh = keptSeen !== null && k.n !== keptSeen;
+  keptSeen = k.n;
+  if (fresh && App.connected()) App.toast("The robot code restarted: still On blocks. If the robot moved, change Where at the top.", 9000);
+}
 
 // ------------------------------------------------------------------ the robot's network, and the internet
 // The Driver Station, this laptop's address, the firewall and the radios; and, for Claude, the
@@ -1213,6 +1222,7 @@ async function pollState() {
     App.state = await App.api("/api/state");
     App.emit("state", App.state);
     askWhere();
+    sayKept();
   } catch (e) { /* server restarting */ }
   paintHeader();
   setTimeout(pollState, 1000);

@@ -82,6 +82,10 @@ class Session:
         # why: the page asks where the robot is each time the count goes up.
         self.where_boot = None
         self.where_asked = {"n": 0, "why": ""}
+        # Decision 181: what a person last said on this laptop, and how often "On blocks" was kept
+        # across a restart of the robot code (the page says so each time the count goes up).
+        self.where_said = "UNSET"
+        self.where_kept = {"n": 0, "mode": ""}
 
     # ------------------------------------------------------------------ browser presence
     def browser_alive(self):
@@ -101,15 +105,28 @@ class Session:
         """Tells the robot UNSET. The environment is a retained NetworkTables value, so "On blocks"
         outlives the laptop that said it; a new connection must not inherit it unticked."""
         link.set_environment("UNSET")
+        self.where_said = "UNSET"
         self.where_boot = link.get("int", C.BOOT_ID)
         self.where_asked = {"n": self.where_asked["n"] + 1, "why": why}
 
     def watch_restart(self):
-        """Robot code that restarted gets UNSET too. On reconnecting, NetworkTables sends a restarted
-        robot this laptop's last value, so without this it would come back "On blocks"."""
+        """Robot code that restarted: "On the floor" (or nothing said) goes back to UNSET for a person
+        to say again. On reconnecting, NetworkTables sends a restarted robot this laptop's last value,
+        so without this it would come back "On the floor" unasked.
+
+        Decision 181 (Stuart 12-03): "On blocks", said on this laptop, stays across a restart, and the
+        page says so with the Where chip one tap away. Black team's e-stops each needed a restart, and
+        ticking the checklist every time wore thin. Blocks is the place where a wheel can't carry the
+        robot anywhere, and the robot's own checks (lift, gyro, carrying weight) still stop a test that
+        finds it on the floor. A new connection still starts UNSET (forget_where on connect)."""
         boot = self.link.get("int", C.BOOT_ID)
         if boot and self.where_boot is not None and boot != self.where_boot:
-            self.forget_where(self.link, "restart")
+            if self.where_said == "BLOCKS":
+                self.link.set_environment("BLOCKS")   # what reconnecting sends anyway; said again to be sure
+                self.where_boot = boot
+                self.where_kept = {"n": self.where_kept["n"] + 1, "mode": "BLOCKS"}
+            else:
+                self.forget_where(self.link, "restart")
 
     # ------------------------------------------------------------------ project
     def steer_tried(self, robot, before=None):
@@ -424,6 +441,7 @@ def api_state(_):
     st = {"connected": S.link is not None and S.link.is_connected(), "target": S.target,
           "project": S.project.name if S.project else None, "test": S.test_state,
           "last_run": S.last_run, "connect_error": S.connect_error, "where_asked": S.where_asked,
+          "where_kept": S.where_kept,
           # Decision 160: Tune's "Run on" names the robot it runs on ("Robot 1745"), from the project.
           "team": L.team_from_project(S.project.path) if S.project else None}
     st.update(motor_kinds=C.MOTOR_KINDS, max_override_s=C.MAX_OVERRIDE_S,
@@ -567,6 +585,8 @@ def api_env(body):
         return {"ok": False, "error": "Put the bumpers on before the robot goes on the floor."}
     S.link.set_environment(mode, body.get("apriltags"), body.get("space_forward"),
                            body.get("space_side"), body.get("speed_cap"))
+    if mode:
+        S.where_said = str(mode).upper()   # decision 181: kept across a restart only if it is BLOCKS
     time.sleep(0.25)
     return {"ok": True, "environment": S.link.environment()}
 
