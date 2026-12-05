@@ -61,7 +61,7 @@ class BlackTeamTest(unittest.TestCase):
     def test_237_drive_tests_on_blocks_run_up_to_its_top_speed(self):
         # Stuart 12-05: "only going up to 3.3 is kinda slow"; Drive.java's MAX_SPEED is 4.1 m/s.
         self.assertEqual(deploy("Black team", "swerve", "slothtune.json")["testLimits"]["blocksSpeedCapMps"], 4.1)
-        self.assertIn("private static final double MAX_SPEED = 4.1;", java("Black team", os.path.join("Subsystems", "Drive.java")))
+        self.assertIn("private static final double MAX_SPEED = 4.1;", java("Black team", "Drive.java"))
 
     def test_217_the_camera_is_not_read_while_vision_is_off(self):
         src = java("Black team", os.path.join("Subsystems", "Vision.java"))
