@@ -59,6 +59,15 @@ def main(argv=None):
     s = D.Steps()
     ref = a.ref or D.git("rev-parse", "--abbrev-ref", "HEAD")
     run_id = a.run
+    if not run_id and not a.ref:
+        # 12-05: CI "passed on next (508f1ac)" while next was two commits ahead, never pushed: GitHub
+        # tests what it has. The current branch must be on GitHub as it is here.
+        D.git("fetch", "-q", "origin", ref, check=False)
+        here, there = D.git("rev-parse", "HEAD"), D.git("rev-parse", f"origin/{ref}", check=False)
+        if here != there:
+            s.line("fail", f"{ref} here ({here[:7]}) isn't what GitHub has ({(there or 'nothing')[:7]}): "
+                           f"git push origin {ref}, then run this again")
+            return s.done()
     if not run_id:
         since = dt.datetime.now(dt.timezone.utc)
         gh("workflow", "run", "ci.yml", "--ref", ref)
