@@ -257,6 +257,15 @@ public final class SlothTune {
   private final double[][] accelVec = new double[ACCEL_MOVE_SAMPLES][2];
   private double accelRestX = Double.NaN;
   private double accelRestY = Double.NaN;
+  // Decision 231 (Stuart 12-05: still "accelerated at 11.8 ft/s^2, 0.3 read at rest taken out", the
+  // heading still): the frame really shakes about 0.37 g with the wheels spinning on blocks. Moving is
+  // SPEED built up in one direction: the acceleration less the rest reading, integrated with a 1 s
+  // leak (a rest reading a little off never adds up), from the start of the test. A shake back and
+  // forth integrates to almost nothing; driving off the blocks builds speed.
+  private static final double CHASSIS_SPEED_LEAK_S = 1.0;
+  private double chassisVx;
+  private double chassisVy;
+  private double lastAccelS = Double.NaN;
   private boolean lastSimEnable;
   private Supplier<Optional<Pose2d>> vision;
   private VisionSource visionSource;
@@ -1395,6 +1404,15 @@ public final class SlothTune {
           accelRestY += ACCEL_REST_ALPHA * (ay - accelRestY);
         }
       }
+      double dt = Double.isNaN(lastAccelS) ? 0 : Math.max(0, Math.min(0.1, now - lastAccelS));
+      lastAccelS = now;
+      if (state == State.RUNNING && !Double.isNaN(accelRestX)) {
+        chassisVx += ((ax - accelRestX) - chassisVx / CHASSIS_SPEED_LEAK_S) * dt;
+        chassisVy += ((ay - accelRestY) - chassisVy / CHASSIS_SPEED_LEAK_S) * dt;
+      } else {
+        chassisVx = 0;
+        chassisVy = 0;
+      }
       accelVec[accelSamples % ACCEL_MOVE_SAMPLES][0] = ax;
       accelVec[accelSamples % ACCEL_MOVE_SAMPLES][1] = ay;
       accelWindow[accelSamples % accelWindow.length] = Math.hypot(ax, ay);
@@ -1460,6 +1478,7 @@ public final class SlothTune {
       double restY = Double.isNaN(accelRestY) ? 0 : accelRestY;
       in.chassisAccelMps2 = Math.hypot(sx / m - restX, sy / m - restY);
       in.restAccelMps2 = Math.hypot(restX, restY);
+      in.chassisSpeedMps = Double.isNaN(accelRestX) ? Double.NaN : Math.hypot(chassisVx, chassisVy);
     }
     in.busVolts = io.busVolts();
     DrivetrainIO.GyroStatus gyro = io.gyroStatus();

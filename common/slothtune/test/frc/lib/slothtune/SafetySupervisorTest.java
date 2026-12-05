@@ -111,6 +111,30 @@ class SafetySupervisorTest {
   }
 
   @Test
+  void a231ShakingFrameThatBuildsNoSpeedIsOnBlocks() {
+    // Black team 12-05: 11.8 ft/s^2 averaged with the rest reading out, heading still: a shake.
+    Inputs in = ok(TestEnvironment.BLOCKS);
+    in.chassisAccelMps2 = 3.6;
+    in.chassisSpeedMps = 0.1;
+    for (int k = 0; k <= 30; k++) {
+      assertTrue(sup.check(wheels(in, k * 0.02, 3, 1.5), driving, true).isOk(), "at " + k);
+    }
+  }
+
+  @Test
+  void a231ChassisBuildingSpeedOnBlocksStops() {
+    Inputs in = ok(TestEnvironment.BLOCKS);
+    in.chassisAccelMps2 = 0.5;
+    in.chassisSpeedMps = 0.5;
+    Verdict last = null;
+    for (int k = 0; k <= 15; k++) {
+      last = sup.check(wheels(in, k * 0.02, 3, 1.5), driving, true);
+    }
+    assertEquals(Action.ABORT, last.action());
+    assertTrue(last.reason().contains("built up 1.6 ft/s in one direction"), last.reason());
+  }
+
+  @Test
   void aWheelThatWorksLikeItCarriesWeightIsNotOnBlocks() {
     // On the floor: 20 A for 0.2 s and the wheel gains only 0.5 m/s.
     Inputs in = ok(TestEnvironment.BLOCKS);

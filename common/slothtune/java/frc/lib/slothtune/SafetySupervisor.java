@@ -75,6 +75,11 @@ public final class SafetySupervisor {
     public double blocksYawRateDps = 20.0;
     /** On blocks, horizontal acceleration above this, sustained, means the chassis is moving. */
     public double blocksAccelMps2 = 2.5;
+    /**
+     * Decision 231: on blocks, speed the chassis has built up in one direction (the acceleration less
+     * its rest reading, integrated with a 1 s leak) above this, sustained, means it is moving. 1 ft/s.
+     */
+    public double blocksSpeedMps = 0.3;
     /** Wheel speed allowed above the commanded cap before calling it a runaway. */
     public double overspeedMarginMps = 0.4;
     /** Drive current as a fraction of its limit that, with no wheel speed, counts as stalled. */
@@ -158,6 +163,8 @@ public final class SafetySupervisor {
     public double chassisAccelMps2 = Double.NaN;
     /** What the gyro read at rest before the test (gravity's share, from tilt), m/s^2. */
     public double restAccelMps2 = Double.NaN;
+    /** Decision 231: speed built up in one direction since the test started, m/s; NaN without an IMU. */
+    public double chassisSpeedMps = Double.NaN;
     public double busVolts = 12.5;
     public boolean gyroConnected = true;
     public boolean gyroCalibrating = false;
@@ -299,14 +306,19 @@ public final class SafetySupervisor {
       // trip this (Black team, 12-03, all four pods on blocks).
       boolean turning = Math.abs(in.yawRateDps) > limits.blocksYawRateDps;
       double moving = Double.isNaN(in.chassisAccelMps2) ? in.horizontalAccelSmoothedMps2 : in.chassisAccelMps2;
-      boolean shaking = !Double.isNaN(moving) && moving > limits.blocksAccelMps2;
+      boolean bySpeed = !Double.isNaN(in.chassisSpeedMps);
+      boolean shaking = bySpeed ? in.chassisSpeedMps > limits.blocksSpeedMps
+          : !Double.isNaN(moving) && moving > limits.blocksAccelMps2;
       if (sustained(!test.onlySteers() && (turning || shaking), in.nowS, SustainTimer.BLOCKS)) {
         // The reading that tripped it, so a false alarm can be told from a real one.
         String seen = turning
             ? String.format("the gyro saw it turn at %.0f deg/s", Math.abs(in.yawRateDps))
-            : String.format("it accelerated at %.1f ft/s^2%s", Units.metersToFeet(moving),
-                Double.isNaN(in.restAccelMps2) ? ""
-                    : String.format(", %.1f read at rest taken out", Units.metersToFeet(in.restAccelMps2)));
+            : bySpeed
+                ? String.format("it built up %.1f ft/s in one direction; shaking and tilt don't count",
+                    Units.metersToFeet(in.chassisSpeedMps))
+                : String.format("it accelerated at %.1f ft/s^2%s", Units.metersToFeet(moving),
+                    Double.isNaN(in.restAccelMps2) ? ""
+                        : String.format(", %.1f read at rest taken out", Units.metersToFeet(in.restAccelMps2)));
         return Verdict.abort("NOT on blocks: the chassis is moving (" + seen + ")."
             + " Put it on blocks, or set On the floor.");
       }
