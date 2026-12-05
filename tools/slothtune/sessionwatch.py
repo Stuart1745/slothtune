@@ -144,7 +144,7 @@ def text(d):
         out.append(f"UX: {u['events']} events, {u['page_loads']} page load(s); minutes: "
                    + ", ".join(f"{k} {v}" for k, v in list(u["minutes_per_tab"].items())[:6]))
         for key, title in (("errors", "page error"), ("refused", "refused"), ("api_refused", "tool refused"),
-                           ("api_slow", "slow"), ("rage_clicks", "rage click"), ("dead_clicks", "dead click"),
+                           ("api_slow", "slow"), ("page_frozen", "page frozen"), ("rage_clicks", "rage click"), ("dead_clicks", "dead click"),
                            ("toasts", "toast"), ("robot_modes", "robot mode")):
             for x in u.get(key) or []:
                 out.append(f"  {title} x{x['count']}: {x['what']}")

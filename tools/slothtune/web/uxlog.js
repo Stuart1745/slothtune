@@ -140,6 +140,13 @@ const UxLog = (() => {
   // Chrome's "ResizeObserver loop completed" is a notice about layout timing, not a fault: left out.
   addEventListener("error", ev => /ResizeObserver loop/.test(ev.message || "") || log("js-error", { msg: words(ev.message), at: `${(ev.filename || "").split("/").pop()}:${ev.lineno}` }));
   addEventListener("unhandledrejection", ev => log("js-error", { msg: words(ev.reason && (ev.reason.message || ev.reason)) }));
+// Decision 241: the page itself frozen for over half a second (a long task): the deadman's 100 ms
+// heartbeat stops while it is, and the robot lets go after 0.5 s.
+try {
+  new PerformanceObserver(list => list.getEntries().forEach(en => {
+    if (en.duration > 500) log("page-frozen", { ms: Math.round(en.duration) });
+  })).observe({ type: "longtask", buffered: false });
+} catch (e) { /* a browser without long tasks: nothing to watch */ }
 
   // The robot's own state changes, once each: what the person was looking at when it changed.
   let lastMode = "";

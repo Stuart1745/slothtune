@@ -2773,7 +2773,19 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *a):  # keep the console readable
         pass
 
+    # Decision 241 (12-05, 13:12: 23 deadman heartbeats all answered at one instant, 2-3.8 s late, and the
+    # robot stopped a round "Deadman released"): a request the server itself took over half a second to
+    # answer goes to uxlog/server-<date>.log, so a stall can be told the server's from the browser's.
+    SLOW_S = 0.5
+
+    def parse_request(self):
+        self._t0 = time.perf_counter()
+        return super().parse_request()
+
     def _send(self, code, body, ctype="application/json", cache="no-store", headers=()):
+        took = time.perf_counter() - getattr(self, "_t0", time.perf_counter())
+        if took > self.SLOW_S and self.path.startswith("/api/"):
+            _note(f"{self.command} {urlparse(self.path).path} took {took:.2f} s in the server")
         data = body if isinstance(body, bytes) else json.dumps(clean(body)).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", ctype)

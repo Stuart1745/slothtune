@@ -113,6 +113,8 @@ def report(events):
         "refused": listed("refused", lambda e: f"{e.get('tab')}: {e.get('msg')}"),
         "api_refused": listed("api-refused", lambda e: f"{e.get('path')}: {e.get('code') or ''} {e.get('msg') or ''}".strip()),
         "api_slow": listed("api-slow", lambda e: e.get("path")),
+        # Decision 241: the page itself frozen (a long task), by how long.
+        "page_frozen": listed("page-frozen", lambda e: f"{(e.get('ms') or 0) // 500 * 0.5:g}+ s"),
         "toasts": listed("toast", lambda e: e.get("msg")),
         "dialogs": listed("dialog", lambda e: e.get("title")),
         "keys": listed("key", lambda e: e.get("key")),

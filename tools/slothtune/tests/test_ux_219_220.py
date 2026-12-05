@@ -321,5 +321,22 @@ class AbsoluteSteeringGuard223(unittest.TestCase):
         self.assertIn('putNum(out, "absZero", a.absoluteEncoder::getZeroOffset, true);', self.src("SparkChannel.java"))
 
 
+
+
+class StallsTold241(unittest.TestCase):
+    """241 (12-05 13:12): a deadman stall is the server's or the page's: both say so now."""
+
+    def test_the_server_notes_a_slow_answer(self):
+        with open(server.__file__, encoding="utf-8") as fh:
+            src = fh.read()
+        self.assertIn('_note(f"{self.command} {urlparse(self.path).path} took {took:.2f} s in the server")', src)
+
+    def test_the_page_notes_a_freeze(self):
+        self.assertIn('log("page-frozen", { ms: Math.round(en.duration) });', read("uxlog.js"))
+        from slothtune import uxreport
+        r = uxreport.report([{"e": "page-frozen", "ms": 2300, "t": 1}])
+        self.assertEqual(r["page_frozen"][0]["what"], "2+ s")
+
+
 if __name__ == "__main__":
     unittest.main()
