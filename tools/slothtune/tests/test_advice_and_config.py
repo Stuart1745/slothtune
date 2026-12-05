@@ -76,8 +76,10 @@ class LintRealRobotsTest(unittest.TestCase):
         # Gone with the Daily: offsets 90.5/175.5/3.1/86.7 are all different, and the gyro is a CAN
         # Canandgyro, not a navX on SPI.
         self.assertFalse({"offsets_duplicate", "imu_spi_2027"} & ids)
-        # Its 0.25 s steering ramp is the steadiest found on it: nothing to flag.
-        self.assertFalse({"steer_ramp", "steer_ramp_low"} & ids)
+        # Stuart 12-05 saved a 0 s steering ramp (auto-tune on blocks scored 84 there): only the note
+        # that 0.25 s was the steadiest found before, never the warning above it.
+        self.assertIn("steer_ramp_low", ids)
+        self.assertNotIn("steer_ramp", ids)
         self.assertNotIn("max_speed_unreal", ids)
         # It imports PathPlanner but never sets it up: not a robot using PathPlanner (test_pp_import_only).
         self.assertFalse({"pathplanner_mismatch", "pathplanner_no_warmup"} & ids)
