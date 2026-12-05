@@ -18,13 +18,15 @@ Enter is left alone: it still disables the robot from any window, as it always h
 with Enter disables it; enable again). Ctrl+Space and Alt+Space in those windows are dropped, not typed.
 
 .PARAMETER Apps
-Process names of the windows whose spaces are made safe. Default: VS Code and Claude.
+Process names of the windows whose spaces are made safe. Default: VS Code, Claude, and the editors built on VS Code (Antigravity IDE, Cursor, Windsurf).
 
 .EXAMPLE
 powershell -ExecutionPolicy Bypass -File tools\space_guard.ps1
 Runs until you close its window (Ctrl+C can't interrupt it while it waits for keys).
 #>
-param([string[]]$Apps = @("Code", "Claude"))
+# Decision 214d (12-05: the guard saw 30 spaces go to "Antigravity IDE" and matched none): the editors
+# built on VS Code are named after themselves, not "Code".
+param([string[]]$Apps = @("Code", "Claude", "Antigravity IDE", "Antigravity", "Cursor", "Windsurf"))
 
 $ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @'
