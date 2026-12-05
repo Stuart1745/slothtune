@@ -125,7 +125,9 @@ class TuneOpensOnTheLatestRun(unittest.TestCase):
     def test_the_latest_run_opens(self):
         t = read("tune.js")
         self.assertIn("if ((!current || current.test !== test) && list.length) openLatest(list, test);", t)
-        self.assertIn("const mine = list.find(x => (target === \"practice\") === !!x.practice) || list[0];", t)
+        # Decision 215: the newest that finished, for where it would run now; a stopped one only alone.
+        self.assertIn("const here = list.filter(x => (target === \"practice\") === !!x.practice);", t)
+        self.assertIn("const mine = here.find(x => !x.outcome || x.outcome === \"DONE\") || here[0] || list[0];", t)
         # Merged with decision 157's live view, which repaints on the same event.
         self.assertIn('App.on("tab", t => { if (t === "tune") { sync(); redraw(); paintLive(App.live); loadHistory(); } });', t)
 

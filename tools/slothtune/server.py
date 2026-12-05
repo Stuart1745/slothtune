@@ -466,6 +466,9 @@ def api_state(_):
     from . import advisor
     ramp = (st.get("gains") or {}).get("Steer/RampS") if isinstance(st.get("gains"), dict) else None
     st["steer_goals"] = advisor.steer_targets(ramp if isinstance(ramp, (int, float)) else 0.0)
+    # Decision 220: the commit this Sloth Tune runs, and whether it is the newest (buildinfo.py).
+    from . import buildinfo
+    st["build"] = buildinfo.info()
     return st
 
 
@@ -2862,6 +2865,8 @@ def main(args):
     srv = Server(("127.0.0.1", port), Handler)
     url = f"http://127.0.0.1:{port}/"
     print(f"Sloth Tune running at {url}  (Ctrl+C to stop)")
+    from . import buildinfo
+    buildinfo.fetch_later()   # decision 220: is this the newest? (read-only fetch of origin/main)
     if not getattr(args, "no_browser", False):
         threading.Timer(0.5, lambda: webbrowser.open(url)).start()
     try:

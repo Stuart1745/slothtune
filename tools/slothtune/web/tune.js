@@ -89,12 +89,14 @@ const Tune = (() => {
   const uses = (test, k) => (USES[test] || [""]).some(p => k.startsWith(p));
   const gainDiff = (test, a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])]
     .filter(k => uses(test, k) && num(a[k] || 0) !== num(b[k] || 0));
-  // 12-hour time from a run's stamp, "20261012-211051" -> "9:10 PM".
+  // 12-hour time from a run's stamp, "20261012-211051" -> "9:10 PM". Decision 215 (Stuart 12-05: a
+  // 12-03 run's stop read as today's): a run from another day says its day first, "12-03 5:50 PM".
   function clock(stamp) {
     const m = /(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)/.exec(stamp || "");
     if (!m) return "";
-    const h = +m[4];
-    return `${h % 12 || 12}:${m[5]} ${h < 12 ? "AM" : "PM"}`;
+    const h = +m[4], d = new Date();
+    const today = +m[1] === d.getFullYear() && +m[2] === d.getMonth() + 1 && +m[3] === d.getDate();
+    return `${today ? "" : `${+m[2]}-${m[3]} `}${h % 12 || 12}:${m[5]} ${h < 12 ? "AM" : "PM"}`;
   }
   // Decision 160: before the first run the graph's place shows what a run's graph will show (the step
   // response lesson's own drawing and caption), at the size the column has, not an empty column.
@@ -1144,7 +1146,10 @@ const Tune = (() => {
   // started meanwhile, or another test picked, wins.
   let latestSeq = 0;
   async function openLatest(list, test) {
-    const mine = list.find(x => (target === "practice") === !!x.practice) || list[0];
+    // Decision 215: the newest run that finished; a stopped one (no score, its reason from then) only
+    // when this test has nothing else.
+    const here = list.filter(x => (target === "practice") === !!x.practice);
+    const mine = here.find(x => !x.outcome || x.outcome === "DONE") || here[0] || list[0];
     const seq = ++latestSeq;
     const doc = await podView(mine.file);
     if (seq !== latestSeq || (current && current.test === test) || LOOPS[loop].test !== test || !doc || doc.ok === false) return;

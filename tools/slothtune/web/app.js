@@ -691,8 +691,16 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) relea
 // ------------------------------------------------------------------ polling
 // A chip's classes: "chip", its own (data-chip), and its state. Rewritten on every repaint, so
 // nothing else may add classes to a chip.
-function setChip(el, text, cls) {
-  if (el.textContent !== text) el.textContent = text;
+// Decision 219 (Stuart 12-05, no "2 more"): a chip with an icon (data-icon) shows ``short`` beside it
+// (or the icon alone when short is ""); its whole words go to a screen reader and lead its tip.
+function setChip(el, text, cls, short) {
+  const iconic = short !== undefined && el.hasAttribute("data-icon");
+  const shown = iconic ? short : text;
+  if (el.textContent !== shown) el.textContent = shown;
+  if (iconic) {
+    if (el.getAttribute("aria-label") !== text) el.setAttribute("aria-label", text);
+    if (el.dataset.say !== text) el.dataset.say = text;
+  } else if (el.hasAttribute("aria-label") && el.dataset.say) { el.removeAttribute("aria-label"); delete el.dataset.say; }
   const want = ["chip", el.dataset.chip, cls].filter(Boolean).join(" ");
   if (el.className !== want) el.className = want;
 }
@@ -801,17 +809,20 @@ function paintHeader() {
     setChip($("#bus-chip"), ...busChip(live));
   } else {
     setChip($("#mode-chip"), on ? "Connected · waiting for data" : "Not connected");
-    setChip($("#bus-chip"), "Voltage –");
+    setChip($("#bus-chip"), "Voltage –", "", "–");
   }
   if (typeof Battery !== "undefined") Battery.paintChip(on && live, st.robot);
   setChip($("#env-chip"), whereWord(env), env === "UNSET" || env === "FIELD" ? "warn" : env === "BLOCKS" ? "info" : env === "SIM" ? "good" : "");
   const tags = st.environment && st.environment.apriltags;
-  setChip($("#tags-chip"), "AprilTags " + (tags ? (st.environment.vision_in_use ? "on" : "on, no source") : "off"), tags ? "info" : "");
+  // Decision 219: the tag icon alone; blue when on, gray and struck through when off.
+  setChip($("#tags-chip"), "AprilTags " + (tags ? (st.environment.vision_in_use ? "on" : "on, no source") : "off"), tags ? "info" : "off", "");
   const held = App.live && App.live.deadman;
   // One controller plugged in lands on port 0, where its right bumper is the robot code's own button.
   const noPad = !held && App.live && App.live.deadman_controller === false;
-  const deadman = [held ? "Deadman: HELD" : noPad ? "Deadman: no port 1 controller" : "Deadman: not held", held ? "good" : noPad ? "warn" : ""];
+  const deadman = [held ? "Deadman: HELD" : noPad ? "Deadman: no port 1 controller" : "Deadman: not held", held ? "good" : noPad ? "warn" : "",
+    held ? "Held" : noPad ? "No pad" : ""];   // decision 219: beside the controller icon (the banner keeps the words)
   setChip($("#deadman-chip"), ...deadman);
+  paintBuild(st.build);
 
   const t = (App.live && App.live.test) || st.test || {};
   const robot = (App.live && App.live.status) || st.status || {};
@@ -929,10 +940,33 @@ function barRunning() {
 /** The voltage chip, the header's and the test row's alike: [text, state]. Disabled, the battery is at
  *  rest: graded like the charge check (12.7 charged, under 12.5 charge it: battery.py REST_FULL_V and
  *  REST_LOW_V). Enabled, it sags with load: orange under 12.2, red under 11.5. */
+// Decision 220 (Stuart 12-05: "so I know it's the latest"): the commit this Sloth Tune runs, beside its
+// mark. Orange, in words, when it is not the newest: the files on this laptop moved on since it started
+// (restart it), or GitHub's main has commits this checkout lacks (update it). The tip says which.
+function paintBuild(b) {
+  const el = $("#build");
+  if (!el) return;
+  if (!b || !b.sha) { setHidden(el, true); return; }
+  const sha = b.sha.slice(0, 7), when = b.when ? new Date(b.when * 1000) : null;
+  const word = b.stale ? "Restart to update" : b.behind ? `${b.behind} behind main` : sha;
+  const say = `Sloth Tune ${sha}` + (when ? `, from ${when.toLocaleDateString([], { month: "numeric", day: "numeric" })} `
+    + when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "") + (b.subject ? `: ${b.subject}` : "") + ". "
+    + (b.stale ? `The files on this laptop are newer (${String(b.disk || "").slice(0, 7)}): restart Sloth Tune to run them.`
+      : b.behind ? `GitHub's main has ${b.behind} newer commit${b.behind === 1 ? "" : "s"}: update this checkout, then restart.`
+        : b.fetch_ok === false ? "Couldn't reach GitHub to check for a newer one."
+          : b.fetched_at ? "The newest: GitHub's main has nothing newer." : "Checking GitHub for a newer one...");
+  const cls = "build mono" + (b.stale || b.behind ? " warn" : "");
+  if (el.textContent !== word) el.textContent = word;
+  if (el.className !== cls) el.className = cls;
+  if (el.dataset.say !== say) { el.dataset.say = say; el.setAttribute("aria-label", say); }
+  setHidden(el, false);
+}
+
 function busChip(live) {
   const rest = live.mode === "DISABLED", v = live.bus;
   return ["Voltage " + fmt(v, 1) + " V" + (rest ? " at rest" : ""),
-    rest ? (v >= 12.7 ? "good" : v >= 12.5 ? "warn" : "bad") : (v < 11.5 ? "bad" : v < 12.2 ? "warn" : "good")];
+    rest ? (v >= 12.7 ? "good" : v >= 12.5 ? "warn" : "bad") : (v < 11.5 ? "bad" : v < 12.2 ? "warn" : "good"),
+    fmt(v, 1) + " V"];   // decision 219: beside the bolt icon, the number alone
 }
 
 // ------------------------------------------------------------------ a running test, live (decision 157)

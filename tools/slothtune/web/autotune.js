@@ -135,6 +135,27 @@ const AutoTuneUI = (() => {
       `<li><b>${esc(who.length === pods.length && pods.length > 1 ? "Every pod" : who.join(", "))}:</b> ${esc(why)}</li>`).join("")}</ul>` : "";
   }
 
+  // Decision 216 (Stuart 12-05: "I'm not sure what cycle I'm on and how long it needs to do the guessing
+  // before it's done"): which part of the tune it is in, how many rounds that part has left and about how
+  // long, from how long its rounds have taken so far. The advice has no fixed end: it says when it will
+  // next stop and ask.
+  function progress(r, active) {
+    if (!active || !r.phase) return "";
+    const now = r.round + 1, secs = r.round_s;
+    const about = n => secs && n > 0 ? ` · about ${n * secs >= 90 ? `${Math.round(n * secs / 60)} min` : `${Math.max(5, Math.round(n * secs / 5) * 5)} s`}` : "";
+    const each = r.repeats > 1 ? ` (each round is ${r.repeats} runs${secs ? `, about ${Math.round(secs)} s` : ""})` : secs ? ` (about ${Math.round(secs)} s a round)` : "";
+    let text;
+    if (r.phase === "explore" && r.explore_total) {
+      const at = Math.min(r.explore_total, Math.max(1, r.explore_total - r.explore_left));
+      text = `<b>Exploring: round ${at} of ${r.explore_total}</b>${about(r.explore_total - at + 1)} left, then it follows the advice from the best of them${each}.`;
+    } else {
+      const word = r.phase === "search" ? "Searching around the best gains" : "Following the advice";
+      const ask = r.next_check ? `; it stops and asks at round ${r.next_check}${about(r.next_check - now + 1)}` : "";
+      text = `<b>${word}: round ${now}</b>, until every pod meets its goals${ask}${each}.`;
+    }
+    return `<p class="small at-prog" data-tip="autotune.progress">${text}</p>`;
+  }
+
   function show(r) {
     last = r;
     if (!panel) return;
@@ -145,6 +166,7 @@ const AutoTuneUI = (() => {
     const html = `<div class="row spread">
         <h3 data-tip="autotune.panel">Auto-tune: ${esc(NAME[r.loop] || r.loop)}${r.target === "practice" ? " (practice pods)" : ""}</h3>
         <span class="chip ${CHIP[r.state] || ""}">${esc(WORD[r.state] || r.state)} · round ${Math.min(r.round + (active ? 1 : 0), r.max_rounds)}${r.check_every ? "" : ` of ${r.max_rounds}`}${r.repeats > 1 ? ` · average of ${r.repeats} runs` : ""}${r.explore ? " · explored first" : ""}</span></div>
+      ${progress(r, active)}
       <p class="small ${r.state === "paused" ? "warn-ink" : ""}">${esc(r.message || "")}</p>
       <table class="t small at-pods"><thead><tr><th>Pod</th><th data-tip="autotune.scores">Score each round</th><th data-tip="autotune.now" data-quiet>Now</th></tr></thead><tbody>
         ${r.pods.map(p => `<tr><td>${esc(podName(p.pod))}</td><td class="mono">${esc(scores(p))}</td>

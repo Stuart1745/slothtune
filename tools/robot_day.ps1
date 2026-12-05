@@ -4,7 +4,8 @@
 
 .DESCRIPTION
   In order:
-   1. Driver Station team number (tools/robot_switch.ps1, which also explains what to do when it is open).
+   1. Driver Station team number (tools/robot_switch.ps1, which also explains what to do when it is open),
+      then the space guard (tools/space_guard.ps1), started after the Driver Station unless -NoGuard.
    2. Network: the robot and the internet (VPN) at the same time (slothtune netcheck).
    3. Software versions against the season's newest (slothtune versions).
    4. The robot's swerve config (slothtune lint).
@@ -34,11 +35,14 @@
 .PARAMETER NoApp
   Don't start Sloth Tune.
 
+.PARAMETER NoGuard
+  Don't start the space guard (spaces typed in VS Code or Claude would e-stop the robot again).
+
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File tools\robot_day.ps1 -Robot Peashooter -Deploy
 #>
 param([Parameter(Mandatory = $true)][string]$Robot, [switch]$Deploy, [switch]$Wait, [int]$WaitSeconds = 90,
-      [switch]$Fix, [switch]$NoApp)
+      [switch]$Fix, [switch]$NoApp, [switch]$NoGuard)
 
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
@@ -83,6 +87,30 @@ if (-not (Test-Path $prefs)) {
 
 # --- 1. Driver Station team number (robot_switch prints its own line or two)
 & (Join-Path $PSScriptRoot 'robot_switch.ps1') -Robot $Robot -NoApp -SkipPreflight
+
+# --- 1b. Space guard (decision 214, Stuart 12-05): on 12-05 nothing had started it, and a space typed
+# into VS Code e-stopped the robot. It must start AFTER the Driver Station (Windows asks the newest
+# keyboard hook first), so one started before the Driver Station's latest start is started again.
+if (-not $NoGuard) {
+    $ds = Get-Process -Name DriverStation -ErrorAction SilentlyContinue | Sort-Object StartTime -Descending | Select-Object -First 1
+    $guards = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe' OR Name='pwsh.exe'" -ErrorAction SilentlyContinue |
+        Where-Object { $_.CommandLine -match 'space_guard\.ps1' })
+    if (-not $ds) {
+        Line warn 'Space guard: the Driver Station is not open; open it, then run this again so the guard starts after it'
+    } else {
+        $stale = @($guards | Where-Object { $_.CreationDate -lt $ds.StartTime })
+        $fresh = @($guards | Where-Object { $_.CreationDate -ge $ds.StartTime })
+        foreach ($g in $stale) { Stop-Process -Id $g.ProcessId -Force -ErrorAction SilentlyContinue }
+        if ($fresh) {
+            Line ok "Space guard: on (started after the Driver Station)"
+        } else {
+            Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
+                (Join-Path $PSScriptRoot 'space_guard.ps1')) -WindowStyle Minimized
+            Line ok ("Space guard: {0}: spaces typed in VS Code or Claude no longer e-stop the robot" -f
+                $(if ($stale) { 'started again after the Driver Station restarted' } else { 'started' }))
+        }
+    }
+}
 
 # --- 2. Network
 $net = Slothtune @('netcheck')

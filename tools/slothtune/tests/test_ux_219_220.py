@@ -1,0 +1,132 @@
+"""Stuart 12-05, at the robot: decisions 215 (a run from another day says its day; Tune opens the newest
+finished run), 216 (auto-tune says where it is and how long is left), 219 (the header's chips are icons
+with their words in the tip, and no "2 more") and 220 (the version on screen, and whether it is the
+newest)."""
+import os
+import re
+import unittest
+from unittest import mock
+
+from slothtune import autotune as A, buildinfo, server
+
+WEB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web")
+
+
+def read(name):
+    with open(os.path.join(WEB, name), encoding="utf-8") as fh:
+        return fh.read()
+
+
+class TheVersion(unittest.TestCase):
+    """220: the commit this runs, from git, and whether it is the newest."""
+
+    def setUp(self):
+        buildinfo._cache.update(at=-1e9, info=None)
+
+    def tearDown(self):
+        buildinfo._cache.update(at=-1e9, info=None)
+
+    def test_it_names_the_commit_it_runs(self):
+        b = buildinfo.info()
+        self.assertRegex(b["sha"] or "", r"^[0-9a-f]{40}$")
+        self.assertEqual(b["disk"], b["sha"], "nothing moved since this test started")
+        self.assertFalse(b["stale"])
+
+    def test_newer_files_on_disk_say_restart(self):
+        with mock.patch.object(buildinfo, "RUNNING", dict(buildinfo.RUNNING, sha="0" * 40)):
+            self.assertTrue(buildinfo.info()["stale"])
+
+    def test_it_is_cached_not_asked_of_git_every_poll(self):
+        buildinfo.info(now=100.0)
+        with mock.patch.object(buildinfo, "_git", side_effect=AssertionError("git again")):
+            buildinfo.info(now=110.0)
+
+    def test_the_state_carries_it(self):
+        self.assertIn("build", server.api_state(None))
+
+    def test_the_page_shows_it_beside_the_mark(self):
+        html = read("index.html")
+        self.assertLess(html.index('class="brand"'), html.index('id="build"'))
+        self.assertIn('"header.build"', read("tips.js"))
+        self.assertIn("Restart to update", read("app.js"))
+
+    def test_only_the_server_fetches_never_an_import(self):
+        with open(buildinfo.__file__, encoding="utf-8") as fh:
+            src = fh.read()
+        self.assertNotRegex(src.split("def fetch_later")[0], r"_git\(\"fetch\"")
+        with open(server.__file__, encoding="utf-8") as fh:
+            self.assertIn("buildinfo.fetch_later()", fh.read())
+
+
+class TheHeaderIcons(unittest.TestCase):
+    """219: each status chip is an icon and a short value; the words are its name and lead its tip."""
+
+    def test_every_status_chip_has_an_icon(self):
+        html = read("index.html")
+        for chip, icon in (("bus-chip", "bolt"), ("battery-chip", "battery"), ("tags-chip", "tag"),
+                           ("deadman-chip", "pad"), ("motors-chip", "motor")):
+            self.assertRegex(html, rf'id="{chip}"[^>]*data-icon="{icon}"')
+            self.assertIn(f'[data-icon="{icon}"]', read("style.css"))
+
+    def test_the_words_stay_for_a_screen_reader_and_the_tip(self):
+        js = read("app.js")
+        self.assertIn('el.setAttribute("aria-label", text)', js)
+        self.assertIn("el.dataset.say = text", js)
+        self.assertIn("[el.dataset.say, el.dataset.tipNow]", read("learn.js"))
+
+    def test_explain_and_help_are_icon_buttons_with_names(self):
+        html = read("index.html")
+        self.assertRegex(html, r'id="explain"[^>]*aria-label="Explain: off"')
+        self.assertRegex(html, r'id="help"[^>]*aria-label="Help"')
+        self.assertNotIn('b.textContent = on ? "Explain: on"', read("learn.js"), "it would wipe the icon")
+
+    def test_the_banner_keeps_its_words(self):
+        # The running-test row has the room, and a person reads it from arm's length.
+        self.assertNotRegex(read("index.html"), r'id="banner-(bus|dead)"[^>]*data-icon')
+
+
+class OldRunsAndTheNewest(unittest.TestCase):
+    """215: a 12-03 run's stop read as today's."""
+
+    def test_another_days_run_says_its_day(self):
+        js = read("tune.js")
+        self.assertIn('`${+m[2]}-${m[3]} `', js)
+
+    def test_tune_opens_the_newest_finished_run(self):
+        self.assertIn('here.find(x => !x.outcome || x.outcome === "DONE")', read("tune.js"))
+
+
+class AutoTuneProgress(unittest.TestCase):
+    """216: "I'm not sure what cycle I'm on and how long it needs"."""
+
+    def tuner(self, **kw):
+        r = A.PracticeRunner({"Steer/kP": 0.01, "Steer/kD": 0.01, "Steer/kI": 0.0, "Steer/IZone": 0.0, "Steer/RampS": 0.25},
+                             surface="blocks")
+        return A.AutoTune(r, "steer", **kw), r
+
+    def test_exploring_counts_its_rounds(self):
+        t, r = self.tuner(explore=True, check_every=5)
+        t._plan_explore(r.gains())
+        p = t.progress()
+        self.assertEqual((p["phase"], p["explore_total"], p["explore_left"]), ("explore", 9, 8))
+        self.assertIsNone(p["round_s"], "no time is guessed before a round has finished")
+
+    def test_the_advice_says_when_it_asks_next_and_how_long_a_round_takes(self):
+        t, _ = self.tuner(check_every=5)
+        t.round, t.round_s = 7, [30.0, 31.0, 29.0, 90.0, 30.0]
+        p = t.progress()
+        self.assertEqual((p["phase"], p["next_check"], p["round_s"]), ("advice", 10, 30.0))
+
+    def test_the_panel_says_it(self):
+        js = read("autotune.js")
+        self.assertIn("Exploring: round ${at} of ${r.explore_total}", js)
+        self.assertIn("it stops and asks at round ${r.next_check}", js)
+        self.assertTrue(re.search(r'"autotune\.progress"', read("tips.js")))
+
+    def test_a_finished_tune_reports_it_too(self):
+        t, _ = self.tuner(check_every=5)
+        self.assertIn("phase", t.to_json())
+
+
+if __name__ == "__main__":
+    unittest.main()

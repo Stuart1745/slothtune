@@ -222,7 +222,9 @@
     setHidden(chip, !rows.length);
     setChip(chip, failing ? `Motors: ${failing} broken` : worst.stage !== "OK" ? `${worst.name}: ${worst.stage}`
       : check ? `Motors: ${check} to check` : "Motors OK",
-      failing ? "bad" : worst.stage !== "OK" ? STAGE_CLASS[worst.stage] : check ? "warn" : "");
+      failing ? "bad" : worst.stage !== "OK" ? STAGE_CLASS[worst.stage] : check ? "warn" : "",
+      // Decision 219: the motor icon alone while every motor is OK; what is wrong, short, beside it.
+      failing ? `${failing} broken` : worst.stage !== "OK" ? `${worst.name}: ${worst.stage}` : check ? `${check} to check` : "");
   }
 
   async function override(seconds) {

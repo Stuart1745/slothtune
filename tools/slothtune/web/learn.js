@@ -1169,7 +1169,9 @@ const Learn = (() => {
       place(rb.left + rb.width / 2, rb.bottom, rb.top);
       return;
     }
-    const sig = t ? "tip:" + (el.dataset.tip || el.dataset.tipText) : "learn:" + key, extra = t ? el.dataset.tipNow : el.dataset.learnText;
+    // Decision 219: an icon chip's whole words (data-say, app.js setChip) lead its live line.
+    const now = [el.dataset.say, el.dataset.tipNow].filter(Boolean).join(". ");
+    const sig = t ? "tip:" + (el.dataset.tip || el.dataset.tipText) : "learn:" + key, extra = t ? now : el.dataset.learnText;
     if (keep(sig, extra)) return;
     shown = sig;
     tip.innerHTML = t ? tipCard(t, extra) : card(key, extra);
@@ -1563,7 +1565,8 @@ const Learn = (() => {
     try { localStorage.setItem("slothtune.explain", on ? "on" : "off"); } catch (e) { /* storage blocked */ }
     document.body.classList.toggle("explain", on);
     const b = document.getElementById("explain");
-    if (b) { b.setAttribute("aria-pressed", String(on)); b.textContent = on ? "Explain: on" : "Explain: off"; }
+    // Decision 219: an icon button; its name (and the tip's live line) says on or off.
+    if (b) { b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-label", on ? "Explain: on" : "Explain: off"); b.dataset.say = on ? "Explain is on" : "Explain is off"; }
     xline._html = IDLE();
     xline.innerHTML = xline._html;
     // Turned on: the label says how it works, under the button just pressed. Off: it goes.

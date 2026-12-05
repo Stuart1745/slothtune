@@ -197,6 +197,7 @@ class AutoTune(_Loop):
         # judged on them together (typical()), so one noisy run can't steer the tune.
         self.repeats = max(1, min(MAX_REPEATS, int(repeats or 1)))
         self.explore = bool(explore)   # decision 182: a coarse spread around the start first
+        self.round_s = []              # decision 216: how long each round took, for "about N min left"
         self.pods = [Pod(m) for m in runner.modules()]
         self.notes = []           # what it did beyond each pod's own changes
         self.shared_seen = set()
@@ -204,9 +205,24 @@ class AutoTune(_Loop):
     def to_json(self):
         return {"loop": self.loop, "state": self.state, "message": self.message, "round": self.round, "notes": self.notes,
                 "max_rounds": self.max_rounds, "check_every": self.check_every, "repeats": self.repeats,
-                "explore": self.explore,
+                "explore": self.explore, **self.progress(),
                 "pods": [p.to_json() for p in self.pods],
                 "best_gains": self.best_gains()}
+
+    def progress(self):
+        """Decision 216 (Stuart 12-05: "I'm not sure what cycle I'm on and how long it needs"): what the
+        tuner is doing now and how much is left. ``phase`` is "explore" (the spread first: ``explore_left``
+        of ``explore_total`` rounds still to run), "advice" or "search" (until every pod meets its goals:
+        no count, it asks again at round ``next_check``); ``round_s`` is a typical round's seconds so far."""
+        tuning = [p for p in self.pods if p.status == "tuning"]
+        modes = {p.mode for p in tuning}
+        phase = "explore" if "explore" in modes else "search" if "search" in modes else "advice"
+        left = max((len(p.grid) for p in tuning if p.mode == "explore"), default=0)
+        total = getattr(self, "explore_total", 0) if self.explore else 0
+        secs = sorted(self.round_s[-5:])
+        nxt = ((self.round // self.check_every) + 1) * self.check_every if self.check_every else None
+        return {"phase": phase, "explore_left": left, "explore_total": total, "next_check": nxt,
+                "round_s": round(secs[len(secs) // 2], 1) if secs else None}
 
     def mine(self, pod):
         """The gain names this tune changes for a pod: its own PID for this loop (and, for drive, its
@@ -246,6 +262,7 @@ class AutoTune(_Loop):
                 if self._stop:
                     break
             gains = self.runner.gains()
+            began = time.monotonic()
             want_ff = [p for p in self.pods if p.status == "tuning" and p.want_ff]
             if want_ff:
                 changes = self._feedforward(want_ff, gains, ff_done)
@@ -268,6 +285,7 @@ class AutoTune(_Loop):
             if self._stop or self.state == "stopped":
                 break
             self.round += 1
+            self.round_s.append(time.monotonic() - began)
             if changes:
                 self.runner.apply(changes, f"Auto-tune {self.loop}, round {self.round}")
         self._put_back_best()
@@ -369,6 +387,8 @@ class AutoTune(_Loop):
             p.grid = [pt for pt in pts if any(abs(pt[k] - start[k]) > 1e-15 for k in keys)]
             if p.grid:
                 p.mode = "explore"
+        # Decision 216: the spread's rounds, the start itself being the first.
+        self.explore_total = max((len(p.grid) + 1 for p in self.pods if p.grid), default=0)
 
     def _explore_next(self, p, gains):
         """The next point of the spread; after the last, back to the best point found for the advice."""

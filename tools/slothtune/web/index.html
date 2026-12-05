@@ -13,7 +13,10 @@
 <header class="top">
   <!-- Decision 160: the app's mark (its icon) stays when the name gives its room to the chips. -->
   <h1 class="brand"><svg class="brand-mark" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7"/><rect x="6" y="3" width="4" height="10" rx="1"/></svg><span class="brand-t">Sloth Tune</span></h1>
-  <label class="field" data-tip="header.project"><span class="field-t">Robot code</span>
+  <!-- Decision 220: the commit this Sloth Tune runs, and whether it is the newest (buildinfo.py). -->
+  <span id="build" class="build mono" data-tip="header.build" hidden></span>
+  <!-- Decision 219: an icon for the words, which stay for a screen reader; the tip says what it is. -->
+  <label class="field" data-tip="header.project"><span class="ico ico-code" aria-hidden="true"></span><span class="field-t sr">Robot code</span>
     <select id="project"></select>
   </label>
   <div class="conn">
@@ -31,18 +34,20 @@
   <div class="chips">
     <span id="mode-chip" class="chip lead" data-chip="lead" data-tip="header.mode">Not connected</span>
     <button id="env-chip" class="chip lead" data-chip="lead" data-tip="header.env" hidden>Where: not set</button>
-    <span id="bus-chip" class="chip mono" data-chip="mono" data-tip="header.bus" hidden>Voltage –</span>
-    <button id="battery-chip" class="chip" data-tip="header.battery" hidden>Battery –</button>
-    <button id="tags-chip" class="chip" data-tip="header.tags" hidden>AprilTags off</button>
-    <span id="deadman-chip" class="chip" data-tip="header.deadman" hidden>Deadman: not held</span>
-    <button id="motors-chip" class="chip" data-tip="header.motors" hidden>Motors OK</button>
+    <!-- Decision 219 (Stuart 12-05, no "2 more"): an icon and the short value; the tip and a screen
+         reader get the whole words (app.js setChip). -->
+    <span id="bus-chip" class="chip mono" data-chip="mono" data-icon="bolt" data-tip="header.bus" hidden>Voltage –</span>
+    <button id="battery-chip" class="chip" data-icon="battery" data-tip="header.battery" hidden>Battery –</button>
+    <button id="tags-chip" class="chip" data-icon="tag" data-tip="header.tags" hidden>AprilTags off</button>
+    <span id="deadman-chip" class="chip" data-icon="pad" data-tip="header.deadman" hidden>Deadman: not held</span>
+    <button id="motors-chip" class="chip" data-icon="motor" data-tip="header.motors" hidden>Motors OK</button>
     <!-- When the chips don't fit one row, the calm ones step aside into this one (app.js fitChips). -->
     <button id="more-chip" class="chip" data-tip="header.more" aria-expanded="false" hidden>more</button>
   </div>
-  <button id="explain" class="btn" aria-pressed="false" data-tip="header.explain">Explain: off</button>
+  <button id="explain" class="btn icon-btn" aria-pressed="false" aria-label="Explain: off" data-tip="header.explain"><span class="ico ico-explain" aria-hidden="true"></span></button>
   <!-- Lessons and Installers share one Help menu: at 1536 px the header had 13 controls and wrapped. -->
   <div class="help-menu">
-    <button id="help" class="btn" aria-expanded="false" aria-controls="help-list" data-tip="header.help">Help ▾</button>
+    <button id="help" class="btn icon-btn" aria-expanded="false" aria-controls="help-list" aria-label="Help" data-tip="header.help"><span class="ico ico-help" aria-hidden="true"></span>▾</button>
     <div id="help-list" class="help-list" hidden>
       <button id="lessons" class="btn" data-tip="header.lessons">Lessons</button>
       <button id="installers" class="btn" data-tip="header.installers">Installers</button>

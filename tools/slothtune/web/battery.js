@@ -114,14 +114,14 @@ const Battery = (() => {
   function paintChip(live, robot) {
     const chip = $("#battery-chip");
     if (!chip) return;
-    if (!live) { setChip(chip, "Battery –"); delete chip.dataset.tipNow; return; }
+    if (!live) { setChip(chip, "Battery –", "", "–"); delete chip.dataset.tipNow; return; }
     const id = live.battery_id || "";
     if ((!cache || Date.now() - loadedAt > 30000) && !paintChip.loading) {
       paintChip.loading = true;
       load().finally(() => { paintChip.loading = false; });
     }
     if (!id) {
-      setChip(chip, "Battery ?", "warn");
+      setChip(chip, "Battery ?", "warn", "?");
       setTipNow(chip, "Nobody has said which battery is in. Tap to pick its number.");
       // Once per robot boot, ask straight away - unless something else is on screen or running.
       const boot = robot && robot.boot_id;
@@ -132,7 +132,7 @@ const Battery = (() => {
       return;
     }
     const b = row(id);
-    setChip(chip, "Battery " + id, b.status === "retire" ? "bad" : b.status === "practice" ? "warn" : b.status === "good" ? "good" : "");
+    setChip(chip, "Battery " + id, b.status === "retire" ? "bad" : b.status === "practice" ? "warn" : b.status === "good" ? "good" : "", String(id));
     setTipNow(chip, b.status ? `Battery ${id}: ${WORDS[b.status]}, ${b.mohm} mΩ when last measured.` : `Battery ${id} has not been measured yet.`);
   }
 
