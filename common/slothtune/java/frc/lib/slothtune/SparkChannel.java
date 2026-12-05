@@ -204,6 +204,10 @@ public final class SparkChannel implements MotorGuard.MotorChannel {
     putNum(out, "mmAccel", a.closedLoop.maxMotion::getMaxAcceleration, true);
     putNum(out, "mmError", a.closedLoop.maxMotion::getAllowedProfileError, true);
     put(out, "sensor", () -> a.closedLoop.getFeedbackSensor().name().replaceFirst("^k", ""));
+    // Decision 223: the attached absolute encoder's zero offset and scale, kept in the SPARK's flash.
+    // An offset YAGSL pushed for absolute feedback stays there after a return to the motor encoder.
+    putNum(out, "absZero", a.absoluteEncoder::getZeroOffset, true);
+    putNum(out, "absFactor", a.absoluteEncoder::getPositionConversionFactor, true);
     // How its speed reading is filtered (each a window of positions, then an average of windows):
     // the hall sensor of a NEO on a SPARK MAX, and the quadrature encoders (a Vortex's own on a Flex).
     putNum(out, "uvwMs", () -> (double) a.encoder.getUvwMeasurementPeriod(), true);

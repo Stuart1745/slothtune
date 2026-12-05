@@ -1048,6 +1048,12 @@ public final class SlothTune {
     }
     if ("absolute".equals(config.steerFeedback)) {
       report.add("Steer feedback: " + io.useAbsoluteSteerFeedback().message());
+    } else {
+      // Decision 223: an offset absolute steering left in a SPARK would be taken twice on the motor encoder.
+      String left = io.clearLeftoverSteerOffsets().message();
+      if (!left.isEmpty()) {
+        report.add("Steer feedback: " + left);
+      }
     }
     if (config.encoderAutoSync) {
       report.add(io.applyEncoderAutoSync(true, config.encoderAutoSyncDeadbandDeg).message());

@@ -254,6 +254,15 @@ public interface DrivetrainIO {
    */
   ApplyResult useAbsoluteSteerFeedback();
 
+  /**
+   * Startup only, steering on the motor encoder (decision 223): clears an absolute-encoder zero offset
+   * that absolute steering left saved in a steering controller, which would otherwise be taken twice.
+   * An empty message when there was nothing to clear. Default: nothing to do.
+   */
+  default ApplyResult clearLeftoverSteerOffsets() {
+    return ApplyResult.ok("");
+  }
+
   // ------------------------------------------------------------------ what is applied now
   /** {@code {kP, kI, kD, iZone}} in the controller's own units. */
   double[] steerPid();

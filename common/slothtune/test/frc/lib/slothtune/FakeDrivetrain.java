@@ -387,7 +387,6 @@ final class FakeDrivetrain implements DrivetrainIO {
     applied.add("absolute");
     return ApplyResult.failed("fake: no absolute feedback");
   }
-
   @Override
   public double[] steerPid() {
     return steerPid.clone();

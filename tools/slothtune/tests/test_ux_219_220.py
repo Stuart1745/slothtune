@@ -151,5 +151,41 @@ class LoopTimer221(unittest.TestCase):
         self.assertIn("avgMs > LOOP_WARN_MS && now - loopSaidS >= LOOP_SAY_EVERY_S", s)
 
 
+class AbsoluteSteeringGuard223(unittest.TestCase):
+    """223 (Stuart 12-05): absolute steering only when every SPARK says so; never an offset taken twice."""
+
+    def src(self, name):
+        p = os.path.join(os.path.dirname(WEB), "..", "..", "common", "slothtune", "java", "frc", "lib", "slothtune", name)
+        with open(p, encoding="utf-8") as fh:
+            return fh.read()
+
+    def test_every_spark_is_checked_before_any_offset_is_pushed(self):
+        s = self.src("YagslDrivetrainIO.java")
+        body = s[s.index("public ApplyResult useAbsoluteSteerFeedback()"):s.index("private String backToMotor()")]
+        self.assertLess(body.index("steerSpark(module)"), body.index("drive.useExternalFeedbackSensor();"))
+        self.assertLess(body.index("return ApplyResult.failed(String.join(\"; \", why)"), body.index("drive.useExternalFeedbackSensor();"))
+        self.assertIn("FeedbackSensor.kAbsoluteEncoder", s)
+        self.assertIn("apart(s[1], want) > 0.5", body, "each saved offset read back")
+
+    def test_going_back_puts_every_pod_on_its_motor_encoder_at_the_right_scale(self):
+        s = self.src("YagslDrivetrainIO.java")
+        back = s[s.index("private String backToMotor()"):]
+        for step in ("setAngleMotorConversionFactor(360.0 / module.configuration.conversionFactors.angle.gearRatio)",
+                     "module.useInternalFeedbackSensor();", "module.getAngleMotor().setPosition(module.getAbsolutePosition());"):
+            self.assertIn(step, back)
+
+    def test_a_leftover_offset_is_cleared_only_when_it_is_the_files_own(self):
+        s = self.src("YagslDrivetrainIO.java")
+        clear = s[s.index("public ApplyResult clearLeftoverSteerOffsets()"):]
+        self.assertIn("apart(s[1], want) <= 0.5", clear)
+        self.assertIn("cfg.absoluteEncoder.zeroOffset(0);", clear)
+        self.assertIn("PersistMode.kPersistParameters", clear)
+        boot = self.src("SlothTune.java")
+        self.assertIn("io.clearLeftoverSteerOffsets().message()", boot)
+
+    def test_the_motors_tab_shows_what_is_saved(self):
+        self.assertIn('putNum(out, "absZero", a.absoluteEncoder::getZeroOffset, true);', self.src("SparkChannel.java"))
+
+
 if __name__ == "__main__":
     unittest.main()

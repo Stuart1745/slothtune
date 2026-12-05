@@ -753,6 +753,40 @@ public final class YagslDrivetrainIO implements DrivetrainIO {
         "drive current limit " + amps + " A");
   }
 
+  /**
+   * Decision 223: a steering SPARK's own word on its absolute encoder, read from the controller (not
+   * YAGSL's copy): {feedback is the absolute encoder ? 1 : 0, zero offset, position factor}, or null.
+   */
+  private static double[] steerSpark(SwerveModule module) {
+    SparkBase s = spark(module.getAngleMotor());
+    com.revrobotics.spark.config.SparkBaseConfigAccessor a = s instanceof SparkMax max ? max.configAccessor
+        : s instanceof SparkFlex flex ? flex.configAccessor : null;
+    if (a == null) {
+      return null;
+    }
+    try {
+      return new double[] {
+          a.closedLoop.getFeedbackSensor() == com.revrobotics.spark.FeedbackSensor.kAbsoluteEncoder ? 1 : 0,
+          a.absoluteEncoder.getZeroOffset(), a.absoluteEncoder.getPositionConversionFactor()};
+    } catch (RuntimeException e) {
+      return null;
+    }
+  }
+
+  /** Degrees between two angles, 0 to 180. */
+  private static double apart(double a, double b) {
+    double d = Math.abs(((a - b) % 360 + 540) % 360 - 180);
+    return d;
+  }
+
+  /**
+   * Startup only (decision 223, from YAGSL 2026.4.1's bytecode): with the steering factor at 360 YAGSL
+   * has already switched every pod to its attached absolute encoder while building the drive. Before
+   * pushing each pod's offset into its SPARK's flash, every SPARK must itself say it closes its loop on
+   * the absolute encoder, scaled 360; if any doesn't, all four go back to the motor encoder (the right
+   * scale, YAGSL's offsets, re-seeded from the absolute reading) and nothing is pushed. After the push
+   * each SPARK's saved offset is read back.
+   */
   @Override
   public ApplyResult useAbsoluteSteerFeedback() {
     for (SwerveModule module : modules) {
@@ -763,14 +797,101 @@ public final class YagslDrivetrainIO implements DrivetrainIO {
             module.configuration.name, module.configuration.conversionFactors.angle.factor));
       }
     }
-    drive.useExternalFeedbackSensor();
+    if (sim) {
+      return ApplyResult.failed("simulation: maple-sim steers the modules; nothing to switch.");
+    }
+    List<String> why = new ArrayList<>();
     for (SwerveModule module : modules) {
-      if (!module.getAngleMotor().usingExternalFeedbackSensor()) {
-        return ApplyResult.failed(module.configuration.name
-            + " refused the absolute encoder as feedback; steering stays on the motor encoder.");
+      String n = module.configuration.name;
+      double[] s = steerSpark(module);
+      if (module.getAbsoluteEncoder() == null) {
+        why.add(n + " has no absolute encoder");
+      } else if (!module.getAngleMotor().usingExternalFeedbackSensor()) {
+        why.add(n + ": YAGSL did not put it on the absolute encoder (an encoder on the SPARK's data port is needed)");
+      } else if (s == null) {
+        why.add(n + ": its SPARK's settings couldn't be read");
+      } else if (s[0] != 1) {
+        why.add(n + "'s SPARK still closes its loop on the motor encoder");
+      } else if (Math.abs(s[2] - 360) > 1e-6) {
+        why.add(String.format("%s's absolute encoder is scaled %.4f, not 360", n, s[2]));
       }
     }
-    return ApplyResult.ok("steering on the absolute encoder, offsets pushed to each SPARK");
+    if (!why.isEmpty()) {
+      return ApplyResult.failed(String.join("; ", why) + ". " + backToMotor());
+    }
+    drive.useExternalFeedbackSensor();
+    List<String> saved = new ArrayList<>();
+    List<String> off = new ArrayList<>();
+    for (SwerveModule module : modules) {
+      double[] s = steerSpark(module);
+      double want = ((module.configuration.angleOffset % 360) + 360) % 360;
+      if (s == null || apart(s[1], want) > 0.5) {
+        off.add(String.format("%s saved %s, its file says %.1f", module.configuration.name,
+            s == null ? "nothing readable" : String.format("%.1f", s[1]), want));
+      } else {
+        saved.add(String.format("%s %.1f", module.configuration.name, s[1]));
+      }
+    }
+    if (!off.isEmpty()) {
+      return ApplyResult.failed("the offsets didn't save: " + String.join("; ", off)
+          + ". RESTART THE ROBOT CODE before driving, and set \"factor\" back to 0 in physicalproperties.json");
+    }
+    return ApplyResult.ok("steering on the absolute encoder; every SPARK says so, offsets saved: "
+        + String.join(", ", saved));
+  }
+
+  /** Every pod back on its motor encoder, scaled by its gear ratio, re-seeded from the absolute reading. */
+  private String backToMotor() {
+    for (SwerveModule module : modules) {
+      module.setAngleMotorConversionFactor(360.0 / module.configuration.conversionFactors.angle.gearRatio);
+      module.useInternalFeedbackSensor();
+      module.invalidateCache();
+      module.getAngleMotor().setPosition(module.getAbsolutePosition());
+    }
+    return "Every pod is back on its motor encoder; set \"factor\" back to 0 in physicalproperties.json.";
+  }
+
+  /**
+   * Startup, steering on the motor encoder (decision 223): YAGSL never clears the zero offset it saved in
+   * a SPARK for absolute feedback, so a pod that ran absolute once would have its offset taken twice
+   * (YAGSL's own, and the SPARK's) and point off by it. A saved offset that matches the pod's file is
+   * that leftover: cleared (saved, the robot is disabled at startup) and the pod re-seeded. Any other
+   * saved offset was set on purpose (REV Hardware Client) and is only reported.
+   */
+  @Override
+  public ApplyResult clearLeftoverSteerOffsets() {
+    if (sim || "absolute".equals(steerFeedback())) {
+      return ApplyResult.ok("");
+    }
+    List<String> cleared = new ArrayList<>();
+    List<String> kept = new ArrayList<>();
+    for (SwerveModule module : modules) {
+      double[] s = steerSpark(module);
+      if (s == null || module.getAbsoluteEncoder() == null || Math.abs(s[1]) < 1e-6) {
+        continue;
+      }
+      double want = ((module.configuration.angleOffset % 360) + 360) % 360;
+      if (Math.abs(want) > 1e-6 && apart(s[1], want) <= 0.5) {
+        SparkBase spark = spark(module.getAngleMotor());
+        SparkBaseConfig cfg = spark instanceof SparkFlex ? new SparkFlexConfig() : new SparkMaxConfig();
+        cfg.absoluteEncoder.zeroOffset(0);
+        REVLibError err = spark.configure(cfg, ResetMode.kNoResetSafeParameters, PersistMode.kPersistParameters);
+        module.invalidateCache();
+        module.queueSynchronizeEncoders();
+        cleared.add(String.format("%s (%.1f, %s)", module.configuration.name, s[1], err == REVLibError.kOk ? "cleared" : "NOT cleared: " + err));
+      } else {
+        kept.add(String.format("%s %.1f", module.configuration.name, s[1]));
+      }
+    }
+    String out = "";
+    if (!cleared.isEmpty()) {
+      out = "absolute-encoder offsets left in the SPARKs from absolute steering: " + String.join(", ", cleared)
+          + ". Restart the robot code before driving";
+    }
+    if (!kept.isEmpty()) {
+      out += (out.isEmpty() ? "" : "; ") + "absolute-encoder offsets saved in the SPARKs (kept): " + String.join(", ", kept);
+    }
+    return out.isEmpty() ? ApplyResult.ok("") : cleared.isEmpty() ? ApplyResult.ok(out) : ApplyResult.failed(out);
   }
 
   // ------------------------------------------------------------------ what is applied
