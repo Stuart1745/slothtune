@@ -101,6 +101,9 @@ public List<Matrix<N3, N1>> calculateStdDeviations(){
 
     @Override
     public void periodic(){
+        // Our copy (decision 217, 12-05): nothing reads the poses while vision is off, and reading the
+        // camera cost 67 ms on one loop at boot. Unread results are dropped when it is turned on.
+        if (!Constants.Vision.VISION_ENABLED) return;
         List<PhotonPipelineResult> results = camera.getAllUnreadResults();
         updateVisionEstimate(results);
         

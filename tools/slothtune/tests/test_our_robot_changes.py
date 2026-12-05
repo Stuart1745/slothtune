@@ -58,6 +58,10 @@ class BlackTeamTest(unittest.TestCase):
         self.assertIn("public static final boolean VISION_ENABLED = false;", java("Black team", "Constants.java"))
         self.assertIn("Constants.Vision.VISION_ENABLED && !tune.isTestActive()", java("Black team", "Robot.java"))
 
+    def test_217_the_camera_is_not_read_while_vision_is_off(self):
+        src = java("Black team", os.path.join("Subsystems", "Vision.java"))
+        self.assertLess(src.index("if (!Constants.Vision.VISION_ENABLED) return;"), src.index("camera.getAllUnreadResults()"))
+
     def test_174_the_red_flip_comes_on_with_vision(self):
         src = java("Black team", "Drive.java")
         self.assertIn("private static final boolean FIELD_IS_ABSOLUTE = Constants.Vision.VISION_ENABLED;", src)
