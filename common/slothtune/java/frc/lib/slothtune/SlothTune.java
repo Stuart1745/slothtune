@@ -1210,14 +1210,72 @@ public final class SlothTune {
     return env == TestEnvironment.SIM ? TestEnvironment.UNSET : env;
   }
 
+  // Decision 221 (Stuart 12-05): what this loop costs on the robot, part by part. Black team's loop ran
+  // 31 ms of its 20 ms every loop, and WPILib's own timing names only robotPeriodic. Once a minute, while
+  // the average is over LOOP_WARN_MS, one line says which parts take it.
+  private static final String[] LOOP_PARTS = {"tracking", "motor guard", "PDH", "battery", "vision",
+      "live data", "motor data", "overrides", "LEDs", "AdvantageKit", "gains", "systems", "sensors",
+      "tests", "status"};
+  private static final double LOOP_WARN_MS = 10.0;
+  private static final double LOOP_WINDOW_S = 5.0;
+  private static final double LOOP_SAY_EVERY_S = 60.0;
+  private final long[] loopNs = new long[LOOP_PARTS.length];
+  private long loopMark;
+  private int loopCount;
+  private double loopWindowS = Double.NaN;
+  private double loopSaidS = -1e9;
+
+  private void lap(int part) {
+    long t = System.nanoTime();
+    loopNs[part] += t - loopMark;
+    loopMark = t;
+  }
+
+  /** The loop's cost, said when it is high: "Sloth Tune's loop: 24.1 ms: motor guard 8.2, ..." */
+  private void loopReport(double now) {
+    loopCount++;
+    if (Double.isNaN(loopWindowS)) {
+      loopWindowS = now;
+    }
+    if (now - loopWindowS < LOOP_WINDOW_S) {
+      return;
+    }
+    double total = 0;
+    for (long ns : loopNs) {
+      total += ns;
+    }
+    double avgMs = total / 1e6 / loopCount;
+    if (avgMs > LOOP_WARN_MS && now - loopSaidS >= LOOP_SAY_EVERY_S) {
+      loopSaidS = now;
+      Integer[] order = new Integer[LOOP_PARTS.length];
+      for (int i = 0; i < order.length; i++) {
+        order[i] = i;
+      }
+      java.util.Arrays.sort(order, (a, b) -> Long.compare(loopNs[b], loopNs[a]));
+      StringBuilder sb = new StringBuilder(String.format(
+          "[slothtune] Sloth Tune's loop: %.1f ms a loop on average (warns over %.0f):", avgMs, LOOP_WARN_MS));
+      for (int k = 0; k < 5; k++) {
+        sb.append(String.format(" %s %.1f;", LOOP_PARTS[order[k]], loopNs[order[k]] / 1e6 / loopCount));
+      }
+      DriverStation.reportWarning(sb.toString(), false);
+    }
+    java.util.Arrays.fill(loopNs, 0L);
+    loopCount = 0;
+    loopWindowS = now;
+  }
+
   /** Call every robot loop, after the command scheduler. Never throws. */
   public void periodic() {
     double now = clock.getAsDouble();
+    loopMark = System.nanoTime();
     try {
       trackClient(now);
       trackChassis(now);
+      lap(0);
       guard.update(now);
+      lap(1);
       readPdhPower();
+      lap(2);
       edu.wpi.first.networktables.ConnectionInfo[] conns = nt.getConnections();
       String batteryId = battery.update(now, conns.length, io.busVolts(), !signals.enabled());
       List<String> peerIds = new ArrayList<>(conns.length);
@@ -1229,23 +1287,32 @@ public final class SlothTune {
         dashboard.battery(batteryId);
       }
       AkLogging.recordBattery(batteryId);
+      lap(3);
       pollVision(now);
+      lap(4);
       publishLive(now);
+      lap(5);
       publishMotors();
+      lap(6);
       handleMotorOverride(now);
       handleClearSticky();
+      lap(7);
       ledBoard.periodic(now, signals.enabled(), signals.fmsAttached(), simulation);
+      lap(8);
       AkLogging.record(io, guard.motors(), state == State.RUNNING ? lastTest : "");
+      lap(9);
       handleSimEnable();
       // No gain changes during a match or a test, from any path: the laptop, an agent, AdvantageScope.
       String gainsBlocked = signals.fmsAttached() ? "the FMS is attached"
           : state == State.RUNNING || state == State.WAITING ? "a test is running" : null;
       gains.poll(gainsBlocked);
       gains.pollTuning(gainsBlocked);
+      lap(10);
       if (systemBoard == null) {
         systemBoard = new SystemBoard(nt, bootId, systems);
       }
       systemBoard.periodic(gainsBlocked);
+      lap(11);
       for (CurrentSensor s : currentSensors) {
         s.update(now);
       }
@@ -1254,9 +1321,11 @@ public final class SlothTune {
       if (gainsNow != null) {
         AkLogging.recordGains(gainsNow, gains.reason());
       }
+      lap(12);
       handleAbort();
       handleCommand(now);
       runActive(now);
+      lap(13);
     } catch (RuntimeException e) {
       DriverStation.reportError("[slothtune] " + e, e.getStackTrace());
       if (proc != null) {
@@ -1265,6 +1334,8 @@ public final class SlothTune {
     }
     publishStatus(isDeadmanHeld(now));
     publishLive();
+    lap(14);
+    loopReport(now);
   }
 
   private void readPdhPower() {

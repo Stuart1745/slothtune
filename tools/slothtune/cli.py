@@ -248,6 +248,12 @@ def cmd_status(args, out):
         info = lk.robot_info()
         env = lk.environment()
         live = lk.live()
+        # Decision 222 (12-05): straight after connecting, NetworkTables hasn't sent the values yet, and
+        # robot_day printed "UNKNOWN, battery 0.0 V" for a robot that was disabled at 11.9 V. Up to 3 s.
+        until = time.monotonic() + 3.0
+        while (live.get("mode") in (None, "UNKNOWN") or not live.get("bus")) and time.monotonic() < until:
+            time.sleep(0.1)
+            live = lk.live()
         mon = monitor.Monitor(current_limits(project_for_robot(args, lk)).get("drive", 40))
         for _ in range(int(args.watch / 0.05) or 1):
             flags = mon.update(lk.live(), info["modules"], env["active"])

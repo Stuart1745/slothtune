@@ -128,5 +128,28 @@ class AutoTuneProgress(unittest.TestCase):
         self.assertIn("phase", t.to_json())
 
 
+class LoopTimer221(unittest.TestCase):
+    """221 (Stuart 12-05): the robot says what Sloth Tune's own loop costs, part by part, when it is high."""
+
+    def src(self):
+        p = os.path.join(os.path.dirname(WEB), "..", "..", "common", "slothtune", "java", "frc", "lib", "slothtune", "SlothTune.java")
+        with open(p, encoding="utf-8") as fh:
+            return fh.read()
+
+    def test_every_lap_has_a_name_and_every_name_a_lap(self):
+        s = self.src()
+        names = re.search(r"LOOP_PARTS = \{(.*?)\};", s, re.S).group(1)
+        n = len(re.findall(r'"[^"]+"', names))
+        laps = sorted({int(x) for x in re.findall(r"\blap\((\d+)\);", s)})
+        self.assertEqual(laps, list(range(n)))
+
+    def test_it_reports_at_the_end_of_every_loop_and_only_when_high(self):
+        s = self.src()
+        body = s[s.index("public void periodic() {"):]
+        self.assertIn("loopMark = System.nanoTime();", body[:200])
+        self.assertIn("lap(14);\n    loopReport(now);", body.replace("\r\n", "\n"))
+        self.assertIn("avgMs > LOOP_WARN_MS && now - loopSaidS >= LOOP_SAY_EVERY_S", s)
+
+
 if __name__ == "__main__":
     unittest.main()

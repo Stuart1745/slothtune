@@ -53,21 +53,28 @@ Write-Host "== $Robot, team ${team}: robot network 10.$te.$am.x (radio 10.$te.$a
 # --- 1. The Driver Station's team number
 $ini = Join-Path $env:PUBLIC 'Documents\FRC\FRC DS Data Storage.ini'
 $dsOpen = Get-Process -Name 'DriverStation' -ErrorAction SilentlyContinue
-if ($dsOpen) {
-    Write-Host "Driver Station is open: set Team Number to $team on its Setup tab (the gear)." -ForegroundColor Yellow
+# Decision 222 (12-05): the Driver Station writes TeamNumber = "9990", quoted; the unquoted-only pattern
+# read that as no line at all, and an open Driver Station was told to change what it already had.
+$teamLine = '(?m)^(\s*TeamNumber\s*=\s*"?)(\d+)("?\s*)$'
+$dsTeam = $null
+if (Test-Path $ini) { $m = [regex]::Match((Get-Content $ini -Raw), $teamLine); if ($m.Success) { $dsTeam = [int]$m.Groups[2].Value } }
+if ($dsOpen -and $dsTeam -eq $team) {
+    Write-Host "Driver Station team number is already $team." -ForegroundColor Green
+} elseif ($dsOpen) {
+    Write-Host "Driver Station is open: set Team Number to $team on its Setup tab (the gear)$(if ($dsTeam) { "; it has $dsTeam" })." -ForegroundColor Yellow
 } elseif (-not (Test-Path $ini)) {
     Write-Host "Driver Station has never been set up here: open it once, set Team Number to $team (Setup tab), close it." -ForegroundColor Yellow
 } else {
     $text = Get-Content $ini -Raw
     $nl = if ($text -match "`r`n") { "`r`n" } else { "`n" }
-    if ($text -match '(?m)^\s*TeamNumber\s*=\s*(\d+)\s*$') {
-        if ([int]$Matches[1] -eq $team) {
+    if ($null -ne $dsTeam) {
+        if ($dsTeam -eq $team) {
             Write-Host "Driver Station team number is already $team." -ForegroundColor Green
         } else {
             Copy-Item $ini "$ini.before-switch" -Force
-            $text = [regex]::Replace($text, '(?m)^(\s*TeamNumber\s*=\s*)\d+(\s*)$', "`${1}$team`${2}")
+            $text = [regex]::Replace($text, $teamLine, "`${1}$team`${3}")
             [System.IO.File]::WriteAllText($ini, $text)
-            Write-Host "Driver Station team number set to $team (was $($Matches[1]); the old file is beside it, .before-switch)." -ForegroundColor Green
+            Write-Host "Driver Station team number set to $team (was $dsTeam; the old file is beside it, .before-switch)." -ForegroundColor Green
         }
     } else {
         Write-Host "The Driver Station's settings file has no TeamNumber line: set Team Number to $team on its Setup tab." -ForegroundColor Yellow
