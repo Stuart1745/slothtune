@@ -187,7 +187,7 @@ class AutoTune(_Loop):
     :class:`PracticeRunner` for practice and the tests)."""
 
     def __init__(self, runner, loop, max_rounds=POD_MAX_ROUNDS, log=None, check_every=CHECK_EVERY, repeats=1,
-                 explore=False):
+                 explore=False, ff_first=False):
         if loop not in TESTS:
             raise ValueError("The auto-tuner tunes steer or drive.")
         self._init_loop(runner, max_rounds)
@@ -199,6 +199,10 @@ class AutoTune(_Loop):
         self.explore = bool(explore)   # decision 182: a coarse spread around the start first
         self.round_s = []              # decision 216: how long each round took, for "about N min left"
         self._explored_at = None       # decision 229: the round the spread ended (0 without one)
+        # Decision 228 (Stuart 12-05: "do both PID and feedforward in 1 test? PIDF"): a drive tune on the
+        # floor measures every pod's feedforward first (round 1), then tunes the PID on top of it; Save
+        # writes both. On blocks the wheels carry nothing, so no feedforward comes out: PID only.
+        self.ff_first = bool(ff_first) and loop == "drive"
         self.pods = [Pod(m) for m in runner.modules()]
         self.notes = []           # what it did beyond each pod's own changes
         self.shared_seen = set()
@@ -206,7 +210,7 @@ class AutoTune(_Loop):
     def to_json(self):
         return {"loop": self.loop, "state": self.state, "message": self.message, "round": self.round, "notes": self.notes,
                 "max_rounds": self.max_rounds, "check_every": self.check_every, "repeats": self.repeats,
-                "explore": self.explore, **self.progress(),
+                "explore": self.explore, "ff_first": self.ff_first, **self.progress(),
                 "pods": [p.to_json() for p in self.pods],
                 "best_gains": self.best_gains()}
 
@@ -247,6 +251,15 @@ class AutoTune(_Loop):
         ff_done = False
         if self.explore:
             self._plan_explore(self.runner.gains())
+        if self.ff_first:
+            if self.runner.on_floor():
+                for p in self.pods:
+                    p.want_ff = True
+                self.notes.append("Round 1 measures every pod's feedforward (kS, kV, kA) on the floor; "
+                                  "the PID is tuned on top of it, and Save writes both.")
+            else:
+                self.notes.append("On blocks the wheels carry no weight, so no feedforward comes out: this "
+                                  "tunes the PID only. Run it on the floor for the feedforward too.")
         while not self._stop and any(p.status == "tuning" for p in self.pods):
             if self.round >= self.max_rounds:
                 for p in self.pods:
@@ -622,6 +635,10 @@ class RobotRunner:
         status, _ = self.s.link.set_gains(values, reason=reason)
         return status
 
+    def on_floor(self):
+        """Decision 228: the robot says it is on the floor (Field)."""
+        return (self.s.link.environment() or {}).get("active") == "FIELD"
+
     def context(self, loop):
         lim = self.s.limits()
         return dict(current_limit=lim["steer" if loop == "steer" else "drive"], **advisor.robot_context(self.s.project))
@@ -685,6 +702,9 @@ class PracticeRunner:
                 for name in PID:
                     self.g[f"Pod/{m}/{loop}/{name}"] = self.g.get(f"{loop}/{name}", 0.0)
         return "Applied."
+
+    def on_floor(self):
+        return self.surface == "floor"
 
     def context(self, loop):
         return {}

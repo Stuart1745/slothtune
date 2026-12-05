@@ -883,6 +883,8 @@ const TIPS = {
   "autotune.start": ["Starts the first round: it waits for the deadman, like any test.", "Every box above must be ticked first.", null],
   "autotune.cancel": ["Closes this without starting.", "Nothing has changed.", null],
   "autotune.panel": ["What the auto-tuner is doing now, and what each pod has done.", "It updates twice a second while it runs.", null],
+  "autotune.fffirst": ["Feedforward first: round 1 measures each pod's kS, kV and kA on the floor, then the PID is tuned on top of it.",
+    "The feedforward does most of the work of reaching a speed; the PID only corrects what is left. On blocks the wheels carry no weight, so it is measured on the floor.", "feedforward"],
   "autotune.progress": ["Which part of the tune this is, and about how long it has left.",
     "Explore first runs a fixed spread (kP and kD at half, the same and double), then the advice goes on from the best of them until every pod meets its goals, stopping to ask every few rounds. Times come from its rounds so far.", null],
   "autotune.scores": ["Each round's score for the pod: the share of its goals met.", "100 means every goal met. \"ff\" is the round that measured its feedforward.", null],

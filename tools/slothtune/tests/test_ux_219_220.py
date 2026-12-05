@@ -172,6 +172,41 @@ class LoopTimer221(unittest.TestCase):
         self.assertIn("avgMs > LOOP_WARN_MS && now - loopSaidS >= LOOP_SAY_EVERY_S", s)
 
 
+class PidfInOneTune228(unittest.TestCase):
+    """228 (Stuart 12-05: "do both PID and feed forward in 1 test? PIDF"): feedforward first, then PID."""
+
+    def drive(self, surface):
+        from slothtune import plant
+        g = {"Drive/kP": 0.1, "Drive/kI": 0.0, "Drive/kD": 0.0, "Drive/IZone": 0.0, "Drive/RampS": 0.0,
+             "Drive/VelPeriodMs": 32.0, "Drive/VelDepth": 8.0}
+        return A.PracticeRunner(g, surface=surface)
+
+    def test_on_the_floor_round_1_measures_the_feedforward_and_save_carries_it(self):
+        r = self.drive("floor")
+        t = A.AutoTune(r, "drive", ff_first=True, check_every=0, max_rounds=3)
+        t.start()
+        res = A.wait(t, 300)
+        self.assertTrue(res["ff_first"])
+        first = [p["rounds"][0]["advice"] for p in res["pods"] if p["rounds"]]
+        self.assertTrue(first and all(a.startswith("Feedforward measured") for a in first), first)
+        self.assertTrue(any(k.startswith("FF/") and k.endswith("/kV") for k in r.gains()), "applied to the robot")
+        self.assertTrue(any("measures every pod's feedforward" in n for n in res["notes"]))
+
+    def test_on_blocks_it_tunes_the_pid_only_and_says_why(self):
+        t = A.AutoTune(self.drive("blocks"), "drive", ff_first=True, check_every=0, max_rounds=2)
+        t.start()
+        res = A.wait(t, 300)
+        self.assertTrue(any("no feedforward comes out" in n for n in res["notes"]))
+        self.assertFalse(any(x["advice"] and x["advice"].startswith("Feedforward measured")
+                             for p in res["pods"] for x in p["rounds"]))
+
+    def test_the_dialog_offers_it_for_drive(self):
+        js = read("autotune.js")
+        self.assertIn('id="at-fffirst"', js)
+        self.assertIn("ff_first: ffPick", js)
+        self.assertIn('"autotune.fffirst"', read("tips.js"))
+
+
 class SetpointATurnAway233(unittest.TestCase):
     """233 (Black team 12-05): a setpoint counted near 360 for a wheel reading near 0 is the same angle."""
 
