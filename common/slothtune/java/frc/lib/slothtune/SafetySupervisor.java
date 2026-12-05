@@ -80,6 +80,14 @@ public final class SafetySupervisor {
      * its rest reading, integrated with a 1 s leak) above this, sustained, means it is moving. 1 ft/s.
      */
     public double blocksSpeedMps = 0.3;
+    /**
+     * Decision 234 (Stuart 12-05): off. Every feedforward run on Black team's blocks stopped on the
+     * IMU (8.4 and 14.1 ft/s^2 raw, 11.8 averaged, then 1.2 and 1.4 ft/s integrated) with the heading
+     * still to 0.01 deg: a frame on blocks shakes and leans as its wheels drag. On blocks a robot that
+     * is really on the floor is caught by its wheels carrying weight (carryingWheel), a turn by the
+     * gyro's yaw rate, a hit by impact detection; the accelerometer only gave false stops.
+     */
+    public boolean blocksUseAccel = false;
     /** Wheel speed allowed above the commanded cap before calling it a runaway. */
     public double overspeedMarginMps = 0.4;
     /** Drive current as a fraction of its limit that, with no wheel speed, counts as stalled. */
@@ -307,8 +315,8 @@ public final class SafetySupervisor {
       boolean turning = Math.abs(in.yawRateDps) > limits.blocksYawRateDps;
       double moving = Double.isNaN(in.chassisAccelMps2) ? in.horizontalAccelSmoothedMps2 : in.chassisAccelMps2;
       boolean bySpeed = !Double.isNaN(in.chassisSpeedMps);
-      boolean shaking = bySpeed ? in.chassisSpeedMps > limits.blocksSpeedMps
-          : !Double.isNaN(moving) && moving > limits.blocksAccelMps2;
+      boolean shaking = limits.blocksUseAccel && (bySpeed ? in.chassisSpeedMps > limits.blocksSpeedMps
+          : !Double.isNaN(moving) && moving > limits.blocksAccelMps2);
       if (sustained(!test.onlySteers() && (turning || shaking), in.nowS, SustainTimer.BLOCKS)) {
         // The reading that tripped it, so a false alarm can be told from a real one.
         String seen = turning

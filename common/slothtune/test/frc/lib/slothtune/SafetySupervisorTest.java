@@ -98,6 +98,7 @@ class SafetySupervisorTest {
 
   @Test
   void aChassisReallyMovingOnBlocksStillStops() {
+    sup = new SafetySupervisor(accelOn());
     Inputs in = ok(TestEnvironment.BLOCKS);
     in.horizontalAccelSmoothedMps2 = 4.3;
     in.chassisAccelMps2 = 3.5;
@@ -121,8 +122,38 @@ class SafetySupervisorTest {
     }
   }
 
+  private static SafetySupervisor.Limits accelOn() {
+    SafetySupervisor.Limits l = new SafetySupervisor.Limits();
+    l.blocksUseAccel = true;
+    return l;
+  }
+
+  @Test
+  void a234OnBlocksTheAccelerometerStopsNothing() {
+    // Decision 234: 1.4 ft/s built up with the heading still (Black team 12-05) runs on.
+    Inputs in = ok(TestEnvironment.BLOCKS);
+    in.chassisAccelMps2 = 3.6;
+    in.chassisSpeedMps = 0.43;
+    for (int k = 0; k <= 30; k++) {
+      assertTrue(sup.check(wheels(in, k * 0.02, 3, 1.5), driving, true).isOk(), "at " + k);
+    }
+  }
+
+  @Test
+  void a234OnBlocksATurnStillStops() {
+    Inputs in = ok(TestEnvironment.BLOCKS);
+    in.yawRateDps = 40;
+    Verdict last = null;
+    for (int k = 0; k <= 15; k++) {
+      last = sup.check(wheels(in, k * 0.02, 3, 1.5), driving, true);
+    }
+    assertEquals(Action.ABORT, last.action());
+    assertTrue(last.reason().contains("the gyro saw it turn"), last.reason());
+  }
+
   @Test
   void a231ChassisBuildingSpeedOnBlocksStops() {
+    sup = new SafetySupervisor(accelOn());
     Inputs in = ok(TestEnvironment.BLOCKS);
     in.chassisAccelMps2 = 0.5;
     in.chassisSpeedMps = 0.5;
@@ -246,6 +277,7 @@ class SafetySupervisorTest {
 
   @Test
   void smoothedAccelTriggersBlocksInterlockButRawSpikeDoesNot() {
+    sup = new SafetySupervisor(accelOn());   // decision 234: the accelerometer check is off by default
     Inputs in = ok(TestEnvironment.BLOCKS);
     in.horizontalAccelMps2 = 9; // a single jolt
     in.horizontalAccelSmoothedMps2 = 0.5;
