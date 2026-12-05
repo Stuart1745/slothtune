@@ -203,6 +203,11 @@ class AutoTune(_Loop):
         # floor measures every pod's feedforward first (round 1), then tunes the PID on top of it; Save
         # writes both. On blocks the wheels carry nothing, so no feedforward comes out: PID only.
         self.ff_first = bool(ff_first) and loop == "drive"
+        # Decision 236 (Stuart 12-05: "the feedforward test is always running the drive speed test"): on
+        # blocks it measures too, each free wheel's kS and kV, applied live so the PID is tuned on a
+        # feedforward that matches the wheels as they sit; Save keeps the PID only (blocks numbers are
+        # never kept by accident).
+        self.ff_on_blocks = False
         self.pods = [Pod(m) for m in runner.modules()]
         self.notes = []           # what it did beyond each pod's own changes
         self.shared_seen = set()
@@ -210,7 +215,7 @@ class AutoTune(_Loop):
     def to_json(self):
         return {"loop": self.loop, "state": self.state, "message": self.message, "round": self.round, "notes": self.notes,
                 "max_rounds": self.max_rounds, "check_every": self.check_every, "repeats": self.repeats,
-                "explore": self.explore, "ff_first": self.ff_first, **self.progress(),
+                "explore": self.explore, "ff_first": self.ff_first, "ff_on_blocks": self.ff_on_blocks, **self.progress(),
                 "pods": [p.to_json() for p in self.pods],
                 "best_gains": self.best_gains()}
 
@@ -258,8 +263,12 @@ class AutoTune(_Loop):
                 self.notes.append("Round 1 measures every pod's feedforward (kS, kV, kA) on the floor; "
                                   "the PID is tuned on top of it, and Save writes both.")
             else:
-                self.notes.append("On blocks the wheels carry no weight, so no feedforward comes out: this "
-                                  "tunes the PID only. Run it on the floor for the feedforward too.")
+                for p in self.pods:
+                    p.want_ff = True
+                self.ff_on_blocks = True
+                self.notes.append("On blocks: round 1 measures each free wheel's kS and kV and the PID is tuned on "
+                                  "them, live only. Save keeps the PID; measure the feedforward on the floor before "
+                                  "keeping it.")
         while not self._stop and any(p.status == "tuning" for p in self.pods):
             if self.round >= self.max_rounds:
                 for p in self.pods:
@@ -513,6 +522,8 @@ class AutoTune(_Loop):
         rep = advisor.analyze(dict(doc, gains=gains), gains, **self.runner.context(self.loop))
         nxt = rep.get("next")
         values = nxt["action"].get("values") or {} if nxt and nxt["action"]["type"] == "gains" else {}
+        if not values and self.ff_on_blocks:
+            values = self._blocks_ff(rep)
         changes = {}
         for p in pods:
             p.want_ff = False
@@ -520,7 +531,8 @@ class AutoTune(_Loop):
             if own:
                 changes.update(own)
                 p.rounds.append({"round": self.round + 1, "gains": {k: v for k, v in gains.items() if k.startswith(self.mine(p.name))},
-                                 "score": None, "cost": None, "advice": "Feedforward measured: " + ", ".join(
+                                 "score": None, "cost": None, "advice": ("Feedforward on blocks, live only: " if self.ff_on_blocks
+                                                                         else "Feedforward measured: ") + ", ".join(
                                      f"{k.split('/')[-1]} {v:.3g}" for k, v in own.items()), "run": doc.get("_run")})
             else:
                 p.status, p.reason = "stopped", ("Needs a person: the feedforward is measured on the floor (Field), "
@@ -528,6 +540,16 @@ class AutoTune(_Loop):
                                                  else "Needs a person: the feedforward test gave nothing for this pod"
                                                  + (f" ({nxt['title']})." if nxt else "."))
         return changes
+
+    @staticmethod
+    def _blocks_ff(rep):
+        """Decision 236: each module's free-wheel kS and kV from a blocks drive_ff report (no gains advice)."""
+        out = {}
+        for name, fit in (rep.get("modules") or {}).items():
+            if fit.get("ok") and fit.get("kV", 0) > 0:
+                out[f"FF/{name}/kS"] = max(0.0, float(fit["kS"]))
+                out[f"FF/{name}/kV"] = float(fit["kV"])
+        return out
 
     def _put_back_best(self):
         """Every pod back on its best round's gains, where it isn't on them already."""
@@ -600,6 +622,8 @@ class SharedTune(AutoTune):
         nxt = rep.get("next")
         values = nxt["action"].get("values") or {} if nxt and nxt["action"]["type"] == "gains" else {}
         ff = {k: v for k, v in values.items() if k.startswith("FF/")}
+        if not ff and self.ff_on_blocks:
+            ff = self._blocks_ff(rep)   # decision 236
         for p in pods:
             p.want_ff = False
             if ff:

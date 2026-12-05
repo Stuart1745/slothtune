@@ -192,13 +192,18 @@ class PidfInOneTune228(unittest.TestCase):
         self.assertTrue(any(k.startswith("FF/") and k.endswith("/kV") for k in r.gains()), "applied to the robot")
         self.assertTrue(any("measures every pod's feedforward" in n for n in res["notes"]))
 
-    def test_on_blocks_it_tunes_the_pid_only_and_says_why(self):
-        t = A.AutoTune(self.drive("blocks"), "drive", ff_first=True, check_every=0, max_rounds=2)
+    def test_236_on_blocks_it_measures_free_wheels_live_and_save_keeps_the_pid(self):
+        r = self.drive("blocks")
+        t = A.AutoTune(r, "drive", ff_first=True, check_every=0, max_rounds=3)
         t.start()
         res = A.wait(t, 300)
-        self.assertTrue(any("no feedforward comes out" in n for n in res["notes"]))
-        self.assertFalse(any(x["advice"] and x["advice"].startswith("Feedforward measured")
-                             for p in res["pods"] for x in p["rounds"]))
+        self.assertTrue(res["ff_on_blocks"])
+        self.assertTrue(any("live only" in n for n in res["notes"]))
+        first = [p["rounds"][0]["advice"] for p in res["pods"] if p["rounds"]]
+        self.assertTrue(first and all(a.startswith("Feedforward on blocks, live only") for a in first), first)
+        self.assertTrue(any(k.startswith("FF/") and k.endswith("/kV") for k in r.gains()), "applied live")
+        self.assertGreaterEqual(max(len(p["rounds"]) for p in res["pods"]), 2, "the PID tuned on top")
+        self.assertIn("const ff = last.loop === \"drive\" && !last.ff_on_blocks;", read("autotune.js"))
 
     def test_235_feedforward_has_its_auto_tune_and_run_stays_in_view(self):
         js = read("tune.js")
