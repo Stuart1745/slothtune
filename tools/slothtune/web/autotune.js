@@ -8,7 +8,7 @@
 const AutoTuneUI = (() => {
   const NAME = { steer: "steering", drive: "drive speed" };
   const PODS = { frontleft: "Front left", frontright: "Front right", backleft: "Back left", backright: "Back right" };
-  let panel = null, timer = null, last = null;
+  let panel = null, timer = null, last = null, wasActive = false;
 
   const podName = m => PODS[m] || m;
 
@@ -125,6 +125,48 @@ const AutoTuneUI = (() => {
     });
   }
 
+  // Decision 244 (Stuart 12-05: "after the auto tune I would like a popup telling me what the best options
+  // are and for it to ask me to apply those constants"), and 245 ("if it detects any configuration error
+  // ... alert us and correct for that in the configuration"). The robot already runs the best gains: keep
+  // them live, save them to the files, or put back what it had. Each problem found comes with its file
+  // fix where there is one (shown before anything is written; a deploy loads it).
+  const fmtG = v => v == null ? "-" : Math.abs(v) >= 0.01 || v === 0 ? (+v).toPrecision(4).replace(/\.?0+$/, "") : (+v).toExponential(2);
+  function finished(r) {
+    const ch = r.changes || [], probs = r.problems || [];
+    if (!ch.length && !probs.length) return;
+    const blocksFF = r.ff_on_blocks && ch.some(c => c.key.startsWith("FF/"));
+    App.modal(`<div class="stack at-dlg at-done"><div><h2>${r.state === "finished" ? "Auto-tune finished" : "Auto-tune stopped"}: what it found</h2>
+      <p class="small">${esc(r.message || "")}</p></div>
+      ${probs.length ? `<section><h3>${probs.length} problem${probs.length === 1 ? "" : "s"} to fix</h3><ul class="at-probs">${probs.map((p, i) => `<li>
+        <b>${esc(p.title || "")}</b>${p.why ? `<div class="small muted">${esc(p.why)}</div>` : ""}
+        ${p.fix ? `<button class="btn small" data-fix="${i}" data-tip="autotune.fix">Fix in the files…</button>` : `<span class="small muted">Needs a person: no file change fixes it.</span>`}</li>`).join("")}</ul></section>` : ""}
+      ${ch.length ? `<section><h3>The best gains (the robot runs them now)</h3>
+        <div class="at-gains"><table class="t small"><thead><tr><th>Gain</th><th class="num">Before</th><th class="num">Best</th></tr></thead><tbody>
+        ${ch.map(c => `<tr><td class="mono">${esc(c.key)}</td><td class="num mono">${fmtG(c.before)}</td><td class="num mono"><b>${fmtG(c.after)}</b></td></tr>`).join("")}</tbody></table></div>
+        ${blocksFF ? `<p class="small warn-ink">The feedforward was measured on blocks: it is kept live only, and Save leaves it out. Measure it on the floor to keep it.</p>` : ""}</section>` : ""}
+      <div class="row at-foot">
+        ${ch.length && r.target === "practice" ? `<span class="small muted">Practice pods: nothing to save to the robot.</span><button class="btn primary" id="at-live">Close</button>`
+          : ch.length ? `<button class="btn" id="at-undo" data-tip="autotune.undo" data-needs-library>Put back what I had</button>
+        <button class="btn" id="at-live" data-tip="autotune.live">Keep them live only</button>
+        <button class="btn primary" id="at-keep" data-tip="autotune.save">Save to the robot's files…</button>` : `<button class="btn primary" id="at-live">Close</button>`}</div></div>`, root => {
+      $$("[data-fix]", root).forEach(b => b.onclick = async () => {
+        const p = probs[+b.dataset.fix];
+        await App.previewAndSave(p.fix, `Fix: ${p.title}`);
+      });
+      $("#at-live", root).onclick = () => App.closeModal();
+      const keep = $("#at-keep", root);
+      if (keep) keep.onclick = () => { App.closeModal(); save(); };
+      const undo = $("#at-undo", root);
+      if (undo) undo.onclick = async () => {
+        const values = {};
+        ch.forEach(c => { if (Number.isFinite(c.before)) values[c.key] = c.before; });
+        const res = await App.api("/api/gains", { values, reason: "Auto-tune: put back what it had" });  // needs-library: #at-undo
+        if (res.ok) { App.closeModal(); App.toast("Put back: the robot runs the gains it had before the tune.", 6000); }
+        else App.refuse(undo, res.error || res.status || "Not put back.");
+      };
+    });
+  }
+
   function attach(el) {
     panel = el;
     App.api("/api/autotune").then(r => { if (r && r.state && r.state !== "none") { show(r); if (["running", "paused"].includes(r.state)) poll(); } });
@@ -136,6 +178,9 @@ const AutoTuneUI = (() => {
       const r = await App.api("/api/autotune");
       if (r && r.state) show(r);
       if (r && ["running", "paused"].includes(r.state)) poll();
+      // Decision 244: the moment a tune ends, what it found and what to do with it.
+      else if (r && ["finished", "stopped"].includes(r.state) && wasActive) finished(r);
+      wasActive = !!(r && ["running", "paused"].includes(r.state));
     }, 500);
   }
 

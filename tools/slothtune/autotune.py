@@ -156,10 +156,44 @@ class _Loop:
         self._go.set()
 
     def _safe_run(self):
+        # Decision 244 (Stuart 12-05: "after the auto tune I would like a popup telling me what the best
+        # options are and for it to ask me to apply those constants"): the gains it started from.
+        if getattr(self, "before", None) is None:
+            try:
+                self.before = dict(self.runner.gains())
+            except Exception:  # noqa: BLE001 - a runner that can't say leaves the popup without a before
+                self.before = {}
         try:
             self.run()
         except Exception as e:  # noqa: BLE001 - the page must hear about any failure
             self.state, self.message = "stopped", f"The tuner stopped on an error: {e}"
+
+    TUNED = ("Steer/", "Drive/", "FF/", "Pod/")
+
+    def changes(self):
+        """Decision 244: each tuned gain it changed, before and now (the robot runs the best at the end)."""
+        before = getattr(self, "before", None) or {}
+        if self.state not in ("finished", "stopped") or not before:
+            return []
+        now = self.runner.gains()
+        out = []
+        for k in sorted(set(before) | set(now)):
+            a, b = before.get(k), now.get(k)
+            if not k.startswith(self.TUNED) or not isinstance(b, (int, float)):
+                continue
+            if a is None or abs(float(a) - float(b)) > 1e-9 * max(1.0, abs(float(a))):
+                out.append({"key": k, "before": a, "after": b})
+        return out
+
+    def problems(self):
+        """Decision 245: what a pod stopped on that is a fault, not a gain (each reason once)."""
+        seen, out = set(), []
+        for p in getattr(self, "pods", []):
+            r = p.reason or ""
+            if p.status == "stopped" and r and "rounds without" not in r and "Stopped" not in r and r not in seen:
+                seen.add(r)
+                out.append({"title": f"{p.name}: {r}", "why": "", "fix": None, "source": getattr(self, "loop", "")})
+        return out
 
     def _test(self, test, what):
         """Runs one test, waiting out a let-go deadman: the run's document, or None to stop."""
@@ -216,6 +250,7 @@ class AutoTune(_Loop):
         return {"loop": self.loop, "state": self.state, "message": self.message, "round": self.round, "notes": self.notes,
                 "max_rounds": self.max_rounds, "check_every": self.check_every, "repeats": self.repeats,
                 "explore": self.explore, "ff_first": self.ff_first, "ff_on_blocks": self.ff_on_blocks, **self.progress(),
+                "changes": self.changes(), "problems": self.problems(),
                 "pods": [p.to_json() for p in self.pods],
                 "best_gains": self.best_gains()}
 
@@ -637,6 +672,94 @@ class SharedTune(AutoTune):
 # ---------------------------------------------------------------------------- runners
 
 
+FF_RUNS = 12
+GEARING_OFF = 0.15   # decision 245: a wheel's kV this far from what its gearing predicts
+
+
+class FeedforwardTune(_Loop):
+    """Decision 243 (Stuart 12-05: "I would like more than 1 feed forward test, I'd like the feedforward to
+    be first ... the 12 tests for each type of test just like the steering test"): drive_ff ``runs`` times;
+    each wheel gets the median of its fits (one noisy run can't move it). On the floor kS, kV and kA, the
+    ones to keep; on blocks each free wheel's kS and kV, live only. Decision 245: a wheel whose fit says it
+    runs backwards, or whose kV is far from what its gearing predicts (the kV the robot started on), is a
+    configuration problem, said with the fix to make."""
+
+    def __init__(self, runner, runs=FF_RUNS):
+        self._init_loop(runner, runs)
+        self.loop, self.runs = "ff", int(runs)
+        self.pods = [Pod(m) for m in runner.modules()]
+        self.notes, self.found, self.on_blocks = [], [], False
+        self.repeats, self.explore, self.check_every = 1, False, 0
+
+    def to_json(self):
+        return {"loop": "ff", "state": self.state, "message": self.message, "round": self.round,
+                "max_rounds": self.runs, "check_every": 0, "repeats": 1, "explore": False,
+                "phase": "feedforward", "ff_on_blocks": self.on_blocks, "notes": self.notes,
+                "pods": [p.to_json() for p in self.pods], "best_gains": {},
+                "changes": self.changes(), "problems": self.problems()}
+
+    def problems(self):
+        return list(self.found)
+
+    def run(self):
+        self.on_blocks = not self.runner.on_floor()
+        start = self.runner.gains()
+        fits = {p.name: [] for p in self.pods}
+        for i in range(self.runs):
+            doc = self._test("drive_ff", f"feedforward run {i + 1} of {self.runs}")
+            if doc is None:
+                break
+            rep = advisor.analyze(dict(doc, gains=start), start, **self.runner.context("drive"))
+            mods = rep.get("modules") or {}
+            for p in self.pods:
+                f = mods.get(p.name) or {}
+                if f.get("ok"):
+                    fits[p.name].append(f)
+                p.rounds.append({"round": i + 1, "gains": {}, "score": None, "cost": None, "run": doc.get("_run"),
+                                 "advice": (f"kS {f['kS']:.3g}, kV {f['kV']:.3g}" + (f", kA {f['kA']:.3g}" if "kA" in f else "")
+                                            if f.get("ok") else f"no fit: {f.get('reason', 'nothing measured')}")})
+            self.round = i + 1
+        if self._stop and not any(fits.values()):
+            self.state = "stopped"
+            return
+        changes = {}
+        for p in self.pods:
+            fs = fits[p.name]
+            if not fs:
+                p.status, p.reason = "stopped", "no feedforward fit in any run"
+                continue
+            med = {k: _median([f[k] for f in fs if k in f]) for k in ("kS", "kV", "kA") if any(k in f for f in fs)}
+            if self.on_blocks:
+                med.pop("kA", None)
+            for k, v in med.items():
+                changes[f"FF/{p.name}/{k}"] = max(0.0, v) if k == "kS" else v
+            p.status = "done"
+            p.best = {"round": len(fs), "gains": {f"FF/{p.name}/{k}": v for k, v in med.items()}, "score": None}
+            kv0 = start.get(f"FF/{p.name}/kV")
+            if med.get("kV", 0) <= 0:
+                self.found.append({"title": f"{p.name}: the drive wheel runs backwards to its command",
+                                   "why": "Its feedforward fit came out negative: the motor's inversion is wrong for that module.",
+                                   "fix": self.runner.invert_fix(p.name, "drive"), "source": "ff"})
+            elif kv0 and abs(med["kV"] / kv0 - 1) > GEARING_OFF:
+                self.found.append({"title": f"{p.name}: kV {med['kV']:.3g} is {100 * (med['kV'] / kv0 - 1):+.0f}% from the {kv0:.3g} its gearing predicts",
+                                   "why": "A drive gear ratio, wheel size or motor type in the configuration that doesn't match the robot "
+                                          "(or, on blocks, a binding or slipping module).", "fix": None, "source": "ff"})
+        if changes:
+            self.runner.apply(changes, "Feedforward: the median of %d runs" % self.round
+                              + (" (on blocks, live only)" if self.on_blocks else ""))
+        self.notes.append(f"Feedforward: each wheel's median of {self.round} run(s)"
+                          + (", on blocks: kS and kV of the free wheel, live only." if self.on_blocks else "."))
+        self.state = "stopped" if self._stop else "finished"
+        self.message = self.message if self._stop else "Feedforward measured: " + ", ".join(
+            f"{p.name} kV {p.best['gains'].get(f'FF/{p.name}/kV', 0):.3g}" for p in self.pods if p.best)
+
+
+def _median(xs):
+    xs = sorted(xs)
+    n = len(xs)
+    return xs[n // 2] if n % 2 else 0.5 * (xs[n // 2 - 1] + xs[n // 2])
+
+
 class FullTune(_Loop):
     """Decision 238 (Stuart 12-05: "a combined tuning with an auto tune, where it does each set in the
     correct order to get it tuned the best"): the drive train's auto-tunes, one after another, each
@@ -653,17 +776,23 @@ class FullTune(_Loop):
     Save writes them (the feedforward only when the floor stage measured it). It looks to the page like
     one tuner: the stage now under way gives the rounds, the pods and the pauses."""
 
+    # Decision 243 (Stuart 12-05: "I'd like the feedforward to be first ... the 12 tests for each type"):
+    # in each place the feedforward (12 runs), then the drive PID and the steering (up to 12 rounds each).
+    # Decision 245: the configuration is checked before anything moves.
     STAGES = (
+        {"key": "config", "where": "any", "title": "Check the configuration", "config": True},
+        {"key": "ff_blocks", "where": "blocks", "title": "Feedforward on blocks (12 runs, live only)", "ff": True},
+        {"key": "drive_blocks", "where": "blocks", "title": "Drive PID on blocks", "loop": "drive", "explore": True},
         {"key": "steer_blocks", "where": "blocks", "title": "Steering on blocks", "loop": "steer", "explore": True},
-        {"key": "drive_blocks", "where": "blocks", "title": "Drive PIDF on blocks (feedforward live only)", "loop": "drive",
-         "ff_first": True},
         {"key": "move", "where": "floor", "title": "Move the robot to the floor", "move": True},
-        {"key": "drive_floor", "where": "floor", "title": "Drive PIDF on the floor", "loop": "drive", "ff_first": True},
+        {"key": "ff_floor", "where": "floor", "title": "Feedforward on the floor (12 runs)", "ff": True},
+        {"key": "drive_floor", "where": "floor", "title": "Drive PID on the floor", "loop": "drive", "explore": True},
         {"key": "steer_floor", "where": "floor", "title": "Steering on the floor", "loop": "steer"},
     )
 
-    def __init__(self, runner, shared=False, repeats=1, stage_rounds=12, explore=True):
+    def __init__(self, runner, shared=False, repeats=1, stage_rounds=12, explore=True, ff_runs=FF_RUNS):
         self._init_loop(runner, stage_rounds)
+        self.ff_runs = int(ff_runs)
         self.loop, self.shared, self.repeats = "full", bool(shared), repeats
         self.explore, self.stage_rounds = bool(explore), int(stage_rounds)
         self.stage = -1
@@ -671,6 +800,7 @@ class FullTune(_Loop):
         self.done = [{"title": s["title"], "state": "waiting", "summary": ""} for s in self.STAGES]
         self.ff_floor = False
         self.notes = []
+        self.found = []          # decision 245: configuration problems, each with its fix if there is one
 
     @property
     def state(self):
@@ -690,11 +820,21 @@ class FullTune(_Loop):
                     message=(here + msg) if self.state in ("running", "paused") else self.message,
                     stage=self.stage, stages=self.done, notes=self.notes + list(sub.get("notes") or []),
                     best_gains=self.best_gains(), ff_floor=self.ff_floor, ff_on_blocks=not self.ff_floor,
+                    changes=self.changes(), problems=self.problems(),
                     pods=sub.get("pods") or [], round=sub.get("round", 0), max_rounds=self.stage_rounds,
                     check_every=0, repeats=self.repeats, explore=self.explore)
 
     def best_gains(self):
         return self.runner.gains() if self.state in ("finished", "stopped") else {}
+
+    def problems(self):
+        sub = self.sub.problems() if self.sub is not None else []
+        seen, out = set(), []
+        for p in self.found + sub:
+            if p["title"] not in seen:
+                seen.add(p["title"])
+                out.append(p)
+        return out
 
     def resume(self):
         if self.sub is not None and self.sub.state == "paused":
@@ -721,32 +861,46 @@ class FullTune(_Loop):
                 if not self._move_to_floor():
                     break
                 continue
+            if st.get("config"):
+                # Decision 245: the configuration's own errors and warnings, each with its fix.
+                cfg = [dict(f, source="config") for f in self.runner.config_problems()]
+                self.found.extend(cfg)
+                self.done[i].update(state="done", summary=f"{len(cfg)} to look at" if cfg else "nothing found")
+                continue
             if (st["where"] == "floor") != self._on_floor():
                 self.done[i].update(state="skipped", summary="the robot is " + ("on the floor" if self._on_floor() else "on blocks"))
                 continue
-            kind = SharedTune if self.shared else AutoTune
-            sub = kind(self.runner, st["loop"], max_rounds=self.stage_rounds, check_every=0, repeats=self.repeats,
-                       explore=bool(st.get("explore")) and self.explore, ff_first=bool(st.get("ff_first")))
+            if st.get("ff"):
+                sub = FeedforwardTune(self.runner, runs=self.ff_runs)
+            else:
+                kind = SharedTune if self.shared else AutoTune
+                sub = kind(self.runner, st["loop"], max_rounds=self.stage_rounds, check_every=0, repeats=self.repeats,
+                           explore=bool(st.get("explore")) and self.explore)
             self.sub = sub
             self.done[i]["state"] = "running"
             sub.state = "running"
             sub._safe_run()
             res = sub.to_json()
             self.sub = None
+            self.found.extend(sub.problems())
             best = [p["best"]["score"] for p in res["pods"] if p.get("best") and p["best"].get("score") is not None]
             met = sum(p["status"] == "done" for p in res["pods"])
-            self.done[i].update(state="stopped" if self._stop else "done",
-                                summary=(f"best {min(best)}-{max(best)}" if best else "no score") + f", {met} of {len(res['pods'])} pods met every goal")
-            if st["key"] == "drive_floor" and not res.get("ff_on_blocks"):
-                self.ff_floor = any(x.get("advice", "").startswith("Feedforward measured")
-                                    for p in res["pods"] for x in p["rounds"] if x.get("advice"))
+            if st.get("ff"):
+                kvs = [v for p in res["pods"] if p.get("best") for k, v in p["best"]["gains"].items() if k.endswith("/kV")]
+                summary = (f"kV {min(kvs):.3g}-{max(kvs):.3g}, each wheel's median of {sub.round} run(s)" if kvs
+                           else "no feedforward fit")
+            else:
+                summary = (f"best {min(best)}-{max(best)}" if best else "no score") + f", {met} of {len(res['pods'])} pods met every goal"
+            self.done[i].update(state="stopped" if self._stop else "done", summary=summary)
+            if st["key"] == "ff_floor":
+                self.ff_floor = any(p.get("best") for p in res["pods"])
             if sub.state == "stopped" and not self._stop and "deadman" not in (sub.message or "").lower():
                 # A stage that stopped on a fault (not a finished tune) ends the whole thing: say why.
                 self.state, self.message = "stopped", f"Stage {i + 1} stopped: {sub.message}"
                 return
         if self.state != "stopped":
             self.state = "stopped" if self._stop else "finished"
-            ran = [d for d, s in zip(self.done, self.STAGES) if d["state"] == "done" and not s.get("move")]
+            ran = [d for d, s in zip(self.done, self.STAGES) if d["state"] == "done" and not s.get("move") and not s.get("config")]
             self.message = self.message if self._stop else (
                 f"Finished: {len(ran)} stage(s) tuned. The robot runs the best gains of each; Save writes them"
                 + ("" if self.ff_floor else " (the PID: the feedforward is kept from the floor stage)") + ".")
@@ -797,6 +951,24 @@ class RobotRunner:
     def apply(self, values, reason):
         status, _ = self.s.link.set_gains(values, reason=reason)
         return status
+
+    def invert_fix(self, module, what):
+        """Decision 245: the file change that flips a module's drive or angle motor inversion."""
+        if not self.s.project or module not in self.s.project.module_names():
+            return None
+        m = self.s.project.module(module) or {}
+        now = bool((m.get("inverted") or {}).get(what))
+        return {"kind": "edit", "file": f"modules/{module}.json", "path": ["inverted", what], "value": not now}
+
+    def config_problems(self):
+        """Decision 245: the project's own errors and warnings (the Config tab's), each with its fix."""
+        from . import yagslcfg
+        if not self.s.project:
+            return []
+        self.s.reload_project()
+        return [{"title": f.get("title"), "why": f.get("why") or f.get("detail") or "", "fix": f.get("fix"),
+                 "level": f.get("level")} for f in yagslcfg.lint(self.s.project)
+                if f.get("level") in ("error", "warn") and not f.get("known")]
 
     def on_floor(self):
         """Decision 228: the robot says it is on the floor (Field)."""
@@ -865,6 +1037,12 @@ class PracticeRunner:
                 for name in PID:
                     self.g[f"Pod/{m}/{loop}/{name}"] = self.g.get(f"{loop}/{name}", 0.0)
         return "Applied."
+
+    def invert_fix(self, module, what):
+        return None
+
+    def config_problems(self):
+        return []
 
     def on_floor(self):
         return self.surface == "floor"

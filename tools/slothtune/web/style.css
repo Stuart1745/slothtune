@@ -1909,6 +1909,9 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 /* Decision 235 (Stuart 12-05, a 1536x695 window: "still having to scroll to start the feed forward
    test"): Run and Auto-tune stay at the foot of the window while a tall gains list above them scrolls.
    The panel's own background under them, with a hairline so the gains slide under a clear edge. */
+/* Decision 244: the popup at a tune's end: its gains table scrolls on its own, the buttons stay. */
+.at-done .at-gains { max-height: 260px; overflow-y: auto; }
+.at-probs { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
 /* Decision 238: Tune everything's stages; the one under way is marked. */
 .at-stages { margin: 0; padding-left: 1.4em; display: grid; gap: 2px; }
 .at-stages li.now { font-weight: 600; }

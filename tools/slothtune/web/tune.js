@@ -119,6 +119,8 @@ const Tune = (() => {
             <div class="seg" id="targetseg" role="radiogroup" aria-labelledby="lbl-target"><button data-t="robot" data-tip="tune.target.robot">Robot (not connected)</button><button data-t="practice" data-tip="tune.target.practice">Practice pod</button></div>
             <span class="row" id="surfacerow"><span class="small muted" id="lbl-surf">on</span>
               <span class="seg" id="surfseg" role="radiogroup" aria-label="Practice surface"><button data-s="floor" data-tip="tune.surface.floor">Floor</button><button data-s="blocks" data-tip="tune.surface.blocks">Blocks</button></span></span></div>
+          <!-- Decision 246 (Stuart 12-05): Tune everything is its own button, beside the choices, not under Run. -->
+          <button class="btn" id="tuneall" data-tip="tune.all" data-test-lock>Tune everything…</button>
           <div class="tune-group" id="modrow"><label class="row" data-tip="tune.pattern"><span class="tg-l">Steps</span> <select id="pattern"><option value="0">Standard</option><option value="1">Small (friction)</option><option value="2">Large (flat out)</option></select></label></div>
         </div>
         <p class="hint" id="blurb"></p>
@@ -143,8 +145,7 @@ const Tune = (() => {
           <!-- Decision 235 (Stuart 12-05, 1536x695: "still having to scroll to start the feed forward test"):
                Run and Auto-tune stay at the foot of the window while the gains above them scroll. -->
           <div class="row run-row"><button class="btn primary" id="run" aria-describedby="needs" data-tip="tune.run" data-test-lock data-key-run aria-keyshortcuts="Control+Enter">Run</button>
-            <button class="btn" id="auto" data-tip="tune.auto" data-test-lock hidden>Auto-tune…</button>
-            <button class="btn" id="tuneall" data-tip="tune.all" data-test-lock>Tune everything…</button></div>
+            <button class="btn" id="auto" data-tip="tune.auto" data-test-lock hidden>Auto-tune…</button></div>
           <!-- Decisions 192, 195, 197: the steering encoders, folded to one line that says how they stand
                (auto-sync, the warning line, the backlash); opened, auto-sync, the lines, the live gaps and
                the backlash with its suggestions. Below Run: set once, Run is pressed every time. The
