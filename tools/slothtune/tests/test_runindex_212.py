@@ -61,6 +61,15 @@ class TheIndex(unittest.TestCase):
             got = server._battery_entries()
         self.assertIn(("20261200-100000", "3", 0.021, "steer_step run"), got)
 
+    def test_230_a_saved_run_is_summarized_without_reading_it_back(self):
+        runs.list_runs()
+        path = runs.save({"test": "drive_step", "robot": {"name": "Black team"}, "outcome": "DONE",
+                          "message": "Finished.", "channels": {"t": list(range(500))}}, report={"score": 72})
+        with mock.patch.object(runs.json, "load", side_effect=AssertionError("read in full")):
+            got = runs.list_runs()
+        mine = next(r for r in got if r["file"] == os.path.basename(path))
+        self.assertEqual((mine["test"], mine["score"]), ("drive_step", 72))
+
     def test_the_index_is_never_a_run(self):
         runs.list_runs()
         self.fresh()

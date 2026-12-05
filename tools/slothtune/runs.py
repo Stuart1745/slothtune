@@ -45,6 +45,14 @@ def save(result_json, report=None, gains=None, practice=False):
     path = os.path.join(RUNS, name)
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(doc, fh, separators=(",", ":"))
+    # Decision 230 (12-05: /api/battery took 2.2 s mid-session): a run is summarized as it is saved,
+    # from the document in hand, so no list of runs ever reads a new run in full.
+    try:
+        st = os.stat(path)
+        _SUMMARIES[path] = ((st.st_mtime_ns, st.st_size), _summarize(doc, path))
+        _INDEX["dirty"] = True
+    except OSError:
+        pass
     return path
 
 
@@ -118,6 +126,14 @@ def _summary(f):
             d = json.load(fh)
     except (OSError, ValueError):
         return None
+    s = _summarize(d, f)
+    _SUMMARIES[f] = (key, s)
+    _INDEX["dirty"] = True
+    return s
+
+
+def _summarize(d, f):
+    """A run document's summary (None for a file that isn't a run)."""
     s = None
     if _is_run(d):
         rep = d.get("report") or {}
@@ -137,8 +153,6 @@ def _summary(f):
             meta = d.get("meta") or {}
             s.update(system=m.group(1) if m else None, message=d.get("message"),
                      vmax=meta.get("vmax"), min=meta.get("min"), max=meta.get("max"))
-    _SUMMARIES[f] = (key, s)
-    _INDEX["dirty"] = True
     return s
 
 
