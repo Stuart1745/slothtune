@@ -67,6 +67,7 @@ const AutoTuneUI = (() => {
       ${floorOnly ? `<div class="callout warn">On blocks the wheels carry no weight: the feedforward it measures here (each free wheel's kS and kV) is used live for this tune only, and Save keeps the PID. Measure the feedforward on the floor to keep it.</div>` : ""}
       ${ownNote}
       ${fullPlan}
+      ${!o.full && o.loop === "drive" ? `<p class="small callout info">This tunes the <b>drive only</b>: the feedforward (12 runs) and then the drive PID. <b>Tune everything</b>, in the bar at the top, does the feedforward, the drive and the steering, on blocks and then on the floor.</p>` : ""}
       ${robot ? `<section><h3>Before you start: tick each one</h3>
       <ul class="checklist">${checks.map(([k, t]) => `<li><label class="row"><input type="checkbox" data-at-check="${k}"> <span>${t}</span></label></li>`).join("")}</ul></section>` : ""}
       <!-- Decision 183: folded, so the checks, the choices and Start fit the laptop without a scroll. -->

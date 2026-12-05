@@ -207,7 +207,9 @@ class PidfInOneTune228(unittest.TestCase):
         first = [p["rounds"][0]["advice"] for p in res["pods"] if p["rounds"]]
         self.assertTrue(first and all(a.startswith("Feedforward measured") for a in first), first)
         self.assertTrue(any(k.startswith("FF/") and k.endswith("/kV") for k in r.gains()), "applied to the robot")
-        self.assertTrue(any("measures every pod's feedforward" in n for n in res["notes"]))
+        self.assertTrue(any("the median of" in n for n in res["notes"]), res["notes"])
+        # Decision 248: the 12-run stage, not one run.
+        self.assertTrue(all("(median of 12 runs)" in p["rounds"][0]["advice"] for p in res["pods"]), [p["rounds"][0]["advice"] for p in res["pods"]])
 
     def test_236_on_blocks_it_measures_free_wheels_live_and_save_keeps_the_pid(self):
         r = self.drive("blocks")
@@ -293,6 +295,24 @@ class TapToHold239(unittest.TestCase):
         self.assertIn('$("#hold-latch").addEventListener("pointerup", latchDeadman);', js)
         self.assertIn('id="hold-latch"', read("index.html"))
         self.assertIn('"banner.latch"', read("tips.js"))
+
+
+class ConfirmedGoals249(unittest.TestCase):
+    """249 (Stuart 12-05: "it only ran ... the drive train speed once"): every goal met on 3 rounds in a row."""
+
+    def test_a_pod_is_done_only_after_three_met_rounds_in_a_row(self):
+        self.assertEqual(A.CONFIRM_ROUNDS, 3)
+        from unittest import mock as M
+        def analyze(doc, g, **_):
+            return {"cost": 0.0, "score": 100, "next": None}
+        r = A.PracticeRunner(dict(TuneEverything238.GAINS), surface="blocks")
+        with M.patch.object(A.advisor, "analyze", analyze):
+            t = A.AutoTune(r, "steer", check_every=0, max_rounds=10)
+            t.start()
+            res = A.wait(t, 120)
+        p = res["pods"][0]
+        self.assertEqual(len(p["rounds"]), 3, [x["advice"] for x in p["rounds"]])
+        self.assertIn("3 rounds in a row", p["reason"])
 
 
 class SetpointATurnAway233(unittest.TestCase):

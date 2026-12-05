@@ -120,7 +120,8 @@ const Tune = (() => {
             <span class="row" id="surfacerow"><span class="small muted" id="lbl-surf">on</span>
               <span class="seg" id="surfseg" role="radiogroup" aria-label="Practice surface"><button data-s="floor" data-tip="tune.surface.floor">Floor</button><button data-s="blocks" data-tip="tune.surface.blocks">Blocks</button></span></span></div>
           <!-- Decision 246 (Stuart 12-05): Tune everything is its own button, beside the choices, not under Run. -->
-          <button class="btn" id="tuneall" data-tip="tune.all" data-test-lock>Tune everything…</button>
+          <!-- Decision 250 (12-05: Auto-tune PIDF was taken for it): filled, and it says what it does. -->
+          <button class="btn primary" id="tuneall" data-tip="tune.all" data-test-lock>Tune everything (feedforward → drive → steering)…</button>
           <div class="tune-group" id="modrow"><label class="row" data-tip="tune.pattern"><span class="tg-l">Steps</span> <select id="pattern"><option value="0">Standard</option><option value="1">Small (friction)</option><option value="2">Large (flat out)</option></select></label></div>
         </div>
         <p class="hint" id="blurb"></p>

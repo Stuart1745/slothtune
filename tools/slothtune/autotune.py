@@ -45,6 +45,7 @@ MAX_ROUNDS = 8          # a mechanism's tune (SystemTune), and the server's defa
 # Decision 180 (Stuart 12-03): the drive train's tune goes on until every pod meets its goals, and
 # asks a person every CHECK_EVERY rounds whether to keep going. POD_MAX_ROUNDS is only a ceiling.
 POD_MAX_ROUNDS = 40
+CONFIRM_ROUNDS = 3     # decision 249: every goal met this many rounds in a row before a pod is done
 CHECK_EVERY = 5
 EXPLORE_FACTORS = (0.5, 1.0, 2.0)   # decision 182: the coarse spread around the start
 SEARCH_STEP = 1.5       # decision 182: the search's first step, x1.5 up or down
@@ -118,6 +119,7 @@ class Pod:
         # spread around the start, first), "search" (each gain up and down from its best, when the
         # advice stops helping).
         self.mode = "advice"
+        self.met = 0              # decision 249: rounds in a row that met every goal
         self.grid = []            # explore: the spread's points still to run
         self.search = None        # search: {"step", "tried", "last"}
 
@@ -187,7 +189,7 @@ class _Loop:
 
     def problems(self):
         """Decision 245: what a pod stopped on that is a fault, not a gain (each reason once)."""
-        seen, out = set(), []
+        seen, out = set(), list(getattr(self, "ff_found", []))
         for p in getattr(self, "pods", []):
             r = p.reason or ""
             if p.status == "stopped" and r and "rounds without" not in r and "Stopped" not in r and r not in seen:
@@ -292,18 +294,28 @@ class AutoTune(_Loop):
         if self.explore:
             self._plan_explore(self.runner.gains())
         if self.ff_first:
-            if self.runner.on_floor():
-                for p in self.pods:
-                    p.want_ff = True
-                self.notes.append("Round 1 measures every pod's feedforward (kS, kV, kA) on the floor; "
-                                  "the PID is tuned on top of it, and Save writes both.")
-            else:
-                for p in self.pods:
-                    p.want_ff = True
-                self.ff_on_blocks = True
-                self.notes.append("On blocks: round 1 measures each free wheel's kS and kV and the PID is tuned on "
-                                  "them, live only. Save keeps the PID; measure the feedforward on the floor before "
-                                  "keeping it.")
+            # Decision 248 (Stuart 12-05: "it only ran the feed forward test once"): the 12-run stage, each
+            # wheel's median, in this tune's own rounds and pauses.
+            self.ff_on_blocks = not self.runner.on_floor()
+            ff = FeedforwardTune(self.runner, runs=FF_RUNS)
+            ff._test = self._test
+            self.ff_stage = ff
+            ff.run()
+            self.ff_found = ff.problems()
+            for p in self.pods:
+                got = [q for q in ff.pods if q.best and (q.name == p.name or p.name == SharedTune.ALL)]
+                if got:
+                    p.rounds.append({"round": self.round + 1, "gains": {}, "score": None, "cost": None, "run": None,
+                                     "advice": ("Feedforward on blocks, live only: " if self.ff_on_blocks else "Feedforward measured: ")
+                                     + ", ".join(f"{k.split('/')[-2]} {k.split('/')[-1]} {v:.3g}" for q in got
+                                                 for k, v in q.best["gains"].items() if k.endswith("/kV"))
+                                     + f" (median of {ff.round} runs)"})
+            if self._stop:
+                return
+            self.notes.append(("On blocks: each free wheel's kS and kV, the median of %d runs, live only; the PID is tuned "
+                               "on them. Save keeps the PID." if self.ff_on_blocks else
+                               "Each wheel's kS, kV and kA, the median of %d runs; the PID is tuned on top, and Save "
+                               "writes both.") % ff.round)
         while not self._stop and any(p.status == "tuning" for p in self.pods):
             if self.round >= self.max_rounds:
                 for p in self.pods:
@@ -395,11 +407,18 @@ class AutoTune(_Loop):
             p.best, p.stalls = entry, 0
         elif cost is not None:
             p.stalls += 1
-        # Every goal met in every run of the round, not just a lucky one.
+        # Every goal met in every run of the round, not just a lucky one. Decision 249 (Stuart 12-05: "it only
+        # ran ... the drive train speed once"): and on CONFIRM_ROUNDS rounds in a row, the same gains each
+        # time, before the pod is done: one good round can be luck.
         if all((r.get("score") or 0) >= 100 or (r.get("next") and r["next"]["action"]["type"] == "save") or r.get("limited")
                for r in reps):
-            p.status, p.reason = "done", "Meets every goal."
+            p.met += 1
+            if p.met >= CONFIRM_ROUNDS:
+                p.status, p.reason = "done", f"Meets every goal, {p.met} rounds in a row."
+            else:
+                entry["advice"] = f"Every goal met: the same gains again to confirm ({p.met} of {CONFIRM_ROUNDS})"
             return None
+        p.met = 0
         if p.mode == "explore":
             return self._explore_next(p, gains)
         if p.mode == "search":
