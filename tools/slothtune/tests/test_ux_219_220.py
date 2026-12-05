@@ -123,6 +123,27 @@ class AutoTuneProgress(unittest.TestCase):
         self.assertIn("it stops and asks at round ${r.next_check}", js)
         self.assertTrue(re.search(r'"autotune\.progress"', read("tips.js")))
 
+    def test_229_exploring_runs_through_and_the_question_counts_from_its_end(self):
+        import math
+        import time
+
+        best = {"Steer/kP": 0.02, "Steer/kD": 0.005}
+
+        def analyze(doc, g, **_):
+            cost = sum(math.log(g[k] / v) ** 2 for k, v in best.items()) * 10
+            return {"cost": cost, "score": max(0, min(99, round(99 - cost))),
+                    "next": {"title": "lower kP", "action": {"type": "gains", "values": {"Steer/kP": g["Steer/kP"] * 0.9}}}}
+        t, _ = self.tuner(explore=True, check_every=5, max_rounds=40)
+        with mock.patch.object(A.advisor, "analyze", analyze):
+            t.start()
+            end = time.time() + 120
+            while t.state not in ("paused", "finished", "stopped") and time.time() < end:
+                time.sleep(0.02)
+            self.assertEqual(t.state, "paused")
+            self.assertEqual(t.round, 9 + 5, "the 9-round spread, then 5 rounds of advice, then the question")
+            t.stop()
+            A.wait(t, 30)
+
     def test_a_finished_tune_reports_it_too(self):
         t, _ = self.tuner(check_every=5)
         self.assertIn("phase", t.to_json())

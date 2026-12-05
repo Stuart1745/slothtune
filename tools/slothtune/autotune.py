@@ -198,6 +198,7 @@ class AutoTune(_Loop):
         self.repeats = max(1, min(MAX_REPEATS, int(repeats or 1)))
         self.explore = bool(explore)   # decision 182: a coarse spread around the start first
         self.round_s = []              # decision 216: how long each round took, for "about N min left"
+        self._explored_at = None       # decision 229: the round the spread ended (0 without one)
         self.pods = [Pod(m) for m in runner.modules()]
         self.notes = []           # what it did beyond each pod's own changes
         self.shared_seen = set()
@@ -220,7 +221,10 @@ class AutoTune(_Loop):
         left = max((len(p.grid) for p in tuning if p.mode == "explore"), default=0)
         total = getattr(self, "explore_total", 0) if self.explore else 0
         secs = sorted(self.round_s[-5:])
-        nxt = ((self.round // self.check_every) + 1) * self.check_every if self.check_every else None
+        # Decision 229: the question counts from the spread's end (never during it).
+        base = self._explored_at if self._explored_at is not None else (total if phase == "explore" else 0)
+        nxt = (base + ((max(0, self.round - base) // self.check_every) + 1) * self.check_every
+               if self.check_every else None)
         return {"phase": phase, "explore_left": left, "explore_total": total, "next_check": nxt,
                 "round_s": round(secs[len(secs) // 2], 1) if secs else None}
 
@@ -249,7 +253,14 @@ class AutoTune(_Loop):
                     if p.status == "tuning":
                         p.status, p.reason = "stopped", f"{self.max_rounds} rounds without meeting every goal."
                 break
-            if self.check_every and self.round and self.round % self.check_every == 0 and self._checked != self.round:
+            # Decision 229 (Stuart 12-05: "with doing the discovery for 9+ rounds can we remove the 5x cycle
+            # watch"): the spread runs straight through; the every-few-rounds question counts from its end.
+            exploring = any(p.status == "tuning" and p.mode == "explore" for p in self.pods)
+            if not exploring and self._explored_at is None:
+                self._explored_at = self.round
+            since = self.round - (self._explored_at or 0)
+            if (self.check_every and not exploring and since and since % self.check_every == 0
+                    and self._checked != self.round):
                 # Decision 180: every few rounds a person says whether to go on. Stop ends it on each
                 # pod's best gains, as at any other stop.
                 self._checked = self.round
