@@ -1909,5 +1909,13 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 /* Decision 235 (Stuart 12-05, a 1536x695 window: "still having to scroll to start the feed forward
    test"): Run and Auto-tune stay at the foot of the window while a tall gains list above them scrolls.
    The panel's own background under them, with a hairline so the gains slide under a clear edge. */
+/* Decision 238: Tune everything's stages; the one under way is marked. */
+.at-stages { margin: 0; padding-left: 1.4em; display: grid; gap: 2px; }
+.at-stages li.now { font-weight: 600; }
 .tune-left .run-row { position: sticky; bottom: 0; z-index: 3; background: var(--panel);
   padding-block: 8px; margin-block: -8px; box-shadow: 0 -1px 0 var(--rule); }
+
+/* Decision 238: a tall auto-tune dialog (Tune everything) keeps Cancel and Start at its foot while the
+   checklist above them scrolls, on a 695 px window too. */
+.at-dlg .at-foot { position: sticky; bottom: 0; z-index: 2; background: var(--panel); padding-block: 8px; margin-block-end: -8px;
+  box-shadow: 0 -1px 0 var(--rule); }

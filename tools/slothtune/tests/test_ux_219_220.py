@@ -220,6 +220,39 @@ class PidfInOneTune228(unittest.TestCase):
         self.assertIn('"autotune.fffirst"', read("tips.js"))
 
 
+class TuneEverything238(unittest.TestCase):
+    """238 (Stuart 12-05): every drive-train auto-tune, in order, each from the best of the one before."""
+
+    GAINS = {"Steer/kP": 0.01, "Steer/kD": 0.01, "Steer/kI": 0.0, "Steer/IZone": 0.0, "Steer/RampS": 0.25,
+             "Drive/kP": 0.1, "Drive/kI": 0.0, "Drive/kD": 0.0, "Drive/IZone": 0.0, "Drive/RampS": 0.0,
+             "Drive/VelPeriodMs": 32.0, "Drive/VelDepth": 8.0}
+
+    def test_from_blocks_it_runs_every_stage_in_order_and_ends_on_the_floor(self):
+        r = A.PracticeRunner(dict(self.GAINS), surface="blocks")
+        t = A.FullTune(r, stage_rounds=2, explore=False)
+        t.start()
+        res = A.wait(t, 600)
+        self.assertEqual(res["state"], "finished", res["message"])
+        self.assertEqual([s["state"] for s in res["stages"]], ["done"] * 5)
+        self.assertTrue(res["ff_floor"], "the floor stage measured the feedforward to keep")
+        self.assertIn("4 stage(s) tuned", res["message"], "the move to the floor isn't a tuned stage")
+
+    def test_started_on_the_floor_the_blocks_stages_are_skipped(self):
+        r = A.PracticeRunner(dict(self.GAINS), surface="floor")
+        t = A.FullTune(r, stage_rounds=2, explore=False)
+        t.start()
+        res = A.wait(t, 600)
+        self.assertEqual([s["state"] for s in res["stages"]], ["skipped", "skipped", "skipped", "done", "done"])
+
+    def test_the_page_offers_it_and_saves_every_stage(self):
+        js = read("autotune.js")
+        self.assertIn('o.full ? "Tune everything"', js)
+        self.assertIn("full: !!o.full", js)
+        self.assertIn("if (last.full) {", js)
+        self.assertIn('id="tuneall"', read("tune.js"))
+        self.assertIn('"tune.all"', read("tips.js"))
+
+
 class SetpointATurnAway233(unittest.TestCase):
     """233 (Black team 12-05): a setpoint counted near 360 for a wheel reading near 0 is the same angle."""
 

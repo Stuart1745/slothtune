@@ -637,6 +637,145 @@ class SharedTune(AutoTune):
 # ---------------------------------------------------------------------------- runners
 
 
+class FullTune(_Loop):
+    """Decision 238 (Stuart 12-05: "a combined tuning with an auto tune, where it does each set in the
+    correct order to get it tuned the best"): the drive train's auto-tunes, one after another, each
+    starting from the best gains the one before left on the robot.
+
+    1. Steering on blocks (explore first, then the advice).
+    2. Drive PIDF on blocks: each free wheel's feedforward, live only, and the PID on it.
+    3. A pause: the robot to the floor, Where set to On the floor.
+    4. Drive PIDF on the floor: the feedforward to keep, and the PID on it.
+    5. Steering on the floor: carpet loads the steering several times harder than air.
+
+    A stage for the other place is skipped (started on the floor: no blocks stages). Every stage puts
+    the robot back on its best gains as it ends, so at the end the robot runs the best of every stage;
+    Save writes them (the feedforward only when the floor stage measured it). It looks to the page like
+    one tuner: the stage now under way gives the rounds, the pods and the pauses."""
+
+    STAGES = (
+        {"key": "steer_blocks", "where": "blocks", "title": "Steering on blocks", "loop": "steer", "explore": True},
+        {"key": "drive_blocks", "where": "blocks", "title": "Drive PIDF on blocks (feedforward live only)", "loop": "drive",
+         "ff_first": True},
+        {"key": "move", "where": "floor", "title": "Move the robot to the floor", "move": True},
+        {"key": "drive_floor", "where": "floor", "title": "Drive PIDF on the floor", "loop": "drive", "ff_first": True},
+        {"key": "steer_floor", "where": "floor", "title": "Steering on the floor", "loop": "steer"},
+    )
+
+    def __init__(self, runner, shared=False, repeats=1, stage_rounds=12, explore=True):
+        self._init_loop(runner, stage_rounds)
+        self.loop, self.shared, self.repeats = "full", bool(shared), repeats
+        self.explore, self.stage_rounds = bool(explore), int(stage_rounds)
+        self.stage = -1
+        self.sub = None
+        self.done = [{"title": s["title"], "state": "waiting", "summary": ""} for s in self.STAGES]
+        self.ff_floor = False
+        self.notes = []
+
+    @property
+    def state(self):
+        sub = getattr(self, "sub", None)
+        return "paused" if sub is not None and sub.state == "paused" else self._state
+
+    @state.setter
+    def state(self, value):
+        self._state = value
+
+    # ------------------------------------------------------------------ what the page reads
+    def to_json(self):
+        sub = self.sub.to_json() if self.sub else {}
+        msg = self.message if (self.state == "paused" and self.sub is None) or not sub else sub.get("message", "")
+        here = f"Stage {self.stage + 1} of {len(self.STAGES)}: {self.STAGES[self.stage]['title']}. " if self.stage >= 0 else ""
+        return dict(sub, full=True, loop=self.sub.loop if self.sub else "drive", state=self.state,
+                    message=(here + msg) if self.state in ("running", "paused") else self.message,
+                    stage=self.stage, stages=self.done, notes=self.notes + list(sub.get("notes") or []),
+                    best_gains=self.best_gains(), ff_floor=self.ff_floor, ff_on_blocks=not self.ff_floor,
+                    pods=sub.get("pods") or [], round=sub.get("round", 0), max_rounds=self.stage_rounds,
+                    check_every=0, repeats=self.repeats, explore=self.explore)
+
+    def best_gains(self):
+        return self.runner.gains() if self.state in ("finished", "stopped") else {}
+
+    def resume(self):
+        if self.sub is not None and self.sub.state == "paused":
+            self.sub.resume()
+        elif self.state == "paused":
+            self.state = "running"
+            self._go.set()
+
+    def stop(self, why="Stopped."):
+        if self.sub is not None:
+            self.sub.stop(why)
+        super().stop(why)
+
+    # ------------------------------------------------------------------ the stages
+    def _on_floor(self):
+        return bool(self.runner.on_floor())
+
+    def run(self):
+        for i, st in enumerate(self.STAGES):
+            if self._stop:
+                break
+            self.stage = i
+            if st.get("move"):
+                if not self._move_to_floor():
+                    break
+                continue
+            if (st["where"] == "floor") != self._on_floor():
+                self.done[i].update(state="skipped", summary="the robot is " + ("on the floor" if self._on_floor() else "on blocks"))
+                continue
+            kind = SharedTune if self.shared else AutoTune
+            sub = kind(self.runner, st["loop"], max_rounds=self.stage_rounds, check_every=0, repeats=self.repeats,
+                       explore=bool(st.get("explore")) and self.explore, ff_first=bool(st.get("ff_first")))
+            self.sub = sub
+            self.done[i]["state"] = "running"
+            sub.state = "running"
+            sub._safe_run()
+            res = sub.to_json()
+            self.sub = None
+            best = [p["best"]["score"] for p in res["pods"] if p.get("best") and p["best"].get("score") is not None]
+            met = sum(p["status"] == "done" for p in res["pods"])
+            self.done[i].update(state="stopped" if self._stop else "done",
+                                summary=(f"best {min(best)}-{max(best)}" if best else "no score") + f", {met} of {len(res['pods'])} pods met every goal")
+            if st["key"] == "drive_floor" and not res.get("ff_on_blocks"):
+                self.ff_floor = any(x.get("advice", "").startswith("Feedforward measured")
+                                    for p in res["pods"] for x in p["rounds"] if x.get("advice"))
+            if sub.state == "stopped" and not self._stop and "deadman" not in (sub.message or "").lower():
+                # A stage that stopped on a fault (not a finished tune) ends the whole thing: say why.
+                self.state, self.message = "stopped", f"Stage {i + 1} stopped: {sub.message}"
+                return
+        if self.state != "stopped":
+            self.state = "stopped" if self._stop else "finished"
+            ran = [d for d, s in zip(self.done, self.STAGES) if d["state"] == "done" and not s.get("move")]
+            self.message = self.message if self._stop else (
+                f"Finished: {len(ran)} stage(s) tuned. The robot runs the best gains of each; Save writes them"
+                + ("" if self.ff_floor else " (the PID: the feedforward is kept from the floor stage)") + ".")
+
+    def _move_to_floor(self):
+        """The pause between the blocks stages and the floor ones (practice pods: just moved)."""
+        if self._on_floor():
+            self.done[self.stage]["state"] = "skipped"
+            return True
+        if isinstance(self.runner, PracticeRunner):
+            self.runner.surface = "floor"
+            self.done[self.stage]["state"] = "done"
+            return True
+        self.done[self.stage]["state"] = "running"
+        while not self._stop:
+            self.state, self.message = "paused", (
+                "The blocks stages are done. Put the robot on the floor (bumpers on, 6 ft clear all round), set "
+                "Where: On the floor, then press Continue.")
+            self._go.clear()
+            self._go.wait()
+            if self._stop:
+                return False
+            if self._on_floor():
+                self.state = "running"
+                self.done[self.stage]["state"] = "done"
+                return True
+        return False
+
+
 class RobotRunner:
     """The connected robot, through the tool's session: each run saved like any other."""
 

@@ -52,12 +52,21 @@ const AutoTuneUI = (() => {
       ["battery", `A charged battery: 12.5 V or more at rest${volts != null ? ` (it reads ${fmt(volts, 1)} V now)` : ""}. A sagging battery makes every round look worse.`],
     ];
     // Decision 204: one stack, even gaps between its parts; each part's heading sits on what it heads.
-    App.modal(`<div class="stack at-dlg"><div><h2>Auto-tune every pod's ${NAME[o.loop]}</h2>
+    // Decision 238: Tune everything names its stages, in the order they run.
+    const fullPlan = o.full ? `<details class="at-how"><summary data-tip="autotune.stages"><b>5 stages</b> <span class="small muted">steering, drive PIDF on blocks, then on the floor (tap to read)</span></summary><ol class="small">
+        <li><b>Steering on blocks</b>: explore first, then the advice.</li>
+        <li><b>Drive PIDF on blocks</b>: each free wheel's feedforward (live only), the PID on it.</li>
+        <li><b>Move the robot to the floor</b>: it waits for you to set Where: On the floor, then Continue.</li>
+        <li><b>Drive PIDF on the floor</b>: the feedforward to keep, the PID on it.</li>
+        <li><b>Steering on the floor</b>: carpet loads the steering several times harder than air.</li>
+      </ol><p class="small muted">Each stage starts from the best gains of the one before; started on the floor, the blocks stages are skipped. Up to 12 rounds a stage. One Save at the end writes every stage's best.</p></details>` : "";
+    App.modal(`<div class="stack at-dlg"><div><h2>${o.full ? "Tune everything" : `Auto-tune every pod's ${NAME[o.loop]}`}</h2>
       ${robot ? `<p class="small">${where ? `The robot is <b>${esc(where)}</b>.` : "Where the robot is: <b>not said yet</b>."}
         <button class="btn small" id="at-where" data-tip="header.env">${where ? "Change where it is" : "Say where it is"}</button></p>` : `<p class="small">On the four practice pods: nothing moves, so this shows how the tuner works.</p>`}</div>
       ${blocker ? `<div class="callout warn">${esc(blocker)}</div>` : ""}
       ${floorOnly ? `<div class="callout warn">On blocks the wheels carry no weight: the feedforward it measures here (each free wheel's kS and kV) is used live for this tune only, and Save keeps the PID. Measure the feedforward on the floor to keep it.</div>` : ""}
       ${ownNote}
+      ${fullPlan}
       ${robot ? `<section><h3>Before you start: tick each one</h3>
       <ul class="checklist">${checks.map(([k, t]) => `<li><label class="row"><input type="checkbox" data-at-check="${k}"> <span>${t}</span></label></li>`).join("")}</ul></section>` : ""}
       <!-- Decision 183: folded, so the checks, the choices and Start fit the laptop without a scroll. -->
@@ -79,7 +88,7 @@ const AutoTuneUI = (() => {
         <label class="row" data-tip="autotune.method.avg"><input type="radio" name="at-method" value="${AVG_RUNS}" ${method !== 1 ? "checked" : ""}> <span><b>Average of ${AVG_RUNS} runs</b> of the same gains: ${AVG_RUNS} times as long, steadier when the same gains measure differently run to run.</span></label>
       </div></section>
       <section><h3>First</h3>
-      <div class="checklist small">${o.loop === "drive" ? `<label class="row" data-tip="autotune.fffirst"><input type="checkbox" id="at-fffirst" ${ffFirst ? "checked" : ""}> <span><b>Feedforward first</b>: round 1 measures ${floorOnly ? "each free wheel's kS and kV (live only on blocks; Save keeps the PID)" : "kS, kV and kA"}, then the PID is tuned on top.</span></label>` : ""}
+      <div class="checklist small">${o.loop === "drive" && !o.full ? `<label class="row" data-tip="autotune.fffirst"><input type="checkbox" id="at-fffirst" ${ffFirst ? "checked" : ""}> <span><b>Feedforward first</b>: round 1 measures ${floorOnly ? "each free wheel's kS and kV (live only on blocks; Save keeps the PID)" : "kS, kV and kA"}, then the PID is tuned on top.</span></label>` : ""}
         <label class="row" data-tip="autotune.explore"><input type="checkbox" id="at-explore" ${explore ? "checked" : ""}> <span><b>Explore first</b>: before the advice, try kP and kD at half, the same and double (8 more rounds), and start from the best of them.</span></label></div></section>
       <div class="row at-foot">
         <button class="btn" id="at-cancel" data-tip="autotune.cancel">Cancel</button>
@@ -108,7 +117,7 @@ const AutoTuneUI = (() => {
           App.refuse(opener, App.cancelled().message);
           return;
         }
-        const r = await App.api("/api/autotune/start", { loop: o.loop, target: o.target, surface: o.surface, gains: o.gains, shared: !!o.shared, repeats, explore: exploreFirst, ff_first: ffPick });  // needs-library: #at-start
+        const r = await App.api("/api/autotune/start", { loop: o.loop, target: o.target, surface: o.surface, gains: o.gains, shared: !!o.shared, repeats, explore: exploreFirst, ff_first: ffPick, full: !!o.full });  // needs-library: #at-start
         if (!r.ok) { App.refuse(opener, r.error || "The auto-tuner didn't start."); return; }
         show(r);
         poll();
@@ -171,8 +180,9 @@ const AutoTuneUI = (() => {
     const active = ["running", "paused"].includes(r.state);
     const scores = p => p.rounds.map(x => x.score == null ? "ff" : x.score).join(" → ") || "–";
     const html = `<div class="row spread">
-        <h3 data-tip="autotune.panel">Auto-tune: ${esc(NAME[r.loop] || r.loop)}${r.target === "practice" ? " (practice pods)" : ""}</h3>
+        <h3 data-tip="autotune.panel">${r.full ? "Tune everything" : `Auto-tune: ${esc(NAME[r.loop] || r.loop)}`}${r.target === "practice" ? " (practice pods)" : ""}</h3>
         <span class="chip ${CHIP[r.state] || ""}">${esc(WORD[r.state] || r.state)} · round ${Math.min(r.round + (active ? 1 : 0), r.max_rounds)}${r.check_every ? "" : ` of ${r.max_rounds}`}${r.repeats > 1 ? ` · average of ${r.repeats} runs` : ""}${r.explore ? " · explored first" : ""}</span></div>
+      ${r.full ? `<ol class="small at-stages" data-tip="autotune.stages">${(r.stages || []).map((s, i) => `<li class="${i === r.stage && active ? "now" : ""}"><b>${esc(s.title)}</b> <span class="chip ${s.state === "done" ? "good" : s.state === "running" ? "info" : s.state === "stopped" ? "warn" : ""}">${esc(s.state)}</span>${s.summary ? ` <span class="muted">${esc(s.summary)}</span>` : ""}</li>`).join("")}</ol>` : ""}
       ${progress(r, active)}
       <p class="small ${r.state === "paused" ? "warn-ink" : ""}">${esc(r.message || "")}</p>
       <table class="t small at-pods"><thead><tr><th>Pod</th><th data-tip="autotune.scores">Score each round</th><th data-tip="autotune.now" data-quiet>Now</th></tr></thead><tbody>
@@ -205,6 +215,15 @@ const AutoTuneUI = (() => {
   // The robot now runs each pod's best gains: save those, this loop's own for every pod.
   async function save() {
     if (!last) return;
+    if (last.full) {
+      // Decision 238: every stage's best: steering and drive, each pod's own, the shared ramps and filters,
+      // and the feedforward when the floor stage measured it.
+      const fk = last.ff_floor ? App.modules().map(m => `FF/${m}/`) : [];
+      const keys = [...App.modules().flatMap(m => [`Pod/${m}/Steer/`, `Pod/${m}/Drive/`]), ...fk, "Steer/", "Drive/"];
+      if (!last.ff_floor) App.toast("Saving the PID: the feedforward is kept from the floor stage, which didn't run.", 8000);
+      await App.previewAndSave({ kind: "gains", keys }, "Save every stage's tuned gains");
+      return;
+    }
     const L = last.loop === "steer" ? "Steer" : "Drive";
     // Each pod's own, and the settings they share that the tuner may have changed for all of them.
     // A Whole drive train tune (decision 180) changed the shared gains: those, and each wheel's feedforward.

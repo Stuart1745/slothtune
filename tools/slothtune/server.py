@@ -646,7 +646,8 @@ def api_autotune_start(body):
 
     body = body or {}
     loop = body.get("loop")
-    if loop not in autotune.TESTS:
+    full = bool(body.get("full"))   # decision 238: Tune everything
+    if loop not in autotune.TESTS and not full:
         return {"ok": False, "error": "Pick steering or drive."}
     if S.autotune and S.autotune.state in ("running", "paused"):
         return {"ok": False, "error": "The auto-tuner is already running."}
@@ -666,6 +667,12 @@ def api_autotune_start(body):
             return {"ok": False, "error": "The robot didn't say what its pods are called."}
     # Decision 180: from Whole drive train, the gains every pod shares; from Each pod, each pod's own.
     kind = autotune.SharedTune if body.get("shared") and body.get("target") != "practice" else autotune.AutoTune
+    if full:
+        S.autotune = autotune.FullTune(runner, shared=bool(body.get("shared")) and body.get("target") != "practice",
+                                       repeats=int(body.get("repeats") or 1), explore=bool(body.get("explore", True)))
+        S.autotune.target = "practice" if body.get("target") == "practice" else "robot"
+        S.autotune.start()
+        return {"ok": True, **S.autotune.to_json()}
     S.autotune = kind(runner, loop, max_rounds=int(body.get("rounds") or autotune.POD_MAX_ROUNDS),
                       repeats=int(body.get("repeats") or 1),   # decision 180: repeat and average
                       explore=bool(body.get("explore")),       # decision 182: a coarse spread first

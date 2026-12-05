@@ -143,7 +143,8 @@ const Tune = (() => {
           <!-- Decision 235 (Stuart 12-05, 1536x695: "still having to scroll to start the feed forward test"):
                Run and Auto-tune stay at the foot of the window while the gains above them scroll. -->
           <div class="row run-row"><button class="btn primary" id="run" aria-describedby="needs" data-tip="tune.run" data-test-lock data-key-run aria-keyshortcuts="Control+Enter">Run</button>
-            <button class="btn" id="auto" data-tip="tune.auto" data-test-lock hidden>Auto-tune…</button></div>
+            <button class="btn" id="auto" data-tip="tune.auto" data-test-lock hidden>Auto-tune…</button>
+            <button class="btn" id="tuneall" data-tip="tune.all" data-test-lock>Tune everything…</button></div>
           <!-- Decisions 192, 195, 197: the steering encoders, folded to one line that says how they stand
                (auto-sync, the warning line, the backlash); opened, auto-sync, the lines, the live gaps and
                the backlash with its suggestions. Below Run: set once, Run is pressed every time. The
@@ -1280,6 +1281,9 @@ const Tune = (() => {
   $("#auto", root).onclick = () => AutoTuneUI.open({ loop: loop === "ff" ? "drive" : loop, ffFirst: loop === "ff" ? true : undefined,
     target, surface, shared: stage === "whole" && target !== "practice",
     gains: target === "practice" ? (practiceGains || fromFiles()) : null });
+  // Decision 238: every drive-train auto-tune in order, from this tab whatever is picked.
+  $("#tuneall", root).onclick = () => AutoTuneUI.open({ loop: "drive", full: true, ffFirst: true, target, surface,
+    shared: stage === "whole" && target !== "practice", gains: target === "practice" ? (practiceGains || fromFiles()) : null });
   AutoTuneUI.attach($("#autotune", root));
   $("#try-practice", root).onclick = () => { target = "practice"; edits = {}; sync(); run(); };
   $("#export", root).onclick = async () => {
