@@ -49,13 +49,39 @@ _fetch = {"at": None, "ok": None}
 _lock = threading.Lock()
 
 
+_refreshing = {"on": False}
+
+
 def info(now=None):
     """What the header shows: ``{"sha", "when", "subject", "branch", "stale", "disk", "behind",
-    "fetched_at", "fetch_ok"}``; ``sha`` is None when this isn't a git checkout."""
+    "fetched_at", "fetch_ok"}``; ``sha`` is None when this isn't a git checkout.
+
+    Decision 247 (12-05: /api/state took 0.5-3 s every 30 s, and the deadman's heartbeats queued behind
+    it until the robot let go): never git inside a request once there is an answer. A stale answer is
+    returned at once and ONE background thread refreshes it."""
     now = time.monotonic() if now is None else now
     with _lock:
-        if _cache["info"] is not None and now - _cache["at"] < TTL_S:
-            return _cache["info"]
+        cached = _cache["info"]
+        if cached is not None and now - _cache["at"] < TTL_S:
+            return cached
+        if cached is not None:
+            if not _refreshing["on"]:
+                _refreshing["on"] = True
+                threading.Thread(target=_refresh, name="buildinfo-refresh", daemon=True).start()
+            return cached
+    return _refresh(now)
+
+
+def _refresh(now=None):
+    """Asks git, caches the answer, and returns it (the first time in the caller; then in the background)."""
+    try:
+        return _compute(time.monotonic() if now is None else now)
+    finally:
+        with _lock:
+            _refreshing["on"] = False
+
+
+def _compute(now):
     run = RUNNING or {}
     disk = _commit()
     behind = None

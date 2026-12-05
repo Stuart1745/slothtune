@@ -41,6 +41,23 @@ class TheVersion(unittest.TestCase):
         with mock.patch.object(buildinfo, "_git", side_effect=AssertionError("git again")):
             buildinfo.info(now=110.0)
 
+    def test_247_a_stale_answer_comes_back_at_once_and_git_runs_in_the_background(self):
+        buildinfo.info(now=100.0)
+        import threading
+        caller = threading.current_thread()
+        seen = []
+        real = buildinfo._git
+        def spy(*a, **k):
+            seen.append(threading.current_thread() is caller)
+            return real(*a, **k)
+        with mock.patch.object(buildinfo, "_git", side_effect=spy):
+            got = buildinfo.info(now=100.0 + buildinfo.TTL_S + 1)
+            self.assertIsNotNone(got)
+            for th in threading.enumerate():
+                if th.name == "buildinfo-refresh":
+                    th.join(10)
+        self.assertNotIn(True, seen, "no git in the request's own thread")
+
     def test_the_state_carries_it(self):
         self.assertIn("build", server.api_state(None))
 
