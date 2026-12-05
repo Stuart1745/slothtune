@@ -1570,6 +1570,11 @@ public final class SlothTune {
     double rawCap = speedCap.get();
     double cap = Math.max(0.1, Math.min(config.maxSpeedCapMps,
         Double.isFinite(rawCap) ? rawCap : config.defaultSpeedCapMps));
+    if (env == TestEnvironment.BLOCKS && config.blocksSpeedCapMps > 0) {
+      // Decision 237: on blocks the wheels spin free, so up to the blocks cap and the robot's top speed.
+      double top = io.maxModuleSpeedMps();
+      cap = Math.max(0.1, Math.min(config.blocksSpeedCapMps, Double.isFinite(top) && top > 0 ? top : config.blocksSpeedCapMps));
+    }
     TestArgs args = TestArgs.of(cmdArgKeys.get(), cmdArgValues.get());
     Sampler sampler = Sampler.create(16);
     double rawFwd = spaceForward.get();

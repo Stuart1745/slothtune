@@ -83,6 +83,12 @@ public final class SlothTuneConfig {
 
   public double defaultSpeedCapMps = 1.0;
   public double maxSpeedCapMps = 3.0;
+  /**
+   * Decision 237 (Stuart 12-05: "the normal running speed is around 20 ft/s, so only going up to 3.3 is
+   * kinda slow"): on blocks, where the wheels spin free and the floor's space doesn't matter, tests run up
+   * to this (never past the robot's own top module speed). 0: the same cap as on the floor.
+   */
+  public double blocksSpeedCapMps = 0;
 
   public final SafetySupervisor.Limits limits = new SafetySupervisor.Limits();
 
@@ -427,6 +433,7 @@ public final class SlothTuneConfig {
     Map<String, Object> t = map(m.get("testLimits"));
     c.defaultSpeedCapMps = num(t.get("defaultSpeedCapMps"), c.defaultSpeedCapMps);
     c.maxSpeedCapMps = num(t.get("maxSpeedCapMps"), c.maxSpeedCapMps);
+    c.blocksSpeedCapMps = num(t.get("blocksSpeedCapMps"), c.blocksSpeedCapMps);
     c.limits.minStartVoltsField = num(t.get("minStartVoltsField"), c.limits.minStartVoltsField);
     c.limits.minStartVoltsBlocks = num(t.get("minStartVoltsBlocks"), c.limits.minStartVoltsBlocks);
     c.limits.impactMps2 = num(t.get("impactMps2"), c.limits.impactMps2);

@@ -12,6 +12,7 @@
   "testLimits": {
     "defaultSpeedCapMps": 1.0,
     "maxSpeedCapMps": 3.0,
+    "blocksSpeedCapMps": 4.1,
     "minStartVoltsField": 11.8,
     "minStartVoltsBlocks": 11.0,
     "liftMinMpsPerAmpS": 0.35,
