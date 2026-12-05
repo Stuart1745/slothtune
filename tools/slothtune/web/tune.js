@@ -140,7 +140,9 @@ const Tune = (() => {
             <label class="row small" id="autosend-wrap" data-tip="tune.autosend"><input type="checkbox" id="autosend"> Send as I type</label>
           </div>
           <div id="needs"></div>
-          <div class="row"><button class="btn primary" id="run" aria-describedby="needs" data-tip="tune.run" data-test-lock data-key-run aria-keyshortcuts="Control+Enter">Run</button>
+          <!-- Decision 235 (Stuart 12-05, 1536x695: "still having to scroll to start the feed forward test"):
+               Run and Auto-tune stay at the foot of the window while the gains above them scroll. -->
+          <div class="row run-row"><button class="btn primary" id="run" aria-describedby="needs" data-tip="tune.run" data-test-lock data-key-run aria-keyshortcuts="Control+Enter">Run</button>
             <button class="btn" id="auto" data-tip="tune.auto" data-test-lock hidden>Auto-tune…</button></div>
           <!-- Decisions 192, 195, 197: the steering encoders, folded to one line that says how they stand
                (auto-sync, the warning line, the backlash); opened, auto-sync, the lines, the live gaps and
@@ -1232,7 +1234,10 @@ const Tune = (() => {
     $("#run", root).disabled = why.block;
     // The auto-tuner, for steering and drive speed: each pod's own gains in the Each pod stage, the shared
     // ones in Whole drive train (decision 180).
-    $("#auto", root).hidden = !(loop === "steer" || loop === "drive");
+    // Decision 235: Feedforward has its auto-tune too, the drive one that measures it first (PIDF, decision 228).
+    $("#auto", root).hidden = !(loop === "steer" || loop === "drive" || loop === "ff");
+    const autoWord = loop === "ff" ? "Auto-tune PIDF\u2026" : "Auto-tune\u2026";
+    if ($("#auto", root).textContent !== autoWord) $("#auto", root).textContent = autoWord;
     // Decision 160: one Run. With a result of this very test showing, it reads "Run again" (the
     // result card no longer has its own), in the same place, so the button never moves.
     const again = !!current && current.test === LOOPS[loop].test && !!current.practice === (target === "practice");
@@ -1272,7 +1277,8 @@ const Tune = (() => {
   $$("#surfseg button", root).forEach(b => b.onclick = () => { surface = b.dataset.s; sync(); });
   $("#pattern", root).onchange = e => { pattern = +e.target.value; };
   $("#run", root).onclick = run;
-  $("#auto", root).onclick = () => AutoTuneUI.open({ loop, target, surface, shared: stage === "whole" && target !== "practice",
+  $("#auto", root).onclick = () => AutoTuneUI.open({ loop: loop === "ff" ? "drive" : loop, ffFirst: loop === "ff" ? true : undefined,
+    target, surface, shared: stage === "whole" && target !== "practice",
     gains: target === "practice" ? (practiceGains || fromFiles()) : null });
   AutoTuneUI.attach($("#autotune", root));
   $("#try-practice", root).onclick = () => { target = "practice"; edits = {}; sync(); run(); };

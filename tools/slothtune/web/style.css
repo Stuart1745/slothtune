@@ -1905,3 +1905,9 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
   .abort, .btn.moves, .btn.primary, .btn.danger { border: 2px solid ButtonText; }
   .load-fail, .estop-note { border: 3px solid CanvasText; }
 }
+
+/* Decision 235 (Stuart 12-05, a 1536x695 window: "still having to scroll to start the feed forward
+   test"): Run and Auto-tune stay at the foot of the window while a tall gains list above them scrolls.
+   The panel's own background under them, with a hairline so the gains slide under a clear edge. */
+.tune-left .run-row { position: sticky; bottom: 0; z-index: 3; background: var(--panel);
+  padding-block: 8px; margin-block: -8px; box-shadow: 0 -1px 0 var(--rule); }

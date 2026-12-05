@@ -200,6 +200,14 @@ class PidfInOneTune228(unittest.TestCase):
         self.assertFalse(any(x["advice"] and x["advice"].startswith("Feedforward measured")
                              for p in res["pods"] for x in p["rounds"]))
 
+    def test_235_feedforward_has_its_auto_tune_and_run_stays_in_view(self):
+        js = read("tune.js")
+        self.assertIn('loop === "ff" ? "Auto-tune PIDF\\u2026"', js)
+        self.assertIn('loop: loop === "ff" ? "drive" : loop, ffFirst: loop === "ff" ? true : undefined', js)
+        self.assertIn('class="row run-row"', js)
+        self.assertIn(".tune-left .run-row { position: sticky; bottom: 0;", read("style.css"))
+        self.assertIn("if (o.ffFirst === true) ffFirst = true;", read("autotune.js"))
+
     def test_the_dialog_offers_it_for_drive(self):
         js = read("autotune.js")
         self.assertIn('id="at-fffirst"', js)

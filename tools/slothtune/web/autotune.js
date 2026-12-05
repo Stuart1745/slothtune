@@ -26,6 +26,7 @@ const AutoTuneUI = (() => {
     // Decision 228: PIDF in one tune. On by default for drive; on blocks no feedforward comes out.
     let ffFirst = true;
     try { ffFirst = localStorage.getItem("slothtune.autotune.fffirst") !== "0"; } catch (e) { /* storage blocked */ }
+    if (o.ffFirst === true) ffFirst = true;   // decision 235: opened from Feedforward's Auto-tune PIDF
     const env = App.env(), live = App.live && App.live.live;
     const volts = live && Number.isFinite(live.bus) ? live.bus : null;
     const where = env === "FIELD" ? "on the floor" : env === "BLOCKS" ? "on blocks" : env === "SIM" ? "in the simulator" : null;
