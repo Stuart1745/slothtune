@@ -1265,25 +1265,14 @@ def api_logsummary(query=None):
     return rep
 
 
-_BATTERY_RUNS = {}
-
-
 def _battery_entries():
-    """Every battery measurement: saved runs that knew their battery, then match logs."""
+    """Every battery measurement: saved runs that knew their battery, then match logs. From the runs'
+    summaries (decision 212): each run was read in full a second time here, 0.7 s for 77 runs."""
     out = []
     for r in runs.list_runs(400):
         if r["practice"]:
             continue
-        key = r["file"]
-        if key not in _BATTERY_RUNS:
-            try:
-                doc = runs.load(key)
-            except (OSError, ValueError):
-                continue
-            b = (doc.get("report") or {}).get("battery") or {}
-            _BATTERY_RUNS[key] = (doc.get("saved"), doc.get("battery") or b.get("id"), b.get("fit"),
-                                  f"{doc.get('test')} run")
-        out.append(_BATTERY_RUNS[key])
+        out.append((r.get("saved"), r.get("battery"), r.get("battery_fit"), f"{r.get('test')} run"))
     for e in runs.battery_ledger().values():
         out.append((e.get("when"), e.get("id"), e.get("fit"), e.get("source")))
     return out

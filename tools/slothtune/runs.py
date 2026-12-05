@@ -59,6 +59,49 @@ def load(path_or_name):
 # A run's summary, by file and its modification time: a run's file carries every sample, and the
 # checklists and the Runs tab list hundreds of them on every request.
 _SUMMARIES = {}
+# Decision 212 (Stuart 12-04, A): the summaries are also kept in one small file beside the runs, so a
+# fresh start reads it instead of every run in full (77 runs took 0.7 s, twice over with the battery
+# history, on the first Get connected). A file whose time or size changed is read again. A dot file:
+# runs/*.json never lists it. SUMMARY_V changes whenever a summary gains a field.
+SUMMARY_V = 2
+_INDEX = {"loaded_for": None, "dirty": False}
+
+
+def _index_path():
+    return os.path.join(RUNS, ".summaries.json")
+
+
+def _load_index():
+    if _INDEX["loaded_for"] == RUNS:
+        return
+    _INDEX["loaded_for"] = RUNS
+    try:
+        with open(_index_path(), encoding="utf-8") as fh:
+            d = json.load(fh)
+    except (OSError, ValueError):
+        return
+    if d.get("v") != SUMMARY_V:
+        return
+    for name, (mtime_ns, size, s) in (d.get("runs") or {}).items():
+        _SUMMARIES.setdefault(os.path.join(RUNS, name), ((mtime_ns, size), s))
+
+
+def _save_index():
+    if not _INDEX["dirty"]:
+        return
+    _INDEX["dirty"] = False
+    keep = {os.path.basename(f): [k[0], k[1], s] for f, (k, s) in list(_SUMMARIES.items())
+            if os.path.dirname(f) == RUNS and os.path.exists(f)}
+    tmp = _index_path() + f".{os.getpid()}.tmp"
+    try:
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump({"v": SUMMARY_V, "runs": keep}, fh, separators=(",", ":"))
+        os.replace(tmp, _index_path())
+    except OSError:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
 
 
 def _summary(f):
@@ -68,7 +111,7 @@ def _summary(f):
         return None
     key = (st.st_mtime_ns, st.st_size)
     hit = _SUMMARIES.get(f)
-    if hit and hit[0] == key:
+    if hit and tuple(hit[0]) == key:
         return hit[1]
     try:
         with open(f, encoding="utf-8") as fh:
@@ -82,7 +125,12 @@ def _summary(f):
              "env": d.get("env"), "outcome": d.get("outcome"), "saved": d.get("saved"),
              "practice": d.get("practice", False), "score": rep.get("score"),
              "cost": rep.get("cost"), "summary": rep.get("summary"),
-             "robot": (d.get("robot") or {}).get("name"), "gains": d.get("gains") or {}}
+             "robot": (d.get("robot") or {}).get("name"), "gains": d.get("gains") or {},
+             # The battery it ran on, and what its sag said (the battery history; decision 212), and
+             # what stopped a run that stopped (the session watch).
+             "battery": d.get("battery") or (rep.get("battery") or {}).get("id"),
+             "battery_fit": (rep.get("battery") or {}).get("fit"),
+             "message": (d.get("message") or "")[:300]}
         if str(d.get("test") or "").startswith("system_"):
             # Which mechanism, and how fast or how far it went: the Systems walkthrough reads these.
             m = next((re.match(r"system: (.+) \((\w*)", n) for n in d.get("notes") or [] if str(n).startswith("system: ")), None)
@@ -90,12 +138,16 @@ def _summary(f):
             s.update(system=m.group(1) if m else None, message=d.get("message"),
                      vmax=meta.get("vmax"), min=meta.get("min"), max=meta.get("max"))
     _SUMMARIES[f] = (key, s)
+    _INDEX["dirty"] = True
     return s
 
 
 def list_runs(limit=50):
+    _load_index()
     files = sorted(glob.glob(os.path.join(RUNS, "*.json")), reverse=True)[:limit]
-    return [dict(s) for s in map(_summary, files) if s]
+    out = [dict(s) for s in map(_summary, files) if s]
+    _save_index()
+    return out
 
 
 LEDGER = os.path.join(DATA, "batteries.json")

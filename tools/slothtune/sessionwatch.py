@@ -95,13 +95,7 @@ def gather(port=5806, mark=True, now=None):
     for r in runs.list_runs(limit=40):
         if r["file"] in seen:
             continue
-        msg = ""
-        if r.get("outcome") not in (None, "DONE"):
-            try:
-                with open(os.path.join(runs.RUNS, r["file"]), encoding="utf-8") as fh:
-                    msg = (json.load(fh).get("message") or "")[:300]
-            except (OSError, ValueError):
-                pass
+        msg = r.get("message") or "" if r.get("outcome") not in (None, "DONE") else ""
         new.append({"file": r["file"], "test": r.get("test"), "module": r.get("module"), "env": r.get("env"),
                     "outcome": r.get("outcome"), "score": r.get("score"), "summary": (r.get("summary") or "")[:200],
                     "stopped": msg, "robot": r.get("robot")})
