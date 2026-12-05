@@ -247,6 +247,16 @@ public final class SlothTune {
   private double yawRateDps;
   private final double[] accelWindow = new double[5];
   private int accelSamples;
+  // Decision 226 (Stuart 12-05: feedforward on blocks stopped twice, "it shook at 8.4" then 14.1 ft/s^2,
+  // while the gyro's heading moved 0.006 deg): the gyro's x and y include gravity wherever it isn't
+  // level (a robot tilted on its blocks), and the shake of wheels spinning is a vibration. The blocks
+  // check uses the AVERAGE acceleration vector over about a quarter second (a vibration averages out,
+  // a chassis that is really moving doesn't) LESS the vector measured at rest before the test.
+  private static final int ACCEL_MOVE_SAMPLES = 12;
+  private static final double ACCEL_REST_ALPHA = 0.05;
+  private final double[][] accelVec = new double[ACCEL_MOVE_SAMPLES][2];
+  private double accelRestX = Double.NaN;
+  private double accelRestY = Double.NaN;
   private boolean lastSimEnable;
   private Supplier<Optional<Pose2d>> vision;
   private VisionSource visionSource;
@@ -1373,7 +1383,21 @@ public final class SlothTune {
 
     Optional<double[]> a = io.accelMps2();
     if (a.isPresent()) {
-      accelWindow[accelSamples % accelWindow.length] = Math.hypot(a.get()[0], a.get()[1]);
+      double ax = a.get()[0];
+      double ay = a.get()[1];
+      if (state != State.RUNNING && state != State.WAITING) {
+        // At rest, or driven by the team's code: the slow average is gravity's part (decision 226).
+        if (Double.isNaN(accelRestX)) {
+          accelRestX = ax;
+          accelRestY = ay;
+        } else {
+          accelRestX += ACCEL_REST_ALPHA * (ax - accelRestX);
+          accelRestY += ACCEL_REST_ALPHA * (ay - accelRestY);
+        }
+      }
+      accelVec[accelSamples % ACCEL_MOVE_SAMPLES][0] = ax;
+      accelVec[accelSamples % ACCEL_MOVE_SAMPLES][1] = ay;
+      accelWindow[accelSamples % accelWindow.length] = Math.hypot(ax, ay);
       accelSamples++;
     }
   }
@@ -1424,6 +1448,18 @@ public final class SlothTune {
         sum += accelWindow[k];
       }
       in.horizontalAccelSmoothedMps2 = sum / n;
+      // Decision 226: the blocks check's reading, vibration and gravity taken out.
+      int m = Math.min(accelSamples, ACCEL_MOVE_SAMPLES);
+      double sx = 0;
+      double sy = 0;
+      for (int k = 0; k < m; k++) {
+        sx += accelVec[k][0];
+        sy += accelVec[k][1];
+      }
+      double restX = Double.isNaN(accelRestX) ? 0 : accelRestX;
+      double restY = Double.isNaN(accelRestY) ? 0 : accelRestY;
+      in.chassisAccelMps2 = Math.hypot(sx / m - restX, sy / m - restY);
+      in.restAccelMps2 = Math.hypot(restX, restY);
     }
     in.busVolts = io.busVolts();
     DrivetrainIO.GyroStatus gyro = io.gyroStatus();

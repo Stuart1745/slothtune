@@ -767,7 +767,8 @@ public final class YagslDrivetrainIO implements DrivetrainIO {
     try {
       return new double[] {
           a.closedLoop.getFeedbackSensor() == com.revrobotics.spark.FeedbackSensor.kAbsoluteEncoder ? 1 : 0,
-          a.absoluteEncoder.getZeroOffset(), a.absoluteEncoder.getPositionConversionFactor()};
+          // REVLib keeps the zero offset in rotations, 0 to 1, whatever the scale (12-05: YAGSL sent 90.5).
+          a.absoluteEncoder.getZeroOffset() * 360.0, a.absoluteEncoder.getPositionConversionFactor()};
     } catch (RuntimeException e) {
       return null;
     }
@@ -819,7 +820,13 @@ public final class YagslDrivetrainIO implements DrivetrainIO {
     if (!why.isEmpty()) {
       return ApplyResult.failed(String.join("; ", why) + ". " + backToMotor());
     }
-    drive.useExternalFeedbackSensor();
+    try {
+      drive.useExternalFeedbackSensor();
+    } catch (RuntimeException e) {
+      // 12-05: YAGSL 2026.4.1 sends the offset in degrees and REVLib refuses it (0 to 1 only); thrown
+      // out of startup that crashed the robot code. Back to the motor encoder instead.
+      return ApplyResult.failed("a SPARK refused the switch (" + e.getMessage() + "). " + backToMotor());
+    }
     List<String> saved = new ArrayList<>();
     List<String> off = new ArrayList<>();
     for (SwerveModule module : modules) {

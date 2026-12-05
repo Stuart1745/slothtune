@@ -150,6 +150,14 @@ public final class SafetySupervisor {
      * vibration must not read as the chassis moving.
      */
     public double horizontalAccelSmoothedMps2 = Double.NaN;
+    /**
+     * Decision 226: the average acceleration vector over about 0.25 s less the one measured at rest
+     * before the test: a vibration and a tilted gyro's share of gravity both drop out. The blocks check
+     * uses this; impact detection keeps the raw reading.
+     */
+    public double chassisAccelMps2 = Double.NaN;
+    /** What the gyro read at rest before the test (gravity's share, from tilt), m/s^2. */
+    public double restAccelMps2 = Double.NaN;
     public double busVolts = 12.5;
     public boolean gyroConnected = true;
     public boolean gyroCalibrating = false;
@@ -290,13 +298,15 @@ public final class SafetySupervisor {
       // even on the floor, and four pods swung together twist a frame on a cart hard enough to
       // trip this (Black team, 12-03, all four pods on blocks).
       boolean turning = Math.abs(in.yawRateDps) > limits.blocksYawRateDps;
-      boolean shaking = !Double.isNaN(in.horizontalAccelSmoothedMps2)
-          && in.horizontalAccelSmoothedMps2 > limits.blocksAccelMps2;
+      double moving = Double.isNaN(in.chassisAccelMps2) ? in.horizontalAccelSmoothedMps2 : in.chassisAccelMps2;
+      boolean shaking = !Double.isNaN(moving) && moving > limits.blocksAccelMps2;
       if (sustained(!test.onlySteers() && (turning || shaking), in.nowS, SustainTimer.BLOCKS)) {
         // The reading that tripped it, so a false alarm can be told from a real one.
         String seen = turning
             ? String.format("the gyro saw it turn at %.0f deg/s", Math.abs(in.yawRateDps))
-            : String.format("it shook at %.1f ft/s^2", Units.metersToFeet(in.horizontalAccelSmoothedMps2));
+            : String.format("it accelerated at %.1f ft/s^2%s", Units.metersToFeet(moving),
+                Double.isNaN(in.restAccelMps2) ? ""
+                    : String.format(", %.1f read at rest taken out", Units.metersToFeet(in.restAccelMps2)));
         return Verdict.abort("NOT on blocks: the chassis is moving (" + seen + ")."
             + " Put it on blocks, or set On the floor.");
       }
