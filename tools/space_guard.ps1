@@ -34,7 +34,7 @@ using System.Runtime.InteropServices;
 
 public static class SpaceGuard {
   const int WH_KEYBOARD_LL = 13, WM_KEYDOWN = 0x100, WM_SYSKEYDOWN = 0x104, VK_SPACE = 0x20;
-  const int VK_CONTROL = 0x11, VK_MENU = 0x12;
+  const int VK_CONTROL = 0x11, VK_MENU = 0x12, WM_TIMER = 0x113;
   const uint LLKHF_INJECTED = 0x10, INPUT_KEYBOARD = 1, KEYEVENTF_UNICODE = 0x4, KEYEVENTF_KEYUP = 0x2;
 
   [StructLayout(LayoutKind.Sequential)]
@@ -57,22 +57,44 @@ public static class SpaceGuard {
   [DllImport("user32.dll", SetLastError = true)] static extern uint SendInput(uint n, INPUT[] inputs, int size);
   [DllImport("user32.dll")] static extern int GetMessage(out MSG msg, IntPtr hwnd, uint min, uint max);
   [DllImport("kernel32.dll")] static extern IntPtr GetModuleHandle(string name);
+  [DllImport("user32.dll")] static extern UIntPtr SetTimer(IntPtr hwnd, UIntPtr id, uint ms, IntPtr proc);
 
   static readonly HookProc proc = Hook;   // kept alive: the hook calls it for as long as it is installed
   static IntPtr hook = IntPtr.Zero;
   static string[] apps = new string[0];
-  public static int Caught;
+  public static int Caught, Renewed;
+  // Decision 214b (12-05, 11:18: a space typed into VS Code e-stopped the robot with this running):
+  // Windows silently removes a low-level hook whose callback is ever too slow, and the newest hook is
+  // asked first, so a Driver Station that hooks again (a robot code restart) goes ahead of it. So the
+  // callback stays cheap (each process's answer is remembered, never looked up on every key) and the
+  // hook is installed again every second: always the newest, and back within a second if removed.
+  static readonly System.Collections.Generic.Dictionary<uint, bool> chatPids = new System.Collections.Generic.Dictionary<uint, bool>();
 
   static bool ChatInFront() {
     uint pid;
     GetWindowThreadProcessId(GetForegroundWindow(), out pid);
+    bool chat;
+    if (chatPids.TryGetValue(pid, out chat)) return chat;
+    chat = false;
     try {
       string name = Process.GetProcessById((int)pid).ProcessName;
       foreach (string a in apps) {
-        if (string.Equals(a, name, StringComparison.OrdinalIgnoreCase)) return true;
+        if (string.Equals(a, name, StringComparison.OrdinalIgnoreCase)) chat = true;
       }
     } catch (ArgumentException) { }
-    return false;
+    if (chatPids.Count > 500) chatPids.Clear();
+    chatPids[pid] = chat;
+    return chat;
+  }
+
+  /** Installs the hook again (the new one first, then the old one goes: never a moment without). */
+  static void Renew() {
+    IntPtr fresh = SetWindowsHookEx(WH_KEYBOARD_LL, proc, GetModuleHandle(null), 0);
+    if (fresh == IntPtr.Zero) return;
+    IntPtr old = hook;
+    hook = fresh;
+    if (old != IntPtr.Zero) UnhookWindowsHookEx(old);
+    Renewed++;
   }
 
   static void TypeSpaceCharacter() {
@@ -102,9 +124,18 @@ public static class SpaceGuard {
     apps = appNames;
     hook = SetWindowsHookEx(WH_KEYBOARD_LL, proc, GetModuleHandle(null), 0);
     if (hook == IntPtr.Zero) throw new InvalidOperationException("Windows refused the keyboard hook (error " + Marshal.GetLastWin32Error() + ").");
+    SetTimer(IntPtr.Zero, UIntPtr.Zero, 1000, IntPtr.Zero);
+    DateTime said = DateTime.Now;
     try {
       MSG m;
-      while (GetMessage(out m, IntPtr.Zero, 0, 0) > 0) { }
+      while (GetMessage(out m, IntPtr.Zero, 0, 0) > 0) {
+        if (m.message != WM_TIMER) continue;
+        Renew();
+        if ((DateTime.Now - said).TotalSeconds >= 60) {
+          said = DateTime.Now;
+          Console.WriteLine(DateTime.Now.ToString("h:mm tt") + "  on: " + Caught + " spaces made safe so far; hook renewed every second.");
+        }
+      }
     } finally {
       UnhookWindowsHookEx(hook);
     }
@@ -121,4 +152,6 @@ if ($ds) {
 Write-Host "Space guard on for: $($Apps -join ', '). Spaces typed there are typed as text, not the space-bar key."
 Write-Host "Everywhere else the space bar still e-stops the robot. Enter still disables it everywhere."
 Write-Host "Restart this after the Driver Station restarts. Close this window to stop."
+# Decision 214b: a busy laptop must not make the hook's callback slow (Windows drops a slow hook).
+try { [System.Diagnostics.Process]::GetCurrentProcess().PriorityClass = 'High' } catch { }
 [SpaceGuard]::Run($Apps)
