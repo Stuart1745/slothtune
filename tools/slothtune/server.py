@@ -950,6 +950,18 @@ UXLOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uxlog")
 UXLOG_DAY_CAP = 20 * 1024 * 1024   # a day's file stops growing past this (a stuck page can't fill the disk)
 
 
+def _note(text):
+    """A line in uxlog/server-<date>.log (decision 240), where the session watch reads it."""
+    if os.environ.get("SLOTHTUNE_UXLOG") == "0":
+        return
+    try:
+        os.makedirs(UXLOG, exist_ok=True)
+        with open(os.path.join(UXLOG, "server-" + time.strftime("%Y-%m-%d") + ".log"), "a", encoding="utf-8") as fh:
+            fh.write(time.strftime("%H:%M:%S ") + text + "\n")
+    except OSError:
+        pass
+
+
 def _trace():
     """An exception the tool caught and lived through: printed to its console as before, and (decision
     211) kept in uxlog/server-<date>.log beside the UX log, so a watch during a robot session sees it
@@ -1316,10 +1328,17 @@ def _grades_stale(rows):
 
 def api_battery(_query=None):
     """Which battery is in, the choices, and every battery's measured sag over time."""
+    t0 = time.perf_counter()
     live = S.link.live() if S.link and S.link.is_connected() else {}
+    t1 = time.perf_counter()
     rows, hist = _battery_rows(live)
+    t2 = time.perf_counter()
     current = live.get("battery_id") or ""
     grades, stale = _grades_stale(rows)
+    t3 = time.perf_counter()
+    if t3 - t0 > 1.0:
+        # Decision 240 (12-05: /api/battery took 2-9 s six times, 0.02 s when timed by hand): which part.
+        _note(f"/api/battery took {t3 - t0:.2f} s: robot live {t1 - t0:.2f}, rows {t2 - t1:.2f}, grades {t3 - t2:.2f}")
     return {"ok": True, "connected": bool(live), "id": current,
             # What the robot shows on Elastic comes from slothtune.json: offer to send newer grades.
             "robot_grades": grades, "robot_grades_stale": stale,
