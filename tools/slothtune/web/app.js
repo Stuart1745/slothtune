@@ -454,6 +454,7 @@ function moveWords(test, module, args) {
 // saying when it stopped and whether the robot says its motors are idle, until Dismiss, Esc again or
 // the next test. ``quiet``: Esc putting that away, which still sends ABORT but says nothing new.
 async function abortNow(quiet) {
+  if (App.unlatchDeadman) App.unlatchDeadman();   // decision 239: ABORT lets go of Tap to hold too
   // A test still counting down (decision 160) was never sent: cancelling it is the whole stop, so the
   // bar holds no "Stopped by ABORT". ABORT still goes to the robot (harmless, and Esc always sends it).
   if (starting) {
@@ -687,6 +688,51 @@ $("#hold").addEventListener("click", e => {
 });
 window.addEventListener("blur", releaseDeadman);
 document.addEventListener("visibilitychange", () => { if (document.hidden) releaseDeadman(); });
+
+// Decision 239 (Stuart 12-05: "a toggle that I can press for it, but if you press any other button or
+// click anywhere on the screen it stops"): Tap to hold holds the deadman with nobody's hand on it; the
+// first click or tap anywhere (Tap to hold again included), any key, ABORT, leaving the window or the
+// page hidden lets go at once. Mouse or touch only, never a key (SPACE is the E-STOP).
+let latched = false;
+function latchDeadman(e) {
+  if (App.readonly() || latched) return;
+  if (e.pointerType === "mouse" && e.button !== 0) return;
+  e.preventDefault();
+  latched = true;
+  const send = () => App.api("/api/deadman", { held: true });  // needs-library: #hold-latch
+  send();
+  if (deadmanTimer) clearInterval(deadmanTimer);
+  deadmanTimer = setInterval(send, 100);
+  const b = $("#hold-latch");
+  b.classList.add("held");
+  b.setAttribute("aria-pressed", "true");
+  b.textContent = "Held: tap anywhere to stop";
+  // Armed after this tap is over, so the tap that latched it doesn't also let go.
+  setTimeout(() => {
+    if (!latched) return;
+    document.addEventListener("pointerdown", unlatch, true);
+    document.addEventListener("keydown", unlatch, true);
+  }, 0);
+}
+function unlatch() {
+  if (!latched) return;
+  latched = false;
+  document.removeEventListener("pointerdown", unlatch, true);
+  document.removeEventListener("keydown", unlatch, true);
+  releaseDeadman();
+  const b = $("#hold-latch");
+  b.classList.remove("held");
+  b.setAttribute("aria-pressed", "false");
+  b.textContent = "Tap to hold";
+  // The click that let go still does what it was aimed at: ABORT above all, never swallowed here.
+}
+$("#hold-latch").addEventListener("pointerup", latchDeadman);
+$("#hold-latch").addEventListener("click", e => {
+  if (e.detail === 0) App.toast("Tap to hold works by mouse or touch only. No key holds it: SPACE is the Driver Station's E-STOP.", 6000);
+});
+window.addEventListener("blur", () => unlatch());
+document.addEventListener("visibilitychange", () => { if (document.hidden) unlatch(); });
+App.unlatchDeadman = unlatch;
 
 // ------------------------------------------------------------------ polling
 // A chip's classes: "chip", its own (data-chip), and its state. Rewritten on every repaint, so
@@ -1066,7 +1112,7 @@ App.stepWords = t => {
 // test), the LED tries and saying which battery is in. ABORT, Esc, Stop and Hold to run are never
 // marked. Shown off like a read-only control (aria-disabled, still focusable so the tip says why);
 // a click is refused.
-const TEST_FREE = "#hold, #ovr-go, #ovr-cancel, #led-go, [data-led-back], .batt[data-id]";
+const TEST_FREE = "#hold, #hold-latch, #ovr-go, #ovr-cancel, #led-go, [data-led-back], .batt[data-id]";
 const BUSY_WHY = "A test is running. This waits until it ends; ABORT (or Esc) stops it now.";
 function paintTestLock() {
   const busy = !!App.busy;

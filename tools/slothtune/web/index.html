@@ -79,6 +79,9 @@
   <div id="banner-hold" class="banner-hold" hidden>
     <button id="hold" class="hold" data-tip="banner.hold" data-needs-library
       aria-description="Mouse, touch or the tester's joystick only. No key holds it: on the Driver Station laptop, SPACE is the E-STOP.">Hold to run</button>
+    <!-- Decision 239 (Stuart 12-05): a tap holds it; the next click or tap anywhere, any key, or leaving
+         the window lets go (app.js latchDeadman). -->
+    <button id="hold-latch" class="hold-latch" data-tip="banner.latch" data-needs-library aria-pressed="false">Tap to hold</button>
     <span class="banner-hint">Or hold the tester's joystick right bumper (Driver Station port 1). Let go to stop.</span>
   </div>
   <!-- The same ABORT as the header's (abortNow), beside the hand that holds the deadman. -->

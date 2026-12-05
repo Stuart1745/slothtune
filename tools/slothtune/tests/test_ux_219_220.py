@@ -253,6 +253,25 @@ class TuneEverything238(unittest.TestCase):
         self.assertIn('"tune.all"', read("tips.js"))
 
 
+class TapToHold239(unittest.TestCase):
+    """239 (Stuart 12-05): a deadman toggle that any click, tap or key anywhere lets go."""
+
+    def test_any_click_or_key_lets_go_and_abort_is_never_swallowed(self):
+        js = read("app.js")
+        self.assertIn('document.addEventListener("pointerdown", unlatch, true);', js)
+        self.assertIn('document.addEventListener("keydown", unlatch, true);', js)
+        self.assertNotIn("e.stopPropagation(); }\n}", js.split("function unlatch")[1][:900])
+        self.assertIn("if (App.unlatchDeadman) App.unlatchDeadman();", js.split("async function abortNow")[1][:200])
+        self.assertIn('window.addEventListener("blur", () => unlatch());', js)
+
+    def test_it_works_while_a_test_runs_and_never_by_a_key(self):
+        js = read("app.js")
+        self.assertIn('const TEST_FREE = "#hold, #hold-latch,', js)
+        self.assertIn('$("#hold-latch").addEventListener("pointerup", latchDeadman);', js)
+        self.assertIn('id="hold-latch"', read("index.html"))
+        self.assertIn('"banner.latch"', read("tips.js"))
+
+
 class SetpointATurnAway233(unittest.TestCase):
     """233 (Black team 12-05): a setpoint counted near 360 for a wheel reading near 0 is the same angle."""
 

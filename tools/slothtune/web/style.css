@@ -1919,3 +1919,9 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
    checklist above them scrolls, on a 695 px window too. */
 .at-dlg .at-foot { position: sticky; bottom: 0; z-index: 2; background: var(--panel); padding-block: 8px; margin-block-end: -8px;
   box-shadow: 0 -1px 0 var(--rule); }
+
+/* Decision 239: Tap to hold, beside Hold to run: the same height, plainer until it holds; held, it
+   shows in the warning color so a latched deadman is never missed. */
+.banner .hold-latch { flex: none; min-height: 44px; padding: 8px 14px; border-radius: 8px; font-size: 15px; font-weight: 600;
+  border: 2px solid var(--edge); background: var(--panel); color: var(--ink); cursor: pointer; }
+.banner .hold-latch.held { background: var(--warn-bg); color: var(--warn); border-color: currentColor; }

@@ -290,6 +290,8 @@ const TIPS = {
     "No key holds it: on the Driver Station laptop, SPACE is the E-STOP. Let go, or move to another window, and the test stops. The tester's joystick right bumper does the same job and is better: you can stand where you see the robot.", "deadman"],
   "header.motors": ["Motors: the hottest or least healthy motor (the icon alone while every one is OK). Tap it to open the Motors tab.",
     "The robot estimates each motor's winding heat from its current and cuts power before the motor burns out.", "heat_estimate"],
+  "banner.latch": ["Tap once to hold the deadman without keeping a finger on it; the next click or tap anywhere, any key, or leaving this window lets go.",
+    "Nobody's hand is on it while it's held: watch the robot, and click anywhere the moment anything looks wrong. Hold to run and the joystick bumper work as before.", "deadman"],
   "header.more": ["Chips with nothing to report, tucked away so the header stays one line (on a phone, so Where and the voltage show). Press it to show them all.",
     "Only calm ones tuck: AprilTags, Motors while OK, the battery while good. One with news comes back by itself.", null],
   "header.help": ["Help: the Lessons (the course behind every dotted word), the offline Installers and the UX log switch.",
