@@ -435,6 +435,12 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
              "os_large": 0.0, "os_small": 0.0}
     for i in mods:
         sp, y = ch[f"m{i}.sp"], ch[f"m{i}.steer"]
+        # Decision 233 (Black team 12-05): a setpoint counted a whole turn away from the angle (359.8 to
+        # 369.8 for a wheel reading 0.4 to 9.6) read as a 369 deg step never finished: "frontleft:
+        # steering barely moved" for a pod that turned like the others. Brought into the angle's turn.
+        k = next((round((s - a) / 360.0) for s, a in zip(sp, y) if A.finite(s) and A.finite(a)), 0)
+        if k:
+            sp = [s - 360.0 * k if A.finite(s) else s for s in sp]
         absolute = y
         volts = ch.get(f"m{i}.volts")
         amps = ch.get(f"m{i}.amps")

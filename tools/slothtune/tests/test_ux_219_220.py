@@ -172,6 +172,19 @@ class LoopTimer221(unittest.TestCase):
         self.assertIn("avgMs > LOOP_WARN_MS && now - loopSaidS >= LOOP_SAY_EVERY_S", s)
 
 
+class SetpointATurnAway233(unittest.TestCase):
+    """233 (Black team 12-05): a setpoint counted near 360 for a wheel reading near 0 is the same angle."""
+
+    def test_a_pod_whose_setpoint_is_a_turn_away_still_moved(self):
+        from slothtune import advisor, plant, rehearse
+        ch = plant.steer_step(rehearse.STEER_PATTERN, kP=0.01)
+        ch["m0.sp"] = [s + 360.0 for s in ch["m0.sp"]]
+        rep = advisor.analyze({"test": "steer_step", "channels": ch, "env": "BLOCKS", "outcome": "DONE",
+                               "robot": {"modules": ["frontleft"]}}, {"Steer/kP": 0.01})
+        self.assertNotIn("frontleft: steering barely moved", [f["title"] for f in rep["findings"]])
+        self.assertGreater(rep["modules"]["frontleft"]["moved"], 0.8)
+
+
 class AbsoluteSteeringGuard223(unittest.TestCase):
     """223 (Stuart 12-05): absolute steering only when every SPARK says so; never an offset taken twice."""
 
