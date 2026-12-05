@@ -104,8 +104,12 @@ if (-not $NoGuard) {
         if ($fresh) {
             Line ok "Space guard: on (started after the Driver Station)"
         } else {
+            # Quoted (12-05): a path with a space ("Stuart Rampy") split into two arguments and the
+            # guard never started, while this line said it had. Its output goes to the UX log folder.
+            $glog = Join-Path $tool ("uxlog\space_guard-{0}.log" -f (Get-Date -Format 'yyyy-MM-dd'))
+            New-Item -ItemType Directory -Force (Split-Path $glog) | Out-Null
             Start-Process powershell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
-                (Join-Path $PSScriptRoot 'space_guard.ps1')) -WindowStyle Minimized
+                "`"$(Join-Path $PSScriptRoot 'space_guard.ps1')`"") -WindowStyle Hidden -RedirectStandardOutput $glog -RedirectStandardError "$glog.err"
             Line ok ("Space guard: {0}: spaces typed in VS Code or Claude no longer e-stop the robot" -f
                 $(if ($stale) { 'started again after the Driver Station restarted' } else { 'started' }))
         }

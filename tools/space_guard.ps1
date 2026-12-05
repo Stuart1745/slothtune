@@ -62,13 +62,29 @@ public static class SpaceGuard {
   static readonly HookProc proc = Hook;   // kept alive: the hook calls it for as long as it is installed
   static IntPtr hook = IntPtr.Zero;
   static string[] apps = new string[0];
-  public static int Caught, Renewed;
+  public static int Caught, Renewed, Seen;
+  public static string LastFront = "";
   // Decision 214b (12-05, 11:18: a space typed into VS Code e-stopped the robot with this running):
   // Windows silently removes a low-level hook whose callback is ever too slow, and the newest hook is
   // asked first, so a Driver Station that hooks again (a robot code restart) goes ahead of it. So the
   // callback stays cheap (each process's answer is remembered, never looked up on every key) and the
   // hook is installed again every second: always the newest, and back within a second if removed.
   static readonly System.Collections.Generic.Dictionary<uint, bool> chatPids = new System.Collections.Generic.Dictionary<uint, bool>();
+
+  static readonly System.Collections.Generic.Dictionary<uint, string> pidNames = new System.Collections.Generic.Dictionary<uint, string>();
+
+  // Decision 214c (12-05: 0 spaces made safe in two hours, and two more e-stops): which program the
+  // space went to, so a name that doesn't match is seen, not guessed.
+  static string FrontName() {
+    uint pid;
+    GetWindowThreadProcessId(GetForegroundWindow(), out pid);
+    string name;
+    if (pidNames.TryGetValue(pid, out name)) return name;
+    try { name = Process.GetProcessById((int)pid).ProcessName; } catch (ArgumentException) { name = "?"; }
+    if (pidNames.Count > 500) pidNames.Clear();
+    pidNames[pid] = name;
+    return name;
+  }
 
   static bool ChatInFront() {
     uint pid;
@@ -107,6 +123,10 @@ public static class SpaceGuard {
   static IntPtr Hook(int nCode, IntPtr wParam, IntPtr lParam) {
     if (nCode >= 0) {
       KBDLLHOOKSTRUCT k = (KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(KBDLLHOOKSTRUCT));
+      if (k.vkCode == VK_SPACE && (k.flags & LLKHF_INJECTED) == 0 && ((int)wParam == WM_KEYDOWN || (int)wParam == WM_SYSKEYDOWN)) {
+        Seen++;
+        LastFront = FrontName();
+      }
       if (k.vkCode == VK_SPACE && (k.flags & LLKHF_INJECTED) == 0 && ChatInFront()) {
         int msg = (int)wParam;
         bool chord = (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0 || (GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
@@ -133,7 +153,8 @@ public static class SpaceGuard {
         Renew();
         if ((DateTime.Now - said).TotalSeconds >= 60) {
           said = DateTime.Now;
-          Console.WriteLine(DateTime.Now.ToString("h:mm tt") + "  on: " + Caught + " spaces made safe so far; hook renewed every second.");
+          Console.WriteLine(DateTime.Now.ToString("h:mm tt") + "  on: " + Seen + " spaces seen, " + Caught + " made safe"
+            + (Seen > 0 ? "; the last went to '" + LastFront + "'" : "") + ". Hook renewed every second.");
         }
       }
     } finally {
