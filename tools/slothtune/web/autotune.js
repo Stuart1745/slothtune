@@ -19,10 +19,12 @@ const AutoTuneUI = (() => {
   const batteryNow = () => ((App.live && App.live.live) || {}).battery_id || "";
   function open(o) {
     const robot = o.target !== "practice";
-    let method = 1;
+    let method = AVG_RUNS, search = "smart";
     let explore = false;
     try {
-      method = +(localStorage.getItem("slothtune.autotune.repeats") || 1) === 1 ? 1 : AVG_RUNS;
+      // Decision 254: Average of 3 unless this browser chose One run (the same gains score 8-15 apart).
+      method = +(localStorage.getItem("slothtune.autotune.repeats") || AVG_RUNS) === 1 ? 1 : AVG_RUNS;
+      search = localStorage.getItem("slothtune.autotune.method") || "smart";
       explore = localStorage.getItem("slothtune.autotune.explore") === "1";
     } catch (e) { /* storage blocked */ }
     // Decision 228: PIDF in one tune. On by default for drive; on blocks no feedforward comes out.
@@ -99,6 +101,11 @@ const AutoTuneUI = (() => {
         <li>At the end every pod goes back to the best gains it ran. <b>Nothing is written to a file</b> until you press Save.</li>
         <li>When the advice stops helping (3 rounds without a new best), it doesn't stop: it goes back to the best gains and tries each gain up and down, in smaller steps each time around, until nothing nearby is better.</li>
       </ol></details>
+      <section><h3>How it searches</h3>
+      <div class="checklist small" role="radiogroup" aria-label="How it searches">
+        <label class="row" data-tip="autotune.smart"><input type="radio" name="at-search" value="smart" ${search === "smart" ? "checked" : ""}> <span><b>Smart</b>: a model of each pod, fitted from its first run, suggests the gains; then a search that learns from every round, with the noise of single runs averaged out.</span></label>
+        <label class="row" data-tip="autotune.advice"><input type="radio" name="at-search" value="advice" ${search === "advice" ? "checked" : ""}> <span><b>Advice</b>: the advisor's rules, one step at a time (as before).</span></label>
+      </div></section>
       <section><h3>Each round</h3>
       <div class="checklist small" role="radiogroup" aria-label="How each round is measured">
         <label class="row" data-tip="autotune.method.one"><input type="radio" name="at-method" value="1" ${method === 1 ? "checked" : ""}> <span><b>One run</b>: faster. A noisy run can send it the wrong way.</span></label>
@@ -122,11 +129,13 @@ const AutoTuneUI = (() => {
         const picked = $("input[name=at-method]:checked", root);
         const repeats = picked ? +picked.value : 1;
         const exploreFirst = !!($("#at-explore", root) || {}).checked;
+        const searchPick = ($("input[name=at-search]:checked", root) || {}).value || "smart";
         const ffBox = $("#at-fffirst", root), ffPick = !!(ffBox && ffBox.checked);
         try {
           localStorage.setItem("slothtune.autotune.repeats", String(repeats));
           if (robot) localStorage.setItem(CHECKED_KEY, JSON.stringify({ at: Date.now(), env, battery: batteryNow() }));
           localStorage.setItem("slothtune.autotune.explore", exploreFirst ? "1" : "0");
+          localStorage.setItem("slothtune.autotune.method", searchPick);
           if (ffBox) localStorage.setItem("slothtune.autotune.fffirst", ffPick ? "1" : "0");
         } catch (e) { /* storage blocked */ }
         App.closeModal();
@@ -137,7 +146,7 @@ const AutoTuneUI = (() => {
           App.refuse(opener, App.cancelled().message);
           return;
         }
-        const r = await App.api("/api/autotune/start", { loop: o.loop, target: o.target, surface: o.surface, gains: o.gains, shared: !!o.shared, repeats, explore: o.full ? true : exploreFirst, ff_first: ffPick, full: !!o.full });  // needs-library: #at-start
+        const r = await App.api("/api/autotune/start", { loop: o.loop, target: o.target, surface: o.surface, gains: o.gains, shared: !!o.shared, repeats, explore: o.full ? true : exploreFirst, ff_first: ffPick, full: !!o.full, method: searchPick });  // needs-library: #at-start
         if (!r.ok) { App.refuse(opener, r.error || "The auto-tuner didn't start."); return; }
         show(r);
         poll();

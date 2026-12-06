@@ -669,14 +669,16 @@ def api_autotune_start(body):
     kind = autotune.SharedTune if body.get("shared") and body.get("target") != "practice" else autotune.AutoTune
     if full:
         S.autotune = autotune.FullTune(runner, shared=bool(body.get("shared")) and body.get("target") != "practice",
-                                       repeats=int(body.get("repeats") or 1), explore=bool(body.get("explore", True)))
+                                       repeats=int(body.get("repeats") or 1), explore=bool(body.get("explore", True)),
+                                       method=body.get("method") or "smart")
         S.autotune.target = "practice" if body.get("target") == "practice" else "robot"
         S.autotune.start()
         return {"ok": True, **S.autotune.to_json()}
     S.autotune = kind(runner, loop, max_rounds=int(body.get("rounds") or autotune.POD_MAX_ROUNDS),
                       repeats=int(body.get("repeats") or 1),   # decision 180: repeat and average
                       explore=bool(body.get("explore")),       # decision 182: a coarse spread first
-                      ff_first=bool(body.get("ff_first")))     # decision 228: feedforward first, then PID
+                      ff_first=bool(body.get("ff_first")),     # decision 228: feedforward first, then PID
+                      method=body.get("method") or "smart")    # decision 255: model, then Bayesian
     S.autotune.target = "practice" if body.get("target") == "practice" else "robot"
     S.autotune.start()
     return {"ok": True, **S.autotune.to_json()}

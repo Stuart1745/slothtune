@@ -444,6 +444,53 @@ class BacklashFirst253(unittest.TestCase):
         self.assertIn('doc = self._test("drive_backlash", f"drive backlash run {i + 1} of {self.runs}")', src)
         self.assertEqual(A.BACKLASH_RUNS, 3)
 
+class SmartTuning255(unittest.TestCase):
+    """255 (Stuart 12-05: "is there a better algorithm"): a model's suggestion, then a Bayesian search."""
+
+    G = {"Steer/kP": 0.004, "Steer/kD": 0.01, "Steer/kI": 0.0, "Steer/IZone": 0.0, "Steer/RampS": 0.25}
+
+    def test_smart_gets_further_than_the_advice_from_a_poor_start(self):
+        best = {}
+        for method in ("advice", "smart"):
+            r = A.PracticeRunner(dict(self.G), surface="blocks")
+            t = A.SharedTune(r, "steer", check_every=0, max_rounds=12, method=method)
+            t.start()
+            res = A.wait(t, 900)
+            best[method] = max(x["score"] or 0 for x in res["pods"][0]["rounds"])
+        self.assertGreaterEqual(best["smart"], best["advice"], best)
+        self.assertGreaterEqual(best["smart"], 95, best)
+
+    def test_round_two_is_the_models_suggestion_within_x2(self):
+        r = A.PracticeRunner(dict(self.G), surface="blocks")
+        t = A.SharedTune(r, "steer", check_every=0, max_rounds=3, method="smart")
+        t.start()
+        res = A.wait(t, 600)
+        first = res["pods"][0]["rounds"][0]
+        self.assertTrue(first["advice"].startswith("Model:"), first["advice"])
+        kp2 = res["pods"][0]["rounds"][1]["gains"]["Steer/kP"]
+        self.assertLessEqual(kp2, 2 * self.G["Steer/kP"] + 1e-12)
+
+    def test_the_gp_prefers_the_noise_averaged_best(self):
+        from slothtune import optimize
+        hist = [({"k": 1.0}, 5.0), ({"k": 1.0}, 3.0), ({"k": 1.0}, 4.0), ({"k": 2.0}, 2.9), ({"k": 4.0}, 6.0)]
+        self.assertIn(optimize.best_by_mean(hist, ["k"])["k"], (1.0, 2.0))
+        nxt = optimize.next_gains(hist, ["k"])
+        self.assertTrue(0.5 <= nxt["k"] / optimize.best_by_mean(hist, ["k"])["k"] <= 2.0)
+
+    def test_254_a_clipped_round_does_not_count(self):
+        doc = {"channels": {"vbus": [11.0] * 10, "m0.volts": [10.8] * 5 + [2.0] * 5}}
+        self.assertTrue(A._clipped(doc))
+        doc["channels"]["m0.volts"] = [5.0] * 10
+        self.assertFalse(A._clipped(doc))
+        # Full output on a battery above the 12 V compensation: the loop's own limit, the same on any battery.
+        self.assertFalse(A._clipped({"meta": {"comp_volts": 12.0}, "channels": {"vbus": [12.5] * 10, "m0.volts": [12.0] * 10}}))
+
+    def test_the_page_offers_it_and_averages_three_by_default(self):
+        js = read("autotune.js")
+        self.assertIn('name="at-search" value="smart"', js)
+        self.assertIn('localStorage.getItem("slothtune.autotune.repeats") || AVG_RUNS', js)
+        self.assertIn("method: searchPick", js)
+
 
 if __name__ == "__main__":
     unittest.main()

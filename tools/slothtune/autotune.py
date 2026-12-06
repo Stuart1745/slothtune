@@ -39,7 +39,7 @@ import math
 import threading
 import time
 
-from . import advisor, plant, rehearse, systems
+from . import advisor, optimize, plant, rehearse, systems
 
 MAX_ROUNDS = 8          # a mechanism's tune (SystemTune), and the server's default for it
 # Decision 180 (Stuart 12-03): the drive train's tune goes on until every pod meets its goals, and
@@ -120,6 +120,8 @@ class Pod:
         # advice stops helping).
         self.mode = "advice"
         self.met = 0              # decision 249: rounds in a row that met every goal
+        self.history = []         # decision 255: (searched gains, cost) of every round, for the Bayesian search
+        self.seed = None          # decision 255: the model's suggestion (False: none to be had)
         self.grid = []            # explore: the spread's points still to run
         self.search = None        # search: {"step", "tried", "last"}
 
@@ -223,7 +225,7 @@ class AutoTune(_Loop):
     :class:`PracticeRunner` for practice and the tests)."""
 
     def __init__(self, runner, loop, max_rounds=POD_MAX_ROUNDS, log=None, check_every=CHECK_EVERY, repeats=1,
-                 explore=False, ff_first=False):
+                 explore=False, ff_first=False, method="advice"):
         if loop not in TESTS:
             raise ValueError("The auto-tuner tunes steer or drive.")
         self._init_loop(runner, max_rounds)
@@ -239,6 +241,11 @@ class AutoTune(_Loop):
         # floor measures every pod's feedforward first (round 1), then tunes the PID on top of it; Save
         # writes both. On blocks the wheels carry nothing, so no feedforward comes out: PID only.
         self.ff_first = bool(ff_first) and loop == "drive"
+        # Decision 255 (Stuart 12-05: "is there a better algorithm"): "smart" = the model's suggestion first,
+        # then a Bayesian search on the real cost, noise averaged; "advice" = the advisor's rules (as before).
+        self.method = method if method in ("smart", "advice") else "advice"
+        if self.method == "smart":
+            self.explore = False   # the model and the search replace the coarse spread
         # Decision 236 (Stuart 12-05: "the feedforward test is always running the drive speed test"): on
         # blocks it measures too, each free wheel's kS and kV, applied live so the PID is tuned on a
         # feedforward that matches the wheels as they sit; Save keeps the PID only (blocks numbers are
@@ -251,7 +258,8 @@ class AutoTune(_Loop):
     def to_json(self):
         return {"loop": self.loop, "state": self.state, "message": self.message, "round": self.round, "notes": self.notes,
                 "max_rounds": self.max_rounds, "check_every": self.check_every, "repeats": self.repeats,
-                "explore": self.explore, "ff_first": self.ff_first, "ff_on_blocks": self.ff_on_blocks, **self.progress(),
+                "explore": self.explore, "ff_first": self.ff_first, "ff_on_blocks": self.ff_on_blocks, "method": self.method,
+                **self.progress(),
                 "changes": self.changes(), "problems": self.problems(),
                 "pods": [p.to_json() for p in self.pods],
                 "best_gains": self.best_gains()}
@@ -402,6 +410,13 @@ class AutoTune(_Loop):
         if any(r.get("mixed") for r in reps):
             entry["mixed"] = True
             cost = None
+        # Decision 254 (Stuart 12-05: "battery compensation ... affects the score a bit"): a round whose
+        # command asked for more than the sagging battery could give was clipped; its score is the
+        # battery's, not the gains'. It never counts as a best nor steers the search.
+        if any(_clipped(self._view(p, d, gains)[0]) for d in docs):
+            entry["clipped"] = True
+            entry["advice"] = (entry.get("advice") or "") + " (clipped: the battery couldn't give what it asked; not counted)"
+            cost = None
         improved = cost is not None and (p.best is None or cost < p.best["cost"])
         if improved:
             p.best, p.stalls = entry, 0
@@ -419,6 +434,8 @@ class AutoTune(_Loop):
                 entry["advice"] = f"Every goal met: the same gains again to confirm ({p.met} of {CONFIRM_ROUNDS})"
             return None
         p.met = 0
+        if self.method == "smart":
+            return self._smart_next(p, gains, docs, cost, entry)
         if p.mode == "explore":
             return self._explore_next(p, gains)
         if p.mode == "search":
@@ -459,6 +476,76 @@ class AutoTune(_Loop):
         is in use), by its own names. A gain at 0 is left alone: scaling can't move it."""
         prefix = self.mine(p.name)[0]
         return [prefix + n for n in ("kP", "kD", "kI") if (gains.get(prefix + n) or 0) > 0]
+
+    # ------------------------------------------------------------------ decision 255: model, then Bayesian
+    def _smart_next(self, p, gains, docs, cost, entry):
+        keys = self._search_keys(p, gains)
+        if not keys:
+            return None
+        cur = {k: gains[k] for k in keys}
+        p.history.append((cur, cost))
+        if p.seed is None:
+            p.seed = False
+            try:
+                p.seed = self._model_seed(p, gains, docs[0], keys) or False
+            except Exception as e:  # noqa: BLE001 - no model: the search goes on from the robot alone
+                self.notes.append(f"{p.name}: no model ({str(e)[:80]}); searching on the robot alone.")
+            if p.seed:
+                nxt = optimize.clamp_step(p.seed["gains"], cur)
+                entry["advice"] = ("Model: " + ", ".join(f"{k.rsplit('/', 1)[1]} {v:.3g}" for k, v in nxt.items())
+                                   + f" (model cost {p.seed['model_cost_start']:.2f} -> {p.seed['model_cost_best']:.2f})")
+                return {k: v for k, v in nxt.items() if abs(v - cur[k]) > 1e-12 * max(1.0, abs(cur[k]))} or None
+        nxt = optimize.next_gains(p.history, keys)
+        if not nxt:
+            return None
+        nxt = optimize.clamp_step(nxt, cur)
+        entry["advice"] = "Search: " + ", ".join(f"{k.rsplit('/', 1)[1]} {v:.3g}" for k, v in nxt.items())
+        return {k: v for k, v in nxt.items() if abs(v - cur[k]) > 1e-12 * max(1.0, abs(cur[k]))} or None
+
+    def _model_seed(self, p, gains, doc, keys):
+        """The gains that do best on models fitted to this round's run, scored by the advisor (as real
+        runs are), searched within x4 of now. None when no model can be fitted."""
+        L = LOOP_KEY[self.loop]
+        names = list(self.runner.modules())
+        mods = list(range(len(names))) if p.name == SharedTune.ALL else [names.index(p.name)] if p.name in names else []
+        suf = [k.rsplit("/", 1)[1] for k in keys]
+
+        def as_sim(vals):
+            g = dict(gains)
+            for s, v in zip(suf, vals):
+                g[f"{L}/{s}"] = v
+            return g
+        base_vals = [gains[k] for k in keys]
+        g0 = as_sim(base_vals)
+        ctx = {}
+        for m in mods:
+            c, why = optimize.context(doc, g0, module=m)
+            if not c:
+                raise ValueError(why)
+            ctx[m] = c
+        if not ctx:
+            return None
+        context_kw = self.runner.context(self.loop)
+
+        def cost_of(vals):
+            g = as_sim(vals)
+            sim = optimize.sim_doc(ctx, doc, g)
+            mine, gv = self._view(p, sim, g)
+            rep = advisor.analyze(mine, gv, **context_kw)
+            return rep.get("cost") if rep.get("cost") is not None else 50.0
+
+        x0 = [math.log(max(v, 1e-12)) for v in base_vals]
+        lim = math.log(4.0)
+
+        def f(x):
+            return cost_of([math.exp(min(a + lim, max(a - lim, v))) for v, a in zip(x, x0)])
+
+        start = f(x0)
+        bx, bf = optimize._nelder_mead(f, x0, step=math.log(1.6), evals=optimize.SEED_EVALS)
+        bx = [min(a + lim, max(a - lim, v)) for v, a in zip(bx, x0)]
+        if bf >= start:
+            return None
+        return {"gains": {k: math.exp(v) for k, v in zip(keys, bx)}, "model_cost_start": start, "model_cost_best": bf}
 
     def _plan_explore(self, gains):
         """Before the first round: each pod's coarse spread around where it starts, every searched gain
@@ -606,10 +693,17 @@ class AutoTune(_Loop):
         return out
 
     def _put_back_best(self):
-        """Every pod back on its best round's gains, where it isn't on them already."""
+        """Every pod back on its best round's gains, where it isn't on them already. Decision 255: a smart
+        tune's best is the tried gains the search estimates best, the noise of single runs averaged out."""
         now = self.runner.gains()
         back = {}
         for p in self.pods:
+            if self.method == "smart" and len([c for _, c in p.history if c is not None]) >= 3:
+                keys = list(p.history[-1][0])
+                pick = optimize.best_by_mean(p.history, keys)
+                if pick:
+                    back.update({k: v for k, v in pick.items() if now.get(k) != v})
+                    continue
             if p.best:
                 back.update({k: v for k, v in p.best["gains"].items() if now.get(k) != v})
         if back:
@@ -773,6 +867,26 @@ class FeedforwardTune(_Loop):
             f"{p.name} kV {p.best['gains'].get(f'FF/{p.name}/kV', 0):.3g}" for p in self.pods if p.best)
 
 
+def _clipped(doc, margin=0.95):
+    """Decision 254: a run whose motor command reached what the sagging battery could give: the battery
+    below the SPARK's compensation voltage (12 V) at that moment, and the motor's volts within ``margin``
+    of the battery's, for 3 samples or more. At full output on a battery above the compensation voltage
+    every battery gives the same: that is the loop's own limit, not the battery's."""
+    ch = doc.get("channels") or {}
+    bus = ch.get("vbus") or []
+    comp = (doc.get("meta") or {}).get("comp_volts") or 12.0
+    if not bus:
+        return False
+    for k, vs in ch.items():
+        if not k.endswith(".volts"):
+            continue
+        hits = sum(1 for v, b in zip(vs, bus) if isinstance(v, (int, float)) and isinstance(b, (int, float))
+                   and 1 < b < 0.99 * comp and abs(v) >= margin * b)
+        if hits >= 3:
+            return True
+    return False
+
+
 def _median(xs):
     xs = sorted(xs)
     n = len(xs)
@@ -866,8 +980,9 @@ class FullTune(_Loop):
         {"key": "steer_floor", "where": "floor", "title": "Steering on the floor", "loop": "steer"},
     )
 
-    def __init__(self, runner, shared=False, repeats=1, stage_rounds=12, explore=True, ff_runs=FF_RUNS):
+    def __init__(self, runner, shared=False, repeats=1, stage_rounds=12, explore=True, ff_runs=FF_RUNS, method="smart"):
         self._init_loop(runner, stage_rounds)
+        self.method = method
         self.ff_runs = int(ff_runs)
         self.loop, self.shared, self.repeats = "full", bool(shared), repeats
         self.explore, self.stage_rounds = bool(explore), int(stage_rounds)
@@ -956,7 +1071,7 @@ class FullTune(_Loop):
             else:
                 kind = SharedTune if self.shared else AutoTune
                 sub = kind(self.runner, st["loop"], max_rounds=self.stage_rounds, check_every=0, repeats=self.repeats,
-                           explore=bool(st.get("explore")) and self.explore)
+                           explore=bool(st.get("explore")) and self.explore, method=self.method)
             self.sub = sub
             self.done[i]["state"] = "running"
             sub.state = "running"

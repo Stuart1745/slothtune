@@ -121,7 +121,7 @@ def identify(t, sp, y, volts, loop, motor_kind, gear, current_limit, units_per_m
 
 
 def simulate(model, t_out, sp_out, gains, vbus=12.0, feedforward=None, vel_period_ms=32,
-             vel_depth=8, absolute=False, delay_s=0.0, comp_v=None):
+             vel_depth=8, absolute=False, delay_s=0.0, comp_v=None, volts_out=None):
     """Runs the setpoints through the model under a REV-style controller.
 
     Returns the loop's measurement at each ``t_out`` (seconds), seen ``delay_s`` late the way the
@@ -155,7 +155,7 @@ def simulate(model, t_out, sp_out, gains, vbus=12.0, feedforward=None, vel_perio
     t, next_ctrl, duty = t_out[0], t_out[0], 0.0
     j = 0
     sp_now = sp_out[0]
-    trace_t, trace_y = [], []
+    trace_t, trace_y, trace_v = [], [], []
     pos_hist = []
     while t <= end:
         while j + 1 < len(t_out) and t_out[j + 1] <= t:
@@ -195,6 +195,7 @@ def simulate(model, t_out, sp_out, gains, vbus=12.0, feedforward=None, vel_perio
         pos += w * DT
         trace_t.append(t)
         trace_y.append(pos if loop == "steer" else (meas_v if loop == "drive" else pos))
+        trace_v.append(v)
         t += DT
     # Sample the trace delay_s late at the output times.
     out, k = [], 0
@@ -203,6 +204,8 @@ def simulate(model, t_out, sp_out, gains, vbus=12.0, feedforward=None, vel_perio
         while k + 1 < len(trace_t) and trace_t[k + 1] <= target:
             k += 1
         out.append(trace_y[k] if trace_t[k] <= target or k == 0 else trace_y[k])
+        if volts_out is not None:
+            volts_out.append(trace_v[k])   # decision 255: the volts the motor got, for the advisor
     return out
 
 
@@ -226,9 +229,10 @@ def _summary(t, sp, y, loop):
             "settled": all(s["settled"] for s in steps), "oscillations": max(s["oscillations"] for s in steps)}
 
 
-def predict(result, gains_now, gains_new, module=0, current_limit=None, motor_kind=None,
-            wheel_d_in=3.0):
-    """Model, replay and prediction for one module of a steer_step or drive_step run."""
+def context(result, gains_now, module=0, current_limit=None, motor_kind=None, wheel_d_in=3.0):
+    """Decision 255: the fitted model of one module of a steer_step or drive_step run, and how to replay it:
+    ``{"ok", "loop", "model", "name", "t", "sp", "y", "vbus", "comp", "ff", "period", "depth", "absolute",
+    "delay", "rms", "replay"}`` (``delay`` in seconds), or ``{"ok": False, "reason"}``."""
     loop = {"steer_step": "steer", "drive_step": "drive"}.get(result.get("test"))
     if not loop:
         return {"ok": False, "reason": "predictions are for steering and drive step tests"}
@@ -274,14 +278,6 @@ def predict(result, gains_now, gains_new, module=0, current_limit=None, motor_ki
         return {"ok": False, "reason": "Could not learn a model from this run: " + model["reason"],
                 "model": model}
 
-    ff_new = ff
-    if loop == "drive":
-        ff_new = (gains_new.get(f"FF/{name}/kS", ff[0]), gains_new.get(f"FF/{name}/kV", ff[1]))
-        period_new = int(gains_new.get("Drive/VelPeriodMs") or period)
-        depth_new = int(gains_new.get("Drive/VelDepth") or depth)
-    else:
-        period_new, depth_new = period, depth
-
     # The recording sees the mechanism late (status frames, the speed filter); find how late by
     # lining the replay up with what was recorded.
     best = None
@@ -291,7 +287,29 @@ def predict(result, gains_now, gains_new, module=0, current_limit=None, motor_ki
         err = _rms(rep, y, wrap=loop == "steer")
         if best is None or err < best[0]:
             best = (err, delay_ms, rep)
-    rms, delay_ms, replay = best
+    return {"ok": True, "loop": loop, "model": model, "name": name, "t": t, "sp": sp, "y": y, "vbus": vbus,
+            "comp": comp, "ff": ff, "period": period, "depth": depth, "absolute": absolute,
+            "delay": best[1] / 1000.0, "delay_ms": best[1], "rms": best[0], "replay": best[2]}
+
+
+def predict(result, gains_now, gains_new, module=0, current_limit=None, motor_kind=None,
+            wheel_d_in=3.0):
+    """Model, replay and prediction for one module of a steer_step or drive_step run."""
+    c = context(result, gains_now, module=module, current_limit=current_limit, motor_kind=motor_kind,
+                wheel_d_in=wheel_d_in)
+    if not c["ok"]:
+        return c
+    loop, model, name, t, sp, y = c["loop"], c["model"], c["name"], c["t"], c["sp"], c["y"]
+    vbus, comp, ff, period, depth, absolute = c["vbus"], c["comp"], c["ff"], c["period"], c["depth"], c["absolute"]
+    ff_new = ff
+    if loop == "drive":
+        ff_new = (gains_new.get(f"FF/{name}/kS", ff[0]), gains_new.get(f"FF/{name}/kV", ff[1]))
+        period_new = int(gains_new.get("Drive/VelPeriodMs") or period)
+        depth_new = int(gains_new.get("Drive/VelDepth") or depth)
+    else:
+        period_new, depth_new = period, depth
+
+    rms, delay_ms, replay = c["rms"], c["delay_ms"], c["replay"]
     predicted = simulate(model, t, sp, gains_new, vbus, ff_new, period_new, depth_new, absolute,
                          delay_ms / 1000.0, comp_v=comp)
 
