@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 from slothtune import akit, plant, yagslcfg
-from slothtune.robotrepo import ROBOTS, needs_robots
+from slothtune.robotrepo import PEASHOOTER_WITH_MECHANISMS, ROBOTS, needs_robots
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
@@ -92,7 +92,7 @@ class LayoutTest(unittest.TestCase):
 
     @needs_robots
     def test_mechanism_motors_are_found_in_robot_code(self):
-        pea = yagslcfg.Project(os.path.join(ROBOTS, "Peashooter"))
+        pea = yagslcfg.Project(PEASHOOTER_WITH_MECHANISMS)
         self.assertIn("Spindexter", akit.mechanism_motors(pea))
         self.assertIn("Shooter leader", akit.mechanism_motors(pea))
 

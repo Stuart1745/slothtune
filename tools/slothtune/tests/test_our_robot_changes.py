@@ -41,10 +41,23 @@ class PeashooterTest(unittest.TestCase):
         self.assertIn("public void faceAwayOnRedOnce()", src)
         self.assertIn("drive.faceAwayOnRedOnce();", java("Peashooter", "Robot.java"))
 
-    def test_131_132_every_stick_axis_negated(self):
+    def test_12_05_cut_down_to_drive_only_with_sloth_tunes_settings(self):
+        # The team's c103462: no feeder, intake or shooter; the autos' commands for them are known gone.
         src = java("Peashooter", "Robot.java")
-        for axis in ("getLeftY", "getLeftX", "getRightX"):
+        for gone in ("new Feeder()", "new Intake()", "new Shooter()", "watchMotors"):
+            self.assertNotIn(gone, src)
+        tune = deploy("Peashooter", "swerve", "slothtune.json")
+        self.assertEqual(tune["testLimits"]["blocksSpeedCapMps"], 4.1)
+        self.assertIn("Shoot Hub", tune["pathplanner"]["knownUnregistered"])
+
+    def test_131_132_the_left_stick_negated_and_the_turn_negated_once(self):
+        src = java("Peashooter", "Robot.java")
+        for axis in ("getLeftY", "getLeftX"):
             self.assertIn(f"-controller.{axis}()", src, axis)
+        # 12-05: the team's c103462 negates the turn in Drive; negated here too it would turn backwards.
+        self.assertIn("applyDeadband(controller.getRightX(), 0.1)", src)
+        self.assertNotIn("-controller.getRightX()", src)
+        self.assertIn("-rotation.getAsDouble()*3", java("Peashooter", "Drive.java"))
 
 
 @needs_robots

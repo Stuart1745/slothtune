@@ -13,6 +13,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TOOL_REPO = os.path.dirname(os.path.dirname(HERE))
 # The repo the robots are in: the same one, unless SLOTHTUNE_ROBOT_REPO says otherwise.
 ROBOTS = os.path.abspath(os.environ.get("SLOTHTUNE_ROBOT_REPO") or TOOL_REPO)
+# 12-05: the team cut Peashooter down to drive only (c103462). Its code from before - shooter, intake,
+# feeder - is kept as a fixture: the mechanism tests' real-robot example. Never synced, never deployed.
+PEASHOOTER_WITH_MECHANISMS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tests", "fixtures", "robots", "Peashooter")
 
 HAVE_ROBOTS = all(os.path.isdir(os.path.join(ROBOTS, d)) for d in ("Peashooter", "Black team", "Examples"))
 WHY = ("reads the real robots: Sloth Tune's repo has them beside tools/, or SLOTHTUNE_ROBOT_REPO names a "

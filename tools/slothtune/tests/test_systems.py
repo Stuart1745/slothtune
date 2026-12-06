@@ -6,12 +6,12 @@ import unittest
 
 from slothtune import advisor, systems as SY, yagslcfg
 from slothtune.tests.test_mechanics import ARM, recalc
-from slothtune.robotrepo import ROBOTS, needs_robots, skip_module_without_robots
+from slothtune.robotrepo import PEASHOOTER_WITH_MECHANISMS, ROBOTS, needs_robots, skip_module_without_robots
 skip_module_without_robots()
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
-PEA = yagslcfg.Project(os.path.join(ROBOTS, "Peashooter"))
+PEA = yagslcfg.Project(PEASHOOTER_WITH_MECHANISMS)
 EXA = yagslcfg.Project(os.path.join(ROBOTS, "Examples"))
 
 PIVOT = {"name": "Intake pivot", "kind": "PIVOT", "units": "motor rotations", "motors": ["Intake pivot"],

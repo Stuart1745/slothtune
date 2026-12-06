@@ -6,7 +6,7 @@ import os
 import unittest
 
 from slothtune import designcheck as K, designlinks as D, ppcheck, yagslcfg as Y
-from slothtune.robotrepo import ROBOTS, needs_robots
+from slothtune.robotrepo import PEASHOOTER_WITH_MECHANISMS, ROBOTS, needs_robots
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
@@ -15,7 +15,7 @@ AMB = ("https://ambcalc.com/drivetrain?=&motor=NEO+Vortex&ilim=60&g1a=14&g1b=50&
 
 
 def pea():
-    return Y.Project(os.path.join(ROBOTS, "Peashooter"))
+    return Y.Project(PEASHOOTER_WITH_MECHANISMS)
 
 
 def ids(F):

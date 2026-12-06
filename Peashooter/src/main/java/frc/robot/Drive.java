@@ -148,7 +148,7 @@ public class Drive extends SubsystemBase {
                     flip * translationX.getAsDouble() * max,
                     flip * translationY.getAsDouble() * max
                 ),
-                rotation.getAsDouble()*3,
+                -rotation.getAsDouble()*3,
                 fieldR,
                 false
             );

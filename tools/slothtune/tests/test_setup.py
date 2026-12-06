@@ -9,7 +9,7 @@ from contextlib import redirect_stdout
 from unittest import mock
 
 from slothtune import cli, progress, server, setup as SP, yagslcfg as Y
-from slothtune.robotrepo import ROBOTS, needs_robots
+from slothtune.robotrepo import PEASHOOTER_WITH_MECHANISMS, ROBOTS, needs_robots
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
@@ -350,7 +350,7 @@ class ServerTest(unittest.TestCase):
         self.patch = mock.patch.object(progress, "PATH", os.path.join(self.tmp, "progress.json"))
         self.patch.start()
         self.addCleanup(self.patch.stop)
-        self.proj = mock.patch.object(server.S, "project", Y.Project(os.path.join(ROBOTS, "Peashooter")))
+        self.proj = mock.patch.object(server.S, "project", Y.Project(PEASHOOTER_WITH_MECHANISMS))
         self.proj.start()
         self.addCleanup(self.proj.stop)
 

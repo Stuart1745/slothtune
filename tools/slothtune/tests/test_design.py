@@ -6,7 +6,7 @@ import os
 import unittest
 
 from slothtune import design as D, yagslcfg as Y
-from slothtune.robotrepo import ROBOTS, needs_robots
+from slothtune.robotrepo import PEASHOOTER_WITH_MECHANISMS, ROBOTS, needs_robots
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
@@ -85,7 +85,7 @@ class DesignCheckTest(unittest.TestCase):
 class DesignAgainstCodeTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.p = Y.Project(os.path.join(ROBOTS, "Peashooter"))
+        cls.p = Y.Project(PEASHOOTER_WITH_MECHANISMS)
         cls.draft = D.from_code(cls.p)
 
     def test_a_draft_from_the_code_names_every_motor(self):
@@ -180,7 +180,7 @@ class FillInTheBlanksTest(unittest.TestCase):
 
     @needs_robots
     def test_peashooters_draft_can_be_made_whole_in_the_app(self):
-        draft = D.from_code(Y.Project(os.path.join(ROBOTS, "Peashooter")))
+        draft = D.from_code(Y.Project(PEASHOOTER_WITH_MECHANISMS))
         errs = titles(D.check(draft), "error")
         self.assertEqual(sorted(errs), ["Shooter follower shares shaft 'shooter' but has no gear ratio",
                                         "Shooter leader shares shaft 'shooter' but has no gear ratio"])

@@ -3,7 +3,7 @@
 import unittest
 
 from slothtune import advisor, bringup
-from slothtune.robotrepo import ROBOTS, needs_robots
+from slothtune.robotrepo import PEASHOOTER_WITH_MECHANISMS, ROBOTS, needs_robots
 
 
 def run(motors, env="BLOCKS", outcome="DONE", message="", pdh=None, duty=0.08):
@@ -184,7 +184,7 @@ class ReportTest(unittest.TestCase):
     def test_the_report_is_written_from_the_evidence(self):
         import os
         from slothtune import design as D, setup as SP, yagslcfg as Y
-        p = Y.Project(os.path.join(ROBOTS, "Peashooter"))
+        p = Y.Project(PEASHOOTER_WITH_MECHANISMS)
         d = D.from_code(p)
         c = {"project": p, "robot": p.name, "connected": False, "live_motors": [], "runs": [], "lint": [], "pp": None,
              "inventory": {"rows": [], "findings": []}, "controllers": [], "wiring_saved": False,

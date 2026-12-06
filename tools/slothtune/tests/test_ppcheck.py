@@ -7,11 +7,11 @@ import tempfile
 import unittest
 
 from slothtune import ppcheck as P, yagslcfg as Y
-from slothtune.robotrepo import ROBOTS, needs_robots
+from slothtune.robotrepo import PEASHOOTER_WITH_MECHANISMS, ROBOTS, needs_robots
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
-PEA = os.path.join(ROBOTS, "Peashooter")
+PEA = PEASHOOTER_WITH_MECHANISMS
 BLACK = os.path.join(ROBOTS, "Black team")
 
 

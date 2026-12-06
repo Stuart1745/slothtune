@@ -8,11 +8,11 @@ import unittest
 from unittest import mock
 
 from slothtune import advisor, motorinv as M, plant, yagslcfg as Y
-from slothtune.robotrepo import ROBOTS, needs_robots
+from slothtune.robotrepo import PEASHOOTER_WITH_MECHANISMS, ROBOTS, needs_robots
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
-PEA = os.path.join(ROBOTS, "Peashooter")
+PEA = PEASHOOTER_WITH_MECHANISMS
 BLACK = os.path.join(ROBOTS, "Black team")
 # Vortex drives on SPARK Flexes, named "NEO Vortex" in slothtune.json: what the planted tests start from.
 # (Both robots' drives became NEOs on SPARK MAXes in the team's Daily 651749e.)

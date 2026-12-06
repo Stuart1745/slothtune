@@ -1,7 +1,11 @@
 {
   "team_repo": "NTX2027Offseason",
-  "branch": "origin/Daily",
-  "base": "651749e15d7a77500149a89843dbdc8b0346fccc",
-  "synced": "2026-11-28",
-  "dirs": ["Black team", "Peashooter"]
+  "branch": "origin/1745-drive-reviosions",
+  "base": "c103462eac58ca268e3914fc2aa46b47e34145df",
+  "synced": "2026-12-05",
+  "dirs": [
+    "Black team",
+    "Peashooter"
+  ],
+  "note": "Peashooter from the team's 1745-drive-reviosions (c103462, 'cut down 1745'); Black team unchanged since Daily 651749e. Sync from Daily again once the team merges it."
 }
