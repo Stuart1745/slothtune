@@ -26,7 +26,9 @@ Runs until you close its window (Ctrl+C can't interrupt it while it waits for ke
 #>
 # Decision 214d (12-05: the guard saw 30 spaces go to "Antigravity IDE" and matched none): the editors
 # built on VS Code are named after themselves, not "Code".
-param([string[]]$Apps = @("Code", "Claude", "Antigravity IDE", "Antigravity", "Cursor", "Windsurf"))
+# Decision 251 (12-05: the guard saw a space go to Slack): the chat apps too. Chrome stays out: there the
+# space bar is still the Driver Station's e-stop, as everywhere on a driver station.
+param([string[]]$Apps = @("Code", "Claude", "Antigravity IDE", "Antigravity", "Cursor", "Windsurf", "slack", "Teams", "ms-teams", "Discord"))
 
 $ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @'

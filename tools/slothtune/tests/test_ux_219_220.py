@@ -252,7 +252,8 @@ class TuneEverything238(unittest.TestCase):
         t.start()
         res = A.wait(t, 600)
         self.assertEqual(res["state"], "finished", res["message"])
-        self.assertEqual([s["state"] for s in res["stages"]], ["done"] * 8)
+        # Decision 253: drive backlash first on the floor (skipped on the practice pods: no gear slack).
+        self.assertEqual([s["state"] for s in res["stages"]], ["done"] * 5 + ["skipped"] + ["done"] * 3)
         self.assertTrue(res["ff_floor"], "the floor stage measured the feedforward to keep")
         self.assertIn("6 stage(s) tuned", res["message"], "the check and the move aren't tuned stages")
         # Decision 243: the feedforward first in each place, each wheel's median of its runs.
@@ -267,7 +268,9 @@ class TuneEverything238(unittest.TestCase):
         t = A.FullTune(r, stage_rounds=2, explore=False, ff_runs=2)
         t.start()
         res = A.wait(t, 600)
-        self.assertEqual([s["state"] for s in res["stages"]], ["done", "skipped", "skipped", "skipped", "skipped", "done", "done", "done"])
+        self.assertEqual([s["state"] for s in res["stages"]], ["done"] + ["skipped"] * 5 + ["done"] * 3)
+        titles = [s["title"] for s in res["stages"]]
+        self.assertLess(titles.index("Drive backlash on the floor (3 runs)"), titles.index("Feedforward on the floor (12 runs)"))
 
     def test_the_page_offers_it_and_saves_every_stage(self):
         js = read("autotune.js")
@@ -413,6 +416,33 @@ class TuneEverythingV2_243_246(unittest.TestCase):
         bar = js[js.index('<div class="row tune-picks"'):js.index('<p class="hint" id="blurb">')]
         self.assertIn('id="tuneall"', bar)
         self.assertNotIn('id="tuneall"', js[js.index('class="row run-row"'):js.index('class="row run-row"') + 400])
+
+class AllFourChecked252(unittest.TestCase):
+    """252 (12-05 UX log: ~100 clicks on the four start checks): one box, remembered 30 min in place."""
+
+    def test_one_box_ticks_all_and_a_recent_check_is_remembered(self):
+        js = read("autotune.js")
+        self.assertIn('id="at-all"', js)
+        self.assertIn("all.onchange = () => { boxes.forEach(b => { b.checked = all.checked; }); ready(); };", js)
+        self.assertIn("if (c && mins < 30 && c.env === env && c.battery === batteryNow())", js)
+        self.assertIn('"autotune.all"', read("tips.js"))
+
+    def test_251_the_chat_apps_are_guarded_and_chrome_is_not(self):
+        p = os.path.join(os.path.dirname(WEB), "..", "space_guard.ps1")
+        with open(p, encoding="utf-8") as fh:
+            src = fh.read()
+        line = next(ln for ln in src.splitlines() if ln.startswith("param("))
+        for app in ("slack", "Teams", "Discord", "Antigravity IDE"):
+            self.assertIn(f'"{app}"', line)
+        self.assertNotIn("chrome", line.lower())
+
+class BacklashFirst253(unittest.TestCase):
+    def test_the_backlash_stage_takes_each_gearboxs_median_and_names_problems(self):
+        with open(A.__file__, encoding="utf-8") as fh:
+            src = fh.read()
+        self.assertIn('self.slack[p.name] = _median(per[p.name])', src)
+        self.assertIn('doc = self._test("drive_backlash", f"drive backlash run {i + 1} of {self.runs}")', src)
+        self.assertEqual(A.BACKLASH_RUNS, 3)
 
 
 if __name__ == "__main__":

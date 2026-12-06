@@ -15,6 +15,8 @@ const AutoTuneUI = (() => {
   /** The walkthrough, then Start. ``o``: {loop, target, surface, gains} from the Tune tab. */
   // Decision 180: the second method, repeat and average. The last choice is remembered per browser.
   const AVG_RUNS = 3;
+  const CHECKED_KEY = "slothtune.autotune.checked";
+  const batteryNow = () => ((App.live && App.live.live) || {}).battery_id || "";
   function open(o) {
     const robot = o.target !== "practice";
     let method = 1;
@@ -28,6 +30,14 @@ const AutoTuneUI = (() => {
     try { ffFirst = localStorage.getItem("slothtune.autotune.fffirst") !== "0"; } catch (e) { /* storage blocked */ }
     if (o.ffFirst === true) ffFirst = true;   // decision 235: opened from Feedforward's Auto-tune PIDF
     const env = App.env(), live = App.live && App.live.live;
+    // Decision 252: the checklist ticked at the last start, if it was in the last 30 min, in the same place
+    // and on the same battery: minutes ago, or 0 for "ask again".
+    let recent = 0;
+    try {
+      const c = JSON.parse(localStorage.getItem(CHECKED_KEY) || "null");
+      const mins = c ? (Date.now() - c.at) / 60000 : Infinity;
+      if (c && mins < 30 && c.env === env && c.battery === batteryNow()) recent = Math.max(1, Math.round(mins));
+    } catch (e) { /* storage blocked: ask every time */ }
     const volts = live && Number.isFinite(live.bus) ? live.bus : null;
     const where = env === "FIELD" ? "on the floor" : env === "BLOCKS" ? "on blocks" : env === "SIM" ? "in the simulator" : null;
     // On the robot it needs a connection and a place said: every test refuses without them.
@@ -53,13 +63,16 @@ const AutoTuneUI = (() => {
     ];
     // Decision 204: one stack, even gaps between its parts; each part's heading sits on what it heads.
     // Decision 238: Tune everything names its stages, in the order they run.
-    const fullPlan = o.full ? `<details class="at-how"><summary data-tip="autotune.stages"><b>5 stages</b> <span class="small muted">steering, drive PIDF on blocks, then on the floor (tap to read)</span></summary><ol class="small">
-        <li><b>Steering on blocks</b>: explore first, then the advice.</li>
-        <li><b>Drive PIDF on blocks</b>: each free wheel's feedforward (live only), the PID on it.</li>
+    const fullPlan = o.full ? `<details class="at-how"><summary data-tip="autotune.stages"><b>9 stages</b> <span class="small muted">the configuration, then feedforward, drive and steering on blocks, then on the floor (tap to read)</span></summary><ol class="small">
+        <li><b>Check the configuration</b>: motors, inversions, gearing, offsets; each problem with its fix at the end.</li>
+        <li><b>Feedforward on blocks</b>: 12 runs, each free wheel's median kS and kV (live only).</li>
+        <li><b>Drive PID on blocks</b>: explore first, then the advice, up to 12 rounds.</li>
+        <li><b>Steering on blocks</b>: explore first, then the advice, up to 12 rounds.</li>
         <li><b>Move the robot to the floor</b>: it waits for you to set Where: On the floor, then Continue.</li>
-        <li><b>Drive PIDF on the floor</b>: the feedforward to keep, the PID on it.</li>
-        <li><b>Steering on the floor</b>: carpet loads the steering several times harder than air.</li>
-      </ol><p class="small muted">Each stage starts from the best gains of the one before; started on the floor, the blocks stages are skipped. Up to 12 rounds a stage. One Save at the end writes every stage's best.</p></details>` : "";
+        <li><b>Drive backlash on the floor</b>: 3 runs, each gearbox's slack, so the drive tuning can tell slack from a gain (the robot stays put: the pods push against each other).</li>
+        <li><b>Feedforward on the floor</b>: 12 runs, each wheel's median kS, kV and kA: the ones to keep.</li>
+        <li><b>Drive PID on the floor</b> and <b>steering on the floor</b>: explore first, up to 12 rounds each.</li>
+      </ol><p class="small muted">Each stage starts from the best gains of the one before, and a pod counts as done only after 3 rounds in a row that meet every goal. Started on the floor, the blocks stages are skipped. At the end a popup lists every gain it changed and every problem it found.</p></details>` : "";
     App.modal(`<div class="stack at-dlg"><div><h2>${o.full ? "Tune everything" : `Auto-tune every pod's ${NAME[o.loop]}`}</h2>
       ${robot ? `<p class="small">${where ? `The robot is <b>${esc(where)}</b>.` : "Where the robot is: <b>not said yet</b>."}
         <button class="btn small" id="at-where" data-tip="header.env">${where ? "Change where it is" : "Say where it is"}</button></p>` : `<p class="small">On the four practice pods: nothing moves, so this shows how the tuner works.</p>`}</div>
@@ -69,7 +82,10 @@ const AutoTuneUI = (() => {
       ${fullPlan}
       ${!o.full && o.loop === "drive" ? `<p class="small callout info">This tunes the <b>drive only</b>: the feedforward (12 runs) and then the drive PID. <b>Tune everything</b>, in the bar at the top, does the feedforward, the drive and the steering, on blocks and then on the floor.</p>` : ""}
       ${robot ? `<section><h3>Before you start: tick each one</h3>
-      <ul class="checklist">${checks.map(([k, t]) => `<li><label class="row"><input type="checkbox" data-at-check="${k}"> <span>${t}</span></label></li>`).join("")}</ul></section>` : ""}
+      <!-- Decision 252 (12-05 UX log: ~100 clicks ticking these four before every start): one box ticks all
+           four, and a check made in the last 30 min, with Where and the battery unchanged, is remembered. -->
+      <label class="row at-all"><input type="checkbox" id="at-all" data-tip="autotune.all"> <b>All four checked</b>${recent ? ` <span class="small muted">(checked ${recent} min ago: same place, same battery)</span>` : ""}</label>
+      <ul class="checklist">${checks.map(([k, t]) => `<li><label class="row"><input type="checkbox" data-at-check="${k}" ${recent ? "checked" : ""}> <span>${t}</span></label></li>`).join("")}</ul></section>` : ""}
       <!-- Decision 183: folded, so the checks, the choices and Start fit the laptop without a scroll. -->
       <details class="at-how"><summary data-tip="autotune.how"><b>What happens</b> <span class="small muted">(tap to read)</span></summary>
       <ol class="small">
@@ -88,15 +104,17 @@ const AutoTuneUI = (() => {
         <label class="row" data-tip="autotune.method.one"><input type="radio" name="at-method" value="1" ${method === 1 ? "checked" : ""}> <span><b>One run</b>: faster. A noisy run can send it the wrong way.</span></label>
         <label class="row" data-tip="autotune.method.avg"><input type="radio" name="at-method" value="${AVG_RUNS}" ${method !== 1 ? "checked" : ""}> <span><b>Average of ${AVG_RUNS} runs</b> of the same gains: ${AVG_RUNS} times as long, steadier when the same gains measure differently run to run.</span></label>
       </div></section>
-      <section><h3>First</h3>
+      <section ${o.full ? "hidden" : ""}><h3>First</h3>
       <div class="checklist small">${o.loop === "drive" && !o.full ? `<label class="row" data-tip="autotune.fffirst"><input type="checkbox" id="at-fffirst" ${ffFirst ? "checked" : ""}> <span><b>Feedforward first</b>: round 1 measures ${floorOnly ? "each free wheel's kS and kV (live only on blocks; Save keeps the PID)" : "kS, kV and kA"}, then the PID is tuned on top.</span></label>` : ""}
-        <label class="row" data-tip="autotune.explore"><input type="checkbox" id="at-explore" ${explore ? "checked" : ""}> <span><b>Explore first</b>: before the advice, try kP and kD at half, the same and double (8 more rounds), and start from the best of them.</span></label></div></section>
+        ${o.full ? "" : `<label class="row" data-tip="autotune.explore"><input type="checkbox" id="at-explore" ${explore ? "checked" : ""}> <span><b>Explore first</b>: before the advice, try kP and kD at half, the same and double (8 more rounds), and start from the best of them.</span></label>`}</div></section>
       <div class="row at-foot">
         <button class="btn" id="at-cancel" data-tip="autotune.cancel">Cancel</button>
         <button class="btn ${o.target !== "practice" ? "moves" : "primary"}" id="at-start" data-tip="autotune.start" ${o.target !== "practice" ? "data-needs-library" : ""} ${robot ? "disabled" : ""}>${o.target !== "practice" ? `Start: ${o.loop === "steer" ? "steers" : "spins"} every wheel` : "Start"}</button></div></div>`, root => {
-      const boxes = $$("[data-at-check]", root);
-      const ready = () => { $("#at-start", root).disabled = !!blocker || !boxes.every(b => b.checked); };
+      const boxes = $$("[data-at-check]", root), all = $("#at-all", root);
+      const ready = () => { $("#at-start", root).disabled = !!blocker || !boxes.every(b => b.checked); if (all) all.checked = boxes.every(b => b.checked); };
       boxes.forEach(b => b.onchange = ready);
+      if (all) all.onchange = () => { boxes.forEach(b => { b.checked = all.checked; }); ready(); };
+      ready();
       const w = $("#at-where", root);
       if (w) w.onclick = () => { App.closeModal(); openEnvironment(); };
       $("#at-cancel", root).onclick = () => App.closeModal();
@@ -107,6 +125,7 @@ const AutoTuneUI = (() => {
         const ffBox = $("#at-fffirst", root), ffPick = !!(ffBox && ffBox.checked);
         try {
           localStorage.setItem("slothtune.autotune.repeats", String(repeats));
+          if (robot) localStorage.setItem(CHECKED_KEY, JSON.stringify({ at: Date.now(), env, battery: batteryNow() }));
           localStorage.setItem("slothtune.autotune.explore", exploreFirst ? "1" : "0");
           if (ffBox) localStorage.setItem("slothtune.autotune.fffirst", ffPick ? "1" : "0");
         } catch (e) { /* storage blocked */ }
@@ -118,7 +137,7 @@ const AutoTuneUI = (() => {
           App.refuse(opener, App.cancelled().message);
           return;
         }
-        const r = await App.api("/api/autotune/start", { loop: o.loop, target: o.target, surface: o.surface, gains: o.gains, shared: !!o.shared, repeats, explore: exploreFirst, ff_first: ffPick, full: !!o.full });  // needs-library: #at-start
+        const r = await App.api("/api/autotune/start", { loop: o.loop, target: o.target, surface: o.surface, gains: o.gains, shared: !!o.shared, repeats, explore: o.full ? true : exploreFirst, ff_first: ffPick, full: !!o.full });  // needs-library: #at-start
         if (!r.ok) { App.refuse(opener, r.error || "The auto-tuner didn't start."); return; }
         show(r);
         poll();

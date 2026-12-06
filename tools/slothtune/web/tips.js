@@ -885,6 +885,8 @@ const TIPS = {
   "autotune.start": ["Starts the first round: it waits for the deadman, like any test.", "Every box above must be ticked first.", null],
   "autotune.cancel": ["Closes this without starting.", "Nothing has changed.", null],
   "autotune.panel": ["What the auto-tuner is doing now, and what each pod has done.", "It updates twice a second while it runs.", null],
+  "autotune.all": ["Ticks all four checks at once: tick it only when every one is true.",
+    "A check made in the last 30 minutes, with the robot in the same place and on the same battery, is remembered; a change of either asks again.", null],
   "autotune.fix": ["Shows the change to the robot's configuration file that fixes this, then writes it when you say so.",
     "The robot reads its configuration at startup: deploy the robot code for the fix to take effect.", null],
   "autotune.undo": ["Sends the gains the robot had before this tune back to it, live. Nothing is written to a file.",

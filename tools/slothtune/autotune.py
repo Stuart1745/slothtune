@@ -779,6 +779,62 @@ def _median(xs):
     return xs[n // 2] if n % 2 else 0.5 * (xs[n // 2 - 1] + xs[n // 2])
 
 
+BACKLASH_RUNS = 3
+
+
+class BacklashMeasure(_Loop):
+    """Decision 253 (Stuart 12-05: "should we measure the drive backlash first or early in that process?"):
+    each drive gearbox's slack, drive_backlash ``runs`` times on the floor (the loaded wheel holds the
+    motor; on blocks it can't be measured), each module's median. First on the floor: the drive advice
+    reads the latest floor backlash run (advisor.robot_context) to tell a step that crosses the slack, or
+    a wheel rattling across it, from a gain. A push that didn't turn a motor, or rolled a wheel, is a
+    problem named with what to change."""
+
+    def __init__(self, runner, runs=BACKLASH_RUNS):
+        self._init_loop(runner, runs)
+        self.loop, self.runs = "backlash", int(runs)
+        self.pods = [Pod(m) for m in runner.modules()]
+        self.notes, self.found, self.slack = [], [], {}
+
+    def to_json(self):
+        return {"loop": "backlash", "state": self.state, "message": self.message, "round": self.round,
+                "max_rounds": self.runs, "check_every": 0, "repeats": 1, "explore": False, "phase": "backlash",
+                "notes": self.notes, "pods": [p.to_json() for p in self.pods], "best_gains": {},
+                "changes": [], "problems": list(self.found)}
+
+    def problems(self):
+        return list(self.found)
+
+    def run(self):
+        per = {p.name: [] for p in self.pods}
+        seen = set()
+        for i in range(self.runs):
+            doc = self._test("drive_backlash", f"drive backlash run {i + 1} of {self.runs}")
+            if doc is None:
+                break
+            rep = advisor.drive_backlash_report(doc)
+            for name, m in (rep.get("modules") or {}).items():
+                if name in per and m.get("wheel_deg") is not None:
+                    per[name].append(float(m["wheel_deg"]))
+            for f in rep.get("findings") or []:
+                if f.get("level") == "warn" and f.get("title") not in seen:
+                    seen.add(f["title"])
+                    self.found.append({"title": f["title"], "why": f.get("why", ""), "fix": None, "source": "backlash"})
+            for p in self.pods:
+                p.rounds.append({"round": i + 1, "gains": {}, "score": None, "cost": None, "run": doc.get("_run"),
+                                 "advice": (f"slack {per[p.name][-1]:.2f} deg at the wheel" if per[p.name] else "not measured")})
+            self.round = i + 1
+        for p in self.pods:
+            if per[p.name]:
+                self.slack[p.name] = _median(per[p.name])
+                p.status, p.best = "done", {"round": self.round, "gains": {}, "score": None}
+            else:
+                p.status, p.reason = "stopped", "no backlash measured"
+        self.state = "stopped" if self._stop else "finished"
+        self.message = self.message if self._stop else "Drive backlash at the wheel: " + ", ".join(
+            f"{n} {v:.2f} deg" for n, v in self.slack.items())
+
+
 class FullTune(_Loop):
     """Decision 238 (Stuart 12-05: "a combined tuning with an auto tune, where it does each set in the
     correct order to get it tuned the best"): the drive train's auto-tunes, one after another, each
@@ -804,6 +860,7 @@ class FullTune(_Loop):
         {"key": "drive_blocks", "where": "blocks", "title": "Drive PID on blocks", "loop": "drive", "explore": True},
         {"key": "steer_blocks", "where": "blocks", "title": "Steering on blocks", "loop": "steer", "explore": True},
         {"key": "move", "where": "floor", "title": "Move the robot to the floor", "move": True},
+        {"key": "backlash_floor", "where": "floor", "title": "Drive backlash on the floor (3 runs)", "backlash": True},
         {"key": "ff_floor", "where": "floor", "title": "Feedforward on the floor (12 runs)", "ff": True},
         {"key": "drive_floor", "where": "floor", "title": "Drive PID on the floor", "loop": "drive", "explore": True},
         {"key": "steer_floor", "where": "floor", "title": "Steering on the floor", "loop": "steer"},
@@ -889,7 +946,12 @@ class FullTune(_Loop):
             if (st["where"] == "floor") != self._on_floor():
                 self.done[i].update(state="skipped", summary="the robot is " + ("on the floor" if self._on_floor() else "on blocks"))
                 continue
-            if st.get("ff"):
+            if st.get("backlash") and isinstance(self.runner, PracticeRunner):
+                self.done[i].update(state="skipped", summary="the practice pods have no gearbox slack")
+                continue
+            if st.get("backlash"):
+                sub = BacklashMeasure(self.runner)
+            elif st.get("ff"):
                 sub = FeedforwardTune(self.runner, runs=self.ff_runs)
             else:
                 kind = SharedTune if self.shared else AutoTune
@@ -904,7 +966,9 @@ class FullTune(_Loop):
             self.found.extend(sub.problems())
             best = [p["best"]["score"] for p in res["pods"] if p.get("best") and p["best"].get("score") is not None]
             met = sum(p["status"] == "done" for p in res["pods"])
-            if st.get("ff"):
+            if st.get("backlash"):
+                summary = sub.message if sub.slack else "no backlash measured"
+            elif st.get("ff"):
                 kvs = [v for p in res["pods"] if p.get("best") for k, v in p["best"]["gains"].items() if k.endswith("/kV")]
                 summary = (f"kV {min(kvs):.3g}-{max(kvs):.3g}, each wheel's median of {sub.round} run(s)" if kvs
                            else "no feedforward fit")
