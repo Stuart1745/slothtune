@@ -895,6 +895,19 @@ public final class SlothTune {
     return liveStrings.computeIfAbsent(topic, k -> nt.getStringArrayTopic(k).publish());
   }
 
+  private static final int MOTORS_EVERY = 5;
+  private long motorsLoop;
+
+  /** Decision 256: every loop: the CAN bus's status, and a running count of the loops that saw an error. */
+  private void countCanErrors() {
+    lastCan = signals.canStatus();
+    // The error counters recover within milliseconds, so a laptop polling a few times a second
+    // misses most glitches; a running count of loops that saw any does not.
+    if (lastCan.length >= 5 && (lastCan[3] > 0 || lastCan[4] > 0)) {
+      canErrorLoops++;
+    }
+  }
+
   private void publishMotors() {
     List<MotorGuard.Motor> list = guard.motors();
     int n = list.size();
@@ -963,13 +976,8 @@ public final class SlothTune {
     liveArray(SlothTuneTopics.MOTORS_BROWNOUTS).set(brownouts);
     liveArray(SlothTuneTopics.MOTORS_BUS_VOLTS).set(busVolts);
     liveArray(SlothTuneTopics.MOTORS_CAN_IDS).set(canIds);
-    lastCan = signals.canStatus();
+    countCanErrors();
     if (lastCan.length >= 5) {
-      // The error counters recover within milliseconds, so a laptop polling a few times a second
-      // misses most glitches; a running count of loops that saw any does not.
-      if (lastCan[3] > 0 || lastCan[4] > 0) {
-        canErrorLoops++;
-      }
       double[] withCount = java.util.Arrays.copyOf(lastCan, 6);
       withCount[5] = canErrorLoops;
       liveArray(SlothTuneTopics.WIRING_CAN).set(withCount);
@@ -1317,7 +1325,14 @@ public final class SlothTune {
       lap(4);
       publishLive(now);
       lap(5);
-      publishMotors();
+      // Decision 256 (12-05: Sloth Tune's own loop took 10.6 ms of every 20, "motor data" the most): every
+      // motor's settings, firmware and status at 10 Hz (the laptop reads them at 10 Hz); the CAN error
+      // count, which catches glitches that last milliseconds, still every loop.
+      if (motorsLoop++ % MOTORS_EVERY == 0) {
+        publishMotors();
+      } else {
+        countCanErrors();
+      }
       lap(6);
       handleMotorOverride(now);
       handleClearSticky();
