@@ -1294,12 +1294,15 @@ def _battery_entries():
     """Every battery measurement: saved runs that knew their battery, then match logs. From the runs'
     summaries (decision 212): each run was read in full a second time here, 0.7 s for 77 runs."""
     out = []
+    # Decision 258: a battery renamed to its year and number ("5" -> "2025-5") keeps its history.
+    ren = ((S.project.data.get("slothtune.json") or {}).get("batteryRenames") or {}) if S.project else {}
+    name = lambda bid: ren.get(str(bid), bid) if bid is not None else bid  # noqa: E731
     for r in runs.list_runs(400):
         if r["practice"]:
             continue
-        out.append((r.get("saved"), r.get("battery"), r.get("battery_fit"), f"{r.get('test')} run"))
+        out.append((r.get("saved"), name(r.get("battery")), r.get("battery_fit"), f"{r.get('test')} run"))
     for e in runs.battery_ledger().values():
-        out.append((e.get("when"), e.get("id"), e.get("fit"), e.get("source")))
+        out.append((e.get("when"), name(e.get("id")), e.get("fit"), e.get("source")))
     return out
 
 

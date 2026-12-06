@@ -1260,6 +1260,12 @@ const Tune = (() => {
   }
 
   $$("#loopseg button", root).forEach(b => b.onclick = () => setLoop(b.dataset.loop));
+  // Decision 259 (12-05 UX log: clicks on a group's name, "What" or "Which pod", did nothing): the name
+  // takes you to that group's chosen option, ready for the arrow keys.
+  $$(".tune-group > .tg-l", root).forEach(l => l.onclick = () => {
+    const g = l.parentElement, b = $("button[aria-checked='true']", g) || $("button", g);
+    if (b) b.focus();
+  });
   $$("#stageseg button", root).forEach(b => b.onclick = () => setStage(b.dataset.stage));
   $$("#podseg button", root).forEach(b => b.onclick = () => setPod(b.dataset.pod));
   // [ and ] step to the pod before or after, on this screen, outside a text field and a dialog. Never

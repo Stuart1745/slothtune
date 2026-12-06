@@ -253,7 +253,7 @@ class TuneEverything238(unittest.TestCase):
         res = A.wait(t, 600)
         self.assertEqual(res["state"], "finished", res["message"])
         # Decision 253: drive backlash first on the floor (skipped on the practice pods: no gear slack).
-        self.assertEqual([s["state"] for s in res["stages"]], ["done"] * 5 + ["skipped"] + ["done"] * 3)
+        self.assertEqual([s["state"] for s in res["stages"]], ["done"] * 5 + ["skipped"] + ["done"] * 3 + ["skipped"] * 4)
         self.assertTrue(res["ff_floor"], "the floor stage measured the feedforward to keep")
         self.assertIn("6 stage(s) tuned", res["message"], "the check and the move aren't tuned stages")
         # Decision 243: the feedforward first in each place, each wheel's median of its runs.
@@ -268,7 +268,7 @@ class TuneEverything238(unittest.TestCase):
         t = A.FullTune(r, stage_rounds=2, explore=False, ff_runs=2)
         t.start()
         res = A.wait(t, 600)
-        self.assertEqual([s["state"] for s in res["stages"]], ["done"] + ["skipped"] * 5 + ["done"] * 3)
+        self.assertEqual([s["state"] for s in res["stages"]], ["done"] + ["skipped"] * 5 + ["done"] * 3 + ["skipped"] * 4)
         titles = [s["title"] for s in res["stages"]]
         self.assertLess(titles.index("Drive backlash on the floor (3 runs)"), titles.index("Feedforward on the floor (12 runs)"))
 
@@ -490,6 +490,32 @@ class SmartTuning255(unittest.TestCase):
         self.assertIn('name="at-search" value="smart"', js)
         self.assertIn('localStorage.getItem("slothtune.autotune.repeats") || AVG_RUNS', js)
         self.assertIn("method: searchPick", js)
+
+class MeasureStages257(unittest.TestCase):
+    """257 (Stuart 12-05): slip current, spin and straight line as stages that run several times."""
+
+    def test_tune_everything_ends_on_the_floor_with_spin_straight_and_slip(self):
+        titles = [s["title"] for s in A.FullTune.STAGES]
+        self.assertEqual(titles[-4:], ["Spin in place (2 runs)", "Straight line (3 runs)", "Front bumper flat against a wall",
+                                       "Slip current against the wall (3 runs)"])
+
+    def test_slip_offers_the_median_limit_as_a_file_change(self):
+        class R:
+            def modules(self): return ["frontleft"]
+            def gains(self): return {}
+            def context(self, loop): return {}
+            def current_limit_fix(self, a): return {"kind": "edit", "file": "modules/physicalproperties.json", "path": ["currentLimit", "drive"], "value": a}
+            n = 0
+            def run(self, test):
+                R.n += 1
+                return {"test": "slip", "_run": None}, "DONE", ""
+        vals = iter([48, 52, 50])
+        from unittest import mock as M
+        with M.patch.object(A.advisor, "analyze", lambda doc, g, **k: {"recommended_a": next(vals), "findings": [], "summary": "ok"}):
+            s = A.MeasureStage(R(), "slip", runs=3)
+            s.run()
+        self.assertEqual(s.found[0]["fix"]["value"], 50)
+        self.assertIn("50 A", s.found[0]["title"])
 
 
 if __name__ == "__main__":

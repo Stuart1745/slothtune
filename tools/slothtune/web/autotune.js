@@ -65,7 +65,7 @@ const AutoTuneUI = (() => {
     ];
     // Decision 204: one stack, even gaps between its parts; each part's heading sits on what it heads.
     // Decision 238: Tune everything names its stages, in the order they run.
-    const fullPlan = o.full ? `<details class="at-how"><summary data-tip="autotune.stages"><b>9 stages</b> <span class="small muted">the configuration, then feedforward, drive and steering on blocks, then on the floor (tap to read)</span></summary><ol class="small">
+    const fullPlan = o.full ? `<details class="at-how"><summary data-tip="autotune.stages"><b>13 stages</b> <span class="small muted">the configuration, then feedforward, drive and steering on blocks, then on the floor (tap to read)</span></summary><ol class="small">
         <li><b>Check the configuration</b>: motors, inversions, gearing, offsets; each problem with its fix at the end.</li>
         <li><b>Feedforward on blocks</b>: 12 runs, each free wheel's median kS and kV (live only).</li>
         <li><b>Drive PID on blocks</b>: explore first, then the advice, up to 12 rounds.</li>
@@ -74,6 +74,8 @@ const AutoTuneUI = (() => {
         <li><b>Drive backlash on the floor</b>: 3 runs, each gearbox's slack, so the drive tuning can tell slack from a gain (the robot stays put: the pods push against each other).</li>
         <li><b>Feedforward on the floor</b>: 12 runs, each wheel's median kS, kV and kA: the ones to keep.</li>
         <li><b>Drive PID on the floor</b> and <b>steering on the floor</b>: explore first, up to 12 rounds each.</li>
+        <li><b>Spin in place</b> (2 runs) and <b>straight line</b> (3 runs, back to the start mark between): an inverted gyro, wrong module positions, drift.</li>
+        <li><b>Slip current</b>: front bumper flat against a wall (it waits for you), 3 runs; the median drive current limit, offered as a file change.</li>
       </ol><p class="small muted">Each stage starts from the best gains of the one before, and a pod counts as done only after 3 rounds in a row that meet every goal. Started on the floor, the blocks stages are skipped. At the end a popup lists every gain it changed and every problem it found.</p></details>` : "";
     App.modal(`<div class="stack at-dlg"><div><h2>${o.full ? "Tune everything" : `Auto-tune every pod's ${NAME[o.loop]}`}</h2>
       ${robot ? `<p class="small">${where ? `The robot is <b>${esc(where)}</b>.` : "Where the robot is: <b>not said yet</b>."}

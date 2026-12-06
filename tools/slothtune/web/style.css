@@ -1162,7 +1162,7 @@ table.t td > select { padding-block: 1px; }
    hairline between them, not eleven choices in one row. */
 .tune-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .tune-group + .tune-group { padding-left: 16px; border-left: 1px solid var(--rule); }
-.tg-l { font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.tg-l { font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; cursor: pointer; }
 /* The six tests in one row across the top (the picker is a wrapping grid elsewhere). */
 /* Decision 207: the tests are one joined switch at every width, like every other choice on the bar
    (they were separate buttons on a laptop beside the joined What, Which pod and Run on). */
@@ -1561,8 +1561,10 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .lights-dev.on { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
 .lights-box { overflow: auto; }
 /* The auto-tuner: its checklist before it starts, and its panel on the Tune tab. */
-.checklist { list-style: none; padding: 0; margin: 4px 0 8px; display: grid; gap: 6px; }
-.checklist label { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 8px; }
+/* Decision 259 (12-05 UX log: clicks landing between the checks did nothing): no gap between the rows,
+   the same spacing as padding inside each, so every pixel of the list ticks a box. */
+.checklist { list-style: none; padding: 0; margin: 4px 0 8px; display: grid; gap: 0; }
+.checklist label { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 8px; padding-block: 3px; cursor: pointer; }
 .checklist label > span { flex: 1 1 auto; min-width: 0; }
 .checklist input { margin-top: 2px; flex: none; }
 /* Decision 204: the auto-tune dialog's parts, evenly apart (the .stack gap); a heading sits on its list. */

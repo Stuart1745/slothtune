@@ -949,6 +949,73 @@ class BacklashMeasure(_Loop):
             f"{n} {v:.2f} deg" for n, v in self.slack.items())
 
 
+class MeasureStage(_Loop):
+    """Decision 257 (Stuart 12-05: slip current, spin and straight line "auto tune as well"): a test that
+    measures rather than tunes, run ``runs`` times; the advisor reads each run, the median is what is
+    acted on, and every warning or error it finds is a problem for the popup. ``reposition`` pauses
+    before each run after the first (straight line: back to the start mark). Slip: the median drive
+    current limit it recommends is offered as the file change that sets it."""
+
+    def __init__(self, runner, test, runs=3, reposition=""):
+        self._init_loop(runner, runs)
+        self.loop, self.test, self.runs, self.reposition = test, test, int(runs), reposition
+        self.pods = [Pod(SharedTune.ALL)]
+        self.notes, self.found, self.values = [], [], []
+
+    def to_json(self):
+        return {"loop": self.test, "state": self.state, "message": self.message, "round": self.round,
+                "max_rounds": self.runs, "check_every": 0, "repeats": 1, "explore": False, "phase": "measure",
+                "notes": self.notes, "pods": [p.to_json() for p in self.pods], "best_gains": {},
+                "changes": [], "problems": list(self.found)}
+
+    def problems(self):
+        return list(self.found)
+
+    def _value(self, rep):
+        if self.test == "slip":
+            return rep.get("recommended_a")
+        if self.test == "straight":
+            m = rep.get("metrics") or rep
+            return m.get("heading_change_deg")
+        return rep.get("score")
+
+    def run(self):
+        seen = set()
+        p = self.pods[0]
+        for i in range(self.runs):
+            if i and self.reposition:
+                self.state, self.message = "paused", self.reposition + " Then press Continue."
+                self._go.clear()
+                self._go.wait()
+                if self._stop:
+                    break
+                self.state = "running"
+            doc = self._test(self.test, f"{self.test} run {i + 1} of {self.runs}")
+            if doc is None:
+                break
+            rep = advisor.analyze(doc, self.runner.gains(), **self.runner.context("drive"))
+            v = self._value(rep)
+            if isinstance(v, (int, float)):
+                self.values.append(float(v))
+            for f in rep.get("findings") or []:
+                if f.get("level") in ("warn", "error") and f.get("title") not in seen:
+                    seen.add(f["title"])
+                    self.found.append({"title": f["title"], "why": f.get("why", ""), "fix": None, "source": self.test})
+            p.rounds.append({"round": i + 1, "gains": {}, "score": rep.get("score"), "cost": rep.get("cost"),
+                             "run": doc.get("_run"), "advice": (rep.get("summary") or "")[:160]})
+            self.round = i + 1
+        med = _median(self.values) if self.values else None
+        if self.test == "slip" and med:
+            fix = self.runner.current_limit_fix(int(round(med)))
+            self.found.insert(0, {"title": f"Set the drive current limit to {int(round(med))} A (the median of {len(self.values)} slip runs)",
+                                  "why": "Just below where the wheels start to slip on this carpet.", "fix": fix, "source": "slip"})
+        p.status = "done" if self.values or self.round else "stopped"
+        self.state = "stopped" if self._stop else "finished"
+        if not self._stop:
+            self.message = (f"{self.test}: " + (f"median {med:.3g} over {len(self.values)} run(s)" if med is not None
+                                                 else f"{self.round} run(s)") + f"; {len(self.found)} to look at")
+
+
 class FullTune(_Loop):
     """Decision 238 (Stuart 12-05: "a combined tuning with an auto tune, where it does each set in the
     correct order to get it tuned the best"): the drive train's auto-tunes, one after another, each
@@ -978,6 +1045,13 @@ class FullTune(_Loop):
         {"key": "ff_floor", "where": "floor", "title": "Feedforward on the floor (12 runs)", "ff": True},
         {"key": "drive_floor", "where": "floor", "title": "Drive PID on the floor", "loop": "drive", "explore": True},
         {"key": "steer_floor", "where": "floor", "title": "Steering on the floor", "loop": "steer"},
+        # Decision 257: the checks that measure rather than tune, each run several times.
+        {"key": "spin", "where": "floor", "title": "Spin in place (2 runs)", "measure": "spin", "runs": 2},
+        {"key": "straight", "where": "floor", "title": "Straight line (3 runs)", "measure": "straight", "runs": 3,
+         "reposition": "Put the robot back on its start mark, pointing the same way."},
+        {"key": "wall", "where": "floor", "title": "Front bumper flat against a wall", "pause":
+         "Put the front bumper flat against a solid wall, every wheel pointing into it."},
+        {"key": "slip", "where": "floor", "title": "Slip current against the wall (3 runs)", "measure": "slip", "runs": 3},
     )
 
     def __init__(self, runner, shared=False, repeats=1, stage_rounds=12, explore=True, ff_runs=FF_RUNS, method="smart"):
@@ -1061,10 +1135,21 @@ class FullTune(_Loop):
             if (st["where"] == "floor") != self._on_floor():
                 self.done[i].update(state="skipped", summary="the robot is " + ("on the floor" if self._on_floor() else "on blocks"))
                 continue
+            if (st.get("measure") or st.get("pause")) and isinstance(self.runner, PracticeRunner):
+                self.done[i].update(state="skipped", summary="not on the practice pods")
+                continue
+            if st.get("pause"):
+                # Decision 257: a stop for the person to set the robot up (the wall for the slip test).
+                if not self._pause_for(st["pause"]):
+                    break
+                self.done[i]["state"] = "done"
+                continue
             if st.get("backlash") and isinstance(self.runner, PracticeRunner):
                 self.done[i].update(state="skipped", summary="the practice pods have no gearbox slack")
                 continue
-            if st.get("backlash"):
+            if st.get("measure"):
+                sub = MeasureStage(self.runner, st["measure"], runs=st.get("runs", 3), reposition=st.get("reposition", ""))
+            elif st.get("backlash"):
                 sub = BacklashMeasure(self.runner)
             elif st.get("ff"):
                 sub = FeedforwardTune(self.runner, runs=self.ff_runs)
@@ -1081,7 +1166,9 @@ class FullTune(_Loop):
             self.found.extend(sub.problems())
             best = [p["best"]["score"] for p in res["pods"] if p.get("best") and p["best"].get("score") is not None]
             met = sum(p["status"] == "done" for p in res["pods"])
-            if st.get("backlash"):
+            if st.get("measure"):
+                summary = sub.message
+            elif st.get("backlash"):
                 summary = sub.message if sub.slack else "no backlash measured"
             elif st.get("ff"):
                 kvs = [v for p in res["pods"] if p.get("best") for k, v in p["best"]["gains"].items() if k.endswith("/kV")]
@@ -1098,10 +1185,22 @@ class FullTune(_Loop):
                 return
         if self.state != "stopped":
             self.state = "stopped" if self._stop else "finished"
-            ran = [d for d, s in zip(self.done, self.STAGES) if d["state"] == "done" and not s.get("move") and not s.get("config")]
+            ran = [d for d, s in zip(self.done, self.STAGES) if d["state"] == "done" and not s.get("move")
+                   and not s.get("config") and not s.get("pause")]
             self.message = self.message if self._stop else (
                 f"Finished: {len(ran)} stage(s) tuned. The robot runs the best gains of each; Save writes them"
                 + ("" if self.ff_floor else " (the PID: the feedforward is kept from the floor stage)") + ".")
+
+    def _pause_for(self, what):
+        """Waits for the person to set something up, then Continue (decision 257)."""
+        self.done[self.stage]["state"] = "running"
+        self.state, self.message = "paused", what + " Then press Continue."
+        self._go.clear()
+        self._go.wait()
+        if self._stop:
+            return False
+        self.state = "running"
+        return True
 
     def _move_to_floor(self):
         """The pause between the blocks stages and the floor ones (practice pods: just moved)."""
@@ -1149,6 +1248,10 @@ class RobotRunner:
     def apply(self, values, reason):
         status, _ = self.s.link.set_gains(values, reason=reason)
         return status
+
+    def current_limit_fix(self, amps):
+        """Decision 257: the file change that sets the drive current limit."""
+        return {"kind": "edit", "file": "modules/physicalproperties.json", "path": ["currentLimit", "drive"], "value": int(amps)}
 
     def invert_fix(self, module, what):
         """Decision 245: the file change that flips a module's drive or angle motor inversion."""
@@ -1235,6 +1338,9 @@ class PracticeRunner:
                 for name in PID:
                     self.g[f"Pod/{m}/{loop}/{name}"] = self.g.get(f"{loop}/{name}", 0.0)
         return "Applied."
+
+    def current_limit_fix(self, amps):
+        return None
 
     def invert_fix(self, module, what):
         return None

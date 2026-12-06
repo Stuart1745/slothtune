@@ -91,19 +91,48 @@ const Battery = (() => {
     if (b.status === "retire") setTimeout(() => App.toast(`Battery ${id} sagged hard last time: use another for matches.`, 6000), 6200);
   }
 
+  // Decision 258 (Stuart 12-05: "that was a 2025 battery, so we need not just 1-10 for batteries but the
+  // year as well"): each battery by its year and its number ("2025-5"). A battery that was on the list
+  // under its number alone keeps its history: "Was" names it, and the laptop counts its measurements
+  // under the new name (slothtune.json batteryRenames; the robot ignores the key).
+  const YEAR_ID = /^(\d{4})-(.+)$/;
   function edit(ids) {
+    const thisYear = new Date().getFullYear();
+    const rows = (ids.length ? ids : [""]).filter(i => i !== "Borrowed").map(i => {
+      const m = YEAR_ID.exec(i);
+      return m ? { year: m[1], num: m[2], was: "" } : { year: "", num: i, was: i };
+    });
+    const row = r => `<tr><td><input class="batt-year" data-tip="battery.list" inputmode="numeric" maxlength="4" placeholder="${thisYear}" value="${esc(r.year)}" aria-label="Year"></td>
+      <td><input class="batt-num" data-tip="battery.list" value="${esc(r.num)}" aria-label="Number"></td>
+      <td><input class="batt-was" data-tip="battery.was" value="${esc(r.was)}" placeholder="-" aria-label="Was (its old name, for its history)"></td></tr>`;
     App.modal(`<h2>The team's batteries</h2>
-      <p>The numbers written on your batteries, separated by commas. They become the choices here and in
-      the dashboard's Battery drop-down after the next deploy. Retire one by leaving it out; its history is kept.</p>
-      <label class="gain" data-tip="battery.list">Battery numbers<input id="batt-list" value="${esc(ids.join(", "))}"></label>
+      <p>Each battery by the <b>year</b> and the <b>number</b> written on it: two "5"s from different years are
+      different batteries. <b>Was</b> is its old name here (just "5"), so its history carries over. The list
+      becomes the choices here and in the dashboard's Battery drop-down after the next deploy; leaving one out
+      retires it, its history kept.</p>
+      <table class="t small batt-edit"><thead><tr><th>Year</th><th>Number</th><th data-tip="battery.was">Was</th></tr></thead>
+        <tbody>${rows.map(row).join("")}</tbody></table>
+      <div class="row"><button class="btn" id="batt-add">Add a battery</button></div>
       <div class="row"><button class="btn primary" id="batt-save">Save…</button><button class="btn" id="batt-cancel">Cancel</button></div>`,
     root => {
       $("#batt-cancel", root).onclick = () => App.closeModal();
+      $("#batt-add", root).onclick = () => {
+        $(".batt-edit tbody", root).insertAdjacentHTML("beforeend", row({ year: String(thisYear), num: "", was: "" }));
+      };
       $("#batt-save", root).onclick = async () => {
-        const list = [...new Set($("#batt-list", root).value.split(",").map(s => s.trim()).filter(Boolean))];
+        const list = [], renames = {};
+        for (const tr of $$(".batt-edit tbody tr", root)) {
+          const y = $(".batt-year", tr).value.trim(), n = $(".batt-num", tr).value.trim(), was = $(".batt-was", tr).value.trim();
+          if (!n) continue;
+          if (y && !/^\d{4}$/.test(y)) { App.toast(`"${y}" isn't a year.`); return; }
+          const id = y ? `${y}-${n}` : n;
+          if (!list.includes(id)) list.push(id);
+          if (was && was !== id) renames[was] = id;
+        }
         if (!list.length) { App.toast("List at least one battery."); return; }
-        await App.previewAndSave({ kind: "edits", edits: [{ file: "slothtune.json", path: ["batteries"], value: list }] },
-          "Battery list");
+        const edits = [{ file: "slothtune.json", path: ["batteries"], value: list }];
+        if (Object.keys(renames).length) edits.push({ file: "slothtune.json", path: ["batteryRenames"], value: renames });
+        await App.previewAndSave({ kind: "edits", edits }, "Battery list");
       };
     });
   }
