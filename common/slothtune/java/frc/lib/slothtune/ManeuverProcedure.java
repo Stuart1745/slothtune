@@ -147,11 +147,21 @@ final class ManeuverProcedure implements Procedure {
     index = all.indexOf(maneuver);
     radiusM = SpinProcedure.maxRadius(ctx.io);
     capMps = ctx.speedCapMps;
-    speedMps = Math.min(ctx.args.get("speed", 1.0, 0.2, 4.0), ctx.speedCapMps);
-    accel = ctx.args.get("accel", 1.0, 0.3, 3.0);
+    // Decisions 266-267: the level picks the defaults (gentle 0.5 m/s at 0.5 m/s^2, flat out the cap at
+    // 3 m/s^2 and turns as fast as the wheels allow); a speed, accel or turn rate sent still wins.
+    int level = DriveLevel.of(ctx.args);
+    if (level == DriveLevel.FLAT_OUT) {
+      speedMps = ctx.args.has("speed") ? Math.min(ctx.args.get("speed", 1.0, 0.2, 4.0), capMps) : capMps;
+      accel = ctx.args.get("accel", 3.0, 0.3, 3.0);
+    } else {
+      boolean gentle = level == DriveLevel.GENTLE;
+      speedMps = Math.min(ctx.args.get("speed", gentle ? 0.5 : 1.0, 0.2, 4.0), ctx.speedCapMps);
+      accel = ctx.args.get("accel", gentle ? 0.5 : 1.0, 0.3, 3.0);
+    }
     // Turning in place the outermost wheel rolls at omega x radius: held to the same speed and
     // acceleration as a drive.
-    turnDps = Math.min(ctx.args.get("turn_dps", 90, 20, 360), Math.toDegrees(speedMps / radiusM));
+    double turnDefault = level == DriveLevel.FLAT_OUT ? 360 : 90;
+    turnDps = Math.min(ctx.args.get("turn_dps", turnDefault, 20, 360), Math.toDegrees(speedMps / radiusM));
     turnAccelDps2 = Math.toDegrees(accel / radiusM);
     return null;
   }
@@ -290,6 +300,7 @@ final class ManeuverProcedure implements Procedure {
     ctx.meta("speed", speedMps);
     ctx.meta("accel", accel);
     ctx.meta("turn_dps", turnDps);
+    ctx.meta("level", DriveLevel.of(ctx.args));
     ctx.meta("drive_tol_m", DRIVE_TOL_M);
     ctx.meta("turn_tol_deg", TURN_TOL_DEG);
     ctx.note("Maneuver " + maneuver.name() + " (" + index + " of " + ManeuverCatalog.all().size()

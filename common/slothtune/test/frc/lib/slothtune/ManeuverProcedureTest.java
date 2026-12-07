@@ -124,6 +124,26 @@ class ManeuverProcedureTest {
   }
 
   @Test
+  void flatOutStillEndsOnThePlanInsideItsFence() {
+    // Decisions 266-267: level 2 drives at the cap with 3 m/s^2 and turns as fast as the wheels allow.
+    for (int i : new int[] {0, 16, 20}) {
+      Maneuver m = ManeuverCatalog.byIndex(i);
+      FakeDrivetrain io = new FakeDrivetrain();
+      TestContext c = context(io, 4.1, 10, 10, index(i).with("level", 2));
+      Run r = run(io, c);
+      assertTrue(r.done, m.name() + " stopped: " + r.stopped);
+      assertEquals(4.1, r.meta("speed"), 1e-9, m.name());
+      assertEquals(3.0, r.meta("accel"), 1e-9, m.name());
+      assertTrue(r.maxWheelMps <= 4.1 + 0.05, m.name() + " wheels " + r.maxWheelMps);
+      assertTrue(r.maxFromStartM <= r.proc.spaceBudgetM(c),
+          m.name() + " went " + r.maxFromStartM + " m, fence " + r.proc.spaceBudgetM(c));
+      Pose2d plan = ManeuverCatalog.expectedPose(new Pose2d(), m.legs());
+      double off = Math.hypot(r.meta("end_x") - plan.getX(), r.meta("end_y") - plan.getY());
+      assertTrue(off < m.budgetM(), m.name() + " ended " + off + " m from the plan");
+    }
+  }
+
+  @Test
   void aManeuverThatDoesNotFitTheFloorIsRefused() {
     FakeDrivetrain io = new FakeDrivetrain();
     ManeuverProcedure p = new ManeuverProcedure();

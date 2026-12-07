@@ -690,6 +690,33 @@ class SlothTuneHarnessTest {
   }
 
   @Test
+  void flatOutOnTheFloorRaisesThisRunsCapToTheTopSpeed() {
+    // Decisions 266-267: normal keeps the laptop's cap (1.0 m/s, the default); flat out runs up to
+    // min(maxSpeedCapMps, the robot's top speed): 3.0 m/s here, the library default, under 4.12 m/s.
+    envMode.set("FIELD");
+    spaceFwd.set(10);
+    spaceSide.set(10);
+    ds.deadman = true;
+    loop(2);
+    send("spin", "ALL", "level", "2", "duration_s", "1");
+    loop(1);
+    assertTrue(ackAccepted(), ackMessage());
+    loop(400);
+    assertEquals(SlothTune.State.DONE, tune.state(), tune.message() + " " + notes());
+    assertEquals(3.0, meta("speed_cap"), 1e-9);
+    assertEquals(2, meta("level"), 1e-9);
+    assertEquals(3.0 / SpinProcedure.maxRadius(io), meta("omega"), 1e-9);
+
+    send("spin", "ALL", "duration_s", "1");
+    loop(1);
+    assertTrue(ackAccepted(), ackMessage());
+    loop(400);
+    assertEquals(SlothTune.State.DONE, tune.state(), tune.message() + " " + notes());
+    assertEquals(1.0, meta("speed_cap"), 1e-9, "no level: the laptop's cap, as before");
+    assertEquals(1, meta("level"), 1e-9);
+  }
+
+  @Test
   void driverTouchingTheSticksTakesTheRobotBack() {
     onBlocks();
     loop(1);

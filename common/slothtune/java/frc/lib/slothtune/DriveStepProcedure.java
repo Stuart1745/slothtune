@@ -56,16 +56,75 @@ final class DriveStepProcedure implements Procedure {
     return env.allowsActuation;
   }
 
+  /** Gentle (level 0) speeds, m/s, where the chassis moves: small steps out and back. */
+  static final double[] GENTLE_MOVES = {0.25, 0.5, 0, -0.25, -0.5, 0};
+  /** Gentle (level 0) speeds, m/s, on blocks. */
+  static final double[] GENTLE_BLOCKS = {0.1, 0.25, 0.5, 0.25, 0, -0.25, 0};
+  /** Flat out stays this far inside the declared floor: its excursion is at most 95% of it. */
+  static final double FLAT_OUT_SPACE_FRACTION = 0.95;
+  /** Below this, flat out is not worth a run: it refuses and says how much floor it needs. */
+  static final double FLAT_OUT_MIN_MPS = 1.0;
+
   private double[] pickSpeeds(TestContext ctx) {
     double[] custom = ctx.args.list("s");
     if (custom != null) {
       return custom;
     }
     double cap = ctx.speedCapMps;
+    int level = DriveLevel.of(ctx.args);
+    if (level == DriveLevel.GENTLE) {
+      double[] gentle = (ctx.env.chassisCanMove ? GENTLE_MOVES : GENTLE_BLOCKS).clone();
+      if (cap < 0.5) {
+        for (int i = 0; i < gentle.length; i++) {
+          gentle[i] *= cap / 0.5;
+        }
+      }
+      return gentle;
+    }
+    if (level == DriveLevel.FLAT_OUT) {
+      // A full-stick start from rest and a full stop, both ways.
+      double v = flatOutMps(ctx);
+      return new double[] {v, 0, -v, 0};
+    }
     if (ctx.env.chassisCanMove) {
       return new double[] {0.5 * cap, cap, 0, -0.5 * cap, -cap, 0};
     }
     return new double[] {0.25 * cap, 0.5 * cap, cap, 0.5 * cap, 0, -0.5 * cap, 0};
+  }
+
+  private static double holdFor(TestContext ctx) {
+    return ctx.args.get("hold_s", 0.8, 0.3, 3);
+  }
+
+  /** Flat out's speed: the cap on blocks; where the chassis moves, the fastest that fits the floor. */
+  double flatOutMps(TestContext ctx) {
+    double cap = ctx.speedCapMps;
+    if (!ctx.env.chassisCanMove) {
+      return cap;
+    }
+    return Math.min(cap, fittingMps(spaceFor(ctx), holdFor(ctx)));
+  }
+
+  /**
+   * The fastest v whose {v, 0, -v, 0} profile fits {@code spaceM} with the 5% margin, from
+   * {@link #excursionM}: v*hold + v^2/(2*STOPPING_DECEL) + 0.15 = FLAT_OUT_SPACE_FRACTION * spaceM.
+   */
+  /** Whether this run is flat out on its own speeds and the floor, not the cap, holds it back. */
+  boolean flatOutLimited(TestContext ctx) {
+    return usesFlatOut(ctx) && ctx.env.chassisCanMove
+        && fittingMps(spaceFor(ctx), holdFor(ctx)) < ctx.speedCapMps;
+  }
+
+  private static boolean usesFlatOut(TestContext ctx) {
+    return ctx.args.list("s") == null && DriveLevel.of(ctx.args) == DriveLevel.FLAT_OUT;
+  }
+
+  static double fittingMps(double spaceM, double hold) {
+    double room = FLAT_OUT_SPACE_FRACTION * spaceM - 0.15;
+    if (!(room > 0)) {
+      return 0;
+    }
+    return STOPPING_DECEL * (-hold + Math.sqrt(hold * hold + 2 * room / STOPPING_DECEL));
   }
 
   /** Furthest the commanded profile gets from the start, plus room to stop. */
@@ -85,6 +144,14 @@ final class DriveStepProcedure implements Procedure {
   public String validate(TestContext ctx) {
     double[] profile = pickSpeeds(ctx);
     double hold = ctx.args.get("hold_s", 0.8, 0.3, 3);
+    if (flatOutLimited(ctx) && flatOutMps(ctx) < FLAT_OUT_MIN_MPS) {
+      double cap = ctx.speedCapMps;
+      double needed = excursionM(new double[] {cap, 0, -cap, 0}, hold) / FLAT_OUT_SPACE_FRACTION;
+      return String.format(
+          "Flat out needs %.0f in of clear floor to reach the %.1f ft/s cap and you declared %.0f in."
+              + " Find more room, shorten hold_s, or run it at normal.",
+          Units.metersToInches(needed), Units.metersToFeet(cap), Units.metersToInches(spaceFor(ctx)));
+    }
     for (double v : profile) {
       if (Math.abs(v) > ctx.speedCapMps + 1e-6) {
         return String.format("Speed %.2f ft/s is over the %.2f ft/s cap.", Units.metersToFeet(v),
@@ -156,6 +223,11 @@ final class DriveStepProcedure implements Procedure {
     ctx.meta("current_limit_a", io.driveCurrentLimitA());
     for (int i = 0; i < speeds.length; i++) {
       ctx.meta("speed" + i, speeds[i]);
+    }
+    ctx.meta("level", DriveLevel.of(ctx.args));
+    if (usesFlatOut(ctx)) {
+      ctx.meta("flat_out_mps", flatOutMps(ctx));
+      ctx.meta("flat_out_space_limited", flatOutLimited(ctx) ? 1 : 0);
     }
     if (ctx.env == TestEnvironment.BLOCKS) {
       ctx.note("On blocks: use this run for direction, friction and measurement delay. Keep gains"

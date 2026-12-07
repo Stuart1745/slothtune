@@ -84,11 +84,18 @@ final class SteerStepProcedure implements Procedure {
     if (custom != null) {
       return custom;
     }
-    return switch ((int) args.get("pattern", 0)) {
+    // Decisions 266-267: the level picks the pattern; a pattern the caller sends still wins.
+    int pattern = args.has("pattern") ? (int) args.get("pattern", 0) : levelPattern(DriveLevel.of(args));
+    return switch (pattern) {
       case 1 -> SMALL;
       case 2 -> LARGE;
       default -> STANDARD;
     };
+  }
+
+  /** The pattern a level runs when none is sent: gentle the small steps, flat out the large ones. */
+  static int levelPattern(int level) {
+    return level == DriveLevel.GENTLE ? 1 : level == DriveLevel.FLAT_OUT ? 2 : 0;
   }
 
   @Override
@@ -133,6 +140,7 @@ final class SteerStepProcedure implements Procedure {
     ctx.sampler.channel("vbus", io::busVolts);
     ctx.meta("hold_s", holdS);
     ctx.meta("settle_s", settleS);
+    ctx.meta("level", DriveLevel.of(ctx.args));
     for (int i = 0; i < targets.length; i++) {
       ctx.meta("target" + i, targets[i]);
     }

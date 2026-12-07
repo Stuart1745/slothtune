@@ -50,6 +50,10 @@ class PeashooterTest(unittest.TestCase):
         self.assertEqual(tune["testLimits"]["blocksSpeedCapMps"], 4.1)
         self.assertIn("Shoot Hub", tune["pathplanner"]["knownUnregistered"])
 
+    def test_266_flat_out_on_the_floor_reaches_its_top_speed(self):
+        # Decisions 266-267: flat out runs up to min(maxSpeedCapMps, the robot's top speed).
+        self.assertEqual(deploy("Peashooter", "swerve", "slothtune.json")["testLimits"]["maxSpeedCapMps"], 4.1)
+
     def test_131_132_the_left_stick_negated_and_the_turn_negated_once(self):
         src = java("Peashooter", "Robot.java")
         for axis in ("getLeftY", "getLeftX"):
@@ -75,6 +79,10 @@ class BlackTeamTest(unittest.TestCase):
         # Stuart 12-05: "only going up to 3.3 is kinda slow"; Drive.java's MAX_SPEED is 4.1 m/s.
         self.assertEqual(deploy("Black team", "swerve", "slothtune.json")["testLimits"]["blocksSpeedCapMps"], 4.1)
         self.assertIn("private static final double MAX_SPEED = 4.1;", java("Black team", "Drive.java"))
+
+    def test_266_flat_out_on_the_floor_reaches_its_top_speed(self):
+        # Decisions 266-267: flat out runs up to min(maxSpeedCapMps, the robot's top speed), 4.1 m/s here.
+        self.assertEqual(deploy("Black team", "swerve", "slothtune.json")["testLimits"]["maxSpeedCapMps"], 4.1)
 
     def test_217_the_camera_is_not_read_while_vision_is_off(self):
         src = java("Black team", os.path.join("Subsystems", "Vision.java"))

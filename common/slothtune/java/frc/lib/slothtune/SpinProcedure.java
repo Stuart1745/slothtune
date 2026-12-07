@@ -53,8 +53,23 @@ final class SpinProcedure implements Procedure {
     return r;
   }
 
+  /** Gentle (level 0) spin rate, rad/s. */
+  static final double GENTLE_OMEGA = 0.5;
+  /** Flat out spins at the cap's rate, but never faster than this, rad/s. */
+  static final double FLAT_OUT_MAX_OMEGA = 12.0;
+
   private double pickOmega(TestContext ctx) {
     double capOmega = ctx.speedCapMps / maxRadius(ctx.io);
+    if (!ctx.args.has("omega")) {
+      // Decisions 266-267: the level picks the rate; an omega the caller sends still wins.
+      int level = DriveLevel.of(ctx.args);
+      if (level == DriveLevel.GENTLE) {
+        return Math.min(GENTLE_OMEGA, capOmega);
+      }
+      if (level == DriveLevel.FLAT_OUT) {
+        return Math.min(FLAT_OUT_MAX_OMEGA, capOmega);
+      }
+    }
     return Math.min(ctx.args.get("omega", 1.5, 0.2, 6.0), capOmega);
   }
 
@@ -109,6 +124,7 @@ final class SpinProcedure implements Procedure {
         .channel("vbus", io::busVolts);
     ctx.meta("omega", omega);
     ctx.meta("spin_s", spinS);
+    ctx.meta("level", DriveLevel.of(ctx.args));
   }
 
   @Override

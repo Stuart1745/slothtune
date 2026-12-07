@@ -16,6 +16,9 @@ const AutoTuneUI = (() => {
   // Decision 180: the second method, repeat and average. The last choice is remembered per browser.
   const AVG_RUNS = 3;
   const CHECKED_KEY = "slothtune.autotune.checked";
+  // Decisions 266-268 (Stuart 12-07): the driving levels each round runs; all three unless this browser chose fewer.
+  const LEVEL_WORD = ["Gentle", "Normal", "Flat out"], LEVEL_KEY = ["gentle", "normal", "flat_out"];
+  const LEVELS_KEY = "slothtune.autotune.levels";
   const batteryNow = () => ((App.live && App.live.live) || {}).battery_id || "";
   function open(o) {
     const robot = o.target !== "practice";
@@ -27,6 +30,12 @@ const AutoTuneUI = (() => {
       search = localStorage.getItem("slothtune.autotune.method") || "smart";
       explore = localStorage.getItem("slothtune.autotune.explore") === "1";
     } catch (e) { /* storage blocked */ }
+    let levelsPick = [0, 1, 2];
+    try {
+      const saved = JSON.parse(localStorage.getItem(LEVELS_KEY) || "null");
+      if (Array.isArray(saved) && saved.length) levelsPick = saved.filter(v => [0, 1, 2].includes(v));
+    } catch (e) { /* storage blocked or unreadable: all three */ }
+    if (!levelsPick.length) levelsPick = [0, 1, 2];
     // Decision 228: PIDF in one tune. On by default for drive; on blocks no feedforward comes out.
     let ffFirst = true;
     try { ffFirst = localStorage.getItem("slothtune.autotune.fffirst") !== "0"; } catch (e) { /* storage blocked */ }
@@ -113,6 +122,11 @@ const AutoTuneUI = (() => {
         <label class="row" data-tip="autotune.method.one"><input type="radio" name="at-method" value="1" ${method === 1 ? "checked" : ""}> <span><b>One run</b>: faster. A noisy run can send it the wrong way.</span></label>
         <label class="row" data-tip="autotune.method.avg"><input type="radio" name="at-method" value="${AVG_RUNS}" ${method !== 1 ? "checked" : ""}> <span><b>Average of ${AVG_RUNS} runs</b> of the same gains: ${AVG_RUNS} times as long, steadier when the same gains measure differently run to run.</span></label>
       </div></section>
+      <section><h3 data-tip="autotune.levels">Driving levels</h3>
+      <div class="row small at-levels" role="group" aria-label="Driving levels">
+        ${[0, 1, 2].map(lv => `<label class="row" data-tip="autotune.level.${LEVEL_KEY[lv]}"><input type="checkbox" data-at-level="${lv}" ${levelsPick.includes(lv) ? "checked" : ""}> <b>${LEVEL_WORD[lv]}</b></label>`).join("")}
+        <span class="muted">Every round runs each one ticked${method !== 1 ? `, ${AVG_RUNS} runs each` : ""}; a goal counts only when every level meets it.</span>
+      </div></section>
       <section ${o.full ? "hidden" : ""}><h3>First</h3>
       <div class="checklist small">${o.loop === "drive" && !o.full ? `<label class="row" data-tip="autotune.fffirst"><input type="checkbox" id="at-fffirst" ${ffFirst ? "checked" : ""}> <span><b>Feedforward first</b>: round 1 measures ${floorOnly ? "each free wheel's kS and kV (live only on blocks; Save keeps the PID)" : "kS, kV and kA"}, then the PID is tuned on top.</span></label>` : ""}
         ${o.full ? "" : `<label class="row" data-tip="autotune.explore"><input type="checkbox" id="at-explore" ${explore ? "checked" : ""}> <span><b>Explore first</b>: before the advice, try kP and kD at half, the same and double (8 more rounds), and start from the best of them.</span></label>`}</div></section>
@@ -120,8 +134,15 @@ const AutoTuneUI = (() => {
         <button class="btn" id="at-cancel" data-tip="autotune.cancel">Cancel</button>
         <button class="btn ${o.target !== "practice" ? "moves" : "primary"}" id="at-start" data-tip="autotune.start" ${o.target !== "practice" ? "data-needs-library" : ""} ${robot ? "disabled" : ""}>${o.target !== "practice" ? `Start: ${o.loop === "steer" ? "steers" : "spins"} every wheel` : "Start"}</button></div></div>`, root => {
       const boxes = $$("[data-at-check]", root), all = $("#at-all", root);
-      const ready = () => { $("#at-start", root).disabled = !!blocker || !boxes.every(b => b.checked); if (all) all.checked = boxes.every(b => b.checked); };
+      const lvBoxes = $$("[data-at-level]", root);
+      const ready = () => {
+        const start = $("#at-start", root), noLevel = !lvBoxes.some(b => b.checked);
+        start.disabled = !!blocker || !boxes.every(b => b.checked) || noLevel;
+        if (noLevel) start.dataset.tipNow = "Tick at least one driving level."; else delete start.dataset.tipNow;
+        if (all) all.checked = boxes.every(b => b.checked);
+      };
       boxes.forEach(b => b.onchange = ready);
+      lvBoxes.forEach(b => b.onchange = ready);
       if (all) all.onchange = () => { boxes.forEach(b => { b.checked = all.checked; }); ready(); };
       ready();
       // Decision 261: Smart's model does Explore's job without spending rounds (the server turns it off),
@@ -145,12 +166,14 @@ const AutoTuneUI = (() => {
         const repeats = picked ? +picked.value : 1;
         const exploreFirst = !!($("#at-explore", root) || {}).checked;
         const searchPick = ($("input[name=at-search]:checked", root) || {}).value || "smart";
+        const lvPick = $$("[data-at-level]", root).filter(c => c.checked).map(c => +c.dataset.atLevel);
         const ffBox = $("#at-fffirst", root), ffPick = !!(ffBox && ffBox.checked);
         try {
           localStorage.setItem("slothtune.autotune.repeats", String(repeats));
           if (robot) localStorage.setItem(CHECKED_KEY, JSON.stringify({ at: Date.now(), env, battery: batteryNow() }));
           localStorage.setItem("slothtune.autotune.explore", exploreFirst ? "1" : "0");
           localStorage.setItem("slothtune.autotune.method", searchPick);
+          localStorage.setItem(LEVELS_KEY, JSON.stringify(lvPick));
           if (ffBox) localStorage.setItem("slothtune.autotune.fffirst", ffPick ? "1" : "0");
         } catch (e) { /* storage blocked */ }
         App.closeModal();
@@ -161,7 +184,7 @@ const AutoTuneUI = (() => {
           App.refuse(opener, App.cancelled().message);
           return;
         }
-        const r = await App.api("/api/autotune/start", { loop: o.loop, target: o.target, surface: o.surface, gains: o.gains, shared: !!o.shared, repeats, explore: o.full ? true : exploreFirst, ff_first: ffPick, full: !!o.full, method: searchPick });  // needs-library: #at-start
+        const r = await App.api("/api/autotune/start", { loop: o.loop, target: o.target, surface: o.surface, gains: o.gains, shared: !!o.shared, repeats, explore: o.full ? true : exploreFirst, ff_first: ffPick, full: !!o.full, method: searchPick, levels: lvPick });  // needs-library: #at-start
         if (!r.ok) { App.refuse(opener, r.error || "The auto-tuner didn't start."); return; }
         show(r);
         poll();
@@ -248,7 +271,10 @@ const AutoTuneUI = (() => {
     if (!active || !r.phase) return "";
     const now = r.round + 1, secs = r.round_s;
     const about = n => secs && n > 0 ? ` · about ${n * secs >= 90 ? `${Math.round(n * secs / 60)} min` : `${Math.max(5, Math.round(n * secs / 5) * 5)} s`}` : "";
-    const each = r.repeats > 1 ? ` (each round is ${r.repeats} runs${secs ? `, about ${Math.round(secs)} s` : ""})` : secs ? ` (about ${Math.round(secs)} s a round)` : "";
+    // Decision 268: a round is every driving level, the runs of each (3 levels x 3 runs = 9).
+    const nLv = (r.levels || []).length || 1, runs = nLv * (r.repeats || 1);
+    const each = runs > 1 ? ` (each round is ${nLv > 1 ? `${nLv} driving levels × ${r.repeats || 1} run${(r.repeats || 1) > 1 ? "s" : ""} = ` : ""}${runs} runs${secs ? `, about ${Math.round(secs)} s` : ""})` : secs ? ` (about ${Math.round(secs)} s a round)` : "";
+    const lvNow = r.level_now != null && LEVEL_WORD[r.level_now] ? ` <span class="chip info" data-tip="autotune.level.${LEVEL_KEY[r.level_now]}" data-tip-live>now: ${LEVEL_WORD[r.level_now].toLowerCase()}</span>` : "";
     let text;
     // Decision 261: the measuring stages (feedforward, backlash, slip, spin, straight) run a set count.
     if (["feedforward", "backlash", "measure"].includes(r.phase)) {
@@ -264,7 +290,7 @@ const AutoTuneUI = (() => {
     }
     // Decision 261: its card explains the method this phase uses, and links that lesson.
     const ph = ["explore", "search", "smart", "advice", "feedforward", "backlash", "measure"].includes(r.phase) ? r.phase : "advice";
-    return `<p class="small at-prog" data-tip="autotune.progress.${ph}" data-tip-live>${text}</p>`;
+    return `<p class="small at-prog" data-tip="autotune.progress.${ph}" data-tip-live>${text}${lvNow}</p>`;
   }
 
   function show(r) {
@@ -279,14 +305,24 @@ const AutoTuneUI = (() => {
       if (x.score == null) return x.advice || "A measuring round: it has no score.";
       const T = (x.goals || []).map(([name, value, target, met, lib, unit]) => ({ name, value, target, met, lower_is_better: lib, unit }));
       const runs = (x.scores || []).filter(v => v != null);
-      return [`Round ${x.round}${runs.length > 1 ? `, the average of ${runs.length} runs (${runs.join(", ")})` : ""}`,
+      // Decision 268: a round over the driving levels says each level's score (its runs in brackets); the
+      // goals explained are the worst level's, the one whose advice it follows.
+      const lv = (x.levels || []).filter(q => q && q.level != null);
+      if (lv.length > 1) {
+        const worst = lv.find(q => q.level === x.advice_level) || lv[0];
+        const each = lv.map(q => `${LEVEL_WORD[q.level]} ${q.score == null ? "no score" : q.score}${(q.scores || []).filter(v => v != null).length > 1 ? ` (${q.scores.filter(v => v != null).join(", ")})` : ""}`).join(", ");
+        return [`Round ${x.round}, ${lv.length} driving levels: ${each}; the round scores their average, 99 at most until every level meets every goal`,
+          `Worst, ${LEVEL_WORD[worst.level].toLowerCase()}: ${Learn.scoreWhy(T, worst.score)}`, x.clipped ? "Clipped by the battery: not counted" : "",
+          x.advice ? `Next: ${x.advice}` : ""].filter(Boolean).join(". ").replace(/\.\./g, ".");
+      }
+      return [`Round ${x.round}${lv.length === 1 ? `, ${LEVEL_WORD[lv[0].level].toLowerCase()}` : ""}${runs.length > 1 ? `, the average of ${runs.length} runs (${runs.join(", ")})` : ""}`,
         Learn.scoreWhy(T, x.score), x.clipped ? "Clipped by the battery: not counted" : "",
         x.advice ? `Next: ${x.advice}` : ""].filter(Boolean).join(". ").replace(/\.\./g, ".");
     };
     const scores = p => p.rounds.length ? p.rounds.map((x, i) => `${i ? " → " : ""}<span class="at-score" tabindex="0" data-tip="autotune.round" data-tip-live data-tip-now="${esc(roundWhy(x))}">${x.score == null ? "ff" : x.score}</span>`).join("") : "–";
     const html = `<div class="row spread">
         <h3 data-tip="autotune.panel" data-tip-live>${r.full ? "Tune everything" : `Auto-tune: ${esc(NAME[r.loop] || r.loop)}`}${r.target === "practice" ? " (practice pods)" : ""}</h3>
-        <span class="chip ${CHIP[r.state] || ""}">${esc(WORD[r.state] || r.state)} · round ${Math.min(r.round + (active ? 1 : 0), r.max_rounds)}${r.check_every ? "" : ` of ${r.max_rounds}`}${r.repeats > 1 ? ` · average of ${r.repeats} runs` : ""}${r.explore ? " · explored first" : ""}</span></div>
+        <span class="chip ${CHIP[r.state] || ""}">${esc(WORD[r.state] || r.state)} · round ${Math.min(r.round + (active ? 1 : 0), r.max_rounds)}${r.check_every ? "" : ` of ${r.max_rounds}`}${(r.levels || []).length > 1 ? ` · ${r.levels.length} levels × ${r.repeats || 1} run${(r.repeats || 1) > 1 ? "s" : ""}` : r.repeats > 1 ? ` · average of ${r.repeats} runs` : ""}${r.explore ? " · explored first" : ""}</span></div>
       ${r.full ? `<ol class="small at-stages" data-tip="autotune.stages" data-tip-live>${(r.stages || []).map((s, i) => `<li class="${i === r.stage && active ? "now" : ""}"><b>${esc(s.title)}</b> <span class="chip ${s.state === "done" ? "good" : s.state === "running" ? "info" : s.state === "stopped" ? "warn" : ""}">${esc(s.state)}</span>${s.summary ? ` <span class="muted">${esc(s.summary)}</span>` : ""}</li>`).join("")}</ol>` : ""}
       ${progress(r, active)}
       <p class="small ${r.state === "paused" ? "warn-ink" : ""}">${esc(r.message || "")}</p>

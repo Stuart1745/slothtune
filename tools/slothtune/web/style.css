@@ -1933,3 +1933,9 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 
 /* Decision 264: the update dialog's release notes. */
 .update-notes { white-space: pre-wrap; max-height: 40vh; overflow: auto; margin: 0; }
+
+/* Decisions 266-268: the driving levels: a run's level chips, the auto-tune dialog's boxes. */
+.lvl-strip { gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+.lvl-strip button.chip::after { content: none; }
+.lvl-strip button.chip.on { box-shadow: 0 0 0 2px currentColor; font-weight: 600; }
+.at-levels { gap: 14px; flex-wrap: wrap; }

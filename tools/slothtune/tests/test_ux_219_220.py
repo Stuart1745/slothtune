@@ -497,7 +497,9 @@ class MeasureStages257(unittest.TestCase):
 
     def test_tune_everything_ends_on_the_floor_with_spin_straight_and_slip(self):
         titles = [s["title"] for s in A.FullTune.STAGES]
-        self.assertEqual(titles[-4:], ["Spin in place (2 runs)", "Straight line (3 runs)", "Front bumper flat against a wall",
+        # Decision 266: spin and straight run at each driving level; slip measures a limit, one size.
+        self.assertEqual(titles[-4:], ["Spin in place (2 runs at each level)", "Straight line (3 runs at each level)",
+                                       "Front bumper flat against a wall",
                                        "Slip current against the wall (3 runs)"])
 
     def test_slip_offers_the_median_limit_as_a_file_change(self):

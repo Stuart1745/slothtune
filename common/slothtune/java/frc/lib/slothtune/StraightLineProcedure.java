@@ -24,6 +24,8 @@ final class StraightLineProcedure implements Procedure {
   private double distanceM;
   private double speedMps;
   private double accel;
+  private boolean flatOut;
+  private boolean spaceLimited;
   private final SharedDoubles commanded = new SharedDoubles(1);
 
   @Override
@@ -46,11 +48,42 @@ final class StraightLineProcedure implements Procedure {
     return env.chassisCanMove;
   }
 
+  /** Flat out cruises at least this long at its top speed before it brakes, seconds. */
+  static final double FLAT_OUT_CRUISE_S = 0.3;
+
   private void pick(TestContext ctx) {
-    speedMps = Math.min(ctx.args.get("speed", 1.0, 0.2, 4.0), ctx.speedCapMps);
-    accel = ctx.args.get("accel", 1.0, 0.3, 3.0);
+    int level = DriveLevel.of(ctx.args);
     double room = 0.75 * ctx.spaceForwardM;
+    flatOut = false;
+    spaceLimited = false;
+    if (level == DriveLevel.FLAT_OUT) {
+      // Decisions 266-267: hard acceleration, the whole room, and the fastest speed that can speed up,
+      // cruise briefly and stop inside it. A speed, accel or distance the caller sends still wins.
+      accel = ctx.args.get("accel", 3.0, 0.3, 3.0);
+      distanceM = Math.min(ctx.args.get("distance_m", Math.min(10.0, room), 0.5, 10.0), room);
+      if (ctx.args.has("speed")) {
+        speedMps = Math.min(ctx.args.get("speed", 1.0, 0.2, 4.0), ctx.speedCapMps);
+      } else {
+        double fit = flatOutMps(distanceM, accel);
+        flatOut = true;
+        spaceLimited = fit < ctx.speedCapMps;
+        speedMps = Math.min(ctx.speedCapMps, fit);
+      }
+      return;
+    }
+    boolean gentle = level == DriveLevel.GENTLE;
+    speedMps = Math.min(ctx.args.get("speed", gentle ? 0.5 : 1.0, 0.2, 4.0), ctx.speedCapMps);
+    accel = ctx.args.get("accel", 1.0, 0.3, 3.0);
     distanceM = Math.min(ctx.args.get("distance_m", Math.min(3.0, room), 0.5, 10.0), room);
+  }
+
+  /**
+   * The fastest peak a trapezoid of length {@code d} reaches at accel {@code a} and still holds for
+   * {@link #FLAT_OUT_CRUISE_S}: v^2/a (speeding up and braking) + v*cruise = d.
+   */
+  static double flatOutMps(double d, double a) {
+    double ac = a * FLAT_OUT_CRUISE_S;
+    return (-ac + Math.sqrt(ac * ac + 4 * a * d)) / 2;
   }
 
   /** Trapezoid profile: seconds to cover {@code d} at peak {@code v} with accel {@code a}. */
@@ -122,6 +155,11 @@ final class StraightLineProcedure implements Procedure {
     ctx.meta("speed", speedMps);
     ctx.meta("accel", accel);
     ctx.meta("return", comeBack ? 1 : 0);
+    ctx.meta("level", DriveLevel.of(ctx.args));
+    if (flatOut) {
+      ctx.meta("flat_out_mps", speedMps);
+      ctx.meta("flat_out_space_limited", spaceLimited ? 1 : 0);
+    }
     ctx.meta("vision_in_use", ctx.visionInUse ? 1 : 0);
     if (!ctx.visionInUse) {
       ctx.note("No AprilTag ground truth: measure where the robot stopped with a tape from the"

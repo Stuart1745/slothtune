@@ -57,6 +57,45 @@ class TheStepsAreTheRobots(unittest.TestCase):
         moves = [m for m, can in re.findall(r"\n  (\w+)\((?:true|false), (true|false)\)[,;]", env) if can == "true"]
         self.assertEqual(sorted(moves), sorted(testplan.CHASSIS_MOVES))
 
+    def test_the_levels_are_the_robots(self):
+        # Decisions 266-267: "level" 0 gentle, 1 normal (the default), 2 flat out.
+        lvl = read("DriveLevel.java", JAVA)
+        self.assertIn('return (int) Math.round(args.get("level", NORMAL, GENTLE, FLAT_OUT));', lvl)
+        for name, n in (("GENTLE", testplan.LEVEL_GENTLE), ("NORMAL", testplan.LEVEL_NORMAL), ("FLAT_OUT", testplan.LEVEL_FLAT_OUT)):
+            self.assertIn("static final int %s = %d;" % (name, n), lvl)
+        steer = read("SteerStepProcedure.java", JAVA)
+        self.assertIn("return level == DriveLevel.GENTLE ? 1 : level == DriveLevel.FLAT_OUT ? 2 : 0;", steer)
+        self.assertEqual(testplan.STEER_LEVEL_PATTERN, {0: 1, 1: None, 2: 2})
+        self.assertIn('args.has("pattern") ? (int) args.get("pattern", 0) : levelPattern(DriveLevel.of(args))', steer)
+        drive = read("DriveStepProcedure.java", JAVA)
+        for name, values in (("GENTLE_MOVES", testplan.DRIVE_GENTLE_MOVES), ("GENTLE_BLOCKS", testplan.DRIVE_GENTLE_BLOCKS)):
+            arr = re.search(r"static final double\[\] %s = \{([^}]*)\}" % name, drive).group(1)
+            self.assertEqual([float(x) for x in arr.split(",")], [float(x) for x in values], name)
+        self.assertIn("private static final double STOPPING_DECEL = %s;" % testplan.DRIVE_STOPPING_DECEL, drive)
+        self.assertIn("static final double FLAT_OUT_SPACE_FRACTION = %s;" % testplan.DRIVE_FLAT_OUT_SPACE_FRACTION, drive)
+        self.assertIn("return new double[] {v, 0, -v, 0};", drive)
+        self.assertIn("return STOPPING_DECEL * (-hold + Math.sqrt(hold * hold + 2 * room / STOPPING_DECEL));", drive)
+
+    def test_level_plans(self):
+        self.assertEqual(testplan.plan("steer_step", {"level": 0})["steps"], 8, "gentle: the small steps")
+        self.assertEqual(testplan.plan("steer_step", {"level": 2})["targets"], testplan.STEER_PATTERNS[2])
+        self.assertEqual(testplan.plan("steer_step", {"level": 2, "pattern": 0})["steps"], 12, "a pattern sent wins")
+        self.assertEqual(testplan.plan("steer_step", {"level": 9})["targets"], testplan.STEER_PATTERNS[2], "clamped")
+        self.assertEqual(testplan.plan("drive_step", {"level": 0}, "FIELD", 2.0)["targets"], testplan.DRIVE_GENTLE_MOVES)
+        self.assertEqual(testplan.plan("drive_step", {"level": 0}, "BLOCKS", 0.25)["targets"],
+                         [v / 2 for v in testplan.DRIVE_GENTLE_BLOCKS], "under a 0.5 m/s cap, scaled by cap / 0.5")
+        self.assertEqual(testplan.plan("drive_step", {"level": 2}, "BLOCKS", 4.1, space_m=1.0)["targets"], [4.1, 0, -4.1, 0])
+        p = testplan.plan("drive_step", {"level": 2}, "FIELD", 4.1, space_m=6.0)
+        v = p["targets"][0]
+        self.assertEqual((p["steps"], p["targets"][1:]), (4, [0, -v, 0]))
+        # The robot's excursion model: furthest + v^2/(2 x 2.0) + 0.15, 5% inside the floor.
+        self.assertAlmostEqual(v * 0.8 + v * v / 4 + 0.15, 0.95 * 6.0, places=9)
+        self.assertEqual(testplan.drive_flat_out_mps(4.1, 30.0), 4.1, "room enough: the cap")
+        self.assertEqual(testplan.drive_flat_out_mps(4.1), 4.1, "no floor known: the cap")
+        for env, cap in (("SIM", 2.0), ("BLOCKS", 1.0), ("FIELD", 3.0)):
+            self.assertEqual(testplan.plan("drive_step", {"level": 1}, env, cap), testplan.plan("drive_step", {}, env, cap),
+                             "normal is today's plan")
+
     def test_a_mechanisms_moves_are_its_legs(self):
         java = read("SystemStepProcedure.java", JAVA)
         self.assertIn("return legs.isEmpty() ? 0 : Math.min(1.0, (double) leg / legs.size());", java)

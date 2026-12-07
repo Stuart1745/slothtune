@@ -40,6 +40,7 @@ import threading
 import time
 
 from . import advisor, optimize, plant, rehearse, systems
+from . import levels as LV
 
 MAX_ROUNDS = 8          # a mechanism's tune (SystemTune), and the server's default for it
 # Decision 180 (Stuart 12-03): the drive train's tune goes on until every pod meets its goals, and
@@ -210,11 +211,12 @@ class _Loop:
                 out.append({"title": f"{p.name}: {r}", "why": "", "fix": None, "source": getattr(self, "loop", "")})
         return out
 
-    def _test(self, test, what):
-        """Runs one test, waiting out a let-go deadman: the run's document, or None to stop."""
+    def _test(self, test, what, args=None):
+        """Runs one test, waiting out a let-go deadman: the run's document, or None to stop. ``args``:
+        the test's arguments (decision 266: its driving level); None runs it as it always ran."""
         while not self._stop:
             self.message = f"Round {self.round + 1}: {what}. Keep holding the deadman."
-            doc, outcome, why = self.runner.run(test)
+            doc, outcome, why = self.runner.run(test, args) if args else self.runner.run(test)
             if self._stop:
                 return None
             if outcome == "DONE":
@@ -236,10 +238,16 @@ class AutoTune(_Loop):
     :class:`PracticeRunner` for practice and the tests)."""
 
     def __init__(self, runner, loop, max_rounds=POD_MAX_ROUNDS, log=None, check_every=CHECK_EVERY, repeats=1,
-                 explore=False, ff_first=False, method="advice"):
+                 explore=False, ff_first=False, method="advice", levels=None):
         if loop not in TESTS:
             raise ValueError("The auto-tuner tunes steer or drive.")
         self._init_loop(runner, max_rounds)
+        # Decisions 266 and 268 (Stuart 12-07): each round runs every driving level asked for (gentle, normal,
+        # flat out), ``repeats`` runs at each, and is judged level by level (_judge). None: one run of
+        # the test as it always ran (normal, no level sent).
+        self.levels = LV.parse(levels) if levels is not None else (LV.NORMAL,)
+        self.leveled = levels is not None
+        self.level_now = None
         self.loop, self.log = loop, log
         self.check_every, self._checked = check_every, 0
         # Decision 180, the second method: each round runs the same gains this many times and is
@@ -268,6 +276,7 @@ class AutoTune(_Loop):
 
     def to_json(self):
         return {"loop": self.loop, "state": self.state, "message": self.message, "round": self.round, "notes": self.notes,
+                "levels": list(self.levels) if self.leveled else None, "level_now": self.level_now,
                 "max_rounds": self.max_rounds, "check_every": self.check_every, "repeats": self.repeats,
                 "explore": self.explore, "ff_first": self.ff_first, "ff_on_blocks": self.ff_on_blocks, "method": self.method,
                 **self.progress(),
@@ -369,18 +378,25 @@ class AutoTune(_Loop):
                 ff_done = True
             else:
                 docs = []
-                for i in range(self.repeats):
-                    d = self._test(test, f"{test} on every pod" + (f", run {i + 1} of {self.repeats}" if self.repeats > 1 else ""))
-                    if d is None:
+                for lv in self.levels:
+                    self.level_now = lv if self.leveled else None
+                    for i in range(self.repeats):
+                        what = (f"{test} on every pod" + (f", {LV.word(lv).lower()}" if self.leveled else "")
+                                + (f", run {i + 1} of {self.repeats}" if self.repeats > 1 else ""))
+                        d = self._test(test, what, LV.args_for(test, lv) if self.leveled else None)
+                        if d is None:
+                            break
+                        docs.append(dict(d, gains=gains, _level=lv) if self.leveled else dict(d, gains=gains))
+                    if len(docs) < self.repeats * (self.levels.index(lv) + 1):
                         break
-                    docs.append(dict(d, gains=gains))
-                if len(docs) < self.repeats:
+                self.level_now = None
+                if len(docs) < self.repeats * len(self.levels):
                     break
                 changes = {}
                 for p in self.pods:
                     if p.status == "tuning":
                         p.shared = None
-                        changes.update(self._judge(p, docs if self.repeats > 1 else docs[0], gains) or {})
+                        changes.update(self._judge(p, docs if len(docs) > 1 else docs[0], gains) or {})
                 changes.update(self._shared(gains))
             if self._stop or self.state == "stopped":
                 break
@@ -404,10 +420,32 @@ class AutoTune(_Loop):
         for d in docs:
             mine, g = self._view(p, d, gains)
             reps.append(advisor.analyze(mine, g, tried=p.tried, **self.runner.context(self.loop)))
-        i, cost, score = typical(reps)
+        # Decision 268: the runs of each driving level are judged together (typical()), each level on its own
+        # goals (decision 269); the round's cost is the levels' mean, its score theirs (99 at most until every
+        # level meets every goal), and its advice comes from the level that scored worst - the way it drives
+        # worst is the one to fix next. One level (or none): as before.
+        groups = {}
+        for k, d in enumerate(docs):
+            groups.setdefault(d.get("_level"), []).append(k)
+        per = []
+        for lv in sorted(groups, key=lambda x: -1 if x is None else x):
+            idx = groups[lv]
+            j, c, s = typical([reps[k] for k in idx])
+            per.append({"level": lv, "idx": idx, "i": idx[j], "cost": c, "score": s})
+        if len(per) == 1:
+            i, cost, score = per[0]["i"], per[0]["cost"], per[0]["score"]
+        else:
+            order = {LV.NORMAL: 0, LV.GENTLE: 1, LV.FLAT_OUT: 2}
+            worst = min(per, key=lambda q: (q["score"] if isinstance(q["score"], (int, float)) else -1, order.get(q["level"], 3)))
+            i = worst["i"]
+            costs = [q["cost"] for q in per]
+            cost = (sum(costs) / len(costs)) if all(isinstance(c, (int, float)) for c in costs) else None
+            score = LV.combine([q["score"] for q in per])
         rep = reps[i]
-        if rep.get("probe"):
-            p.tried.append(rep["probe"])   # this pod's kP so far: the advice brackets kP with them
+        normal = next((q for q in per if q["level"] in (None, LV.NORMAL)), per[0])
+        probe = reps[normal["i"]].get("probe") or rep.get("probe")
+        if probe:
+            p.tried.append(probe)   # this pod's kP so far: the advice brackets kP with them
         nxt = rep.get("next")
         entry = {"round": self.round + 1, "gains": {k: v for k, v in gains.items() if k.startswith(self.mine(p.name))},
                  "score": score, "cost": cost, "advice": nxt["title"] if nxt else None,
@@ -417,6 +455,13 @@ class AutoTune(_Loop):
             entry["scores"] = [r.get("score") for r in reps]
         # Decision 261: each goal of the typical run, so the page can say how the score was earned.
         entry["goals"] = goals_of(rep)
+        if per[0]["level"] is not None:
+            # Decision 268: each level's own result, for the round's card: its score, its runs' scores, its goals.
+            entry["levels"] = [{"level": q["level"], "score": q["score"], "cost": q["cost"],
+                                "scores": [reps[k].get("score") for k in q["idx"]],
+                                "goals": goals_of(reps[q["i"]]), "run": docs[q["i"]].get("_run")} for q in per]
+            if len(per) > 1:
+                entry["advice_level"] = rep.get("level", per[0]["level"])
         p.rounds.append(entry)
         if self.log:
             self.log(p.name, entry)
@@ -428,7 +473,7 @@ class AutoTune(_Loop):
         # Decision 254 (Stuart 12-05: "battery compensation ... affects the score a bit"): a round whose
         # command asked for more than the sagging battery could give was clipped; its score is the
         # battery's, not the gains'. It never counts as a best nor steers the search.
-        if any(_clipped(self._view(p, d, gains)[0]) for d in docs):
+        if any(d.get("_level") != LV.FLAT_OUT and _clipped(self._view(p, d, gains)[0]) for d in docs):
             entry["clipped"] = True
             entry["advice"] = (entry.get("advice") or "") + " (clipped: the battery couldn't give what it asked; not counted)"
             cost = None
@@ -450,7 +495,8 @@ class AutoTune(_Loop):
             return None
         p.met = 0
         if self.method == "smart":
-            return self._smart_next(p, gains, docs, cost, entry)
+            seed_docs = [docs[k] for k in normal["idx"]] + [d for k, d in enumerate(docs) if k not in normal["idx"]]
+            return self._smart_next(p, gains, seed_docs, cost, entry)
         if p.mode == "explore":
             return self._explore_next(p, gains)
         if p.mode == "search":
@@ -812,9 +858,9 @@ class FeedforwardTune(_Loop):
     runs backwards, or whose kV is far from what its gearing predicts (the kV the robot started on), is a
     configuration problem, said with the fix to make."""
 
-    def __init__(self, runner, runs=FF_RUNS):
+    def __init__(self, runner, runs=FF_RUNS, flat_out=False):
         self._init_loop(runner, runs)
-        self.loop, self.runs = "ff", int(runs)
+        self.loop, self.runs, self.flat_out = "ff", int(runs), bool(flat_out)
         self.pods = [Pod(m) for m in runner.modules()]
         self.notes, self.found, self.on_blocks = [], [], False
         self.repeats, self.explore, self.check_every = 1, False, 0
@@ -834,7 +880,9 @@ class FeedforwardTune(_Loop):
         start = self.runner.gains()
         fits = {p.name: [] for p in self.pods}
         for i in range(self.runs):
-            doc = self._test("drive_ff", f"feedforward run {i + 1} of {self.runs}")
+            # Decision 269: with flat out in the tune, the ramp reaches up to flat out (the robot caps it).
+            doc = self._test("drive_ff", f"feedforward run {i + 1} of {self.runs}",
+                             LV.args_for("drive_ff", LV.FLAT_OUT) if self.flat_out else None)
             if doc is None:
                 break
             rep = advisor.analyze(dict(doc, gains=start), start, **self.runner.context("drive"))
@@ -908,129 +956,136 @@ def _median(xs):
     return xs[n // 2] if n % 2 else 0.5 * (xs[n // 2 - 1] + xs[n // 2])
 
 
-BACKLASH_RUNS = 3
-
-
-class BacklashMeasure(_Loop):
-    """Decision 253 (Stuart 12-05: "should we measure the drive backlash first or early in that process?"):
-    each drive gearbox's slack, drive_backlash ``runs`` times on the floor (the loaded wheel holds the
-    motor; on blocks it can't be measured), each module's median. First on the floor: the drive advice
-    reads the latest floor backlash run (advisor.robot_context) to tell a step that crosses the slack, or
-    a wheel rattling across it, from a gain. A push that didn't turn a motor, or rolled a wheel, is a
-    problem named with what to change."""
-
-    def __init__(self, runner, runs=BACKLASH_RUNS):
-        self._init_loop(runner, runs)
-        self.loop, self.runs = "backlash", int(runs)
-        self.pods = [Pod(m) for m in runner.modules()]
-        self.notes, self.found, self.slack = [], [], {}
-
-    def to_json(self):
-        return {"loop": "backlash", "state": self.state, "message": self.message, "round": self.round,
-                "max_rounds": self.runs, "check_every": 0, "repeats": 1, "explore": False, "phase": "backlash",
-                "notes": self.notes, "pods": [p.to_json() for p in self.pods], "best_gains": {},
-                "changes": [], "problems": list(self.found)}
-
-    def problems(self):
-        return list(self.found)
-
-    def run(self):
-        per = {p.name: [] for p in self.pods}
-        seen = set()
-        for i in range(self.runs):
-            doc = self._test("drive_backlash", f"drive backlash run {i + 1} of {self.runs}")
-            if doc is None:
-                break
-            rep = advisor.drive_backlash_report(doc)
-            for name, m in (rep.get("modules") or {}).items():
-                if name in per and m.get("wheel_deg") is not None:
-                    per[name].append(float(m["wheel_deg"]))
-            for f in rep.get("findings") or []:
-                if f.get("level") == "warn" and f.get("title") not in seen:
-                    seen.add(f["title"])
-                    self.found.append({"title": f["title"], "why": f.get("why", ""), "fix": None, "source": "backlash"})
-            for p in self.pods:
-                p.rounds.append({"round": i + 1, "gains": {}, "score": None, "cost": None, "run": doc.get("_run"),
-                                 "advice": (f"slack {per[p.name][-1]:.2f} deg at the wheel" if per[p.name] else "not measured")})
-            self.round = i + 1
-        for p in self.pods:
-            if per[p.name]:
-                self.slack[p.name] = _median(per[p.name])
-                p.status, p.best = "done", {"round": self.round, "gains": {}, "score": None}
-            else:
-                p.status, p.reason = "stopped", "no backlash measured"
-        self.state = "stopped" if self._stop else "finished"
-        self.message = self.message if self._stop else "Drive backlash at the wheel: " + ", ".join(
-            f"{n} {v:.2f} deg" for n, v in self.slack.items())
-
-
-class MeasureStage(_Loop):
-    """Decision 257 (Stuart 12-05: slip current, spin and straight line "auto tune as well"): a test that
-    measures rather than tunes, run ``runs`` times; the advisor reads each run, the median is what is
-    acted on, and every warning or error it finds is a problem for the popup. ``reposition`` pauses
-    before each run after the first (straight line: back to the start mark). Slip: the median drive
-    current limit it recommends is offered as the file change that sets it."""
-
-    def __init__(self, runner, test, runs=3, reposition=""):
-        self._init_loop(runner, runs)
-        self.loop, self.test, self.runs, self.reposition = test, test, int(runs), reposition
-        self.pods = [Pod(SharedTune.ALL)]
-        self.notes, self.found, self.values = [], [], []
-
-    def to_json(self):
-        return {"loop": self.test, "state": self.state, "message": self.message, "round": self.round,
-                "max_rounds": self.runs, "check_every": 0, "repeats": 1, "explore": False, "phase": "measure",
-                "notes": self.notes, "pods": [p.to_json() for p in self.pods], "best_gains": {},
-                "changes": [], "problems": list(self.found)}
-
-    def problems(self):
-        return list(self.found)
-
-    def _value(self, rep):
-        if self.test == "slip":
-            return rep.get("recommended_a")
-        if self.test == "straight":
-            m = rep.get("metrics") or rep
-            return m.get("heading_change_deg")
-        return rep.get("score")
-
-    def run(self):
-        seen = set()
-        p = self.pods[0]
-        for i in range(self.runs):
-            if i and self.reposition:
-                self.state, self.message = "paused", self.reposition + " Then press Continue."
-                self._go.clear()
-                self._go.wait()
-                if self._stop:
-                    break
-                self.state = "running"
-            doc = self._test(self.test, f"{self.test} run {i + 1} of {self.runs}")
-            if doc is None:
-                break
-            rep = advisor.analyze(doc, self.runner.gains(), **self.runner.context("drive"))
-            v = self._value(rep)
-            if isinstance(v, (int, float)):
-                self.values.append(float(v))
-            for f in rep.get("findings") or []:
-                if f.get("level") in ("warn", "error") and f.get("title") not in seen:
-                    seen.add(f["title"])
-                    self.found.append({"title": f["title"], "why": f.get("why", ""), "fix": None, "source": self.test})
-            p.rounds.append({"round": i + 1, "gains": {}, "score": rep.get("score"), "cost": rep.get("cost"),
-                             "run": doc.get("_run"), "advice": (rep.get("summary") or "")[:160]})
-            self.round = i + 1
-        med = _median(self.values) if self.values else None
-        if self.test == "slip" and med:
-            fix = self.runner.current_limit_fix(int(round(med)))
-            self.found.insert(0, {"title": f"Set the drive current limit to {int(round(med))} A (the median of {len(self.values)} slip runs)",
-                                  "why": "Just below where the wheels start to slip on this carpet.", "fix": fix, "source": "slip"})
-        p.status = "done" if self.values or self.round else "stopped"
-        self.state = "stopped" if self._stop else "finished"
-        if not self._stop:
-            self.message = (f"{self.test}: " + (f"median {med:.3g} over {len(self.values)} run(s)" if med is not None
-                                                 else f"{self.round} run(s)") + f"; {len(self.found)} to look at")
-
-
+BACKLASH_RUNS = 3
+
+
+class BacklashMeasure(_Loop):
+    """Decision 253 (Stuart 12-05: "should we measure the drive backlash first or early in that process?"):
+    each drive gearbox's slack, drive_backlash ``runs`` times on the floor (the loaded wheel holds the
+    motor; on blocks it can't be measured), each module's median. First on the floor: the drive advice
+    reads the latest floor backlash run (advisor.robot_context) to tell a step that crosses the slack, or
+    a wheel rattling across it, from a gain. A push that didn't turn a motor, or rolled a wheel, is a
+    problem named with what to change."""
+
+    def __init__(self, runner, runs=BACKLASH_RUNS):
+        self._init_loop(runner, runs)
+        self.loop, self.runs = "backlash", int(runs)
+        self.pods = [Pod(m) for m in runner.modules()]
+        self.notes, self.found, self.slack = [], [], {}
+
+    def to_json(self):
+        return {"loop": "backlash", "state": self.state, "message": self.message, "round": self.round,
+                "max_rounds": self.runs, "check_every": 0, "repeats": 1, "explore": False, "phase": "backlash",
+                "notes": self.notes, "pods": [p.to_json() for p in self.pods], "best_gains": {},
+                "changes": [], "problems": list(self.found)}
+
+    def problems(self):
+        return list(self.found)
+
+    def run(self):
+        per = {p.name: [] for p in self.pods}
+        seen = set()
+        for i in range(self.runs):
+            doc = self._test("drive_backlash", f"drive backlash run {i + 1} of {self.runs}")
+            if doc is None:
+                break
+            rep = advisor.drive_backlash_report(doc)
+            for name, m in (rep.get("modules") or {}).items():
+                if name in per and m.get("wheel_deg") is not None:
+                    per[name].append(float(m["wheel_deg"]))
+            for f in rep.get("findings") or []:
+                if f.get("level") == "warn" and f.get("title") not in seen:
+                    seen.add(f["title"])
+                    self.found.append({"title": f["title"], "why": f.get("why", ""), "fix": None, "source": "backlash"})
+            for p in self.pods:
+                p.rounds.append({"round": i + 1, "gains": {}, "score": None, "cost": None, "run": doc.get("_run"),
+                                 "advice": (f"slack {per[p.name][-1]:.2f} deg at the wheel" if per[p.name] else "not measured")})
+            self.round = i + 1
+        for p in self.pods:
+            if per[p.name]:
+                self.slack[p.name] = _median(per[p.name])
+                p.status, p.best = "done", {"round": self.round, "gains": {}, "score": None}
+            else:
+                p.status, p.reason = "stopped", "no backlash measured"
+        self.state = "stopped" if self._stop else "finished"
+        self.message = self.message if self._stop else "Drive backlash at the wheel: " + ", ".join(
+            f"{n} {v:.2f} deg" for n, v in self.slack.items())
+
+
+class MeasureStage(_Loop):
+    """Decision 257 (Stuart 12-05: slip current, spin and straight line "auto tune as well"): a test that
+    measures rather than tunes, run ``runs`` times; the advisor reads each run, the median is what is
+    acted on, and every warning or error it finds is a problem for the popup. ``reposition`` pauses
+    before each run after the first (straight line: back to the start mark). Slip: the median drive
+    current limit it recommends is offered as the file change that sets it."""
+
+    def __init__(self, runner, test, runs=3, reposition="", levels=None):
+        # Decision 266: spin and straight line run at each driving level asked for, ``runs`` times each;
+        # slip measures a limit, so it runs at one size whatever is asked.
+        self.levels = LV.parse(levels) if levels is not None and test in LV.LEVELED else (None,)
+        self._init_loop(runner, int(runs) * len(self.levels))
+        self.loop, self.test, self.runs, self.reposition = test, test, int(runs), reposition
+        self.pods = [Pod(SharedTune.ALL)]
+        self.notes, self.found, self.values = [], [], []
+
+    def to_json(self):
+        return {"loop": self.test, "state": self.state, "message": self.message, "round": self.round,
+                "max_rounds": self.max_rounds, "check_every": 0, "repeats": 1, "explore": False, "phase": "measure",
+                "notes": self.notes, "pods": [p.to_json() for p in self.pods], "best_gains": {},
+                "changes": [], "problems": list(self.found)}
+
+    def problems(self):
+        return list(self.found)
+
+    def _value(self, rep):
+        if self.test == "slip":
+            return rep.get("recommended_a")
+        if self.test == "straight":
+            m = rep.get("metrics") or rep
+            return m.get("heading_change_deg")
+        return rep.get("score")
+
+    def run(self):
+        seen = set()
+        p = self.pods[0]
+        plan = [(lv, k) for lv in self.levels for k in range(self.runs)]
+        for i, (lv, k) in enumerate(plan):
+            if i and self.reposition:
+                self.state, self.message = "paused", self.reposition + " Then press Continue."
+                self._go.clear()
+                self._go.wait()
+                if self._stop:
+                    break
+                self.state = "running"
+            said = f"{LV.word(lv).lower()}, " if lv is not None else ""
+            doc = self._test(self.test, f"{self.test}, {said}run {k + 1} of {self.runs}",
+                             LV.args_for(self.test, lv) if lv is not None else None)
+            if doc is None:
+                break
+            rep = advisor.analyze(doc, self.runner.gains(), **self.runner.context("drive"))
+            v = self._value(rep)
+            if isinstance(v, (int, float)):
+                self.values.append(float(v))
+            for f in rep.get("findings") or []:
+                if f.get("level") in ("warn", "error") and f.get("title") not in seen:
+                    seen.add(f["title"])
+                    self.found.append({"title": f["title"], "why": f.get("why", ""), "fix": None, "source": self.test})
+            p.rounds.append({"round": i + 1, "gains": {}, "score": rep.get("score"), "cost": rep.get("cost"),
+                             "run": doc.get("_run"), "advice": (rep.get("summary") or "")[:160],
+                             **({"level": lv, "goals": goals_of(rep)} if lv is not None else {})})
+            self.round = i + 1
+        med = _median(self.values) if self.values else None
+        if self.test == "slip" and med:
+            fix = self.runner.current_limit_fix(int(round(med)))
+            self.found.insert(0, {"title": f"Set the drive current limit to {int(round(med))} A (the median of {len(self.values)} slip runs)",
+                                  "why": "Just below where the wheels start to slip on this carpet.", "fix": fix, "source": "slip"})
+        p.status = "done" if self.values or self.round else "stopped"
+        self.state = "stopped" if self._stop else "finished"
+        if not self._stop:
+            self.message = (f"{self.test}: " + (f"median {med:.3g} over {len(self.values)} run(s)" if med is not None
+                                                 else f"{self.round} run(s)") + f"; {len(self.found)} to look at")
+
+
 class FullTune(_Loop):
     """Decision 238 (Stuart 12-05: "a combined tuning with an auto tune, where it does each set in the
     correct order to get it tuned the best"): the drive train's auto-tunes, one after another, each
@@ -1061,16 +1116,18 @@ class FullTune(_Loop):
         {"key": "drive_floor", "where": "floor", "title": "Drive PID on the floor", "loop": "drive", "explore": True},
         {"key": "steer_floor", "where": "floor", "title": "Steering on the floor", "loop": "steer"},
         # Decision 257: the checks that measure rather than tune, each run several times.
-        {"key": "spin", "where": "floor", "title": "Spin in place (2 runs)", "measure": "spin", "runs": 2},
-        {"key": "straight", "where": "floor", "title": "Straight line (3 runs)", "measure": "straight", "runs": 3,
+        {"key": "spin", "where": "floor", "title": "Spin in place (2 runs at each level)", "measure": "spin", "runs": 2},
+        {"key": "straight", "where": "floor", "title": "Straight line (3 runs at each level)", "measure": "straight", "runs": 3,
          "reposition": "Put the robot back on its start mark, pointing the same way."},
         {"key": "wall", "where": "floor", "title": "Front bumper flat against a wall", "pause":
          "Put the front bumper flat against a solid wall, every wheel pointing into it."},
         {"key": "slip", "where": "floor", "title": "Slip current against the wall (3 runs)", "measure": "slip", "runs": 3},
     )
 
-    def __init__(self, runner, shared=False, repeats=1, stage_rounds=12, explore=True, ff_runs=FF_RUNS, method="smart"):
+    def __init__(self, runner, shared=False, repeats=1, stage_rounds=12, explore=True, ff_runs=FF_RUNS, method="smart",
+                 levels=None):
         self._init_loop(runner, stage_rounds)
+        self.levels = levels   # decision 266: every tuning stage at these driving levels (None: as before)
         self.method = method
         self.ff_runs = int(ff_runs)
         self.loop, self.shared, self.repeats = "full", bool(shared), repeats
@@ -1102,7 +1159,8 @@ class FullTune(_Loop):
                     best_gains=self.best_gains(), ff_floor=self.ff_floor, ff_on_blocks=not self.ff_floor,
                     changes=self.changes(), problems=self.problems(),
                     pods=sub.get("pods") or [], round=sub.get("round", 0), max_rounds=self.stage_rounds,
-                    check_every=0, repeats=self.repeats, explore=self.explore)
+                    check_every=0, repeats=self.repeats, explore=self.explore,
+                    levels=list(LV.parse(self.levels)) if self.levels is not None else None)
 
     def best_gains(self):
         return self.runner.gains() if self.state in ("finished", "stopped") else {}
@@ -1163,15 +1221,17 @@ class FullTune(_Loop):
                 self.done[i].update(state="skipped", summary="the practice pods have no gearbox slack")
                 continue
             if st.get("measure"):
-                sub = MeasureStage(self.runner, st["measure"], runs=st.get("runs", 3), reposition=st.get("reposition", ""))
+                sub = MeasureStage(self.runner, st["measure"], runs=st.get("runs", 3), reposition=st.get("reposition", ""),
+                                   levels=self.levels)
             elif st.get("backlash"):
                 sub = BacklashMeasure(self.runner)
             elif st.get("ff"):
-                sub = FeedforwardTune(self.runner, runs=self.ff_runs)
+                sub = FeedforwardTune(self.runner, runs=self.ff_runs,
+                                      flat_out=self.levels is not None and LV.FLAT_OUT in LV.parse(self.levels))
             else:
                 kind = SharedTune if self.shared else AutoTune
                 sub = kind(self.runner, st["loop"], max_rounds=self.stage_rounds, check_every=0, repeats=self.repeats,
-                           explore=bool(st.get("explore")) and self.explore, method=self.method)
+                           explore=bool(st.get("explore")) and self.explore, method=self.method, levels=self.levels)
             self.sub = sub
             self.done[i]["state"] = "running"
             sub.state = "running"
@@ -1254,8 +1314,8 @@ class RobotRunner:
     def gains(self):
         return self.s.link.gains()
 
-    def run(self, test):
-        res, doc, path = self.s.run_test_sync(test, "ALL", {})
+    def run(self, test, args=None):
+        res, doc, path = self.s.run_test_sync(test, "ALL", dict(args or {}))
         if doc is not None and path:
             doc = dict(doc, _run=path)
         return doc, res.outcome if res.accepted else "REFUSED", res.message
@@ -1317,20 +1377,21 @@ class PracticeRunner:
     def gains(self):
         return dict(self.g)
 
-    def run(self, test):
+    def run(self, test, args=None):
         self.runs += 1
         channels = {}
+        level = LV.as_level((args or {}).get("level"))
         for i, m in enumerate(self.mods):
             g = pod_gains(self.g, m)
             if test == "steer_step":
-                ch = plant.steer_step(rehearse.STEER_PATTERN, kP=g["Steer/kP"], kI=g.get("Steer/kI", 0), kD=g.get("Steer/kD", 0),
+                ch = plant.steer_step(rehearse.STEER_LEVELS[level], kP=g["Steer/kP"], kI=g.get("Steer/kI", 0), kD=g.get("Steer/kD", 0),
                                       i_zone=g.get("Steer/IZone", 0), ramp_s=g.get("Steer/RampS", 0),
                                       surface=self.surface, seed=1 + i)
             elif test == "drive_ff":
-                ch = plant.drive_ff(surface=self.surface, quasi_s=6, max_v=6, meas_period_ms=g.get("Drive/VelPeriodMs") or 32,
+                ch = plant.drive_ff(surface=self.surface, quasi_s=6, max_v=10 if level == LV.FLAT_OUT else 6, meas_period_ms=g.get("Drive/VelPeriodMs") or 32,
                                     meas_depth=g.get("Drive/VelDepth") or 8, motor=self.motor)
             else:
-                ch = plant.drive_step(rehearse.DRIVE_PATTERN, kP=g["Drive/kP"], kI=g.get("Drive/kI", 0), kD=g.get("Drive/kD", 0),
+                ch = plant.drive_step(rehearse.DRIVE_LEVELS[level], kP=g["Drive/kP"], kI=g.get("Drive/kI", 0), kD=g.get("Drive/kD", 0),
                                       ramp_s=g.get("Drive/RampS", 0), meas_period_ms=g.get("Drive/VelPeriodMs") or None,
                                       meas_depth=g.get("Drive/VelDepth") or None, surface=self.surface, motor=self.motor,
                                       ff=(g[f"FF/{m}/kS"], g[f"FF/{m}/kV"], g[f"FF/{m}/kA"]))
@@ -1342,6 +1403,8 @@ class PracticeRunner:
         env = "FIELD" if self.surface == "floor" else "BLOCKS"
         doc = {"test": test, "channels": channels, "practice": True, "env": env, "outcome": "DONE",
                "robot": {"modules": self.mods}, "meta": {"pod_motor": self.motor, "kv_nominal": plant.nominal_kv(self.motor)}}
+        if args and "level" in args:
+            doc["meta"]["level"] = level   # as the robot records it (decision 266)
         return doc, "DONE", ""
 
     def apply(self, values, reason):

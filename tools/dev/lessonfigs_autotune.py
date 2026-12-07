@@ -651,8 +651,76 @@ def tune_order():
     return f
 
 
+def trace(x0, y0, w, sps, scale, tau, cap=None):
+    """A setpoint staircase and a first-order response to it, as two point lists: ``sps`` the setpoints held
+    for equal times, ``scale`` px per unit, ``cap`` the most the response can reach (flat out: the battery)."""
+    seg = w / len(sps)
+    sp, rs, y = [], [], 0.0
+    for k, s in enumerate(sps):
+        sp += [(x0 + k * seg, y0 - s * scale), (x0 + (k + 1) * seg, y0 - s * scale)]
+        for i in range(25):
+            want = s if cap is None else max(-cap, min(cap, s))
+            y += (want - y) * (1 - math.exp(-(seg / 25) / tau))
+            rs.append((x0 + k * seg + (i + 1) * seg / 25, y0 - y * scale))
+    return sp, rs
+
+
+def drive_levels():
+    """Decision 266: gentle, normal and flat out, side by side, each with what it judges (decision 269)."""
+    f = Fig("drive_levels", "Three driving levels: gentle, normal, flat out",
+            "Every tuning check runs all three: gains good at one size can be wrong at another.", 444,
+            "Animated, three columns appear in turn. Each shows a steering test (angle steps, dashed, with the wheel's "
+            "angle following) and a drive speed test (speed steps, dashed, with the wheel's speed following), all on the "
+            "same scales. Gentle: corrections of 2 to 5 degrees (drawn twenty times bigger to be seen) and speeds of 0.8 to "
+            "1.6 ft/s; it judges the small-step error, jitter and overshoot past 1 degree, where friction and slack show. "
+            "Normal: 10 to 90 degree steps and everyday speeds; it judges every goal. Flat out: 90 to 170 degree swings "
+            "and the robot's top speed, 13.5 ft/s, which the wheel reaches only as far as the battery lets it; it judges "
+            "rise and settling time (longer goals for the bigger swing), overshoot, and how much of the top speed every "
+            "wheel reaches. A goal is met only when every level meets it.", dur=10)
+    cols = [("Gentle", "small light changes", [2, 0, -2, 0, 5, 0, -5, 0], 20, [0.25, 0.5, 0, -0.25, -0.5, 0], None,
+             ["small-step error", "jitter when settled", "overshoot past 1°"], GREEN, "±2-5° (×20)", "0.8-1.6 ft/s"),
+            ("Normal", "everyday driving", [10, 0, -10, 0, 45, 0, -45, 0, 90, 0, -90, 0], 1, [0.5, 1.0, 0, -0.5, -1.0, 0], None,
+             ["every goal"], BLUE, "10-90°", "1.6-3.3 ft/s"),
+            ("Flat out", "full stick", [90, 0, -90, 0, 170, 0, -170, 0], 1, [4.1, 0, -4.1, 0], 3.8,
+             ["rise and settle (longer goal)", "overshoot", "top speed reached ≥ 90%"], ORANGE, "90-170°", "13.5 ft/s")]
+    for i, (name, sub, steer, zoom, drive, cap, judged, color, steer_lbl, drive_lbl) in enumerate(cols):
+        x = 16 + i * 168
+        a = 4 + i * 26
+        c = f.show(a)
+        g = [f'<g class="{c}">']
+        f.add("".join(g))
+        box(f, x, 62, 152, 356, fill="#ffffff", stroke=LINE)
+        f.text(x + 10, 84, name, 14, color, 700)
+        f.text(x + 10, 100, sub, 11, MUTED)
+        # steering: +-180 deg in 44 px
+        f.text(x + 10, 122, "Steering " + steer_lbl, 11, INK2, 700)
+        f.add(f'<line x1="{x + 10}" y1="170" x2="{x + 142}" y2="170" stroke="{LINE}"/>')
+        sp, rs = trace(x + 10, 170, 132, steer, 44 / 180 * zoom, 132 / len(steer) * 0.2)
+        f.add(f'<path d="{poly(sp)}" stroke="{GRAY}" stroke-dasharray="4 3" fill="none" stroke-width="1.4"/>')
+        f.add(f'<path d="{poly(rs)}" stroke="{color}" fill="none" stroke-width="2"/>')
+        # drive speed: +-4.1 m/s in 44 px
+        f.text(x + 10, 234, "Speed " + drive_lbl, 11, INK2, 700)
+        f.add(f'<line x1="{x + 10}" y1="296" x2="{x + 142}" y2="296" stroke="{LINE}"/>')
+        sp, rs = trace(x + 10, 296, 132, drive, 46 / 4.1, 132 / len(drive) * 0.2, cap)
+        f.add(f'<path d="{poly(sp)}" stroke="{GRAY}" stroke-dasharray="4 3" fill="none" stroke-width="1.4"/>')
+        f.add(f'<path d="{poly(rs)}" stroke="{color}" fill="none" stroke-width="2"/>')
+        if cap:
+            f.text(x + 104, 280, "the battery's limit", 10, MUTED, anchor="middle")
+        f.add("</g>")
+        c2 = f.show(a + 12)
+        f.add(f'<g class="{c2}">')
+        f.text(x + 10, 362, "Judges", 11, INK2, 700)
+        for k, j in enumerate(judged):
+            f.text(x + 10, 380 + k * 15, "• " + j, 11, INK)
+        f.add("</g>")
+    c = f.show(84)
+    f.text(260, 436, "A goal counts as met only when every level meets it.", 12, INK2, 700, anchor="middle", cls=c)
+    return f
+
+
 def main(out):
-    for fn in (tune_score, score_noise, auto_tune, explore_grid, advice_rules, model_seed, nelder_mead, bayes_search, tune_order):
+    for fn in (tune_score, score_noise, auto_tune, explore_grid, advice_rules, model_seed, nelder_mead, bayes_search, tune_order,
+               drive_levels):
         fig = fn()
         with open(os.path.join(out, fig.key + ".svg"), "w", encoding="utf-8", newline="\n") as fh:
             fh.write(fig.svg())

@@ -81,8 +81,11 @@ final class DriveFeedforwardProcedure implements Procedure {
     boolean field = ctx.env == TestEnvironment.FIELD;
     rampVps = ctx.args.get("ramp_vps", 1.0, 0.2, 3.0);
     double capVolts = ctx.speedCapMps * kv;
-    maxVolts = ctx.args.get("max_v", field ? 7.0 : 6.0, 1.0, 10.0);
-    stepVolts = ctx.args.get("step_v", 4.0, 1.0, 8.0);
+    // Decisions 266-267: flat out ramps to 10 V and steps 8 V (never above the ramp's top); still held
+    // to the cap below on the floor and in the simulator. A max_v or step_v sent still wins.
+    boolean flatOut = DriveLevel.of(ctx.args) == DriveLevel.FLAT_OUT;
+    maxVolts = ctx.args.get("max_v", flatOut ? 10.0 : field ? 7.0 : 6.0, 1.0, 10.0);
+    stepVolts = ctx.args.get("step_v", flatOut ? Math.min(8.0, maxVolts) : 4.0, 1.0, 8.0);
     if (field || ctx.env == TestEnvironment.SIM) {
       maxVolts = Math.min(maxVolts, capVolts);
       stepVolts = Math.min(stepVolts, 0.9 * capVolts);
@@ -173,6 +176,7 @@ final class DriveFeedforwardProcedure implements Procedure {
     ctx.meta("kv_nominal", nominalKv(ctx));
     ctx.meta("max_module_speed", io.maxModuleSpeedMps());
     ctx.meta("env_blocks", ctx.env == TestEnvironment.BLOCKS ? 1 : 0);
+    ctx.meta("level", DriveLevel.of(ctx.args));
     io.applyFastTelemetry(true);
     cutShort = false;
     lastSeg = -1;

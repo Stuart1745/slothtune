@@ -17,6 +17,13 @@ from . import advisor, plant
 
 STEER_PATTERN = [10, 0, -10, 0, 45, 0, -45, 0, 90, 0, -90, 0]
 DRIVE_PATTERN = [0.5, 1.0, 0, -0.5, -1.0, 0]
+# Decision 266: the practice pods at each driving level, as the robot runs them (DriveStepProcedure and
+# SteerStepProcedure; testplan.py has the robot's lists). The pods' cap is 1 m/s; flat out is the robots'
+# 4.1 m/s top speed, which the pod's motor reaches only as far as its battery lets it.
+PRACTICE_TOP_MPS = 4.1
+STEER_LEVELS = {0: [2, 0, -2, 0, 5, 0, -5, 0], 1: STEER_PATTERN, 2: [90, 0, -90, 0, 170, 0, -170, 0]}
+DRIVE_LEVELS = {0: [0.25, 0.5, 0, -0.25, -0.5, 0], 1: DRIVE_PATTERN,
+                2: [PRACTICE_TOP_MPS, 0, -PRACTICE_TOP_MPS, 0]}
 MODULES = ["frontleft", "frontright", "backleft", "backright"]
 
 

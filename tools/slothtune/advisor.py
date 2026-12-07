@@ -34,6 +34,7 @@ import math
 from . import analysis as A
 from . import battery
 from . import explain
+from . import levels as LV
 from . import revspecs
 from . import ratios as R
 from . import units as U
@@ -59,6 +60,18 @@ DRIVE_TARGETS = {
     "sse_frac": 0.03,          # steady-state speed error as a fraction of the setpoint
     "module_spread_pct": 5.0,
 }
+# Decision 269 (Stuart 12-07): each driving level judges the goals that mean something at its size, and
+# no goal passes without being measured. Gentle steering makes no big moves to time; flat out makes no
+# small corrections. Gentle driving's speed error has a floor (GENTLE_SSE_MPS): 3% of 0.25 m/s is under
+# a centimeter a second, below what the wheel's speed reading resolves. Flat out can't hold a setpoint at
+# the motor's own top speed, so it is judged on how much of it the wheels reach (FLAT_OUT_REACH).
+LEVEL_SKIPS = {
+    "steer_step": {LV.GENTLE: ("rise", "settle"), LV.FLAT_OUT: ("sse",)},
+    "drive_step": {LV.FLAT_OUT: ("sse",)},
+}
+GENTLE_SSE_MPS = 0.02
+FLAT_OUT_REACH = 0.90
+STEER_FLAT_OUT_REF_DEG = 90.0   # the rise and settle goals are for 45-90 deg; a 170 deg swing gets longer
 
 STEER_CURRENT_LIMIT_DEFAULT = 20.0
 DRIVE_CURRENT_LIMIT_DEFAULT = 40.0
@@ -432,7 +445,9 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
 
     worst = {"rise": 0.0, "os": 0.0, "settle": 0.0, "sse": 0.0, "osc": 0, "noise": 0.0,
              "sat": 0.0, "unsettled": 0, "asym": 0.0, "steps": 0, "disagree": 0.0,
-             "os_large": 0.0, "os_small": 0.0}
+             "os_large": 0.0, "os_small": 0.0, "large_seen": False, "small_seen": False, "biggest": 0.0}
+    level = LV.of(result)
+    report["level"] = level
     for i in mods:
         sp, y = ch[f"m{i}.sp"], ch[f"m{i}.steer"]
         # Decision 233 (Black team 12-05): a setpoint counted a whole turn away from the angle (359.8 to
@@ -495,6 +510,9 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
                 "encoder, a breaker, or kP so small the motor cannot overcome friction.",
                 {"type": "troubleshoot", "symptom": "pod_not_moving"}))
         L, S = summ.get("large", {}), summ.get("small", {})
+        worst["large_seen"] = worst["large_seen"] or bool(L)
+        worst["small_seen"] = worst["small_seen"] or bool(S)
+        worst["biggest"] = max([worst["biggest"]] + [abs(s.get("size") or 0) for s in steps])
         worst["rise"] = _worse(worst["rise"], (timing.get("large") or L).get("rise_time"))
         # Decision 186: a small step's overshoot counts past SMALL_OS_DEG degrees. 15-23% of a 10 deg
         # step was 1.5-2 deg, all of it from kI, while every 45 and 90 deg step stayed under 5%.
@@ -525,19 +543,31 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
     goal_raised = slack_floor > T["small_sse_deg"]
     if goal_raised:
         T = dict(T, small_sse_deg=slack_floor)
-    report["targets"] = [
-        _grade("large-step rise time, 45-90°", nz(worst["rise"]), T["large_rise_s"], unit="s"),
-        _grade("overshoot (%)", worst["os"], T["overshoot_pct"]),
-        _grade("settling time", nz(worst["settle"]), T["settle_s"], unit="s"),
-        _grade("small-step error (deg)", nz(worst["sse"]), T["small_sse_deg"]),
-        _grade("jitter when settled (deg)", worst["noise"], T["noise_deg"]),
+    # Decision 269: the goals this level judges. A big move's goals stretch with a swing past 90 deg (the
+    # module turns at its top speed for longer); a goal this level should have measured and didn't is
+    # "never", not "0 ms, met".
+    skip = LEVEL_SKIPS["steer_step"].get(level, ())
+    if level == LV.FLAT_OUT and worst["biggest"] > STEER_FLAT_OUT_REF_DEG:
+        stretch = min(worst["biggest"], 180.0) / STEER_FLAT_OUT_REF_DEG
+        T = dict(T, large_rise_s=round(T["large_rise_s"] * stretch, 3), settle_s=round(T["settle_s"] * stretch, 3))
+    if worst["steps"] and not worst["large_seen"] and "rise" not in skip:
+        worst["rise"] = worst["settle"] = float("inf")
+    if worst["steps"] and not worst["small_seen"] and "sse" not in skip:
+        worst["sse"] = float("inf")
+    goals = [
+        ("rise", _grade("large-step rise time, 45-90°" if level != LV.FLAT_OUT else "big-swing rise time",
+                        nz(worst["rise"]), T["large_rise_s"], unit="s"), min(nz(worst["rise"]), 1.0) / T["large_rise_s"]),
+        ("os", _grade("overshoot (%)", worst["os"], T["overshoot_pct"]), worst["os"] / 10.0),
+        ("settle", _grade("settling time", nz(worst["settle"]), T["settle_s"], unit="s"),
+         min(nz(worst["settle"]), 1.0) / T["settle_s"]),
+        ("sse", _grade("small-step error (deg)", nz(worst["sse"]), T["small_sse_deg"]),
+         min(nz(worst["sse"]), 10.0) / T["small_sse_deg"]),
+        ("noise", _grade("jitter when settled (deg)", worst["noise"], T["noise_deg"]), 0.0),
     ]
+    report["targets"] = [g for k, g, _ in goals if k not in skip]
     unsettled_frac = worst["unsettled"] / max(1, worst["steps"])
     report["cost"] = round(
-        min(nz(worst["rise"]), 1.0) / T["large_rise_s"]
-        + worst["os"] / 10.0
-        + min(nz(worst["sse"]), 10.0) / T["small_sse_deg"]
-        + min(nz(worst["settle"]), 1.0) / T["settle_s"]
+        sum(c for k, _, c in goals if k not in skip)
         + 2.0 * max(0, worst["osc"] - 1)
         + 3.0 * unsettled_frac, 3)
     report["worst"] = worst
@@ -948,6 +978,9 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
     F = report["findings"]
     dead, os_, osc, sse_frac, steady = [], 0.0, 0, 0.0, {}
     low_err, high_err, jitter = [], [], 0.0
+    level = LV.of(result)
+    report["level"] = level
+    reach = []   # flat out: each wheel's speed over its command at the run's top speed
     flipped = turned_around(result, mods, names)
     for i in mods:
         v = ch[f"m{i}.v"]
@@ -970,8 +1003,13 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
             if tail:
                 jitter = max(jitter, A.stdev(tail))
                 speeds[round(r, 3)] = A.mean(tail)
-                err = abs(A.mean(tail) - r) / abs(r)
+                # Decision 269: a gentle run's error is judged against a floor the speed reading resolves.
+                floor = GENTLE_SSE_MPS / DRIVE_TARGETS["sse_frac"] if level == LV.GENTLE else 0.0
+                err = abs(A.mean(tail) - r) / max(abs(r), floor)
                 (low_err if abs(r) < 0.6 else high_err).append(err)
+        if level == LV.FLAT_OUT and speeds:
+            top = max(abs(r) for r in speeds)
+            reach.extend(abs(mv) / top for r, mv in speeds.items() if abs(r) >= top - 1e-6 and A.finite(mv))
         report["modules"][name] = {"steps": steps, "summary": summ, "dead_time": d,
                                    "backwards": backwards, "steady_speeds": speeds}
         if backwards:
@@ -1033,24 +1071,35 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
     spread = max((A.spread_percent(vs) for vs in steady.values() if len(vs) > 1), default=0.0)
     dead_t = A.median(dead)
 
+    # Decision 269: flat out can't hold a command at the motor's own top speed (that is where the battery
+    # runs out), so instead of the steady error it is judged on how much of the top speed every wheel
+    # reaches: the weakest wheel, the one that pulls the robot sideways at full stick.
+    reached = min(reach) if reach else float("nan")
+    skip = LEVEL_SKIPS["drive_step"].get(level, ())
     report["targets"] = [
         _grade("response delay", dead_t, DRIVE_TARGETS["dead_time_s"], unit="s"),
         _grade("overshoot (%)", os_, DRIVE_TARGETS["overshoot_pct"]),
-        _grade("steady speed error (fraction)", sse_frac, DRIVE_TARGETS["sse_frac"]),
+    ] + ([_grade("steady speed error (fraction)", sse_frac, DRIVE_TARGETS["sse_frac"])] if "sse" not in skip else []) + (
+        [_grade("top speed reached (fraction)", reached, FLAT_OUT_REACH, lower_is_better=False)]
+        if level == LV.FLAT_OUT else []) + [
         _grade("module-to-module spread (%)", spread, DRIVE_TARGETS["module_spread_pct"]),
         # A goal reads as its name, value and target, so this one is all in ft/s (the cost below
         # and report["worst"] keep m/s).
         _grade("speed jitter at constant command (ft/s)", U.fps(jitter), U.fps(DRIVE_TARGETS["jitter_mps"])),
     ]
+    speed_term = ((max(0.0, 1.0 - reached) if A.finite(reached) else 1.0) / (1.0 - FLAT_OUT_REACH)
+                  if level == LV.FLAT_OUT else
+                  (sse_frac if A.finite(sse_frac) else 1.0) / DRIVE_TARGETS["sse_frac"])
     report["cost"] = round(
         (dead_t if A.finite(dead_t) else 0.2) / DRIVE_TARGETS["dead_time_s"]
-        + os_ / 10.0 + (sse_frac if A.finite(sse_frac) else 1.0) / DRIVE_TARGETS["sse_frac"]
+        + os_ / 10.0 + speed_term
         + spread / DRIVE_TARGETS["module_spread_pct"] + 2.0 * max(0, osc - 1)
         + jitter / DRIVE_TARGETS["jitter_mps"], 3)
     report["worst"] = {"dead_time": dead_t, "overshoot": os_, "oscillations": osc,
                        "sse_frac": sse_frac, "spread": spread, "jitter": jitter,
                        "low_speed_error": max(low_err) if low_err else float("nan"),
-                       "high_speed_error": max(high_err) if high_err else float("nan")}
+                       "high_speed_error": max(high_err) if high_err else float("nan"),
+                       "top_reached": reached}
     if not dead and not steady:
         if not F:
             return no_data_report(dict(result, message="No speed step could be analyzed: the "
@@ -1119,7 +1168,15 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
                 "The velocity loop is too aggressive for its measurement delay. kD on a velocity "
                 "loop mostly amplifies encoder noise; set it to 0 and lower kP 40%.",
                 gains_action(Drive__kP=_clamp_ratio(kP * 0.6, kP), Drive__kD=0.0)))
-    elif A.finite(sse_frac) and sse_frac > DRIVE_TARGETS["sse_frac"]:
+    elif level == LV.FLAT_OUT and A.finite(reached) and reached < FLAT_OUT_REACH:
+        # Decision 269: at full stick the wheels run out of battery, not gains: no gain to change.
+        F.append(finding(
+            "warn", f"Reaches {reached * 100:.0f}% of its top speed at full stick",
+            "Flat out, the slowest wheel got to " + f"{reached * 100:.0f}% of the {U.fps(max(abs(r) for r in steady) if steady else 0):.1f} ft/s "
+            "it was told. Above about 90% is the battery and the motor's own limit; under it, look for a tired "
+            "battery (the voltage graph), a drive current limit set low, or a module that binds or rubs. The "
+            "speed loop's gains can't add speed the motor doesn't have."))
+    elif level != LV.FLAT_OUT and A.finite(sse_frac) and sse_frac > DRIVE_TARGETS["sse_frac"]:
         lo = report["worst"]["low_speed_error"]
         hi = report["worst"]["high_speed_error"]
         if not ff_measured:

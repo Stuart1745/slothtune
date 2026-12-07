@@ -39,7 +39,15 @@ const Tune = (() => {
   };
   const COLORS = ["--s0", "--s1", "--s2", "--s3"];
 
-  let loop = "steer", target = "robot", surface = "floor", module = "ALL", pattern = 0;
+  let loop = "steer", target = "robot", surface = "floor", module = "ALL";
+  // Decisions 266-269 (Stuart 12-07: "check for both small light changes normal driving and flat out driving"):
+  // every leveled test runs at the driving level picked, "all" (the default) runs gentle, normal and flat out
+  // one after another and the report shows each. Remembered per browser.
+  const LEVELED_LOOPS = ["steer", "drive", "spin", "straight"];
+  const LEVEL_WORD = ["Gentle", "Normal", "Flat out"], LEVEL_KEY = ["gentle", "normal", "flat_out"];
+  let level = "all", levelDocs = null;
+  try { level = localStorage.getItem("slothtune.tune.level") || "all"; } catch (e) { /* storage blocked */ }
+  if (!["all", "0", "1", "2"].includes(level)) level = "all";
   // Each pod first: one pod's steer motor, then its drive motor, each with that pod's own gains.
   // Then the whole drive train: all pods together on the gains they share, and the chassis tests.
   let stage = "pod", pod = "FL";
@@ -122,7 +130,7 @@ const Tune = (() => {
           <!-- Decision 246 (Stuart 12-05): Tune everything is its own button, beside the choices, not under Run. -->
           <!-- Decision 250 (12-05: Auto-tune PIDF was taken for it): filled, and it says what it does. -->
           <button class="btn primary" id="tuneall" data-tip="tune.all" data-test-lock>Tune everything (feedforward → drive → steering)…</button>
-          <div class="tune-group" id="modrow"><label class="row" data-tip="tune.pattern"><span class="tg-l">Steps</span> <select id="pattern"><option value="0">Standard</option><option value="1">Small (friction)</option><option value="2">Large (flat out)</option></select></label></div>
+          <div class="tune-group" id="modrow"><label class="row" data-tip="tune.level"><span class="tg-l">Driving</span> <select id="level"><option value="all">All three levels</option><option value="0">Gentle</option><option value="1">Normal</option><option value="2">Flat out</option></select></label></div>
         </div>
         <p class="hint" id="blurb"></p>
         <div id="tune-faults"></div>
@@ -171,7 +179,8 @@ const Tune = (() => {
         <div class="panel">
           <div class="row spread" style="align-items:flex-start">
             <div><h2 id="res-title" data-tip="tune.title" data-quiet>No run yet</h2><div class="small muted mono" id="res-file"></div>
-              <p class="res-flags small warn-ink" id="res-flags" role="note" hidden></p></div>
+              <p class="res-flags small warn-ink" id="res-flags" role="note" hidden></p>
+              <div class="row small lvl-strip" id="lvl-strip" role="radiogroup" aria-label="Driving levels of this run" hidden></div></div>
             <div class="row">
               <label class="row small" id="cmp-wrap" data-tip="tune.cmp" data-quiet hidden><input type="checkbox" id="cmp" checked> overlay the run before</label>
               <button class="btn small" id="export" data-tip="tune.export" data-quiet hidden>Export</button>
@@ -604,21 +613,31 @@ const Tune = (() => {
     const L = LOOPS[loop], runB = $("#run", root);
     await App.whileRunning(runB, async () => {
       try {
-        let doc;
+        // Decision 266: each driving level asked for, one run after another; one level (or a test with
+        // no levels): one run, as before.
+        const lvls = LEVELED_LOOPS.includes(loop) ? (level === "all" ? [0, 1, 2] : [+level]) : [null];
+        const docs = [];
         if (target === "practice") {
-          doc = await App.api("/api/practice", { loop, surface, gains: practiceGains || fromFiles() });
-          if (doc.ok === false) throw new Error(doc.error);
+          for (const lv of lvls) {
+            const d = await App.api("/api/practice", Object.assign({ loop, surface, gains: practiceGains || fromFiles() }, lv == null ? {} : { level: lv }));
+            if (d.ok === false) throw new Error(d.error);
+            docs.push(d);
+          }
         } else {
           const mod = loop === "steer" ? module : "ALL", what = runWords().replace(/^Run: /, "");
           if (!App.connected()) throw new Error("Connect to a robot (or the simulator) first.");
           if (!(await App.startSoon(what, L.test, mod))) throw App.cancelled();
           if (Object.keys(edits).length && !(await applyEdits())) return;  // needs-library: #run
           const blv = loop === "backlash" ? +(($("#bl-volts", root) || {}).value) : NaN;
-          const args = loop === "steer" ? { pattern } : loop === "backlash" ? { volts: Number.isFinite(blv) ? Math.min(1.5, Math.max(0.1, blv)) : 0.5 } : {};
-          doc = await App.runTest(L.test, mod, args, { counted: true });  // needs-library: #run
-          if (stage === "pod") doc = await podView(doc._file);
+          const args = loop === "backlash" ? { volts: Number.isFinite(blv) ? Math.min(1.5, Math.max(0.1, blv)) : 0.5 } : {};
+          for (const lv of lvls) {
+            let d = await App.runTest(L.test, mod, lv == null ? args : Object.assign({}, args, { level: lv }), { counted: true });  // needs-library: #run
+            if (stage === "pod") d = await podView(d._file);
+            docs.push(d);
+            if (d.outcome && d.outcome !== "DONE") break;   // stopped: the next level waits for a fresh Run
+          }
         }
-        show(doc);
+        showLevels(docs);
         loadHistory();
       } catch (e) {
         App.refuse(runB, e.message);
@@ -1089,8 +1108,32 @@ const Tune = (() => {
   App.on("live", L => { if (root.classList.contains("on")) { paintLive(L); paintEncWarn(); paintSync(); } });
   window.addEventListener("resize", () => { if (liveOn && sizeLive()) Plot.draw($("#live-plot", root), $("#live-plot", root)._plotOpts); });
 
+  // Decision 268: a run at several driving levels opens on the level that scored worst (the one to fix),
+  // with a chip per level to read the others.
+  function showLevels(docs) {
+    const scored = d => { const s = (d.report || {}).score; return typeof s === "number" ? s : 101; };
+    levelDocs = docs.length > 1 ? docs : null;
+    show(docs.length > 1 ? docs.reduce((w, d) => scored(d) < scored(w) ? d : w) : docs[0]);
+  }
+
+  function paintLevels(doc) {
+    const el = $("#lvl-strip", root);
+    if (!el) return;
+    if (levelDocs && !levelDocs.includes(doc)) levelDocs = null;
+    if (!levelDocs) { el.hidden = true; el.innerHTML = ""; return; }
+    const lvOf = d => { const m = d.meta || {}, a = d.args || {}; const v = Math.round(+(m.level != null ? m.level : a.level)); return [0, 1, 2].includes(v) ? v : 1; };
+    el.innerHTML = `<span class="muted">Driving levels:</span>` + levelDocs.map((d, k) => {
+      const s = (d.report || {}).score, lv = lvOf(d);
+      const cls = s == null ? "" : s >= 100 ? "good" : s >= 80 ? "info" : "warn";
+      return `<button class="chip ${cls}${d === doc ? " on" : ""}" data-lvl-doc="${k}" role="radio" aria-checked="${d === doc}" data-tip="tune.level.${LEVEL_KEY[lv]}">${LEVEL_WORD[lv]} ${s == null ? "no score" : s}</button>`;
+    }).join("");
+    el.hidden = false;
+    el.querySelectorAll("[data-lvl-doc]").forEach(b => { b.onclick = () => show(levelDocs[+b.dataset.lvlDoc]); });
+  }
+
   function show(doc) {
     if (liveOn) { liveOn = false; liveViews(false); }
+    paintLevels(doc);
     latestSeq++;   // a run shown on purpose: a latest-run fetch still on its way never replaces it
     if (current && current.test === doc.test) compare = current;
     current = doc;
@@ -1222,7 +1265,7 @@ const Tune = (() => {
     $$("#loopseg button", root).forEach(b => b.classList.toggle("on", b.dataset.loop === l));
     $("#blurb", root).innerHTML = Learn.link(stage === "pod" && POD_BLURB[l] ? POD_BLURB[l] : LOOPS[l].blurb, 3)
       + (stage === "pod" ? ' <span class="podkeys">Keys <kbd>[</kbd> and <kbd>]</kbd> step through the pods.</span>' : "");
-    $("#modrow", root).hidden = l !== "steer";
+    $("#modrow", root).hidden = !LEVELED_LOOPS.includes(l);
     sync();
     loadHistory();
   }
@@ -1291,7 +1334,11 @@ const Tune = (() => {
   });
   $$("#targetseg button", root).forEach(b => b.onclick = () => { target = b.dataset.t; edits = {}; sync(); });
   $$("#surfseg button", root).forEach(b => b.onclick = () => { surface = b.dataset.s; sync(); });
-  $("#pattern", root).onchange = e => { pattern = +e.target.value; };
+  $("#level", root).value = level;
+  $("#level", root).onchange = e => {
+    level = e.target.value;
+    try { localStorage.setItem("slothtune.tune.level", level); } catch (err) { /* storage blocked */ }
+  };
   $("#run", root).onclick = run;
   $("#auto", root).onclick = () => AutoTuneUI.open({ loop: loop === "ff" ? "drive" : loop, ffFirst: loop === "ff" ? true : undefined,
     target, surface, shared: stage === "whole" && target !== "practice",
@@ -1354,9 +1401,9 @@ const Tune = (() => {
       if (opts.fresh) {
         // From the Guide: every pod together, the standard steps. A one-corner run (the
         // troubleshooter's "pick FL only") never stands in for all four.
-        pattern = 0;
-        const p = $("#pattern", root);
-        if (p) p.value = "0";
+        level = "all";
+        const p = $("#level", root);
+        if (p) p.value = "all";
       }
       // One part: the tuner on that pod only (a replaced or misbehaving one).
       if (opts.module) setPod(abbr(opts.module));

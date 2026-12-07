@@ -140,11 +140,11 @@ class TuneOpensOnTheLatestRun(unittest.TestCase):
     def test_the_strip_is_four_named_decisions(self):
         t = read("tune.js")
         labels = re.findall(r'<span class="tg-l"[^>]*>([^<]+)</span>', t)
-        self.assertEqual(labels, ["What", "Which pod", "Run on", "Steps"])
+        self.assertEqual(labels, ["What", "Which pod", "Run on", "Driving"])   # decision 266: the driving level
         self.assertEqual(t.count('class="tune-group"'), 4)
         # Every option is still there, and the pod keys.
         for x in ('data-stage="pod"', 'data-stage="whole"', "data-loop=", 'data-t="robot"', 'data-t="practice"',
-                  'data-s="floor"', 'data-s="blocks"', 'id="pattern"', 'aria-keyshortcuts="[ ]"'):
+                  'data-s="floor"', 'data-s="blocks"', 'id="level"', 'aria-keyshortcuts="[ ]"'):
             self.assertIn(x, t)
         self.assertIn('if (e.key !== "[" && e.key !== "]") return;', t)
 

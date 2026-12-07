@@ -13,7 +13,8 @@ from slothtune import advisor
 from slothtune import autotune as A
 
 WEB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web")
-NEW = ["tune_order", "auto_tune", "tune_score", "score_noise", "explore_grid", "advice_rules", "model_seed",
+# Decision 266 added drive_levels (the three driving levels) after auto_tune.
+NEW = ["tune_order", "auto_tune", "drive_levels", "tune_score", "score_noise", "explore_grid", "advice_rules", "model_seed",
        "nelder_mead", "bayes_search"]
 
 

@@ -55,8 +55,11 @@ final class SpinFeedforwardProcedure implements Procedure {
     double kv = 12.0 / Math.max(0.5, ctx.io.maxModuleSpeedMps());
     double capVolts = ctx.speedCapMps * kv;
     rampVps = ctx.args.get("ramp_vps", 0.75, 0.2, 2.0);
-    maxVolts = Math.min(ctx.args.get("max_v", 4.0, 1.0, 6.0), capVolts);
-    stepVolts = Math.min(ctx.args.get("step_v", 3.0, 1.0, 5.0), 0.9 * capVolts);
+    // Decisions 266-267: flat out ramps to 6 V and steps 5 V, still held to the cap. A max_v or step_v
+    // sent still wins.
+    boolean flatOut = DriveLevel.of(ctx.args) == DriveLevel.FLAT_OUT;
+    maxVolts = Math.min(ctx.args.get("max_v", flatOut ? 6.0 : 4.0, 1.0, 6.0), capVolts);
+    stepVolts = Math.min(ctx.args.get("step_v", flatOut ? 5.0 : 3.0, 1.0, 5.0), 0.9 * capVolts);
     double quasiS = Math.max(2.0, maxVolts / rampVps);
     double dynS = ctx.args.get("step_s", 1.0, 0.4, 2.0);
     double restS = ctx.args.get("rest_s", 1.0, 0.5, 3.0);
@@ -119,6 +122,7 @@ final class SpinFeedforwardProcedure implements Procedure {
     ctx.meta("ramp_vps", rampVps);
     ctx.meta("max_v", maxVolts);
     ctx.meta("step_v", stepVolts);
+    ctx.meta("level", DriveLevel.of(ctx.args));
     ctx.meta("kv_nominal", 12.0 / Math.max(0.5, io.maxModuleSpeedMps()));
     io.applyFastTelemetry(true);
   }

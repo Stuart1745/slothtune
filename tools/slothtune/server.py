@@ -43,7 +43,7 @@ class Server(ThreadingHTTPServer):
 from . import setup as setup_plans
 from . import testplan
 from . import (advisor, akit, battery, camcal, contract as C, controllers, diagnose, explain, fieldsurvey, geometry,
-               designcheck, designlinks, leds, logsummary, monitor, motorinv, netcheck, pdhports, plant, ppcheck, predict, progress,
+               designcheck, designlinks, leds, levels, logsummary, monitor, motorinv, netcheck, pdhports, plant, ppcheck, predict, progress,
                paths, rehearse, revspecs, robotlog, robotrepo, runs, session, stages, standardnt, systems, wiring, yagslcfg)
 
 # A fresh secret each run: only the page this run served can change anything (see Handler).
@@ -284,9 +284,26 @@ class Session:
                 idx = int((args or {}).get("system", -1))
                 kinds = [s.get("kind") for s in self.link.systems() if int(s.get("index", -2)) == idx]
                 positional = bool(kinds) and kinds[0] in ("PIVOT", "ELEVATOR")
-            return testplan.plan(test, args, env.get("active", ""), env.get("speed_cap", 1.0), positional)
+            cap, space = env.get("speed_cap", 1.0), None
+            if levels.of({"args": args or {}}) == levels.FLAT_OUT and env.get("active") in ("FIELD", "SIM"):
+                # Decision 267: flat out runs at the robot's own most (SlothTune.java), sized to the floor.
+                cap, space = self.flat_out_cap(cap), env.get("space_forward") or None
+                if env.get("active") == "SIM":
+                    space = max(space or 0.0, 8.0)   # SlothTune.SIM_SPACE_M
+            return testplan.plan(test, args, env.get("active", ""), cap, positional, space_m=space)
         except Exception:  # noqa: BLE001 - a step count is a nicety: never stop a test over it
             return None
+
+    def flat_out_cap(self, fallback=1.0):
+        """Decision 267: the speed flat out runs at on the floor, as the robot works it out: its configured
+        maximum (slothtune.json testLimits.maxSpeedCapMps, 3.0 by default) and never past its top speed."""
+        try:
+            cfg = (self.project.data.get("slothtune.json") or {}) if self.project else {}
+            cap = float((cfg.get("testLimits") or {}).get("maxSpeedCapMps", 3.0))
+            top = self.project.create_swerve_max_speed()[0] if self.project else None
+            return min(cap, float(top)) if isinstance(top, (int, float)) and top > 0 else cap
+        except Exception:  # noqa: BLE001 - only the test bar's numbers: the robot decides the speed
+            return fallback
 
     def run_test_sync(self, test, module, args):
         """Runs one test to its end, the banner following it, and saves the run like any other:
@@ -705,7 +722,8 @@ def api_autotune_start(body):
     if full:
         S.autotune = autotune.FullTune(runner, shared=bool(body.get("shared")) and body.get("target") != "practice",
                                        repeats=int(body.get("repeats") or 1), explore=bool(body.get("explore", True)),
-                                       method=body.get("method") or "smart")
+                                       method=body.get("method") or "smart",
+                                       levels=body.get("levels", "all"))   # decision 266: all three unless asked
         S.autotune.target = "practice" if body.get("target") == "practice" else "robot"
         S.autotune.start()
         return {"ok": True, **S.autotune.to_json()}
@@ -713,7 +731,8 @@ def api_autotune_start(body):
                       repeats=int(body.get("repeats") or 1),   # decision 180: repeat and average
                       explore=bool(body.get("explore")),       # decision 182: a coarse spread first
                       ff_first=bool(body.get("ff_first")),     # decision 228: feedforward first, then PID
-                      method=body.get("method") or "smart")    # decision 255: model, then Bayesian
+                      method=body.get("method") or "smart",    # decision 255: model, then Bayesian
+                      levels=body.get("levels", "all"))        # decision 266: gentle, normal, flat out
     S.autotune.target = "practice" if body.get("target") == "practice" else "robot"
     S.autotune.start()
     return {"ok": True, **S.autotune.to_json()}
@@ -2499,15 +2518,18 @@ def api_practice(body):
     motor = kind if kind in plant.MOTORS and kind != "neo550" else "neo"
     pod = {"pod_motor": motor}
     lim = S.limits()  # the robot's own current limits, so practice saturates where the robot would
+    # Decision 266: the driving level, as the robot's tests take it (gentle 0, normal 1, flat out 2).
+    level = levels.as_level(body.get("level"))
+    pod["level"] = level
     if loop == "steer":
-        ch = plant.steer_step(rehearse.STEER_PATTERN, kP=g.get("Steer/kP", 0.01),
+        ch = plant.steer_step(rehearse.STEER_LEVELS[level], kP=g.get("Steer/kP", 0.01),
                               kI=g.get("Steer/kI", 0), kD=g.get("Steer/kD", 0),
                               i_zone=g.get("Steer/IZone", 0), ramp_s=g.get("Steer/RampS", 0),
                               surface=surface, current_limit=lim["steer"])
-        doc = {"test": "steer_step", "module": "FL"}
+        doc = {"test": "steer_step", "module": "FL", "meta": dict(pod)}
     elif loop == "drive":
         m = rehearse.MODULES[0]
-        ch = plant.drive_step(rehearse.DRIVE_PATTERN, kP=g.get("Drive/kP", 0.002),
+        ch = plant.drive_step(rehearse.DRIVE_LEVELS[level], kP=g.get("Drive/kP", 0.002),
                               kI=g.get("Drive/kI", 0), kD=g.get("Drive/kD", 0),
                               ramp_s=g.get("Drive/RampS", 0), surface=surface, motor=motor,
                               current_limit=lim["drive"],
