@@ -908,252 +908,129 @@ def _median(xs):
     return xs[n // 2] if n % 2 else 0.5 * (xs[n // 2 - 1] + xs[n // 2])
 
 
-BACKLASH_RUNS = 3
-
-
-
-
-
-class BacklashMeasure(_Loop):
-
-    """Decision 253 (Stuart 12-05: "should we measure the drive backlash first or early in that process?"):
-
-    each drive gearbox's slack, drive_backlash ``runs`` times on the floor (the loaded wheel holds the
-
-    motor; on blocks it can't be measured), each module's median. First on the floor: the drive advice
-
-    reads the latest floor backlash run (advisor.robot_context) to tell a step that crosses the slack, or
-
-    a wheel rattling across it, from a gain. A push that didn't turn a motor, or rolled a wheel, is a
-
-    problem named with what to change."""
-
-
-
-    def __init__(self, runner, runs=BACKLASH_RUNS):
-
-        self._init_loop(runner, runs)
-
-        self.loop, self.runs = "backlash", int(runs)
-
-        self.pods = [Pod(m) for m in runner.modules()]
-
-        self.notes, self.found, self.slack = [], [], {}
-
-
-
-    def to_json(self):
-
-        return {"loop": "backlash", "state": self.state, "message": self.message, "round": self.round,
-
-                "max_rounds": self.runs, "check_every": 0, "repeats": 1, "explore": False, "phase": "backlash",
-
-                "notes": self.notes, "pods": [p.to_json() for p in self.pods], "best_gains": {},
-
-                "changes": [], "problems": list(self.found)}
-
-
-
-    def problems(self):
-
-        return list(self.found)
-
-
-
-    def run(self):
-
-        per = {p.name: [] for p in self.pods}
-
-        seen = set()
-
-        for i in range(self.runs):
-
-            doc = self._test("drive_backlash", f"drive backlash run {i + 1} of {self.runs}")
-
-            if doc is None:
-
-                break
-
-            rep = advisor.drive_backlash_report(doc)
-
-            for name, m in (rep.get("modules") or {}).items():
-
-                if name in per and m.get("wheel_deg") is not None:
-
-                    per[name].append(float(m["wheel_deg"]))
-
-            for f in rep.get("findings") or []:
-
-                if f.get("level") == "warn" and f.get("title") not in seen:
-
-                    seen.add(f["title"])
-
-                    self.found.append({"title": f["title"], "why": f.get("why", ""), "fix": None, "source": "backlash"})
-
-            for p in self.pods:
-
-                p.rounds.append({"round": i + 1, "gains": {}, "score": None, "cost": None, "run": doc.get("_run"),
-
-                                 "advice": (f"slack {per[p.name][-1]:.2f} deg at the wheel" if per[p.name] else "not measured")})
-
-            self.round = i + 1
-
-        for p in self.pods:
-
-            if per[p.name]:
-
-                self.slack[p.name] = _median(per[p.name])
-
-                p.status, p.best = "done", {"round": self.round, "gains": {}, "score": None}
-
-            else:
-
-                p.status, p.reason = "stopped", "no backlash measured"
-
-        self.state = "stopped" if self._stop else "finished"
-
-        self.message = self.message if self._stop else "Drive backlash at the wheel: " + ", ".join(
-
-            f"{n} {v:.2f} deg" for n, v in self.slack.items())
-
-
-
-
-
-class MeasureStage(_Loop):
-
-    """Decision 257 (Stuart 12-05: slip current, spin and straight line "auto tune as well"): a test that
-
-    measures rather than tunes, run ``runs`` times; the advisor reads each run, the median is what is
-
-    acted on, and every warning or error it finds is a problem for the popup. ``reposition`` pauses
-
-    before each run after the first (straight line: back to the start mark). Slip: the median drive
-
-    current limit it recommends is offered as the file change that sets it."""
-
-
-
-    def __init__(self, runner, test, runs=3, reposition=""):
-
-        self._init_loop(runner, runs)
-
-        self.loop, self.test, self.runs, self.reposition = test, test, int(runs), reposition
-
-        self.pods = [Pod(SharedTune.ALL)]
-
-        self.notes, self.found, self.values = [], [], []
-
-
-
-    def to_json(self):
-
-        return {"loop": self.test, "state": self.state, "message": self.message, "round": self.round,
-
-                "max_rounds": self.runs, "check_every": 0, "repeats": 1, "explore": False, "phase": "measure",
-
-                "notes": self.notes, "pods": [p.to_json() for p in self.pods], "best_gains": {},
-
-                "changes": [], "problems": list(self.found)}
-
-
-
-    def problems(self):
-
-        return list(self.found)
-
-
-
-    def _value(self, rep):
-
-        if self.test == "slip":
-
-            return rep.get("recommended_a")
-
-        if self.test == "straight":
-
-            m = rep.get("metrics") or rep
-
-            return m.get("heading_change_deg")
-
-        return rep.get("score")
-
-
-
-    def run(self):
-
-        seen = set()
-
-        p = self.pods[0]
-
-        for i in range(self.runs):
-
-            if i and self.reposition:
-
-                self.state, self.message = "paused", self.reposition + " Then press Continue."
-
-                self._go.clear()
-
-                self._go.wait()
-
-                if self._stop:
-
-                    break
-
-                self.state = "running"
-
-            doc = self._test(self.test, f"{self.test} run {i + 1} of {self.runs}")
-
-            if doc is None:
-
-                break
-
-            rep = advisor.analyze(doc, self.runner.gains(), **self.runner.context("drive"))
-
-            v = self._value(rep)
-
-            if isinstance(v, (int, float)):
-
-                self.values.append(float(v))
-
-            for f in rep.get("findings") or []:
-
-                if f.get("level") in ("warn", "error") and f.get("title") not in seen:
-
-                    seen.add(f["title"])
-
-                    self.found.append({"title": f["title"], "why": f.get("why", ""), "fix": None, "source": self.test})
-
-            p.rounds.append({"round": i + 1, "gains": {}, "score": rep.get("score"), "cost": rep.get("cost"),
-
-                             "run": doc.get("_run"), "advice": (rep.get("summary") or "")[:160]})
-
-            self.round = i + 1
-
-        med = _median(self.values) if self.values else None
-
-        if self.test == "slip" and med:
-
-            fix = self.runner.current_limit_fix(int(round(med)))
-
-            self.found.insert(0, {"title": f"Set the drive current limit to {int(round(med))} A (the median of {len(self.values)} slip runs)",
-
-                                  "why": "Just below where the wheels start to slip on this carpet.", "fix": fix, "source": "slip"})
-
-        p.status = "done" if self.values or self.round else "stopped"
-
-        self.state = "stopped" if self._stop else "finished"
-
-        if not self._stop:
-
-            self.message = (f"{self.test}: " + (f"median {med:.3g} over {len(self.values)} run(s)" if med is not None
-
-                                                 else f"{self.round} run(s)") + f"; {len(self.found)} to look at")
-
-
-
-
-
+BACKLASH_RUNS = 3
+
+
+class BacklashMeasure(_Loop):
+    """Decision 253 (Stuart 12-05: "should we measure the drive backlash first or early in that process?"):
+    each drive gearbox's slack, drive_backlash ``runs`` times on the floor (the loaded wheel holds the
+    motor; on blocks it can't be measured), each module's median. First on the floor: the drive advice
+    reads the latest floor backlash run (advisor.robot_context) to tell a step that crosses the slack, or
+    a wheel rattling across it, from a gain. A push that didn't turn a motor, or rolled a wheel, is a
+    problem named with what to change."""
+
+    def __init__(self, runner, runs=BACKLASH_RUNS):
+        self._init_loop(runner, runs)
+        self.loop, self.runs = "backlash", int(runs)
+        self.pods = [Pod(m) for m in runner.modules()]
+        self.notes, self.found, self.slack = [], [], {}
+
+    def to_json(self):
+        return {"loop": "backlash", "state": self.state, "message": self.message, "round": self.round,
+                "max_rounds": self.runs, "check_every": 0, "repeats": 1, "explore": False, "phase": "backlash",
+                "notes": self.notes, "pods": [p.to_json() for p in self.pods], "best_gains": {},
+                "changes": [], "problems": list(self.found)}
+
+    def problems(self):
+        return list(self.found)
+
+    def run(self):
+        per = {p.name: [] for p in self.pods}
+        seen = set()
+        for i in range(self.runs):
+            doc = self._test("drive_backlash", f"drive backlash run {i + 1} of {self.runs}")
+            if doc is None:
+                break
+            rep = advisor.drive_backlash_report(doc)
+            for name, m in (rep.get("modules") or {}).items():
+                if name in per and m.get("wheel_deg") is not None:
+                    per[name].append(float(m["wheel_deg"]))
+            for f in rep.get("findings") or []:
+                if f.get("level") == "warn" and f.get("title") not in seen:
+                    seen.add(f["title"])
+                    self.found.append({"title": f["title"], "why": f.get("why", ""), "fix": None, "source": "backlash"})
+            for p in self.pods:
+                p.rounds.append({"round": i + 1, "gains": {}, "score": None, "cost": None, "run": doc.get("_run"),
+                                 "advice": (f"slack {per[p.name][-1]:.2f} deg at the wheel" if per[p.name] else "not measured")})
+            self.round = i + 1
+        for p in self.pods:
+            if per[p.name]:
+                self.slack[p.name] = _median(per[p.name])
+                p.status, p.best = "done", {"round": self.round, "gains": {}, "score": None}
+            else:
+                p.status, p.reason = "stopped", "no backlash measured"
+        self.state = "stopped" if self._stop else "finished"
+        self.message = self.message if self._stop else "Drive backlash at the wheel: " + ", ".join(
+            f"{n} {v:.2f} deg" for n, v in self.slack.items())
+
+
+class MeasureStage(_Loop):
+    """Decision 257 (Stuart 12-05: slip current, spin and straight line "auto tune as well"): a test that
+    measures rather than tunes, run ``runs`` times; the advisor reads each run, the median is what is
+    acted on, and every warning or error it finds is a problem for the popup. ``reposition`` pauses
+    before each run after the first (straight line: back to the start mark). Slip: the median drive
+    current limit it recommends is offered as the file change that sets it."""
+
+    def __init__(self, runner, test, runs=3, reposition=""):
+        self._init_loop(runner, runs)
+        self.loop, self.test, self.runs, self.reposition = test, test, int(runs), reposition
+        self.pods = [Pod(SharedTune.ALL)]
+        self.notes, self.found, self.values = [], [], []
+
+    def to_json(self):
+        return {"loop": self.test, "state": self.state, "message": self.message, "round": self.round,
+                "max_rounds": self.runs, "check_every": 0, "repeats": 1, "explore": False, "phase": "measure",
+                "notes": self.notes, "pods": [p.to_json() for p in self.pods], "best_gains": {},
+                "changes": [], "problems": list(self.found)}
+
+    def problems(self):
+        return list(self.found)
+
+    def _value(self, rep):
+        if self.test == "slip":
+            return rep.get("recommended_a")
+        if self.test == "straight":
+            m = rep.get("metrics") or rep
+            return m.get("heading_change_deg")
+        return rep.get("score")
+
+    def run(self):
+        seen = set()
+        p = self.pods[0]
+        for i in range(self.runs):
+            if i and self.reposition:
+                self.state, self.message = "paused", self.reposition + " Then press Continue."
+                self._go.clear()
+                self._go.wait()
+                if self._stop:
+                    break
+                self.state = "running"
+            doc = self._test(self.test, f"{self.test} run {i + 1} of {self.runs}")
+            if doc is None:
+                break
+            rep = advisor.analyze(doc, self.runner.gains(), **self.runner.context("drive"))
+            v = self._value(rep)
+            if isinstance(v, (int, float)):
+                self.values.append(float(v))
+            for f in rep.get("findings") or []:
+                if f.get("level") in ("warn", "error") and f.get("title") not in seen:
+                    seen.add(f["title"])
+                    self.found.append({"title": f["title"], "why": f.get("why", ""), "fix": None, "source": self.test})
+            p.rounds.append({"round": i + 1, "gains": {}, "score": rep.get("score"), "cost": rep.get("cost"),
+                             "run": doc.get("_run"), "advice": (rep.get("summary") or "")[:160]})
+            self.round = i + 1
+        med = _median(self.values) if self.values else None
+        if self.test == "slip" and med:
+            fix = self.runner.current_limit_fix(int(round(med)))
+            self.found.insert(0, {"title": f"Set the drive current limit to {int(round(med))} A (the median of {len(self.values)} slip runs)",
+                                  "why": "Just below where the wheels start to slip on this carpet.", "fix": fix, "source": "slip"})
+        p.status = "done" if self.values or self.round else "stopped"
+        self.state = "stopped" if self._stop else "finished"
+        if not self._stop:
+            self.message = (f"{self.test}: " + (f"median {med:.3g} over {len(self.values)} run(s)" if med is not None
+                                                 else f"{self.round} run(s)") + f"; {len(self.found)} to look at")
+
+
 class FullTune(_Loop):
     """Decision 238 (Stuart 12-05: "a combined tuning with an auto tune, where it does each set in the
     correct order to get it tuned the best"): the drive train's auto-tunes, one after another, each
