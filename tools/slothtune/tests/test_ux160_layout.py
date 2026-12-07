@@ -232,7 +232,8 @@ class ExplainBesideTheControl(unittest.TestCase):
 
     def test_gone_while_a_test_runs(self):
         place = block(self.learn, "  function placeLine(el) {")
-        self.assertIn('if (busy() && !el.hasAttribute("data-test-locked")) { hideLine(); return; }', place)
+        # Decision 261: except the auto-tune panel's own lines (data-tip-live), read while its rounds run.
+        self.assertIn('if (busy() && !el.hasAttribute("data-tip-live") && !el.hasAttribute("data-test-locked")) { hideLine(); return; }', place)
         self.assertIn("return { L, UNITS, open, showAt, hide: hideAll,", self.learn, "a test starting hides it (app.js Learn.hide)")
 
     def test_no_layout_change(self):

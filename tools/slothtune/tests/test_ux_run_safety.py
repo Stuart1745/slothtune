@@ -221,7 +221,8 @@ class CardsWaitAndStayAwayDuringATest(unittest.TestCase):
         self.assertIn("showSoon(el, FOCUS_MS)", self.src)
 
     def test_no_card_while_a_test_runs(self):
-        self.assertIn('if (busy() && !el.hasAttribute("data-test-locked")) return;', self.src)
+        # Decision 261: the one exception is the auto-tune panel's own cards (data-tip-live).
+        self.assertIn('if (busy() && !live && !el.hasAttribute("data-test-locked")) return;', self.src)
         self.assertIn('if (busy()) { if (shown && shown !== "busy") hide(); return; }', self.src)
         self.assertIn("if (running && !App.busy && typeof Learn !== \"undefined\") Learn.hide();", read("app.js"))
 

@@ -124,6 +124,19 @@ const AutoTuneUI = (() => {
       boxes.forEach(b => b.onchange = ready);
       if (all) all.onchange = () => { boxes.forEach(b => { b.checked = all.checked; }); ready(); };
       ready();
+      // Decision 261: Smart's model does Explore's job without spending rounds (the server turns it off),
+      // so with Smart picked the box says so instead of looking like it will run.
+      const ex = $("#at-explore", root);
+      const syncExplore = () => {
+        if (!ex) return;
+        const smart = (($("input[name=at-search]:checked", root) || {}).value || "smart") === "smart";
+        ex.disabled = smart;
+        ex.closest("label").classList.toggle("muted", smart);
+        if (smart) ex.closest("label").dataset.tipNow = "Not with Smart: its model picks the start instead.";
+        else delete ex.closest("label").dataset.tipNow;
+      };
+      root.querySelectorAll("input[name=at-search]").forEach(r => { r.onchange = syncExplore; });
+      syncExplore();
       const w = $("#at-where", root);
       if (w) w.onclick = () => { App.closeModal(); openEnvironment(); };
       $("#at-cancel", root).onclick = () => App.closeModal();
@@ -237,15 +250,21 @@ const AutoTuneUI = (() => {
     const about = n => secs && n > 0 ? ` · about ${n * secs >= 90 ? `${Math.round(n * secs / 60)} min` : `${Math.max(5, Math.round(n * secs / 5) * 5)} s`}` : "";
     const each = r.repeats > 1 ? ` (each round is ${r.repeats} runs${secs ? `, about ${Math.round(secs)} s` : ""})` : secs ? ` (about ${Math.round(secs)} s a round)` : "";
     let text;
-    if (r.phase === "explore" && r.explore_total) {
+    // Decision 261: the measuring stages (feedforward, backlash, slip, spin, straight) run a set count.
+    if (["feedforward", "backlash", "measure"].includes(r.phase)) {
+      const n = Math.min(now, r.max_rounds);
+      text = `<b>${r.phase === "feedforward" ? "Measuring the feedforward" : "Measuring"}: run ${n} of ${r.max_rounds}</b>${about(r.max_rounds - n + 1)} left${r.phase === "feedforward" ? "; each wheel keeps the median of them" : ""}.`;
+    } else if (r.phase === "explore" && r.explore_total) {
       const at = Math.min(r.explore_total, Math.max(1, r.explore_total - r.explore_left));
       text = `<b>Exploring: round ${at} of ${r.explore_total}</b>${about(r.explore_total - at + 1)} left, then it follows the advice from the best of them${each}.`;
     } else {
-      const word = r.phase === "search" ? "Searching around the best gains" : "Following the advice";
+      const word = r.phase === "search" ? "Searching around the best gains" : r.phase === "smart" ? "Smart search, learning from every round" : "Following the advice";
       const ask = r.next_check ? `; it stops and asks at round ${r.next_check}${about(r.next_check - now + 1)}` : "";
       text = `<b>${word}: round ${now}</b>, until every pod meets its goals${ask}${each}.`;
     }
-    return `<p class="small at-prog" data-tip="autotune.progress">${text}</p>`;
+    // Decision 261: its card explains the method this phase uses, and links that lesson.
+    const ph = ["explore", "search", "smart", "advice", "feedforward", "backlash", "measure"].includes(r.phase) ? r.phase : "advice";
+    return `<p class="small at-prog" data-tip="autotune.progress.${ph}" data-tip-live>${text}</p>`;
   }
 
   function show(r) {
@@ -254,15 +273,25 @@ const AutoTuneUI = (() => {
     if (!r || r.state === "none") { panel.hidden = true; return; }
     panel.hidden = false;
     const active = ["running", "paused"].includes(r.state);
-    const scores = p => p.rounds.map(x => x.score == null ? "ff" : x.score).join(" → ") || "–";
+    // Decision 261 (Stuart 12-07: "tool tips and explanations for the scores"): each round's score is
+    // its own hover card: how its points were earned, goal by goal, and the runs it averaged.
+    const roundWhy = x => {
+      if (x.score == null) return x.advice || "A measuring round: it has no score.";
+      const T = (x.goals || []).map(([name, value, target, met, lib, unit]) => ({ name, value, target, met, lower_is_better: lib, unit }));
+      const runs = (x.scores || []).filter(v => v != null);
+      return [`Round ${x.round}${runs.length > 1 ? `, the average of ${runs.length} runs (${runs.join(", ")})` : ""}`,
+        Learn.scoreWhy(T, x.score), x.clipped ? "Clipped by the battery: not counted" : "",
+        x.advice ? `Next: ${x.advice}` : ""].filter(Boolean).join(". ").replace(/\.\./g, ".");
+    };
+    const scores = p => p.rounds.length ? p.rounds.map((x, i) => `${i ? " → " : ""}<span class="at-score" tabindex="0" data-tip="autotune.round" data-tip-live data-tip-now="${esc(roundWhy(x))}">${x.score == null ? "ff" : x.score}</span>`).join("") : "–";
     const html = `<div class="row spread">
-        <h3 data-tip="autotune.panel">${r.full ? "Tune everything" : `Auto-tune: ${esc(NAME[r.loop] || r.loop)}`}${r.target === "practice" ? " (practice pods)" : ""}</h3>
+        <h3 data-tip="autotune.panel" data-tip-live>${r.full ? "Tune everything" : `Auto-tune: ${esc(NAME[r.loop] || r.loop)}`}${r.target === "practice" ? " (practice pods)" : ""}</h3>
         <span class="chip ${CHIP[r.state] || ""}">${esc(WORD[r.state] || r.state)} · round ${Math.min(r.round + (active ? 1 : 0), r.max_rounds)}${r.check_every ? "" : ` of ${r.max_rounds}`}${r.repeats > 1 ? ` · average of ${r.repeats} runs` : ""}${r.explore ? " · explored first" : ""}</span></div>
-      ${r.full ? `<ol class="small at-stages" data-tip="autotune.stages">${(r.stages || []).map((s, i) => `<li class="${i === r.stage && active ? "now" : ""}"><b>${esc(s.title)}</b> <span class="chip ${s.state === "done" ? "good" : s.state === "running" ? "info" : s.state === "stopped" ? "warn" : ""}">${esc(s.state)}</span>${s.summary ? ` <span class="muted">${esc(s.summary)}</span>` : ""}</li>`).join("")}</ol>` : ""}
+      ${r.full ? `<ol class="small at-stages" data-tip="autotune.stages" data-tip-live>${(r.stages || []).map((s, i) => `<li class="${i === r.stage && active ? "now" : ""}"><b>${esc(s.title)}</b> <span class="chip ${s.state === "done" ? "good" : s.state === "running" ? "info" : s.state === "stopped" ? "warn" : ""}">${esc(s.state)}</span>${s.summary ? ` <span class="muted">${esc(s.summary)}</span>` : ""}</li>`).join("")}</ol>` : ""}
       ${progress(r, active)}
       <p class="small ${r.state === "paused" ? "warn-ink" : ""}">${esc(r.message || "")}</p>
-      <table class="t small at-pods"><thead><tr><th>Pod</th><th data-tip="autotune.scores">Score each round</th><th data-tip="autotune.now" data-quiet>Now</th></tr></thead><tbody>
-        ${r.pods.map(p => `<tr><td>${esc(podName(p.pod))}</td><td class="mono">${esc(scores(p))}</td>
+      <table class="t small at-pods"><thead><tr><th>Pod</th><th data-tip="autotune.scores" data-tip-live>Score each round</th><th data-tip="autotune.now" data-quiet data-tip-live>Now</th></tr></thead><tbody>
+        ${r.pods.map(p => `<tr><td>${esc(podName(p.pod))}</td><td class="mono">${scores(p)}</td>
           <td><span class="chip ${POD_CHIP[p.status] || ""}">${p.status === "tuning" ? "tuning" : p.status === "done" ? "done" : "stopped"}</span></td></tr>`).join("")}</tbody></table>
       ${reasons(r.pods)}
       ${(r.notes || []).length ? `<div class="callout info small">${r.notes.map(esc).join("<br>")}</div>` : ""}

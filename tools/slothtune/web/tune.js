@@ -980,7 +980,14 @@ const Tune = (() => {
     if (!rep) { box.innerHTML = `<span class="hint">No analysis for this run.</span>`; card.hidden = true; return; }
     const T = rep.targets || [];
     const goal = t => `${t.lower_is_better === false ? "at least" : "under"} ${goalNum(t, t.target)}`;
-    const targets = T.map(t => `<div class="target ${t.met ? "met" : "miss"}"><span aria-hidden="true">${t.met ? "✓" : "✗"}</span>
+    // Decision 261: each auto-tune goal explains itself (what it measures, its lesson); the score says
+    // how its points were earned, goal by goal.
+    const goalKey = t => [[/rise time/, "rise"], [/^overshoot/, "overshoot"], [/^settling/, "settle"], [/small-step error/, "small"],
+      [/jitter when settled/, "jitter"], [/response delay/, "delay"], [/steady speed error/, "speed_err"], [/module-to-module/, "spread"],
+      [/speed jitter/, "speed_jitter"]].find(([re]) => re.test(t.name || ""))?.[1];
+    const goalAttr = t => { const k = goalKey(t); return k ? `data-tip="goal.${k}" tabindex="0"` : ""; };
+    const scoreAttr = `data-tip="tune.score" tabindex="0" data-tip-now="${esc(Learn.scoreWhy(T, rep.score))}"`;
+    const targets = T.map(t => `<div class="target ${t.met ? "met" : "miss"}" ${goalAttr(t)}><span aria-hidden="true">${t.met ? "✓" : "✗"}</span>
       <span><span class="sr">${t.met ? "met:" : "missed:"}</span> ${esc(t.name)}</span><span class="v">${typeof t.value === "number" ? goalNum(t, t.value) : t.value == null ? (t.lower_is_better === false ? "–" : "never") : esc(t.value)}, goal ${goal(t)}</span></div>`).join("");
     // rep.next is a copy of one finding after JSON parsing, so find it by content, not identity.
     const nextIdx = rep.next ? (rep.findings || []).findIndex(f => f.title === rep.next.title
@@ -993,8 +1000,8 @@ const Tune = (() => {
     // offer is a quiet button that says it is practice (decision 158). Real robots are unchanged.
     const simRun = current.env === "SIM" && !current.practice;
     card.innerHTML = `<p><b>${esc(rep.summary || "")}</b></p>
-      ${T.length && !/goals met/.test(rep.summary || "") ? `<p class="small">${T.filter(t => t.met).length} of ${T.length} goals met${rep.score != null ? ` · score ${rep.score}` : ""}.</p>`
-        : rep.score != null ? `<p class="small">Score ${rep.score}.</p>` : ""}
+      ${T.length && !/goals met/.test(rep.summary || "") ? `<p class="small"><span ${scoreAttr}>${T.filter(t => t.met).length} of ${T.length} goals met${rep.score != null ? ` · score ${rep.score}` : ""}</span>.</p>`
+        : rep.score != null ? `<p class="small"><span ${scoreAttr}>Score ${rep.score}</span>.</p>` : ""}
       ${next && next.action.type !== "stop" ? `<div class="row"><button class="btn${simRun ? "" : " primary"}" data-i="${nextIdx}" data-tip="tune.next" data-quiet ${target !== "practice" && next.action.type === "gains" ? "data-needs-library" : ""}>${simRun ? "Try it (practice only)" : "Try this"}</button>
         <span><b>${esc(next.title)}</b> <span class="small muted">${esc(describeAction(next.action))}${where}</span></span></div>` : ""}
       ${byYou ? `<p class="small">Nothing was scored or changed. <b>Run again</b>, under the gains, starts it over.</p>` : ""}
@@ -1008,7 +1015,7 @@ const Tune = (() => {
       ${f.action && i !== nextIdx && f.action.type !== "stop" ? `<div class="row"><button class="btn small" data-i="${i}" data-tip="tune.do" data-quiet ${target !== "practice" && f.action.type === "gains" ? "data-needs-library" : ""}>Do this</button>
         <span class="small muted">${esc(describeAction(f.action))}</span></div>` : ""}</div>`).join("");
     box.innerHTML = `<div class="stack">
-      ${targets ? `<div><h3>Goals</h3><div class="targets">${targets}</div></div>` : ""}
+      ${targets ? `<div><h3 data-tip="tune.goals">Goals</h3><div class="targets">${targets}</div></div>` : ""}
       <div>${findings}</div></div>`;
     $$("[data-i]", box).concat($$("[data-i]", card)).forEach(b => b.onclick = () => doAction(rep.findings[+b.dataset.i].action, rep.findings[+b.dataset.i].title));
     sync();   // Run reads "Run again" now a result of it shows (decision 160)

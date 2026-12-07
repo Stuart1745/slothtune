@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 360" width="520" height="360" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="tune_score-title tune_score-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="tune_score-title">The score: points for each goal</title>
+<desc id="tune_score-desc">Animated, five columns fill one after another, one for each steering goal, each worth 20 points. Rise time 0.18 s against a goal of 0.20 s: met, 20 points. Overshoot 3% against 5%: met, 20. Settling time 0.45 s against 0.30 s: missed; it earns the goal divided by what was measured, 0.30 / 0.45, two thirds, so 13 of its 20, in orange. Small-step error 0.4 deg against 0.5: met, 20. Jitter 0.10 deg against 0.15: met, 20. The total, 20 + 20 + 13 + 20 + 20 = 93, appears at the end, with the rule that a score of 100 needs every goal met; a run that misses one tops out at 99.</desc>
+<style>
+.tus1{transform-box:fill-box;transform-origin:50% 100%;animation:tus1 9s ease-out 1}
+@keyframes tus1{0%,6%{transform:scaleY(0)}14%,100%{transform:scaleY(1)}}
+.tus2{animation:tus2 9s linear 1}
+@keyframes tus2{0%,13%{opacity:0}14.5%,96%{opacity:1}99%,100%{opacity:0}}
+.tus3{transform-box:fill-box;transform-origin:50% 100%;animation:tus3 9s ease-out 1}
+@keyframes tus3{0%,19%{transform:scaleY(0)}27%,100%{transform:scaleY(1)}}
+.tus4{animation:tus4 9s linear 1}
+@keyframes tus4{0%,26%{opacity:0}27.5%,96%{opacity:1}99%,100%{opacity:0}}
+.tus5{transform-box:fill-box;transform-origin:50% 100%;animation:tus5 9s ease-out 1}
+@keyframes tus5{0%,32%{transform:scaleY(0)}40%,100%{transform:scaleY(1)}}
+.tus6{animation:tus6 9s linear 1}
+@keyframes tus6{0%,39%{opacity:0}40.5%,96%{opacity:1}99%,100%{opacity:0}}
+.tus7{transform-box:fill-box;transform-origin:50% 100%;animation:tus7 9s ease-out 1}
+@keyframes tus7{0%,45%{transform:scaleY(0)}53%,100%{transform:scaleY(1)}}
+.tus8{animation:tus8 9s linear 1}
+@keyframes tus8{0%,52%{opacity:0}53.5%,96%{opacity:1}99%,100%{opacity:0}}
+.tus9{transform-box:fill-box;transform-origin:50% 100%;animation:tus9 9s ease-out 1}
+@keyframes tus9{0%,58%{transform:scaleY(0)}66%,100%{transform:scaleY(1)}}
+.tus10{animation:tus10 9s linear 1}
+@keyframes tus10{0%,65%{opacity:0}66.5%,96%{opacity:1}99%,100%{opacity:0}}
+.tus11{animation:tus11 9s linear 1}
+@keyframes tus11{0%,40%{opacity:0}41.5%,96%{opacity:1}99%,100%{opacity:0}}
+.tus12{animation:tus12 9s linear 1}
+@keyframes tus12{0%,78%{opacity:0}79.5%,96%{opacity:1}99%,100%{opacity:0}}
+.tus13{animation:tus13 9s linear 1}
+@keyframes tus13{0%,86%{opacity:0}87.5%,96%{opacity:1}99%,100%{opacity:0}}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="28" font-size="16" font-weight="700" fill="#222222">The score: points for each goal</text>
+<text x="16" y="47" font-size="12" fill="#5c5c5c">Five goals share 100 points. A missed goal earns how close it came.</text>
+<rect x="28" y="84" width="72" height="160" rx="4" fill="#f4f4f4" stroke="#b0b8c0" stroke-width="1.2"/>
+<path d="M28 164H100" stroke="#d6d6d6" stroke-dasharray="3 3"/>
+<rect class="tus1" x="28" y="84.0" width="72" height="160.0" rx="4" fill="#1a7f37" opacity="0.85"/>
+<text x="64" y="106" font-size="15" fill="#ffffff" font-weight="700" text-anchor="middle" class="tus2">20</text>
+<text x="64" y="262" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">rise time</text>
+<text x="64" y="279" font-size="11" fill="#444444" text-anchor="middle">0.18 s, goal 0.20 s</text>
+<text x="64" y="296" font-size="12" fill="#1a7f37" font-weight="700" text-anchor="middle">✓ met</text>
+<rect x="124" y="84" width="72" height="160" rx="4" fill="#f4f4f4" stroke="#b0b8c0" stroke-width="1.2"/>
+<path d="M124 164H196" stroke="#d6d6d6" stroke-dasharray="3 3"/>
+<rect class="tus3" x="124" y="84.0" width="72" height="160.0" rx="4" fill="#1a7f37" opacity="0.85"/>
+<text x="160" y="106" font-size="15" fill="#ffffff" font-weight="700" text-anchor="middle" class="tus4">20</text>
+<text x="160" y="262" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">overshoot</text>
+<text x="160" y="279" font-size="11" fill="#444444" text-anchor="middle">3%, goal 5%</text>
+<text x="160" y="296" font-size="12" fill="#1a7f37" font-weight="700" text-anchor="middle">✓ met</text>
+<rect x="220" y="84" width="72" height="160" rx="4" fill="#f4f4f4" stroke="#b0b8c0" stroke-width="1.2"/>
+<path d="M220 164H292" stroke="#d6d6d6" stroke-dasharray="3 3"/>
+<rect class="tus5" x="220" y="137.3" width="72" height="106.7" rx="4" fill="#c2410c" opacity="0.85"/>
+<text x="256" y="159.333" font-size="13" fill="#ffffff" font-weight="700" text-anchor="middle" class="tus6">13 of 20</text>
+<text x="256" y="262" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">settling</text>
+<text x="256" y="279" font-size="11" fill="#444444" text-anchor="middle">0.45 s, goal 0.30 s</text>
+<text x="256" y="296" font-size="12" fill="#c2410c" font-weight="700" text-anchor="middle">✗ missed</text>
+<rect x="316" y="84" width="72" height="160" rx="4" fill="#f4f4f4" stroke="#b0b8c0" stroke-width="1.2"/>
+<path d="M316 164H388" stroke="#d6d6d6" stroke-dasharray="3 3"/>
+<rect class="tus7" x="316" y="84.0" width="72" height="160.0" rx="4" fill="#1a7f37" opacity="0.85"/>
+<text x="352" y="106" font-size="15" fill="#ffffff" font-weight="700" text-anchor="middle" class="tus8">20</text>
+<text x="352" y="262" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">small error</text>
+<text x="352" y="279" font-size="11" fill="#444444" text-anchor="middle">0.4°, goal 0.5°</text>
+<text x="352" y="296" font-size="12" fill="#1a7f37" font-weight="700" text-anchor="middle">✓ met</text>
+<rect x="412" y="84" width="72" height="160" rx="4" fill="#f4f4f4" stroke="#b0b8c0" stroke-width="1.2"/>
+<path d="M412 164H484" stroke="#d6d6d6" stroke-dasharray="3 3"/>
+<rect class="tus9" x="412" y="84.0" width="72" height="160.0" rx="4" fill="#1a7f37" opacity="0.85"/>
+<text x="448" y="106" font-size="15" fill="#ffffff" font-weight="700" text-anchor="middle" class="tus10">20</text>
+<text x="448" y="262" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">jitter</text>
+<text x="448" y="279" font-size="11" fill="#444444" text-anchor="middle">0.10°, goal 0.15°</text>
+<text x="448" y="296" font-size="12" fill="#1a7f37" font-weight="700" text-anchor="middle">✓ met</text>
+<text x="256" y="104" font-size="10" fill="#c2410c" font-weight="700" text-anchor="middle" class="tus11">goal ÷ measured</text>
+<text x="256" y="118" font-size="10" fill="#c2410c" text-anchor="middle" class="tus11">0.30 ÷ 0.45 = 2/3</text>
+<text x="16" y="68" font-size="11" fill="#5c5c5c">Each goal’s column holds 20 points; it fills by how close the run came.</text>
+<text x="16" y="324" font-size="15" fill="#222222" font-weight="700" class="tus12">Score: 20 + 20 + 13 + 20 + 20 = 93</text>
+<text x="16" y="345" font-size="12" fill="#5c5c5c" class="tus13">100 only when every goal is met: a run that misses one tops out at 99.</text>
+</svg>

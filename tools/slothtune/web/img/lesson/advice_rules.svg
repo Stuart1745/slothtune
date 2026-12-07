@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 360" width="520" height="360" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="advice_rules-title advice_rules-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="advice_rules-title">Advice: one rule at a time, then smaller steps</title>
+<desc id="advice_rules-desc">Animated, a map of kP across and kD up, shaded darker toward the best gains, the lowest cost. A path starts at the lower left. Round 1 overshoots, so the rule more kD moves it up. Round 2 rises slowly, so more kP moves it right. Round 3 overshoots a little, so a little more kD. Then three rounds pass without a new best, and it searches: it tries each gain up and down around the best, shown as a plus of four tries, then a smaller plus, closing in on the bottom of the bowl. Each step changes one gain, never more than double or half.</desc>
+<style>
+.adr1{animation:adr1 10s linear 1}
+@keyframes adr1{0%,6%{opacity:0}7.5%,96%{opacity:1}99%,100%{opacity:0}}
+.adr2{animation:adr2 10s linear 1}
+@keyframes adr2{0%,19%{opacity:0}20.5%,96%{opacity:1}99%,100%{opacity:0}}
+.adr3{animation:adr3 10s linear 1}
+@keyframes adr3{0%,32%{opacity:0}33.5%,96%{opacity:1}99%,100%{opacity:0}}
+.adr4{animation:adr4 10s linear 1}
+@keyframes adr4{0%,46%{opacity:0}47.5%,96%{opacity:1}99%,100%{opacity:0}}
+.adr5{animation:adr5 10s linear 1}
+@keyframes adr5{0%,52%{opacity:0}53.5%,96%{opacity:1}99%,100%{opacity:0}}
+.adr6{animation:adr6 10s linear 1}
+@keyframes adr6{0%,64%{opacity:0}65.5%,96%{opacity:1}99%,100%{opacity:0}}
+.adr7{animation:adr7 10s linear 1}
+@keyframes adr7{0%,76%{opacity:0}77.5%,96%{opacity:1}99%,100%{opacity:0}}
+.adr8{animation:adr8 10s linear 1}
+@keyframes adr8{0%,88%{opacity:0}89.5%,96%{opacity:1}99%,100%{opacity:0}}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="28" font-size="16" font-weight="700" fill="#222222">Advice: one rule at a time, then smaller steps</text>
+<text x="16" y="47" font-size="12" fill="#5c5c5c">It reads each run like a coach and changes one gain; when that stops helping, it searches.</text>
+<clipPath id="ar-clip"><rect x="30" y="62" width="300" height="278" rx="6"/></clipPath>
+<rect x="30" y="62" width="300" height="278" rx="6" fill="#ffffff" stroke="#d6d6d6" stroke-width="1.2"/>
+<g clip-path="url(#ar-clip)">
+<ellipse cx="234" cy="172" rx="210.8" ry="102.0" transform="rotate(-20 234 172)" fill="rgba(68,108,227,0.26)" stroke="#9fb3ee" stroke-width="1"/>
+<ellipse cx="234" cy="172" rx="161.2" ry="78.0" transform="rotate(-20 234 172)" fill="rgba(68,108,227,0.22)" stroke="#9fb3ee" stroke-width="1"/>
+<ellipse cx="234" cy="172" rx="111.6" ry="54.0" transform="rotate(-20 234 172)" fill="rgba(68,108,227,0.18)" stroke="#9fb3ee" stroke-width="1"/>
+<ellipse cx="234" cy="172" rx="68.2" ry="33.0" transform="rotate(-20 234 172)" fill="rgba(68,108,227,0.13)" stroke="#9fb3ee" stroke-width="1"/>
+<ellipse cx="234" cy="172" rx="31.0" ry="15.0" transform="rotate(-20 234 172)" fill="rgba(68,108,227,0.08)" stroke="#9fb3ee" stroke-width="1"/>
+<circle cx="234" cy="172" r="3" fill="#446ce3"/></g>
+<text x="324" y="332" font-size="12" fill="#5c5c5c" text-anchor="end">kP →</text>
+<text x="38" y="80" font-size="12" fill="#5c5c5c">kD ↑</text>
+<circle cx="78" cy="296" r="6" fill="#444444"/>
+<text x="88" y="314" font-size="11" fill="#444444" font-weight="700">start</text>
+<g class="adr1">
+<g><path d="M78.0 296.0L78.0 233.0" stroke="#c2410c" stroke-width="2.2" fill="none"/><path d="M78.0 233.0L81.0 239.3L75.0 239.3Z" fill="#c2410c"/></g>
+<circle cx="78" cy="226" r="5" fill="#c2410c"/></g>
+<text x="350" y="88" font-size="12" fill="#222222" font-weight="700" class="adr1">Round 1: Overshoots</text>
+<text x="350" y="103" font-size="12" fill="#c2410c" class="adr1">→ more kD</text>
+<g class="adr2">
+<g><path d="M78.0 226.0L159.0 226.0" stroke="#c2410c" stroke-width="2.2" fill="none"/><path d="M159.0 226.0L152.7 229.0L152.7 223.0Z" fill="#c2410c"/></g>
+<circle cx="166" cy="226" r="5" fill="#c2410c"/></g>
+<text x="350" y="128" font-size="12" fill="#222222" font-weight="700" class="adr2">Round 2: Slow to rise</text>
+<text x="350" y="143" font-size="12" fill="#c2410c" class="adr2">→ more kP</text>
+<g class="adr3">
+<g><path d="M166.0 226.0L166.0 193.0" stroke="#c2410c" stroke-width="2.2" fill="none"/><path d="M166.0 193.0L169.0 199.3L163.0 199.3Z" fill="#c2410c"/></g>
+<circle cx="166" cy="186" r="5" fill="#c2410c"/></g>
+<text x="350" y="168" font-size="12" fill="#222222" font-weight="700" class="adr3">Round 3: A little overshoot</text>
+<text x="350" y="183" font-size="12" fill="#c2410c" class="adr3">→ a little more kD</text>
+<text x="350" y="222" font-size="12" fill="#222222" font-weight="700" class="adr4">3 rounds, no new best:</text>
+<text x="350" y="237" font-size="12" fill="#7c3aed" class="adr4">search around the best,</text>
+<text x="350" y="252" font-size="12" fill="#7c3aed" class="adr4">each gain up and down,</text>
+<text x="350" y="267" font-size="12" fill="#7c3aed" class="adr4">smaller each time</text>
+<g class="adr5"><path d="M166 186L210 186" stroke="#7c3aed" stroke-width="1.4" stroke-dasharray="3 2"/><circle cx="210" cy="186" r="3.5" fill="#ffffff" stroke="#7c3aed" stroke-width="1.6"/><path d="M166 186L122 186" stroke="#7c3aed" stroke-width="1.4" stroke-dasharray="3 2"/><circle cx="122" cy="186" r="3.5" fill="#ffffff" stroke="#7c3aed" stroke-width="1.6"/><path d="M166 186L166 230" stroke="#7c3aed" stroke-width="1.4" stroke-dasharray="3 2"/><circle cx="166" cy="230" r="3.5" fill="#ffffff" stroke="#7c3aed" stroke-width="1.6"/><path d="M166 186L166 142" stroke="#7c3aed" stroke-width="1.4" stroke-dasharray="3 2"/><circle cx="166" cy="142" r="3.5" fill="#ffffff" stroke="#7c3aed" stroke-width="1.6"/></g>
+<g class="adr6"><path d="M210 186L232 186" stroke="#7c3aed" stroke-width="1.4" stroke-dasharray="3 2"/><circle cx="232" cy="186" r="3.5" fill="#ffffff" stroke="#7c3aed" stroke-width="1.6"/><path d="M210 186L188 186" stroke="#7c3aed" stroke-width="1.4" stroke-dasharray="3 2"/><circle cx="188" cy="186" r="3.5" fill="#ffffff" stroke="#7c3aed" stroke-width="1.6"/><path d="M210 186L210 208" stroke="#7c3aed" stroke-width="1.4" stroke-dasharray="3 2"/><circle cx="210" cy="208" r="3.5" fill="#ffffff" stroke="#7c3aed" stroke-width="1.6"/><path d="M210 186L210 164" stroke="#7c3aed" stroke-width="1.4" stroke-dasharray="3 2"/><circle cx="210" cy="164" r="3.5" fill="#ffffff" stroke="#7c3aed" stroke-width="1.6"/></g>
+<g class="adr7"><path d="M232 175L243 175" stroke="#7c3aed" stroke-width="1.4" stroke-dasharray="3 2"/><circle cx="243" cy="175" r="3.5" fill="#ffffff" stroke="#7c3aed" stroke-width="1.6"/><path d="M232 175L221 175" stroke="#7c3aed" stroke-width="1.4" stroke-dasharray="3 2"/><circle cx="221" cy="175" r="3.5" fill="#ffffff" stroke="#7c3aed" stroke-width="1.6"/><path d="M232 175L232 186" stroke="#7c3aed" stroke-width="1.4" stroke-dasharray="3 2"/><circle cx="232" cy="186" r="3.5" fill="#ffffff" stroke="#7c3aed" stroke-width="1.6"/><path d="M232 175L232 164" stroke="#7c3aed" stroke-width="1.4" stroke-dasharray="3 2"/><circle cx="232" cy="164" r="3.5" fill="#ffffff" stroke="#7c3aed" stroke-width="1.6"/></g>
+<g class="adr8"><circle cx="232" cy="175" r="7" fill="none" stroke="#1a7f37" stroke-width="2.4"/></g>
+<text x="350" y="300" font-size="11" fill="#5c5c5c">One gain per step,</text>
+<text x="350" y="315" font-size="11" fill="#5c5c5c">never past ×2 or ×½.</text>
+</svg>

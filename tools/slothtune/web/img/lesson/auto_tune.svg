@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 380" width="520" height="380" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="auto_tune-title auto_tune-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="auto_tune-title">One round of the auto-tuner</title>
+<desc id="auto_tune-desc">Animated, four boxes sit around a loop of arrows: 1, set the gains; 2, run the test; 3, score it; 4, pick the next gains. Each lights in turn, three times round, while the round number in the middle counts up. Then a green box off the score box lights: every goal met three rounds in a row, the pod is done. A note: each pod ends on its best gains, and Save writes them.</desc>
+<style>
+.aut1{animation:aut1 10s linear 1}
+@keyframes aut1{0%,4.0%{opacity:0}5.5%,9.5%{opacity:1}11.0%,96%{opacity:0}99%,100%{opacity:0}}
+.aut2{animation:aut2 10s linear 1}
+@keyframes aut2{0%,28.8%{opacity:0}30.3%,34.3%{opacity:1}35.8%,96%{opacity:0}99%,100%{opacity:0}}
+.aut3{animation:aut3 10s linear 1}
+@keyframes aut3{0%,53.6%{opacity:0}55.1%,59.1%{opacity:1}60.6%,96%{opacity:0}99%,100%{opacity:0}}
+.aut4{animation:aut4 10s linear 1}
+@keyframes aut4{0%,10.2%{opacity:0}11.7%,15.7%{opacity:1}17.2%,96%{opacity:0}99%,100%{opacity:0}}
+.aut5{animation:aut5 10s linear 1}
+@keyframes aut5{0%,35.0%{opacity:0}36.5%,40.5%{opacity:1}42.0%,96%{opacity:0}99%,100%{opacity:0}}
+.aut6{animation:aut6 10s linear 1}
+@keyframes aut6{0%,59.800000000000004%{opacity:0}61.300000000000004%,65.30000000000001%{opacity:1}66.80000000000001%,96%{opacity:0}99%,100%{opacity:0}}
+.aut7{animation:aut7 10s linear 1}
+@keyframes aut7{0%,16.4%{opacity:0}17.9%,21.9%{opacity:1}23.4%,96%{opacity:0}99%,100%{opacity:0}}
+.aut8{animation:aut8 10s linear 1}
+@keyframes aut8{0%,41.2%{opacity:0}42.7%,46.7%{opacity:1}48.2%,96%{opacity:0}99%,100%{opacity:0}}
+.aut9{animation:aut9 10s linear 1}
+@keyframes aut9{0%,66.0%{opacity:0}67.5%,71.5%{opacity:1}73.0%,96%{opacity:0}99%,100%{opacity:0}}
+.aut10{animation:aut10 10s linear 1}
+@keyframes aut10{0%,22.6%{opacity:0}24.1%,28.1%{opacity:1}29.6%,96%{opacity:0}99%,100%{opacity:0}}
+.aut11{animation:aut11 10s linear 1}
+@keyframes aut11{0%,47.4%{opacity:0}48.9%,52.9%{opacity:1}54.4%,96%{opacity:0}99%,100%{opacity:0}}
+.aut12{animation:aut12 10s linear 1}
+@keyframes aut12{0%,72.2%{opacity:0}73.7%,77.7%{opacity:1}79.2%,96%{opacity:0}99%,100%{opacity:0}}
+.aut13{animation:aut13 10s linear 1}
+@keyframes aut13{0%,4.0%{opacity:0}5.5%,28.4%{opacity:1}29.9%,96%{opacity:0}99%,100%{opacity:0}}
+.aut14{animation:aut14 10s linear 1}
+@keyframes aut14{0%,28.8%{opacity:0}30.3%,53.2%{opacity:1}54.7%,96%{opacity:0}99%,100%{opacity:0}}
+.aut15{animation:aut15 10s linear 1}
+@keyframes aut15{0%,53.6%{opacity:0}55.1%,78.0%{opacity:1}79.5%,96%{opacity:0}99%,100%{opacity:0}}
+.aut16{animation:aut16 10s linear 1}
+@keyframes aut16{0%,78%{opacity:0}79.5%,96%{opacity:1}99%,100%{opacity:0}}
+.aut17{animation:aut17 10s linear 1}
+@keyframes aut17{0%,80%{opacity:0}81.5%,96%{opacity:1}99%,100%{opacity:0}}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="28" font-size="16" font-weight="700" fill="#222222">One round of the auto-tuner</text>
+<text x="16" y="47" font-size="12" fill="#5c5c5c">Set the gains, run, score, pick the next: round after round until every goal holds.</text>
+<circle cx="186" cy="214" r="112" fill="none" stroke="#d6d6d6" stroke-width="2"/>
+<g><path d="M269.4 289.0L261.0 297.4" stroke="#b0b8c0" stroke-width="2" fill="none"/><path d="M261.0 297.4L263.9 288.9L269.5 294.5Z" fill="#b0b8c0"/></g>
+<g><path d="M111.0 297.4L102.6 289.0" stroke="#b0b8c0" stroke-width="2" fill="none"/><path d="M102.6 289.0L111.1 291.9L105.5 297.5Z" fill="#b0b8c0"/></g>
+<g><path d="M102.6 139.0L111.0 130.6" stroke="#b0b8c0" stroke-width="2" fill="none"/><path d="M111.0 130.6L108.1 139.1L102.5 133.5Z" fill="#b0b8c0"/></g>
+<g><path d="M261.0 130.6L269.4 139.0" stroke="#b0b8c0" stroke-width="2" fill="none"/><path d="M269.4 139.0L260.9 136.1L266.5 130.5Z" fill="#b0b8c0"/></g>
+<rect x="122" y="79" width="128" height="46" rx="8" fill="#ffffff" stroke="#d6d6d6" stroke-width="1.2"/>
+<rect x="122" y="79" width="128" height="46" rx="8" fill="#e8eefc" stroke="#446ce3" stroke-width="2" class="aut1" opacity="0"/>
+<rect x="122" y="79" width="128" height="46" rx="8" fill="#e8eefc" stroke="#446ce3" stroke-width="2" class="aut2" opacity="0"/>
+<rect x="122" y="79" width="128" height="46" rx="8" fill="#e8eefc" stroke="#446ce3" stroke-width="2" class="aut3" opacity="0"/>
+<text x="186" y="99" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">1  Set the gains</text>
+<text x="186" y="115" font-size="11" fill="#5c5c5c" text-anchor="middle">live on the robot</text>
+<rect x="234" y="191" width="128" height="46" rx="8" fill="#ffffff" stroke="#d6d6d6" stroke-width="1.2"/>
+<rect x="234" y="191" width="128" height="46" rx="8" fill="#e8eefc" stroke="#446ce3" stroke-width="2" class="aut4" opacity="0"/>
+<rect x="234" y="191" width="128" height="46" rx="8" fill="#e8eefc" stroke="#446ce3" stroke-width="2" class="aut5" opacity="0"/>
+<rect x="234" y="191" width="128" height="46" rx="8" fill="#e8eefc" stroke="#446ce3" stroke-width="2" class="aut6" opacity="0"/>
+<text x="298" y="211" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">2  Run the test</text>
+<text x="298" y="227" font-size="11" fill="#5c5c5c" text-anchor="middle">every pod at once</text>
+<rect x="122" y="303" width="128" height="46" rx="8" fill="#ffffff" stroke="#d6d6d6" stroke-width="1.2"/>
+<rect x="122" y="303" width="128" height="46" rx="8" fill="#e8eefc" stroke="#446ce3" stroke-width="2" class="aut7" opacity="0"/>
+<rect x="122" y="303" width="128" height="46" rx="8" fill="#e8eefc" stroke="#446ce3" stroke-width="2" class="aut8" opacity="0"/>
+<rect x="122" y="303" width="128" height="46" rx="8" fill="#e8eefc" stroke="#446ce3" stroke-width="2" class="aut9" opacity="0"/>
+<text x="186" y="323" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">3  Score it</text>
+<text x="186" y="339" font-size="11" fill="#5c5c5c" text-anchor="middle">each goal's points</text>
+<rect x="10" y="191" width="128" height="46" rx="8" fill="#ffffff" stroke="#d6d6d6" stroke-width="1.2"/>
+<rect x="10" y="191" width="128" height="46" rx="8" fill="#e8eefc" stroke="#446ce3" stroke-width="2" class="aut10" opacity="0"/>
+<rect x="10" y="191" width="128" height="46" rx="8" fill="#e8eefc" stroke="#446ce3" stroke-width="2" class="aut11" opacity="0"/>
+<rect x="10" y="191" width="128" height="46" rx="8" fill="#e8eefc" stroke="#446ce3" stroke-width="2" class="aut12" opacity="0"/>
+<text x="74" y="211" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">4  Pick the next</text>
+<text x="74" y="227" font-size="11" fill="#5c5c5c" text-anchor="middle">advice or search</text>
+<text x="186" y="222" font-size="22" fill="#446ce3" font-weight="700" text-anchor="middle" class="aut13" opacity="0">round 1</text>
+<text x="186" y="222" font-size="22" fill="#446ce3" font-weight="700" text-anchor="middle" class="aut14" opacity="0">round 2</text>
+<text x="186" y="222" font-size="22" fill="#446ce3" font-weight="700" text-anchor="middle" class="aut15" opacity="0">round 3</text>
+<text x="186" y="220" font-size="14" fill="#5c5c5c" font-weight="700" text-anchor="middle" class="aut16">until done</text>
+<g class="aut17">
+<g><path d="M252.0 330.0L352.0 330.0" stroke="#1a7f37" stroke-width="2" fill="none"/><path d="M352.0 330.0L345.7 333.0L345.7 327.0Z" fill="#1a7f37"/></g>
+<rect x="356" y="292" width="152" height="76" rx="8" fill="#e9f5ec" stroke="#1a7f37" stroke-width="2"/>
+<text x="432" y="314" font-size="15" fill="#1a7f37" font-weight="700" text-anchor="middle">Done</text>
+<text x="432" y="332" font-size="11" fill="#444444" text-anchor="middle">every goal met,</text>
+<text x="432" y="347" font-size="11" fill="#444444" text-anchor="middle">3 rounds in a row</text>
+</g>
+<text x="330" y="94" font-size="11" fill="#5c5c5c">A pod that's done stops changing;</text>
+<text x="330" y="109" font-size="11" fill="#5c5c5c">the others carry on.</text>
+<text x="330" y="134" font-size="11" fill="#5c5c5c">Every pod ends on its best gains:</text>
+<text x="330" y="149" font-size="11" fill="#5c5c5c">Save writes them to its files.</text>
+</svg>

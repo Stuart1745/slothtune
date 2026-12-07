@@ -138,7 +138,8 @@ class AutoTuneProgress(unittest.TestCase):
         js = read("autotune.js")
         self.assertIn("Exploring: round ${at} of ${r.explore_total}", js)
         self.assertIn("it stops and asks at round ${r.next_check}", js)
-        self.assertTrue(re.search(r'"autotune\.progress"', read("tips.js")))
+        # Decision 261: one tip per phase, each linking the lesson on that phase's method.
+        self.assertTrue(re.search(r'"autotune\.progress\.explore"', read("tips.js")))
 
     def test_229_exploring_runs_through_and_the_question_counts_from_its_end(self):
         import math

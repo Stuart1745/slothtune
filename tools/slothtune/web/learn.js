@@ -179,7 +179,9 @@ const Learn = (() => {
     { id: "limits", title: "15. When the motor can't do what it's told", lessons: ["saturation", "traction", "voltage_sag", "ramp_rate"] },
     { id: "model", title: "16. Measure, then compute: model-based tuning", lessons: ["model_tuning", "system_id", "hold_band", "least_squares",
       "lqr", "simc", "spark_modes", "maxmotion_limits", "voltage_compensation", "check_runs", "sim_vs_real"] },
-    { id: "profile", title: "17. Second order: motion profiles (after first-order tuning works)", locked: true,
+    { id: "autotune", title: "17. Auto-tuning: how the tuner picks gains", lessons: ["tune_order", "auto_tune", "tune_score", "score_noise",
+      "explore_grid", "advice_rules", "model_seed", "nelder_mead", "bayes_search"] },
+    { id: "profile", title: "18. Second order: motion profiles (after first-order tuning works)", locked: true,
       lessons: ["motion_profile", "trapezoid_profile", "cruise_velocity", "max_acceleration", "ff_uses_setpoint", "maxmotion_position", "maxmotion_velocity", "allowed_profile_error", "profiled_pid"] },
   ];
 
@@ -948,6 +950,64 @@ const Learn = (() => {
         "Its simulated encoder also glitches when the output jumps, which makes the inertia it measures come out large, and any kD made the Examples elevator misbehave. So the simulator's gains use kP alone.",
         "Use the simulator to practice the steps; the numbers that count come from the robot."],
       links: ["sysid"] },
+
+    // ---------------------------------------------------------------- auto-tuning (decision 261)
+    tune_order: { title: "Tune everything: why this order", short: "Configuration first, then feedforward, drive PID and steering on blocks, then the same on the floor, then spin, straight line and slip: each stage stands on the one before.",
+      figure: { src: "img/lesson/tune_order.svg", alt: "Six numbered boxes light in turn: on blocks, configuration, feedforward, drive PID and steering; a pause to put the robot on the floor; then on the floor, feedforward, drive and steering again, and spin, straight line and slip.", caption: "Each stage stands on the one before; one Save writes them all." },
+      body: ["<b>Configuration first.</b> A motor turning the wrong way or a wrong gear ratio spoils every test after it, so Tune everything checks them before anything spins and offers the fix.",
+        "<b>Feedforward before PID.</b> Feedforward does most of the work of reaching a speed; the PID only fixes what it missed. Tuned the other way round, the PID would learn to do feedforward's job, badly.",
+        "<b>Blocks, then the floor.</b> On blocks the wheels are free and nothing can drive away, so the first, roughest rounds are safe. On the floor the robot's weight presses on the wheels: grip and load change, so feedforward, drive and steering are tuned again, starting from the blocks' best.",
+        "<b>Spin, straight line and slip last.</b> They check the whole robot rather than one loop: does it turn the amount it thinks, drive straight, and where do the wheels start to slip."],
+      links: ["combine", "yagsl_drift"] },
+    auto_tune: { title: "One round of the auto-tuner", short: "Set the gains, run the test, score it, pick the next gains: round after round, every pod at once, until each pod meets every goal 3 rounds in a row.",
+      figure: { src: "img/lesson/auto_tune.svg", alt: "Four boxes around a loop light in turn three times while a round counter counts up: set the gains, run the test, score it, pick the next. Then a green Done box lights: every goal met three rounds in a row.", caption: "Set, run, score, pick: until every goal holds 3 rounds in a row." },
+      body: ["A <b>round</b> is one test with one set of gains on each pod. The tuner scores each pod's run, then picks that pod's next gains. Each pod is tuned on its own: a pod that is done stops changing while the others carry on.",
+        "<b>Done</b> means every goal met three rounds in a row on the same gains. One good round can be luck; three is the gains.",
+        "<b>Safety rules it never breaks:</b> a gain never moves more than double or half in one round, it waits for the deadman like any test, and it stops to ask you every few rounds. Let go of the deadman and it pauses; Continue runs that round again.",
+        "At the end every pod goes back to its <b>best</b> gains, which may not be the last ones tried. They are live on the robot until it restarts: Save writes them to its files."],
+      links: ["pid"] },
+    tune_score: { title: "The score: points for each goal", short: "Each goal gets an equal share of 100 points. A goal that is met earns all of its share; one that is missed earns how close it came. 100 only when every goal is met.",
+      figure: { src: "img/lesson/tune_score.svg", alt: "Five columns, one per steering goal, each worth 20 points, fill in turn: four goals met fill green, settling time missed at 0.45 s against 0.30 s fills two thirds in orange, 13 of 20. The total reads 93.", caption: "Four goals met, one two-thirds of the way: 20 + 20 + 13 + 20 + 20 = 93." },
+      body: ["Each test has its goals: for steering, rise time, overshoot, settling time, the small-step error and jitter; for drive, response delay, overshoot, the steady speed error, the spread between pods and speed jitter. Five goals, 20 points each.",
+        "A goal that is met earns its 20. One that is missed earns the goal divided by what was measured: settling in 0.45 s against a goal of 0.30 s is 0.30 / 0.45, two thirds, so 13 points. Close misses still count, so a change that helps a little shows up as a higher score.",
+        "<b>100 only when every goal is met.</b> A run that misses one tops out at 99, so 100 always means done, never nearly.",
+        "The tuner itself steers by the <b>cost</b>, a related number where lower is better: it adds up how far each measure is from its goal, with extra for ringing, and keeps counting past a met goal so it can still tell good from better. The score is for you to read; the cost is for the math."],
+      links: ["issues"] },
+    score_noise: { title: "Why the same gains score differently", short: "Run the very same gains again and the score moves, often by 8 to 15 points: the battery, the carpet, the timing of each loop. Averaging several runs judges the gains, not the luck.",
+      figure: { src: "img/lesson/score_noise.svg", alt: "On one number line, six runs of the same gains land at 84, 86, 89, 91, 93 and 97, 13 points apart; on a second, the averages of three runs each land at 89 and 91, 2 points apart.", caption: "One run each: 13 points apart. Average of 3: 2 points apart." },
+      body: ["No two runs are the same. The battery sags a little more each run, a wheel sits on a different patch of carpet, and the robot's 20 ms loop and the SPARK's 1 ms loop line up differently every time. On Black team the same gains scored 8 to 15 points apart.",
+        "A tuner that trusts one run chases that noise: it 'improves' on a lucky run, then gets worse. <b>Average of 3</b> runs every round's gains three times and judges their average, so a change has to really help to win.",
+        "Two more defenses: the feedforward stage takes the <b>median</b> of 12 runs, so one odd run can't move it, and a round where the battery couldn't give the volts asked for (<b>clipped</b>) never counts at all."],
+      links: ["vcompstory"] },
+    explore_grid: { title: "Explore first: a grid of tries", short: "Before the advice, try kP and kD at half, the same and double, nine combinations, and start from the best: the nearest dip isn't always the deepest.",
+      figure: { src: "img/lesson/explore_grid.svg", alt: "A three by three grid of kP at half, the same and double against kD at half, the same and double fills in with scores one at a time, starting from 82 in the middle; the best, 94 at double kP and double kD, is outlined in green.", caption: "Nine tries, coarse and wide; the advice starts from the best." },
+      body: ["Fine steps from where you start find the bottom of the <i>nearest</i> dip. If a better setting is a few doublings away, small steps may never get there. A coarse look first, wide apart, finds the right valley; then small steps find its bottom.",
+        "Explore tries every mix of kP and kD at half, the same and double: nine rounds, eight of them new. It costs time, so it is used with the Advice method; the Smart method's model does the same job without spending rounds."],
+      links: ["turret"] },
+    advice_rules: { title: "Advice: one rule at a time", short: "The advisor reads each run like a coach (overshot: more kD; slow to rise: more kP) and changes one gain. When that stops helping, it tries each gain up and down around the best, in smaller steps each time.",
+      figure: { src: "img/lesson/advice_rules.svg", alt: "On a map of kP across and kD up, a path steps from the start: up for more kD, right for more kP, up a little more; then plus-shaped tries of each gain up and down, each smaller, close in on the bottom of the bowl.", caption: "One rule per round; then smaller and smaller tries around the best." },
+      body: ["The advisor knows what each gain does. Overshoot or ringing: more kD or less kP. Slow to rise: more kP. Left short of the target: kI, or check friction. It changes <b>one gain at a time</b>, so the next run shows what that one change did.",
+        "Rules run out. After three rounds without a new best, it switches to a <b>search</b>: back to the best gains, each gain tried a step up and a step down, and the steps shrink each time around until nothing nearby is better.",
+        "It is easy to follow and explain, which makes it a good teacher. It is slow when runs are noisy, because one unlucky run can send a rule the wrong way."],
+      links: ["turret", "flywheel"] },
+    model_seed: { title: "Smart, step 1: a model of each pod", short: "From the first run, the tuner fits a model of the pod (how strongly it answers, how quickly, how late), tries forty sets of gains on the model in a second, and starts the robot near the best.",
+      figure: { src: "img/lesson/model_seed.svg", alt: "The first run's orange line with a dashed blue model fitted almost on top; then forty quick tries drawn as thin gray lines on the model with the best in green; then the pick goes to the robot, never past double or half of now.", caption: "Fit the model, try forty gains on it, start near the best." },
+      body: ["Every test is also a measurement. From the pod's first run the tuner fits three numbers: how much the pod moves for a volt (its <b>gain</b>), how quickly it gets there (its <b>lag</b>), and how long before it starts to move (its <b>delay</b>). With them it can replay that run on the model.",
+        "On the model a try takes a moment, not a round. It runs forty sets of gains there, scores each with the same advisor that scores the robot, and picks the best using the <span class=\"term\" tabindex=\"0\" data-learn=\"nelder_mead\">Nelder-Mead</span> search.",
+        "The model is good but not perfect: its ranking of gains agrees well with the robot's (a correlation of 0.68), not exactly. So its pick is only a starting point, sent at most double or half of the gains now, and real runs take over."],
+      links: ["sysid", "cefrc"] },
+    nelder_mead: { title: "Nelder-Mead: the triangle that walks downhill", short: "Three tries of two gains make a triangle. Its worst corner flips across the other two, stretches further when that is better still, and pulls in when it isn't, walking the triangle down to the lowest cost.",
+      figure: { src: "img/lesson/nelder_mead.svg", alt: "On a map of kP and kD, a triangle of three tries walks from the upper left toward the bottom of a bowl: its worst corner flips over (orange), stretches (green), and near the bottom it shrinks (purple), leaving faint trails.", caption: "Flip the worst corner; stretch if better, shrink if not." },
+      body: ["Picture the cost of every pair of kP and kD as a bowl: the bottom is the best tune. Nelder-Mead finds the bottom without knowing the bowl's shape, using only the cost at the points it tries.",
+        "With two gains it keeps three tries, a triangle. Each step it takes the <b>worst</b> corner and <b>reflects</b> it through the middle of the other two, downhill. If the new corner is better than all of them, it <b>expands</b> further that way; if it is worse, it <b>shrinks</b> the triangle toward the best corner. The triangle tumbles downhill and tightens at the bottom.",
+        "It needs many tries, so the tuner runs it on the model, where forty tries take under a second. On the robot each try would be a whole round."],
+      links: ["cefrc"] },
+    bayes_search: { title: "Smart, step 2: a search that learns from every round", short: "A best guess of the cost for every gain, drawn smoothly through every round so far with a band for how unsure it is. The next round goes where a better result is most expected.",
+      figure: { src: "img/lesson/bayes_search.svg", alt: "A graph of cost against kP: orange dots for rounds, a blue best-guess line with a pale band of uncertainty, and below a purple expected-improvement curve whose peak picks the next round; the new dot lands there and the band narrows.", caption: "Guess, measure where it might be better, guess again." },
+      body: ["After the model's start, the robot's own rounds take over. The tuner keeps every round's gains and cost and draws a smooth <b>best guess</b> through them (a Gaussian process). It doesn't pass exactly through each dot, because single runs are noisy, and around it is a <b>band</b>: narrow near rounds already run, wide where nothing has been tried.",
+        "For the next round it asks, at each nearby setting: how much better than the best so far might this be? That is the <b>expected improvement</b>. It is high where the guess is low (likely good) and where the band is wide (might hide something better). The peak picks the next gains, never more than double or half of the best.",
+        "At the end it keeps the gains where the blue line is lowest, not the single luckiest run. That is how it stays steady when the same gains score differently run to run."],
+      links: ["cefrc"] },
     navx: { title: "The navX gyro", short: "Today's gyro: a navX on the roboRIO's MXP port. It calibrates as it powers on, so keep the robot still: about 1 s on a navX2, about 15 s on an older navX.",
       figure: { src: "img/lesson/navx.svg", alt: "A navX board sits on the roboRIO's MXP port with four lights: 3.3V red, CAL orange, S1 and S2 green. A cursor moves along a timeline after power-on: a light check, then CAL blinks while it calibrates and the robot must be kept still, then after about 2 s with no motion a dial's wandering gray needle is replaced by a green one at 0, then ready.", caption: "Power on, keep still while CAL blinks; after about 2 s still, it sets its heading to 0." },
       body: [
@@ -1064,7 +1124,7 @@ const Learn = (() => {
     ["coast", "coast_mode"], ["redeploy", "redeploy"], ["slip current", "slip_current"], ["traction", "traction"], ["slip", "traction"], ["CAN bus", "can_bus"],
     ["terminator", "can_termination"], ["termination", "can_termination"], ["power leads", "power_path"], ["PDH port", "power_path"], ["battery side", "battery_current"], ["camera mount", "camera_mount"], ["moment of inertia", "moment_of_inertia"], ["field survey", "field_survey"], ["wiggle test", "wiggle_test"], ["keep the wheels still", "hold_still"], ["hand check", "hand_check"],
     ["system identification", "system_id"], ["measuring run", "system_id"], ["least squares", "least_squares"], ["LQR", "lqr"], ["SIMC", "simc"],
-    ["voltage compensation", "voltage_compensation"], ["hold band", "hold_band"], ["NetworkTables", "networktables"], ["arbitration", "can_arbitration"],
+    ["voltage compensation", "voltage_compensation"], ["hold band", "hold_band"], ["Nelder-Mead", "nelder_mead"], ["expected improvement", "bayes_search"], ["Gaussian process", "bayes_search"], ["Explore first", "explore_grid"], ["NetworkTables", "networktables"], ["arbitration", "can_arbitration"],
     ["CAN FD", "can_fd"], ["bus load", "can_load"], ["dashboard", "dashboards"],
     ["useExternalFeedbackSensor", "steer_on_absolute"], ["steerFeedback", "steer_on_absolute"], ["angular velocity compensation", "yagsl_compensation"], ["cosine compensation", "yagsl_compensation"], ["AngVelCoeff", "yagsl_compensation"], ["REV Hardware Client", "spark_firmware"], ["SPARK firmware", "spark_firmware"], ["Robot Config", "pathplanner_settings"], ["warmupCommand", "pathplanner_settings"], ["warmup", "pathplanner_settings"], ["main breaker", "breaker_sizing"], ["breaker", "breaker_sizing"], ["Smart I/O", "systemcore_2027"], ["SystemCore", "systemcore_2027"], ["navX", "navx"], ["MXP", "navx"], ["skew", "yagsl_compensation"], ["YAGSL", "yagsl"], ["PDH", "pdh"],
   ];
@@ -1154,13 +1214,16 @@ const Learn = (() => {
     // Explain on (decision 156): the line at the foot already says what a control does, so its card
     // would say it twice. A lesson term (no tip of its own) keeps its card: that is where its lesson is.
     if (explainOn && tipOf(el)) return;
-    if (busy() && !el.hasAttribute("data-test-locked")) return;
+    // Decision 261 (Stuart 12-07: tips "when you are running an auto tune"): the auto-tune panel's own
+    // cards (data-tip-live) open mid-test: reading them is all a person does while the rounds run.
+    const live = el.hasAttribute("data-tip-live");
+    if (busy() && !live && !el.hasAttribute("data-test-locked")) return;
     const t = tipOf(el), key = el.dataset.learn;
     if (!t && !L[key] && !busy()) return;
     clearTimeout(hideTimer);
     anchor = el;
     el.setAttribute("aria-describedby", "learn-tip");
-    if (busy()) {
+    if (busy() && !live) {
       if (keep("busy", el.dataset.tipNow)) return;
       shown = "busy";
       tip.innerHTML = layout(`<div class="learn-extra">${esc(el.dataset.tipNow || "A test is running.")}</div>`, "");
@@ -1506,7 +1569,7 @@ const Learn = (() => {
   /** Puts the label under ``el`` (or over it), inside the screen, clear of ABORT and the graphs. */
   function placeLine(el) {
     if (!explainOn || !el || !el.isConnected || !el.getClientRects().length) { hideLine(); return; }
-    if (busy() && !el.hasAttribute("data-test-locked")) { hideLine(); return; }
+    if (busy() && !el.hasAttribute("data-tip-live") && !el.hasAttribute("data-test-locked")) { hideLine(); return; }
     xAnchor = el;
     xline.hidden = false;
     xline.style.left = "0px"; xline.style.top = "0px";
@@ -1578,5 +1641,30 @@ const Learn = (() => {
 
   // A test starting (app.js) or a graph taking over closes the card, and the Explain label with it.
   const hideAll = () => { hide(); if (!xAnchor || !xAnchor.hasAttribute("data-test-locked")) hideLine(); };
-  return { L, UNITS, open, showAt, hide: hideAll, link, term, chips, setExplain };
+  // Decision 261 (Stuart 12-07: "tool tips and explanations for the scores"): a score in words, goal
+  // by goal, as advisor.score() makes it: each goal an equal share of 100; a met goal earns all of its
+  // share, a missed one the goal over the value (or the value over the goal); one missed caps it at 99.
+  function credit(t) {
+    if (t.met) return 1;
+    const v = t.value, g = t.target;
+    if (typeof v !== "number" || !isFinite(v) || typeof g !== "number" || !isFinite(g)) return 0;
+    if (t.lower_is_better !== false) return v > 0 ? Math.max(0, Math.min(1, g / v)) : 0;
+    return g > 0 ? Math.max(0, Math.min(1, v / g)) : 0;
+  }
+  const UNIT_WORD = { "%": "%", deg: "°", "ft/s": " ft/s", in: " in", "deg/min": "°/min" };
+  function scoreWhy(T, score) {
+    if (!T || !T.length) return score != null ? `Score ${score}.` : "";
+    const share = 100 / T.length;
+    const parts = T.map(t => {
+      const m = /^(.*?) \(([^)]*)\)$/.exec(t.name || "");
+      const name = m ? m[1] : t.name, u = m ? UNIT_WORD[m[2]] || "" : "";
+      const n = v => v == null || !isFinite(v) ? (t.lower_is_better === false ? "none" : "never") : t.unit === "s"
+        ? (Math.abs(v) < 1 ? `${Math.round(v * 1000)} ms` : `${+(+v).toPrecision(3)} s`) : `${+(+v).toPrecision(3)}${u}`;
+      return `${name} ${Math.round(credit(t) * share)} of ${Math.round(share)}${t.met ? "" : ` (${n(t.value)}, goal ${t.lower_is_better === false ? "at least" : "under"} ${n(t.target)})`}`;
+    });
+    const missed = T.filter(t => !t.met).length;
+    return `${score != null ? `Score ${score}: ` : ""}${parts.join("; ")}.${missed ? ` ${missed} goal${missed > 1 ? "s" : ""} missed, so at most 99.` : " Every goal met."}`;
+  }
+
+  return { L, UNITS, open, showAt, hide: hideAll, link, term, chips, setExplain, scoreWhy };
 })();

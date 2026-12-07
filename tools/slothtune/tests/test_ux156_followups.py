@@ -25,7 +25,8 @@ class GoalsSaidOnce(unittest.TestCase):
     def test_the_next_step_card_does_not_repeat_a_summary_that_counts_goals(self):
         t = read("tune.js")
         self.assertIn('T.length && !/goals met/.test(rep.summary || "")', t)
-        self.assertIn('`<p class="small">Score ${rep.score}.</p>`', t)
+        # Decision 261: the score explains itself (its card says how each goal earned its points).
+        self.assertIn('`<p class="small"><span ${scoreAttr}>Score ${rep.score}</span>.</p>`', t)
 
 
 class LastVerdictStepsAside(unittest.TestCase):

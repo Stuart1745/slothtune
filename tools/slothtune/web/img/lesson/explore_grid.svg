@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 300" width="520" height="300" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="explore_grid-title explore_grid-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="explore_grid-title">Explore first: nine tries in a grid</title>
+<desc id="explore_grid-desc">Animated, a three by three grid: across, kP at half, the same and double; up, kD at half, the same and double. The middle square, the gains it started on, scores 82 first. Then the other eight fill in one at a time with their scores: 64, 90, 74, 79, 58, 71, 88 and 94. The best, 94, at double kP and double kD, is outlined in green, and an arrow says the advice goes on from here. A note: the nearest dip isn't always the deepest, so a coarse look first starts the fine steps in the right valley.</desc>
+<style>
+.exg1{animation:exg1 9s linear 1}
+@keyframes exg1{0%,5.0%{opacity:0}6.5%,96%{opacity:1}99%,100%{opacity:0}}
+.exg2{animation:exg2 9s linear 1}
+@keyframes exg2{0%,12.5%{opacity:0}14.0%,96%{opacity:1}99%,100%{opacity:0}}
+.exg3{animation:exg3 9s linear 1}
+@keyframes exg3{0%,20.0%{opacity:0}21.5%,96%{opacity:1}99%,100%{opacity:0}}
+.exg4{animation:exg4 9s linear 1}
+@keyframes exg4{0%,27.5%{opacity:0}29.0%,96%{opacity:1}99%,100%{opacity:0}}
+.exg5{animation:exg5 9s linear 1}
+@keyframes exg5{0%,35.0%{opacity:0}36.5%,96%{opacity:1}99%,100%{opacity:0}}
+.exg6{animation:exg6 9s linear 1}
+@keyframes exg6{0%,42.5%{opacity:0}44.0%,96%{opacity:1}99%,100%{opacity:0}}
+.exg7{animation:exg7 9s linear 1}
+@keyframes exg7{0%,50.0%{opacity:0}51.5%,96%{opacity:1}99%,100%{opacity:0}}
+.exg8{animation:exg8 9s linear 1}
+@keyframes exg8{0%,57.5%{opacity:0}59.0%,96%{opacity:1}99%,100%{opacity:0}}
+.exg9{animation:exg9 9s linear 1}
+@keyframes exg9{0%,65.0%{opacity:0}66.5%,96%{opacity:1}99%,100%{opacity:0}}
+.exg10{animation:exg10 9s linear 1}
+@keyframes exg10{0%,74%{opacity:0}75.5%,96%{opacity:1}99%,100%{opacity:0}}
+.exg11{animation:exg11 9s linear 1}
+@keyframes exg11{0%,80%{opacity:0}81.5%,96%{opacity:1}99%,100%{opacity:0}}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="28" font-size="16" font-weight="700" fill="#222222">Explore first: nine tries in a grid</text>
+<text x="16" y="47" font-size="12" fill="#5c5c5c">kP and kD at half, the same and double: then the advice starts from the best.</text>
+<rect x="96" y="74" width="86" height="56" rx="6" fill="#f4f4f4" stroke="#d6d6d6" stroke-width="1.2"/>
+<rect x="188" y="74" width="86" height="56" rx="6" fill="#f4f4f4" stroke="#d6d6d6" stroke-width="1.2"/>
+<rect x="280" y="74" width="86" height="56" rx="6" fill="#f4f4f4" stroke="#d6d6d6" stroke-width="1.2"/>
+<rect x="96" y="136" width="86" height="56" rx="6" fill="#f4f4f4" stroke="#d6d6d6" stroke-width="1.2"/>
+<rect x="188" y="136" width="86" height="56" rx="6" fill="#f4f4f4" stroke="#d6d6d6" stroke-width="1.2"/>
+<rect x="280" y="136" width="86" height="56" rx="6" fill="#f4f4f4" stroke="#d6d6d6" stroke-width="1.2"/>
+<rect x="96" y="198" width="86" height="56" rx="6" fill="#f4f4f4" stroke="#d6d6d6" stroke-width="1.2"/>
+<rect x="188" y="198" width="86" height="56" rx="6" fill="#f4f4f4" stroke="#d6d6d6" stroke-width="1.2"/>
+<rect x="280" y="198" width="86" height="56" rx="6" fill="#f4f4f4" stroke="#d6d6d6" stroke-width="1.2"/>
+<g class="exg1"><rect x="188" y="136" width="86" height="56" rx="6" fill="rgba(26,127,55,0.53)" stroke="#d6d6d6"/><text x="231.0" y="172" font-size="20" font-weight="700" fill="#222222" text-anchor="middle">82</text></g>
+<g class="exg2"><rect x="96" y="136" width="86" height="56" rx="6" fill="rgba(26,127,55,0.26)" stroke="#d6d6d6"/><text x="139.0" y="172" font-size="20" font-weight="700" fill="#222222" text-anchor="middle">64</text></g>
+<g class="exg3"><rect x="280" y="136" width="86" height="56" rx="6" fill="rgba(26,127,55,0.65)" stroke="#d6d6d6"/><text x="323.0" y="172" font-size="20" font-weight="700" fill="#222222" text-anchor="middle">90</text></g>
+<g class="exg4"><rect x="188" y="198" width="86" height="56" rx="6" fill="rgba(26,127,55,0.40)" stroke="#d6d6d6"/><text x="231.0" y="234" font-size="20" font-weight="700" fill="#222222" text-anchor="middle">74</text></g>
+<g class="exg5"><rect x="280" y="198" width="86" height="56" rx="6" fill="rgba(26,127,55,0.48)" stroke="#d6d6d6"/><text x="323.0" y="234" font-size="20" font-weight="700" fill="#222222" text-anchor="middle">79</text></g>
+<g class="exg6"><rect x="96" y="198" width="86" height="56" rx="6" fill="rgba(26,127,55,0.16)" stroke="#d6d6d6"/><text x="139.0" y="234" font-size="20" font-weight="700" fill="#222222" text-anchor="middle">58</text></g>
+<g class="exg7"><rect x="96" y="74" width="86" height="56" rx="6" fill="rgba(26,127,55,0.36)" stroke="#d6d6d6"/><text x="139.0" y="110" font-size="20" font-weight="700" fill="#222222" text-anchor="middle">71</text></g>
+<g class="exg8"><rect x="188" y="74" width="86" height="56" rx="6" fill="rgba(26,127,55,0.61)" stroke="#d6d6d6"/><text x="231.0" y="110" font-size="20" font-weight="700" fill="#222222" text-anchor="middle">88</text></g>
+<g class="exg9"><rect x="280" y="74" width="86" height="56" rx="6" fill="rgba(26,127,55,0.70)" stroke="#d6d6d6"/><text x="323.0" y="110" font-size="20" font-weight="700" fill="#222222" text-anchor="middle">94</text></g>
+<text x="231" y="150" font-size="10" fill="#444444" font-weight="700" text-anchor="middle">start</text>
+<text x="139" y="274" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">×½</text>
+<text x="231" y="274" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">×1</text>
+<text x="323" y="274" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">×2</text>
+<text x="84" y="108" font-size="13" fill="#222222" font-weight="700" text-anchor="end">×2</text>
+<text x="84" y="170" font-size="13" fill="#222222" font-weight="700" text-anchor="end">×1</text>
+<text x="84" y="232" font-size="13" fill="#222222" font-weight="700" text-anchor="end">×½</text>
+<text x="231" y="292" font-size="12" fill="#5c5c5c" text-anchor="middle">kP →</text>
+<text x="30" y="167" font-size="12" fill="#5c5c5c" text-anchor="middle">kD ↑</text>
+<g class="exg10"><rect x="278" y="72" width="90" height="60" rx="7" fill="none" stroke="#1a7f37" stroke-width="3"/></g>
+<g class="exg11">
+<g><path d="M400.0 70.0L372.0 94.0" stroke="#1a7f37" stroke-width="2" fill="none"/><path d="M372.0 94.0L374.8 87.6L378.8 92.2Z" fill="#1a7f37"/></g>
+<text x="404" y="66" font-size="12" fill="#1a7f37" font-weight="700">the best:</text>
+<text x="404" y="81" font-size="12" fill="#1a7f37">the advice goes</text>
+<text x="404" y="96" font-size="12" fill="#1a7f37">on from here</text>
+</g>
+<text x="392" y="160" font-size="12" fill="#222222" font-weight="700">Why look wide first?</text>
+<text x="392" y="178" font-size="11" fill="#5c5c5c">The nearest dip isn't</text>
+<text x="392" y="193" font-size="11" fill="#5c5c5c">always the deepest.</text>
+<text x="392" y="208" font-size="11" fill="#5c5c5c">A coarse look first</text>
+<text x="392" y="223" font-size="11" fill="#5c5c5c">starts the fine steps</text>
+<text x="392" y="238" font-size="11" fill="#5c5c5c">in the right valley.</text>
+<text x="392" y="268" font-size="11" fill="#444444" font-weight="700">8 more rounds</text>
+<text x="392" y="283" font-size="11" fill="#5c5c5c">(the advice method)</text>
+</svg>
