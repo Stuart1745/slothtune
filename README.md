@@ -71,21 +71,20 @@ the `FETCH_HEAD` sha, which is the one to diff from next time (and to put in pla
 
 From the repo's [Releases](https://github.com/Stuart1745/slothtune/releases/latest) page:
 
-- **Windows:** `SlothTune-<version>-setup.exe`. It installs for you only (no administrator password)
-  in `%LOCALAPPDATA%\Programs\Sloth Tune`, with a Start-menu entry and, if ticked, a desktop one.
-- **Mac:** `SlothTune-<version>-mac.dmg`. Open it and drag Sloth Tune onto Applications.
+`SlothTune-<version>-setup.exe`, for Windows (no Mac build for now). It installs for you only (no
+administrator password) in `%LOCALAPPDATA%\Programs\Sloth Tune`, with a Start-menu entry and, if
+ticked, a desktop one.
 
 No Python is needed: the app carries its own. It still needs WPILib 2026 to build and deploy robot
 code (its **Installers** button gets it). The first start copies the robots (Peashooter, Black team,
 Examples and `common/`) to `Documents/Sloth Tune`; that is where Save writes their gains, and an
-update or an uninstall never touches it. Runs and settings are in `%LOCALAPPDATA%\SlothTune` (on a
-Mac, `~/Library/Application Support/Sloth Tune`).
+update or an uninstall never touches it. Runs and settings are in `%LOCALAPPDATA%\SlothTune`.
 
 Each time `main` passes CI, a numbered release is published (`.github/workflows/release.yml`). The app
 checks for a newer one when it starts and the header shows **Update to v<n>**: one click downloads it,
 checks it against the release's `SHA256SUMS.txt`, installs it and restarts Sloth Tune. It never updates
 during a test, and never on its own. The builds are not code-signed, so the first install shows
-Windows SmartScreen's "More info, Run anyway" (on a Mac: right-click the app, Open).
+Windows SmartScreen's "More info, Run anyway".
 
 To build the installer on this laptop: `py -3.12 installer/build.py` (needs `pyinstaller`, `pillow` and,
 for the setup `.exe`, Inno Setup 6), then `py -3.12 installer/smoke.py "dist/Sloth Tune/Sloth Tune.exe"`.
