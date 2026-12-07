@@ -41,6 +41,10 @@ failure: read its lines, not raw tool output. Run them with `py -3.12`.
 - REV only (no CTRE content). US spelling. People hear ft/s, in, lb, deg; data and files stay SI.
 - Number decisions for Stuart with a recommendation; Central time first, then UTC.
 - No secret is ever written down: the page token is read into memory per call.
+- No student's name in the repo (decision 265: it is public). `test_names_265` fails on any capitalized
+  word never seen in lowercase that `tools/slothtune/tests/words_reviewed.txt` lacks, file names
+  included; `py -3.12 -m slothtune.names` (from tools/) lists them. A name: take it out (a team sync
+  too: rename our copy's auto). A product or term: add it to the list. No email address either.
 - Token thrift: never open `tools/slothtune/runs/*.json` (up to 600 KB); `brief` prints the rules, and
   `brief --section commands|stopped` the rest; read only the doc section you need (docs/ is ~150 KB).
 
