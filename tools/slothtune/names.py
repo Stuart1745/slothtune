@@ -29,7 +29,10 @@ _WORD = re.compile(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])")
 
 
 def tracked(repo=REPO):
-    out = subprocess.run(["git", "ls-files", "-z"], cwd=repo, capture_output=True, check=True).stdout
+    # New files not yet added count too, so the gate catches a word before the commit, not CI after
+    # (DriveLevelTest.java, 12-07). Ignored files stay out.
+    out = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+                         cwd=repo, capture_output=True, check=True).stdout
     return [f for f in out.decode("utf-8").split("\0") if f]
 
 
