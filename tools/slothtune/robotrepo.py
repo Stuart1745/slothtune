@@ -8,11 +8,14 @@ checkout's robots instead.
 import os
 import unittest
 
+from . import paths
+
 HERE = os.path.dirname(os.path.abspath(__file__))
-# The repo Sloth Tune itself is in: its docs and its Java library are here.
-TOOL_REPO = os.path.dirname(os.path.dirname(HERE))
-# The repo the robots are in: the same one, unless SLOTHTUNE_ROBOT_REPO says otherwise.
-ROBOTS = os.path.abspath(os.environ.get("SLOTHTUNE_ROBOT_REPO") or TOOL_REPO)
+# The repo Sloth Tune itself is in: its docs and its Java library are here (installed: inside the app).
+TOOL_REPO = paths.TOOL_REPO
+# The repo the robots are in: the same one, unless SLOTHTUNE_ROBOT_REPO says otherwise. Installed
+# (decision 263): Documents/Sloth Tune, where the first run copies them.
+ROBOTS = os.path.abspath(os.environ.get("SLOTHTUNE_ROBOT_REPO") or paths.user_robots())
 # 12-05: the team cut Peashooter down to drive only (c103462). Its code from before - shooter, intake,
 # feeder - is kept as a fixture: the mechanism tests' real-robot example. Never synced, never deployed.
 PEASHOOTER_WITH_MECHANISMS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tests", "fixtures", "robots", "Peashooter")

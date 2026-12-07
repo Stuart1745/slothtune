@@ -44,7 +44,7 @@ from . import setup as setup_plans
 from . import testplan
 from . import (advisor, akit, battery, camcal, contract as C, controllers, diagnose, explain, fieldsurvey, geometry,
                designcheck, designlinks, leds, logsummary, monitor, motorinv, netcheck, pdhports, plant, ppcheck, predict, progress,
-               rehearse, revspecs, robotlog, robotrepo, runs, session, stages, standardnt, systems, wiring, yagslcfg)
+               paths, rehearse, revspecs, robotlog, robotrepo, runs, session, stages, standardnt, systems, wiring, yagslcfg)
 
 # A fresh secret each run: only the page this run served can change anything (see Handler).
 TOKEN = secrets.token_urlsafe(18)
@@ -435,6 +435,8 @@ def api_netcheck_save(_body=None):
     path = netcheck.save(S.netcheck_last, S.project.name if S.project else "robot", team)
     # From the repository folder, as docs/NETWORK_CHECK.md gives it.
     repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    if paths.FROZEN:   # installed (decision 263): the report is in the data folder, no repo to be relative to
+        return {"ok": True, "path": path}
     return {"ok": True, "path": os.path.relpath(path, repo).replace(os.sep, "/")}
 
 
@@ -469,7 +471,40 @@ def api_state(_):
     # Decision 220: the commit this Sloth Tune runs, and whether it is the newest (buildinfo.py).
     from . import buildinfo
     st["build"] = buildinfo.info()
+    # Decision 264: the installed app's version, and whether GitHub has a newer one (updater.py).
+    from . import updater
+    st["update"] = updater.info()
     return st
+
+
+def _test_under_way():
+    """Whether anything is moving the robot: a test, the auto-tuner or a mechanism's auto-tune."""
+    for t in (S.autotune, S.sys_autotune):
+        if t and getattr(t, "state", None) in ("running", "paused"):
+            return True
+    try:
+        return bool(S.link) and S.link.status().get("state") in ("RUNNING", "WAITING")
+    except Exception:  # noqa: BLE001 - no answer from the robot is no test
+        return False
+
+
+def api_quit(_):
+    """Decision 263: the installed app ends from its page (a Mac app has no window to close). Not
+    during a test."""
+    if _test_under_way():
+        return {"ok": False, "error": "A test is running: stop it first."}
+    threading.Timer(0.5, lambda: os._exit(0)).start()
+    return {"ok": True}
+
+
+def api_update_start(_):
+    """Decision 264: download, check and run the newer version; this Sloth Tune ends once it is running.
+    Never during a test: the update restarts the app, and a running test would lose its page."""
+    from . import updater
+    if _test_under_way():
+        return {"ok": False, "error": "A test is running: update once it ends."}
+    err = updater.start(lambda: os._exit(0))
+    return {"ok": not err, "error": err, "update": updater.info()}
 
 
 def live_tuner():
@@ -948,7 +983,7 @@ def _report_change(body):
     return path, old, text
 
 
-UXLOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uxlog")
+UXLOG = paths.data("uxlog")
 UXLOG_DAY_CAP = 20 * 1024 * 1024   # a day's file stops growing past this (a stuck page can't fill the disk)
 
 
@@ -2651,6 +2686,7 @@ POST = {"/api/project": api_set_project, "/api/connect": api_connect, "/api/netc
         "/api/disconnect": api_disconnect, "/api/env": api_env, "/api/test": api_test,
         "/api/abort": api_abort, "/api/stop": api_stop, "/api/deadman": api_deadman,
         "/api/autotune/start": api_autotune_start, "/api/autotune/continue": api_autotune_continue,
+        "/api/update/start": api_update_start, "/api/quit": api_quit,
         "/api/motors/clear-sticky": api_motors_clear_sticky, "/api/leds/try": api_leds_try,
         "/api/systems/autotune/start": api_sys_autotune_start, "/api/systems/autotune/continue": api_sys_autotune_continue,
         "/api/systems/autotune/stop": api_sys_autotune_stop,
@@ -2909,8 +2945,10 @@ def main(args):
     srv = Server(("127.0.0.1", port), Handler)
     url = f"http://127.0.0.1:{port}/"
     print(f"Sloth Tune running at {url}  (Ctrl+C to stop)")
-    from . import buildinfo
-    buildinfo.fetch_later()   # decision 220: is this the newest? (read-only fetch of origin/main)
+    from . import buildinfo, updater
+    if updater.VERSION is None:
+        buildinfo.fetch_later()   # decision 220: is this the newest? (read-only fetch of origin/main)
+    updater.check_later()     # decision 264: the installed app asks GitHub for a newer release
     if not getattr(args, "no_browser", False):
         threading.Timer(0.5, lambda: webbrowser.open(url)).start()
     try:

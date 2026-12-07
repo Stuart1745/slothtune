@@ -3,3 +3,5 @@ reports/
 __pycache__/
 *.pyc
 uxlog/
+# Decision 263: written by installer/build.py for a release build only.
+_version.py

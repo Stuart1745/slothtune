@@ -15,13 +15,18 @@ import subprocess
 import threading
 import time
 
+from . import paths
+
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 TTL_S = 30.0
 
 
 def _git(*args, timeout=5.0):
-    """git's output, stripped, or None (no git, not a checkout, too slow)."""
+    """git's output, stripped, or None (no git, not a checkout, too slow). The installed app (decision
+    263) is no checkout: its version comes from updater.py instead."""
+    if paths.FROZEN:
+        return None
     try:
         r = subprocess.run(["git", "-C", REPO, *args], capture_output=True, text=True, timeout=timeout,
                            creationflags=_NO_WINDOW)

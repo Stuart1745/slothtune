@@ -1930,3 +1930,6 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 .banner .hold-latch { flex: none; min-height: 44px; padding: 8px 14px; border-radius: 8px; font-size: 15px; font-weight: 600;
   border: 2px solid var(--edge); background: var(--panel); color: var(--ink); cursor: pointer; }
 .banner .hold-latch.held { background: var(--warn-bg); color: var(--warn); border-color: currentColor; }
+
+/* Decision 264: the update dialog's release notes. */
+.update-notes { white-space: pre-wrap; max-height: 40vh; overflow: auto; margin: 0; }

@@ -1,0 +1,3 @@
+# Decision 263: installer/build.py output.
+/build/
+/dist/

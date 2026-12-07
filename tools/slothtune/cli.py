@@ -28,7 +28,7 @@ import sys
 import time
 
 from . import (advisor, akit, analysis, contract as C, diagnose, explain, logsummary, monitor, motorinv,
-               netcheck, pdhports, plant, ppcheck, predict, rehearse, robotrepo, runs, units as U, wiring, yagslcfg)
+               netcheck, paths, pdhports, plant, ppcheck, predict, rehearse, robotrepo, runs, units as U, wiring, yagslcfg)
 
 REPO = runs.REPO
 MAX_STEP_RATIO = 2.0
@@ -1056,7 +1056,7 @@ def cmd_sim(args, out):
         lk.close()
 
 
-LIBRARY_SCRIPT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "use_this_library.gradle")
+LIBRARY_SCRIPT = os.path.join(paths.TOOL_REPO, "tools", "use_this_library.gradle")
 GRADLE_TASKS = {"build": "build", "test": "test", "sim": "simulateJava", "deploy": "deploy"}
 
 
@@ -1069,7 +1069,9 @@ def robot_gradle(project, task, headless=False, offline=False, ds=False):
     argv += (["-PheadlessSim"] if task == "sim" and headless else []) + (["-PsimDS"] if task == "sim" and ds else [])
     argv += ["--offline"] if offline else []
     env = dict(os.environ)
-    jdk = os.path.join(os.environ.get("PUBLIC", "C:/Users/Public"), "wpilib", str(project.year or 2026), "jdk")
+    # WPILib's JDK: C:/Users/Public/wpilib/<year> on Windows, ~/wpilib/<year> on a Mac (decision 263).
+    wpi = os.environ.get("PUBLIC", "C:/Users/Public") if os.name == "nt" else os.path.expanduser("~")
+    jdk = os.path.join(wpi, "wpilib", str(project.year or 2026), "jdk")
     if os.path.isdir(jdk):
         env["JAVA_HOME"] = jdk
     return argv, project.path, env
@@ -1504,6 +1506,12 @@ def cmd_brief(args, out):
 
 def cmd_gui(args, out):
     from . import server
+
+    if paths.FROZEN and not os.environ.get("SLOTHTUNE_ROBOT_REPO"):
+        # Decision 263: the installed app's first run puts the robot projects where Save can write them.
+        got = paths.seed_robots()
+        if got:
+            out.say(f"Copied {', '.join(got)} to {paths.user_robots()}: Sloth Tune's robot projects live there.")
 
     return server.main(args)
 

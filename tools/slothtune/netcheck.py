@@ -17,10 +17,12 @@ import subprocess
 import sys
 import time
 
+from . import paths
+
 HERE = os.path.dirname(os.path.abspath(__file__))
-SCRIPT = os.path.join(os.path.dirname(HERE), "robot_preflight.ps1")
+SCRIPT = os.path.join(paths.TOOL_REPO, "tools", "robot_preflight.ps1")
 # Saved checks, to send to whoever is helping: this laptop's network details, so never committed.
-REPORTS = os.path.join(HERE, "reports")
+REPORTS = paths.data("reports")
 _SECRET = re.compile(r"(?i)(key|pass\w*|psk|sae)\s*[:=]?\s*\S+")
 
 

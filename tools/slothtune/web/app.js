@@ -868,7 +868,7 @@ function paintHeader() {
   const deadman = [held ? "Deadman: HELD" : noPad ? "Deadman: no port 1 controller" : "Deadman: not held", held ? "good" : noPad ? "warn" : "",
     held ? "Held" : noPad ? "No pad" : ""];   // decision 219: beside the controller icon (the banner keeps the words)
   setChip($("#deadman-chip"), ...deadman);
-  paintBuild(st.build);
+  paintBuild(st.build, st.update);
 
   const t = (App.live && App.live.test) || st.test || {};
   const robot = (App.live && App.live.status) || st.status || {};
@@ -989,9 +989,22 @@ function barRunning() {
 // Decision 220 (Stuart 12-05: "so I know it's the latest"): the commit this Sloth Tune runs, beside its
 // mark. Orange, in words, when it is not the newest: the files on this laptop moved on since it started
 // (restart it), or GitHub's main has commits this checkout lacks (update it). The tip says which.
-function paintBuild(b) {
+function paintBuild(b, u) {
   const el = $("#build");
   if (!el) return;
+  paintUpdate(u);
+  // Decision 264: the installed app has no git checkout: its release number, and the update button.
+  if (u && u.installed) {
+    const word = `v${u.version}`;
+    const say = `Sloth Tune v${u.version}${u.sha ? ` (${String(u.sha).slice(0, 7)})` : ""}. `
+      + (u.available ? `Version ${u.latest} is out: Update installs it and restarts Sloth Tune.`
+        : u.check_ok === false ? "Couldn't reach GitHub to check for a newer version."
+          : u.checked_at ? "The newest version." : "Checking GitHub for a newer version...");
+    if (el.textContent !== word) el.textContent = word;
+    if (el.dataset.say !== say) { el.dataset.say = say; el.setAttribute("aria-label", say); }
+    setHidden(el, false);
+    return;
+  }
   if (!b || !b.sha) { setHidden(el, true); return; }
   const sha = b.sha.slice(0, 7), when = b.when ? new Date(b.when * 1000) : null;
   const word = b.stale ? "Restart to update" : b.behind ? `${b.behind} behind main` : sha;
@@ -1006,6 +1019,70 @@ function paintBuild(b) {
   if (el.className !== cls) el.className = cls;
   if (el.dataset.say !== say) { el.dataset.say = say; el.setAttribute("aria-label", say); }
   setHidden(el, false);
+}
+
+// Decision 264: Update, in the header, only when the installed app has a newer release to install.
+function paintUpdate(u) {
+  const btn = $("#update");
+  if (!btn) return;
+  const quit = $("#quit");
+  if (quit) {
+    setHidden(quit, !(u && u.installed));
+    quit.onclick = async () => {
+      const r = await App.api("/api/quit", {});
+      if (!r.ok) { App.refuse(quit, r.error || "Sloth Tune didn't stop."); return; }
+      document.body.innerHTML = "<main style='padding:2rem'><h1>Sloth Tune has stopped.</h1><p>Open it again from the Start menu or Applications. You can close this tab.</p></main>";
+    };
+  }
+  const phase = u && u.phase;
+  const show = !!(u && u.installed && (u.available || ["downloading", "installing", "failed"].includes(phase)));
+  setHidden(btn, !show);
+  if (!show) return;
+  const pct = u.size ? Math.min(99, Math.round(100 * u.got / u.size)) : null;
+  const word = phase === "downloading" ? `Downloading${pct != null ? ` ${pct}%` : "..."}` : phase === "installing" ? "Installing..."
+    : phase === "failed" ? "Update failed" : `Update to v${u.latest}`;
+  if (btn.textContent !== word) btn.textContent = word;
+  btn.classList.toggle("primary", phase !== "failed");
+  const now = phase === "failed" ? `${u.error || "The update didn't install"}. The old version is still running; try again.` : "";
+  if ((btn.dataset.tipNow || "") !== now) { if (now) btn.dataset.tipNow = now; else delete btn.dataset.tipNow; }
+  btn.disabled = phase === "downloading" || phase === "installing";
+  btn.onclick = () => openUpdate(u);
+}
+
+function openUpdate(u) {
+  const notes = (u.notes || "").trim();
+  App.modal(`<div class="stack"><h2>Update Sloth Tune to v${esc(u.latest)}</h2>
+    <p>This downloads v${esc(u.latest)} from GitHub, checks it, installs it and starts Sloth Tune again: about a minute.
+      This page reloads on its own when it is back. Your runs, settings and robot projects stay as they are.</p>
+    ${notes ? `<details><summary>What's new</summary><pre class="small update-notes">${esc(notes)}</pre></details>` : ""}
+    <p class="small muted">Running v${esc(u.version)}. Not while a test runs: it waits for the test to end.</p>
+    <div class="row"><button class="btn primary" id="upd-go" data-tip="header.update">Update now</button>
+      <button class="btn" id="upd-cancel">Not now</button></div></div>`, root => {
+    $("#upd-cancel", root).onclick = () => App.closeModal();
+    $("#upd-go", root).onclick = async () => {
+      const r = await App.api("/api/update/start", {});
+      if (!r.ok) { App.refuse($("#upd-go", root), r.error || "The update didn't start."); return; }
+      App.closeModal();
+      App.toast("Downloading the update: Sloth Tune restarts when it is installed.", 8000);
+      waitForRestart(u.version);
+    };
+  });
+}
+
+// After an update the server goes away, then comes back on the new version: reload the page then.
+function waitForRestart(was) {
+  let gone = false;
+  const tick = async () => {
+    try {
+      const r = await fetch("/api/state", { cache: "no-store" });
+      if (r.ok) {
+        const st = await r.json();
+        if (gone || (st.update && st.update.version && st.update.version !== was)) { location.reload(); return; }
+      }
+    } catch (e) { gone = true; }
+    setTimeout(tick, 2000);
+  };
+  setTimeout(tick, 3000);
 }
 
 function busChip(live) {

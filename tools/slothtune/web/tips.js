@@ -14,6 +14,10 @@ const TIPS = {
   // ---------------------------------------------------------------- header
   "header.build": ["Which version of Sloth Tune is running (its commit), and whether it is the newest.",
     "Orange words when it isn't: \"Restart to update\" means newer files are already on this laptop (close Sloth Tune and start it again; Where is asked again); \"behind main\" means GitHub has a newer one to fetch first.", null],
+  "header.quit": ["Stops Sloth Tune. Open it again from the Start menu or Applications.",
+    "Not while a test runs. Your runs and settings are kept.", null],
+  "header.update": ["Installs the newer version of Sloth Tune from GitHub and restarts it on the new one.",
+    "It checks the download against the release's checksum first. Your runs, settings and robot projects stay. Not while a test runs.", null],
   "header.project": ["Robot code: picks which robot's code the tool reads and writes.",
     "Black team and Peashooter have different files, and the Guide keeps each robot's progress separately. Pick the robot in front of you.", null],
   "header.target": ["Chooses what to connect to: Robot (found by its team number), Simulator (on this laptop), or an Address you type.",

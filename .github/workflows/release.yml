@@ -1,0 +1,120 @@
+name: Release
+
+# Decision 264 (Stuart 12-07): each time main passes CI, a numbered release of the installed app:
+# the Windows setup (SlothTune-<v>-setup.exe), the Mac disk image (SlothTune-<v>-mac.dmg) and
+# SHA256SUMS.txt, which the app checks every download against. The installed app finds the newest at
+# startup and offers "Update to v<n>" (tools/slothtune/updater.py). Built from the very commit CI
+# passed. No secret is used: GITHUB_TOKEN is the run's own, issued and expired by GitHub.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      sha: ${{ steps.v.outputs.sha }}
+    steps:
+      - id: v
+        run: |
+          echo "version=1.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          echo "sha=${{ github.event.workflow_run.head_sha || github.sha }}" >> "$GITHUB_OUTPUT"
+
+  windows:
+    needs: version
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Packages
+        run: python -m pip install -r tools/requirements.txt pyinstaller pillow
+      - name: Inno Setup
+        shell: pwsh
+        run: if (-not (Get-Command iscc -ErrorAction SilentlyContinue) -and -not (Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe")) { choco install innosetup --no-progress -y }
+      - name: Build
+        run: python installer/build.py --version ${{ needs.version.outputs.version }} --sha ${{ needs.version.outputs.sha }}
+      - name: The app starts and serves its page
+        shell: pwsh
+        run: python installer/smoke.py "dist/Sloth Tune/Sloth Tune.exe"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: dist/SlothTune-*-setup.exe
+          if-no-files-found: error
+
+  mac:
+    needs: version
+    runs-on: macos-latest
+    timeout-minutes: 30
+    # A Mac build that fails (a missing wheel) leaves the release Windows-only rather than holding it up.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Packages
+        run: python -m pip install -r tools/requirements.txt pyinstaller pillow
+      - name: Build
+        run: python installer/build.py --version ${{ needs.version.outputs.version }} --sha ${{ needs.version.outputs.sha }}
+      - name: The app starts and serves its page
+        run: python installer/smoke.py "dist/Sloth Tune.app/Contents/MacOS/Sloth Tune"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mac
+          path: dist/SlothTune-*-mac.dmg
+          if-no-files-found: error
+
+  release:
+    needs: [version, windows, mac]
+    if: always() && needs.windows.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+          fetch-depth: 0
+      - uses: actions/download-artifact@v5
+        with:
+          path: out
+          merge-multiple: true
+      - name: Checksums
+        run: cd out && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Notes
+        run: |
+          prev=$(git tag --list 'v1.*' --sort=-v:refname | head -n 1)
+          {
+            echo "Sloth Tune v${{ needs.version.outputs.version }}, from ${{ needs.version.outputs.sha }}."
+            echo
+            if [ -n "$prev" ]; then echo "Since $prev:"; git log --format='- %s' "$prev..${{ needs.version.outputs.sha }}" | head -n 60
+            else echo "The first installed release."; fi
+            echo
+            echo "Windows: SlothTune-*-setup.exe. Mac: SlothTune-*-mac.dmg (drag Sloth Tune onto Applications)."
+            echo "The installed app checks for a newer release at startup and offers Update."
+          } > notes.md
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v${{ needs.version.outputs.version }}" out/* --target "${{ needs.version.outputs.sha }}" --title "Sloth Tune v${{ needs.version.outputs.version }}" --notes-file notes.md

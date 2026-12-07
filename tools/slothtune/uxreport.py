@@ -14,7 +14,9 @@ import glob
 import json
 import os
 
-DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uxlog")
+from . import paths  # noqa: E402
+
+DIR = paths.data("uxlog")
 PINGPONG_S = 20     # A -> B -> A within this many seconds counts as back-and-forth
 IDLE_S = 300        # a gap longer than this between events isn't time spent on a tab
 

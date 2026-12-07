@@ -13,9 +13,11 @@ import os
 import re
 import time
 
+from . import paths  # noqa: E402
+
 HERE = os.path.dirname(os.path.abspath(__file__))
-RUNS = os.path.join(HERE, "runs")
-REPO = os.path.dirname(os.path.dirname(HERE))
+RUNS = paths.data("runs")   # beside the code from the repo; installed, the user's data folder (decision 263)
+REPO = paths.TOOL_REPO
 # Where the robot projects are: this repo, unless SLOTHTUNE_ROBOT_REPO says otherwise.
 from .robotrepo import ROBOTS  # noqa: E402
 
