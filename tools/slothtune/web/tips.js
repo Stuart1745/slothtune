@@ -251,6 +251,8 @@ const TIPS = {
     "Then move its devices to it and put them in cable order.", null],
   "wiring.bus-move": ["Moves this device to another CAN bus.",
     "It goes to that bus's far end: check its place in the order there.", null],
+  "wiring.drag": ["Drag the row to move this device along the CAN cable, or onto another bus's button above.",
+    "Hold it on the button a moment to see that bus and drop it in place. Esc puts it back.", "can_bus"],
   "battery.next": ["The battery to put in next: a healthy one that has been off the robot longest.",
     "It's the likeliest to be charged and cool. The tool only knows when a battery was on the robot in a test or a match log, so it can't see the charger: check the charge before a match.", "battery"],
   "net.learn": ["Short lessons on how the robot's network and NetworkTables work.",
