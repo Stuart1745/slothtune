@@ -1040,6 +1040,16 @@ details.howto > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
 .frc-tag { text-anchor: middle; font-family: var(--sans); font-weight: 600; }
 .frc-can { stroke-width: 7px !important; filter: drop-shadow(0 0 5px #b8c400); }
 .frc-slot:empty { display: none; }
+/* Decision 280: the 2027 robot beside the roboRIO's drawing (frcmap.js), and a small 2027 Driver
+   Station picture beside a Guide or Day step (Learn.pic27): a button that opens its lesson. */
+.frc-twins { display: grid; gap: 8px; }
+.frc-twin img { display: block; height: auto; max-width: 100%; margin-inline: auto; }
+.pic27 { margin: 6px 0 0; display: grid; gap: 2px; justify-items: start; }
+.pic27-b { display: block; padding: 0; border: 1px solid var(--rule); border-radius: 6px; background: var(--paper); cursor: pointer; max-width: 100%; overflow: hidden; }
+.pic27-b:hover, .pic27-b:focus-visible { border-color: var(--edge); }
+.pic27-b img { display: block; max-width: 100%; width: auto; height: auto; max-height: 76px; }
+.pic27 figcaption { font-size: 12px; line-height: 1.35; max-width: 60ch; }
+.fig-credit a, .pic27 figcaption a { color: inherit; }
 
 /* Status chips that read apart: to do is firm, optional and not needed are dashed and quiet. */
 .chip.todo { border-color: var(--edge); font-weight: 600; color: var(--ink); }

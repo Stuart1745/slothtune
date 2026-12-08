@@ -159,7 +159,7 @@ const Guide = (() => {
         };
       } },
 
-    { id: "directions", env: "BLOCKS", learn: ["inversion", "environment"], title: "On blocks: every wheel drives the right way", where: "On blocks",
+    { id: "directions", env: "BLOCKS", learn: ["inversion", "environment"], pic27: "status", title: "On blocks: every wheel drives the right way", where: "On blocks",
       why: "With the robot in the air you can watch each tire. A wheel that rolls backwards fights the other three and drags the robot sideways.",
       need: ["Blocks under the frame, all four wheels clear", "The tool set to On blocks", "The robot enabled in the Driver Station (Teleop or Test; Utility on a 2027 SystemCore): the first step that turns a motor",
              "Someone holding the deadman for the whole run: the tester's joystick right bumper (port 1), or Hold to run on screen"],
@@ -248,7 +248,7 @@ const Guide = (() => {
       tune: "straight",
       status: straightDone },
 
-    { id: "sticks", env: "FIELD", learn: ["field_relative", "robot_mode"], title: "Drive it with the sticks", where: "On the floor, clear all round",
+    { id: "sticks", env: "FIELD", learn: ["field_relative", "robot_mode"], pic27: "gamepad", title: "Drive it with the sticks", where: "On the floor, clear all round",
       why: "Every test so far drove the robot from the tools. The driver's sticks go through the robot code's own mapping, and a sign flipped there makes the robot drive backwards or turn the wrong way at the first match. The 2026 shop runbook called it the likeliest surprise of the day.",
       need: ["About 6 ft clear all round", "The driver's joystick in Driver Station port 0", "The robot enabled in Teleop, at low speed"],
       todo: ["Stand behind the robot, facing the way it faces. Push the LEFT stick gently forward: the robot must drive away from you.",
@@ -502,6 +502,7 @@ const Guide = (() => {
           ${(st === "done" || st === "optional") && next ? `<div class="row"><button class="btn primary" data-step="${next.id}" data-tip="guide.next">Next: ${nextDay.num ? `${esc(nextDay.num)} ` : ""}${esc(next.title)} →</button></div>` : ""}
         </div><div>
           ${step.need.length ? `<div><b>You need</b><ul style="margin:4px 0 0;padding-left:18px">${step.need.map(n => `<li>${Learn.link(n, 2)}</li>`).join("")}</ul></div>` : ""}
+          ${step.pic27 ? Learn.pic27(step.pic27) : ""}
           <div id="g-extra">${step.body ? step.body() : ""}</div>
           <div id="g-result">${shown[step.id] || ""}</div>
           ${step.why ? `<p class="g-why"><b>Why this step:</b> ${Learn.link(step.why, 3)}</p>` : ""}

@@ -87,24 +87,41 @@ const FrcMap = (() => {
    * Shows a view in ``el``: ``{view, focus: [{part, state, label}], wires: "can", caption, alt}``.
    * Calling it again with the same view only redraws the labels.
    */
+  // Decision 280: a 2027 robot beside the roboRIO's drawing, never instead of it. The roboRIO view
+  // gets SystemCore as WPILib shows it; the radio view and the whole robot get Team 3161's primer of a
+  // basic 2027 robot (img/y2027/, CC BY 4.0, credited in img/ATTRIBUTION.md; Learn.Y27 has their alt
+  // text). The robot's year picks (Learn.year): 2027 shows only the 2027 picture, an older robot only
+  // the roboRIO's drawing, an unknown year both, each labeled with its year.
+  const TWIN = { rio: "systemcore", radio: "primer", all: "primer" };
+  const robotYear = () => (typeof Learn !== "undefined" && Learn.year ? Learn.year() : null);
+  function twinHtml(view) {
+    const f = TWIN[view] && typeof Learn !== "undefined" && Learn.Y27 && Learn.Y27[TWIN[view]];
+    if (!f) return "";
+    const ratio = view === "rio" ? 969 / 523 : 2000 / 1414;
+    return `<figure class="frcmap frc-twin"><img src="${esc(f.src)}" alt="${esc(f.alt)}" loading="lazy"
+        style="width:min(100%, calc(var(--frc-h, 72vh) * ${ratio.toFixed(3)}))">
+      <figcaption class="small muted"><b>On a 2027 SystemCore robot.</b> ${f.credit}</figcaption></figure>`;
+  }
+
   async function render(el, opts) {
     const view = VIEWS[opts.view] ? opts.view : "all";
     if (opts.wires === "can") await loadWires().catch(() => null);
-    if (!el._frc || el._frc.view !== view) {
+    const yr = robotYear(), twin = twinHtml(view);
+    const only27 = !!twin && yr != null && yr >= 2027, both = !!twin && yr == null;
+    if (!el._frc || el._frc.view !== view || el._frc.yr !== yr) {
       const k = ++n;
       const vb = VIEWS[view];
       // Sized to the view's own shape: a tall view in a wide box left the drawing a third of the width.
-      el.innerHTML = `<figure class="frcmap"><svg viewBox="${vb.join(" ")}" role="img" aria-label="${esc(opts.alt || "The robot's control system, as FIRST draws it")}"
+      const rio = only27 ? "" : `<figure class="frcmap"><svg viewBox="${vb.join(" ")}" role="img" aria-label="${esc(opts.alt || "The robot's control system, as FIRST draws it")}"
         style="aspect-ratio:${vb[2]}/${vb[3]};width:min(100%, calc(var(--frc-h, 72vh) * ${(vb[2] / vb[3]).toFixed(3)}))">
         <g class="frc-art"><image ${artUrl ? `href="${artUrl}" ` : ""}x="0" y="0" width="2592" height="1728" preserveAspectRatio="none"/></g><g class="frc-over"></g></svg>
-        <figcaption class="small muted">From <a href="https://docs.wpilib.org/en/stable/docs/controls-overviews/control-system-hardware.html" target="_blank" rel="noopener">FRC Control System - REV</a>
+        <figcaption class="small muted">${both ? "<b>On a roboRIO robot (2026 and before).</b> " : ""}From <a href="https://docs.wpilib.org/en/stable/docs/controls-overviews/control-system-hardware.html" target="_blank" rel="noopener">FRC Control System - REV</a>
           by Team 3161 for WPILib, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>: cropped, dimmed and labeled by this tool.${opts.caption ? " " + esc(opts.caption) : ""}</figcaption></figure>`;
-      el._frc = { view, k };
+      el.innerHTML = only27 || both ? `<div class="frc-twins">${rio}${twin}</div>` : rio;
+      el._frc = { view, k, yr };
       // Drawn before the one copy is here: the picture waits for it (the file itself only if that failed).
-      if (!artUrl) {
-        const img = el.querySelector(".frc-art image");
-        loadArt().catch(() => null).then(() => img.setAttribute("href", artUrl || SRC));
-      }
+      const img = el.querySelector(".frc-art image");
+      if (!artUrl && img) loadArt().catch(() => null).then(() => img.setAttribute("href", artUrl || SRC));
       // Labels are sized for the screen: draw them again when the drawing's size changes (a tab
       // shown, a window resized).
       if (window.ResizeObserver && !el._ro) {
