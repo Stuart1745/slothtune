@@ -96,7 +96,7 @@ class VersionsTest(unittest.TestCase):
     def test_the_camera_must_match_photonlib(self):
         c = self.by_id(V.checks(self.robots(), "2026.3.3", fetch=self.fake()))
         self.assertEqual(c["camera-photonvision"]["level"], "fail")
-        self.assertIn("Luma P1 image", c["camera-photonvision"]["why"])
+        self.assertIn("Luma P1/P2 image", c["camera-photonvision"]["why"])
 
     def test_no_internet_asks_once(self):
         f = Fake({})

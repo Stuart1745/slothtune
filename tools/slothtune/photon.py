@@ -1,4 +1,4 @@
-"""Talking to a camera's PhotonVision (a Luma P1) straight from the laptop, as its own web page does.
+"""Talking to a camera's PhotonVision (a Luma P1 or P2) straight from the laptop, as its own web page does.
 
 PhotonVision's page talks to it over a websocket (``ws://<camera>:5800/websocket_data``) in
 MessagePack, plus a little HTTP. Through the same messages this module can:
@@ -15,6 +15,14 @@ The robot code can't do any of this: PhotonLib only switches pipelines and drive
 Message names and shapes are PhotonVision v2026.3.4's (DataSocketHandler, UIDataPublisher,
 Calibrate3dPipeline, RequestHandler). Only the standard library: the websocket and MessagePack
 here are the small parts of each that PhotonVision uses.
+
+PhotonVision 2027 (its main branch after v2027.0.0-alpha-2; no 2027 release has it yet) changed the
+calibration, and ``api()`` picks by the camera's own version: the board's sizes go in meters
+(``squareSizeMeters``, ``markerSizeMeters``), the camera no longer says how many snapshots are
+enough (``minCount``, ``hasEnough`` are gone), only resolutions of 640 x 480 or more can be
+calibrated, ``/api/calibration/end`` became ``/compute`` (solve and show), ``/commit`` (solve and
+save) and ``/cancel``, and each camera's ``videoFormatList`` is a list instead of a map. A 2026
+camera gets exactly the calls it always did.
 """
 
 from __future__ import annotations
@@ -25,6 +33,7 @@ import json
 import math
 import os
 import queue
+import re
 import socket
 import struct
 import threading
@@ -38,6 +47,30 @@ WS_PATH = "/websocket_data"
 # markers, 4x4 ArUco markers, the current OpenCV pattern.
 BOARD = {"squareSizeIn": 1.0, "markerSizeIn": 0.75, "patternWidth": 8, "patternHeight": 8,
          "boardType": 1, "tagFamily": 0, "useOldPattern": False}
+M_PER_IN = 0.0254
+# How many snapshots the tool asks for before solving when the camera doesn't say (PhotonVision 2027
+# no longer does; 2026 says 12). Its own page asks for 100, or 10 with its "bypass" switch on.
+MIN_SNAPSHOTS = 12
+# PhotonVision 2027 calibrates only resolutions of at least this many pixels (its page: 640 x 480).
+MIN_CAL_PIXELS = 640 * 480
+# The 2027 tags that still have the 2026 calibration calls: everything after them has the new ones.
+_OLD_2027 = ("2027.0.0-alpha-1", "2027.0.0-alpha-2")
+
+
+def api(version):
+    """Which calibration calls a camera's PhotonVision takes: 2026 or 2027, from its version
+    ("v2026.3.4", "v2027.0.0-alpha-2", or a build of main such as "v2027.0.0-alpha-2-150-gb9f9684").
+    A version it can't read is taken as 2026, the release teams run."""
+    s = str(version or "").strip().lstrip("vV")
+    m = re.match(r"(\d{4})\b", s)
+    if not m:
+        return 2026
+    year = int(m.group(1))
+    if year <= 2026:
+        return 2026
+    if year == 2027 and s in _OLD_2027:
+        return 2026
+    return 2027
 
 
 # ---------------------------------------------------------------------------- MessagePack
@@ -340,6 +373,10 @@ class Photon:
     def version(self):
         return ((self.settings or {}).get("general") or {}).get("version") or ""
 
+    def api(self):
+        """2026 or 2027: which calibration calls this camera's PhotonVision takes (module ``api``)."""
+        return api(self.version())
+
     def hardware(self):
         g = (self.settings or {}).get("general") or {}
         return {"version": g.get("version") or "", "hardware": g.get("hardwareModel") or "",
@@ -357,25 +394,43 @@ class Photon:
         return cams[0] if len(cams) == 1 else None
 
     @staticmethod
-    def modes(cam):
-        """Its video modes: [{index, width, height, fps}], biggest first."""
+    def modes(cam, year=2026):
+        """Its video modes: [{index, width, height, fps, cal}], biggest first. PhotonVision 2026 sends
+        them as a map by index, 2027 as a list (the index is the place in it); either is read.
+        ``cal``: whether it can be calibrated (2027 calibrates 640 x 480 or more only)."""
+        fl = cam.get("videoFormatList") or {}
+        items = fl.items() if isinstance(fl, dict) else enumerate(fl) if isinstance(fl, list) else ()
         out = []
-        for k, v in (cam.get("videoFormatList") or {}).items():
+        for k, v in items:
             try:
-                out.append({"index": int(k), "width": int(v.get("width")), "height": int(v.get("height")), "fps": v.get("fps")})
-            except (TypeError, ValueError):
+                w, h = int(v.get("width")), int(v.get("height"))
+                out.append({"index": int(k), "width": w, "height": h, "fps": v.get("fps"),
+                            "cal": year < 2027 or w * h >= MIN_CAL_PIXELS})
+            except (AttributeError, TypeError, ValueError):
                 continue
         return sorted(out, key=lambda m: -m["width"] * m["height"])
 
     # ------------------------------------------------------------------ calibration
     def start_calibration(self, unique, video_mode, square_in=1.0, marker_in=0.75, width=8, height=8):
-        data = dict(BOARD, videoModeIndex=int(video_mode), squareSizeIn=float(square_in), markerSizeIn=float(marker_in),
-                    patternWidth=int(width), patternHeight=int(height))
+        """Starts calibrating: the board's sizes are typed in inches, and sent the way the camera's
+        PhotonVision takes them (2027: meters)."""
+        if self.api() >= 2027:
+            mode = next((m for m in self.modes(self.camera(unique) or {}, 2027) if m["index"] == int(video_mode)), None)
+            if mode and not mode["cal"]:
+                raise ValueError(f"PhotonVision 2027 calibrates 640 x 480 or more; {mode['width']} x {mode['height']} is smaller. "
+                                 "Pick a bigger resolution.")
+            data = {k: v for k, v in BOARD.items() if k not in ("squareSizeIn", "markerSizeIn")}
+            data.update(videoModeIndex=int(video_mode), squareSizeMeters=float(square_in) * M_PER_IN,
+                        markerSizeMeters=float(marker_in) * M_PER_IN, patternWidth=int(width), patternHeight=int(height))
+        else:
+            data = dict(BOARD, videoModeIndex=int(video_mode), squareSizeIn=float(square_in), markerSizeIn=float(marker_in),
+                        patternWidth=int(width), patternHeight=int(height))
         self.send({"startPnpCalibration": data, "cameraUniqueName": unique})
 
     def snapshot(self, unique, wait=2.5):
         """Takes one calibration snapshot: the count afterwards, and whether this one counted (a
-        snapshot without the board found is dropped)."""
+        snapshot without the board found is dropped). ``min`` and ``enough``: the camera's own on
+        2026; on 2027, which no longer says, the tool's ``MIN_SNAPSHOTS``."""
         with self._cal_event:
             before, seq = int(self.calibration.get("count") or 0), self._cal_seq
         self.send({"takeCalibrationSnapshot": True, "cameraUniqueName": unique})
@@ -384,13 +439,41 @@ class Photon:
             while self._cal_seq == seq and time.time() < end:
                 self._cal_event.wait(max(0.0, end - time.time()))
             now = int(self.calibration.get("count") or 0)
+        if self.api() >= 2027:
+            return {"count": now, "counted": now > before, "min": MIN_SNAPSHOTS, "enough": now >= MIN_SNAPSHOTS}
         return {"count": now, "counted": now > before, "min": int(self.calibration.get("minCount") or 12),
                 "enough": bool(self.calibration.get("hasEnough"))}
 
     def finish_calibration(self, unique, timeout=180.0):
-        """Has PhotonVision solve it (it can take a minute): (ok, its message). It leaves calibration
-        mode either way, which is also how a calibration is cancelled."""
-        code, text = self._http("/api/calibration/end", {"cameraUniqueName": unique}, timeout=timeout)
+        """Has PhotonVision solve it and save it (it can take a minute): (ok, its message). It leaves
+        calibration mode either way. 2026: ``/end``. 2027: ``/commit``, which solves and saves in
+        one (``compute_calibration`` only solves, to look before saving)."""
+        if self.api() >= 2027:
+            code, text = self._http("/api/calibration/commit", {"cameraUniqueName": unique}, timeout=timeout)
+        else:
+            code, text = self._http("/api/calibration/end", {"cameraUniqueName": unique}, timeout=timeout)
+        return code == 200, text.strip()
+
+    def compute_calibration(self, unique, timeout=180.0):
+        """PhotonVision 2027 only: solves without saving and stays in calibration mode, so more
+        snapshots can still be taken. (ok, the calibration as a dict, or its message)."""
+        if self.api() < 2027:
+            return False, "PhotonVision 2026 has no separate solve: finishing solves and saves."
+        code, text = self._http("/api/calibration/compute", {"cameraUniqueName": unique}, timeout=timeout)
+        if code != 200:
+            return False, text.strip()
+        try:
+            return True, json.loads(text)
+        except ValueError:
+            return False, text.strip()
+
+    def cancel_calibration(self, unique, timeout=30.0):
+        """Leaves calibration mode. 2026 has no cancel: ``/end`` leaves it (and saves a solve if it
+        has enough snapshots), as it always did here. 2027: ``/cancel``, nothing saved."""
+        if self.api() >= 2027:
+            code, text = self._http("/api/calibration/cancel", {"cameraUniqueName": unique}, timeout=timeout)
+        else:
+            code, text = self._http("/api/calibration/end", {"cameraUniqueName": unique}, timeout=timeout)
         return code == 200, text.strip()
 
     # ------------------------------------------------------------------ settings and results

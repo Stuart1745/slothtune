@@ -849,6 +849,11 @@ canvas.plot.sys-err { height: 120px; margin-top: 4px; }
 .schematic .wire.can-l { stroke: #3b875a; }
 /* Under each CAN-H wire a thin edge, so a white or grey bus still shows on a light page. */
 .schematic .wire.can-case { stroke: var(--edge); stroke-width: 4.5px; }
+/* Wiring, Cameras: power and Ethernet (wiring.js paintNet): battery power red, PoE blue, plain Ethernet grey. */
+.schematic .wire.pwr, .swatch.pwr { stroke: #d62828; background: #d62828; }
+.schematic .wire.poe, .swatch.poe { stroke: #2f6bff; background: #2f6bff; stroke-width: 4; }
+.schematic .wire.eth, .swatch.eth { stroke: var(--muted); background: var(--muted); }
+.schematic .net-port { fill: none; stroke: var(--edge); stroke-width: 1; }
 .schematic .bus-label { font: 600 13px var(--sans); fill: var(--ink); }
 .schematic .hint-text { font: 13px var(--sans); fill: var(--muted); }
 .schematic .term-ok { fill: var(--ok); font-weight: 600; }
@@ -1482,7 +1487,7 @@ table.t td > select { padding-block: 1px; }
 /* Calibrate, 6. Camera lens: the board beside its settings. The board is a picture of a real
    object, so it stays black on white in both themes. */
 .cal-lens { display: grid; grid-template-columns: minmax(170px, 250px) 1fr; gap: 16px; align-items: start; }
-/* 7. Camera positions: where a Luma P1's lens is, on white like every part drawing. */
+/* 7. Camera positions: where a Luma P1's or P2's lens is, on white like every part drawing. */
 .cam-lens-fig { margin: 6px 0 0; display: grid; gap: 4px; }
 .cam-lens-fig img { width: 150px; height: auto; background: var(--paper); border-radius: 6px; padding: 4px; }
 .cam-lens-fig figcaption { margin: 0; }
@@ -1541,6 +1546,13 @@ table.t td > select { padding-block: 1px; }
 .led.count2 { animation: led-count2 2.4s steps(1, end) infinite; }
 .led.count3 { animation: led-count3 2.6s steps(1, end) infinite; }
 .led.count4 { animation: led-count4 2.8s steps(1, end) infinite; }
+/* A Luma P2's LED bar: a strip, not a dot. Its green sweeps back and forth; its yellow blinks twice. */
+.led.bar { width: 26px; height: 9px; border-radius: 5px; }
+.led.bar + .led.bar { margin-left: 2px; }
+.led.sweep { background: linear-gradient(90deg, #26292d 0 30%, var(--a) 50%, #26292d 70% 100%); background-size: 250% 100%;
+             animation: led-sweep 1.2s ease-in-out infinite alternate; }
+.led.double { animation: led-count2 2s steps(1, end) infinite; }
+@keyframes led-sweep { from { background-position: 0% 0; } to { background-position: 100% 0; } }
 @keyframes led-blink { 50% { opacity: .15; } }
 @keyframes led-alt { 50% { background: var(--b); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .35), 0 0 5px var(--b); } }
 @keyframes led-count2 { 0% { opacity: 1; } 9% { opacity: .15; } 18% { opacity: 1; } 27% { opacity: .15; } }
@@ -1548,7 +1560,8 @@ table.t td > select { padding-block: 1px; }
 @keyframes led-count4 { 0% { opacity: 1; } 7% { opacity: .15; } 14% { opacity: 1; } 21% { opacity: .15; } 28% { opacity: 1; } 35% { opacity: .15; } 42% { opacity: 1; } 49% { opacity: .15; } }
 @media (prefers-reduced-motion: reduce) {
   /* Still: two colors half and half, a blinking light as a ring. The words say the pattern. */
-  .led.blink, .led.alt, .led.count2, .led.count3, .led.count4 { animation: none; }
+  .led.blink, .led.alt, .led.count2, .led.count3, .led.count4, .led.sweep, .led.double { animation: none; }
+  .led.sweep { background: linear-gradient(90deg, #26292d, var(--a), #26292d); }
   .led.alt { background: linear-gradient(90deg, var(--a) 50%, var(--b) 50%); }
   .led.blink { background: transparent; box-shadow: inset 0 0 0 3px var(--a); }
 }

@@ -83,6 +83,9 @@ SEE_FAULT = {"view": "controllers", "lights": ["SPARK MAX", "SPARK Flex"], "focu
                                               _spot("sparkflex", "SPARK Flex: the same light")]}
 SEE_RADIO = {"view": "radio", "lights": ["VH-109 radio"], "focus": [_spot("radio", "The radio: PWR and SYS lights"),
                                         _spot("radio_power", "Its power: tight")]}
+# A Luma P2 on its LumaSwitch 2: the switch's fifth port (no PoE) goes to the radio.
+SEE_CAMERA_POWER = {"view": "radio", "lights": ["Luma P2", "LumaSwitch 2"],
+                    "focus": [_spot("radio", "The radio: Ethernet from the LumaSwitch 2's radio port")]}
 SEE_RIO_LINK = {"view": "rio", "lights": ["roboRIO"], "focus": [_spot("rio_ethernet", "Ethernet to the radio's RIO port"),
                                          _spot("rio_leds", "Its power and status lights")]}
 SEE_RIO_LEDS = {"view": "rio", "lights": ["roboRIO"], "focus": [_spot("rio_leds", "Its Comm light: blinking red is an E-stop")]}
@@ -1547,14 +1550,29 @@ SYMPTOMS = [
         "looks_like": "No camera on the robot, no tags seen, or vision poses that jump around or sit "
                       "away from where the robot really is.",
         "note": "Neither robot has a camera fitted yet (docs/VISION_LUMA_PHOTONVISION.md): these are "
-                "the checks for when one is.",
+                "the checks for when one is, a Luma P1 or P2 (the team's are P2s with the PoE module).",
         "checks": [
             check("Does the camera's PhotonVision page open (its address, port 5800)?",
-                  "A browser on the robot network: the camera's static address, e.g. 10.TE.AM.11:5800.",
+                  "A browser on the robot network: the camera's static address, e.g. 10.TE.AM.11:5800 "
+                  "(photonvision.local:5800 finds it too, while it is the only camera on).",
                   LAPTOP,
                   "The camera isn't powered, isn't on the robot network, or has another address.",
                   "Check its power and Ethernet; give it the team's static address.", None,
                   tier=1, short="PhotonVision page opens"),
+            check("Is a Luma P2 powered the way Luma allows: PoE with its PoE module fitted, or its "
+                  "Weidmuller connector on a 5 or 10 A fuse, and never from a VRM?",
+                  "Follow its power back. On PoE: an Ethernet cable to a LumaSwitch 2 PoE port (1 to 4), whose red "
+                  "PoE light is on; the switch fed from the PDH through a Wago on a 15 to 20 A fuse. On its "
+                  "Weidmuller connector: two wires to a PDH port with a 5 or 10 A fuse. Wiring: Cameras, power and "
+                  "Ethernet draws what the design file says.", DISABLED,
+                  "A VRM can't supply a P2 enough, passive 12 V PoE can't power it at all, and PoE without the "
+                  "module gives it nothing: it stays dark, or keeps restarting.",
+                  "Power it as Luma says: PoE from a LumaSwitch 2 port with the module fitted, or the Weidmuller "
+                  "connector from a PDH port with a 5 or 10 A fuse. A blinking PoE light on the switch is a fault "
+                  "on that port: plug it in again with a store-bought cable.",
+                  {"type": "tab", "tab": "wiring", "panel": "w-net", "name": "Cameras: power and Ethernet",
+                   "why": "it draws each camera's power from the design file and checks it"},
+                  diagram=SEE_CAMERA_POWER, tier=1, short="P2 powered as Luma allows"),
             check("Is the camera's name in PhotonVision exactly the name in the robot code?",
                   "PhotonVision's camera page against the robot code's camera name.", LAPTOP,
                   "A mismatch fails silently: no error, and no poses.",
@@ -1564,9 +1582,12 @@ SYMPTOMS = [
                   "PhotonVision and PhotonLib must match, or the robot can't read the camera.",
                   "Update both to the same release.", {"type": "tab", "tab": "calibrate", "panel": "cal-lens", "name": "Camera lens", "why": "its camera steps check it"}, tier=1, short="PhotonVision matches PhotonLib"),
             check("Is the AprilTag pipeline set: family 36h11, 3D on, multi-target on, tag size 0.1651 m?",
-                  "PhotonVision's pipeline page.", LAPTOP,
+                  "PhotonVision's pipeline page. On PhotonVision 2026 its type is AprilTag (ArUco is a type of "
+                  "its own). PhotonVision 2027 has one AprilTag pipeline: its Algorithm choice, on its AprilTag "
+                  "tab, picks UMich or ArUco.", LAPTOP,
                   "A wrong family or tag size gives no tags, or poses at the wrong distance.",
-                  "Set the pipeline as docs/VISION_LUMA_PHOTONVISION.md says.", None,
+                  "Set the pipeline as docs/VISION_LUMA_PHOTONVISION.md says. On 2027 keep Algorithm on UMich "
+                  "(the default, more accurate) unless the frame rate is too low.", None,
                   tier=1, short="AprilTag pipeline set"),
             check("Is the camera calibrated at the pipeline's resolution, mean error under about 1 px, "
                   "and its lens not refocused since?",

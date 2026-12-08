@@ -44,6 +44,10 @@ The Wiring tab's device cards and the Motors tab show them, credited under each.
 taken from Luma's public drawing ("P1 Assembly Public Drawing", <https://docs.luma.vision/p1/files/P1%20Assembly%20Public%20Drawing.pdf>). The name on it is
 the camera's own engraving, as Luma draws it.
 
+`luma-p2.svg` is ours too, drawn the same way from Luma's public P2 drawing ("P2 Assembly Public
+Drawing", <https://docs.luma.vision/p2/files/P2%20Assembly%20Public%20Drawing.pdf>): the same case
+size and holes as the P1, with the P2's name, its LED bar and the + and - by its power input.
+
 ## fields/: the field from above
 
 `fields/field26.png` is PathPlanner's 2026 REBUILT field picture, `images/field26.png` from

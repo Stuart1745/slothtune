@@ -9,6 +9,21 @@ motors. Sensors name their roboRIO (or SystemCore) port. CAN buses name their ca
 CAN cable comes as one color with green (green is CAN-L), so on a SystemCore robot with several buses
 each bus is told apart by its color.
 
+Cameras and the switch that powers them are under ``"network"`` (checked by ``wiring.check_network``,
+drawn on the Wiring tab)::
+
+    "network": {
+      "switch": {"type": "lumaswitch2", "pdh": {"port": 4, "fuse": 20}},
+      "cameras": [
+        {"name": "front", "type": "luma_p2", "address": "10.17.45.11", "power": "poe", "switchPort": 1,
+         "poeModule": true, "drawW": null},
+        {"name": "back", "type": "luma_p2", "power": "weidmuller", "pdh": {"port": 21, "fuse": 10}}]}
+
+``power`` is ``poe`` (802.3at, ``"from"`` the ``switch``, the default, or the ``radio``) or
+``weidmuller`` (a PDH port and fuse). ``vrm`` and ``passive_poe`` can be written down but are refused
+for a Luma P2. ``drawW`` is the camera's draw in watts, for the PoE budget: Luma doesn't publish a
+P2's, so the team measures it.
+
 A spreadsheet the design team keeps can be imported (``from_csv``), and ``from_code`` drafts a file
 from what the code already says, for the team to correct rather than type from nothing.
 ``check`` finds what doesn't add up inside the file; ``compare`` finds where the code disagrees with
@@ -173,6 +188,8 @@ def check(design):
                 if isinstance(brk, (int, float)) and brk > limit:
                     F.append(_f("error", f"{n}: a {brk} A breaker on PDH port {p}",
                                 f"PDH ports 0-19 take at most 40 A, 20-23 at most 15 A."))
+    # The cameras and their switch: how each is powered, the switch's feed and PoE budget (wiring.py).
+    F.extend(wiring.check_network(design, ports))
     # Followers and shafts.
     for m in motors:
         fol = m.get("follows") or {}

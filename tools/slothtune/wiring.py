@@ -873,3 +873,202 @@ def diagnose(m, snapshot, devices=None):
                             "coiled spare cable.",
                             {"bus": True}))
     return F
+
+
+# ============================================================================ cameras and their power
+# The design file's "network" section (design.py): the LumaSwitch 2 and the cameras, and how each is
+# powered. Not on CAN, so not in the chains above: its own drawing on the Wiring tab, and its own
+# checks, run by design.check. The numbers are Luma's (https://docs.luma.vision/p2/wiring/ and
+# https://docs.luma.vision/lumaswitch2/wiring/).
+
+SWITCH_TYPES = {"lumaswitch2": "LumaSwitch 2"}
+CAMERA_TYPES = {"luma_p2": "Luma P2", "luma_p1": "Luma P1"}
+POE_PORTS = 4             # a LumaSwitch 2's PoE ports; its fifth (beside the power input) has none: the radio's
+POE_PORT_W = 30.0         # up to 30 W from each PoE port
+POE_TOTAL_W = 90.0        # shared by all four
+SWITCH_FUSE_A = (15, 20)  # from the PDH through a Wago, powering PoE devices ("depending on what the port allows")
+SWITCH_FUSE_NO_POE_A = 5  # with nothing on it drawing PoE
+P2_VOLTS = (3.3, 22.5)    # on its Weidmuller connector: battery voltage, unregulated
+P2_FUSES_A = (5, 10)      # the Weidmuller's PDH fuse: 5 A or 10 A
+# How a camera is powered: "poe" (802.3at, from the switch or a radio V2), "weidmuller" (a PDH port and
+# fuse), and two ways a P2 can never be: a VRM, and passive 12 V PoE.
+POWER_WAYS = ("poe", "weidmuller", "vrm", "passive_poe")
+NO_DRAW = ("Luma doesn't publish a Luma P2's power draw. Measure one (or ask Luma) and put each camera's watts in "
+           "its \"drawW\": until then the PoE budget is checked by port count only.")
+
+
+def _pdh_limit(port):
+    """The most a REV PDH port takes: ports 0-19 40 A, 20-23 15 A."""
+    return 40 if port <= 19 else 15
+
+
+def _feed(F, who, pdh, ports, need, where):
+    """A PDH feed (``{"port", "fuse"}``; "breaker" is read too): the port in range and not shared, and
+    the fuse within what the port takes. Returns the fuse in amps, or None."""
+    p = pdh.get("port")
+    fuse = pdh.get("fuse", pdh.get("breaker"))
+    if p is None:
+        F.append(_level("warn", f"{who}: which PDH port feeds it?", f"Set its \"pdh\": {{\"port\", \"fuse\"}} ({need}).", where))
+        return fuse if isinstance(fuse, (int, float)) else None
+    if not isinstance(p, int) or not 0 <= p <= 23:
+        F.append(_level("error", f"{who}: PDH port {p!r} out of range", "A REV PDH has ports 0 to 23.", where))
+        return None
+    if p in ports:
+        F.append(_level("error", f"{who} and {ports[p]} are both on PDH port {p}", "One port, one feed.", where))
+    ports[p] = who
+    if not isinstance(fuse, (int, float)):
+        F.append(_level("warn", f"{who}: no fuse size for PDH port {p}", f"Say its fuse in amps ({need}).", where))
+        return None
+    if fuse > _pdh_limit(p):
+        F.append(_level("error", f"{who}: a {fuse:g} A fuse on PDH port {p}", "PDH ports 0-19 take at most 40 A, 20-23 at most 15 A.", where))
+    return fuse
+
+
+def check_network(design, ports=None):
+    """What doesn't add up in the design's cameras and switch: how each Luma P2 is powered (never a
+    VRM, never passive PoE, its PoE module fitted for PoE, 5 or 10 A on its Weidmuller), the switch's
+    feed (15 to 20 A through a Wago), its PoE ports (four, one device each), and its budget (30 W a
+    port, 90 W in all) from each camera's ``drawW``. ``ports``: the PDH ports the motors already use."""
+    net = (design or {}).get("network")
+    if not net:
+        return []
+    F, ports = [], dict(ports or {})
+    sw = net.get("switch") or None
+    sname = SWITCH_TYPES.get(str((sw or {}).get("type") or "").lower(), (sw or {}).get("name") or "The switch")
+    cams = net.get("cameras") or []
+    if sw and str(sw.get("type") or "").lower() not in SWITCH_TYPES:
+        F.append(_level("warn", f"Switch type {sw.get('type')!r} is not one this file knows",
+                        "Set \"type\" to lumaswitch2, so its ports and PoE budget can be checked.", {"network": "switch"}))
+    on_switch = [c for c in cams if str(c.get("power") or "").lower() == "poe" and (c.get("from") or "switch") == "switch"]
+    if sw:
+        fuse = _feed(F, sname, sw.get("pdh") or {}, ports, "15 to 20 A when it powers PoE devices, through a Wago lever terminal",
+                     {"network": "switch"})
+        if fuse is not None:
+            lo, hi = SWITCH_FUSE_A
+            if fuse > hi:
+                F.append(_level("error", f"{sname}: a {fuse:g} A fuse", f"Luma's limit is {hi} A: a bigger fuse won't protect it.",
+                                {"network": "switch"}))
+            elif on_switch and fuse < lo:
+                F.append(_level("warn", f"{sname}: a {fuse:g} A fuse with PoE cameras on it",
+                                f"Luma says {lo} to {hi} A when it powers PoE devices: {fuse:g} A can blow under their load.",
+                                {"network": "switch"}))
+    names, by_port, draws, unknown = {}, {}, [], False
+    for c in cams:
+        n = c.get("name") or ""
+        if not n:
+            F.append(_level("error", "A camera has no name", "Give each camera the name PhotonVision and the robot code use.",
+                            {"network": "cameras"}))
+            continue
+        if n in names:
+            F.append(_level("error", f"Two cameras are called {n!r}", "Each camera needs its own name.", {"devices": [n]}))
+        names[n] = c
+        where = {"devices": [n]}
+        t = str(c.get("type") or "").lower()
+        label = CAMERA_TYPES.get(t, c.get("type") or "camera")
+        who = f"{n} ({label})"
+        power = str(c.get("power") or "").lower()
+        p2 = t == "luma_p2"
+        if t and t not in CAMERA_TYPES:
+            F.append(_level("info", f"{n}: camera type {c.get('type')!r} isn't one this file knows",
+                            "luma_p2 or luma_p1 are checked against Luma's wiring rules; any other is only counted.", where))
+        if power not in POWER_WAYS:
+            F.append(_level("warn", f"{who}: how is it powered?",
+                            "Set \"power\" to poe (802.3at, from the LumaSwitch 2) or weidmuller (a PDH port and fuse).", where))
+            continue
+        if power == "vrm":
+            F.append(_level("error" if p2 else "warn", f"{who}: powered from a VRM",
+                            "Luma: never power a P2 from a VRM, it can't supply enough. Use PoE from the LumaSwitch 2, or its "
+                            f"Weidmuller connector from a PDH port with a {P2_FUSES_A[0]} or {P2_FUSES_A[1]} A fuse."
+                            if p2 else "Check the camera maker's wiring page: a VRM supplies little current.", where))
+            continue
+        if power == "passive_poe":
+            F.append(_level("error" if p2 else "warn", f"{who}: passive 12 V PoE",
+                            "Luma: a P2 can't be powered at all by passive 12 V PoE. Only 802.3at (active) PoE, from a "
+                            "LumaSwitch 2 or a radio V2's PoE port, with the P2's PoE module fitted." if p2
+                            else "Check the camera maker's wiring page for which PoE it takes.", where))
+            continue
+        if power == "poe":
+            if p2 and c.get("poeModule") is False:
+                F.append(_level("error", f"{who}: PoE without the PoE module",
+                                "A P2 takes PoE only with its PoE module fitted. Fit it, or power it on the Weidmuller connector.", where))
+            elif p2 and c.get("poeModule") is None:
+                F.append(_level("warn", f"{who}: is its PoE module fitted?",
+                                "A P2 takes PoE only with the module (sold with it, or on its own). Set \"poeModule\": true once checked.",
+                                where))
+            src = c.get("from") or "switch"
+            if src == "switch":
+                if not sw:
+                    F.append(_level("error", f"{who}: PoE from a switch the design doesn't have",
+                                    "Add the LumaSwitch 2 under \"network\": \"switch\", or say \"from\": \"radio\".", where))
+                port = c.get("switchPort")
+                if not isinstance(port, int) or not 1 <= port <= POE_PORTS:
+                    F.append(_level("error" if port is not None else "warn", f"{who}: switch port {port!r}",
+                                    f"Set \"switchPort\" to the PoE port it's plugged into, 1 to {POE_PORTS} (the fifth port, by "
+                                    "the power input, has no PoE: that one is the radio's).", where))
+                elif port in by_port:
+                    F.append(_level("error", f"{n} and {by_port[port]} are both on switch port {port}", "One PoE device a port.", where))
+                else:
+                    by_port[port] = n
+                w = c.get("drawW")
+                if isinstance(w, (int, float)) and w > 0:
+                    draws.append(w)
+                    if w > POE_PORT_W:
+                        F.append(_level("warn", f"{who}: {w:g} W on one PoE port",
+                                        f"A LumaSwitch 2 port gives up to {POE_PORT_W:g} W.", where))
+                else:
+                    unknown = True
+            elif src != "radio":
+                F.append(_level("warn", f"{who}: PoE from {src!r}", "Set \"from\" to switch (the LumaSwitch 2) or radio.", where))
+        if power == "weidmuller":
+            fuse = _feed(F, who, c.get("pdh") or {}, ports, f"{P2_FUSES_A[0]} or {P2_FUSES_A[1]} A for a P2" if p2 else "its maker's fuse",
+                         where)
+            if p2 and fuse is not None:
+                if fuse > max(P2_FUSES_A):
+                    F.append(_level("error", f"{who}: a {fuse:g} A fuse on its Weidmuller feed",
+                                    f"Luma: a {P2_FUSES_A[0]} A or {P2_FUSES_A[1]} A fuse. A bigger one won't protect the camera.", where))
+                elif fuse < min(P2_FUSES_A):
+                    F.append(_level("warn", f"{who}: a {fuse:g} A fuse on its Weidmuller feed",
+                                    f"Luma: a {P2_FUSES_A[0]} A or {P2_FUSES_A[1]} A fuse; a smaller one can blow at start-up.", where))
+    if len(on_switch) > POE_PORTS:
+        F.append(_level("error", f"{len(on_switch)} PoE cameras on the {sname}", f"It has {POE_PORTS} PoE ports.", {"network": "switch"}))
+    total = sum(draws)
+    if total > POE_TOTAL_W:
+        F.append(_level("warn", f"{sname}: {total:g} W of PoE", f"Its {POE_PORTS} ports share {POE_TOTAL_W:g} W: over that, "
+                                "a camera can lose power. Move one to its Weidmuller connector.", {"network": "switch"}))
+    if unknown and any(str(c.get("type") or "").lower() == "luma_p2" for c in on_switch):
+        F.append(_level("info", "A Luma P2's power draw is not set", NO_DRAW, {"network": "switch"}))
+    if sw and not on_switch:
+        fuse = ((sw.get("pdh") or {}).get("fuse"))
+        if isinstance(fuse, (int, float)) and fuse > SWITCH_FUSE_NO_POE_A:
+            F.append(_level("info", f"{sname}: a {fuse:g} A fuse, and nothing on it uses PoE",
+                            f"Luma: {SWITCH_FUSE_NO_POE_A} A when it powers no PoE devices.", {"network": "switch"}))
+    return F
+
+
+def network(design):
+    """The design's cameras and switch, ready to draw (web/wiring.js), with their findings; None when
+    the design lists neither."""
+    net = (design or {}).get("network")
+    if not net or not (net.get("switch") or net.get("cameras")):
+        return None
+    sw = net.get("switch") or None
+    cams = []
+    for c in net.get("cameras") or []:
+        t = str(c.get("type") or "").lower()
+        pdh = c.get("pdh") or {}
+        cams.append({"name": c.get("name") or "", "type": t, "label": CAMERA_TYPES.get(t, c.get("type") or "camera"),
+                     "power": str(c.get("power") or "").lower(), "from": c.get("from") or "switch",
+                     "port": c.get("switchPort"), "poeModule": c.get("poeModule"), "drawW": c.get("drawW"),
+                     "pdh_port": pdh.get("port"), "fuse": pdh.get("fuse", pdh.get("breaker")), "address": c.get("address") or ""})
+    out = {"cameras": cams, "findings": check_network(design),
+           "limits": {"port_w": POE_PORT_W, "total_w": POE_TOTAL_W, "ports": POE_PORTS, "switch_fuse_a": list(SWITCH_FUSE_A),
+                      "p2_fuses_a": list(P2_FUSES_A), "p2_volts": list(P2_VOLTS)}}
+    if sw:
+        pdh = sw.get("pdh") or {}
+        poe = [c for c in cams if c["power"] == "poe" and c["from"] == "switch"]
+        draws = [c["drawW"] for c in poe if isinstance(c["drawW"], (int, float)) and c["drawW"] > 0]
+        out["switch"] = {"type": str(sw.get("type") or "").lower(),
+                         "label": SWITCH_TYPES.get(str(sw.get("type") or "").lower(), sw.get("name") or "Switch"),
+                         "pdh_port": pdh.get("port"), "fuse": pdh.get("fuse", pdh.get("breaker")),
+                         "used": len(poe), "draw_w": sum(draws) if draws else None, "draw_known": len(draws) == len(poe)}
+    return out

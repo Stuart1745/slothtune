@@ -54,3 +54,58 @@ class NetcheckTest(unittest.TestCase):
             data = fh.read()
         bad = [i for i, b in enumerate(data) if b > 127]
         self.assertEqual(bad[:5], [], "non-ASCII bytes in robot_preflight.ps1")
+
+
+class CameraCheckTest(unittest.TestCase):
+    """The design's cameras answering on port 5800 (netcheck.camera_checks)."""
+
+    def design(self, *cams):
+        return {"network": {"cameras": list(cams)}}
+
+    def test_no_camera_no_check(self):
+        called = []
+        self.assertEqual(N.camera_checks(1745, {"motors": []}, connect=called.append), [])
+        self.assertEqual(called, [], "nothing tried, so nothing waited for")
+
+    def test_the_usual_address_then_photonvision_local(self):
+        tried = []
+
+        def connect(host):
+            tried.append(host)
+            if host == "10.17.45.11":
+                raise OSError("timed out")
+            return {"version": "v2026.3.4", "hardware": "Luma P2"}
+        c = N.camera_checks(1745, self.design({"name": "front"}), photonlib="v2026.3.4", connect=connect)
+        self.assertEqual(tried, ["10.17.45.11", "photonvision.local"])
+        self.assertEqual((c[0]["level"], c[0]["group"]), ("ok", "Radio and robot"))
+        self.assertIn("photonvision.local:5800: PhotonVision v2026.3.4 on a Luma P2", c[0]["title"])
+
+    def test_a_mismatch_and_a_silent_camera(self):
+        def connect(host):
+            if host == "10.17.45.12":
+                raise ConnectionError("refused")
+            return {"version": "v2026.3.3", "hardware": "Luma P2"}
+        c = N.camera_checks(1745, self.design({"name": "front", "address": "10.17.45.11"}, {"name": "back", "address": "10.17.45.12"},
+                                              {"name": "side"}), photonlib="v2026.3.4", connect=connect)
+        self.assertEqual([x["level"] for x in c], ["fail", "warn", "warn"])
+        self.assertIn("PhotonLib is v2026.3.4", c[0]["title"])
+        self.assertIn("no PhotonVision at 10.17.45.12:5800", c[1]["title"])
+        self.assertIn("no address", c[2]["title"])
+        c = N.camera_checks(1745, self.design({"name": "front", "address": "10.17.45.11"}), photonlib="v2026.3.4",
+                            compare=False, connect=connect)
+        self.assertEqual(c[0]["level"], "ok", "the robot's own version check already says it")
+
+    def test_against_a_stand_in_photonvision(self):
+        from slothtune import photonfake
+        fake = photonfake.FakePhoton(hardware="Luma P2")
+        self.addCleanup(fake.close)
+        from slothtune import photon
+
+        def connect(host):
+            p = photon.Photon("127.0.0.1", fake.port, timeout=2.0).connect()
+            try:
+                return p.hardware()
+            finally:
+                p.close()
+        c = N.camera_checks(1745, self.design({"name": "front", "address": "127.0.0.1"}), photonlib="v2026.3.4", connect=connect)
+        self.assertEqual(c[0]["level"], "ok", c)

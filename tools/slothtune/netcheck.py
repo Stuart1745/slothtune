@@ -5,6 +5,9 @@ second (USB) Wi-Fi adapter on the robot's radio. The checks live in ``tools/robo
 (Windows' routing table, interface metrics and adapters are only reachable from PowerShell); this
 runs it with ``-Json`` and hands its findings to the GUI and the command line. Nothing here changes
 a setting: the one fix (the robot adapter's metric) needs the script run as Administrator with -Fix.
+
+``camera_checks`` adds one check per camera the design file lists: its PhotonVision answering on port
+5800, and its version against the code's PhotonLib.
 """
 
 from __future__ import annotations
@@ -15,6 +18,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 
 from . import paths
@@ -95,3 +99,72 @@ def save(result, robot, team, folder=None):
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(doc, fh, indent=2)
     return path
+
+
+# ---------------------------------------------------------------------------- the cameras
+
+
+def camera_checks(team, design, photonlib=None, compare=True, connect=None, timeout=2.0):
+    """The design file's cameras (its ``"network"``, design.py), each one's PhotonVision answering on
+    port 5800 and its version: at the camera's ``address``, else (the first camera only) the team's
+    usual 10.TE.AM.11, then ``photonvision.local``. No camera listed: no check, so a robot without
+    one waits for nothing. Every camera is tried at once, ``timeout`` seconds each. With
+    ``photonlib`` (the robot code's) and ``compare``, a camera on another version fails, as the
+    software-version check does when the robot reports it (that one wins when both are there)."""
+    from . import photon, station
+
+    cams = [c for c in (((design or {}).get("network") or {}).get("cameras") or []) if c.get("name")]
+    if not cams:
+        return []
+    if connect is None:
+        def connect(host):
+            p = photon.Photon(host, photon.PORT, timeout=timeout).connect()
+            try:
+                return p.hardware()
+            finally:
+                p.close()
+    usual = f"{station.subnet(team)}.11"
+    results = [None] * len(cams)
+
+    def one(i, c):
+        hosts = [c["address"]] if c.get("address") else [usual, "photonvision.local"] if i == 0 else []
+        for h in hosts:
+            try:
+                results[i] = (h, connect(h))
+                return
+            except (OSError, ConnectionError, ValueError) as e:
+                results[i] = (h, e)
+
+    threads = [threading.Thread(target=one, args=(i, c), daemon=True) for i, c in enumerate(cams)]
+    for t in threads:
+        t.start()
+    end = time.monotonic() + 2 * timeout + 1      # a name that never resolves can't hold the check up
+    for t in threads:
+        t.join(max(0.0, end - time.monotonic()))
+    out = []
+    for c, res in zip(cams, results):
+        n = c["name"]
+        cid = "camera-" + re.sub(r"[^a-z0-9]+", "-", n.lower()).strip("-")
+        if res is None and not c.get("address") and cams.index(c) > 0:
+            out.append(station._check(cid, station.RADIO, "warn", f"Camera {n}: no address in the design file",
+                                      "Give each camera its own static address (10.TE.AM.11, .12, ...) and write it as "
+                                      "its \"address\": photonvision.local can point at any of them."))
+            continue
+        host, got = res if res else (c.get("address") or usual, None)
+        if not isinstance(got, dict):
+            out.append(station._check(cid, station.RADIO, "warn", f"Camera {n}: no PhotonVision at {host}:5800",
+                                      "Is it powered (a Luma P2 on PoE: its switch port's red PoE light on) and on the robot's "
+                                      "network at that static address? Troubleshoot: The camera isn't working."))
+            continue
+        ver, hw = got.get("version") or "", got.get("hardware") or ""
+        what = f"PhotonVision {ver or '(no version)'}" + (f" on a {hw}" if hw else "")
+        from .versions import vkey
+        if compare and photonlib and ver and vkey(ver)[:3] != vkey(photonlib)[:3]:
+            out.append(station._check(cid, station.RADIO, "fail", f"Camera {n} at {host}:5800 runs {what}; the code's PhotonLib is {photonlib}",
+                                      "They must be the same version, or the robot gets no camera data: flash the camera with "
+                                      "that release's Luma P1/P2 image, or change the code's PhotonLib."))
+        else:
+            out.append(station._check(cid, station.RADIO, "ok", f"Camera {n} answers at {host}:5800: {what}",
+                                      "Its PhotonVision page opens there." + (" The same version as the code's PhotonLib."
+                                                                             if compare and photonlib and ver else "")))
+    return out

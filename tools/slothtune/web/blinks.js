@@ -12,13 +12,22 @@ const Blinks = (() => {
   const C = { red: "#ff3b30", green: "#22c55e", blue: "#2f6bff", yellow: "#ffd400", cyan: "#00d5ff",
               magenta: "#ff2bd6", white: "#ffffff", orange: "#ff8a00", amber: "#ffb000" };
   const WORD = { blink: "blinking", slow: "blinking slowly", fast: "blinking fast", solid: "solid", off: "off",
-                 count2: "2 blinks, then a pause", count3: "3 blinks, then a pause", count4: "4 blinks, then a pause" };
+                 count2: "2 blinks, then a pause", count3: "3 blinks, then a pause", count4: "4 blinks, then a pause",
+                 sweep: "sweeping back and forth", double: "2 blinks every 2 s at both ends, over the rest" };
   const TURN = { slow: ", slowly", fast: ", fast" };
   // The same, shorter, for a hover card: "Cyan, blinking or solid", "Orange/yellow, slow".
-  const SHORT = { solid: "solid", blink: "blinking", slow: "slow blink", fast: "fast blink", count2: "2 blinks", count3: "3 blinks", count4: "4 blinks" };
+  const SHORT = { solid: "solid", blink: "blinking", slow: "slow blink", fast: "fast blink", count2: "2 blinks", count3: "3 blinks", count4: "4 blinks",
+                  sweep: "sweeping", double: "double blink at the ends" };
 
-  // A light: its colors ("orange/yellow" takes turns between the two) and its pattern.
-  const L = (c, p = "solid") => ({ c: c ? c.split("/") : [], p: c ? p : "off" });
+  // A light: its colors ("orange/yellow" takes turns between the two) and its pattern; ``bar`` draws it
+  // as a strip of lights (a Luma P2's LED bar) instead of one.
+  const L = (c, p = "solid", bar = false) => ({ c: c ? c.split("/") : [], p: c ? p : "off", bar });
+
+  // The 2027 Driver Station calls Test mode Utility: the words follow the project's year (/api/state).
+  const utility = () => (((typeof App !== "undefined" && App.state) || {}).year || 0) >= 2027;
+  const testWord = () => utility() ? "utility" : "test";
+  // A row's words, said now: some follow the year (testWord).
+  const say = v => typeof v === "function" ? v() : v;
 
   // A row: looks (one or two, e.g. blinking and solid), what it means (m), what to do (d), where to
   // go for it (go: a symptom, a tab, or the network check), and an id the robot's state can match.
@@ -66,6 +75,9 @@ const Blinks = (() => {
   const KAUAI = { title: "Kauai Labs: navX-sensor LED test procedure", url: "https://www.kauailabs.com/support/navx-mxp/kb/faq.php?id=50" };
   const LIMELIGHT = { title: "Limelight: SystemCore specifications (alpha)", url: "https://downloads.limelightvision.io/documents/systemcore_specifications_june15_2025_alpha.pdf" };
   const BLINKIN = { title: "REV: Blinkin troubleshooting, status LED patterns", url: "https://docs.revrobotics.com/rev-crossover-products/blinkin/troubleshooting" };
+  const PV_LEDS = { title: "PhotonVision: status LEDs (latest docs)", url: "https://docs.photonvision.org/en/latest/docs/troubleshooting/status-leds.html" };
+  const LUMASWITCH = { title: "Luma: LumaSwitch 2 wiring", url: "https://docs.luma.vision/lumaswitch2/wiring/" };
+  const P2_POWER = "Check its power: on PoE, its PoE module is fitted and its switch port's red PoE light is on; on its Weidmuller connector, its PDH fuse (5 or 10 A). Never a VRM, never passive PoE.";
   const NAMES = ["CAL", "S1", "S2"];
   const AT_HOME = "At home that is the access point radio (10.TE.AM.4).";
   const BATTERY = "A radio set up as the access point turns its Wi-Fi off when it sees a robot battery: power it from its own supply.";
@@ -96,7 +108,7 @@ const Blinks = (() => {
         row(L(null), "Outputs off: disabled, or browned out.", { id: "DISABLED", s: "Disabled, or browned out." }),
         row(L("orange"), "Enabled in autonomous.", { id: "AUTO" }),
         row(L("green"), "Enabled in teleop.", { id: "TELEOP" }),
-        row(L("red"), "Enabled in test.", { id: "TEST" }),
+        row(L("red"), () => `Enabled in ${testWord()} mode.`, { id: "TEST" }),
       ] },
       { title: "Radio and RSL", rows: [
         row(L(null), "Radio: not used."),
@@ -227,15 +239,41 @@ const Blinks = (() => {
         row(L("red/blue", "blink"), "CAN ID conflict: another device has its CAN ID.", { d: "Give one of them a new CAN ID.", id: "CAN ID conflict" }),
       ] },
     ] },
+    "Luma P2": { pic: "Luma P2", light: "An LED bar under the name, on the lens side, run by PhotonVision.", source: PV_LEDS,
+      caution: "PhotonVision added the P2's LED bar in December 2026, after its last release: until the camera runs a PhotonVision release that has it, the bar may stay dark or not match this table.",
+      groups: [
+      { title: "The LED bar", rows: [
+        row(L("green", "sweep", true), "Running, with no targets in sight.", { s: "Running: no targets seen." }),
+        row(L("blue", "solid", true), "Running, and it sees targets.", { s: "Sees targets." }),
+        row(L("yellow", "double", true), "NetworkTables is down: the camera can't reach the robot code. The yellow blinks twice at both ends of the bar, over the green or blue.",
+          { s: "NetworkTables down: can't reach the robot code.", d: "Check its Ethernet cable to the switch, the switch's cable to the radio, the team number on its PhotonVision page, and that the robot code is running.", go: { netcheck: true } }),
+        row(L("red", "blink", true), "Starting up, or a fault: PhotonVision isn't running.",
+          { s: "Starting, or a fault: not running.", d: "Give it a minute after power-on. Still red: open its PhotonVision page (port 5800) and read its logs; flash it again if it never starts." }),
+        row(L(null, "off", true), "No power, or a fault before PhotonVision started.", { s: "No power, or it failed to start.", d: P2_POWER, go: { tab: "wiring" } }),
+      ] },
+    ] },
+    "LumaSwitch 2": { pic: null, light: "A light by each Ethernet port, and a red PoE light for each of its four PoE ports.", source: LUMASWITCH, groups: [
+      { title: "Every port's light", rows: [
+        row(L("white", "blink"), "Each blinks once at power-on: the switch has power and works. (Luma doesn't say their color.)",
+          { s: "One blink at power-on: powered and working.", d: "No blink at power-on: check its feed from the PDH, its Wago and its 15 to 20 A fuse.", go: { tab: "wiring" } }),
+      ] },
+      { title: "A port's PoE light", rows: [
+        row(L("red"), "On: that port is powering a device over PoE.", { n: ["PoE"], s: "Powering a device." }),
+        row(L("red", "blink"), "Blinking: a fault on that port.", { n: ["PoE"], s: "A fault on that port.",
+          d: "Unplug that port's cable and plug it in again. Use a store-bought Ethernet cable: a hand-made one isn't allowed and can damage the camera. Still blinking: try the camera on another PoE port." }),
+        row(L(null), "Off with a camera plugged in: no PoE on that port. PoE starts only when a device that takes it is plugged in.",
+          { n: ["PoE"], s: "No PoE: the device doesn't take it.", d: "A Luma P2 takes PoE only with its PoE module fitted. The fifth port, by the power input, never has PoE: it's the radio's." }),
+      ] },
+    ] },
   };
-  const ORDER = ["SPARK MAX", "SPARK Flex", "roboRIO", "SystemCore", "RSL", "VH-109 radio", "REV PDH", "navX", "Canandgyro", "Blinkin"];
+  const ORDER = ["SPARK MAX", "SPARK Flex", "roboRIO", "SystemCore", "RSL", "VH-109 radio", "REV PDH", "navX", "Canandgyro", "Blinkin", "Luma P2", "LumaSwitch 2"];
 
   /** A light drawn as a dot that blinks like the real one (still, half and half, for reduced motion). */
   function dot(l) {
-    if (l.p === "off") return `<span class="led off" aria-hidden="true"></span>`;
+    if (l.p === "off") return `<span class="led off${l.bar ? " bar" : ""}" aria-hidden="true"></span>`;
     const [a, b] = l.c;
     const kind = b ? "alt" : l.p === "solid" ? "solid" : "blink";
-    return `<span class="led ${kind} ${l.p}" style="--a:${C[a]};--b:${C[b || a]}" aria-hidden="true"></span>`;
+    return `<span class="led ${kind} ${l.p}${l.bar ? " bar" : ""}" style="--a:${C[a]};--b:${C[b || a]}" aria-hidden="true"></span>`;
   }
   /** The same in words, which every row carries: colors are hard to tell apart, and some can't. */
   function words(l) {
@@ -262,7 +300,8 @@ const Blinks = (() => {
    */
   function nowIds(name, ctx = {}) {
     const ids = new Set();
-    const mode = ctx.mode;
+    // The 2027 Driver Station's Utility mode is 2026's Test: one row for both (testWord says which).
+    const mode = ctx.mode === "UTILITY" ? "TEST" : ctx.mode;
     if (name === "roboRIO" && mode) {
       if (mode === "ESTOP") ids.add("estop");
       else if (["DISABLED", "AUTO", "TELEOP", "TEST"].includes(mode)) ids.add(mode);
@@ -317,7 +356,7 @@ const Blinks = (() => {
       const go = r.go ? `<button class="btn small" data-light-go='${esc(JSON.stringify(r.go))}' data-tip="lights.go" data-quiet>${
         r.go.tab ? `Open ${esc(r.go.tab[0].toUpperCase() + r.go.tab.slice(1))}` : r.go.netcheck ? "Check the networks" : "Open that symptom"}</button>` : "";
       return `<tr class="${on ? "now" : ""}"><td class="led-cell">${compact ? lookShort(r, on) : look(r) + (on ? `<span class="chip warn" data-tip="lights.now" data-quiet>should show now</span>` : "")}</td>
-        <td>${esc(compact ? r.s || r.m : r.m)}</td>
+        <td>${esc(say(compact ? r.s || r.m : r.m))}</td>
         ${compact ? "" : `<td>${r.d ? esc(r.d) : ""}${go ? `<div>${go}</div>` : ""}</td>`}</tr>`;
     }).join("");
     return `${d.caution ? `<p class="callout warn small lights-caution">${esc(d.caution)}</p>` : ""}<table class="t lights${compact ? " compact" : ""}">${compact ? "" : `<thead><tr><th>Light</th><th>What it means</th><th>What to do</th></tr></thead>`}
@@ -398,5 +437,5 @@ const Blinks = (() => {
     else if (g.tab) App.show(g.tab);
   }
 
-  return { DEVICES, ORDER, table, dot, words, source, nowIds, go, liveMode, liveCtx, onlyNow, showsNow, motorCtx, has: name => !!DEVICES[name] };
+  return { DEVICES, ORDER, table, dot, words, source, nowIds, go, liveMode, liveCtx, onlyNow, showsNow, motorCtx, testWord, has: name => !!DEVICES[name] };
 })();
