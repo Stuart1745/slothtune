@@ -947,7 +947,7 @@ details.design > summary { cursor: pointer; }
 .pdh-port .names { overflow-wrap: anywhere; }
 .pdh-bar { height: 5px; background: var(--grid); border-radius: 3px; overflow: hidden; }
 .pdh-bar > div { height: 100%; background: var(--accent); }
-ol.chain-edit { margin: 8px 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+ol.chain-edit { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
 ol.chain-edit li { position: relative; display: grid; grid-template-columns: 1em 2em 1fr 5em auto; gap: 6px; align-items: center; }
 ol.chain-edit[style] { column-gap: 28px; }
 ol.chain-edit input { width: 5em; }
@@ -964,19 +964,37 @@ ol.chain-edit li.drop-before::before, ol.chain-edit li.drop-after::after { conte
   height: 3px; border-radius: 2px; background: var(--accent); box-shadow: 0 0 0 1px var(--panel); pointer-events: none; }
 ol.chain-edit li.drop-before::before { top: -4px; }
 ol.chain-edit li.drop-after::after { bottom: -4px; }
-.seg button.drop-on { box-shadow: inset 0 0 0 3px var(--accent); }
 /* The row in hand: lifted off the page, under the pointer. */
 ol.chain-ghost { position: fixed; z-index: 70; margin: 0; padding: 3px 0; pointer-events: none; background: var(--panel);
-  border: 2px solid var(--accent); border-radius: 8px; box-shadow: var(--shadow-2); opacity: .9; }
-/* The bus buttons keep their height in a full editor (it scrolls instead). Clipped, not hidden: an
-   overflow: hidden grid item may shrink to nothing, and a finger's 44 px rows hid the buttons. */
-#w-editor > .seg { overflow: clip; }
+  border: 2px solid var(--accent); border-left: 8px solid var(--c, var(--accent)); border-radius: 8px; box-shadow: var(--shadow-2); opacity: .9; }
 ol.chain-ghost li { cursor: grabbing; }
 :root.chain-dragging, :root.chain-dragging * { cursor: grabbing !important; }
 @media (prefers-reduced-motion: no-preference) {
   ol.chain-edit li.landed { animation: chain-landed 1.2s ease-out; }
 }
 @keyframes chain-landed { from { background: var(--seg-hover); box-shadow: inset 0 0 0 2px var(--accent); } to { background: transparent; box-shadow: none; } }
+/* Decision 278: every bus in the editor at once, one under the next. Its top and its Save row stay
+   put; the buses between them scroll inside it, so the page never does. */
+#w-editor:not([hidden]) { display: flex; flex-direction: column; }
+#w-editor > * { flex: none; }
+#w-editor > .bus-list { flex: 1 1 auto; min-height: 150px; overflow-y: auto; display: grid; gap: 10px; align-content: start; padding: 2px 4px 2px 2px; }
+#w-editor .we-top { justify-content: space-between; }
+/* Each bus is marked with its cable's color: a band down its left edge and a faint wash on its
+   heading. The band has an --edge outline (4.3:1 light, 3.9:1 dark), so a yellow or white cable still
+   shows on the white panel; the color is also in words, in its Cable list. */
+.bus-band { position: relative; padding-left: 18px; }
+.bus-band::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 9px; border-radius: 6px 0 0 6px;
+  background: var(--c); box-shadow: inset 0 0 0 1px var(--edge); }
+.bus-edit { display: grid; gap: 6px; padding: 0 10px 8px 19px; border: 1px solid var(--rule); border-radius: 6px; }
+.bus-edit .bus-head { margin: 0 -10px 0 -10px; padding: 5px 10px; border-radius: 0 6px 0 0;
+  background: color-mix(in srgb, var(--c) 12%, var(--panel)); border-bottom: 1px solid var(--rule); }
+.bus-edit h4 { margin: 0 8px 0 0; font-size: 15px; display: inline-flex; align-items: center; gap: 2px; }
+:is(.bus-edit h4, .order-q legend) .mono { margin-left: 6px; font-weight: 400; }
+.bus-edit.drop-in { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+/* Save asks whether each changed bus's order was checked on the robot: a row per bus, in its color. */
+.order-ask { display: grid; gap: 8px; margin: 8px 0; max-height: 50vh; overflow-y: auto; }
+.order-q { margin: 0; padding: 6px 10px 8px 19px; border: 1px solid var(--rule); border-radius: 6px; display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.order-q legend { float: left; width: 100%; padding: 0; display: flex; align-items: center; gap: 4px; font-weight: 600; }
 
 /* ---------------------------------------------------------------- how-to, where to start, one part
    Each tool's card lists its jobs in order and highlights the next; a panel's instructions fold
