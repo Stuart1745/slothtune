@@ -1236,7 +1236,9 @@ const Learn = (() => {
   // The drawings animate: each plays its story once and holds still (decision 121; a drawing that
   // moved forever beside the words broke WCAG 2.2.2), Replay plays it again, and each holds still on
   // its own when the computer is set to reduce motion (Chromium passes that into an SVG in an <img>).
-  const figEl = (f, cls) => `<img class="${cls}" src="${esc(f.src)}" alt="${esc(f.alt)}" loading="lazy">`;
+  // A lesson's own figures load at once (an open lesson with several pictures left the lower ones
+  // unloaded until scrolled to); a hover card's thumbnail waits until it shows.
+  const figEl = (f, cls, lazy = true) => `<img class="${cls}" src="${esc(f.src)}" alt="${esc(f.alt)}"${lazy ? ` loading="lazy"` : ""}>`;
   const thumb = l => {
     const f = figuresOf(l)[0];
     return f ? `<figure class="lt-fig">${figEl(f, "learn-thumb")}${f.caption ? `<figcaption>${esc(f.caption)}</figcaption>` : ""}</figure>` : "";
@@ -1512,7 +1514,7 @@ const Learn = (() => {
       ${unit ? `<div class="muted small">${esc(unit.title)}</div>` : ""}
       <h2>${esc(l.title)}</h2>
       <p class="learn-short">${esc(l.short)}</p>
-      ${figuresOf(l).map(f => `<figure class="learn-fig"><a href="${esc(f.src)}" target="_blank" rel="noopener">${figEl(f, "learn-fig-art")}</a>
+      ${figuresOf(l).map(f => `<figure class="learn-fig"><a href="${esc(f.src)}" target="_blank" rel="noopener">${figEl(f, "learn-fig-art", false)}</a>
         <div class="row learn-fig-foot">${f.caption || f.credit ? `<figcaption class="small muted">${f.caption ? esc(f.caption) : ""}${f.credit ? ` <span class="fig-credit">${f.credit}</span>` : ""}</figcaption>` : ""}
           ${/\.svg$/i.test(f.src) ? `<button class="btn small" data-replay data-tip="learn.replay">Replay</button>` : ""}</div></figure>`).join("")}
       ${(l.body || []).map(p => `<p>${p}</p>`).join("")}
