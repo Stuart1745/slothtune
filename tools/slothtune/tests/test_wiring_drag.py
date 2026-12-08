@@ -1,10 +1,10 @@
 """Dragging devices in the Wiring map editor (Stuart 12-08: "drag and drop the motor controllers into
-different places on the CAN bus and between CAN buses").
+different places on the CAN bus and between CAN buses"), every bus shown at once in its cable color
+(decision 278), and Save asking whether each changed bus's order was checked on the robot (277).
 
 A drag, the arrows and the bus list all go through one moveDevice() in wiring.js, so each leaves the
-same map: within a bus it only reorders (the order stays checked, as the arrows always left it); to
-another bus both buses' order goes unchecked (as the list always did). moveDevice runs here in Node;
-the rest are source asserts on the pointer handling, as the other editor tests are.
+same map; each marks the buses it changed, and Save asks about those (and any bus never checked).
+moveDevice runs here in Node; the rest are source asserts, as the other editor tests are.
 """
 
 import json
@@ -61,7 +61,7 @@ class MoveDeviceTest(unittest.TestCase):
         self.assertEqual(r["buses"][0]["chain"], ["roboRIO", "A", "C", "B", "D", "PDH"])
         r = run_moves(two_buses(), [[0, 2, 0, 4]])
         self.assertEqual(r["buses"][0]["chain"], ["roboRIO", "A", "C", "B", "D", "PDH"])
-        self.assertTrue(r["buses"][0]["orderConfirmed"], "a reorder within a bus leaves the tick, as the arrows did")
+        self.assertTrue(r["buses"][0]["orderConfirmed"], "moveDevice leaves the check to the question Save asks (decision 277)")
 
     def test_a_drop_lands_where_the_line_was_drawn(self):
         # The line before place 1 (right after the roboRIO): D goes first.
@@ -99,25 +99,84 @@ class MoveDeviceTest(unittest.TestCase):
 
 
 class EditorUsesOneMoveTest(unittest.TestCase):
-    def test_arrows_list_and_drop_all_call_move_device(self):
+    def test_arrows_list_and_drop_all_call_move(self):
         paint = block(W, "  function paintEditor() {")
-        self.assertIn("moveDevice(editing.buses, editBus, i, editBus, i - 1)", paint)
-        self.assertIn("moveDevice(editing.buses, editBus, i, editBus, i + 2)", paint)
-        self.assertIn("moveDevice(editing.buses, editBus, bus.chain.indexOf(sel.dataset.move), +sel.value, null)", paint)
+        self.assertIn('const place = move(bi, i, bi, to < 0 ? i - 1 : i + 2);', paint)
+        self.assertIn("const place = move(bi, editing.buses[bi].chain.indexOf(name), to, null);", paint)
         self.assertNotIn("[chain[i - 1], chain[i]] = ", paint, "no second way to reorder")
-        up = block(W, "  function dragUp(e) {")
-        self.assertIn("moveDevice(editing.buses, d.from, ", up)
+        self.assertIn("const place = move(d.from, ", block(W, "  function dragUp(e) {"))
+
+    def test_every_move_marks_the_buses_it_changed(self):
+        mv = block(W, "  function move(from, i, to, at) {")
+        self.assertIn("moveDevice(editing.buses, from, i, to, at)", mv)
+        self.assertIn("if (place >= 0) { changed.add(editing.buses[from]); changed.add(editing.buses[to]); }", mv)
+        opened = block(W, "  function openEditor(reorder) {")
+        self.assertIn("changed = new Set();", opened)
+        self.assertIn("changed.add(editing.buses[i]);", opened, "the order a cut suggests is a change too")
 
     def test_keyboard_controls_stay(self):
-        paint = block(W, "  function paintEditor() {")
-        for s in ('data-up="${i}"', 'data-down="${i}"', 'data-move="${esc(n)}"', 'aria-label="Move up"', 'aria-label="Move down"'):
-            self.assertIn(s, paint)
+        sec = block(W, "  function busSection(bus, bi) {")
+        for s in ('data-up="${i}"', 'data-down="${i}"', 'data-move="${esc(n)}"', 'aria-label="Move ${esc(n)} up"',
+                  'aria-label="Move ${esc(n)} down"'):
+            self.assertIn(s, sec)
 
     def test_each_device_row_is_a_handle_with_a_grip(self):
-        paint = block(W, "  function paintEditor() {")
-        self.assertIn('data-dev="${esc(n)}"', paint)
-        self.assertIn('<span class="grip" aria-hidden="true" data-tip="wiring.drag">⠿</span>', paint)
+        sec = block(W, "  function busSection(bus, bi) {")
+        self.assertIn('data-dev="${esc(n)}"', sec)
+        self.assertIn('<span class="grip" aria-hidden="true" data-tip="wiring.drag">⠿</span>', sec)
         self.assertIn('const FIXED = ["roboRIO", "PDH"];', W)
+
+
+class EveryBusAtOnceTest(unittest.TestCase):
+    """Decision 278: stacked, each in its cable color, scrolling inside the editor."""
+
+    def test_one_section_per_bus_in_its_color(self):
+        paint = block(W, "  function paintEditor() {")
+        self.assertIn('<div class="bus-list">${editing.buses.map(busSection).join("")}</div>', paint)
+        sec = block(W, "  function busSection(bus, bi) {")
+        self.assertIn('<section class="bus-edit bus-band" data-busi="${bi}" style="--c:${esc(hexOf(bus, bi))}"', sec)
+        self.assertIn('<h4 id="we-bus-${bi}">${swatchFor(bus, bi)}${esc(labelOf(bus))}', sec)
+        self.assertIn('${esc(portOf(bus) || "S?")}', sec, "a SystemCore bus shows its port")
+        self.assertIn("(data.palette || {})[colorNow(b, i)]", W, "the colors come from /api/wiring")
+
+    def test_no_bus_picker_and_no_hold_to_switch(self):
+        for gone in ("data-bus=", "SPRING_MS", "editBus", "wiring.bus-pick"):
+            self.assertNotIn(gone, W)
+        self.assertNotIn('"wiring.bus-pick"', read("tips.js"))
+
+    def test_a_drop_goes_into_the_section_under_it(self):
+        aim = block(W, "  function aim(box, x, y) {")
+        self.assertIn('const sec = nearest($$(".bus-edit", list));', aim)
+        self.assertIn("if (i >= 0 && (at === i || at === i + 1)) return;", aim, "no line where it already is")
+        self.assertIn('if (bi !== drag.from) sec.classList.add("drop-in");', aim)
+
+    def test_the_buses_scroll_inside_the_editor(self):
+        self.assertIn("#w-editor > .bus-list { flex: 1 1 auto; min-height: 150px; overflow-y: auto;", CSS)
+        self.assertIn('const list = $(".bus-list", box), r = list.getBoundingClientRect()', block(W, "  function edgeScroll(box) {"))
+        self.assertIn("list.scrollTop = keep;", block(W, "  function paintEditor() {"), "a repaint keeps the scroll")
+
+    def test_a_yellow_or_white_band_still_shows(self):
+        self.assertIn("background: var(--c); box-shadow: inset 0 0 0 1px var(--edge); }", CSS)
+
+
+class AskOnSaveTest(unittest.TestCase):
+    """Decision 277: the checkbox is gone; Save asks, one dialog, a row per bus in its color."""
+
+    def test_no_checkbox(self):
+        self.assertNotIn("I checked this order on the robot", W)
+        self.assertNotIn('id="we-ok"', W)
+
+    def test_save_asks_about_changed_and_never_checked_buses(self):
+        self.assertIn('$("#we-save", box).onclick = askThenSave;', block(W, "  function paintEditor() {"))
+        ask = block(W, "  function askThenSave() {")
+        self.assertIn(".filter(({ b }) => changed.has(b) || !b.orderConfirmed);", ask)
+        self.assertIn("if (!ask.length) { save(); return; }", ask, "nothing to ask: straight to the preview")
+        self.assertIn("<h2>Did you check this CAN cable order on the robot?</h2>", ask)
+        self.assertIn('value="yes" data-tip="wiring.order-yes"> Yes, I followed the cable</label>', ask)
+        self.assertIn('value="no" data-tip="wiring.order-no"> Not yet</label>', ask)
+        self.assertIn('<fieldset class="order-q bus-band" style="--c:${esc(hexOf(b, i))}">', ask)
+        self.assertIn('ask.forEach(({ b }, k) => { b.orderConfirmed = answers[k] === "yes"; });', ask)
+        self.assertIn("Answer for ${labelOf(ask[first].b)} first: Yes or Not yet.", ask)
 
 
 class PointerDragTest(unittest.TestCase):
@@ -148,16 +207,10 @@ class PointerDragTest(unittest.TestCase):
         self.assertIn('document.removeEventListener("keydown", dragKey, true);', W)
         self.assertIn("Move canceled.", W)
 
-    def test_the_drop_is_said_aloud(self):
+    def test_every_move_is_said_aloud(self):
         self.assertIn('sr.setAttribute("aria-live", "polite");', W)
         self.assertIn("sayDrag(`${d.name} moved to place ${place} on ${labelOf(to)}.`", W)
-
-    def test_another_bus_by_its_button(self):
-        aim = block(W, "  function aim(box, x, y) {")
-        self.assertIn('hit.closest("[data-bus]")', aim)
-        self.assertIn("drag.target = { bus: j, at: null };", aim)
-        self.assertIn("SPRING_MS", aim)
-        self.assertIn("if (i >= 0 && (at === i || at === i + 1)) return;", aim, "no line where it already is")
+        self.assertEqual(W.count("sayDrag(`${name} moved to place ${place} on "), 2, "the arrows and the bus list too")
 
     def test_the_look(self):
         self.assertIn("ol.chain-edit li[data-dev] { cursor: grab; touch-action: none;", CSS)
@@ -165,17 +218,16 @@ class PointerDragTest(unittest.TestCase):
         self.assertIn("ol.chain-ghost { position: fixed;", CSS)
         self.assertRegex(CSS, r"grid-template-columns: 1em 2em 1fr 5em auto")
         self.assertIn("prefers-reduced-motion: no-preference", CSS)
-        # A full editor scrolls; hidden overflow let the grid squeeze the bus buttons to 2 px by touch.
-        self.assertIn("#w-editor > .seg { overflow: clip; }", CSS)
 
     def test_a_long_editor_scrolls_under_a_held_drag(self):
-        lift = block(W, "  function lift(box) {")
-        self.assertIn("edgeScroll(box);", lift)
+        self.assertIn("edgeScroll(box);", block(W, "  function lift(box) {"))
         self.assertIn("cancelAnimationFrame(d.raf);", block(W, "  function endDrag() {"))
 
-    def test_the_tip_says_how(self):
+    def test_the_tips_say_how(self):
         tips = read("tips.js")
         self.assertTrue(re.search(r'"wiring\.drag": \["Drag the row', tips))
+        self.assertIn('"wiring.order-yes"', tips)
+        self.assertIn('"wiring.order-no"', tips)
 
 
 if __name__ == "__main__":
