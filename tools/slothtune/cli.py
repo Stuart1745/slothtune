@@ -1337,7 +1337,13 @@ def cmd_installers(args, out):
 
 def cmd_dslog(args, out):
     from . import dslog
-    if args.file:
+    if args.file and args.file.lower().endswith(".wpilog"):
+        # The FIRST Driver Station's log (2027, SystemCore): a WPILOG, not a .dslog.
+        try:
+            s = dslog.first_ds_file_summary(args.file)
+        except (OSError, ValueError, ImportError, RuntimeError) as e:
+            return out.done(out.fail(f"Can't read that FIRST Driver Station log: {e}", code="BAD_ARGS"))
+    elif args.file:
         try:
             with open(args.file, "rb") as fh:
                 log = dslog.read_dslog(fh.read())
@@ -1353,7 +1359,8 @@ def cmd_dslog(args, out):
         s = dslog.latest_summary()
         if not s:
             return out.done(out.fail("No Driver Station log with a robot in it on this laptop ("
-                                     + dslog.LOG_DIRS[0] + ").", code="NOT_FOUND"))
+                                     + dslog.LOG_DIRS[0] + ", or the FIRST Driver Station's "
+                                     + dslog.FIRST_DS_DIRS[0] + ").", code="NOT_FOUND"))
     found = dslog.checks(s)
     out.put(summary=s, checks=found)
     out.say(f"Driver Station session {s['name']}: {s['duration_s']:g} s, {s['heard_s']:g} s with the robot, "
@@ -1737,7 +1744,8 @@ def build_parser():
     s.add_argument("--list", action="store_true", help="only say what it would hold")
     s.set_defaults(fn=cmd_installers)
     s = sub.add_parser("dslog", help="what a Driver Station log recorded of the link: drops, packet loss, brownouts")
-    s.add_argument("file", nargs="?", help="a .dslog file (default: this laptop's newest session with a robot)")
+    s.add_argument("file", nargs="?", help="a .dslog file, or the FIRST Driver Station's *FIRST_DS*.wpilog (2027) "
+                                           "(default: this laptop's newest session with a robot)")
     s.set_defaults(fn=cmd_dslog)
     s = sub.add_parser("setup", help="where to start and what to do next: each tool's checklist, or one part's")
     s.add_argument("--tab", help="one tool: bringup, config, motors, wiring, calibrate or controllers")

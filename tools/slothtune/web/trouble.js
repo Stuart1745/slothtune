@@ -576,7 +576,7 @@ const Trouble = (() => {
           <div class="live-result" data-r="result"></div><div class="row" data-r="ctl"></div>
           <svg class="robot-svg" viewBox="-200 -200 400 400" role="img" aria-label="Swerve modules seen from above"></svg></section>`
       : artAt >= 0 ? `<section class="panel ts-fig tr-where"><div class="row spread"><h3>What to look for</h3>
-            <button class="btn small" data-art-replay data-tip="trouble.art-replay">Replay</button></div>
+            <div class="row">${artYears(k.figure)}<button class="btn small" data-art-replay data-tip="trouble.art-replay">Replay</button></div></div>
             <figure class="ts-art-slot" data-art="${artAt}"></figure></section>`
       : mapAt >= 0 ? `<section class="panel ts-fig tr-where"><h3>Where to look</h3><div class="frc-slot" data-diagram="${mapAt}"></div></section>` : "";
     root.innerHTML = `<div class="ts-wrap">
@@ -601,6 +601,12 @@ const Trouble = (() => {
     $$("[data-diagram]", root).forEach(el => FrcMap.render(el, c.checks[+el.dataset.diagram].diagram));
     $$("[data-art]", root).forEach(el => showArt(el, c.checks[+el.dataset.art].figure));
     $$("[data-art-replay]", root).forEach(b => b.onclick = () => replayArt($(".ts-art-slot", root)));
+    $$("[data-art-year]", root).forEach(b => b.onclick = () => {
+      const slot = $(".ts-art-slot", root);
+      slot.dataset.year = b.dataset.artYear;
+      $$("[data-art-year]", root).forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); });
+      showArt(slot, c.checks[+slot.dataset.art].figure);
+    });
     $$("[data-yes]", root).forEach(b => b.onclick = () => answer(+b.dataset.yes, "yes"));
     $$("[data-no]", root).forEach(b => b.onclick = () => answer(+b.dataset.no, "no"));
     $$("[data-redo]", root).forEach(b => b.onclick = () => recheck(+b.dataset.redo));
@@ -613,7 +619,15 @@ const Trouble = (() => {
   // they take the page's paper colors and replay in place; a lesson's drawing stays an <img> and
   // replays by loading afresh. Each plays once and holds still on what to look for.
   const ART = {};
+  // A drawing with a 2027 twin (the FIRST Driver Station's status pane): the one for the robot code's
+  // year; with the year unknown, 2026's, and a switch to see 2027's.
+  function artYears(f) {
+    if (!f || !f.y2027 || App.wpiYear() !== null) return "";
+    return `<div class="seg" role="group" aria-label="Which Driver Station" data-tip="trouble.art-year">
+      <button class="on" aria-pressed="true" data-art-year="2026">2026</button><button aria-pressed="false" data-art-year="2027">2027</button></div>`;
+  }
   async function showArt(el, f) {
+    if (f && f.y2027 && +(el.dataset.year || App.wpiYear() || 0) >= 2027) f = f.y2027;
     if (!f || !f.src) return;
     if (!/^img\/ts\//.test(f.src)) {
       el.innerHTML = `<img class="ts-art-img" src="${esc(f.src)}" alt="${esc(f.alt || "")}">`;

@@ -45,7 +45,8 @@ def run(team, robot_adapter=None, timeout=60, runner=subprocess.run, year=None, 
     (against the robot code's ``year``), this laptop's addresses, the firewall and the radios. With
     ``robot`` (``{"image", "wpilib"}`` from the connected robot) and the images GradleRIO
     ``accepted``, the robot's own versions too; with ``ds_log``, what the Driver Station's newest
-    session recorded of the link (:mod:`dslog`)."""
+    session recorded of the link (:mod:`dslog`: NI's .dslog, or the FIRST Driver Station's .wpilog
+    for 2027, whichever is newer). Which Driver Station is checked follows ``year`` (:mod:`wpiyear`)."""
     if sys.platform != "win32" and runner is subprocess.run:
         return {"ok": False, "error": "The network check runs on Windows, where the Driver Station runs."}
     shell = _shell() if runner is subprocess.run else "powershell"

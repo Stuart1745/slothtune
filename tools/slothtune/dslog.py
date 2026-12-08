@@ -21,6 +21,10 @@ version 4, big-endian:
 A dropped link is a run of records where the robot reports no mode at all (not disabled, teleop
 or auto) between the first and last time it was heard: that is read from the records, not stated
 by the format's sources, so a real dropped session is the check on it.
+
+That is NI's Driver Station (2026 and before, a roboRIO). The FIRST Driver Station (2027,
+SystemCore) writes ``*FIRST_DS*.wpilog`` files instead: read further down, into the same summary,
+with what that format doesn't have said in the checks (see "the FIRST Driver Station" below).
 """
 
 from __future__ import annotations
@@ -165,8 +169,38 @@ def summary(log, events=(), name=""):
 
 
 def latest_summary(dirs=None):
-    """The newest session's summary on this laptop, or None (no Driver Station logs here)."""
-    for dslog, dsevents in find_logs(dirs):
+    """The newest session's summary on this laptop, or None (no Driver Station logs here). Both
+    Driver Stations' logs: NI's .dslog and the FIRST Driver Station's .wpilog, the newest written
+    first. ``dirs`` (tests) is searched for both kinds."""
+    first = find_first_ds_logs(dirs)
+    if first:
+        return _latest_of_both(dirs, first)
+    return _latest_dslog(find_logs(dirs))
+
+
+def _latest_of_both(dirs, first):
+    ni = find_logs(dirs)
+    when = {f: os.path.getmtime(f) for f in first}
+    when.update({f: os.path.getmtime(f) for f, _ in ni})
+    both = sorted([("first", f, None) for f in first] + [("ni", f, e) for f, e in ni],
+                  key=lambda x: when[x[1]], reverse=True)
+    for kind, f, e in both:
+        if kind == "ni":
+            s = _latest_dslog([(f, e)])
+        else:
+            try:
+                s = first_ds_file_summary(f)
+            except (OSError, ValueError, ImportError, RuntimeError):
+                continue
+            if not s["heard_s"]:
+                continue    # a session that never reached a robot says nothing about the link
+        if s:
+            return s
+    return None
+
+
+def _latest_dslog(found):
+    for dslog, dsevents in found:
         try:
             with open(dslog, "rb") as fh:
                 log = read_dslog(fh.read())
@@ -182,6 +216,306 @@ def latest_summary(dirs=None):
     return None
 
 
+# ------------------------------------------------------------------ the FIRST Driver Station (2027)
+# The FIRST Driver Station (SystemCore, 2027) writes no .dslog: it logs to WPILOG files named
+# *FIRST_DS*.wpilog. Its docs (github.com/wpilibsuite/FirstDriverStation-Public, docs/Logging.md
+# and LoggingKeys.md, read December 2026) say every NetworkTables value it keeps is written with a
+# "DS:" prefix: "DS:/Dscomm/Status/Power/Battery". Read here with WPILib's own log reader, as
+# logsummary.py reads AdvantageKit logs. What it gives and what it doesn't, against a .dslog:
+#
+# * The link: /Dscomm/Status/Connection/UdpConnAddr (0 = no robot) and HasTcpConn; a drop is a run
+#   with no robot between the first and last time it was heard, as for a .dslog.
+# * Battery /Dscomm/Status/Power/Battery; brownout bit 4 of /Dscomm/Status/Robot/StatusWord or the
+#   status "BrownedOut" (/Dscomm/Status/DriverStation/RobotState 22); enabled bit 2.
+# * Trip time: /Dscomm/Status/Timing/DirectRtt (microseconds, -1 until measured).
+# * CPU /Dscomm/Status/Resources/CPU (percent).
+# * Console lines, errors and crashes: /Dscomm/Console/ConsoleLine, ErrorInfo, ProgramCrashInfo,
+#   protobuf messages, decoded by the schemas the log carries (or, without one, their text).
+#
+# Not there, or not checked: packet loss as a share of packets (only a count of lost packets),
+# the Driver Station's own ping results (.4/.1/.2), CAN use per 20 ms, Wi-Fi signal. None of this
+# has been tried on a real FIRST Driver Station log yet (none on this laptop): the key names are
+# the docs', the folder too ("Public Documents/firstds" in its logging page,
+# Public\Documents\FIRSTDriverStation\Logs in WPILib's), so every folder is searched.
+
+_PUBLIC = os.environ.get("PUBLIC", r"C:\Users\Public")
+FIRST_DS_DIRS = [os.path.join(_PUBLIC, "Documents", "FIRSTDriverStation", "Logs"),
+                 os.path.join(_PUBLIC, "Documents", "FIRSTDriverStation"),
+                 os.path.join(_PUBLIC, "Documents", "firstds"),
+                 os.path.join(os.path.expanduser("~"), ".firstds"),
+                 os.path.join(os.path.expanduser("~"), ".firstds", "Logs")]
+FIRST_DS_GLOB = "*FIRST_DS*.wpilog"
+FIRST_DS = "FIRST Driver Station"
+FIRST_DS_LACKS = ["packet loss as a share of packets (it logs only a count)", "its own ping results",
+                  "CAN use", "Wi-Fi signal"]
+_DSCOMM = "/Dscomm/"
+STATUS_ENABLED, STATUS_BROWNOUT, STATUS_ESTOP = 0x004, 0x010, 0x080
+STATE_BROWNED_OUT = 22
+
+
+def find_first_ds_logs(dirs=None):
+    """This laptop's FIRST Driver Station logs, newest first (by when each was last written)."""
+    found = set()
+    for d in dirs or FIRST_DS_DIRS:
+        found.update(glob.glob(os.path.join(d, FIRST_DS_GLOB)))
+    return sorted(found, key=lambda f: (os.path.getmtime(f), f), reverse=True)
+
+
+# --- protobuf, as little as reading these messages needs (the wire format is public: protobuf.dev)
+def _varint(b, at):
+    out = shift = 0
+    while True:
+        if at >= len(b):
+            raise ValueError("protobuf: cut short")
+        x = b[at]
+        at += 1
+        out |= (x & 0x7F) << shift
+        if not x & 0x80:
+            return out, at
+        shift += 7
+        if shift > 63:
+            raise ValueError("protobuf: varint too long")
+
+
+def pb_fields(b):
+    """``[(field number, wire type, value)]``: varints as ints, length-delimited as bytes, fixed as bytes."""
+    out, at = [], 0
+    while at < len(b):
+        key, at = _varint(b, at)
+        num, wt = key >> 3, key & 7
+        if wt == 0:
+            v, at = _varint(b, at)
+        elif wt == 1:
+            v, at = b[at:at + 8], at + 8
+        elif wt == 2:
+            n, at = _varint(b, at)
+            v, at = b[at:at + n], at + n
+        elif wt == 5:
+            v, at = b[at:at + 4], at + 4
+        else:
+            raise ValueError(f"protobuf: wire type {wt}")
+        out.append((num, wt, v))
+    return out
+
+
+def _text(v):
+    try:
+        t = bytes(v).decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+    return t if t and all(c.isprintable() or c in "\r\n\t" for c in t) else None
+
+
+class ProtoSchemas:
+    """Message layouts from the ``FileDescriptorProto`` schemas a log carries: by full name, each
+    field's number -> (name, type, message type name). Enough to name fields; nothing more."""
+
+    def __init__(self):
+        self.messages = {}
+
+    def add(self, data):
+        f = pb_fields(data)
+        package = next((_text(v) or "" for n, w, v in f if n == 2 and w == 2), "")
+        for n, w, v in f:
+            if n == 4 and w == 2:
+                self._message(v, package)
+
+    def _message(self, data, prefix):
+        f = pb_fields(data)
+        name = next((_text(v) or "" for n, w, v in f if n == 1 and w == 2), "")
+        full = f"{prefix}.{name}" if prefix else name
+        fields = {}
+        for n, w, v in f:
+            if n == 2 and w == 2:
+                fd = {k: val for k, _w, val in pb_fields(v)}
+                fields[fd.get(3, 0)] = (_text(fd.get(1, b"")) or "", fd.get(5, 0), (_text(fd.get(6, b"")) or "").lstrip("."))
+            elif n == 3 and w == 2:
+                self._message(v, full)
+        self.messages[full] = fields
+
+    def decode(self, type_name, data, depth=0):
+        """A message as a dict by field name; without its layout, its text fields as "1", "2"..."""
+        layout = self.messages.get(type_name, {})
+        out = {}
+        for num, wt, v in pb_fields(data):
+            name, ftype, sub = layout.get(num, (str(num), 0, ""))
+            if wt == 2:
+                if ftype == 11 and depth < 6:
+                    v = self.decode(sub, v, depth + 1)
+                elif ftype in (9, 0):
+                    t = _text(v)
+                    if t is None and ftype == 0 and depth < 6:
+                        try:
+                            v = self.decode("", v, depth + 1)   # an unnamed nested message
+                        except ValueError:
+                            continue
+                    else:
+                        v = t if t is not None else v
+            elif wt == 0 and ftype == 8:
+                v = bool(v)
+            out[name] = v
+        return out
+
+
+def _strings(d):
+    if isinstance(d, str):
+        return [d]
+    if isinstance(d, dict):
+        return [s for v in d.values() for s in _strings(v)]
+    return []
+
+
+def message_text(d):
+    """The words of a console line, error or crash: its details or line, else its longest text."""
+    for key in ("details", "console_line", "line", "message", "text"):
+        for k, v in _walk(d):
+            if k == key and isinstance(v, str) and v.strip():
+                return v.strip()
+    texts = sorted(_strings(d), key=len, reverse=True)
+    return texts[0].strip() if texts else ""
+
+
+def _walk(d):
+    if isinstance(d, dict):
+        for k, v in d.items():
+            yield k, v
+            yield from _walk(v)
+
+
+def _is_error(d):
+    for k, v in _walk(d):
+        if k in ("is_error", "isError", "error") and isinstance(v, (bool, int)):
+            return bool(v)
+    return True
+
+
+def read_first_ds(path):
+    """One FIRST Driver Station log: ``{"start", "series": {key: [(seconds, value)]}, "console":
+    [(seconds, kind, text)]}`` where kind is "print", "error", "warning" or "crash". Keys lose
+    their "DS:" prefix."""
+    from wpiutil.log import DataLogReader
+
+    reader = DataLogReader(path)
+    if not reader.isValid():
+        raise ValueError(f"{path} is not a WPILOG file")
+    schemas, starts, series, console = ProtoSchemas(), {}, {}, []
+    getters = {"boolean": "getBoolean", "int64": "getInteger", "double": "getDouble", "float": "getFloat",
+               "string": "getString", "float[]": "getFloatArray", "double[]": "getDoubleArray"}
+    t0 = None
+    for rec in reader:
+        if rec.isStart():
+            d = rec.getStartData()
+            name = d.name[3:] if d.name.startswith("DS:") else d.name
+            if name.startswith("/.schema/proto:") or d.type == "proto:FileDescriptorProto":
+                starts[d.entry] = (name, "schema", "")
+            elif name.startswith(_DSCOMM + "Console/"):
+                starts[d.entry] = (name, "console", d.type[len("proto:"):] if d.type.startswith("proto:") else "")
+            elif name.startswith(_DSCOMM) and d.type in getters:
+                starts[d.entry] = (name, getters[d.type], "")
+            continue
+        if rec.isControl():
+            continue
+        e = starts.get(rec.getEntry())
+        if not e:
+            continue
+        t = rec.getTimestamp() / 1e6
+        t0 = t if t0 is None else min(t0, t)
+        try:
+            if e[1] == "schema":
+                schemas.add(bytes(rec.getRaw()))
+            elif e[1] == "console":
+                msg = schemas.decode(e[2], bytes(rec.getRaw()))
+                kind = ("crash" if e[0].endswith("ProgramCrashInfo") else
+                        ("error" if _is_error(msg) else "warning") if e[0].endswith("ErrorInfo") else "print")
+                text = message_text(msg)
+                if text:
+                    console.append((t, kind, text))
+            else:
+                v = getattr(rec, e[1])()
+                series.setdefault(e[0], []).append((t, list(v) if isinstance(v, (list, tuple)) else v))
+        except (ValueError, TypeError, UnicodeDecodeError):
+            continue  # a record this can't read is skipped, not fatal
+    t0 = t0 or 0.0
+    rel = {k: [(t - t0, v) for t, v in vs] for k, vs in series.items()}
+    return {"start": t0, "series": rel, "console": [(t - t0, k, x) for t, k, x in console]}
+
+
+def _steps(changes, end):
+    """A logged-on-change value as ``[(start, end, value)]``."""
+    out = []
+    for i, (t, v) in enumerate(changes):
+        out.append((t, changes[i + 1][0] if i + 1 < len(changes) else end, v))
+    return out
+
+
+def _at(changes, t):
+    v = None
+    for ct, cv in changes:
+        if ct > t:
+            break
+        v = cv
+    return v
+
+
+def first_ds_summary(log, name=""):
+    """The same summary as :func:`summary` for a FIRST Driver Station log, plus ``errors``,
+    ``crashes`` and ``lacks`` (what this log can't say). Values not in the log stay None."""
+    s = log["series"]
+    S = lambda k: s.get(_DSCOMM + k, [])  # noqa: E731
+    times = [t for vs in s.values() for t, _ in vs] + [t for t, _k, _x in log["console"]]
+    end = max(times) if times else 0.0
+    udp, tcp = S("Status/Connection/UdpConnAddr"), S("Status/Connection/HasTcpConn")
+    link = udp or tcp
+    lacks = list(FIRST_DS_LACKS)
+    conn = [(a, b, bool(v)) for a, b, v in _steps(link, end)]
+    word = S("Status/Robot/StatusWord")
+    heard = [(a, b) for a, b, c in conn if c]
+    drops, enabled_s = [], 0.0
+    if heard:
+        first, last = heard[0][0], heard[-1][1]
+        for a, b, c in conn:
+            if not c and a >= first and b <= last and b - a >= MIN_DROP * PERIOD:
+                w = _at(word, a - 1e-6)
+                drops.append({"at_s": round(a, 2), "length_s": round(b - a, 2),
+                              "while_enabled": bool(isinstance(w, int) and w & STATUS_ENABLED)})
+    else:
+        lacks.insert(0, "the link (no connection entries)" if not link else "a time the robot was heard")
+    for a, b, w in _steps(word, end):
+        if isinstance(w, int) and w & STATUS_ENABLED:
+            enabled_s += b - a
+    brown = sum(1 for i, (_t, w) in enumerate(word) if isinstance(w, int) and w & STATUS_BROWNOUT
+                and not (i and isinstance(word[i - 1][1], int) and word[i - 1][1] & STATUS_BROWNOUT))
+    if not brown:
+        state = S("Status/DriverStation/RobotState")
+        brown = sum(1 for i, (_t, v) in enumerate(state) if v == STATE_BROWNED_OUT
+                    and not (i and state[i - 1][1] == STATE_BROWNED_OUT))
+    volts = [v for _t, v in S("Status/Power/Battery") if isinstance(v, (int, float)) and 0 < v < 20]
+    trip = [v / 1000 for _t, v in S("Status/Timing/DirectRtt") if isinstance(v, (int, float)) and v >= 0]
+    cpu = [v for _t, v in S("Status/Resources/CPU") if isinstance(v, (int, float))]
+    lost = [v for _t, v in S("Status/Timing/LostPackets") if isinstance(v, (int, float))]
+    if not volts:
+        lacks.append("battery voltage")
+    if not trip:
+        lacks.append("trip time")
+    msgs = Counter(re.sub(r"\d+(\.\d+)?", "#", x)[:160] for _t, k, x in log["console"] if k in ("error", "warning"))
+    errs = Counter(re.sub(r"\d+(\.\d+)?", "#", x)[:160] for _t, k, x in log["console"] if k == "error")
+    crashes = [{"at_s": round(t, 2), "text": x[:400]} for t, k, x in log["console"] if k == "crash"]
+    return {"name": name, "format": FIRST_DS, "duration_s": round(end, 1),
+            "heard_s": round(sum(b - a for a, b in heard), 1), "enabled_s": round(enabled_s, 1), "drops": drops,
+            "trip_ms": {"median": _pct(trip, 0.5), "p95": _pct(trip, 0.95), "max": max(trip) if trip else None},
+            "loss_pct": {"mean": None, "p95": None},
+            "lost_packets": int(max(lost) - min(lost)) if lost else None,
+            "brownouts": brown, "min_volts": round(min(volts), 2) if volts else None,
+            "cpu_p95_pct": round(_pct(cpu, 0.95), 1) if cpu else None,
+            "ping_bad": {}, "messages": msgs.most_common(8), "errors": errs.most_common(8), "crashes": crashes[:5],
+            "console_lines": len(log["console"]), "lacks": lacks}
+
+
+def first_ds_file_summary(path):
+    """:func:`first_ds_summary` of one file, named by the file."""
+    return first_ds_summary(read_first_ds(path), os.path.basename(path)[:-len(".wpilog")])
+
+
 def _check(cid, level, title, why):
     return {"id": cid, "group": GROUP, "level": level, "title": title, "why": why}
 
@@ -192,6 +526,7 @@ def checks(s):
         return []
     out = []
     where = f"In the session {s['name']}" if s.get("name") else "In the last session"
+    first = s.get("format") == FIRST_DS
     drops = s.get("drops") or []
     if drops:
         mid = [d for d in drops if d["while_enabled"]]
@@ -227,7 +562,7 @@ def checks(s):
                           "Lost packets make the robot stutter and can drop the link: a busy or weak wireless link. "
                           "Use a cable to the access point radio." if lossy else "Few packets lost."))
     if (s.get("cpu_p95_pct") or 0) > 95:
-        out.append(_check("dslog-cpu", "warn", f"The roboRIO's CPU ran at {s['cpu_p95_pct']:g}%",
+        out.append(_check("dslog-cpu", "warn", f"The {'robot controller' if first else 'roboRIO'}'s CPU ran at {s['cpu_p95_pct']:g}%",
                           "Robot code using all of the CPU misses its loops; the Driver Station can then report "
                           "lost communication even with a good link. Look for loops doing too much work."))
     bad = s.get("ping_bad") or {}
@@ -236,4 +571,32 @@ def checks(s):
         out.append(_check("dslog-ping", "info", f"The Driver Station's own pings found bad links: {parts}",
                           "Which link failed: the DS radio (.4) is the access point side, the robot radio (.1) the "
                           "robot's radio, the roboRIO (.2) the robot itself. FMS and field radio lines are bad off the field."))
+    if first:
+        out += _first_ds_checks(s, where)
+    return out
+
+
+def _first_ds_checks(s, where):
+    """What only the FIRST Driver Station's log has (the robot's crashes and errors), and what it
+    can't say that a .dslog could."""
+    out = []
+    crashes = s.get("crashes") or []
+    if crashes:
+        out.append(_check("dslog-crash", "fail", f"The robot code crashed {len(crashes)} time{'s' if len(crashes) != 1 else ''}",
+                          f"{where}, the FIRST Driver Station logged: {crashes[0]['text'][:200]}. Read the whole message "
+                          "and its stack in the log (its built-in AdvantageScope, http://localhost:6768/ascope), fix it, "
+                          "and deploy again."))
+    errs = s.get("errors") or []
+    if errs:
+        top = "; ".join(f"{t[:80]} ({n}x)" for t, n in errs[:3])
+        out.append(_check("dslog-errors", "info", f"The robot reported {sum(n for _, n in errs)} errors", f"{where}: {top}."))
+    if s.get("lost_packets"):
+        out.append(_check("dslog-lost", "info", f"{s['lost_packets']} packets lost",
+                          "The FIRST Driver Station logs a count, not a share of what was sent: compare it with "
+                          "another session's."))
+    lacks = s.get("lacks") or []
+    if lacks:
+        out.append(_check("dslog-format", "info", "The FIRST Driver Station's log (2027) doesn't have everything",
+                          "Not in it, so not checked: " + ", ".join(lacks) + ". Sloth Tune reads it by its published key "
+                          "names; it hasn't been tried on a real one yet."))
     return out

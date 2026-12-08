@@ -20,6 +20,8 @@ import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
+from . import wpiyear
+
 GROUP = "Software versions"
 PV_RELEASES = "https://api.github.com/repos/PhotonVision/photonvision/releases?per_page=30"
 PV_PAGE = "https://github.com/PhotonVision/photonvision/releases"
@@ -61,7 +63,8 @@ def _cached(url, fetch):
 
 
 def local(project_path):
-    """The robot code's vendor libraries: name, file, version, FRC year and update address."""
+    """The robot code's vendor libraries: name, file, version, year (``frcYear`` in 2026 files,
+    ``wpilibYear`` in 2027's) and update address."""
     out = []
     for f in sorted(glob.glob(os.path.join(project_path, "vendordeps", "*.json"))):
         try:
@@ -70,7 +73,7 @@ def local(project_path):
         except (OSError, ValueError):
             continue
         out.append({"name": d.get("name") or os.path.basename(f), "file": os.path.basename(f),
-                    "version": d.get("version") or "", "year": str(d.get("frcYear") or ""),
+                    "version": d.get("version") or "", "year": wpiyear.dep_year(d),
                     "url": d.get("jsonUrl") or ""})
     return out
 
@@ -81,7 +84,7 @@ def latest_photonvision(year, releases):
     best = None
     for r in releases or []:
         tag = r.get("tag_name") or ""
-        if r.get("prerelease") or r.get("draft") or not tag.startswith(f"v{year}."):
+        if r.get("prerelease") or r.get("draft") or not tag.startswith(f"v{wpiyear.number(year)}."):
             continue
         if best is None or vkey(tag) > vkey(best["tag_name"]):
             best = r
@@ -168,7 +171,7 @@ def checks(projects, camera_version=None, fetch=fetch_json, is_online=None):
         def newest(key):
             try:
                 j = _cached(key[2], fetch)
-                return key, j.get("version"), str(j.get("frcYear") or "")
+                return key, j.get("version"), wpiyear.dep_year(j)
             except Exception:  # noqa: BLE001
                 return key, None, None
         with ThreadPoolExecutor(max_workers=6) as pool:
@@ -183,7 +186,7 @@ def checks(projects, camera_version=None, fetch=fetch_json, is_online=None):
             if not new:
                 out.append(_check(cid, "info", f"{lib} {have}: couldn't read its newest version", "Its update address didn't answer."))
             elif new_year and dep_year and new_year != dep_year:
-                out.append(_check(cid, "ok", f"{lib} {have}", f"Its newest is for {new_year}; this code is {dep_year}."))
+                out.append(_check(cid, "ok", f"{lib} {have}", f"Its newest is for {wpiyear.pretty(new_year)}; this code is {wpiyear.pretty(dep_year)}."))
             elif rewrite and vkey(have) < vkey(rewrite[0]) <= vkey(new):
                 out.append(_check(cid, "info", f"{lib} {have}: {new} is a different library",
                                   f"{new} is {rewrite[1]}"))

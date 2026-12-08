@@ -281,6 +281,37 @@ if ($Json) {
     }
     $facts.ds = $ds
 
+    # The FIRST Driver Station (2027, SystemCore). Its settings file and TeamNumber (a string) are in its
+    # GitHub docs (docs/Settings.md); where its program installs isn't, so the usual program folders are
+    # searched for a FIRST Driver Station folder holding FirstDriverStation*.exe. Unverified until one is
+    # installed here: not finding it is a maybe. Only which folder kind it was found in is kept.
+    $fdsSettings = Join-Path $env:PUBLIC 'Documents\FIRSTDriverStation\DriverStationSettings.json'
+    $fds = [ordered]@{ installed = $false; found_in = ""; version = ""; running = $false; settings = [bool](Test-Path $fdsSettings); team = $null }
+    foreach ($place in @(@($env:ProgramFiles, 'Program Files'), @(${env:ProgramFiles(x86)}, 'Program Files (x86)'),
+                         @((Join-Path $env:LOCALAPPDATA 'Programs'), 'this user''s programs'))) {
+        if (-not $place[0] -or -not (Test-Path $place[0])) { continue }
+        $exe = Get-ChildItem $place[0] -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'FIRST.?Driver.?Station' } |
+            ForEach-Object { Get-ChildItem $_.FullName -Filter 'FirstDriverStation*.exe' -Recurse -Depth 2 -ErrorAction SilentlyContinue } |
+            Select-Object -First 1
+        if ($exe) {
+            $fds.installed = $true; $fds.found_in = $place[1]
+            $fds.version = "$($exe.VersionInfo.ProductVersion)"
+            break
+        }
+    }
+    $fds.running = [bool](Get-Process -Name 'FirstDriverStation*' -ErrorAction SilentlyContinue)
+    # SystemCore's image tool for flash mode (Limelight Hardware Manager; WPILib's SystemcoreTesting notes link
+    # it). Looked for by its folder name in the same places: unverified, like the Driver Station's.
+    $fds.image_tool = [bool](@($env:ProgramFiles, ${env:ProgramFiles(x86)}, (Join-Path $env:LOCALAPPDATA 'Programs')) |
+        Where-Object { $_ -and (Test-Path $_) } |
+        ForEach-Object { Get-ChildItem $_ -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'Limelight.?Hardware.?Manager' } } |
+        Select-Object -First 1)
+    if ($fds.settings) {
+        $m = [regex]::Match((Get-Content $fdsSettings -Raw), '"TeamNumber"\s*:\s*"?(\d+)')
+        if ($m.Success) { $fds.team = [int]$m.Groups[1].Value }
+    }
+    $facts.first_ds = $fds
+
     # Each Wi-Fi adapter's network name, from netsh (Name, then its SSID; BSSID lines don't match).
     $ssids = @{}; $cur = $null
     foreach ($line in @(netsh wlan show interfaces 2>$null)) {
@@ -310,7 +341,9 @@ if ($Json) {
     $fw = [ordered]@{ profiles = [ordered]@{}; robot_profile = ""; ds_rules = @(); others = @() }
     foreach ($p in @(Get-NetFirewallProfile)) { $fw.profiles["$($p.Name)"] = [bool]("$($p.Enabled)" -eq 'True') }
     if ($null -ne $robotIdx) { $fw.robot_profile = "$((Get-NetConnectionProfile -InterfaceIndex $robotIdx).NetworkCategory)" }
-    foreach ($f in @(Get-NetFirewallApplicationFilter | Where-Object { $_.Program -like '*DriverStation.exe' })) {
+    # NI's Driver Station's rules only: the FIRST Driver Station (2027) needs none, and its FirstDriverStation.exe
+    # would otherwise match too.
+    foreach ($f in @(Get-NetFirewallApplicationFilter | Where-Object { $_.Program -like '*DriverStation.exe' -and $_.Program -notlike '*FirstDriverStation*' })) {
         $r = $f | Get-NetFirewallRule
         if ($r) { $fw.ds_rules += [ordered]@{ name = "$($r.DisplayName)"; enabled = [bool]("$($r.Enabled)" -eq 'True')
                                              direction = "$($r.Direction)"; action = "$($r.Action)"; profile = "$($r.Profile)" } }

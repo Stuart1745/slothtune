@@ -47,6 +47,16 @@ TIERS = [
 ]
 
 
+# The Driver Station's lights: NI's (2026), and the FIRST Driver Station's status pane (2027,
+# SystemCore). The page shows the one for the robot code's year (``y2027``), and offers both when
+# it doesn't know the year.
+DS_LIGHTS = {"src": "img/ts/ds-lights.svg",
+             "alt": "The Driver Station's Communications, Robot Code and Joysticks lights, and what green and red mean.",
+             "y2027": {"src": "img/ts/ds-status-2027.svg",
+                       "alt": "The 2027 FIRST Driver Station's status pane: its pings, Connection, Robot Code, Gamepad, "
+                              "battery and status line, and what green and red mean."}}
+
+
 def check(q, how, where, if_no, fix, action=None, auto=None, diagram=None, handtest=None,
           tier=None, short=None, figure=None):
     """One yes/no question. ``tier`` (1-3) places it on the flow chart, ``short`` (32 characters at
@@ -980,14 +990,18 @@ SYMPTOMS = [
     {
         "id": "no_comms",
         "title": "The Driver Station shows no communications",
-        "looks_like": "The Driver Station's Communications light stays red: it can't reach the robot at all.",
+        "looks_like": "The Driver Station's Communications light stays red (on the 2027 FIRST Driver Station, Robot "
+                      "Ping): it can't reach the robot at all.",
         "checks": [
             check("Is the Driver Station the same year as the robot code?",
-                  "Its Diagnostics tab shows its version: 26.x for 2026.", LAPTOP,
+                  "Its Diagnostics tab shows its version: 26.x for 2026. 2027 code (SystemCore) uses the FIRST "
+                  "Driver Station instead.", LAPTOP,
                   "A Driver Station from another year can't run this robot.",
-                  "Install that year's FRC Game Tools, then its latest update.", NETCHECK, {"net": ["ds-version"]}, tier=1, short="Driver Station this season's"),
+                  "Install that year's FRC Game Tools, then its latest update (for 2027 code, the FIRST Driver "
+                  "Station).", NETCHECK, {"net": ["ds-version"]}, tier=1, short="Driver Station this season's"),
             check("Is the Driver Station set to this robot's team number?",
-                  "Setup tab (the gear): Team Number. Test robots have their own (17451, 17452).", LAPTOP,
+                  "Setup tab (the gear): Team Number; on the 2027 FIRST Driver Station, its Settings tab. Test "
+                  "robots have their own (17451, 17452).", LAPTOP,
                   "It looks for the robot at another team's address (10.TE.AM.2).",
                   "Set Team Number to this robot's.", NETCHECK, {"net": ["ds-team"]}, tier=1, short="Driver Station team number"),
             check("Is this laptop on the robot's network?",
@@ -1040,16 +1054,20 @@ SYMPTOMS = [
                   "messages here and in the console (RioLog).", DISABLED,
                   "There's no code on the roboRIO, or it crashed at startup.",
                   "Deploy again (./gradlew deploy) and read the console for the error.", NETCHECK, {"net": ["nt4"]}, tier=1, short="Robot code running",
-                  figure={"src": "img/ts/ds-lights.svg", "alt": "The Driver Station's Communications, Robot Code and Joysticks lights, and what green and red mean."}),
+                  figure=DS_LIGHTS),
             check("Is the roboRIO's image the same year as the code?",
-                  "Once connected, Check the networks reads the image from the robot.", DISABLED,
+                  "Once connected, Check the networks reads the image from the robot (on the 2027 FIRST Driver "
+                  "Station, its Reporting tab lists the robot's versions).", DISABLED,
                   "Code for one year doesn't run on another year's image.",
-                  "Image the roboRIO with the roboRIO Imaging Tool from that year's FRC Game Tools.", NETCHECK,
+                  "Image the roboRIO with the roboRIO Imaging Tool from that year's FRC Game Tools. A SystemCore "
+                  "(2027): update its image from its own web page, or with Limelight Hardware Manager.", NETCHECK,
                   {"net": ["robot-image"]}, tier=1, short="roboRIO image this season's"),
             check("Is the Driver Station the same year as the robot code?",
-                  "Its Diagnostics tab shows its version: 26.x for 2026.", LAPTOP,
+                  "Its Diagnostics tab shows its version: 26.x for 2026. 2027 code (SystemCore) uses the FIRST "
+                  "Driver Station instead.", LAPTOP,
                   "A Driver Station from another year can't run this robot.",
-                  "Install that year's FRC Game Tools, then its latest update.", NETCHECK, {"net": ["ds-version"]}, tier=1, short="Driver Station this season's"),
+                  "Install that year's FRC Game Tools, then its latest update (for 2027 code, the FIRST Driver "
+                  "Station).", NETCHECK, {"net": ["ds-version"]}, tier=1, short="Driver Station this season's"),
             check("Does the firewall let the Driver Station in?",
                   "Sloth Tune connecting fine while the Driver Station shows no code points here.", LAPTOP,
                   "The robot's status replies to the Driver Station are blocked.",
@@ -1113,7 +1131,7 @@ SYMPTOMS = [
                   "Set the adapter to automatic: Settings, Network, the adapter, IP assignment: Automatic (DHCP).",
                   NETCHECK, {"net": ["ip-config", "ip-setup", "ip-other-team"]}, tier=1, short="Laptop back on automatic"),
             check("Is the Driver Station still set to this robot's team number?",
-                  "Setup tab (the gear): Team Number.", LAPTOP,
+                  "Setup tab (the gear): Team Number; on the 2027 FIRST Driver Station, its Settings tab.", LAPTOP,
                   "It looks for another team's robot.",
                   "Set Team Number to this robot's.", NETCHECK, {"net": ["ds-team"]}, tier=1, short="Driver Station team number"),
             check("Is the radio's firmware what the event left it on, and current?",
@@ -1137,14 +1155,17 @@ SYMPTOMS = [
                   "Look at the roboRIO's Comm light, or the Driver Station's messages.", DISABLED,
                   "An E-stop holds until the roboRIO restarts. The space bar on the Driver Station "
                   "laptop is the emergency stop: an elbow on it is enough.",
-                  "Reboot the roboRIO: the Driver Station's Diagnostics tab, Reboot roboRIO. Then enable.",
+                  "Reboot the roboRIO: the Driver Station's Diagnostics tab, Reboot roboRIO. On the 2027 FIRST "
+                  "Driver Station, hold Esc and I for a second to clear the E-stop (or Settings, Restart Robot "
+                  "Code). Then enable.",
                   None, None, SEE_RIO_LEDS, tier=1, short="Not E-stopped"),
             check("Are the Driver Station's Communications and Robot Code lights both green?",
-                  "The three lights on the Driver Station's left.", LAPTOP,
+                  "The three lights on the Driver Station's left; on the 2027 FIRST Driver Station, Robot Ping, "
+                  "Connection and Robot Code in its status pane.", LAPTOP,
                   "No robot code to enable: see 'Communications, but no robot code'.",
                   "Open that problem.", {"type": "troubleshoot", "symptom": "no_robot_code"},
                   tier=1, short="Comms and Robot Code green",
-                  figure={"src": "img/ts/ds-lights.svg", "alt": "The Driver Station's Communications, Robot Code and Joysticks lights, and what green and red mean."}),
+                  figure=DS_LIGHTS),
             check("Is the battery at 12.5 V or more at rest?",
                   "The Driver Station's voltage, robot disabled.", DISABLED,
                   "A flat battery browns the robot out as soon as anything pulls current.",
@@ -1176,8 +1197,9 @@ SYMPTOMS = [
                   "before trying again.", None, None, SEE_POWER, tier=1, short="roboRIO and PDH powered",
                   figure={"src": "img/ts/main-breaker.svg", "alt": "A 120 A main breaker tripped, its lever popped out, beside one set, pressed in until it latches."}),
             check("Is the driver's controller on Driver Station port 0, and do its sticks move on the "
-                  "USB tab?",
-                  "The Driver Station's USB tab: drag the controllers to reorder them.", LAPTOP,
+                  "USB tab (the Gamepad tab in 2027)?",
+                  "The Driver Station's USB tab: drag the controllers to reorder them. The 2027 FIRST Driver "
+                  "Station's Gamepad tab works the same, and its Locked box keeps a controller on its port.", LAPTOP,
                   "The controller is on another port, so the code reads sticks that never move.",
                   "Drag it to port 0 (the deadman's to port 1).", None,
                   tier=1, short="Controller on port 0"),
@@ -1211,7 +1233,7 @@ SYMPTOMS = [
         "looks_like": "With the turning stick let go, the robot turns by itself, creeps round, or keeps "
                       "spinning.",
         "checks": [
-            check("Let go, does the turning stick read 0 on the Driver Station's USB tab?",
+            check("Let go, does the turning stick read 0 on the Driver Station's USB tab (Gamepad tab in 2027)?",
                   "Watch its axis with nobody touching it.", LAPTOP,
                   "The stick drifts, and the code turns the robot by that much.",
                   "A deadband of 0.08 to 0.1 on that axis, or a new controller.", None,
@@ -1887,7 +1909,7 @@ GROUPS = {
 # looks like, and the problems it opens, most likely first. A branch with one problem opens it; with
 # several, the page shows them to pick from. Every problem is under at least one branch.
 ENTRY = [            # (key, label, what it looks like, problems)
-    ("connect", "Won't connect", "The Driver Station's Communications light is red.",
+    ("connect", "Won't connect", "The Driver Station's Communications light (2027: Robot Ping) is red.",
      ["no_comms", "after_event"]),
     ("code", "Connects, but no robot code", "Communications green, Robot Code red.", ["no_robot_code"]),
     ("enable", "Won't enable", "Robot code runs, but Enable does nothing, or it disables at once.",

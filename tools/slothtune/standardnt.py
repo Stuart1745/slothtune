@@ -3,8 +3,8 @@
 Robot code without Sloth Tune's library publishes no /SlothTune topics, so the tool can run no test
 on it, but it still publishes plenty to read: YAGSL's own telemetry (/SmartDashboard/swerve/, its
 per-module encoders at HIGH verbosity), AdvantageKit's (/AdvantageKit/: the module states, odometry,
-power distribution, battery, Driver Station), WPILib's /FMSInfo/, PathPlanner's /PathPlanner/ and
-WPILib Alerts. :class:`StandardLink` reads those into the same dict :meth:`link.RobotLink.live`
+power distribution, battery, Driver Station), WPILib's /FMSInfo/ (2026) or /DriverStation/ControlWord
+(2027, SystemCore), PathPlanner's /PathPlanner/ and WPILib Alerts. :class:`StandardLink` reads those into the same dict :meth:`link.RobotLink.live`
 returns, so the Live tab, the monitor's rules and Run diagnostics work unchanged. What it can't know
 is left empty (an empty list) or None.
 
@@ -34,16 +34,50 @@ READ_ONLY = ("Read-only: this robot code doesn't have Sloth Tune's library in it
 
 PREFIXES = ["/SmartDashboard/", "/AdvantageKit/RealOutputs/", "/AdvantageKit/PowerDistribution/",
             "/AdvantageKit/SystemStats/", "/AdvantageKit/DriverStation/", "/AdvantageKit/Drive/",
-            "/AdvantageKit/.schema/", "/.schema/", "/FMSInfo/", "/PathPlanner/"]
+            "/AdvantageKit/.schema/", "/.schema/", "/FMSInfo/", "/DriverStation/", "/PathPlanner/"]
 
 YAGSL = "/SmartDashboard/swerve/"
 YAGSL_MODULES = YAGSL + "modules/"
 AK = C.AK
 AKO = AK + "/RealOutputs/"
-# FMSInfo/FMSControlData: WPILib's control word (HAL_ControlWord) as bits.
+# FMSInfo/FMSControlData (2026): WPILib's control word (HAL_ControlWord) as bits.
 CW_ENABLED, CW_AUTO, CW_TEST, CW_ESTOP, CW_FMS = 1, 2, 4, 8, 16
+# /DriverStation/ControlWord (2027): a struct:ControlWord, one little-endian uint64 (allwpilib
+# hal ControlWord.java and ControlWordStruct.java): bits 0-55 the op mode's hash, 56-57 the robot
+# mode (0 unknown, 1 autonomous, 2 teleoperated, 3 utility: what 2026 called test), 58 enabled,
+# 59 e-stop, 60 FMS attached, 61 Driver Station attached.
+CONTROL_WORD = "/DriverStation/ControlWord"
+CW27_MODE_SHIFT, CW27_ENABLED, CW27_ESTOP, CW27_FMS, CW27_DS = 56, 1 << 58, 1 << 59, 1 << 60, 1 << 61
+CW27_MODES = {0: "UNKNOWN", 1: "AUTO", 2: "TELEOP", 3: "UTILITY"}
 CANON = ("frontleft", "frontright", "backleft", "backright")
 INCH = 0.0254
+
+
+def control_word(v):
+    """A 2027 /DriverStation/ControlWord as ``{"op_mode", "mode", "enabled", "estop", "fms", "ds"}``
+    (``mode`` 0-3), from the struct decoded by its schema (a dict), its 8 raw bytes or the number;
+    None for anything else."""
+    if isinstance(v, dict):
+        return {"op_mode": int(v.get("opModeHash") or 0), "mode": int(v.get("robotMode") or 0) & 3,
+                "enabled": bool(v.get("enabled")), "estop": bool(v.get("eStop")),
+                "fms": bool(v.get("fmsAttached")), "ds": bool(v.get("dsAttached"))}
+    if isinstance(v, (bytes, bytearray)) and len(v) >= 8:
+        v = int.from_bytes(bytes(v[:8]), "little")
+    if not isinstance(v, int) or isinstance(v, bool):
+        return None
+    return {"op_mode": v & ((1 << 56) - 1), "mode": (v >> CW27_MODE_SHIFT) & 3, "enabled": bool(v & CW27_ENABLED),
+            "estop": bool(v & CW27_ESTOP), "fms": bool(v & CW27_FMS), "ds": bool(v & CW27_DS)}
+
+
+def mode_of_control_word(cw):
+    """DISABLED, AUTO, TELEOP, UTILITY (2027's name for test), ESTOP or UNKNOWN."""
+    if cw is None:
+        return "UNKNOWN"
+    if cw["estop"]:
+        return "ESTOP"
+    if not cw["enabled"]:
+        return "DISABLED"
+    return CW27_MODES[cw["mode"]]
 
 
 class ReadOnly(RuntimeError):
@@ -134,6 +168,17 @@ class StandardLink(RobotLink):
     def val(self, name):
         return self._value(name)[0]
 
+    def _raw(self, name):
+        """A topic's raw bytes (a struct whose schema hasn't arrived), or None."""
+        sub = self._generic.get(name)
+        v = sub.get() if sub is not None else None
+        return bytes(v.getRaw()) if v is not None and v.isValid() and v.isRaw() else None
+
+    def control_word(self):
+        """2027's /DriverStation/ControlWord, decoded (:func:`control_word`), or None."""
+        v = self.val(CONTROL_WORD)
+        return control_word(v if v is not None else self._raw(CONTROL_WORD))
+
     def _load_schemas(self):
         topics = list(_call(self.inst, "getTopics", "/.schema/")) + list(_call(self.inst, "getTopics", AK + "/.schema/"))
         if len(topics) == self._schemas_seen:
@@ -162,7 +207,7 @@ class StandardLink(RobotLink):
             return found
         found = []
         for word, prefix in (("YAGSL", YAGSL), ("AdvantageKit", AK + "/"), ("PathPlanner", "/PathPlanner/"),
-                             ("FMSInfo", "/FMSInfo/")):
+                             ("FMSInfo", "/FMSInfo/"), ("ControlWord", CONTROL_WORD)):
             if list(_call(self.inst, "getTopics", prefix)):
                 found.append(word)
         self._sources = (time.monotonic(), found)
@@ -253,18 +298,21 @@ class StandardLink(RobotLink):
 
     def mode(self):
         """DISABLED, AUTO, TELEOP, TEST or ESTOP, from AdvantageKit's DriverStation inputs or WPILib's
-        FMSInfo control word; "UNKNOWN" without either."""
+        FMSInfo control word (2026); from 2027's /DriverStation/ControlWord, UTILITY where 2026 said
+        TEST. "UNKNOWN" without any."""
         en = self.val(AK + "/DriverStation/Enabled")
         if en is not None:
             if self.val(AK + "/DriverStation/EmergencyStop"):
                 return "ESTOP"
             if not en:
                 return "DISABLED"
+            # AdvantageKit 2027's name for utility mode isn't published yet: "Utility" is a guess.
             return "AUTO" if self.val(AK + "/DriverStation/Autonomous") else \
-                "TEST" if self.val(AK + "/DriverStation/Test") else "TELEOP"
+                "TEST" if self.val(AK + "/DriverStation/Test") else \
+                "UTILITY" if self.val(AK + "/DriverStation/Utility") else "TELEOP"
         cw = self.val("/FMSInfo/FMSControlData")
         if not isinstance(cw, int):
-            return "UNKNOWN"
+            return mode_of_control_word(self.control_word())
         if cw & CW_ESTOP:
             return "ESTOP"
         if not cw & CW_ENABLED:
@@ -276,7 +324,10 @@ class StandardLink(RobotLink):
         if x is not None:
             return bool(x)
         cw = self.val("/FMSInfo/FMSControlData")
-        return bool(cw & CW_FMS) if isinstance(cw, int) else None
+        if isinstance(cw, int):
+            return bool(cw & CW_FMS)
+        word = self.control_word()
+        return word["fms"] if word else None
 
     def pose(self):
         """[x m, y m, heading deg]: AdvantageKit's odometry, else YAGSL's field (POSE verbosity), else []."""
@@ -332,7 +383,7 @@ class StandardLink(RobotLink):
                                     ("drive_temp", "drive", "TempC", "DriveTempCelsius"),
                                     ("steer_temp", "steer", "TempC", "TurnTempCelsius")):
             out[key] = self._motor_numbers(names, kind, ak, tmpl)
-        for name in (AKO + "SwerveStates/Measured", YAGSL + "measuredStates", "/FMSInfo/FMSControlData"):
+        for name in (AKO + "SwerveStates/Measured", YAGSL + "measuredStates", "/FMSInfo/FMSControlData", CONTROL_WORD):
             stamp.append(self._value(name)[1])
         stamp = [t for t in stamp if _finite(t) and t > 0]
         pose = self.pose()

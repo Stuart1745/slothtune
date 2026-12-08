@@ -604,7 +604,7 @@ const Systems = (() => {
       ["clear", positional(s) ? `<b>${esc(s.name)} moves freely</b> between its limits, nothing and nobody in its way.`
         : `<b>Nothing near ${esc(s.name)}</b> while it spins: no game pieces, hands clear.`],
       ["holder", "<b>One person holds the deadman the whole time</b> and watches it, ready to let go."],
-      ["enabled", "The robot is <b>enabled</b> in the Driver Station (Teleop or Test), as for any test."],
+      ["enabled", `The robot is <b>enabled</b> in the Driver Station (Teleop or ${esc(App.testMode())}), as for any test.`],
     ];
     if (model && positional(s)) checks.splice(1, 0, ["limits", `<b>Its limits are right</b>: the measuring run sweeps between them by itself, braking before each end.`]);
     const args = { system: s.index, a: p.a, b: p.b, vmax: p.vmax, amax: p.amax, hold_s: 1, moves: 2 };

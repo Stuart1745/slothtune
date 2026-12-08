@@ -24,9 +24,14 @@ class FiguresTest(unittest.TestCase):
             f = c["figure"]
             self.assertTrue(os.path.isfile(os.path.join(WEB, *f["src"].split("/"))), (sid, f["src"]))
             self.assertGreater(len(f.get("alt", "")), 20, (sid, c["short"]))
+            for twin in [f["y2027"]] if f.get("y2027") else []:
+                self.assertTrue(os.path.isfile(os.path.join(WEB, *twin["src"].split("/"))), (sid, twin["src"]))
+                self.assertGreater(len(twin.get("alt", "")), 20, (sid, c["short"]))
 
     def test_every_drawing_is_used(self):
         used = {c["figure"]["src"].rsplit("/", 1)[1] for _, c in self.figures()}
+        # A drawing's 2027 twin (the FIRST Driver Station's), shown for a 2027 project, is used too.
+        used |= {c["figure"]["y2027"]["src"].rsplit("/", 1)[1] for _, c in self.figures() if c["figure"].get("y2027")}
         self.assertEqual(used, {f for f in os.listdir(TS) if f.endswith(".svg")})
 
     def test_the_drawings_follow_the_spec(self):

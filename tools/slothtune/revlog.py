@@ -1,7 +1,8 @@
 """REVLib's own SPARK logs (.revlog), read with the standard library.
 
 REVLib 2026's StatusLogger starts by itself when the robot code creates its first REV device, and
-writes every SPARK's status frames to ``/home/lvuser/logs/`` (``/u/logs/`` with a USB stick) as
+writes every SPARK's status frames to ``/home/lvuser/logs/`` (``/u/logs/`` with a USB stick; on a 2027
+SystemCore ``/home/systemcore/logs/``, not yet seen with REVLib 2027) as
 ``REV_<date>_<time>.revlog``; only ``StatusLogger.disableAutoLogging()`` stops it
 (docs.revrobotics.com/revlib/logs). So a robot that logs nothing itself, through AdvantageKit or
 otherwise, still has each drive motor's applied output, bus voltage and velocity: what passive

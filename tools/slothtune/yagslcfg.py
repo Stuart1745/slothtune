@@ -25,6 +25,7 @@ from . import contract as C
 from .plant import MOTORS
 from . import revspecs
 from . import units as U
+from . import wpiyear
 
 G = 9.81
 PP_DEFAULT_MASS = 74.088  # what a new PathPlanner project starts with
@@ -237,7 +238,8 @@ class Project:
             self.vendordeps[d.get("name", os.path.basename(f))] = d.get("version", "?")
         prefs = self._read_json(os.path.join(self.path, ".wpilib", "wpilib_preferences.json")) or {}
         self.team = prefs.get("teamNumber")
-        self.year = prefs.get("projectYear")
+        # "2026", or a 2027 alpha's "2027_alpha7"; else settings.gradle's or GradleRIO's (wpiyear).
+        self.year = prefs.get("projectYear") or wpiyear.of_project(self.path)
 
     @staticmethod
     def _read_json(path):

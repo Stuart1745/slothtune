@@ -11,7 +11,8 @@
       that robot's network (10.TE.AM.x) by itself.
    2. The Driver Station's team number changes. This script writes it when the Driver Station is
       closed (it rewrites its own settings file when it exits, so an edit made while it runs is lost);
-      when it is open, it says to change it on the Setup tab (the gear).
+      when it is open, it says to change it on the Setup tab (the gear). The 2027 FIRST Driver Station
+      (SystemCore) the same, in its own settings file, when it has one (its Settings tab when open).
    3. tools/robot_preflight.ps1 checks both networks for that team: robot traffic by the robot
       adapter, everything else (and the VPN) by the Wi-Fi.
    4. Sloth Tune opens on that robot (or, if it is already running, says to pick the robot there).
@@ -45,7 +46,11 @@ if (-not (Test-Path $prefs)) {
     Write-Host "No robot called '$Robot' in $repo. Robots here: $($robots -join ', ')" -ForegroundColor Red
     exit 2
 }
-$team = [int](Get-Content $prefs -Raw | ConvertFrom-Json).teamNumber
+$prefsJson = Get-Content $prefs -Raw | ConvertFrom-Json
+$team = [int]$prefsJson.teamNumber
+# "2026", or "2027_alpha7": 2027 robots run on a SystemCore, driven by the FIRST Driver Station.
+$is2027 = "$($prefsJson.projectYear)" -match '^20(2[7-9]|[3-9][0-9])'
+
 $te = [math]::Floor($team / 100); $am = $team % 100
 Write-Host ""
 Write-Host "== $Robot, team ${team}: robot network 10.$te.$am.x (radio 10.$te.$am.1, robot 10.$te.$am.2)" -ForegroundColor Cyan
@@ -63,7 +68,7 @@ if ($dsOpen -and $dsTeam -eq $team) {
 } elseif ($dsOpen) {
     Write-Host "Driver Station is open: set Team Number to $team on its Setup tab (the gear)$(if ($dsTeam) { "; it has $dsTeam" })." -ForegroundColor Yellow
 } elseif (-not (Test-Path $ini)) {
-    Write-Host "Driver Station has never been set up here: open it once, set Team Number to $team (Setup tab), close it." -ForegroundColor Yellow
+    if (-not $is2027) { Write-Host "Driver Station has never been set up here: open it once, set Team Number to $team (Setup tab), close it." -ForegroundColor Yellow }
 } else {
     $text = Get-Content $ini -Raw
     $nl = if ($text -match "`r`n") { "`r`n" } else { "`n" }
@@ -79,6 +84,32 @@ if ($dsOpen -and $dsTeam -eq $team) {
     } else {
         Write-Host "The Driver Station's settings file has no TeamNumber line: set Team Number to $team on its Setup tab." -ForegroundColor Yellow
     }
+}
+
+# --- 1b. The FIRST Driver Station's team number (2027, SystemCore)
+# Its settings file and TeamNumber (a string) are in its GitHub docs (docs/Settings.md); its program's
+# process name isn't, so "open" is a guess (FirstDriverStation*), unverified until one runs here. Only
+# that one value is changed, as text, so the rest of the file (its 64-bit op mode numbers) stays exact.
+$fdsJson = Join-Path $env:PUBLIC 'Documents\FIRSTDriverStation\DriverStationSettings.json'
+$fdsOpen = Get-Process -Name 'FirstDriverStation*' -ErrorAction SilentlyContinue
+$fdsLine = '("TeamNumber"\s*:\s*")([^"]*)(")'
+if (Test-Path $fdsJson) {
+    $text = Get-Content $fdsJson -Raw
+    $m = [regex]::Match($text, $fdsLine)
+    if (-not $m.Success) {
+        Write-Host "The FIRST Driver Station's settings have no TeamNumber: set Team Number to $team on its Settings tab (the gear)." -ForegroundColor Yellow
+    } elseif ($m.Groups[2].Value -eq "$team") {
+        Write-Host "FIRST Driver Station team number is already $team." -ForegroundColor Green
+    } elseif ($fdsOpen) {
+        Write-Host "FIRST Driver Station is open: set Team Number to $team on its Settings tab (the gear); it has $($m.Groups[2].Value)." -ForegroundColor Yellow
+    } else {
+        Copy-Item $fdsJson "$fdsJson.before-switch" -Force
+        $text = [regex]::Replace($text, $fdsLine, "`${1}$team`${3}")
+        [System.IO.File]::WriteAllText($fdsJson, $text)
+        Write-Host "FIRST Driver Station team number set to $team (was $($m.Groups[2].Value); the old file is beside it, .before-switch)." -ForegroundColor Green
+    }
+} elseif ($is2027) {
+    Write-Host "FIRST Driver Station has never been set up here: open it once, set Team Number to $team (Settings tab), close it." -ForegroundColor Yellow
 }
 
 # --- 2. Both networks, for this team

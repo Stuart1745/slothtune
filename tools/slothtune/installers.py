@@ -1,8 +1,12 @@
 """One FRC season's installers and vendor libraries in one zip, for a laptop with no internet.
 
-What goes in, for Windows and one FRC year (a newer year's alpha never counts, as in :mod:`versions`):
+What goes in, for Windows and one FRC year (a newer year's alpha never counts, as in :mod:`versions`;
+a robot project on a 2027 alpha, "2027_alpha7", takes that year's alphas):
 
-1. NI's FRC Game Tools (the Driver Station, the roboRIO Imaging Tool): the offline ISO.
+1. The Driver Station. 2026: NI's FRC Game Tools (the Driver Station, the roboRIO Imaging Tool), the
+   offline ISO. 2027 (SystemCore): the FIRST Driver Station's Windows installer, from its GitHub
+   releases. SystemCore's own image tool (Limelight Hardware Manager) isn't carried: the README
+   says where it is.
 2. WPILib (VS Code, the JDK, AdvantageScope, Elastic and the tools): the offline ISO.
 3. REV Hardware Client 2 (its full offline package, the .msix; Client 1 is no longer supported) and
    REV's offline FRC firmware pack, which Client 2 imports on a laptop with no internet.
@@ -10,12 +14,13 @@ What goes in, for Windows and one FRC year (a newer year's alpha never counts, a
    is said in its note; its Phoenix 6 library is in the vendor libraries either way.
 5. PathPlanner: the Windows installer.
 6. Every vendor library the robots in this repo use, merged into one folder laid out like
-   ``C:\\Users\\Public\\wpilib\\<year>`` (``maven`` and ``vendordeps``), so installing them is one
+   ``C:\\Users\\Public\\wpilib\\<year>`` (``maven`` and ``vendordeps``; ``2027_alpha7`` for a 2027 alpha), so installing them is one
    copy. Each is its newest for the year, except a rewrite under the same name
    (``versions.REWRITES``), which stays at the version the robots use. A library comes from the
    vendor's own offline package when that package is the same version (REVLib, AdvantageKit,
    PhotonLib); otherwise Sloth Tune builds it from the vendor's Maven files: the library, its
-   roboRIO and Windows parts, and what its POM needs.
+   robot controller's parts (roboRIO in 2026, SystemCore in 2027) and Windows parts, and what its
+   POM needs.
 
 Everything comes straight from its publisher. Downloads are kept in a cache and resume where they
 stopped, so a second zip only fetches what changed. The zip carries a README (what each is, in
@@ -39,7 +44,7 @@ import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from xml.etree import ElementTree
 
-from . import versions
+from . import versions, wpiyear
 
 UA = "slothtune-installers"
 GH = "https://api.github.com/repos/"
@@ -55,9 +60,15 @@ RHC2_FIRMWARE = RHC2 + "firmware/"
 RHC2_FRC_PACK = "rhc2-firmware-frc-all.zip"
 CENTRAL = "https://repo1.maven.org/maven2/"
 # The parts of a library a Java robot needs: the roboRIO's, and this laptop's for tests and the simulator.
+# A 2027 robot's are SystemCore's instead (wpiyear.maven_platforms): this is 2026's.
 PLATFORMS = ("linuxathena", "windowsx86-64")
-# Libraries that come with WPILib's own offline Maven: never fetched again.
-WPILIB_GROUPS = ("edu.wpi.first",)
+# Libraries that come with WPILib's own offline Maven: never fetched again. 2027 renamed WPILib's group.
+WPILIB_GROUPS = ("edu.wpi.first", "org.wpilib")
+# The FIRST Driver Station (2027, SystemCore): its installers are published as GitHub releases.
+FIRST_DS = "wpilibsuite/FirstDriverStation-Public"
+# SystemCore's image tool and its images (2027): linked, not carried.
+SYSTEMCORE_TOOLS = "https://github.com/wpilibsuite/SystemcoreTesting"
+SYSTEMCORE_IMAGES = "https://github.com/LimelightVision/systemcore-os-public/releases"
 CHUNK = 1 << 20
 LIBS = "6 Vendor libraries"
 
@@ -196,13 +207,14 @@ def _releases(web, repo, pages=1):
     return [r for r in out if not r.get("draft")]
 
 
-def _newest(releases, prefix, want=None):
+def _newest(releases, prefix, want=None, pre=False):
     """The newest full release whose tag starts with ``prefix`` (and, with ``want``, that has an
-    asset matching it), as (release, asset or None)."""
+    asset matching it), as (release, asset or None). With ``pre``, pre-releases count too: a
+    robot project on a 2027 alpha takes that year's alphas."""
     best = None
     for r in releases:
         tag = r.get("tag_name") or ""
-        if r.get("prerelease") or not tag.startswith(prefix):
+        if (r.get("prerelease") and not pre) or not tag.startswith(prefix):
             continue
         asset = None
         if want:
@@ -221,7 +233,8 @@ def _asset_item(iid, name, folder, what, release, asset, version, note=""):
 
 
 def game_tools(web, year):
-    yy = int(year) % 100
+    year = wpiyear.number(year)
+    yy = year % 100
     for m in (3, 2, 1, 0):
         for p in (3, 2, 1, 0):
             url = NI.format(year=year, yy=yy, m=m, p=p)
@@ -234,11 +247,34 @@ def game_tools(web, year):
     raise LookupError(f"NI's FRC {year} Game Tools offline installer isn't at its usual address. Download it from {NI_PAGE} (Install Offline).")
 
 
-def wpilib(web, year):
-    rel, _ = _newest(_releases(web, "wpilibsuite/allwpilib"), f"v{year}.")
+def first_ds(web, year):
+    """The FIRST Driver Station (2027, SystemCore): the newest Windows (x64) installer for the year."""
+    n = wpiyear.number(year)
+    rel, asset = _newest(_releases(web, FIRST_DS), f"v{n}.", r"^FirstDriverStation-win-x64-.*\.exe$", pre=True)
     if not rel:
-        raise LookupError(f"No WPILib {year} release yet.")
-    m = re.search(r"\((https://[^)\s]+/Win64/[^)\s]+\.iso)\)", rel.get("body") or "")
+        raise LookupError(f"No FIRST Driver Station {n} installer found. Get it from https://github.com/{FIRST_DS}/releases.")
+    return _asset_item("first-ds", "FIRST Driver Station", "1 FIRST Driver Station",
+                       "The 2027 Driver Station, for a SystemCore robot (NI's Driver Station still drives one, "
+                       "without op modes or alerts).", rel, asset, rel["tag_name"].lstrip("v"),
+                       "Not for FMS events yet: check with an offseason event first.")
+
+
+def _year_release(rels, year):
+    """WPILib's release for the year: a 2027 alpha project ("2027_alpha7") takes that alpha when it
+    is there, else the year's newest pre-release; a full year its newest full release."""
+    n, pre = wpiyear.number(year), wpiyear.prerelease(year)
+    if pre:
+        exact = next((r for r in rels if r.get("tag_name") == f"v{n}.0.0-{pre[0]}-{pre[1]}"), None)
+        return exact or _newest(rels, f"v{n}.", pre=True)[0]
+    return _newest(rels, f"v{n}.")[0]
+
+
+def wpilib(web, year):
+    rel = _year_release(_releases(web, "wpilibsuite/allwpilib"), year)
+    if not rel:
+        raise LookupError(f"No WPILib {wpiyear.pretty(year)} release yet.")
+    # 2026's notes link .../Win64/WPILib_Windows-2026.x.iso; 2027's .../WPILib_Windows-x64-2027.x.iso.
+    m = re.search(r"\((https://[^)\s]+(?:/Win64/[^)\s]+|Windows-x64-[^)\s]*)\.iso)\)", rel.get("body") or "")
     if not m:
         raise LookupError(f"WPILib {rel['tag_name']}'s notes don't link a Windows installer.")
     url = m.group(1)
@@ -252,6 +288,13 @@ def wpilib(web, year):
 # (revspecs.firmware_finding says the same of a robot that has it).
 FIRMWARE_2026 = ("For this season's robot code keep SPARKs on 26.x (SPARK MAX 26.1.5, SPARK Flex 26.1.6): "
                  "27.x is for 2027 code and drops the conversion factors REVLib and YAGSL 2026 set.")
+# For 2027 (REVLib 2027 alphas) code: the other way round.
+FIRMWARE_2027 = ("For 2027 robot code (REVLib 2027) SPARKs need 27.x firmware; 26.x is for 2026 code. Keep "
+                 "each robot's SPARKs on the firmware for the year its code is for.")
+
+
+def firmware_note(year):
+    return FIRMWARE_2027 if wpiyear.systemcore(year) else FIRMWARE_2026
 
 
 def rev_client(web, year):
@@ -267,7 +310,7 @@ def rev_client(web, year):
             "version": ver.group(1), "url": url, "file": msix.group(1), "size": web.size(url) or 0,
             "page": RHC2_PAGE,
             "note": "Double-click the .msix to install (the whole app; REV's .exe is a web installer). Client 1 "
-                    "is no longer supported. " + FIRMWARE_2026}
+                    "is no longer supported. " + firmware_note(year)}
 
 
 def rev_firmware(web, year):
@@ -286,12 +329,13 @@ def rev_firmware(web, year):
             "what": "Every public FRC firmware version for REV's devices, for a laptop with no internet.",
             "version": str(pack.get("updated") or "")[:10], "url": url, "file": RHC2_FRC_PACK,
             "size": int(pack.get("sizeBytes") or 0) or (web.size(url) or 0), "page": RHC2_PAGE,
-            "note": "In REV Hardware Client 2: Downloads, Import Pack, then pick this zip. " + FIRMWARE_2026}
+            "note": "In REV Hardware Client 2: Downloads, Import Pack, then pick this zip. " + firmware_note(year)}
 
 
 def phoenix(web, year):
     rels = _releases(web, "CrossTheRoadElec/Phoenix-Releases")
-    yy = int(year) % 100
+    year = wpiyear.number(year)
+    yy = year % 100
     rel, asset = _newest(rels, f"v{yy}.", r"^Phoenix-Offline.*\.exe$")
     if not rel:
         raise LookupError(f"No Phoenix {year} offline installer found.")
@@ -306,9 +350,10 @@ def phoenix(web, year):
 
 
 def pathplanner(web, year):
-    rel, asset = _newest(_releases(web, "mjansen4857/pathplanner"), f"v{year}.", r"-Windows-.*-setup\.exe$")
+    rel, asset = _newest(_releases(web, "mjansen4857/pathplanner"), f"v{wpiyear.number(year)}.", r"-Windows-.*-setup\.exe$",
+                         pre=bool(wpiyear.prerelease(year)))
     if not rel:
-        raise LookupError(f"No PathPlanner {year} installer found.")
+        raise LookupError(f"No PathPlanner {wpiyear.pretty(year)} installer found.")
     return _asset_item("pathplanner", "PathPlanner", "5 PathPlanner", "Draws the autonomous paths.",
                        rel, asset, rel["tag_name"].lstrip("v"))
 
@@ -348,7 +393,8 @@ def choose_library(web, name, robots_json, year):
     except Exception:  # noqa: BLE001 - its publisher unreachable: the robots' version still builds
         return robots_json, "its publisher didn't answer: the robots' version"
     v = (newest or {}).get("version") or ""
-    if str((newest or {}).get("frcYear") or "") != str(year) or "-" in v.lstrip("v"):
+    # A 2026 file says frcYear, a 2027 one wpilibYear ("2027_alpha7"); a 2027 alpha project takes alphas.
+    if wpiyear.dep_year(newest) != str(year) or ("-" in v.lstrip("v") and not wpiyear.prerelease(year)):
         return robots_json, "the newest is for another year: the robots' version"
     if _rewrite(name, v):
         return robots_json, f"{v} is a rewrite: the robots' version"
@@ -360,16 +406,17 @@ def choose_library(web, name, robots_json, year):
 def offline_packages(web, year, rev_releases):
     """The vendors' own offline packages, by library name: {"url", "file", "size", "version"}."""
     out = {}
-    rel, asset = _newest(rev_releases, f"revlib-{year}.", r"^REVLib-offline-.*\.zip$")
+    pre, year = bool(wpiyear.prerelease(year)), wpiyear.number(year)
+    rel, asset = _newest(rev_releases, f"revlib-{year}.", r"^REVLib-offline-.*\.zip$", pre)
     if rel:
         out["REVLib"] = {"version": rel["tag_name"][len("revlib-"):], "url": asset["browser_download_url"],
                          "file": asset["name"], "size": asset.get("size") or 0}
     yy = int(year) % 100
-    rel, asset = _newest(_releases(web, "Mechanical-Advantage/AdvantageKit"), f"v{yy}.", r"^maven_offline\.zip$")
+    rel, asset = _newest(_releases(web, "Mechanical-Advantage/AdvantageKit"), f"v{yy}.", r"^maven_offline\.zip$", pre)
     if rel:
         out["AdvantageKit"] = {"version": rel["tag_name"].lstrip("v"), "url": asset["browser_download_url"],
                                "file": f"AdvantageKit-{rel['tag_name']}-maven_offline.zip", "size": asset.get("size") or 0}
-    rel, asset = _newest(web.json(versions.PV_RELEASES) or [], f"v{year}.", r"^photonlib-.*\.zip$")
+    rel, asset = _newest(web.json(versions.PV_RELEASES) or [], f"v{year}.", r"^photonlib-.*\.zip$", pre)
     if rel:
         out["photonlib"] = {"version": rel["tag_name"], "url": asset["browser_download_url"],
                             "file": asset["name"], "size": asset.get("size") or 0}
@@ -514,7 +561,7 @@ def libraries(web, year, projects, rev_releases):
         if pkg and versions.vkey(pkg["version"]) == versions.vkey(version):
             return {"name": name, "version": version, "why": why, "json": chosen, "file": fname,
                     "package": pkg, "maven": [], "missing": []}
-        files, missing = maven_files(web, chosen)
+        files, missing = maven_files(web, chosen, wpiyear.maven_platforms(year))
         return {"name": name, "version": version, "why": why, "json": chosen, "file": fname,
                 "package": None, "maven": files, "missing": missing}
 
@@ -524,15 +571,12 @@ def libraries(web, year, projects, rev_releases):
 
 
 def season(projects):
-    """The FRC year the robots are written for (their WPILib project year), or None."""
+    """The FRC year the robots are written for (their WPILib project year, whole: "2026", or
+    "2027_alpha7" for a 2027 alpha), or None."""
     years = []
     for p in projects:
-        try:
-            with open(os.path.join(p, ".wpilib", "wpilib_preferences.json"), encoding="utf-8") as fh:
-                y = str(json.load(fh).get("projectYear") or "")
-        except (OSError, ValueError):
-            continue
-        if y.isdigit():
+        y = wpiyear.of_project(p)
+        if y:
             years.append(y)
     return max(set(years), key=lambda y: (years.count(y), y)) if years else None
 
@@ -545,7 +589,15 @@ def catalog(year, projects, web=None):
     web = web or Web()
     rev_releases = _releases(web, "REVrobotics/REV-Software-Binaries", pages=3)
     items, missing = [], []
-    for name, find in (("NI FRC Game Tools", lambda: game_tools(web, year)), ("WPILib", lambda: wpilib(web, year)),
+    # The Driver Station for the robots' year: NI's Game Tools for a roboRIO, the FIRST Driver Station
+    # for a SystemCore (2027), whose image tool is only linked.
+    ds = (("FIRST Driver Station", lambda: first_ds(web, year)) if wpiyear.systemcore(year)
+          else ("NI FRC Game Tools", lambda: game_tools(web, year)))
+    if wpiyear.systemcore(year):
+        missing.append({"name": "SystemCore image tool (Limelight Hardware Manager)",
+                        "why": f"Not carried: its Windows installer is linked from {SYSTEMCORE_TOOLS}. A SystemCore on "
+                               f"image 12 or newer updates from its own web page with an .llupdate file from {SYSTEMCORE_IMAGES}."})
+    for name, find in (ds, ("WPILib", lambda: wpilib(web, year)),
                        ("REV Hardware Client 2", lambda: rev_client(web, year)),
                        ("REV firmware (offline, FRC)", lambda: rev_firmware(web, year)),
                        ("Phoenix (CTRE)", lambda: phoenix(web, year)), ("PathPlanner", lambda: pathplanner(web, year))):
@@ -686,6 +738,7 @@ def readme(cat, manifest):
     how = {
         "game-tools": "Right-click the .iso, Mount, run install.exe. Leave Fast Startup alone. "
                       "Activation asks for this season's serial number, which isn't kept here.",
+        "first-ds": "Run the .exe. It needs no firewall rule and no serial number.",
         "wpilib": "Right-click the .iso, Mount, run WPILibInstaller.exe, choose Everything, for all users.",
         "rev-client": "Run the .exe.",
         "phoenix": "Run the .exe; choose what applies to this team.",
