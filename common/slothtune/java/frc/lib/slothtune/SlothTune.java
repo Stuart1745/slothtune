@@ -197,8 +197,6 @@ public final class SlothTune {
   private final LedBoard ledBoard;
   private int publishedReportLines = -1;
   private DashboardAlerts dashboard;
-  private double[] lastCan = new double[0];
-  private long canErrorLoops;
   /**
    * Decision 274: the CAN ports read each loop, one per bus in the wiring map (SystemCore's S0-S4 as
    * 0-4); port 0 alone on a roboRIO or with no map. Each bus's counters and its count of loops that
@@ -931,8 +929,6 @@ public final class SlothTune {
         canErrorLoopsByBus[b]++;
       }
     }
-    lastCan = canByBus[0];
-    canErrorLoops = canErrorLoopsByBus[0];
   }
 
   /** A bus's five counters and its error-loop count; empty when its status can't be read. */

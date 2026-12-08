@@ -109,7 +109,7 @@ final class WiringMap {
     if (o instanceof Number n) {
       return n.intValue();
     }
-    String s = text(o).toUpperCase();
+    String s = text(o).toUpperCase(java.util.Locale.ROOT);
     if (s.matches("S[0-9]")) {
       return s.charAt(1) - '0';
     }
