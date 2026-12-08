@@ -1248,6 +1248,96 @@ SYMPTOMS = [
         ],
     },
     {
+        "id": "always_robot_centric",
+        "title": "Always robot-centric, never field-centric",
+        "looks_like": "Forward on the stick always drives the way the robot faces, not away from the "
+                      "driver station, however the robot is turned.",
+        "checks": [
+            check("Does the drive command ask for field-relative driving?",
+                  "The default drive command: YAGSL's driveFieldOriented(...), or drive(..., fieldRelative "
+                  "true, ...). drive(...) with false, or speeds handed straight to drive(), is robot-centric.",
+                  LAPTOP,
+                  "The code drives robot-centric, on purpose or by mistake.",
+                  "Use driveFieldOriented, or pass true for field-relative.", None,
+                  tier=1, short="Drive command is field-relative"),
+            check("If a button switches to robot-centric, is it off, and does it start off?",
+                  "Look in RobotContainer for a robot-centric toggle (often a bumper). A toggle that starts "
+                  "on robot-centric, or a whileTrue on a stuck button, keeps it there.", LAPTOP,
+                  "The button, or its starting value, keeps the robot robot-centric.",
+                  "Start on field-relative, and bind a held robot-centric button with whileTrue so letting "
+                  "go returns to field-relative.", None,
+                  tier=1, short="Robot-centric button is off"),
+            check("Is the heading zeroed only when you ask, never every loop?",
+                  "Search the code for zeroGyro, zeroHeading and resetPose. One inside periodic(), inside "
+                  "the drive command's execute(), or on a button bound with whileTrue runs every 20 ms.",
+                  LAPTOP,
+                  "The heading is reset all the time, so forward is always wherever the robot faces: "
+                  "exactly robot-centric.",
+                  "Call it once: from a button bound with onTrue, or at the start of auto.", None,
+                  tier=1, short="Heading zeroed only on request"),
+            check("Turning the robot by hand, does the heading change?",
+                  "Robot disabled, on the floor: push it round by hand and watch the heading in the Live view.",
+                  DISABLED,
+                  "The gyro isn't reporting: a heading stuck at 0 makes field-relative drive exactly like "
+                  "robot-centric.",
+                  "See 'The gyro isn't working': its cable and CAN ID, its light, and that swervedrive.json "
+                  "names the gyro it really is.", {"type": "troubleshoot", "symptom": "gyro"},
+                  tier=2, short="Heading changes turned by hand"),
+            check("Where the code turns field speeds into robot speeds itself, does it use the robot's heading?",
+                  "ChassisSpeeds.fromFieldRelativeSpeeds(..., angle): the angle should be the drive's own "
+                  "heading (getHeading() or getPose().getRotation()), not new Rotation2d() or 0.", LAPTOP,
+                  "A fixed angle of 0 makes field-relative the same as robot-centric.",
+                  "Pass the drive's current heading.", None,
+                  tier=2, short="Uses the robot's heading"),
+            check("Zeroed facing away, then turned 90° by hand, does forward still drive away from the "
+                  "driver station?",
+                  "On the floor, slowly.", FIELD,
+                  "Something above is still robot-centric, or the gyro turns the wrong way.",
+                  "Work back up this list; if forward is right but turning is flipped, see 'Left and right, "
+                  "or field-relative, are flipped'.",
+                  {"type": "troubleshoot", "symptom": "directions_flipped"},
+                  tier=3, short="Forward stays away, turned 90°"),
+        ],
+    },
+    {
+        "id": "creeps_when_idle",
+        "title": "Creeps or drifts with the sticks let go",
+        "looks_like": "Nobody is touching the sticks, and the robot slowly rolls, slides one way, or a "
+                      "wheel keeps turning.",
+        "checks": [
+            check("Let go, do both drive sticks read 0 on the Driver Station?",
+                  "Its USB tab (the Gamepad tab on the 2027 Driver Station): watch each axis with nobody "
+                  "touching it.", LAPTOP,
+                  "A stick rests a little off center, and the code drives that slowly.",
+                  "A deadband of 0.08 to 0.1 on each axis, or a new controller.", None,
+                  tier=1, short="Sticks read 0 let go"),
+            check("Does every stick get a deadband where it enters the drive command?",
+                  "MathUtil.applyDeadband on getLeftY(), getLeftX() and getRightX().", LAPTOP,
+                  "Any stick drift at all moves the robot.",
+                  "Add a deadband (0.08 to 0.1) to each, then square it, keeping its sign.", None,
+                  tier=1, short="Every stick has a deadband"),
+            check("Are the drive motors in brake mode while the robot is enabled?",
+                  "YAGSL: setMotorBrake(true) when enabled; each SPARK's idle mode in the code or the REV "
+                  "Hardware Client.", DISABLED,
+                  "Coast mode lets it roll on a slope or keep going after a push.",
+                  "Brake while enabled; coast only while disabled, so it can be pushed by hand.", None,
+                  tier=1, short="Brake mode when enabled"),
+            check("With the sticks let go, does every drive motor read 0 speed?",
+                  "Live view, enabled on blocks, nobody touching the controller.", BLOCKS,
+                  "A module is still told to drive: another command (an aim or auto command) never "
+                  "ended, or a controller answers on another module's CAN ID.",
+                  "Check that command's isFinished and its button binding (onTrue, not toggleOnTrue); "
+                  "then see 'A motor does nothing' for the CAN ID.",
+                  {"type": "tab", "tab": "live", "why": "each motor's speed with the sticks let go"},
+                  tier=2, short="Every wheel stops let go"),
+            check("Sticks let go, does it hold its heading without turning?",
+                  "On the floor.", FIELD,
+                  "It turns rather than slides.",
+                  "See 'Rotates when it shouldn't'.", {"type": "troubleshoot", "symptom": "rotates_on_its_own"},
+                  tier=3, short="Holds its heading let go"),
+        ],
+    },
+    {
         "id": "goes_backwards",
         "title": "Goes backwards when pushed forward",
         "looks_like": "Forward on the stick drives the robot toward the driver station.",
@@ -1781,6 +1871,8 @@ GROUPS = {
     "wont_enable": (["connect"], ["controller", "power"]),
     "nothing_moves": (["weak"], ["power", "can", "drive", "joysticks"]),
     "rotates_on_its_own": (["direction"], ["joysticks", "gyro", "steer"]),
+    "always_robot_centric": (["direction"], ["gyro", "joysticks", "settings"]),
+    "creeps_when_idle": (["accuracy"], ["joysticks", "drive", "settings"]),
     "goes_backwards": (["direction"], ["joysticks", "drive", "settings"]),
     "directions_flipped": (["direction"], ["joysticks", "gyro", "settings"]),
     "cuts_out": (["power", "connect"], ["power", "network", "can"]),
@@ -1805,11 +1897,12 @@ ENTRY = [            # (key, label, what it looks like, problems)
     ("one", "One thing doesn't work, or is weak", "One motor, module or mechanism does nothing, runs weak "
      "or rough, or gets hot; or the LEDs stay dark.", ["motor_dead", "pod_not_moving", "mechanism_off", "motor_hot",
                                                       "leds_dark"]),
-    ("drive", "Drives the wrong way", "Rotates by itself, goes backwards, left and right flipped, crabs "
-     "sideways, a wheel points or rolls wrong, or it doesn't drive at all.",
-     ["rotates_on_its_own", "goes_backwards", "directions_flipped", "nothing_moves", "drives_sideways",
-      "wheel_backwards", "pod_wrong_direction", "field_relative_wrong", "robot_wrong_direction",
-      "wrong_after_restart", "sim_ok_robot_wrong"]),
+    ("drive", "Doesn't drive right", "It rotates by itself, drifts, won't go straight, goes the opposite "
+     "way, or stays robot-centric instead of field-centric.",
+     ["rotates_on_its_own", "creeps_when_idle", "wont_drive_straight", "always_robot_centric", "goes_backwards",
+      "directions_flipped", "field_relative_wrong", "skew_when_rotating", "drives_sideways",
+      "robot_wrong_direction", "wheel_backwards", "pod_wrong_direction", "wrong_after_restart",
+      "sim_ok_robot_wrong", "nothing_moves"]),
     ("badly", "Drives badly, or ends off", "Shakes, twitches, steers slowly, is slow, slips, drifts, or "
      "autos end in the wrong place.",
      ["pod_oscillates", "pod_jitter", "twitchy", "pod_slow", "robot_slow", "wheel_slip",

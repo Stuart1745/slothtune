@@ -2,7 +2,6 @@
 # once by a person. A new one fails slothtune/tests/test_names_265.py and CI. A student's name: take it
 # out. Anything else (a product, a place, a term, a piece of a camelCase name): add it here.
 # One word per line; # starts a note. List what is new: py -3.12 -m slothtune.names
-
 # People, public on purpose:
 Michael     # Michael Jansen, PathPlanner's author (its license)
 Jansen
@@ -11,7 +10,6 @@ Veness
 Rampy       # Stuart Rampy, this repo's owner
 Kishore     # a student's first name in the team's own public Peashooter auto, kept (Stuart 12-07)
 Kishores
-
 # Not people:
 Andy        # AndyMark
 Pascal      # PascalCase
@@ -399,3 +397,4 @@ Xmx
 Yields
 Zgk
 Zscaler
+Oriented
