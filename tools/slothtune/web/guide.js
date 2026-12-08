@@ -161,9 +161,9 @@ const Guide = (() => {
 
     { id: "directions", env: "BLOCKS", learn: ["inversion", "environment"], title: "On blocks: every wheel drives the right way", where: "On blocks",
       why: "With the robot in the air you can watch each tire. A wheel that rolls backwards fights the other three and drags the robot sideways.",
-      need: ["Blocks under the frame, all four wheels clear", "The tool set to On blocks", "The robot enabled in the Driver Station (Teleop or Test): the first step that turns a motor",
+      need: ["Blocks under the frame, all four wheels clear", "The tool set to On blocks", "The robot enabled in the Driver Station (Teleop or Test; Utility on a 2027 SystemCore): the first step that turns a motor",
              "Someone holding the deadman for the whole run: the tester's joystick right bumper (port 1), or Hold to run on screen"],
-      todo: ["Enable the robot in the Driver Station (Teleop or Test mode). The wheels stay still until you press Run.",
+      todo: ["Enable the robot in the Driver Station (Teleop or Test; Utility on a 2027 SystemCore mode). The wheels stay still until you press Run.",
              "Press Run directions, then hold the deadman. The wheels give a short kick first: the tool checking they spin free, off the floor. Then watch the TOP of each tire while the speed is positive: it must roll toward the front of the robot.", "Tick each wheel that did, then Confirm."],
       run: { label: "Run directions: spins every wheel", test: "drive_step", args: { s0: 0.4, s1: 0, s2: -0.4, s3: 0, hold_s: 1.5 } },
       status: () => progress.directions === "pass" ? "done" : progress.directions === "fail" ? "attention" : "todo",

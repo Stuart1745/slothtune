@@ -2,9 +2,10 @@
 
 Two sources:
 
-* **The robot's console** (a real roboRIO only): the same stream VS Code's RioLog reads, TCP port
-  1741. Each frame is a 2-byte big-endian length (counting the tag byte), a 1-byte tag, then the
-  message. Tag 11 is an error or warning (``DriverStation.reportError`` and ``reportWarning``,
+* **The robot's console** (a real robot only, not the simulator: a roboRIO, or a 2027 SystemCore,
+  which keeps the same port): the same stream VS Code's RioLog reads, TCP port 1741. Each frame
+  is a 2-byte big-endian length (counting the tag byte), a 1-byte tag, then the message.
+  Tag 11 is an error or warning (``DriverStation.reportError`` and ``reportWarning``,
   vendor libraries, the HAL): timestamp (float), sequence (uint16), occurrence count (uint16),
   error code (int32), flags (bit 0 set for an error), then details, location and call stack, each
   a 2-byte length and UTF-8. Tag 12 is a printed line: timestamp, sequence, then the text. Printed

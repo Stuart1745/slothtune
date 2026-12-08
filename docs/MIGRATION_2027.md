@@ -71,8 +71,9 @@ Three more, outside that table:
 6. **The AprilTag library is now a vendordep**, and `AprilTagFields` became part of `Fields`
    (`PhotonVisionSetup`, which picks the welded or AndyMark layout; `FieldLayouts` and
    `PhotonVisionSource` take a layout object and don't name the enum).
-7. **SmartDashboard is gone** (it used NetworkTables 3). Peashooter's `Drive.java` puts two numbers
-   there; move them to the Telemetry API or to AdvantageKit's `Logger.recordOutput`. The tools
+7. **SmartDashboard is gone** (it used NetworkTables 3). The robots call it 10 times (December 2026
+   count, not just Peashooter's two numbers); move each to the Telemetry API or to AdvantageKit's
+   `Logger.recordOutput`. The tools
    already use NetworkTables 4 only. The dashboard's **Battery** drop-down (`BatteryPicker`) is
    published as raw NT4 topics in the "String Chooser" shape under `/SmartDashboard/Battery`,
    without the SmartDashboard class, so it keeps working. Elastic's 2027 alphas read a chooser
@@ -131,6 +132,73 @@ before trusting either.
   2027 package.
 - The CI "tools" job pins `robotpy-wpiutil<2027`; move the pin when the 2027 packages are
   released.
+
+#### Laptop tool: done (December 2026)
+
+Each of these keeps 2026 exactly as it was and adds 2027 beside it, chosen by what is there: the
+robot project's year (`tools/slothtune/wpiyear.py` reads `projectYear` "2027_alpha7", `wpilibYear`
+or `frcYear`, and either GradleRIO id), what is installed, or which logs exist.
+
+- **No crash on a 2027 year.** The network check (`station.py`), the installers zip
+  (`installers.py`) and the version check (`versions.py`) read "2027_alpha7"; vendordeps'
+  `wpilibYear`; `org.wpilib.GradleRIO` and its Gradle cache folder; WPILib's
+  `C:\Users\Public\wpilib\2027_alpha7` folder; SystemCore's `linuxsystemcore` library parts.
+- **The FIRST Driver Station.** The network script finds its settings file
+  (`Public\Documents\FIRSTDriverStation\DriverStationSettings.json`, documented) and looks for its
+  program in the usual folders (not documented: unverified); for 2027 code the checks want it,
+  read its team number, skip the firewall rule it doesn't need, and note SystemCore's image tool
+  (Limelight Hardware Manager). `robot_switch.ps1` sets its team number too. The installers zip
+  carries its installer instead of NI's Game Tools, and links SystemCore's image tool.
+- **Its logs.** `dslog.py` reads `*FIRST_DS*.wpilog` (from `Public\Documents\FIRSTDriverStation\Logs`,
+  `Public\Documents\firstds` or `~/.firstds`) into the same summary as a `.dslog`: drops, battery,
+  brownouts, trip time, CPU, console errors and crashes. It has no packet-loss share and no ping
+  results, and the check says so. Written from its published key names, not yet tried on a real log.
+- **Robot mode.** `standardnt.py` reads `/DriverStation/ControlWord` beside `/FMSInfo/FMSControlData`;
+  robot mode 3 is `UTILITY` (2026's `TEST`).
+- **Words.** Troubleshoot, the deadman check, the console watch, the e-stop banner and the Guide
+  name both Driver Stations (USB tab or Gamepad tab, Setup or Settings tab, Diagnostics or
+  Reporting tab, Test or Utility) and say only the project's year when the page knows it
+  (`/api/state` gives `year`). Troubleshoot shows the new status pane (`img/ts/ds-status-2027.svg`)
+  for a 2027 project, and a 2026/2027 switch when the year isn't known.
+- **Not done here:** `web/blinks.js`'s TEST/UTILITY light rows (another change), and
+  `tools/space_guard.ps1`, which needs a test on a real FIRST Driver Station (it reads keys a
+  different way).
+
+## Robot code: still to do when we port (after WPILib 2027 Beta 1)
+
+Nothing here is started: the robots stay on 2026 for this season. Wait for Beta 1, which will
+change the vendordeps again. The renames, from WPILib 2027 alpha 7 and 8:
+
+- **`DriverStation` is split**: the robot's state moves to `RobotState`, controllers to
+  `getGenericHID(port)`, and `reportWarning` / `reportError` to `DriverStationErrors`.
+- **`Alert`** moves to `org.wpilib.util.Alert`, with `Level.HIGH`, `MEDIUM` and `LOW` and a new id
+  argument.
+- **Hardware**: `ModuleType.REV`; `PowerDistribution(CANPort, ...)`; `new CAN(CANPort, ...)`;
+  `RuntimeType.SYSTEMCORE`.
+- **Time and the simulator**: `Timer.getMonotonicTimestamp`; `DriverStationSim.setRobotMode`.
+- **Motors**: `PWMMotorController` moves to `org.wpilib.hardware.motor`, `Spark` to
+  `org.wpilib.drivers.motor`.
+- **Kinematics**: `SwerveModuleVelocity` and `ChassisVelocities`.
+- **The robot class**: `robotInit` is removed; `MatchState.getAlliance()`, with `RED` (ALL_CAPS).
+- **SmartDashboard is removed**: 10 calls in the robots (item 7 above).
+- **The build**: GradleRIO `org.wpilib.GradleRIO` `2027.0.0-alpha-7`, Java 25, Gradle 9.4.1,
+  `wpilibYear` in `settings.gradle`; CI's `ci.yml` still sets up Java 17.
+
+### Vendor libraries for 2027 (December 2026)
+
+Every 2027 build below is for `2027_alpha7`.
+
+| Library | 2026 (now) | 2027 | Where | What changes |
+|---|---|---|---|---|
+| REVLib | 2026.0.5 | 2027.0.0-alpha-9 | software-metadata.revrobotics.com/REVLib-2027.json | Conversion factors removed (alpha-7); `SparkMax(CANPort, ...)`; `getCanPort`; `Signal.get` / `isValid`; `getPeriodicStatus0` and `hasReset` still exist |
+| YAGSL | 2026.4.1 | 2026.12.03 prerelease | cdn.yassrobotics.com/yagsl_commands2.json (and yams_commands2.json) | The new JSON schema (YAGSL above) |
+| PathPlannerLib | 2026.1.2 | branch only, plus PathplannerLibSystemCoreAlpha.json 2027.0.0-alpha-4.1 | 3015rangerrobotics.github.io/pathplannerlib/PathplannerLibSystemCoreAlpha.json | Commands v2 only; `settings.json` keys unchanged |
+| ReduxLib | 2026.1.2 | 2027.0.0-alpha-7p1 | frcsdk.reduxrobotics.com/ReduxLib_2027.json | `Canandgyro` takes a `CANPort` |
+| Studica | 2026.0.0 | StudicaLib 2027.0.0-alpha-1 | dev.studica.com/maven/release/2027/json/StudicaLib.json | No `AHRS` class (navX3 `Navx` only) |
+| ThriftyLib | 2026 | 2027.0.0-alpha-6 | software.thethriftybot.com/frcvendor/ThriftyLib-2027.json | Unused in the code |
+| WPILibNewCommands | 2026 | CommandsV2.json or CommandsV3.json (not both) | built in | |
+
+`revspecs.py` still lists only the 2026 versions.
 
 ## Before calling it done
 

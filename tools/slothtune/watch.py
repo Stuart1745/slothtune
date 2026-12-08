@@ -32,7 +32,8 @@ MESSAGES = [
     (r"joystick.*(not available|unplugged|port \d)|controller is plugged",
      "A joystick isn't where the code expects it",
      "It's unplugged, or the Driver Station put it on a different port than the code reads.",
-     "Plug it in, then in the Driver Station's USB tab drag it to the port the code reads (usually 0).",
+     "Plug it in, then in the Driver Station's USB tab (the Gamepad tab on the 2027 FIRST Driver Station) drag "
+     "it to the port the code reads (usually 0).",
      ["nothing_moves"]),
     (r"output not updated often enough|motor ?safety",
      "A motor's output wasn't updated in time",

@@ -1,4 +1,4 @@
-// The season's offline installers in one zip (installers.py): NI's Game Tools, WPILib, the REV
+// The season's offline installers in one zip (installers.py): NI's Game Tools (2027: the FIRST Driver Station), WPILib, the REV
 // Hardware Client, Phoenix, PathPlanner and every vendor library the robots use, for a laptop with
 // no internet. The header's Installers button opens it; making the zip runs on the laptop's server,
 // and this asks how it goes once a second while the dialog is open.

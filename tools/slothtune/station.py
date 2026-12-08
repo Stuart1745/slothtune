@@ -20,6 +20,13 @@ What the checks rely on, from WPILib's networking pages and Vivid-Hosting's VH-1
   have required 1.3.0 or newer since 2025.
 * The Driver Station's year matches the robot code's (2026 Game Tools, Driver Station 26.x), and its
   team number is the robot's.
+* 2027 (SystemCore) has its own Driver Station, the FIRST Driver Station: settings in
+  ``C:\\Users\\Public\\Documents\\FIRSTDriverStation\\DriverStationSettings.json`` (``TeamNumber``,
+  a string; its GitHub docs), no firewall rule needed, Team Number on its Settings tab. Where its
+  program is installed isn't documented: the network script looks in the usual places, so a
+  "not found" there is a guess (unverified until one is installed here). NI's Driver Station still
+  drives a SystemCore, without op modes or alerts (WPILib's SystemcoreTesting notes).
+  Which checks run follows the robot code's year (:mod:`wpiyear`); with no year, 2026's.
 """
 
 from __future__ import annotations
@@ -27,6 +34,8 @@ from __future__ import annotations
 import glob
 import os
 import re
+
+from . import wpiyear
 
 DS = "Driver Station"
 ADDRESS = "This laptop on the robot's network"
@@ -61,7 +70,20 @@ def team_of(ip):
 
 
 # ---------------------------------------------------------------------------- the Driver Station
-def driver_station(ds, team, year):
+def driver_station(ds, team, year, first_ds=None):
+    """2026's NI Driver Station, or for 2027 (SystemCore) code the FIRST Driver Station
+    (:func:`first_driver_station`): which, by the robot code's year."""
+    if wpiyear.systemcore(year):
+        return first_driver_station(first_ds, team, year, ds)
+    out = _ni_driver_station(ds, team, year)
+    if year is None and (first_ds or {}).get("installed"):
+        out.append(_check("first-ds", DS, "info", "The FIRST Driver Station (2027) is on this laptop too",
+                          "It drives 2027 robots (SystemCore). This robot's year isn't known, so the checks above are "
+                          "for NI's Driver Station."))
+    return out
+
+
+def _ni_driver_station(ds, team, year):
     ds = ds or {}
     out = []
     if not ds.get("installed"):
@@ -70,7 +92,7 @@ def driver_station(ds, team, year):
                        "the robot. Skip this if another laptop is the Driver Station.".replace("  ", " "))]
     ver = str(ds.get("version") or "")
     major = int(ver.split(".")[0]) if ver.split(".")[0].isdigit() else None
-    want = int(year) % 100 if year else None
+    want = wpiyear.number(year) % 100 if wpiyear.number(year) else None
     if major is None or want is None:
         out.append(_check("ds-version", DS, "info", f"Driver Station {ver or '(version unknown)'}",
                           "Its year must match the robot code's."))
@@ -93,6 +115,55 @@ def driver_station(ds, team, year):
                           "tab, the gear)."))
     else:
         out.append(_check("ds-team", DS, "ok", f"The Driver Station is set to team {team}", "It looks for this robot."))
+    return out
+
+
+FIRST_DS_GET = "https://github.com/wpilibsuite/FirstDriverStation-Public/releases"
+
+
+def first_driver_station(fds, team, year, ni=None):
+    """The FIRST Driver Station, for 2027 (SystemCore) robot code. ``fds`` is the network script's
+    ``first_ds`` facts: ``installed``, ``version``, ``settings`` (its settings file is there),
+    ``team`` (its TeamNumber). Its program's folder isn't documented, so not finding it is said
+    as a maybe."""
+    fds, ni = fds or {}, ni or {}
+    out = []
+    if not fds.get("installed") and not fds.get("settings"):
+        if ni.get("installed"):
+            out.append(_check("ds-installed", DS, "warn", "Only NI's Driver Station found; this robot code is for 2027",
+                              "NI's Driver Station still drives a SystemCore, but op modes and alerts need the FIRST "
+                              f"Driver Station. Install it from {FIRST_DS_GET}. (If it is installed somewhere unusual, "
+                              "Sloth Tune didn't find it: open it once so its settings file is made.)"))
+        else:
+            out.append(_check("ds-installed", DS, "warn", "No FIRST Driver Station found on this laptop",
+                              f"2027 robots (SystemCore) use the FIRST Driver Station: install it from {FIRST_DS_GET} "
+                              "on the laptop that drives the robot. Skip this if another laptop is the Driver Station."))
+        return out
+    ver = str(fds.get("version") or "")
+    have, want = wpiyear.number(ver), wpiyear.number(year)
+    if have and want and have != want:
+        out.append(_check("ds-version", DS, "fail", f"FIRST Driver Station {ver}, but the robot code is {wpiyear.pretty(year)}",
+                          f"Install the FIRST Driver Station for {want} ({FIRST_DS_GET})."))
+    else:
+        out.append(_check("ds-version", DS, "ok" if have else "info",
+                          f"FIRST Driver Station {ver or '(version unknown)'}",
+                          f"The Driver Station for 2027 robots. Its newest release: {FIRST_DS_GET}."))
+    t = fds.get("team")
+    if not fds.get("settings"):
+        out.append(_check("ds-team", DS, "warn", "The FIRST Driver Station hasn't been set up on this laptop",
+                          f"Open it once and set Team Number to {team} (the Settings tab, the gear)."))
+    elif t in (None, "") or not str(t).strip().isdigit():
+        out.append(_check("ds-team", DS, "warn", "The FIRST Driver Station's team number couldn't be read",
+                          f"Check it says {team} (the Settings tab, the gear)."))
+    elif int(t) != int(team):
+        out.append(_check("ds-team", DS, "fail", f"The FIRST Driver Station is set to team {t}; this robot is {team}",
+                          f"It looks for the robot at {subnet(int(t))}.2. Set Team Number to {team} (the Settings tab, "
+                          "the gear)."))
+    else:
+        out.append(_check("ds-team", DS, "ok", f"The FIRST Driver Station is set to team {team}", "It looks for this robot."))
+    if fds.get("image_tool"):
+        out.append(_check("systemcore-tool", DS, "info", "SystemCore's image tool (Limelight Hardware Manager) is on this laptop",
+                          "For flash mode. A SystemCore on image 12 or newer updates from its own web page instead."))
     return out
 
 
@@ -173,7 +244,9 @@ def _profile(category):
     return "Domain" if c.startswith("Domain") else c if c in ("Public", "Private") else ""
 
 
-def firewall(fw, ds_installed):
+def firewall(fw, ds_installed, year=None):
+    """Windows Firewall and NI's Driver Station. The FIRST Driver Station (2027) needs no rule
+    (WPILib's 2027 docs), so for 2027 code only another firewall is said."""
     fw = fw or {}
     out = []
     others = [o for o in fw.get("others") or [] if o and not re.search(r"(Windows|Microsoft) Defender", o)]
@@ -181,6 +254,8 @@ def firewall(fw, ds_installed):
         out.append(_check("fw-other", FIREWALL, "warn", "Another firewall is running: " + ", ".join(others),
                           "It can block the Driver Station even when Windows Firewall allows it. Allow the Driver "
                           "Station in it too, or turn it off while on the robot's network."))
+    if wpiyear.systemcore(year):
+        return out
     if not ds_installed:
         return out
     profiles = fw.get("profiles") or {}
@@ -259,18 +334,21 @@ def radio(reach, page, team):
 
 # ---------------------------------------------------------------------------- the robot's own software
 def accepted_images(project):
-    """The roboRIO images the project's GradleRIO accepts at deploy, from its jar in Gradle's cache."""
+    """The roboRIO images the project's GradleRIO accepts at deploy, from its jar in Gradle's cache.
+    2026's plugin is ``edu.wpi.first.GradleRIO``, 2027's ``org.wpilib.GradleRIO`` (cached under that
+    group). A 2027 jar lists no roboRIO images, so it gives none: SystemCore's are not checked here."""
     import zipfile
     try:
         with open(os.path.join(project.path, "build.gradle"), encoding="utf-8") as fh:
             src = fh.read()
     except (OSError, AttributeError):
         return []
-    m = re.search(r'id\s+"edu\.wpi\.first\.GradleRIO"\s+version\s+"([^"]+)"', src)
-    if not m:
+    g = wpiyear.gradlerio(src)
+    if not g:
         return []
+    group, version = g
     jars = glob.glob(os.path.join(os.path.expanduser("~"), ".gradle", "caches", "modules-2", "files-2.1",
-                                  "edu.wpi.first", "GradleRIO", m.group(1), "*", f"GradleRIO-{m.group(1)}.jar"))
+                                  group, "GradleRIO", version, "*", f"GradleRIO-{version}.jar"))
     for j in jars:
         try:
             with zipfile.ZipFile(j) as z:
@@ -284,12 +362,26 @@ def accepted_images(project):
 
 
 def robot_software(image, wpilib, year, accepted=()):
-    """The roboRIO's image and the WPILib the running code was built with, from the robot itself."""
+    """The roboRIO's image and the WPILib the running code was built with, from the robot itself.
+    A SystemCore's image (2027, "limelightosr-2027.0.0-beta18") is only compared by year: which
+    image goes with which WPILib alpha is in WPILib's SystemcoreTesting notes, not checked here."""
     out = []
+    sc = re.search(r"(20\d\d)\.\d+\.\d+-(?:alpha|beta)[-_]?\d+", str(image or ""))
+    if sc and "_v" not in str(image):
+        img = sc.group(0)
+        if year and wpiyear.number(sc.group(1)) != wpiyear.number(year):
+            out.append(_check("robot-image", ROBOT, "fail", f"SystemCore image {img}, but the robot code is {wpiyear.pretty(year)}",
+                              "Update SystemCore's image for the code's year: its web page takes an .llupdate file, or "
+                              "Limelight Hardware Manager flashes it (WPILib's Imaging your SystemCore)."))
+        else:
+            out.append(_check("robot-image", ROBOT, "ok", f"SystemCore image {img}", "The year the robot code is for."))
+        if wpilib:
+            out.append(_check("robot-wpilib", ROBOT, "info", f"The robot runs code built with WPILib {wpilib}", "From the code itself."))
+        return out
     m = re.search(r"(20\d\d)_v\d+(?:\.\d+)?", str(image or ""))
     if m:
         img = m.group(0)
-        if year and int(m.group(1)) != int(year):
+        if year and int(m.group(1)) != wpiyear.number(year):
             out.append(_check("robot-image", ROBOT, "fail", f"roboRIO image {img}, but the robot code is {year}",
                               f"Image the roboRIO for {year} with the roboRIO Imaging Tool (FRC Game Tools {year})."))
         elif accepted and not any(img == a or img.startswith(a + ".") or img.startswith(a) for a in accepted):
@@ -311,9 +403,9 @@ def checks(out, team, year=None, robot=None, accepted=(), ds_log=None, versions=
     mine = []
     if facts:
         ds = facts.get("ds") or {}
-        mine += driver_station(ds, team, year)
+        mine += driver_station(ds, team, year, facts.get("first_ds"))
         mine += addresses(facts.get("adapters"), team, out.get("internet_adapter") or "")
-        mine += firewall(facts.get("firewall"), ds.get("installed"))
+        mine += firewall(facts.get("firewall"), ds.get("installed"), year)
         mine += radio(facts.get("reach"), facts.get("radio_page"), team)
     if robot:
         mine += robot_software(robot.get("image"), robot.get("wpilib"), year, accepted)

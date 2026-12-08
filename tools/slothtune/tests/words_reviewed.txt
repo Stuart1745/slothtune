@@ -127,6 +127,7 @@ Dns
 Dorg
 Drawbridge
 Driverstation
+Dscomm
 Dstring
 Eclipse
 Edg
@@ -290,6 +291,7 @@ Rapid
 Raspberry
 Rcrimpmanual
 Rectangles
+Recurse
 Rects
 Redistribution
 Redistributions

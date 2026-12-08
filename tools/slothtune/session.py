@@ -288,7 +288,8 @@ def c_deadman(ctx):
     with ctx.link() as lk:
         if not lk.get("bool", C.STATUS_DEADMAN_CONTROLLER, True):
             return _r("fail", "No controller on Driver Station port 1: the deadman is on that controller. "
-                              "Plug it in and check the Driver Station's USB tab puts it at 1.")
+                              "Plug it in and check the Driver Station's USB tab (the Gamepad tab on the 2027 FIRST "
+                              "Driver Station) puts it at 1.")
         ctx.countdown(3, "press and HOLD the deadman button for about two seconds, then let go")
         seen, t0 = [], time.monotonic()
         while time.monotonic() - t0 < 8:

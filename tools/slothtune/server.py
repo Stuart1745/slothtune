@@ -531,7 +531,10 @@ def api_state(_):
           "last_run": S.last_run, "connect_error": S.connect_error, "where_asked": S.where_asked,
           "where_kept": S.where_kept,
           # Decision 160: Tune's "Run on" names the robot it runs on ("Robot 1745"), from the project.
-          "team": L.team_from_project(S.project.path) if S.project else None}
+          "team": L.team_from_project(S.project.path) if S.project else None,
+          # The robot code's WPILib year ("2026", "2027_alpha7"): 2027 is SystemCore and the FIRST Driver
+          # Station, so the page words the Driver Station and test (Utility) mode for that year.
+          "year": getattr(S.project, "year", None)}
     st.update(motor_kinds=C.MOTOR_KINDS, max_override_s=C.MAX_OVERRIDE_S,
               readonly=standardnt.is_readonly(S.link), readonly_why=standardnt.READ_ONLY if standardnt.is_readonly(S.link) else "")
     # Decision 187 (Stuart 12-04): the current limits the robot's files set, and the steering goals for

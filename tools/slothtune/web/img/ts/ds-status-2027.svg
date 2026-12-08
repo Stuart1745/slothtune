@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" class="ts-art ts-ds-status-2027" role="img">
+<title>FIRST Driver Station status pane (2027)</title>
+<desc>Still. The 2027 FIRST Driver Station's status pane, ringed as the place to look, drawn from WPILib's description of it rather than its screen: on the left the ping stack, FMS, DS, Radio Ping and Robot Ping, each a small colored bar; in the middle Connection Status in two halves, UDP and TCP, Robot Code in two halves, Started and Running, and Gamepad; on the right the battery voltage, 12.6 V; along the bottom the status line, Teleoperated Disabled. Below, a table of the three common states. Everything green: ready to enable. The pings to the robot, the connection and Robot Code red: the laptop can't reach the robot, shown as No Robot Communication. Pings and connection green, Robot Code red: no code is running. Green bars carry a check and red bars an X, so color is not the only cue. FMS shows green only on a field.</desc>
+<style>
+.ts-ds-status-2027 .paper { fill: var(--paper, #fff); }
+.ts-ds-status-2027 .fillpart { fill: #d9dde1; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-ds-status-2027 .here { fill: none; stroke: var(--paper-here, #0b6e7a); stroke-width: 4; }
+.ts-ds-status-2027 .ok { fill: none; stroke: var(--paper-ok, #2e7d32); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ts-ds-status-2027 .bad-x { fill: none; stroke: var(--paper-bad, #c62828); stroke-width: 3; stroke-linecap: round; }
+.ts-ds-status-2027 .bad-t { fill: var(--paper-bad, #c62828); }
+.ts-ds-status-2027 .ok-t { fill: var(--paper-ok, #2e7d32); }
+.ts-ds-status-2027 .led-g { fill: var(--paper-ok, #2e7d32); stroke: var(--paper-ink, #222); stroke-width: 1.5; }
+.ts-ds-status-2027 .led-r { fill: var(--paper-bad, #c62828); stroke: var(--paper-ink, #222); stroke-width: 1.5; }
+.ts-ds-status-2027 .led-off { fill: #9aa0a6; stroke: var(--paper-ink, #222); stroke-width: 1.5; }
+.ts-ds-status-2027 .pill { fill: var(--paper, #fff); stroke: var(--paper-ink, #222); stroke-width: 1.5; }
+.ts-ds-status-2027 .mk { fill: none; stroke: #fff; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.ts-ds-status-2027 .rule { fill: none; stroke: var(--paper-line, #7a7a7a); stroke-width: 1; }
+.ts-ds-status-2027 text { font: 600 16px system-ui, "Segoe UI", Arial, sans-serif; fill: var(--paper-ink, #222); }
+.ts-ds-status-2027 .title { font-size: 20px; font-weight: 700; }
+.ts-ds-status-2027 .big { font-size: 26px; font-weight: 700; }
+.ts-ds-status-2027 .small { font-size: 13px; font-weight: 500; }
+.ts-ds-status-2027 .mid { text-anchor: middle; }
+</style>
+<rect class="paper" width="640" height="400" rx="8"/>
+<text class="title" x="24" y="34">FIRST Driver Station (2027): read the status pane</text>
+
+<!-- The pane: the ping stack, connection, code, gamepad, battery and status line -->
+<rect class="fillpart" x="40" y="50" width="560" height="120" rx="6"/>
+<rect class="led-off" x="56" y="60" width="30" height="16" rx="3"/>
+<text x="94" y="74">FMS</text>
+<rect class="led-g" x="56" y="84" width="30" height="16" rx="3"/>
+<path class="mk" d="M64 92 L69 97 L78 87"/>
+<text x="94" y="98">DS</text>
+<rect class="led-g" x="56" y="108" width="30" height="16" rx="3"/>
+<path class="mk" d="M64 116 L69 121 L78 111"/>
+<text x="94" y="122">Radio Ping</text>
+<rect class="led-g" x="56" y="132" width="30" height="16" rx="3"/>
+<path class="mk" d="M64 140 L69 145 L78 135"/>
+<text x="94" y="146">Robot Ping</text>
+
+<rect class="led-g" x="216" y="60" width="24" height="16" rx="3"/>
+<path class="mk" d="M222 68 L226 72 L234 63"/>
+<rect class="led-g" x="243" y="60" width="24" height="16" rx="3"/>
+<path class="mk" d="M249 68 L253 72 L261 63"/>
+<text x="275" y="74">Connection</text>
+<text class="small" x="372" y="74">UDP, TCP</text>
+<rect class="led-g" x="216" y="84" width="24" height="16" rx="3"/>
+<path class="mk" d="M222 92 L226 96 L234 87"/>
+<rect class="led-g" x="243" y="84" width="24" height="16" rx="3"/>
+<path class="mk" d="M249 92 L253 96 L261 87"/>
+<text x="275" y="98">Robot Code</text>
+<text class="small" x="372" y="98">Started, Running</text>
+<rect class="led-g" x="216" y="108" width="30" height="16" rx="3"/>
+<path class="mk" d="M224 116 L229 121 L238 111"/>
+<text x="254" y="122">Gamepad</text>
+<rect class="pill" x="212" y="134" width="210" height="26" rx="13"/>
+<text class="small mid" x="317" y="152">Teleoperated Disabled</text>
+
+<rect class="pill" x="532" y="58" width="12" height="7" rx="1"/>
+<rect class="pill" x="524" y="64" width="28" height="44" rx="4"/>
+<rect class="led-g" x="528" y="78" width="20" height="26" rx="2"/>
+<text class="big mid" x="538" y="140">12.6 V</text>
+<text class="small mid" x="538" y="160">battery</text>
+<rect class="here" x="32" y="42" width="576" height="136" rx="12"/>
+
+<!-- Table of the three common states -->
+<text class="mid" x="80" y="194">Pings</text>
+<text class="mid" x="176" y="194">Connection</text>
+<text class="mid" x="276" y="194">Robot Code</text>
+<text x="334" y="194">What it means</text>
+<path class="rule" d="M40 204 H600 M40 252 H600 M40 300 H600 M40 348 H600"/>
+
+<!-- Row 1: all green -->
+<rect class="led-g" x="65" y="219" width="30" height="18" rx="3"/>
+<path class="mk" d="M73 228 L78 233 L87 223"/>
+<rect class="led-g" x="148" y="219" width="26" height="18" rx="3"/>
+<path class="mk" d="M154 228 L158 232 L167 223"/>
+<rect class="led-g" x="178" y="219" width="26" height="18" rx="3"/>
+<path class="mk" d="M184 228 L188 232 L197 223"/>
+<rect class="led-g" x="248" y="219" width="26" height="18" rx="3"/>
+<path class="mk" d="M254 228 L258 232 L267 223"/>
+<rect class="led-g" x="278" y="219" width="26" height="18" rx="3"/>
+<path class="mk" d="M284 228 L288 232 L297 223"/>
+<path class="ok" d="M314 229 L320 235 L330 223" transform="translate(4 0)"/>
+<text class="ok-t" x="348" y="234">Ready to enable</text>
+
+<!-- Row 2: no robot -->
+<rect class="led-r" x="65" y="267" width="30" height="18" rx="3"/>
+<path class="mk" d="M75 271 L85 281 M85 271 L75 281"/>
+<rect class="led-r" x="148" y="267" width="26" height="18" rx="3"/>
+<path class="mk" d="M156 271 L166 281 M166 271 L156 281"/>
+<rect class="led-r" x="178" y="267" width="26" height="18" rx="3"/>
+<path class="mk" d="M186 271 L196 281 M196 271 L186 281"/>
+<rect class="led-r" x="248" y="267" width="26" height="18" rx="3"/>
+<path class="mk" d="M256 271 L266 281 M266 271 L256 281"/>
+<rect class="led-r" x="278" y="267" width="26" height="18" rx="3"/>
+<path class="mk" d="M286 271 L296 281 M296 271 L286 281"/>
+<path class="bad-x" d="M318 269 L330 281 M330 269 L318 281"/>
+<text class="bad-t" x="348" y="272">Can't reach the robot</text>
+<text class="small" x="348" y="291">"No Robot Communication"</text>
+
+<!-- Row 3: connected, no code -->
+<rect class="led-g" x="65" y="315" width="30" height="18" rx="3"/>
+<path class="mk" d="M73 324 L78 329 L87 319"/>
+<rect class="led-g" x="148" y="315" width="26" height="18" rx="3"/>
+<path class="mk" d="M154 324 L158 328 L167 319"/>
+<rect class="led-g" x="178" y="315" width="26" height="18" rx="3"/>
+<path class="mk" d="M184 324 L188 328 L197 319"/>
+<rect class="led-r" x="248" y="315" width="26" height="18" rx="3"/>
+<path class="mk" d="M256 319 L266 329 M266 319 L256 329"/>
+<rect class="led-r" x="278" y="315" width="26" height="18" rx="3"/>
+<path class="mk" d="M286 319 L296 329 M296 319 L286 329"/>
+<path class="bad-x" d="M318 317 L330 329 M330 317 L318 329"/>
+<text class="bad-t" x="348" y="320">No code running</text>
+<text class="small" x="348" y="339">"No Robot Code"</text>
+
+<text x="40" y="374">Green = good, red = bad. Read the pings first; FMS is green only on a field.</text>
+<text class="small" x="40" y="392">Drawn from WPILib's description of the 2027 Driver Station, not its screen: yours may differ.</text>
+</svg>

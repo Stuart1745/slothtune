@@ -435,6 +435,17 @@ function endStart(go) {
   paintHeader();
   s.resolve(go);
 }
+/** The robot code's WPILib year as a number (2026; 2027 is a SystemCore with the FIRST Driver
+ * Station), or null when no project says (server.py api_state "year": "2026", "2027_alpha7"). */
+App.wpiYear = () => { const m = /^\s*(20\d\d)/.exec(String((App.state || {}).year || "")); return m ? +m[1] : null; };
+/** Words for the robot code's year: ``old`` for 2026, ``neu`` for 2027 (SystemCore), and when the
+ * year isn't known ``both`` (default: the 2026 words, then the 2027 ones in brackets). */
+App.byYear = (old, neu, both) => {
+  const y = App.wpiYear();
+  return y === null ? (both || `${old} (${neu} on a 2027 SystemCore)`) : y >= 2027 ? neu : old;
+};
+/** The Driver Station's mode for a test by hand: Test in 2026, Utility in 2027. */
+App.testMode = () => App.byYear("Test", "Utility", "Test (Utility on a 2027 SystemCore)");
 /** The robot by its own name: "Robot 1745" (the project's team number), else the robot code's name. */
 function robotName() {
   const st = App.state || {};
@@ -770,12 +781,16 @@ function paintEstop(mode) {
   if (estopSaid === null) estopSaid = performance.now() - spaceAt < 1500;
   const text = "E-STOPPED. The Driver Station e-stops the robot on the space bar, from any keyboard and any window: "
     + "a space typed into a chat or a prompt on this laptop does it" + (estopSaid ? " (one was typed on this page just now)" : "")
-    + ". To get it back: Restart Robot Code (Driver Station, Diagnostics tab), about 20 s, then enable. "
+    + ". To get it back: " + App.byYear("Restart Robot Code (Driver Station, Diagnostics tab), about 20 s, then enable. ",
+      "hold Esc and I together for a second on the Driver Station laptop (or Restart Robot Code, FIRST Driver Station, Settings tab), then enable. ",
+      "Restart Robot Code (Driver Station, Diagnostics tab; the 2027 FIRST Driver Station: hold Esc and I for a second, or its Settings tab), then enable. ")
     + "While the robot is connected, type messages on another device (Enter on this laptop disables it the same way).";
   if (el.textContent !== text) el.textContent = text;
   if (el.hidden) el.hidden = false;
 }
-const MODE_WORD = { DISABLED: "Disabled", ESTOP: "E-STOPPED", TELEOP: "Enabled (teleop)", AUTO: "Enabled (auto)", TEST: "Enabled (test)" };
+// UTILITY: a 2027 SystemCore's name for test mode (standardnt.py).
+const MODE_WORD = { DISABLED: "Disabled", ESTOP: "E-STOPPED", TELEOP: "Enabled (teleop)", AUTO: "Enabled (auto)", TEST: "Enabled (test)",
+  UTILITY: "Enabled (utility)" };
 // Read-only links (standardnt.py): the page's actions that write to the robot, as the server lists them.
 const ROBOT_WRITES = ["/api/test", "/api/env", "/api/gyro/command", "/api/gains", "/api/motors/clear-sticky",
   "/api/motors/override", "/api/systems/gains", "/api/battery/pick", "/api/controllers/robot", "/api/newfield/sweep",

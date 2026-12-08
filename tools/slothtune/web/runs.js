@@ -14,6 +14,9 @@
     return `${+m[2]}/${+m[3]} ${h % 12 || 12}:${m[5]} ${h < 12 ? "AM" : "PM"}`;
   };
 
+  // Where AdvantageKit and REVLib write their logs: a roboRIO (2026), a SystemCore (2027).
+  const LOGS_2026 = "AdvantageKit writes one log per power-up: to the USB stick in the roboRIO (/U/logs) or, on a roboRIO 2 with no stick, to its SD card (/home/lvuser/logs; to download those, set AdvantageScope's roboRIO log folder to that path). A roboRIO 1 without a stick keeps no logs.";
+  const LOGS_2027 = "On a 2027 SystemCore, AdvantageKit writes one log per power-up to /home/systemcore/logs, or to a USB stick at /u/logs (its 2027 alpha still names it /U/logs: the same stick).";
   async function paint() {
     const r = await App.api("/api/runs");
     const robot = App.state.project;
@@ -25,7 +28,7 @@
       <h2 data-tip="runs.logs">Match logs</h2>
       <div class="row lg-pick"><label class="row small" data-tip="runs.folder">Log folder <input id="lg-folder" placeholder="USB stick or AdvantageScope downloads"></label>
         <button class="btn" id="lg-go" data-tip="runs.list">List logs</button></div>
-      ${HowTo.block(`<p class="small">AdvantageKit writes one log per power-up: to the USB stick in the roboRIO (/U/logs) or, on a roboRIO 2 with no stick, to its SD card (/home/lvuser/logs; to download those, set AdvantageScope's roboRIO log folder to that path). A roboRIO 1 without a stick keeps no logs. Copy them here, or point at the folder AdvantageScope downloads to.</p><p class="small">REVLib also writes its own log of every SPARK, REV_&lt;date&gt;_&lt;time&gt;.revlog, in the same folders, even when the robot code logs nothing. It has each drive motor's volts and speed, so <b>Tune from this log</b> works on it too.</p>`, "Where the logs are")}
+      ${HowTo.block(`<p class="small">${App.byYear(LOGS_2026, LOGS_2027, LOGS_2026 + " " + LOGS_2027)} Copy them here, or point at the folder AdvantageScope downloads to.</p><p class="small">REVLib also writes its own log of every SPARK, REV_&lt;date&gt;_&lt;time&gt;.revlog, in the same folders, even when the robot code logs nothing. It has each drive motor's volts and speed, so <b>Tune from this log</b> works on it too.</p>`, "Where the logs are")}
       <div id="lg-list"></div><div id="lg-report"></div></div>`;
     root.innerHTML = `<div class="runs2"><div class="panel runs-saved">
       <div class="row spread"><h2 data-tip="runs.saved">Saved runs</h2>
