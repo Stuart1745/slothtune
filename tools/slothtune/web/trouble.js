@@ -8,7 +8,7 @@ const Trouble = (() => {
   // The four causes (diagnose.CAUSES): Group by cause's headers, for mentors (decision 119).
   let causes = [];
   // The flow chart's start (decision 118): "What is the robot doing?", its branches, the tiers' names.
-  let entry = [], tierNames = {}, openBranch = null;
+  let entry = [], tierNames = {};
   // The Status lights view: which device, and the symptom it was opened from (to go back to).
   let lightsDevice = "SPARK MAX", lightsFrom = null, lightsNow = "";
   let lightsReturn = null;   // the open problem and its answers, while its Status lights are shown
@@ -185,25 +185,106 @@ const Trouble = (() => {
       <p class="small muted">It can't see a loose plug, a wire in the wrong terminal or a slipping pulley: those are the checks a person answers in each problem.${diag.connected ? "" : " Connect to the robot for its own checks too."}</p></div>`;
   }
 
+  // Start here (decision 281): the method as a flow chart (what you see, then the likely causes,
+  // then the less common, then the rare, then fix one thing and test again), the symptoms as a board
+  // of groups with every problem listed, and beside them the fast answer (Run diagnostics, the files)
+  // and where to ask for help. Only the board and the lane scroll, each inside itself.
+  const BRANCH_ICON = { connect: "connect", code: "controller", enable: "M8 1.8v6M4.3 4.3a5.3 5.3 0 1 0 7.4 0",
+    still: "M5.5 3.5v9M10.5 3.5v9", one: "mechanisms", drive: "direction", badly: "shaky", sensors: "gyro", cuts: "power" };
+  const iconOf = d => d ? `<svg class="cat-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>` : "";
+  const branchIcon = k => iconOf(CAT_ICON[BRANCH_ICON[k]] || BRANCH_ICON[k]);
+  // How common each step's causes are: three dots, filled for common.
+  const FLOW = [
+    { t: "What do you see?", d: "Name the symptom exactly: which part, when, how often. Pick it below.", f: 0 },
+    { t: "Most likely", d: "Common, quick checks: power, firmware, network, plugged in, the files.", f: 3, w: "At the laptop or robot disabled" },
+    { t: "Less common", d: "Electrical connections, then mechanical.", f: 2, w: "Robot disabled, by hand" },
+    { t: "Rare", d: "Only under load, now and then, or a setting.", f: 1, w: "Robot moving" },
+    { t: "Fix one thing, test again", d: "The symptom must be gone. If not, the next check starts.", f: 0 },
+  ];
+  const FREQ = ["", "rare", "less common", "common"];
+  // Where an answer comes from: a person looking, the robot's files, the robot live, the network
+  // check, or a match log. The board's legend and each check's "Answer from" use the same words.
+  const SRC = {
+    you: ["You, looking", "M1 8s2.5-5 7-5 7 5 7 5-2.5 5-7 5-7-5-7-5zM8 6a2 2 0 1 1 0 4A2 2 0 1 1 8 6",
+      "Most checks: you look, listen or feel, then answer yes or no."],
+    files: ["The robot's files", "M4 1.5h5.5l3 3v10h-8.5zM9.5 1.5v3h3M6 8h4.5M6 10.5h4.5",
+      "Its code and config, read on this laptop: CAN IDs, inversions, offsets."],
+    robot: ["The robot, live", "M1 8h3l2-5 3 10 2-5h4", "Its own checks and what it reports, while connected."],
+    network: ["The network check", CAT_ICON.network, "The radio, the robot and this laptop: addresses and links."],
+    log: ["A match log", "M3.5 1.5h9v13h-9zM6 5h4.5M6 7.5h4.5M6 10h3", "The robot's live checks played back after a match."],
+  };
+  const srcChip = k => `<span class="ts-src">${iconOf(SRC[k][1])}${esc(SRC[k][0])}</span>`;
+  function flowHtml() {
+    const dots = n => n ? `<span class="ts-freq" role="img" aria-label="${FREQ[n]}">${[1, 2, 3].map(i => `<i${i <= n ? ' class="on"' : ""}></i>`).join("")}</span>` : "";
+    return `<section class="ts-flow" aria-labelledby="ts-flow-h">
+      <div class="ts-flow-head"><h3 id="ts-flow-h" data-tip="trouble.flow">How to troubleshoot</h3>
+        <details class="ts-how"><summary data-tip="trouble.how">How to think it through, step by step</summary>${howHtml()}</details></div>
+      <ol class="ts-flow-steps">${FLOW.map((x, i) => `<li class="ts-flow-step${i === 0 ? " here" : ""}">
+        <span class="ts-flow-t"><span class="ts-flow-n" aria-hidden="true">${i + 1}</span>${esc(x.t)}${dots(x.f)}</span>
+        <span class="ts-flow-d">${esc(x.d)}</span>${x.w ? `<span class="ts-flow-w">${esc(x.w)}</span>` : ""}</li>`).join("")}</ol>
+    </section>`;
+  }
+  function howHtml() {
+    return `<div class="ts-how-body"><ol class="ts-how-steps">
+      <li><b>Say exactly what you see, not what you think is broken.</b> "The front-left wheel points 90° off after a reboot" leads somewhere; "the encoder is broken" is a guess.</li>
+      <li><b>Ask what the symptom rules in and out.</b> One module, or all four? One points at that module: its wiring, CAN ID or offset. All four point at what they share: the code, the config, the gyro, the power. Always, or only sometimes? Always is usually a setting; sometimes is usually something loose, hot or under load. And what changed last?</li>
+      <li><b>Check the common causes first, cheapest first.</b> A quick check that rules out a lot beats a likely one that takes an hour. Every problem here lists its checks in that order: most likely, then less common, then rare.</li>
+      <li><b>Answer each check honestly.</b> Yes means that part is fine; the first No is usually the cause. Don't skip one because you're sure.</li>
+      <li><b>Change one thing, then test again.</b> Change two at once and you won't know which one fixed it, or which one broke something else.</li>
+      <li><b>Still stuck? Ask.</b> Save a capture while it happens, then ask a mentor, Chief Delphi or the FRC Discord. Say what you see and what you've already ruled out.</li></ol>
+      <h4>Where the answers come from</h4>
+      <ul class="ts-src-list">${Object.keys(SRC).map(k => `<li>${srcChip(k)}<span class="small muted">${esc(SRC[k][2])}</span></li>`).join("")}</ul></div>`;
+  }
+  function boardHtml() {
+    const title = id => (symptoms.find(x => x.id === id) || {}).title || id;
+    return `<section class="ts-board" aria-labelledby="ts-board-h">
+      <h3 id="ts-board-h" data-tip="trouble.entry">What does your robot look like it's doing wrong?</h3>
+      <div class="ts-groups">${entry.map(b => `<section class="ts-group" aria-labelledby="ts-g-${esc(b.key)}">
+        <h4 id="ts-g-${esc(b.key)}"><span class="ts-group-ic">${branchIcon(b.key)}</span><span>${esc(b.label)}</span></h4>
+        <p class="ts-group-d">${esc(b.looks_like)}</p>
+        <ul class="ts-group-list">${b.symptoms.map(id => `<li><button class="ts-sym" data-open="${esc(id)}" data-tip="trouble.sym.${esc(id)}" data-quiet>${esc(title(id))}</button></li>`).join("")}</ul>
+      </section>`).join("")}</div>
+      <p class="small ts-board-foot">None of these? <button class="linkbtn" data-home="all" data-tip="trouble.all">See all ${symptoms.length} problems, grouped</button></p>
+    </section>`;
+  }
+  // Ask for help: Chief Delphi's search with the words a student types (or the problem's title), and
+  // the FRC Discord. Both open in a new browser tab; nothing is sent until the student presses.
+  const CD_URL = q => "https://www.chiefdelphi.com/search?q=" + encodeURIComponent(q);
+  const DISCORD_URL = "https://discord.gg/frc";
+  function helpHtml() {
+    return `<h3>Ask for help</h3>
+      <p class="small muted">Someone has usually seen it before. Say what you see and what you've ruled out.</p>
+      <form class="ts-cd" role="search" data-cd>
+        <label class="vw" for="ts-cd-q">Search Chief Delphi for</label>
+        <input id="ts-cd-q" type="search" data-tip="trouble.cd-q" placeholder="e.g. swerve module jitters" autocomplete="off">
+        <button class="btn" type="submit" data-tip="trouble.cd">Search Chief Delphi</button></form>
+      <button class="btn" type="button" data-discord data-tip="trouble.discord">Open the FRC Discord</button>`;
+  }
+  function laneHtml() {
+    return `<aside class="ts-lane" aria-label="Fast answer and help">
+      <section class="ts-lane-box"><h3 data-tip="trouble.diag">Fast answer</h3>
+        ${diagHtml()}
+        <h4>What the robot's files show</h4><div class="ts-files">${lintStrip()}</div></section>
+      <section class="ts-lane-box ts-help">${helpHtml()}</section>
+    </aside>`;
+  }
+  function wireHelp(scope) {
+    $$("[data-cd]", scope).forEach(f => f.onsubmit = ev => {
+      ev.preventDefault();
+      const q = ($("input", f).value || "").trim();
+      window.open(CD_URL(q ? q + " FRC" : "FRC troubleshooting"), "_blank", "noopener");
+    });
+    $$("[data-cd-q]", scope).forEach(b => b.onclick = () => window.open(CD_URL(b.dataset.cdQ + " FRC"), "_blank", "noopener"));
+    $$("[data-discord]", scope).forEach(b => b.onclick = () => window.open(DISCORD_URL, "_blank", "noopener"));
+    $$(".ts-how", scope).forEach(d => d.onkeydown = ev => {
+      if (ev.key === "Escape" && d.open) { ev.stopPropagation(); d.open = false; $("summary", d).focus(); }
+    });
+  }
+
   function entryHtml() {
     if (!entry.length) return "";
-    const title = id => (symptoms.find(x => x.id === id) || {});
-    const br = entry.find(b => b.key === openBranch);
     if (!causeStates && !causeLoading) loadCauses();
-    return `<div class="panel ts-entry"><h3 data-tip="trouble.entry">Start here</h3>
-      <div class="ts-files">${lintStrip()}</div>
-      ${diagHtml()}
-      <div class="ts-branches">${entry.map(b => `<div class="ts-branch-card"><button class="ts-branch${b.key === openBranch ? " on" : ""}" data-branch="${esc(b.key)}"
-          aria-expanded="${b.symptoms.length > 1 ? b.key === openBranch : "false"}"><span class="t">${esc(b.label)}</span><span class="d">${esc(b.looks_like)}</span></button>${
-          // Decision 156: on a screen tall enough (style.css), each branch lists its problems under it,
-          // each one a way straight in, instead of empty space below nine short cards.
-          // The first four, most common first; a longer branch says how many more and opens its list.
-          b.symptoms.length > 1 ? `<ul class="ts-branch-sx" aria-label="${esc(b.label)}: its problems">${b.symptoms.slice(0, 4).map(id =>
-            `<li><button class="linkbtn" data-open="${esc(id)}" data-tip="trouble.sym.${esc(id)}" data-quiet>${esc(title(id).title || id)}</button></li>`).join("")}${
-            b.symptoms.length > 4 ? `<li><button class="linkbtn" data-branch="${esc(b.key)}" data-tip="trouble.more" data-quiet>${b.symptoms.length - 4} more…</button></li>` : ""}</ul>` : ""}</div>`).join("")}</div>
-      ${br ? `<div class="symptoms ts-branch-list">${br.symptoms.map(id => { const x = title(id); return `<button class="symptom" data-id="${esc(id)}" data-tip="trouble.sym.${esc(id)}" data-quiet>
-          <span class="t">${esc(x.title || id)}</span><span class="d">${esc(x.looks_like || "")}</span></button>`; }).join("")}</div>` : ""}
-      <p class="small">None of these? <button class="linkbtn" data-home="all" data-tip="trouble.all">See all ${symptoms.length} problems, grouped</button></p></div>`;
+    return `<div class="panel ts-entry">${flowHtml()}<div class="ts-entry-main">${boardHtml()}${laneHtml()}</div></div>`;
   }
 
   // The first page shows one view at a time: Start here (the one way in), every problem grouped, the
@@ -219,30 +300,22 @@ const Trouble = (() => {
     root.innerHTML = `<div class="stack${LIST_VIEWS.includes(homeView) ? " ts-home" : ""}">
       <div class="panel ts-watch" id="ts-watch">${watchHtml(lastWatch)}</div>
       <div class="panel"><div class="row spread">
-          <h2 data-tip="trouble.list">${{ symptoms: "What is the robot doing?", all: "Every problem, grouped", msgs: "What the robot keeps reporting", lights: "What does its status light mean?" }[homeView]}</h2>
+          <h2 data-tip="trouble.list">${{ symptoms: "Troubleshoot: start from what you see", all: "Every problem, grouped", msgs: "What the robot keeps reporting", lights: "What does its status light mean?" }[homeView]}</h2>
           <div class="row"><button class="btn" id="tr-net" data-tip="net.check">Check the networks</button>
           <div class="seg" role="group" aria-label="Show">
             <button ${on("symptoms")} data-tip="trouble.list">Start here</button>
             <button ${on("all")} data-tip="trouble.all">All problems</button>
             <button ${on("msgs")} data-tip="trouble.msgs">Robot messages <span id="tr-msgs-count" class="chip"></span></button>
             <button ${on("lights")} data-tip="trouble.lights">Status lights</button></div></div></div>
-        ${LIST_VIEWS.includes(homeView) ? `<p class="hint wide">Pick the closest. Then answer one yes/no question at a time: <b>yes means that part is fine</b>, and the first <b>no</b> is usually the cause. The questions go cheapest and most likely first; nothing needs the robot moving until the motionless checks pass.</p>`
+        ${homeView === "all" ? `<p class="hint wide">Pick the closest. Then answer one yes/no question at a time: <b>yes means that part is fine</b>, and the first <b>no</b> is usually the cause. The questions go cheapest and most likely first; nothing needs the robot moving until the motionless checks pass.</p>`
           : homeView === "lights" ? `<p class="hint wide">Pick the device, then find its light's color and pattern. Each row says what it means and what to do; with the robot connected, the rows it should be showing now are marked.</p>`
-          : `<div class="row spread"><p class="small muted" id="tr-msgs-src"></p>
-              <button class="btn small" id="tr-msgs-clear" data-tip="trouble.msgs-clear" data-quiet>Clear the counts</button></div>`}</div>
+          : homeView === "msgs" ? `<div class="row spread"><p class="small muted" id="tr-msgs-src"></p>
+              <button class="btn small" id="tr-msgs-clear" data-tip="trouble.msgs-clear" data-quiet>Clear the counts</button></div>` : ""}</div>
       ${homeView === "symptoms" ? `<div class="ts-home-body">${entryHtml() || symptomsHtml()}</div>`
         : homeView === "all" ? `<div class="ts-home-body">${symptomsHtml()}</div>`
         : homeView === "lights" ? lightsHtml()
         : `<div class="panel tr-msgs"><div id="tr-msgs-list" class="tr-msgs-list"></div></div>`}</div>`;
     $$(".symptom, [data-open]", root).forEach(b => b.onclick = () => open(b.dataset.id || b.dataset.open));
-    $$("[data-branch]", root).forEach(b => b.onclick = () => {
-      const br = entry.find(x => x.key === b.dataset.branch);
-      if (br && br.symptoms.length === 1) { open(br.symptoms[0]); return; }
-      openBranch = openBranch === b.dataset.branch ? null : b.dataset.branch;
-      paintList();
-      const first = $(".ts-branch-list .symptom", root);
-      if (first) first.focus();
-    });
     $$("[data-by]", root).forEach(b => b.onclick = () => { groupBy = b.dataset.by; cat = "all"; saveGroups(); paintList(); });
     $$("[data-cat]", root).forEach(b => b.onclick = () => { cat = b.dataset.cat; saveGroups(); paintList(); });
     $("#tr-net", root).onclick = () => App.checkNetworks();
@@ -274,6 +347,7 @@ const Trouble = (() => {
     if (clear) clear.onclick = async () => { await App.api("/api/robotlog/clear", {}); loadMessages(true); };
     loadMessages();
     wireWatch();
+    wireHelp(root);
   }
 
   // ---------------------------------------------------------------- the live watch
@@ -475,7 +549,9 @@ const Trouble = (() => {
   function nodeHtml(c, i) {
     const k = c.checks[i], a = answers[i], t = k.tier || 1;
     const moves = k.where === "BLOCKS" || k.where === "FIELD";
+    const au = k.auto || {}, from = [au.lint && "files", au.monitor && "robot", au.net && "network"].filter(Boolean);
     return `<div class="ts-kicker">Tier ${t} · check ${i + 1} of ${c.checks.length} · <span class="chip" data-tip="trouble.where" data-quiet>${esc(whereWord(k.where))}</span></div>
+      <div class="ts-from" data-tip="trouble.src" data-quiet><span class="small muted">Answer from:</span> ${[...from, "you"].map(srcChip).join(from.length ? '<span class="small muted">or</span>' : "")}</div>
       <h2 class="ts-q" id="ts-q" tabindex="-1">${esc(k.q)}</h2>
       ${evidenceHtml(k)}
       <div class="ts-look"><b>Look at:</b> ${Learn.link(k.how, 2)}</div>
@@ -505,7 +581,9 @@ const Trouble = (() => {
       : mapAt >= 0 ? `<section class="panel ts-fig tr-where"><h3>Where to look</h3><div class="frc-slot" data-diagram="${mapAt}"></div></section>` : "";
     root.innerHTML = `<div class="ts-wrap">
       <div class="panel ts-head"><div class="row spread"><h2>${esc(c.title)}</h2>
-        <button class="btn" id="tr-back" data-tip="trouble.back" data-quiet>All symptoms</button></div><p class="hint wide">${esc(c.looks_like)}
+        <div class="row"><button class="btn" data-cd-q="${esc(c.title)}" data-tip="trouble.cd-problem" data-quiet>Search Chief Delphi</button>
+          <button class="btn" data-discord data-tip="trouble.discord" data-quiet>Open the FRC Discord</button>
+          <button class="btn" id="tr-back" data-tip="trouble.back" data-quiet>All symptoms</button></div></div><p class="hint wide">${esc(c.looks_like)}
         Yes means that part is fine; the first No is usually the cause.</p>
         ${c.note ? `<div class="callout info">${Learn.link(c.note, 2)}</div>` : ""}</div>
       <div class="ts-run${fig ? "" : " no-fig"}">
@@ -518,6 +596,7 @@ const Trouble = (() => {
       <div class="vw" role="status" id="ts-said"></div>
     </div>`;
     $("#tr-back", root).onclick = () => { current = null; paintList(); };
+    wireHelp(root);
     // Where to look, on FIRST's drawing: only for the check being answered, or one that failed.
     $$("[data-diagram]", root).forEach(el => FrcMap.render(el, c.checks[+el.dataset.diagram].diagram));
     $$("[data-art]", root).forEach(el => showArt(el, c.checks[+el.dataset.art].figure));

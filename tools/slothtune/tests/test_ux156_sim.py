@@ -202,8 +202,10 @@ class TheRoomGoesToContent(unittest.TestCase):
 
     def test_troubleshoot_lists_each_branchs_problems(self):
         t, css = read("trouble.js"), read("style.css")
-        self.assertIn('<ul class="ts-branch-sx" aria-label="${esc(b.label)}: its problems">${b.symptoms.slice(0, 4)', t)
-        self.assertIn(".ts-branch-sx { display: none; }", css)
+        # Decision 281: every problem of every branch, as a bulleted list; never "N more".
+        self.assertIn('<ul class="ts-group-list">${b.symptoms.map(id =>', t)
+        self.assertNotIn("more…", t[t.index("function boardHtml"):t.index("function helpHtml")])
+        self.assertIn(".ts-group-list li::marker { color: var(--accent); }", css)
 
 
 class NextIsTheFirstJobNotDone(unittest.TestCase):
