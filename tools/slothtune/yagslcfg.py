@@ -31,16 +31,122 @@ G = 9.81
 PP_DEFAULT_MASS = 74.088  # what a new PathPlanner project starts with
 PP_DEFAULT_MOI = 6.883
 
-# YAGSL 2026.4.x JSON schema. YAGSL 2026.8+ rebuilt on YAMS with a different schema whose loader
-# ignores unknown keys - an old file loads without error and silently drops renamed fields.
-YAGSL_SCHEMA_MAX = (2026, 4, 99)
+# ---------------------------------------------------------------------------- the two YAGSL schemas
+# YAGSL 2026.4.x reads the 2026 schema (imu, encoder, conversionFactors, currentLimit). YAGSL 2026.8
+# and later - YAGSL 2027, for SystemCore - was rebuilt on YAMS with a new schema whose loader ignores
+# keys it doesn't know: an old file loads without an error and silently drops every renamed field
+# (https://yagsl.yassrobotics.com/upgrading-from-2026-to-2027). The tool reads either year into the
+# same values - the 2026 names and units, the wheel diameter in inches as both years give it - and
+# writes each file with its own year's names.
+YAGSL_2026_MAX = (2026, 4, 99)      # the last YAGSL on the 2026 schema
+YAGSL_SCHEMA_MAX = (2026, 12, 99)   # the newest schema read here: 2026.12.03 is YAGSL 2027's prerelease
+
+# (file, the 2026 key, the 2027 key): top-level keys the 2027 schema renamed.
+RENAMED = (("swervedrive", "imu", "gyro"), ("swervedrive", "invertedIMU", "gyroInvert"),
+           ("module", "encoder", "absoluteEncoder"), ("module", "conversionFactors", "gearing"),
+           ("physical", "conversionFactors", "gearing"), ("physical", "currentLimit", "statorCurrentLimit"))
+# Keys 2027 dropped with nothing in their place ("pidf": inside drive and angle).
+REMOVED_2027 = {"swervedrive": (), "module": ("useCosineCompensator",),
+                "physical": ("rampRate", "optimalVoltage", "friction", "steerRotationalInertia", "robotMass",
+                             "wheelGripCoefficientOfFriction", "conversionFactor"),
+                "pidf": ("f", "iz", "output"), "controller": ()}
+# Keys only 2027 has.
+NEW_2027 = {"swervedrive": ("gyroAxis", "cosineCompensation"), "module": ("absoluteEncoderGearRatio",),
+            "physical": (), "pidf": ("s", "v", "a"), "controller": ()}
+# 2026 type names and the 2027 names that replaced them (the upgrade guide's hardware tables).
+TYPE_2027 = {
+    "motor": {"neo": "sparkmax_neo", "sparkmax": "sparkmax_neo", "neo550": "sparkmax_neo550",
+              "sparkflex": "sparkflex_vortex"},
+    "gyro": {"canandgyro": "canandgyro_can", "navx3": "navx3_can"},
+    "encoder": {"attached": "revthroughbore_attached", "integrated": "revthroughbore_attached",
+                "sparkflex_integrated": "revthroughbore_attached", "sparkflex_attached": "revthroughbore_attached",
+                "thrifty_nova_rev": "revthroughbore_attached", "canandmag": "canandmag_attached",
+                "canandcoder": "canandmag_attached", "sparkflex_canandmag": "canandmag_attached",
+                "sparkflex_canandcoder": "canandmag_attached", "thrifty_nova_redux": "canandmag_attached",
+                "canandcoder_can": "canandmag_can", "sparkmax_analog": "analog_attached",
+                "sparkmax_analog5v": "analog5v_attached", "throughbore": "revthroughbore_dio",
+                "rev_hex": "revthroughbore_dio", "dutycycle": "revthroughbore_dio", "thrifty": "thrifty_analog"},
+}
+# Going back: only the 2027 names 2026 never had.
+TYPE_2026 = {"motor": {}, "gyro": {"canandgyro_can": "canandgyro", "navx3_can": "navx3"},
+             "encoder": {"revthroughbore_attached": "attached", "canandmag_attached": "canandmag",
+                         "analog_attached": "sparkmax_analog", "analog5v_attached": "sparkmax_analog5v"}}
+# Gyros YAGSL 2027 can't build (no 2027 library, or no SPI on SystemCore).
+GYROS_GONE_2027 = ("navx", "navx_spi", "navx_i2c", "navx_usb", "navx_mxp_serial", "adis16448", "adis16470",
+                   "adxrs450", "analog")
+GYRO_AXES = ("yaw", "pitch", "roll")
+# 2027's closed loop outputs volts from an error in rotations (meters for the drive); the tool keeps
+# the 2026 SPARK units, duty cycle per degree and per m/s, at a nominal 12 V.
+PID_VOLTS = 12.0
+
+
+def pid_scale(loop):
+    """2027 gain = 2026 gain x this: volts per rotation for the steering (360 degrees a turn), volts
+    per m/s for the drive."""
+    return PID_VOLTS * (360.0 if loop == "angle" else 1.0)
+
+
+def version_tuple(v):
+    try:
+        return tuple(int(x) for x in str(v or "").split(".")[:3])
+    except ValueError:
+        return ()
+
+
+def yagsl_vendordep(vendordeps):
+    """The YAGSL vendordep's version: named "YAGSL" in 2026, "YAGSL (Commands v2)" or v3 in 2027."""
+    for name, v in sorted((vendordeps or {}).items()):
+        if str(name).upper().startswith("YAGSL"):
+            return str(v or "")
+    return ""
+
+
+def wpilib_year(path, project_year=None):
+    """The WPILib year a project builds with: .wpilib's projectYear ("2026", "2027_alpha7"), else
+    settings.gradle's frcYear (2026) or wpilibYear (2027). None when neither says."""
+    m = re.match(r"(\d{4})", str(project_year or ""))
+    if m:
+        return int(m.group(1))
+    try:
+        with open(os.path.join(path, "settings.gradle"), encoding="utf-8", errors="replace") as fh:
+            m = re.search(r"\b(?:frcYear|wpilibYear)\s*=\s*['\"](\d{4})", fh.read())
+    except OSError:
+        return None
+    return int(m.group(1)) if m else None
+
+
+def can_port(canbus):
+    """YAGSL 2027's bus for a device's ``canbus``: 0-4 for SystemCore's can_s0-can_s4 ("", null or
+    missing is can_s0), 5-24 for a Motioncore's can_d0-can_d19, None for a name passed to the vendor.
+    Any other number raises ValueError: YAGSL refuses it for every vendor."""
+    if canbus is None or isinstance(canbus, bool):
+        return 0
+    t = str(canbus).strip()
+    if t == "":
+        return 0
+    if re.fullmatch(r"-?\d+(\.0+)?", t):
+        n = int(float(t))
+        if 0 <= n <= 24:
+            return n
+        raise ValueError(f"canbus \"{t}\" isn't a bus: use \"\" or \"0\" to \"4\" for SystemCore's can_s0 to can_s4")
+    m = re.fullmatch(r"CAN_([SD])(\d+)", t.upper())
+    if m and m.group(1) == "S" and int(m.group(2)) <= 4:
+        return int(m.group(2))
+    if m and m.group(1) == "D" and int(m.group(2)) <= 19:
+        return 5 + int(m.group(2))
+    return None
+
+
+def bus_name(port):
+    """``can_s0`` for 0, ``can_d0`` for 5 (a Motioncore's first bus)."""
+    return f"can_s{port}" if 0 <= port <= 4 else f"can_d{port - 5}"
 
 
 def motor_kind(yagsl_type):
     t = (yagsl_type or "").lower()
     if "neo550" in t or "neo_550" in t:
         return "neo550"
-    if "vortex" in t:
+    if "vortex" in t or t == "sparkflex":   # 2026's "sparkflex" is a SPARK Flex with a Vortex
         return "vortex"
     if "kraken" in t:
         return "krakenx60"
@@ -206,6 +312,11 @@ def diff(old, new, name):
 class Project:
     """One robot project folder, e.g. ``Peashooter``."""
 
+    # Defaults for a Project made without __init__ (tests build one from a few files): no vendordep or
+    # WPILib year, so the files' own keys say which YAGSL year it is.
+    lib_year = wpilib_year = None
+    module_files = ()
+
     def __init__(self, path):
         self.path = os.path.abspath(path)
         self.name = os.path.basename(self.path.rstrip("\\/"))
@@ -215,7 +326,8 @@ class Project:
         self.files = {}
         self.data = {}
         self._load("swervedrive.json")
-        self._load("controllerproperties.json")
+        if os.path.exists(os.path.join(self.swerve, "controllerproperties.json")):
+            self._load("controllerproperties.json")   # 2026 only: 2027 has no such file
         self._load("modules/physicalproperties.json")
         self._load("modules/pidfproperties.json")
         self.module_files = list(self.data["swervedrive.json"].get("modules", []))
@@ -240,6 +352,12 @@ class Project:
         self.team = prefs.get("teamNumber")
         # "2026", or a 2027 alpha's "2027_alpha7"; else settings.gradle's or GradleRIO's (wpiyear).
         self.year = prefs.get("projectYear") or wpiyear.of_project(self.path)
+        self.wpilib_year = wpilib_year(self.path, self.year)
+        # The YAGSL the robot code builds with says which schema the robot reads; WPILib's year when
+        # there is no YAGSL vendordep. None: neither says, and the files' own keys decide.
+        v = version_tuple(yagsl_vendordep(self.vendordeps))
+        self.lib_year = ((2026 if v <= YAGSL_2026_MAX else 2027) if v else
+                         (2027 if self.wpilib_year >= 2027 else 2026) if self.wpilib_year else None)
 
     @staticmethod
     def _read_json(path):
@@ -256,14 +374,128 @@ class Project:
         self.files[rel] = text
         self.data[rel] = json.loads(text)
 
+    # ------------------------------------------------------------------ which YAGSL year
+    def file_kind(self, rel):
+        """Which YAGSL file ``rel`` is: swervedrive, module, physical, pidf, controller; None for
+        anything else (slothtune.json)."""
+        r = str(rel or "").replace("\\", "/")
+        if r == "swervedrive.json":
+            return "swervedrive"
+        if r == "controllerproperties.json":
+            return "controller"
+        if r in ("modules/physicalproperties.json",):
+            return "physical"
+        if r in ("modules/pidfproperties.json", "modules/pidfproperties_sim.json"):
+            return "pidf"
+        if r.startswith("modules/") and r[len("modules/"):] in self.module_files:
+            return "module"
+        return None
+
+    def year_markers(self):
+        """Every key (or file) only one year's schema has, as (year, file, key)."""
+        out = []
+        for rel, d in self.data.items():
+            kind = self.file_kind(rel)
+            if kind == "controller":
+                out.append((2026, rel, None))
+                continue
+            if not kind or not isinstance(d, dict):
+                continue
+            for k, old, new in RENAMED:
+                if k == kind:
+                    out += [(2026, rel, old)] if old in d else []
+                    out += [(2027, rel, new)] if new in d else []
+            if kind == "pidf":
+                for loop in ("drive", "angle"):
+                    sub = d.get(loop) if isinstance(d.get(loop), dict) else {}
+                    out += [(2026, rel, f"{loop}.{k}") for k in REMOVED_2027["pidf"] if k in sub]
+                    out += [(2027, rel, f"{loop}.{k}") for k in NEW_2027["pidf"] if k in sub]
+                continue
+            out += [(2026, rel, k) for k in REMOVED_2027[kind] if k in d]
+            out += [(2027, rel, k) for k in NEW_2027[kind] if k in d]
+        return out
+
+    @property
+    def yagsl_year(self):
+        """2026 or 2027: the schema the robot reads. The YAGSL vendordep says (WPILib's year without
+        one); with neither, the year most of the files' own keys belong to."""
+        if self.lib_year:
+            return self.lib_year
+        m = self.year_markers()
+        n27 = sum(1 for y, _, _ in m if y == 2027)
+        return 2027 if n27 > len(m) - n27 else 2026
+
+    def year_mix(self):
+        """The keys of the other year than the robot reads, as (file, key): YAGSL 2027 silently skips
+        a 2026 key, and YAGSL 2026 a 2027 one."""
+        y = self.yagsl_year
+        return [(rel, key) for yr, rel, key in self.year_markers() if yr != y]
+
+    def _either(self, d, key26, key27, default=None):
+        """d's value under this year's key, else under the other year's."""
+        a, b = (key27, key26) if self.yagsl_year == 2027 else (key26, key27)
+        return d[a] if a in d else d.get(b, default)
+
     # ------------------------------------------------------------------ convenience views
+    # 2026 projects get their files' own dicts, exactly as before. A 2027 project's are read into the
+    # same shape: the 2026 names (the 2027 ones beside them), and the gains in 2026 units.
     @property
     def phys(self):
-        return self.data["modules/physicalproperties.json"]
+        raw = self.data["modules/physicalproperties.json"]
+        if self.yagsl_year != 2027:
+            return raw
+        renamed = ("gearing", "conversionFactors", "statorCurrentLimit", "currentLimit")
+        out = {k: v for k, v in raw.items() if k not in renamed and k not in REMOVED_2027["physical"]}
+        gear = self._either(raw, "conversionFactors", "gearing")
+        if isinstance(gear, dict):
+            gear = {part: ({k: v for k, v in sub.items() if k != "factor"} if isinstance(sub, dict) else sub)
+                    for part, sub in gear.items()}
+            out["conversionFactors"] = out["gearing"] = gear
+        lim = self._either(raw, "currentLimit", "statorCurrentLimit")
+        if lim is not None:
+            out["currentLimit"] = out["statorCurrentLimit"] = lim
+        return out
 
     @property
     def pidf(self):
-        return self.data["modules/pidfproperties.json"]
+        raw = self.data["modules/pidfproperties.json"]
+        if self.yagsl_year != 2027:
+            return raw
+        out = {k: v for k, v in raw.items() if k not in ("drive", "angle")}
+        for loop in ("drive", "angle"):
+            sub = raw.get(loop) if isinstance(raw.get(loop), dict) else {}
+            g = {k: v for k, v in sub.items() if k not in REMOVED_2027["pidf"]}
+            for k in ("p", "i", "d"):
+                if isinstance(g.get(k), (int, float)) and not isinstance(g.get(k), bool):
+                    g[k] = round(g[k] / pid_scale(loop), 12)   # 0.6 V/(m/s) reads 0.05, not 0.049999...
+            out[loop] = g
+        return out
+
+    @property
+    def swervedrive(self):
+        raw = self.data["swervedrive.json"]
+        if self.yagsl_year != 2027:
+            return raw
+        out = dict(raw)
+        g = self.gyro()
+        out["imu"], out["invertedIMU"] = self._either(raw, "imu", "gyro"), g["inverted"]
+        return out
+
+    def gyro(self):
+        """The gyro as either year names it: type, id, canbus, channel, inverted, axis, and ``key``,
+        the name of its entry in swervedrive.json (imu or gyro)."""
+        sd = self.data.get("swervedrive.json") or {}
+        cfg = self._either(sd, "imu", "gyro") or {}
+        y27 = self.yagsl_year == 2027
+        # The inversion is the year's key alone: the robot reads no other (Black team's 2026 file has a
+        # gyroInvert from the newer config generator, which YAGSL 2026 never reads).
+        return {"type": str(cfg.get("type") or ""), "id": cfg.get("id"), "canbus": cfg.get("canbus"),
+                "channel": cfg.get("channel"), "inverted": bool(sd.get("gyroInvert" if y27 else "invertedIMU", False)),
+                "axis": sd.get("gyroAxis", "yaw") if y27 else "yaw", "key": "gyro" if y27 else "imu"}
+
+    def encoder(self, name):
+        """A module's absolute encoder: ``encoder`` in 2026, ``absoluteEncoder`` in 2027."""
+        return self._either(self.module(name), "encoder", "absoluteEncoder") or {}
 
     @property
     def tune(self):
@@ -281,14 +513,45 @@ class Project:
     def steer_kind(self):
         return motor_kind(self.module(self.module_names()[0])["angle"]["type"])
 
+    def module_gearing(self, part, key):
+        """2027: each module's own ``gearing`` value where its file overrides physicalproperties.json,
+        {module: value}. A 2026 project's tools read the shared value only, as before."""
+        if self.yagsl_year != 2027:
+            return {}
+        out = {}
+        for n in self.module_names():
+            v = ((self.module(n).get("gearing") or {}).get(part) or {}).get(key)
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
+                out[n] = float(v)
+        return out
+
+    def _gearing(self, part, key):
+        shared = float(self.phys["conversionFactors"][part][key])
+        own = self.module_gearing(part, key)
+        vals = {own.get(n, shared) for n in self.module_names()}
+        # Every module the same (overridden or not): that. Modules that differ: the shared value, and
+        # the config check says they differ.
+        return vals.pop() if len(vals) == 1 else shared
+
     def drive_gear(self):
-        return float(self.phys["conversionFactors"]["drive"]["gearRatio"])
+        return self._gearing("drive", "gearRatio")
 
     def steer_gear(self):
-        return float(self.phys["conversionFactors"]["angle"]["gearRatio"])
+        return self._gearing("angle", "gearRatio")
 
     def wheel_d_in(self):
-        return float(self.phys["conversionFactors"]["drive"]["diameter"])
+        """Wheel diameter in inches, as both years' files give it."""
+        return self._gearing("drive", "diameter")
+
+    def wheel_d_m(self):
+        return self.wheel_d_in() * 0.0254
+
+    def grip(self, default):
+        """The wheels' grip (coefficient of friction): physicalproperties.json's in 2026; YAGSL 2027 has
+        none, so PathPlanner's wheelCOF there; else ``default``."""
+        if self.yagsl_year == 2027:
+            return float((self.pathplanner or {}).get("wheelCOF") or default)
+        return float(self.phys.get("wheelGripCoefficientOfFriction", default))
 
     def max_module_speed(self):
         kind = self.drive_kind()
@@ -373,9 +636,38 @@ class Project:
             return None, rel, arg
         return None, None, None
 
+    def can_devices(self):
+        """YAGSL's CAN devices as (port, CAN ID, who): port as can_port reads ``canbus`` (2027
+        honors it; None for a vendor's bus name or a bad number), always 0 in 2026, which opens REV
+        and Redux devices on the controller's one bus whatever ``canbus`` says."""
+        y27 = self.yagsl_year == 2027
+
+        def port(cfg):
+            if not y27:
+                return 0
+            try:
+                return can_port((cfg or {}).get("canbus"))
+            except ValueError:
+                return None
+
+        out = []
+        for n in self.module_names():
+            m = self.module(n)
+            for part in ("drive", "angle"):
+                out.append((port(m[part]), int(m[part]["id"]), f"{n} {part}"))
+            enc = self.encoder(n)
+            t = str(enc.get("type") or "")
+            on_can = t.endswith("_can") if y27 else t not in ("", "attached", "none")
+            if on_can and "id" in enc:
+                out.append((port(enc), int(enc["id"]), f"{n} encoder"))
+        return out
+
     def can_ids(self):
         ids = {}
-        for n in self.module_names():
+        if self.yagsl_year == 2027:
+            for _port, cid, who in self.can_devices():
+                ids.setdefault(cid, []).append(who)
+        for n in self.module_names() if self.yagsl_year != 2027 else ():
             m = self.module(n)
             for part in ("drive", "angle"):
                 ids.setdefault(int(m[part]["id"]), []).append(f"{n} {part}")
@@ -426,10 +718,78 @@ class Project:
                 raise ValueError(f"{rel} doesn't read as JSON now ({e}): fix it, then save again") from e
             self.files[rel], self.data[rel] = text, data
 
+    def key_path(self, rel, path):
+        """``path`` in ``rel`` with its top key spelled as this robot's YAGSL year spells it (either
+        year's name in): ("currentLimit", "drive") is ("statorCurrentLimit", "drive") in 2027."""
+        kind, path = self.file_kind(rel), tuple(path)
+        if not kind or not path:
+            return path
+        y27 = self.yagsl_year == 2027
+        for k, old, new in RENAMED:
+            if k == kind and path[0] == (old if y27 else new):
+                return ((new if y27 else old),) + path[1:]
+        return path
+
+    def _type_name(self, kind, path, value):
+        """A device type written in this year's name: sparkflex is sparkflex_vortex in 2027."""
+        if not isinstance(value, str) or len(path) != 2 or path[1] != "type":
+            return value
+        names = TYPE_2027 if self.yagsl_year == 2027 else TYPE_2026
+        what = ("motor" if kind == "module" and path[0] in ("drive", "angle") else
+                "encoder" if kind == "module" and path[0] in ("encoder", "absoluteEncoder") else
+                "gyro" if kind == "swervedrive" and path[0] in ("imu", "gyro") else None)
+        return names[what].get(value.lower(), value) if what else value
+
+    def year_edits(self, edits):
+        """Each edit in this robot's YAGSL year: the year's key, its type names, its units, whichever
+        year's names it came in. The other year's key is never written, because the robot would skip
+        it without a word: a setting the year doesn't have raises ValueError, in words for the page.
+        A 2027 shared gearing value also goes to each module file that overrides it."""
+        out = []
+        y27 = self.yagsl_year == 2027
+        for rel, path, value in edits:
+            kind = self.file_kind(rel)
+            if kind is None:
+                out.append((rel, path, value))
+                continue
+            path = self.key_path(rel, path)
+            top, last = (path[0], path[-1]) if path else (None, None)
+            number = isinstance(value, (int, float)) and not isinstance(value, bool)
+            if y27:
+                if kind == "controller":
+                    raise ValueError("controllerproperties.json is gone in YAGSL 2027: heading control is set "
+                                     "in the robot code now")
+                gone = (kind == "pidf" and len(path) >= 2 and path[1] in REMOVED_2027["pidf"]) or \
+                    top in REMOVED_2027[kind] or (top == "gearing" and last == "factor")
+                if gone:
+                    raise ValueError(f"{'.'.join(map(str, path))} was removed in YAGSL 2027, so the robot would "
+                                     "never read it: nothing to save")
+                if kind == "pidf" and len(path) == 2 and path[0] in ("drive", "angle") and path[1] in ("p", "i", "d") \
+                        and number:
+                    value = value * pid_scale(path[0])   # the tool's duty units to 2027's volts
+                if kind == "physical" and top == "statorCurrentLimit" and number:
+                    value = int(round(value))            # whole amps, as 2027's schema takes them
+            else:
+                new = (kind == "pidf" and len(path) >= 2 and path[1] in NEW_2027["pidf"]) or top in NEW_2027[kind]
+                if new:
+                    raise ValueError(f"{'.'.join(map(str, path))} is a YAGSL 2027 setting, and this robot is on "
+                                     "YAGSL 2026, which would never read it")
+            value = self._type_name(kind, path, value)
+            out.append((rel, path, value))
+            if y27 and kind == "physical" and top == "gearing" and len(path) == 3:
+                for n, _ in sorted(self.module_gearing(path[1], path[2]).items()):
+                    out.append((f"modules/{n}.json", path, value))
+        return out
+
     def preview(self, edits):
-        """``edits``: list of (file, path, value). Returns {file: (old, new)} for changed files, each
-        from the file as it is on disk now."""
+        """``edits``: list of (file, path, value), in either YAGSL year's names. Returns {file: (old,
+        new)} for changed files, each from the file as it is on disk now, in the robot's year."""
         out = {}
+        edits = list(edits)
+        for rel in {e[0] for e in edits}:
+            if self.writable(rel):
+                self._fresh(rel)
+        edits = self.year_edits(edits)
         for rel in {e[0] for e in edits}:
             if self.writable(rel):
                 self._fresh(rel)
@@ -466,6 +826,11 @@ def edits_for_gains(project, gains):
     e = []
     pid_map = {"kP": "p", "kI": "i", "kD": "d", "IZone": "iz"}
     pidf = (project.data.get("modules/pidfproperties.json") or {}) if project else {}
+    if getattr(project, "yagsl_year", 2026) == 2027:
+        # YAGSL 2027 has no ramp rate and no integral zone: those live gains have no file to go to.
+        # The shared gains are read in the tool's units; the save converts them to the file's.
+        gains = {k: v for k, v in gains.items() if not k.endswith(("/RampS", "/IZone"))}
+        pidf = project.pidf
     pods_in_file = ((project.data.get("slothtune.json") or {}).get("podGains") or {}) if project else {}
 
     def shared(loop, k):
@@ -582,6 +947,211 @@ def first_auto_findings(p):
     return F
 
 
+def _where(rel, key):
+    """``imu in swervedrive.json``, ``drive.f in pidfproperties.json``."""
+    return f"{key} in {rel.split('/')[-1]}" if key else rel.split("/")[-1]
+
+
+def _listed(items, most=6):
+    items = list(dict.fromkeys(items))
+    return ", ".join(items[:most]) + (f" and {len(items) - most} more" if len(items) > most else "")
+
+
+def year_findings(p):
+    """The YAGSL year's own rules. A 2027 robot: the names 2027 renamed or removed, what it requires,
+    its new keys' values, its CAN buses. Either year: files with the other year's names in them."""
+    F = []
+    y = p.yagsl_year
+    mix = p.year_mix()
+    sd = p.data.get("swervedrive.json") or {}
+    if mix and y == 2027:
+        F.append(_f("error", "yagsl_mixed_years",
+                    f"This robot is on YAGSL 2027, but {len(mix)} setting{'s' if len(mix) != 1 else ''} "
+                    f"still use{'s' if len(mix) == 1 else ''} YAGSL 2026's names",
+                    "YAGSL 2027 skips any name it doesn't know without a word, so those settings do nothing on the "
+                    "robot. Sloth Tune reads and saves the 2027 names only. The findings below list each one.",
+                    {"kind": "manual", "instruction": "Rename or delete each one as the findings say, or make a "
+                                                      "new swerve folder with YAGSL's config generator."},
+                    keys=[_where(f, k) for f, k in mix]))
+    elif mix:
+        # A 2026 robot ignores 2027 names (YAGSL's newer config generator adds gyroAxis and gyroInvert):
+        # harmless, unless one says something different from the 2026 setting the robot does read.
+        differs = "gyroInvert" in sd and bool(sd["gyroInvert"]) != bool(sd.get("invertedIMU", False))
+        F.append(_f("warn" if differs else "info", "yagsl_mixed_years",
+                    f"YAGSL 2027 settings this robot's YAGSL 2026 doesn't read: {_listed(_where(f, k) for f, k in mix)}",
+                    ("gyroInvert says the gyro is " + ("inverted" if sd.get("gyroInvert") else "not inverted") +
+                     ", but YAGSL 2026 reads invertedIMU, which says the opposite. Make invertedIMU say what you "
+                     "mean; gyroInvert only counts once the robot moves to YAGSL 2027." if differs else
+                     "YAGSL 2026 skips names it doesn't know, so these do nothing yet. Harmless; they count once "
+                     "the robot moves to YAGSL 2027. Sloth Tune saves the 2026 names."),
+                    keys=[_where(f, k) for f, k in mix]))
+    if y != 2027:
+        return F
+
+    renamed = {old: new for _, old, new in RENAMED}
+    old_names = [f"{_where(f, k)} is {renamed[k]} now" for f, k in mix if k in renamed]
+    if old_names:
+        F.append(_f("error", "yagsl2027_renamed", "Settings with their 2026 names: YAGSL 2027 ignores them",
+                    f"{_listed(old_names)}. The robot reads only the new names, so until they are renamed these "
+                    "settings do nothing, and a missing gyro or absoluteEncoder stops the robot code at startup.",
+                    {"kind": "manual", "instruction": "Rename each one (the values stay the same, except the gains, "
+                                                      "which need tuning again in 2027's units)."}))
+    removed = [_where(f, k) for f, k in mix if k is None or k.split(".")[-1] in
+               REMOVED_2027["physical"] + REMOVED_2027["module"] + REMOVED_2027["pidf"]]
+    if removed:
+        F.append(_f("warn", "yagsl2027_removed", f"Settings removed in YAGSL 2027 are still in the files: {_listed(removed)}",
+                    "YAGSL 2027 has no ramp rate, voltage compensation, grip setting, f or integral zone, and no "
+                    "controllerproperties.json: the robot never reads them. Delete them, so nobody changes a "
+                    "number that does nothing.", {"kind": "manual", "instruction": "Delete each one from its file."}))
+
+    # ---- device types: 2026 names, and devices 2027 can't run
+    types = []
+    for n in p.module_names():
+        m = p.module(n)
+        for part, label in (("drive", "drive"), ("angle", "steering")):
+            t = str((m.get(part) or {}).get("type") or "")
+            if t.lower() in TYPE_2027["motor"]:
+                types.append(f"{n} {label} {t} is {TYPE_2027['motor'][t.lower()]} now")
+            if t.lower() == "sparkmax_brushed":
+                types.append(f"{n} {label} {t}: YAGSL 2027 has brushless motors only")
+        t = str(p.encoder(n).get("type") or "")
+        if t.lower() in TYPE_2027["encoder"]:
+            types.append(f"{n} encoder {t} is {TYPE_2027['encoder'][t.lower()]} now")
+    g = p.gyro()
+    if g["type"].lower() in TYPE_2027["gyro"]:
+        types.append(f"gyro {g['type']} is {TYPE_2027['gyro'][g['type'].lower()]} now")
+    if types:
+        F.append(_f("error", "yagsl2027_type_names", "Device types with their 2026 names",
+                    f"{_listed(types)}. YAGSL 2027 doesn't know the old names, so the robot code stops at startup.",
+                    {"kind": "manual", "instruction": "Change each type to its 2027 name."}))
+    if g["type"].lower() in GYROS_GONE_2027 or "spi" in g["type"].lower():
+        F.append(_f("error", "yagsl2027_gyro_gone", f"YAGSL 2027 can't use the {g['type']} gyro",
+                    "It needs SPI or a library that has no 2027 version. Use the Canandgyro (canandgyro_can), a "
+                    "NavX3 on CAN or USB, or SystemCore's own IMU (systemcore_internal). See docs/GYRO_CANANDGYRO.md."))
+
+    # ---- what 2027 requires (a missing one stops the robot code at startup)
+    if not isinstance(sd.get("gyro"), dict):
+        F.append(_f("error", "yagsl2027_no_gyro", "swervedrive.json has no gyro",
+                    "YAGSL 2027 needs a \"gyro\" entry and stops the robot code at startup without one.",
+                    {"kind": "manual", "instruction": "Add \"gyro\": {\"type\": \"canandgyro_can\", \"id\": 12, "
+                                                      "\"canbus\": \"\"} with your gyro's type and ID."}))
+    if "gyroInvert" not in sd:
+        F.append(_f("warn", "yagsl2027_no_gyro_invert", "swervedrive.json has no gyroInvert",
+                    "YAGSL 2027 asks for it. Set it to false, then check the heading goes up when the robot "
+                    "turns counterclockwise (the Guide's gyro check).",
+                    {"kind": "edit", "file": "swervedrive.json", "path": ["gyroInvert"], "value": False}))
+    if "gyroAxis" in sd and sd["gyroAxis"] not in GYRO_AXES:
+        F.append(_f("error", "yagsl2027_gyro_axis", f"gyroAxis is {sd['gyroAxis']!r}",
+                    "It says which of the gyro's axes points up through the robot: \"yaw\" for a gyro lying flat, "
+                    "\"pitch\" or \"roll\" for one mounted on its side.",
+                    {"kind": "edit", "file": "swervedrive.json", "path": ["gyroAxis"], "value": "yaw"}))
+    if "cosineCompensation" in sd and not isinstance(sd["cosineCompensation"], bool):
+        F.append(_f("warn", "yagsl2027_cosine", f"cosineCompensation is {sd['cosineCompensation']!r}, not true or false",
+                    "It slows each wheel while its module is still turning, so it doesn't push the robot the wrong "
+                    "way. true (the default) or false only."))
+    no_enc, no_parts, attach, ratio = [], [], [], []
+    for n in p.module_names():
+        m = p.module(n)
+        enc = m.get("absoluteEncoder") if isinstance(m.get("absoluteEncoder"), dict) else None
+        if not enc or str(enc.get("type") or "").lower() in ("", "none"):
+            no_enc.append(n)
+        elif str(enc.get("type")).lower().endswith("_attached") and \
+                not str((m.get("angle") or {}).get("type") or "").lower().startswith(("sparkmax", "sparkflex", "nova")):
+            attach.append(n)
+        no_parts += [f"{n} {k}" for k in ("inverted", "location") if not isinstance(m.get(k), dict)]
+        r = m.get("absoluteEncoderGearRatio")
+        if r is not None and not (isinstance(r, (int, float)) and not isinstance(r, bool) and 0 < r <= 1):
+            ratio.append(f"{n} ({r!r})")
+    if no_enc:
+        F.append(_f("error", "yagsl2027_no_absolute_encoder", f"No absoluteEncoder on {_listed(no_enc)}",
+                    "YAGSL 2027 needs an absolute encoder on every module, set as \"absoluteEncoder\" in the "
+                    "module's file, and stops the robot code at startup without one. A Through Bore plugged into "
+                    "the steering SPARK is {\"type\": \"revthroughbore_attached\", \"id\": 0, \"channel\": 0, "
+                    "\"canbus\": \"\"}.", {"kind": "manual", "instruction": "Add absoluteEncoder to each module file."}))
+    if attach:
+        F.append(_f("error", "yagsl2027_attached_needs_spark", f"An attached encoder with no SPARK to read it: {_listed(attach)}",
+                    "An encoder plugged into the steering controller is read through it, and only a SPARK MAX, "
+                    "SPARK Flex or Thrifty Nova can do that."))
+    if no_parts:
+        F.append(_f("error", "yagsl2027_module_parts", f"Missing from the module files: {_listed(no_parts)}",
+                    "YAGSL 2027 needs each module's inverted and location, and stops the robot code at startup "
+                    "without them."))
+    if ratio:
+        F.append(_f("error", "yagsl2027_encoder_ratio", f"absoluteEncoderGearRatio out of range: {_listed(ratio)}",
+                    "It is how many times the encoder turns for each turn of the module: above 0 and at most 1, "
+                    "because an absolute encoder only reads one turn. Leave it out when the encoder turns with "
+                    "the module."))
+    pidf = p.data.get("modules/pidfproperties.json") or {}
+    missing = [loop for loop in ("drive", "angle") if not isinstance(pidf.get(loop), dict)]
+    if missing:
+        F.append(_f("error", "yagsl2027_pidf_parts", f"pidfproperties.json has no {' or '.join(missing)} gains",
+                    "YAGSL 2027 needs both, each with p, i and d (s, v and a are optional)."))
+
+    # ---- the current limit: statorCurrentLimit, whole amps
+    phys = p.data.get("modules/physicalproperties.json") or {}
+    lim = phys.get("statorCurrentLimit")
+    if lim is None:
+        F.append(_f("info", "yagsl2027_stator_default", "No statorCurrentLimit: YAGSL 2027 uses 40 A drive, 20 A steering",
+                    "Set it in physicalproperties.json, so the limit is written down where the team can see it. "
+                    "It limits the motor's own current on every controller.",
+                    {"kind": "edit", "file": "modules/physicalproperties.json", "path": ["statorCurrentLimit"],
+                     "value": {"drive": 40, "angle": 20}}))
+    elif isinstance(lim, dict):
+        odd = [f"{k} {v!r}" for k, v in lim.items() if not (isinstance(v, int) and not isinstance(v, bool))]
+        if odd:
+            F.append(_f("warn", "yagsl2027_stator_whole", f"statorCurrentLimit takes whole amps: {_listed(odd)}",
+                        "YAGSL 2027 reads the limit as a whole number of amps. Round it."))
+
+    # ---- gearing: a module's own overrides the shared one
+    for part, key, what in (("drive", "gearRatio", "drive gear ratio"), ("angle", "gearRatio", "steering gear ratio"),
+                            ("drive", "diameter", "wheel diameter")):
+        own = p.module_gearing(part, key)
+        if not own:
+            continue
+        shared = float(((p.phys.get("conversionFactors") or {}).get(part) or {}).get(key) or 0)
+        vals = {n: own.get(n, shared) for n in p.module_names()}
+        if len(set(vals.values())) > 1:
+            F.append(_f("warn", f"yagsl2027_gearing_{part}_{key}", f"The modules' {what}s differ: "
+                        + ", ".join(f"{n} {v:g}" for n, v in vals.items()),
+                        "In YAGSL 2027 a module's own gearing overrides physicalproperties.json. Identical modules "
+                        "should agree; a different one drives or steers at another speed than the rest."))
+
+    # ---- CAN buses: 2027 honors canbus
+    bad, names = [], []
+    devices = [(f"{n} {part}", (p.module(n).get(part) or {})) for n in p.module_names() for part in ("drive", "angle")]
+    devices += [(f"{n} encoder", p.encoder(n)) for n in p.module_names()
+                if str(p.encoder(n).get("type") or "").lower().endswith("_can")]
+    devices += [("gyro", sd.get("gyro") or {})] if isinstance(sd.get("gyro"), dict) else []
+    for who, cfg in devices:
+        try:
+            port = can_port(cfg.get("canbus"))
+        except ValueError:
+            bad.append(f"{who} (\"{cfg.get('canbus')}\")")
+            continue
+        t = str(cfg.get("type") or "").lower()
+        if port is None and t.startswith(("sparkmax", "sparkflex", "nova", "thrifty", "navx")):
+            names.append(f"{who} (\"{cfg.get('canbus')}\")")
+    if bad:
+        F.append(_f("error", "yagsl2027_canbus_number", f"A canbus that isn't a bus: {_listed(bad)}",
+                    "YAGSL 2027 takes \"\" (or nothing) for SystemCore's can_s0, \"0\" to \"4\" for can_s0 to "
+                    "can_s4, and \"5\" to \"24\" for a Motioncore's buses. Any other number stops the robot code."))
+    if names:
+        F.append(_f("error", "yagsl2027_canbus_name", f"A bus name REV, ThriftyBot and Studica devices can't use: {_listed(names)}",
+                    "These devices take only a bus number (\"\" or \"0\" to \"4\") or its name (\"CAN_S0\" to "
+                    "\"CAN_S4\"). Set the SystemCore port the device is wired to, as the Wiring tab shows it."))
+    return F
+
+
+def sim_warnings(project):
+    """What to know before starting this robot's simulator on this laptop (cli ``robot sim``)."""
+    out = []
+    if project.yagsl_year == 2027 and project.gyro()["type"].lower().startswith("canandgyro") and os.name == "nt":
+        out.append("This robot's gyro is a Canandgyro, and ReduxLib 2027 opens it only through Linux's SocketCAN: "
+                   "on Windows the robot program crashes as the simulator starts. Give the simulator another gyro "
+                   "type, as YAGSL's own examples do, or simulate on Linux.")
+    return out
+
+
 def lint(project):
     p = project
     F = []
@@ -661,10 +1231,11 @@ def lint(project):
                     "placeholder values. If the wheels line up perfectly, fine - otherwise capture "
                     "them.", {"kind": "guide", "step": "offsets"}, offsets=offs))
 
-    # ---- ramp rates
+    # ---- ramp rates (YAGSL 2027 has none)
+    y27 = p.yagsl_year == 2027
     ramp = p.phys.get("rampRate", {})
     team_ramp = revspecs.STEER_RAMP_S
-    if float(ramp.get("angle", 0)) > team_ramp + 0.02:
+    if not y27 and float(ramp.get("angle", 0)) > team_ramp + 0.02:
         F.append(_f(
             "warn", "steer_ramp",
             f"Steering ramp rate is {ramp.get('angle')} s",
@@ -673,7 +1244,7 @@ def lint(project):
             "steadiest found so far (lower jittered); more than that adds lag nothing has been found to repay.",
             {"kind": "edit", "file": "modules/physicalproperties.json", "path": ["rampRate", "angle"],
              "value": team_ramp}))
-    elif float(ramp.get("angle", 0)) < team_ramp - 0.02:
+    elif not y27 and float(ramp.get("angle", 0)) < team_ramp - 0.02:
         F.append(_f(
             "info", "steer_ramp_low",
             f"Steering ramp rate is {ramp.get('angle')} s",
@@ -681,7 +1252,7 @@ def lint(project):
             f"angle, {team_ramp:g} s steadied it there; if it holds steady, a lower ramp corrects faster.",
             {"kind": "edit", "file": "modules/physicalproperties.json", "path": ["rampRate", "angle"],
              "value": team_ramp}))
-    if float(ramp.get("drive", 0)) > 0.1:
+    if not y27 and float(ramp.get("drive", 0)) > 0.1:
         F.append(_f(
             "info", "drive_ramp",
             f"Drive ramp rate is {ramp.get('drive')} s",
@@ -691,8 +1262,9 @@ def lint(project):
              "value": 0.05}))
 
     # ---- steering feedback
+    # (YAGSL 2027 has no factor, and an attached absolute encoder is always the SPARK's own sensor.)
     angle_factor = float(p.phys["conversionFactors"]["angle"].get("factor", 0) or 0)
-    attached = all(m.get("encoder", {}).get("type") == "attached" for m in mods.values())
+    attached = not y27 and all(m.get("encoder", {}).get("type") == "attached" for m in mods.values())
     sync = bool((p.tune.get("encoderAutoSync") or {}).get("enabled"))
     if attached and angle_factor != 360 and not sync:
         F.append(_f(
@@ -706,7 +1278,7 @@ def lint(project):
             "\"absolute\" - the tool sets both; YAGSL needs both or the offset is applied twice).",
             {"kind": "edit", "file": "slothtune.json", "path": ["encoderAutoSync", "enabled"],
              "value": True}))
-    if angle_factor == 360 and (p.tune.get("steerFeedback") or "motor") != "absolute":
+    if not y27 and angle_factor == 360 and (p.tune.get("steerFeedback") or "motor") != "absolute":
         F.append(_f(
             "error", "factor_360_without_absolute",
             "Steering factor is 360 but steerFeedback is not \"absolute\"",
@@ -756,7 +1328,7 @@ def lint(project):
 
     # ---- current limits and traction
     mass, mass_src = p.mass()
-    mu = float(p.phys.get("wheelGripCoefficientOfFriction", 1.1))
+    mu = p.grip(1.1)
     lim = p.phys.get("currentLimit", {})
     d_lim, a_lim = float(lim.get("drive", 40)), float(lim.get("angle", 20))
     if dk:
@@ -843,7 +1415,7 @@ def lint(project):
                 f"The team limits a {label} to {policy} A. The motor guard lowers it at every boot and "
                 f"says so; set it here so the code and the robot agree.{unknown}",
                 {"kind": "edit", "file": "modules/physicalproperties.json",
-                 "path": ["currentLimit", key], "value": policy}))
+                 "path": list(p.key_path("modules/physicalproperties.json", ("currentLimit", key))), "value": policy}))
     if a_lim < 15:
         F.append(_f("info", "steer_current", f"Steering current limit {a_lim:.0f} A",
                     "Below about 15 A a NEO 550 steers sluggishly on carpet."))
@@ -870,11 +1442,30 @@ def lint(project):
             F.append(_f("info", "max_speed_low", f"Max speed {U.speed(ms)} is well under {U.speed(vmax)}",
                         "Deliberate speed limits are fine; just know this one is in effect."))
 
-    # ---- CAN IDs
-    for cid, users in sorted(p.can_ids().items()):
-        if len(users) > 1:
-            F.append(_f("error", "can_duplicate", f"CAN ID {cid} used twice: {', '.join(users)}",
-                        "Two devices on one ID answer each other's messages; both misbehave."))
+    # ---- CAN IDs (2027: one ID may be used once on each of SystemCore's buses)
+    if not y27:
+        for cid, users in sorted(p.can_ids().items()):
+            if len(users) > 1:
+                F.append(_f("error", "can_duplicate", f"CAN ID {cid} used twice: {', '.join(users)}",
+                            "Two devices on one ID answer each other's messages; both misbehave."))
+    else:
+        yagsl = p.can_devices()
+        mine = {who for _, _, who in yagsl}
+        by_bus = {}
+        for port, cid, who in yagsl:
+            by_bus.setdefault((port, cid), []).append(who)
+        for (port, cid), users in sorted(by_bus.items(), key=lambda kv: (kv[0][0] is None, kv[0][0] or 0, kv[0][1])):
+            if len(users) > 1:
+                on = f" on {bus_name(port)}" if port is not None else ""
+                F.append(_f("error", "can_duplicate", f"CAN ID {cid} used twice{on}: {', '.join(users)}",
+                            "Two devices on one ID on the same bus answer each other's messages; both misbehave."))
+        # The code's own devices: which bus each is on isn't read from the code, so any match counts.
+        for cid, users in sorted(p.can_ids().items()):
+            code = [u for u in users if u not in mine]
+            if code and len(users) > 1:
+                F.append(_f("error", "can_duplicate", f"CAN ID {cid} used twice: {', '.join(users)}",
+                            "Two devices on one ID answer each other's messages if they share a bus. Give one "
+                            "of them another ID, or check they are on different buses."))
 
     # ---- PathPlanner agreement (the whole check lives in ppcheck)
     from . import ppcheck
@@ -894,32 +1485,37 @@ def lint(project):
     F.extend(first_auto_findings(p))
 
     # ---- library versions and the 2027 road
-    yv = p.vendordeps.get("YAGSL", "")
-    try:
-        parts = tuple(int(x) for x in yv.split(".")[:3])
-    except ValueError:
-        parts = ()
+    yv = yagsl_vendordep(p.vendordeps)
+    parts = version_tuple(yv)
     if parts and parts > YAGSL_SCHEMA_MAX:
         F.append(_f("error", "yagsl_schema",
-                    f"YAGSL {yv} uses a new JSON schema these tools do not read yet",
-                    "YAGSL 2026.8 and later build on YAMS with renamed JSON fields, and old files load "
-                    "without error while silently dropping the renamed ones. Check every value in the "
-                    "YAGSL schema-changes page before trusting a lint result here."))
-    imu_cfg = p.data["swervedrive.json"].get("imu") or {}
-    imu = imu_cfg.get("type", "")
-    if imu.lower() == "canandgyro":
+                    f"YAGSL {yv} is newer than these tools know, and may use JSON names they don't read yet",
+                    "YAGSL's loader skips names it doesn't know without a word, so a renamed field just stops "
+                    "working. These tools know YAGSL 2026 and YAGSL 2027 up to 2026.12. Check YAGSL's "
+                    "upgrade notes before trusting a config check here."))
+    gyro = p.gyro()
+    imu, imu_cfg, key = gyro["type"], gyro, gyro["key"]
+    if imu.lower() in ("canandgyro", "canandgyro_can"):
         if imu_cfg.get("id") in (0, None):
             F.append(_f("warn", "canandgyro_id_0", "The Canandgyro is set to CAN ID 0",
                         "A new Canandgyro comes as ID 0, and Redux advise against using 0. Give it its own ID in "
-                        "Alchemist (docs/GYRO_CANANDGYRO.md), then put that ID in swervedrive.json's imu.id."))
-        if str(imu_cfg.get("canbus") or "").strip():
+                        f"Alchemist (docs/GYRO_CANANDGYRO.md), then put that ID in swervedrive.json's {key}.id."))
+        # 2026 opens it on the controller's one bus whatever canbus says; 2027 honors canbus.
+        if not y27 and str(imu_cfg.get("canbus") or "").strip():
             F.append(_f("info", "canandgyro_canbus", f"imu.canbus is \"{imu_cfg.get('canbus')}\": YAGSL 2026.4.1 ignores it",
                         "It always opens the Canandgyro on the robot controller's own CAN bus, and the Canandgyro "
                         "can't work on a CANivore (it isn't CAN FD). Wire it to the main bus."))
-    if "spi" in imu.lower():
+        if y27:
+            F.append(_f("info", "canandgyro_sim_windows", "The Canandgyro crashes the simulator on Windows",
+                        "ReduxLib 2027 opens its devices only through Linux's SocketCAN, so on a Windows or Mac "
+                        "laptop the robot program stops as soon as the simulator starts. The robot itself is "
+                        "fine. To practice in the simulator, give the simulator another gyro type (YAGSL's own "
+                        "examples do), or use a Linux laptop."))
+    if not y27 and "spi" in imu.lower():
         F.append(_f("info", "imu_spi_2027", f"Gyro is {imu}: there is no SPI on SystemCore",
                     "The 2027 control system has no MXP or SPI port. Plan on its onboard IMU (YAGSL "
-                    "2027 type 'systemcore') or a CAN gyro. See docs/MIGRATION_2027.md."))
+                    "2027 type 'systemcore_internal') or a CAN gyro. See docs/MIGRATION_2027.md."))
+    F.extend(year_findings(p))
 
     mark_known_failures(F, p.tune.get("knownFailures"))
     order = {"error": 0, "warn": 1, "info": 2}
@@ -949,7 +1545,7 @@ def summary(project):
     p = project
     dk, sk = p.drive_kind(), p.steer_kind()
     mass, src = p.mass()
-    mu = float(p.phys.get("wheelGripCoefficientOfFriction", 1.1))
+    mu = p.grip(1.1)
     out = {
         "project": p.name, "team": p.team, "modules": p.module_names(),
         "drive_motor": dk, "steer_motor": sk, "drive_gear": p.drive_gear(),
@@ -959,6 +1555,7 @@ def summary(project):
         "offsets": p.offsets(), "pidf": p.pidf, "ramp": p.phys.get("rampRate"),
         "current_limit": p.phys.get("currentLimit"), "vendordeps": p.vendordeps,
         "kv_nominal": 12.0 / p.max_module_speed() if dk else None,
+        "yagsl_year": p.yagsl_year,
     }
     if dk:
         out["traction_current_a"] = traction_current(dk, p.drive_gear(), p.wheel_d_in(), mass, mu)

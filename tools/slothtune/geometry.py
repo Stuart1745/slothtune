@@ -190,12 +190,13 @@ def _module_count(ch):
     return len({k.split(".")[0] for k in ch if k.startswith("m") and k.endswith(".pos")})
 
 
-def wheel_sizes(capture, tape_m, configured_in, names=None):
+def wheel_sizes(capture, tape_m, configured_in, names=None, year=2026):
     """Each wheel's real diameter from a straight push in coast: ``{"rows", "average_in", ...}``.
 
     ``capture`` is a capture run (channels ``m<i>.pos`` meters, ``m<i>.steer`` degrees,
     ``heading`` degrees); ``tape_m`` how far the robot really went; ``configured_in`` the wheel
-    diameter odometry uses now.
+    diameter odometry uses now, in inches as both YAGSL years' files give it; ``year`` the robot's
+    YAGSL year, which names the setting the edit writes (2026 conversionFactors, 2027 gearing).
     """
     ch = capture.get("channels") or {}
     n = _module_count(ch)
@@ -274,7 +275,7 @@ def wheel_sizes(capture, tape_m, configured_in, names=None):
                     "moved (measure from the same point on the frame at the start and the end), and push "
                     "again. Nothing will be saved from this push."))
     elif abs(change) > DIAMETER_EDIT:
-        edits.append(("modules/physicalproperties.json", ("conversionFactors", "drive", "diameter"),
+        edits.append(("modules/physicalproperties.json", ("gearing" if year == 2027 else "conversionFactors", "drive", "diameter"),
                       round(avg, 4)))
         F.append(_f("warn", f"The wheels are {abs(change) * 100:.1f}% {'smaller' if change < 0 else 'bigger'} "
                             f"than configured ({avg:.3f} in, not {configured_in:g} in)",
@@ -383,8 +384,9 @@ def gyro_still(capture):
             "findings": F}
 
 
-def gyro_turns(capture, turns):
-    """Scale and direction from full counter-clockwise turns that end back on the starting line."""
+def gyro_turns(capture, turns, year=2026):
+    """Scale and direction from full counter-clockwise turns that end back on the starting line.
+    ``year``: the robot's YAGSL year, which names the setting that flips the gyro."""
     ch = capture.get("channels") or {}
     h = A.unwrap_deg(ch.get("heading") or [])
     F = []
@@ -397,7 +399,7 @@ def gyro_turns(capture, turns):
     if delta < 0 and abs(abs(delta) - want) < 180:
         F.append(_f("error", "Counter-clockwise turns read as clockwise",
                     "WPILib and YAGSL want counter-clockwise positive. With it backwards, field-relative driving "
-                    "rotates the wrong way as the robot turns. Flip invertedIMU in swervedrive.json (the spin test "
+                    f"rotates the wrong way as the robot turns. Flip {'gyroInvert' if year == 2027 else 'invertedIMU'} in swervedrive.json (the spin test "
                     "checks the same thing). If the robot really turned clockwise, record again counter-clockwise."))
     seen = abs(delta) / 360.0
     if abs(seen - turns) > 0.25:

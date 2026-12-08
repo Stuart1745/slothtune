@@ -76,23 +76,51 @@ def _int(v):
         return None
 
 
+def _yagsl_port(y27, cfg):
+    """The SystemCore port (0-4 for S0-S4) a YAGSL 2027 device's canbus names; None in 2026 (one bus),
+    for a Motioncore bus or a name."""
+    if not y27:
+        return None
+    from .yagslcfg import can_port
+    try:
+        port = can_port((cfg or {}).get("canbus"))
+    except ValueError:
+        return None
+    return port if port is not None and port <= 4 else None
+
+
 def discover(project):
-    """Every CAN device the robot code names, as dicts: name, kind, can_id, model, source."""
+    """Every CAN device the robot code names, as dicts: name, kind, can_id, model, source, and for a
+    YAGSL 2027 device the SystemCore ``port`` its canbus names."""
     out = []
+    y27 = getattr(project, "yagsl_year", 2026) == 2027
+
+    def add(d, cfg):
+        port = _yagsl_port(y27, cfg)
+        if port is not None:
+            d["port"] = port
+        out.append(d)
+
     for n in project.module_names():
         mod = project.module(n)
         for part, label in (("drive", "drive"), ("angle", "steer")):
             m = mod.get(part) or {}
-            out.append({"name": f"{n} {label}", "kind": "controller", "can_id": _int(m.get("id")),
-                        "model": m.get("type", ""), "source": f"swerve/modules/{n}.json"})
-        enc = mod.get("encoder") or {}
-        if enc.get("type") not in (None, "attached", "none", "sparkmax_attached", "sparkflex_attached"):
-            out.append({"name": f"{n} encoder", "kind": "encoder", "can_id": _int(enc.get("id")),
-                        "model": enc.get("type", ""), "source": f"swerve/modules/{n}.json"})
-    imu = (project.data.get("swervedrive.json") or {}).get("imu") or {}
-    if imu.get("type") and "spi" not in imu["type"] and "usb" not in imu["type"] and "mxp" not in imu["type"]:
-        out.append({"name": "gyro", "kind": "gyro", "can_id": _int(imu.get("id")), "model": imu["type"],
-                    "source": "swerve/swervedrive.json"})
+            add({"name": f"{n} {label}", "kind": "controller", "can_id": _int(m.get("id")),
+                 "model": m.get("type", ""), "source": f"swerve/modules/{n}.json"}, m)
+        enc = project.encoder(n) if hasattr(project, "encoder") else (mod.get("encoder") or {})
+        t = str(enc.get("type") or "")
+        # 2027: only a _can encoder is on CAN (attached, SmartIO and analog ones are not).
+        on_can = t.endswith("_can") if y27 else (
+            enc.get("type") not in (None, "attached", "none", "sparkmax_attached", "sparkflex_attached"))
+        if on_can:
+            add({"name": f"{n} encoder", "kind": "encoder", "can_id": _int(enc.get("id")),
+                 "model": enc.get("type", ""), "source": f"swerve/modules/{n}.json"}, enc)
+    sd = project.data.get("swervedrive.json") or {}
+    imu = (sd.get("gyro") if y27 else sd.get("imu")) or sd.get("imu") or {}
+    if (imu.get("type") and "spi" not in imu["type"] and "usb" not in imu["type"] and "mxp" not in imu["type"]
+            and imu["type"] not in ("systemcore_internal", "custom")):
+        add({"name": "gyro", "kind": "gyro", "can_id": _int(imu.get("id")), "model": imu["type"],
+             "source": "swerve/swervedrive.json"}, imu)
     for rel, src in project.java.items():
         if "Drive.java" in rel:
             continue
@@ -219,9 +247,12 @@ def load_map(project):
     _from_design(m, design)
     for d in discover(project):
         if d["can_id"] is not None and d["name"] not in known:
-            # On its designed bus when the design says which; else the first.
+            # On its designed bus when the design says which; else on the bus plugged into the
+            # SystemCore port its YAGSL 2027 canbus names (S0-S4); else the first.
             want = _design_bus(design, d["name"])
-            bus = next((b for b in m["buses"] if want and b.get("name") == want), m["buses"][0])
+            bus = (next((b for b in m["buses"] if want and b.get("name") == want), None) or
+                   next((b for i, b in enumerate(m["buses"]) if d.get("port") is not None and bus_port(b, i) == d["port"]),
+                        m["buses"][0]))
             chain = bus["chain"]
             chain.insert(len(chain) - 1 if chain and chain[-1] == "PDH" else len(chain), d["name"])
             bus["orderConfirmed"] = False

@@ -242,6 +242,7 @@ Mind
 Miniport
 Mobile
 Momentary
+Motioncore   # SystemCore's CAN expansion (YAGSL 2027's buses can_d0-can_d19)
 Mountain
 Mutation
 Namespace
