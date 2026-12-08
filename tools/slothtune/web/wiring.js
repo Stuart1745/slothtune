@@ -639,22 +639,22 @@ const Wiring = (() => {
         <button class="btn small" id="we-add" data-tip="wiring.bus-add" ${editing.buses.length >= Object.keys(palette).length ? "disabled" : ""}>Add a bus</button>
       </div>
       ${editNote ? `<div class="callout warn small">${esc(editNote)}</div>` : ""}
-      <p class="small">Follow the CAN cable on the robot from the roboRIO and put the devices in the order you meet them. Then type the PDH port feeding each controller (it is printed next to each breaker).</p>
+      <p class="small">Follow the CAN cable on the robot from the roboRIO and put the devices in the order you meet them: drag a row by its ⠿, or use ↑ ↓. Then type the PDH port feeding each controller (it is printed next to each breaker).</p>
       <label class="row small"><input type="checkbox" id="we-ok" ${bus.orderConfirmed ? "checked" : ""}> I checked this order on the robot</label>
       ${chain.includes("PDH") ? `<label class="row small"><input type="checkbox" id="we-term" ${editing.pdh.terminationOn ? "checked" : ""}> The PDH's termination switch is ON (it should be, at the end of the chain)</label>`
         : `<p class="small">No PDH on this bus: its far end needs a 120 Ω terminator.</p>`}
-      ${chain.length < 2 ? `<p class="small muted">No devices on this bus yet. On another bus, pick this one in the list beside a device to move it here.</p>` : ""}
-      <ol class="chain-edit" ${chain.length > 8 ? `style="grid-auto-flow:column;grid-template-rows:repeat(${Math.ceil(chain.length / 2)},auto)"` : ""}>${chain.map((n, i) => `<li>
-        <span class="mono small">${i}</span><span>${esc(n)}</span>
-        ${n === "roboRIO" || n === "PDH" ? "<span></span><span></span>" : `<input type="number" min="0" max="23" placeholder="PDH" data-port="${esc(n)}" value="${editing.pdhPorts[n] ?? ""}" aria-label="PDH port for ${esc(n)}" data-tip="wiring.port">
+      ${chain.length < 2 ? `<p class="small muted">No devices on this bus yet. On another bus, drag a device onto this bus's button above, or pick this bus in the list beside it.</p>` : ""}
+      <ol class="chain-edit" ${chain.length > 8 ? `style="grid-auto-flow:column;grid-template-rows:repeat(${Math.ceil(chain.length / 2)},auto)"` : ""}>${chain.map((n, i) => `<li data-i="${i}" ${FIXED.includes(n) ? "" : `data-dev="${esc(n)}"`}>
+        ${FIXED.includes(n) ? "<span></span>" : `<span class="grip" aria-hidden="true" data-tip="wiring.drag">⠿</span>`}<span class="mono small">${i}</span><span>${esc(n)}</span>
+        ${FIXED.includes(n) ? "<span></span><span></span>" : `<input type="number" min="0" max="23" placeholder="PDH" data-port="${esc(n)}" value="${editing.pdhPorts[n] ?? ""}" aria-label="PDH port for ${esc(n)}" data-tip="wiring.port">
         <span><button class="btn small" data-up="${i}" ${i <= 1 ? "disabled" : ""} aria-label="Move up">↑</button><button class="btn small" data-down="${i}" ${i >= chain.length - 1 || chain[i + 1] === "PDH" ? "disabled" : ""} aria-label="Move down">↓</button>
           ${editing.buses.length > 1 ? `<select data-move="${esc(n)}" aria-label="Bus for ${esc(n)}" data-tip="wiring.bus-move">${editing.buses.map((b, j) =>
             `<option value="${j}" ${j === editBus ? "selected" : ""}>${esc(labelOf(b))}</option>`).join("")}</select>` : ""}</span>`}
       </li>`).join("")}</ol>
       <div class="row"><button class="btn primary" id="we-save">Save to the robot project…</button><button class="btn" id="we-cancel">Cancel</button></div>
       <p class="small muted">Saved and redeployed, the map goes to the robot too: Robot Health alerts then name each motor's PDH port, and, once the order is checked, the plugs either side of it on the CAN cable.</p>`;
-    $$("[data-up]", box).forEach(b => b.onclick = () => { const i = +b.dataset.up; [chain[i - 1], chain[i]] = [chain[i], chain[i - 1]]; paintEditor(); });
-    $$("[data-down]", box).forEach(b => b.onclick = () => { const i = +b.dataset.down; [chain[i + 1], chain[i]] = [chain[i], chain[i + 1]]; paintEditor(); });
+    $$("[data-up]", box).forEach(b => b.onclick = () => { const i = +b.dataset.up; moveDevice(editing.buses, editBus, i, editBus, i - 1); paintEditor(); });
+    $$("[data-down]", box).forEach(b => b.onclick = () => { const i = +b.dataset.down; moveDevice(editing.buses, editBus, i, editBus, i + 2); paintEditor(); });
     $$("[data-port]", box).forEach(inp => inp.onchange = () => {
       if (inp.value === "") delete editing.pdhPorts[inp.dataset.port]; else editing.pdhPorts[inp.dataset.port] = +inp.value;
     });
@@ -674,13 +674,17 @@ const Wiring = (() => {
     };
     // A device moved to another bus goes to that bus's far end (before the PDH): check its place there.
     $$("[data-move]", box).forEach(sel => sel.onchange = () => {
-      const to = editing.buses[+sel.value], name = sel.dataset.move;
-      if (to === bus) return;
-      bus.chain.splice(bus.chain.indexOf(name), 1);
-      to.chain.splice(to.chain[to.chain.length - 1] === "PDH" ? to.chain.length - 1 : to.chain.length, 0, name);
-      bus.orderConfirmed = to.orderConfirmed = false;
+      if (+sel.value === editBus) return;
+      moveDevice(editing.buses, editBus, bus.chain.indexOf(sel.dataset.move), +sel.value, null);
       paintEditor();
     });
+    // Dragging a row (below): one set of handlers on the box, which a repaint keeps.
+    box.onpointerdown = dragDown;
+    box.onpointermove = dragMove;
+    box.onpointerup = dragUp;
+    box.onpointercancel = box.onlostpointercapture = () => dragCancel();
+    sayBox();
+    if (drag && drag.on) markFrom(box);
     const term = $("#we-term", box);
     if (term) term.onchange = e => { editing.pdh.terminationOn = e.target.checked; };
     $("#we-cancel", box).onclick = closeEditor;
@@ -689,6 +693,216 @@ const Wiring = (() => {
         closeEditor();
       }
     };
+  }
+
+  // ---------------------------------------------------------------- moving a device
+  // The roboRIO heads every chain and the PDH ends its own: neither moves.
+  const FIXED = ["roboRIO", "PDH"];
+  // One move, however it is asked for (↑ ↓, the bus list, a drag), so each leaves the same map. The
+  // device at place i on bus `from` goes in before place `at` of bus `to` as that chain reads now (null:
+  // its far end, before the PDH). Within a bus it only reorders, as the arrows always did; to another
+  // bus it leaves both buses' order unchecked, as the list always did. Returns its new place.
+  function moveDevice(buses, from, i, to, at) {
+    const a = buses[from], b = buses[to], name = a.chain[i];
+    if (i < 1 || FIXED.includes(name)) return -1;
+    a.chain.splice(i, 1);
+    const end = b.chain[b.chain.length - 1] === "PDH" ? b.chain.length - 1 : b.chain.length;
+    if (at == null) at = end;
+    else if (a === b && at > i) at--;
+    at = Math.max(1, Math.min(at, end));
+    b.chain.splice(at, 0, name);
+    if (a !== b) a.orderConfirmed = b.orderConfirmed = false;
+    return at;
+  }
+
+  // ---------------------------------------------------------------- dragging a device
+  // A device's row drags to its new place in the cable order: on its own bus, or on another one by
+  // way of that bus's button above (held there a moment, the editor shows that bus to drop it in place;
+  // let go on the button, it goes to that bus's far end, as the bus list does). Pointer events, so a
+  // mouse, a pen and a finger take one path (HTML drag events never fire for a finger). It is a drag
+  // only past DRAG_PX, so a tap or a click stays one; Esc puts it back. ↑ ↓ and the bus list stay for
+  // the keyboard and a screen reader, and every drop is said aloud.
+  const DRAG_PX = 6, SPRING_MS = 600;
+  let drag = null;
+  function sayBox() {
+    let sr = document.getElementById("w-drag-say");
+    if (!sr) {
+      sr = document.createElement("p");
+      sr.id = "w-drag-say";
+      sr.className = "vw";
+      sr.setAttribute("aria-live", "polite");
+      document.body.appendChild(sr);
+    }
+    return sr;
+  }
+  function sayDrag(text) {
+    const sr = sayBox();
+    sr.textContent = "";   // the same words twice are still said twice
+    setTimeout(() => { sr.textContent = text; }, 50);
+  }
+  const rowOf = (box, name) => $$("li[data-dev]", box).find(li => li.dataset.dev === name);
+  function markFrom(box) {
+    const li = drag.from === editBus && rowOf(box, drag.name);
+    if (li) li.classList.add("drag-from");
+  }
+  function clearAim(box) {
+    $$(".drop-before, .drop-after, .drop-on", box).forEach(el => el.classList.remove("drop-before", "drop-after", "drop-on"));
+  }
+
+  function dragDown(e) {
+    if (drag || !editing || (e.pointerType === "mouse" && e.button !== 0)) return;
+    const li = e.target.closest("li[data-dev]");
+    if (!li || e.target.closest("input, select, button, label")) return;
+    e.preventDefault();   // no text selected, and the focus stays put
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, name: li.dataset.dev,
+             from: editBus, on: false, target: null, spring: null, springTo: null, ghost: null, raf: 0 };
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) { /* the pointer is gone already */ }
+  }
+
+  function lift(box) {
+    const li = rowOf(box, drag.name), r = li.getBoundingClientRect();
+    // A copy of the row rides under the pointer; the row itself stays, dimmed, where it was.
+    const ghost = document.createElement("ol");
+    ghost.className = "chain-edit chain-ghost";
+    ghost.setAttribute("aria-hidden", "true");
+    ghost.style.left = r.left + "px";
+    ghost.style.top = r.top + "px";
+    ghost.style.width = r.width + "px";
+    const copy = li.cloneNode(true);
+    $$("[data-tip], [id]", copy).forEach(el => { el.removeAttribute("data-tip"); el.removeAttribute("id"); });
+    $$("input, select, button", copy).forEach(el => { el.tabIndex = -1; });
+    ghost.appendChild(copy);
+    document.body.appendChild(ghost);
+    document.documentElement.classList.add("chain-dragging");
+    drag.ghost = ghost;
+    drag.on = true;
+    markFrom(box);
+    document.addEventListener("keydown", dragKey, true);
+    edgeScroll(box);
+  }
+
+  // A long chain (or a finger's taller rows) makes the editor scroll: held near its top or bottom
+  // edge, the drag scrolls it, since a finger on a row drags rather than scrolls.
+  function edgeScroll(box) {
+    if (!drag || !drag.on) return;
+    const r = box.getBoundingClientRect(), E = 36;
+    const v = drag.ly < r.top + E ? -8 : drag.ly > r.bottom - E ? 8 : 0;
+    if (v && box.scrollHeight > box.clientHeight) {
+      const was = box.scrollTop;
+      box.scrollTop += v;
+      if (box.scrollTop !== was) aim(box, drag.lx, drag.ly);
+    }
+    drag.raf = requestAnimationFrame(() => edgeScroll(box));
+  }
+
+  function dragMove(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    drag.lx = e.clientX;
+    drag.ly = e.clientY;
+    if (!drag.on) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < DRAG_PX) return;
+      lift(e.currentTarget);
+    }
+    e.preventDefault();
+    drag.ghost.style.transform = `translate(${e.clientX - drag.x}px, ${e.clientY - drag.y}px)`;
+    aim(e.currentTarget, e.clientX, e.clientY);
+  }
+
+  // Where a drop here would land: drag.target = { bus, at } (at null: that bus's far end), or null for
+  // nowhere (off the list, or the place it already has). Marks it with a line, or the bus's button.
+  function aim(box, x, y) {
+    clearAim(box);
+    drag.target = null;
+    const hit = document.elementFromPoint(x, y);
+    const tab = hit && hit.closest("[data-bus]");
+    if (tab && box.contains(tab)) {
+      // Another bus's button takes the drop; the one it came from only shows its bus again.
+      const j = +tab.dataset.bus;
+      if (j !== drag.from) {
+        tab.classList.add("drop-on");
+        drag.target = { bus: j, at: null };
+      }
+      if (j === editBus) {
+        clearTimeout(drag.spring);
+        drag.springTo = null;
+      } else if (drag.springTo !== j) {
+        clearTimeout(drag.spring);
+        drag.springTo = j;
+        drag.spring = setTimeout(() => {
+          if (!drag || !editing) return;
+          editBus = j;
+          paintEditor();
+          aim(box, drag.lx, drag.ly);
+        }, SPRING_MS);
+      }
+      return;
+    }
+    clearTimeout(drag.spring);
+    drag.springTo = null;
+    const ol = $("ol.chain-edit", box), lis = ol ? $$("li", ol) : [];
+    if (!lis.length) return;
+    const r = ol.getBoundingClientRect(), M = 24;
+    if (x < r.left - M || x > r.right + M || y < r.top - M || y > r.bottom + M) return;
+    // The row nearest the pointer (two columns when the chain is long), then above or below its middle.
+    const gap = rr => Math.hypot(Math.max(rr.left - x, 0, x - rr.right), Math.max(rr.top - y, 0, y - rr.bottom));
+    let best = lis[0], bestGap = Infinity;
+    for (const li of lis) { const g = gap(li.getBoundingClientRect()); if (g < bestGap) { best = li; bestGap = g; } }
+    const br = best.getBoundingClientRect(), chain = editing.buses[editBus].chain;
+    const end = chain[chain.length - 1] === "PDH" ? chain.length - 1 : chain.length;
+    const at = Math.max(1, Math.min(+best.dataset.i + (y > br.top + br.height / 2 ? 1 : 0), end));
+    const i = drag.from === editBus ? chain.indexOf(drag.name) : -1;
+    if (i >= 0 && (at === i || at === i + 1)) return;   // where it is already
+    drag.target = { bus: editBus, at };
+    if (at < lis.length) lis[at].classList.add("drop-before"); else lis[lis.length - 1].classList.add("drop-after");
+  }
+
+  function endDrag() {
+    const d = drag;
+    drag = null;
+    if (!d) return null;
+    clearTimeout(d.spring);
+    cancelAnimationFrame(d.raf);
+    if (d.ghost) d.ghost.remove();
+    document.documentElement.classList.remove("chain-dragging");
+    document.removeEventListener("keydown", dragKey, true);
+    const box = $("#w-editor", root);
+    clearAim(box);
+    $$(".drag-from", box).forEach(el => el.classList.remove("drag-from"));
+    try { if (box.hasPointerCapture(d.id)) box.releasePointerCapture(d.id); } catch (err) { /* released */ }
+    return d;
+  }
+
+  function dragUp(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = endDrag();
+    if (!d.on) return;   // a tap or a click, not a drag
+    if (!d.target) { dragBack(d, `${d.name} not moved.`); return; }
+    const to = editing.buses[d.target.bus];
+    const place = moveDevice(editing.buses, d.from, editing.buses[d.from].chain.indexOf(d.name), d.target.bus, d.target.at);
+    editBus = d.target.bus;
+    paintEditor();
+    const li = rowOf($("#w-editor", root), d.name);
+    if (li) li.classList.add("landed");
+    sayDrag(`${d.name} moved to place ${place} on ${labelOf(to)}.` + (d.target.bus !== d.from ? " Check the order of both buses on the robot." : ""));
+  }
+
+  // Put back: the editor shows the bus it came from again.
+  function dragBack(d, said) {
+    if (!editing) return;
+    editBus = d.from;
+    paintEditor();
+    sayDrag(said);
+  }
+  function dragCancel() {
+    const d = endDrag();
+    if (d && d.on) dragBack(d, `Move canceled. ${d.name} is back in its place.`);
+  }
+  // Esc took here sends no ABORT (app.js reads defaultPrevented), yet still stops a running test: it
+  // is left to go on to app.js.
+  function dragKey(e) {
+    if (e.key !== "Escape") return;
+    e.preventDefault();
+    dragCancel();
   }
 
   // ---------------------------------------------------------------- a device's card
