@@ -149,13 +149,50 @@ final class DashboardAlerts {
         + " time: the battery or its leads, not the motors. Check the battery and the main breaker.");
     set("flood/drops", AlertType.kWarning, dropFlood, dropped + " motors dropped off the CAN bus: the"
         + " CAN chain itself. Check the termination and the plugs nearest the roboRIO.");
+    // Decision 270 (12-07, a cut cable to the module on CAN 1 and 2): every controller of one swerve
+    // module off the bus together is one red line naming the module and the cable to it, not a line
+    // per controller each pointing at its own power.
+    Map<String, List<MotorGuard.Motor>> modules = new TreeMap<>();
+    for (MotorGuard.Motor m : motors) {
+      String mod = moduleOf(m.name);
+      if (mod != null) {
+        modules.computeIfAbsent(mod, k -> new ArrayList<>()).add(m);
+      }
+    }
+    java.util.Set<String> grouped = new java.util.HashSet<>();
+    for (Map.Entry<String, List<MotorGuard.Motor>> e : modules.entrySet()) {
+      List<MotorGuard.Motor> ms = e.getValue();
+      boolean whole = ms.size() >= 2;
+      boolean allGone = whole && ms.stream().noneMatch(MotorGuard.Motor::present);
+      int drops = ms.get(0).dropouts();
+      double first = Double.POSITIVE_INFINITY;
+      double last = Double.NEGATIVE_INFINITY;
+      boolean same = whole && drops > 0;
+      for (MotorGuard.Motor m : ms) {
+        same &= m.present() && m.dropouts() == drops;
+        first = Math.min(first, m.lastDropS());
+        last = Math.max(last, m.lastDropS());
+      }
+      boolean together = same && last - first <= TOGETHER_S && !dropFlood;
+      String who = e.getKey() + " module (" + ids(ms) + ")";
+      set("module/" + e.getKey() + "/gone", AlertType.kError, allGone,
+          who + " is off the CAN bus now: all its controllers went silent together, so a cable to that"
+              + " module is cut, crushed or unplugged. Follow its cable run and reseat its plugs");
+      set("module/" + e.getKey() + "/drops", AlertType.kWarning, together,
+          who + " dropped off the CAN bus " + times(drops) + ", all its controllers together: wiggle-test"
+              + " the cable run to that module");
+      if (allGone || together) {
+        ms.forEach(m -> grouped.add(m.name));
+      }
+    }
     for (MotorGuard.Motor m : motors) {
       String who = m.name + (m.canId() >= 0 ? " (CAN " + m.canId() + ")" : "");
       String power = wiring.power(m.name);
       String cable = wiring.can(m.name);
-      set(m.name + "/gone", AlertType.kError, !m.present(),
+      boolean inModule = grouped.contains(m.name);
+      set(m.name + "/gone", AlertType.kError, !m.present() && !inModule,
           who + " is off the CAN bus now: check its power" + power + " and CAN plugs" + cable);
-      set(m.name + "/drops", AlertType.kWarning, m.present() && m.dropouts() > 0 && !dropFlood,
+      set(m.name + "/drops", AlertType.kWarning, m.present() && m.dropouts() > 0 && !dropFlood && !inModule,
           who + " dropped off the CAN bus " + times(m.dropouts()) + ": wiggle-test its CAN plugs" + cable);
       set(m.name + "/resets", AlertType.kWarning, m.resets() > 0,
           who + " lost power and rebooted " + times(m.resets()) + ": check its power leads and breaker" + power);
@@ -202,6 +239,30 @@ final class DashboardAlerts {
       set("can/busy", AlertType.kInfo, can[0] > 0.8, String.format("CAN bus %.0f%% busy (too many status"
           + " frames): tell a programmer", 100 * can[0]));
     }
+  }
+
+  /** Dropouts this close together are one event (logsummary.GROUP_S on the laptop). */
+  static final double TOGETHER_S = 0.3;
+
+  /** The swerve module a motor belongs to ("frontright" for "frontright drive"), or null. */
+  static String moduleOf(String name) {
+    for (String part : new String[] {" drive", " steer"}) {
+      if (name.endsWith(part) && name.length() > part.length()) {
+        return name.substring(0, name.length() - part.length());
+      }
+    }
+    return null;
+  }
+
+  /** "CAN 1, 2", or "drive, steer" when the IDs aren't known. */
+  private static String ids(List<MotorGuard.Motor> ms) {
+    StringBuilder b = new StringBuilder();
+    boolean known = ms.stream().allMatch(m -> m.canId() >= 0);
+    for (MotorGuard.Motor m : ms) {
+      b.append(b.length() > 0 ? ", " : known ? "CAN " : "")
+          .append(known ? String.valueOf(m.canId()) : m.name.substring(m.name.lastIndexOf(' ') + 1));
+    }
+    return b.toString();
   }
 
   private static String times(int n) {

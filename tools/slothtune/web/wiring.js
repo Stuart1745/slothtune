@@ -527,8 +527,22 @@ const Wiring = (() => {
   function paintFindings() {
     const F = [...extra, ...(data.findings || [])];
     if (mapFinding && !F.some(x => x.title === mapFinding)) { mapFinding = null; $("#w-where-map", root).innerHTML = ""; $("#w-where-map", root)._frc = null; }
-    $("#w-banner", root).innerHTML = F.some(f => f.where && f.where.bus)
-      ? `<div class="callout bad">${F.filter(f => f.where && f.where.bus).map(f => esc(f.title)).join(" · ")}</div>` : "";
+    // Decision 270: every red finding, not only the bus's, shows above the chain, which every job
+    // shows; "Where to look" opens the findings, which only their own job shows.
+    const top = F.filter(f => (f.where && f.where.bus) || f.level === "error");
+    const banner = top.length ? `<div class="callout bad row">${top.map(f => esc(f.title)).join(" · ")}
+        <button class="btn small" id="w-banner-go" data-tip="wiring.banner-go">Where to look</button></div>` : "";
+    const bn = $("#w-banner", root);
+    if (bn._html !== banner) {
+      bn._html = banner;
+      bn.innerHTML = banner;
+      const go = $("#w-banner-go", bn);
+      if (go) go.onclick = () => {
+        HowTo.select("wiring", sectionOf("#w-findings"), true);
+        const h = $("#w-findings", root).previousElementSibling;
+        if (h) h.scrollIntoView({ block: "nearest" });
+      };
+    }
     const html = F.length ? F.map(f => `<div class="finding">
         <div class="head"><span class="level ${f.level}">${f.level}</span><span class="title">${esc(f.title)}</span></div>
         <div class="why">${Learn.link(f.why, 3)}</div>

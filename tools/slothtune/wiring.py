@@ -14,6 +14,9 @@ read electrically: CAN has no notion of position. A student confirms it by looki
   controller itself. **Everything from some point to the end of the chain missing together is the
   cable or plug at that point** - and that break also cuts the far terminator off, so the devices
   still connected see errors.
+* **Every controller of one swerve module missing together**, the rest of the robot still heard, is
+  the cable run to that module (decision 270: a cut cable took CAN 1 and 2 off together, 12-07):
+  one finding for the module, not "check its own power" for each controller.
 * A controller that **rebooted** lost power, however briefly: its power leads, its PDH port or
   breaker. Many rebooting at once with the battery dipping is the main power path instead.
 * A controller warning of **low supply voltage** while the PDH holds steady has too much resistance
@@ -464,6 +467,45 @@ def feed_resistance(samples):
     return sxy / sxx if sxx > 0 else None
 
 
+MODULE_PARTS = (" drive", " steer", " encoder")
+
+
+def _and(names):
+    names = list(names)
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def whole_modules(names, rows):
+    """Swerve modules every one of whose devices the robot reports is in ``names``, at least two of
+    them: [(module, [device names])]. A module is the devices named "<module> drive", "<module>
+    steer" and "<module> encoder" (decision 270: a cut cable to a module takes them all)."""
+    by_mod = {}
+    for n in rows:
+        for part in MODULE_PARTS:
+            if n.endswith(part):
+                by_mod.setdefault(n[: -len(part)], []).append(n)
+    return [(mod, devs) for mod, devs in by_mod.items() if len(devs) >= 2 and all(d in names for d in devs)]
+
+
+def module_off(mod, names, ports, confirmed=True):
+    """Decision 270: every controller of one swerve module off the CAN bus together, the rest of the
+    robot still heard. One finding for the module, not one per controller: they share the cable run
+    to that corner, and a cut there (12-07, on the robot) takes them all."""
+    return _level(
+        "error", f"The whole {mod} module is off the CAN bus",
+        f"{_and(names)} went silent together while the rest of the robot is still heard. One controller "
+        "that loses power goes alone; all of a module at once is something they share on the way to it: "
+        "the wire bundle running to that corner (power leads and CAN cable usually travel together, and a "
+        "cut or crushed bundle takes them all), or a plug they share. A cut in the CAN cable alone would "
+        "silence every device after it in the chain too"
+        + (", so it's the power wires or a plug." if confirmed else
+           ", unless this module is last in the chain (the chain order in the map is not confirmed yet)."),
+        {"devices": list(names), "module": mod, "pdh_ports": [ports.get(n) for n in names]},
+        "Follow the cable run to that module: look for a cut, nicked or crushed wire where it passes a "
+        "frame edge, the bumper or the wheel, and reseat each controller's power and CAN plugs. Both "
+        "controllers' LEDs dark means no power reaches them.")
+
+
 def diagnose(m, snapshot, devices=None):
     """Findings for one moment: which device, link or feed to look at, and why.
 
@@ -489,8 +531,14 @@ def diagnose(m, snapshot, devices=None):
             if len(absent) >= 2 and absent == tail:
                 before = chain[first - 1]
                 where = {"devices": [chain[i] for i in absent], "segment": [before, chain[first]]}
+                # The last stretch is one whole module: name it (decision 270), it's what people look for.
+                mods = whole_modules({chain[i] for i in absent}, rows)
+                one = mods[0][0] if len(mods) == 1 and len(mods[0][1]) == len(absent) else None
+                if one:
+                    where["module"] = one
                 F.append(_level(
-                    "error", f"Everything from {chain[first]} to the end of the chain is off the CAN bus",
+                    "error", (f"The whole {one} module is off the CAN bus, and it ends the chain" if one else
+                              f"Everything from {chain[first]} to the end of the chain is off the CAN bus"),
                     f"{len(absent)} devices in a row, from {chain[first]} onward, went silent together. "
                     f"Controllers pass CAN through even when unpowered, so this is the CAN cable between "
                     f"{before} and {chain[first]}, or the CAN connectors at either end of it. The break also "
@@ -499,9 +547,25 @@ def diagnose(m, snapshot, devices=None):
                        "the order first.)"),
                     where, "Reseat and inspect that cable and both plugs; look for a crushed or pulled wire."))
             else:
+                gone = {chain[i] for i in absent}
+                for mod, names in whole_modules(gone, rows):
+                    F.append(module_off(mod, names, ports, confirmed))
+                    gone -= set(names)
                 for i in absent:
                     name = chain[i]
-                    nb = [chain[j] for j in (i - 1, i + 1) if 0 <= j < len(chain)]
+                    if name not in gone:
+                        continue
+                    # Only neighbors still heard: one that is off too says nothing about the cable.
+                    nb = [chain[j] for j in (i - 1, i + 1) if 0 <= j < len(chain)
+                          and (chain[j] not in rows or rows[chain[j]].get("present") != 0)]
+                    if not nb:
+                        F.append(_level(
+                            "error", f"{name} is off the CAN bus",
+                            "The devices either side of it in the chain are off too. Find the first one in the "
+                            "chain that is off: the cable or plug just before it, or the power they share.",
+                            {"devices": [name], "pdh_port": ports.get(name)},
+                            "Check its LED: dark means no power; blinking a fault code means the controller."))
+                        continue
                     F.append(_level(
                         "error", f"{name} is off the CAN bus on its own",
                         f"Its neighbors ({', '.join(nb)}) are still heard, and CAN passes through a "
@@ -525,8 +589,25 @@ def diagnose(m, snapshot, devices=None):
                     {"devices": [chain[i] for i in dropped], "segment": [before, chain[first]]},
                     "Wiggle test: watch the Wiring tab live while wiggling that cable and its plugs."))
             else:
+                left = {chain[i] for i in dropped}
+                for mod, names in whole_modules(left, rows):
+                    counts = {int(rows[n].get("dropouts") or 0) for n in names}
+                    if len(counts) != 1:
+                        continue   # different counts: they didn't drop together every time
+                    n_times = counts.pop()
+                    F.append(_level(
+                        "warn", f"The whole {mod} module has dropped off the CAN bus {_times(n_times)}",
+                        f"{_and(names)} each dropped out {_times(n_times)}: together, while the rest of the "
+                        "robot stayed on the bus. Something they share on the way to that module comes and "
+                        "goes: the wire bundle running to it (nicked, pinched, or pulled when the robot is hit "
+                        "or turns), or a shared plug.",
+                        {"devices": names, "module": mod, "pdh_ports": [ports.get(n) for n in names]},
+                        "Wiggle test: watch the Wiring tab live while flexing the cable run to that module."))
+                    left -= set(names)
                 for i in dropped:
                     name = chain[i]
+                    if name not in left:
+                        continue
                     F.append(_level(
                         "warn", f"{name} has dropped off the CAN bus {_times(rows[name]['dropouts'])}",
                         "Only it dropped, so its own power is the likeliest cause (a brief loss of power "

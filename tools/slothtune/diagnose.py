@@ -462,6 +462,16 @@ SYMPTOMS = [
         "title": "A module won't steer at all",
         "looks_like": "One wheel never changes direction, or drifts freely.",
         "checks": [
+            # Decision 270 (12-07: a cut cable to the module on CAN 1 and 2).
+            check("Are all of that module's motor controllers on the CAN bus?",
+                  "Wiring tab, or the Robot Health list on the dashboard: both its controllers should be heard.",
+                  DISABLED,
+                  "The whole module went off the bus together: a cable to it is cut, crushed or unplugged.",
+                  "Follow the cable run to that module for a cut or pinched wire, and reseat each controller's "
+                  "power and CAN plugs. Both LEDs dark means no power reaches them.",
+                  {"type": "tab", "tab": "wiring", "why": "it shows every controller the robot hears, along the chain"},
+                  {"monitor": ["module_off_can"]}, tier=1,
+                  short="Module's controllers on the bus"),
             check("Does the Driver Station or the Live view show no faults on that module?",
                   "Live view lists SPARK faults per module.",
                   DISABLED,

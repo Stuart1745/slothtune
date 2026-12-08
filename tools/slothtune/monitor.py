@@ -44,6 +44,9 @@ RULES = {
     "motor_hotter_than_siblings": ("motor_hot", "runs much hotter than the matching motors on the"
                                                 " other modules: binding, a dragging bearing or a"
                                                 " failing motor"),
+    # Decision 270 (12-07, a cut cable to the module on CAN 1 and 2): one flag for the module.
+    "module_off_can": ("pod_not_moving", "every motor controller went off the CAN bus together: a"
+                                         " cable to that module is cut, crushed or unplugged"),
     "system_off_target": ("mechanism_off", "is stopped, but not where it is told to go"),
     "system_below_speed": ("mechanism_off", "is not reaching its set speed"),
     "system_past_limit": ("mechanism_off", "is past its saved limits"),
@@ -55,16 +58,17 @@ HOLD_S = {
     "steer_not_reaching": 0.5, "steer_oscillation": 0.3, "motor_vs_absolute": 1.0,
     "absolute_read_issue": 0.2, "drive_backwards": 0.3, "drive_lagging": 1.0, "stall": 0.4,
     "hot": 2.0, "faults": 0.0, "low_battery": 0.25, "gyro_problem": 0.5, "drive_ratio_mismatch": 0.0,
-    "motor_hot": 0.0, "motor_failing": 0.0, "motor_hotter_than_siblings": 5.0,
+    "motor_hot": 0.0, "motor_failing": 0.0, "motor_hotter_than_siblings": 5.0, "module_off_can": 0.0,
     "system_off_target": 1.0, "system_below_speed": 2.0, "system_past_limit": 0.3,
 }
 
 # The rules the robot judges itself every loop, so they watch matches and need no laptop, and
 # publishes (contract.WATCH_*). Their flags come from the robot whenever it sends them.
-ON_ROBOT = frozenset(RULES) - {"motor_hot", "motor_failing"}
+ON_ROBOT = frozenset(RULES) - {"motor_hot", "motor_failing", "module_off_can"}
 # These two stay on the laptop: they only put words to the motor guard's stage and flags, which the
 # robot already judges every loop, logs and shows on Robot Health (MotorGuard, DashboardAlerts); a
-# second robot-side copy would show each twice. Every rule also stays here for robot code from
+# second robot-side copy would show each twice. module_off_can (decision 270) likewise: the robot's
+# Robot Health line for a whole module off the bus is DashboardAlerts'. Every rule also stays here for robot code from
 # before ModuleWatch published its flags, so an older robot is watched as before.
 LAPTOP_ONLY = frozenset(RULES) - ON_ROBOT
 # The mechanism checks: a SPARK's setpoint never reaches the laptop, so only the robot judges them.
@@ -323,12 +327,30 @@ class Monitor:
                             f is not None)
 
     def _motor_rules(self, motors, now):
+        # Decision 270: every controller of one module off the bus together is one flag for the
+        # module (a cut cable to it), not a failing motor each. The robot's own Robot Health line
+        # says the same (DashboardAlerts).
+        from . import wiring
+        rows = {m.get("name"): m for m in motors if m.get("name")}
+        off = {n for n, m in rows.items() if m.get("present") == 0}
+        whole = wiring.whole_modules(off, rows)
+        in_whole = {n for _, names in whole for n in names}
+        mods = {}
+        for n in rows:
+            for part in wiring.MODULE_PARTS:
+                if n.endswith(part):
+                    mods.setdefault(n[: -len(part)], []).append(n)
+        out = {mod for mod, _ in whole}
+        for mod, names in mods.items():
+            if len(names) >= 2:
+                self._raise("module_off_can", mod, now, ", ".join(names) if mod in out else "", mod in out)
         for m in motors:
             name = m.get("name") or "?"
             stage = m.get("stage") or "OK"
             words = f"{stage}: {m.get('cause') or ''}".rstrip(": ")
             self._raise("motor_hot", name, now, words, stage != "OK")
-            self._raise("motor_failing", name, now, m.get("flags") or "", bool(m.get("flags")))
+            self._raise("motor_failing", name, now, m.get("flags") or "",
+                        bool(m.get("flags")) and name not in in_whole)
         # Swerve motors come in matched sets doing nearly the same work; one running far hotter
         # than the rest is mechanical drag or a dying motor, whatever the absolute number.
         for suffix in (" drive", " steer"):

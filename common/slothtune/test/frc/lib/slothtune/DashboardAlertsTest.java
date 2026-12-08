@@ -43,6 +43,64 @@ class DashboardAlertsTest {
         + " and frontright drive)"), gone);
   }
 
+  /** Decision 270 (12-07): the cable to the module on CAN 1 and 2 was cut. */
+  @Test
+  void aWholeModuleOffTheBusIsOneRedLineAboutItsCable() {
+    FakeMotorChannel drive = add("frontright drive");
+    FakeMotorChannel steer = add("frontright steer");
+    add("frontleft drive");
+    drive.canId = 1;
+    steer.canId = 2;
+    run(1.0);
+    drive.present = false;
+    steer.present = false;
+    run(0.1);
+    String line = shown("module/frontright/gone");
+    assertTrue(line.startsWith("kError"), alerts.showing.toString());
+    assertTrue(line.contains("frontright module (CAN 1, 2) is off the CAN bus now"), line);
+    assertTrue(line.contains("a cable to that module is cut"), line);
+    assertEquals("", shown("frontright drive/gone"), "one line for the module, not one per controller");
+    assertEquals("", shown("frontright steer/gone"));
+    // Plugged back in: the red goes, a yellow says it happened, still as the module.
+    drive.present = true;
+    steer.present = true;
+    run(0.1);
+    assertEquals("", shown("module/frontright/gone"));
+    assertTrue(shown("module/frontright/drops").startsWith("kWarning"), alerts.showing.toString());
+    assertTrue(shown("module/frontright/drops").contains("dropped off the CAN bus once, all its controllers together"),
+        shown("module/frontright/drops"));
+    assertEquals("", shown("frontright drive/drops"));
+  }
+
+  @Test
+  void oneControllerOfAModuleOffIsStillItsOwnPower() {
+    FakeMotorChannel drive = add("frontright drive");
+    add("frontright steer");
+    run(1.0);
+    drive.present = false;
+    run(0.1);
+    assertEquals("", shown("module/frontright/gone"), "its steering motor is still heard: not the module's cable");
+    assertTrue(shown("frontright drive/gone").contains("check its power"), alerts.showing.toString());
+  }
+
+  @Test
+  void aModulesControllersDroppingAtDifferentTimesAreTheirOwn() {
+    FakeMotorChannel drive = add("frontright drive");
+    FakeMotorChannel steer = add("frontright steer");
+    run(1.0);
+    drive.present = false;
+    run(0.1);
+    drive.present = true;
+    run(2.0);
+    steer.present = false;
+    run(0.1);
+    steer.present = true;
+    run(0.1);
+    assertEquals("", shown("module/frontright/drops"), "two seconds apart: two separate dropouts");
+    assertTrue(shown("frontright drive/drops").startsWith("kWarning"), alerts.showing.toString());
+    assertTrue(shown("frontright steer/drops").startsWith("kWarning"), alerts.showing.toString());
+  }
+
   @Test
   void protectionSwitchedOffIsRed() {
     alerts.protectionOff(true, false);

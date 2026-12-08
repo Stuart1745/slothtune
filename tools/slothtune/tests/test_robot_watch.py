@@ -35,7 +35,8 @@ class TheRobotsRulesAreTheLaptopsTest(unittest.TestCase):
         rules = java_rules()
         self.assertEqual(set(rules), set(monitor.ON_ROBOT))
         self.assertEqual(monitor.ON_ROBOT | monitor.LAPTOP_ONLY, set(monitor.RULES))
-        self.assertEqual(monitor.LAPTOP_ONLY, {"motor_hot", "motor_failing"})
+        # Decision 270: module_off_can too; the robot says it on Robot Health (DashboardAlerts).
+        self.assertEqual(monitor.LAPTOP_ONLY, {"motor_hot", "motor_failing", "module_off_can"})
         self.assertRegex(java_source(), r"motor_hot\s*\*?\s*and motor_failing, only put words",
                          "the robot's code says why they stay on the laptop")
 

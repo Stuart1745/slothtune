@@ -1220,6 +1220,8 @@ DEMOS = {
     "single": "One controller with no power",
     "resets": "A loose power lead: one controller keeps rebooting",
     "busoff": "No terminator at the far end",
+    # Decision 270 (12-07: a cut cable to the module on CAN 1 and 2).
+    "module": "A cut cable to one module: all its controllers off together",
 }
 
 
@@ -1238,6 +1240,13 @@ def _demo_snapshot(m, kind):
         rows[k]["resets"], rows[k]["brownouts"], rows[k]["dropouts"] = 3, 2, 3
     elif kind == "busoff":
         can = [0.1, 4, 25, 128, 255]
+    elif kind == "module":
+        # The first module in the chain: its controllers go, the ones after it stay (CAN passes through).
+        mods = wiring.whole_modules({r["name"] for r in rows}, {r["name"]: r for r in rows})
+        names = set(mods[0][1]) if mods else set()
+        for r in rows:
+            if r["name"] in names:
+                r["present"], r["dropouts"] = 0, 1
     return {"motors": rows, "can": can}
 
 
