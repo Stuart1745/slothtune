@@ -131,6 +131,10 @@ const Learn = (() => {
     sc_intro: ["https://docs.wpilib.org/en/2027/docs/software/systemcore-info/systemcore-introduction.html", "WPILib 2027: Systemcore introduction"],
     sc_removed: ["https://docs.wpilib.org/en/latest/docs/yearly-overview/removed-features.html", "WPILib 2027: removed features (no SPI on Systemcore)"],
     sc_imu: ["https://robotpy.readthedocs.io/projects/robotpy/en/latest/wpilib/OnboardIMU.html", "WPILib (RobotPy docs): OnboardIMU, Systemcore's built-in IMU"],
+    fds_intro: ["https://docs.wpilib.org/en/latest/docs/software/firstdriverstation/first-driver-station-introduction.html", "WPILib 2027: the FIRST Driver Station, tab by tab"],
+    fds_blog: ["https://wpilib.org/blog/the-2027-first-driver-station", "WPILib blog: the 2027 FIRST Driver Station"],
+    wpi_hw: ["https://docs.wpilib.org/en/latest/docs/controls-overviews/control-system-hardware.html", "WPILib: the control system hardware (SystemCore)"],
+    primer3161: ["https://github.com/stefacep/FRC-Control-System-Diagrams", "Team 3161: FRC Control System Diagrams (the primer, drawn for SystemCore)"],
     yagsl_modules: ["https://yagsl.yassrobotics.com/explanation/module-behaviors", "YAGSL: module behaviors (cosine compensation, auto-sync, external feedback, skew)"],
     yagsl_schema: ["https://yagsl.yassrobotics.com/reference/schema-changes", "YAGSL: what changed after 2026.4.1 (the rewrite; no more factor override)"],
     yagsl_drift: ["https://yagsl.yassrobotics.com/reference/swerve-drift-causes", "YAGSL: swerve drive drift, causes and tuning order"],
@@ -166,7 +170,7 @@ const Learn = (() => {
       "can_load", "can_fd", "can_termination", "wiggle_test"] },
     { id: "network", title: "4. The robot's network and NetworkTables", lessons: ["robot_network", "networktables", "nt_topics", "nt_timing", "dashboards"] },
     { id: "controllers", title: "5. The drive team's joysticks", lessons: ["deadband", "stick_drift", "button_bounce"] },
-    { id: "safety", title: "6. Running tests safely", lessons: ["robot_mode", "environment", "deadman", "simulator", "what_if"] },
+    { id: "safety", title: "6. Running tests safely", lessons: ["robot_mode", "first_ds_2027", "environment", "deadman", "simulator", "what_if"] },
     { id: "swerve", title: "7. Swerve drive", lessons: ["swerve_module", "yagsl", "carpet_scrub", "module_flip", "yagsl_compensation", "odometry", "field_relative"] },
     { id: "calibrate", title: "8. Calibrating: what each step does and why", lessons: ["hand_check", "bevel_gear", "straight_edge", "hold_still",
       "redeploy", "wheel_size", "slip_current", "moment_of_inertia", "pathplanner_model", "pathplanner_settings"] },
@@ -184,6 +188,46 @@ const Learn = (() => {
     { id: "profile", title: "18. Second order: motion profiles (after first-order tuning works)", locked: true,
       lessons: ["motion_profile", "trapezoid_profile", "cruise_velocity", "max_acceleration", "ff_uses_setpoint", "maxmotion_position", "maxmotion_velocity", "allowed_profile_error", "profiled_pid"] },
   ];
+
+  // Decision 280: the official 2027 pictures (img/y2027/, every one credited in img/ATTRIBUTION.md).
+  // A figure with year: 2027 is the 2027 SystemCore robot's; it shows only while the robot project's
+  // year is 2027 or unknown (year()), and its caption says it is 2027's. FIRST's logo on the icon and
+  // on SystemCore is FIRST's trademark: shown as it is, never changed.
+  const CC = `<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>`;
+  const BY_FDS = `From WPILib's <a href="${LINK.fds_intro[0]}" target="_blank" rel="noopener">FIRST Driver Station</a> page, ${CC}.`;
+  const BY_HW = `From WPILib's <a href="${LINK.wpi_hw[0]}" target="_blank" rel="noopener">control system hardware</a> page, ${CC}. FIRST and the FIRST logo are trademarks of FIRST.`;
+  const BY_PRIMER = `From <a href="${LINK.primer3161[0]}" target="_blank" rel="noopener">The FRC Control System - A Primer</a> by Team 3161, ${CC}: cropped, its motor-controller panel left out.`;
+  const Y27 = {
+    status: { src: "img/y2027/ds-status-panel.png", year: 2027, credit: BY_FDS,
+      alt: "The FIRST Driver Station's status pane: three lights at the left and three more in the middle (green bars when good, one red), the battery at 12.23 V, the words TeleOperated Disabled, the mode buttons Tele, Auto, Util and Match, the team station Red 1, Team 1 at IP 172.30.0.1, and the Enable and Disabled buttons.",
+      caption: "On a 2027 SystemCore robot: the FIRST Driver Station's status pane - its lights, the battery, the mode (Tele, Auto, Util), Enable and Disabled." },
+    control: { src: "img/y2027/ds-control-tab.png", year: 2027, credit: BY_FDS,
+      alt: "The whole FIRST Driver Station window on its first tab, Control (a rocket): drop-downs to pick the TeleOperated, Autonomous and Utility OpModes, a column of red status lights, the battery, the match timer, the Enable and Disabled buttons, and a battery graph on the right.",
+      caption: "On a 2027 SystemCore robot: the Control tab (the rocket) picks each mode's OpMode." },
+    gamepad: { src: "img/y2027/ds-gamepad-tab.png", year: 2027, credit: BY_FDS,
+      alt: "The FIRST Driver Station's Gamepad tab: a list of controllers with 0 - Xbox 360 Controller at the top, up and down arrow buttons to move it, a Locked switch, and a drawing of the controller showing which buttons and sticks are pressed.",
+      caption: "On a 2027 SystemCore robot: the Gamepad tab replaces the USB tab. The number before a controller is its port; drag it, or use the arrows, to change it." },
+    team: { src: "img/y2027/ds-settings-team.png", year: 2027, credit: BY_FDS,
+      alt: "The FIRST Driver Station's Settings tab, a gear: boxes for Team Number, Window Mode and Game Data, and switches for Team Number Required, Allow Joysticks in Auto, Enable Gamepad Slot Shortcuts and Use WiFi Static Address.",
+      caption: "On a 2027 SystemCore robot: the team number goes in the Settings tab (the gear)." },
+    restart: { src: "img/y2027/ds-settings-restart.png", year: 2027, credit: BY_FDS,
+      alt: "Further down the FIRST Driver Station's Settings tab: buttons for Restart Robot Code, Stop Robot Code, Reboot Robot, Reset Times To FTC, Reset Times To FRC, About FIRST Driver Station, and Keyboard Shortcuts.",
+      caption: "On a 2027 SystemCore robot: Restart Robot Code and Reboot Robot are in the Settings tab." },
+    reporting: { src: "img/y2027/ds-reporting-tab.png", year: 2027, credit: BY_FDS,
+      alt: "The FIRST Driver Station's Reporting tab: a CAN line for buses 0 to 4, the laptop's battery, CPU and memory, and a Versions box naming the Driver Station, WPILib and SystemCore versions; in the middle, the status lights green but FMS and the gamepad.",
+      caption: "On a 2027 SystemCore robot: the Reporting tab replaces Diagnostics - versions, the CAN buses and the laptop." },
+    icon: { src: "img/y2027/first-ds-icon.png", year: 2027, credit: `${BY_FDS} FIRST and the FIRST logo are trademarks of FIRST.`,
+      alt: "The FIRST Driver Station's icon, a white game controller on green, as a desktop shortcut and as an app in the Start menu.",
+      caption: "Its icon: a game controller on green." },
+    systemcore: { src: "img/y2027/systemcore.png", year: 2027, credit: BY_HW,
+      alt: "The Limelight SystemCore from the front: power in at the top left, the BRIDGE and LINK ports, CAN bus 0 to 4, status lights PWR, MODE and STATUS beside a small screen, an Ethernet port, USB 0 to 3, I2C 0 and 1, the RSL port, and SMART I/O 0 to 5 along the bottom.",
+      caption: "On a 2027 robot: SystemCore, with five CAN buses (0-4), six Smart I/O ports and no MXP port." },
+    primer: { src: "img/y2027/primer-2027.png", year: 2027, credit: BY_PRIMER,
+      alt: "A wiring diagram of a basic 2027 robot: the robot signal light, the radio powered over Ethernet, SystemCore wired to them and to a limit switch, an analog encoder and a USB camera, the CAN bus running to a REV Power Distribution Hub, its high and low current channels with breakers and fuses, and the battery.",
+      caption: "What's on a 2027 robot: SystemCore, the radio, the signal light, sensors, the PDH and the battery." },
+  };
+  // A lesson about 2027 itself shows its pictures whatever the robot's year: the same, untagged.
+  const any = f => Object.assign({}, f, { year: undefined });
 
   const L = {
     control_loop: { title: "A control loop", short: "Measure, compare with what you want, push to close the gap, repeat - a thousand times a second on a SPARK.",
@@ -451,8 +495,10 @@ const Learn = (() => {
       figure: { src: "img/lesson/environment.svg", alt: "Three rows: a robot on a block spinning its wheels without moving, a robot driving back and forth inside a dashed space budget on the floor, and a small robot driving on a laptop screen, each with its own safety rules.", caption: "On blocks, on the floor or in the simulator: the safety rules change with where the robot is." },
       body: ["On blocks the gyro and accelerometer must NOT see the chassis move, and no wheel may work like it carries weight - if either happens, the robot is not on blocks and the test stops. On the field a space budget is enforced and an impact stops everything. Both need a deadman held: \"on blocks\" is only what someone told the tool."] },
     deadman: { title: "Deadman", short: "Hold it and the robot may move; let go and it stops. Held by someone watching the robot: the tester's joystick bumper is best.",
-      figure: { src: "img/lesson/deadman.svg", alt: "A finger presses and lets go of a game controller's right bumper; a wheel spins only while the bumper is held and stops when it is released, and a timeline shows the wheel speed is up only while it is held.", caption: "Hold it and the robot may move; let go and it stops." },
+      figures: [{ src: "img/lesson/deadman.svg", alt: "A finger presses and lets go of a game controller's right bumper; a wheel spins only while the bumper is held and stops when it is released, and a timeline shows the wheel speed is up only while it is held.", caption: "Hold it and the robot may move; let go and it stops." },
+        Y27.gamepad],
       body: ["Every test that moves a motor needs it held, on blocks and on the floor: the tester's joystick right bumper (Driver Station port 1), or the Hold to run button on screen, pressed with the mouse or a finger.",
+        "Which controller is port 1: the Driver Station's USB tab on a roboRIO robot (2026 and before); on a 2027 SystemCore robot, the FIRST Driver Station's Gamepad tab, where the number before each controller is its port.",
         "No keyboard key does it: in the Driver Station the space bar is E-STOP, even when its window isn't in front, so a key on that laptop would stop the robot instead of running it.",
         "Prefer the bumper: the person holding it can stand where they see every wheel. Hold to run is for when the laptop sits beside the robot and whoever holds it can see the wheels too; the tool runs only on this laptop, not on a phone."] },
     r_squared: { title: "R² (how well a fit fits)", short: "How well the fitted model explains the measured points: 1.00 is perfect; under 0.95 something else pushed on the wheel.",
@@ -461,9 +507,19 @@ const Learn = (() => {
         "A slipping wheel, a bump in the carpet, a cable catching or someone touching the robot all add pushes the model can't explain, and R² drops. Re-run it on clear carpet.",
         "The bar depends on the test. On the floor the tool accepts 0.95: a whole robot on carpet crosses seams and scrubs, and four wheels push one frame, so even a good run scatters a little. A mechanism's fit (the Systems tab) wants 0.98: one motor moves the same parts along the same path every time, so anything under that is something real, such as a cable, a spring or slack."], links: ["ff"] },
     robot_mode: { title: "Robot modes", short: "Disabled: nothing can move. Enabled: motors follow the code. E-stopped: off until the robot restarts. Only the Driver Station changes the mode.",
-      figure: { src: "img/lesson/robot_mode.svg", alt: "Three mode cards, Disabled, Enabled and E-stopped, with a highlight that moves from Disabled to Enabled (where the wheel spins) when the Driver Station enables, to E-stopped on the space bar, and back to Disabled only by rebooting the robot, beside a box showing that Sloth Tune never switches the mode.", caption: "Only the Driver Station changes the mode; e-stop lasts until the robot restarts." },
+      figures: [{ src: "img/lesson/robot_mode.svg", alt: "Three mode cards, Disabled, Enabled and E-stopped, with a highlight that moves from Disabled to Enabled (where the wheel spins) when the Driver Station enables, to E-stopped on the space bar, and back to Disabled only by rebooting the robot, beside a box showing that Sloth Tune never switches the mode.", caption: "Only the Driver Station changes the mode; e-stop lasts until the robot restarts." },
+        Y27.status],
       body: ["The Driver Station decides the mode, never this tool. Disabled is the safe state: the robot controller (roboRIO or SystemCore) sends no motor commands, which is why the hand check and the offsets are done disabled. Enabled lets the code drive the motors, which every tuning test needs.",
-        "E-stop is final: the robot stays off until it is rebooted. In the Driver Station, Enter disables and the space bar e-stops. This tool's ABORT button and Esc stop a test without e-stopping the robot."] },
+        "E-stop is final: the robot stays off until it is rebooted. In the Driver Station, Enter disables and the space bar e-stops. This tool's ABORT button and Esc stop a test without e-stopping the robot.",
+        "On a 2027 SystemCore robot the FIRST Driver Station does the same job: its modes are Tele, Auto and Util (Utility, where Test was), beside Enable and Disabled. Enter still disables and the space bar still e-stops; WPILib adds that holding Esc and I together for 1 s resets an e-stop. See The 2027 FIRST Driver Station."],
+      links: ["fds_intro"] },
+    first_ds_2027: { title: "The 2027 FIRST Driver Station", short: "A 2027 SystemCore robot is driven from FIRST's new Driver Station, not NI's: the same job, new tabs. Gamepad replaces USB, Reporting replaces Diagnostics, and Settings (the gear) holds the team number and Restart Robot Code.",
+      figures: [any(Y27.status), any(Y27.control), any(Y27.gamepad), any(Y27.restart), any(Y27.reporting), any(Y27.icon)],
+      body: ["The Driver Station is the program on the drive team's laptop that enables and disables the robot and sends it the controllers. A roboRIO robot (2026 and before) keeps NI's Driver Station; a SystemCore robot (2027) needs the new FIRST Driver Station.",
+        "<b>The status pane</b> sits in the middle and never goes away: lights for FMS, the DS, the radio and robot pings, the connection, the robot code and the gamepads; the battery voltage; and a status line such as \"No Robot Communication\" or \"Voltage Brownout\". Beside it are the modes (Tele, Auto, Util and Match) and Enable and Disabled. Util, Utility, is where Test mode was.",
+        "<b>The tabs on the left</b>, top to bottom: <b>Control</b> (the rocket) picks the OpMode for each mode. <b>Gamepad</b> replaces the USB tab: the number before a controller is its port; drag it up or down, or use the arrows, to change it. Dragging it locks it in that slot, and Locked unticked frees it. <b>Settings</b> (the gear) has the Team Number, and Restart Robot Code and Reboot Robot. <b>Reporting</b> replaces Diagnostics: the versions, the CAN buses, and the laptop's battery, CPU and memory.",
+        "<b>Keys:</b> the space bar e-stops (it acts only while the robot is enabled), Enter disables, and the three keys above Enter, [ ] and \\, held together enable. Holding Esc and I for 1 s resets an e-stop. On a real field the keys are ignored: use the team station's E-Stop button."],
+      links: ["fds_intro", "fds_blog"] },
     odometry: { title: "Odometry", short: "Where the robot thinks it is, worked out from how far each wheel rolled and which way the gyro says it faces.",
       figure: { src: "img/lesson/odometry.svg", alt: "A robot drives a curve while a dashed outline of where odometry thinks it is follows it, drifting ahead after a wheel slips, until a camera sighting of an AprilTag pulls the estimate back onto the robot.", caption: "Odometry adds up wheel motion and gyro heading, and its errors add up too." },
       body: ["Every 20 ms the code adds up each module's wheel turns (times π × the wheel's diameter) and angle, plus the gyro's heading, and moves its estimate of the robot's position. WPILib's directions: x is forward, y is left, and counter-clockwise turns are positive.",
@@ -850,7 +906,8 @@ const Learn = (() => {
 
     // ---------------------------------------------------------------- the network and NetworkTables
     robot_network: { title: "The robot's network", short: "The radio makes a small network: the robot controller at 10.TE.AM.2 and the Driver Station, dashboards, coprocessors and this laptop on it.",
-      figure: { src: "img/lesson/robot_network.svg", alt: "The radio in the middle of the robot's network, wired to the robot controller (roboRIO or SystemCore) at 10.17.45.2 and a coprocessor, with the Driver Station laptop and this laptop connected to it, while messages pass through the radio from one to another.", caption: "Team 1745 is 10.17.45.x: robot controller .2, radio .1, laptops get theirs automatically." },
+      figures: [{ src: "img/lesson/robot_network.svg", alt: "The radio in the middle of the robot's network, wired to the robot controller (roboRIO or SystemCore) at 10.17.45.2 and a coprocessor, with the Driver Station laptop and this laptop connected to it, while messages pass through the radio from one to another.", caption: "Team 1745 is 10.17.45.x: robot controller .2, radio .1, laptops get theirs automatically." },
+        Y27.team],
       body: ["Your team number sets the addresses: team 1745 is 10.17.45.x. The robot controller is at .2 (a roboRIO also answers to roboRIO-1745-FRC.local), the radio at .1, and the laptops get addresses automatically: from the radio at home and in the pits (.200 to .219), from the field on the field (.20 to .199).",
         "A laptop on the robot's network and the internet at once (Wi-Fi plus a cable, or a VPN) has to choose which network each message goes to. Get that wrong and the tool can't reach the robot, or the internet stops. Check the networks reads it all and says what to fix.",
         "Everything on this network talks with IP: the Driver Station's control packets, NetworkTables, camera streams and this tool."],
@@ -1018,7 +1075,8 @@ const Learn = (() => {
         "At the end it keeps the gains where the blue line is lowest, not the single luckiest run. That is how it stays steady when the same gains score differently run to run."],
       links: ["cefrc"] },
     navx: { title: "The navX gyro", short: "Today's gyro: a navX on the roboRIO's MXP port. It calibrates as it powers on, so keep the robot still: about 1 s on a navX2, about 15 s on an older navX.",
-      figure: { src: "img/lesson/navx.svg", alt: "A navX board sits on the roboRIO's MXP port with four lights: 3.3V red, CAL orange, S1 and S2 green. A cursor moves along a timeline after power-on: a light check, then CAL blinks while it calibrates and the robot must be kept still, then after about 2 s with no motion a dial's wandering gray needle is replaced by a green one at 0, then ready.", caption: "Power on, keep still while CAL blinks; after about 2 s still, it sets its heading to 0." },
+      figures: [{ src: "img/lesson/navx.svg", alt: "A navX board sits on the roboRIO's MXP port with four lights: 3.3V red, CAL orange, S1 and S2 green. A cursor moves along a timeline after power-on: a light check, then CAL blinks while it calibrates and the robot must be kept still, then after about 2 s with no motion a dial's wandering gray needle is replaced by a green one at 0, then ready.", caption: "Power on, keep still while CAL blinks; after about 2 s still, it sets its heading to 0." },
+        Object.assign({}, Y27.systemcore, { caption: "On a 2027 robot: SystemCore has no MXP port, so the navX has nowhere to go; the gyro is a Canandgyro on a CAN bus." })],
       body: [
         "The navX, from Kauai Labs, is the gyro on both robots today. It is one small board with a gyro, an accelerometer, a magnetometer (a compass) and its own processor, which works out the robot's heading (yaw).",
         "It plugs straight onto the roboRIO's 34-pin <b>MXP</b> port and is held by two #4-40 screws, 3/16 in long. The robot code reads it through that port's SPI pins (YAGSL's <code>navx_spi</code>).",
@@ -1030,9 +1088,10 @@ const Learn = (() => {
         "<b>It goes away in 2027.</b> SystemCore has no MXP port and no SPI, so the navX can't sit where it does now. The team's 2027 gyro is the Redux Canandgyro, on CAN. The newer YAGSL (2026.8 and later) doesn't build an SPI navX either."],
       links: ["navxcal", "navx_install", "navx_specs", "navx_omni", "sc_removed", "yagsl_gyros", "reduxgyro"] },
     systemcore_2027: { title: "Moving to SystemCore in 2027", short: "SystemCore replaces the roboRIO in 2027: no MXP port or SPI (so the navX goes), several CAN buses, inputs with pull-downs and a 3.3 V power pin, and an IMU of its own.",
-      figure: { src: "img/lesson/systemcore_2027.svg", alt: "Two columns. Left, a navX on the roboRIO's MXP port lifts off and is crossed out; the roboRIO has one CAN bus. Right, SystemCore has an IMU inside, no MXP or SPI, and five CAN buses with messages moving along them, and a Canandgyro appears on the first. Below, a switch on a digital input opens and closes: on the roboRIO, pulled up to 3.3 V, open reads high; on SystemCore's Smart I/O, pulled down, open reads low.", caption: "The navX comes off; CAN buses multiply; an open input reads low, not high." },
+      figures: [any(Y27.systemcore), any(Y27.primer)], figure: { src: "img/lesson/systemcore_2027.svg", alt: "Two columns. Left, a navX on the roboRIO's MXP port lifts off and is crossed out; the roboRIO has one CAN bus. Right, SystemCore has an IMU inside, no MXP or SPI, and five CAN buses with messages moving along them, and a Canandgyro appears on the first. Below, a switch on a digital input opens and closes: on the roboRIO, pulled up to 3.3 V, open reads high; on SystemCore's Smart I/O, pulled down, open reads low.", caption: "The navX comes off; CAN buses multiply; an open input reads low, not high." },
       body: [
         "In 2027 the robot controller changes from the roboRIO to <b>SystemCore</b>. WPILib: it runs on a Raspberry Pi Compute Module 5, with a separate RP2350 chip running its I/O ports.",
+        "The pictures: SystemCore as WPILib shows it, and Team 3161's primer of what a basic 2027 robot holds - SystemCore, the radio, the signal light, sensors, the PDH and the battery. The PDH, the SPARKs, the radio and the battery stay what they are today. The drive team's laptop changes too: The 2027 FIRST Driver Station.",
         "<b>No MXP port and no SPI.</b> WPILib 2027: SystemCore doesn't support SPI, and the SPI gyros WPILib used to support are gone with it. The navX plugs into the MXP and talks SPI, so it comes off. The team's 2027 gyro is the Redux Canandgyro, a CAN device.",
         "<b>An IMU on board.</b> SystemCore has its own IMU, which WPILib reads as <code>OnboardIMU</code>. You tell it how SystemCore is mounted: flat, or on its edge (landscape or portrait).",
         "<b>Several CAN buses.</b> Its spec (still an alpha) lists 5 CAN interfaces, CAN FD-capable, each with a built-in 120 Ω terminator. Each bus's CAN-H wire gets its own color, never green; CAN-L is always green. In code, every CAN device names its bus with a <code>CANPort</code>.",
@@ -1040,7 +1099,7 @@ const Learn = (() => {
         "That flips switch wiring. On SystemCore a switch goes between the signal and the power pin: open reads low, closed reads high. WPILib warns that sensors made for the roboRIO's inputs may need different wiring.",
         "<b>Some things are gone.</b> On SystemCore, WPILib 2027 has no relays, analog outputs, counters, interrupts or analog gyros.",
         "For the team: the navX comes off and the Canandgyro goes on; each subsystem names its CAN bus; every limit switch and sensor on an input is rewired and checked again; and the code moves to WPILib, REVLib and YAGSL 2027 once the vendors' libraries are out (docs/MIGRATION_2027.md)."],
-      links: ["sc_intro", "syscorespec", "sc_removed", "wpidio", "sc_imu", "reduxgyro"] },
+      links: ["sc_intro", "syscorespec", "sc_removed", "wpidio", "sc_imu", "reduxgyro", "wpi_hw", "primer3161"] },
     steer_on_absolute: { title: "Steering on the absolute encoder", short: "Which sensor the SPARK's steering loop reads. YAGSL's default is the NEO 550's own encoder, copied from the absolute encoder at boot; useExternalFeedbackSensor() makes it read the absolute encoder itself.",
       figure: { src: "img/lesson/steer_on_absolute.svg", alt: "Two swerve modules seen from above, each with its NEO 550 beside it and a blue ring on the sensor its steering loop reads. A gear skips in both. Left, the loop reads the motor encoder: the wheel is knocked 25 degrees and stays there in red, because the loop still sees 0, until the encoder is copied again. Right, the loop reads the absolute encoder on the steering axle: it sees the wheel move and turns it straight back.", caption: "Reading the motor encoder, a skip goes unseen; reading the absolute encoder, it is fixed at once." },
       body: [
@@ -1135,7 +1194,7 @@ const Learn = (() => {
     ["system identification", "system_id"], ["measuring run", "system_id"], ["least squares", "least_squares"], ["LQR", "lqr"], ["SIMC", "simc"],
     ["voltage compensation", "voltage_compensation"], ["hold band", "hold_band"], ["Nelder-Mead", "nelder_mead"], ["expected improvement", "bayes_search"], ["Gaussian process", "bayes_search"], ["Explore first", "explore_grid"], ["NetworkTables", "networktables"], ["arbitration", "can_arbitration"],
     ["CAN FD", "can_fd"], ["bus load", "can_load"], ["dashboard", "dashboards"],
-    ["useExternalFeedbackSensor", "steer_on_absolute"], ["steerFeedback", "steer_on_absolute"], ["angular velocity compensation", "yagsl_compensation"], ["cosine compensation", "yagsl_compensation"], ["AngVelCoeff", "yagsl_compensation"], ["REV Hardware Client", "spark_firmware"], ["SPARK firmware", "spark_firmware"], ["Robot Config", "pathplanner_settings"], ["warmupCommand", "pathplanner_settings"], ["warmup", "pathplanner_settings"], ["main breaker", "breaker_sizing"], ["breaker", "breaker_sizing"], ["Smart I/O", "systemcore_2027"], ["SystemCore", "systemcore_2027"], ["navX", "navx"], ["MXP", "navx"], ["skew", "yagsl_compensation"], ["YAGSL", "yagsl"], ["PDH", "pdh"],
+    ["useExternalFeedbackSensor", "steer_on_absolute"], ["steerFeedback", "steer_on_absolute"], ["angular velocity compensation", "yagsl_compensation"], ["cosine compensation", "yagsl_compensation"], ["AngVelCoeff", "yagsl_compensation"], ["REV Hardware Client", "spark_firmware"], ["SPARK firmware", "spark_firmware"], ["Robot Config", "pathplanner_settings"], ["warmupCommand", "pathplanner_settings"], ["warmup", "pathplanner_settings"], ["main breaker", "breaker_sizing"], ["breaker", "breaker_sizing"], ["FIRST Driver Station", "first_ds_2027"], ["Gamepad tab", "first_ds_2027"], ["Smart I/O", "systemcore_2027"], ["SystemCore", "systemcore_2027"], ["navX", "navx"], ["MXP", "navx"], ["skew", "yagsl_compensation"], ["YAGSL", "yagsl"], ["PDH", "pdh"],
   ];
 
   // ---------------------------------------------------------------- the hover card
@@ -1147,9 +1206,33 @@ const Learn = (() => {
   document.body.appendChild(tip);
   let hideTimer = null, anchor = null;
 
+  // Decision 280: the robot project's FRC year, when the app knows it (App.state.year or
+  // project_year: 2027, "2027" or "2027_alpha7"), else null. Unknown, a picture for one year shows
+  // beside the other's, each labeled with its year.
+  function year() {
+    const s = (typeof App !== "undefined" && App.state) || {};
+    const y = parseInt(String(s.year ?? s.project_year ?? ""), 10);
+    return y > 2000 && y < 3000 ? y : null;
+  }
+  const forYear = f => {
+    const y = year();
+    return !f.year || y == null || (f.year >= 2027 ? y >= 2027 : y < 2027);
+  };
+  // A small 2027 picture beside a Guide or Day step that uses the Driver Station ("status",
+  // "gamepad"...): it opens The 2027 FIRST Driver Station. Nothing on a robot known to be older.
+  function pic27(k) {
+    const f = Y27[k];
+    if (!f || !forYear(f)) return "";
+    return `<figure class="pic27"><button type="button" class="pic27-b" data-lesson="first_ds_2027" data-tip-text="Opens the lesson: The 2027 FIRST Driver Station">
+        <img src="${esc(f.src)}" alt="${esc(f.alt)}" loading="lazy"></button>
+      <figcaption class="small muted">${esc(f.caption)} <span class="fig-credit">${f.credit}</span></figcaption></figure>`;
+  }
+
   // A lesson's figures (drawings, each {src, alt, caption}): full size in the lesson; the first, small,
   // on a hover card, so a tip about a crimp shows the crimp.
-  const figuresOf = l => (l && (l.figures || (l.figure ? [l.figure] : []))) || [];
+  // A lesson may have both: its own drawing (figure) first, then the rest (figures), each for this
+  // robot's year (decision 280: a 2027 picture hides on a robot known to be from before 2027).
+  const figuresOf = l => !l ? [] : [...(l.figure ? [l.figure] : []), ...(l.figures || [])].filter(forYear);
   // The drawings animate: each plays its story once and holds still (decision 121; a drawing that
   // moved forever beside the words broke WCAG 2.2.2), Replay plays it again, and each holds still on
   // its own when the computer is set to reduce motion (Chromium passes that into an SVG in an <img>).
@@ -1430,8 +1513,8 @@ const Learn = (() => {
       <h2>${esc(l.title)}</h2>
       <p class="learn-short">${esc(l.short)}</p>
       ${figuresOf(l).map(f => `<figure class="learn-fig"><a href="${esc(f.src)}" target="_blank" rel="noopener">${figEl(f, "learn-fig-art")}</a>
-        <div class="row learn-fig-foot">${f.caption ? `<figcaption class="small muted">${esc(f.caption)}</figcaption>` : ""}
-          <button class="btn small" data-replay data-tip="learn.replay">Replay</button></div></figure>`).join("")}
+        <div class="row learn-fig-foot">${f.caption || f.credit ? `<figcaption class="small muted">${f.caption ? esc(f.caption) : ""}${f.credit ? ` <span class="fig-credit">${f.credit}</span>` : ""}</figcaption>` : ""}
+          ${/\.svg$/i.test(f.src) ? `<button class="btn small" data-replay data-tip="learn.replay">Replay</button>` : ""}</div></figure>`).join("")}
       ${(l.body || []).map(p => `<p>${p}</p>`).join("")}
       ${l.see ? `<div class="callout"><b>On the graphs:</b> ${esc(l.see)}</div>` : ""}
       ${l.try ? `<div class="callout"><b>Try it:</b> ${esc(l.try)}</div>` : ""}
@@ -1675,5 +1758,5 @@ const Learn = (() => {
     return `${score != null ? `Score ${score}: ` : ""}${parts.join("; ")}.${missed ? ` ${missed} goal${missed > 1 ? "s" : ""} missed, so at most 99.` : " Every goal met."}`;
   }
 
-  return { L, UNITS, open, showAt, hide: hideAll, link, term, chips, setExplain, scoreWhy };
+  return { L, UNITS, open, showAt, hide: hideAll, link, term, chips, setExplain, scoreWhy, year, pic27, Y27 };
 })();

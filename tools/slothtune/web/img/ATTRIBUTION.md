@@ -82,6 +82,52 @@ Motors for FRC and C2.4 Encoders & Spark Max Controls
 Each of those lessons says so and links Spectrum's slides and video.
 
 
+## y2027/: the 2027 robot (decision 280)
+
+The new FIRST Driver Station, screenshots from the WPILib documentation's "FIRST Driver Station"
+page by the WPILib contributors (frc-docs,
+<https://docs.wpilib.org/en/latest/docs/software/firstdriverstation/first-driver-station-introduction.html>),
+folder `source/docs/software/firstdriverstation/images/driver-station/` of
+<https://github.com/wpilibsuite/frc-docs> (branch main, fetched 2026-12-08). Licensed under the
+Creative Commons Attribution 4.0 International License (<https://creativecommons.org/licenses/by/4.0/>),
+as is all of the WPILib documentation (<https://github.com/wpilibsuite/frc-docs/blob/main/license.txt>).
+The files are unchanged; only their names are:
+
+| Here | Original | Shows |
+|---|---|---|
+| `ds-status-panel.png` | `status-panel.png` | The status pane, with the docs' numbered callouts |
+| `ds-control-tab.png` | `control-tab.png` | The Control tab (the rocket), the whole window |
+| `ds-gamepad-tab.png` | `gamepad-tab.png` | The Gamepad tab, which replaces the USB tab |
+| `ds-settings-team.png` | `settings-tab(1).png` | The Settings tab (the gear): Team Number |
+| `ds-settings-restart.png` | `settings-tab(2).png` | The Settings tab: Restart Robot Code, Reboot Robot |
+| `ds-reporting-tab.png` | `reporting-tab.png` | The Reporting tab, which replaces Diagnostics |
+| `first-ds-icon.png` | `first-ds-icon.png` | The Driver Station's icon on a desktop and in the Start menu |
+
+`systemcore.png` is "SystemCore", from the WPILib documentation's control system hardware page
+(<https://docs.wpilib.org/en/latest/docs/controls-overviews/control-system-hardware.html>), file
+`source/docs/controls-overviews/images/control-system-hardware/systemcore.png` of the same
+repository (fetched 2026-12-08), CC BY 4.0. Unchanged.
+
+FIRST, the FIRST logo and FIRST Driver Station are trademarks of FIRST. The logo on SystemCore and
+the icon is shown as FIRST's documentation shows it and is never altered; the CC BY 4.0 license
+covers the screenshots and pictures, not the trademarks in them.
+
+`primer-2027.png` is from "The FRC Control System - A Primer" ("Basic FRC Control System", FRCCSD-PR,
+V.4.000PR.TBT, its SystemCore edition), by FRC Team 3161 (stefacep), printed and distributed by Thriftybot:
+<https://github.com/stefacep/FRC-Control-System-Diagrams>, file `PNG/FRCCSD-PR.png` at commit
+91492465 (2026-10-04, fetched 2026-12-08), the same drawing as its `SVG/FRCCSD-PR.svg`. Licensed under
+the Creative Commons Attribution 4.0 International License
+(<https://creativecommons.org/licenses/by/4.0/>). Logos on some of the drawings belong to their
+respective owners. Changed: cropped to its title, signal light, radio, SystemCore, sensors, PDH,
+breakers and battery (its Motor Controllers panel and 120 A breaker panel left out: the panel shows
+another vendor's motor; its legend strip and title badge, whose credit is given here and under
+every view, also fall outside), scaled from 10800 to 2000 px wide and reduced to 256 colors. The PNG is used
+because the 3.7 MB SVG holds the panel left out. Every view of it says so under it.
+
+The Lessons (`../learn.js`: Robot modes, The 2027 FIRST Driver Station, Deadman, The robot's
+network, The navX gyro, Moving to SystemCore in 2027), the Guide's and Day's Driver Station steps,
+and the Trouble tab's roboRIO and radio views (`../frcmap.js`) show them, credited under each.
+
 ## brand/
 
 Sloth Tune's own logo (a sloth between two tuning forks), made for this project: `logo-light.png` and

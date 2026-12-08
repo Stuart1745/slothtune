@@ -63,6 +63,9 @@ const Day = (() => {
   // The next step's how-to, in the room beside Next: the session's own words for it (what to do, when
   // it passes) and, when the Guide is where it is done, the Guide's why. Mark done sits under its pass
   // condition, a column away from Next, so a click meant for Next never lands on it.
+  // Decision 280: the steps done at the Driver Station show it as a 2027 SystemCore robot has it (the
+  // FIRST Driver Station), while the robot's year is 2027 or unknown (Learn.pic27).
+  const PIC27 = { link: "status", deadman: "gamepad" };
   function howTo(n) {
     const g = n.go && n.go.guide && typeof Guide !== "undefined" ? Guide.info(n.go.guide) : null;
     return `<section class="day-howto" aria-label="How to do it: ${esc(n.title)}">
@@ -70,6 +73,7 @@ const Day = (() => {
       ${(n.do || []).length ? `<ol class="day-do">${n.do.map(t => `<li>${esc(t)}</li>`).join("")}</ol>` : ""}
       ${n.passes ? `<p><b>It passes when:</b> ${esc(n.passes)}</p>` : ""}
       ${g && g.why ? `<p class="muted"><b>Why:</b> ${esc(g.why)}</p>` : ""}
+      ${PIC27[n.id] ? Learn.pic27(PIC27[n.id]) : ""}
       ${practice() ? "" : `<div class="row day-mark-row"><button class="btn small" data-mark="${esc(n.id)}" data-verdict="pass" data-tip="day.mark" aria-label="Mark done: ${esc(n.num)} ${esc(n.title)}">Mark done…</button>
         <span class="small muted">When you checked it yourself.</span></div>`}</section>`;
   }

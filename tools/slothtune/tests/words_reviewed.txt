@@ -259,6 +259,7 @@ Oblarg
 Ocean
 Oct
 October
+Operated    # TeleOperated, the 2027 FIRST Driver Station's word
 Opponent
 Optimized
 Outake
@@ -347,7 +348,9 @@ Talon
 Taylor
 Tbu
 Tcp
+Tele
 Testbot
+Thriftybot
 Thumbnails
 Tinting
 Todays
