@@ -51,6 +51,18 @@ class CameraTest(unittest.TestCase):
         self.assertTrue(ok, msg)
         board = self.fake.sent[0]["startPnpCalibration"]
         self.assertEqual((board["patternWidth"], board["boardType"], board["markerSizeIn"]), (8, 1, 0.75))
+        # 2026 gets exactly what it always did: inches, the camera's own count, and /end.
+        self.assertEqual(set(board), {"squareSizeIn", "markerSizeIn", "patternWidth", "patternHeight", "boardType",
+                                      "tagFamily", "useOldPattern", "videoModeIndex"})
+        self.assertEqual(self.fake.calls, [("POST", "/api/calibration/end")])
+
+    def test_cancel_on_2026_is_end(self):
+        self.cam.start_calibration(self.u, 1)
+        time.sleep(0.2)
+        self.cam.cancel_calibration(self.u)
+        self.assertEqual(self.fake.calls, [("POST", "/api/calibration/end")])
+        self.assertFalse(self.fake.calibrating)
+        self.assertEqual(self.cam.compute_calibration(self.u)[0], False, "2026 has no separate solve")
 
     def test_too_few_snapshots(self):
         self.cam.start_calibration(self.u, 1)
@@ -68,12 +80,87 @@ class CameraTest(unittest.TestCase):
         self.assertEqual(self.fake.settings["cameraExposureRaw"], 1250.0)
 
 
+class ApiTest(unittest.TestCase):
+    def test_which_calls_a_version_takes(self):
+        for v, want in [("v2026.3.4", 2026), ("v2026.7", 2026), ("", 2026), (None, 2026), ("dev", 2026),
+                        ("v2027.0.0-alpha-1", 2026), ("v2027.0.0-alpha-2", 2026),
+                        ("v2027.0.0-alpha-2-150-gb9f9684", 2027), ("v2027.0.0-alpha-3", 2027),
+                        ("v2027.0.0-beta-1", 2027), ("v2027.1.0", 2027), ("v2028.0.0", 2027)]:
+            self.assertEqual(photon.api(v), want, v)
+
+    def test_modes_from_a_map_or_a_list(self):
+        old = {"videoFormatList": {"0": {"width": 320, "height": 240, "fps": 30}, "1": {"width": 1280, "height": 800}}}
+        new = {"videoFormatList": [{"width": 320, "height": 240, "fps": 30}, {"width": 1280, "height": 800}]}
+        self.assertEqual([(m["index"], m["width"], m["cal"]) for m in photon.Photon.modes(old)], [(1, 1280, True), (0, 320, True)])
+        self.assertEqual([(m["index"], m["width"], m["cal"]) for m in photon.Photon.modes(new, 2027)],
+                         [(1, 1280, True), (0, 320, False)], "2027: a list, and under 640 x 480 can't be calibrated")
+
+
+class Camera2027Test(unittest.TestCase):
+    """The same calibration against PhotonVision 2027 (main after v2027.0.0-alpha-2)."""
+
+    def setUp(self):
+        self.fake = photonfake.FakePhoton(version="v2027.0.0-alpha-2-150-gb9f9684", hardware="Luma P2")
+        self.cam = photon.Photon("127.0.0.1", self.fake.port).connect()
+        self.addCleanup(self.fake.close)
+        self.addCleanup(self.cam.close)
+        self.u = self.cam.camera("front")["uniqueName"]
+
+    def test_what_it_is(self):
+        self.assertEqual(self.cam.api(), 2027)
+        self.assertEqual(self.cam.hardware()["hardware"], "Luma P2")
+        modes = photon.Photon.modes(self.cam.camera("front"), 2027)
+        self.assertEqual((modes[0]["index"], modes[0]["width"]), (1, 1280))
+
+    def test_a_calibration(self):
+        self.cam.start_calibration(self.u, 1, square_in=1.0, marker_in=0.75)
+        time.sleep(0.2)
+        board = self.fake.sent[0]["startPnpCalibration"]
+        self.assertAlmostEqual(board["squareSizeMeters"], 0.0254)
+        self.assertAlmostEqual(board["markerSizeMeters"], 0.01905)
+        self.assertNotIn("squareSizeIn", board)
+        self.assertNotIn("markerSizeIn", board)
+        for _ in range(11):
+            r = self.cam.snapshot(self.u)
+        self.assertEqual((r["count"], r["min"], r["enough"]), (11, photon.MIN_SNAPSHOTS, False), "the tool's own count")
+        r = self.cam.snapshot(self.u)
+        self.assertTrue(r["enough"])
+        ok, cal = self.cam.compute_calibration(self.u)
+        self.assertTrue(ok, cal)
+        self.assertEqual(photon.summarize_calibration(cal)["hfov_deg"], 80.0)
+        self.assertTrue(self.fake.calibrating, "computing saves nothing and stays in calibration mode")
+        ok, msg = self.cam.finish_calibration(self.u)
+        self.assertTrue(ok, msg)
+        self.assertEqual(self.fake.calls, [("POST", "/api/calibration/compute"), ("POST", "/api/calibration/commit")])
+        self.assertEqual(len(self.fake.calibrations), 1)
+
+    def test_too_small_a_resolution(self):
+        with self.assertRaises(ValueError):
+            self.cam.start_calibration(self.u, 2)        # 320 x 240
+        self.assertFalse(self.fake.sent)
+
+    def test_too_few_snapshots_and_cancel(self):
+        self.cam.start_calibration(self.u, 1)
+        time.sleep(0.2)
+        for _ in range(5):
+            self.cam.snapshot(self.u)
+        ok, _ = self.cam.finish_calibration(self.u)
+        self.assertFalse(ok)
+        self.cam.start_calibration(self.u, 1)
+        time.sleep(0.2)
+        ok, _ = self.cam.cancel_calibration(self.u)
+        self.assertTrue(ok)
+        self.assertEqual(self.fake.calls[-1], ("POST", "/api/calibration/cancel"))
+        self.assertFalse(self.fake.calibrating)
+        self.assertNotIn(("POST", "/api/calibration/end"), self.fake.calls)
+
+
 class SummaryTest(unittest.TestCase):
     def test_the_field_of_view_from_the_lens(self):
         s = photon.summarize_calibration({"resolution": {"width": 1280, "height": 800},
                                           "cameraIntrinsics": {"data": [763.0, 0, 640, 0, 763.0, 400, 0, 0, 1]},
                                           "meanErrors": [0.2, 0.4]})
-        self.assertEqual(s["hfov_deg"], 80.0, "the Luma P1's 80 degrees")
+        self.assertEqual(s["hfov_deg"], 80.0, "a Luma P1/P2's 80 degrees")
         self.assertAlmostEqual(s["mean_error_px"], 0.3)
 
     def test_frames(self):
@@ -176,6 +263,32 @@ class ServerTest(unittest.TestCase):
         r = server.api_camera_lighting({"camera": "front"})
         self.assertFalse(r["ok"])
         self.assertIn("Calibrate the lens", r["error"])
+
+    def test_a_2027_camera_through_the_server(self):
+        from slothtune import server
+        fake = photonfake.FakePhoton(version="v2027.0.0-alpha-2-150-gb9f9684", hardware="Luma P2")
+        self.addCleanup(fake.close)
+        r = server.api_camera_connect({"host": f"127.0.0.1:{fake.port}"})
+        self.addCleanup(lambda: server.CAMERA["photon"] and server.CAMERA["photon"].close())
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(r["api"], 2027)
+        # 640 x 400 has fewer pixels than 640 x 480: PhotonVision 2027 won't calibrate it either.
+        self.assertEqual([(m["width"], m["cal"]) for m in r["cameras"][0]["modes"]], [(1280, True), (640, False), (320, False)])
+        u = r["cameras"][0]["unique"]
+        self.assertFalse(server.api_camera_cal_start({"camera": u, "mode": 2})["ok"], "320 x 240 is refused")
+        self.assertTrue(server.api_camera_cal_start({"camera": u, "mode": 1, "square_in": 1.0, "marker_in": 0.75})["ok"])
+        time.sleep(0.2)
+        for _ in range(12):
+            s = server.api_camera_cal_snap({"camera": u})
+        self.assertTrue(s["enough"], s)
+        f = server.api_camera_cal_finish({"camera": u, "width": 1280, "height": 800})
+        self.assertTrue(f["ok"], f)
+        self.assertEqual(f["calibration"]["hfov_deg"], 80.0)
+        self.assertEqual(fake.calls, [("POST", "/api/calibration/commit")])
+        server.api_camera_cal_start({"camera": u, "mode": 1})
+        time.sleep(0.2)
+        server.api_camera_cal_cancel({"camera": u})
+        self.assertEqual(fake.calls[-1], ("POST", "/api/calibration/cancel"))
 
     def test_no_camera_there(self):
         from slothtune import server

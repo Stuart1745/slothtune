@@ -80,7 +80,7 @@ def local(project_path):
 
 def latest_photonvision(year, releases):
     """The newest full release for ``year`` from PhotonVision's GitHub releases list, with its Luma
-    P1 image and its PhotonLib file, or None."""
+    P1/P2 image (one image for both, named ``luma_p1``) and its PhotonLib file, or None."""
     best = None
     for r in releases or []:
         tag = r.get("tag_name") or ""
@@ -151,7 +151,7 @@ def checks(projects, camera_version=None, fetch=fetch_json, is_online=None):
             out.append(_check("camera-photonvision", "fail",
                               f"The camera runs PhotonVision {cam}; the robot code has PhotonLib {', '.join(sorted(libs))}",
                               "They must be the same version, or the robot gets no camera data. Update the camera "
-                              "(flash the release's Luma P1 image, or upload its linuxarm64 .jar on the camera's "
+                              "(flash the release's Luma P1/P2 image, or upload its linuxarm64 .jar on the camera's "
                               "Settings page), or change the code's PhotonLib to match."))
         elif latest and vkey(cam) < vkey(latest["version"]):
             out.append(_check("camera-photonvision", "warn", f"The camera runs PhotonVision {cam}, and {latest['version']} is out",

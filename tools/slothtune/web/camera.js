@@ -40,11 +40,12 @@ const CameraUI = (() => {
         <button class="btn" id="cm-connect" data-tip="cam.connect">${info ? "Connected: again" : "Connect to the camera"}</button></div>
       ${msg ? `<p class="small bad-ink">${esc(msg)}</p>` : ""}
       ${info ? `<p class="small">PhotonVision <b>${esc(info.version)}</b> on a ${esc(info.hardware || "camera")}${cams.length ? ` · ${cams.map(c => esc(c.nickname || c.unique)).join(", ")}` : " · no camera found"}.
+          ${info.api >= 2027 ? `<span class="muted">Its 2027 calibration takes 640 × 480 or bigger only.</span>` : ""}
           ${info.match ? `<span class="level ok">ok</span> the same as the robot code's PhotonLib.`
             : lib ? `<span class="level error">error</span> The robot code has PhotonLib ${esc(lib)}: they must match, or the robot gets no camera data. Check the networks, Software versions, says how.` : ""}</p>
         ${cam ? `<div class="row" style="gap:8px">
           ${cams.length > 1 ? `<label class="small" data-tip="cal.cam">Camera <select id="cm-cam">${cams.map(c => `<option value="${esc(c.unique)}">${esc(c.nickname || c.unique)}</option>`).join("")}</select></label>` : ""}
-          <label class="small" data-tip="cam.mode">Resolution <select id="cm-mode">${cam.modes.map(m => `<option value="${m.index}" ${m.width === 1280 ? "selected" : ""}>${m.width} × ${m.height}</option>`).join("")}</select></label>
+          <label class="small" data-tip="cam.mode">Resolution <select id="cm-mode">${cam.modes.filter(m => m.cal !== false).map(m => `<option value="${m.index}" ${m.width === 1280 ? "selected" : ""}>${m.width} × ${m.height}</option>`).join("")}</select></label>
           <label class="small" data-tip="cam.square">Square <input class="in-4" id="cm-square" value="1.00" inputmode="decimal"> in</label>
           <label class="small" data-tip="cam.marker">Marker <input class="in-4" id="cm-marker" value="0.75" inputmode="decimal"> in</label>
           <button class="btn primary" id="cm-guided" data-tip="cam.guided">Calibrate, the tool leading…</button></div>
@@ -76,6 +77,9 @@ const CameraUI = (() => {
   function guided(cam, mode, square, marker) {
     const m = cam.modes.find(x => x.index === mode) || cam.modes[0];
     const name = cam.nickname || cam.unique;
+    // The snapshots needed before solving: the camera's own count on PhotonVision 2026; 2027 no longer
+    // says, so the tool's (min_snapshots). Each snapshot's answer keeps it current.
+    let need = (info && info.min_snapshots) || 12;
     let i = 0, paused = false, timer = null, count = 0, phase = "checks", note = "";
     const CHECKS = [
       `The board is printed at <b>100%</b> (no scaling) and taped <b>flat</b> to something stiff: not held floppy.`,
@@ -107,14 +111,14 @@ const CameraUI = (() => {
             <button class="btn primary" id="cg-go" data-tip="cam.go" disabled>Start</button></div>`);
       } else if (phase === "poses") {
         const [area, dist, tilt] = POSES[i % POSES.length];
-        shell(`<p class="cg-count">Pose ${i + 1} of ${POSES.length} · <b>${count}</b> snapshot${count === 1 ? "" : "s"} (12 needed, 20 better)</p>
+        shell(`<p class="cg-count">Pose ${i + 1} of ${POSES.length} · <b>${count}</b> snapshot${count === 1 ? "" : "s"} (${need} needed, ${Math.max(20, need)} better)</p>
           ${grid(area)}
           <p class="cg-big">The <b>${AREA[area]}</b> of the picture, ${DIST[dist]}, <b>${tilt}</b>.</p>
           <p class="cg-big cg-now" id="cg-now">${esc(note)}</p>
           <div class="row">
             <button class="btn" id="cg-pause" data-tip="cam.pause">${paused ? "Go on" : "Pause"}</button>
             <button class="btn" id="cg-skip" data-tip="cam.skip">Skip this pose</button>
-            <button class="btn primary" id="cg-finish" data-tip="cam.finish" ${count >= 12 ? "" : "disabled"}>Work it out</button>
+            <button class="btn primary" id="cg-finish" data-tip="cam.finish" ${count >= need ? "" : "disabled"}>Work it out</button>
             <button class="btn" id="cg-cancel" data-tip="cam.cancel">Cancel</button></div>`);
       } else if (phase === "solving") {
         shell(`<h2>Working it out</h2><p class="cg-big">PhotonVision is solving the lens from ${count} snapshots: up to a minute.</p>`);
@@ -151,9 +155,10 @@ const CameraUI = (() => {
           if (now) now.textContent = "Snap!";
           const r = await App.api("/api/camera/cal/snap", { host, camera: cam.unique });
           if (phase !== "poses") return;
+          if (r.ok && Number.isFinite(r.min) && r.min > 0) need = r.min;
           if (r.ok && r.counted) {
             count = r.count; i++;
-            note = `Got it.${i >= POSES.length && count >= 12 ? " That's every pose: Work it out." : ""}`;
+            note = `Got it.${i >= POSES.length && count >= need ? " That's every pose: Work it out." : ""}`;
             render();
             if (i < POSES.length) cycle(4);
           } else {
@@ -186,7 +191,7 @@ const CameraUI = (() => {
       shell(`<h2>${r.ok ? (good ? "Calibrated" : "Calibrated, but not well enough") : "It didn't work"}</h2>
         ${r.ok && c ? `<table class="t cg-res"><tbody>
             <tr><td>Mean error</td><td><b>${err} px</b> ${good ? `<span class="level ok">ok</span> under 1 px` : `<span class="level warn">warn</span> over 1 px`}</td></tr>
-            ${c.hfov_deg != null ? `<tr><td>Field of view</td><td><b>${c.hfov_deg}° × ${c.vfov_deg}°</b> ${fovOk ? `<span class="level ok">ok</span> the Luma P1's is 80° × 56°` : `<span class="level warn">warn</span> far from the Luma P1's 80° × 56°: check the board's sizes`}</td></tr>` : ""}
+            ${c.hfov_deg != null ? `<tr><td>Field of view</td><td><b>${c.hfov_deg}° × ${c.vfov_deg}°</b> ${fovOk ? `<span class="level ok">ok</span> a Luma P1/P2's is 80° × 56°` : `<span class="level warn">warn</span> far from a Luma P1/P2's 80° × 56°: check the board's sizes`}</td></tr>` : ""}
             <tr><td>Snapshots</td><td>${c.snapshots}</td></tr></tbody></table>
           <p>${good ? "Recorded for the checklist. Recalibrate if the lens is refocused or the resolution changes." : "Take a fresh set: hold the board flatter and stiller, cover the corners, and tilt it more."}</p>`
           : `<p class="cg-big">${esc(r.error || "No answer from the camera.")}</p>`}

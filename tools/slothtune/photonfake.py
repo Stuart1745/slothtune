@@ -1,10 +1,15 @@
-"""A stand-in for a camera's PhotonVision, for the tests and for trying the camera pages without a
-camera: the same websocket messages and HTTP calls as PhotonVision v2026.3.4, on a port of its own.
+"""A stand-in for a camera's PhotonVision (a Luma P1 or P2), for the tests and for trying the camera
+pages without a camera: the same websocket messages and HTTP calls as PhotonVision v2026.3.4, on a
+port of its own, or as PhotonVision 2027 (its main branch) when its version is a 2027 one.
 
 It sends its settings on connect; counts a calibration snapshot only while ``board_visible``;
 solves a calibration from 12 snapshots or more; keeps each pipeline setting it is sent; and sends a
 frame result ten times a second, seeing the tags better or worse with the exposure and gain the way
 a real camera under a venue's lights would (too dark: none; too much exposure: blurred, fewer).
+
+As 2027 (``photon.api``): its video modes come as a list, with a 320 x 240 one it won't calibrate;
+its calibration state has no ``minCount``/``hasEnough`` and gives the board in meters; it takes
+``/api/calibration/compute``, ``/commit`` and ``/cancel``, and has no ``/end``.
 """
 
 from __future__ import annotations
@@ -18,12 +23,16 @@ import struct
 import threading
 import time
 
-from .photon import mp_pack, mp_unpack
+from .photon import api, mp_pack, mp_unpack
+
+NEEDS = 12           # snapshots its solve needs (a real one: any number its page lets through)
 
 
 class FakePhoton:
-    def __init__(self, port=0, version="v2026.3.4", light=1.0):
-        self.version, self.light = version, light
+    def __init__(self, port=0, version="v2026.3.4", light=1.0, hardware="Luma P1"):
+        self.version, self.light, self.hardware = version, light, hardware
+        self.year = api(version)            # which PhotonVision it acts as: 2026 or 2027
+        self.board = {}                     # the startPnpCalibration it was last sent
         self.board_visible = True
         self.moving = False                 # the robot spinning: motion blur grows with exposure
         self.count = 0
@@ -32,6 +41,7 @@ class FakePhoton:
                          "cameraVideoModeIndex": 1}
         self.calibrations = []
         self.sent = []                      # every message it was sent, decoded
+        self.calls = []                     # every HTTP call: (method, path)
         self.srv = socket.socket()
         self.srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self.srv.bind(("127.0.0.1", port))
@@ -51,16 +61,42 @@ class FakePhoton:
 
     # ------------------------------------------------------------------ what it says it is
     def camera(self):
-        return {"uniqueName": "luma-p1-cam0", "nickname": "front", "inputStreamPort": 1181, "outputStreamPort": 1182,
+        if self.year >= 2027:
+            # A list: the index is the place in it. 320 x 240 is under 2027's 640 x 480 for calibrating.
+            modes = [{"width": 640, "height": 400, "fps": 120}, {"width": 1280, "height": 800, "fps": 60},
+                     {"width": 320, "height": 240, "fps": 120}]
+        else:
+            modes = {"0": {"width": 640, "height": 400, "fps": 120}, "1": {"width": 1280, "height": 800, "fps": 60}}
+        return {"uniqueName": "luma-cam0", "nickname": "front", "inputStreamPort": 1181, "outputStreamPort": 1182,
                 "currentPipelineIndex": 0, "currentPipelineSettings": dict(self.settings),
-                "videoFormatList": {"0": {"width": 640, "height": 400, "fps": 120}, "1": {"width": 1280, "height": 800, "fps": 60}},
+                "videoFormatList": modes,
                 "calibrations": self.calibrations, "isConnected": True, "isCSICamera": True,
                 "minExposureRaw": 7.0, "maxExposureRaw": 80000.0}
 
     def settings_msg(self):
-        return {"settings": {"general": {"version": self.version, "hardwareModel": "Luma P1", "imageVersion": "v2026.1.3",
+        return {"settings": {"general": {"version": self.version, "hardwareModel": self.hardware,
+                                         "imageVersion": self.version if self.year >= 2027 else "v2026.1.3",
                                          "wpilibArch": "linuxarm64", "mrCalWorking": True}},
                 "cameraSettings": [self.camera()]}
+
+    def cal_state(self):
+        """Its calibrationData: 2026 says how many are enough; 2027 doesn't, and has the board in meters."""
+        if self.year >= 2027:
+            return {"count": self.count, "squareSizeMeters": self.board.get("squareSizeMeters"),
+                    "markerSizeMeters": self.board.get("markerSizeMeters"), "movedFarEnough": None}
+        return {"count": self.count, "minCount": NEEDS, "hasEnough": self.count >= NEEDS}
+
+    def solved(self):
+        return {"resolution": {"width": 1280, "height": 800},
+                "cameraIntrinsics": {"rows": 3, "cols": 3, "type": 6, "data": [763.0, 0, 640.0, 0, 763.0, 400.0, 0, 0, 1]},
+                "distCoeffs": {"rows": 1, "cols": 8, "type": 6, "data": [0.0] * 8},
+                "numSnapshots": self.count, "meanErrors": [0.31] * self.count}
+
+    def _leave(self):
+        """Out of calibration mode, as PhotonVision leaves it, success or not."""
+        self.count, self.calibrating = 0, False
+        self.broadcast({"calibrationData": self.cal_state()})
+        self.broadcast(self.settings_msg())
 
     # ------------------------------------------------------------------ connections
     def _accept(self):
@@ -98,17 +134,27 @@ class FakePhoton:
         c.close()
 
     def _http(self, method, path, body):
-        if method == "POST" and path == "/api/calibration/end":
-            ok = self.count >= 12
+        self.calls.append((method, path))
+        if method != "POST":
+            return 404, "Not found"
+        if self.year < 2027 and path == "/api/calibration/end":
+            ok = self.count >= NEEDS
             if ok:
-                self.calibrations = [{"resolution": {"width": 1280, "height": 800},
-                                      "cameraIntrinsics": {"rows": 3, "cols": 3, "type": 6,
-                                                           "data": [763.0, 0, 640.0, 0, 763.0, 400.0, 0, 0, 1]},
-                                      "distCoeffs": {"rows": 1, "cols": 8, "type": 6, "data": [0.0] * 8},
-                                      "numSnapshots": self.count, "meanErrors": [0.31] * self.count}]
-            self.count, self.calibrating = 0, False
-            self.broadcast({"calibrationData": {"count": 0, "minCount": 12, "hasEnough": False}})
-            self.broadcast(self.settings_msg())
+                self.calibrations = [self.solved()]
+            self._leave()
+            return (200, "Camera calibration successfully completed!") if ok else (500, "The calibration process failed")
+        if self.year >= 2027 and path in ("/api/calibration/compute", "/api/calibration/commit", "/api/calibration/cancel"):
+            if not self.calibrating:
+                return 400, "The 'cameraUniqueName' field was not found in the request, or the camera is not in calibration mode."
+            if path.endswith("/cancel"):
+                self._leave()
+                return 200, "The calibration process was canceled"
+            ok = self.count >= NEEDS
+            if path.endswith("/compute"):     # solves, saves nothing, stays in calibration mode
+                return (200, json.dumps(self.solved())) if ok else (500, "The calibration computation failed")
+            if ok:
+                self.calibrations = [self.solved()]
+            self._leave()
             return (200, "Camera calibration successfully completed!") if ok else (500, "The calibration process failed")
         return 404, "Not found"
 
@@ -162,10 +208,11 @@ class FakePhoton:
         self.sent.append(msg)
         if "startPnpCalibration" in msg:
             self.calibrating, self.count = True, 0
-            self.broadcast({"calibrationData": {"count": 0, "minCount": 12, "hasEnough": False}})
+            self.board = dict(msg["startPnpCalibration"] or {})
+            self.broadcast({"calibrationData": self.cal_state()})
         if msg.get("takeCalibrationSnapshot") and self.calibrating and self.board_visible:
             self.count += 1
-            self.broadcast({"calibrationData": {"count": self.count, "minCount": 12, "hasEnough": self.count >= 12}})
+            self.broadcast({"calibrationData": self.cal_state()})
         ch = msg.get("changePipelineSetting")
         if isinstance(ch, dict):
             self.settings.update({k: v for k, v in ch.items() if k != "cameraUniqueName"})
@@ -198,4 +245,4 @@ class FakePhoton:
             frame = {"sequenceID": seq, "fps": 60.0, "latency": 12.0, "targets": targets}
             if len(targets) > 1:
                 frame["multitagResult"] = {"bestReprojectionError": 0.3 + noise, "fiducialIDsUsed": [7, 8]}
-            self.broadcast({"updatePipelineResult": {"luma-p1-cam0": frame}})
+            self.broadcast({"updatePipelineResult": {"luma-cam0": frame}})

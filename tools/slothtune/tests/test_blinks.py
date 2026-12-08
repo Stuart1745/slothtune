@@ -47,14 +47,24 @@ class BlinksTest(unittest.TestCase):
 
     def test_each_device_names_its_makers_page(self):
         for url in re.findall(r'url: "([^"]+)"', SRC):
-            self.assertRegex(url, r"^https://(docs\.(revrobotics\.com|wpilib\.org|reduxrobotics\.com)|www\.kauailabs\.com|"
-                                  r"downloads\.limelightvision\.io)/")
+            self.assertRegex(url, r"^https://(docs\.(revrobotics\.com|wpilib\.org|reduxrobotics\.com|photonvision\.org|luma\.vision)|"
+                                  r"www\.kauailabs\.com|downloads\.limelightvision\.io)/")
 
     def test_an_unsettled_source_says_so(self):
         # SystemCore's lights come from an alpha specification: its card must say so wherever it shows.
         sc = SRC[SRC.index('"SystemCore": {'):SRC.index('"RSL": {')]
         self.assertIn("caution:", sc)
         self.assertIn("subject to change", sc)
+        # The P2's LED bar is in PhotonVision's main branch only: its card says no release has it.
+        p2 = SRC[SRC.index('"Luma P2": {'):SRC.index('"LumaSwitch 2": {')]
+        self.assertIn("caution:", p2)
+        self.assertIn("release", p2)
+
+    def test_the_test_mode_word_follows_the_year(self):
+        # 2027's Driver Station says Utility where 2026's says Test: one row, its words from the year.
+        self.assertIn('ctx.mode === "UTILITY" ? "TEST"', SRC)
+        self.assertIn('utility() ? "utility" : "test"', SRC)
+        self.assertIn("Enabled in ${testWord()} mode.", SRC)
 
     def test_the_fault_words_are_the_robot_codes(self):
         # "Should show now" matches a controller's fault report by these words.

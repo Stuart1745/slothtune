@@ -83,6 +83,19 @@ const Wiring = (() => {
         <div id="w-pdh-map" class="frc-slot"></div>
         <details class="small" ${matchMedia("(max-width: 600px)").matches ? "open" : ""}><summary data-tip="wiring.pdh-table">The ports as a table</summary><div id="w-pdh" class="pdh-grid"></div></details>
       </div>
+      <!-- The cameras and their switch, from the design file's "network": shown only when it has one. -->
+      <div class="panel" id="w-net" hidden>
+        <h3 data-tip="wiring.net">Cameras: power and Ethernet</h3>
+        <p class="hint" id="w-net-meta"></p>
+        <div class="schematic-wrap"><svg id="w-net-svg" class="schematic net" role="group" aria-label="Camera power and Ethernet: the PDH, the LumaSwitch 2, the radio and each camera"></svg></div>
+        <div class="row small muted" style="gap:14px">
+          <span><span class="swatch pwr"></span>battery power from the PDH, through its fuse</span>
+          <span><span class="swatch poe"></span>Ethernet with PoE (802.3at): power and data in one cable</span>
+          <span><span class="swatch eth"></span>Ethernet, no power</span>
+        </div>
+        <div id="w-net-detail" class="callout" hidden></div>
+        <div id="w-net-findings"></div>
+      </div>
       <div class="panel" id="w-find">
         <div class="row spread">
           <h3 data-tip="wiring.find">Find the PDH ports</h3>
@@ -483,6 +496,140 @@ const Wiring = (() => {
     paintPdh(rows);
     paintOhmsBus();
     paintFindings();
+    paintNet();
+  }
+
+  // ---------------------------------------------------------------- cameras: power and Ethernet
+  // The design's "network" (wiring.py: network): the LumaSwitch 2 fed from a PDH port through a Wago,
+  // a camera on each PoE port, the radio on its fifth port (no PoE), and a camera on its Weidmuller
+  // connector straight from the PDH. Not on CAN, so drawn here and not in the chain above. A camera's
+  // box shows its status-light card on hover (blinks.js), as a controller's does.
+  let netFocus = null;
+  function paintNet() {
+    const panel = $("#w-net", root), net = data && data.network;
+    if (panel.hidden !== !net) panel.hidden = !net;
+    if (!net) return;
+    const sw = net.switch || null, cams = net.cameras || [], L = net.limits || {};
+    // Each box's worst finding: a camera by its name, the switch by "switch".
+    const lvl = {};
+    for (const f of net.findings || []) {
+      const st = f.level === "error" ? "bad" : f.level === "warn" ? "warn" : null, w = f.where || {};
+      if (!st) continue;
+      for (const k of w.devices || (w.network === "switch" ? ["switch"] : [])) if (lvl[k] !== "bad") lvl[k] = st;
+    }
+    // The gap from the PDH to the switch holds the feed's two labels (its port and fuse, the Wago).
+    const W = 920, rowH = 46, x0 = 16, pdhW = 132, swX = 290, swW = 200, camX = 570, camW = 320, bh = 40;
+    const onSwitch = n => cams.filter(c => c.power === "poe" && c.from === "switch" && c.port === n);
+    const fromRadio = cams.filter(c => c.power === "poe" && c.from === "radio");
+    const others = cams.filter(c => !(c.power === "poe" && (c.from === "switch" ? Number.isInteger(c.port) && c.port >= 1 && c.port <= (L.ports || 4) : c.from === "radio")));
+    const top = 12, head = 50, ports = L.ports || 4;
+    const rows = sw ? ports + 1 : 0;
+    const swH = sw ? head + rows * rowH : 0;
+    const extra = [...fromRadio, ...others];
+    // The other cameras go under the switch and its budget line.
+    const extraTop = top + (sw ? swH + 34 : 76);
+    const H = extraTop + extra.length * rowH + 10;
+    const fuse = (port, a) => `PDH ${port ?? "?"} · ${a != null ? a + " A" : "? A"} fuse`;
+    const word = { bad: "NOT ALLOWED", warn: "check this", ok: "", unknown: "" };
+    const camSub = c => c.power === "poe" ? `${c.label} · PoE${c.from === "radio" ? " from the radio" : ` port ${c.port ?? "?"}`}${c.drawW ? ` · ${c.drawW} W` : ""}`
+      // Its fuse is on the wire's label: the whole line would run under the picture.
+      : c.power === "weidmuller" ? `${c.label} · Weidmuller · PDH ${c.pdh_port ?? "?"}`
+      : c.power === "vrm" ? `${c.label} · on a VRM` : c.power === "passive_poe" ? `${c.label} · passive 12 V PoE` : `${c.label} · power not set`;
+    const key = JSON.stringify([net, netFocus]);
+    const svg = $("#w-net-svg", root);
+    if (svg._key !== key) {
+      svg._key = key;
+      svg.innerHTML = "";
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      svg.style.height = Math.round(H * Math.min(1, (svg.clientWidth || W) / W)) + "px";
+      const node = (name, x, y, w, h, state, title, sub, opts = {}) => {
+        const g = el("g", { class: `node ${state}${netFocus === name ? " focus" : ""}`, tabindex: 0, role: "button", "data-name": name,
+          "aria-pressed": String(netFocus === name), "aria-label": `${title}: ${sub}${word[state] ? ", " + word[state] : ""}` }, svg);
+        if (opts.blink) g.setAttribute("data-blink", opts.blink);
+        el("rect", { x: x - 4, y: y - 4, width: w + 8, height: h + 8, rx: 11, class: "ring" }, g);
+        el("rect", { x, y, width: w, height: h, rx: 8, class: "box" }, g);
+        const pic = opts.pic && FrcMap.pic(opts.pic);
+        if (pic) {
+          el("rect", { x: x + w - 64, y: y + 4, width: 58, height: h - 8, rx: 4, class: "art-tile" }, g);
+          el("image", { href: pic.src, x: x + w - 62, y: y + 6, width: 54, height: h - 12, preserveAspectRatio: "xMidYMid meet", class: "art" }, g);
+        }
+        el("text", { x: x + 10, y: y + 17, class: "nm" }, g, title + (word[state] ? ` · ${word[state]}` : ""));
+        el("text", { x: x + 10, y: y + 33, class: "sub" }, g, sub);
+        g.onclick = () => { netFocus = netFocus === name ? null : name; paintNet(); };
+        // Enter opens it. Not Space: on the Driver Station laptop Space is the E-STOP.
+        g.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); g.onclick(); } };
+        return g;
+      };
+      const line = (pts, cls) => el("polyline", { points: pts.map(p => p.join(",")).join(" "), class: "wire " + cls, fill: "none" }, svg);
+      const tag = (x, y, text, anchor = "middle") => el("text", { x, y, "text-anchor": anchor, class: "hint-text" }, svg, text);
+      const pdhY = top + 8, pdhMid = pdhY + 28;
+      // The switch: fed from the PDH through a Wago; four PoE ports and the radio's port.
+      if (sw) {
+        const sy = top, feedY = sy + 25;
+        line([[x0 + pdhW, feedY], [swX, feedY]], "pwr");
+        tag((x0 + pdhW + swX) / 2, feedY - 8, fuse(sw.pdh_port, sw.fuse));
+        tag((x0 + pdhW + swX) / 2, feedY + 18, "Wago lever terminal");
+        const g = node("switch", swX, sy, swW, swH, lvl.switch || "ok", sw.label,
+          `${sw.used} of ${ports} PoE ports used`, { blink: "LumaSwitch 2" });
+        for (let i = 0; i <= ports; i++) {
+          const y = sy + head + i * rowH, mid = y + rowH / 2, radio = i === ports;
+          el("rect", { x: swX + 10, y: y + 4, width: swW - 20, height: rowH - 8, rx: 5, class: "net-port" }, g);
+          el("text", { x: swX + 20, y: mid + 5, class: "dtype" }, g, radio ? "Radio port (no PoE)" : `PoE port ${i + 1}: up to ${L.port_w || 30} W`);
+          if (radio) {
+            line([[swX + swW, mid], [camX, mid]], "eth");
+            node("radio", camX, mid - bh / 2, camW, bh, "unknown", "Robot radio", "Ethernet from the switch's radio port", { blink: "VH-109 radio" });
+            continue;
+          }
+          const on = onSwitch(i + 1);
+          if (!on.length) { tag(camX + 10, mid + 5, "free", "start"); continue; }
+          line([[swX + swW, mid], [camX, mid]], "poe");
+          on.forEach((c, k) => node("cam:" + c.name, camX + k * 12, mid - bh / 2 + k * 6, camW, bh, lvl[c.name] || "ok", c.name, camSub(c),
+            { blink: c.type === "luma_p2" ? "Luma P2" : null, pic: c.label }));
+        }
+        tag(swX + swW / 2, sy + swH + 18, sw.draw_w != null ? `PoE: ${sw.draw_w} of ${L.total_w || 90} W${sw.draw_known ? "" : ", some draws not set"}`
+          : `PoE: draws not set (${L.total_w || 90} W in all)`);
+      }
+      // Cameras fed some other way: PoE from the radio, the Weidmuller from the PDH, and the refused ways.
+      extra.forEach((c, k) => {
+        const y = extraTop + k * rowH, mid = y + bh / 2;
+        const st = lvl[c.name] || (c.power === "vrm" || c.power === "passive_poe" ? "bad" : "ok");
+        if (c.power === "weidmuller") {
+          line([[x0 + pdhW / 2, pdhY + 56], [x0 + pdhW / 2, mid], [camX, mid]], "pwr");
+          tag(x0 + pdhW / 2 + 12, mid - 8, `${fuse(c.pdh_port, c.fuse)} to its Weidmuller connector`, "start");
+        } else if (c.power === "poe" && c.from === "radio") {
+          line([[camX + camW, top + head + ports * rowH + rowH / 2], [camX + camW + 20, top + head + ports * rowH + rowH / 2], [camX + camW + 20, mid], [camX + camW, mid]], "poe");
+        }
+        node("cam:" + c.name, camX, y, camW, bh, st, c.name, camSub(c), { blink: c.type === "luma_p2" ? "Luma P2" : null, pic: c.label });
+      });
+      node("PDH", x0, pdhY, pdhW, 56, "unknown", "PDH", "battery power", {});
+      // The same box keeps focus across a rebuild.
+      if (netFocus) { const b = [...svg.querySelectorAll("[data-name]")].find(x => x.getAttribute("data-name") === netFocus); if (b && document.activeElement === document.body) b.focus({ preventScroll: true }); }
+    }
+    const meta = sw ? `${esc(sw.label)}: ${sw.used} of ${ports} PoE ports used, ${sw.draw_w != null ? `${sw.draw_w} of ${L.total_w} W` : "power draw not set"}; up to ${L.port_w} W a port. `
+      : "No switch in the design file. ";
+    const metaEl = $("#w-net-meta", root), metaHtml = `${meta}From the design file's "network" section (docs/VISION_LUMA_PHOTONVISION.md, Powering a Luma P2).`;
+    if (metaEl.innerHTML !== metaHtml) metaEl.innerHTML = metaHtml;
+    // A box's facts, clicked.
+    const det = $("#w-net-detail", root), c = netFocus && netFocus.startsWith("cam:") ? cams.find(x => "cam:" + x.name === netFocus) : null;
+    const facts = c ? [["Camera", `${c.label}${c.address ? ` at ${c.address}` : ""}`],
+      ["Power", c.power === "poe" ? `802.3at PoE ${c.from === "radio" ? "from the radio" : `from switch port ${c.port ?? "?"}`}; PoE module ${c.poeModule === true ? "fitted" : c.poeModule === false ? "NOT fitted" : "not said"}`
+        : c.power === "weidmuller" ? `Weidmuller connector, ${fuse(c.pdh_port, c.fuse)} (Luma: ${(L.p2_fuses_a || [5, 10]).join(" or ")} A, ${(L.p2_volts || [3.3, 22.5]).join(" to ")} V)`
+        : c.power === "vrm" ? "A VRM: never for a P2" : c.power === "passive_poe" ? "Passive 12 V PoE: can't power a P2" : "Not set"],
+      ["Draw", c.drawW ? `${c.drawW} W` : "Not set: Luma doesn't publish a P2's"]]
+      : netFocus === "switch" && sw ? [["Feed", `${fuse(sw.pdh_port, sw.fuse)} through a Wago lever terminal, 16 or 18 AWG (Luma: ${(L.switch_fuse_a || [15, 20]).join(" to ")} A for PoE)`],
+        ["Ports", `${ports} PoE ports, up to ${L.port_w} W each and ${L.total_w} W together; the fifth, by the power input, is the radio's`],
+        ["Lights", "Every port's light blinks once at power-on. A red PoE light: that port is powering something; blinking: a fault on it."]]
+      : null;
+    const detHtml = facts ? `<b>${esc(c ? c.name : sw.label)}</b><ul style="margin:4px 0 0;padding-left:18px">${facts.map(([k, v]) => `<li>${esc(k)}: ${esc(v)}</li>`).join("")}</ul>` : "";
+    det.hidden = !facts;
+    if (det._html !== detHtml) { det._html = detHtml; det.innerHTML = detHtml; }
+    const F = net.findings || [];
+    const fHtml = F.length ? `<div class="cfg-list">${F.map(f => `<div class="finding" data-level="${esc(f.level)}">
+        <div class="head"><span class="level ${f.level}">${f.level}</span><span class="title">${esc(f.title)}</span></div>
+        <div class="why">${Learn.link(f.why, 2)}</div></div>`).join("")}</div>`
+      : `<p><span class="level ok">ok</span> The cameras' power checks out against Luma's wiring pages.</p>`;
+    const fb = $("#w-net-findings", root);
+    if (fb._html !== fHtml) { fb._html = fHtml; fb.innerHTML = fHtml; }
   }
 
   function deviceView(name) {

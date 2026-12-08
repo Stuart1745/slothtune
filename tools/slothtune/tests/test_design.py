@@ -82,6 +82,84 @@ class DesignCheckTest(unittest.TestCase):
 
 
 @needs_robots
+def cam(name, power="poe", port=None, **kw):
+    c = {"name": name, "type": "luma_p2", "power": power}
+    if port is not None:
+        c["switchPort"] = port
+    c.update(kw)
+    return c
+
+
+def with_net(cameras, switch=None, motors=()):
+    d = design(list(motors) or [motor("A")])
+    d["network"] = {"cameras": list(cameras)}
+    if switch is not False:
+        d["network"]["switch"] = switch or {"type": "lumaswitch2", "pdh": {"port": 4, "fuse": 20}}
+    return d
+
+
+class NetworkCheckTest(unittest.TestCase):
+    """The design's Luma P2s and LumaSwitch 2, against Luma's wiring pages."""
+
+    def test_a_good_poe_camera_has_nothing_to_say(self):
+        F = D.check(with_net([cam("front", port=1, poeModule=True, drawW=12), cam("back", port=2, poeModule=True, drawW=12)]))
+        self.assertEqual(F, [])
+
+    def test_a_p2_is_never_on_a_vrm_or_passive_poe(self):
+        F = D.check(with_net([cam("front", "vrm"), cam("back", "passive_poe")], switch=False))
+        E = titles(F, "error")
+        self.assertTrue(any("front (Luma P2): powered from a VRM" in t for t in E))
+        self.assertTrue(any("back (Luma P2): passive 12 V PoE" in t for t in E))
+
+    def test_poe_needs_the_module_and_a_port(self):
+        F = D.check(with_net([cam("front", port=1, poeModule=False, drawW=10), cam("back", port=1, poeModule=True, drawW=10),
+                              cam("side", port=5, poeModule=True, drawW=10), cam("up", poeModule=True, drawW=10)]))
+        E, W = titles(F, "error"), titles(F, "warn")
+        self.assertTrue(any("PoE without the PoE module" in t for t in E))
+        self.assertTrue(any("both on switch port 1" in t for t in E))
+        self.assertTrue(any("switch port 5" in t for t in E), "the fifth port is the radio's: no PoE")
+        self.assertTrue(any("switch port None" in t for t in W))
+        F = D.check(with_net([cam("front", port=1, poeModule=True, drawW=10)], switch=False))
+        self.assertTrue(any("from a switch the design doesn't have" in t for t in titles(F, "error")))
+        F = D.check(with_net([cam("front", **{"from": "radio"}, poeModule=True)], switch=False))
+        self.assertEqual(titles(F, "error"), [], "PoE from a radio V2 needs no switch")
+
+    def test_the_poe_budget(self):
+        F = D.check(with_net([cam(n, port=i + 1, poeModule=True, drawW=25) for i, n in enumerate("abcd")]))
+        self.assertTrue(any("100 W of PoE" in t for t in titles(F, "warn")), "four at 25 W is over the 90 W shared")
+        F = D.check(with_net([cam("a", port=1, poeModule=True, drawW=35)]))
+        self.assertTrue(any("35 W on one PoE port" in t for t in titles(F, "warn")))
+        F = D.check(with_net([cam(n, port=(i % 4) + 1, poeModule=True) for i, n in enumerate("abcde")]))
+        self.assertTrue(any("5 PoE cameras on the LumaSwitch 2" in t for t in titles(F, "error")))
+
+    def test_no_draw_from_the_docs_is_said_once(self):
+        F = D.check(with_net([cam("a", port=1, poeModule=True), cam("b", port=2, poeModule=True)]))
+        info = [f for f in F if f["level"] == "info"]
+        self.assertEqual(len(info), 1)
+        self.assertIn("doesn't publish", info[0]["why"])
+
+    def test_the_switch_and_weidmuller_feeds(self):
+        F = D.check(with_net([cam("a", port=1, poeModule=True, drawW=10)], switch={"type": "lumaswitch2", "pdh": {"port": 4, "fuse": 25}}))
+        self.assertTrue(any("LumaSwitch 2: a 25 A fuse" in t for t in titles(F, "error")))
+        F = D.check(with_net([cam("a", port=1, poeModule=True, drawW=10)], switch={"type": "lumaswitch2", "pdh": {"port": 21, "fuse": 10}}))
+        self.assertTrue(any("10 A fuse with PoE cameras" in t for t in titles(F, "warn")))
+        F = D.check(with_net([cam("a", "weidmuller", pdh={"port": 22, "fuse": 15}), cam("b", "weidmuller", pdh={"port": 3, "fuse": 5})],
+                             motors=[motor("A", pdh={"port": 3, "breaker": 40})]))
+        E = titles(F, "error")
+        self.assertTrue(any("a (Luma P2): a 15 A fuse on its Weidmuller feed" in t for t in E))
+        self.assertTrue(any("both on PDH port 3" in t for t in E), "a camera's port can't be a motor's")
+        F = D.check(with_net([cam("a", "weidmuller", pdh={"port": 22, "fuse": 10})], switch=False))
+        self.assertEqual(F, [])
+
+    def test_the_drawing_data(self):
+        from slothtune import wiring
+        n = wiring.network(with_net([cam("front", port=1, poeModule=True, drawW=12), cam("back", "weidmuller", pdh={"port": 22, "fuse": 10})]))
+        self.assertEqual((n["switch"]["label"], n["switch"]["used"], n["switch"]["draw_w"]), ("LumaSwitch 2", 1, 12))
+        self.assertEqual([(c["name"], c["power"], c["port"], c["pdh_port"]) for c in n["cameras"]],
+                         [("front", "poe", 1, None), ("back", "weidmuller", None, 22)])
+        self.assertIsNone(wiring.network(design([motor("A")])), "no cameras: nothing to draw")
+
+
 class DesignAgainstCodeTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

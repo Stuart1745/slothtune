@@ -237,6 +237,7 @@ Matchers
 Mbit
 Mbps
 Menlo
+Mich        # UMich, PhotonVision's AprilTag algorithm (the University of Michigan's library)
 Midway
 Mind
 Miniport

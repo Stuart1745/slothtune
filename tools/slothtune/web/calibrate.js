@@ -134,7 +134,7 @@
       </div>
       <div class="panel" id="cal-lens">
         <h2 data-tip="cal.lens">Camera lens</h2>
-        ${HowTo.block(`<p class="small">Every pose is only as good as the camera's lens calibration, and a Luma ships with none. PhotonVision measures the lens from pictures of the team's ChArUco board, at each resolution separately: calibrate at the one the AprilTag pipeline uses.</p>
+        ${HowTo.block(`<p class="small">Every pose is only as good as the camera's lens calibration, and a Luma P1 or P2 ships with none. PhotonVision measures the lens from pictures of the team's ChArUco board, at each resolution separately: calibrate at the one the AprilTag pipeline uses.</p>
         <ol class="small">
           <li>Find the board: the one drawn here. Check a square with a ruler: 1 inch.</li>
           <li>Open the camera's PhotonVision page (port 5800), <b>Cameras</b>, <b>Calibration</b>. Pick the pipeline's resolution and set the board as in the table.</li>
@@ -180,10 +180,13 @@
         </ol>
         <p class="small good-result"><b>A good result:</b> three or more spots that agree with each other; the tool says how well. A spot that disagrees with the rest was probably measured wrong: remove it and take it again.</p>
         <figure class="cam-lens-fig">
-          <img src="img/parts/luma-p1.svg" alt="A Luma P1 from the lens side" width="274.36" height="167.96">
-          <figcaption class="small">To check the answer with a tape, measure to the middle of the lens. On a <b>Luma P1</b> it is
-            centered across, 0.16 in (4 mm) off the middle of the four holes toward the edge away from the name, and its front is 0.12 in (3 mm)
-            out from the case (±0.06 in: it screws in and out to focus). From <a href="https://docs.luma.vision/p1/files/P1%20Assembly%20Public%20Drawing.pdf" target="_blank" rel="noopener">Luma's drawing</a>.</figcaption>
+          <span class="row" style="gap:6px"><img src="img/parts/luma-p1.svg" alt="A Luma P1 from the lens side" width="274.36" height="167.96">
+            <img src="img/parts/luma-p2.svg" alt="A Luma P2 from the lens side, its LED bar under the name" width="274.36" height="167.96"></span>
+          <figcaption class="small">To check the answer with a tape, measure to the middle of the lens. On a <b>Luma P1 or P2</b> (the same
+            case size and holes) it is centered across, 0.16 in (4 mm) off the middle of the four holes toward the edge away from the name.
+            On a P1 its front is 0.12 in (3 mm) out from the case (±0.06 in: it screws in and out to focus); the P2's drawing shows about the same
+            without a number. From Luma's drawings: <a href="https://docs.luma.vision/p1/files/P1%20Assembly%20Public%20Drawing.pdf" target="_blank" rel="noopener">P1</a>,
+            <a href="https://docs.luma.vision/p2/files/P2%20Assembly%20Public%20Drawing.pdf" target="_blank" rel="noopener">P2</a>.</figcaption>
         </figure>`)}
         <div class="row" style="gap:10px">
           <label class="small" data-tip="cal.cam">Camera <input class="in-8" id="cc-cam" value="front"></label>

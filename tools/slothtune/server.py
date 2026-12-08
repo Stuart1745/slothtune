@@ -25,6 +25,7 @@ import json
 import math
 import mimetypes
 import os
+import re
 import secrets
 import threading
 import time
@@ -480,6 +481,17 @@ def api_netcheck(body=None):
     r = netcheck.run(team or 1745, (body or {}).get("adapter") or None, year=getattr(S.project, "year", None),
                      robot=robot, accepted=station.accepted_images(S.project) if S.project else [], ds_log=ds_log,
                      versions=_version_checks())
+    # The design's cameras answering on port 5800, and their PhotonVision version (none listed: skipped).
+    if r.get("checks") is not None and S.project:
+        from . import versions
+        lib = next((d["version"] for d in versions.local(S.project.path) if d["name"].lower() == "photonlib"), None)
+        have = {c.get("id") for c in r["checks"]}
+        cams = netcheck.camera_checks(team or 1745, wiring._design(S.project), photonlib=lib,
+                                      compare="camera-photonvision" not in have)
+        if cams:
+            order = station.ORDER
+            r["checks"] = sorted(r["checks"] + cams, key=lambda c: order.index(c["group"]) if c.get("group") in order else len(order))
+            r["ok"] = not any(c.get("level") == "fail" for c in r["checks"])
     S.netcheck_last = r
     return r
 
@@ -523,6 +535,12 @@ def api_disconnect(_):
     return {"ok": True}
 
 
+def _project_year(project):
+    """The project's WPILib year as a number (``projectYear`` "2026" or "2027_alpha7"), or None."""
+    m = re.match(r"\s*(\d{4})", str(getattr(project, "year", None) or ""))
+    return int(m.group(1)) if m else None
+
+
 def api_state(_):
     from . import link as L
     S.last_poll = time.monotonic()
@@ -532,9 +550,9 @@ def api_state(_):
           "where_kept": S.where_kept,
           # Decision 160: Tune's "Run on" names the robot it runs on ("Robot 1745"), from the project.
           "team": L.team_from_project(S.project.path) if S.project else None,
-          # The robot code's WPILib year ("2026", "2027_alpha7"): 2027 is SystemCore and the FIRST Driver
-          # Station, so the page words the Driver Station and test (Utility) mode for that year.
-          "year": getattr(S.project, "year", None)}
+          # The FRC year the project is written for ("2027_alpha7" is 2027): the words that changed
+          # between years follow it (2027's Driver Station says Utility where 2026's says Test).
+          "year": _project_year(S.project)}
     st.update(motor_kinds=C.MOTOR_KINDS, max_override_s=C.MAX_OVERRIDE_S,
               readonly=standardnt.is_readonly(S.link), readonly_why=standardnt.READ_ONLY if standardnt.is_readonly(S.link) else "")
     # Decision 187 (Stuart 12-04): the current limits the robot's files set, and the steering goals for
@@ -1950,6 +1968,8 @@ def api_wiring(query=None):
             "termination": {b.get("name"): prog.get("wire_ohms:" + str(b.get("name")))
                             or (prog.get("wire_ohms") if len(m["buses"]) == 1 else None) for b in m["buses"]},
             "findings": wiring.diagnose(m, snap), "demos": DEMOS, "demo": demo if demo in DEMOS else None,
+            # The cameras and the LumaSwitch from the design's "network" (not on CAN): their own drawing.
+            "network": wiring.network(design),
             "path": os.path.relpath(wiring.map_path(S.project), S.project.path)}
 
 
@@ -2163,12 +2183,14 @@ def _camera(body=None, connect=False):
 def _camera_info(p):
     from . import photon, versions
 
-    out = {"ok": True, "host": p.host, "port": p.port, **p.hardware(), "cameras": []}
+    # "api": which calibration calls its PhotonVision takes (2026, or 2027's: photon.api).
+    out = {"ok": True, "host": p.host, "port": p.port, **p.hardware(), "api": p.api(), "cameras": [],
+           "min_snapshots": photon.MIN_SNAPSHOTS}
     for c in p.cameras:
         cur = c.get("currentPipelineSettings") or {}
         out["cameras"].append({
             "unique": c.get("uniqueName"), "nickname": c.get("nickname"), "connected": c.get("isConnected"),
-            "modes": photon.Photon.modes(c), "pipeline": c.get("currentPipelineIndex"),
+            "modes": photon.Photon.modes(c, p.api()), "pipeline": c.get("currentPipelineIndex"),
             "mode": cur.get("cameraVideoModeIndex"),
             "settings": {k: cur.get(k) for k in ("cameraAutoExposure", "cameraExposureRaw", "cameraGain", "cameraBrightness")},
             "calibrations": [photon.summarize_calibration(x) for x in c.get("calibrations") or []],
@@ -2209,7 +2231,8 @@ def api_camera_cal_snap(body):
 
 
 def api_camera_cal_finish(body):
-    """Has PhotonVision solve the calibration, then reads it back: mean error and field of view."""
+    """Has PhotonVision solve the calibration and save it (2026 ``/end``, 2027 ``/commit``: photon.py),
+    then reads it back: mean error and field of view."""
     from . import photon
 
     try:
@@ -2230,8 +2253,9 @@ def api_camera_cal_finish(body):
 
 
 def api_camera_cal_cancel(body):
+    """Leaves calibration mode: 2026 by ``/end``, as always; 2027 by ``/cancel``, nothing saved."""
     try:
-        _camera(body).finish_calibration(body["camera"], timeout=30)
+        _camera(body).cancel_calibration(body["camera"], timeout=30)
     except (OSError, ConnectionError, KeyError):
         pass
     return {"ok": True}
