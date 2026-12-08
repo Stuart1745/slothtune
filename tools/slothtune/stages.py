@@ -222,7 +222,7 @@ def nav_html():
                      + (f' {opens(tools[0][1])}' if single else f' aria-controls="{box}" aria-expanded="false"') + '>'
                      f'<span class="sn">{s["n"]}</span> {html.escape(s["short"])}</button></div>')
         if not single:
-            boxes.append(f'<span class="stage-tools" id="{box}" data-for="{s["id"]}" role="group" '
+            boxes.append(f'<span class="stage-tools" id="{box}" data-for="{s["id"]}" data-short="{html.escape(s["short"])}" role="group" '
                          f'aria-label="{html.escape(s["short"])}: its tools">{"".join(tool(*t) for t in tools)}</span>')
     util = "".join(tool(lab, go, tip) for lab, go, tip in UTILITIES)
     parts += boxes

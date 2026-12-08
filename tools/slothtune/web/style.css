@@ -311,12 +311,16 @@ table.t.fit-w { width: auto; }
 .tabs .stage-tools:not(.open) { display: none; }
 .tabs .day-b, .tabs .guide-b, .tabs .stage-b { margin-left: 0; border-radius: 10px; }
 .tabs .stage, .tabs .stage-tools { position: relative; }
-/* The tools stand apart from the stages by a hairline, as their own segmented control. */
-.tabs .stage-tools.open { margin-left: 4px; padding-left: 10px; }
-.tabs .stage-tools.open::before { content: ""; position: absolute; left: 0; top: 5px; bottom: 5px; width: 1px; background: var(--edge); }
-.tabs .stage-tools button:first-child { margin-left: 0; border-radius: 10px 0 0 10px; }
-.tabs .stage-tools button:last-child { border-radius: 0 10px 10px 0; }
-.tabs .stage-tools button:only-child { border-radius: 10px; }
+/* Decision 282: the open stage's tools sit in a tray that starts with the stage's name ("Bring-up:"),
+   as flat tabs, so they read as that stage's parts and not as more stages. Stuart 12-08: "I dont know
+   that the other buttons ... are sub catagories of that tab". The tray's name is the group's
+   aria-label too, so a screen reader hears it. */
+.tabs .stage-tools.open { margin-left: 6px; padding: 2px 3px 2px 10px; gap: 2px; border: 1px solid var(--rule);
+  border-radius: 12px; background: var(--bg); }
+.tabs .stage-tools.open::before { content: attr(data-short) ":"; margin-right: 4px; font-size: 13px; font-weight: 700;
+  color: var(--muted); white-space: nowrap; }
+.tabs .stage-tools button { height: 26px; margin-left: 0; padding: 0 10px; border: 1px solid transparent; border-radius: 9px; background: none; }
+.tabs .stage-tools button:hover { background: var(--seg-hover); }
 /* Decision 160: one signal for "you are here", not three (a gray fill, a blue rail under the stage and
    a blue number disc). The screen showing wears the location style (--here-bg and a 2 px accent ring);
    while one of a stage's tools shows, that stage's button wears the tint alone, so the two read as one
