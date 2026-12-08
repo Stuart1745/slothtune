@@ -517,7 +517,8 @@ const Wiring = (() => {
       if (!st) continue;
       for (const k of w.devices || (w.network === "switch" ? ["switch"] : [])) if (lvl[k] !== "bad") lvl[k] = st;
     }
-    const W = 900, rowH = 46, x0 = 16, pdhW = 132, swX = 236, swW = 200, camX = 540, camW = 320, bh = 40;
+    // The gap from the PDH to the switch holds the feed's two labels (its port and fuse, the Wago).
+    const W = 920, rowH = 46, x0 = 16, pdhW = 132, swX = 290, swW = 200, camX = 570, camW = 320, bh = 40;
     const onSwitch = n => cams.filter(c => c.power === "poe" && c.from === "switch" && c.port === n);
     const fromRadio = cams.filter(c => c.power === "poe" && c.from === "radio");
     const others = cams.filter(c => !(c.power === "poe" && (c.from === "switch" ? Number.isInteger(c.port) && c.port >= 1 && c.port <= (L.ports || 4) : c.from === "radio")));
@@ -531,7 +532,8 @@ const Wiring = (() => {
     const fuse = (port, a) => `PDH ${port ?? "?"} · ${a != null ? a + " A" : "? A"} fuse`;
     const word = { bad: "NOT ALLOWED", warn: "check this", ok: "", unknown: "" };
     const camSub = c => c.power === "poe" ? `${c.label} · PoE${c.from === "radio" ? " from the radio" : ` port ${c.port ?? "?"}`}${c.drawW ? ` · ${c.drawW} W` : ""}`
-      : c.power === "weidmuller" ? `${c.label} · Weidmuller · ${fuse(c.pdh_port, c.fuse)}`
+      // Its fuse is on the wire's label: the whole line would run under the picture.
+      : c.power === "weidmuller" ? `${c.label} · Weidmuller · PDH ${c.pdh_port ?? "?"}`
       : c.power === "vrm" ? `${c.label} · on a VRM` : c.power === "passive_poe" ? `${c.label} · passive 12 V PoE` : `${c.label} · power not set`;
     const key = JSON.stringify([net, netFocus]);
     const svg = $("#w-net-svg", root);

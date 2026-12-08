@@ -854,6 +854,9 @@ canvas.plot.sys-err { height: 120px; margin-top: 4px; }
 .schematic .wire.poe, .swatch.poe { stroke: #2f6bff; background: #2f6bff; stroke-width: 4; }
 .schematic .wire.eth, .swatch.eth { stroke: var(--muted); background: var(--muted); }
 .schematic .net-port { fill: none; stroke: var(--edge); stroke-width: 1; }
+/* The drawing stays whole when a box's facts open under it: the panel scrolls, not the drawing (a
+   scroll box in a grid row shrinks under the panel's max-height, and it cut the drawing at the radio row). */
+#w-net { grid-auto-rows: max-content; }
 .schematic .bus-label { font: 600 13px var(--sans); fill: var(--ink); }
 .schematic .hint-text { font: 13px var(--sans); fill: var(--muted); }
 .schematic .term-ok { fill: var(--ok); font-weight: 600; }
