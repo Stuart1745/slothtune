@@ -199,6 +199,14 @@ public final class SlothTune {
   private DashboardAlerts dashboard;
   private double[] lastCan = new double[0];
   private long canErrorLoops;
+  /**
+   * Decision 274: the CAN ports read each loop, one per bus in the wiring map (SystemCore's S0-S4 as
+   * 0-4); port 0 alone on a roboRIO or with no map. Each bus's counters and its count of loops that
+   * saw errors, in the same order.
+   */
+  private int[] canPorts = {0};
+  private double[][] canByBus = {new double[0]};
+  private long[] canErrorLoopsByBus = {0};
   private long publishedEvents = -1;
   private final DoubleArrayPublisher livePose;
   private final DoubleArrayPublisher liveVisionPose;
@@ -302,7 +310,9 @@ public final class SlothTune {
     tune.dashboard.protectionOff(!config.motorGuard, !config.enforceCurrentPolicy);
     // The Wiring tab's map, if one has been saved and deployed: alerts then name PDH ports and CAN
     // neighbors.
-    tune.dashboard.setWiring(WiringMap.load(Filesystem.getDeployDirectory().toPath().resolve("wiring.json")));
+    WiringMap wiring = WiringMap.load(Filesystem.getDeployDirectory().toPath().resolve("wiring.json"));
+    tune.dashboard.setWiring(wiring);
+    tune.setCanBuses(wiring);
     // Bring-up's sensor readout: the design file's sensors, opened from their ports while it runs.
     tune.designedSensors = Sensors.loadDesign(
         Filesystem.getDeployDirectory().toPath().resolve("design").resolve("devices.json"));
@@ -898,14 +908,41 @@ public final class SlothTune {
   private static final int MOTORS_EVERY = 5;
   private long motorsLoop;
 
-  /** Decision 256: every loop: the CAN bus's status, and a running count of the loops that saw an error. */
+  /** Decision 274: read each bus the wiring map lists, by the port it is plugged into. */
+  void setCanBuses(WiringMap wiring) {
+    int[] ports = wiring.buses().stream().mapToInt(b -> b.port).distinct().toArray();
+    canPorts = ports.length == 0 ? new int[] {0} : ports;
+    canByBus = new double[canPorts.length][];
+    java.util.Arrays.fill(canByBus, new double[0]);
+    canErrorLoopsByBus = new long[canPorts.length];
+  }
+
+  /**
+   * Decision 256: every loop: each CAN bus's status, and a running count of the loops that saw an
+   * error on it (decision 274: one per bus).
+   */
   private void countCanErrors() {
-    lastCan = signals.canStatus();
-    // The error counters recover within milliseconds, so a laptop polling a few times a second
-    // misses most glitches; a running count of loops that saw any does not.
-    if (lastCan.length >= 5 && (lastCan[3] > 0 || lastCan[4] > 0)) {
-      canErrorLoops++;
+    for (int b = 0; b < canPorts.length; b++) {
+      double[] s = signals.canStatus(canPorts[b]);
+      canByBus[b] = s;
+      // The error counters recover within milliseconds, so a laptop polling a few times a second
+      // misses most glitches; a running count of loops that saw any does not.
+      if (s.length >= 5 && (s[3] > 0 || s[4] > 0)) {
+        canErrorLoopsByBus[b]++;
+      }
     }
+    lastCan = canByBus[0];
+    canErrorLoops = canErrorLoopsByBus[0];
+  }
+
+  /** A bus's five counters and its error-loop count; empty when its status can't be read. */
+  private double[] withErrorLoops(int b) {
+    if (canByBus[b].length < 5) {
+      return canByBus[b];
+    }
+    double[] out = java.util.Arrays.copyOf(canByBus[b], 6);
+    out[5] = canErrorLoopsByBus[b];
+    return out;
   }
 
   private void publishMotors() {
@@ -977,19 +1014,22 @@ public final class SlothTune {
     liveArray(SlothTuneTopics.MOTORS_BUS_VOLTS).set(busVolts);
     liveArray(SlothTuneTopics.MOTORS_CAN_IDS).set(canIds);
     countCanErrors();
-    if (lastCan.length >= 5) {
-      double[] withCount = java.util.Arrays.copyOf(lastCan, 6);
-      withCount[5] = canErrorLoops;
-      liveArray(SlothTuneTopics.WIRING_CAN).set(withCount);
-    } else {
-      liveArray(SlothTuneTopics.WIRING_CAN).set(lastCan);
-    }
-    if (dashboard != null) {
-      double[] can = lastCan.length >= 5 ? java.util.Arrays.copyOf(lastCan, 6) : lastCan;
-      if (can.length >= 6) {
-        can[5] = canErrorLoops;
+    liveArray(SlothTuneTopics.WIRING_CAN).set(withErrorLoops(0));
+    // Decision 274: every bus, seven numbers each: its port, then the six above (NaN when unknown).
+    double[] buses = new double[canPorts.length * 7];
+    Map<Integer, double[]> byPort = new java.util.HashMap<>();
+    for (int b = 0; b < canPorts.length; b++) {
+      double[] c = withErrorLoops(b);
+      byPort.put(canPorts[b], c);
+      buses[7 * b] = canPorts[b];
+      for (int k = 0; k < 6; k++) {
+        buses[7 * b + 1 + k] = k < c.length ? c[k] : Double.NaN;
       }
-      dashboard.update(list, can, guard.overrideRemainingS(now));
+    }
+    liveArray(SlothTuneTopics.WIRING_CAN_BUSES).set(buses);
+    AkLogging.recordCan(buses);
+    if (dashboard != null) {
+      dashboard.update(list, byPort, guard.overrideRemainingS(now));
     }
     liveStrings(SlothTuneTopics.MOTORS_NAMES).set(names);
     liveStrings(SlothTuneTopics.MOTORS_KINDS).set(kinds);

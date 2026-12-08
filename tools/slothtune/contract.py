@@ -161,6 +161,9 @@ BATTERY_NEXT = ROOT + "/Battery/Next"
 # Utilization 0-1, bus-off count, TX-full count, receive errors, transmit errors, and the running
 # count of robot loops that saw any receive or transmit error (the wiggle test watches that one).
 WIRING_CAN = ROOT + "/Wiring/Can"
+# Decision 274: every CAN bus, seven numbers each: the robot controller's port (SystemCore's S0-S4 as
+# 0-4; 0 on a roboRIO), then WIRING_CAN's six for that bus (NaN where it can't be read).
+WIRING_CAN_BUSES = ROOT + "/Wiring/CanBuses"
 # The robot's own checks (ModuleWatch), one entry per check: the monitor's rule name, and the module
 # or motor it is about ("" for the whole robot); then five numbers each: active 0/1, episodes this
 # session, since (robot seconds), and two readings for its detail. See monitor.robot_checks.

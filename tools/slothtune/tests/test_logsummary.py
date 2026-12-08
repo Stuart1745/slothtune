@@ -99,7 +99,7 @@ class LogSummaryTest(unittest.TestCase):
             self.assertIn(expected, self.text)
 
     def test_a_dropout_run_points_at_the_cable_at_its_start(self):
-        f = next(f for f in self.report["findings"] if f["title"].startswith("Everything from C"))
+        f = next(f for f in self.report["findings"] if f["title"].startswith("CAN cut between B and C"))
         self.assertEqual(f["where"]["segment"], ["B", "C"])
         self.assertIn("teleop", f["when"])
 

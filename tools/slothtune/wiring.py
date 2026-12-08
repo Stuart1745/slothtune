@@ -14,6 +14,12 @@ read electrically: CAN has no notion of position. A student confirms it by looki
   controller itself. **Everything from some point to the end of the chain missing together is the
   cable or plug at that point** - and that break also cuts the far terminator off, so the devices
   still connected see errors.
+* **Devices silent together on one bus are past a cut** (decision 271): one finding naming the cable
+  before the first of them, on that bus (decision 274: a SystemCore has up to five buses, each with
+  its own counters). With the chain order unconfirmed it says only what is certain - these are past
+  the cut, follow the cable from the controller - and when the map puts a device still heard after
+  them, that the map's order can't be right, with the order that fits (decision 272). Devices that
+  keep dropping together while the bus counts errors are past a nicked or half-cut wire (decision 275).
 * **Every controller of one swerve module missing together**, the rest of the robot still heard, is
   the cable run to that module (decision 270: a cut cable took CAN 1 and 2 off together, 12-07):
   one finding for the module, not "check its own power" for each controller.
@@ -153,13 +159,17 @@ def default_map(project):
             pdh_bus = ((design.get("pdh") or {}).get("canbus") or first) == b.get("name")
             buses.append({"name": b.get("name"), "label": b.get("label") or "", "color": b.get("color"),
                           "chain": ["roboRIO"] + on + (["PDH"] if pdh_bus else []), "orderConfirmed": False, "segmentLengthsM": {}})
-        return {
+            if b.get("port"):
+                buses[-1]["port"] = b.get("port")
+        out = {
             "_readme": "The robot's wiring for Sloth Tune's Wiring tab: one entry per CAN bus, each with its "
                        "cable color (CAN-H; CAN-L is green on every bus). 'chain' is the order devices sit along "
                        "that bus from the robot controller to the far end; check it on the robot and set "
                        "orderConfirmed. pdhPorts: which PDH port feeds each controller.",
             "pdh": {"model": "REV PDH", "canId": 1, "terminationOn": True},
             "buses": buses, "pdhPorts": {}, "extraDevices": []}
+        _from_design(out, design)
+        return out
     return {
         "_readme": "The robot's wiring for Sloth Tune's Wiring tab. 'chain' is the order devices "
                    "sit along the CAN cable from the roboRIO to the far end; check it on the robot and "
@@ -178,6 +188,20 @@ def default_map(project):
     }
 
 
+def _from_design(m, design):
+    """What the design file says that the map needs on the robot (decision 274): which SystemCore port
+    each bus is plugged into, and that the controller is a SystemCore. Set only where the map is silent."""
+    if not design:
+        return
+    if str(design.get("controller") or "").lower() == "systemcore":
+        m.setdefault("controller", "SystemCore")
+    by_name = {b.get("name"): b for b in design.get("canBuses") or [] if b.get("name")}
+    for b in m.get("buses") or []:
+        p = (by_name.get(b.get("name")) or {}).get("port")
+        if p and not b.get("port"):
+            b["port"] = p
+
+
 def map_path(project):
     return os.path.join(project.path, "src", "main", "deploy", "wiring.json")
 
@@ -192,6 +216,7 @@ def load_map(project):
         m = default_map(project)
     known = {name for bus in m["buses"] for name in bus["chain"]}
     design = _design(project)
+    _from_design(m, design)
     for d in discover(project):
         if d["can_id"] is not None and d["name"] not in known:
             # On its designed bus when the design says which; else the first.
@@ -506,51 +531,219 @@ def module_off(mod, names, ports, confirmed=True):
         "controllers' LEDs dark means no power reaches them.")
 
 
+def _can_counters(bus, many, can, ctl):
+    """A bus's own counters: shut down, errors now, the transmit queue, how busy (decision 274: each of
+    a SystemCore's buses on its own)."""
+    F = []
+    if len(can) < 5 or any(x != x for x in can[:5]):
+        return F
+    util, bus_off, tx_full, rx_err, tx_err = can[:5]
+    the = "The CAN bus" if not many else f"The {_bus_words(bus, many)} bus"
+    where = {"bus": True, "bus_name": bus.get("name")}
+    if bus_off > 0:
+        F.append(_level(
+            "error", f"{the} shut itself down {_times(bus_off)}",
+            "Bus-off happens when transmissions keep failing: missing or doubled termination, CAN-H and "
+            "CAN-L swapped somewhere, a short, or a break. Check termination with a multimeter "
+            "(about 60 ohms, powered off).", where))
+    if rx_err > 0 or tx_err > 0:
+        F.append(_level(
+            "warn", f"{_bus_words(bus, many)} errors happening now ({rx_err:.0f} receive, {tx_err:.0f} transmit)",
+            "The error counters climb with every bad frame and fall with good ones, so above zero means "
+            "it is happening now: a bad connection or termination. Wiggle-test while watching this.",
+            where))
+    if tx_full > 0:
+        F.append(_level(
+            "info", f"The {ctl}'s transmit queue{' for ' + bus_label(bus) if many else ''} filled {_times(tx_full)}",
+            "Frames waited to be sent: a busy bus, or nobody acknowledging (a disconnected bus).",
+            where))
+    u = util if util <= 1 else util / 100
+    if u > 0.8:
+        F.append(_level("warn", f"{the} is {u * 100:.0f}% busy",
+                        "Above about 80% frames start to wait. Slow down status frames you do not use.",
+                        where))
+    return F
+
+
+def bus_port(bus, place=0):
+    """The robot controller's CAN port a bus is plugged into: SystemCore's S0-S4 as 0-4 (WPILib 2027's
+    CANPort numbers). A bus that doesn't say is numbered by its place in the map; a roboRIO's one bus is 0."""
+    p = (bus or {}).get("port")
+    if isinstance(p, bool):
+        return place
+    if isinstance(p, (int, float)):
+        return int(p)
+    t = str(p or "").strip().upper()
+    return int(t[1]) if re.fullmatch(r"S\d", t) else place
+
+
+def can_buses(flat):
+    """The robot's per-bus CAN counters (contract.WIRING_CAN_BUSES: seven numbers a bus, its port then
+    six counters) as {port: [six counters]}; a bus it can't read is left out."""
+    out = {}
+    flat = list(flat or [])
+    for k in range(0, len(flat) - 6, 7):
+        vals = [float(x) for x in flat[k + 1:k + 7]]
+        if all(v == v for v in vals[:5]):
+            out[int(flat[k])] = vals
+    return out
+
+
+def bus_can(snapshot, bus, place):
+    """One bus's counters from the robot (decision 274: each of a SystemCore's buses on its own); robot
+    code that reports one bus only reports the first."""
+    per = snapshot.get("can_buses") or {}
+    got = per.get(bus_port(bus, place))
+    if got is None:
+        got = per.get(str(bus_port(bus, place)))
+    if got is not None:
+        return [x for x in got]
+    return list(snapshot.get("can") or []) if place == 0 else []
+
+
+def _bus_words(bus, many):
+    """"CAN", or with several buses "Drive train CAN": what a finding calls the bus."""
+    if not many:
+        return "CAN"
+    called = bus_label(bus)
+    short = re.sub(r"(?i)\s*(CAN)?\s*(bus)?$", "", called).strip()
+    return f"{short or called} CAN"
+
+
+def _controller(m):
+    return "SystemCore" if str(m.get("controller") or "").lower() == "systemcore" else "roboRIO"
+
+
+def _same_drops(names, rows):
+    """Whether they all dropped the same number of times, at least once: together, every time."""
+    counts = {int(rows[n].get("dropouts") or 0) for n in names}
+    return len(counts) == 1 and counts.pop() > 0
+
+
+def _reordered(chain, gone):
+    """The chain with ``gone`` moved after every device still heard, each side in its old order: the
+    order a cut that silenced exactly them needs (decision 272). The robot controller stays first and
+    the PDH last."""
+    head = chain[:1]
+    tail = ["PDH"] if chain and chain[-1] == "PDH" else []
+    middle = chain[1:len(chain) - len(tail)]
+    return head + [n for n in middle if n not in gone] + [n for n in middle if n in gone] + tail
+
+
+def _cut(bus, many, names, before, first, confirmed, ctl, past=None, errors=0, reorder=None, mapped=None,
+         together=True):
+    """Decisions 271, 272 and 275: devices past a cut in one bus's CAN cable, silent now (``past`` None)
+    or that dropped off together ``past`` times and came back. One finding for the cut, not one per
+    device. ``before``/``first``: the link the map puts it at (None when the map can't place it);
+    ``errors``: loops the bus saw errors in; ``reorder``: the map's chain with them moved past the cut,
+    when the map's order can't be right."""
+    words, n = _bus_words(bus, many), len(names)
+    known = confirmed and before is not None
+    where = {"devices": list(names), "cut": True, "bus_name": bus.get("name")}
+    if before is not None:
+        where["segment"] = [before, first]
+        if not confirmed:
+            where["guess"] = True
+    if reorder:
+        where["reorder"] = {"bus": bus.get("name"), "chain": reorder}
+    nick = errors > 0
+    if past is None:
+        title = (f"{words} cut between {before} and {first}: {n} devices past it are silent" if known
+                 else f"{words} cut: {n} devices past it are silent")
+        why = (f"{_and(names)} went silent together. Controllers pass CAN through even when unpowered, so "
+               "devices silent together are past a break in the CAN cable, and everything still heard is "
+               "before it. The break also cuts off the far terminator, so the devices still connected may "
+               "see errors.")
+        fix = "Reseat and inspect that cable and both plugs; look for a cut, crushed or pulled wire."
+    else:
+        title = ((f"Nicked or half-cut {words} wire between {before} and {first}" if nick else
+                  f"{words} cable between {before} and {first} comes and goes") if known else
+                 (f"Nicked or half-cut {words} wire before {n} devices" if nick else
+                  f"{words} cable comes and goes before {n} devices"))
+        title += f": they dropped off together {_times(past)}" if together else ": each past it has dropped off"
+        why = ((f"{_and(names)} each dropped off the bus {_times(past)}, together, and came back. " if together else
+                f"{_and(names)}, every device from that point on, each dropped off the bus and came back. ")
+               + "Controllers pass CAN through, so devices dropping together share a stretch of cable that "
+               "loses contact: ")
+        why += (f"and the bus has seen errors in {errors:.0f} robot loops, which a wire that is nicked or half cut "
+                "does: it carries frames until the robot is hit or turns, then garbles them." if nick else
+                "a loose plug, or a wire that is nicked or pulled.")
+        fix = "Wiggle test: watch the Wiring tab live while flexing that cable and its plugs."
+    if known:
+        why += f" That is the cable between {before} and {first}, or the plugs at either end of it."
+    else:
+        why += (f" The chain order in the map isn't confirmed, so which cable isn't certain: follow the cable "
+                f"from the {ctl}, and the cut is just before the first of them you reach.")
+        if before is not None:
+            why += f" If the map's order is right, that's between {before} and {first}."
+        if mapped:
+            heard, silent = mapped
+            why += (f" The map's order can't be right: it puts {heard} (still heard) after {silent}, and a cut "
+                    "silences everything past it.")
+        fix += " Then check the chain order on the robot and confirm it in the map."
+        if reorder:
+            fix += " \"Fix the order from this\" moves them after the devices still heard, for you to check."
+    return _level("error" if past is None else "warn", title, why, where, fix)
+
+
 def diagnose(m, snapshot, devices=None):
     """Findings for one moment: which device, link or feed to look at, and why.
 
     ``snapshot``: ``motors`` (the robot's motor rows), ``can`` (utilization, bus-off, TX-full,
-    receive errors, transmit errors), optionally ``pdh`` ({voltage}) and ``feed_r`` ({name: ohms}).
+    receive errors, transmit errors, loops with errors), optionally ``can_buses`` ({port: the same, one
+    bus}, decision 274), ``pdh`` ({voltage}) and ``feed_r`` ({name: ohms}).
     """
     F = []
     rows = {r["name"]: r for r in snapshot.get("motors") or [] if r.get("name")}
     ports = m.get("pdhPorts", {})
+    buses = m.get("buses", [])
+    many = len(buses) > 1
+    ctl = _controller(m)
 
     def port(name):
         p = ports.get(name)
         return f"PDH port {p}" if p is not None else "its PDH port"
 
-    for bus in m.get("buses", []):
+    for bi, bus in enumerate(buses):
         chain = bus["chain"]
         confirmed = bus.get("orderConfirmed", False)
+        can = bus_can(snapshot, bus, bi)
+        errors = can[5] if len(can) >= 6 and can[5] == can[5] else 0
         tracked = [i for i, n in enumerate(chain) if n in rows]
         absent = [i for i in tracked if rows[chain[i]].get("present") == 0]
         if absent:
             first = absent[0]
             tail = [i for i in tracked if i >= first]
-            if len(absent) >= 2 and absent == tail:
-                before = chain[first - 1]
-                where = {"devices": [chain[i] for i in absent], "segment": [before, chain[first]]}
+            names = [chain[i] for i in absent]
+            mods = whole_modules(set(names), rows)
+            one = mods[0][0] if len(mods) == 1 and len(mods[0][1]) == len(absent) else None
+            if len(absent) >= 2 and absent == tail and one:
                 # The last stretch is one whole module: name it (decision 270), it's what people look for.
-                mods = whole_modules({chain[i] for i in absent}, rows)
-                one = mods[0][0] if len(mods) == 1 and len(mods[0][1]) == len(absent) else None
-                if one:
-                    where["module"] = one
+                before = chain[first - 1]
                 F.append(_level(
-                    "error", (f"The whole {one} module is off the CAN bus, and it ends the chain" if one else
-                              f"Everything from {chain[first]} to the end of the chain is off the CAN bus"),
+                    "error", f"The whole {one} module is off the CAN bus, and it ends the chain",
                     f"{len(absent)} devices in a row, from {chain[first]} onward, went silent together. "
                     f"Controllers pass CAN through even when unpowered, so this is the CAN cable between "
                     f"{before} and {chain[first]}, or the CAN connectors at either end of it. The break also "
                     "cuts off the far terminator, so the devices still connected will see errors."
                     + ("" if confirmed else " (The chain order in the map is not confirmed yet, so check "
                        "the order first.)"),
-                    where, "Reseat and inspect that cable and both plugs; look for a crushed or pulled wire."))
+                    {"devices": names, "segment": [before, chain[first]], "module": one, "cut": True,
+                     "bus_name": bus.get("name")},
+                    "Reseat and inspect that cable and both plugs; look for a crushed or pulled wire."))
+            elif len(absent) >= 2 and absent == tail:
+                F.append(_cut(bus, many, names, chain[first - 1], chain[first], confirmed, ctl))
+            elif len(absent) >= 2 and not confirmed and not one and _same_drops(names, rows):
+                # Decision 272: silent together, but the map has devices still heard after them. A cut is
+                # likelier than its guessed order: say so, and offer the order that fits.
+                heard = next(chain[i] for i in tracked if i > first and i not in absent)
+                F.append(_cut(bus, many, names, None, None, confirmed, ctl,
+                              reorder=_reordered(chain, set(names)), mapped=(heard, chain[first])))
             else:
-                gone = {chain[i] for i in absent}
-                for mod, names in whole_modules(gone, rows):
-                    F.append(module_off(mod, names, ports, confirmed))
-                    gone -= set(names)
+                gone = set(names)
+                for mod, mnames in whole_modules(gone, rows):
+                    F.append(module_off(mod, mnames, ports, confirmed))
+                    gone -= set(mnames)
                 for i in absent:
                     name = chain[i]
                     if name not in gone:
@@ -579,31 +772,34 @@ def diagnose(m, snapshot, devices=None):
         if dropped and not absent:
             first = dropped[0]
             run = [i for i in tracked if i >= first]
-            if len(dropped) >= 2 and dropped == run:
-                before = chain[first - 1]
-                F.append(_level(
-                    "warn", f"Devices from {chain[first]} onward have dropped off the CAN bus",
-                    f"Each device from {chain[first]} to the end of the chain has dropped out at least "
-                    f"once. An intermittent connection at that point: the cable between {before} and "
-                    f"{chain[first]}, or a plug that only loses contact when the robot is hit or turns.",
-                    {"devices": [chain[i] for i in dropped], "segment": [before, chain[first]]},
-                    "Wiggle test: watch the Wiring tab live while wiggling that cable and its plugs."))
+            names = [chain[i] for i in dropped]
+            mods = whole_modules(set(names), rows)
+            one = len(mods) == 1 and len(mods[0][1]) == len(names)
+            together = _same_drops(names, rows)
+            n_times = int(rows[names[0]].get("dropouts") or 0)
+            if len(dropped) >= 2 and dropped == run and not one:
+                F.append(_cut(bus, many, names, chain[first - 1], chain[first], confirmed, ctl,
+                              past=n_times, errors=errors, together=together))
+            elif len(dropped) >= 2 and not confirmed and not one and together:
+                heard = next(chain[i] for i in tracked if i > first and i not in dropped)
+                F.append(_cut(bus, many, names, None, None, confirmed, ctl, past=n_times, errors=errors,
+                              reorder=_reordered(chain, set(names)), mapped=(heard, chain[first])))
             else:
-                left = {chain[i] for i in dropped}
-                for mod, names in whole_modules(left, rows):
-                    counts = {int(rows[n].get("dropouts") or 0) for n in names}
+                left = set(names)
+                for mod, mnames in whole_modules(left, rows):
+                    counts = {int(rows[n].get("dropouts") or 0) for n in mnames}
                     if len(counts) != 1:
                         continue   # different counts: they didn't drop together every time
-                    n_times = counts.pop()
+                    k = counts.pop()
                     F.append(_level(
-                        "warn", f"The whole {mod} module has dropped off the CAN bus {_times(n_times)}",
-                        f"{_and(names)} each dropped out {_times(n_times)}: together, while the rest of the "
+                        "warn", f"The whole {mod} module has dropped off the CAN bus {_times(k)}",
+                        f"{_and(mnames)} each dropped out {_times(k)}: together, while the rest of the "
                         "robot stayed on the bus. Something they share on the way to that module comes and "
                         "goes: the wire bundle running to it (nicked, pinched, or pulled when the robot is hit "
                         "or turns), or a shared plug.",
-                        {"devices": names, "module": mod, "pdh_ports": [ports.get(n) for n in names]},
+                        {"devices": mnames, "module": mod, "pdh_ports": [ports.get(n) for n in mnames]},
                         "Wiggle test: watch the Wiring tab live while flexing the cable run to that module."))
-                    left -= set(names)
+                    left -= set(mnames)
                 for i in dropped:
                     name = chain[i]
                     if name not in left:
@@ -613,6 +809,7 @@ def diagnose(m, snapshot, devices=None):
                         "Only it dropped, so its own power is the likeliest cause (a brief loss of power "
                         "makes a controller vanish from the bus while it restarts), then its CAN plugs.",
                         {"devices": [name], "pdh_port": ports.get(name)}))
+        F.extend(_can_counters(bus, many, can, ctl))
 
     for name, r in rows.items():
         if (r.get("resets") or 0) > 0:
@@ -663,32 +860,6 @@ def diagnose(m, snapshot, devices=None):
                 f"Normal is about 15 milliohms there and back. Every amp loses voltage across it and heats "
                 f"the joint. Look at {port(name)}, its breaker, and each joint to the controller.",
                 {"devices": [name], "pdh_port": ports.get(name)}))
-
-    can = snapshot.get("can") or []
-    if len(can) >= 5:
-        util, bus_off, tx_full, rx_err, tx_err = can[:5]
-        if bus_off > 0:
-            F.append(_level(
-                "error", f"The CAN bus shut itself down {_times(bus_off)}",
-                "Bus-off happens when transmissions keep failing: missing or doubled termination, CAN-H and "
-                "CAN-L swapped somewhere, a short, or a break. Check termination with a multimeter "
-                "(about 60 ohms, powered off).", {"bus": True}))
-        if rx_err > 0 or tx_err > 0:
-            F.append(_level(
-                "warn", f"CAN errors happening now ({rx_err:.0f} receive, {tx_err:.0f} transmit)",
-                "The error counters climb with every bad frame and fall with good ones, so above zero means "
-                "it is happening now: a bad connection or termination. Wiggle-test while watching this.",
-                {"bus": True}))
-        if tx_full > 0:
-            F.append(_level(
-                "info", f"The roboRIO's transmit queue filled {_times(tx_full)}",
-                "Frames waited to be sent: a busy bus, or nobody acknowledging (a disconnected bus).",
-                {"bus": True}))
-        u = util if util <= 1 else util / 100
-        if u > 0.8:
-            F.append(_level("warn", f"The CAN bus is {u * 100:.0f}% busy",
-                            "Above about 80% frames start to wait. Slow down status frames you do not use.",
-                            {"bus": True}))
 
     for bus in m.get("buses", []):
         total, measured, segs = bus_length(bus)

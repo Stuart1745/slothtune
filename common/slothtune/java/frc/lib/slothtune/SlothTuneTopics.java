@@ -282,6 +282,13 @@ public final class SlothTuneTopics {
   public static final String WIRING_CAN = ROOT + "/Wiring/Can";
 
   /**
+   * Decision 274: every CAN bus the wiring map lists (a SystemCore has up to five), seven numbers
+   * each: the robot controller's port (SystemCore's S0-S4 as 0-4; 0 on a roboRIO), then
+   * {@link #WIRING_CAN}'s six for that bus, NaN where it can't be read.
+   */
+  public static final String WIRING_CAN_BUSES = ROOT + "/Wiring/CanBuses";
+
+  /**
    * The robot's own checks ({@code ModuleWatch}), one entry per check: the laptop monitor's rule
    * name, and the module or motor it is about ("" for the whole robot). The laptop shows these in
    * place of judging the same rules itself.

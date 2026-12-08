@@ -43,6 +43,15 @@ public interface RobotSignals {
     return new double[0];
   }
 
+  /**
+   * One CAN bus, as {@link #canStatus()}: the robot controller's port, SystemCore's S0-S4 as 0-4
+   * (WPILib 2027's {@code CANPort} numbers). A roboRIO has one bus, port 0. Empty if unknown.
+   * Decision 274: each of a SystemCore's buses is judged on its own counters.
+   */
+  default double[] canStatus(int port) {
+    return port == 0 ? canStatus() : new double[0];
+  }
+
   /** A Driver Station port's axes as the robot code receives them; empty with no joystick there. */
   default double[] stickAxes(int port) {
     return new double[0];
@@ -129,6 +138,15 @@ public interface RobotSignals {
     }
 
     @Override
+    public double[] canStatus(int port) {
+      double[] perBus = PerBus.read(port);
+      if (perBus != null) {
+        return perBus;
+      }
+      return port == 0 ? canStatus() : new double[0];
+    }
+
+    @Override
     public boolean deadmanControllerConnected() {
       return DriverStation.isJoystickConnected(deadmanPort);
     }
@@ -170,6 +188,66 @@ public interface RobotSignals {
     @Override
     public boolean stickIsXbox(int p) {
       return DriverStation.getJoystickIsXbox(p);
+    }
+  }
+
+  /**
+   * SystemCore's buses, one by one: WPILib 2027's {@code org.wpilib.system.RobotController
+   * .getCANStatus(CANPort)}, found by name so this file builds against 2026 (where it doesn't exist,
+   * and the roboRIO's one bus is read directly) and keeps working, unchanged, once the code moves
+   * to 2027. Names as in allwpilib's 2027 source (read 2026-12-08); see docs/MIGRATION_2027.md.
+   */
+  final class PerBus {
+    private static final java.lang.reflect.Method GET;
+    private static final Object[] PORTS;
+    private static final java.lang.reflect.Field[] FIELDS;
+
+    static {
+      java.lang.reflect.Method get = null;
+      Object[] ports = null;
+      java.lang.reflect.Field[] fields = null;
+      try {
+        Class<?> rc = Class.forName("org.wpilib.system.RobotController");
+        Class<?> portEnum = Class.forName("org.wpilib.hardware.bus.CANPort");
+        Class<?> status = Class.forName("org.wpilib.hardware.hal.can.CANStatus");
+        get = rc.getMethod("getCANStatus", portEnum);
+        ports = portEnum.getEnumConstants();
+        fields = new java.lang.reflect.Field[5];
+        String[] names = {"percentBusUtilization", "busOffCount", "txFullCount", "receiveErrorCount",
+            "transmitErrorCount"};
+        for (int i = 0; i < names.length; i++) {
+          fields[i] = status.getField(names[i]);
+        }
+      } catch (ReflectiveOperationException | LinkageError e) {
+        get = null;  // WPILib 2026: no per-bus status; the roboRIO's one bus is read directly
+      }
+      GET = get;
+      PORTS = ports;
+      FIELDS = fields;
+    }
+
+    private PerBus() {}
+
+    /** Whether this WPILib reads each bus on its own (2027 and later). */
+    static boolean available() {
+      return GET != null;
+    }
+
+    /** One port's counters, or null where this WPILib can't read buses one by one. */
+    static double[] read(int port) {
+      if (GET == null || port < 0 || port >= PORTS.length) {
+        return null;
+      }
+      try {
+        Object s = GET.invoke(null, PORTS[port]);
+        double[] out = new double[FIELDS.length];
+        for (int i = 0; i < FIELDS.length; i++) {
+          out[i] = ((Number) FIELDS[i].get(s)).doubleValue();
+        }
+        return out;
+      } catch (ReflectiveOperationException | RuntimeException e) {
+        return new double[0];
+      }
     }
   }
 }

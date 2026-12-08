@@ -194,7 +194,7 @@ const Wiring = (() => {
     for (const f of [...((data && data.findings) || []), ...extra]) {
       const w = f.where || {};
       for (const n of w.devices || []) devs.set(n, f.level === "error" ? "bad" : "warn");
-      if (w.segment) segs.push({ a: w.segment[0], b: w.segment[1], f });
+      if (w.segment) segs.push({ a: w.segment[0], b: w.segment[1], f, cut: !!w.cut, guess: !!w.guess });
     }
     return { devs, segs };
   }
@@ -349,7 +349,7 @@ const Wiring = (() => {
     // The schematic repaints every second with the live data. Rebuilding it when nothing had changed
     // destroyed the box a person had tabbed to, and pressing Enter destroyed the box pressed.
     const key = JSON.stringify([W, best.perRow, focus, m.pdh.terminationOn, data.bus_colors, m.buses.map(b => [b.name, b.label]), data.termination,
-      hl.segs.map(x => [x.a, x.b, x.f.title]),
+      hl.segs.map(x => [x.a, x.b, x.f.title, x.cut, x.guess]),
       nodes.map(n => [n.name, n.state, n.word, n.sub, n.type, !!n.pic, n.ohm, n.mark]), data.controller]);
     if (key !== svg._key) {
       svg._key = key;
@@ -365,7 +365,7 @@ const Wiring = (() => {
           el("line", { x1: pad, y1: y + 9, x2: pad + 26, y2: y + 9, class: "wire can-h", style: `stroke:${busColor(bi)}` }, svg);
           el("line", { x1: pad, y1: y + 15, x2: pad + 26, y2: y + 15, class: "wire can-l" }, svg);
           const t = el("text", { x: pad + 34, y: y + 17, class: "bus-label" }, svg,
-            `${labelOf(b)}${b.label && b.label !== b.name ? ` (${b.name})` : ""}: ${(data.bus_colors || [])[bi] || ""} and green`);
+            `${labelOf(b)}${b.label && b.label !== b.name ? ` (${b.name})` : ""}: ${(data.bus_colors || [])[bi] || ""} and green${b.port ? `, port ${b.port}` : ""}`);
           // Its termination check, after the name.
           const tm = termOf(b), ts = el("tspan", { class: "term-" + tm.state, dx: 10 }, t, "· " + tm.short);
           ts.setAttribute("data-tip", "wiring.term-state");
@@ -386,9 +386,24 @@ const Wiring = (() => {
           && ((x.name === sg.a && slots[j + 1].name === sg.b) || (x.name === sg.b && slots[j + 1].name === sg.a)));
         if (k < 0) continue;
         const a = center(slots[k]), b = center(slots[k + 1]);
+        const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+        if (sg.cut) {
+          // Decision 276: a break in the cable where the cut is: the wire drawn apart with a gap, solid
+          // where the confirmed order places it, dashed with a "?" where it's only the map's guess.
+          const g = el("g", { class: "cut" + (sg.guess ? " guess" : ""), role: "img",
+            "aria-label": (sg.guess ? "The cut, if the map's order is right: " : "The cut: ") + sg.f.title }, svg);
+          const vertical = Math.abs(a.y - b.y) > 1, gap = 9;
+          const ux = vertical ? 0 : 1, uy = vertical ? 1 : 0, px = -uy, py = ux;
+          el("line", { x1: mx - ux * gap, y1: my - uy * gap, x2: mx + ux * gap, y2: my + uy * gap, class: "cut-gap" }, g);
+          for (const sgn of [-1, 1]) {
+            const cx = mx + sgn * ux * gap, cy = my + sgn * uy * gap;
+            el("line", { x1: cx - px * 12, y1: cy - py * 12, x2: cx + px * 12, y2: cy + py * 12, class: "cut-end" }, g);
+          }
+          if (sg.guess) el("text", { x: mx + px * 24, y: my + py * 24 + 5, "text-anchor": "middle", class: "cut-q" }, g, "?");
+          continue;
+        }
         const g = el("g", { class: "suspect", "aria-label": "Suspect cable: " + sg.f.title }, svg);
         el("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: "suspect-line" }, g);
-        const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
         el("circle", { cx: mx, cy: my, r: 11, class: "suspect-dot" }, g);
         el("text", { x: mx, y: my + 4, "text-anchor": "middle", class: "suspect-mark" }, g, "!");
       }
@@ -490,7 +505,8 @@ const Wiring = (() => {
     const devs = w.devices || [];
     const focus = devs.flatMap(d => FrcMap.deviceFocus(d, (data.devices[d] || {}).model, w.pdh_port != null && devs.length === 1 ? w.pdh_port : data.map.pdhPorts[d], st));
     if (w.segment) return { view: "can", wires: "can", focus: focus.filter(x => !x.part.startsWith("pdh_")),
-      title: `Check the CAN plugs between ${w.segment[0]} and ${w.segment[1]}`, caption: "The CAN pair is brightened." };
+      title: w.cut ? `${w.guess ? "If the map's order is right, the cut is" : "The cut is"} between ${w.segment[0]} and ${w.segment[1]}`
+        : `Check the CAN plugs between ${w.segment[0]} and ${w.segment[1]}`, caption: "The CAN pair is brightened." };
     return { view: "controllers", focus };
   }
 
@@ -547,7 +563,8 @@ const Wiring = (() => {
         <div class="head"><span class="level ${f.level}">${f.level}</span><span class="title">${esc(f.title)}</span></div>
         <div class="why">${Learn.link(f.why, 3)}</div>
         ${f.fix ? `<div class="small"><b>Do:</b> ${Learn.link(f.fix, 2)}</div>` : ""}
-        ${f.where ? `<div class="row"><button class="btn small ${mapFinding === f.title ? "primary" : ""}" data-show-map="${esc(f.title)}" data-tip="wiring.onrobot" data-quiet>${mapFinding === f.title ? "Shown below" : "Show on the drawing"}</button></div>` : ""}</div>`).join("")
+        ${f.where ? `<div class="row"><button class="btn small ${mapFinding === f.title ? "primary" : ""}" data-show-map="${esc(f.title)}" data-tip="wiring.onrobot" data-quiet>${mapFinding === f.title ? "Shown below" : "Show on the drawing"}</button>
+          ${f.where.reorder ? `<button class="btn small" data-reorder="${esc(f.title)}" data-tip="wiring.reorder">Fix the order from this</button>` : ""}</div>` : ""}</div>`).join("")
       : `<p class="hint">${data.snapshot && data.snapshot.motors ? "Nothing wrong with the CAN bus or the power feeds right now." : "Connect to a robot, or pick a practice fault above to see how a problem shows up."}</p>`;
     // Every second with the live data: rewritten only when it reads differently, so a button keeps
     // its focus and its tip.
@@ -563,14 +580,29 @@ const Wiring = (() => {
       if (f) FrcMap.render($("#w-where-map", root), findingView(f));
       paintFindings();
     });
+    $$("[data-reorder]", box).forEach(b => b.onclick = () => {
+      const f = F.find(x => x.title === b.dataset.reorder);
+      if (f && f.where && f.where.reorder) openEditor(f.where.reorder);
+    });
   }
 
   // ---------------------------------------------------------------- the map editor
   // The editor sits in another section than the drawing: show its section while editing, and the
   // drawing's again after.
   const sectionOf = sel => $(sel, root).closest(".job-area > *");
-  function openEditor() {
+  // Decision 272: a cut that the map's order can't explain opens the editor with the order that fits
+  // (the silent devices after the ones still heard), unconfirmed, for a student to check and save.
+  let editNote = "";
+  function openEditor(reorder) {
     editing = JSON.parse(JSON.stringify(data.map));
+    editNote = "";
+    const i = reorder ? editing.buses.findIndex(b => b.name === reorder.bus) : -1;
+    if (i >= 0) {
+      editing.buses[i].chain = reorder.chain.slice();
+      editing.buses[i].orderConfirmed = false;
+      editBus = i;
+      editNote = "Moved the devices that went silent after the ones still heard, each in its old order. Check it on the robot before ticking the box.";
+    }
     paintEditor();
     HowTo.select("wiring", sectionOf("#w-editor"));
     const h = $("#w-editor h3", root);
@@ -580,6 +612,7 @@ const Wiring = (() => {
   }
   function closeEditor() {
     editing = null;
+    editNote = "";
     $("#w-editor", root).hidden = true;
     HowTo.select("wiring", sectionOf("#w-svg"));
     refresh();
@@ -601,8 +634,11 @@ const Wiring = (() => {
         <label class="row" data-tip="wiring.bus-name">In the code <input class="in-7" id="we-name" value="${esc(bus.name)}"></label>
         <label class="row" data-tip="wiring.bus-color">Cable <select id="we-color">${Object.keys(palette).map(c =>
           `<option value="${c}" ${colorNow(bus, editBus) === c ? "selected" : ""} ${taken.includes(c) ? "disabled" : ""}>${c === "lightblue" ? "light blue" : c} / green</option>`).join("")}</select></label>
+        ${data.controller === "systemcore" ? `<label class="row" data-tip="wiring.bus-port">Port <select id="we-port"><option value="">?</option>${["S0", "S1", "S2", "S3", "S4"].map(p =>
+          `<option ${String(bus.port || "").toUpperCase() === p ? "selected" : ""} ${editing.buses.some((b, i) => i !== editBus && String(b.port || "").toUpperCase() === p) ? "disabled" : ""}>${p}</option>`).join("")}</select></label>` : ""}
         <button class="btn small" id="we-add" data-tip="wiring.bus-add" ${editing.buses.length >= Object.keys(palette).length ? "disabled" : ""}>Add a bus</button>
       </div>
+      ${editNote ? `<div class="callout warn small">${esc(editNote)}</div>` : ""}
       <p class="small">Follow the CAN cable on the robot from the roboRIO and put the devices in the order you meet them. Then type the PDH port feeding each controller (it is printed next to each breaker).</p>
       <label class="row small"><input type="checkbox" id="we-ok" ${bus.orderConfirmed ? "checked" : ""}> I checked this order on the robot</label>
       ${chain.includes("PDH") ? `<label class="row small"><input type="checkbox" id="we-term" ${editing.pdh.terminationOn ? "checked" : ""}> The PDH's termination switch is ON (it should be, at the end of the chain)</label>`
@@ -627,6 +663,8 @@ const Wiring = (() => {
     $("#we-name", box).onchange = e => { bus.name = e.target.value.trim() || bus.name; paintEditor(); };
     $("#we-label", box).onchange = e => { bus.label = e.target.value.trim(); paintEditor(); };
     $("#we-color", box).onchange = e => { bus.color = e.target.value; };
+    const wp = $("#we-port", box);
+    if (wp) wp.onchange = e => { if (e.target.value) bus.port = e.target.value; else delete bus.port; paintEditor(); };
     $("#we-add", box).onclick = () => {
       const used = editing.buses.map((b, i) => colorNow(b, i));
       editing.buses.push({ name: "bus" + (editing.buses.length + 1), label: "", color: Object.keys(palette).find(c => !used.includes(c)) || "yellow",

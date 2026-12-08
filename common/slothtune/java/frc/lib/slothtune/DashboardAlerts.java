@@ -3,9 +3,12 @@ package frc.lib.slothtune;
 import edu.wpi.first.wpilibj.Alert;
 import edu.wpi.first.wpilibj.Alert.AlertType;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 /**
@@ -33,6 +36,8 @@ final class DashboardAlerts {
   private WiringMap wiring = WiringMap.NONE;
   /** The robot's checks as last drawn ({@link ModuleWatch#changes}). */
   private int watchSeen = -1;
+  /** Every CAN cut line shown since the code started: one that no longer applies is taken down. */
+  private final Set<String> cutKeys = new HashSet<>();
 
   DashboardAlerts() {
     this(true);
@@ -135,14 +140,44 @@ final class DashboardAlerts {
   }
 
   /**
+   * One CAN bus, port 0: a roboRIO, or a robot with no wiring map.
+   *
    * @param can {@code {utilization 0-1, busOffCount, txFullCount, receiveErrors, transmitErrors,
    *     loopsWithErrors}}, or empty if unknown
    * @param overrideS seconds left on the driver's thermal override, 0 when off
    */
   void update(List<MotorGuard.Motor> motors, double[] can, double overrideS) {
+    update(motors, Map.of(0, can), overrideS);
+  }
+
+  /**
+   * @param canByPort each bus's counters, as {@link #update(List, double[], double)} takes them, by
+   *     the robot controller's port it is plugged into (decision 274: SystemCore's S0-S4 as 0-4)
+   * @param overrideS seconds left on the driver's thermal override, 0 when off
+   */
+  void update(List<MotorGuard.Motor> motors, Map<Integer, double[]> canByPort, double overrideS) {
+    // Decisions 271, 274 and 275: each bus on its own. Devices silent together on one bus are one red
+    // line about the cut before them, not a line each; devices that keep dropping together are one
+    // yellow line about the cable before them (a nicked or half-cut wire when the bus sees errors).
+    List<Group> groups = groups(motors);
+    boolean many = groups.size() > 1;
+    Set<String> grouped = new HashSet<>();
+    Set<String> cutNow = new HashSet<>();
+    for (Group g : groups) {
+      double[] can = canByPort.getOrDefault(g.port, new double[0]);
+      cuts(g, many, can.length >= 6 ? (int) can[5] : 0, grouped, cutNow);
+      canLines(g, many, can);
+    }
+    for (String k : cutKeys) {
+      if (!cutNow.contains(k)) {
+        set(k, AlertType.kWarning, false, "");
+      }
+    }
+    cutKeys.addAll(cutNow);
+    List<MotorGuard.Motor> rest = motors.stream().filter(m -> !grouped.contains(m.name)).toList();
     int n = motors.size();
     long browned = motors.stream().filter(m -> m.brownouts() > 0).count();
-    long dropped = motors.stream().filter(m -> m.present() && m.dropouts() > 0).count();
+    long dropped = rest.stream().filter(m -> m.present() && m.dropouts() > 0).count();
     boolean brownFlood = n >= 4 && browned * 2 > n;
     boolean dropFlood = n >= 4 && dropped * 2 > n;
     set("flood/brownouts", AlertType.kWarning, brownFlood, browned + " motors saw low voltage at the same"
@@ -159,10 +194,10 @@ final class DashboardAlerts {
         modules.computeIfAbsent(mod, k -> new ArrayList<>()).add(m);
       }
     }
-    java.util.Set<String> grouped = new java.util.HashSet<>();
     for (Map.Entry<String, List<MotorGuard.Motor>> e : modules.entrySet()) {
       List<MotorGuard.Motor> ms = e.getValue();
-      boolean whole = ms.size() >= 2;
+      // A module inside a bigger cut is that cut's line (decision 271), not its own.
+      boolean whole = ms.size() >= 2 && ms.stream().noneMatch(m -> grouped.contains(m.name));
       boolean allGone = whole && ms.stream().noneMatch(MotorGuard.Motor::present);
       int drops = ms.get(0).dropouts();
       double first = Double.POSITIVE_INFINITY;
@@ -228,17 +263,199 @@ final class DashboardAlerts {
     set("override", AlertType.kWarning, overrideS > 0, String.format("Heat override ON, %.0f s left:"
         + " shut-off motors run at half power; stalls still cut out. Back again restarts the 20 s.", overrideS)
         + (stillOff.isEmpty() ? "" : " Still off: " + String.join(", ", stillOff) + "."));
-    if (can.length >= 5) {
-      set("can/busoff", AlertType.kError, can[1] > 0,
-          "CAN bus shut down " + times((int) can[1]) + ": check termination and every CAN connector");
-      // The error counters recover in milliseconds; the running count of loops that saw any keeps
-      // the alert steady instead of blinking.
-      int seen = can.length >= 6 ? (int) can[5] : (can[3] > 0 || can[4] > 0 ? 1 : 0);
-      set("can/errors", AlertType.kWarning, seen > 0,
-          "CAN bus errors in " + seen + " loop" + (seen == 1 ? "" : "s") + ": wiggle-test the CAN chain");
-      set("can/busy", AlertType.kInfo, can[0] > 0.8, String.format("CAN bus %.0f%% busy (too many status"
-          + " frames): tell a programmer", 100 * can[0]));
+  }
+
+  /** A bus's own counters: shut down, errors, too busy. One bus keeps the keys it always had. */
+  private void canLines(Group g, boolean many, double[] can) {
+    if (can.length < 5) {
+      return;
     }
+    String k = many ? "can/" + g.name + "/" : "can/";
+    String bus = many ? busWords(g) + " bus" : "CAN bus";
+    set(k + "busoff", AlertType.kError, can[1] > 0,
+        bus + " shut down " + times((int) can[1]) + ": check termination and every CAN connector");
+    // The error counters recover in milliseconds; the running count of loops that saw any keeps
+    // the alert steady instead of blinking.
+    int seen = can.length >= 6 ? (int) can[5] : (can[3] > 0 || can[4] > 0 ? 1 : 0);
+    set(k + "errors", AlertType.kWarning, seen > 0,
+        bus + " errors in " + seen + " loop" + (seen == 1 ? "" : "s") + ": wiggle-test the CAN chain");
+    set(k + "busy", AlertType.kInfo, can[0] > 0.8, String.format("%s %.0f%% busy (too many status"
+        + " frames): tell a programmer", bus, 100 * can[0]));
+  }
+
+  /** One CAN bus's motors: a bus in the wiring map, or every motor when there is no map. */
+  private static final class Group {
+    final String name;
+    final int port;
+    final WiringMap.Bus bus;
+    final List<MotorGuard.Motor> motors = new ArrayList<>();
+
+    Group(String name, int port, WiringMap.Bus bus) {
+      this.name = name;
+      this.port = port;
+      this.bus = bus;
+    }
+  }
+
+  /** Each bus in the map with its motors; a motor the map doesn't list goes with the first. */
+  private List<Group> groups(List<MotorGuard.Motor> motors) {
+    List<Group> out = new ArrayList<>();
+    for (WiringMap.Bus b : wiring.buses()) {
+      out.add(new Group(b.name.isEmpty() ? "bus" + out.size() : b.name, b.port, b));
+    }
+    if (out.isEmpty()) {
+      out.add(new Group("", 0, null));
+    }
+    for (MotorGuard.Motor m : motors) {
+      WiringMap.Bus b = wiring.busOf(m.name);
+      Group g = out.get(0);
+      for (Group x : out) {
+        if (x.bus != null && x.bus == b) {
+          g = x;
+        }
+      }
+      g.motors.add(m);
+    }
+    return out;
+  }
+
+  /** "CAN", or with several buses "Drive train CAN (yellow cable, port S1)". */
+  private String busWords(Group g) {
+    if (g.bus == null) {
+      return "CAN";
+    }
+    String called = g.bus.called().replaceAll("(?i)\\s*(CAN)?\\s*(bus)?$", "").trim();
+    String color = g.bus.color.isEmpty() ? "" : g.bus.color.replace("lightblue", "light blue") + " cable";
+    String port = "SystemCore".equalsIgnoreCase(wiring.controller()) ? "port S" + g.port : "";
+    String paren = color.isEmpty() ? port : port.isEmpty() ? color : color + ", " + port;
+    return (called.isEmpty() ? g.bus.called() : called) + " CAN" + (paren.isEmpty() ? "" : " (" + paren + ")");
+  }
+
+  /**
+   * Decisions 271 and 275. Controllers pass CAN through even unpowered, so devices on one bus going
+   * silent together are past a cut: one red line. Devices that dropped off together (the same number
+   * of times, at the same moments) and came back are past a cable that comes and goes: one yellow
+   * line, a nicked or half-cut wire when the bus has seen errors. One whole swerve module alone is
+   * decision 270's line about the cable run to that module.
+   */
+  private void cuts(Group g, boolean many, int errorLoops, Set<String> grouped, Set<String> shown) {
+    String words = many ? busWords(g) : "CAN";
+    String ctl = wiring.controller();
+    List<MotorGuard.Motor> silent = g.motors.stream().filter(m -> !m.present()).toList();
+    if (silent.size() >= 2 && together(silent) && !oneModule(silent, g.motors)) {
+      String key = "cut/" + g.name + "/now";
+      String[] seg = tail(g, silent);
+      String line;
+      if (silent.size() == g.motors.size()) {
+        String plug = "SystemCore".equalsIgnoreCase(ctl) ? "the plug in the SystemCore's port S" + g.port
+            : "the plug in the " + ctl;
+        line = words + ": nothing on " + (many ? "this bus" : "the CAN bus") + " is heard (" + ids(silent)
+            + "): the cable is cut or unplugged at its start, " + plug + " or the first cable. Reseat those first";
+      } else if (seg != null) {
+        line = words + " cut between " + seg[0] + " and " + seg[1] + ": " + silent.size()
+            + " devices past it are silent (" + ids(silent) + "). Reseat and inspect that cable and both plugs";
+      } else {
+        line = words + " cut: " + silent.size() + " devices went silent together (" + ids(silent)
+            + "). A CAN cable is cut or unplugged just before them: follow the cable from the " + ctl
+            + ", the cut is just before the first of them you reach";
+      }
+      set(key, AlertType.kError, true, line);
+      shown.add(key);
+      silent.forEach(m -> grouped.add(m.name));
+    }
+    List<MotorGuard.Motor> dropped = g.motors.stream()
+        .filter(m -> m.present() && m.dropouts() > 0 && !grouped.contains(m.name)).toList();
+    for (List<MotorGuard.Motor> c : clusters(dropped)) {
+      if (c.size() < 2 || oneModule(c, g.motors)) {
+        continue;
+      }
+      String key = "cut/" + g.name + "/drops/" + c.get(0).name;
+      String[] seg = tail(g, c);
+      String what = c.size() + " devices dropped off together " + times(c.get(0).dropouts()) + " (" + ids(c) + ")";
+      String errors = errorLoops > 0 ? ", and the bus saw errors in " + errorLoops + " loop"
+          + (errorLoops == 1 ? "" : "s") : "";
+      String line = seg != null
+          ? words + " cable between " + seg[0] + " and " + seg[1] + " comes and goes: " + what + errors
+              + (errorLoops > 0 ? ". A nicked or half-cut wire there: wiggle-test it"
+                  : ". A loose plug or a nicked wire there: wiggle-test it")
+          : words + ": " + what + errors + (errorLoops > 0
+              ? ". A nicked or half-cut wire just before them: wiggle-test the cable from the " + ctl
+              : ". A loose plug or a nicked wire just before them: wiggle-test the cable from the " + ctl);
+      set(key, AlertType.kWarning, true, line);
+      shown.add(key);
+      c.forEach(m -> grouped.add(m.name));
+    }
+  }
+
+  /** Whether they all went silent within {@link #TOGETHER_S} of each other. */
+  private static boolean together(List<MotorGuard.Motor> ms) {
+    double first = Double.POSITIVE_INFINITY;
+    double last = Double.NEGATIVE_INFINITY;
+    for (MotorGuard.Motor m : ms) {
+      first = Math.min(first, m.lastDropS());
+      last = Math.max(last, m.lastDropS());
+    }
+    return Double.isFinite(first) && Double.isFinite(last) && last - first <= TOGETHER_S;
+  }
+
+  /** Motors that dropped the same number of times, the last time together: [[a, b], [c, d, e]]. */
+  private static List<List<MotorGuard.Motor>> clusters(List<MotorGuard.Motor> dropped) {
+    Map<Integer, List<MotorGuard.Motor>> byCount = new TreeMap<>();
+    dropped.forEach(m -> byCount.computeIfAbsent(m.dropouts(), k -> new ArrayList<>()).add(m));
+    List<List<MotorGuard.Motor>> out = new ArrayList<>();
+    for (List<MotorGuard.Motor> same : byCount.values()) {
+      List<MotorGuard.Motor> sorted = new ArrayList<>(same);
+      sorted.sort(Comparator.comparingDouble(MotorGuard.Motor::lastDropS));
+      List<MotorGuard.Motor> cur = new ArrayList<>();
+      for (MotorGuard.Motor m : sorted) {
+        if (!cur.isEmpty() && m.lastDropS() - cur.get(0).lastDropS() > TOGETHER_S) {
+          out.add(cur);
+          cur = new ArrayList<>();
+        }
+        cur.add(m);
+      }
+      if (!cur.isEmpty()) {
+        out.add(cur);
+      }
+    }
+    return out;
+  }
+
+  /** Exactly every controller of one swerve module (decision 270 says that one). */
+  private static boolean oneModule(List<MotorGuard.Motor> set, List<MotorGuard.Motor> all) {
+    String mod = moduleOf(set.get(0).name);
+    if (mod == null || set.stream().anyMatch(m -> !mod.equals(moduleOf(m.name)))) {
+      return false;
+    }
+    return all.stream().filter(m -> mod.equals(moduleOf(m.name))).count() == set.size();
+  }
+
+  /**
+   * With a confirmed chain, and {@code set} being every motor from one point to the end of it: the
+   * device before that point and the first of them; else null (an unconfirmed order is a guess).
+   */
+  private static String[] tail(Group g, List<MotorGuard.Motor> set) {
+    if (g.bus == null || !g.bus.confirmed) {
+      return null;
+    }
+    Set<String> in = new HashSet<>();
+    set.forEach(m -> in.add(m.name));
+    Set<String> mine = new HashSet<>();
+    g.motors.forEach(m -> mine.add(m.name));
+    List<String> chain = g.bus.chain;
+    int first = -1;
+    for (int i = 0; i < chain.size(); i++) {
+      String n = chain.get(i);
+      if (!mine.contains(n)) {
+        continue;
+      }
+      if (in.contains(n) && first < 0) {
+        first = i;
+      } else if (!in.contains(n) && first >= 0) {
+        return null;  // a device still heard after the first silent one: not one cut
+      }
+    }
+    return first > 0 ? new String[] {chain.get(first - 1), chain.get(first)} : null;
   }
 
   /** Dropouts this close together are one event (logsummary.GROUP_S on the laptop). */

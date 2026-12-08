@@ -1222,6 +1222,9 @@ DEMOS = {
     "busoff": "No terminator at the far end",
     # Decision 270 (12-07: a cut cable to the module on CAN 1 and 2).
     "module": "A cut cable to one module: all its controllers off together",
+    # Decisions 272 and 275 (12-08).
+    "order": "A cut the map's order can't explain: some silent, one after them still heard",
+    "nick": "A nicked wire: the devices past it keep dropping, with bus errors",
 }
 
 
@@ -1247,6 +1250,15 @@ def _demo_snapshot(m, kind):
         for r in rows:
             if r["name"] in names:
                 r["present"], r["dropouts"] = 0, 1
+    elif kind == "order" and len(rows) >= 4:
+        # Silent together, but the map puts one still heard after them: the map's order is wrong.
+        for r in rows[k - 1:-1]:
+            r["present"], r["dropouts"] = 0, 1
+        can = [0.2, 0, 2, 40, 0]
+    elif kind == "nick":
+        for r in rows[k:]:
+            r["dropouts"] = 3
+        can = [0.35, 0, 0, 0, 0, 46]
     return {"motors": rows, "can": can}
 
 
@@ -1829,7 +1841,8 @@ def api_wiring(query=None):
         snap = _demo_snapshot(m, demo)
     elif S.link and S.link.is_connected():
         live = S.link.live()
-        snap = {"motors": live.get("motors"), "can": live.get("can"), "pdh": live.get("pdh"),
+        snap = {"motors": live.get("motors"), "can": live.get("can"), "can_buses": live.get("can_buses"),
+                "pdh": live.get("pdh"),
                 "feed_r": S.feed_resistances()}
     else:
         snap = {}

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import frc.lib.slothtune.MotorGuard.Motor;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /** Red means broken now; yellow is history with its count; a shared cause is one line. */
@@ -99,6 +100,138 @@ class DashboardAlertsTest {
     assertEquals("", shown("module/frontright/drops"), "two seconds apart: two separate dropouts");
     assertTrue(shown("frontright drive/drops").startsWith("kWarning"), alerts.showing.toString());
     assertTrue(shown("frontright steer/drops").startsWith("kWarning"), alerts.showing.toString());
+  }
+
+  static final String CHAIN = "{\"buses\": [{\"name\": \"rio\", \"orderConfirmed\": true, \"chain\":"
+      + " [\"roboRIO\", \"A\", \"B\", \"C\", \"D\", \"PDH\"]}]}";
+
+  /** Decision 271: devices past a cut go silent together; one red line names the cable. */
+  @Test
+  void aCutIsOneRedLineNamingTheCableBeforeTheSilentOnes() {
+    alerts.setWiring(WiringMap.parse(CHAIN));
+    for (String n : new String[] {"A", "B", "C", "D"}) {
+      add(n).canId = n.charAt(0) - 'A' + 1;
+    }
+    run(1.0);
+    channels.get(2).present = false;
+    channels.get(3).present = false;
+    run(0.1);
+    String line = shown("cut/rio/now");
+    assertTrue(line.startsWith("kError"), alerts.showing.toString());
+    assertTrue(line.contains("CAN cut between B and C: 2 devices past it are silent (CAN 3, 4)"), line);
+    assertEquals("", shown("C/gone"), "one line for the cut, not one per device");
+    assertEquals("", shown("D/gone"));
+    // Plugged back in: the red goes; a yellow says the cable between B and C came and went.
+    channels.get(2).present = true;
+    channels.get(3).present = true;
+    run(0.1);
+    assertEquals("", shown("cut/rio/now"));
+    String drops = shown("cut/rio/drops/C");
+    assertTrue(drops.startsWith("kWarning"), alerts.showing.toString());
+    assertTrue(drops.contains("CAN cable between B and C comes and goes: 2 devices dropped off together once"), drops);
+    assertTrue(drops.contains("A loose plug or a nicked wire there"), drops);
+    assertEquals("", shown("C/drops"));
+  }
+
+  /** Decision 272: with no confirmed order, say only what is certain. */
+  @Test
+  void withoutAConfirmedOrderTheCutSaysWhichDevicesAreAndWhereToStart() {
+    for (String n : new String[] {"A", "B", "C", "D", "E"}) {
+      add(n).canId = n.charAt(0) - 'A' + 1;
+    }
+    run(1.0);
+    channels.get(1).present = false;
+    channels.get(3).present = false;
+    channels.get(4).present = false;
+    run(0.1);
+    String line = shown("cut//now");
+    assertTrue(line.contains("CAN cut: 3 devices went silent together (CAN 2, 4, 5)"), alerts.showing.toString());
+    assertTrue(line.contains("follow the cable from the roboRIO, the cut is just before the first of them you reach"), line);
+  }
+
+  @Test
+  void nothingHeardOnTheBusIsItsStart() {
+    add("A");
+    add("B");
+    run(1.0);
+    channels.forEach(c -> c.present = false);
+    run(0.1);
+    assertTrue(shown("cut//now").contains("nothing on the CAN bus is heard"), alerts.showing.toString());
+    assertTrue(shown("cut//now").contains("the plug in the roboRIO or the first cable"), shown("cut//now"));
+  }
+
+  @Test
+  void devicesGoingSilentAtDifferentTimesAreEachTheirOwn() {
+    add("A");
+    add("B");
+    add("C");
+    run(1.0);
+    channels.get(0).present = false;
+    run(2.0);
+    channels.get(1).present = false;
+    run(0.1);
+    assertEquals("", shown("cut//now"), "two seconds apart: not one cut");
+    assertTrue(shown("A/gone").startsWith("kError"), alerts.showing.toString());
+    assertTrue(shown("B/gone").startsWith("kError"), alerts.showing.toString());
+  }
+
+  /** Decision 275: dropping together while the bus counts errors is a nicked or half-cut wire. */
+  @Test
+  void droppingTogetherWithBusErrorsIsANickedWire() {
+    alerts.setWiring(WiringMap.parse(CHAIN));
+    for (String n : new String[] {"A", "B", "C", "D"}) {
+      add(n);
+    }
+    run(1.0);
+    for (int i = 0; i < 2; i++) {
+      channels.get(2).present = false;
+      channels.get(3).present = false;
+      run(0.1);
+      channels.get(2).present = true;
+      channels.get(3).present = true;
+      run(1.0);
+    }
+    alerts.update(motors, new double[] {0.3, 0, 0, 0, 0, 14}, 0);
+    String line = shown("cut/rio/drops/C");
+    assertTrue(line.contains("2 devices dropped off together 2 times"), alerts.showing.toString());
+    assertTrue(line.contains("and the bus saw errors in 14 loops. A nicked or half-cut wire there"), line);
+  }
+
+  /** Decision 274: a SystemCore's buses each judged on their own, named by label, color and port. */
+  @Test
+  void eachSystemCoreBusIsJudgedOnItsOwn() {
+    alerts.setWiring(WiringMap.parse("{\"controller\": \"SystemCore\", \"buses\": ["
+        + "{\"name\": \"drive\", \"label\": \"Drive train\", \"color\": \"yellow\", \"port\": \"S0\","
+        + " \"orderConfirmed\": false, \"chain\": [\"roboRIO\", \"A\", \"B\"]},"
+        + "{\"name\": \"intake\", \"label\": \"Intake\", \"color\": \"white\", \"port\": \"S2\","
+        + " \"orderConfirmed\": true, \"chain\": [\"roboRIO\", \"C\", \"D\", \"E\"]}]}"));
+    for (String n : new String[] {"A", "B", "C", "D", "E"}) {
+      add(n);
+    }
+    run(1.0);
+    channels.get(3).present = false;
+    channels.get(4).present = false;
+    alerts.update(motors, Map.of(0, new double[] {0.3, 0, 0, 0, 0, 5}, 2, new double[] {0.2, 0, 0, 0, 0, 0}), 0);
+    run(0.1);
+    alerts.update(motors, Map.of(0, new double[] {0.3, 0, 0, 0, 0, 5}, 2, new double[] {0.2, 0, 0, 0, 0, 0}), 0);
+    String cut = shown("cut/intake/now");
+    assertTrue(cut.contains("Intake CAN (white cable, port S2) cut between C and D: 2 devices past it are silent"),
+        alerts.showing.toString());
+    assertEquals("", shown("cut/drive/now"), "the drive train bus is fine");
+    assertTrue(shown("can/drive/errors").contains("Drive train CAN (yellow cable, port S0) bus errors in 5 loops"),
+        alerts.showing.toString());
+    assertEquals("", shown("can/intake/errors"), "errors on one bus are not the other's");
+  }
+
+  @Test
+  void aBusSaysWhichPortItIsOn() {
+    WiringMap w = WiringMap.parse("{\"buses\": [{\"name\": \"a\", \"port\": \"S3\", \"chain\": []},"
+        + " {\"name\": \"b\", \"chain\": [\"x\"]}]}");
+    assertEquals(3, w.buses().get(0).port);
+    assertEquals(1, w.buses().get(1).port, "no port: its place in the map");
+    assertEquals("b", w.busOf("x").name);
+    assertEquals("roboRIO", w.controller());
+    assertFalse(RobotSignals.PerBus.available(), "WPILib 2026 has no per-bus CAN status");
   }
 
   @Test

@@ -107,6 +107,27 @@ def check(design):
             F.append(_f("warn", f"CAN buses {labels[lab]} and {name} are both called {b.get('label')!r}",
                         "Give each bus its own label (Drive train, Intake, ...), so a person can say which one."))
         labels.setdefault(lab, name)
+    # Decision 274: a SystemCore reads each of its CAN ports (S0-S4) on its own, so each bus says which.
+    seen_ports = {}
+    for name, b in B.items():
+        p = b.get("port")
+        if ctl != "systemcore":
+            continue
+        if p in (None, ""):
+            # One bus is S0 unless it says otherwise; with several, each must say.
+            if len(B) > 1:
+                F.append(_f("warn", f"CAN bus {name}: which SystemCore port?",
+                            "Set \"port\" to the one it is plugged into, S0 to S4: each port's errors are read on "
+                            "their own, so a cut can be placed on its bus."))
+            continue
+        t = str(p).strip().upper()
+        if not re.fullmatch(r"S[0-4]", t):
+            F.append(_f("error", f"CAN bus {name}: port {p!r} is not a SystemCore CAN port",
+                        "SystemCore's CAN ports are S0 to S4."))
+        elif t in seen_ports:
+            F.append(_f("error", f"CAN buses {seen_ports[t]} and {name} are both on port {t}",
+                        "One bus per port."))
+        seen_ports.setdefault(t, name)
     if ctl.startswith("roborio") and len(B) > 1:
         F.append(_f("warn", f"{len(B)} CAN buses on a roboRIO", "A roboRIO has one CAN bus; a second needs a CANivore. Check the list."))
 

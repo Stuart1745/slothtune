@@ -869,6 +869,11 @@ canvas.plot.sys-err { height: 120px; margin-top: 4px; }
 .schematic .suspect-line { stroke: var(--bad); stroke-width: 7; stroke-dasharray: 10 6; opacity: .85; }
 .schematic .suspect-dot { fill: var(--bad); }
 .schematic .suspect-mark { font: 800 16px var(--sans); fill: var(--on-state); }
+/* Decision 276: the cut, drawn as the cable broken apart; dashed with a "?" where it's the map's guess. */
+.schematic .cut .cut-gap { stroke: var(--panel); stroke-width: 14; }
+.schematic .cut .cut-end { fill: none; stroke: var(--bad); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.schematic .cut.guess .cut-end { stroke-dasharray: 4 3; }
+.schematic .cut .cut-q { font: 800 16px var(--sans); fill: var(--bad); }
 /* A device with a fault: a red X (now) or an amber ! (sticky), flashing on its box's corner. */
 .schematic .fault-badge circle { stroke: var(--panel); stroke-width: 2; }
 .schematic .fault-badge.bad circle { fill: var(--bad); }

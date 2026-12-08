@@ -117,7 +117,7 @@ const Bringup = (() => {
     $("#br-design-body", root).innerHTML = data.error ? `<div class="callout bad">${esc(data.error)}</div>` : !d
       ? `<p>No design file yet (<span class="mono">${esc(data.path)}</span>). Draft one from the code, or import the design team's spreadsheet.</p>`
       : `<p class="small"><span class="mono">${esc(data.path)}</span> · ${esc(d.controller || "")} ·
-           ${(d.canBuses || []).map(b => `${swatch(b.color)}${b.label ? `<b>${esc(b.label)}</b> ` : ""}${esc(b.name)} (${esc(b.color)}/green)`).join(" · ")}
+           ${(d.canBuses || []).map(b => `${swatch(b.color)}${b.label ? `<b>${esc(b.label)}</b> ` : ""}${esc(b.name)} (${esc(b.color)}/green${b.port ? ", port " + esc(b.port) : ""})`).join(" · ")}
            <button class="btn small" id="br-buses" data-tip="br.buses">Edit buses…</button> ·
            ${(d.motors || []).length} motors <button class="btn small" id="br-motors-edit" data-tip="br.motors-edit">Edit motors…</button> ·
            ${(d.sensors || []).length} sensors</p>${findings(data.check)}`;
@@ -449,13 +449,18 @@ const Bringup = (() => {
   function editBuses(d) {
     const B = (d.canBuses || []).map(b => Object.assign({ was: b.name }, b));
     const colors = Object.keys(data.colors || {});
+    // Decision 274: a SystemCore reads each CAN port (S0-S4) on its own, so each bus says which it is in.
+    const sc = (d.controller || "").toLowerCase() === "systemcore", PORTS = ["S0", "S1", "S2", "S3", "S4"];
     const paintRows = m => {
       $("#bb-rows", m).innerHTML = B.map((b, i) => `<tr>
         <td><span class="bus-swatch" style="--c:${esc((data.colors || {})[b.color] || "#999")}" aria-hidden="true"></span></td>
         <td><input data-bl="${i}" value="${esc(b.label || "")}" placeholder="Drive train" aria-label="What people call bus ${i + 1}" data-tip="br.bus-label"></td>
         <td><input class="in-7" data-bn="${i}" value="${esc(b.name || "")}" aria-label="Bus ${i + 1} in the code" data-tip="br.bus-name"></td>
         <td><select data-bc="${i}" aria-label="Bus ${i + 1} cable color" data-tip="br.bus-color">${colors.map(c => `<option value="${c}" ${b.color === c ? "selected" : ""}
-          ${B.some((x, j) => j !== i && x.color === c) ? "disabled" : ""}>${c === "lightblue" ? "light blue" : c} / green</option>`).join("")}</select></td></tr>`).join("");
+          ${B.some((x, j) => j !== i && x.color === c) ? "disabled" : ""}>${c === "lightblue" ? "light blue" : c} / green</option>`).join("")}</select></td>
+        ${sc ? `<td><select data-bp="${i}" aria-label="Bus ${i + 1} SystemCore port" data-tip="br.bus-port"><option value="">?</option>${PORTS.map(p => `<option ${String(b.port || "").toUpperCase() === p ? "selected" : ""}
+          ${B.some((x, j) => j !== i && String(x.port || "").toUpperCase() === p) ? "disabled" : ""}>${p}</option>`).join("")}</select></td>` : ""}</tr>`).join("");
+      $$("[data-bp]", m).forEach(x => x.onchange = () => { B[+x.dataset.bp].port = x.value; paintRows(m); });
       $$("[data-bl]", m).forEach(x => x.onchange = () => { B[+x.dataset.bl].label = x.value.trim(); });
       $$("[data-bn]", m).forEach(x => x.onchange = () => { B[+x.dataset.bn].name = x.value.trim() || B[+x.dataset.bn].name; });
       $$("[data-bc]", m).forEach(x => x.onchange = () => { B[+x.dataset.bc].color = x.value; paintRows(m); });
@@ -463,7 +468,7 @@ const Bringup = (() => {
     };
     App.modal(`<h2>CAN buses</h2>
       <p class="small">What people call each bus, the name the code uses for it (the swerve library ${Learn.term("yagsl", "YAGSL")}'s <span class="mono">"canbus"</span>), and its cable color: CAN-H is that color, CAN-L green on every bus.</p>
-      <table class="t"><thead><tr><th></th><th>Called</th><th>In the code</th><th>Cable</th></tr></thead><tbody id="bb-rows"></tbody></table>
+      <table class="t"><thead><tr><th></th><th>Called</th><th>In the code</th><th>Cable</th>${sc ? `<th>Port</th>` : ""}</tr></thead><tbody id="bb-rows"></tbody></table>
       <div class="row"><button class="btn" id="bb-add" data-tip="br.bus-add">Add a bus</button>
         <button class="btn primary" id="bb-save">Save to the design file…</button><button class="btn" id="bb-x">Cancel</button></div>`, m => {
       paintRows(m);
@@ -480,6 +485,7 @@ const Bringup = (() => {
         nd.canBuses = B.map(b => {
           const out = Object.assign({}, (d.canBuses || []).find(x => x.name === b.was), { name: b.name, color: b.color });
           if (b.label) out.label = b.label; else delete out.label;
+          if (b.port) out.port = b.port; else delete out.port;
           return out;
         });
         for (const x of [...(nd.motors || []).map(mm => mm.motor || {}), nd.pdh || {}]) {

@@ -16,7 +16,7 @@ from . import diagnose, monitor, wiring
 PREFIXES = ("/DriverStation/", "/SystemStats/", "/PowerDistribution/", "/RealOutputs/Motors/",
             "/RealOutputs/LoggedRobot/FullCycleMS", "/RealOutputs/SlothTune/Test",
             "/RealOutputs/SlothTune/Battery", "/RealOutputs/SlothTune/Watch/",
-            "/RealOutputs/SlothTune/Gains/", "/RealMetadata/",
+            "/RealOutputs/SlothTune/Gains/", "/RealMetadata/", "/RealOutputs/Wiring/",
             # The drive as the robot saw it (decision 126): wheel states, pose and heading, and the
             # loop's own clock, so a log can be replayed through the monitor and tuned from.
             "/RealOutputs/SwerveStates/", "/RealOutputs/Odometry/", "/RealOutputs/Drive/", "/Timestamp")
@@ -252,7 +252,10 @@ def snapshot_at(series, t):
                      "bus_volts": _value_at(series.get(b + "BusVolts"), t)})
     can = [_value_at(series.get("/SystemStats/CANBus/" + k), t) or 0
            for k in ("Utilization", "OffCount", "TxFullCount", "ReceiveErrorCount", "TransmitErrorCount")]
-    return {"motors": rows, "can": can}
+    # Decision 274: each bus's own counters, from robot code that logs them.
+    per = _value_at(series.get("/RealOutputs/Wiring/CanBuses"), t)
+    return {"motors": rows, "can": can,
+            "can_buses": wiring.can_buses(per) if isinstance(per, (list, tuple)) else {}}
 
 
 def summarize(series, wiring_map=None):

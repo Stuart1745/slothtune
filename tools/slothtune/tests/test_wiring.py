@@ -211,7 +211,7 @@ class RulesTest(unittest.TestCase):
     def test_a_tail_going_silent_is_the_cable_at_its_start(self):
         f = self.find({"motors": rows(FR_drive={"present": 0}, FR_steer={"present": 0}, Shooter={"present": 0})})
         self.assertEqual(len(f), 1)
-        self.assertIn("Everything from FR drive", f[0]["title"])
+        self.assertEqual(f[0]["title"], "CAN cut between FL steer and FR drive: 3 devices past it are silent")
         self.assertEqual(f[0]["where"]["segment"], ["FL steer", "FR drive"])
 
     def test_one_device_alone_is_its_power(self):
@@ -225,7 +225,8 @@ class RulesTest(unittest.TestCase):
 
     def test_an_intermittent_run_points_at_its_first_link(self):
         f = self.find({"motors": rows(FR_steer={"dropouts": 2}, Shooter={"dropouts": 2})})
-        self.assertIn("from FR steer onward", f[0]["title"])
+        self.assertEqual(f[0]["title"], "CAN cable between FR drive and FR steer comes and goes: they dropped off "
+                                        "together 2 times")
         self.assertEqual(f[0]["where"]["segment"], ["FR drive", "FR steer"])
 
     def test_reboots_point_at_power_and_many_point_upstream(self):

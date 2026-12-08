@@ -342,6 +342,7 @@ class RobotLink:
 
     # ------------------------------------------------------------------ live telemetry
     def live(self):
+        from . import wiring
         out = {k: list(self.get("double[]", t)) for k, t in C.LIVE_MODULE_ARRAYS.items()}
         out.update({
             "faults": list(self.get("str[]", C.LIVE_FAULTS)),
@@ -361,6 +362,7 @@ class RobotLink:
             "t": self.get("double", C.LIVE_TIMESTAMP),
             "motors": self.motors()["motors"],
             "can": list(self.get("double[]", C.WIRING_CAN)),
+            "can_buses": wiring.can_buses(self.get("double[]", C.WIRING_CAN_BUSES)),
             "pdh": {"currents": list(self.get("double[]", C.AK_PDH_CURRENTS)),
                     "voltage": self.get("double", C.AK_PDH_VOLTAGE)},
             "battery": self.get("double", C.AK_BATTERY),

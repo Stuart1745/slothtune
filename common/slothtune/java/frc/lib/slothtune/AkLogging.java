@@ -300,6 +300,16 @@ public final class AkLogging {
     }
   }
 
+  /**
+   * Decision 274: each CAN bus's port and counters (SlothTuneTopics.WIRING_CAN_BUSES), so a match
+   * log says which bus a cut or its errors were on.
+   */
+  static void recordCan(double[] buses) {
+    if (started) {
+      Logger.recordOutput("Wiring/CanBuses", buses);
+    }
+  }
+
   /** One loop's outputs. Called by {@link SlothTune#periodic}. */
   static void record(DrivetrainIO io, List<MotorGuard.Motor> motors, String test) {
     if (!started) {

@@ -52,12 +52,17 @@ Three more, outside that table:
    roboRIO 1 / roboRIO 2 split).
 3. **`DriverStation` split**: rewrite `RobotSignals.Wpilib` only. Test mode becomes Utility mode:
    the tools run tests in Teleop or Test, so check the mode names there.
-4. **CAN devices take a `CANPort`** instead of an integer bus. SystemCore has several CAN buses:
+4. **CAN devices take a `CANPort`** instead of an integer bus. SystemCore has several CAN buses
+   (ports S0 to S4):
    - each robot's subsystems need their bus;
-   - `RobotSignals.canStatus()` reads one bus, and must become one per bus;
-   - `DashboardAlerts` judges one bus's health. The Wiring tab already maps, draws and checks
-     every bus in `wiring.json` (each in its CTRE cable color, CAN-L green); what it lacks is a
-     per-bus utilization and error count from the robot, so publish one per bus.
+   - **per-bus health is already done (decision 274, December 2026).** `RobotSignals.PerBus` calls
+     2027's `org.wpilib.system.RobotController.getCANStatus(CANPort)` by name, so it builds on 2026
+     and reads each bus once the code runs on 2027. `SlothTune` reads every port the deployed
+     `wiring.json` lists (each bus's `"port"`, from the design file's `canBuses`), publishes them on
+     `Wiring/CanBuses` and logs them, and `DashboardAlerts` and the Wiring tab judge each bus on its
+     own counters. The one edit left: the importer turns `RobotSignals.Wpilib.canStatus()`'s
+     no-argument `getCANStatus()` into a compile error, since 2027 only has the per-port call.
+     Make it return `canStatus(0)`.
 5. **`Alert` moved to wpiutil** (`DashboardAlerts`).
    **Sensor ports:** bring-up's live sensor readout opens the design file's sensors with
    `DigitalInput`, `AnalogInput`, `DutyCycleEncoder` and `Encoder` (`Sensors.Wpilib`). SystemCore's
