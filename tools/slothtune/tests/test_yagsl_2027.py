@@ -77,8 +77,10 @@ class WhichYearTest(CopyCase):
             c.remove(os.path.join(".wpilib", "wpilib_preferences.json"))
             for f in os.listdir(os.path.join(c.path, "vendordeps")):
                 c.remove(os.path.join("vendordeps", f))
-            if os.path.exists(os.path.join(c.path, "settings.gradle")):
-                c.remove("settings.gradle")
+            # build.gradle's GradleRIO version names the year too (wpiyear.of_project).
+            for f in ("settings.gradle", "build.gradle"):
+                if os.path.exists(os.path.join(c.path, f)):
+                    c.remove(f)
             p = c.project()
             self.assertIsNone(p.lib_year)
             self.assertEqual(p.yagsl_year, year, src)
