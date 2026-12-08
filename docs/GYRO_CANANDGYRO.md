@@ -64,12 +64,33 @@ with ReduxLib 2026 hasn't been confirmed.
 
 ## In the robot code
 
-In `src/main/deploy/swerve/swervedrive.json`, with YAGSL 2026.4.1:
+In `src/main/deploy/swerve/swervedrive.json`. The two years name it differently, and each year's YAGSL
+skips the other year's names without a word, so use the one for the robot's YAGSL:
+
+**2026** (roboRIO, YAGSL 2026.4.1, what the robots run now):
 
 ```json
 "imu": {"type": "canandgyro", "id": 12, "canbus": ""},
 "invertedIMU": false
 ```
+
+**2027** (SystemCore only, YAGSL 2027):
+
+```json
+"gyro": {"type": "canandgyro_can", "id": 12, "canbus": ""},
+"gyroAxis": "yaw",
+"gyroInvert": false
+```
+
+In 2027 `canbus` counts: `""` is SystemCore's CAN port S0 (`can_s0`), and `"0"` to `"4"` are S0 to S4.
+Put the number of the port the gyro's bus is plugged into, as the Wiring tab shows it. `gyroAxis` is
+the gyro's axis that points up through the robot: `"yaw"` for a gyro lying flat, label up. Sloth Tune
+reads either year's file and writes each change with that year's name.
+
+**The 2027 simulator on Windows:** ReduxLib 2027 opens its devices only through Linux's SocketCAN, so a
+Canandgyro crashes the robot program as soon as the desktop simulator starts on Windows (or a Mac). The
+robot itself is fine. To practice in the simulator, give the simulator another gyro type, as YAGSL's own
+examples do, or simulate on Linux. `slothtune robot sim` and the config check both say so.
 
 Things YAGSL 2026.4.1 does with it that matter:
 
@@ -78,14 +99,14 @@ Things YAGSL 2026.4.1 does with it that matter:
   afterwards (below).
 - **It reads the heading from the gyro's angular position (a quaternion)**, not the yaw reading.
 - **It ignores `canbus`**: it always opens the gyro on the robot controller's own bus. The config
-  check says so if the field is filled in.
+  check says so if the field is filled in. (YAGSL 2027 reads it: above.)
 - **Its acceleration is about 16,384 times too small** (it scales a reading that is already in g).
   The swerve library reads the gyro's acceleration directly instead, so the impact and lifted-robot
   checks work.
 
 Check it with the Calibrate tab's gyro step (below) and the Guide's gyro direction check before
 driving: the heading must go up when the robot turns counterclockwise. If it goes the wrong way,
-flip `invertedIMU`.
+flip `invertedIMU` (`gyroInvert` in 2027).
 
 ## Calibrating
 
@@ -150,9 +171,11 @@ While it is calibrating, the tools refuse to start a test: a test needs the gyro
 - ReduxLib 2027 moves the class to `com.reduxrobotics.canandgyro`, and its CAN bus argument becomes
   a `CANPort`.
 - YAGSL 2027 names it `"gyro": {"type": "canandgyro_can", ...}` with `"gyroAxis": "yaw"` and
-  `"gyroInvert"`, and it doesn't add ReduxLib for you.
+  `"gyroInvert"` (the JSON above), and it doesn't add ReduxLib for you.
+- ReduxLib 2027 needs Linux SocketCAN: no Canandgyro in the desktop simulator on Windows.
 
-See docs/MIGRATION_2027.md.
+See docs/MIGRATION_2027.md and YAGSL's upgrade guide,
+<https://yagsl.yassrobotics.com/upgrading-from-2026-to-2027>.
 
 ## Sources
 

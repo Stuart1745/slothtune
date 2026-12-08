@@ -66,6 +66,8 @@ def capabilities(project):
     mass, _ = project.mass()
     lim = float(project.phys.get("currentLimit", {}).get("drive", 40))
     mu = float(project.phys.get("wheelGripCoefficientOfFriction", 1.19))
+    if getattr(project, "yagsl_year", 2026) == 2027:   # no grip in YAGSL 2027's files: PathPlanner's
+        mu = float(((project.pathplanner or {}).get("wheelCOF")) or 1.19)
     force = 4 * Y.wheel_force(kind, project.drive_gear(), project.wheel_d_in(), lim) if kind else float("inf")
     a = min(mu * G, force / mass)
     r = max(math.hypot(project.module(n)["location"]["front"], project.module(n)["location"]["left"]) * 0.0254
@@ -111,12 +113,14 @@ def robot_model(project, pp):
     _row(rows, "maxDriveSpeed", pp.get("maxDriveSpeed"),
          round(vmax, 3) if vmax else round(project.max_module_speed(), 3),
          f"{src.replace(os.sep, '/')} ({arg})" if vmax else "the drive's free speed", 0.05)
+    # project.phys reads either YAGSL year: 2027's statorCurrentLimit as currentLimit, and no grip.
+    y27 = getattr(project, "yagsl_year", 2026) == 2027
     lim = project.phys.get("currentLimit", {}).get("drive")
     _row(rows, "driveCurrentLimit", pp.get("driveCurrentLimit"), float(lim) if lim is not None else None,
-         "modules/physicalproperties.json", 0.5)
+         "modules/physicalproperties.json" + (" (statorCurrentLimit)" if y27 else ""), 0.5)
     cof = project.phys.get("wheelGripCoefficientOfFriction")
     _row(rows, "wheelCOF", pp.get("wheelCOF"), float(cof) if cof is not None else None,
-         "modules/physicalproperties.json", 0.02)
+         "PathPlanner's own: YAGSL 2027 has no grip setting" if y27 else "modules/physicalproperties.json", 0.02)
     by_corner = {}
     for n in project.module_names():
         c = _corner(n)

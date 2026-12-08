@@ -432,7 +432,7 @@ def api_lint(_):
             "findings": yagslcfg.lint(S.project),
             "modules": {n: S.project.module(n) for n in S.project.module_names()},
             "pidf": S.project.pidf, "physical": S.project.phys, "slothtune": S.project.tune,
-            "swervedrive": S.project.data["swervedrive.json"]}
+            "swervedrive": S.project.swervedrive, "yagsl_year": S.project.yagsl_year}
 
 
 def read_only_link(lk, project):
@@ -1998,7 +1998,7 @@ def api_geometry_wheels(body):
             return {"ok": False, "error": "Type how far the robot moved, in inches."}
         doc = runs.load(body["file"])
         names = (doc.get("robot") or {}).get("modules") or names
-    r = geometry.wheel_sizes(doc, tape, cfg, names)
+    r = geometry.wheel_sizes(doc, tape, cfg, names, year=S.project.yagsl_year if S.project else 2026)
     r["edits"] = _edit_dicts(r.get("edits", []))
     r["ok"] = True
     r["practice"] = bool(body.get("practice"))
@@ -2018,7 +2018,7 @@ def api_gyro(body):
         turns = int(body.get("turns", 5))
     except (TypeError, ValueError):
         return {"ok": False, "error": "How many full turns?"}
-    r = geometry.gyro_still(doc) if kind == "still" else geometry.gyro_turns(doc, turns)
+    r = geometry.gyro_still(doc) if kind == "still" else geometry.gyro_turns(doc, turns, year=S.project.yagsl_year if S.project else 2026)
     r.update(ok=True, practice=bool(body.get("practice")), kind=kind)
     return r
 
@@ -2559,8 +2559,9 @@ def api_handcheck(body):
     g = (out.get("gyro") or {}).get("heading") if body.get("kind") == "gyro" else None
     if g and g["verdict"] == "INVERTED" and S.project:
         # The one setting that flips it: offered as a change to review, never written here.
-        now = bool((S.project.data.get("swervedrive.json") or {}).get("invertedIMU"))
-        out["gyro"]["fix"] = {"file": "swervedrive.json", "path": ["invertedIMU"], "value": not now}
+        now = S.project.gyro()["inverted"]
+        out["gyro"]["fix"] = {"file": "swervedrive.json", "path": list(S.project.key_path("swervedrive.json", ("invertedIMU",))),
+                              "value": not now}
     return out
 
 

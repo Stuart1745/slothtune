@@ -1,0 +1,28 @@
+{
+  "drive": {
+    "type": "sparkmax_neo",
+    "id": 7,
+    "canbus": ""
+  },
+  "angle": {
+    "type": "sparkmax_neo550",
+    "id": 8,
+    "canbus": ""
+  },
+  "absoluteEncoder": {
+    "type": "revthroughbore_attached",
+    "id": 0,
+    "channel": 0,
+    "canbus": ""
+  },
+  "inverted": {
+    "drive": false,
+    "angle": false
+  },
+  "absoluteEncoderOffset": 7.3,
+  "absoluteEncoderInverted": true,
+  "location": {
+    "front": -12,
+    "left": 12
+  }
+}

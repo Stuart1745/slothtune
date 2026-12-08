@@ -2235,7 +2235,8 @@ def robot_context(project):
         vmax = None
     return {"mass_kg": mass, "mass_source": source, "moi_estimate": moi, "drive_gear": project.drive_gear(),
             "wheel_d_in": project.wheel_d_in(), "drive_kind": project.drive_kind(), "drive_inventory": inv,
-            "max_speed": vmax, "inverted_imu": bool((project.data.get("swervedrive.json") or {}).get("invertedIMU", False)),
+            "max_speed": vmax, "inverted_imu": (project.gyro()["inverted"] if hasattr(project, "gyro") else  # either YAGSL year
+                                    bool((project.data.get("swervedrive.json") or {}).get("invertedIMU", False))),
             "design": _design(project),
             "systems": (project.data.get("slothtune.json") or {}).get("systems") or {},
             "encoder_warn_deg": float(warn) if isinstance(warn, (int, float)) and warn > 0 else ENCODER_WARN_DEG,

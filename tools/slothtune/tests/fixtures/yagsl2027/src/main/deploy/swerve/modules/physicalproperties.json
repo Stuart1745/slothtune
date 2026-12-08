@@ -1,0 +1,15 @@
+{
+  "gearing": {
+    "drive": {
+      "gearRatio": 5.50,
+      "diameter": 3
+    },
+    "angle": {
+      "gearRatio": 46.42
+    }
+  },
+  "statorCurrentLimit": {
+    "drive": 60,
+    "angle": 20
+  }
+}

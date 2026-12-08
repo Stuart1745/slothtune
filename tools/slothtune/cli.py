@@ -1201,6 +1201,9 @@ def cmd_robot(args, out):
     if args.ds and args.task == "sim" and not sim_ds_ready(project):
         out.say(f"{project.name}'s build.gradle doesn't read -PsimDS, so its simulator won't open the Driver Station "
                 "socket: set wpi.sim.addDriverstation().defaultEnabled = project.hasProperty('simDS') there.")
+    if args.task == "sim":
+        for w in yagslcfg.sim_warnings(project):   # a 2027 Canandgyro crashes the simulator on Windows
+            out.say(w)
     argv, cwd, env = robot_gradle(project, args.task, args.headless, args.offline, args.ds)
     out.say(f"{project.name}: gradlew {GRADLE_TASKS[args.task]} with this repo's library "
             f"({os.path.join(os.path.dirname(os.path.dirname(LIBRARY_SCRIPT)), 'common')})")
