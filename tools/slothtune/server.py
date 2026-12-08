@@ -44,7 +44,7 @@ from . import setup as setup_plans
 from . import testplan
 from . import (advisor, akit, battery, camcal, contract as C, controllers, diagnose, explain, fieldsurvey, geometry,
                designcheck, designlinks, leds, levels, logsummary, monitor, motorinv, netcheck, pdhports, plant, ppcheck, predict, progress,
-               paths, rehearse, revspecs, robotlog, robotrepo, runs, session, stages, standardnt, systems, wiring, yagslcfg)
+               paths, rehearse, revspecs, robotlog, robotrepo, runs, session, stages, standardnt, systems, watch, wiring, yagslcfg)
 
 # A fresh secret each run: only the page this run served can change anything (see Handler).
 TOKEN = secrets.token_urlsafe(18)
@@ -1662,6 +1662,32 @@ def api_robotlog(_query=None):
             "messages": S.robotlog.summary()}
 
 
+def _wiring_snapshot():
+    """The live robot as the wiring diagnosis reads it; empty without a robot."""
+    if not (S.link and S.link.is_connected()):
+        return {}
+    live = S.link.live()
+    return {"motors": live.get("motors"), "can": live.get("can"), "can_buses": live.get("can_buses"),
+            "pdh": live.get("pdh"), "feed_r": S.feed_resistances()}
+
+
+def api_watch(_query=None):
+    """Troubleshoot's live watch: what the robot keeps reporting, its live checks and the wiring's
+    live diagnosis, as a short list of what might be wrong (watch.py). Cheap: no network check."""
+    connected = bool(S.link and S.link.is_connected())
+    if not connected:
+        return {"ok": True, "connected": False, "items": [], "hidden": 0}
+    wf = []
+    if S.project:
+        try:
+            wf = wiring.diagnose(S.wiring_map(), _wiring_snapshot())
+        except Exception:  # noqa: BLE001 - a map the diagnosis can't read: the other sources still count
+            _note("watch: the wiring diagnosis failed: " + traceback.format_exc())
+    r = watch.suggestions(S.robotlog.summary(), list(S.flags), wf)
+    return dict(r, ok=True, connected=True, sim=_in_sim(),
+                console=S.console.state if S.console else "not connected", when=time.strftime("%I:%M:%S %p").lstrip("0"))
+
+
 def api_systems(_query=None):
     """The Systems tab: the robot's subsystems and their motors and sensors, and each mechanism the
     code registers with its live state, its settings, its physics and its safe test."""
@@ -1900,13 +1926,8 @@ def api_wiring(query=None):
         demo = None
     elif demo in DEMOS:
         snap = _demo_snapshot(m, demo)
-    elif S.link and S.link.is_connected():
-        live = S.link.live()
-        snap = {"motors": live.get("motors"), "can": live.get("can"), "can_buses": live.get("can_buses"),
-                "pdh": live.get("pdh"),
-                "feed_r": S.feed_resistances()}
     else:
-        snap = {}
+        snap = _wiring_snapshot()
     from . import design as D
     prog = progress.load(S.project.name) or {}
     design = wiring._design(S.project)
@@ -2778,7 +2799,7 @@ GET = {"/api/projects": api_projects, "/api/day": api_day, "/api/lint": api_lint
        "/api/camera/lighting": api_camera_lighting_state, "/api/newfield": api_newfield, "/api/field": api_field,
        "/api/live": api_live, "/api/leds/patterns": api_leds_patterns, "/api/runs": api_runs, "/api/backlash": api_backlash, "/api/symptoms": api_symptoms, "/api/maneuvers": api_maneuvers,
        "/api/progress": api_progress_get, "/api/wiring": api_wiring, "/api/logs": api_logs,
-       "/api/robotlog": api_robotlog, "/api/systems": api_systems,
+       "/api/robotlog": api_robotlog, "/api/watch": api_watch, "/api/systems": api_systems,
        "/api/designs": api_designs,
        "/api/logsummary": api_logsummary, "/api/wiring/pdhfind": api_wiring_pdhfind,
        "/api/wiring/wiggle": api_wiring_wiggle, "/api/geometry/spin": api_geometry_spin,

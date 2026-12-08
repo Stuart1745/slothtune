@@ -34,6 +34,37 @@ const Trouble = (() => {
   const saveGroups = () => { try { localStorage.setItem("slothtune.trouble.groups", JSON.stringify({ by: groupBy, cat })); } catch (e) { /* no storage */ } };
   const OTHER = { issues: "devices", devices: "issues", causes: "issues" };
   const groupName = (by, k, short) => { const g = (groupNames[by] || []).find(x => x[0] === k); return g ? g[short ? 2 : 1] : k; };
+  // An icon for each group (diagnose.ISSUES, DEVICES, CAUSES): line drawings in the text's color, so
+  // a card says at a glance what kind of problem it is and what it involves. "power" is both a kind
+  // of problem (cuts out, browns out) and a device group (battery, PDH): the same bolt for both.
+  const CAT_ICON = {
+    connect: "M2 6a9 9 0 0 1 12 0M4.5 8.5a5 5 0 0 1 7 0M8 12h0M2.5 2.5l11 11",
+    direction: "M3 5h9l-2.5-2.5M12 5l-2.5 2.5M13 11H4l2.5-2.5M4 11l2.5 2.5",
+    shaky: "M1 8l2-4 2 8 2-8 2 8 2-8 2 8 2-4",
+    weak: "M2.5 12a5.5 5.5 0 1 1 11 0M8 12 4.8 8.6M2.5 12h11",
+    power: "M9.5 1.5 4 9h4l-1.5 5.5L12 7H8z",
+    accuracy: "M8 2a6 6 0 1 1 0 12A6 6 0 1 1 8 2M8 5a3 3 0 1 1 0 6A3 3 0 1 1 8 5M8 8h0",
+    network: "M2 6a9 9 0 0 1 12 0M4.5 8.5a5 5 0 0 1 7 0M8 12h0",
+    controller: "M4.5 4.5h7v7h-7zM6.5 1.5v3M9.5 1.5v3M6.5 11.5v3M9.5 11.5v3M1.5 6.5h3M1.5 9.5h3M11.5 6.5h3M11.5 9.5h3",
+    can: "M1 6h14M1 10h14M4 6v4M8 6v4M12 6v4",
+    drive: "M8 2a6 6 0 1 1 0 12A6 6 0 1 1 8 2M8 6.2a1.8 1.8 0 1 1 0 3.6A1.8 1.8 0 1 1 8 6.2M8 2v4.2M8 9.8V14M2 8h4.2M9.8 8H14",
+    steer: "M13 8a5 5 0 1 1-1.5-3.6M12 1.5v3h-3",
+    gyro: "M8 2a6 6 0 1 1 0 12A6 6 0 1 1 8 2M10.5 5.5 9 9l-3.5 1.5L7 7z",
+    joysticks: "M4.5 5h7a3.5 3.5 0 0 1 3.5 3.5v.5a2.5 2.5 0 0 1-4.6 1.4L10 10H6l-.4.4A2.5 2.5 0 0 1 1 9v-.5A3.5 3.5 0 0 1 4.5 5zM4.5 6.8v2.4M3.3 8h2.4M11 7.5h0M12.5 9h0",
+    autos: "M2.5 13.5c4 0 3-6 6-6s2-5 5-5M2.5 13.5h0M13.5 2.5h0",
+    mechanisms: "M1.5 14.5h13M4 14.5 7 7.5l6-3M7 7.5h0M13 4.5v3",
+    settings: "M3.5 2v12M8 2v12M12.5 2v12M2 10h3M6.5 5.5h3M11 8.5h3",
+    vision: "M1 8s2.5-5 7-5 7 5 7 5-2.5 5-7 5-7-5-7-5zM8 6a2 2 0 1 1 0 4A2 2 0 1 1 8 6",
+    leds: "M6 12.5h4M6.5 14.5h3M8 1.5a4 4 0 0 1 2.5 7.1v2.4h-5V8.6A4 4 0 0 1 8 1.5z",
+    ids: "M6 2 4.5 14M11.5 2 10 14M2.5 5.5h11M2 10.5h11",
+    location: "M8 15s5-5 5-8.5a5 5 0 0 0-10 0C3 10 8 15 8 15zM8 5a1.5 1.5 0 1 1 0 3A1.5 1.5 0 1 1 8 5",
+    inversion: "M4.5 2v12M2 11.5 4.5 14 7 11.5M11.5 14V2M9 4.5 11.5 2 14 4.5",
+    calibration: "M1.5 11.5 11.5 1.5l3 3-10 10zM4.5 8.5l1.5 1.5M6.5 6.5l1 1M8.5 4.5l1.5 1.5",
+  };
+  const catIcon = k => CAT_ICON[k] ? `<svg class="cat-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="${CAT_ICON[k]}"/></svg>` : "";
+  // A card's groups: its kinds of problem, then the devices it involves, each with its icon.
+  const cardCats = s => [...(s.issues || []).map(k => ["issues", k]), ...(s.devices || []).map(k => ["devices", k])]
+    .map(([by, k]) => `<span class="cat cat-${by}">${catIcon(k)}${esc(groupName(by, k, true))}</span>`).join("");
   function symptomsHtml() {
     const G = groupNames[groupBy] || [];
     if (cat !== "all" && !G.some(g => g[0] === cat)) cat = "all";
@@ -44,14 +75,14 @@ const Trouble = (() => {
       <nav class="sym-cats" aria-label="Groups">
         <div class="seg" role="group" aria-label="Group by">${[["issues", "Kind of problem"], ["devices", "Device or system"], ["causes", "Cause"]].map(([k, l]) =>
           `<button data-by="${k}" class="${groupBy === k ? "on" : ""}" aria-pressed="${groupBy === k}" data-tip="trouble.by-${k}">${l}</button>`).join("")}</div>
-        <ul>${cats.map(([k, n, c]) => `<li><button data-cat="${esc(k)}" class="${cat === k ? "on" : ""}" aria-pressed="${cat === k}"><span>${esc(n)}</span><span class="n">${c}</span></button></li>`).join("")}</ul>
+        <ul>${cats.map(([k, n, c]) => `<li><button data-cat="${esc(k)}" class="${cat === k ? "on" : ""}" aria-pressed="${cat === k}"><span class="cat-name">${catIcon(k)}${esc(n)}</span><span class="n">${c}</span></button></li>`).join("")}</ul>
       </nav>
       <div class="sym-pane">
         <h3>${esc(cat === "all" ? "All problems" : groupName(groupBy, cat))} <span class="muted small">${S.length}</span></h3>
         ${groupBy === "causes" && cat !== "all" ? (c => c ? `<p class="small">${esc(c.what)}</p><p class="small muted">Where: ${esc(c.where)}</p>` : "")(causes.find(x => x.id === cat)) : ""}
         <div class="symptoms">${S.map(s => `<button class="symptom" data-id="${esc(s.id)}" data-tip="trouble.sym.${esc(s.id)}" data-quiet>
           <span class="t">${esc(s.title)}</span><span class="d">${esc(s.looks_like)}</span>
-          <span class="g">${(s[OTHER[groupBy]] || []).map(k => esc(groupName(OTHER[groupBy], k, true))).join(" · ")}</span></button>`).join("")}</div>
+          <span class="g">${cardCats(s)}</span></button>`).join("")}</div>
       </div></div>`;
   }
 
@@ -186,6 +217,7 @@ const Trouble = (() => {
   function paintList() {
     const on = k => `data-home="${k}" class="${homeView === k ? "on" : ""}" aria-pressed="${homeView === k}"`;
     root.innerHTML = `<div class="stack${LIST_VIEWS.includes(homeView) ? " ts-home" : ""}">
+      <div class="panel ts-watch" id="ts-watch">${watchHtml(lastWatch)}</div>
       <div class="panel"><div class="row spread">
           <h2 data-tip="trouble.list">${{ symptoms: "What is the robot doing?", all: "Every problem, grouped", msgs: "What the robot keeps reporting", lights: "What does its status light mean?" }[homeView]}</h2>
           <div class="row"><button class="btn" id="tr-net" data-tip="net.check">Check the networks</button>
@@ -241,7 +273,61 @@ const Trouble = (() => {
     const clear = $("#tr-msgs-clear", root);
     if (clear) clear.onclick = async () => { await App.api("/api/robotlog/clear", {}); loadMessages(true); };
     loadMessages();
+    wireWatch();
   }
+
+  // ---------------------------------------------------------------- the live watch
+  // At the top of the first page: while the robot is connected, what it keeps reporting, its own
+  // live checks and the wiring's live diagnosis, read every 3 s, as what might be wrong (watch.py).
+  // Only this panel repaints, and only when its words change, so focus and scrolling stay put.
+  let lastWatch = null;
+  function watchStatus(w) {
+    if (!w) return "Starting…";
+    if (!w.connected) return "Not connected. Connect to the robot and this watches what it reports and its live checks, and suggests what might be wrong.";
+    const n = (w.items || []).length + (w.hidden || 0);
+    const sim = w.sim ? " The simulator: its motors and wiring aren't real ones." : "";
+    return n ? `Live, ${esc(w.when)}: ${n} thing${n === 1 ? "" : "s"} might be wrong, most urgent first.${sim}`
+      : `Live, ${esc(w.when)}: nothing the robot reports looks wrong right now.${sim}`;
+  }
+  function watchHtml(w) {
+    const I = (w && w.connected && w.items) || [];
+    const dot = !w || !w.connected ? "" : !I.length ? "ok" : I.some(i => i.state === "bad") ? "bad" : "warn";
+    return `<div class="ts-watch-h"><span class="ts-watch-dot${dot ? " " + dot : ""}" aria-hidden="true"></span>
+      <h3 data-tip="trouble.watch">Watching the robot</h3><span class="small muted ts-watch-st" role="status">${watchStatus(w)}</span></div>`
+      + (I.length ? `<ol class="ts-watch-list">${I.map(i => `<li class="ts-watch-item" data-state="${esc(i.state)}">
+        <div class="ts-watch-t">${Verdict.html(i.state, esc(i.title))}</div>
+        <div class="small muted">${esc(i.seen)}${i.more ? ` And ${i.more} more like it.` : ""}</div>
+        ${i.cause || i.fix ? `<div class="small">${i.cause ? `<b>Likely:</b> ${esc(i.cause)} ` : ""}${i.fix ? `<b>Try:</b> ${esc(i.fix)}` : ""}</div>` : ""}
+        ${i.problems.length || i.tab ? `<div class="small">${i.tab ? `<button class="linkbtn" data-watch-tab="${esc(i.tab)}" data-tip="trouble.watch-wiring" data-quiet>Open the Wiring tab</button>${i.problems.length ? " · " : ""}` : ""}${
+          i.problems.map(p => `<button class="linkbtn" data-open="${esc(p.id)}" data-tip="trouble.diag-open" data-quiet>${esc(p.title)}</button>`).join(" · ")}</div>` : ""}
+      </li>`).join("")}</ol>${w.hidden ? `<p class="small muted">${w.hidden} more: Robot messages has them all.</p>` : ""}` : "");
+  }
+  function wireWatch() {
+    const box = $("#ts-watch", root);
+    if (!box) return;
+    $$("[data-open]", box).forEach(b => b.onclick = () => open(b.dataset.open));
+    $$("[data-watch-tab]", box).forEach(b => b.onclick = () => App.show(b.dataset.watchTab));
+    if (!lastWatch) pollWatch();   // the first paint: don't wait 3 s for the first read
+  }
+  async function pollWatch() {
+    let w;
+    try { w = await App.api("/api/watch"); } catch (e) { return; }
+    if (!w || w.ok === false) return;
+    lastWatch = w;
+    const box = $("#ts-watch", root);
+    if (!box) return;
+    // The time changes every read: an unchanged list keeps its rows (focus, scroll) and updates its line.
+    const key = watchHtml(Object.assign({}, w, { when: "" }));
+    if (box._k === key) {
+      const st = $(".ts-watch-st", box), t = watchStatus(w);
+      if (st && st.innerHTML !== t) st.innerHTML = t;
+      return;
+    }
+    box._k = key;
+    box.innerHTML = watchHtml(w);
+    wireWatch();
+  }
+  setInterval(() => { if (root.classList.contains("on") && !current) pollWatch(); }, 3000);
 
   // ---------------------------------------------------------------- what the robot keeps reporting
   // Every error and warning the robot has reported, each once with how often and how recently: not a

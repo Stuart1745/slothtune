@@ -1022,6 +1022,8 @@ const TIPS = {
     "For mentors: students start from what the robot is doing, so the easy checks come first.", "swerve_module"],
   "trouble.diag": ["Checks everything the tool can see at once, the network, the robot's files and its own live checks, and lists what might be wrong.",
     "About 15 seconds. Each finding opens the problems it shows up in, at the check that failed. A person still checks what the tool can't see.", null],
+  "trouble.watch": ["While the robot is connected, this reads what it reports, its own live checks and the wiring every 3 seconds, and lists what might be wrong, most urgent first.", "Each line says what it saw, the likely cause and what to try, with the problems to open. Red means it is happening now. It can't see a loose plug that still works: the problems' checks find those.", null],
+  "trouble.watch-wiring": ["Opens the Wiring tab, where the CAN chain drawing shows which devices answer and where it went silent.", "From there, the cut's place on the drawing tells you which plug to check first.", null],
   "trouble.diag-open": ["Opens this problem at the check the finding failed.", "Its earlier checks stay open to answer too.", null],
   "trouble.diag-log": ["Runs the same diagnostics on a match log: the robot's live checks, played back loop by loop.", "For after a match, when the robot isn't here; each finding says when in the log it began.", null],
   "trouble.diag-log-file": ["Runs diagnostics on this log.", "It takes a few seconds; the findings replace the list.", null],
