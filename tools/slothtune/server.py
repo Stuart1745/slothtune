@@ -51,6 +51,67 @@ TOKEN = secrets.token_urlsafe(18)
 WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 
 
+OLD_PORT = 5806
+
+
+class LegacyHandler(BaseHTTPRequestHandler):
+    """Sloth Tune moved from port 5806 to 1745 (12-08). The old address still answers: a bookmark or
+    an old shortcut is sent to the new one, and /carry is a page that hands the choices this browser
+    saved under the old address to the new page (web/carry.js). Nothing else: no API, no token."""
+
+    def _new(self):
+        return f"http://127.0.0.1:{self.server.new_port}"
+
+    def do_GET(self):
+        if urlparse(self.path).path == "/carry":
+            body = ("<!DOCTYPE html><meta charset=\"utf-8\"><title>Sloth Tune moved</title><script>"
+                    "var o={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);"
+                    "if(k.indexOf('slothtune.')===0)o[k]=localStorage.getItem(k);}"
+                    f"parent.postMessage({{slothtuneCarry:o}},'{self._new()}');</script>").encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+        else:
+            body = f"Sloth Tune moved to {self._new()}/".encode()
+            self.send_response(302)
+            self.send_header("Location", self._new() + "/")
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_POST(self):
+        body = f"Sloth Tune moved to {self._new()}/: reload the page there.".encode()
+        self.send_response(410)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *a):
+        pass
+
+
+class LegacyServer(Server):
+    # Python's HTTP server asks for SO_REUSEADDR, which on Windows lets a second program take a port
+    # another is still listening on: then an older Sloth Tune on 5806 would share it with this one.
+    allow_reuse_address = False
+
+
+def legacy_port(port):
+    """Answer on the old port beside the new one; quietly nothing if it is busy (an older Sloth Tune
+    still running, or another program)."""
+    if port == OLD_PORT:
+        return None
+    try:
+        old = LegacyServer(("127.0.0.1", OLD_PORT), LegacyHandler)
+    except OSError:
+        return None
+    old.new_port = port
+    threading.Thread(target=old.serve_forever, name="old-port", daemon=True).start()
+    return old
+
+
 def clean(o):
     if isinstance(o, float):
         return o if math.isfinite(o) else None
@@ -2985,8 +3046,9 @@ def main(args):
                   + ", ".join(os.path.basename(p) for p in projects))
     else:
         S.set_project(os.path.basename(projects[0]))
-    port = getattr(args, "port", 5806)
+    port = getattr(args, "port", 1745)
     srv = Server(("127.0.0.1", port), Handler)
+    legacy_port(port)
     url = f"http://127.0.0.1:{port}/"
     print(f"Sloth Tune running at {url}  (Ctrl+C to stop)")
     from . import buildinfo, updater

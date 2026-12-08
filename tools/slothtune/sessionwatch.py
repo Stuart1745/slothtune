@@ -7,7 +7,7 @@ digest of everything new since the last look.
     py -3.12 tools/slothtune sessionwatch --reset    start counting from now
 
 It reads, all on this laptop:
-- the running GUI (http://127.0.0.1:5806): connected, robot, mode, Where, a test running, live flags,
+- the running GUI (http://127.0.0.1:1745): connected, robot, mode, Where, a test running, live flags,
   the robot's own errors and warnings
 - the UX log (uxlog/<date>.jsonl) since the last look: errors, refusals, slow answers, rage and dead
   clicks, back-and-forth, spaces while connected, screens and minutes, runs
@@ -55,7 +55,7 @@ def _tail(path, offset):
     return text.splitlines(), size
 
 
-def gather(port=5806, mark=True, now=None):
+def gather(port=1745, mark=True, now=None):
     """The digest dict; ``mark`` remembers where this look ended."""
     now = now or time.time()
     st = _state()

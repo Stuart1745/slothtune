@@ -93,10 +93,10 @@ if (-not $SkipPreflight) {
 # --- 3. Sloth Tune on this robot
 if (-not $NoApp) {
     Write-Host ""
-    $running = Get-NetTCPConnection -LocalPort 5806 -State Listen -ErrorAction SilentlyContinue
+    $running = Get-NetTCPConnection -LocalPort 1745 -State Listen -ErrorAction SilentlyContinue
     if ($running) {
-        Write-Host "Sloth Tune is already running (http://127.0.0.1:5806/): pick '$Robot' in its robot picker." -ForegroundColor Yellow
-        Start-Process "http://127.0.0.1:5806/"
+        Write-Host "Sloth Tune is already running (http://127.0.0.1:1745/): pick '$Robot' in its robot picker." -ForegroundColor Yellow
+        Start-Process "http://127.0.0.1:1745/"
     } else {
         Write-Host "Starting Sloth Tune on $Robot..." -ForegroundColor Cyan
         Start-Process -FilePath (Join-Path $repo 'Sloth Tune.cmd') -ArgumentList @('--project', "`"$Robot`"") -WorkingDirectory $repo

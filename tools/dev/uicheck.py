@@ -2,7 +2,7 @@
 
     py -3.12 tools/dev/uicheck.py                    starts its own app on a free port, checks, stops it
     py -3.12 tools/dev/uicheck.py --connect          also connects that app to a simulator already running
-    py -3.12 tools/dev/uicheck.py --port 5806        checks an app already running instead
+    py -3.12 tools/dev/uicheck.py --port 1745        checks an app already running instead
     py -3.12 tools/dev/uicheck.py --shots DIR        saves a screenshot of every tab that doesn't fit
 
 The sizes are the two the UI must fit with no page scroll and no sideways scroll: 1920x940 (the laptop's

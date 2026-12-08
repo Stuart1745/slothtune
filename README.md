@@ -120,7 +120,7 @@ py -3.12 -m slothtune gui --project Peashooter
 ```
 
 (`py -3.12 tools/slothtune gui` from the repository folder does the same, and so does double-clicking
-`Sloth Tune.cmd` there.) The browser opens at `http://127.0.0.1:5806/`; the window that started it
+`Sloth Tune.cmd` there.) The browser opens at `http://127.0.0.1:1745/`; the window that started it
 keeps it running, and closing it stops Sloth Tune. It is a local app in the browser: not an editor
 extension, and not a driver dashboard. [docs/SWERVE_TUNING_GUIDE.md](docs/SWERVE_TUNING_GUIDE.md) goes on from there.
 

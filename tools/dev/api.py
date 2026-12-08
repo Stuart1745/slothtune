@@ -62,7 +62,7 @@ def main(argv=None):
     ap.add_argument("method", choices=["GET", "POST", "get", "post"])
     ap.add_argument("path", help="e.g. /api/state")
     ap.add_argument("body", nargs="?", help="JSON body for a POST")
-    ap.add_argument("--port", type=int, default=5806)
+    ap.add_argument("--port", type=int, default=1745)
     ap.add_argument("--pick", action="append", help="only this field, e.g. test.state; repeatable")
     ap.add_argument("--max", type=int, default=2000, help="cut the reply at this many characters (0: no cut)")
     a = ap.parse_args(argv)

@@ -204,10 +204,10 @@ if ($Deploy -or $Wait) {
 
 # --- 7. Sloth Tune
 if (-not $NoApp) {
-    $running = Get-NetTCPConnection -LocalPort 5806 -State Listen -ErrorAction SilentlyContinue
+    $running = Get-NetTCPConnection -LocalPort 1745 -State Listen -ErrorAction SilentlyContinue
     if ($running) {
         Write-Host "       Sloth Tune is already running: pick '$Robot' in its robot picker." -ForegroundColor Cyan
-        Start-Process 'http://127.0.0.1:5806/'
+        Start-Process 'http://127.0.0.1:1745/'
     } else {
         Write-Host "       Starting Sloth Tune on $Robot..." -ForegroundColor Cyan
         Start-Process -FilePath (Join-Path $repo 'Sloth Tune.cmd') -ArgumentList @('--project', "`"$Robot`"") -WorkingDirectory $repo

@@ -1757,7 +1757,7 @@ def build_parser():
     s.set_defaults(fn=cmd_uxreport)
 
     s = sub.add_parser("sessionwatch", help="during a robot session: what changed since the last look (GUI, UX log, runs, tool errors)")
-    s.add_argument("--port", type=int, default=5806, help="the running GUI's port")
+    s.add_argument("--port", type=int, default=1745, help="the running GUI's port")
     s.add_argument("--peek", action="store_true", help="don't mark what it showed as read")
     s.add_argument("--reset", action="store_true", help="start counting from now")
     s.set_defaults(fn=cmd_sessionwatch)
@@ -1766,7 +1766,7 @@ def build_parser():
     session.add_parser(sub).set_defaults(fn=session.cmd_session)
 
     s = sub.add_parser("gui", help="open the GUI in a browser")
-    s.add_argument("--port", type=int, default=5806)
+    s.add_argument("--port", type=int, default=1745)
     s.add_argument("--no-browser", action="store_true")
     s.set_defaults(fn=cmd_gui)
     return p

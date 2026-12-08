@@ -123,7 +123,7 @@ def main(argv=None):
     s.line("info", f"Highest decision named in git: {D.highest_decision([log])} (the next new one may be higher: "
                    "check the memory note)")
 
-    ports = [f"{name} {port}" for name, port in (("Sloth Tune", 5806), ("robot/sim NetworkTables", 5810))
+    ports = [f"{name} {port}" for name, port in (("Sloth Tune", 1745), ("robot/sim NetworkTables", 5810))
              if listening(port)]
     s.line("info", "Running here: " + (", ".join(ports) if ports else "no Sloth Tune app, no simulator"))
     return s.done("")

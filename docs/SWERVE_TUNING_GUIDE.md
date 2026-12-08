@@ -38,7 +38,7 @@ py -3.12 tools/slothtune gui
 
 (or `cd tools`, then `py -3.12 -m slothtune gui --project Peashooter`).
 
-Your browser opens at `http://127.0.0.1:5806/`. Pick the **robot code** (Peashooter, Black
+Your browser opens at `http://127.0.0.1:1745/`. Pick the **robot code** (Peashooter, Black
 team, or Examples, which runs only in the simulator), then who to talk to: the robot (by team number) or the **simulator on this laptop**, and
 press **Connect**. The chips across the top show the robot, battery voltage, where the robot
 thinks it is, AprilTags and the deadman.
