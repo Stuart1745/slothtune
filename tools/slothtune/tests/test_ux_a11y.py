@@ -107,7 +107,7 @@ class Structure(unittest.TestCase):
         html = read("index.html")
         self.assertEqual(len(re.findall(r"<h1\b", html)), 1)
         # Decision 160: the app's mark beside the name; the name is the heading's text.
-        self.assertRegex(html, r'<h1 class="brand"><svg class="brand-mark"[^>]*aria-hidden="true">.*?</svg><span class="brand-t">Sloth Tune</span></h1>')
+        self.assertRegex(html, r'<h1 class="brand"><picture class="brand-mark">.*?<img [^>]*alt=""[^>]*></picture><span class="brand-t">Sloth Tune</span></h1>')
         # Narrow windows hide the name visually only.
         self.assertNotIn(".brand { display: none; }", read("style.css"))
         self.assertNotIn(".brand, #abort { display: none; }", read("style.css"))

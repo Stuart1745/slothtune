@@ -1,5 +1,10 @@
 # Sloth Tune
 
+<p align="center"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="tools/slothtune/web/img/brand/logo-dark.png">
+  <img src="tools/slothtune/web/img/brand/logo-light.png" alt="Sloth Tune: a sloth between two tuning forks" width="320">
+</picture></p>
+
 A laptop tool and a robot-side Java library for bringing up, checking, tuning and teaching an FRC swerve
 robot (YAGSL, REV SPARK MAX / SPARK Flex, PathPlanner, PhotonVision). It reads the robot code's own
 config files, talks to the robot over NetworkTables, runs safe tests, and explains every number with

@@ -5,14 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sloth Tune</title>
 <link rel="stylesheet" href="style.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%230b6e7a'/%3E%3Crect x='6' y='3' width='4' height='10' rx='1' fill='%23fff'/%3E%3C/svg%3E">
+<!-- The logo's sloth (img/brand): app.js swaps in the light-forked one in dark mode. -->
+<link id="favicon" rel="icon" type="image/png" sizes="128x128" href="img/brand/mark-light.png">
 </head>
 <body>
 <!-- The first Tab stop (decision 156): past the header and the stage bar to the screen showing. -->
 <a id="skip" class="skip-link" href="#main">Skip to screen</a>
 <header class="top">
   <!-- Decision 160: the app's mark (its icon) stays when the name gives its room to the chips. -->
-  <h1 class="brand"><svg class="brand-mark" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7"/><rect x="6" y="3" width="4" height="10" rx="1"/></svg><span class="brand-t">Sloth Tune</span></h1>
+  <h1 class="brand"><picture class="brand-mark"><source srcset="img/brand/mark-dark.png" media="(prefers-color-scheme: dark)"><img src="img/brand/mark-light.png" alt="" width="30" height="30"></picture><span class="brand-t">Sloth Tune</span></h1>
   <!-- Decision 220: the commit this Sloth Tune runs, and whether it is the newest (buildinfo.py). -->
   <span id="build" class="build mono" data-tip="header.build" hidden></span>
   <!-- Decision 264: the installed app's one-click update, shown only when GitHub has a newer release. -->

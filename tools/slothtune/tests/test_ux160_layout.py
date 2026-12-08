@@ -216,7 +216,7 @@ class ZoomAndIdentity(unittest.TestCase):
         laptop = laptop[:laptop.index("\n}\n")]
         self.assertIn(".brand-t {", laptop)
         self.assertNotIn(".brand {", laptop)
-        self.assertIn('<svg class="brand-mark" viewBox="0 0 16 16" aria-hidden="true">', read("index.html"))
+        self.assertIn('<picture class="brand-mark">', read("index.html"))
 
 
 class ExplainBesideTheControl(unittest.TestCase):

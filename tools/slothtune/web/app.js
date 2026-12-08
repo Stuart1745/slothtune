@@ -3,6 +3,14 @@
 "use strict";
 
 const $ = (sel, root = document) => root.querySelector(sel);
+// The tab's icon follows the color scheme like the header's mark (index.html #favicon): black forks
+// vanish on a dark tab strip.
+(() => {
+  const dark = window.matchMedia && matchMedia("(prefers-color-scheme: dark)");
+  const set = () => { const l = document.getElementById("favicon"); if (l) l.href = "img/brand/mark-" + (dark && dark.matches ? "dark" : "light") + ".png"; };
+  set();
+  if (dark && dark.addEventListener) dark.addEventListener("change", set);
+})();
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = (v, d = 2) => (v == null || !isFinite(v)) ? "–" : Number(v).toFixed(d).replace(/^-(0(?:\.0+)?)$/, "$1");

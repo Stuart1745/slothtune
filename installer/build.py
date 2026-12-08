@@ -31,19 +31,11 @@ def write_version(version, sha):
 
 
 def make_icons():
-    """The header's mark (a ring and a bar) as the app's icon: .ico for Windows, .png for the Mac
-    (PyInstaller turns a .png into an .icns with Pillow)."""
-    from PIL import Image, ImageDraw
+    """The logo's sloth (the header's mark, web/img/brand/icon-512.png) as the app's icon: .ico for
+    Windows, .png for the Mac (PyInstaller turns a .png into an .icns with Pillow)."""
+    from PIL import Image
     os.makedirs(BUILD, exist_ok=True)
-    size = 1024
-    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    pad, ring = 64, 96
-    d.ellipse([pad, pad, size - pad, size - pad], fill=(26, 127, 55, 255))
-    d.ellipse([pad + ring, pad + ring, size - pad - ring, size - pad - ring], fill=(255, 255, 255, 255))
-    w, h = 220, 560
-    d.rounded_rectangle([(size - w) // 2, (size - h) // 2, (size + w) // 2, (size + h) // 2], radius=56,
-                        fill=(26, 127, 55, 255))
+    img = Image.open(os.path.join(REPO, "tools", "slothtune", "web", "img", "brand", "icon-512.png")).convert("RGBA")
     png = os.path.join(BUILD, "slothtune.png")
     ico = os.path.join(BUILD, "slothtune.ico")
     img.save(png)

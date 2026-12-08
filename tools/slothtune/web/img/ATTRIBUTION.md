@@ -81,3 +81,10 @@ Motors for FRC and C2.4 Encoders & Spark Max Controls
 (https://docs.google.com/document/d/e/2PACX-1vQk_ghFBN7682QI_17lbBCx8V_RXNomQRR7er-UIzlllsbdpO4RWOQAVnGFZAEypeNm2grS2G9oxFMp/pub).
 Each of those lessons says so and links Spectrum's slides and video.
 
+
+## brand/
+
+Sloth Tune's own logo (a sloth between two tuning forks), made for this project: `logo-light.png` and
+`logo-dark.png` with the name, `mark-light.png` / `mark-dark.png` without it (the header and the
+browser tab: `app.js` picks one by the color scheme), and `icon-512.png` for the installer. Transparent backgrounds; the dark
+mark's forks are the light mark's, made light.

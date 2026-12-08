@@ -128,15 +128,13 @@ a { color: var(--link); }
 /* ---------------------------------------------------------------- header */
 .top { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px;
   padding: 6px 16px; background: var(--panel); border-bottom: 1px solid var(--rule); }
-/* Under 1700 px the name gives its room to the chips, and the mark (the app's icon, 22 px) stays, so
+/* Under 1700 px the name gives its room to the chips, and the mark (the app's icon, 30 px) stays, so
    the tool still says what it is (decision 160). The "Robot code" label stays (without it the select
    read only "Examples"); it goes only on a phone, where the select keeps its accessible name. */
 .brand { display: inline-flex; align-items: center; gap: 8px; }
-.brand-mark { flex: none; width: 22px; height: 22px; display: block; }
-/* The icon's teal: 6.0:1 on the light panel; in dark mode a lighter teal, 6.7:1 on #222. Its bar is
-   --on-state (white light, near-black dark): 6.0:1 / 7.6:1 on the teal. */
-.brand-mark circle { fill: var(--brand); }
-.brand-mark rect { fill: var(--on-state); }
+/* The logo's sloth between tuning forks (img/brand): black forks on the light panel, light forks on
+   the dark one, picked by the same color scheme as the page. */
+.brand-mark, .brand-mark img { flex: none; width: 30px; height: 30px; display: block; }
 @media (max-width: 1700px) {
   /* Kept for screen readers: it is the page's h1. */
   .brand-t { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
