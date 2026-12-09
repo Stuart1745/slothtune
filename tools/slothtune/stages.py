@@ -189,10 +189,11 @@ def stage_of_tool(tab):
 
 def bar_tools(k):
     """A stage's tools as the top bar shows them. The Guide keeps its one button at the bar's start (its
-    steps run through four stages); in a stage's row it is "Steps" (decision 206, Stuart 12-04: "4 Testing"
+    steps run through four stages); in a stage's row it is "Guide steps" (decision 206, renamed from
+    "Steps" by 282, Stuart 12-08: "Steps" alone didn't say where it goes; Stuart 12-04: "4 Testing"
     showed only Accuracy while 4.1, 4.2 and 4.4 are walked in the Guide), opening the Guide on that
     stage's steps, in its place in the order."""
-    return [("Steps", go, "stage.steps") if "guide" in go else (lab, go, tip) for lab, go, tip in TOOLS[k]]
+    return [("Guide steps", go, "stage.steps") if "guide" in go else (lab, go, tip) for lab, go, tip in TOOLS[k]]
 
 
 def nav_html():

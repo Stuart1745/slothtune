@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 380" width="520" height="380" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="build_quality-title build_quality-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="build_quality-title">How the robot's records show how it's built</title>
+<desc id="build_quality-desc">Left, four bars for the four drive motors' power wiring: front left, back left and back right lose about 20 milliohms; front right loses 80 and is marked: a loose joint. Right, a match timeline with a hit marked at 34 seconds and, a moment later, the back right drive motor dropping off the CAN bus and then rebooting, marked: a plug or lead with no strain relief.</desc>
+<text x="16" y="28" font-size="16" font-weight="700" fill="#222222">How the robot's records show how it's built</text>
+<text x="16" y="47" font-size="12" fill="#5c5c5c">Compare a part with its twins, and look at what follows a hit.</text>
+<!-- left: feed resistance per drive motor -->
+<text x="16" y="84" font-size="13" font-weight="700" fill="#222222">Power wiring, per drive motor</text>
+<path d="M40 100 V310 H240" stroke="#444444" stroke-width="1.2" fill="none"/>
+<path d="M40 258 H240" stroke="#e0e0e0" stroke-width="1" stroke-dasharray="4 4"/>
+<text x="36" y="262" font-size="10" fill="#5c5c5c" text-anchor="end">20</text>
+<text x="36" y="134" font-size="10" fill="#5c5c5c" text-anchor="end">80</text>
+<text x="36" y="314" font-size="10" fill="#5c5c5c" text-anchor="end">0</text>
+<rect x="56" y="256" width="30" height="54" fill="#8fb3dd"/>
+<rect x="104" y="130" width="30" height="180" fill="#b3261e"/>
+<rect x="152" y="254" width="30" height="56" fill="#8fb3dd"/>
+<rect x="200" y="257" width="30" height="53" fill="#8fb3dd"/>
+<text x="71" y="328" font-size="11" fill="#444444" text-anchor="middle">FL</text>
+<text x="119" y="328" font-size="11" fill="#444444" text-anchor="middle">FR</text>
+<text x="167" y="328" font-size="11" fill="#444444" text-anchor="middle">BL</text>
+<text x="215" y="328" font-size="11" fill="#444444" text-anchor="middle">BR</text>
+<text x="140" y="350" font-size="11" fill="#5c5c5c" text-anchor="middle">milliohms lost, PDH to controller</text>
+<text x="142" y="118" font-size="12" font-weight="700" fill="#b3261e">80 mΩ: a loose joint</text>
+<text x="142" y="132" font-size="11" fill="#b3261e">or a bad crimp</text>
+<!-- right: timeline with a hit -->
+<text x="270" y="84" font-size="13" font-weight="700" fill="#222222">One match: what follows a hit</text>
+<path d="M270 300 H500" stroke="#444444" stroke-width="1.2"/>
+<text x="270" y="318" font-size="10" fill="#5c5c5c">0 s</text>
+<text x="500" y="318" font-size="10" fill="#5c5c5c" text-anchor="end">150 s</text>
+<!-- speed trace with a sudden stop -->
+<path d="M270 200 C300 160 320 160 340 196 S380 150 395 150 L398 236 C410 220 430 170 460 170 S490 200 500 196" stroke="#1f5fa8" stroke-width="2" fill="none"/>
+<text x="274" y="146" font-size="11" fill="#1f5fa8">robot speed</text>
+<path d="M398 110 V300" stroke="#b3261e" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="392" y="108" font-size="11" font-weight="700" fill="#b3261e" text-anchor="end">hit, 34 s</text>
+<!-- events after the hit -->
+<rect x="404" y="252" width="10" height="10" fill="#b3261e"/>
+<text x="420" y="261" font-size="11" fill="#222222">BR drive off the CAN bus</text>
+<rect x="404" y="270" width="10" height="10" fill="#d97706"/>
+<text x="420" y="279" font-size="11" fill="#222222">BR drive rebooted</text>
+<text x="270" y="346" font-size="12" font-weight="700" fill="#b3261e">A plug or lead with no strain relief</text>
+<text x="270" y="362" font-size="11" fill="#5c5c5c">The same mark in several logs is a pattern, not luck.</text>
+</svg>

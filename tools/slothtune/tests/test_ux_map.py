@@ -78,9 +78,9 @@ class TheBarNeverMoves(unittest.TestCase):
         nav = stages.nav_html()
         self.assertEqual(nav.count('data-tab="guide"'), 1)
         self.assertLess(nav.index('class="guide-b"'), nav.index('class="stage"'))
-        # Decision 206: a stage the Guide walks lists it as "Steps", opening the Guide on that stage.
+        # Decision 206: a stage the Guide walks lists it as "Guide steps" (282), opening the Guide on that stage.
         for k in ("bringup", "tuning", "testing"):
-            self.assertIn(("Steps", next(go for _, go, _ in stages.TOOLS[k] if "guide" in go), "stage.steps"), stages.bar_tools(k))
+            self.assertIn(("Guide steps", next(go for _, go, _ in stages.TOOLS[k] if "guide" in go), "stage.steps"), stages.bar_tools(k))
         self.assertEqual(nav.count("&quot;guide&quot;"), 3, "one Steps tool for each stage the Guide walks")
         self.assertNotIn(">Guide</button></span>", nav)
         # The order between tools still runs through it.

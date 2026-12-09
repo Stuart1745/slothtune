@@ -111,7 +111,11 @@ const CameraUI = (() => {
             <button class="btn primary" id="cg-go" data-tip="cam.go" disabled>Start</button></div>`);
       } else if (phase === "poses") {
         const [area, dist, tilt] = POSES[i % POSES.length];
-        shell(`<p class="cg-count">Pose ${i + 1} of ${POSES.length} · <b>${count}</b> snapshot${count === 1 ? "" : "s"} (${need} needed, ${Math.max(20, need)} better)</p>
+        // PhotonVision 2027's own page asks for far more (100); this tool's guided poses cover the
+        // picture with fewer, so it says both (decision 286).
+        const pvSays = info && info.api >= 2027 && info.pv_page_snapshots
+          ? ` <span class="muted" data-tip="cam.pv-count">PhotonVision's own page asks for ${info.pv_page_snapshots}.</span>` : "";
+        shell(`<p class="cg-count">Pose ${i + 1} of ${POSES.length} · <b>${count}</b> snapshot${count === 1 ? "" : "s"} (${need} needed, ${Math.max(20, need)} better)${pvSays}</p>
           ${grid(area)}
           <p class="cg-big">The <b>${AREA[area]}</b> of the picture, ${DIST[dist]}, <b>${tilt}</b>.</p>
           <p class="cg-big cg-now" id="cg-now">${esc(note)}</p>

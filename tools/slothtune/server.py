@@ -1434,6 +1434,39 @@ def api_logs(query=None):
     return {"ok": True, "folder": folder, "files": files[:200]}
 
 
+def api_buildquality(query=None):
+    """Decision 284: what the robot's records say about how it's built. The saved runs (backlash
+    growing) and every battery measurement always; the newest match logs in ``folder`` too, when
+    given (``newest`` of them, 10 by default)."""
+    from . import buildquality as BQ
+
+    robot = S.project.name if S.project else None
+    wmap = S.wiring_map() or {}
+    folder = os.path.expanduser((query or {}).get("folder") or "")
+    reads, bad = [], []
+    if folder:
+        if not os.path.isdir(folder):
+            return {"ok": False, "error": "Not a folder: " + folder}
+        reads, bad = BQ.read_folder(folder, int((query or {}).get("newest") or 10), wmap.get("pdhPorts") or {})
+
+    def steer(doc):
+        ch, out = doc.get("channels") or {}, {}
+        for i, name in enumerate((doc.get("robot") or {}).get("modules") or []):
+            sp, ab, mo = ch.get(f"m{i}.sp"), ch.get(f"m{i}.steer"), ch.get(f"m{i}.motor")
+            if sp and ab and mo and ch.get("t"):
+                out[name] = advisor.steer_backlash(ch["t"], sp, ab, mo)
+        return out
+
+    def drive(doc):
+        return {n: m.get("wheel_deg") for n, m in (advisor.drive_backlash_report(doc).get("modules") or {}).items()}
+
+    rows = [r for r in runs.list_runs(400) if robot is None or r.get("robot") == robot]
+    backlash = BQ.judge_backlash(rows, runs.load, steer, drive, BQ.system_backlash)
+    rep = BQ.report(reads, _battery_entries(), backlash, wmap)
+    rep.update(folder=folder, unreadable=bad, robot=robot)
+    return rep
+
+
 def api_logsummary(query=None):
     path = (query or {}).get("file") or ""
     rep = logsummary.summarize(_log_series(path), S.wiring_map())
@@ -2185,7 +2218,7 @@ def _camera_info(p):
 
     # "api": which calibration calls its PhotonVision takes (2026, or 2027's: photon.api).
     out = {"ok": True, "host": p.host, "port": p.port, **p.hardware(), "api": p.api(), "cameras": [],
-           "min_snapshots": photon.MIN_SNAPSHOTS}
+           "min_snapshots": photon.MIN_SNAPSHOTS, "pv_page_snapshots": photon.PV_PAGE_SNAPSHOTS}
     for c in p.cameras:
         cur = c.get("currentPipelineSettings") or {}
         out["cameras"].append({
@@ -2829,7 +2862,7 @@ GET = {"/api/projects": api_projects, "/api/day": api_day, "/api/lint": api_lint
        "/api/progress": api_progress_get, "/api/wiring": api_wiring, "/api/logs": api_logs,
        "/api/robotlog": api_robotlog, "/api/watch": api_watch, "/api/systems": api_systems,
        "/api/designs": api_designs,
-       "/api/logsummary": api_logsummary, "/api/wiring/pdhfind": api_wiring_pdhfind,
+       "/api/logsummary": api_logsummary, "/api/buildquality": api_buildquality, "/api/wiring/pdhfind": api_wiring_pdhfind,
        "/api/wiring/wiggle": api_wiring_wiggle, "/api/geometry/spin": api_geometry_spin,
        "/api/survey/state": api_survey_state, "/api/ppcheck": api_ppcheck,
        "/api/motors/inventory": api_motor_inventory, "/api/battery": api_battery,

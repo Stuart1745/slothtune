@@ -212,6 +212,7 @@ const Trouble = (() => {
     robot: ["The robot, live", "M1 8h3l2-5 3 10 2-5h4", "Its own checks and what it reports, while connected."],
     network: ["The network check", CAT_ICON.network, "The radio, the robot and this laptop: addresses and links."],
     log: ["A match log", "M3.5 1.5h9v13h-9zM6 5h4.5M6 7.5h4.5M6 10h3", "The robot's live checks played back after a match."],
+    runs: ["Saved test runs", "M2.5 3h11v2.5h-11zM2.5 7h11v2.5h-11zM2.5 11h11v2.5h-11z", "The tests saved on this laptop, session after session: the steering's and the gearboxes' slack, each battery's sag."],
   };
   const srcChip = k => `<span class="ts-src">${iconOf(SRC[k][1])}${esc(SRC[k][0])}</span>`;
   function flowHtml() {
@@ -244,7 +245,8 @@ const Trouble = (() => {
         <p class="ts-group-d">${esc(b.looks_like)}</p>
         <ul class="ts-group-list">${b.symptoms.map(id => `<li><button class="ts-sym" data-open="${esc(id)}" data-tip="trouble.sym.${esc(id)}" data-quiet>${esc(title(id))}</button></li>`).join("")}</ul>
       </section>`).join("")}</div>
-      <p class="small ts-board-foot">None of these? <button class="linkbtn" data-home="all" data-tip="trouble.all">See all ${symptoms.length} problems, grouped</button></p>
+      <p class="small ts-board-foot">None of these? <button class="linkbtn" data-home="all" data-tip="trouble.all">See all ${symptoms.length} problems, grouped</button>.
+        Things keep coming loose? <button class="linkbtn" data-home="quality" data-tip="trouble.quality">Check the build quality</button>.</p>
     </section>`;
   }
   // Ask for help: Chief Delphi's search with the words a student types (or the problem's title), and
@@ -281,6 +283,68 @@ const Trouble = (() => {
     });
   }
 
+  // Build quality (decision 284, Stuart 12-08: help students find the quality problems already showing
+  // in the robot). The server reads the saved runs (backlash growing, every battery) and, with a folder,
+  // the newest match logs; each finding says what was seen, what it usually means, what to check, and
+  // where it came from. What the records can't see is listed too.
+  let bq = null, bqBusy = false;
+  const BQ_FROM = { feed: "log", flicker: "log", drops: "log", resets: "log", can_motion: "log", drag: "log",
+    hot: "log", main_path: "runs", backlash_steer: "runs", backlash_drive: "runs", backlash_mech: "runs" };
+  const bqFolder = () => { try { return localStorage.getItem("slothtune.logfolder") || ""; } catch (e) { return ""; } };
+  async function loadBq() {
+    const f = ($("#bq-folder", root) || {}).value ?? bqFolder();
+    try { localStorage.setItem("slothtune.logfolder", f); } catch (e) { /* storage blocked */ }
+    bqBusy = true;
+    if (homeView === "quality" && !current) paintList();
+    const r = await App.api("/api/buildquality" + (f ? "?folder=" + encodeURIComponent(f) : ""));
+    bq = r; bqBusy = false;
+    if (homeView === "quality" && !current) paintList();
+  }
+  function bqFindingHtml(f) {
+    const title = id => (symptoms.find(x => x.id === id) || {}).title || id;
+    const probs = (f.problems || []).map(id => `<button class="linkbtn" data-open="${esc(id)}" data-tip="trouble.sym.${esc(id)}" data-quiet>${esc(title(id))}</button>`).join(" · ");
+    return `<article class="bq-f ${f.level === "bad" ? "bad" : "warn"}">
+      <h4><span class="bq-lvl" aria-label="${f.level === "bad" ? "Fix this" : "Look at this"}">${f.level === "bad" ? "✕" : "!"}</span>${esc(f.title)}
+        ${f.where ? `<span class="chip">${esc(f.where)}</span>` : ""}</h4>
+      <p><b>Seen:</b> ${esc(f.seen)} <span class="ts-from-inline" data-tip="trouble.src" data-quiet>${srcChip(BQ_FROM[f.id] || "log")}</span></p>
+      <p><b>Usually:</b> ${esc(f.cause)}</p>
+      <p><b>Check:</b> ${esc(f.check)}</p>
+      <div class="bq-links">${typeof Learn !== "undefined" && Learn.chips ? Learn.chips(f.learn || []) : ""}${probs ? `<span class="small muted">Problems:</span> ${probs}` : ""}</div>
+    </article>`;
+  }
+  function bqBacklashHtml(b, units) {
+    const day = d => `${d.slice(4, 6)}/${d.slice(6, 8)}`;
+    const rows = [["steer", "Steering", "°"], ["drive", "Drive gearbox", "°"], ["mech", "Mechanisms", null]]
+      .flatMap(([k, label, u]) => Object.entries((b || {})[k] || {}).map(([part, ses]) =>
+        `<tr><th scope="row">${esc(part)} <span class="small muted">${label}</span></th>
+          <td>${ses.map(([d, v]) => `<span class="bq-ses"><span class="small muted">${day(d)}</span> ${v.toFixed(2)}${esc(u ?? " " + ((units || {})[part] || ""))}</span>`).join(" → ")}</td></tr>`));
+    return rows.length ? `<table class="t bq-bl"><tbody>${rows.join("")}</tbody></table>`
+      : `<p class="small muted">No backlash measured yet: Tune drive train's steering test measures the steering's every run; the floor test, each drive gearbox.</p>`;
+  }
+  function bqHtml() {
+    const head = `<div class="panel bq-head"><div class="row spread">
+        <p class="small">Loose crimps, plugs with no strain relief, CAN wires that rub, bolts backing out: each leaves marks in what the robot records before it fails. This reads them.</p>
+        <div class="row"><label class="row small" data-tip="trouble.bq-folder">Match logs from <input id="bq-folder" value="${esc(bqFolder())}" placeholder="USB stick or AdvantageScope downloads"></label>
+          <button class="btn primary" id="bq-run" data-tip="trouble.bq-run"${bqBusy ? " disabled" : ""}>${bqBusy ? "Reading…" : bq ? "Check again" : "Check the build"}</button></div></div></div>`;
+    if (bqBusy && !bq) return head + `<div class="panel"><p class="hint" role="status">Reading the saved runs and the newest logs: a few seconds a log.</p></div>`;
+    if (!bq) return head;
+    if (!bq.ok) return head + `<div class="panel"><div class="callout warn">${esc(bq.error || "Couldn't read them.")}</div></div>`;
+    const F = bq.findings || [], rd = bq.read || {};
+    const list = F.length ? F.map(bqFindingHtml).join("")
+      : `<div class="callout ok">Nothing found in what was read. That's good news, not proof: see what it can't see.</div>`;
+    return head + `<div class="bq-body">
+      <section class="bq-list" aria-label="What it found">${bq.unreadable && bq.unreadable.length ? `<p class="small muted">Couldn't read: ${esc(bq.unreadable.join("; "))}</p>` : ""}${list}</section>
+      <aside class="bq-side" aria-label="What it read">
+        <section class="ts-lane-box"><h3 data-tip="trouble.bq-read">What it read</h3>
+          <ul class="small bq-read">
+            <li>${srcChip("log")} ${rd.logs ? `${rd.logs} match log${rd.logs === 1 ? "" : "s"}, ${rd.hits} hit${rd.hits === 1 ? "" : "s"} found` : "No match logs: add a folder above."}${rd.simulated_skipped ? ` (${rd.simulated_skipped} from the simulator skipped)` : ""}</li>
+            <li>${srcChip("runs")} Steering slack: ${rd.steer_sessions || 0} session${rd.steer_sessions === 1 ? "" : "s"}; drive: ${rd.drive_sessions || 0}${(rd.mechanisms || []).length ? `; mechanisms: ${esc(rd.mechanisms.join(", "))}` : ""}</li></ul></section>
+        <section class="ts-lane-box"><h3 data-tip="trouble.bq-backlash"><span class="term" tabindex="0" data-learn="backlash">Backlash</span>, each session</h3>${bqBacklashHtml(bq.backlash, bq.units)}</section>
+        <section class="ts-lane-box"><h3 data-tip="trouble.bq-cant">What it can't see</h3>
+          <ul class="small bq-cant">${(bq.cant_see || []).map(s => `<li>${esc(s)}</li>`).join("")}</ul></section>
+      </aside></div>`;
+  }
+
   function entryHtml() {
     if (!entry.length) return "";
     if (!causeStates && !causeLoading) loadCauses();
@@ -292,7 +356,7 @@ const Trouble = (() => {
   // beside the grouped list was two ways in to the same problems. The switch carries the messages'
   // count, red while an error keeps happening.
   let homeView = "symptoms";
-  const LIST_VIEWS = ["symptoms", "all"];
+  const LIST_VIEWS = ["symptoms", "all", "quality"];
   // On a laptop screen the problem views fit the work area, scrolling inside themselves (style.css
   // .ts-home), never the page.
   function paintList() {
@@ -300,19 +364,21 @@ const Trouble = (() => {
     root.innerHTML = `<div class="stack${LIST_VIEWS.includes(homeView) ? " ts-home" : ""}">
       <div class="panel ts-watch" id="ts-watch">${watchHtml(lastWatch)}</div>
       <div class="panel"><div class="row spread">
-          <h2 data-tip="trouble.list">${{ symptoms: "Troubleshoot: start from what you see", all: "Every problem, grouped", msgs: "What the robot keeps reporting", lights: "What does its status light mean?" }[homeView]}</h2>
+          <h2 data-tip="trouble.list">${{ symptoms: "Troubleshoot: start from what you see", all: "Every problem, grouped", msgs: "What the robot keeps reporting", lights: "What does its status light mean?", quality: "Build quality: what the robot's records show" }[homeView]}</h2>
           <div class="row"><button class="btn" id="tr-net" data-tip="net.check">Check the networks</button>
           <div class="seg" role="group" aria-label="Show">
             <button ${on("symptoms")} data-tip="trouble.list">Start here</button>
             <button ${on("all")} data-tip="trouble.all">All problems</button>
             <button ${on("msgs")} data-tip="trouble.msgs">Robot messages <span id="tr-msgs-count" class="chip"></span></button>
-            <button ${on("lights")} data-tip="trouble.lights">Status lights</button></div></div></div>
+            <button ${on("lights")} data-tip="trouble.lights">Status lights</button>
+            <button ${on("quality")} data-tip="trouble.quality">Build quality</button></div></div></div>
         ${homeView === "all" ? `<p class="hint wide">Pick the closest. Then answer one yes/no question at a time: <b>yes means that part is fine</b>, and the first <b>no</b> is usually the cause. The questions go cheapest and most likely first; nothing needs the robot moving until the motionless checks pass.</p>`
           : homeView === "lights" ? `<p class="hint wide">Pick the device, then find its light's color and pattern. Each row says what it means and what to do; with the robot connected, the rows it should be showing now are marked.</p>`
           : homeView === "msgs" ? `<div class="row spread"><p class="small muted" id="tr-msgs-src"></p>
               <button class="btn small" id="tr-msgs-clear" data-tip="trouble.msgs-clear" data-quiet>Clear the counts</button></div>` : ""}</div>
       ${homeView === "symptoms" ? `<div class="ts-home-body">${entryHtml() || symptomsHtml()}</div>`
         : homeView === "all" ? `<div class="ts-home-body">${symptomsHtml()}</div>`
+        : homeView === "quality" ? `<div class="ts-home-body bq">${bqHtml()}</div>`
         : homeView === "lights" ? lightsHtml()
         : `<div class="panel tr-msgs"><div id="tr-msgs-list" class="tr-msgs-list"></div></div>`}</div>`;
     $$(".symptom, [data-open]", root).forEach(b => b.onclick = () => open(b.dataset.id || b.dataset.open));
@@ -325,10 +391,15 @@ const Trouble = (() => {
     if (fromLog) fromLog.onclick = pickLog;
     const again = $("#tr-lint-again", root);
     if (again) again.onclick = () => { causeStates = null; paintList(); };
+    const bqRun = $("#bq-run", root);
+    if (bqRun) bqRun.onclick = loadBq;
+    const bqF = $("#bq-folder", root);
+    if (bqF) bqF.onkeydown = ev => { if (ev.key === "Enter") { ev.preventDefault(); loadBq(); } };
     $$("[data-home]", root).forEach(b => b.onclick = () => {
       homeView = b.dataset.home; lightsFrom = null; lightsReturn = null;
       if (homeView === "symptoms") causeStates = null;   // the files, or the robot, may have changed
       paintList();
+      if (homeView === "quality" && !bq && !bqBusy) loadBq();   // the saved runs alone take a moment
     });
     $$("[data-light-dev]", root).forEach(b => b.onclick = () => { lightsDevice = b.dataset.lightDev; paintList(); });
     $$("[data-light-go]", root).forEach(b => b.onclick = () => Blinks.go(JSON.parse(b.dataset.lightGo)));

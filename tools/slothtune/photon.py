@@ -51,6 +51,8 @@ M_PER_IN = 0.0254
 # How many snapshots the tool asks for before solving when the camera doesn't say (PhotonVision 2027
 # no longer does; 2026 says 12). Its own page asks for 100, or 10 with its "bypass" switch on.
 MIN_SNAPSHOTS = 12
+# What PhotonVision 2027's own calibration page asks for, shown beside ours (Stuart 12-08, 286).
+PV_PAGE_SNAPSHOTS = 100
 # PhotonVision 2027 calibrates only resolutions of at least this many pixels (its page: 640 x 480).
 MIN_CAL_PIXELS = 640 * 480
 # The 2027 tags that still have the 2026 calibration calls: everything after them has the new ones.

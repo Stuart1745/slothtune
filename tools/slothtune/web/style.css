@@ -315,11 +315,11 @@ table.t.fit-w { width: auto; }
    as flat tabs, so they read as that stage's parts and not as more stages. Stuart 12-08: "I dont know
    that the other buttons ... are sub catagories of that tab". The tray's name is the group's
    aria-label too, so a screen reader hears it. */
-.tabs .stage-tools.open { margin-left: 6px; padding: 2px 3px 2px 10px; gap: 2px; border: 1px solid var(--rule);
+.tabs .stage-tools.open { margin-left: 4px; padding: 2px 2px 2px 8px; gap: 0; border: 1px solid var(--rule);
   border-radius: 12px; background: var(--bg); }
 .tabs .stage-tools.open::before { content: attr(data-short) ":"; margin-right: 4px; font-size: 13px; font-weight: 700;
   color: var(--muted); white-space: nowrap; }
-.tabs .stage-tools button { height: 26px; margin-left: 0; padding: 0 10px; border: 1px solid transparent; border-radius: 9px; background: none; }
+.tabs .stage-tools button { height: 26px; margin-left: 0; padding: 0 8px; border: 1px solid transparent; border-radius: 9px; background: none; }
 .tabs .stage-tools button:hover { background: var(--seg-hover); }
 /* Decision 160: one signal for "you are here", not three (a gray fill, a blue rail under the stage and
    a blue number disc). The screen showing wears the location style (--here-bg and a 2 px accent ring);
@@ -2105,3 +2105,30 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
   .ts-flow-step + .ts-flow-step::before { display: none; }
   .ts-entry-main { grid-template-columns: 1fr; }
 }
+
+/* Build quality (decision 284): what it found on the left, what it read beside it; each scrolls in
+   itself on a laptop screen. A finding's level is its tint and its mark, not a bar down one side. */
+.ts-home-body.bq { grid-template-rows: auto minmax(0, 1fr); }
+.bq-head { padding-top: 10px; padding-bottom: 10px; }
+.bq-head p { margin: 0; max-width: 70ch; }
+.bq-head input { width: 280px; }
+.bq-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 14px; min-height: 0; }
+.bq-list, .bq-side { display: grid; gap: 10px; align-content: start; min-height: 0; overflow-y: auto; padding-right: 4px; }
+.bq-f { display: grid; gap: 4px; padding: 10px 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); }
+.bq-f.bad { background: color-mix(in srgb, var(--bad-bg) 55%, var(--panel)); border-color: color-mix(in srgb, var(--bad) 35%, var(--rule)); }
+.bq-f.warn { background: color-mix(in srgb, var(--warn-bg) 55%, var(--panel)); border-color: color-mix(in srgb, var(--warn) 35%, var(--rule)); }
+.bq-f h4 { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0; font-size: 15px; }
+.bq-f p { margin: 0; max-width: 100ch; line-height: 1.4; }
+.bq-lvl { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; flex: none;
+  font-size: 13px; font-weight: 800; color: var(--on-state); }
+.bq-f.bad .bq-lvl { background: var(--bad); }
+.bq-f.warn .bq-lvl { background: var(--warn); }
+.ts-from-inline { white-space: nowrap; margin-left: 6px; color: var(--muted); }
+.bq-links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 2px; }
+.bq-read, .bq-cant { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.bq-read { list-style: none; padding-left: 0; }
+.bq-read li { max-width: none; }
+.bq-bl th { text-align: left; font-weight: 600; white-space: nowrap; vertical-align: top; }
+.bq-bl td { font-variant-numeric: tabular-nums; }
+.bq-ses { white-space: nowrap; }
+@media (max-width: 1100px) { .bq-body { grid-template-columns: 1fr; } }
