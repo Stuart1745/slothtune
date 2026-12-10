@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 320" width="520" height="320" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="kalman_smoother-title kalman_smoother-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="kalman_smoother-title">Cleaning logs after the match</title>
+<desc id="kalman_smoother-desc">Noisy readings from a match log are dots. The filter's line is drawn left to right, jittery and a little behind. Then a backward sweep runs right to left, leaving a smooth line that follows the truth more closely, because it can use the readings that came later.</desc>
+<style>
+.ksm-fade{animation:ksm-fade 9s linear infinite}
+@keyframes ksm-fade{0%,95%{opacity:1}99%,100%{opacity:0}}
+.ksm1{stroke-dasharray:663 663;animation:ksm1 9s linear infinite}
+@keyframes ksm1{0%,3%{stroke-dashoffset:663}40%,100%{stroke-dashoffset:0}}
+.ksm2{stroke-dasharray:538 538;animation:ksm2 9s linear infinite}
+@keyframes ksm2{0%,48%{stroke-dashoffset:538}86%,100%{stroke-dashoffset:0}}
+.ksm3{transform-box:view-box;transform-origin:0 0;animation:ksm3 9s linear infinite}
+@keyframes ksm3{0%{transform:translate(440px,0px)}48%{transform:translate(440px,0px)}86%{transform:translate(0px,0px)}100%{transform:translate(0px,0px)}}
+.ksm4{animation:ksm4 9s linear infinite}
+@keyframes ksm4{0%,47%{opacity:0}48.5%,86%{opacity:1}87.5%,100%{opacity:0}}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="28" font-size="16" font-weight="700" fill="#222222">Cleaning logs after the match</text>
+<text x="16" y="47" font-size="12" fill="#5c5c5c">The filter runs forward through the log; the smoother sweeps back and smooths it.</text>
+<line x1="50.0" y1="270.0" x2="490.0" y2="270.0" stroke="#444444" stroke-width="1.4"/>
+<text x="490.0" y="286.0" font-size="12" fill="#5c5c5c" text-anchor="end">time in the log</text>
+<circle cx="50.0" cy="193.7" r="2.8" fill="#b0b8c0"/>
+<circle cx="55.6" cy="163.9" r="2.8" fill="#b0b8c0"/>
+<circle cx="61.1" cy="149.1" r="2.8" fill="#b0b8c0"/>
+<circle cx="66.7" cy="167.0" r="2.8" fill="#b0b8c0"/>
+<circle cx="72.3" cy="174.3" r="2.8" fill="#b0b8c0"/>
+<circle cx="77.8" cy="150.0" r="2.8" fill="#b0b8c0"/>
+<circle cx="83.4" cy="136.9" r="2.8" fill="#b0b8c0"/>
+<circle cx="89.0" cy="122.9" r="2.8" fill="#b0b8c0"/>
+<circle cx="94.6" cy="154.0" r="2.8" fill="#b0b8c0"/>
+<circle cx="100.1" cy="151.1" r="2.8" fill="#b0b8c0"/>
+<circle cx="105.7" cy="116.8" r="2.8" fill="#b0b8c0"/>
+<circle cx="111.3" cy="117.0" r="2.8" fill="#b0b8c0"/>
+<circle cx="116.8" cy="97.8" r="2.8" fill="#b0b8c0"/>
+<circle cx="122.4" cy="103.6" r="2.8" fill="#b0b8c0"/>
+<circle cx="128.0" cy="117.9" r="2.8" fill="#b0b8c0"/>
+<circle cx="133.5" cy="118.7" r="2.8" fill="#b0b8c0"/>
+<circle cx="139.1" cy="73.8" r="2.8" fill="#b0b8c0"/>
+<circle cx="144.7" cy="116.6" r="2.8" fill="#b0b8c0"/>
+<circle cx="150.3" cy="123.7" r="2.8" fill="#b0b8c0"/>
+<circle cx="155.8" cy="129.0" r="2.8" fill="#b0b8c0"/>
+<circle cx="161.4" cy="110.5" r="2.8" fill="#b0b8c0"/>
+<circle cx="167.0" cy="110.6" r="2.8" fill="#b0b8c0"/>
+<circle cx="172.5" cy="119.3" r="2.8" fill="#b0b8c0"/>
+<circle cx="178.1" cy="116.6" r="2.8" fill="#b0b8c0"/>
+<circle cx="183.7" cy="113.6" r="2.8" fill="#b0b8c0"/>
+<circle cx="189.2" cy="109.6" r="2.8" fill="#b0b8c0"/>
+<circle cx="194.8" cy="106.3" r="2.8" fill="#b0b8c0"/>
+<circle cx="200.4" cy="123.0" r="2.8" fill="#b0b8c0"/>
+<circle cx="205.9" cy="157.1" r="2.8" fill="#b0b8c0"/>
+<circle cx="211.5" cy="122.8" r="2.8" fill="#b0b8c0"/>
+<circle cx="217.1" cy="159.3" r="2.8" fill="#b0b8c0"/>
+<circle cx="222.7" cy="144.4" r="2.8" fill="#b0b8c0"/>
+<circle cx="228.2" cy="168.8" r="2.8" fill="#b0b8c0"/>
+<circle cx="233.8" cy="150.9" r="2.8" fill="#b0b8c0"/>
+<circle cx="239.4" cy="167.6" r="2.8" fill="#b0b8c0"/>
+<circle cx="244.9" cy="157.3" r="2.8" fill="#b0b8c0"/>
+<circle cx="250.5" cy="115.0" r="2.8" fill="#b0b8c0"/>
+<circle cx="256.1" cy="171.2" r="2.8" fill="#b0b8c0"/>
+<circle cx="261.6" cy="162.4" r="2.8" fill="#b0b8c0"/>
+<circle cx="267.2" cy="200.4" r="2.8" fill="#b0b8c0"/>
+<circle cx="272.8" cy="189.3" r="2.8" fill="#b0b8c0"/>
+<circle cx="278.4" cy="179.4" r="2.8" fill="#b0b8c0"/>
+<circle cx="283.9" cy="195.3" r="2.8" fill="#b0b8c0"/>
+<circle cx="289.5" cy="192.5" r="2.8" fill="#b0b8c0"/>
+<circle cx="295.1" cy="200.5" r="2.8" fill="#b0b8c0"/>
+<circle cx="300.6" cy="221.2" r="2.8" fill="#b0b8c0"/>
+<circle cx="306.2" cy="200.6" r="2.8" fill="#b0b8c0"/>
+<circle cx="311.8" cy="224.7" r="2.8" fill="#b0b8c0"/>
+<circle cx="317.3" cy="186.4" r="2.8" fill="#b0b8c0"/>
+<circle cx="322.9" cy="225.1" r="2.8" fill="#b0b8c0"/>
+<circle cx="328.5" cy="208.8" r="2.8" fill="#b0b8c0"/>
+<circle cx="334.1" cy="220.9" r="2.8" fill="#b0b8c0"/>
+<circle cx="339.6" cy="207.4" r="2.8" fill="#b0b8c0"/>
+<circle cx="345.2" cy="231.9" r="2.8" fill="#b0b8c0"/>
+<circle cx="350.8" cy="207.7" r="2.8" fill="#b0b8c0"/>
+<circle cx="356.3" cy="224.7" r="2.8" fill="#b0b8c0"/>
+<circle cx="361.9" cy="202.8" r="2.8" fill="#b0b8c0"/>
+<circle cx="367.5" cy="211.5" r="2.8" fill="#b0b8c0"/>
+<circle cx="373.0" cy="217.4" r="2.8" fill="#b0b8c0"/>
+<circle cx="378.6" cy="229.5" r="2.8" fill="#b0b8c0"/>
+<circle cx="384.2" cy="203.5" r="2.8" fill="#b0b8c0"/>
+<circle cx="389.7" cy="205.4" r="2.8" fill="#b0b8c0"/>
+<circle cx="395.3" cy="184.3" r="2.8" fill="#b0b8c0"/>
+<circle cx="400.9" cy="211.7" r="2.8" fill="#b0b8c0"/>
+<circle cx="406.5" cy="193.6" r="2.8" fill="#b0b8c0"/>
+<circle cx="412.0" cy="190.3" r="2.8" fill="#b0b8c0"/>
+<circle cx="417.6" cy="189.3" r="2.8" fill="#b0b8c0"/>
+<circle cx="423.2" cy="185.8" r="2.8" fill="#b0b8c0"/>
+<circle cx="428.7" cy="181.4" r="2.8" fill="#b0b8c0"/>
+<circle cx="434.3" cy="188.3" r="2.8" fill="#b0b8c0"/>
+<circle cx="439.9" cy="189.5" r="2.8" fill="#b0b8c0"/>
+<circle cx="445.4" cy="174.8" r="2.8" fill="#b0b8c0"/>
+<circle cx="451.0" cy="154.4" r="2.8" fill="#b0b8c0"/>
+<circle cx="456.6" cy="135.0" r="2.8" fill="#b0b8c0"/>
+<circle cx="462.2" cy="137.8" r="2.8" fill="#b0b8c0"/>
+<circle cx="467.7" cy="131.3" r="2.8" fill="#b0b8c0"/>
+<circle cx="473.3" cy="130.4" r="2.8" fill="#b0b8c0"/>
+<circle cx="478.9" cy="126.5" r="2.8" fill="#b0b8c0"/>
+<circle cx="484.4" cy="129.4" r="2.8" fill="#b0b8c0"/>
+<circle cx="490.0" cy="115.7" r="2.8" fill="#b0b8c0"/>
+<g class="ksm-fade">
+<path d="M50.0 193.7L55.6 173.1L61.1 153.9L66.7 155.4L72.3 160.7L77.8 153.0L83.4 142.9L89.0 131.1L94.6 134.6L100.1 136.8L105.7 127.4L111.3 120.5L116.8 109.6L122.4 103.3L128.0 103.5L133.5 104.7L139.1 92.3L144.7 96.1L150.3 102.1L155.8 109.2L161.4 109.4L167.0 109.6L172.5 112.6L178.1 114.2L183.7 114.4L189.2 113.3L194.8 111.3L200.4 114.9L205.9 128.4L211.5 128.7L217.1 139.9L222.7 144.2L228.2 154.7L233.8 157.2L239.4 163.7L244.9 165.2L250.5 152.6L256.1 159.3L261.6 161.8L267.2 175.5L272.8 182.8L278.4 185.2L283.9 191.4L289.5 195.1L295.1 199.9L300.6 209.8L306.2 210.8L311.8 218.4L317.3 212.0L322.9 218.3L328.5 217.9L334.1 220.8L339.6 218.7L345.2 224.2L350.8 220.8L356.3 223.1L361.9 217.9L367.5 216.2L373.0 216.5L378.6 220.6L384.2 215.9L389.7 212.4L395.3 203.1L400.9 204.1L406.5 199.6L412.0 195.1L417.6 191.5L423.2 187.7L428.7 183.7L434.3 182.9L439.9 183.1L445.4 179.0L451.0 169.5L456.6 156.1L462.2 146.5L467.7 137.4L473.3 130.4L478.9 124.5L484.4 121.4L490.0 115.5" fill="none" stroke="#c2410c" stroke-width="2.2" class="ksm1" stroke-linejoin="round"/>
+<path d="M490.0 115.5L484.4 121.5L478.9 127.5L473.3 133.6L467.7 139.7L462.2 146.0L456.6 152.3L451.0 158.6L445.4 164.7L439.9 170.6L434.3 176.0L428.7 181.1L423.2 185.7L417.6 189.9L412.0 193.8L406.5 197.4L400.9 200.7L395.3 203.7L389.7 206.5L384.2 209.0L378.6 211.2L373.0 213.0L367.5 214.4L361.9 215.5L356.3 216.3L350.8 216.7L345.2 216.7L339.6 216.3L334.1 215.6L328.5 214.4L322.9 212.9L317.3 211.1L311.8 208.8L306.2 206.2L300.6 203.2L295.1 199.7L289.5 195.9L283.9 191.8L278.4 187.5L272.8 182.9L267.2 178.3L261.6 173.5L256.1 168.9L250.5 164.4L244.9 160.2L239.4 156.2L233.8 152.3L228.2 148.4L222.7 144.5L217.1 140.4L211.5 136.4L205.9 132.4L200.4 128.5L194.8 124.8L189.2 121.6L183.7 118.8L178.1 116.4L172.5 114.5L167.0 112.9L161.4 111.6L155.8 110.7L150.3 110.1L144.7 109.8L139.1 110.1L133.5 110.9L128.0 112.4L122.4 114.5L116.8 117.3L111.3 120.8L105.7 124.8L100.1 129.3L94.6 134.1L89.0 139.2L83.4 144.6L77.8 150.2L72.3 156.0L66.7 161.8L61.1 167.9L55.6 174.0L50.0 180.3" fill="none" stroke="#446ce3" stroke-width="3" class="ksm2" stroke-linejoin="round"/>
+<g class="ksm4"><g class="ksm3"><line x1="50" y1="66" x2="50" y2="270" stroke="#446ce3" stroke-width="1.5" stroke-dasharray="4 3"/><path d="M48 76l-8 -6v12Z" fill="#446ce3"/></g></g>
+</g>
+<line x1="50.0" y1="294.0" x2="72.0" y2="294.0" stroke="#b0b8c0" stroke-width="2.5"/>
+<text x="78.0" y="298.0" font-size="12" fill="#222222">readings</text>
+<line x1="140.8" y1="294.0" x2="162.8" y2="294.0" stroke="#c2410c" stroke-width="2.5"/>
+<text x="168.8" y="298.0" font-size="12" fill="#222222">filter (live)</text>
+<line x1="264.6" y1="294.0" x2="286.6" y2="294.0" stroke="#446ce3" stroke-width="2.5"/>
+<text x="292.6" y="298.0" font-size="12" fill="#222222">smoother (after)</text>
+</svg>

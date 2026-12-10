@@ -198,13 +198,59 @@ console.log(JSON.stringify(out));
 
     def test_every_trainer_draws_quickly(self):
         self.assertEqual(set(self.r["views"]), {"ki_ff", "delay_gain", "lqr_elevator", "profiles", "zoh_rate",
-                                                "kalman_walls", "odometry_arcs", "response_types"})
+                                                "kalman_walls", "odometry_arcs", "response_types",
+                                                "aliasing", "config_space", "flywheel_mpc", "motor_order"})
         for name, v in self.r["views"].items():
             self.assertGreater(v["svg"], 1000, name)
             self.assertTrue(v["aria"], f"{name}: the plot says what it shows")
             self.assertTrue(v["notice"], name)
             self.assertLessEqual(v["controls"], 8, name)
             self.assertLess(v["ms"], 400, name)   # Node cold; in the page each redraw is well under 30 ms
+
+
+class NewTrainersTest(unittest.TestCase):
+    """aliasing.py, configuration_spaces.py, flywheel_mpc.py and the dc_motor scripts, ported."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.r = run_js("""
+const S = Trainers.sim, out = {};
+out.alias = [S.aliasFreq(40, 50), S.aliasFreq(1.5, 2), S.aliasFreq(40, 1000)];
+const cs = m => S.configSpace({ sa: -57, sh: 6, ga: 57, gh: 6, mode: m });
+out.cs = { straight: cs("straight").crosses, together: cs("together").crosses, one: cs("one").crosses };
+out.mpc = [12, 6].map(v => { const m = S.flywheelMpc({ N: 1, vmax: v });
+  return { peak: m.peakU, diff: m.maxDiffPct, end: m.endMpc / m.target, endl: m.endLqr / m.target }; });
+out.mpc8 = S.flywheelMpc({ N: 8, vmax: 4 }).peakU;
+out.motor = ["NEO V1.1", "NEO Vortex", "NEO 550"].map(pr => {
+  const o = S.motorOrder({ preset: pr, uH: 50, load: 0.5, volts: 12 });
+  return { reach: o.reach, after: o.afterPct, peak: o.peak2, stall: o.iStall }; });
+console.log(JSON.stringify(out));
+""")
+
+    def test_aliasing_folds_to_the_seen_frequency(self):
+        a = self.r["alias"]
+        self.assertAlmostEqual(abs(a[0]), 10.0)    # 40 Hz read at 50 Hz looks like 10 Hz
+        self.assertAlmostEqual(abs(a[1]), 0.5)     # the book's 1.5 Hz at 2 Hz looks like 0.5 Hz
+        self.assertAlmostEqual(abs(a[2]), 40.0)    # read fast enough, it is seen as it is
+
+    def test_config_space_straight_path_is_flagged_and_waypoints_clear(self):
+        self.assertTrue(self.r["cs"]["straight"])
+        self.assertFalse(self.r["cs"]["together"])
+        self.assertFalse(self.r["cs"]["one"])
+
+    def test_mpc_matches_lqr_ff_and_respects_the_volt_limit(self):
+        for m, vmax in zip(self.r["mpc"], (12, 6)):
+            self.assertLessEqual(m["peak"], vmax + 1e-9)
+            self.assertLess(m["diff"], 8.0)              # within 8% of the target at any instant
+            self.assertAlmostEqual(m["end"], 1.0, delta=0.002)
+            self.assertAlmostEqual(m["endl"], 1.0, delta=0.002)
+        self.assertLessEqual(self.r["mpc8"], 4 + 1e-9)
+
+    def test_second_order_current_settles_in_ms_then_matches_first_order(self):
+        for m in self.r["motor"]:
+            self.assertLess(m["reach"], 0.003)           # current builds within a few ms
+            self.assertLess(m["after"], 5.0)             # then within 5% of the first-order model
+            self.assertLessEqual(m["peak"], m["stall"] * 1.001)
 
 
 if __name__ == "__main__":

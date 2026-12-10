@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 300" width="520" height="300" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="design_for_control-title design_for_control-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="design_for_control-title">Build it to be controllable</title>
+<desc id="design_for_control-desc">A seesaw starts tipped toward a box labeled clever code. Three blocks drop onto the other side one at a time: little slack in the gears, motors with spare push, and sensors where they matter. The seesaw tips toward the hardware side.</desc>
+<style>
+.dfc-fade{animation:dfc-fade 9s linear infinite}
+@keyframes dfc-fade{0%,95%{opacity:1}99%,100%{opacity:0}}
+.dfc1{transform-box:view-box;transform-origin:260px 210px;animation:dfc1 9s ease-in-out infinite}
+@keyframes dfc1{0%{transform:rotate(14deg)}14%{transform:rotate(14deg)}22%{transform:rotate(9deg)}42%{transform:rotate(9deg)}50%{transform:rotate(4deg)}66%{transform:rotate(4deg)}74%{transform:rotate(0deg)}100%{transform:rotate(0deg)}}
+.dfc2{animation:dfc2 9s linear infinite}
+@keyframes dfc2{0%,12%{opacity:0}13.5%,100%{opacity:1}}
+.dfc3{transform-box:view-box;transform-origin:0 0;animation:dfc3 9s ease-in infinite}
+@keyframes dfc3{0%{transform:translate(0px,-120px)}12%{transform:translate(0px,-120px)}20%{transform:translate(0px,0px)}100%{transform:translate(0px,0px)}}
+.dfc4{animation:dfc4 9s linear infinite}
+@keyframes dfc4{0%,40%{opacity:0}41.5%,100%{opacity:1}}
+.dfc5{transform-box:view-box;transform-origin:0 0;animation:dfc5 9s ease-in infinite}
+@keyframes dfc5{0%{transform:translate(0px,-120px)}40%{transform:translate(0px,-120px)}48%{transform:translate(0px,0px)}100%{transform:translate(0px,0px)}}
+.dfc6{animation:dfc6 9s linear infinite}
+@keyframes dfc6{0%,64%{opacity:0}65.5%,100%{opacity:1}}
+.dfc7{transform-box:view-box;transform-origin:0 0;animation:dfc7 9s ease-in infinite}
+@keyframes dfc7{0%{transform:translate(0px,-120px)}64%{transform:translate(0px,-120px)}72%{transform:translate(0px,0px)}100%{transform:translate(0px,0px)}}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="28" font-size="16" font-weight="700" fill="#222222">Build it to be controllable</text>
+<text x="16" y="47" font-size="12" fill="#5c5c5c">Good hardware outweighs clever code.</text>
+<path d="M260 210L234 254L286 254Z" fill="#eef2fd" stroke="#444444" stroke-width="1.6"/>
+<line x1="150.0" y1="254.0" x2="370.0" y2="254.0" stroke="#444444" stroke-width="1.6"/>
+<g transform="rotate(-9 260 210)"><g class="dfc1">
+<rect x="50" y="202" width="420" height="12" rx="4" fill="#e5e7eb" stroke="#444444" stroke-width="1.4"/>
+<rect x="380.0" y="160.0" width="84.0" height="42.0" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="1.6"/>
+<text x="422.0" y="177.5" font-size="12" fill="#222222" text-anchor="middle">clever</text>
+<text x="422.0" y="192.5" font-size="12" fill="#222222" text-anchor="middle">code</text>
+<g class="dfc2"><g class="dfc3">
+<rect x="60.0" y="168.0" width="140.0" height="34.0" rx="8" fill="#f0fdf4" stroke="#15803d" stroke-width="1.6"/>
+<text x="130.0" y="189.0" font-size="12" fill="#222222" font-weight="700" text-anchor="middle">little slack</text>
+</g>
+</g>
+<g class="dfc4"><g class="dfc5">
+<rect x="60.0" y="134.0" width="140.0" height="34.0" rx="8" fill="#f0fdf4" stroke="#15803d" stroke-width="1.6"/>
+<text x="130.0" y="155.0" font-size="12" fill="#222222" font-weight="700" text-anchor="middle">spare push</text>
+</g>
+</g>
+<g class="dfc6"><g class="dfc7">
+<rect x="60.0" y="100.0" width="140.0" height="34.0" rx="8" fill="#f0fdf4" stroke="#15803d" stroke-width="1.6"/>
+<text x="130.0" y="121.0" font-size="12" fill="#222222" font-weight="700" text-anchor="middle">good sensors</text>
+</g>
+</g>
+</g></g>
+<text x="16.0" y="272.0" font-size="12" fill="#5c5c5c">A loop on shaky hardware fights the hardware. Prefer a neat mechanical answer,</text>
+<text x="16.0" y="290.0" font-size="12" fill="#5c5c5c">and plan a manual fallback in case a sensor fails.</text>
+</svg>

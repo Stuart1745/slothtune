@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 300" width="520" height="300" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="plant_inversion-title plant_inversion-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="plant_inversion-title">Feedforward from the model</title>
+<desc id="plant_inversion-desc">Three small graphs in a row joined by arrows. The planned speed, a trapezoid, goes into a box labeled the model run backwards, which gives the volts: kS plus kV times speed plus kA times acceleration, a trapezoid with steps at its corners. The volts go into the mechanism, and its speed comes out matching the plan, because the two boxes cancel.</desc>
+<style>
+.pin-fade{animation:pin-fade 9s linear infinite}
+@keyframes pin-fade{0%,95%{opacity:1}99%,100%{opacity:0}}
+.pin1{stroke-dasharray:218 218;animation:pin1 9s linear infinite}
+@keyframes pin1{0%,3%{stroke-dashoffset:218}18%,100%{stroke-dashoffset:0}}
+.pin2{animation:pin2 9s linear infinite}
+@keyframes pin2{0%,18%{opacity:0}19.5%,100%{opacity:1}}
+.pin3{animation:pin3 9s linear infinite}
+@keyframes pin3{0%,20%{opacity:0}21.5%,100%{opacity:1}}
+.pin4{animation:pin4 9s linear infinite}
+@keyframes pin4{0%,24%{opacity:0}25.5%,100%{opacity:1}}
+.pin5{stroke-dasharray:230 230;animation:pin5 9s linear infinite}
+@keyframes pin5{0%,26%{stroke-dashoffset:230}44%,100%{stroke-dashoffset:0}}
+.pin6{animation:pin6 9s linear infinite}
+@keyframes pin6{0%,44%{opacity:0}45.5%,100%{opacity:1}}
+.pin7{animation:pin7 9s linear infinite}
+@keyframes pin7{0%,46%{opacity:0}47.5%,100%{opacity:1}}
+.pin8{animation:pin8 9s linear infinite}
+@keyframes pin8{0%,50%{opacity:0}51.5%,100%{opacity:1}}
+.pin9{stroke-dasharray:176 176;animation:pin9 9s linear infinite}
+@keyframes pin9{0%,52%{stroke-dashoffset:176}70%,100%{stroke-dashoffset:0}}
+.pin10{animation:pin10 9s linear infinite}
+@keyframes pin10{0%,72%{opacity:0}73.5%,100%{opacity:1}}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="28" font-size="16" font-weight="700" fill="#222222">Feedforward from the model</text>
+<text x="16" y="47" font-size="12" fill="#5c5c5c">Run the model backwards to get the volts; the mechanism runs them forwards.</text>
+<g class="pin-fade">
+<line x1="24.0" y1="170.0" x2="144.0" y2="170.0" stroke="#444444" stroke-width="1.2"/>
+<line x1="24.0" y1="80.0" x2="24.0" y2="170.0" stroke="#444444" stroke-width="1.2"/>
+<path d="M24.0 170.0L30.0 170.0L60.0 98.0L108.0 98.0L138.0 170.0L144.0 170.0" fill="none" stroke="#446ce3" stroke-width="2.4" class="pin1" stroke-linejoin="round"/>
+<text x="84.0" y="186.0" font-size="12" fill="#222222" font-weight="700" text-anchor="middle">planned speed</text>
+<g class="pin2">
+<line x1="150.0" y1="125.0" x2="176.0" y2="125.0" stroke="#222222" stroke-width="1.6"/>
+<path d="M176.0 125.0L169.7 128.0L169.7 122.0Z" fill="#222222"/>
+</g>
+<g class="pin3">
+<rect x="178.0" y="98.0" width="70.0" height="54.0" rx="8" fill="#eef2fd" stroke="#446ce3" stroke-width="1.6"/>
+<text x="213.0" y="121.5" font-size="12" fill="#222222" text-anchor="middle">model,</text>
+<text x="213.0" y="136.5" font-size="12" fill="#222222" text-anchor="middle">backwards</text>
+</g>
+<g class="pin4">
+<line x1="250.0" y1="125.0" x2="270.0" y2="125.0" stroke="#222222" stroke-width="1.6"/>
+<path d="M270.0 125.0L263.7 128.0L263.7 122.0Z" fill="#222222"/>
+</g>
+<line x1="274.0" y1="170.0" x2="374.0" y2="170.0" stroke="#444444" stroke-width="1.2"/>
+<line x1="274.0" y1="80.0" x2="274.0" y2="170.0" stroke="#444444" stroke-width="1.2"/>
+<path d="M274.0 170.0L279.0 170.0L279.0 120.5L304.0 90.8L304.0 114.2L344.0 114.2L344.0 137.6L369.0 165.5L369.0 170.0L374.0 170.0" fill="none" stroke="#c2410c" stroke-width="2.4" class="pin5" stroke-linejoin="round"/>
+<text x="324.0" y="186.0" font-size="12" fill="#222222" font-weight="700" text-anchor="middle">volts</text>
+<g class="pin6">
+<line x1="378.0" y1="125.0" x2="396.0" y2="125.0" stroke="#222222" stroke-width="1.6"/>
+<path d="M396.0 125.0L389.7 128.0L389.7 122.0Z" fill="#222222"/>
+</g>
+<g class="pin7">
+<rect x="398.0" y="98.0" width="70.0" height="54.0" rx="8" fill="#f0fdf4" stroke="#15803d" stroke-width="1.6"/>
+<text x="433.0" y="129.0" font-size="12" fill="#222222" text-anchor="middle">mechanism</text>
+</g>
+<g class="pin8">
+<line x1="470.0" y1="125.0" x2="490.0" y2="125.0" stroke="#222222" stroke-width="1.6"/>
+<path d="M490.0 125.0L483.7 128.0L483.7 122.0Z" fill="#222222"/>
+</g>
+<line x1="380.0" y1="260.0" x2="500.0" y2="260.0" stroke="#444444" stroke-width="1.2"/>
+<line x1="380.0" y1="200.0" x2="380.0" y2="260.0" stroke="#444444" stroke-width="1.2"/>
+<path d="M380.0 260.0L386.0 260.0L416.0 212.0L464.0 212.0L494.0 260.0L500.0 260.0" fill="none" stroke="#15803d" stroke-width="2.4" class="pin9" stroke-linejoin="round"/>
+<text x="440.0" y="276.0" font-size="12" fill="#222222" font-weight="700" text-anchor="middle"></text>
+<g class="pin10">
+<text x="372.0" y="222.0" font-size="12" fill="#15803d" font-weight="700" text-anchor="end">speed out = the plan</text>
+<text x="372.0" y="240.0" font-size="12" fill="#222222" text-anchor="end">(the two boxes cancel)</text>
+</g>
+</g>
+<text x="16.0" y="226.0" font-size="13" fill="#222222" font-weight="700">volts = kS + kV x speed</text>
+<text x="16.0" y="244.0" font-size="13" fill="#222222" font-weight="700">+ kA x acceleration (+ kG)</text>
+<text x="16.0" y="288.0" font-size="12" fill="#5c5c5c">A model a little off leaves a little error: feedback cleans up the rest.</text>
+</svg>

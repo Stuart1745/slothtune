@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 340" width="520" height="340" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="pose_exponential-title pose_exponential-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="pose_exponential-title">Odometry on arcs</title>
+<desc id="pose_exponential-desc">A robot drives around an arc, top-down. Every loop the odometry updates. Going straight and then turning, each step leaves along the old heading, so its dots drift outside the arc. The arc formula, the pose exponential, puts every dot right on the arc.</desc>
+<style>
+.pex-fade{animation:pex-fade 9s linear infinite}
+@keyframes pex-fade{0%,95%{opacity:1}99%,100%{opacity:0}}
+.pex1{animation:pex1 9s linear infinite}
+@keyframes pex1{0%,14.666666666666666%{opacity:0}16.166666666666664%,100%{opacity:1}}
+.pex2{animation:pex2 9s linear infinite}
+@keyframes pex2{0%,26.333333333333332%{opacity:0}27.833333333333332%,100%{opacity:1}}
+.pex3{animation:pex3 9s linear infinite}
+@keyframes pex3{0%,38.0%{opacity:0}39.5%,100%{opacity:1}}
+.pex4{animation:pex4 9s linear infinite}
+@keyframes pex4{0%,49.666666666666664%{opacity:0}51.166666666666664%,100%{opacity:1}}
+.pex5{animation:pex5 9s linear infinite}
+@keyframes pex5{0%,61.333333333333336%{opacity:0}62.833333333333336%,100%{opacity:1}}
+.pex6{animation:pex6 9s linear infinite}
+@keyframes pex6{0%,73.0%{opacity:0}74.5%,100%{opacity:1}}
+.pex7{transform-box:view-box;transform-origin:0 0;animation:pex7 9s linear infinite}
+@keyframes pex7{0%{transform:translate(60.0px,300.0px) rotate(0.0deg)}4.0%{transform:translate(60.0px,300.0px) rotate(0.0deg)}6.8%{transform:translate(61.1px,279.1px) rotate(6.0deg)}9.6%{transform:translate(64.4px,258.4px) rotate(12.0deg)}12.4%{transform:translate(69.8px,238.2px) rotate(18.0deg)}15.2%{transform:translate(77.3px,218.7px) rotate(24.0deg)}18.0%{transform:translate(86.8px,200.0px) rotate(30.0deg)}20.8%{transform:translate(98.2px,182.4px) rotate(36.0deg)}23.6%{transform:translate(111.4px,166.2px) rotate(42.0deg)}26.4%{transform:translate(126.2px,151.4px) rotate(48.0deg)}29.2%{transform:translate(142.4px,138.2px) rotate(54.0deg)}32.0%{transform:translate(160.0px,126.8px) rotate(60.0deg)}34.8%{transform:translate(178.7px,117.3px) rotate(66.0deg)}37.6%{transform:translate(198.2px,109.8px) rotate(72.0deg)}40.4%{transform:translate(218.4px,104.4px) rotate(78.0deg)}43.2%{transform:translate(239.1px,101.1px) rotate(84.0deg)}46.0%{transform:translate(260.0px,100.0px) rotate(90.0deg)}48.8%{transform:translate(280.9px,101.1px) rotate(96.0deg)}51.6%{transform:translate(301.6px,104.4px) rotate(102.0deg)}54.4%{transform:translate(321.8px,109.8px) rotate(108.0deg)}57.2%{transform:translate(341.3px,117.3px) rotate(114.0deg)}60.0%{transform:translate(360.0px,126.8px) rotate(120.0deg)}62.8%{transform:translate(377.6px,138.2px) rotate(126.0deg)}65.6%{transform:translate(393.8px,151.4px) rotate(132.0deg)}68.4%{transform:translate(408.6px,166.2px) rotate(138.0deg)}71.2%{transform:translate(421.8px,182.4px) rotate(144.0deg)}74.0%{transform:translate(433.2px,200.0px) rotate(150.0deg)}100%{transform:translate(433.2px,200.0px) rotate(150.0deg)}}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="28" font-size="16" font-weight="700" fill="#222222">Odometry on arcs</text>
+<text x="16" y="47" font-size="12" fill="#5c5c5c">A turning robot moves on an arc; straight-then-turn steps drift off it.</text>
+<path d="M60.0 300.0L60.1 294.8L60.3 289.5L60.6 284.3L61.1 279.1L61.7 273.9L62.5 268.7L63.3 263.6L64.4 258.4L65.5 253.3L66.8 248.2L68.2 243.2L69.8 238.2L71.5 233.2L73.3 228.3L75.2 223.5L77.3 218.7L79.5 213.9L81.8 209.2L84.2 204.6L86.8 200.0L89.5 195.5L92.3 191.1L95.2 186.7L98.2 182.4L101.3 178.2L104.6 174.1L107.9 170.1L111.4 166.2L114.9 162.3L118.6 158.6L122.3 154.9L126.2 151.4L130.1 147.9L134.1 144.6L138.2 141.3L142.4 138.2L146.7 135.2L151.1 132.3L155.5 129.5L160.0 126.8L164.6 124.2L169.2 121.8L173.9 119.5L178.7 117.3L183.5 115.2L188.3 113.3L193.2 111.5L198.2 109.8L203.2 108.2L208.2 106.8L213.3 105.5L218.4 104.4L223.6 103.3L228.7 102.5L233.9 101.7L239.1 101.1L244.3 100.6L249.5 100.3L254.8 100.1L260.0 100.0L265.2 100.1L270.5 100.3L275.7 100.6L280.9 101.1L286.1 101.7L291.3 102.5L296.4 103.3L301.6 104.4L306.7 105.5L311.8 106.8L316.8 108.2L321.8 109.8L326.8 111.5L331.7 113.3L336.5 115.2L341.3 117.3L346.1 119.5L350.8 121.8L355.4 124.2L360.0 126.8L364.5 129.5L368.9 132.3L373.3 135.2L377.6 138.2L381.8 141.3L385.9 144.6L389.9 147.9L393.8 151.4L397.7 154.9L401.4 158.6L405.1 162.3L408.6 166.2L412.1 170.1L415.4 174.1L418.7 178.2L421.8 182.4L424.8 186.7L427.7 191.1L430.5 195.5L433.2 200.0" fill="none" stroke="#b0b8c0" stroke-width="7" stroke-linejoin="round"/>
+<text x="76.0" y="296.0" font-size="12" fill="#5c5c5c">start</text>
+<g class="pex-fade">
+<g class="pex1"><line x1="60.0" y1="300.0" x2="60.0" y2="212.7" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="5 3"/><circle cx="60.0" cy="212.7" r="5" fill="#c2410c"/><circle cx="78.7" cy="215.5" r="5" fill="#15803d"/></g>
+<g class="pex2"><line x1="60.0" y1="212.7" x2="96.9" y2="133.6" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="5 3"/><circle cx="96.9" cy="133.6" r="5" fill="#c2410c"/><circle cx="131.4" cy="146.8" r="5" fill="#15803d"/></g>
+<g class="pex3"><line x1="96.9" y1="133.6" x2="163.7" y2="77.5" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="5 3"/><circle cx="163.7" cy="77.5" r="5" fill="#c2410c"/><circle cx="208.2" cy="106.8" r="5" fill="#15803d"/></g>
+<g class="pex4"><line x1="163.7" y1="77.5" x2="248.0" y2="55.0" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="5 3"/><circle cx="248.0" cy="55.0" r="5" fill="#c2410c"/><circle cx="294.7" cy="103.0" r="5" fill="#15803d"/></g>
+<g class="pex5"><line x1="248.0" y1="55.0" x2="334.0" y2="70.1" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="5 3"/><circle cx="334.0" cy="70.1" r="5" fill="#c2410c"/><circle cx="374.7" cy="136.2" r="5" fill="#15803d"/></g>
+<g class="pex6"><line x1="334.0" y1="70.1" x2="405.4" y2="120.2" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="5 3"/><circle cx="405.4" cy="120.2" r="5" fill="#c2410c"/><circle cx="433.2" cy="200.0" r="5" fill="#15803d"/></g>
+<g class="pex7" transform="translate(433.2 200.0) rotate(150.0)"><rect x="-13" y="-13" width="26" height="26" rx="4" fill="#eef2fd" stroke="#446ce3" stroke-width="2"/></g>
+</g>
+<line x1="16.0" y1="326.0" x2="38.0" y2="326.0" stroke="#b0b8c0" stroke-width="2.5"/>
+<text x="44.0" y="330.0" font-size="12" fill="#222222">the arc it drove</text>
+<line x1="159.6" y1="326.0" x2="181.6" y2="326.0" stroke="#c2410c" stroke-width="2.5" stroke-dasharray="5 3"/>
+<text x="187.6" y="330.0" font-size="12" fill="#222222">straight, then turn</text>
+<line x1="323.0" y1="326.0" x2="345.0" y2="326.0" stroke="#15803d" stroke-width="2.5"/>
+<text x="351.0" y="330.0" font-size="12" fill="#222222">arc formula</text>
+</svg>

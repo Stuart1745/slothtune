@@ -7,6 +7,12 @@
 // (https://github.com/calcmogul/controls-engineering-in-frc).
 // Changes: ported to JavaScript, REV motor presets, interactive controls, display in the units FRC
 // students use (rpm, in, ft/s). The plants, controllers and data are the book's; any error is ours.
+// Scripts ported: p_controller_ss_error.py, pi_controller_ss_error*.py, flywheel.py, elevator.py,
+// pd_controller.py, *_time_delay.py, motion_profiles.py, snippets/trapezoid_profile.py,
+// snippets/s_curve_profile.py, zoh.py, sampling_simulation.py, discretization_methods.py,
+// kalman_filter.py, kalman_smoother.py, pose_estimation_comparison.py, pid_responses.py,
+// aliasing.py, configuration_spaces.py, flywheel_mpc.py (with bookutil/linear_mpc.py),
+// figs/dc_motor_first_order.py and figs/dc_motor_second_order.py.
 //
 // Copyright 2017 Tyler Veness
 //
@@ -496,9 +502,178 @@ const Trainers = (() => {
       rise1090: t10 != null && t90 != null ? t90 - t10 : null, reach: tReach, settle: settle(t, y, 1, 0.02, 0) };
   }
 
+  // 9. Aliasing (aliasing.py): a wave sampled too slowly shows up as a slower one.
+  // The frequency the samples show, signed: the book's 1.5 Hz at 2 Hz is -0.5 Hz (its sin(-2 pi 0.5 t)).
+  function aliasFreq(fSig, fs) { return fSig - Math.round(fSig / fs) * fs; }
+  function aliasing(p) {
+    const f0 = p.freq, fs = p.rate, fa = aliasFreq(f0, fs), seen = Math.abs(fa);
+    // A window that shows a few of the wiggles the samples show, and 8 to 400 samples.
+    const span = clamp(4 / Math.max(seen, 1e-6), 8 / fs, 400 / fs);
+    const cycles = span * f0, blur = cycles > 56;    // too many wiggles to draw: shown as a band
+    const n = Math.round(clamp(cycles * 16, 400, 900)), t = [], y = [], ya = [];
+    for (let k = 0; k <= n; k++) {
+      const tk = span * k / n;
+      t.push(tk); y.push(blur ? NaN : Math.sin(2 * Math.PI * f0 * tk)); ya.push(Math.sin(2 * Math.PI * fa * tk));
+    }
+    const ts = [], ys = [];
+    for (let k = 0; k / fs <= span + 1e-12; k++) { ts.push(k / fs); ys.push(Math.sin(2 * Math.PI * f0 * k / fs)); }
+    return { t, y, ya, ts, ys, fa, seen, nyq: fs / 2, ok: f0 <= fs / 2 + 1e-9, span, blur };
+  }
+
+  // 10. Configuration space (configuration_spaces.py): the book's map, arm angle across and
+  // elevator height up, scaled to a robot (its +-3/4 pi rad and 5 m become +-135 deg and 60 in;
+  // the notch, +-pi/4 and 2 m, becomes +-45 deg and 24 in).
+  const CS = { aMax: 135, hMax: 60, nA: 45, nH: 24, mA: 8, mH: 4, armDegPerSec: 180, liftInPerSec: 40 };
+  const csBad = (a, h) => Math.abs(a) < CS.nA && h < CS.nH;
+  const csOut = (a, h) => Math.abs(a) > CS.aMax || h < 0 || h > CS.hMax;
+  function csCrosses(pts) {
+    for (let s = 0; s + 1 < pts.length; s++) {
+      const [p0, p1] = [pts[s], pts[s + 1]];
+      for (let k = 0; k <= 400; k++) { const u = k / 400; if (csBad(p0.a + (p1.a - p0.a) * u, p0.h + (p1.h - p0.h) * u)) return true; }
+    }
+    return false;
+  }
+  function csPath(st, gl, mode) {
+    const dedupe = pts => pts.filter((q, i) => !i || Math.abs(q.a - pts[i - 1].a) > 1e-9 || Math.abs(q.h - pts[i - 1].h) > 1e-9);
+    if (mode === "straight" || !csCrosses([st, gl])) {
+      if (mode !== "one") return [st, gl];
+      const arm = [st, { a: gl.a, h: st.h }, gl], lift = [st, { a: st.a, h: gl.h }, gl];
+      return dedupe(!csCrosses(arm) ? arm : lift);
+    }
+    const clear = CS.nH + CS.mH, corner = side => ({ a: side * (CS.nA + CS.mA), h: clear });
+    if (mode === "together") {      // the book's x -> a -> b -> r: both joints at once, around the corners
+      const pts = [st];
+      if (Math.abs(st.a) >= CS.nA && st.h < clear) pts.push(corner(Math.sign(st.a)));
+      if (Math.abs(gl.a) >= CS.nA && gl.h < clear) pts.push(corner(Math.sign(gl.a)));
+      pts.push(gl);
+      return dedupe(pts);
+    }
+    const H = Math.max(st.h, clear);   // one joint at a time: raise, swing, lower
+    return dedupe([st, { a: st.a, h: H }, { a: gl.a, h: H }, gl]);
+  }
+  function configSpace(p) {
+    const st = { a: p.sa, h: p.sh }, gl = { a: p.ga, h: p.gh };
+    const path = csPath(st, gl, p.mode), straightCrosses = csCrosses([st, gl]), crosses = csCrosses(path);
+    let time = 0, near = Infinity, nearTxt = "";
+    for (let s = 0; s + 1 < path.length; s++) {
+      const [p0, p1] = [path[s], path[s + 1]];
+      time += Math.max(Math.abs(p1.a - p0.a) / CS.armDegPerSec, Math.abs(p1.h - p0.h) / CS.liftInPerSec);
+      for (let k = 0; k <= 200; k++) {
+        const u = k / 200, a = p0.a + (p1.a - p0.a) * u, h = p0.h + (p1.h - p0.h) * u;
+        const over = h - CS.nH, beside = Math.abs(a) - CS.nA, c = Math.max(over, beside);
+        if (c < near) { near = c; nearTxt = over >= beside ? `${f(over, 1)} in above` : `${f(beside, 1)} deg beside`; }
+      }
+    }
+    return { path, crosses, straightCrosses, time, near, nearTxt, startBad: csBad(st.a, st.h), goalBad: csBad(gl.a, gl.h) };
+  }
+
+  // 11. Flywheel MPC (flywheel_mpc.py): the book's flywheel, a linear MPC planning N steps of its
+  // 0.1 s sample period (the book's is one step) with the cost Q = 1/9.42^2, R = 1/12^2 and the
+  // volts boxed in. One box-constrained quadratic program a step, solved here by coordinate descent
+  // (exact for one step: the clipped optimum). Beside it, LQR with the same weights plus feedforward.
+  function flywheelMpc(p) {
+    const dt = 0.005, Ts = 0.1, N = Math.max(1, Math.round(p.N)), pl = flyPlant("book"), vmax = p.vmax;
+    const Q = 1 / (9.42 * 9.42), Rw = 1 / 144;
+    const z = zoh1(pl.a, pl.b, Ts), ad = z.Ad, bd = z.Bd;
+    // x_j = ad^j x + sum_{i<j} ad^(j-1-i) bd u_i, j = 1..N
+    const G = Array.from({ length: N }, (_, j) => Array.from({ length: N }, (_, i) => (i <= j ? Math.pow(ad, j - i) * bd : 0)));
+    const H = Array.from({ length: N }, (_, i) => Array.from({ length: N }, (_, k) =>
+      Q * G.reduce((s, row) => s + row[i] * row[k], 0) + (i === k ? Rw : 0)));
+    const sim = zoh1(pl.a, pl.b, dt);
+    const K = lqr([[sim.Ad]], [[sim.Bd]], [9.42], [12])[0][0];
+    const target = 9000 / RPM;
+    const t = range(0, 10.2, dt), r = t.map(x => stepRef(x, target));
+    const out = { t, r, x: [], u: [], xl: [], ul: [], K, N, iters: 0 };
+    // the linear part of the cost is q = rk*alpha - x*beta, so it costs N per step, not N^2
+    const alpha = new Float64Array(N), beta = new Float64Array(N), Hd = H.map(row => Float64Array.from(row));
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+      alpha[i] += Q * G[j][i]; beta[i] += Q * G[j][i] * Math.pow(ad, j + 1);
+    }
+    let x = 0, u = 0, xl = 0, ul = 0;
+    const plan = new Float64Array(N), q = new Float64Array(N);
+    for (let k = 0; k < t.length; k++) {
+      const rk = r[k], rn = r[Math.min(k + 1, t.length - 1)];
+      x = sim.Ad * x + sim.Bd * u;
+      xl = sim.Ad * xl + sim.Bd * ul;
+      for (let i = 0; i < N; i++) q[i] = rk * alpha[i] - x * beta[i];
+      plan.copyWithin(0, 1);                              // warm start: last plan, shifted
+      for (let sweep = 0; sweep < 60; sweep++) {
+        let moved = 0;
+        for (let i = 0; i < N; i++) {
+          const Hi = Hd[i];
+          let s = q[i];
+          for (let m = 0; m < N; m++) if (m !== i) s -= Hi[m] * plan[m];
+          const v = clamp(s / Hi[i], -vmax, vmax);
+          moved = Math.max(moved, Math.abs(v - plan[i])); plan[i] = v;
+        }
+        out.iters++;
+        if (moved < 1e-7) break;                          // a ten-millionth of a volt
+      }
+      u = plan[0];
+      ul = clamp((rn - sim.Ad * rk) / sim.Bd + K * (rk - xl), -vmax, vmax);
+      out.x.push(x); out.u.push(u); out.xl.push(xl); out.ul.push(ul);
+    }
+    const on = Math.round(0.1 / dt), off = Math.round(5.1 / dt);
+    const reach = xs => { for (let k = on; k < off; k++) if (xs[k] >= 0.98 * target) return t[k] - 0.1; return null; };
+    out.target = target;
+    out.spinMpc = reach(out.x); out.spinLqr = reach(out.xl);
+    out.peakU = Math.max(...out.u.map(Math.abs));
+    out.maxDiffPct = Math.max(...out.x.map((v, k) => Math.abs(v - out.xl[k]))) / target * 100;
+    out.endMpc = out.x[off - 1]; out.endLqr = out.xl[off - 1];
+    return out;
+  }
+
+  // 12. A motor, first order vs second order (figs/dc_motor_first_order.py, dc_motor_second_order.py):
+  // the same volts stepped onto a motor, once ignoring the coil's inductance and once with it. The
+  // book's motor is its own example; the REV motors come from REV's published figures, with the
+  // inertia on the shaft and the inductance assumed (REV publishes neither).
+  const LBIN2 = 0.0002926397;          // kg m^2 per lb in^2
+  const MOTOR_BOOK = { J: 3.2284e-6, b: 3.5077e-6, Ke: 0.0181, Kt: 0.0181, R: 0.0902, L: 230e-6 };
+  function motorConsts(preset) {
+    if (preset === "book") return { b: MOTOR_BOOK.b, Ke: MOTOR_BOOK.Ke, Kt: MOTOR_BOOK.Kt, R: MOTOR_BOOK.R };
+    const m = REV[preset], { R, Kt, Kv } = motor(m), wf = m.freeRpm / RPM;
+    return { R, Kt, Ke: 1 / Kv, b: Kt * m.freeA / wf };    // friction that eats the free current at free speed
+  }
+  function expm(M) {                     // scaling and squaring a Taylor series
+    const n = M.length, nm = Math.max(...M.map(r => r.reduce((s, v) => s + Math.abs(v), 0)));
+    const sq = Math.max(0, Math.ceil(Math.log2(nm / 0.5)));
+    const A = scale(M, 1 / Math.pow(2, sq));
+    let E = eye(n), term = eye(n);
+    for (let k = 1; k <= 14; k++) { term = scale(mul(term, A), 1 / k); E = add(E, term); }
+    for (let k = 0; k < sq; k++) E = mul(E, E);
+    return E;
+  }
+  function motorOrder(p) {
+    const c = motorConsts(p.preset), J = p.preset === "book" && p.load <= 0.0111 ? MOTOR_BOOK.J : p.load * LBIN2;
+    const L = p.uH * 1e-6, V = p.volts;
+    const tauM = c.R * J / (c.Kt * c.Ke), tauE = L / c.R;
+    const a1 = -(c.Kt * c.Ke / (c.R * J) + c.b / J), b1 = c.Kt / (c.R * J);
+    const A2 = [[-c.b / J, c.Kt / J], [-c.Ke / L, -c.R / L]], B2 = [[0], [1 / L]];
+    const run = (window, steps) => {
+      const dt = window / steps, z1 = zoh1(a1, b1, dt);
+      const E = expm([[A2[0][0] * dt, A2[0][1] * dt, B2[0][0] * dt], [A2[1][0] * dt, A2[1][1] * dt, B2[1][0] * dt], [0, 0, 0]]);
+      let w1 = 0, x2 = [0, 0];
+      const o = { t: [0], w1: [0], w2: [0], i1: [V / c.R], i2: [0] };
+      for (let k = 1; k <= steps; k++) {
+        w1 = z1.Ad * w1 + z1.Bd * V;
+        x2 = [E[0][0] * x2[0] + E[0][1] * x2[1] + E[0][2] * V, E[1][0] * x2[0] + E[1][1] * x2[1] + E[1][2] * V];
+        o.t.push(k * dt); o.w1.push(w1); o.w2.push(x2[0]); o.i1.push((V - c.Ke * w1) / c.R); o.i2.push(x2[1]);
+      }
+      return o;
+    };
+    const slow = run(5 * Math.max(tauM, tauE), 1500), fast = run(Math.min(12 * tauE, 5 * Math.max(tauM, tauE)), 900);
+    const iStall = V / c.R, peak2 = Math.max(...fast.i2);
+    const reach = fast.t[fast.i2.findIndex((v, k) => v >= 0.9 * Math.max(fast.i1[k], 1e-9))] ?? null;
+    const wFree = slow.w1[slow.w1.length - 1] || 1;
+    let after = 0;
+    for (let k = 0; k < slow.t.length; k++) if (slow.t[k] >= 5 * tauE) after = Math.max(after, Math.abs(slow.w2[k] - slow.w1[k]) / wFree * 100);
+    return { slow, fast, tauM, tauE, ratio: tauM / tauE, iStall, peak2, reach, afterPct: after, wFree, J, L };
+  }
+
   const sim = { kiFF, kiDefaultKp, delayGain, lqrElevator, profiles, zohRate, kalmanWalls, odometryArcs, responseTypes,
     trapezoidProfile, sCurveProfile, lqr, dare, zoh1, zohPos, discretize, flywheelPlant, elevatorPlant, motor, REV,
-    BOOK_FLY_MOTOR, BOOK_ELEV_MOTOR, twist, generateZoh, plantInv };
+    BOOK_FLY_MOTOR, BOOK_ELEV_MOTOR, twist, generateZoh, plantInv, aliasFreq, aliasing, csCrosses, csPath, configSpace,
+    flywheelMpc, motorOrder, motorConsts, expm };
 
   // ================================================================ drawing
   const f = (v, d = 2) => (v == null || !isFinite(v) ? "–" : Number(v).toFixed(d));
@@ -813,6 +988,126 @@ const Trainers = (() => {
           o.t, "Time (s)", { aria: kind }),
           legend: legend([["Target", "sp", true], ["Your gain", "s0"], ["Gain 3 (overdamped)", "s1"], ["Gain 120 (rings)", "s2"]]),
           notice: kind,
+        };
+      },
+    },
+
+    aliasing: {
+      title: "Fake wiggles from slow sampling",
+      intro: "A wave, read at a fixed rate. Raise its frequency past half the reading rate and watch a slower fake wave appear.",
+      defaults: () => ({ src: "book", freq: 1.5, rate: 2 }),
+      controls: [
+        { id: "src", label: "Example", type: "select",
+          options: [["book", "Book: 1.5 Hz, read at 2 Hz"], ["log", "40 Hz in a 20 ms log"], ["spark", "40 Hz, read every 1 ms"], ["custom", "The sliders"]],
+          set: p => { const m = { book: [1.5, 2], log: [40, 50], spark: [40, 1000] }[p.src]; if (m) [p.freq, p.rate] = m; } },
+        { id: "freq", label: "The wave's frequency", type: "log", min: 0.2, max: 500, fmt: v => f(v, v < 10 ? 2 : 1) + " Hz", set: p => { p.src = "custom"; } },
+        { id: "rate", label: "Readings a second", type: "log", min: 1, max: 1000, fmt: v => f(v, v < 10 ? 1 : 0) + " Hz (" + f(1000 / v, v > 100 ? 1 : 0) + " ms)", set: p => { p.src = "custom"; } },
+      ],
+      view(p, w) {
+        const o = aliasing(p);
+        const notice = o.ok ? `${f(p.freq, 2)} Hz is under half the reading rate (${f(o.nyq, 1)} Hz): the readings trace the real wave.`
+          : o.seen < 1e-6 ? `${f(p.freq, 2)} Hz is a whole multiple of the reading rate: every reading lands on the same point, so the wave looks still.`
+          : `${f(p.freq, 2)} Hz is past half the reading rate (${f(o.nyq, 1)} Hz), so the readings show a fake ${f(o.seen, 2)} Hz wave. Read faster, or smooth it before reading.`;
+        return {
+          readouts: [["Half the reading rate", f(o.nyq, 1) + " Hz"], ["The readings show", f(o.seen, 2) + " Hz"], ["Real", f(p.freq, 2) + " Hz"]],
+          svg: plot(w, [{ label: "Signal", ylim: [-1.25, 1.25], lines: [
+            o.blur ? { y: o.t.map(() => NaN), band: { lo: o.t.map(() => -1), hi: o.t.map(() => 1) }, cls: "s0" } : { y: o.y, cls: "s0", thin: true },
+            ...(o.ok ? [] : [{ y: o.ya, cls: "s1", dash: true }]),
+            { x: o.ts, y: o.ys, cls: "sp", dots: true }] }], o.t, "Time (s)", { aria: notice }),
+          legend: legend([[o.blur ? "Real wave (too fast to draw: a band)" : "Real wave", "s0"], ["Readings", "sp"], ...(o.ok ? [] : [["What the readings show", "s1", true]])]),
+          notice,
+        };
+      },
+    },
+
+    config_space: {
+      title: "Arm and elevator: the safe map",
+      intro: "Every point is one pose: arm angle across, elevator height up. The red notch is where the arm hits the chassis.",
+      defaults: () => ({ sa: -57, sh: 6, ga: 57, gh: 6, mode: "together" }),
+      controls: [
+        { id: "mode", label: "How it moves", type: "select",
+          options: [["straight", "Straight line"], ["together", "Around the corners"], ["one", "One joint at a time"]] },
+        { id: "sa", label: "Start: arm", type: "range", min: -135, max: 135, step: 1, fmt: v => v + " deg" },
+        { id: "sh", label: "Start: height", type: "range", min: 0, max: 60, step: 1, fmt: v => v + " in" },
+        { id: "ga", label: "Goal: arm", type: "range", min: -135, max: 135, step: 1, fmt: v => v + " deg" },
+        { id: "gh", label: "Goal: height", type: "range", min: 0, max: 60, step: 1, fmt: v => v + " in" },
+      ],
+      view(p, w) {
+        const o = configSpace(p), xs = o.path.map(q => q.a), ys = o.path.map(q => q.h);
+        const notice = o.startBad || o.goalBad ? `The ${o.startBad ? "start" : "goal"} is inside the notch: a pose the robot can't be in. Move it out.`
+          : o.crosses ? "The straight move cuts through the notch: both ends are safe, but the arm would hit the chassis on the way."
+          : p.mode === "one" ? `One joint at a time: ${f(o.time, 2)} s, slower but each piece is simple to check. It clears the notch by ${o.nearTxt}.`
+          : o.straightCrosses ? `Around the corners, both joints moving: ${f(o.time, 2)} s. It clears by only ${o.nearTxt}: a loop that lags its plan could clip the corner.`
+          : `Nothing in the way: straight there in ${f(o.time, 2)} s.`;
+        const box = { x: [-135, 135, 135, -135, -135], y: [0, 0, 60, 60, 0] };
+        return {
+          readouts: [["Move time", f(o.time, 2) + " s"], ["Closest to the notch", o.crosses ? "crosses it" : o.nearTxt], ["Waypoints", String(Math.max(0, o.path.length - 2))]],
+          svg: plot(w, [{ label: "Elevator height (in)", ylim: [-4, 64], lines: [
+            { x: [-45, 45], y: [24, 24], band: { lo: [0, 0], hi: [24, 24] }, cls: "bad", thin: true },
+            { x: box.x, y: box.y, cls: "ok", thin: true },
+            ...(o.straightCrosses && p.mode !== "straight" ? [{ x: [p.sa, p.ga], y: [p.sh, p.gh], cls: "bad", dash: true, thin: true }] : []),
+            { x: xs, y: ys, cls: o.crosses ? "bad" : "s0" },
+            { x: xs, y: ys, cls: o.crosses ? "bad" : "s0", dots: true },
+            { x: [p.sa, p.ga], y: [p.sh, p.gh], cls: "sp", dots: true }] }],
+          xs, "Arm angle (deg)", { aria: notice, xlim: [-150, 150], panelH: w < 520 ? 170 : 200 }),
+          legend: legend([["Path", o.crosses ? "bad" : "s0"], ["Start and goal", "sp"], ["Notch: arm hits the chassis", "bad"], ["Allowed poses", "ok"]]),
+          notice,
+        };
+      },
+    },
+
+    flywheel_mpc: {
+      title: "Model predictive control",
+      intro: "The book's flywheel, spun to 9000 rpm by an MPC that plans ahead with the volts boxed in, beside LQR plus feedforward.",
+      defaults: () => ({ N: 1, vmax: 12, cmp: true }),
+      controls: [
+        { id: "N", label: "Steps it plans ahead (0.1 s each)", type: "range", min: 1, max: 8, step: 1, fmt: v => v + (v > 1 ? " steps" : " step") },
+        { id: "vmax", label: "Volt limit", type: "range", min: 2, max: 12, step: 0.5, fmt: v => f(v, 1) + " V" },
+        { id: "cmp", label: "Show LQR plus feedforward", type: "check" },
+      ],
+      view(p, w) {
+        const o = flywheelMpc(p), rpm = a => a.map(v => v * RPM);
+        const notice = p.vmax < 12 && o.spinMpc != null ? `With ${f(p.vmax, 1)} V allowed, MPC never asks for more (peak ${f(o.peakU, 2)} V): it spins up in ${f(o.spinMpc, 2)} s, within its limit.`
+          : `MPC and LQR plus feedforward differ by at most ${f(o.maxDiffPct, 1)}% of the target: for a plain flywheel they are nearly the same controller. MPC earns its cost when there are limits to respect.`;
+        const lines = [{ y: rpm(o.r), cls: "sp", dash: true }];
+        if (p.cmp) lines.push({ y: rpm(o.xl), cls: "s1", thin: true });
+        lines.push({ y: rpm(o.x), cls: "s0" });
+        const ul = p.cmp ? [{ y: o.ul, cls: "s1", thin: true }] : [];
+        return {
+          readouts: [["MPC to 98%", o.spinMpc == null ? "never" : f(o.spinMpc, 2) + " s"], ["LQR + FF to 98%", o.spinLqr == null ? "never" : f(o.spinLqr, 2) + " s"],
+            ["MPC's peak", f(o.peakU, 2) + " V"], ["Most apart", f(o.maxDiffPct, 1) + "%"]],
+          svg: plot(w, [
+            { label: "Speed (rpm)", lines },
+            { label: "Volts", ylim: [-13, 13], lines: ul.concat([{ y: o.u, cls: "s0" }, { y: o.t.map(() => p.vmax), cls: "bad", dash: true, thin: true }, { y: o.t.map(() => -p.vmax), cls: "bad", dash: true, thin: true }]) },
+          ], o.t, "Time (s)", { aria: notice }),
+          legend: legend([["Setpoint", "sp", true], ["MPC", "s0"], ...(p.cmp ? [["LQR + feedforward", "s1"]] : []), ["Volt limit", "bad", true]]),
+          notice,
+        };
+      },
+    },
+
+    motor_order: {
+      title: "A motor: with and without its coil's lag",
+      intro: "The same volts stepped onto a motor. The simple model lets current jump at once; the full one lets the coil's inductance slow it.",
+      defaults: () => ({ preset: "NEO V1.1", uH: 50, load: 0.5, volts: 12 }),
+      controls: [
+        { id: "preset", label: "Motor", type: "select",
+          options: [["NEO V1.1", "NEO V1.1"], ["NEO 2.0", "NEO 2.0"], ["NEO Vortex", "NEO Vortex"], ["NEO 550", "NEO 550"], ["book", "Book example motor"]],
+          set: p => { if (p.preset === "book") { p.uH = 230; p.load = 0.011; } else if (p.load <= 0.0111) { p.load = 0.5; p.uH = 50; } } },
+        { id: "uH", label: "Coil inductance (assumed: REV publishes none)", type: "log", min: 5, max: 1000, fmt: v => f(v, 0) + " µH" },
+        { id: "load", label: "Inertia on the shaft", type: "log", min: 0.011, max: 50, fmt: v => f(v, v < 1 ? 3 : 1) + " lb·in²" },
+        { id: "volts", label: "Volts stepped on", type: "range", min: 1, max: 12, step: 0.5, fmt: v => f(v, 1) + " V" },
+      ],
+      view(p, w) {
+        const o = motorOrder(p), ms = a => a.map(v => v * 1000), rpm = a => a.map(v => v * RPM);
+        const notice = o.ratio > 20 ? `The current builds in about ${f(3 * o.tauE * 1000, 2)} ms (inductance / resistance = ${f(o.tauE * 1000, 2)} ms); the speed takes about ${f(3 * o.tauM * 1000, 0)} ms. The coil is ${f(o.ratio, 0)} times quicker, so FRC models leave it out.`
+          : `Here the coil's lag (${f(o.tauE * 1000, 2)} ms) is slower than the spin-up (${f(o.tauM * 1000, 2)} ms): with almost nothing on the shaft, inductance matters, and the simple model is off.`;
+        return {
+          readouts: [["Coil's time constant", f(o.tauE * 1000, 3) + " ms"], ["Spin-up time constant", f(o.tauM * 1000, 1) + " ms"], ["Ratio", f(o.ratio, 0) + "x"], ["Speeds differ after", f(o.afterPct, 2) + "%"]],
+          svg: plot(w, [{ label: "Speed (rpm)", lines: [{ y: rpm(o.slow.w1), cls: "s1", dash: true }, { y: rpm(o.slow.w2), cls: "s0" }] }], ms(o.slow.t), "Time (ms)", { aria: notice, panelH: w < 520 ? 110 : 120 })
+            + plot(w, [{ label: "Current (A)", lines: [{ y: o.fast.i1, cls: "s1", dash: true }, { y: o.fast.i2, cls: "s0" }] }], ms(o.fast.t), "Time (ms), the first moments", { panelH: w < 520 ? 110 : 120 }),
+          legend: legend([["Without inductance (first order)", "s1", true], ["With inductance (second order)", "s0"]]),
+          notice,
         };
       },
     },

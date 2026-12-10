@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 300" width="520" height="300" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="nonholonomic_followers-title nonholonomic_followers-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="nonholonomic_followers-title">Tank turns; swerve slides</title>
+<desc id="nonholonomic_followers-desc">Two panels, top-down. Left: a tank-drive robot below its path line can't move sideways, so it turns toward the path, drives back onto it in a curve, and straightens out. Right: a swerve robot the same distance off simply slides straight sideways onto the path.</desc>
+<style>
+.nhf-fade{animation:nhf-fade 9s linear infinite}
+@keyframes nhf-fade{0%,95%{opacity:1}99%,100%{opacity:0}}
+.nhf1{transform-box:view-box;transform-origin:200.0px 120.0px;animation:nhf1 9s linear infinite}
+@keyframes nhf1{0%{transform:translate(-140.0px,70.0px) rotate(-0.0deg)}10.0%{transform:translate(-140.0px,70.0px) rotate(-0.0deg)}13.0%{transform:translate(-133.0px,69.6px) rotate(-7.0deg)}16.0%{transform:translate(-126.0px,68.3px) rotate(-13.6deg)}19.0%{transform:translate(-119.0px,66.2px) rotate(-19.6deg)}22.0%{transform:translate(-112.0px,63.3px) rotate(-24.8deg)}25.0%{transform:translate(-105.0px,59.7px) rotate(-29.0deg)}28.0%{transform:translate(-98.0px,55.6px) rotate(-32.4deg)}31.0%{transform:translate(-91.0px,50.9px) rotate(-35.0deg)}34.0%{transform:translate(-84.0px,45.8px) rotate(-36.8deg)}37.0%{transform:translate(-77.0px,40.5px) rotate(-37.8deg)}40.0%{transform:translate(-70.0px,35.0px) rotate(-38.1deg)}43.0%{transform:translate(-63.0px,29.5px) rotate(-37.8deg)}46.0%{transform:translate(-56.0px,24.2px) rotate(-36.8deg)}49.0%{transform:translate(-49.0px,19.1px) rotate(-35.0deg)}52.0%{transform:translate(-42.0px,14.4px) rotate(-32.4deg)}55.0%{transform:translate(-35.0px,10.3px) rotate(-29.0deg)}58.0%{transform:translate(-28.0px,6.7px) rotate(-24.8deg)}61.0%{transform:translate(-21.0px,3.8px) rotate(-19.6deg)}64.0%{transform:translate(-14.0px,1.7px) rotate(-13.6deg)}67.0%{transform:translate(-7.0px,0.4px) rotate(-7.0deg)}70.0%{transform:translate(0.0px,0.0px) rotate(-0.0deg)}100%{transform:translate(0.0px,0.0px) rotate(-0.0deg)}}
+.nhf2{stroke-dasharray:162 162;animation:nhf2 9s linear infinite}
+@keyframes nhf2{0%,10%{stroke-dashoffset:162}70%,100%{stroke-dashoffset:0}}
+.nhf3{animation:nhf3 9s linear infinite}
+@keyframes nhf3{0%,14%{opacity:0}15.5%,100%{opacity:1}}
+.nhf4{transform-box:view-box;transform-origin:0 0;animation:nhf4 9s ease-in-out infinite}
+@keyframes nhf4{0%{transform:translate(0px,70px)}10%{transform:translate(0px,70px)}50%{transform:translate(0px,0px)}100%{transform:translate(0px,0px)}}
+.nhf5{animation:nhf5 9s linear infinite}
+@keyframes nhf5{0%,14%{opacity:0}15.5%,100%{opacity:1}}
+.nhf6{animation:nhf6 9s linear infinite}
+@keyframes nhf6{0%,14%{opacity:0}15.5%,100%{opacity:1}}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="28" font-size="16" font-weight="700" fill="#222222">Tank turns; swerve slides</text>
+<text x="16" y="47" font-size="12" fill="#5c5c5c">Off the path sideways: a tank drive must turn to fix it, a swerve just slides.</text>
+<rect x="20" y="64" width="230" height="190" rx="8" fill="#fafafa" stroke="#d6d6d6"/>
+<line x1="30.0" y1="120.0" x2="240.0" y2="120.0" stroke="#b0b8c0" stroke-width="6"/>
+<text x="30.0" y="112.0" font-size="12" fill="#5c5c5c">path</text>
+<text x="135.0" y="248.0" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">tank drive</text>
+<rect x="270" y="64" width="230" height="190" rx="8" fill="#fafafa" stroke="#d6d6d6"/>
+<line x1="280.0" y1="120.0" x2="490.0" y2="120.0" stroke="#b0b8c0" stroke-width="6"/>
+<text x="280.0" y="112.0" font-size="12" fill="#5c5c5c">path</text>
+<text x="385.0" y="248.0" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">swerve</text>
+<g class="nhf-fade">
+<g class="nhf1"><rect x="182.0" y="106.0" width="36" height="28" rx="4" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/><path d="M218.0 120.0l-9 -6v12Z" fill="#c2410c"/></g>
+<path d="M60.0 190.0L63.5 189.9L67.0 189.6L70.5 189.0L74.0 188.3L77.5 187.3L81.0 186.2L84.5 184.8L88.0 183.3L91.5 181.6L95.0 179.7L98.5 177.7L102.0 175.6L105.5 173.3L109.0 170.9L112.5 168.4L116.0 165.8L119.5 163.2L123.0 160.5L126.5 157.7L130.0 155.0L133.5 152.3L137.0 149.5L140.5 146.8L144.0 144.2L147.5 141.6L151.0 139.1L154.5 136.7L158.0 134.4L161.5 132.3L165.0 130.3L168.5 128.4L172.0 126.7L175.5 125.2L179.0 123.8L182.5 122.7L186.0 121.7L189.5 121.0L193.0 120.4L196.5 120.1L200.0 120.0" fill="none" stroke="#c2410c" stroke-width="1.8" class="nhf2" stroke-linejoin="round"/>
+<text x="135.0" y="220.0" font-size="12" fill="#c2410c" font-weight="700" text-anchor="middle" class="nhf3">turn to fix it</text>
+<g class="nhf4"><rect x="366" y="106" width="28" height="28" rx="4" fill="#eef2fd" stroke="#446ce3" stroke-width="2"/><path d="M394 120l-8 -6v12Z" fill="#446ce3"/></g>
+<g class="nhf5">
+<line x1="420.0" y1="186.0" x2="420.0" y2="132.0" stroke="#446ce3" stroke-width="2"/>
+<path d="M420.0 132.0L423.5 139.2L416.5 139.2Z" fill="#446ce3"/>
+</g>
+<text x="430.0" y="166.0" font-size="12" fill="#446ce3" font-weight="700" class="nhf6">just slide</text>
+</g>
+<text x="16.0" y="276.0" font-size="12" fill="#5c5c5c">Ramsete and similar followers are for drives that can't slide. On a swerve,</text>
+<text x="16.0" y="294.0" font-size="12" fill="#5c5c5c">three plain loops (x, y, heading) do better.</text>
+</svg>

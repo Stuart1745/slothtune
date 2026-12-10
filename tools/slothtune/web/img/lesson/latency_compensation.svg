@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 320" width="520" height="320" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="latency_compensation-title latency_compensation-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="latency_compensation-title">Predicting past a delay</title>
+<desc id="latency_compensation-desc">A mechanism's position is drawn over time up to now. The reading the loop has is a dot some way behind now, where it was when it was measured. A dashed prediction arrow from that dot, worked out with the model and the volts sent since, lands on where the mechanism really is now.</desc>
+<style>
+.lc-fade{animation:lc-fade 9s linear infinite}
+@keyframes lc-fade{0%,95%{opacity:1}99%,100%{opacity:0}}
+.lc1{stroke-dasharray:377 377;animation:lc1 9s linear infinite}
+@keyframes lc1{0%,3%{stroke-dashoffset:377}40%,100%{stroke-dashoffset:0}}
+.lc2{animation:lc2 9s linear infinite}
+@keyframes lc2{0%,44%{opacity:0}45.5%,100%{opacity:1}}
+.lc3{stroke-dasharray:72 72;animation:lc3 9s linear infinite}
+@keyframes lc3{0%,56%{stroke-dashoffset:72}74%,100%{stroke-dashoffset:0}}
+.lc4{animation:lc4 9s linear infinite}
+@keyframes lc4{0%,74%{opacity:0}75.5%,100%{opacity:1}}
+.lc5{animation:lc5 9s linear infinite}
+@keyframes lc5{0%,76%{opacity:0}77.5%,100%{opacity:1}}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="28" font-size="16" font-weight="700" fill="#222222">Predicting past a delay</text>
+<text x="16" y="47" font-size="12" fill="#5c5c5c">The reading is old; the model predicts where it is now.</text>
+<path d="M60 70V250H500" fill="none" stroke="#444444" stroke-width="1.4"/>
+<path d="M493 246L500 250L493 254Z" fill="#444444"/>
+<text x="500.0" y="266.0" font-size="12" fill="#5c5c5c" text-anchor="end">time</text>
+<text x="65.0" y="72.0" font-size="12" fill="#5c5c5c">position</text>
+<g class="lc-fade">
+<path d="M60.0 230.0L64.0 229.9L68.0 229.8L72.0 229.5L76.0 229.2L80.0 228.7L84.0 228.1L88.0 227.4L92.0 226.7L96.0 225.8L100.0 224.8L104.0 223.7L108.0 222.5L112.0 221.3L116.0 219.9L120.0 218.5L124.0 216.9L128.0 215.3L132.0 213.6L136.0 211.8L140.0 210.0L144.0 208.0L148.0 206.0L152.0 203.9L156.0 201.8L160.0 199.6L164.0 197.3L168.0 195.0L172.0 192.6L176.0 190.2L180.0 187.7L184.0 185.2L188.0 182.6L192.0 180.0L196.0 177.4L200.0 174.8L204.0 172.1L208.0 169.4L212.0 166.7L216.0 164.0L220.0 161.3L224.0 158.6L228.0 155.9L232.0 153.2L236.0 150.5L240.0 147.8L244.0 145.1L248.0 142.5L252.0 139.9L256.0 137.3L260.0 134.7L264.0 132.2L268.0 129.7L272.0 127.3L276.0 124.9L280.0 122.6L284.0 120.3L288.0 118.1L292.0 116.0L296.0 113.9L300.0 111.9L304.0 110.0L308.0 108.1L312.0 106.3L316.0 104.6L320.0 103.0L324.0 101.5L328.0 100.0L332.0 98.7L336.0 97.4L340.0 96.2L344.0 95.2L348.0 94.2L352.0 93.3L356.0 92.5L360.0 91.9L364.0 91.3L368.0 90.8L372.0 90.5L376.0 90.2L380.0 90.0L384.0 90.0L388.0 90.0L392.0 90.0L396.0 90.0L400.0 90.0" fill="none" stroke="#b0b8c0" stroke-width="5" class="lc1" stroke-linejoin="round"/>
+<line x1="400.0" y1="70.0" x2="400.0" y2="250.0" stroke="#222222" stroke-width="1.5"/>
+<text x="400.0" y="266.0" font-size="12" fill="#222222" font-weight="700" text-anchor="middle">now</text>
+<g class="lc2">
+<circle cx="330" cy="99.3" r="6" fill="#c2410c"/>
+<line x1="330.0" y1="107.3" x2="330.0" y2="250.0" stroke="#c2410c" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="322.0" y="244.0" font-size="12" fill="#c2410c" font-weight="700" text-anchor="end">reading taken</text>
+<line x1="330.0" y1="226.0" x2="400.0" y2="226.0" stroke="#222222" stroke-width="1.2"/>
+<text x="365.0" y="220.0" font-size="12" fill="#222222" text-anchor="middle">delay</text>
+</g>
+<path d="M330.0 102.3L334.0 101.0L338.0 99.8L342.0 98.7L346.0 97.7L350.0 96.7L354.0 95.9L358.0 95.2L362.0 94.6L366.0 94.0L370.0 93.6L374.0 93.3L378.0 93.1L382.0 93.0L386.0 93.0L390.0 93.0L394.0 93.0L398.0 93.0" fill="none" stroke="#446ce3" stroke-width="2.4" class="lc3" stroke-linejoin="round"/>
+<g class="lc4"><circle cx="400" cy="93.0" r="6" fill="#446ce3"/></g>
+<text x="394.0" y="76.0" font-size="12" fill="#446ce3" font-weight="700" text-anchor="end" class="lc5">predicted: where it is now</text>
+</g>
+<text x="16.0" y="282.0" font-size="12" fill="#5c5c5c">Works well on position loops. On a fast speed loop with long lag the gains shrink</text>
+<text x="16.0" y="300.0" font-size="12" fill="#5c5c5c">until it barely corrects anything: cut the delay at its source first.</text>
+</svg>
