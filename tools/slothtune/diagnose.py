@@ -205,10 +205,51 @@ SYMPTOMS = [
     },
     {
         "id": "robot_wrong_direction",
-        "title": "The robot goes the wrong way",
-        "looks_like": "Forward on the stick drives backwards, left goes right, or it turns the "
+        "title": "Goes the wrong way for the stick",
+        "looks_like": "Forward on the stick drives toward the driver station, left goes right, or it turns the "
                       "opposite way to the stick.",
         "checks": [
+            check("Is the forward stick negated where it enters the drive command?",
+                  "An Xbox stick pushed forward reads -1: the drive command needs -getLeftY().", LAPTOP,
+                  "The missing minus sign drives the robot backwards.",
+                  "Negate getLeftY() where it enters the drive command.", None,
+                  tier=1, short="Forward stick negated"),
+            check("Are the sideways and turning sticks negated where they enter the drive command?",
+                  "An Xbox stick pushed left reads -1, and robot left is +y: -getLeftX() and "
+                  "-getRightX().", LAPTOP,
+                  "Left and right, or the turning direction, are reversed by a missing minus sign.",
+                  "Negate getLeftX() and getRightX() where they enter the drive command.", None,
+                  tier=1, short="Side and turn sticks negated"),
+            check("Do all four modules have the same drive inversion in their files?",
+                  "Config tab. Identical modules should be identical here.", DISABLED,
+                  "One module's drive was inverted to hide an offset 180° out.",
+                  "Capture that module's offset again, bevel gear LEFT, and match its drive inversion "
+                  "to the rest.", {"type": "guide", "step": "offsets"}, {"lint": ["drive_inversion_mixed"]},
+                  tier=1, short="Same drive inversion, all four"),
+            check("Does every module file's location match its name?",
+                  "Config tab: +front toward the robot's front, +left toward its left.", DISABLED,
+                  "A corner's location has a sign swapped: turns go the wrong way.",
+                  "Fix the signs in that module file's location.", None, {"lint": ["location_sign"]},
+                  tier=1, short="Locations match their names"),
+            check("Rolling each wheel forward by hand (its top toward the front), does its drive "
+                  "distance count up?",
+                  "Robot disabled, motors coasting, every wheel straight, bevel gears LEFT.", DISABLED,
+                  "Counting down: that drive motor's inversion is wrong. All four down: every one is.",
+                  "Flip inverted.drive in each module file that counts down.",
+                  {"type": "guide", "step": "hand"}, handtest="wheel",
+                  tier=2, short="Wheels count up rolled forward",
+                  figure={"src": "img/ts/hand-check.svg", "alt": "A wheel rolled by hand, top toward the front, its drive distance counting up; counting down means flip its drive inversion."}),
+            check("With every wheel set straight, bevel gears to the LEFT, does each module read 0°?",
+                  "A straight-edge along the wheels, robot disabled.", DISABLED,
+                  "Every module near 180°: the offsets were captured with the bevel gears to the right, "
+                  "so the robot drives backwards.",
+                  "Capture all four offsets again, bevel gears LEFT.", {"type": "guide", "step": "offsets"},
+                  handtest="straight", tier=2, short="Wheels straight read 0°"),
+            check("Turning the robot counter-clockwise by hand, does the heading go UP?",
+                  "Robot disabled, on the floor: push it round by hand.", DISABLED,
+                  "The gyro is inverted: field-relative directions swing round the wrong way.",
+                  "Flip invertedIMU in swervedrive.json.", {"type": "troubleshoot", "symptom": "gyro"},
+                  tier=2, short="Heading goes up turned by hand"),
             check("Have the wheel and offset checks passed ('A wheel points the wrong way', 'One "
                   "wheel drives backwards')?",
                   "Each module has to be right on its own before the chassis can be.",
@@ -239,6 +280,11 @@ SYMPTOMS = [
                   "Negate getRightX() in the drive command, or flip invertedIMU in "
                   "swervedrive.json. Run the spin test to confirm.",
                   {"type": "run", "test": "spin", "env": FIELD}, tier=3, short="Stick left turns CCW"),
+            check("Does the spin test show gyro, wheels and command agreeing?",
+                  "Tune drive train, Spin, on the floor.", FIELD,
+                  "Something above is still wrong, or the gyro's scale is off.",
+                  "Work back up this list.", {"type": "run", "test": "spin", "env": FIELD},
+                  tier=3, short="Spin test agrees"),
         ],
     },
     {
@@ -293,15 +339,15 @@ SYMPTOMS = [
                   "Tune drive train, Spin, on the floor.",
                   FIELD,
                   "Something above is still wrong, or a corner is weaker than the rest.",
-                  "Work back up this list; then 'Won't drive straight'.",
+                  "Work back up this list; then 'Turns or curves when it shouldn't'.",
                   {"type": "run", "test": "spin", "env": FIELD}, tier=3, short="Spins in place on the floor"),
         ],
     },
     {
         "id": "field_relative_wrong",
-        "title": "Field-relative driving is off",
-        "looks_like": "Forward is not away from the driver station, or it drifts further off as "
-                      "the robot turns.",
+        "title": "Field-relative forward is off",
+        "looks_like": "Forward is not away from the driver station, it drifts further off as the robot turns, "
+                      "or it points at the driver station after an auto on the red alliance.",
         "checks": [
             check("Was the robot facing straight away from the driver station when the heading "
                   "was zeroed?",
@@ -328,6 +374,16 @@ SYMPTOMS = [
                   "Keep the robot completely still for the first few seconds after power-on while "
                   "the navX calibrates; check it is mounted solidly.",
                   {"type": "run", "test": "capture", "env": "ANY", "args": {"duration_s": 30}}, tier=2, short="Heading steady for a minute"),
+            check("After an auto has set the robot's position on the red alliance, does stick forward "
+                  "still drive away from the driver?",
+                  "Peashooter flips its PathPlanner paths for red and resets odometry from them, but its "
+                  "teleop drive doesn't flip: after an auto on red, field-relative forward points at the "
+                  "red driver station. Black team has no auto yet, so forward is the way it booted.", FIELD,
+                  "Teleop field-relative driving uses the blue alliance's field while the pose came from "
+                  "a red auto.",
+                  "When DriverStation.getAlliance() is red, negate the driver's x and y in the drive "
+                  "command (a 180° turn of the stick).", None,
+                  tier=3, short="Red alliance forward is away"),
             check("Does the spin test show gyro, wheels and command agreeing?",
                   "Tune drive train, Spin, on the floor.",
                   FIELD,
@@ -386,9 +442,9 @@ SYMPTOMS = [
     },
     {
         "id": "pod_oscillates",
-        "title": "A module shakes, buzzes or oscillates",
-        "looks_like": "A wheel wobbles back and forth around its angle, or a drive motor buzzes "
-                      "or whines while holding speed.",
+        "title": "A module shakes, buzzes or twitches",
+        "looks_like": "A wheel wobbles back and forth around its angle, twitches with the sticks centered, or a "
+                      "drive motor buzzes or whines while holding speed.",
         "checks": [
             check("Is the steering ramp near the 0.25 s our robots run?",
                   "Under 0.25 s our robots' steering jittered; over it the ramp adds lag, and lag "
@@ -406,6 +462,9 @@ SYMPTOMS = [
                   "Measure the feedforward, then tune drive kP down from there.",
                   {"type": "tune", "loop": "drive"},
                   {"lint": ["drive_p_hot"]}, tier=1, short="Drive kP gentle, kD 0"),
+            check("Is steering kD modest (not more than about kP x 10)?", "Config tab.", DISABLED,
+                  "Too much kD amplifies encoder noise into motion.",
+                  "Halve steering kD and rerun the Steering test.", {"type": "tune", "loop": "steer"}, tier=1, short="Steering kD modest"),
             check("Turning the module counter-clockwise by hand, do its absolute encoder AND its "
                   "steering motor both count up?",
                   "The Checklist's hand check, motors coasting. Worst on slow turns: the modules fight "
@@ -432,6 +491,10 @@ SYMPTOMS = [
                   "Reseat the encoder cable and check the magnet.",
                   {"type": "run", "test": "capture", "env": "ANY", "args": {"duration_s": 3}},
                   {"monitor": ["absolute_read_issue"]}, tier=2, short="Absolute encoder quiet"),
+            check("With sticks centered, do the setpoints in the Live view stay still?",
+                  "Stick drift below the deadband should command nothing.", BLOCKS,
+                  "The sticks are drifting through the deadband.",
+                  "Raise the deadband (0.08-0.1) or replace the joystick.", None, tier=2, short="Setpoints still, sticks centered"),
             check("Does the Steering test show under 10% overshoot and no ringing?",
                   "Tune drive train, Steering, on blocks then on the floor.",
                   BLOCKS,
@@ -508,20 +571,39 @@ SYMPTOMS = [
     },
     {
         "id": "wont_drive_straight",
-        "title": "Won't drive straight, or spins out",
-        "looks_like": "On a straight command the robot curves, crabs or turns; or it starts "
-                      "spinning and will not stop, especially in auto.",
+        "title": "Turns or curves when it shouldn't",
+        "looks_like": "On a straight command it curves, crabs or turns; with the turning stick let go it turns "
+                      "by itself; or it starts spinning and won't stop, especially in auto.",
         "checks": [
-            check("Are the offsets right (wheels straight read 0° within a degree)?",
-                  "A degree of offset is about 2 in of sideways drift per 10 ft.", DISABLED,
-                  "An offset is out.", "Recapture offsets.", {"type": "guide", "step": "offsets"}, tier=2, short="Offsets read 0° within 1°"),
+            check("Let go, does the turning stick read 0 on the Driver Station's USB tab (Gamepad tab in 2027)?",
+                  "Watch its axis with nobody touching it.", LAPTOP,
+                  "The stick drifts, and the code turns the robot by that much.",
+                  "A deadband of 0.08 to 0.1 on that axis, or a new controller.", None,
+                  tier=1, short="Turning stick reads 0"),
+            check("Is the turning stick given a deadband where it enters the drive command?",
+                  "The drive command: MathUtil.applyDeadband on getRightX().", LAPTOP,
+                  "Any drift at all turns the robot.", "Add a deadband (0.08 to 0.1), then square it, "
+                  "keeping its sign.", None, tier=1, short="Turning stick has a deadband"),
+            check("With every wheel set straight, bevel gears to the LEFT, does each module read 0° "
+                  "within a degree?",
+                  "A straight-edge along the wheels, robot disabled.", DISABLED,
+                  "A module's offset is off (180° out is the worst): it pushes the robot round.",
+                  "Capture that module's offset again.", {"type": "guide", "step": "offsets"},
+                  {"lint": ["offsets_duplicate", "offsets_round"]}, handtest="straight",
+                  tier=2, short="Wheels straight read 0°"),
+            check("Turning the robot counter-clockwise by hand, does the heading go UP?",
+                  "Robot disabled, on the floor: push it round by hand and watch the heading.", DISABLED,
+                  "The gyro is inverted: anything that holds a heading turns the wrong way and never "
+                  "stops.",
+                  "Flip invertedIMU in swervedrive.json.", {"type": "troubleshoot", "symptom": "gyro"},
+                  tier=2, short="Heading goes up turned by hand"),
             check("Does it spin out only when something controls heading (auto, heading lock)?",
                   "If it is fine in plain teleop but spins in auto: positive feedback on heading.",
                   FIELD,
                   "Heading control is pushing the wrong way: an inverted gyro, or every module "
                   "180° out (teleop looks fine, but commanded rotation goes the other way while "
                   "the gyro measures the truth).",
-                  "Run 'The robot goes the wrong way' to find which, then the spin test to "
+                  "Run 'Goes the wrong way for the stick' to find which, then the spin test to "
                   "confirm.",
                   {"type": "troubleshoot", "symptom": "robot_wrong_direction"}, tier=3, short="Spins only under heading control"),
             check("Does the Steering test on the floor show small-step error under 0.75°?",
@@ -534,6 +616,12 @@ SYMPTOMS = [
                   "A corner is weaker or slower.",
                   "Measure the per-module feedforward (the Feedforward test); a big difference is mechanical.",
                   {"type": "run", "test": "drive_step", "env": FIELD}, tier=3, short="All four drive the same speed"),
+            check("Driving while it spins, does it keep going the way it's pushed?",
+                  "On the floor, slowly: drive one way and turn at the same time.", FIELD,
+                  "Steering lag skews the path as the robot turns.",
+                  "See 'Its path bends when it spins while driving'.",
+                  {"type": "troubleshoot", "symptom": "skew_when_rotating"},
+                  tier=3, short="Holds its course while spinning"),
             check("Does the straight-line test hold heading within 1° with no correction?",
                   "Tune drive train, Straight; tape-measure where it stops if there are no AprilTags.",
                   FIELD,
@@ -545,7 +633,7 @@ SYMPTOMS = [
     },
     {
         "id": "skew_when_rotating",
-        "title": "Drifts sideways when turning while driving",
+        "title": "Its path bends when it spins while driving",
         "looks_like": "Driving one way while spinning, the robot's path curves instead of going "
                       "straight.",
         "checks": [
@@ -605,26 +693,6 @@ SYMPTOMS = [
         ],
     },
     {
-        "id": "brownout",
-        "title": "Stutters or browns out",
-        "looks_like": "Motors cut out briefly, the robot stutters, or the Driver Station shows "
-                      "brownouts.",
-        "checks": [
-            check("Is the battery healthy?", "Live view at rest: 12.5 V or more.", DISABLED,
-                  "A tired battery sags under load.", "Swap it.", None, diagram=SEE_POWER, tier=1, short="Battery healthy",
-                  figure={"src": "img/ts/brownout.svg", "alt": "The battery voltage diving under hard acceleration below the 6.75 V brownout line, the motors cut, then recovering above 7.5 V."}),
-            check("Is four times the drive current limit sensible for a 120 A main breaker?",
-                  "Config tab.", DISABLED,
-                  "Four drive motors at a high limit draw far more than the breaker sustains.",
-                  "Lower the drive current limit.", None,
-                  {"lint": ["drive_current_over_traction"]}, tier=1, short="Drive limits fit 120 A breaker"),
-            check("Are there no CAN faults in the Live view?", "Faults per module.", DISABLED,
-                  "CAN errors look like stutters.", "Check CAN wiring and termination.", None,
-                  {"monitor": ["faults"]}, diagram=SEE_CAN, tier=2, short="No CAN faults",
-                  figure={"src": "img/ts/can-break.svg", "alt": "A CAN chain from the roboRIO through three SPARKs to the PDH, the signal stopping at a loose plug; the devices past it are not heard."}),
-        ],
-    },
-    {
         "id": "auto_inaccurate",
         "title": "Autos end in the wrong place",
         "looks_like": "Paths run but finish off target, or drift through the path.",
@@ -637,9 +705,9 @@ SYMPTOMS = [
                   "Slipping wheels lose distance odometry never sees.",
                   "Lower the drive current limit.", None, {"lint": ["drive_current_over_traction"]}, tier=1, short="Current limit under traction"),
             check("Does odometry go the right way (robot forward = pose x up)?",
-                  "'The robot goes the wrong way', second check.", FIELD,
+                  "'Goes the wrong way for the stick': stick forward, pose x up.", FIELD,
                   "Odometry runs backwards, so every path is mirrored.",
-                  "See 'The robot goes the wrong way'.",
+                  "See 'Goes the wrong way for the stick'.",
                   {"type": "troubleshoot", "symptom": "robot_wrong_direction"}, tier=3, short="Odometry runs the right way"),
             check("Does the straight-line test agree with a tape measure within 1%?",
                   "Straight test, then enter the tape distance.", FIELD,
@@ -711,24 +779,6 @@ SYMPTOMS = [
                   "A linear stick gives coarse control at low speed.",
                   "Square the stick magnitude (keeping its sign) after the deadband; YAGSL's "
                   "SwerveInputStream can do this for you.", None, tier=3, short="Stick inputs shaped"),
-        ],
-    },
-    {
-        "id": "pod_jitter",
-        "title": "Modules twitch while the robot sits still",
-        "looks_like": "Enabled with the sticks centered, wheels twitch or buzz.",
-        "checks": [
-            check("Is steering kD modest (not more than about kP x 10)?", "Config tab.", DISABLED,
-                  "Too much kD amplifies encoder noise into motion.",
-                  "Halve steering kD and rerun the Steering test.", {"type": "tune", "loop": "steer"}, tier=1, short="Steering kD modest"),
-            check("Is the absolute encoder quiet at rest?", "The Checklist's Sensor health step.", DISABLED,
-                  "Sensor noise is driving the loop.", "Reseat cable, check magnet.",
-                  {"type": "run", "test": "capture", "env": "ANY", "args": {"duration_s": 3}},
-                  {"monitor": ["absolute_read_issue"]}, tier=2, short="Absolute encoder quiet"),
-            check("With sticks centered, do the setpoints in the Live view stay still?",
-                  "Stick drift below the deadband should command nothing.", BLOCKS,
-                  "The sticks are drifting through the deadband.",
-                  "Raise the deadband (0.08-0.1) or replace the joystick.", None, tier=2, short="Setpoints still, sticks centered"),
         ],
     },
     {
@@ -1231,48 +1281,6 @@ SYMPTOMS = [
         ],
     },
     {
-        "id": "rotates_on_its_own",
-        "title": "Rotates when it shouldn't",
-        "looks_like": "With the turning stick let go, the robot turns by itself, creeps round, or keeps "
-                      "spinning.",
-        "checks": [
-            check("Let go, does the turning stick read 0 on the Driver Station's USB tab (Gamepad tab in 2027)?",
-                  "Watch its axis with nobody touching it.", LAPTOP,
-                  "The stick drifts, and the code turns the robot by that much.",
-                  "A deadband of 0.08 to 0.1 on that axis, or a new controller.", None,
-                  tier=1, short="Turning stick reads 0"),
-            check("Is the turning stick given a deadband where it enters the drive command?",
-                  "The drive command: MathUtil.applyDeadband on getRightX().", LAPTOP,
-                  "Any drift at all turns the robot.", "Add a deadband (0.08 to 0.1), then square it, "
-                  "keeping its sign.", None, tier=1, short="Turning stick has a deadband"),
-            check("Turning the robot counter-clockwise by hand, does the heading go UP?",
-                  "Robot disabled, on the floor: push it round by hand and watch the heading.", DISABLED,
-                  "The gyro is inverted: anything that holds a heading turns the wrong way and never "
-                  "stops.",
-                  "Flip invertedIMU in swervedrive.json.", {"type": "troubleshoot", "symptom": "gyro"},
-                  tier=2, short="Heading goes up turned by hand"),
-            check("With every wheel set straight, bevel gears to the LEFT, does each module read 0° "
-                  "within a degree?",
-                  "A straight-edge along the wheels, robot disabled.", DISABLED,
-                  "A module's offset is off (180° out is the worst): it pushes the robot round.",
-                  "Capture that module's offset again.", {"type": "guide", "step": "offsets"},
-                  {"lint": ["offsets_duplicate", "offsets_round"]}, handtest="straight",
-                  tier=2, short="Wheels straight read 0°"),
-            check("In plain teleop, heading lock off, does it drive straight without turning?",
-                  "On the floor, slowly, stick straight forward.", FIELD,
-                  "It turns only when something holds a heading: heading control is fighting the gyro.",
-                  "See 'Won't drive straight, or spins out'.",
-                  {"type": "troubleshoot", "symptom": "wont_drive_straight"},
-                  tier=3, short="Drives straight, no heading lock"),
-            check("Driving while it spins, does it keep going the way it's pushed?",
-                  "On the floor, slowly: drive one way and turn at the same time.", FIELD,
-                  "Steering lag skews the path as the robot turns.",
-                  "See 'Drifts sideways when turning while driving'.",
-                  {"type": "troubleshoot", "symptom": "skew_when_rotating"},
-                  tier=3, short="Holds its course while spinning"),
-        ],
-    },
-    {
         "id": "always_robot_centric",
         "title": "Always robot-centric, never field-centric",
         "looks_like": "Forward on the stick always drives the way the robot faces, not away from the "
@@ -1318,9 +1326,9 @@ SYMPTOMS = [
                   "driver station?",
                   "On the floor, slowly.", FIELD,
                   "Something above is still robot-centric, or the gyro turns the wrong way.",
-                  "Work back up this list; if forward is right but turning is flipped, see 'Left and right, "
-                  "or field-relative, are flipped'.",
-                  {"type": "troubleshoot", "symptom": "directions_flipped"},
+                  "Work back up this list; if forward is right but turning is flipped, see 'Goes the wrong way "
+                  "for the stick'.",
+                  {"type": "troubleshoot", "symptom": "robot_wrong_direction"},
                   tier=3, short="Forward stays away, turned 90°"),
         ],
     },
@@ -1358,105 +1366,26 @@ SYMPTOMS = [
             check("Sticks let go, does it hold its heading without turning?",
                   "On the floor.", FIELD,
                   "It turns rather than slides.",
-                  "See 'Rotates when it shouldn't'.", {"type": "troubleshoot", "symptom": "rotates_on_its_own"},
+                  "See 'Turns or curves when it shouldn't'.", {"type": "troubleshoot", "symptom": "wont_drive_straight"},
                   tier=3, short="Holds its heading let go"),
         ],
     },
     {
-        "id": "goes_backwards",
-        "title": "Goes backwards when pushed forward",
-        "looks_like": "Forward on the stick drives the robot toward the driver station.",
-        "checks": [
-            check("Is the forward stick negated where it enters the drive command?",
-                  "An Xbox stick pushed forward reads -1: the drive command needs -getLeftY().", LAPTOP,
-                  "The missing minus sign drives the robot backwards.",
-                  "Negate getLeftY() where it enters the drive command.", None,
-                  tier=1, short="Forward stick negated"),
-            check("Do all four modules have the same drive inversion in their files?",
-                  "Config tab. Identical modules should be identical here.", DISABLED,
-                  "One module's drive was inverted to hide an offset 180° out.",
-                  "Capture that module's offset again, bevel gear LEFT, and match its drive inversion "
-                  "to the rest.", {"type": "guide", "step": "offsets"}, {"lint": ["drive_inversion_mixed"]},
-                  tier=1, short="Same drive inversion, all four"),
-            check("Rolling each wheel forward by hand (its top toward the front), does its drive "
-                  "distance count up?",
-                  "Robot disabled, motors coasting, every wheel straight, bevel gears LEFT.", DISABLED,
-                  "Counting down: that drive motor's inversion is wrong. All four down: every one is.",
-                  "Flip inverted.drive in each module file that counts down.",
-                  {"type": "guide", "step": "hand"}, handtest="wheel",
-                  tier=2, short="Wheels count up rolled forward",
-                  figure={"src": "img/ts/hand-check.svg", "alt": "A wheel rolled by hand, top toward the front, its drive distance counting up; counting down means flip its drive inversion."}),
-            check("With every wheel set straight, bevel gears to the LEFT, does each module read 0°?",
-                  "A straight-edge along the wheels, robot disabled.", DISABLED,
-                  "Every module near 180°: the offsets were captured with the bevel gears to the right, "
-                  "so the robot drives backwards.",
-                  "Capture all four offsets again, bevel gears LEFT.", {"type": "guide", "step": "offsets"},
-                  handtest="straight", tier=2, short="Wheels straight read 0°"),
-            check("Driving forward slowly, does the Live view's pose x go UP?",
-                  "On the floor, field-relative, robot facing away from the driver station.", FIELD,
-                  "Odometry runs backwards: every auto would be mirrored.",
-                  "See 'The robot goes the wrong way'.",
-                  {"type": "troubleshoot", "symptom": "robot_wrong_direction"},
-                  tier=3, short="Pose x goes up driving forward"),
-        ],
-    },
-    {
-        "id": "directions_flipped",
-        "title": "Left and right, or field-relative, are flipped",
-        "looks_like": "Left on the stick goes right, the robot turns the wrong way, or field-relative "
-                      "forward points somewhere other than away from the driver station.",
-        "checks": [
-            check("Are the sideways and turning sticks negated where they enter the drive command?",
-                  "An Xbox stick pushed left reads -1, and robot left is +y: -getLeftX() and "
-                  "-getRightX().", LAPTOP,
-                  "Left and right, or the turning direction, are reversed by a missing minus sign.",
-                  "Negate getLeftX() and getRightX() where they enter the drive command.", None,
-                  tier=1, short="Side and turn sticks negated"),
-            check("Was the robot facing straight away from the driver station when the heading was "
-                  "zeroed?",
-                  "Field-relative uses the heading at boot (or at the zero-gyro button) as forward.",
-                  DISABLED,
-                  "Forward is wherever the robot faced when the heading was zeroed.",
-                  "Face the robot away from the driver station and press the zero-gyro button.", None,
-                  tier=1, short="Zeroed facing away"),
-            check("Does every module file's location match its name?",
-                  "Config tab: +front toward the robot's front, +left toward its left.", DISABLED,
-                  "A corner's location has a sign swapped: turns go the wrong way.",
-                  "Fix the signs in that module file's location.", None, {"lint": ["location_sign"]},
-                  tier=1, short="Locations match their names"),
-            check("Turning the robot counter-clockwise by hand, does the heading go UP?",
-                  "Robot disabled, on the floor: push it round by hand.", DISABLED,
-                  "The gyro is inverted: field-relative directions swing round the wrong way.",
-                  "Flip invertedIMU in swervedrive.json.", {"type": "troubleshoot", "symptom": "gyro"},
-                  tier=2, short="Heading goes up turned by hand"),
-            check("After an auto has set the robot's position on the red alliance, does stick forward "
-                  "still drive away from the driver?",
-                  "Peashooter flips its PathPlanner paths for red and resets odometry from them, but its "
-                  "teleop drive doesn't flip: after an auto on red, field-relative forward points at the "
-                  "red driver station. Black team has no auto yet, so forward is the way it booted.", FIELD,
-                  "Teleop field-relative driving uses the blue alliance's field while the pose came from "
-                  "a red auto.",
-                  "When DriverStation.getAlliance() is red, negate the driver's x and y in the drive "
-                  "command (a 180° turn of the stick).", None,
-                  tier=3, short="Red alliance forward is away"),
-            check("Does the spin test show gyro, wheels and command agreeing?",
-                  "Tune drive train, Spin, on the floor.", FIELD,
-                  "Something above is still wrong, or the gyro's scale is off.",
-                  "Work back up this list.", {"type": "run", "test": "spin", "env": FIELD},
-                  tier=3, short="Spin test agrees"),
-        ],
-    },
-    {
         "id": "cuts_out",
-        "title": "Works, then cuts out",
-        "looks_like": "It drives, then stutters, stops for a moment, loses communication or reboots, "
-                      "often when driving hard or after a bump.",
+        "title": "Stutters, browns out or reboots",
+        "looks_like": "It drives, then stutters, stops for a moment, loses communication or reboots, often when "
+                      "driving hard or after a bump.",
         "checks": [
             check("Is the battery at 12.5 V or more at rest?",
                   "The Driver Station's voltage, robot disabled.", DISABLED,
                   "A tired battery sags below brownout under load.",
                   "Swap in a charged battery; grade the team's batteries (Battery chip).", None, None,
                   SEE_POWER, tier=1, short="Battery 12.5 V at rest"),
+            check("Is four times the drive current limit sensible for a 120 A main breaker?",
+                  "Config tab.", DISABLED,
+                  "Four drive motors at a high limit draw far more than the breaker sustains.",
+                  "Lower the drive current limit.", None,
+                  {"lint": ["drive_current_over_traction"]}, tier=1, short="Drive limits fit 120 A breaker"),
             check("Robot off, is the battery's SB50 latched and is every battery lug tight?",
                   "Pull the SB50 gently; grip each lug at the main breaker and the PDH: if it turns, the "
                   "nut is loose.", DISABLED,
@@ -1525,11 +1454,13 @@ SYMPTOMS = [
                   DISABLED,
                   "A connector that opens when moved: on the field, a bump does the same.",
                   "Robot off, then reseat or recrimp the plug that dropped it.", None,
-                  {"monitor": ["faults"]}, SEE_CAN, tier=2, short="Wiggle test clean"),
+                  {"monitor": ["faults"]}, SEE_CAN, tier=2, short="Wiggle test clean",
+                  figure={"src": "img/ts/can-break.svg", "alt": "A CAN chain from the roboRIO through three SPARKs to the PDH, the signal stopping at a loose plug; the devices past it are not heard."}),
             check("Does the Driver Station log show no brownouts while driving hard?",
                   "The network check reads the newest Driver Station log.", FIELD,
                   "The battery or its wiring can't hold the voltage under load.",
-                  "See 'Stutters or browns out'.", NETCHECK, {"net": ["dslog-brownout"]},
+                  "Charge or swap the battery, then work back up this list: its leads, the main breaker, "
+                  "the current limits.", NETCHECK, {"net": ["dslog-brownout"]},
                   tier=3, short="No brownouts under load",
                   figure={"src": "img/ts/brownout.svg", "alt": "The battery voltage diving under hard acceleration below the 6.75 V brownout line, the motors cut, then recovering above 7.5 V."}),
             check("Does the Driver Station log show the link steady, with no lost packets?",
@@ -1859,10 +1790,10 @@ BY_ID = {s["id"]: s for s in SYMPTOMS}
 # involves. A problem sits in every group it belongs to (a motor that cuts out is a power problem and
 # a drive, steering or mechanism one), so whichever way a student looks, it is there.
 ISSUES = [            # (key, name, a short name for a card)
-    ("connect", "Won't connect, or keeps dropping", "Connection"),
+    ("connect", "Won't connect or start, or keeps dropping", "Connect or start"),
     ("direction", "Goes or points the wrong way", "Wrong way"),
     ("shaky", "Shakes, twitches or oscillates", "Shaky"),
-    ("weak", "Slow, weak, or won't move", "Slow or weak"),
+    ("weak", "Slow, weak, or does nothing", "Slow or weak"),
     ("power", "Cuts out, browns out or gets hot", "Power or heat"),
     ("accuracy", "Drifts, slips or ends up off", "Drift or accuracy"),
 ]
@@ -1883,79 +1814,75 @@ DEVICES = [
 ]
 # Each problem's groups: (kinds of problem, devices or systems).
 GROUPS = {
-    "pod_wrong_direction": (["direction"], ["steer"]),
-    "wheel_backwards": (["direction"], ["drive", "settings"]),
-    "robot_wrong_direction": (["direction"], ["joysticks", "settings"]),
-    "field_relative_wrong": (["direction", "accuracy"], ["gyro"]),
-    "pod_oscillates": (["shaky"], ["steer", "settings"]),
-    "pod_slow": (["weak"], ["steer", "settings"]),
-    "pod_not_moving": (["weak"], ["steer", "power", "can"]),
-    "wont_drive_straight": (["accuracy"], ["steer", "drive", "gyro"]),
-    "skew_when_rotating": (["accuracy"], ["steer", "settings"]),
-    "robot_slow": (["weak"], ["drive", "settings", "power"]),
-    "wheel_slip": (["accuracy"], ["drive", "settings", "autos"]),
-    "brownout": (["power"], ["power", "can", "drive"]),
-    "auto_inaccurate": (["accuracy"], ["autos", "drive", "settings"]),
-    "auto_first_run": (["accuracy"], ["autos", "controller"]),
-    "twitchy": (["shaky"], ["joysticks", "settings"]),
-    "pod_jitter": (["shaky"], ["steer", "joysticks"]),
-    "gear_ratio": (["accuracy"], ["drive", "steer", "settings"]),
-    "motor_hot": (["power"], ["drive", "steer", "mechanisms", "settings"]),
-    "motor_dead": (["weak", "power"], ["drive", "steer", "mechanisms", "can", "power"]),
-    "pod_drifts": (["accuracy"], ["steer"]),
     "no_comms": (["connect"], ["network", "controller"]),
-    "no_robot_code": (["connect"], ["controller"]),
-    "comms_drops": (["connect", "power"], ["network", "power"]),
     "after_event": (["connect"], ["network"]),
-    "mechanism_off": (["weak", "accuracy"], ["mechanisms", "settings"]),
-    "drives_sideways": (["direction", "accuracy"], ["can", "drive", "steer", "settings"]),
-    "sim_ok_robot_wrong": (["direction"], ["can", "steer", "drive", "gyro", "settings"]),
-    "wrong_after_restart": (["direction", "accuracy"], ["steer", "gyro"]),
+    "no_robot_code": (["connect"], ["controller"]),
     "wont_enable": (["connect"], ["controller", "power"]),
     "nothing_moves": (["weak"], ["power", "can", "drive", "joysticks"]),
-    "rotates_on_its_own": (["direction"], ["joysticks", "gyro", "steer"]),
+    "motor_dead": (["weak", "power"], ["drive", "steer", "mechanisms", "can", "power"]),
+    "pod_not_moving": (["weak"], ["steer", "power", "can"]),
+    "mechanism_off": (["weak", "accuracy"], ["mechanisms", "settings"]),
+    "motor_hot": (["power"], ["drive", "steer", "mechanisms", "settings"]),
+    "leds_dark": (["weak"], ["leds", "power"]),
+    "robot_wrong_direction": (["direction"], ["joysticks", "drive", "gyro", "settings"]),
+    "wheel_backwards": (["direction"], ["drive", "settings"]),
+    "pod_wrong_direction": (["direction"], ["steer"]),
+    "drives_sideways": (["direction", "accuracy"], ["can", "drive", "steer", "settings"]),
+    "field_relative_wrong": (["direction", "accuracy"], ["gyro", "settings"]),
     "always_robot_centric": (["direction"], ["gyro", "joysticks", "settings"]),
+    "wrong_after_restart": (["direction", "accuracy"], ["steer", "gyro"]),
+    "sim_ok_robot_wrong": (["direction"], ["can", "steer", "drive", "gyro", "settings"]),
+    "wont_drive_straight": (["accuracy", "direction"], ["steer", "drive", "gyro", "joysticks"]),
     "creeps_when_idle": (["accuracy"], ["joysticks", "drive", "settings"]),
-    "goes_backwards": (["direction"], ["joysticks", "drive", "settings"]),
-    "directions_flipped": (["direction"], ["joysticks", "gyro", "settings"]),
-    "cuts_out": (["power", "connect"], ["power", "network", "can"]),
+    "skew_when_rotating": (["accuracy"], ["steer", "settings"]),
+    "pod_drifts": (["accuracy"], ["steer"]),
+    "gear_ratio": (["accuracy"], ["drive", "steer", "settings"]),
+    "pod_oscillates": (["shaky"], ["steer", "joysticks", "settings"]),
+    "twitchy": (["shaky"], ["joysticks", "settings"]),
+    "pod_slow": (["weak"], ["steer", "settings"]),
+    "robot_slow": (["weak"], ["drive", "settings", "power"]),
+    "wheel_slip": (["accuracy"], ["drive", "settings", "autos"]),
+    "auto_inaccurate": (["accuracy"], ["autos", "drive", "settings"]),
+    "auto_first_run": (["accuracy"], ["autos", "controller"]),
     "drive_encoder": (["accuracy", "direction"], ["drive", "settings"]),
     "gyro": (["accuracy", "direction"], ["gyro"]),
     "camera": (["accuracy"], ["vision", "autos"]),
-    "leds_dark": (["power", "connect"], ["leds", "power"]),
+    "cuts_out": (["power", "connect"], ["power", "network", "can", "drive"]),
+    "comms_drops": (["connect", "power"], ["network", "power"]),
 }
 
 
-# The flow chart's first question, "What is the robot doing?" (decision 118): each answer, what it
-# looks like, and the problems it opens, most likely first. A branch with one problem opens it; with
-# several, the page shows them to pick from. Every problem is under at least one branch.
+# The flow chart's first question, "What is the robot doing?" (decision 118; regrouped in decision
+# 299, Stuart 12-10: problems that were one thing under two names merged, and each problem under
+# exactly one branch): each answer, what it looks like, and the problems it opens, most likely first.
 ENTRY = [            # (key, label, what it looks like, problems)
     ("connect", "Won't connect", "The Driver Station's Communications light (2027: Robot Ping) is red.",
      ["no_comms", "after_event"]),
-    ("code", "Connects, but no robot code", "Communications green, Robot Code red.", ["no_robot_code"]),
-    ("enable", "Won't enable", "Robot code runs, but Enable does nothing, or it disables at once.",
-     ["wont_enable"]),
-    ("still", "Enables, but nothing moves", "Enabled, and nothing turns: it doesn't drive at all.",
-     ["nothing_moves"]),
-    ("one", "One thing doesn't work, or is weak", "One motor, module or mechanism does nothing, runs weak "
-     "or rough, or gets hot; or the LEDs stay dark.", ["motor_dead", "pod_not_moving", "mechanism_off", "motor_hot",
-                                                      "leds_dark"]),
-    ("drive", "Doesn't drive right", "It rotates by itself, drifts, won't go straight, goes the opposite "
-     "way, or stays robot-centric instead of field-centric.",
-     ["rotates_on_its_own", "creeps_when_idle", "wont_drive_straight", "always_robot_centric", "goes_backwards",
-      "directions_flipped", "field_relative_wrong", "skew_when_rotating", "drives_sideways",
-      "robot_wrong_direction", "wheel_backwards", "pod_wrong_direction", "wrong_after_restart",
-      "sim_ok_robot_wrong", "nothing_moves"]),
-    ("badly", "Drives badly, or autos miss their spot", "Shakes, twitches, steers slowly, is slow, slips, drifts, or "
-     "autos end in the wrong place.",
-     ["pod_oscillates", "pod_jitter", "twitchy", "pod_slow", "robot_slow", "wheel_slip",
-      "wont_drive_straight", "skew_when_rotating", "pod_drifts", "gear_ratio", "auto_inaccurate",
-      "auto_first_run"]),
+    ("start", "Connects, but won't run", "Robot Code stays red, Enable does nothing, or it enables and "
+     "nothing moves.", ["no_robot_code", "wont_enable", "nothing_moves"]),
+    ("one", "One part doesn't work, or is weak", "One motor, module or mechanism does nothing, runs weak "
+     "or rough, or gets hot; or the LEDs stay dark.",
+     ["motor_dead", "pod_not_moving", "mechanism_off", "motor_hot", "leds_dark"]),
+    ("wrong", "Goes, points or turns the wrong way", "The stick says one way and the robot goes another, "
+     "a wheel points wrong, or forward isn't away from the driver station.",
+     ["robot_wrong_direction", "wheel_backwards", "pod_wrong_direction", "drives_sideways",
+      "field_relative_wrong", "always_robot_centric", "wrong_after_restart", "sim_ok_robot_wrong"]),
+    ("drift", "Drifts, or won't hold a line", "It turns by itself, curves, creeps with the sticks let "
+     "go, or a wheel slowly stops lining up.",
+     ["wont_drive_straight", "creeps_when_idle", "skew_when_rotating", "pod_drifts", "gear_ratio"]),
+    ("feel", "Shaky, sluggish or slipping", "A module shakes or twitches, driving is twitchy, steering "
+     "lags, it's slow, or the wheels spin.", ["pod_oscillates", "twitchy", "pod_slow", "robot_slow", "wheel_slip"]),
+    ("autos", "Autos miss their spot", "Paths run but end off target, or the first auto after a boot "
+     "fails.", ["auto_inaccurate", "auto_first_run"]),
     ("sensors", "A sensor reads wrong", "A drive encoder, the gyro or the camera reads nothing, jumps or "
      "counts the wrong way.", ["drive_encoder", "gyro", "camera"]),
     ("cuts", "Works, then cuts out", "It stutters, stops, loses communication or reboots, often driving "
-     "hard or after a bump.", ["cuts_out", "brownout", "comms_drops", "motor_hot"]),
+     "hard or after a bump.", ["cuts_out", "comms_drops"]),
 ]
+# Problems merged in decision 299, and the one that took each in: old links, saved findings and the
+# robot's own messages still land on the right page.
+MERGED = {"goes_backwards": "robot_wrong_direction", "directions_flipped": "robot_wrong_direction",
+          "brownout": "cuts_out", "pod_jitter": "pod_oscillates", "rotates_on_its_own": "wont_drive_straight"}
 
 
 # ------------------------------------------------------------------- the four causes, for mentors
@@ -2064,7 +1991,7 @@ SETTLED_BY_CONFIG = {
     ("pod_oscillates", "Is the drive kP gentle"),
     ("pod_slow", "Is the steering ramp rate no more than"),
     ("robot_slow", "Is the max speed handed to YAGSL"),
-    ("brownout", "Is four times the drive current limit sensible"),
+    ("cuts_out", "Is four times the drive current limit sensible"),
     ("auto_inaccurate", "Does PathPlanner's robot config match YAGSL's"),
     ("auto_first_run", "Does the robot code build the auto at startup"),
     ("auto_first_run", "Does the robot code run PathPlanner's warmup"),
@@ -2120,7 +2047,7 @@ def sweep(lint_findings=(), monitor_flags=(), net=None):
                                 "fix": "", "where": LAPTOP, "problems": []}
     for said, f in flag_said.items():
         if said not in covered:
-            sym = f.get("symptom")
+            sym = MERGED.get(f.get("symptom"), f.get("symptom"))
             groups[(said,)] = {"evidence": [said], "tier": 1, "short": None, "cause": f.get("detail") or "",
                                "fix": "", "where": DISABLED,
                                "problems": [{"id": sym, "title": BY_ID[sym]["title"], "check": None, "short": None}]
@@ -2144,6 +2071,7 @@ def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None):
     and the linter found nothing. A suggestion is never an answer: the person still presses Yes or
     No. ``first_failing`` is the index of the first check the evidence says fails.
     """
+    symptom_id = MERGED.get(symptom_id, symptom_id)   # an old link to a problem merged in decision 299
     sym = BY_ID[symptom_id]
     lint_ids = {f["id"] for f in lint_findings}
     flags = {f["rule"] for f in monitor_flags}

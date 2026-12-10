@@ -782,7 +782,7 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
             "A settled module should sit still. Jitter comes from too much kD amplifying encoder "
             "noise, from backlash with high kP, or from a loose encoder magnet.",
             gains_action(Steer__kD=kD * 0.5) if have_gains and kD > 0 else
-            {"type": "troubleshoot", "symptom": "pod_jitter"}))
+            {"type": "troubleshoot", "symptom": "pod_oscillates"}))
     report["encoder_warn_deg"] = encoder_warn_deg
     # Decision 197: each pod's steering backlash, and the lines it suggests.
     backlash = {n: m.get("backlash_deg") for n, m in report["modules"].items() if m.get("backlash_deg") is not None}
@@ -1876,7 +1876,7 @@ def health_report(result):
                     "warn", f"{names[i]}: absolute encoder noisy at rest ({noise:.2f}°)",
                     "A still module should read within a few hundredths of a degree. Check the "
                     "encoder's magnet and that the cable is seated.",
-                    {"type": "troubleshoot", "symptom": "pod_jitter"}))
+                    {"type": "troubleshoot", "symptom": "pod_oscillates"}))
             if gap > 2.0:
                 F.append(finding(
                     "warn", f"{names[i]}: motor encoder {gap:.1f}° away from the absolute encoder",

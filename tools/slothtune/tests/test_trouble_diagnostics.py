@@ -19,7 +19,7 @@ class SweepTest(unittest.TestCase):
         self.assertEqual(len(inv), 1)
         ids = [p["id"] for p in inv[0]["problems"]]
         self.assertIn("wheel_backwards", ids)
-        self.assertIn("goes_backwards", ids)
+        self.assertIn("robot_wrong_direction", ids)
         self.assertEqual(len(ids), len(set(ids)))
         for p in inv[0]["problems"]:
             c = D.BY_ID[p["id"]]["checks"][p["check"]]
@@ -39,6 +39,8 @@ class SweepTest(unittest.TestCase):
         self.assertEqual(found[("A network fault no check names",)]["source"], "network")
         hot = next(f for k, f in found.items() if "over 70" in k[0])
         self.assertEqual(hot["source"], "robot")
+        # A flag naming a problem merged in decision 299 opens the one that took it in.
+        self.assertEqual([p["id"] for p in hot["problems"]], ["cuts_out"])
 
     def test_easiest_first_then_wrong_before_check_it(self):
         found = D.sweep([INV, {"id": "location_units", "level": "error", "title": "Module locations look like meters", "why": "w"}])

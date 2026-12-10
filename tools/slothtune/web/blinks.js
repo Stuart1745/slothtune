@@ -88,7 +88,7 @@ const Blinks = (() => {
     "roboRIO": { pic: "roboRIO", light: "A row of lights by the USB ports: Power, Status, Radio, Comm, Mode and RSL.", source: WPILIB, groups: [
       { title: "Power", rows: [
         row(L("green"), "Power is good."),
-        row(L("amber"), "Brownout protection tripped: its outputs are off.", { s: "Browned out: its outputs are off.", d: "The battery sagged too low: charge or swap it, and check the main breaker and leads.", go: { symptom: "brownout" } }),
+        row(L("amber"), "Brownout protection tripped: its outputs are off.", { s: "Browned out: its outputs are off.", d: "The battery sagged too low: charge or swap it, and check the main breaker and leads.", go: { symptom: "cuts_out" } }),
         row(L("red"), "Power fault: a short on one of its user power rails (the pins that power sensors).", { s: "A short on its sensor power pins.", d: "Unplug what's on its DIO, PWM, analog and MXP pins until it turns green." }),
       ] },
       { title: "Status", rows: [
@@ -169,7 +169,7 @@ const Blinks = (() => {
         row(L("green"), "Talking to the roboRIO."),
         row(L("magenta", "blink"), "Keep-alive timeout: the roboRIO stopped talking to it.", { d: "Check the CAN wiring, and that the robot code is running.", go: { tab: "wiring" } }),
         row(L("cyan"), "Connected to REV Hardware Client."),
-        row(L("orange/blue", "blink"), "Low battery.", { d: "Charge or swap the battery.", go: { symptom: "brownout" } }),
+        row(L("orange/blue", "blink"), "Low battery.", { d: "Charge or swap the battery.", go: { symptom: "cuts_out" } }),
         row(L("orange/yellow", "blink"), "CAN fault.", { d: "Check the CAN wiring and the PDH's TERM switch.", go: { tab: "wiring" } }),
         row(L("orange/cyan", "blink"), "Hardware fault."),
         row(L("orange/red", "blink"), "Fail-safe."),

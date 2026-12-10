@@ -62,12 +62,15 @@ class EntryTest(unittest.TestCase):
 
     def test_driving_and_sensor_problems_stuart_asked_for(self):
         branch = {k: ids for k, _, _, ids in D.ENTRY}
-        for sid in ("rotates_on_its_own", "goes_backwards", "directions_flipped", "nothing_moves"):
-            self.assertIn(sid, branch["drive"])
+        # Decision 299 merged "Rotates when it shouldn't" into "Turns or curves when it shouldn't", and
+        # "Goes backwards" and "Left and right are flipped" into "Goes the wrong way for the stick".
+        self.assertIn("wont_drive_straight", branch["drift"])
+        self.assertIn("robot_wrong_direction", branch["wrong"])
+        self.assertIn("nothing_moves", branch["start"])
         self.assertEqual(branch["sensors"], ["drive_encoder", "gyro", "camera"])
 
     def test_the_new_problems_are_rev_only(self):
-        new = ("wont_enable", "nothing_moves", "rotates_on_its_own", "goes_backwards", "directions_flipped",
+        new = ("wont_enable", "nothing_moves", "wont_drive_straight", "robot_wrong_direction",
                "cuts_out", "drive_encoder", "gyro", "camera")
         for sid in new:
             text = repr(D.BY_ID[sid])

@@ -3207,6 +3207,74 @@ GET["/api/logtune"] = api_logtune
 POST["/api/diagnostics/log"] = api_diagnostics_log
 
 
+def _match_mechanisms():
+    """The mechanisms the A Check names: the robot's own while connected, else slothtune.json's."""
+    if S.link and S.link.is_connected():
+        try:
+            got = [{"name": s["name"], "kind": s.get("kind")} for s in S.link.systems()]
+            if got:
+                return got
+        except Exception:  # noqa: BLE001 - robot code too old to say: the files still answer
+            pass
+    tune = (S.project.tune if S.project else None) or {}
+    return [{"name": n, "kind": (e or {}).get("kind") if isinstance(e, dict) else None}
+            for n, e in (tune.get("systems") or {}).items()]
+
+
+def api_matchcheck(_query=None):
+    """Decision 298: the A Check's two lists for this robot, the text the editor starts from, and this
+    robot's saved checks."""
+    from . import matchcheck as MC
+    if not S.project:
+        return {"ok": False, "error": "Pick a robot project first."}
+    S.reload_project()
+    tune = S.project.tune or {}
+    own = tune.get("matchChecks") if isinstance(tune.get("matchChecks"), dict) else {}
+    mechs = _match_mechanisms()
+    return {"ok": True, "robot": S.project.name, "mechanisms": mechs, "lists": MC.lists(tune, mechs),
+            "text": {p: MC.as_text(own.get(p) if isinstance(own.get(p), list) and own.get(p) else MC.default(p)) for p in MC.PHASES},
+            "default_text": {p: MC.as_text(MC.default(p)) for p in MC.PHASES},
+            "live_words": MC.LIVE, "history": MC.history(S.project.name)}
+
+
+def api_matchcheck_parse(body):
+    """The editor's lines as a list, for the save preview; says which lines it couldn't read."""
+    from . import matchcheck as MC
+    out, errors = {}, []
+    for p in MC.PHASES:
+        items, errs = MC.from_text((body or {}).get(p, ""))
+        if not items:
+            errs.append("the list is empty.")
+        out[p] = items
+        errors += [f"{MC.TITLES[p]}: {e}" for e in errs]
+    return {"ok": not errors, "errors": errors, "value": out}
+
+
+def api_matchcheck_save(body):
+    """One finished (or half-finished) check, kept on this laptop."""
+    from . import matchcheck as MC
+    if not S.project:
+        return {"ok": False, "error": "Pick a robot project first."}
+    b = body or {}
+    phase = b.get("phase")
+    if phase not in MC.PHASES:
+        return {"ok": False, "error": "Pre-flight or Post-flight?"}
+    clean = lambda v, n=200: str(v or "").strip()[:n]  # noqa: E731
+    num = lambda v: (float(v) if isinstance(v, (int, float)) or re.fullmatch(r"\s*\d+(\.\d+)?\s*", str(v or "")) else None)  # noqa: E731
+    rec = {"phase": phase, "match": clean(b.get("match"), 20), "done": [clean(x, 80) for x in (b.get("done") or [])][:200],
+           "open": [clean(x) for x in (b.get("open") or [])][:200], "total": int(b.get("total") or 0),
+           "battery_in": clean(b.get("battery_in"), 20), "battery_new": clean(b.get("battery_new"), 20),
+           "beak_in": num(b.get("beak_in")), "beak_new": num(b.get("beak_new")),
+           "notes": clean(b.get("notes"), 2000), "sim": S.target == "sim"}
+    rec = MC.save(S.project.name, rec)
+    return {"ok": True, "saved": rec, "history": MC.history(S.project.name)}
+
+
+GET["/api/matchcheck"] = api_matchcheck
+POST["/api/matchcheck/parse"] = api_matchcheck_parse
+POST["/api/matchcheck/save"] = api_matchcheck_save
+
+
 IMG_CACHE = "private, max-age=3600"
 # Text files go out gzipped when the browser asks (all of them do): 1.2 MB of scripts and the 2 MB
 # Wiring drawing are mostly words and coordinates, a fifth of that or less once squeezed. Each file

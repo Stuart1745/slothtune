@@ -906,6 +906,7 @@ def cmd_diagnose(args, out):
         for s in diagnose.SYMPTOMS:
             out.say(f"  {s['id']:22s} {s['title']}")
         return out.done()
+    args.symptom = diagnose.MERGED.get(args.symptom, args.symptom)
     if args.symptom not in diagnose.BY_ID:
         return out.done(out.fail(f"unknown symptom; run 'diagnose' to list them"))
     lint = []

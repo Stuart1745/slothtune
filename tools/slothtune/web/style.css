@@ -2165,3 +2165,50 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 #cal-model .md-sys h3 { margin: 0; font-size: 15px; }
 #cal-model .md-sys .t { width: auto; min-width: min(100%, 460px); justify-self: start; }
 #cal-model .md-sys .row { justify-self: start; }
+
+/* Match checks (decision 298): the A Check. Three columns that each fit the work area and scroll
+   inside themselves: the check's controls and saved checks, the list, the robot and the battery. */
+.mc { display: grid; grid-template-columns: 280px minmax(0, 1fr) 340px; gap: var(--gap); align-items: start; }
+.mc > * { max-height: var(--work-h); overflow-y: auto; }
+.mc-side { display: grid; gap: var(--gap); align-content: start; }
+.mc-rail h2, .mc-list h2 { margin: 0; }
+.mc-rail h3, .mc-side h3 { margin: 4px 0 0; font-size: 14px; }
+.mc-count { font-size: 14px; }
+.mc-bar { height: 6px; border-radius: 3px; background: var(--seg); overflow: hidden; margin-top: 4px; }
+.mc-bar > i { display: block; height: 100%; background: var(--ok); }
+.mc-history { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+.mc-history .mc-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mc-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.mc-item { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; padding: 6px 4px; border-bottom: 1px solid var(--rule); }
+.mc-n { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--seg); font-size: 12px; font-weight: 700; }
+.mc-item.done .mc-n { background: var(--ok); color: var(--panel); }
+.mc-body { display: grid; gap: 2px; min-width: 0; }
+.mc-head { font-weight: 600; display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.mc-row { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; cursor: pointer; padding: 2px 0; }
+.mc-row.sub { padding-left: 4px; }
+.mc-row:not(.sub) .mc-text { font-weight: 600; }
+.mc-row input { width: 18px; height: 18px; margin: 0; flex: none; }
+:root[data-input="touch"] .mc-row { min-height: 44px; }
+:root[data-input="touch"] .mc-row input { width: 24px; height: 24px; }
+.mc-row.done .mc-text { color: var(--muted); }
+.mc-live { font-size: 12px; border-radius: 999px; padding: 0 8px; border: 1px solid var(--rule); color: var(--muted); }
+.mc-live.ok { background: var(--ok-bg); color: var(--ok); border-color: transparent; }
+.mc-live.bad { background: var(--bad-bg); color: var(--bad); border-color: transparent; }
+.mc-batt { font-size: 13px; padding: 4px 0 2px; gap: 6px 10px; }
+.mc .good-ink { color: var(--ok); }
+.mc-finds { margin: 4px 0; padding-left: 18px; }
+.mc-side textarea { width: 100%; font: inherit; resize: vertical; }
+.mc-side .kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; margin: 0; }
+.mc-side .kv dt { color: var(--muted); }
+.mc-side .kv dd { margin: 0; }
+.mc-edit { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.mc-edit textarea { width: 100%; font: 13px/1.45 var(--mono); }
+@media (max-width: 1400px) { .mc { grid-template-columns: 250px minmax(0, 1fr) 300px; } }
+@media (max-width: 1100px) { .mc { grid-template-columns: minmax(0, 1fr); } .mc > * { max-height: none; } .mc-edit { grid-template-columns: minmax(0, 1fr); } }
+/* The list uses the panel's width: the tab's 65ch reading measure is for prose, and these rows carry
+   live chips and battery boxes. */
+.mc .mc-item, .mc .mc-history li { max-width: none; }
+.mc .seg { display: flex; }
+.mc .seg button { flex: 1; }
+.mc-beak-in { display: inline-flex; align-items: center; gap: 6px; }
+.mc-beak-in input { width: 4.5em; }

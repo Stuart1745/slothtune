@@ -344,7 +344,7 @@ def judge_logs(logs, wiring_map=None):
             "With the robot off, tug each joint of that feed: the PDH terminal, the breaker, any WAGO or "
             "Powerpole, and the controller's own leads. Re-crimp or re-seat what moves; feel for a warm joint after a match.",
             where=f"PDH port {port}" if port is not None else None, learn=["power_path", "crimp_powerpole", "build_quality"],
-            problems=["cuts_out", "brownout"], logs=k))
+            problems=["cuts_out"], logs=k))
 
     # A connection that flickers.
     for m in motors:
@@ -478,7 +478,7 @@ def judge_batteries(entries):
         "lugs and their crimps, the main breaker's terminals, the Anderson SB50, or the PDH's input lugs.",
         "Robot off: try to turn each lug and breaker nut by hand (none should move), look for crimps that "
         "spin on the wire, and feel for a warm lug after a match. Tighten, re-crimp, add heat shrink.",
-        learn=["power_path", "build_quality"], problems=["brownout"], logs=len(vals))]
+        learn=["power_path", "build_quality"], problems=["cuts_out"], logs=len(vals))]
 
 
 # ---------------------------------------------------------------- backlash from saved runs
@@ -539,7 +539,7 @@ def judge_backlash(runs_list, load, analyze_steer, drive_report, system_backlash
                 units[name] = unit
     sess = lambda store: {p: [(d, A.median(v)) for d, v in days.items()] for p, days in store.items()}  # noqa: E731
     F = _growth(sess(steer), STEER_GROW_DEG, STEER_GROW_BAD_DEG, GROW_RATIO, "°", "steering", "backlash_steer",
-                "wheel (lifted)", ["pod_jitter", "wont_drive_straight"], ["backlash", "steer_on_absolute"])
+                "wheel (lifted)", ["pod_oscillates", "wont_drive_straight"], ["backlash", "steer_on_absolute"])
     F += _growth(sess(drive), DRIVE_GROW_DEG, 2 * DRIVE_GROW_DEG, GROW_RATIO, "°", "drive gearbox", "backlash_drive",
                  "wheel (robot on the floor)", ["wont_drive_straight"], ["backlash"])
     # A mechanism's units differ (degrees, meters, rotations): only how much it grew, as a ratio.

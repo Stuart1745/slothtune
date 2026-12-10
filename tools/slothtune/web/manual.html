@@ -165,11 +165,11 @@ footer { font-size: .82rem; color: var(--muted); }
     <div class="scroll"><table class="ref">
       <thead><tr><th>Role</th><th>Does</th><th>Chapters</th></tr></thead>
       <tbody>
-        <tr><td><b>Programmer</b></td><td>Runs Sloth Tune on the laptop, connects, saves to the robot's files and redeploys the code.</td><td><a href="#connect">1</a>, <a href="#checklist">3</a>, <a href="#getconnected">4</a>, <a href="#calibrate">9</a> to <a href="#systems">11</a>, <a href="#runs">16</a></td></tr>
+        <tr><td><b>Programmer</b></td><td>Runs Sloth Tune on the laptop, connects, saves to the robot's files and redeploys the code.</td><td><a href="#connect">1</a>, <a href="#checklist">3</a>, <a href="#getconnected">4</a>, <a href="#calibrate">9</a> to <a href="#systems">11</a>, <a href="#runs">17</a></td></tr>
         <tr><td><b>Tester</b></td><td>Holds the deadman (the right bumper of the joystick on Driver Station port 1), watches the robot, and lets go or presses ABORT the moment anything looks wrong.</td><td><a href="#safety">2</a>, <a href="#tune">10</a> to <a href="#testing">12</a></td></tr>
-        <tr><td><b>Build crew</b> (mechanical and electrical)</td><td>The hand-over check, sensors, motors, wiring, CAN and batteries.</td><td><a href="#design">5</a> to <a href="#wiring">7</a>, <a href="#field">13</a></td></tr>
-        <tr><td><b>Driver</b></td><td>Checks the joysticks and drives the floor checks.</td><td><a href="#joysticks">8</a>, <a href="#testing">12</a></td></tr>
-        <tr><td><b>Mentor</b></td><td>Keeps the area safe, reviews what gets saved, and signs off the bring-up report with the leads.</td><td><a href="#safety">2</a>, <a href="#design">5</a>, <a href="#trouble">14</a></td></tr>
+        <tr><td><b>Build crew</b> (mechanical and electrical)</td><td>The hand-over check, sensors, motors, wiring, CAN and batteries.</td><td><a href="#design">5</a> to <a href="#wiring">7</a>, <a href="#field">13</a>, <a href="#match">14</a></td></tr>
+        <tr><td><b>Driver</b></td><td>Checks the joysticks, drives the floor checks, and works the match checks with the build crew.</td><td><a href="#joysticks">8</a>, <a href="#testing">12</a>, <a href="#match">14</a></td></tr>
+        <tr><td><b>Mentor</b></td><td>Keeps the area safe, reviews what gets saved, and signs off the bring-up report with the leads.</td><td><a href="#safety">2</a>, <a href="#design">5</a>, <a href="#trouble">15</a></td></tr>
       </tbody>
     </table></div>
   </section>
@@ -198,9 +198,10 @@ footer { font-size: .82rem; color: var(--muted); }
       </div></div>
       <div class="lane"><div class="lane-name">5 A field, 6 Trouble<br><span class="role">Everyone</span></div><div class="lane-steps">
         <a class="fstep" href="#field"><span class="fn">Ch 13</span><b>Field calibration</b><span class="fw">Cameras, tags, PathPlanner</span></a>
-        <a class="fstep" href="#trouble"><span class="fn">Ch 14</span><b>Troubleshoot</b><span class="fw">From what you see</span></a>
-        <a class="fstep" href="#live"><span class="fn">Ch 15</span><b>Live</b><span class="fw">The robot right now</span></a>
-        <a class="fstep" href="#runs"><span class="fn">Ch 16</span><b>Runs and match logs</b><span class="fw">What happened</span></a>
+        <a class="fstep" href="#match"><span class="fn">Ch 14</span><b>Match checks</b><span class="fw">Before and after a match</span></a>
+        <a class="fstep" href="#trouble"><span class="fn">Ch 15</span><b>Troubleshoot</b><span class="fw">From what you see</span></a>
+        <a class="fstep" href="#live"><span class="fn">Ch 16</span><b>Live</b><span class="fw">The robot right now</span></a>
+        <a class="fstep" href="#runs"><span class="fn">Ch 17</span><b>Runs and match logs</b><span class="fw">What happened</span></a>
       </div></div>
     </div>
   </section>
@@ -223,14 +224,15 @@ footer { font-size: .82rem; color: var(--muted); }
       <a href="#testing"><span>12</span>Testing on the floor</a></div>
     <div><b>Part 4 · A field or an event</b>
       <a href="#field"><span>13</span>Field calibration</a>
-      <a href="#trouble"><span>14</span>Troubleshoot</a>
-      <a href="#live"><span>15</span>Live</a>
-      <a href="#runs"><span>16</span>Runs and match logs</a></div>
+      <a href="#match"><span>14</span>Match checks</a>
+      <a href="#trouble"><span>15</span>Troubleshoot</a>
+      <a href="#live"><span>16</span>Live</a>
+      <a href="#runs"><span>17</span>Runs and match logs</a></div>
     <div><b>Part 5 · Learning and keeping it current</b>
-      <a href="#learn"><span>17</span>Learn, lessons and Explain</a>
-      <a href="#practice"><span>18</span>Practice without a robot</a>
-      <a href="#redo"><span>19</span>Redo one part</a>
-      <a href="#update"><span>20</span>Updates, logs and settings</a></div>
+      <a href="#learn"><span>18</span>Learn, lessons and Explain</a>
+      <a href="#practice"><span>19</span>Practice without a robot</a>
+      <a href="#redo"><span>20</span>Redo one part</a>
+      <a href="#update"><span>21</span>Updates, logs and settings</a></div>
     <div><b>Reference</b>
       <a href="#who">Who does what</a>
       <a href="#flow">From first power-on to match day</a>
@@ -264,7 +266,7 @@ footer { font-size: .82rem; color: var(--muted); }
       </div>
     </div>
     <ol class="calls">
-      <li><span class="dot">1</span><div><b>Version chip:</b> the version running. Orange <b>Restart to update</b> means newer files are on the laptop; click it to restart Sloth Tune on them (<a href="#update">chapter 20</a>).</div></li>
+      <li><span class="dot">1</span><div><b>Version chip:</b> the version running. Orange <b>Restart to update</b> means newer files are on the laptop; click it to restart Sloth Tune on them (<a href="#update">chapter 21</a>).</div></li>
       <li><span class="dot">2</span><div><b>Project:</b> which robot code Sloth Tune reads and saves to.</div></li>
       <li><span class="dot">3</span><div><b>Connect / Disconnect.</b> The Robot / Simulator / Address list hides while connected.</div></li>
       <li><span class="dot">4</span><div><b>Mode:</b> Not connected, Disabled, Enabled (teleop, auto or test), or a red <b>E-STOPPED</b>. <b>Read-only</b> in front means the robot's code doesn't carry the Sloth Tune library: you can look, but not run tests.</div></li>
@@ -360,7 +362,7 @@ footer { font-size: .82rem; color: var(--muted); }
     <ul class="know">
       <li>In the simulator every screen shows <b>Practice: doesn't count</b>, and nothing is ticked: only the real robot counts.</li>
       <li>Every tool with a left rail has a <b>How-to</b> box at its foot: tick it for the steps, "You need" and "A good result" on each panel.</li>
-      <li>Done the whole robot already, and only one part changed? <b>Redo one part</b> (<a href="#redo">chapter 19</a>) checks just that part.</li>
+      <li>Done the whole robot already, and only one part changed? <b>Redo one part</b> (<a href="#redo">chapter 20</a>) checks just that part.</li>
       <li><b>Advanced: second-order motion profiles</b> stays <b>Locked</b> until first-order tuning passes.</li>
     </ul>
     <div class="try">Try it: open the Checklist with no robot connected and read steps 1.1 to 1.6. Each says what you'll need before you get to the robot.</div>
@@ -640,7 +642,7 @@ footer { font-size: .82rem; color: var(--muted); }
     <ul class="know">
       <li><b>Auto-tune…</b> tries gains by itself, run after run, and stops at the goals. When it ends you choose: <b>Put back what I had</b>, <b>Keep them live only</b>, or <b>Save to the robot's files…</b>.</li>
       <li><kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs; <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd> applies the gains live; <kbd>[</kbd> and <kbd>]</kbd> step through the pods.</li>
-      <li>Every run is kept: <b>Earlier runs</b> here, and <b>Runs</b> on the stage bar (<a href="#runs">chapter 16</a>).</li>
+      <li>Every run is kept: <b>Earlier runs</b> here, and <b>Runs</b> on the stage bar (<a href="#runs">chapter 17</a>).</li>
     </ul>
     <div class="try">Try it: with no robot, click <b>Try the practice pod</b>, run Steering, and follow <b>Try this</b> until all goals are met.</div>
   </section>
@@ -729,7 +731,7 @@ footer { font-size: .82rem; color: var(--muted); }
   <section class="stop" id="field">
     <div class="stop-head"><span class="stop-num">13</span><h2>Field calibration: the field, the cameras, PathPlanner and batteries</h2><span class="tag moves">Moves the robot</span><span class="role">Programmer</span><span class="role">Build crew</span></div>
     <p class="purpose">What changes from one field or venue to the next: which season's field it is, where each AprilTag really is, where each camera looks and how it sees under this light, whether PathPlanner describes the robot the code drives, and which batteries are fit for a match.</p>
-    <div class="where">Stage bar › <b>5 Field calibration</b>: <b>Field map</b>, <b>Cameras</b>, <b>Field tags</b>, <b>PathPlanner</b>, and <b>Batteries…</b>.</div>
+    <div class="where">Stage bar › <b>5 Field calibration</b>: <b>Field map</b>, <b>Cameras</b>, <b>Field tags</b>, <b>PathPlanner</b>, <b>Batteries…</b>, and <b>Match checks</b> (<a href="#match">chapter 14</a>).</div>
     <div class="cols">
       <div class="howto-col">
         <h3 class="sub">How to</h3>
@@ -759,15 +761,58 @@ footer { font-size: .82rem; color: var(--muted); }
     </ol>
     <h3 class="sub">Good to know</h3>
     <ul class="know">
-      <li>A camera that's bumped or moved needs <b>Camera positions</b> again: <b>Redo one part</b> › <b>A camera</b> (<a href="#redo">chapter 19</a>).</li>
+      <li>A camera that's bumped or moved needs <b>Camera positions</b> again: <b>Redo one part</b> › <b>A camera</b> (<a href="#redo">chapter 20</a>).</li>
       <li>A battery graded <b>retire</b> stays out of matches. A low battery makes every test and every match worse.</li>
       <li><b>Mechanism designs</b> on <b>1 Get connected</b> can <b>Check against the newest match log</b>.</li>
     </ul>
     <div class="try">Try it: open <b>Field tags</b> and click <b>Practice</b>: a made-up survey with a known answer. Compare what it finds with the official field.</div>
   </section>
 
+  <section class="stop" id="match">
+    <div class="stop-head"><span class="stop-num">14</span><h2>Match checks: before you go out, and after you come back</h2><span class="role">Driver</span><span class="role">Build crew</span><span class="role">Programmer</span></div>
+    <p class="purpose">The team's A Check, on the laptop: a Pre-flight list before every match and a Post-flight list after it, in the order the team already does them. What Sloth Tune can see ticks itself from the robot; everything else is a person's look, touch or test. Each saved check keeps the match, the batteries and what the driver said.</p>
+    <div class="where">Stage bar › <b>5 Field calibration</b> › <b>Match checks</b>.</div>
+    <div class="cols">
+      <div class="howto-col">
+        <h3 class="sub">How to</h3>
+        <ol class="howto">
+          <li>Type the <b>Match</b> (Q12, P3) and pick <b>Pre-flight</b>.</li>
+          <li>Work down the list. Tick each item as it's done; an item with a <b>live</b> chip ticks itself once the robot shows it (on, enables, every motor OK, a controller on port 1).</li>
+          <li>Type the <b>Battery Beak</b> reading. Under 100% for the battery in, or under 107% for a fresh one, says use another.</li>
+          <li><b>Save this check</b>. It moves to <b>Post-flight</b>, with the match carried over.</li>
+          <li>After the match: work the Post-flight list. <b>Read the newest log</b> shows what the match log found, for the programmers to go over with the drive team. Write the driver's complaints in the notes, then <b>Save this check</b>.</li>
+          <li>The team's own list: <b>Edit the list…</b>, one item a line, then <b>Save to slothtune.json…</b> with the usual preview.</li>
+        </ol>
+        <div class="see"><b>What you should see.</b> "25 of 25 done · ready" before the robot goes out. Every saved check under <b>Saved checks</b>, newest first, with its match, how many items were done and the batteries.</div>
+      </div>
+      <div class="screen" aria-hidden="true">
+        <div class="mstage"><span class="pill on"><span class="n">5</span>Field calibration ›</span><span class="pill">Field map</span><span class="pill">Cameras</span><span class="pill">Batteries…</span><span class="pill on">Match checks</span></div>
+        <div class="mbody one"><div class="panel"><b class="t">Pre-flight</b>
+          <div class="row"><span class="btn">Q12</span><span class="c pill">Pre-flight · Post-flight<i class="dot">1</i></span><span class="small">18 of 25 done</span></div>
+          <div class="row"><span class="small">☑ Robot turns on</span><span class="c pill">live: 12.6 V at rest<i class="dot">2</i></span></div>
+          <div class="row"><span class="small">☐ Battery Beak the robot's battery</span><span class="c btn">104 %<i class="dot">3</i></span></div>
+          <div class="row"><span class="small">☐ Test Intake</span><span class="small">Spins in · Spins out · With a game piece</span></div>
+          <div class="row"><span class="c btn primary">Save this check<i class="dot">4</i></span><span class="btn">Edit the list…</span></div></div></div>
+        <p class="note">Drawing: a made-up check, part done.</p>
+      </div>
+    </div>
+    <ol class="calls">
+      <li><span class="dot">1</span><div><b>Which check:</b> Pre-flight before the match, Post-flight after it. A half-done check stays on this laptop through a reload.</div></li>
+      <li><span class="dot">2</span><div><b>A live item</b> ticks itself from the robot, and says what it saw. Red means look: a broken motor opens Motors, the robot's own check opens Troubleshoot.</div></li>
+      <li><span class="dot">3</span><div><b>The Battery Beak box</b> says whether that battery is fit for a match. <b>Which battery is in…</b> records which one, and the next to use.</div></li>
+      <li><span class="dot">4</span><div><b>Save this check</b> keeps it on this laptop with the match, what was done, what wasn't, the batteries and the notes.</div></li>
+    </ol>
+    <h3 class="sub">Good to know</h3>
+    <ul class="know">
+      <li>The parts to look at and test come from the robot's code: every mechanism it registers gets its own line, an arm or elevator its setpoints and limits, a roller or flywheel in and out.</li>
+      <li>Not connected, the live items wait and every other item still works: the list is a paper checklist that remembers.</li>
+      <li>Sloth Tune never moves the robot here. The test drive and the mechanism tests are the drive team's, with the Driver Station.</li>
+    </ul>
+    <div class="try">Try it: start the simulator, connect, and open <b>Match checks</b>: watch the live items tick, then save a Pre-flight and see it under <b>Saved checks</b>.</div>
+  </section>
+
   <section class="stop" id="trouble">
-    <div class="stop-head"><span class="stop-num">14</span><h2>Troubleshoot: start from what you see</h2><span class="role">Everyone</span></div>
+    <div class="stop-head"><span class="stop-num">15</span><h2>Troubleshoot: start from what you see</h2><span class="role">Everyone</span></div>
     <p class="purpose">When something is wrong, start from what the robot looks like it's doing: the common causes first, then the less common, then the rare, one question at a time. Each question says where its answer comes from, so you learn what each symptom points to, not just the fix.</p>
     <div class="where">Stage bar › <b>6 Troubleshoot</b>. Views: <b>Start here</b>, <b>All problems</b>, <b>Robot messages</b>, <b>Status lights</b>, <b>Build quality</b>; and <b>Check the networks</b>.</div>
     <div class="cols">
@@ -807,7 +852,7 @@ footer { font-size: .82rem; color: var(--muted); }
   </section>
 
   <section class="stop" id="live">
-    <div class="stop-head"><span class="stop-num">15</span><h2>Live: the robot right now</h2><span class="role">Programmer</span><span class="role">Driver</span></div>
+    <div class="stop-head"><span class="stop-num">16</span><h2>Live: the robot right now</h2><span class="role">Programmer</span><span class="role">Driver</span></div>
     <p class="purpose">The robot drawn from above as it is right now: each module's angle and speed, where it thinks it is on the field, what it applied at startup, and what looks wrong as it happens.</p>
     <div class="where">Stage bar › <b>Live</b> (right side). Needs a connection.</div>
     <div class="cols">
@@ -844,7 +889,7 @@ footer { font-size: .82rem; color: var(--muted); }
   </section>
 
   <section class="stop" id="runs">
-    <div class="stop-head"><span class="stop-num">16</span><h2>Runs and match logs</h2><span class="role">Programmer</span></div>
+    <div class="stop-head"><span class="stop-num">17</span><h2>Runs and match logs</h2><span class="role">Programmer</span></div>
     <p class="purpose">Every test Sloth Tune ran is kept on this laptop: what was tested, where, the outcome and the score. Match logs show what the robot did in a real match, and can tune from it.</p>
     <div class="where">Stage bar › <b>Runs</b> (right side).</div>
     <div class="cols">
@@ -882,7 +927,7 @@ footer { font-size: .82rem; color: var(--muted); }
   <section class="part" id="part5"><div class="eyebrow">Part 5</div><h2>Learning and keeping it current</h2><p class="muted">The lessons behind every number, practice that never touches a robot, checking one part after a repair, and keeping Sloth Tune itself up to date.</p></section>
 
   <section class="stop" id="learn">
-    <div class="stop-head"><span class="stop-num">17</span><h2>Learn, lessons and Explain</h2><span class="role">Everyone</span></div>
+    <div class="stop-head"><span class="stop-num">18</span><h2>Learn, lessons and Explain</h2><span class="role">Everyone</span></div>
     <p class="purpose">Every card in Sloth Tune leads to a lesson, and <b>Learn</b> puts all of them together as a textbook: chapters, pages in order, a study guide, and a search. <b>Explain</b> names whatever you point at.</p>
     <div class="where"><b>Learn</b> in the header. The <b>Explain</b> button beside it. <b>Lessons</b> in the Help (?) menu opens them in a side drawer instead.</div>
     <div class="cols">
@@ -914,7 +959,7 @@ footer { font-size: .82rem; color: var(--muted); }
   </section>
 
   <section class="stop" id="practice">
-    <div class="stop-head"><span class="stop-num">18</span><h2>Practice without a robot</h2><span class="role">Everyone</span></div>
+    <div class="stop-head"><span class="stop-num">19</span><h2>Practice without a robot</h2><span class="role">Everyone</span></div>
     <p class="purpose">Almost everything can be learned without the robot: the simulator runs the real robot code on the laptop, and many screens have a practice version with made-up data and a known answer. Nothing practiced counts on the Checklist or is saved.</p>
     <div class="where">The <b>Simulator</b> choice next to Connect, and the <b>Practice</b> buttons on the screens.</div>
     <div class="cols">
@@ -943,7 +988,7 @@ footer { font-size: .82rem; color: var(--muted); }
   </section>
 
   <section class="stop" id="redo">
-    <div class="stop-head"><span class="stop-num">19</span><h2>Redo one part</h2><span class="tag moves">Moves the robot</span><span class="role">Build crew</span><span class="role">Programmer</span></div>
+    <div class="stop-head"><span class="stop-num">20</span><h2>Redo one part</h2><span class="tag moves">Moves the robot</span><span class="role">Build crew</span><span class="role">Programmer</span></div>
     <p class="purpose">After a repair, check only what changed: a short checklist for that one part, instead of the whole robot again. Only what is done after you start it counts.</p>
     <div class="where"><b>Already set up? Redo one part</b> on the Checklist, or <b>Redo one part</b> at the foot of any tool's rail.</div>
     <div class="cols">
@@ -971,7 +1016,7 @@ footer { font-size: .82rem; color: var(--muted); }
   </section>
 
   <section class="stop" id="update">
-    <div class="stop-head"><span class="stop-num">20</span><h2>Updates, logs and settings</h2><span class="role">Programmer</span><span class="role">Mentor</span></div>
+    <div class="stop-head"><span class="stop-num">21</span><h2>Updates, logs and settings</h2><span class="role">Programmer</span><span class="role">Mentor</span></div>
     <p class="purpose">Keeping Sloth Tune current, getting the FRC software onto a laptop with no internet, and choosing what this laptop shares.</p>
     <div class="where">The version chip and <b>Update</b> in the header; the Help (?) menu: <b>Lessons</b>, <b>Installers</b>, <b>User manual</b>, <b>UX log</b>, <b>Share logs</b>.</div>
     <div class="cols">

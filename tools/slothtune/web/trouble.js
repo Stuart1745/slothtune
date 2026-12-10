@@ -189,8 +189,9 @@ const Trouble = (() => {
   // then the less common, then the rare, then fix one thing and test again), the symptoms as a board
   // of groups with every problem listed, and beside them the fast answer (Run diagnostics, the files)
   // and where to ask for help. Only the board and the lane scroll, each inside itself.
-  const BRANCH_ICON = { connect: "connect", code: "controller", enable: "M8 1.8v6M4.3 4.3a5.3 5.3 0 1 0 7.4 0",
-    still: "M5.5 3.5v9M10.5 3.5v9", one: "mechanisms", drive: "direction", badly: "shaky", sensors: "gyro", cuts: "power" };
+  // The branches as decision 299 regrouped them (diagnose.ENTRY).
+  const BRANCH_ICON = { connect: "connect", start: "M8 1.8v6M4.3 4.3a5.3 5.3 0 1 0 7.4 0", one: "mechanisms",
+    wrong: "direction", drift: "accuracy", feel: "shaky", autos: "autos", sensors: "gyro", cuts: "power" };
   const iconOf = d => d ? `<svg class="cat-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>` : "";
   const branchIcon = k => iconOf(CAT_ICON[BRANCH_ICON[k]] || BRANCH_ICON[k]);
   // How common each step's causes are: three dots, filled for common.
@@ -255,7 +256,7 @@ const Trouble = (() => {
   const DISCORD_URL = "https://discord.gg/frc";
   // YAGSL's own Discord (Stuart 12-09): the people who write the swerve library our robots run.
   const YAGSL_DISCORD_URL = "https://discord.gg/yass";
-  const SWERVE_BRANCHES = new Set(["drive", "badly"]);
+  const SWERVE_BRANCHES = new Set(["wrong", "drift", "feel"]);
   const isSwerve = id => /^(pod_|wheel_)/.test(id) || ["gyro", "drive_encoder", "gear_ratio"].includes(id) ||
     entry.some(b => SWERVE_BRANCHES.has(b.key) && b.symptoms.includes(id));
   function helpHtml() {

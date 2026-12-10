@@ -32,9 +32,9 @@ RULES = {
     "drive_backwards": ("wheel_backwards", "wheel is turning opposite to its command"),
     "drive_lagging": ("robot_slow", "wheel is well short of its commanded speed"),
     "stall": ("wheel_slip", "drive motor is at high current with the wheel barely turning"),
-    "hot": ("brownout", "motor is over 70 °C"),
+    "hot": ("motor_hot", "motor is over 70 °C"),
     "faults": ("pod_not_moving", "motor controller reports a fault"),
-    "low_battery": ("brownout", "battery voltage is sagging below 8 V"),
+    "low_battery": ("cuts_out", "battery voltage is sagging below 8 V"),
     "gyro_problem": ("field_relative_wrong", "gyro is not connected, still calibrating, or faulted"),
     "drive_ratio_mismatch": ("gear_ratio", "reports a different distance from the other modules"
                                            " while driving straight: more than worn tread explains, so"

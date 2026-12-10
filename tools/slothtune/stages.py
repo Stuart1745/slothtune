@@ -36,12 +36,15 @@ TOOLS = {
                ("Mass and inertia", {"tab": "calibrate", "panel": "cal-moi"}, "stage.cal-moi")],
     "testing": [("Guide", {"guide": "spin"}, "tab.guide"),
                 ("Accuracy", {"tab": "calibrate", "panel": "cal-accuracy"}, "stage.cal-accuracy")],
+    # Decision 298: the A Check, before and after every match; at an event it's used most, so first.
     "field": [("Field map", {"tab": "calibrate", "panel": "cal-fieldmap"}, "stage.cal-fieldmap"),
               ("Cameras", {"tab": "calibrate", "panel": "cal-lens"}, "stage.cal-cameras"),
               ("Field tags", {"tab": "calibrate", "panel": "cal-field"}, "stage.cal-field"),
               ("PathPlanner", {"tab": "config", "panel": "pp-panel"}, "stage.pp"),
               # "…": it opens a dialog, not a screen (decision 208), as Save… and Auto-tune… do.
-              ("Batteries…", {"battery": True}, "stage.batteries")],
+              ("Batteries…", {"battery": True}, "stage.batteries"),
+              # Match checks (decision 298): the team's A Check, before and after each match.
+              ("Match checks", {"tab": "match"}, "tab.match")],
     "trouble": [("Troubleshoot", {"tab": "trouble"}, "tab.trouble")],
 }
 # Always there, whatever the stage: the robot as it is now, and every run so far.

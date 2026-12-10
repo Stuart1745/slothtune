@@ -175,7 +175,7 @@ class TheMatchLogWordsEveryCheckTest(unittest.TestCase):
     def test_a_robot_wide_check_names_the_robot(self):
         rep = logsummary.summarize({self.W + "Robot/LowBattery": [(1.0, 0), (20.0, 1)]})
         texts = [e["text"] for e in rep["events"] if "battery" in e["text"]]
-        self.assertEqual(texts, ["The robot: battery voltage is sagging below 8 V. Troubleshoot: \"Stutters or browns out\"."])
+        self.assertEqual(texts, ["The robot: battery voltage is sagging below 8 V. Troubleshoot: \"Stutters, browns out or reboots\"."])
 
     def test_most_modules_starting_together_is_one_event(self):
         series = {self.W + f"{m}/DriveLagging": [(1.0, 0), (10.0 + 0.2 * i, 1)] for i, m in enumerate(NAMES)}
@@ -191,7 +191,7 @@ class TheMatchLogWordsEveryCheckTest(unittest.TestCase):
                                     self.W + "fl/SteerOff": [(1.0, 0), (9.0, 1)]})
         texts = [e["text"] for e in rep["events"] if e["text"].startswith("fl:")]
         self.assertEqual(texts[0], "fl: swinging back and forth around its angle. Troubleshoot: \"A module shakes,"
-                                   " buzzes or oscillates\".")
+                                   " buzzes or twitches\".")
         self.assertIn("steering more than 10", texts[1])
 
     def test_a_mechanism_check_names_the_mechanism_and_its_problem(self):

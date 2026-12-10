@@ -39,7 +39,8 @@ class StartHere(unittest.TestCase):
 
     def test_every_branch_has_an_icon(self):
         icons = self.js[self.js.index("const BRANCH_ICON"):self.js.index("const iconOf")]
-        for key in ("connect", "code", "enable", "still", "one", "drive", "badly", "sensors", "cuts"):
+        from slothtune import diagnose
+        for key, *_ in diagnose.ENTRY:
             self.assertRegex(icons, rf"\b{key}: ")
 
     def test_help_buttons_open_chief_delphi_and_discord_in_a_new_tab(self):

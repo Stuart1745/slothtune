@@ -3,7 +3,7 @@
    say so over everything, and offer Connect nothing. Listed first in index.html, so it is the one
    most likely to have loaded. */
 window.addEventListener("load", function () {
-  var need = ["Plot", "App", "Learn", "HowTo", "Faults", "Trouble", "Battery", "Parts", "Tune", "Systems", "Guide", "Book"];
+  var need = ["Plot", "App", "Learn", "HowTo", "Faults", "Trouble", "Battery", "Parts", "Tune", "Systems", "Guide", "Book", "Match"];
   var missing = need.filter(function (n) { try { return typeof eval(n) === "undefined"; } catch (e) { return true; } });
   if (!missing.length) return;
   var c = document.getElementById("connect");

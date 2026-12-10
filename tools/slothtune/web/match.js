@@ -1,0 +1,335 @@
+// Match checks (decision 298): the team's A Check, before every match (Pre-flight) and after it
+// (Post-flight), with what Sloth Tune can see ticking itself from the robot: robot on, it enables, the
+// battery at rest, every motor OK, the robot's own checks, a controller on port 1, a tag in view, the
+// newest match log read. The rest are a person's: look, touch, test, confirm. The parts to inspect and
+// test come from the robot's code (matchcheck.py). A half-done check survives a reload on this laptop;
+// Save this check keeps it, with the match, the batteries and the drive team's notes.
+"use strict";
+
+const Match = (() => {
+  const root = $("#tab-match");
+  let data = null, phase = "pre", logRead = null, battery = null, battAt = 0;
+  // This check, as far as it has got: kept per robot and phase until it is saved.
+  let cur = blank();
+
+  function blank() { return { match: "", ticks: {}, enabledSeen: false, notes: "", battery_in: "", battery_new: "", beak_in: "", beak_new: "" }; }
+  const key = () => `slothtune.match.${(data && data.robot) || ""}.${phase}`;
+  function keep() { try { localStorage.setItem(key(), JSON.stringify(cur)); } catch (e) { /* storage blocked */ } }
+  function restore() {
+    try { cur = Object.assign(blank(), JSON.parse(localStorage.getItem(key()) || "{}")); } catch (e) { cur = blank(); }
+  }
+
+  root.innerHTML = `
+    <div class="mc">
+      <div class="panel mc-rail">
+        <h2 data-tip="match.title">Match checks</h2>
+        <p class="small muted">The A Check: before you go out, and after you come back.</p>
+        <label class="gain" data-tip="match.number">Match <input id="mc-match" class="in-6" placeholder="Q12" autocomplete="off"></label>
+        <div class="seg" role="group" aria-label="Which check">
+          <button data-phase="pre" data-tip="match.pre">Pre-flight</button>
+          <button data-phase="post" data-tip="match.post">Post-flight</button>
+        </div>
+        <div id="mc-count" class="mc-count" role="status"></div>
+        <div class="row"><button class="btn primary" id="mc-save" data-tip="match.save">Save this check</button>
+          <button class="btn" id="mc-clear" data-tip="match.clear">Start over</button></div>
+        <button class="btn small" id="mc-edit" data-tip="match.edit">Edit the list…</button>
+        <h3 data-tip="match.history">Saved checks</h3>
+        <ol id="mc-history" class="mc-history"></ol>
+      </div>
+      <div class="panel mc-list">
+        <div class="row spread"><h2 id="mc-title">Pre-flight</h2><span id="mc-from" class="small muted"></span></div>
+        <p id="mc-conn" class="hint" hidden></p>
+        <ol id="mc-items" class="mc-items"></ol>
+      </div>
+      <div class="mc-side">
+        <div class="panel" id="mc-robot"><h3 data-tip="match.robot">The robot now</h3><div id="mc-robot-body" class="small"></div></div>
+        <div class="panel" id="mc-batt"><h3 data-tip="match.battery">Battery</h3><div id="mc-batt-body"></div></div>
+        <div class="panel" id="mc-log" hidden><h3 data-tip="match.log">The match log</h3><div id="mc-log-body"></div></div>
+        <div class="panel"><h3 data-tip="match.notes"><label for="mc-notes" id="mc-notes-label">Notes</label></h3>
+          <textarea id="mc-notes" data-tip="match.notes" rows="4" placeholder="What the driver felt, what broke, what to fix before the next match"></textarea></div>
+      </div>
+    </div>`;
+
+  // ---------------------------------------------------------------- what the robot says, item by item
+  function liveOf(k) {
+    const L = App.live || {}, live = L.live;
+    if (k === "log") return logRead ? { ok: true, text: "read: " + logRead } : { ok: null, text: "read the newest log (right)" };
+    if (!App.connected() || !live) return { ok: null, text: "connect to check" };
+    const words = (data && data.live_words) || {};
+    if (k === "on") return { ok: true, text: words.on };
+    if (k === "enables") {
+      if (/^ENABLED/.test(live.mode || "")) cur.enabledSeen = true;
+      return cur.enabledSeen ? { ok: true, text: words.enables } : { ok: null, text: "enable it at the Driver Station" };
+    }
+    if (k === "battery") {
+      const v = live.bus;
+      if (live.mode !== "DISABLED") return { ok: null, text: "read it disabled" };
+      return v >= 12.7 ? { ok: true, text: `${fmt(v, 1)} V at rest` } : { ok: false, text: `${fmt(v, 1)} V at rest: swap it` };
+    }
+    if (k === "motors") {
+      const rows = live.motors || [];
+      if (!rows.length) return { ok: null, text: "no motor data yet" };
+      const broken = rows.filter(m => m.flags), hot = rows.filter(m => m.stage && m.stage !== "OK");
+      if (broken.length) return { ok: false, text: `${broken.length} broken now: ${broken.map(m => m.name).join(", ")}`, go: "motors" };
+      if (hot.length) return { ok: false, text: hot.map(m => `${m.name}: ${m.stage}`).join(", "), go: "motors" };
+      return { ok: true, text: words.motors };
+    }
+    if (k === "checks") {
+      const f = L.flags || [];
+      return f.length ? { ok: false, text: f[0].text + (f.length > 1 ? ` (and ${f.length - 1} more)` : ""), sym: f[0].symptom } : { ok: true, text: words.checks };
+    }
+    if (k === "controller") {
+      return L.deadman_controller === false ? { ok: false, text: "no controller on port 1" } : { ok: true, text: words.controller };
+    }
+    if (k === "tags") {
+      const seen = L.seen_tags || [];
+      return seen.length ? { ok: true, text: `tag ${seen.slice(0, 3).map(t => t.id != null ? t.id : t).join(", ")} in view` } : { ok: null, text: "point the camera at a tag" };
+    }
+    return { ok: null, text: "" };
+  }
+
+  const items = () => (data && data.lists[phase].items) || [];
+  const leaves = () => items().flatMap(it => it.sub.length ? it.sub : [it]);
+  const isDone = it => !!(cur.ticks[it.id] || (it.live && liveOf(it.live).ok === true));
+  const itemDone = it => it.sub.length ? it.sub.every(isDone) && (!it.live || isDone(it)) : isDone(it);
+
+  // ---------------------------------------------------------------- drawing
+  function liveChip(k) {
+    const s = liveOf(k);
+    const cls = s.ok === true ? "ok" : s.ok === false ? "bad" : "off";
+    const act = s.go ? ` <button class="btn small" data-go="${s.go}">Open ${s.go === "motors" ? "Motors" : s.go}</button>`
+      : s.sym ? ` <button class="btn small" data-sym="${esc(s.sym)}">Troubleshoot</button>` : "";
+    return `<span class="mc-live ${cls}" data-live="${k}">${s.ok === true ? "✓ " : s.ok === false ? "! " : ""}live: ${esc(s.text || "")}</span>${act}`;
+  }
+
+  function row(it, sub) {
+    const done = isDone(it);
+    return `<label class="mc-row${sub ? " sub" : ""}${done ? " done" : ""}" data-row="${esc(it.id)}">
+      <input type="checkbox" data-id="${esc(it.id)}"${done ? " checked" : ""}>
+      <span class="mc-text">${esc(it.text)}</span>${it.live ? liveChip(it.live) : ""}</label>`;
+  }
+
+  function paintItems() {
+    const box = $("#mc-items", root);
+    box.innerHTML = items().map((it, i) => `<li class="mc-item${itemDone(it) ? " done" : ""}" data-item="${esc(it.id)}">
+      <span class="mc-n">${i + 1}</span><div class="mc-body">${it.sub.length
+        ? `<div class="mc-head">${esc(it.text)}${it.live ? liveChip(it.live) : ""}</div>${it.sub.map(s => row(s, true)).join("")}`
+        : row(it, false)}${it.battery ? battLine(it.battery) : ""}</div></li>`).join("");
+    $$("input[data-id]", box).forEach(cb => cb.onchange = () => {
+      cur.ticks[cb.dataset.id] = cb.checked;
+      if (!cb.checked) delete cur.ticks[cb.dataset.id];
+      keep(); update();
+    });
+    $$("[data-go]", box).forEach(b => b.onclick = e => { e.preventDefault(); App.show(b.dataset.go); });
+    $$("[data-sym]", box).forEach(b => b.onclick = e => { e.preventDefault(); App.show("trouble"); Trouble.open(b.dataset.sym); });
+    $$("[data-batt-pick]", box).forEach(b => b.onclick = e => { e.preventDefault(); Battery.open(); });
+    $$("input[data-beak]", box).forEach(inp => inp.oninput = () => { cur[inp.dataset.beak] = inp.value; keep(); paintBeak(); });
+    paintBeak();
+  }
+
+  // A battery line under its item: the Battery Beak's reading, and which battery.
+  function battLine(kind) {
+    const inNow = cur.battery_in || (battery && battery.id) || "";
+    const next = battery && battery.next ? battery.next.id : "";
+    const beak = (k, min) => `<label class="mc-beak-in small" data-tip="match.beak">Battery Beak <input data-beak="${k}" class="in-4" inputmode="decimal" value="${esc(cur[k] || "")}"> %</label>
+      <span class="mc-beak small" data-beak-say="${k}" data-min="${min}"></span>`;
+    if (kind === "beak") return `<div class="mc-batt row">${inNow ? `Battery ${esc(inNow)} in.` : "Which battery is in?"} ${beak("beak_in", 100)}</div>`;
+    if (kind === "fresh") return `<div class="mc-batt row">${next ? `Next to use: <b>Battery ${esc(next)}</b>.` : ""}
+      <button class="btn small" data-batt-pick data-tip="match.pick">Which battery is in…</button> ${beak("beak_new", 107)}</div>`;
+    return `<div class="mc-batt row">Old: ${inNow ? `Battery ${esc(inNow)}` : "?"} ${beak("beak_in", 100)}
+      New: ${cur.battery_new ? `<b>Battery ${esc(cur.battery_new)}</b>` : next ? `Battery ${esc(next)} is next` : ""} <button class="btn small" data-batt-pick data-tip="match.pick">Which battery is in…</button> ${beak("beak_new", 107)}</div>`;
+  }
+
+  function paintBeak() {
+    $$("[data-beak-say]", root).forEach(s => {
+      const v = parseFloat(cur[s.dataset.beakSay]), min = +s.dataset.min;
+      s.textContent = isNaN(v) ? "" : v >= min ? "✓ fit for a match" : `under ${min}%: use another battery`;
+      s.className = "mc-beak small " + (isNaN(v) ? "" : v >= min ? "good-ink" : "bad-ink");
+    });
+  }
+
+  // Ten times a second: the live chips and the ticks, without rebuilding the list.
+  function update() {
+    if (!data) return;
+    for (const it of leaves().concat(items())) {
+      const r = $(`[data-row="${CSS.escape(it.id)}"]`, root);
+      if (r) { const d = isDone(it); r.classList.toggle("done", d); const cb = $("input", r); if (cb.checked !== d) cb.checked = d; }
+    }
+    $$("[data-live]", root).forEach(sp => {
+      const s = liveOf(sp.dataset.live);
+      const text = `${s.ok === true ? "✓ " : s.ok === false ? "! " : ""}live: ${s.text || ""}`;
+      if (sp.textContent !== text) sp.textContent = text;
+      sp.className = "mc-live " + (s.ok === true ? "ok" : s.ok === false ? "bad" : "off");
+    });
+    items().forEach(it => { const li = $(`[data-item="${CSS.escape(it.id)}"]`, root); if (li) li.classList.toggle("done", itemDone(it)); });
+    const all = leaves(), done = all.filter(isDone).length;
+    $("#mc-count", root).innerHTML = `<b>${done} of ${all.length}</b> done${done === all.length ? " · ready" : ""}
+      <div class="mc-bar"><i style="width:${all.length ? (100 * done / all.length).toFixed(0) : 0}%"></i></div>`;
+    paintRobot();
+  }
+
+  function paintRobot() {
+    const L = App.live || {}, live = L.live, on = App.connected() && live;
+    const conn = $("#mc-conn", root);
+    setHidden(conn, !!on);
+    conn.textContent = "Not connected: the live checks tick once Sloth Tune is connected to the robot. Every other item is a person's.";
+    const lines = on ? [
+      ["Mode", (live.mode || "").replace("_", " ").toLowerCase()],
+      ["Voltage", fmt(live.bus, 1) + " V"],
+      ["Motors", liveOf("motors").text],
+      ["Robot's checks", liveOf("checks").text],
+      ["Tags in view", (L.seen_tags || []).length ? String((L.seen_tags || []).length) : "none"],
+    ] : [["Robot", "not connected"]];
+    const html = `<dl class="kv">${lines.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v || "–")}</dd>`).join("")}</dl>`;
+    const box = $("#mc-robot-body", root);
+    if (box.innerHTML !== html) box.innerHTML = html;
+  }
+
+  function paintBattery() {
+    const b = battery || {};
+    const html = `<p class="small">${b.id ? `In now: <b>Battery ${esc(b.id)}</b>` : "Which battery is in: not said yet."}
+      ${b.rest_v ? ` · ${fmt(b.rest_v, 2)} V at rest` : ""}</p>
+      ${b.next ? `<p class="small">Next to use: <b>Battery ${esc(b.next.id)}</b>, ${esc(b.next.why)}</p>` : ""}
+      <div class="row"><button class="btn small" id="mc-batt-open" data-tip="match.pick">Which battery is in…</button></div>`;
+    const box = $("#mc-batt-body", root);
+    if (box.dataset.html === html) return;
+    box.dataset.html = html;
+    box.innerHTML = html;
+    $("#mc-batt-open", root).onclick = () => Battery.open();
+  }
+
+  function paintLog() {
+    const show = phase === "post";
+    setHidden($("#mc-log", root), !show);
+    if (!show) return;
+    const body = $("#mc-log-body", root);
+    let folder = "";
+    try { folder = localStorage.getItem("slothtune.logfolder") || ""; } catch (e) { /* storage blocked */ }
+    body.innerHTML = folder ? `<p class="small muted">From ${esc(folder)}</p>
+      <div class="row"><button class="btn small" id="mc-log-go" data-tip="match.log-go">Read the newest log</button></div><div id="mc-log-out"></div>`
+      : `<p class="small">Set the match log folder in Runs, Match logs, once.</p><button class="btn small" id="mc-log-runs">Open Runs</button>`;
+    const go = $("#mc-log-go", root);
+    if (go) go.onclick = () => readLog(folder);
+    const runsB = $("#mc-log-runs", root);
+    if (runsB) runsB.onclick = () => App.show("runs");
+  }
+
+  async function readLog(folder) {
+    const out = $("#mc-log-out", root);
+    out.innerHTML = `<p class="hint">Reading…</p>`;
+    const l = await App.api("/api/logs?folder=" + encodeURIComponent(folder));
+    const f = l.ok !== false && (l.files || []).find(x => x.kind === "wpilog");
+    if (!f) { out.innerHTML = `<p class="hint">${esc(l.error || "No .wpilog in that folder yet.")}</p>`; return; }
+    const r = await App.api("/api/logsummary?file=" + encodeURIComponent(f.path));
+    if (r.ok === false) { out.innerHTML = `<p class="hint">${esc(r.error || "")}</p>`; return; }
+    logRead = f.name;
+    const finds = (r.findings || []).slice(0, 4);
+    out.innerHTML = `<p class="small"><b>${esc(r.summary || "")}</b>${r.battery_min != null ? ` · battery low ${fmt(r.battery_min, 1)} V` : ""}</p>
+      ${finds.length ? `<ul class="small mc-finds">${finds.map(x => `<li><span class="level ${x.level}">${x.level}</span> ${esc(x.title)}</li>`).join("")}</ul>`
+        : `<p class="small good-ink">Nothing out of bounds in this log.</p>`}
+      <button class="btn small" id="mc-log-more">The whole summary, in Runs</button>`;
+    $("#mc-log-more", root).onclick = () => App.show("runs");
+    update();
+  }
+
+  function paintHistory() {
+    const h = (data && data.history) || [];
+    $("#mc-history", root).innerHTML = h.length ? h.slice(0, 12).map(r => {
+      const when = (r.t || "").replace("T", " ").slice(5, 16);
+      const done = (r.done || []).length, all = r.total || done + (r.open || []).length;
+      const batt = r.battery_in || r.battery_new ? ` · battery ${esc(r.battery_in || "?")}${r.battery_new ? " → " + esc(r.battery_new) : ""}` : "";
+      return `<li><b>${esc(r.match || "–")}</b> ${r.phase === "pre" ? "Pre" : "Post"} · ${done}/${all}${batt}${r.sim ? " · sim" : ""}
+        <span class="muted">${esc(when)}</span>${r.notes ? `<div class="small muted mc-note">${esc(r.notes)}</div>` : ""}</li>`;
+    }).join("") : `<li class="muted small">None yet on this laptop.</li>`;
+  }
+
+  function paintAll() {
+    if (!data) return;
+    $$("[data-phase]", root).forEach(b => { const on = b.dataset.phase === phase; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+    $("#mc-title", root).textContent = data.lists[phase].title;
+    $("#mc-from", root).textContent = data.lists[phase].from === "default" ? "the A Check" : "the team's list, from slothtune.json";
+    $("#mc-match", root).value = cur.match || "";
+    $("#mc-notes", root).value = cur.notes || "";
+    $("#mc-notes-label", root).textContent = phase === "post" ? "The driver's complaints and notes" : "Notes";
+    paintItems(); paintBattery(); paintLog(); paintHistory(); update();
+  }
+
+  async function load() {
+    const r = await App.api("/api/matchcheck");
+    if (r.ok === false) { $("#mc-items", root).innerHTML = `<li class="hint">${esc(r.error || "")}</li>`; return; }
+    data = r;
+    try { battery = await App.api("/api/battery"); } catch (e) { battery = null; }
+    restore();
+    // The battery in when this check started is the "old" one; one picked since is the new one.
+    if (!cur.battery_in && battery && battery.id) { cur.battery_in = battery.id; keep(); }
+    paintAll();
+  }
+
+  async function refreshBattery() {
+    try { battery = await App.api("/api/battery"); } catch (e) { return; }
+    battAt = Date.now();
+    if (battery && battery.id && battery.id !== cur.battery_in && cur.battery_in) { cur.battery_new = battery.id; keep(); }
+    paintBattery();
+  }
+
+  // ---------------------------------------------------------------- saving, starting over, editing
+  async function save() {
+    await refreshBattery();
+    const all = leaves();
+    const body = { phase, match: cur.match, total: all.length, done: all.filter(isDone).map(x => x.id),
+      open: all.filter(x => !isDone(x)).map(x => x.text), notes: cur.notes,
+      battery_in: cur.battery_in || (battery && battery.id) || "", battery_new: cur.battery_new || "",
+      beak_in: cur.beak_in, beak_new: cur.beak_new };
+    const r = await App.api("/api/matchcheck/save", body);
+    if (r.ok === false) { App.toast(r.error || "Not saved."); return; }
+    data.history = r.history;
+    const open = body.open.length;
+    App.toast(`Saved: ${cur.match || "this match"}, ${data.lists[phase].title}${open ? `, ${open} not done` : ", every item done"}.`);
+    cur = blank(); keep();
+    // After the Pre-flight comes the match, then the Post-flight: carry the match number over.
+    const was = body.match;
+    if (phase === "pre") { phase = "post"; restore(); if (!cur.match) cur.match = was; keep(); }
+    paintAll();
+  }
+
+  function editList() {
+    const t = data.text, d = data.default_text;
+    App.modal(`<h2>The team's match checks</h2>
+      <p class="small">One item a line. A line starting with <code>- </code> is a sub-item of the item above it.
+        <code>[live: on]</code> after the words lets the robot tick it (${Object.keys(data.live_words).map(k => `<code>${k}</code>`).join(", ")}).
+        <code>[battery: beak]</code>, <code>fresh</code> or <code>swap</code> adds the Battery Beak box. <code>{each mechanism}</code> stands for every mechanism the robot's code registers.</p>
+      <div class="mc-edit">
+        <label class="gain">Pre-flight<textarea id="mce-pre" data-tip="match.edit" rows="16">${esc(t.pre)}</textarea></label>
+        <label class="gain">Post-flight<textarea id="mce-post" data-tip="match.edit" rows="16">${esc(t.post)}</textarea></label></div>
+      <p id="mce-err" class="small bad-ink" role="alert"></p>
+      <div class="row"><button class="btn primary" id="mce-save">Save to slothtune.json…</button>
+        <button class="btn" id="mce-default">Start from the A Check</button><button class="btn" onclick="App.closeModal()">Cancel</button></div>`, box => {
+      $("#mce-default", box).onclick = () => { $("#mce-pre", box).value = d.pre; $("#mce-post", box).value = d.post; };
+      $("#mce-save", box).onclick = async () => {
+        const p = await App.api("/api/matchcheck/parse", { pre: $("#mce-pre", box).value, post: $("#mce-post", box).value });
+        if (!p.ok) { $("#mce-err", box).textContent = (p.errors || []).join(" "); return; }
+        App.closeModal();
+        if (await App.previewAndSave({ kind: "edit", file: "slothtune.json", path: ["matchChecks"], value: p.value }, "Save the team's match checks")) load();
+      };
+    });
+  }
+
+  $$("[data-phase]", root).forEach(b => b.onclick = () => { keep(); phase = b.dataset.phase; restore(); logRead = null; paintAll(); });
+  $("#mc-match", root).oninput = e => { cur.match = e.target.value.trim(); keep(); };
+  $("#mc-notes", root).oninput = e => { cur.notes = e.target.value; keep(); };
+  $("#mc-save", root).onclick = save;
+  $("#mc-clear", root).onclick = () => { cur = blank(); logRead = null; keep(); paintAll(); };
+  $("#mc-edit", root).onclick = () => data && editList();
+
+  let shown = false, last = 0;
+  App.on("tab", t => { shown = t === "match"; if (shown) load(); });
+  App.on("live", () => {
+    if (!shown || !data) return;
+    const now = Date.now();
+    if (now - last < 400) return;   // the live feed comes ten times a second; the list needs two
+    last = now;
+    update();
+    if (now - battAt > 5000) refreshBattery();   // a swap in the picker shows here within 5 s
+  });
+  return { open: () => App.show("match"), load };
+})();
