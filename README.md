@@ -17,7 +17,7 @@ lessons and animated drawings.
 | `tools/slothtune/` | The laptop tool (Python 3.12): the browser UI in `web/`, the server and command line, and the tests |
 | `common/slothtune/` | The robot-side Java library (`frc.lib.slothtune`) and its tests |
 | `common/slothtune-photonvision/` | The optional PhotonVision part of the library |
-| `docs/` | Tuning guide, agent brief, vision, gyro, network and 2027 migration notes |
+| `docs/` | Tuning guide, agent brief, vision, gyro, network and 2027 migration notes, and [a helper sheet for talking to judges](docs/JUDGES_SHEET.md) |
 | `tools/robot_preflight.ps1` | Checks the laptop reaches the robot and the internet at the same time |
 | `tools/robot_day.ps1` | One command at the robot: team number, network, versions, config, deploy, robot (one line each) |
 | `tools/run_tests.py` | Both test passes in parallel, about a minute (`--serial`: the plain commands CI runs) |
