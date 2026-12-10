@@ -128,7 +128,7 @@ def _guide_done(prog, key, ok=("pass", "verified", "done")):
 
 # Calibrate's jobs that belong to a later stage than Bring-up (stages.TOOLS: Mass and inertia is a
 # Tuning tool, Cameras and Field tags are Field tools).
-CALIBRATE_STAGE = {"moi": "tuning", "lens": "field", "camera": "field", "fieldmap": "field", "field": "field",
+CALIBRATE_STAGE = {"moi": "tuning", "model": "tuning", "lens": "field", "camera": "field", "fieldmap": "field", "field": "field",
                    "newfield": "field"}
 
 
@@ -189,6 +189,15 @@ def calibrate(ctx):
                          f"Weighed ({U.mass(mass)}). The spin compares against the floor feedforward, so that first.",
                          go={"tab": "calibrate", "panel": "cal-moi"},
                          unblock={"guide": "ff", "label": stages.labeled("ff")}))
+
+    # Decision 296: each mechanism's measured model, saved for its code to read.
+    systems_ = {n: e for n, e in (tune.get("systems") or {}).items() if isinstance(e, dict)}
+    have = [n for n, e in systems_.items() if isinstance(e.get("model"), dict)]
+    jobs.append(_job("model", "Model constants", "done" if systems_ and len(have) == len(systems_) else "optional",
+                     (f"Saved for {', '.join(have)}." if have else "")
+                     + (" Not measured yet: " + ", ".join(n for n in systems_ if n not in have) + "." if len(have) < len(systems_) else "")
+                     if systems_ else "No mechanism set up yet (Systems tab).",
+                     go={"tab": "calibrate", "panel": "cal-model"}, optional=True))
 
     cams = [str(c) for c in ((tune.get("vision") or {}).get("cameras") or [])]
     # The lens first: a pose is only as good as the camera's calibration, and it ships with none.

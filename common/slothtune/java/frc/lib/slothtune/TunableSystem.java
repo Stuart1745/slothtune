@@ -92,6 +92,10 @@ public final class TunableSystem {
   volatile double lastGoal = Double.NaN;
   /** Gains saved in slothtune.json (the Systems tab's Save), applied as each is declared. */
   Map<String, Double> saved = Map.of();
+  /** Decision 296: its model saved in slothtune.json (Systems, Save the model); empty until saved. */
+  Map<String, Double> model = Map.of();
+  /** When that model was measured, as saved; "" when unknown. */
+  String modelMeasured = "";
   /** Where a line about a saved gain goes: the robot's startup report. */
   Consumer<String> report = line -> {};
   /** The SPARK whose closed loop {@link #sparkGains} tunes; null when the code tunes its own loop. */
@@ -181,6 +185,34 @@ public final class TunableSystem {
       }
     }
     return this;
+  }
+
+  /**
+   * Decision 296: one constant of its model, as the Systems tab measured it and saved it to
+   * slothtune.json's {@code systems.<name>.model}, or {@code fallback} when none is saved. The keys:
+   * {@code kS}, {@code kV}, {@code kA}, {@code kG} (volts, in the code's own units), {@code offsetRad}
+   * (where an arm is level), {@code delayS} (its speed reading's lag), {@code r2} and {@code volts}.
+   * For a feedforward built from it: {@code new ArmFeedforward(s.model("kS", 0), s.model("kG", 0),
+   * s.model("kV", 0), s.model("kA", 0))}.
+   */
+  public double model(String key, double fallback) {
+    Double v = model.get(key);
+    return v == null ? fallback : v;
+  }
+
+  /** Whether slothtune.json holds a measured model for it. */
+  public boolean hasModel() {
+    return !model.isEmpty();
+  }
+
+  /** Its model's constants and when they were measured, for the laptop: "kS=0.12;kV=1.9|2026-12-10". */
+  String modelText() {
+    if (model.isEmpty()) {
+      return "";
+    }
+    StringBuilder b = new StringBuilder();
+    model.forEach((k, v) -> b.append(b.length() == 0 ? "" : ";").append(k).append('=').append(num(v)));
+    return b.append('|').append(modelMeasured).toString();
   }
 
   private static String num(double v) {

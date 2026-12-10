@@ -2159,3 +2159,9 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 .link-btn:hover { text-decoration: underline; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 900px) { .bk-guide { grid-template-columns: minmax(0, 1fr); } }
+
+/* Calibrate, Model constants (decision 296): each mechanism's model in the files, on the robot, measured. */
+#cal-model .md-sys { border-top: 1px solid var(--rule); padding-top: 8px; margin-top: 8px; display: grid; gap: 6px; }
+#cal-model .md-sys h3 { margin: 0; font-size: 15px; }
+#cal-model .md-sys .t { width: auto; min-width: min(100%, 460px); justify-self: start; }
+#cal-model .md-sys .row { justify-self: start; }

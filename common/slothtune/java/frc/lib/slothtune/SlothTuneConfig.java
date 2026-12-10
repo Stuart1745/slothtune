@@ -56,6 +56,15 @@ public final class SlothTuneConfig {
    */
   public final Map<String, Map<String, Double>> systemGains = new LinkedHashMap<>();
 
+  /**
+   * Decision 296: a system's model, by its registered name, from its entry's {@code "model"}, which the
+   * Systems tab's Save the model writes after a measuring run: kS, kV, kA, kG (volts, per the code's
+   * units), offsetRad, delayS, r2, volts. The code reads them with {@link TunableSystem#model}.
+   */
+  public final Map<String, Map<String, Double>> systemModels = new LinkedHashMap<>();
+  /** When each saved model was measured ({@code "measured"}), as the laptop wrote it. */
+  public final Map<String, String> systemModelMeasured = new LinkedHashMap<>();
+
   public boolean angularVelocityCompensationTeleop = false;
   public boolean angularVelocityCompensationAuto = false;
   public double angularVelocityCoefficient = 0.0;
@@ -317,6 +326,20 @@ public final class SlothTuneConfig {
       }
       if (!saved.isEmpty()) {
         c.systemGains.put(e.getKey(), saved);
+      }
+      Map<String, Object> model = map(s.get("model"));
+      Map<String, Double> constants = new LinkedHashMap<>();
+      for (Map.Entry<String, Object> g : model.entrySet()) {
+        double v = g.getValue() instanceof Number ? num(g.getValue(), Double.NaN) : Double.NaN;
+        if (Double.isFinite(v)) {
+          constants.put(g.getKey(), v);
+        }
+      }
+      if (!constants.isEmpty()) {
+        c.systemModels.put(e.getKey(), constants);
+        if (model.get("measured") instanceof String when) {
+          c.systemModelMeasured.put(e.getKey(), when);
+        }
       }
     }
 

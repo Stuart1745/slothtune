@@ -2011,6 +2011,46 @@ def api_motors_clear_sticky(_body):
     return {"ok": not msg.startswith(("No answer", "Ignored")), "message": msg}
 
 
+_MEASURED = {}   # (robot project, mechanism) -> the model its last measuring run found, this session
+
+
+def api_models(_query=None):
+    """Decision 296 (Calibrate, Model constants): every mechanism's model three ways - saved in
+    slothtune.json (systems.<name>.model), as the robot loaded it at startup (its Model topic), and
+    as its last measuring run found it this session - and the robot's own constants (weight, moment
+    of inertia, wheel size) with where each came from."""
+    if not S.project:
+        return {"ok": False, "error": "Pick a robot project first."}
+    t = S.sys_autotune
+    rep = getattr(t, "report", None) or {}
+    if rep.get("model_save") and getattr(t, "name", None):
+        _MEASURED[(S.project.name, t.name)] = rep["model_save"]
+    tune = S.project.tune or {}
+    saved = {n: (e or {}).get("model") for n, e in (tune.get("systems") or {}).items() if isinstance((e or {}).get("model"), dict)}
+    connected = bool(S.link and S.link.is_connected())
+    robot, kinds = {}, {}
+    if connected:
+        try:
+            for s in S.link.systems():
+                robot[s["name"]] = s.get("model")
+                kinds[s["name"]] = s.get("kind")
+        except Exception:  # noqa: BLE001 - robot code too old to say: the files still answer
+            pass
+    measured = {n: v for (p, n), v in _MEASURED.items() if p == S.project.name}
+    # Every mechanism set up in Systems is listed, measured or not, as the Calibrate job counts them.
+    names = list(dict.fromkeys([*robot, *(tune.get("systems") or {}), *measured]))
+    mass, mass_from = S.project.mass()
+    moi, moi_from = S.project.moi()
+    try:
+        wheel = S.project.wheel_d_in()
+    except Exception:  # noqa: BLE001 - no wheel in the files
+        wheel = None
+    return {"ok": True, "connected": connected,
+            "systems": [{"name": n, "kind": kinds.get(n), "saved": saved.get(n), "robot": robot.get(n),
+                         "registered": n in robot, "measured": measured.get(n)} for n in names],
+            "robot": {"mass_kg": mass, "mass_from": mass_from, "moi": moi, "moi_from": moi_from, "wheel_in": wheel}}
+
+
 def api_systems_gains(body):
     if not (S.link and S.link.is_connected()):
         return {"ok": False, "error": "Connect to the robot first."}
@@ -3058,7 +3098,7 @@ def api_telemetry_set(body):
     return dict(telemetry.set_enabled(body["enabled"]), ok=True)
 
 
-GET = {"/api/projects": api_projects, "/api/day": api_day, "/api/lint": api_lint, "/api/state": api_state, "/api/autotune": api_autotune,
+GET = {"/api/projects": api_projects, "/api/models": api_models, "/api/day": api_day, "/api/lint": api_lint, "/api/state": api_state, "/api/autotune": api_autotune,
        "/api/systems/autotune": api_sys_autotune,
        "/api/camera/lighting": api_camera_lighting_state, "/api/newfield": api_newfield, "/api/field": api_field, "/api/fieldplan": api_fieldplan,
        "/api/live": api_live, "/api/leds/patterns": api_leds_patterns, "/api/runs": api_runs, "/api/backlash": api_backlash, "/api/symptoms": api_symptoms, "/api/maneuvers": api_maneuvers,

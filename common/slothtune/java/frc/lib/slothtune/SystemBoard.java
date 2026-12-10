@@ -33,6 +33,7 @@ final class SystemBoard {
   private final StringArrayPublisher limitsFrom;
   private final BooleanArrayPublisher homed;
   private final StringArrayPublisher control;
+  private final StringArrayPublisher model;
   private int loops;
   private final DoubleArrayPublisher position;
   private final DoubleArrayPublisher velocity;
@@ -58,6 +59,7 @@ final class SystemBoard {
     limitsFrom = nt.getStringArrayTopic(SlothTuneTopics.SYSTEMS_LIMITS_FROM).publish();
     homed = nt.getBooleanArrayTopic(SlothTuneTopics.SYSTEMS_HOMED).publish();
     control = nt.getStringArrayTopic(SlothTuneTopics.SYSTEMS_CONTROL).publish();
+    model = nt.getStringArrayTopic(SlothTuneTopics.SYSTEMS_MODEL).publish();
     position = nt.getDoubleArrayTopic(SlothTuneTopics.SYSTEMS_POSITION).publish();
     velocity = nt.getDoubleArrayTopic(SlothTuneTopics.SYSTEMS_VELOCITY).publish();
     goal = nt.getDoubleArrayTopic(SlothTuneTopics.SYSTEMS_GOAL).publish();
@@ -82,10 +84,12 @@ final class SystemBoard {
     String[] kd = new String[n];
     String[] un = new String[n];
     String[] mo = new String[n];
+    String[] md = new String[n];
     List<String> gn = new ArrayList<>();
     for (int i = 0; i < n; i++) {
       TunableSystem s = systems.get(i);
       nm[i] = s.name;
+      md[i] = s.modelText();
       kd[i] = s.kind.name();
       un[i] = s.units;
       mo[i] = String.join(",", s.motors);
@@ -108,6 +112,7 @@ final class SystemBoard {
     units.set(un);
     motors.set(mo);
     gainNames.set(gn.toArray(new String[0]));
+    model.set(md);
     publishedCount = n;
   }
 

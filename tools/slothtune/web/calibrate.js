@@ -132,6 +132,14 @@
         <div id="mi-out"></div>
         ${HowTo.nextLine("moi")}
       </div>
+      <div class="panel" id="cal-model">
+        <div class="row spread"><h2 data-tip="cal.model">Model constants</h2>
+          <button class="btn" id="md-get" data-tip="cal.model-get">Get from the robot</button></div>
+        <p class="small">Each mechanism's model, measured by <b>Measure, then compute</b> in Systems: friction ${Learn.term("kS", "kS")},
+          ${Learn.term("kV", "kV")}, ${Learn.term("kA", "kA")}, gravity ${Learn.term("kG", "kG")} and how late its speed reads. Saved to
+          slothtune.json like its gains, the robot hands them to its code at startup: <span class="mono">sys.model("kG", 0.3)</span> gives the saved kG, or 0.3 until one is saved.</p>
+        <div id="md-out"></div>
+      </div>
       <div class="panel" id="cal-lens">
         <h2 data-tip="cal.lens">Camera lens</h2>
         ${HowTo.block(`<p class="small">Every pose is only as good as the camera's lens calibration, and a Luma P1 or P2 ships with none. PhotonVision measures the lens from pictures of the team's ChArUco board, at each resolution separately: calibrate at the one the AprilTag pipeline uses.</p>
@@ -917,4 +925,51 @@
       tape_heading: h === "" ? null : +h }));
   };
   App.on("tab", t => { if (t === "calibrate") loadManeuvers(); });
+  // ---------------------------------------------------------------- model constants (decision 296)
+  // Every mechanism's model three ways - in slothtune.json, as the robot loaded it, as its last
+  // measuring run found it - and Save, like a mechanism's gains: a preview, then the file.
+  const MD_KEYS = [["kS", "kS (V)"], ["kV", "kV"], ["kA", "kA"], ["kG", "kG (V)"], ["offsetRad", "Level at (deg)"], ["delayS", "Speed read late (ms)"], ["r2", "Fit"]];
+  const mdShow = (k, v) => v == null || !Number.isFinite(+v) ? "–" : k === "offsetRad" ? fmt(+v * 180 / Math.PI, 1)
+    : k === "delayS" ? fmt(+v * 1000, 0) : k === "r2" ? fmt(100 * v, 1) + "%" : (+v).toPrecision(4);
+  const mdSame = (a, b) => !!a && !!b && MD_KEYS.every(([k]) => (a[k] == null && b[k] == null) || Math.abs((+a[k] || 0) - (+b[k] || 0)) < 1e-6);
+  async function showModels() {
+    const out = $("#md-out", root);
+    if (!out) return;
+    const r = await App.api("/api/models");
+    if (!r.ok) { out.innerHTML = `<p class="small muted">${esc(r.error || "")}</p>`; return; }
+    const rb = r.robot || {};
+    const robotRows = `<table class="t small fit-w"><thead><tr><th>The robot</th><th class="num">Value</th><th>From</th></tr></thead><tbody>
+      <tr><td>Weight</td><td class="num mono">${rb.mass_kg ? esc(U.mass(rb.mass_kg)) : "–"}</td><td class="small">${esc(rb.mass_from || "")}</td></tr>
+      <tr><td>${Learn.term("moment_of_inertia", "Moment of inertia")}</td><td class="num mono">${rb.moi ? esc(U.inertia(rb.moi)) : "–"}</td><td class="small">${esc(rb.moi_from || "")}</td></tr>
+      <tr><td>${Learn.term("wheel_size", "Wheel diameter")}</td><td class="num mono">${rb.wheel_in ? fmt(rb.wheel_in, 3) + " in" : "–"}</td><td class="small">the swerve files (Wheel sizes measures it)</td></tr></tbody></table>`;
+    const sys = r.systems || [];
+    // A mechanism with nothing anywhere gets one shared line, not an empty table each.
+    const empty = s => !s.saved && !(s.robot && s.robot.values && Object.keys(s.robot.values).length) && !s.measured;
+    const blank = sys.filter(empty);
+    const blankLine = blank.length ? `<p class="small muted">Not measured yet: ${blank.map(s => `<b>${esc(s.name)}</b>${r.connected && !s.registered ? " (not in the robot's code)" : ""}`).join(", ")}.
+      To measure one: Systems, pick it, Auto-tune, <b>Measure, then compute</b>.</p>` : "";
+    const one = s => {
+      const sv = s.saved || null, rv = s.robot ? s.robot.values : null, mv = s.measured || null;
+      const cols = [["In slothtune.json", sv], ["On the robot", rv], ["Last measured", mv]];
+      const newer = mv && !mdSame(mv, sv);
+      const stale = sv && r.connected && s.registered && !mdSame(sv, rv);
+      return `<div class="md-sys"><h3>${esc(s.name)}${s.kind ? ` <span class="muted small">${esc(String(s.kind).toLowerCase())}</span>` : ""}</h3>
+        <table class="t small"><thead><tr><th></th>${cols.map(([h]) => `<th class="num">${h}</th>`).join("")}</tr></thead><tbody>
+        ${MD_KEYS.filter(([k]) => cols.some(([, c]) => c && c[k] != null)).map(([k, label]) => `<tr><td>${esc(label)}</td>${cols.map(([, c]) => `<td class="num mono">${c ? mdShow(k, c[k]) : "–"}</td>`).join("")}</tr>`).join("")
+          || `<tr><td colspan="4" class="muted">Not measured yet: Systems, ${esc(s.name)}, Auto-tune, Measure, then compute.</td></tr>`}</tbody></table>
+        ${sv && sv.measured ? `<p class="small muted">Saved model measured ${esc(sv.measured)}${sv.units ? `, in ${esc(sv.units)}` : ""}.</p>` : ""}
+        ${stale ? `<p class="small warn-ink">The robot is running ${rv ? "a different model" : "without this model"}: redeploy so it loads slothtune.json.</p>` : ""}
+        ${r.connected && !s.registered ? `<p class="small muted">The robot's code doesn't register ${esc(s.name)}.</p>` : ""}
+        ${newer ? `<div class="row"><button class="btn primary" data-md-save="${esc(s.name)}" data-tip="cal.model-save">Save the measured model…</button></div>` : ""}</div>`;
+    };
+    out.innerHTML = `${robotRows}${sys.length ? sys.filter(s => !empty(s)).map(one).join("") + blankLine : `<p class="small muted">No mechanism yet: register one in the robot code and set it up in Systems.</p>`}
+      ${!r.connected ? `<p class="small muted">Not connected: "On the robot" fills in once it is.</p>` : ""}`;
+    $$("[data-md-save]", out).forEach(b => b.onclick = async () => {
+      const s = sys.find(x => x.name === b.dataset.mdSave);
+      if (s && s.measured && await App.previewAndSave({ kind: "edit", file: "slothtune.json", path: ["systems", s.name, "model"], value: s.measured },
+        `${s.name}: its measured model`)) showModels();
+    });
+  }
+  $("#md-get", root).onclick = () => showModels();
+  App.on("tab", t => { if (t === "calibrate") showModels(); });
 })();

@@ -326,6 +326,11 @@ public final class SlothTuneTopics {
   public static final String SYSTEMS_GAIN_NAMES = SYSTEMS + "GainNames";
   /** The mode each mechanism's code runs its SPARK in ("Position", "Velocity", ...); empty if none. */
   public static final String SYSTEMS_CONTROL = SYSTEMS + "Control";
+  /**
+   * Each system's model as the robot loaded it from slothtune.json (decision 296): "kS=0.12;kV=1.9;...|when
+   * measured", or "" when it has none.
+   */
+  public static final String SYSTEMS_MODEL = SYSTEMS + "Model";
   /** Requested gains, laptop -> robot: SYSTEMS_GAINS + "system/gain". */
   public static final String SYSTEMS_GAINS = SYSTEMS + "Gains/";
   /** What each gain really is now. */

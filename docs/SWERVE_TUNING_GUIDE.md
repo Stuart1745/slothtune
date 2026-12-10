@@ -396,6 +396,18 @@ tune.system("Intake pivot", TunableSystem.Kind.PIVOT)
     writes the gains it changed under the mechanism (`systems.<name>.gains`); the robot sets them
     every time it starts, after the code's own values, and its startup report says so. One outside
     the gain's range is skipped, and the report says that too.
+- **Model constants** (decision 296):
+  - Auto-tune's **Measure, then compute** finds the mechanism's model: friction kS, kV, kA,
+    gravity kG, where a pivot is level, and how late its speed reads. **Save the model to
+    slothtune.json…** writes it under the mechanism (`systems.<name>.model`), in the code's units,
+    after a preview, the same way as its gains. A simulator run's model is never offered.
+  - The robot loads it at startup and its startup report says so. The code reads it with
+    `model(...)`, which falls back to the code's own number until one is saved:
+    `double kG = sys.model("kG", 0.3);`.
+  - **Calibrate, Model constants** shows each mechanism's model in `slothtune.json`, as the robot
+    loaded it, and as its last measuring run found it, with the robot's weight, moment of inertia
+    and wheel size and where each came from. It says when the robot runs an older model (redeploy)
+    and offers to save a newer measurement.
 
 Set each mechanism up from top to bottom:
 

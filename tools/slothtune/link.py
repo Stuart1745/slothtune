@@ -98,6 +98,21 @@ def motor_settings(text):
     return out
 
 
+def parse_model(text):
+    """Decision 296: a system's model as the robot loaded it from slothtune.json, from its
+    ``"kS=0.12;kV=1.9|2026-12-10"``: ``{"values": {"kS": 0.12, ...}, "measured": "2026-12-10"}``, or None
+    (none saved, or robot code from before decision 296)."""
+    body, _, when = (text or "").partition("|")
+    values = {}
+    for part in body.split(";"):
+        k, _, v = part.partition("=")
+        try:
+            values[k.strip()] = float(v)
+        except ValueError:
+            continue
+    return {"values": values, "measured": when} if values else None
+
+
 @dataclass
 class TestResult:
     """What came back from one test run."""
@@ -644,6 +659,7 @@ class RobotLink:
         num = lambda t: list(self.get("double[]", t))
         kinds, units, motors, frm = col(C.SYSTEMS_KINDS), col(C.SYSTEMS_UNITS), col(C.SYSTEMS_MOTORS), col(C.SYSTEMS_LIMITS_FROM)
         control = col(C.SYSTEMS_CONTROL)
+        models = col(C.SYSTEMS_MODEL)
         homed = list(self.get("bool[]", C.SYSTEMS_HOMED))
         pos, vel, goal, lim = num(C.SYSTEMS_POSITION), num(C.SYSTEMS_VELOCITY), num(C.SYSTEMS_GOAL), num(C.SYSTEMS_LIMITS)
         at = lambda xs, i, d=None: xs[i] if i < len(xs) else d
@@ -661,7 +677,8 @@ class RobotLink:
                         "position": at(pos, i), "velocity": at(vel, i), "goal": at(goal, i),
                         "min": at(lim, 4 * i), "max": at(lim, 4 * i + 1), "max_velocity": at(lim, 4 * i + 2),
                         "max_accel": at(lim, 4 * i + 3), "limits_from": at(frm, i, ""), "gains": gains.get(n, {}),
-                        "control": at(control, i, ""), "homed": bool(at(homed, i, True))})
+                        "control": at(control, i, ""), "homed": bool(at(homed, i, True)),
+                        "model": parse_model(at(models, i, ""))})
         return out
 
     def set_system_gains(self, values, timeout=3.0):

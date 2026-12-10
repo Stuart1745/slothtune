@@ -186,6 +186,8 @@ SYSTEMS_LIMITS_FROM = SYSTEMS + "LimitsFrom"
 SYSTEMS_HOMED = SYSTEMS + "Homed"
 SYSTEMS_GAIN_NAMES = SYSTEMS + "GainNames"
 SYSTEMS_CONTROL = SYSTEMS + "Control"
+# Decision 296: each system's model as the robot loaded it: "kS=0.12;kV=1.9|2026-12-10", or "".
+SYSTEMS_MODEL = SYSTEMS + "Model"
 SYSTEMS_GAINS = SYSTEMS + "Gains/"
 SYSTEMS_GAINS_APPLIED = SYSTEMS + "Applied/"
 SYSTEMS_APPLY_SEQ = SYSTEMS + "ApplySeq"

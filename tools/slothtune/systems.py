@@ -16,6 +16,7 @@ from __future__ import annotations
 import math
 import os
 import re
+import time
 
 from . import advisor, mechanics, wiring
 from . import units as U
@@ -858,7 +859,17 @@ def id_report(doc, entry=None, registered=None, motor=None, aggressiveness=1.0):
                         "action": {"type": "gains", "values": {f"{name}/velMs": filt["suggest"]["ms"],
                                                                f"{name}/velDepth": filt["suggest"]["depth"]}}})
     current = {k: g.get("value") for k, g in (registered.get("gains") or {}).items()}
+    # Decision 296: the model in the code's own units, for Save the model (slothtune.json's
+    # systems.<name>.model), which the robot hands to the code at startup (TunableSystem.model).
+    save = {k: round(float(v), 6) for k, v in (dict(shown, offsetRad=fit["offset_rad"], delayS=delay or 0.0,
+                                                    r2=fit["r2"], volts=vcomp)).items() if ok(v)}
+    if kind not in ("ELEVATOR", "PIVOT"):
+        save.pop("kG", None)
+    if kind != "PIVOT":
+        save.pop("offsetRad", None)
+    save.update(units=units or "", measured=time.strftime("%Y-%m-%d"))
     return dict(base, summary=summary, findings=F, next=nxt, options=options, fit=fit, model=model, shown=shown, current=current,
+                model_save=None if sim else save,
                 delay_s=delay, filter=filt, ratio_v=ratio_v, per=per, battery_low=low, volts_comp=vcomp,
                 computed=computed, basis=basis, applied_volts=use_applied)
 

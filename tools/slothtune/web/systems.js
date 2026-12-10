@@ -751,8 +751,13 @@ const Systems = (() => {
           <td>${x.meas.settled == null ? "–" : x.meas.settled ? "yes" : "no"}</td><td class="num mono">${x.cost == null ? "–" : fmt(x.cost, 1)}</td></tr>`).join("")}</tbody></table>` : ""}
       ${changed.length && !live ? `<table class="t small" data-tip="sys.at-changes"><thead><tr><th>What it changes</th><th class="num" data-tip="sys.at-had" data-quiet>It had</th><th class="num" data-tip="sys.at-now" data-quiet>Now</th></tr></thead><tbody>
         ${changed.map(([k, v]) => `<tr><td>${esc(k.split("/").pop())}</td><td class="num mono">${n4(before[k])}</td><td class="num mono">${n4(v)}</td></tr>`).join("")}</tbody></table>` : ""}
+      ${m.model_save && !live ? `<div class="row"><button class="btn" id="sat-model-save" data-tip="sys.model-save">Save the model to slothtune.json…</button>
+        <span class="small muted">Its kS, kV, kA${m.model_save.kG != null ? ", kG" : ""} and delay, for the code to read (Calibrate, Model constants).</span></div>` : ""}
       <details class="small"><summary>How it works: the lessons</summary><div class="row learn-row">${Learn.chips(MODEL_LESSONS.learn)}</div></details></div>`;
     more.hidden = false;
+    const ms = $("#sat-model-save", el);
+    if (ms) ms.onclick = () => App.previewAndSave({ kind: "edit", file: "slothtune.json", path: ["systems", r.system, "model"], value: m.model_save },
+      `${r.system}: its measured model`);
     const sv = $("#sat-save", el);
     if (sv) sv.onclick = () => App.previewAndSave({ kind: "edits", edits: changed.map(([k, v]) =>
       ({ file: "slothtune.json", path: ["systems", r.system, "gains", k.split("/").pop()], value: +Number(v).toPrecision(6) })) },

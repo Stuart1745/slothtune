@@ -588,6 +588,13 @@ public final class SlothTune {
     s.homed = simulation;
     s.saved = config.systemGains.getOrDefault(name, Map.of());
     s.report = this::startupLine;
+    // Decision 296: its measured model, for the code to read (TunableSystem#model), said at startup.
+    s.model = config.systemModels.getOrDefault(name, Map.of());
+    s.modelMeasured = config.systemModelMeasured.getOrDefault(name, "");
+    if (s.hasModel()) {
+      startupLine(name + ": model " + s.modelText().replace('|', ' ').replace(";", ", ").trim()
+          + " from slothtune.json" + (s.modelMeasured.isEmpty() ? "" : " (measured)"));
+    }
     double[] lim = config.systems.get(name);
     if (lim != null) {
       if (Double.isFinite(lim[0]) && Double.isFinite(lim[1])) {

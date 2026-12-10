@@ -43,4 +43,24 @@ class SystemGainsTest {
     s.gain("kP", () -> kP[0], v -> kP[0] = v, 0, 100);
     assertEquals(2.0, kP[0]);
   }
+
+  /** Decision 296: a measured model saved in slothtune.json, for the code to read with model(). */
+  @Test
+  void aSavedModelIsReadAndFallsBackWhenAbsent() {
+    SlothTuneConfig c = SlothTuneConfig.parse("""
+        {"systems": {"Arm": {"model": {"kS": 0.12, "kG": 0.45, "kV": "x", "measured": "2026-12-10"}},
+                     "Shooter": {"maxVelocity": 600}}}""");
+    assertEquals(Map.of("kS", 0.12, "kG", 0.45), c.systemModels.get("Arm"), "a value that isn't a number is left out");
+    assertEquals("2026-12-10", c.systemModelMeasured.get("Arm"));
+    assertTrue(!c.systemModels.containsKey("Shooter"));
+    TunableSystem s = new TunableSystem("Arm", TunableSystem.Kind.PIVOT);
+    assertTrue(!s.hasModel());
+    assertEquals(0.3, s.model("kG", 0.3), "none saved: the code's own value");
+    assertEquals("", s.modelText());
+    s.model = c.systemModels.get("Arm");
+    s.modelMeasured = "2026-12-10";
+    assertTrue(s.hasModel());
+    assertEquals(0.45, s.model("kG", 0.3));
+    assertEquals("kS=0.12;kG=0.45|2026-12-10", s.modelText());
+  }
 }

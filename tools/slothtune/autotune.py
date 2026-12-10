@@ -1599,7 +1599,7 @@ class ModelTune(_Loop):
         return {"system": self.name, "mode": "model", "state": self.state, "message": self.message,
                 "round": self.round, "max_rounds": self.max_rounds, "status": self.status, "reason": self.reason,
                 "model": {k: r.get(k) for k in ("summary", "model", "shown", "fit", "delay_s", "filter", "volts_comp",
-                                                 "findings", "current", "ratio_v", "applied_volts")} if r else None,
+                                                 "findings", "current", "ratio_v", "applied_volts", "model_save")} if r else None,
                 "run": r.get("_run"), "baseline": self.baseline, "checks": self.checks, "best": self.best,
                 "best_gains": self.best_gains(), "before": self.before}
 
