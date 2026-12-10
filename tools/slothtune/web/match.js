@@ -329,7 +329,7 @@ const Match = (() => {
     const steps = [{ name: "Steering", test: "steer_step", args: {} }, { name: "Drive wheels", test: "drive_step", args: {} },
       ...mechs.map(s => s.plan && s.plan.ok
         ? { name: s.name, test: "system_step", args: { system: s.index, a: s.plan.a, b: s.plan.b, vmax: s.plan.vmax, amax: s.plan.amax, hold_s: 1, moves: 2 } }
-        : { name: s.name, skip: "no safe test plan yet: set it up in Systems" })];
+        : { name: s.name, skip: "no safe test plan yet: Systems, 1. Its physics (Start from the robot's code)" })];
     const go = await new Promise(resolve => App.modal(`<h2>Pit test, on blocks</h2>
       <p>Wheels off the ground, the robot on blocks, nobody's hands in it. The tester holds the deadman (right bumper, Driver
         Station port 1) the whole time; letting go or ABORT stops it.</p>

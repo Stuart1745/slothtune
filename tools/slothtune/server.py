@@ -1934,6 +1934,7 @@ def api_systems(_query=None):
     connected = bool(S.link and S.link.is_connected())
     reg = S.link.systems() if connected else []
     cfg = systems.settings(S.project)
+    design = wiring._design(S.project)
     out = []
     for r in reg:
         entry = cfg.get(r["name"]) or {}
@@ -1944,7 +1945,9 @@ def api_systems(_query=None):
         from . import mechanics
         out.append(dict(r, settings=entry, physics=phys, physics_error=err, plan=systems.plan(entry, r),
                         feedforward=mechanics.feedforward(phys) if phys else None,
-                        scale=systems.scale(entry, r.get("units"), phys)))
+                        scale=systems.scale(entry, r.get("units"), phys),
+                        # Decision 300: what the code and design file already give, to start from.
+                        starter=None if phys else systems.starter(S.project, r, design)))
     # Game pieces by current: each sensor and hold with the mechanism it belongs to (by name, or
     # by its motor).
     pieces = S.link.pieces() if connected else []
@@ -1954,7 +1957,7 @@ def api_systems(_query=None):
             p["system"] = next((r["name"] for r in reg if p["motor"] in r.get("motors", [])), "")
     for h in holds:
         h["system"] = next((r["name"] for r in reg if h["motor"] in r.get("motors", [])), "")
-    return {"ok": True, "connected": connected, "groups": systems.groups(S.project, wiring._design(S.project), reg),
+    return {"ok": True, "connected": connected, "groups": systems.groups(S.project, design, reg),
             "systems": out, "motors": mechanics_motors(), "pieces": pieces, "holds": holds}
 
 

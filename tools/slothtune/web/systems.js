@@ -194,6 +194,7 @@ const Systems = (() => {
     const { label, k } = unit(s), rate = positional(s) ? "/s" : "", tu = teamUnit(s);
     box.innerHTML = `${kindLine(s)}
       <h3 data-tip="sys.physics">1. Its physics</h3>
+      ${starterRow(s)}
       <div class="row"><label class="small sys-link-l" for="sys-link"><b>ReCalc link</b> (optional)</label><input id="sys-link" data-tip="sys.link" placeholder="A share link from ReCalc or AMBcalc: its numbers fill in below" value="${esc(val("link") || "")}" style="flex:1">
         <button class="btn" id="sys-read" data-tip="sys.read">Read it</button></div>
       <details ${typed.motor ? "open" : ""}><summary class="small">Or type the numbers yourself: motor, ratio and load</summary>
@@ -232,6 +233,9 @@ const Systems = (() => {
       if (r.ok) App.toast(r.status || "Applied.", 6000); else if (r.code !== "READ_ONLY") App.refuse(ap, r.error || r.status || "The robot refused the change.");
       load();
     };
+    const st = $("#sys-starter", box);
+    // Decision 300: the physics the code and design file give, as if typed in; Save keeps them.
+    if (st) st.onclick = () => { edits.physics = Object.assign({}, s.starter.physics); edits.link = ""; preview(); };
     $("#sys-link", box).onchange = e => { edits.link = e.target.value.trim(); };
     $("#sys-read", box).onclick = () => { edits.link = $("#sys-link", box).value.trim(); delete edits.physics; preview(); };
     $$("[data-ph]", box).forEach(i => i.onchange = () => {
@@ -252,6 +256,18 @@ const Systems = (() => {
     if (lim) lim.onclick = setLimits;
     const home = $("#sys-home", box);
     if (home) home.onclick = homeIt;
+  }
+
+  // Decision 300: a mechanism with no physics yet can start from what its code and design file
+  // say (its motors, their motor, its gear ratio): enough for a gentle first test, the pit test's too.
+  function starterRow(s) {
+    const st = s.starter;
+    if (!st || s.physics || edits.physics || edits.link) return "";
+    const from = (st.from || []).length ? `From the code: ${st.from.map(esc).join(", ")}.` : "";
+    return st.ok
+      ? `<div class="row small sys-starter"><span style="flex:1">${from} Enough for a gentle first test.</span>
+          <button class="btn small primary" id="sys-starter" data-tip="sys.starter">Start from the robot's code</button></div>`
+      : `<p class="small muted sys-starter">${from} To start from the code it still needs ${(st.missing || []).map(esc).join("; ")}.</p>`;
   }
 
   // What the edited settings give, before saving: the physics and the safe test.

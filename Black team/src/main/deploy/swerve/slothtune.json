@@ -9,6 +9,7 @@
   "motors": { "guard": true, "enforcePolicy": true, "drive": "NEO 2.0", "steer": "NEO 550" },
   "robotMassKg": null,
   "robotMoiKgM2": null,
+  "systems": { "Shooter": { "physics": {"kind": "flywheel", "motor": "NEO 2.0", "count": 1, "ratio": 1.0, "efficiency": 1.0, "calculator": "the robot code", "notes": ["Gear ratio unknown, 1:1 used: its speeds are counted at the motor, so the test is the same either way.", "Weight unknown: the first test goes gently. A calculator link gives its real gains."]} } },
   "testLimits": {
     "defaultSpeedCapMps": 1.0,
     "maxSpeedCapMps": 4.1,

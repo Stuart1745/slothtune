@@ -168,6 +168,71 @@ def scale(entry, units, mech):
     return None
 
 
+# The motor guard's motor names (MotorKind) to the physics table's (mechanics.MOTORS).
+_PHYSICS_MOTOR = {"NEO_550": "NEO 550", "NEO_V1_1": "NEO", "NEO_2_0": "NEO 2.0", "VORTEX": "NEO Vortex"}
+
+
+def _ratio_free(units):
+    """True when a wheel's speeds are counted at the motor (motor RPM, motor rotations): the test's
+    speeds in those units are the motor's own, the same whatever the gear ratio."""
+    u = (units or "").lower()
+    return ("rpm" in u and "wheel" not in u and "mechanism" not in u) or ("motor" in u and "rot" in u)
+
+
+def starter(project, registered, design=None):
+    """Decision 300: a first physics for a mechanism nobody has linked a calculator for yet, from
+    what the robot already says about it - its kind (the code's ``tune.system``), its motors (the
+    ones it names), their motor (the code's ``watch(..., MotorKind.X)``, else the design file's
+    YAGSL type) and its gear ratio (the design file's).
+
+    ``{"ok", "physics", "from", "missing"}``; ok only where the test it gives is safe without the
+    rest: an arm with its gear ratio (a quarter of its free speed, half a second to get there), a
+    flywheel or roller with its ratio or counted at the motor (its speeds then don't depend on the
+    ratio). An elevator also needs its spool diameter: without it no speed in meters can be worked
+    out. The weight and inertia stay unknown, so the test takes the slow default; a calculator link
+    later gives the real gains."""
+    from . import contract, design as D, motorinv
+    registered = registered or {}
+    kind = mechanics._FOR_KIND.get(str(registered.get("kind") or "").upper())
+    if not kind:
+        return {"ok": False, "missing": ["its kind: the code's tune.system(...) names it"]}
+    names = list(registered.get("motors") or []) or [registered.get("name")]
+    code = motorinv.code_kinds(project) if project else {}
+    drawn = {m.get("name"): m for m in (design or {}).get("motors") or [] if m.get("name")}
+    motor, said, ratio, frm, missing, notes = None, None, None, [], [], []
+    for n in names:
+        label = code.get(n)
+        key = next((k for k, v in contract.MOTOR_KINDS.items() if v[0] == label), None) if label else None
+        if key in _PHYSICS_MOTOR:
+            motor, said = motor or _PHYSICS_MOTOR[key], said or "the code's motor guard"
+        # The design file's YAGSL type (sparkmax_neo2): its motor half, by the design's own table.
+        suffix = D.split_type(((drawn.get(n) or {}).get("motor") or {}).get("type"))[1]
+        if not motor and suffix and mechanics.motor_name(D.MOTOR_SUFFIXES[suffix]):
+            motor, said = mechanics.motor_name(D.MOTOR_SUFFIXES[suffix]), "the design file"
+        g = (drawn.get(n) or {}).get("gearRatio")
+        if ratio is None and isinstance(g, (int, float)) and g > 0:
+            ratio = float(g)
+    if motor:
+        frm.append(f"{len(names)} × {motor} ({said})")
+    else:
+        missing.append("its motor: the code's watch(..., MotorKind.X) or the design file names it")
+    if ratio:
+        frm.append(f"ratio {ratio:g}:1 (the design file)")
+    elif kind == "flywheel" and _ratio_free(registered.get("units")):
+        ratio = 1.0
+        notes.append("Gear ratio unknown, 1:1 used: its speeds are counted at the motor, so the test is the same either way.")
+    else:
+        missing.append("its gear ratio: the design file's gearRatio, or a calculator link")
+    if kind == "elevator":
+        missing.append("its spool diameter: type it in, or a calculator link")
+    if missing:
+        return {"ok": False, "from": frm, "missing": missing}
+    notes.append("Weight unknown: the first test goes gently. A calculator link gives its real gains.")
+    phys = {"kind": kind, "motor": motor, "count": len(names), "ratio": ratio, "efficiency": 1.0,
+            "calculator": "the robot code", "notes": notes}
+    return {"ok": True, "physics": phys, "from": frm, "missing": []}
+
+
 def plan(entry, registered):
     """The safe test for a registered mechanism: ``{"ok", "vmax", "amax", "a", "b", "why"}``, or
     ``{"ok": False, "missing": [...]}`` saying what it still needs."""
