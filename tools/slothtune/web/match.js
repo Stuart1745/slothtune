@@ -58,7 +58,8 @@ const Match = (() => {
     const words = (data && data.live_words) || {};
     if (k === "on") return { ok: true, text: words.on };
     if (k === "enables") {
-      if (/^ENABLED/.test(live.mode || "")) cur.enabledSeen = true;
+      // The robot reports DISABLED, ESTOP, or the mode it runs in (TELEOP, AUTO, TEST): any of those is enabled.
+      if (live.mode && live.mode !== "DISABLED" && live.mode !== "ESTOP") cur.enabledSeen = true;
       return cur.enabledSeen ? { ok: true, text: words.enables } : { ok: null, text: "enable it at the Driver Station" };
     }
     if (k === "battery") {

@@ -145,6 +145,12 @@ class OnThePage(unittest.TestCase):
         for k in set(re.findall(r'data-tip="(match\.[a-z-]+|tab\.match)"', read("match.js") + read("../stages.py"))):
             self.assertIn(f'"{k}":', tips, k)
 
+    def test_enabled_is_any_mode_but_disabled_or_estop(self):
+        # The simulator check (12-10): the robot reports TELEOP, AUTO or TEST when enabled, never "ENABLED".
+        js = read("match.js")
+        self.assertIn('live.mode !== "DISABLED" && live.mode !== "ESTOP") cur.enabledSeen = true', js)
+        self.assertNotIn("/^ENABLED/", js)
+
     def test_the_team_list_saves_after_a_preview(self):
         self.assertIn('App.previewAndSave({ kind: "edit", file: "slothtune.json", path: ["matchChecks"], value: p.value }', read("match.js"))
 
