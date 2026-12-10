@@ -253,6 +253,11 @@ const Trouble = (() => {
   // the FRC Discord. Both open in a new browser tab; nothing is sent until the student presses.
   const CD_URL = q => "https://www.chiefdelphi.com/search?q=" + encodeURIComponent(q);
   const DISCORD_URL = "https://discord.gg/frc";
+  // YAGSL's own Discord (Stuart 12-09): the people who write the swerve library our robots run.
+  const YAGSL_DISCORD_URL = "https://discord.gg/yass";
+  const SWERVE_BRANCHES = new Set(["drive", "badly"]);
+  const isSwerve = id => /^(pod_|wheel_)/.test(id) || ["gyro", "drive_encoder", "gear_ratio"].includes(id) ||
+    entry.some(b => SWERVE_BRANCHES.has(b.key) && b.symptoms.includes(id));
   function helpHtml() {
     return `<h3>Ask for help</h3>
       <p class="small muted">Someone has usually seen it before. Say what you see and what you've ruled out.</p>
@@ -260,7 +265,8 @@ const Trouble = (() => {
         <label class="vw" for="ts-cd-q">Search Chief Delphi for</label>
         <input id="ts-cd-q" type="search" data-tip="trouble.cd-q" placeholder="e.g. swerve module jitters" autocomplete="off">
         <button class="btn" type="submit" data-tip="trouble.cd">Search Chief Delphi</button></form>
-      <button class="btn" type="button" data-discord data-tip="trouble.discord">Open the FRC Discord</button>`;
+      <div class="row"><button class="btn" type="button" data-discord data-tip="trouble.discord">Open the FRC Discord</button>
+        <button class="btn" type="button" data-yagsl-discord data-tip="trouble.yagsl-discord">YAGSL Discord</button></div>`;
   }
   function laneHtml() {
     return `<aside class="ts-lane" aria-label="Fast answer and help">
@@ -278,6 +284,7 @@ const Trouble = (() => {
     });
     $$("[data-cd-q]", scope).forEach(b => b.onclick = () => window.open(CD_URL(b.dataset.cdQ + " FRC"), "_blank", "noopener"));
     $$("[data-discord]", scope).forEach(b => b.onclick = () => window.open(DISCORD_URL, "_blank", "noopener"));
+    $$("[data-yagsl-discord]", scope).forEach(b => b.onclick = () => window.open(YAGSL_DISCORD_URL, "_blank", "noopener"));
     $$(".ts-how", scope).forEach(d => d.onkeydown = ev => {
       if (ev.key === "Escape" && d.open) { ev.stopPropagation(); d.open = false; $("summary", d).focus(); }
     });
@@ -654,6 +661,7 @@ const Trouble = (() => {
       <div class="panel ts-head"><div class="row spread"><h2>${esc(c.title)}</h2>
         <div class="row"><button class="btn" data-cd-q="${esc(c.title)}" data-tip="trouble.cd-problem" data-quiet>Search Chief Delphi</button>
           <button class="btn" data-discord data-tip="trouble.discord" data-quiet>Open the FRC Discord</button>
+          ${isSwerve(c.id) ? `<button class="btn" data-yagsl-discord data-tip="trouble.yagsl-discord" data-quiet>YAGSL Discord</button>` : ""}
           <button class="btn" id="tr-back" data-tip="trouble.back" data-quiet>All symptoms</button></div></div><p class="hint wide">${esc(c.looks_like)}
         Yes means that part is fine; the first No is usually the cause.</p>
         ${c.note ? `<div class="callout info">${Learn.link(c.note, 2)}</div>` : ""}</div>

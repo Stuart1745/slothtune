@@ -220,6 +220,51 @@ class Lint2027Test(CopyCase):
         shutil.copy(os.path.join(Y26, "src", "main", "deploy", "swerve", "controllerproperties.json"), c.swerve)
         self.assertIn("controllerproperties.json", self.lint(c.project())["yagsl2027_removed"]["title"])
 
+    def test_types_the_schema_doesnt_list(self):
+        c = self.copy(Y27)
+        c.change("modules/frontright.json", lambda d: d["angle"].update(type="sparkmax_neo55"))
+        c.change("modules/backright.json", lambda d: d["absoluteEncoder"].update(type="throughbore_attached"))
+        f = self.lint(c.project())
+        t = f["yagsl2027_unknown_type"]["title"]
+        self.assertIn('frontright steering "sparkmax_neo55"', t)
+        self.assertIn('backright encoder "throughbore_attached"', t)
+        self.assertIn("config.yagsl.com/beta", f["yagsl2027_unknown_type"]["fix"]["instruction"])
+        # A 2026 name is reported once, as renamed, not also as unknown.
+        c2 = self.copy(Y27)
+        c2.change("modules/backleft.json", lambda d: d["drive"].update(type="neo"))
+        self.assertNotIn("yagsl2027_unknown_type", self.lint(c2.project()))
+
+    def test_every_schema_type_is_known(self):
+        self.assertEqual(len(Y.TYPES_KNOWN_2027["motor"]), 32)
+        self.assertEqual(len(Y.TYPES_KNOWN_2027["encoder"]), 18)
+        self.assertEqual(len(Y.TYPES_KNOWN_2027["gyro"]), 6)
+        for t in ("sparkmax_neo550", "sparkflex_vortex", "nova_neo2", "splineencoder_can", "systemcore_internal"):
+            self.assertTrue(any(t in s for s in Y.TYPES_KNOWN_2027.values()), t)
+
+    def test_an_encoder_its_controller_cant_read(self):
+        c = self.copy(Y27)
+        c.change("modules/frontleft.json", lambda d: d["absoluteEncoder"].update(type="thrifty_attached"))
+        c.change("modules/backleft.json", lambda d: (d["angle"].update(type="nova_neo550"),
+                                                     d["absoluteEncoder"].update(type="analog5v_attached")))
+        t = self.lint(c.project())["yagsl2027_encoder_controller"]["title"]
+        self.assertIn("frontleft (thrifty_attached on sparkmax_neo550)", t)
+        self.assertIn("backleft (analog5v_attached on nova_neo550)", t)
+        ok = self.copy(Y27)
+        ok.change("modules/frontleft.json", lambda d: (d["angle"].update(type="nova_neo550"),
+                                                       d["absoluteEncoder"].update(type="thrifty_attached")))
+        self.assertNotIn("yagsl2027_encoder_controller", self.lint(ok.project()))
+
+    def test_what_the_schema_requires(self):
+        c = self.copy(Y27)
+        c.change("modules/frontleft.json", lambda d: (d["absoluteEncoder"].pop("channel", None), d["drive"].pop("canbus", None)))
+        c.change("swervedrive.json", lambda d: (d["gyro"].pop("canbus", None), d["gyro"].update(channel=7)))
+        f = self.lint(c.project())
+        t = f["yagsl2027_schema_required"]["title"]
+        for k in ("frontleft absoluteEncoder.channel", "frontleft drive.canbus", "gyro.canbus"):
+            self.assertIn(k, t)
+        self.assertEqual(f["yagsl2027_schema_required"]["level"], "warn")
+        self.assertIn("yagsl2027_gyro_channel", f)
+
     def test_2026_type_names(self):
         c = self.copy(Y27)
         c.change("modules/backleft.json", lambda d: d["drive"].update(type="neo"))

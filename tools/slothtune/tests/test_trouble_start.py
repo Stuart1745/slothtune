@@ -45,8 +45,12 @@ class StartHere(unittest.TestCase):
     def test_help_buttons_open_chief_delphi_and_discord_in_a_new_tab(self):
         self.assertIn('"https://www.chiefdelphi.com/search?q=" + encodeURIComponent(q)', self.js)
         self.assertIn('const DISCORD_URL = "https://discord.gg/frc"', self.js)
-        self.assertEqual(self.js.count('"_blank", "noopener"'), 3)
+        self.assertIn('const YAGSL_DISCORD_URL = "https://discord.gg/yass"', self.js)   # Stuart 12-09
+        self.assertEqual(self.js.count('"_blank", "noopener"'), 4)
         self.assertIn('data-cd-q="${esc(c.title)}"', self.js)   # on a problem's page too
+        # YAGSL's Discord on the help lane, and on a problem's page only when it is about swerve.
+        self.assertIn('${isSwerve(c.id) ? `<button class="btn" data-yagsl-discord', self.js)
+        self.assertIn('data-yagsl-discord data-tip="trouble.yagsl-discord">YAGSL Discord', self.js)
 
     def test_each_check_says_where_its_answer_comes_from(self):
         self.assertIn('Answer from:', self.js)

@@ -75,6 +75,20 @@ TYPE_2026 = {"motor": {}, "gyro": {"canandgyro_can": "canandgyro", "navx3_can": 
 GYROS_GONE_2027 = ("navx", "navx_spi", "navx_i2c", "navx_usb", "navx_mxp_serial", "adis16448", "adis16470",
                    "adxrs450", "analog")
 GYRO_AXES = ("yaw", "pitch", "roll")
+# Every type YAGSL 2027's config schema lists (config.yagsl.com/schemas, read 12-09): a type not here
+# is one YAGSL doesn't know. Listed whole so a valid robot never gets a finding; Sloth Tune's advice
+# stays REV.
+TYPES_KNOWN_2027 = {
+    "motor": {f"{c}_{m}" for c in ("sparkmax", "sparkflex", "nova", "talonfxs")
+              for m in ("neo", "neo2", "neo550", "vortex", "pulsar", "minion")} | {"talonfx_krakenx44", "talonfx_krakenx44foc", "talonfx_krakenx60", "talonfx_krakenx60foc",
+        "talonfx_falcon", "talonfx_falconfoc", "talonfx_falcon500", "talonfx_falcon500foc"},
+    "encoder": {"revthroughbore_attached", "revthroughbore_dio", "splineencoder_can", "cancoder_can",
+                "canandmag_attached", "canandmag_dio", "canandmag_can", "srxmag_attached", "srxmag_analog",
+                "andymarkhexbore_attached", "andymarkhexbore_dio", "andymarkhexbore_analog", "andymarkhexbore_can",
+                "thrifty_attached", "thrifty_analog", "analog5v_attached", "analog_attached", "dutycycle_attached"},
+    "gyro": {"navx3_can", "navx3_usb", "pigeon2_can", "canandgyro_can", "systemcore_internal", "custom"},
+}
+YAGSL_SETUP_URL = "https://config.yagsl.com/beta"   # YAGSL's Guided Setup: builds a 2027 swerve folder
 # 2027's closed loop outputs volts from an error in rotations (meters for the drive); the tool keeps
 # the 2026 SPARK units, duty cycle per degree and per m/s, at a nominal 12 V.
 PID_VOLTS = 12.0
@@ -971,7 +985,8 @@ def year_findings(p):
                     "YAGSL 2027 skips any name it doesn't know without a word, so those settings do nothing on the "
                     "robot. Sloth Tune reads and saves the 2027 names only. The findings below list each one.",
                     {"kind": "manual", "instruction": "Rename or delete each one as the findings say, or make a "
-                                                      "new swerve folder with YAGSL's config generator."},
+                                                      "new swerve folder with YAGSL's Guided Setup ("
+                                                      + YAGSL_SETUP_URL + ")."},
                     keys=[_where(f, k) for f, k in mix]))
     elif mix:
         # A 2026 robot ignores 2027 names (YAGSL's newer config generator adds gyroAxis and gyroInvert):
@@ -1024,6 +1039,31 @@ def year_findings(p):
         F.append(_f("error", "yagsl2027_type_names", "Device types with their 2026 names",
                     f"{_listed(types)}. YAGSL 2027 doesn't know the old names, so the robot code stops at startup.",
                     {"kind": "manual", "instruction": "Change each type to its 2027 name."}))
+    # A type that is neither a 2026 name nor in 2027's schema: a typo, or a device YAGSL doesn't make.
+    unknown = []
+    for n in p.module_names():
+        m = p.module(n)
+        for part, label in (("drive", "drive"), ("angle", "steering")):
+            t = str((m.get(part) or {}).get("type") or "")
+            if t and t.lower() not in TYPES_KNOWN_2027["motor"] and t.lower() not in TYPE_2027["motor"] \
+                    and t.lower() != "sparkmax_brushed":
+                unknown.append(f"{n} {label} \"{t}\"")
+        t = str(p.encoder(n).get("type") or "")
+        if t and t.lower() != "none" and t.lower() not in TYPES_KNOWN_2027["encoder"] \
+                and t.lower() not in TYPE_2027["encoder"]:
+            unknown.append(f"{n} encoder \"{t}\"")
+    gt = g["type"].lower()
+    if gt and gt not in TYPES_KNOWN_2027["gyro"] and gt not in TYPE_2027["gyro"] and gt not in GYROS_GONE_2027 \
+            and "spi" not in gt:
+        unknown.append(f"gyro \"{g['type']}\"")
+    if unknown:
+        F.append(_f("error", "yagsl2027_unknown_type", f"Device types YAGSL 2027 doesn't list: {_listed(unknown)}",
+                    "YAGSL makes each device from its type name, and these aren't in its 2027 list, so it can't "
+                    "make them. Usually a typo. A SPARK MAX steering a NEO 550 is \"sparkmax_neo550\"; a SPARK "
+                    "Flex driving a Vortex is \"sparkflex_vortex\"; a Through Bore plugged into the steering SPARK "
+                    "is \"revthroughbore_attached\".",
+                    {"kind": "manual", "instruction": "Fix each type, or pick it from the lists in YAGSL's Guided "
+                                                      "Setup (" + YAGSL_SETUP_URL + ")."}))
     if g["type"].lower() in GYROS_GONE_2027 or "spi" in g["type"].lower():
         F.append(_f("error", "yagsl2027_gyro_gone", f"YAGSL 2027 can't use the {g['type']} gyro",
                     "It needs SPI or a library that has no 2027 version. Use the Canandgyro (canandgyro_can), a "
@@ -1049,15 +1089,27 @@ def year_findings(p):
         F.append(_f("warn", "yagsl2027_cosine", f"cosineCompensation is {sd['cosineCompensation']!r}, not true or false",
                     "It slows each wheel while its module is still turning, so it doesn't push the robot the wrong "
                     "way. true (the default) or false only."))
-    no_enc, no_parts, attach, ratio = [], [], [], []
+    no_enc, no_parts, attach, ratio, nova, unset = [], [], [], [], [], []
     for n in p.module_names():
         m = p.module(n)
         enc = m.get("absoluteEncoder") if isinstance(m.get("absoluteEncoder"), dict) else None
-        if not enc or str(enc.get("type") or "").lower() in ("", "none"):
+        steer = str((m.get("angle") or {}).get("type") or "").lower()
+        et = str((enc or {}).get("type") or "").lower()
+        if not enc or et in ("", "none"):
             no_enc.append(n)
-        elif str(enc.get("type")).lower().endswith("_attached") and \
-                not str((m.get("angle") or {}).get("type") or "").lower().startswith(("sparkmax", "sparkflex", "nova")):
+        elif et.endswith("_attached") and not steer.startswith(("sparkmax", "sparkflex", "nova")):
             attach.append(n)
+        # YAGSL's schema: Thrifty's own attached encoder only on a Thrifty Nova, a 5 V analog one never on it.
+        elif et == "thrifty_attached" and steer and not steer.startswith("nova"):
+            nova.append(f"{n} (thrifty_attached on {steer})")
+        elif et == "analog5v_attached" and steer.startswith("nova"):
+            nova.append(f"{n} (analog5v_attached on {steer})")
+        # What the schema requires and a hand-written file tends to leave out.
+        for part in ("drive", "angle"):
+            if isinstance(m.get(part), dict) and "canbus" not in m[part]:
+                unset.append(f"{n} {part}.canbus")
+        if enc:
+            unset += [f"{n} absoluteEncoder.{k}" for k in ("channel", "canbus") if k not in enc]
         no_parts += [f"{n} {k}" for k in ("inverted", "location") if not isinstance(m.get(k), dict)]
         r = m.get("absoluteEncoderGearRatio")
         if r is not None and not (isinstance(r, (int, float)) and not isinstance(r, bool) and 0 < r <= 1):
@@ -1072,6 +1124,23 @@ def year_findings(p):
         F.append(_f("error", "yagsl2027_attached_needs_spark", f"An attached encoder with no SPARK to read it: {_listed(attach)}",
                     "An encoder plugged into the steering controller is read through it, and only a SPARK MAX, "
                     "SPARK Flex or Thrifty Nova can do that."))
+    if nova:
+        F.append(_f("error", "yagsl2027_encoder_controller", f"An encoder its steering controller can't read: {_listed(nova)}",
+                    "YAGSL 2027 reads thrifty_attached only through a Thrifty Nova, and a Thrifty Nova can't read "
+                    "a 5 V analog encoder (analog5v_attached). On a SPARK, a Through Bore is revthroughbore_attached."))
+    if isinstance(sd.get("gyro"), dict) and "canbus" not in sd["gyro"]:
+        unset.append("gyro.canbus")
+    gch = (sd.get("gyro") or {}).get("channel") if isinstance(sd.get("gyro"), dict) else None
+    if gch is not None and not (isinstance(gch, int) and not isinstance(gch, bool) and 0 <= gch <= 3):
+        F.append(_f("warn", "yagsl2027_gyro_channel", f"gyro.channel is {gch!r}",
+                    "YAGSL 2027's schema takes a whole number from 0 to 3. Most gyros don't use it: leave it 0."))
+    if unset:
+        F.append(_f("warn", "yagsl2027_schema_required", f"Settings YAGSL 2027's schema requires, missing: {_listed(unset)}",
+                    "YAGSL's Guided Setup always writes them. canbus \"\" is SystemCore's first bus (can_s0); an "
+                    "encoder's channel is 0 unless it plugs into a numbered port. Write them in, so nobody has to "
+                    "guess which bus or port the robot uses.",
+                    {"kind": "manual", "instruction": "Add each one: \"canbus\": \"\" (or the bus the device is wired "
+                                                      "to) and \"channel\": 0."}))
     if no_parts:
         F.append(_f("error", "yagsl2027_module_parts", f"Missing from the module files: {_listed(no_parts)}",
                     "YAGSL 2027 needs each module's inverted and location, and stops the robot code at startup "
