@@ -2212,3 +2212,4 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 .mc .seg button { flex: 1; }
 .mc-beak-in { display: inline-flex; align-items: center; gap: 6px; }
 .mc-beak-in input { width: 4.5em; }
+.mc-pit { margin: 4px 0 10px; padding-left: 20px; }

@@ -118,11 +118,15 @@ class TheServer(unittest.TestCase):
 
     def test_a_saved_check_comes_back_newest_first(self):
         server.api_matchcheck_save({"phase": "pre", "match": "Q12", "done": ["pre.a"], "open": ["Dry-test auto"], "total": 2,
-                                    "beak_in": "104", "beak_new": "x", "notes": "pulls left"})
+                                    "beak_in": "104", "beak_new": "x", "notes": "pulls left",
+                                    "pit": {"env": "BLOCKS", "stopped": None,
+                                            "results": [{"name": "Steering", "level": "ok", "text": "done"}, "junk"]}})
         r = server.api_matchcheck_save({"phase": "post", "match": "Q12", "done": [], "open": [], "total": 0})
         h = r["history"]
         self.assertEqual([x["phase"] for x in h], ["post", "pre"])
         self.assertEqual((h[1]["beak_in"], h[1]["beak_new"], h[1]["notes"]), (104.0, None, "pulls left"))
+        self.assertEqual(h[1]["pit"], {"env": "BLOCKS", "stopped": None, "results": [{"name": "Steering", "level": "ok", "text": "done", "skipped": False}]})
+        self.assertNotIn("pit", h[0])
         self.assertFalse(server.api_matchcheck_save({"phase": "during"})["ok"])
 
     def test_the_editor_refuses_an_empty_list(self):
@@ -150,6 +154,23 @@ class OnThePage(unittest.TestCase):
         js = read("match.js")
         self.assertIn('live.mode !== "DISABLED" && live.mode !== "ESTOP") cur.enabledSeen = true', js)
         self.assertNotIn("/^ENABLED/", js)
+
+    def test_the_pit_test_runs_only_on_blocks(self):
+        # Decision 298a (Stuart 12-10: "always on blocks in pits"): refused on the floor; the simulator for practice.
+        js = read("match.js")
+        self.assertIn('if (env !== "BLOCKS" && env !== "SIM") {', js)
+        self.assertIn('openEnvironment("BLOCKS"', js)
+        self.assertNotIn('"FIELD"', js[js.index("async function runPit"):js.index("saving, starting over")])
+        for t in ('"steer_step"', '"drive_step"', '"system_step"'):
+            self.assertIn(t, js)
+        # Practice in the simulator never ticks the real item.
+        self.assertIn('ok: p.env === "SIM" ? null : true', js)
+
+    def test_the_pit_test_is_a_live_item_and_is_saved(self):
+        items = MC.expand(MC.default("pre"), MECHS, "pre")
+        self.assertIn("pit", [i["live"] for i in items])
+        self.assertIn("pit", MC.LIVE)
+        self.assertIn("pit: cur.pit || null", read("match.js"))
 
     def test_the_team_list_saves_after_a_preview(self):
         self.assertIn('App.previewAndSave({ kind: "edit", file: "slothtune.json", path: ["matchChecks"], value: p.value }', read("match.js"))

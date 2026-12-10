@@ -39,6 +39,8 @@ LIVE = {
     "controller": "a controller on Driver Station port 1",
     "tags": "the camera sees a tag",
     "log": "the newest match log was read",
+    "auto": "the auto the robot will run, and its file",   # decision 298b: autopick.py
+    "pit": "the pit test passed, on blocks",                 # decision 298a: match.js runPit
 }
 
 INSPECT = "Look and touch: damage, loose parts, chain and belt tension, axles and collars"
@@ -65,13 +67,15 @@ def default(phase):
             {"text": "Driver Station", "sub": ["Laptop charged", {"text": "All controllers plugged in", "live": "controller"},
                                                "All buttons register (Joysticks, Press every button)"]},
             {"text": "Robot enables", "live": "enables"},
+            # Decision 298a (Stuart 12-10: "always on blocks in pits"): Sloth Tune runs it, on blocks only.
+            {"text": "Pit test on blocks: every wheel steers and spins, every mechanism moves", "live": "pit"},
             {"text": "The robot's own checks are clear", "sub": [{"text": "Every motor OK", "live": "motors"},
                                                                  {"text": "Nothing in What looks wrong", "live": "checks"}]},
             {"text": "Test drive", "sub": ["Forward and back", "Side to side", "Turn both ways",
                                            "Field-relative: forward stays forward after a turn"]},
             {"each": "mechanism", "text": "Test {name}"},
             {"text": "Dry-test vision", "sub": [{"text": "The camera sees a tag", "live": "tags"}]},
-            {"text": "Dry-test auto", "sub": ["The right auto is selected", "Auto enables"]},
+            {"text": "Dry-test auto", "sub": [{"text": "The right auto is selected", "live": "auto"}, "Auto enables"]},
             {"text": "Turn the robot off, and reset every mechanism to its start position"},
             {"text": "A fresh battery in, 107% or more on the Battery Beak, next in number order", "battery": "fresh"},
             {"text": "The used battery on the charger"},

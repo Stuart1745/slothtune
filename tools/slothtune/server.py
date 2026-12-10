@@ -3237,6 +3237,16 @@ def api_matchcheck(_query=None):
             "live_words": MC.LIVE, "history": MC.history(S.project.name)}
 
 
+def api_matchcheck_auto(_query=None):
+    """Decision 298b: the auto the robot will run - its chooser's pick, or the one its code always
+    builds - and whether that auto's file is deployed (autopick.py)."""
+    from . import autopick
+    if not S.project:
+        return {"ok": False, "error": "Pick a robot project first."}
+    link = S.link if S.link and S.link.is_connected() else None
+    return {"ok": True, "state": autopick.state(S.project, link)}   # its own "ok" is the item's, not this call's
+
+
 def api_matchcheck_parse(body):
     """The editor's lines as a list, for the save preview; says which lines it couldn't read."""
     from . import matchcheck as MC
@@ -3266,11 +3276,17 @@ def api_matchcheck_save(body):
            "battery_in": clean(b.get("battery_in"), 20), "battery_new": clean(b.get("battery_new"), 20),
            "beak_in": num(b.get("beak_in")), "beak_new": num(b.get("beak_new")),
            "notes": clean(b.get("notes"), 2000), "sim": S.target == "sim"}
+    pit = b.get("pit") if isinstance(b.get("pit"), dict) else None   # decision 298a: the pit test's results
+    if pit:
+        rec["pit"] = {"env": clean(pit.get("env"), 10), "stopped": clean(pit.get("stopped"), 80) or None,
+                      "results": [{"name": clean(r.get("name"), 80), "level": clean(r.get("level"), 8),
+                                   "text": clean(r.get("text"), 200), "skipped": bool(r.get("skipped"))} for r in (pit.get("results") or [])[:40] if isinstance(r, dict)]}
     rec = MC.save(S.project.name, rec)
     return {"ok": True, "saved": rec, "history": MC.history(S.project.name)}
 
 
 GET["/api/matchcheck"] = api_matchcheck
+GET["/api/matchcheck/auto"] = api_matchcheck_auto
 POST["/api/matchcheck/parse"] = api_matchcheck_parse
 POST["/api/matchcheck/save"] = api_matchcheck_save
 

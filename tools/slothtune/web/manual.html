@@ -769,7 +769,7 @@ footer { font-size: .82rem; color: var(--muted); }
   </section>
 
   <section class="stop" id="match">
-    <div class="stop-head"><span class="stop-num">14</span><h2>Match checks: before you go out, and after you come back</h2><span class="role">Driver</span><span class="role">Build crew</span><span class="role">Programmer</span></div>
+    <div class="stop-head"><span class="stop-num">14</span><h2>Match checks: before you go out, and after you come back</h2><span class="tag moves">Moves the robot</span><span class="role">Driver</span><span class="role">Build crew</span><span class="role">Programmer</span></div>
     <p class="purpose">The team's A Check, on the laptop: a Pre-flight list before every match and a Post-flight list after it, in the order the team already does them. What Sloth Tune can see ticks itself from the robot; everything else is a person's look, touch or test. Each saved check keeps the match, the batteries and what the driver said.</p>
     <div class="where">Stage bar › <b>5 Field calibration</b> › <b>Match checks</b>.</div>
     <div class="cols">
@@ -778,6 +778,7 @@ footer { font-size: .82rem; color: var(--muted); }
         <ol class="howto">
           <li>Type the <b>Match</b> (Q12, P3) and pick <b>Pre-flight</b>.</li>
           <li>Work down the list. Tick each item as it's done; an item with a <b>live</b> chip ticks itself once the robot shows it (on, enables, every motor OK, a controller on port 1).</li>
+          <li><b>Pit test on blocks:</b> robot on blocks, wheels off the ground, enabled, the tester holding the deadman. Press <b>Run the pit test…</b>: every wheel steers, every wheel spins gently both ways, then each mechanism moves between its two test points. It is refused with the robot on the floor.</li>
           <li>Type the <b>Battery Beak</b> reading. Under 100% for the battery in, or under 107% for a fresh one, says use another.</li>
           <li><b>Save this check</b>. It moves to <b>Post-flight</b>, with the match carried over.</li>
           <li>After the match: work the Post-flight list. <b>Read the newest log</b> shows what the match log found, for the programmers to go over with the drive team. Write the driver's complaints in the notes, then <b>Save this check</b>.</li>
@@ -805,8 +806,9 @@ footer { font-size: .82rem; color: var(--muted); }
     <h3 class="sub">Good to know</h3>
     <ul class="know">
       <li>The parts to look at and test come from the robot's code: every mechanism it registers gets its own line, an arm or elevator its setpoints and limits, a roller or flywheel in and out.</li>
+      <li><b>The right auto is selected</b> shows the auto the robot will run: the pick on its auto chooser, or the one its code always builds. Red means none, or its file isn't in the deploy folder.</li>
       <li>Not connected, the live items wait and every other item still works: the list is a paper checklist that remembers.</li>
-      <li>Sloth Tune never moves the robot here. The test drive and the mechanism tests are the drive team's, with the Driver Station.</li>
+      <li>The pit test is the only thing here that moves the robot, and only on blocks: let go of the deadman or press ABORT to stop it. The test drive and the mechanism checks by hand stay the drive team's, with the Driver Station.</li>
     </ul>
     <div class="try">Try it: start the simulator, connect, and open <b>Match checks</b>: watch the live items tick, then save a Pre-flight and see it under <b>Saved checks</b>.</div>
   </section>

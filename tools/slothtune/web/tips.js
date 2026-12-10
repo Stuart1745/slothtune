@@ -334,6 +334,7 @@ const TIPS = {
     "A check can be saved half done: what wasn't done is listed with it.", null],
   "match.clear": ["Clears every tick and the notes for this check, to start it again.",
     "Saved checks are kept.", null],
+  "match.pit": ["On blocks only: steering on every wheel, a gentle spin of every wheel both ways, then each mechanism between its two test points.", "The robot's own tests, one after another. Hold the deadman the whole time; letting go or ABORT stops it. Refused with the robot on the floor.", null],
   "match.edit": ["Change the list for this robot: add a mechanism's own tests, take out what doesn't apply.",
     "It's saved to slothtune.json after a preview, so every laptop with this robot's code gets the same list.", null],
   "match.history": ["The checks saved on this laptop for this robot, newest first.",

@@ -8,7 +8,7 @@
 
 const Match = (() => {
   const root = $("#tab-match");
-  let data = null, phase = "pre", logRead = null, battery = null, battAt = 0;
+  let data = null, phase = "pre", logRead = null, battery = null, battAt = 0, autoState = null;
   // This check, as far as it has got: kept per robot and phase until it is saved.
   let cur = blank();
 
@@ -53,6 +53,7 @@ const Match = (() => {
   // ---------------------------------------------------------------- what the robot says, item by item
   function liveOf(k) {
     const L = App.live || {}, live = L.live;
+    if (k === "pit") return pitState();
     if (k === "log") return logRead ? { ok: true, text: "read: " + logRead } : { ok: null, text: "read the newest log (right)" };
     if (!App.connected() || !live) return { ok: null, text: "connect to check" };
     const words = (data && data.live_words) || {};
@@ -82,6 +83,8 @@ const Match = (() => {
     if (k === "controller") {
       return L.deadman_controller === false ? { ok: false, text: "no controller on port 1" } : { ok: true, text: words.controller };
     }
+    // Decision 298b: the auto the robot will run (its chooser's pick, or the one its code always builds).
+    if (k === "auto") return autoState ? { ok: autoState.ok, text: autoState.text } : { ok: null, text: "reading the robot's auto" };
     if (k === "tags") {
       const seen = L.seen_tags || [];
       return seen.length ? { ok: true, text: `tag ${seen.slice(0, 3).map(t => t.id != null ? t.id : t).join(", ")} in view` } : { ok: null, text: "point the camera at a tag" };
@@ -98,7 +101,8 @@ const Match = (() => {
   function liveChip(k) {
     const s = liveOf(k);
     const cls = s.ok === true ? "ok" : s.ok === false ? "bad" : "off";
-    const act = s.go ? ` <button class="btn small" data-go="${s.go}">Open ${s.go === "motors" ? "Motors" : s.go}</button>`
+    const act = s.pit ? ` <button class="btn small" data-pit data-needs-library data-tip="match.pit">${cur.pit ? "Run it again…" : "Run the pit test…"}</button>`
+      : s.go ? ` <button class="btn small" data-go="${s.go}">Open ${s.go === "motors" ? "Motors" : s.go}</button>`
       : s.sym ? ` <button class="btn small" data-sym="${esc(s.sym)}">Troubleshoot</button>` : "";
     return `<span class="mc-live ${cls}" data-live="${k}">${s.ok === true ? "✓ " : s.ok === false ? "! " : ""}live: ${esc(s.text || "")}</span>${act}`;
   }
@@ -122,6 +126,7 @@ const Match = (() => {
       keep(); update();
     });
     $$("[data-go]", box).forEach(b => b.onclick = e => { e.preventDefault(); App.show(b.dataset.go); });
+    $$("[data-pit]", box).forEach(b => b.onclick = e => { e.preventDefault(); runPit(); });
     $$("[data-sym]", box).forEach(b => b.onclick = e => { e.preventDefault(); App.show("trouble"); Trouble.open(b.dataset.sym); });
     $$("[data-batt-pick]", box).forEach(b => b.onclick = e => { e.preventDefault(); Battery.open(); });
     $$("input[data-beak]", box).forEach(inp => inp.oninput = () => { cur[inp.dataset.beak] = inp.value; keep(); paintBeak(); });
@@ -260,6 +265,7 @@ const Match = (() => {
     if (r.ok === false) { $("#mc-items", root).innerHTML = `<li class="hint">${esc(r.error || "")}</li>`; return; }
     data = r;
     try { battery = await App.api("/api/battery"); } catch (e) { battery = null; }
+    try { const a = await App.api("/api/matchcheck/auto"); autoState = a && a.ok !== false ? a.state : null; } catch (e) { autoState = null; }
     restore();
     // The battery in when this check started is the "old" one; one picked since is the new one.
     if (!cur.battery_in && battery && battery.id) { cur.battery_in = battery.id; keep(); }
@@ -267,10 +273,99 @@ const Match = (() => {
   }
 
   async function refreshBattery() {
+    try { const a = await App.api("/api/matchcheck/auto"); autoState = a && a.ok !== false ? a.state : null; } catch (e) { autoState = null; }
     try { battery = await App.api("/api/battery"); } catch (e) { return; }
     battAt = Date.now();
     if (battery && battery.id && battery.id !== cur.battery_in && cur.battery_in) { cur.battery_new = battery.id; keep(); }
     paintBattery();
+  }
+
+  // ---------------------------------------------------------------- the pit test (decision 298a)
+  // Stuart 12-10: "always on blocks in pits". The robot's own tests, one after another, wheels in the
+  // air: steering on every wheel, a gentle spin of every wheel both ways, then each mechanism between
+  // its two test points (the Systems tab's plan). Each waits its second, the tester holds the deadman
+  // throughout, and letting go, ABORT or a refusal stops the rest. Refused on the floor; the
+  // simulator is allowed, for practice, and says so.
+  let pitBusy = false;
+  function pitState() {
+    const p = cur.pit;
+    if (pitBusy) return { ok: null, text: "running…", pit: true };
+    if (!p) return { ok: null, text: "not run yet: robot on blocks", pit: true };
+    const ran = p.results.filter(r => !r.skipped), skipped = p.results.length - ran.length;
+    const bad = ran.filter(r => r.level === "bad"), warn = ran.filter(r => r.level === "warn");
+    const where = p.env === "SIM" ? " in the simulator" : "";
+    if (p.stopped) return { ok: false, text: `stopped at ${p.stopped}${where}`, pit: true };
+    if (bad.length) return { ok: false, text: `${bad.map(r => r.name).join(", ")} failed${where}`, pit: true };
+    return { ok: p.env === "SIM" ? null : true, pit: true,
+      text: `${ran.length} passed${warn.length ? ` (${warn.length} to look at)` : ""}${skipped ? `, ${skipped} skipped` : ""}${where}` };
+  }
+  function pitLevel(doc) {
+    const F = (doc && doc.report && doc.report.findings) || [];
+    return F.some(f => f.level === "error") ? "bad" : F.some(f => f.level === "warn") ? "warn" : "ok";
+  }
+  function pitText(doc) {
+    const r = (doc && doc.report) || {};
+    const f = (r.findings || []).find(x => x.level === "error") || (r.findings || []).find(x => x.level === "warn");
+    return f ? f.title : r.summary || "done";
+  }
+  async function runPit() {
+    if (pitBusy) return;
+    if (!App.connected()) { App.toast("Connect to the robot first."); return; }
+    if (App.readonly()) { App.toast("This robot's code has no Sloth Tune library: the pit test needs it."); return; }
+    const env = App.env();
+    if (env !== "BLOCKS" && env !== "SIM") {
+      App.toast("The pit test runs only on blocks. Put the robot on blocks, wheels off the ground, then choose On blocks.", 7000);
+      if (typeof openEnvironment === "function") openEnvironment("BLOCKS", "The pit test runs only on blocks.");
+      return;
+    }
+    // The robot runs a test only while enabled (Teleop or Test): say so now, not after a minute's wait.
+    const mode = ((App.live || {}).live || {}).mode || "";
+    if (!mode || mode === "DISABLED" || mode === "ESTOP") {
+      App.toast("Enable the robot first (Teleop or Test at the Driver Station), with it on blocks, then run the pit test.", 7000);
+      return;
+    }
+    const sys = await App.api("/api/systems");
+    const mechs = (sys && sys.systems) || [];
+    const steps = [{ name: "Steering", test: "steer_step", args: {} }, { name: "Drive wheels", test: "drive_step", args: {} },
+      ...mechs.map(s => s.plan && s.plan.ok
+        ? { name: s.name, test: "system_step", args: { system: s.index, a: s.plan.a, b: s.plan.b, vmax: s.plan.vmax, amax: s.plan.amax, hold_s: 1, moves: 2 } }
+        : { name: s.name, skip: "no safe test plan yet: set it up in Systems" })];
+    const go = await new Promise(resolve => App.modal(`<h2>Pit test, on blocks</h2>
+      <p>Wheels off the ground, the robot on blocks, nobody's hands in it. The tester holds the deadman (right bumper, Driver
+        Station port 1) the whole time; letting go or ABORT stops it.</p>
+      <ol class="mc-pit">${steps.map(s => `<li>${esc(s.name)}${s.skip ? ` <span class="small muted">(skipped: ${esc(s.skip)})</span>` : ""}</li>`).join("")}</ol>
+      <div class="row"><button class="btn primary" id="pit-go" data-tip="match.pit">Start: moves the robot</button>
+        <button class="btn" id="pit-no">Cancel</button></div>`, box => {
+      $("#pit-go", box).onclick = () => { App.closeModal(); resolve(true); };
+      $("#pit-no", box).onclick = () => { App.closeModal(); resolve(false); };
+    }));
+    if (!go) return;
+    pitBusy = true; update();
+    const out = { at: new Date().toISOString(), env, results: [], stopped: null };
+    try {
+      for (const s of steps) {
+        if (s.skip) { out.results.push({ name: s.name, level: "warn", skipped: true, text: "skipped: " + s.skip }); continue; }
+        try {
+          const doc = await App.runTest(s.test, "ALL", s.args, { what: `pit test: ${s.name.toLowerCase()}` });  // needs-library: [data-pit]
+          // A test that didn't finish (disabled, deadman let go, a limit) stops the rest: the next would too.
+          if (doc.outcome && doc.outcome !== "DONE") {
+            out.results.push({ name: s.name, level: "bad", text: pitText(doc) });
+            out.stopped = s.name;
+            break;
+          }
+          out.results.push({ name: s.name, level: pitLevel(doc), text: pitText(doc) });
+        } catch (e) {
+          out.results.push({ name: s.name, level: "bad", text: e.message });
+          out.stopped = s.name;
+          break;
+        }
+      }
+    } finally {
+      pitBusy = false;
+      cur.pit = out; keep();
+      paintItems(); update();
+    }
+    App.toast(out.stopped ? `Pit test stopped at ${out.stopped}.` : `Pit test done: ${out.results.filter(r => r.level === "bad").length} failed.`, 6000);
   }
 
   // ---------------------------------------------------------------- saving, starting over, editing
@@ -280,7 +375,7 @@ const Match = (() => {
     const body = { phase, match: cur.match, total: all.length, done: all.filter(isDone).map(x => x.id),
       open: all.filter(x => !isDone(x)).map(x => x.text), notes: cur.notes,
       battery_in: cur.battery_in || (battery && battery.id) || "", battery_new: cur.battery_new || "",
-      beak_in: cur.beak_in, beak_new: cur.beak_new };
+      beak_in: cur.beak_in, beak_new: cur.beak_new, pit: cur.pit || null };
     const r = await App.api("/api/matchcheck/save", body);
     if (r.ok === false) { App.toast(r.error || "Not saved."); return; }
     data.history = r.history;
