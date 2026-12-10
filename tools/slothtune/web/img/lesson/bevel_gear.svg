@@ -4,15 +4,15 @@
 <title id="bg-title">Bevel gear direction</title>
 <desc id="bg-desc">Animated. A robot seen from above, front at the top, with four MAXSwerve modules. Each wheel has its bevel gear, in blue, on one side. Three modules have the bevel gear facing the robot's left and green arrows: they drive forwards. The front-right one was captured the other way, bevel gear on the right, so its offset is 180 degrees off and its red arrow drives backwards while the others drive forwards. It turns 180 degrees until its bevel gear faces left, is captured again, and its arrow turns green and points forwards like the others.</desc>
 <style>
-.bg-fade{animation:bg-fade 8s linear 1}
+.bg-fade{animation:bg-fade 8s linear infinite}
 @keyframes bg-fade{0%{opacity:1}90%{opacity:1}93%{opacity:0}97%{opacity:0}100%{opacity:1}}
-.bg-rot{transform-box:view-box;transform-origin:204px 130px;transform:rotate(180deg);animation:bg-rot 8s ease-in-out 1}
+.bg-rot{transform-box:view-box;transform-origin:204px 130px;transform:rotate(180deg);animation:bg-rot 8s ease-in-out infinite}
 @keyframes bg-rot{0%{transform:rotate(180deg)}38%{transform:rotate(180deg)}52%{transform:rotate(360deg)}93%{transform:rotate(360deg)}94%{transform:rotate(180deg)}100%{transform:rotate(180deg)}}
-.bg-red{opacity:1;animation:bg-red 8s linear 1}
+.bg-red{opacity:1;animation:bg-red 8s linear infinite}
 @keyframes bg-red{0%{opacity:1}40%{opacity:1}47%{opacity:0}93%{opacity:0}94%{opacity:1}100%{opacity:1}}
-.bg-sw{opacity:1;animation:bg-sw 8s linear 1}
+.bg-sw{opacity:1;animation:bg-sw 8s linear infinite}
 @keyframes bg-sw{0%{opacity:1}40%{opacity:1}44%{opacity:0}94%{opacity:0}97%{opacity:1}100%{opacity:1}}
-.bg-sf{opacity:0;animation:bg-sf 8s linear 1}
+.bg-sf{opacity:0;animation:bg-sf 8s linear infinite}
 @keyframes bg-sf{0%{opacity:0}48%{opacity:0}52%{opacity:1}89%{opacity:1}92%{opacity:0}100%{opacity:0}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

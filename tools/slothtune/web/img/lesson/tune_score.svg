@@ -4,31 +4,31 @@
 <title id="tune_score-title">The score: points for each goal</title>
 <desc id="tune_score-desc">Animated, five columns fill one after another, one for each steering goal, each worth 20 points. Rise time 0.18 s against a goal of 0.20 s: met, 20 points. Overshoot 3% against 5%: met, 20. Settling time 0.45 s against 0.30 s: missed; it earns the goal divided by what was measured, 0.30 / 0.45, two thirds, so 13 of its 20, in orange. Small-step error 0.4 deg against 0.5: met, 20. Jitter 0.10 deg against 0.15: met, 20. The total, 20 + 20 + 13 + 20 + 20 = 93, appears at the end, with the rule that a score of 100 needs every goal met; a run that misses one tops out at 99.</desc>
 <style>
-.tus1{transform-box:fill-box;transform-origin:50% 100%;animation:tus1 9s ease-out 1}
+.tus1{transform-box:fill-box;transform-origin:50% 100%;animation:tus1 9s ease-out infinite}
 @keyframes tus1{0%,6%{transform:scaleY(0)}14%,100%{transform:scaleY(1)}}
-.tus2{animation:tus2 9s linear 1}
+.tus2{animation:tus2 9s linear infinite}
 @keyframes tus2{0%,13%{opacity:0}14.5%,96%{opacity:1}99%,100%{opacity:0}}
-.tus3{transform-box:fill-box;transform-origin:50% 100%;animation:tus3 9s ease-out 1}
+.tus3{transform-box:fill-box;transform-origin:50% 100%;animation:tus3 9s ease-out infinite}
 @keyframes tus3{0%,19%{transform:scaleY(0)}27%,100%{transform:scaleY(1)}}
-.tus4{animation:tus4 9s linear 1}
+.tus4{animation:tus4 9s linear infinite}
 @keyframes tus4{0%,26%{opacity:0}27.5%,96%{opacity:1}99%,100%{opacity:0}}
-.tus5{transform-box:fill-box;transform-origin:50% 100%;animation:tus5 9s ease-out 1}
+.tus5{transform-box:fill-box;transform-origin:50% 100%;animation:tus5 9s ease-out infinite}
 @keyframes tus5{0%,32%{transform:scaleY(0)}40%,100%{transform:scaleY(1)}}
-.tus6{animation:tus6 9s linear 1}
+.tus6{animation:tus6 9s linear infinite}
 @keyframes tus6{0%,39%{opacity:0}40.5%,96%{opacity:1}99%,100%{opacity:0}}
-.tus7{transform-box:fill-box;transform-origin:50% 100%;animation:tus7 9s ease-out 1}
+.tus7{transform-box:fill-box;transform-origin:50% 100%;animation:tus7 9s ease-out infinite}
 @keyframes tus7{0%,45%{transform:scaleY(0)}53%,100%{transform:scaleY(1)}}
-.tus8{animation:tus8 9s linear 1}
+.tus8{animation:tus8 9s linear infinite}
 @keyframes tus8{0%,52%{opacity:0}53.5%,96%{opacity:1}99%,100%{opacity:0}}
-.tus9{transform-box:fill-box;transform-origin:50% 100%;animation:tus9 9s ease-out 1}
+.tus9{transform-box:fill-box;transform-origin:50% 100%;animation:tus9 9s ease-out infinite}
 @keyframes tus9{0%,58%{transform:scaleY(0)}66%,100%{transform:scaleY(1)}}
-.tus10{animation:tus10 9s linear 1}
+.tus10{animation:tus10 9s linear infinite}
 @keyframes tus10{0%,65%{opacity:0}66.5%,96%{opacity:1}99%,100%{opacity:0}}
-.tus11{animation:tus11 9s linear 1}
+.tus11{animation:tus11 9s linear infinite}
 @keyframes tus11{0%,40%{opacity:0}41.5%,96%{opacity:1}99%,100%{opacity:0}}
-.tus12{animation:tus12 9s linear 1}
+.tus12{animation:tus12 9s linear infinite}
 @keyframes tus12{0%,78%{opacity:0}79.5%,96%{opacity:1}99%,100%{opacity:0}}
-.tus13{animation:tus13 9s linear 1}
+.tus13{animation:tus13 9s linear infinite}
 @keyframes tus13{0%,86%{opacity:0}87.5%,96%{opacity:1}99%,100%{opacity:0}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

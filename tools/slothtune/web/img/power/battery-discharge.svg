@@ -4,7 +4,7 @@
 <style>
 /* One 8 s loop: the cell drains from 0 % to 75 %, holds empty to 94 %, and snaps back by 100 %.
    Electrons (2 s per trip, 6 dots), sulfate chips (2 s) and the motor (2 s per turn) loop on their own. */
-.bd-e { animation: bd-e 2s linear 4; }
+.bd-e { animation: bd-e 2s linear infinite; }
 @keyframes bd-e {
   0% { transform: translate(85px, 124px); opacity: 0; }
   4% { opacity: 1; }
@@ -15,17 +15,17 @@
 }
 .bd-e1 { animation-delay: -0.1667s; } .bd-e2 { animation-delay: -0.5s; } .bd-e3 { animation-delay: -0.8333s; }
 .bd-e4 { animation-delay: -1.1667s; } .bd-e5 { animation-delay: -1.5s; } .bd-e6 { animation-delay: -1.8333s; }
-.bd-rotor { transform-box: view-box; transform-origin: 170px 100px; animation: bd-spin 2s linear 4; }
+.bd-rotor { transform-box: view-box; transform-origin: 170px 100px; animation: bd-spin 2s linear infinite; }
 @keyframes bd-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-.bd-chipL { animation: bd-chipL 2s linear 4; }
-.bd-chipR { animation: bd-chipR 2s linear 4; }
+.bd-chipL { animation: bd-chipL 2s linear infinite; }
+.bd-chipR { animation: bd-chipR 2s linear infinite; }
 @keyframes bd-chipL { 0% { transform: translateX(0); opacity: 0; } 15% { opacity: 1; } 80% { opacity: 1; } 100% { transform: translateX(-42px); opacity: 0; } }
 @keyframes bd-chipR { 0% { transform: translateX(0); opacity: 0; } 15% { opacity: 1; } 80% { opacity: 1; } 100% { transform: translateX(42px); opacity: 0; } }
-.bd-sulf { opacity: 0; animation: bd-sulf 8s linear 1; }
+.bd-sulf { opacity: 0; animation: bd-sulf 8s linear infinite; }
 @keyframes bd-sulf { 0% { opacity: 0; } 75% { opacity: 0.88; } 94% { opacity: 0.88; } 100% { opacity: 0; } }
-.bd-acid { animation: bd-acid 8s linear 1; }
+.bd-acid { animation: bd-acid 8s linear infinite; }
 @keyframes bd-acid { 0% { fill: #7fb3e6; } 75% { fill: #e3eef9; } 94% { fill: #e3eef9; } 100% { fill: #7fb3e6; } }
-.bd-gauge { transform-box: fill-box; transform-origin: 0 50%; animation: bd-gauge 8s linear 1; }
+.bd-gauge { transform-box: fill-box; transform-origin: 0 50%; animation: bd-gauge 8s linear infinite; }
 @keyframes bd-gauge {
   0% { transform: scaleX(1); fill: #1a7f37; }
   35% { fill: #1a7f37; }
@@ -34,11 +34,11 @@
   94% { transform: scaleX(0.16); fill: #c62828; }
   100% { transform: scaleX(1); fill: #1a7f37; }
 }
-.bd-v0 { animation: bd-v0 8s linear 1; }
-.bd-v1 { animation: bd-v1 8s linear 1; } .bd-v2 { animation: bd-v2 8s linear 1; }
-.bd-v3 { animation: bd-v3 8s linear 1; } .bd-v4 { animation: bd-v4 8s linear 1; }
-.bd-v5 { animation: bd-v5 8s linear 1; } .bd-v6 { animation: bd-v6 8s linear 1; }
-.bd-v7 { animation: bd-v7 8s linear 1; }
+.bd-v0 { animation: bd-v0 8s linear infinite; }
+.bd-v1 { animation: bd-v1 8s linear infinite; } .bd-v2 { animation: bd-v2 8s linear infinite; }
+.bd-v3 { animation: bd-v3 8s linear infinite; } .bd-v4 { animation: bd-v4 8s linear infinite; }
+.bd-v5 { animation: bd-v5 8s linear infinite; } .bd-v6 { animation: bd-v6 8s linear infinite; }
+.bd-v7 { animation: bd-v7 8s linear infinite; }
 @keyframes bd-v0 { 0%, 9.3% { opacity: 1; } 9.4%, 96.9% { opacity: 0; } 97%, 100% { opacity: 1; } }
 @keyframes bd-v1 { 0%, 9.3% { opacity: 0; } 9.4%, 18.7% { opacity: 1; } 18.8%, 100% { opacity: 0; } }
 @keyframes bd-v2 { 0%, 18.7% { opacity: 0; } 18.8%, 28.1% { opacity: 1; } 28.2%, 100% { opacity: 0; } }

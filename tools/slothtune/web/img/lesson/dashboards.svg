@@ -4,7 +4,7 @@
 <title id="db-title">Dashboards</title>
 <desc id="db-desc">Animated. At the top, the robot publishes one value; a dot in a small gauge slides back and forth as the value changes. Dashed lines flow down from the robot to three dashboards, which all show that same value at the same moment, each its own way. Elastic, for the drive team in a match, shows one big, simple bar that grows and shrinks. AdvantageScope, for engineers, shows a graph scrolling past, live or from a log afterwards. This tool shows the value on a scale next to a green band for what it should be, and says in range or out of range.</desc>
 <style>
-.db-g { transform: translate(41.8px, 0px); animation: db-g 8s linear 1; }
+.db-g { transform: translate(41.8px, 0px); animation: db-g 8s linear infinite; }
 @keyframes db-g {
   0% { transform: translate(41.8px, 0px); }
   1.25% { transform: translate(44.71px, 0px); }
@@ -88,7 +88,7 @@
   98.75% { transform: translate(38.89px, 0px); }
   100% { transform: translate(41.8px, 0px); }
 }
-.db-bar { transform-box: fill-box; transform-origin: 0 50%; transform: scaleX(0.55); animation: db-bar 8s linear 1; }
+.db-bar { transform-box: fill-box; transform-origin: 0 50%; transform: scaleX(0.55); animation: db-bar 8s linear infinite; }
 @keyframes db-bar {
   0% { transform: scaleX(0.550); }
   1.25% { transform: scaleX(0.588); }
@@ -172,12 +172,12 @@
   98.75% { transform: scaleX(0.512); }
   100% { transform: scaleX(0.550); }
 }
-.db-scroll { animation: db-scroll 8s linear 1; }
+.db-scroll { animation: db-scroll 8s linear infinite; }
 @keyframes db-scroll {
   0% { transform: translateX(0); }
   100% { transform: translateX(-128px); }
 }
-.db-now { transform: translate(0px, -35.2px); animation: db-now 8s linear 1; }
+.db-now { transform: translate(0px, -35.2px); animation: db-now 8s linear infinite; }
 @keyframes db-now {
   0% { transform: translate(0px, -35.2px); }
   1.25% { transform: translate(0px, -37.65px); }
@@ -261,7 +261,7 @@
   98.75% { transform: translate(0px, -32.75px); }
   100% { transform: translate(0px, -35.2px); }
 }
-.db-m { transform: translate(66px, 0px); animation: db-m 8s linear 1; }
+.db-m { transform: translate(66px, 0px); animation: db-m 8s linear infinite; }
 @keyframes db-m {
   0% { transform: translate(66px, 0px); }
   1.25% { transform: translate(70.6px, 0px); }
@@ -345,7 +345,7 @@
   98.75% { transform: translate(61.4px, 0px); }
   100% { transform: translate(66px, 0px); }
 }
-.db-ok { opacity: 1; animation: db-ok 8s linear 1; }
+.db-ok { opacity: 1; animation: db-ok 8s linear infinite; }
 @keyframes db-ok {
   0% { opacity: 1; }
   52.9% { opacity: 1; }
@@ -354,7 +354,7 @@
   97.35% { opacity: 1; }
   100% { opacity: 1; }
 }
-.db-bad { opacity: 0; animation: db-bad 8s linear 1; }
+.db-bad { opacity: 0; animation: db-bad 8s linear infinite; }
 @keyframes db-bad {
   0% { opacity: 0; }
   52.9% { opacity: 0; }
@@ -363,7 +363,7 @@
   97.35% { opacity: 0; }
   100% { opacity: 0; }
 }
-.db-flow { animation: db-flow 8s linear 1; }
+.db-flow { animation: db-flow 8s linear infinite; }
 @keyframes db-flow {
   0% { stroke-dashoffset: 0; }
   100% { stroke-dashoffset: -80; }

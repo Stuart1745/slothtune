@@ -2,11 +2,11 @@
 <title id="integral_windup-title">Integral windup: I piles up, then overshoots</title>
 <desc id="integral_windup-desc">Animated, drawn left to right. Top: the dashed target jumps up, a big setpoint change, and the measured position climbs toward it. The error is large for a while; it is shaded purple as I adds it up. Below, the I term climbs far above the line for full output: more than any useful output. When the target is reached all that stored push carries the position past it, shaded red, while the I term unwinds back down. Footer: WPILib's fixes are to reduce kI, ideally to zero, limit the integrator, or use an IZone so I only acts close to the target.</desc>
 <style>
-.iw-wipe { animation: iw-wipe 8s linear 1; }
+.iw-wipe { animation: iw-wipe 8s linear infinite; }
 @keyframes iw-wipe { 0%, 4% { transform: translateX(-400px); } 84%, 100% { transform: translateX(0); } }
-.iw-fade { animation: iw-fade 8s linear 1; }
+.iw-fade { animation: iw-fade 8s linear infinite; }
 @keyframes iw-fade { 0%, 92% { opacity: 1; } 98%, 100% { opacity: 0; } }
-.iw-cursor { opacity: 0; animation: iw-cursor 8s linear 1; }
+.iw-cursor { opacity: 0; animation: iw-cursor 8s linear infinite; }
 @keyframes iw-cursor { 0%, 4% { transform: translateX(0); opacity: 1; } 84% { transform: translateX(400px); opacity: 1; } 88%, 100% { transform: translateX(400px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

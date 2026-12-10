@@ -4,27 +4,27 @@
 <title id="score_noise-title">Same gains, different scores</title>
 <desc id="score_noise-desc">Animated, two number lines from 80 to 100. On the top one, labeled one run each, six orange dots land one at a time for six runs of the same gains: 86, 93, 89, 97, 84 and 91. A bracket marks them 13 points apart. On the lower one, labeled average of 3, two blue dots land: the first three runs average 89 and the last three 91, 2 points apart. The note: averaging narrows the spread, so the tuner judges the gains, not the luck of one run.</desc>
 <style>
-.scn1{animation:scn1 9s linear 1}
+.scn1{animation:scn1 9s linear infinite}
 @keyframes scn1{0%,5%{opacity:0}6.5%,96%{opacity:1}99%,100%{opacity:0}}
-.scn2{animation:scn2 9s linear 1}
+.scn2{animation:scn2 9s linear infinite}
 @keyframes scn2{0%,12%{opacity:0}13.5%,96%{opacity:1}99%,100%{opacity:0}}
-.scn3{animation:scn3 9s linear 1}
+.scn3{animation:scn3 9s linear infinite}
 @keyframes scn3{0%,19%{opacity:0}20.5%,96%{opacity:1}99%,100%{opacity:0}}
-.scn4{animation:scn4 9s linear 1}
+.scn4{animation:scn4 9s linear infinite}
 @keyframes scn4{0%,26%{opacity:0}27.5%,96%{opacity:1}99%,100%{opacity:0}}
-.scn5{animation:scn5 9s linear 1}
+.scn5{animation:scn5 9s linear infinite}
 @keyframes scn5{0%,33%{opacity:0}34.5%,96%{opacity:1}99%,100%{opacity:0}}
-.scn6{animation:scn6 9s linear 1}
+.scn6{animation:scn6 9s linear infinite}
 @keyframes scn6{0%,40%{opacity:0}41.5%,96%{opacity:1}99%,100%{opacity:0}}
-.scn7{animation:scn7 9s linear 1}
+.scn7{animation:scn7 9s linear infinite}
 @keyframes scn7{0%,50%{opacity:0}51.5%,96%{opacity:1}99%,100%{opacity:0}}
-.scn8{animation:scn8 9s linear 1}
+.scn8{animation:scn8 9s linear infinite}
 @keyframes scn8{0%,60%{opacity:0}61.5%,96%{opacity:1}99%,100%{opacity:0}}
-.scn9{animation:scn9 9s linear 1}
+.scn9{animation:scn9 9s linear infinite}
 @keyframes scn9{0%,68%{opacity:0}69.5%,96%{opacity:1}99%,100%{opacity:0}}
-.scn10{animation:scn10 9s linear 1}
+.scn10{animation:scn10 9s linear infinite}
 @keyframes scn10{0%,76%{opacity:0}77.5%,96%{opacity:1}99%,100%{opacity:0}}
-.scn11{animation:scn11 9s linear 1}
+.scn11{animation:scn11 9s linear infinite}
 @keyframes scn11{0%,84%{opacity:0}85.5%,96%{opacity:1}99%,100%{opacity:0}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

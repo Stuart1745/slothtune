@@ -4,15 +4,15 @@
 <title id="breaker_sizing-title">Breakers and current limits</title>
 <desc id="breaker_sizing-desc">Animated, three parts. Top, the power path with current flowing: battery, the 120 A main breaker, the PDH with a 40 A breaker on one channel, a 12 AWG wire to a SPARK, and the motor. Numbered: 1, the 120 A main breaker is the only one and shuts the whole robot off; 2, a channel breaker of 40 A at most per motor controller protects that circuit's wire; 3, the wire is sized to the breaker, 12 AWG or thicker for a 31 to 40 A breaker; 4, the SPARK's current limit protects the motor and caps its torque. Middle, with the motor's current held at an 80 A limit, the current from the battery is about the motor's current times the duty cycle: a quarter of it at 25 percent duty, growing to all of it at full duty; a dashed line marks the 40 A breaker. Bottom, a 40 A breaker heats up instead of tripping at once, time not to scale: at 40 A it holds for 30 minutes or more; at 54 A, 135 percent, it trips in about 70 seconds; at 80 A, 200 percent, in about 18 seconds, and then it resets itself.</desc>
 <style>
-.bk-flow{stroke-dasharray:4 10;animation:bk-flow 1.4s linear 6}
+.bk-flow{stroke-dasharray:4 10;animation:bk-flow 1.4s linear infinite}
 @keyframes bk-flow{from{stroke-dashoffset:0}to{stroke-dashoffset:-14}}
-.bk-duty{transform-box:fill-box;transform-origin:0 50%;transform:scaleX(0.5);animation:bk-duty 8s ease-in-out 1}
+.bk-duty{transform-box:fill-box;transform-origin:0 50%;transform:scaleX(0.5);animation:bk-duty 8s ease-in-out infinite}
 .bk-h{transform-box:fill-box;transform-origin:0 50%}
-.bk-h40{transform:scaleX(0.45);animation:bk-h40 8s linear 1}
-.bk-h54{transform:scaleX(0.6);animation:bk-h54 8s linear 1}
-.bk-h80{transform:scaleX(1);animation:bk-h80 8s linear 1}
-.bk-t80{opacity:1;animation:bk-t80 8s linear 1}
-.bk-t54{opacity:0;animation:bk-t54 8s linear 1}
+.bk-h40{transform:scaleX(0.45);animation:bk-h40 8s linear infinite}
+.bk-h54{transform:scaleX(0.6);animation:bk-h54 8s linear infinite}
+.bk-h80{transform:scaleX(1);animation:bk-h80 8s linear infinite}
+.bk-t80{opacity:1;animation:bk-t80 8s linear infinite}
+.bk-t54{opacity:0;animation:bk-t54 8s linear infinite}
 @keyframes bk-duty{0%{transform:scaleX(0.25)}10%{transform:scaleX(0.25)}60%{transform:scaleX(1)}80%{transform:scaleX(1)}95%{transform:scaleX(0.25)}100%{transform:scaleX(0.25)}}
 @keyframes bk-h40{0%{transform:scaleX(0.05)}40%{transform:scaleX(0.45)}92%{transform:scaleX(0.45)}100%{transform:scaleX(0.05)}}
 @keyframes bk-h54{0%{transform:scaleX(0.05)}86%{transform:scaleX(1)}92%{transform:scaleX(1)}100%{transform:scaleX(0.05)}}

@@ -4,21 +4,21 @@
 <title id="advice_rules-title">Advice: one rule at a time, then smaller steps</title>
 <desc id="advice_rules-desc">Animated, a map of kP across and kD up, shaded darker toward the best gains, the lowest cost. A path starts at the lower left. Round 1 overshoots, so the rule more kD moves it up. Round 2 rises slowly, so more kP moves it right. Round 3 overshoots a little, so a little more kD. Then three rounds pass without a new best, and it searches: it tries each gain up and down around the best, shown as a plus of four tries, then a smaller plus, closing in on the bottom of the bowl. Each step changes one gain, never more than double or half.</desc>
 <style>
-.adr1{animation:adr1 10s linear 1}
+.adr1{animation:adr1 10s linear infinite}
 @keyframes adr1{0%,6%{opacity:0}7.5%,96%{opacity:1}99%,100%{opacity:0}}
-.adr2{animation:adr2 10s linear 1}
+.adr2{animation:adr2 10s linear infinite}
 @keyframes adr2{0%,19%{opacity:0}20.5%,96%{opacity:1}99%,100%{opacity:0}}
-.adr3{animation:adr3 10s linear 1}
+.adr3{animation:adr3 10s linear infinite}
 @keyframes adr3{0%,32%{opacity:0}33.5%,96%{opacity:1}99%,100%{opacity:0}}
-.adr4{animation:adr4 10s linear 1}
+.adr4{animation:adr4 10s linear infinite}
 @keyframes adr4{0%,46%{opacity:0}47.5%,96%{opacity:1}99%,100%{opacity:0}}
-.adr5{animation:adr5 10s linear 1}
+.adr5{animation:adr5 10s linear infinite}
 @keyframes adr5{0%,52%{opacity:0}53.5%,96%{opacity:1}99%,100%{opacity:0}}
-.adr6{animation:adr6 10s linear 1}
+.adr6{animation:adr6 10s linear infinite}
 @keyframes adr6{0%,64%{opacity:0}65.5%,96%{opacity:1}99%,100%{opacity:0}}
-.adr7{animation:adr7 10s linear 1}
+.adr7{animation:adr7 10s linear infinite}
 @keyframes adr7{0%,76%{opacity:0}77.5%,96%{opacity:1}99%,100%{opacity:0}}
-.adr8{animation:adr8 10s linear 1}
+.adr8{animation:adr8 10s linear infinite}
 @keyframes adr8{0%,88%{opacity:0}89.5%,96%{opacity:1}99%,100%{opacity:0}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

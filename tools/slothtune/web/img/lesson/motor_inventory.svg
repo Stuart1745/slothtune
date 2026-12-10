@@ -4,9 +4,9 @@
 <title id="mi-title">Which controller? Which motor?</title>
 <desc id="mi-desc">Animated. Top: a code box that creates a SPARK MAX is wired over the CAN bus to the real controller, a SPARK MAX. A message, I'm a SPARK MAX, travels from the controller to the code and a green check appears: the controller reports what it is, so the robot can check the code created the right one. Bottom: four motors spin at the same voltage, each at its own rpm per volt: NEO V1.1 and NEO 2.0 about 473, Vortex 565, NEO 550 917. The two NEOs spin alike, so only a person can tell them apart.</desc>
 <style>
-.mi-pill { animation: mi-pill 6s linear 1; }
-.mi-ok { animation: mi-ok 6s linear 1; }
-.mi-spin { transform-box: view-box; transform-origin: 0 0; animation-name: mi-rot; animation-timing-function: linear; animation-iteration-count: 2; }
+.mi-pill { animation: mi-pill 6s linear infinite; }
+.mi-ok { animation: mi-ok 6s linear infinite; }
+.mi-spin { transform-box: view-box; transform-origin: 0 0; animation-name: mi-rot; animation-timing-function: linear; animation-iteration-count: infinite; }
 .mi-neo { animation-duration: 7.76s; }
 .mi-vtx { animation-duration: 6.496s; }
 .mi-550 { animation-duration: 4.003s; }

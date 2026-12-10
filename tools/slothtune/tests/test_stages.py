@@ -39,9 +39,8 @@ class OrderTest(unittest.TestCase):
     def test_every_screen_is_on_the_bar(self):
         opened = {go.get("tab") for _, _, go in stages.flat()} | {go["tab"] for _, go, _ in stages.UTILITIES}
         opened |= {"guide"} if any("guide" in go for _, _, go in stages.flat()) else set()
-        # Learn (Stuart 12-10) opens from the header's own button: the bar has no room for it at 1536 px.
-        with open(os.path.join(WEB, "index.html"), encoding="utf-8") as fh:
-            opened |= {"learn"} if 'id="learn-b"' in fh.read() else set()
+        # Learn (Stuart 12-10): after 6 Troubleshoot, with no number.
+        opened |= {"learn"} if 'data-tab="learn"' in stages.nav_html() else set()
         self.assertEqual(set(SECTIONS) - {"day"}, opened - {None})
 
     def test_every_go_points_at_something_real(self):

@@ -4,13 +4,13 @@
 <title id="to-title">Thermal override: hold on at the end of a match</title>
 <desc id="to-desc">Animated. Two lanes show a motor's current near the end of a match. Without the override, the heat SHUTOFF turns the motor off. With the override, the shutoff is held at DERATE, half current, for up to 20 s, and the motor keeps turning slower until it goes off. A small motor in each lane stops or slows to match. Below: the hold never goes past 20 s, a sensor 10 °C over shutoff, or a 95% heat estimate, and it never lifts a stall cut.</desc>
 <style>
-.to-fade { animation: to-fade 8s linear 1; }
-.to-x { animation: to-x 8s linear 1; }
-.to-ya { animation: to-ya 8s linear 1; }
-.to-yb { animation: to-yb 8s linear 1; }
+.to-fade { animation: to-fade 8s linear infinite; }
+.to-x { animation: to-x 8s linear infinite; }
+.to-ya { animation: to-ya 8s linear infinite; }
+.to-yb { animation: to-yb 8s linear infinite; }
 .to-spin { transform-box: view-box; transform-origin: 0 0; }
-.to-ra { animation: to-ra 8s linear 1; }
-.to-rb { animation: to-rb 8s linear 1; }
+.to-ra { animation: to-ra 8s linear infinite; }
+.to-rb { animation: to-rb 8s linear infinite; }
 @keyframes to-fade {
   0% { opacity: 0; }
   4% { opacity: 1; }

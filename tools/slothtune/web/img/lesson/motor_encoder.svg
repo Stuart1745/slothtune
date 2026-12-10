@@ -4,7 +4,7 @@
 <title id="motor_encoder-title">Motor encoder: it counts the motor's turns</title>
 <desc id="motor_encoder-desc">Animated. A steering motor, seen end-on, with its encoder inside, drives a steering module through a gearbox. As the module turns a quarter turn and back, the motor spins many times, and a row of boxes counts the motor's turns one by one, while the module's own turn fills only part of one box. The sensor inside the steering motor counts the motor's turns, not the module's. Quick and fine, but it only knows how far it turned since power-on. YAGSL's steering loop uses it, set from the absolute encoder at boot.</desc>
 <style>
-.me-mod { transform-box: view-box; transform-origin: 392px 162px; transform: rotate(90deg); animation: me-mod 8s linear 1; }
+.me-mod { transform-box: view-box; transform-origin: 392px 162px; transform: rotate(90deg); animation: me-mod 8s linear infinite; }
 @keyframes me-mod {
   0% { transform: rotate(0deg); }
   0.5% { transform: rotate(0deg); }
@@ -208,7 +208,7 @@
   99.5% { transform: rotate(0deg); }
   100% { transform: rotate(0deg); }
 }
-.me-rot { transform-box: view-box; transform-origin: 98px 162px; transform: rotate(0deg); animation: me-rot 8s linear 1; }
+.me-rot { transform-box: view-box; transform-origin: 98px 162px; transform: rotate(0deg); animation: me-rot 8s linear infinite; }
 @keyframes me-rot {
   0% { transform: rotate(0deg); }
   0.25% { transform: rotate(0deg); }
@@ -612,7 +612,7 @@
   99.75% { transform: rotate(0deg); }
   100% { transform: rotate(0deg); }
 }
-.me-cnt { transform-box: fill-box; transform-origin: 0 50%; transform: scaleX(1); animation: me-cnt 8s step-end 1; }
+.me-cnt { transform-box: fill-box; transform-origin: 0 50%; transform: scaleX(1); animation: me-cnt 8s step-end infinite; }
 @keyframes me-cnt {
   0% { transform: scaleX(0); }
   15.83% { transform: scaleX(0.125); }
@@ -633,7 +633,7 @@
   82.18% { transform: scaleX(0); }
   100% { transform: scaleX(0); }
 }
-.me-mbar { transform-box: fill-box; transform-origin: 0 50%; transform: scaleX(0.25); animation: me-mbar 8s linear 1; }
+.me-mbar { transform-box: fill-box; transform-origin: 0 50%; transform: scaleX(0.25); animation: me-mbar 8s linear infinite; }
 @keyframes me-mbar {
   0% { transform: scaleX(0); }
   0.5% { transform: scaleX(0); }

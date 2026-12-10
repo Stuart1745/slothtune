@@ -4,7 +4,7 @@
 <title id="backlash-title">Backlash: the slack in the gears</title>
 <desc id="backlash-desc">Two meshed gear teeth with a small gap between them: the motor-side tooth turns a little before it touches the output tooth, and that gap is the backlash. Below, a chart of the slack measured each session: 0.45, 0.47 and 0.44 degrees for three sessions, then 0.8 and 1.1 degrees, marked: growing, a set screw backing out.</desc>
 <style>
-.bl-tooth{animation:bl-rock 4s ease-in-out 3}
+.bl-tooth{animation:bl-rock 4s ease-in-out infinite}
 @keyframes bl-rock{0%,100%{transform:translateX(0px)}45%,55%{transform:translateX(22px)}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

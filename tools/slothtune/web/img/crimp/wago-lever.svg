@@ -7,19 +7,19 @@
 /* One 8 s loop. Lever and spring clamp open 8-18 %, wire slides in 20-44 % and stops at the back wall,
    lever and clamp close 50-60 %, check from 64 %, tug arrow 71-88 %, wire fades out 88-94 % and resets unseen.
    With no animation every part sits at its finished, good position. */
-.lever { transform-box: view-box; transform-origin: 274px 177.5px; animation: lever 8s ease-in-out 1; }
+.lever { transform-box: view-box; transform-origin: 274px 177.5px; animation: lever 8s ease-in-out infinite; }
 @keyframes lever {
   0%, 8% { transform: rotate(0deg); }
   18%, 50% { transform: rotate(80deg); }
   60%, 100% { transform: rotate(0deg); }
 }
-.spring { transform-box: view-box; transform-origin: 260px 234px; animation: spring 8s ease-in-out 1; }
+.spring { transform-box: view-box; transform-origin: 260px 234px; animation: spring 8s ease-in-out infinite; }
 @keyframes spring {
   0%, 10% { transform: rotate(0deg); }
   18%, 51% { transform: rotate(11deg); }
   58%, 100% { transform: rotate(0deg); }
 }
-.wire { animation: wire 8s ease-in-out 1; }
+.wire { animation: wire 8s ease-in-out infinite; }
 @keyframes wire {
   0% { transform: translateX(-127px); opacity: 0; }
   4%, 20% { transform: translateX(-127px); opacity: 1; }
@@ -28,20 +28,20 @@
   94% { transform: translateX(0px); opacity: 0; }
   100% { transform: translateX(-127px); opacity: 0; }
 }
-.check { animation: check 8s linear 1; }
+.check { animation: check 8s linear infinite; }
 @keyframes check { 0%, 61% { opacity: 0; } 64%, 88% { opacity: 1; } 93%, 100% { opacity: 0; } }
-.tug { animation: tug 8s linear 1; }
+.tug { animation: tug 8s linear infinite; }
 @keyframes tug { 0%, 68% { opacity: 0; } 71%, 86% { opacity: 1; } 90%, 100% { opacity: 0; } }
-.push { opacity: 0; animation: push 8s linear 1; }
+.push { opacity: 0; animation: push 8s linear infinite; }
 @keyframes push { 0%, 21% { opacity: 0; } 24%, 41% { opacity: 1; } 45%, 100% { opacity: 0; } }
 .hl1, .hl2, .hl3, .hl4 { opacity: 0; }
-.hl1 { animation: hl1 8s linear 1; }
+.hl1 { animation: hl1 8s linear infinite; }
 @keyframes hl1 { 0%, 5% { opacity: 0; } 7%, 18% { opacity: 1; } 19.5%, 100% { opacity: 0; } }
-.hl2 { animation: hl2 8s linear 1; }
+.hl2 { animation: hl2 8s linear infinite; }
 @keyframes hl2 { 0%, 19.5% { opacity: 0; } 21%, 45% { opacity: 1; } 47%, 100% { opacity: 0; } }
-.hl3 { animation: hl3 8s linear 1; }
+.hl3 { animation: hl3 8s linear infinite; }
 @keyframes hl3 { 0%, 47% { opacity: 0; } 49%, 60% { opacity: 1; } 62%, 100% { opacity: 0; } }
-.hl4 { animation: hl4 8s linear 1; }
+.hl4 { animation: hl4 8s linear infinite; }
 @keyframes hl4 { 0%, 61% { opacity: 0; } 63%, 88% { opacity: 1; } 91%, 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

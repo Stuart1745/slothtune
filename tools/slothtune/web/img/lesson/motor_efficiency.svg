@@ -4,20 +4,20 @@
 <title id="me-title">Power in, power out, and heat</title>
 <desc id="me-desc">Animated. A power-flow diagram for a NEO V1.1 at 12 V. A blue arrow, power in (volts times amps), enters the motor and splits into a green arrow, power out (torque times speed), that drives a wheel, and a wavy red arrow, heat, rising out of the copper windings. It cycles through three points. Spinning free: about 1.8 A, about 22 W in, almost nothing out and a little heat, with the wheel spinning fastest. At its most power, half its free speed: about half of what goes in comes out as work and the rest is heat, with the wheel at half speed. Stalled: 105 A, about 1,260 W in, nothing out and all 1,260 W as heat; the wheel is still and the windings glow hot. Below: power in = power out + heat, and efficiency = power out divided by power in.</desc>
 <style>
-.me-s1 { opacity: 0; animation: me-s1 9s ease-in-out 1; }
-.me-s2 { opacity: 1; animation: me-s2 9s ease-in-out 1; }
-.me-s3 { opacity: 0; animation: me-s3 9s ease-in-out 1; }
-.me-in { transform-box: fill-box; transform-origin: 50% 50%; transform: scaleY(0.5); animation: me-in 9s ease-in-out 1; }
-.me-out { transform-box: fill-box; transform-origin: 50% 50%; transform: scaleY(1); animation: me-out 9s ease-in-out 1; }
-.me-glow { opacity: 0.45; animation: me-glow 9s linear 1; }
-.me-halo { opacity: 0.2; animation: me-halo 9s linear 1; }
-.me-wheel { transform-box: view-box; transform-origin: 452px 240px; animation: me-spin 9s linear 1; }
-.me-fin { opacity: 0.55; animation: me-fin 9s ease-in-out 1, me-flow 9s linear 1; }
-.me-fout { opacity: 0.55; animation: me-fout 9s ease-in-out 1, me-flow 9s linear 1; }
-.me-fheat { opacity: 0.6; animation: me-fheat 9s ease-in-out 1, me-flow 9s linear 1; }
-.me-t1 { opacity: 0; animation: me-t1 9s linear 1; }
-.me-t2 { opacity: 1; animation: me-t2 9s linear 1; }
-.me-t3 { opacity: 0; animation: me-t3 9s linear 1; }
+.me-s1 { opacity: 0; animation: me-s1 9s ease-in-out infinite; }
+.me-s2 { opacity: 1; animation: me-s2 9s ease-in-out infinite; }
+.me-s3 { opacity: 0; animation: me-s3 9s ease-in-out infinite; }
+.me-in { transform-box: fill-box; transform-origin: 50% 50%; transform: scaleY(0.5); animation: me-in 9s ease-in-out infinite; }
+.me-out { transform-box: fill-box; transform-origin: 50% 50%; transform: scaleY(1); animation: me-out 9s ease-in-out infinite; }
+.me-glow { opacity: 0.45; animation: me-glow 9s linear infinite; }
+.me-halo { opacity: 0.2; animation: me-halo 9s linear infinite; }
+.me-wheel { transform-box: view-box; transform-origin: 452px 240px; animation: me-spin 9s linear infinite; }
+.me-fin { opacity: 0.55; animation: me-fin 9s ease-in-out infinite, me-flow 9s linear infinite; }
+.me-fout { opacity: 0.55; animation: me-fout 9s ease-in-out infinite, me-flow 9s linear infinite; }
+.me-fheat { opacity: 0.6; animation: me-fheat 9s ease-in-out infinite, me-flow 9s linear infinite; }
+.me-t1 { opacity: 0; animation: me-t1 9s linear infinite; }
+.me-t2 { opacity: 1; animation: me-t2 9s linear infinite; }
+.me-t3 { opacity: 0; animation: me-t3 9s linear infinite; }
 @keyframes me-t1 {
   0% { opacity: 1; }
   27.78% { opacity: 1; }

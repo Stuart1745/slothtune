@@ -4,7 +4,7 @@
 <title id="rn-title">The robot's network</title>
 <desc id="rn-desc">Animated. A dashed outline marks the robot. Inside it, the radio at 10.17.45.1 sits in the middle, wired to the robot controller (roboRIO or SystemCore) at 10.17.45.2 and to a coprocessor. Outside it, the Driver Station laptop (Driver Station and dashboards) and this laptop (Sloth Tune) both connect to the radio and get their 10.17.45.x addresses automatically: from the radio at home and in the pits, from the field on the field. Blue dots, one message at a time, travel from a laptop or the coprocessor to the radio and on to where they are going; the radio glows each time one passes through. Team 1745's number becomes the 17 and 45 in every address.</desc>
 <style>
-.rn-p0 { transform: translate(272px, 147.5px); animation: rn-p0 8s linear 1; }
+.rn-p0 { transform: translate(272px, 147.5px); animation: rn-p0 8s linear infinite; }
 @keyframes rn-p0 {
   0% { transform: translate(192px, 143px); opacity: 0; }
   1.5% { transform: translate(211.2px, 144.08px); opacity: 1; }
@@ -14,7 +14,7 @@
   25% { transform: translate(315px, 222px); opacity: 0; }
   100% { transform: translate(315px, 222px); opacity: 0; }
 }
-.rn-p1 { transform: translate(333.5px, 187px); animation: rn-p1 8s linear 1; }
+.rn-p1 { transform: translate(333.5px, 187px); animation: rn-p1 8s linear infinite; }
 @keyframes rn-p1 {
   0% { transform: translate(315px, 222px); opacity: 0; }
   25% { transform: translate(315px, 222px); opacity: 0; }
@@ -25,7 +25,7 @@
   50% { transform: translate(192px, 232px); opacity: 0; }
   100% { transform: translate(192px, 232px); opacity: 0; }
 }
-.rn-p2 { transform: translate(401px, 187px); animation: rn-p2 8s linear 1; }
+.rn-p2 { transform: translate(401px, 187px); animation: rn-p2 8s linear infinite; }
 @keyframes rn-p2 {
   0% { transform: translate(450px, 222px); opacity: 0; }
   50% { transform: translate(450px, 222px); opacity: 0; }
@@ -36,7 +36,7 @@
   75% { transform: translate(192px, 143px); opacity: 0; }
   100% { transform: translate(192px, 143px); opacity: 0; }
 }
-.rn-p3 { transform: translate(272px, 192px); animation: rn-p3 8s linear 1; }
+.rn-p3 { transform: translate(272px, 192px); animation: rn-p3 8s linear infinite; }
 @keyframes rn-p3 {
   0% { transform: translate(192px, 232px); opacity: 0; }
   75% { transform: translate(192px, 232px); opacity: 0; }
@@ -46,7 +46,7 @@
   99% { transform: translate(315px, 222px); opacity: 1; }
   100% { transform: translate(315px, 222px); opacity: 0; }
 }
-.rn-ring { opacity: 0; animation: rn-ring 2s linear 4; }
+.rn-ring { opacity: 0; animation: rn-ring 2s linear infinite; }
 @keyframes rn-ring {
   0% { opacity: 0; }
   40% { opacity: 0; }

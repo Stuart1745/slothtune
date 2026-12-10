@@ -4,41 +4,41 @@
 <title id="at-title">How a camera finds a tag</title>
 <desc id="at-desc">Animated, four steps. In the camera's picture of an AprilTag seen at an angle: one, the tag's black square is outlined; two, its four corners are marked; three, the 6 by 6 squares inside it are read row by row, which gives the tag's number; four, lines run from the four corners back to the camera: from where the corners land in the picture, the tag's real size and the lens, the camera works out where it is. Ambiguity: two poses can put the corners in almost the same spots; PhotonVision suggests ignoring single tags with ambiguity over 0.2.</desc>
 <style>
-.at-h1{opacity:0;animation:at-h1 8s linear 1}
+.at-h1{opacity:0;animation:at-h1 8s linear infinite}
 @keyframes at-h1{0%{opacity:0}3.5%{opacity:0}5%{opacity:1}20%{opacity:1}21.5%{opacity:0}100%{opacity:0}}
-.at-h2{opacity:0;animation:at-h2 8s linear 1}
+.at-h2{opacity:0;animation:at-h2 8s linear infinite}
 @keyframes at-h2{0%{opacity:0}22.5%{opacity:0}24%{opacity:1}38%{opacity:1}39.5%{opacity:0}100%{opacity:0}}
-.at-h3{opacity:0;animation:at-h3 8s linear 1}
+.at-h3{opacity:0;animation:at-h3 8s linear infinite}
 @keyframes at-h3{0%{opacity:0}40.5%{opacity:0}42%{opacity:1}62%{opacity:1}63.5%{opacity:0}100%{opacity:0}}
-.at-h4{opacity:0;animation:at-h4 8s linear 1}
+.at-h4{opacity:0;animation:at-h4 8s linear infinite}
 @keyframes at-h4{0%{opacity:0}64.5%{opacity:0}66%{opacity:1}90%{opacity:1}91.5%{opacity:0}100%{opacity:0}}
-.at-ol{stroke-dashoffset:0;animation:at-ol 8s linear 1}
+.at-ol{stroke-dashoffset:0;animation:at-ol 8s linear infinite}
 @keyframes at-ol{0%{opacity:1;stroke-dashoffset:100}5%{opacity:1;stroke-dashoffset:100}16%{opacity:1;stroke-dashoffset:0}92%{opacity:1;stroke-dashoffset:0}96%{opacity:0;stroke-dashoffset:0}97%{opacity:0;stroke-dashoffset:100}100%{opacity:1;stroke-dashoffset:100}}
-.at-c0{opacity:1;animation:at-c0 8s linear 1}
+.at-c0{opacity:1;animation:at-c0 8s linear infinite}
 @keyframes at-c0{0%{opacity:0}25%{opacity:0}26.5%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}}
-.at-c1{opacity:1;animation:at-c1 8s linear 1}
+.at-c1{opacity:1;animation:at-c1 8s linear infinite}
 @keyframes at-c1{0%{opacity:0}28%{opacity:0}29.5%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}}
-.at-c2{opacity:1;animation:at-c2 8s linear 1}
+.at-c2{opacity:1;animation:at-c2 8s linear infinite}
 @keyframes at-c2{0%{opacity:0}31%{opacity:0}32.5%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}}
-.at-c3{opacity:1;animation:at-c3 8s linear 1}
+.at-c3{opacity:1;animation:at-c3 8s linear infinite}
 @keyframes at-c3{0%{opacity:0}34%{opacity:0}35.5%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}}
-.at-grid{opacity:1;animation:at-grid 8s linear 1}
+.at-grid{opacity:1;animation:at-grid 8s linear infinite}
 @keyframes at-grid{0%{opacity:0}42%{opacity:0}44%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}}
-.at-r0{opacity:0;animation:at-r0 8s linear 1}
+.at-r0{opacity:0;animation:at-r0 8s linear infinite}
 @keyframes at-r0{0%{opacity:0}43%{opacity:0}44%{opacity:1}46%{opacity:1}47%{opacity:0}100%{opacity:0}}
-.at-r1{opacity:0;animation:at-r1 8s linear 1}
+.at-r1{opacity:0;animation:at-r1 8s linear infinite}
 @keyframes at-r1{0%{opacity:0}46%{opacity:0}47%{opacity:1}49%{opacity:1}50%{opacity:0}100%{opacity:0}}
-.at-r2{opacity:0;animation:at-r2 8s linear 1}
+.at-r2{opacity:0;animation:at-r2 8s linear infinite}
 @keyframes at-r2{0%{opacity:0}49%{opacity:0}50%{opacity:1}52%{opacity:1}53%{opacity:0}100%{opacity:0}}
-.at-r3{opacity:0;animation:at-r3 8s linear 1}
+.at-r3{opacity:0;animation:at-r3 8s linear infinite}
 @keyframes at-r3{0%{opacity:0}52%{opacity:0}53%{opacity:1}55%{opacity:1}56%{opacity:0}100%{opacity:0}}
-.at-r4{opacity:0;animation:at-r4 8s linear 1}
+.at-r4{opacity:0;animation:at-r4 8s linear infinite}
 @keyframes at-r4{0%{opacity:0}55%{opacity:0}56%{opacity:1}58%{opacity:1}59%{opacity:0}100%{opacity:0}}
-.at-r5{opacity:0;animation:at-r5 8s linear 1}
+.at-r5{opacity:0;animation:at-r5 8s linear infinite}
 @keyframes at-r5{0%{opacity:0}58%{opacity:0}59%{opacity:1}61%{opacity:1}62%{opacity:0}100%{opacity:0}}
-.at-ray{opacity:1;animation:at-ray 8s linear 1}
+.at-ray{opacity:1;animation:at-ray 8s linear infinite}
 @keyframes at-ray{0%{opacity:0}66%{opacity:0}71%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}}
-.at-cam{opacity:0;animation:at-cam 8s linear 1}
+.at-cam{opacity:0;animation:at-cam 8s linear infinite}
 @keyframes at-cam{0%{opacity:0}71%{opacity:0}74%{opacity:1}89%{opacity:1}92%{opacity:0}100%{opacity:0}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

@@ -50,21 +50,36 @@ class FiguresTest(unittest.TestCase):
                 self.assertIn("prefers-reduced-motion", src, f"{name}: no still frame for reduced motion")
             self.assertIn("<title>", src, name)
 
-    def test_no_drawing_anywhere_moves_forever(self):
-        # Decision 121: every drawing (lessons, crimps, motors, sensors, troubleshooting) plays its
-        # story once; a lesson's drawing has Replay.
-        found = 0
+    def test_lesson_drawings_loop_with_pause_and_troubleshooting_ones_hold(self):
+        # Stuart 12-10: "make all animated graphics loop please if it makes sense". A lesson's drawing
+        # loops, with Pause (its still frame: WCAG 2.2.2) and Replay. A troubleshooting drawing draws
+        # itself in and holds the finished picture to study (decision 121), so it does not loop.
+        loops = holds = 0
         for dirpath, _dirs, files in os.walk(os.path.join(WEB, "img")):
             for f in files:
-                if f.endswith(".svg"):
-                    found += 1
-                    with open(os.path.join(dirpath, f), encoding="utf-8") as fh:
-                        self.assertNotIn("infinite", fh.read(), os.path.join(dirpath, f))
-        self.assertGreater(found, 150)
+                if not f.endswith(".svg"):
+                    continue
+                with open(os.path.join(dirpath, f), encoding="utf-8") as fh:
+                    src = fh.read()
+                if "@keyframes" not in src:
+                    continue
+                where = os.path.join(dirpath, f)
+                self.assertIn("prefers-reduced-motion: reduce", src, where + ": Pause shows this still frame")
+                if os.path.basename(dirpath) == "ts":
+                    holds += 1
+                    self.assertNotIn("infinite", src, where)
+                else:
+                    loops += 1
+                    bare = re.sub(r"\([^)]*\)", "()", src)   # timing functions hold numbers too
+                    self.assertIsNone(re.search(r"animation:[^;}]*\s\d+\s*[;},]", bare), where + ": a count, not infinite")
+        self.assertGreater(loops, 150)
+        self.assertGreater(holds, 10)
         with open(os.path.join(WEB, "learn.js"), encoding="utf-8") as fh:
             learn = fh.read()
         self.assertIn("data-replay", learn)
+        self.assertIn("data-pause", learn)
         self.assertIn('"?r=" + Date.now()', learn)
+        self.assertIn('"@media all"', learn)
 
     def test_the_connector_checks_stay_rev(self):
         cuts = D.BY_ID["cuts_out"]["checks"]

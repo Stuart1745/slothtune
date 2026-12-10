@@ -4,13 +4,13 @@
 <title id="hc-title">The hand check</title>
 <desc id="hc-desc">Animated. With the robot on but disabled and its motors coasting, so the sensors report but nothing can drive, a swerve module seen from above is turned by hand counter-clockwise, one way only; rocking it back and forth would read as AMBIGUOUS. Beside it, two markers on scales, the steering motor's encoder and the absolute encoder, move together toward plus as it turns: each sensor counts the way the code expects, and the two agree 1.00 to 1. A different number means the gear ratio in the code is not the module's real one.</desc>
 <style>
-.hc-mod{transform-box:view-box;transform-origin:128px 196px;animation:hc-mod 8s ease-in-out 1}
+.hc-mod{transform-box:view-box;transform-origin:128px 196px;animation:hc-mod 8s ease-in-out infinite}
 @keyframes hc-mod{0%{transform:rotate(0deg);opacity:0}4%{transform:rotate(0deg);opacity:1}8%{transform:rotate(0deg)}42%{transform:rotate(-90deg)}90%{transform:rotate(-90deg);opacity:1}96%{transform:rotate(-90deg);opacity:0}100%{transform:rotate(-90deg);opacity:0}}
-.hc-mk{animation:hc-mk 8s ease-in-out 1}
+.hc-mk{animation:hc-mk 8s ease-in-out infinite}
 @keyframes hc-mk{0%{transform:translateX(0px);opacity:0}4%{transform:translateX(0px);opacity:1}8%{transform:translateX(0px)}42%{transform:translateX(80px)}90%{transform:translateX(80px);opacity:1}96%{transform:translateX(80px);opacity:0}100%{transform:translateX(80px);opacity:0}}
-.hc-h1{opacity:0;animation:hc-h1 8s linear 1}
+.hc-h1{opacity:0;animation:hc-h1 8s linear infinite}
 @keyframes hc-h1{0%{opacity:0}7%{opacity:0}10%{opacity:1}50%{opacity:1}53%{opacity:0}100%{opacity:0}}
-.hc-h2{opacity:0;animation:hc-h2 8s linear 1}
+.hc-h2{opacity:0;animation:hc-h2 8s linear infinite}
 @keyframes hc-h2{0%{opacity:0}53%{opacity:0}56%{opacity:1}88%{opacity:1}91%{opacity:0}100%{opacity:0}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

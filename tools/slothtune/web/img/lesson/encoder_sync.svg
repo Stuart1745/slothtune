@@ -4,7 +4,7 @@
 <title id="encoder_sync-title">Encoder auto-sync: re-align when the module is still</title>
 <desc id="encoder_sync-desc">Animated. Auto-sync is off by default in YAGSL and on our robots, so the motor encoder is copied from the absolute encoder once, at boot; this shows what it does when turned on. A dial with two needles on one steering module: the absolute encoder, the truth, and the steering motor's encoder, with a gray deadband wedge around the absolute needle. While the module steers, the motor encoder's needle slowly drifts away. The module stops with a small gap inside the deadband: it is left alone. It steers again and the gap grows past the deadband; when the module is still, the motor encoder snaps back onto the absolute encoder: re-aligned. A graph below traces the gap over time, with the still times shaded. Turned on, auto-sync fixes slow drift of the motor encoder during a match; the deadband, 3 degrees by default in YAGSL, stops it from fighting tiny disagreements.</desc>
 <style>
-.es-mod { transform-box: view-box; transform-origin: 112px 160px; transform: rotate(0deg); animation: es-mod 8s linear 1; }
+.es-mod { transform-box: view-box; transform-origin: 112px 160px; transform: rotate(0deg); animation: es-mod 8s linear infinite; }
 @keyframes es-mod {
   0% { transform: rotate(0deg); }
   0.5% { transform: rotate(0deg); }
@@ -212,7 +212,7 @@
   99.5% { transform: rotate(0deg); }
   100% { transform: rotate(0deg); }
 }
-.es-mot { transform-box: view-box; transform-origin: 112px 160px; transform: rotate(0deg); animation: es-mot 8s linear 1; }
+.es-mot { transform-box: view-box; transform-origin: 112px 160px; transform: rotate(0deg); animation: es-mot 8s linear infinite; }
 @keyframes es-mot {
   0% { transform: rotate(0deg); }
   0.5% { transform: rotate(0deg); }
@@ -420,7 +420,7 @@
   99.5% { transform: rotate(0deg); }
   100% { transform: rotate(0deg); }
 }
-.es-flash { opacity: 0; animation: es-flash 8s linear 1; }
+.es-flash { opacity: 0; animation: es-flash 8s linear infinite; }
 @keyframes es-flash {
   0% { opacity: 0; }
   0.5% { opacity: 0; }
@@ -625,7 +625,7 @@
   99.5% { opacity: 0; }
   100% { opacity: 0; }
 }
-.es-s1 { opacity: 0; animation: es-s1 8s linear 1; }
+.es-s1 { opacity: 0; animation: es-s1 8s linear infinite; }
 @keyframes es-s1 {
   0% { opacity: 0; }
   0.5% { opacity: 0; }
@@ -829,7 +829,7 @@
   99.5% { opacity: 0; }
   100% { opacity: 0; }
 }
-.es-s2 { opacity: 0; animation: es-s2 8s linear 1; }
+.es-s2 { opacity: 0; animation: es-s2 8s linear infinite; }
 @keyframes es-s2 {
   0% { opacity: 0; }
   0.5% { opacity: 0; }
@@ -1033,7 +1033,7 @@
   99.5% { opacity: 0; }
   100% { opacity: 0; }
 }
-.es-s3 { opacity: 1; animation: es-s3 8s linear 1; }
+.es-s3 { opacity: 1; animation: es-s3 8s linear infinite; }
 @keyframes es-s3 {
   0% { opacity: 1; }
   0.5% { opacity: 1; }
@@ -1237,7 +1237,7 @@
   99.5% { opacity: 1; }
   100% { opacity: 1; }
 }
-.es-line { stroke-dasharray: 507.8 517.8; stroke-dashoffset: 0; animation: es-line 8s linear 1; }
+.es-line { stroke-dasharray: 507.8 517.8; stroke-dashoffset: 0; animation: es-line 8s linear infinite; }
 @keyframes es-line {
   0% { stroke-dashoffset: 507.8; }
   0.5% { stroke-dashoffset: 505.52; }
@@ -1445,7 +1445,7 @@
   99.5% { stroke-dashoffset: 2.28; }
   100% { stroke-dashoffset: 0; }
 }
-.es-cur { opacity: 0; transform: translateX(0px); animation: es-cur 8s linear 1; }
+.es-cur { opacity: 0; transform: translateX(0px); animation: es-cur 8s linear infinite; }
 @keyframes es-cur {
   0% { opacity: 1; transform: translateX(0px); }
   100% { opacity: 1; transform: translateX(456px); }

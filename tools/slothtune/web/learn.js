@@ -158,37 +158,40 @@ const Learn = (() => {
   };
 
   // The course, in teaching order. "units" in a lesson tie it to the numbers the tool shows.
-  // The course, from the hardware up: what is on the robot and how it is wired, how it talks, driving
-  // and testing it safely, calibrating it, then control - feedforward before feedback, as WPILib
-  // teaches it - and tuning. Each lesson's Next follows this order within its unit.
+  // Chapters in the order a new team member meets them (Stuart 12-10: "make more sense to a new
+  // freshman"): running it safely first, then the hardware they touch (power, connectors, motors, CAN,
+  // sensors), then mechanisms, swerve and calibrating, then control - feedforward before feedback, as
+  // WPILib teaches it. Each chapter starts with the basics and ends with the deeper pages; Next follows it.
   const UNITS = [
-    { id: "motors", title: "1. Motors: how they work, and keeping them alive", lessons: ["motor_basics", "motor_efficiency", "brushed_brushless", "inrunner_outrunner",
-      "pole_pairs", "motor_inventory", "coast_mode", "current_limit", "heat_estimate", "stall", "derate", "thermal_override"] },
-    { id: "sensors", title: "2. Sensors: how they work", lessons: ["pull_resistor", "limit_switch", "contact_bounce", "break_beam", "time_of_flight",
-      "hall_effect", "encoder_quadrature", "encoder_magnetic", "motor_encoder", "absolute_encoder", "offset", "inversion", "gear_ratio", "backlash",
-      "encoder_sync", "steer_on_absolute", "quantization", "velocity_filter", "gyro_mems", "accelerometer", "gyro", "navx", "systemcore_2027", "current_sensing"] },
-    { id: "wiring", title: "3. Power, wiring and CAN", lessons: ["lead_acid", "battery_charging", "battery", "battery_types", "power_path", "pdh", "wire_gauge", "wire_loss", "battery_current", "breaker_sizing",
-      "crimp_sb50", "crimp_powerpole", "wago_lever", "can_bus", "crimp_molex_sl", "can_frame", "can_arbitration", "frc_can_id", "spark_firmware", "can_heartbeat",
-      "can_load", "can_fd", "can_termination", "wiggle_test", "build_quality"] },
-    { id: "network", title: "4. The robot's network and NetworkTables", lessons: ["robot_network", "networktables", "nt_topics", "nt_timing", "dashboards"] },
-    { id: "controllers", title: "5. The drive team's joysticks", lessons: ["deadband", "stick_drift", "button_bounce"] },
-    { id: "safety", title: "6. Running tests safely", lessons: ["robot_mode", "first_ds_2027", "environment", "deadman", "simulator", "what_if"] },
-    { id: "swerve", title: "7. Swerve drive", lessons: ["swerve_module", "yagsl", "carpet_scrub", "module_flip", "yagsl_compensation", "odometry", "field_relative"] },
-    { id: "calibrate", title: "8. Calibrating: what each step does and why", lessons: ["hand_check", "bevel_gear", "straight_edge", "hold_still",
-      "redeploy", "wheel_size", "slip_current", "moment_of_inertia", "pathplanner_model", "pathplanner_settings"] },
-    { id: "vision", title: "9. Cameras and the field", lessons: ["apriltag_detect", "vision_pose", "camera_mount", "field_survey"] },
-    { id: "mechs", title: "10. Mechanisms: what each kind is", lessons: ["mech_elevator", "mech_arm", "mech_flywheel", "mech_roller"] },
-    { id: "basics", title: "11. What a control loop is", lessons: ["control_loop", "setpoint", "measurement", "error", "control_effort"] },
-    { id: "ff", title: "12. Feedforward: answer before the question", lessons: ["feedforward", "kS", "kV", "kA", "kG", "r_squared"] },
-    { id: "fb", title: "13. Feedback: fix what feedforward missed", lessons: ["feedback", "kP", "kD", "kI", "integral_windup", "iZone", "rev_units"] },
-    { id: "read", title: "14. Reading a step response", lessons: ["step_response", "dead_time", "rise_time", "overshoot", "settling_time", "steady_state_error", "oscillation"] },
-    { id: "limits", title: "15. When the motor can't do what it's told", lessons: ["saturation", "traction", "voltage_sag", "ramp_rate"] },
-    { id: "model", title: "16. Measure, then compute: model-based tuning", lessons: ["model_tuning", "system_id", "hold_band", "least_squares",
-      "lqr", "simc", "spark_modes", "maxmotion_limits", "voltage_compensation", "check_runs", "sim_vs_real"] },
-    { id: "autotune", title: "17. Auto-tuning: how the tuner picks gains", lessons: ["tune_order", "auto_tune", "drive_levels", "tune_score", "score_noise",
-      "explore_grid", "advice_rules", "model_seed", "nelder_mead", "bayes_search"] },
-    { id: "profile", title: "18. Second order: motion profiles (after first-order tuning works)", locked: true,
-      lessons: ["motion_profile", "trapezoid_profile", "cruise_velocity", "max_acceleration", "ff_uses_setpoint", "maxmotion_position", "maxmotion_velocity", "allowed_profile_error", "profiled_pid"] },
+    { id: "safety", title: "1. Start here: running the robot safely", lessons: ["robot_mode", "environment", "deadman", "simulator", "first_ds_2027", "systemcore_2027"] },
+    { id: "power", title: "2. Power: the battery and where its power goes", lessons: ["lead_acid", "battery", "battery_charging", "battery_types", "power_path", "pdh", "breaker_sizing", "wire_gauge", "wire_loss",
+      "battery_current"] },
+    { id: "wiring", title: "3. Wiring it well: connectors and build quality", lessons: ["crimp_powerpole", "crimp_sb50", "crimp_molex_sl", "wago_lever", "wiggle_test", "build_quality"] },
+    { id: "motors", title: "4. Motors: how they work", lessons: ["motor_basics", "brushed_brushless", "inrunner_outrunner", "pole_pairs", "motor_efficiency", "motor_inventory", "coast_mode"] },
+    { id: "motorcare", title: "5. Keeping motors alive", lessons: ["current_limit", "stall", "heat_estimate", "derate", "thermal_override"] },
+    { id: "can", title: "6. The CAN bus: how the parts talk", lessons: ["can_bus", "can_termination", "frc_can_id", "spark_firmware", "can_heartbeat", "can_frame", "can_arbitration", "can_load", "can_fd"] },
+    { id: "network", title: "7. The robot's network and NetworkTables", lessons: ["robot_network", "networktables", "nt_topics", "nt_timing", "dashboards"] },
+    { id: "controllers", title: "8. The drive team's joysticks", lessons: ["deadband", "stick_drift", "button_bounce"] },
+    { id: "sensors", title: "9. Sensors: switches, beams and distance", lessons: ["pull_resistor", "limit_switch", "contact_bounce", "break_beam", "time_of_flight", "hall_effect", "current_sensing"] },
+    { id: "encoders", title: "10. Encoders: measuring how far it turned", lessons: ["encoder_quadrature", "encoder_magnetic", "motor_encoder", "absolute_encoder", "gear_ratio", "inversion", "offset", "backlash", "quantization",
+      "velocity_filter", "encoder_sync", "steer_on_absolute"] },
+    { id: "gyros", title: "11. Gyros: which way the robot faces", lessons: ["gyro", "gyro_mems", "accelerometer", "navx"] },
+    { id: "mechs", title: "12. Mechanisms: what each kind is", lessons: ["mech_roller", "mech_flywheel", "mech_arm", "mech_elevator"] },
+    { id: "swerve", title: "13. Swerve drive", lessons: ["swerve_module", "yagsl", "field_relative", "odometry", "module_flip", "carpet_scrub", "yagsl_compensation"] },
+    { id: "calibrate", title: "14. Calibrating: what each step does and why", lessons: ["hand_check", "bevel_gear", "straight_edge", "hold_still", "redeploy", "wheel_size", "slip_current", "moment_of_inertia", "pathplanner_model",
+      "pathplanner_settings"] },
+    { id: "vision", title: "15. Cameras and the field", lessons: ["apriltag_detect", "camera_mount", "vision_pose", "field_survey"] },
+    { id: "basics", title: "16. What a control loop is", lessons: ["control_loop", "setpoint", "measurement", "error", "control_effort"] },
+    { id: "ff", title: "17. Feedforward: answer before the question", lessons: ["feedforward", "kS", "kV", "kA", "kG", "r_squared"] },
+    { id: "fb", title: "18. Feedback: fix what feedforward missed", lessons: ["feedback", "kP", "kD", "kI", "integral_windup", "iZone", "rev_units"] },
+    { id: "read", title: "19. Reading a step response", lessons: ["step_response", "dead_time", "rise_time", "overshoot", "settling_time", "steady_state_error", "oscillation"] },
+    { id: "limits", title: "20. When the motor can't do what it's told", lessons: ["saturation", "voltage_sag", "traction", "ramp_rate"] },
+    { id: "model", title: "21. Measure, then compute: model-based tuning", lessons: ["model_tuning", "system_id", "hold_band", "least_squares", "lqr", "simc", "spark_modes", "maxmotion_limits", "voltage_compensation",
+      "check_runs", "sim_vs_real", "what_if"] },
+    { id: "autotune", title: "22. Auto-tuning: how the tuner picks gains", lessons: ["tune_order", "auto_tune", "drive_levels", "tune_score", "score_noise", "explore_grid", "advice_rules", "model_seed", "nelder_mead",
+      "bayes_search"] },
+    { id: "profile", title: "23. Second order: motion profiles (after first-order tuning works)", locked: true, lessons: ["motion_profile", "trapezoid_profile", "cruise_velocity", "max_acceleration", "ff_uses_setpoint", "maxmotion_position", "maxmotion_velocity",
+      "allowed_profile_error", "profiled_pid"] },
   ];
 
   // Decision 280: the official 2027 pictures (img/y2027/, every one credited in img/ATTRIBUTION.md).
@@ -563,11 +566,12 @@ const Learn = (() => {
       links: ["spmotors", "spmotorslides", "revneo", "revvortex"], credit: "Adapted in part from Spectrum 3847's training curriculum: Beginner Motors for FRC (C2.3)." },
     brushed_brushless: { title: "Brushed and brushless motors", short: "Both push a magnet around with electromagnets. A brushed motor switches its coils with brushes rubbing a commutator; a brushless one lets its controller switch them, from sensors that say where the rotor is.",
       figures: [
-        { src: "img/motor/motor-brushed.svg", alt: "A brushed motor turning: magnets outside, the rotor coil inside, the commutator flipping its current every half turn under the brushes", caption: "Brushed: the brushes and commutator flip the coil's current every half turn." },
-        { src: "img/motor/motor-brushless.svg", alt: "A brushless motor turning: three phases of stator coils switched in turn while three Hall sensors report the rotor's position", caption: "Brushless (drawn as an inrunner; ours are outrunners): the controller switches the three phases from where the Hall sensors say the rotor is." }],
+        { src: "img/motor/motor-brushed.svg", alt: "A brushed motor turning: magnets outside, the rotor coil inside, the commutator flipping its current every half turn under the brushes. Green arrows on the coil sides show the magnets' push, longest under the magnets and gone between them; a graph below traces it through one turn, dropping to zero twice.", caption: "Brushed: the brushes and commutator flip the coil's current every half turn. The green push isn't steady: it drops to zero twice a turn." },
+        { src: "img/motor/motor-brushless.svg", alt: "A brushless motor turning: three phases of stator coils switched in turn while three Hall sensors report the rotor's position. Green arrows on the rotor show the coils' turning push; a graph below traces it through one turn, rippling about 13 percent at each of six switches but never reaching zero.", caption: "Brushless (drawn as an inrunner; ours are outrunners): the controller switches the three phases from where the Hall sensors say the rotor is. Its push ripples at each switch but never stops." }],
       body: ["A <b>brushed</b> motor's coils are on the part that spins. Brushes press on a segmented ring (the commutator) that flips the current in each coil as it turns, so it keeps turning the same way. Easy to drive - give it volts - but the brushes wear and spark, and the commutator heats.",
         "A <b>brushless</b> motor turns that inside out: the coils sit still (the stator) and the magnets spin, inside the coils (an inrunner) or around them (an outrunner, like ours). Nothing rubs, so its controller must switch the coils itself, in turn, at the right moment. To do that it must know where the rotor is.",
         "Sensored motors tell it: a NEO has three Hall sensors. Sensorless controllers guess from the voltage the spinning magnets make, which a motor standing still doesn't make - so they struggle to start. That is why REV says a NEO will not spin without its sensor cable.",
+        "<b>The push isn't steady.</b> Watch the green arrows: the magnets push hardest on a coil while it passes them, and not at all between them. One brushed coil's push drops to zero twice a turn. The brushless motor's six switches keep its push between about 87% and 100%: a ripple, never a stop. Real motors have many coils and poles, so the dips overlap and the push is smoother still; what is left is called <b>torque ripple</b>, and you can sometimes hear it as a hum.",
         "<b>Ours are all brushless</b> - the NEO Vortexes that drive, the NEO 550s that steer and the other NEOs - and outrunners too (next lesson). Why FRC went brushless: more power for the weight, more efficient, nothing to wear but the bearings, coils that don't spin, so their heat has a fixed path out, and the built-in sensor that counts how far and how fast it turned. The 2026 rules still allow brushed motors such as the CIM, Mini-CIM, BAG and 775pro (R501); a SPARK MAX drives either kind."],
       links: ["spmotors", "wikibrushed", "wikibldc"], credit: "Adapted in part from Spectrum 3847's training curriculum: Beginner Motors for FRC (C2.3)." },
     inrunner_outrunner: { title: "Inrunners and outrunners", short: "Which part spins: an inrunner's magnets turn inside its coils; an outrunner's magnets are on an outer can that turns around them. Our motors are brushless outrunners.",
@@ -1249,9 +1253,10 @@ const Learn = (() => {
   // A lesson may have both: its own drawing (figure) first, then the rest (figures), each for this
   // robot's year (decision 280: a 2027 picture hides on a robot known to be from before 2027).
   const figuresOf = l => !l ? [] : [...(l.figure ? [l.figure] : []), ...(l.figures || [])].filter(forYear);
-  // The drawings animate: each plays its story once and holds still (decision 121; a drawing that
-  // moved forever beside the words broke WCAG 2.2.2), Replay plays it again, and each holds still on
-  // its own when the computer is set to reduce motion (Chromium passes that into an SVG in an <img>).
+  // The drawings animate and loop (Stuart 12-10: "make all animated graphics loop"; decision 121 had
+  // them play once). WCAG 2.2.2 wants motion that runs past 5 s to be pausable, so each has Pause, which
+  // shows the drawing's own still frame, and Replay, which starts it again from the beginning. Each holds
+  // still on its own when the computer is set to reduce motion (Chromium passes that into an SVG in an <img>).
   // A lesson's own figures load at once (an open lesson with several pictures left the lower ones
   // unloaded until scrolled to); a hover card's thumbnail waits until it shows.
   const figEl = (f, cls, lazy = true) => `<img class="${cls}" src="${esc(f.src)}" alt="${esc(f.alt)}"${lazy ? ` loading="lazy"` : ""}>`;
@@ -1540,7 +1545,8 @@ const Learn = (() => {
       <p class="learn-short">${esc(l.short)}</p>
       ${figuresOf(l).map(f => `<figure class="learn-fig"><a href="${esc(f.src)}" target="_blank" rel="noopener">${figEl(f, "learn-fig-art", false)}</a>
         <div class="row learn-fig-foot">${f.caption || f.credit ? `<figcaption class="small muted">${f.caption ? esc(f.caption) : ""}${f.credit ? ` <span class="fig-credit">${f.credit}</span>` : ""}</figcaption>` : ""}
-          ${/\.svg$/i.test(f.src) ? `<button class="btn small" data-replay data-tip="learn.replay">Replay</button>` : ""}</div></figure>`).join("")}
+          ${/\.svg$/i.test(f.src) ? `<button class="btn small" data-pause aria-pressed="false" data-tip="learn.pause">Pause</button>
+            <button class="btn small" data-replay data-tip="learn.replay">Replay</button>` : ""}</div></figure>`).join("")}
       ${(l.body || []).map(p => `<p>${p}</p>`).join("")}
       ${l.see ? `<div class="callout"><b>On the graphs:</b> ${esc(l.see)}</div>` : ""}
       ${l.try ? `<div class="callout"><b>Try it:</b> ${esc(l.try)}</div>` : ""}
@@ -1559,13 +1565,33 @@ const Learn = (() => {
 
   function secondOrderReady() { return typeof Guide !== "undefined" && !!Guide.firstOrderDone && Guide.firstOrderDone(); }
 
-  // Replay: the same drawing loaded afresh starts its story from the beginning.
-  drawer.addEventListener("click", e => {
-    const b = e.target.closest && e.target.closest("[data-replay]");
-    if (!b) return;
-    const img = b.closest("figure").querySelector("img");
-    img.src = img.getAttribute("src").replace(/[?].*$/, "") + "?r=" + Date.now();
-  });
+  // A drawing's Pause and Replay, in the drawer and in the Learn tab (book.js). Pause shows the
+  // drawing's own still frame: its reduce-motion rule made to apply always, loaded from a copy of the
+  // file (a drawing in an <img> can't be paused from outside). Replay, or Play, loads the file afresh,
+  // so its story starts from the beginning. True when the click was one of them.
+  const plain = src => String(src || "").replace(/[?].*$/, "");
+  function figButton(e) {
+    const t = e.target.closest && e.target.closest("[data-replay], [data-pause]");
+    if (!t) return false;
+    const fig = t.closest("figure"), img = fig && fig.querySelector("img"), pause = fig && fig.querySelector("[data-pause]");
+    if (!img) return false;
+    const play = () => {
+      if (img.dataset.file) { URL.revokeObjectURL(img.src); img.src = img.dataset.file; delete img.dataset.file; }
+      img.src = plain(img.getAttribute("src")) + "?r=" + Date.now();
+      if (pause) { pause.textContent = "Pause"; pause.setAttribute("aria-pressed", "false"); }
+    };
+    if (t.hasAttribute("data-replay") || img.dataset.file) { play(); return true; }
+    const file = plain(img.getAttribute("src"));
+    fetch(file).then(r => r.text()).then(svg => {
+      const still = svg.replace(/@media\s*\(prefers-reduced-motion:\s*reduce\)/g, "@media all");
+      img.dataset.file = file;
+      img.src = URL.createObjectURL(new Blob([still], { type: "image/svg+xml" }));
+      pause.textContent = "Play";
+      pause.setAttribute("aria-pressed", "true");
+    }).catch(() => {});
+    return true;
+  }
+  drawer.addEventListener("click", figButton);
 
   // Decision 156 (WCAG 2.4.11): nothing that takes focus sits hidden under the drawer. At the side,
   // on a laptop, the screen gives up the drawer's width (body.learn-side in style.css) and keeps
@@ -1782,5 +1808,5 @@ const Learn = (() => {
     return `${score != null ? `Score ${score}: ` : ""}${parts.join("; ")}.${missed ? ` ${missed} goal${missed > 1 ? "s" : ""} missed, so at most 99.` : " Every goal met."}`;
   }
 
-  return { L, UNITS, LINK, open, article, showAt, hide: hideAll, link, term, chips, setExplain, scoreWhy, year, pic27, Y27, secondOrderReady };
+  return { L, UNITS, LINK, open, article, figButton, showAt, hide: hideAll, link, term, chips, setExplain, scoreWhy, year, pic27, Y27, secondOrderReady };
 })();

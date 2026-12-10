@@ -4,7 +4,7 @@
 <title id="nt-title">NetworkTables: a shared bulletin board</title>
 <desc id="nt-desc">Animated. Left: the robot program, the server, on the roboRIO or SystemCore. Its robot code publishes to a bulletin board under /SlothTune holding notes for live readings, test results and gains. Right: three clients, the Driver Station laptop with its dashboards, this tool, and a coprocessor. A blue note goes from the robot code onto the board, then copies of it travel out to all three clients. Next this tool publishes a green request, start a test, which lands on the board, and the robot code, which subscribes to it, picks it up. Neither side needs to know the other exists.</desc>
 <style>
-.nt-pub { opacity: 0; animation: nt-pub 8s linear 1; }
+.nt-pub { opacity: 0; animation: nt-pub 8s linear infinite; }
 @keyframes nt-pub {
   0% { transform: translate(185px, 140px); opacity: 0; }
   2% { transform: translate(185px, 140px); opacity: 1; }
@@ -13,7 +13,7 @@
   12% { transform: translate(85px, 207px); opacity: 0; }
   100% { transform: translate(85px, 207px); opacity: 0; }
 }
-.nt-hl-n1 { opacity: 0; animation: nt-hl-n1 8s linear 1; }
+.nt-hl-n1 { opacity: 0; animation: nt-hl-n1 8s linear infinite; }
 @keyframes nt-hl-n1 {
   0% { opacity: 0; }
   9% { opacity: 0; }
@@ -22,7 +22,7 @@
   24% { opacity: 0; }
   100% { opacity: 0; }
 }
-.nt-c0 { transform: translate(270px, 138px); animation: nt-c0 8s linear 1; }
+.nt-c0 { transform: translate(270px, 138px); animation: nt-c0 8s linear infinite; }
 @keyframes nt-c0 {
   0% { transform: translate(240px, 178px); opacity: 0; }
   15% { transform: translate(240px, 178px); opacity: 0; }
@@ -31,7 +31,7 @@
   34% { transform: translate(296px, 98px); opacity: 0; }
   100% { transform: translate(296px, 98px); opacity: 0; }
 }
-.nt-c1 { transform: translate(270px, 190.5px); animation: nt-c1 8s linear 1; }
+.nt-c1 { transform: translate(270px, 190.5px); animation: nt-c1 8s linear infinite; }
 @keyframes nt-c1 {
   0% { transform: translate(240px, 207px); opacity: 0; }
   15% { transform: translate(240px, 207px); opacity: 0; }
@@ -40,7 +40,7 @@
   34% { transform: translate(296px, 174px); opacity: 0; }
   100% { transform: translate(296px, 174px); opacity: 0; }
 }
-.nt-c2 { transform: translate(270px, 253.5px); animation: nt-c2 8s linear 1; }
+.nt-c2 { transform: translate(270px, 253.5px); animation: nt-c2 8s linear infinite; }
 @keyframes nt-c2 {
   0% { transform: translate(240px, 257px); opacity: 0; }
   15% { transform: translate(240px, 257px); opacity: 0; }
@@ -49,7 +49,7 @@
   34% { transform: translate(296px, 250px); opacity: 0; }
   100% { transform: translate(296px, 250px); opacity: 0; }
 }
-.nt-hl-cl { opacity: 0; animation: nt-hl-cl 8s linear 1; }
+.nt-hl-cl { opacity: 0; animation: nt-hl-cl 8s linear infinite; }
 @keyframes nt-hl-cl {
   0% { opacity: 0; }
   30% { opacity: 0; }
@@ -58,7 +58,7 @@
   44% { opacity: 0; }
   100% { opacity: 0; }
 }
-.nt-req { opacity: 0; animation: nt-req 8s linear 1; }
+.nt-req { opacity: 0; animation: nt-req 8s linear infinite; }
 @keyframes nt-req {
   0% { transform: translate(330px, 174px); opacity: 0; }
   50% { transform: translate(330px, 174px); opacity: 0; }
@@ -69,7 +69,7 @@
   65% { transform: translate(185px, 207px); opacity: 0; }
   100% { transform: translate(185px, 207px); opacity: 0; }
 }
-.nt-n4 { animation: nt-n4 8s linear 1; }
+.nt-n4 { animation: nt-n4 8s linear infinite; }
 @keyframes nt-n4 {
   0% { opacity: 0; }
   62% { opacity: 0; }
@@ -78,7 +78,7 @@
   97% { opacity: 0; }
   100% { opacity: 0; }
 }
-.nt-hl-n4 { opacity: 0; animation: nt-hl-n4 8s linear 1; }
+.nt-hl-n4 { opacity: 0; animation: nt-hl-n4 8s linear infinite; }
 @keyframes nt-hl-n4 {
   0% { opacity: 0; }
   63% { opacity: 0; }
@@ -87,7 +87,7 @@
   74% { opacity: 0; }
   100% { opacity: 0; }
 }
-.nt-sub { opacity: 0; animation: nt-sub 8s linear 1; }
+.nt-sub { opacity: 0; animation: nt-sub 8s linear infinite; }
 @keyframes nt-sub {
   0% { transform: translate(185px, 207px); opacity: 0; }
   70% { transform: translate(185px, 207px); opacity: 0; }
@@ -96,7 +96,7 @@
   82% { transform: translate(185px, 128px); opacity: 0; }
   100% { transform: translate(185px, 128px); opacity: 0; }
 }
-.nt-hl-code { opacity: 0; animation: nt-hl-code 8s linear 1; }
+.nt-hl-code { opacity: 0; animation: nt-hl-code 8s linear infinite; }
 @keyframes nt-hl-code {
   0% { opacity: 0; }
   79% { opacity: 0; }

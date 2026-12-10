@@ -7,19 +7,19 @@
 @keyframes fw-pk0{0%{transform:translateX(0px);opacity:0}6%{transform:translateX(0px);opacity:0}6.5%{transform:translateX(0px);opacity:1}9%{transform:translateX(45px);opacity:1}9.5%{transform:translateX(45px);opacity:0}100%{transform:translateX(45px);opacity:0}}
 @keyframes fw-bl0{0%{opacity:0}8.9%{opacity:0}9%{opacity:1}11.4%{opacity:1}11.5%{opacity:0}13.9%{opacity:0}14%{opacity:1}16.4%{opacity:1}16.5%{opacity:0}18.9%{opacity:0}19%{opacity:1}21.4%{opacity:1}21.5%{opacity:0}21.9%{opacity:0}22%{opacity:0}100%{opacity:0}}
 @keyframes fw-done0{0%{opacity:0.3}22%{opacity:0.3}22.6%{opacity:1}94%{opacity:1}98%{opacity:0.3}100%{opacity:0.3}}
-.fw-pk0{opacity:0;animation:fw-pk0 8s linear 1}.fw-bl0{opacity:0;animation:fw-bl0 8s linear 1}.fw-done0{opacity:1;animation:fw-done0 8s linear 1}
+.fw-pk0{opacity:0;animation:fw-pk0 8s linear infinite}.fw-bl0{opacity:0;animation:fw-bl0 8s linear infinite}.fw-done0{opacity:1;animation:fw-done0 8s linear infinite}
 @keyframes fw-pk1{0%{transform:translateX(0px);opacity:0}27%{transform:translateX(0px);opacity:0}27.5%{transform:translateX(0px);opacity:1}30%{transform:translateX(117px);opacity:1}30.5%{transform:translateX(117px);opacity:0}100%{transform:translateX(117px);opacity:0}}
 @keyframes fw-bl1{0%{opacity:0}29.9%{opacity:0}30%{opacity:1}32.4%{opacity:1}32.5%{opacity:0}34.9%{opacity:0}35%{opacity:1}37.4%{opacity:1}37.5%{opacity:0}39.9%{opacity:0}40%{opacity:1}42.4%{opacity:1}42.5%{opacity:0}42.9%{opacity:0}43%{opacity:0}100%{opacity:0}}
 @keyframes fw-done1{0%{opacity:0.3}43%{opacity:0.3}43.6%{opacity:1}94%{opacity:1}98%{opacity:0.3}100%{opacity:0.3}}
-.fw-pk1{opacity:0;animation:fw-pk1 8s linear 1}.fw-bl1{opacity:0;animation:fw-bl1 8s linear 1}.fw-done1{opacity:1;animation:fw-done1 8s linear 1}
+.fw-pk1{opacity:0;animation:fw-pk1 8s linear infinite}.fw-bl1{opacity:0;animation:fw-bl1 8s linear infinite}.fw-done1{opacity:1;animation:fw-done1 8s linear infinite}
 @keyframes fw-pk2{0%{transform:translateX(0px);opacity:0}48%{transform:translateX(0px);opacity:0}48.5%{transform:translateX(0px);opacity:1}51%{transform:translateX(189px);opacity:1}51.5%{transform:translateX(189px);opacity:0}100%{transform:translateX(189px);opacity:0}}
 @keyframes fw-bl2{0%{opacity:0}50.9%{opacity:0}51%{opacity:1}53.4%{opacity:1}53.5%{opacity:0}55.9%{opacity:0}56%{opacity:1}58.4%{opacity:1}58.5%{opacity:0}60.9%{opacity:0}61%{opacity:1}63.4%{opacity:1}63.5%{opacity:0}63.9%{opacity:0}64%{opacity:0}100%{opacity:0}}
 @keyframes fw-done2{0%{opacity:0.3}64%{opacity:0.3}64.6%{opacity:1}94%{opacity:1}98%{opacity:0.3}100%{opacity:0.3}}
-.fw-pk2{opacity:0;animation:fw-pk2 8s linear 1}.fw-bl2{opacity:0;animation:fw-bl2 8s linear 1}.fw-done2{opacity:1;animation:fw-done2 8s linear 1}
+.fw-pk2{opacity:0;animation:fw-pk2 8s linear infinite}.fw-bl2{opacity:0;animation:fw-bl2 8s linear infinite}.fw-done2{opacity:1;animation:fw-done2 8s linear infinite}
 @keyframes fw-pk3{0%{transform:translateX(0px);opacity:0}69%{transform:translateX(0px);opacity:0}69.5%{transform:translateX(0px);opacity:1}72%{transform:translateX(261px);opacity:1}72.5%{transform:translateX(261px);opacity:0}100%{transform:translateX(261px);opacity:0}}
 @keyframes fw-bl3{0%{opacity:0}71.9%{opacity:0}72%{opacity:1}74.4%{opacity:1}74.5%{opacity:0}76.9%{opacity:0}77%{opacity:1}79.4%{opacity:1}79.5%{opacity:0}81.9%{opacity:0}82%{opacity:1}84.4%{opacity:1}84.5%{opacity:0}84.9%{opacity:0}85%{opacity:0}100%{opacity:0}}
 @keyframes fw-done3{0%{opacity:0.3}85%{opacity:0.3}85.6%{opacity:1}94%{opacity:1}98%{opacity:0.3}100%{opacity:0.3}}
-.fw-pk3{opacity:0;animation:fw-pk3 8s linear 1}.fw-bl3{opacity:0;animation:fw-bl3 8s linear 1}.fw-done3{opacity:1;animation:fw-done3 8s linear 1}
+.fw-pk3{opacity:0;animation:fw-pk3 8s linear infinite}.fw-bl3{opacity:0;animation:fw-bl3 8s linear infinite}.fw-done3{opacity:1;animation:fw-done3 8s linear infinite}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
 <text x="16" y="28" font-size="16" font-weight="700" fill="#222222">SPARK firmware: update it, match it, check it</text>

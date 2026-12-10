@@ -14,10 +14,16 @@ def read(name):
 
 
 class TheTab(unittest.TestCase):
-    def test_it_is_a_tab_with_its_own_button_in_the_header(self):
-        html = read("index.html")
+    def test_it_is_a_tab_after_troubleshoot_with_no_number(self):
+        from slothtune import stages
+        html, bar = read("index.html"), stages.nav_html()
         self.assertIn('<section id="tab-learn" class="tab"', html)
-        self.assertIn('<button id="learn-b" class="btn" data-tip="tab.learn">Learn</button>', html)
+        self.assertNotIn('id="learn-b"', html, "one Learn button: the bar's, not the header's")
+        learn = '<button data-tab="learn" class="guide-b learn-b" data-tip="tab.learn">Learn</button>'
+        self.assertIn(learn, bar)
+        last = bar.rindex('class="stage-b"')
+        self.assertIn('data-stage-btn="trouble"', bar[last:bar.index(learn)], "right after the last stage, Troubleshoot")
+        self.assertNotIn('class="sn"', bar[bar.index(learn) - 20:bar.index(learn) + len(learn)], "no number")
         self.assertLess(html.index('src="learn.js"'), html.index('src="book.js"'))
         self.assertIn('"Book"', read("loadcheck.js"))
 
@@ -41,7 +47,7 @@ class TheTab(unittest.TestCase):
         units = learn[start:learn.index("];", start)]
         keys = [k for arr in re.findall(r"lessons: \[([^\]]*)\]", units) for k in re.findall(r'"([A-Za-z_0-9]+)"', arr)]
         defined = set(re.findall(r"^    ([A-Za-z_0-9]+): \{ title", learn, re.M))
-        self.assertEqual(len(re.findall(r"\{ id: ", units)), 18)
+        self.assertEqual(len(re.findall(r"\{ id: ", units)), 23)
         self.assertGreater(len(keys), 150)
         self.assertEqual([k for k in keys if k not in defined], [])
 

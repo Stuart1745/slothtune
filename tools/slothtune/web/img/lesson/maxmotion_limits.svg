@@ -4,29 +4,29 @@
 <title id="maxmotion_limits-title">MAXMotion's limits from the model</title>
 <desc id="maxmotion_limits-desc">Animated, left to right. A volts bar, the compensation voltage (set just under the battery measured under load), fills to 80%, the volts the tool plans with; the top 20% is hatched. An arrow turns those volts into a top speed: (volts − kS − kG) / kV. A top-speed bar fills to 80%, the cruise speed; its top 20% is hatched too. Then the speed-time profile is drawn: it speeds up, cruises at that 80% level under the dashed top speed, and slows down. What's left over is kept for feedback. Acceleration is limited by the volts left at cruise and by the current limit: the smaller wins, less 20%.</desc>
 <style>
-.mm-af{animation:mm-af 8s linear 1}
+.mm-af{animation:mm-af 8s linear infinite}
 @keyframes mm-af{0%,4%{transform:translateY(264px) scaleY(0) translateY(-264px)}18%{transform:translateY(264px) scaleY(1) translateY(-264px)}96%{transform:translateY(264px) scaleY(1) translateY(-264px);opacity:1}99%{transform:translateY(264px) scaleY(1) translateY(-264px);opacity:0}100%{transform:translateY(264px) scaleY(0) translateY(-264px);opacity:0}}
-.mm-ah{animation:mm-ah 8s linear 1}
+.mm-ah{animation:mm-ah 8s linear infinite}
 @keyframes mm-ah{0%,19%{opacity:0}20.5%,96%{opacity:1}99%,100%{opacity:0}}
-.mm-aft{animation:mm-aft 8s linear 1}
+.mm-aft{animation:mm-aft 8s linear infinite}
 @keyframes mm-aft{0%,16%{opacity:0}17.5%,96%{opacity:1}99%,100%{opacity:0}}
-.mm-aht{animation:mm-aht 8s linear 1}
+.mm-aht{animation:mm-aht 8s linear infinite}
 @keyframes mm-aht{0%,19%{opacity:0}20.5%,96%{opacity:1}99%,100%{opacity:0}}
-.mm-bf{animation:mm-bf 8s linear 1}
+.mm-bf{animation:mm-bf 8s linear infinite}
 @keyframes mm-bf{0%,38%{transform:translateY(264px) scaleY(0) translateY(-264px)}52%{transform:translateY(264px) scaleY(1) translateY(-264px)}96%{transform:translateY(264px) scaleY(1) translateY(-264px);opacity:1}99%{transform:translateY(264px) scaleY(1) translateY(-264px);opacity:0}100%{transform:translateY(264px) scaleY(0) translateY(-264px);opacity:0}}
-.mm-bh{animation:mm-bh 8s linear 1}
+.mm-bh{animation:mm-bh 8s linear infinite}
 @keyframes mm-bh{0%,53%{opacity:0}54.5%,96%{opacity:1}99%,100%{opacity:0}}
-.mm-bft{animation:mm-bft 8s linear 1}
+.mm-bft{animation:mm-bft 8s linear infinite}
 @keyframes mm-bft{0%,50%{opacity:0}51.5%,96%{opacity:1}99%,100%{opacity:0}}
-.mm-bht{animation:mm-bht 8s linear 1}
+.mm-bht{animation:mm-bht 8s linear infinite}
 @keyframes mm-bht{0%,53%{opacity:0}54.5%,96%{opacity:1}99%,100%{opacity:0}}
-.mm-ar{animation:mm-ar 8s linear 1}
+.mm-ar{animation:mm-ar 8s linear infinite}
 @keyframes mm-ar{0%,24%{opacity:0}25.5%,96%{opacity:1}99%,100%{opacity:0}}
-.mm-cn{animation:mm-cn 8s linear 1}
+.mm-cn{animation:mm-cn 8s linear infinite}
 @keyframes mm-cn{0%,55%{opacity:0}56.5%,96%{opacity:1}99%,100%{opacity:0}}
-.mm-pw{animation:mm-pw 8s linear 1}
+.mm-pw{animation:mm-pw 8s linear infinite}
 @keyframes mm-pw{0%,58%{transform:translateX(-172px)}82%,100%{transform:translateX(0px)}}
-.mm-pf{animation:mm-pf 8s linear 1}
+.mm-pf{animation:mm-pf 8s linear infinite}
 @keyframes mm-pf{0%,96%{opacity:1}99%,100%{opacity:0}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

@@ -4,13 +4,13 @@
 <title id="pathplanner_settings-title">PathPlanner's settings and the first auto</title>
 <desc id="pathplanner_settings-desc">Animated, two parts. Top, a card of PathPlanner's Robot Config, kept in its own settings file: the drive gearing, wheel radius, module offsets, drive motor and drive current limit must match the robot code; the mass with bumpers and battery, moment of inertia, wheel grip (COF) and true maximum drive speed are measured on the robot. The path-following PID is set in the code, in PPHolonomicDriveController. Bottom, two timelines after a boot: boot, then disabled while waiting, then auto, with a cursor moving along both. In the first, the auto is built in autonomousInit with no warmup: when auto starts, PathPlanner first loads its classes, so the robot sits still while the path's target point moves on, then lurches after it and stays behind, marked late. In the second, the auto is built at boot and PathPlanner's warmup command loads the classes in the background while the robot is disabled, so the robot follows the target point on time. The warmup never drives the robot.</desc>
 <style>
-.pp-cur{transform:translateX(361.1px);animation:pp-cur 8s linear 1}
-.pp-tgt{transform:translateX(139px);animation:pp-tgt 8s linear 1}
-.pp-late{transform:translateX(81px);animation:pp-late 8s linear 1}
-.pp-on{transform:translateX(139px);animation:pp-on 8s linear 1}
-.pp-load{opacity:1;animation:pp-load 8s linear 1}
-.pp-warm{opacity:1;animation:pp-warm 8s linear 1}
-.pp-gap{opacity:1;animation:pp-gap 8s linear 1}
+.pp-cur{transform:translateX(361.1px);animation:pp-cur 8s linear infinite}
+.pp-tgt{transform:translateX(139px);animation:pp-tgt 8s linear infinite}
+.pp-late{transform:translateX(81px);animation:pp-late 8s linear infinite}
+.pp-on{transform:translateX(139px);animation:pp-on 8s linear infinite}
+.pp-load{opacity:1;animation:pp-load 8s linear infinite}
+.pp-warm{opacity:1;animation:pp-warm 8s linear infinite}
+.pp-gap{opacity:1;animation:pp-gap 8s linear infinite}
 @keyframes pp-cur{0%{transform:translateX(0px);opacity:0}1%{transform:translateX(1px);opacity:1}10%{transform:translateX(60.0px);opacity:1}45%{transform:translateX(240.0px);opacity:1}88%{transform:translateX(488.0px);opacity:1}92%{transform:translateX(488px);opacity:0}100%{transform:translateX(488px);opacity:0}}
 @keyframes pp-tgt{0%{transform:translateX(0px);opacity:0}44%{transform:translateX(0px);opacity:0}45%{transform:translateX(0px);opacity:1}88%{transform:translateX(224px);opacity:1}92%{transform:translateX(224px);opacity:0}100%{transform:translateX(224px);opacity:0}}
 @keyframes pp-late{0%{transform:translateX(0px);opacity:1}59%{transform:translateX(0px);opacity:1}67%{transform:translateX(67px);opacity:1}71%{transform:translateX(81px);opacity:1}88%{transform:translateX(179px);opacity:1}92%{transform:translateX(179px);opacity:0}97%{transform:translateX(0px);opacity:0}100%{transform:translateX(0px);opacity:1}}

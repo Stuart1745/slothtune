@@ -4,21 +4,21 @@
 <title id="can_termination-title">CAN termination: soak up the echo</title>
 <desc id="can_termination-desc">Animated. Two CAN cables, each with a signal bump traveling along it. Top, with no terminator at the far end: the bump reaches the open end and bounces back as an echo, which runs into the next bit and garbles it. Bottom, with a 120 ohm terminator at each end: each bump is soaked up at the far end and nothing comes back. The robot controller has one built in (a roboRIO, and SystemCore on each of its buses); the PDH has one you switch on. With every device powered off, a meter across CAN-H and CAN-L reads the two in parallel: about 60 ohms is exactly two, 120 means one end is missing or the cable to it is broken, 40 means one too many, near zero is a short.</desc>
 <style>
-.ta-p1{opacity:0;animation:ta-p1 8s linear 1}
+.ta-p1{opacity:0;animation:ta-p1 8s linear infinite}
 @keyframes ta-p1{0%{opacity:0;transform:translateX(0.0px)}1.5%{opacity:0;transform:translateX(0.0px)}2%{opacity:1;transform:translateX(0.0px)}35%{opacity:1;transform:translateX(380.0px)}35.3%{opacity:0;transform:translateX(380.0px)}100%{opacity:0;transform:translateX(380.0px)}}
-.ta-echo{transform:translateX(-140px);animation:ta-echo 8s linear 1}
+.ta-echo{transform:translateX(-140px);animation:ta-echo 8s linear infinite}
 @keyframes ta-echo{0%{opacity:0;transform:translateX(0.0px)}35%{opacity:0;transform:translateX(0.0px)}35.3%{opacity:1;transform:translateX(0.0px)}68%{opacity:1;transform:translateX(-380.0px)}70%{opacity:0;transform:translateX(-380.0px)}100%{opacity:0;transform:translateX(-380.0px)}}
-.ta-p2{opacity:0;animation:ta-p2 8s linear 1}
+.ta-p2{opacity:0;animation:ta-p2 8s linear infinite}
 @keyframes ta-p2{0%{opacity:0;transform:translateX(0.0px)}44.5%{opacity:0;transform:translateX(0.0px)}45%{opacity:1;transform:translateX(0.0px)}56.5%{opacity:1;transform:translateX(132.4px)}56.8%{opacity:0;transform:translateX(132.4px)}100%{opacity:0;transform:translateX(132.4px)}}
-.ta-jag{opacity:0;animation:ta-jag 8s linear 1}
+.ta-jag{opacity:0;animation:ta-jag 8s linear infinite}
 @keyframes ta-jag{0%{opacity:0;transform:translateX(0.0px)}56.5%{opacity:0;transform:translateX(0.0px)}56.8%{opacity:1;transform:translateX(0.0px)}66.5%{opacity:1;transform:translateX(115.2px)}72.5%{opacity:0;transform:translateX(184.2px)}100%{opacity:0;transform:translateX(184.2px)}}
-.ta-garb{opacity:0;animation:ta-garb 8s linear 1}
+.ta-garb{opacity:0;animation:ta-garb 8s linear infinite}
 @keyframes ta-garb{0%{opacity:0}56.5%{opacity:0}57.5%{opacity:1}90%{opacity:1}93%{opacity:0}100%{opacity:0}}
-.tb-p1{opacity:0;animation:tb-p1 8s linear 1}
+.tb-p1{opacity:0;animation:tb-p1 8s linear infinite}
 @keyframes tb-p1{0%{opacity:0;transform:translateX(0.0px)}1.5%{opacity:0;transform:translateX(0.0px)}2%{opacity:1;transform:translateX(0.0px)}35%{opacity:1;transform:translateX(376.0px)}38%{opacity:0;transform:translateX(384.0px)}100%{opacity:0;transform:translateX(384.0px)}}
-.tb-p2{opacity:0;animation:tb-p2 8s linear 1}
+.tb-p2{opacity:0;animation:tb-p2 8s linear infinite}
 @keyframes tb-p2{0%{opacity:0;transform:translateX(0.0px)}44.5%{opacity:0;transform:translateX(0.0px)}45%{opacity:1;transform:translateX(0.0px)}78%{opacity:1;transform:translateX(376.0px)}81%{opacity:0;transform:translateX(384.0px)}100%{opacity:0;transform:translateX(384.0px)}}
-.tb-glow{opacity:0;animation:tb-glow 8s linear 1}
+.tb-glow{opacity:0;animation:tb-glow 8s linear infinite}
 @keyframes tb-glow{0%{opacity:0}35%{opacity:0}36%{opacity:1}42%{opacity:0}78%{opacity:0}79%{opacity:1}85%{opacity:0}100%{opacity:0}}
 .tb-p1{transform:translateX(330px);opacity:1}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }

@@ -230,7 +230,7 @@ def nav_html():
                      f'data-n="{s["n"]}" data-short="{html.escape(s["short"])}" data-guide="{guide}">'
                      f'<button class="stage-b" data-stage-btn="{s["id"]}" data-tip="stage.{s["id"]}"'
                      + (f' {opens(tools[0][1])}' if single else f' aria-controls="{box}" aria-expanded="false"') + '>'
-                     f'<span class="sn">{s["n"]}</span> {html.escape(s["short"])}</button></div>')
+                     f'<span class="sn">{s["n"]}</span> <span class="sname">{html.escape(s["short"])}</span></button></div>')
         if not single:
             # The tray opens with the stage's own number disc and name, then a chevron: "2 Bring-up >"
             # in the stage's color (Stuart 12-09: a different color, so they read as the stage's parts).
@@ -239,6 +239,9 @@ def nav_html():
                     f'<span class="tray-name">{html.escape(s["short"])}</span>{CHEVRON}</span>')
             boxes.append(f'<span class="stage-tools" id="{box}" data-for="{s["id"]}" data-short="{html.escape(s["short"])}" role="group" '
                          f'aria-label="{html.escape(s["short"])}: its tools">{head}{"".join(tool(*t) for t in tools)}</span>')
+    # Learn (Stuart 12-10: "after the troubleshoot but have no number"): every lesson as a book, for
+    # any stage, so it follows the six stages with no number disc of its own.
+    parts.append('<button data-tab="learn" class="guide-b learn-b" data-tip="tab.learn">Learn</button>')
     util = "".join(tool(lab, go, tip) for lab, go, tip in UTILITIES)
     parts += boxes
     parts.append(f'<span class="nav-util">{util}</span>')

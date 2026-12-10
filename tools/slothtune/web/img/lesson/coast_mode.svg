@@ -4,11 +4,11 @@
 <title id="cm-title">Coast mode: turn the wheels by hand</title>
 <desc id="cm-desc">Animated. Left: a wheel. A hand push in brake mode turns it only a little, because the controller shorts the motor's windings and it resists being turned. In coast mode the same push spins it freely. Right: two cards, BRAKE with the windings shorted together and COAST with them left open; the active one is highlighted. Bottom: a timeline with a moving marker: brake before, coast only for the capture while the robot is disabled, then brake always put back.</desc>
 <style>
-.cm-wheel { transform-box: view-box; transform-origin: 0 0; animation: cm-wheel 8s linear 1; }
-.cm-push { animation: cm-push 8s linear 1; }
-.cm-hb { animation: cm-hb 8s linear 1; }
-.cm-hc { opacity: 0; animation: cm-hc 8s linear 1; }
-.cm-cur { animation: cm-cur 8s linear 1; }
+.cm-wheel { transform-box: view-box; transform-origin: 0 0; animation: cm-wheel 8s linear infinite; }
+.cm-push { animation: cm-push 8s linear infinite; }
+.cm-hb { animation: cm-hb 8s linear infinite; }
+.cm-hc { opacity: 0; animation: cm-hc 8s linear infinite; }
+.cm-cur { animation: cm-cur 8s linear infinite; }
 @keyframes cm-wheel {
   0% { transform: rotate(0deg); }
   7% { transform: rotate(0deg); animation-timing-function: cubic-bezier(.2,.7,.4,1); }

@@ -4,19 +4,19 @@
 <title id="bayes_search-title">Smart, step 2: a search that learns from every round</title>
 <desc id="bayes_search-desc">Animated, a graph of cost, lower is better, against kP from half to double. Orange dots are rounds the robot ran. A blue line is the best guess of the cost everywhere, drawn through them smoothly, not exactly, because single runs are noisy; a pale blue band around it is wide where nothing has been tried and narrow near the dots. Below, a purple curve is the expected improvement: high where the guess is low, or where the band is wide enough that something better might hide. Its peak picks the next round, a dashed line. The new dot lands there, the line and band redraw and the band narrows around it. The gains kept are the lowest point of the blue line, not the luckiest dot.</desc>
 <style>
-.bas1{animation:bas1 10s linear 1}
+.bas1{animation:bas1 10s linear infinite}
 @keyframes bas1{0%,6%{opacity:0}7.5%,52%{opacity:1}53.5%,96%{opacity:0}99%,100%{opacity:0}}
-.bas2{animation:bas2 10s linear 1}
+.bas2{animation:bas2 10s linear infinite}
 @keyframes bas2{0%,56%{opacity:0}57.5%,96%{opacity:1}99%,100%{opacity:0}}
-.bas3{animation:bas3 10s linear 1}
+.bas3{animation:bas3 10s linear infinite}
 @keyframes bas3{0%,86%{opacity:0}87.5%,96%{opacity:1}99%,100%{opacity:0}}
-.bas4{animation:bas4 10s linear 1}
+.bas4{animation:bas4 10s linear infinite}
 @keyframes bas4{0%,4%{opacity:0}5.5%,96%{opacity:1}99%,100%{opacity:0}}
-.bas5{animation:bas5 10s linear 1}
+.bas5{animation:bas5 10s linear infinite}
 @keyframes bas5{0%,4%{opacity:0}5.5%,96%{opacity:1}99%,100%{opacity:0}}
-.bas6{animation:bas6 10s linear 1}
+.bas6{animation:bas6 10s linear infinite}
 @keyframes bas6{0%,4%{opacity:0}5.5%,96%{opacity:1}99%,100%{opacity:0}}
-.bas7{animation:bas7 10s linear 1}
+.bas7{animation:bas7 10s linear infinite}
 @keyframes bas7{0%,55%{opacity:0}56.5%,96%{opacity:1}99%,100%{opacity:0}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

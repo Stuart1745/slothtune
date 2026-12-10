@@ -4,27 +4,27 @@
 <title id="explore_grid-title">Explore first: nine tries in a grid</title>
 <desc id="explore_grid-desc">Animated, a three by three grid: across, kP at half, the same and double; up, kD at half, the same and double. The middle square, the gains it started on, scores 82 first. Then the other eight fill in one at a time with their scores: 64, 90, 74, 79, 58, 71, 88 and 94. The best, 94, at double kP and double kD, is outlined in green, and an arrow says the advice goes on from here. A note: the nearest dip isn't always the deepest, so a coarse look first starts the fine steps in the right valley.</desc>
 <style>
-.exg1{animation:exg1 9s linear 1}
+.exg1{animation:exg1 9s linear infinite}
 @keyframes exg1{0%,5.0%{opacity:0}6.5%,96%{opacity:1}99%,100%{opacity:0}}
-.exg2{animation:exg2 9s linear 1}
+.exg2{animation:exg2 9s linear infinite}
 @keyframes exg2{0%,12.5%{opacity:0}14.0%,96%{opacity:1}99%,100%{opacity:0}}
-.exg3{animation:exg3 9s linear 1}
+.exg3{animation:exg3 9s linear infinite}
 @keyframes exg3{0%,20.0%{opacity:0}21.5%,96%{opacity:1}99%,100%{opacity:0}}
-.exg4{animation:exg4 9s linear 1}
+.exg4{animation:exg4 9s linear infinite}
 @keyframes exg4{0%,27.5%{opacity:0}29.0%,96%{opacity:1}99%,100%{opacity:0}}
-.exg5{animation:exg5 9s linear 1}
+.exg5{animation:exg5 9s linear infinite}
 @keyframes exg5{0%,35.0%{opacity:0}36.5%,96%{opacity:1}99%,100%{opacity:0}}
-.exg6{animation:exg6 9s linear 1}
+.exg6{animation:exg6 9s linear infinite}
 @keyframes exg6{0%,42.5%{opacity:0}44.0%,96%{opacity:1}99%,100%{opacity:0}}
-.exg7{animation:exg7 9s linear 1}
+.exg7{animation:exg7 9s linear infinite}
 @keyframes exg7{0%,50.0%{opacity:0}51.5%,96%{opacity:1}99%,100%{opacity:0}}
-.exg8{animation:exg8 9s linear 1}
+.exg8{animation:exg8 9s linear infinite}
 @keyframes exg8{0%,57.5%{opacity:0}59.0%,96%{opacity:1}99%,100%{opacity:0}}
-.exg9{animation:exg9 9s linear 1}
+.exg9{animation:exg9 9s linear infinite}
 @keyframes exg9{0%,65.0%{opacity:0}66.5%,96%{opacity:1}99%,100%{opacity:0}}
-.exg10{animation:exg10 9s linear 1}
+.exg10{animation:exg10 9s linear infinite}
 @keyframes exg10{0%,74%{opacity:0}75.5%,96%{opacity:1}99%,100%{opacity:0}}
-.exg11{animation:exg11 9s linear 1}
+.exg11{animation:exg11 9s linear infinite}
 @keyframes exg11{0%,80%{opacity:0}81.5%,96%{opacity:1}99%,100%{opacity:0}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

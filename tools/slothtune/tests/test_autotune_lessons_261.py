@@ -26,15 +26,16 @@ def read(name):
 class LessonsTest(unittest.TestCase):
     def test_the_unit_teaches_every_method_with_a_drawing(self):
         learn = read("learn.js")
-        unit = re.search(r'id: "autotune", title: "17\. [^"]+", lessons: \[([^\]]*)\]', learn)
+        unit = re.search(r'id: "autotune", title: "\d+\. [^"]+", lessons: \[([^\]]*)\]', learn)
         self.assertIsNotNone(unit)
         self.assertEqual(re.findall(r'"(\w+)"', unit.group(1)), NEW)
         for k in NEW:
             self.assertIn(f'src: "img/lesson/{k}.svg"', learn, k)
             svg = read(os.path.join("img", "lesson", f"{k}.svg"))
-            # The house rules for a drawing: plays once, holds still for reduced motion, says what it shows.
+            # The house rules for a drawing: loops (Pause shows its still frame), holds still for reduced
+            # motion, says what it shows.
             self.assertIn("prefers-reduced-motion: reduce", svg, k)
-            self.assertNotIn("infinite", svg, k)
+            self.assertIn("infinite", svg, k)
             self.assertIn(f'<desc id="{k}-desc">', svg, k)
 
     def test_every_auto_tune_control_links_its_lesson(self):

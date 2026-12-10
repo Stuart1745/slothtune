@@ -4,39 +4,39 @@
 <title id="auto_tune-title">One round of the auto-tuner</title>
 <desc id="auto_tune-desc">Animated, four boxes sit around a loop of arrows: 1, set the gains; 2, run the test; 3, score it; 4, pick the next gains. Each lights in turn, three times round, while the round number in the middle counts up. Then a green box off the score box lights: every goal met three rounds in a row, the pod is done. A note: each pod ends on its best gains, and Save writes them.</desc>
 <style>
-.aut1{animation:aut1 10s linear 1}
+.aut1{animation:aut1 10s linear infinite}
 @keyframes aut1{0%,4.0%{opacity:0}5.5%,9.5%{opacity:1}11.0%,96%{opacity:0}99%,100%{opacity:0}}
-.aut2{animation:aut2 10s linear 1}
+.aut2{animation:aut2 10s linear infinite}
 @keyframes aut2{0%,28.8%{opacity:0}30.3%,34.3%{opacity:1}35.8%,96%{opacity:0}99%,100%{opacity:0}}
-.aut3{animation:aut3 10s linear 1}
+.aut3{animation:aut3 10s linear infinite}
 @keyframes aut3{0%,53.6%{opacity:0}55.1%,59.1%{opacity:1}60.6%,96%{opacity:0}99%,100%{opacity:0}}
-.aut4{animation:aut4 10s linear 1}
+.aut4{animation:aut4 10s linear infinite}
 @keyframes aut4{0%,10.2%{opacity:0}11.7%,15.7%{opacity:1}17.2%,96%{opacity:0}99%,100%{opacity:0}}
-.aut5{animation:aut5 10s linear 1}
+.aut5{animation:aut5 10s linear infinite}
 @keyframes aut5{0%,35.0%{opacity:0}36.5%,40.5%{opacity:1}42.0%,96%{opacity:0}99%,100%{opacity:0}}
-.aut6{animation:aut6 10s linear 1}
+.aut6{animation:aut6 10s linear infinite}
 @keyframes aut6{0%,59.800000000000004%{opacity:0}61.300000000000004%,65.30000000000001%{opacity:1}66.80000000000001%,96%{opacity:0}99%,100%{opacity:0}}
-.aut7{animation:aut7 10s linear 1}
+.aut7{animation:aut7 10s linear infinite}
 @keyframes aut7{0%,16.4%{opacity:0}17.9%,21.9%{opacity:1}23.4%,96%{opacity:0}99%,100%{opacity:0}}
-.aut8{animation:aut8 10s linear 1}
+.aut8{animation:aut8 10s linear infinite}
 @keyframes aut8{0%,41.2%{opacity:0}42.7%,46.7%{opacity:1}48.2%,96%{opacity:0}99%,100%{opacity:0}}
-.aut9{animation:aut9 10s linear 1}
+.aut9{animation:aut9 10s linear infinite}
 @keyframes aut9{0%,66.0%{opacity:0}67.5%,71.5%{opacity:1}73.0%,96%{opacity:0}99%,100%{opacity:0}}
-.aut10{animation:aut10 10s linear 1}
+.aut10{animation:aut10 10s linear infinite}
 @keyframes aut10{0%,22.6%{opacity:0}24.1%,28.1%{opacity:1}29.6%,96%{opacity:0}99%,100%{opacity:0}}
-.aut11{animation:aut11 10s linear 1}
+.aut11{animation:aut11 10s linear infinite}
 @keyframes aut11{0%,47.4%{opacity:0}48.9%,52.9%{opacity:1}54.4%,96%{opacity:0}99%,100%{opacity:0}}
-.aut12{animation:aut12 10s linear 1}
+.aut12{animation:aut12 10s linear infinite}
 @keyframes aut12{0%,72.2%{opacity:0}73.7%,77.7%{opacity:1}79.2%,96%{opacity:0}99%,100%{opacity:0}}
-.aut13{animation:aut13 10s linear 1}
+.aut13{animation:aut13 10s linear infinite}
 @keyframes aut13{0%,4.0%{opacity:0}5.5%,28.4%{opacity:1}29.9%,96%{opacity:0}99%,100%{opacity:0}}
-.aut14{animation:aut14 10s linear 1}
+.aut14{animation:aut14 10s linear infinite}
 @keyframes aut14{0%,28.8%{opacity:0}30.3%,53.2%{opacity:1}54.7%,96%{opacity:0}99%,100%{opacity:0}}
-.aut15{animation:aut15 10s linear 1}
+.aut15{animation:aut15 10s linear infinite}
 @keyframes aut15{0%,53.6%{opacity:0}55.1%,78.0%{opacity:1}79.5%,96%{opacity:0}99%,100%{opacity:0}}
-.aut16{animation:aut16 10s linear 1}
+.aut16{animation:aut16 10s linear infinite}
 @keyframes aut16{0%,78%{opacity:0}79.5%,96%{opacity:1}99%,100%{opacity:0}}
-.aut17{animation:aut17 10s linear 1}
+.aut17{animation:aut17 10s linear infinite}
 @keyframes aut17{0%,80%{opacity:0}81.5%,96%{opacity:1}99%,100%{opacity:0}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

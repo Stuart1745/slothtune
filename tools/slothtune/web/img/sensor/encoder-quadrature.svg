@@ -4,50 +4,50 @@
 <title id="eq-title">Quadrature encoder: two channels, a quarter cycle apart</title>
 <desc id="eq-desc">Animated. A slotted disc turns under two sensors, A and B, placed so their signals are a quarter cycle apart. Each sensor's output is high while it is over a slot. To the right, the A and B square waves slide past a "now" line in step with the disc, with a dot on every edge: four edges per cycle. For half the loop the disc turns forward, A leads B, and the count climbs from 0 to 8 (two cycles, four edges each). For the other half it turns backward, B leads A, and the count falls back to 0. One sensor can't tell direction; two, a quarter cycle apart, can (quad = four states). Counting all 4 edges (4X): the REV Through Bore's 2048 cycles a turn are 8192 counts. Speed: count ticks in a set time, or time a set number of ticks.</desc>
 <style>
-  .disc { transform-origin: 112px 156px; animation: eq-spin 8s linear 1; }
+  .disc { transform-origin: 112px 156px; animation: eq-spin 8s linear infinite; }
   @keyframes eq-spin {
     0% { transform: rotate(0deg); } 45% { transform: rotate(90deg); }
     50% { transform: rotate(90deg); } 95% { transform: rotate(0deg); }
     100% { transform: rotate(0deg); }
   }
-  .tape { animation: eq-tape 8s linear 1; }
+  .tape { animation: eq-tape 8s linear infinite; }
   @keyframes eq-tape {
     0% { transform: translateX(0px); } 45% { transform: translateX(-160px); }
     50% { transform: translateX(-160px); } 95% { transform: translateX(0px); }
     100% { transform: translateX(0px); }
   }
-  .headA { fill: #ffffff; animation: eq-headA 8s step-end 1; }
+  .headA { fill: #ffffff; animation: eq-headA 8s step-end infinite; }
   @keyframes eq-headA {
     0% { fill: #ffffff; } 8.4375% { fill: #446ce3; } 19.6875% { fill: #ffffff; }
     30.9375% { fill: #446ce3; } 42.1875% { fill: #ffffff; } 52.8125% { fill: #446ce3; }
     64.0625% { fill: #ffffff; } 75.3125% { fill: #446ce3; } 86.5625% { fill: #ffffff; }
     100% { fill: #ffffff; }
   }
-  .headB { fill: #c2410c; animation: eq-headB 8s step-end 1; }
+  .headB { fill: #c2410c; animation: eq-headB 8s step-end infinite; }
   @keyframes eq-headB {
     0% { fill: #c2410c; } 2.8125% { fill: #ffffff; } 14.0625% { fill: #c2410c; }
     25.3125% { fill: #ffffff; } 36.5625% { fill: #c2410c; } 58.4375% { fill: #ffffff; }
     69.6875% { fill: #c2410c; } 80.9375% { fill: #ffffff; } 92.1875% { fill: #c2410c; }
     100% { fill: #c2410c; }
   }
-  .fwd { opacity: 1; animation: eq-fwd 8s step-end 1; }
+  .fwd { opacity: 1; animation: eq-fwd 8s step-end infinite; }
   @keyframes eq-fwd { 0% { opacity: 1; } 47.5% { opacity: 0; } 97.5% { opacity: 1; } 100% { opacity: 1; } }
-  .bwd { opacity: 0; animation: eq-bwd 8s step-end 1; }
+  .bwd { opacity: 0; animation: eq-bwd 8s step-end infinite; }
   @keyframes eq-bwd { 0% { opacity: 0; } 47.5% { opacity: 1; } 97.5% { opacity: 0; } 100% { opacity: 0; } }
-  .fwdText { opacity: 1; animation: eq-fwdText 8s step-end 1; }
+  .fwdText { opacity: 1; animation: eq-fwdText 8s step-end infinite; }
   @keyframes eq-fwdText { 0% { opacity: 1; } 47.5% { opacity: 0.4; } 97.5% { opacity: 1; } 100% { opacity: 1; } }
-  .bwdText { opacity: 0.4; animation: eq-bwdText 8s step-end 1; }
+  .bwdText { opacity: 0.4; animation: eq-bwdText 8s step-end infinite; }
   @keyframes eq-bwdText { 0% { opacity: 0.4; } 47.5% { opacity: 1; } 97.5% { opacity: 0.4; } 100% { opacity: 0.4; } }
-  .n0 { opacity: 1; animation: eq-n0 8s step-end 1; }
+  .n0 { opacity: 1; animation: eq-n0 8s step-end infinite; }
   .n1, .n2, .n3, .n4, .n5, .n6, .n7, .n8 { opacity: 0; }
-  .n1 { animation: eq-n1 8s step-end 1; }
-  .n2 { animation: eq-n2 8s step-end 1; }
-  .n3 { animation: eq-n3 8s step-end 1; }
-  .n4 { animation: eq-n4 8s step-end 1; }
-  .n5 { animation: eq-n5 8s step-end 1; }
-  .n6 { animation: eq-n6 8s step-end 1; }
-  .n7 { animation: eq-n7 8s step-end 1; }
-  .n8 { animation: eq-n8 8s step-end 1; }
+  .n1 { animation: eq-n1 8s step-end infinite; }
+  .n2 { animation: eq-n2 8s step-end infinite; }
+  .n3 { animation: eq-n3 8s step-end infinite; }
+  .n4 { animation: eq-n4 8s step-end infinite; }
+  .n5 { animation: eq-n5 8s step-end infinite; }
+  .n6 { animation: eq-n6 8s step-end infinite; }
+  .n7 { animation: eq-n7 8s step-end infinite; }
+  .n8 { animation: eq-n8 8s step-end infinite; }
   @keyframes eq-n0 { 0% { opacity: 1; } 2.8125% { opacity: 0; } 92.1875% { opacity: 1; } 100% { opacity: 1; } }
   @keyframes eq-n1 { 0% { opacity: 0; } 2.8125% { opacity: 1; } 8.4375% { opacity: 0; } 86.5625% { opacity: 1; } 92.1875% { opacity: 0; } 100% { opacity: 0; } }
   @keyframes eq-n2 { 0% { opacity: 0; } 8.4375% { opacity: 1; } 14.0625% { opacity: 0; } 80.9375% { opacity: 1; } 86.5625% { opacity: 0; } 100% { opacity: 0; } }

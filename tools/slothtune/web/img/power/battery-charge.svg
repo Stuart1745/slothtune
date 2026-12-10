@@ -4,7 +4,7 @@
 <style>
 /* One 8 s loop. The cursor waits 0-5 %, sweeps the chart 5-85 % (bulk to 34.25 %, absorption to 68.66 %,
    float to 85 %), holds to 95 %, then fades and jumps back. x on the chart = 292 + (t - 5) / 80 * 186. */
-.bc-e { animation: bc-e 2s linear 4; }
+.bc-e { animation: bc-e 2s linear infinite; }
 @keyframes bc-e {
   0% { transform: translate(193px, 124px); opacity: 0; }
   4% { opacity: 1; }
@@ -16,21 +16,21 @@
 .bc-e1 { animation-delay: -0.1667s; } .bc-e2 { animation-delay: -0.5s; } .bc-e3 { animation-delay: -0.8333s; }
 .bc-e4 { animation-delay: -1.1667s; } .bc-e5 { animation-delay: -1.5s; } .bc-e6 { animation-delay: -1.8333s; }
 /* fewer electrons as the current tapers: two dots drop out early in absorption, two more later */
-.bc-gC { animation: bc-gC 8s linear 1; }
-.bc-gB { animation: bc-gB 8s linear 1; }
+.bc-gC { animation: bc-gC 8s linear infinite; }
+.bc-gB { animation: bc-gB 8s linear infinite; }
 @keyframes bc-gC { 0%, 40% { opacity: 1; } 46%, 96.9% { opacity: 0; } 97%, 100% { opacity: 1; } }
 @keyframes bc-gB { 0%, 55% { opacity: 1; } 62%, 96.9% { opacity: 0; } 97%, 100% { opacity: 1; } }
-.bc-chipL { animation: bc-chipL 2s linear 4; }
-.bc-chipR { animation: bc-chipR 2s linear 4; }
+.bc-chipL { animation: bc-chipL 2s linear infinite; }
+.bc-chipR { animation: bc-chipR 2s linear infinite; }
 @keyframes bc-chipL { 0% { transform: translateX(0); opacity: 0; } 15% { opacity: 1; } 80% { opacity: 1; } 100% { transform: translateX(32px); opacity: 0; } }
 @keyframes bc-chipR { 0% { transform: translateX(0); opacity: 0; } 15% { opacity: 1; } 80% { opacity: 1; } 100% { transform: translateX(-32px); opacity: 0; } }
-.bc-chips { animation: bc-chips 8s linear 1; }
+.bc-chips { animation: bc-chips 8s linear infinite; }
 @keyframes bc-chips { 0%, 62% { opacity: 1; } 68.66%, 96.9% { opacity: 0; } 97%, 100% { opacity: 1; } }
-.bc-sulf { animation: bc-sulf 8s linear 1; }
+.bc-sulf { animation: bc-sulf 8s linear infinite; }
 @keyframes bc-sulf { 0%, 5% { opacity: 0.88; } 34.25% { opacity: 0.3; } 68.66% { opacity: 0; } 95% { opacity: 0; } 100% { opacity: 0.88; } }
-.bc-acid { animation: bc-acid 8s linear 1; }
+.bc-acid { animation: bc-acid 8s linear infinite; }
 @keyframes bc-acid { 0%, 5% { fill: #e3eef9; } 34.25% { fill: #a9cbee; } 68.66% { fill: #7fb3e6; } 95% { fill: #7fb3e6; } 100% { fill: #e3eef9; } }
-.bc-cursor { animation: bc-cursor 8s linear 1; }
+.bc-cursor { animation: bc-cursor 8s linear infinite; }
 @keyframes bc-cursor {
   0%, 5% { transform: translateX(0); opacity: 1; }
   85% { transform: translateX(186px); }
@@ -39,7 +39,7 @@
   97.1% { transform: translateX(0); opacity: 0; }
   100% { transform: translateX(0); opacity: 1; }
 }
-.bc-vdot { animation: bc-vdot 8s linear 1; }
+.bc-vdot { animation: bc-vdot 8s linear infinite; }
 @keyframes bc-vdot {
   0%, 5% { transform: translate(292px, 170.7px); opacity: 1; }
   8.66% { transform: translate(300.5px, 154.8px); }
@@ -58,7 +58,7 @@
   97.1% { transform: translate(292px, 170.7px); opacity: 0; }
   100% { transform: translate(292px, 170.7px); opacity: 1; }
 }
-.bc-idot { animation: bc-idot 8s linear 1; }
+.bc-idot { animation: bc-idot 8s linear infinite; }
 @keyframes bc-idot {
   0%, 5% { transform: translate(292px, 203px); opacity: 1; }
   34.25% { transform: translate(360px, 203px); }
@@ -80,15 +80,15 @@
   100% { transform: translate(292px, 203px); opacity: 1; }
 }
 /* the stage names light up, and the charger's display changes, as the cursor passes */
-.bc-sb { animation: bc-sb 8s linear 1; }
-.bc-sa { animation: bc-sa 8s linear 1; }
-.bc-sf { animation: bc-sf 8s linear 1; }
+.bc-sb { animation: bc-sb 8s linear infinite; }
+.bc-sa { animation: bc-sa 8s linear infinite; }
+.bc-sf { animation: bc-sf 8s linear infinite; }
 @keyframes bc-sb { 0%, 34.2% { fill: #446ce3; } 34.3%, 96.9% { fill: #5c5c5c; } 97%, 100% { fill: #446ce3; } }
 @keyframes bc-sa { 0%, 34.2% { fill: #5c5c5c; } 34.3%, 68.6% { fill: #446ce3; } 68.7%, 100% { fill: #5c5c5c; } }
 @keyframes bc-sf { 0%, 68.6% { fill: #5c5c5c; } 68.7%, 96.9% { fill: #446ce3; } 97%, 100% { fill: #5c5c5c; } }
-.bc-db { animation: bc-db 8s linear 1; }
-.bc-da { animation: bc-da 8s linear 1; }
-.bc-df { animation: bc-df 8s linear 1; }
+.bc-db { animation: bc-db 8s linear infinite; }
+.bc-da { animation: bc-da 8s linear infinite; }
+.bc-df { animation: bc-df 8s linear infinite; }
 @keyframes bc-db { 0%, 34.2% { opacity: 1; } 34.3%, 96.9% { opacity: 0; } 97%, 100% { opacity: 1; } }
 @keyframes bc-da { 0%, 34.2% { opacity: 0; } 34.3%, 68.6% { opacity: 1; } 68.7%, 100% { opacity: 0; } }
 @keyframes bc-df { 0%, 68.6% { opacity: 0; } 68.7%, 96.9% { opacity: 1; } 97%, 100% { opacity: 0; } }

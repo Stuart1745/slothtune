@@ -4,11 +4,11 @@
 <title id="sim-title">The simulator: your code, pretend physics</title>
 <desc id="sim-desc">Animated. At the top, one card: your robot code. Arrows carry the same code to two places. Left, the simulator on this laptop, with a physics model of the drivetrain: its graph draws a smooth measured curve that rises to the dashed setpoint, because it is a model: YAGSL runs the simulated modules on its own controller, so your gains do nothing there. Right, the real robot: its graph draws the same kind of curve, but jagged with noise. Below: nothing real moves in the simulator, so it is a good place to learn each test and check code changes; your gains have to be tuned on the robot, so simulator runs never tick a Guide step.</desc>
 <style>
-.sim-tr { stroke-dasharray: 1000; animation: sim-tr 8s linear 1; }
+.sim-tr { stroke-dasharray: 1000; animation: sim-tr 8s linear infinite; }
 @keyframes sim-tr { 0%, 14% { stroke-dashoffset: 1000; opacity: 1; } 70%, 92% { stroke-dashoffset: 0; opacity: 1; } 97%, 100% { stroke-dashoffset: 0; opacity: 0; } }
-.sim-d1 { opacity: 0; animation: sim-d1 8s ease-in-out 1; }
+.sim-d1 { opacity: 0; animation: sim-d1 8s ease-in-out infinite; }
 @keyframes sim-d1 { 0% { transform: translate(0px, 0px); opacity: 0; } 2% { transform: translate(0px, 0px); opacity: 1; } 12% { transform: translate(-70px, 26px); opacity: 1; } 14%, 100% { transform: translate(-70px, 26px); opacity: 0; } }
-.sim-d2 { opacity: 0; animation: sim-d2 8s ease-in-out 1; }
+.sim-d2 { opacity: 0; animation: sim-d2 8s ease-in-out infinite; }
 @keyframes sim-d2 { 0% { transform: translate(0px, 0px); opacity: 0; } 2% { transform: translate(0px, 0px); opacity: 1; } 12% { transform: translate(70px, 26px); opacity: 1; } 14%, 100% { transform: translate(70px, 26px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

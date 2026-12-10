@@ -4,23 +4,23 @@
 <title id="cm-title">Where the camera sits</title>
 <desc id="cm-desc">Animated. Top left, a robot seen from above: orange measurements appear from the robot center to the camera, forward and sideways, and the camera's view swings from straight ahead to the angle it really points. Top right, the same robot from the side: an orange measurement shows how far up the lens sits, and the view tilts up. That is the one fixed transform from robot center to camera lens. Below, a ray 1 degree off from where the code thinks the camera points draws out from the camera: the gap grows with distance, about 2 in at 10 ft and nearly 3 in at 13 ft.</desc>
 <style>
-.cm-d1{opacity:1;animation:cm-d1 8s linear 1}
+.cm-d1{opacity:1;animation:cm-d1 8s linear infinite}
 @keyframes cm-d1{0%{opacity:0}6%{opacity:0}9%{opacity:1}92%{opacity:1}95%{opacity:0}100%{opacity:0}}
-.cm-d2{opacity:1;animation:cm-d2 8s linear 1}
+.cm-d2{opacity:1;animation:cm-d2 8s linear infinite}
 @keyframes cm-d2{0%{opacity:0}12%{opacity:0}15%{opacity:1}92%{opacity:1}95%{opacity:0}100%{opacity:0}}
-.cm-d3{opacity:1;animation:cm-d3 8s linear 1}
+.cm-d3{opacity:1;animation:cm-d3 8s linear infinite}
 @keyframes cm-d3{0%{opacity:0}18%{opacity:0}21%{opacity:1}92%{opacity:1}95%{opacity:0}100%{opacity:0}}
-.cm-an{opacity:1;animation:cm-an 8s linear 1}
+.cm-an{opacity:1;animation:cm-an 8s linear infinite}
 @keyframes cm-an{0%{opacity:0}40%{opacity:0}44%{opacity:1}92%{opacity:1}95%{opacity:0}100%{opacity:0}}
-.cm-ca{transform-box:view-box;transform-origin:176px 124px;animation:cm-ca 8s ease-in-out 1}
+.cm-ca{transform-box:view-box;transform-origin:176px 124px;animation:cm-ca 8s ease-in-out infinite}
 @keyframes cm-ca{0%{opacity:1;transform:rotate(-30deg)}26%{opacity:1;transform:rotate(-30deg)}40%{opacity:1;transform:rotate(0deg)}92%{opacity:1;transform:rotate(0deg)}95%{opacity:0;transform:rotate(0deg)}96%{opacity:0;transform:rotate(-30deg)}100%{opacity:1;transform:rotate(-30deg)}}
-.cm-cb{transform-box:view-box;transform-origin:400px 140px;animation:cm-cb 8s ease-in-out 1}
+.cm-cb{transform-box:view-box;transform-origin:400px 140px;animation:cm-cb 8s ease-in-out infinite}
 @keyframes cm-cb{0%{opacity:1;transform:rotate(15deg)}26%{opacity:1;transform:rotate(15deg)}40%{opacity:1;transform:rotate(0deg)}92%{opacity:1;transform:rotate(0deg)}95%{opacity:0;transform:rotate(0deg)}96%{opacity:0;transform:rotate(15deg)}100%{opacity:1;transform:rotate(15deg)}}
-.cm-ray{stroke-dashoffset:0;animation:cm-ray 8s linear 1}
+.cm-ray{stroke-dashoffset:0;animation:cm-ray 8s linear infinite}
 @keyframes cm-ray{0%{opacity:1;stroke-dashoffset:100}48%{opacity:1;stroke-dashoffset:100}74%{opacity:1;stroke-dashoffset:0}92%{opacity:1;stroke-dashoffset:0}95%{opacity:0;stroke-dashoffset:0}96%{opacity:0;stroke-dashoffset:100}100%{opacity:1;stroke-dashoffset:100}}
-.cm-g10{opacity:1;animation:cm-g10 8s linear 1}
+.cm-g10{opacity:1;animation:cm-g10 8s linear infinite}
 @keyframes cm-g10{0%{opacity:0}67%{opacity:0}69%{opacity:1}92%{opacity:1}95%{opacity:0}100%{opacity:0}}
-.cm-g13{opacity:1;animation:cm-g13 8s linear 1}
+.cm-g13{opacity:1;animation:cm-g13 8s linear infinite}
 @keyframes cm-g13{0%{opacity:0}73%{opacity:0}75%{opacity:1}92%{opacity:1}95%{opacity:0}100%{opacity:0}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

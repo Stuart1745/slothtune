@@ -4,15 +4,15 @@
 <title id="battery_current-title">Battery-side current</title>
 <desc id="battery_current-desc">Animated. A PDH port feeds a motor controller running at 25% output, which feeds a motor. The controller is drawn as a switch that connects the motor to the battery a quarter of the time: then current dots flow from the PDH through the motor and back. The rest of the time the switch is open and the motor's current keeps circulating through the controller, not the battery. Scrolling graphs show the motor's current steady at 20 A while the current from the battery comes in 20 A pulses a quarter of the time, averaging 5 A: battery current equals motor current times output, 20 A times 25% is 5 A, which is what the PDH port measures.</desc>
 <style>
-.bc-flow{animation:bc-flow 8s linear 1}
+.bc-flow{animation:bc-flow 8s linear infinite}
 @keyframes bc-flow{0%{stroke-dashoffset:0}100%{stroke-dashoffset:-320}}
-.bc-on{animation:bc-on 8s linear 1}
+.bc-on{animation:bc-on 8s linear infinite}
 @keyframes bc-on{0%{opacity:1}6%{opacity:1}6.4%{opacity:0}24.6%{opacity:0}25%{opacity:1}31%{opacity:1}31.4%{opacity:0}49.6%{opacity:0}50%{opacity:1}56%{opacity:1}56.4%{opacity:0}74.6%{opacity:0}75%{opacity:1}81%{opacity:1}81.4%{opacity:0}99.6%{opacity:0}100%{opacity:1}}
-.bc-off{opacity:0;animation:bc-off 8s linear 1}
+.bc-off{opacity:0;animation:bc-off 8s linear infinite}
 @keyframes bc-off{0%{opacity:0}6%{opacity:0}6.4%{opacity:1}24.6%{opacity:1}25%{opacity:0}31%{opacity:0}31.4%{opacity:1}49.6%{opacity:1}50%{opacity:0}56%{opacity:0}56.4%{opacity:1}74.6%{opacity:1}75%{opacity:0}81%{opacity:0}81.4%{opacity:1}99.6%{opacity:1}100%{opacity:0}}
-.bc-blade{transform-box:view-box;transform-origin:214px 110px;animation:bc-blade 8s linear 1}
+.bc-blade{transform-box:view-box;transform-origin:214px 110px;animation:bc-blade 8s linear infinite}
 @keyframes bc-blade{0%{transform:rotate(0deg)}6%{transform:rotate(0deg)}6.4%{transform:rotate(-30deg)}24.6%{transform:rotate(-30deg)}25%{transform:rotate(0deg)}31%{transform:rotate(0deg)}31.4%{transform:rotate(-30deg)}49.6%{transform:rotate(-30deg)}50%{transform:rotate(0deg)}56%{transform:rotate(0deg)}56.4%{transform:rotate(-30deg)}74.6%{transform:rotate(-30deg)}75%{transform:rotate(0deg)}81%{transform:rotate(0deg)}81.4%{transform:rotate(-30deg)}99.6%{transform:rotate(-30deg)}100%{transform:rotate(0deg)}}
-.bc-scroll{animation:bc-scroll 8s linear 1}
+.bc-scroll{animation:bc-scroll 8s linear infinite}
 @keyframes bc-scroll{0%{transform:translateX(0px)}100%{transform:translateX(-420px)}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

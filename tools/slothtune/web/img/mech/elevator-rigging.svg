@@ -8,28 +8,28 @@
    Continuous: carriage up stage 2 6-26 %, then stage 2 26-46 %; carriage down 56-76 %, stage 2 76-96 %.
    Cascade: stage 2 and carriage (relative to stage 2) both move 6-46 % and 56-96 %.
    Each stage travels 100 px; the drum (r 8) reels 200 px of rope (continuous) or 100 px (cascade). */
-.s2c { animation: s2c 10s linear 1; }
+.s2c { animation: s2c 10s linear infinite; }
 @keyframes s2c { 0%, 26% { transform: translateY(0); } 46%, 76% { transform: translateY(-100px); } 96%, 100% { transform: translateY(0); } }
-.cc { animation: cc 10s linear 1; }
+.cc { animation: cc 10s linear infinite; }
 @keyframes cc { 0%, 6% { transform: translateY(0); } 26%, 56% { transform: translateY(-100px); } 76%, 100% { transform: translateY(0); } }
-.r2c { transform-box: fill-box; transform-origin: 50% 0%; animation: r2c 10s linear 1; }
+.r2c { transform-box: fill-box; transform-origin: 50% 0%; animation: r2c 10s linear infinite; }
 @keyframes r2c { 0%, 26% { transform: scaleY(1); } 46%, 76% { transform: scaleY(0.33333); } 96%, 100% { transform: scaleY(1); } }
-.r4c { transform-box: fill-box; transform-origin: 50% 0%; animation: r4c 10s linear 1; }
+.r4c { transform-box: fill-box; transform-origin: 50% 0%; animation: r4c 10s linear infinite; }
 @keyframes r4c { 0%, 6% { transform: scaleY(1); } 26%, 56% { transform: scaleY(0.10714); } 76%, 100% { transform: scaleY(1); } }
-.drumc { transform-box: fill-box; transform-origin: 50% 50%; animation: drumc 10s linear 1; }
+.drumc { transform-box: fill-box; transform-origin: 50% 50%; animation: drumc 10s linear infinite; }
 @keyframes drumc { 0%, 6% { transform: rotate(0deg); } 46%, 56% { transform: rotate(1432deg); } 96%, 100% { transform: rotate(0deg); } }
-.meterc { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(0.4); animation: meterc 10s linear 1; }
+.meterc { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(0.4); animation: meterc 10s linear infinite; }
 @keyframes meterc { 0%, 26% { transform: scaleY(0.4); } 26.5%, 56% { transform: scaleY(0.6); } 56.5%, 76% { transform: scaleY(0.4); } 76.5%, 96% { transform: scaleY(0.6); } 96.5%, 100% { transform: scaleY(0.4); } }
 
-.s2k, .ck { animation: s2k 10s linear 1; }
+.s2k, .ck { animation: s2k 10s linear infinite; }
 @keyframes s2k { 0%, 6% { transform: translateY(0); } 46%, 56% { transform: translateY(-100px); } 96%, 100% { transform: translateY(0); } }
-.r2k { transform-box: fill-box; transform-origin: 50% 0%; animation: r2k 10s linear 1; }
+.r2k { transform-box: fill-box; transform-origin: 50% 0%; animation: r2k 10s linear infinite; }
 @keyframes r2k { 0%, 6% { transform: scaleY(1); } 46%, 56% { transform: scaleY(0.34211); } 96%, 100% { transform: scaleY(1); } }
-.r5k { transform-box: fill-box; transform-origin: 50% 100%; animation: r5k 10s linear 1; }
+.r5k { transform-box: fill-box; transform-origin: 50% 100%; animation: r5k 10s linear infinite; }
 @keyframes r5k { 0%, 6% { transform: scaleY(1); } 46%, 56% { transform: scaleY(5.16667); } 96%, 100% { transform: scaleY(1); } }
-.r4k { transform-box: fill-box; transform-origin: 50% 0%; animation: r4k 10s linear 1; }
+.r4k { transform-box: fill-box; transform-origin: 50% 0%; animation: r4k 10s linear infinite; }
 @keyframes r4k { 0%, 6% { transform: scaleY(1); } 46%, 56% { transform: scaleY(0.10714); } 96%, 100% { transform: scaleY(1); } }
-.drumk { transform-box: fill-box; transform-origin: 50% 50%; animation: drumk 10s linear 1; }
+.drumk { transform-box: fill-box; transform-origin: 50% 50%; animation: drumk 10s linear infinite; }
 @keyframes drumk { 0%, 6% { transform: rotate(0deg); } 46%, 56% { transform: rotate(716deg); } 96%, 100% { transform: rotate(0deg); } }
 
 /* Reduced motion: hold a mid-lift pose so the rigging is visible. Continuous at 36 %

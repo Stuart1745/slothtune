@@ -4,27 +4,27 @@
 <title id="sc-title">Slip current</title>
 <desc id="sc-desc">Animated. Left, a robot seen from the side with its bumper flat against a wall, so it cannot move. An orange push arrow grows slowly. Right, a graph draws itself over time: while the wheels grip they stay still, the wheel speed stays at zero and the drive current climbs. The moment the wheel slips it spins, its speed jumps, and that wheel is cut at once, so its current drops to zero. The highest current before the slip is marked as the breakaway current, and a green dashed line just below it, at 90%, is where the drive current limit goes.</desc>
 <style>
-.sc-cov{transform:translateX(237px);animation:sc-cov 8s linear 1}
+.sc-cov{transform:translateX(237px);animation:sc-cov 8s linear infinite}
 @keyframes sc-cov{0%{transform:translateX(0px)}8%{transform:translateX(0px)}72%{transform:translateX(237px)}95%{transform:translateX(237px)}96%{transform:translateX(0px)}100%{transform:translateX(0px)}}
-.sc-cur{opacity:0;animation:sc-cur 8s linear 1}
+.sc-cur{opacity:0;animation:sc-cur 8s linear infinite}
 @keyframes sc-cur{0%{opacity:0;transform:translateX(0px)}7%{opacity:0;transform:translateX(0px)}8%{opacity:1;transform:translateX(0px)}72%{opacity:1;transform:translateX(237px)}74%{opacity:0;transform:translateX(237px)}100%{opacity:0;transform:translateX(237px)}}
-.sc-wh{transform-box:fill-box;transform-origin:center;animation:sc-wh 8s linear 1}
+.sc-wh{transform-box:fill-box;transform-origin:center;animation:sc-wh 8s linear infinite}
 @keyframes sc-wh{0%{transform:rotate(0deg)}50.94%{transform:rotate(0deg);animation-timing-function:cubic-bezier(0.15,0.7,0.4,1)}58%{transform:rotate(720deg)}100%{transform:rotate(720deg)}}
-.sc-shaft{transform-box:view-box;transform-origin:68px 156px;animation:sc-shaft 8s linear 1}
+.sc-shaft{transform-box:view-box;transform-origin:68px 156px;animation:sc-shaft 8s linear infinite}
 @keyframes sc-shaft{0%{transform:scaleX(0)}8%{transform:scaleX(0)}50.94%{transform:scaleX(1)}51.94%{transform:scaleX(0)}100%{transform:scaleX(0)}}
-.sc-head{animation:sc-head 8s linear 1}
+.sc-head{animation:sc-head 8s linear infinite}
 @keyframes sc-head{0%{opacity:0;transform:translateX(-96px)}7%{opacity:0;transform:translateX(-96px)}8%{opacity:1;transform:translateX(-96px)}50.94%{opacity:1;transform:translateX(0px)}51.94%{opacity:0;transform:translateX(-96px)}100%{opacity:0;transform:translateX(-96px)}}
-.sc-tr{opacity:1;animation:sc-tr 8s linear 1}
+.sc-tr{opacity:1;animation:sc-tr 8s linear infinite}
 @keyframes sc-tr{0%{opacity:1}92%{opacity:1}95%{opacity:0}97%{opacity:1}100%{opacity:1}}
-.sc-slip{opacity:0;animation:sc-slip 8s linear 1}
+.sc-slip{opacity:0;animation:sc-slip 8s linear infinite}
 @keyframes sc-slip{0%{opacity:0}50.94%{opacity:0}51.54%{opacity:1}56%{opacity:1}58%{opacity:0}100%{opacity:0}}
-.sc-brk{opacity:1;animation:sc-brk 8s linear 1}
+.sc-brk{opacity:1;animation:sc-brk 8s linear infinite}
 @keyframes sc-brk{0%{opacity:0}73%{opacity:0}76%{opacity:1}92%{opacity:1}95%{opacity:0}100%{opacity:0}}
-.sc-lim{opacity:1;animation:sc-lim 8s linear 1}
+.sc-lim{opacity:1;animation:sc-lim 8s linear infinite}
 @keyframes sc-lim{0%{opacity:0}79%{opacity:0}82%{opacity:1}92%{opacity:1}95%{opacity:0}100%{opacity:0}}
-.sc-h1{opacity:0;animation:sc-h1 8s linear 1}
+.sc-h1{opacity:0;animation:sc-h1 8s linear infinite}
 @keyframes sc-h1{0%{opacity:0}6.5%{opacity:0}8%{opacity:1}50.94%{opacity:1}52.44%{opacity:0}100%{opacity:0}}
-.sc-h2{opacity:0;animation:sc-h2 8s linear 1}
+.sc-h2{opacity:0;animation:sc-h2 8s linear infinite}
 @keyframes sc-h2{0%{opacity:0}50.94%{opacity:0}52.44%{opacity:1}72%{opacity:1}73.5%{opacity:0}100%{opacity:0}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

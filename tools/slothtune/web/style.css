@@ -338,9 +338,14 @@ table.t.fit-w { width: auto; }
    stays; the chevron goes (the tint and the shared disc already join them). */
 @media (max-width: 1700px) {
   .tabs button { padding: 0 9px; }
-  .tabs .stage-tools button { padding: 0 6px; }
+  .tabs .stage-tools button { padding: 0 5px; }
   .tabs .stage-b .sn { margin-right: 4px; }
   .tabs .stage-tools .tray-chev { display: none; }
+  /* Learn after 6 Troubleshoot (Stuart 12-10) and Field calibration's seven tools left no room: the open
+     stage's own button keeps only its number disc, since its tray opens with the disc and the name. A
+     screen reader still hears the name (clipped, as .sr-only, not removed). */
+  .tabs .stage.open:not(.single) .stage-b .sname { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .tabs .stage.open:not(.single) .stage-b .sn { margin-right: 0; }
 }
 /* Decision 160: one signal for "you are here", not three (a gray fill, a blue rail under the stage and
    a blue number disc). The screen showing wears the location style (--here-bg and a 2 px accent ring);
@@ -2143,7 +2148,6 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 .bk-page h2 { font-size: 26px; margin: 4px auto 8px; }
 .bk-page h2:focus { outline: none; }
 .bk-unit > summary .rail-count { white-space: nowrap; }
-#learn-b.on { background: var(--here-bg); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .bk-page p, .bk-page li, .bk-page dd { line-height: 1.6; }
 .bk-article { display: grid; gap: 10px; }
 .bk-article .learn-short { font-size: 17px; border-left: 4px solid var(--accent); padding: 4px 0 4px 12px; margin: 0; }

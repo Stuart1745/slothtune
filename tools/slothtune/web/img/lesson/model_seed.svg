@@ -4,31 +4,31 @@
 <title id="model_seed-title">Smart, step 1: a model of each pod</title>
 <desc id="model_seed-desc">Animated, three panels. 1, the first run: an orange line shows how the pod really answered a step, then a dashed blue model line is fitted over it, almost on top, from its gain, its lag and its delay. 2, on the model: forty tries of different gains are drawn as thin gray lines in a moment, slow, ringing and in between, and the one the advisor scores best is drawn in green. 3, to the robot: the model's pick is sent, but never more than double or half of the gains it has now, and the real runs take over from there. A note: the model ranks gains much as the robot does, good enough to start near the best, not to finish.</desc>
 <style>
-.mos1{animation:mos1 10s linear 1}
+.mos1{animation:mos1 10s linear infinite}
 @keyframes mos1{0%,4%{transform:translateX(-220px)}18%,100%{transform:translateX(0px)}}
-.mos2{animation:mos2 10s linear 1}
+.mos2{animation:mos2 10s linear infinite}
 @keyframes mos2{0%,22%{opacity:0}23.5%,96%{opacity:1}99%,100%{opacity:0}}
-.mos3{animation:mos3 10s linear 1}
+.mos3{animation:mos3 10s linear infinite}
 @keyframes mos3{0%,30%{opacity:0}31.5%,96%{opacity:1}99%,100%{opacity:0}}
-.mos4{animation:mos4 10s linear 1}
+.mos4{animation:mos4 10s linear infinite}
 @keyframes mos4{0%,33%{opacity:0}34.5%,96%{opacity:1}99%,100%{opacity:0}}
-.mos5{animation:mos5 10s linear 1}
+.mos5{animation:mos5 10s linear infinite}
 @keyframes mos5{0%,36%{opacity:0}37.5%,96%{opacity:1}99%,100%{opacity:0}}
-.mos6{animation:mos6 10s linear 1}
+.mos6{animation:mos6 10s linear infinite}
 @keyframes mos6{0%,39%{opacity:0}40.5%,96%{opacity:1}99%,100%{opacity:0}}
-.mos7{animation:mos7 10s linear 1}
+.mos7{animation:mos7 10s linear infinite}
 @keyframes mos7{0%,42%{opacity:0}43.5%,96%{opacity:1}99%,100%{opacity:0}}
-.mos8{animation:mos8 10s linear 1}
+.mos8{animation:mos8 10s linear infinite}
 @keyframes mos8{0%,45%{opacity:0}46.5%,96%{opacity:1}99%,100%{opacity:0}}
-.mos9{animation:mos9 10s linear 1}
+.mos9{animation:mos9 10s linear infinite}
 @keyframes mos9{0%,48%{opacity:0}49.5%,96%{opacity:1}99%,100%{opacity:0}}
-.mos10{animation:mos10 10s linear 1}
+.mos10{animation:mos10 10s linear infinite}
 @keyframes mos10{0%,51%{opacity:0}52.5%,96%{opacity:1}99%,100%{opacity:0}}
-.mos11{animation:mos11 10s linear 1}
+.mos11{animation:mos11 10s linear infinite}
 @keyframes mos11{0%,54%{opacity:0}55.5%,96%{opacity:1}99%,100%{opacity:0}}
-.mos12{animation:mos12 10s linear 1}
+.mos12{animation:mos12 10s linear infinite}
 @keyframes mos12{0%,60%{opacity:0}61.5%,96%{opacity:1}99%,100%{opacity:0}}
-.mos13{animation:mos13 10s linear 1}
+.mos13{animation:mos13 10s linear infinite}
 @keyframes mos13{0%,68%{opacity:0}69.5%,96%{opacity:1}99%,100%{opacity:0}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

@@ -4,10 +4,10 @@
 <title id="pp-title">Pole pairs: one turn, seven electrical cycles</title>
 <desc id="pp-desc">Animated. Left, a rotor ring with 14 magnets, alternating north in red and south in blue, making 7 north-south pairs, turns slowly past a fixed marker at the top. Right, a wave shows the electrical cycle, what the controller switches: 7 full cycles across one turn of the rotor, peaking when a north magnet is at the marker and dipping when a south magnet is. A cursor sweeps across the wave in step with the rotor, so one rotor revolution carries it across all 7 cycles, while a row of 42 boxes fills in: 6 Hall states times 7 pole pairs is 42 counts a turn, a NEO's built-in encoder. Electrical frequency equals rpm times pole pairs divided by 60. REV lists the NEO Vortex at 7 pole pairs: at its 6784 rpm free speed that is about 791 electrical cycles a second.</desc>
 <style>
-  .spin { transform-box: view-box; transform-origin: 0 0; animation: pp-spin 7s linear 1; }
-  .sweep { animation: pp-sweep 7s linear 1; }
-  .bob { animation: pp-bob 0.5s cubic-bezier(0.3642, 0, 0.6358, 1) 14 alternate; }
-  .count { transform-box: fill-box; transform-origin: 0 50%; animation: pp-count 7s steps(42, start) 1; }
+  .spin { transform-box: view-box; transform-origin: 0 0; animation: pp-spin 7s linear infinite; }
+  .sweep { animation: pp-sweep 7s linear infinite; }
+  .bob { animation: pp-bob 0.5s cubic-bezier(0.3642, 0, 0.6358, 1) infinite alternate; }
+  .count { transform-box: fill-box; transform-origin: 0 50%; animation: pp-count 7s steps(42, start) infinite; }
   @keyframes pp-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
   @keyframes pp-sweep { from { transform: translateX(0px); } to { transform: translateX(266px); } }
   @keyframes pp-bob { from { transform: translateY(0px); } to { transform: translateY(72px); } }

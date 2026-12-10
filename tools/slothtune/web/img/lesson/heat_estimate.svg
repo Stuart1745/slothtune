@@ -4,13 +4,13 @@
 <title id="he-title">Heat estimate: faster than the sensor</title>
 <desc id="he-desc">Animated. Left: a NEO 550 cut open, with the copper windings inside and the temperature sensor on the outside of the case. As time passes at 40 A the windings glow hotter while the sensor barely warms. Right: a graph of temperature over time. The heat estimate, worked out from the current, follows the windings' real temperature; the sensor reading lags tens of seconds behind. When the windings die the sensor still reads about 40 °C.</desc>
 <style>
-.he-fade { animation: he-fade 8s linear 1; }
-.he-x { animation: he-x 8s linear 1; }
-.he-ye { animation: he-ye 8s linear 1; }
-.he-ys { animation: he-ys 8s linear 1; }
-.he-gw { opacity: 0.9; animation: he-gw 8s linear 1; }
-.he-gs { opacity: 0.283; animation: he-gs 8s linear 1; }
-.he-die { animation: he-die 8s linear 1; }
+.he-fade { animation: he-fade 8s linear infinite; }
+.he-x { animation: he-x 8s linear infinite; }
+.he-ye { animation: he-ye 8s linear infinite; }
+.he-ys { animation: he-ys 8s linear infinite; }
+.he-gw { opacity: 0.9; animation: he-gw 8s linear infinite; }
+.he-gs { opacity: 0.283; animation: he-gs 8s linear infinite; }
+.he-die { animation: he-die 8s linear infinite; }
 @keyframes he-fade {
   0% { opacity: 0; }
   4% { opacity: 1; }

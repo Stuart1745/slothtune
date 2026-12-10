@@ -4,19 +4,19 @@
 <title id="drive_levels-title">Three driving levels: gentle, normal, flat out</title>
 <desc id="drive_levels-desc">Animated, three columns appear in turn. Each shows a steering test (angle steps, dashed, with the wheel's angle following) and a drive speed test (speed steps, dashed, with the wheel's speed following), all on the same scales. Gentle: corrections of 2 to 5 degrees (drawn twenty times bigger to be seen) and speeds of 0.8 to 1.6 ft/s; it judges the small-step error, jitter and overshoot past 1 degree, where friction and slack show. Normal: 10 to 90 degree steps and everyday speeds; it judges every goal. Flat out: 90 to 170 degree swings and the robot's top speed, 13.5 ft/s, which the wheel reaches only as far as the battery lets it; it judges rise and settling time (longer goals for the bigger swing), overshoot, and how much of the top speed every wheel reaches. A goal is met only when every level meets it.</desc>
 <style>
-.drl1{animation:drl1 10s linear 1}
+.drl1{animation:drl1 10s linear infinite}
 @keyframes drl1{0%,4%{opacity:0}5.5%,96%{opacity:1}99%,100%{opacity:0}}
-.drl2{animation:drl2 10s linear 1}
+.drl2{animation:drl2 10s linear infinite}
 @keyframes drl2{0%,16%{opacity:0}17.5%,96%{opacity:1}99%,100%{opacity:0}}
-.drl3{animation:drl3 10s linear 1}
+.drl3{animation:drl3 10s linear infinite}
 @keyframes drl3{0%,30%{opacity:0}31.5%,96%{opacity:1}99%,100%{opacity:0}}
-.drl4{animation:drl4 10s linear 1}
+.drl4{animation:drl4 10s linear infinite}
 @keyframes drl4{0%,42%{opacity:0}43.5%,96%{opacity:1}99%,100%{opacity:0}}
-.drl5{animation:drl5 10s linear 1}
+.drl5{animation:drl5 10s linear infinite}
 @keyframes drl5{0%,56%{opacity:0}57.5%,96%{opacity:1}99%,100%{opacity:0}}
-.drl6{animation:drl6 10s linear 1}
+.drl6{animation:drl6 10s linear infinite}
 @keyframes drl6{0%,68%{opacity:0}69.5%,96%{opacity:1}99%,100%{opacity:0}}
-.drl7{animation:drl7 10s linear 1}
+.drl7{animation:drl7 10s linear infinite}
 @keyframes drl7{0%,84%{opacity:0}85.5%,96%{opacity:1}99%,100%{opacity:0}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

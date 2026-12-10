@@ -4,25 +4,25 @@
 <title id="fs-title">Surveying the field's tags</title>
 <desc id="fs-desc">Animated. A field wall with four AprilTags, each hung a little off its dashed official spot. A camera frame slides along the wall, seeing two tags at a time, and each pair it sees is tied together with a blue link: two tags in one frame fix where they sit relative to each other. The linked group is fitted onto the official layout, and what is left over shows as an orange line from each official spot to the real tag. Three tags sit inside their noise circle, three times their own uncertainty and at least about 0.8 in, and are kept; the one that moved clearly outside it is updated. More than about 12 in off is refused.</desc>
 <style>
-.fs-fr{opacity:0;animation:fs-fr 8s ease-in-out 1}
+.fs-fr{opacity:0;animation:fs-fr 8s ease-in-out infinite}
 @keyframes fs-fr{0%{opacity:0;transform:translateX(0px)}2%{opacity:1;transform:translateX(0px)}18%{opacity:1;transform:translateX(0px)}24%{opacity:1;transform:translateX(118px)}38%{opacity:1;transform:translateX(118px)}44%{opacity:1;transform:translateX(233.5px)}58%{opacity:1;transform:translateX(233.5px)}62%{opacity:0;transform:translateX(233.5px)}100%{opacity:0;transform:translateX(233.5px)}}
-.fs-l0{stroke-dashoffset:0;animation:fs-l0 8s linear 1}
+.fs-l0{stroke-dashoffset:0;animation:fs-l0 8s linear infinite}
 @keyframes fs-l0{0%{opacity:1;stroke-dashoffset:100}6%{opacity:1;stroke-dashoffset:100}14%{opacity:1;stroke-dashoffset:0}92%{opacity:1;stroke-dashoffset:0}96%{opacity:0;stroke-dashoffset:0}97%{opacity:0;stroke-dashoffset:100}100%{opacity:1;stroke-dashoffset:100}}
-.fs-l1{stroke-dashoffset:0;animation:fs-l1 8s linear 1}
+.fs-l1{stroke-dashoffset:0;animation:fs-l1 8s linear infinite}
 @keyframes fs-l1{0%{opacity:1;stroke-dashoffset:100}28%{opacity:1;stroke-dashoffset:100}36%{opacity:1;stroke-dashoffset:0}92%{opacity:1;stroke-dashoffset:0}96%{opacity:0;stroke-dashoffset:0}97%{opacity:0;stroke-dashoffset:100}100%{opacity:1;stroke-dashoffset:100}}
-.fs-l2{stroke-dashoffset:0;animation:fs-l2 8s linear 1}
+.fs-l2{stroke-dashoffset:0;animation:fs-l2 8s linear infinite}
 @keyframes fs-l2{0%{opacity:1;stroke-dashoffset:100}48%{opacity:1;stroke-dashoffset:100}56%{opacity:1;stroke-dashoffset:0}92%{opacity:1;stroke-dashoffset:0}96%{opacity:0;stroke-dashoffset:0}97%{opacity:0;stroke-dashoffset:100}100%{opacity:1;stroke-dashoffset:100}}
-.fs-off{opacity:1;animation:fs-off 8s linear 1}
+.fs-off{opacity:1;animation:fs-off 8s linear infinite}
 @keyframes fs-off{0%{opacity:1}62%{opacity:1}64%{opacity:0.3}66%{opacity:1}68%{opacity:0.3}70%{opacity:1}100%{opacity:1}}
-.fs-res{opacity:1;animation:fs-res 8s linear 1}
+.fs-res{opacity:1;animation:fs-res 8s linear infinite}
 @keyframes fs-res{0%{opacity:0}72%{opacity:0}76%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}}
-.fs-ver{opacity:1;animation:fs-ver 8s linear 1}
+.fs-ver{opacity:1;animation:fs-ver 8s linear infinite}
 @keyframes fs-ver{0%{opacity:0}80%{opacity:0}83%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}}
-.fs-h1{opacity:0;animation:fs-h1 8s linear 1}
+.fs-h1{opacity:0;animation:fs-h1 8s linear infinite}
 @keyframes fs-h1{0%{opacity:0}1.5%{opacity:0}3%{opacity:1}60%{opacity:1}61.5%{opacity:0}100%{opacity:0}}
-.fs-h2{opacity:0;animation:fs-h2 8s linear 1}
+.fs-h2{opacity:0;animation:fs-h2 8s linear infinite}
 @keyframes fs-h2{0%{opacity:0}60.5%{opacity:0}62%{opacity:1}72%{opacity:1}73.5%{opacity:0}100%{opacity:0}}
-.fs-h3{opacity:0;animation:fs-h3 8s linear 1}
+.fs-h3{opacity:0;animation:fs-h3 8s linear infinite}
 @keyframes fs-h3{0%{opacity:0}72.5%{opacity:0}74%{opacity:1}92%{opacity:1}93.5%{opacity:0}100%{opacity:0}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

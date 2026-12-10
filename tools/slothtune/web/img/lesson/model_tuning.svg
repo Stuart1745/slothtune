@@ -4,33 +4,33 @@
 <title id="model_tuning-title">Measure, then compute</title>
 <desc id="model_tuning-desc">Animated, four numbered steps lit in turn. 1, Measure once: a green volts step goes in and an orange line shows how the mechanism moves. 2, Fit four numbers: tiles kS, kV, kA and kG appear, for friction, back-EMF, inertia and gravity. 3, Compute the gains: an arrow labeled math turns the four numbers into gains. 4, Check with a step test: the new gains, in orange, are drawn against the old gains, in gray; if they beat the old gains the best are kept, if not the old gains go back. Guess-and-retry, changing a gain, running, looking and changing again, is slow and can wander.</desc>
 <style>
-.mt-hl0{opacity:0;animation:mt-hl0 8s linear 1}
+.mt-hl0{opacity:0;animation:mt-hl0 8s linear infinite}
 @keyframes mt-hl0{0%,4%{opacity:0}5.5%,24.5%{opacity:1}26%,100%{opacity:0}}
-.mt-hl1{opacity:0;animation:mt-hl1 8s linear 1}
+.mt-hl1{opacity:0;animation:mt-hl1 8s linear infinite}
 @keyframes mt-hl1{0%,27%{opacity:0}28.5%,47.5%{opacity:1}49%,100%{opacity:0}}
-.mt-hl2{opacity:0;animation:mt-hl2 8s linear 1}
+.mt-hl2{opacity:0;animation:mt-hl2 8s linear infinite}
 @keyframes mt-hl2{0%,50%{opacity:0}51.5%,70.5%{opacity:1}72%,100%{opacity:0}}
-.mt-hl3{opacity:0;animation:mt-hl3 8s linear 1}
+.mt-hl3{opacity:0;animation:mt-hl3 8s linear infinite}
 @keyframes mt-hl3{0%,73%{opacity:0}74.5%,93.5%{opacity:1}95%,100%{opacity:0}}
-.mt-w1{animation:mt-w1 8s linear 1}
+.mt-w1{animation:mt-w1 8s linear infinite}
 @keyframes mt-w1{0%,6%{transform:translateX(-94px)}22%,100%{transform:translateX(0px)}}
-.mt-f1{animation:mt-f1 8s linear 1}
+.mt-f1{animation:mt-f1 8s linear infinite}
 @keyframes mt-f1{0%,96%{opacity:1}99%,100%{opacity:0}}
-.mt-n0{animation:mt-n0 8s linear 1}
+.mt-n0{animation:mt-n0 8s linear infinite}
 @keyframes mt-n0{0%,30%{opacity:0}31.5%,96%{opacity:1}99%,100%{opacity:0}}
-.mt-n1{animation:mt-n1 8s linear 1}
+.mt-n1{animation:mt-n1 8s linear infinite}
 @keyframes mt-n1{0%,34%{opacity:0}35.5%,96%{opacity:1}99%,100%{opacity:0}}
-.mt-n2{animation:mt-n2 8s linear 1}
+.mt-n2{animation:mt-n2 8s linear infinite}
 @keyframes mt-n2{0%,38%{opacity:0}39.5%,96%{opacity:1}99%,100%{opacity:0}}
-.mt-n3{animation:mt-n3 8s linear 1}
+.mt-n3{animation:mt-n3 8s linear infinite}
 @keyframes mt-n3{0%,42%{opacity:0}43.5%,96%{opacity:1}99%,100%{opacity:0}}
-.mt-g1{animation:mt-g1 8s linear 1}
+.mt-g1{animation:mt-g1 8s linear infinite}
 @keyframes mt-g1{0%,53%{opacity:0}54.5%,96%{opacity:1}99%,100%{opacity:0}}
-.mt-g2{animation:mt-g2 8s linear 1}
+.mt-g2{animation:mt-g2 8s linear infinite}
 @keyframes mt-g2{0%,58%{opacity:0}59.5%,96%{opacity:1}99%,100%{opacity:0}}
-.mt-w4{animation:mt-w4 8s linear 1}
+.mt-w4{animation:mt-w4 8s linear infinite}
 @keyframes mt-w4{0%,75%{transform:translateX(-114px)}91%,100%{transform:translateX(0px)}}
-.mt-f4{animation:mt-f4 8s linear 1}
+.mt-f4{animation:mt-f4 8s linear infinite}
 @keyframes mt-f4{0%,96%{opacity:1}99%,100%{opacity:0}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

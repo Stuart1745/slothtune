@@ -83,7 +83,7 @@ const Book = (() => {
         <div class="callout"><b>Look one thing up.</b> Search finds every page that mentions a word. An underlined
           word inside a page turns to its own page.</div>
       </div>
-      <p class="small muted">A page you have opened is ticked on this laptop. Chapter 18 (motion profiles) is for after
+      <p class="small muted">A page you have opened is ticked on this laptop. Chapter ${(units().find(u => u.locked) || units().slice(-1)[0]).n} (motion profiles) is for after
         steering and drive pass their first-order goals in the Checklist, but you can read ahead.</p>
       <div class="row">${resume ? `<button class="btn primary" data-book="${resume}" data-tip="book.continue">${last && Learn.L[last] ? "Continue" : "Start"}: ${esc(Learn.L[resume].title)} →</button>` : ""}
         <button class="btn" data-book="unit:${units()[0].id}">Chapter 1 overview</button></div>`;
@@ -170,11 +170,7 @@ const Book = (() => {
       if (term && Learn.L[term.dataset.learn]) { e.preventDefault(); e.stopPropagation(); go(term.dataset.learn); return; }
       const b = e.target.closest("[data-book]");
       if (b) { e.preventDefault(); go(b.dataset.book); return; }
-      const rep = e.target.closest("[data-replay]");
-      if (rep) {
-        const img = rep.closest("figure").querySelector("img");
-        img.src = img.getAttribute("src").replace(/[?].*$/, "") + "?r=" + Date.now();
-      }
+      Learn.figButton(e);
     });
     root.addEventListener("keydown", e => {
       const term = e.target.closest && e.target.closest("#bk-page [data-learn]");
@@ -187,11 +183,8 @@ const Book = (() => {
     });
   }
 
-  // The header's Learn button opens the tab, and shows it is open (the bar has no room for it at 1536 px).
-  const btn = $("#learn-b");
-  if (btn) btn.onclick = () => App.show("learn");
+  // The bar's Learn button, after 6 Troubleshoot (stages.py nav_html), opens the tab; app.js marks it.
   App.on("tab", t => {
-    if (btn) { btn.classList.toggle("on", t === "learn"); if (t === "learn") btn.setAttribute("aria-current", "page"); else btn.removeAttribute("aria-current"); }
     if (t === "learn") { if (at == null) at = ""; paint(false); }
   });
   return { go, order, get at() { return at; } };

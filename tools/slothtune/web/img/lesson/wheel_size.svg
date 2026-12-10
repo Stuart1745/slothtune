@@ -4,13 +4,13 @@
 <title id="ws-title">Wheel size</title>
 <desc id="ws-desc">Animated. A robot seen from the side is pushed along the floor from a start tape to an end tape; the tape measure says 117.6 in. Below, an orange bar shows the taped 117.6 in, and a blue bar grows with the robot, showing what odometry counts. It grows a little faster than the robot moves and ends at 120.0 in, a red sliver past the end of the tape: the wheels are 2% smaller than the code thinks. At the top, a worn wheel is drawn smaller than the dashed 3 in on the drawing; one wheel turn moves the robot pi times the diameter.</desc>
 <style>
-.ws-bot{transform:translateX(360px);animation:ws-bot 8s ease-in-out 1}
+.ws-bot{transform:translateX(360px);animation:ws-bot 8s ease-in-out infinite}
 @keyframes ws-bot{0%{opacity:1;transform:translateX(0px)}8%{opacity:1;transform:translateX(0px)}62%{opacity:1;transform:translateX(360px)}88%{opacity:1;transform:translateX(360px)}91%{opacity:0;transform:translateX(360px)}93%{opacity:0;transform:translateX(0px)}100%{opacity:1;transform:translateX(0px)}}
-.ws-wh{transform-box:fill-box;transform-origin:center;animation:ws-wh 8s ease-in-out 1}
+.ws-wh{transform-box:fill-box;transform-origin:center;animation:ws-wh 8s ease-in-out infinite}
 @keyframes ws-wh{0%{transform:rotate(0deg)}8%{transform:rotate(0deg)}62%{transform:rotate(1719deg)}91%{transform:rotate(1719deg)}93%{transform:rotate(0deg)}100%{transform:rotate(0deg)}}
-.ws-odo{transform-box:view-box;transform-origin:120px 278px;animation:ws-odo 8s ease-in-out 1}
+.ws-odo{transform-box:view-box;transform-origin:120px 278px;animation:ws-odo 8s ease-in-out infinite}
 @keyframes ws-odo{0%{opacity:1;transform:scaleX(0)}8%{opacity:1;transform:scaleX(0)}62%{opacity:1;transform:scaleX(1)}88%{opacity:1;transform:scaleX(1)}91%{opacity:0;transform:scaleX(1)}93%{opacity:0;transform:scaleX(0)}100%{opacity:1;transform:scaleX(0)}}
-.ws-x{opacity:1;animation:ws-x 8s linear 1}
+.ws-x{opacity:1;animation:ws-x 8s linear infinite}
 @keyframes ws-x{0%{opacity:0}60%{opacity:0}63%{opacity:1}88%{opacity:1}91%{opacity:0}100%{opacity:0}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

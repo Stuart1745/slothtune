@@ -4,25 +4,25 @@
 <title id="nelder_mead-title">Nelder–Mead: the triangle that walks downhill</title>
 <desc id="nelder_mead-desc">Animated, a map of kP across and kD up, shaded darker toward the lowest cost. A triangle of three tries starts at the upper left. Step by step its worst corner flips through the middle of the other two (reflect); when the new corner is better still it stretches further (expand); near the bottom, when flipping no longer helps, it pulls in (shrink). Each old triangle stays as a faint trail, and the last, small one sits on the bottom of the bowl. Only the costs are needed, no slopes: on the model forty tries take under a second, where on the robot each would be a round.</desc>
 <style>
-.nem1{animation:nem1 10s linear 1}
+.nem1{animation:nem1 10s linear infinite}
 @keyframes nem1{0%,4.0%{opacity:0}5.5%,12.0%{opacity:1}13.5%,96%{opacity:0.3}99%,100%{opacity:0}}
-.nem2{animation:nem2 10s linear 1}
+.nem2{animation:nem2 10s linear infinite}
 @keyframes nem2{0%,12.0%{opacity:0}13.5%,20.0%{opacity:1}21.5%,96%{opacity:0.3}99%,100%{opacity:0}}
-.nem3{animation:nem3 10s linear 1}
+.nem3{animation:nem3 10s linear infinite}
 @keyframes nem3{0%,20.0%{opacity:0}21.5%,28.0%{opacity:1}29.5%,96%{opacity:0.3}99%,100%{opacity:0}}
-.nem4{animation:nem4 10s linear 1}
+.nem4{animation:nem4 10s linear infinite}
 @keyframes nem4{0%,28.0%{opacity:0}29.5%,36.0%{opacity:1}37.5%,96%{opacity:0.3}99%,100%{opacity:0}}
-.nem5{animation:nem5 10s linear 1}
+.nem5{animation:nem5 10s linear infinite}
 @keyframes nem5{0%,36.0%{opacity:0}37.5%,44.0%{opacity:1}45.5%,96%{opacity:0.3}99%,100%{opacity:0}}
-.nem6{animation:nem6 10s linear 1}
+.nem6{animation:nem6 10s linear infinite}
 @keyframes nem6{0%,44.0%{opacity:0}45.5%,52.0%{opacity:1}53.5%,96%{opacity:0.3}99%,100%{opacity:0}}
-.nem7{animation:nem7 10s linear 1}
+.nem7{animation:nem7 10s linear infinite}
 @keyframes nem7{0%,52.0%{opacity:0}53.5%,60.0%{opacity:1}61.5%,96%{opacity:0.3}99%,100%{opacity:0}}
-.nem8{animation:nem8 10s linear 1}
+.nem8{animation:nem8 10s linear infinite}
 @keyframes nem8{0%,60.0%{opacity:0}61.5%,68.0%{opacity:1}69.5%,96%{opacity:0.3}99%,100%{opacity:0}}
-.nem9{animation:nem9 10s linear 1}
+.nem9{animation:nem9 10s linear infinite}
 @keyframes nem9{0%,68.0%{opacity:0}69.5%,76.0%{opacity:1}77.5%,96%{opacity:0.3}99%,100%{opacity:0}}
-.nem10{animation:nem10 10s linear 1}
+.nem10{animation:nem10 10s linear infinite}
 @keyframes nem10{0%,76.0%{opacity:0}77.5%,96%{opacity:1}99%,100%{opacity:0}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

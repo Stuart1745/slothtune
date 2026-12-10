@@ -4,15 +4,15 @@
 <title id="battery-title">The battery: volts drop under load</title>
 <desc id="battery-desc">Animated. A battery drawn as a steady 12.7 V source behind a small resistance, 20 milliohms (the battery's own plus its connector and leads), wired to the robot's motors. When the motors pull 150 A, current dots flow around the loop and a bar of the volts at the battery's terminals shrinks from 12.7 V to 9.7 V: 20 milliohms times 150 A is 3 V lost on the way. When the motors stop, the bar returns to 12.7 V at rest. Below, a scale of sag in milliohms: good up to 20, practice up to 28, retire above; a new battery is about 12. A loose Anderson connector or breaker bolt looks exactly like a tired battery, so check those first.</desc>
 <style>
-.bt-flow{stroke-dashoffset:0;animation:bt-flow 8s linear 1}
+.bt-flow{stroke-dashoffset:0;animation:bt-flow 8s linear infinite}
 @keyframes bt-flow{0%{stroke-dashoffset:0}100%{stroke-dashoffset:-320}}
-.bt-on{animation:bt-on 8s linear 1}
+.bt-on{animation:bt-on 8s linear infinite}
 @keyframes bt-on{0%{opacity:1}38%{opacity:1}44%{opacity:0}84%{opacity:0}90%{opacity:1}100%{opacity:1}}
-.bt-dim{animation:bt-dim 8s linear 1}
+.bt-dim{animation:bt-dim 8s linear infinite}
 @keyframes bt-dim{0%{opacity:1}38%{opacity:1}44%{opacity:0.25}84%{opacity:0.25}90%{opacity:1}100%{opacity:1}}
-.bt-off{opacity:0;animation:bt-off 8s linear 1}
+.bt-off{opacity:0;animation:bt-off 8s linear infinite}
 @keyframes bt-off{0%{opacity:0}38%{opacity:0}44%{opacity:1}84%{opacity:1}90%{opacity:0}100%{opacity:0}}
-.bt-v{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(0.7638);animation:bt-v 8s linear 1}
+.bt-v{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(0.7638);animation:bt-v 8s linear infinite}
 @keyframes bt-v{0%{transform:scaleY(0.7638)}38%{transform:scaleY(0.7638)}44%{transform:scaleY(1)}84%{transform:scaleY(1)}90%{transform:scaleY(0.7638)}100%{transform:scaleY(0.7638)}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

@@ -4,20 +4,20 @@
 <title id="control_loop-title">A control loop: measure, compare, push, repeat</title>
 <desc id="control_loop-desc">Animated. A ring with three numbered stops that a dot travels round, over and over: 1, measure, what the sensor says; 2, compare, setpoint minus measurement, the error; 3, push, volts to the motor, the control effort; then back to measure. Each stop lights up as the dot reaches it. In the middle a wheel, seen from above, turns toward a dashed setpoint heading: after each push a green arrow in the gap shows the push and the wheel closes part of the gap, until it points at the setpoint; then the setpoint moves and it chases it back. On a SPARK MAX the steering loop runs 1000 times a second; the drawing is slowed down. Footer: feedforward guesses the volts before any error shows up; feedback (PID) fixes whatever error is left.</desc>
 <style>
-.cl-run{transform-box:view-box;transform-origin:250px 214px;animation:cl-run 2s linear 4}
+.cl-run{transform-box:view-box;transform-origin:250px 214px;animation:cl-run 2s linear infinite}
 @keyframes cl-run{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
-.cl-runc{fill:#c2410c;animation:cl-runc 2s step-end 4}
+.cl-runc{fill:#c2410c;animation:cl-runc 2s step-end infinite}
 @keyframes cl-runc{0%{fill:#c2410c}33.33%{fill:#c62828}66.67%{fill:#1a7f37}100%{fill:#1a7f37}}
-.cl-lit0,.cl-lit1,.cl-lit2{opacity:0;animation:2s linear 4}
+.cl-lit0,.cl-lit1,.cl-lit2{opacity:0;animation:2s linear infinite}
 .cl-lit0{animation-name:cl-lit0}.cl-lit1{animation-name:cl-lit1}.cl-lit2{animation-name:cl-lit2}
 @keyframes cl-lit0{0%{opacity:1}14%,96%{opacity:0}100%{opacity:1}}
 @keyframes cl-lit1{0%,30.33%{opacity:0}33.33%{opacity:1}47.33%,100%{opacity:0}}
 @keyframes cl-lit2{0%,63.67%{opacity:0}66.67%{opacity:1}80.67%,100%{opacity:0}}
-.cl-sp{transform-box:view-box;transform-origin:250px 214px;transform:rotate(60deg);animation:cl-sp 8s step-end 1}
+.cl-sp{transform-box:view-box;transform-origin:250px 214px;transform:rotate(60deg);animation:cl-sp 8s step-end infinite}
 @keyframes cl-sp{0%{transform:rotate(60deg)}50%{transform:rotate(0deg)}100%{transform:rotate(0deg)}}
-.cl-wh{transform-box:view-box;transform-origin:250px 214px;animation:cl-wh 8s ease-in-out 1}
+.cl-wh{transform-box:view-box;transform-origin:250px 214px;animation:cl-wh 8s ease-in-out infinite}
 @keyframes cl-wh{0%,17.5%{transform:rotate(0deg)}23.75%,42.5%{transform:rotate(48deg)}48.75%,67.5%{transform:rotate(60deg)}73.75%,92.5%{transform:rotate(12deg)}98.75%,100%{transform:rotate(0deg)}}
-.cl-pa,.cl-pb{opacity:0;animation:8s linear 1}
+.cl-pa,.cl-pb{opacity:0;animation:8s linear infinite}
 .cl-pa{animation-name:cl-pa}.cl-pb{animation-name:cl-pb}
 @keyframes cl-pa{0%,16.2%{opacity:0}17.2%,23.75%{opacity:1}25%,41.2%{opacity:0}42.2%,48.75%{opacity:1}50%,100%{opacity:0}}
 @keyframes cl-pb{0%,66.2%{opacity:0}67.2%,73.75%{opacity:1}75%,91.2%{opacity:0}92.2%,98.75%{opacity:1}100%{opacity:0}}

@@ -4,24 +4,24 @@
 <title id="wi-title">What if: your own run, replayed with new gains</title>
 <desc id="wi-desc">Animated. Four steps across the top light up in turn: 1, your run, the step you ran; 2, fit a model, kS, kV and kA from that run; 3, replay it with the same gains and see whether it matches; 4, new gains, the same setpoints run on the model with the SPARK's own controller rules. Below, a graph of speed over time with a dashed setpoint step: your measured run draws in orange; the replay with the same gains draws in dashed gray almost on top of it, and a label says a close match means you can trust the prediction more; then the prediction with your new gains draws in teal, rising faster with a small overshoot. Below: the model leaves out backlash, battery sag and grip changes, so treat a big change as a hint and run it for real; the robot has the final word.</desc>
 <style>
-.wi-b1 { opacity: 0; animation: wi-b1 8s linear 1; }
+.wi-b1 { opacity: 0; animation: wi-b1 8s linear infinite; }
 @keyframes wi-b1 { 0% { opacity: 0; } 1.5%, 22% { opacity: 1; } 24%, 100% { opacity: 0; } }
-.wi-b2 { opacity: 0; animation: wi-b2 8s linear 1; }
+.wi-b2 { opacity: 0; animation: wi-b2 8s linear infinite; }
 @keyframes wi-b2 { 0%, 22% { opacity: 0; } 24%, 36% { opacity: 1; } 38%, 100% { opacity: 0; } }
-.wi-b3 { opacity: 0; animation: wi-b3 8s linear 1; }
+.wi-b3 { opacity: 0; animation: wi-b3 8s linear infinite; }
 @keyframes wi-b3 { 0%, 36% { opacity: 0; } 38%, 58% { opacity: 1; } 60%, 100% { opacity: 0; } }
-.wi-b4 { opacity: 0; animation: wi-b4 8s linear 1; }
+.wi-b4 { opacity: 0; animation: wi-b4 8s linear infinite; }
 @keyframes wi-b4 { 0%, 58% { opacity: 0; } 60%, 84% { opacity: 1; } 86%, 100% { opacity: 0; } }
 .wi-w1, .wi-w2, .wi-w3 { transform: translateX(0px); }
-.wi-w1 { animation: wi-w1 8s linear 1; }
+.wi-w1 { animation: wi-w1 8s linear infinite; }
 @keyframes wi-w1 { 0%, 2% { transform: translateX(-440px); } 20%, 100% { transform: translateX(0px); } }
-.wi-w2 { animation: wi-w2 8s linear 1; }
+.wi-w2 { animation: wi-w2 8s linear infinite; }
 @keyframes wi-w2 { 0%, 38% { transform: translateX(-440px); } 54%, 100% { transform: translateX(0px); } }
-.wi-w3 { animation: wi-w3 8s linear 1; }
+.wi-w3 { animation: wi-w3 8s linear infinite; }
 @keyframes wi-w3 { 0%, 60% { transform: translateX(-440px); } 78%, 100% { transform: translateX(0px); } }
-.wi-fade { animation: wi-fade 8s linear 1; }
+.wi-fade { animation: wi-fade 8s linear infinite; }
 @keyframes wi-fade { 0%, 92% { opacity: 1; } 97%, 100% { opacity: 0; } }
-.wi-lbl { opacity: 1; animation: wi-lbl 8s linear 1; }
+.wi-lbl { opacity: 1; animation: wi-lbl 8s linear infinite; }
 @keyframes wi-lbl { 0%, 54% { opacity: 0; } 56%, 92% { opacity: 1; } 97%, 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

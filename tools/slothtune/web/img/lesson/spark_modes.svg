@@ -4,35 +4,35 @@
 <title id="spark_modes-title">Which gains a SPARK uses</title>
 <desc id="spark_modes-desc">Animated table of SPARK modes against the gains kP, kI, kD, kS, kV, kA and kG (gravity). Each row lights in turn and its gains fill in. Position, a target position: kP, kD and kG, with kS kept at 0. Velocity, a target speed: kP, kI, kS and kV. MAXMotion, which also follows its profile: PID, plus kS, kV, kA and kG, with gravity used in MAXMotion position only. Plain Position gets only a position, so a measured kV does nothing there. In plain Position the tool keeps kS at 0.</desc>
 <style>
-.sp-hl0{opacity:0;animation:sp-hl0 8s linear 1}
+.sp-hl0{opacity:0;animation:sp-hl0 8s linear infinite}
 @keyframes sp-hl0{0%,4%{opacity:0}5.5%,28.5%{opacity:1}30%,100%{opacity:0}}
-.sp-c00{animation:sp-c00 8s linear 1}
+.sp-c00{animation:sp-c00 8s linear infinite}
 @keyframes sp-c00{0%,6%{opacity:0}7.5%,96%{opacity:1}99%,100%{opacity:0}}
-.sp-c02{animation:sp-c02 8s linear 1}
+.sp-c02{animation:sp-c02 8s linear infinite}
 @keyframes sp-c02{0%,8.5%{opacity:0}10%,96%{opacity:1}99%,100%{opacity:0}}
-.sp-c06{animation:sp-c06 8s linear 1}
+.sp-c06{animation:sp-c06 8s linear infinite}
 @keyframes sp-c06{0%,11%{opacity:0}12.5%,96%{opacity:1}99%,100%{opacity:0}}
-.sp-hl1{opacity:0;animation:sp-hl1 8s linear 1}
+.sp-hl1{opacity:0;animation:sp-hl1 8s linear infinite}
 @keyframes sp-hl1{0%,32%{opacity:0}33.5%,56.5%{opacity:1}58%,100%{opacity:0}}
-.sp-c10{animation:sp-c10 8s linear 1}
+.sp-c10{animation:sp-c10 8s linear infinite}
 @keyframes sp-c10{0%,34%{opacity:0}35.5%,96%{opacity:1}99%,100%{opacity:0}}
-.sp-c11{animation:sp-c11 8s linear 1}
+.sp-c11{animation:sp-c11 8s linear infinite}
 @keyframes sp-c11{0%,36.5%{opacity:0}38%,96%{opacity:1}99%,100%{opacity:0}}
-.sp-c13{animation:sp-c13 8s linear 1}
+.sp-c13{animation:sp-c13 8s linear infinite}
 @keyframes sp-c13{0%,39%{opacity:0}40.5%,96%{opacity:1}99%,100%{opacity:0}}
-.sp-c14{animation:sp-c14 8s linear 1}
+.sp-c14{animation:sp-c14 8s linear infinite}
 @keyframes sp-c14{0%,41.5%{opacity:0}43%,96%{opacity:1}99%,100%{opacity:0}}
-.sp-hl2{opacity:0;animation:sp-hl2 8s linear 1}
+.sp-hl2{opacity:0;animation:sp-hl2 8s linear infinite}
 @keyframes sp-hl2{0%,60%{opacity:0}61.5%,84.5%{opacity:1}86%,100%{opacity:0}}
-.sp-c2p{animation:sp-c2p 8s linear 1}
+.sp-c2p{animation:sp-c2p 8s linear infinite}
 @keyframes sp-c2p{0%,62%{opacity:0}63.5%,96%{opacity:1}99%,100%{opacity:0}}
-.sp-c23{animation:sp-c23 8s linear 1}
+.sp-c23{animation:sp-c23 8s linear infinite}
 @keyframes sp-c23{0%,64.5%{opacity:0}66%,96%{opacity:1}99%,100%{opacity:0}}
-.sp-c24{animation:sp-c24 8s linear 1}
+.sp-c24{animation:sp-c24 8s linear infinite}
 @keyframes sp-c24{0%,67%{opacity:0}68.5%,96%{opacity:1}99%,100%{opacity:0}}
-.sp-c25{animation:sp-c25 8s linear 1}
+.sp-c25{animation:sp-c25 8s linear infinite}
 @keyframes sp-c25{0%,69.5%{opacity:0}71%,96%{opacity:1}99%,100%{opacity:0}}
-.sp-c26{animation:sp-c26 8s linear 1}
+.sp-c26{animation:sp-c26 8s linear infinite}
 @keyframes sp-c26{0%,72%{opacity:0}73.5%,96%{opacity:1}99%,100%{opacity:0}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

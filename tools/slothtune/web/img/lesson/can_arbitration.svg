@@ -4,25 +4,25 @@
 <title id="can_arbitration-title">Who talks first: the lower ID wins</title>
 <desc id="can_arbitration-desc">Animated. The robot controller's heartbeat (roboRIO or SystemCore, device type 1) and a SPARK's status message (a motor controller, device type 2) start at the same moment. Each sends the front of its ID, the device type, one bit at a time while listening to the wire: 0 0 0 0 1 against 0 0 0 1 0. For three bits they match. On the fourth bit the SPARK sends a 1 but hears a 0 on the wire, because a 0 always beats a 1, so it stops and tries again after. The heartbeat carries on and its message arrives undamaged. A 0 is dominant: one device driving the wires apart beats any number leaving them at rest, so the lowest ID always gets through first.</desc>
 <style>
-.ca-c0{opacity:1;animation:ca-c0 8s linear 1}
+.ca-c0{opacity:1;animation:ca-c0 8s linear infinite}
 @keyframes ca-c0{0%{opacity:1}6%{opacity:1}9%{opacity:0}11%{opacity:0}12%{opacity:1}100%{opacity:1}}
-.ca-c1{opacity:1;animation:ca-c1 8s linear 1}
+.ca-c1{opacity:1;animation:ca-c1 8s linear infinite}
 @keyframes ca-c1{0%{opacity:1}6%{opacity:1}9%{opacity:0}20%{opacity:0}21%{opacity:1}100%{opacity:1}}
-.ca-c2{opacity:1;animation:ca-c2 8s linear 1}
+.ca-c2{opacity:1;animation:ca-c2 8s linear infinite}
 @keyframes ca-c2{0%{opacity:1}6%{opacity:1}9%{opacity:0}29%{opacity:0}30%{opacity:1}100%{opacity:1}}
-.ca-c3{opacity:1;animation:ca-c3 8s linear 1}
+.ca-c3{opacity:1;animation:ca-c3 8s linear infinite}
 @keyframes ca-c3{0%{opacity:1}6%{opacity:1}9%{opacity:0}38%{opacity:0}39%{opacity:1}100%{opacity:1}}
-.ca-c4{opacity:1;animation:ca-c4 8s linear 1}
+.ca-c4{opacity:1;animation:ca-c4 8s linear infinite}
 @keyframes ca-c4{0%{opacity:1}6%{opacity:1}9%{opacity:0}54%{opacity:0}55%{opacity:1}100%{opacity:1}}
-.ca-dots{opacity:1;animation:ca-dots 8s linear 1}
+.ca-dots{opacity:1;animation:ca-dots 8s linear infinite}
 @keyframes ca-dots{0%{opacity:1}6%{opacity:1}9%{opacity:0}61%{opacity:0}62%{opacity:1}100%{opacity:1}}
-.ca-clash{opacity:1;animation:ca-clash 8s linear 1}
+.ca-clash{opacity:1;animation:ca-clash 8s linear infinite}
 @keyframes ca-clash{0%{opacity:1}6%{opacity:1}9%{opacity:0}42%{opacity:0}43%{opacity:1}100%{opacity:1}}
-.ca-win{opacity:1;animation:ca-win 8s linear 1}
+.ca-win{opacity:1;animation:ca-win 8s linear infinite}
 @keyframes ca-win{0%{opacity:1}6%{opacity:1}9%{opacity:0}65%{opacity:0}66%{opacity:1}100%{opacity:1}}
-.ca-band{opacity:0;animation:ca-band 8s linear 1}
+.ca-band{opacity:0;animation:ca-band 8s linear infinite}
 @keyframes ca-band{0%{opacity:0;transform:translateX(0px)}9%{opacity:0;transform:translateX(0px)}11%{opacity:1;transform:translateX(0px)}20%{opacity:1;transform:translateX(0px)}21%{opacity:1;transform:translateX(42px)}29%{opacity:1;transform:translateX(42px)}30%{opacity:1;transform:translateX(84px)}38%{opacity:1;transform:translateX(84px)}39%{opacity:1;transform:translateX(126px)}54%{opacity:1;transform:translateX(126px)}55%{opacity:1;transform:translateX(168px)}60%{opacity:1;transform:translateX(168px)}62%{opacity:0;transform:translateX(168px)}100%{opacity:0;transform:translateX(168px)}}
-.ca-bdim{opacity:0.45;animation:ca-bdim 8s linear 1}
+.ca-bdim{opacity:0.45;animation:ca-bdim 8s linear infinite}
 @keyframes ca-bdim{0%{opacity:0.45}6%{opacity:0.45}9%{opacity:1}47%{opacity:1}51%{opacity:0.45}100%{opacity:0.45}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

@@ -4,9 +4,9 @@
 <title id="mi-title">Moment of inertia</title>
 <desc id="mi-desc">Animated. Two robots seen from above carry the same four weights and get the same twist. On the left the weights sit near the center, on a small dotted circle: the robot spins up quickly and turns a full circle. On the right the same weights sit out at the bumpers, on a big dotted circle: the robot spins up slowly and turns much less in the same time. Moment of inertia adds up mass times distance squared from the center, so weight far from the center counts much more.</desc>
 <style>
-.mi-l{transform-box:view-box;transform-origin:130px 170px;animation:mi-l 8s ease-in-out 1}
+.mi-l{transform-box:view-box;transform-origin:130px 170px;animation:mi-l 8s ease-in-out infinite}
 @keyframes mi-l{0%{transform:rotate(0deg)}10%{transform:rotate(0deg)}80%{transform:rotate(720deg)}100%{transform:rotate(720deg)}}
-.mi-r{transform-box:view-box;transform-origin:390px 170px;animation:mi-r 8s ease-in-out 1}
+.mi-r{transform-box:view-box;transform-origin:390px 170px;animation:mi-r 8s ease-in-out infinite}
 @keyframes mi-r{0%{transform:rotate(0deg)}10%{transform:rotate(0deg)}80%{transform:rotate(360deg)}100%{transform:rotate(360deg)}}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
