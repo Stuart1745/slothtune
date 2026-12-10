@@ -1,0 +1,1044 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sloth Tune: the user manual</title>
+<link rel="icon" href="img/brand/mark-light.png">
+<style>
+/* The user manual (Stuart 12-10, decision 297): the house style of the team's other manuals - chapters
+   with How to, a drawing of the screen with numbered parts, Good to know and Try it - in Sloth Tune's
+   own colors. Roles, never names: the repo is public. */
+:root {
+  --bg: #f1f1f1; --fg: #222222; --muted: #5c5c5c; --card: #ffffff; --line: #dddddd;
+  --accent: #446ce3; --accent-ink: #ffffff; --accent-bg: #e6ecfb; --brand: #0b6e7a;
+  --chip: #eeeeee; --warn: #a24400; --warn-bg: #fdeadd; --bad: #b0342b; --bad-bg: #f9e2df;
+  --ok: #1f7a45; --ok-bg: #e0f1e7; --call: #d9480f; --call-fg: #ffffff; --shade: #f7f7f7;
+  --abort: #c62828; --move: #f2c12e; --on-move: #1c1600;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #292929; --fg: #eeeeee; --muted: #b3b3b3; --card: #222222; --line: #3a3a3a;
+  --accent: #58a7ff; --accent-ink: #0d1b2a; --accent-bg: #1d2a42; --brand: #3fb8c6;
+  --chip: #3a3a3a; --warn: #ffa066; --warn-bg: #3f2615; --bad: #f2918a; --bad-bg: #431f1c;
+  --ok: #6fd39a; --ok-bg: #173323; --call: #ff8a4c; --call-fg: #1a1210; --shade: #2b2b2b;
+  --abort: #e04848;
+  color-scheme: dark; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+a { color: var(--accent); }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 28px 16px 64px; display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); }
+.wrap > * { min-width: 0; }
+header h1 { font-size: 1.9rem; margin: 4px 0 6px; text-wrap: balance; }
+header .brand { display: flex; gap: 14px; align-items: center; }
+header .brand img { width: 56px; height: 56px; }
+.eyebrow { text-transform: uppercase; letter-spacing: .08em; font-size: .75rem; color: var(--muted); font-weight: 600; }
+.muted { color: var(--muted); }
+.lede { max-width: 70ch; margin: 0; }
+code, kbd { background: var(--chip); border-radius: 5px; padding: 1px 6px; font-size: .85em; font-family: Consolas, "Cascadia Mono", Menlo, monospace; }
+kbd { border: 1px solid var(--line); border-bottom-width: 2px; }
+
+.frame, section.stop { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px; display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); scroll-margin-top: 16px; }
+.frame > *, section.stop > * { min-width: 0; }
+.frame h2 { margin: 0; font-size: 1.3rem; }
+.stop-head { display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; }
+.stop-num { font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+.stop h2 { margin: 0; font-size: 1.3rem; text-wrap: balance; }
+.tag { font-size: .72rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; border-radius: 6px; padding: 2px 8px; background: var(--accent-bg); color: var(--accent); }
+.tag.moves { background: var(--move); color: var(--on-move); }
+.role { font-size: .72rem; font-weight: 600; border-radius: 999px; padding: 1px 9px; border: 1px solid var(--line); color: var(--muted); background: var(--shade); }
+.purpose { margin: 0; max-width: 72ch; font-size: 1rem; }
+.where { font-size: .9rem; }
+h3.sub { margin: 0; font-size: .76rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; }
+.cols { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 20px; align-items: start; }
+.cols > * { min-width: 0; }
+@media (max-width: 860px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+.howto-col { display: grid; gap: 12px; align-content: start; }
+ol.howto { margin: 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 9px; }
+ol.howto li { counter-increment: s; position: relative; padding-left: 36px; min-height: 22px; }
+ol.howto li::before { content: counter(s); position: absolute; left: 0; top: 1px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--accent-bg); color: var(--accent); font-weight: 700; font-size: .76rem; }
+.see { font-size: .9rem; border-left: 3px solid var(--ok); background: var(--ok-bg); padding: 8px 12px; border-radius: 0 8px 8px 0; }
+.safety { font-size: .9rem; border-left: 3px solid var(--abort); background: var(--bad-bg); padding: 8px 12px; border-radius: 0 8px 8px 0; }
+ul.know { margin: 0; padding-left: 20px; display: grid; gap: 5px; font-size: .92rem; max-width: 90ch; }
+.try { font-size: .9rem; border-left: 3px solid var(--accent); padding: 6px 12px; background: var(--shade); border-radius: 0 8px 8px 0; }
+ol.calls { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+ol.calls li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; align-items: start; }
+.dot { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--call); color: var(--call-fg); font-size: .75rem; font-weight: 700; font-style: normal; flex: none; }
+.c { position: relative; }
+.c > .dot { position: absolute; top: -9px; right: -7px; width: 18px; height: 18px; font-size: .66rem; z-index: 1; }
+
+/* the drawing of a Sloth Tune screen */
+.screen { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg); font-size: .8rem; }
+.mhead { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 7px 9px; background: var(--card); border-bottom: 1px solid var(--line); }
+.mhead .logo { font-weight: 700; margin-right: 4px; }
+.mhead .sp { flex: 1; }
+.mstage { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; padding: 6px 9px; background: var(--card); border-bottom: 1px solid var(--line); }
+.pill { border: 1px solid var(--line); background: var(--shade); border-radius: 7px; padding: 2px 8px; white-space: nowrap; }
+.pill.on { border-color: var(--accent); background: var(--accent-bg); font-weight: 600; }
+.pill .n { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--chip); font-size: .68rem; font-weight: 700; margin-right: 4px; }
+.pill.on .n { background: var(--accent); color: var(--accent-ink); }
+.btn { display: inline-block; border: 1px solid var(--line); background: var(--shade); border-radius: 6px; padding: 2px 9px; color: var(--fg); white-space: nowrap; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.btn.abort { background: var(--abort); color: #fff; border-color: transparent; font-weight: 800; letter-spacing: .04em; }
+.btn.moves { background: var(--move); color: var(--on-move); border-color: transparent; }
+.chip { display: inline-block; background: var(--chip); border-radius: 999px; padding: 0 8px; font-size: .74rem; white-space: nowrap; }
+.chip.ok { background: var(--ok-bg); color: var(--ok); }
+.chip.warn { background: var(--warn-bg); color: var(--warn); }
+.chip.bad { background: var(--bad-bg); color: var(--bad); }
+.mbody { display: grid; grid-template-columns: minmax(120px, 2fr) minmax(0, 5fr); gap: 8px; padding: 8px; }
+.mbody.one { grid-template-columns: minmax(0, 1fr); }
+.mbody > * { min-width: 0; }
+.rail, .panel { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; display: grid; gap: 5px; align-content: start; }
+.rail b.t, .panel b.t { font-size: .9rem; }
+.job { display: flex; gap: 6px; align-items: center; }
+.job .ring { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--muted); flex: none; }
+.job.done .ring { background: var(--ok); border-color: var(--ok); }
+.job.fix .ring { border-color: var(--warn); background: var(--warn-bg); }
+.job.later { color: var(--muted); }
+.job.later .ring { border-style: dashed; }
+.job.next { outline: 1.5px solid var(--accent); border-radius: 6px; padding: 2px 4px; }
+.row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.small { font-size: .74rem; }
+table.mock { border-collapse: collapse; width: 100%; font-size: .76rem; font-variant-numeric: tabular-nums; }
+table.mock th, table.mock td { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+table.mock th { color: var(--muted); font-weight: 600; }
+table.mock .n { text-align: right; }
+.scroll { overflow-x: auto; }
+.graph { height: 70px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
+.graph svg { width: 100%; height: 100%; display: block; }
+.note { font-size: .76rem; color: var(--muted); padding: 0 10px 8px; margin: 0; }
+
+/* the front matter */
+table.ref { border-collapse: collapse; width: 100%; font-size: .88rem; }
+table.ref th, table.ref td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.ref th { color: var(--muted); font-weight: 600; font-size: .8rem; }
+.flow { display: grid; gap: 14px; }
+.lane { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 12px; }
+@media (max-width: 720px) { .lane { grid-template-columns: minmax(0, 1fr); } }
+.lane-name { font-weight: 700; font-size: .85rem; color: var(--brand); padding-top: 8px; }
+.lane-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.fstep { display: grid; gap: 3px; text-decoration: none; background: var(--shade); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; font-size: .84rem; color: var(--fg); }
+.fstep:hover, .fstep:focus-visible { border-color: var(--accent); }
+.fstep b { font-size: .88rem; }
+.fstep .fn { font-size: .7rem; color: var(--accent); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.fstep .fw { font-size: .74rem; color: var(--muted); }
+nav.toc { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+nav.toc div { display: grid; gap: 4px; align-content: start; }
+nav.toc b { font-size: .8rem; color: var(--brand); text-transform: uppercase; letter-spacing: .06em; }
+nav.toc a { color: var(--fg); text-decoration: none; font-size: .9rem; }
+nav.toc a:hover { color: var(--accent); text-decoration: underline; }
+nav.toc a span { color: var(--muted); margin-right: 6px; font-variant-numeric: tabular-nums; }
+.part { display: grid; gap: 4px; padding-top: 10px; border-top: 2px solid var(--brand); scroll-margin-top: 16px; }
+.part h2 { margin: 0; font-size: 1.5rem; }
+.part .eyebrow { color: var(--brand); }
+.part p { margin: 0; max-width: 72ch; }
+dl.gloss { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0; font-size: .9rem; }
+dl.gloss dt { font-weight: 600; }
+dl.gloss dd { margin: 0; }
+@media (max-width: 600px) { dl.gloss { grid-template-columns: minmax(0, 1fr); } }
+footer { font-size: .82rem; color: var(--muted); }
+@media print { body { background: #fff; } .frame, section.stop { break-inside: avoid-page; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><picture><source media="(prefers-color-scheme: dark)" srcset="img/brand/mark-dark.png"><img src="img/brand/mark-light.png" alt=""></picture>
+      <div><div class="eyebrow">For the team's students and mentors · December 2026</div>
+      <h1>Sloth Tune: the user manual</h1></div></div>
+    <p class="lede muted">How to bring a swerve robot up, check it, tune it and keep it working with Sloth Tune, from the first power-on to a match day. Each chapter says what a screen is for and where to find it, then walks through it step by step beside a drawing of the screen with its parts numbered.</p>
+  </header>
+
+  <section class="frame" id="howtoread">
+    <h2>How to use this manual</h2>
+    <ul class="know">
+      <li><b>New to Sloth Tune?</b> Read Part 1 first: how to connect, how to stay safe, and how the Checklist leads you through everything. After that, each chapter stands on its own; the flow below shows where each one fits.</li>
+      <li><b>Each chapter has the same parts:</b> what it's for, where to find it, How to (numbered steps), What you should see, the screen with numbered parts, Good to know, and a Try it you can do without risk.</li>
+      <li><b>The drawings</b> use the real labels, but their numbers are made-up examples. Your robot shows its own.</li>
+      <li><b>A yellow <span class="tag moves">Moves the robot</span> tag</b> marks a chapter where a button makes the robot move. Read <a href="#safety">chapter 2</a> before you press one.</li>
+      <li><b>Stuck on a word?</b> Point at any control in the app and its card explains it; <b>Learn</b> (top right) is the textbook behind every card; and <a href="#words">Words used here</a> is at the end of this manual.</li>
+    </ul>
+  </section>
+
+  <section class="frame" id="who">
+    <h2>Who does what</h2>
+    <div class="scroll"><table class="ref">
+      <thead><tr><th>Role</th><th>Does</th><th>Chapters</th></tr></thead>
+      <tbody>
+        <tr><td><b>Programmer</b></td><td>Runs Sloth Tune on the laptop, connects, saves to the robot's files and redeploys the code.</td><td><a href="#connect">1</a>, <a href="#checklist">3</a>, <a href="#getconnected">4</a>, <a href="#calibrate">9</a> to <a href="#systems">11</a>, <a href="#runs">16</a></td></tr>
+        <tr><td><b>Tester</b></td><td>Holds the deadman (the right bumper of the joystick on Driver Station port 1), watches the robot, and lets go or presses ABORT the moment anything looks wrong.</td><td><a href="#safety">2</a>, <a href="#tune">10</a> to <a href="#testing">12</a></td></tr>
+        <tr><td><b>Build crew</b> (mechanical and electrical)</td><td>The hand-over check, sensors, motors, wiring, CAN and batteries.</td><td><a href="#design">5</a> to <a href="#wiring">7</a>, <a href="#field">13</a></td></tr>
+        <tr><td><b>Driver</b></td><td>Checks the joysticks and drives the floor checks.</td><td><a href="#joysticks">8</a>, <a href="#testing">12</a></td></tr>
+        <tr><td><b>Mentor</b></td><td>Keeps the area safe, reviews what gets saved, and signs off the bring-up report with the leads.</td><td><a href="#safety">2</a>, <a href="#design">5</a>, <a href="#trouble">14</a></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="frame" id="flow">
+    <h2>A robot from first power-on to match day</h2>
+    <p class="muted" style="margin:0;max-width:72ch">Each card opens its chapter. The stage bar across the top of the app follows the same order.</p>
+    <div class="flow">
+      <div class="lane"><div class="lane-name">Start<br><span class="role">Programmer</span></div><div class="lane-steps">
+        <a class="fstep" href="#connect"><span class="fn">Ch 1</span><b>Open and connect</b><span class="fw">Robot or simulator</span></a>
+        <a class="fstep" href="#safety"><span class="fn">Ch 2</span><b>Stay safe</b><span class="fw">ABORT, deadman, Hold to run</span></a>
+        <a class="fstep" href="#checklist"><span class="fn">Ch 3</span><b>The Checklist</b><span class="fw">Every step, in order</span></a>
+        <a class="fstep" href="#getconnected"><span class="fn">Ch 4</span><b>1 Get connected</b><span class="fw">Network, files, versions</span></a>
+      </div></div>
+      <div class="lane"><div class="lane-name">2 Bring-up<br><span class="role">Build crew</span> <span class="role">Programmer</span></div><div class="lane-steps">
+        <a class="fstep" href="#design"><span class="fn">Ch 5</span><b>Design check</b><span class="fw">The robot against its design</span></a>
+        <a class="fstep" href="#motors"><span class="fn">Ch 6</span><b>Motors</b><span class="fw">Heat, current, inventory</span></a>
+        <a class="fstep" href="#wiring"><span class="fn">Ch 7</span><b>Wiring</b><span class="fw">CAN, PDH ports, wiggle</span></a>
+        <a class="fstep" href="#joysticks"><span class="fn">Ch 8</span><b>Joysticks</b><span class="fw">Drift, reach, buttons</span></a>
+        <a class="fstep" href="#calibrate"><span class="fn">Ch 9</span><b>Calibrate</b><span class="fw">Wheels, gyro, mass</span></a>
+      </div></div>
+      <div class="lane"><div class="lane-name">3 Tuning, 4 Testing<br><span class="role">Programmer</span> <span class="role">Tester</span></div><div class="lane-steps">
+        <a class="fstep" href="#tune"><span class="fn">Ch 10</span><b>Tune drive train</b><span class="fw">Steering, feedforward, speed</span></a>
+        <a class="fstep" href="#systems"><span class="fn">Ch 11</span><b>Systems</b><span class="fw">Arms, elevators, flywheels</span></a>
+        <a class="fstep" href="#testing"><span class="fn">Ch 12</span><b>On the floor</b><span class="fw">Spin, straight line, accuracy</span></a>
+      </div></div>
+      <div class="lane"><div class="lane-name">5 A field, 6 Trouble<br><span class="role">Everyone</span></div><div class="lane-steps">
+        <a class="fstep" href="#field"><span class="fn">Ch 13</span><b>Field calibration</b><span class="fw">Cameras, tags, PathPlanner</span></a>
+        <a class="fstep" href="#trouble"><span class="fn">Ch 14</span><b>Troubleshoot</b><span class="fw">From what you see</span></a>
+        <a class="fstep" href="#live"><span class="fn">Ch 15</span><b>Live</b><span class="fw">The robot right now</span></a>
+        <a class="fstep" href="#runs"><span class="fn">Ch 16</span><b>Runs and match logs</b><span class="fw">What happened</span></a>
+      </div></div>
+    </div>
+  </section>
+
+  <nav class="toc" aria-label="Chapters">
+    <div><b>Part 1 · Start here</b>
+      <a href="#connect"><span>1</span>Open Sloth Tune and connect</a>
+      <a href="#safety"><span>2</span>Staying safe: ABORT, the deadman, Hold to run</a>
+      <a href="#checklist"><span>3</span>The Checklist and the stage bar</a></div>
+    <div><b>Part 2 · Bring-up</b>
+      <a href="#getconnected"><span>4</span>Get connected</a>
+      <a href="#design"><span>5</span>Design check</a>
+      <a href="#motors"><span>6</span>Motors</a>
+      <a href="#wiring"><span>7</span>Wiring</a>
+      <a href="#joysticks"><span>8</span>Joysticks</a>
+      <a href="#calibrate"><span>9</span>Calibrate</a></div>
+    <div><b>Part 3 · Tuning and testing</b>
+      <a href="#tune"><span>10</span>Tune drive train</a>
+      <a href="#systems"><span>11</span>Systems: the mechanisms</a>
+      <a href="#testing"><span>12</span>Testing on the floor</a></div>
+    <div><b>Part 4 · A field or an event</b>
+      <a href="#field"><span>13</span>Field calibration</a>
+      <a href="#trouble"><span>14</span>Troubleshoot</a>
+      <a href="#live"><span>15</span>Live</a>
+      <a href="#runs"><span>16</span>Runs and match logs</a></div>
+    <div><b>Part 5 · Learning and keeping it current</b>
+      <a href="#learn"><span>17</span>Learn, lessons and Explain</a>
+      <a href="#practice"><span>18</span>Practice without a robot</a>
+      <a href="#redo"><span>19</span>Redo one part</a>
+      <a href="#update"><span>20</span>Updates, logs and settings</a></div>
+    <div><b>Reference</b>
+      <a href="#who">Who does what</a>
+      <a href="#flow">From first power-on to match day</a>
+      <a href="#keys">Keys and touch</a>
+      <a href="#words">Words used here</a></div>
+  </nav>
+
+  <section class="part" id="part1"><div class="eyebrow">Part 1</div><h2>Start here</h2><p class="muted">Open the app, connect to the robot (or the simulator), learn the three ways to stop a test, and let the Checklist lead the way.</p></section>
+
+  <section class="stop" id="connect">
+    <div class="stop-head"><span class="stop-num">1</span><h2>Open Sloth Tune and connect</h2><span class="role">Programmer</span></div>
+    <p class="purpose">Sloth Tune runs on the laptop and shows itself in the browser. It reads the robot code's own files, talks to the robot over NetworkTables, and runs tests the robot library carries out. Everything starts with picking the robot code and connecting.</p>
+    <div class="where">Start: <b>Sloth Tune</b> in the Start menu (the installed app), or <code>py -3.12 tools/slothtune gui</code> in a copy of the repo. The page opens at <code>http://127.0.0.1:1745/</code>. Everything in this chapter is in the <b>header</b>, the top row.</div>
+    <div class="cols">
+      <div class="howto-col">
+        <h3 class="sub">How to</h3>
+        <ol class="howto">
+          <li>Pick the robot's code in the <b>project</b> list (for example <b>Peashooter</b>). Sloth Tune reads that code's swerve files.</li>
+          <li>Pick where to connect: <b>Robot</b> (the robot at its usual address), <b>Simulator</b> (the robot code running on this laptop), or <b>Address…</b> to type one.</li>
+          <li>Click <b>Connect</b>. It reads <b>Connecting…</b>, then <b>Disconnect</b> once it has the robot.</li>
+          <li>On a real robot, the <b>Where is the robot?</b> dialog opens. Pick <b>On blocks</b> or <b>On the floor</b>, tick every check a person must make, and click <b>Set</b>. It asks again after every connect and every robot-code restart.</li>
+          <li>Read the chips that appear: the robot's mode, <b>Voltage</b>, <b>Battery</b>, <b>AprilTags</b>, <b>Deadman</b> and <b>Motors OK</b>.</li>
+        </ol>
+        <div class="see"><b>What you should see.</b> The connection chip reads <b>Disabled</b> and the voltage chip is green (12.7 V or more at rest). If Connect fails, the <b>Could not connect</b> dialog offers <b>Check the networks</b>, which tests the laptop's Wi-Fi and Ethernet against the robot.</div>
+      </div>
+      <div class="screen" aria-hidden="true">
+        <div class="mhead"><span class="logo">Sloth Tune</span><span class="c chip warn">Restart to update<i class="dot">1</i></span><span class="c pill">Peashooter ▾<i class="dot">2</i></span><span class="pill">Robot ▾</span><span class="c btn primary">Disconnect<i class="dot">3</i></span><span class="c chip">Disabled<i class="dot">4</i></span><span class="chip">On blocks</span><span class="chip ok">12.8 V</span><span class="c chip">Deadman: not held<i class="dot">5</i></span><span class="sp"></span><span class="btn">Learn</span><span class="btn">?▾</span><span class="c btn abort">ABORT<i class="dot">6</i></span></div>
+        <div class="mstage"><span class="pill">Checklist</span><span class="pill"><span class="n">1</span>Get connected</span><span class="pill on"><span class="n">2</span>Bring-up</span><span class="pill"><span class="n">3</span>Tuning</span><span class="pill"><span class="n">4</span>Testing</span><span class="pill"><span class="n">5</span>Field calibration</span><span class="pill"><span class="n">6</span>Troubleshoot</span><span class="sp"></span><span class="pill">Live</span><span class="pill">Runs</span></div>
+        <div class="mbody one"><div class="panel"><b class="t">Where is the robot?</b><div class="row"><span class="pill on">On blocks</span><span class="pill">On the floor</span></div><span class="small">☑ All four wheels are off the floor and free to spin.</span><div class="row"><span class="btn primary">Set</span><span class="btn">Cancel</span></div></div></div>
+        <p class="note">Drawing: the header after connecting to a robot on blocks.</p>
+      </div>
+    </div>
+    <ol class="calls">
+      <li><span class="dot">1</span><div><b>Version chip:</b> the version running. Orange <b>Restart to update</b> means newer files are on the laptop; click it to restart Sloth Tune on them (<a href="#update">chapter 20</a>).</div></li>
+      <li><span class="dot">2</span><div><b>Project:</b> which robot code Sloth Tune reads and saves to.</div></li>
+      <li><span class="dot">3</span><div><b>Connect / Disconnect.</b> The Robot / Simulator / Address list hides while connected.</div></li>
+      <li><span class="dot">4</span><div><b>Mode:</b> Not connected, Disabled, Enabled (teleop, auto or test), or a red <b>E-STOPPED</b>. <b>Read-only</b> in front means the robot's code doesn't carry the Sloth Tune library: you can look, but not run tests.</div></li>
+      <li><span class="dot">5</span><div><b>Deadman:</b> whether the tester is holding the right bumper. Tests that move only run while it is held.</div></li>
+      <li><span class="dot">6</span><div><b>ABORT</b> stops every test at once. So does <kbd>Esc</kbd>, anywhere in the app.</div></li>
+    </ol>
+    <h3 class="sub">Good to know</h3>
+    <ul class="know">
+      <li>The laptop can be on the robot's network and the internet at the same time (Ethernet plus Wi-Fi). <b>Check the networks</b> says which is which.</li>
+      <li>Voltage at rest: green from 12.7 V, orange from 12.5 V, red below. While enabled: orange under 12.2 V, red under 11.5 V. A red battery gives bad test results; swap it first.</li>
+      <li>Closing the window that started Sloth Tune stops it. The installed app has <b>Quit Sloth Tune</b> in the Help menu.</li>
+    </ul>
+    <div class="try">Try it: pick <b>Examples</b> and <b>Simulator</b>, start the robot code in the simulator (VS Code: <b>WPILib: Simulate Robot Code</b>), and click Connect. The chips appear just as for a real robot, with <b>Simulator</b> for where it is.</div>
+  </section>
+
+  <section class="stop" id="safety">
+    <div class="stop-head"><span class="stop-num">2</span><h2>Staying safe: ABORT, the deadman, Hold to run</h2><span class="tag moves">Moves the robot</span><span class="role">Tester</span><span class="role">Mentor</span></div>
+    <p class="purpose">A test that moves the robot runs only while a person is holding it on, and three things stop it at once. Learn them before any test: they are the same on every screen.</p>
+    <div class="where">Any button with a yellow edge moves the robot. While it runs, the <b>test row</b> shows under the header.</div>
+    <div class="cols">
+      <div class="howto-col">
+        <h3 class="sub">How to</h3>
+        <ol class="howto">
+          <li>Set where the robot is (<b>On blocks</b> or <b>On the floor</b>) and clear the area. On the floor, the bumpers are on and nobody is in the robot's path.</li>
+          <li>Enable the robot at the Driver Station.</li>
+          <li>The tester holds the <b>right bumper</b> of the joystick on Driver Station port 1: the deadman. Or hold <b>Hold to run</b> with the mouse or a finger, or click <b>Tap to hold</b>.</li>
+          <li>Press the test's button. A one-second countdown runs first: <kbd>Esc</kbd> or ABORT during it cancels, and nothing moves.</li>
+          <li>To stop: let go of the bumper, press <kbd>Esc</kbd>, or click <b>ABORT</b>. Any one is enough.</li>
+        </ol>
+        <div class="see"><b>What you should see.</b> After an ABORT the test row stays, reading <b>Stopping…</b> and then <b>Stopped by ABORT</b> with the time and "motors idle". If the robot doesn't answer, it says <b>ABORT sent</b>: disable the robot at the Driver Station. Click <b>Dismiss</b> to close the row.</div>
+      </div>
+      <div class="screen" aria-hidden="true">
+        <div class="mhead"><span class="logo">Sloth Tune</span><span class="chip warn">Enabled (test)</span><span class="chip ok">12.4 V</span><span class="chip ok">Deadman: HELD</span><span class="sp"></span><span class="btn abort">ABORT</span></div>
+        <div class="mbody one"><div class="panel">
+          <div class="row"><b class="c">Running<i class="dot">1</i></b><span class="small">Steering, front left · about 6 s left</span></div>
+          <div class="row"><span class="c btn moves">Hold to run<i class="dot">2</i></span><span class="c btn">Tap to hold<i class="dot">3</i></span><span class="small muted">Or hold the tester's joystick right bumper (Driver Station port 1). Let go to stop.</span><span class="c btn abort">ABORT<i class="dot">4</i></span></div>
+        </div></div>
+        <p class="note">Drawing: the test row while a steering test runs.</p>
+      </div>
+    </div>
+    <ol class="calls">
+      <li><span class="dot">1</span><div><b>State and time left</b> for the test that's running.</div></li>
+      <li><span class="dot">2</span><div><b>Hold to run:</b> press and hold with the mouse or a finger. It reads <b>Holding: let go to stop</b>.</div></li>
+      <li><span class="dot">3</span><div><b>Tap to hold:</b> holds until your next click, key, or until you leave the window.</div></li>
+      <li><span class="dot">4</span><div><b>ABORT</b>, here and in the header. On a touch screen it fires the moment your finger lands.</div></li>
+    </ol>
+    <div class="safety"><b>Space bar is the Driver Station's emergency stop.</b> That's why no key holds the deadman. An E-STOPPED robot stays stopped until the roboRIO restarts; the app says how to recover.</div>
+    <h3 class="sub">Good to know</h3>
+    <ul class="know">
+      <li>Every robot test has a time limit and stops by itself; a test also stops if the connection drops or the robot is disabled.</li>
+      <li>On blocks, all four wheels must be free to spin. On the floor, set the clear distance and a speed cap in <b>Where is the robot?</b>; tests stay inside them.</li>
+      <li><kbd>Esc</kbd> always sends ABORT, even with nothing running (it says "Nothing was running"). With a dialog open and nothing running, it only closes the dialog.</li>
+    </ul>
+    <div class="try">Try it: connect to the simulator, open <b>3 Tuning › Tune drive train</b>, click <b>Run</b>, and press <kbd>Esc</kbd> during the countdown. Nothing moves, and the row says it was stopped.</div>
+  </section>
+
+  <section class="stop" id="checklist">
+    <div class="stop-head"><span class="stop-num">3</span><h2>The Checklist and the stage bar</h2><span class="role">Everyone</span></div>
+    <p class="purpose">The Checklist is every step of bringing a robot up, tuning it and testing it, in order, with what to do, why, and what passing looks like. The stage bar under the header groups the same steps into six stages and opens the tool each step uses.</p>
+    <div class="where"><b>Checklist</b>, at the left of the stage bar. The stages: <b>1 Get connected</b>, <b>2 Bring-up</b>, <b>3 Tuning</b>, <b>4 Testing</b>, <b>5 Field calibration</b>, <b>6 Troubleshoot</b>; then <b>Live</b> and <b>Runs</b> on the right.</div>
+    <div class="cols">
+      <div class="howto-col">
+        <h3 class="sub">How to</h3>
+        <ol class="howto">
+          <li>Open <b>Checklist</b>. On the right, the <b>Today</b> panel: click <b>Start today's session</b> to keep a record of the day.</li>
+          <li>Click <b>Next: …</b>, or pick any step in the left list. Each reads like <b>2.3 Sensor health · ✓ Done</b>.</li>
+          <li>Read the step: its ready line (from the live robot), <b>Safety</b>, <b>Do this</b>, <b>You need</b>, and <b>Why this step</b>.</li>
+          <li>Press the step's own button (for example <b>Run health check</b> or <b>Capture offsets</b>), or <b>Open &lt;tool&gt; →</b> for a step done in another tool.</li>
+          <li>When it passes, the step ticks itself. A step checked by a person has <b>Mark done…</b> (and <b>Undo the mark</b>).</li>
+        </ol>
+        <div class="see"><b>What you should see.</b> Each stage's count goes up (for example "2. Bring-up · 2 of 10 done"), and every tool's left rail shows the same steps: ✓ done, <b>!</b> needs a fix, <b>later</b>, <b>optional</b> or <b>not needed</b>, with a <b>Next</b> chip on the one to do now.</div>
+      </div>
+      <div class="screen" aria-hidden="true">
+        <div class="mstage"><span class="pill on">Checklist</span><span class="pill"><span class="n">1</span>Get connected</span><span class="c pill on"><span class="n">2</span>Bring-up ›<i class="dot">1</i></span><span class="pill">Design check</span><span class="pill">Motors</span><span class="pill">Wiring</span><span class="pill">Checklist steps</span><span class="pill">Joysticks</span><span class="pill">Calibrate</span></div>
+        <div class="mbody">
+          <div class="rail"><b class="t">Checklist</b><span class="small muted c">2. Bring-up · 2 of 10 done<i class="dot">2</i></span>
+            <div class="job done"><span class="ring"></span>2.1 Every controller heard</div><div class="job done"><span class="ring"></span>2.2 CAN bus load</div>
+            <div class="job next c"><span class="ring"></span>2.3 Sensor health<i class="dot">3</i></div><div class="job"><span class="ring"></span>2.4 Hand check: wheels</div>
+            <span class="btn small">Already set up? Redo one part</span></div>
+          <div class="panel"><b class="t">2.3 Sensor health</b><span class="chip ok c">✓ Ready: the robot is disabled.<i class="dot">4</i></span><span class="small"><b>Safety:</b> nothing moves. Esc or ABORT stops everything.</span><span class="small"><b>Do this:</b> run the check; every encoder and the gyro must answer.</span><div class="row"><span class="c btn primary">Run health check<i class="dot">5</i></span></div><span class="small muted">Why this step: a dead sensor makes every later test lie.</span></div>
+        </div>
+        <p class="note">Drawing: the Checklist on Bring-up's third step.</p>
+      </div>
+    </div>
+    <ol class="calls">
+      <li><span class="dot">1</span><div><b>The open stage and its tools.</b> Clicking a stage opens the tool you last used in it. Each stage also has <b>Checklist steps</b>, which jumps to its part of the Checklist.</div></li>
+      <li><span class="dot">2</span><div><b>Progress</b> for each stage.</div></li>
+      <li><span class="dot">3</span><div><b>Next:</b> the first step not done whose steps before it are done. A step that has to wait says <b>First: … →</b>.</div></li>
+      <li><span class="dot">4</span><div><b>Ready line:</b> read from the live robot. "Not ready" says what to change, with a button such as <b>Set: On blocks</b>.</div></li>
+      <li><span class="dot">5</span><div><b>The step's own button.</b> Disabled until you connect ("Connect first").</div></li>
+    </ol>
+    <h3 class="sub">Good to know</h3>
+    <ul class="know">
+      <li>In the simulator every screen shows <b>Practice: doesn't count</b>, and nothing is ticked: only the real robot counts.</li>
+      <li>Every tool with a left rail has a <b>How-to</b> box at its foot: tick it for the steps, "You need" and "A good result" on each panel.</li>
+      <li>Done the whole robot already, and only one part changed? <b>Redo one part</b> (<a href="#redo">chapter 19</a>) checks just that part.</li>
+      <li><b>Advanced: second-order motion profiles</b> stays <b>Locked</b> until first-order tuning passes.</li>
+    </ul>
+    <div class="try">Try it: open the Checklist with no robot connected and read steps 1.1 to 1.6. Each says what you'll need before you get to the robot.</div>
+  </section>
+
+  <section class="part" id="part2"><div class="eyebrow">Part 2</div><h2>Bring-up</h2><p class="muted">A new or rebuilt robot, checked part by part before anything is tuned: its files, its design, every motor and sensor, the wiring, the joysticks, and the measurements its code needs. Most of it runs with the robot disabled or on blocks.</p></section>
+
+  <section class="stop" id="getconnected">
+    <div class="stop-head"><span class="stop-num">4</span><h2>Get connected: network, files and versions</h2><span class="role">Programmer</span></div>
+    <p class="purpose">Stage 1 makes sure the laptop reaches the robot, the robot runs the newest code, and the robot's swerve files make sense on their own: every number checked against physics and against the others, before anything moves.</p>
+    <div class="where">Stage bar › <b>1 Get connected</b>. Its rail holds Checklist steps 1.1 to 1.6: Two networks at once, The robot answers, The configuration files, Software versions, The battery, The deadman.</div>
+    <div class="cols">
+      <div class="howto-col">
+        <h3 class="sub">How to</h3>
+        <ol class="howto">
+          <li>Work down the rail from <b>Two networks at once</b> to <b>The deadman</b>. Each step's panel says what to do.</li>
+          <li>Read the summary table and the <b>Modules</b> and <b>Gains in the files</b> panels: what the code says the drive train is.</li>
+          <li>Open <b>What does not add up</b>. Each finding is an error, a warning or a note, with what to do: <b>Preview the fix</b>, <b>Open the Checklist</b>, or <b>Open the &lt;X&gt; tuner</b>.</li>
+          <li>For a fix, read the preview of the file change and click <b>Write files</b>. Then redeploy the robot code.</li>
+        </ol>
+        <div class="see"><b>What you should see.</b> No errors. Warnings may stay until the Checklist's tests have run, because some numbers can only be measured. With nothing found, the panel reads "Nothing found in the swerve files."</div>
+      </div>
+      <div class="screen" aria-hidden="true">
+        <div class="mbody">
+          <div class="rail"><b class="t">Get connected</b><span class="small muted">Get connected: 4 of 6 steps done</span>
+            <div class="job done"><span class="ring"></span>Two networks at once</div><div class="job done"><span class="ring"></span>The robot answers</div><div class="job done"><span class="ring"></span>The configuration files</div><div class="job done"><span class="ring"></span>Software versions</div><div class="job next c"><span class="ring"></span>The battery<i class="dot">1</i></div><div class="job"><span class="ring"></span>The deadman</div></div>
+          <div class="panel"><b class="t c">What does not add up<i class="dot">2</i></b>
+            <div class="row"><span class="chip bad">error</span><span class="small">Front right's drive gear ratio differs from the other three.</span></div>
+            <div class="row"><span class="c btn">Preview the fix<i class="dot">3</i></span></div>
+            <div class="row"><span class="chip warn">warning</span><span class="small">Steering kP not tuned yet.</span><span class="btn">Open the Steering tuner</span></div>
+            <div class="row"><span class="chip">note</span><span class="small">Wheel diameter not measured yet.</span><span class="btn">Open the Checklist</span></div></div>
+        </div>
+        <p class="note">Drawing: made-up findings, to show their three levels.</p>
+      </div>
+    </div>
+    <ol class="calls">
+      <li><span class="dot">1</span><div><b>The steps of stage 1</b>, the same ones the Checklist lists as 1.1 to 1.6.</div></li>
+      <li><span class="dot">2</span><div><b>What does not add up:</b> the files checked against physics and against each other: gear ratios, top speed, current limits, offsets, gains.</div></li>
+      <li><span class="dot">3</span><div><b>Preview the fix</b> opens the save dialog: the change, in color, in the file it goes in. Nothing is written until you click <b>Write files</b>.</div></li>
+    </ol>
+    <h3 class="sub">Good to know</h3>
+    <ul class="know">
+      <li><b>Every save in Sloth Tune works the same way:</b> a preview of exactly what changes in which file, then <b>Write files</b> or <b>Cancel</b>. "The files already say this" means nothing would change. After writing: "Written. Redeploy the robot code to load it."</li>
+      <li>The same screen holds <b>PathPlanner against the code</b> and <b>Mechanism designs</b>, used in stage 5 (<a href="#field">chapter 13</a>).</li>
+    </ul>
+    <div class="try">Try it: with no robot, open <b>1 Get connected</b> on <b>Examples</b> and read What does not add up. Click a <b>Preview the fix</b>, read the change, and click <b>Cancel</b>.</div>
+  </section>
+
+  <section class="stop" id="design">
+    <div class="stop-head"><span class="stop-num">5</span><h2>Design check: the robot against its design</h2><span class="tag moves">Moves the robot</span><span class="role">Build crew</span><span class="role">Programmer</span><span class="role">Mentor</span></div>
+    <p class="purpose">A newly built robot, checked against what it was designed to be: every controller, CAN ID, motor and sensor, first with the robot off, then each one powered on its own. It ends with a bring-up report the leads sign.</p>
+    <div class="where">Stage bar › <b>2 Bring-up</b> › <b>Design check</b>. The design file lives with the robot code.</div>
+    <div class="cols">
+      <div class="howto-col">
+        <h3 class="sub">How to</h3>
+        <ol class="howto">
+          <li><b>The design file:</b> pick the controller (<b>roboRIO 2</b>, <b>roboRIO 1</b> or <b>SystemCore</b>), then <b>Draft from the code…</b> or <b>Import a spreadsheet (CSV)…</b>. Fix it with <b>Edit buses…</b> and <b>Edit motors…</b>.</li>
+          <li><b>The code against the design:</b> read what differs.</li>
+          <li><b>Hand-over check, robot off:</b> the build crew walks the list, then clicks <b>All checked</b> or <b>Something to fix…</b>.</li>
+          <li><b>Every sensor reads:</b> click <b>Start the live readout</b>, move each sensor by hand, then <b>Every sensor reads right</b> or <b>One doesn't…</b>.</li>
+          <li><b>Each mechanism motor, one at a time:</b> on blocks, enabled, deadman held, click <b>Run: spins it</b> (8% for 0.6 s), then <b>Yes</b> or <b>No, the other way</b>.</li>
+          <li><b>Motors that share a shaft:</b> each motor alone, then all together.</li>
+          <li><b>Sign off:</b> the programming, mechanical and electrical leads sign, then <b>Write the bring-up report…</b>.</li>
+        </ol>
+        <div class="see"><b>What you should see.</b> Each panel's job ticks on the rail, and the report is saved in the robot project's <code>bringup</code> folder.</div>
+      </div>
+      <div class="screen" aria-hidden="true">
+        <div class="mbody one"><div class="panel"><b class="t">Each mechanism motor, one at a time</b>
+          <div class="scroll"><table class="mock"><thead><tr><th>Motor</th><th>CAN ID</th><th></th><th>Turned the right way?</th></tr></thead><tbody>
+            <tr><td>Intake roller</td><td class="n">21</td><td><span class="c btn moves">Run: spins it<i class="dot">1</i></span></td><td><span class="c btn">Yes<i class="dot">2</i></span> <span class="btn">No, the other way</span></td></tr>
+            <tr><td>Shooter left</td><td class="n">31</td><td><span class="btn moves">Run: spins it</span></td><td><span class="chip ok">✓ yes</span></td></tr></tbody></table></div>
+          <div class="row"><b class="t c">Sign off<i class="dot">3</i></b></div>
+          <div class="row small"><span class="btn">Programming lead</span><span class="btn">Mechanical lead</span><span class="btn">Electrical lead</span><span class="btn primary">Write the bring-up report…</span></div></div></div>
+        <p class="note">Drawing: two made-up mechanism motors and the sign-off.</p>
+      </div>
+    </div>
+    <ol class="calls">
+      <li><span class="dot">1</span><div><b>Run: spins it</b> moves one motor gently. Yellow means it moves the robot.</div></li>
+      <li><span class="dot">2</span><div><b>Your answer</b> is the check: you watched the motor, the app didn't. "The other way" leads to the fix (an inverted setting in the code).</div></li>
+      <li><span class="dot">3</span><div><b>Sign off</b> records who checked each part.</div></li>
+    </ol>
+    <h3 class="sub">Good to know</h3>
+    <ul class="know">
+      <li>The drive train isn't checked here: the Checklist's own path covers it (hand checks, offsets, directions).</li>
+      <li>Wiring's <b>CAN cable in the designed order</b> belongs to the same stage (<a href="#wiring">chapter 7</a>).</li>
+    </ul>
+    <div class="try">Try it: open <b>Design check</b> on <b>Peashooter</b> and click <b>Draft from the code…</b>. Read the drafted design and cancel.</div>
+  </section>
+
+  <section class="stop" id="motors">
+    <div class="stop-head"><span class="stop-num">6</span><h2>Motors: heat, current and the motor list</h2><span class="role">Build crew</span><span class="role">Programmer</span></div>
+    <p class="purpose">Every motor's temperature, current and protection, live, and the list of every motor and controller the robot has, checked three ways: the code, the design and what the robot actually hears.</p>
+    <div class="where">Stage bar › <b>2 Bring-up</b> › <b>Motors</b>, or the <b>Motors OK</b> chip in the header.</div>
+    <div class="cols">
+      <div class="howto-col">
+        <h3 class="sub">How to</h3>
+        <ol class="howto">
+          <li>Connect. The <b>Motor guard: heat and current</b> panel lists every motor with its stage: OK, WARN, DERATE or SHUTOFF.</li>
+          <li>Read the edges: red is broken now, orange happened earlier or is getting hot.</li>
+          <li>In <b>Motors and controllers</b>, click <b>Check again</b> and compare each row three ways.</li>
+          <li>Name every motor and give its type, then <b>Save the motor inventory…</b>. Module files that disagree: <b>Fix the module files…</b>.</li>
+        </ol>
+        <div class="see"><b>What you should see.</b> Every row the same three ways, every motor named, and every controller heard with current firmware.</div>
+      </div>
+      <div class="screen" aria-hidden="true">
+        <div class="mbody one"><div class="panel"><b class="t">Motor guard: heat and current</b>
+          <div class="scroll"><table class="mock"><thead><tr><th>Motor</th><th class="n">Temp</th><th class="n">Current</th><th>Stage</th></tr></thead><tbody>
+            <tr><td>FL drive</td><td class="n">34 °C</td><td class="n">12 A</td><td><span class="chip ok">OK</span></td></tr>
+            <tr><td>FR steer</td><td class="n">71 °C</td><td class="n">28 A</td><td><span class="c chip warn">DERATE<i class="dot">1</i></span></td></tr></tbody></table></div>
+          <div class="row"><span class="c btn">Keep running past shutoff<i class="dot">2</i></span></div>
+          <b class="t">Motors and controllers</b><div class="row"><span class="btn">Check again</span><span class="c btn primary">Save the motor inventory…<i class="dot">3</i></span></div></div></div>
+        <p class="note">Drawing: made-up temperatures and currents.</p>
+      </div>
+    </div>
+    <ol class="calls">
+      <li><span class="dot">1</span><div><b>Stage:</b> the motor guard cuts a hot motor's current (DERATE) and then stops it (SHUTOFF), before it is damaged.</div></li>
+      <li><span class="dot">2</span><div><b>Thermal override</b>, for a short time only, with a confirm ("Keep running for N s"). <b>Cancel override</b> ends it early.</div></li>
+      <li><span class="dot">3</span><div><b>The inventory</b> is saved to the robot's files, with the usual preview.</div></li>
+    </ol>
+    <h3 class="sub">Good to know</h3>
+    <ul class="know">
+      <li>The simulator has no heat: practice here shows the layout, not real temperatures.</li>
+      <li>A motor that keeps reaching DERATE is a mechanical problem (binding, a jam, wrong gearing) more often than a code one.</li>
+    </ul>
+    <div class="try">Try it: on a connected robot, open Motors and find the hottest motor after a practice session.</div>
+  </section>
+
+  <section class="stop" id="wiring">
+    <div class="stop-head"><span class="stop-num">7</span><h2>Wiring: CAN, power ports and the wiggle test</h2><span class="tag moves">Moves the robot</span><span class="role">Build crew</span></div>
+    <p class="purpose">The robot's wiring drawn as a schematic, colored by what the robot actually hears: each controller heard, had trouble, or missing, with faults now and earlier. Then the checks that find loose and wrong wiring before a match does.</p>
+    <div class="where">Stage bar › <b>2 Bring-up</b> › <b>Wiring</b>.</div>
+    <div class="cols">
+      <div class="howto-col">
+        <h3 class="sub">How to</h3>
+        <ol class="howto">
+          <li>Read the schematic. Use <b>Clear sticky faults</b> to start clean; <b>Edit the map</b> to correct it.</li>
+          <li><b>Termination check:</b> with the robot <b>off</b>, put a multimeter on ohms across CAN-H and CAN-L at the bus's far end. Read it with the far terminator in, then out, type both, and click <b>Check</b>. No meter? <b>Load the bus (robot on)…</b> counts CAN errors instead.</li>
+          <li><b>Find the PDH ports:</b> <b>Swerve motors: pulse on blocks</b> (about 12 s, deadman held), or <b>Every motor: from a practice log</b>. Tick the ports found, then <b>Save the ticked ports to the map…</b>.</li>
+          <li>Confirm the CAN cable order on the robot when the map editor asks.</li>
+          <li><b>Wiggle test:</b> <b>Start on the robot</b>, then wiggle each cable and both its plugs as the screen names them, one stretch of the chain at a time. A drop shows on the schematic.</li>
+          <li>Save the map and redeploy.</li>
+        </ol>
+        <div class="see"><b>What you should see.</b> Termination about 60 Ω, then about 120 Ω with one terminator out. Every controller heard, no fault now. The wiggle test ends with no drop.</div>
+      </div>
+      <div class="screen" aria-hidden="true">
+        <div class="mbody one"><div class="panel"><div class="row"><b class="t">Wiring</b><span class="c pill">Live robot ▾<i class="dot">1</i></span><span class="btn">Clear sticky faults</span><span class="btn">Edit the map</span></div>
+          <div class="c" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="chip ok">roboRIO</span>─<span class="chip ok">FL drive 1</span>─<span class="chip ok">FL steer 2</span>─<span class="chip warn">FR drive 3 !</span>─<span class="chip bad">FR steer 4 ✕</span>─<span class="chip">… PDH</span><i class="dot">2</i></div>
+          <b class="t">Termination check</b><div class="row small">Terminator in <span class="btn">61 Ω</span> Out <span class="btn">119 Ω</span><span class="c btn primary">Check<i class="dot">3</i></span></div></div></div>
+        <p class="note">Drawing: a CAN chain with one sticky fault and one fault now (made up).</p>
+      </div>
+    </div>
+    <ol class="calls">
+      <li><span class="dot">1</span><div><b>See a practice fault:</b> pick a made-up fault to see what it looks like on the schematic, without a robot.</div></li>
+      <li><span class="dot">2</span><div><b>The chain:</b> green heard, orange had trouble, grey missing. <b>✕</b> is a fault now; <b>!</b> a sticky one from earlier.</div></li>
+      <li><span class="dot">3</span><div><b>Check</b> judges the two readings: about 60 Ω means both terminators are in; 120 Ω means one.</div></li>
+    </ol>
+    <h3 class="sub">Good to know</h3>
+    <ul class="know">
+      <li>The same screen works out wire length, gauge and the power lost in it, and shows the cameras' power and Ethernet.</li>
+      <li>The map editor asks "Did you check this CAN cable order on the robot?" before it saves: the map has to match the real cables.</li>
+    </ul>
+    <div class="try">Try it: with no robot, pick a practice fault, find the broken controller on the schematic, and read "Where to look".</div>
+  </section>
+
+  <section class="stop" id="joysticks">
+    <div class="stop-head"><span class="stop-num">8</span><h2>Joysticks: drift, reach and buttons</h2><span class="role">Driver</span></div>
+    <p class="purpose">Checks each joystick before it's trusted with the robot: that it rests at zero, reaches full travel every way, and every button works once per press. No robot needed.</p>
+    <div class="where">Stage bar › <b>2 Bring-up</b> › <b>Joysticks</b>.</div>
+    <div class="cols">
+      <div class="howto-col">
+        <h3 class="sub">How to</h3>
+        <ol class="howto">
+          <li>Pick <b>Read from</b>: <b>This laptop (USB)</b>, or the robot's Driver Station port 0 (driver) or port 1.</li>
+          <li>Pick the <b>Joystick</b> and say <b>Which one is it?</b> (Driver, Operator, Spare 1…).</li>
+          <li>Follow the steps: <b>Hands off</b>, <b>Circle the sticks</b>, <b>Flick and let go</b>, <b>Squeeze the triggers</b>, <b>Press every button</b>. Click <b>Done</b> after each.</li>
+          <li>Click <b>Save this check</b>. Do the next joystick.</li>
+        </ol>
+        <div class="see"><b>What you should see.</b> Drift inside the code's deadband, full reach every way, and no stuck or bouncing button. The rail ticks the driver's and the tester's joysticks.</div>
+      </div>
+      <div class="screen" aria-hidden="true">
+        <div class="mbody one"><div class="panel"><div class="row small">Read from <span class="pill">This laptop (USB) ▾</span> Which one is it? <span class="pill">Driver</span></div>
+          <div class="row"><span class="chip ok">Hands off ✓</span><span class="c chip warn">Circle the sticks<i class="dot">1</i></span><span class="chip">Flick and let go</span><span class="chip">Squeeze the triggers</span><span class="chip">Press every button</span></div>
+          <div class="row small c">Left stick reach: 98% up · 97% down · 100% left · 99% right<i class="dot">2</i></div>
+          <div class="row"><span class="btn primary">Done</span><span class="btn">Cancel</span></div></div></div>
+        <p class="note">Drawing: halfway through a made-up check.</p>
+      </div>
+    </div>
+    <ol class="calls">
+      <li><span class="dot">1</span><div><b>The step you're on.</b> Each tells you exactly what to do with your hands.</div></li>
+      <li><span class="dot">2</span><div><b>What it measured.</b> A worn stick doesn't reach the corners, or doesn't come back to zero.</div></li>
+    </ol>
+    <h3 class="sub">Good to know</h3>
+    <ul class="know">
+      <li>The rail's <b>The code's deadband covers every joystick</b> checks the code's deadband against the worst drift found: if a stick drifts more than the deadband, the robot creeps with nobody touching it.</li>
+      <li>Check the spares too, before an event.</li>
+    </ul>
+    <div class="try">Try it: plug a gamepad into the laptop and run the five steps. No robot is needed.</div>
+  </section>
+
+  <section class="stop" id="calibrate">
+    <div class="stop-head"><span class="stop-num">9</span><h2>Calibrate: the robot's measurements</h2><span class="tag moves">Moves the robot</span><span class="role">Programmer</span><span class="role">Build crew</span></div>
+    <p class="purpose">The numbers the robot's code needs about itself: where the modules sit, how big the wheels really are, how well the gyro reads, its weight and moment of inertia, each mechanism's model, and where each camera looks. Odometry, PathPlanner and vision all start from these. Measure them in order: each uses the ones before it.</p>
+    <div class="where">Stage bar › <b>2 Bring-up</b> › <b>Calibrate</b>. Its rail also lists the parts for later stages: <b>Mass and moment of inertia</b> and <b>Model constants</b> (Tuning), the cameras and fields (Field calibration), and <b>Accuracy</b>.</div>
+    <div class="cols">
+      <div class="howto-col">
+        <h3 class="sub">How to</h3>
+        <ol class="howto">
+          <li><b>Module positions:</b> tape-measure the wheelbase and track width, type them, and click <b>Compare with the files</b>.</li>
+          <li><b>Wheel sizes:</b> click <b>Record the push</b>, push the robot straight about 10 ft by hand, tape the distance, type it, and click <b>Measure</b>.</li>
+          <li><b>Check with a spin:</b> after a floor spin, <b>Check the newest floor spin</b>.</li>
+          <li><b>Gyro:</b> <b>Record a minute still</b>, then turn the robot whole turns by hand with <b>Start recording the turns</b>, and <b>Back on the line</b>.</li>
+          <li><b>Mass and moment of inertia:</b> type the weights, <b>Save the weight…</b>, then <b>Spin and measure</b> (about 20 s, 3 ft clear, deadman held).</li>
+          <li><b>Model constants:</b> <b>Get from the robot</b> compares each mechanism's model in the files, on the robot, and as last measured, and offers <b>Save the measured model…</b> (<a href="#systems">chapter 11</a>).</li>
+        </ol>
+        <div class="see"><b>What you should see.</b> Module positions within 1/4 in of the files. Wheels within about 1% of each other. The gyro drifts under 0.5° a minute and counts turns within 0.25%.</div>
+      </div>
+      <div class="screen" aria-hidden="true">
+        <div class="mbody">
+          <div class="rail"><b class="t">Calibrate</b><div class="job done"><span class="ring"></span>Module positions</div><div class="job next c"><span class="ring"></span>Wheel sizes<i class="dot">1</i></div><div class="job later"><span class="ring"></span>Check with a spin · later</div><div class="job"><span class="ring"></span>Gyro</div><span class="small muted">For the Tuning stage</span><div class="job"><span class="ring"></span>Mass and moment of inertia</div><div class="job later"><span class="ring"></span>Model constants · optional</div></div>
+          <div class="panel"><div class="row"><b class="t">Wheel sizes</b><span class="sp" style="flex:1"></span><span class="c btn">Practice<i class="dot">2</i></span></div>
+            <div class="row small"><span class="c btn primary">Record the push<i class="dot">3</i></span> Distance moved (in) <span class="btn">120</span><span class="btn">Measure</span></div>
+            <div class="scroll"><table class="mock"><thead><tr><th>Module</th><th class="n">Diameter</th><th class="n">vs. files</th></tr></thead><tbody><tr><td>FL</td><td class="n">2.94 in</td><td class="n">−2.0%</td></tr><tr><td>FR</td><td class="n">2.95 in</td><td class="n">−1.7%</td></tr></tbody></table></div></div>
+        </div>
+        <p class="note">Drawing: Wheel sizes with made-up results.</p>
+      </div>
+    </div>
+    <ol class="calls">
+      <li><span class="dot">1</span><div><b>The rail</b>, in measuring order. <b>later</b> waits for an earlier part (Wheel sizes needs the offsets set first).</div></li>
+      <li><span class="dot">2</span><div><b>Practice</b> runs the panel on made-up data with a known answer, so you see what a good result looks like first. Nothing is saved.</div></li>
+      <li><span class="dot">3</span><div><b>Record the push</b> records the wheels for 20 s while the drive motors coast.</div></li>
+    </ol>
+    <h3 class="sub">Good to know</h3>
+    <ul class="know">
+      <li>Bring: a tape measure, 10 ft of straight floor, a scale, and (for a camera) the ChArUco board and a tag on a wall.</li>
+      <li>New tread is bigger than worn tread: measure the wheels again when it's replaced.</li>
+      <li>Each panel's save works like every other: a preview, then <b>Write files</b>, then redeploy.</li>
+    </ul>
+    <div class="try">Try it: open <b>Wheel sizes</b> and click <b>Practice</b>. Read the answer it gets on its made-up push, and what "within about 1%" looks like.</div>
+  </section>
+
+  <section class="part" id="part3"><div class="eyebrow">Part 3</div><h2>Tuning and testing</h2><p class="muted">Tuning finds the gains that make the drive train and each mechanism do what they're told, quickly and without overshoot. Testing proves it on the floor: spins, straight lines, and a scored maneuver.</p></section>
+
+  <section class="stop" id="tune">
+    <div class="stop-head"><span class="stop-num">10</span><h2>Tune drive train</h2><span class="tag moves">Moves the robot</span><span class="role">Programmer</span><span class="role">Tester</span></div>
+    <p class="purpose">One test at a time on one pod or the whole drive train: it runs, draws what happened against what was asked, scores it against goals, and says what to change next. Auto-tune runs the same loop by itself.</p>
+    <div class="where">Stage bar › <b>3 Tuning</b> › <b>Tune drive train</b>. The Checklist's tuning steps (3.1 onward) open it on the right test.</div>
+    <div class="cols">
+      <div class="howto-col">
+        <h3 class="sub">How to</h3>
+        <ol class="howto">
+          <li>Pick <b>What</b>: <b>Each pod</b> or <b>Whole drive train</b>. Pick the test: <b>Steering</b>, <b>Slip current</b>, <b>Feedforward</b>, <b>Drive speed</b>, <b>Spin</b>, <b>Straight line</b> or <b>Drive backlash</b>, and the pod.</li>
+          <li>Pick where it runs: the robot (on <b>Blocks</b> or the <b>Floor</b>) or the <b>Practice pod</b>.</li>
+          <li>Click <b>Run</b>, holding the deadman. Watch the graphs: what was asked, and what the pod did.</li>
+          <li>Read the right side: "N of M goals met · score S" and <b>Try this</b>. Each finding in <b>Goals and advice</b> has a <b>Do this</b>.</li>
+          <li>Change the gains on the left and click <b>Apply live</b>, then <b>Run again</b>. <b>Revert</b> puts back what the robot started with.</li>
+          <li>When it passes, <b>Save…</b>: the preview, titled "Save the gains the robot is running", then <b>Write files</b>.</li>
+        </ol>
+        <div class="see"><b>What you should see.</b> The score climbs and the goals tick. Steering on blocks passes at a score of 80. In order: feedforward, then drive speed, then steering; <b>Tune everything (feedforward → drive → steering)…</b> runs them in that order.</div>
+      </div>
+      <div class="screen" aria-hidden="true">
+        <div class="mhead small"><span class="pill on">Each pod</span><span class="pill">Whole drive train</span><span class="c pill on">Steering<i class="dot">1</i></span><span class="pill">Feedforward</span><span class="pill">Drive speed</span><span class="pill">Front left ▾</span><span class="pill">Blocks</span></div>
+        <div class="mbody" style="grid-template-columns:minmax(110px,2fr) minmax(0,3fr) minmax(110px,2fr)">
+          <div class="panel"><b class="t c">Gains<i class="dot">2</i></b><span class="small">kP 0.012 · kD 0.0002</span><div class="row"><span class="btn primary">Apply live</span><span class="btn">Revert</span></div><span class="btn">Save…</span><div class="row"><span class="btn moves">Run again</span></div><span class="btn">Auto-tune…</span></div>
+          <div class="panel"><div class="graph c"><svg viewBox="0 0 200 70" preserveAspectRatio="none"><polyline fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="2" points="0,60 30,60 30,15 200,15"/><polyline fill="none" stroke="var(--accent)" stroke-width="2" points="0,60 30,60 40,40 50,18 60,12 75,16 90,15 200,15"/></svg><i class="dot">3</i></div><span class="small muted">Asked (grey) and measured (blue)</span></div>
+          <div class="panel"><b class="t c">3 of 4 goals met · score 78<i class="dot">4</i></b><span class="small">Overshoot 6%: a little more kD.</span><span class="btn">Try this</span></div>
+        </div>
+        <p class="note">Drawing: a made-up steering run on one pod.</p>
+      </div>
+    </div>
+    <ol class="calls">
+      <li><span class="dot">1</span><div><b>The test.</b> Each one measures one thing; its card says what and why.</div></li>
+      <li><span class="dot">2</span><div><b>Gains:</b> <b>Apply live</b> sends them to the robot now (or <b>Send as I type</b>); live gains are lost at the next restart until you save.</div></li>
+      <li><span class="dot">3</span><div><b>The graph:</b> <b>Zoom to step</b> shows the moment it moved; <b>Whole run</b> shows it all.</div></li>
+      <li><span class="dot">4</span><div><b>The next step:</b> goals met, the score, and one change to try. <b>What if…</b> shows what a change would do before you run it; <b>What this run shows</b> explains the graph.</div></li>
+    </ol>
+    <h3 class="sub">Good to know</h3>
+    <ul class="know">
+      <li><b>Auto-tune…</b> tries gains by itself, run after run, and stops at the goals. When it ends you choose: <b>Put back what I had</b>, <b>Keep them live only</b>, or <b>Save to the robot's files…</b>.</li>
+      <li><kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs; <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd> applies the gains live; <kbd>[</kbd> and <kbd>]</kbd> step through the pods.</li>
+      <li>Every run is kept: <b>Earlier runs</b> here, and <b>Runs</b> on the stage bar (<a href="#runs">chapter 16</a>).</li>
+    </ul>
+    <div class="try">Try it: with no robot, click <b>Try the practice pod</b>, run Steering, and follow <b>Try this</b> until all goals are met.</div>
+  </section>
+
+  <section class="stop" id="systems">
+    <div class="stop-head"><span class="stop-num">11</span><h2>Systems: arms, elevators, flywheels and rollers</h2><span class="tag moves">Moves the robot</span><span class="role">Programmer</span><span class="role">Tester</span></div>
+    <p class="purpose">Each mechanism the robot's code registers (a pivot, an elevator, a flywheel or a roller), set up from its physics, given safe limits, and tuned the same way as the drive train. The robot keeps its own control loop: what gets tuned is what runs in a match.</p>
+    <div class="where">Stage bar › <b>3 Tuning</b> › <b>Systems</b>. The first time on the real robot: <b>First time on the real robot? Walk me through it</b>.</div>
+    <div class="cols">
+      <div class="howto-col">
+        <h3 class="sub">How to</h3>
+        <ol class="howto">
+          <li>Pick a mechanism in <b>Mechanisms</b>.</li>
+          <li><b>1. Its physics:</b> paste its ReCalc or AMBcalc share link and click <b>Read it</b>, or <b>Or type the numbers yourself…</b>.</li>
+          <li><b>2. Its limits:</b> <b>Home it…</b>, or <b>Set limits by hand…</b>.</li>
+          <li><b>3. Its top speed</b>, then <b>Save settings…</b>.</li>
+          <li><b>Test it:</b> <b>Half speed</b> first, then <b>Full speed</b>; click <b>Run: moves &lt;name&gt;</b>.</li>
+          <li><b>Auto-tune…</b> › <b>Measure, then compute</b>: tick each check, <b>Start: moves &lt;name&gt;</b>. Save the gains (<b>Save gains…</b>) and the model (<b>Save the model to slothtune.json…</b>).</li>
+        </ol>
+        <div class="see"><b>What you should see.</b> The mechanism reaches each goal without overshoot inside its limits. After <b>Measure, then compute</b>: its friction kS, kV, kA, gravity kG and fit. Once saved, the robot loads the model at startup and its code reads it with <code>sys.model("kG", 0.3)</code>.</div>
+      </div>
+      <div class="screen" aria-hidden="true">
+        <div class="mbody" style="grid-template-columns:minmax(100px,2fr) minmax(0,5fr)">
+          <div class="rail"><b class="t">Mechanisms</b><div class="job next c"><span class="ring"></span>Shooter pivot<i class="dot">1</i></div><div class="job"><span class="ring"></span>Elevator</div><div class="job"><span class="ring"></span>Intake</div></div>
+          <div class="panel"><b class="t">Shooter pivot</b><span class="small c">1. Its physics ✓ · 2. Its limits ✓ · 3. Its top speed ✓<i class="dot">2</i></span>
+            <div class="row"><span class="pill on">Half speed</span><span class="pill">Full speed</span><span class="btn">Auto-tune…</span><span class="c btn moves">Run: moves Shooter pivot<i class="dot">3</i></span></div>
+            <div class="scroll"><table class="mock"><thead><tr><th></th><th class="n">kS (V)</th><th class="n">kV</th><th class="n">kG (V)</th><th class="n">Fit</th></tr></thead><tbody><tr><td>Measured</td><td class="n">0.12</td><td class="n">2.15</td><td class="n">0.45</td><td class="n">98%</td></tr></tbody></table></div>
+            <div class="row"><span class="c btn primary">Save the model to slothtune.json…<i class="dot">4</i></span></div></div>
+        </div>
+        <p class="note">Drawing: a made-up pivot after Measure, then compute.</p>
+      </div>
+    </div>
+    <ol class="calls">
+      <li><span class="dot">1</span><div><b>Mechanisms</b> come from the robot's code (each one registers itself with Sloth Tune).</div></li>
+      <li><span class="dot">2</span><div><b>Set-up,</b> top to bottom: physics, limits, top speed. A run stays inside the limits.</div></li>
+      <li><span class="dot">3</span><div><b>Run</b> is off until you're connected and have said where the robot is ("Say where the robot is first…").</div></li>
+      <li><span class="dot">4</span><div><b>The model</b> is saved like gains, after a preview. Calibrate's <b>Model constants</b> then shows it in the files, on the robot, and as last measured, and warns when the robot runs an older one.</div></li>
+    </ol>
+    <h3 class="sub">Good to know</h3>
+    <ul class="know">
+      <li><b>Round by round</b> is the other auto-tune mode: it tries gains run after run, like the drive train's.</li>
+      <li><b>Game pieces</b> calibrates with real pieces and tunes the hold current.</li>
+      <li>A simulator run's model is never offered for saving: it's the simulator's physics, not your robot's.</li>
+    </ul>
+    <div class="try">Try it: <b>Auto-tune…</b> › <b>Try on a made-up elevator</b>. Watch Measure, then compute find its kG.</div>
+  </section>
+
+  <section class="stop" id="testing">
+    <div class="stop-head"><span class="stop-num">12</span><h2>Testing on the floor</h2><span class="tag moves">Moves the robot</span><span class="role">Tester</span><span class="role">Driver</span></div>
+    <p class="purpose">Proof that the tuned robot drives where it's told: it spins in place without drifting, drives 10 ft in a straight line, finishes a maneuver where it should, and drives right with the sticks.</p>
+    <div class="where">Stage bar › <b>4 Testing</b>: <b>Checklist steps</b> (4.1 Spin check, 4.2 Straight line, 10 ft, 4.3 A maneuver, scored, 4.4 Drive it with the sticks) and <b>Accuracy</b> (in Calibrate).</div>
+    <div class="cols">
+      <div class="howto-col">
+        <h3 class="sub">How to</h3>
+        <ol class="howto">
+          <li>Set <b>On the floor</b> in <b>Where is the robot?</b>, with the clear distance and a speed cap.</li>
+          <li><b>Spin check</b> and <b>Straight line, 10 ft</b>: run them from their Checklist step. Tape where the straight line stopped, and enter it with <b>Enter tape</b> in <b>Runs</b>.</li>
+          <li><b>Accuracy:</b> pick a <b>Maneuver</b>, click <b>Run it: drives the robot</b>, then measure how far off it ended: <b>Forward</b>, <b>Left</b> (in) and <b>Facing off</b> (°). Click <b>Score it</b>.</li>
+          <li><b>Drive it with the sticks:</b> the driver drives; answer <b>All three went the right way</b> or <b>Something went the wrong way</b>.</li>
+        </ol>
+        <div class="see"><b>What you should see.</b> Accuracy within 1 in per 10 ft driven and 0.5° of heading.</div>
+      </div>
+      <div class="screen" aria-hidden="true">
+        <div class="mbody one"><div class="panel"><b class="t">Accuracy</b>
+          <div class="row small">Maneuver <span class="pill">Out and back, same path ▾</span><span class="c btn moves">Run it: drives the robot<i class="dot">1</i></span></div>
+          <div class="row small c">Forward <span class="btn">0.4</span> in · Left <span class="btn">−0.3</span> in · Facing off <span class="btn">0.2</span> °<i class="dot">2</i></div>
+          <div class="row"><span class="btn primary">Score it</span><span class="c chip ok">Inside: 0.5 in, 0.2°<i class="dot">3</i></span></div></div></div>
+        <p class="note">Drawing: a made-up maneuver and its score.</p>
+      </div>
+    </div>
+    <ol class="calls">
+      <li><span class="dot">1</span><div><b>Run it</b> drives the maneuver from where the robot is; mark the start on the floor first.</div></li>
+      <li><span class="dot">2</span><div><b>Where it really ended</b>, measured with the tape against the start mark.</div></li>
+      <li><span class="dot">3</span><div><b>The score</b> against 1 in per 10 ft and 0.5°.</div></li>
+    </ol>
+    <h3 class="sub">Good to know</h3>
+    <ul class="know">
+      <li>A robot that ends short every time usually has wheels measured too big: redo <b>Wheel sizes</b> (<a href="#calibrate">chapter 9</a>).</li>
+      <li>A heading that's off after a spin points at the gyro or the module positions.</li>
+    </ul>
+    <div class="try">Try it: in the simulator, run a maneuver and score it with zeros. Then try a made-up miss, such as 3 in forward, and read what it says.</div>
+  </section>
+
+  <section class="part" id="part4"><div class="eyebrow">Part 4</div><h2>A field or an event</h2><p class="muted">Setting the robot up for a field it hasn't seen, finding what's wrong when something is, watching the robot live, and reading what happened afterward.</p></section>
+
+  <section class="stop" id="field">
+    <div class="stop-head"><span class="stop-num">13</span><h2>Field calibration: the field, the cameras, PathPlanner and batteries</h2><span class="tag moves">Moves the robot</span><span class="role">Programmer</span><span class="role">Build crew</span></div>
+    <p class="purpose">What changes from one field or venue to the next: which season's field it is, where each AprilTag really is, where each camera looks and how it sees under this light, whether PathPlanner describes the robot the code drives, and which batteries are fit for a match.</p>
+    <div class="where">Stage bar › <b>5 Field calibration</b>: <b>Field map</b>, <b>Cameras</b>, <b>Field tags</b>, <b>PathPlanner</b>, and <b>Batteries…</b>.</div>
+    <div class="cols">
+      <div class="howto-col">
+        <h3 class="sub">How to</h3>
+        <ol class="howto">
+          <li><b>Field map:</b> pick the <b>Field</b>, or <b>Load a new season…</b>.</li>
+          <li><b>Cameras:</b> for each camera, <b>Camera lens</b> (its calibration from the ChArUco board, <b>Record it</b>), then <b>Camera positions</b>: <b>Take a sighting</b> of a tag from a few spots and <b>Work it out</b>.</li>
+          <li><b>Field tags:</b> <b>Start recording</b>, drive past the tags, <b>Stop</b>, then <b>Work it out</b>; pick whether the field is <b>Welded</b> or <b>AndyMark</b> (or <b>Tell from the tags</b>). <b>Save the surveyed layout…</b>.</li>
+          <li><b>New field</b>, at a venue: <b>Tune the camera to this light</b>, then <b>Sweep here: spins the robot</b> and <b>Work out where the tags are</b>.</li>
+          <li><b>PathPlanner:</b> read each row (same, differs, missing, measure it) and click <b>Make PathPlanner match the code…</b>.</li>
+          <li><b>Batteries…:</b> say <b>Which battery is in?</b>, grade each battery (good, practice, retire), and <b>Send the grades to the robot…</b>.</li>
+        </ol>
+        <div class="see"><b>What you should see.</b> Every PathPlanner row the same. The surveyed tags close to the official field, with the differences listed. "Next to use: Battery N" picks the freshest good battery.</div>
+      </div>
+      <div class="screen" aria-hidden="true">
+        <div class="mstage"><span class="pill on"><span class="n">5</span>Field calibration ›</span><span class="pill">Field map</span><span class="pill">Cameras</span><span class="pill on">Field tags</span><span class="pill">PathPlanner</span><span class="pill">Batteries…</span></div>
+        <div class="mbody one"><div class="panel"><b class="t">Field tags</b>
+          <div class="row"><span class="btn">Practice</span><span class="c btn primary">Start recording<i class="dot">1</i></span><span class="btn">Stop</span><span class="small">Field</span><span class="c pill">Tell from the tags ▾<i class="dot">2</i></span><span class="btn">Work it out</span></div>
+          <div class="scroll"><table class="mock"><thead><tr><th>Tag</th><th class="n">Seen</th><th class="n">Off the official spot</th></tr></thead><tbody><tr><td>7</td><td class="n">42</td><td class="n">0.4 in</td></tr><tr><td>8</td><td class="n">37</td><td class="n">2.1 in</td></tr></tbody></table></div>
+          <div class="row"><span class="c btn primary">Save the surveyed layout…<i class="dot">3</i></span></div></div></div>
+        <p class="note">Drawing: a made-up tag survey.</p>
+      </div>
+    </div>
+    <ol class="calls">
+      <li><span class="dot">1</span><div><b>Recording</b> collects every tag sighting while you drive or push the robot past the tags.</div></li>
+      <li><span class="dot">2</span><div><b>Which field:</b> welded and AndyMark fields put the tags in slightly different places.</div></li>
+      <li><span class="dot">3</span><div><b>The surveyed layout</b> is saved for the robot's vision, with the usual preview.</div></li>
+    </ol>
+    <h3 class="sub">Good to know</h3>
+    <ul class="know">
+      <li>A camera that's bumped or moved needs <b>Camera positions</b> again: <b>Redo one part</b> › <b>A camera</b> (<a href="#redo">chapter 19</a>).</li>
+      <li>A battery graded <b>retire</b> stays out of matches. A low battery makes every test and every match worse.</li>
+      <li><b>Mechanism designs</b> on <b>1 Get connected</b> can <b>Check against the newest match log</b>.</li>
+    </ul>
+    <div class="try">Try it: open <b>Field tags</b> and click <b>Practice</b>: a made-up survey with a known answer. Compare what it finds with the official field.</div>
+  </section>
+
+  <section class="stop" id="trouble">
+    <div class="stop-head"><span class="stop-num">14</span><h2>Troubleshoot: start from what you see</h2><span class="role">Everyone</span></div>
+    <p class="purpose">When something is wrong, start from what the robot looks like it's doing: the common causes first, then the less common, then the rare, one question at a time. Each question says where its answer comes from, so you learn what each symptom points to, not just the fix.</p>
+    <div class="where">Stage bar › <b>6 Troubleshoot</b>. Views: <b>Start here</b>, <b>All problems</b>, <b>Robot messages</b>, <b>Status lights</b>, <b>Build quality</b>; and <b>Check the networks</b>.</div>
+    <div class="cols">
+      <div class="howto-col">
+        <h3 class="sub">How to</h3>
+        <ol class="howto">
+          <li>Open <b>Start here</b> and pick what you see: the symptom that matches your robot.</li>
+          <li>Answer each question: <b>Yes, fine</b> (<kbd>Y</kbd>) or <b>No</b> (<kbd>N</kbd>). They go common first, then less common, then rare.</li>
+          <li>A <b>No</b> shows the <b>Cause</b> and the <b>Fix</b>. Fix it, then click <b>I fixed it, check again</b>.</li>
+          <li>Or click <b>Run diagnostics</b>: everything the tool can see at once (the files, the live robot, the network, the newest match logs). <b>From a log…</b> plays a match log back through the same checks.</li>
+          <li>Still stuck? <b>Search Chief Delphi</b> for the symptom, or <b>Open the FRC Discord</b> to ask.</li>
+        </ol>
+        <div class="see"><b>What you should see.</b> "Tier N · check i of n" as you go, and under each question <b>Answer from:</b> where the answer comes from. A question marked "The robot moves here." moves the robot: the deadman rules apply.</div>
+      </div>
+      <div class="screen" aria-hidden="true">
+        <div class="mbody one"><div class="panel"><div class="row"><span class="pill on">Start here</span><span class="pill">All problems</span><span class="pill">Robot messages</span><span class="pill">Status lights</span><span class="pill">Build quality</span></div>
+          <b class="t">One wheel points the wrong way after enabling</b><span class="small muted c">Tier 1 · check 2 of 4<i class="dot">1</i></span>
+          <span>Does the wheel's absolute encoder read when you turn it by hand?</span>
+          <div class="row small c"><span class="muted">Answer from:</span><span class="chip">The robot, live</span><span class="muted">or</span><span class="chip">You, looking</span><i class="dot">2</i></div>
+          <div class="row"><span class="c btn primary">Yes, fine (Y)<i class="dot">3</i></span><span class="btn">No (N)</span><span class="sp" style="flex:1"></span><span class="c btn">Search Chief Delphi<i class="dot">4</i></span></div></div></div>
+        <p class="note">Drawing: a made-up symptom and question.</p>
+      </div>
+    </div>
+    <ol class="calls">
+      <li><span class="dot">1</span><div><b>Tier:</b> 1 is the common causes, then less common, then rare. Most problems end in tier 1.</div></li>
+      <li><span class="dot">2</span><div><b>Answer from:</b> <b>The robot's files</b> (its code and config, read on this laptop), <b>The robot, live</b> (its own checks while connected), <b>The network check</b>, <b>A match log</b> (the robot's checks played back), <b>Saved test runs</b>, or <b>You, looking</b> (you look, listen or feel).</div></li>
+      <li><span class="dot">3</span><div><b>Your answer.</b> The keys <kbd>Y</kbd> and <kbd>N</kbd> answer too.</div></li>
+      <li><span class="dot">4</span><div><b>Ask for help:</b> Chief Delphi (search the symptom), the FRC programming Discord, and the YAGSL Discord.</div></li>
+    </ol>
+    <h3 class="sub">Good to know</h3>
+    <ul class="know">
+      <li><b>Think before you fix.</b> Ask what the symptom tells you: one wheel or all four? Always, or only when moving? Since a change, or since a hit? The answer narrows the cause before you touch anything.</li>
+      <li><b>Robot messages</b> explains what the robot printed; <b>Status lights</b> decodes the LEDs on the controllers and the radio.</li>
+      <li>The Checklist's stage 6 steps cause real faults on purpose (unplug an encoder, let go of the deadman) so you see that the tool spots each one.</li>
+    </ul>
+    <div class="try">Try it: open <b>Start here</b>, pick a symptom, and answer every question <b>Yes, fine</b> to see each tier. Then go back and answer one <b>No</b> to read its cause and fix.</div>
+  </section>
+
+  <section class="stop" id="live">
+    <div class="stop-head"><span class="stop-num">15</span><h2>Live: the robot right now</h2><span class="role">Programmer</span><span class="role">Driver</span></div>
+    <p class="purpose">The robot drawn from above as it is right now: each module's angle and speed, where it thinks it is on the field, what it applied at startup, and what looks wrong as it happens.</p>
+    <div class="where">Stage bar › <b>Live</b> (right side). Needs a connection.</div>
+    <div class="cols">
+      <div class="howto-col">
+        <h3 class="sub">How to</h3>
+        <ol class="howto">
+          <li>Connect and open <b>Live</b>.</li>
+          <li>Pick the view: <b>Live</b>, <b>Hand test</b> (turn a wheel by hand and watch its module), or <b>Straight check</b>.</li>
+          <li>Drive, and watch <b>What looks wrong</b>.</li>
+          <li>Read <b>At startup the robot applied</b> to see which saved values the robot loaded.</li>
+        </ol>
+        <div class="see"><b>What you should see.</b> The modules point and spin as you drive, <b>On the field</b> follows the robot, and What looks wrong stays empty. With no robot it reads "Not checking: no robot connected."</div>
+      </div>
+      <div class="screen" aria-hidden="true">
+        <div class="mbody" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+          <div class="panel"><b class="t c">The robot from above<i class="dot">1</i></b>
+            <svg viewBox="0 0 120 90" style="width:100%;height:90px"><rect x="25" y="10" width="70" height="70" rx="6" fill="none" stroke="currentColor" stroke-opacity=".5"/><g stroke="var(--accent)" stroke-width="4" stroke-linecap="round"><line x1="35" y1="26" x2="35" y2="14"/><line x1="85" y1="26" x2="85" y2="14"/><line x1="35" y1="74" x2="35" y2="62"/><line x1="85" y1="74" x2="85" y2="62"/></g></svg></div>
+          <div class="panel"><b class="t c">What looks wrong<i class="dot">2</i></b><span class="small">Nothing right now.</span><b class="t c">At startup the robot applied<i class="dot">3</i></b><span class="small">Steering gains from slothtune.json · Shooter pivot: model from slothtune.json</span></div>
+        </div>
+        <p class="note">Drawing: all four modules pointing forward.</p>
+      </div>
+    </div>
+    <ol class="calls">
+      <li><span class="dot">1</span><div><b>From above:</b> each module's angle and speed. <b>Advanced</b> shows the numbers.</div></li>
+      <li><span class="dot">2</span><div><b>What looks wrong:</b> the robot's live checks, as they fire.</div></li>
+      <li><span class="dot">3</span><div><b>At startup:</b> what the robot loaded from its files. Saved something and it isn't here? Redeploy.</div></li>
+    </ol>
+    <h3 class="sub">Good to know</h3>
+    <ul class="know">
+      <li><b>Survey this field</b> starts the field survey from here (<a href="#field">chapter 13</a>).</li>
+      <li>The <b>Gyro</b> and <b>LEDs</b> panels show the heading and what the robot's lights are saying.</li>
+    </ul>
+    <div class="try">Try it: in the simulator, open Live and drive with a gamepad. Watch the modules turn before the robot does.</div>
+  </section>
+
+  <section class="stop" id="runs">
+    <div class="stop-head"><span class="stop-num">16</span><h2>Runs and match logs</h2><span class="role">Programmer</span></div>
+    <p class="purpose">Every test Sloth Tune ran is kept on this laptop: what was tested, where, the outcome and the score. Match logs show what the robot did in a real match, and can tune from it.</p>
+    <div class="where">Stage bar › <b>Runs</b> (right side).</div>
+    <div class="cols">
+      <div class="howto-col">
+        <h3 class="sub">How to</h3>
+        <ol class="howto">
+          <li>In <b>Saved runs</b>, filter: <b>Robot</b>, <b>Simulator</b>, <b>Practice pod</b> or <b>All</b>, and only this robot's runs.</li>
+          <li>Click a run's time to reopen it in Tune drive train, with its graphs.</li>
+          <li>For a straight-line run, <b>Enter tape</b>: where it really stopped, then <b>Analyze</b>.</li>
+          <li>In <b>Match logs</b>, set the <b>Log folder</b>, <b>List logs</b>, and <b>Summarize</b> one. <b>Tune from this log</b> suggests gains from what the robot did; <b>Write these gains…</b> saves them.</li>
+        </ol>
+        <div class="see"><b>What you should see.</b> A row for each run with When, Robot, Test, Where, Outcome ("finished", or for example "aborted"), Score and a summary.</div>
+      </div>
+      <div class="screen" aria-hidden="true">
+        <div class="mbody one"><div class="panel"><div class="row"><b class="t">Saved runs</b><span class="c pill on">Robot<i class="dot">1</i></span><span class="pill">Simulator</span><span class="pill">Practice pod</span><span class="pill">All</span></div>
+          <div class="scroll"><table class="mock"><thead><tr><th>When</th><th>Test</th><th>Where</th><th>Outcome</th><th class="n">Score</th></tr></thead><tbody>
+            <tr><td class="c"><a href="#runs">4:12 PM</a><i class="dot">2</i></td><td>Steering FL</td><td>blocks</td><td>finished</td><td class="n">86</td></tr>
+            <tr><td>4:05 PM</td><td>Straight line</td><td>floor</td><td>finished</td><td class="n c"><span class="btn">Enter tape</span><i class="dot">3</i></td></tr></tbody></table></div></div></div>
+        <p class="note">Drawing: two made-up runs.</p>
+      </div>
+    </div>
+    <ol class="calls">
+      <li><span class="dot">1</span><div><b>Which runs:</b> simulator and practice runs are kept apart from the real robot's.</div></li>
+      <li><span class="dot">2</span><div><b>The time</b> reopens the run.</div></li>
+      <li><span class="dot">3</span><div><b>Enter tape</b>: the run's score waits for where the robot really stopped.</div></li>
+    </ol>
+    <h3 class="sub">Good to know</h3>
+    <ul class="know">
+      <li>Runs stay on this laptop and are never committed to the code.</li>
+      <li>Comparing today's runs with last week's is how you spot a module wearing out.</li>
+    </ul>
+    <div class="try">Try it: after practicing in the simulator, open Runs, pick <b>Simulator</b>, and reopen your best run.</div>
+  </section>
+
+  <section class="part" id="part5"><div class="eyebrow">Part 5</div><h2>Learning and keeping it current</h2><p class="muted">The lessons behind every number, practice that never touches a robot, checking one part after a repair, and keeping Sloth Tune itself up to date.</p></section>
+
+  <section class="stop" id="learn">
+    <div class="stop-head"><span class="stop-num">17</span><h2>Learn, lessons and Explain</h2><span class="role">Everyone</span></div>
+    <p class="purpose">Every card in Sloth Tune leads to a lesson, and <b>Learn</b> puts all of them together as a textbook: chapters, pages in order, a study guide, and a search. <b>Explain</b> names whatever you point at.</p>
+    <div class="where"><b>Learn</b> in the header. The <b>Explain</b> button beside it. <b>Lessons</b> in the Help (?) menu opens them in a side drawer instead.</div>
+    <div class="cols">
+      <div class="howto-col">
+        <h3 class="sub">How to</h3>
+        <ol class="howto">
+          <li>Click <b>Learn</b>. The cover shows where you left off: <b>Continue: … →</b>.</li>
+          <li>Pick a chapter in the left list, or search (for example "kP", "CAN", "brownout").</li>
+          <li>Read a page; <b>Next: … →</b> goes on, across chapters. An underlined word turns to its own page.</li>
+          <li>Before a test or an interview, open the <b>Study guide</b>: every key idea, one line each.</li>
+          <li>Anywhere in the app, point at a control (or press and hold on a touch screen) to read its card. Turn on <b>Explain</b> to name each control on one line at the foot of the screen as you point or Tab to it.</li>
+        </ol>
+        <div class="see"><b>What you should see.</b> "x of y read" climbs, and pages you've read are ticked in the chapter list.</div>
+      </div>
+      <div class="screen" aria-hidden="true">
+        <div class="mbody">
+          <div class="rail"><b class="t">Learn</b><span class="small muted c">12 of 159 read<i class="dot">1</i></span><span class="btn small">Search: kP, CAN, brownout...</span><span class="small">How to use this</span><span class="small c">Study guide<i class="dot">2</i></span><div class="job done"><span class="ring"></span>11. What a control loop is</div><div class="job done"><span class="ring"></span>12. Feedforward: answer before the question</div><div class="job next"><span class="ring"></span>13. Feedback: fix what feedforward missed</div></div>
+          <div class="panel"><span class="small muted">13. Feedback: fix what feedforward missed</span><b class="t">kP - the spring</b><span class="small">Push = kP x error. Like a spring: the further from the target, the harder it pushes…</span><div class="row"><span class="btn">← prev</span><span class="c btn primary">Next: kD - the damper →<i class="dot">3</i></span></div></div>
+        </div>
+        <p class="note">Drawing: the book open at the kP page.</p>
+      </div>
+    </div>
+    <ol class="calls">
+      <li><span class="dot">1</span><div><b>Progress</b>, kept on this laptop.</div></li>
+      <li><span class="dot">2</span><div><b>Study guide:</b> each lesson's key idea.</div></li>
+      <li><span class="dot">3</span><div><b>Next</b> runs through the whole book in order.</div></li>
+    </ol>
+    <div class="try">Try it: search "slip" in Learn, read the page, then find the same idea on Tune drive train's <b>Slip current</b> test.</div>
+  </section>
+
+  <section class="stop" id="practice">
+    <div class="stop-head"><span class="stop-num">18</span><h2>Practice without a robot</h2><span class="role">Everyone</span></div>
+    <p class="purpose">Almost everything can be learned without the robot: the simulator runs the real robot code on the laptop, and many screens have a practice version with made-up data and a known answer. Nothing practiced counts on the Checklist or is saved.</p>
+    <div class="where">The <b>Simulator</b> choice next to Connect, and the <b>Practice</b> buttons on the screens.</div>
+    <div class="cols">
+      <div class="howto-col">
+        <h3 class="sub">How to</h3>
+        <ol class="howto">
+          <li><b>The simulator:</b> start the robot code in VS Code (<b>WPILib: Simulate Robot Code</b>), pick <b>Simulator</b>, and click <b>Connect</b>. <b>Examples</b> is a robot made for the simulator.</li>
+          <li><b>Tune drive train:</b> <b>Try the practice pod</b>, or <b>Practice pod</b> under where it runs.</li>
+          <li><b>Calibrate</b> and <b>Field tags:</b> the <b>Practice</b> button on each panel.</li>
+          <li><b>Wiring:</b> <b>See a practice fault</b>.</li>
+          <li><b>Systems:</b> <b>Auto-tune…</b> › <b>Try on a made-up elevator</b> (or flywheel).</li>
+        </ol>
+        <div class="see"><b>What you should see.</b> <b>Practice: doesn't count</b> on every progress view while connected to the simulator.</div>
+      </div>
+      <div class="screen" aria-hidden="true">
+        <div class="mhead"><span class="logo">Sloth Tune</span><span class="pill">Examples ▾</span><span class="c pill on">Simulator ▾<i class="dot">1</i></span><span class="btn primary">Disconnect</span><span class="chip">Disabled</span><span class="chip">Simulator</span></div>
+        <div class="mbody one"><div class="panel"><div class="row"><b class="t">Calibrate</b><span class="c chip warn">Practice: doesn't count<i class="dot">2</i></span></div></div></div>
+        <p class="note">Drawing: connected to the simulator.</p>
+      </div>
+    </div>
+    <ol class="calls">
+      <li><span class="dot">1</span><div><b>Simulator</b> connects to the robot code running on this laptop.</div></li>
+      <li><span class="dot">2</span><div><b>Practice: doesn't count:</b> you can try everything; nothing is ticked.</div></li>
+    </ol>
+    <div class="try">Try it: a new team member's first hour: the simulator, chapter 2's <kbd>Esc</kbd> exercise, the practice pod until all goals pass, then Learn's chapter 13, Feedback.</div>
+  </section>
+
+  <section class="stop" id="redo">
+    <div class="stop-head"><span class="stop-num">19</span><h2>Redo one part</h2><span class="tag moves">Moves the robot</span><span class="role">Build crew</span><span class="role">Programmer</span></div>
+    <p class="purpose">After a repair, check only what changed: a short checklist for that one part, instead of the whole robot again. Only what is done after you start it counts.</p>
+    <div class="where"><b>Already set up? Redo one part</b> on the Checklist, or <b>Redo one part</b> at the foot of any tool's rail.</div>
+    <div class="cols">
+      <div class="howto-col">
+        <h3 class="sub">How to</h3>
+        <ol class="howto">
+          <li>Pick what changed: <b>A swerve module</b>, <b>A motor or controller</b>, <b>The gyro</b>, <b>A camera</b>, <b>A new field or event</b>, <b>Wheels or tread</b>, or <b>A mechanism, on the real robot</b>.</li>
+          <li>Pick which one (for a module or a camera), and <b>Show its checklist</b>.</li>
+          <li>Click <b>Start this checklist</b> and do each step with its own button (for example <b>Record (20 s)</b>, <b>Capture its offset (4 s)</b>, <b>Run it: spins every wheel</b>).</li>
+          <li>When done, <b>← The whole robot (the Checklist)</b> goes back.</li>
+        </ol>
+        <div class="see"><b>What you should see.</b> A replaced module checked like a new one: heard, sensors, the hand checks, its offset, its direction, then its steering and feedforward.</div>
+      </div>
+      <div class="screen" aria-hidden="true">
+        <div class="mbody one"><div class="panel"><b class="t">Redo one part</b><div class="row small"><span class="c pill on">A swerve module<i class="dot">1</i></span><span class="pill">A motor or controller</span><span class="pill">The gyro</span><span class="pill">A camera</span><span class="pill">Wheels or tread</span></div>
+          <div class="job done"><span class="ring"></span>Both its controllers heard on the CAN bus</div><div class="job next c"><span class="ring"></span>Its offset<i class="dot">2</i></div><div class="row"><span class="btn primary">Capture its offset (4 s)</span><span class="btn">Stop this checklist</span></div></div></div>
+        <p class="note">Drawing: partway through a module's checklist.</p>
+      </div>
+    </div>
+    <ol class="calls">
+      <li><span class="dot">1</span><div><b>The part</b>, each with "when" to use it (replaced, rebuilt, moved, bumped…).</div></li>
+      <li><span class="dot">2</span><div><b>Its steps</b>, in order. A step done before you pressed Start doesn't count.</div></li>
+    </ol>
+    <div class="try">Try it: pick <b>Wheels or tread</b> and read its checklist: it's what to do after re-treading before an event.</div>
+  </section>
+
+  <section class="stop" id="update">
+    <div class="stop-head"><span class="stop-num">20</span><h2>Updates, logs and settings</h2><span class="role">Programmer</span><span class="role">Mentor</span></div>
+    <p class="purpose">Keeping Sloth Tune current, getting the FRC software onto a laptop with no internet, and choosing what this laptop shares.</p>
+    <div class="where">The version chip and <b>Update</b> in the header; the Help (?) menu: <b>Lessons</b>, <b>Installers</b>, <b>User manual</b>, <b>UX log</b>, <b>Share logs</b>.</div>
+    <div class="cols">
+      <div class="howto-col">
+        <h3 class="sub">How to</h3>
+        <ol class="howto">
+          <li><b>Installed app:</b> when a newer release exists the header shows <b>Update to v&lt;n&gt;</b>. One click downloads, checks and installs it, then restarts Sloth Tune.</li>
+          <li><b>A copy of the repo:</b> an orange <b>Restart to update</b> (newer files on this laptop) or <b>N behind main</b> (newer on GitHub). Click it: <b>Update and restart</b> or <b>Just restart</b>. The page reloads by itself.</li>
+          <li><b>Installers:</b> <b>Check the newest versions</b>, then <b>Make the zip</b>: every FRC installer in one folder, for a laptop with no internet.</li>
+          <li><b>Share logs:</b> off until someone turns it on. Its dialog lists what goes and what never goes; <b>Turn sharing on</b> or <b>off</b>.</li>
+        </ol>
+        <div class="see"><b>What you should see.</b> After an update the version chip is plain again, and nothing changed in your robot's files or runs.</div>
+      </div>
+      <div class="screen" aria-hidden="true">
+        <div class="mhead"><span class="logo">Sloth Tune</span><span class="c chip warn">Restart to update<i class="dot">1</i></span><span class="sp"></span><span class="btn">Learn</span><span class="c btn">?▾<i class="dot">2</i></span></div>
+        <div class="mbody one"><div class="panel"><b class="t">Restart Sloth Tune</b><span class="small">Newer files are on this laptop.</span><div class="row"><span class="btn primary">Restart now</span><span class="btn">Not now</span></div><span class="small c muted">Not while a test runs.<i class="dot">3</i></span></div></div>
+        <p class="note">Drawing: the restart dialog.</p>
+      </div>
+    </div>
+    <ol class="calls">
+      <li><span class="dot">1</span><div><b>The version chip</b> turns orange when there's something newer.</div></li>
+      <li><span class="dot">2</span><div><b>Help:</b> Lessons, Installers, this manual, UX log, Share logs, and (installed app) Quit Sloth Tune.</div></li>
+      <li><span class="dot">3</span><div><b>Never during a test:</b> an update or restart waits until nothing is running.</div></li>
+    </ol>
+    <h3 class="sub">Good to know</h3>
+    <ul class="know">
+      <li>The installed app keeps the robots' code in <code>Documents/Sloth Tune</code>; an update or an uninstall never touches it.</li>
+      <li>The <b>UX log</b> stays on this laptop. <b>Share logs</b> sends to the Sloth Tune team only when turned on, and never sends names or anything typed into the app, the session record, where files are on this laptop, or passwords and keys.</li>
+    </ul>
+    <div class="try">Try it: open the Help menu and read the Share logs dialog's "What never goes" list before deciding.</div>
+  </section>
+
+  <section class="frame" id="keys">
+    <h2>Keys and touch</h2>
+    <div class="scroll"><table class="ref"><thead><tr><th>Key or gesture</th><th>Does</th></tr></thead><tbody>
+      <tr><td><kbd>Esc</kbd></td><td>ABORT, anywhere. During the one-second countdown it cancels, and nothing moves.</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>The screen's Run button.</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>Apply live.</td></tr>
+      <tr><td><kbd>[</kbd> and <kbd>]</kbd></td><td>The previous and next pod, in Tune drive train.</td></tr>
+      <tr><td><kbd>Y</kbd> and <kbd>N</kbd></td><td>Answer a Troubleshoot question.</td></tr>
+      <tr><td>Arrow keys, <kbd>Home</kbd>, <kbd>End</kbd></td><td>Move along the stage bar.</td></tr>
+      <tr><td>Space</td><td>Not Sloth Tune's: the Driver Station's emergency stop.</td></tr>
+      <tr><td>Touch</td><td>Bigger buttons. Press and hold a control to read its card. A tap that slides never presses a motor button; a second tap during the countdown cancels; ABORT fires the moment your finger lands.</td></tr>
+    </tbody></table></div>
+  </section>
+
+  <section class="frame" id="words">
+    <h2>Words used here</h2>
+    <dl class="gloss">
+      <dt>Deadman</dt><dd>The tester's right bumper (Driver Station port 1). A test that moves runs only while it's held.</dd>
+      <dt>On blocks</dt><dd>The robot raised so all four wheels spin free in the air.</dd>
+      <dt>Pod, module</dt><dd>One swerve corner: a drive motor, a steering motor and an absolute encoder.</dd>
+      <dt>Offset</dt><dd>The angle the absolute encoder reads when the wheel points straight ahead.</dd>
+      <dt>Gains</dt><dd>The numbers of a control loop: kP, kI, kD push toward the goal; kS, kV, kA, kG are feedforward.</dd>
+      <dt>Feedforward</dt><dd>The volts a motor needs for a speed, worked out in advance, so the feedback only fixes the small error.</dd>
+      <dt>Model</dt><dd>A mechanism's measured feedforward: friction kS, kV, kA, gravity kG, and its fit.</dd>
+      <dt>Live gains</dt><dd>Gains sent to the running robot; lost at the next restart until saved to the files.</dd>
+      <dt>slothtune.json</dt><dd>The file next to the robot code where Sloth Tune saves gains, models and measurements. The robot reads it at startup.</dd>
+      <dt>Redeploy</dt><dd>Build the robot code and send it to the robot, so it loads what was saved.</dd>
+      <dt>Termination</dt><dd>The 120 Ω resistors at each end of the CAN bus; both in reads about 60 Ω.</dd>
+      <dt>Sticky fault</dt><dd>A fault that happened earlier and was remembered, even if it's gone now.</dd>
+      <dt>Match log</dt><dd>What the robot recorded during a match, played back after.</dd>
+      <dt>Practice</dt><dd>The simulator, or made-up data with a known answer. Never counts, never saves.</dd>
+    </dl>
+  </section>
+
+  <footer>Sloth Tune's user manual, written for the team's students and mentors. The app's own cards, lessons and <b>Learn</b> textbook say more about every number; the tuning guide in the repo's <code>docs</code> folder has the details for programmers.</footer>
+</div>
+</body>
+</html>

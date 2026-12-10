@@ -318,6 +318,8 @@ const TIPS = {
     "Explain, beside it, labels this screen instead.", null],
   "header.lessons": ["Opens the course, from what a control loop is up to motion profiles.",
     "Every dotted-underlined word in the tool opens one of these lessons.", "control_loop"],
+  "header.manual": ["Opens the user manual in a new tab: every screen, step by step, beside a drawing of it with its parts numbered.",
+    "Start with Part 1: connecting, the three ways to stop a test, and the Checklist. It works with no internet.", null],
   "header.installers": ["Makes one zip of this season's installers (Driver Station, WPILib, REV, Phoenix, PathPlanner) and the robots' vendor libraries.",
     "The Driver Station is NI's Game Tools for 2026 code, the FIRST Driver Station for 2027. For a laptop with no internet: copy the zip across and install from it, in the order its README gives.", null],
   "inst.check": ["Asks each publisher for its newest version for this season: about a minute.",

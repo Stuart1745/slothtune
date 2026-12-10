@@ -128,6 +128,8 @@ py -3.12 -m slothtune gui --project Peashooter
 `Sloth Tune.cmd` there.) The browser opens at `http://127.0.0.1:1745/`; the window that started it
 keeps it running, and closing it stops Sloth Tune. It is a local app in the browser: not an editor
 extension, and not a driver dashboard. [docs/SWERVE_TUNING_GUIDE.md](docs/SWERVE_TUNING_GUIDE.md) goes on from there.
+For students, the app's **Help › User manual** ([tools/slothtune/web/manual.html](tools/slothtune/web/manual.html))
+walks through every screen, step by step, beside a drawing of it with its parts numbered.
 
 To build, simulate or deploy a robot with WPILib's JDK and this repo's robot library:
 `py -3.12 tools/slothtune robot deploy --project "Black team"` (or `build`, `test`, `sim --headless`).

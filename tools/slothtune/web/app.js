@@ -1668,6 +1668,8 @@ if (window.ResizeObserver) {
   ro.observe($(".bar2"));
 }
 $("#lessons").onclick = () => Learn.open(null);
+// Decision 297: the user manual reads beside the app, so it opens in a tab of its own.
+$("#manual").onclick = () => window.open("manual.html", "_blank", "noopener");
 // Help: Lessons and Installers behind one button. A choice, a click elsewhere or Esc closes it; Esc
 // here takes the key (preventDefault), so it sends no ABORT unless a test runs.
 {
