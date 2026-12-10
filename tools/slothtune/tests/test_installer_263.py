@@ -47,6 +47,11 @@ class VersionTest(unittest.TestCase):
         self.assertEqual(U.platform_asset(RELEASE["assets"], "darwin")["name"], "SlothTune-1.42-mac.dmg")
         self.assertIsNone(U.platform_asset(RELEASE["assets"], "linux"))
 
+    def test_the_numbered_setup_wins_over_the_always_latest_copy(self):
+        latest = {"name": "SlothTune-setup.exe", "browser_download_url": "https://github.com/x/y/releases/download/v1.42/SlothTune-setup.exe"}
+        self.assertEqual(U.platform_asset([latest] + RELEASE["assets"], "win32")["name"], "SlothTune-1.42-setup.exe")
+        self.assertEqual(U.platform_asset([latest], "win32")["name"], "SlothTune-setup.exe")
+
     def test_a_release_reads_to_what_the_app_needs(self):
         rel = U.read_release(RELEASE, "win32")
         self.assertEqual(rel["version"], "1.42")
@@ -127,6 +132,12 @@ class BuildFilesTest(unittest.TestCase):
         self.assertIn("installer/smoke.py", wf)
         self.assertIn("SHA256SUMS.txt", wf)
         self.assertNotIn("secrets.", wf)                   # GITHUB_TOKEN only
+
+    def test_every_release_carries_the_always_latest_setup(self):
+        wf = read(".github", "workflows", "release.yml")
+        self.assertIn("cp SlothTune-*-setup.exe SlothTune-setup.exe", wf)
+        self.assertLess(wf.index("SlothTune-setup.exe &&"), wf.index("sha256sum *"))   # checked like the rest
+        self.assertIn("releases/latest/download/SlothTune-setup.exe", read("README.md"))
 
     def test_names_agree_between_the_build_the_wizard_and_the_updater(self):
         iss = read("installer", "slothtune.iss")

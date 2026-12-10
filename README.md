@@ -74,9 +74,11 @@ the `FETCH_HEAD` sha, which is the one to diff from next time (and to put in pla
 
 ### Install the app (most laptops)
 
-From the repo's [Releases](https://github.com/Stuart1745/slothtune/releases/latest) page:
+**[Download the latest installer](https://github.com/Stuart1745/slothtune/releases/latest/download/SlothTune-setup.exe)**:
+this link always gets the newest release's Windows setup.
 
-`SlothTune-<version>-setup.exe`, for Windows (no Mac build for now). It installs for you only (no
+Or from the repo's [Releases](https://github.com/Stuart1745/slothtune/releases/latest) page:
+`SlothTune-<version>-setup.exe` (the same file as `SlothTune-setup.exe`), for Windows (no Mac build for now). It installs for you only (no
 administrator password) in `%LOCALAPPDATA%\Programs\Sloth Tune`, with a Start-menu entry and, if
 ticked, a desktop one.
 

@@ -51,10 +51,15 @@ def newer(latest, current):
 
 
 def platform_asset(assets, platform=None):
-    """The release file for this computer: the setup .exe on Windows, the .dmg on a Mac."""
+    """The release file for this computer: the setup .exe on Windows, the .dmg on a Mac. The numbered one
+    first: a release also carries SlothTune-setup.exe, the same setup under the name the README's
+    always-latest link uses."""
     platform = platform or sys.platform
     end = "-setup.exe" if platform == "win32" else "-mac.dmg" if platform == "darwin" else None
-    return next((a for a in assets if end and a.get("name", "").endswith(end)), None)
+    if not end:
+        return None
+    mine = [a for a in assets if a.get("name", "").endswith(end)]
+    return next((a for a in mine if a["name"][:-len(end)].rsplit("-", 1)[-1][:1].isdigit()), mine[0] if mine else None)
 
 
 def _get(url, timeout=15.0):

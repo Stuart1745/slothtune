@@ -720,10 +720,31 @@ SYMPTOMS = [
     },
     {
         "id": "auto_first_run",
-        "title": "The first auto after a boot fails; the second works",
-        "looks_like": "Right after the robot is turned on, the auto stalls, lurches or goes the wrong "
-                      "way. Put the robot back and run it again, and it works every time after.",
+        "title": "The first auto after a boot fails or doesn't run; the second works",
+        "looks_like": "Right after the robot is turned on, the first auto (a match, or Practice on the "
+                      "Driver Station) doesn't run at all, stalls, lurches or goes the wrong way. Put the "
+                      "robot back and run it again, and it works every time after.",
+        "note": "Think about what happens only once after a boot: the auto chooser starts on its "
+                "default, the code loads PathPlanner and reads its files, odometry starts from the code's "
+                "pose and the gyro calibrates. Each check below is one of those.",
         "checks": [
+            check("After this boot, is the auto the robot will run the one you picked?",
+                  "Match checks: Dry-test auto, 'The right auto is selected'. It shows the robot's own "
+                  "pick, not what the dashboard shows.", DISABLED,
+                  "When the robot code restarts, its auto chooser starts again on its default pick, often "
+                  "one that does nothing. A dashboard left open can still show the pick from before the "
+                  "reboot, so the first run does the default; picking again makes every run after work.",
+                  "After every reboot, pick the auto again on the dashboard and check Match checks shows "
+                  "it. Make the chooser's default the auto you run most, not an empty one.", None,
+                  tier=1, short="Robot's own auto pick"),
+            check("Was the Robot Code light green, and the robot left disabled about 10 s, before Practice?",
+                  "Driver Station, left side: Robot Code. After a boot it turns green only once the code "
+                  "has finished starting; the warmup and the gyro's calibration run just after.", DISABLED,
+                  "Practice runs its countdown and auto on a timer, ready or not. A robot still starting "
+                  "up when auto begins can miss all of it; by the second run it has long been ready.",
+                  "After a boot, wait for a green Robot Code light, then about 10 s more, before you press "
+                  "Enable in Practice. At an event the robot has minutes on the field before auto.", None,
+                  tier=1, short="Code ready before Practice"),
             check("Does the robot code build the auto at startup, not when auto starts?",
                   "Config tab, or look at autonomousInit: it should only schedule the auto.", LAPTOP,
                   "Building an auto in autonomousInit reads its files and, the first time after a boot, "

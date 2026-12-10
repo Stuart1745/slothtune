@@ -77,6 +77,11 @@ jobs:
         with:
           path: out
           merge-multiple: true
+      # Stuart 12-10: "a latest that always has the latest installer". GitHub serves the newest release's
+      # file at releases/latest/download/<name> only for a name that never changes, so every release also
+      # carries the same setup as SlothTune-setup.exe (in SHA256SUMS.txt too); the README links it.
+      - name: The always-latest copy
+        run: cd out && cp SlothTune-*-setup.exe SlothTune-setup.exe && ls -l
       - name: Checksums
         run: cd out && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
       - name: Notes
@@ -88,10 +93,11 @@ jobs:
             if [ -n "$prev" ]; then echo "Since $prev:"; git log --format='- %s' "$prev..${{ needs.version.outputs.sha }}" | head -n 60
             else echo "The first installed release."; fi
             echo
-            echo "Windows: SlothTune-*-setup.exe."
+            echo "Windows: SlothTune-${{ needs.version.outputs.version }}-setup.exe (SlothTune-setup.exe is the same file, under the name the always-latest link uses)."
+            echo "Always the newest: https://github.com/${{ github.repository }}/releases/latest/download/SlothTune-setup.exe"
             echo "The installed app checks for a newer release at startup and offers Update."
           } > notes.md
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v${{ needs.version.outputs.version }}" out/* --target "${{ needs.version.outputs.sha }}" --title "Sloth Tune v${{ needs.version.outputs.version }}" --notes-file notes.md
+        run: gh release create "v${{ needs.version.outputs.version }}" out/* --target "${{ needs.version.outputs.sha }}" --title "Sloth Tune v${{ needs.version.outputs.version }}" --notes-file notes.md --latest
