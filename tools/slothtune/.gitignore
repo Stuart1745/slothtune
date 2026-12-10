@@ -3,6 +3,9 @@ reports/
 __pycache__/
 *.pyc
 uxlog/
+# Decisions 291, 292: whether this laptop shares its logs, its random ID and what it has sent.
+telemetry.json
+telemetry.json.tmp
 # Decision 263: written by installer/build.py for a release build only.
 _version.py
 fields/added/

@@ -2996,6 +2996,21 @@ def api_installers_show(body=None):
     return {"ok": True, "path": path}
 
 
+def api_telemetry(_=None):
+    """Decisions 291, 292: whether this laptop shares its logs with the people who build Sloth Tune,
+    and how the sending is going (telemetry.py)."""
+    from . import telemetry
+    return dict(telemetry.status(), ok=True)
+
+
+def api_telemetry_set(body):
+    """Turns sharing on or off. Anyone at the laptop may (Stuart 12-09: a student too)."""
+    from . import telemetry
+    if not isinstance((body or {}).get("enabled"), bool):
+        return {"ok": False, "error": "enabled: true or false"}
+    return dict(telemetry.set_enabled(body["enabled"]), ok=True)
+
+
 GET = {"/api/projects": api_projects, "/api/day": api_day, "/api/lint": api_lint, "/api/state": api_state, "/api/autotune": api_autotune,
        "/api/systems/autotune": api_sys_autotune,
        "/api/camera/lighting": api_camera_lighting_state, "/api/newfield": api_newfield, "/api/field": api_field, "/api/fieldplan": api_fieldplan,
@@ -3009,8 +3024,9 @@ GET = {"/api/projects": api_projects, "/api/day": api_day, "/api/lint": api_lint
        "/api/motors/inventory": api_motor_inventory, "/api/battery": api_battery,
        "/api/controllers/code": api_controllers_code, "/api/controllers/history": api_controllers_history,
        "/api/setup": api_setup, "/api/parts": api_parts, "/api/parts/plan": api_part_plan,
-       "/api/bringup": api_bringup, "/api/installers": api_installers, "/api/causes": api_causes}
-POST = {"/api/project": api_set_project, "/api/connect": api_connect, "/api/netcheck": api_netcheck, "/api/netcheck/save": api_netcheck_save,
+       "/api/bringup": api_bringup, "/api/installers": api_installers, "/api/causes": api_causes,
+       "/api/telemetry": api_telemetry}
+POST = {"/api/telemetry": api_telemetry_set, "/api/project": api_set_project, "/api/connect": api_connect, "/api/netcheck": api_netcheck, "/api/netcheck/save": api_netcheck_save,
         "/api/disconnect": api_disconnect, "/api/env": api_env, "/api/test": api_test,
         "/api/abort": api_abort, "/api/stop": api_stop, "/api/deadman": api_deadman,
         "/api/autotune/start": api_autotune_start, "/api/autotune/continue": api_autotune_continue,
@@ -3278,6 +3294,11 @@ def main(args):
     if updater.VERSION is None:
         buildinfo.fetch_later()   # decision 220: is this the newest? (read-only fetch of origin/main)
     updater.check_later()     # decision 264: the installed app asks GitHub for a newer release
+    # Decisions 291, 292: sends logs only while someone has turned sharing on (off by default). Never
+    # from the test suite's apps.
+    if os.environ.get("SLOTHTUNE_UXLOG") != "0":
+        from . import telemetry
+        telemetry.start(lambda: S.project)
     if not getattr(args, "no_browser", False):
         threading.Timer(0.5, lambda: webbrowser.open(url)).start()
     try:

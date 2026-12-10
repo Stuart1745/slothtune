@@ -38,7 +38,9 @@ def start_app(port, project):
             "progress.PATH = os.path.join(tempfile.mkdtemp(prefix='slothtune-uicheck-'), 'guide_progress.json')\n"
             f"sys.argv = ['slothtune', 'gui', '--port', '{port}', '--no-browser', '--project', {project!r}]\n"
             "runpy.run_module('slothtune', run_name='__main__')\n")
-    proc = subprocess.Popen([sys.executable, "-c", code], cwd=D.TOOLS, env=dict(os.environ, PYTHONPATH=D.TOOLS),
+    # SLOTHTUNE_UXLOG=0: a check's app is not a person's, so it keeps no UX log and never shares logs
+    # (decisions 291, 292), even where this laptop has sharing on.
+    proc = subprocess.Popen([sys.executable, "-c", code], cwd=D.TOOLS, env=dict(os.environ, PYTHONPATH=D.TOOLS, SLOTHTUNE_UXLOG="0"),
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     end = time.time() + 30
     while time.time() < end:

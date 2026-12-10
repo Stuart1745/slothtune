@@ -2120,3 +2120,7 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 .field-svg .tag.fm-in-view .tag-face { fill: var(--accent); }
 .field-svg .tag.fm-in-view .tag-dir { stroke: var(--accent); stroke-width: 2.5; }
 @media (max-width: 1300px) { .fm-body { grid-template-columns: minmax(0, 1fr); } }
+
+/* Help > Share logs (share.js, decisions 291 and 292): what goes beside what never goes. */
+.share-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px 24px; margin: 8px 0; }
+.share-list { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 2px; }
