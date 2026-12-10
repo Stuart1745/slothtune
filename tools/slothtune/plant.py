@@ -652,7 +652,7 @@ def field_frames(variant="welded", moved=None, mount=(0.28, -0.12, 0.52, 0.0, -1
     from . import camcal as K, fieldsurvey as FS
 
     rng = random.Random(seed)
-    layout = FS.official(variant)
+    layout = FS.official(variant, year=2026)   # the practice field: 2026 REBUILT, whatever season is loaded
     truth = {}
     for i, (r, t) in layout["tags"].items():
         d = (moved or {}).get(i, (0, 0, 0, 0, 0, 0))

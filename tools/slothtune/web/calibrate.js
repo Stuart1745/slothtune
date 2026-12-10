@@ -202,6 +202,36 @@
         <div id="cc-out"></div>
         ${HowTo.nextLine("camera")}
       </div>
+      <div class="panel" id="cal-fieldmap" data-solo>
+        <div class="row spread">
+          <h2 data-tip="cal.fieldmap">Field map</h2>
+          <div class="row">
+            <label class="small" data-tip="cal.fm-season">Field <select id="fm-season"><option value="">Loading…</option></select></label>
+            <button class="btn small" id="fm-load" type="button" data-tip="cal.fm-load">Load a new season…</button>
+          </div>
+        </div>
+        <form class="fm-import" id="fm-import" hidden>
+          <p class="small">The season's AprilTag layout comes from WPILib (its <span class="mono">apriltag</span> files, named like <span class="mono">2027-gamename.json</span>) or the game manual's downloads. A picture of the whole field from above, blue wall on the left, is optional: PathPlanner's is the one to use.</p>
+          <div class="row">
+            <label class="small" data-tip="cal.fm-file">AprilTag layout (.json) <input type="file" id="fm-file" accept=".json,application/json"></label>
+            <label class="small" data-tip="cal.fm-pic">Field picture (optional) <input type="file" id="fm-pic" accept="image/png,image/jpeg"></label>
+          </div>
+          <div class="row" id="fm-named" hidden>
+            <label class="small" data-tip="cal.fm-year">Season <input class="in-6" id="fm-year" inputmode="numeric" placeholder="2027"></label>
+            <label class="small" data-tip="cal.fm-game">Game <input class="in-9" id="fm-game" placeholder="game name"></label>
+          </div>
+          <div class="row"><button class="btn primary" type="submit" data-tip="cal.fm-import">Load it</button><span class="small" id="fm-import-msg" role="status"></span></div>
+          <p class="small muted">The robot code loads its own copy of the layout: change the field it names there too, and redeploy.</p>
+        </form>
+        <div class="fm-body">
+          <figure class="fm-fig">
+            <svg class="field-svg fm-svg" id="fm-svg" role="img" aria-label="The field from above: where to put the robot for the job picked beside it"></svg>
+            <figcaption class="small" id="fm-live" role="status"></figcaption>
+            <p class="small muted" id="fm-note"></p>
+          </figure>
+          <ol class="fm-steps" id="fm-steps" aria-label="The field jobs, in order: pick one to see its spots"></ol>
+        </div>
+      </div>
       <div class="panel" id="cal-field">
         <div class="row spread">
           <h2 data-tip="cal.field">Field tags</h2>
@@ -728,7 +758,7 @@
   $("#fs-stop", root).onclick = async () => { await App.api("/api/survey/stop", {}); surveyState(); };
   $("#fs-solve", root).onclick = async () => {
     $("#fs-out", root).innerHTML = `<p class="hint">Working it out (a few seconds)…</p>`;
-    showSurvey(await App.api("/api/survey/solve", { variant: $("#fs-variant", root).value }));
+    showSurvey(await App.api("/api/survey/solve", { variant: $("#fs-variant", root).value, layout: FieldMap.key() }));
   };
   // ---------------------------------------------------------------- 9. New field
   // Light, tags and the mount: newfield.py on the server, the camera through CameraUI's connection.
@@ -792,7 +822,7 @@
   $("#nf-reset", root).onclick = () => App.api("/api/newfield/reset", {}).then(pollNewField);
   $("#nf-solve", root).onclick = async () => {
     // Field tags works it out and saves it: show it there.
-    showSurvey(await App.api("/api/survey/solve", { variant: $("#fs-variant", root).value }));
+    showSurvey(await App.api("/api/survey/solve", { variant: $("#fs-variant", root).value, layout: FieldMap.key() }));
     const job = $('#tab-calibrate [data-rail-job="field"]');
     if (job) job.click();
   };

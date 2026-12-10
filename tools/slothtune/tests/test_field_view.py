@@ -117,9 +117,11 @@ class FieldPictureTest(unittest.TestCase):
             head = fh.read(24)          # a PNG's IHDR: width and height, big-endian, at bytes 16-24
         self.assertEqual(head[:8], bytes.fromhex("89504e470d0a1a0a"), "a PNG")
         size = struct.unpack(">II", head[16:24])
-        with open(os.path.join(here, "web", "live.js"), encoding="utf-8") as fh:
-            src = fh.read()
-        self.assertIn(f'src: "img/fields/field26.png", w: {size[0]}, h: {size[1]}, ppm: 100, margin: 0.5', src)
+        # Its entry is in fields/pictures.json now (Stuart 12-09: a season's picture is data, not code).
+        with open(os.path.join(here, "fields", "pictures.json"), encoding="utf-8") as fh:
+            entry = next(p for p in json.load(fh) if p["src"] == "img/fields/field26.png")
+        self.assertEqual((entry["w"], entry["h"], entry["ppm"], entry["margin"], entry["season"]),
+                         (size[0], size[1], 100, 0.5, "2026-rebuilt"))
         self.assertAlmostEqual(size[0] / 100 - 1.0, 16.541, delta=0.01, msg="the picture's field is the layout's length")
         self.assertAlmostEqual(size[1] / 100 - 1.0, 8.069, delta=0.01)
 

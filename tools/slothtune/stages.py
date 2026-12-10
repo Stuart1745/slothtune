@@ -18,7 +18,7 @@ from . import session
 # Stage 1 is "Get connected", not "Connect": the header's button that links to the robot is Connect,
 # and a stage tab with the same word as that button read as the button (decision 154).
 SHORT = {"connect": "Get connected", "bringup": "Bring-up", "tuning": "Tuning", "testing": "Testing",
-         "field": "Field", "trouble": "Troubleshoot"}
+         "field": "Field calibration", "trouble": "Troubleshoot"}
 
 TOOLS = {
     # The Get connected stage's one tool is its button: the screen carries the stage's name, so
@@ -36,7 +36,8 @@ TOOLS = {
                ("Mass and inertia", {"tab": "calibrate", "panel": "cal-moi"}, "stage.cal-moi")],
     "testing": [("Guide", {"guide": "spin"}, "tab.guide"),
                 ("Accuracy", {"tab": "calibrate", "panel": "cal-accuracy"}, "stage.cal-accuracy")],
-    "field": [("Cameras", {"tab": "calibrate", "panel": "cal-lens"}, "stage.cal-cameras"),
+    "field": [("Field map", {"tab": "calibrate", "panel": "cal-fieldmap"}, "stage.cal-fieldmap"),
+              ("Cameras", {"tab": "calibrate", "panel": "cal-lens"}, "stage.cal-cameras"),
               ("Field tags", {"tab": "calibrate", "panel": "cal-field"}, "stage.cal-field"),
               ("PathPlanner", {"tab": "config", "panel": "pp-panel"}, "stage.pp"),
               # "…": it opens a dialog, not a screen (decision 208), as Save… and Auto-tune… do.
@@ -196,6 +197,11 @@ def bar_tools(k):
     return [("Guide steps", go, "stage.steps") if "guide" in go else (lab, go, tip) for lab, go, tip in TOOLS[k]]
 
 
+CHEVRON = ('<svg class="tray-chev" viewBox="0 0 8 12" width="7" height="11" focusable="false">'
+           '<path d="M2 1.5 6.5 6 2 10.5" fill="none" stroke="currentColor" stroke-width="1.8" '
+           'stroke-linecap="round" stroke-linejoin="round"/></svg>')
+
+
 def nav_html():
     """The top bar: Day and the Guide, the six stages, then the open stage's tools, then Live and Runs.
     The tools come after EVERY stage button (decision 154): opening a stage used to insert its tools
@@ -223,8 +229,13 @@ def nav_html():
                      + (f' {opens(tools[0][1])}' if single else f' aria-controls="{box}" aria-expanded="false"') + '>'
                      f'<span class="sn">{s["n"]}</span> {html.escape(s["short"])}</button></div>')
         if not single:
+            # The tray opens with the stage's own number disc and name, then a chevron: "2 Bring-up >"
+            # in the stage's color (Stuart 12-09: a different color, so they read as the stage's parts).
+            # aria-hidden: the group's label says it already.
+            head = (f'<span class="tray-h" aria-hidden="true"><span class="sn">{s["n"]}</span>'
+                    f'<span class="tray-name">{html.escape(s["short"])}</span>{CHEVRON}</span>')
             boxes.append(f'<span class="stage-tools" id="{box}" data-for="{s["id"]}" data-short="{html.escape(s["short"])}" role="group" '
-                         f'aria-label="{html.escape(s["short"])}: its tools">{"".join(tool(*t) for t in tools)}</span>')
+                         f'aria-label="{html.escape(s["short"])}: its tools">{head}{"".join(tool(*t) for t in tools)}</span>')
     util = "".join(tool(lab, go, tip) for lab, go, tip in UTILITIES)
     parts += boxes
     parts.append(f'<span class="nav-util">{util}</span>')

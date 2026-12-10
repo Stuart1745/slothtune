@@ -303,9 +303,11 @@
 
   async function loadField() {
     fieldProject = (App.state || {}).project || null;
-    try { field = await App.api("/api/field"); } catch (e) { field = { ok: false, error: String(e.message || e) }; }
+    // The season the Field map picked (FieldMap.key; the newest by default).
+    try { field = await App.api("/api/field" + FieldMap.query()); } catch (e) { field = { ok: false, error: String(e.message || e) }; }
     fb = null;
   }
+  App.on("fieldkey", () => loadField());
 
   // Why there is no field view, or null when there is one.
   function fieldMissing() {
@@ -331,16 +333,14 @@
     if (b) b.onclick = () => { App.show("calibrate"); const p = $("#cal-newfield"); if (p) p.scrollIntoView({ block: "start" }); };
   }
 
-  // PathPlanner's field pictures (github.com/mjansen4857/pathplanner, images/, MIT; img/fields/),
-  // at half PathPlanner's size, placed the way its field_image.dart and path_painter_util.dart
-  // place a point: pixel x = (x + margin) * ppm, pixel y = height - (y + margin) * ppm.
-  const FIELD_PICS = [
-    { name: "2026 REBUILT", src: "img/fields/field26.png", w: 1754, h: 907, ppm: 100, margin: 0.5 },
-  ];
-  // The picture whose field is this layout's size; none (a plain drawing) for a field PathPlanner
-  // has no picture of yet.
-  const fieldPic = (len, wid) => FIELD_PICS.find(p => Math.abs(p.w / p.ppm - 2 * p.margin - len) < 0.1
-    && Math.abs(p.h / p.ppm - 2 * p.margin - wid) < 0.1) || null;
+  // The season's field picture, from the server (fields/pictures.json, or one loaded on the Field
+  // map): PathPlanner's (github.com/mjansen4857/pathplanner, images/, MIT; img/fields/), placed the
+  // way its field_image.dart and path_painter_util.dart place a point: pixel x = (x + margin) * ppm,
+  // pixel y = height - (y + margin) * ppm. Used only when it is this layout's size; else a plain drawing.
+  const fieldPic = (len, wid) => {
+    const p = field && field.picture;
+    return p && Math.abs(p.w / p.ppm - 2 * p.margin - len) < 0.1 && Math.abs(p.h / p.ppm - 2 * p.margin - wid) < 0.1 ? p : null;
+  };
 
   function buildField(locations) {
     const len = field.length, wid = field.width, pic = fieldPic(len, wid);

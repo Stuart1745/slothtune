@@ -48,7 +48,7 @@ class ConnectIsDaysSixSteps(unittest.TestCase):
         c = ctx(pp={"used": True, "rows": [{"key": "maxDriveSpeed", "status": "differs"}], "findings": []})
         p = SP.with_order("config", c)
         pp = [j for j in p["jobs"] if j["id"] == "pathplanner"][0]
-        self.assertEqual((pp["status"], pp["stage"], pp["stage_short"]), ("attention", "field", "Field"))
+        self.assertEqual((pp["status"], pp["stage"], pp["stage_short"]), ("attention", "field", "Field calibration"))
         self.assertEqual([j for j in p["jobs"] if j["id"] == "batteries"][0]["stage"], "field")
         self.assertEqual(p["next"]["id"], "network", "never PathPlanner: it is Field work")
         self.assertEqual(p["of"], len(CONNECT))

@@ -315,12 +315,30 @@ table.t.fit-w { width: auto; }
    as flat tabs, so they read as that stage's parts and not as more stages. Stuart 12-08: "I dont know
    that the other buttons ... are sub catagories of that tab". The tray's name is the group's
    aria-label too, so a screen reader hears it. */
-.tabs .stage-tools.open { margin-left: 4px; padding: 2px 2px 2px 8px; gap: 0; border: 1px solid var(--rule);
-  border-radius: 12px; background: var(--bg); }
-.tabs .stage-tools.open::before { content: attr(data-short) ":"; margin-right: 4px; font-size: 13px; font-weight: 700;
-  color: var(--muted); white-space: nowrap; }
-.tabs .stage-tools button { height: 26px; margin-left: 0; padding: 0 8px; border: 1px solid transparent; border-radius: 9px; background: none; }
-.tabs .stage-tools button:hover { background: var(--seg-hover); }
+/* Stuart 12-09, still unsure: "use a different color or something". The open stage and its tray now
+   share the stage's color: the stage button's number disc fills with the accent, the tray is tinted
+   with it and opens with the same disc and name ("2 Bring-up >"), and its tools are segments inside
+   it, the one showing raised in white. Top-level tabs are gray pills; a stage's tools never are. */
+.tabs .stage-tools.open { margin-left: 4px; padding: 2px; gap: 1px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--rule));
+  border-radius: 12px; background: var(--here-bg); }
+.tabs .stage-tools .tray-h { display: inline-flex; align-items: center; gap: 4px; padding: 0 3px 0 4px; font-size: 13px;
+  font-weight: 700; color: var(--ink); white-space: nowrap; }
+.tabs .stage-tools .tray-h .sn, .tabs .stage.open .stage-b .sn { background: var(--accent); color: var(--accent-ink); }
+.tabs .stage-tools .tray-h .sn { display: inline-grid; place-items: center; min-width: 18px; height: 18px; border-radius: 9px; }
+.tabs .stage-tools .tray-chev { color: var(--accent); }
+.tabs .stage-tools button { height: 26px; margin-left: 0; padding: 0 7px; border: 1px solid transparent; border-radius: 9px; background: none; }
+.tabs .stage-tools button:not(.on):hover { background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+.tabs .stage-tools button.on { background: var(--panel); border-color: color-mix(in srgb, var(--accent) 55%, var(--rule));
+  box-shadow: 0 1px 2px var(--shadow-tone); font-weight: 600; }
+.tabs .stage-tools button.on:focus-visible { box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 0 4px var(--panel); }
+/* A 1536-wide laptop: Bring-up's six tools and the tray's name fit only with tighter buttons. The name
+   stays; the chevron goes (the tint and the shared disc already join them). */
+@media (max-width: 1700px) {
+  .tabs button { padding: 0 9px; }
+  .tabs .stage-tools button { padding: 0 6px; }
+  .tabs .stage-b .sn { margin-right: 4px; }
+  .tabs .stage-tools .tray-chev { display: none; }
+}
 /* Decision 160: one signal for "you are here", not three (a gray fill, a blue rail under the stage and
    a blue number disc). The screen showing wears the location style (--here-bg and a 2 px accent ring);
    while one of a stage's tools shows, that stage's button wears the tint alone, so the two read as one
@@ -2132,3 +2150,31 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 .bq-bl td { font-variant-numeric: tabular-nums; }
 .bq-ses { white-space: nowrap; }
 @media (max-width: 1100px) { .bq-body { grid-template-columns: 1fr; } }
+
+/* Field calibration's Field map (Stuart 12-09): the field beside its jobs. A job picked on the right
+   shows its spots: the robot to scale at each, its arrow the way to face, a ring where it turns (a
+   sweep), the survey's route dashed. The map is in picture pixels (about 100 a meter): labels are
+   sized in those, strokes in screen pixels (.field-svg). */
+.fm-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: 10px 18px; align-items: start; }
+.fm-fig { margin: 0; display: grid; gap: 4px; min-width: 0; }
+.fm-fig p { margin: 0; }
+.fm-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.fm-step { display: flex; gap: 8px; width: 100%; padding: 7px 10px; border: 1px solid var(--rule); border-radius: 10px;
+  background: var(--panel); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.fm-step:hover { background: color-mix(in srgb, var(--accent) 8%, var(--panel)); }
+.fm-step[aria-pressed="true"] { background: var(--here-bg); border-color: var(--accent); }
+.fm-step:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fm-n { display: inline-grid; flex: none; place-items: center; width: 22px; height: 22px; border-radius: 11px;
+  background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 13px; }
+.fm-t { display: block; margin-top: 2px; }
+.fm-go { margin: 3px 0 0 40px; font-size: 13px; }
+.fm-import { display: grid; gap: 6px; margin: 4px 0 8px; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 10px; background: var(--bg); }
+.fm-import p { margin: 0; }
+.field-svg .fm-body { fill: var(--accent); fill-opacity: .25; stroke: var(--accent); stroke-width: 2; }
+.field-svg .fm-nose { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.field-svg .fm-turn { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.field-svg .fm-route { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 7 5; opacity: .8; }
+.field-svg .fm-label { font: 800 44px var(--sans); fill: var(--ink); paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
+.field-svg .tag.fm-in-view .tag-face { fill: var(--accent); }
+.field-svg .tag.fm-in-view .tag-dir { stroke: var(--accent); stroke-width: 2.5; }
+@media (max-width: 1300px) { .fm-body { grid-template-columns: minmax(0, 1fr); } }

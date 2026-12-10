@@ -123,7 +123,8 @@ class NoEmptyHalfAt1920(unittest.TestCase):
         self.assertIn('data-jobs="bringup" data-pair>', read("bringup.js"))
         h = read("howto.js")
         # Decision 204: and only a section of the same stage's work (Mass and inertia never pairs with Camera lens).
-        self.assertIn('const pair = wrap.hasAttribute("data-pair") ? secs.slice(secs.indexOf(sec) + 1).find(s => !s.hidden && part(s) === part(sec)) : null;', h)
+        # Stuart 12-09: a section that needs the whole width (the Field map) says data-solo and never pairs.
+        self.assertIn('const pair = wrap.hasAttribute("data-pair") && !sec.hasAttribute("data-solo") ? secs.slice(secs.indexOf(sec) + 1).find(s => !s.hidden && !s.hasAttribute("data-solo") && part(s) === part(sec)) : null;', h)
         wide = CSS[CSS.index("@media (min-width: 1600px) {\n  .jobs[data-pair]"):]
         wide = wide[:wide.index("\n}\n")]
         self.assertIn(":not(:has(> .job-side:not([hidden])))", wide, "only with the how-to off")
@@ -136,7 +137,10 @@ class OneYouAreHere(unittest.TestCase):
         self.assertIn("background: var(--here-bg); border-color: var(--accent); color: var(--ink);", on)
         self.assertNotIn("--seg-on", on)
         self.assertNotIn(".stage.open::after", CSS, "no blue rail under the stage")
-        self.assertNotIn(".stage.open .stage-b .sn { background: var(--accent)", CSS, "no blue number disc")
+        # The open stage's number disc is blue again (Stuart 12-09: a different color, so a stage's tools
+        # read as its parts): it is the tie to the tray, which wears the same disc, not a third "here".
+        # The one location signal stays the tool showing (.on).
+        self.assertIn(".tabs .stage-tools .tray-h .sn, .tabs .stage.open .stage-b .sn { background: var(--accent)", CSS)
         # The stage is tinted only while one of its tools shows: never on Day, the Guide, Live or Runs.
         self.assertIn(".tabs:has(.stage-tools.open button.on) .stage.open .stage-b { background: var(--here-bg); }", CSS)
 

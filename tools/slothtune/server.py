@@ -19,6 +19,7 @@ Two safety details:
 
 from __future__ import annotations
 
+import base64
 import gzip
 import hmac
 import json
@@ -43,7 +44,7 @@ class Server(ThreadingHTTPServer):
 
 from . import setup as setup_plans
 from . import testplan
-from . import (advisor, akit, battery, camcal, contract as C, controllers, diagnose, explain, fieldsurvey, geometry,
+from . import (advisor, akit, battery, camcal, contract as C, controllers, diagnose, explain, fieldplan, fieldsurvey, geometry,
                designcheck, designlinks, leds, levels, logsummary, monitor, motorinv, netcheck, pdhports, plant, ppcheck, predict, progress,
                paths, rehearse, revspecs, robotlog, robotrepo, runs, session, stages, standardnt, systems, watch, wiring, yagslcfg)
 
@@ -684,23 +685,89 @@ def robot_outline(settings):
                                                           float(settings.get("bumperOffsetY") or 0.0)]}
 
 
-def official_field_view(project):
-    """The official layout the robot loads without a survey: slothtune.json's ``vision.field``
-    variant (welded unless it says andymark), as :func:`field_view` draws it; None without one."""
+def _field_layout(project, key=None):
+    """The season's layout entry (fieldsurvey.layouts): ``key`` (the Field map's pick), else the
+    newest season in slothtune.json's ``vision.field`` variant (welded unless it says andymark)."""
     tune = (project.data.get("slothtune.json") or {}) if project else {}
     variant = str((tune.get("vision") or {}).get("field") or "welded").lower()
-    variant = variant if variant in ("welded", "andymark") else "welded"
+    return fieldsurvey.find(key, variant if variant in fieldsurvey.VARIANTS else "welded")
+
+
+def official_field_view(project, key=None):
+    """The official layout the robot loads without a survey, as :func:`field_view` draws it, with
+    its variant, key and label; None without one."""
+    L = _field_layout(project, key)
+    if L is None:
+        return None
     try:
-        with open(os.path.join(fieldsurvey.FIELDS, f"2026-rebuilt-{variant}.json"), encoding="utf-8") as fh:
-            return dict(field_view(json.load(fh)), variant=variant)
+        with open(L["path"], encoding="utf-8") as fh:
+            return dict(field_view(json.load(fh)), variant=L["variant"], key=L["key"], label=L["label"], year=L["year"])
     except (OSError, ValueError, KeyError, TypeError):
         return None
 
 
-def api_field(_query=None):
+# A field picture: the whole field from above, the blue wall on the left, any margin round it equal.
+# Shipped ones are in fields/pictures.json; one loaded on the Field map is beside its layout in
+# fields/added/. Matched to a layout by its season, "<year>-<game>".
+WEB_ADDED_PICS = os.path.join(WEB, "img", "fields", "added")
+
+
+def field_pictures():
+    out = []
+    try:
+        with open(os.path.join(fieldsurvey.FIELDS, "pictures.json"), encoding="utf-8") as fh:
+            out += json.load(fh)
+    except (OSError, ValueError):
+        pass
+    try:
+        for n in sorted(os.listdir(fieldsurvey.ADDED)):
+            if n.endswith(".picture.json"):
+                with open(os.path.join(fieldsurvey.ADDED, n), encoding="utf-8") as fh:
+                    out.insert(0, json.load(fh))
+    except (OSError, ValueError):
+        pass
+    return out
+
+
+def picture_for(L):
+    season = f"{L['year']}-{L['game']}" if L else ""
+    return next((p for p in field_pictures() if p.get("season") == season), None)
+
+
+def picture_scale(w, h, length, width):
+    """(pixels a meter, margin in meters) for a w by h picture of a length by width field with an
+    equal margin all round: w = k (length + 2 m) and h = k (width + 2 m). None when the picture's
+    shape can't be that field (cropped, rotated, or another field)."""
+    if length <= width or w <= h:
+        return None
+    k = (w - h) / (length - width)
+    m = (w / k - length) / 2
+    if not (20 <= k <= 1000 and -0.05 <= m <= 3):
+        return None
+    return round(k, 3), round(max(m, 0.0), 4)
+
+
+def image_size(data):
+    """(width, height) of PNG or JPEG bytes, or None: read from the header, no image library."""
+    if data[:8] == b"\x89PNG\r\n\x1a\n" and len(data) >= 24:
+        return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+    if data[:2] == b"\xff\xd8":
+        i = 2
+        while i + 9 < len(data):
+            if data[i] != 0xFF:
+                return None
+            marker, seg = data[i + 1], int.from_bytes(data[i + 2:i + 4], "big")
+            if marker in (0xC0, 0xC1, 0xC2):
+                return int.from_bytes(data[i + 7:i + 9], "big"), int.from_bytes(data[i + 5:i + 7], "big")
+            i += 2 + seg
+    return None
+
+
+def api_field(query=None):
     """The field the Live tab draws the robot on: this field's surveyed tags (New field's layout),
     else the official layout the robot loads without one (``surveyed: False, official: True``: the
-    real field's tags may sit a little off it); and the robot's bumpers from PathPlanner."""
+    real field's tags may sit a little off it); and the robot's bumpers from PathPlanner. The season
+    is ``layout`` (the Field map's pick, any page), else the newest; every season is listed."""
     if not S.project:
         return {"ok": False, "error": "Pick a robot project first."}
     robot = None
@@ -709,17 +776,87 @@ def api_field(_query=None):
             robot = robot_outline(json.load(fh))
     except (OSError, ValueError):
         pass
+    L = _field_layout(S.project, (query or {}).get("layout"))
+    seasons = [{k: x[k] for k in ("key", "label", "year", "added")} for x in fieldsurvey.layouts()]
+    common = {"robot": robot, "layouts": seasons, "picture": picture_for(L)}
+    off = official_field_view(S.project, L["key"] if L else None)
     path = _layout_path()
-    if not os.path.exists(path):
-        off = official_field_view(S.project)
-        return {"ok": True, "surveyed": False, "robot": robot, **({"official": True, **off} if off else {})}
-    try:
-        with open(path, encoding="utf-8") as fh:
-            view = field_view(json.load(fh))
-    except (OSError, ValueError, KeyError, TypeError) as e:
-        return {"ok": True, "surveyed": False, "robot": robot, "error": f"Can't read {os.path.basename(path)}: {e}"}
+    view = None
+    if os.path.exists(path):
+        try:
+            with open(path, encoding="utf-8") as fh:
+                view = field_view(json.load(fh))
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            return {"ok": True, "surveyed": False, "error": f"Can't read {os.path.basename(path)}: {e}", **common,
+                    **({"official": True, **off} if off else {})}
+        # A survey is of one field: another season's (another size) doesn't apply.
+        if off and (abs(view["length"] - off["length"]) > 0.15 or abs(view["width"] - off["width"]) > 0.15):
+            view = None
+    if view is None:
+        return {"ok": True, "surveyed": False, **common, **({"official": True, **off} if off else {})}
     return {"ok": True, "surveyed": True, "file": os.path.relpath(path, S.project.path).replace(os.sep, "/"),
-            "saved": os.path.getmtime(path), "robot": robot, **view}
+            "saved": os.path.getmtime(path), **common, **view,
+            **({"key": off["key"], "label": off["label"], "year": off["year"]} if off else {})}
+
+
+def api_fieldimport(body):
+    """Field map's "Load a season" (Stuart 12-09): a WPILib AprilTag layout file and, if there is
+    one, a picture of the field from above. Saved in fields/added/ (not in git), named as WPILib
+    names its files, so every page can pick it."""
+    text = body.get("layout_text") or ""
+    d, why = fieldsurvey.check_layout(text)
+    if d is None:
+        return {"ok": False, "error": why}
+    name = os.path.basename(str(body.get("file_name") or "")).lower()
+    if not fieldsurvey._NAME.match(name):
+        year, game = str(body.get("year") or "").strip(), re.sub(r"[^a-z0-9]+", "_", str(body.get("game") or "").lower()).strip("_")
+        if not (re.fullmatch(r"20\d\d", year) and game):
+            return {"ok": False, "error": "Say the season and the game's name (the file isn't named like WPILib's "
+                                          "\"2027-gamename.json\")."}
+        name = f"{year}-{game}.json"
+    key = name[:-5]
+    m = fieldsurvey._NAME.match(name)
+    season = f"{m.group(1)}-{m.group(2)}"
+    pic = None
+    if body.get("picture_b64"):
+        try:
+            data = base64.b64decode(body["picture_b64"], validate=True)
+        except (ValueError, TypeError):
+            return {"ok": False, "error": "The picture didn't arrive whole: load it again."}
+        if len(data) > 15_000_000:
+            return {"ok": False, "error": "The picture is over 15 MB: use a smaller one."}
+        size = image_size(data)
+        if not size:
+            return {"ok": False, "error": "The picture isn't a PNG or JPEG."}
+        L, W = float(d["field"]["length"]), float(d["field"]["width"])
+        scale = picture_scale(size[0], size[1], L, W)
+        if not scale:
+            return {"ok": False, "error": f"The picture is {size[0]} by {size[1]} pixels: not the shape of this "
+                                          f"{L:.2f} m by {W:.2f} m field. Use the whole field from above, the blue "
+                                          "wall on the left, with no extra border on one side only."}
+        ext = ".png" if data[:4] == b"\x89PNG" else ".jpg"
+        os.makedirs(WEB_ADDED_PICS, exist_ok=True)
+        with open(os.path.join(WEB_ADDED_PICS, season + ext), "wb") as fh:
+            fh.write(data)
+        pic = {"season": season, "name": f"{m.group(1)} {m.group(2).replace('_', ' ').title()}",
+               "src": f"img/fields/added/{season}{ext}", "w": size[0], "h": size[1], "ppm": scale[0], "margin": scale[1]}
+    os.makedirs(fieldsurvey.ADDED, exist_ok=True)
+    with open(os.path.join(fieldsurvey.ADDED, name), "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(text)
+    if pic:
+        with open(os.path.join(fieldsurvey.ADDED, season + ".picture.json"), "w", encoding="utf-8", newline="\n") as fh:
+            json.dump(pic, fh, indent=2)
+    L = fieldsurvey.find(key)
+    return {"ok": True, "key": key, "label": L["label"] if L else key, "tags": len(d["tags"]), "picture": pic}
+
+
+def api_fieldplan(query=None):
+    """Field calibration's Field map (Stuart 12-09): the field as Live draws it, plus where to put
+    the robot for each field job (fieldplan.plan)."""
+    view = api_field(query)
+    if view.get("ok") and view.get("tags"):
+        view["plan"] = fieldplan.plan(view, view.get("robot"))
+    return view
 
 
 def api_motor_override(body):
@@ -2422,12 +2559,16 @@ def api_survey_solve(body):
         sightings = plant.field_frames(moved=PRACTICE_SURVEY)
     else:
         sightings = list(SURVEY["sightings"])
-    r = fieldsurvey.survey(sightings, variant)
+    # The practice field is 2026's (plant.field_frames); a real survey is of the Field map's season.
+    if body.get("practice"):
+        r = fieldsurvey.survey(sightings, variant, year=2026)
+    else:
+        r = fieldsurvey.survey(sightings, variant, key=body.get("layout") or None)
     r["practice"] = bool(body.get("practice"))
     if r["practice"]:
         r["truth"] = {str(k): v for k, v in PRACTICE_SURVEY.items()}
-    if r.get("variant"):
-        lay = fieldsurvey.official(r["variant"])
+    if r.get("key"):
+        lay = fieldsurvey.official(r["variant"], key=r["key"])
         r["official"] = {str(i): {"x": t[1][0], "y": t[1][1], "yaw": camcal.mat_to_euler(t[0])[2]}
                          for i, t in lay["tags"].items()}
         r["field"] = lay["field"]
@@ -2857,7 +2998,7 @@ def api_installers_show(body=None):
 
 GET = {"/api/projects": api_projects, "/api/day": api_day, "/api/lint": api_lint, "/api/state": api_state, "/api/autotune": api_autotune,
        "/api/systems/autotune": api_sys_autotune,
-       "/api/camera/lighting": api_camera_lighting_state, "/api/newfield": api_newfield, "/api/field": api_field,
+       "/api/camera/lighting": api_camera_lighting_state, "/api/newfield": api_newfield, "/api/field": api_field, "/api/fieldplan": api_fieldplan,
        "/api/live": api_live, "/api/leds/patterns": api_leds_patterns, "/api/runs": api_runs, "/api/backlash": api_backlash, "/api/symptoms": api_symptoms, "/api/maneuvers": api_maneuvers,
        "/api/progress": api_progress_get, "/api/wiring": api_wiring, "/api/logs": api_logs,
        "/api/robotlog": api_robotlog, "/api/watch": api_watch, "/api/systems": api_systems,
@@ -2882,7 +3023,7 @@ POST = {"/api/project": api_set_project, "/api/connect": api_connect, "/api/netc
         "/api/camera/cal/snap": api_camera_cal_snap, "/api/camera/cal/finish": api_camera_cal_finish,
         "/api/camera/cal/cancel": api_camera_cal_cancel, "/api/camera/lighting": api_camera_lighting,
         "/api/camera/lighting/stop": api_camera_lighting_stop, "/api/camera/lighting/restore": api_camera_lighting_restore,
-        "/api/newfield/sweep": api_newfield_sweep, "/api/newfield/reset": api_newfield_reset,
+        "/api/newfield/sweep": api_newfield_sweep, "/api/fieldimport": api_fieldimport, "/api/newfield/reset": api_newfield_reset,
         "/api/gains": api_gains, "/api/save/preview": api_save_preview, "/api/uxlog": api_uxlog,
         "/api/save/apply": api_save_apply, "/api/analyze": api_analyze,
         "/api/offsets": api_offsets, "/api/handcheck": api_handcheck,

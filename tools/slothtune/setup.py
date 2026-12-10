@@ -128,7 +128,8 @@ def _guide_done(prog, key, ok=("pass", "verified", "done")):
 
 # Calibrate's jobs that belong to a later stage than Bring-up (stages.TOOLS: Mass and inertia is a
 # Tuning tool, Cameras and Field tags are Field tools).
-CALIBRATE_STAGE = {"moi": "tuning", "lens": "field", "camera": "field", "field": "field", "newfield": "field"}
+CALIBRATE_STAGE = {"moi": "tuning", "lens": "field", "camera": "field", "fieldmap": "field", "field": "field",
+                   "newfield": "field"}
 
 
 def calibrate(ctx):
@@ -213,6 +214,10 @@ def calibrate(ctx):
                          ("Not measured yet: " + ", ".join(left)) if left else "Every camera measured.",
                          go={"tab": "calibrate", "panel": "cal-camera"}))
 
+    # Stuart 12-09: where the robot goes for each field job, and what to run there; and which season.
+    jobs.append(_job("fieldmap", "Field map", "optional",
+                     "Where to put the robot for each field job, and what to run there. Load next season's field here.",
+                     go={"tab": "calibrate", "panel": "cal-fieldmap"}, optional=True))
     if ctx.get("layout_saved"):
         jobs.append(_job("field", "Field tags", "done",
                          "A surveyed layout is saved. Upload it to each camera too (vision doc).",

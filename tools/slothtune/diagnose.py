@@ -1946,7 +1946,7 @@ ENTRY = [            # (key, label, what it looks like, problems)
       "directions_flipped", "field_relative_wrong", "skew_when_rotating", "drives_sideways",
       "robot_wrong_direction", "wheel_backwards", "pod_wrong_direction", "wrong_after_restart",
       "sim_ok_robot_wrong", "nothing_moves"]),
-    ("badly", "Drives badly, or ends off", "Shakes, twitches, steers slowly, is slow, slips, drifts, or "
+    ("badly", "Drives badly, or autos miss their spot", "Shakes, twitches, steers slowly, is slow, slips, drifts, or "
      "autos end in the wrong place.",
      ["pod_oscillates", "pod_jitter", "twitchy", "pod_slow", "robot_slow", "wheel_slip",
       "wont_drive_straight", "skew_when_rotating", "pod_drifts", "gear_ratio", "auto_inaccurate",

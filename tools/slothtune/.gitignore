@@ -5,3 +5,5 @@ __pycache__/
 uxlog/
 # Decision 263: written by installer/build.py for a release build only.
 _version.py
+fields/added/
+web/img/fields/added/

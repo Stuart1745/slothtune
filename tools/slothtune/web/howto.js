@@ -133,7 +133,8 @@ const HowTo = (() => {
     // Decision 204: only a section of the same stage's work (Mass and inertia, a Tuning job, never pairs
     // with Camera lens, a Field one); a section no job names goes with the tool's own stage.
     const g = wrap._group, part = s => (g && g.get(s)) || "";
-    const pair = wrap.hasAttribute("data-pair") ? secs.slice(secs.indexOf(sec) + 1).find(s => !s.hidden && part(s) === part(sec)) : null;
+    // A section that needs the whole width (the Field map) says data-solo, and never shares it.
+    const pair = wrap.hasAttribute("data-pair") && !sec.hasAttribute("data-solo") ? secs.slice(secs.indexOf(sec) + 1).find(s => !s.hidden && !s.hasAttribute("data-solo") && part(s) === part(sec)) : null;
     secs.forEach(s => s.classList.toggle("job-pair", s === pair));
     try { localStorage.setItem("slothtune.section." + tab, keyOf(sec)); } catch (e) { /* storage blocked */ }
     const items = $$("[data-rail-job], [data-rail-sec]", wrap), mine = items.filter(b => b._sec === sec);

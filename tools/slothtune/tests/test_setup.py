@@ -57,7 +57,7 @@ class CalibrateTest(unittest.TestCase):
         p = SP.calibrate(ctx(tune=cams, prog={"cal_lens_front": mark()}))
         lens = [j for j in p["jobs"] if j["id"] == "lens"][0]
         self.assertEqual((lens["title"], lens["status"], lens["detail"]), ("Camera lens", "todo", "Not calibrated yet: back"))
-        self.assertEqual([j["title"] for j in p["jobs"]][-4:], ["Camera lens", "Camera positions", "Field tags", "New field"])
+        self.assertEqual([j["title"] for j in p["jobs"]][-5:], ["Camera lens", "Camera positions", "Field map", "Field tags", "New field"])
         st = jobs(SP.calibrate(ctx(tune=cams, prog={"cal_lens_front": mark(), "cal_lens_back": mark("fail")})))
         self.assertEqual(st["lens"], "attention", "a high mean error: recalibrate")
 

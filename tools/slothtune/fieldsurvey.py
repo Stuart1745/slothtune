@@ -25,6 +25,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 import statistics
 
 from . import camcal as K
@@ -53,13 +54,89 @@ def _pose_from_json(p):
     return K.quat_to_mat(q["W"], q["X"], q["Y"], q["Z"]), [t["x"], t["y"], t["z"]]
 
 
-def official(variant="welded", year=2026):
-    """``{"tags": {id: (R, t)}, "field": {...}, "variant": ...}`` from WPILib's layout file."""
-    name = {2026: "rebuilt"}[year]
-    with open(os.path.join(FIELDS, f"{year}-{name}-{variant}.json"), encoding="utf-8") as fh:
+# Every season's layouts (Stuart 12-09: "easily load next year's field and AprilTag maps"): WPILib's
+# files as WPILib names them, <year>-<game>[-<variant>].json, in fields/ (shipped with the tool) or
+# fields/added/ (loaded on the Field map page; not in git). A new season is one more file: nothing
+# here names a year.
+ADDED = os.path.join(FIELDS, "added")
+_NAME = re.compile(r"^(\d{4})-([a-z0-9]+(?:_[a-z0-9]+)*)(?:-(welded|andymark))?\.json$")
+
+
+def layouts():
+    """Every layout file, newest season first, welded before AndyMark: key (the file's stem), year,
+    game, variant ("" when the season has one layout), label, path, added."""
+    out = []
+    for folder, added in ((FIELDS, False), (ADDED, True)):
+        try:
+            names = sorted(os.listdir(folder))
+        except OSError:
+            continue
+        for n in names:
+            m = _NAME.match(n.lower())
+            if not m:
+                continue
+            year, game, variant = int(m.group(1)), m.group(2), m.group(3) or ""
+            label = f"{year} {game.replace('_', ' ').title()}" + (f" ({'AndyMark' if variant == 'andymark' else variant})" if variant else "")
+            out.append({"key": n[:-5].lower(), "year": year, "game": game, "variant": variant, "label": label,
+                        "path": os.path.join(folder, n), "added": added})
+    # A file loaded on the page replaces a shipped one of the same name.
+    keep = {}
+    for L in out:
+        keep[L["key"]] = L
+    return sorted(keep.values(), key=lambda L: (-L["year"], L["game"], VARIANTS.index(L["variant"]) if L["variant"] in VARIANTS else 9))
+
+
+def find(key=None, variant=None, year=None):
+    """The layout named by ``key``; else the newest season (or ``year``'s) in ``variant`` if it has
+    one, else its first. None when there is no layout at all."""
+    every = layouts()
+    if key:
+        for L in every:
+            if L["key"] == str(key).lower():
+                return L
+    if year is None and every:
+        year = every[0]["year"]
+    season = [L for L in every if L["year"] == year] or every
+    return next((L for L in season if L["variant"] == (variant or "welded")), season[0] if season else None)
+
+
+def variants(year):
+    """The variants one season's field comes in (2026: welded and AndyMark; most years: one, "")."""
+    return [L["variant"] for L in layouts() if L["year"] == year]
+
+
+def official(variant="welded", year=None, key=None):
+    """``{"tags": {id: (R, t)}, "field": {...}, "variant": ..., "year", "key"}`` from WPILib's layout
+    file: ``key``'s, else the newest season's (``year``'s) in ``variant``."""
+    L = find(key, variant, year)
+    if L is None:
+        raise FileNotFoundError("No field layout: load one on Field calibration's Field map.")
+    with open(L["path"], encoding="utf-8") as fh:
         d = json.load(fh)
     return {"tags": {int(t["ID"]): _pose_from_json(t["pose"]) for t in d["tags"]}, "field": d["field"],
-            "variant": variant, "year": year}
+            "variant": L["variant"], "year": L["year"], "key": L["key"]}
+
+
+def check_layout(text):
+    """A WPILib AprilTag layout's text, read and checked: (layout, None), or (None, what is wrong)."""
+    try:
+        d = json.loads(text)
+    except ValueError as e:
+        return None, f"It isn't JSON: {e}"
+    if not isinstance(d, dict) or not isinstance(d.get("tags"), list) or not isinstance(d.get("field"), dict):
+        return None, "It isn't an AprilTag layout: WPILib's has \"tags\" and \"field\"."
+    try:
+        length, width = float(d["field"]["length"]), float(d["field"]["width"])
+        for t in d["tags"]:
+            int(t["ID"])
+            _pose_from_json(t["pose"])
+    except (KeyError, TypeError, ValueError) as e:
+        return None, f"A tag or the field size can't be read ({e})."
+    if not (5 < length < 30 and 3 < width < 15):
+        return None, f"The field is {length:g} m by {width:g} m: not an FRC field. Meters, as WPILib's files are."
+    if not d["tags"]:
+        return None, "It has no tags."
+    return d, None
 
 
 def layout_json(tags, field):
@@ -370,8 +447,14 @@ def compare(shape, layout):
     return {"rows": rows, "poses": poses, "groups": shape["groups"], "rms_cm": rms}
 
 
-def survey(sightings, variant=None, year=2026):
-    """The whole job: frames, a solve against each layout variant, findings and the layout to save."""
+def survey(sightings, variant=None, year=None, key=None):
+    """The whole job: frames, a solve against each layout variant, findings and the layout to save.
+    The season: ``key``'s layout (the Field map's pick), else ``year``'s, else the newest."""
+    base = find(key, variant, year)
+    year = base["year"] if base else year
+    kinds = variants(year) if base else []
+    if len(kinds) < 2:
+        return _survey_one(sightings, base)
     fl = frames(sightings)
     F = []
     if not fl:
@@ -435,4 +518,36 @@ def survey(sightings, variant=None, year=2026):
     return {"ok": True, "variant": chosen, "best_variant": best, "rms_cm": res["rms_cm"],
             "rows": sorted(res["rows"], key=lambda r: r["id"]), "groups": res["groups"], "frames": len(fl),
             "unseen": unseen, "findings": F, "layout_text": layout_json(tags, layout["field"]),
-            "fits": {v: fits[v]["rms_cm"] for v in VARIANTS}}
+            "fits": {v: fits[v]["rms_cm"] for v in VARIANTS}, "key": layout["key"]}
+
+
+def _survey_one(sightings, base):
+    """A season with one layout (no welded and AndyMark to tell apart): solve and judge against it."""
+    if base is None:
+        return {"ok": False, "error": "No field layout: load one on Field calibration's Field map."}
+    fl = frames(sightings)
+    if not fl:
+        return {"ok": True, "rows": [], "frames": 0, "findings": [{
+            "level": "error", "title": "No frame had two tags in it",
+            "why": "Drive (or carry the robot) where the camera sees two or more tags at once, slowly, "
+                   "so the frames are sharp. The Field map shows where."}]}
+    layout = official(key=base["key"])
+    res = compare(solve(fl, layout), layout)
+    F = []
+    for r in sorted(res["rows"], key=lambda r: -r["moved_cm"]):
+        if r["measured"] and not r["trusted"]:
+            F.append({"level": "error", "title": f"Tag {r['id']} is {r['moved_cm'] / 2.54:.0f} in and {r['turned_deg']:.0f} degrees off",
+                      "why": "More likely a misread or a tag on the wrong bracket than a real offset: the robot "
+                             "keeps the official pose for it. Look at the tag itself.", "tag": r["id"]})
+        elif r["measured"] and r["significant"]:
+            F.append({"level": "warn", "title": f"Tag {r['id']} is {K.cm_words(r['moved_cm'])} and {r['turned_deg']:.1f} degrees from its official pose",
+                      "why": f"Measured over {r['views']} views. Saved in the surveyed layout.", "tag": r["id"]})
+    tags = dict(layout["tags"])
+    for r in res["rows"]:
+        if r["trusted"] and r["significant"]:
+            tags[r["id"]] = res["poses"][r["id"]]
+    return {"ok": True, "variant": layout["variant"], "best_variant": layout["variant"], "rms_cm": res["rms_cm"],
+            "rows": sorted(res["rows"], key=lambda r: r["id"]), "groups": res["groups"], "frames": len(fl),
+            "unseen": sorted(set(layout["tags"]) - {r["id"] for r in res["rows"]}), "findings": F,
+            "layout_text": layout_json(tags, layout["field"]), "fits": {layout["variant"] or layout["key"]: res["rms_cm"]},
+            "key": layout["key"]}
