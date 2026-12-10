@@ -482,6 +482,12 @@ def simc_pi(kV, kA, delay_s, tau_c=None):
 # ---------------------------------------------------------------------------- MAXMotion
 
 
+# One motor's winding resistance, 12 V over REV's published stall current (NEO 105 A, NEO 2.0 150 A,
+# NEO Vortex 211 A, NEO 550 100 A), for what a current limit allows: the volts a limit lets on top of
+# the back-EMF are the limit times this. REV's figures, not ReCalc's larger extrapolated ones
+# (mechanics.MOTORS, which the physics starting gains use to match reca.lc): a lower stall current
+# is a higher resistance, so a limit is never credited with more push than the motor's maker states
+# (decision 304).
 STALL_OHMS = {"NEO": 12 / 105, "NEO V1.1": 12 / 105, "NEO 2.0": 12 / 150, "NEO Vortex": 12 / 211,
               "Vortex": 12 / 211, "NEO 550": 12 / 100}
 
@@ -543,7 +549,8 @@ def _profile(x0, x1, vmax, amax, dt):
 
 
 def predict(model, gains, kind, move, cruise, accel, volts=12.0, delay_s=0.0, hold_s=1.0, dt=SPARK_DT,
-            angle_rad_per_unit=None, start=0.0, ff=("kS", "kV", "kA", "kG"), sp_period=None, step=False):
+            angle_rad_per_unit=None, start=0.0, ff=("kS", "kV", "kA", "kG"), sp_period=None, step=False,
+            current_limit_a=None, ohms=None):
     """The loop simulated: the model, a 1 ms controller seeing the mechanism ``delay_s`` late,
     output limited to ``volts``. Positional: a profiled move of ``move`` units then a hold; speed: a
     ramp to ``move`` units/s then a hold. ``gains``: Kp, Kd (positional) or Kp, Ki (speed), and the
@@ -551,7 +558,11 @@ def predict(model, gains, kind, move, cruise, accel, volts=12.0, delay_s=0.0, ho
     only where it has a target speed and kA only in MAXMotion; see MODE_FF for plain Position). ``sp_period``: how often the
     setpoint changes (a profile the roboRIO steps every 20 ms; None is every ``dt``). ``step``: a
     speed setpoint that jumps instead of ramping (match code sets a shooter's speed at once). A speed
-    loop's integral counts only within ``gains["iZone"]`` of its setpoint, as REV's does. Returns
+    loop's integral counts only within ``gains["iZone"]`` of its setpoint, as REV's does.
+    ``current_limit_a`` and ``ohms`` (one motor's winding, :data:`STALL_OHMS`): the SPARK's current
+    limit caps the volts it can put on top of the motor's back-EMF (kV times the speed) at the limit
+    times the resistance, so a hard push from rest is weaker than the battery alone allows (decision
+    303). Returns
     overshoot (% of the move), error at the end (%), settling time (s, to 2% positional, 3% speed)
     and the peak volts."""
     kS, kV, kA, kG = model["kS"], model["kV"], model["kA"], model.get("kG") or 0.0
@@ -585,6 +596,9 @@ def predict(model, gains, kind, move, cruise, accel, volts=12.0, delay_s=0.0, ho
             izone = gains.get("iZone") or 0.0
             integ = 0.0 if izone and abs(e) > izone else integ + e * dt   # REV resets it outside its zone
             u = ffv + gains.get("kP", 0) * e + gains.get("kI", 0) * integ
+        if current_limit_a and ohms:
+            bemf, span = kV * v, current_limit_a * ohms
+            u = max(bemf - span, min(bemf + span, u))
         u = max(-volts, min(volts, u))
         peak_u = max(peak_u, abs(u))
         fric = kS * (1 if v > 1e-9 else -1 if v < -1e-9 else 0)
@@ -639,7 +653,7 @@ STEP_OVERSHOOT = 15.0  # a speed loop softened until a jump to its speed oversho
 
 def compute(model, kind, volts, delay_s, move, current_limit_a=None, motor="NEO", motors=1, aggressiveness=1.0,
             angle_rad_per_unit=None, position_delay_s=POSITION_DELAY_S, control=None, period=SPARK_DT, use_kd=True,
-            profile=None, kd_max=None):
+            profile=None, kd_max=None, integral=True):
     """Gains and limits for an identified mechanism, in its own units and volts: positional loops by
     LQR (the position error worth 7 V is 2% of the move, divided by ``aggressiveness``), speed loops
     by SIMC (tau_c = the delay, divided by ``aggressiveness``). ``aggressiveness`` is the one setting
@@ -660,7 +674,11 @@ def compute(model, kind, volts, delay_s, move, current_limit_a=None, motor="NEO"
 
     A speed loop gets an iZone (its integral counts within a tenth of its speed, so it can't wind up
     over a whole spin-up) and is softened until a jump straight to its speed, as match code sets a
-    shooter's, overshoots no more than STEP_OVERSHOOT.
+    shooter's, overshoots no more than STEP_OVERSHOOT. ``integral`` False: a speed loop on kP alone
+    (kI and its iZone 0; decision 302). Good feedforward leaves a speed loop little steady error to
+    remove, and the integral is what winds up and overshoots, so a flywheel or roller tries P first.
+
+    Every prediction honors the current limit (``current_limit_a``, one ``motor``'s resistance).
 
     ``profile`` ``{"cruise", "accel"}``: the speed and acceleration the check runs move at (the step
     test profiles on the roboRIO), so what is predicted is what is measured. MAXMotion follows the
@@ -686,6 +704,8 @@ def compute(model, kind, volts, delay_s, move, current_limit_a=None, motor="NEO"
         cruise = min(cruise, profile["cruise"]) if mmode else profile["cruise"]
         accel = min(accel, profile["accel"]) if mmode else profile["accel"]
     softened = 1.0
+    ohms = STALL_OHMS.get(motor, 12 / 105)
+    lim = dict(current_limit_a=current_limit_a, ohms=ohms)
     if positional:
         # The LQR, then its own check: the model run with the delay and the controller's period. An
         # aggressive regulator compensated for a delay longer than its step can come out wrong (kP
@@ -709,7 +729,8 @@ def compute(model, kind, volts, delay_s, move, current_limit_a=None, motor="NEO"
                 continue
             trial = dict(gains, kP=kp, kD=kd, kI=0.0)
             p = predict(model, trial, kind, move, cruise, accel, volts=volts,
-                        delay_s=pdelay, dt=period, angle_rad_per_unit=angle_rad_per_unit, ff=ff, sp_period=sp_period)
+                        delay_s=pdelay, dt=period, angle_rad_per_unit=angle_rad_per_unit, ff=ff, sp_period=sp_period,
+                        **lim)
             chosen = (trial, scale)
             if p["settle_s"] is not None and p["overshoot_pct"] <= 5.0:
                 break
@@ -723,18 +744,21 @@ def compute(model, kind, volts, delay_s, move, current_limit_a=None, motor="NEO"
         theta = max(delay_s or 0.0, SPEED_DELAY_MIN_S) + (period / 2 if period > SPARK_DT else 0.0)
         kp, ki = simc_pi(model["kV"], model["kA"], theta, tau_c=theta / aggressiveness)
         gains.update(kP=kp, kI=ki, kD=0.0, iZone=IZONE_FRACTION * abs(move))
+        if not integral:
+            gains.update(kI=0.0, iZone=0.0)
         sdelay = max(delay_s or 0.0, SPEED_DELAY_MIN_S)
         for n in range(10):
             jump = predict(model, gains, kind, move, cruise, accel, volts=volts, delay_s=sdelay, dt=period,
-                           ff=ff, sp_period=sp_period, step=True)
+                           ff=ff, sp_period=sp_period, step=True, **lim)
             if jump["overshoot_pct"] <= STEP_OVERSHOOT:
                 break
             gains.update(kP=gains["kP"] / 1.5, kI=gains["kI"] / 1.5)
             softened *= 1.5
     pred = predict(model, gains, kind, move, cruise, accel, volts=volts,
                    delay_s=pdelay if positional else max(delay_s or 0.0, SPEED_DELAY_MIN_S),
-                   dt=period, angle_rad_per_unit=angle_rad_per_unit, ff=ff, sp_period=sp_period)
-    return {"gains": gains, "maxmotion": mm, "predicted": pred, "aggressiveness": aggressiveness, "softened": softened}
+                   dt=period, angle_rad_per_unit=angle_rad_per_unit, ff=ff, sp_period=sp_period, **lim)
+    return {"gains": gains, "maxmotion": mm, "predicted": pred, "aggressiveness": aggressiveness, "softened": softened,
+            "integral": None if positional else bool(integral)}
 
 
 def spark_gains(gains, mm, volts_comp, ratio_p=1.0, ratio_v=1.0, positional=True, period=SPARK_DT):

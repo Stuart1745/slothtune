@@ -474,7 +474,8 @@ Set each mechanism up from top to bottom:
      follows: LQR for a position loop, SIMC for a speed loop, MAXMotion's limits and voltage
      compensation, only the gains the mode its code runs the SPARK in uses.
    - **Check runs:** the step test with the gains it had first (the baseline), then the model's, up
-     to four times, softer or harder. It keeps the best, and puts back every gain it started with if
+     to four times, softer or harder (a flywheel or roller tries kP alone first, then the PI gains
+     only if kP alone falls short, and trims the better of the two). It keeps the best, and puts back every gain it started with if
      the model's can't beat the baseline or still ring. **Save to slothtune.json…** writes what it
      changed. Every part of it has a lesson (Lessons, unit 13).
    - **In the simulator** REVLib's SPARK runs its loop once a robot loop and applies kD far harder

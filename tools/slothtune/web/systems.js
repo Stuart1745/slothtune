@@ -738,7 +738,7 @@ const Systems = (() => {
     const pct = v => v == null ? "–" : `${fmt(v, 0)}%`;
     const rows = [];
     if (r.baseline) rows.push({ name: "The gains it had", agg: null, cost: r.baseline.cost, meas: r.baseline.measured || {}, pred: null, best: false });
-    for (const c of r.checks || []) rows.push({ name: `Check ${c.check}`, agg: c.aggressiveness, cost: c.cost, meas: c.measured || {},
+    for (const c of r.checks || []) rows.push({ name: `Check ${c.check}${c.integral === false ? ", P only" : c.integral ? ", PI" : ""}`, agg: c.aggressiveness, cost: c.cost, meas: c.measured || {},
       pred: c.predicted || {}, best: r.best && r.best.check === c.check });
     const more = tuneStrip(r, el, "measure, then compute", changed);
     if (!more) return;

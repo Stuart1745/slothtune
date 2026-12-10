@@ -1573,6 +1573,9 @@ class ModelTune(_Loop):
     4. Trim the one setting the model leaves open, how hard the loop pushes (``aggressiveness``,
        half to double): a check that overshoots or rings more than the model said goes softer,
        one that is clean goes harder, then one between the two best. At most ``max_checks``.
+       A speed loop (flywheel, roller) first checks kP alone (decision 302: with good feedforward a
+       speed loop rarely needs kI, and kI is what winds up); short of every goal, it checks the PI
+       gains too and trims only the better of the two.
     5. End on the best check's gains. A first check that meets every goal ends it at once; a
        best that doesn't beat the baseline, or still rings, puts back what it started on.
 
@@ -1624,15 +1627,20 @@ class ModelTune(_Loop):
         self._finish("stopped", self.message)
         return False
 
-    def _check(self, agg):
+    @staticmethod
+    def _variant(integral):
+        return "" if integral is None else ", P only" if not integral else ", PI"
+
+    def _check(self, agg, integral=True):
         # Predicted on the check's own step test: its profile and its move (code units; the basis converts).
         args = getattr(self.runner, "args", None) or {}
         basis = dict(self.report["basis"], test={k: args.get(k) for k in ("vmax", "amax", "a", "b")})
-        comp = systems.model_gains(basis, agg)
+        comp = systems.model_gains(basis, agg, integral=integral)
+        said = f"the model's gains at {agg:g}x{self._variant(comp.get('integral'))}"
         self.changed = True
-        if not self._applied(comp["apply"], f"Model-based tune {self.name}: the model's gains at {agg:g}x"):
+        if not self._applied(comp["apply"], f"Model-based tune {self.name}: {said}"):
             return None
-        doc = self._test("system_step", f"check {len(self.checks) + 1}, the model's gains at {agg:g}x")
+        doc = self._test("system_step", f"check {len(self.checks) + 1}, {said}")
         if doc is None:
             return None
         rep = self.runner.report(dict(doc, gains=self.runner.gains()))
@@ -1642,7 +1650,8 @@ class ModelTune(_Loop):
                     "settled": all(m["settle_s"] is not None for m in moves) if moves else None,
                     "settle_s": max((m["settle_s"] for m in moves if m["settle_s"] is not None), default=None),
                     "buzz_v": max((m.get("buzz_v") or 0 for m in moves), default=None)}
-        entry = {"check": len(self.checks) + 1, "aggressiveness": agg, "gains": comp["apply"],
+        entry = {"check": len(self.checks) + 1, "aggressiveness": agg, "integral": comp.get("integral"),
+                 "gains": comp["apply"],
                  "cost": rep.get("cost"), "score": rep.get("score"), "summary": rep.get("summary"),
                  "measured": measured, "predicted": comp["predicted"], "run": doc.get("_run"),
                  "meets": bool((rep.get("options") or [{}])[0].get("action", {}).get("type") == "save")}
@@ -1667,10 +1676,12 @@ class ModelTune(_Loop):
         self.round += 1
         return self.baseline
 
-    def _next_trim(self):
-        """The next aggressiveness: away from the first check toward what it lacked, then between."""
-        tried = sorted(c["aggressiveness"] for c in self.checks)
-        judged = [c for c in self.checks if c["cost"] is not None]
+    def _next_trim(self, integral=None):
+        """The next aggressiveness: away from the first check toward what it lacked, then between.
+        ``integral``: a speed loop trims only the variant (P only or PI) that did better."""
+        mine = [c for c in self.checks if c.get("integral") == integral]
+        tried = sorted(c["aggressiveness"] for c in mine)
+        judged = [c for c in mine if c["cost"] is not None]
         if len(judged) == 1:
             c = judged[0]
             m, p = c["measured"], c["predicted"]
@@ -1721,8 +1732,10 @@ class ModelTune(_Loop):
                     self._finish("stopped", self.message or "The baseline step test stopped part-way.")
             else:
                 agg = 1.0
+                speed = self.report["basis"]["kind"] not in ("ELEVATOR", "PIVOT")
+                variant = False if speed else None   # a speed loop: kP alone first
                 while not self._stop and len(self.checks) < self.max_checks and agg is not None:
-                    entry = self._check(agg)
+                    entry = self._check(agg, integral=variant is not False)
                     if entry is None:
                         # The check stopped part-way (an abort, the deadman for good): a person's call.
                         if not self._stop:
@@ -1732,9 +1745,19 @@ class ModelTune(_Loop):
                         self._finish("stopped", "Needs a person: " + (entry["summary"] or "the check run can't be judged."))
                         break
                     if entry["meets"] and len(self.checks) == 1:
-                        self._finish("done", "The model's gains meet every goal on the first check.")
+                        self._finish("done", "The model's gains meet every goal on the first check"
+                                             + (", on kP alone (kI 0)." if speed else "."))
                         break
-                    agg = self._next_trim()
+                    if speed and len(self.checks) == 1:
+                        variant = True    # kP alone fell short: the PI gains at the same push next
+                        continue
+                    if speed and len(self.checks) == 2:
+                        if entry["meets"]:
+                            self._finish("done", "kP alone fell short; the model's PI gains meet every goal.")
+                            break
+                        p_only, pi = self.checks
+                        variant = pi["cost"] < p_only["cost"]   # trim whichever did better
+                    agg = self._next_trim(variant if speed else None)
                 base = self.baseline or {}
                 if self.status == "tuning" and self.best and base.get("cost") is not None \
                         and self.best["cost"] >= base["cost"]:
@@ -1756,8 +1779,8 @@ class ModelTune(_Loop):
                             "back on the gains it started with."))
                         self.best = None
                     else:
-                        self._finish("done", f"{len(self.checks)} checks: the best was {self.best['aggressiveness']:g}x "
-                                             f"(cost {self.best['cost']:.3g}).")
+                        self._finish("done", f"{len(self.checks)} checks: the best was {self.best['aggressiveness']:g}x"
+                                             f"{self._variant(self.best.get('integral'))} (cost {self.best['cost']:.3g}).")
         if self.best:
             now = self.runner.gains()
             back = {k: v for k, v in self.best["gains"].items() if now.get(k) != v}

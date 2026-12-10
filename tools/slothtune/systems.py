@@ -939,11 +939,13 @@ def id_report(doc, entry=None, registered=None, motor=None, aggressiveness=1.0):
                 computed=computed, basis=basis, applied_volts=use_applied)
 
 
-def model_gains(basis, aggressiveness=1.0):
+def model_gains(basis, aggressiveness=1.0, integral=True):
     """The SPARK settings for a fitted model (:func:`id_report`'s ``basis``): LQR position gains or
     SIMC speed gains (:func:`modeltune.compute`), REV's units, voltage compensation, and only the ones
     the mode the code runs its SPARK in uses, inside the ranges the robot allows. ``apply`` is
-    ``{"Name/k": value}``; ``all`` every computed value; ``predicted`` the model's own step test."""
+    ``{"Name/k": value}``; ``all`` every computed value; ``predicted`` the model's own step test.
+    ``integral`` False: a speed loop on kP alone, kI and iZone 0 (decision 302); ``integral`` in the
+    result says which it is (None for a position loop)."""
     from . import modeltune as M
 
     kind, name = basis["kind"], basis["name"]
@@ -966,13 +968,13 @@ def model_gains(basis, aggressiveness=1.0):
     c = M.compute(model, kind, basis["volts"], basis["delay_s"], move, basis.get("current_limit_a"),
                   basis.get("motor") or "NEO", basis.get("motors") or 1, aggressiveness,
                   basis.get("angle_rad_per_unit"), control=mode, period=period,
-                  use_kd=basis.get("use_kd", True), profile=profile, kd_max=kd_max)
+                  use_kd=basis.get("use_kd", True), profile=profile, kd_max=kd_max, integral=integral)
     spark = M.spark_gains(c["gains"], c["maxmotion"], basis["volts"], 1.0, basis.get("ratio_v") or 1.0, positional,
                           period=basis.get("period") or M.SPARK_DT)
     if basis.get("refuse"):
         # Units it can't vouch for: a gain in the wrong ones is tens of times off. Nothing applied.
         return {"apply": {}, "all": spark, "model_gains": c["gains"], "maxmotion": c["maxmotion"],
-                "predicted": c["predicted"], "aggressiveness": aggressiveness, "clamped": [],
+                "predicted": c["predicted"], "aggressiveness": aggressiveness, "clamped": [], "integral": c["integral"],
                 "note_title": f"Nothing applied to {name}: {basis['refuse_title']}", "note": basis["refuse"]}
     spark["vComp"] = basis["volts"]
     note_title = note = ""
@@ -1043,7 +1045,7 @@ def model_gains(basis, aggressiveness=1.0):
     return {"apply": apply, "all": spark, "model_gains": c["gains"], "maxmotion": c["maxmotion"],
             "predicted": c["predicted"], "aggressiveness": aggressiveness, "clamped": clamped,
             "note": note, "note_title": note_title, "kd_capped": bool(c["gains"].get("kd_capped")),
-            "count": count}
+            "count": count, "integral": c["integral"]}
 
 
 def system_motor(motors, registered):

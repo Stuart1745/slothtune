@@ -28,7 +28,10 @@ G_ACCEL = 9.80665
 VOLTS = 12.0
 
 # ReCalc's motor table (app/lib/models/Motor.ts): stall torque N*m, stall current A, free current A,
-# free speed rpm, per motor.
+# free speed rpm, per motor. Used for the starting gains a mechanism's physics give (mechanics.py and
+# systems.starter), so they match what reca.lc computes for the same mechanism; its stall currents are
+# extrapolated from a short stall (NEO 2.0 216 A, Vortex 391 A) and run above REV's published ones.
+# The current-limit sums (modeltune.STALL_OHMS) use REV's published figures instead (decision 304).
 MOTORS = {
     "Kraken X60": (7.157, 374.383, 2.83, 6065),
     "Kraken X60 (FOC)": (9.362, 476.098, 3.496, 5784),

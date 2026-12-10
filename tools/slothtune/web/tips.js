@@ -441,7 +441,7 @@ const TIPS = {
   "sys.at-model": ["What the measuring run found: friction, back-EMF, inertia and gravity, how well they fit, and the speed reading's delay.",
     "Every gain is worked out from these numbers. A fit under 98% means something the model leaves out is there.", "least_squares"],
   "sys.at-checks": ["Each check run: the gains it had first, then the model's, each pushed a little softer or harder (How hard), measured beside what the model predicted.",
-    "It keeps the lowest cost. Measured far from predicted means the model and the mechanism disagree.", "check_runs"],
+    "It keeps the lowest cost; measured far from predicted means the model is off. A flywheel or roller tries kP alone first (P only): good feedforward rarely leaves work for kI. Short of the goals, it tries PI and trims the better.", "check_runs"],
   "sys.at-changes": ["Each gain the best run changes: what it had, and what it runs now.",
     "Live only until Save writes them to slothtune.json; a restart puts back the code's own values until then.", "spark_modes"],
   "sys.at-continue": ["Runs the run that stopped again: hold the deadman first.", "It paused because the deadman was let go. ABORT stops it for good.", null],
