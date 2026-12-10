@@ -1,15 +1,17 @@
-// Guide tab: the path from "it drives" to "it drives tight", one step at a time, in the order
-// that keeps each step honest - signs before gains, blocks before floor, steering before speed.
+// The Checklist (decision 293, Stuart 12-09: Day and the Guide merged into ONE page): every step of
+// the robot's record (session.STEPS), stage by stage, in the order that keeps each step honest -
+// signs before gains, blocks before floor, steering before speed - and the step picked, in place.
 //
-// Decision 161: it walks Day's steps, with why each matters; Day keeps the record. Each step shows
-// Day's one ID for it ("2.3", or "2.4–2.6" for one that walks three: stages.py serves them), and it
-// opens on Day's Next, the same step, even one done in a tool (2.1 in Motors: shown in its place).
+// A step the Checklist walks itself (2.3 Sensor health, 2.4–2.6 the hand check, the tuning runs) shows
+// its page here: where the robot must be, what to press, the result and why it matters. Every other
+// step (1.1 two networks, 2.1 every controller heard in Motors) shows its how-to here too: what to do,
+// when it passes, the tool that does it, Mark done, and its command for a terminal. Each step shows its
+// one ID ("2.3": stages.py serves them, decision 161). Above the step, Today: the session, and Next.
 //
-// It opens on Day's Next (else the first step not yet done), checks the robot is where that step needs it, and
-// ticks a step only from what it measured on the real robot: the simulator and the practice pod
-// teach, but never tick. Progress is kept for each robot (server: progress.py), in ONE record with
-// Day's steps (decision 146): a Guide step that is Day's steps is done when they are, whoever did
-// them (a session check, a mark on Day, this page), and a mark here ticks them on Day.
+// It opens on the next step not done, checks the robot is where that step needs it, and ticks a step
+// only from what it measured on the real robot: the simulator and the practice pod teach, but never
+// tick. Progress is kept for each robot (server: progress.py), in ONE record (decision 146): a step is
+// done whoever did it (a session check on the command line, a mark here, a tool, a run).
 "use strict";
 
 const Guide = (() => {
@@ -55,9 +57,8 @@ const Guide = (() => {
         const c = dayCounts.connect;
         const live = !App.connected() ? "Not connected." : `<span class="g-live"><b>Live now:</b> connected to ${sim() ? "the simulator" : "the robot"}.</span>`;
         return `<p>${live} The swerve configuration has ${n(e, "error")} and ${n(w, "warning")}${auto > 0 ? `, plus ${auto} auto (PathPlanner) item${auto === 1 ? "" : "s"} for whoever writes the autos` : ""}.</p>
-          ${c ? `<p class="small g-day-count">Day counts this stage: <b>${esc(c.short)}, ${c.done} of ${c.of} steps done</b>. Connecting here is not those steps checked.</p>` : ""}
-          <div class="row"><button class="btn primary" data-go="config" data-tip="guide.config">Open Get connected</button>
-            <button class="btn" data-go="day" data-tip="guide.day">Open Day</button></div>`;
+          ${c ? `<p class="small g-day-count">This stage: <b>${esc(c.short)}, ${c.done} of ${c.of} steps done</b>. Connecting here is not those steps checked.</p>` : ""}
+          <div class="row"><button class="btn primary" data-go="config" data-tip="guide.config">Open Get connected</button></div>`;
       } },
 
     { id: "health", env: "DISABLED", learn: ["quantization", "motor_encoder", "absolute_encoder"], title: "Sensor health", where: "Robot disabled",
@@ -317,65 +318,173 @@ const Guide = (() => {
     return steerFloor() === "done" && !!(d && d.score === 100);
   }
 
-  // Day's list (session.py, through stages.py): a step that is one of Day's steps takes Day's name,
-  // and a step that covers several says which, so the two never name the same work differently.
-  let dayGuide = null, dayCounts = {}, dayNext = null;
-  async function names() {
-    const d = await App.api("/api/day");
-    if (!d || d.ok === false || !d.guide) return;
-    // Each stage's count, Day's, fresh on every refresh: the Guide quotes it, never its own.
+  // The robot's steps (session.py, through stages.py /api/day): a page of the Checklist's own that is
+  // one step takes that step's name, and one that covers several says which, so no work is named twice.
+  let dayGuide = null, dayCounts = {}, dayNext = null, dayData = null;
+  function take(d) {
+    dayData = d;
+    // Each stage's count, fresh on every refresh: the one count (stages.day), never one of its own.
     dayCounts = Object.fromEntries((d.stages || []).map(s => [s.id, s]));
-    // Day's Next, fresh too: the Guide opens on it (decision 161).
+    // The next step not done: the Checklist opens on it (decision 161).
     dayNext = d.next || null;
     if (dayGuide) return;
     dayGuide = d.guide;
     STEPS.forEach(s => { const g = dayGuide[s.id]; if (g && g.title) Object.assign(s, { title: g.title }); });
   }
+  async function names() {
+    const d = await App.api("/api/day");
+    if (d && d.ok !== false && d.guide) take(d);
+  }
   const covers = id => ((dayGuide || {})[id] || {}).covers || [];
-  // Where a step is on Day (decisions 154, 161): the Guide is a view of Day's list, so a step shows
-  // Day's one ID for it, served (never worked out here): "step 2.3 of Bring-up", "steps 2.4–2.6 of
-  // Bring-up". Its group heading is Day's count. A step Day doesn't list (measuring the robot,
+  // A page that walks a whole stage without being any one step of it (Connect, 1.1–1.6) is not a row
+  // of its own: its steps are, one by one, each with its own how-to and Mark done (decision 293).
+  const shownStep = s => { const g = (dayGuide || {})[s.id]; return !g || covers(s.id).length > 0 || !(g.walks || []).length; };
+  // Where a step is (decisions 154, 161): its one ID, served (never worked out here): "Step 2.3 of
+  // Bring-up", "Steps 2.4–2.6 of Bring-up". A page of the Checklist's own (measuring the robot,
   // profiles, saving) has no number and says so.
   function onDay(s) {
-    if (s.day) return { num: s.day.num, text: `step ${s.day.num} of ${s.day.stage_short}`, short: s.day.stage_short };
+    if (s.day) return { num: s.day.num, text: `Step ${s.day.num} of ${s.day.stage_short}`, short: s.day.stage_short };
     const g = (dayGuide || {})[s.id];
     if (!g || !g.num) return { num: "", text: "" };
-    const text = `${g.num.includes("–") ? "steps" : "step"} ${g.num} of ${g.short}${s.id === "connect" ? ", the whole stage" : ""}`;
-    return { num: g.num, text, short: g.short };
+    return { num: g.num, text: `${g.num.includes("–") ? "Steps" : "Step"} ${g.num} of ${g.short}`, short: g.short };
   }
-  // Day's Next when it is done in a tool, not on a page of the Guide's own (2.1, every controller
-  // heard: Motors). The Guide still opens on it, in its place on the path, in Day's words, with the
-  // way to its tool: Day's Next and the Guide's step are always the same one (decision 161).
-  const ELSEWHERE = "day-next";
-  function elsewhere() {
-    const n = dayNext;
-    if (!n || n.guide) return null;
-    return { id: ELSEWHERE, day: n, title: n.title, where: n.where, todo: n.do || [], need: [],
-      status: () => "todo",
-      body: () => `${n.passes ? `<p><b>It passes when:</b> ${esc(n.passes)}</p>` : ""}
-        ${n.go ? `<div class="row"><button class="btn primary" id="g-elsewhere" data-tip="guide.elsewhere">Open ${esc(n.tool || "it")} →</button></div>` : ""}`,
-      mount: box => { const b = $("#g-elsewhere", box); if (b) b.onclick = () => HowTo.go(n.go); } };
+  // A step done in a tool, or by a person's own look (1.1 two networks, 2.1 every controller heard in
+  // Motors): shown in its place, in its own words, with the way to its tool and Mark done.
+  const DAY = "day:";
+  const WORD = { pass: "passed", warn: "passed, with a warning", fail: "failed", person: "waiting for a person to look",
+    skip: "skipped", error: "the check broke" };
+  const BY = { day: "marked by a person", mark: "marked by a person", check: "checked in a session", guide: "measured here",
+    run: "from a saved run", tool: "found by its tool" };
+  const dayState = d => DONE.includes(d.state) ? "done" : ["fail", "error", "person"].includes(d.state) ? "attention" : d.optional ? "optional" : "todo";
+  function dayItem(d, st) {
+    const day = Object.assign({}, d, { stage: st.id, stage_short: st.short });
+    const conn = STEPS.find(s => s.id === "connect");
+    return { id: DAY + d.id, day, title: d.title, where: d.where, todo: d.do || [], need: [],
+      // The configuration step is where the stage's why lives: most swerve problems are a number in a file.
+      why: d.id === "config" ? conn.why : "", learn: d.id === "config" ? conn.learn : [],
+      status: () => dayState(d), body: () => dayBody(day), mount: box => dayMount(box, day) };
   }
-  // The rail's steps: the Guide's own, and Day's Next among them in Day's order when it is done in a tool.
+  // Its how-to's buttons: the tool (the one primary action), then Mark done or Undo, then the command.
+  function dayBody(d) {
+    const done = DONE.includes(d.state), mine = done && ["day", "mark"].includes(d.by);
+    const rec = d.state ? `<p class="small muted cl-rec">On the record: <b>${esc(WORD[d.state] || d.state)}</b>${BY[d.by] ? `, ${BY[d.by]}` : ""}.</p>` : "";
+    const markB = practice() ? "" : mine
+      ? `<button class="btn small" data-cl-mark="" data-tip="day.undo" aria-label="Undo the mark: ${esc(d.num)} ${esc(d.title)}">Undo the mark</button>`
+      : done ? "" : `<button class="btn small" data-cl-mark="pass" data-tip="day.mark" aria-label="Mark done: ${esc(d.num)} ${esc(d.title)}">Mark done…</button>`;
+    return `${d.passes ? `<p><b>It passes when:</b> ${esc(d.passes)}</p>` : ""}${rec}
+      ${d.go || markB ? `<div class="row">${d.go ? `<button class="btn primary" data-cl-open data-tip="day.open">Open ${esc(d.tool || "it")} →</button>` : ""}${markB}</div>` : ""}
+      ${markB && !mine ? `<p class="small muted">Mark done when you checked it yourself${d.go ? `; ${esc(d.tool || "its tool")} ticks it on its own when it finds it done` : ""}.</p>` : ""}
+      ${d.command ? terminal([[d.person ? `Mark ${d.num} done` : `Check ${d.num} in a session`, d.command]]) : ""}`;
+  }
+  function dayMount(box, d) {
+    const o = $("[data-cl-open]", box);
+    if (o) o.onclick = () => HowTo.go(d.go);
+    const m = $("[data-cl-mark]", box);
+    if (m) m.onclick = () => m.dataset.clMark ? confirmMark(d) : markStep(d.id, "");
+  }
+  // Every row, in the record's order: a page of the Checklist's own once, where its first step is; every
+  // other step on its own; the pages with no number after the page before them in the Checklist's order.
   function path() {
-    const e = elsewhere();
-    if (!e) return STEPS;
-    const order = Object.keys(dayCounts), ek = order.indexOf(e.day.stage);
-    const after = s => {
-      const k = order.indexOf(stageOfStep(s.id).id), c = covers(s.id)[0];
-      return k > ek || (k === ek && !!c && c.n > e.day.n);
-    };
-    const i = STEPS.findIndex(after);
-    return i < 0 ? [...STEPS, e] : [...STEPS.slice(0, i), e, ...STEPS.slice(i)];
+    if (!dayGuide) return STEPS.filter(shownStep);
+    const out = [], seen = new Set();
+    Object.values(dayCounts).forEach(st => (st.steps || []).forEach(d => {
+      const g = d.go && d.go.guide && STEPS.find(s => s.id === d.go.guide);
+      if (g && shownStep(g)) { if (!seen.has(g.id)) { seen.add(g.id); out.push(g); } } else out.push(dayItem(d, st));
+    }));
+    STEPS.filter(s => shownStep(s) && !covers(s.id).length).forEach(s => {
+      const prev = STEPS.slice(0, STEPS.indexOf(s)).reverse().find(p => out.includes(p));
+      out.splice(prev ? out.indexOf(prev) + 1 : out.length, 0, s);
+    });
+    return out;
   }
-  // A step's stage, from Day's list once it has answered: {id, n, short, done, of}.
+  // The row a step's name opens: a page that walks a whole stage opens on its first step not done.
+  function resolve(id) {
+    const s = STEPS.find(x => x.id === id);
+    if (!s || shownStep(s) || !dayGuide) return id;
+    const g = dayGuide[id], steps = ((dayCounts[g.stage] || {}).steps || []).filter(d => (g.walks || []).includes(d.id));
+    const d = steps.find(x => !DONE.includes(x.state) && !x.optional) || steps[0];
+    return d ? DAY + d.id : id;
+  }
+  // The row of the next step not done (the record's Next).
+  function nextRow() {
+    if (!dayNext) return null;
+    const g = dayNext.guide && STEPS.find(s => s.id === dayNext.guide);
+    return g && shownStep(g) ? g.id : DAY + dayNext.id;
+  }
+  // A step's stage, from the record's list once it has answered: {id, n, short, done, of}.
   function stageOfStep(id) {
+    if (id.startsWith(DAY)) return Object.values(dayCounts).find(st => (st.steps || []).some(d => DAY + d.id === id)) || { id: null, n: "", short: "" };
     const g = (dayGuide || {})[id];
-    const k = g ? g.stage : id === ELSEWHERE && dayNext ? dayNext.stage : (STAGE[id] || {}).id;
+    const k = g ? g.stage : (STAGE[id] || {}).id;
     return dayCounts[k] || STAGE[id] || { id: k, n: "", short: "" };
   }
-  // A step that is some of Day's steps: their state in the one record (/api/progress "states"), the
-  // same Day shows. Every one done is done; one failed, or waiting for a person, needs a look.
+
+  // ---- Today (what the Day page was): the session, the next step, and the terminal's commands.
+  const practice = () => !!(dayData && dayData.practice) || App.practice();
+  // The command line, for whoever runs the session from a terminal: there, never in the way.
+  function terminal(cmds) {
+    return `<details class="day-cli small"><summary data-tip="day.cli">From a terminal</summary>
+      ${cmds.map(([what, cmd]) => `<div class="day-cli-row"><span class="muted">${esc(what)}</span><code class="day-cmd">${esc(cmd)}</code><button class="btn small" data-copy="${esc(cmd)}" data-tip="day.copy" aria-label="Copy: ${esc(what)}">Copy</button></div>`).join("")}</details>`;
+  }
+  function today() {
+    const d = dayData;
+    if (!d) return "";
+    const ses = d.session, n = dayNext, needStart = !ses || !ses.today;
+    const start = `py -3.12 tools/slothtune session start --project "${d.project || "Black team"}"`;
+    const who = !ses ? `No session yet${d.project ? ` for <b>${esc(d.project)}</b>` : ""}. What is done counts anyway; a session also keeps a record of the day.`
+      : `${ses.today ? "Session" : "The last session"} for <b>${esc(ses.project || "")}</b>${ses.who ? ` with ${esc(ses.who)}` : ""}, started ${esc(ses.started_text || "")}.`
+        + (ses.sim && !practice() ? ` <span class="muted">That session was in the simulator: the steps show the robot's record.</span>` : "");
+    const cmds = [...(needStart ? [["Start today's session", start]] : []),
+      n ? [n.person ? `Mark ${n.num} ${n.title} done` : `Check ${n.num} ${n.title}`, n.command] : ["The day's report", "py -3.12 tools/slothtune session report"]];
+    const nr = nextRow();
+    const next = !n ? `<b class="cl-done">Every step is done.</b>`
+      : nr === active ? `<span class="small muted cl-on-next">This is the next step to do.</span>`
+        : `<button class="btn" id="cl-next" data-tip="day.next">Next: ${esc(n.num)} ${esc(n.title)} →</button>`;
+    return `<div class="panel cl-today" aria-label="Today">
+      <div class="cl-ses"><h2>${ses && !ses.today ? "The last session" : "Today"}</h2>
+        <p class="small">${who}</p>
+        ${practice() ? `<p class="small day-practice">${App.practiceTag()} <span class="muted">Connected to the simulator. The steps and counts are ${esc(App.recordWord.toLowerCase())}; nothing done here is added to it.</span></p>` : ""}
+        ${needStart ? `<button class="btn small" id="cl-start" data-tip="day.start">Start today's session</button>` : ""}</div>
+      <div class="cl-next">${next}${terminal(cmds)}</div></div>`;
+  }
+  // A person's mark is their own word that a step passed: it asks once, naming the step by its ID and
+  // showing what passing means (decision 161). One confirm, focused, so Enter marks it; Esc or Cancel
+  // leaves it as it was (Esc still sends ABORT while a test runs: app.js).
+  function confirmMark(s) {
+    if (!s) return;
+    App.modal(`<h2>Mark ${esc(s.num)} ${esc(s.title)} done?</h2>
+      <p>You checked it yourself. The Checklist and the tools will all show it done for this robot.</p>
+      ${s.passes ? `<p><b>It passes when:</b> ${esc(s.passes)}</p>` : ""}
+      <div class="row"><button class="btn primary" id="m-mark" data-tip="day.mark-yes" autofocus>Mark ${esc(s.num)} done</button>
+        <button class="btn" id="m-cancel">Cancel</button></div>`, box => {
+      $("#m-cancel", box).onclick = () => App.closeModal();
+      $("#m-mark", box).onclick = () => { App.closeModal(); markStep(s.id, "pass"); };
+    });
+  }
+  // A mark into the robot's one record (and today's session, if one is open): every page shows it.
+  async function markStep(step, verdict) {
+    const d = await App.api("/api/step", { step, verdict });
+    if (d.ok === false) { App.toast(d.error, 6000); return; }
+    App.toast(verdict ? "Marked done." : "Mark undone.");
+    // The step on screen marked done: on to the next one, as Next would.
+    if (verdict && active === DAY + step) picked = false;
+    await refresh();
+    const back = (verdict ? $("#gbody h2", root) : $("[data-cl-mark]", root)) || $("#gbody h2", root);
+    if (back) back.focus();
+  }
+  async function startSession() {
+    const d = await App.api("/api/session/start", {});
+    if (d.ok === false) { App.toast(d.error, 6000); return; }
+    App.toast(d.sim ? `Simulator session started. ${App.practiceWords()}.` : "Session started.");
+    await refresh();
+  }
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); App.toast("Copied."); }
+    catch (e) { App.toast("Select the command and copy it: this browser won't let the page."); }
+  }
+
+  // A step that is some of the record's steps: their state in the one record (/api/progress "states").
+  // Every one done is done; one failed, or waiting for a person, needs a look.
   const DONE = ["pass", "warn", "skip"];
   function joined(s) {
     const cs = covers(s.id);
@@ -391,11 +500,12 @@ const Guide = (() => {
     [progress] = await Promise.all([App.api("/api/progress"), names()]);
     progress.runs = progress.runs || {};
     if (!picked) {
-      // Day's Next, always (decision 161): its Guide step, or the step itself when a tool does it.
-      // With every Day step done, the first of the Guide's own not done (profiles, saving).
+      // The next step not done, always (decision 161): its page here, or its how-to when a tool does it.
+      // With every step done, the first page of the Checklist's own not done (profiles, saving).
       const todo = s => !["done", "locked", "optional"].includes(s.status());
-      active = dayNext ? (dayNext.guide || ELSEWHERE) : (STEPS.find(todo) || STEPS[STEPS.length - 1]).id;
-    }
+      const list = path();
+      active = nextRow() || (list.find(todo) || list[list.length - 1]).id;
+    } else active = resolve(active);
     paint();
   }
 
@@ -438,7 +548,9 @@ const Guide = (() => {
   }
 
   function go(id, focus = true) {
-    if (path().some(s => s.id === id)) { active = id; picked = true; }
+    const to = resolve(id);
+    // Before the record has answered, a name is kept and resolved when it does (refresh).
+    if (!dayGuide || path().some(s => s.id === to)) { active = to; picked = true; }
     if (root.classList.contains("on")) paint(focus); else App.show("guide");
   }
 
@@ -448,50 +560,41 @@ const Guide = (() => {
     const list = path();
     const idx = Math.max(0, list.findIndex(s => s.id === active));
     const step = list[idx];
+    if (dayGuide) active = step.id;   // Today's Next compares with the step on screen
     const st = step.status(), next = list[idx + 1];
-    // The steps in a rail, grouped by Day's stages with Day's counts: one line each, with Day's ID
-    // (no numbering of the Guide's own; a step of its own has none), the mark its state, the open one
-    // says more.
-    // Decision 206: each stage lists every one of Day's steps, in Day's order and under Day's IDs. The
-    // ones done in a tool (2.1 every controller heard: Motors) are marked as opening that tool, so the
-    // Guide's numbers never skip one of Day's. A step of the Guide's own (no ID) stays after the step
-    // before it on the path.
-    const walked = new Set(list.flatMap(s => [...(((dayGuide || {})[s.id] || {}).walks || []), ...(s.day && s.day.id ? [s.day.id] : [])]));
-    const minor = num => +String(num).split(/[–-]/)[0].split(".")[1] || 0;
-    const elsewhere = k => !k || !dayCounts[k] ? [] : (dayCounts[k].steps || []).filter(d => !walked.has(d.id) && d.go).map(d => ({ k: minor(d.num), html:
-      `<li><button class="rail-item ${DONE.includes(d.state) ? "done" : d.optional ? "optional" : "todo"} elsewhere" data-day-go="${esc(d.id)}" data-tip="guide.elsewhere" data-quiet>
-        <span class="n" aria-hidden="true">${DONE.includes(d.state) ? MARK.done || "" : ""}</span>
-        <span class="t"><span class="tt"><span class="sid">${esc(d.num)}</span> ${esc(d.title)}</span> <span class="st">· in ${esc(d.tool || "a tool")}</span> <span class="away" aria-hidden="true">↗</span></span></button></li>` }));
+    // Every step in a rail, grouped by stage with the stage's count (stages.day): one line each, with
+    // its one ID (a page of the Checklist's own has none), the mark its state, "in Motors" when a tool
+    // does it; the open one says more. Decision 206: each stage lists every one of its steps, in order.
     const groups = [];
     list.forEach(s => {
       const ss = s.status(), st = stageOfStep(s.id), d = onDay(s);
       let g = groups[groups.length - 1];
       if (!g || g.st.id !== st.id) groups.push(g = { st, items: [] });
-      const away = s.day ? ` <span class="away" aria-hidden="true">↗</span>` : "";
-      const last = g.items[g.items.length - 1];
-      g.items.push({ k: d.num ? minor(d.num) : (last ? last.k + 0.01 : 0), html: `<li><button class="rail-item ${s.id === step.id ? "on" : ""} ${ss}${d.num ? "" : " extra"}" data-s="${s.id}" data-tip="guide.step.${s.id}" data-quiet ${s.id === step.id ? `aria-current="step"` : ""}>
+      const tool = s.day && s.day.go ? ` <span class="st">· in ${esc(s.day.tool || "a tool")}</span>` : "";
+      const tipId = s.day ? "day" : s.id;   // a tool's step: one tip for all of them
+      g.items.push(`<li><button class="rail-item ${s.id === step.id ? "on" : ""} ${ss}${d.num ? "" : " extra"}" data-s="${esc(s.id)}" data-cl-step="${esc(s.id)}" data-tip="guide.step.${tipId}" data-quiet ${s.id === step.id ? `aria-current="step"` : ""}>
         <span class="n" aria-hidden="true">${MARK[ss] || ""}</span>
-        <span class="t"><span class="tt">${d.num ? `<span class="sid">${esc(d.num)}</span> ` : ""}${esc(s.title)}</span>${STATE_WORD[ss] ? ` <span class="st">· ${STATE_WORD[ss]}</span>` : ""}${away}<span class="sr">${d.text ? `. On Day: ${esc(d.text)}` : ". Not one of Day's steps"}${s.day ? `, done in ${esc(s.day.tool || "a tool")}` : ""}</span><span class="d">${esc(s.where)}</span></span></button></li>` });
+        <span class="t"><span class="tt">${d.num ? `<span class="sid">${esc(d.num)}</span> ` : ""}${esc(s.title)}</span>${STATE_WORD[ss] ? ` <span class="st">· ${STATE_WORD[ss]}</span>` : ""}${tool}<span class="sr">${d.text ? `. ${esc(d.text)}` : ". An extra step, with no number"}</span><span class="d">${esc(s.where)}</span></span></button></li>`);
     });
     const rail = groups.map(({ st, items }) => {
       const count = st.of != null && st.done != null ? ` <span class="rail-count">· ${st.done} of ${st.of} done</span>` : "";
-      const all = items.concat(elsewhere(st.id)).sort((a, b) => a.k - b.k);   // stable: the path's order on a tie
-      return `<h3 class="rail-group">${st.n ? `${st.n}. ` : ""}${esc(st.short || "")}${count}</h3><ol class="rail">${all.map(x => x.html).join("")}</ol>`;
+      return `<h3 class="rail-group">${st.n ? `${st.n}. ` : ""}${esc(st.short || "")}${count}</h3><ol class="rail">${items.join("")}</ol>`;
     }).join("");
     const here = onDay(step), nextDay = next ? onDay(next) : null;
     root.innerHTML = `<div class="jobs">
-      <nav class="panel rail-panel g-rail" aria-label="Guide steps">
-        <div class="rail-head"><h2 data-tip="guide.rail">Day's steps, one at a time</h2></div>
-        <p class="small muted g-lede">With why each matters. Day keeps the record: a step done here is done there.</p>
+      <nav class="panel rail-panel g-rail" aria-label="Checklist">
+        <div class="rail-head"><h2 data-tip="guide.rail">Checklist</h2></div>
+        <p class="small muted g-lede">Every step, stage by stage. Pick one for what to do and why. A step done anywhere is ticked here.</p>
         ${sim() ? `<p class="small g-practice">${App.practiceTag()} <span class="muted">Counts: ${esc(App.recordWord.toLowerCase())}.</span></p>` : ""}
         <div class="row"><button class="btn small" id="g-parts" data-tip="guide.parts">Already set up? Redo one part</button></div>
         ${rail}</nav>
+      <div class="cl-main">${today()}
       <div class="panel" id="gbody">
         <div class="g-cols"><div>
           <h2 tabindex="-1">${here.num ? `<span class="sid">${esc(here.num)}</span> ` : ""}${esc(step.title)}</h2>
-          <p class="small muted g-on-day">${step.day ? `Day's Next: <b>${esc(here.text)}</b>, done in ${esc(step.day.tool || "a tool")}.`
-            : here.text ? `On Day: <b>${esc(here.text)}</b>` : `Not one of Day's steps: the Guide's own, in ${esc(stageOfStep(step.id).short || "")}.`}</p>
-          ${covers(step.id).length > 1 ? `<p class="small muted g-covers">Day's steps: ${covers(step.id).map(c => esc(c.title)).join(" · ")}</p>` : ""}
+          <p class="small muted g-on-day">${step.day ? `<b>${esc(here.text)}</b>${step.day.go ? `, done in ${esc(step.day.tool || "a tool")}` : ""}${step.day.optional ? " · optional" : ""}${step.day.person ? " · a person checks it" : ""}.`
+            : here.text ? `<b>${esc(here.text)}</b>` : `An extra step in ${esc(stageOfStep(step.id).short || "")}, with no number: the stage's count doesn't include it.`}</p>
+          ${covers(step.id).length > 1 ? `<p class="small muted g-covers">Covers: ${covers(step.id).map(c => `${esc(c.num)} ${esc(c.title)}`).join(" · ")}</p>` : ""}
           <div id="g-where-row"></div>
           ${SAFETY_STEP[step.id] || SAFETY[step.env] ? `<div class="callout safety"><b>Safety:</b> ${SAFETY_STEP[step.id] || SAFETY[step.env]} Esc or ABORT stops everything.</div>` : ""}
           <div><b>Do this</b><ol class="do">${step.todo.map(t => `<li>${typeof t === "string" ? Learn.link(t, 2) : t.html}</li>`).join("")}</ol></div>
@@ -508,17 +611,19 @@ const Guide = (() => {
           ${step.why ? `<p class="g-why"><b>Why this step:</b> ${Learn.link(step.why, 3)}</p>` : ""}
           ${(step.learn || []).length ? `<div class="row learn-row"><span class="small muted">Learn:</span>${Learn.chips(step.learn)}</div>` : ""}
         </div></div>
-      </div></div>`;
+      </div></div></div>`;
     lastWhere = null;
     paintWhere();
-    // The top bar opens the stage of the step on screen, so the bar, the rail and Day agree.
+    // The top bar opens the stage of the step on screen, so the bar and the rail agree.
     if (root.classList.contains("on")) markBar("guide");
     $$("[data-s]", root).forEach(b => b.onclick = () => go(b.dataset.s));
-    // A Day step done in a tool: to that tool, where Day's Open goes.
-    $$("[data-day-go]", root).forEach(b => b.onclick = () => {
-      const d = Object.values(dayCounts).flatMap(k => k.steps || []).find(x => x.id === b.dataset.dayGo);
-      if (d && d.go) HowTo.go(d.go);
-    });
+    // Today: Next opens the next step here; the session starts from its button; commands copy.
+    const nb = $("#cl-next", root);
+    // Next follows the next step again: when it is done, the page moves on with it.
+    if (nb) nb.onclick = async () => { picked = false; await refresh(); const h = $("#gbody h2", root); if (h) h.focus(); };
+    const sb = $("#cl-start", root);
+    if (sb) sb.onclick = startSession;
+    $$("[data-copy]", root).forEach(b => b.onclick = () => copy(b.dataset.copy));
     const on = $(".rail-item.on", root);
     if (on) on.scrollIntoView({ block: "nearest" });
     $("#g-parts", root).onclick = () => Parts.open();
@@ -550,17 +655,20 @@ const Guide = (() => {
     if (focus) { const h = $("#gbody h2", root); if (h) h.focus(); }
   }
 
-  // The one record changes from elsewhere too (a session check on the command line, a mark on Day):
-  // look every 5 s while the Guide is open, and repaint only when a step's state changed.
+  // The one record changes from elsewhere too (a session check on the command line, a tool finding a
+  // step done): look every 5 s while the Checklist is open, and repaint only when something changed, so
+  // a button being pressed is never replaced under the pointer.
   let poll = null;
   async function follow() {
     if (!root.classList.contains("on") || Parts.on) return;
-    const p = await App.api("/api/progress");
-    if (!p || p.ok === false || JSON.stringify(p.states || {}) === JSON.stringify(progress.states || {})) return;
-    // Day's Next moved: the Guide moves with it, unless a person picked a step.
+    const [p, d] = await Promise.all([App.api("/api/progress"), App.api("/api/day")]);
+    if (!p || p.ok === false || !d || d.ok === false || !d.guide) return;
+    if (JSON.stringify(p.states || {}) === JSON.stringify(progress.states || {}) && JSON.stringify(d) === JSON.stringify(dayData)) return;
+    // The next step moved: the Checklist moves with it, unless a person picked a step.
     if (!picked) { refresh(); return; }
     progress = p;
     progress.runs = progress.runs || {};
+    take(d);
     paint();
   }
   App.on("tab", t => {
@@ -574,13 +682,13 @@ const Guide = (() => {
   App.on("state", () => { if (root.classList.contains("on")) paintWhere(); });
   App.on("live", () => { if (root.classList.contains("on")) paintWhere(); });
 
-  /** A step's own words, for Day's how-to: why it matters. */
+  /** A page's own words: why it matters. */
   function info(id) {
     const s = STEPS.find(x => x.id === id);
     return s ? { why: s.why, title: s.title } : null;
   }
 
-  /** The stage of the step on screen (the top bar opens it), Day's Next's when a tool does it. */
+  /** The stage of the step on screen (the top bar opens it), a tool's step's own stage too. */
   const activeStage = () => stageOfStep(active || "").id || null;
 
   return { refresh, firstOrderDone, go, info, active: () => active, activeStage };

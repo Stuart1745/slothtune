@@ -102,29 +102,30 @@ class DaysNextIsTheGuidesStep(unittest.TestCase):
     def test_the_guide_opens_on_days_next(self):
         g = read("guide.js")
         self.assertIn("dayNext = d.next || null;", g)
-        self.assertIn("active = dayNext ? (dayNext.guide || ELSEWHERE)", g)
+        self.assertIn("active = nextRow() || (list.find(todo) || list[list.length - 1]).id;", g)
         # The old rule (the open stage's first step not done) could disagree with Day's Next.
         self.assertNotIn("mine.includes(s.id) && todo(s)", g)
-        # Day's Next done in a tool is shown in its place, with the way to that tool.
-        self.assertIn('Open ${esc(n.tool || "it")} →', g)
-        self.assertIn("HowTo.go(n.go)", g)
+        # A step done in a tool is shown in its place, with the way to that tool (decision 293).
+        self.assertIn('Open ${esc(d.tool || "it")} →', g)
+        self.assertIn("HowTo.go(d.go)", g)
         # And the bar opens its stage.
         self.assertIn("Guide.activeStage()", read("app.js"))
 
-    def test_the_guide_says_it_walks_days_steps_and_day_keeps_the_record(self):
+    def test_the_checklist_says_it_is_every_step(self):
+        # Decision 293: Day and the Guide are one page.
         g = read("guide.js")
-        self.assertIn(">Day's steps, one at a time</h2>", g)
-        self.assertIn("With why each matters. Day keeps the record", g)
+        self.assertIn('<h2 data-tip="guide.rail">Checklist</h2>', g)
+        self.assertIn("Every step, stage by stage. Pick one for what to do and why. A step done anywhere is ticked here.", g)
+        self.assertNotIn("Day's steps", g)
         self.assertNotIn("The path to a tight swerve", g)
 
 
 class EveryPageShowsTheServedId(unittest.TestCase):
-    def test_day(self):
-        d = read("day.js")
-        self.assertIn('<span class="dn">${esc(s.num)}</span>', d)
-        self.assertIn("Next: ${esc(n.num)} ${esc(n.title)} →", d)
-        self.assertIn('`${s.optional ? "Optional step" : "Step"} ${esc(s.num)} of ${esc(s.stage_short)}`', d)
-        self.assertFalse('<span class="dn">${s.n}' in d, "a step's place in its stage is not its ID")
+    def test_today(self):
+        g = read("guide.js")
+        self.assertIn("Next: ${esc(n.num)} ${esc(n.title)} →", g)
+        self.assertIn("text: `Step ${s.day.num} of ${s.day.stage_short}`", g)
+        self.assertFalse('<span class="sid">${s.n}' in g, "a step's place in its stage is not its ID")
 
     def test_guide(self):
         g = read("guide.js")
@@ -213,25 +214,24 @@ class TheCommandLineSaysItToo(unittest.TestCase):
 
 class MarkDoneAsksOnceAwayFromNext(unittest.TestCase):
     def test_not_under_next(self):
-        d = read("day.js")
-        nxt = d[d.index('<div class="day-next">'):d.index("const first = d.stages.find")]
-        self.assertNotIn("data-mark", nxt, "Mark done is not one click under Next")
-        how = d[d.index("  function howTo(n) {"):d.index("  // Connected to the simulator now")]
-        self.assertIn("<b>It passes when:</b>", how)
-        self.assertLess(how.index("<b>It passes when:</b>"), how.index('data-mark="${esc(n.id)}"'),
+        g = read("guide.js")
+        today = g[g.index("  function today() {"):g.index("  // A person's mark is their own word")]
+        self.assertNotIn("data-cl-mark", today, "Mark done is not one click under Next")
+        how = g[g.index("  function dayBody(d) {"):g.index("  function dayMount(box, d) {")]
+        self.assertLess(how.index("<b>It passes when:</b>"), how.index('${markB}'),
                         "it sits under the step's pass condition")
 
     def test_it_asks_once_with_the_id_and_the_pass_condition(self):
-        d = read("day.js")
+        d = read("guide.js")
         ask = d[d.index("  function confirmMark(s) {"):d.index("  // A mark into the robot's one record")]
         self.assertIn("App.modal(`<h2>Mark ${esc(s.num)} ${esc(s.title)} done?</h2>", ask)
         self.assertIn("You checked it yourself.", ask)
         self.assertIn("<b>It passes when:</b> ${esc(s.passes)}", ask)
         self.assertIn('id="m-mark" data-tip="day.mark-yes" autofocus>', ask, "focused: Enter confirms")
-        self.assertIn('mark(s.id, "pass")', ask)
+        self.assertIn('markStep(s.id, "pass")', ask)
         # Every Mark done asks; Undo does not.
-        self.assertIn('b.dataset.verdict ? confirmMark(steps[b.dataset.mark]) : mark(b.dataset.mark, "")', d)
-        self.assertEqual(len(re.findall(r">Mark done…</button>", d)), 2)
+        self.assertIn('m.dataset.clMark ? confirmMark(d) : markStep(d.id, "")', d)
+        self.assertEqual(len(re.findall(r">Mark done…</button>", d)), 1)
 
 
 if __name__ == "__main__":

@@ -154,15 +154,17 @@ class TheRailsAgree(Base):
 
 class ThePagesReadTheOneRecord(unittest.TestCase):
     def test_guide_day_and_howto(self):
-        guide, day, howto = read("guide.js"), read("day.js"), read("howto.js")
-        # The Guide's step that is Day's steps is done when they are, from the record's states.
+        guide, howto = read("guide.js"), read("howto.js")
+        # A page that is several steps is done when they are, from the record's states.
         self.assertIn("(progress.states || {})[c.id]", guide)
         self.assertIn("setInterval(follow, 5000)", guide)
-        # Day leads with a button, marks into the record, and folds the terminal away.
-        self.assertIn('id="day-start"', day)
-        self.assertIn('App.api("/api/step"', day)
-        self.assertIn("From a terminal", day)
-        self.assertNotRegex(day, r'<div class="row small"><code class="day-cmd">')
+        # Decision 293: the Checklist (Day and the Guide, one page) starts the session from a button,
+        # marks into the record, and folds the terminal away.
+        self.assertIn('id="cl-start"', guide)
+        self.assertIn('App.api("/api/step"', guide)
+        self.assertIn("From a terminal", guide)
+        self.assertNotRegex(guide, r'<div class="row small"><code class="day-cmd">')
+        self.assertFalse(os.path.exists(os.path.join(WEB, "day.js")), "Day is the Checklist now")
         # How-to: each tool its own switch, off until turned on.
         self.assertIn('localStorage.getItem(KEY + tab) === "on"', howto)
         self.assertIn('prefers-reduced-motion: reduce', howto)

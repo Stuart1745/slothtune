@@ -159,7 +159,7 @@ SYMPTOMS = [
                   {"type": "run", "test": "steer_step", "env": BLOCKS}, tier=2, short="Steering test moves that module"),
             check("After a few minutes of driving, does the motor encoder still agree with the "
                   "absolute encoder within 2°?",
-                  "Live view: each module shows both. Or run the Guide's Sensor health step after driving.",
+                  "Live view: each module shows both. Or run the Checklist's Sensor health step after driving.",
                   FIELD,
                   "The steering motor encoder has drifted from the truth since boot (a gear skip, "
                   "a bad boot read).",
@@ -322,7 +322,7 @@ SYMPTOMS = [
                   "and that swervedrive.json names the gyro it really is.",
                   {"type": "tab", "tab": "live", "why": "its Gyro check reads UP or DOWN as you turn it"}, tier=2, short="Heading goes up turned by hand"),
             check("Sitting still for a minute, does the heading stay within 0.5°?",
-                  "The Guide's Sensor health step, or watch the heading in the Live view.",
+                  "The Checklist's Sensor health step, or watch the heading in the Live view.",
                   DISABLED,
                   "The gyro is drifting.",
                   "Keep the robot completely still for the first few seconds after power-on while "
@@ -362,7 +362,7 @@ SYMPTOMS = [
                   "See 'Drives sideways when pushed forward'.",
                   {"type": "troubleshoot", "symptom": "drives_sideways"}, handtest="both", tier=2, short="Each corner moves alone"),
             check("Do the hand checks pass: wheels, steering and gyro all count the right way?",
-                  "The Guide's hand checks, motors coasting.",
+                  "The Checklist's hand checks, motors coasting.",
                   DISABLED,
                   "An inversion the simulator can't see.",
                   "Flip the setting the hand check names, for that module only.",
@@ -408,7 +408,7 @@ SYMPTOMS = [
                   {"lint": ["drive_p_hot"]}, tier=1, short="Drive kP gentle, kD 0"),
             check("Turning the module counter-clockwise by hand, do its absolute encoder AND its "
                   "steering motor both count up?",
-                  "The Guide's hand check, motors coasting. Worst on slow turns: the modules fight "
+                  "The Checklist's hand check, motors coasting. Worst on slow turns: the modules fight "
                   "or grind instead of settling.",
                   DISABLED,
                   "The steering motor and the absolute encoder disagree on direction, so the loop "
@@ -426,7 +426,7 @@ SYMPTOMS = [
                   "Fix the mechanism; then retune, since the gains were fighting the slop.",
                   None, tier=2, short="Module play under 1°"),
             check("Is the absolute encoder quiet at rest (no read issues, under 0.3° noise)?",
-                  "The Guide's Sensor health step.",
+                  "The Checklist's Sensor health step.",
                   DISABLED,
                   "A noisy or flickering sensor feeds noise straight into the loop.",
                   "Reseat the encoder cable and check the magnet.",
@@ -721,7 +721,7 @@ SYMPTOMS = [
             check("Is steering kD modest (not more than about kP x 10)?", "Config tab.", DISABLED,
                   "Too much kD amplifies encoder noise into motion.",
                   "Halve steering kD and rerun the Steering test.", {"type": "tune", "loop": "steer"}, tier=1, short="Steering kD modest"),
-            check("Is the absolute encoder quiet at rest?", "The Guide's Sensor health step.", DISABLED,
+            check("Is the absolute encoder quiet at rest?", "The Checklist's Sensor health step.", DISABLED,
                   "Sensor noise is driving the loop.", "Reseat cable, check magnet.",
                   {"type": "run", "test": "capture", "env": "ANY", "args": {"duration_s": 3}},
                   {"monitor": ["absolute_read_issue"]}, tier=2, short="Absolute encoder quiet"),
@@ -973,7 +973,7 @@ SYMPTOMS = [
                   {"type": "troubleshoot", "symptom": "field_relative_wrong"}, tier=1, short="Still, facing away at power-on"),
             check("Is every absolute encoder reporting cleanly, its cable seated at the SPARK's "
                   "data port?",
-                  "The Guide's Sensor health step. A loose cable reads fine some boots and not "
+                  "The Checklist's Sensor health step. A loose cable reads fine some boots and not "
                   "others.",
                   DISABLED,
                   "An absolute encoder drops out or reads garbage.",
@@ -1644,7 +1644,7 @@ SYMPTOMS = [
                   "Flip invertedIMU in swervedrive.json.", {"type": "tab", "tab": "live", "why": "its Gyro check reads UP or DOWN as you turn it"},
                   tier=2, short="Heading goes up turned by hand"),
             check("Sitting still for a minute, does the heading stay within 0.5°?",
-                  "The Guide's Sensor health step, or the Live view's Gyro check.", DISABLED,
+                  "The Checklist's Sensor health step, or the Live view's Gyro check.", DISABLED,
                   "The gyro drifts: it calibrated while moving, or it's mounted loosely.",
                   "Power on with the robot still; mount the gyro solidly.",
                   {"type": "run", "test": "capture", "env": "ANY", "args": {"duration_s": 30}},

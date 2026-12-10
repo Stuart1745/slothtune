@@ -78,8 +78,8 @@ class ConnectIsDaysSixSteps(unittest.TestCase):
         self.assertIn('return c && c.of > 0 && c.done >= c.of ? "done" : "todo";', g)
         self.assertNotIn('connected: "Connected now"', g)
         self.assertIn("<b>Live now:</b> connected to", g)
-        # Decision 154: the stage's name is Day's (Get connected), not written into the Guide.
-        self.assertIn("Day counts this stage: <b>${esc(c.short)}, ${c.done} of ${c.of} steps done</b>", g)
+        # Decision 154: the stage's name is the record's (Get connected), not written into the page.
+        self.assertIn("This stage: <b>${esc(c.short)}, ${c.done} of ${c.of} steps done</b>", g)
         self.assertIn('const todo = s => !["done", "locked", "optional"].includes(s.status());', g)
 
 

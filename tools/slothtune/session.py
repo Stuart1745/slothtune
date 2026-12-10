@@ -358,7 +358,7 @@ def _hand(ctx, kind, what):
         h = (v.get("gyro") or {}).get("heading") or {}
         ok = h.get("verdict") == "AGREES"
         why = {"INVERTED": "Counter-clockwise reads negative: field-relative driving would turn the wrong way."
-                           " Flip invertedIMU (the Guide's hand check offers the edit).",
+                           " Flip invertedIMU (the Checklist's hand check offers the edit).",
                "NO_MOTION": "It didn't turn far enough, or the gyro isn't reporting.",
                "AMBIGUOUS": "It was turned both ways: turn it one way only."}.get(h.get("verdict"), "")
         return _r("pass" if ok else "fail", f"Gyro {h.get('verdict', 'NO_DATA')}: turned {h.get('net', 0):.1f} deg",

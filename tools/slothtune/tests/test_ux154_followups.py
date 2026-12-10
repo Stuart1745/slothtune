@@ -28,10 +28,12 @@ class NoInlineRowWrap(unittest.TestCase):
 
 
 class GuideTipMatchesItsPlace(unittest.TestCase):
-    def test_day_comes_first_so_the_guide_is_not_start_here(self):
+    def test_the_checklist_tip_says_what_it_holds(self):
+        # Decision 293: Day and the Guide are one page, the Checklist: every step, and the next one.
         tip = re.search(r'"tab\.guide": \[(.*?)\],', read("tips.js")).group(1)
         self.assertNotIn("Start here", tip)
-        self.assertIn("Day", tip)
+        self.assertNotIn("Day", tip)
+        self.assertIn("Every step, stage by stage", tip)
 
 
 class CliInstallersSpeakPlainly(unittest.TestCase):

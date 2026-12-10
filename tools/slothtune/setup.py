@@ -261,16 +261,16 @@ def _connect_steps(ctx, errors):
             continue
         e = states.get(s.id) or {}
         v = e.get("verdict")
-        go = {"tab": "config", "panel": "cfg-findings"} if s.id == "config" else stages.STEP_GO.get(s.id) or {"tab": "day"}
+        go = {"tab": "config", "panel": "cfg-findings"} if s.id == "config" else stages.STEP_GO.get(s.id) or {"guide": "day:" + s.id}
         if s.id == "config" and errors:
             status, detail = "attention", (f"{len(errors)} error{'s' if len(errors) != 1 else ''} in the files: "
                                            "each says how to fix it.")
         elif v in progress.DONE:
             status, detail = "done", f"Done: {WHO.get(e.get('by'), 'recorded')}."
         elif v in ("fail", "error"):
-            status, detail = "attention", (e.get("note") or "Its last check failed.") + " Check it again on Day."
+            status, detail = "attention", (e.get("note") or "Its last check failed.") + " Check it again on the Checklist."
         elif v == "person":
-            status, detail = "attention", "Waiting for a person to look at it, on Day."
+            status, detail = "attention", "Waiting for a person to look at it, on the Checklist."
         else:
             status, detail = "todo", s.passes
         j = _job(s.id, s.title, status, detail, go=go, optional=s.optional)
@@ -298,7 +298,7 @@ def config(ctx):
     warns = [f for f in own if f.get("level") == "warn"]
     jobs = _connect_steps(ctx, errors) + [
         _job("warnings", "Read the warnings", "optional",
-             f"{len(warns)} to read. Most are settled by the Guide's tests; none stop a test." if warns
+             f"{len(warns)} to read. Most are settled by the Checklist's tests; none stop a test." if warns
              else "None.", go={"tab": "config", "panel": "cfg-findings"}, optional=True)]
     field = len(jobs)
 
@@ -475,7 +475,7 @@ def controllers_plan(ctx):
                      go={"tab": "controllers", "panel": "ct-steps"}, optional=True))
     return _plan("Joysticks: the drivers' sticks and buttons",
                  "Drift, dead zones, reach and buttons, for each Xbox joystick, against the deadband the code uses.",
-                 ["Each joystick, with a USB cable"], jobs, {"guide": "", "label": "Back to the Guide"})
+                 ["Each joystick, with a USB cable"], jobs, {"guide": "", "label": "Back to the Checklist"})
 
 
 def is_swerve(name):
@@ -576,10 +576,10 @@ def bringup(ctx):
                          "They fight: " + ", ".join(failed) if failed else f"{len(passed)} of {len(sh)} shafts checked.",
                          go=go("br-shafts"), unblock=None if connected else {"connect": 1, "label": "Connect to the robot"}))
     dirs, sticks = prog.get("directions"), prog.get("sticks")
-    jobs.append(_job("drivetrain", "The drivetrain: the Guide's path", "done" if dirs == "pass" and sticks == "pass"
+    jobs.append(_job("drivetrain", "The drivetrain: the Checklist's path", "done" if dirs == "pass" and sticks == "pass"
                      else "attention" if "fail" in (dirs, sticks) else "todo",
                      "Every wheel drives the right way, and it drives with the sticks." if dirs == "pass" and sticks == "pass"
-                     else "Wheel directions on blocks, then the sticks on the floor, in the Guide.", go={"guide": "directions"}))
+                     else "Wheel directions on blocks, then the sticks on the floor, in the Checklist.", go={"guide": "directions"}))
     st = _mark_status(_mark(prog, "bu_signoff"))
     jobs.append(_job("signoff", "Sign off: the bring-up report", st[0] if st else "todo",
                      st[1] if st else "Write what was checked, by whom and when, into the robot's folder.", go=go("br-signoff")))
@@ -600,8 +600,8 @@ CHAIN = stages.chain(TOOLS)
 # A tool's job that IS one of the session's steps (decision 146): the same work, one record.
 RAIL_STEPS = {("motors", "live"): "controllers", ("bringup", "heard"): "controllers",
               ("wiring", "pdh"): "pdh", ("config", "pathplanner"): "pathplanner"}
-WHO = {"check": "checked in a session", "mark": "marked done in a session", "day": "marked done on Day",
-       "guide": "done in the Guide", "run": "a real run passed", "tool": "done in this tool"}
+WHO = {"check": "checked in a session", "mark": "marked done in a session", "day": "marked done on the Checklist",
+       "guide": "done on the Checklist", "run": "a real run passed", "tool": "done in this tool"}
 
 
 def with_steps(tab, plan, prog):
@@ -715,7 +715,7 @@ def part_plan(kind, which, ctx, started):
                            "Turn the robot five times by hand or with the sticks.", {"tab": "calibrate", "panel": "cal-gyro"}),
                 _spin_job(ctx, since, optional=True)]
         return _plan("The gyro", "A moved or new gyro: is it calibrated, does it drift, does a full turn read 360°.",
-                     ["The robot on the floor", "A tape line on the floor"], jobs, {"guide": "", "label": "Back to the Guide"})
+                     ["The robot on the floor", "A tape line on the floor"], jobs, {"guide": "", "label": "Back to the Checklist"})
     if kind == "camera":
         cams = [str(c) for c in ((_tune(ctx).get("vision") or {}).get("cameras") or [])]
         listed = which in cams
@@ -728,7 +728,7 @@ def part_plan(kind, which, ctx, started):
                 _job("field", "On a new field too? Survey it", "optional", "Pick \"A new field or event\" after this.",
                      go={"part": "field"}, optional=True)]
         return _plan(f"Camera: {which}", "Every vision pose passes through where the code thinks this camera is.",
-                     ["A tag on a wall", "A tape measure"], jobs, {"guide": "", "label": "Back to the Guide"})
+                     ["A tag on a wall", "A tape measure"], jobs, {"guide": "", "label": "Back to the Checklist"})
     if kind == "field":
         vf = (_tune(ctx).get("vision") or {}).get("field")
         fm = pmark("field_type")
@@ -758,7 +758,7 @@ def part_plan(kind, which, ctx, started):
         return _plan("A new field or event", "What differs field to field: the lights, where people hung the tags, and "
                      "the carpet. Measure them here, at the event.",
                      ["The robot on the field, a camera fitted", "The event's field documents"], jobs,
-                     {"guide": "", "label": "Back to the Guide"})
+                     {"guide": "", "label": "Back to the Checklist"})
     if kind == "system":
         return _system_plan(which, ctx, since, pmark)
     if kind == "wheels":
@@ -766,7 +766,7 @@ def part_plan(kind, which, ctx, started):
                            "A 10 ft push in coast: new tread is bigger than worn.", {"tab": "calibrate", "panel": "cal-wheels"}),
                 _straight_job(ctx, since)]
         return _plan("Wheels or tread", "Every distance odometry reports is wheel turns times the wheel size.",
-                     ["10 ft of straight floor", "A tape measure"], jobs, {"guide": "", "label": "Back to the Guide"})
+                     ["10 ft of straight floor", "A tape measure"], jobs, {"guide": "", "label": "Back to the Checklist"})
     raise ValueError(f"no such part: {kind}")
 
 
@@ -842,7 +842,7 @@ def _module_plan(module, ctx, since, pmark):
                      else "optional", "If it still acts up on carpet.", go={"tune": "steer", "module": module}, optional=True))
     return _plan(f"Module: {module}", "A replaced or misbehaving module, checked on its own: the rest keep their settings.",
                  ["Blocks", "The robot connected", "REV Hardware Client (a new module)"], jobs,
-                 {"guide": "", "label": "Back to the Guide"})
+                 {"guide": "", "label": "Back to the Checklist"})
 
 
 def _motor_plan(name, ctx, since, pmark):
@@ -872,7 +872,7 @@ def _motor_plan(name, ctx, since, pmark):
         jobs.append(_job("module", f"Then check {module} as a module", "todo",
                          "Direction, offset (steering) and feedforward all depend on it.", go={"part": "module", "which": module}))
     return _plan(f"Motor: {name}", "A replaced motor or controller: heard, named, powered.",
-                 ["The robot connected", "REV Hardware Client"], jobs, {"guide": "", "label": "Back to the Guide"})
+                 ["The robot connected", "REV Hardware Client"], jobs, {"guide": "", "label": "Back to the Checklist"})
 
 
 # A mechanism's first real runs go at half its planned speed; "full" is at least 90% of it.

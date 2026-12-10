@@ -2910,7 +2910,7 @@ def api_step(body):
         return {"ok": False, "error": "The simulator never ticks a step for the robot: nothing was recorded."}
     rec = _session_now()
     if rec is not None and not rec.sim and rec.data.get("project") == S.project.name:
-        rec.verdict("mark", sid, verdict or None, note="On the Day page" if verdict else "Undone on the Day page")
+        rec.verdict("mark", sid, verdict or None, note="On the Checklist" if verdict else "Undone on the Checklist")
     progress.set_step(S.project.name, sid, verdict or None, "day")
     return {"ok": True}
 
@@ -2922,7 +2922,7 @@ def api_session_start(body):
     sim = S.target == "sim" or _in_sim()
     who = str((body or {}).get("who") or "").strip()[:60]
     rec = session.Record.new(S.project.name, {"sim": sim, "host": None, "team": None}, who or None)
-    rec.add("start", note=f"Session for {S.project.name}" + (" in the simulator" if sim else "") + ", from the Day page")
+    rec.add("start", note=f"Session for {S.project.name}" + (" in the simulator" if sim else "") + ", from the Checklist")
     return {"ok": True, "file": rec.path, "sim": sim}
 
 

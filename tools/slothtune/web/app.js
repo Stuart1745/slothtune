@@ -156,6 +156,8 @@ const App = {
 
   /** Shows a tab. ``picked``: the bar button that asked for it, when one did. */
   show(tab, picked) {
+    // Decision 293: Day is the Checklist now; an old link, a saved tab or a how-to still lands there.
+    if (tab === "day" || !document.getElementById("tab-" + tab)) tab = "guide";
     markBar(tab, picked);
     $$(".tab").forEach(s => s.classList.toggle("on", s.id === "tab-" + tab));
     try { localStorage.setItem("slothtune.tab", tab); } catch (e) { /* storage blocked */ }
@@ -1445,7 +1447,7 @@ async function pollState() {
 }
 
 // ------------------------------------------------------------------ the stage bar
-// stages.py writes the bar: Day and the Guide, the six stages a robot is brought up in, the open
+// stages.py writes the bar: the Checklist, the six stages a robot is brought up in, the open
 // stage's tools after ALL of them (so opening one never moves another, decision 154), then Live and
 // Runs, always there. A tool is a tab, or a "go" the how-to follows: a tab's panel, the battery picker.
 function barGo(b) { try { return JSON.parse(b.dataset.go || "{}"); } catch (e) { return {}; } }
@@ -1476,7 +1478,6 @@ function markBar(tab, picked) {
   const has = s => !!s && toolsOf(s).some(b => barTab(b) === tab);
   let open = $(".tabs .stage.open");
   if (picked && stageOf(picked)) open = stageOf(picked);
-  else if (tab === "day") open = null;
   else if (tab === "guide") {
     // Guide is a top-level const, never a property of the window object: asked for there, it was
     // always undefined, so the Guide never opened the stage of the step it showed.
@@ -1494,7 +1495,7 @@ function markBar(tab, picked) {
   $$(".tabs .stage-tools").forEach(box => box.classList.toggle("open", !!open && box.dataset.for === open.dataset.stage));
   const own = picked && barTab(picked) === tab ? picked
     : (open && toolsOf(open).find(b => barTab(b) === tab))
-      || $$(".tabs .day-b, .tabs .guide-b, .tabs .nav-util button").find(b => b.dataset.tab === tab) || null;
+      || $$(".tabs .guide-b, .tabs .nav-util button").find(b => b.dataset.tab === tab) || null;
   $$(".tabs button").forEach(b => {
     b.classList.toggle("on", b === own);
     // The tool showing is the page; the open stage, when it is not itself that tool, is the step
@@ -1588,7 +1589,7 @@ function openTool(b) {
   if (barTab(b)) markBar(barTab(b), b);
 }
 
-$$(".tabs .day-b, .tabs .guide-b, .tabs .nav-util button").forEach(b => b.onclick = () => App.show(b.dataset.tab, b));
+$$(".tabs .guide-b, .tabs .nav-util button").forEach(b => b.onclick = () => App.show(b.dataset.tab, b));
 $$(".tabs .stage-tools button").forEach(b => b.onclick = () => openTool(b));
 // A stage, pressed: its tool used last, or its first.
 $$(".tabs .stage-b").forEach(b => b.onclick = () => {
@@ -1633,8 +1634,8 @@ window.addEventListener("DOMContentLoaded", async () => {
   await refreshLint();
   pollState();
   pollLive();
-  let tab = "day";
-  try { tab = localStorage.getItem("slothtune.tab") || "day"; } catch (e) { /* storage blocked */ }
+  let tab = "guide";
+  try { tab = localStorage.getItem("slothtune.tab") || "guide"; } catch (e) { /* storage blocked */ }
   if (location.hash.length > 1) tab = location.hash.slice(1);
   App.show(tab);
 });

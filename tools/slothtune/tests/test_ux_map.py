@@ -47,18 +47,17 @@ class TheGuideIsAViewOfDay(unittest.TestCase):
         self.assertNotIn("${i + 1}", g)
         self.assertNotIn("${idx + 1}. ", g)
         self.assertNotIn("Next: ${idx + 2}.", g)
-        self.assertIn("On Day: <b>${esc(here.text)}</b>", g)
-        # Decision 161: Day's one ID, served (g.num), "step 2.3 of Bring-up" (test_ux161_ids).
-        self.assertIn('`${g.num.includes("–") ? "steps" : "step"} ${g.num} of ${g.short}', g)
+        # Decision 161: the one ID, served (g.num), "Step 2.3 of Bring-up" (test_ux161_ids).
+        self.assertIn('`${g.num.includes("–") ? "Steps" : "Step"} ${g.num} of ${g.short}`', g)
         # Its groups are Day's stages with Day's count.
         self.assertIn("· ${st.done} of ${st.of} done", g)
         self.assertNotIn("Step 14", read("tips.js"))
 
-    def test_day_numbers_its_steps_as_the_guide_quotes_them(self):
-        d = read("day.js")
-        # Decision 161: by the one ID, "2.3", not its place in its stage.
-        self.assertIn('<span class="dn">${esc(s.num)}</span>', d)
-        self.assertIn('"Step"} ${esc(s.num)} of ${esc(s.stage_short)}', d)
+    def test_a_tools_step_is_numbered_as_the_pages_are(self):
+        g = read("guide.js")
+        # Decision 161: by the one ID, "2.1", not its place in its stage (decision 293: one page).
+        self.assertIn("text: `Step ${s.day.num} of ${s.day.stage_short}`", g)
+        self.assertIn('<span class="sid">${esc(d.num)}</span> ', g)
 
 
 class TheBarNeverMoves(unittest.TestCase):
@@ -78,9 +77,9 @@ class TheBarNeverMoves(unittest.TestCase):
         nav = stages.nav_html()
         self.assertEqual(nav.count('data-tab="guide"'), 1)
         self.assertLess(nav.index('class="guide-b"'), nav.index('class="stage"'))
-        # Decision 206: a stage the Guide walks lists it as "Guide steps" (282), opening the Guide on that stage.
+        # Decision 206: a stage the Checklist walks lists it as "Checklist steps" (282, 293), opening it on that stage.
         for k in ("bringup", "tuning", "testing"):
-            self.assertIn(("Guide steps", next(go for _, go, _ in stages.TOOLS[k] if "guide" in go), "stage.steps"), stages.bar_tools(k))
+            self.assertIn(("Checklist steps", next(go for _, go, _ in stages.TOOLS[k] if "guide" in go), "stage.steps"), stages.bar_tools(k))
         self.assertEqual(nav.count("&quot;guide&quot;"), 3, "one Steps tool for each stage the Guide walks")
         self.assertNotIn(">Guide</button></span>", nav)
         # The order between tools still runs through it.
@@ -92,7 +91,7 @@ class TheBarNeverMoves(unittest.TestCase):
         self.assertIn('? "step" : null;', app)
         self.assertIn("bar.scrollLeft", app)
         self.assertIn('typeof Guide !== "undefined"', app)
-        self.assertNotIn("window.Guide", app + read("day.js"))
+        self.assertNotIn("window.Guide", app + read("guide.js"))
 
 
 class ConnectIsTheButton(unittest.TestCase):
@@ -125,18 +124,20 @@ class TheHeaderIsOneRow(unittest.TestCase):
         self.assertIn("grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; gap: 4px 6px; padding: 3px 12px;", css)
 
 
-class DayHasOnePrimary(unittest.TestCase):
-    def test_one_primary_one_terminal_and_the_next_steps_how_to(self):
-        d = read("day.js")
-        paint = d[d.index("  function paint() {"):d.index("  // A person's mark is their own word")]
-        self.assertEqual(paint.count("terminal("), 1, "one From a terminal on the card")
-        self.assertEqual(paint.count("btn primary"), 1, "Next is the one primary while a step is left")
-        self.assertIn('btn${n ? " small" : " primary"}', paint)
-        self.assertIn("howTo(n)", paint)
-        # Decision 161: Mark done is quiet, in the how-to under the pass condition, not under Next.
-        how = d[d.index("  function howTo(n) {"):d.index("  // Connected to the simulator now")]
-        self.assertIn('<button class="btn small" data-mark=', how)
-        self.assertIn("<b>It passes when:</b>", d)
+class TodayHasOnePrimary(unittest.TestCase):
+    def test_one_terminal_and_the_steps_tool_is_the_primary(self):
+        g = read("guide.js")
+        # Decision 293: Today (the session, Next, the terminal) over the step on screen. Next is quiet:
+        # the step's own action (its tool, its run) is the one primary.
+        today = g[g.index("  function today() {"):g.index("  // A person's mark is their own word")]
+        self.assertEqual(today.count("terminal("), 1, "one From a terminal in Today")
+        self.assertNotIn("btn primary", today)
+        self.assertIn('<button class="btn" id="cl-next" data-tip="day.next">Next: ', today)
+        # Decision 161: Mark done is quiet, under the pass condition, beside the tool's button.
+        body = g[g.index("  function dayBody(d) {"):g.index("  function dayMount(box, d) {")]
+        self.assertIn('<button class="btn small" data-cl-mark="pass"', body)
+        self.assertIn('<button class="btn primary" data-cl-open', body)
+        self.assertLess(body.index("<b>It passes when:</b>"), body.index("data-cl-open"))
 
 
 class TheGuidesRobotActionsNeedARobot(unittest.TestCase):

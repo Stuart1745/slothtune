@@ -37,7 +37,7 @@ class OnePracticePhrase(unittest.TestCase):
         self.assertIn('const PRACTICE_WORDS = "Practice: doesn\'t count";', app)
         self.assertIn('practice() { return this.connected() && (this.env() === "SIM" || this.state.target === "sim"); }', app)
         self.assertIn('practiceTag() { return `<span class="chip info practice-tag" data-tip="practice.tag">${PRACTICE_WORDS}</span>`; }', app)
-        for page in ("day.js", "guide.js", "howto.js"):
+        for page in ("guide.js", "howto.js"):
             self.assertIn("App.practiceTag()", read(page), f"{page} says it with the shared chip")
         # The rails and the Guide ask the one question, never their own copy of it.
         self.assertIn("const practice = App.practice();", read("howto.js"))
@@ -52,14 +52,13 @@ class OnePracticePhrase(unittest.TestCase):
     def test_counts_are_labeled_the_robots_record(self):
         self.assertIn('recordWord: "The robot\'s record"', read("app.js"))
         self.assertIn("${esc(App.recordWord)}: ${stageCount}", read("howto.js"))
-        self.assertIn("App.recordWord", read("day.js"))
         self.assertIn("App.recordWord.toLowerCase()", read("guide.js"))
 
-    def test_day_marks_nothing_in_the_simulator(self):
-        d = read("day.js")
-        self.assertIn('if (practice()) return "";   // the simulator never marks a step for the robot', d)
-        # Decision 161: the next step's Mark done sits in its how-to; still none in the simulator.
-        self.assertIn('${practice() ? "" : `<div class="row day-mark-row"><button class="btn small" data-mark=', d)
+    def test_the_checklist_marks_nothing_in_the_simulator(self):
+        g = read("guide.js")
+        # Decision 161: a step's Mark done sits in its how-to; none in the simulator (decision 293: one page).
+        self.assertIn('const markB = practice() ? "" : mine', g)
+        self.assertIn("const practice = () => !!(dayData && dayData.practice) || App.practice();", g)
 
     def test_the_command_line_says_it_too(self):
         s = src("session.py")
@@ -194,11 +193,11 @@ class SystemsSaysWhatTheLinkIs(unittest.TestCase):
 
 
 class TheRoomGoesToContent(unittest.TestCase):
-    def test_day_shows_each_steps_how_where_there_is_room(self):
-        d, css = read("day.js"), read("style.css")
-        self.assertIn('<span class="how">${(s.do || []).map(esc).join(" ")}', d)
-        self.assertIn("@media (min-width: 1101px) and (min-height: 860px) {\n  .day-main .day-step { align-items: start; }",
-                      css.replace("\r\n", "\n"))
+    def test_each_step_shows_its_how_in_place(self):
+        # Decision 293: a tool's step shows what to do and when it passes in the Checklist, beside its tool.
+        g = read("guide.js")
+        self.assertIn("todo: d.do || [], need: [],", g)
+        self.assertIn('${d.passes ? `<p><b>It passes when:</b> ${esc(d.passes)}</p>` : ""}', g)
 
     def test_troubleshoot_lists_each_branchs_problems(self):
         t, css = read("trouble.js"), read("style.css")

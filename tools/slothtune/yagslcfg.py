@@ -1078,7 +1078,7 @@ def year_findings(p):
     if "gyroInvert" not in sd:
         F.append(_f("warn", "yagsl2027_no_gyro_invert", "swervedrive.json has no gyroInvert",
                     "YAGSL 2027 asks for it. Set it to false, then check the heading goes up when the robot "
-                    "turns counterclockwise (the Guide's gyro check).",
+                    "turns counterclockwise (the Checklist's gyro check).",
                     {"kind": "edit", "file": "swervedrive.json", "path": ["gyroInvert"], "value": False}))
     if "gyroAxis" in sd and sd["gyroAxis"] not in GYRO_AXES:
         F.append(_f("error", "yagsl2027_gyro_axis", f"gyroAxis is {sd['gyroAxis']!r}",

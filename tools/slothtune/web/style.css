@@ -309,7 +309,7 @@ table.t.fit-w { width: auto; }
    open stage and its tools share a rail underneath, which is what ties them together. */
 .tabs .stage, .tabs .stage-tools, .tabs .nav-util { display: flex; align-items: center; }
 .tabs .stage-tools:not(.open) { display: none; }
-.tabs .day-b, .tabs .guide-b, .tabs .stage-b { margin-left: 0; border-radius: 10px; }
+.tabs .guide-b, .tabs .stage-b { margin-left: 0; border-radius: 10px; }
 .tabs .stage, .tabs .stage-tools { position: relative; }
 /* Decision 282: the open stage's tools sit in a tray that starts with the stage's name ("Bring-up:"),
    as flat tabs, so they read as that stage's parts and not as more stages. Stuart 12-08: "I dont know
@@ -433,7 +433,7 @@ table.t tbody th[scope=row] { color: var(--ink); font-size: 13px; }
    and the scrollbar is thin and themed: quiet until the pointer or focus is in the region, then
    --edge (3:1+ on both panels). :where(), so a section's own animation (.flash) still wins. */
 :where(.rail-panel, .job-area > *, .job-side, #gbody, .tune-col, .tune-left > #history-panel[open], .tune-right .pane,
-  .sys-cols > .panel, .day-stages, .day-main > .day-stage, #tab-live > .grid2 > .stack, #tab-live .live-views,
+  .sys-cols > .panel, #tab-live > .grid2 > .stack, #tab-live .live-views,
   #motors-live > .motors-side, #cfg-findings .cfg-list, .pp-cols > *, #inv-body .tblwrap, .schematic-wrap, .br-motors,
   .tr-msgs, .lights-box, .ts-run > *, .ts-finds, .ts-board, .ts-lane, .sym-cats, .sym-pane .symptoms,
   .runs2 > .runs-saved > .tblwrap, .runs2 > .runs-logs, #lg-list, .parts-split > .panel, .learn-drawer) {
@@ -441,7 +441,7 @@ table.t tbody th[scope=row] { color: var(--ink); font-size: 13px; }
   mask-size: 100% 100%, 14px 100%; mask-position: 0 0, 100% 0; mask-repeat: no-repeat;
 }
 :where(.rail-panel, .job-area > *, .job-side, #gbody, .tune-col, .tune-left > #history-panel[open], .tune-right .pane,
-  .sys-cols > .panel, .day-stages, .day-main > .day-stage, #tab-live > .grid2 > .stack, #tab-live .live-views,
+  .sys-cols > .panel, #tab-live > .grid2 > .stack, #tab-live .live-views,
   #motors-live > .motors-side, #cfg-findings .cfg-list, .pp-cols > *, #inv-body .tblwrap, .schematic-wrap, .br-motors,
   .tr-msgs, .lights-box, .ts-run > *, .ts-finds, .ts-board, .ts-lane, .sym-cats, .sym-pane .symptoms,
   .runs2 > .runs-saved > .tblwrap, .runs2 > .runs-logs, #lg-list, .parts-split > .panel, .learn-drawer):is(:hover, :focus-within) {
@@ -449,7 +449,7 @@ table.t tbody th[scope=row] { color: var(--ink); font-size: 13px; }
 }
 @supports (animation-timeline: scroll()) {
   :where(.rail-panel, .job-area > *, .job-side, #gbody, .tune-col, .tune-left > #history-panel[open], .tune-right .pane,
-    .sys-cols > .panel, .day-stages, .day-main > .day-stage, #tab-live > .grid2 > .stack, #tab-live .live-views,
+    .sys-cols > .panel, #tab-live > .grid2 > .stack, #tab-live .live-views,
     #motors-live > .motors-side, #cfg-findings .cfg-list, .pp-cols > *, #inv-body .tblwrap, .schematic-wrap, .br-motors,
     .tr-msgs, .lights-box, .ts-run > *, .ts-finds, .ts-board, .ts-lane, .sym-cats, .sym-pane .symptoms,
     .runs2 > .runs-saved > .tblwrap, .runs2 > .runs-logs, #lg-list, .parts-split > .panel, .learn-drawer) {
@@ -1471,7 +1471,7 @@ table.t td > select { padding-block: 1px; }
   .btn, .abort, .tabs button, .seg button, select, input[type=text], input[type=number], input:not([type]) { min-height: 44px; }
   /* Decision 160: every control a finger presses is 44 px, the small buttons, rail rows and the
      header's chips too (they were 36 and 32; 4-12 a screen were under 44). */
-  .btn.small, button.chip, .chips > .chip, .rail-item, .sys-mechs .sys-mech, .day-stage-b, .ts-step > button, .sym-cats li button,
+  .btn.small, button.chip, .chips > .chip, .rail-item, .sys-mechs .sys-mech, .ts-step > button, .sym-cats li button,
     .ts-sym, .lights-dev { min-height: 44px; }
   input[type=checkbox], input[type=radio] { width: 22px; height: 22px; }
   :root { --box: 22px; }
@@ -1525,14 +1525,14 @@ table.t td > select { padding-block: 1px; }
    hover fill would read as chosen. In touch mode hover paints nothing on a control that is not chosen;
    a press does (:active, --seg-on-ink on --seg-on: 6.85:1 light, 5.32:1 dark). */
 :root[data-input="touch"] :is(.btn:not(.primary, .danger, .moves), .tabs button, .seg button):not(.on, [aria-pressed="true"], :disabled):hover { background: var(--seg); }
-:root[data-input="touch"] :is(.sym-cats li button, .rail-item, .sys-mech, .day-stage-b):not(.on):hover { background: none; }
+:root[data-input="touch"] :is(.sym-cats li button, .rail-item, .sys-mech):not(.on):hover { background: none; }
 /* A pressed toggle (Explain: on) under the finger's leftover hover keeps its accent: the mouse hover
    gray under its white words is 1.36:1. (0,6,0), after the mouse rule of the same weight. */
 :root[data-input="touch"] .btn[aria-pressed="true"]:hover:not(:disabled) { background: var(--accent); }
 :root[data-input="touch"] :is(.btn.primary, .btn.danger, .btn.moves):hover:not(:disabled) { box-shadow: none; }
 :root[data-input="touch"] .symptom:hover { border-color: var(--rule); }
-:root[data-input="touch"] :is(.btn:not(.primary, .danger, .moves), .tabs button, .seg button, .sym-cats li button, .rail-item, .sys-mech,
-  .day-stage-b):not(.on, [aria-pressed="true"], :disabled):active { background: var(--seg-on); color: var(--seg-on-ink); }
+:root[data-input="touch"] :is(.btn:not(.primary, .danger, .moves), .tabs button, .seg button, .sym-cats li button, .rail-item, .sys-mech
+  ):not(.on, [aria-pressed="true"], :disabled):active { background: var(--seg-on); color: var(--seg-on-ink); }
 :root[data-input="touch"] :is(.btn.primary, .btn.danger, .btn.moves, .abort):active:not(:disabled) { filter: brightness(.88); }
 /* Words for the hand in use: "Hover a tag" to a mouse, "Tap a tag" to a finger. */
 :root[data-input="touch"] .if-mouse, :root:not([data-input="touch"]) .if-touch { display: none; }
@@ -1730,90 +1730,33 @@ table.lights.compact .lights-group th { padding-top: 5px; }
   .parts-split > .panel { max-height: var(--work-h); overflow-y: auto; }
 }
 
-/* The Day page (day.js): today's session in the stages' order, one Next. The six stages are a list
-   with their counts; beside it, today's Next and the steps of one stage (the next step's, or the one
-   picked), so the page fits one laptop screen at 1536x740 without scrolling. */
-.day { display: grid; gap: 12px; }
-.day-main { display: grid; gap: 12px; align-content: start; min-height: 0; }
-.day-head h2 { margin: 0 0 4px; }
-/* Today: the session's line, then the one primary action (the next step) at a size of its own; the
-   session's button stays quiet. Beside it, that step's how-to fills what was empty, with Mark done. */
-.day-now { display: grid; gap: 6px; align-content: start; min-width: 0; }
-.day-start { gap: 6px 10px; }
-.day-next { display: grid; gap: 4px; justify-items: start; margin-top: 6px; }
-.day-go { font-size: 16px; padding: 8px 18px; }
-.day-howto { display: grid; gap: 6px; align-content: start; min-width: 0; }
-.day-howto h3 { font-size: 16px; }
-.day-do { margin: 0; padding-left: 20px; display: grid; gap: 2px; }
-.day-howto p { max-width: 65ch; }
-/* Mark done: under the step's pass condition, a column away from Next; it asks once (day.js). */
-.day-mark-row { gap: 4px 10px; margin-top: 2px; }
-@media (min-width: 1101px) {
-  .day-head.has-howto { grid-template-columns: minmax(300px, 1fr) minmax(0, 1.25fr); column-gap: 32px; }
+/* The Checklist (decision 293: Day and the Guide, one page). The rail is every step, stage by stage
+   (.g-rail); beside it, Today (the session, Next, the terminal's commands) over the step on screen
+   (#gbody), which scrolls inside its panel so the page never does. */
+.cl-main { display: grid; gap: var(--gap); align-content: start; min-width: 0; min-height: 0; }
+.cl-today { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 6px 24px;
+  padding-block: 10px; }
+.cl-ses { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; flex: 1 1 420px; }
+.cl-ses h2 { margin: 0; font-size: 18px; }
+.cl-ses p { margin: 0; max-width: 75ch; }
+.cl-next { display: grid; gap: 4px; justify-items: end; align-content: start; }
+.cl-done { color: var(--ok); }
+.cl-rec { margin: 0; }
+@media (min-width: 901px) {
+  .cl-main { max-height: var(--work-h); grid-template-rows: auto minmax(0, 1fr); }
+  .cl-main > #gbody { max-height: none; min-height: 0; }
 }
+@media (max-width: 900px) { .cl-next { justify-items: start; } }
 /* The command line, folded away under the in-app action (a first-year never starts at a terminal). */
-.day-cli { margin-top: 4px; }
 .day-cli > summary { cursor: pointer; color: var(--muted); width: fit-content; }
-.day-cli > .row { margin-top: 4px; }
+.day-cli[open] { min-width: min(560px, 100%); }
 .day-cli-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; margin-top: 4px; }
-.day-acts { display: flex; gap: 4px; }
 .day-cmd { padding: 2px 6px; border-radius: 4px; background: var(--seg); font-family: var(--mono); font-size: 13px;
   overflow-wrap: anywhere; }
-.day-stages h2 { margin: 0 0 8px; font-size: 18px; }
-.day-stage-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.day-stage-b { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px; align-items: center; width: 100%;
-  padding: 7px 8px; border: 1px solid transparent; border-radius: 8px; background: none; color: inherit; font: inherit;
-  text-align: left; cursor: pointer; }
-.day-stage-b:not(.on):hover { background: var(--seg-hover); }
-/* The stage shown: the "you are here" style (decision 160). */
-.day-stage-b.on { background: var(--here-bg); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.day-stage-b .sn { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 700;
-  font-size: 13px; border: 1.5px solid var(--edge); }
-.day-stage-b.all .sn { background: var(--ok); border-color: var(--ok); color: var(--on-state); }
-.day-stage-b .tt { display: block; font-weight: 600; }
-.day-stage-b .d { display: block; color: var(--muted); font-size: 13px; }
-.day-stage-b .c { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.day-stage-head { justify-content: space-between; }
-.day-stage h3 { margin: 0; font-size: 16px; }
-.day-about { margin: 2px 0 0; }
-.day-steps { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 2px; }
-@media (min-width: 1101px) {
-  .day { grid-template-columns: 280px minmax(0, 1fr); height: var(--work-h); align-items: stretch; }
-  .day-stages { overflow-y: auto; }
-  .day-main { grid-template-rows: auto minmax(0, 1fr); }
-  /* A long stage's steps run in columns, and scroll inside their panel if the window is short. */
-  .day-main > .day-stage { overflow-y: auto; align-self: start; max-height: 100%; }
-  /* Decision 204: a grid read left to right, row by row, each step's Open at the top of its cell (the
-     masonry columns stacked 1.3 over 1.4 and left 1.1 alone). */
-  .day-main .day-steps { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 8px 16px; align-items: start; }
-  .day-main .day-step { align-items: start; }
-}
-.day-step { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 6px; align-items: center;
-  padding: 3px 4px; border-radius: 6px; }
-.day-step .tt { font-weight: 600; }
-/* Its one ID ("2.3", decision 161): the one the Guide, the rails and the command line show. */
-.day-step .dn { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.day-step .st { color: var(--muted); font-size: 13px; }
-.day-step .d { display: block; color: var(--muted); font-size: 13px; }
-.day-step .m { font-weight: 800; text-align: center; }
-.day-step.next { box-shadow: inset 0 0 0 2px var(--accent); }
-.day-step.todo .m { color: var(--muted); }
-.day-step:is(.fail, .error) .st { color: var(--bad); font-weight: 600; }
-.day-step.pass .m { color: var(--ok); }
-.day-step.warn .m, .day-step.person .m { color: var(--warn); }
-.day-step.fail .m, .day-step.error .m { color: var(--bad); }
-/* Each step's own how (decision 156): on a screen tall enough for it, the stage's list is the day's
-   instructions, not a list of names over empty space. The next step's is in the head already. */
-.day-step .how { display: none; }
-@media (min-width: 1101px) and (min-height: 860px) {
-  .day-main .day-step { align-items: start; }
-  .day-main .day-step .how { display: block; margin-top: 2px; font-size: 13px; line-height: 1.4; max-width: 65ch; }
-}
 /* Decision 158: the one way a progress view says it is the simulator (App.practiceTag), and the label
    that its counts are the robot's own record. */
 .practice-tag { font-weight: 600; white-space: nowrap; }
 .day-practice { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
-.day-record { margin: -4px 0 8px; }
 
 
 /* Troubleshooting verdicts (the FRC mentor and UX reviews): one state, a symbol (written by Verdict
@@ -1969,7 +1912,6 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 /* Phones (last, so they win): Day puts Today (its Next) above the six-stage list, which is still one
    tap below. */
 @media (max-width: 600px) {
-  .day > .day-main { order: -1; }
 }
 
 /* A field's width in characters (was a style="width:6em" on each). Last in the sheet, so it wins over a
@@ -1986,7 +1928,7 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
     .sys-at-panel tr.best > td):first-child,
   .plan-jobs li.now, .cfg-list > .finding[data-level="error"], .ts-step:is([aria-current="step"], [data-state="found"]) > * {
     border-left: 4px solid Highlight; }
-  .rail-item .n, .day-step .m { forced-color-adjust: none; }
+  .rail-item .n { forced-color-adjust: none; }
   .abort, .btn.moves, .btn.primary, .btn.danger { border: 2px solid ButtonText; }
   .load-fail, .estop-note { border: 3px solid CanvasText; }
 }

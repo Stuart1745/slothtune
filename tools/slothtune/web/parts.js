@@ -65,7 +65,7 @@ const Parts = (() => {
       <div class="panel"><h3 data-tip="parts.title">Redo one part</h3>
         <p class="small">Already set up, and one thing changed? Check only that part: the rest of the robot keeps its settings, and only what you do from now on counts for it.</p>
         <div class="stack">${cat.kinds.map(kindRow).join("")}</div>
-        <div class="row" style="margin-top:10px"><button class="btn" id="p-leave" data-tip="parts.leave">← The whole robot (the Guide's path)</button></div>
+        <div class="row" style="margin-top:10px"><button class="btn" id="p-leave" data-tip="parts.leave">← The whole robot (the Checklist)</button></div>
       </div>
       <div class="panel" id="p-body">${body()}</div>
     </div>`;
@@ -157,7 +157,7 @@ const Parts = (() => {
     if (kind === "system" && job.id === "code_gains") return `<p class="small">Put the gains that worked into <b>${esc(sel.which)}</b>'s subsystem code, redeploy, and run it once more at full speed.</p>
       <button class="btn primary" data-act="sys_code" data-tip="parts.sys-code">Done: in the code and redeployed</button>`;
     if (kind === "field" && job.id === "upload") return `<button class="btn primary" data-act="upload" data-tip="parts.upload">Done: uploaded to every camera</button>`;
-    if (job.go) return `<button class="btn primary" data-go-part data-tip="parts.go">${g.tune ? `Open the tuner${g.module ? ` on ${esc(g.module)}` : ""}` : g.guide ? "Open it in the Guide" : g.part ? "Open that part"
+    if (job.go) return `<button class="btn primary" data-go-part data-tip="parts.go">${g.tune ? `Open the tuner${g.module ? ` on ${esc(g.module)}` : ""}` : g.guide ? "Open it in the Checklist" : g.part ? "Open that part"
       : g.tab === "systems" ? `Open it in Systems${g.speed ? `, at ${g.speed} speed` : ""}` : "Go there"}</button>`;
     return "";
   }

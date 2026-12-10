@@ -189,12 +189,12 @@ def stage_of_tool(tab):
 
 
 def bar_tools(k):
-    """A stage's tools as the top bar shows them. The Guide keeps its one button at the bar's start (its
-    steps run through four stages); in a stage's row it is "Guide steps" (decision 206, renamed from
-    "Steps" by 282, Stuart 12-08: "Steps" alone didn't say where it goes; Stuart 12-04: "4 Testing"
-    showed only Accuracy while 4.1, 4.2 and 4.4 are walked in the Guide), opening the Guide on that
-    stage's steps, in its place in the order."""
-    return [("Guide steps", go, "stage.steps") if "guide" in go else (lab, go, tip) for lab, go, tip in TOOLS[k]]
+    """A stage's tools as the top bar shows them. The Checklist keeps its one button at the bar's start
+    (its steps run through every stage); in a stage's row it is "Checklist steps" (decision 206; named
+    "Steps", then "Guide steps" by 282, Stuart 12-08: "Steps" alone didn't say where it goes; the
+    Checklist by 293; Stuart 12-04: "4 Testing" showed only Accuracy while 4.1, 4.2 and 4.4 are walked
+    on its pages), opening the Checklist on that stage's steps, in its place in the order."""
+    return [("Checklist steps", go, "stage.steps") if "guide" in go else (lab, go, tip) for lab, go, tip in TOOLS[k]]
 
 
 CHEVRON = ('<svg class="tray-chev" viewBox="0 0 8 12" width="7" height="11" focusable="false">'
@@ -203,7 +203,7 @@ CHEVRON = ('<svg class="tray-chev" viewBox="0 0 8 12" width="7" height="11" focu
 
 
 def nav_html():
-    """The top bar: Day and the Guide, the six stages, then the open stage's tools, then Live and Runs.
+    """The top bar: the Checklist, the six stages, then the open stage's tools, then Live and Runs.
     The tools come after EVERY stage button (decision 154): opening a stage used to insert its tools
     after it and push the later stages along, so the button being aimed at moved. Written into the
     page by the server, so the order lives only here."""
@@ -214,8 +214,8 @@ def nav_html():
 
     def tool(lab, go, tip):
         return f'<button {opens(go)} data-tip="{tip}">{html.escape(lab)}</button>'
-    parts = ['<button data-tab="day" class="day-b" data-tip="tab.day">Day</button>',
-             '<button data-tab="guide" class="guide-b" data-tip="tab.guide">Guide</button>']
+    # Decision 293 (Stuart 12-09): Day and the Guide are one page, the Checklist.
+    parts = ['<button data-tab="guide" class="guide-b" data-tip="tab.guide">Checklist</button>']
     boxes = []
     for s in stages():
         tools = bar_tools(s["id"])

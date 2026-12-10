@@ -72,7 +72,7 @@ class OrderTest(unittest.TestCase):
     def test_the_bar(self):
         nav = stages.nav_html()
         self.assertEqual(INDEX.count("<!--STAGES-->"), 1)
-        self.assertTrue(nav.startswith('<button data-tab="day"'))
+        self.assertTrue(nav.startswith('<button data-tab="guide" class="guide-b" data-tip="tab.guide">Checklist</button>'))
         self.assertEqual(re.findall(r'data-stage="(\w+)"', nav), [k for k, _ in session.PHASES])
         self.assertIn('data-guide="health hand offsets directions geometry"', nav)
         self.assertLess(nav.index('data-stage="trouble"'), nav.index('class="nav-util"'))
@@ -133,11 +133,11 @@ class OneStepList(unittest.TestCase):
         self.assertEqual([c["id"] for c in g["hand"]["covers"]], ["hand-wheels", "hand-steer", "hand-gyro"])
 
     def test_the_pages_read_the_one_list(self):
-        guide, howto, day = read("guide.js"), read("howto.js"), read("day.js")
-        # The Guide takes Day's names and says what a step covers.
+        guide, howto = read("guide.js"), read("howto.js")
+        # The Checklist takes the record's names and says what a page covers.
         self.assertIn('App.api("/api/day")', guide)
         self.assertIn("Object.assign(s, { title: g.title })", guide)
-        self.assertIn("Day's steps:", guide)
+        self.assertIn("Covers: ", guide)
         # A rail is named for its tool, never its stage, and a stage's count on it is Day's.
         self.assertNotIn('bringup: "Bring-up"', howto)
         self.assertIn('App.api("/api/day")', howto)
@@ -146,8 +146,8 @@ class OneStepList(unittest.TestCase):
         self.assertNotIn("${p.done} of ${p.of} done", howto)
         # Decision 158: in the simulator the rail says it as every progress view does.
         self.assertIn("const countLine = practice ? App.practiceTag() : stageCount;", howto)
-        # Day counts only from stages.day.
-        self.assertIn("${s.done} of ${s.of}", day)
+        # The Checklist counts only from stages.day.
+        self.assertIn("${st.done} of ${st.of} done", guide)
         # The Guide names the project the top menu shows, not two robots by name.
         self.assertNotIn("Black team or Peashooter", guide)
 

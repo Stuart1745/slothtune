@@ -72,7 +72,7 @@ class EveryScrollRegionSaysSo(unittest.TestCase):
     def test_the_clipped_regions_of_the_rescore_have_the_cue(self):
         # Guide rail 871/630, Bring-up rail 657/630, Systems 805/550, Live 1143/632, Wiring map 564/401.
         for sel in (".rail-panel", ".job-area > *", "#gbody", ".sys-cols > .panel", "#tab-live > .grid2 > .stack",
-                    ".schematic-wrap", ".tune-col", ".day-stages", ".runs2 > .runs-saved > .tblwrap", ".ts-run > *"):
+                    ".schematic-wrap", ".tune-col", ".runs2 > .runs-saved > .tblwrap", ".ts-run > *"):
             self.assertIn(sel, CUE, sel)
 
     def test_the_fade_is_tied_to_the_regions_own_scroll(self):
@@ -146,7 +146,7 @@ class OneYouAreHere(unittest.TestCase):
 
     def test_rail_guide_day_and_systems_share_it(self):
         here = "background: var(--here-bg); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent);"
-        for sel in (".rail-item.on", ".sys-mech.on", ".day-stage-b.on"):
+        for sel in (".rail-item.on", ".sys-mech.on"):
             self.assertIn(here, rule(CSS, sel), sel)
 
     def test_a_chosen_option_is_the_solid_accent(self):
@@ -194,7 +194,7 @@ class Phones(unittest.TestCase):
     def test_44_px_for_a_finger(self):
         coarse = CSS[CSS.index("@media (pointer: coarse) {"):]
         coarse = coarse[:coarse.index("\n}\n")]
-        for sel in (".btn.small", "button.chip", ".chips > .chip", ".rail-item", ".sys-mech", ".day-stage-b", ".ts-step > button"):
+        for sel in (".btn.small", "button.chip", ".chips > .chip", ".rail-item", ".sys-mech", ".ts-step > button"):
             self.assertIn(sel, coarse[coarse.index("/* Decision 160"):], sel)
         self.assertIn("{ min-height: 44px; }", coarse[coarse.index("/* Decision 160"):])
         self.assertNotIn("min-height: 36px", coarse)
