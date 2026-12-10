@@ -13,7 +13,9 @@
 const TIPS = {
   // ---------------------------------------------------------------- header
   "header.build": ["Which version of Sloth Tune is running (its commit), and whether it is the newest.",
-    "Orange words when it isn't: \"Restart to update\" means newer files are already on this laptop (close Sloth Tune and start it again; Where is asked again); \"behind main\" means GitHub has a newer one to fetch first.", null],
+    "Orange words when it isn't, and pressing them restarts it: \"Restart to update\" means newer files are already on this laptop; \"behind main\" means GitHub has a newer one, which it gets first. Where is asked again after a restart.", null],
+  "header.restart": ["Restarts Sloth Tune on the newest files; this page reloads on its own.",
+    "Getting the newer version moves this checkout's main ahead to GitHub's main, only when nothing here would be lost. Not while a test runs.", null],
   "header.quit": ["Stops Sloth Tune. Open it again from the Start menu or Applications.",
     "Not while a test runs. Your runs and settings are kept.", null],
   "header.update": ["Installs the newer version of Sloth Tune from GitHub and restarts it on the new one.",
@@ -463,6 +465,15 @@ const TIPS = {
   "sys.speed-half": ["Runs the test at half its planned speed.", "Start here on the real robot: a mechanism's first runs go slowly.", null],
   "sys.speed-full": ["Runs the test at its planned speed.", "After a clean half-speed run on the real robot.", null],
   "tab.controllers": ["Checks each drive team joystick for drift, dead buttons and worn sticks.", "A joystick that drifts makes the robot creep; this finds it before a match.", "stick_drift"],
+  "tab.learn": ["Every lesson in Sloth Tune as a book: chapters in the order to learn them, a study guide and a search.",
+    "The same lessons the dotted words open. A page you have opened is ticked on this laptop.", "control_loop"],
+  "book.search": ["Finds every page that mentions a word.", "Searches each page's title, key idea and text.", null],
+  "book.cover": ["How the book is laid out, and where you left off.", "Its button opens the page you read last.", null],
+  "book.guide": ["Every page's key idea on one page, chapter by chapter: for studying.", "Cover the right column and say it yourself, then check.", null],
+  "book.chapter": ["What this chapter covers: each page with its key idea.", "A page's title opens it; read ones are marked.", null],
+  "book.continue": ["Opens the page you read last, or the first one you haven't opened.", "Pages you have opened are ticked in the contents.", null],
+  "book.prev": ["The page before this one.", "At a chapter's first page it goes back into the chapter before.", null],
+  "book.next": ["The next page, running on into the next chapter.", "It ticks this page as read in the contents.", null],
   "tab.runs": ["Every test you've run, plus the robot's match logs.", "Open a run to see its graphs and advice again.", null],
 
   // ---------------------------------------------------------------- guide

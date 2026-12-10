@@ -1520,7 +1520,6 @@ const Learn = (() => {
   };
 
   function lessonHtml(key) {
-    const l = L[key];
     const unit = UNITS.find(u => u.lessons.includes(key));
     const idx = unit ? unit.lessons.indexOf(key) : -1;
     const next = unit && unit.lessons[idx + 1];
@@ -1528,7 +1527,16 @@ const Learn = (() => {
         <button class="btn small" data-lindex="1">← All lessons</button>
         <span class="row">${wideBtn()}<button class="btn small" data-lclose="1" aria-label="Close lessons">✕</button></span></div>
       ${unit ? `<div class="muted small">${esc(unit.title)}</div>` : ""}
-      <h2>${esc(l.title)}</h2>
+      ${article(key)}
+      ${next ? `<button class="btn" data-lesson="${esc(next)}">Next: ${esc(L[next].title)} →</button>` : ""}
+      <p class="small muted">Esc closes this, and also stops any running test.</p>`;
+  }
+
+  // A lesson's own words and drawings: the drawer shows them, and so does the Learn tab (book.js).
+  function article(key) {
+    const l = L[key];
+    if (!l) return "";
+    return `<h2>${esc(l.title)}</h2>
       <p class="learn-short">${esc(l.short)}</p>
       ${figuresOf(l).map(f => `<figure class="learn-fig"><a href="${esc(f.src)}" target="_blank" rel="noopener">${figEl(f, "learn-fig-art", false)}</a>
         <div class="row learn-fig-foot">${f.caption || f.credit ? `<figcaption class="small muted">${f.caption ? esc(f.caption) : ""}${f.credit ? ` <span class="fig-credit">${f.credit}</span>` : ""}</figcaption>` : ""}
@@ -1537,9 +1545,7 @@ const Learn = (() => {
       ${l.see ? `<div class="callout"><b>On the graphs:</b> ${esc(l.see)}</div>` : ""}
       ${l.try ? `<div class="callout"><b>Try it:</b> ${esc(l.try)}</div>` : ""}
       ${(l.links || []).length ? `<div class="small"><b>Read more</b><ul>${l.links.map(k => `<li><a href="${LINK[k][0]}" target="_blank" rel="noopener">${esc(LINK[k][1])}</a></li>`).join("")}</ul></div>` : ""}
-      ${l.credit ? `<p class="small muted">${esc(l.credit)}</p>` : ""}
-      ${next ? `<button class="btn" data-lesson="${esc(next)}">Next: ${esc(L[next].title)} →</button>` : ""}
-      <p class="small muted">Esc closes this, and also stops any running test.</p>`;
+      ${l.credit ? `<p class="small muted">${esc(l.credit)}</p>` : ""}`;
   }
 
   function indexHtml() {
@@ -1776,5 +1782,5 @@ const Learn = (() => {
     return `${score != null ? `Score ${score}: ` : ""}${parts.join("; ")}.${missed ? ` ${missed} goal${missed > 1 ? "s" : ""} missed, so at most 99.` : " Every goal met."}`;
   }
 
-  return { L, UNITS, open, showAt, hide: hideAll, link, term, chips, setExplain, scoreWhy, year, pic27, Y27 };
+  return { L, UNITS, LINK, open, article, showAt, hide: hideAll, link, term, chips, setExplain, scoreWhy, year, pic27, Y27, secondOrderReady };
 })();

@@ -15,7 +15,7 @@
   <!-- Decision 160: the app's mark (its icon) stays when the name gives its room to the chips. -->
   <h1 class="brand"><picture class="brand-mark"><source srcset="img/brand/mark-dark.png" media="(prefers-color-scheme: dark)"><img src="img/brand/mark-light.png" alt="" width="30" height="30"></picture><span class="brand-t">Sloth Tune</span></h1>
   <!-- Decision 220: the commit this Sloth Tune runs, and whether it is the newest (buildinfo.py). -->
-  <span id="build" class="build mono" data-tip="header.build" hidden></span>
+  <button type="button" id="build" class="build mono" data-tip="header.build" aria-disabled="true" hidden></button>
   <!-- Decision 264: the installed app's one-click update, shown only when GitHub has a newer release. -->
   <button id="update" class="btn small primary" data-tip="header.update" hidden>Update</button>
   <!-- Decision 219: an icon for the words, which stay for a screen reader; the tip says what it is. -->
@@ -47,6 +47,8 @@
     <!-- When the chips don't fit one row, the calm ones step aside into this one (app.js fitChips). -->
     <button id="more-chip" class="chip" data-tip="header.more" aria-expanded="false" hidden>more</button>
   </div>
+  <!-- Stuart 12-10: Learn, every lesson as a book (book.js). In the header: the bar has no room left at 1536 px. -->
+  <button id="learn-b" class="btn" data-tip="tab.learn">Learn</button>
   <button id="explain" class="btn icon-btn" aria-pressed="false" aria-label="Explain: off" data-tip="header.explain"><span class="ico ico-explain" aria-hidden="true"></span></button>
   <!-- Lessons and Installers share one Help menu: at 1536 px the header had 13 controls and wrapped. -->
   <div class="help-menu">
@@ -123,6 +125,7 @@
   <section id="tab-trouble" class="tab" tabindex="-1"></section>
   <section id="tab-config" class="tab" tabindex="-1"></section>
   <section id="tab-runs" class="tab" tabindex="-1"></section>
+  <section id="tab-learn" class="tab" tabindex="-1"></section>
 </main>
 
 <div id="modal" class="modal" hidden>
@@ -151,6 +154,7 @@
 <script src="touch.js" defer></script>
 <script src="tips.js" defer></script>
 <script src="learn.js" defer></script>
+<script src="book.js" defer></script>
 <script src="howto.js" defer></script>
 <script src="faults.js" defer></script>
 <script src="frcmap.js" defer></script>

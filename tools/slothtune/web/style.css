@@ -197,7 +197,10 @@ button.chip { cursor: pointer; font: inherit; font-size: 13px; }
 /* Robot code: the code mark before its picker, in the label's muted ink. */
 .field > .ico-code { width: 18px; height: 18px; }
 /* Decision 220: the commit this runs, small beside the mark; orange words when it is not the newest. */
-.build { font-size: 12px; color: var(--muted); white-space: nowrap; padding: 1px 6px; border-radius: 4px; cursor: default; }
+.build { font-size: 12px; color: var(--muted); white-space: nowrap; padding: 1px 6px; border-radius: 4px; cursor: default;
+  background: none; border: 1px solid transparent; line-height: inherit; }
+.build.act { cursor: pointer; }
+.build.act:hover { filter: brightness(1.08); }
 .build.warn { background: var(--warn-bg); color: var(--warn); border: 1px solid currentColor; font-family: inherit; font-weight: 600; }
 @media (max-width: 600px) { .build { display: none; } }
 /* A chip that opens something says so. */
@@ -2124,3 +2127,35 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 /* Help > Share logs (share.js, decisions 291 and 292): what goes beside what never goes. */
 .share-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px 24px; margin: 8px 0; }
 .share-list { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 2px; }
+
+/* Learn (book.js, Stuart 12-10): the lessons as a book. The contents on the left (search, chapters,
+   ticks for pages read), the page on the right in a readable column; each scrolls inside itself. */
+.bk .bk-rail { gap: 8px; }
+.bk-bar { height: 6px; border-radius: 3px; background: var(--seg); overflow: hidden; }
+.bk-bar > span { display: block; height: 100%; background: var(--ok); }
+.bk-search input { width: 100%; }
+.bk-unit { border-top: 1px solid var(--rule); padding-top: 6px; }
+.bk-unit > summary { cursor: pointer; display: flex; justify-content: space-between; gap: 8px; font-weight: 600; font-size: 14px; padding: 4px 2px; min-height: 28px; align-items: center; }
+.bk-unit[open] > summary { color: var(--accent); }
+.bk-unit .bk-chapter { margin: 4px 0 6px; }
+.bk-page { overflow-y: auto; }
+.bk-page > * { max-width: 760px; margin-left: auto; margin-right: auto; }
+.bk-page h2 { font-size: 26px; margin: 4px auto 8px; }
+.bk-page h2:focus { outline: none; }
+.bk-unit > summary .rail-count { white-space: nowrap; }
+#learn-b.on { background: var(--here-bg); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.bk-page p, .bk-page li, .bk-page dd { line-height: 1.6; }
+.bk-article { display: grid; gap: 10px; }
+.bk-article .learn-short { font-size: 17px; border-left: 4px solid var(--accent); padding: 4px 0 4px 12px; margin: 0; }
+.bk-article .learn-fig { max-width: 680px; justify-self: center; width: 100%; }
+.bk-turn { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--rule); gap: 8px; }
+.bk-how { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 12px auto; }
+.bk-toc { display: grid; gap: 10px; padding-left: 22px; }
+.bk-guide-unit h3 { margin: 18px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--rule); }
+.bk-guide { display: grid; grid-template-columns: minmax(160px, 30%) minmax(0, 1fr); gap: 6px 16px; margin: 0; }
+.bk-guide dt { font-weight: 600; }
+.bk-guide dd { margin: 0; }
+.link-btn { border: 0; background: none; padding: 0; color: var(--link); font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
+.link-btn:hover { text-decoration: underline; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 900px) { .bk-guide { grid-template-columns: minmax(0, 1fr); } }

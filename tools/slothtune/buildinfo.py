@@ -93,13 +93,20 @@ def _compute(now):
     if disk and _git("rev-parse", "--verify", "--quiet", "origin/main"):
         n = _git("rev-list", "--count", "HEAD..origin/main")
         behind = int(n) if n and n.isdigit() else None
+    changed = _git("status", "--porcelain", "--untracked-files=no")
     out = {"sha": run.get("sha"), "when": run.get("when"), "subject": run.get("subject"),
-           "branch": _git("rev-parse", "--abbrev-ref", "HEAD"),
+           "branch": _git("rev-parse", "--abbrev-ref", "HEAD"), "clean": changed == "",
            "disk": disk and disk["sha"], "stale": bool(disk and run.get("sha") and disk["sha"] != run["sha"]),
            "behind": behind, "fetched_at": _fetch["at"], "fetch_ok": _fetch["ok"]}
     with _lock:
         _cache.update(at=now, info=out)
     return out
+
+
+def forget():
+    """The next ``info`` asks git again (after a pull)."""
+    with _lock:
+        _cache.update(at=-1e9, info=None)
 
 
 def fetch_later():
@@ -111,3 +118,25 @@ def fetch_later():
         with _lock:
             _cache.update(at=-1e9, info=None)
     threading.Thread(target=run, name="buildinfo-fetch", daemon=True).start()
+
+
+def pull_main():
+    """Stuart 12-10 ("a restart to update button but it doesnt do anything"): brings this checkout up to
+    GitHub's main before a restart. Only a fast-forward of main with no changed files: anything else is
+    someone's work, and git is the place to sort it out. Returns None, or what stopped it."""
+    if paths.FROZEN:
+        return "The installed app updates with Update, not git."
+    branch = _git("rev-parse", "--abbrev-ref", "HEAD")
+    if branch is None:
+        return "This folder isn't a git checkout."
+    if branch != "main":
+        return f"This checkout is on {branch}, not main: update it with git, then restart."
+    if _git("status", "--porcelain", "--untracked-files=no") != "":
+        return "This checkout has changed files: commit or undo them with git, then restart."
+    if _git("fetch", "--quiet", "origin", "main", timeout=30.0) is None:
+        return "Couldn't reach GitHub to get the newer version. Restart without it, or try again online."
+    _fetch.update(at=time.time(), ok=True)
+    if _git("merge", "--ff-only", "--quiet", "origin/main", timeout=30.0) is None:
+        return "This checkout has commits GitHub's main lacks, so it can't simply move ahead: sort it out with git."
+    forget()
+    return None

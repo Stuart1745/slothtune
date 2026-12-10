@@ -28,6 +28,8 @@ import mimetypes
 import os
 import re
 import secrets
+import subprocess
+import sys
 import threading
 import time
 import traceback
@@ -605,6 +607,51 @@ def api_update_start(_):
         return {"ok": False, "error": "A test is running: update once it ends."}
     err = updater.start(lambda: os._exit(0))
     return {"ok": not err, "error": err, "update": updater.info()}
+
+
+_LISTENING = []   # the servers main() opened, closed before a restart hands the port on
+
+
+def restart_command(argv=None, executable=None):
+    """The command that starts this Sloth Tune again: the same Python and arguments, without opening a
+    second browser tab (the page already open reloads itself)."""
+    argv = list(sys.argv if argv is None else argv)
+    if "--no-browser" not in argv:
+        argv.append("--no-browser")
+    return [executable or sys.executable, *argv]
+
+
+def _restart():
+    """Closes the port, starts the new Sloth Tune in this window (it waits for the port), and ends this one."""
+    try:
+        S.disconnect()
+    except Exception:  # noqa: BLE001 - restarting anyway
+        pass
+    for srv in _LISTENING:
+        try:
+            srv.server_close()
+        except OSError:
+            pass
+    env = dict(os.environ, SLOTHTUNE_RESTARTED="1")
+    subprocess.Popen(restart_command(), cwd=os.getcwd(), env=env)
+    os._exit(0)
+
+
+def api_restart(body):
+    """Stuart 12-10: the header's "Restart to update" restarts Sloth Tune on the files on disk, and with
+    ``pull`` first brings this checkout up to GitHub's main (a fast-forward only). Not during a test, and
+    not in the installed app (its Update does both)."""
+    from . import buildinfo, updater
+    if updater.VERSION is not None or paths.FROZEN:
+        return {"ok": False, "error": "The installed app updates with its Update button."}
+    if _test_under_way():
+        return {"ok": False, "error": "A test is running: restart once it ends."}
+    if body.get("pull"):
+        err = buildinfo.pull_main()
+        if err:
+            return {"ok": False, "error": err}
+    threading.Timer(0.5, _restart).start()
+    return {"ok": True}
 
 
 def live_tuner():
@@ -3030,7 +3077,7 @@ POST = {"/api/telemetry": api_telemetry_set, "/api/project": api_set_project, "/
         "/api/disconnect": api_disconnect, "/api/env": api_env, "/api/test": api_test,
         "/api/abort": api_abort, "/api/stop": api_stop, "/api/deadman": api_deadman,
         "/api/autotune/start": api_autotune_start, "/api/autotune/continue": api_autotune_continue,
-        "/api/update/start": api_update_start, "/api/quit": api_quit,
+        "/api/update/start": api_update_start, "/api/quit": api_quit, "/api/restart": api_restart,
         "/api/motors/clear-sticky": api_motors_clear_sticky, "/api/leds/try": api_leds_try,
         "/api/systems/autotune/start": api_sys_autotune_start, "/api/systems/autotune/continue": api_sys_autotune_continue,
         "/api/systems/autotune/stop": api_sys_autotune_stop,
@@ -3275,6 +3322,19 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(500, {"ok": False, "error": str(e)})
 
 
+def bind(port, wait_s=None):
+    """The server on its port. Started by a restart, it waits up to 20 s for the old one to let go."""
+    wait_s = (20.0 if os.environ.get("SLOTHTUNE_RESTARTED") else 0.0) if wait_s is None else wait_s
+    end = time.monotonic() + wait_s
+    while True:
+        try:
+            return Server(("127.0.0.1", port), Handler)
+        except OSError:
+            if time.monotonic() >= end:
+                raise
+            time.sleep(0.5)
+
+
 def main(args):
     projects = yagslcfg.find_projects(runs.ROBOTS)
     if not projects:
@@ -3286,8 +3346,11 @@ def main(args):
     else:
         S.set_project(os.path.basename(projects[0]))
     port = getattr(args, "port", 1745)
-    srv = Server(("127.0.0.1", port), Handler)
-    legacy_port(port)
+    srv = bind(port)
+    _LISTENING.append(srv)
+    old = legacy_port(port)
+    if old:
+        _LISTENING.append(old)
     url = f"http://127.0.0.1:{port}/"
     print(f"Sloth Tune running at {url}  (Ctrl+C to stop)")
     from . import buildinfo, updater

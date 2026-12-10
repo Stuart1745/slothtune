@@ -1039,11 +1039,66 @@ function paintBuild(b, u) {
       : b.behind ? `GitHub's main has ${b.behind} newer commit${b.behind === 1 ? "" : "s"}: update this checkout, then restart.`
         : b.fetch_ok === false ? "Couldn't reach GitHub to check for a newer one."
           : b.fetched_at ? "The newest: GitHub's main has nothing newer." : "Checking GitHub for a newer one...");
-  const cls = "build mono" + (b.stale || b.behind ? " warn" : "");
+  const act = !!(b.stale || b.behind);
+  const cls = "build mono" + (act ? " warn act" : "");
   if (el.textContent !== word) el.textContent = word;
   if (el.className !== cls) el.className = cls;
   if (el.dataset.say !== say) { el.dataset.say = say; el.setAttribute("aria-label", say); }
+  if (el.getAttribute("aria-disabled") !== String(!act)) el.setAttribute("aria-disabled", String(!act));
+  el.onclick = act ? () => openRestart(b) : null;
   setHidden(el, false);
+}
+
+// Stuart 12-10 ("a restart to update button but it doesnt do anything"): the orange chip restarts Sloth
+// Tune on the newer files, and when GitHub's main is ahead, gets it first (a fast-forward of main only).
+function openRestart(b) {
+  const disk = String(b.disk || "").slice(0, 7), n = b.behind || 0;
+  const canPull = n > 0 && b.branch === "main" && b.clean !== false;
+  const why = n > 0 && !canPull ? (b.branch !== "main"
+    ? `This checkout is on ${esc(b.branch || "another branch")}, not main: update it with git, then restart.`
+    : "This checkout has changed files: commit or undo them with git, then restart.") : "";
+  const lead = canPull ? `GitHub's main has ${n} newer commit${n === 1 ? "" : "s"}. This gets ${n === 1 ? "it" : "them"} and restarts Sloth Tune: a few seconds.`
+    : b.stale ? `The files on this laptop are newer (${esc(disk)}) than the ones running: restarting runs them, in a few seconds.`
+      : "";
+  const go = canPull ? `<button class="btn primary" id="rs-pull" data-tip="header.restart">Update and restart</button>` : "";
+  const plain = b.stale || !canPull ? `<button class="btn${canPull ? "" : " primary"}" id="rs-go" data-tip="header.restart">${canPull ? "Just restart" : "Restart now"}</button>` : "";
+  App.modal(`<div class="stack"><h2>Restart Sloth Tune</h2>
+    ${lead ? `<p>${lead}</p>` : ""}${why ? `<p class="callout warn">${why}</p>` : ""}
+    <p class="small muted">This page reloads on its own when it is back. Your runs, settings and robot projects stay; the
+      window that started Sloth Tune keeps running it. Not while a test runs.</p>
+    <div class="row">${go}${plain}<button class="btn" id="rs-cancel">Not now</button></div></div>`, root => {
+    $("#rs-cancel", root).onclick = () => App.closeModal();
+    const start = async (btn, pull) => {
+      btn.disabled = true;
+      const r = await App.api("/api/restart", { pull });
+      btn.disabled = false;
+      if (!r.ok) { App.refuse(btn, r.error || "Sloth Tune didn't restart."); return; }
+      App.closeModal();
+      App.toast(pull ? "Getting the newer version, then restarting..." : "Restarting...", 8000);
+      waitForBuild(b.sha);
+    };
+    const p = $("#rs-pull", root), g = $("#rs-go", root);
+    if (p) p.onclick = () => start(p, true);
+    if (g) g.onclick = () => start(g, false);
+  });
+}
+
+// After a restart: reload once the server answers running a different commit (or after it was gone).
+function waitForBuild(was) {
+  let gone = false, tries = 0;
+  const tick = async () => {
+    tries += 1;
+    try {
+      const r = await fetch("/api/state", { cache: "no-store" });
+      if (r.ok) {
+        const st = await r.json();
+        if (gone || (st.build && st.build.sha && st.build.sha !== was)) { location.reload(); return; }
+      }
+    } catch (e) { gone = true; }
+    if (tries < 60) setTimeout(tick, 1000);
+    else App.toast("Sloth Tune hasn't come back: look at the window that started it.", 15000);
+  };
+  setTimeout(tick, 1500);
 }
 
 // Decision 264: Update, in the header, only when the installed app has a newer release to install.
