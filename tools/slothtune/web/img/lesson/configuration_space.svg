@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" class="lesson-art lesson-configuration_space" viewBox="0 0 520 340" width="520" height="340" font-family="Segoe UI, Arial, sans-serif" role="img" aria-label="Arm and elevator: the safe map">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title>Arm and elevator: the safe map</title>
+<desc>A rectangle of allowed poses, arm angle across and elevator height up, with a forbidden notch at the bottom middle where the arm would hit the chassis. A straight dashed line from the start to the goal cuts through the notch; a solid path rises, crosses above the notch, and comes down to the goal.</desc>
+<text x="16" y="28" font-size="16" fill="#222222" font-weight="700">Arm and elevator: the safe map</text>
+<text x="16" y="47" font-size="12" fill="#5c5c5c">Every point is one pose. Go around the forbidden notch through waypoints.</text>
+<rect x="90" y="70" width="380" height="220" fill="#f0fdf4" stroke="#15803d" stroke-width="1.6"/>
+<rect x="210" y="200" width="130" height="90" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.6"/>
+<text x="275.0" y="240.0" font-size="12" fill="#b91c1c" text-anchor="middle" font-weight="700">forbidden:</text>
+<text x="275.0" y="256.0" font-size="12" fill="#b91c1c" text-anchor="middle">arm hits the chassis</text>
+<text x="275.0" y="272.0" font-size="12" fill="#b91c1c" text-anchor="middle">while it is low</text>
+<text x="280.0" y="312.0" font-size="12" fill="#5c5c5c" text-anchor="middle">arm angle</text>
+<text x="40" y="180" font-size="12" fill="#5c5c5c" text-anchor="middle" transform="rotate(-90 40 180)">elevator height</text>
+<line x1="150.0" y1="260.0" x2="410.0" y2="260.0" stroke="#b91c1c" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="270.0" y="190.0" font-size="12" fill="#b91c1c" text-anchor="middle">straight: cuts the notch</text>
+<path d="M150.0 260.0L150.0 160.0L410.0 160.0L410.0 260.0" fill="none" stroke="#446ce3" stroke-width="3"/>
+<circle cx="150" cy="260" r="6" fill="#446ce3"/>
+<text x="136.0" y="250.0" font-size="12" fill="#222222" text-anchor="end" font-weight="700">start</text>
+<circle cx="150" cy="160" r="6" fill="#446ce3"/>
+<text x="136.0" y="150.0" font-size="12" fill="#222222" text-anchor="end" font-weight="700">raise</text>
+<circle cx="410" cy="160" r="6" fill="#446ce3"/>
+<text x="424.0" y="150.0" font-size="12" fill="#222222" text-anchor="start" font-weight="700">swing</text>
+<circle cx="410" cy="260" r="6" fill="#446ce3"/>
+<text x="424.0" y="250.0" font-size="12" fill="#222222" text-anchor="start" font-weight="700">lower: goal</text>
+</svg>

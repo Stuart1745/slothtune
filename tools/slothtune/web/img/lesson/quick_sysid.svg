@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" class="lesson-art lesson-quick_sysid" viewBox="0 0 520 320" width="520" height="320" font-family="Segoe UI, Arial, sans-serif" role="img" aria-label="kS, kV and kA by hand">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title>kS, kV and kA by hand</title>
+<desc>A speed-versus-time curve rises from zero and levels off at a top speed v. A tangent line at the start shows the starting acceleration a. An inset shows the fixed voltage step u.</desc>
+<text x="16" y="28" font-size="16" fill="#222222" font-weight="700">kS, kV and kA by hand</text>
+<text x="16" y="47" font-size="12" fill="#5c5c5c">One fixed voltage from rest: the top speed gives kV, the starting slope kA.</text>
+<path d="M60 70V250H490" fill="none" stroke="#444444" stroke-width="1.4"/>
+<line x1="482.0" y1="250.0" x2="490.0" y2="250.0" stroke="#444444" stroke-width="1.4"/>
+<path d="M490.0 250.0L483.7 253.0L483.7 247.0Z" fill="#444444"/>
+<text x="490.0" y="266.0" font-size="12" fill="#5c5c5c" text-anchor="end">time</text>
+<text x="64.0" y="66.0" font-size="12" fill="#5c5c5c" text-anchor="start">speed</text>
+<path d="M60.0 250.0L64.0 241.7L68.0 233.8L72.0 226.4L76.0 219.4L80.0 212.7L84.0 206.5L88.0 200.5L92.0 195.0L96.0 189.7L100.0 184.7L104.0 180.0L108.0 175.6L112.0 171.4L116.0 167.4L120.0 163.7L124.0 160.1L128.0 156.8L132.0 153.6L136.0 150.6L140.0 147.8L144.0 145.2L148.0 142.7L152.0 140.3L156.0 138.1L160.0 135.9L164.0 134.0L168.0 132.1L172.0 130.3L176.0 128.6L180.0 127.0L184.0 125.5L188.0 124.1L192.0 122.8L196.0 121.5L200.0 120.3L204.0 119.2L208.0 118.1L212.0 117.1L216.0 116.2L220.0 115.3L224.0 114.4L228.0 113.6L232.0 112.9L236.0 112.1L240.0 111.5L244.0 110.8L248.0 110.2L252.0 109.7L256.0 109.1L260.0 108.6L264.0 108.1L268.0 107.7L272.0 107.3L276.0 106.9L280.0 106.5L284.0 106.1L288.0 105.8L292.0 105.5L296.0 105.2L300.0 104.9L304.0 104.6L308.0 104.3L312.0 104.1L316.0 103.9L320.0 103.7L324.0 103.5L328.0 103.3L332.0 103.1L336.0 102.9L340.0 102.7L344.0 102.6L348.0 102.5L352.0 102.3L356.0 102.2L360.0 102.1L364.0 101.9L368.0 101.8L372.0 101.7L376.0 101.6L380.0 101.6L384.0 101.5L388.0 101.4L392.0 101.3L396.0 101.2L400.0 101.2L404.0 101.1L408.0 101.0L412.0 101.0L416.0 100.9L420.0 100.9L424.0 100.8L428.0 100.8L432.0 100.7L436.0 100.7L440.0 100.7L444.0 100.6L448.0 100.6L452.0 100.6L456.0 100.5L460.0 100.5L464.0 100.5L468.0 100.4L472.0 100.4L476.0 100.4" fill="none" stroke="#c2410c" stroke-width="2.5"/>
+<line x1="60.0" y1="100.0" x2="480.0" y2="100.0" stroke="#446ce3" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="478.0" y="94.0" font-size="12" fill="#446ce3" text-anchor="end" font-weight="700">top speed v</text>
+<line x1="60.0" y1="250.0" x2="126.0" y2="109.0" stroke="#15803d" stroke-width="2"/>
+<path d="M126.0 109.0L126.1 118.0L119.0 114.7Z" fill="#15803d"/>
+<text x="134.0" y="130.0" font-size="12" fill="#15803d" text-anchor="start" font-weight="700">starting slope: acceleration a</text>
+<text x="220.0" y="236.0" font-size="12" fill="#5c5c5c" text-anchor="start">kS: the volts where it first moved</text>
+<text x="16.0" y="282.0" font-size="13" fill="#222222" text-anchor="start" font-weight="700">kV = (u - kS) / v</text>
+<text x="180.0" y="282.0" font-size="13" fill="#222222" text-anchor="start" font-weight="700">kA = (u - kS) / a  (at the start, speed is 0)</text>
+<text x="16.0" y="302.0" font-size="12" fill="#5c5c5c" text-anchor="start">Rougher than the tool's measuring run, but it shows what each number means.</text>
+</svg>

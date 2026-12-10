@@ -1078,6 +1078,7 @@ const TIPS = {
   "trouble.lights": ["What each device's status light means: every color and pattern, and what to do.",
     "SPARK MAX and Flex, roboRIO and SystemCore, the robot signal light, the radio, the PDH, and the gyro: the navX today, the Canandgyro from 2027. Connected, the rows the robot should be showing now are marked.", null],
   "learn.replay": ["Plays the drawing's story again from the start.", "Each drawing loops; Pause holds it still while you read.", null],
+  "learn.trainer-pick": ["What this try-it simulator runs: pick one and the plot below redraws at once.", "Nothing here touches the robot; it is the book's model, worked out in this page.", null],
   "learn.pause": ["Stops the drawing and shows its still picture, so nothing moves beside the words while you read.", "Play starts it again from the beginning. A computer set to reduce motion shows the still picture on its own.", null],
   "trouble.art-year": ["Which Driver Station to show: NI's (2026, roboRIO) or the FIRST Driver Station (2027, SystemCore).",
     "Shown when no robot project says its year; with one, the page shows that year's.", null],

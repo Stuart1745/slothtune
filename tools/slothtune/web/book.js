@@ -141,6 +141,7 @@ const Book = (() => {
     const typing = document.activeElement && document.activeElement.id === "bk-q";
     const caret = typing ? document.activeElement.selectionStart : null;
     root.innerHTML = `<div class="jobs bk">${contents()}<div class="job-area"><div class="panel bk-page" id="bk-page">${page()}</div></div></div>`;
+    if (typeof Trainers !== "undefined") Trainers.mount(root);   // a lesson's try-it simulators
     const r = root.querySelector(".bk-rail");
     if (r) r.scrollTop = railTop;
     if (typing) {

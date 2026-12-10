@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" class="lesson-art lesson-holonomic_follower" viewBox="0 0 520 300" width="520" height="300" font-family="Segoe UI, Arial, sans-serif" role="img" aria-label="Following a path with swerve">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title>Following a path with swerve</title>
+<desc>Block diagram: the path's planned speed feeds a sum; the x error, the y error and the heading error each go through a kP box into the same sum; the sum becomes chassis speeds that go to the swerve modules.</desc>
+<text x="16" y="28" font-size="16" fill="#222222" font-weight="700">Following a path with swerve</text>
+<text x="16" y="47" font-size="12" fill="#5c5c5c">The path's speed, plus three simple corrections: x, y and heading.</text>
+<rect x="20" y="70" width="140" height="40" rx="8" fill="#eef2fd" stroke="#446ce3" stroke-width="1.6"/>
+<text x="90.0" y="94.0" font-size="12" fill="#222222" text-anchor="middle">path's planned speed</text>
+<rect x="20" y="130" width="110" height="34" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="1.6"/>
+<text x="75.0" y="151.0" font-size="12" fill="#222222" text-anchor="middle">x error</text>
+<rect x="150" y="130" width="60" height="34" rx="8" fill="#f0fdf4" stroke="#15803d" stroke-width="1.6"/>
+<text x="180.0" y="151.0" font-size="12" fill="#222222" text-anchor="middle">kP</text>
+<line x1="130.0" y1="147.0" x2="150.0" y2="147.0" stroke="#222222" stroke-width="1.6"/>
+<path d="M150.0 147.0L143.7 150.0L143.7 144.0Z" fill="#222222"/>
+<line x1="210.0" y1="147.0" x2="290.0" y2="190.0" stroke="#222222" stroke-width="1.6"/>
+<path d="M290.0 190.0L283.0 189.7L285.9 184.3Z" fill="#222222"/>
+<rect x="20" y="180" width="110" height="34" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="1.6"/>
+<text x="75.0" y="201.0" font-size="12" fill="#222222" text-anchor="middle">y error</text>
+<rect x="150" y="180" width="60" height="34" rx="8" fill="#f0fdf4" stroke="#15803d" stroke-width="1.6"/>
+<text x="180.0" y="201.0" font-size="12" fill="#222222" text-anchor="middle">kP</text>
+<line x1="130.0" y1="197.0" x2="150.0" y2="197.0" stroke="#222222" stroke-width="1.6"/>
+<path d="M150.0 197.0L143.7 200.0L143.7 194.0Z" fill="#222222"/>
+<line x1="210.0" y1="197.0" x2="290.0" y2="190.0" stroke="#222222" stroke-width="1.6"/>
+<path d="M290.0 190.0L284.0 193.6L283.5 187.5Z" fill="#222222"/>
+<rect x="20" y="230" width="110" height="34" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="1.6"/>
+<text x="75.0" y="251.0" font-size="12" fill="#222222" text-anchor="middle">heading error</text>
+<rect x="150" y="230" width="60" height="34" rx="8" fill="#f0fdf4" stroke="#15803d" stroke-width="1.6"/>
+<text x="180.0" y="251.0" font-size="12" fill="#222222" text-anchor="middle">kP</text>
+<line x1="130.0" y1="247.0" x2="150.0" y2="247.0" stroke="#222222" stroke-width="1.6"/>
+<path d="M150.0 247.0L143.7 250.0L143.7 244.0Z" fill="#222222"/>
+<line x1="210.0" y1="247.0" x2="290.0" y2="190.0" stroke="#222222" stroke-width="1.6"/>
+<path d="M290.0 190.0L286.6 196.1L283.1 191.2Z" fill="#222222"/>
+<line x1="160.0" y1="90.0" x2="290.0" y2="180.0" stroke="#222222" stroke-width="1.6"/>
+<path d="M290.0 180.0L283.1 178.9L286.6 173.9Z" fill="#222222"/>
+<circle cx="305" cy="190" r="16" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="305.0" y="195.0" font-size="16" fill="#222222" text-anchor="middle" font-weight="700">+</text>
+<line x1="321.0" y1="190.0" x2="360.0" y2="190.0" stroke="#222222" stroke-width="1.8"/>
+<path d="M360.0 190.0L352.8 193.5L352.8 186.5Z" fill="#222222"/>
+<rect x="360" y="166" width="140" height="48" rx="8" fill="#eef2fd" stroke="#446ce3" stroke-width="1.6"/>
+<text x="430.0" y="186.5" font-size="12" fill="#222222" text-anchor="middle">chassis speeds</text>
+<text x="430.0" y="201.5" font-size="12" fill="#222222" text-anchor="middle">to the modules</text>
+<text x="16.0" y="290.0" font-size="12" fill="#5c5c5c" text-anchor="start">No Ramsete needed: a swerve can slide sideways, so each direction is its own loop.</text>
+</svg>

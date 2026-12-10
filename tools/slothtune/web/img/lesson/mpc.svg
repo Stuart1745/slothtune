@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" class="lesson-art lesson-mpc" viewBox="0 0 520 270" width="520" height="270" font-family="Segoe UI, Arial, sans-serif" role="img" aria-label="Model predictive control">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title>Model predictive control</title>
+<desc>A time axis with a shaded planning window starting at now; a fan of planned moves inside the window, of which only the first short segment is drawn solid; the window slides forward each loop.</desc>
+<text x="16" y="28" font-size="16" fill="#222222" font-weight="700">Model predictive control</text>
+<text x="16" y="47" font-size="12" fill="#5c5c5c">Plan the next second or two, use only the first step, then plan again.</text>
+<path d="M50 70V210H490" fill="none" stroke="#444444" stroke-width="1.4"/>
+<line x1="482.0" y1="210.0" x2="490.0" y2="210.0" stroke="#444444" stroke-width="1.4"/>
+<path d="M490.0 210.0L483.7 213.0L483.7 207.0Z" fill="#444444"/>
+<text x="490.0" y="226.0" font-size="12" fill="#5c5c5c" text-anchor="end">time</text>
+<text x="54.0" y="66.0" font-size="12" fill="#5c5c5c" text-anchor="start">position</text>
+<rect x="200" y="70" width="200" height="140" fill="rgba(68,108,227,0.10)" stroke="#446ce3" stroke-dasharray="5 4"/>
+<text x="300.0" y="200.0" font-size="12" fill="#446ce3" text-anchor="middle" font-weight="700">planning window (1-2 s)</text>
+<path d="M50.0 180.0L55.0 178.7L60.0 177.3L65.0 176.0L70.0 174.7L75.0 173.3L80.0 172.0L85.0 170.7L90.0 169.3L95.0 168.0L100.0 166.7L105.0 165.3L110.0 164.0L115.0 162.7L120.0 161.3L125.0 160.0L130.0 158.7L135.0 157.3L140.0 156.0L145.0 154.7L150.0 153.3L155.0 152.0L160.0 150.7L165.0 149.3L170.0 148.0L175.0 146.7L180.0 145.3L185.0 144.0L190.0 142.7L195.0 141.3L200.0 140.0" fill="none" stroke="#222222" stroke-width="2.5"/>
+<path d="M200.0 140.0L205.0 134.4L210.0 129.3L215.0 124.5L220.0 120.2L225.0 116.1L230.0 112.5L235.0 109.1L240.0 105.9L245.0 103.1L250.0 100.4L255.0 98.0L260.0 95.8L265.0 93.7L270.0 91.8L275.0 90.1L280.0 88.5L285.0 87.0L290.0 85.6L295.0 84.4L300.0 83.2L305.0 82.2L310.0 81.2L315.0 80.3L320.0 79.5L325.0 78.7L330.0 78.0L335.0 77.4L340.0 76.8L345.0 76.2L350.0 75.7L355.0 75.3L360.0 74.9L365.0 74.5L370.0 74.1L375.0 73.8L380.0 73.5L385.0 73.2L390.0 73.0L395.0 72.7L400.0 72.5" fill="none" stroke="#c2410c" stroke-width="2" stroke-dasharray="6 4"/>
+<path d="M200.0 140.0L205.0 134.4L210.0 129.3L215.0 124.5" fill="none" stroke="#c2410c" stroke-width="4"/>
+<line x1="200.0" y1="70.0" x2="200.0" y2="210.0" stroke="#222222" stroke-width="1.5"/>
+<text x="200.0" y="226.0" font-size="12" fill="#222222" text-anchor="middle" font-weight="700">now</text>
+<text x="16.0" y="250.0" font-size="12" fill="#5c5c5c" text-anchor="start">Only the first step is used; next loop it plans again from fresh measurements.</text>
+</svg>

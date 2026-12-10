@@ -2217,3 +2217,40 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 .mc-beak-in { display: inline-flex; align-items: center; gap: 6px; }
 .mc-beak-in input { width: 4.5em; }
 .mc-pit { margin: 4px 0 10px; padding-left: 20px; }
+
+/* Trainers (trainers.js): a lesson's try-it simulator. Sliders on top, the plot at the container's own
+   width (1 SVG unit = 1 px, so its 12 px text stays 12 px in the narrow drawer), what to notice below. */
+.trainer { margin: 12px 0; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); min-width: 0; max-width: 920px; }
+.tr-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.tr-intro { margin: 4px 0 8px; }
+.tr-ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px 14px; }
+.tr-ctl { display: flex; flex-direction: column; gap: 2px; font-size: 13px; min-width: 0; }
+.tr-ctl .tr-lab { display: flex; justify-content: space-between; gap: 6px; color: var(--muted); }
+.tr-ctl .tr-lab output { color: var(--ink); white-space: nowrap; }
+.tr-ctl input[type=range] { width: 100%; margin: 0; accent-color: var(--accent); min-height: 24px; }
+.tr-ctl select { max-width: 100%; }
+.tr-check { flex-direction: row; align-items: center; gap: 6px; color: var(--ink); }
+.tr-read { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 4px; font-size: 13px; color: var(--muted); }
+.tr-read b { color: var(--ink); }
+.tr-out { width: 100%; min-width: 0; }
+.tr-plot { display: block; max-width: 100%; height: auto; }
+.tr-frame { fill: none; stroke: var(--rule); }
+.tr-grid { stroke: var(--grid); stroke-width: 1; }
+.tr-tick { fill: var(--muted); font-size: 12px; font-family: var(--sans); }
+.tr-axis { fill: var(--ink); font-size: 12px; font-family: var(--sans); }
+.tr-line { fill: none; stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; }
+.tr-thin { stroke-width: 2; opacity: .8; }
+.tr-dash { stroke-dasharray: 6 4; }
+.tr-band { stroke: none; opacity: .16; }
+.tr-dot { stroke: none; opacity: .75; }
+.tr-s-s0 { stroke: var(--s0); } .tr-s-s1 { stroke: var(--s1); } .tr-s-s2 { stroke: var(--s2); } .tr-s-s3 { stroke: var(--s3); }
+.tr-s-s4 { stroke: var(--s4); } .tr-s-sp { stroke: var(--sp); } .tr-s-bad { stroke: var(--bad); } .tr-s-ok { stroke: var(--ok); }
+.tr-f-s0 { fill: var(--s0); } .tr-f-s1 { fill: var(--s1); } .tr-f-s2 { fill: var(--s2); } .tr-f-s3 { fill: var(--s3); }
+.tr-f-s4 { fill: var(--s4); } .tr-f-sp { fill: var(--sp); } .tr-f-bad { fill: var(--bad); } .tr-f-ok { fill: var(--ok); }
+.tr-legend { display: flex; flex-wrap: wrap; gap: 2px 14px; list-style: none; margin: 4px 0 0; padding: 0; font-size: 13px; }
+.tr-legend li { display: inline-flex; align-items: center; gap: 5px; }
+.tr-notice { margin: 8px 0 4px; padding: 6px 10px; border-left: 4px solid var(--accent); background: var(--bg); border-radius: 4px; font-size: 14px; }
+.tr-credit { margin: 4px 0 0; }
+/* A finger needs 44 px to drag a slider or pick an option. */
+:root[data-input="touch"] .tr-ctl input[type=range] { min-height: 44px; }
+@media (pointer: coarse) { .tr-ctl input[type=range] { min-height: 44px; } }
