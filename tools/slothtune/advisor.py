@@ -2208,8 +2208,101 @@ def _abbr(name):
     return fb + lr if fb and lr else name
 
 
-def slip_report(result):
-    """The wall push: each wheel's breakaway current, and the drive current limit to use."""
+GRIP_OFF = 0.10   # a measured grip this far from the one in the settings is worth changing
+
+
+def grip(modules, ctx):
+    """The carpet's grip (the wheels' coefficient of friction) from a wall push:
+    ``{"mu", "how", "push_n"}``, or None without the robot's motor, gearing, wheel and weight.
+
+    The wall pushes back at bumper height, so pushing tips weight off the front wheels onto the rear
+    ones (h, the bumper's height; L, the wheelbase; W, the robot's weight; f, one wheel's push):
+
+    * the fronts slip first, all four pushing f: f = grip x (W x share / 2 - 2 f h / L);
+    * the rears, after the fronts are cut and two push: f = grip x (W x (1 - share) / 2 + f h / L).
+
+    With both, the front/back share of the weight drops out (``how`` "measured"). With only the
+    fronts, the weight is taken as even front to back (``how`` "even"). With none, the grip is at
+    least the four pushes over the weight, whatever the tipping (``how`` "at_least")."""
+    from . import plant
+    from . import yagslcfg as Y
+
+    c = ctx or {}
+    kind, gear, wheel, mass = c.get("drive_kind"), c.get("drive_gear"), c.get("wheel_d_in"), c.get("mass_kg")
+    if not (kind in Y.MOTORS and gear and wheel and mass and modules):
+        return None
+    k = plant.BUMPER_H_M / (c.get("wheelbase_m") or plant.WHEELBASE_M)
+    W = mass * Y.G
+    ends = {"F": [], "B": []}
+    pushes = []
+    for i, (name, m) in enumerate(modules.items()):
+        a = m["slip_a"] if m.get("slipped") else m.get("peak_a")
+        if a is None or not A.finite(a):
+            return None
+        f = Y.wheel_force(kind, gear, wheel, a)
+        pushes.append(f)
+        ab = _abbr(name)
+        end = ab[0] if ab in ("FL", "FR", "BL", "BR") else ("F" if i < 2 else "B") if len(modules) == 4 else None
+        if end:
+            ends[end].append((f, bool(m.get("slipped"))))
+    floor = sum(pushes) / (W * len(pushes) / 4)
+    front = [f for f, s in ends["F"] if s]
+    rear = [f for f, s in ends["B"] if s]
+    mu, how = floor, "at_least"
+    if front and len(rear) == len(ends["B"]) and rear:
+        f1, f2 = A.mean(front), A.mean(rear)
+        d = W / 2 - k * (2 * f1 - f2)
+        if d > 0:
+            mu, how = (f1 + f2) / d, "measured"
+    elif front:
+        f1 = A.mean(front)
+        d = W / 4 - 2 * f1 * k
+        if d > 0:
+            mu, how = max(floor, f1 / d), "even"
+    return {"mu": round(mu, 2), "how": how, "push_n": round(sum(pushes), 1)}
+
+
+def _grip_findings(report, ctx):
+    """Decision 311 follow-up: the grip measured on this carpet, against the one the settings plan with."""
+    g = grip(report["modules"], ctx)
+    if not g:
+        return
+    ctx = ctx or {}
+    report["grip"] = g
+    have = ctx.get("grip_cof")
+    y27 = ctx.get("yagsl_year") == 2027
+    where = "PathPlanner's Wheel COF (Settings, Robot Config)" if y27 else \
+        "the grip in modules/physicalproperties.json and PathPlanner's Wheel COF (Settings, Robot Config)"
+    at_least = g["how"] == "at_least"
+    words = f"at least {g['mu']:.2f}" if at_least else f"{g['mu']:.2f}"
+    how = {"measured": "From where the front wheels slipped and then the rear ones, with the wall's tipping "
+                       "taken out",
+           "even": "From where the front wheels slipped, with the wall's tipping taken out and the weight "
+                   "taken as even front to back (the rear wheels never slipped; a rear-heavy robot grips more "
+                   "than this)",
+           "at_least": f"No wheel slipped, so from the {g['push_n'] / 4.448:.0f} lb the four pushed at the "
+                       "ceiling: the carpet held all of it"}[g["how"]]
+    why = (f"{how}, on a robot of {U.mass(ctx['mass_kg'], 1)}: a coefficient of friction of {words}. It sets "
+           "how hard the robot can accelerate, brake and turn on this carpet before the wheels slide; "
+           "PathPlanner plans its paths with it.")
+    if "assumed" in str(ctx.get("mass_source") or ""):
+        why += " The weight is assumed: weigh the robot (Calibrate) and this number is right."
+    change = have and (abs(g["mu"] - have) / have > GRIP_OFF) and not (at_least and have >= g["mu"])
+    if change:
+        why += f" The settings plan with {have:.2f}: change {where} to {g['mu']:.2f}."
+    elif have and at_least and have > g["mu"]:
+        why += f" The settings plan with {have:.2f}: this push stopped before the carpet let go, so that stands."
+    elif have:
+        why += f" The settings plan with {have:.2f}: close enough."
+    act = ({"type": "config", "file": "modules/physicalproperties.json", "path": ["wheelGripCoefficientOfFriction"],
+            "value": g["mu"]} if change and not y27 else None)
+    report["findings"].append(finding("warn" if change else "ok", f"This carpet's grip: {words}", why, act,
+                                      learn="traction"))
+
+
+def slip_report(result, ctx=None):
+    """The wall push: each wheel's breakaway current, the drive current limit to use, and the
+    carpet's grip."""
     ch = result["channels"]
     meta = result.get("meta", {})
     env = result.get("env", "")
@@ -2275,6 +2368,7 @@ def slip_report(result):
             + "Keep the policy limit.",
             {"type": "config", "file": "modules/physicalproperties.json", "path": ["currentLimit", "drive"],
              "value": rec} if before and abs(before - rec) >= 1 else None))
+        _grip_findings(report, ctx)
         report["summary"] = f"Slip test: no slip up to {ceiling:.0f} A"
         return _finish(report)
 
@@ -2331,6 +2425,7 @@ def slip_report(result):
         F.append(finding("info", f"{', '.join(never)} never slipped up to {ceiling:.0f} A",
                          "Those corners carry more weight. The limit still has to protect the "
                          "lightest one."))
+    _grip_findings(report, ctx)
     report["summary"] = f"Slip test: weakest corner {weakest} at {low:.1f} A; recommended limit {rec} A"
     _practice_note(result, report)
     return _finish(report)
@@ -2372,12 +2467,31 @@ def robot_context(project):
         vmax = None
     return {"mass_kg": mass, "mass_source": source, "moi_estimate": moi, "drive_gear": project.drive_gear(),
             "wheel_d_in": project.wheel_d_in(), "drive_kind": project.drive_kind(), "drive_inventory": inv,
-            "max_speed": vmax, "inverted_imu": (project.gyro()["inverted"] if hasattr(project, "gyro") else  # either YAGSL year
+            "max_speed": vmax, "grip_cof": _grip_setting(project), "wheelbase_m": _wheelbase(project), "yagsl_year": getattr(project, "yagsl_year", None),
+            "inverted_imu": (project.gyro()["inverted"] if hasattr(project, "gyro") else  # either YAGSL year
                                     bool((project.data.get("swervedrive.json") or {}).get("invertedIMU", False))),
             "design": _design(project),
             "systems": (project.data.get("slothtune.json") or {}).get("systems") or {},
             "encoder_warn_deg": float(warn) if isinstance(warn, (int, float)) and warn > 0 else ENCODER_WARN_DEG,
             **_backlash_context(getattr(project, "name", None))}
+
+
+def _grip_setting(project):
+    """The grip the robot's settings plan with, or None when they hold none."""
+    try:
+        g = project.grip(0)
+    except (AttributeError, TypeError, ValueError):
+        return None
+    return float(g) if g else None
+
+
+def _wheelbase(project):
+    """Front wheels to rear wheels, meters, from the modules' locations; None when they can't be read."""
+    try:
+        xs = [float(project.module(n)["location"]["front"]) for n in project.module_names()]
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return None
+    return (max(xs) - min(xs)) * 0.0254 if len(xs) >= 2 and max(xs) > min(xs) else None
 
 
 def _backlash_context(robot):
@@ -2707,7 +2821,7 @@ def _analyze_test(result, gains=None, **kw):
     if test == "capture":
         return health_report(result)
     if test == "slip":
-        return slip_report(result)
+        return slip_report(result, kw)
     if test == "pdh_map":
         return pdh_map_report(result)
     if test == "motor_test":

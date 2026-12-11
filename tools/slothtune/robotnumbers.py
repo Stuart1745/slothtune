@@ -38,7 +38,9 @@ FORMAT = 1
 FILE = "slothtune.json"
 META = "numbersMeta"
 
-TOP = ("robotMassKg", "robotInspectionMassKg", "bumperMassKg", "batteryMassKg", "robotMoiKgM2")
+# carpetCorrection (decision 311a): the odometry correction for the carpet the team last calibrated
+# on; the robot's library reads it from this file and applies it while it is "on".
+TOP = ("robotMassKg", "robotInspectionMassKg", "bumperMassKg", "batteryMassKg", "robotMoiKgM2", "carpetCorrection")
 SYSTEM_KEYS = ("physics", "link", "cad", "unitsPerRadian", "min", "max", "maxVelocity", "maxAccel", "model")
 
 # Better sources first. "setting" is a choice the team typed (a speed cap, a unit), not a measurement.
@@ -90,7 +92,7 @@ def label(key):
     path = path_of(key)
     words = {"robotMassKg": "the robot's weight", "robotInspectionMassKg": "its inspection weight",
              "bumperMassKg": "its bumpers' weight", "batteryMassKg": "its battery's weight",
-             "robotMoiKgM2": "its turning inertia"}
+             "robotMoiKgM2": "its turning inertia", "carpetCorrection": "the carpet correction"}
     if path[0] in words:
         return words[path[0]]
     if path[0] == "designs":

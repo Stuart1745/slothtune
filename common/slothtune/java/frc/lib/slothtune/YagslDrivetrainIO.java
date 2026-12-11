@@ -478,6 +478,14 @@ public final class YagslDrivetrainIO implements DrivetrainIO {
   }
 
   @Override
+  public void shiftPose(double dxM, double dyM) {
+    // Not a vision measurement: one with tiny standard deviations would stay the estimator's
+    // default for every later camera frame given without its own.
+    Pose2d p = drive.getPose();
+    drive.resetOdometry(new Pose2d(p.getX() + dxM, p.getY() + dyM, p.getRotation()));
+  }
+
+  @Override
   public void addVisionMeasurement(double xM, double yM, double headingDeg, double timestampS,
       double sdXyM, double sdHeadingRad) {
     drive.addVisionMeasurement(new Pose2d(xM, yM, Rotation2d.fromDegrees(headingDeg)), timestampS,

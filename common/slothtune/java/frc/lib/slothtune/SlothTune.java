@@ -1352,6 +1352,37 @@ public final class SlothTune {
   }
 
   /** Call every robot loop, after the command scheduler. Never throws. */
+  /** Decision 311a: the carpet correction, re-read whenever the robot numbers change. */
+  private CarpetCorrection carpet = CarpetCorrection.none();
+
+  private String carpetFrom;
+
+  private void applyCarpet() {
+    String text = numbers.text();
+    if (!text.equals(carpetFrom)) {
+      carpetFrom = text;
+      carpet = CarpetCorrection.fromNumbers(text);
+      System.out.println("[slothtune] carpet correction " + carpet.describe());
+    }
+    if (!carpet.on()) {
+      return;
+    }
+    int n = io.moduleCount();
+    double[] pos = new double[n];
+    double[] steer = new double[n];
+    double speed = 0;
+    for (int i = 0; i < n; i++) {
+      pos[i] = io.drivePositionM(i);
+      steer[i] = io.steerDeg(i);
+      speed = Math.max(speed, Math.abs(io.driveMps(i)));
+    }
+    boolean allowed = signals.enabled() && !simulation && state != State.RUNNING && state != State.WAITING;
+    double[] shift = carpet.update(pos, steer, io.pose()[2], speed, allowed);
+    if (shift != null) {
+      io.shiftPose(shift[0], shift[1]);
+    }
+  }
+
   public void periodic() {
     double now = clock.getAsDouble();
     loopMark = System.nanoTime();
@@ -1391,6 +1422,7 @@ public final class SlothTune {
       handleMotorOverride(now);
       handleClearSticky();
       numbers.poll();
+      applyCarpet();
       lap(7);
       ledBoard.periodic(now, signals.enabled(), signals.fmsAttached(), simulation);
       lap(8);

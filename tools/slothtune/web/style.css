@@ -2185,6 +2185,7 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 .field-svg .fm-zone-box { fill: none; stroke: var(--accent); stroke-width: 4; }
 .nf-floor { display: grid; gap: 8px; }
 .nf-floor-run .t { margin: 4px 0; }
+.nf-carpet p { margin: 4px 0; }
 .nf-finds { margin: 4px 0 0; padding-left: 0; list-style: none; display: grid; gap: 3px; }
 
 /* Help > Share logs (share.js, decisions 291 and 292): what goes beside what never goes. */

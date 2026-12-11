@@ -178,8 +178,8 @@ def analyze(samples, axis="along"):
             over = abs(gap) / 100 * 10 * 12
             finds.append(("warn", f"The carpet's nap: for the same wheel turns the robot goes {abs(gap):.1f}% farther "
                                   f"{fast['dir']} than {slow['dir']}. A 10 ft auto path {fast['dir']} ends about "
-                                  f"{over:.1f} in past one {slow['dir']}. Let the vision pose correct the end of those paths, "
-                                  "and test autos in the direction you'll run them."))
+                                  f"{over:.1f} in past one {slow['dir']}. Correct for this carpet (below) and the robot corrects its "
+                                  "odometry for it; still test autos in the direction you'll run them."))
         if abs(mean) > WHEEL_PCT:
             finds.append(("warn", f"Both ways the robot really went {abs(mean):.1f}% {'farther' if mean > 0 else 'less'} than its "
                                   "wheels said: the wheels are effectively a different size on this carpet. Measure the wheel "
@@ -193,7 +193,8 @@ def analyze(samples, axis="along"):
         side_in = abs(g["side_m"]) / IN * (10 * FT / max(g["odo_m"], 1e-6))
         if side_in > SIDE_IN:
             finds.append(("warn", f"Driving {g['dir']} it slid {side_in:.1f} in sideways over 10 ft: the carpet pulls it. "
-                                  "Heading correction holds the way it faces, not where it goes: let vision correct it."))
+                                  "Heading correction holds the way it faces, not where it goes: correct for this carpet (below), and "
+                                  "let vision correct the rest."))
     if T["ok"]:
         for b in T["bumps"]:
             finds.append(("info", f"A bump {b['at_m'] / FT:.1f} ft along the drive: the robot tipped {b['deg']}° in under "
@@ -214,3 +215,61 @@ def analyze(samples, axis="along"):
                           side_in=None if g["side_m"] is None else round(g["side_m"] / IN, 1)) for g in L],
             "bumps": T["bumps"], "slope_deg": T["slope_deg"], "max_tilt_deg": T["max_deg"],
             "findings": [{"level": lvl, "text": t} for lvl, t in finds]}
+
+
+# ---------------------------------------------------------------------------- decision 311a: the correction
+
+# Stuart 12-11 (311a): "yes that would be nice" - the robot corrects its odometry for this carpet.
+DIRS = {"toward red": "xPlus", "toward blue": "xMinus", "toward the top": "yPlus", "toward the bottom": "yMinus"}
+MAX_SCALE = 0.05    # more than 5% one way is not a carpet's nap: a wheel, a module or the vision
+MAX_DRIFT = 0.03    # more than 3 in sideways per 100 in: the steering, not the carpet
+
+
+def correction(runs):
+    """What the robot's library applies to its odometry on this carpet, from the floor drives:
+    ``{"dirs": {key: {"scale", "drift"}}, "words": [...], "refused": [...]}``, or None with nothing
+    to correct.
+
+    For each way the robot drove (``xPlus`` toward red, ``xMinus`` toward blue, ``yPlus`` toward the
+    top, ``yMinus`` toward the bottom; the field's own axes, blue in the corner):
+
+    * ``scale``: how far it really goes for each meter its wheels say, the carpet's nap only. The
+      two ways of one drive are set about their mean, so a wheel size that is off both ways stays
+      the Wheel size calibration's to fix, and isn't fixed twice.
+    * ``drift``: how far it really slides to its left for each meter driven (right is negative).
+
+    Only what the floor check called out is corrected: a nap over 1% between the two ways, a slide
+    over 1 in per 10 ft. Anything bigger than a carpet does is refused and said."""
+    dirs, words, refused = {}, [], []
+    for run in runs or []:
+        seen = [g for g in run.get("legs") or [] if g.get("pct") is not None and g.get("dir") in DIRS]
+        if not seen:
+            continue
+        mean = sum(g["pct"] for g in seen) / len(seen) if len(seen) >= 2 else None
+        nap = mean is not None and abs(seen[0]["pct"] - seen[1]["pct"]) > CARPET_PCT
+        for g in seen:
+            key = DIRS[g["dir"]]
+            scale = 1 + (g["pct"] - mean) / 100 if nap else 1.0
+            drift = g["side_m"] / g["odo_m"] if g.get("side_m") is not None and g.get("odo_m") else 0.0
+            if abs(drift) * 10 * FT / IN <= SIDE_IN:
+                drift = 0.0
+            if abs(scale - 1) > MAX_SCALE:
+                refused.append(f"{g['dir'].capitalize()}: {abs(scale - 1) * 100:.1f}% is more than a carpet's nap does. "
+                               "Check the wheels and the modules, and that the camera saw tags at both stops.")
+                scale = 1.0
+            if abs(drift) > MAX_DRIFT:
+                refused.append(f"{g['dir'].capitalize()}: {abs(drift) * 10 * FT / IN:.1f} in sideways per 10 ft is "
+                               "more than a carpet pulls. Check the steering's offsets (Calibrate: Straight line).")
+                drift = 0.0
+            if scale == 1.0 and drift == 0.0:
+                continue
+            dirs[key] = {"scale": round(scale, 4), "drift": round(drift, 4)}
+            bits = []
+            if scale != 1.0:
+                bits.append(f"{'adds' if scale > 1 else 'takes off'} {abs(scale - 1) * 100:.1f}% of the distance")
+            if drift:
+                bits.append(f"{abs(drift) * 10 * FT / IN:.1f} in to the {'left' if drift > 0 else 'right'} per 10 ft")
+            words.append(f"Driving {g['dir']}: {' and '.join(bits)}.")
+    if not dirs and not refused:
+        return None
+    return {"dirs": dirs, "words": words, "refused": refused}

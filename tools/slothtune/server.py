@@ -142,6 +142,7 @@ class Session:
         self.test_thread = None
         self.test_state = {"running": False}
         self.last_run = None
+        self.last_report = None
         # This server's steering runs, oldest first: the advice brackets kP with a robot's earlier ones.
         self.steer_probes = []
         self.autotune = None        # the auto-tuner, while it runs and after (its result, to save)
@@ -404,6 +405,7 @@ class Session:
                               **advisor.robot_context(self.project))
         path = runs.save(doc, rep, gains)
         self.last_run = os.path.basename(path)
+        self.last_report = rep
         if rep.get("probe"):
             self.steer_probes.append({"run": self.last_run, "robot": robot, "probe": rep["probe"]})
         # A real run of a Guide test ticks (or un-ticks) its step for this robot.
@@ -2751,7 +2753,7 @@ def api_survey_state(_query=None):
 # calibration, and tuning it to a venue's lights. The robot code can't: PhotonLib only switches
 # pipelines.
 CAMERA = {"photon": None, "lighting": None}
-NEWFIELD = {"sweeps": [], "samples": [], "running": False, "message": "", "floor": []}
+NEWFIELD = {"sweeps": [], "samples": [], "running": False, "message": "", "floor": [], "grip": None}
 
 
 def _camera(body=None, connect=False):
@@ -3020,11 +3022,89 @@ def api_newfield(_query=None):
             "survey": {k: survey[k] for k in ("sightings", "views", "tags")},
             "mount": newfield.mount_check(NEWFIELD["samples"]) if NEWFIELD["sweeps"] else None,
             "floor": NEWFIELD["floor"],
+            "carpet": _carpet_state(),
+            "grip": NEWFIELD["grip"],
             "lighting": api_camera_lighting_state()}
 
 
+def _carpet_state():
+    """Decision 311a: the correction the floor drives call for, and the one saved for the robot."""
+    from . import fieldfloor
+
+    tune = (S.project.data.get("slothtune.json") or {}) if S.project else {}
+    saved = tune.get("carpetCorrection")
+    return {"proposed": fieldfloor.correction(NEWFIELD["floor"]),
+            "saved": saved if isinstance(saved, dict) else None}
+
+
+def api_newfield_carpet(body=None):
+    """Decision 311a: saves the carpet correction (``{"on": true}``: the one the floor drives call for;
+    ``{"on": false}``: the saved one, switched off) to slothtune.json, and so to the robot, whose
+    library applies it to its odometry while it is on."""
+    from . import robotnumbers
+
+    if not S.project:
+        return {"ok": False, "error": "Pick the robot code first."}
+    on = bool((body or {}).get("on"))
+    st = _carpet_state()
+    if on:
+        p = st["proposed"]
+        if not p or not p["dirs"]:
+            return {"ok": False, "error": "Nothing to correct: drive the floor along and across first."}
+        value = {"on": True, "dirs": p["dirs"], "words": p["words"], "at": robotnumbers.now_iso()}
+    else:
+        if not st["saved"]:
+            return {"ok": True, "message": "No carpet correction is saved."}
+        value = dict(st["saved"], on=False)
+    with S.lock:
+        S.project.apply([("slothtune.json", ("carpetCorrection",), value)])
+        if not (S.link and S.link.is_connected()):
+            return {"ok": True, "message": "Saved here. Connect to the robot and share the robot numbers to send it."}
+        try:
+            r = robotnumbers.sync(S.project, S.link)
+        except ValueError as e:
+            return {"ok": False, "error": str(e)}
+    if not r.get("keeps"):
+        return {"ok": True, "message": "Saved here. " + r.get("message", "")}
+    return {"ok": bool(r.get("ok")), "message": ("The robot corrects its odometry for this carpet." if on else
+                                                 "The robot stopped correcting for the carpet.") if r.get("ok") else r.get("message", "")}
+
+
+def api_newfield_grip(_body=None):
+    """Decision 311 follow-up (Stuart 12-11: "when doing field calibration also redo the traction
+    limiting test for the drive motors", and measure the friction): the wall push on this carpet. Its
+    report gives the drive current limit and the carpet's grip; the run is saved like any other, so
+    the Guide's slip step ticks too."""
+    if not (S.link and S.link.is_connected()):
+        return {"ok": False, "error": "Connect to the robot first."}
+    if S.test_state.get("running") or NEWFIELD["running"]:
+        return {"ok": False, "error": "A test is running."}
+    NEWFIELD.update(running=True, message="Pushing against the wall: hold the deadman. Each wheel chirps once as it slips.")
+
+    def work():
+        rep = None
+        try:
+            res, doc, run = S.run_test_sync("slip", "ALL", {})
+            outcome = res.outcome if res.accepted else "REFUSED"
+            msg = res.message
+            if doc is not None:
+                rep = S.last_report
+        except Exception as e:  # noqa: BLE001
+            outcome, msg, run = "ERROR", str(e), None
+        rep = rep or {}
+        NEWFIELD["grip"] = {"outcome": outcome, "message": msg, "run": run, "when": time.strftime("%H:%M"),
+                            "recommended_a": rep.get("recommended_a"), "grip": rep.get("grip"),
+                            "modules": {k: {"slipped": m.get("slipped"), "amps": m.get("slip_a") or m.get("peak_a")}
+                                        for k, m in (rep.get("modules") or {}).items()},
+                            "findings": rep.get("findings") or []}
+        NEWFIELD.update(running=False, message=("Done." if outcome == "DONE" else f"The push ended {outcome.lower()}: {msg}"))
+
+    threading.Thread(target=work, name="slothtune-grip", daemon=True).start()
+    return {"ok": True}
+
+
 def api_newfield_reset(_):
-    NEWFIELD.update(sweeps=[], samples=[], message="", floor=[])
+    NEWFIELD.update(sweeps=[], samples=[], message="", floor=[], grip=None)
     SURVEY.update(sightings=[], keys=set(), dropped="")
     return {"ok": True}
 
@@ -3530,7 +3610,7 @@ POST = {"/api/telemetry": api_telemetry_set, "/api/project": api_set_project, "/
         "/api/camera/cal/snap": api_camera_cal_snap, "/api/camera/cal/finish": api_camera_cal_finish,
         "/api/camera/cal/cancel": api_camera_cal_cancel, "/api/camera/lighting": api_camera_lighting,
         "/api/camera/lighting/stop": api_camera_lighting_stop, "/api/camera/lighting/restore": api_camera_lighting_restore,
-        "/api/newfield/sweep": api_newfield_sweep, "/api/newfield/floor": api_newfield_floor, "/api/fieldimport": api_fieldimport, "/api/newfield/reset": api_newfield_reset,
+        "/api/newfield/sweep": api_newfield_sweep, "/api/newfield/floor": api_newfield_floor, "/api/newfield/carpet": api_newfield_carpet, "/api/newfield/grip": api_newfield_grip, "/api/fieldimport": api_fieldimport, "/api/newfield/reset": api_newfield_reset,
         "/api/gains": api_gains, "/api/save/preview": api_save_preview, "/api/uxlog": api_uxlog,
         "/api/save/apply": api_save_apply, "/api/analyze": api_analyze,
         "/api/offsets": api_offsets, "/api/handcheck": api_handcheck,

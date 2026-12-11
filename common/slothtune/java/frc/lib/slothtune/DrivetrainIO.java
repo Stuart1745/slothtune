@@ -180,6 +180,12 @@ public interface DrivetrainIO {
   default void addVisionMeasurement(double xM, double yM, double headingDeg, double timestampS,
       double sdXyM, double sdHeadingRad) {}
 
+  /**
+   * Decision 311a: moves the pose estimate by {@code (dx, dy)} meters on the field, heading kept (the
+   * carpet correction). Does nothing on a drivetrain without a pose to move.
+   */
+  default void shiftPose(double dxM, double dyM) {}
+
   double busVolts();
 
   /**

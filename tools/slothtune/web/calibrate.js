@@ -267,12 +267,13 @@
       </div>
       <div class="panel" id="cal-newfield">
         <h2 data-tip="cal.newfield">New field</h2>
-        ${HowTo.block(`<p class="small">At a new venue the lens is the same, but the light and the tags are not. With the field's match lighting on, in the quarter the event gave you (Field map: Where you calibrate), do these four: the robot does the work, a person holds the deadman for the sweep and the floor.</p>
+        ${HowTo.block(`<p class="small">At a new venue the lens is the same, but the light and the tags are not. With the field's match lighting on, in the quarter the event gave you (Field map: Where you calibrate), do these five: the robot does the work, a person holds the deadman for the sweep, the floor and the grip.</p>
         <ol class="small">
           <li><b>Light.</b> Robot still, facing two or more tags 6 to 13 ft away. The tool sets the exposure short enough that a fast turn doesn't blur a tag, then tries the gain from low to high and keeps the lowest that sees the tags well, plus a margin. It stays on the camera; the old settings are kept to put back.</li>
           <li><b>Tags.</b> Robot on the floor (Where: on the floor), bumpers on, 3 ft clear all round, someone holding the deadman. <b>Sweep here</b> spins it slowly, a full turn each way, recording every tag it sees. Do it at two or three spots, then <b>Work out where the tags are</b> (${HowTo.link("Field tags", { tab: "calibrate", panel: "cal-field" })} saves the layout).</li>
           <li><b>Mount.</b> From the same sweeps: spinning in place, the vision pose should stay put. If it swings round, the camera's mount is off: measure it again in ${HowTo.link("Camera positions", { tab: "calibrate", panel: "cal-camera" })}.</li>
-          <li><b>Floor.</b> Robot on the floor at F1, someone holding the deadman: <b>Drive along</b> goes 10 ft out and back along the field; then at F2, <b>Drive across</b>. With the vision pose as the ruler it reads the carpet's nap (one way goes farther than the other), a sideways pull, bumps (seams, cable covers) and a floor that slopes or bows.</li>
+          <li><b>Floor.</b> Robot on the floor at F1, someone holding the deadman: <b>Drive along</b> goes 10 ft out and back along the field; then at F2, <b>Drive across</b>. With the vision pose as the ruler it reads the carpet's nap (one way goes farther than the other), a sideways pull, bumps (seams, cable covers) and a floor that slopes or bows. <b>Correct for this carpet</b> sends the nap and the pull to the robot, which then corrects its odometry for them.</li>
+          <li><b>Grip.</b> Front bumper flat against the field wall, wheels pointing into it: <b>Push the wall</b> raises the drive current until each wheel slips. It gives the drive current limit for this carpet and the carpet's grip (its coefficient of friction), which PathPlanner plans with.</li>
         </ol>
         <p class="small good-result"><b>A good result:</b> tags seen in nearly every frame at a low gain, most tags where the field drawing puts them, and the vision pose within about 1 in while it spins.</p>`)}
         <div class="nf-part"><h3 data-tip="cal.nf-light">1. Light</h3>
@@ -291,7 +292,11 @@
         <div class="nf-part"><h3 data-tip="cal.nf-floor">4. Floor</h3>
           <div class="row"><button class="btn moves" id="nf-floor-along" data-needs-library data-tip="cal.nf-floor-along">Drive along at F1</button>
             <button class="btn moves" id="nf-floor-across" data-needs-library data-tip="cal.nf-floor-across">Drive across at F2</button></div>
-          <div id="nf-floor" class="nf-floor small"><span class="muted">Carpet, bumps and slope: after a drive.</span></div></div>
+          <div id="nf-floor" class="nf-floor small"><span class="muted">Carpet, bumps and slope: after a drive.</span></div>
+          <div id="nf-carpet" class="nf-carpet small"></div></div>
+        <div class="nf-part"><h3 data-tip="cal.nf-grip">5. Grip</h3>
+          <div class="row"><button class="btn moves" id="nf-grip" data-needs-library data-tip="cal.nf-grip-go">Push the wall</button></div>
+          <div id="nf-grip-out" class="nf-floor small"><span class="muted">The drive current limit and the carpet's grip: after a push.</span></div></div>
       </div>
       <div class="panel" id="cal-accuracy">
         <h2 data-tip="cal.accuracy">Accuracy</h2>
@@ -812,7 +817,55 @@
     paintLight(r.lighting);
     if (m && m.ok != null) HowTo.mark("calibrate", "cal_newfield", m.ok, m.why);
     paintFloor(r.floor || [], r.running);
+    paintCarpet(r.carpet);
+    paintGrip(r.grip, r.running);
   }
+  // Decision 311a: the correction the floor drives call for, and the one the robot has.
+  function paintCarpet(c) {
+    const el = $("#nf-carpet", root);
+    const p = c && c.proposed, s = c && c.saved;
+    if (!p && !(s && s.on)) { el.innerHTML = ""; return; }
+    el.innerHTML = `${s && s.on ? `<p><span class="level ok">on</span> The robot corrects its odometry for the carpet: ${esc((s.words || []).join(" "))}</p>` : ""}
+      ${p && p.dirs && Object.keys(p.dirs).length ? `<p>${s && s.on ? "The latest drives call for" : "These drives call for a correction"}. ${esc(p.words.join(" "))}</p>` : ""}
+      ${p && p.refused && p.refused.length ? `<ul class="nf-finds">${p.refused.map(t => `<li><span class="level warn">warn</span> ${esc(t)}</li>`).join("")}</ul>` : ""}
+      <div class="row">${p && p.dirs && Object.keys(p.dirs).length ? `<button class="btn primary" id="nf-carpet-on" data-needs-library data-tip="cal.nf-carpet-on">Correct for this carpet</button>` : ""}
+        ${s && s.on ? `<button class="btn" id="nf-carpet-off" data-needs-library data-tip="cal.nf-carpet-off">Stop correcting</button>` : ""}</div>`;
+    const set = async on => {
+      const r = await App.api("/api/newfield/carpet", { on });  // needs-library: #nf-carpet-on, #nf-carpet-off
+      App.toast(r.ok ? r.message : r.error);
+      pollNewField();
+    };
+    const on = $("#nf-carpet-on", el), off = $("#nf-carpet-off", el);
+    if (on) on.onclick = () => set(true);
+    if (off) off.onclick = () => set(false);
+  }
+  // Stuart 12-11: field calibration redoes the slip test, and measures the carpet's grip.
+  function paintGrip(g, running) {
+    $("#nf-grip", root).disabled = running;
+    if (!g) return;
+    const lvl = { ok: "ok", warn: "warn", info: "info", error: "error" };
+    const acts = [];
+    const rows = Object.entries(g.modules || {});
+    $("#nf-grip-out", root).innerHTML = `<div class="nf-floor-run"><b>${g.outcome === "DONE" ? "Pushed" : esc((g.outcome || "").toLowerCase())}</b> <span class="muted">${esc(g.when || "")}</span>
+      ${rows.length ? `<table class="t small"><thead><tr>${rows.map(([n]) => `<th class="num">${esc(n)}</th>`).join("")}</tr></thead><tbody><tr>
+        ${rows.map(([, m]) => `<td class="num">${m.amps == null ? "–" : fmt(m.amps, 0) + " A"}${m.slipped ? "" : " <span class=\"muted\">held</span>"}</td>`).join("")}</tr></tbody></table>` : ""}
+      <ul class="nf-finds">${(g.findings || []).filter(x => x.level === "error" || (x.action && x.action.type === "config") || /grip|limit|slip/i.test(x.title)).map(x => {
+        const a = x.action && x.action.type === "config" ? acts.push(x.action) - 1 : -1;
+        return `<li><span class="level ${lvl[x.level] || "info"}">${esc(x.level)}</span> <b>${esc(x.title)}</b>${a >= 0 ? ` <button class="btn" data-nf-act="${a}" data-tip="cal.nf-grip-use">Use ${esc(String(acts[a].value))}${/currentLimit/.test(acts[a].path.join(".")) ? " A" : ""}</button>` : ""}</li>`;
+      }).join("")}</ul></div>`;
+    $$("[data-nf-act]", $("#nf-grip-out", root)).forEach(b => b.onclick = () => {
+      const a = acts[+b.dataset.nfAct];
+      App.previewAndSave({ kind: "edit", file: a.file, path: a.path, value: a.value }, "This carpet");
+    });
+  }
+  $("#nf-grip", root).onclick = async () => {
+    const b = $("#nf-grip", root);
+    if (App.env() !== "FIELD") { App.refuse(b, 'Say where the robot is first: On the floor (the "Where" chip at the top), front bumper against the wall.'); return; }
+    if (!(await App.startSoon("pushes the robot's bumper into the wall until each wheel slips", "slip", "ALL"))) { $("#nf-msg", root).textContent = App.cancelled().message; return; }
+    const r = await App.api("/api/newfield/grip", {});  // needs-library: #nf-grip
+    if (!r.ok) { $("#nf-msg", root).textContent = r.error; return; }
+    pollNewField();
+  };
   // Decision 311: the floor where the team calibrates (fieldfloor.py), along and across.
   function paintFloor(runs, running) {
     $("#nf-floor-along", root).disabled = running;

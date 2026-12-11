@@ -47,6 +47,8 @@ final class RobotNumbers {
   /** Null writes on the caller's thread (the tests). */
   private final ExecutorService writer;
   private long lastSeq;
+  /** The file as kept now, for the robot's own readers (the carpet correction). */
+  private volatile String kept = "";
 
   /**
    * @param file where the numbers are kept, or null to keep them only until the program restarts
@@ -68,10 +70,16 @@ final class RobotNumbers {
       return t;
     });
     where.set(file == null ? "(kept until the robot program restarts)" : file.toAbsolutePath().toString());
-    json.set(read());
+    kept = read();
+    json.set(kept);
     ackMessage.set("");
     ackSeq.set(0);
     lastSeq = writeSeq.get();
+  }
+
+  /** The numbers as the robot keeps them now: "" for none. Safe from any thread. */
+  String text() {
+    return kept;
   }
 
   /** The file as it is now: "" when there is none yet, or it doesn't read as a JSON object. */
@@ -147,6 +155,7 @@ final class RobotNumbers {
         return "Not saved on the robot: " + e.getMessage();
       }
     }
+    kept = text;
     json.set(text);
     return file == null ? "Kept until the robot program restarts: this robot keeps no file."
         : "Saved on the robot.";
