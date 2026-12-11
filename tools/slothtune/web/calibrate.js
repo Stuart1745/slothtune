@@ -238,7 +238,8 @@
             <figcaption class="small" id="fm-live" role="status"></figcaption>
             <p class="small muted" id="fm-note"></p>
           </figure>
-          <ol class="fm-steps" id="fm-steps" aria-label="The field jobs, in order: pick one to see its spots"></ol>
+          <div class="fm-side"><div class="fm-zone" id="fm-zone"></div>
+            <ol class="fm-steps" id="fm-steps" aria-label="The field jobs, in order: pick one to see its spots"></ol></div>
         </div>
       </div>
       <div class="panel" id="cal-field">
@@ -266,11 +267,12 @@
       </div>
       <div class="panel" id="cal-newfield">
         <h2 data-tip="cal.newfield">New field</h2>
-        ${HowTo.block(`<p class="small">At a new venue the lens is the same, but the light and the tags are not. With the field's match lighting on, do these three: the robot does the work, a person holds the deadman for the sweep.</p>
+        ${HowTo.block(`<p class="small">At a new venue the lens is the same, but the light and the tags are not. With the field's match lighting on, in the quarter the event gave you (Field map: Where you calibrate), do these four: the robot does the work, a person holds the deadman for the sweep and the floor.</p>
         <ol class="small">
           <li><b>Light.</b> Robot still, facing two or more tags 6 to 13 ft away. The tool sets the exposure short enough that a fast turn doesn't blur a tag, then tries the gain from low to high and keeps the lowest that sees the tags well, plus a margin. It stays on the camera; the old settings are kept to put back.</li>
           <li><b>Tags.</b> Robot on the floor (Where: on the floor), bumpers on, 3 ft clear all round, someone holding the deadman. <b>Sweep here</b> spins it slowly, a full turn each way, recording every tag it sees. Do it at two or three spots, then <b>Work out where the tags are</b> (${HowTo.link("Field tags", { tab: "calibrate", panel: "cal-field" })} saves the layout).</li>
           <li><b>Mount.</b> From the same sweeps: spinning in place, the vision pose should stay put. If it swings round, the camera's mount is off: measure it again in ${HowTo.link("Camera positions", { tab: "calibrate", panel: "cal-camera" })}.</li>
+          <li><b>Floor.</b> Robot on the floor at F1, someone holding the deadman: <b>Drive along</b> goes 10 ft out and back along the field; then at F2, <b>Drive across</b>. With the vision pose as the ruler it reads the carpet's nap (one way goes farther than the other), a sideways pull, bumps (seams, cable covers) and a floor that slopes or bows.</li>
         </ol>
         <p class="small good-result"><b>A good result:</b> tags seen in nearly every frame at a low gain, most tags where the field drawing puts them, and the vision pose within about 1 in while it spins.</p>`)}
         <div class="nf-part"><h3 data-tip="cal.nf-light">1. Light</h3>
@@ -286,6 +288,10 @@
             <span class="small muted" id="nf-msg"></span></div>
           <div id="nf-sweeps" class="small"></div></div>
         <div class="nf-part"><h3 data-tip="cal.nf-mount">3. Mount</h3><div id="nf-mount" class="small"><span class="muted">After a sweep.</span></div></div>
+        <div class="nf-part"><h3 data-tip="cal.nf-floor">4. Floor</h3>
+          <div class="row"><button class="btn moves" id="nf-floor-along" data-needs-library data-tip="cal.nf-floor-along">Drive along at F1</button>
+            <button class="btn moves" id="nf-floor-across" data-needs-library data-tip="cal.nf-floor-across">Drive across at F2</button></div>
+          <div id="nf-floor" class="nf-floor small"><span class="muted">Carpet, bumps and slope: after a drive.</span></div></div>
       </div>
       <div class="panel" id="cal-accuracy">
         <h2 data-tip="cal.accuracy">Accuracy</h2>
@@ -805,7 +811,30 @@
       : `<span class="level ${m.ok ? "ok" : "error"}">${m.ok ? "ok" : "error"}</span> ${esc(m.why)} <span class="muted">(${m.samples} poses; ${cmIn(m.spread_cm)} in, ${m.heading_offset_deg}°)</span>`;
     paintLight(r.lighting);
     if (m && m.ok != null) HowTo.mark("calibrate", "cal_newfield", m.ok, m.why);
+    paintFloor(r.floor || [], r.running);
   }
+  // Decision 311: the floor where the team calibrates (fieldfloor.py), along and across.
+  function paintFloor(runs, running) {
+    $("#nf-floor-along", root).disabled = running;
+    $("#nf-floor-across", root).disabled = running;
+    if (!runs.length) return;
+    const lvl = { ok: "ok", warn: "warn", info: "info" };
+    $("#nf-floor", root).innerHTML = runs.map(f => `<div class="nf-floor-run"><b>${esc(f.axis_words || f.axis)}</b> <span class="muted">${esc(f.when || "")}</span>
+      ${f.legs && f.legs.length ? `<table class="t small"><thead><tr><th>Leg</th><th class="num">Wheels said</th><th class="num">Really</th><th class="num">Off</th><th class="num">Sideways</th></tr></thead><tbody>
+        ${f.legs.map(g => `<tr><td>${esc(g.dir || "–")}</td><td class="num">${fmt(g.odo_ft, 2)} ft</td><td class="num">${g.true_ft == null ? "–" : fmt(g.true_ft, 2) + " ft"}</td>
+          <td class="num">${g.pct == null ? "–" : (g.pct > 0 ? "+" : "") + fmt(g.pct, 1) + "%"}</td><td class="num">${g.side_in == null ? "–" : fmt(Math.abs(g.side_in), 1) + " in"}</td></tr>`).join("")}</tbody></table>` : ""}
+      <ul class="nf-finds">${(f.findings || []).map(x => `<li><span class="level ${lvl[x.level] || "info"}">${esc(x.level)}</span> ${esc(x.text)}</li>`).join("")}</ul></div>`).join("");
+  }
+  async function floorRun(axis) {
+    const b = $(`#nf-floor-${axis}`, root), spot = FieldMap.floor(axis);
+    if (App.env() !== "FIELD") { App.refuse(b, 'Say where the robot is first: On the floor, with room to drive (the "Where" chip at the top).'); return; }
+    if (!(await App.startSoon(`drives the robot out and back ${axis} the field`, "maneuver", "ALL"))) { $("#nf-msg", root).textContent = App.cancelled().message; return; }
+    const r = await App.api("/api/newfield/floor", { axis, maneuver: spot ? spot.maneuver : undefined });  // needs-library: #nf-floor-along, #nf-floor-across
+    if (!r.ok) { $("#nf-msg", root).textContent = r.error; return; }
+    pollNewField();
+  }
+  $("#nf-floor-along", root).onclick = () => floorRun("along");
+  $("#nf-floor-across", root).onclick = () => floorRun("across");
   async function pollNewField() {
     clearTimeout(nfTimer);
     const r = await App.api("/api/newfield");

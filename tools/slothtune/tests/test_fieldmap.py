@@ -64,7 +64,7 @@ class Plan(unittest.TestCase):
         self.assertGreaterEqual(len(far), 2)
 
     def test_no_tags_no_spots(self):
-        self.assertEqual(P.plan({"length": 16, "width": 8, "tags": []}), {"look": [], "light": None, "sweeps": []})
+        self.assertEqual(P.plan({"length": 16, "width": 8, "tags": []}), {"look": [], "light": None, "sweeps": [], "floor": None, "zone": None})
 
 
 class Seasons(unittest.TestCase):

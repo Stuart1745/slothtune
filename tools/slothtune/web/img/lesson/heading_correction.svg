@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 542" width="520" height="542" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="hc-title hc-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="hc-title">Heading correction: YAGSL's heading hold</title>
+<desc id="hc-desc">Animated, a 10 second loop, slowed down to watch. Two swerve robots seen from above drive straight up the field with the turn stick centered; a small turn-stick inset reads 0. A dashed blue line from each robot is the heading it had when the turn stick was let go. A bump on the left front corner (marked) twists both noses 10 degrees right. Left, heading correction off: nothing turns it back, so it keeps driving facing 10 degrees off. Right, heading correction on: a readout shows the error from the held heading and the heading PID's turn as a percent of top turn speed, 7 percent at 10 degrees with kP 0.4, and the robot turns back as the error shrinks to 0. Then the driver turns the stick left: the robots turn 30 degrees and the held heading follows, because while turning YAGSL only remembers the heading the robot has now. When the stick returns to 0 it holds the new heading. Below: the rule YAGSL checks every loop. If the turn asked for is under the 0.01 rad/s deadband and the robot is asked to move over 0.01 m/s, YAGSL replaces the turn with the heading PID's answer to face the held heading; turning or standing still, it only remembers the heading it has now. The error is taken the short way round and the PID's answer is multiplied by the robot's top turn speed. Without motion: just after the bump, the left robot 10 degrees off, the right one 4 degrees off and turning back at 3 percent. Sources: YAGSL 2026.4.1 SwerveDrive.drive(); YAGSL docs (heading correction, controllerproperties.json).</desc>
+<style>
+/* One 10 s loop. 0-14 %: drive up, stick at 0. 14-16 %: bump twists both noses 10 deg right.
+   16-36 %: On turns back, error 10*exp(-(t-16)/4.5) deg; readout = round(error), turn % = kP 0.4 x radians x 100.
+   50-52 %: stick left; 52-64 %: both turn 30 deg left, held heading follows; 64-66 %: stick back to 0.
+   88-96 %: hidden, reset. Still frame (no motion): On error 4 deg, 3 %. */
+.hc-mv{transform:translate(0px,-29.7px);animation:hc-mv 10s linear infinite}
+@keyframes hc-mv{0%{transform:translate(0px,0.0px);opacity:1}86%{transform:translate(0px,-127.0px);opacity:1}88%{transform:translate(0px,-130.0px);opacity:0.0}89.9%{transform:translate(0px,-130.0px);opacity:0}90%{transform:translate(0px,0.0px);opacity:0}96%{transform:translate(0px,0.0px);opacity:0}100%{transform:translate(0px,0.0px);opacity:1}}
+.hc-ro{transform-box:view-box;transform-origin:0 0;transform:rotate(10.00deg);animation:hc-ro 10s linear infinite}
+@keyframes hc-ro{0%{transform:rotate(0.00deg)}14%{transform:rotate(0.00deg)}14.5%{transform:rotate(1.56deg)}15%{transform:rotate(5.00deg)}15.5%{transform:rotate(8.44deg)}16%{transform:rotate(10.00deg)}52%{transform:rotate(10.00deg)}64%{transform:rotate(-20.00deg)}88%{transform:rotate(-20.00deg)}89.9%{transform:rotate(-20.00deg)}90%{transform:rotate(0.00deg)}100%{transform:rotate(0.00deg)}}
+.hc-rn{transform-box:view-box;transform-origin:0 0;transform:rotate(4.00deg);animation:hc-rn 10s linear infinite}
+@keyframes hc-rn{0%{transform:rotate(0.00deg)}14%{transform:rotate(0.00deg)}14.5%{transform:rotate(1.56deg)}15%{transform:rotate(5.00deg)}15.5%{transform:rotate(8.44deg)}16%{transform:rotate(10.00deg)}16.5%{transform:rotate(8.95deg)}17.5%{transform:rotate(7.17deg)}18.5%{transform:rotate(5.74deg)}19.5%{transform:rotate(4.59deg)}20.5%{transform:rotate(3.68deg)}21.5%{transform:rotate(2.95deg)}22.5%{transform:rotate(2.36deg)}23.5%{transform:rotate(1.89deg)}24.5%{transform:rotate(1.51deg)}25.5%{transform:rotate(1.21deg)}26.5%{transform:rotate(0.97deg)}27.5%{transform:rotate(0.78deg)}28.5%{transform:rotate(0.62deg)}29.5%{transform:rotate(0.50deg)}30.5%{transform:rotate(0.40deg)}31.5%{transform:rotate(0.32deg)}32.5%{transform:rotate(0.26deg)}33.5%{transform:rotate(0.20deg)}34.5%{transform:rotate(0.16deg)}35.5%{transform:rotate(0.13deg)}36%{transform:rotate(0.00deg)}52%{transform:rotate(0.00deg)}64%{transform:rotate(-30.00deg)}88%{transform:rotate(-30.00deg)}89.9%{transform:rotate(-30.00deg)}90%{transform:rotate(0.00deg)}100%{transform:rotate(0.00deg)}}
+.hc-hh{transform-box:view-box;transform-origin:0 0;transform:rotate(-0.00deg);animation:hc-hh 10s linear infinite}
+@keyframes hc-hh{0%{transform:rotate(-0.00deg)}52%{transform:rotate(-0.00deg)}64%{transform:rotate(-30.00deg)}88%{transform:rotate(-30.00deg)}89.9%{transform:rotate(-30.00deg)}90%{transform:rotate(0.00deg)}100%{transform:rotate(0.00deg)}}
+.hc-kn{transform:translate(0px,0px);animation:hc-kn 10s linear infinite}
+@keyframes hc-kn{0%{transform:translate(0px,0px)}50%{transform:translate(0px,0px)}52%{transform:translate(-38px,0px)}64%{transform:translate(-38px,0px)}66%{transform:translate(0px,0px)}100%{transform:translate(0px,0px)}}
+.hc-bp{opacity:1;animation:hc-bp 10s linear infinite}
+@keyframes hc-bp{0%{opacity:0}13%{opacity:0}13.3%{opacity:1}29.7%{opacity:1}30%{opacity:0}100%{opacity:0}}
+.hc-o0{opacity:0;animation:hc-o0 10s linear infinite}
+@keyframes hc-o0{0%{opacity:1}14.2%{opacity:1}14.5%{opacity:0}90%{opacity:0}90.3%{opacity:1}100%{opacity:1}}
+.hc-o1{opacity:1;animation:hc-o1 10s linear infinite}
+@keyframes hc-o1{0%{opacity:0}14.5%{opacity:0}14.8%{opacity:1}89.7%{opacity:1}90%{opacity:0}100%{opacity:0}}
+.hc-s0{opacity:1;animation:hc-s0 10s linear infinite}
+@keyframes hc-s0{0%{opacity:1}49.7%{opacity:1}50%{opacity:0}66%{opacity:0}66.3%{opacity:1}100%{opacity:1}}
+.hc-s1{opacity:0;animation:hc-s1 10s linear infinite}
+@keyframes hc-s1{0%{opacity:0}50%{opacity:0}50.3%{opacity:1}65.7%{opacity:1}66%{opacity:0}100%{opacity:0}}
+.hc-p0{opacity:0;animation:hc-p0 10s linear infinite}
+@keyframes hc-p0{0%{opacity:1}13.7%{opacity:1}14%{opacity:0}90%{opacity:0}90.3%{opacity:1}100%{opacity:1}}
+.hc-p1{opacity:1;animation:hc-p1 10s linear infinite}
+@keyframes hc-p1{0%{opacity:0}14%{opacity:0}14.3%{opacity:1}35.7%{opacity:1}36%{opacity:0}100%{opacity:0}}
+.hc-p2{opacity:0;animation:hc-p2 10s linear infinite}
+@keyframes hc-p2{0%{opacity:0}36%{opacity:0}36.3%{opacity:1}49.7%{opacity:1}50%{opacity:0}100%{opacity:0}}
+.hc-p3{opacity:0;animation:hc-p3 10s linear infinite}
+@keyframes hc-p3{0%{opacity:0}50%{opacity:0}50.3%{opacity:1}65.7%{opacity:1}66%{opacity:0}100%{opacity:0}}
+.hc-p4{opacity:0;animation:hc-p4 10s linear infinite}
+@keyframes hc-p4{0%{opacity:0}66%{opacity:0}66.3%{opacity:1}89.7%{opacity:1}90%{opacity:0}100%{opacity:0}}
+.hc-e0{opacity:0;animation:hc-e0 10s linear infinite}
+@keyframes hc-e0{0%{opacity:1}14.49%{opacity:1}14.5%{opacity:0}29.5%{opacity:0}29.51%{opacity:1}49.99%{opacity:1}50%{opacity:0}66%{opacity:0}66.01%{opacity:1}100%{opacity:1}}
+.hc-e3{opacity:0;animation:hc-e3 10s linear infinite}
+@keyframes hc-e3{0%{opacity:0}14.5%{opacity:0}14.51%{opacity:1}14.99%{opacity:1}15%{opacity:0}20.5%{opacity:0}20.51%{opacity:1}21.99%{opacity:1}22%{opacity:0}100%{opacity:0}}
+.hc-e7{opacity:0;animation:hc-e7 10s linear infinite}
+@keyframes hc-e7{0%{opacity:0}15%{opacity:0}15.01%{opacity:1}15.49%{opacity:1}15.5%{opacity:0}17.5%{opacity:0}17.51%{opacity:1}17.99%{opacity:1}18%{opacity:0}100%{opacity:0}}
+.hc-e10{opacity:0;animation:hc-e10 10s linear infinite}
+@keyframes hc-e10{0%{opacity:0}15.5%{opacity:0}15.51%{opacity:1}15.99%{opacity:1}16%{opacity:0}100%{opacity:0}}
+.hc-e9{opacity:0;animation:hc-e9 10s linear infinite}
+@keyframes hc-e9{0%{opacity:0}16%{opacity:0}16.01%{opacity:1}16.49%{opacity:1}16.5%{opacity:0}100%{opacity:0}}
+.hc-e8{opacity:0;animation:hc-e8 10s linear infinite}
+@keyframes hc-e8{0%{opacity:0}16.5%{opacity:0}16.51%{opacity:1}17.49%{opacity:1}17.5%{opacity:0}100%{opacity:0}}
+.hc-e6{opacity:0;animation:hc-e6 10s linear infinite}
+@keyframes hc-e6{0%{opacity:0}18%{opacity:0}18.01%{opacity:1}18.49%{opacity:1}18.5%{opacity:0}100%{opacity:0}}
+.hc-e5{opacity:0;animation:hc-e5 10s linear infinite}
+@keyframes hc-e5{0%{opacity:0}18.5%{opacity:0}18.51%{opacity:1}19.49%{opacity:1}19.5%{opacity:0}100%{opacity:0}}
+.hc-e4{opacity:1;animation:hc-e4 10s linear infinite}
+@keyframes hc-e4{0%{opacity:0}19.5%{opacity:0}19.51%{opacity:1}20.49%{opacity:1}20.5%{opacity:0}100%{opacity:0}}
+.hc-e2{opacity:0;animation:hc-e2 10s linear infinite}
+@keyframes hc-e2{0%{opacity:0}22%{opacity:0}22.01%{opacity:1}24.49%{opacity:1}24.5%{opacity:0}100%{opacity:0}}
+.hc-e1{opacity:0;animation:hc-e1 10s linear infinite}
+@keyframes hc-e1{0%{opacity:0}24.5%{opacity:0}24.51%{opacity:1}29.49%{opacity:1}29.5%{opacity:0}100%{opacity:0}}
+.hc-eturn{opacity:0;animation:hc-eturn 10s linear infinite}
+@keyframes hc-eturn{0%{opacity:0}50%{opacity:0}50.01%{opacity:1}65.99%{opacity:1}66%{opacity:0}100%{opacity:0}}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="28" font-size="16" font-weight="700" fill="#222222">Heading correction: YAGSL's heading hold</text>
+<text x="16" y="47" font-size="12" fill="#5c5c5c">Top view, driving up. Dashed: the heading it had when the stick was let go.</text>
+<text x="134" y="74" font-size="13" font-weight="700" fill="#222222" text-anchor="middle">Heading correction off</text>
+<rect x="16" y="84" width="236" height="246" rx="8" fill="#f7f9fc" stroke="#e2e2e2"/>
+<text x="386" y="74" font-size="13" font-weight="700" fill="#222222" text-anchor="middle">Heading correction on</text>
+<rect x="268" y="84" width="236" height="246" rx="8" fill="#f7f9fc" stroke="#e2e2e2"/>
+<g class="hc-bp"><line x1="85" y1="266.6" x2="103" y2="266.6" stroke="#e07b00" stroke-width="3"/><path d="M111 266.6L101 260.6L101 272.6Z" fill="#e07b00"/><text x="81" y="270.6" font-size="12" font-weight="700" fill="#e07b00" text-anchor="end">bump</text></g>
+<g class="hc-bp"><line x1="337" y1="266.6" x2="355" y2="266.6" stroke="#e07b00" stroke-width="3"/><path d="M363 266.6L353 260.6L353 272.6Z" fill="#e07b00"/><text x="333" y="270.6" font-size="12" font-weight="700" fill="#e07b00" text-anchor="end">bump</text></g>
+<g transform="translate(134 300)"><g class="hc-mv"><g class="hc-hh"><line x1="0" y1="0" x2="0" y2="-84" stroke="#446ce3" stroke-width="2" stroke-dasharray="6 4"/></g><g class="hc-ro"><rect x="-20" y="-20" width="40" height="40" rx="4" fill="#d9dde3" stroke="#c62828" stroke-width="2.2"/><rect x="-17" y="-18" width="8" height="10" rx="2" fill="#3a3f45"/><rect x="-17" y="8" width="8" height="10" rx="2" fill="#3a3f45"/><rect x="9" y="-18" width="8" height="10" rx="2" fill="#3a3f45"/><rect x="9" y="8" width="8" height="10" rx="2" fill="#3a3f45"/><path d="M-7 -8L0 -18L7 -8Z" fill="#222222"/></g></g></g>
+<g transform="translate(386 300)"><g class="hc-mv"><g class="hc-hh"><line x1="0" y1="0" x2="0" y2="-84" stroke="#446ce3" stroke-width="2" stroke-dasharray="6 4"/></g><g class="hc-rn"><rect x="-20" y="-20" width="40" height="40" rx="4" fill="#d9dde3" stroke="#1a7f37" stroke-width="2.2"/><rect x="-17" y="-18" width="8" height="10" rx="2" fill="#3a3f45"/><rect x="-17" y="8" width="8" height="10" rx="2" fill="#3a3f45"/><rect x="9" y="-18" width="8" height="10" rx="2" fill="#3a3f45"/><rect x="9" y="8" width="8" height="10" rx="2" fill="#3a3f45"/><path d="M-7 -8L0 -18L7 -8Z" fill="#222222"/></g></g></g>
+<text x="16" y="350" font-size="12" fill="#5c5c5c">nothing holds the heading</text>
+<text x="16" y="368" font-size="12" fill="#5c5c5c" class="hc-o0">facing along the dashed line</text>
+<text x="16" y="368" font-size="12" font-weight="700" fill="#c62828" class="hc-o1">stays 10° off: nothing turns it back</text>
+<g class="hc-e0"><text x="268" y="350" font-size="12" font-weight="700" fill="#1a7f37">error from held heading: 0°</text><text x="268" y="368" font-size="12" fill="#222222">PID turn: 0% of top turn speed</text></g>
+<g class="hc-e3"><text x="268" y="350" font-size="12" font-weight="700" fill="#222222">error from held heading: 3°</text><text x="268" y="368" font-size="12" fill="#222222">PID turn: 2% of top turn speed</text></g>
+<g class="hc-e7"><text x="268" y="350" font-size="12" font-weight="700" fill="#222222">error from held heading: 7°</text><text x="268" y="368" font-size="12" fill="#222222">PID turn: 5% of top turn speed</text></g>
+<g class="hc-e10"><text x="268" y="350" font-size="12" font-weight="700" fill="#222222">error from held heading: 10°</text><text x="268" y="368" font-size="12" fill="#222222">PID turn: 7% of top turn speed</text></g>
+<g class="hc-e9"><text x="268" y="350" font-size="12" font-weight="700" fill="#222222">error from held heading: 9°</text><text x="268" y="368" font-size="12" fill="#222222">PID turn: 6% of top turn speed</text></g>
+<g class="hc-e8"><text x="268" y="350" font-size="12" font-weight="700" fill="#222222">error from held heading: 8°</text><text x="268" y="368" font-size="12" fill="#222222">PID turn: 6% of top turn speed</text></g>
+<g class="hc-e6"><text x="268" y="350" font-size="12" font-weight="700" fill="#222222">error from held heading: 6°</text><text x="268" y="368" font-size="12" fill="#222222">PID turn: 4% of top turn speed</text></g>
+<g class="hc-e5"><text x="268" y="350" font-size="12" font-weight="700" fill="#222222">error from held heading: 5°</text><text x="268" y="368" font-size="12" fill="#222222">PID turn: 3% of top turn speed</text></g>
+<g class="hc-e4"><text x="268" y="350" font-size="12" font-weight="700" fill="#222222">error from held heading: 4°</text><text x="268" y="368" font-size="12" fill="#222222">PID turn: 3% of top turn speed</text></g>
+<g class="hc-e2"><text x="268" y="350" font-size="12" font-weight="700" fill="#222222">error from held heading: 2°</text><text x="268" y="368" font-size="12" fill="#222222">PID turn: 1% of top turn speed</text></g>
+<g class="hc-e1"><text x="268" y="350" font-size="12" font-weight="700" fill="#222222">error from held heading: 1°</text><text x="268" y="368" font-size="12" fill="#222222">PID turn: 1% of top turn speed</text></g>
+<g class="hc-eturn"><text x="268" y="350" font-size="12" font-weight="700" fill="#446ce3">turning: held heading = heading now</text><text x="268" y="368" font-size="12" fill="#5c5c5c">heading PID not used</text></g>
+<line x1="16" y1="382" x2="504" y2="382" stroke="#e2e2e2"/>
+<rect x="16" y="390" width="120" height="58" rx="6" fill="#f4f4f4" stroke="#d6d6d6"/>
+<text x="76" y="405" font-size="11" fill="#5c5c5c" text-anchor="middle">turn stick</text>
+<rect x="30" y="412" width="92" height="10" rx="5" fill="#ffffff" stroke="#444444" stroke-width="1.2"/>
+<line x1="76" y1="409" x2="76" y2="425" stroke="#5c5c5c" stroke-width="1"/>
+<circle class="hc-kn" cx="76" cy="417" r="7" fill="#3a3f45"/>
+<text x="76" y="441" font-size="12" font-weight="700" fill="#222222" text-anchor="middle" class="hc-s0">reads 0</text>
+<text x="76" y="441" font-size="12" font-weight="700" fill="#446ce3" text-anchor="middle" class="hc-s1">turning left</text>
+<g class="hc-p0"><text x="150" y="414" font-size="12" font-weight="700" fill="#222222">Driving up the field, turn stick at 0.</text></g>
+<g class="hc-p1"><text x="150" y="414" font-size="12" font-weight="700" fill="#222222">A bump twists both noses 10° right. Off: it stays.</text><text x="150" y="434" font-size="12" fill="#222222">On: the heading PID turns it back to the held heading.</text></g>
+<g class="hc-p2"><text x="150" y="414" font-size="12" font-weight="700" fill="#222222">On: back on the held heading, error 0°.</text><text x="150" y="434" font-size="12" fill="#222222">Off: still 10° off.</text></g>
+<g class="hc-p3"><text x="150" y="414" font-size="12" font-weight="700" fill="#222222">The driver turns left on purpose.</text><text x="150" y="434" font-size="12" fill="#222222">The held heading follows the robot as it turns.</text></g>
+<g class="hc-p4"><text x="150" y="414" font-size="12" font-weight="700" fill="#222222">Stick back to 0: it holds the new heading.</text></g>
+<line x1="16" y1="458" x2="504" y2="458" stroke="#e2e2e2"/>
+<text x="16" y="476" font-size="13" fill="#222222"><tspan font-weight="700">Every loop:</tspan> turn asked under 0.01 rad/s and moving over 0.01 m/s?</text>
+<text x="16" y="494" font-size="13" fill="#222222">Then YAGSL swaps in the heading PID's turn, toward the held heading.</text>
+<text x="16" y="512" font-size="13" fill="#222222">Turning or standing still, it only remembers the heading it has now.</text>
+<text x="16" y="530" font-size="12" fill="#5c5c5c">Error taken the short way round; the PID's answer × top turn speed.</text>
+</svg>

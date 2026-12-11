@@ -1217,7 +1217,8 @@ def api_fieldplan(query=None):
     the robot for each field job (fieldplan.plan)."""
     view = api_field(query)
     if view.get("ok") and view.get("tags"):
-        view["plan"] = fieldplan.plan(view, view.get("robot"))
+        # Decision 311: the quarter the team was given at this event (blue or red, top or bottom).
+        view["plan"] = fieldplan.plan(view, view.get("robot"), (query or {}).get("zone"))
     return view
 
 
@@ -2750,7 +2751,7 @@ def api_survey_state(_query=None):
 # calibration, and tuning it to a venue's lights. The robot code can't: PhotonLib only switches
 # pipelines.
 CAMERA = {"photon": None, "lighting": None}
-NEWFIELD = {"sweeps": [], "samples": [], "running": False, "message": ""}
+NEWFIELD = {"sweeps": [], "samples": [], "running": False, "message": "", "floor": []}
 
 
 def _camera(body=None, connect=False):
@@ -2946,6 +2947,66 @@ def api_newfield_sweep(_body=None):
     return {"ok": True}
 
 
+def api_newfield_floor(body=None):
+    """Decision 311: the floor where the team calibrates - the robot drives out and back along the
+    field or across it (an accuracy maneuver, on its own odometry) while its odometry, the vision
+    pose and the gyro's roll and pitch are recorded; fieldfloor.analyze reads the carpet, bumps and
+    slope from them. A person holds the deadman, as for any test."""
+    from . import fieldfloor, maneuvers
+
+    b = body or {}
+    axis = "across" if b.get("axis") == "across" else "along"
+    name = b.get("maneuver") if b.get("maneuver") in ("OB_same_straight10ft", "OB_same_straight5ft") else fieldfloor.MANEUVER
+    if not (S.link and S.link.is_connected()):
+        return {"ok": False, "error": "Connect to the robot first."}
+    if S.test_state.get("running") or NEWFIELD["running"]:
+        return {"ok": False, "error": "A test is running."}
+    NEWFIELD.update(running=True, message=f"Driving out and back {fieldfloor.AXES[axis]}: hold the deadman.")
+
+    def work():
+        samples, stop = [], threading.Event()
+        t0 = time.monotonic()
+
+        def record():
+            last = None
+            while not stop.is_set():
+                try:
+                    L = S.link.live()
+                    pose, g = list(L.get("pose") or []), list(L.get("gyro_numbers") or [])
+                    v = tuple(L.get("vision_pose") or ())
+                    fresh = len(v) >= 3 and v != last   # a vision pose held over is not a new reading
+                    if fresh:
+                        last = v
+                    if len(pose) >= 3:
+                        samples.append({"t": time.monotonic() - t0, "pose": pose[:3], "vision": list(v[:3]) if fresh else None,
+                                        "roll": g[2] if len(g) >= 4 else None, "pitch": g[3] if len(g) >= 4 else None})
+                except Exception:  # noqa: BLE001 - a dropped sample is fine
+                    pass
+                time.sleep(0.05)
+
+        th = threading.Thread(target=record, daemon=True)
+        th.start()
+        try:
+            res, _doc, run = S.run_test_sync("maneuver", "ALL", {"id": maneuvers.ident(name)})
+            outcome = res.outcome if res.accepted else "REFUSED"
+            msg = res.message
+        except Exception as e:  # noqa: BLE001
+            outcome, msg, run = "ERROR", str(e), None
+        time.sleep(0.6)   # the last stop: still a moment longer, for its vision poses
+        stop.set()
+        th.join(1.0)
+        rep = fieldfloor.analyze(samples, axis) if outcome == "DONE" else {
+            "ok": None, "axis": axis, "axis_words": fieldfloor.AXES[axis], "legs": [], "bumps": [],
+            "findings": [{"level": "warn", "text": f"The drive ended {outcome.lower()}: {msg}"}]}
+        rep.update(outcome=outcome, message=msg, run=run, maneuver=name, when=time.strftime("%H:%M"))
+        NEWFIELD["floor"] = [f for f in NEWFIELD["floor"] if f.get("axis") != axis] + [rep]
+        NEWFIELD.update(running=False, message=("Done. Now the other way: move to the other spot and drive it." if outcome == "DONE"
+                                                else f"The drive ended {outcome.lower()}: {msg}"))
+
+    threading.Thread(target=work, name="slothtune-floor", daemon=True).start()
+    return {"ok": True}
+
+
 def api_newfield(_query=None):
     from . import newfield
 
@@ -2958,11 +3019,12 @@ def api_newfield(_query=None):
             "default_host": f"10.{team // 100}.{team % 100}.11" if team else "",
             "survey": {k: survey[k] for k in ("sightings", "views", "tags")},
             "mount": newfield.mount_check(NEWFIELD["samples"]) if NEWFIELD["sweeps"] else None,
+            "floor": NEWFIELD["floor"],
             "lighting": api_camera_lighting_state()}
 
 
 def api_newfield_reset(_):
-    NEWFIELD.update(sweeps=[], samples=[], message="")
+    NEWFIELD.update(sweeps=[], samples=[], message="", floor=[])
     SURVEY.update(sightings=[], keys=set(), dropped="")
     return {"ok": True}
 
@@ -3468,7 +3530,7 @@ POST = {"/api/telemetry": api_telemetry_set, "/api/project": api_set_project, "/
         "/api/camera/cal/snap": api_camera_cal_snap, "/api/camera/cal/finish": api_camera_cal_finish,
         "/api/camera/cal/cancel": api_camera_cal_cancel, "/api/camera/lighting": api_camera_lighting,
         "/api/camera/lighting/stop": api_camera_lighting_stop, "/api/camera/lighting/restore": api_camera_lighting_restore,
-        "/api/newfield/sweep": api_newfield_sweep, "/api/fieldimport": api_fieldimport, "/api/newfield/reset": api_newfield_reset,
+        "/api/newfield/sweep": api_newfield_sweep, "/api/newfield/floor": api_newfield_floor, "/api/fieldimport": api_fieldimport, "/api/newfield/reset": api_newfield_reset,
         "/api/gains": api_gains, "/api/save/preview": api_save_preview, "/api/uxlog": api_uxlog,
         "/api/save/apply": api_save_apply, "/api/analyze": api_analyze,
         "/api/offsets": api_offsets, "/api/handcheck": api_handcheck,

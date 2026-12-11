@@ -14,6 +14,12 @@ tag's yaw in degrees counterclockwise from +x, the way it faces) this picks:
 
 It knows only the tags, not the field's other elements: a spot is kept clear of every tag's
 structure, and the page says to move off anything in the way.
+
+Decision 311 (Stuart 12-11: "we may be put on one side or the other ... also we may be put on the
+top or bottom so 4 possible locations for field calibration"): a ``zone`` keeps every spot in the
+quarter of the field the team was given (blue or red half, top or bottom as the map draws it), and
+a floor spot ``F`` has room for the floor check's 10 ft legs along and across the field there
+(fieldfloor.py: the carpet, bumps and slope).
 """
 
 from __future__ import annotations
@@ -30,6 +36,20 @@ SWEEP_APART_M = 3.0
 SWEEPS = 3
 GRID_M = 0.25
 ROBOT_HALF_DIAG_M = 0.45             # without PathPlanner's bumpers: a 25 in square robot, about
+FLOOR_LEGS = ((10 * 0.3048, "OB_same_straight10ft"), (5 * 0.3048, "OB_same_straight5ft"))   # the floor check: 10 ft out and
+                                     # back where it fits, else 5 ft (maneuvers.py)
+ZONES = ("blue-top", "blue-bottom", "red-top", "red-bottom")
+
+
+def zone_box(zone, length, width):
+    """``(x0, x1, y0, y1)``: the quarter of the field ``zone`` names, or the whole field. Blue is the
+    half at x = 0; top is the half at the larger y, as the map draws it."""
+    if zone not in ZONES:
+        return 0.0, length, 0.0, width
+    side, end = zone.split("-")
+    x0, x1 = (0.0, length / 2) if side == "blue" else (length / 2, length)
+    y0, y1 = (width / 2, width) if end == "top" else (0.0, width / 2)
+    return x0, x1, y0, y1
 
 
 def _normal(t):
@@ -74,15 +94,21 @@ def _clear(x, y, tags, gap):
     return all(math.hypot(x - t["x"], y - t["y"]) >= gap for t in tags)
 
 
-def plan(view, robot=None):
+def plan(view, robot=None, zone=None):
     """The spots for a field view ({"length", "width", "tags"}) and the robot's bumpers (server.
-    robot_outline, or None). Meters and degrees, field coordinates (blue wall at x = 0)."""
+    robot_outline, or None), in ``zone`` (a ZONES name) or the whole field. Meters and degrees, field
+    coordinates (blue wall at x = 0)."""
     tags = [t for t in (view.get("tags") or []) if all(k in t for k in ("x", "y", "yaw_deg"))]
     length, width = float(view.get("length") or 0), float(view.get("width") or 0)
     if not tags or length <= 0 or width <= 0:
-        return {"look": [], "light": None, "sweeps": []}
+        return {"look": [], "light": None, "sweeps": [], "floor": None, "zone": None}
     half = math.hypot(robot["length"] / 2, robot["width"] / 2) if robot else ROBOT_HALF_DIAG_M
     margin = half + 0.15
+    zone = zone if zone in ZONES else None
+    zx0, zx1, zy0, zy1 = zone_box(zone, length, width)
+
+    def in_zone(x, y):
+        return zx0 <= x <= zx1 and zy0 <= y <= zy1
 
     look = []
     for g in groups(tags):
@@ -102,7 +128,7 @@ def plan(view, robot=None):
             if _clear(x, y, others, half + 0.1) and all(_in_view(x, y, t) for t in g):
                 spot = (x, y, d)
                 break
-        if spot is None:
+        if spot is None or not in_zone(spot[0], spot[1]):
             continue
         x, y, d = spot
         seen = sorted(t["id"] for t in tags if _in_view(x, y, t))
@@ -132,7 +158,7 @@ def plan(view, robot=None):
     for i in range(nxg + 1):
         for j in range(nyg + 1):
             x, y = i * GRID_M, j * GRID_M
-            if not _inside(x, y, length, width, margin) or not _clear(x, y, tags, CLEAR_OF_TAGS_M + half):
+            if not in_zone(x, y) or not _inside(x, y, length, width, margin) or not _clear(x, y, tags, CLEAR_OF_TAGS_M + half):
                 continue
             n = sum(1 for t in tags if _in_view(x, y, t))
             if n >= 2:
@@ -147,4 +173,57 @@ def plan(view, robot=None):
     sweeps.sort(key=lambda s: (s["x"], s["y"]))
     for i, s in enumerate(sweeps, 1):
         s["id"] = f"S{i}"
-    return {"look": route, "light": light["id"] if light else None, "sweeps": sweeps}
+    floor = _floor(tags, length, width, margin, half, (zx0, zx1, zy0, zy1))
+    return {"look": route, "light": light["id"] if light else None, "sweeps": sweeps, "floor": floor,
+            "zone": {"name": zone, "x0": zx0, "x1": zx1, "y0": zy0, "y1": zy1} if zone else None}
+
+
+def _floor(tags, length, width, margin, half, box):
+    """The floor check's two spots: F1 with room for a 10 ft leg along the field toward its middle,
+    F2 for one across it, each inside the zone and clear of the tags' structures, seeing the most
+    tags at both ends (the vision pose is the ruler). A 5 ft leg where 10 ft doesn't fit (a quarter is
+    only about 13 ft across); a spot that doesn't fit either is left out."""
+    x0, x1, y0, y1 = box
+    along = 0.0 if (x0 + x1) / 2 < length / 2 else 180.0
+    across = -90.0 if (y0 + y1) / 2 > width / 2 else 90.0
+    gap = half + 0.1
+
+    def end(x, y, deg, leg):
+        a = math.radians(deg)
+        return x + math.cos(a) * leg, y + math.sin(a) * leg
+
+    def path_ok(x, y, deg, leg):
+        ex, ey = end(x, y, deg, leg)
+        for k in range(0, 11):
+            px, py = x + (ex - x) * k / 10, y + (ey - y) * k / 10
+            if not (x0 <= px <= x1 and y0 <= py <= y1) or not _inside(px, py, length, width, margin) or not _clear(px, py, tags, gap):
+                return False
+        return True
+
+    def seen(x, y):
+        return [t["id"] for t in tags if _in_view(x, y, t, RANGE_M * 1.5)]
+
+    out = []
+    for sid, deg, axis in (("F1", along, "along"), ("F2", across, "across")):
+        best = None
+        for leg, name in FLOOR_LEGS:
+            for i in range(int((x1 - x0) / GRID_M) + 1):
+                for j in range(int((y1 - y0) / GRID_M) + 1):
+                    x, y = x0 + i * GRID_M, y0 + j * GRID_M
+                    if not path_ok(x, y, deg, leg):
+                        continue
+                    ex, ey = end(x, y, deg, leg)
+                    key = (min(len(seen(x, y)), len(seen(ex, ey))), len(seen(x, y)) + len(seen(ex, ey)),
+                           -abs(x - (x0 + x1) / 2) - abs(y - (y0 + y1) / 2))
+                    if best is None or key > best[0]:
+                        best = (key, x, y, leg, name)
+            if best is not None:
+                break
+        if best is None:
+            continue
+        _, x, y, leg, name = best
+        ex, ey = end(x, y, deg, leg)
+        out.append({"id": sid, "axis": axis, "x": round(x, 3), "y": round(y, 3), "heading_deg": deg,
+                    "end": [round(ex, 3), round(ey, 3)], "leg_m": round(leg, 3), "maneuver": name,
+                    "sees": sorted(set(seen(x, y)) | set(seen(ex, ey)))})
+    return out

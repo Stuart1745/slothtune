@@ -1428,6 +1428,7 @@ const Learn = (() => {
         "Tune steering first. Slow steering also bends the path, and no coefficient fixes that."],
       links: ["yagsl_modules", "yagsl_drift"] },
     heading_correction: { title: "Heading correction: YAGSL's heading hold", short: "With it on, YAGSL keeps the robot facing the same way while it drives with the turn stick centered, using its heading PID. Off unless the code or slothtune.json turns it on.",
+      figure: { src: "img/lesson/heading_correction.svg", alt: "Animated top view of two swerve robots driving up the field with the turn stick at 0. A bump twists both 10 deg: with heading correction off it stays 10 deg off; with it on, the heading PID turns it back, and when the driver turns, the held heading follows and is then held.", caption: "A bump twists the robot; heading correction turns it back to the held heading." },
       body: [
         "Drive straight with the turn stick centered and a robot can still twist a little: a weak corner, a bump, the carpet's grain. <b>Heading correction</b> notices and turns it back.",
         "<b>How YAGSL does it</b> (2026.4.1, in <code>SwerveDrive.drive()</code>): every loop, if the turn asked for is under a small deadband (0.01 rad/s) and the robot is asked to move (over 0.01 m/s), it replaces the turn with what its <b>heading PID</b> asks for to face the heading it was holding. Turning, or standing still, it only remembers the heading it has now: let go of the turn stick and that is the heading it holds.",

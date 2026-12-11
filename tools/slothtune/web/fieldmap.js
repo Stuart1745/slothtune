@@ -6,12 +6,20 @@
 // the survey and this map all ask the server for that one. "" is the server's default: the newest.
 // The map draws the field as Live does (PathPlanner's picture when there is one for the season,
 // x right from the blue wall, 100 picture pixels a meter) and the spots fieldplan.py picks.
+//
+// Decision 311 (Stuart 12-11: "we may be put on one side or the other ... also we may be put on the
+// top or bottom so 4 possible locations for field calibration"): Where you calibrate picks the
+// quarter the event gave the team, or the whole field; every spot stays in it, the rest is dimmed.
 "use strict";
 
 const FieldMap = (() => {
   const KEY = "slothtune.field.layout";
   const key = () => { try { return localStorage.getItem(KEY) || ""; } catch (e) { return ""; } };
-  const query = () => (key() ? "?layout=" + encodeURIComponent(key()) : "");
+  const ZKEY = "slothtune.field.zone";
+  const zone = () => { try { return localStorage.getItem(ZKEY) || ""; } catch (e) { return ""; } };
+  // The season, and the quarter the team calibrates in (only the plan reads it; /api/field ignores it).
+  const query = () => { const q = new URLSearchParams(); if (key()) q.set("layout", key()); if (zone()) q.set("zone", zone()); return q.toString() ? "?" + q : ""; };
+  const ZONES = [["blue-top", "Blue, top"], ["red-top", "Red, top"], ["blue-bottom", "Blue, bottom"], ["red-bottom", "Red, bottom"]];
   function setKey(k) {
     try { k ? localStorage.setItem(KEY, k) : localStorage.removeItem(KEY); } catch (e) { /* storage blocked */ }
     App.emit("fieldkey", k);
@@ -36,6 +44,9 @@ const FieldMap = (() => {
     { id: "mount", title: "Check the camera mount", spots: p => p.sweeps, turn: true,
       text: "From the same sweeps: spinning in place, the vision pose should stay within about 1 in. If it swings round, measure the camera's position again.",
       go: { tab: "calibrate", panel: "cal-newfield" }, goLabel: "New field: 3. Mount" },
+    { id: "floor", title: "Check the floor at F1 and F2", spots: p => p.floor || [], legs: true,
+      text: "On the floor, someone holding the deadman. At <b>F1</b>, facing the arrow, <b>Drive along</b>: out and back on the line. Then at <b>F2</b>, <b>Drive across</b>. Face tags at both ends: the vision pose is the ruler.",
+      go: { tab: "calibrate", panel: "cal-newfield" }, goLabel: "New field: 4. Floor" },
     { id: "survey", title: "Survey every tag, 1 to the end", spots: p => p.look, route: true,
       text: "Robot disabled. <b>Start recording</b> at 1, then push it (or drive slowly) from spot to spot in order, facing the arrow, a few seconds at each. <b>Stop</b> at the last, then <b>Work it out</b>.",
       go: { tab: "calibrate", panel: "cal-field" }, goLabel: "Field tags" },
@@ -51,6 +62,14 @@ const FieldMap = (() => {
         <span class="fm-n">${i + 1}</span><span><b>${esc(s.title)}</b><span class="small fm-t">${s.text}</span></span></button>
         <div class="fm-go">${HowTo.link(s.goLabel, s.go)}</div></li>`).join("");
     $$("[data-fm-step]", root).forEach(b => b.onclick = () => { step = b.dataset.fmStep; paint(); });
+    $("#fm-zone", root).innerHTML = `<div class="small fm-zone-h" data-tip="cal.fm-zone"><b>Where you calibrate</b> <span class="muted">as the map shows it</span></div>
+      <div class="fm-zgrid" role="group" aria-label="The quarter of the field the event gave you">${ZONES.map(([z, w]) =>
+        `<button type="button" class="fm-z ${z.split("-")[0]}" data-zone="${z}" aria-pressed="false" data-tip="cal.fm-zone">${w}</button>`).join("")}</div>
+      <button type="button" class="btn small fm-zall" data-zone="" aria-pressed="false" data-tip="cal.fm-zone-all">The whole field</button>`;
+    $$("[data-zone]", root).forEach(b => b.onclick = () => {
+      try { b.dataset.zone ? localStorage.setItem(ZKEY, b.dataset.zone) : localStorage.removeItem(ZKEY); } catch (e) { /* storage blocked */ }
+      load();
+    });
     $("#fm-season", root).onchange = e => { setKey(e.target.value); load(); };
     $("#fm-load", root).onclick = () => { const f = $("#fm-import", root); f.hidden = !f.hidden; if (!f.hidden) $("#fm-file", root).focus(); };
     $("#fm-import", root).onsubmit = ev => { ev.preventDefault(); importSeason(); };
@@ -88,6 +107,13 @@ const FieldMap = (() => {
     else {
       el("rect", { x: sx(0) - 0.12 * k, y: sy(wid), width: 0.1 * k, height: wid * k, class: "wall blue" }, svg);
       el("rect", { x: sx(len) + 0.02 * k, y: sy(wid), width: 0.1 * k, height: wid * k, class: "wall red" }, svg);
+    }
+    // The quarter the event gave the team: the rest of the field dimmed, the quarter outlined.
+    const Z = data.plan && data.plan.zone;
+    if (Z) {
+      el("path", { d: `M ${sx(0)} ${sy(0)} H ${sx(len)} V ${sy(wid)} H ${sx(0)} Z M ${sx(Z.x0)} ${sy(Z.y0)} V ${sy(Z.y1)} H ${sx(Z.x1)} V ${sy(Z.y0)} Z`,
+        class: "fm-off", "fill-rule": "evenodd" }, svg);
+      el("rect", { x: sx(Z.x0), y: sy(Z.y1), width: (Z.x1 - Z.x0) * k, height: (Z.y1 - Z.y0) * k, class: "fm-zone-box" }, svg);
     }
     for (const t of data.tags) {
       const g = el("g", { transform: `translate(${sx(t.x)} ${sy(t.y)}) rotate(${-t.yaw_deg})`, class: "tag", "data-tag": t.id }, svg);
@@ -127,10 +153,12 @@ const FieldMap = (() => {
     }
     svg.toggleAttribute("hidden", false);
     if (!fb) build();
+    $$("[data-zone]", root).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.zone === ((data.plan.zone || {}).name || ""))));
     const p = data.plan, S = STEPS.find(s => s.id === step) || STEPS[0];
     $$("[data-fm-step]", root).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.fmStep === S.id)));
     fb.layer.innerHTML = "";
     const spots = S.spots(p);
+    if (S.legs) spots.forEach(s => s.end && el("line", { x1: fb.sx(s.x), y1: fb.sy(s.y), x2: fb.sx(s.end[0]), y2: fb.sy(s.end[1]), class: "fm-route" }, fb.layer));
     if (S.route && spots.length > 1) {
       el("polyline", { points: spots.map(s => `${fb.sx(s.x).toFixed(1)},${fb.sy(s.y).toFixed(1)}`).join(" "), class: "fm-route" }, fb.layer);
     }
@@ -138,6 +166,8 @@ const FieldMap = (() => {
     const sees = new Set(spots.flatMap(s => s.sees || []));
     $$(".tag", svg).forEach(g => g.classList.toggle("fm-in-view", sees.has(Number(g.dataset.tag))));
     note.innerHTML = `${esc(data.label || "")}${data.surveyed ? ", tags as surveyed here" : ", official tags"}. `
+      + (p.zone ? "Every spot is in your quarter; the survey there covers the tags it can see. " : "")
+      + (S.id === "floor" && !spots.length ? "No room for the floor check's legs here: drive it where there is 10 ft clear. " : "")
       + (data.picture ? "Picture from PathPlanner (MIT license). " : "")
       + "The map knows the tags, not the field's other parts: if a spot is on something, move the robot just off it.";
     paintLive();
@@ -194,5 +224,7 @@ const FieldMap = (() => {
   App.on("tab", () => setTimeout(maybeLoad, 0));
   document.addEventListener("click", e => { if (e.target.closest("[data-rail-job], [data-go], [data-tab]")) setTimeout(maybeLoad, 0); });
 
-  return { key, query, setKey, load };
+  // The floor check's spot for "along" or "across" (its maneuver: 10 ft, or 5 ft where 10 doesn't fit).
+  const floor = axis => ((data && data.plan && data.plan.floor) || []).find(f => f.axis === axis) || null;
+  return { key, query, setKey, load, floor };
 })();
