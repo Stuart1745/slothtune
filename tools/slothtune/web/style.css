@@ -570,6 +570,15 @@ canvas.plot { width: 100%; height: 320px; display: block; background: var(--pane
 .legend li { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; }
 .legend svg { width: 24px; height: 10px; flex: none; }
 .legend .shade { width: 14px; height: 10px; border-radius: 2px; flex: none; }
+/* The log folder browser (12-10): the list scrolls inside the dialog, so it fits 1536x740. */
+.fp-places { flex-wrap: wrap; gap: 6px; }
+.fp-where { flex-wrap: nowrap; min-width: 0; }
+.fp-path { overflow-wrap: anywhere; min-width: 0; }
+.fp-list { max-height: min(46vh, 420px); overflow: auto; border: 1px solid var(--edge); border-radius: 8px; padding: 4px; }
+.fp-items { list-style: none; margin: 0; padding: 0; }
+.fp-dir { display: block; width: 100%; text-align: left; border: 0; background: none; color: var(--ink, inherit); font: inherit; padding: 8px 6px; min-height: 40px; cursor: pointer; border-radius: 6px; }
+.fp-dir:hover, .fp-dir:focus-visible { background: var(--hover, rgba(127, 127, 127, 0.14)); }
+.fp-log { padding: 6px; border-top: 1px dashed var(--edge); }
 .linkbtn { border: 0; background: none; padding: 0; font: inherit; color: var(--link); text-decoration: underline; cursor: pointer; }
 .nowrap { white-space: nowrap; }
 .sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

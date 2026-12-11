@@ -244,7 +244,7 @@ class Session:
         if L.ntcore is None:
             self.connect_error = L.INSTALL_HINT
             return False
-        team = L.team_from_project(self.project.path) if self.project else None
+        team = L.robot_teams(L.team_from_project(self.project.path) if self.project else None)
         hosts = L.candidate_hosts(team=team, host=host if target == "host" else None,
                                   sim=target == "sim")
         lk = L.RobotLink(hosts, client_name="slothtune-gui")
@@ -468,7 +468,8 @@ def api_netcheck(body=None):
 
     from . import station
 
-    team = L.team_from_project(S.project.path) if S.project else None
+    # 12-10: the Driver Station's team (or the robot network the laptop is on) before the robot code's.
+    team = next(iter(L.robot_teams(L.team_from_project(S.project.path) if S.project else None)), None)
     robot = None
     if S.link and S.link.is_connected():
         try:
@@ -1624,6 +1625,14 @@ def api_logs(query=None):
                           "mtime": os.path.getmtime(full), "kind": name.lower().rsplit(".", 1)[-1]})
     files.sort(key=lambda f: -f["mtime"])
     return {"ok": True, "folder": folder, "files": files[:200]}
+
+
+def api_browse(query=None):
+    """12-10: one folder of this laptop, for the page's log folder browser: its sub-folders, the logs
+    in it, and the places logs usually are (:mod:`logbrowse`)."""
+    from . import logbrowse
+
+    return dict(logbrowse.listing((query or {}).get("folder") or ""), places=logbrowse.places())
 
 
 def api_buildquality(query=None):
@@ -3118,7 +3127,7 @@ GET = {"/api/projects": api_projects, "/api/models": api_models, "/api/day": api
        "/api/systems/autotune": api_sys_autotune,
        "/api/camera/lighting": api_camera_lighting_state, "/api/newfield": api_newfield, "/api/field": api_field, "/api/fieldplan": api_fieldplan,
        "/api/live": api_live, "/api/leds/patterns": api_leds_patterns, "/api/runs": api_runs, "/api/backlash": api_backlash, "/api/symptoms": api_symptoms, "/api/maneuvers": api_maneuvers,
-       "/api/progress": api_progress_get, "/api/wiring": api_wiring, "/api/logs": api_logs,
+       "/api/progress": api_progress_get, "/api/wiring": api_wiring, "/api/logs": api_logs, "/api/browse": api_browse,
        "/api/robotlog": api_robotlog, "/api/watch": api_watch, "/api/systems": api_systems,
        "/api/designs": api_designs,
        "/api/logsummary": api_logsummary, "/api/buildquality": api_buildquality, "/api/wiring/pdhfind": api_wiring_pdhfind,

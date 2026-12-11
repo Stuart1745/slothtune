@@ -769,6 +769,7 @@ const TIPS = {
 
   // ---------------------------------------------------------------- runs
   "runs.logs": ["Summarizes the logs the robot recorded during matches.", "AdvantageKit records every signal, so you can see what went wrong afterward.", null],
+  "runs.browse": ["Pick the folder from this laptop's folders instead of typing it.", "Starts from the usual places: the Driver Station's logs, Downloads (AdvantageScope's), the desktop and any USB stick.", null],
   "runs.folder": ["The folder on this laptop with the robot's .wpilog files.", "Copy them off the robot's USB stick, or use AdvantageScope's download folder.", null],
   "runs.list": ["Lists the match logs in that folder.", "Then press Summarize on one to see what happened.", null],
   "runs.logtune": ["Fits each module's drive feedforward from the driving this log recorded.", "No test needed: the more driving, fast and slow, both ways, the more it can be trusted.", "feedforward"],

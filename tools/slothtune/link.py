@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 import socket
 import threading
 import time
@@ -61,8 +62,56 @@ def own_addresses():
         return set()
 
 
+def ds_team(public=None):
+    """The team number this laptop's Driver Station is set to, or None: NI's (2026) ``FRC DS Data
+    Storage.ini``, else the FIRST Driver Station's (2027) ``DriverStationSettings.json``. A Driver
+    Station laptop is set up for the robot it drives, so this beats the robot code's own number."""
+    base = os.path.join(public or os.environ.get("PUBLIC") or r"C:\Users\Public", "Documents")
+    try:
+        with open(os.path.join(base, "FRC", "FRC DS Data Storage.ini"), encoding="utf-8", errors="replace") as fh:
+            m = re.search(r'(?im)^\s*team\s*_?number\s*=\s*"?(\d+)', fh.read())
+        if m and int(m.group(1)) > 0:
+            return int(m.group(1))
+    except OSError:
+        pass
+    try:
+        with open(os.path.join(base, "FIRSTDriverStation", "DriverStationSettings.json"), encoding="utf-8") as fh:
+            t = int(str(json.load(fh).get("TeamNumber") or "0").strip())
+        return t if t > 0 else None
+    except (OSError, ValueError, TypeError, AttributeError):
+        return None
+
+
+def network_teams(own=None):
+    """Teams whose robot network this laptop has an address on (10.TE.AM.5, or .20 to .219 from a
+    radio or the field). Team 1 (10.0.1.x) is a radio on its factory setting, never a robot."""
+    out = []
+    for ip in sorted(own_addresses() if own is None else own):
+        m = re.fullmatch(r"10\.(\d+)\.(\d+)\.(\d+)", ip)
+        if not m or int(m.group(2)) >= 100:
+            continue
+        last, team = int(m.group(3)), int(m.group(1)) * 100 + int(m.group(2))
+        if team > 1 and (last == 5 or 20 <= last <= 219) and team not in out:
+            out.append(team)
+    return out
+
+
+def robot_teams(project_team=None, ds=None, own=None):
+    """Every team the robot could be, best first (12-10: Stuart's Driver Station laptop on Peashooter
+    looked for team 9990, the Black team project's number, and never found the robot at 10.17.45.2;
+    this laptop's own Driver Station was set to 9990 too): the team of the robot network this laptop
+    is on (the robot it can actually reach), the Driver Station's, then the robot code's. ``ds``
+    False skips reading the Driver Station (tests)."""
+    out = []
+    for t in [*network_teams(own), ds_team() if ds is None else (ds or None), project_team]:
+        if t and int(t) > 0 and int(t) not in out:
+            out.append(int(t))
+    return out
+
+
 def candidate_hosts(team=None, host=None, sim=False, own=None):
-    """Addresses to try, best first.
+    """Addresses to try, best first. ``team`` is one team number or a list of them, best first
+    (:func:`robot_teams`): every one's 10.TE.AM.2 comes before any mDNS name.
 
     A literal address beats mDNS: with a robot NIC and a VPN both up, mDNS answers from whichever
     interface replies first. Covers the roboRIO (2026) and SystemCore (2027): SystemCore keeps
@@ -75,9 +124,9 @@ def candidate_hosts(team=None, host=None, sim=False, own=None):
     if sim:
         return ["127.0.0.1"]
     hosts = []
-    if team:
-        te, am = divmod(int(team), 100)
-        hosts += [f"10.{te}.{am}.2", f"roborio-{team}-frc.local"]
+    teams = [int(t) for t in (team if isinstance(team, (list, tuple)) else [team]) if t]
+    hosts += [f"10.{t // 100}.{t % 100}.2" for t in teams]
+    hosts += [f"roborio-{t}-frc.local" for t in teams]
     hosts += ["172.22.11.2", "robot.local", "172.26.0.1", "172.27.0.1", "172.30.0.1"]
     mine = own_addresses() if own is None else set(own)
     return [h for h in hosts if h not in mine]

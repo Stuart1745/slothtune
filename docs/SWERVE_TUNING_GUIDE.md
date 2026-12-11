@@ -117,6 +117,16 @@ run `py -3.12 tools/slothtune netcheck --project Peashooter`. It reads these and
 A team number becomes an address as `10.TE.AM.x`: 1745 is `10.17.45.x`, and a test robot numbered
 17451 is `10.174.51.x`.
 
+**Which robot it looks for:** Connect tries every team the robot could be, best first: the team of
+the robot network this laptop is on (its own `10.TE.AM.x` address), the team the Driver Station is
+set to, then the robot code's team number (`.wpilib/wpilib_preferences.json`). So a laptop on
+Peashooter's radio finds it at `10.17.45.2` even with another robot picked (Black team's code says
+9990). Then the USB address `172.22.11.2` and the mDNS names.
+
+**No internet needed.** Sloth Tune and the robot work with the laptop on the robot's network only.
+The internet is used only for update checks, shared logs and Claude Code, so the network check lists
+what it finds there under **Internet (optional)**, as information, never as a failure.
+
 Step by step for each robot, what each red line means, and how to send the results to whoever is
 helping: [Checking a robot's network](NETWORK_CHECK.md).
 
@@ -670,7 +680,8 @@ bounces there is one the robot code will act on.
 AdvantageKit logs every match: to the USB stick in the roboRIO, or on a roboRIO 2 without a stick,
 to its SD card (`/home/lvuser/logs`). A roboRIO 1 without a stick keeps no logs, so keep a FAT32
 stick in it. Download them with AdvantageScope, then open **Runs, Match logs** and point it at
-the folder. It lists brownouts, CAN dropouts, controllers that rebooted, breakers that tripped and
+the folder: type it, or press **Browse…** to pick it from the laptop's folders (it starts at the
+Driver Station's logs, Downloads, the desktop and any USB stick, and shows the logs in each folder). It lists brownouts, CAN dropouts, controllers that rebooted, breakers that tripped and
 motors that overheated, each with the time in the match, and the place on the wiring map to check.
 It also measures the battery that was picked, so a match counts toward that battery's history.
 

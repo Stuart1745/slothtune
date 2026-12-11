@@ -220,6 +220,9 @@ if ($null -eq $robotIdx) {
         Add-Check "robot-metric" "ok" "The robot's radio gave no internet gateway" "Nothing but robot traffic can go to it."
     } elseif ($school -and (Effective $st $rdef) -le (Effective $st $school)) {
         Add-Check "robot-metric" "fail" "The internet can go to the robot's radio" "'$rname' (metric $rmetric) wins over '$schoolName' (metric $([int]$st.ifs[$schoolIdx].InterfaceMetric)) for the internet, and the VPN's own connection would follow it to a radio with no internet. Run this script with -Fix as Administrator (sets '$rname' to metric 500)."
+    } elseif (-not $school) {
+        # 12-10: a laptop on the robot's network only (a Driver Station laptop): nothing to keep apart.
+        Add-Check "robot-metric" "ok" "Only the robot's network is connected" "No other network for the internet: robot traffic has the laptop to itself."
     } elseif ($rmetric -lt 100) {
         Add-Check "robot-metric" "warn" "The robot adapter's metric isn't pinned high" "'$rname' (metric $rmetric) loses to '$schoolName' today, but Windows sets metrics from link speed and a faster robot link could flip it, taking the VPN with it. Run this script once with -Fix as Administrator."
     } else {

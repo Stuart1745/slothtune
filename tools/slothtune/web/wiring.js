@@ -1253,6 +1253,7 @@ const Wiring = (() => {
     const box = $("#wf-logs", root);
     $("#wf-out", root).innerHTML = "";
     box.innerHTML = `<div class="row"><input id="wf-folder" style="min-width:22em" placeholder="Folder with .wpilog files" aria-label="Log folder" value="${esc(folder)}" data-tip="wiring.logfolder">
+      <button class="btn" id="wf-browse" data-tip="runs.browse">Browse…</button>
       <button class="btn" id="wf-list">List logs</button></div><p class="hint">Best: a practice log where each mechanism ran on its own for a moment.</p><div id="wf-loglist"></div>`;
     const list = async () => {
       const f = $("#wf-folder", box).value;
@@ -1270,6 +1271,12 @@ const Wiring = (() => {
       });
     };
     $("#wf-list", box).onclick = list;
+    $("#wf-browse", box).onclick = async () => {
+      const f = await App.pickFolder($("#wf-folder", box).value);
+      if (!f) return;
+      $("#wf-folder", box).value = f;
+      list();
+    };
     if (folder) list();
   }
 

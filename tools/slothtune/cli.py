@@ -166,7 +166,7 @@ def open_link(args, out, readonly_ok=False):
                      + "; ".join(f"{', '.join(names)} ({t})" for t, names in sorted(teams.items()))
                      + ". Pass --project (or --team, --host or --sim).", code="NO_PROJECT")
             return None
-    hosts = L.candidate_hosts(team=team, host=args.host, sim=args.sim)
+    hosts = L.candidate_hosts(team=L.robot_teams(team) if team else team, host=args.host, sim=args.sim)
     lk = L.RobotLink(hosts, client_name="slothtune-cli")
     if not lk.wait_connected(args.connect_timeout):
         lk.close()

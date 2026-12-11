@@ -38,7 +38,8 @@ class NoProjectNeverGuessesARobot(unittest.TestCase):
 
     def test_one_team_is_its_address(self):
         _, data, hosts = self.run_link({"/r/A": 1745, "/r/B": 1745})
-        self.assertEqual(hosts.call_args.kwargs["team"], 1745)
+        # 12-10: the robot code's team among every team the robot could be (link.robot_teams).
+        self.assertIn(1745, hosts.call_args.kwargs["team"])
         self.assertEqual(data.get("code"), "NOT_CONNECTED")
 
     def test_sim_or_host_needs_no_team(self):

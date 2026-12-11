@@ -79,8 +79,8 @@ this link always gets the newest release's Windows setup.
 
 Or from the repo's [Releases](https://github.com/Stuart1745/slothtune/releases/latest) page:
 `SlothTune-<version>-setup.exe` (the same file as `SlothTune-setup.exe`), for Windows (no Mac build for now). It installs for you only (no
-administrator password) in `%LOCALAPPDATA%\Programs\Sloth Tune`, with a Start-menu entry and, if
-ticked, a desktop one.
+administrator password) in `%LOCALAPPDATA%\Programs\Sloth Tune`, with a Start-menu entry and a
+desktop icon (each update puts the icon back).
 
 No Python is needed: the app carries its own. It still needs WPILib 2026 to build and deploy robot
 code (its **Installers** button gets it). The first start copies the robots (Peashooter, Black team,

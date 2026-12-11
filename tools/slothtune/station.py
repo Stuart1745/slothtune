@@ -41,7 +41,13 @@ DS = "Driver Station"
 ADDRESS = "This laptop on the robot's network"
 FIREWALL = "Firewall"
 RADIO = "Radio and robot"
-INTERNET = "Internet and Claude"
+# Stuart 12-10: "we need slothtune to be able to work only connected to the robot and not the internet.
+# and it shoulnt give errors about not being able to find claude or claude.ai". Nothing in Sloth Tune
+# needs the internet (only an update check, shared logs and Claude Code, on a laptop that uses it), so
+# what this group finds is never an error or a warning: see :func:`optional_internet`.
+INTERNET = "Internet (optional)"
+OFFLINE_OK = ("Sloth Tune and the robot work without the internet; this only matters for updates, "
+              "shared logs and Claude Code.")
 ROBOT = "The robot's software"
 DSLOG = "Driver Station log"
 
@@ -394,6 +400,14 @@ def robot_software(image, wpilib, year, accepted=()):
     return out
 
 
+def optional_internet(c):
+    """An internet or Claude check that didn't pass is said as information, never a failure (12-10):
+    the laptop may be on the robot's network only, which is how a Driver Station laptop is used."""
+    if c.get("group") == INTERNET and c.get("level") in ("fail", "warn"):
+        return dict(c, level="info", why=(c.get("why") or "") + " " + OFFLINE_OK)
+    return c
+
+
 def checks(out, team, year=None, robot=None, accepted=(), ds_log=None, versions=None):
     """Every check for a network-check result: the script's own, then these, each with its group,
     in the page's order. ``robot`` is ``{"image", "wpilib"}`` from the connected robot; ``ds_log``
@@ -413,7 +427,7 @@ def checks(out, team, year=None, robot=None, accepted=(), ds_log=None, versions=
         from . import dslog
         mine += dslog.checks(ds_log)
     mine += list(versions or [])
-    base = [dict(c, group=SCRIPT_GROUPS.get(c.get("id"), ADDRESS)) for c in out.get("checks") or []
+    base = [optional_internet(dict(c, group=SCRIPT_GROUPS.get(c.get("id"), ADDRESS))) for c in out.get("checks") or []
             # The script's one-line firewall hint gives way to the firewall checks above.
             if not (facts and c.get("id") == "firewall")]
     every = base + mine

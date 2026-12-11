@@ -137,6 +137,53 @@ const App = {
     if (first && !$("#modal-body [data-nofocus]")) first.focus();
     else if (!box.contains(document.activeElement)) box.focus();
   },
+  /** Stuart 12-10: "browse for the logs on the computer not just be forced to type in a log on a
+   *  string". A browser never opens Windows' own folder dialog for a page, so this lists the laptop's
+   *  folders one at a time (/api/browse): the usual places, Up, each sub-folder, and the logs in the
+   *  folder shown. Resolves to the folder picked, or null for Cancel. */
+  pickFolder(start, title = "Find the match logs") {
+    return new Promise(resolve => {
+      let here = null;
+      const finish = v => { App.closeModal(); resolve(v); };
+      const when = s => new Date(s * 1000).toLocaleString([], { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
+      const show = async folder => {
+        const r = await App.api("/api/browse?folder=" + encodeURIComponent(folder || ""));
+        const box = $("#fp-list");
+        if (!box) return;
+        const msg = $("#fp-msg");
+        if (!here) {
+          $("#fp-places").innerHTML = (r.places || []).map(p => `<button class="btn small" data-fp="${esc(p.path)}">${esc(p.label)}</button>`).join("");
+          $$("#fp-places [data-fp]").forEach(b => b.onclick = () => show(b.dataset.fp));
+        }
+        if (!r.ok) {
+          msg.textContent = r.error || "Can't open that folder.";
+          if (!here && folder) show("");
+          return;
+        }
+        here = r.folder;
+        msg.textContent = r.logs.length ? `${r.logs.length} log${r.logs.length === 1 ? "" : "s"} in this folder.` : "No .wpilog or .revlog files in this folder.";
+        $("#fp-path").textContent = r.folder;
+        const up = $("#fp-up");
+        up.disabled = !r.parent;
+        up.onclick = () => r.parent && show(r.parent);
+        box.innerHTML = `<ul class="fp-items">${r.dirs.map(d => `<li><button class="fp-dir" data-dir="${esc(d)}"><span aria-hidden="true">&#128193;</span> ${esc(d)}</button></li>`).join("")}
+          ${r.logs.map(f => `<li class="fp-log"><span class="mono small">${esc(f.name)}</span> <span class="small muted">${fmt(f.size / 1e6, 1)} MB &middot; ${when(f.mtime)}</span></li>`).join("")}</ul>`
+          + (r.more ? `<p class="hint">${r.more} more not shown.</p>` : "");
+        $$("#fp-list [data-dir]").forEach(b => b.onclick = () => show(r.folder.replace(/[\\/]+$/, "") + (r.folder.includes("/") ? "/" : "\\") + b.dataset.dir));
+        box.scrollTop = 0;
+      };
+      App.modal(`<div class="stack fp"><h2>${esc(title)}</h2>
+        <div class="row fp-places" id="fp-places" aria-label="Places"></div>
+        <div class="row fp-where"><button class="btn small" id="fp-up">Up</button><span class="mono small fp-path" id="fp-path"></span></div>
+        <p class="small" id="fp-msg" role="status"></p>
+        <div class="fp-list" id="fp-list"></div>
+        <div class="row"><button class="btn primary" id="fp-use">Use this folder</button><button class="btn" id="fp-cancel">Cancel</button></div></div>`, root => {
+        $("#fp-use", root).onclick = () => finish(here);
+        $("#fp-cancel", root).onclick = () => finish(null);
+        show(start || "");
+      });
+    });
+  },
   closeModal() {
     const was = !$("#modal").hidden;
     $("#modal").hidden = true; $("#modal-body").innerHTML = "";
@@ -1023,7 +1070,7 @@ function paintBuild(b, u) {
     const word = `v${u.version}`;
     const say = `Sloth Tune v${u.version}${u.sha ? ` (${String(u.sha).slice(0, 7)})` : ""}. `
       + (u.available ? `Version ${u.latest} is out: Update installs it and restarts Sloth Tune.`
-        : u.check_ok === false ? "Couldn't reach GitHub to check for a newer version."
+        : u.check_ok === false ? "No internet to check for a newer version. Sloth Tune works without it."
           : u.checked_at ? "The newest version." : "Checking GitHub for a newer version...");
     if (el.textContent !== word) el.textContent = word;
     if (el.dataset.say !== say) { el.dataset.say = say; el.setAttribute("aria-label", say); }
