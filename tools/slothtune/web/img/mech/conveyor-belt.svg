@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 492" width="520" height="492" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="cv-title cv-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="cv-title">Conveyors and indexers</title>
+<desc id="cv-desc">Animated side view of a belt conveyor (an indexer) with a current graph. A motor turns the drive pulley at the left; the belt runs to an idler pulley at the right and back, and a tensioner pulley presses on the return run to keep the belt tight. Yellow game pieces ride on the belt under a guide rail. Each time the beam break at the entry sees a new piece, the belt moves one space, so the pieces stay evenly spaced. After three pieces, the first one reaches the beam break at the end: the queue is full and the belt holds. Then the belt feeds one piece to the shooter, and the next piece moves up to the end. On the next feed the piece jams: the motor is powered but the belt does not turn, and the motor current climbs past 20 A. Below, the current trace shows short start-up spikes at each move (they pass 20 A, but for far less than 0.3 s), a low current while the belt runs, and the jam: over 20 A, under 60 RPM, while powered, for 0.3 s, after which the motor stops. A second trace shows the belt speed: zero during the jam. A note gives the belt's surface speed: pi times the pulley diameter times its speed, so a 1.5 in pulley at 600 RPM moves the belt about 47 in/s (3.9 ft/s). Sources: FIRST Robotics Competition guided experience, Game Piece Intakes (belts); REV ION round belt system; Game Manual 0, timing belts; Chief Delphi threads on indexer sensors and roller surface speed; Sloth Tune's jam test.</desc>
+<style>
+/* One 8 s loop. Each piece the entry beam break sees moves the belt one space (4-14, 18-28, 32-42 %);
+   the third move brings the first piece to the end beam break: full, hold (42-52 %). Feed one to the
+   shooter (52-62 %). The next feed jams: powered, over 20 A, not turning (66 %); 0.3 s later the jam is
+   found and the motor stops (69.85 %). Pieces fade and the loop restarts. Without motion: the full queue. */
+.blt { stroke-dashoffset: -240; animation: belt 8s linear infinite; }
+@keyframes belt { 0% { stroke-dashoffset: 0; } 4% { stroke-dashoffset: 0; } 14% { stroke-dashoffset: -80; } 18% { stroke-dashoffset: -80; } 28% { stroke-dashoffset: -160; } 32% { stroke-dashoffset: -160; } 42% { stroke-dashoffset: -240; } 52% { stroke-dashoffset: -240; } 56% { stroke-dashoffset: -272; } 62% { stroke-dashoffset: -320; } 66% { stroke-dashoffset: -320; } 92% { stroke-dashoffset: -320; } 96.9% { stroke-dashoffset: -320; } 97% { stroke-dashoffset: -320; } 100% { stroke-dashoffset: -320; } }
+.pb { transform-box: fill-box; transform-origin: 50% 50%; transform: rotate(763.94deg); animation: pb 8s linear infinite; }
+@keyframes pb { 0% { transform: rotate(0deg); } 4% { transform: rotate(0deg); } 14% { transform: rotate(254.65deg); } 18% { transform: rotate(254.65deg); } 28% { transform: rotate(509.3deg); } 32% { transform: rotate(509.3deg); } 42% { transform: rotate(763.94deg); } 52% { transform: rotate(763.94deg); } 56% { transform: rotate(865.8deg); } 62% { transform: rotate(1018.59deg); } 66% { transform: rotate(1018.59deg); } 92% { transform: rotate(1018.59deg); } 96.9% { transform: rotate(1018.59deg); } 97% { transform: rotate(1018.59deg); } 100% { transform: rotate(1020deg); } }
+.pt { transform-box: fill-box; transform-origin: 50% 50%; transform: rotate(-1718.87deg); animation: pt 8s linear infinite; }
+@keyframes pt { 0% { transform: rotate(0deg); } 4% { transform: rotate(0deg); } 14% { transform: rotate(-572.96deg); } 18% { transform: rotate(-572.96deg); } 28% { transform: rotate(-1145.92deg); } 32% { transform: rotate(-1145.92deg); } 42% { transform: rotate(-1718.87deg); } 52% { transform: rotate(-1718.87deg); } 56% { transform: rotate(-1948.06deg); } 62% { transform: rotate(-2291.83deg); } 66% { transform: rotate(-2291.83deg); } 92% { transform: rotate(-2291.83deg); } 96.9% { transform: rotate(-2291.83deg); } 97% { transform: rotate(-2291.83deg); } 100% { transform: rotate(-2280deg); } }
+.p0 { transform: translateX(240px); animation: p0 8s linear infinite; } .o0 { opacity: 1; animation: o0 8s linear infinite; }
+@keyframes p0 { 0% { transform: translateX(0px); } 4% { transform: translateX(0px); } 14% { transform: translateX(80px); } 18% { transform: translateX(80px); } 28% { transform: translateX(160px); } 32% { transform: translateX(160px); } 42% { transform: translateX(240px); } 52% { transform: translateX(240px); } 56% { transform: translateX(272px); } 62% { transform: translateX(320px); } 66% { transform: translateX(0px); } 92% { transform: translateX(0px); } 96.9% { transform: translateX(0px); } 97% { transform: translateX(0px); } 100% { transform: translateX(0px); } }
+@keyframes o0 { 0% { opacity: 0.00; } 4% { opacity: 1.00; } 14% { opacity: 1.00; } 18% { opacity: 1.00; } 28% { opacity: 1.00; } 32% { opacity: 1.00; } 42% { opacity: 1.00; } 52% { opacity: 1.00; } 56% { opacity: 1.00; } 60% { opacity: 0.00; } 62% { opacity: 0.00; } 66% { opacity: 0.00; } 92% { opacity: 0.00; } 96.9% { opacity: 0.00; } 97% { opacity: 0.00; } 100% { opacity: 0.00; } }
+.p1 { transform: translateX(160px); animation: p1 8s linear infinite; } .o1 { opacity: 1; animation: o1 8s linear infinite; }
+@keyframes p1 { 0% { transform: translateX(0px); } 4% { transform: translateX(0px); } 14% { transform: translateX(0px); } 18% { transform: translateX(0px); } 28% { transform: translateX(80px); } 32% { transform: translateX(80px); } 42% { transform: translateX(160px); } 52% { transform: translateX(160px); } 56% { transform: translateX(192px); } 62% { transform: translateX(240px); } 66% { transform: translateX(240px); } 92% { transform: translateX(240px); } 96.9% { transform: translateX(240px); } 97% { transform: translateX(0px); } 100% { transform: translateX(0px); } }
+@keyframes o1 { 0% { opacity: 0.00; } 4% { opacity: 0.00; } 13.99% { opacity: 0; } 14% { opacity: 0.00; } 18% { opacity: 1.00; } 28% { opacity: 1.00; } 32% { opacity: 1.00; } 42% { opacity: 1.00; } 52% { opacity: 1.00; } 56% { opacity: 1.00; } 60% { opacity: 1.00; } 62% { opacity: 1.00; } 66% { opacity: 1.00; } 92% { opacity: 1.00; } 96.9% { opacity: 0.02; } 97% { opacity: 0.00; } 100% { opacity: 0.00; } }
+.p2 { transform: translateX(80px); animation: p2 8s linear infinite; } .o2 { opacity: 1; animation: o2 8s linear infinite; }
+@keyframes p2 { 0% { transform: translateX(0px); } 4% { transform: translateX(0px); } 14% { transform: translateX(0px); } 18% { transform: translateX(0px); } 28% { transform: translateX(0px); } 32% { transform: translateX(0px); } 42% { transform: translateX(80px); } 52% { transform: translateX(80px); } 56% { transform: translateX(112px); } 62% { transform: translateX(160px); } 66% { transform: translateX(160px); } 92% { transform: translateX(160px); } 96.9% { transform: translateX(160px); } 97% { transform: translateX(0px); } 100% { transform: translateX(0px); } }
+@keyframes o2 { 0% { opacity: 0.00; } 4% { opacity: 0.00; } 14% { opacity: 0.00; } 18% { opacity: 0.00; } 27.99% { opacity: 0; } 28% { opacity: 0.00; } 32% { opacity: 1.00; } 42% { opacity: 1.00; } 52% { opacity: 1.00; } 56% { opacity: 1.00; } 60% { opacity: 1.00; } 62% { opacity: 1.00; } 66% { opacity: 1.00; } 92% { opacity: 1.00; } 96.9% { opacity: 0.02; } 97% { opacity: 0.00; } 100% { opacity: 0.00; } }
+.b1 { opacity: 1; animation: b1 8s linear infinite; }
+@keyframes b1 { 0% { opacity: 1; } 2% { opacity: 1; } 2.05% { opacity: 0; } 5.5% { opacity: 0; } 5.55% { opacity: 1; } 16% { opacity: 1; } 16.05% { opacity: 0; } 19.5% { opacity: 0; } 19.55% { opacity: 1; } 30% { opacity: 1; } 30.05% { opacity: 0; } 33.5% { opacity: 0; } 33.55% { opacity: 1; } 100% { opacity: 1; } }
+.b2 { opacity: 0; animation: b2 8s linear infinite; }
+@keyframes b2 { 0% { opacity: 1; } 40.45% { opacity: 1; } 40.5% { opacity: 0; } 53.5% { opacity: 0; } 53.55% { opacity: 1; } 60.45% { opacity: 1; } 60.5% { opacity: 0; } 94.45% { opacity: 0; } 94.5% { opacity: 1; } 100% { opacity: 1; } }
+.g2 { opacity: 1; animation: g2 8s linear infinite; }
+@keyframes g2 { 0% { opacity: 0; } 40.45% { opacity: 0; } 40.5% { opacity: 1; } 53.5% { opacity: 1; } 53.55% { opacity: 0; } 60.45% { opacity: 0; } 60.5% { opacity: 1; } 94.45% { opacity: 1; } 94.5% { opacity: 0; } 100% { opacity: 0; } }
+.jr { opacity: 0; animation: jr 8s linear infinite; }
+@keyframes jr { 0%, 65.9% { opacity: 0; } 66%, 91.9% { opacity: 1; } 92%, 100% { opacity: 0; } }
+.s0 { opacity: 0; animation: s0 8s linear infinite; }
+@keyframes s0 { 0% { opacity: 1; } 3.95% { opacity: 1; } 4% { opacity: 0; } 13.95% { opacity: 0; } 14% { opacity: 1; } 17.95% { opacity: 1; } 18% { opacity: 0; } 27.95% { opacity: 0; } 28% { opacity: 1; } 31.95% { opacity: 1; } 32% { opacity: 0; } 100% { opacity: 0; } }
+.s1 { opacity: 0; animation: s1 8s linear infinite; }
+@keyframes s1 { 0% { opacity: 0; } 3.95% { opacity: 0; } 4% { opacity: 1; } 13.95% { opacity: 1; } 14% { opacity: 0; } 17.95% { opacity: 0; } 18% { opacity: 1; } 27.95% { opacity: 1; } 28% { opacity: 0; } 31.95% { opacity: 0; } 32% { opacity: 1; } 41.95% { opacity: 1; } 42% { opacity: 0; } 100% { opacity: 0; } }
+.s2 { opacity: 1; animation: s2 8s linear infinite; }
+@keyframes s2 { 0% { opacity: 0; } 41.95% { opacity: 0; } 42% { opacity: 1; } 51.95% { opacity: 1; } 52% { opacity: 0; } 100% { opacity: 0; } }
+.s3 { opacity: 0; animation: s3 8s linear infinite; }
+@keyframes s3 { 0% { opacity: 0; } 51.95% { opacity: 0; } 52% { opacity: 1; } 65.95% { opacity: 1; } 66% { opacity: 0; } 100% { opacity: 0; } }
+.s4 { opacity: 0; animation: s4 8s linear infinite; }
+@keyframes s4 { 0% { opacity: 0; } 65.95% { opacity: 0; } 66% { opacity: 1; } 69.8% { opacity: 1; } 69.85% { opacity: 0; } 100% { opacity: 0; } }
+.s5 { opacity: 0; animation: s5 8s linear infinite; }
+@keyframes s5 { 0% { opacity: 0; } 69.8% { opacity: 0; } 69.85% { opacity: 1; } 100% { opacity: 1; } }
+.cur { transform: translateX(206.8px); animation: cur 8s linear infinite; }
+@keyframes cur { 0% { transform: translateX(0px); } 100% { transform: translateX(440px); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+
+<!-- Title -->
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">Conveyors and indexers</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">A belt carries pieces in a row; beam breaks keep them spaced and stop the queue.</text>
+<text x="16" y="76" font-size="13" font-weight="700" fill="#222222">Belt:</text>
+<g font-size="13" font-weight="700" fill="#446ce3">
+  <text class="s0" x="58" y="76">waiting for a piece</text>
+  <text class="s1" x="58" y="76">entry sensor saw one: move one space</text>
+  <text class="s2" x="58" y="76">full: the end beam break holds the queue</text>
+  <text class="s3" x="58" y="76">feeding the shooter</text>
+  <text class="s4" x="58" y="76" fill="#c62828">powered, but not turning...</text>
+  <text class="s5" x="58" y="76" fill="#c62828">jam found: motor stopped</text>
+</g>
+
+<!-- motor on the drive pulley -->
+<rect x="58" y="96" width="48" height="22" rx="3" fill="#333333"/>
+<text x="82" y="111" font-size="12" fill="#ffffff" text-anchor="middle">motor</text>
+<line x1="96" y1="118" x2="96" y2="177" stroke="#5c5c5c" stroke-width="1.6" stroke-dasharray="3 2"/>
+<text x="112" y="111" font-size="12" fill="#5c5c5c">its controller reads current and RPM</text>
+
+<!-- guide rail -->
+<rect x="112" y="141" width="330" height="4" fill="#b0b8c0" stroke="#444444" stroke-width="0.8"/>
+
+<!-- belt, pulleys, tensioner -->
+<path d="M96 177L424 177A19 19 0 0 1 424 215L262 207L96 215A19 19 0 0 1 96 177Z" fill="none" stroke="#333333" stroke-width="4" stroke-linejoin="round"/>
+<path class="blt" d="M96 177L424 177A19 19 0 0 1 424 215L262 207L96 215A19 19 0 0 1 96 177Z" fill="none" stroke="#9aa0a6" stroke-width="2" stroke-dasharray="5 5"/>
+<circle cx="96" cy="196" r="17" fill="#e7e9ec" stroke="#444444" stroke-width="1.2"/><g class="pb"><circle cx="96" cy="196" r="17" fill="none"/><path d="M96 190.05L96 182.4M101.15 193.03L107.78 189.2M101.15 198.97L107.78 202.8M96 201.95L96 209.6M90.85 198.97L84.22 202.8M90.85 193.03L84.22 189.2" stroke="#7d8790" stroke-width="2" stroke-linecap="round"/></g><circle cx="96" cy="196" r="3.74" fill="#444444"/>
+<circle cx="424" cy="196" r="17" fill="#e7e9ec" stroke="#444444" stroke-width="1.2"/><g class="pb"><circle cx="424" cy="196" r="17" fill="none"/><path d="M424 190.05L424 182.4M429.15 193.03L435.78 189.2M429.15 198.97L435.78 202.8M424 201.95L424 209.6M418.85 198.97L412.22 202.8M418.85 193.03L412.22 189.2" stroke="#7d8790" stroke-width="2" stroke-linecap="round"/></g><circle cx="424" cy="196" r="3.74" fill="#444444"/>
+<rect x="252" y="212" width="20" height="26" rx="3" fill="none" stroke="#7d8790" stroke-width="1.2"/>
+<line x1="262" y1="216" x2="262" y2="234" stroke="#7d8790" stroke-width="3" stroke-linecap="round"/>
+<circle cx="262" cy="215" r="8" fill="#e7e9ec" stroke="#444444" stroke-width="1.2"/><g class="pt"><circle cx="262" cy="215" r="8" fill="none"/><path d="M262 212.2L262 208.6M264.42 213.6L267.54 211.8M264.42 216.4L267.54 218.2M262 217.8L262 221.4M259.58 216.4L256.46 218.2M259.58 213.6L256.46 211.8" stroke="#7d8790" stroke-width="2" stroke-linecap="round"/></g><circle cx="262" cy="215" r="2.5" fill="#444444"/>
+
+<!-- pieces -->
+<g class="o0"><g class="p0"><circle cx="130" cy="162" r="14" fill="#f2c200" stroke="#444444" stroke-width="1"/></g></g>
+<g class="o1"><g class="p1"><circle cx="130" cy="162" r="14" fill="#f2c200" stroke="#444444" stroke-width="1"/><circle class="jr" cx="130" cy="162" r="18" fill="none" stroke="#c62828" stroke-width="2.5"/></g></g>
+<g class="o2"><g class="p2"><circle cx="130" cy="162" r="14" fill="#f2c200" stroke="#444444" stroke-width="1"/></g></g>
+
+<!-- beam breaks: entry and end -->
+<line class="b1" x1="130" y1="134" x2="130" y2="246" stroke="#e65100" stroke-width="1.6" stroke-dasharray="4 3"/>
+<rect x="122" y="122" width="16" height="12" rx="2" fill="#444444"/>
+<rect x="122" y="246" width="16" height="12" rx="2" fill="#444444"/>
+<line class="b2" x1="370" y1="134" x2="370" y2="246" stroke="#e65100" stroke-width="1.6" stroke-dasharray="4 3"/>
+<rect x="362" y="122" width="16" height="12" rx="2" fill="#444444"/>
+<rect x="362" y="246" width="16" height="12" rx="2" fill="#444444"/>
+<circle class="g2" cx="370" cy="128" r="3" fill="#1a7f37"/>
+
+<!-- labels (still) -->
+<g font-size="12" fill="#222222">
+  <text x="130" y="272" text-anchor="middle">entry</text>
+  <text x="130" y="286" text-anchor="middle">beam break</text>
+  <text x="370" y="272" text-anchor="middle">end beam break:</text>
+  <text x="370" y="286" text-anchor="middle">stops the queue</text>
+  <text x="262" y="254" text-anchor="middle">tensioner</text>
+  <text x="96" y="236" text-anchor="middle">drive</text>
+  <text x="424" y="236" text-anchor="middle">idler</text>
+  <text x="504" y="158" text-anchor="end">to the</text>
+  <text x="504" y="172" text-anchor="end">shooter</text>
+</g>
+<path d="M448 186L494 186" stroke="#5c5c5c" stroke-width="1.4"/><path d="M490 181L499 186L490 191Z" fill="#5c5c5c"/>
+
+<!-- current graph: 0-8 s across 60-500, 2 px per amp -->
+<text x="16" y="306" font-size="13" font-weight="700" fill="#222222">Motor current</text>
+<line x1="60" y1="296" x2="60" y2="380" stroke="#444444" stroke-width="1"/>
+<line x1="60" y1="380" x2="500" y2="380" stroke="#444444" stroke-width="1"/>
+<text x="54" y="384" font-size="12" fill="#5c5c5c" text-anchor="end">0</text>
+<text x="54" y="344" font-size="12" fill="#5c5c5c" text-anchor="end">20 A</text>
+<line x1="60" y1="340" x2="500" y2="340" stroke="#5c5c5c" stroke-width="1.2" stroke-dasharray="5 4"/>
+<path d="M60 380L77.6 380L79.36 332L82.88 362L88.6 368L121.6 368L122.48 380L139.2 380L140.96 332L144.48 362L150.2 368L183.2 368L184.08 380L200.8 380L202.56 332L206.08 362L211.8 368L244.8 368L245.68 380L288.8 380L290.56 332L294.08 362L299.8 368L332.8 368L333.68 380L350.4 380L351.06 320L353.92 308L367.34 308L368.22 380L500 380" fill="none" stroke="#446ce3" stroke-width="2" stroke-linejoin="round"/>
+<rect x="350.84" y="304" width="16.5" height="76" fill="#c62828" opacity="0.12"/>
+<g font-size="12" fill="#222222">
+  <text x="85.6" y="322">start spikes: too short</text>
+  <text x="373.34" y="314" font-weight="700" fill="#c62828">jam: 0.3 s over 20 A,</text>
+  <text x="373.34" y="328" fill="#c62828">under 60 RPM, powered</text>
+</g>
+<!-- belt speed trace -->
+<path d="M60 418L77.6 418L80.24 406L120.28 406L121.6 418L139.2 418L141.84 406L181.88 406L183.2 418L200.8 418L203.44 406L243.48 406L244.8 418L288.8 418L291.44 406L331.48 406L332.8 418L500 418" fill="none" stroke="#1a7f37" stroke-width="2"/>
+<text x="500" y="412" font-size="12" fill="#222222" text-anchor="end">belt speed</text>
+<text x="500" y="434" font-size="12" fill="#5c5c5c" text-anchor="end">time</text>
+<g class="cur"><line x1="60" y1="294" x2="60" y2="422" stroke="#e65100" stroke-width="1.4" stroke-dasharray="3 3"/></g>
+
+<line x1="16" y1="444" x2="504" y2="444" stroke="#d6d6d6" stroke-width="1"/>
+<g font-size="12" fill="#5c5c5c">
+  <text x="16" y="462">Surface speed = pi x pulley diameter x RPM: 1.5 in at 600 RPM is 47 in/s (3.9 ft/s).</text>
+  <text x="16" y="480">Each move is one space, so the pieces stay apart; the end sensor says the row is full.</text>
+</g>
+</svg>

@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 492" width="520" height="492" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="a2-title a2-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="a2-title">Two-jointed arms</title>
+<desc id="a2-desc">Animated side view of a two-jointed arm: a shoulder on a tower and an elbow partway along, each with an absolute encoder on its shaft. The arm starts stowed inside the frame perimeter, folded with the forearm hanging down, then both joints move together to hold a game piece at a high goal outside the frame but inside the extension limit, holds, and folds back. Red gravity arrows point straight down from each link's center of mass. Beside it, two bars on the same scale show the gravity torque at each joint for an example arm (upper arm 3 lb and 24 in long, forearm 2 lb and 20 in): the shoulder carries both links, so its bar is far longer; the elbow carries only the forearm. The shoulder's load is cos(shoulder angle) times the upper arm's weight times its center-of-mass distance plus the forearm's weight times the upper arm's length, plus the forearm's weight times its center-of-mass distance times cos(shoulder angle plus elbow angle); the elbow's load is only that last term, so both depend on both angles. While the arm holds at the goal, a dashed elbow-down pose fades in: the same piece position reached with the elbow bent the other way, the second inverse-kinematics answer, with the elbow angle's sign flipped. Below the bars, a map of joint angles (configuration space) shades the poses that hit the robot, the floor or pass the extension limit; a dot moves along the straight path between the stowed and scoring poses, which stays in the safe region. Sources: FRC 997's 2-Jointed Arm Control System for FRC (2023); FRC 6328's 2023 arm code (ArmKinematics, ArmDynamics); REVLib feed forward control docs; REV Through Bore Encoder docs.</desc>
+<style>
+/* One 8 s loop: stowed inside the frame (0-8 %), both joints move together to the high score (8-40 %, eased),
+   hold (40-60 %) while the other (elbow-down) answer for the same point fades in, move back (60-92 %), rest.
+   Angles from level, up positive; the elbow angle is measured from the upper arm.
+   Without motion: the arm at the high score with both answers shown. */
+.sh { transform-box: view-box; transform-origin: 150px 248px; transform: rotate(-62.89deg); animation: sh 8s linear infinite; }
+.fa { transform-box: view-box; transform-origin: 254px 248px; transform: rotate(52.55deg); animation: fa 8s linear infinite; }
+.ga { transform-box: fill-box; transform-origin: 50% 0%; transform: rotate(62.89deg); animation: ga 8s linear infinite; }
+.gb { transform-box: fill-box; transform-origin: 50% 0%; transform: rotate(10.33deg); animation: gb 8s linear infinite; }
+.ba { transform-box: fill-box; transform-origin: 0% 50%; transform: scaleX(0.5573); animation: ba 8s linear infinite; }
+.bb { transform-box: fill-box; transform-origin: 0% 50%; transform: scaleX(0.1892); animation: bb 8s linear infinite; }
+.dot { transform: translate(-29.69px, -32.48px); animation: dot 8s linear infinite; }
+.alt { opacity: 1; animation: alt 8s linear infinite; }
+@keyframes sh { 0% { transform: rotate(-100deg); } 8% { transform: rotate(-100deg); } 10.67% { transform: rotate(-99.37deg); } 13.33% { transform: rotate(-97.51deg); } 16% { transform: rotate(-94.57deg); } 18.67% { transform: rotate(-90.72deg); } 21.33% { transform: rotate(-86.25deg); } 24% { transform: rotate(-81.44deg); } 26.67% { transform: rotate(-76.64deg); } 29.33% { transform: rotate(-72.17deg); } 32% { transform: rotate(-68.32deg); } 34.67% { transform: rotate(-65.37deg); } 37.33% { transform: rotate(-63.52deg); } 40% { transform: rotate(-62.89deg); } 60% { transform: rotate(-62.89deg); } 62.67% { transform: rotate(-63.52deg); } 65.33% { transform: rotate(-65.37deg); } 68% { transform: rotate(-68.32deg); } 70.67% { transform: rotate(-72.17deg); } 73.33% { transform: rotate(-76.64deg); } 76% { transform: rotate(-81.44deg); } 78.67% { transform: rotate(-86.25deg); } 81.33% { transform: rotate(-90.72deg); } 84% { transform: rotate(-94.57deg); } 86.67% { transform: rotate(-97.51deg); } 89.33% { transform: rotate(-99.37deg); } 92% { transform: rotate(-100deg); } 100% { transform: rotate(-100deg); } }
+@keyframes fa { 0% { transform: rotate(150deg); } 8% { transform: rotate(150deg); } 10.67% { transform: rotate(148.34deg); } 13.33% { transform: rotate(143.47deg); } 16% { transform: rotate(135.73deg); } 18.67% { transform: rotate(125.64deg); } 21.33% { transform: rotate(113.89deg); } 24% { transform: rotate(101.28deg); } 26.67% { transform: rotate(88.67deg); } 29.33% { transform: rotate(76.92deg); } 32% { transform: rotate(66.83deg); } 34.67% { transform: rotate(59.08deg); } 37.33% { transform: rotate(54.21deg); } 40% { transform: rotate(52.55deg); } 60% { transform: rotate(52.55deg); } 62.67% { transform: rotate(54.21deg); } 65.33% { transform: rotate(59.08deg); } 68% { transform: rotate(66.83deg); } 70.67% { transform: rotate(76.92deg); } 73.33% { transform: rotate(88.67deg); } 76% { transform: rotate(101.28deg); } 78.67% { transform: rotate(113.89deg); } 81.33% { transform: rotate(125.64deg); } 84% { transform: rotate(135.73deg); } 86.67% { transform: rotate(143.47deg); } 89.33% { transform: rotate(148.34deg); } 92% { transform: rotate(150deg); } 100% { transform: rotate(150deg); } }
+@keyframes ga { 0% { transform: rotate(100deg); } 8% { transform: rotate(100deg); } 10.67% { transform: rotate(99.37deg); } 13.33% { transform: rotate(97.51deg); } 16% { transform: rotate(94.57deg); } 18.67% { transform: rotate(90.72deg); } 21.33% { transform: rotate(86.25deg); } 24% { transform: rotate(81.44deg); } 26.67% { transform: rotate(76.64deg); } 29.33% { transform: rotate(72.17deg); } 32% { transform: rotate(68.32deg); } 34.67% { transform: rotate(65.37deg); } 37.33% { transform: rotate(63.52deg); } 40% { transform: rotate(62.89deg); } 60% { transform: rotate(62.89deg); } 62.67% { transform: rotate(63.52deg); } 65.33% { transform: rotate(65.37deg); } 68% { transform: rotate(68.32deg); } 70.67% { transform: rotate(72.17deg); } 73.33% { transform: rotate(76.64deg); } 76% { transform: rotate(81.44deg); } 78.67% { transform: rotate(86.25deg); } 81.33% { transform: rotate(90.72deg); } 84% { transform: rotate(94.57deg); } 86.67% { transform: rotate(97.51deg); } 89.33% { transform: rotate(99.37deg); } 92% { transform: rotate(100deg); } 100% { transform: rotate(100deg); } }
+@keyframes gb { 0% { transform: rotate(-50deg); } 8% { transform: rotate(-50deg); } 10.67% { transform: rotate(-48.97deg); } 13.33% { transform: rotate(-45.96deg); } 16% { transform: rotate(-41.16deg); } 18.67% { transform: rotate(-34.92deg); } 21.33% { transform: rotate(-27.64deg); } 24% { transform: rotate(-19.83deg); } 26.67% { transform: rotate(-12.03deg); } 29.33% { transform: rotate(-4.75deg); } 32% { transform: rotate(1.5deg); } 34.67% { transform: rotate(6.29deg); } 37.33% { transform: rotate(9.31deg); } 40% { transform: rotate(10.33deg); } 60% { transform: rotate(10.33deg); } 62.67% { transform: rotate(9.31deg); } 65.33% { transform: rotate(6.29deg); } 68% { transform: rotate(1.5deg); } 70.67% { transform: rotate(-4.75deg); } 73.33% { transform: rotate(-12.03deg); } 76% { transform: rotate(-19.83deg); } 78.67% { transform: rotate(-27.64deg); } 81.33% { transform: rotate(-34.92deg); } 84% { transform: rotate(-41.16deg); } 86.67% { transform: rotate(-45.96deg); } 89.33% { transform: rotate(-48.97deg); } 92% { transform: rotate(-50deg); } 100% { transform: rotate(-50deg); } }
+@keyframes ba { 0% { transform: scaleX(-0.0166); } 8% { transform: scaleX(-0.0166); } 10.67% { transform: scaleX(-0.0052); } 13.33% { transform: scaleX(0.0281); } 16% { transform: scaleX(0.0805); } 18.67% { transform: scaleX(0.1475); } 21.33% { transform: scaleX(0.2232); } 24% { transform: scaleX(0.3011); } 26.67% { transform: scaleX(0.3747); } 29.33% { transform: scaleX(0.4390); } 32% { transform: scaleX(0.4906); } 34.67% { transform: scaleX(0.5277); } 37.33% { transform: scaleX(0.5499); } 40% { transform: scaleX(0.5573); } 60% { transform: scaleX(0.5573); } 62.67% { transform: scaleX(0.5499); } 65.33% { transform: scaleX(0.5277); } 68% { transform: scaleX(0.4906); } 70.67% { transform: scaleX(0.4390); } 73.33% { transform: scaleX(0.3747); } 76% { transform: scaleX(0.3011); } 78.67% { transform: scaleX(0.2232); } 81.33% { transform: scaleX(0.1475); } 84% { transform: scaleX(0.0805); } 86.67% { transform: scaleX(0.0281); } 89.33% { transform: scaleX(-0.0052); } 92% { transform: scaleX(-0.0166); } 100% { transform: scaleX(-0.0166); } }
+@keyframes bb { 0% { transform: scaleX(0.1236); } 8% { transform: scaleX(0.1236); } 10.67% { transform: scaleX(0.1262); } 13.33% { transform: scaleX(0.1337); } 16% { transform: scaleX(0.1448); } 18.67% { transform: scaleX(0.1577); } 21.33% { transform: scaleX(0.1704); } 24% { transform: scaleX(0.1809); } 26.67% { transform: scaleX(0.1881); } 29.33% { transform: scaleX(0.1916); } 32% { transform: scaleX(0.1922); } 34.67% { transform: scaleX(0.1911); } 37.33% { transform: scaleX(0.1898); } 40% { transform: scaleX(0.1892); } 60% { transform: scaleX(0.1892); } 62.67% { transform: scaleX(0.1898); } 65.33% { transform: scaleX(0.1911); } 68% { transform: scaleX(0.1922); } 70.67% { transform: scaleX(0.1916); } 73.33% { transform: scaleX(0.1881); } 76% { transform: scaleX(0.1809); } 78.67% { transform: scaleX(0.1704); } 81.33% { transform: scaleX(0.1577); } 84% { transform: scaleX(0.1448); } 86.67% { transform: scaleX(0.1337); } 89.33% { transform: scaleX(0.1262); } 92% { transform: scaleX(0.1236); } 100% { transform: scaleX(0.1236); } }
+@keyframes dot { 0% { transform: translate(0px, 0px); } 8% { transform: translate(0px, 0px); } 10.67% { transform: translate(-0.51px, -0.55px); } 13.33% { transform: translate(-1.99px, -2.18px); } 16% { transform: translate(-4.35px, -4.76px); } 18.67% { transform: translate(-7.42px, -8.12px); } 21.33% { transform: translate(-11px, -12.04px); } 24% { transform: translate(-14.84px, -16.24px); } 26.67% { transform: translate(-18.69px, -20.44px); } 29.33% { transform: translate(-22.27px, -24.36px); } 32% { transform: translate(-25.34px, -27.72px); } 34.67% { transform: translate(-27.7px, -30.31px); } 37.33% { transform: translate(-29.18px, -31.93px); } 40% { transform: translate(-29.69px, -32.48px); } 60% { transform: translate(-29.69px, -32.48px); } 62.67% { transform: translate(-29.18px, -31.93px); } 65.33% { transform: translate(-27.7px, -30.31px); } 68% { transform: translate(-25.34px, -27.72px); } 70.67% { transform: translate(-22.27px, -24.36px); } 73.33% { transform: translate(-18.69px, -20.44px); } 76% { transform: translate(-14.84px, -16.24px); } 78.67% { transform: translate(-11px, -12.04px); } 81.33% { transform: translate(-7.42px, -8.12px); } 84% { transform: translate(-4.35px, -4.76px); } 86.67% { transform: translate(-1.99px, -2.18px); } 89.33% { transform: translate(-0.51px, -0.55px); } 92% { transform: translate(0px, 0px); } 100% { transform: translate(0px, 0px); } }
+@keyframes alt { 0%, 41% { opacity: 0; } 44%, 57% { opacity: 1; } 60%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+
+<!-- Title -->
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">Two-jointed arms</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">Two joints move together. Each joint's gravity load depends on both angles.</text>
+
+<!-- legend -->
+<circle cx="22" cy="65" r="6" fill="#ffffff" stroke="#222222" stroke-width="1.2"/>
+<path d="M22 65L28 65A6 6 0 0 1 22 71ZM22 65L16 65A6 6 0 0 1 22 59Z" fill="#222222"/>
+<text x="33" y="70" font-size="12" fill="#222222">center of mass</text>
+<path d="M140 58L140 68" stroke="#c62828" stroke-width="2.5"/>
+<path d="M135.5 66.5L140 74L144.5 66.5Z" fill="#c62828"/>
+<text x="150" y="70" font-size="12" fill="#222222">gravity</text>
+<circle cx="208" cy="65" r="6" fill="#446ce3" stroke="#444444" stroke-width="1"/>
+<text x="219" y="70" font-size="12" fill="#222222">absolute encoder</text>
+<circle cx="333" cy="65" r="6" fill="#f2c200" stroke="#444444" stroke-width="1"/>
+<text x="344" y="70" font-size="12" fill="#222222">game piece</text>
+
+<!-- frame perimeter and extension limits (still) -->
+<line x1="86" y1="346" x2="86" y2="112" stroke="#c8c8c8" stroke-width="1.2" stroke-dasharray="4 4"/>
+<line x1="246" y1="346" x2="246" y2="112" stroke="#c8c8c8" stroke-width="1.2" stroke-dasharray="4 4"/>
+<text x="150" y="106" font-size="12" fill="#5c5c5c" text-anchor="middle">frame perimeter</text>
+<line x1="30" y1="384" x2="30" y2="112" stroke="#5c5c5c" stroke-width="1.2" stroke-dasharray="6 4"/>
+<line x1="302" y1="384" x2="302" y2="112" stroke="#5c5c5c" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="304" y="106" font-size="12" fill="#5c5c5c" text-anchor="end">extension limit</text>
+<text x="30" y="106" font-size="12" fill="#5c5c5c" text-anchor="middle">limit</text>
+<text x="306" y="158" font-size="12" fill="#222222">goal</text>
+<rect x="266" y="152" width="32" height="5" fill="#7d8790" stroke="#444444" stroke-width="0.8"/>
+
+<!-- robot (still) -->
+<line x1="16" y1="388" x2="330" y2="388" stroke="#444444" stroke-width="1.5"/>
+<rect x="86" y="346" width="160" height="30" rx="4" fill="#b0b8c0" stroke="#444444" stroke-width="1"/>
+<rect x="80" y="356" width="172" height="14" rx="5" fill="#c62828" opacity="0.85"/>
+<circle cx="110" cy="380" r="8" fill="#333333"/><circle cx="222" cy="380" r="8" fill="#333333"/>
+<rect x="143" y="248" width="14" height="98" rx="3" fill="#b0b8c0" stroke="#444444" stroke-width="1"/>
+
+<!-- the other answer: elbow down, same piece position (fades in at the goal) -->
+<g class="alt" fill="none" stroke="#5c5c5c" stroke-width="2" stroke-dasharray="5 4">
+  <path d="M150 248L250.12 219.87L282 140"/>
+  <circle cx="250.12" cy="219.87" r="6"/>
+</g>
+<g class="alt" font-size="12" fill="#5c5c5c">
+  <text x="214" y="252">elbow down:</text>
+  <text x="214" y="267">same point</text>
+</g>
+
+<!-- the arm: shoulder group, with the forearm group inside it; drawn level, the animation sets the angles -->
+<g class="sh">
+  <rect x="143" y="241" width="118" height="14" rx="7" fill="#b0b8c0" stroke="#444444" stroke-width="1.2"/>
+  <g class="ga"><path d="M202 248L202 270" stroke="#c62828" stroke-width="3"/><path d="M197 268L202 278L207 268Z" fill="#c62828"/></g>
+  <circle cx="202" cy="248" r="5" fill="#ffffff" stroke="#222222" stroke-width="1.2"/>
+  <path d="M202 248l5 0a5 5 0 0 1 -5 5zM202 248l-5 0a5 5 0 0 1 5 -5z" fill="#222222"/>
+  <g class="fa">
+    <rect x="248" y="242" width="92" height="12" rx="6" fill="#9aa4ad" stroke="#444444" stroke-width="1.2"/>
+    <rect x="326" y="235" width="6" height="26" rx="1.5" fill="#7d8790" stroke="#444444" stroke-width="1"/>
+    <circle cx="340" cy="248" r="11" fill="#f2c200" stroke="#444444" stroke-width="1"/>
+    <g class="gb"><path d="M297 248L297 268" stroke="#c62828" stroke-width="3"/><path d="M292 266L297 276L302 266Z" fill="#c62828"/></g>
+    <circle cx="297" cy="248" r="5" fill="#ffffff" stroke="#222222" stroke-width="1.2"/>
+    <path d="M297 248l5 0a5 5 0 0 1 -5 5zM297 248l-5 0a5 5 0 0 1 5 -5z" fill="#222222"/>
+    <circle cx="254" cy="248" r="7" fill="#446ce3" stroke="#444444" stroke-width="1"/>
+    <circle cx="254" cy="248" r="2" fill="#ffffff"/>
+  </g>
+</g>
+<circle cx="150" cy="248" r="8" fill="#446ce3" stroke="#444444" stroke-width="1"/>
+<circle cx="150" cy="248" r="2.5" fill="#ffffff"/>
+<text x="16" y="262" font-size="12" fill="#222222">shoulder</text>
+<line x1="68" y1="258" x2="140" y2="250" stroke="#5c5c5c" stroke-width="1"/>
+<text x="16" y="306" font-size="12" fill="#5c5c5c">stowed: folded</text>
+<text x="16" y="321" font-size="12" fill="#5c5c5c">inside the frame</text>
+
+<!-- gravity torque bars, same scale -->
+<text x="344" y="96" font-size="13" font-weight="700" fill="#222222">Gravity torque, same scale</text>
+<text x="344" y="114" font-size="12" fill="#222222">shoulder: both links</text>
+<rect x="344" y="120" width="156" height="18" fill="#f6f6f6" stroke="#c8c8c8" stroke-width="1"/>
+<rect class="ba" x="396" y="122" width="104" height="14" fill="#c62828"/>
+<text x="344" y="158" font-size="12" fill="#222222">elbow: only its own</text>
+<rect x="344" y="164" width="156" height="18" fill="#f6f6f6" stroke="#c8c8c8" stroke-width="1"/>
+<rect class="bb" x="396" y="166" width="104" height="14" fill="#c62828"/>
+<line x1="396" y1="116" x2="396" y2="186" stroke="#222222" stroke-width="1.2"/>
+<text x="396" y="199" font-size="12" fill="#222222" text-anchor="middle">0</text>
+<text x="500" y="199" font-size="12" fill="#222222" text-anchor="end">104 in-lb</text>
+<text x="344" y="216" font-size="12" fill="#5c5c5c">at the goal: 58 and 20 in-lb</text>
+
+<!-- configuration space -->
+<text x="344" y="240" font-size="12" font-weight="700" fill="#222222">Configuration space</text>
+<rect x="356" y="252" width="144" height="120" fill="#ffffff" stroke="#444444" stroke-width="1"/>
+<path d="M356 368.67h144v3.33h-144zM364 335.33h32v3.33h-32zM492 335.33h8v3.33h-8zM356 332h48v3.33h-48zM484 332h16v3.33h-16zM356 328.67h48v3.33h-48zM476 328.67h24v3.33h-24zM356 325.33h48v3.33h-48zM476 325.33h24v3.33h-24zM356 322h40v3.33h-40zM468 322h32v3.33h-32zM356 318.67h40v3.33h-40zM468 318.67h32v3.33h-32zM356 315.33h40v3.33h-40zM460 315.33h40v3.33h-40zM356 312h32v3.33h-32zM460 312h40v3.33h-40zM356 308.67h32v3.33h-32zM452 308.67h48v3.33h-48zM356 305.33h24v3.33h-24zM452 305.33h48v3.33h-48zM356 302h24v3.33h-24zM444 302h56v3.33h-56zM356 298.67h16v3.33h-16zM444 298.67h56v3.33h-56zM356 295.33h16v3.33h-16zM444 295.33h56v3.33h-56zM356 292h8v3.33h-8zM444 292h56v3.33h-56zM436 288.67h64v3.33h-64zM436 285.33h64v3.33h-64zM436 282h64v3.33h-64zM444 278.67h48v3.33h-48zM444 275.33h40v3.33h-40zM356 252h144v3.33h-144z" fill="#c8c8c8"/>
+<line x1="356" y1="312" x2="500" y2="312" stroke="#e2e2e2" stroke-width="1"/>
+<path d="M436 362L406.31 329.52" stroke="#5c5c5c" stroke-width="1.4" stroke-dasharray="4 3"/>
+<circle cx="436" cy="362" r="3.5" fill="#5c5c5c"/>
+<circle cx="406.31" cy="329.52" r="3.5" fill="#5c5c5c"/>
+<circle class="alt" cx="368.55" cy="294.48" r="4" fill="#ffffff" stroke="#5c5c5c" stroke-width="1.4"/>
+<circle class="dot" cx="436" cy="362" r="5" fill="#c62828" stroke="#ffffff" stroke-width="1.2"/>
+<g font-size="12" fill="#5c5c5c">
+  <text x="352" y="262" text-anchor="end">up</text>
+  <text x="352" y="316" text-anchor="end">0</text>
+  <text x="356" y="386">0°</text>
+  <text x="500" y="386" text-anchor="end">180°</text>
+  <text x="428" y="386" text-anchor="middle">shoulder</text>
+</g>
+<text x="344" y="402" font-size="12" fill="#5c5c5c">up: elbow angle; gray: hits</text>
+<text x="344" y="416" font-size="12" fill="#5c5c5c">or goes past a limit</text>
+
+<line x1="16" y1="428" x2="504" y2="428" stroke="#d6d6d6" stroke-width="1"/>
+<g font-size="12" fill="#5c5c5c">
+  <text x="16" y="446">Elbow: forearm weight x its reach x cos(shoulder + elbow angle).</text>
+  <text x="16" y="463">Shoulder: cos(shoulder) x (upper arm and forearm pull), plus the elbow's term.</text>
+  <text x="16" y="480">REV's kCos sees one angle: compute each term and send it as arbitrary feedforward.</text>
+</g>
+</svg>

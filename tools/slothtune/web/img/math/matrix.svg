@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 446" width="520" height="446" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="mx-title mx-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="mx-title">Matrix times vector: row times column</title>
+<desc id="mx-desc">Animated. A 2 by 2 matrix with rows 2, 1 and 1, 3 multiplies the vector 3, 2. Row 1 lights up with the vector: 2 times 3 is 6, 1 times 2 is 2, and 6 plus 2 gives 8, the result's top number. Then row 2: 1 times 3 is 3, 3 times 2 is 6, and 3 plus 6 gives 9, the bottom number. Below, the same multiplication written as two equations, 2x + 1y = 8 and 1x + 3y = 9, which x = 3 and y = 2 solve; a note that the order of two matrices matters; and swerve kinematics as one matrix per module: module vx and module vy equal the rows 1, 0, minus y and 0, 1, x times the robot's vx, vy and spin rate omega. Worked example: a module 1 ft forward and 1 ft left of center, robot moving 4 ft/s forward while spinning at 2 rad/s, gets 2 ft/s forward and 2 ft/s left. With motion off it shows the finished result, 8 and 9. Sources: OpenStax Precalculus 2e (Matrices and Matrix Operations); 3Blue1Brown, Essence of Linear Algebra (Matrix multiplication as composition); WPILib Swerve drive kinematics and the SwerveDriveKinematics source.</desc>
+
+<style>
+/* One 9 s loop: row 1 times the column builds the 8 (8-36 %), row 2 builds the 9 (50-78 %), hold, reset at 94 %. Without motion: the finished result, 8 and 9. */
+.mxv1 { opacity: 0; animation: mxv1 9s linear infinite; }
+@keyframes mxv1 { 0% { opacity: 0; } 8% { opacity: 0; } 8.8% { opacity: 1; } 44% { opacity: 1; } 44.8% { opacity: 0; } 100% { opacity: 0; } }
+.mxv2 { opacity: 0; animation: mxv2 9s linear infinite; }
+@keyframes mxv2 { 0% { opacity: 0; } 50% { opacity: 0; } 50.8% { opacity: 1; } 86% { opacity: 1; } 86.8% { opacity: 0; } 100% { opacity: 0; } }
+.mxv3 { opacity: 0; animation: mxv3 9s linear infinite; }
+@keyframes mxv3 { 0% { opacity: 0; } 8% { opacity: 0; } 8.8% { opacity: 1; } 44% { opacity: 1; } 44.8% { opacity: 0; } 50% { opacity: 0; } 50.8% { opacity: 1; } 86% { opacity: 1; } 86.8% { opacity: 0; } 100% { opacity: 0; } }
+.mxv4 { opacity: 0; animation: mxv4 9s linear infinite; }
+@keyframes mxv4 { 0% { opacity: 0; } 8% { opacity: 0; } 8.8% { opacity: 1; } 18% { opacity: 1; } 18.8% { opacity: 0; } 100% { opacity: 0; } }
+.mxv5 { opacity: 0; animation: mxv5 9s linear infinite; }
+@keyframes mxv5 { 0% { opacity: 0; } 18% { opacity: 0; } 18.8% { opacity: 1; } 28% { opacity: 1; } 28.8% { opacity: 0; } 100% { opacity: 0; } }
+.mxv6 { opacity: 0; animation: mxv6 9s linear infinite; }
+@keyframes mxv6 { 0% { opacity: 0; } 50% { opacity: 0; } 50.8% { opacity: 1; } 60% { opacity: 1; } 60.8% { opacity: 0; } 100% { opacity: 0; } }
+.mxv7 { opacity: 0; animation: mxv7 9s linear infinite; }
+@keyframes mxv7 { 0% { opacity: 0; } 60% { opacity: 0; } 60.8% { opacity: 1; } 70% { opacity: 1; } 70.8% { opacity: 0; } 100% { opacity: 0; } }
+.mxv8 { opacity: 0; animation: mxv8 9s linear infinite; }
+@keyframes mxv8 { 0% { opacity: 1; } 0.8% { opacity: 1; } 36% { opacity: 1; } 36.8% { opacity: 0; } 94% { opacity: 0; } 94.8% { opacity: 1; } 100% { opacity: 1; } }
+.mxv9 { opacity: 1; animation: mxv9 9s linear infinite; }
+@keyframes mxv9 { 0% { opacity: 0; } 36% { opacity: 0; } 36.8% { opacity: 1; } 94% { opacity: 1; } 94.8% { opacity: 0; } 100% { opacity: 0; } }
+.mxv10 { opacity: 0; animation: mxv10 9s linear infinite; }
+@keyframes mxv10 { 0% { opacity: 1; } 0.8% { opacity: 1; } 78% { opacity: 1; } 78.8% { opacity: 0; } 94% { opacity: 0; } 94.8% { opacity: 1; } 100% { opacity: 1; } }
+.mxv11 { opacity: 1; animation: mxv11 9s linear infinite; }
+@keyframes mxv11 { 0% { opacity: 0; } 78% { opacity: 0; } 78.8% { opacity: 1; } 94% { opacity: 1; } 94.8% { opacity: 0; } 100% { opacity: 0; } }
+.mxv12 { opacity: 0; animation: mxv12 9s linear infinite; }
+@keyframes mxv12 { 0% { opacity: 0; } 8% { opacity: 0; } 8.8% { opacity: 1; } 18% { opacity: 1; } 18.8% { opacity: 0; } 100% { opacity: 0; } }
+.mxv13 { opacity: 0; animation: mxv13 9s linear infinite; }
+@keyframes mxv13 { 0% { opacity: 0; } 18% { opacity: 0; } 18.8% { opacity: 1; } 28% { opacity: 1; } 28.8% { opacity: 0; } 100% { opacity: 0; } }
+.mxv14 { opacity: 0; animation: mxv14 9s linear infinite; }
+@keyframes mxv14 { 0% { opacity: 0; } 28% { opacity: 0; } 28.8% { opacity: 1; } 36% { opacity: 1; } 36.8% { opacity: 0; } 100% { opacity: 0; } }
+.mxv15 { opacity: 1; animation: mxv15 9s linear infinite; }
+@keyframes mxv15 { 0% { opacity: 0; } 36% { opacity: 0; } 36.8% { opacity: 1; } 94% { opacity: 1; } 94.8% { opacity: 0; } 100% { opacity: 0; } }
+.mxv16 { opacity: 0; animation: mxv16 9s linear infinite; }
+@keyframes mxv16 { 0% { opacity: 0; } 50% { opacity: 0; } 50.8% { opacity: 1; } 60% { opacity: 1; } 60.8% { opacity: 0; } 100% { opacity: 0; } }
+.mxv17 { opacity: 0; animation: mxv17 9s linear infinite; }
+@keyframes mxv17 { 0% { opacity: 0; } 60% { opacity: 0; } 60.8% { opacity: 1; } 70% { opacity: 1; } 70.8% { opacity: 0; } 100% { opacity: 0; } }
+.mxv18 { opacity: 0; animation: mxv18 9s linear infinite; }
+@keyframes mxv18 { 0% { opacity: 0; } 70% { opacity: 0; } 70.8% { opacity: 1; } 78% { opacity: 1; } 78.8% { opacity: 0; } 100% { opacity: 0; } }
+.mxv19 { opacity: 1; animation: mxv19 9s linear infinite; }
+@keyframes mxv19 { 0% { opacity: 0; } 78% { opacity: 0; } 78.8% { opacity: 1; } 94% { opacity: 1; } 94.8% { opacity: 0; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">Matrix times vector: row times column</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">Each row meets the column: multiply the matching numbers, then add them up.</text>
+<g font-size="12" fill="#5c5c5c" text-anchor="middle"><text x="116" y="80">matrix A (2 rows, 2 columns)</text><text x="215" y="94">vector</text><text x="300" y="94">result</text></g>
+<rect class="mxv1" x="74" y="105" width="84" height="28" rx="4" fill="#fff3c4" stroke="#f2c200" stroke-width="1.2"/>
+<rect class="mxv2" x="74" y="150" width="84" height="28" rx="4" fill="#fff3c4" stroke="#f2c200" stroke-width="1.2"/>
+<rect class="mxv3" x="202" y="105" width="26" height="73" rx="4" fill="#fff3c4" stroke="#f2c200" stroke-width="1.2"/>
+<g class="mxv4" fill="none" stroke="#c62828" stroke-width="1.8"><circle cx="92" cy="118" r="14"/><circle cx="215" cy="118" r="14"/></g>
+<g class="mxv5" fill="none" stroke="#c62828" stroke-width="1.8"><circle cx="140" cy="118" r="14"/><circle cx="215" cy="163" r="14"/></g>
+<g class="mxv6" fill="none" stroke="#c62828" stroke-width="1.8"><circle cx="92" cy="163" r="14"/><circle cx="215" cy="118" r="14"/></g>
+<g class="mxv7" fill="none" stroke="#c62828" stroke-width="1.8"><circle cx="140" cy="163" r="14"/><circle cx="215" cy="163" r="14"/></g>
+<path d="M76 100H70V182H76" fill="none" stroke="#222222" stroke-width="1.6"/><path d="M156 100H162V182H156" fill="none" stroke="#222222" stroke-width="1.6"/>
+<path d="M204 100H198V182H204" fill="none" stroke="#222222" stroke-width="1.6"/><path d="M226 100H232V182H226" fill="none" stroke="#222222" stroke-width="1.6"/>
+<path d="M289 100H283V182H289" fill="none" stroke="#222222" stroke-width="1.6"/><path d="M311 100H317V182H311" fill="none" stroke="#222222" stroke-width="1.6"/>
+<g font-size="20" font-weight="700" fill="#222222" text-anchor="middle">
+<text x="92" y="125">2</text>
+<text x="140" y="125">1</text>
+<text x="215" y="125">3</text>
+<text x="92" y="170">1</text>
+<text x="140" y="170">3</text>
+<text x="215" y="170">2</text>
+</g>
+<text x="181" y="150" font-size="18" fill="#5c5c5c" text-anchor="middle">×</text>
+<text x="258" y="150" font-size="20" fill="#222222" text-anchor="middle">=</text>
+<text class="mxv8" x="300" y="125" font-size="20" fill="#c8c8c8" text-anchor="middle">?</text>
+<text class="mxv9" x="300" y="125" font-size="20" font-weight="700" fill="#c62828" text-anchor="middle">8</text>
+<text class="mxv10" x="300" y="170" font-size="20" fill="#c8c8c8" text-anchor="middle">?</text>
+<text class="mxv11" x="300" y="170" font-size="20" font-weight="700" fill="#c62828" text-anchor="middle">9</text>
+<text x="332" y="101" font-size="12" fill="#5c5c5c">row 1 × column</text>
+<text class="mxv12" x="332" y="125" font-size="15" fill="#222222">2×3</text>
+<text class="mxv13" x="332" y="125" font-size="15" fill="#222222">2×3 + 1×2</text>
+<text class="mxv14" x="332" y="125" font-size="15" fill="#222222">2×3 + 1×2 = 6 + 2</text>
+<text class="mxv15" x="332" y="125" font-size="15" fill="#222222">2×3 + 1×2 = 6 + 2 = 8</text>
+<text x="332" y="146" font-size="12" fill="#5c5c5c">row 2 × column</text>
+<text class="mxv16" x="332" y="170" font-size="15" fill="#222222">1×3</text>
+<text class="mxv17" x="332" y="170" font-size="15" fill="#222222">1×3 + 3×2</text>
+<text class="mxv18" x="332" y="170" font-size="15" fill="#222222">1×3 + 3×2 = 3 + 6</text>
+<text class="mxv19" x="332" y="170" font-size="15" fill="#222222">1×3 + 3×2 = 3 + 6 = 9</text>
+<line x1="16" y1="200" x2="504" y2="200" stroke="#d6d6d6" stroke-width="1"/>
+<text x="16" y="222" font-size="13" font-weight="700" fill="#222222">The same thing as two equations</text>
+<g font-size="14" fill="#222222"><text x="28" y="246">2x + 1y = 8</text><text x="28" y="268">1x + 3y = 9</text></g>
+<g font-size="12" fill="#5c5c5c"><text x="120" y="246">The matrix holds the numbers</text><text x="120" y="262">in front of x and y.</text><text x="120" y="278">x = 3 and y = 2 make both true.</text></g>
+<text x="336" y="222" font-size="13" font-weight="700" fill="#222222">Order matters</text>
+<g font-size="12" fill="#5c5c5c"><text x="336" y="246">A × B is usually not B × A.</text><text x="336" y="262">Turn, then slide: one spot.</text><text x="336" y="278">Slide, then turn: another.</text></g>
+<line x1="16" y1="296" x2="504" y2="296" stroke="#d6d6d6" stroke-width="1"/>
+<text x="16" y="318" font-size="13" font-weight="700" fill="#222222">Swerve: one small matrix per module (WPILib SwerveDriveKinematics)</text>
+<path d="M28 332H22V396H28" fill="none" stroke="#222222" stroke-width="1.6"/><path d="M104 332H110V396H104" fill="none" stroke="#222222" stroke-width="1.6"/>
+<g font-size="13" fill="#222222" text-anchor="middle"><text x="66" y="356">module vx</text><text x="66" y="382">module vy</text></g>
+<text x="124" y="369" font-size="15" fill="#222222" text-anchor="middle">=</text>
+<path d="M142 332H136V396H142" fill="none" stroke="#222222" stroke-width="1.6"/><path d="M226 332H232V396H226" fill="none" stroke="#222222" stroke-width="1.6"/>
+<g font-size="13" fill="#222222" text-anchor="middle"><text x="154" y="356">1</text><text x="184" y="356">0</text><text x="214" y="356">-y</text><text x="154" y="382">0</text><text x="184" y="382">1</text><text x="214" y="382">x</text></g>
+<text x="246" y="369" font-size="14" fill="#5c5c5c" text-anchor="middle">×</text>
+<path d="M264 332H258V396H264" fill="none" stroke="#222222" stroke-width="1.6"/><path d="M286 332H292V396H286" fill="none" stroke="#222222" stroke-width="1.6"/>
+<g font-size="13" fill="#222222" text-anchor="middle"><text x="275" y="350">vx</text><text x="275" y="369">vy</text><text x="275" y="388">ω</text></g>
+<g font-size="12" fill="#5c5c5c"><text x="308" y="348">x, y: where it sits (ft)</text><text x="308" y="364">+x forward, +y left of center</text><text x="308" y="380">vx, vy: robot speed (ft/s)</text><text x="308" y="396">ω (omega): spin rate (rad/s)</text></g>
+<text x="16" y="420" font-size="12" font-weight="700" fill="#222222">Example: module at x = 1 ft, y = 1 ft; robot 4 ft/s forward, spin 2 rad/s</text>
+<g font-size="12" fill="#5c5c5c"><text x="16" y="437">module vx = 4 + 0 - 1×2 = 2 ft/s</text><text x="236" y="437">module vy = 0 + 0 + 1×2 = 2 ft/s</text></g>
+</svg>

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 470" width="520" height="470" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="vsum-title vsum-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="vsum-title">Adding vectors</title>
+<desc id="vsum-desc">Animated top-down view of a swerve robot. A blue arrow shows it driving forward at 12 ft/s and an orange arrow shows it strafing left at 5 ft/s, both starting at the robot. The orange arrow slides so its tail sits on the blue arrow's tip (tip to tail), then a green arrow draws in from the robot to the orange tip: the sum, the robot's field velocity. A table then adds the vectors by components: x parts (forward) 12 + 0 = 12, y parts (left) 0 + 5 = 5; the size is the square root of 12 squared plus 5 squared, 13 ft/s, and the direction is atan2(5, 12), 22.6 degrees left of forward. Notes: the order does not matter; a swerve wheel's vector is the robot's velocity plus the turning part at that corner. Axes follow WPILib: +x forward, +y left. Sources: Math Is Fun: Vectors; OpenStax Precalculus 2e, 8.8 Vectors; WPILib coordinate system and swerve drive kinematics docs.</desc>
+
+<style>
+/* One 10 s loop: forward and strafe arrows start at the robot (0-8 %); the strafe arrow slides
+   tip to tail (8-28 %); the sum draws in (28-40 %); the component rows appear one by one (42-72 %);
+   hold (72-92 %); everything resets (92-100 %). Without motion: the finished picture. */
+.slide { transform: translateY(-168px); animation: slide 10s ease-in-out infinite; }
+.gshaft { stroke-dasharray: 170px 400px; animation: draw 10s linear infinite; }
+.ghead { animation: ghead 10s linear infinite; }
+.r1 { animation: r1 10s linear infinite; } .r2 { animation: r2 10s linear infinite; } .r3 { animation: r3 10s linear infinite; }
+.r4 { animation: r4 10s linear infinite; } .r5 { animation: r5 10s linear infinite; }
+@keyframes slide { 0% { transform: translateY(0px); } 8% { transform: translateY(0px); } 28% { transform: translateY(-168px); } 92% { transform: translateY(-168px); } 100% { transform: translateY(0px); } }
+@keyframes draw { 0% { stroke-dashoffset: 170px; } 28% { stroke-dashoffset: 170px; } 38% { stroke-dashoffset: 0px; } 92% { stroke-dashoffset: 0px; opacity: 1; } 96% { stroke-dashoffset: 0px; opacity: 0; } 100% { stroke-dashoffset: 170px; opacity: 0; } }
+@keyframes ghead { 0% { opacity: 0; } 37% { opacity: 0; } 40% { opacity: 1; } 92% { opacity: 1; } 96% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes r1 { 0% { opacity: 0; } 42% { opacity: 0; } 45% { opacity: 1; } 92% { opacity: 1; } 96% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes r2 { 0% { opacity: 0; } 48% { opacity: 0; } 51% { opacity: 1; } 92% { opacity: 1; } 96% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes r3 { 0% { opacity: 0; } 54% { opacity: 0; } 57% { opacity: 1; } 92% { opacity: 1; } 96% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes r4 { 0% { opacity: 0; } 60% { opacity: 0; } 63% { opacity: 1; } 92% { opacity: 1; } 96% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes r5 { 0% { opacity: 0; } 66% { opacity: 0; } 69% { opacity: 1; } 92% { opacity: 1; } 96% { opacity: 0; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">Adding vectors</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">Tip to tail, or add the x parts and the y parts: the same answer.</text>
+<path d="M16 65L38 65" stroke="#446ce3" stroke-width="3"/><text x="44" y="70" font-size="12" fill="#222222">forward 12 ft/s</text>
+<path d="M144 65L166 65" stroke="#d9730d" stroke-width="3"/><text x="172" y="70" font-size="12" fill="#222222">strafe left 5 ft/s</text>
+<path d="M282 65L304 65" stroke="#2e7d32" stroke-width="3"/><text x="310" y="70" font-size="12" fill="#222222">sum: field velocity</text>
+<path d="M40 150L40 120" stroke="#5c5c5c" stroke-width="1.6" fill="none"/><path d="M44 120L40 112L36 120Z" fill="#5c5c5c"/><text x="46" y="118" font-size="12" fill="#5c5c5c">+x forward</text>
+<path d="M40 150L12 150" stroke="#5c5c5c" stroke-width="1.6" fill="none"/><path d="M12 146L4 150L12 154Z" fill="#5c5c5c"/><text x="10" y="166" font-size="12" fill="#5c5c5c">+y left</text>
+<line x1="130" y1="192" x2="130" y2="360" stroke="#e2e2e2" stroke-width="1.2" stroke-dasharray="4 4"/>
+<line x1="130" y1="192" x2="200" y2="192" stroke="#e2e2e2" stroke-width="1.2" stroke-dasharray="4 4"/>
+<rect x="170" y="330" width="60" height="60" rx="6" fill="#e7e9ec" stroke="#444444" stroke-width="1.2"/>
+<rect x="176" y="334" width="10" height="14" rx="2" fill="#444444"/>
+<rect x="214" y="334" width="10" height="14" rx="2" fill="#444444"/>
+<rect x="176" y="372" width="10" height="14" rx="2" fill="#444444"/>
+<rect x="214" y="372" width="10" height="14" rx="2" fill="#444444"/>
+<text x="200" y="406" font-size="12" fill="#5c5c5c" text-anchor="middle">robot (top view)</text>
+<path d="M200 360L200 203" stroke="#446ce3" stroke-width="3" fill="none"/><path d="M205.5 203L200 192L194.5 203Z" fill="#446ce3"/>
+<text x="208" y="270" font-size="12" fill="#446ce3" font-weight="700">12 ft/s</text>
+<path class="gshaft" d="M200 360L134.615 203.077" stroke="#2e7d32" stroke-width="3.5" fill="none"/>
+<g class="ghead"><path d="M141 201.5L130 192L129 206.5Z" fill="#2e7d32"/><text x="78" y="246.0" font-size="12" fill="#2e7d32" font-weight="700">13 ft/s</text></g>
+<g class="slide"><path d="M200 360L141 360" stroke="#d9730d" stroke-width="3" fill="none"/><path d="M141 354.5L130 360L141 365.5Z" fill="#d9730d"/><text x="165.0" y="328" font-size="12" fill="#d9730d" font-weight="700" text-anchor="middle">5 ft/s</text></g>
+<circle cx="200" cy="360" r="3.5" fill="#222222"/>
+<text x="296" y="104" font-size="13" font-weight="700" fill="#222222">By components (ft/s)</text>
+<g font-size="12" fill="#5c5c5c"><text x="424" y="124" text-anchor="end">x (fwd)</text><text x="492" y="124" text-anchor="end">y (left)</text></g>
+<line x1="296" y1="130" x2="506" y2="130" stroke="#c8c8c8" stroke-width="1"/>
+<g class="r1" font-size="12"><text x="296" y="150" fill="#446ce3" font-weight="700">forward</text><text x="424" y="150" fill="#222222" text-anchor="end">12</text><text x="492" y="150" fill="#222222" text-anchor="end">0</text></g>
+<g class="r2" font-size="12"><text x="296" y="172" fill="#d9730d" font-weight="700">strafe</text><text x="424" y="172" fill="#222222" text-anchor="end">0</text><text x="492" y="172" fill="#222222" text-anchor="end">5</text></g>
+<g class="r3" font-size="12"><line x1="296" y1="181" x2="506" y2="181" stroke="#222222" stroke-width="1"/><text x="296" y="198" fill="#2e7d32" font-weight="700">sum</text><text x="424" y="198" fill="#222222" text-anchor="end">12</text><text x="492" y="198" fill="#222222" text-anchor="end">5</text></g>
+<g class="r4" font-size="12" fill="#222222"><text x="296" y="232" font-weight="700">Size (Pythagorean theorem):</text><text x="296" y="250">√(12² + 5²) = √169 = 13 ft/s</text></g>
+<g class="r5" font-size="12" fill="#222222"><text x="296" y="278" font-weight="700">Direction:</text><text x="296" y="296">atan2(5, 12) = 22.6° left of forward</text></g>
+<line x1="16" y1="422" x2="504" y2="422" stroke="#d6d6d6" stroke-width="1"/>
+<text x="16" y="440" font-size="12" font-weight="700" fill="#222222">Add x to x and y to y. Either order ends at the same tip.</text>
+<text x="16" y="458" font-size="12" fill="#5c5c5c">Swerve: each wheel's vector = the robot's velocity + the turning part at that corner.</text>
+</svg>

@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 512" width="520" height="512" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="cg-title cg-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="cg-title">The Canandgyro: keep still while it calibrates</title>
+<desc id="cg-desc">Animated. Top: one CAN bus, daisy-chained from SystemCore (or a roboRIO) to a SPARK, to the Canandgyro with CAN ID 12, set in Redux's Alchemist tool, and on to a PDH whose 120 ohm terminator ends the bus. Middle left: the Canandgyro seen from above with its one light; its Z axis points up, to the sky, and it is mounted flat, near the middle of the robot. Middle right: a dial shows its heading (yaw). A cursor moves along a timeline after power-on: the light turns solid yellow while it calibrates, when the robot must be kept still for a few seconds and the gyro works but less accurately, so the dial's gray needle wanders; then the light blinks green slowly, calibrated and seeing the robot controller on the CAN bus; then the robot code sets the yaw to 0 and the dial shows a green needle at 0. A key lists the light's other codes: slow red blink, the roboRIO not seen or another CAN fault; red and yellow in turn, a hardware fault; red and blue in turn, a CAN ID conflict; blinking blue, a firmware update in progress; solid blue, a firmware update failed. Typical drift: 0.2 degrees an hour standing still and 0.25 degrees a minute moving; it reads up to 2000 degrees a second and 16 g. Sources: Redux Robotics' Canandgyro docs (overview, specifications, LED codes, calibration, programming) and Alchemist CAN ID setup page; FRC Electrical's CAN page for the daisy chain and its terminator.</desc>
+<style>
+.cg-yel{opacity:1;animation:cg-yel 10s linear infinite}
+.cg-grn{opacity:0;animation:cg-grn 10s linear infinite}
+.cg-cur{transform:translateX(140px);animation:cg-cur 10s linear infinite}
+.cg-before{opacity:1;animation:cg-before 10s linear infinite}
+.cg-after{opacity:0;animation:cg-after 10s linear infinite}
+.cg-wander{transform-box:view-box;transform-origin:400px 220px;transform:rotate(16deg);animation:cg-wander 10s ease-in-out infinite}
+@keyframes cg-yel{0%{opacity:0}0.9%{opacity:0}1%{opacity:1}44.9%{opacity:1}45%{opacity:0}100%{opacity:0}}
+@keyframes cg-grn{0%{opacity:0}44.9%{opacity:0}45%{opacity:1}49.9%{opacity:1}50%{opacity:0}54.9%{opacity:0}55%{opacity:1}59.9%{opacity:1}60%{opacity:0}64.9%{opacity:0}65%{opacity:1}69.9%{opacity:1}70%{opacity:0}74.9%{opacity:0}75%{opacity:1}79.9%{opacity:1}80%{opacity:0}84.9%{opacity:0}85%{opacity:1}89.9%{opacity:1}90%{opacity:0}94.9%{opacity:0}95%{opacity:1}100%{opacity:1}}
+@keyframes cg-cur{0%{transform:translateX(0px);opacity:0}1%{transform:translateX(0px);opacity:1}4%{transform:translateX(30px);opacity:1}45%{transform:translateX(250px);opacity:1}57%{transform:translateX(370px);opacity:1}95%{transform:translateX(488px);opacity:1}98%{transform:translateX(488px);opacity:0}100%{transform:translateX(488px);opacity:0}}
+@keyframes cg-before{0%{opacity:1}56%{opacity:1}56.8%{opacity:0}98.2%{opacity:0}99.4%{opacity:1}100%{opacity:1}}
+@keyframes cg-after{0%{opacity:0}57%{opacity:0}57.8%{opacity:1}96.8%{opacity:1}98%{opacity:0}100%{opacity:0}}
+@keyframes cg-wander{0%{transform:rotate(16deg)}12%{transform:rotate(24deg)}25%{transform:rotate(10deg)}38%{transform:rotate(20deg)}50%{transform:rotate(14deg)}57%{transform:rotate(16deg)}100%{transform:rotate(16deg)}}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="28" font-size="16" font-weight="700" fill="#222222">The Canandgyro: keep still while it calibrates</text>
+<text x="16" y="47" font-size="12" fill="#5c5c5c">The team's gyro from 2027 sits on a CAN bus and calibrates at power-on.</text>
+
+<line x1="108" y1="84" x2="148" y2="84" stroke="#d4a800" stroke-width="3"/>
+<line x1="224" y1="84" x2="264" y2="84" stroke="#d4a800" stroke-width="3"/>
+<line x1="372" y1="84" x2="412" y2="84" stroke="#d4a800" stroke-width="3"/>
+<line x1="108" y1="94" x2="148" y2="94" stroke="#2e7d32" stroke-width="3"/>
+<line x1="224" y1="94" x2="264" y2="94" stroke="#2e7d32" stroke-width="3"/>
+<line x1="372" y1="94" x2="412" y2="94" stroke="#2e7d32" stroke-width="3"/>
+<rect x="16" y="72" width="92" height="34" rx="4" fill="#f4f4f4" stroke="#444444" stroke-width="1.4"/>
+<text x="62" y="94" font-size="12" font-weight="700" fill="#222222" text-anchor="middle">SystemCore</text>
+<rect x="148" y="72" width="76" height="34" rx="4" fill="#f4f4f4" stroke="#444444" stroke-width="1.4"/>
+<text x="186" y="94" font-size="12" font-weight="700" fill="#222222" text-anchor="middle">SPARK</text>
+<rect x="264" y="72" width="108" height="34" rx="4" fill="#e7edfb" stroke="#444444" stroke-width="1.4"/>
+<text x="308" y="94" font-size="12" font-weight="700" fill="#222222" text-anchor="middle">Canandgyro</text>
+<circle cx="360" cy="89" r="5" fill="#ffffff" stroke="#444444" stroke-width="1.2"/>
+<circle class="cg-yel" cx="360" cy="89" r="5" fill="#e0b400" stroke="#444444" stroke-width="1.2"/>
+<circle class="cg-grn" cx="360" cy="89" r="5" fill="#1a7f37" stroke="#444444" stroke-width="1.2"/>
+<rect x="412" y="72" width="92" height="34" rx="4" fill="#f4f4f4" stroke="#444444" stroke-width="1.4"/>
+<text x="458" y="94" font-size="12" font-weight="700" fill="#222222" text-anchor="middle">PDH</text>
+<text x="62" y="121" font-size="12" fill="#5c5c5c" text-anchor="middle">or roboRIO</text>
+<text x="318" y="121" font-size="12" font-weight="700" fill="#446ce3" text-anchor="middle">CAN ID 12 (Alchemist)</text>
+<text x="458" y="121" font-size="12" fill="#5c5c5c" text-anchor="middle">120 Ω ends it</text>
+<text x="16" y="139" font-size="12" fill="#5c5c5c">Daisy-chained device to device; every device ships as ID 0, so give each its own.</text>
+
+<line x1="262" y1="150" x2="262" y2="292" stroke="#d6d6d6" stroke-width="1"/>
+<rect x="30" y="160" width="104" height="104" rx="10" fill="#e7edfb" stroke="#444444" stroke-width="1.6"/>
+<text x="82" y="182" font-size="13" font-weight="700" fill="#222222" text-anchor="middle">Canandgyro</text>
+<circle cx="82" cy="208" r="8" fill="#ffffff" stroke="#444444" stroke-width="1.2"/>
+<circle class="cg-yel" cx="82" cy="208" r="8" fill="#e0b400" stroke="#444444" stroke-width="1.2"/>
+<circle class="cg-grn" cx="82" cy="208" r="8" fill="#1a7f37" stroke="#444444" stroke-width="1.2"/>
+<text x="82" y="230" font-size="12" fill="#5c5c5c" text-anchor="middle">its light</text>
+<circle cx="70" cy="248" r="6" fill="#ffffff" stroke="#222222" stroke-width="1.4"/>
+<circle cx="70" cy="248" r="2" fill="#222222"/>
+<text x="82" y="252" font-size="12" font-weight="700" fill="#222222">Z up</text>
+<g font-size="12" fill="#222222">
+<text x="144" y="180">Z axis to the sky</text>
+<text x="144" y="196">(yaw is turning</text>
+<text x="144" y="212">about gravity)</text>
+<text x="144" y="236">Flat, and</text>
+<text x="144" y="252">near the middle</text>
+<text x="144" y="268">of the robot</text>
+</g>
+<text x="82" y="286" font-size="12" fill="#5c5c5c" text-anchor="middle">seen from above</text>
+
+<text x="400" y="154" font-size="13" font-weight="700" fill="#222222" text-anchor="middle">Its heading (yaw)</text>
+<circle cx="400" cy="220" r="50" fill="#fafafa" stroke="#444444" stroke-width="1.4"/>
+<line x1="400" y1="170" x2="400" y2="178" stroke="#444444" stroke-width="2"/>
+<text x="384" y="168" font-size="12" fill="#5c5c5c" text-anchor="end">0°</text>
+<g class="cg-before"><g class="cg-wander"><line x1="400" y1="220" x2="400" y2="180" stroke="#8a8a8a" stroke-width="3" stroke-dasharray="5 4" stroke-linecap="round"/></g></g>
+<g class="cg-after"><line x1="400" y1="220" x2="400" y2="178" stroke="#1a7f37" stroke-width="4" stroke-linecap="round"/><path d="M393 184 L400 171 L407 184Z" fill="#1a7f37"/></g>
+<circle cx="400" cy="220" r="5" fill="#444444"/>
+<text class="cg-before" x="400" y="290" font-size="12" font-weight="700" fill="#5c5c5c" text-anchor="middle">works, less accurately</text>
+<text class="cg-after" x="400" y="290" font-size="12" font-weight="700" fill="#1a7f37" text-anchor="middle">code sets yaw to 0</text>
+
+<text x="16" y="307" font-size="13" font-weight="700" fill="#222222">After power-on (not to scale)</text>
+<rect x="16" y="322" width="30" height="24" fill="#eeeeee" stroke="#444444" stroke-width="1"/>
+<rect x="46" y="322" width="220" height="24" fill="#fbf3d2" stroke="#444444" stroke-width="1"/>
+<rect x="266" y="322" width="120" height="24" fill="#e6f2ea" stroke="#444444" stroke-width="1"/>
+<rect x="386" y="322" width="118" height="24" fill="#e7edfb" stroke="#444444" stroke-width="1"/>
+<text x="31" y="338" font-size="12" fill="#222222" text-anchor="middle">on</text>
+<text x="156" y="338" font-size="12" font-weight="700" fill="#7a5c00" text-anchor="middle">calibrating: keep still</text>
+<text x="326" y="338" font-size="12" font-weight="700" fill="#1a7f37" text-anchor="middle">calibrated</text>
+<text x="445" y="338" font-size="12" font-weight="700" fill="#446ce3" text-anchor="middle">yaw set to 0</text>
+<text x="156" y="363" font-size="12" fill="#5c5c5c" text-anchor="middle">solid yellow, a few seconds still</text>
+<text x="326" y="363" font-size="12" fill="#5c5c5c" text-anchor="middle">slow green blink</text>
+<text x="445" y="363" font-size="12" fill="#5c5c5c" text-anchor="middle">by your code</text>
+<g class="cg-cur"><path d="M8 311 L16 321 L24 311Z" fill="#222222"/></g>
+
+<line x1="16" y1="374" x2="504" y2="374" stroke="#d6d6d6" stroke-width="1"/>
+<text x="16" y="392" font-size="13" font-weight="700" fill="#222222">Its other light codes (Redux)</text>
+<g stroke="#444444" stroke-width="1">
+<circle cx="22" cy="406" r="5" fill="#c62828"/>
+<circle cx="22" cy="424" r="5" fill="#c62828"/><circle cx="34" cy="424" r="5" fill="#e0b400"/>
+<circle cx="22" cy="442" r="5" fill="#c62828"/><circle cx="34" cy="442" r="5" fill="#1f5fd1"/>
+<circle cx="300" cy="406" r="5" fill="#1f5fd1"/>
+<circle cx="300" cy="424" r="5" fill="#1f5fd1"/>
+</g>
+<g font-size="12" fill="#222222">
+<text x="46" y="410">slow red blink: no roboRIO, or a CAN fault</text>
+<text x="46" y="428">red and yellow in turn: hardware fault</text>
+<text x="46" y="446">red and blue in turn: CAN ID conflict</text>
+<text x="312" y="410">blinking blue: firmware update</text>
+<text x="312" y="428">solid blue: update failed</text>
+</g>
+
+<line x1="16" y1="460" x2="504" y2="460" stroke="#d6d6d6" stroke-width="1"/>
+<text x="16" y="479" font-size="13" fill="#222222">Typical drift: 0.2° an hour standing still, 0.25° a minute moving.</text>
+<text x="16" y="499" font-size="12" fill="#5c5c5c">Reads up to 2000°/s and 16 g. Numbers and light codes: Redux Robotics.</text>
+</svg>

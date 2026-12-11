@@ -7,6 +7,10 @@ Michael     # Michael Jansen, PathPlanner's author (its license)
 Jansen
 Tyler       # Tyler Veness, Controls Engineering in FRC
 Veness
+Luca        # De Luca, Oriolo and Vendittelli: the robotics paper Ramsete comes from (lesson link)
+Oriolo
+Vendittelli
+Dijkstra    # Dijkstra's algorithm (two-jointed arm lesson)
 Rampy       # Stuart Rampy, this repo's owner
 Kishore     # a student's first name in the team's own public Peashooter auto, kept (Stuart 12-07)
 Kishores
@@ -439,3 +443,18 @@ Qual
 Elim
 Loosen
 Stalling
+# 12-11 lessons: math, mechanisms, the Canandgyro, Ramsete
+Chap        # pieces of link addresses
+Mnj
+Indexersand
+Compass
+Experimental
+Wheeled
+Essence
+Fun
+Stax
+Pythagorean
+Integrals
+Multivariate
+Shine
+Smoothing

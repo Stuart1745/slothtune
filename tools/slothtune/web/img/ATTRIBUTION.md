@@ -146,7 +146,7 @@ every view, also fall outside), scaled from 10800 to 2000 px wide and reduced to
 because the 3.7 MB SVG holds the panel left out. Every view of it says so under it.
 
 The Lessons (`../learn.js`: Robot modes, The 2027 FIRST Driver Station, Deadman, The robot's
-network, The navX gyro, Moving to SystemCore in 2027), the Guide's and Day's Driver Station steps,
+network, The Canandgyro, Moving to SystemCore in 2027), the Guide's and Day's Driver Station steps,
 and the Trouble tab's roboRIO and radio views (`../frcmap.js`) show them, credited under each.
 
 ## brand/
