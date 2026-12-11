@@ -588,11 +588,16 @@ def _key(e):
     return None, None
 
 
-def trend(counts):
-    """``(word, sentence)`` for how often something happened, oldest match first."""
+def plural(noun):
+    return "matches" if noun == "match" else noun + "s"
+
+
+def trend(counts, noun="match"):
+    """``(word, sentence)`` for how often something happened, oldest first. ``noun``: "match" after a
+    match, "log" in the shop (Troubleshoot's From the logs, decision 310b)."""
     n = len(counts)
     seen = [i for i, c in enumerate(counts) if c]
-    where = f"In {len(seen)} of {n} match{'es' if n != 1 else ''}"
+    where = f"In {len(seen)} of {n} {noun if n == 1 else plural(noun)}"
     if not seen:
         return None, ""
     if n >= 3 and len(seen) >= 2 and counts[-1]:
@@ -602,20 +607,20 @@ def trend(counts):
         if early and sum(early) > 0 and mean > 1.5 * sum(early) / len(early) and mean > max(early):
             return "worse", f"{where}, and more often lately: {', '.join(str(c) for c in counts)} (oldest first)."
         if all(counts[i] < counts[i + 1] for i in range(seen[0], n - 1)) and len(seen) >= 3:
-            return "worse", f"{where}, more each match: {', '.join(str(c) for c in counts)} (oldest first)."
+            return "worse", f"{where}, more each {noun}: {', '.join(str(c) for c in counts)} (oldest first)."
     if n >= 3 and counts[-1] and len(seen) >= 2:
         k = max(1, n // 2)
         late, early = counts[-k:], [c for c in counts[:-k]]
         if early and sum(early) > 0 and sum(late) / len(late) < 0.67 * sum(early) / len(early) and max(late) < max(early):
             return "better", f"{where}, but less often lately: {', '.join(str(c) for c in counts)} (oldest first)."
     if seen == [n - 1] and n >= 2:
-        return "new", f"New: only in the last match, not in the {n - 1} before it."
+        return "new", f"New: only in the last {noun}, not in the {n - 1} before it."
     if len(seen) == n and n >= 2:
-        return "every", f"Every match: {', '.join(str(c) for c in counts)} (oldest first)."
+        return "every", f"Every {noun}: {', '.join(str(c) for c in counts)} (oldest first)."
     if n >= 3 and not counts[-1] and not counts[-2]:
         return "gone", f"{where}, but not in the last 2: fixed, or not yet seen again."
     if len(seen) == 1:
-        return "once", f"Once, in 1 of {n} matches."
+        return "once", f"Once, in 1 of {n} {plural(noun)}."
     return "again", f"{where}: {', '.join(str(c) for c in counts)} (oldest first)."
 
 
@@ -640,7 +645,7 @@ def _where(kind, sub, wiring_map):
     return out
 
 
-def issues(matches, ds=None, wiring_map=None):
+def issues(matches, ds=None, wiring_map=None, noun="match"):
     """Every trouble across ``matches`` (oldest first), worst and most urgent first."""
     n = len(matches)
     ds = ds or [None] * n
@@ -687,7 +692,7 @@ def issues(matches, ds=None, wiring_map=None):
 
     out = []
     for (kind, sub), g in groups.items():
-        word, sentence = trend(g["counts"])
+        word, sentence = trend(g["counts"], noun)
         if not word:
             continue
         cat = CATALOG.get(kind) or {}
@@ -782,8 +787,9 @@ CHECKED = [("brownout", "Brownouts"), ("busoff", "The CAN bus shutting down"), (
            ("damage", "Trouble right after a hit")]
 
 
-def report(paths, wiring_map=None, ds_sessions=None, cache=READS):
-    """The whole after-the-match report for these match logs (any order)."""
+def report(paths, wiring_map=None, ds_sessions=None, cache=READS, noun="match"):
+    """The whole after-the-match report for these match logs (any order). ``noun``: "log" words it for
+    the shop (Troubleshoot's From the logs)."""
     reads, bad = [], []
     for p in paths:
         try:
@@ -793,24 +799,25 @@ def report(paths, wiring_map=None, ds_sessions=None, cache=READS):
     reads.sort(key=lambda m: m["mtime"])
     sessions = dslog.find_logs() if ds_sessions is None else ds_sessions
     ds = [ds_session_for(m, sessions) for m in reads]
-    found = issues(reads, ds, wiring_map)
+    found = issues(reads, ds, wiring_map, noun)
     bq = BQ.judge_logs([m["bq"] for m in reads], wiring_map) if reads else []
     found += from_build_quality(bq, len(reads), found)
     found.sort(key=lambda x: (LEVEL_RANK.get(x["level"], 2), TREND_RANK.get(x["trend"], 9)))
     kinds = {x["kind"] for x in found} | {"watch" for x in found if x["kind"] == "watch_group"}
-    clean = [f"{words}: none in {len(reads)} match{'es' if len(reads) != 1 else ''}"
+    clean = [f"{words}: none in {len(reads)} {noun if len(reads) == 1 else plural(noun)}"
              for k, words in CHECKED if k not in kinds and reads]
     if reads and any(ds) and "ds_drop" not in kinds:
         clean.append("The Driver Station's link: no drops")
     cant = []
     if reads and not any(ds):
-        cant.append("The link to the robot: no Driver Station log on this laptop for these matches. The drive team's "
+        cant.append(f"The link to the robot: no Driver Station log on this laptop for these {plural(noun)}. The drive team's "
                     "laptop has them: run this there too, or copy its Log Files folder.")
     sims = sum(1 for m in reads if m.get("simulated"))
     if sims:
         cant.append(f"{sims} of these logs came from the simulator: build quality skips them, and no wiring was tested.")
     cant.append("What only eyes and hands find: a loose bolt with no electrical sign, worn tread, a bent or cracked "
-                "part, a frayed belt. The Post-flight list's checks are still a person's.")
+                "part, a frayed belt. " + ("Look and touch: the logs can't." if noun == "log"
+                                          else "The Post-flight list's checks are still a person's."))
     matches = [{"name": m["name"], "label": m["label"], "mtime": m["mtime"], "fms": m["fms"], "simulated": m["simulated"],
                 "duration_s": m["duration_s"], "battery": m["battery"], "battery_min": m["battery_min"],
                 "events": len(m.get("events") or []), "ds": (d or {}).get("name")} for m, d in zip(reads, ds)]

@@ -364,7 +364,27 @@ const Trouble = (() => {
   // beside the grouped list was two ways in to the same problems. The switch carries the messages'
   // count, red while an error keeps happening.
   let homeView = "symptoms";
-  const LIST_VIEWS = ["symptoms", "all", "quality"];
+  const LIST_VIEWS = ["symptoms", "all", "quality", "logs"];
+  // From the logs (decision 310b, Stuart 12-11: "a version of the match log checker inside of the
+  // troubleshooting tab ... while we are troubleshooting things in the shop"): logcheck.js, the same
+  // checker as Match checks' Post-flight, worded for logs, the issue list left and the issue it opens
+  // right. Its two panels are made once and moved into each repaint, so what it read and the open
+  // issue survive one.
+  let lc = null, trShown = false;
+  const lcPanel = document.createElement("section"), lcDetail = document.createElement("section");
+  lcPanel.className = "panel pm lc-panel";
+  lcPanel.setAttribute("aria-labelledby", "lc-h");
+  lcDetail.className = "panel pm-detail lc-detail";
+  lcDetail.setAttribute("aria-labelledby", "lc-dh");
+  lcDetail.tabIndex = -1;
+  function mountLogs() {
+    const w = $("#ts-lc", root);
+    if (!w) return;
+    w.append(lcPanel, lcDetail);
+    lc = lc || LogCheck.create({ panel: lcPanel, detail: lcDetail, key: "lc", shop: true, closeLabel: null, autoOpen: true,
+      symptom: id => open(id), active: () => trShown && homeView === "logs" && !current });
+    lc.paint();
+  }
   // On a laptop screen the problem views fit the work area, scrolling inside themselves (style.css
   // .ts-home), never the page.
   function paintList() {
@@ -372,14 +392,15 @@ const Trouble = (() => {
     root.innerHTML = `<div class="stack${LIST_VIEWS.includes(homeView) ? " ts-home" : ""}">
       <div class="panel ts-watch" id="ts-watch">${watchHtml(lastWatch)}</div>
       <div class="panel"><div class="row spread">
-          <h2 data-tip="trouble.list">${{ symptoms: "Troubleshoot: start from what you see", all: "Every problem, grouped", msgs: "What the robot keeps reporting", lights: "What does its status light mean?", quality: "Build quality: what the robot's records show" }[homeView]}</h2>
+          <h2 data-tip="trouble.list">${{ symptoms: "Troubleshoot: start from what you see", all: "Every problem, grouped", msgs: "What the robot keeps reporting", lights: "What does its status light mean?", quality: "Build quality: what the robot's records show", logs: "From the logs: what the robot recorded" }[homeView]}</h2>
           <div class="row"><button class="btn" id="tr-net" data-tip="net.check">Check the networks</button>
           <div class="seg" role="group" aria-label="Show">
             <button ${on("symptoms")} data-tip="trouble.list">Start here</button>
             <button ${on("all")} data-tip="trouble.all">All problems</button>
             <button ${on("msgs")} data-tip="trouble.msgs">Robot messages <span id="tr-msgs-count" class="chip"></span></button>
             <button ${on("lights")} data-tip="trouble.lights">Status lights</button>
-            <button ${on("quality")} data-tip="trouble.quality">Build quality</button></div></div></div>
+            <button ${on("quality")} data-tip="trouble.quality">Build quality</button>
+            <button ${on("logs")} data-tip="trouble.logs">From the logs</button></div></div></div>
         ${homeView === "all" ? `<p class="hint wide">Pick the closest. Then answer one yes/no question at a time: <b>yes means that part is fine</b>, and the first <b>no</b> is usually the cause. The questions go cheapest and most likely first; nothing needs the robot moving until the motionless checks pass.</p>`
           : homeView === "lights" ? `<p class="hint wide">Pick the device, then find its light's color and pattern. Each row says what it means and what to do; with the robot connected, the rows it should be showing now are marked.</p>`
           : homeView === "msgs" ? `<div class="row spread"><p class="small muted" id="tr-msgs-src"></p>
@@ -387,6 +408,7 @@ const Trouble = (() => {
       ${homeView === "symptoms" ? `<div class="ts-home-body">${entryHtml() || symptomsHtml()}</div>`
         : homeView === "all" ? `<div class="ts-home-body">${symptomsHtml()}</div>`
         : homeView === "quality" ? `<div class="ts-home-body bq">${bqHtml()}</div>`
+        : homeView === "logs" ? `<div class="ts-home-body lc-wrap" id="ts-lc"></div>`
         : homeView === "lights" ? lightsHtml()
         : `<div class="panel tr-msgs"><div id="tr-msgs-list" class="tr-msgs-list"></div></div>`}</div>`;
     $$(".symptom, [data-open]", root).forEach(b => b.onclick = () => open(b.dataset.id || b.dataset.open));
@@ -425,6 +447,7 @@ const Trouble = (() => {
     const clear = $("#tr-msgs-clear", root);
     if (clear) clear.onclick = async () => { await App.api("/api/robotlog/clear", {}); loadMessages(true); };
     loadMessages();
+    mountLogs();
     wireWatch();
     wireHelp(root);
   }
@@ -823,7 +846,11 @@ const Trouble = (() => {
     }
   }
 
-  App.on("tab", t => { if (t === "trouble" && !current) list(); });
+  App.on("tab", t => {
+    trShown = t === "trouble";
+    if (trShown && lc) lc.reset();   // logs pulled from Match checks since: read them again
+    if (trShown && !current) list();
+  });
   list();
   return { open, showLights };
 })();

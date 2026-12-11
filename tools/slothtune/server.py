@@ -790,10 +790,11 @@ def api_postmatch(query=None):
     except ValueError:
         n = PM.NEWEST
     folder = q.get("folder") or ""
+    noun = "log" if q.get("noun") == "log" else "match"   # Troubleshoot's From the logs says "log"
     if source == "folder" and not os.path.isdir(os.path.expanduser(folder)):
         return {"ok": False, "error": "Not a folder: " + folder}
     paths = _postmatch_paths(source, folder, n)
-    rep = PM.report(paths, S.wiring_map()) if paths else {"ok": True, "matches": [], "issues": [], "clean": [],
+    rep = PM.report(paths, S.wiring_map(), noun=noun) if paths else {"ok": True, "matches": [], "issues": [], "clean": [],
                                                           "cant_see": [], "unreadable": []}
     rep.update(source=source, folder=folder if source == "folder" else PM.cache_dir(S.project.name if S.project else None),
                n=n, robot=S.project.name if S.project else None, pull=dict(_PULL))

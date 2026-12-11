@@ -2264,8 +2264,8 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 .pm-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .pm-head h3 { margin: 0; }
 .pm-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.mc .pm-ctl .seg { display: inline-flex; }
-.mc .pm-ctl .seg button { flex: none; white-space: nowrap; }
+.pm-ctl .seg { display: inline-flex; }
+.pm-ctl .seg button { flex: none; white-space: nowrap; }
 .pm-status { margin: 0; }
 .pm h4 { margin: 10px 0 2px; font-size: 13px; }
 .pm-cols, .pm-row { display: grid; grid-template-columns: 50px minmax(0, 1fr) 84px repeat(var(--n), 24px); gap: 6px; align-items: center; }
@@ -2319,8 +2319,8 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 .l-common { background: var(--info-bg); color: var(--info); }
 .l-less-common { background: var(--seg); color: var(--ink); }
 .l-rare { border-color: var(--rule); color: var(--muted); }
-.mc .pm-views { display: flex; }
-.mc .pm-views button { flex: 1; white-space: nowrap; }
+.pm-views { display: flex; }
+.pm-views button { flex: 1; white-space: nowrap; }
 .pm-vn { font: 700 12px/1 var(--mono); opacity: .8; }
 .pm-tcols, .pm-trow { display: grid; grid-template-columns: minmax(0, 1fr) 62px repeat(var(--n), 40px); gap: 6px; align-items: center; }
 .pm-tcols > span:first-child { display: none; }
@@ -2344,6 +2344,16 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 .pm-ah .btn { margin-left: auto; }
 @media (max-width: 1400px) { .mc.post { grid-template-columns: 230px minmax(0, 1fr) minmax(420px, 1fr); } }
 @media (max-width: 1100px) { .mc.post { grid-template-columns: minmax(0, 1fr); } .pmd-cols { grid-template-columns: minmax(0, 1fr); } }
+/* Troubleshoot's From the logs (decision 310b): the same checker, the issue list left and the issue it
+   opens right, each scrolling inside itself; one column under 1100 px. */
+.lc-wrap .pm, .lc-wrap .pm-detail { align-content: start; }
+/* Rows at their content's height: in a fixed-height pane that overflows, an auto row of an
+   overflow-hidden .seg would otherwise shrink to nothing (the view switch vanished, 12-11). */
+.pm, .pm-detail { grid-auto-rows: max-content; }
+@media (min-width: 1101px) and (min-height: 560px) {
+  .ts-home-body.lc-wrap { grid-template-columns: minmax(440px, 0.9fr) minmax(0, 1.1fr); grid-template-rows: minmax(0, 1fr); }
+  .ts-home-body.lc-wrap > .panel { min-height: 0; overflow-y: auto; }
+}
 
 /* Trainers (trainers.js): a lesson's try-it simulator. Sliders on top, the plot at the container's own
    width (1 SVG unit = 1 px, so its 12 px text stays 12 px in the narrow drawer), what to notice below. */

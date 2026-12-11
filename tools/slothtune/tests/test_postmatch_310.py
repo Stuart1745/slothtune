@@ -133,6 +133,13 @@ class AcrossMatches(unittest.TestCase):
         self.assertTrue(any("Driver Station log" in c for c in self.rep["cant_see"]))
         self.assertTrue(any("eyes and hands" in c for c in self.rep["cant_see"]))
 
+    def test_in_the_shop_the_same_issues_say_log(self):
+        shop = PM.report(self.paths, MAP, ds_sessions=[], cache=self.cache, noun="log")
+        self.assertEqual([x["key"] for x in shop["issues"]], [x["key"] for x in self.rep["issues"]])
+        self.assertTrue(all("match" not in x["trend_text"] for x in shop["issues"]))
+        self.assertTrue(any(c.endswith("none in 5 logs") for c in shop["clean"]))
+        self.assertTrue(any("Look and touch" in c for c in shop["cant_see"]))
+
     def test_a_match_is_read_once(self):
         kept = len(os.listdir(self.cache))
         self.assertEqual(kept, 5)
@@ -187,6 +194,14 @@ class Trend(unittest.TestCase):
 
     def test_one_match_alone(self):
         self.assertEqual(PM.trend([3])[0], "once")
+
+    def test_in_the_shop_it_says_log(self):
+        # Troubleshoot's From the logs (decision 310b) reads the same logs, worded for the shop.
+        self.assertEqual(PM.trend([1, 1, 1])[1], "Every match: 1, 1, 1 (oldest first).")
+        self.assertEqual(PM.trend([1, 1, 1], "log")[1], "Every log: 1, 1, 1 (oldest first).")
+        self.assertEqual(PM.trend([0, 0, 2], "log")[1], "New: only in the last log, not in the 2 before it.")
+        self.assertEqual(PM.trend([0, 1, 0], "log")[1], "Once, in 1 of 3 logs.")
+        self.assertIn("In 2 of 3 logs", PM.trend([1, 0, 1], "log")[1])
 
 
 class Pull(unittest.TestCase):
