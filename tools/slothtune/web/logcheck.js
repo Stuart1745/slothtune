@@ -35,6 +35,7 @@ const LogCheck = (() => {
         <div class="pm-head">
           <h3 id="${o.key}-h" ${o.shop ? 'data-tip="trouble.logs-head"' : 'data-tip="match.after"'}>${o.shop ? "The robot's last logs: what they say" : "After the match: what the logs say"}</h3>
           <button class="btn small primary lc-pull" data-tip="match.after-pull">Pull now</button>
+          <button class="btn small lc-pick" data-tip="match.after-pick">Choose folder…</button>
         </div>
         <div class="pm-ctl">
           <div class="seg" role="group" aria-label="Read the logs from">
@@ -53,6 +54,7 @@ const LogCheck = (() => {
       $$("[data-view]", o.panel).forEach(b => b.onclick = () => { view = b.dataset.view; store("view", view); paint(); });
       q(".lc-n").onchange = e => { n = +e.target.value || 5; store("n", String(n)); rep = null; close(); paint(); };
       q(".lc-pull").onclick = () => pull();
+      q(".lc-pick").onclick = () => pick();
       o.panel.addEventListener("keydown", e => { if (e.key === "Escape" && open != null && o.closeLabel) { e.stopPropagation(); close(); } });
       if (o.detail) o.detail.addEventListener("keydown", e => { if (e.key === "Escape" && open != null && o.closeLabel) { e.stopPropagation(); close(); } });
     }
@@ -63,6 +65,8 @@ const LogCheck = (() => {
       $$("[data-view]", o.panel).forEach(b => { const on = b.dataset.view === view; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
       q(".lc-n").value = String(n);
       q(".lc-pull").hidden = source !== "robot";
+      q(".lc-pick").hidden = source !== "folder";
+      q(".lc-pick").textContent = logFolder() ? "Change folder…" : "Choose folder…";
       if (!rep && !loading) load(); else paintReport();
     }
 
@@ -107,9 +111,10 @@ const LogCheck = (() => {
       }
       if (source === "folder" && !logFolder()) {
         status("");
-        body.innerHTML = `<p class="small">Pick the folder the logs are in (a USB stick from the robot, or AdvantageScope's downloads) in Runs, Match logs, once.</p>
-          <button class="btn small lc-runs">Open Runs</button>`;
-        q(".lc-runs").onclick = () => App.show("runs");
+        paintEmptyDetail();
+        body.innerHTML = `<p class="small">No folder picked yet. Choose the folder the robot's logs are in: a USB stick from the robot, or AdvantageScope's downloads.</p>
+          <button class="btn primary lc-pick2" data-tip="match.after-pick">Choose the folder…</button>`;
+        q(".lc-pick2").onclick = () => pick();
         return;
       }
       if (!rep) { body.innerHTML = ""; return; }
@@ -119,9 +124,13 @@ const LogCheck = (() => {
         : `<span data-tip-text="${esc(logFolder())}">the folder ${esc(logFolder().split(/[\\/]/).filter(Boolean).pop() || logFolder())}</span>`;
       if (!busy) status(ms.length ? `${n_(ms.length)} read, ${esc(ms[0].label)} to ${esc(ms[ms.length - 1].label)}, from ${from}.${msg ? " " + esc(msg) : ""}` : (msg ? esc(msg) : ""));
       if (!ms.length) {
+        paintEmptyDetail();
         body.innerHTML = source === "robot"
           ? `<p class="small">No logs from ${esc(rep.robot || "this robot")} on this laptop yet. Connect to the robot and disable it: Sloth Tune copies its newest logs by itself. Or press Pull now.</p>`
-          : `<p class="small">No .wpilog files in that folder.</p>`;
+          : `<p class="small">No .wpilog files in ${esc(logFolder())}.</p>
+            <button class="btn small lc-pick2" data-tip="match.after-pick">Choose another folder…</button>`;
+        const p2 = q(".lc-pick2");
+        if (p2) p2.onclick = () => pick();
         return;
       }
       const all = rep.issues || [];
@@ -237,6 +246,15 @@ const LogCheck = (() => {
       paintReport();
       const b = $(`[data-pm="${was}"]`, o.panel);
       if (b && was != null) b.focus({ preventScroll: true });
+    }
+
+    // The log folder, browsed for on this laptop (App.pickFolder). One folder for every place that
+    // reads logs: Runs, Build quality, Wiring and both checkers.
+    async function pick() {
+      const f = await App.pickFolder(logFolder(), "Find the robot's logs");
+      if (!f) return;
+      try { localStorage.setItem("slothtune.logfolder", f); } catch (e) { /* storage blocked */ }
+      rep = null; msg = ""; close(); paint();
     }
 
     // The logs come off a robot that is connected and disabled: at most every 2 minutes by itself,

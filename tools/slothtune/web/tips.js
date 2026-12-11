@@ -360,6 +360,8 @@ const TIPS = {
   "match.after-robot": ["Read the logs copied off this robot (from its USB stick, or its SD card).", "They're kept on this laptop, so they stay readable after you disconnect.", "after_match"],
   "match.after-folder": ["Read the logs in the match log folder on this laptop: a USB stick from the robot, or AdvantageScope's downloads.",
     "Set the folder in Runs, Match logs.", "after_match"],
+  "match.after-pick": ["Browse this laptop for the folder the logs are in: a USB stick from the robot, or AdvantageScope's downloads.",
+    "Runs, Build quality and Wiring use the same folder.", "after_match"],
   "match.after-n": ["How many of the newest matches to read. More shows trends better; the first read takes a few seconds a match.", "", "after_match"],
   "match.after-issue": ["Opens this issue: its evidence, match by match, where to look, and its possible causes with the check and the fix for each.",
     "Each little box is one match, oldest to newest: how many times it happened.", "after_match"],

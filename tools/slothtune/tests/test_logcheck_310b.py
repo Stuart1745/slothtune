@@ -41,6 +41,13 @@ class OneChecker(unittest.TestCase):
         self.assertIn("new URLSearchParams({ source, n, noun })", lc)
         self.assertIn('const noun = o.shop ? "log" : "match"', lc)
 
+    def test_the_log_folder_is_chosen_right_there(self):
+        # Stuart 12-11: "when I open the log folder in the troubleshoot I dont see a way to open the folder".
+        lc = read("logcheck.js")
+        self.assertIn('App.pickFolder(logFolder(), "Find the robot\'s logs")', lc)
+        self.assertIn('q(".lc-pick").hidden = source !== "folder"', lc)
+        self.assertNotIn('App.show("runs")', lc)
+
     def test_one_automatic_pull_for_both(self):
         lc = read("logcheck.js")
         self.assertIn("let lastPull = 0;", lc.split("function create")[0])
