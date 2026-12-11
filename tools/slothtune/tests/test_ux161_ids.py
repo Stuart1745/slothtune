@@ -65,7 +65,7 @@ class OneIdPerStep(unittest.TestCase):
         self.assertEqual({k: v["num"] for k, v in g.items() if v["num"]},
                          {"connect": "1.1–1.6", "health": "2.3", "hand": "2.4–2.6", "offsets": "2.7", "directions": "2.8",
                           "steer-blocks": "3.1", "steer-floor": "3.2", "slip": "3.3", "ff": "3.4", "drive": "3.5",
-                          "spin": "4.1", "straight": "4.2", "sticks": "4.4"})
+                          "spin": "4.1", "straight": "4.2", "sticks": "4.4", "heading": "4.5"})
         # The Guide's own steps are not Day's: no number.
         self.assertEqual([k for k, v in g.items() if not v["num"]], ["geometry", "profile", "commit"])
         self.assertEqual([c["num"] for c in g["hand"]["covers"]], ["2.4", "2.5", "2.6"])

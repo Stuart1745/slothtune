@@ -267,6 +267,7 @@ four stages.
 - 4.2: Straight line (graded on a tape, or AprilTags at both ends).
 - 4.3 (a maneuver, scored) is done in Calibrate, Accuracy.
 - 4.4: Drive it with the sticks: forward, sideways and turning each go the right way.
+- 4.5: Heading hold: tunes YAGSL's heading PID (see Heading correction below).
 - Not one of Day's steps: motion profiles. Optional, and locked until steering and drive pass on
   the floor.
 - Not one of Day's steps: save and commit.
@@ -534,6 +535,26 @@ The robot reads `min`, `max`, `maxVelocity` and `maxAccel`, and enforces them. T
 `link` (the ReCalc or AMBcalc link), or `physics` for the typed-in numbers, and `unitsPerRadian`.
 `maxVelocity` is the team's ceiling, the fastest anyone may test it. The half-speed first runs come
 from the test itself, so going faster never needs a redeploy.
+
+## Heading correction (YAGSL's heading hold)
+
+YAGSL can hold the robot's heading while it drives with the turn stick centered: with
+`setHeadingCorrection(true)`, whenever the turn asked for is under 0.01 rad/s and the robot is asked
+to move, `SwerveDrive.drive()` replaces the turn with its heading PID's answer (the `heading` p, i, d in
+`controllerproperties.json`, times the robot's top turn speed). It is off by default, it is not in
+`setChassisSpeeds` (PathPlanner autos), and the same PID turns the robot in drive-by-angle control.
+
+- **Tune it after the straight line passes.** It hides a drivetrain fault instead of fixing it, so the
+  Straight line test turns it off for its run and puts it back after.
+- **The Heading test** (Tune tab, Heading; Guide step 4.5; on the floor) drives out about 10 ft and
+  back. A second into each leg the heading to hold jumps 10 degrees and the heading PID turns the robot
+  to it. Goals: 10-90% in 0.5 s, overshoot under 10%, inside 1 degree within 1 s, under 0.75 degrees
+  after. Practice runs use a model.
+- **Auto-tune** (Heading, or its stage in Tune everything) runs that test round by round: kP up when slow
+  or off, kD up and then kP down when it swings past.
+- **Turning it on:** the Tune tab's Heading correction gain switches it live; Save writes
+  `"headingCorrection": {"enabled": true}` to `slothtune.json` (a `deadband` key sets YAGSL's deadband)
+  and Sloth Tune turns it on at boot. The kP, kI and kD save to `controllerproperties.json`.
 
 ## Saving what you find
 

@@ -965,15 +965,16 @@ def api_autotune_start(body):
     body = body or {}
     loop = body.get("loop")
     full = bool(body.get("full"))   # decision 238: Tune everything
-    if loop not in autotune.TESTS and not full:
-        return {"ok": False, "error": "Pick steering or drive."}
+    heading = loop == "heading"   # decision 305: YAGSL's heading PID, on the floor
+    if loop not in autotune.TESTS and not full and not heading:
+        return {"ok": False, "error": "Pick steering, drive or heading."}
     if S.autotune and S.autotune.state in ("running", "paused"):
         return {"ok": False, "error": "The auto-tuner is already running."}
     if S.sys_autotune and S.sys_autotune.state in ("running", "paused"):
         return {"ok": False, "error": "A mechanism's auto-tune is running: stop it first."}
     if body.get("target") == "practice":
         gains = dict(body.get("gains") or {})
-        runner = autotune.PracticeRunner(gains, surface="floor" if body.get("surface") == "floor" else "blocks")
+        runner = autotune.PracticeRunner(gains, surface="floor" if heading or body.get("surface") == "floor" else "blocks")
     else:
         if not (S.link and S.link.is_connected()):
             return {"ok": False, "error": "Connect to the robot first."}
@@ -985,6 +986,13 @@ def api_autotune_start(body):
             return {"ok": False, "error": "The robot didn't say what its pods are called."}
     # Decision 180: from Whole drive train, the gains every pod shares; from Each pod, each pod's own.
     kind = autotune.SharedTune if body.get("shared") and body.get("target") != "practice" else autotune.AutoTune
+    if heading:
+        if body.get("target") != "practice" and not runner.on_floor():
+            return {"ok": False, "error": "The heading tune drives the robot: put it on the floor and set Where: On the floor."}
+        S.autotune = autotune.HeadingTune(runner, max_rounds=int(body.get("rounds") or 12))
+        S.autotune.target = "practice" if body.get("target") == "practice" else "robot"
+        S.autotune.start()
+        return {"ok": True, **S.autotune.to_json()}
     if full:
         S.autotune = autotune.FullTune(runner, shared=bool(body.get("shared")) and body.get("target") != "practice",
                                        repeats=int(body.get("repeats") or 1), explore=bool(body.get("explore", True)),
@@ -2942,6 +2950,11 @@ def api_practice(body):
         rep = advisor.analyze(doc, g, history=hist, mass_kg=55.0, mass_source="practice", moi_estimate=6.6)
         doc.update(report=rep, gains=g)
         return doc
+    elif loop == "heading":
+        # Decision 305: the heading test on a model robot (plant.heading_hold), on the floor.
+        ch, meta = plant.heading_hold(kP=g.get("Heading/kP", 0.4), kI=g.get("Heading/kI", 0), kD=g.get("Heading/kD", 0.01))
+        surface = "floor"
+        doc = {"test": "heading", "module": "ALL", "meta": dict(meta, **pod)}
     elif loop == "slip":
         ch, meta = plant.wall_push(mu_static=float(body.get("mu", 1.1)),
                                    limit_before_a=g.get("Limit/Drive", 40.0), motor=motor)

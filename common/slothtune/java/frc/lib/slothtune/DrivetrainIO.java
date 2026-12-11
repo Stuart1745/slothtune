@@ -248,6 +248,51 @@ public interface DrivetrainIO {
   /** Discretises chassis speeds over one loop so translating while turning does not skew. */
   ApplyResult applyChassisDiscretization(boolean teleop, boolean auto, double dtSeconds);
 
+  // Heading correction (decision 305, Stuart 12-10: "add the heading correction in yagsl to the swerve
+  // tuning and auto tuning"). YAGSL's heading PID (controllerproperties.json "heading") turns a heading
+  // error in radians into a turn rate as a fraction of the robot's top turn speed. With heading
+  // correction on, YAGSL's drive() uses it to hold the last heading whenever the robot translates
+  // with no turn asked for (under the deadband, in rad/s and m/s).
+
+  /** The heading PID in force, {kP, kI, kD}; null when this drivetrain has none. */
+  default double[] headingPid() {
+    return null;
+  }
+
+  /** Sets the heading PID live (never saved: Save writes controllerproperties.json). */
+  default ApplyResult applyHeadingPid(double kP, double kI, double kD) {
+    return ApplyResult.failed("This drivetrain has no heading PID.");
+  }
+
+  /** Whether heading correction is on now. */
+  default boolean headingCorrection() {
+    return false;
+  }
+
+  /** Turns heading correction on or off; {@code deadband} is YAGSL's, in rad/s and m/s. */
+  default ApplyResult applyHeadingCorrection(boolean on, double deadband) {
+    return ApplyResult.failed("This drivetrain has no heading correction.");
+  }
+
+  /** The deadband heading correction runs with now (YAGSL's default is 0.01). */
+  default double headingCorrectionDeadband() {
+    return 0.01;
+  }
+
+  /**
+   * The turn rate the heading PID asks for to face {@code targetDeg}, rad/s, from the heading
+   * odometry holds now: exactly what heading correction would command. NaN when there is no
+   * heading PID.
+   */
+  default double headingHoldRadPerS(double targetDeg) {
+    return Double.NaN;
+  }
+
+  /** The heading odometry holds, degrees CCW: what heading correction measures from. */
+  default double odometryHeadingDeg() {
+    return headingDeg();
+  }
+
   /**
    * Startup only: steer on the absolute encoder instead of the motor encoder. Needs the steering
    * conversion factor to be 360 in the YAGSL configuration; refuses otherwise.

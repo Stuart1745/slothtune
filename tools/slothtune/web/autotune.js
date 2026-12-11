@@ -6,7 +6,7 @@
 "use strict";
 
 const AutoTuneUI = (() => {
-  const NAME = { steer: "steering", drive: "drive speed" };
+  const NAME = { steer: "steering", drive: "drive speed", heading: "heading hold" };
   const PODS = { frontleft: "Front left", frontright: "Front right", backleft: "Back left", backright: "Back right" };
   let panel = null, timer = null, last = null, wasActive = false;
 
@@ -20,7 +20,60 @@ const AutoTuneUI = (() => {
   const LEVEL_WORD = ["Gentle", "Normal", "Flat out"], LEVEL_KEY = ["gentle", "normal", "flat_out"];
   const LEVELS_KEY = "slothtune.autotune.levels";
   const batteryNow = () => ((App.live && App.live.live) || {}).battery_id || "";
+  // What a round does on the robot, for the second's wait (decision 160) and the Start/Continue buttons.
+  const moves = loop => loop === "steer" ? "steers every wheel" : loop === "heading" ? "drives out and back" : "spins every wheel";
+  const testOf = loop => loop === "steer" ? "steer_step" : loop === "heading" ? "heading" : "drive_step";
+
+  // Decision 305: the heading tune, on the floor. One set of gains for the whole robot, so none of the
+  // pod tune's choices (search, averaging, levels, explore) apply: the walkthrough and Start.
+  function openHeading(o) {
+    const robot = o.target !== "practice", env = App.env(), live = App.live && App.live.live;
+    const volts = live && Number.isFinite(live.bus) ? live.bus : null;
+    const blocker = !robot ? "" : !App.connected() ? "Connect to the robot first."
+      : env !== "FIELD" ? "The heading tune drives the robot: put it on the floor and set Where: On the floor." : "";
+    const checks = !robot ? [] : [
+      ["place", "<b>Bumpers on</b>, and <b>10 ft clear ahead</b> of the robot and 3 ft each side: each round drives out about 10 ft and back."],
+      ["holder", "<b>One person holds the deadman the whole time</b> (the tester's joystick right bumper, Driver Station port 1, or <b>Hold to run</b> on this page) and watches the robot, ready to let go."],
+      ["enabled", `The robot is <b>enabled</b> in the Driver Station (Teleop or ${esc(App.testMode())}), as for any test.`],
+      ["battery", `A charged battery: 12.5 V or more at rest${volts != null ? ` (it reads ${fmt(volts, 1)} V now)` : ""}.`],
+    ];
+    App.modal(`<div class="stack at-dlg"><div><h2>Auto-tune the heading hold</h2>
+      <p class="small">YAGSL's <span class="term" tabindex="0" data-learn="heading_correction">heading PID</span>: what <b>heading correction</b> holds the robot's heading with while it drives.${robot ? "" : " On the practice robot: nothing moves."}</p></div>
+      ${blocker ? `<div class="callout warn">${esc(blocker)}</div>` : ""}
+      ${robot ? `<section><h3>Before you start: tick each one</h3>
+      <ul class="checklist">${checks.map(([k, t]) => `<li><label class="row"><input type="checkbox" data-at-check="${k}"> <span>${t}</span></label></li>`).join("")}</ul></section>` : ""}
+      <details class="at-how" open><summary data-tip="autotune.how"><b>What happens</b></summary>
+      <ol class="small">
+        <li>Each round drives out along a line and back to where it started. A second into each leg, the heading it is told to hold <b>jumps 10&deg;</b> (and back on the return), and the turn comes from the heading PID exactly as heading correction would.</li>
+        <li>It reads how the heading followed: how fast, how far past, how long to settle, what is left. Then the first change the advice gives to <b>kP or kD</b>, and again, until every goal is met (up to 12 rounds).</li>
+        ${robot ? `<li><b>Let go of the deadman at any time</b>: the round stops and the tuner waits; hold it and press <b>Continue</b>. <b>ABORT</b> (or Esc) stops it for good.</li>` : ""}
+        <li>At the end the robot runs the best round's gains. <b>Nothing is written to a file</b> until you press Save, which writes controllerproperties.json.</li>
+      </ol></details>
+      <div class="row at-foot">
+        <button class="btn" id="at-cancel" data-tip="autotune.cancel">Cancel</button>
+        <button class="btn ${robot ? "moves" : "primary"}" id="at-start" data-tip="autotune.start" ${robot ? "data-needs-library disabled" : ""}>${robot ? `Start: ${moves("heading")}` : "Start"}</button></div></div>`, root => {
+      const boxes = $$("[data-at-check]", root);
+      const ready = () => { $("#at-start", root).disabled = !!blocker || !boxes.every(b => b.checked); };
+      boxes.forEach(b => b.onchange = ready);
+      ready();
+      $("#at-cancel", root).onclick = () => App.closeModal();
+      $("#at-start", root).onclick = async () => {
+        App.closeModal();
+        const opener = $("#auto");
+        if (robot && !(await App.startSoon(`${moves("heading")} (auto-tune)`, "heading", "ALL"))) {
+          App.refuse(opener, App.cancelled().message);
+          return;
+        }
+        const r = await App.api("/api/autotune/start", { loop: "heading", target: o.target, gains: o.gains });  // needs-library: #at-start
+        if (!r.ok) { App.refuse(opener, r.error || "The auto-tuner didn't start."); return; }
+        show(r);
+        poll();
+      };
+    });
+  }
+
   function open(o) {
+    if (o.loop === "heading" && !o.full) return openHeading(o);
     const robot = o.target !== "practice";
     let method = AVG_RUNS, search = "smart";
     let explore = false;
@@ -74,7 +127,7 @@ const AutoTuneUI = (() => {
     ];
     // Decision 204: one stack, even gaps between its parts; each part's heading sits on what it heads.
     // Decision 238: Tune everything names its stages, in the order they run.
-    const fullPlan = o.full ? `<details class="at-how"><summary data-tip="autotune.stages"><b>13 stages</b> <span class="small muted">the configuration, then feedforward, drive and steering on blocks, then on the floor (tap to read)</span></summary><ol class="small">
+    const fullPlan = o.full ? `<details class="at-how"><summary data-tip="autotune.stages"><b>14 stages</b> <span class="small muted">the configuration, then feedforward, drive and steering on blocks, then on the floor (tap to read)</span></summary><ol class="small">
         <li><b>Check the configuration</b>: motors, inversions, gearing, offsets; each problem with its fix at the end.</li>
         <li><b>Feedforward on blocks</b>: 12 runs, each free wheel's median kS and kV (live only).</li>
         <li><b>Drive PID on blocks</b>: explore first, then the advice, up to 12 rounds.</li>
@@ -84,6 +137,7 @@ const AutoTuneUI = (() => {
         <li><b>Feedforward on the floor</b>: 12 runs, each wheel's median kS, kV and kA: the ones to keep.</li>
         <li><b>Drive PID on the floor</b> and <b>steering on the floor</b>: explore first, up to 12 rounds each.</li>
         <li><b>Spin in place</b> (2 runs) and <b>straight line</b> (3 runs, back to the start mark between): an inverted gyro, wrong module positions, drift.</li>
+        <li><b>Heading hold</b>: YAGSL's heading PID, driving out and back, the heading to hold jumping 10&deg; on each leg; up to 12 rounds.</li>
         <li><b>Slip current</b>: front bumper flat against a wall (it waits for you), 3 runs; the median drive current limit, offered as a file change.</li>
       </ol><p class="small muted">Each stage starts from the best gains of the one before, and a pod counts as done only after 3 rounds in a row that meet every goal. Started on the floor, the blocks stages are skipped. At the end a popup lists every gain it changed and every problem it found.</p></details>` : "";
     App.modal(`<div class="stack at-dlg"><div><h2>${o.full ? "Tune everything" : `Auto-tune every pod's ${NAME[o.loop]}`}</h2>
@@ -132,7 +186,7 @@ const AutoTuneUI = (() => {
         ${o.full ? "" : `<label class="row" data-tip="autotune.explore"><input type="checkbox" id="at-explore" ${explore ? "checked" : ""}> <span><b>Explore first</b>: before the advice, try kP and kD at half, the same and double (8 more rounds), and start from the best of them.</span></label>`}</div></section>
       <div class="row at-foot">
         <button class="btn" id="at-cancel" data-tip="autotune.cancel">Cancel</button>
-        <button class="btn ${o.target !== "practice" ? "moves" : "primary"}" id="at-start" data-tip="autotune.start" ${o.target !== "practice" ? "data-needs-library" : ""} ${robot ? "disabled" : ""}>${o.target !== "practice" ? `Start: ${o.loop === "steer" ? "steers" : "spins"} every wheel` : "Start"}</button></div></div>`, root => {
+        <button class="btn ${o.target !== "practice" ? "moves" : "primary"}" id="at-start" data-tip="autotune.start" ${o.target !== "practice" ? "data-needs-library" : ""} ${robot ? "disabled" : ""}>${o.target !== "practice" ? `Start: ${moves(o.loop)}` : "Start"}</button></div></div>`, root => {
       const boxes = $$("[data-at-check]", root), all = $("#at-all", root);
       const lvBoxes = $$("[data-at-level]", root);
       const ready = () => {
@@ -180,7 +234,7 @@ const AutoTuneUI = (() => {
         // Decision 160: on the robot, the second's wait every motor start has (Esc or ABORT cancels);
         // a refusal is said beside Auto-tune, the button that opened this, until the next action.
         const robotRun = o.target !== "practice", opener = $("#auto");
-        if (robotRun && !(await App.startSoon(`${o.loop === "steer" ? "steers" : "spins"} every wheel (auto-tune)`, o.loop === "steer" ? "steer_step" : "drive_step", "ALL"))) {
+        if (robotRun && !(await App.startSoon(`${moves(o.loop)} (auto-tune)`, testOf(o.loop), "ALL"))) {
           App.refuse(opener, App.cancelled().message);
           return;
         }
@@ -332,7 +386,7 @@ const AutoTuneUI = (() => {
       ${reasons(r.pods)}
       ${(r.notes || []).length ? `<div class="callout info small">${r.notes.map(esc).join("<br>")}</div>` : ""}
       <div class="row">
-        ${r.state === "paused" ? `<button class="btn ${r.target !== "practice" ? "moves" : "primary"}" id="at-continue" data-tip="autotune.continue" ${r.target !== "practice" ? "data-needs-library" : ""}>${r.target !== "practice" ? `Continue: ${r.loop === "steer" ? "steers" : "spins"} every wheel` : "Continue"}</button>` : ""}
+        ${r.state === "paused" ? `<button class="btn ${r.target !== "practice" ? "moves" : "primary"}" id="at-continue" data-tip="autotune.continue" ${r.target !== "practice" ? "data-needs-library" : ""}>${r.target !== "practice" ? `Continue: ${moves(r.loop)}` : "Continue"}</button>` : ""}
         ${active ? `<button class="btn" id="at-stop" data-tip="autotune.stop">Stop</button>` : ""}
         ${!active && r.target !== "practice" && Object.keys(r.best_gains || {}).length ? `<button class="btn primary" id="at-save" data-tip="autotune.save">Save these gains…</button>` : ""}
         ${!active ? `<button class="btn" id="at-close" data-tip="autotune.close">Close</button>` : ""}</div>`;
@@ -343,8 +397,8 @@ const AutoTuneUI = (() => {
       if (b("#at-continue")) b("#at-continue").onclick = async () => {
         // On the robot the wheels move again: the second's wait first (decision 160).
         const c = b("#at-continue");
-        if (r.target !== "practice" && !(await App.startSoon(`${r.loop === "steer" ? "steers" : "spins"} every wheel (auto-tune)`,
-          r.loop === "steer" ? "steer_step" : "drive_step", "ALL"))) { App.refuse(c, App.cancelled().message); return; }
+        if (r.target !== "practice" && !(await App.startSoon(`${moves(r.loop)} (auto-tune)`,
+          testOf(r.loop), "ALL"))) { App.refuse(c, App.cancelled().message); return; }
         App.api("/api/autotune/continue", { practice: r.target === "practice" }).then(poll);  // needs-library: #at-continue
       };
       if (b("#at-stop")) b("#at-stop").onclick = () => App.api("/api/autotune/stop", {}).then(poll);
@@ -360,9 +414,14 @@ const AutoTuneUI = (() => {
       // Decision 238: every stage's best: steering and drive, each pod's own, the shared ramps and filters,
       // and the feedforward when the floor stage measured it.
       const fk = last.ff_floor ? App.modules().map(m => `FF/${m}/`) : [];
-      const keys = [...App.modules().flatMap(m => [`Pod/${m}/Steer/`, `Pod/${m}/Drive/`]), ...fk, "Steer/", "Drive/"];
+      const keys = [...App.modules().flatMap(m => [`Pod/${m}/Steer/`, `Pod/${m}/Drive/`]), ...fk, "Steer/", "Drive/", "Heading/k"];
       if (!last.ff_floor) App.toast("Saving the PID: the feedforward is kept from the floor stage, which didn't run.", 8000);
       await App.previewAndSave({ kind: "gains", keys }, "Save every stage's tuned gains");
+      return;
+    }
+    if (last.loop === "heading") {
+      // Decision 305: the heading PID, to controllerproperties.json.
+      await App.previewAndSave({ kind: "gains", keys: ["Heading/k"] }, "Save the auto-tuned heading PID");
       return;
     }
     const L = last.loop === "steer" ? "Steer" : "Drive";

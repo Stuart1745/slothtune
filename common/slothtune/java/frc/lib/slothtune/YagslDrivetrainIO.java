@@ -738,6 +738,63 @@ public final class YagslDrivetrainIO implements DrivetrainIO {
         coefficient, teleop, auto, sim ? " - YAGSL ignores this in simulation" : ""));
   }
 
+  // Decision 305: YAGSL's heading PID is SwerveController.thetaController, built from
+  // controllerproperties.json "heading"; headingCalculate is what drive() uses for heading correction.
+
+  @Override
+  public double[] headingPid() {
+    var c = drive.swerveController.thetaController;
+    return new double[] {c.getP(), c.getI(), c.getD()};
+  }
+
+  @Override
+  public ApplyResult applyHeadingPid(double kP, double kI, double kD) {
+    var c = drive.swerveController.thetaController;
+    c.setPID(kP, kI, kD);
+    c.reset();
+    return ApplyResult.ok(String.format("heading PID %.3f / %.3f / %.3f", kP, kI, kD));
+  }
+
+  @Override
+  public boolean headingCorrection() {
+    return drive.headingCorrection;
+  }
+
+  @Override
+  public ApplyResult applyHeadingCorrection(boolean on, double deadband) {
+    drive.setHeadingCorrection(on, deadband);
+    headingDeadband = deadband;
+    return ApplyResult.ok(on ? String.format("heading correction on, %.3f deadband", deadband) : "heading correction off");
+  }
+
+  /** The deadband we last set; YAGSL keeps its own private, so a team's own value is read once. */
+  private double headingDeadband = Double.NaN;
+
+  @Override
+  public double headingCorrectionDeadband() {
+    if (Double.isNaN(headingDeadband)) {
+      try {
+        var f = SwerveDrive.class.getDeclaredField("HEADING_CORRECTION_DEADBAND");
+        f.setAccessible(true);
+        headingDeadband = f.getDouble(drive);
+      } catch (ReflectiveOperationException | RuntimeException e) {
+        headingDeadband = 0.01;
+      }
+    }
+    return headingDeadband;
+  }
+
+  @Override
+  public double headingHoldRadPerS(double targetDeg) {
+    return drive.swerveController.headingCalculate(
+        drive.getOdometryHeading().getRadians(), Math.toRadians(targetDeg));
+  }
+
+  @Override
+  public double odometryHeadingDeg() {
+    return drive.getOdometryHeading().getDegrees();
+  }
+
   @Override
   public ApplyResult applyChassisDiscretization(boolean teleop, boolean auto, double dtSeconds) {
     drive.setChassisDiscretization(teleop, auto, dtSeconds);

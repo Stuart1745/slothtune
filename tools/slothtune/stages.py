@@ -54,7 +54,7 @@ UTILITIES = [("Live", {"tab": "live"}, "tab.live"), ("Runs", {"tab": "runs"}, "t
 GUIDE = {"connect": "connect", "health": "bringup", "hand": "bringup", "offsets": "bringup",
          "directions": "bringup", "geometry": "bringup", "steer-blocks": "tuning", "steer-floor": "tuning",
          "slip": "tuning", "ff": "tuning", "drive": "tuning", "spin": "testing", "straight": "testing",
-         "sticks": "testing", "profile": "testing", "commit": "testing"}
+         "sticks": "testing", "heading": "testing", "profile": "testing", "commit": "testing"}
 
 # Where each session step is done in the app; None: only the session's own check covers it.
 STEP_GO = {
@@ -66,7 +66,7 @@ STEP_GO = {
     "pdh": {"tab": "wiring"},
     "steer-blocks": {"guide": "steer-blocks"}, "steer-floor": {"guide": "steer-floor"}, "slip": {"guide": "slip"},
     "ff": {"guide": "ff"}, "drive": {"guide": "drive"}, "systems": {"tab": "systems"},
-    "spin": {"guide": "spin"}, "straight": {"guide": "straight"},
+    "spin": {"guide": "spin"}, "straight": {"guide": "straight"}, "heading": {"guide": "heading"},
     "maneuver": {"tab": "calibrate", "panel": "cal-accuracy"}, "sticks": {"guide": "sticks"},
     "weight": {"tab": "calibrate", "panel": "cal-moi"}, "pathplanner": {"tab": "config", "panel": "pp-panel"},
     "vision": {"tab": "calibrate", "panel": "cal-camera"}, "venue": {"tab": "calibrate", "panel": "cal-field"},

@@ -181,7 +181,8 @@ MARK_STEPS = {"health": ("health",), "hand": HAND, "offsets": ("offsets",), "dir
               "sticks": ("sticks",)}
 # A Guide test's newest real run and the session step it decides (the Guide's own pass rules).
 RUN_STEPS = {"steer_step/BLOCKS": "steer-blocks", "steer_step/FIELD": "steer-floor", "slip/FIELD": "slip",
-             "drive_ff/FIELD": "ff", "drive_step/FIELD": "drive", "spin/FIELD": "spin", "straight/FIELD": "straight"}
+             "drive_ff/FIELD": "ff", "drive_step/FIELD": "drive", "spin/FIELD": "spin", "straight/FIELD": "straight",
+             "heading/FIELD": "heading"}
 
 
 def _mark_verdict(key, value):

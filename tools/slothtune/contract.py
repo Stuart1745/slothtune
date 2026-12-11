@@ -344,6 +344,8 @@ STOP_CODES = [
     ("No maneuver has that id", "CATALOG_MISMATCH"), ("pose stopped changing while", "ODOMETRY_FROZEN"),
     ("doesn't give", "NO_SYSTEM_HOOK"), ("Give the test a maximum speed", "BAD_ARGS"), ("Set the limits of", "NO_LIMITS"),
     ("went past its limits", "PAST_LIMITS"), ("faster than the test allows", "OVERSPEED"), ("above the test's top speed", "OVERSPEED"), ("No motors are registered", "NO_MOTORS"), ("can't be run by a test", "NOT_SUPPORTED"),
+    # Decision 305: a drivetrain without YAGSL's heading PID (not YAGSL, or a library before 305).
+    ("no heading PID to test", "NOT_SUPPORTED"),
     ("names a motor the robot", "BAD_ARGS"), ("No motor to run", "BAD_ARGS"),
     ("took the drivetrain", "DRIVETRAIN_TAKEN"), ("FMS", "FMS_ATTACHED"), ("autonomous", "AUTONOMOUS"), ("Say where the robot is", "ENV_UNSET"),
     # Decision 198, the drive backlash test: its push moved the robot; a drivetrain without four modules.
@@ -411,6 +413,11 @@ GAIN_SPECS = {
     "Chassis/AngVelCoeff": (-0.3, 0.3),
     "EncoderSync/Enabled": (0, 1),
     "EncoderSync/DeadbandDeg": (0.25, 10),
+    # Decision 305: YAGSL's heading PID (fraction of top turn speed per radian) and heading correction.
+    "Heading/kP": (0, 3.0),
+    "Heading/kI": (0, 1.0),
+    "Heading/kD": (0, 0.5),
+    "Heading/Enabled": (0, 1),
 }
 FF_SPECS = {"kS": (0, 1.5), "kV": (0.5, 8.0), "kA": (0, 4.0)}
 # Each pod's own PID: Pod/<module>/Steer/kP and so on, in the shared gain's range (LiveGains.podKey).
@@ -434,6 +441,6 @@ def gain_spec(key):
     return None
 
 ENVIRONMENTS = ("UNSET", "SIM", "BLOCKS", "FIELD")
-TESTS = ("capture", "steer_step", "drive_step", "drive_ff", "spin", "straight", "maneuver", "slip", "pdh_map", "spin_ff",
+TESTS = ("capture", "steer_step", "drive_step", "drive_ff", "spin", "straight", "heading", "maneuver", "slip", "pdh_map", "spin_ff",
          "controller", "motor_test", "sensors", "can_load", "system_limits", "system_home", "system_step", "system_piece", "system_hold",
          "system_id", "drive_backlash")

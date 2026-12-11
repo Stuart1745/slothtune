@@ -75,6 +75,15 @@ public final class SlothTuneConfig {
   public Boolean chassisDiscretizationAuto = null;
   public double chassisDiscretizationDtS = 0.02;
 
+  /**
+   * Decision 305: YAGSL's heading correction, {@code "headingCorrection": {"enabled", "deadband"}}.
+   * Null leaves it as the robot code set it (YAGSL's default is off); the deadband is YAGSL's, in rad/s
+   * and m/s.
+   */
+  public Boolean headingCorrection = null;
+
+  public double headingCorrectionDeadband = 0.01;
+
   /** The driver's joystick port. Moving its sticks takes control back from any test. */
   public int driverPort = 0;
 
@@ -356,6 +365,12 @@ public final class SlothTuneConfig {
       c.chassisDiscretizationAuto = bool(disc.get("auto"), false);
     }
     c.chassisDiscretizationDtS = num(disc.get("dtSeconds"), 0.02);
+
+    Map<String, Object> hc = map(m.get("headingCorrection"));
+    if (hc.containsKey("enabled")) {
+      c.headingCorrection = bool(hc.get("enabled"), false);
+    }
+    c.headingCorrectionDeadband = num(hc.get("deadband"), 0.01);
 
     Map<String, Object> op = map(m.get("operator"));
     c.driverPort = (int) num(op.get("driverPort"), 0);

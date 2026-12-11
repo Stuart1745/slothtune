@@ -72,6 +72,11 @@ final class LiveGains {
     spec("Chassis/AngVelCoeff", -0.3, 0.3, "angVel");
     spec("EncoderSync/Enabled", 0, 1, "encSync");
     spec("EncoderSync/DeadbandDeg", 0.25, 10, "encSync");
+    // Decision 305: YAGSL's heading PID (fraction of top turn speed per radian) and heading correction.
+    spec("Heading/kP", 0, 3.0, "headingPid");
+    spec("Heading/kI", 0, 1.0, "headingPid");
+    spec("Heading/kD", 0, 0.5, "headingPid");
+    spec("Heading/Enabled", 0, 1, "headingOn");
   }
 
   static final String[] POD_LOOPS = {"Steer", "Drive"};
@@ -173,6 +178,13 @@ final class LiveGains {
     current.put("Chassis/AngVelCoeff", config.angularVelocityCoefficient);
     current.put("EncoderSync/Enabled", config.encoderAutoSync ? 1.0 : 0.0);
     current.put("EncoderSync/DeadbandDeg", config.encoderAutoSyncDeadbandDeg);
+    double[] hp = io.headingPid();
+    if (hp != null) {
+      current.put("Heading/kP", hp[0]);
+      current.put("Heading/kI", hp[1]);
+      current.put("Heading/kD", hp[2]);
+      current.put("Heading/Enabled", io.headingCorrection() ? 1.0 : 0.0);
+    }
     for (int m = 0; m < io.moduleCount(); m++) {
       double[] ff = io.driveFeedforward(m);
       String base = "FF/" + io.moduleName(m) + "/";
@@ -458,6 +470,8 @@ final class LiveGains {
       }
       case "encSync" -> io.applyEncoderAutoSync(
           w.get("EncoderSync/Enabled") != 0, w.get("EncoderSync/DeadbandDeg"));
+      case "headingPid" -> io.applyHeadingPid(w.get("Heading/kP"), w.get("Heading/kI"), w.get("Heading/kD"));
+      case "headingOn" -> io.applyHeadingCorrection(w.get("Heading/Enabled") != 0, io.headingCorrectionDeadband());
       default -> DrivetrainIO.ApplyResult.failed("unknown group " + group);
     };
   }

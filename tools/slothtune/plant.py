@@ -759,3 +759,69 @@ def gyro_capture(kind="still", seconds=60.0, drift_dpm=0.2, scale=1.0, turns=5, 
         ch["roll"].append(tilt[0] + rng.gauss(0, 0.05))
         ch["pitch"].append(tilt[1] + rng.gauss(0, 0.05))
     return ch
+
+
+# ---------------------------------------------------------------------------- heading (decision 305)
+
+
+def _trap_speed(t, d, v, a):
+    """The robot's trapezoid (StraightLineProcedure.profileSpeed): speed t seconds into a leg."""
+    accel_d = v * v / a
+    total = 2 * math.sqrt(d / a) if accel_d >= d else 2 * v / a + (d - accel_d) / v
+    if t <= 0 or t >= total:
+        return 0.0, total
+    peak = min(v, math.sqrt(a * d))
+    return min(peak, a * t, a * (total - t)), total
+
+
+def heading_hold(kP=0.4, kI=0.0, kD=0.0, max_turn=10.0, step_deg=10.0, speed=1.0, distance=3.0, accel=1.5,
+                 surface="floor", lag_s=None, drift_dps=1.5, seed=1, rate_hz=50):
+    """The heading test (HeadingHoldProcedure) on a model robot: out along a line and back, the heading
+    to hold jumping by ``step_deg`` 1 s into each leg. The turn rate is YAGSL's heading PID (WPILib's
+    PIDController, continuous over a turn, every 20 ms) times the robot's top turn speed, capped at pi
+    rad/s as the test caps it. The chassis follows a turn command with a lag (wheels on carpet: about
+    0.1 s) and one loop's delay, and a weak corner pushes it round at ``drift_dps`` while it drives.
+    Same channels as the robot's run."""
+    rng = random.Random(seed)
+    lag = lag_s if lag_s is not None else (0.10 if surface == "floor" else 0.04)
+    dt = 0.02
+    _v, leg = _trap_speed(0.0, distance, speed, accel)
+    plan = [("align", 0.6, 0), ("out", leg, 1), ("hold", 1.0, 0), ("back", leg, -1), ("hold", 1.0, 0)]
+    out = {k: [] for k in ("t", "heading", "target", "cmd_omega", "cmd_vx", "vbus")}
+    heading, omega, target = 0.0, 0.0, 0.0
+    prev_err, integral, queued = None, 0.0, 0.0
+    t = 0.0
+    for _name, length, direction in plan:
+        k = 0
+        while k * dt < length - 1e-9:
+            into = k * dt
+            if direction > 0 and into >= 1.0:
+                target = step_deg
+            elif direction < 0 and into >= 1.0:
+                target = 0.0
+            v = direction * _trap_speed(into, distance, speed, accel)[0] if direction else 0.0
+            if _name == "align":
+                cmd = 0.0
+            else:
+                err = math.radians(((target - heading + 540) % 360) - 180)
+                deriv = 0.0 if prev_err is None else (err - prev_err) / dt
+                prev_err = err
+                integral += err * dt
+                cmd = max(-math.pi, min(math.pi, (kP * err + kI * integral + kD * deriv) * max_turn))
+            # One loop late, then the chassis's lag; a weak corner pushes it round while it drives.
+            omega += (queued - omega) * min(1.0, dt / lag)
+            queued = cmd
+            push = math.radians(drift_dps) * (abs(v) / max(speed, 1e-9))
+            heading += math.degrees(omega + push) * dt
+            out["t"].append(round(t, 4))
+            out["heading"].append(heading + rng.gauss(0, 0.03))
+            out["target"].append(target)
+            out["cmd_omega"].append(cmd)
+            out["cmd_vx"].append(v)
+            out["vbus"].append(12.4)
+            t += dt
+            k += 1
+    meta = {"step_deg": step_deg, "step_at_s": 1.0, "leg_s": leg, "speed": speed, "distance_m": distance,
+            "accel": accel, "max_omega": math.pi, "heading_kP": kP, "heading_kI": kI, "heading_kD": kD,
+            "heading_correction_was_on": 0}
+    return out, meta

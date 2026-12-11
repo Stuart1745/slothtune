@@ -264,6 +264,16 @@ const Guide = (() => {
         $("#g-sticks-bad", box).onclick = async () => { if (await mark({ sticks: "fail" })) paint(); Trouble.open("robot_wrong_direction"); };
       } },
 
+    // Decision 305 (Stuart 12-10): YAGSL's heading correction, tuned after the drivetrain passed without it.
+    { id: "heading", env: "FIELD", learn: ["heading_correction", "feedback", "overshoot"], title: "Heading hold", where: "On the floor, 10 ft clear",
+      why: "With heading correction on, YAGSL holds the robot's heading whenever it drives with the turn stick centered, using its heading PID. Tune that PID here, after the straight line passed with no correction at all: correction hides a drivetrain fault, it doesn't fix it.",
+      need: ["10 ft clear ahead and 3 ft each side", "Someone holding the deadman for the whole run: the tester's joystick right bumper (port 1), or Hold to run on screen"],
+      todo: ["Open the tuner (Heading, Robot) and Run, or Auto-tune to let it tune kP and kD round by round.",
+             "When it meets every goal, Save: the heading PID goes to controllerproperties.json.",
+             "To turn heading correction on: Tune's gains, Heading correction 1, and Save (slothtune.json). Deploy to keep it, then drive it with the sticks again."],
+      tune: "heading",
+      status: () => graded("heading", "FIELD") },
+
     { id: "profile", env: null, title: "Advanced: second-order motion profiles", where: "After steering and drive pass on the floor",
       learn: ["motion_profile", "trapezoid_profile", "cruise_velocity", "max_acceleration", "ff_uses_setpoint", "maxmotion_position", "maxmotion_velocity", "allowed_profile_error"],
       why: "A step asks a mechanism to be somewhere instantly; a motion profile plans a path it can actually follow, limiting both speed and acceleration. That is second-order control, and REV's MAXMotion runs it inside the SPARK. It only helps once the first-order loops - feedforward and PID - are already right, so this step stays locked until they pass.",

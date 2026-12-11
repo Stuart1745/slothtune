@@ -297,6 +297,60 @@ final class FakeDrivetrain implements DrivetrainIO {
     speedCmd[m] = speedMps;
   }
 
+  // Decision 305: a heading PID as YAGSL's (continuous over a turn, output x the top turn speed), and
+  // heading correction's switch. Null headingPidGains: a drivetrain with none.
+  double[] headingPidGains = {0.4, 0, 0.01};
+  double maxTurnRadPerS = 10;
+  boolean headingOn;
+  double headingDeadbandSet = 0.01;
+  final java.util.List<Boolean> headingSwitches = new java.util.ArrayList<>();
+  private double headingPrevErr = Double.NaN;
+  private double headingSum;
+
+  @Override
+  public double[] headingPid() {
+    return headingPidGains == null ? null : headingPidGains.clone();
+  }
+
+  @Override
+  public ApplyResult applyHeadingPid(double kP, double kI, double kD) {
+    headingPidGains = new double[] {kP, kI, kD};
+    headingPrevErr = Double.NaN;
+    headingSum = 0;
+    applied.add("headingPid");
+    return ApplyResult.ok("heading PID");
+  }
+
+  @Override
+  public boolean headingCorrection() {
+    return headingOn;
+  }
+
+  @Override
+  public ApplyResult applyHeadingCorrection(boolean on, double deadband) {
+    headingOn = on;
+    headingDeadbandSet = deadband;
+    headingSwitches.add(on);
+    return ApplyResult.ok(on ? "heading correction on" : "heading correction off");
+  }
+
+  @Override
+  public double headingCorrectionDeadband() {
+    return headingDeadbandSet;
+  }
+
+  @Override
+  public double headingHoldRadPerS(double targetDeg) {
+    if (headingPidGains == null) {
+      return Double.NaN;
+    }
+    double err = Math.toRadians(((targetDeg - heading + 540) % 360) - 180);
+    double d = Double.isNaN(headingPrevErr) ? 0 : (err - headingPrevErr) / 0.02;
+    headingPrevErr = err;
+    headingSum += err * 0.02;
+    return (headingPidGains[0] * err + headingPidGains[1] * headingSum + headingPidGains[2] * d) * maxTurnRadPerS;
+  }
+
   @Override
   public void driveRobotRelative(double vx, double vy, double omega) {
     for (int m = 0; m < 4; m++) {

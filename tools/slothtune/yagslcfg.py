@@ -883,6 +883,13 @@ def edits_for_gains(project, gains):
             e.append(("slothtune.json", ("encoderAutoSync", "enabled"), bool(value)))
         elif key == "EncoderSync/DeadbandDeg":
             e.append(("slothtune.json", ("encoderAutoSync", "deadbandDeg"), value))
+        elif parts[0] == "Heading" and len(parts) == 2 and parts[1] in ("kP", "kI", "kD"):
+            # Decision 305: YAGSL 2026 keeps the heading PID in controllerproperties.json; 2027 sets it in
+            # the robot code, so there it has no file to go to.
+            if getattr(project, "yagsl_year", 2026) != 2027:
+                e.append(("controllerproperties.json", ("heading", pid_map[parts[1]]), value))
+        elif key == "Heading/Enabled":
+            e.append(("slothtune.json", ("headingCorrection", "enabled"), bool(value)))
     return e
 
 

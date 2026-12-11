@@ -254,9 +254,9 @@ class TuneEverything238(unittest.TestCase):
         res = A.wait(t, 600)
         self.assertEqual(res["state"], "finished", res["message"])
         # Decision 253: drive backlash first on the floor (skipped on the practice pods: no gear slack).
-        self.assertEqual([s["state"] for s in res["stages"]], ["done"] * 5 + ["skipped"] + ["done"] * 3 + ["skipped"] * 4)
+        self.assertEqual([s["state"] for s in res["stages"]], ["done"] * 5 + ["skipped"] + ["done"] * 3 + ["skipped"] * 2 + ["done"] + ["skipped"] * 2)
         self.assertTrue(res["ff_floor"], "the floor stage measured the feedforward to keep")
-        self.assertIn("6 stage(s) tuned", res["message"], "the check and the move aren't tuned stages")
+        self.assertIn("7 stage(s) tuned", res["message"], "the check and the move aren't tuned stages (305: heading is one)")
         # Decision 243: the feedforward first in each place, each wheel's median of its runs.
         titles = [s["title"] for s in res["stages"]]
         self.assertLess(titles.index("Feedforward on blocks (12 runs, live only)"), titles.index("Drive PID on blocks"))
@@ -269,7 +269,7 @@ class TuneEverything238(unittest.TestCase):
         t = A.FullTune(r, stage_rounds=2, explore=False, ff_runs=2)
         t.start()
         res = A.wait(t, 600)
-        self.assertEqual([s["state"] for s in res["stages"]], ["done"] + ["skipped"] * 5 + ["done"] * 3 + ["skipped"] * 4)
+        self.assertEqual([s["state"] for s in res["stages"]], ["done"] + ["skipped"] * 5 + ["done"] * 3 + ["skipped"] * 2 + ["done"] + ["skipped"] * 2)
         titles = [s["title"] for s in res["stages"]]
         self.assertLess(titles.index("Drive backlash on the floor (3 runs)"), titles.index("Feedforward on the floor (12 runs)"))
 
@@ -498,7 +498,9 @@ class MeasureStages257(unittest.TestCase):
     def test_tune_everything_ends_on_the_floor_with_spin_straight_and_slip(self):
         titles = [s["title"] for s in A.FullTune.STAGES]
         # Decision 266: spin and straight run at each driving level; slip measures a limit, one size.
-        self.assertEqual(titles[-4:], ["Spin in place (2 runs at each level)", "Straight line (3 runs at each level)",
+        # Decision 305: the heading PID after the straight line, before the wall.
+        self.assertEqual(titles[-5:], ["Spin in place (2 runs at each level)", "Straight line (3 runs at each level)",
+                                       "Heading hold on the floor (YAGSL's heading PID)",
                                        "Front bumper flat against a wall",
                                        "Slip current against the wall (3 runs)"])
 

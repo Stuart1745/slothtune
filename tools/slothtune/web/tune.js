@@ -16,6 +16,9 @@ const Tune = (() => {
       blurb: "Spins in place both ways and compares command, gyro and wheels. Finds an inverted gyro and wrong module positions." },
     straight: { label: "Straight line", test: "straight", practice: false,
       blurb: "Drives a measured line with no heading correction and stops at the far end. Scores against a tape measure from your start mark, or AprilTags in view at both ends." },
+    // Decision 305 (Stuart 12-10): YAGSL's heading PID, the one heading correction holds the heading with.
+    heading: { label: "Heading", test: "heading", practice: true,
+      blurb: "YAGSL's heading PID: what heading correction holds the robot's heading with while it drives. The robot drives out about 10 ft and back; a second into each leg the heading it holds jumps 10°, and this shows how quickly and cleanly it turns to it. On the floor, 10 ft clear ahead." },
     // Decision 198 (Stuart 12-04): the drive gearboxes' backlash, on the floor.
     backlash: { label: "Drive backlash", test: "drive_backlash", practice: false,
       blurb: "On the floor: pushes each drive motor gently one way, then the other, the diagonals against each other so nothing moves. Too little to move the robot, so each motor turns only through its gearbox's slack: the backlash, at the wheel and at the motor." },
@@ -36,6 +39,11 @@ const Tune = (() => {
     chassis: [["Chassis/AngVelCoeff", "Skew correction", "seconds (usually -0.15 to 0.15; the robot takes ±0.3)"],
               ["EncoderSync/Enabled", "Encoder auto-sync", "1 = on"],
               ["EncoderSync/DeadbandDeg", "Sync deadband", "degrees"]],
+    // Decision 305: YAGSL multiplies the PID's output by the robot's top turn speed, so kP is a share of it.
+    heading: [["Heading/kP", "kP", "turns it back: share of top turn speed per radian off"],
+              ["Heading/kI", "kI", "fixes a lean that stays: per radian off, each second"],
+              ["Heading/kD", "kD", "brakes the swing: per radian per second"],
+              ["Heading/Enabled", "Heading correction", "1 = on: holds the heading while it drives"]],
   };
   const COLORS = ["--s0", "--s1", "--s2", "--s3"];
 
@@ -51,7 +59,7 @@ const Tune = (() => {
   // Each pod first: one pod's steer motor, then its drive motor, each with that pod's own gains.
   // Then the whole drive train: all pods together on the gains they share, and the chassis tests.
   let stage = "pod", pod = "FL";
-  const STAGE_LOOPS = { pod: ["steer", "drive"], whole: ["steer", "drive", "ff", "slip", "backlash", "spin", "straight"] };
+  const STAGE_LOOPS = { pod: ["steer", "drive"], whole: ["steer", "drive", "ff", "slip", "backlash", "spin", "straight", "heading"] };
   const POD_LABEL = { steer: "Steer motor", drive: "Drive motor" };
   const WHOLE_LABEL = { steer: "All pods: steering", drive: "All pods: drive speed" };
   const POD_BLURB = {
@@ -291,6 +299,7 @@ const Tune = (() => {
     if (loop === "steer") return own(GAINS.steer);
     if (loop === "drive") return own(GAINS.drive);
     if (loop === "slip" || loop === "backlash") return [];
+    if (loop === "heading") return GAINS.heading;
     if (loop === "ff") {
       const mods = target === "practice" ? ["frontleft"] : App.modules();
       // Each line says first what the gain does, as the PID lines do (decision 160: "kS" alone meant nothing).
@@ -584,7 +593,7 @@ const Tune = (() => {
     return { steer: stage === "pod" ? `Run: steers ${PODS[pod].toLowerCase()}` : "Run: steers every wheel",
       drive: "Run: spins every wheel", ff: "Run: spins every wheel", slip: "Run: pushes into the wall",
       backlash: "Run: pushes the wheels gently",
-      spin: "Run: spins the robot", straight: "Run: drives the robot" }[loop] || "Run on the robot";
+      spin: "Run: spins the robot", straight: "Run: drives the robot", heading: "Run: drives out and back" }[loop] || "Run on the robot";
   }
   // What stands between the student and a run: a blocker disables Run and says how to clear it;
   // an instruction is what to do while it runs.
@@ -596,6 +605,8 @@ const Tune = (() => {
     const env = App.env();
     if (env === "UNSET") return block("Say where the robot is first: press \"Where: not set\" at the top.");
     if (loop === "straight" && env === "BLOCKS") return block("The Straight line test needs the robot on the floor.");
+    if (loop === "heading" && env === "BLOCKS") return block("The Heading test drives the robot: put it on the floor, 10 ft clear ahead.");
+    if (loop === "heading") return say("10 ft clear ahead and 3 ft each side: it drives out and back. Keep Hold to run (top) or the right bumper held all run.");
     if (loop === "slip" && env === "BLOCKS") return block("The Slip current test needs the robot on carpet with a bumper against a wall: set On the floor.");
     if (loop === "backlash" && env === "BLOCKS") return block("Drive backlash needs the robot on the floor: a wheel in the air turns freely, so there is no slack to find.");
     if (loop === "backlash" && env === "FIELD") return say("On carpet, nothing touching the robot. Keep Hold to run (top) or the right bumper held all run.");
@@ -692,6 +703,11 @@ const Tune = (() => {
       const h = ch.heading || [], rate = h.map((v, k) => k ? (v - h[k - 1]) / (t[k] - t[k - 1]) : NaN);
       out.push({ x: t, y: times(ch.cmd_omega, U.DEG_PER_RAD), color: "--sp", dash: [5, 4], alpha: a, label: faded ? null : "told °/s" });
       out.push({ x: t, y: rate, color: COLORS[0], alpha: a, label: faded ? null : "gyro °/s" });
+    } else if (doc.test === "heading") {
+      // Decision 305: the heading it was told to hold and the heading it held, from where it started.
+      const h = ch.heading || [], tg = ch.target || [], h0 = tg.find(Number.isFinite) ?? 0;
+      if (!faded) out.push({ x: t, y: tg.map(v => v - h0), color: "--sp", dash: [5, 4], width: 1.4, label: "told", learn: "setpoint" });
+      out.push({ x: t, y: h.map(v => wrap180(v - h0)), color: COLORS[0], alpha: a, label: faded ? null : "heading" });
     } else if (doc.test === "straight" || doc.test === "maneuver") {
       out.push({ x: times(ch.x, U.IN_PER_M), y: times(ch.y, U.IN_PER_M), color: COLORS[0], alpha: a, label: faded ? null : "odometry path (in)" });
     } else if (doc.test === "slip") {
@@ -713,7 +729,7 @@ const Tune = (() => {
 
   function axes(doc) {
     return { steer_step: ["s", "degrees"], drive_step: ["s", "ft/s"], drive_ff: ["ft/s", "volts"], spin: ["s", "°/s"],
-             straight: ["x (in)", "y (in)"], maneuver: ["x (in)", "y (in)"], capture: ["s", "degrees"], slip: ["s", "amps"],
+             straight: ["x (in)", "y (in)"], heading: ["s", "degrees turned"], maneuver: ["x (in)", "y (in)"], capture: ["s", "degrees"], slip: ["s", "amps"],
              drive_backlash: ["s", "wheel turned (°)"] }[doc.test] || ["s", ""];
   }
 
@@ -1288,7 +1304,7 @@ const Tune = (() => {
     // The auto-tuner, for steering and drive speed: each pod's own gains in the Each pod stage, the shared
     // ones in Whole drive train (decision 180).
     // Decision 235: Feedforward has its auto-tune too, the drive one that measures it first (PIDF, decision 228).
-    $("#auto", root).hidden = !(loop === "steer" || loop === "drive" || loop === "ff");
+    $("#auto", root).hidden = !(loop === "steer" || loop === "drive" || loop === "ff" || loop === "heading");
     const autoWord = loop === "ff" ? "Auto-tune PIDF\u2026" : "Auto-tune\u2026";
     if ($("#auto", root).textContent !== autoWord) $("#auto", root).textContent = autoWord;
     // Decision 160: one Run. With a result of this very test showing, it reads "Run again" (the

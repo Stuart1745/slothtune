@@ -349,6 +349,7 @@ public final class SlothTune {
     procedures.put("drive_ff", DriveFeedforwardProcedure::new);
     procedures.put("spin", SpinProcedure::new);
     procedures.put("straight", StraightLineProcedure::new);
+    procedures.put("heading", HeadingHoldProcedure::new);
     procedures.put("maneuver", ManeuverProcedure::new);
     procedures.put("slip", SlipProcedure::new);
     procedures.put("pdh_map", PdhMapProcedure::new);
@@ -1172,6 +1173,9 @@ public final class SlothTune {
               config.chassisDiscretizationAuto != null && config.chassisDiscretizationAuto,
               config.chassisDiscretizationDtS)
           .message());
+    }
+    if (config.headingCorrection != null) {
+      report.add(io.applyHeadingCorrection(config.headingCorrection, config.headingCorrectionDeadband).message());
     }
     if (report.isEmpty()) {
       report.add("slothtune.json changes nothing in the drive train; YAGSL runs exactly as configured.");

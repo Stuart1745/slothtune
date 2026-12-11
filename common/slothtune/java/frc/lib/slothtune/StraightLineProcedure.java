@@ -27,6 +27,9 @@ final class StraightLineProcedure implements Procedure {
   private boolean flatOut;
   private boolean spaceLimited;
   private final SharedDoubles commanded = new SharedDoubles(1);
+  /** Decision 305: YAGSL's heading correction as the run found it, put back at the end. */
+  private boolean headingWasOn;
+  private double headingDeadband;
 
   @Override
   public String name() {
@@ -138,6 +141,14 @@ final class StraightLineProcedure implements Procedure {
       timeline.add("back", go, -1).add("hold", 1.0, 0);
     }
     DrivetrainIO io = ctx.io;
+    // Decision 305: this run is the drivetrain with no heading correction, so YAGSL's is switched off
+    // for it (the adapter drives through YAGSL's drive(), which would otherwise correct it).
+    headingWasOn = io.headingCorrection();
+    headingDeadband = io.headingCorrectionDeadband();
+    if (headingWasOn) {
+      io.applyHeadingCorrection(false, headingDeadband);
+    }
+    ctx.meta("heading_correction_was_on", headingWasOn ? 1 : 0);
     ctx.sampler
         .channel("cmd_vx", () -> commanded.get(0))
         .channel("x", () -> io.pose()[0])
@@ -203,6 +214,9 @@ final class StraightLineProcedure implements Procedure {
   public void end(TestContext ctx, boolean aborted) {
     commanded.set(0, 0);
     ctx.io.stop();
+    if (headingWasOn) {
+      ctx.io.applyHeadingCorrection(true, headingDeadband);
+    }
   }
 
   @Override

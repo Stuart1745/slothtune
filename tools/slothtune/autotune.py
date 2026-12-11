@@ -184,7 +184,7 @@ class _Loop:
         except Exception as e:  # noqa: BLE001 - the page must hear about any failure
             self.state, self.message = "stopped", f"The tuner stopped on an error: {e}"
 
-    TUNED = ("Steer/", "Drive/", "FF/", "Pod/")
+    TUNED = ("Steer/", "Drive/", "FF/", "Pod/", "Heading/")
 
     def changes(self):
         """Decision 244: each tuned gain it changed, before and now (the robot runs the best at the end)."""
@@ -1119,6 +1119,9 @@ class FullTune(_Loop):
         {"key": "spin", "where": "floor", "title": "Spin in place (2 runs at each level)", "measure": "spin", "runs": 2},
         {"key": "straight", "where": "floor", "title": "Straight line (3 runs at each level)", "measure": "straight", "runs": 3,
          "reposition": "Put the robot back on its start mark, pointing the same way."},
+        # Decision 305: YAGSL's heading PID, driving out and back; after the straight line, which checks
+        # the drivetrain with no heading correction at all.
+        {"key": "heading", "where": "floor", "title": "Heading hold on the floor (YAGSL's heading PID)", "heading": True},
         {"key": "wall", "where": "floor", "title": "Front bumper flat against a wall", "pause":
          "Put the front bumper flat against a solid wall, every wheel pointing into it."},
         {"key": "slip", "where": "floor", "title": "Slip current against the wall (3 runs)", "measure": "slip", "runs": 3},
@@ -1220,7 +1223,9 @@ class FullTune(_Loop):
             if st.get("backlash") and isinstance(self.runner, PracticeRunner):
                 self.done[i].update(state="skipped", summary="the practice pods have no gearbox slack")
                 continue
-            if st.get("measure"):
+            if st.get("heading"):
+                sub = HeadingTune(self.runner, max_rounds=self.stage_rounds)
+            elif st.get("measure"):
                 sub = MeasureStage(self.runner, st["measure"], runs=st.get("runs", 3), reposition=st.get("reposition", ""),
                                    levels=self.levels)
             elif st.get("backlash"):
@@ -1241,7 +1246,7 @@ class FullTune(_Loop):
             self.found.extend(sub.problems())
             best = [p["best"]["score"] for p in res["pods"] if p.get("best") and p["best"].get("score") is not None]
             met = sum(p["status"] == "done" for p in res["pods"])
-            if st.get("measure"):
+            if st.get("measure") or st.get("heading"):
                 summary = sub.message
             elif st.get("backlash"):
                 summary = sub.message if sub.slack else "no backlash measured"
@@ -1300,6 +1305,130 @@ class FullTune(_Loop):
                 self.done[self.stage]["state"] = "done"
                 return True
         return False
+
+
+class HeadingTune(_Loop):
+    """Decision 305 (Stuart 12-10: "add the heading correction in yagsl to the swerve tuning and auto
+    tuning"): YAGSL's heading PID, the one heading correction holds the heading with, tuned on the
+    floor. Each round is the heading test (out and back along a line, the heading to hold jumping
+    10 deg on each leg), the advisor's first change to ``Heading/kP`` or ``Heading/kD``, and again; it
+    ends on its best round (lowest cost). As the mechanism tuner: a change that makes a round much
+    worse (``WORSE`` times the best cost) is backed out at once and not tried that way again; it
+    finishes when every goal is met, and stops for a person when the advice isn't a gain, two rounds
+    don't beat the best, or after ``max_rounds``. One set of gains for the whole robot, shown as one
+    pod. Out and back ends at the start, so no round needs the robot carried back."""
+
+    WORSE = 2.0
+    PREFIX = "Heading/"
+    NAME = "whole robot"
+
+    def __init__(self, runner, max_rounds=12):
+        self._init_loop(runner, max_rounds)
+        self.loop = "heading"
+        self.pods = [Pod(self.NAME)]
+        self.banned = set()
+        self.last = None
+        self.ran = []
+
+    def to_json(self):
+        return {"loop": "heading", "state": self.state, "message": self.message, "round": self.round,
+                "max_rounds": self.max_rounds, "check_every": 0, "repeats": 1, "explore": False,
+                "phase": "heading", "notes": [], "pods": [p.to_json() for p in self.pods],
+                "best_gains": self.best_gains(), "changes": self.changes(), "problems": self.problems()}
+
+    def best_gains(self):
+        p = self.pods[0]
+        return dict(p.best["gains"]) if p.best else {}
+
+    def _mine(self, gains):
+        return {k: v for k, v in gains.items() if k.startswith(self.PREFIX) and k != "Heading/Enabled"}
+
+    def _clamp(self, values):
+        from .contract import GAIN_SPECS
+        out = {}
+        for k, v in values.items():
+            if not k.startswith(self.PREFIX) or k not in GAIN_SPECS:
+                continue
+            lo, hi = GAIN_SPECS[k]
+            out[k] = min(hi, max(lo, float(v)))
+        return out
+
+    def _finish(self, status, reason):
+        p = self.pods[0]
+        p.status, p.reason = status, reason
+
+    def run(self):
+        p = self.pods[0]
+        seen = set()
+        while not self._stop:
+            if self.round >= self.max_rounds:
+                self._finish("stopped", f"{self.max_rounds} rounds without meeting every goal.")
+                break
+            gains = self.runner.gains()
+            if not any(k.startswith(self.PREFIX) for k in gains):
+                self._finish("stopped", "The robot has no heading PID to tune (its library is older than decision 305: redeploy).")
+                break
+            doc = self._test("heading", "the heading test, out and back")
+            if doc is None:
+                break
+            rep = advisor.analyze(dict(doc, gains=gains), gains)
+            cost = rep.get("cost")
+            options = [f for f in rep.get("findings") or [] if f.get("action")]
+            entry = {"round": self.round + 1, "gains": self._mine(gains), "score": rep.get("score"), "cost": cost,
+                     "run": doc.get("_run"), "advice": None, "summary": rep.get("summary"), "options": options}
+            p.rounds.append(entry)
+            self.round += 1
+            if cost is None:
+                self._finish("stopped", "Needs a person: " + (rep.get("summary") or "this run can't be judged."))
+                break
+            worse = p.best is not None and self.last and cost > self.WORSE * p.best["cost"] + 0.5
+            if worse:
+                self.banned.add(self.last)
+                self.runner.apply(p.best["gains"], f"Auto-tune heading: round {self.round} was worse, back to round {p.best['round']}'s gains")
+                gains = dict(self.runner.gains(), **p.best["gains"])
+                options = p.best["options"]
+                entry["advice"] = f"Much worse: back to round {p.best['round']}'s gains, and {self.last[0].split('/')[-1]} that way is off the list."
+            elif p.best is None or cost < p.best["cost"]:
+                p.best, p.stalls = entry, 0
+            else:
+                p.stalls += 1
+            if not worse and options and options[0]["action"]["type"] == "save":
+                entry["advice"] = options[0]["title"]
+                self._finish("done", "Meets every goal.")
+                break
+            if p.stalls >= STALL:
+                self._finish("stopped", f"{STALL} rounds without beating its best: it goes back to round {p.best['round']}'s gains.")
+                break
+            nxt = next((o for o in options if o["action"]["type"] != "gains"
+                        or len(o["action"]["values"]) != 1
+                        or systems.change_key(o["action"]["values"], gains) not in self.banned), None)
+            if not worse:
+                entry["advice"] = nxt["title"] if nxt else None
+            if not nxt or nxt["action"]["type"] != "gains":
+                self._finish("stopped", "Needs a person: " + (nxt["title"] if nxt else "every change it could try made it worse."))
+                break
+            change = self._clamp(nxt["action"]["values"])
+            if not change or all(gains.get(k) == v for k, v in change.items()):
+                self._finish("stopped", f"Needs a person: {nxt['title']}, but the gain is already at the end of its range.")
+                break
+            key = tuple(sorted(change.items()))
+            if key in seen:
+                self._finish("stopped", "The same advice again, with nothing left to change.")
+                break
+            seen.add(key)
+            self.last = systems.change_key(change, gains) if len(change) == 1 else None
+            self.runner.apply(change, f"Auto-tune heading, round {self.round}")
+        if p.best:
+            now = self.runner.gains()
+            back = {k: v for k, v in p.best["gains"].items() if now.get(k) != v}
+            if back:
+                self.runner.apply(back, "Auto-tune heading: back on its best gains")
+        if self.state != "stopped":
+            self.state = "stopped" if self._stop else "finished"
+            if not self._stop:
+                self.message = (f"Finished: {p.reason} " if p.reason else "Finished. ") + (
+                    f"It is on round {p.best['round']}'s heading gains, its best; Save writes them to "
+                    "controllerproperties.json." if p.best else "")
 
 
 class RobotRunner:
@@ -1369,6 +1498,11 @@ class PracticeRunner:
             self.g.setdefault(f"FF/{m}/kS", 0.0)
             self.g.setdefault(f"FF/{m}/kV", plant.nominal_kv(motor))
             self.g.setdefault(f"FF/{m}/kA", 0.0)
+        # Decision 305: the heading PID, from YAGSL's example robot (controllerproperties.json).
+        self.g.setdefault("Heading/kP", 0.4)
+        self.g.setdefault("Heading/kI", 0.0)
+        self.g.setdefault("Heading/kD", 0.01)
+        self.g.setdefault("Heading/Enabled", 0.0)
         self.surface, self.motor, self.runs = surface, motor, 0
 
     def modules(self):
@@ -1379,6 +1513,12 @@ class PracticeRunner:
 
     def run(self, test, args=None):
         self.runs += 1
+        if test == "heading":
+            ch, meta = plant.heading_hold(kP=self.g["Heading/kP"], kI=self.g["Heading/kI"], kD=self.g["Heading/kD"],
+                                          surface=self.surface)
+            return ({"test": test, "channels": ch, "practice": True, "outcome": "DONE", "meta": meta,
+                     "env": "FIELD" if self.surface == "floor" else "BLOCKS", "robot": {"modules": self.mods}},
+                    "DONE", "")
         channels = {}
         level = LV.as_level((args or {}).get("level"))
         for i, m in enumerate(self.mods):

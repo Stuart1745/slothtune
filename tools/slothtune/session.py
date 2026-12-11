@@ -499,6 +499,11 @@ def c_spin(ctx):
     return _field(ctx, "spin", "Spin check")
 
 
+def c_heading(ctx):
+    """Decision 305: YAGSL's heading PID, driving out and back."""
+    return _field(ctx, "heading", "Heading hold, out and back")
+
+
 def c_straight(ctx):
     res = _field(ctx, "straight", "Straight line, 10 ft", {"distance_m": 3.048})
     if res["runs"] and res["verdict"] in ("pass", "warn"):
@@ -734,6 +739,9 @@ STEPS = (
     Step("sticks", "testing", "Drive it with the sticks", "On the floor, clear all round",
          ["Field-relative: stick forward drives away from the driver, right goes right, right stick right turns clockwise."],
          "A person drives it and every direction is right.", None, env="FIELD"),
+    # Decision 305: last in Testing, so no step's number moves (decision 161).
+    Step("heading", "testing", "Heading hold", "On the floor, 10 ft clear", ["10 ft clear ahead, 3 ft each side."],
+         "YAGSL's heading PID turns to a 10 deg jump quickly, barely passes it and holds it.", c_heading, env="FIELD"),
 
     Step("weight", "field", "The robot's weight", "Laptop",
          ["The inspection weight (no bumpers, no battery), and the average bumpers and battery."],

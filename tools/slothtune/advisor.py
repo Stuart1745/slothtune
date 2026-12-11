@@ -1550,6 +1550,143 @@ def spin_report(result):
 # ============================================================================ straight line
 
 
+# ============================================================================ heading (decision 305)
+
+# What a good heading PID does with a 10 deg jump while the robot drives (HeadingHoldProcedure): there
+# in half a second, past it by no more than a tenth, steady inside a degree within a second, and no
+# more than 3/4 deg off once it has settled. The same shape of goals as steering's step.
+HEADING_GOALS = {"rise_s": 0.5, "overshoot_pct": 10.0, "settle_s": 1.0, "final_deg": 0.75}
+HEADING_SETTLE_DEG = 1.0
+HEADING_WINDOW_S = 2.0
+
+
+def _heading_gain(gains, meta, k):
+    v = (gains or {}).get(f"Heading/{k}")
+    if isinstance(v, (int, float)) and A.finite(v):
+        return float(v)
+    v = meta.get(f"heading_{k}")
+    return float(v) if isinstance(v, (int, float)) and A.finite(v) else 0.0
+
+
+def heading_jumps(result):
+    """Each jump of the heading to hold, and how the robot followed it: its size, rise (10-90%),
+    overshoot, settling inside ``HEADING_SETTLE_DEG``, the error left over its last 0.4 s, and how
+    many times the error swung through zero. Up to ``HEADING_WINDOW_S`` after the jump, or the next."""
+    ch = result.get("channels") or {}
+    t, target = ch.get("t") or [], ch.get("target") or []
+    heading = A.unwrap_deg(ch.get("heading") or [])
+    n = min(len(t), len(target), len(heading))
+    starts = [i for i in range(1, n) if abs(target[i] - target[i - 1]) > 1.0]
+    out = []
+    for j, i0 in enumerate(starts):
+        end_t = t[i0] + HEADING_WINDOW_S
+        i1 = starts[j + 1] if j + 1 < len(starts) else n
+        while i1 > i0 + 1 and t[i1 - 1] > end_t:
+            i1 -= 1
+        if i1 - i0 < 10:
+            continue
+        err = [((target[i] - heading[i] + 540) % 360) - 180 for i in range(i0, i1)]
+        e0 = ((target[i0] - heading[i0 - 1] + 540) % 360) - 180
+        if abs(e0) < 1.0:
+            continue
+        sgn = 1 if e0 > 0 else -1
+        prog = [1 - e * sgn / abs(e0) for e in err]          # 0 at the jump, 1 on the new heading
+        tt = [t[i] - t[i0] for i in range(i0, i1)]
+        t10 = next((x for x, p in zip(tt, prog) if p >= 0.1), float("nan"))
+        t90 = next((x for x, p in zip(tt, prog) if p >= 0.9), float("nan"))
+        over = max(0.0, max(prog) - 1) * 100
+        settle = float("nan")
+        for k in range(len(err) - 1, -1, -1):
+            if abs(err[k]) > HEADING_SETTLE_DEG:
+                settle = tt[k + 1] if k + 1 < len(tt) else float("nan")
+                break
+        else:
+            settle = 0.0
+        tail = [abs(e) for x, e in zip(tt, err) if x >= tt[-1] - 0.4]
+        swings = sum(1 for a, b in zip(err, err[1:]) if (a > 0) != (b > 0) and abs(a - b) > 0.2)
+        out.append({"t": t[i0], "size_deg": e0, "rise_s": t90 - t10 if A.finite(t10) and A.finite(t90) else float("nan"),
+                    "overshoot_pct": over, "settle_s": settle, "final_deg": A.mean(tail) if tail else float("nan"),
+                    "swings": swings})
+    return out
+
+
+def heading_report(result, gains=None):
+    """Decision 305: the heading test, read as the heading PID's step response while driving."""
+    ch, meta, env = result.get("channels") or {}, result.get("meta") or {}, result.get("env", "")
+    report = {"test": "heading", "env": env, "findings": [], "targets": []}
+    F = report["findings"]
+    jumps = heading_jumps(result)
+    kP, kI, kD = (_heading_gain(gains, meta, k) for k in ("kP", "kI", "kD"))
+    report["gains"] = {"kP": kP, "kI": kI, "kD": kD}
+    report["jumps"] = jumps
+    if not jumps:
+        report["summary"] = "No heading jump to read: the run ended before the heading was asked to change."
+        report["cost"] = None
+        return _finish(report)
+    worst = {k: 0.0 for k in HEADING_GOALS}
+    for j in jumps:
+        for k in HEADING_GOALS:
+            worst[k] = _worse(worst[k], j[k])
+    swings = max(j["swings"] for j in jumps)
+    report["metrics"] = dict(worst, swings=swings)
+    report["targets"] = [
+        _grade("rise time (10-90%)", worst["rise_s"], HEADING_GOALS["rise_s"], unit="s"),
+        _grade("overshoot (%)", worst["overshoot_pct"], HEADING_GOALS["overshoot_pct"]),
+        _grade(f"settling inside {HEADING_SETTLE_DEG:g} deg", worst["settle_s"], HEADING_GOALS["settle_s"], unit="s"),
+        _grade("heading error left (deg)", worst["final_deg"], HEADING_GOALS["final_deg"]),
+    ]
+    # Lower is better, every goal on the same footing; a step that never got there costs the most.
+    report["cost"] = round(sum(min(10.0, worst[k] / HEADING_GOALS[k]) if A.finite(worst[k]) else 10.0
+                               for k in HEADING_GOALS), 3)
+    om = [abs(x) for x in ch.get("cmd_omega") or [] if A.finite(x)]
+    cap = meta.get("max_omega") or math.pi
+    pinned = sum(1 for x in om if x >= 0.98 * cap) / len(om) if om else 0.0
+    if pinned > 0.15:
+        F.append(finding("warn", "The heading PID asked for the test's top turn rate",
+                         f"It sat at {math.degrees(cap):.0f} deg/s for {pinned * 100:.0f}% of the run, so the "
+                         "response is the cap's, not the PID's. Lower kP."))
+    over = worst["overshoot_pct"] > HEADING_GOALS["overshoot_pct"] or swings >= 2
+    slow = not over and (not A.finite(worst["rise_s"]) or worst["rise_s"] > HEADING_GOALS["rise_s"]
+                         or not A.finite(worst["settle_s"]) or worst["settle_s"] > HEADING_GOALS["settle_s"])
+    left = not over and not slow and worst["final_deg"] > HEADING_GOALS["final_deg"]
+    size = abs(jumps[0]["size_deg"])
+    if all(g["met"] for g in report["targets"]):
+        F.append(finding("info", "Save the heading PID",
+                         "It turns to a new heading quickly, barely passes it and holds it: every goal met.",
+                         {"type": "save", "what": "heading", "keys": ["Heading"]}))
+    elif over:
+        if kD < 0.15 * kP:
+            F.append(finding("warn", f"Overshoots a {size:.0f} deg jump by {worst['overshoot_pct']:.0f}%: add kD",
+                             "kD pushes back as the heading closes in, so it stops on the new heading instead of "
+                             "swinging past it, without slowing the start.",
+                             gains_action(Heading__kD=max(kD * 1.5, 0.05 * kP, 0.005))))
+        F.append(finding("warn", f"Overshoots a {size:.0f} deg jump by {worst['overshoot_pct']:.0f}%: lower kP",
+                         "Less push per degree of error: slower to start, but it arrives without swinging past.",
+                         gains_action(Heading__kP=kP * 0.7)))
+    elif slow:
+        F.append(finding("warn", f"Slow to turn {size:.0f} deg (rise {worst['rise_s'] * 1000:.0f} ms): raise kP"
+                         if A.finite(worst["rise_s"]) else f"Never reached a {size:.0f} deg jump: raise kP",
+                         "More push per degree of error turns it to the new heading sooner.",
+                         gains_action(Heading__kP=max(kP * 1.4, 0.1))))
+    elif left:
+        F.append(finding("warn", f"Settles {worst['final_deg']:.1f} deg off the heading: raise kP",
+                         "Something keeps pushing it round as it drives (a weak or dragging corner): a stronger kP "
+                         "holds it closer. If raising kP makes it overshoot, a small kI clears what is left.",
+                         gains_action(Heading__kP=kP * 1.25)))
+    if not meta.get("heading_correction_was_on") and not result.get("practice"):
+        F.append(finding("info", "Heading correction is off on this robot",
+                         "This PID holds the heading only once heading correction is on (Heading/Enabled, or "
+                         "\"headingCorrection\" in slothtune.json). Turn it on after the straight line passes "
+                         "without it: it hides a drivetrain fault rather than fixing it.", learn="heading_correction"))
+    report["summary"] = (f"Heading: {len(jumps)} jump(s) of {size:.0f} deg; rise "
+                         + (f"{worst['rise_s'] * 1000:.0f} ms" if A.finite(worst["rise_s"]) else "never")
+                         + f", overshoot {worst['overshoot_pct']:.0f}%, settled "
+                         + (f"{worst['settle_s']:.2f} s" if A.finite(worst["settle_s"]) else "never")
+                         + f", {worst['final_deg']:.2f} deg left (kP {kP:.3g}, kD {kD:.3g}).")
+    _practice_note(result, report)
+    return _finish(report)
+
+
 def straight_report(result, measured_forward_m=None, measured_lateral_m=None):
     ch, meta = result["channels"], result.get("meta", {})
     t, cmd = ch.get("t", []), ch.get("cmd_vx", [])
@@ -2423,7 +2560,7 @@ def no_data_report(result):
             "targets": [], "score": None, "cost": None, "next": None, "modules": {}}
 
 
-WHEEL_TESTS = ("drive_step", "drive_ff", "straight", "maneuver", "slip", "spin", "spin_ff", "pdh_map")
+WHEEL_TESTS = ("drive_step", "drive_ff", "straight", "heading", "maneuver", "slip", "spin", "spin_ff", "pdh_map")
 
 
 MAX_STEP = 2.0
@@ -2560,6 +2697,8 @@ def _analyze_test(result, gains=None, **kw):
         return feedforward_report(result, gains, history, ctx=kw)
     if test == "spin":
         return spin_report(result)
+    if test == "heading":
+        return heading_report(result, gains)
     if test == "straight":
         return straight_report(result, kw.get("measured_forward_m"), kw.get("measured_lateral_m"))
     if test == "maneuver":

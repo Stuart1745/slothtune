@@ -128,7 +128,8 @@ person and a `code` (below). Exit codes: 0 done, 1 a test stopped part-way, 2 re
 | `design --project P [--draft \| --csv FILE] [--yes]` | The robot's design file (`src/main/deploy/design/devices.json`): what doesn't add up in it, and where the code disagrees with it (CAN IDs, MAX vs Flex, followers, inversion, ports). `--draft` drafts one from the code, `--csv` imports the design team's spreadsheet; `--yes` writes it only when none exists, with a person's OK. Exits 1 on an error. |
 
 Tests for `run`: `capture` (sensors only, disabled), `steer_step`, `drive_step`, `drive_ff`,
-`spin`, `spin_ff` (moment of inertia), `straight`, `maneuver` (the accuracy run, on the floor
+`spin`, `spin_ff` (moment of inertia), `straight`, `heading` (YAGSL's heading PID: out and back on
+the floor, the heading to hold jumping 10 deg on each leg; decision 305), `maneuver` (the accuracy run, on the floor
 only: one of the 25 catalog maneuvers, drive/turn/drive permutations and out-and-back loops, driven
 leg by leg through the drivetrain's own closed loop; its odometry ends on the plan by construction,
 so it is scored only against a tape, `analyze <run> --tape-forward --tape-lateral [--tape-heading]`,
