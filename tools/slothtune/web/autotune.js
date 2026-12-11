@@ -139,6 +139,7 @@ const AutoTuneUI = (() => {
         <li><b>Spin in place</b> (2 runs) and <b>straight line</b> (3 runs, back to the start mark between): an inverted gyro, wrong module positions, drift.</li>
         <li><b>Heading hold</b>: YAGSL's heading PID, driving out and back, the heading to hold jumping 10&deg; on each leg; up to 12 rounds.</li>
         <li><b>Slip current</b>: front bumper flat against a wall (it waits for you), 3 runs; the median drive current limit, offered as a file change.</li>
+        <li><b>Heading correction on</b>, at the end, only when the straight line met every goal without it and the heading PID met every goal; Save keeps it on.</li>
       </ol><p class="small muted">Each stage starts from the best gains of the one before, and a pod counts as done only after 3 rounds in a row that meet every goal. Started on the floor, the blocks stages are skipped. At the end a popup lists every gain it changed and every problem it found.</p></details>` : "";
     App.modal(`<div class="stack at-dlg"><div><h2>${o.full ? "Tune everything" : `Auto-tune every pod's ${NAME[o.loop]}`}</h2>
       ${robot ? `<p class="small">${where ? `The robot is <b>${esc(where)}</b>.` : "Where the robot is: <b>not said yet</b>."}
@@ -414,7 +415,9 @@ const AutoTuneUI = (() => {
       // Decision 238: every stage's best: steering and drive, each pod's own, the shared ramps and filters,
       // and the feedforward when the floor stage measured it.
       const fk = last.ff_floor ? App.modules().map(m => `FF/${m}/`) : [];
-      const keys = [...App.modules().flatMap(m => [`Pod/${m}/Steer/`, `Pod/${m}/Drive/`]), ...fk, "Steer/", "Drive/", "Heading/k"];
+      // Decision 306: heading correction too, when this tune turned it on (straight line and heading PID passed).
+      const keys = [...App.modules().flatMap(m => [`Pod/${m}/Steer/`, `Pod/${m}/Drive/`]), ...fk, "Steer/", "Drive/", "Heading/k",
+        ...(last.heading_on ? ["Heading/Enabled"] : [])];
       if (!last.ff_floor) App.toast("Saving the PID: the feedforward is kept from the floor stage, which didn't run.", 8000);
       await App.previewAndSave({ kind: "gains", keys }, "Save every stage's tuned gains");
       return;

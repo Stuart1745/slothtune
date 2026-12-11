@@ -552,6 +552,9 @@ to move, `SwerveDrive.drive()` replaces the turn with its heading PID's answer (
   after. Practice runs use a model.
 - **Auto-tune** (Heading, or its stage in Tune everything) runs that test round by round: kP up when slow
   or off, kD up and then kP down when it swings past.
+- **Tune everything turns it on** (decision 306) at the very end, when the straight line met every goal
+  with correction off and the heading PID met every goal; its Save then writes the switch with the
+  gains. If either missed, it says which and leaves the switch as it was. Practice pods never turn it on.
 - **Turning it on:** the Tune tab's Heading correction gain switches it live; Save writes
   `"headingCorrection": {"enabled": true}` to `slothtune.json` (a `deadband` key sets YAGSL's deadband)
   and Sloth Tune turns it on at boot. The kP, kI and kD save to `controllerproperties.json`.

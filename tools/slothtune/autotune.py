@@ -1027,6 +1027,12 @@ class MeasureStage(_Loop):
         self.loop, self.test, self.runs, self.reposition = test, test, int(runs), reposition
         self.pods = [Pod(SharedTune.ALL)]
         self.notes, self.found, self.values = [], [], []
+        self.met = []            # decision 306: each run, every goal it is graded on met
+
+    def all_met(self):
+        """Every run read and every goal of each met (decision 306: the straight line, before heading
+        correction may be turned on)."""
+        return bool(self.met) and len(self.met) == self.round and all(self.met)
 
     def to_json(self):
         return {"loop": self.test, "state": self.state, "message": self.message, "round": self.round,
@@ -1066,6 +1072,8 @@ class MeasureStage(_Loop):
             v = self._value(rep)
             if isinstance(v, (int, float)):
                 self.values.append(float(v))
+            goals = rep.get("targets") or []
+            self.met.append(bool(goals) and all(g.get("met") for g in goals))
             for f in rep.get("findings") or []:
                 if f.get("level") in ("warn", "error") and f.get("title") not in seen:
                     seen.add(f["title"])
@@ -1141,6 +1149,9 @@ class FullTune(_Loop):
         self.ff_floor = False
         self.notes = []
         self.found = []          # decision 245: configuration problems, each with its fix if there is one
+        self.straight_ok = None  # decision 306: every straight-line run met every goal (None: didn't run)
+        self.heading_ok = None   # decision 306: the heading PID met every goal (None: didn't run)
+        self.heading_on = False  # decision 306: this tune turned heading correction on
 
     @property
     def state(self):
@@ -1160,6 +1171,7 @@ class FullTune(_Loop):
                     message=(here + msg) if self.state in ("running", "paused") else self.message,
                     stage=self.stage, stages=self.done, notes=self.notes + list(sub.get("notes") or []),
                     best_gains=self.best_gains(), ff_floor=self.ff_floor, ff_on_blocks=not self.ff_floor,
+                    heading_on=self.heading_on,
                     changes=self.changes(), problems=self.problems(),
                     pods=sub.get("pods") or [], round=sub.get("round", 0), max_rounds=self.stage_rounds,
                     check_every=0, repeats=self.repeats, explore=self.explore,
@@ -1259,6 +1271,10 @@ class FullTune(_Loop):
             self.done[i].update(state="stopped" if self._stop else "done", summary=summary)
             if st["key"] == "ff_floor":
                 self.ff_floor = any(p.get("best") for p in res["pods"])
+            if st["key"] == "straight":
+                self.straight_ok = sub.all_met()
+            if st.get("heading"):
+                self.heading_ok = sub.pods[0].status == "done"
             if sub.state == "stopped" and not self._stop and "deadman" not in (sub.message or "").lower():
                 # A stage that stopped on a fault (not a finished tune) ends the whole thing: say why.
                 self.state, self.message = "stopped", f"Stage {i + 1} stopped: {sub.message}"
@@ -1267,9 +1283,36 @@ class FullTune(_Loop):
             self.state = "stopped" if self._stop else "finished"
             ran = [d for d, s in zip(self.done, self.STAGES) if d["state"] == "done" and not s.get("move")
                    and not s.get("config") and not s.get("pause")]
+            if not self._stop:
+                self._decide_heading_correction()
             self.message = self.message if self._stop else (
                 f"Finished: {len(ran)} stage(s) tuned. The robot runs the best gains of each; Save writes them"
-                + ("" if self.ff_floor else " (the PID: the feedforward is kept from the floor stage)") + ".")
+                + ("" if self.ff_floor else " (the PID: the feedforward is kept from the floor stage)") + "."
+                + (" Heading correction is on: Save keeps it on." if self.heading_on else ""))
+
+    def _decide_heading_correction(self):
+        """Decision 306 (Stuart 12-10: "yes and include those in the tune all for the drive train"): at the
+        end, with every stage done, heading correction is turned on when the straight line met every goal
+        with it off (the drivetrain itself drives straight) and the heading PID met every goal. Last, so
+        the wall and slip stages ran as before. The practice pods never turn it on (no straight line on
+        them); a robot whose library has no switch (before decision 305) is left alone."""
+        if isinstance(self.runner, PracticeRunner) or "Heading/Enabled" not in self.runner.gains():
+            return
+        if self.straight_ok and self.heading_ok:
+            if self.runner.gains().get("Heading/Enabled") != 1.0:
+                self.runner.apply({"Heading/Enabled": 1.0},
+                                  "Tune everything: heading correction on (straight line and heading PID passed)")
+            self.heading_on = True
+            self.notes.append("Heading correction is on: the straight line met every goal without it and the heading "
+                              "PID met every goal. Save writes it to slothtune.json, so the robot turns it on at boot.")
+            return
+        if self.straight_ok is None and self.heading_ok is None:
+            return
+        why = ("the straight line didn't run" if self.straight_ok is None
+               else "the straight line missed a goal: fix what it found first" if not self.straight_ok
+               else "the heading stage didn't run" if self.heading_ok is None
+               else "the heading PID missed a goal")
+        self.notes.append(f"Heading correction left as it was: {why}. It goes on only when both pass.")
 
     def _pause_for(self, what):
         """Waits for the person to set something up, then Continue (decision 257)."""

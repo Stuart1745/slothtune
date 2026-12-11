@@ -101,6 +101,89 @@ class AutoTuneTest(unittest.TestCase):
         self.assertEqual(keys.index("heading"), keys.index("straight") + 1)
 
 
+class Robot:
+    """A connected robot for the decision 306 switch: only gains and apply."""
+
+    def __init__(self, enabled=0.0):
+        self.g = {"Heading/kP": 0.4, "Heading/Enabled": enabled}
+        self.applied = []
+
+    def gains(self):
+        return dict(self.g)
+
+    def apply(self, values, reason):
+        self.g.update(values)
+        self.applied.append((dict(values), reason))
+
+
+class TuneEverythingSwitch306(unittest.TestCase):
+    """306 (Stuart 12-10: "yes and include those in the tune all for the drive train")."""
+
+    def decide(self, straight, heading, runner=None):
+        t = autotune.FullTune(runner or Robot())
+        t.straight_ok, t.heading_ok = straight, heading
+        t._decide_heading_correction()
+        return t
+
+    def test_both_passed_turns_it_on(self):
+        t = self.decide(True, True)
+        self.assertTrue(t.heading_on)
+        self.assertEqual(t.runner.g["Heading/Enabled"], 1.0)
+        self.assertTrue(t.to_json()["heading_on"])
+        self.assertTrue(any("Heading correction is on" in n for n in t.notes))
+
+    def test_a_missed_straight_line_leaves_it_alone(self):
+        t = self.decide(False, True)
+        self.assertFalse(t.heading_on)
+        self.assertEqual(t.runner.applied, [])
+        self.assertTrue(any("straight line missed a goal" in n for n in t.notes))
+
+    def test_a_missed_heading_pid_leaves_it_alone(self):
+        t = self.decide(True, False)
+        self.assertFalse(t.heading_on)
+        self.assertTrue(any("heading PID missed a goal" in n for n in t.notes))
+
+    def test_already_on_is_not_applied_again(self):
+        t = self.decide(True, True, Robot(enabled=1.0))
+        self.assertTrue(t.heading_on)
+        self.assertEqual(t.runner.applied, [])
+
+    def test_the_practice_pods_never_turn_it_on(self):
+        t = self.decide(True, True, autotune.PracticeRunner({}, surface="floor"))
+        self.assertFalse(t.heading_on)
+        self.assertEqual(t.runner.gains()["Heading/Enabled"], 0.0)
+
+    def test_an_older_library_without_the_switch_is_left_alone(self):
+        r = Robot()
+        del r.g["Heading/Enabled"]
+        t = self.decide(True, True, r)
+        self.assertFalse(t.heading_on)
+        self.assertEqual(r.applied, [])
+
+    def test_the_straight_stage_is_judged_on_every_run(self):
+        m = autotune.MeasureStage(autotune.PracticeRunner({}, surface="floor"), "straight", runs=3)
+        m.round, m.met = 3, [True, True, True]
+        self.assertTrue(m.all_met())
+        m.met = [True, False, True]
+        self.assertFalse(m.all_met())
+        m.round, m.met = 3, [True, True]
+        self.assertFalse(m.all_met(), "a run that wasn't read isn't a pass")
+
+    def test_the_save_writes_the_switch_only_when_it_turned_it_on(self):
+        with open(os.path.join(WEB, "autotune.js"), encoding="utf-8") as fh:
+            src = fh.read()
+        self.assertIn('...(last.heading_on ? ["Heading/Enabled"] : [])', src)
+
+    def test_a_practice_tune_everything_finishes_with_it_off(self):
+        r = autotune.PracticeRunner({}, surface="floor")
+        t = autotune.FullTune(r, stage_rounds=2, explore=False, ff_runs=2)
+        t.start()
+        res = autotune.wait(t, 600)
+        self.assertEqual(res["state"], "finished", res["message"])
+        self.assertFalse(res["heading_on"])
+        self.assertEqual(r.gains()["Heading/Enabled"], 0.0)
+
+
 class SaveTest(unittest.TestCase):
     def test_the_pid_goes_to_controllerproperties_and_the_switch_to_slothtune_json(self):
         e = {(f, p): v for f, p, v in Y.edits_for_gains(Project(), {
