@@ -48,7 +48,9 @@ TOOLS = {
     "trouble": [("Troubleshoot", {"tab": "trouble"}, "tab.trouble")],
 }
 # Always there, whatever the stage: the robot as it is now, and every run so far.
-UTILITIES = [("Live", {"tab": "live"}, "tab.live"), ("Runs", {"tab": "runs"}, "tab.runs")]
+UTILITIES = [("Live", {"tab": "live"}, "tab.live"), ("Runs", {"tab": "runs"}, "tab.runs"),
+             # Decision 309: team numbers, the robot controller, the radio and the WPILib tools.
+             ("Utilities", {"tab": "util"}, "tab.util")]
 
 # The Guide's steps by stage, in the Guide's own order.
 GUIDE = {"connect": "connect", "health": "bringup", "hand": "bringup", "offsets": "bringup",

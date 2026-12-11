@@ -91,7 +91,7 @@ class TheKeyboardPathIsShort(unittest.TestCase):
         body = self.html[self.html.index("<body>") + 6:]
         first = re.search(r"<(a|button|select|input)\b[^>]*>", body).group(0)
         self.assertIn('id="skip"', first)
-        self.assertEqual(len(re.findall(r'<section id="tab-\w+" class="tab(?: on)?" tabindex="-1">', self.html)), 14)   # 14 with Match checks (decision 298)
+        self.assertEqual(len(re.findall(r'<section id="tab-\w+" class="tab(?: on)?" tabindex="-1">', self.html)), 15)   # 15 with Utilities (decision 309)
         skip = block(self.app, '$("#skip").addEventListener("click", e => {', "\n});")
         self.assertIn("e.preventDefault();", skip, "no hash: the page reads its hash as a tab")
         self.assertIn('const tab = $(".tab.on");', skip)

@@ -647,6 +647,123 @@ def api_numbers(_query=None):
     return {"ok": True, "numbers": rows, "connected": bool(link), "keeps": bool(where), "where": where}
 
 
+# ---------------------------------------------------------------------------- Utilities tab (decision 309)
+
+
+def _util_teams(typed=None):
+    """Every team this laptop knows of, the typed one first: where to look for the robot and radio."""
+    from . import link as L
+
+    out = [typed] if typed else []
+    out += L.robot_teams(L.team_from_project(S.project.path) if S.project else None)
+    return [t for t in dict.fromkeys(out) if t]
+
+
+def _robot_enabled():
+    """Why the robot controller mustn't be renamed or rebooted now, or None."""
+    if not (S.link and S.link.is_connected()):
+        return None
+    try:
+        mode = (S.link.live() or {}).get("mode") or ""
+    except Exception:  # noqa: BLE001 - a robot without the live topics: not known to be enabled
+        return None
+    return f"The robot is {mode.lower()}: disable it first." if mode and mode.upper() not in ("DISABLED", "UNKNOWN") else None
+
+
+def api_util_tools(query=None):
+    from . import utilities as UT
+
+    year = getattr(S.project, "year", None) if S.project else None
+    return {"ok": True, "tools": UT.tools(year), "years": UT.installed_years()}
+
+
+def api_util_launch(body):
+    from . import utilities as UT
+
+    return UT.launch(str((body or {}).get("name") or ""), getattr(S.project, "year", None) if S.project else None)
+
+
+def api_util_teams(body):
+    """Each place the team number is set, read now: the robot code, the Driver Station, the laptop's
+    network, the robot controller (over SSH) and the radio (its /status)."""
+    from . import link as L
+    from . import utilities as UT
+
+    body = body or {}
+    typed = UT.valid_team(body.get("typed"))
+    teams = _util_teams(typed)
+    if body.get("only") == "radio":   # the firmware watch: the radio alone, every 10 s
+        return {"ok": True, "radio": UT.find_radio(teams, str(body.get("radio_password") or ""))}
+    host = UT.find_controller(teams)
+    ctl = {"ok": False, "error": "No roboRIO answered over USB or at any known team's address."}
+    if host:
+        try:
+            ctl = UT.controller_status(host)
+        except Exception as e:  # noqa: BLE001 - an SSH that won't sign in: said, not raised
+            ctl = {"ok": False, "host": host, "error": f"{host} answered but wouldn't sign in as admin ({e})."}
+    radio = UT.find_radio(teams, str(body.get("radio_password") or ""))
+    nets = L.network_teams()
+    table = UT.team_numbers(project_team=L.team_from_project(S.project.path) if S.project else None,
+                            ds=L.ds_team(), network=nets[0] if nets else None,
+                            controller=ctl.get("team") if ctl.get("ok") else None,
+                            radio=radio.get("team") if radio.get("ok") else None, typed=typed)
+    return {"ok": True, "table": table, "controller": ctl, "radio": radio}
+
+
+def api_util_controller(body):
+    from . import utilities as UT
+
+    body = body or {}
+    action = str(body.get("action") or "")
+    if action in ("team", "reboot", "web_on", "web_off"):
+        why = _robot_enabled()
+        if why:
+            return {"ok": False, "error": why}
+    host = str(body.get("host") or "")
+    if host not in UT.controller_hosts(_util_teams(UT.valid_team(body.get("typed")))):
+        return {"ok": False, "error": "Find the roboRIO first: Read them all."}
+    try:
+        return UT.controller_action(host, action, body.get("team"))
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "error": f"{host}: {e}"}
+
+
+def _radio_host(body):
+    from . import utilities as UT
+
+    host = str((body or {}).get("host") or "")
+    return host if host in UT.radio_hosts(_util_teams(UT.valid_team((body or {}).get("typed")))) else None
+
+
+def api_util_radio(body):
+    """Programs the radio. Its Wi-Fi keys and password pass through to it, and are never kept."""
+    from . import utilities as UT
+
+    body = body or {}
+    host = _radio_host(body)
+    if not host:
+        return {"ok": False, "error": "Find the radio first: Read them all."}
+    return UT.radio_configure(host, body.get("team"), body.get("mode"), str(body.get("suffix") or ""),
+                              str(body.get("key6") or ""), str(body.get("key24") or ""), str(body.get("password") or ""))
+
+
+def api_util_firmware(body):
+    import base64
+
+    from . import utilities as UT
+
+    body = body or {}
+    host = _radio_host(body)
+    if not host:
+        return {"ok": False, "error": "Find the radio first: Read them all."}
+    try:
+        data = base64.b64decode(str(body.get("data") or ""), validate=True)
+    except ValueError:
+        return {"ok": False, "error": "The file didn't arrive whole: pick it again."}
+    return UT.radio_firmware(host, str(body.get("name") or "firmware"), data, str(body.get("checksum") or ""),
+                             str(body.get("password") or ""))
+
+
 def api_disconnect(_):
     S.disconnect()
     return {"ok": True}
@@ -3240,7 +3357,7 @@ GET = {"/api/projects": api_projects, "/api/models": api_models, "/api/day": api
        "/api/systems/autotune": api_sys_autotune,
        "/api/camera/lighting": api_camera_lighting_state, "/api/newfield": api_newfield, "/api/field": api_field, "/api/fieldplan": api_fieldplan,
        "/api/live": api_live, "/api/leds/patterns": api_leds_patterns, "/api/runs": api_runs, "/api/backlash": api_backlash, "/api/symptoms": api_symptoms, "/api/maneuvers": api_maneuvers,
-       "/api/progress": api_progress_get, "/api/wiring": api_wiring, "/api/logs": api_logs, "/api/browse": api_browse, "/api/robots": api_robots, "/api/numbers": api_numbers,
+       "/api/progress": api_progress_get, "/api/wiring": api_wiring, "/api/logs": api_logs, "/api/browse": api_browse, "/api/robots": api_robots, "/api/numbers": api_numbers, "/api/util/tools": api_util_tools,
        "/api/robotlog": api_robotlog, "/api/watch": api_watch, "/api/systems": api_systems,
        "/api/designs": api_designs,
        "/api/logsummary": api_logsummary, "/api/buildquality": api_buildquality, "/api/wiring/pdhfind": api_wiring_pdhfind,
@@ -3251,7 +3368,8 @@ GET = {"/api/projects": api_projects, "/api/models": api_models, "/api/day": api
        "/api/setup": api_setup, "/api/parts": api_parts, "/api/parts/plan": api_part_plan,
        "/api/bringup": api_bringup, "/api/installers": api_installers, "/api/causes": api_causes,
        "/api/telemetry": api_telemetry}
-POST = {"/api/telemetry": api_telemetry_set, "/api/project": api_set_project, "/api/connect": api_connect, "/api/numbers/sync": api_numbers_sync, "/api/netcheck": api_netcheck, "/api/netcheck/save": api_netcheck_save,
+POST = {"/api/telemetry": api_telemetry_set, "/api/project": api_set_project, "/api/connect": api_connect, "/api/numbers/sync": api_numbers_sync, "/api/util/launch": api_util_launch, "/api/util/teams": api_util_teams,
+        "/api/util/controller": api_util_controller, "/api/util/radio": api_util_radio, "/api/util/firmware": api_util_firmware, "/api/netcheck": api_netcheck, "/api/netcheck/save": api_netcheck_save,
         "/api/disconnect": api_disconnect, "/api/env": api_env, "/api/test": api_test,
         "/api/abort": api_abort, "/api/stop": api_stop, "/api/deadman": api_deadman,
         "/api/autotune/start": api_autotune_start, "/api/autotune/continue": api_autotune_continue,

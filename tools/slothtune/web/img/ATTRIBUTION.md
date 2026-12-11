@@ -77,6 +77,23 @@ link: REV Robotics' product pages and docs, WCP's and CTRE's docs, Redux Robotic
 WPILib's sensor pages, PhotonVision's docs, Adafruit, ST's VL53L1X data sheet, the 2026 FRC game
 manual, and Wikipedia for the physics.
 
+## lesson/team_numbers.svg and lesson/radio_program.svg: drawn for this tool
+
+Original schematics made for Sloth Tune (decision 309), not copies of anyone's drawings or photos.
+Their facts come from, and the lessons cite and link:
+
+- WPILib documentation, CC BY 4.0 (https://docs.wpilib.org): IP Configurations; WPILib Commands in
+  Visual Studio Code; FRC Driver Station Powered by NI LabVIEW; roboRIO Team Number Setter; Imaging
+  your roboRIO 1 and 2; Programming your Radio.
+- Vivid-Hosting's FRC radio documentation (https://frc-radio.vivid-hosting.net): Programming Your
+  Radio At Home, Firmware Releases, Upgrading Firmware, LED Status Indications.
+- frc-radio-api by Patrick Fairbank, MIT license (https://github.com/patfair/frc-radio-api): the
+  network names, the team number, name-ending and password limits, and the checksum check.
+
+The Utilities tab's commands copy WPILib's roboRIO Team Number Setter (allwpilib v2026.1.1,
+roborioteamnumbersetter/src/main/native/cpp/DeploySession.cpp, WPILib's BSD license) and talk to
+the radio through frc-radio-api's documented endpoints.
+
 ## Spectrum 3847
 
 The lessons What a motor's numbers mean, Brushed and brushless motors, and How an encoder counts are

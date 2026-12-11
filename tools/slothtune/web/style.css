@@ -798,6 +798,27 @@ table.t tr.history > td:first-child { box-shadow: inset var(--mark-w) 0 0 var(--
 .callout.bad { background: var(--bad-bg); color: var(--bad); --rail: var(--bad); }
 .callout.warn { background: var(--warn-bg); --rail: var(--warn); }
 .callout.info { background: var(--info-bg); --rail: var(--info); }
+.callout.good { background: var(--ok-bg); --rail: var(--ok); }
+/* Decision 309: the Utilities tab - the tool bar on top, then team numbers, the controller, the radio. */
+.ok-t { color: var(--ok); font-weight: 600; }
+.warn-t { color: var(--warn); font-weight: 600; }
+.bad-t { color: var(--bad); font-weight: 600; }
+.in-12 { width: 24ch; }
+.util { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; height: var(--work-h); min-height: 0; }
+.util-bar { display: flex; align-items: center; gap: 12px; padding-block: 8px; }
+.util-bar h2 { margin: 0; flex: none; }
+.ut-src { margin: 6px 0 0; }
+.ut-src a { color: inherit; }
+.util-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.util-tools .btn { padding-block: 4px; }
+.util-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.9fr) minmax(0, 1fr); gap: 12px; min-height: 0; }
+.util-grid > .panel { min-height: 0; overflow: auto; }
+.util-grid table td .muted { font-size: 0.92em; }
+.ut-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 10px; margin-block: 8px; }
+.ut-form label { display: grid; gap: 2px; }
+.ut-form input, .ut-form select { width: 100%; }
+.ut-fw { flex-wrap: wrap; }
+@media (max-width: 1100px) { .util-grid { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------------------------------------------------------------- learning */
 .term { text-decoration: underline dotted var(--accent); text-underline-offset: 3px; cursor: help; }

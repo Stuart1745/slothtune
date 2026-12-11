@@ -427,3 +427,11 @@ Logical
 Kitbot
 Swervy
 Executors
+Ical
+Weaver
+National
+Instruments
+Disposition
+Etcher
+Patrick
+Fairbank

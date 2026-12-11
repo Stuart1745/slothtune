@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 400" width="560" height="400" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="team_numbers-title team_numbers-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="team_numbers-title">One team number, five places</title>
+<desc id="team_numbers-desc">Five boxes, each holding the same team number, 1745, in orange: the robot code in VS Code (wpilib_preferences.json, teamNumber 1745, set with WPILib: Set Team Number), the Driver Station (its Setup tab's Team Number), the radio (team 1745: it answers at 10.17.45.1 and broadcasts 1745 and FRC-1745), the robot controller (named roboRIO-1745-FRC, at 10.17.45.2), and the laptop (given 10.17.45.200 by the radio). Arrows show the deploy going from VS Code to roboRIO-1745-FRC, the Driver Station looking for 10.17.45.2, and the laptop joining the radio. Below: the team number is the address, 10.TE.AM.x: 1745 is 10.17.45, 254 is 10.2.54, 12345 is 10.123.45. One box with a different number and that link breaks.</desc>
+<style>
+.box{fill:#f4f6fa;stroke:#3e5b8a;stroke-width:1.5}
+.hd{font-size:14px;font-weight:700;fill:#1d2433}
+.tx{font-size:11.5px;fill:#333a48}
+.tm{font-size:12px;font-weight:700;fill:#a24400}
+.ln{stroke:#3e5b8a;stroke-width:2;fill:none;marker-end:url(#ar)}
+.lab{font-size:10.5px;fill:#3e5b8a}
+.pulse{animation:tn-p 3s ease-in-out infinite}
+@keyframes tn-p{0%,100%{opacity:1}50%{opacity:.45}}
+@media (prefers-reduced-motion: reduce){.pulse{animation:none}}
+</style>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3e5b8a"/></marker></defs>
+<!-- robot code -->
+<rect class="box" x="14" y="16" width="168" height="86" rx="8"/>
+<text class="hd" x="26" y="38">Robot code</text>
+<text class="tx" x="26" y="56">VS Code: WPILib:</text>
+<text class="tx" x="26" y="71">Set Team Number</text>
+<text class="tx" x="26" y="90">teamNumber <tspan class="tm pulse">1745</tspan></text>
+<!-- driver station -->
+<rect class="box" x="14" y="148" width="168" height="86" rx="8"/>
+<text class="hd" x="26" y="170">Driver Station</text>
+<text class="tx" x="26" y="188">Setup tab (the gear):</text>
+<text class="tx" x="26" y="203">Team Number <tspan class="tm pulse">1745</tspan></text>
+<text class="tx" x="26" y="222">2027: Settings tab</text>
+<!-- laptop -->
+<rect class="box" x="14" y="280" width="168" height="70" rx="8"/>
+<text class="hd" x="26" y="302">This laptop</text>
+<text class="tx" x="26" y="320">given by the radio:</text>
+<text class="tx" x="26" y="338">10.<tspan class="tm pulse">17.45</tspan>.200</text>
+<!-- radio -->
+<rect class="box" x="236" y="176" width="138" height="100" rx="8"/>
+<text class="hd" x="248" y="198">Radio</text>
+<text class="tx" x="248" y="216">team <tspan class="tm pulse">1745</tspan></text>
+<text class="tx" x="248" y="233">10.<tspan class="tm pulse">17.45</tspan>.1</text>
+<text class="tx" x="248" y="250">Wi-Fi <tspan class="tm pulse">1745</tspan>,</text>
+<text class="tx" x="248" y="267">FRC-<tspan class="tm pulse">1745</tspan></text>
+<!-- controller -->
+<rect class="box" x="410" y="16" width="136" height="104" rx="8"/>
+<text class="hd" x="422" y="38">Robot controller</text>
+<text class="tx" x="422" y="58">named</text>
+<text class="tx" x="422" y="74">roboRIO-<tspan class="tm pulse">1745</tspan>-FRC</text>
+<text class="tx" x="422" y="94">10.<tspan class="tm pulse">17.45</tspan>.2</text>
+<text class="tx" x="422" y="110">USB: 172.22.11.2</text>
+<!-- links -->
+<path class="ln" d="M182,50 L406,50"/>
+<text class="lab" x="230" y="44">deploy finds roboRIO-1745-FRC</text>
+<path class="ln" d="M182,160 H470 V124"/>
+<text class="lab" x="192" y="153">Driver Station finds 10.17.45.2</text>
+<path class="ln" d="M182,296 L232,264"/>
+<text class="lab" x="196" y="304">joins</text>
+<path class="ln" d="M374,226 H504 V124"/>
+<text class="lab" x="386" y="219">cable</text>
+<!-- the rule -->
+<rect x="236" y="290" width="310" height="102" rx="8" fill="#fdeadd" stroke="#a24400" stroke-width="1.5"/>
+<text class="hd" x="250" y="311">The team number IS the address</text>
+<text class="tx" x="250" y="329">10.TE.AM.x:  1745 is 10.17.45.x</text>
+<text class="tx" x="250" y="345">254 is 10.2.54.x,  12345 is 10.123.45.x</text>
+<text class="tx" x="250" y="364">One box with a different number,</text>
+<text class="tx" x="250" y="380">and the arrow from it finds nothing.</text>
+</svg>

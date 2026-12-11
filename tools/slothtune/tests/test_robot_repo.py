@@ -122,9 +122,10 @@ class RequirementsTest(unittest.TestCase):
 
     def test_each_is_the_2026_release(self):
         req = self.requirements()
-        self.assertEqual(set(req), {"pyntcore", "robotpy-wpiutil"})
+        self.assertEqual(set(req), {"pyntcore", "robotpy-wpiutil", "paramiko"})
         for name, spec in req.items():
-            self.assertEqual(spec, ">=2026,<2027", name)
+            # paramiko (decision 309, the Utilities tab's SSH to a roboRIO) isn't WPILib's: its own range.
+            self.assertEqual(spec, ">=3.4,<6" if name == "paramiko" else ">=2026,<2027", name)
 
     def test_every_package_the_tool_imports_is_listed(self):
         req = self.requirements()
