@@ -435,3 +435,7 @@ Disposition
 Etcher
 Patrick
 Fairbank
+Qual
+Elim
+Loosen
+Stalling

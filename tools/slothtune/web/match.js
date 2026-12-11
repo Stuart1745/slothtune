@@ -36,15 +36,34 @@ const Match = (() => {
         <h3 data-tip="match.history">Saved checks</h3>
         <ol id="mc-history" class="mc-history"></ol>
       </div>
-      <div class="panel mc-list">
+      <div class="panel mc-list" id="mc-list">
         <div class="row spread"><h2 id="mc-title">Pre-flight</h2><span id="mc-from" class="small muted"></span></div>
         <p id="mc-conn" class="hint" hidden></p>
         <ol id="mc-items" class="mc-items"></ol>
       </div>
+      <section class="panel pm-detail" id="mc-pmd" hidden aria-labelledby="pmd-h" tabindex="-1"></section>
       <div class="mc-side">
         <div class="panel" id="mc-robot"><h3 data-tip="match.robot">The robot now</h3><div id="mc-robot-body" class="small"></div></div>
         <div class="panel" id="mc-batt"><h3 data-tip="match.battery">Battery</h3><div id="mc-batt-body"></div></div>
-        <div class="panel" id="mc-log" hidden><h3 data-tip="match.log">The match log</h3><div id="mc-log-body"></div></div>
+        <section class="panel pm" id="mc-pm" hidden aria-labelledby="pm-h">
+          <div class="pm-head">
+            <h3 id="pm-h" data-tip="match.after">After the match: what the logs say</h3>
+            <button class="btn small primary" id="pm-pull" data-tip="match.after-pull">Pull now</button>
+          </div>
+          <div class="pm-ctl">
+            <div class="seg" role="group" aria-label="Read the logs from">
+              <button data-src="robot" data-tip="match.after-robot">The robot</button>
+              <button data-src="folder" data-tip="match.after-folder">Log folder</button></div>
+            <label class="small" data-tip="match.after-n">Last <select id="pm-n"><option>3</option><option>5</option><option>8</option><option>12</option></select> matches</label>
+          </div>
+          <p id="pm-status" class="small muted pm-status" role="status" aria-live="polite"></p>
+          <div class="seg pm-views" role="group" aria-label="Show">
+            <button data-view="fix" data-tip="match.after-view-fix">To fix <span class="pm-vn" id="pm-vn-fix"></span></button>
+            <button data-view="trends" data-tip="match.after-view-trends">Trends <span class="pm-vn" id="pm-vn-trends"></span></button>
+            <button data-view="acute" data-tip="match.after-view-acute">Hits and jams <span class="pm-vn" id="pm-vn-acute"></span></button>
+          </div>
+          <div id="pm-body"></div>
+        </section>
         <div class="panel"><h3 data-tip="match.notes"><label for="mc-notes" id="mc-notes-label">Notes</label></h3>
           <textarea id="mc-notes" data-tip="match.notes" rows="4" placeholder="What the driver felt, what broke, what to fix before the next match"></textarea></div>
       </div>
@@ -54,7 +73,7 @@ const Match = (() => {
   function liveOf(k) {
     const L = App.live || {}, live = L.live;
     if (k === "pit") return pitState();
-    if (k === "log") return logRead ? { ok: true, text: "read: " + logRead } : { ok: null, text: "read the newest log (right)" };
+    if (k === "log") return logRead ? { ok: true, text: "read: " + logRead } : { ok: null, text: "pull the logs (right)" };
     if (!App.connected() || !live) return { ok: null, text: "connect to check" };
     const words = (data && data.live_words) || {};
     if (k === "on") return { ok: true, text: words.on };
@@ -204,39 +223,265 @@ const Match = (() => {
     $("#mc-batt-open", root).onclick = () => Battery.open();
   }
 
+  // ---------------------------------------------------------------- After the match (decision 310)
+  // The robot's last matches read for what needs fixing: each trouble with how often it came in each
+  // match, its trend, its evidence and where that came from, where to look, and its causes, common
+  // first. The logs come off the robot by themselves when it is back, connected and disabled.
+  let pm = null, pmBusy = false, pmPulledAt = 0, pmPoll = null, pmMsg = "", pmOpen = null, pmLoading = false;
+  let pmSource = "robot", pmN = 5, pmView = "fix";
+  try {
+    pmSource = localStorage.getItem("slothtune.pm.source") || "robot";
+    pmN = +localStorage.getItem("slothtune.pm.n") || 5;
+    pmView = localStorage.getItem("slothtune.pm.view") || "fix";
+  } catch (e) { /* storage blocked */ }
+  const TREND = { worse: "Getting worse", new: "New", every: "Every match", again: "Again", better: "Getting better", once: "Once", gone: "Gone lately" };
+  const DIR = { worse: "Worse", better: "Better", steady: "Steady" };
+  const LEVEL = { bad: ["Fix", "error"], warn: ["Check", "warn"], info: ["Note", "info"] };
+  const logFolder = () => { try { return localStorage.getItem("slothtune.logfolder") || ""; } catch (e) { return ""; } };
+  // "Qual 12" -> Q12, "Practice 3" -> P3; a time stays a time.
+  const short = l => { const m = /^(Practice|Qual|Elim) (\d+)$/.exec(l || ""); return m ? m[1][0] + m[2] : (/(\d+:\d\d)/.exec(l || "") || [, l])[1]; };
+  const pmStatus = (html, cls) => { const s = $("#pm-status", root); s.className = "small pm-status " + (cls || "muted"); s.innerHTML = html; };
+
   function paintLog() {
     const show = phase === "post";
-    setHidden($("#mc-log", root), !show);
-    if (!show) return;
-    const body = $("#mc-log-body", root);
-    let folder = "";
-    try { folder = localStorage.getItem("slothtune.logfolder") || ""; } catch (e) { /* storage blocked */ }
-    body.innerHTML = folder ? `<p class="small muted">From ${esc(folder)}</p>
-      <div class="row"><button class="btn small" id="mc-log-go" data-tip="match.log-go">Read the newest log</button></div><div id="mc-log-out"></div>`
-      : `<p class="small">Set the match log folder in Runs, Match logs, once.</p><button class="btn small" id="mc-log-runs">Open Runs</button>`;
-    const go = $("#mc-log-go", root);
-    if (go) go.onclick = () => readLog(folder);
-    const runsB = $("#mc-log-runs", root);
-    if (runsB) runsB.onclick = () => App.show("runs");
+    $(".mc", root).classList.toggle("post", show);
+    setHidden($("#mc-pm", root), !show);
+    if (!show) { closeIssue(); return; }
+    $$("[data-src]", root).forEach(b => { const on = b.dataset.src === pmSource; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+    $$("[data-view]", root).forEach(b => { const on = b.dataset.view === pmView; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+    $("#pm-n", root).value = String(pmN);
+    $("#pm-pull", root).hidden = pmSource !== "robot";
+    if (!pm && !pmLoading) loadReport(); else paintReport();
   }
 
-  async function readLog(folder) {
-    const out = $("#mc-log-out", root);
-    out.innerHTML = `<p class="hint">Reading…</p>`;
-    const l = await App.api("/api/logs?folder=" + encodeURIComponent(folder));
-    const f = l.ok !== false && (l.files || []).find(x => x.kind === "wpilog");
-    if (!f) { out.innerHTML = `<p class="hint">${esc(l.error || "No .wpilog in that folder yet.")}</p>`; return; }
-    const r = await App.api("/api/logsummary?file=" + encodeURIComponent(f.path));
-    if (r.ok === false) { out.innerHTML = `<p class="hint">${esc(r.error || "")}</p>`; return; }
-    logRead = f.name;
-    const finds = (r.findings || []).slice(0, 4);
-    out.innerHTML = `<p class="small"><b>${esc(r.summary || "")}</b>${r.battery_min != null ? ` · battery low ${fmt(r.battery_min, 1)} V` : ""}</p>
-      ${finds.length ? `<ul class="small mc-finds">${finds.map(x => `<li><span class="level ${x.level}">${x.level}</span> ${esc(x.title)}</li>`).join("")}</ul>`
-        : `<p class="small good-ink">Nothing out of bounds in this log.</p>`}
-      <button class="btn small" id="mc-log-more">The whole summary, in Runs</button>`;
-    $("#mc-log-more", root).onclick = () => App.show("runs");
+  async function loadReport() {
+    const q = new URLSearchParams({ source: pmSource, n: pmN });
+    if (pmSource === "folder") {
+      if (!logFolder()) { pm = null; paintReport(); return; }
+      q.set("folder", logFolder());
+    }
+    pmLoading = true;
+    paintReport();
+    try { pm = await App.api("/api/postmatch?" + q); } catch (e) { pm = { ok: false, error: String(e.message || e) }; }
+    pmLoading = false;
+    logRead = pm && pm.ok !== false && pm.matches && pm.matches.length ? `the last ${pm.matches.length} match${pm.matches.length === 1 ? "" : "es"}` : null;
+    paintReport();
     update();
   }
+
+  function cells(counts, n) {
+    if (!counts) return `<span class="pm-across" style="grid-column: span ${n}">across the logs</span>`;
+    return counts.map((c, i) => `<span class="pm-c${c ? " on" : ""}" aria-label="${esc(pm.matches[i].label)}: ${c || "none"}">${c || ""}</span>`).join("");
+  }
+
+  function issueRow(x, i) {
+    const [word, cls] = LEVEL[x.level] || LEVEL.warn;
+    return `<li><button class="pm-row${pmOpen === i ? " on" : ""}" data-pm="${i}" aria-expanded="${pmOpen === i}" data-tip="match.after-issue">
+      <span class="level ${cls}">${word}</span><span class="pm-title">${esc(x.title)}</span>
+      <span class="pm-trend t-${x.trend}">${esc(TREND[x.trend] || "")}</span>${cells(x.counts, pm.matches.length)}</button></li>`;
+  }
+
+  function paintReport() {
+    const body = $("#pm-body", root);
+    if (!body || phase !== "post") return;
+    if (pmLoading) {
+      pmStatus(`Reading the last ${pmN} matches: a few seconds each, the first time.`);
+      body.innerHTML = `<ul class="pm-list" aria-hidden="true">${"<li><span class=\"pm-skel\"></span></li>".repeat(4)}</ul>`;
+      return;
+    }
+    if (pmSource === "folder" && !logFolder()) {
+      pmStatus("");
+      body.innerHTML = `<p class="small">Pick the folder the logs are in (a USB stick from the robot, or AdvantageScope's downloads) in Runs, Match logs, once.</p>
+        <button class="btn small" id="pm-runs">Open Runs</button>`;
+      $("#pm-runs", root).onclick = () => App.show("runs");
+      return;
+    }
+    if (!pm) { body.innerHTML = ""; return; }
+    if (pm.ok === false) { pmStatus(esc(pm.error || "Couldn't read the logs."), "bad-t"); body.innerHTML = ""; return; }
+    const ms = pm.matches || [];
+    const from = pmSource === "robot" ? "the robot's logs, copied to this laptop"
+      : `<span data-tip-text="${esc(logFolder())}">the folder ${esc(logFolder().split(/[\\/]/).filter(Boolean).pop() || logFolder())}</span>`;
+    if (!pmBusy) pmStatus(ms.length ? `${ms.length} match${ms.length === 1 ? "" : "es"} read, ${esc(ms[0].label)} to ${esc(ms[ms.length - 1].label)}, from ${from}.${pmMsg ? " " + esc(pmMsg) : ""}`
+      : (pmMsg ? esc(pmMsg) : ""));
+    if (!ms.length) {
+      body.innerHTML = pmSource === "robot"
+        ? `<p class="small">No match logs from ${esc(pm.robot || "this robot")} on this laptop yet. Connect to the robot and disable it: Sloth Tune copies its newest logs by itself. Or press Pull now.</p>`
+        : `<p class="small">No .wpilog files in that folder.</p>`;
+      return;
+    }
+    const all = pm.issues || [];
+    const idx = x => all.indexOf(x);
+    const gone = all.filter(x => x.trend === "gone");
+    const fix = all.filter(x => x.trend !== "gone" && x.level === "bad");
+    const watch = all.filter(x => x.trend !== "gone" && x.level !== "bad");
+    const tr = pm.trends || [], ac = pm.acute || [];
+    $("#pm-vn-fix", root).textContent = fix.length + watch.length || "";
+    $("#pm-vn-trends", root).textContent = tr.filter(r => r.dir === "worse").length || "";
+    $("#pm-vn-acute", root).textContent = ac.length || "";
+    const head = (lead, cls) => `<div class="pm-cols${cls || ""}" style="--n:${ms.length}" aria-hidden="true"><span></span><span class="small muted">${lead}</span><span></span>
+      ${ms.map(m => `<span class="pm-mh">${esc(short(m.label))}</span>`).join("")}</div>`;
+    if (pmView === "trends") { body.innerHTML = paintTrends(ms, tr, head); return; }
+    if (pmView === "acute") { body.innerHTML = paintAcute(ms, ac); wireAcute(body); return; }
+    const group = (title, tip, xs) => xs.length ? `<h4 ${tip}>${title} <span class="muted">${xs.length}</span></h4>
+      <ul class="pm-list" style="--n:${ms.length}">${xs.map(x => issueRow(x, idx(x))).join("")}</ul>` : "";
+    const clean = pm.clean || [], cant = pm.cant_see || [];
+    body.innerHTML = (all.length ? head("oldest to newest") : `<div class="callout good small">Nothing to fix from the logs of the last ${ms.length} match${ms.length === 1 ? "" : "es"}. Still do the Post-flight checks: the logs can't see everything.</div>`)
+      + group("Fix before the next match", 'data-tip="match.after-fix"', fix) + group("Keep an eye on", 'data-tip="match.after-watch"', watch)
+      + group("Gone lately", 'data-tip="match.after-gone"', gone)
+      + (clean.length ? `<details class="pm-more"><summary>Checked and clean <span class="muted">${clean.length}</span></summary><ul class="small">${clean.map(c => `<li>${esc(c)}</li>`).join("")}</ul></details>` : "")
+      + (cant.length ? `<details class="pm-more"><summary>What the logs can't see</summary><ul class="small">${cant.map(c => `<li>${esc(c)}</li>`).join("")}</ul></details>` : "")
+      + (pm.unreadable && pm.unreadable.length ? `<p class="small warn-t">Couldn't read: ${esc(pm.unreadable.join("; "))}</p>` : "");
+    $$("[data-pm]", body).forEach(b => b.onclick = () => (pmOpen === +b.dataset.pm ? closeIssue() : openIssue(+b.dataset.pm)));
+    if (pmOpen != null && !all[pmOpen]) closeIssue();
+  }
+
+  // Trends: each number match by match, the newest against the middle of the ones before it.
+  const num = v => v == null ? "" : Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? (Number.isInteger(v) ? String(v) : v.toFixed(1)) : (Number.isInteger(v) ? String(v) : v.toFixed(Math.abs(v) < 1 ? 2 : 1));
+  function paintTrends(ms, rows, head) {
+    if (!rows.length) return `<p class="small">Nothing to follow yet: these logs carry no numbers Sloth Tune reads.</p>`;
+    const row = r => `<li class="pm-trow t-${r.dir || "none"}" data-tip-text="${esc(r.label)}${r.unit ? ` (${esc(r.unit)})` : ""}, oldest to newest: ${r.values.map(v => v == null ? "not logged" : num(v)).join(", ")}.${r.dir ? ` The newest against the matches before it: ${esc((DIR[r.dir] || "").toLowerCase())}.` : " More or fewer is neither worse nor better by itself."}">
+      <span class="pm-tl">${esc(r.label)}${r.unit ? ` <span class="muted">${esc(r.unit)}</span>` : ""}</span>
+      <span class="pm-dir d-${r.dir || "none"}">${esc(DIR[r.dir] || "")}</span>
+      ${r.values.map((v, i) => `<span class="pm-v${i === r.values.length - 1 ? " last" : ""}">${esc(num(v))}</span>`).join("")}</li>`;
+    const motors = rows.filter(r => r.motor), robot = rows.filter(r => !r.motor);
+    return `${head("oldest to newest", " pm-tcols")}<h4>The robot</h4><ul class="pm-list pm-tlist" style="--n:${ms.length}">${robot.map(row).join("")}</ul>
+      <h4>Motors that changed</h4>${motors.length ? `<ul class="pm-list pm-tlist" style="--n:${ms.length}">${motors.map(row).join("")}</ul>`
+        : `<p class="small muted">None: every motor's wiring, effort and heat held steady (or isn't logged).</p>`}
+      <p class="small muted">Each number's newest match against the middle of the ones before it. A motor that held steady isn't listed.</p>`;
+  }
+
+  // Hits and jams: each one, newest match first, with what went wrong in the seconds after it.
+  function paintAcute(ms, ac) {
+    if (!ac.length) return `<div class="callout good small">No hard hits or jams in the last ${ms.length} match${ms.length === 1 ? "" : "es"}.</div>
+      <p class="small muted">A hard hit: the robot lost speed in an instant without the driver asking. A jam: a mechanism or steering motor powered and pulling current, but not turning.</p>`;
+    const by = {};
+    ac.forEach(a => (by[a.match] = by[a.match] || []).push(a));
+    return Object.keys(by).map(m => `<h4>${esc(m)} <span class="muted">${by[m].length}</span></h4><ul class="pm-acute">${by[m].map(a => `
+      <li class="${a.suspect ? "sus" : ""}"><div class="pm-ah"><span class="level ${a.suspect ? "error" : a.kind === "jam" ? "warn" : "info"}">${a.suspect ? "Damage?" : a.kind === "jam" ? "Jam" : "Hit"}</span>
+        <span class="small muted">${esc(a.when)}</span>${a.suspect ? `<button class="btn small" data-dmg="${esc((a.parts || []).slice(0, 3).join(", ") || "the robot")}">What to check</button>` : ""}</div>
+        <p>${esc(a.text)}</p>${a.after && a.after.length ? `<p class="small bad-t">Then: ${esc(a.after.join("; "))}</p>` : ""}</li>`).join("")}</ul>`).join("")
+      + `<p class="small muted">Something that goes wrong within 5 seconds of a hit or jam is marked Damage?: what was hit may be loose, bent or broken.</p>`;
+  }
+
+  function wireAcute(body) {
+    $$("[data-dmg]", body).forEach(b => b.onclick = () => {
+      const i = (pm.issues || []).findIndex(x => x.key === "damage:" + b.dataset.dmg);
+      if (i >= 0) openIssue(i);
+    });
+  }
+
+  $$("[data-view]", root).forEach(b => b.onclick = () => {
+    pmView = b.dataset.view;
+    try { localStorage.setItem("slothtune.pm.view", pmView); } catch (e) { /* storage blocked */ }
+    closeIssue(); paintLog();
+  });
+
+  const LIKE = { "common": "Common", "less common": "Less common", "rare": "Rare" };
+  function openIssue(i) {
+    const x = pm && (pm.issues || [])[i];
+    if (!x) return;
+    pmOpen = i;
+    const ms = pm.matches;
+    const [word, cls] = LEVEL[x.level] || LEVEL.warn;
+    const ev = (x.evidence || []).map(e => {
+      const src = (e.items[0] || {}).source || "";
+      return `<div class="pmd-ev"><div class="pmd-evh"><b>${esc(e.match)}</b><span class="pm-src" data-tip-text="Where this came from">${esc(src)}</span>
+        ${e.count > 1 ? `<span class="small muted">${e.count} times</span>` : ""}</div>
+        <ul>${e.items.map(it => `<li>${esc(it.text)}${it.source !== src ? ` <span class="pm-src">${esc(it.source)}</span>` : ""}</li>`).join("")}
+        ${e.more ? `<li class="muted">and ${e.more} more like it</li>` : ""}</ul></div>`;
+    }).join("");
+    const causes = (x.causes || []).map(c => `<li><div class="pmd-ch"><span class="pm-like l-${c.likely.replace(" ", "-")}">${esc(LIKE[c.likely] || c.likely)}</span><b>${esc(c.cause)}</b></div>
+      ${c.check ? `<p><span class="pmd-k">Check</span>${esc(c.check)}</p>` : ""}${c.fix ? `<p><span class="pmd-k">Fix</span>${esc(c.fix)}</p>` : ""}</li>`).join("");
+    const learn = (x.learn || []).filter(id => Learn.L && Learn.L[id]).map(id => Learn.term(id, Learn.L[id].title)).join(" · ");
+    const d = $("#mc-pmd", root);
+    d.innerHTML = `<div class="pmd-top"><span class="level ${cls}">${word}</span><span class="pm-trend t-${x.trend}">${esc(TREND[x.trend] || "")}</span>
+        ${x.worst ? `<span class="small muted">${esc(x.worst)}</span>` : ""}<button class="btn small" id="pmd-x" data-tip="match.after-close">Back to the checklist</button></div>
+      <h2 id="pmd-h">${esc(x.title)}</h2>
+      ${x.counts ? `<div class="pmd-strip" style="--n:${ms.length}">${x.counts.map((c, k) => `<span class="pm-c${c ? " on" : ""}">${c || ""}</span><span class="pmd-ml">${esc(short(ms[k].label))}</span>`).join("")}</div>` : ""}
+      <p class="small">${esc(x.trend_text || "")}</p>
+      <div class="pmd-cols">
+        <div><h3>What it means</h3><p>${esc(x.what || "")}</p>
+          ${x.where && x.where.length ? `<h3>Where to look</h3><ul class="pmd-where">${x.where.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
+          <h3>The evidence <span class="small muted">newest match first</span></h3>${ev}</div>
+        <div><h3>Possible causes <span class="small muted">most likely first</span></h3><ol class="pmd-causes">${causes}</ol>
+          ${learn ? `<p class="small">Learn: ${learn}</p>` : ""}
+          ${x.symptom ? `<button class="btn small" id="pmd-tr">Troubleshoot it step by step</button>` : ""}</div>
+      </div>`;
+    setHidden($("#mc-list", root) || $(".mc-list", root), true);
+    setHidden(d, false);
+    $(".mc", root).classList.add("pm-open");
+    $("#pmd-x", d).onclick = closeIssue;
+    const tr = $("#pmd-tr", d);
+    if (tr) tr.onclick = () => { App.show("trouble"); Trouble.open(x.symptom); };
+    paintReport();
+    d.scrollTop = 0;
+    d.focus({ preventScroll: true });
+  }
+
+  function closeIssue() {
+    const was = pmOpen;
+    pmOpen = null;
+    const d = $("#mc-pmd", root);
+    if (!d || d.hidden) return;
+    setHidden(d, true);
+    setHidden($(".mc-list", root), false);
+    $(".mc", root).classList.remove("pm-open");
+    paintReport();
+    const b = $(`[data-pm="${was}"]`, root);
+    if (b) b.focus({ preventScroll: true });
+  }
+
+  // The logs come off a robot that is back, connected and disabled: at most every 2 minutes by
+  // itself, and never while it is enabled (the server refuses that too).
+  function maybeAutoPull() {
+    if (phase !== "post" || pmSource !== "robot" || pmBusy) return;
+    const live = (App.live || {}).live;
+    if (!App.connected() || !live || live.mode !== "DISABLED" || Date.now() - pmPulledAt < 120000) return;
+    pull();
+  }
+
+  async function pull() {
+    pmBusy = true;
+    pmPulledAt = Date.now();
+    pmStatus("Finding the robot…");
+    $("#pm-pull", root).disabled = true;
+    let r;
+    try { r = await App.api("/api/postmatch/pull", { n: pmN, typed: (($("#team") || {}).value || "").trim() }); } catch (e) { r = { ok: false, error: String(e.message || e) }; }
+    if (!r.ok) { pmBusy = false; $("#pm-pull", root).disabled = false; pmStatus(esc(r.error || "Couldn't reach the robot."), "warn-t"); return; }
+    watchPull();
+  }
+
+  function watchPull() {
+    clearTimeout(pmPoll);
+    pmPoll = setTimeout(async () => {
+      let p = {};
+      try { p = (await App.api("/api/postmatch/pull")).pull || {}; } catch (e) { p = { state: "error", error: String(e.message || e) }; }
+      if (p.state === "finding" || p.state === "pulling") {
+        pmStatus(p.file ? `Copying ${esc(p.file)} from the robot: ${p.total ? Math.round(100 * p.done / p.total) : 0}% of ${fmt((p.total || 0) / 1e6, 1)} MB. Keep it on.`
+          : "Copying the logs from the robot…");
+        watchPull();
+        return;
+      }
+      pmBusy = false;
+      $("#pm-pull", root).disabled = false;
+      if (p.state === "error") { pmStatus(esc(p.error || "The copy failed."), "warn-t"); return; }
+      pmMsg = (p.result || {}).message || "";
+      await loadReport();
+    }, 700);
+  }
+
+  $$("[data-src]", root).forEach(b => b.onclick = () => {
+    pmSource = b.dataset.src;
+    try { localStorage.setItem("slothtune.pm.source", pmSource); } catch (e) { /* storage blocked */ }
+    pm = null; pmMsg = ""; closeIssue(); paintLog();
+  });
+  $("#pm-n", root).onchange = e => {
+    pmN = +e.target.value || 5;
+    try { localStorage.setItem("slothtune.pm.n", String(pmN)); } catch (e2) { /* storage blocked */ }
+    pm = null; closeIssue(); paintLog();
+  };
+  $("#pm-pull", root).onclick = () => pull();
+  root.addEventListener("keydown", e => { if (e.key === "Escape" && pmOpen != null) { e.stopPropagation(); closeIssue(); } });
 
   function paintHistory() {
     const h = (data && data.history) || [];
@@ -410,21 +655,22 @@ const Match = (() => {
     });
   }
 
-  $$("[data-phase]", root).forEach(b => b.onclick = () => { keep(); phase = b.dataset.phase; restore(); logRead = null; paintAll(); });
+  $$("[data-phase]", root).forEach(b => b.onclick = () => { keep(); phase = b.dataset.phase; restore(); paintAll(); });
   $("#mc-match", root).oninput = e => { cur.match = e.target.value.trim(); keep(); };
   $("#mc-notes", root).oninput = e => { cur.notes = e.target.value; keep(); };
   $("#mc-save", root).onclick = save;
-  $("#mc-clear", root).onclick = () => { cur = blank(); logRead = null; keep(); paintAll(); };
+  $("#mc-clear", root).onclick = () => { cur = blank(); keep(); paintAll(); };
   $("#mc-edit", root).onclick = () => data && editList();
 
   let shown = false, last = 0;
-  App.on("tab", t => { shown = t === "match"; if (shown) load(); });
+  App.on("tab", t => { shown = t === "match"; if (shown) { pm = null; load(); } });
   App.on("live", () => {
     if (!shown || !data) return;
     const now = Date.now();
     if (now - last < 400) return;   // the live feed comes ten times a second; the list needs two
     last = now;
     update();
+    maybeAutoPull();
     if (now - battAt > 5000) refreshBattery();   // a swap in the picker shows here within 5 s
   });
   return { open: () => App.show("match"), load };

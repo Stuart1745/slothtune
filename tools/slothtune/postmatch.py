@@ -1,0 +1,819 @@
+"""Decision 310: After the match - what the robot's last matches say needs fixing, from its own logs.
+
+Stuart 12-11: "plug slothtune into the robot and auto pull the logs from the previous match (and
+previous several matches) to get a list of things that we may need to fix on the robots: issues that
+arose from the logs, or issues that appear to be getting worse ... with the evidence it's looking at
+and possible causes and solutions for each ... a debug and post match repair and diagnostic check on
+the robot from empirical evidence."
+
+1. **Pull.** With the robot on and disabled, sign in to the roboRIO as AdvantageScope does (SFTP as
+   ``lvuser``, blank password) and copy the newest match logs this laptop doesn't have yet from where
+   Sloth Tune's robot library writes them (AkLogging.java: a USB stick's ``/U/logs``, else the roboRIO
+   2's SD card ``/home/lvuser/logs``). They keep the robot's times and go to ``runs/data/robotlogs/<robot>``.
+   A USB stick or a folder on this laptop works the same, without the robot.
+2. **Read each match** with what already reads one: :mod:`logsummary` (brownouts, the CAN bus,
+   breakers, reboots, the motor guard, the robot's own swerve checks, long loops) and
+   :mod:`buildquality` (wiring resistance, flickers, dropouts after hits, drag, heat); and, from this
+   laptop's Driver Station logs (:mod:`dslog`), the session that ran at the same time (the link).
+   Each read is kept, so a match is read once.
+3. **Follow each trouble across the matches**: how often in each, and the trend - new in the last
+   match, getting worse, every match, again, once, or gone lately. Each issue carries its evidence
+   (match, time, what was seen, which file it came from), where on the robot to look (the wiring map),
+   and its possible causes, the common ones first, each with its check and its fix.
+
+What the logs can't show is said too: a clean report is never read as a clean robot.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import os
+import re
+import time
+
+from . import buildquality as BQ
+from . import diagnose
+from . import dslog
+from . import logsummary as L
+from .runs import DATA
+
+READ_VERSION = 2                      # bump when a match's read changes shape: old reads are read again
+ROBOT_DIRS = ("/U/logs", "/home/lvuser/logs")   # AkLogging.USB_LOGS, AkLogging.SD_LOGS
+CACHE = os.path.join(DATA, "robotlogs")
+READS = os.path.join(DATA, "postmatch_reads")
+NEWEST = 5
+MATCH_TYPES = {1: "Practice", 2: "Qual", 3: "Elim"}
+LIKELY = {1: "common", 2: "less common", 3: "rare"}
+FT = 3.28084                          # m/s to ft/s: people hear ft/s
+# A jam (12-11, Stuart: "hard hits or jams or something that indicates acute damage"): a mechanism or
+# steering motor powered (at least JAM_V) and drawing real current (JAM_A) but not turning (under
+# JAM_RPM) for JAM_S or longer. Drive motors stall whenever the robot pushes, so they don't count.
+JAM_V, JAM_A, JAM_RPM, JAM_S = 3.0, 20.0, 60.0, 0.3
+AFTER_S = 5.0                         # what goes wrong this soon after a hit or jam may be its damage
+AFTER_KINDS = ("dropout", "reboot", "breaker", "guard", "watch", "watch_group", "motor_flag", "busoff")
+
+
+# ---------------------------------------------------------------------------- pulling from the robot
+
+def cache_dir(robot):
+    safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", robot or "robot")
+    return os.path.join(CACHE, safe)
+
+
+def open_sftp(host, timeout=6.0):
+    """SFTP to a roboRIO as ``lvuser`` (blank password), as AdvantageScope downloads its logs."""
+    from . import utilities as UT
+
+    s = UT.Ssh(host, timeout=timeout, user="lvuser")
+    return s, s.client.open_sftp()
+
+
+def remote_logs(sftp, dirs=ROBOT_DIRS):
+    """The robot's ``.wpilog`` files, newest first: ``[{"dir", "name", "size", "mtime"}]``."""
+    out = []
+    for d in dirs:
+        try:
+            entries = sftp.listdir_attr(d)
+        except (OSError, IOError):
+            continue
+        for e in entries:
+            if e.filename.lower().endswith(".wpilog"):
+                out.append({"dir": d, "name": e.filename, "size": int(e.st_size or 0), "mtime": int(e.st_mtime or 0)})
+    out.sort(key=lambda f: -f["mtime"])
+    return out
+
+
+def pull(host, dest, newest=NEWEST, opener=open_sftp, progress=None):
+    """Copies the robot's newest ``newest`` logs that ``dest`` doesn't already hold (same name and
+    size). ``progress(name, done, total)`` is told as it goes. The newest log may still be being
+    written by the running robot code: it is copied as it is, and again next time if it has grown."""
+    os.makedirs(dest, exist_ok=True)
+    ssh, sftp = opener(host)
+    pulled, kept = [], []
+    try:
+        files = remote_logs(sftp)
+        if not files:
+            return {"ok": True, "pulled": [], "kept": [], "found": 0, "message": "The robot has no match logs in "
+                    + " or ".join(ROBOT_DIRS) + ". Is a USB stick in, or AdvantageKit logging on?"}
+        for i, f in enumerate(files[:newest]):
+            local = os.path.join(dest, f["name"])
+            if os.path.exists(local) and os.path.getsize(local) == f["size"]:
+                kept.append(f["name"])
+                continue
+            part = local + ".part"
+
+            def cb(done, total, name=f["name"]):
+                if progress:
+                    progress(name, done, total)
+            sftp.get(f"{f['dir']}/{f['name']}", part, callback=cb)
+            os.replace(part, local)
+            os.utime(local, (f["mtime"], f["mtime"]))   # the robot's time, so matches sort as they ran
+            pulled.append({"name": f["name"], "size": f["size"], "growing": i == 0})
+    finally:
+        try:
+            sftp.close()
+        finally:
+            ssh.close()
+    return {"ok": True, "pulled": pulled, "kept": kept, "found": len(files),
+            "message": (f"Copied {len(pulled)} new log{'s' if len(pulled) != 1 else ''} from the robot"
+                        if pulled else "Nothing new on the robot") + (f"; {len(kept)} already here." if kept else ".")}
+
+
+def local_logs(folder, newest=NEWEST):
+    """A folder's newest ``.wpilog`` files, newest first."""
+    if not folder or not os.path.isdir(folder):
+        return []
+    files = [os.path.join(folder, f) for f in os.listdir(folder) if f.lower().endswith(".wpilog")]
+    return sorted(files, key=os.path.getmtime, reverse=True)[:newest]
+
+
+# ---------------------------------------------------------------------------- reading one match
+
+def _read_key(path):
+    st = os.stat(path)
+    raw = f"{os.path.abspath(path)}|{st.st_size}|{int(st.st_mtime)}|{READ_VERSION}"
+    return hashlib.sha1(raw.encode()).hexdigest()[:20]
+
+
+def label(info, mtime):
+    """'Qual 12' for a match the field ran, else the local time it ended."""
+    try:
+        kind, num = int(info.get("MatchType") or 0), int(info.get("MatchNumber") or 0)
+    except (TypeError, ValueError):
+        kind, num = 0, 0
+    if kind in MATCH_TYPES and num:
+        return f"{MATCH_TYPES[kind]} {num}"
+    return time.strftime("%b %d, %I:%M %p", time.localtime(mtime)).replace(" 0", " ")
+
+
+def read_match(path, wiring_map=None, cache=READS):
+    """One match log, read (or its kept read): its summary's events and findings, build quality's
+    measurements, and when it ran."""
+    key = _read_key(path)
+    kept = os.path.join(cache, key + ".json")
+    if os.path.exists(kept):
+        try:
+            with open(kept, encoding="utf-8") as fh:
+                return json.load(fh)
+        except (OSError, ValueError):
+            pass
+    series = L.read(path)
+    s = L.summarize(series, wiring_map)
+    ports = (wiring_map or {}).get("pdhPorts") or {}
+    mtime = os.path.getmtime(path)
+    info = s.get("info") or {}
+    out = {"name": os.path.basename(path), "path": path, "mtime": mtime, "label": label(info, mtime),
+           "info": info, "fms": bool(info.get("FMSAttached")), "duration_s": s.get("duration_s"),
+           "simulated": s.get("simulated"), "battery": (s.get("battery") or {}).get("id"),
+           "battery_min": s.get("battery_min"), "loop_overruns": s.get("loop_overruns"),
+           "events": [e for e in s.get("events") or [] if e.get("kind") != "gain"],
+           "findings": s.get("findings") or [], "bq": BQ.read_log(series, os.path.basename(path), ports)}
+    out["acute"] = acute(series, out["events"], s.get("phases") or [])
+    out["measures"] = measures(out)
+    try:
+        os.makedirs(cache, exist_ok=True)
+        with open(kept, "w", encoding="utf-8") as fh:
+            json.dump(out, fh, default=str)
+    except OSError:
+        pass
+    return out
+
+
+# ---------------------------------------------------------------------------- hits, jams and what followed
+
+def hit_sizes(series):
+    """Each hit build quality finds, with how much speed the robot lost in it (m/s)."""
+    sp = [(t, v) for t, v, _ in BQ._speeds(series) if v is not None]
+    out = []
+    for t in BQ.hits(series):
+        before = [v for ts, v in sp if t - BQ.HIT_WINDOW_S <= ts <= t]
+        now = next((v for ts, v in sp if ts >= t), None)
+        out.append((t, (max(before) - now) if before and now is not None else None))
+    return out
+
+
+def jams(series):
+    """``[(start, seconds, peak amps, motor)]``: a mechanism or steering motor powered and pulling
+    current but not turning."""
+    out = []
+    for m in L.motors_in(series):
+        if BQ.role(m) == "drive":
+            continue
+        b = f"/RealOutputs/Motors/{m}/"
+        rpm = series.get(b + "Rpm") or []
+        volts, amps = BQ._At(series.get(b + "AppliedVolts")), BQ._At(series.get(b + "Amps"))
+        if not rpm or not volts or not amps:
+            continue
+        start, peak = None, 0.0
+        for t, r in list(rpm) + [(math.inf, None)]:
+            v, a = (volts(t), amps(t)) if r is not None else (None, None)
+            on = r is not None and v is not None and a is not None and abs(v) >= JAM_V and a >= JAM_A and abs(r) < JAM_RPM
+            if on:
+                start = t if start is None else start
+                peak = max(peak, a)
+            elif start is not None:
+                end = t if t != math.inf else rpm[-1][0]
+                if end - start >= JAM_S:
+                    out.append((start, end - start, peak, m))
+                start, peak = None, 0.0
+    return sorted(out)
+
+
+def acute(series, events, phases):
+    """Each hard hit and jam in a match, with what went wrong in the AFTER_S seconds that followed:
+    something that broke at that moment. ``suspect`` when anything did."""
+    out = []
+
+    def after(t):
+        return [e for e in events if t < e["t"] <= t + AFTER_S and e.get("kind") in AFTER_KINDS]
+
+    def parts(evs):
+        got = []
+        for e in evs:
+            w = e.get("where") or {}
+            got += w.get("devices") or []
+            got += [w["module"]] if w.get("module") and w.get("module") != "Robot" else []
+            got += w.get("modules") or []
+        return list(dict.fromkeys(got))
+
+    for t, drop in hit_sizes(series):
+        evs = after(t)
+        size = f"lost {drop * FT:.1f} ft/s in an instant" if drop else "a sudden stop"
+        out.append({"t": t, "when": L._when(t, phases), "kind": "hit", "text": f"Hard hit: {size}, without the driver asking.",
+                    "drop_fts": round(drop * FT, 1) if drop else None, "after": [f"{e['when']}: {e['text']}" for e in evs],
+                    "parts": parts(evs), "suspect": bool(evs)})
+    for t, dur, peak, m in jams(series):
+        evs = after(t)
+        what = "steering" if BQ.role(m) == "steer" else "motor"
+        out.append({"t": t, "when": L._when(t, phases), "kind": "jam", "motor": m,
+                    "text": f"{m} jammed: its {what} was powered, pulling {peak:.0f} A, but didn't turn, for {dur:.1f} s.",
+                    "after": [f"{e['when']}: {e['text']}" for e in evs], "parts": [m] + [p for p in parts(evs) if p != m],
+                    "suspect": bool(evs)})
+    out.sort(key=lambda x: x["t"])
+    return out
+
+
+# ---------------------------------------------------------------------------- numbers, match by match
+
+def measures(m):
+    """The numbers followed from match to match: the robot's (battery, CAN, loops, hits, jams) and
+    each motor's (its wiring's resistance, how much harder it works than its siblings, its peak heat)."""
+    bq = m.get("bq") or {}
+    can = bq.get("can") or {}
+    mins = (can.get("moving_min") or 0) + (can.get("still_min") or 0)
+    errs = (can.get("moving_errors") or 0) + (can.get("still_errors") or 0)
+    ac = m.get("acute") or []
+    out = {"battery_min": m.get("battery_min"), "can_per_min": round(errs / mins, 2) if mins > 0.2 else None,
+           "overruns": m.get("loop_overruns"), "hits": sum(1 for a in ac if a["kind"] == "hit"),
+           "jams": sum(1 for a in ac if a["kind"] == "jam")}
+    for mot, f in (bq.get("feeds") or {}).items():
+        if f.get("feed_r") is not None:
+            out[f"feed|{mot}"] = round(f["feed_r"] * 1000, 1)
+    for mot, d in (bq.get("drag") or {}).items():
+        if d and d[0] is not None:
+            out[f"drag|{mot}"] = round(d[0], 2)
+    for mot, c in (bq.get("temps") or {}).items():
+        if c is not None:
+            out[f"temp|{mot}"] = round(c, 1)
+    return out
+
+
+# key: (label, unit, worse when "higher" or "lower" or None, absolute step, relative step, lesson)
+MEASURES = {"battery_min": ("Lowest battery voltage", "V", "lower", 0.3, 0.0, "voltage_sag"),
+            "can_per_min": ("CAN errors a minute", "/min", "higher", 2.0, 0.3, "can_bus"),
+            "overruns": ("Long robot loops", "", "higher", 5.0, 0.5, "zero_order_hold"),
+            "hits": ("Hard hits", "", None, 0, 0, "build_quality"),
+            "jams": ("Jams", "", "higher", 0.5, 0.0, "build_quality"),
+            "feed": ("{m}: wiring resistance", "mΩ", "higher", 5.0, 0.25, "wire_loss"),
+            "drag": ("{m}: current against its siblings", "×", "higher", 0.15, 0.0, "build_quality"),
+            "temp": ("{m}: hottest", "°C", "higher", 8.0, 0.0, "heat_estimate")}
+
+
+def direction(values, worse_when, step, rel):
+    """``worse``, ``better`` or ``steady``: the newest value against the middle of the ones before
+    it; None with fewer than 3 values or no right way."""
+    vals = [v for v in values if v is not None]
+    if worse_when is None or len(vals) < 3 or values[-1] is None:
+        return None
+    before = sorted(vals[:-1])
+    mid = before[len(before) // 2]
+    tol = max(step, rel * abs(mid))
+    d = values[-1] - mid
+    if abs(d) <= tol:
+        return "steady"
+    up = d > 0
+    return "worse" if (up == (worse_when == "higher")) else "better"
+
+
+def trends(reads):
+    """Every number followed across the matches (oldest first), each with its direction. The robot's
+    own rows always; a motor's only when it moved (worse or better)."""
+    keys = []
+    for r in reads:
+        keys += [k for k in (r.get("measures") or {}) if k not in keys]
+    rows = []
+    for k in keys:
+        kind, _, mot = k.partition("|")
+        lab, unit, worse_when, step, rel, learn = MEASURES.get(kind, (k, "", None, 0, 0, None))
+        vals = [(r.get("measures") or {}).get(k) for r in reads]
+        if all(v is None for v in vals):
+            continue
+        d = direction(vals, worse_when, step, rel)
+        if mot and d not in ("worse", "better"):
+            continue
+        rows.append({"key": k, "label": lab.format(m=mot), "unit": unit, "values": vals, "dir": d, "learn": learn,
+                     "motor": mot or None})
+    order = {"worse": 0, "better": 1, "steady": 2, None: 3}
+    rows.sort(key=lambda x: (order[x["dir"]], x["motor"] is not None))
+    return rows
+
+
+_DS_NAME = re.compile(r"(\d{4})_(\d\d)_(\d\d) (\d\d)_(\d\d)_(\d\d)")
+
+
+def ds_session_for(match, sessions):
+    """The Driver Station session that ran with this match: its start (from its name, local time)
+    inside the match log's span, or up to 10 minutes before it. ``sessions``: dslog.find_logs()."""
+    end = match["mtime"]
+    start = end - float(match.get("duration_s") or 0) - 600
+    best = None
+    for dsl, dse in sessions:
+        m = _DS_NAME.search(os.path.basename(dsl))
+        if not m:
+            continue
+        t0 = time.mktime(tuple(int(x) for x in m.groups()) + (0, 0, -1))
+        if start <= t0 <= end and (best is None or t0 > best[0]):
+            best = (t0, dsl, dse)
+    if not best:
+        return None
+    try:
+        with open(best[1], "rb") as fh:
+            log = dslog.read_dslog(fh.read())
+        events = []
+        if best[2]:
+            with open(best[2], "rb") as fh:
+                events = dslog.read_dsevents(fh.read())
+    except Exception:  # noqa: BLE001 - a damaged Driver Station log is just not evidence
+        return None
+    if not any(log["connected"]):
+        return None
+    return dslog.summary(log, events, os.path.basename(best[1])[:-6])
+
+
+# ---------------------------------------------------------------------------- what each trouble means
+
+def _c(likely, cause, check, fix):
+    return {"likely": likely, "cause": cause, "check": check, "fix": fix}
+
+
+CATALOG = {
+    "brownout": {
+        "title": "Brownouts: the battery sagged so far the roboRIO cut the motors", "level": "bad",
+        "what": "The battery's voltage fell so low that the roboRIO turned the motors off to keep itself running. "
+                "The robot goes limp for a moment, often while pushing or accelerating.",
+        "causes": [
+            _c("common", "A tired or part-charged battery", "Which battery was in, and "
+               "its history on the Battery screen. Test it on the Battery Beak.", "Charge it fully and let it rest; "
+               "retire a battery whose resistance keeps climbing."),
+            _c("common", "Too much current at once: the drive and mechanisms all pulling hard together",
+               "When it happened: pushing, or accelerating hard? The drive's current limits in the code.",
+               "Lower the drive motors' current limits; don't start every mechanism at the same moment."),
+            _c("less common", "A loose or high-resistance main power path: the battery leads, the SB50, the main "
+               "breaker, the PDH's input", "Tug each with the robot off; look for discolored or hot parts. Build quality "
+               "measures the main path across batteries.", "Tighten the lugs, re-crimp the SB50."),
+            _c("rare", "A short, or a damaged wire drawing current", "Look along the wiring for pinched, rubbed or "
+               "melted insulation.", "Replace the wire; protect it where it rubs.")],
+        "learn": ["voltage_sag", "battery", "current_limit", "power_path"]},
+    "busoff": {
+        "title": "The CAN bus shut itself down (bus-off)", "level": "bad",
+        "what": "The roboRIO saw so many CAN errors that it switched its CAN bus off: every CAN controller stopped "
+                "getting commands until it came back.",
+        "causes": [
+            _c("common", "A loose or broken CAN wire or connector somewhere on the chain", "With the robot on and "
+               "disabled, gently tug each CAN connection while watching the Wiring tab for devices dropping.",
+               "Re-seat or re-crimp the connector, and strain-relieve the wire so it can't pull."),
+            _c("common", "Termination missing or doubled", "With the robot off, measure between CAN high and CAN low: "
+               "about 60 ohms means one 120-ohm terminator at each end.", "One terminator at each end only: the roboRIO "
+               "is one end; the PDH's termination switch the other."),
+            _c("less common", "CAN high and low swapped at one device, or a wire rubbed through", "Follow the yellow "
+               "and green wires from the roboRIO along the chain.", "Fix the swapped or damaged section."),
+            _c("rare", "A failing device flooding the bus", "Unplug devices from the end of the chain one at a time "
+               "until the errors stop.", "Replace that device.")],
+        "learn": ["can_termination", "can_bus", "crimp_molex_sl"]},
+    "can_errors": {
+        "title": "CAN errors", "level": "warn",
+        "what": "Messages on the CAN bus arrived damaged. A few are normal; runs of them mean a connection that is "
+                "about to fail.",
+        "causes": [
+            _c("common", "A CAN connector that moves: loose, or without strain relief", "Build quality says whether "
+               "the errors come with motion. Tug-test each CAN connection with the robot on.",
+               "Re-seat or re-crimp, and tie the wire down near each connector."),
+            _c("less common", "Termination wrong", "Measure about 60 ohms between CAN high and low with the robot off.",
+               "One terminator at each end."),
+            _c("rare", "Electrical noise: CAN wires run alongside motor power wires", "Where the CAN wires run.",
+               "Twist the CAN pair; route it away from motor wires.")],
+        "learn": ["can_bus", "can_termination", "build_quality"]},
+    "dropout": {
+        "title": "Off the CAN bus", "level": "bad",
+        "what": "These controllers stopped answering on the CAN bus: while they were gone, their motors did "
+                "nothing the code asked.",
+        "causes": [
+            _c("common", "The CAN connection into the first of them: when several drop together, the plug before the "
+               "first one in the chain", "Where to look (below) names it, from the wiring map. Tug it with the robot on.",
+               "Re-seat or re-crimp it; strain-relieve it."),
+            _c("common", "The controller lost power (a reboot at the same moment says so)", "Its power wires and PDH "
+               "port (below).", "Fix the power connection: see its reboot."),
+            _c("less common", "A wire that pulls when the robot is hit or a mechanism moves", "Build quality: dropouts "
+               "within a second of a hit.", "Strain relief and cable management at that device."),
+            _c("rare", "A failing controller", "Swap it with a spare; does the trouble follow the controller?",
+               "Replace it.")],
+        "learn": ["can_bus", "power_path", "build_quality"]},
+    "reboot": {
+        "title": "Lost power and rebooted", "level": "bad",
+        "what": "The controller's power was cut for an instant and it restarted: its motor stopped until it was back.",
+        "causes": [
+            _c("common", "A loose power connection: its Powerpole, a lever nut, or its PDH port's screw", "With the "
+               "robot off, tug each power wire to this controller, at both ends.", "Re-seat and tighten; re-crimp a "
+               "connector that pulls out."),
+            _c("common", "A bad crimp on its power wire", "Look at the crimp: is the wire's insulation inside the "
+               "contact, or strands outside it?", "Re-crimp with the right tool."),
+            _c("less common", "The whole robot browned out at the same moment", "A brownout at the same time in the "
+               "same match.", "Fix the brownout first."),
+            _c("rare", "A failing controller, or a damaged wire", "Swap it with a spare.", "Replace it.")],
+        "learn": ["power_path", "crimp_powerpole", "pdh"]},
+    "breaker": {
+        "title": "A breaker tripped", "level": "bad",
+        "what": "A PDH port's breaker opened: everything on that port lost power until the breaker cooled and reset.",
+        "causes": [
+            _c("common", "The mechanism stalled or bound: pushing, jammed, or held against a hard stop", "When it "
+               "happened, and whether the mechanism moves freely by hand.", "Free the binding; stop holding against "
+               "a hard stop."),
+            _c("common", "Its current limit is higher than its breaker allows for long", "The motor's current limit in "
+               "the code against the breaker's size.", "Lower the current limit."),
+            _c("less common", "A smaller breaker than the motor's wiring calls for", "The breaker in that port.",
+               "Fit the right breaker."),
+            _c("rare", "A short in the motor or its wiring", "Look for damaged insulation; check the motor.",
+               "Replace the damaged part.")],
+        "learn": ["current_limit", "pdh", "heat_estimate"]},
+    "pdh_fault": {
+        "title": "The PDH reported a fault", "level": "warn",
+        "what": "The Power Distribution Hub flagged a fault of its own.",
+        "causes": [
+            _c("common", "A loose CAN or power connection at the PDH", "Its CAN connector and its input lugs.",
+               "Re-seat and tighten."),
+            _c("rare", "A PDH fault", "Its status light, and REV Hardware Client.", "Clear its sticky faults; ask REV "
+               "support if it returns.")],
+        "learn": ["pdh", "power_path"]},
+    "guard": {
+        "title": "The motor guard stepped in (too hot)", "level": "warn",
+        "what": "Sloth Tune's motor guard estimated the motor was getting too hot and warned, cut its current, or "
+                "shut it off.",
+        "causes": [
+            _c("common", "Binding or rubbing: the mechanism is hard to move", "Turn it by hand with the robot off: "
+               "does it move freely and evenly?", "Loosen, align or lubricate what binds; tighten what has worked loose."),
+            _c("common", "Stalling: held against a hard stop or pushing for long", "When in the match it happened.",
+               "Stop short of the hard stop; limit how long it pushes."),
+            _c("less common", "Geared too fast for the load, or its current limit too high", "The gear ratio and current "
+               "limit against the mechanism's load.", "Gear it down, or lower the current limit."),
+            _c("rare", "A failing motor", "One motor of a pair much hotter than the other.", "Replace it.")],
+        "learn": ["heat_estimate", "current_limit", "build_quality"]},
+    "motor_flag": {
+        "title": "The robot's motor check flagged a motor", "level": "warn",
+        "what": "The robot's own motor check flagged this while it ran.",
+        "causes": [
+            _c("common", "What the flag names", "The Live tab's motor list with the robot on, and Troubleshoot.",
+               "Follow Troubleshoot's steps for what the flag names.")],
+        "learn": ["build_quality"]},
+    "overrun": {
+        "title": "The robot code's loop ran long", "level": "warn",
+        "what": "Each loop of the robot code should take 20 ms. Long loops make every control loop late and the robot "
+                "stutter.",
+        "causes": [
+            _c("common", "Too much work in a loop: vision, path building, or printing to the console every loop",
+               "AdvantageScope: LoggedRobot/UserCodeMS shows which part took the time.", "Move the slow work out "
+               "of the loop, or do it once."),
+            _c("less common", "Java's garbage collection pausing", "AdvantageScope: LoggedRobot/GCTimeMS.",
+               "Make fewer new objects in each loop."),
+            _c("rare", "The roboRIO's CPU full", "The Driver Station log's CPU.", "Less work each loop.")],
+        "learn": ["zero_order_hold"]},
+    "ds_drop": {
+        "title": "The Driver Station lost the robot", "level": "bad",
+        "what": "The Driver Station heard nothing from the robot for a while: on the field, the robot stops.",
+        "causes": [
+            _c("common", "The radio's power: a loose power connection, or the radio rebooting", "With the robot on, "
+               "wiggle the radio's power and Ethernet cables while watching the Driver Station.", "Secure both "
+               "connectors; strain-relieve them."),
+            _c("common", "The Ethernet cable between the radio and the roboRIO", "Seated firmly at both ends, latch "
+               "intact.", "Replace a cable with a broken latch."),
+            _c("less common", "The roboRIO rebooted (a brownout at the same moment)", "A brownout in the same match.",
+               "Fix the brownout first."),
+            _c("less common", "The robot code crashed", "The Driver Station's messages for that match.",
+               "Fix the crash; deploy again.")],
+        "learn": ["robot_network", "radio_program"]},
+    "damage": {
+        "title": "Possible damage", "level": "bad",
+        "what": "Right after a hard hit or a jam, something went wrong that hadn't a moment before: what was hit or "
+                "jammed may be damaged.",
+        "causes": [
+            _c("common", "The hit pulled a connector or wire, or loosened something", "Look closely at the parts named: "
+               "every connector seated and latched, no wire pulled tight, nothing loose. Wiggle-test them with the robot on.",
+               "Re-seat, re-crimp, strain-relieve; tighten what is loose."),
+            _c("common", "The hit bent or cracked something: a bracket, a module, a shaft, a mount", "With the robot off: "
+               "turn each wheel and mechanism by hand (smooth, no grinding or tight spots); look for bent plates, cracked "
+               "parts, a wheel no longer square.", "Replace or straighten it, then run the pit test before the next match."),
+            _c("less common", "The trouble was there already, and the hit only shook it out", "Whether the same trouble "
+               "shows in matches without a hit (its other issues, and Trends).", "Fix it as that trouble.")],
+        "learn": ["build_quality", "wiggle_test"]},
+    "jam": {
+        "title": "Jammed", "level": "warn",
+        "what": "The motor was powered and pulling real current but its mechanism didn't move: something stopped it.",
+        "causes": [
+            _c("common", "A game piece stuck in the mechanism", "When it happened: holding or moving a piece?",
+               "Clear it; look at why it caught (a gap, a sharp edge, a roller too tight)."),
+            _c("common", "The mechanism binds: bent, rubbing, a bearing failing, or damaged by a hit", "With the robot off, "
+               "move it through its whole travel by hand: smooth and even, no tight spot?", "Free, straighten or replace "
+               "what binds."),
+            _c("less common", "The code drives it into a hard stop: a setpoint or limit past the end of its travel",
+               "Its soft limits and setpoints in the code against where it really stops.", "Pull the limits in from the "
+               "hard stop."),
+            _c("rare", "The motor or its gearbox failing", "Run it with nothing on it: does it spin freely?", "Replace it.")],
+        "learn": ["current_limit", "heat_estimate"]},
+    "ds_link": {
+        "title": "A slow or lossy link to the robot", "level": "warn",
+        "what": "Packets took long or got lost between the Driver Station and the robot: the robot answers late "
+                "or stutters.",
+        "causes": [
+            _c("common", "A busy or weak wireless link", "On the field or at home? At home, a cable to the access "
+               "point helps.", "Use a cable to the access point; keep the radio high on the robot."),
+            _c("less common", "The radio low on the robot, surrounded by metal or next to motors", "Where the radio "
+               "sits.", "Mount it high and in the open."),
+            _c("rare", "A failing radio", "The same in every place and every match.", "Swap the radio.")],
+        "learn": ["robot_network"]},
+}
+
+
+def _watch_causes(symptom):
+    """A swerve check's causes from Troubleshoot's own list for its symptom, in its order."""
+    s = next((x for x in diagnose.SYMPTOMS if x["id"] == symptom), None)
+    if not s:
+        return [], None
+    out = []
+    for c in s["checks"][:5]:
+        out.append(_c(LIKELY.get(c.get("tier") or 2, "less common"), c["if_no"], c["q"], c["fix"]))
+    return out, s["title"]
+
+
+# ---------------------------------------------------------------------------- following trouble across matches
+
+def _key(e):
+    k, w = e.get("kind"), e.get("where") or {}
+    if k in ("brownout", "busoff", "can_errors"):
+        return k, None
+    if k == "pdh_fault":
+        v = e.get("value")
+        return ("brownout", None) if v == "brownout" else ("can_errors", None) if v == "CAN warning" else (k, v)
+    if k == "breaker":
+        return k, f"port {e.get('value')}"
+    if k in ("reboot", "low_supply", "guard", "dropout"):
+        devs = w.get("devices") or []
+        return k, ", ".join(devs)
+    if k == "motor_flag":
+        return k, f"{(w.get('devices') or ['?'])[0]}: {e.get('value')}"
+    if k == "watch":
+        return k, f"{w.get('module')}|{w.get('symptom') or e.get('value')}"
+    if k == "watch_group":
+        return k, f"{w.get('symptom') or e.get('value')}"
+    return None, None
+
+
+def trend(counts):
+    """``(word, sentence)`` for how often something happened, oldest match first."""
+    n = len(counts)
+    seen = [i for i, c in enumerate(counts) if c]
+    where = f"In {len(seen)} of {n} match{'es' if n != 1 else ''}"
+    if not seen:
+        return None, ""
+    if n >= 3 and len(seen) >= 2 and counts[-1]:
+        k = max(1, n // 2)
+        late, early = counts[-k:], counts[:-k]
+        mean = sum(late) / len(late)
+        if early and sum(early) > 0 and mean > 1.5 * sum(early) / len(early) and mean > max(early):
+            return "worse", f"{where}, and more often lately: {', '.join(str(c) for c in counts)} (oldest first)."
+        if all(counts[i] < counts[i + 1] for i in range(seen[0], n - 1)) and len(seen) >= 3:
+            return "worse", f"{where}, more each match: {', '.join(str(c) for c in counts)} (oldest first)."
+    if n >= 3 and counts[-1] and len(seen) >= 2:
+        k = max(1, n // 2)
+        late, early = counts[-k:], [c for c in counts[:-k]]
+        if early and sum(early) > 0 and sum(late) / len(late) < 0.67 * sum(early) / len(early) and max(late) < max(early):
+            return "better", f"{where}, but less often lately: {', '.join(str(c) for c in counts)} (oldest first)."
+    if seen == [n - 1] and n >= 2:
+        return "new", f"New: only in the last match, not in the {n - 1} before it."
+    if len(seen) == n and n >= 2:
+        return "every", f"Every match: {', '.join(str(c) for c in counts)} (oldest first)."
+    if n >= 3 and not counts[-1] and not counts[-2]:
+        return "gone", f"{where}, but not in the last 2: fixed, or not yet seen again."
+    if len(seen) == 1:
+        return "once", f"Once, in 1 of {n} matches."
+    return "again", f"{where}: {', '.join(str(c) for c in counts)} (oldest first)."
+
+
+TREND_RANK = {"worse": 0, "new": 1, "every": 2, "again": 3, "better": 4, "once": 5, "gone": 6}
+LEVEL_RANK = {"bad": 0, "warn": 1, "info": 2}
+
+
+def _where(kind, sub, wiring_map):
+    """Where on the robot to look, from the wiring map: each device's PDH port and the CAN plug before it."""
+    if kind not in ("reboot", "dropout", "guard", "low_supply") or not sub:
+        return []
+    ports = (wiring_map or {}).get("pdhPorts") or {}
+    out = []
+    devs = [d.strip() for d in sub.split(",")]
+    if kind == "dropout":
+        before = BQ._before(devs[0], wiring_map)
+        if before:
+            out.append(f"The CAN plug between {before} and {devs[0]} (the first that dropped, in the chain).")
+    for d in devs:
+        if d in ports and kind in ("reboot", "dropout", "low_supply"):
+            out.append(f"{d}: its power wires to PDH port {ports[d]}, at both ends.")
+    return out
+
+
+def issues(matches, ds=None, wiring_map=None):
+    """Every trouble across ``matches`` (oldest first), worst and most urgent first."""
+    n = len(matches)
+    ds = ds or [None] * n
+    groups = {}
+
+    def add(kind, sub, i, item, source, value=None, level=None):
+        g = groups.setdefault((kind, sub), {"kind": kind, "sub": sub, "counts": [0] * n, "items": [[] for _ in range(n)],
+                                            "values": [[] for _ in range(n)], "level": level})
+        g["counts"][i] += 1
+        g["items"][i].append({"text": item, "source": source})
+        if value is not None:
+            g["values"][i].append(value)
+
+    for i, m in enumerate(matches):
+        src = f"match log {m['name']}"
+        for e in m.get("events") or []:
+            kind, sub = _key(e)
+            if not kind or kind == "low_supply":
+                continue
+            add(kind, sub, i, f"{e['when']}: {e['text']}", src, e.get("value") if isinstance(e.get("value"), (int, float)) else None,
+                "bad" if e["level"] == "error" else "warn" if e["level"] == "warn" else "info")
+        if (m.get("loop_overruns") or 0) > 0:
+            add("overrun", None, i, f"{m['loop_overruns']} loops ran longer than {L.OVERRUN_MS:g} ms.", src, m["loop_overruns"])
+            groups[("overrun", None)]["counts"][i] = m["loop_overruns"]
+        for a in m.get("acute") or []:
+            if a["kind"] == "jam":
+                add("jam", a["motor"], i, f"{a['when']}: {a['text']}" + (" Then: " + "; ".join(a["after"]) if a["after"] else ""), src)
+            if a["suspect"]:
+                add("damage", ", ".join(a["parts"][:3]) or "the robot", i,
+                    f"{a['when']}: {a['text']} Then, within {AFTER_S:g} s: " + "; ".join(a["after"]), src)
+        d = ds[i]
+        if d:
+            dsrc = f"Driver Station log {d['name']}"
+            for x in d.get("drops") or []:
+                add("ds_drop", None, i, f"{x['at_s']:g} s into the session: no robot for {x['length_s']:g} s"
+                    + (" while enabled" if x["while_enabled"] else "") + ".", dsrc, x["length_s"])
+            for _ in range(d.get("brownouts") or 0):
+                add("brownout", None, i, "The Driver Station logged a brownout"
+                    + (f" (lowest {d['min_volts']:g} V)." if d.get("min_volts") else "."), dsrc)
+            trip, loss = d.get("trip_ms") or {}, d.get("loss_pct") or {}
+            if (trip.get("median") or 0) > 20 or (loss.get("mean") or 0) > 5:
+                add("ds_link", None, i, f"Trip time {trip.get('median')} ms typically ({trip.get('p95')} ms at worst); "
+                    f"packet loss {loss.get('mean')}% on average.", dsrc)
+
+    out = []
+    for (kind, sub), g in groups.items():
+        word, sentence = trend(g["counts"])
+        if not word:
+            continue
+        cat = CATALOG.get(kind) or {}
+        causes, learn, symptom = list(cat.get("causes") or []), list(cat.get("learn") or []), None
+        title, what = cat.get("title") or kind, cat.get("what") or ""
+        level = cat.get("level") or g["level"] or "warn"
+        if kind in ("watch", "watch_group"):
+            part, _, symptom = (sub or "").rpartition("|") if kind == "watch" else ("", "", sub)
+            causes, stitle = _watch_causes(symptom)
+            title = (f"{part}: " if part and part != "Robot" else "") + (stitle or "The robot's own check")
+            if kind == "watch_group":
+                title = "Several modules at once: " + (stitle or "the robot's own check")
+            what = g["items"][next(i for i, c in enumerate(g["counts"]) if c)][0]["text"].split(": ", 1)[-1]
+            level = "warn"
+        elif kind == "damage":
+            title = f"Possible damage after a hit or jam: {sub}"
+        elif kind == "jam":
+            title = f"{sub} jammed (powered, but not turning)"
+        elif kind in ("reboot", "dropout", "guard"):
+            title = f"{sub}: {title[0].lower() + title[1:]}" if kind != "dropout" else f"{title}: {sub}"
+        elif kind == "breaker":
+            devs = next((it["text"] for row in g["items"] for it in row), "")
+            m = re.search(r"\(([^)]*)\)", devs)
+            title = f"PDH {sub}'s breaker tripped" + (f" ({m.group(1)})" if m else "")
+        elif kind == "motor_flag":
+            title = f"{sub}"
+        worst = None
+        vals = [v for row in g["values"] for v in row]
+        if kind == "brownout" and vals:
+            worst = f"lowest {min(vals):.1f} V"
+        elif kind in ("dropout", "ds_drop") and vals:
+            worst = f"longest {max(vals):.2f} s"
+        evidence = [{"match": matches[i]["label"], "file": matches[i]["name"], "count": g["counts"][i],
+                     "items": g["items"][i][:6], "more": max(0, len(g["items"][i]) - 6)}
+                    for i in range(n - 1, -1, -1) if g["counts"][i]]
+        out.append({"key": f"{kind}:{sub or ''}", "kind": kind, "level": level, "title": title, "what": what,
+                    "counts": g["counts"], "trend": word, "trend_text": sentence, "worst": worst,
+                    "evidence": evidence, "where": _where(kind, sub, wiring_map), "causes": causes,
+                    "learn": learn, "symptom": symptom, "from": "logs"})
+    out = _merge_dropouts(out)
+    out.sort(key=lambda x: (LEVEL_RANK.get(x["level"], 2), TREND_RANK.get(x["trend"], 9), -sum(1 for c in x["counts"] if c)))
+    return out
+
+
+def _merge_dropouts(found):
+    """Single devices that dropped exactly when another group did are already in that group."""
+    groups = [x for x in found if x["kind"] == "dropout"]
+    keep = []
+    for x in found:
+        if x["kind"] == "dropout":
+            mine = set((x["key"].split(":", 1)[1] or "").split(", "))
+            if any(y is not x and mine < set((y["key"].split(":", 1)[1] or "").split(", ")) and y["counts"] == x["counts"]
+                   for y in groups):
+                continue
+        keep.append(x)
+    return keep
+
+
+def from_build_quality(findings, n, found=()):
+    """Build quality's findings (across the same logs) as issues: their own words, cause and check. Its
+    dropouts and reboots are the logs' own issues seen again: folded into those as evidence (with a hit
+    nearby, its cause goes first), not listed twice."""
+    out = []
+    for f in findings:
+        if f["id"] in ("drops", "resets"):
+            m = re.split(r" (?:dropped off the CAN bus|rebooted) ", f["title"])[0]
+            kind = "dropout" if f["id"] == "drops" else "reboot"
+            same = next((x for x in found if x["kind"] == kind
+                         and m in [d.strip() for d in (x["key"].split(":", 1)[1] or "").split(",")]), None)
+            if same:
+                same["evidence"].append({"match": "Across the logs", "file": "build quality", "count": f.get("logs") or 1,
+                                         "items": [{"text": f.get("seen") or "", "source": "build quality, from the match logs"}],
+                                         "more": 0})
+                if "hit" in (f.get("seen") or ""):
+                    same["causes"].insert(0, _c("common", f.get("cause") or "", f.get("check") or "", ""))
+                continue
+        out.append({"key": f"bq:{f['id']}:{f['title']}", "kind": "bq:" + f["id"],
+                    "level": "bad" if f["level"] == "bad" else "warn" if f["level"] == "warn" else "info",
+                    "title": f["title"], "what": f.get("seen") or "", "counts": None, "trend": "every" if f.get("logs", 0) >= max(2, n) else "again" if f.get("logs", 0) >= 2 else "once",
+                    "trend_text": f"Seen in {f.get('logs', 0)} of {n} logs (build quality)." if f.get("logs") else "",
+                    "worst": None, "evidence": [{"match": "Across the logs", "file": "build quality", "count": f.get("logs") or 1,
+                                                 "items": [{"text": f.get("seen") or "", "source": "build quality, from the match logs"}], "more": 0}],
+                    "where": [f["where"]] if f.get("where") else [],
+                    "causes": [_c("common", f.get("cause") or "", f.get("check") or "", "")],
+                    "learn": list(f.get("learn") or []) or ["build_quality"], "symptom": None, "from": "build quality"})
+    return out
+
+
+CHECKED = [("brownout", "Brownouts"), ("busoff", "The CAN bus shutting down"), ("dropout", "Devices dropping off CAN"),
+           ("reboot", "Controllers rebooting"), ("breaker", "Breakers tripping"), ("guard", "Motors overheating"),
+           ("overrun", "Long robot loops"), ("watch", "The robot's swerve checks"), ("jam", "Jams"),
+           ("damage", "Trouble right after a hit")]
+
+
+def report(paths, wiring_map=None, ds_sessions=None, cache=READS):
+    """The whole after-the-match report for these match logs (any order)."""
+    reads, bad = [], []
+    for p in paths:
+        try:
+            reads.append(read_match(p, wiring_map, cache))
+        except Exception as e:  # noqa: BLE001 - one unreadable log never hides the rest
+            bad.append(f"{os.path.basename(p)}: {e}")
+    reads.sort(key=lambda m: m["mtime"])
+    sessions = dslog.find_logs() if ds_sessions is None else ds_sessions
+    ds = [ds_session_for(m, sessions) for m in reads]
+    found = issues(reads, ds, wiring_map)
+    bq = BQ.judge_logs([m["bq"] for m in reads], wiring_map) if reads else []
+    found += from_build_quality(bq, len(reads), found)
+    found.sort(key=lambda x: (LEVEL_RANK.get(x["level"], 2), TREND_RANK.get(x["trend"], 9)))
+    kinds = {x["kind"] for x in found} | {"watch" for x in found if x["kind"] == "watch_group"}
+    clean = [f"{words}: none in {len(reads)} match{'es' if len(reads) != 1 else ''}"
+             for k, words in CHECKED if k not in kinds and reads]
+    if reads and any(ds) and "ds_drop" not in kinds:
+        clean.append("The Driver Station's link: no drops")
+    cant = []
+    if reads and not any(ds):
+        cant.append("The link to the robot: no Driver Station log on this laptop for these matches. The drive team's "
+                    "laptop has them: run this there too, or copy its Log Files folder.")
+    sims = sum(1 for m in reads if m.get("simulated"))
+    if sims:
+        cant.append(f"{sims} of these logs came from the simulator: build quality skips them, and no wiring was tested.")
+    cant.append("What only eyes and hands find: a loose bolt with no electrical sign, worn tread, a bent or cracked "
+                "part, a frayed belt. The Post-flight list's checks are still a person's.")
+    matches = [{"name": m["name"], "label": m["label"], "mtime": m["mtime"], "fms": m["fms"], "simulated": m["simulated"],
+                "duration_s": m["duration_s"], "battery": m["battery"], "battery_min": m["battery_min"],
+                "events": len(m.get("events") or []), "ds": (d or {}).get("name")} for m, d in zip(reads, ds)]
+    acute_all = [dict(a, match=m["label"], file=m["name"]) for m in reversed(reads) for a in (m.get("acute") or [])]
+    return {"ok": True, "matches": matches, "issues": found, "clean": clean, "cant_see": cant, "unreadable": bad,
+            "trends": trends(reads), "acute": acute_all}

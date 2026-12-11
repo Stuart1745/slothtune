@@ -2256,6 +2256,94 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 .mc-beak-in { display: inline-flex; align-items: center; gap: 6px; }
 .mc-beak-in input { width: 4.5em; }
 .mc-pit { margin: 4px 0 10px; padding-left: 20px; }
+/* Decision 310: After the match. In Post-flight the right column widens for the robot's last
+   matches; an issue opens in the middle column, in place of the checklist, so the list stays in view. */
+.mc.post { grid-template-columns: 250px minmax(0, 1fr) minmax(430px, 1.05fr); }
+.mc.post #mc-pm { order: -1; }
+.pm { display: grid; gap: 8px; }
+.pm-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pm-head h3 { margin: 0; }
+.pm-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.mc .pm-ctl .seg { display: inline-flex; }
+.mc .pm-ctl .seg button { flex: none; white-space: nowrap; }
+.pm-status { margin: 0; }
+.pm h4 { margin: 10px 0 2px; font-size: 13px; }
+.pm-cols, .pm-row { display: grid; grid-template-columns: 50px minmax(0, 1fr) 84px repeat(var(--n), 24px); gap: 6px; align-items: center; }
+.pm-cols { padding: 0 7px; }
+.pm-mh { font: 600 12px/1 var(--mono); color: var(--muted); text-align: center; overflow: hidden; white-space: nowrap; }
+.pm-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.pm .pm-list li, .pm-more li { max-width: none; }
+.pm-row { width: 100%; min-height: 36px; padding: 5px 6px; border: 1px solid transparent; border-radius: 8px; background: transparent;
+  color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: background-color 150ms ease-out; }
+.pm-row:hover { background: var(--seg); }
+.pm-row.on { background: var(--sel); border-color: var(--edge); }
+.pm-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pm-row .level { justify-self: start; font-size: 12px; }
+.pm-title { font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pm-trend { font-size: 12px; font-weight: 700; white-space: nowrap; }
+.t-worse, .t-new { color: var(--bad); }
+.t-every, .t-again { color: var(--warn); }
+.t-once { color: var(--muted); }
+.t-gone { color: var(--ok); }
+.pm-c { display: grid; place-items: center; height: 22px; border-radius: 5px; background: var(--seg);
+  font: 700 12px/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--muted); }
+.pm-c.on { background: var(--warn-bg); color: var(--warn); }
+.pm-row .level.error ~ .pm-c.on, .pm-detail .pmd-strip.bad .pm-c.on { background: var(--bad-bg); color: var(--bad); }
+.pm-row .level.info ~ .pm-c.on { background: var(--info-bg); color: var(--info); }
+.pm-across { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.pm-skel { display: block; height: 30px; border-radius: 8px; background: var(--seg); }
+.pm-more summary { cursor: pointer; font-size: 13px; font-weight: 600; padding: 4px 0; }
+.pm-more ul { margin: 2px 0 6px; padding-left: 18px; }
+.pm-detail { display: grid; gap: 6px; align-content: start; }
+.pm-detail:focus { outline: none; }
+.pmd-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pmd-top .btn { margin-left: auto; }
+.pm-detail h2 { margin: 0; font-size: 20px; line-height: 1.25; max-width: none; }
+.pm-detail h3 { margin: 12px 0 4px; font-size: 14px; }
+.pm-detail p { margin: 0; }
+.pmd-strip { display: grid; grid-template-columns: repeat(var(--n), 36px); grid-template-rows: 26px auto; grid-auto-flow: column; gap: 3px 6px; }
+.pmd-strip .pm-c { height: 26px; }
+.pmd-ml { font: 600 12px/1 var(--mono); color: var(--muted); text-align: center; white-space: nowrap; }
+.pmd-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 24px; }
+.pmd-ev { border: 1px solid var(--rule); border-radius: 8px; padding: 6px 10px; margin-bottom: 6px; }
+.pmd-evh { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; }
+.pmd-ev ul, .pmd-where { margin: 4px 0 0; padding-left: 18px; font-size: 13px; }
+.pm-detail li { max-width: none; }
+.pm-src { font: 12px/1.35 var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+.pmd-causes { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.pmd-causes li { border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; }
+.pmd-ch { display: flex; gap: 8px; align-items: baseline; }
+.pmd-causes p { margin-top: 4px; font-size: 13px; }
+.pmd-k { display: inline-block; min-width: 2.6em; margin-right: 6px; font-weight: 700; color: var(--muted); }
+.pm-like { flex: none; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 1px 8px; white-space: nowrap; border: 1px solid transparent; }
+.l-common { background: var(--info-bg); color: var(--info); }
+.l-less-common { background: var(--seg); color: var(--ink); }
+.l-rare { border-color: var(--rule); color: var(--muted); }
+.mc .pm-views { display: flex; }
+.mc .pm-views button { flex: 1; white-space: nowrap; }
+.pm-vn { font: 700 12px/1 var(--mono); opacity: .8; }
+.pm-tcols, .pm-trow { display: grid; grid-template-columns: minmax(0, 1fr) 62px repeat(var(--n), 40px); gap: 6px; align-items: center; }
+.pm-tcols > span:first-child { display: none; }
+.pm-tcols { padding: 0 7px; }
+.pm-trow { padding: 5px 6px; border-radius: 8px; }
+.pm-trow:hover { background: var(--seg); }
+.pm-tl { font-weight: 600; line-height: 1.25; }
+.pm-dir { font-size: 12px; font-weight: 700; }
+.d-worse { color: var(--bad); }
+.d-better { color: var(--ok); }
+.d-steady, .d-none { color: var(--muted); }
+.pm-v { text-align: right; font: 12px/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--muted); }
+.pm-v.last { color: var(--ink); font-weight: 700; }
+.t-worse .pm-v.last { color: var(--bad); }
+.t-better .pm-v.last { color: var(--ok); }
+.pm-acute { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pm-acute li { max-width: none; border: 1px solid var(--rule); border-radius: 8px; padding: 6px 10px; }
+.pm-acute li.sus { border-color: var(--bad); background: var(--bad-bg); }
+.pm-acute p { margin: 4px 0 0; }
+.pm-ah { display: flex; align-items: center; gap: 8px; }
+.pm-ah .btn { margin-left: auto; }
+@media (max-width: 1400px) { .mc.post { grid-template-columns: 230px minmax(0, 1fr) minmax(420px, 1fr); } }
+@media (max-width: 1100px) { .mc.post { grid-template-columns: minmax(0, 1fr); } .pmd-cols { grid-template-columns: minmax(0, 1fr); } }
 
 /* Trainers (trainers.js): a lesson's try-it simulator. Sliders on top, the plot at the container's own
    width (1 SVG unit = 1 px, so its 12 px text stays 12 px in the narrow drawer), what to notice below. */

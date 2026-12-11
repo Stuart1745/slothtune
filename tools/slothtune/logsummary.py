@@ -264,23 +264,25 @@ def summarize(series, wiring_map=None):
     end = max((s[-1][0] for s in series.values() if s), default=0.0)
     events = []
 
-    def ev(t, level, text, learn=None, where=None):
+    # ``kind`` and ``value`` (decision 310): what sort of event, and its number, so the same trouble can
+    # be followed from one match to the next (postmatch.py).
+    def ev(t, level, text, learn=None, where=None, kind=None, value=None):
         events.append({"t": t, "when": _when(t, ph), "level": level, "text": text,
-                       "learn": learn, "where": where or {}})
+                       "learn": learn, "where": where or {}, "kind": kind, "value": value})
 
     for t, dur in _rising(series.get("/SystemStats/BrownedOut")):
         vmin = min((v for ts, v in series.get("/SystemStats/BatteryVoltage", []) if t - 1 <= ts <= t + dur + 1),
                    default=float("nan"))
         ev(t, "error", f"Brownout for {dur:.2f} s (battery down to {vmin:.1f} V): the roboRIO cut motor output.",
-           "voltage_sag")
+           "voltage_sag", kind="brownout", value=vmin)
     batt = [v for _, v in series.get("/SystemStats/BatteryVoltage", []) if v and v > 1]
     for t, n in _increments(series.get("/SystemStats/CANBus/OffCount")):
         ev(t, "error", f"The CAN bus shut itself down{'' if n == 1 else f' {n} times'} (bus-off).",
-           "can_termination", {"bus": True})
+           "can_termination", {"bus": True}, kind="busoff", value=n)
     for t, dur in _rising(series.get("/SystemStats/CANBus/ReceiveErrorCount"), lambda v: (v or 0) > 0):
-        ev(t, "warn", f"CAN receive errors for {dur:.1f} s.", "can_termination", {"bus": True})
+        ev(t, "warn", f"CAN receive errors for {dur:.1f} s.", "can_termination", {"bus": True}, kind="can_errors", value=dur)
     for t, dur in _rising(series.get("/SystemStats/CANBus/TransmitErrorCount"), lambda v: (v or 0) > 0):
-        ev(t, "warn", f"CAN transmit errors for {dur:.1f} s.", "can_termination", {"bus": True})
+        ev(t, "warn", f"CAN transmit errors for {dur:.1f} s.", "can_termination", {"bus": True}, kind="can_errors", value=dur)
 
     ports = (wiring_map or {}).get("pdhPorts", {})
     by_port = {}
@@ -295,10 +297,10 @@ def summarize(series, wiring_map=None):
                 if new & (1 << bit):
                     who = ", ".join(by_port.get(bit, [])) or "nothing mapped"
                     ev(ts, "error", f"PDH port {bit}'s breaker tripped ({who}).", "power_path",
-                       {"pdh_port": bit, "devices": by_port.get(bit, [])})
+                       {"pdh_port": bit, "devices": by_port.get(bit, [])}, kind="breaker", value=bit)
             for bit, what in bits.items():
                 if new & (1 << bit):
-                    ev(ts, "warn", f"{label} reported a {what}.", "power_path")
+                    ev(ts, "warn", f"{label} reported a {what}.", "power_path", kind="pdh_fault", value=what)
             last = v
 
     drops = []
@@ -308,21 +310,21 @@ def summarize(series, wiring_map=None):
             drops.append((t, dur, m))
         for t, n in _increments(series.get(b + "Resets")):
             ev(t, "warn", f"{m} lost power and rebooted.", "power_path",
-               {"devices": [m], "pdh_port": ports.get(m)})
+               {"devices": [m], "pdh_port": ports.get(m)}, kind="reboot")
         for t, n in _increments(series.get(b + "Brownouts")):
-            ev(t, "info", f"{m} saw low supply voltage.", "power_path", {"devices": [m]})
+            ev(t, "info", f"{m} saw low supply voltage.", "power_path", {"devices": [m]}, kind="low_supply")
         last = "OK"
         for ts, stage in series.get(b + "Stage", []):
             if stage != last and stage in ("WARN", "DERATE", "SHUTOFF"):
                 ev(ts, "error" if stage == "SHUTOFF" else "warn", f"{m}: motor guard {stage}.",
-                   "heat_estimate", {"devices": [m]})
+                   "heat_estimate", {"devices": [m]}, kind="guard", value=stage)
             last = stage
         seen = set()
         for ts, flags in series.get(b + "Flags", []):
             for f in (flags or "").split("; "):
                 if f and f not in seen and "not heard" not in f:
                     seen.add(f)
-                    ev(ts, "warn", f"{m}: {f}.", None, {"devices": [m]})
+                    ev(ts, "warn", f"{m}: {f}.", None, {"devices": [m]}, kind="motor_flag", value=f)
 
     # The robot's own checks (ModuleWatch): each new episode, with who and what to look at. The
     # same check starting on most modules within a second is one event: something they share.
@@ -354,11 +356,11 @@ def summarize(series, wiring_map=None):
             told.update(together)
             ev(t, "warn", f"{len(mods)} modules at once ({', '.join(mods)}): {what}. Look first at what they"
                f" share: pushing or being pushed, the battery, the CAN bus.{look}", None,
-               {"modules": mods, "symptom": symptom})
+               {"modules": mods, "symptom": symptom}, kind="watch_group", value=rule)
             continue
         told.add(i)
         who = "The robot" if module == "Robot" else module
-        ev(t, "warn", f"{who}: {what}.{look}", None, {"module": module, "symptom": symptom})
+        ev(t, "warn", f"{who}: {what}.{look}", None, {"module": module, "symptom": symptom}, kind="watch", value=rule)
 
     # Gains changed while the robot code ran (from the laptop or AdvantageScope): a robot that
     # drove differently halfway through has its reason here.
@@ -373,7 +375,7 @@ def summarize(series, wiring_map=None):
         pts = [(t, v) for t, v in series[key] if isinstance(v, (int, float))]
         for (_, a), (ts, b) in zip(pts, pts[1:]):
             if a != b:
-                ev(ts, "info", f"Gain {key[len(GAINS):]} changed from {a:g} to {b:g} (live, not saved){why(ts)}.")
+                ev(ts, "info", f"Gain {key[len(GAINS):]} changed from {a:g} to {b:g} (live, not saved){why(ts)}.", kind="gain")
 
     # Group dropouts that happened together, and judge each group with the wiring rules.
     drops.sort()
@@ -391,7 +393,7 @@ def summarize(series, wiring_map=None):
         names = sorted({m for _, _, m in g})
         longest = max(d for _, d, _ in g)
         ev(t0, "error", f"Off the CAN bus for up to {longest:.2f} s: {', '.join(names)}.", "can_bus",
-           {"devices": names})
+           {"devices": names}, kind="dropout", value=longest)
         if wiring_map:
             snap = {"motors": [{"name": n, "present": 0 if n in names else 1} for n in motors_in(series)]}
             for f in wiring.diagnose(wiring_map, snap):

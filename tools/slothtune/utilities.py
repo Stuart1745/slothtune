@@ -191,23 +191,24 @@ CMD_GET_NAME = _NIRTCFG + " --file=/etc/natinst/share/ni-rt.ini --get section=sy
 
 
 class Ssh:
-    """One SSH session to a roboRIO as ``admin`` with its blank password (paramiko), as the setter does."""
+    """One SSH session to a roboRIO as ``admin`` with its blank password (paramiko), as the setter does.
+    ``user="lvuser"`` (also a blank password) is how AdvantageScope downloads logs (decision 310)."""
 
-    def __init__(self, host, timeout=4.0):
+    def __init__(self, host, timeout=4.0, user="admin"):
         import paramiko
 
         self.client = paramiko.SSHClient()
         # A roboRIO's host key changes with every image: there is nothing to pin it to.
         self.client.set_missing_host_key_policy(paramiko.AutoAddPolicy())  # noqa: S507
         try:
-            self.client.connect(host, port=22, username="admin", password="", timeout=timeout, banner_timeout=timeout,
+            self.client.connect(host, port=22, username=user, password="", timeout=timeout, banner_timeout=timeout,
                                 auth_timeout=timeout, allow_agent=False, look_for_keys=False)
         except paramiko.ssh_exception.SSHException:
             # Some images take "none" for a blank password rather than an empty one.
             t = self.client.get_transport()
             if t is None or not t.is_active():
                 raise
-            t.auth_none("admin")
+            t.auth_none(user)
 
     def run(self, cmd, timeout=20.0):
         """``(exit status, output)``."""

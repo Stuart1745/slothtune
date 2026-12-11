@@ -764,6 +764,89 @@ def api_util_firmware(body):
                              str(body.get("password") or ""))
 
 
+# ---------------------------------------------------------------------------- After the match (decision 310)
+
+_PULL = {"state": "idle"}      # the one pull from the robot at a time: state, file, done, total, result, error
+_PULL_LOCK = threading.Lock()
+
+
+def _postmatch_paths(source, folder, n):
+    from . import postmatch as PM
+
+    if source == "folder":
+        return PM.local_logs(os.path.expanduser(folder or ""), n)
+    return PM.local_logs(PM.cache_dir(S.project.name if S.project else None), n)
+
+
+def api_postmatch(query=None):
+    """The last ``n`` matches read for what needs fixing: from the logs pulled off this robot, or from
+    a folder on this laptop (a USB stick, AdvantageScope's downloads)."""
+    from . import postmatch as PM
+
+    q = query or {}
+    source = "folder" if q.get("source") == "folder" else "robot"
+    try:
+        n = max(1, min(12, int(q.get("n") or PM.NEWEST)))
+    except ValueError:
+        n = PM.NEWEST
+    folder = q.get("folder") or ""
+    if source == "folder" and not os.path.isdir(os.path.expanduser(folder)):
+        return {"ok": False, "error": "Not a folder: " + folder}
+    paths = _postmatch_paths(source, folder, n)
+    rep = PM.report(paths, S.wiring_map()) if paths else {"ok": True, "matches": [], "issues": [], "clean": [],
+                                                          "cant_see": [], "unreadable": []}
+    rep.update(source=source, folder=folder if source == "folder" else PM.cache_dir(S.project.name if S.project else None),
+               n=n, robot=S.project.name if S.project else None, pull=dict(_PULL))
+    return rep
+
+
+def _pull_run(host, dest, n):
+    from . import postmatch as PM
+
+    def progress(name, done, total):
+        _PULL.update(state="pulling", file=name, done=done, total=total)
+    try:
+        r = PM.pull(host, dest, n, progress=progress)
+        _PULL.update(state="done", result=r, file=None)
+    except Exception as e:  # noqa: BLE001 - said on the page, not raised
+        _PULL.update(state="error", error=f"{host}: {e}", file=None)
+
+
+def api_postmatch_pull(body):
+    """Starts copying the robot's newest logs to this laptop (the robot disabled), or says why not."""
+    from . import postmatch as PM
+    from . import utilities as UT
+
+    body = body or {}
+    if not S.project:
+        return {"ok": False, "error": "Pick a robot project first."}
+    why = _robot_enabled()
+    if why:
+        return {"ok": False, "error": why.replace("disable it first", "disable it first: logs come off a disabled robot")}
+    with _PULL_LOCK:
+        if _PULL.get("state") in ("finding", "pulling"):
+            return {"ok": True, "pull": dict(_PULL)}
+        _PULL.clear()
+        _PULL.update(state="finding")
+    host = UT.find_controller(_util_teams(UT.valid_team(body.get("typed"))))
+    if not host:
+        _PULL.update(state="error", error="No roboRIO answered over USB or at the team's address. Plug in its USB "
+                                          "cable, or join the robot's network.")
+        return {"ok": False, "error": _PULL["error"], "pull": dict(_PULL)}
+    try:
+        n = max(1, min(12, int(body.get("n") or PM.NEWEST)))
+    except ValueError:
+        n = PM.NEWEST
+    _PULL.update(state="pulling", host=host)
+    threading.Thread(target=_pull_run, args=(host, PM.cache_dir(S.project.name), n), name="postmatch-pull",
+                     daemon=True).start()
+    return {"ok": True, "pull": dict(_PULL)}
+
+
+def api_postmatch_pull_state(_query=None):
+    return {"ok": True, "pull": dict(_PULL)}
+
+
 def api_disconnect(_):
     S.disconnect()
     return {"ok": True}
@@ -3358,6 +3441,7 @@ GET = {"/api/projects": api_projects, "/api/models": api_models, "/api/day": api
        "/api/camera/lighting": api_camera_lighting_state, "/api/newfield": api_newfield, "/api/field": api_field, "/api/fieldplan": api_fieldplan,
        "/api/live": api_live, "/api/leds/patterns": api_leds_patterns, "/api/runs": api_runs, "/api/backlash": api_backlash, "/api/symptoms": api_symptoms, "/api/maneuvers": api_maneuvers,
        "/api/progress": api_progress_get, "/api/wiring": api_wiring, "/api/logs": api_logs, "/api/browse": api_browse, "/api/robots": api_robots, "/api/numbers": api_numbers, "/api/util/tools": api_util_tools,
+       "/api/postmatch": api_postmatch, "/api/postmatch/pull": api_postmatch_pull_state,
        "/api/robotlog": api_robotlog, "/api/watch": api_watch, "/api/systems": api_systems,
        "/api/designs": api_designs,
        "/api/logsummary": api_logsummary, "/api/buildquality": api_buildquality, "/api/wiring/pdhfind": api_wiring_pdhfind,
@@ -3369,6 +3453,7 @@ GET = {"/api/projects": api_projects, "/api/models": api_models, "/api/day": api
        "/api/bringup": api_bringup, "/api/installers": api_installers, "/api/causes": api_causes,
        "/api/telemetry": api_telemetry}
 POST = {"/api/telemetry": api_telemetry_set, "/api/project": api_set_project, "/api/connect": api_connect, "/api/numbers/sync": api_numbers_sync, "/api/util/launch": api_util_launch, "/api/util/teams": api_util_teams,
+        "/api/postmatch/pull": api_postmatch_pull,
         "/api/util/controller": api_util_controller, "/api/util/radio": api_util_radio, "/api/util/firmware": api_util_firmware, "/api/netcheck": api_netcheck, "/api/netcheck/save": api_netcheck_save,
         "/api/disconnect": api_disconnect, "/api/env": api_env, "/api/test": api_test,
         "/api/abort": api_abort, "/api/stop": api_stop, "/api/deadman": api_deadman,
