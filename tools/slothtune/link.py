@@ -797,6 +797,35 @@ class RobotLink:
             time.sleep(0.02)
         return "No answer from the robot about clearing the sticky faults."
 
+    # ------------------------------------------------------------------ robot numbers (decision 308)
+    def robot_numbers(self, wait=2.0):
+        """``(where, text)``: the file the robot keeps its physical numbers in ("" from robot code
+        without the library's RobotNumbers), and the file as the robot has it ("" for none yet).
+        Just after connecting the robot's values may still be on their way: waits up to ``wait``."""
+        end = time.time() + wait
+        where = self.get("str", C.NUMBERS_WHERE)
+        while not where and time.time() < end:
+            time.sleep(0.05)
+            where = self.get("str", C.NUMBERS_WHERE)
+        return where, self.get("str", C.NUMBERS_JSON)
+
+    def save_robot_numbers(self, text, timeout=5.0):
+        """Sends the robot its new numbers file and waits for it to be written. ``(ok, message)``."""
+        self.put("str", C.NUMBERS_WRITE, text)
+        self.put("int", C.NUMBERS_WRITE_BOOT_ID, self.get("int", C.BOOT_ID))
+        self.flush()
+        time.sleep(0.05)
+        seq = int(time.time() * 1000) % (2 ** 52)
+        self.put("int", C.NUMBERS_WRITE_SEQ, seq)
+        self.flush()
+        end = time.time() + timeout
+        while time.time() < end:
+            if self.get("int", C.NUMBERS_ACK_SEQ) == seq:
+                msg = self.get("str", C.NUMBERS_ACK_MESSAGE)
+                return self.get("str", C.NUMBERS_JSON) == text, msg
+            time.sleep(0.02)
+        return False, "No answer from the robot about its numbers."
+
     # ------------------------------------------------------------------ LED controllers
     def leds(self):
         """The LED devices the robot code registered (LedBoard.java): ``[{"name", "kind", "info",

@@ -158,6 +158,16 @@ BATTERY_ID = ROOT + "/Battery/Id"
 BATTERY_REST_VOLTS = ROOT + "/Battery/RestVolts"
 BATTERY_CHECK = ROOT + "/Battery/Check"
 BATTERY_NEXT = ROOT + "/Battery/Next"
+
+# Decision 308: the robot's physical numbers, in a file on the robot (RobotNumbers.java).
+NUMBERS = ROOT + "/RobotNumbers/"
+NUMBERS_JSON = NUMBERS + "Json"
+NUMBERS_WHERE = NUMBERS + "Where"
+NUMBERS_WRITE = NUMBERS + "Write"
+NUMBERS_WRITE_BOOT_ID = NUMBERS + "WriteBootId"
+NUMBERS_WRITE_SEQ = NUMBERS + "WriteSeq"
+NUMBERS_ACK_SEQ = NUMBERS + "AckSeq"
+NUMBERS_ACK_MESSAGE = NUMBERS + "AckMessage"
 # Utilization 0-1, bus-off count, TX-full count, receive errors, transmit errors, and the running
 # count of robot loops that saw any receive or transmit error (the wiggle test watches that one).
 WIRING_CAN = ROOT + "/Wiring/Can"

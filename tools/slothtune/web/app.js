@@ -307,6 +307,15 @@ const App = {
     }
   },
 
+  /** Decision 308: this laptop's robot numbers and the robot's, merged; quiet when nothing changed. */
+  async syncNumbers() {
+    const r = await this.api("/api/numbers/sync", {}).catch(() => null);
+    if (!r) return r;
+    if ((r.took || []).length) this.emit("saved", { kind: "numbers" });
+    if ((r.took || []).length || (r.sent || []).length || (r.keeps && !r.ok)) this.toast(r.message, 6000);
+    return r;
+  },
+
   async previewAndSave(body, title) {
     const p = await this.api("/api/save/preview", body);
     if (!p.ok) { this.toast(p.error); return false; }
@@ -324,6 +333,7 @@ const App = {
           this.closeModal();
           this.toast(a.ok ? "Written. Redeploy the robot code to load it." : a.error, 5000);
           this.emit("saved", body);
+          if (a.ok && App.connected() && JSON.stringify(body).includes("slothtune.json")) App.syncNumbers();
           resolve(!!a.ok);
         };
       });
@@ -431,6 +441,7 @@ $("#connect").onclick = async () => {
     App.toast(r.address ? `Connected to ${r.address}.` : "Connected.");
     App.state = await App.api("/api/state");
     askWhere(true);
+    if (!r.readonly) App.syncNumbers();
     await refreshLint();
   }
 };

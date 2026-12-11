@@ -96,6 +96,8 @@ public final class SlothTune {
   private final SafetySupervisor supervisor;
   private final LiveGains gains;
   private final BatteryPicker battery;
+  /** Decision 308: the robot's physical numbers, kept in a file on the robot. */
+  private final RobotNumbers numbers;
   /** The checks the laptop's monitor makes, here too, so they watch matches. */
   private ModuleWatch watch;
   /** Its readings, filled in place each loop, and where the laptop reads its flags. */
@@ -468,6 +470,11 @@ public final class SlothTune {
         config.batteryGrades,
         // On the roboRIO, next to the robot program (survives power-offs); the simulator keeps none.
         RobotBase.isReal() ? Filesystem.getOperatingDirectory().toPath().resolve("slothtune-battery-picks.txt") : null);
+    // Beside the robot program on the roboRIO (/home/lvuser), where a deploy never writes; the
+    // simulator keeps it in the project's build folder.
+    numbers = new RobotNumbers(nt, bootId, RobotBase.isReal()
+        ? Filesystem.getOperatingDirectory().toPath().resolve(RobotNumbers.FILE_NAME)
+        : Filesystem.getOperatingDirectory().toPath().resolve("build").resolve(RobotNumbers.FILE_NAME), false);
     lastCmdSeq = cmdSeq.get();
     lastAbortSeq = abortSeq.get();
     lastOverrideSeq = overrideSeq.get();
@@ -1383,6 +1390,7 @@ public final class SlothTune {
       lap(6);
       handleMotorOverride(now);
       handleClearSticky();
+      numbers.poll();
       lap(7);
       ledBoard.periodic(now, signals.enabled(), signals.fmsAttached(), simulation);
       lap(8);

@@ -607,6 +607,46 @@ def api_netcheck_save(_body=None):
     return {"ok": True, "path": os.path.relpath(path, repo).replace(os.sep, "/")}
 
 
+def api_numbers_sync(_body=None):
+    """Decision 308: this laptop's robot numbers and the robot's, merged; each side gets what it lacks."""
+    from . import robotnumbers
+
+    if not S.project:
+        return {"ok": False, "keeps": False, "message": "Pick the robot code first."}
+    if not (S.link and S.link.is_connected()):
+        return {"ok": False, "keeps": False, "message": "Not connected to a robot."}
+    with S.lock:
+        try:
+            return robotnumbers.sync(S.project, S.link)
+        except ValueError as e:   # slothtune.json doesn't read as JSON now: said, nothing written
+            return {"ok": False, "keeps": True, "message": str(e)}
+
+
+def api_numbers(_query=None):
+    """Decision 308: every robot number this laptop has, with where it came from and when, and
+    whether the connected robot has the same."""
+    from . import robotnumbers as RN
+
+    if not S.project:
+        return {"ok": False, "numbers": []}
+    tune = S.project.data.get(RN.FILE) or {}
+    mine, _ = RN.stamped(tune, RN._file_time(S.project), RN.now_iso())
+    link = S.link if S.link and S.link.is_connected() else None
+    where, text = RN.robot_side(link) if link else ("", "")
+    robot = RN.parse(text)
+    rows = []
+    for key in sorted(set(mine) | set(robot)):
+        a, b = mine.get(key), robot.get(key)
+        n = a or b
+        if (a or {}).get("value") is None and (b or {}).get("value") is None:
+            continue
+        rows.append({"key": key, "label": RN.label(key), "value": (a or {}).get("value"),
+                     "source": RN.SOURCE_WORDS.get(n.get("source"), n.get("source")), "at": n.get("at"),
+                     "robot": None if not where else ("same" if a and b and RN.fingerprint(a.get("value")) == RN.fingerprint(b.get("value"))
+                                                      else "only here" if not b else "only on the robot" if not a else "differs")})
+    return {"ok": True, "numbers": rows, "connected": bool(link), "keeps": bool(where), "where": where}
+
+
 def api_disconnect(_):
     S.disconnect()
     return {"ok": True}
@@ -3200,7 +3240,7 @@ GET = {"/api/projects": api_projects, "/api/models": api_models, "/api/day": api
        "/api/systems/autotune": api_sys_autotune,
        "/api/camera/lighting": api_camera_lighting_state, "/api/newfield": api_newfield, "/api/field": api_field, "/api/fieldplan": api_fieldplan,
        "/api/live": api_live, "/api/leds/patterns": api_leds_patterns, "/api/runs": api_runs, "/api/backlash": api_backlash, "/api/symptoms": api_symptoms, "/api/maneuvers": api_maneuvers,
-       "/api/progress": api_progress_get, "/api/wiring": api_wiring, "/api/logs": api_logs, "/api/browse": api_browse, "/api/robots": api_robots,
+       "/api/progress": api_progress_get, "/api/wiring": api_wiring, "/api/logs": api_logs, "/api/browse": api_browse, "/api/robots": api_robots, "/api/numbers": api_numbers,
        "/api/robotlog": api_robotlog, "/api/watch": api_watch, "/api/systems": api_systems,
        "/api/designs": api_designs,
        "/api/logsummary": api_logsummary, "/api/buildquality": api_buildquality, "/api/wiring/pdhfind": api_wiring_pdhfind,
@@ -3211,7 +3251,7 @@ GET = {"/api/projects": api_projects, "/api/models": api_models, "/api/day": api
        "/api/setup": api_setup, "/api/parts": api_parts, "/api/parts/plan": api_part_plan,
        "/api/bringup": api_bringup, "/api/installers": api_installers, "/api/causes": api_causes,
        "/api/telemetry": api_telemetry}
-POST = {"/api/telemetry": api_telemetry_set, "/api/project": api_set_project, "/api/connect": api_connect, "/api/netcheck": api_netcheck, "/api/netcheck/save": api_netcheck_save,
+POST = {"/api/telemetry": api_telemetry_set, "/api/project": api_set_project, "/api/connect": api_connect, "/api/numbers/sync": api_numbers_sync, "/api/netcheck": api_netcheck, "/api/netcheck/save": api_netcheck_save,
         "/api/disconnect": api_disconnect, "/api/env": api_env, "/api/test": api_test,
         "/api/abort": api_abort, "/api/stop": api_stop, "/api/deadman": api_deadman,
         "/api/autotune/start": api_autotune_start, "/api/autotune/continue": api_autotune_continue,

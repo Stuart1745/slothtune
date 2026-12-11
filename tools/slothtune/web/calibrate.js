@@ -134,7 +134,8 @@
       </div>
       <div class="panel" id="cal-model">
         <div class="row spread"><h2 data-tip="cal.model">Model constants</h2>
-          <button class="btn" id="md-get" data-tip="cal.model-get">Get from the robot</button></div>
+          <span class="row"><button class="btn" id="md-numbers" data-tip="cal.numbers">Robot numbers…</button>
+          <button class="btn" id="md-get" data-tip="cal.model-get">Get from the robot</button></span></div>
         <p class="small">Each mechanism's model, measured by <b>Measure, then compute</b> in Systems: friction ${Learn.term("kS", "kS")},
           ${Learn.term("kV", "kV")}, ${Learn.term("kA", "kA")}, gravity ${Learn.term("kG", "kG")} and how late its speed reads. Saved to
           slothtune.json like its gains, the robot hands them to its code at startup: <span class="mono">sys.model("kG", 0.3)</span> gives the saved kG, or 0.3 until one is saved.</p>
@@ -971,5 +972,43 @@
     });
   }
   $("#md-get", root).onclick = () => showModels();
+  // ---------------------------------------------------------------- robot numbers (decision 308)
+  // Every physical number this laptop has, where it came from and when, and whether the robot's own
+  // copy (kept on the robot, untouched by a deploy) says the same. Share merges the two.
+  const numVal = (key, v) => {
+    if (v == null) return "cleared";
+    if (/MassKg$/.test(key)) return U.mass(v, 1);
+    if (key === "robotMoiKgM2") return U.inertia(v);
+    if (typeof v === "number") return fmt(v, 3);
+    if (typeof v === "string") return v.length > 28 ? v.slice(0, 26) + "…" : v;
+    if (typeof v === "object") {
+      const parts = Object.entries(v).filter(([k, x]) => x != null && typeof x !== "object" && k !== "calculator").slice(0, 4);
+      return parts.map(([k, x]) => `${k} ${typeof x === "number" ? (Number.isInteger(+x) ? x : (+x).toPrecision(3)) : x}`).join(", ") || "set";
+    }
+    return String(v);
+  };
+  async function showNumbers() {
+    const r = await App.api("/api/numbers");
+    const rows = r.numbers || [];
+    const said = { same: "same", "only here": "not yet", "only on the robot": "only there", differs: "differs" };
+    const where = !r.connected ? "Connect to the robot to compare with its copy."
+      : !r.keeps ? "This robot's code keeps no copy yet: deploy it with Sloth Tune's library."
+      : `The robot keeps its copy in <span class="mono">${esc(r.where)}</span>, which a code deploy never touches.`;
+    App.modal(`<h2>Robot numbers</h2>
+      <p class="small">The robot's physical numbers: its weight, turning inertia, and each mechanism's physics, limits and model.
+        This laptop keeps them in slothtune.json with the code. ${where} When two copies differ, the better source wins
+        (measured on the robot, then CAD, then a calculator, then the code), then the newer.</p>
+      <div class="num-scroll">${rows.length ? `<table class="t small"><thead><tr><th>Number</th><th>Value</th><th>From</th><th>When</th>${r.keeps ? "<th>On the robot</th>" : ""}</tr></thead><tbody>
+        ${rows.map(n => `<tr><td>${esc(n.label)}</td><td class="mono">${esc(numVal(n.key, n.value))}</td><td>${esc(n.source || "")}</td>
+          <td>${esc(n.at ? new Date(n.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "")}</td>${r.keeps ? `<td>${esc(said[n.robot] || "")}</td>` : ""}</tr>`).join("")}
+        </tbody></table>` : `<p class="small muted">No robot numbers saved yet: weigh the robot above, or set a mechanism's physics in Systems.</p>`}</div>
+      <div class="row">${r.keeps ? `<button class="btn primary" id="nm-share" data-tip="cal.numbers-share">Share with the robot</button>` : ""}
+        <button class="btn" id="nm-close">Close</button></div>`, m => {
+      $("#nm-close", m).onclick = () => App.closeModal();
+      const s = $("#nm-share", m);
+      if (s) s.onclick = async () => { s.disabled = true; const x = await App.syncNumbers(); if (x && !x.took.length && !x.sent.length) App.toast(x.message); showNumbers(); };
+    });
+  }
+  $("#md-numbers", root).onclick = () => showNumbers();
   App.on("tab", t => { if (t === "calibrate") showModels(); });
 })();

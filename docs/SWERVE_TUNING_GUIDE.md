@@ -136,6 +136,16 @@ number.
 The internet is used only for update checks, shared logs and Claude Code, so the network check lists
 what it finds there under **Internet (optional)**, as information, never as a failure.
 
+**Robot numbers travel with the robot** (decision 308). The robot's physical numbers (its weight,
+its turning inertia, and each mechanism's physics, CAD numbers, limits, speed caps and measured model)
+are kept twice: in `slothtune.json` with the code, and in a file on the robot itself
+(`/home/lvuser/slothtune-robot-numbers.json`) that a code deploy never touches. On connecting, and after
+every save, Sloth Tune merges the two: each side gets the numbers it lacks, and where they differ the
+better source wins (measured on the robot, then CAD, then a calculator or a typed setting, then drafted
+from the code), then the newer. So every laptop that connects to a robot works from the same numbers,
+with no internet. Calibrate, **Robot numbers** lists them all, where each came from and when, and
+whether the robot's copy agrees. Gains are not robot numbers: they stay in the code and go with a deploy.
+
 Step by step for each robot, what each red line means, and how to send the results to whoever is
 helping: [Checking a robot's network](NETWORK_CHECK.md).
 

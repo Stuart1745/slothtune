@@ -275,6 +275,29 @@ public final class SlothTuneTopics {
   /** The battery to put in next: graded best, then the one picked longest ago; empty if none. */
   public static final String BATTERY_NEXT = ROOT + "/Battery/Next";
 
+  // ---------------------------------------------------------------- robot numbers (decision 308)
+
+  /**
+   * The robot's physical numbers (its weight, each mechanism's physics and limits), kept in a file
+   * on the robot itself so they travel with it: every laptop that connects reads them, and adds its
+   * own. A code deploy never touches the file. {@code Json} is the file as the robot has it ("" for
+   * none yet); {@code Where} is the file's path on the robot, "" from robot code that keeps none.
+   */
+  public static final String NUMBERS = ROOT + "/RobotNumbers/";
+
+  public static final String NUMBERS_JSON = NUMBERS + "Json";
+  public static final String NUMBERS_WHERE = NUMBERS + "Where";
+  /**
+   * The laptop's save: the new file in {@code Write}, then {@code WriteBootId} (the robot's {@link
+   * #BOOT_ID}, so a save sent to an earlier boot is ignored), then a new {@code WriteSeq}. The robot
+   * answers with {@code AckSeq} and a sentence in {@code AckMessage}.
+   */
+  public static final String NUMBERS_WRITE = NUMBERS + "Write";
+  public static final String NUMBERS_WRITE_BOOT_ID = NUMBERS + "WriteBootId";
+  public static final String NUMBERS_WRITE_SEQ = NUMBERS + "WriteSeq";
+  public static final String NUMBERS_ACK_SEQ = NUMBERS + "AckSeq";
+  public static final String NUMBERS_ACK_MESSAGE = NUMBERS + "AckMessage";
+
   /**
    * The CAN bus: utilization 0-1, bus-off count, TX-full count, receive errors, transmit errors,
    * and how many robot loops have seen any receive or transmit error since the code started.

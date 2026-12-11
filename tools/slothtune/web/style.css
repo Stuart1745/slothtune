@@ -578,6 +578,7 @@ canvas.plot { width: 100%; height: 320px; display: block; background: var(--pane
 .legend svg { width: 24px; height: 10px; flex: none; }
 .legend .shade { width: 14px; height: 10px; border-radius: 2px; flex: none; }
 /* The log folder browser (12-10): the list scrolls inside the dialog, so it fits 1536x740. */
+.num-scroll { max-height: min(52vh, 440px); overflow: auto; }
 .fp-places { flex-wrap: wrap; gap: 6px; }
 .fp-where { flex-wrap: nowrap; min-width: 0; }
 .fp-path { overflow-wrap: anywhere; min-width: 0; }
