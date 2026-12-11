@@ -234,7 +234,7 @@ class Session:
                 self.monitor = keep
 
     # ------------------------------------------------------------------ robot
-    def connect(self, target, host=None, readonly=False):
+    def connect(self, target, host=None, readonly=False, team=None):
         """Connects to the robot. Robot code without Sloth Tune's library (or ``readonly``, or
         SLOTHTUNE_READONLY=1) gets a read-only link: Live, the robot's messages and Run diagnostics
         from the NetworkTables every robot publishes, and nothing written to the robot."""
@@ -244,8 +244,11 @@ class Session:
         if L.ntcore is None:
             self.connect_error = L.INSTALL_HINT
             return False
-        team = L.robot_teams(L.team_from_project(self.project.path) if self.project else None)
-        hosts = L.candidate_hosts(team=team, host=host if target == "host" else None,
+        teams = L.robot_teams(L.team_from_project(self.project.path) if self.project else None)
+        # 12-10: a team number typed at the top comes first: its 10.TE.AM.2, then the rest.
+        if team:
+            teams = [int(team)] + [t for t in teams if t != int(team)]
+        hosts = L.candidate_hosts(team=teams, host=host if target == "host" else None,
                                   sim=target == "sim")
         lk = L.RobotLink(hosts, client_name="slothtune-gui")
         if not lk.wait_connected(6.0):
@@ -415,16 +418,79 @@ S = Session()
 # ---------------------------------------------------------------------------- handlers
 
 
+def _short_where(path):
+    """A discovered project's folder, short: the two folders above it, from the user's folder."""
+    parent = os.path.dirname(os.path.abspath(path))
+    home = os.path.expanduser("~")
+    rel = os.path.relpath(parent, home) if os.path.normcase(parent).startswith(os.path.normcase(home)) else parent
+    parts = [x for x in rel.replace("\\", "/").split("/") if x and x != "."]
+    return "/".join(parts[-2:]) if parts else "~"
+
+
 def api_projects(_):
-    names = [os.path.basename(d) for d in yagslcfg.find_projects(runs.ROBOTS)]
+    """Sloth Tune's robots, and (12-10) every other robot code this laptop has: a YAGSL swerve project
+    can be picked as the robot code, any other gives only its team number to connect to."""
+    from . import link as L
+    from . import robotfind
+
+    mine = yagslcfg.find_projects(runs.ROBOTS)
+    names = [os.path.basename(d) for d in mine]
+    have = {os.path.normcase(os.path.abspath(d)) for d in mine}
+    try:
+        found = robotfind.code_on_laptop()
+    except Exception:  # noqa: BLE001 - a folder it can't read leaves the robots it can
+        found = []
+    code = [dict(f, where=_short_where(f["path"])) for f in found if os.path.normcase(f["path"]) not in have]
+    cur_path = os.path.abspath(S.project.path) if S.project else None
     return {"projects": names, "current": S.project.name if S.project else None,
+            "current_path": cur_path if cur_path and os.path.normcase(cur_path) not in have else None,
+            "teams": {os.path.basename(d): L.team_from_project(d) for d in mine},
+            "code": code, "ds_team": L.ds_team(), "network_teams": L.network_teams(),
             "none_found": "" if names else robotrepo.none_found(runs.ROBOTS)}
 
 
 def api_set_project(body):
+    """By name (Sloth Tune's robots), or by ``path`` for robot code found on this laptop (12-10): only
+    a YAGSL project the search found, never any folder the page names."""
+    path = body.get("path")
+    if path:
+        from . import robotfind
+
+        key = os.path.normcase(os.path.abspath(path))
+        ok = any(f["yagsl"] and os.path.normcase(f["path"]) == key for f in robotfind.code_on_laptop())
+        if not ok:
+            return {"ok": False, "error": "That isn't YAGSL robot code this laptop found."}
+        try:
+            S.project = yagslcfg.Project(path)
+        except (OSError, ValueError, KeyError) as e:
+            return {"ok": False, "error": f"Can't read that robot code: {e}"}
+        lim = S.project.phys.get("currentLimit", {})
+        S.monitor = monitor.Monitor(float(lim.get("drive", 40)))
+        return {"ok": True, "current": S.project.name}
     if not S.set_project(body.get("name", "")):
         return {"ok": False, "error": "No such project."}
     return {"ok": True, "current": S.project.name}
+
+
+def api_robots(query=None):
+    """12-10: the robots answering on the network now, tried by every team this laptop knows of (its
+    robot code's, its Driver Station's, the robot network it is on, and ``team`` if typed)."""
+    from . import link as L
+    from . import robotfind
+
+    teams = []
+    try:
+        teams.append(int((query or {}).get("team") or 0) or None)
+    except ValueError:
+        pass
+    teams += L.robot_teams(L.team_from_project(S.project.path) if S.project else None)
+    teams += [L.team_from_project(d) for d in yagslcfg.find_projects(runs.ROBOTS)]
+    try:
+        teams += [f["team"] for f in robotfind.code_on_laptop()]
+    except Exception:  # noqa: BLE001
+        pass
+    teams = [t for t in dict.fromkeys(t for t in teams if t)][:24]
+    return {"ok": True, "robots": robotfind.seen_robots(teams, own=L.own_addresses()), "teams": teams}
 
 
 def api_lint(_):
@@ -456,8 +522,15 @@ def read_only_link(lk, project):
 
 def api_connect(body):
     with S.lock:
-        ok = S.connect(body.get("target", "robot"), body.get("host"), readonly=bool(body.get("readonly")))
+        try:
+            team = int(str(body.get("team") or "").strip() or 0) or None
+        except ValueError:
+            return {"ok": False, "error": "A team number is digits only, like 1745."}
+        if team is not None and not 0 < team < 100000:
+            return {"ok": False, "error": "A team number is 1 to 99999."}
+        ok = S.connect(body.get("target", "robot"), body.get("host"), readonly=bool(body.get("readonly")), team=team)
     return {"ok": ok, "error": S.connect_error,
+            "address": (S.link.connected_to() if ok and hasattr(S.link, "connected_to") else ""),
             "readonly": bool(ok and standardnt.is_readonly(S.link)),
             "message": standardnt.READ_ONLY if ok and standardnt.is_readonly(S.link) else ""}
 
@@ -3127,7 +3200,7 @@ GET = {"/api/projects": api_projects, "/api/models": api_models, "/api/day": api
        "/api/systems/autotune": api_sys_autotune,
        "/api/camera/lighting": api_camera_lighting_state, "/api/newfield": api_newfield, "/api/field": api_field, "/api/fieldplan": api_fieldplan,
        "/api/live": api_live, "/api/leds/patterns": api_leds_patterns, "/api/runs": api_runs, "/api/backlash": api_backlash, "/api/symptoms": api_symptoms, "/api/maneuvers": api_maneuvers,
-       "/api/progress": api_progress_get, "/api/wiring": api_wiring, "/api/logs": api_logs, "/api/browse": api_browse,
+       "/api/progress": api_progress_get, "/api/wiring": api_wiring, "/api/logs": api_logs, "/api/browse": api_browse, "/api/robots": api_robots,
        "/api/robotlog": api_robotlog, "/api/watch": api_watch, "/api/systems": api_systems,
        "/api/designs": api_designs,
        "/api/logsummary": api_logsummary, "/api/buildquality": api_buildquality, "/api/wiring/pdhfind": api_wiring_pdhfind,

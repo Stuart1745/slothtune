@@ -23,6 +23,10 @@
     <select id="project"></select>
   </label>
   <div class="conn">
+    <!-- 12-10: any team's robot, by its number (10.TE.AM.2, then its mDNS name); the list offers every
+         team this laptop knows of: its robot code, its Driver Station, and robots answering now. -->
+    <label class="team-l" data-tip="header.team"><span class="team-t">Team</span><input id="team" class="team-in" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="Team" aria-label="Team number" list="team-list" autocomplete="off"></label>
+    <datalist id="team-list"></datalist>
     <select id="target" aria-label="Connect to" data-tip="header.target">
       <!-- Short words, so the choice reads whole on a phone; its tip says what each one is. -->
       <option value="robot">Robot</option>

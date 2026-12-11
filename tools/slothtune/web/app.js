@@ -342,7 +342,9 @@ function colorDiff(text) {
 async function loadProjects() {
   const p = await App.api("/api/projects");
   const sel = $("#project");
-  if (!p.projects.length) {
+  // 12-10: Sloth Tune's robots, then any other YAGSL robot code found on this laptop (by its folder).
+  const other = (p.code || []).filter(c => c.yagsl);
+  if (!p.projects.length && !other.length) {
     // No robots where the tool looks: say so, and how to fix it (robotrepo.py), not "pick one".
     sel.innerHTML = `<option>No robot projects found</option>`;
     sel.disabled = true;
@@ -350,19 +352,63 @@ async function loadProjects() {
       <div class="row"><button class="btn" onclick="App.closeModal()" autofocus>Close</button></div>`);
     return;
   }
-  sel.innerHTML = p.projects.map(n => `<option ${n === p.current ? "selected" : ""}>${esc(n)}</option>`).join("");
+  const opt = n => `<option value="${esc(n)}" ${n === p.current && !p.current_path ? "selected" : ""}>${esc(n)}</option>`;
+  sel.innerHTML = other.length
+    ? `<optgroup label="Sloth Tune's robots">${p.projects.map(opt).join("")}</optgroup>
+       <optgroup label="Other robot code on this laptop">${other.map(c => `<option value="path:${esc(c.path)}" ${p.current_path === c.path ? "selected" : ""}>${esc(c.name)}${c.team ? ` (${c.team})` : ""} · ${esc(c.where)}</option>`).join("")}</optgroup>`
+    : p.projects.map(opt).join("");
+  sel.disabled = false;
+  const teamOf = v => v.startsWith("path:") ? (other.find(c => "path:" + c.path === v) || {}).team : (p.teams || {})[v];
+  App.knownTeams = p;
+  // The team box follows the robot code picked, until a person types their own number.
+  const fillTeam = () => { const t = $("#team"); if (!t.dataset.typed) t.value = teamOf(sel.value) || ""; };
+  fillTeam();
   sel.onchange = async () => {
-    await App.api("/api/project", { name: sel.value });
+    const r = await App.api("/api/project", sel.value.startsWith("path:") ? { path: sel.value.slice(5) } : { name: sel.value });
+    if (r.ok === false) App.toast(r.error || "Can't use that robot code.", 6000);
+    fillTeam();
     await refreshLint();
   };
+  findRobots();
 }
+
+// 12-10: the team list under the Team box: every team this laptop knows of, and the robots answering
+// on the network now (tried at each one's 10.TE.AM.2, the USB address and SystemCore's name).
+let robotsAt = 0;
+async function findRobots() {
+  if (Date.now() - robotsAt < 8000) return;
+  robotsAt = Date.now();
+  const p = App.knownTeams || {};
+  const t = $("#team").value.trim();
+  const seen = await App.api("/api/robots" + (/^\d+$/.test(t) ? "?team=" + t : ""));
+  const say = {};
+  const add = (team, words) => { if (team) (say[team] = say[team] || []).push(words); };
+  (seen.robots || []).forEach(r => add(r.team, `answering at ${r.host}`));
+  (p.network_teams || []).forEach(n => add(n, "this laptop is on its network"));
+  add(p.ds_team, "the Driver Station's team");
+  Object.entries(p.teams || {}).forEach(([n, team]) => add(team, n));
+  (p.code || []).forEach(c => add(c.team, c.name));
+  const usb = (seen.robots || []).filter(r => !r.team).map(r => r.host);
+  $("#team-list").innerHTML = Object.entries(say).map(([team, w]) =>
+    `<option value="${esc(team)}">${esc([...new Set(w)].slice(0, 3).join(", "))}</option>`).join("");
+  App.robotsSeen = { robots: seen.robots || [], usb };
+}
+$("#team").addEventListener("input", e => {
+  const t = e.target;
+  t.value = t.value.replace(/\D+/g, "").slice(0, 5);
+  if (t.value) t.dataset.typed = "1"; else delete t.dataset.typed;
+});
+$("#team").addEventListener("focus", findRobots);
 
 async function refreshLint() {
   App.lint = await App.api("/api/lint");
   App.emit("lint", App.lint);
 }
 
-$("#target").onchange = () => { $("#host").hidden = $("#target").value !== "host"; };
+$("#target").onchange = () => {
+  $("#host").hidden = $("#target").value !== "host";
+  $("#team").hidden = $("#target").value !== "robot";
+};
 $("#connect").onclick = async () => {
   if (App.connected()) {
     await App.api("/api/disconnect", {});
@@ -371,7 +417,8 @@ $("#connect").onclick = async () => {
   }
   $("#connect").disabled = true;
   $("#connect").textContent = "Connecting…";  // paintHeader leaves the label alone while disabled
-  const r = await App.api("/api/connect", { target: $("#target").value, host: $("#host").value });
+  const r = await App.api("/api/connect", { target: $("#target").value, host: $("#host").value,
+    team: $("#target").value === "robot" ? $("#team").value.trim() : "" });
   $("#connect").disabled = false;
   if (!r.ok) App.modal(`<h2>Could not connect</h2><p>${esc(r.error)}</p>
       <p class="hint">Robot code must be running with Sloth Tune in it: deploy it with
@@ -381,7 +428,7 @@ $("#connect").onclick = async () => {
         $("#cc-net", root).onclick = () => { App.closeModal(); checkNetworks(); };
       });
   else {
-    App.toast("Connected.");
+    App.toast(r.address ? `Connected to ${r.address}.` : "Connected.");
     App.state = await App.api("/api/state");
     askWhere(true);
     await refreshLint();
@@ -906,6 +953,7 @@ function paintHeader() {
   // 1536 px with every chip (decision 154). It is back the moment the link drops.
   setHidden($("#target"), on);
   setHidden($("#host"), on || $("#target").value !== "host");
+  setHidden($("#team"), on || $("#target").value !== "robot");
   if (on && st.target && document.activeElement !== $("#target") && $("#target").value !== st.target) $("#target").value = st.target;
   const env = App.env(), ro = App.readonly();
   // Read-only: where the robot is, the battery pick, AprilTags and the deadman need the library.

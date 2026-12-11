@@ -123,6 +123,15 @@ set to, then the robot code's team number (`.wpilib/wpilib_preferences.json`). S
 Peashooter's radio finds it at `10.17.45.2` even with another robot picked (Black team's code says
 9990). Then the USB address `172.22.11.2` and the mDNS names.
 
+**Any team's robot:** the **Team** box beside Connect fills in from the robot code picked; type any
+team's number and Connect looks for that robot first (`10.TE.AM.2`, then `roborio-TEAM-frc.local`),
+and says the address it found. Its list offers every team this laptop knows of: robot code found on
+it, its Driver Station's team, the robot network it is on, and the robots answering on the network
+right now (each tried at `10.TE.AM.2` and over USB). **Robot code** lists Sloth Tune's robots and
+then any other YAGSL robot code on the laptop (Documents, Desktop, and the FRC, git, GitHub and
+source folders), each with its team and folder; robot code that isn't YAGSL gives only its team
+number.
+
 **No internet needed.** Sloth Tune and the robot work with the laptop on the robot's network only.
 The internet is used only for update checks, shared logs and Claude Code, so the network check lists
 what it finds there under **Internet (optional)**, as information, never as a failure.

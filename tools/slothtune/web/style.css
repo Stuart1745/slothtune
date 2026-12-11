@@ -156,6 +156,13 @@ a { color: var(--link); }
 .brand { font-weight: 700; font-size: 16px; letter-spacing: .02em; margin: 0; line-height: inherit; }
 .field { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
 .conn { display: flex; align-items: center; gap: 6px; }
+/* 12-10: five digits fit (17451), and robot code found on this laptop, with its folder in the name,
+   never stretches the header past a robot name's width. */
+.conn .team-in { width: calc(5ch + 46px); min-width: 0; text-align: center; font-variant-numeric: tabular-nums; }
+.top > .field select { max-width: 26ch; }
+.team-l { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 13px; }
+.team-l:has(#team[hidden]) { display: none; }
+@media (max-width: 600px) { .team-t { display: none; } }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
 .chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--rule); background: var(--seg);
   border-radius: 999px; padding: 2px 10px; font-size: 13px; white-space: nowrap; }
@@ -1413,6 +1420,7 @@ table.t td > select { padding-block: 1px; }
   .top > #explain { grid-area: 2 / 3; }
   .top > .help-menu { grid-area: 2 / 4; }
   .top > .conn #target { flex: 1 1 0; min-width: 0; width: 0; }
+  .top > .conn #team { flex: none; }
   .top > .conn #host { flex: 1 1 100%; order: 3; }
   .top > .conn #connect { flex: none; }
   .abort.pin { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 70; height: var(--abort-h);
