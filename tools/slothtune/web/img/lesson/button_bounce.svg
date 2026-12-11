@@ -68,7 +68,7 @@
 <text x="16" y="28" font-size="16" fill="#222222" font-weight="700">Button bounce: one press, read as two</text>
 <text x="16" y="47" font-size="12" fill="#5c5c5c">Slowed way down: a worn button can make and break contact more than once.</text>
 <text x="16" y="80" font-size="13" fill="#222222" font-weight="700">one press</text>
-<g class="bb-press"><rect x="62" y="141" width="52" height="16" rx="4" fill="#446ce3" stroke="#444444" stroke-width="1.3"/><path d="M72 141 V100 A16 16 0 0 1 104 100 V141 Z" fill="#f1d3b5" stroke="#444444" stroke-width="1.3"/><path d="M78 100 A10 10 0 0 1 98 100 V108 H78 Z" fill="#fbe9dc" stroke="#c9a283" stroke-width="1"/></g>
+<g class="bb-press"><rect x="62" y="141" width="52" height="16" rx="4" fill="#446ce3" stroke="#444444" stroke-width="1.3"/><path d="M72 88 V125 A16 16 0 0 0 104 125 V88 Z" fill="#f1d3b5"/><path d="M72 88 V125 A16 16 0 0 0 104 125 V88" fill="none" stroke="#444444" stroke-width="1.3"/><path d="M76 104 H92" fill="none" stroke="#c9a283" stroke-width="1"/><rect x="95" y="108" width="6" height="22" rx="3" fill="#fbe9dc" stroke="#c9a283" stroke-width="1"/></g>
 <rect x="40" y="156" width="96" height="28" rx="3" fill="#b0b8c0" stroke="#444444" stroke-width="1.4"/>
 <text x="88" y="204" font-size="12" fill="#5c5c5c" text-anchor="middle">button</text>
 <text x="196" y="76" font-size="13" fill="#222222" font-weight="700">the finger: one press</text>
