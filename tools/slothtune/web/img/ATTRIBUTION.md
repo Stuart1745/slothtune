@@ -40,6 +40,10 @@ The files are unchanged; only their names are:
 
 The Wiring tab's device cards and the Motors tab show them, credited under each.
 
+Two lesson figures draw on the same set, credited under each: `power/pdh-tour.svg` holds `PDH (No Fuses).svg`
+unchanged and scaled, with our outlines and labels; `lesson/breaker_sizing.svg` holds `120A Fuse.svg` unchanged and
+scaled (fetched 2026-12-11), beside our own cut-open drawing of a 40 A channel breaker.
+
 `luma-p1.svg` is ours, drawn for this tool in the same style: the Luma P1's lens side, every size
 taken from Luma's public drawing ("P1 Assembly Public Drawing", <https://docs.luma.vision/p1/files/P1%20Assembly%20Public%20Drawing.pdf>). The name on it is
 the camera's own engraving, as Luma draws it.

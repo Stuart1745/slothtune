@@ -273,7 +273,7 @@ const Learn = (() => {
   const UNITS = [
     // Stuart 12-11: chapters in the order a student meets the robot: run it safely, then the physical
     // parts (power, wiring, motors, mechanisms), how they talk (CAN, network, the drive team's
-    // controllers), what they sense (sensors, encoders, gyros), the drivetrain and cameras built from
+    // controllers), what they sense (sensors, encoders, gyros), the swerve modules, driving them and the cameras built from
     // them, calibrating their real numbers, the math, and only then control: the loop, feedforward,
     // feedback, reading a response, limits, model-based and auto tuning, motion profiles.
     { id: "safety", title: "1. Start here: running the robot safely", lessons: ["robot_mode", "environment", "deadman", "simulator", "first_ds_2027", "systemcore_2027"] },
@@ -296,27 +296,28 @@ const Learn = (() => {
     { id: "encoders", title: "11. Encoders: measuring how far it turned", lessons: ["encoder_quadrature", "encoder_magnetic", "motor_encoder", "absolute_encoder", "gear_ratio", "inversion",
       "offset", "backlash", "quantization", "aliasing", "velocity_filter", "encoder_sync", "steer_on_absolute"] },
     { id: "gyros", title: "12. Gyros: which way the robot faces", lessons: ["gyro", "gyro_mems", "accelerometer", "canandgyro"] },
-    { id: "swerve", title: "13. Swerve drive: wheels that steer", lessons: ["swerve_module", "swerve_kinematics", "yagsl", "field_relative", "odometry", "pose_exponential", "module_flip",
-      "carpet_scrub", "yagsl_compensation", "heading_correction", "ramsete", "nonholonomic_followers"] },
-    { id: "vision", title: "14. Cameras and the field", lessons: ["apriltag_detect", "camera_mount", "vision_pose", "noise_basics", "kalman_filter", "pose_fusion", "field_survey"] },
-    { id: "calibrate", title: "15. Calibrating: measuring your robot's real numbers", lessons: ["hand_check", "bevel_gear", "straight_edge", "hold_still", "redeploy", "wheel_size",
+    { id: "swerve", title: "13. Swerve modules: steering and driving at each corner", lessons: ["swerve_module", "module_flip", "carpet_scrub"] },
+    { id: "swervedrive", title: "14. Driving a swerve: the code, and knowing where it is", lessons: ["yagsl", "swerve_kinematics", "field_relative",
+      "yagsl_compensation", "heading_correction", "odometry", "pose_exponential", "ramsete", "nonholonomic_followers"] },
+    { id: "vision", title: "15. Cameras and the field", lessons: ["apriltag_detect", "camera_mount", "vision_pose", "pose_fusion", "field_survey"] },
+    { id: "calibrate", title: "16. Calibrating: measuring your robot's real numbers", lessons: ["hand_check", "bevel_gear", "straight_edge", "hold_still", "redeploy", "wheel_size",
       "slip_current", "moment_of_inertia", "pathplanner_model", "pathplanner_settings"] },
     // The math: algebra, units and angles, vectors and matrices, the transforms our robots use,
-    // then the calculus under PID and the filters built on it.
-    { id: "math", title: "16. The math behind control: algebra to calculus", lessons: ["math_algebra_trig", "math_unit_chain", "math_angle_wrap", "math_vector_sum", "math_dot_product",
+    // then the calculus under PID, and noise and the filters built on it.
+    { id: "math", title: "17. The math behind control: algebra to calculus", lessons: ["math_algebra_trig", "math_unit_chain", "math_angle_wrap", "math_vector_sum", "math_dot_product",
       "math_cross_product", "math_matrix", "math_determinant", "math_identity", "math_transform", "math_stick_shaping", "math_field_to_motors", "math_camera_chain", "math_gyro_gravity",
-      "math_derivative", "math_integral", "math_moving_average", "math_exponential_filter", "math_median", "math_noisy_rate"] },
-    { id: "basics", title: "17. What a control loop is", lessons: ["control_loop", "setpoint", "measurement", "error", "control_effort"] },
-    { id: "ff", title: "18. Feedforward: answer before the question", lessons: ["feedforward", "kS", "kV", "kA", "kG", "plant_inversion", "r_squared"] },
-    { id: "fb", title: "19. Feedback: fix what feedforward missed", lessons: ["feedback", "kP", "kD", "kI", "integral_windup", "iZone", "rev_units"] },
-    { id: "read", title: "20. Reading a step response", lessons: ["step_response", "dead_time", "zero_order_hold", "delay_margin", "rise_time", "overshoot", "settling_time",
+      "math_derivative", "math_integral", "noise_basics", "math_moving_average", "math_exponential_filter", "kalman_filter", "math_median", "math_noisy_rate"] },
+    { id: "basics", title: "18. What a control loop is", lessons: ["control_loop", "setpoint", "measurement", "error", "control_effort"] },
+    { id: "ff", title: "19. Feedforward: answer before the question", lessons: ["feedforward", "kS", "kV", "kA", "kG", "plant_inversion", "r_squared"] },
+    { id: "fb", title: "20. Feedback: fix what feedforward missed", lessons: ["feedback", "kP", "kD", "kI", "integral_windup", "iZone", "rev_units"] },
+    { id: "read", title: "21. Reading a step response", lessons: ["step_response", "dead_time", "zero_order_hold", "delay_margin", "rise_time", "overshoot", "settling_time",
       "steady_state_error", "oscillation", "poles", "kalman_smoother"] },
-    { id: "limits", title: "21. When the motor can't do what it's told", lessons: ["saturation", "voltage_sag", "traction", "ramp_rate"] },
-    { id: "model", title: "22. Measure, then compute: model-based tuning", lessons: ["model_tuning", "system_id", "quick_sysid", "hold_band", "least_squares", "state_space", "lqr", "simc",
+    { id: "limits", title: "22. When the motor can't do what it's told", lessons: ["saturation", "voltage_sag", "traction", "ramp_rate"] },
+    { id: "model", title: "23. Measure, then compute: model-based tuning", lessons: ["model_tuning", "system_id", "quick_sysid", "hold_band", "least_squares", "state_space", "lqr", "simc",
       "latency_compensation", "disturbance_estimate", "spark_modes", "maxmotion_limits", "voltage_compensation", "check_runs", "sim_vs_real", "what_if", "discretization", "bode_sysid"] },
-    { id: "autotune", title: "23. Auto-tuning: how the tuner picks gains", lessons: ["tune_order", "auto_tune", "drive_levels", "tune_score", "score_noise", "explore_grid", "advice_rules",
+    { id: "autotune", title: "24. Auto-tuning: how the tuner picks gains", lessons: ["tune_order", "auto_tune", "drive_levels", "tune_score", "score_noise", "explore_grid", "advice_rules",
       "model_seed", "nelder_mead", "bayes_search"] },
-    { id: "profile", title: "24. Second order: motion profiles (after first-order tuning works)", locked: true, lessons: ["motion_profile", "trapezoid_profile", "cruise_velocity",
+    { id: "profile", title: "25. Second order: motion profiles (after first-order tuning works)", locked: true, lessons: ["motion_profile", "trapezoid_profile", "cruise_velocity",
       "max_acceleration", "ff_uses_setpoint", "maxmotion_position", "maxmotion_velocity", "allowed_profile_error", "profiled_pid", "holonomic_follower", "trajectory_optimization", "mpc"] },
   ];
 
@@ -1513,6 +1514,7 @@ const Learn = (() => {
       links: ["yagsl_setup", "yagsl_modules", "yagsl_schema", "yagsl_discord"] },
     // UX 154: PDH, like YAGSL and CAN FD, is explained where the screens first use the word.
     pdh: { title: "PDH: the Power Distribution Hub", short: "REV's Power Distribution Hub: the battery feeds it through the main breaker, and it feeds each motor controller through that port's own breaker, on ports 0 to 23. It measures each port's current and reports it over CAN.",
+      figure: { src: "img/power/pdh-tour.svg", alt: "Team 3161's drawing of REV's Power Distribution Hub from above, each part outlined in turn and labeled: the battery input at the bottom right, fed through the 120 A main breaker on 6 AWG; high-current channels 0 to 19, 40 A each, 0 to 9 down the right and 10 to 19 down the left, each with its own breaker and a red light that turns on when it trips; low-current channels 20 to 22, 15 A; channel 23, switchable, 15 A; the CAN connectors, TERM switch and USB-C port; the battery voltage display and status light. A note says it measures every channel's current, in 0.125 A steps on 0 to 19, and reports it over CAN.", caption: "Every part of the PDH, one at a time.", credit: `From <a href="https://github.com/stefacep/FRC-Control-System-Diagrams" target="_blank" rel="noopener">FRC Control System Diagrams</a> by FRC Team 3161, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>: the PDH drawing; outlines and labels ours.` },
       body: ["Every motor controller's power leads run to one PDH port, each with its own breaker sized to the wire. The PDH measures the current on every port and sends it over the CAN bus, so the code (and Sloth Tune) can see which port feeds which motor and how hard it works.",
         "It also has one switchable channel, 12 V at up to 15 A, that the code turns on and off: LED strips often hang there. Its TERM switch puts a CAN terminator at its end of the bus."],
       links: ["brk_pdh", "revpdh"] },
@@ -1555,7 +1557,7 @@ const Learn = (() => {
         "Controls Engineering in FRC places path tools on a ladder: model-free methods just steer toward the goal; PathPlanner draws a smooth curve and times it with a speed trapezoid within your limits, fast enough to re-plan mid-match; Choreo solves a full optimization with the robot's mass, inertia and motor limits for the quickest path it can really drive, but too slowly to re-plan on the fly. Either way, a path is only as good as the robot description it is given."],
       links: ["pp_config", "pp_build", "pp_follow", "cefrc"] },
     breaker_sizing: { title: "Breakers and current limits", short: "The 120 A main breaker shuts the robot off; each PDH channel's breaker protects its wire; the wire is sized to the breaker; the SPARK's current limit protects the motor. They work on different currents.",
-      figure: { src: "img/lesson/breaker_sizing.svg", alt: "The power path from battery through the 120 A main breaker, the PDH with a 40 A channel breaker, a 12 AWG wire and a SPARK to the motor, numbered 1 to 4 with what each protects. Below, a motor held at an 80 A limit draws a battery current that grows with the duty cycle, past a dashed 40 A breaker line. Last, three heat bars for a 40 A breaker: at 40 A it holds, at 54 A it trips in about 70 s, at 80 A in about 18 s and then resets.", caption: "The breaker protects the wire; the current limit protects the motor." },
+      figure: { src: "img/lesson/breaker_sizing.svg", alt: "The power path from battery through the 120 A main breaker, the PDH with a 40 A channel breaker, a 12 AWG wire and a SPARK to the motor, numbered 1 to 4 with what each protects. Below, a motor held at an 80 A limit draws a battery current that grows with the duty cycle, past a dashed 40 A breaker line. Last, three heat bars for a 40 A breaker: at 40 A it holds, at 54 A it trips in about 70 s, at 80 A in about 18 s and then resets. At the right, what they look like: the 120 A main breaker from above, with its red off button, and a 40 A channel breaker cut open, standing in its PDH slot: a strip of two metals carries the current; it heats, bends and snaps open, the PDH light by that slot turns red, and once it cools it snaps shut again by itself.", caption: "The breaker protects the wire; the current limit protects the motor.", credit: `From <a href="https://github.com/stefacep/FRC-Control-System-Diagrams" target="_blank" rel="noopener">FRC Control System Diagrams</a> by FRC Team 3161, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>: the 120 A main breaker drawing.` },
       body: [
         "Every robot has one <b>120 A main breaker</b> between the battery and the PDH (R609). It must be quick and safe to reach from outside the robot, because it is how the robot is turned off (R612).",
         "Each PDH channel has its own breaker, and each motor controller gets a channel to itself, with a breaker of 40 A at most (R621, Table 8-3). REV's PDH has 20 high-current channels for these, plus 3 low-current channels (15 A) and 1 switchable one.",
