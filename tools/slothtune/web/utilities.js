@@ -3,7 +3,8 @@
 // that must agree before anything works: every team number (they ARE the addresses), the robot
 // controller's name (as WPILib's roboRIO Team Number Setter sets it), and the radio (as its own page
 // programs and re-flashes it). Wi-Fi keys and the radio's password are sent to the radio and dropped:
-// never saved, logged or put back in a box.
+// never saved, logged or put back in a box. Decision 312: the robot's code, pulled off it and matched
+// to the robot code on this laptop.
 "use strict";
 
 (() => {
@@ -53,6 +54,13 @@
           ${src([["https://docs.wpilib.org/en/stable/docs/software/wpilib-tools/roborio-team-number-setter/index.html", "WPILib: roboRIO Team Number Setter"],
             ["https://github.com/wpilibsuite/allwpilib/tree/v2026.1.1/roborioteamnumbersetter", "its source"],
             ["https://docs.wpilib.org/en/stable/docs/zero-to-robot/step-3/imaging-your-roborio.html", "WPILib: Imaging your roboRIO"]])}
+        </div>
+        <div class="panel" id="ut-code-p">
+          <div class="row spread"><h2 data-tip="util.code">Robot code</h2>
+            <button class="btn" id="ut-code-pull" data-tip="util.code-pull">Pull it off the robot</button></div>
+          <div id="ut-code" class="small muted" aria-live="polite">What the robot runs: its program, its deploy files and, when the
+            program carries it, its source. ${Learn.term("robot_code_pull", "How")}</div>
+          <div id="ut-code-match"></div>
         </div>
         <div class="panel" id="ut-radio-p">
           <h2 data-tip="util.radio">Radio</h2>
@@ -239,10 +247,101 @@
     }, 10000);
   }
 
+  // ---------------------------------------------------------------- decision 312: the robot's code
+  // Pulled over SFTP (its jar, its deploy folder, the source the jar carries), then matched to the
+  // robot code on this laptop: often the same git checkout is here, and opening it is the right move.
+  let codeTimer = null;
+  const when = s => s ? new Date(s * 1000).toLocaleString([], { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" }) : "?";
+
+  function paintCode(r) {
+    const box = $("#ut-code", root), pull = r.pull || {}, last = r.last;
+    const btn = $("#ut-code-pull", root);
+    const busy = pull.state === "finding" || pull.state === "pulling";
+    btn.disabled = busy;
+    btn.textContent = busy ? "Pulling…" : last ? "Pull it again" : "Pull it off the robot";
+    if (busy) {
+      box.className = "small";
+      box.innerHTML = pull.state === "finding" ? "Finding the robot…"
+        : `Copying ${esc(pull.file || "")}${pull.total ? ` · ${Math.round(100 * (pull.done || 0) / pull.total)}%` : ""}`;
+      return;
+    }
+    const err = pull.state === "error" ? `<span class="bad-t">${esc(pull.error)}</span>` : "";
+    if (!last) { if (err) { box.className = "small"; box.innerHTML = err; } return; }
+    const info = (last.source || {}).info || {};
+    box.className = "small";
+    box.innerHTML = (err ? err + "<br>" : "") +
+      `<b>${esc(last.name || "Its program")}</b>, deployed ${esc(when(last.jar_mtime))} · ${last.deploy_files} deploy files ·
+      ${last.has_source ? (info.commit ? `commit <span class="mono">${esc(info.commit.slice(0, 7))}</span> on ${esc(info.branch || "?")}${info.changed ? `, <span class="warn-t">${info.changed} file${info.changed === 1 ? "" : "s"} changed and not committed</span>` : ""}`
+        : "its source came, not which commit") : `<span class="muted">no source in its program: only the deploy files can be matched</span>`}
+      <span class="muted">(pulled ${esc(when(last.pulled))} from ${esc(last.host)})</span>`;
+  }
+
+  function paintMatches(r) {
+    const box = $("#ut-code-match", root), last = r.last;
+    if (!last) { box.innerHTML = ""; return; }
+    const rows = (r.matches || []).slice(0, 4);
+    box.innerHTML = `<div class="row spread ut-code-h"><b class="small">On this laptop</b>
+        <span class="row"><button class="btn small" id="ut-code-pick" data-tip="util.code-pick">Pick a folder…</button>
+        ${last.has_source ? `<button class="btn small" id="ut-code-make" data-tip="util.code-make">Make it a project</button>` : ""}</span></div>
+      ${r.matches === undefined ? `<p class="small muted">Comparing…</p>` : rows.length ? `<ul class="ut-code-list">${rows.map((m, i) => `<li class="${i === 0 && (m.exact || m.same_commit) ? "best" : ""}">
+          <div class="row spread"><span><b>${esc(m.name)}</b>${m.team ? ` <span class="muted">(${esc(m.team)})</span>` : ""}</span>
+          ${m.yagsl ? `<button class="btn small${i === 0 ? " primary" : ""}" data-open="${esc(m.path)}" data-tip="util.code-open">Open it</button>` : `<span class="muted small">not YAGSL</span>`}</div>
+          <div class="mono ut-code-path">${esc(m.path)}</div>
+          <div>${esc(m.verdict)}${m.git && m.git.changed ? ` <span class="warn-t">${m.git.changed} changed here, not committed.</span>` : ""}</div></li>`).join("")}</ul>`
+        : `<p class="small muted">No robot code on this laptop shares its files. Pick the folder it is in, or make it a project.</p>`}`;
+    const pick = $("#ut-code-pick", box);
+    if (pick) pick.onclick = async () => {
+      const f = await App.pickFolder("", "The robot code's folder on this laptop");
+      if (f) compare(f);
+    };
+    const make = $("#ut-code-make", box);
+    if (make) make.onclick = async () => {
+      make.disabled = true;
+      const x = await App.api("/api/robotcode/project", {});
+      make.disabled = false;
+      if (!x.ok) { App.toast(x.error, 6000); return; }
+      App.toast(`Written to ${x.path}${x.current ? ", and opened" : ""}.`, 8000);
+      if (x.current) { await loadProjects(); await refreshLint(); }
+    };
+    $$("[data-open]", box).forEach(b => b.onclick = async () => {
+      const x = await App.api("/api/project", { path: b.dataset.open });
+      if (!x.ok) { App.toast(x.error, 6000); return; }
+      App.toast(`Opened ${x.current}.`);
+      await loadProjects();
+      await refreshLint();
+    });
+  }
+
+  async function compare(folder) {
+    const r0 = await App.api("/api/robotcode");
+    paintMatches(Object.assign({}, r0, { matches: undefined }));
+    const r = await App.api("/api/robotcode?compare=1" + (folder ? "&folder=" + encodeURIComponent(folder) : ""));
+    if (r.ok === false) App.toast(r.error, 6000);
+    paintMatches(r.ok === false ? r0 : r);
+  }
+
+  async function codeState(thenCompare) {
+    clearTimeout(codeTimer);
+    const r = await App.api("/api/robotcode");
+    paintCode(r);
+    const st = (r.pull || {}).state;
+    if (st === "finding" || st === "pulling") { codeTimer = setTimeout(() => codeState(true), 700); return; }
+    if (r.last && (thenCompare || !$("#ut-code-match", root).innerHTML)) compare();
+  }
+
+  function wireCode() {
+    $("#ut-code-pull", root).onclick = async () => {
+      const x = await App.api("/api/robotcode/pull", { typed: typed() });
+      if (!x.ok) App.toast(x.error, 6000);
+      codeState(true);
+    };
+  }
+
   let built = false;
   App.on("tab", t => {
     if (t !== "util") return;
-    if (!built) { paintShell(); built = true; }
+    if (!built) { paintShell(); wireCode(); built = true; }
     paintTools();
+    codeState(false);
   });
 })();

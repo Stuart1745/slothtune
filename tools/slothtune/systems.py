@@ -128,15 +128,24 @@ def settings(project):
 
 
 def physics(entry, kind=None):
-    """The mechanism's physics from its ReCalc or AMBcalc link, or typed-in numbers; None without
-    either. ``kind`` is how the code registered it, which an AMBcalc mechanism link needs."""
+    """The mechanism's physics from its ReCalc or AMBcalc link, or typed-in numbers, with the CAD's
+    weights over theirs when saved; None without a link or numbers. ``kind`` is how the code
+    registered it, which an AMBcalc mechanism link needs."""
     entry = entry or {}
+    base = None
     if entry.get("link"):
-        return mechanics.from_link(entry["link"], kind)
-    p = entry.get("physics")
-    if isinstance(p, dict) and p.get("motor") in mechanics.MOTORS and p.get("ratio"):
-        return dict(p)
-    return None
+        base = mechanics.from_link(entry["link"], kind)
+    else:
+        p = entry.get("physics")
+        if isinstance(p, dict) and p.get("motor") in mechanics.MOTORS and p.get("ratio"):
+            base = dict(p)
+    # Decision 313: the CAD's weights (Calibrate, Model constants), saved as "cad", over the
+    # calculator's or typed ones: the motor and ratio stay theirs. A starting point, as theirs is.
+    cad = entry.get("cad")
+    if base and isinstance(cad, dict) and cad.get("kind") == base.get("kind"):
+        from . import cadphys
+        return cadphys.apply(base, cad)
+    return base
 
 
 def scale(entry, units, mech):

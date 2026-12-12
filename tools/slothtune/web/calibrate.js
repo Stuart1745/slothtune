@@ -140,6 +140,7 @@
           ${Learn.term("kV", "kV")}, ${Learn.term("kA", "kA")}, gravity ${Learn.term("kG", "kG")} and how late its speed reads. Saved to
           slothtune.json like its gains, the robot hands them to its code at startup: <span class="mono">sys.model("kG", 0.3)</span> gives the saved kG, or 0.3 until one is saved.</p>
         <div id="md-out"></div>
+        <div id="md-cad" class="md-cad"></div>
       </div>
       <div class="panel" id="cal-lens">
         <h2 data-tip="cal.lens">Camera lens</h2>
@@ -1053,7 +1054,89 @@
         `${s.name}: its measured model`)) showModels();
     });
   }
-  $("#md-get", root).onclick = () => showModels();
+  $("#md-get", root).onclick = () => { showModels(); showCad(); };
+  // ---------------------------------------------------------------- physics from the CAD (decision 313)
+  // The Onshape URDF export cad2ascope reads (it carries every part's weight): each mechanism's
+  // weight and inertia beside the physics it has now, and Use saves them as its "cad" numbers - a
+  // starting point, as a ReCalc link is: the first test and first gains come from them, and tuning
+  // on the real robot corrects the gains.
+  const cadPhys = m => m.kind === "elevator" ? `moves ${U.mass(m.effective_kg, 1)}${Math.abs(m.gravity_kg - m.effective_kg) > 0.05 ? `, holds up ${U.mass(m.gravity_kg, 1)}` : ""}`
+    : m.kind === "flywheel" ? U.inertia(m.moi_kgm2, 1)
+    : `${U.mass(m.mass_kg, 1)}, center ${U.length(m.com_m, 1)} out, ${U.inertia(m.moi_kgm2, 0)}`;
+  const ffPair = ff => ff ? `kA ${ff.kA == null ? "–" : (+ff.kA).toPrecision(3)}${ff.kG ? ` · kG ${(+ff.kG).toPrecision(3)} V` : ""}` : "–";
+  async function showCad() {
+    const box = $("#md-cad", root);
+    if (!box) return;
+    const r = await App.api("/api/cad");
+    if (!r.ok) { box.innerHTML = ""; return; }
+    const pickers = `<span class="row">${(r.found || []).length ? `<select id="cad-found" aria-label="An export in the robot project" data-tip="cal.cad-found">${r.found.map((f, i) =>
+        `<option value="${i}">${esc(f)}</option>`).join("")}</select><button class="btn small" id="cad-read" data-tip="cal.cad-read">Read it</button>` : ""}
+      <button class="btn small" id="cad-pick" data-tip="cal.cad-file">Pick the export…</button><input type="file" id="cad-file" accept=".zip,.urdf" hidden></span>`;
+    const head = `<div class="row spread"><h3 data-tip="cal.cad">From the CAD</h3>${pickers}</div>`;
+    if (!r.mechanisms) {
+      box.innerHTML = `${head}<p class="small">The robot's ${Learn.term("cad_physics", "Onshape export")} (the URDF zip
+        <a href="https://github.com/FRC1076/cad2ascope" target="_blank" rel="noopener">cad2ascope</a> reads) knows every part's weight. From it: each
+        mechanism's weight and inertia, and the robot's center of mass. A starting point, like a ReCalc link: tuning on the robot corrects the gains.
+        ${(r.found || []).length ? "" : `No export in this robot's <span class="mono">cad/</span> folder: pick the zip.`}</p>`;
+    } else {
+      const rb = r.robot || {}, now = r.robot_now || {}, imp = r.imported || {};
+      const names = Object.keys(r.systems || {});
+      const assumed = /^assumed/.test(now.mass_from || ""), moiMeasured = /^slothtune\.json/.test(now.moi_from || "");
+      box.innerHTML = `${head}
+        <p class="small"><b>${esc(imp.source || "?")}</b>, read ${imp.when ? esc(new Date(imp.when * 1000).toLocaleString([], { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })) : ""}${imp.yaml ? " with cad/advantagescope.yaml" : ""}.
+          ${r.stale ? `<span class="warn-ink">The code has changed since: read it again if the CAD did too.</span>` : ""}
+          A starting point: the first test and gains come from it, then tuning on the robot corrects them.</p>
+        <table class="t small fit-w"><thead><tr><th>The robot</th><th class="num">CAD</th><th class="num">Now</th><th></th></tr></thead><tbody>
+          <tr><td>Weight</td><td class="num mono">${esc(U.mass(rb.mass_kg, 1))}</td><td class="num mono">${now.mass_kg ? esc(U.mass(now.mass_kg, 1)) : "–"}</td>
+            <td>${assumed ? `<button class="btn small" data-cad-top="robotMassKg" data-v="${rb.mass_kg}" data-tip="cal.cad-use">Use</button>` : `<span class="muted">${esc(now.mass_from || "")}</span>`}</td></tr>
+          <tr><td>Center of mass height</td><td class="num mono">${rb.cg_height_m == null ? "–" : esc(U.length(rb.cg_height_m, 1))}</td><td class="num">–</td><td class="muted">${rb.cg_height_m == null ? "no ascope_origin" : "above the floor"}</td></tr>
+          <tr><td>${Learn.term("moment_of_inertia", "Moment of inertia")}</td><td class="num mono">${esc(U.inertia(rb.yaw_moi_kgm2))}</td><td class="num mono">${now.moi ? esc(U.inertia(now.moi)) : "–"}</td>
+            <td>${moiMeasured ? `<span class="muted">measured</span>` : `<button class="btn small" data-cad-top="robotMoiKgM2" data-v="${rb.yaw_moi_kgm2}" data-tip="cal.cad-use">Use</button>`}</td></tr>
+        </tbody></table>
+        ${(r.mechanisms || []).length ? `<table class="t small cad-mechs"><thead><tr><th>In the CAD</th><th>The code's</th><th class="num">CAD gives</th><th class="num">Now</th><th></th></tr></thead><tbody>
+          ${r.mechanisms.map(m => `<tr><td><b>${esc(m.label)}</b> <span class="muted">${esc(m.kind)}</span><div class="muted">${esc(cadPhys(m))}</div></td>
+            <td><select data-cad-match="${esc(m.key)}" aria-label="The code's mechanism for ${esc(m.label)}" data-tip="cal.cad-match">
+              <option value="">none</option>${names.map(n => `<option ${n === m.system ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></td>
+            <td class="num mono">${m.cad && m.cad.ok ? esc(ffPair(m.cad_ff)) : "–"}</td><td class="num mono">${esc(ffPair(m.now_ff))}</td>
+            <td>${!m.system ? "" : m.in_use ? `<span class="ok-t">In use</span>` : m.edits.length
+              ? `<button class="btn small primary" data-cad-use="${esc(m.key)}" data-tip="cal.cad-use">Use</button>`
+              : `<span class="small warn-ink">Needs ${esc((m.cad && m.cad.missing || []).join("; "))}</span>`}</td></tr>`).join("")}</tbody></table>`
+          : `<p class="small muted">No mechanism in the export moves: in Onshape, name the moving mates j_something.</p>`}
+        ${(r.warnings || []).length ? `<ul class="small warn-ink cad-warn">${r.warnings.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}`;
+    }
+    const read = $("#cad-read", box);
+    if (read) read.onclick = async () => {
+      read.disabled = true;
+      const x = await App.api("/api/cad/import", { found: +$("#cad-found", box).value });
+      if (!x.ok) App.toast(x.error, 8000);
+      showCad();
+    };
+    $("#cad-pick", box).onclick = () => $("#cad-file", box).click();
+    $("#cad-file", box).onchange = e => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const rd = new FileReader();
+      rd.onload = async () => {
+        const x = await App.api("/api/cad/import", { name: f.name, data: String(rd.result).split(",")[1] || "" });
+        if (!x.ok) App.toast(x.error, 8000);
+        showCad();
+      };
+      rd.readAsDataURL(f);
+    };
+    $$("[data-cad-match]", box).forEach(sel => sel.onchange = async () => {
+      const x = await App.api("/api/cad/match", { key: sel.dataset.cadMatch, system: sel.value || null });
+      if (!x.ok) App.toast(x.error, 6000);
+      showCad();
+    });
+    $$("[data-cad-use]", box).forEach(b => b.onclick = async () => {
+      const m = r.mechanisms.find(x => x.key === b.dataset.cadUse);
+      if (m && await App.previewAndSave({ kind: "edits", edits: m.edits }, `${m.system}: its weights from the CAD`)) { showCad(); showModels(); }
+    });
+    $$("[data-cad-top]", box).forEach(b => b.onclick = async () => {
+      if (await App.previewAndSave({ kind: "edit", file: "slothtune.json", path: [b.dataset.cadTop], value: Math.round(+b.dataset.v * 1e4) / 1e4 },
+        b.dataset.cadTop === "robotMassKg" ? "The robot's weight, from the CAD" : "The robot's moment of inertia, from the CAD")) { showCad(); showModels(); }
+    });
+  }
   // ---------------------------------------------------------------- robot numbers (decision 308)
   // Every physical number this laptop has, where it came from and when, and whether the robot's own
   // copy (kept on the robot, untouched by a deploy) says the same. Share merges the two.
@@ -1092,5 +1175,5 @@
     });
   }
   $("#md-numbers", root).onclick = () => showNumbers();
-  App.on("tab", t => { if (t === "calibrate") showModels(); });
+  App.on("tab", t => { if (t === "calibrate") { showModels(); showCad(); } });
 })();

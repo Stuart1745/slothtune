@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 450" width="760" height="450" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="cp-title cp-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="cp-title">Physics from the CAD: weights to feedforward, then tuning</title>
+<desc id="cp-desc">Animated, plays once. Left, an arm on a pivot, seen from the side: a gearbox of 2.0 pounds 1 inch from the pivot, a tube of 2.0 pounds centered 12 inches out, and an intake of 5.0 pounds at 22 inches. Their center of mass appears 15.1 inches from the pivot, with the arm's 9.0 pounds pulling down there: that pull times its distance gives kG. Its moment of inertia, each part's own plus its weight times its distance squared, is 2,850 pound square inches, which gives kA. Right, a two-stage elevator: stage 1 of 6.0 pounds rises at half the carriage's speed, the carriage with its wrist, 8.0 pounds, at full speed. It accelerates 6.0 times one quarter plus 8.0, 9.5 pounds, for kA, and holds up 6.0 times one half plus 8.0, 11.0 pounds, for kG. Along the bottom: the Onshape export, its weights, kA and kG, the first safe test, then tuning on the real robot, which gives the numbers that count. It stays on that last frame. With motion off it shows the last frame.</desc>
+<style>
+/* Plays once (12 s) and holds. The arm's parts, its center of mass and pull, its sums; the elevator
+   rising, its sums; the path from the CAD to the tuned robot. Without motion: the last frame. */
+.c1, .c2, .c3, .c5, .c6, .c7, .c8 { opacity: 1; }
+.c1 { animation: c1 12s linear 1 both; } @keyframes c1 { 0% { opacity: 0; } 4% { opacity: 1; } 100% { opacity: 1; } }
+.c2 { animation: c2 12s linear 1 both; } @keyframes c2 { 0%, 12% { opacity: 0; } 17% { opacity: 1; } 100% { opacity: 1; } }
+.c3 { animation: c3 12s linear 1 both; } @keyframes c3 { 0%, 22% { opacity: 0; } 27% { opacity: 1; } 100% { opacity: 1; } }
+.c5 { animation: c5 12s linear 1 both; } @keyframes c5 { 0%, 52% { opacity: 0; } 57% { opacity: 1; } 100% { opacity: 1; } }
+.c6 { animation: c6 12s linear 1 both; } @keyframes c6 { 0%, 64% { opacity: 0; } 68% { opacity: 1; } 100% { opacity: 1; } }
+.c7 { animation: c7 12s linear 1 both; } @keyframes c7 { 0%, 74% { opacity: 0; } 78% { opacity: 1; } 100% { opacity: 1; } }
+.c8 { animation: c8 12s linear 1 both; } @keyframes c8 { 0%, 84% { opacity: 0; } 88% { opacity: 1; } 100% { opacity: 1; } }
+.s1 { transform: translateY(-36px); animation: s1 12s linear 1 both; }
+@keyframes s1 { 0%, 32% { transform: translateY(0); animation-timing-function: ease-in-out; } 48% { transform: translateY(-36px); } 100% { transform: translateY(-36px); } }
+.s2 { transform: translateY(-36px); animation: s2 12s linear 1 both; }
+@keyframes s2 { 0%, 32% { transform: translateY(0); animation-timing-function: ease-in-out; } 48% { transform: translateY(-36px); } 100% { transform: translateY(-36px); } }
+@media (prefers-reduced-motion: reduce) { .c1, .c2, .c3, .c5, .c6, .c7, .c8, .s1, .s2 { animation: none; } }
+text { fill: #1f2937; }
+.h { font-size: 17px; font-weight: 700; }
+.t { font-size: 14px; }
+.m { font-size: 13px; fill: #4b5563; }
+.b { font-weight: 700; }
+</style>
+
+<!-- Left: the arm -->
+<text class="h" x="24" y="34">A pivot</text><text class="m" x="24" y="54">what gravity pulls, what the motor turns</text>
+<g class="c1">
+  <rect x="40" y="250" width="40" height="120" rx="4" fill="#e5e7eb" stroke="#6b7280"/>
+  <circle cx="60" cy="240" r="12" fill="#374151"/>
+  <circle cx="60" cy="240" r="4" fill="#ffffff"/>
+  <rect x="62" y="232" width="250" height="16" rx="4" fill="#93c5fd" stroke="#2563eb"/>
+  <rect x="50" y="222" width="26" height="36" rx="5" fill="#9ca3af" stroke="#4b5563"/>
+  <rect x="296" y="214" width="52" height="52" rx="8" fill="#fcd34d" stroke="#b45309"/>
+  <text class="m" x="44" y="206">gearbox</text><text class="m" x="44" y="190">2.0 lb, 1 in</text>
+  <text class="m" x="150" y="222">tube 2.0 lb, 12 in</text>
+  <text class="m" x="262" y="196">intake 5.0 lb, 22 in</text>
+</g>
+<g class="c2">
+  <circle cx="240" cy="240" r="10" fill="#ffffff" stroke="#dc2626" stroke-width="3"/>
+  <path d="M240 230 A10 10 0 0 1 250 240 L240 240 Z M240 250 A10 10 0 0 1 230 240 L240 240 Z" fill="#dc2626"/>
+  <line x1="240" y1="252" x2="240" y2="318" stroke="#dc2626" stroke-width="3"/>
+  <path d="M232 310 L240 326 L248 310 Z" fill="#dc2626"/>
+  <text class="t b" x="250" y="312" style="fill:#b91c1c">9.0 lb</text>
+  <line x1="60" y1="290" x2="240" y2="290" stroke="#1f2937" stroke-width="1.5"/>
+  <line x1="60" y1="282" x2="60" y2="298" stroke="#1f2937"/><line x1="240" y1="282" x2="240" y2="298" stroke="#1f2937"/>
+  <text class="t" x="104" y="284">center 15.1 in out</text>
+</g>
+<g class="c3">
+  <text class="t" x="96" y="352"><tspan class="b">kG</tspan> from its pull: 9.0 lb × 15.1 in</text>
+  <text class="t" x="96" y="374"><tspan class="b">kA</tspan> from J = Σ (I + m r²) = 2,850 lb·in²</text>
+</g>
+
+<!-- Right: the elevator -->
+<line x1="388" y1="20" x2="388" y2="388" stroke="#e5e7eb" stroke-width="2"/>
+<text class="h" x="406" y="34">A two-stage elevator</text><text class="m" x="406" y="54">not every pound moves as fast</text>
+<g class="c1">
+  <rect x="440" y="90" width="22" height="210" fill="#d1d5db" stroke="#6b7280"/>
+  <rect x="424" y="298" width="140" height="8" fill="#6b7280"/>
+  <g class="s1">
+    <rect x="468" y="104" width="20" height="190" fill="#a5b4fc" stroke="#4f46e5"/>
+    <g class="s2">
+      <rect x="494" y="214" width="52" height="40" rx="5" fill="#fcd34d" stroke="#b45309"/>
+    </g>
+  </g>
+</g>
+<g class="c5">
+  <path d="M600 262 L600 224" stroke="#4f46e5" stroke-width="3"/><path d="M593 230 L600 216 L607 230 Z" fill="#4f46e5"/>
+  <text class="t" x="612" y="244"><tspan class="b" style="fill:#4338ca">stage 1</tspan> 6.0 lb</text>
+  <text class="m" x="612" y="262">½ the carriage's speed</text>
+  <path d="M600 196 L600 124" stroke="#b45309" stroke-width="3"/><path d="M593 130 L600 116 L607 130 Z" fill="#b45309"/>
+  <text class="t" x="612" y="150"><tspan class="b" style="fill:#92400e">carriage + wrist</tspan></text>
+  <text class="t" x="612" y="168">8.0 lb, full speed</text>
+</g>
+<g class="c6">
+  <text class="t" x="420" y="352"><tspan class="b">kA</tspan>: moves 6.0 × ¼ + 8.0 = 9.5 lb</text>
+  <text class="t" x="420" y="374"><tspan class="b">kG</tspan>: holds up 6.0 × ½ + 8.0 = 11.0 lb</text>
+</g>
+
+<!-- Bottom: from the CAD to the robot -->
+<g class="c7">
+  <rect x="20" y="398" width="160" height="40" rx="8" fill="#f3f4f6" stroke="#9ca3af"/>
+  <text class="t" x="100" y="423" text-anchor="middle">Onshape export</text>
+  <path d="M184 418 L206 418" stroke="#6b7280" stroke-width="2"/><path d="M204 412 L214 418 L204 424 Z" fill="#6b7280"/>
+  <rect x="216" y="398" width="160" height="40" rx="8" fill="#f3f4f6" stroke="#9ca3af"/>
+  <text class="t" x="296" y="423" text-anchor="middle">weights → kA, kG</text>
+  <path d="M380 418 L402 418" stroke="#6b7280" stroke-width="2"/><path d="M400 412 L410 418 L400 424 Z" fill="#6b7280"/>
+  <rect x="412" y="398" width="150" height="40" rx="8" fill="#f3f4f6" stroke="#9ca3af"/>
+  <text class="t" x="487" y="423" text-anchor="middle">a safe first test</text>
+</g>
+<g class="c8">
+  <path d="M566 418 L588 418" stroke="#15803d" stroke-width="2"/><path d="M586 412 L596 418 L586 424 Z" fill="#15803d"/>
+  <rect x="598" y="398" width="142" height="40" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="2"/>
+  <text class="t b" x="669" y="423" text-anchor="middle" style="fill:#166534">tuned on the robot</text>
+</g>
+</svg>

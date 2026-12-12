@@ -221,6 +221,7 @@ const Systems = (() => {
         <button class="btn small ${Object.keys(edits).length ? "primary" : ""}" id="sys-save" data-tip="sys.save">Save settings…</button></div>
       ${Object.keys(s.gains || {}).length ? `<div class="row spread"><h3 data-tip="sys.gains">Its gains, live</h3>
           <span class="row small"><span class="muted">In the ${Learn.term("rev_units", "SPARK's units")}. Live only: Auto-tune's Save gains (slothtune.json) or the code keeps a value.</span>
+          ${physicsGains(s) ? `<button class="btn small" id="sys-reset" data-needs-library data-tip="sys.reset">Start over from the physics…</button>` : ""}
           <button class="btn small" id="sys-apply" data-needs-library data-tip="sys.apply" data-key-apply aria-keyshortcuts="Control+Shift+Enter">Apply live</button></span></div>
         <div class="gains sys-gains">${shownGains(s).map(([k, g]) => `<label class="gain" data-tip="sys.gain.${gainTipOf(k)}">${gainLabel(k)}<input type="number" step="any" data-g="${esc(k)}" value="${n4(g.value)}">${gainHint(k)}</label>`).join("")}</div>` : ""}`;
     const ap = $("#sys-apply", box);
@@ -233,6 +234,8 @@ const Systems = (() => {
       if (r.ok) App.toast(r.status || "Applied.", 6000); else if (r.code !== "READ_ONLY") App.refuse(ap, r.error || r.status || "The robot refused the change.");
       load();
     };
+    const rs = $("#sys-reset", box);
+    if (rs) rs.onclick = () => resetToPhysics(s);
     const st = $("#sys-starter", box);
     // Decision 300: the physics the code and design file give, as if typed in; Save keeps them.
     if (st) st.onclick = () => { edits.physics = Object.assign({}, s.starter.physics); edits.link = ""; preview(); };
@@ -256,6 +259,49 @@ const Systems = (() => {
     if (lim) lim.onclick = setLimits;
     const home = $("#sys-home", box);
     if (home) home.onclick = homeIt;
+  }
+
+  // Stuart 12-12: "cad numbers and reclc/ambcalc numbers should be used as a starting or reset point
+  // it should still be tuned to the actual numbers with the actual physical robot". The physics (a
+  // calculator link, typed numbers, the CAD's weights) give the feedforward the tuning starts from;
+  // this puts the live feedforward back there - kV, kA, gravity (kCos for a pivot that has it), kS 0 -
+  // and leaves kP, kI and kD for the tuning. Live only, like Apply live: Save gains keeps it.
+  function physicsGains(s) {
+    const ff = s.feedforward, k = +s.scale, g = s.gains || {};
+    if (!ff || !(k > 0)) return null;
+    const out = {};
+    if ("kV" in g && ff.kV) out.kV = ff.kV / k;
+    if ("kA" in g && ff.kA) out.kA = ff.kA / k;
+    if (positional(s) && ff.kG != null) {
+      const grav = s.kind === "PIVOT" && "kCos" in g ? "kCos" : "kG" in g ? "kG" : null;
+      if (grav) out[grav] = ff.kG;
+    }
+    if ("kS" in g) out.kS = 0;
+    return Object.keys(out).length ? out : null;
+  }
+
+  function resetToPhysics(s) {
+    const want = physicsGains(s);
+    if (!want) return;
+    const ph = s.physics || {};
+    const rows = Object.entries(want).map(([key, v]) => `<tr><td>${gainLabel(key)}</td><td class="num mono">${n4((s.gains[key] || {}).value)}</td>
+      <td class="num mono">${n4(v)}</td></tr>`).join("");
+    App.modal(`<h2>Start ${esc(s.name)} over from its physics?</h2>
+      <p class="small">Its feedforward goes back to what its physics say${ph.calculator ? ` (from ${esc(ph.calculator)})` : ""}: the starting point.
+        kP, kI and kD stay as they are. Then tune it on the robot again: Auto-tune finds what the real mechanism needs.</p>
+      <table class="t small fit-w"><thead><tr><th>Gain</th><th class="num">Now</th><th class="num">From the physics</th></tr></thead><tbody>${rows}</tbody></table>
+      <p class="small muted">Live only, like Apply live: Auto-tune's Save gains, or the code, keeps a value.</p>
+      <div class="row"><button class="btn primary" id="sr-go">Start over</button><button class="btn" id="sr-no">Cancel</button></div>`, m => {
+      $("#sr-no", m).onclick = () => App.closeModal();
+      $("#sr-go", m).onclick = async () => {
+        App.closeModal();
+        const v = {};
+        Object.entries(want).forEach(([key, x]) => { v[`${s.name}/${key}`] = +x; });
+        const r = await App.api("/api/systems/gains", { values: v });  // needs-library: #sys-reset
+        if (r.ok) App.toast(r.status || "Back to the physics.", 6000); else if (r.code !== "READ_ONLY") App.toast(r.error || r.status || "The robot refused the change.", 6000);
+        load();
+      };
+    });
   }
 
   // Decision 300: a mechanism with no physics yet can start from what its code and design file

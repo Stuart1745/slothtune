@@ -97,6 +97,37 @@ test {
 wpi.sim.addGui().defaultEnabled = !project.hasProperty('headlessSim')
 wpi.sim.addDriverstation().defaultEnabled = project.hasProperty('simDS')
 
+// Sloth Tune (our copy only, decision 312): git's commit, branch and folder for what is built, and
+// how many files had changes not committed, written beside the source in the jar's backup/ folder.
+// Sloth Tune's Utilities pull the jar off the robot and find the same commit on a laptop, or build
+// the project again from backup/. The remote's address is kept without any name or token in it.
+def slothtuneSource = tasks.register('slothtuneSource') {
+    def out = layout.buildDirectory.file('slothtune-source/slothtune-source.json')
+    outputs.file out
+    outputs.upToDateWhen { false }
+    doLast {
+        def git = { List<String> args ->
+            try {
+                def p = (['git', '-C', projectDir.absolutePath] + args).execute()
+                def text = p.text.trim()
+                return p.waitFor() == 0 ? text : ''
+            } catch (Exception ignored) {
+                return ''
+            }
+        }
+        def changed = git(['status', '--porcelain', '--untracked-files=no', '--', '.', '../common'])
+        def f = out.get().asFile
+        f.parentFile.mkdirs()
+        f.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([
+            project: projectDir.name,
+            commit : git(['rev-parse', 'HEAD']),
+            branch : git(['rev-parse', '--abbrev-ref', 'HEAD']),
+            folder : git(['rev-parse', '--show-prefix']),
+            remote : git(['config', '--get', 'remote.origin.url']).replaceAll('//[^/@]*@', '//'),
+            changed: changed ? changed.readLines().size() : 0]))
+    }
+}
+
 // Setting up my Jar File. In this case, adding all libraries into the main jar ('fat jar')
 // in order to make them all available at runtime. Also adding the manifest so WPILib
 // knows where to look for our Robot Class.
@@ -105,6 +136,15 @@ jar {
     from('src') { into 'backup/src' }
     from('vendordeps') { into 'backup/vendordeps' }
     from('build.gradle') { into 'backup' }
+    // Sloth Tune (our copy only, decision 312): the rest a build needs, so the robot carries its
+    // whole project: settings, the Gradle wrapper, the shared library in ../common, and git's commit.
+    from('settings.gradle') { into 'backup' }
+    from('gradlew') { into 'backup' }
+    from('gradlew.bat') { into 'backup' }
+    from('gradle') { into 'backup/gradle' }
+    from('../common/slothtune') { into 'backup/common/slothtune' }
+    from('../common/slothtune-photonvision') { into 'backup/common/slothtune-photonvision' }
+    from(slothtuneSource) { into 'backup' }
     manifest edu.wpi.first.gradlerio.GradleRIOPlugin.javaManifest(ROBOT_MAIN_CLASS)
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
 }

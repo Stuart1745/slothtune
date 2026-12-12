@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 365" width="760" height="365" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="rc-title rc-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="rc-title">Pulling the robot's code, and finding it on the laptop</title>
+<desc id="rc-desc">Animated, plays once. Left, the robot controller's /home/lvuser folder: robotCommand, which names the program; the program, Peashooter.jar, whose backup folder holds the source, build.gradle, vendordeps, the shared library and slothtune-source.json with its commit, 8076ee0 on next; and the deploy folder of paths and swerve settings. An arrow, copied over SFTP, carries them to the laptop. Right, the robot code already on the laptop, compared with it, best first: a checkout at the same commit whose files all match, marked green with Open it; a checkout three commits newer; an old copy with 40 of 52 files the same. Below: no match, then make it a project from the source the program carries. It stays on that last frame. With motion off it shows the last frame.</desc>
+<style>
+/* Plays once (10 s) and holds: the robot's folder, the copy, each laptop project as it is compared. */
+.r1, .r2, .r3, .r4, .r5, .r6 { opacity: 1; }
+.r1 { animation: r1 10s linear 1 both; } @keyframes r1 { 0% { opacity: 0; } 5% { opacity: 1; } 100% { opacity: 1; } }
+.r2 { animation: r2 10s linear 1 both; } @keyframes r2 { 0%, 18% { opacity: 0; } 24% { opacity: 1; } 100% { opacity: 1; } }
+.r3 { animation: r3 10s linear 1 both; } @keyframes r3 { 0%, 34% { opacity: 0; } 40% { opacity: 1; } 100% { opacity: 1; } }
+.r4 { animation: r4 10s linear 1 both; } @keyframes r4 { 0%, 48% { opacity: 0; } 54% { opacity: 1; } 100% { opacity: 1; } }
+.r5 { animation: r5 10s linear 1 both; } @keyframes r5 { 0%, 60% { opacity: 0; } 66% { opacity: 1; } 100% { opacity: 1; } }
+.r6 { animation: r6 10s linear 1 both; } @keyframes r6 { 0%, 74% { opacity: 0; } 80% { opacity: 1; } 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .r1, .r2, .r3, .r4, .r5, .r6 { animation: none; } }
+text { fill: #1f2937; }
+.h { font-size: 17px; font-weight: 700; }
+.t { font-size: 14px; }
+.m { font-size: 13px; fill: #4b5563; }
+.mono { font-family: Consolas, Menlo, monospace; font-size: 13px; }
+.b { font-weight: 700; }
+</style>
+
+<g class="r1">
+  <text class="h" x="24" y="34">On the robot</text>
+  <rect x="20" y="48" width="300" height="300" rx="10" fill="#f3f4f6" stroke="#6b7280"/>
+  <text class="mono b" x="36" y="74">/home/lvuser</text>
+  <text class="mono" x="48" y="100">robotCommand</text>
+  <text class="m" x="168" y="100">names the program</text>
+  <rect x="44" y="114" width="258" height="150" rx="8" fill="#dbeafe" stroke="#2563eb"/>
+  <text class="mono b" x="58" y="136">Peashooter.jar</text>
+  <text class="mono" x="70" y="160">backup/</text>
+  <text class="mono" x="88" y="180">src/  build.gradle</text>
+  <text class="mono" x="88" y="200">vendordeps/  common/</text>
+  <text class="mono" x="88" y="220">slothtune-source.json</text>
+  <text class="m" x="88" y="246">commit 8076ee0 on next</text>
+  <rect x="44" y="276" width="258" height="56" rx="8" fill="#fef3c7" stroke="#b45309"/>
+  <text class="mono b" x="58" y="298">deploy/</text>
+  <text class="m" x="58" y="320">paths, swerve settings</text>
+</g>
+
+<g class="r2">
+  <path d="M326 200 L380 200" stroke="#374151" stroke-width="3"/><path d="M376 192 L392 200 L376 208 Z" fill="#374151"/>
+  <text class="m" x="330" y="186">SFTP</text>
+</g>
+
+<text class="h r3" x="402" y="34">On this laptop, best match first</text>
+<g class="r3">
+  <rect x="400" y="52" width="340" height="80" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="2"/>
+  <text class="t b" x="416" y="76">slothtune / Peashooter</text>
+  <text class="t" x="416" y="98">The same commit, and its files</text>
+  <text class="t" x="416" y="118">match what the robot runs.</text>
+  <rect x="640" y="94" width="88" height="28" rx="6" fill="#15803d"/>
+  <text class="t b" x="684" y="113" text-anchor="middle" style="fill:#ffffff">Open it</text>
+</g>
+<g class="r4">
+  <rect x="400" y="144" width="340" height="62" rx="10" fill="#ffffff" stroke="#9ca3af"/>
+  <text class="t b" x="416" y="168">team-robot / Peashooter</text>
+  <text class="t" x="416" y="190">3 commits newer than what the robot runs.</text>
+</g>
+<g class="r5">
+  <rect x="400" y="218" width="340" height="62" rx="10" fill="#ffffff" stroke="#9ca3af"/>
+  <text class="t b" x="416" y="242">Downloads / Peashooter (old)</text>
+  <text class="t" x="416" y="264">40 of 52 source files the same.</text>
+</g>
+<g class="r6">
+  <text class="t" x="402" y="316">None of them? <tspan class="b">Make it a project</tspan> from the</text>
+  <text class="t" x="402" y="338">source the program carries, and build it again.</text>
+</g>
+</svg>

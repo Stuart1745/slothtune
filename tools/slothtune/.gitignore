@@ -10,3 +10,6 @@ telemetry.json.tmp
 _version.py
 fields/added/
 web/img/fields/added/
+# Decisions 312, 313: the robot code pulled off the robot, and each robot's CAD import.
+/robotcode/
+/cad/

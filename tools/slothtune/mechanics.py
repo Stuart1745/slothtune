@@ -141,10 +141,15 @@ def feedforward(mech):
     r, kv, kt, free = dc_motor(mech["motor"], mech.get("count", 1))
     g, eta = mech["ratio"], mech.get("efficiency") or 1.0
     out = {"kV": g / kv, "kA": None, "kG": None, "free_speed": free / g}
-    if mech["kind"] == "pivot" and mech.get("arm_length_m") and mech.get("load_kg"):
-        j = mech["load_kg"] * mech["arm_length_m"] ** 2
-        out["kA"] = r * j / (g * kt * eta)
-        out["kG"] = r * G_ACCEL * mech["arm_length_m"] * mech["load_kg"] / (g * kt * eta)
+    if mech["kind"] == "pivot":
+        # A point mass at the arm's length, as ReCalc's; the CAD's (decision 313) also gives the
+        # real moment of inertia, and an arm length of 0 for a turret gravity doesn't turn.
+        arm, load, moi = mech.get("arm_length_m"), mech.get("load_kg"), mech.get("moi_kgm2")
+        j = moi or (load * arm ** 2 if load and arm else None)
+        if j:
+            out["kA"] = r * j / (g * kt * eta)
+        if load and (arm or (arm == 0 and moi)):
+            out["kG"] = r * G_ACCEL * arm * load / (g * kt * eta)
     elif mech["kind"] == "flywheel" and mech.get("moi_kgm2"):
         out["kA"] = r * mech["moi_kgm2"] / (g * kt * eta)
         out["kG"] = 0.0
@@ -152,7 +157,9 @@ def feedforward(mech):
         rad = mech["spool_diameter_m"] / 2
         out["kV"] = g / (kv * rad)
         out["kA"] = r * mech["load_kg"] * rad / (g * kt * eta)
-        out["kG"] = out["kA"] * G_ACCEL
+        # A cascade's lower stages move slower than its carriage: they count less in the mass it
+        # accelerates than in the weight it holds up (the CAD's gravity_kg, decision 313).
+        out["kG"] = r * (mech.get("gravity_kg") or mech["load_kg"]) * rad / (g * kt * eta) * G_ACCEL
         out["free_speed"] = free / g * rad
     return out
 

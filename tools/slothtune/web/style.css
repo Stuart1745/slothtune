@@ -811,9 +811,15 @@ table.t tr.history > td:first-child { box-shadow: inset var(--mark-w) 0 0 var(--
 .ut-src a { color: inherit; }
 .util-tools { display: flex; flex-wrap: wrap; gap: 6px; }
 .util-tools .btn { padding-block: 4px; }
-.util-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.9fr) minmax(0, 1fr); gap: 12px; min-height: 0; }
+.util-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px; min-height: 0; }
 .util-grid > .panel { min-height: 0; overflow: auto; }
 .util-grid table td .muted { font-size: 0.92em; }
+/* Decision 312: the robot's code, in a column of its own. */
+.ut-code-h { margin-top: 8px; }
+.ut-code-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+.ut-code-list li { border: 1px solid var(--rule); border-radius: 8px; padding: 6px 8px; display: grid; gap: 2px; }
+.ut-code-list li.best { border-color: var(--ok); background: var(--ok-bg); }
+.ut-code-path { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 .ut-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 10px; margin-block: 8px; }
 .ut-form label { display: grid; gap: 2px; }
 .ut-form input, .ut-form select { width: 100%; }
@@ -2228,6 +2234,13 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 #cal-model .md-sys h3 { margin: 0; font-size: 15px; }
 #cal-model .md-sys .t { width: auto; min-width: min(100%, 460px); justify-self: start; }
 #cal-model .md-sys .row { justify-self: start; }
+/* Decision 313: the CAD's numbers beside the ones in use. */
+#cal-model .md-cad { border-top: 1px solid var(--rule); padding-top: 8px; margin-top: 8px; display: grid; gap: 6px; }
+#cal-model .md-cad h3 { margin: 0; font-size: 15px; }
+#cal-model .md-cad .t { justify-self: start; }
+#cal-model .md-cad .row { flex-wrap: wrap; }
+#cal-model .cad-mechs select { max-width: 22ch; }
+#cal-model .cad-warn { margin: 0; padding-left: 18px; }
 
 /* Match checks (decision 298): the A Check. Three columns that each fit the work area and scroll
    inside themselves: the check's controls and saved checks, the list, the robot and the battery. */

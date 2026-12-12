@@ -118,5 +118,22 @@ class BlackTeamTest(unittest.TestCase):
         self.assertEqual(lim["carryAmps"], 30.0)
 
 
+@needs_robots
+class SourceOnTheRobotTest(unittest.TestCase):
+    def test_312_the_jar_carries_the_whole_project_and_its_commit(self):
+        # Decision 312: Utilities pulls the robot's code; the jar's backup/ folder (the team's src,
+        # vendordeps and build.gradle) also carries what a build needs, and git's commit.
+        for robot in ("Peashooter", "Black team"):
+            with open(os.path.join(ROBOTS, robot, "build.gradle"), encoding="utf-8") as fh:
+                g = re.sub(r"\s+", " ", fh.read())
+            self.assertIn("def slothtuneSource = tasks.register('slothtuneSource')", g, robot)
+            self.assertIn("'rev-parse', 'HEAD'", g, robot)
+            self.assertIn(".replaceAll('//[^/@]*@', '//')", g, robot)
+            for line in ("from('settings.gradle') { into 'backup' }", "from('gradle') { into 'backup/gradle' }",
+                         "from('../common/slothtune') { into 'backup/common/slothtune' }",
+                         "from(slothtuneSource) { into 'backup' }", "from('src') { into 'backup/src' }"):
+                self.assertIn(line, g, f"{robot}: {line}")
+
+
 if __name__ == "__main__":
     unittest.main()

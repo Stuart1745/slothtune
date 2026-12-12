@@ -444,6 +444,11 @@ def api_projects(_):
         found = []
     code = [dict(f, where=_short_where(f["path"])) for f in found if os.path.normcase(f["path"]) not in have]
     cur_path = os.path.abspath(S.project.path) if S.project else None
+    # Decision 312: robot code picked in a folder the search doesn't reach (or pulled off the robot)
+    # is listed while it is the one in use.
+    if cur_path and os.path.normcase(cur_path) not in have and not any(os.path.normcase(c["path"]) == os.path.normcase(cur_path) for c in code):
+        code.insert(0, {"name": os.path.basename(cur_path.rstrip("\\/")), "path": cur_path, "team": robotfind.team_of_project(cur_path),
+                        "yagsl": True, "where": _short_where(cur_path)})
     return {"projects": names, "current": S.project.name if S.project else None,
             "current_path": cur_path if cur_path and os.path.normcase(cur_path) not in have else None,
             "teams": {os.path.basename(d): L.team_from_project(d) for d in mine},
@@ -459,9 +464,12 @@ def api_set_project(body):
         from . import robotfind
 
         key = os.path.normcase(os.path.abspath(path))
-        ok = any(f["yagsl"] and os.path.normcase(f["path"]) == key for f in robotfind.code_on_laptop())
+        # Decision 312: or one the person picked on the laptop, or one pulled off the robot - a folder
+        # that is YAGSL robot code, never just any folder.
+        ok = any(f["yagsl"] and os.path.normcase(f["path"]) == key for f in robotfind.code_on_laptop()) or (
+            os.path.isdir(path) and robotfind.is_project(path) and robotfind.is_yagsl(path))
         if not ok:
-            return {"ok": False, "error": "That isn't YAGSL robot code this laptop found."}
+            return {"ok": False, "error": "That isn't YAGSL robot code: Sloth Tune tunes YAGSL swerve robots."}
         try:
             S.project = yagslcfg.Project(path)
         except (OSError, ValueError, KeyError) as e:
@@ -2388,6 +2396,256 @@ def api_models(_query=None):
             "robot": {"mass_kg": mass, "mass_from": mass_from, "moi": moi, "moi_from": moi_from, "wheel_in": wheel}}
 
 
+# ---------------------------------------------------------------- decision 313: physics from the CAD
+
+def _cad_file():
+    return paths.data("cad", re.sub(r"[^A-Za-z0-9 _.-]+", "", S.project.name) or "robot", "import.json")
+
+
+def _cad_doc():
+    try:
+        with open(_cad_file(), encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return None
+
+
+def _cad_save(doc):
+    f = _cad_file()
+    os.makedirs(os.path.dirname(f), exist_ok=True)
+    with open(f + ".part", "w", encoding="utf-8") as fh:
+        json.dump(doc, fh, indent=1)
+    os.replace(f + ".part", f)
+
+
+def _cad_registered():
+    """The robot's registered mechanisms now (name -> its registration), when connected."""
+    if not (S.link and S.link.is_connected()):
+        return {}
+    try:
+        return {r["name"]: r for r in S.link.systems()}
+    except Exception:  # noqa: BLE001 - robot code too old to say
+        return {}
+
+
+def api_cad(_query=None):
+    """Decision 313: the CAD export imported for this robot, each mechanism in it matched to the code's
+    (registered now, in the code's tune.system calls, or set up in slothtune.json), with the physics
+    the CAD's weights give it on top of what it has (its calculator link or typed numbers, else the
+    code's starter), beside the physics it has now. And the exports the project itself holds."""
+    from . import cadphys, mechanics
+
+    if not S.project:
+        return {"ok": False, "error": "Pick a robot project first."}
+    found = cadphys.in_project(S.project.path)
+    reg = _cad_registered()
+    kinds = dict(systems.in_code(S.project))
+    kinds.update({n: r.get("kind") for n, r in reg.items()})
+    cfg = systems.settings(S.project)
+    for n in cfg:
+        kinds.setdefault(n, None)
+    out = {"ok": True, "found": [e["label"] for e in found["exports"]], "has_yaml": bool(found["yaml"]),
+           "systems": kinds}
+    doc = _cad_doc()
+    if not doc:
+        return out
+    res = doc["result"]
+    pairs = cadphys.match(res["mechanisms"], kinds, doc.get("match"))
+    design = wiring._design(S.project)
+    rows = []
+    for mech in res["mechanisms"]:
+        name = pairs.get(mech["key"])
+        kind = mechanics._FOR_KIND.get(str(kinds.get(name) or "").upper()) if name else None
+        entry = cfg.get(name) or {} if name else {}
+        try:
+            now = systems.physics(entry, kinds.get(name)) if name else None
+        except ValueError:
+            now = None
+        base, starter = now, None
+        if name and not base and name in reg:
+            st = systems.starter(S.project, reg[name], design)
+            starter = st.get("physics") if st.get("ok") else None
+            base = starter
+        ph = cadphys.physics(mech, base, kind, doc.get("source") or "")
+        # Use saves the CAD's weights as the mechanism's "cad" numbers; one with no physics yet also
+        # takes the code's starter (motor and ratio), so the weights have something to sit on.
+        edits = []
+        if name and ph["ok"]:
+            edits.append({"file": "slothtune.json", "path": ["systems", name, "cad"], "value": ph["cad"]})
+            if starter and not now:
+                edits.insert(0, {"file": "slothtune.json", "path": ["systems", name, "physics"], "value": starter})
+        saved = entry.get("cad") if isinstance(entry.get("cad"), dict) else None
+        in_use = bool(saved and ph.get("cad") and all(saved.get(k) == ph["cad"].get(k) for k in cadphys.WEIGHT_KEYS))
+        rows.append(dict({k: v for k, v in mech.items() if k != "tokens"}, system=name, cad=ph,
+                         cad_ff=mechanics.feedforward(ph["physics"]) if ph["ok"] else None,
+                         now=now, now_ff=mechanics.feedforward(now) if now else None, edits=edits,
+                         in_use=in_use, saved_cad=saved, has_link=bool(entry.get("link")), registered=name in reg))
+    mass, mass_from = S.project.mass()
+    moi, moi_from = S.project.moi()
+    head = cadphys._git(S.project.path, "rev-parse", "HEAD")
+    out.update(imported={k: doc.get(k) for k in ("source", "when", "commit", "yaml")},
+               stale=bool(head and doc.get("commit") and head.strip() != doc["commit"]),
+               robot=res["robot"], warnings=res["warnings"], frame=res.get("frame"), mechanisms=rows,
+               robot_now={"mass_kg": mass, "mass_from": mass_from, "moi": moi, "moi_from": moi_from})
+    return out
+
+
+def api_cad_import(body):
+    """Reads an Onshape URDF export (one the project holds, by its place in GET /api/cad's ``found``, or
+    a zip or .urdf sent as base64 ``data``) and keeps what it says for this robot."""
+    from . import cadphys
+
+    b = body or {}
+    if not S.project:
+        return {"ok": False, "error": "Pick a robot project first."}
+    try:
+        if b.get("data"):
+            raw = base64.b64decode(b["data"])
+            if len(raw) > 200 * 1024 * 1024:
+                return {"ok": False, "error": "That file is over 200 MB: export the assembly without its meshes, or zip only the .urdf."}
+            urdf, y, src = cadphys.read(data=raw, name=os.path.basename(str(b.get("name") or "the upload")))
+            if not y:
+                yp = os.path.join(S.project.path, "cad", "advantagescope.yaml")
+                if os.path.isfile(yp):
+                    with open(yp, encoding="utf-8") as fh:
+                        y = fh.read()
+        else:
+            exports = cadphys.in_project(S.project.path)["exports"]
+            i = int(b.get("found", -1))
+            if not 0 <= i < len(exports):
+                return {"ok": False, "error": "That export is no longer in the project."}
+            urdf, y, src = cadphys.load_export(S.project.path, exports[i])
+        res = cadphys.analyze(urdf, y, src)
+    except (cadphys.CadError, ValueError, OSError, KeyError) as e:
+        return {"ok": False, "error": str(e)}
+    old = _cad_doc() or {}
+    keys = {m["key"] for m in res["mechanisms"]}
+    head = cadphys._git(S.project.path, "rev-parse", "HEAD")
+    _cad_save({"source": src, "when": int(time.time()), "project": S.project.path,
+               "commit": head.strip() if head else None, "yaml": bool(y), "result": res,
+               "match": {k: v for k, v in (old.get("match") or {}).items() if k in keys}})
+    return api_cad()
+
+
+def api_cad_match(body):
+    """A person's pairing of a CAD mechanism with the code's (``system`` None: none of them)."""
+    b = body or {}
+    if not S.project:
+        return {"ok": False, "error": "Pick a robot project first."}
+    doc = _cad_doc()
+    if not doc:
+        return {"ok": False, "error": "Import the CAD first."}
+    if b.get("key") not in {m["key"] for m in doc["result"]["mechanisms"]}:
+        return {"ok": False, "error": "No such mechanism in the CAD."}
+    name = b.get("system") or None
+    m = doc.setdefault("match", {})
+    for k, v in list(m.items()):
+        if name and v == name:
+            m.pop(k)
+    m[b["key"]] = name
+    _cad_save(doc)
+    return api_cad()
+
+
+# ---------------------------------------------------------------- decision 312: the robot's code
+
+_CODE = {"state": "idle"}     # the one pull of the robot's code at a time
+_CODE_LOCK = threading.Lock()
+
+
+def _code_dir():
+    return paths.data("robotcode", "last")
+
+
+def _code_run(host):
+    from . import robotcode
+
+    def progress(what, done, total):
+        _CODE.update(state="pulling", file=what, done=done, total=total)
+    try:
+        r = robotcode.pull(host, _code_dir(), progress=progress)
+        _CODE.update(state="done", result=r, file=None)
+    except Exception as e:  # noqa: BLE001 - said on the page, not raised
+        _CODE.update(state="error", error=f"{host}: {e}", file=None)
+
+
+def api_code_pull(body):
+    """Starts copying the robot's code (its jar, deploy files and the source its jar carries) here."""
+    from . import utilities as UT
+
+    body = body or {}
+    with _CODE_LOCK:
+        if _CODE.get("state") in ("finding", "pulling"):
+            return {"ok": True, "pull": dict(_CODE)}
+        _CODE.clear()
+        _CODE.update(state="finding")
+    host = UT.find_controller(_util_teams(UT.valid_team(body.get("typed"))))
+    if not host:
+        _CODE.update(state="error", error="No roboRIO answered over USB or at the team's address. Plug in its USB "
+                                          "cable, or join the robot's network.")
+        return {"ok": False, "error": _CODE["error"], "pull": dict(_CODE)}
+    _CODE.update(state="pulling", host=host)
+    threading.Thread(target=_code_run, args=(host,), name="robotcode-pull", daemon=True).start()
+    return {"ok": True, "pull": dict(_CODE)}
+
+
+def _laptop_projects(extra=None):
+    from . import robotfind
+
+    found = list(robotfind.code_on_laptop(extra=yagslcfg.find_projects(runs.ROBOTS)))
+    if extra and robotfind.is_project(extra) and not any(os.path.normcase(f["path"]) == os.path.normcase(os.path.abspath(extra)) for f in found):
+        found.insert(0, {"name": os.path.basename(extra.rstrip("\\/")), "path": os.path.abspath(extra),
+                         "team": robotfind.team_of_project(extra), "yagsl": robotfind.is_yagsl(extra)})
+    return found
+
+
+def api_code(query=None):
+    """The last pull of the robot's code and, with ``compare=1``, the robot projects on this laptop
+    best matching it (and ``folder``, one the person picked, compared too)."""
+    from . import robotcode
+
+    q = query or {}
+    last = robotcode.summary(_code_dir())
+    out = {"ok": True, "pull": dict(_CODE), "last": last}
+    if last and q.get("compare"):
+        folder = q.get("folder") or None
+        if folder and not os.path.isdir(folder):
+            return dict(out, ok=False, error="Not a folder: " + folder)
+        from . import robotfind
+        if folder and not robotfind.is_project(folder):
+            return dict(out, ok=False, error="That folder isn't WPILib robot code (no build.gradle with GradleRIO).")
+        projects = _laptop_projects(folder)
+        if folder:
+            key = os.path.normcase(os.path.abspath(folder))
+            projects.sort(key=lambda p: os.path.normcase(p["path"]) != key)
+        out["matches"] = robotcode.compare(last, projects)
+        if folder and not any(os.path.normcase(m["path"]) == os.path.normcase(os.path.abspath(folder)) for m in out["matches"]):
+            out["matches"].insert(0, robotcode.compare_one(last, projects[0]))
+    return out
+
+
+def api_code_project(_body):
+    """Writes the pulled source out as a robot project (Documents/Sloth Tune/From the robot), and
+    opens it when it is YAGSL code."""
+    from . import robotcode, robotfind
+
+    last = robotcode.summary(_code_dir())
+    if not last:
+        return {"ok": False, "error": "Pull the robot's code first."}
+    parent = os.path.join(os.path.expanduser("~"), "Documents", "Sloth Tune", "From the robot")
+    try:
+        os.makedirs(parent, exist_ok=True)
+        ours = yagslcfg.find_projects(runs.ROBOTS)
+        proj = robotcode.make_project(last, parent, wrapper_from=ours[0] if ours else None)
+    except (OSError, ValueError) as e:
+        return {"ok": False, "error": str(e)}
+    out = {"ok": True, "path": proj}
+    if robotfind.is_yagsl(proj):
+        out.update(api_set_project({"path": proj}))
+        out["path"] = proj
+    return out
+
+
 def api_systems_gains(body):
     if not (S.link and S.link.is_connected()):
         return {"ok": False, "error": "Connect to the robot first."}
@@ -3585,6 +3843,7 @@ GET = {"/api/projects": api_projects, "/api/models": api_models, "/api/day": api
        "/api/live": api_live, "/api/leds/patterns": api_leds_patterns, "/api/runs": api_runs, "/api/backlash": api_backlash, "/api/symptoms": api_symptoms, "/api/maneuvers": api_maneuvers,
        "/api/progress": api_progress_get, "/api/wiring": api_wiring, "/api/logs": api_logs, "/api/browse": api_browse, "/api/robots": api_robots, "/api/numbers": api_numbers, "/api/util/tools": api_util_tools,
        "/api/postmatch": api_postmatch, "/api/postmatch/pull": api_postmatch_pull_state,
+       "/api/cad": api_cad, "/api/robotcode": api_code,
        "/api/robotlog": api_robotlog, "/api/watch": api_watch, "/api/systems": api_systems,
        "/api/designs": api_designs,
        "/api/logsummary": api_logsummary, "/api/buildquality": api_buildquality, "/api/wiring/pdhfind": api_wiring_pdhfind,
@@ -3597,6 +3856,8 @@ GET = {"/api/projects": api_projects, "/api/models": api_models, "/api/day": api
        "/api/telemetry": api_telemetry}
 POST = {"/api/telemetry": api_telemetry_set, "/api/project": api_set_project, "/api/connect": api_connect, "/api/numbers/sync": api_numbers_sync, "/api/util/launch": api_util_launch, "/api/util/teams": api_util_teams,
         "/api/postmatch/pull": api_postmatch_pull,
+        "/api/cad/import": api_cad_import, "/api/cad/match": api_cad_match,
+        "/api/robotcode/pull": api_code_pull, "/api/robotcode/project": api_code_project,
         "/api/util/controller": api_util_controller, "/api/util/radio": api_util_radio, "/api/util/firmware": api_util_firmware, "/api/netcheck": api_netcheck, "/api/netcheck/save": api_netcheck_save,
         "/api/disconnect": api_disconnect, "/api/env": api_env, "/api/test": api_test,
         "/api/abort": api_abort, "/api/stop": api_stop, "/api/deadman": api_deadman,
