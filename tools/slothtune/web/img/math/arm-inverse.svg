@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 430" width="720" height="430" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="ik-title ik-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="ik-title">Inverse kinematics: a goal point to joint angles</title>
+<desc id="ik-desc">Animated, plays once. The same robot and arm, side view: shoulder 20 inches up, upper arm 24 inches, forearm 18 inches, folded upright over the robot. A goal dot appears 29.73 inches in front of the shoulder and 23.91 inches above it. A dashed line from the shoulder to the goal is D = 38.15 inches. Arcs mark the reach limits: 42 inches (24 + 18) at most and 6 inches (24 - 18) at least; 38.15 is between them, so there are answers. A blue circle of radius 24 around the shoulder and a purple circle of radius 18 around the goal cross at two points: the elbow-up and elbow-down positions. The panel works out cos theta2 = (1455.6 - 576 - 324) / 864 = 0.643, so theta2 = -50.0 or +50.0 degrees, and theta1 = 38.8 + 21.2 = 60.0 degrees (elbow up) or 38.8 - 21.2 = 17.6 degrees (elbow down). The elbow-down arm is drawn dashed in orange; the real arm swings from stowed to the elbow-up answer, and forward kinematics gives back (29.73, 23.91). It stays on that last frame. With motion off it shows the last frame.</desc>
+<style>
+/* Plays once (16 s) and holds. Goal; distance D; reach limits 6 and 42 in; circle radius 24 around the shoulder,
+   radius 18 around the goal; the two elbow points; the angles; the dashed elbow-down answer; 66-88 %: the arm
+   moves from stowed upright (100 deg, -175 deg) to elbow up (60 deg, -50 deg); then the forward check. Without motion: the last frame. */
+.ik-up { transform-box: view-box; transform-origin: 0 0; transform: translate(140px, 310px) rotate(-60deg); animation: ik-up 16s linear 1 both; }
+@keyframes ik-up { 0% { transform: translate(140px, 310px) rotate(-100deg); } 66% { transform: translate(140px, 310px) rotate(-100deg); animation-timing-function: ease-in-out; } 88% { transform: translate(140px, 310px) rotate(-60deg); } 100% { transform: translate(140px, 310px) rotate(-60deg); } }
+.ik-fo { transform-box: view-box; transform-origin: 0 0; transform: translate(120px, 0px) rotate(50deg); animation: ik-fo 16s linear 1 both; }
+@keyframes ik-fo { 0% { transform: translate(120px, 0px) rotate(175deg); } 66% { transform: translate(120px, 0px) rotate(175deg); animation-timing-function: ease-in-out; } 88% { transform: translate(120px, 0px) rotate(50deg); } 100% { transform: translate(120px, 0px) rotate(50deg); } }
+.ika { opacity: 1; animation: ika 16s linear 1 both; }
+@keyframes ika { 0% { opacity: 0; } 8% { opacity: 0; } 13% { opacity: 1; } 100% { opacity: 1; } }
+.ikb { opacity: 1; animation: ikb 16s linear 1 both; }
+@keyframes ikb { 0% { opacity: 0; } 20% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 1; } }
+.ikc { opacity: 1; animation: ikc 16s linear 1 both; }
+@keyframes ikc { 0% { opacity: 0; } 32% { opacity: 0; } 37% { opacity: 1; } 100% { opacity: 1; } }
+.ikd { opacity: 1; animation: ikd 16s linear 1 both; }
+@keyframes ikd { 0% { opacity: 0; } 38% { opacity: 0; } 43% { opacity: 1; } 100% { opacity: 1; } }
+.ikdl { opacity: 1; animation: ikdl 16s linear 1 both; }
+@keyframes ikdl { 0% { opacity: 0; } 8% { opacity: 0; } 13% { opacity: 1; } 64% { opacity: 1; } 66% { opacity: 0; } 88% { opacity: 0; } 91% { opacity: 1; } 100% { opacity: 1; } }
+.ike { opacity: 1; animation: ike 16s linear 1 both; }
+@keyframes ike { 0% { opacity: 0; } 46% { opacity: 0; } 51% { opacity: 1; } 100% { opacity: 1; } }
+.ikf { opacity: 1; animation: ikf 16s linear 1 both; }
+@keyframes ikf { 0% { opacity: 0; } 56% { opacity: 0; } 61% { opacity: 1; } 100% { opacity: 1; } }
+.ikg { opacity: 1; animation: ikg 16s linear 1 both; }
+@keyframes ikg { 0% { opacity: 0; } 90% { opacity: 0; } 95% { opacity: 1; } 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<line x1="10" y1="410" x2="400" y2="410" stroke="#6b7280" stroke-width="2"/>
+<rect x="60" y="380" width="150" height="24" rx="4" fill="#e5e7eb" stroke="#6b7280" stroke-width="1.5"/>
+<circle cx="82" cy="404" r="6" fill="#374151"/>
+<circle cx="188" cy="404" r="6" fill="#374151"/>
+<text x="135" y="397" font-size="13" fill="#6b7280" text-anchor="middle">robot</text>
+<rect x="133" y="310" width="14" height="70" fill="#d1d5db" stroke="#6b7280" stroke-width="1"/>
+<g class="ikb">
+<path d="M 331.8 395.4 A 210 210 0 0 0 75.1 110.3" fill="none" stroke="#ea580c" stroke-width="2" stroke-dasharray="8 5"/>
+<text x="104" y="86" font-size="14" fill="#ea580c" text-anchor="end">reach 42 in</text>
+<circle cx="140" cy="310" r="30" fill="none" stroke="#ea580c" stroke-width="2" stroke-dasharray="4 3"/>
+<text x="106" y="314" font-size="13" fill="#ea580c" text-anchor="end">6 in</text>
+</g>
+<g class="ikc">
+<path d="M 256.9 283 A 120 120 0 0 0 119.2 191.8" fill="none" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="106" y="182" font-size="13" fill="#2563eb" text-anchor="end">radius 24</text>
+</g>
+<g class="ikd">
+<circle cx="288.6" cy="190.4" r="90" fill="none" stroke="#9333ea" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="288.6" y="93.4" font-size="13" fill="#9333ea" text-anchor="middle">radius 18</text>
+</g>
+<g class="ika">
+<line x1="140" y1="310" x2="288.6" y2="190.4" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="212" y="275" font-size="15" fill="#374151" text-anchor="start" font-weight="700" class="ikdl">D</text>
+</g>
+<g class="ikf">
+<line x1="140" y1="310" x2="254.4" y2="273.7" stroke="#ea580c" stroke-width="3" stroke-dasharray="7 5"/>
+<line x1="254.4" y1="273.7" x2="288.6" y2="190.4" stroke="#ea580c" stroke-width="3" stroke-dasharray="7 5"/>
+</g>
+<g class="ike">
+<circle cx="200" cy="206.1" r="6" fill="#ea580c"/>
+<circle cx="254.4" cy="273.7" r="6" fill="#ea580c"/>
+<text x="194" y="170.1" font-size="14" fill="#ea580c" text-anchor="end" font-weight="600">elbow up</text>
+<text x="262.4" y="305.7" font-size="14" fill="#ea580c" text-anchor="start" font-weight="600">elbow down</text>
+</g>
+<g class="ik-up" transform="translate(140 310) rotate(-60)">
+  <line x1="0" y1="0" x2="120" y2="0" stroke="#2563eb" stroke-width="7" stroke-linecap="round"/>
+  <g class="ik-fo" transform="translate(120 0) rotate(50)">
+    <line x1="0" y1="0" x2="90" y2="0" stroke="#9333ea" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="90" cy="0" r="6.5" fill="#374151" stroke="#ffffff" stroke-width="1.5"/>
+    <circle cx="0" cy="0" r="5" fill="#374151"/>
+  </g>
+</g>
+<circle cx="140" cy="310" r="6" fill="#374151"/>
+<circle cx="288.6" cy="190.4" r="7" fill="none" stroke="#16a34a" stroke-width="2.5"/>
+<circle cx="288.6" cy="190.4" r="2.5" fill="#16a34a"/>
+<text x="278.6" y="178.4" font-size="14" fill="#16a34a" text-anchor="end" font-weight="600">goal</text>
+<line x1="416" y1="20" x2="416" y2="410" stroke="#e5e7eb" stroke-width="1.5"/>
+<text x="430" y="40" font-size="17" fill="#374151" text-anchor="start" font-weight="700">Inverse kinematics</text>
+<text x="430" y="62" font-size="14" fill="#6b7280" text-anchor="start">Hand goal in, joint angles out.</text>
+<text x="430" y="88" font-size="14" fill="#16a34a" text-anchor="start" font-weight="600">Goal: x = 29.73, y = 23.91 in</text>
+<text x="430" y="108" font-size="13" fill="#6b7280" text-anchor="start">(from the shoulder)</text>
+<text x="430" y="134" font-size="14" fill="#374151" text-anchor="start" class="ika">D = √(29.73² + 23.91²) = 38.15 in</text>
+<text x="430" y="156" font-size="14" fill="#ea580c" text-anchor="start" class="ikb">6 ≤ 38.15 ≤ 42: it can reach</text>
+<g class="ike">
+<text x="430" y="186" font-size="14" fill="#9333ea" text-anchor="start">cos θ2 = (1455.6 - 576 - 324) ÷ 864</text>
+<text x="476" y="206" font-size="14" fill="#9333ea" text-anchor="start">= 0.643, so θ2 = ±50.0°</text>
+</g>
+<g class="ikf">
+<text x="430" y="236" font-size="14" fill="#2563eb" text-anchor="start">θ1 = atan2(y, x) - atan2(18 sin θ2,</text>
+<text x="535" y="255" font-size="14" fill="#2563eb" text-anchor="start">24 + 18 cos θ2)</text>
+<text x="430" y="282" font-size="14" fill="#374151" text-anchor="start" font-weight="600">Elbow up, θ2 = -50.0°:</text>
+<text x="442" y="301" font-size="14" fill="#2563eb" text-anchor="start">θ1 = 38.8° + 21.2° = 60.0°</text>
+<text x="430" y="326" font-size="14" fill="#ea580c" text-anchor="start" font-weight="600">Elbow down, θ2 = +50.0°:</text>
+<text x="442" y="345" font-size="14" fill="#ea580c" text-anchor="start">θ1 = 38.8° - 21.2° = 17.6°</text>
+</g>
+<g class="ikg">
+<text x="430" y="380" font-size="14" fill="#16a34a" text-anchor="start" font-weight="600">Check: forward kinematics on</text>
+<text x="430" y="399" font-size="14" fill="#16a34a" text-anchor="start" font-weight="600">(60.0°, -50.0°) gives (29.73, 23.91)</text>
+</g>
+</svg>
