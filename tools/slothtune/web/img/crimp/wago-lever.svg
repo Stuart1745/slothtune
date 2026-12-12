@@ -4,22 +4,22 @@
 <title id="wl-title">WAGO lever nuts: lift, insert, close</title>
 <desc id="wl-desc">Animated side view of a WAGO 221 lever nut with a clear housing. The orange lever lifts until it latches open, which opens the spring clamp inside; the stripped wire slides straight in until the bare copper stops at the back wall, with the insulation just inside the opening; the lever closes, the spring clamps the copper onto the current bar, and a green check appears; then tug the wire. Steps: 1 lift the lever until it latches open; 2 push the wire straight in until it stops at the back; 3 push the lever back down, flush with the housing; 4 look through the side, then give the wire a tug. Strip 0.43 in (11 mm), using the strip gauge printed on the side of the nut. Look through the clear side: copper reaches the back wall, insulation just inside the entry, no copper or strands outside, lever flush. Six bad connections, each marked with a red X: not fully in (heats up, cuts out); insulation in the clamp (no contact); bare copper outside (can short); stray strands outside (can short); lever not closed (wire not clamped); wrong wire size (won't grip or fit). The team's WAGO 221-2401 inline splices take 20-12 AWG solid or 18-12 AWG stranded and fine-stranded wire (0.2-4 mm2), one wire per lever; REV rates them for robot circuits up to 12 AWG, the wire of a 40 A channel. Lever terminals on devices use the same steps with their own strip length: REV PDH high-current channels are latching WAGO terminals, 24-8 AWG, strip 0.43-0.51 in (11-13 mm); CTRE PDP 2.0 outputs are lever-actuated WAGO terminals, 22-10 AWG, strip 3/8 in (9.5 mm).</desc>
 <style>
-/* One 8 s loop. Lever and spring clamp open 8-18 %, wire slides in 20-44 % and stops at the back wall,
+/* One 24 s loop. Lever and spring clamp open 8-18 %, wire slides in 20-44 % and stops at the back wall,
    lever and clamp close 50-60 %, check from 64 %, tug arrow 71-88 %, wire fades out 88-94 % and resets unseen.
    With no animation every part sits at its finished, good position. */
-.lever { transform-box: view-box; transform-origin: 274px 177.5px; animation: lever 8s ease-in-out infinite; }
+.lever { transform-box: view-box; transform-origin: 274px 177.5px; animation: lever 24s ease-in-out infinite; }
 @keyframes lever {
   0%, 8% { transform: rotate(0deg); }
   18%, 50% { transform: rotate(80deg); }
   60%, 100% { transform: rotate(0deg); }
 }
-.spring { transform-box: view-box; transform-origin: 260px 234px; animation: spring 8s ease-in-out infinite; }
+.spring { transform-box: view-box; transform-origin: 260px 234px; animation: spring 24s ease-in-out infinite; }
 @keyframes spring {
   0%, 10% { transform: rotate(0deg); }
   18%, 51% { transform: rotate(11deg); }
   58%, 100% { transform: rotate(0deg); }
 }
-.wire { animation: wire 8s ease-in-out infinite; }
+.wire { animation: wire 24s ease-in-out infinite; }
 @keyframes wire {
   0% { transform: translateX(-127px); opacity: 0; }
   4%, 20% { transform: translateX(-127px); opacity: 1; }
@@ -28,20 +28,20 @@
   94% { transform: translateX(0px); opacity: 0; }
   100% { transform: translateX(-127px); opacity: 0; }
 }
-.check { animation: check 8s linear infinite; }
+.check { animation: check 24s linear infinite; }
 @keyframes check { 0%, 61% { opacity: 0; } 64%, 88% { opacity: 1; } 93%, 100% { opacity: 0; } }
-.tug { animation: tug 8s linear infinite; }
+.tug { animation: tug 24s linear infinite; }
 @keyframes tug { 0%, 68% { opacity: 0; } 71%, 86% { opacity: 1; } 90%, 100% { opacity: 0; } }
-.push { opacity: 0; animation: push 8s linear infinite; }
+.push { opacity: 0; animation: push 24s linear infinite; }
 @keyframes push { 0%, 21% { opacity: 0; } 24%, 41% { opacity: 1; } 45%, 100% { opacity: 0; } }
 .hl1, .hl2, .hl3, .hl4 { opacity: 0; }
-.hl1 { animation: hl1 8s linear infinite; }
+.hl1 { animation: hl1 24s linear infinite; }
 @keyframes hl1 { 0%, 5% { opacity: 0; } 7%, 18% { opacity: 1; } 19.5%, 100% { opacity: 0; } }
-.hl2 { animation: hl2 8s linear infinite; }
+.hl2 { animation: hl2 24s linear infinite; }
 @keyframes hl2 { 0%, 19.5% { opacity: 0; } 21%, 45% { opacity: 1; } 47%, 100% { opacity: 0; } }
-.hl3 { animation: hl3 8s linear infinite; }
+.hl3 { animation: hl3 24s linear infinite; }
 @keyframes hl3 { 0%, 47% { opacity: 0; } 49%, 60% { opacity: 1; } 62%, 100% { opacity: 0; } }
-.hl4 { animation: hl4 8s linear infinite; }
+.hl4 { animation: hl4 24s linear infinite; }
 @keyframes hl4 { 0%, 61% { opacity: 0; } 63%, 88% { opacity: 1; } 91%, 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
