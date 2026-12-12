@@ -458,3 +458,4 @@ Integrals
 Multivariate
 Shine
 Smoothing
+Modulus

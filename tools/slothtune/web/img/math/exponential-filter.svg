@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 440" width="720" height="440" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="ex-title ex-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="ex-title">The exponential filter: a little of the new each loop</title>
+<desc id="ex-desc">Animated, one 20 ms loop at a time. The robot starts turning at 90 degrees a second, so the raw turn rate, the blue dots, jumps from 0 to 90 at loop 1 and stays there. Each loop the filtered rate, the green dots, closes 30 % of the gap left to the blue: 27.0, 45.9, 59.1, 68.4, 74.9, 79.4, 82.6, 84.8. An orange line at each loop shows the gap that was left, and a table fills in beside the graph: the gap left after n loops is 0.7 to the n, 70 %, 49 %, 34 %, 24 %, 17 %, 12 %, 8 %, 6 %. Last, a purple marker shows the time constant: 0.056 s, 2.8 loops, when the filter is 63 % of the way, and a note says WPILib's LinearFilter.singlePoleIIR(0.056, 0.02) is the same filter.</desc>
+<style>
+/* One 14 s loop. Loop k (1-8) appears at 6 + 9(k - 1) %: its gap line, then its green dot and its row.
+   78 %: the time constant. 96-99 %: fade, repeat. Without motion: every loop, the table and the notes. */
+.gap1 { opacity: 0; animation: exgap1 14s linear infinite; } @keyframes exgap1 { 0% { opacity: 0; } 6% { opacity: 0; } 6.6% { opacity: 1; } 9.6% { opacity: 1; } 10.2% { opacity: 0; } 100% { opacity: 0; } }
+.left1 { animation: exleft1 14s linear infinite; } @keyframes exleft1 { 0% { opacity: 0; } 9% { opacity: 0; } 9.8% { opacity: 1; } 96% { opacity: 1; } 98.5% { opacity: 0; } 100% { opacity: 0; } }
+.dot1 { animation: exdot1 14s linear infinite; } @keyframes exdot1 { 0% { opacity: 0; } 9% { opacity: 0; } 9.8% { opacity: 1; } 96% { opacity: 1; } 98.5% { opacity: 0; } 100% { opacity: 0; } }
+.gap2 { opacity: 0; animation: exgap2 14s linear infinite; } @keyframes exgap2 { 0% { opacity: 0; } 15% { opacity: 0; } 15.6% { opacity: 1; } 18.6% { opacity: 1; } 19.2% { opacity: 0; } 100% { opacity: 0; } }
+.left2 { animation: exleft2 14s linear infinite; } @keyframes exleft2 { 0% { opacity: 0; } 18% { opacity: 0; } 18.8% { opacity: 1; } 96% { opacity: 1; } 98.5% { opacity: 0; } 100% { opacity: 0; } }
+.dot2 { animation: exdot2 14s linear infinite; } @keyframes exdot2 { 0% { opacity: 0; } 18% { opacity: 0; } 18.8% { opacity: 1; } 96% { opacity: 1; } 98.5% { opacity: 0; } 100% { opacity: 0; } }
+.gap3 { opacity: 0; animation: exgap3 14s linear infinite; } @keyframes exgap3 { 0% { opacity: 0; } 24% { opacity: 0; } 24.6% { opacity: 1; } 27.6% { opacity: 1; } 28.2% { opacity: 0; } 100% { opacity: 0; } }
+.left3 { animation: exleft3 14s linear infinite; } @keyframes exleft3 { 0% { opacity: 0; } 27% { opacity: 0; } 27.8% { opacity: 1; } 96% { opacity: 1; } 98.5% { opacity: 0; } 100% { opacity: 0; } }
+.dot3 { animation: exdot3 14s linear infinite; } @keyframes exdot3 { 0% { opacity: 0; } 27% { opacity: 0; } 27.8% { opacity: 1; } 96% { opacity: 1; } 98.5% { opacity: 0; } 100% { opacity: 0; } }
+.gap4 { opacity: 0; animation: exgap4 14s linear infinite; } @keyframes exgap4 { 0% { opacity: 0; } 33% { opacity: 0; } 33.6% { opacity: 1; } 36.6% { opacity: 1; } 37.2% { opacity: 0; } 100% { opacity: 0; } }
+.left4 { animation: exleft4 14s linear infinite; } @keyframes exleft4 { 0% { opacity: 0; } 36% { opacity: 0; } 36.8% { opacity: 1; } 96% { opacity: 1; } 98.5% { opacity: 0; } 100% { opacity: 0; } }
+.dot4 { animation: exdot4 14s linear infinite; } @keyframes exdot4 { 0% { opacity: 0; } 36% { opacity: 0; } 36.8% { opacity: 1; } 96% { opacity: 1; } 98.5% { opacity: 0; } 100% { opacity: 0; } }
+.gap5 { opacity: 0; animation: exgap5 14s linear infinite; } @keyframes exgap5 { 0% { opacity: 0; } 42% { opacity: 0; } 42.6% { opacity: 1; } 45.6% { opacity: 1; } 46.2% { opacity: 0; } 100% { opacity: 0; } }
+.left5 { animation: exleft5 14s linear infinite; } @keyframes exleft5 { 0% { opacity: 0; } 45% { opacity: 0; } 45.8% { opacity: 1; } 96% { opacity: 1; } 98.5% { opacity: 0; } 100% { opacity: 0; } }
+.dot5 { animation: exdot5 14s linear infinite; } @keyframes exdot5 { 0% { opacity: 0; } 45% { opacity: 0; } 45.8% { opacity: 1; } 96% { opacity: 1; } 98.5% { opacity: 0; } 100% { opacity: 0; } }
+.gap6 { opacity: 0; animation: exgap6 14s linear infinite; } @keyframes exgap6 { 0% { opacity: 0; } 51% { opacity: 0; } 51.6% { opacity: 1; } 54.6% { opacity: 1; } 55.2% { opacity: 0; } 100% { opacity: 0; } }
+.left6 { animation: exleft6 14s linear infinite; } @keyframes exleft6 { 0% { opacity: 0; } 54% { opacity: 0; } 54.8% { opacity: 1; } 96% { opacity: 1; } 98.5% { opacity: 0; } 100% { opacity: 0; } }
+.dot6 { animation: exdot6 14s linear infinite; } @keyframes exdot6 { 0% { opacity: 0; } 54% { opacity: 0; } 54.8% { opacity: 1; } 96% { opacity: 1; } 98.5% { opacity: 0; } 100% { opacity: 0; } }
+.gap7 { opacity: 0; animation: exgap7 14s linear infinite; } @keyframes exgap7 { 0% { opacity: 0; } 60% { opacity: 0; } 60.6% { opacity: 1; } 63.6% { opacity: 1; } 64.2% { opacity: 0; } 100% { opacity: 0; } }
+.left7 { animation: exleft7 14s linear infinite; } @keyframes exleft7 { 0% { opacity: 0; } 63% { opacity: 0; } 63.8% { opacity: 1; } 96% { opacity: 1; } 98.5% { opacity: 0; } 100% { opacity: 0; } }
+.dot7 { animation: exdot7 14s linear infinite; } @keyframes exdot7 { 0% { opacity: 0; } 63% { opacity: 0; } 63.8% { opacity: 1; } 96% { opacity: 1; } 98.5% { opacity: 0; } 100% { opacity: 0; } }
+.gap8 { opacity: 0; animation: exgap8 14s linear infinite; } @keyframes exgap8 { 0% { opacity: 0; } 69% { opacity: 0; } 69.6% { opacity: 1; } 72.6% { opacity: 1; } 73.2% { opacity: 0; } 100% { opacity: 0; } }
+.left8 { animation: exleft8 14s linear infinite; } @keyframes exleft8 { 0% { opacity: 0; } 72% { opacity: 0; } 72.8% { opacity: 1; } 96% { opacity: 1; } 98.5% { opacity: 0; } 100% { opacity: 0; } }
+.dot8 { animation: exdot8 14s linear infinite; } @keyframes exdot8 { 0% { opacity: 0; } 72% { opacity: 0; } 72.8% { opacity: 1; } 96% { opacity: 1; } 98.5% { opacity: 0; } 100% { opacity: 0; } }
+.lab1 { opacity: 0; animation: exlab1 14s linear infinite; } @keyframes exlab1 { 0% { opacity: 0; } 9% { opacity: 0; } 9.6% { opacity: 1; } 24% { opacity: 1; } 24.6% { opacity: 0; } 100% { opacity: 0; } }
+.tau { animation: extau 14s linear infinite; } @keyframes extau { 0% { opacity: 0; } 79% { opacity: 0; } 79.8% { opacity: 1; } 96% { opacity: 1; } 98.5% { opacity: 0; } 100% { opacity: 0; } }
+.fade { animation: exfade 14s linear infinite; } @keyframes exfade { 0% { opacity: 1; } 96% { opacity: 1; } 98.5% { opacity: 0; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="20" y="30" font-size="18" font-weight="700" fill="#374151">The exponential filter: a little of the new each loop</text>
+<text x="20" y="52" font-size="14" fill="#6b7280">Each 20 ms loop:  filtered = filtered + 0.3 × (reading - filtered).  Our turn rate does this.</text>
+<line x1="70" y1="300.0" x2="430" y2="300.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="63" y="304.5" font-size="13" fill="#6b7280" text-anchor="end">0</text>
+<line x1="70" y1="237.0" x2="430" y2="237.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="63" y="241.5" font-size="13" fill="#6b7280" text-anchor="end">30</text>
+<line x1="70" y1="174.0" x2="430" y2="174.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="63" y="178.5" font-size="13" fill="#6b7280" text-anchor="end">60</text>
+<line x1="70" y1="111.0" x2="430" y2="111.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="63" y="115.5" font-size="13" fill="#6b7280" text-anchor="end">90</text>
+<text x="63" y="82" font-size="13" fill="#6b7280" text-anchor="end">deg/s</text>
+<line x1="70" y1="300" x2="430" y2="300" stroke="#9ca3af" stroke-width="1.2"/>
+<g font-size="13" fill="#6b7280" text-anchor="middle">
+<text x="70.0" y="317">0</text>
+<text x="115.0" y="317">1</text>
+<text x="160.0" y="317">2</text>
+<text x="205.0" y="317">3</text>
+<text x="250.0" y="317">4</text>
+<text x="295.0" y="317">5</text>
+<text x="340.0" y="317">6</text>
+<text x="385.0" y="317">7</text>
+<text x="430.0" y="317">8</text>
+</g>
+<text x="446" y="317" font-size="13" fill="#6b7280">loop</text>
+<g font-size="13" fill="#6b7280" text-anchor="middle"><text x="70.0" y="334">0 ms</text><text x="250.0" y="334">80 ms</text><text x="430.0" y="334">160 ms</text></g>
+<path d="M70.0 300.0 L92.5 300.0 L92.5 111.0 L430.0 111.0" fill="none" stroke="#2563eb" stroke-width="2" stroke-dasharray="6 4"/>
+<circle cx="70.0" cy="300.0" r="4.5" fill="#2563eb"/><circle cx="115.0" cy="111.0" r="4.5" fill="#2563eb"/><circle cx="160.0" cy="111.0" r="4.5" fill="#2563eb"/><circle cx="205.0" cy="111.0" r="4.5" fill="#2563eb"/><circle cx="250.0" cy="111.0" r="4.5" fill="#2563eb"/><circle cx="295.0" cy="111.0" r="4.5" fill="#2563eb"/><circle cx="340.0" cy="111.0" r="4.5" fill="#2563eb"/><circle cx="385.0" cy="111.0" r="4.5" fill="#2563eb"/><circle cx="430.0" cy="111.0" r="4.5" fill="#2563eb"/>
+<text x="430.0" y="99.0" font-size="14" font-weight="700" fill="#2563eb" text-anchor="end">reading: 90</text>
+<circle cx="70.0" cy="300.0" r="5.5" fill="#16a34a"/>
+<g class="fade">
+<g class="gap1"><line x1="115.0" y1="300.0" x2="115.0" y2="111.0" stroke="#ea580c" stroke-width="3" stroke-opacity="0.75"/></g><g class="left1"><line x1="115.0" y1="243.3" x2="115.0" y2="111.0" stroke="#ea580c" stroke-width="3" stroke-opacity="0.75"/></g><g class="dot1"><line x1="70.0" y1="300.0" x2="115.0" y2="243.3" stroke="#16a34a" stroke-width="2.5"/><circle cx="115.0" cy="243.3" r="5.5" fill="#16a34a"/></g>
+<g class="gap2"><line x1="160.0" y1="243.3" x2="160.0" y2="111.0" stroke="#ea580c" stroke-width="3" stroke-opacity="0.75"/></g><g class="left2"><line x1="160.0" y1="203.6" x2="160.0" y2="111.0" stroke="#ea580c" stroke-width="3" stroke-opacity="0.75"/></g><g class="dot2"><line x1="115.0" y1="243.3" x2="160.0" y2="203.6" stroke="#16a34a" stroke-width="2.5"/><circle cx="160.0" cy="203.6" r="5.5" fill="#16a34a"/></g>
+<g class="gap3"><line x1="205.0" y1="203.6" x2="205.0" y2="111.0" stroke="#ea580c" stroke-width="3" stroke-opacity="0.75"/></g><g class="left3"><line x1="205.0" y1="175.8" x2="205.0" y2="111.0" stroke="#ea580c" stroke-width="3" stroke-opacity="0.75"/></g><g class="dot3"><line x1="160.0" y1="203.6" x2="205.0" y2="175.8" stroke="#16a34a" stroke-width="2.5"/><circle cx="205.0" cy="175.8" r="5.5" fill="#16a34a"/></g>
+<g class="gap4"><line x1="250.0" y1="175.8" x2="250.0" y2="111.0" stroke="#ea580c" stroke-width="3" stroke-opacity="0.75"/></g><g class="left4"><line x1="250.0" y1="156.4" x2="250.0" y2="111.0" stroke="#ea580c" stroke-width="3" stroke-opacity="0.75"/></g><g class="dot4"><line x1="205.0" y1="175.8" x2="250.0" y2="156.4" stroke="#16a34a" stroke-width="2.5"/><circle cx="250.0" cy="156.4" r="5.5" fill="#16a34a"/></g>
+<g class="gap5"><line x1="295.0" y1="156.4" x2="295.0" y2="111.0" stroke="#ea580c" stroke-width="3" stroke-opacity="0.75"/></g><g class="left5"><line x1="295.0" y1="142.8" x2="295.0" y2="111.0" stroke="#ea580c" stroke-width="3" stroke-opacity="0.75"/></g><g class="dot5"><line x1="250.0" y1="156.4" x2="295.0" y2="142.8" stroke="#16a34a" stroke-width="2.5"/><circle cx="295.0" cy="142.8" r="5.5" fill="#16a34a"/></g>
+<g class="gap6"><line x1="340.0" y1="142.8" x2="340.0" y2="111.0" stroke="#ea580c" stroke-width="3" stroke-opacity="0.75"/></g><g class="left6"><line x1="340.0" y1="133.2" x2="340.0" y2="111.0" stroke="#ea580c" stroke-width="3" stroke-opacity="0.75"/></g><g class="dot6"><line x1="295.0" y1="142.8" x2="340.0" y2="133.2" stroke="#16a34a" stroke-width="2.5"/><circle cx="340.0" cy="133.2" r="5.5" fill="#16a34a"/></g>
+<g class="gap7"><line x1="385.0" y1="133.2" x2="385.0" y2="111.0" stroke="#ea580c" stroke-width="3" stroke-opacity="0.75"/></g><g class="left7"><line x1="385.0" y1="126.6" x2="385.0" y2="111.0" stroke="#ea580c" stroke-width="3" stroke-opacity="0.75"/></g><g class="dot7"><line x1="340.0" y1="133.2" x2="385.0" y2="126.6" stroke="#16a34a" stroke-width="2.5"/><circle cx="385.0" cy="126.6" r="5.5" fill="#16a34a"/></g>
+<g class="gap8"><line x1="430.0" y1="126.6" x2="430.0" y2="111.0" stroke="#ea580c" stroke-width="3" stroke-opacity="0.75"/></g><g class="left8"><line x1="430.0" y1="121.9" x2="430.0" y2="111.0" stroke="#ea580c" stroke-width="3" stroke-opacity="0.75"/></g><g class="dot8"><line x1="385.0" y1="126.6" x2="430.0" y2="121.9" stroke="#16a34a" stroke-width="2.5"/><circle cx="430.0" cy="121.9" r="5.5" fill="#16a34a"/></g>
+<g class="dot1"><text x="124.0" y="248.3" font-size="14" font-weight="700" fill="#16a34a">27.0</text></g>
+<g class="gap1"><text x="124.0" y="178.2" font-size="14" font-weight="700" fill="#ea580c">gap 90</text></g><g class="lab1"><text x="124.0" y="178.2" font-size="14" font-weight="700" fill="#ea580c">gap left 63.0</text></g>
+<g class="tau"><line x1="196.2" y1="300" x2="196.2" y2="180.5" stroke="#9333ea" stroke-width="2" stroke-dasharray="4 3"/><line x1="70" y1="180.5" x2="196.2" y2="180.5" stroke="#9333ea" stroke-width="2" stroke-dasharray="4 3"/><circle cx="196.2" cy="180.5" r="4" fill="#9333ea"/><text x="204.2" y="290.0" font-size="14" font-weight="700" fill="#9333ea">τ = 0.056 s: 63 % there</text></g>
+</g>
+<g font-size="14" fill="#374151"><text x="478" y="86" font-weight="700">loop</text><text x="590" y="86" font-weight="700" fill="#16a34a" text-anchor="end">filtered</text><text x="700" y="86" font-weight="700" fill="#ea580c" text-anchor="end">gap left</text></g>
+<line x1="478" y1="94" x2="702" y2="94" stroke="#e5e7eb"/>
+<g class="fade" font-size="14">
+<g class="dot1"><text x="490" y="116" fill="#374151">1</text><text x="590" y="116" fill="#16a34a" text-anchor="end">27.0</text><text x="700" y="116" fill="#ea580c" text-anchor="end">63.0 = 70 %</text></g>
+<g class="dot2"><text x="490" y="138" fill="#374151">2</text><text x="590" y="138" fill="#16a34a" text-anchor="end">45.9</text><text x="700" y="138" fill="#ea580c" text-anchor="end">44.1 = 49 %</text></g>
+<g class="dot3"><text x="490" y="160" fill="#374151">3</text><text x="590" y="160" fill="#16a34a" text-anchor="end">59.1</text><text x="700" y="160" fill="#ea580c" text-anchor="end">30.9 = 34 %</text></g>
+<g class="dot4"><text x="490" y="182" fill="#374151">4</text><text x="590" y="182" fill="#16a34a" text-anchor="end">68.4</text><text x="700" y="182" fill="#ea580c" text-anchor="end">21.6 = 24 %</text></g>
+<g class="dot5"><text x="490" y="204" fill="#374151">5</text><text x="590" y="204" fill="#16a34a" text-anchor="end">74.9</text><text x="700" y="204" fill="#ea580c" text-anchor="end">15.1 = 17 %</text></g>
+<g class="dot6"><text x="490" y="226" fill="#374151">6</text><text x="590" y="226" fill="#16a34a" text-anchor="end">79.4</text><text x="700" y="226" fill="#ea580c" text-anchor="end">10.6 = 12 %</text></g>
+<g class="dot7"><text x="490" y="248" fill="#374151">7</text><text x="590" y="248" fill="#16a34a" text-anchor="end">82.6</text><text x="700" y="248" fill="#ea580c" text-anchor="end">7.4 = 8 %</text></g>
+<g class="dot8"><text x="490" y="270" fill="#374151">8</text><text x="590" y="270" fill="#16a34a" text-anchor="end">84.8</text><text x="700" y="270" fill="#ea580c" text-anchor="end">5.2 = 6 %</text></g>
+</g>
+<text x="478" y="300" font-size="14" fill="#6b7280">each loop keeps 0.7 of the gap</text>
+<line x1="20" y1="358" x2="700" y2="358" stroke="#e5e7eb"/>
+<g class="tau" font-size="14" fill="#6b7280"><text x="20" y="384">WPILib: LinearFilter.singlePoleIIR(0.056, 0.02) is this filter: a = 1 - e^(-0.02 ÷ 0.056) = 0.30.</text><text x="20" y="406">A bigger a follows faster but smooths less; a smaller a smooths more but trails further behind.</text></g>
+</svg>

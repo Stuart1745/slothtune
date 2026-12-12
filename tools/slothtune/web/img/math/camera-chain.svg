@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 396" width="640" height="396" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="cc-title cc-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="cc-title">From a tag in the picture to the robot on the field</title>
+<desc id="cc-desc">Animated. A field seen from above, in feet, with the blue wall on the left. Step 1 (purple): from the field layout, a tag hangs on the wall at x 0, y 10 ft, facing into the field: field to tag. Step 2 (blue): a panel shows what the camera measures in its own frame, x ahead and y to its left: the tag 7 ft ahead and 1 ft to its right, (7, -1) ft, turned 180 degrees; 7.07 ft away, 8.1 degrees right of center. Step 3: undoing that measurement from the tag puts the camera on the field at (7, 9) ft facing 180 degrees, and a blue arrow runs from the tag to the camera. Step 4 (orange): the mount says the camera sits 1 ft behind the robot&#x27;s center, turned 180 degrees, facing backward; undoing it is a short arrow from the camera forward to the robot&#x27;s center. Step 5 (green): the robot appears at (8, 9) ft facing 0 degrees. Last, the 180 degree turn written as a quaternion (w, x, y, z) is (0, 0, 0, 1). With motion off it shows the whole chain. Sources: PhotonLib 2026.3.4 PhotonPoseEstimator; WPILib Transform3d and Rotation3d; PhotonVision coordinate systems.</desc>
+<style>
+.cc-f1 { opacity: 1; animation: cc-f1 16s linear infinite; }
+@keyframes cc-f1 { 0% { opacity: 0; } 1% { opacity: 0; } 3% { opacity: 1; } 97% { opacity: 1; } 100% { opacity: 0; } }
+.cc-f2 { opacity: 1; animation: cc-f2 16s linear infinite; }
+@keyframes cc-f2 { 0% { opacity: 0; } 5% { opacity: 0; } 7% { opacity: 1; } 97% { opacity: 1; } 100% { opacity: 0; } }
+.cc-f3 { opacity: 1; animation: cc-f3 16s linear infinite; }
+@keyframes cc-f3 { 0% { opacity: 0; } 36% { opacity: 0; } 38% { opacity: 1; } 97% { opacity: 1; } 100% { opacity: 0; } }
+.cc-f4 { opacity: 1; animation: cc-f4 16s linear infinite; }
+@keyframes cc-f4 { 0% { opacity: 0; } 68% { opacity: 0; } 70% { opacity: 1; } 97% { opacity: 1; } 100% { opacity: 0; } }
+.cc-f5 { opacity: 1; animation: cc-f5 16s linear infinite; }
+@keyframes cc-f5 { 0% { opacity: 0; } 54% { opacity: 0; } 56% { opacity: 1; } 97% { opacity: 1; } 100% { opacity: 0; } }
+.cc-f6 { opacity: 1; animation: cc-f6 16s linear infinite; }
+@keyframes cc-f6 { 0% { opacity: 0; } 18% { opacity: 0; } 20% { opacity: 1; } 97% { opacity: 1; } 100% { opacity: 0; } }
+.cc-f7 { opacity: 1; animation: cc-f7 16s linear infinite; }
+@keyframes cc-f7 { 0% { opacity: 0; } 82% { opacity: 0; } 84% { opacity: 1; } 97% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<defs><marker id="cc-ar-9333ea" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#9333ea"/></marker><marker id="cc-ar-2563eb" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#2563eb"/></marker><marker id="cc-ar-ea580c" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#ea580c"/></marker><marker id="cc-ar-6b7280" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#6b7280"/></marker></defs>
+<text x="16" y="26" font-size="16" fill="#374151" font-weight="700">From a tag in the picture to the robot on the field</text>
+<text x="16" y="46" font-size="13" fill="#6b7280">Chain the arrows: field → tag → camera → robot (made-up spots, in feet)</text>
+<rect x="24" y="64" width="281" height="299" fill="#f9fafb" stroke="#d1d5db"/>
+<line x1="37" y1="64" x2="37" y2="363" stroke="#e5e7eb"/>
+<text x="37" y="378" font-size="13" fill="#6b7280" text-anchor="middle">0</text>
+<line x1="89" y1="64" x2="89" y2="363" stroke="#e5e7eb"/>
+<text x="89" y="378" font-size="13" fill="#6b7280" text-anchor="middle">2</text>
+<line x1="141" y1="64" x2="141" y2="363" stroke="#e5e7eb"/>
+<text x="141" y="378" font-size="13" fill="#6b7280" text-anchor="middle">4</text>
+<line x1="193" y1="64" x2="193" y2="363" stroke="#e5e7eb"/>
+<text x="193" y="378" font-size="13" fill="#6b7280" text-anchor="middle">6</text>
+<line x1="245" y1="64" x2="245" y2="363" stroke="#e5e7eb"/>
+<text x="245" y="378" font-size="13" fill="#6b7280" text-anchor="middle">8</text>
+<line x1="297" y1="64" x2="297" y2="363" stroke="#e5e7eb"/>
+<text x="297" y="378" font-size="13" fill="#6b7280" text-anchor="middle">10 ft</text>
+<line x1="24" y1="298" x2="305" y2="298" stroke="#e5e7eb"/>
+<line x1="24" y1="246" x2="305" y2="246" stroke="#e5e7eb"/>
+<line x1="24" y1="194" x2="305" y2="194" stroke="#e5e7eb"/>
+<line x1="24" y1="142" x2="305" y2="142" stroke="#e5e7eb"/>
+<line x1="24" y1="90" x2="305" y2="90" stroke="#e5e7eb"/>
+<rect x="24" y="64" width="13" height="299" fill="#bfdbfe"/>
+<text x="55" y="346" font-size="13" fill="#6b7280">(0, 0)</text>
+<g class="cc-f1"><rect x="32" y="81" width="10" height="18" fill="#111827"/><rect x="35" y="85" width="4" height="4" fill="#ffffff"/></g>
+<text x="47" y="78" font-size="13" fill="#9333ea" font-weight="700" class="cc-f1">tag (0, 10)</text>
+<line x1="47" y1="346" x2="47" y2="104" stroke="#9333ea" stroke-width="3" stroke-linecap="round" marker-end="url(#cc-ar-9333ea)" class="cc-f2"/>
+<text x="55" y="222" font-size="13" fill="#9333ea" font-weight="700" class="cc-f2">field → tag</text>
+<text x="55" y="240" font-size="13" fill="#9333ea" class="cc-f2">from the layout</text>
+<g class="cc-f3"><path d="M219 116 L183 100 L183 132 Z" fill="#bfdbfe" opacity="0.8"/></g>
+<line x1="44.92" y1="91.13" x2="210.09" y2="114.73" stroke="#2563eb" stroke-width="3" stroke-linecap="round" marker-end="url(#cc-ar-2563eb)" class="cc-f3"/>
+<text x="64" y="134" font-size="13" fill="#2563eb" font-weight="700" class="cc-f3">tag → camera</text>
+<text x="219" y="78" font-size="13" fill="#2563eb" text-anchor="middle" font-weight="700" class="cc-f3">camera (7, 9), facing 180°</text>
+<g class="cc-f4"><rect x="213.8" y="84.8" width="62.4" height="62.4" rx="4" fill="#dcfce7" fill-opacity="0.6" stroke="#16a34a" stroke-width="2.5"/><line x1="276.2" y1="90.8" x2="276.2" y2="141.2" stroke="#16a34a" stroke-width="6"/><circle cx="245" cy="116" r="4.5" fill="#16a34a"/></g>
+<text x="299" y="165.2" font-size="13" fill="#16a34a" text-anchor="end" font-weight="700" class="cc-f4">robot (8, 9), facing 0°</text>
+<rect class="cc-f3" x="214" y="109" width="10" height="14" rx="2" fill="#2563eb"/>
+<line x1="225" y1="116" x2="242" y2="116" stroke="#ea580c" stroke-width="3" stroke-linecap="round" marker-end="url(#cc-ar-ea580c)" class="cc-f5"/>
+<text x="299" y="185.2" font-size="13" fill="#ea580c" text-anchor="end" font-weight="700" class="cc-f5">camera → robot: the mount, undone</text>
+<text x="322" y="74" font-size="13" fill="#374151" font-weight="700" class="cc-f6">What the camera measures, in its own frame</text>
+<g class="cc-f6"><rect x="322" y="82" width="308" height="88" rx="6" fill="#eff6ff" stroke="#bfdbfe"/><line x1="344" y1="112" x2="507.8" y2="112" stroke="#6b7280" stroke-width="1.5" marker-end="url(#cc-ar-6b7280)"/><rect x="337" y="107" width="14" height="10" rx="2" fill="#2563eb"/><rect x="487" y="125" width="8" height="16" fill="#111827"/></g>
+<text x="511.8" y="116" font-size="13" fill="#6b7280" class="cc-f6">ahead (x)</text>
+<line x1="344" y1="106" x2="344" y2="88" stroke="#6b7280" stroke-width="1.5" stroke-linecap="round" marker-end="url(#cc-ar-6b7280)" class="cc-f6"/>
+<text x="352" y="96" font-size="13" fill="#6b7280" class="cc-f6">left (y)</text>
+<line x1="350" y1="114" x2="483" y2="132" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round" marker-end="url(#cc-ar-2563eb)" stroke-dasharray="5 3" class="cc-f6"/>
+<text x="501" y="138" font-size="13" fill="#2563eb" font-weight="700" class="cc-f6">tag (7, -1), 180°</text>
+<text x="344" y="160" font-size="13" fill="#2563eb" class="cc-f6">7.07 ft away, 8.1° right of center</text>
+<text x="322" y="196" font-size="13" fill="#9333ea" font-weight="700" class="cc-f2">1. field → tag = (0, 10 ft, 0°)</text>
+<text x="322" y="216" font-size="13" fill="#2563eb" font-weight="700" class="cc-f6">2. camera → tag = (7, -1 ft, 180°)</text>
+<text x="322" y="240" font-size="13" fill="#2563eb" font-weight="700" class="cc-f3">3. tag pose + (camera → tag) undone:</text>
+<text x="336" y="258" font-size="13" fill="#2563eb" class="cc-f3">field → camera = (7, 9 ft, 180°)</text>
+<text x="322" y="282" font-size="13" fill="#ea580c" font-weight="700" class="cc-f5">4. robot → camera = (-1 ft, 0, 180°)</text>
+<text x="336" y="300" font-size="13" fill="#ea580c" class="cc-f5">the mount: 1 ft back, facing backward</text>
+<text x="322" y="324" font-size="13" fill="#16a34a" font-weight="700" class="cc-f4">5. undo the mount: field → robot</text>
+<text x="336" y="342" font-size="13" fill="#16a34a" font-weight="700" class="cc-f4">= (8, 9 ft, 0°)</text>
+<text x="322" y="368" font-size="13" fill="#6b7280" class="cc-f7">A 180° turn as a quaternion (w, x, y, z): (0, 0, 0, 1)</text>
+</svg>

@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 396" width="640" height="396" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="aw-title aw-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="aw-title">Angles that go around: wrapping</title>
+<desc id="aw-desc">Animated. Left: a dial for the robot&#x27;s heading, 0 degrees to the right and counterclockwise positive, with plus and minus 180 at the left. The needle turns counterclockwise through 160, 170 and 179 degrees, crosses the left side, and the reading below jumps to -172, then -163 and -154 degrees. Right: the same six readings on a graph, one per sample: they climb, then drop by 351 degrees in one step (orange dashed). Then the unwrapped line (green) appears: 360 is added after the jump, so it keeps climbing through 188, 197 and 206 degrees. Last, the dial shows the turn from 170 degrees to -170 degrees: -170 minus 170 is -340, the long way round (orange dashed arc), and wrapping it, ((-340 + 180) mod 360) - 180, gives 20 degrees, the short way (green arc). With motion off it shows the graph with both lines and the two arcs. Sources: Sloth Tune analysis.py wrap180 and unwrap_deg; ManeuverProcedure.java; WPILib MathUtil.</desc>
+<style>
+.aw-f1 { opacity: 0; animation: aw-f1 14s linear infinite; }
+@keyframes aw-f1 { 0% { opacity: 0; } 0% { opacity: 0; } 0.5% { opacity: 1; } 62% { opacity: 1; } 64% { opacity: 0; } 100% { opacity: 0; } }
+.aw-m2 { transform-box: view-box; transform-origin: 0 0; transform: translate(150px, 180px) rotate(-206.0deg); animation: aw-m2 14s linear infinite; }
+@keyframes aw-m2 { 0% { transform: translate(150px, 180px) rotate(-160.00deg); } 1% { transform: translate(150px, 180px) rotate(-160.00deg); } 2% { transform: translate(150px, 180px) rotate(-160.00deg); } 3% { transform: translate(150px, 180px) rotate(-160.00deg); } 4% { transform: translate(150px, 180px) rotate(-160.00deg); } 5% { transform: translate(150px, 180px) rotate(-161.25deg); } 6% { transform: translate(150px, 180px) rotate(-162.50deg); } 7% { transform: translate(150px, 180px) rotate(-163.75deg); } 8% { transform: translate(150px, 180px) rotate(-165.00deg); } 9% { transform: translate(150px, 180px) rotate(-166.25deg); } 10% { transform: translate(150px, 180px) rotate(-167.50deg); } 11% { transform: translate(150px, 180px) rotate(-168.75deg); } 12% { transform: translate(150px, 180px) rotate(-170.00deg); } 13% { transform: translate(150px, 180px) rotate(-171.12deg); } 14% { transform: translate(150px, 180px) rotate(-172.25deg); } 15% { transform: translate(150px, 180px) rotate(-173.38deg); } 16% { transform: translate(150px, 180px) rotate(-174.50deg); } 17% { transform: translate(150px, 180px) rotate(-175.62deg); } 18% { transform: translate(150px, 180px) rotate(-176.75deg); } 19% { transform: translate(150px, 180px) rotate(-177.88deg); } 20% { transform: translate(150px, 180px) rotate(-179.00deg); } 21% { transform: translate(150px, 180px) rotate(-180.12deg); } 22% { transform: translate(150px, 180px) rotate(-181.25deg); } 23% { transform: translate(150px, 180px) rotate(-182.38deg); } 24% { transform: translate(150px, 180px) rotate(-183.50deg); } 25% { transform: translate(150px, 180px) rotate(-184.62deg); } 26% { transform: translate(150px, 180px) rotate(-185.75deg); } 27% { transform: translate(150px, 180px) rotate(-186.88deg); } 28% { transform: translate(150px, 180px) rotate(-188.00deg); } 29% { transform: translate(150px, 180px) rotate(-189.12deg); } 30% { transform: translate(150px, 180px) rotate(-190.25deg); } 31% { transform: translate(150px, 180px) rotate(-191.38deg); } 32% { transform: translate(150px, 180px) rotate(-192.50deg); } 33% { transform: translate(150px, 180px) rotate(-193.62deg); } 34% { transform: translate(150px, 180px) rotate(-194.75deg); } 35% { transform: translate(150px, 180px) rotate(-195.88deg); } 36% { transform: translate(150px, 180px) rotate(-197.00deg); } 37% { transform: translate(150px, 180px) rotate(-198.12deg); } 38% { transform: translate(150px, 180px) rotate(-199.25deg); } 39% { transform: translate(150px, 180px) rotate(-200.38deg); } 40% { transform: translate(150px, 180px) rotate(-201.50deg); } 41% { transform: translate(150px, 180px) rotate(-202.62deg); } 42% { transform: translate(150px, 180px) rotate(-203.75deg); } 43% { transform: translate(150px, 180px) rotate(-204.88deg); } 44% { transform: translate(150px, 180px) rotate(-206.00deg); } 45% { transform: translate(150px, 180px) rotate(-206.00deg); } 46% { transform: translate(150px, 180px) rotate(-206.00deg); } 47% { transform: translate(150px, 180px) rotate(-206.00deg); } 48% { transform: translate(150px, 180px) rotate(-206.00deg); } 49% { transform: translate(150px, 180px) rotate(-206.00deg); } 50% { transform: translate(150px, 180px) rotate(-206.00deg); } 51% { transform: translate(150px, 180px) rotate(-206.00deg); } 52% { transform: translate(150px, 180px) rotate(-206.00deg); } 53% { transform: translate(150px, 180px) rotate(-206.00deg); } 54% { transform: translate(150px, 180px) rotate(-206.00deg); } 55% { transform: translate(150px, 180px) rotate(-206.00deg); } 56% { transform: translate(150px, 180px) rotate(-206.00deg); } 57% { transform: translate(150px, 180px) rotate(-206.00deg); } 58% { transform: translate(150px, 180px) rotate(-206.00deg); } 59% { transform: translate(150px, 180px) rotate(-206.00deg); } 60% { transform: translate(150px, 180px) rotate(-206.00deg); } 61% { transform: translate(150px, 180px) rotate(-206.00deg); } 62% { transform: translate(150px, 180px) rotate(-206.00deg); } 63% { transform: translate(150px, 180px) rotate(-206.00deg); } 64% { transform: translate(150px, 180px) rotate(-206.00deg); } 65% { transform: translate(150px, 180px) rotate(-206.00deg); } 66% { transform: translate(150px, 180px) rotate(-206.00deg); } 67% { transform: translate(150px, 180px) rotate(-206.00deg); } 68% { transform: translate(150px, 180px) rotate(-206.00deg); } 69% { transform: translate(150px, 180px) rotate(-206.00deg); } 70% { transform: translate(150px, 180px) rotate(-206.00deg); } 71% { transform: translate(150px, 180px) rotate(-206.00deg); } 72% { transform: translate(150px, 180px) rotate(-206.00deg); } 73% { transform: translate(150px, 180px) rotate(-206.00deg); } 74% { transform: translate(150px, 180px) rotate(-206.00deg); } 75% { transform: translate(150px, 180px) rotate(-206.00deg); } 76% { transform: translate(150px, 180px) rotate(-206.00deg); } 77% { transform: translate(150px, 180px) rotate(-206.00deg); } 78% { transform: translate(150px, 180px) rotate(-206.00deg); } 79% { transform: translate(150px, 180px) rotate(-206.00deg); } 80% { transform: translate(150px, 180px) rotate(-206.00deg); } 81% { transform: translate(150px, 180px) rotate(-206.00deg); } 82% { transform: translate(150px, 180px) rotate(-206.00deg); } 83% { transform: translate(150px, 180px) rotate(-206.00deg); } 84% { transform: translate(150px, 180px) rotate(-206.00deg); } 85% { transform: translate(150px, 180px) rotate(-206.00deg); } 86% { transform: translate(150px, 180px) rotate(-206.00deg); } 87% { transform: translate(150px, 180px) rotate(-206.00deg); } 88% { transform: translate(150px, 180px) rotate(-206.00deg); } 89% { transform: translate(150px, 180px) rotate(-206.00deg); } 90% { transform: translate(150px, 180px) rotate(-206.00deg); } 91% { transform: translate(150px, 180px) rotate(-206.00deg); } 92% { transform: translate(150px, 180px) rotate(-206.00deg); } 93% { transform: translate(150px, 180px) rotate(-206.00deg); } 94% { transform: translate(150px, 180px) rotate(-206.00deg); } 95% { transform: translate(150px, 180px) rotate(-206.00deg); } 96% { transform: translate(150px, 180px) rotate(-206.00deg); } 97% { transform: translate(150px, 180px) rotate(-206.00deg); } 98% { transform: translate(150px, 180px) rotate(-206.00deg); } 99% { transform: translate(150px, 180px) rotate(-206.00deg); } 100% { transform: translate(150px, 180px) rotate(-206.00deg); } }
+.aw-f3 { opacity: 0; animation: aw-f3 14s linear infinite; }
+@keyframes aw-f3 { 0% { opacity: 0; } 0% { opacity: 0; } 0.5% { opacity: 1; } 62% { opacity: 1; } 64% { opacity: 0; } 100% { opacity: 0; } }
+.aw-w4 { opacity: 0; animation: aw-w4 14s step-end infinite; }
+@keyframes aw-w4 { 0% { opacity: 0; } 0.000% { opacity: 0; } 0.000% { opacity: 1; } 11.990% { opacity: 1; } 12.000% { opacity: 0; } 100% { opacity: 0; } }
+.aw-w5 { opacity: 0; animation: aw-w5 14s step-end infinite; }
+@keyframes aw-w5 { 0% { opacity: 0; } 11.990% { opacity: 0; } 12.000% { opacity: 1; } 19.990% { opacity: 1; } 20.000% { opacity: 0; } 100% { opacity: 0; } }
+.aw-w6 { opacity: 0; animation: aw-w6 14s step-end infinite; }
+@keyframes aw-w6 { 0% { opacity: 0; } 19.990% { opacity: 0; } 20.000% { opacity: 1; } 27.990% { opacity: 1; } 28.000% { opacity: 0; } 100% { opacity: 0; } }
+.aw-w7 { opacity: 0; animation: aw-w7 14s step-end infinite; }
+@keyframes aw-w7 { 0% { opacity: 0; } 27.990% { opacity: 0; } 28.000% { opacity: 1; } 35.990% { opacity: 1; } 36.000% { opacity: 0; } 100% { opacity: 0; } }
+.aw-w8 { opacity: 0; animation: aw-w8 14s step-end infinite; }
+@keyframes aw-w8 { 0% { opacity: 0; } 35.990% { opacity: 0; } 36.000% { opacity: 1; } 43.990% { opacity: 1; } 44.000% { opacity: 0; } 100% { opacity: 0; } }
+.aw-w9 { opacity: 0; animation: aw-w9 14s step-end infinite; }
+@keyframes aw-w9 { 0% { opacity: 0; } 43.990% { opacity: 0; } 44.000% { opacity: 1; } 63.990% { opacity: 1; } 64.000% { opacity: 0; } 100% { opacity: 0; } }
+.aw-f10 { opacity: 1; animation: aw-f10 14s linear infinite; }
+@keyframes aw-f10 { 0% { opacity: 0; } 50% { opacity: 0; } 52% { opacity: 1; } 97% { opacity: 1; } 100% { opacity: 0; } }
+.aw-f11 { opacity: 1; animation: aw-f11 14s linear infinite; }
+@keyframes aw-f11 { 0% { opacity: 0; } 54% { opacity: 0; } 56% { opacity: 1; } 97% { opacity: 1; } 100% { opacity: 0; } }
+.aw-f12 { opacity: 1; animation: aw-f12 14s linear infinite; }
+@keyframes aw-f12 { 0% { opacity: 0; } 3% { opacity: 0; } 5% { opacity: 1; } 97% { opacity: 1; } 100% { opacity: 0; } }
+.aw-f13 { opacity: 1; animation: aw-f13 14s linear infinite; }
+@keyframes aw-f13 { 0% { opacity: 0; } 11% { opacity: 0; } 13% { opacity: 1; } 97% { opacity: 1; } 100% { opacity: 0; } }
+.aw-f14 { opacity: 1; animation: aw-f14 14s linear infinite; }
+@keyframes aw-f14 { 0% { opacity: 0; } 19% { opacity: 0; } 21% { opacity: 1; } 97% { opacity: 1; } 100% { opacity: 0; } }
+.aw-f15 { opacity: 1; animation: aw-f15 14s linear infinite; }
+@keyframes aw-f15 { 0% { opacity: 0; } 27% { opacity: 0; } 29% { opacity: 1; } 97% { opacity: 1; } 100% { opacity: 0; } }
+.aw-f16 { opacity: 1; animation: aw-f16 14s linear infinite; }
+@keyframes aw-f16 { 0% { opacity: 0; } 35% { opacity: 0; } 37% { opacity: 1; } 97% { opacity: 1; } 100% { opacity: 0; } }
+.aw-f17 { opacity: 1; animation: aw-f17 14s linear infinite; }
+@keyframes aw-f17 { 0% { opacity: 0; } 43% { opacity: 0; } 45% { opacity: 1; } 97% { opacity: 1; } 100% { opacity: 0; } }
+.aw-f18 { opacity: 1; animation: aw-f18 14s linear infinite; }
+@keyframes aw-f18 { 0% { opacity: 0; } 28% { opacity: 0; } 30% { opacity: 1; } 97% { opacity: 1; } 100% { opacity: 0; } }
+.aw-f19 { opacity: 1; animation: aw-f19 14s linear infinite; }
+@keyframes aw-f19 { 0% { opacity: 0; } 64% { opacity: 0; } 66% { opacity: 1; } 97% { opacity: 1; } 100% { opacity: 0; } }
+.aw-f20 { opacity: 1; animation: aw-f20 14s linear infinite; }
+@keyframes aw-f20 { 0% { opacity: 0; } 72% { opacity: 0; } 74% { opacity: 1; } 97% { opacity: 1; } 100% { opacity: 0; } }
+.aw-f21 { opacity: 1; animation: aw-f21 14s linear infinite; }
+@keyframes aw-f21 { 0% { opacity: 0; } 64% { opacity: 0; } 66% { opacity: 1; } 97% { opacity: 1; } 100% { opacity: 0; } }
+.aw-f22 { opacity: 1; animation: aw-f22 14s linear infinite; }
+@keyframes aw-f22 { 0% { opacity: 0; } 72% { opacity: 0; } 74% { opacity: 1; } 97% { opacity: 1; } 100% { opacity: 0; } }
+.aw-f23 { opacity: 1; animation: aw-f23 14s linear infinite; }
+@keyframes aw-f23 { 0% { opacity: 0; } 78% { opacity: 0; } 80% { opacity: 1; } 97% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<defs><marker id="aw-ar-2563eb" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#2563eb"/></marker><marker id="aw-ar-ea580c" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#ea580c"/></marker><marker id="aw-ar-16a34a-3_2" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#16a34a"/></marker></defs>
+<text x="16" y="26" font-size="16" fill="#374151" font-weight="700">Angles that go around: wrapping</text>
+<text x="16" y="46" font-size="13" fill="#6b7280">A heading is reported from -180° to 180°; past 180 it comes back in at -180</text>
+<circle cx="150" cy="180" r="80" fill="#f9fafb" stroke="#6b7280" stroke-width="2"/>
+<line x1="230.0" y1="180.0" x2="220.0" y2="180.0" stroke="#6b7280" stroke-width="2"/>
+<line x1="219.3" y1="140.0" x2="215.0" y2="142.5" stroke="#6b7280" stroke-width="2"/>
+<line x1="190.0" y1="110.7" x2="187.5" y2="115.0" stroke="#6b7280" stroke-width="2"/>
+<line x1="150.0" y1="100.0" x2="150.0" y2="110.0" stroke="#6b7280" stroke-width="2"/>
+<line x1="110.0" y1="110.7" x2="112.5" y2="115.0" stroke="#6b7280" stroke-width="2"/>
+<line x1="80.7" y1="140.0" x2="85.0" y2="142.5" stroke="#6b7280" stroke-width="2"/>
+<line x1="70.0" y1="180.0" x2="80.0" y2="180.0" stroke="#6b7280" stroke-width="2"/>
+<line x1="80.7" y1="220.0" x2="85.0" y2="217.5" stroke="#6b7280" stroke-width="2"/>
+<line x1="110.0" y1="249.3" x2="112.5" y2="245.0" stroke="#6b7280" stroke-width="2"/>
+<line x1="150.0" y1="260.0" x2="150.0" y2="250.0" stroke="#6b7280" stroke-width="2"/>
+<line x1="190.0" y1="249.3" x2="187.5" y2="245.0" stroke="#6b7280" stroke-width="2"/>
+<line x1="219.3" y1="220.0" x2="215.0" y2="217.5" stroke="#6b7280" stroke-width="2"/>
+<line x1="65.0" y1="180.0" x2="74.0" y2="180.0" stroke="#ea580c" stroke-width="3"/>
+<text x="238" y="185" font-size="13" fill="#6b7280">0°</text>
+<text x="150" y="92" font-size="13" fill="#6b7280" text-anchor="middle">90°</text>
+<text x="150" y="278" font-size="13" fill="#6b7280" text-anchor="middle">-90°</text>
+<text x="62" y="185" font-size="13" fill="#ea580c" text-anchor="end" font-weight="700" class="aw-f1">±180°</text>
+<g class="aw-f3"><g class="aw-m2"><line x1="0" y1="0" x2="68" y2="0" stroke="#2563eb" stroke-width="4" stroke-linecap="round" marker-end="url(#aw-ar-2563eb)"/><circle r="6" fill="#2563eb"/></g></g>
+<text x="150" y="300" font-size="15" fill="#2563eb" text-anchor="middle" font-weight="700" class="aw-w4">gyro reads 160°</text>
+<text x="150" y="300" font-size="15" fill="#2563eb" text-anchor="middle" font-weight="700" class="aw-w5">gyro reads 170°</text>
+<text x="150" y="300" font-size="15" fill="#2563eb" text-anchor="middle" font-weight="700" class="aw-w6">gyro reads 179°</text>
+<text x="150" y="300" font-size="15" fill="#ea580c" text-anchor="middle" font-weight="700" class="aw-w7">gyro reads -172°</text>
+<text x="150" y="300" font-size="15" fill="#ea580c" text-anchor="middle" font-weight="700" class="aw-w8">gyro reads -163°</text>
+<text x="150" y="300" font-size="15" fill="#ea580c" text-anchor="middle" font-weight="700" class="aw-w9">gyro reads -154°</text>
+<text x="340" y="62" font-size="13" fill="#374151" font-weight="700">Heading log, one reading a sample</text>
+<line x1="340" y1="250.0" x2="624" y2="250.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="334" y="254" font-size="13" fill="#6b7280" text-anchor="end">-180</text>
+<line x1="340" y1="209.5" x2="624" y2="209.5" stroke="#e5e7eb" stroke-width="1"/>
+<text x="334" y="213.5" font-size="13" fill="#6b7280" text-anchor="end">-90</text>
+<line x1="340" y1="169.0" x2="624" y2="169.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="334" y="173" font-size="13" fill="#6b7280" text-anchor="end">0</text>
+<line x1="340" y1="128.5" x2="624" y2="128.5" stroke="#e5e7eb" stroke-width="1"/>
+<text x="334" y="132.5" font-size="13" fill="#6b7280" text-anchor="end">90</text>
+<line x1="340" y1="88.0" x2="624" y2="88.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="334" y="92" font-size="13" fill="#6b7280" text-anchor="end">180</text>
+<line x1="340" y1="70" x2="340" y2="250" stroke="#6b7280"/>
+<line x1="340" y1="250" x2="624" y2="250" stroke="#6b7280"/>
+<text x="366" y="266" font-size="13" fill="#6b7280" text-anchor="middle">1</text>
+<text x="416" y="266" font-size="13" fill="#6b7280" text-anchor="middle">2</text>
+<text x="466" y="266" font-size="13" fill="#6b7280" text-anchor="middle">3</text>
+<text x="516" y="266" font-size="13" fill="#6b7280" text-anchor="middle">4</text>
+<text x="566" y="266" font-size="13" fill="#6b7280" text-anchor="middle">5</text>
+<text x="616" y="266" font-size="13" fill="#6b7280" text-anchor="middle">6</text>
+<g class="aw-f10"><polyline points="366,97.0 416,92.5 466,88.4 516,84.4 566,80.3 616,76.3" fill="none" stroke="#16a34a" stroke-width="3"/><circle cx="516" cy="84.4" r="4.5" fill="#16a34a"/><circle cx="566" cy="80.3" r="4.5" fill="#16a34a"/><circle cx="616" cy="76.3" r="4.5" fill="#16a34a"/></g>
+<text x="570" y="104.35" font-size="13" fill="#16a34a" font-weight="700" class="aw-f11">+360</text>
+<circle class="aw-f12" cx="366" cy="97.0" r="5" fill="#2563eb"/>
+<line class="aw-f13" x1="366" y1="97.0" x2="416" y2="92.5" stroke="#2563eb" stroke-width="2.5"/>
+<circle class="aw-f13" cx="416" cy="92.5" r="5" fill="#2563eb"/>
+<line class="aw-f14" x1="416" y1="92.5" x2="466" y2="88.4" stroke="#2563eb" stroke-width="2.5"/>
+<circle class="aw-f14" cx="466" cy="88.4" r="5" fill="#2563eb"/>
+<line class="aw-f15" x1="466" y1="88.4" x2="516" y2="246.4" stroke="#ea580c" stroke-width="2.5" stroke-dasharray="5 4"/>
+<circle class="aw-f15" cx="516" cy="246.4" r="5" fill="#2563eb"/>
+<line class="aw-f16" x1="516" y1="246.4" x2="566" y2="242.3" stroke="#2563eb" stroke-width="2.5"/>
+<circle class="aw-f16" cx="566" cy="242.3" r="5" fill="#2563eb"/>
+<line class="aw-f17" x1="566" y1="242.3" x2="616" y2="238.3" stroke="#2563eb" stroke-width="2.5"/>
+<circle class="aw-f17" cx="616" cy="238.3" r="5" fill="#2563eb"/>
+<text x="524" y="173" font-size="13" fill="#ea580c" font-weight="700" class="aw-f18">jumps 351°</text>
+<circle cx="346" cy="282" r="5" fill="#2563eb"/>
+<text x="356" y="286" font-size="13" fill="#374151">as read</text>
+<g class="aw-f10"><line x1="430" y1="282" x2="450" y2="282" stroke="#16a34a" stroke-width="3"/></g>
+<text x="456" y="286" font-size="13" fill="#374151" class="aw-f10">unwrapped (unwrap_deg)</text>
+<g class="aw-f19"><path d="M96.8 170.6 A54 54 0 1 1 97.8 194.0" fill="none" stroke="#ea580c" stroke-width="3" stroke-dasharray="6 4" marker-end="url(#aw-ar-ea580c)"/></g>
+<g class="aw-f20"><path d="M60.4 164.2 A91 91 0 0 0 59.7 191.1" fill="none" stroke="#16a34a" stroke-width="4" marker-end="url(#aw-ar-16a34a-3_2)"/></g>
+<circle class="aw-f19" cx="71.2" cy="166.1" r="5" fill="#9333ea"/>
+<text x="62.84" y="144.79" font-size="13" fill="#9333ea" text-anchor="end" font-weight="700" class="aw-f19">170°</text>
+<circle class="aw-f19" cx="71.2" cy="193.9" r="5" fill="#9333ea"/>
+<text x="62.84" y="225.21" font-size="13" fill="#9333ea" text-anchor="end" font-weight="700" class="aw-f19">-170°</text>
+<text x="150" y="185" font-size="14" fill="#ea580c" text-anchor="middle" font-weight="700" class="aw-f19">340°</text>
+<text x="46" y="185" font-size="14" fill="#16a34a" text-anchor="end" font-weight="700" class="aw-f20">20°</text>
+<text x="150" y="300" font-size="15" fill="#9333ea" text-anchor="middle" font-weight="700" class="aw-f19">from 170° to -170°</text>
+<text x="16" y="336" font-size="13" fill="#374151" font-weight="700" class="aw-f21">Shortest turn:</text>
+<text x="16" y="356" font-size="13" fill="#ea580c" class="aw-f21">-170 - 170 = -340: the long way round</text>
+<text x="16" y="376" font-size="13" fill="#16a34a" font-weight="700" class="aw-f22">((-340 + 180) mod 360) - 180 = 20: turn 20° counterclockwise</text>
+<text x="340" y="312" font-size="13" fill="#6b7280" class="aw-f23">Python: wrap180 in analysis.py</text>
+<text x="340" y="332" font-size="13" fill="#6b7280" class="aw-f23">Java: Math.IEEEremainder(d, 360)</text>
+<text x="340" y="352" font-size="13" fill="#6b7280" class="aw-f23">WPILib: MathUtil.angleModulus (radians)</text>
+</svg>
