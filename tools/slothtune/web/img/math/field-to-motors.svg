@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 470" width="760" height="470" role="img" aria-labelledby="fm-title fm-desc" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+<title id="fm-title">From a move on the field to every swerve motor</title>
+<desc id="fm-desc">A worked example, animated in four steps. The driver asks for 8 ft/s toward the red wall while turning left at 90 degrees a second; the robot faces 30 degrees. Step 1: the move is turned into the robot's own frame: 6.93 ft/s forward and 4.0 ft/s to its right. Step 2: at each wheel the move is added to the turning part, 1.44 ft/s at right angles to the line from the center to that wheel. Step 3: each wheel steers to its arrow's angle. Step 4: a table gives each wheel's angle and steering motor turns, its speed, its drive motor rpm and volts.</desc>
+<style>
+.s1a { animation: s1a 16s linear infinite; }
+@keyframes s1a { 0% { opacity: 0; } 2% { opacity: 0; } 4% { opacity: 1; } 97% { opacity: 1; } 100% { opacity: 0; } }
+.s1b { animation: s1b 16s linear infinite; }
+@keyframes s1b { 0% { opacity: 0; } 10% { opacity: 0; } 12% { opacity: 1; } 97% { opacity: 1; } 100% { opacity: 0; } }
+.s2a { animation: s2a 16s linear infinite; }
+@keyframes s2a { 0% { opacity: 0; } 24% { opacity: 0; } 26% { opacity: 1; } 97% { opacity: 1; } 100% { opacity: 0; } }
+.s2b { animation: s2b 16s linear infinite; }
+@keyframes s2b { 0% { opacity: 0; } 34% { opacity: 0; } 36% { opacity: 1; } 97% { opacity: 1; } 100% { opacity: 0; } }
+.s4r0 { animation: s4r0 16s linear infinite; }
+@keyframes s4r0 { 0% { opacity: 0; } 72% { opacity: 0; } 74% { opacity: 1; } 97% { opacity: 1; } 100% { opacity: 0; } }
+.s4r1 { animation: s4r1 16s linear infinite; }
+@keyframes s4r1 { 0% { opacity: 0; } 76% { opacity: 0; } 78% { opacity: 1; } 97% { opacity: 1; } 100% { opacity: 0; } }
+.s4r2 { animation: s4r2 16s linear infinite; }
+@keyframes s4r2 { 0% { opacity: 0; } 80% { opacity: 0; } 82% { opacity: 1; } 97% { opacity: 1; } 100% { opacity: 0; } }
+.s4r3 { animation: s4r3 16s linear infinite; }
+@keyframes s4r3 { 0% { opacity: 0; } 84% { opacity: 0; } 86% { opacity: 1; } 97% { opacity: 1; } 100% { opacity: 0; } }
+.hl0 { opacity: 0; animation: hl0 16s linear infinite; }
+@keyframes hl0 { 0% { opacity: 0; } 1% { opacity: 0; } 2% { opacity: 1; } 23% { opacity: 1; } 24% { opacity: 0; } 100% { opacity: 0; } }
+.hl1 { opacity: 0; animation: hl1 16s linear infinite; }
+@keyframes hl1 { 0% { opacity: 0; } 23% { opacity: 0; } 24% { opacity: 1; } 47% { opacity: 1; } 48% { opacity: 0; } 100% { opacity: 0; } }
+.hl2 { opacity: 0; animation: hl2 16s linear infinite; }
+@keyframes hl2 { 0% { opacity: 0; } 47% { opacity: 0; } 48% { opacity: 1; } 71% { opacity: 1; } 72% { opacity: 0; } 100% { opacity: 0; } }
+.hl3 { opacity: 0; animation: hl3 16s linear infinite; }
+@keyframes hl3 { 0% { opacity: 0; } 71% { opacity: 0; } 72% { opacity: 1; } 99% { opacity: 1; } 100% { opacity: 0; } 100% { opacity: 0; } }
+.st0 { transform-box: fill-box; transform-origin: center; animation: st0 16s ease-in-out infinite; transform: rotate(25deg); }
+@keyframes st0 { 0% { transform: rotate(0deg); } 48% { transform: rotate(0deg); } 60% { transform: rotate(25deg); } 100% { transform: rotate(25deg); } }
+.st1 { transform-box: fill-box; transform-origin: center; animation: st1 16s ease-in-out infinite; transform: rotate(17deg); }
+@keyframes st1 { 0% { transform: rotate(0deg); } 48% { transform: rotate(0deg); } 60% { transform: rotate(17deg); } 100% { transform: rotate(17deg); } }
+.st2 { transform-box: fill-box; transform-origin: center; animation: st2 16s ease-in-out infinite; transform: rotate(44.7deg); }
+@keyframes st2 { 0% { transform: rotate(0deg); } 48% { transform: rotate(0deg); } 60% { transform: rotate(44.7deg); } 100% { transform: rotate(44.7deg); } }
+.st3 { transform-box: fill-box; transform-origin: center; animation: st3 16s ease-in-out infinite; transform: rotate(33deg); }
+@keyframes st3 { 0% { transform: rotate(0deg); } 48% { transform: rotate(0deg); } 60% { transform: rotate(33deg); } 100% { transform: rotate(33deg); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<defs><marker id="fm-d9480f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#d9480f"/></marker><marker id="fm-446ce3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#446ce3"/></marker><marker id="fm-8b46c8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#8b46c8"/></marker><marker id="fm-2b8a3e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#2b8a3e"/></marker><marker id="fm-868e96" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#868e96"/></marker><marker id="fm-222222" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#222222"/></marker></defs>
+<rect width="760" height="470" fill="#ffffff"/>
+<text x="16" y="28" font-size="16" fill="#222222" font-weight="700">From a move on the field to every motor</text>
+<text x="16" y="47" font-size="12" fill="#5c5c5c">8 ft/s toward red, turning left 90°/s, robot facing 30°. Arrows to scale.</text>
+<rect x="16" y="62" width="364" height="392" rx="6" fill="#f4f6f8" stroke="#ced4da"/>
+<line x1="46" y1="62" x2="46" y2="454" stroke="#e3e7eb"/>
+<line x1="86" y1="62" x2="86" y2="454" stroke="#e3e7eb"/>
+<line x1="126" y1="62" x2="126" y2="454" stroke="#e3e7eb"/>
+<line x1="166" y1="62" x2="166" y2="454" stroke="#e3e7eb"/>
+<line x1="206" y1="62" x2="206" y2="454" stroke="#e3e7eb"/>
+<line x1="246" y1="62" x2="246" y2="454" stroke="#e3e7eb"/>
+<line x1="286" y1="62" x2="286" y2="454" stroke="#e3e7eb"/>
+<line x1="326" y1="62" x2="326" y2="454" stroke="#e3e7eb"/>
+<line x1="366" y1="62" x2="366" y2="454" stroke="#e3e7eb"/>
+<line x1="16" y1="82" x2="380" y2="82" stroke="#e3e7eb"/>
+<line x1="16" y1="122" x2="380" y2="122" stroke="#e3e7eb"/>
+<line x1="16" y1="162" x2="380" y2="162" stroke="#e3e7eb"/>
+<line x1="16" y1="202" x2="380" y2="202" stroke="#e3e7eb"/>
+<line x1="16" y1="242" x2="380" y2="242" stroke="#e3e7eb"/>
+<line x1="16" y1="282" x2="380" y2="282" stroke="#e3e7eb"/>
+<line x1="16" y1="322" x2="380" y2="322" stroke="#e3e7eb"/>
+<line x1="16" y1="362" x2="380" y2="362" stroke="#e3e7eb"/>
+<line x1="16" y1="402" x2="380" y2="402" stroke="#e3e7eb"/>
+<line x1="16" y1="442" x2="380" y2="442" stroke="#e3e7eb"/>
+<line x1="30" y1="440" x2="90" y2="440" stroke="#222222" stroke-width="1.6" marker-end="url(#fm-222222)"/><line x1="30" y1="440" x2="30" y2="380" stroke="#222222" stroke-width="1.6" marker-end="url(#fm-222222)"/>
+<text x="96" y="444" font-size="12" fill="#222222">+x, toward red</text><text x="36" y="384" font-size="12" fill="#222222">+y</text>
+<polygon points="202.4,159.6 274.4,284.4 149.6,356.4 77.6,231.6" fill="#ffffff" fill-opacity="0.85" stroke="#222222" stroke-width="1.6" stroke-linejoin="round"/>
+<polygon points="237.3,212.2 253.9,213 246.3,227.8" fill="#222222"/>
+<g class="s1b"><line x1="176" y1="258" x2="224" y2="230.3" stroke="#868e96" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#fm-868e96)"/><line x1="224" y1="230.3" x2="240" y2="258" stroke="#868e96" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#fm-868e96)"/><text x="140" y="224" font-size="12" fill="#222222" font-weight="700">6.93 fwd</text><text x="234" y="249.3" font-size="12" fill="#222222" font-weight="700">4.0 right</text></g>
+<g class="s2a"><line x1="195.8" y1="184.2" x2="259.8" y2="184.2" stroke="#446ce3" stroke-width="2" marker-end="url(#fm-446ce3)"/><line x1="259.8" y1="184.2" x2="244" y2="180" stroke="#8b46c8" stroke-width="2" marker-end="url(#fm-8b46c8)"/></g>
+<g class="s2b"><line x1="195.8" y1="184.2" x2="244" y2="180" stroke="#2b8a3e" stroke-width="3" marker-end="url(#fm-2b8a3e)"/></g>
+<g transform="translate(195.8 184.2) rotate(-30)"><rect class="st0" x="-13" y="-5.5" width="26" height="11" rx="3" fill="#495057"/></g>
+<text x="210.4" y="133.6" font-size="12" font-weight="700" fill="#222222" text-anchor="middle">FL</text>
+<g class="s2a"><line x1="249.8" y1="277.8" x2="313.8" y2="277.8" stroke="#446ce3" stroke-width="2" marker-end="url(#fm-446ce3)"/><line x1="313.8" y1="277.8" x2="318" y2="262" stroke="#8b46c8" stroke-width="2" marker-end="url(#fm-8b46c8)"/></g>
+<g class="s2b"><line x1="249.8" y1="277.8" x2="318" y2="262" stroke="#2b8a3e" stroke-width="3" marker-end="url(#fm-2b8a3e)"/></g>
+<g transform="translate(249.8 277.8) rotate(-30)"><rect class="st1" x="-13" y="-5.5" width="26" height="11" rx="3" fill="#495057"/></g>
+<text x="304.4" y="296.4" font-size="12" font-weight="700" fill="#222222" text-anchor="middle">FR</text>
+<g class="s2a"><line x1="102.2" y1="238.2" x2="166.2" y2="238.2" stroke="#446ce3" stroke-width="2" marker-end="url(#fm-446ce3)"/><line x1="166.2" y1="238.2" x2="162" y2="254" stroke="#8b46c8" stroke-width="2" marker-end="url(#fm-8b46c8)"/></g>
+<g class="s2b"><line x1="102.2" y1="238.2" x2="162" y2="254" stroke="#2b8a3e" stroke-width="3" marker-end="url(#fm-2b8a3e)"/></g>
+<g transform="translate(102.2 238.2) rotate(-30)"><rect class="st2" x="-13" y="-5.5" width="26" height="11" rx="3" fill="#495057"/></g>
+<text x="47.6" y="227.6" font-size="12" font-weight="700" fill="#222222" text-anchor="middle">BL</text>
+<g class="s2a"><line x1="156.2" y1="331.8" x2="220.2" y2="331.8" stroke="#446ce3" stroke-width="2" marker-end="url(#fm-446ce3)"/><line x1="220.2" y1="331.8" x2="236" y2="336" stroke="#8b46c8" stroke-width="2" marker-end="url(#fm-8b46c8)"/></g>
+<g class="s2b"><line x1="156.2" y1="331.8" x2="236" y2="336" stroke="#2b8a3e" stroke-width="3" marker-end="url(#fm-2b8a3e)"/></g>
+<g transform="translate(156.2 331.8) rotate(-30)"><rect class="st3" x="-13" y="-5.5" width="26" height="11" rx="3" fill="#495057"/></g>
+<text x="141.6" y="390.4" font-size="12" font-weight="700" fill="#222222" text-anchor="middle">BR</text>
+<g class="s1a"><line x1="176" y1="258" x2="240" y2="258" stroke="#d9480f" stroke-width="3" marker-end="url(#fm-d9480f)"/><text x="142" y="296" font-size="12" fill="#d9480f" font-weight="700">asked: 8 ft/s</text><path d="M76 318 A116 116 0 0 1 116 158" fill="none" stroke="#d9480f" stroke-width="2" marker-end="url(#fm-d9480f)"/><text x="26" y="130" font-size="12" fill="#d9480f" font-weight="700">turning left</text><text x="26" y="145" font-size="12" fill="#d9480f" font-weight="700">90°/s</text></g>
+<g font-size="12"><rect x="24" y="70" width="12" height="4" fill="#446ce3"/><text x="40" y="76" fill="#222222">the move</text><rect x="110" y="70" width="12" height="4" fill="#8b46c8"/><text x="126" y="76" fill="#222222">turning: ω × r</text><rect x="232" y="70" width="12" height="4" fill="#2b8a3e"/><text x="248" y="76" fill="#222222">the wheel's</text></g>
+<rect class="hl0" x="396" y="66" width="352" height="46" rx="6" fill="#fff3bf"/>
+<text x="404" y="84" font-size="13" font-weight="700" fill="#222222">1. Field to robot</text><text x="404" y="102" font-size="12" fill="#222222">Turn the move by -30°: (8, 0) is 6.93 forward, 4.0 right.</text>
+<rect class="hl1" x="396" y="116" width="352" height="46" rx="6" fill="#fff3bf"/>
+<text x="404" y="134" font-size="13" font-weight="700" fill="#222222">2. Each wheel: move + turn</text><text x="404" y="152" font-size="12" fill="#222222">Add ω × r: 1.44 ft/s, square to the line out to that wheel.</text>
+<rect class="hl2" x="396" y="166" width="352" height="46" rx="6" fill="#fff3bf"/>
+<text x="404" y="184" font-size="13" font-weight="700" fill="#222222">3. Each wheel's angle and speed</text><text x="404" y="202" font-size="12" fill="#222222">angle = atan2(y, x), speed = √(x² + y²): the green arrow.</text>
+<rect class="hl3" x="396" y="216" width="352" height="46" rx="6" fill="#fff3bf"/>
+<text x="404" y="234" font-size="13" font-weight="700" fill="#222222">4. To the motors</text><text x="404" y="252" font-size="12" fill="#222222">Steer to the angle; drive rpm = speed ÷ (π × 3 in) × 5.08.</text>
+<line x1="396" y1="298" x2="748" y2="298" stroke="#adb5bd"/>
+<text x="404" y="290" font-size="12" font-weight="700" fill="#222222" text-anchor="start">Wheel</text>
+<text x="488" y="290" font-size="12" font-weight="700" fill="#222222" text-anchor="end">Angle</text>
+<text x="560" y="290" font-size="12" font-weight="700" fill="#222222" text-anchor="end">Steer motor</text>
+<text x="626" y="290" font-size="12" font-weight="700" fill="#222222" text-anchor="end">Speed</text>
+<text x="700" y="290" font-size="12" font-weight="700" fill="#222222" text-anchor="end">Drive motor</text>
+<text x="746" y="290" font-size="12" font-weight="700" fill="#222222" text-anchor="end">Volts</text>
+<g class="s4r0" font-size="12" fill="#222222"><text x="404" y="318" text-anchor="start">FL</text><text x="488" y="318" text-anchor="end">−25.0°</text><text x="560" y="318" text-anchor="end">−3.22 turns</text><text x="626" y="318" text-anchor="end">6.06 ft/s</text><text x="700" y="318" text-anchor="end">2,350 rpm</text><text x="746" y="318" text-anchor="end">5.1 V</text></g>
+<g class="s4r1" font-size="12" fill="#222222"><text x="404" y="342" text-anchor="start">FR</text><text x="488" y="342" text-anchor="end">−17.0°</text><text x="560" y="342" text-anchor="end">−2.19 turns</text><text x="626" y="342" text-anchor="end">8.75 ft/s</text><text x="700" y="342" text-anchor="end">3,396 rpm</text><text x="746" y="342" text-anchor="end">7.3 V</text></g>
+<g class="s4r2" font-size="12" fill="#222222"><text x="404" y="366" text-anchor="start">BL</text><text x="488" y="366" text-anchor="end">−44.7°</text><text x="560" y="366" text-anchor="end">−5.77 turns</text><text x="626" y="366" text-anchor="end">7.73 ft/s</text><text x="700" y="366" text-anchor="end">2,999 rpm</text><text x="746" y="366" text-anchor="end">6.5 V</text></g>
+<g class="s4r3" font-size="12" fill="#222222"><text x="404" y="390" text-anchor="start">BR</text><text x="488" y="390" text-anchor="end">−33.0°</text><text x="560" y="390" text-anchor="end">−4.26 turns</text><text x="626" y="390" text-anchor="end">9.98 ft/s</text><text x="700" y="390" text-anchor="end">3,873 rpm</text><text x="746" y="390" text-anchor="end">8.3 V</text></g>
+<text x="404" y="418" font-size="12" fill="#5c5c5c">MAXSwerve: steering 46.42:1, drive 5.08:1, 3 in wheel, NEO.</text>
+<text x="404" y="436" font-size="12" fill="#5c5c5c">Volts ≈ kS + kV × speed = 0.15 + 0.82 × speed.</text>
+<text x="404" y="454" font-size="12" fill="#5c5c5c">Steer turns are from straight ahead; minus is clockwise.</text>
+</svg>
