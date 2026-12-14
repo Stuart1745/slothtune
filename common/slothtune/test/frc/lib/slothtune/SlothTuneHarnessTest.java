@@ -261,10 +261,12 @@ class SlothTuneHarnessTest {
     loop(10);
     assertEquals(SlothTune.State.RUNNING, tune.state(), tune.message());
     io.steerMotors[1].tempC = 56; // a NEO 550 past its 55 C derate line
-    loop(3);
+    // Decision 318: the guard reads temperature ten times a second, so within 0.1 s (5 loops) and one more.
+    loop(6);
     assertEquals(SlothTune.State.ABORTED, tune.state());
     assertTrue(tune.message().contains("frontright steer") && tune.message().contains("cool"),
         tune.message());
+    loop(5); // the motor data goes out every fifth loop (decision 256)
     String[] names = nt.getStringArrayTopic(SlothTuneTopics.MOTORS_NAMES).subscribe(new String[0]).get();
     String[] stages = nt.getStringArrayTopic(SlothTuneTopics.MOTORS_STAGE).subscribe(new String[0]).get();
     assertEquals("frontright steer", names[1]);

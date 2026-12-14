@@ -310,8 +310,19 @@ public final class AkLogging {
     }
   }
 
-  /** One loop's outputs. Called by {@link SlothTune#periodic}. */
+  /** One loop's outputs, every motor's included, each module read here. */
   static void record(DrivetrainIO io, List<MotorGuard.Motor> motors, String test) {
+    record(io, null, null, null, null, motors, test, -1);
+  }
+
+  /**
+   * One loop's outputs. Called by {@link SlothTune#periodic}. Decision 318 (12-14, Sloth Tune's own
+   * loop at 22-31 ms of every 20): the module angles, speeds and setpoints live data read this loop
+   * (null to read them here), and each motor's thirteen outputs ten times a second, a fifth of the
+   * motors each loop ({@code beat} counts loops; below 0, every motor every loop).
+   */
+  static void record(DrivetrainIO io, double[] steer, double[] driveV, double[] steerSp, double[] driveSp,
+      List<MotorGuard.Motor> motors, String test, long beat) {
     if (!started) {
       return;
     }
@@ -320,10 +331,10 @@ public final class AkLogging {
     SwerveModuleState[] measured = new SwerveModuleState[n];
     SwerveModuleState[] setpoints = new SwerveModuleState[n];
     for (int m = 0; m < n; m++) {
-      double angle = io.steerDeg(m);
-      measured[m] = new SwerveModuleState(io.driveMps(m), Rotation2d.fromDegrees(angle));
-      double spV = io.driveSetpointMps(m);
-      double spA = io.steerSetpointDeg(m);
+      double angle = has(steer, m) ? steer[m] : io.steerDeg(m);
+      measured[m] = new SwerveModuleState(has(driveV, m) ? driveV[m] : io.driveMps(m), Rotation2d.fromDegrees(angle));
+      double spV = has(driveSp, m) ? driveSp[m] : io.driveSetpointMps(m);
+      double spA = has(steerSp, m) ? steerSp[m] : io.steerSetpointDeg(m);
       setpoints[m] = new SwerveModuleState(Double.isFinite(spV) ? spV : 0,
           Rotation2d.fromDegrees(Double.isFinite(spA) ? spA : angle));
     }
@@ -332,7 +343,11 @@ public final class AkLogging {
     double[] p = io.pose();
     Logger.recordOutput("Odometry/Robot", new Pose2d(p[0], p[1], Rotation2d.fromDegrees(p[2])));
     Logger.recordOutput("Drive/GyroYawDeg", io.headingDeg());
+    int i = 0;
     for (MotorGuard.Motor m : motors) {
+      if (beat >= 0 && (beat + i++) % 5 != 0) {
+        continue;
+      }
       String[] k = KEYS.computeIfAbsent(m.name, name -> {
         String b = "Motors/" + name + "/";
         return new String[] {b + "Stage", b + "HeatPct", b + "TempC", b + "Amps", b + "LimitA",
@@ -355,5 +370,9 @@ public final class AkLogging {
       Logger.recordOutput(k[12], m.appliedVolts());
     }
     Logger.recordOutput("SlothTune/Test", test);
+  }
+
+  private static boolean has(double[] a, int m) {
+    return a != null && m < a.length;
   }
 }

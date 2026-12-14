@@ -186,7 +186,7 @@ class LoopTimer221(unittest.TestCase):
         s = self.src()
         body = s[s.index("public void periodic() {"):]
         self.assertIn("loopMark = System.nanoTime();", body[:200])
-        self.assertIn("lap(14);\n    loopReport(now);", body.replace("\r\n", "\n"))
+        self.assertIn("lap(16);\n    loopReport(now);", body.replace("\r\n", "\n"))
         self.assertIn("avgMs > LOOP_WARN_MS && now - loopSaidS >= LOOP_SAY_EVERY_S", s)
 
 

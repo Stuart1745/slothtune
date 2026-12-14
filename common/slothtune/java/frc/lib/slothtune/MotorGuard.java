@@ -232,6 +232,9 @@ public final class MotorGuard {
     double lastResetS = Double.NEGATIVE_INFINITY;
     int brownouts;
     boolean brownout;
+    /** Decision 318: when its slow readings are next due (NaN: at the next update), and its offset. */
+    double nextSlowS = Double.NaN;
+    double slowPhaseS;
 
     Motor(String name, MotorKind kind, MotorChannel channel, boolean stallTimer) {
       this.name = name;
@@ -435,6 +438,13 @@ public final class MotorGuard {
   static final double SHUTOFF_HEAT = 0.85;
   static final double NO_OVERRIDE_HEAT = 0.95;
   static final double RESEND_S = 2.0;
+  /**
+   * Decision 318 (Stuart 12-14; Sloth Tune's own loop took 22-31 ms of every 20 on 12-05 and 12-07):
+   * what changes slowly (temperature, supply volts, warnings, faults) is read ten times a second, each
+   * motor on its own beat so they don't all land in one loop. Current, output and position, which the
+   * heat model and the stall timer integrate, are still read every loop.
+   */
+  static final double SLOW_S = 0.1;
   private static final int MAX_EVENTS = 20;
 
   private final Map<String, Motor> motors = new LinkedHashMap<>();
@@ -492,6 +502,7 @@ public final class MotorGuard {
       }
     }
     m.activeLimitA = m.baseLimitA;
+    m.slowPhaseS = (motors.size() % 5) * 0.02;
     motors.put(name, m);
     return m;
   }
@@ -637,28 +648,35 @@ public final class MotorGuard {
       m.flags = "not heard on the CAN bus";
       return;
     }
-    if (m.channel.resetSeen()) {
-      m.resets++;
-      m.lastResetS = nowS;
-      m.channel.clearResetFlag();
-      // It came back with the limit in its flash; ours (a policy cap or a derate) was never saved.
-      m.resendLimit = true;
-      event(nowS, m.name + " rebooted: it lost power for a moment. Check its power leads, the PDH"
-          + " port and its breaker.");
+    // Decision 318: the slow readings at 10 Hz (the first update reads them all at once).
+    // The first update reads them all; the next comes after its offset, then every 0.1 s, so no motor
+    // waits longer than 0.1 s and they don't all land in one loop. (1e-9: loop times add up in floats.)
+    boolean slow = !(nowS < m.nextSlowS - 1e-9);
+    if (slow) {
+      m.nextSlowS = nowS + (Double.isNaN(m.nextSlowS) ? m.slowPhaseS : SLOW_S);
+      if (m.channel.resetSeen()) {
+        m.resets++;
+        m.lastResetS = nowS;
+        m.channel.clearResetFlag();
+        // It came back with the limit in its flash; ours (a policy cap or a derate) was never saved.
+        m.resendLimit = true;
+        event(nowS, m.name + " rebooted: it lost power for a moment. Check its power leads, the PDH"
+            + " port and its breaker.");
+      }
+      boolean bo = m.channel.brownoutWarning();
+      if (bo && !m.brownout) {
+        m.brownouts++;
+      }
+      m.brownout = bo;
+      m.tempC = m.channel.tempC();
+      m.busVolts = m.channel.busVolts();
     }
-    boolean bo = m.channel.brownoutWarning();
-    if (bo && !m.brownout) {
-      m.brownouts++;
-    }
-    m.brownout = bo;
     double amps = m.channel.amps();
-    double temp = m.channel.tempC();
+    double temp = m.tempC;
     double duty = m.channel.appliedDuty();
     double rot = m.channel.motorRotations();
     m.amps = amps;
     m.duty = duty;
-    m.tempC = temp;
-    m.busVolts = m.channel.busVolts();
     if (Double.isFinite(rot) && Double.isFinite(m.lastRotations) && dt > 0) {
       m.rpm = (rot - m.lastRotations) / dt * 60.0;
     }
@@ -767,31 +785,33 @@ public final class MotorGuard {
     }
     m.cause = cause;
 
-    // Failures the guard can only report.
-    List<String> flags = new ArrayList<>();
+    // Failures the guard can only report: timed every loop, read and worded at 10 Hz (decision 318).
     boolean noCurrent = Math.abs(duty) > 0.25 && Double.isFinite(amps) && amps < 0.5 && !turning;
     m.noCurrentS = noCurrent ? m.noCurrentS + dt : 0;
-    if (m.noCurrentS > 0.5) {
-      flags.add("output but no current: unplugged power, an open phase or a burnt winding");
+    if (slow) {
+      List<String> flags = new ArrayList<>();
+      if (m.noCurrentS > 0.5) {
+        flags.add("output but no current: unplugged power, an open phase or a burnt winding");
+      }
+      if (Double.isFinite(temp) && !plausibleTemp(temp)) {
+        flags.add(String.format("temperature sensor reads %.0f C: unplugged or faulty", temp));
+      }
+      String active = m.channel.activeFaults();
+      if (active != null && !active.isEmpty()) {
+        flags.add("faults: " + active);
+      }
+      // A fault latched earlier and no longer active is history, not a failure: kept apart so a
+      // healthy motor never shows red for something that cleared long ago.
+      String sticky = m.channel.stickyFaults();
+      m.history = sticky != null && !sticky.isEmpty() ? "faults since last cleared: " + sticky : "";
+      m.flags = String.join("; ", flags);
     }
-    if (Double.isFinite(temp) && !plausibleTemp(temp)) {
-      flags.add(String.format("temperature sensor reads %.0f C: unplugged or faulty", temp));
-    }
-    String active = m.channel.activeFaults();
-    if (active != null && !active.isEmpty()) {
-      flags.add("faults: " + active);
-    }
-    // A fault latched earlier and no longer active is history, not a failure: kept apart so a
-    // healthy motor never shows red for something that cleared long ago.
-    String sticky = m.channel.stickyFaults();
-    m.history = sticky != null && !sticky.isEmpty() ? "faults since last cleared: " + sticky : "";
     String isA = m.channel.controllerModel();
     String cls = m.channel.controllerClass();
     m.codeIssue = isA != null && cls != null && !isA.isEmpty() && !cls.isEmpty() && !isA.equals(cls)
         ? "is a " + isA + " but the code created a " + cls
             + ": create it as new " + javaClass(isA) + "(...), or for a swerve motor fix the YAGSL type"
         : "";
-    m.flags = String.join("; ", flags);
   }
 
   private static String describe(Motor m, Stage target, Stage sensor, Stage model, double temp,

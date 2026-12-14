@@ -1039,9 +1039,11 @@ public final class SlothTune {
     }
     liveArray(SlothTuneTopics.WIRING_CAN_BUSES).set(buses);
     AkLogging.recordCan(buses);
+    lap(7);
     if (dashboard != null) {
       dashboard.update(list, byPort, guard.overrideRemainingS(now));
     }
+    lap(8);
     liveStrings(SlothTuneTopics.MOTORS_NAMES).set(names);
     liveStrings(SlothTuneTopics.MOTORS_KINDS).set(kinds);
     liveStrings(SlothTuneTopics.MOTORS_STAGE).set(stages);
@@ -1300,9 +1302,10 @@ public final class SlothTune {
   // Decision 221 (Stuart 12-05): what this loop costs on the robot, part by part. Black team's loop ran
   // 31 ms of its 20 ms every loop, and WPILib's own timing names only robotPeriodic. Once a minute, while
   // the average is over LOOP_WARN_MS, one line says which parts take it.
+  // Decision 318 (12-14): live data and the module watch, motor data and its alerts, timed apart.
   private static final String[] LOOP_PARTS = {"tracking", "motor guard", "PDH", "battery", "vision",
-      "live data", "motor data", "overrides", "LEDs", "AdvantageKit", "gains", "systems", "sensors",
-      "tests", "status"};
+      "live data", "module watch", "motor data", "motor alerts", "overrides", "LEDs", "AdvantageKit",
+      "gains", "systems", "sensors", "tests", "status"};
   private static final double LOOP_WARN_MS = 10.0;
   private static final double LOOP_WINDOW_S = 5.0;
   private static final double LOOP_SAY_EVERY_S = 60.0;
@@ -1409,7 +1412,7 @@ public final class SlothTune {
       pollVision(now);
       lap(4);
       publishLive(now);
-      lap(5);
+      lap(6);
       // Decision 256 (12-05: Sloth Tune's own loop took 10.6 ms of every 20, "motor data" the most): every
       // motor's settings, firmware and status at 10 Hz (the laptop reads them at 10 Hz); the CAN error
       // count, which catches glitches that last milliseconds, still every loop.
@@ -1418,28 +1421,30 @@ public final class SlothTune {
       } else {
         countCanErrors();
       }
-      lap(6);
+      lap(7);
       handleMotorOverride(now);
       handleClearSticky();
       numbers.poll();
       applyCarpet();
-      lap(7);
-      ledBoard.periodic(now, signals.enabled(), signals.fmsAttached(), simulation);
-      lap(8);
-      AkLogging.record(io, guard.motors(), state == State.RUNNING ? lastTest : "");
       lap(9);
+      ledBoard.periodic(now, signals.enabled(), signals.fmsAttached(), simulation);
+      lap(10);
+      // Decision 318: the module readings live data took this loop, and each motor at 10 Hz.
+      AkLogging.record(io, akSteer, akDriveV, akSteerSp, akDriveSp, guard.motors(),
+          state == State.RUNNING ? lastTest : "", motorsLoop);
+      lap(11);
       handleSimEnable();
       // No gain changes during a match or a test, from any path: the laptop, an agent, AdvantageScope.
       String gainsBlocked = signals.fmsAttached() ? "the FMS is attached"
           : state == State.RUNNING || state == State.WAITING ? "a test is running" : null;
       gains.poll(gainsBlocked);
       gains.pollTuning(gainsBlocked);
-      lap(10);
+      lap(12);
       if (systemBoard == null) {
         systemBoard = new SystemBoard(nt, bootId, systems);
       }
       systemBoard.periodic(gainsBlocked);
-      lap(11);
+      lap(13);
       for (CurrentSensor s : currentSensors) {
         s.update(now);
       }
@@ -1448,11 +1453,11 @@ public final class SlothTune {
       if (gainsNow != null) {
         AkLogging.recordGains(gainsNow, gains.reason());
       }
-      lap(12);
+      lap(14);
       handleAbort();
       handleCommand(now);
       runActive(now);
-      lap(13);
+      lap(15);
     } catch (RuntimeException e) {
       DriverStation.reportError("[slothtune] " + e, e.getStackTrace());
       if (proc != null) {
@@ -1461,7 +1466,7 @@ public final class SlothTune {
     }
     publishStatus(isDeadmanHeld(now));
     publishLive();
-    lap(14);
+    lap(16);
     loopReport(now);
   }
 
@@ -2223,11 +2228,38 @@ public final class SlothTune {
     return live.computeIfAbsent(topic, k -> nt.getDoubleArrayTopic(k).publish());
   }
 
+  /**
+   * Decision 318 (Stuart 12-14; Sloth Tune's own loop took 22-31 ms of every 20): what changes slowly
+   * (temperatures, fault words, the Through Bore notes, the gyro's status) is read ten times a second
+   * and kept between; angles, speeds, volts and amps every loop. The module watch still judges every
+   * loop; what it publishes goes out at 10 Hz.
+   */
+  private static final double LIVE_SLOW_S = 0.1;
+  private double liveSlowDueS = Double.NaN;
+  private double[] liveDriveTempC = new double[0];
+  private double[] liveSteerTempC = new double[0];
+  private String[] liveFaultWords = new String[0];
+  private String[] liveAbsNotes = new String[0];
+  private DrivetrainIO.GyroStatus liveGyroStatus;
+  /** This loop's module readings, for AdvantageKit (decision 318: read once, used twice). */
+  private double[] akSteer;
+  private double[] akDriveV;
+  private double[] akSteerSp;
+  private double[] akDriveSp;
+
   private void publishLive(double now) {
     int n = io.moduleCount();
     // Each steering Through Bore's version and setting: written only while disabled (ThroughBore).
     io.checkSteerAbsEncoders(!signals.enabled(), now);
-    String[] absEncoder = new String[n];
+    boolean slow = !(now < liveSlowDueS) || liveDriveTempC.length != n || liveGyroStatus == null;
+    if (slow) {
+      liveSlowDueS = now + LIVE_SLOW_S;
+      liveDriveTempC = new double[n];
+      liveSteerTempC = new double[n];
+      liveFaultWords = new String[n];
+      liveAbsNotes = new String[n];
+    }
+    String[] absEncoder = liveAbsNotes;
     double[] steer = new double[n];
     double[] steerSp = new double[n];
     double[] steerMotor = new double[n];
@@ -2239,10 +2271,10 @@ public final class SlothTune {
     double[] steerVolts = new double[n];
     double[] driveAmps = new double[n];
     double[] steerAmps = new double[n];
-    double[] driveTemp = new double[n];
-    double[] steerTemp = new double[n];
+    double[] driveTemp = liveDriveTempC;
+    double[] steerTemp = liveSteerTempC;
     double[] absIssue = new double[n];
-    String[] faults = new String[n];
+    String[] faults = liveFaultWords;
     for (int m = 0; m < n; m++) {
       steer[m] = io.steerDeg(m);
       steerSp[m] = io.steerSetpointDeg(m);
@@ -2255,12 +2287,18 @@ public final class SlothTune {
       steerVolts[m] = io.steerVolts(m);
       driveAmps[m] = io.driveAmps(m);
       steerAmps[m] = io.steerAmps(m);
-      driveTemp[m] = io.driveTempC(m);
-      steerTemp[m] = io.steerTempC(m);
       absIssue[m] = io.absoluteReadIssue(m) ? 1 : 0;
-      faults[m] = io.faults(m);
-      absEncoder[m] = io.steerAbsEncoder(m);
+      if (slow) {
+        driveTemp[m] = io.driveTempC(m);
+        steerTemp[m] = io.steerTempC(m);
+        faults[m] = io.faults(m);
+        absEncoder[m] = io.steerAbsEncoder(m);
+      }
     }
+    akSteer = steer;
+    akDriveV = driveV;
+    akSteerSp = steerSp;
+    akDriveSp = driveSp;
     liveArray(SlothTuneTopics.LIVE_STEER_DEG).set(steer);
     liveArray(SlothTuneTopics.LIVE_STEER_SETPOINT_DEG).set(steerSp);
     liveArray(SlothTuneTopics.LIVE_STEER_MOTOR_DEG).set(steerMotor);
@@ -2272,11 +2310,14 @@ public final class SlothTune {
     liveArray(SlothTuneTopics.LIVE_STEER_VOLTS).set(steerVolts);
     liveArray(SlothTuneTopics.LIVE_DRIVE_AMPS).set(driveAmps);
     liveArray(SlothTuneTopics.LIVE_STEER_AMPS).set(steerAmps);
-    liveArray(SlothTuneTopics.LIVE_DRIVE_TEMP_C).set(driveTemp);
-    liveArray(SlothTuneTopics.LIVE_STEER_TEMP_C).set(steerTemp);
     liveAbsIssue.set(absIssue);
-    liveFaults.set(faults);
-    liveAbsEncoder.set(absEncoder);
+    if (slow) {
+      liveArray(SlothTuneTopics.LIVE_DRIVE_TEMP_C).set(driveTemp);
+      liveArray(SlothTuneTopics.LIVE_STEER_TEMP_C).set(steerTemp);
+      liveFaults.set(faults);
+      liveAbsEncoder.set(absEncoder);
+    }
+    lap(5);
     if (watch == null) {
       String[] mods = new String[n];
       for (int m = 0; m < n; m++) {
@@ -2285,9 +2326,12 @@ public final class SlothTune {
       watch = new ModuleWatch(mods);
       watchBoard = new ModuleWatch.Board(nt);
     }
-    DrivetrainIO.GyroStatus gyro = io.gyroStatus();
-    liveGyro.set(new String[] {gyro.type(), gyro.connected() ? "connected" : "NOT CONNECTED",
-        gyro.calibrating() ? "calibrating" : "ready", gyro.faults()});
+    if (slow) {
+      liveGyroStatus = io.gyroStatus();
+      liveGyro.set(new String[] {liveGyroStatus.type(), liveGyroStatus.connected() ? "connected" : "NOT CONNECTED",
+          liveGyroStatus.calibrating() ? "calibrating" : "ready", liveGyroStatus.faults()});
+    }
+    DrivetrainIO.GyroStatus gyro = liveGyroStatus;
     if (guard.motorCount() != watch.motorCount()) {
       watch.bindMotors(guard.motors());
     }
@@ -2320,11 +2364,13 @@ public final class SlothTune {
     in.gyroCalibrating = gyro.calibrating();
     in.gyroFaults = gyro.faults();
     watch.update(now, in);
-    watchBoard.publish(watch);
-    if (dashboard != null) {
-      dashboard.modules(watch);
+    if (slow) {
+      watchBoard.publish(watch);
+      if (dashboard != null) {
+        dashboard.modules(watch);
+      }
+      AkLogging.recordWatch(watch.flags());
     }
-    AkLogging.recordWatch(watch.flags());
     if (now - lastGyroDetails >= 0.5) {
       lastGyroDetails = now;
       liveGyroDetails.set(io.gyroDetails());
