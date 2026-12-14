@@ -21,6 +21,5 @@
   },
   "advantageScopeTuning": true,
   "steerEncoderWarnDeg": 1.0,
-  "podGains": {"frontleft": {"steer": {"p": 0.00937, "i": 4.8e-05, "d": 0.0585, "iz": 3}}, "frontright": {"steer": {"p": 0.00937, "i": 4.8e-05, "d": 0.0585, "iz": 3}}, "backleft": {"steer": {"p": 0.00937, "i": 4.8e-05, "d": 0.0585, "iz": 3}}, "backright": {"steer": {"p": 0.00937, "i": 4.8e-05, "d": 0.0585, "iz": 3}}},
-  "numbersMeta": {"systems/Shooter/physics": {"source": "code", "at": "2026-12-10T19:49:51Z", "fp": "4c2b2d01239b"}}
+  "podGains": {"frontleft": {"steer": {"p": 0.00937, "i": 4.8e-05, "d": 0.0585, "iz": 3}}, "frontright": {"steer": {"p": 0.00937, "i": 4.8e-05, "d": 0.0585, "iz": 3}}, "backleft": {"steer": {"p": 0.00937, "i": 4.8e-05, "d": 0.0585, "iz": 3}}, "backright": {"steer": {"p": 0.00937, "i": 4.8e-05, "d": 0.0585, "iz": 3}}}
 }
