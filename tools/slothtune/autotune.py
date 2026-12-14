@@ -1484,7 +1484,10 @@ class RobotRunner:
         return list(self.s.link.robot_info().get("modules") or [])
 
     def gains(self):
-        return self.s.link.gains()
+        # The robot can disconnect after a run ends while the page still asks how it went (12-14:
+        # /api/autotune failed on None.gains()): no robot, no live gains to compare.
+        link = self.s.link
+        return link.gains() if link is not None else {}
 
     def run(self, test, args=None):
         res, doc, path = self.s.run_test_sync(test, "ALL", dict(args or {}))

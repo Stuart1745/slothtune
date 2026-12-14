@@ -389,3 +389,12 @@ class RulesTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DisconnectedTest(unittest.TestCase):
+    def test_no_robot_no_live_gains(self):
+        """12-14: the page asked how a finished auto-tune went after the robot disconnected."""
+        from types import SimpleNamespace
+        from slothtune import autotune as AT
+        self.assertEqual(AT.RobotRunner(SimpleNamespace(link=None)).gains(), {})
+
