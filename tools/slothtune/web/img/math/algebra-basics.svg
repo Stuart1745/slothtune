@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 532" width="520" height="532" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="ab-title ab-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="ab-title">Algebra: solve for the one you don't know</title>
+<desc id="ab-desc">Animated, plays once (36 seconds) and holds the finished picture. A balance scale stays level the whole time: an equation says both sides are equal. Step 1: the left pan holds 12 V and the right pan holds 40 A × R, so 12 V = 40 A × R, Ohm's law with R (in ohms) the one we don't know. Step 2: R is multiplied by 40 A, so undo it by dividing BOTH sides by 40 A: the pans read 12 V ÷ 40 A and 40 A × R ÷ 40 A, and the scale stays level. Step 3: on the right, 40 A ÷ 40 A = 1, so those two cross out and only R is left: 12 V ÷ 40 A = R. Step 4: R = 12 ÷ 40 = 0.3 ohm; the units divide too, volts divided by amps is ohms. Step 5: check by putting the answer back in: 40 A × 0.3 Ω = 12 V, a check mark. Side note on order of operations: parentheses first, then multiply and divide, then add and subtract, left to right, so 2 + 3 × 4 = 2 + 12 = 14, not 20, which would be (2 + 3) × 4. With motion off it shows the final pans, 0.3 ohm and R, and every step.</desc>
+<style>
+/* Plays once (36 s) and holds. A new step every 6 s: 12 V = 40 A x R; divide both sides by 40 A; the 40 A cancel; R = 0.3 ohm; the check; then the order-of-operations note. The pans change with the steps. Without motion: the last frame. */
+.ab1 { opacity: 0; animation: ab1 36s linear 1 both; }
+@keyframes ab1 { 0% { opacity: 0; } 0% { opacity: 0; } 0.028% { opacity: 1; } 16.639% { opacity: 1; } 16.667% { opacity: 0; } 100% { opacity: 0; } }
+.ab2 { opacity: 0; animation: ab2 36s linear 1 both; }
+@keyframes ab2 { 0% { opacity: 0; } 16.667% { opacity: 0; } 17.778% { opacity: 1; } 48.889% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 0; } }
+.ab3 { opacity: 1; animation: ab3 36s linear 1 both; }
+@keyframes ab3 { 0% { opacity: 0; } 50% { opacity: 0; } 51.111% { opacity: 1; } 100% { opacity: 1; } }
+.ab4 { opacity: 0; animation: ab4 36s linear 1 both; }
+@keyframes ab4 { 0% { opacity: 0; } 0% { opacity: 0; } 0.028% { opacity: 1; } 16.639% { opacity: 1; } 16.667% { opacity: 0; } 100% { opacity: 0; } }
+.ab5 { opacity: 0; animation: ab5 36s linear 1 both; }
+@keyframes ab5 { 0% { opacity: 0; } 16.667% { opacity: 0; } 17.778% { opacity: 1; } 32.222% { opacity: 1; } 33.333% { opacity: 0; } 100% { opacity: 0; } }
+.ab6 { opacity: 1; animation: ab6 36s linear 1 both; }
+@keyframes ab6 { 0% { opacity: 0; } 33.333% { opacity: 0; } 34.444% { opacity: 1; } 100% { opacity: 1; } }
+.ab7 { opacity: 1; animation: ab7 36s linear 1 both; }
+@keyframes ab7 { 0% { opacity: 0; } 16.667% { opacity: 0; } 18.056% { opacity: 1; } 100% { opacity: 1; } }
+.ab8 { opacity: 1; animation: ab8 36s linear 1 both; }
+@keyframes ab8 { 0% { opacity: 0; } 33.333% { opacity: 0; } 34.722% { opacity: 1; } 100% { opacity: 1; } }
+.ab9 { opacity: 1; animation: ab9 36s linear 1 both; }
+@keyframes ab9 { 0% { opacity: 0; } 50% { opacity: 0; } 51.389% { opacity: 1; } 100% { opacity: 1; } }
+.ab10 { opacity: 1; animation: ab10 36s linear 1 both; }
+@keyframes ab10 { 0% { opacity: 0; } 66.667% { opacity: 0; } 68.056% { opacity: 1; } 100% { opacity: 1; } }
+.ab11 { opacity: 1; animation: ab11 36s linear 1 both; }
+@keyframes ab11 { 0% { opacity: 0; } 33.333% { opacity: 0; } 34.722% { opacity: 1; } 100% { opacity: 1; } }
+.ab12 { opacity: 1; animation: ab12 36s linear 1 both; }
+@keyframes ab12 { 0% { opacity: 0; } 83.333% { opacity: 0; } 84.722% { opacity: 1; } 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" fill="#222222" font-weight="700">Algebra: solve for the one you don't know</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">An equation is a balance. Do the same thing to both sides and it stays level.</text>
+<g transform="translate(0,-24)">
+<path d="M230 240L290 240L282 228L238 228Z" fill="#e0e0e0" stroke="#5c5c5c" stroke-width="1.2"/>
+<rect x="256" y="112" width="8" height="116" fill="#e0e0e0" stroke="#5c5c5c" stroke-width="1.2"/>
+<path d="M130 114L44 178M130 114L216 178" stroke="#9e9e9e" stroke-width="1.2"/>
+<path d="M390 114L304 178M390 114L476 178" stroke="#9e9e9e" stroke-width="1.2"/>
+<rect x="118" y="107" width="284" height="10" rx="5" fill="#cfcfcf" stroke="#5c5c5c" stroke-width="1.2"/>
+<circle cx="130" cy="112" r="3" fill="#5c5c5c"/>
+<path d="M40 178H220Q200 200 130 200Q60 200 40 178Z" fill="#eeeeee" stroke="#5c5c5c" stroke-width="1.2"/>
+<rect x="52" y="148" width="156" height="28" rx="4" fill="#ffffff" stroke="#9e9e9e" stroke-width="1.2"/>
+<circle cx="390" cy="112" r="3" fill="#5c5c5c"/>
+<path d="M300 178H480Q460 200 390 200Q320 200 300 178Z" fill="#eeeeee" stroke="#5c5c5c" stroke-width="1.2"/>
+<rect x="312" y="148" width="156" height="28" rx="4" fill="#ffffff" stroke="#9e9e9e" stroke-width="1.2"/>
+<circle cx="260" cy="112" r="13" fill="#ffffff" stroke="#5c5c5c" stroke-width="1.4"/>
+<text x="260" y="118" font-size="17" fill="#222222" font-weight="700" text-anchor="middle">=</text>
+<text x="130" y="218" font-size="11" fill="#5c5c5c" text-anchor="middle">left side</text>
+<text x="390" y="218" font-size="11" fill="#5c5c5c" text-anchor="middle">right side</text>
+<text x="130" y="168" font-size="16" fill="#222222" font-weight="700" text-anchor="middle" class="ab1">12 V</text>
+<text x="130" y="168" font-size="16" fill="#222222" font-weight="700" text-anchor="middle" class="ab2">12 V <tspan fill="#6a1b9a">÷ 40 A</tspan></text>
+<text x="130" y="168" font-size="16" fill="#222222" font-weight="700" text-anchor="middle" class="ab3"><tspan fill="#e65100">0.3 Ω</tspan></text>
+<text x="390" y="168" font-size="16" fill="#222222" font-weight="700" text-anchor="middle" class="ab4">40 A × <tspan fill="#e65100">R</tspan></text>
+<text x="390" y="168" font-size="16" fill="#222222" font-weight="700" text-anchor="middle" class="ab5">40 A × <tspan fill="#e65100">R</tspan> <tspan fill="#6a1b9a">÷ 40 A</tspan></text>
+<text x="390" y="168" font-size="16" fill="#222222" font-weight="700" text-anchor="middle" class="ab6"><tspan fill="#e65100">R</tspan></text>
+</g>
+<g><circle cx="28" cy="232" r="10" fill="#eeeeee" stroke="#9e9e9e" stroke-width="1"/><text x="28" y="236" font-size="12" fill="#222222" font-weight="700" text-anchor="middle">1</text></g>
+<g class="ab7"><circle cx="28" cy="278" r="10" fill="#eeeeee" stroke="#9e9e9e" stroke-width="1"/><text x="28" y="282" font-size="12" fill="#222222" font-weight="700" text-anchor="middle">2</text></g>
+<g class="ab8"><circle cx="28" cy="324" r="10" fill="#eeeeee" stroke="#9e9e9e" stroke-width="1"/><text x="28" y="328" font-size="12" fill="#222222" font-weight="700" text-anchor="middle">3</text></g>
+<g class="ab9"><circle cx="28" cy="370" r="10" fill="#eeeeee" stroke="#9e9e9e" stroke-width="1"/><text x="28" y="374" font-size="12" fill="#222222" font-weight="700" text-anchor="middle">4</text></g>
+<g class="ab10"><circle cx="28" cy="416" r="10" fill="#eeeeee" stroke="#9e9e9e" stroke-width="1"/><text x="28" y="420" font-size="12" fill="#222222" font-weight="700" text-anchor="middle">5</text></g>
+<g><text x="46" y="238" font-size="17" fill="#222222" font-weight="700">12 V = 40 A × <tspan fill="#e65100">R</tspan></text><text x="46" y="256" font-size="12" fill="#5c5c5c">Ohm's law with two numbers known. R (in ohms) is the one we don't know.</text></g>
+<g class="ab7"><text x="46" y="284" font-size="17" fill="#222222" font-weight="700">12 V <tspan fill="#6a1b9a">÷ 40 A</tspan> =</text><text x="161" y="284" font-size="17" fill="#222222" font-weight="700">40 A ×</text><text x="219" y="284" font-size="17" fill="#222222" font-weight="700"><tspan fill="#e65100">R</tspan></text><text x="235" y="284" font-size="17" fill="#222222" font-weight="700"><tspan fill="#6a1b9a">÷ 40 A</tspan></text><text x="46" y="302" font-size="12" fill="#5c5c5c">R is multiplied by 40 A. To undo ×, divide: divide BOTH sides by 40 A.</text></g>
+<g class="ab8"><text x="46" y="330" font-size="17" fill="#222222" font-weight="700">12 V <tspan fill="#6a1b9a">÷ 40 A</tspan> = <tspan fill="#e65100">R</tspan></text><text x="46" y="348" font-size="12" fill="#5c5c5c">On the right, 40 A ÷ 40 A = 1, so only R is left. The scale is still level.</text></g>
+<g class="ab9"><text x="46" y="376" font-size="17" fill="#222222" font-weight="700"><tspan fill="#e65100">R</tspan> = 12 ÷ 40 = <tspan fill="#e65100">0.3 Ω</tspan></text><text x="46" y="394" font-size="12" fill="#5c5c5c">Units divide too: V ÷ A = Ω (one volt per amp is one ohm).</text></g>
+<g class="ab10"><text x="46" y="422" font-size="17" fill="#2e7d32" font-weight="700">Check: 40 A × 0.3 Ω = 12 V <tspan fill="#2e7d32">✓</tspan></text><text x="46" y="440" font-size="12" fill="#5c5c5c">Put the answer back in. Both sides match, so the answer is right.</text></g>
+<g class="ab11" stroke="#c62828" stroke-width="2" stroke-linecap="round"><line x1="160" y1="287" x2="215" y2="271"/><line x1="234" y1="287" x2="289" y2="271"/></g>
+<g class="ab12"><rect x="12" y="456" width="496" height="70" rx="6" fill="#f6f6f6" stroke="#e0e0e0" stroke-width="1"/><text x="24" y="476" font-size="13" fill="#222222" font-weight="700">Side note: order of operations</text><text x="24" y="495" font-size="12" fill="#222222">Do what is in ( ) first, then × and ÷, then + and −, left to right.</text><text x="24" y="517" font-size="14" fill="#222222" font-weight="700">2 + 3 × 4 = 2 + 12 = <tspan fill="#2e7d32">14</tspan></text><text x="196" y="516" font-size="12" fill="#5c5c5c">not 20, which would be (2 + 3) × 4 = 5 × 4</text></g>
+</svg>

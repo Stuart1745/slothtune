@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 542" width="520" height="542" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="ol-title ol-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="ol-title">Ohm's law and power</title>
+<desc id="ol-desc">Animated, plays once (56 seconds) and holds the finished picture. Left: a simple loop with a 12 volt battery, a wire and a resistance R, drawn as a resistor (it could just as well be a loose crimp). Green dots show the current I flowing around the loop. Right: the Ohm's law triangle, V on top and I times R on the bottom: cover the one you want and the other two tell you how to get it. Step by step, each formula appears while the triangle covers the wanted piece and tints the two it is made from: V = I × R (volts = amps × ohms); I = V ÷ R (amps = volts ÷ ohms); R = V ÷ I (ohms = volts ÷ amps). Then power P in watts, with the pieces it uses tinted: P = V × I, P = I² × R and P = V² ÷ R. Robot example: a loose crimp of 0.010 ohm (10 milliohms) carrying 40 amps loses V = 40 A × 0.010 Ω = 0.4 volts across the joint and turns P = 40² × 0.010 = 1600 × 0.010 = 16 watts into heat in that one joint; check: P = V × I = 0.4 V × 40 A = 16 W. The resistor then glows red, marked 16 W of heat. Last: the whole 12 volts across a 0.3 ohm load draws I = 12 V ÷ 0.3 Ω = 40 amps. With motion off it shows the finished picture: every formula and both examples.</desc>
+
+<style>
+/* Plays once (56 s) and holds. 0-6 s the loop and the triangle; then one formula every 5.5 s, its triangle pieces tinted and the wanted one covered: V=IxR, I=V/R, R=V/I, P=VxI, P=I^2xR, P=V^2/R; 39 s the crimp volts, 44.5 s its watts (and the red heat), 50 s the 0.3 ohm load. Without motion: the finished picture. */
+.ol1 { opacity: 0; animation: ol1 56s linear 1 both; }
+@keyframes ol1 { 0% { opacity: 0; } 10.714% { opacity: 0; } 11.429% { opacity: 1; } 19.821% { opacity: 1; } 20.536% { opacity: 0; } 100% { opacity: 0; } }
+.ol2 { opacity: 0; animation: ol2 56s linear 1 both; }
+@keyframes ol2 { 0% { opacity: 0; } 20.536% { opacity: 0; } 21.25% { opacity: 1; } 29.643% { opacity: 1; } 30.357% { opacity: 0; } 100% { opacity: 0; } }
+.ol3 { opacity: 0; animation: ol3 56s linear 1 both; }
+@keyframes ol3 { 0% { opacity: 0; } 30.357% { opacity: 0; } 31.071% { opacity: 1; } 39.464% { opacity: 1; } 40.179% { opacity: 0; } 100% { opacity: 0; } }
+.ol4 { opacity: 0; animation: ol4 56s linear 1 both; }
+@keyframes ol4 { 0% { opacity: 0; } 40.179% { opacity: 0; } 40.893% { opacity: 1; } 49.286% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 0; } }
+.ol5 { opacity: 0; animation: ol5 56s linear 1 both; }
+@keyframes ol5 { 0% { opacity: 0; } 50% { opacity: 0; } 50.714% { opacity: 1; } 59.107% { opacity: 1; } 59.821% { opacity: 0; } 100% { opacity: 0; } }
+.ol6 { opacity: 0; animation: ol6 56s linear 1 both; }
+@keyframes ol6 { 0% { opacity: 0; } 59.821% { opacity: 0; } 60.536% { opacity: 1; } 68.929% { opacity: 1; } 69.643% { opacity: 0; } 100% { opacity: 0; } }
+.ol7 { opacity: 0; animation: ol7 56s linear 1 both; }
+@keyframes ol7 { 0% { opacity: 0; } 69.643% { opacity: 0; } 70.357% { opacity: 1; } 78.75% { opacity: 1; } 79.464% { opacity: 0; } 100% { opacity: 0; } }
+.ol8 { opacity: 0; animation: ol8 56s linear 1 both; }
+@keyframes ol8 { 0% { opacity: 0; } 79.464% { opacity: 0; } 80.179% { opacity: 1; } 88.571% { opacity: 1; } 89.286% { opacity: 0; } 100% { opacity: 0; } }
+.ol9 { opacity: 0; animation: ol9 56s linear 1 both; }
+@keyframes ol9 { 0% { opacity: 0; } 89.286% { opacity: 0; } 90% { opacity: 1; } 98.393% { opacity: 1; } 99.107% { opacity: 0; } 100% { opacity: 0; } }
+.ol10 { opacity: 1; animation: ol10 56s linear 1 both; }
+@keyframes ol10 { 0% { opacity: 0; } 10.714% { opacity: 0; } 11.607% { opacity: 1; } 100% { opacity: 1; } }
+.ol11 { opacity: 1; animation: ol11 56s linear 1 both; }
+@keyframes ol11 { 0% { opacity: 0; } 20.536% { opacity: 0; } 21.429% { opacity: 1; } 100% { opacity: 1; } }
+.ol12 { opacity: 1; animation: ol12 56s linear 1 both; }
+@keyframes ol12 { 0% { opacity: 0; } 30.357% { opacity: 0; } 31.25% { opacity: 1; } 100% { opacity: 1; } }
+.ol13 { opacity: 1; animation: ol13 56s linear 1 both; }
+@keyframes ol13 { 0% { opacity: 0; } 40.179% { opacity: 0; } 41.071% { opacity: 1; } 100% { opacity: 1; } }
+.ol14 { opacity: 1; animation: ol14 56s linear 1 both; }
+@keyframes ol14 { 0% { opacity: 0; } 50% { opacity: 0; } 50.893% { opacity: 1; } 100% { opacity: 1; } }
+.ol15 { opacity: 1; animation: ol15 56s linear 1 both; }
+@keyframes ol15 { 0% { opacity: 0; } 59.821% { opacity: 0; } 60.714% { opacity: 1; } 100% { opacity: 1; } }
+.ol16 { opacity: 1; animation: ol16 56s linear 1 both; }
+@keyframes ol16 { 0% { opacity: 0; } 69.643% { opacity: 0; } 70.536% { opacity: 1; } 100% { opacity: 1; } }
+.ol17 { opacity: 1; animation: ol17 56s linear 1 both; }
+@keyframes ol17 { 0% { opacity: 0; } 79.464% { opacity: 0; } 80.357% { opacity: 1; } 100% { opacity: 1; } }
+.ol18 { opacity: 1; animation: ol18 56s linear 1 both; }
+@keyframes ol18 { 0% { opacity: 0; } 89.286% { opacity: 0; } 90.179% { opacity: 1; } 100% { opacity: 1; } }
+.ol19 { opacity: 1; animation: ol19 56s linear 1 both; }
+@keyframes ol19 { 0% { opacity: 1; } 20.536% { opacity: 1; } 21.25% { opacity: 0; } 39.464% { opacity: 0; } 40.179% { opacity: 1; } 89.286% { opacity: 1; } 90% { opacity: 0; } 98.393% { opacity: 0; } 99.107% { opacity: 1; } 100% { opacity: 1; } }
+.olflow { stroke-dashoffset: 0; animation: olflow 2s linear infinite; }
+@keyframes olflow { 0% { stroke-dashoffset: 28; } 100% { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+
+<text x="16" y="26" font-size="16" fill="#222222" font-weight="700">Ohm's law and power</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">Volts (<tspan fill="#1565c0">V</tspan>) push, ohms (Ω) resist, amps (<tspan fill="#2e7d32">I</tspan>) flow. Cover the one you want in the triangle.</text>
+<path class="olflow" d="M70 140V80H220V230H70V170" fill="none" stroke="#66bb6a" stroke-width="5" stroke-linecap="round" stroke-dasharray="0.01 13.99"/>
+<ellipse class="ol17" cx="220" cy="156" rx="15" ry="42" fill="#c62828" fill-opacity="0.16" stroke="#c62828" stroke-opacity="0.5" stroke-width="1"/>
+<path d="M70 140V80H220V122M220 188V230H70V170" fill="none" stroke="#222222" stroke-width="2"/>
+<path d="M220 122V128L230 132L210 140L230 148L210 156L230 164L210 172L230 180L220 184V188" fill="none" stroke="#e65100" stroke-width="2.5" stroke-linejoin="round"/>
+<line x1="55" y1="147" x2="85" y2="147" stroke="#222222" stroke-width="2.5"/>
+<line x1="62" y1="163" x2="78" y2="163" stroke="#222222" stroke-width="6"/>
+<text x="90" y="145" font-size="13" fill="#222222" font-weight="700">+</text>
+<text x="90" y="176" font-size="13" fill="#222222" font-weight="700">−</text>
+<text x="50" y="150" font-size="12" fill="#5c5c5c" text-anchor="end">battery</text>
+<text x="50" y="168" font-size="14" fill="#1565c0" font-weight="700" text-anchor="end">12 V</text>
+<path d="M142 74L154 80L142 86Z" fill="#2e7d32"/>
+<path d="M154 224L142 230L154 236Z" fill="#2e7d32"/>
+<text x="110" y="72" font-size="13" fill="#222222">current <tspan fill="#2e7d32" font-weight="700">I</tspan></text>
+<text x="244" y="150" font-size="16" fill="#e65100" font-weight="700">R</text>
+<text x="244" y="166" font-size="11" fill="#5c5c5c">a resistor or</text>
+<text x="244" y="180" font-size="11" fill="#5c5c5c">a loose crimp</text>
+<text x="244" y="200" font-size="12" fill="#c62828" font-weight="700" class="ol17">16 W of heat</text>
+<text x="145" y="254" font-size="11" fill="#5c5c5c" text-anchor="middle">a 12 V battery pushing current I through R</text>
+<g class="ol1"><polygon points="355.1,162 410,162 410,236 310,236" fill="#dcefdc"/><polygon points="410,162 464.9,162 510,236 410,236" fill="#fbe3d2"/></g>
+<g class="ol2"><polygon points="410,72 355.1,162 464.9,162" fill="#dbe8f7"/><polygon points="410,162 464.9,162 510,236 410,236" fill="#fbe3d2"/></g>
+<g class="ol3"><polygon points="410,72 355.1,162 464.9,162" fill="#dbe8f7"/><polygon points="355.1,162 410,162 410,236 310,236" fill="#dcefdc"/></g>
+<g class="ol4"><polygon points="410,72 355.1,162 464.9,162" fill="#dbe8f7"/><polygon points="355.1,162 410,162 410,236 310,236" fill="#dcefdc"/></g>
+<g class="ol5"><polygon points="355.1,162 410,162 410,236 310,236" fill="#dcefdc"/><polygon points="410,162 464.9,162 510,236 410,236" fill="#fbe3d2"/></g>
+<g class="ol6"><polygon points="410,72 355.1,162 464.9,162" fill="#dbe8f7"/><polygon points="410,162 464.9,162 510,236 410,236" fill="#fbe3d2"/></g>
+<g class="ol7"><polygon points="355.1,162 410,162 410,236 310,236" fill="#dcefdc"/><polygon points="410,162 464.9,162 510,236 410,236" fill="#fbe3d2"/></g>
+<g class="ol8"><polygon points="355.1,162 410,162 410,236 310,236" fill="#dcefdc"/><polygon points="410,162 464.9,162 510,236 410,236" fill="#fbe3d2"/></g>
+<g class="ol9"><polygon points="410,72 355.1,162 464.9,162" fill="#dbe8f7"/><polygon points="410,162 464.9,162 510,236 410,236" fill="#fbe3d2"/></g>
+<polygon points="410,72 310,236 510,236" fill="none" stroke="#222222" stroke-width="2" stroke-linejoin="round"/>
+<line x1="355.1" y1="162" x2="464.9" y2="162" stroke="#222222" stroke-width="2"/>
+<line x1="410" y1="162" x2="410" y2="236" stroke="#222222" stroke-width="2"/>
+<text x="410" y="140" font-size="30" fill="#1565c0" font-weight="700" text-anchor="middle">V</text>
+<text x="373" y="214" font-size="28" fill="#2e7d32" font-weight="700" text-anchor="middle">I</text>
+<text x="447" y="214" font-size="28" fill="#e65100" font-weight="700" text-anchor="middle">R</text>
+<g class="ol19"><circle cx="410" cy="202" r="9" fill="#ffffff" stroke="#222222" stroke-width="1.2"/><text x="410" y="207" font-size="14" fill="#222222" font-weight="700" text-anchor="middle">×</text></g>
+<text x="347.1219512195122" y="167" font-size="16" fill="#5c5c5c" font-weight="700" text-anchor="end">÷</text>
+<g class="ol1"><polygon points="410,72 355.1,162 464.9,162" fill="#616161" stroke="#424242" stroke-width="1"/><text x="410" y="136" font-size="26" fill="#ffffff" font-weight="700" text-anchor="middle">?</text></g>
+<g class="ol2"><polygon points="355.1,162 410,162 410,236 310,236" fill="#616161" stroke="#424242" stroke-width="1"/><text x="373" y="212" font-size="26" fill="#ffffff" font-weight="700" text-anchor="middle">?</text></g>
+<g class="ol3"><polygon points="410,162 464.9,162 510,236 410,236" fill="#616161" stroke="#424242" stroke-width="1"/><text x="447" y="212" font-size="26" fill="#ffffff" font-weight="700" text-anchor="middle">?</text></g>
+<g class="ol7"><polygon points="410,72 355.1,162 464.9,162" fill="#616161" stroke="#424242" stroke-width="1"/><text x="410" y="136" font-size="26" fill="#ffffff" font-weight="700" text-anchor="middle">?</text></g>
+<g class="ol9"><polygon points="355.1,162 410,162 410,236 310,236" fill="#616161" stroke="#424242" stroke-width="1"/><text x="373" y="212" font-size="26" fill="#ffffff" font-weight="700" text-anchor="middle">?</text></g>
+<text x="410" y="253" font-size="11" fill="#5c5c5c" text-anchor="middle">cover the one you want;</text>
+<text x="410" y="267" font-size="11" fill="#5c5c5c" text-anchor="middle">one over the other = ÷, side by side = ×</text>
+<rect class="ol1" x="12" y="277" width="254" height="26" rx="5" fill="#f1f1f1"/>
+<rect class="ol2" x="12" y="307" width="254" height="26" rx="5" fill="#f1f1f1"/>
+<rect class="ol3" x="12" y="337" width="254" height="26" rx="5" fill="#f1f1f1"/>
+<rect class="ol4" x="272" y="277" width="238" height="26" rx="5" fill="#f1f1f1"/>
+<rect class="ol5" x="272" y="307" width="238" height="26" rx="5" fill="#f1f1f1"/>
+<rect class="ol6" x="272" y="337" width="238" height="26" rx="5" fill="#f1f1f1"/>
+<rect class="ol7" x="12" y="420" width="496" height="26" rx="5" fill="#f1f1f1"/>
+<rect class="ol8" x="12" y="442" width="496" height="26" rx="5" fill="#f1f1f1"/>
+<rect class="ol9" x="12" y="508" width="496" height="26" rx="5" fill="#f1f1f1"/>
+<text x="20" y="296" font-size="18" fill="#222222" font-weight="700" class="ol10"><tspan fill="#1565c0">V</tspan> = <tspan fill="#2e7d32">I</tspan> × <tspan fill="#e65100">R</tspan></text>
+<text x="116" y="295" font-size="12" fill="#5c5c5c" class="ol10">volts = amps × ohms</text>
+<text x="20" y="326" font-size="18" fill="#222222" font-weight="700" class="ol11"><tspan fill="#2e7d32">I</tspan> = <tspan fill="#1565c0">V</tspan> ÷ <tspan fill="#e65100">R</tspan></text>
+<text x="116" y="325" font-size="12" fill="#5c5c5c" class="ol11">amps = volts ÷ ohms</text>
+<text x="20" y="356" font-size="18" fill="#222222" font-weight="700" class="ol12"><tspan fill="#e65100">R</tspan> = <tspan fill="#1565c0">V</tspan> ÷ <tspan fill="#2e7d32">I</tspan></text>
+<text x="116" y="355" font-size="12" fill="#5c5c5c" class="ol12">ohms = volts ÷ amps</text>
+<text x="280" y="296" font-size="18" fill="#222222" font-weight="700" class="ol13"><tspan fill="#6a1b9a">P</tspan> = <tspan fill="#1565c0">V</tspan> × <tspan fill="#2e7d32">I</tspan></text>
+<text x="376" y="295" font-size="12" fill="#5c5c5c" class="ol13">watts = volts × amps</text>
+<text x="280" y="326" font-size="18" fill="#222222" font-weight="700" class="ol14"><tspan fill="#6a1b9a">P</tspan> = <tspan fill="#2e7d32">I</tspan>² × <tspan fill="#e65100">R</tspan></text>
+<text x="376" y="325" font-size="12" fill="#5c5c5c" class="ol14">watts from I and R</text>
+<text x="280" y="356" font-size="18" fill="#222222" font-weight="700" class="ol15"><tspan fill="#6a1b9a">P</tspan> = <tspan fill="#1565c0">V</tspan>² ÷ <tspan fill="#e65100">R</tspan></text>
+<text x="376" y="355" font-size="12" fill="#5c5c5c" class="ol15">watts from V and R</text>
+<text x="16" y="382" font-size="12" fill="#5c5c5c" class="ol13">Power P is in watts (W): how fast electrical energy turns into motion or heat.</text>
+<line x1="16" y1="394" x2="504" y2="394" stroke="#d6d6d6" stroke-width="1"/>
+<text x="16" y="414" font-size="13" fill="#222222" font-weight="700" class="ol16">Robot example: a loose crimp of 0.010 Ω (10 mΩ) carrying 40 A</text>
+<text x="20" y="438" font-size="14" fill="#222222" class="ol16"><tspan fill="#1565c0">V</tspan> = <tspan fill="#2e7d32">I</tspan> × <tspan fill="#e65100">R</tspan> = 40 A × 0.010 Ω = <tspan fill="#1565c0" font-weight="700">0.4 V</tspan> lost across the joint</text>
+<text x="20" y="460" font-size="14" fill="#222222" class="ol17"><tspan fill="#6a1b9a">P</tspan> = <tspan fill="#2e7d32">I</tspan>² × <tspan fill="#e65100">R</tspan> = 40² × 0.010 = 1600 × 0.010 = <tspan fill="#c62828" font-weight="700">16 W</tspan> of heat</text>
+<text x="20" y="479" font-size="12" fill="#5c5c5c" class="ol17">Check: P = V × I = 0.4 V × 40 A = 16 W, all of it in one joint.</text>
+<text x="16" y="504" font-size="13" fill="#222222" font-weight="700" class="ol18">The whole 12 V across a 0.3 Ω load</text>
+<text x="20" y="526" font-size="14" fill="#222222" class="ol18"><tspan fill="#2e7d32">I</tspan> = <tspan fill="#1565c0">V</tspan> ÷ <tspan fill="#e65100">R</tspan> = 12 V ÷ 0.3 Ω = <tspan fill="#2e7d32" font-weight="700">40 A</tspan></text>
+</svg>

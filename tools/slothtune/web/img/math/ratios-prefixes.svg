@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 554" width="520" height="554" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="rp-title rp-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="rp-title">Ratios, percents and metric prefixes</title>
+<desc id="rp-desc">Animated, plays once (55 seconds) and holds the finished picture. Part A, a gear ratio: a small blue motor gear (a NEO Vortex) meshes with a large green wheel gear, MAXSwerve drive ratio 5.08 : 1. The gears turn while counters climb: motor turns 1, 2, 3, 4, 5, 5.08 while the wheel turns 0.20, 0.39, 0.59, 0.79, 0.98, 1.00. The motor turns 5.08 times for each 1 turn of the wheel. So wheel speed = motor speed ÷ 5.08 = 6784 rpm (NEO Vortex free speed) ÷ 5.08 ≈ 1335 rpm. As a fraction 1 ÷ 5.08 ≈ 0.197; as a percent 0.197 × 100 ≈ 19.7%: the wheel turns at 19.7% of motor speed. Part B, a ladder of metric prefixes, each rung 1000 times the one below: kilo, k, times 1000; the base unit, times 1 (1 second, 1 ohm, 1 volt, 1 amp: no prefix); milli, m, divided by 1000; micro, µ, divided by 1,000,000. Examples appear one at a time: 1 kΩ = 1000 Ω (a 1 kΩ resistor); 20 ms = 0.020 s, one robot loop; 10 mΩ = 0.010 Ω, a loose crimp; 1 in = 25.4 mm = 0.0254 m; 1 ms = 1000 µs, and 1 µs = 0.000001 s. With motion off it shows the finished picture with the counters at 5.08 and 1.00.</desc>
+<style>
+/* Plays once (55 s) and holds. 1-13.7 s: the motor gear turns 5.08 times (2.5 s a turn) while the wheel gear turns once; the counters step at each whole motor turn. 14.5 s wheel speed, 20 s fraction and percent, 25.5 s the prefix ladder, then one example every 4.5-5 s. Without motion: the last frame. */
+.rpm { transform-box: view-box; transform-origin: 70px 152px; transform: rotate(1828.8deg); animation: rpm 55s linear 1 both; }
+@keyframes rpm { 0% { transform: rotate(0deg); } 1.818% { transform: rotate(0deg); } 24.909% { transform: rotate(1828.8deg); } 100% { transform: rotate(1828.8deg); } }
+.rpw { transform-box: view-box; transform-origin: 151px 152px; transform: rotate(-360deg); animation: rpw 55s linear 1 both; }
+@keyframes rpw { 0% { transform: rotate(0deg); } 1.818% { transform: rotate(0deg); } 24.909% { transform: rotate(-360deg); } 100% { transform: rotate(-360deg); } }
+.rp1 { opacity: 0; animation: rp1 55s linear 1 both; }
+@keyframes rp1 { 0% { opacity: 0; } 1.818% { opacity: 0; } 1.964% { opacity: 1; } 6.218% { opacity: 1; } 6.364% { opacity: 0; } 100% { opacity: 0; } }
+.rp2 { opacity: 0; animation: rp2 55s linear 1 both; }
+@keyframes rp2 { 0% { opacity: 0; } 6.364% { opacity: 0; } 6.509% { opacity: 1; } 10.764% { opacity: 1; } 10.909% { opacity: 0; } 100% { opacity: 0; } }
+.rp3 { opacity: 0; animation: rp3 55s linear 1 both; }
+@keyframes rp3 { 0% { opacity: 0; } 10.909% { opacity: 0; } 11.055% { opacity: 1; } 15.309% { opacity: 1; } 15.455% { opacity: 0; } 100% { opacity: 0; } }
+.rp4 { opacity: 0; animation: rp4 55s linear 1 both; }
+@keyframes rp4 { 0% { opacity: 0; } 15.455% { opacity: 0; } 15.6% { opacity: 1; } 19.855% { opacity: 1; } 20% { opacity: 0; } 100% { opacity: 0; } }
+.rp5 { opacity: 0; animation: rp5 55s linear 1 both; }
+@keyframes rp5 { 0% { opacity: 0; } 20% { opacity: 0; } 20.145% { opacity: 1; } 24.4% { opacity: 1; } 24.545% { opacity: 0; } 100% { opacity: 0; } }
+.rp6 { opacity: 0; animation: rp6 55s linear 1 both; }
+@keyframes rp6 { 0% { opacity: 0; } 24.545% { opacity: 0; } 24.691% { opacity: 1; } 24.764% { opacity: 1; } 24.909% { opacity: 0; } 100% { opacity: 0; } }
+.rp7 { opacity: 1; animation: rp7 55s linear 1 both; }
+@keyframes rp7 { 0% { opacity: 0; } 24.909% { opacity: 0; } 25.055% { opacity: 1; } 100% { opacity: 1; } }
+.rp8 { opacity: 1; animation: rp8 55s linear 1 both; }
+@keyframes rp8 { 0% { opacity: 0; } 26.364% { opacity: 0; } 27.273% { opacity: 1; } 100% { opacity: 1; } }
+.rp9 { opacity: 1; animation: rp9 55s linear 1 both; }
+@keyframes rp9 { 0% { opacity: 0; } 36.364% { opacity: 0; } 37.273% { opacity: 1; } 100% { opacity: 1; } }
+.rp10 { opacity: 1; animation: rp10 55s linear 1 both; }
+@keyframes rp10 { 0% { opacity: 0; } 46.364% { opacity: 0; } 47.273% { opacity: 1; } 100% { opacity: 1; } }
+.rp11 { opacity: 1; animation: rp11 55s linear 1 both; }
+@keyframes rp11 { 0% { opacity: 0; } 54.545% { opacity: 0; } 55.455% { opacity: 1; } 100% { opacity: 1; } }
+.rp12 { opacity: 1; animation: rp12 55s linear 1 both; }
+@keyframes rp12 { 0% { opacity: 0; } 63.636% { opacity: 0; } 64.545% { opacity: 1; } 100% { opacity: 1; } }
+.rp13 { opacity: 1; animation: rp13 55s linear 1 both; }
+@keyframes rp13 { 0% { opacity: 0; } 72.727% { opacity: 0; } 73.636% { opacity: 1; } 100% { opacity: 1; } }
+.rp14 { opacity: 1; animation: rp14 55s linear 1 both; }
+@keyframes rp14 { 0% { opacity: 0; } 81.818% { opacity: 0; } 82.727% { opacity: 1; } 100% { opacity: 1; } }
+.rp15 { opacity: 1; animation: rp15 55s linear 1 both; }
+@keyframes rp15 { 0% { opacity: 0; } 90.909% { opacity: 0; } 91.818% { opacity: 1; } 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" fill="#222222" font-weight="700">Ratios, percents and metric prefixes</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">A ratio compares two amounts. A metric prefix is a shorthand for × 1000 or ÷ 1000.</text>
+<text x="16" y="70" font-size="14" fill="#222222" font-weight="700">A. Gear ratio 5.08 : 1 (MAXSwerve drive)</text>
+<g class="rpw"><polygon points="207.9,149.6 213.0,150.6 213.0,153.4 207.9,154.4 207.6,158.5 212.4,160.4 212.0,163.0 206.9,163.3 205.9,167.3 210.4,169.9 209.5,172.5 204.4,171.9 202.8,175.7 206.8,178.9 205.6,181.4 200.6,180.0 198.5,183.5 201.9,187.3 200.3,189.5 195.7,187.4 193.0,190.6 195.8,194.9 193.9,196.8 189.6,194.0 186.4,196.7 188.5,201.3 186.3,202.9 182.5,199.5 179.0,201.6 180.4,206.6 177.9,207.8 174.7,203.8 170.9,205.4 171.5,210.5 168.9,211.4 166.3,206.9 162.3,207.9 162.0,213.0 159.4,213.4 157.5,208.6 153.4,208.9 152.4,214.0 149.6,214.0 148.6,208.9 144.5,208.6 142.6,213.4 140.0,213.0 139.7,207.9 135.7,206.9 133.1,211.4 130.5,210.5 131.1,205.4 127.3,203.8 124.1,207.8 121.6,206.6 123.0,201.6 119.5,199.5 115.7,202.9 113.5,201.3 115.6,196.7 112.4,194.0 108.1,196.8 106.2,194.9 109.0,190.6 106.3,187.4 101.7,189.5 100.1,187.3 103.5,183.5 101.4,180.0 96.4,181.4 95.2,178.9 99.2,175.7 97.6,171.9 92.5,172.5 91.6,169.9 96.1,167.3 95.1,163.3 90.0,163.0 89.6,160.4 94.4,158.5 94.1,154.4 89.0,153.4 89.0,150.6 94.1,149.6 94.4,145.5 89.6,143.6 90.0,141.0 95.1,140.7 96.1,136.7 91.6,134.1 92.5,131.5 97.6,132.1 99.2,128.3 95.2,125.1 96.4,122.6 101.4,124.0 103.5,120.5 100.1,116.7 101.7,114.5 106.3,116.6 109.0,113.4 106.2,109.1 108.1,107.2 112.4,110.0 115.6,107.3 113.5,102.7 115.7,101.1 119.5,104.5 123.0,102.4 121.6,97.4 124.1,96.2 127.3,100.2 131.1,98.6 130.5,93.5 133.1,92.6 135.7,97.1 139.7,96.1 140.0,91.0 142.6,90.6 144.5,95.4 148.6,95.1 149.6,90.0 152.4,90.0 153.4,95.1 157.5,95.4 159.4,90.6 162.0,91.0 162.3,96.1 166.3,97.1 168.9,92.6 171.5,93.5 170.9,98.6 174.7,100.2 177.9,96.2 180.4,97.4 179.0,102.4 182.5,104.5 186.3,101.1 188.5,102.7 186.4,107.3 189.6,110.0 193.9,107.2 195.8,109.1 193.0,113.4 195.7,116.6 200.3,114.5 201.9,116.7 198.5,120.5 200.6,124.0 205.6,122.6 206.8,125.1 202.8,128.3 204.4,132.1 209.5,131.5 210.4,134.1 205.9,136.7 206.9,140.7 212.0,141.0 212.4,143.6 207.6,145.5" fill="#e8f2e8" stroke="#2e7d32" stroke-width="1.4" stroke-linejoin="round"/><circle cx="151" cy="152" r="10" fill="#ffffff" stroke="#2e7d32" stroke-width="1.4"/><line x1="151" y1="142" x2="151" y2="102" stroke="#2e7d32" stroke-width="3" stroke-linecap="round"/><circle cx="151" cy="102" r="5" fill="#2e7d32"/></g>
+<g class="rpm"><polygon points="81.7,149.5 86.9,150.1 86.9,153.9 81.7,154.5 80.1,158.5 83.3,162.6 80.6,165.3 76.5,162.1 72.5,163.7 71.9,168.9 68.1,168.9 67.5,163.7 63.5,162.1 59.4,165.3 56.7,162.6 59.9,158.5 58.3,154.5 53.1,153.9 53.1,150.1 58.3,149.5 59.9,145.5 56.7,141.4 59.4,138.7 63.5,141.9 67.5,140.3 68.1,135.1 71.9,135.1 72.5,140.3 76.5,141.9 80.6,138.7 83.3,141.4 80.1,145.5" fill="#e3edf8" stroke="#1565c0" stroke-width="1.4" stroke-linejoin="round"/><line x1="70" y1="152" x2="70" y2="142" stroke="#1565c0" stroke-width="3" stroke-linecap="round"/><circle cx="70" cy="152" r="3" fill="#1565c0"/></g>
+<text x="70" y="188" font-size="11" fill="#1565c0" font-weight="700" text-anchor="middle">motor</text>
+<text x="70" y="202" font-size="11" fill="#5c5c5c" text-anchor="middle">NEO Vortex</text>
+<text x="151" y="230" font-size="11" fill="#2e7d32" font-weight="700" text-anchor="middle">wheel gear</text>
+<text x="151" y="244" font-size="11" fill="#5c5c5c" text-anchor="middle">(drawing simplified)</text>
+<text x="244" y="104" font-size="13" fill="#222222">motor turns:</text>
+<text x="244" y="130" font-size="13" fill="#222222">wheel turns:</text>
+<g class="rp1"><text x="336" y="104" font-size="16" fill="#1565c0" font-weight="700">0</text><text x="336" y="130" font-size="16" fill="#2e7d32" font-weight="700">0.00</text></g>
+<g class="rp2"><text x="336" y="104" font-size="16" fill="#1565c0" font-weight="700">1</text><text x="336" y="130" font-size="16" fill="#2e7d32" font-weight="700">0.20</text></g>
+<g class="rp3"><text x="336" y="104" font-size="16" fill="#1565c0" font-weight="700">2</text><text x="336" y="130" font-size="16" fill="#2e7d32" font-weight="700">0.39</text></g>
+<g class="rp4"><text x="336" y="104" font-size="16" fill="#1565c0" font-weight="700">3</text><text x="336" y="130" font-size="16" fill="#2e7d32" font-weight="700">0.59</text></g>
+<g class="rp5"><text x="336" y="104" font-size="16" fill="#1565c0" font-weight="700">4</text><text x="336" y="130" font-size="16" fill="#2e7d32" font-weight="700">0.79</text></g>
+<g class="rp6"><text x="336" y="104" font-size="16" fill="#1565c0" font-weight="700">5</text><text x="336" y="130" font-size="16" fill="#2e7d32" font-weight="700">0.98</text></g>
+<g class="rp7"><text x="336" y="104" font-size="16" fill="#1565c0" font-weight="700">5.08</text><text x="336" y="130" font-size="16" fill="#2e7d32" font-weight="700">1.00</text></g>
+<text x="244" y="156" font-size="12" fill="#5c5c5c">The motor turns 5.08 times</text>
+<text x="244" y="172" font-size="12" fill="#5c5c5c">for each 1 turn of the wheel.</text>
+<text x="244" y="196" font-size="13" fill="#222222" font-weight="700">5.08 : 1 means <tspan fill="#1565c0">motor</tspan> : <tspan fill="#2e7d32">wheel</tspan></text>
+<g class="rp8"><text x="16" y="270" font-size="15" fill="#222222" font-weight="700"><tspan fill="#2e7d32">wheel</tspan> speed = <tspan fill="#1565c0">motor</tspan> speed ÷ 5.08</text><text x="16" y="292" font-size="15" fill="#222222" font-weight="700">= 6784 rpm ÷ 5.08 ≈ <tspan fill="#2e7d32">1335 rpm</tspan></text><text x="250" y="291" font-size="11" fill="#5c5c5c">(6784 rpm: NEO Vortex free speed)</text></g>
+<g class="rp9"><text x="16" y="318" font-size="15" fill="#222222" font-weight="700">As a fraction: 1 ÷ 5.08 ≈ <tspan fill="#6a1b9a">0.197</tspan></text><text x="16" y="340" font-size="15" fill="#222222" font-weight="700">As a percent: 0.197 × 100 ≈ <tspan fill="#6a1b9a">19.7%</tspan></text><text x="282" y="339" font-size="11" fill="#5c5c5c">the wheel turns at 19.7% of motor speed</text></g>
+<line x1="16" y1="354" x2="504" y2="354" stroke="#d6d6d6" stroke-width="1"/>
+<g class="rp10">
+<text x="16" y="374" font-size="14" fill="#222222" font-weight="700">B. Metric prefixes: each rung is 1000 times the one below it</text>
+<line x1="22" y1="380" x2="22" y2="548" stroke="#9e9e9e" stroke-width="3"/>
+<line x1="218" y1="380" x2="218" y2="548" stroke="#9e9e9e" stroke-width="3"/>
+<rect x="26" y="384" width="188" height="30" rx="4" fill="#f6f6f6" stroke="#cfcfcf" stroke-width="1"/>
+<text x="34" y="404" font-size="13" fill="#6a1b9a" font-weight="700">kilo</text>
+<text x="100" y="404" font-size="14" fill="#6a1b9a" font-weight="700" text-anchor="middle">k</text>
+<text x="122" y="404" font-size="13" fill="#222222">× 1000</text>
+<rect x="26" y="418" width="188" height="30" rx="4" fill="#f6f6f6" stroke="#cfcfcf" stroke-width="1"/>
+<text x="34" y="438" font-size="13" fill="#222222" font-weight="700">base unit</text>
+<text x="122" y="438" font-size="13" fill="#222222">× 1</text>
+<rect x="26" y="452" width="188" height="58" rx="4" fill="#f6f6f6" stroke="#cfcfcf" stroke-width="1"/>
+<text x="34" y="472" font-size="13" fill="#1565c0" font-weight="700">milli</text>
+<text x="100" y="472" font-size="14" fill="#1565c0" font-weight="700" text-anchor="middle">m</text>
+<text x="122" y="472" font-size="13" fill="#222222">÷ 1000</text>
+<rect x="26" y="514" width="188" height="30" rx="4" fill="#f6f6f6" stroke="#cfcfcf" stroke-width="1"/>
+<text x="34" y="534" font-size="13" fill="#e65100" font-weight="700">micro</text>
+<text x="100" y="534" font-size="14" fill="#e65100" font-weight="700" text-anchor="middle">µ</text>
+<text x="122" y="534" font-size="13" fill="#222222">÷ 1,000,000</text>
+<text x="232" y="438" font-size="12" fill="#5c5c5c">1 s, 1 Ω, 1 V, 1 A: no prefix</text>
+</g>
+<text x="232" y="404" font-size="13" fill="#222222" class="rp11">1 <tspan fill="#6a1b9a" font-weight="700">k</tspan>Ω = 1000 Ω  (a 1 kΩ resistor)</text>
+<text x="232" y="470" font-size="13" fill="#222222" class="rp12">20 <tspan fill="#1565c0" font-weight="700">m</tspan>s = 0.020 s  (one robot loop)</text>
+<text x="232" y="488" font-size="13" fill="#222222" class="rp13">10 <tspan fill="#1565c0" font-weight="700">m</tspan>Ω = 0.010 Ω  (a loose crimp)</text>
+<text x="232" y="506" font-size="13" fill="#222222" class="rp14">1 in = 25.4 <tspan fill="#1565c0" font-weight="700">m</tspan>m = 0.0254 m</text>
+<text x="232" y="534" font-size="13" fill="#222222" class="rp15">1 ms = 1000 <tspan fill="#e65100" font-weight="700">µ</tspan>s;  1 <tspan fill="#e65100" font-weight="700">µ</tspan>s = 0.000001 s</text>
+</svg>

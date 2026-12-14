@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 556" width="520" height="556" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="tb-title tb-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="tb-title">Right triangles: sin, cos, tan</title>
+<desc id="tb-desc">Animated, plays once (50 seconds) and holds the finished picture. A right triangle with a square 90 degree corner at the bottom right and the angle theta at the bottom left. Its three sides are named relative to theta, one at a time: the hypotenuse (purple), the longest side, across from the square corner; the opposite side (orange), across from theta; the adjacent side (blue), next to theta and not the hypotenuse. Then SOH-CAH-TOA: sin θ = opposite ÷ hypotenuse; cos θ = adjacent ÷ hypotenuse; tan θ = opposite ÷ adjacent. Then the Pythagorean theorem, a² + b² = c²: the triangle is drawn 3, 4 and 5 units, and 3² + 4² = 9 + 16 = 25 = 5². For this triangle sin θ = 3 ÷ 5 = 0.60, cos θ = 4 ÷ 5 = 0.80, tan θ = 3 ÷ 4 = 0.75, and θ = atan(3 ÷ 4) ≈ 36.9°. Robot example: an arm 2 ft (0.61 m) long swings up from level to 30 degrees. Its height, the opposite side, is 2 × sin 30° = 2 × 0.500 = 1.00 ft (0.30 m); its reach, the adjacent side, is 2 × cos 30° = 2 × 0.866 ≈ 1.73 ft (0.53 m). Back the other way: angle = atan(1.00 ÷ 1.73) = atan(0.578) ≈ 30°. With motion off it shows the finished picture.</desc>
+<style>
+/* Plays once (50 s) and holds. Triangle; 5 s hypotenuse, 10 s opposite, 15 s adjacent; 20-25 s SOH, CAH, TOA; 29 s Pythagoras with 3-4-5 and the numbers; 34 s the arm swings 0 to 30 deg, then height, reach, and atan back. Without motion: the last frame. */
+.tb1 { opacity: 1; animation: tb1 50s linear 1 both; }
+@keyframes tb1 { 0% { opacity: 0; } 10% { opacity: 0; } 11% { opacity: 1; } 100% { opacity: 1; } }
+.tb2 { opacity: 1; animation: tb2 50s linear 1 both; }
+@keyframes tb2 { 0% { opacity: 0; } 20% { opacity: 0; } 21% { opacity: 1; } 100% { opacity: 1; } }
+.tb3 { opacity: 1; animation: tb3 50s linear 1 both; }
+@keyframes tb3 { 0% { opacity: 0; } 30% { opacity: 0; } 31% { opacity: 1; } 100% { opacity: 1; } }
+.tb4 { opacity: 1; animation: tb4 50s linear 1 both; }
+@keyframes tb4 { 0% { opacity: 0; } 58% { opacity: 0; } 59% { opacity: 1; } 100% { opacity: 1; } }
+.tb5 { opacity: 1; animation: tb5 50s linear 1 both; }
+@keyframes tb5 { 0% { opacity: 0; } 40% { opacity: 0; } 41% { opacity: 1; } 100% { opacity: 1; } }
+.tb6 { opacity: 1; animation: tb6 50s linear 1 both; }
+@keyframes tb6 { 0% { opacity: 0; } 40% { opacity: 0; } 41% { opacity: 1; } 100% { opacity: 1; } }
+.tb7 { opacity: 1; animation: tb7 50s linear 1 both; }
+@keyframes tb7 { 0% { opacity: 0; } 45% { opacity: 0; } 46% { opacity: 1; } 100% { opacity: 1; } }
+.tb8 { opacity: 1; animation: tb8 50s linear 1 both; }
+@keyframes tb8 { 0% { opacity: 0; } 50% { opacity: 0; } 51% { opacity: 1; } 100% { opacity: 1; } }
+.tb9 { opacity: 1; animation: tb9 50s linear 1 both; }
+@keyframes tb9 { 0% { opacity: 0; } 68% { opacity: 0; } 69% { opacity: 1; } 100% { opacity: 1; } }
+.tb10 { opacity: 1; animation: tb10 50s linear 1 both; }
+@keyframes tb10 { 0% { opacity: 0; } 73% { opacity: 0; } 74% { opacity: 1; } 100% { opacity: 1; } }
+.tb11 { opacity: 1; animation: tb11 50s linear 1 both; }
+@keyframes tb11 { 0% { opacity: 0; } 82% { opacity: 0; } 83% { opacity: 1; } 100% { opacity: 1; } }
+.tb12 { opacity: 1; animation: tb12 50s linear 1 both; }
+@keyframes tb12 { 0% { opacity: 0; } 91% { opacity: 0; } 92% { opacity: 1; } 100% { opacity: 1; } }
+.tbarm { transform-box: view-box; transform-origin: 40px 512px; transform: rotate(-30deg); animation: tbarm 50s ease-in-out 1 both; }
+@keyframes tbarm { 0% { transform: rotate(0deg); } 68.6% { transform: rotate(0deg); } 72.6% { transform: rotate(-30deg); } 100% { transform: rotate(-30deg); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" fill="#222222" font-weight="700">Right triangles: sin, cos, tan</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">A right triangle has one square (90°) corner. θ (theta) is the angle we care about.</text>
+<polygon points="40,240 260,240 260,75" fill="#fafafa" stroke="#9e9e9e" stroke-width="2" stroke-linejoin="round"/>
+<path d="M246 240V226H260" fill="none" stroke="#222222" stroke-width="1.4"/>
+<path d="M74 240A34 34 0 0 0 67.2 219.6" fill="none" stroke="#222222" stroke-width="1.6"/>
+<text x="87" y="231" font-size="15" fill="#222222" font-weight="700">θ</text>
+<text x="236" y="220" font-size="11" fill="#5c5c5c" text-anchor="end">90°</text>
+<g class="tb1"><line x1="40" y1="240" x2="260" y2="75" stroke="#6a1b9a" stroke-width="5" stroke-linecap="round"/><text transform="translate(142.8,147.9) rotate(-36.87)" font-size="13" font-weight="700" fill="#6a1b9a" text-anchor="middle">hypotenuse</text></g>
+<g class="tb2"><line x1="260" y1="240" x2="260" y2="75" stroke="#e65100" stroke-width="5" stroke-linecap="round"/><text x="270" y="162" font-size="13" fill="#e65100" font-weight="700">opposite</text></g>
+<g class="tb3"><line x1="40" y1="240" x2="260" y2="240" stroke="#1565c0" stroke-width="5" stroke-linecap="round"/><text x="150.0" y="259" font-size="13" fill="#1565c0" font-weight="700" text-anchor="middle">adjacent</text></g>
+<g class="tb1"><text x="344" y="90" font-size="13" fill="#6a1b9a" font-weight="700">hypotenuse</text><text x="344" y="107" font-size="12" fill="#222222">the longest side, across</text><text x="344" y="122" font-size="12" fill="#222222">from the square corner</text></g>
+<g class="tb2"><text x="344" y="150" font-size="13" fill="#e65100" font-weight="700">opposite</text><text x="344" y="167" font-size="12" fill="#222222">the side across from θ</text></g>
+<g class="tb3"><text x="344" y="195" font-size="13" fill="#1565c0" font-weight="700">adjacent</text><text x="344" y="212" font-size="12" fill="#222222">the side next to θ that</text><text x="344" y="227" font-size="12" fill="#222222">is not the hypotenuse</text></g>
+<g class="tb4"><text x="270" y="179" font-size="13" fill="#e65100">a = 3</text><text x="150.0" y="275" font-size="13" fill="#1565c0" text-anchor="middle">b = 4</text><text transform="translate(133.2,135.1) rotate(-36.87)" font-size="13" fill="#6a1b9a" text-anchor="middle">c = 5</text></g>
+<text x="16" y="298" font-size="14" fill="#222222" font-weight="700" class="tb5">SOH-CAH-TOA</text>
+<g class="tb6"><text x="16" y="318" font-size="14" fill="#222222" font-weight="700">SOH</text><text x="62" y="318" font-size="14" fill="#222222">sin θ = <tspan fill="#e65100">opposite</tspan> ÷ <tspan fill="#6a1b9a">hypotenuse</tspan></text></g>
+<text x="318" y="318" font-size="14" fill="#5c5c5c" class="tb4">= 3 ÷ 5 = 0.60</text>
+<g class="tb7"><text x="16" y="338" font-size="14" fill="#222222" font-weight="700">CAH</text><text x="62" y="338" font-size="14" fill="#222222">cos θ = <tspan fill="#1565c0">adjacent</tspan> ÷ <tspan fill="#6a1b9a">hypotenuse</tspan></text></g>
+<text x="318" y="338" font-size="14" fill="#5c5c5c" class="tb4">= 4 ÷ 5 = 0.80</text>
+<g class="tb8"><text x="16" y="358" font-size="14" fill="#222222" font-weight="700">TOA</text><text x="62" y="358" font-size="14" fill="#222222">tan θ = <tspan fill="#e65100">opposite</tspan> ÷ <tspan fill="#1565c0">adjacent</tspan></text></g>
+<text x="318" y="358" font-size="14" fill="#5c5c5c" class="tb4">= 3 ÷ 4 = 0.75</text>
+<g class="tb4"><text x="16" y="384" font-size="14" fill="#222222" font-weight="700">Pythagorean theorem: <tspan fill="#e65100">a</tspan>² + <tspan fill="#1565c0">b</tspan>² = <tspan fill="#6a1b9a">c</tspan>²</text><text x="282" y="384" font-size="14" fill="#222222">3² + 4² = 9 + 16 = 25 = 5²</text></g>
+<text x="16" y="401" font-size="12" fill="#5c5c5c" class="tb4">and for this triangle θ = atan(3 ÷ 4) ≈ 36.9°</text>
+<line x1="16" y1="412" x2="504" y2="412" stroke="#d6d6d6" stroke-width="1"/>
+<g class="tb9"><text x="16" y="432" font-size="13" fill="#222222" font-weight="700">Robot example: an arm 2 ft (0.61 m) long, 30° above level</text><line x1="40" y1="512" x2="212" y2="512" stroke="#c8c8c8" stroke-width="1.2" stroke-dasharray="4 4"/>
+<g class="tb11"><line x1="40" y1="512" x2="152.6" y2="512" stroke="#1565c0" stroke-width="4"/><text x="96.29165124598852" y="530" font-size="12" fill="#1565c0" font-weight="700" text-anchor="middle">1.73 ft</text></g>
+<g class="tb10"><line x1="152.6" y1="512" x2="152.6" y2="447.0" stroke="#e65100" stroke-width="4"/><path d="M143.6 512V503H152.6" fill="none" stroke="#5c5c5c" stroke-width="1.2"/><text x="159.58330249197704" y="483.5" font-size="12" fill="#e65100" font-weight="700">1.00 ft</text></g>
+<g class="tbarm"><rect x="34" y="506" width="142" height="12" rx="6" fill="#b0b8c0" stroke="#444444" stroke-width="1.2" fill-opacity="0.9"/><circle cx="170" cy="512" r="3" fill="#222222"/><text x="113.0" y="501" font-size="12" fill="#6a1b9a" font-weight="700" text-anchor="middle">2 ft</text></g>
+<circle cx="40" cy="512" r="7" fill="#1565c0" stroke="#444444" stroke-width="1"/><circle cx="40" cy="512" r="2.5" fill="#ffffff"/>
+<path class="tb10" d="M82 512A42 42 0 0 0 76.4 491" fill="none" stroke="#222222" stroke-width="1.4"/>
+<text x="88" y="506" font-size="12" fill="#222222" font-weight="700" class="tb10">30°</text>
+</g>
+<g class="tb10"><text x="232" y="454" font-size="14" fill="#222222"><tspan fill="#e65100" font-weight="700">height</tspan> (opposite) = 2 × sin 30°</text><text x="232" y="472" font-size="14" fill="#222222">= 2 × 0.500 = <tspan fill="#e65100" font-weight="700">1.00 ft</tspan> (0.30 m)</text></g>
+<g class="tb11"><text x="232" y="496" font-size="14" fill="#222222"><tspan fill="#1565c0" font-weight="700">reach</tspan> (adjacent) = 2 × cos 30°</text><text x="232" y="514" font-size="14" fill="#222222">= 2 × 0.866 ≈ <tspan fill="#1565c0" font-weight="700">1.73 ft</tspan> (0.53 m)</text></g>
+<text x="16" y="550" font-size="14" fill="#222222" font-weight="700" class="tb12">Back the other way: angle = atan(1.00 ÷ 1.73) = atan(0.578) ≈ 30°</text>
+</svg>

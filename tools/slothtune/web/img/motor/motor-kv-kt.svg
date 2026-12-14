@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 556" width="520" height="556" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="kk-title kk-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="kk-title">Kv, Kt, resistance and efficiency</title>
+<desc id="kk-desc">Three panels that build one after another, for a REV NEO Vortex at 12 volts. Panel 1, Kv, speed per volt: a graph of free speed against supply voltage is a straight line from 0 rpm at 0 volts to 6784 rpm at 12 volts, and a dot rides up it. Kv = 6784 rpm divided by 12 V = 565 rpm per volt. Spinning makes the motor a generator: it makes a back-voltage, back-EMF = speed divided by Kv. At 6784 rpm that is 12 volts, as much as the battery gives, so the speed stops rising there: the free speed. Panel 2, Kt, torque per amp: a graph of torque against current is a straight line from 0 newton-meters at the free current of 3.6 amps to the stall torque of 3.6 newton-meters (2.66 foot-pounds) at the stall current of 211 amps. Kt = 3.6 newton-meters divided by (211 minus 3.6) amps = 0.0174 newton-meters per amp. In SI units Kt is about 1 divided by Kv, with Kv in radians per second per volt: 60 divided by (2 pi times 565) = 0.0169 newton-meters per amp. So a faster motor, with a higher Kv, makes less torque per amp. Panel 3, where the power goes at 40 amps: a bar for power in, 12 V times 40 A = 480 watts, splits into power out, 370 watts, in green; heat in the windings, 91 watts, in red; and friction and other losses, 19 watts, in gray. Power out = torque times speed = 0.63 newton-meters times 586 radians per second (5593 rpm) = 370 watts. Heat = current squared times resistance = 40 squared times 0.057 ohms = 91 watts, where the resistance is 12 V divided by 211 A. Efficiency = out divided by in = 370 divided by 480 = 77 percent.</desc>
+<style>
+  /* Plays once (30 s) and holds the finished picture; the base (no-animation) styles are the finished picture. */
+  .p1-h { animation: p1-h 30s linear 1 both; }
+  @keyframes p1-h { 0%, 1.00% { opacity: 0; } 3.00%, 100% { opacity: 1; } }
+  .p1-g { animation: p1-g 30s linear 1 both; }
+  @keyframes p1-g { 0%, 1.00% { opacity: 0; } 3.00%, 100% { opacity: 1; } }
+  .p1-l { stroke-dasharray: 1 1; animation: p1-l 30s linear 1 both; }
+  @keyframes p1-l { 0%, 2.67% { stroke-dashoffset: 1; } 16.00%, 100% { stroke-dashoffset: 0; } }
+  .p1-p { animation: p1-p 30s linear 1 both; }
+  @keyframes p1-p { 0%, 16.00% { opacity: 0; } 18.00%, 100% { opacity: 1; } }
+  .p1-d { animation: p1-d 30s linear 1 both; }
+  @keyframes p1-d { 0%, 2.63% { opacity: 0; transform: translate(-166.0px, 61.1px); } 2.67% { opacity: 1; transform: translate(-166.0px, 61.1px); } 16.00%, 100% { opacity: 1; transform: translate(0px, 0px); } }
+  .p1-t1 { animation: p1-t1 30s linear 1 both; }
+  @keyframes p1-t1 { 0%, 3.33% { opacity: 0; } 5.33%, 100% { opacity: 1; } }
+  .p1-t2 { animation: p1-t2 30s linear 1 both; }
+  @keyframes p1-t2 { 0%, 16.67% { opacity: 0; } 18.67%, 100% { opacity: 1; } }
+  .p2-h { animation: p2-h 30s linear 1 both; }
+  @keyframes p2-h { 0%, 31.67% { opacity: 0; } 33.67%, 100% { opacity: 1; } }
+  .p2-g { animation: p2-g 30s linear 1 both; }
+  @keyframes p2-g { 0%, 31.67% { opacity: 0; } 33.67%, 100% { opacity: 1; } }
+  .p2-l { stroke-dasharray: 1 1; animation: p2-l 30s linear 1 both; }
+  @keyframes p2-l { 0%, 33.33% { stroke-dashoffset: 1; } 46.67%, 100% { stroke-dashoffset: 0; } }
+  .p2-p { animation: p2-p 30s linear 1 both; }
+  @keyframes p2-p { 0%, 46.67% { opacity: 0; } 48.67%, 100% { opacity: 1; } }
+  .p2-d { animation: p2-d 30s linear 1 both; }
+  @keyframes p2-d { 0%, 33.30% { opacity: 0; transform: translate(-156.5px, 64.8px); } 33.33% { opacity: 1; transform: translate(-156.5px, 64.8px); } 46.67%, 100% { opacity: 1; transform: translate(0px, 0px); } }
+  .p2-t1 { animation: p2-t1 30s linear 1 both; }
+  @keyframes p2-t1 { 0%, 34.00% { opacity: 0; } 36.00%, 100% { opacity: 1; } }
+  .p2-t2 { animation: p2-t2 30s linear 1 both; }
+  @keyframes p2-t2 { 0%, 47.33% { opacity: 0; } 49.33%, 100% { opacity: 1; } }
+  .p3-h { animation: p3-h 30s linear 1 both; }
+  @keyframes p3-h { 0%, 61.67% { opacity: 0; } 63.67%, 100% { opacity: 1; } }
+  .p3-il { animation: p3-il 30s linear 1 both; }
+  @keyframes p3-il { 0%, 61.67% { opacity: 0; } 63.67%, 100% { opacity: 1; } }
+  .p3-ib { transform-box: fill-box; transform-origin: 0% 50%; animation: p3-ib 30s linear 1 both; }
+  @keyframes p3-ib { 0%, 63.33% { transform: scaleX(0); } 68.33%, 100% { transform: scaleX(1); } }
+  .p3-sp { animation: p3-sp 30s linear 1 both; }
+  @keyframes p3-sp { 0%, 70.00% { opacity: 0; } 75.00%, 100% { opacity: 1; } }
+  .p3-t1 { animation: p3-t1 30s linear 1 both; }
+  @keyframes p3-t1 { 0%, 75.00% { opacity: 0; } 77.00%, 100% { opacity: 1; } }
+  .p3-t2 { animation: p3-t2 30s linear 1 both; }
+  @keyframes p3-t2 { 0%, 88.33% { opacity: 0; } 90.33%, 100% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">Kv, Kt, resistance and efficiency</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">REV NEO Vortex at 12 V, straight-line (linear) motor model.</text>
+<g class="p1-h"><text x="16" y="72" font-size="14" font-weight="700" fill="#1565c0">1  Kv: speed per volt</text></g>
+<g class="p1-g">
+  <text x="62" y="88" font-size="11" fill="#5c5c5c">free speed (rpm)</text>
+  <path d="M70 98L70 170L236 170" fill="none" stroke="#9e9e9e" stroke-width="1"/>
+  <line x1="67" y1="170.0" x2="70" y2="170.0" stroke="#9e9e9e"/><text x="64" y="174.0" font-size="11" fill="#5c5c5c" text-anchor="end">0</text>
+  <line x1="67" y1="139.5" x2="70" y2="139.5" stroke="#9e9e9e"/><text x="64" y="143.5" font-size="11" fill="#5c5c5c" text-anchor="end">3392</text>
+  <line x1="70" y1="139.5" x2="236" y2="139.5" stroke="#e0e0e0" stroke-dasharray="3 3"/>
+  <line x1="67" y1="108.9" x2="70" y2="108.9" stroke="#9e9e9e"/><text x="64" y="112.9" font-size="11" fill="#5c5c5c" text-anchor="end">6784</text>
+  <line x1="70" y1="108.9" x2="236" y2="108.9" stroke="#e0e0e0" stroke-dasharray="3 3"/>
+  <line x1="70.0" y1="170" x2="70.0" y2="173" stroke="#9e9e9e"/><text x="70.0" y="185" font-size="11" fill="#5c5c5c" text-anchor="middle">0</text>
+  <line x1="153.0" y1="170" x2="153.0" y2="173" stroke="#9e9e9e"/><text x="153.0" y="185" font-size="11" fill="#5c5c5c" text-anchor="middle">6</text>
+  <line x1="236.0" y1="170" x2="236.0" y2="173" stroke="#9e9e9e"/><text x="236.0" y="185" font-size="11" fill="#5c5c5c" text-anchor="middle">12</text>
+  <text x="153" y="199" font-size="11" fill="#5c5c5c" text-anchor="middle">supply voltage (V)</text>
+</g>
+<path class="p1-l" d="M70.0 170.0L236.0 108.9" pathLength="1" stroke="#1565c0" stroke-width="2.5" stroke-linecap="round"/>
+<path class="p1-p" d="M236.0 108.9L236.0 170M236.0 108.9L70 108.9" stroke="#1565c0" stroke-width="1" stroke-dasharray="3 2" fill="none"/>
+<g class="p1-d"><circle cx="236.0" cy="108.9" r="5" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/></g>
+<g class="p1-t1" font-size="12" fill="#222222">
+  <text x="262" y="100">Kv = 6784 rpm ÷ 12 V</text>
+  <text x="262" y="117"><tspan font-weight="700" fill="#1565c0">= 565 rpm per volt</tspan></text>
+</g>
+<g class="p1-t2" font-size="12" fill="#222222">
+  <text x="262" y="142">Spinning makes the motor a generator:</text>
+  <text x="262" y="159">back-EMF = speed ÷ Kv. At 6784 rpm that is</text>
+  <text x="262" y="176">12 V, all the battery gives, so the speed</text>
+  <text x="262" y="193">stops rising there: the free speed.</text>
+</g>
+<line x1="16" y1="208" x2="504" y2="208" stroke="#d6d6d6"/>
+<g class="p2-h"><text x="16" y="228" font-size="14" font-weight="700" fill="#e65100">2  Kt: torque per amp</text></g>
+<g class="p2-g">
+  <text x="62" y="244" font-size="11" fill="#5c5c5c">torque (N·m)</text>
+  <path d="M70 254L70 326L236 326" fill="none" stroke="#9e9e9e" stroke-width="1"/>
+  <line x1="67" y1="326.0" x2="70" y2="326.0" stroke="#9e9e9e"/><text x="64" y="330.0" font-size="11" fill="#5c5c5c" text-anchor="end">0</text>
+  <line x1="67" y1="293.6" x2="70" y2="293.6" stroke="#9e9e9e"/><text x="64" y="297.6" font-size="11" fill="#5c5c5c" text-anchor="end">1.8</text>
+  <line x1="70" y1="293.6" x2="236" y2="293.6" stroke="#e0e0e0" stroke-dasharray="3 3"/>
+  <line x1="67" y1="261.2" x2="70" y2="261.2" stroke="#9e9e9e"/><text x="64" y="265.2" font-size="11" fill="#5c5c5c" text-anchor="end">3.6</text>
+  <line x1="70" y1="261.2" x2="236" y2="261.2" stroke="#e0e0e0" stroke-dasharray="3 3"/>
+  <line x1="70.0" y1="326" x2="70.0" y2="329" stroke="#9e9e9e"/><text x="70.0" y="341" font-size="11" fill="#5c5c5c" text-anchor="middle">0</text>
+  <line x1="145.5" y1="326" x2="145.5" y2="329" stroke="#9e9e9e"/><text x="145.5" y="341" font-size="11" fill="#5c5c5c" text-anchor="middle">100</text>
+  <line x1="229.2" y1="326" x2="229.2" y2="329" stroke="#9e9e9e"/><text x="229.2" y="341" font-size="11" fill="#5c5c5c" text-anchor="middle">211</text>
+  <text x="153" y="355" font-size="11" fill="#5c5c5c" text-anchor="middle">current (A)</text>
+</g>
+<path class="p2-l" d="M72.7 326.0L229.2 261.2" pathLength="1" stroke="#e65100" stroke-width="2.5" stroke-linecap="round"/>
+<path class="p2-p" d="M229.2 261.2L229.2 326M229.2 261.2L70 261.2" stroke="#e65100" stroke-width="1" stroke-dasharray="3 2" fill="none"/>
+<g class="p2-d"><circle cx="229.2" cy="261.2" r="5" fill="#e65100" stroke="#ffffff" stroke-width="1.5"/></g>
+<g class="p2-t1" font-size="12" fill="#222222">
+  <text x="262" y="256">Kt = 3.6 N·m ÷ (211 − 3.6) A</text>
+  <text x="262" y="273"><tspan font-weight="700" fill="#e65100">= 0.0174 N·m per amp</tspan></text>
+</g>
+<g class="p2-t2" font-size="12" fill="#222222">
+  <text x="262" y="298">In SI units, Kt ≈ 1 ÷ Kv (Kv in rad/s per V):</text>
+  <text x="262" y="315">60 ÷ (2π × 565) = 0.0169 N·m per amp.</text>
+  <text x="262" y="332">So a faster motor (higher Kv) makes</text>
+  <text x="262" y="349">less torque per amp. (3.6 N·m = 2.66 ft·lb)</text>
+</g>
+<line x1="16" y1="364" x2="504" y2="364" stroke="#d6d6d6"/>
+<g class="p3-h"><text x="16" y="384" font-size="14" font-weight="700" fill="#2e7d32">3  Where the power goes, at 40 A</text></g>
+<g class="p3-il"><text x="16" y="406" font-size="12" fill="#222222"><tspan font-weight="700">in</tspan> = V × I = 12 V × 40 A = <tspan font-weight="700">480 W</tspan></text></g>
+<rect class="p3-ib" x="16" y="412" width="488.0" height="18" fill="#1565c0"/>
+<g class="p3-sp">
+  <path d="M16.0 430L392.2 430L392.2 442L16.0 442Z" fill="#2e7d32" fill-opacity="0.18"/>
+  <rect x="16.0" y="442" width="376.2" height="18" fill="#2e7d32"/>
+  <text x="204.1" y="455" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">out 370 W</text>
+  <path d="M392.2 430L484.8 430L484.8 442L392.2 442Z" fill="#c62828" fill-opacity="0.18"/>
+  <rect x="392.2" y="442" width="92.5" height="18" fill="#c62828"/>
+  <text x="438.5" y="455" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">heat 91 W</text>
+  <path d="M484.8 430L504.0 430L504.0 442L484.8 442Z" fill="#9e9e9e" fill-opacity="0.18"/>
+  <rect x="484.8" y="442" width="19.2" height="18" fill="#9e9e9e"/>
+  <path d="M494.4 462L494.4 467" stroke="#5c5c5c"/><text x="504.0" y="478" font-size="11" fill="#5c5c5c" text-anchor="end">friction and other losses 19 W</text>
+</g>
+<g class="p3-t1" font-size="12" fill="#222222">
+  <text x="16" y="498"><tspan fill="#2e7d32" font-weight="700">out</tspan> = torque × speed = 0.63 N·m × 586 rad/s (5593 rpm) = 370 W</text>
+  <text x="16" y="515"><tspan fill="#c62828" font-weight="700">heat</tspan> = I² × R = 40² × 0.057 Ω = 91 W   (R = 12 V ÷ 211 A)</text>
+</g>
+<g class="p3-t2" font-size="12" fill="#222222">
+  <text x="16" y="538"><tspan font-weight="700">efficiency = out ÷ in = 370 ÷ 480 = 77%</tspan></text>
+</g>
+</svg>
