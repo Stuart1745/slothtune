@@ -671,7 +671,8 @@ SYMPTOMS = [
                   "Run the Feedforward test on the floor; the report compares kV with the theoretical value.",
                   FIELD,
                   "The configured gear ratio or wheel size is not what is on the robot.",
-                  "Count the pinion teeth (MAXSwerve: 12T = 5.50, 13T = 5.08, 14T = 4.71) and "
+                  "Count the pinion and spur teeth (MAXSwerve base kit, 22T spur: 12T = 5.50, 13T = 5.08, 14T = 4.71; "
+                  "Gear Ratio Upgrade Kit: 14T/21T = 4.50, 14T/20T = 4.29, 15T/20T = 4.00, 16T/20T = 3.75, 16T/19T = 3.56) and "
                   "measure the wheel.",
                   {"type": "run", "test": "drive_ff", "env": FIELD}, tier=3, short="kV matches the motor"),
         ],
@@ -896,8 +897,9 @@ SYMPTOMS = [
                   "cannot see the gearbox, only the floor couples the wheels.",
                   FIELD,
                   "A module reporting more or less distance than the others has a different "
-                  "reduction. On MAXSwerve the ratio is 3 x spur / pinion: 12T pinion 5.50, 13T "
-                  "5.08, 14T 4.71.",
+                  "reduction. On MAXSwerve the ratio is 3 x spur / pinion: with the 22T spur, a 12T pinion is 5.50, 13T "
+                  "5.08, 14T 4.71; the Gear Ratio Upgrade Kit's 4.50, 4.29, 4.00, 3.75 and 3.56 pair other "
+                  "pinions with 21T, 20T and 19T spurs.",
                   "Count that module's pinion and spur teeth. Fix the part, or give every module "
                   "the same gearing; YAGSL uses one drive ratio for all four.",
                   {"type": "run", "test": "drive_ff", "env": FIELD},

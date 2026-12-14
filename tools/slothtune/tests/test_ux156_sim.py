@@ -188,7 +188,7 @@ class NamedCrossReferences(unittest.TestCase):
 class SystemsSaysWhatTheLinkIs(unittest.TestCase):
     def test_recalc_is_labeled_and_amb_is_gone(self):
         s = read("systems.js")
-        self.assertIn('<label class="small sys-link-l" for="sys-link"><b>ReCalc link</b> (optional)</label><input id="sys-link"', s)
+        self.assertIn('<label class="small sys-link-l" for="sys-link"><b>ReCalc or AMBcalc link</b> (best)</label><input id="sys-link"', s)
         self.assertNotIn("AMB spreadsheet", s + read("tips.js"))
 
 

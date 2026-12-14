@@ -161,3 +161,27 @@ MAXSWERVE = {
              "Spiky tread: replace at 1/8 in less diameter, or on flat spots.",
     "source": "https://www.revrobotics.com/rev-21-3005/",
 }
+
+# ---------------------------------------------------------------------------- MAXPlanetary
+# Stuart 12-14: the team's mechanisms use MAXPlanetary stages, stacked. REV lists each stage's ratio
+# as exact (3:1 is 3.00, not a nearby number); stages multiply. The 9:1 is a single stage.
+MAXPLANETARY = {
+    "part": "REV-21-2100",
+    "stages": (3, 4, 5, 9),
+    "source": "https://www.revrobotics.com/rev-21-2100/",
+}
+
+
+def planetary_stacks(max_stages=3):
+    """Every ratio a stack of up to ``max_stages`` MAXPlanetary stages gives, smallest first, each
+    with the fewest stages that make it: [(ratio, (stage, ...)), ...]."""
+    import itertools
+    best = {}
+    for n in range(1, max_stages + 1):
+        for combo in itertools.combinations_with_replacement(sorted(MAXPLANETARY["stages"], reverse=True), n):
+            r = 1
+            for st in combo:
+                r *= st
+            if r not in best:
+                best[r] = combo
+    return sorted(best.items())

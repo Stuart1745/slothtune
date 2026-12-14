@@ -172,6 +172,60 @@ const Systems = (() => {
   }
 
   // ---------------------------------------------------------------- setup
+  // ---------------------------------------------------------------- the gear train (Stuart 12-14)
+  // MAXPlanetary stages are exact 3:1, 4:1, 5:1 and 9:1 (revspecs.MAXPLANETARY), stacked up to three;
+  // each ratio once, with the fewest stages that make it (revspecs.planetary_stacks does the same).
+  function planetaryStacks() {
+    const best = new Map(), S = [9, 5, 4, 3];
+    for (let n = 1; n <= 3; n++) {
+      const rec = (start, combo) => {
+        if (combo.length === n) {
+          const r = combo.reduce((a, b) => a * b, 1);
+          if (!best.has(r)) best.set(r, combo.slice().sort((a, b) => a - b));
+          return;
+        }
+        for (let i = start; i < S.length; i++) { combo.push(S[i]); rec(i, combo); combo.pop(); }
+      };
+      rec(0, []);
+    }
+    return [...best.entries()].sort((a, b) => a[0] - b[0]);
+  }
+  const STAGE_TYPES = [["gear", "Spur gears"], ["belt", "Belt and pulleys"], ["chain", "Chain and sprockets"]];
+  const stageRatio = t => t.type === "planetary" ? (t.stages || []).reduce((a, b) => a * b, 1)
+    : t.driver > 0 && t.driven > 0 ? t.driven / t.driver : null;
+  function trainRatio(train) {
+    let r = 1, any = false;
+    for (const t of train || []) { const x = stageRatio(t); if (x) { r *= x; any = true; } }
+    return any ? r : null;
+  }
+  function trainWords(train) {
+    return (train || []).map(t => t.type === "planetary" ? `MAXPlanetary ${(t.stages || []).join(" × ")}`
+      : `${(STAGE_TYPES.find(s => s[0] === t.type) || ["", "stage"])[1].toLowerCase()} ${t.driver || "?"}T to ${t.driven || "?"}T`).join(", then ");
+  }
+  function readTrain(box) {
+    const out = [], pl = $('[data-tr="planetary"]', box);
+    if (pl && pl.value) out.push({ type: "planetary", stages: pl.value.split("x").map(Number) });
+    $$("[data-tr-type]", box).forEach(sel => {
+      const i = sel.dataset.trType, num = q => { const v = +($(q, box) || {}).value; return v > 0 ? v : null; };
+      out.push({ type: sel.value, driver: num(`[data-tr-in="${i}"]`), driven: num(`[data-tr-out="${i}"]`) });
+    });
+    return out;
+  }
+  function trainHtml(train) {
+    const pl = train.find(t => t.type === "planetary"), plKey = pl ? (pl.stages || []).join("x") : "";
+    const rest = train.filter(t => t.type !== "planetary"), total = trainRatio(train);
+    return `<div class="row small sys-train" id="sys-train"><span class="muted" data-tip="sys.train">Gear train, motor first:</span>
+      <label data-tip="sys.ph-stack">MAXPlanetary <select data-tr="planetary" data-tip="sys.ph-stack"><option value="">none</option>${planetaryStacks().map(([r, st]) =>
+        `<option value="${st.join("x")}" ${st.join("x") === plKey ? "selected" : ""}>${st.length > 1 ? `${st.join(" × ")} = ` : ""}${r}:1</option>`).join("")}</select></label>
+      ${rest.map((t, i) => `<span class="sys-stage">then <select data-tr-type="${i}" data-tip="sys.train-type" aria-label="Stage ${i + 2}">${STAGE_TYPES.map(([v, l]) => `<option value="${v}" ${t.type === v ? "selected" : ""}>${l}</option>`).join("")}</select>
+        <input class="in-4" type="number" min="1" step="1" data-tr-in="${i}" data-tip="sys.train-teeth" aria-label="Teeth on the driving gear, pulley or sprocket" value="${t.driver ?? ""}">T to
+        <input class="in-4" type="number" min="1" step="1" data-tr-out="${i}" data-tip="sys.train-teeth" aria-label="Teeth on the driven gear, pulley or sprocket" value="${t.driven ?? ""}">T
+        <span class="mono">${stageRatio(t) ? `× ${n4(stageRatio(t))}` : ""}</span>
+        <button class="btn small" data-tr-del="${i}" data-tip="sys.train-del" aria-label="Remove this stage">✕</button></span>`).join("")}
+      <button class="btn small" id="sys-tr-add" data-tip="sys.train-add">+ A gear, belt or chain stage</button>
+      ${total && train.length ? `<span>= <b class="mono">${n4(total)}:1</b></span>` : ""}</div>`;
+  }
+
   function val(k) { const s = current(); return k in edits ? edits[k] : ((s && s.settings) || {})[k]; }
 
   // No mechanism to show: one block across the setup and test columns, not two empty boxes. Not
@@ -195,9 +249,9 @@ const Systems = (() => {
     box.innerHTML = `${kindLine(s)}
       <h3 data-tip="sys.physics">1. Its physics</h3>
       ${starterRow(s)}
-      <div class="row"><label class="small sys-link-l" for="sys-link"><b>ReCalc link</b> (optional)</label><input id="sys-link" data-tip="sys.link" placeholder="A share link from ReCalc or AMBcalc: its numbers fill in below" value="${esc(val("link") || "")}" style="flex:1">
+      <div class="row"><label class="small sys-link-l" for="sys-link"><b>ReCalc or AMBcalc link</b> (best)</label><input id="sys-link" data-tip="sys.link" placeholder="Its share link, with the motor, gear train and load: the numbers fill in below" value="${esc(val("link") || "")}" style="flex:1">
         <button class="btn" id="sys-read" data-tip="sys.read">Read it</button></div>
-      <details ${typed.motor ? "open" : ""}><summary class="small">Or type the numbers yourself: motor, ratio and load</summary>
+      <details ${typed.motor || typed.ratio || (typed.train || []).length ? "open" : ""}><summary class="small">Or type the numbers yourself: motor, gear train and load</summary>
         <div class="row small sys-typed">
           <label data-tip="sys.ph-motor">Motor <select data-ph="motor">${(data.motors || []).map(m => `<option ${typed.motor === m ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
           <label data-tip="sys.ph-count">How many <input class="in-4" data-ph="count" type="number" min="1" value="${esc(typed.count ?? 1)}"></label>
@@ -207,9 +261,10 @@ const Systems = (() => {
               <label data-tip="sys.ph-spool">Spool diameter in <input class="in-6" data-ph="spool_diameter_m" type="number" step="any" value="${phIn(typed, "spool_diameter_m")}"></label>`
             : `<label data-tip="sys.ph-arm">Arm length in <input class="in-6" data-ph="arm_length_m" type="number" step="any" value="${phIn(typed, "arm_length_m")}"></label>
               <label data-tip="sys.ph-armload">Load lb <input class="in-6" data-ph="load_kg" type="number" step="any" value="${phIn(typed, "load_kg")}"></label>`}
-        </div></details>
+        </div>
+        ${trainHtml(typed.train || [])}</details>
       <p class="small">${s.physics_error ? `<span class="bad-ink">${esc(s.physics_error)}</span>` : !s.physics ? `<span class="muted">No physics yet.</span>`
-        : `${esc(ph.count || 1)} × ${esc(ph.motor)} through ${n4(ph.ratio)}:1. Free speed ${n4(ff && ff.free_speed * (s.scale || 1) * k)} ${esc(label)}${rate}${ff ? ` · kV ${n4(ff.kV)} V per ${s.kind === "ELEVATOR" ? "m/s" : "rad/s"} · kA ${n4(ff.kA)} V per ${s.kind === "ELEVATOR" ? "m/s²" : "rad/s²"}${ff.kG ? ` · kG ${n4(ff.kG)} V` : ""} <span class="muted">(kV and kA per ${s.kind === "ELEVATOR" ? "meter" : "radian"}: the code's feedforward units.)</span>` : ""}${ph.calculator ? ` <span class="muted">From ${esc(ph.calculator)}.</span>` : ""}${(ph.notes || []).length ? ` <span class="warn-ink">${ph.notes.map(esc).join(" ")}</span>` : ""}`}</p>
+        : `${esc(ph.count || 1)} × ${esc(ph.motor)} through ${n4(ph.ratio)}:1${(ph.train || []).length ? ` (${esc(trainWords(ph.train))})` : ""}. Free speed ${n4(ff && ff.free_speed * (s.scale || 1) * k)} ${esc(label)}${rate}${ff ? ` · kV ${n4(ff.kV)} V per ${s.kind === "ELEVATOR" ? "m/s" : "rad/s"} · kA ${n4(ff.kA)} V per ${s.kind === "ELEVATOR" ? "m/s²" : "rad/s²"}${ff.kG ? ` · kG ${n4(ff.kG)} V` : ""} <span class="muted">(kV and kA per ${s.kind === "ELEVATOR" ? "meter" : "radian"}: the code's feedforward units.)</span>` : ""}${ph.calculator ? ` <span class="muted">From ${esc(ph.calculator)}.</span>` : ""}${(ph.notes || []).length ? ` <span class="warn-ink">${ph.notes.map(esc).join(" ")}</span>` : ""}`}</p>
       <label class="row small" data-tip="sys.scale">In the code's units: one ${tu.word} of it is <input class="in-6" id="sys-scale" type="number" step="any" value="${n4(+s.scale * tu.per)}"> ${esc(unitsOf(n4(+s.scale * tu.per), s.units))}${label !== s.units ? ` <span class="muted">(the robot code counts ${esc(s.units)}; this page shows ${tu.many})</span>` : ""}</label>
       ${positional(s) ? `<h3 data-tip="sys.limits">2. Its limits</h3>
         <div class="row small"><span style="flex:1">${Number.isFinite(s.min) && Number.isFinite(s.max) ? `${s.homed === false ? `<span class="warn-ink" data-tip="sys.homed">Not homed this boot:</span> ` : ""}${n4(s.min * k)} to ${n4(s.max * k)} ${esc(label)}${s.limits_from ? ` <span class="muted">(${esc(s.limits_from)})</span>` : ""}` : `<span class="warn-ink">Not set: nothing moves it until a person has moved it by hand to both ends.</span>`}</span>
@@ -241,9 +296,44 @@ const Systems = (() => {
     if (st) st.onclick = () => { edits.physics = Object.assign({}, s.starter.physics); edits.link = ""; preview(); };
     $("#sys-link", box).onchange = e => { edits.link = e.target.value.trim(); };
     $("#sys-read", box).onclick = () => { edits.link = $("#sys-link", box).value.trim(); delete edits.physics; preview(); };
+    // Stuart 12-14: the gear train, motor first: a MAXPlanetary stack, then any spur gears, belts and
+    // pulleys, or chains and sprockets. Their product fills the ratio; typing a ratio clears the train.
+    // A stage with one tooth count typed isn't drawn again (that would wipe the box being typed in):
+    // the page redraws once every stage has both.
+    const setTrain = (train, typing) => {
+      const p = Object.assign({ kind: kindNow }, val("physics") || {}), r = trainRatio(train);
+      p.train = train;
+      if (r) p.ratio = +r.toPrecision(6);
+      delete p.notes;
+      delete p.calculator;
+      edits.physics = p;
+      edits.link = "";
+      if (!typing || train.every(t => t.type === "planetary" || (t.driver > 0 && t.driven > 0))) preview();
+    };
+    const trainBox = $("#sys-train", box);
+    if (trainBox) {
+      trainBox.onchange = e => {
+        if (e.target.closest("[data-tr], [data-tr-type]")) setTrain(readTrain(box));
+        else if (e.target.closest("[data-tr-in], [data-tr-out]")) setTrain(readTrain(box), true);
+      };
+      trainBox.onclick = e => {
+        const del = e.target.closest("[data-tr-del]");
+        if (del) {
+          const t = readTrain(box), rest = t.filter(x => x.type !== "planetary");
+          rest.splice(+del.dataset.trDel, 1);
+          setTrain(t.filter(x => x.type === "planetary").concat(rest));
+        } else if (e.target.closest("#sys-tr-add")) {
+          setTrain(readTrain(box).concat([{ type: "chain", driver: null, driven: null }]));
+        }
+      };
+    }
     $$("[data-ph]", box).forEach(i => i.onchange = () => {
       const p = Object.assign({ kind: kindNow }, val("physics") || {});
       p[i.dataset.ph] = i.tagName === "SELECT" ? i.value : +i.value / ((PH[i.dataset.ph] || [])[1] || 1);
+      if (i.dataset.ph === "ratio") delete p.train;
+      // Typed by hand: what the code or a calculator said about it no longer applies.
+      delete p.notes;
+      delete p.calculator;
       edits.physics = p;
       edits.link = "";
       preview();
