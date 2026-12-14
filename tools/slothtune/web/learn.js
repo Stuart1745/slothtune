@@ -126,7 +126,8 @@ const Learn = (() => {
     wikitof: ["https://en.wikipedia.org/wiki/Time-of-flight_camera", "Wikipedia: time of flight"],
     canrange: ["https://v6.docs.ctr-electronics.com/en/stable/docs/hardware-reference/canrange/index.html", "CTRE: CANrange"],
     revdist: ["https://docs.revrobotics.com/rev-crossover-products/sensors/2m-distance", "REV: 2m Distance Sensor"],
-    revpdh: ["https://docs.revrobotics.com/ion-control/pdh/specs", "REV: PDH specs (current sensing)"],
+    revpdh: ["https://docs.revrobotics.com/ion-control/pdh/specs", "REV: PDH specs (current sensing, wire sizes and strip lengths)"],
+    wpiwire: ["https://docs.wpilib.org/en/stable/docs/zero-to-robot/step-1/how-to-wire-a-robot.html", "WPILib: how to wire an FRC robot"],
     wikicurrent: ["https://en.wikipedia.org/wiki/Current_sensing", "Wikipedia: current sensing"],
     wpiapriltag: ["https://docs.wpilib.org/en/stable/docs/software/vision-processing/apriltag/apriltag-intro.html", "WPILib: what AprilTags are"],
     pv3d: ["https://docs.photonvision.org/en/latest/docs/apriltag-pipelines/3D-tracking.html", "PhotonVision: 3D tracking and ambiguity"],
@@ -289,7 +290,7 @@ const Learn = (() => {
     { id: "safety", title: "1. Start here: running the robot safely", lessons: ["robot_mode", "environment", "deadman", "simulator", "first_ds_2027", "systemcore_2027"] },
     { id: "power", title: "2. Power: the battery and where its power goes", lessons: ["lead_acid", "battery", "battery_charging", "battery_types", "power_path", "pdh", "breaker_sizing",
       "wire_gauge", "wire_loss", "battery_current"] },
-    { id: "wiring", title: "3. Wiring it well: connectors and build quality", lessons: ["crimp_powerpole", "crimp_sb50", "crimp_molex_sl", "wago_lever", "wiggle_test", "build_quality",
+    { id: "wiring", title: "3. Wiring it well: connectors and build quality", lessons: ["wire_strip_table", "crimp_powerpole", "crimp_sb50", "crimp_molex_sl", "wago_lever", "wiggle_test", "build_quality",
       "after_match"] },
     { id: "motors", title: "4. Motors: how they work", lessons: ["motor_basics", "brushed_brushless", "inrunner_outrunner", "pole_pairs", "motor_efficiency", "motor_model",
       "motor_inventory", "coast_mode"] },
@@ -941,6 +942,41 @@ const Learn = (() => {
         "This team's battery leads are 4 AWG: thicker than R609 asks, so they lose less. The tight spot is the SB50's contact, made for 6 AWG: the SB50 lesson has the checks that matter.",
         "FRC teams use silicone-insulated wire: many fine strands (CTRE's 12 AWG has 600), very flexible, rated to 200 °C (392 °F). More strands bend tighter and survive vibration longer. Silicone is soft, so keep it off sharp edges: it rubs through."],
       links: ["frcmanual", "awgwiki", "wpiwiring"] },
+    wire_strip_table: { title: "Strip, wire and ferrule: one table", short: "For each connector on the robot: the wire it takes, how much to strip, whether it needs a ferrule and what size, and what crimps it.",
+      body: ["Strip too little and the clamp or crimp grips insulation: no contact, so it heats or cuts out. Strip too much and bare copper shows outside the connector: a short waiting to happen. Measure against a ruler or the strip gauge printed on the part, every time.",
+        "The wire must also be at least the gauge its breaker needs (the Game Manual's R622): the Wire gauge lesson's chart. Where a row gives a range, it is what the connector accepts; the first number is what this robot uses."],
+      tables: [
+        { caption: "Each connector: wire, strip length, ferrule, tool",
+          head: ["Connector, and where", "Wire", "Strip", "Ferrule", "Crimp or tool"],
+          rows: [
+            ["<b>Anderson SB50</b>: the battery's plug", "6 AWG or thicker; this team runs 4 AWG", "9/16 in (14 mm), every strand kept", "None", "Hex crimper, the 25 die for 4 AWG"],
+            ["<b>Ring lugs</b>: the 120 A main breaker's studs", "The battery leads' wire (4 AWG here)", "The lug's barrel depth: copper to its end, insulation touching it", "None", "Lug crimper, then heat shrink"],
+            ["<b>REV PDH battery input</b> (latching lever)", "The battery leads' wire; takes 18-4 AWG", "3/4 in (19 mm); 0.72-0.79 in", "None on 4 AWG (REV lists ferrules only to 6 AWG)", "No tool: lever up, wire in, lever down"],
+            ["<b>REV PDH channels 0-19</b>: 40 A, the SPARKs (latching lever)", "12 AWG on a 40 A breaker; takes 24-8 AWG", "1/2 in (12 mm); 0.43-0.51 in", "Optional: 4.0 mm² for 12 AWG, 12 mm sleeve", "No tool; a ferrule crimper if you use one"],
+            ["<b>REV PDH channels 20-23</b>: low current and switched (latching lever)", "18 AWG on a 6-20 A breaker or fuse; takes 26-14 AWG", "1/3 in (8 mm); 0.31-0.35 in", "On fine-stranded leads such as the radio's PoE adapter: 1.0 mm² for 18 AWG, 8 mm sleeve (REV lists 22-18 AWG)", "Ferrule crimper, square or hex"],
+            ["<b>REV PDH CAN</b> (latching lever)", "CAN wire, 22-24 AWG", "1/3 in (8 mm); 0.31-0.35 in", "Not needed", "No tool"],
+            ["<b>Anderson Powerpole</b>: SPARK power and motor leads", "12 AWG in a 30 A contact (16-12 AWG)", "5/16 in (7.9 mm)", "None", "Powerpole crimp tool only"],
+            ["<b>Molex SL</b>: the CAN joints", "22-24 AWG; terminal 16-02-0103", "0.100-0.125 in (2.5-3.2 mm)", "None", "Molex 63811-8700"],
+            ["<b>roboRIO power</b>", "18 AWG, from a PDH low-current channel", "5/16 in (8 mm)", "Optional: 1.0 mm², 8 mm sleeve", "Ferrule crimper if used"],
+            ["<b>Push-button terminals</b>: the roboRIO's CAN, the Canandgyro", "CAN wire, 22-24 AWG; one wire per hole", "5/16 in (8 mm)", "Not needed", "No tool: press, insert, release"],
+            ["<b>REV Radio Power Module and Pneumatic Hub</b> (latching lever)", "18 AWG power in; takes 26-14 AWG", "1/3 in (8 mm); 0.31-0.35 in", "As the PDH's low-current channels", "No tool"],
+            ["<b>WAGO 221 lever nut</b>: splices", "20-12 AWG solid, 18-12 AWG stranded", "0.43 in (11 mm): the gauge is on its side", "Not needed", "No tool"],
+          ],
+          note: "A PDH bought before January 2024 has push-button blocks for CAN and the low-current channels instead: strip 0.33-0.37 in there. Check the strip gauge or REV's specs for your part." },
+        { caption: "Which ferrule for which wire",
+          head: ["Wire", "Ferrule size", "Sleeve length"],
+          rows: [
+            ["<b>22 AWG</b>", "0.34 mm²", "8 mm"],
+            ["<b>20 AWG</b>", "0.5 mm²", "8 mm"],
+            ["<b>18 AWG</b>", "1.0 mm²", "8 mm"],
+            ["<b>16 AWG</b>", "1.5 mm²", "8-10 mm"],
+            ["<b>14 AWG</b>", "2.5 mm²", "10-12 mm"],
+            ["<b>12 AWG</b>", "4.0 mm²", "12 mm"],
+            ["<b>10 AWG</b>", "6.0 mm²", "12 mm"],
+          ],
+          note: "Go by the size printed on the bag, not the color: brands use different color codes for the same size. Pick the sleeve as long as the terminal's strip length, strip the wire to the sleeve's length so every strand reaches its end with the insulation inside the collar, and crimp it square or hex." },
+      ],
+      links: ["revpdh", "wpiwire", "frcconn", "sb50sheet", "wagohow"] },
     crimp_molex_sl: { title: "Crimping a Molex SL (CAN)", short: "The CAN bus's 2-pin plug. A good crimp grips bare copper in one place and the insulation in another; CAN-H (the wire that isn't green) goes on pin 1, the one the triangle marks.",
       figures: [
         { src: "img/crimp/molex-sl-steps.svg", alt: "An animated Molex SL crimp in six steps that light up in turn: strip 0.100-0.125 in, lay the terminal and wire in the Molex 63811-8700 tool with bare copper under the conductor crimp, squeeze the jaws closed, check the crimp (nothing in the contact, copper only in the conductor crimp, copper and insulation in the window, the insulation crimp on the insulation), push it into the housing until it latches with CAN-H (not green) in pin 1 by the triangle and green CAN-L in pin 2, then tug each wire.", caption: "Strip, load, crimp, check, latch, tug: CAN-H (not green) in pin 1." },
@@ -2226,11 +2262,22 @@ const Learn = (() => {
           ${/\.svg$/i.test(f.src) && !f.still ? `<button class="btn small" data-pause aria-pressed="false" data-tip="learn.pause">Pause</button>
             <button class="btn small" data-replay data-tip="learn.replay">Replay</button>` : ""}</div></figure>`).join("")}
       ${(l.body || []).map(p => `<p>${p}</p>`).join("")}
+      ${(l.tables || []).map(tableHtml).join("")}
       ${[].concat(l.trainer || []).map(t => `<div class="trainer" data-trainer="${esc(t)}"></div>`).join("")}
       ${l.see ? `<div class="callout"><b>On the graphs:</b> ${esc(l.see)}</div>` : ""}
       ${l.try ? `<div class="callout"><b>Try it:</b> ${esc(l.try)}</div>` : ""}
       ${(l.links || []).length ? `<div class="small"><b>Read more</b><ul>${l.links.map(k => `<li><a href="${LINK[k][0]}" target="_blank" rel="noopener">${esc(LINK[k][1])}</a></li>`).join("")}</ul></div>` : ""}
       ${l.credit ? `<p class="small muted">${esc(l.credit)}</p>` : ""}`;
+  }
+
+  // A lesson's reference table. Its cells are the lesson's own words, written as HTML like its body;
+  // each cell carries its column's name, which the narrow layout shows beside it (style.css).
+  function tableHtml(t) {
+    return `<div class="learn-table-wrap"><table class="t learn-table">
+        <caption>${esc(t.caption)}</caption>
+        <thead><tr>${t.head.map(h => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead>
+        <tbody>${t.rows.map(r => `<tr><th scope="row">${r[0]}</th>${r.slice(1).map((c, i) => `<td data-label="${esc(t.head[i + 1])}">${c}</td>`).join("")}</tr>`).join("")}</tbody>
+      </table>${t.note ? `<p class="small muted">${esc(t.note)}</p>` : ""}</div>`;
   }
 
   function indexHtml() {

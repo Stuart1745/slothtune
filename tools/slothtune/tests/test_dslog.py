@@ -10,14 +10,14 @@ from slothtune import diagnose, dslog as D
 MODES = {"teleop": 2, "auto": 1, "disabled": 0}
 
 
-def record(mode=None, trip=4.0, loss=0.0, volts=12.5, cpu=0.3, brownout=False, pd=33):
+def record(mode=None, trip=4.0, loss=0.0, volts=12.5, cpu=0.3, brownout=False, pd=33, can=0.1):
     mask = 0xFF                      # a set bit means "off"
     if brownout:
         mask &= ~(1 << 7)
     if mode:
         mask &= ~(1 << MODES[mode])
     data = struct.pack(">BbHBBBBH", int(trip / 0.5), int(round(loss / 0.04)), int(volts * 256), int(round(cpu / 0.005)),
-                       mask, 20, 80, 256)
+                       mask, int(round(can / 0.005)), 80, 256)
     return data + bytes([0, 0, 0, pd]) + bytes(pd if pd in (25, 33) else 0)
 
 
@@ -100,6 +100,42 @@ class SummaryTest(unittest.TestCase):
         recs = [record("teleop", trip=30.0, loss=0.12) for _ in range(100)]
         c = {x["id"]: x["level"] for x in D.checks(D.summary(D.read_dslog(dslog_bytes(recs))))}
         self.assertEqual((c["dslog-trip"], c["dslog-loss"]), ("warn", "warn"))
+
+
+class JerkyTest(unittest.TestCase):
+    """The two findings 'Jerky: lurches, hesitates, or stops and goes' reads (Stuart 12-14)."""
+
+    def test_a_busy_can_bus(self):
+        busy = {x["id"]: x["level"] for x in D.checks(D.summary(D.read_dslog(dslog_bytes([record("teleop", can=0.85) for _ in range(100)]))))}
+        calm = {x["id"]: x["level"] for x in D.checks(D.summary(D.read_dslog(dslog_bytes([record("teleop", can=0.4) for _ in range(100)]))))}
+        self.assertEqual((busy["dslog-can"], calm["dslog-can"]), ("warn", "ok"))
+
+    def test_loop_overruns_count_the_message_not_its_trace(self):
+        events = [(1, "Loop time of 0.02s overrun"), (1, "Loop time of 0.02s overrun"),
+                  (1, "Warning at edu.wpi.first.wpilibj.IterativeRobotBase.printLoopOverrunMessage(IterativeRobotBase.java:436): Loop time of 0.02s overrun"),
+                  (1, "\tdisabledPeriodic(): 0.0001s\trobotPeriodic(): 0.03s Loop time of 0.02s overrun"),
+                  (2, "CommandScheduler loop overrun")]
+        s = D.summary(D.read_dslog(dslog_bytes([record("teleop") for _ in range(50)])), D.read_dsevents(dsevents_bytes(events)))
+        self.assertEqual(s["overruns"], 3)
+        c = {x["id"]: x for x in D.checks(s)}
+        self.assertEqual(c["dslog-overrun"]["level"], "warn")
+        self.assertIn("3 times", c["dslog-overrun"]["title"])
+        clean = {x["id"]: x["level"] for x in D.checks(D.summary(D.read_dslog(dslog_bytes([record("teleop") for _ in range(50)])), []))}
+        self.assertEqual(clean["dslog-overrun"], "ok")
+
+    def test_the_log_answers_jerky(self):
+        from slothtune import station
+        recs = [record("teleop", can=0.9) for _ in range(100)]
+        s = D.summary(D.read_dslog(dslog_bytes(recs)), D.read_dsevents(dsevents_bytes([(1, "Loop time of 0.02s overrun")])))
+        net = {"checks": station.checks({"checks": []}, 1745, ds_log=s)}
+        r = diagnose.evaluate("jerky", [], [], net)
+        said = {c["short"]: c.get("suggest_by") for c in r["checks"]}
+        # A warning leaves the answer to the student (as packet loss does); a clean log suggests yes.
+        self.assertEqual((said["No loop overruns"], said["CAN bus under 70%"]), (None, None))
+        s = D.summary(D.read_dslog(dslog_bytes([record("teleop") for _ in range(100)])), [])
+        r = diagnose.evaluate("jerky", [], [], {"checks": station.checks({"checks": []}, 1745, ds_log=s)})
+        said = {c["short"]: c.get("suggest_by") for c in r["checks"]}
+        self.assertEqual((said["No loop overruns"], said["CAN bus under 70%"]), ("net", "net"))
 
 
 class FilesTest(unittest.TestCase):

@@ -872,6 +872,21 @@ table.t tr.history > td:first-child { box-shadow: inset var(--mark-w) 0 0 var(--
   background: var(--panel); border-left: 1px solid var(--rule); padding: 16px; box-shadow: -8px 0 30px var(--shadow-tone);
   display: grid; gap: 10px; align-content: start; }
 .learn-short { font-weight: 600; }
+/* A lesson's reference table (Strip, wire and ferrule): columns where there is room; in the drawer
+   each row stacks, every value labeled with its column, so nothing scrolls sideways. */
+.learn-table-wrap { container-type: inline-size; }
+.learn-table caption { caption-side: top; text-align: left; font-weight: 600; padding: 0 0 4px; }
+.learn-table tbody th[scope=row] { font-weight: 400; min-width: 9em; }
+.learn-table td { line-height: 1.4; }
+.learn-table-wrap > p { margin: 4px 0 0; }
+@container (max-width: 600px) {
+  .learn-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .learn-table, .learn-table caption, .learn-table tbody, .learn-table tr { display: block; width: 100%; }
+  .learn-table tr { padding: 6px 0; border-bottom: 1px solid var(--rule); }
+  .learn-table tbody th[scope=row], .learn-table td { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 8px; border: 0; padding: 2px 0; }
+  .learn-table tbody th[scope=row] { display: block; padding-bottom: 4px; }
+  .learn-table td::before { content: attr(data-label); color: var(--muted); font-weight: 600; }
+}
 /* At the side on a laptop (decision 156), the screen gives up the drawer's width while it is open, so
    no control sits hidden under it (WCAG 2.4.11): main's right padding is the drawer plus the gutter,
    less whatever margin centers main on a screen wider than 1920 px. Expanded or on a phone, the page
@@ -2217,6 +2232,9 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 .bk-article { display: grid; gap: 10px; }
 .bk-article .learn-short { font-size: 17px; border-left: 4px solid var(--accent); padding: 4px 0 4px 12px; margin: 0; }
 .bk-article .learn-fig { max-width: 680px; justify-self: center; width: 100%; }
+/* A reference table gets the page's full width: five columns need more than the reading column. */
+.bk-page > .bk-article:has(.learn-table) { max-width: 1040px; }
+.bk-article:has(.learn-table) > :not(.learn-table-wrap):not(.learn-fig) { max-width: 760px; width: 100%; justify-self: center; }
 .bk-turn { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--rule); gap: 8px; }
 .bk-how { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 12px auto; }
 .bk-toc { display: grid; gap: 10px; padding-left: 22px; }

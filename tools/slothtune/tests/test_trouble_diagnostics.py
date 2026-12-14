@@ -40,7 +40,9 @@ class SweepTest(unittest.TestCase):
         hot = next(f for k, f in found.items() if "over 70" in k[0])
         self.assertEqual(hot["source"], "robot")
         # A flag naming a problem merged in decision 299 opens the one that took it in.
-        self.assertEqual([p["id"] for p in hot["problems"]], ["cuts_out"])
+        # (A hot motor is also a check under 'Dies or stops after hitting a wall'.)
+        self.assertIn("cuts_out", [p["id"] for p in hot["problems"]])
+        self.assertNotIn("brownout", [p["id"] for p in hot["problems"]])
 
     def test_easiest_first_then_wrong_before_check_it(self):
         found = D.sweep([INV, {"id": "location_units", "level": "error", "title": "Module locations look like meters", "why": "w"}])

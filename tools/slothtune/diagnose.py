@@ -803,6 +803,76 @@ SYMPTOMS = [
         ],
     },
     {
+        "id": "jerky",
+        "title": "Jerky: lurches, hesitates, or stops and goes",
+        "looks_like": "With a steady stick the robot lurches, hesitates and catches up, or stops and goes, "
+                      "instead of driving smoothly. Not one module shaking, and not the stick being too touchy.",
+        "checks": [
+            check("Is the battery at 12.5 V or more at rest, and above 10 V while driving?",
+                  "The Driver Station's voltage, disabled and then driving.", DISABLED,
+                  "A tired battery sags with every push of the stick; the motors get less than the code "
+                  "asks, then catch up as it recovers.",
+                  "Swap in a charged battery; grade the team's batteries (Battery chip).", None,
+                  {"monitor": ["low_battery"]}, SEE_POWER, tier=1, short="Battery holds while driving"),
+            check("Is the drive kP gentle?", "Config tab.", DISABLED,
+                  "A drive velocity loop that is too strong overshoots each speed change, then corrects: "
+                  "a lurch at every stick change.",
+                  "Lower the drive kP, or tune the drive with the tuner.", {"type": "tune", "loop": "drive"},
+                  {"lint": ["drive_p_hot"]}, tier=1, short="Drive kP gentle"),
+            check("Robot off, does each wheel turn freely by hand, with no tight spot, click or catch?",
+                  "Lift the robot or tip it on its side. Turn each wheel slowly a full turn, then steer each "
+                  "module by hand a full turn.", DISABLED,
+                  "Something catches once a turn: a chipped gear or bevel gear, a loose pinion, a wheel or "
+                  "bolt rubbing, a dry or broken bearing, a rock in the tread.",
+                  "Open that module: replace the damaged gear or bearing, tighten the pinion and the wheel's "
+                  "bolts, clear the tread.", None, None, None, tier=2, short="Wheels turn freely by hand"),
+            check("Robot disabled, does a wiggle of each SPARK's power and CAN plugs leave every SPARK "
+                  "on CAN, with no resets?",
+                  "Wiggle the Powerpoles and CAN plugs while someone watches the Live view.", DISABLED,
+                  "A joint that opens for an instant makes that SPARK stop and restart: one corner "
+                  "drops out, and the robot lurches.",
+                  "Robot off: reseat the plug that dropped it, or crimp it again.", None,
+                  {"monitor": ["faults", "module_off_can"]}, SEE_CAN, tier=2, short="Wiggle test clean",
+                  figure={"src": "img/ts/can-break.svg", "alt": "A CAN chain from the roboRIO through three SPARKs to the PDH, the signal stopping at a loose plug; the devices past it are not heard."}),
+            check("Do the modules point where they're told before the wheels push hard?",
+                  "Live view: each module's angle against its target while driving and changing direction.",
+                  BLOCKS,
+                  "Steering that lags makes every change of direction a stop and a go: the wheels wait "
+                  "for their angle, then drive.",
+                  "See 'Steering is slow to line up'.", {"type": "troubleshoot", "symptom": "pod_slow"},
+                  {"monitor": ["steer_not_reaching"]}, tier=3, short="Modules line up in time"),
+            check("Does the Driver Station log show the link steady, with few lost packets?",
+                  "The network check reads the newest Driver Station log.", FIELD,
+                  "Lost or late packets: the robot keeps the last stick command, then jumps to the new one.",
+                  "Use a cable to the access point radio, and see 'The robot keeps losing communication'.",
+                  NETCHECK, {"net": ["dslog-loss", "dslog-trip"]}, SEE_RADIO, tier=3,
+                  short="Link steady in the log"),
+            check("Does the robot code keep its 20 ms loop: no 'Loop time of 0.02s overrun' messages?",
+                  "The network check counts them in the newest Driver Station log; the Driver Station's "
+                  "messages show them live.", FIELD,
+                  "A loop that runs late sends the motors their commands late: the robot hesitates, then "
+                  "catches up.",
+                  "Find the slow work (the message's list says which part took the time): a print or a log "
+                  "line every loop, a camera or file read, a motor or an auto set up while enabled. Move it "
+                  "out of the loop or to startup.", NETCHECK, {"net": ["dslog-overrun", "dslog-cpu"]},
+                  tier=3, short="No loop overruns"),
+            check("Is the CAN bus under 70% busy?",
+                  "The network check reads it from the newest Driver Station log.", FIELD,
+                  "A busy bus delivers commands and readings late, so motors act late.",
+                  "Slow the status frames the code never reads (REVLib's signals settings); check for a bad "
+                  "CAN joint that makes devices resend.", NETCHECK, {"net": ["dslog-can"]}, SEE_CAN,
+                  tier=3, short="CAN bus under 70%"),
+            check("In an auto, does the robot's pose move smoothly, without jumps?",
+                  "AdvantageScope: the robot's pose over the auto; a jump is the pose moving further in one "
+                  "loop than the robot can.", FIELD,
+                  "A vision reading trusted too much, or a gyro that jumps, moves the pose all at once; the "
+                  "path follower then lurches to correct it.",
+                  "Trust vision less (larger standard deviations), reject readings far from the pose, and "
+                  "check the gyro.", {"type": "troubleshoot", "symptom": "camera"}, None, tier=3,
+                  short="Pose moves smoothly in autos"),
+        ],
+    },
+    {
         "id": "gear_ratio",
         "title": "A module seems geared differently",
         "looks_like": "One corner scrubs or fights the others, the robot crabs, a module's angle "
@@ -1498,6 +1568,86 @@ SYMPTOMS = [
         ],
     },
     {
+        "id": "hit_wall",
+        "title": "Dies or stops after hitting a wall",
+        "looks_like": "It hits a wall, a field element or another robot, then stops, goes limp, loses "
+                      "communication or reboots. It may come back by itself after a while, or only after "
+                      "a power cycle.",
+        "checks": [
+            check("After it died, was the 120 A main breaker still on?",
+                  "Look at the main breaker: if its red button is in and the black lever has popped out, "
+                  "it tripped.", DISABLED,
+                  "A hit can press the breaker's red trip button, and pushing against a wall draws enough "
+                  "current to trip it.",
+                  "Reset it (press the lever back in). Mount it where a bumper, a game piece or a hand "
+                  "can't press the button, and cap the drive current limits.", None,
+                  {"lint": ["drive_current_over_traction"]}, SEE_POWER, tier=1, short="Main breaker still on"),
+            check("Is the battery strapped down so it can't slide, with slack in its leads?",
+                  "Push the battery hard by hand in each direction.", DISABLED,
+                  "A battery that slides on a hit yanks its leads: the SB50 or a lug opens for an instant "
+                  "and the whole robot reboots.",
+                  "Strap it so it can't move, and leave its leads a little slack.", None, None, SEE_POWER,
+                  tier=1, short="Battery strapped, leads slack"),
+            check("Robot off, is the battery's SB50 latched and is every battery lug tight?",
+                  "Pull the SB50 gently; grip each lug at the main breaker and the PDH: if it turns, the "
+                  "nut is loose.", DISABLED,
+                  "A loose lug or half-mated SB50 opens on a hit: the whole robot browns out or reboots.",
+                  "Robot off: tighten the nuts, reseat the SB50 until it latches.", None, None, SEE_POWER,
+                  tier=2, short="SB50 latched, lugs tight",
+                  figure={"src": "img/ts/sb50-wiggle.svg", "alt": "A half-mated SB50 wiggled while the battery voltage flickers, then pushed fully home and steady at 12.6 V."}),
+            check("Robot off, are the roboRIO's and the radio's power and Ethernet held tight, with strain "
+                  "relief?",
+                  "Tug each; tie the cables down a few inches from each plug.", DISABLED,
+                  "A hit that moves one reboots it: the roboRIO comes back in about 30 s, the radio in "
+                  "about a minute. Back by itself after a minute points at the radio.",
+                  "Reseat each and tie the cable down near its plug, so a hit pulls on the tie, not the plug.",
+                  NETCHECK, {"net": ["dslog-drops"]}, SEE_RADIO, tier=2, short="roboRIO, radio power held"),
+            check("Are the CAN plugs latched: each Molex SL locked, each SPARK's JST-PH clip caught?",
+                  "Look at every CAN joint along the chain; a gentle tug mustn't move one.", DISABLED,
+                  "A hit pops a plug that wasn't caught: every device past it drops off CAN, and that "
+                  "part of the robot stops.",
+                  "Push each plug until its clip or latch catches; tie the chain down so a hit can't pull it.",
+                  None, {"monitor": ["module_off_can", "faults"]}, SEE_CAN, tier=2, short="CAN plugs latched",
+                  figure={"src": "img/ts/jst-molex.svg", "alt": "A JST-PH plug pushed into the SPARK MAX until its clip catches, and a Molex SL pair latched with yellow to yellow, green to green."}),
+            check("Is the electrical system isolated from the frame: more than 3 kΩ from either PDH input "
+                  "to the frame?",
+                  "Robot off, battery out: a multimeter on ohms from the PDH's + terminal to bare frame, then "
+                  "from its - terminal.", DISABLED,
+                  "A wire or a device case touching the frame lets a hit's static discharge, or a short, "
+                  "reach the electronics: the roboRIO or the radio resets.",
+                  "Find the touch (a nicked wire on a frame edge, a SPARK screwed to bare metal) and insulate "
+                  "it. The Game Manual requires the isolation.", None, None, None, tier=2,
+                  short="Frame isolated, over 3 kOhm"),
+            check("Do the roboRIO, radio and SPARKs sit firm, with no metal chips inside or around them?",
+                  "Push each; look in their vents and under them.", DISABLED,
+                  "A hit shakes loose metal chips into a vent or across terminals: a short that resets it.",
+                  "Robot off: blow out the chips, cover the vents while drilling or cutting, mount each part firm.",
+                  None, None, None, tier=2, short="Parts firm, no metal chips"),
+            check("Does the Driver Station log show no brownout at the hit?",
+                  "The network check reads the newest Driver Station log.", FIELD,
+                  "Pushing against a wall stalls all four drive motors; at a high current limit they pull "
+                  "the battery below 6.75 V and the roboRIO cuts the motors.",
+                  "Lower the drive current limit to near the slip current; charge or swap the battery.",
+                  NETCHECK, {"net": ["dslog-brownout"]}, tier=3, short="No brownout at the hit",
+                  figure={"src": "img/ts/brownout.svg", "alt": "The battery voltage diving under hard acceleration below the 6.75 V brownout line, the motors cut, then recovering above 7.5 V."}),
+            check("Does the robot code keep running after the hit: Robot Code stays green, no crash in the "
+                  "Driver Station's messages?",
+                  "The Driver Station's messages after the hit; a crash prints an exception and Robot Code "
+                  "goes red, then green as the code restarts.", FIELD,
+                  "The hit made the code throw: a mechanism past a limit, a divide by a near-zero speed, or "
+                  "a sensor reading that jumped.",
+                  "Read the exception's first lines for the file and line; guard that code.", None, None,
+                  None, tier=3, short="Code keeps running after a hit"),
+            check("Pushing against a wall, do the drive motors stay cool, with no long stall?",
+                  "The Motors panel: temperatures and stall time.", FIELD,
+                  "Holding the stick into a wall stalls the drive motors; they heat, and the motor guard "
+                  "cuts them back, so the robot feels dead.",
+                  "Drivers: back off a wall instead of pushing it. Keep the drive current limit near the slip "
+                  "current.", {"type": "troubleshoot", "symptom": "motor_hot"},
+                  {"monitor": ["stall", "motor_hot", "hot"]}, tier=3, short="Motors cool against a wall"),
+        ],
+    },
+    {
         "id": "drive_encoder",
         "title": "A drive encoder reads wrong, or not at all",
         "looks_like": "A wheel's speed or distance stays at 0, jumps, or counts backwards; odometry "
@@ -1860,6 +2010,7 @@ GROUPS = {
     "gear_ratio": (["accuracy"], ["drive", "steer", "settings"]),
     "pod_oscillates": (["shaky"], ["steer", "joysticks", "settings"]),
     "twitchy": (["shaky"], ["joysticks", "settings"]),
+    "jerky": (["shaky"], ["drive", "power", "can", "network", "controller", "settings", "autos"]),
     "pod_slow": (["weak"], ["steer", "settings"]),
     "robot_slow": (["weak"], ["drive", "settings", "power"]),
     "wheel_slip": (["accuracy"], ["drive", "settings", "autos"]),
@@ -1870,6 +2021,7 @@ GROUPS = {
     "camera": (["accuracy"], ["vision", "autos"]),
     "cuts_out": (["power", "connect"], ["power", "network", "can", "drive"]),
     "comms_drops": (["connect", "power"], ["network", "power"]),
+    "hit_wall": (["power", "connect"], ["power", "network", "can", "controller", "drive"]),
 }
 
 
@@ -1891,14 +2043,14 @@ ENTRY = [            # (key, label, what it looks like, problems)
     ("drift", "Drifts, or won't hold a line", "It turns by itself, curves, creeps with the sticks let "
      "go, or a wheel slowly stops lining up.",
      ["wont_drive_straight", "creeps_when_idle", "skew_when_rotating", "pod_drifts", "gear_ratio"]),
-    ("feel", "Shaky, sluggish or slipping", "A module shakes or twitches, driving is twitchy, steering "
-     "lags, it's slow, or the wheels spin.", ["pod_oscillates", "twitchy", "pod_slow", "robot_slow", "wheel_slip"]),
+    ("feel", "Shaky, sluggish or slipping", "A module shakes or twitches, it lurches, driving is twitchy, "
+     "steering lags, it's slow, or the wheels spin.", ["pod_oscillates", "jerky", "twitchy", "pod_slow", "robot_slow", "wheel_slip"]),
     ("autos", "Autos miss their spot", "Paths run but end off target, or the first auto after a boot "
      "fails.", ["auto_inaccurate", "auto_first_run"]),
     ("sensors", "A sensor reads wrong", "A drive encoder, the gyro or the camera reads nothing, jumps or "
      "counts the wrong way.", ["drive_encoder", "gyro", "camera"]),
     ("cuts", "Works, then cuts out", "It stutters, stops, loses communication or reboots, often driving "
-     "hard or after a bump.", ["cuts_out", "comms_drops"]),
+     "hard, after a bump or a hit.", ["cuts_out", "hit_wall", "comms_drops"]),
 ]
 # Problems merged in decision 299, and the one that took each in: old links, saved findings and the
 # robot's own messages still land on the right page.

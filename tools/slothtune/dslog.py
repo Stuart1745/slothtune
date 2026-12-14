@@ -165,6 +165,8 @@ def summary(log, events=(), name=""):
                          "p95": round(100 * _pct(loss, 0.95), 1) if loss else None},
             "brownouts": len(brown), "min_volts": round(min(volts), 2) if volts else None,
             "cpu_p95_pct": round(100 * _pct([log["cpu"][i] for i in on], 0.95), 1) if on else None,
+            "can_p95_pct": round(100 * _pct([log["can"][i] for i in on], 0.95), 1) if on else None,
+            "overruns": sum(1 for _, t in events if t and _OVERRUN.match(t)),
             "ping_bad": dict(bad.most_common()), "messages": msgs.most_common(8)}
 
 
@@ -516,6 +518,12 @@ def first_ds_file_summary(path):
     return first_ds_summary(read_first_ds(path), os.path.basename(path)[:-len(".wpilog")])
 
 
+# WPILib's "Loop time of 0.02s overrun", and the watchdog's own "CommandScheduler loop overrun".
+# Only the message itself, not its stack trace or the Tracer's epoch list that quote it.
+_OVERRUN = re.compile(r"\s*(loop time of [\d.]+ ?s overrun|commandscheduler loop overrun)", re.I)
+CAN_BUSY_PCT = 70     # past this the bus delivers frames late (REV and WPILib both advise staying under it)
+
+
 def _check(cid, level, title, why):
     return {"id": cid, "group": GROUP, "level": level, "title": title, "why": why}
 
@@ -565,6 +573,23 @@ def checks(s):
         out.append(_check("dslog-cpu", "warn", f"The {'robot controller' if first else 'roboRIO'}'s CPU ran at {s['cpu_p95_pct']:g}%",
                           "Robot code using all of the CPU misses its loops; the Driver Station can then report "
                           "lost communication even with a good link. Look for loops doing too much work."))
+    can = s.get("can_p95_pct")
+    if can is not None and not first:
+        busy = can > CAN_BUSY_PCT
+        out.append(_check("dslog-can", "warn" if busy else "ok",
+                          f"The CAN bus was {can:g}% busy at worst (95%)",
+                          "A busy CAN bus delivers commands and readings late, so the robot lurches or stutters. "
+                          "Slow the status frames the code never reads (REVLib's signals settings), and check "
+                          "the bus for a bad joint that makes devices resend." if busy else "Room to spare on the CAN bus."))
+    if s.get("overruns") is not None:
+        n = s["overruns"]
+        out.append(_check("dslog-overrun", "warn" if n else "ok",
+                          f"The robot code overran its 20 ms loop {n} time{'s' if n != 1 else ''}" if n
+                          else "The robot code kept its 20 ms loop",
+                          "A loop that runs late sends the motors their commands late: the robot hesitates, then "
+                          "catches up. Look for work that blocks the loop: a print or log line every loop, a "
+                          "camera or file read, or setting up a motor or an auto while enabled." if n
+                          else "No loop overrun messages in the Driver Station's log."))
     bad = s.get("ping_bad") or {}
     if bad:
         parts = ", ".join(f"{k} {v}x" for k, v in list(bad.items())[:4])
