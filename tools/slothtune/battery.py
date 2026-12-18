@@ -33,7 +33,7 @@ ES17_12 = {
 }
 # SystemCore browns out at 6.75 V by default and recovers at 7.5 V (its firmware's default,
 # VBROWNOUT_DEFAULT = 6750 mV in WPILib's SystemCore testing; settable 5.0-8.0 V). A roboRIO 2 uses the
-# same 6.75 V unless the code changes it; a roboRIO 1 is fixed at 6.8 V.
+# same 6.75 V unless the code changes it; a roboRIO 1 is fixed at 6.3 V (WPILib's brownout page).
 BROWNOUT_V = 6.75
 # Battery plus leads, connector and breaker, as the robot measures it. The datasheet's 12 mOhm is
 # the battery alone at 1 kHz (what a battery tester reads), so a healthy one reads a few more here.

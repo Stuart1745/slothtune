@@ -95,6 +95,9 @@ def plan(test, args=None, env="", speed_cap=1.0, positional=True, space_m=None):
         elif speeds is None and lvl == LEVEL_FLAT_OUT:
             v = drive_flat_out_mps(cap, space_m if moves else None, hold)
             speeds = [v, 0, -v, 0]
+            if _arg(args, "sag", 0, 0, 1) >= 0.5:
+                # Decision 342, DriveStepProcedure.sagProfile: four starts, then maybe a reversal.
+                speeds = [v, 0, -v, 0, v, 0, -v, 0] + ([v, -v, 0] if _arg(args, "reverse", 0, 0, 1) >= 0.5 else [])
         elif speeds is None:
             frac = DRIVE_MOVES if moves else DRIVE_BLOCKS
             speeds = [f * cap for f in frac]

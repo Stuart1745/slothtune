@@ -1228,7 +1228,9 @@ def sim_warnings(project):
     return out
 
 
-def lint(project):
+def lint(project, battery=None):
+    """Every config check's findings. ``battery`` is ``(r_ohm, words)`` for the current budget (the
+    battery measured for this robot, brownout.battery_for_budget); None plans with a good one."""
     p = project
     F = []
     names = p.module_names()
@@ -1424,6 +1426,9 @@ def lint(project):
             F.append(_f("info", "drive_current_low",
                         f"Drive current limit {d_lim:.0f} A leaves acceleration on the table",
                         f"Wheels would grip up to about {slip:.0f} A. Fine if brownouts are the worry."))
+    # ---- decision 338: the current budget, the lowest voltage the robot's limits allow
+    from . import brownout as _BO
+    F.extend(_BO.findings(p, *(battery or (None, None))))
     # ---- every module the same motors, offsets in a turn, a ratio REV sells
     for part in ("drive", "angle"):
         types = {n: (m.get(part) or {}).get("type") for n, m in mods.items()}

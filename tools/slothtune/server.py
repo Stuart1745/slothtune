@@ -46,7 +46,7 @@ class Server(ThreadingHTTPServer):
 
 from . import setup as setup_plans
 from . import testplan
-from . import (advisor, akit, battery, camcal, contract as C, controllers, diagnose, explain, fieldplan, fieldsurvey, geometry,
+from . import (advisor, akit, battery, brownout, camcal, contract as C, controllers, diagnose, explain, fieldplan, fieldsurvey, geometry,
                designcheck, designlinks, leds, levels, logsummary, monitor, motorinv, netcheck, pdhports, plant, ppcheck, predict, progress,
                paths, rehearse, revspecs, robotlog, robotrepo, runs, session, stages, standardnt, systems, watch, wiring, yagslcfg)
 
@@ -508,8 +508,13 @@ def api_lint(_):
         none = not yagslcfg.find_projects(runs.ROBOTS)
         return {"ok": False, "error": robotrepo.none_found(runs.ROBOTS) if none else "Pick a robot project first."}
     S.reload_project()
-    return {"ok": True, "project": S.project.name, "summary": yagslcfg.summary(S.project),
-            "findings": yagslcfg.lint(S.project),
+    bat = _budget_battery()
+    try:
+        worst = brownout.budget(S.project, *bat).get("worst")
+    except Exception:  # noqa: BLE001 - the summary row is a nicety
+        worst = None
+    return {"ok": True, "project": S.project.name, "summary": dict(yagslcfg.summary(S.project), brownout=worst),
+            "findings": yagslcfg.lint(S.project, battery=bat),
             "modules": {n: S.project.module(n) for n in S.project.module_names()},
             "pidf": S.project.pidf, "physical": S.project.phys, "slothtune": S.project.tune,
             "swervedrive": S.project.swervedrive, "yagsl_year": S.project.yagsl_year}
@@ -2101,6 +2106,53 @@ def api_battery(_query=None):
             "next": battery.suggest_next(rows, current),
             "good_max_mohm": battery.GOOD_MAX_OHM * 1000, "practice_max_mohm": battery.PRACTICE_MAX_OHM * 1000,
             "datasheet": battery.ES17_12}
+
+
+def _budget_battery():
+    """``(r_ohm, words)`` the current budget plans with: the battery in now, or the team's typical one
+    (brownout.battery_for_budget); ``(None, None)``: a good one assumed."""
+    try:
+        live = S.link.live() if S.link and S.link.is_connected() else {}
+        return brownout.battery_for_budget(_battery_rows(live)[0], live.get("battery_id"))
+    except Exception:  # noqa: BLE001 - no battery data: plan with a good battery
+        return None, None
+
+
+def api_brownout(query=None):
+    """Decision 338: the current budget, with no robot needed; ``floor`` is a what-if floor in volts.
+    With the sag tests already run on this robot (decision 342), newest first."""
+    if not S.project:
+        return {"ok": False, "error": "Pick a robot project first."}
+    S.reload_project()
+    try:
+        floor = float((query or {}).get("floor") or 0) or None
+    except ValueError:
+        floor = None
+    r, words = _budget_battery()
+    out = brownout.budget(S.project, r, words, floor=floor)
+    out["saved_floor_v"] = brownout.floor_v(S.project)
+    out["sag_runs"] = [{"file": x["file"], "saved": x.get("saved"), "env": x.get("env"), "outcome": x.get("outcome"),
+                        "battery": x.get("battery")}
+                       for x in runs.list_runs(400) if x.get("sag") and x.get("robot") in (None, S.project.name)][:5]
+    return out
+
+
+def api_brownout_sag(query=None):
+    """Decision 342: what one sag test measured, against the budget's prediction for the same start."""
+    name = (query or {}).get("run") or ""
+    if not name:
+        return {"ok": False, "error": "Which run?"}
+    try:
+        doc = runs.load(name)
+    except (OSError, ValueError) as e:
+        return {"ok": False, "error": f"Couldn't read that run: {e}"}
+    try:
+        floor = float((query or {}).get("floor") or 0) or None
+    except ValueError:
+        floor = None
+    rep = brownout.sag_report(doc, S.project, floor=floor)
+    rep["file"] = name
+    return rep
 
 
 # ---------------------------------------------------------------- where to start, what next
@@ -3889,6 +3941,7 @@ GET = {"/api/projects": api_projects, "/api/models": api_models, "/api/day": api
        "/api/wiring/wiggle": api_wiring_wiggle, "/api/geometry/spin": api_geometry_spin,
        "/api/survey/state": api_survey_state, "/api/ppcheck": api_ppcheck,
        "/api/motors/inventory": api_motor_inventory, "/api/battery": api_battery,
+       "/api/brownout": api_brownout, "/api/brownout/sag": api_brownout_sag,
        "/api/controllers/code": api_controllers_code, "/api/controllers/history": api_controllers_history,
        "/api/setup": api_setup, "/api/parts": api_parts, "/api/parts/plan": api_part_plan,
        "/api/bringup": api_bringup, "/api/installers": api_installers, "/api/causes": api_causes,

@@ -30,6 +30,7 @@
             <tr><th scope="row"><span class="term" tabindex="0" data-tip="config.kv">Nominal kV</span></th><td class="mono">${fmt(s.kv_nominal == null ? null : U.perFps(s.kv_nominal), 3)} V per ft/s <span class="muted">(the code's units: ${fmt(s.kv_nominal, 3)} V per m/s)</span></td></tr>
             <tr><th scope="row"><span class="term" tabindex="0" data-tip="config.slip">Wheels slip at</span></th><td class="mono">${fmt(s.traction_current_a, 0)} A per motor <span class="muted">(${U.mass(s.mass_kg)}, ${esc(s.mass_source)})</span></td></tr>
             <tr><th scope="row"><span class="term" tabindex="0" data-tip="config.sum-limits">Current limits</span></th><td class="mono">drive ${esc((s.current_limit || {}).drive)} A · steer ${esc((s.current_limit || {}).angle)} A</td></tr>
+            ${s.brownout ? `<tr><th scope="row"><span class="term" tabindex="0" data-tip="config.sum-brownout">Lowest voltage</span></th><td class="mono">${fmt(s.brownout.min_v, 1)} V <span class="muted">(${esc(s.brownout.words.toLowerCase())}, ${fmt(s.brownout.amps, 0)} A)</span> ${HowTo.link("Wiring: Brownouts", { tab: "wiring", panel: "w-brown" })}</td></tr>` : ""}
             <tr><th scope="row"><span class="term" tabindex="0" data-tip="config.sum-ramp">Ramp rates</span></th><td class="mono">drive ${esc((s.ramp || {}).drive)} s · steer ${esc((s.ramp || {}).angle)} s</td></tr>
             <tr><th scope="row">Libraries</th><td class="small">${Object.entries(s.vendordeps || {}).map(([k, v]) => `${esc(k)} ${esc(v)}`).join(" · ")}</td></tr>
           </tbody></table></div>
