@@ -262,6 +262,41 @@ public final class AkLogging {
     }
   }
 
+  /**
+   * Decision 320: the radio's answer, {@code Radio/Connected} and {@code Radio/Status}, from the robot
+   * loop only and only when it changed ({@link RadioStatus#record}). After the match reads a stretch
+   * of not connected while the log runs on as the radio rebooting, not the roboRIO.
+   */
+  static void recordRadio(boolean connected, String body) {
+    if (started) {
+      Logger.recordOutput("Radio/Connected", connected);
+      Logger.recordOutput("Radio/Status", body == null ? "" : body);
+    }
+  }
+
+  private static final FaultLog.Sink FAULT_SINK = new FaultLog.Sink() {
+    @Override
+    public void count(String key, int count) {
+      Logger.recordOutput("SlothTune/Faults/Counts/" + key, count);
+    }
+
+    @Override
+    public void lists(String[] seen, String[] active) {
+      Logger.recordOutput("SlothTune/Faults/Seen", seen);
+      Logger.recordOutput("SlothTune/Faults/Active", active);
+    }
+  };
+
+  /**
+   * Decision 321: each Robot Health fault's count, and the Seen and Active lists, only what changed
+   * ({@link FaultLog}), for After the match: when each began, how often, and its trend.
+   */
+  static void recordFaults(FaultLog faults) {
+    if (started) {
+      faults.drain(FAULT_SINK);
+    }
+  }
+
   /** Which battery is in ("" until picked), every loop, for the post-match summary. */
   static void recordBattery(String id) {
     if (started) {

@@ -50,13 +50,14 @@ OFFLINE_OK = ("Sloth Tune and the robot work without the internet; this only mat
               "shared logs and Claude Code.")
 ROBOT = "The robot's software"
 DSLOG = "Driver Station log"
+ROBOTLOG = "The robot's match log"    # decision 320: postmatch.log_checks, from the newest log off the robot
 
 # The network script's own checks, by id, under the same headings.
 SCRIPT_GROUPS = {"internet": INTERNET, "vpn": INTERNET, "claude": INTERNET, "claude-route": INTERNET,
                  "killswitch": INTERNET, "robot-adapter": ADDRESS, "robot-route": ADDRESS, "robot-metric": ADDRESS,
                  "overlap": ADDRESS, "robot-ping": RADIO, "nt4": RADIO, "firewall": FIREWALL}
 VERSIONS = "Software versions"   # versions.GROUP
-ORDER = [DS, ADDRESS, FIREWALL, RADIO, DSLOG, ROBOT, VERSIONS, INTERNET]
+ORDER = [DS, ADDRESS, FIREWALL, RADIO, DSLOG, ROBOTLOG, ROBOT, VERSIONS, INTERNET]
 MIN_FIRMWARE = (1, 3, 0)
 
 

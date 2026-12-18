@@ -92,7 +92,7 @@ def _ago(s):
     return f"{round(s)} s ago" if s < 60 else f"{round(s / 60)} min ago" if s < 3600 else f"{s / 3600:.1f} h ago"
 
 
-def suggestions(messages=(), flags=(), wiring_findings=(), titles=None):
+def suggestions(messages=(), flags=(), wiring_findings=(), titles=None, radio=None):
     """What might be wrong now, most urgent first: ongoing errors, then the robot's live checks, then
     the wiring, then what stopped or only warns. Each: ``state`` (bad, warn), ``title``, ``seen`` (what
     the tool saw), ``cause``, ``fix``, ``source`` (messages, check, wiring), ``problems`` ([{id, title}])
@@ -136,6 +136,17 @@ def suggestions(messages=(), flags=(), wiring_findings=(), titles=None):
                                        "cause": w.get("why") or "", "fix": w.get("fix") or "", "source": "wiring",
                                        "problems": probs(["motor_dead"]), "tab": "wiring", "more": 0,
                                        "_rank": 1 if w["level"] == "error" else 2}
+
+    # Decision 320: the roboRIO asks its own radio how it is every 5.81 s. No answer while this laptop still
+    # hears the robot: a laptop on a tether or USB, and a radio that is off or rebooting, or its cable out.
+    if radio and radio.get("connected") is False:
+        out[("radio", "")] = {"state": "warn", "title": "The roboRIO can't reach its radio",
+                              "seen": "The robot asks its radio for its status every 6 s or so; the last ask got no answer.",
+                              "cause": "The radio is off or restarting (about a minute), or the Ethernet cable between "
+                                       "the radio and the roboRIO is out.",
+                              "fix": "Look at the radio's lights; reseat its power and the Ethernet cable to the roboRIO, "
+                                     "and tie both down near their plugs.",
+                              "source": "check", "problems": probs(["comms_drops", "hit_wall"]), "more": 0, "_rank": 1}
 
     rows = sorted(out.values(), key=lambda r: (r["_rank"], r["state"] != "bad"))
     for r in rows:

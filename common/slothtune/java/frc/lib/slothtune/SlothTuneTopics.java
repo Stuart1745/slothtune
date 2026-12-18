@@ -312,6 +312,14 @@ public final class SlothTuneTopics {
   public static final String WIRING_CAN_BUSES = ROOT + "/Wiring/CanBuses";
 
   /**
+   * Decision 320: whether the robot radio answered the roboRIO's last ask for its status page
+   * ({@code http://10.TE.AM.1/status}, every 5.81 s). Never published in simulation.
+   */
+  public static final String RADIO_CONNECTED = ROOT + "/Radio/Connected";
+  /** Decision 320: the radio's status page as it last answered (empty when it didn't), cut at 2000 characters. */
+  public static final String RADIO_STATUS = ROOT + "/Radio/Status";
+
+  /**
    * The robot's own checks ({@code ModuleWatch}), one entry per check: the laptop monitor's rule
    * name, and the module or motor it is about ("" for the whole robot). The laptop shows these in
    * place of judging the same rules itself.

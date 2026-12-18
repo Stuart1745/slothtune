@@ -1223,4 +1223,43 @@ class SlothTuneHarnessTest {
       return sub.get();
     }
   }
+
+  /** Decision 320: the radio's answer reaches NetworkTables from the robot loop, only when it changes. */
+  @Test
+  void theRadiosAnswerIsPublishedFromTheLoopOnChange() {
+    String[] page = {"{\"ok\": 1}"};
+    boolean[] down = {false};
+    RadioStatus radio = RadioStatus.create(false, 1745, url -> {
+      if (down[0]) {
+        throw new java.io.IOException("no answer");
+      }
+      return page[0];
+    }, false);
+    tune.setRadio(radio);
+    var connected = nt.getBooleanTopic(SlothTuneTopics.RADIO_CONNECTED).subscribe(false);
+    var status = nt.getStringTopic(SlothTuneTopics.RADIO_STATUS).subscribe("unset");
+    loop(3);
+    assertEquals("unset", status.get(), "not asked yet: nothing published");
+    radio.poll();
+    assertEquals("unset", status.get(), "the poller itself publishes nothing");
+    loop(1);
+    assertTrue(connected.get());
+    assertEquals("{\"ok\": 1}", status.get());
+    down[0] = true;
+    radio.poll();
+    loop(1);
+    assertFalse(connected.get());
+    assertEquals("", status.get());
+  }
+
+  /** Decision 321: the loop drains the alerts' fault counts (to AdvantageKit, when it runs). */
+  @Test
+  void faultCountsSurviveTheLoopWithoutAdvantageKit() {
+    DashboardAlerts alerts = new DashboardAlerts(false);
+    tune.setDashboard(alerts);
+    alerts.protectionOff(true, false);
+    assertTrue(alerts.faults.dirty());
+    assertDoesNotThrow(() -> loop(2));
+    assertEquals(1, alerts.faults.count("protection"));
+  }
 }

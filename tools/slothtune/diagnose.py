@@ -1244,9 +1244,11 @@ SYMPTOMS = [
                   "Untick that box, and use the Best performance power mode while driving.", None, tier=1, short="Adapter never paused"),
             check("Are the radio's power and Ethernet connections tight?",
                   "Wiggle each one with the robot on and watch the radio's lights. The Driver Station's log "
-                  "(Check the networks reads it) shows each drop.", DISABLED,
+                  "(Check the networks reads it) shows each drop; the robot's own match log shows its radio "
+                  "going quiet.", DISABLED,
                   "A loose connection drops the link whenever the robot is bumped.",
-                  "Reseat and secure them, with strain relief on the cables.", NETCHECK, {"net": ["dslog-drops"]},
+                  "Reseat and secure them, with strain relief on the cables.", NETCHECK,
+                  {"net": ["dslog-drops", "robotlog-radio"]},
                   diagram=SEE_RADIO, tier=2, short="Radio power, Ethernet tight",
                   figure={"src": "img/ts/rj45-latch.svg", "alt": "An Ethernet plug pushed into the radio or roboRIO until its latch clicks."}),
             check("Does the battery stay healthy under load?",
@@ -1539,7 +1541,7 @@ SYMPTOMS = [
             check("Are the radio's power and Ethernet connections tight?",
                   "Tug each gently; the Driver Station log shows drops if not.", DISABLED,
                   "A loose radio lead reboots the radio on a bump: the link drops for about a minute.",
-                  "Reseat and strain-relieve both cables.", NETCHECK, {"net": ["dslog-drops"]}, SEE_RADIO,
+                  "Reseat and strain-relieve both cables.", NETCHECK, {"net": ["dslog-drops", "robotlog-radio"]}, SEE_RADIO,
                   tier=2, short="Radio power, Ethernet tight"),
             check("Robot disabled, does a wiggle of each cable bundle leave every SPARK on CAN, with "
                   "no resets?",
@@ -1599,11 +1601,14 @@ SYMPTOMS = [
                   figure={"src": "img/ts/sb50-wiggle.svg", "alt": "A half-mated SB50 wiggled while the battery voltage flickers, then pushed fully home and steady at 12.6 V."}),
             check("Robot off, are the roboRIO's and the radio's power and Ethernet held tight, with strain "
                   "relief?",
-                  "Tug each; tie the cables down a few inches from each plug.", DISABLED,
+                  "Tug each; tie the cables down a few inches from each plug. Check the networks reads the "
+                  "robot's last match log: the radio quiet for a minute while the log runs on is the radio; "
+                  "a log that stops while enabled is the roboRIO.", DISABLED,
                   "A hit that moves one reboots it: the roboRIO comes back in about 30 s, the radio in "
                   "about a minute. Back by itself after a minute points at the radio.",
                   "Reseat each and tie the cable down near its plug, so a hit pulls on the tie, not the plug.",
-                  NETCHECK, {"net": ["dslog-drops"]}, SEE_RADIO, tier=2, short="roboRIO, radio power held"),
+                  NETCHECK, {"net": ["dslog-drops", "robotlog-radio", "robotlog-restart"]}, SEE_RADIO, tier=2,
+                  short="roboRIO, radio power held"),
             check("Are the CAN plugs latched: each Molex SL locked, each SPARK's JST-PH clip caught?",
                   "Look at every CAN joint along the chain; a gentle tug mustn't move one.", DISABLED,
                   "A hit pops a plug that wasn't caught: every device past it drops off CAN, and that "

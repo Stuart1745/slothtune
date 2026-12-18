@@ -39,7 +39,7 @@ from . import dslog
 from . import logsummary as L
 from .runs import DATA
 
-READ_VERSION = 2                      # bump when a match's read changes shape: old reads are read again
+READ_VERSION = 3                      # bump when a match's read changes shape: old reads are read again
 ROBOT_DIRS = ("/U/logs", "/home/lvuser/logs")   # AkLogging.USB_LOGS, AkLogging.SD_LOGS
 CACHE = os.path.join(DATA, "robotlogs")
 READS = os.path.join(DATA, "postmatch_reads")
@@ -52,7 +52,8 @@ FT = 3.28084                          # m/s to ft/s: people hear ft/s
 # JAM_RPM) for JAM_S or longer. Drive motors stall whenever the robot pushes, so they don't count.
 JAM_V, JAM_A, JAM_RPM, JAM_S = 3.0, 20.0, 60.0, 0.3
 AFTER_S = 5.0                         # what goes wrong this soon after a hit or jam may be its damage
-AFTER_KINDS = ("dropout", "reboot", "breaker", "guard", "watch", "watch_group", "motor_flag", "busoff")
+AFTER_KINDS = ("dropout", "reboot", "breaker", "guard", "watch", "watch_group", "motor_flag", "busoff",
+               "radio_lost", "log_cut")
 
 
 # ---------------------------------------------------------------------------- pulling from the robot
@@ -169,7 +170,10 @@ def read_match(path, wiring_map=None, cache=READS):
            "simulated": s.get("simulated"), "battery": (s.get("battery") or {}).get("id"),
            "battery_min": s.get("battery_min"), "loop_overruns": s.get("loop_overruns"),
            "events": [e for e in s.get("events") or [] if e.get("kind") != "gain"],
-           "findings": s.get("findings") or [], "bq": BQ.read_log(series, os.path.basename(path), ports)}
+           "findings": s.get("findings") or [], "bq": BQ.read_log(series, os.path.basename(path), ports),
+           # Decisions 320 and 321: the radio's answers and the robot's own alerts, counted.
+           "faults": s.get("faults") or {}, "faults_logged": bool(s.get("faults_logged")),
+           "radio_logged": bool(s.get("radio_logged")), "radio_answered": bool(s.get("radio_answered"))}
     out["acute"] = acute(series, out["events"], s.get("phases") or [])
     out["measures"] = measures(out)
     try:
@@ -540,6 +544,41 @@ CATALOG = {
                "hard stop."),
             _c("rare", "The motor or its gearbox failing", "Run it with nothing on it: does it spin freely?", "Replace it.")],
         "learn": ["current_limit", "heat_estimate"]},
+    # Decision 320: the robot asks its radio how it is every 5.81 s; these read its answers.
+    "radio_lost": {
+        "title": "The radio stopped answering the roboRIO", "level": "bad", "symptom": "comms_drops",
+        "what": "The roboRIO kept running and logging, but its radio stopped answering: while it was silent the "
+                "robot had no link to the Driver Station. About a minute silent is the radio restarting; a few "
+                "seconds is the cable between them.",
+        "causes": [
+            _c("common", "The radio's power: its barrel plug or the PoE cable that powers it works loose on a hit",
+               "With the robot on, wiggle the radio's power cable at both ends while watching its PWR light.",
+               "Seat it fully and tie the cable down near the plug (strain relief), so a hit pulls the tie, not the plug."),
+            _c("common", "The Ethernet cable between the radio and the roboRIO", "Seated at both ends, latch intact; "
+               "wiggle it with the robot on and watch the radio's lights.", "Replace a cable with a broken latch; "
+               "tie it down near each end."),
+            _c("less common", "The radio's power source sagging: a brownout, or a loose lead to whatever powers it",
+               "A brownout at the same moment in this match.", "Fix the brownout first; then the radio's power path."),
+            _c("rare", "A failing radio", "The same in every match, with tight cables.", "Swap the radio.")],
+        "learn": ["robot_network", "radio_program", "wiggle_test"]},
+    "log_cut": {
+        "title": "The log stops while the robot was enabled: the roboRIO restarted", "level": "bad",
+        "symptom": "cuts_out",
+        "what": "The robot code's log ends mid-run, while the robot was enabled: the roboRIO lost power or rebooted, "
+                "or the robot code crashed. A roboRIO is back in about 30 s; a radio restart instead leaves the log "
+                "running with the radio silent.",
+        "causes": [
+            _c("common", "The roboRIO's power: its power connector, or its PDH port's lead, works loose on a hit",
+               "Robot off: tug the roboRIO's power wires at both ends.", "Reseat and tighten; tie the leads down near the "
+               "plug."),
+            _c("common", "The whole robot lost power: the SB50, a battery lug, or the main breaker", "Robot off: is the "
+               "SB50 latched, each lug tight, the main breaker's lever in?", "Tighten the lugs, reseat the SB50, mount "
+               "the breaker where nothing can press its button."),
+            _c("less common", "The robot code crashed", "The Driver Station's messages for that match: an exception, "
+               "then Robot Code red then green.", "Fix the crash from its first lines; deploy again."),
+            _c("rare", "Someone switched the robot off while it was enabled", "Ask the drive team.",
+               "Disable before switching off.")],
+        "learn": ["power_path", "robot_network"]},
     "ds_link": {
         "title": "A slow or lossy link to the robot", "level": "warn",
         "what": "Packets took long or got lost between the Driver Station and the robot: the robot answers late "
@@ -569,7 +608,7 @@ def _watch_causes(symptom):
 
 def _key(e):
     k, w = e.get("kind"), e.get("where") or {}
-    if k in ("brownout", "busoff", "can_errors"):
+    if k in ("brownout", "busoff", "can_errors", "radio_lost", "log_cut"):
         return k, None
     if k == "pdh_fault":
         v = e.get("value")
@@ -696,7 +735,7 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
         if not word:
             continue
         cat = CATALOG.get(kind) or {}
-        causes, learn, symptom = list(cat.get("causes") or []), list(cat.get("learn") or []), None
+        causes, learn, symptom = list(cat.get("causes") or []), list(cat.get("learn") or []), cat.get("symptom")
         title, what = cat.get("title") or kind, cat.get("what") or ""
         level = cat.get("level") or g["level"] or "warn"
         if kind in ("watch", "watch_group"):
@@ -725,6 +764,8 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
             worst = f"lowest {min(vals):.1f} V"
         elif kind in ("dropout", "ds_drop") and vals:
             worst = f"longest {max(vals):.2f} s"
+        elif kind == "radio_lost" and vals:
+            worst = f"longest {max(vals):.0f} s"
         evidence = [{"match": matches[i]["label"], "file": matches[i]["name"], "count": g["counts"][i],
                      "items": g["items"][i][:6], "more": max(0, len(g["items"][i]) - 6)}
                     for i in range(n - 1, -1, -1) if g["counts"][i]]
@@ -781,6 +822,102 @@ def from_build_quality(findings, n, found=()):
     return out
 
 
+# ---------------------------------------------------------------------------- the robot's own alerts, counted
+
+# Decision 321: the last part of a Robot Health alert's key (DashboardAlerts.java) in words, and whether
+# it is a red line (broken now) or a yellow one (it happened).
+FAULT_PARTS = {"gone": ("is off the CAN bus", "bad"), "drops": ("dropped off the CAN bus", "warn"),
+               "resets": ("lost power and rebooted", "warn"), "brownouts": ("got low voltage", "warn"),
+               "shutoff": ("was cut off by the motor guard (too hot, or stalled)", "bad"),
+               "hot": ("got hot: the motor guard eased it off", "warn"), "overheated": ("overheated", "warn"),
+               "flags": ("reported a fault of its own", "bad"), "history": ("had a fault earlier", "warn"),
+               "busoff": ("shut down (bus-off)", "bad"), "errors": ("saw errors", "warn")}
+
+
+def fault_title(key):
+    """``(title, level)`` for a Robot Health alert's key, as After the match shows it."""
+    parts = key.split("/")
+    head, last = parts[0], parts[-1]
+    if key == "protection":
+        return "Motor protection was switched off (slothtune.json)", "bad"
+    if head == "flood":
+        return ("Most motors got low voltage at once: the battery or its leads" if last == "brownouts"
+                else "Most motors dropped off the CAN bus at once: the CAN chain itself"), "warn"
+    if head == "watch" and len(parts) >= 3:
+        what = L.watch_words().get(last, (last, None))[0]
+        who = {"modules": "Several modules at once", "robot": "The robot"}.get(parts[1], parts[1])
+        return f"{who}: {what}", "warn"
+    if head == "module" and len(parts) >= 3:
+        word, level = FAULT_PARTS.get(last, (last, "warn"))
+        return f"The {parts[1]} module {word}, all its controllers together", level
+    if head == "can":
+        bus = "The CAN bus" if len(parts) == 2 else f"The {parts[1]} CAN bus"
+        word, level = FAULT_PARTS.get(last, (last, "warn"))
+        return f"{bus} {word}", level
+    if head == "cut" and len(parts) >= 3:
+        bus = f"{parts[1]} CAN" if parts[1] else "CAN"
+        if parts[2] == "now":
+            return f"{bus} cut: the devices past one point went silent together", "bad"
+        return f"{bus}: the cable before {parts[-1]} comes and goes (devices dropped off together)", "warn"
+    word, level = FAULT_PARTS.get(last, (last, "warn"))
+    return f"{'/'.join(parts[:-1]) or key} {word}", level
+
+
+def fault_rows(reads, noun="match"):
+    """Every alert the robot raised across ``reads`` (oldest first): how many times it began in each, when
+    (the times in each), whether it was still up when the log ended, and its trend in :func:`trend`'s words.
+    Red lines first, then the worst trends."""
+    keys = []
+    for r in reads:
+        keys += [k for k in (r.get("faults") or {}) if k not in keys]
+    rows = []
+    for k in keys:
+        per = [(r.get("faults") or {}).get(k) or {} for r in reads]
+        counts = [p.get("count") or 0 for p in per]
+        word, sentence = trend(counts, noun)
+        if not word:
+            continue
+        title, level = fault_title(k)
+        rows.append({"key": k, "title": title, "level": level, "counts": counts, "trend": word, "trend_text": sentence,
+                     "when": [list(p.get("when") or []) for p in per], "on_at_end": [bool(p.get("on_at_end")) for p in per]})
+    rows.sort(key=lambda x: (LEVEL_RANK.get(x["level"], 2), TREND_RANK.get(x["trend"], 9), -sum(x["counts"])))
+    return rows
+
+
+def log_checks(read):
+    """Decision 320: the robot's newest match log, read (:func:`read_match`), as checks in the network
+    check's shape for Troubleshoot: the radio going silent (``robotlog-radio``) and the log stopping while
+    enabled, a roboRIO restart (``robotlog-restart``). Nothing for a log from before the robot logged its
+    radio, or from the simulator."""
+    if not read or read.get("simulated"):
+        return []
+    group = "The robot's match log"
+    lab = read.get("label") or read.get("name") or "its last log"
+    evs = read.get("events") or []
+    out = []
+    lost = [e for e in evs if e.get("kind") == "radio_lost"]
+    if lost:
+        longest = max(float(e.get("value") or 0) for e in lost)
+        out.append({"id": "robotlog-radio", "group": group, "level": "fail",
+                    "title": f"The radio stopped answering the roboRIO {len(lost)} time{'s' if len(lost) != 1 else ''} "
+                             f"in the robot's last log, {lab} (longest {longest:.0f} s)",
+                    "why": " ".join(f"{e['when']}: {e['text']}" for e in lost[:3])})
+    elif read.get("radio_answered"):
+        out.append({"id": "robotlog-radio", "group": group, "level": "ok",
+                    "title": f"The radio answered the roboRIO all through the robot's last log, {lab}",
+                    "why": "The robot asks its radio for its status every 6 s or so; it never went quiet."})
+    cut = [e for e in evs if e.get("kind") == "log_cut"]
+    if cut:
+        out.append({"id": "robotlog-restart", "group": group, "level": "fail",
+                    "title": f"The robot's last log, {lab}, stops while the robot was enabled",
+                    "why": cut[0]["text"]})
+    elif read.get("duration_s"):
+        out.append({"id": "robotlog-restart", "group": group, "level": "ok",
+                    "title": f"The robot's last log, {lab}, ran to the end without a restart",
+                    "why": "It ended with the robot disabled: no roboRIO reboot or crash mid-run."})
+    return out
+
+
 CHECKED = [("brownout", "Brownouts"), ("busoff", "The CAN bus shutting down"), ("dropout", "Devices dropping off CAN"),
            ("reboot", "Controllers rebooting"), ("breaker", "Breakers tripping"), ("guard", "Motors overheating"),
            ("overrun", "Long robot loops"), ("watch", "The robot's swerve checks"), ("jam", "Jams"),
@@ -808,10 +945,19 @@ def report(paths, wiring_map=None, ds_sessions=None, cache=READS, noun="match"):
              for k, words in CHECKED if k not in kinds and reads]
     if reads and any(ds) and "ds_drop" not in kinds:
         clean.append("The Driver Station's link: no drops")
+    radio = [m for m in reads if m.get("radio_answered")]
+    if radio and "radio_lost" not in kinds:
+        clean.append(f"The radio answering the roboRIO: never went quiet in {len(radio)} {noun if len(radio) == 1 else plural(noun)}")
+    if reads and "log_cut" not in kinds and not all(m.get("simulated") for m in reads):
+        clean.append("The roboRIO restarting mid-run: none")
     cant = []
     if reads and not any(ds):
         cant.append(f"The link to the robot: no Driver Station log on this laptop for these {plural(noun)}. The drive team's "
                     "laptop has them: run this there too, or copy its Log Files folder.")
+    real = [m for m in reads if not m.get("simulated")]
+    if real and not any(m.get("radio_logged") for m in real):
+        cant.append("The radio: these logs don't have the robot's own radio checks (robot code from before decision 320). "
+                    "Deploy the current robot library and the next logs will.")
     sims = sum(1 for m in reads if m.get("simulated"))
     if sims:
         cant.append(f"{sims} of these logs came from the simulator: build quality skips them, and no wiring was tested.")
@@ -823,4 +969,5 @@ def report(paths, wiring_map=None, ds_sessions=None, cache=READS, noun="match"):
                 "events": len(m.get("events") or []), "ds": (d or {}).get("name")} for m, d in zip(reads, ds)]
     acute_all = [dict(a, match=m["label"], file=m["name"]) for m in reversed(reads) for a in (m.get("acute") or [])]
     return {"ok": True, "matches": matches, "issues": found, "clean": clean, "cant_see": cant, "unreadable": bad,
-            "trends": trends(reads), "acute": acute_all}
+            "trends": trends(reads), "acute": acute_all, "faults": fault_rows(reads, noun),
+            "faults_logged": any(m.get("faults_logged") for m in reads)}
