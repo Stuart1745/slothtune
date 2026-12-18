@@ -4,6 +4,7 @@ import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation3d;
 import edu.wpi.first.math.geometry.Transform3d;
 import edu.wpi.first.math.util.Units;
+import edu.wpi.first.net.WebServer;
 import edu.wpi.first.networktables.BooleanPublisher;
 import edu.wpi.first.networktables.BooleanSubscriber;
 import edu.wpi.first.networktables.DoubleArrayPublisher;
@@ -315,7 +316,12 @@ public final class SlothTune {
         RobotBase.isSimulation(),
         new DriveOwnership.CommandsV2(driveSubsystem),
         false);
-    tune.dashboard = new DashboardAlerts();
+    // Decision 333: new red lines pop up on Elastic. In simulation only when asked (ElasticNotifier).
+    boolean popups = RobotBase.isReal() || ElasticNotifier.simulationAsked();
+    tune.dashboard = new DashboardAlerts(new ElasticNotifier(Timer::getFPGATimestamp,
+        popups ? NetworkTableInstance.getDefault() : null));
+    // Decision 332: Elastic's File > Download From Robot reads the drive team's layout from here.
+    serveDeployFolder();
     // Decision 320: the radio's own status page, every 5.81 s on its own thread. Not in simulation.
     tune.radio = RadioStatus.create(RobotBase.isSimulation(), RobotController.getTeamNumber(), RadioStatus::httpGet, true);
     tune.dashboard.protectionOff(!config.motorGuard, !config.enforceCurrentPolicy);
@@ -333,6 +339,30 @@ public final class SlothTune {
       DriverStation.reportWarning("[motors] " + text, false);
     });
     return tune;
+  }
+
+  /** WPILib's web server port: Elastic's Download From Robot asks it for the deploy folder's layouts. */
+  static final int LAYOUT_PORT = 5800;
+  private static final java.util.Set<Integer> SERVING = new java.util.HashSet<>();
+
+  /**
+   * Decision 332: serves the deploy folder on port 5800, once per robot program, so Elastic's File >
+   * Download From Robot finds the drive team's layout ({@code deploy/drive-team-layout.json}, made
+   * by {@code tools/slothtune/elastic.py}). Starting WPILib's web server twice on one port binds it
+   * twice, so robot code must not start it itself: Sloth Tune does (test_our_robot_changes checks).
+   * A port already taken (in simulation, a laptop's VNC server often has 5800) fails quietly.
+   */
+  static void serveDeployFolder() {
+    serve(LAYOUT_PORT, Filesystem.getDeployDirectory().getPath());
+  }
+
+  /** Starts WPILib's web server on a port over a folder, once per program; false if already serving it. */
+  static synchronized boolean serve(int port, String folder) {
+    if (!SERVING.add(port)) {
+      return false;
+    }
+    WebServer.start(port, folder);
+    return true;
   }
 
   SlothTune(

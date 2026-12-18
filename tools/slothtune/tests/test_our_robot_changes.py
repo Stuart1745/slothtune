@@ -50,6 +50,21 @@ class PeashooterTest(unittest.TestCase):
         self.assertEqual(tune["testLimits"]["blocksSpeedCapMps"], 4.1)
         self.assertIn("Shoot Hub", tune["pathplanner"]["knownUnregistered"])
 
+    def test_332_both_robots_serve_the_drive_teams_elastic_layout(self):
+        # Decision 332: the layout in the deploy folder's root (Elastic's Download From Robot), and the
+        # web server left to the Sloth Tune library: started twice, it binds port 5800 twice.
+        from slothtune import elastic
+        for robot in ("Peashooter", "Black team"):
+            self.assertIn(robot, elastic.ROBOTS_SERVING)
+            self.assertEqual(deploy(robot, "drive-team-layout.json")["tabs"][0]["name"], "Drive team", robot)
+            self.assertIn("SlothTune.install(", java(robot, "Robot.java"), robot)
+            src_dir = os.path.join(ROBOTS, robot, "src", "main", "java")
+            for root, _dirs, files in os.walk(src_dir):
+                for f in files:
+                    if f.endswith(".java"):
+                        with open(os.path.join(root, f), encoding="utf-8") as fh:
+                            self.assertNotIn("WebServer.start", fh.read(), f"{robot}/{f}")
+
     def test_322_the_match_log_names_the_auto(self):
         # Decision 322: Compare autos groups matches by the auto the log names; the name buildAuto runs.
         src = java("Peashooter", "Robot.java")

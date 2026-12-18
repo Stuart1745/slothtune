@@ -466,3 +466,4 @@ Iterative
 Competitions
 Selectable
 Equality
+Interrupted

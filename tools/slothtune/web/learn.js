@@ -1436,7 +1436,7 @@ const Learn = (() => {
       links: ["ntpubsub", "ntnet"] },
     dashboards: { title: "Dashboards", short: "Elastic and AdvantageScope are NetworkTables clients: they draw whatever topics the robot publishes. (Shuffleboard, the older one, leaves WPILib in 2027.)",
       figure: { src: "img/lesson/dashboards.svg", alt: "One value published by the robot, shown at the same moment by three dashboards: a big bar in Elastic, a scrolling graph in AdvantageScope, and a scale with a should-be band in this tool.", caption: "Elastic, AdvantageScope and this tool draw the same topics, each its own way." },
-      body: ["Elastic is the drive team's dashboard: big, simple widgets during a match. Sloth Tune's alerts and the battery line appear there.",
+      body: ["Elastic is the drive team's dashboard: big, simple widgets during a match. Sloth Tune's alerts and the battery line appear there, and a new red alert pops up on it. To get the drive team's tab, connect to the robot and use Elastic's File > Download From Robot, then pick drive-team-layout.",
         "AdvantageScope is for engineers: graphs and 3D field views, live or from a log file afterwards (a WPILib or AdvantageKit log).",
         "This tool is a dashboard too, but it also reads the robot's code and files on this laptop, which is how it can say not only what a number is but what it should be."],
       links: ["elastic", "ascope", "ntintro"] },

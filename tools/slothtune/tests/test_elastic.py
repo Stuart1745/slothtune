@@ -6,6 +6,7 @@ import re
 import unittest
 
 from slothtune import contract as C, elastic
+from slothtune.robotrepo import needs_robots
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 JAVA = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(HERE))), "common", "slothtune", "java",
@@ -40,6 +41,28 @@ class ElasticLayoutTest(unittest.TestCase):
         w = next(w for w in elastic.layout()["tabs"][0]["grid_layout"]["containers"] if w["type"] == "Text Display")
         inner = w["width"] - 10 - 15  # Elastic's card margin and padding
         self.assertGreaterEqual(inner, 98 * 7, "CHARGE IT before a match was cut off at 384 px")
+
+    @needs_robots
+    def test_332_each_robot_serves_the_same_layout(self):
+        # Elastic's Download From Robot lists the .json files in the deploy folder's root.
+        for robot in elastic.ROBOTS_SERVING:
+            with open(elastic.robot_copy(robot), encoding="utf-8") as fh:
+                self.assertEqual(fh.read(), elastic.text(), f"{robot}: run elastic.write()")
+
+    def test_332_the_library_serves_the_deploy_folder_on_elastics_port(self):
+        with open(os.path.join(JAVA, "SlothTune.java"), encoding="utf-8") as fh:
+            src = fh.read()
+        self.assertIn(f"LAYOUT_PORT = {elastic.PORT};", src)
+        self.assertIn("serve(LAYOUT_PORT, Filesystem.getDeployDirectory().getPath())", src)
+        install = src[src.index("public static SlothTune install("):]
+        self.assertIn("serveDeployFolder();", install[:install.index("return tune;")])
+
+    def test_333_pop_ups_go_where_elastic_listens(self):
+        with open(os.path.join(JAVA, "ElasticNotifier.java"), encoding="utf-8") as fh:
+            src = fh.read()
+        self.assertIn('TOPIC = "/Elastic/RobotNotifications";', src)
+        self.assertIn("WARNINGS_POP_UP = false;", src)
+        self.assertIn("REPEAT_S = 30.0;", src)
 
     def test_widgets_fit_the_grid(self):
         d = elastic.layout()

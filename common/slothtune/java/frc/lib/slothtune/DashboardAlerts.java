@@ -25,6 +25,9 @@ import java.util.TreeMap;
  * <p>An alert's color can't change once it is shown, so each severity has its own alert. And a
  * battery dip or a CAN glitch hits most motors at once: that becomes one line naming the shared
  * cause instead of one line per motor with the cause at the bottom.
+ *
+ * <p>Decision 333: a red line that newly comes on also pops up on Elastic ({@link ElasticNotifier}),
+ * once per line per 30 s.
  */
 final class DashboardAlerts {
   static final String GROUP = "Robot Health";
@@ -44,14 +47,22 @@ final class DashboardAlerts {
    */
   final FaultLog faults = new FaultLog();
   private static final Set<String> NOT_FAULTS = Set.of("battery", "override");
+  /** Decision 333: new red lines pop up on Elastic. */
+  final ElasticNotifier popups;
 
-  DashboardAlerts() {
-    this(true);
+  /** @param popups where new red lines pop up: Elastic on a real robot */
+  DashboardAlerts(ElasticNotifier popups) {
+    this(true, popups);
   }
 
-  /** @param live false in tests: record what would show without creating WPILib Alerts */
+  /** @param live false in tests: record what would show without creating WPILib Alerts or pop-ups */
   DashboardAlerts(boolean live) {
+    this(live, ElasticNotifier.recordOnly(() -> 0.0));
+  }
+
+  DashboardAlerts(boolean live, ElasticNotifier popups) {
     this.live = live;
+    this.popups = popups;
   }
 
   private void set(String key, AlertType type, boolean on, String text) {
@@ -68,7 +79,9 @@ final class DashboardAlerts {
       faults.set(key, on, episodes);
     }
     if (on) {
-      showing.put(key, type.name() + ": " + text);
+      if (showing.put(key, type.name() + ": " + text) == null) {
+        popups.raised(key, level(type), text);
+      }
     } else {
       showing.remove(key);
     }
@@ -85,6 +98,14 @@ final class DashboardAlerts {
     }
     a.setText(text);
     a.set(on);
+  }
+
+  private static ElasticNotifier.Level level(AlertType type) {
+    return switch (type) {
+      case kError -> ElasticNotifier.Level.ERROR;
+      case kWarning -> ElasticNotifier.Level.WARNING;
+      default -> ElasticNotifier.Level.INFO;
+    };
   }
 
   void setWiring(WiringMap wiring) {

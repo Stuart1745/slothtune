@@ -612,9 +612,13 @@ drops below about 6.75 V the controller (SystemCore, or a roboRIO 2) browns out 
 3. Each button shows how that battery did last time: **good**, **practice** (fine for practice,
    keep it out of matches if better ones are charged) or **retire**.
 
-**On the Driver Station laptop**, load the drive team's Elastic layout (Elastic: File >
-Open Layout, `tools/slothtune/elastic/drive-team-layout.json`), and again whenever that file changes. One tab with the Battery drop-down,
-a **Battery check** line ("Battery 7: 12.84 V at rest, charged") and the robot's health alerts. See
+**On the Driver Station laptop**, load the drive team's Elastic layout from the robot: with the
+robot connected, Elastic's **File > Download From Robot** (Ctrl+D), pick **drive-team-layout**,
+mode **Overwrite** (it replaces the Drive team tab and keeps your other tabs). Do it again after a
+deploy that changes the layout. The robot serves it from its deploy folder on port 5800 (the
+Sloth Tune library starts that); without a robot, File > Open Layout reads the same file,
+`tools/slothtune/elastic/drive-team-layout.json`. One tab with the Battery drop-down, a
+**Battery check** line ("Battery 7: 12.84 V at rest, charged") and the robot's health alerts. See
 [At the cart](#at-the-cart-the-drive-teams-checklist) below.
 
 Picking takes two seconds and is the whole job. Every wheel test and every match log you open
@@ -637,7 +641,8 @@ open the Battery tab, press **Send the grades to the robot**, and redeploy. Do i
    a couple of seconds after the robot is disabled.
 2. **Read Robot Health.** The colors mean one thing each:
    - **Red: broken now.** A motor off the CAN bus, a motor cut off for heat, an active controller
-     fault. Fix it before queuing.
+     fault. Fix it before queuing. A red line that newly comes on also pops up on Elastic for a few
+     seconds (once per line every 30 s, so a flickering one can't cover the screen): read the list.
    - **Yellow: it happened, or watch it.** A dropout, a reboot, low voltage, a motor that got hot
      and cooled, a fault that has already cleared. Each keeps its count until the robot code
      restarts, so after a match the list says what went wrong during it. Check it in the pit.

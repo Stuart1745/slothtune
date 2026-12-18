@@ -79,7 +79,12 @@ Three more, outside that table:
    without the SmartDashboard class, so it keeps working. Elastic's 2027 alphas read a chooser
    from `selected/tune` and `selected/value` instead of `selected` and `active` (2026); move
    `BatteryPicker` to whatever WPILib 2027's chooser publishes, and regenerate the drive team's
-   layout (`tools/slothtune/elastic.py`).
+   layout (`tools/slothtune/elastic.py`; it writes each robot's deploy copy too). Elastic
+   2027.0.0-beta1 (2026-12-18) still loads the layout's "ComboBox Chooser" (now an alias of
+   "Dropdown Chooser") and reads `selected/tune` and `selected/value`. With YAGSL's WPILib 2027
+   release (v2026.11.24 or later, through YAMS) the swerve drive publishes the telemetry Elastic
+   2027's SwerveDrive widget reads, under `/Mechanisms/<drive name>`: add that widget to the layout
+   then (decision 334).
 8. **`Command.schedule()` is deprecated** (Peashooter's `Robot.java` uses it for autonomous).
 9. **Raw integer timestamps become nanoseconds** (`RobotController.getTime`, `getFPGATime`,
    `nt::Now`). DataLog files and NetworkTables still use microseconds, so the log tools
