@@ -76,12 +76,12 @@ Three more, outside that table:
    `Logger.recordOutput`. The tools
    already use NetworkTables 4 only. The dashboard's **Battery** drop-down (`BatteryPicker`) is
    published as raw NT4 topics in the "String Chooser" shape under `/SmartDashboard/Battery`,
-   without the SmartDashboard class, so it keeps working. Elastic's 2027 alphas read a chooser
-   from `selected/tune` and `selected/value` instead of `selected` and `active` (2026); move
-   `BatteryPicker` to whatever WPILib 2027's chooser publishes, and regenerate the drive team's
-   layout (`tools/slothtune/elastic.py`; it writes each robot's deploy copy too). Elastic
-   2027.0.0-beta1 (2026-12-18) still loads the layout's "ComboBox Chooser" (now an alias of
-   "Dropdown Chooser") and reads `selected/tune` and `selected/value`. With YAGSL's WPILib 2027
+   without the SmartDashboard class, so it keeps working. Elastic 2027 reads a chooser from
+   `selected/tune` and `selected/value` instead of `selected` and `active` (2026); since decision
+   337 (12-18) `BatteryPicker` publishes both, so Elastic 2026.1.2 and 2027.0.0-beta1 each work.
+   When the team is on 2027 only, the 2026 topics can go. Elastic 2027.0.0-beta1 still loads the
+   layout's "ComboBox Chooser" (now an alias of "Dropdown Chooser"); regenerate the drive team's
+   layout with `tools/slothtune/elastic.py` if that changes (it writes each robot's deploy copy). With YAGSL's WPILib 2027
    release (v2026.11.24 or later, through YAMS) the swerve drive publishes the telemetry Elastic
    2027's SwerveDrive widget reads, under `/Mechanisms/<drive name>`: add that widget to the layout
    then (decision 334).

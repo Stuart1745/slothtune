@@ -26,8 +26,8 @@ Elastic versions (checked against the source of v2026.1.2, the last stable, and 
   "ComboBox Chooser" as an alias, with the same ``sort_options``. Its topics differ: 2026 reads a
   String Chooser's ``options``, ``selected``, ``active``, ``default`` (what ``BatteryPicker``
   publishes); 2027 reads ``selected/tune`` and ``selected/value`` instead of ``selected`` and
-  ``active``. So on 2027 the Battery drop-down stays empty until the robot moves to WPILib 2027's
-  chooser (docs/MIGRATION_2027.md, SmartDashboard item).
+  ``active``. ``BatteryPicker`` publishes both (decision 337, 12-18), so the Battery drop-down works
+  in either (docs/MIGRATION_2027.md, SmartDashboard item).
 * Both fetch ``http://<robot>:5800/?format=json``, list its ``.json`` files and fetch the one picked.
 
 Decision 334 (swerve): Elastic 2027's "SwerveDrive" widget (alias "YAGSL Swerve Drive", Elastic PR

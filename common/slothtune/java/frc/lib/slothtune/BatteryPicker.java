@@ -68,6 +68,10 @@ final class BatteryPicker {
   private final StringSubscriber selected;
   private final StringPublisher clearSelected;
   private final StringPublisher active;
+  // Decision 337: the 2027 chooser's topics beside 2026's (SlothTuneTopics).
+  private final StringSubscriber selectedTune;
+  private final StringPublisher clearSelectedTune;
+  private final StringPublisher activeValue;
   private final StringPublisher id;
   private final DoublePublisher restVolts;
   private final StringPublisher check;
@@ -79,6 +83,7 @@ final class BatteryPicker {
 
   private String current = "";
   private String lastSeen = "";
+  private String lastSeenTune = "";
   private int dashboards = 0;
   private final boolean freshPowerOn;
   private double ignoreUntilS = Double.NEGATIVE_INFINITY;
@@ -124,6 +129,10 @@ final class BatteryPicker {
     active.set("");
     selected = nt.getStringTopic(SlothTuneTopics.BATTERY_SELECTED).subscribe("");
     clearSelected = nt.getStringTopic(SlothTuneTopics.BATTERY_SELECTED).publish();
+    activeValue = nt.getStringTopic(SlothTuneTopics.BATTERY_ACTIVE_VALUE).publish();
+    activeValue.set("");
+    selectedTune = nt.getStringTopic(SlothTuneTopics.BATTERY_SELECTED_TUNE).subscribe("");
+    clearSelectedTune = nt.getStringTopic(SlothTuneTopics.BATTERY_SELECTED_TUNE).publish();
     id = nt.getStringTopic(SlothTuneTopics.BATTERY_ID).publish();
     id.set("");
     restVolts = nt.getDoubleTopic(SlothTuneTopics.BATTERY_REST_VOLTS).publish();
@@ -252,25 +261,41 @@ final class BatteryPicker {
       restVolts.set(rest);
       publishCheck();
     }
+    // A pick from Elastic 2026 (selected) or 2027 (selected/tune), whichever changed.
     String s = selected.get();
     s = s == null ? "" : s.trim();
+    boolean tune = false;
     if (s.equals(lastSeen)) {
-      return current;
+      String u = selectedTune.get();
+      u = u == null ? "" : u.trim();
+      if (u.equals(lastSeenTune)) {
+        return current;
+      }
+      lastSeenTune = u;
+      s = u;
+      tune = true;
+    } else {
+      lastSeen = s;
     }
-    lastSeen = s;
     if (s.isEmpty() || s.equals(current)) {
       return current;
     }
     if (nowS < ignoreUntilS && freshPowerOn) {
       // A dashboard putting back what it had before this power-on: clear it so the next pick, even
       // of the same number, is a change the robot sees.
-      clearSelected.set("");
-      lastSeen = "";
+      if (tune) {
+        clearSelectedTune.set("");
+        lastSeenTune = "";
+      } else {
+        clearSelected.set("");
+        lastSeen = "";
+      }
       return current;
     }
     current = s;
     id.set(s);
     active.set(s);
+    activeValue.set(s);
     recordPick(s);
     rest = atRest ? busVolts : Double.NaN;
     restVolts.set(rest);

@@ -264,6 +264,11 @@ public final class SlothTuneTopics {
   public static final String BATTERY_SELECTED = BATTERY_CHOOSER + "selected";
   public static final String BATTERY_OPTIONS = BATTERY_CHOOSER + "options";
   public static final String BATTERY_ACTIVE = BATTERY_CHOOSER + "active";
+  // Decision 337 (12-18): WPILib and Elastic 2027's chooser: the dashboard writes its pick to
+  // selected/tune (2026: selected) and the robot says what's in on selected/value (2026: active).
+  // Both are kept, so Elastic 2026.1.2 and 2027 both work.
+  public static final String BATTERY_SELECTED_TUNE = BATTERY_CHOOSER + "selected/tune";
+  public static final String BATTERY_ACTIVE_VALUE = BATTERY_CHOOSER + "selected/value";
 
   /** The battery picked since this boot; empty until someone picks. */
   public static final String BATTERY_ID = ROOT + "/Battery/Id";

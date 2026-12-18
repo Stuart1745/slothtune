@@ -47,6 +47,22 @@ class BatteryPickerTest {
   }
 
   @Test
+  void elastic2027sChooserTopicsWorkBesides2026s() {
+    // Decision 337: Elastic 2027 writes the pick to selected/tune and reads what's in from
+    // selected/value; 2026's selected and active keep working beside them.
+    BatteryPicker p = new BatteryPicker(nt, List.of("2024-1", "2025-3"));
+    p.update(0, 1, 12.8, true);
+    StringPublisher elastic2027 = nt.getStringTopic(SlothTuneTopics.BATTERY_SELECTED_TUNE).publish();
+    elastic2027.set("2024-1");
+    assertEquals("2024-1", p.update(10, 1, 12.75, true));
+    assertEquals("2024-1", str(SlothTuneTopics.BATTERY_ACTIVE_VALUE));
+    assertEquals("2024-1", str(SlothTuneTopics.BATTERY_ACTIVE));
+    dashboard.set("2025-3");
+    assertEquals("2025-3", p.update(11, 1, 12.8, true), "a 2026 pick after it still counts");
+    assertEquals("2025-3", str(SlothTuneTopics.BATTERY_ACTIVE_VALUE));
+  }
+
+  @Test
   void aPickIsTakenWithItsRestingVoltage() {
     BatteryPicker p = new BatteryPicker(nt, List.of("2024-1", "2025-3"));
     p.update(0, 1, 12.8, true);
