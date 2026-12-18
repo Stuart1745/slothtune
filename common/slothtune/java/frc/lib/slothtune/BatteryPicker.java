@@ -275,7 +275,7 @@ final class BatteryPicker {
           continue;
         }
         // "id=seq", and from decision 340 ";used=seconds;match=1" after it.
-        String[] parts = line.split(";");
+        String[] parts = line.split(";", -1);   // -1 keeps empty fields: the loop skips them
         int eq = parts[0].lastIndexOf('=');
         if (eq > 0) {
           String bid = parts[0].substring(0, eq).trim();
