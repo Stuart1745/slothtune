@@ -981,7 +981,7 @@ function paintHeader() {
     const named = LAPTOP.matches && st.robot && st.robot.name;
     setChip($("#mode-chip"), (ro ? "Read-only · " : named ? st.robot.name + " · " : "") + (MODE_WORD[m] || m),
       m === "DISABLED" ? "" : m === "ESTOP" ? "bad" : "warn");
-    // Disabled, the battery is at rest: grade it like the charge check (12.7 charged, under 12.5
+    // Disabled, the battery is at rest: grade it like the charge check (12.8 charged, under 12.5
     // charge it). Enabled, it sags with load: orange under 12.2, red under 11.5.
     setChip($("#bus-chip"), ...busChip(live));
   } else {
@@ -1115,7 +1115,7 @@ function barRunning() {
   return !!running;
 }
 /** The voltage chip, the header's and the test row's alike: [text, state]. Disabled, the battery is at
- *  rest: graded like the charge check (12.7 charged, under 12.5 charge it: battery.py REST_FULL_V and
+ *  rest: graded like the charge check (12.8 charged, under 12.5 charge it: battery.py REST_FULL_V and
  *  REST_LOW_V). Enabled, it sags with load: orange under 12.2, red under 11.5. */
 // Decision 220 (Stuart 12-05: "so I know it's the latest"): the commit this Sloth Tune runs, beside its
 // mark. Orange, in words, when it is not the newest: the files on this laptop moved on since it started
@@ -1274,7 +1274,7 @@ function waitForRestart(was) {
 function busChip(live) {
   const rest = live.mode === "DISABLED", v = live.bus;
   return ["Voltage " + fmt(v, 1) + " V" + (rest ? " at rest" : ""),
-    rest ? (v >= 12.7 ? "good" : v >= 12.5 ? "warn" : "bad") : (v < 11.5 ? "bad" : v < 12.2 ? "warn" : "good"),
+    rest ? (v >= 12.8 ? "good" : v >= 12.5 ? "warn" : "bad") : (v < 11.5 ? "bad" : v < 12.2 ? "warn" : "good"),
     fmt(v, 1) + " V"];   // decision 219: beside the bolt icon, the number alone
 }
 

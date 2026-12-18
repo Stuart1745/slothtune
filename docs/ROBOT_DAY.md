@@ -61,7 +61,8 @@ change; the team repo is never edited. What is new from the team, and what this 
    has homing, the
    deadman's port 1 check and the robot's own module checks. The session's `link` step fails until
    it is deployed. (`robot build`, `robot test` and `robot sim --headless` work the same way.)
-4. Charge the batteries: 12.5 V or more at rest (12.7 V is fully charged).
+4. Charge the batteries: 12.5 V or more at rest (12.8 V is fully charged; a match wants a fresh one: fully
+   charged, rested, not used since).
 5. Driver Station: the driver's controller at **port 0**, the deadman's controller at **port 1**
    (USB tab; drag to reorder). Its **Team Number** (Setup tab, the gear) is the robot's: **9990**
    for Black team, 1745 for Peashooter.

@@ -140,7 +140,10 @@ class PreviewScenariosTest {
     }
     c.alerts.modules(w);
     c.alerts.battery("2");
-    scenario("after_match", BatteryPicker.checkText("2", Double.NaN, grades.get("2"), "3"), c.alerts.showing);
+    // Decision 340: the battery that ran the match is no longer fresh.
+    String after = BatteryPicker.checkText("2", 12.84, 150, true, grades.get("2"), "3");
+    scenario("after_match", after, c.alerts.showing);
+    assertTrue(after.contains("NOT FRESH: in a match since charged"), after);
     assertEquals(1, count(c.alerts.showing, "kError"), "the shooter cut off for heat");
     assertTrue(count(c.alerts.showing, "kWarning") >= 3, "CAN errors, the dropout, the wandering module");
 
@@ -162,7 +165,7 @@ class PreviewScenariosTest {
     scenario("override", BatteryPicker.checkText("3", 12.71, grades.get("3"), "7"), d.alerts.showing);
     assertTrue(d.alerts.showing.values().stream().anyMatch(v -> v.contains("Heat override ON")));
 
-    // A battery below the charge line, everything else fine: the longest Battery check line.
+    // A battery below the charge line, everything else fine: NOT FRESH, charge it, swap it.
     Rig e = new Rig();
     e.add("frontleft drive", MotorKind.VORTEX, 80, false);
     e.run(0.2, quietCan);

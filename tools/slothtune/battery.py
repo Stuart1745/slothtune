@@ -35,14 +35,27 @@ ES17_12 = {
 # VBROWNOUT_DEFAULT = 6750 mV in WPILib's SystemCore testing; settable 5.0-8.0 V). A roboRIO 2 uses the
 # same 6.75 V unless the code changes it; a roboRIO 1 is fixed at 6.8 V.
 BROWNOUT_V = 6.75
+# Decision 339: a NEAR miss is the bus voltage (the PDH's, else the roboRIO's) dipping under this without
+# browning out. The one place it is set: After the match and Troubleshoot's From the logs say it. 8.0 V
+# leaves 1.25 V above the roboRIO's 6.75 V line, about what one more drive motor accelerating takes
+# from a tired battery: a dip under it is a brownout a harder push away.
+NEAR_MISS_V = 8.0
 # Battery plus leads, connector and breaker, as the robot measures it. The datasheet's 12 mOhm is
 # the battery alone at 1 kHz (what a battery tester reads), so a healthy one reads a few more here.
 GOOD_MAX_OHM = 0.020
 PRACTICE_MAX_OHM = 0.028
-# Resting voltage (an hour off the charger, nothing drawing): 12.7 V is a charged AGM. Under
-# 12.5 V, WPILib says swap it and charge it before a match; the tool uses that line everywhere.
-REST_FULL_V = 12.7
+# Resting voltage. Decision 340 (Stuart 12-18: "I want the battery before a match to be fresh"): a fully
+# charged, rested ES17-12 (an AGM) reads 12.8 to 13.0 V on a meter; the robot reads it with its own few
+# amps flowing through the leads, a few hundredths lower, so 12.8 V on the robot is full (it was 12.7,
+# about 90% charged). One match takes 2 to 3 Ah of its 17 and leaves about 12.5 to 12.65 V once rested,
+# so a battery that ran a match never reads full again until it is charged. Under 12.5 V, WPILib says
+# swap it and charge it before a match; the tool uses that line everywhere. Same lines on the robot:
+# BatteryPicker.CHARGED_V and CHARGE_IT_V.
+REST_FULL_V = 12.8
 REST_LOW_V = 12.5
+# Fresh (decision 340) = REST_FULL_V or more at rest and not used since: a match (the FMS attached), or
+# this many seconds enabled, since the battery last read charged (BatteryPicker.USED_S).
+FRESH_USE_S = 60.0
 MIN_SPREAD_A = 15.0
 MIN_SAMPLES = 20
 
@@ -140,6 +153,29 @@ def charge_words(v_rest):
     if v_rest >= REST_LOW_V:
         return f"{v_rest:.2f} V at rest: partly charged."
     return f"{v_rest:.2f} V at rest: charge it before use."
+
+
+def fresh_verdict(battery_id, rest_v, robot=None):
+    """Decision 340: is the battery in fresh (fully charged, rested, not used since)? ``{"ok": True |
+    False | None, "text"}``. ``robot`` is the robot's own verdict (BatteryPicker: "fresh", why it isn't,
+    "" until read), or None from robot code too old to say: then only its resting voltage can be
+    judged, and whether it was used since stays unknown."""
+    if not battery_id:
+        return {"ok": None, "text": "pick which battery is in"}
+    if robot is not None:
+        if robot == "fresh":
+            return {"ok": True, "text": f"Battery {battery_id} is FRESH: fully charged"
+                    + (f" ({rest_v:.2f} V at rest)" if A.finite(rest_v) else "") + " and not used since"}
+        if not robot:
+            return {"ok": None, "text": "the robot reads it once disabled for 2 s"}
+        return {"ok": False, "text": f"Battery {battery_id} is NOT FRESH: {robot}. Swap it for a fresh one"}
+    if not (A.finite(rest_v) and rest_v > 1):
+        return {"ok": None, "text": "the robot reads it once disabled for 2 s"}
+    if rest_v < REST_FULL_V:
+        return {"ok": False, "text": f"Battery {battery_id} is NOT FRESH: {rest_v:.2f} V at rest, under "
+                f"{REST_FULL_V:.1f} V. Swap it for a fresh one"}
+    return {"ok": None, "text": f"{rest_v:.2f} V at rest: charged. Whether it was used since, this robot code "
+            "can't say: deploy the current robot library"}
 
 
 def volts_at(f, amps):

@@ -618,7 +618,7 @@ mode **Overwrite** (it replaces the Drive team tab and keeps your other tabs). D
 deploy that changes the layout. The robot serves it from its deploy folder on port 5800 (the
 Sloth Tune library starts that); without a robot, File > Open Layout reads the same file,
 `tools/slothtune/elastic/drive-team-layout.json`. One tab with the Battery drop-down, a
-**Battery check** line ("Battery 7: 12.84 V at rest, charged") and the robot's health alerts. See
+**Battery check** line ("Battery 7: 12.84 V at rest, FRESH") and the robot's health alerts. See
 [At the cart](#at-the-cart-the-drive-teams-checklist) below.
 
 Picking takes two seconds and is the whole job. Every wheel test and every match log you open
@@ -633,10 +633,14 @@ Everything the drive team does at the cart is on the one Elastic tab, and none o
 laptop. The battery grades on it come from the laptop: after the batteries have been measured,
 open the Battery tab, press **Send the grades to the robot**, and redeploy. Do it before an event.
 
-1. **Pick the battery** after every swap, then read the **Battery check** line. *Charged* is ready;
-   *partly charged* is fine for practice; *CHARGE IT before a match* means swap it. *Practice only*
-   or *RETIRE it* after that is the battery's grade from its measured sag; *next: 3* is the battery
-   to put in next (graded best, then the one picked longest ago). "Resting
+1. **Pick the battery** after every swap, then read the **Battery check** line. *FRESH* is ready for
+   a match: fully charged and rested (12.8 V or more at rest) and not used since (decision 340). *NOT
+   FRESH* says why - *not fully charged*, *CHARGE IT*, *in a match since charged*, *used 3 min since
+   charged* - and *swap for 3* names the battery to put in instead. The robot keeps each battery's use
+   across power-ons, so a battery put back in uncharged after a match is NOT FRESH even if it reads
+   well. *Practice only* or *RETIRE it* after that is the battery's grade from its measured sag;
+   *next: 3* is the battery to put in next (graded best, then one not used since charged, then the
+   one picked longest ago). "Resting
    voltage read once the robot is disabled" means it was picked while enabled: it fills in by itself
    a couple of seconds after the robot is disabled.
 2. **Read Robot Health.** The colors mean one thing each:

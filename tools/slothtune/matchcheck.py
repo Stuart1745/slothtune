@@ -2,7 +2,8 @@
 and after we come back"). The team's own A Check, six seasons of it, made the default: a Pre-flight
 and a Post-flight do/confirm list, in its order - the battery on the Battery Beak, look and touch every
 part, everything home, the robot on and enabling, the Driver Station, test drive, test each mechanism,
-vision and auto, reset, a fresh battery; after: the Driver Station on its charger, wipe the wheels,
+vision and auto, reset, a fresh battery (decision 340: fully charged, rested and not used since, which
+the robot checks); after: the Driver Station on its charger, wipe the wheels,
 go over the log with the drive team, the battery's numbers, swap bumpers.
 
 Sloth Tune adds what it can see: an item with ``live`` ticks itself from the robot (robot on, it
@@ -33,7 +34,9 @@ TITLES = {"pre": "Pre-flight", "post": "Post-flight"}
 LIVE = {
     "on": "the robot is connected",
     "enables": "seen enabled since this check started",
-    "battery": "12.7 V or more at rest",
+    "battery": "12.8 V or more at rest",
+    # Decision 340 (Stuart 12-18: "I want the battery before a match to be fresh"): the robot's verdict.
+    "fresh": "the battery in is fresh: fully charged, rested, not used since",
     "motors": "every motor OK, none broken or hot",
     "checks": "nothing in the robot's own checks",
     "controller": "a controller on Driver Station port 1",
@@ -77,7 +80,8 @@ def default(phase):
             {"text": "Dry-test vision", "sub": [{"text": "The camera sees a tag", "live": "tags"}]},
             {"text": "Dry-test auto", "sub": [{"text": "The right auto is selected", "live": "auto"}, "Auto enables"]},
             {"text": "Turn the robot off, and reset every mechanism to its start position"},
-            {"text": "A fresh battery in, 107% or more on the Battery Beak, next in number order", "battery": "fresh"},
+            # Decision 340: fresh, not a load test - fully charged, rested, and not used since.
+            {"text": "A fresh battery in: fully charged, rested, not used since it was charged", "battery": "fresh"},
             {"text": "The used battery on the charger"},
         ]
     return [
@@ -139,8 +143,10 @@ def expand(items, mechanisms, phase):
             else:
                 subs.append({"id": uid(it["text"] + " " + s.get("text", "")), "text": s.get("text", ""),
                              "live": s.get("live") if s.get("live") in LIVE else None})
-        out.append({"id": uid(it.get("text", "")), "text": it.get("text", ""), "sub": subs,
-                    "live": it.get("live") if it.get("live") in LIVE else None,
+        live = it.get("live") if it.get("live") in LIVE else None
+        # Decision 340: a fresh-battery line ticks itself when the robot says the battery in is fresh.
+        live = live or ("fresh" if it.get("battery") == "fresh" and not subs else None)
+        out.append({"id": uid(it.get("text", "")), "text": it.get("text", ""), "sub": subs, "live": live,
                     "battery": it.get("battery") if it.get("battery") in ("beak", "fresh", "swap") else None})
     return out
 

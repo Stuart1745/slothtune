@@ -161,6 +161,8 @@ BATTERY_ID = ROOT + "/Battery/Id"
 BATTERY_REST_VOLTS = ROOT + "/Battery/RestVolts"
 BATTERY_CHECK = ROOT + "/Battery/Check"
 BATTERY_NEXT = ROOT + "/Battery/Next"
+# Decision 340: "fresh", why the battery in isn't, or "" until its resting voltage is read.
+BATTERY_FRESH = ROOT + "/Battery/Fresh"
 
 # Decision 308: the robot's physical numbers, in a file on the robot (RobotNumbers.java).
 NUMBERS = ROOT + "/RobotNumbers/"

@@ -2098,6 +2098,9 @@ def api_battery(_query=None):
             # What the robot shows on Elastic comes from slothtune.json: offer to send newer grades.
             "robot_grades": grades, "robot_grades_stale": stale,
             "rest_v": live.get("battery_rest"), "batteries": rows, "robot_path": battery.robot_path_suspect(hist),
+            # Decision 340: fresh before a match, from the robot's own record of the battery's use.
+            "fresh": battery.fresh_verdict(current, live.get("battery_rest"), live.get("battery_fresh")) if live else None,
+            "fresh_v": battery.REST_FULL_V,
             "next": battery.suggest_next(rows, current),
             "good_max_mohm": battery.GOOD_MAX_OHM * 1000, "practice_max_mohm": battery.PRACTICE_MAX_OHM * 1000,
             "datasheet": battery.ES17_12}

@@ -35,12 +35,16 @@ class ElasticLayoutTest(unittest.TestCase):
         self.assertNotIn(C.LIVE_BUS_VOLTS, topics)
 
     def test_the_battery_check_line_fits_its_widget(self):
-        # Elastic's Text Display is one line that clips. The longest line the robot can send is 98
-        # characters (a borrowed-number battery, no rest reading yet, RETIRE grade, two-digit next);
-        # 7 px a character is above the 6.7 measured in its 16 px font.
+        # Elastic's Text Display is one line that clips. The longest line the robot can send is
+        # BatteryPicker.CHECK_MAX_CHARS (its JUnit test holds every worst case to it; decision 340 made
+        # it 112: "NOT FRESH: not fully charged" and "swap for 2025-10"); 7 px a character is above the
+        # 6.7 measured in its 16 px font.
+        with open(os.path.join(JAVA, "BatteryPicker.java"), encoding="utf-8") as fh:
+            most = int(re.search(r"CHECK_MAX_CHARS\s*=\s*(\d+);", fh.read()).group(1))
         w = next(w for w in elastic.layout()["tabs"][0]["grid_layout"]["containers"] if w["type"] == "Text Display")
         inner = w["width"] - 10 - 15  # Elastic's card margin and padding
-        self.assertGreaterEqual(inner, 98 * 7, "CHARGE IT before a match was cut off at 384 px")
+        self.assertGreaterEqual(inner, most * 7, "CHARGE IT before a match was cut off at 384 px")
+        self.assertLessEqual(w["x"] + w["width"], 1280, "on a Driver Station laptop's screen")
 
     @needs_robots
     def test_332_each_robot_serves_the_same_layout(self):
