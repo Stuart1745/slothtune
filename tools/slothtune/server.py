@@ -824,6 +824,27 @@ def api_postmatch(query=None):
     return rep
 
 
+def api_postmatch_autos(query=None):
+    """Decision 322, Compare autos: the auto path of each of the last ``n`` matches (as
+    :func:`api_postmatch` reads them), and where the picked ones split. ``pick``: the match files to
+    compare, joined by "|"; without it, the newest match's auto and every other that ran it."""
+    from . import postmatch as PM
+
+    q = query or {}
+    source = "folder" if q.get("source") == "folder" else "robot"
+    try:
+        n = max(1, min(12, int(q.get("n") or PM.NEWEST)))
+    except ValueError:
+        n = PM.NEWEST
+    folder = q.get("folder") or ""
+    if source == "folder" and not os.path.isdir(os.path.expanduser(folder)):
+        return {"ok": False, "error": "Not a folder: " + folder}
+    pick = q.get("pick")
+    pick = None if pick is None else [x for x in str(pick).split("|") if x]
+    paths = _postmatch_paths(source, folder, n)
+    return PM.compare_autos(paths, pick, S.wiring_map())
+
+
 def _pull_run(host, dest, n):
     from . import postmatch as PM
 
@@ -3860,6 +3881,7 @@ GET = {"/api/projects": api_projects, "/api/models": api_models, "/api/day": api
        "/api/live": api_live, "/api/leds/patterns": api_leds_patterns, "/api/runs": api_runs, "/api/backlash": api_backlash, "/api/symptoms": api_symptoms, "/api/maneuvers": api_maneuvers,
        "/api/progress": api_progress_get, "/api/wiring": api_wiring, "/api/logs": api_logs, "/api/browse": api_browse, "/api/robots": api_robots, "/api/numbers": api_numbers, "/api/util/tools": api_util_tools,
        "/api/postmatch": api_postmatch, "/api/postmatch/pull": api_postmatch_pull_state,
+       "/api/postmatch/autos": api_postmatch_autos,
        "/api/cad": api_cad, "/api/robotcode": api_code,
        "/api/robotlog": api_robotlog, "/api/watch": api_watch, "/api/systems": api_systems,
        "/api/designs": api_designs,

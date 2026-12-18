@@ -50,6 +50,12 @@ class PeashooterTest(unittest.TestCase):
         self.assertEqual(tune["testLimits"]["blocksSpeedCapMps"], 4.1)
         self.assertIn("Shoot Hub", tune["pathplanner"]["knownUnregistered"])
 
+    def test_322_the_match_log_names_the_auto(self):
+        # Decision 322: Compare autos groups matches by the auto the log names; the name buildAuto runs.
+        src = java("Peashooter", "Robot.java")
+        self.assertIn('AkLogging.recordAuto("W auto");', src)
+        self.assertIn('AutoBuilder.buildAuto("W auto")', src)
+
     def test_266_flat_out_on_the_floor_reaches_its_top_speed(self):
         # Decisions 266-267: flat out runs up to min(maxSpeedCapMps, the robot's top speed).
         self.assertEqual(deploy("Peashooter", "swerve", "slothtune.json")["testLimits"]["maxSpeedCapMps"], 4.1)

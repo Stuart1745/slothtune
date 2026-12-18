@@ -226,5 +226,32 @@ const FieldMap = (() => {
 
   // The floor check's spot for "along" or "across" (its maneuver: 10 ft, or 5 ft where 10 doesn't fit).
   const floor = axis => ((data && data.plan && data.plan.floor) || []).find(f => f.axis === axis) || null;
-  return { key, query, setKey, load, floor };
+
+  // The season's field drawn into an SVG, as Live draws it, for other pages (After the match's Compare
+  // autos, decision 322): PathPlanner's picture when it is this field's size, else the field plain
+  // with its walls and middle line; then the tags. ``f``: /api/field's answer (length, width,
+  // picture, tags). Returns field meters to picture units: { sx, sy, k, w, h, pic }.
+  function base(svg, f) {
+    const len = f.length, wid = f.width, p = f.picture;
+    const pic = p && Math.abs(p.w / p.ppm - 2 * p.margin - len) < 0.1 && Math.abs(p.h / p.ppm - 2 * p.margin - wid) < 0.1 ? p : null;
+    const k = pic ? pic.ppm : 100, m = pic ? pic.margin : 0.3;
+    const w = pic ? pic.w : (len + 2 * m) * k, h = pic ? pic.h : (wid + 2 * m) * k;
+    const sx = x => (x + m) * k, sy = y => h - (y + m) * k;
+    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    svg.innerHTML = "";
+    el("rect", { x: sx(0), y: sy(wid), width: len * k, height: wid * k, class: "fld" }, svg);
+    if (pic) el("image", { href: pic.src, x: 0, y: 0, width: w, height: h, preserveAspectRatio: "none" }, svg);
+    else {
+      el("rect", { x: sx(0) - 0.12 * k, y: sy(wid), width: 0.1 * k, height: wid * k, class: "wall blue" }, svg);
+      el("rect", { x: sx(len) + 0.02 * k, y: sy(wid), width: 0.1 * k, height: wid * k, class: "wall red" }, svg);
+      el("line", { x1: sx(len / 2), y1: sy(0), x2: sx(len / 2), y2: sy(wid), class: "mid" }, svg);
+    }
+    for (const t of f.tags || []) {
+      const g = el("g", { transform: `translate(${sx(t.x)} ${sy(t.y)}) rotate(${-t.yaw_deg})`, class: "tag" }, svg);
+      el("rect", { x: -0.04 * k, y: -0.11 * k, width: 0.08 * k, height: 0.22 * k, class: "tag-face" }, g);
+      el("line", { x1: 0.04 * k, y1: 0, x2: 0.3 * k, y2: 0, class: "tag-dir" }, g);
+    }
+    return { sx, sy, k, w, h, pic };
+  }
+  return { key, query, setKey, load, floor, base, el };
 })();

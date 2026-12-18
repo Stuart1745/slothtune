@@ -15,7 +15,9 @@ from . import diagnose, monitor, wiring
 
 PREFIXES = ("/DriverStation/", "/SystemStats/", "/PowerDistribution/", "/RealOutputs/Motors/",
             "/RealOutputs/LoggedRobot/FullCycleMS", "/RealOutputs/SlothTune/Test",
-            "/RealOutputs/SlothTune/Battery", "/RealOutputs/SlothTune/Watch/",
+            "/RealOutputs/SlothTune/Battery", "/RealOutputs/SlothTune/Watch/", "/RealOutputs/SlothTune/Auto",
+            # The auto picked on a dashboard (AdvantageKit's LoggedDashboardChooser), for Compare autos.
+            "/DashboardInputs/",
             "/RealOutputs/SlothTune/Gains/", "/RealMetadata/", "/RealOutputs/Wiring/",
             # The drive as the robot saw it (decision 126): wheel states, pose and heading, and the
             # loop's own clock, so a log can be replayed through the monitor and tuned from.
