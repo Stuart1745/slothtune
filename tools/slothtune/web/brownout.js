@@ -119,8 +119,9 @@ const Brownout = (() => {
   $("#wb-floor", panel).onchange = () => paint();
   $("#wb-floor-save", panel).onclick = async () => {
     const v = parseFloat($("#wb-floor", panel).value);
-    if (!(v >= 6 && v <= 11)) { App.toast("A floor between 6 and 11 V."); return; }
-    if (await App.previewAndSave({ kind: "edit", file: "slothtune.json", path: ["currentBudget", "floorV"], value: v }, "Brownout floor")) paint();
+    // One floor for the budget and the robot's brownout guard (decision 341), in the guard's range.
+    if (!(v >= 6.8 && v <= 10)) { App.toast("A floor between 6.8 and 10 V."); return; }
+    if (await App.previewAndSave({ kind: "edit", file: "slothtune.json", path: ["brownoutGuard", "floorV"], value: v }, "Brownout floor")) paint();
   };
 
   App.on("tab", t => { if (t === "wiring") paint(); });

@@ -109,7 +109,8 @@ class BudgetTest(unittest.TestCase):
             shutil.copytree(os.path.join(PEA, "src", "main", "deploy"), os.path.join(dst, "src", "main", "deploy"))
             p = yagslcfg.Project(dst)
             self.assertEqual(BO.floor_v(p), 7.5)
-            p.apply([("slothtune.json", ["currentBudget"], {"floorV": 8.0, "controller": "roboRIO 1"})])
+            p.apply([("slothtune.json", ["currentBudget"], {"controller": "roboRIO 1"}),
+                     ("slothtune.json", ["brownoutGuard"], {"floorV": 8.0})])
             p = yagslcfg.Project(dst)
             self.assertEqual(BO.floor_v(p), 8.0)
             self.assertEqual(BO.controller(p)["cut_v"], 6.3)

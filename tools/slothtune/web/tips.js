@@ -1030,7 +1030,7 @@ const TIPS = {
   "brown.title": ["The lowest battery voltage the robot's own current limits allow in its hardest moments, worked out from its files: no robot needed.", "Every motor at its worst moment together: an estimate on the safe side. The sag test measures the real one.", "brownouts"],
   "brown.floor": ["The voltage to stay above. 7.5 V is where the controller's outputs come back, a margin over the 6.75 V cut.", "Type another to see the budget against it; Save the floor keeps it in slothtune.json.", "brownouts"],
   "brown.learn": ["Short lessons on brownouts: what they are, why swerve causes them, and what prevents them.", "Start with Preventing brownouts.", "brownouts"],
-  "brown.floor-save": ["Writes this floor into slothtune.json (currentBudget.floorV), through the save preview.", "The Config check and this budget then use it.", null],
+  "brown.floor-save": ["Writes this floor into slothtune.json (brownoutGuard.floorV), through the save preview.", "One floor for this budget, the Config check and the robot's brownout guard (Motors).", null],
   "brown.amps": ["The whole robot's current from the battery at that moment, in amps.", "Each motor at its worst: about its current limit at full output; a stalled one, its limit times the output that holds it.", "battery_current"],
   "brown.low": ["The bus voltage the battery sags to at that current: V = V rest - I x R.", "R is the battery and everything to the PDH: leads, the SB50, the main breaker, the lugs.", "voltage_sag"],
   "brown.margin": ["How far above the floor that moment stays, or whether it falls under it or browns out.", "Under the floor is close; a brownout cuts the motors until the voltage comes back above 7.5 V.", "brownouts"],

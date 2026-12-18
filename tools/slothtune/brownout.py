@@ -108,13 +108,15 @@ def controller(project):
 
 
 def floor_v(project):
+    """The voltage floor: one setting for the budget and the robot's brownout guard (decision 341),
+    slothtune.json ``brownoutGuard.floorV``, in the guard's own range (SlothTuneConfig: 6.8-10 V)."""
     tune = getattr(project, "tune", None) or {}
-    v = (tune.get("currentBudget") or {}).get("floorV")
+    v = (tune.get("brownoutGuard") or {}).get("floorV")
     try:
         v = float(v)
     except (TypeError, ValueError):
         return DEFAULT_FLOOR_V
-    return v if 6.0 <= v <= 11.0 else DEFAULT_FLOOR_V
+    return v if 6.8 <= v <= 10.0 else DEFAULT_FLOOR_V
 
 
 def _effective(limit, key, guard):
