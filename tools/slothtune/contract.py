@@ -374,6 +374,8 @@ STOP_CODES = [
     ("No maneuver has that id", "CATALOG_MISMATCH"), ("pose stopped changing while", "ODOMETRY_FROZEN"),
     ("doesn't give", "NO_SYSTEM_HOOK"), ("Give the test a maximum speed", "BAD_ARGS"), ("Set the limits of", "NO_LIMITS"),
     ("went past its limits", "PAST_LIMITS"), ("faster than the test allows", "OVERSPEED"), ("above the test's top speed", "OVERSPEED"), ("No motors are registered", "NO_MOTORS"), ("can't be run by a test", "NOT_SUPPORTED"),
+    # Decision 342, the sag test: on the floor only (before "attery" reads it as a battery refusal), flat out only.
+    ("The sag test measures the battery", "WRONG_PLACE"), ("The sag test runs flat out", "BAD_ARGS"),
     # Decision 305: a drivetrain without YAGSL's heading PID (not YAGSL, or a library before 305).
     ("no heading PID to test", "NOT_SUPPORTED"),
     ("names a motor the robot", "BAD_ARGS"), ("No motor to run", "BAD_ARGS"),

@@ -149,6 +149,8 @@ def _summarize(d, f):
              "battery": d.get("battery") or (rep.get("battery") or {}).get("id"),
              "battery_fit": (rep.get("battery") or {}).get("fit"),
              "message": (d.get("message") or "")[:300]}
+        if d.get("test") == "drive_step" and ((d.get("meta") or {}).get("sag") == 1 or str((d.get("args") or {}).get("sag")) in ("1", "1.0")):
+            s["sag"] = True   # decision 342: a full-acceleration sag test
         if str(d.get("test") or "").startswith("system_"):
             # Which mechanism, and how fast or how far it went: the Systems walkthrough reads these.
             m = next((re.match(r"system: (.+) \((\w*)", n) for n in d.get("notes") or [] if str(n).startswith("system: ")), None)

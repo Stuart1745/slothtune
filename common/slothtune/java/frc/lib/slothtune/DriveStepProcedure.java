@@ -19,6 +19,12 @@ import edu.wpi.first.math.util.Units;
  * steps reversed — so the robot ends near where it began and the run fits in less floor. The
  * geofence is the furthest the commanded profile reaches plus a stopping margin, and the run is
  * refused if that does not fit inside the clear floor you declared.
+ *
+ * <p><b>The sag test</b> (decision 342: {@code sag=1} with flat out, on the floor only): four full-stick
+ * starts from a stop, two each way, and with {@code reverse=1} a full-speed direction reversal after
+ * them. The robot records the PDH's voltage and total current through it, so the laptop sees how low
+ * this battery and power path sag under the hardest start the drive can make. It reaches no further
+ * from the start than flat out does, so it needs the same floor.
  */
 final class DriveStepProcedure implements Procedure {
   /** Deceleration used to size the stopping margin, m/s^2. Deliberately pessimistic. */
@@ -65,6 +71,31 @@ final class DriveStepProcedure implements Procedure {
   /** Below this, flat out is not worth a run: it refuses and says how much floor it needs. */
   static final double FLAT_OUT_MIN_MPS = 1.0;
 
+  /** Whether the sag test was asked for ({@code sag=1}). */
+  static boolean sag(TestContext ctx) {
+    return ctx.args.get("sag", 0, 0, 1) >= 0.5;
+  }
+
+  static boolean reverse(TestContext ctx) {
+    return ctx.args.get("reverse", 0, 0, 1) >= 0.5;
+  }
+
+  /**
+   * The sag test's speeds: four starts from a stop, two each way, then with {@code reverse} a
+   * full-speed reversal. Its furthest point is one leg from the start, as flat out's.
+   */
+  static double[] sagProfile(double v, boolean reverse) {
+    double[] starts = {v, 0, -v, 0, v, 0, -v, 0};
+    if (!reverse) {
+      return starts;
+    }
+    double[] out = java.util.Arrays.copyOf(starts, starts.length + 3);
+    out[starts.length] = v;
+    out[starts.length + 1] = -v;
+    out[starts.length + 2] = 0;
+    return out;
+  }
+
   private double[] pickSpeeds(TestContext ctx) {
     double[] custom = ctx.args.list("s");
     if (custom != null) {
@@ -84,6 +115,9 @@ final class DriveStepProcedure implements Procedure {
     if (level == DriveLevel.FLAT_OUT) {
       // A full-stick start from rest and a full stop, both ways.
       double v = flatOutMps(ctx);
+      if (sag(ctx)) {
+        return sagProfile(v, reverse(ctx));
+      }
       return new double[] {v, 0, -v, 0};
     }
     if (ctx.env.chassisCanMove) {
@@ -142,6 +176,15 @@ final class DriveStepProcedure implements Procedure {
 
   @Override
   public String validate(TestContext ctx) {
+    if (sag(ctx)) {
+      if (ctx.env == TestEnvironment.BLOCKS) {
+        return "The sag test measures the battery under a real start: run it on the floor (FIELD), not on"
+            + " blocks, where free wheels draw almost nothing.";
+      }
+      if (ctx.args.list("s") != null || DriveLevel.of(ctx.args) != DriveLevel.FLAT_OUT) {
+        return "The sag test runs flat out (level 2) on its own speeds.";
+      }
+    }
     double[] profile = pickSpeeds(ctx);
     double hold = ctx.args.get("hold_s", 0.8, 0.3, 3);
     if (flatOutLimited(ctx) && flatOutMps(ctx) < FLAT_OUT_MIN_MPS) {
@@ -225,6 +268,10 @@ final class DriveStepProcedure implements Procedure {
       ctx.meta("speed" + i, speeds[i]);
     }
     ctx.meta("level", DriveLevel.of(ctx.args));
+    if (usesFlatOut(ctx) && sag(ctx)) {
+      ctx.meta("sag", 1);
+      ctx.meta("reverse", reverse(ctx) ? 1 : 0);
+    }
     if (usesFlatOut(ctx)) {
       ctx.meta("flat_out_mps", flatOutMps(ctx));
       ctx.meta("flat_out_space_limited", flatOutLimited(ctx) ? 1 : 0);

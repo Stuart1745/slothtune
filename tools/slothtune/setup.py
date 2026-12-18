@@ -434,6 +434,13 @@ def wiring(ctx):
                      else "Follow the yellow-green cable from the roboRIO; Edit the map." if len(buses) < 2
                      else f"Follow each of the {len(buses)} buses' cables from the controller, by color; Edit the map.",
                      go={"tab": "wiring", "panel": "w-edit"}))
+    # Decision 338: the current budget, from the files (Config's lint has it); the sag test measures it.
+    budget = [f for f in ctx.get("lint") or [] if f.get("id") == "brownout_budget"]
+    jobs.append(_job("brownout", "Brownouts: the current budget",
+                     "attention" if any(f.get("level") == "warn" for f in budget) else "optional" if budget else "done",
+                     (budget[0]["title"] + ": preview the suggested limit.") if budget
+                     else "Every hard moment stays above the floor (an estimate: the sag test measures it).",
+                     go={"tab": "wiring", "panel": "w-brown"}, optional=not budget or budget[0].get("level") != "warn"))
     st = _mark_status(_mark(prog, "wire_wiggle"), "something dropped when a plug moved: see the result")
     jobs.append(_job("wiggle", "Wiggle test", *(st or ("todo", "Robot on and disabled; about five minutes.")),
                      go={"tab": "wiring", "panel": "w-wiggle"}))
