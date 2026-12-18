@@ -4,9 +4,11 @@ Elastic is the dashboard the Driver Station laptop runs. This layout puts the th
 team needs at the cart on one tab:
 
 * **Battery** - the drop-down the robot asks them to pick after every swap (``BatteryPicker``);
-* **Battery check** - one line with the verdict: "Battery 7: 12.84 V at rest, charged · next: 3",
-  with the grade when it isn't good ("practice only", "RETIRE it") from the laptop's last sent grades. (The
-  Driver Station already shows the voltage now, so there is no second voltage widget.)
+* **Battery check** - one line with the verdict: "Battery 7: 12.84 V at rest, FRESH · next: 3", or
+  "Battery 7: NOT FRESH: in a match since charged · swap for 3" (decision 340: fresh is fully charged,
+  rested and not used since, which the robot keeps track of), with the grade when it isn't good
+  ("practice only", "RETIRE it") from the laptop's last sent grades. (The Driver Station already shows
+  the voltage now, so there is no second voltage widget.)
 * **Robot Health** - the robot's alerts (``DashboardAlerts``). Red means broken now: fix it before
   queuing. Yellow happened or needs watching, and stays with its count until the code restarts.
 
@@ -56,7 +58,7 @@ ROBOTS_SERVING = ("Peashooter", "Black team")
 PORT = 5800  # SlothTune.LAYOUT_PORT; Elastic asks this port
 HEALTH_GROUP = "Robot Health"  # DashboardAlerts.GROUP
 PERIOD = 0.06
-CHECK_W = 768
+CHECK_W = 896  # BatteryPicker.CHECK_MAX_CHARS at 7 px each, and Elastic's margins
 
 
 def _w(title, x, y, w, h, kind, **props):
@@ -68,9 +70,9 @@ def layout():
     return {"version": 1.0, "grid_size": 128, "tabs": [{"name": "Drive team", "grid_layout": {"layouts": [], "containers": [
         _w("Battery: pick its number", 0, 0, 256, 128, "ComboBox Chooser", topic=C.BATTERY_CHOOSER.rstrip("/"),
            sort_options=False),
-        # Six cells: Elastic shows one line and clips the rest, and the longest line the robot sends
-        # ("Battery 12: resting voltage read once the robot is disabled - RETIRE it: ... - next: 10",
-        # 98 characters) is 660 px in its 16 px font. At three cells "CHARGE IT before a match" was cut.
+        # Seven cells: Elastic shows one line and clips the rest, and the longest line the robot sends
+        # ("Battery 2025-12: 12.71 V at rest, NOT FRESH: not fully charged - RETIRE it: ... - swap for
+        # 2025-10", 109 characters, decision 340) is about 730 px in its 16 px font.
         _w("Battery check", 256, 0, CHECK_W, 128, "Text Display", topic=C.BATTERY_CHECK, show_submit_button=False),
         _w("Robot Health: red = fix before queuing", 0, 128, 640, 384, "Alerts",
            topic="/SmartDashboard/" + HEALTH_GROUP),

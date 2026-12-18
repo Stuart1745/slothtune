@@ -1468,7 +1468,8 @@ public final class SlothTune {
       guard.update(now);
       lap(1);
       edu.wpi.first.networktables.ConnectionInfo[] conns = nt.getConnections();
-      String batteryId = battery.update(now, conns.length, io.busVolts(), !signals.enabled());
+      // Decision 340: enabled time with the FMS attached is a match, for the battery's freshness.
+      String batteryId = battery.update(now, conns.length, io.busVolts(), !signals.enabled(), signals.fmsAttached());
       List<String> peerIds = new ArrayList<>(conns.length);
       for (edu.wpi.first.networktables.ConnectionInfo c : conns) {
         peerIds.add(c.remote_id + "@" + c.remote_ip + ":" + c.remote_port);

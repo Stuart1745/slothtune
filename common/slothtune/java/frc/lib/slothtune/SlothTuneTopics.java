@@ -279,6 +279,11 @@ public final class SlothTuneTopics {
   public static final String BATTERY_CHECK = ROOT + "/Battery/Check";
   /** The battery to put in next: graded best, then the one picked longest ago; empty if none. */
   public static final String BATTERY_NEXT = ROOT + "/Battery/Next";
+  /**
+   * Decision 340: whether the battery in is fresh (fully charged, rested, not used since): "fresh",
+   * why it isn't ("in a match since charged", "not fully charged", ...), or "" until it is read.
+   */
+  public static final String BATTERY_FRESH = ROOT + "/Battery/Fresh";
 
   // ---------------------------------------------------------------- robot numbers (decision 308)
 

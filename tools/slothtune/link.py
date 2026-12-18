@@ -32,6 +32,7 @@ except ImportError:  # pragma: no cover - exercised on machines without pyntcore
 
 
 NT_PORT = 5810
+NOT_PUBLISHED = "\u0000not published"  # a string topic's default that no robot sends
 INSTALL_HINT = ("pyntcore is not installed. From the repository folder, run:  "
                 "py -3.12 -m pip install -r tools/requirements.txt")
 
@@ -441,10 +442,18 @@ class RobotLink:
             "battery": self.get("double", C.AK_BATTERY),
             "battery_id": self.get("str", C.BATTERY_ID),
             "battery_rest": self.get("double", C.BATTERY_REST_VOLTS),
+            # Decision 340: None from robot code that doesn't say (before the fresh check).
+            "battery_fresh": self._fresh(),
             "battery_options": list(self.get("str[]", C.BATTERY_OPTIONS)),
             "watch": self.watch(),
         })
         return out
+
+    def _fresh(self):
+        """The robot's fresh-battery verdict ("fresh", why not, or "" not read yet), or None from robot
+        code that doesn't publish one."""
+        v = self.get("str", C.BATTERY_FRESH, NOT_PUBLISHED)
+        return None if v == NOT_PUBLISHED else v
 
     def watch(self):
         """The robot's own checks (ModuleWatch), as :func:`monitor.robot_checks` reads them; empty

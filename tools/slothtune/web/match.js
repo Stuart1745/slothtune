@@ -56,6 +56,12 @@ const Match = (() => {
     const L = App.live || {}, live = L.live;
     if (k === "pit") return pitState();
     if (k === "log") return logRead ? { ok: true, text: "read: " + logRead } : { ok: null, text: "pull the logs (right)" };
+    // Decision 340: fresh = fully charged, rested, not used since; the robot keeps each battery's use.
+    if (k === "fresh") {
+      if (!App.connected()) return { ok: null, text: "connect to check" };
+      const f = battery && battery.fresh;
+      return f ? { ok: f.ok, text: f.text } : { ok: null, text: "reading the battery" };
+    }
     if (!App.connected() || !live) return { ok: null, text: "connect to check" };
     const words = (data && data.live_words) || {};
     if (k === "on") return { ok: true, text: words.on };
@@ -67,7 +73,7 @@ const Match = (() => {
     if (k === "battery") {
       const v = live.bus;
       if (live.mode !== "DISABLED") return { ok: null, text: "read it disabled" };
-      return v >= 12.7 ? { ok: true, text: `${fmt(v, 1)} V at rest` } : { ok: false, text: `${fmt(v, 1)} V at rest: swap it` };
+      return v >= ((battery && battery.fresh_v) || 12.8) ? { ok: true, text: `${fmt(v, 1)} V at rest` } : { ok: false, text: `${fmt(v, 1)} V at rest: swap it` };
     }
     if (k === "motors") {
       const rows = live.motors || [];
@@ -141,10 +147,20 @@ const Match = (() => {
     const beak = (k, min) => `<label class="mc-beak-in small" data-tip="match.beak">Battery Beak <input data-beak="${k}" class="in-4" inputmode="decimal" value="${esc(cur[k] || "")}"> %</label>
       <span class="mc-beak small" data-beak-say="${k}" data-min="${min}"></span>`;
     if (kind === "beak") return `<div class="mc-batt row">${inNow ? `Battery ${esc(inNow)} in.` : "Which battery is in?"} ${beak("beak_in", 100)}</div>`;
-    if (kind === "fresh") return `<div class="mc-batt row">${next ? `Next to use: <b>Battery ${esc(next)}</b>.` : ""}
-      <button class="btn small" data-batt-pick data-tip="match.pick">Which battery is in…</button> ${beak("beak_new", 107)}</div>`;
+    // Decision 340: fresh, not a load test. A stale one: swap it for the next (the freshest good one).
+    if (kind === "fresh") return `<div class="mc-batt row"><span data-fresh-say="">${freshSay()}</span>
+      <button class="btn small" data-batt-pick data-tip="match.pick">Which battery is in…</button></div>`;
     return `<div class="mc-batt row">Old: ${inNow ? `Battery ${esc(inNow)}` : "?"} ${beak("beak_in", 100)}
-      New: ${cur.battery_new ? `<b>Battery ${esc(cur.battery_new)}</b>` : next ? `Battery ${esc(next)} is next` : ""} <button class="btn small" data-batt-pick data-tip="match.pick">Which battery is in…</button> ${beak("beak_new", 107)}</div>`;
+      New: ${cur.battery_new ? `<b>Battery ${esc(cur.battery_new)}</b>` : next ? `Battery ${esc(next)} is next` : ""} <button class="btn small" data-batt-pick data-tip="match.pick">Which battery is in…</button>
+      <span class="small" data-fresh-say="short">${freshSay(true)}</span></div>`;
+  }
+
+  // Decision 340: whether the battery in is fresh, and the one to swap in when it isn't.
+  function freshSay(short) {
+    const f = battery && battery.fresh, next = battery && battery.next ? battery.next.id : "";
+    if (f && f.ok === false) return `<span class="bad-ink">Not fresh.</span>${next ? ` Swap it for <b>Battery ${esc(next)}</b>.` : ""}`;
+    if (f && f.ok === true) return `<span class="good-ink">✓ Fresh.</span>`;
+    return short ? "" : next ? `Next to use: <b>Battery ${esc(next)}</b>.` : "";
   }
 
   function paintBeak() {
@@ -194,8 +210,11 @@ const Match = (() => {
 
   function paintBattery() {
     const b = battery || {};
+    $$("[data-fresh-say]", root).forEach(s => { const h = freshSay(s.dataset.freshSay === "short"); if (s.innerHTML !== h) s.innerHTML = h; });
+    const f = b.fresh;
     const html = `<p class="small">${b.id ? `In now: <b>Battery ${esc(b.id)}</b>` : "Which battery is in: not said yet."}
       ${b.rest_v ? ` · ${fmt(b.rest_v, 2)} V at rest` : ""}</p>
+      ${f && f.ok != null ? `<p class="small ${f.ok ? "good-ink" : "bad-ink"}" data-tip="match.fresh">${esc(f.text)}.</p>` : ""}
       ${b.next ? `<p class="small">Next to use: <b>Battery ${esc(b.next.id)}</b>, ${esc(b.next.why)}</p>` : ""}
       <div class="row"><button class="btn small" id="mc-batt-open" data-tip="match.pick">Which battery is in…</button></div>`;
     const box = $("#mc-batt-body", root);

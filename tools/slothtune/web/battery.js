@@ -76,7 +76,8 @@ const Battery = (() => {
   }
 
   // The charge check on a resting voltage: the same words the robot puts on the dashboard.
-  const charge = v => !(v > 1) ? "" : v >= 12.7 ? "charged" : v >= 12.5 ? "partly charged" : "CHARGE IT before a match";
+  // Decision 340: 12.8 V at rest is fully charged (battery.py REST_FULL_V; BatteryPicker.CHARGED_V).
+  const charge = v => !(v > 1) ? "" : v >= 12.8 ? "fully charged" : v >= 12.5 ? "not fully charged" : "CHARGE IT before a match";
 
   async function pick(id) {
     const r = await App.api("/api/battery/pick", { id });  // needs-library: [data-id]

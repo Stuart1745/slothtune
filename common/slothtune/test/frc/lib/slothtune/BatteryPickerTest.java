@@ -71,15 +71,26 @@ class BatteryPickerTest {
     assertEquals("2025-3", str(SlothTuneTopics.BATTERY_ID));
     assertEquals("2025-3", str(SlothTuneTopics.BATTERY_ACTIVE));
     assertEquals(12.81, num(SlothTuneTopics.BATTERY_REST_VOLTS), 1e-9);
-    assertEquals("Battery 2025-3: 12.81 V at rest, charged \u00b7 next: 2024-1", str(SlothTuneTopics.BATTERY_CHECK));
+    assertEquals("Battery 2025-3: 12.81 V at rest, FRESH \u00b7 next: 2024-1", str(SlothTuneTopics.BATTERY_CHECK));
+    assertEquals("fresh", str(SlothTuneTopics.BATTERY_FRESH));
   }
 
   @Test
   void theCheckLineSaysWhatToDo() {
+    // Decision 340: FRESH or NOT FRESH, and why; the swap is the next battery.
     assertEquals("Pick the battery number", BatteryPicker.checkText("", Double.NaN));
-    assertEquals("Battery 4: 12.55 V at rest, partly charged", BatteryPicker.checkText("4", 12.55));
-    assertEquals("Battery 4: 12.45 V at rest, CHARGE IT before a match", BatteryPicker.checkText("4", 12.45));
-    assertEquals("Battery 4: 12.10 V at rest, CHARGE IT before a match", BatteryPicker.checkText("4", 12.1));
+    assertEquals("Battery 4: 12.84 V at rest, FRESH", BatteryPicker.checkText("4", 12.84));
+    assertEquals("Battery 4: 12.72 V at rest, NOT FRESH: not fully charged", BatteryPicker.checkText("4", 12.72));
+    assertEquals("Battery 4: 12.55 V at rest, NOT FRESH: not fully charged", BatteryPicker.checkText("4", 12.55));
+    assertEquals("Battery 4: 12.45 V at rest, NOT FRESH: CHARGE IT", BatteryPicker.checkText("4", 12.45));
+    assertEquals("Battery 4: 12.10 V at rest, NOT FRESH: CHARGE IT \u00b7 swap for 3",
+        BatteryPicker.checkText("4", 12.1, null, "3"));
+    assertEquals("Battery 4: NOT FRESH: in a match since charged \u00b7 swap for 3",
+        BatteryPicker.checkText("4", 12.9, 150, true, null, "3"), "a reading from before the match is out of date");
+    assertEquals("Battery 4: NOT FRESH: used 2 min since charged \u00b7 swap for 3",
+        BatteryPicker.checkText("4", 12.9, 150, false, null, "3"));
+    assertEquals("Battery 4: 12.90 V at rest, FRESH \u00b7 next: 3", BatteryPicker.checkText("4", 12.9, 30, false, null, "3"),
+        "half a minute of pit testing is not a use");
     assertTrue(BatteryPicker.checkText("4", Double.NaN).contains("read once the robot is disabled"));
   }
 
@@ -93,7 +104,7 @@ class BatteryPickerTest {
     assertTrue(Double.isNaN(num(SlothTuneTopics.BATTERY_REST_VOLTS)), "just disabled: still recovering");
     p.update(13.5, 1, 12.62, true);
     assertEquals(12.62, num(SlothTuneTopics.BATTERY_REST_VOLTS), 1e-9, "no second pick needed");
-    assertEquals("Battery 4: 12.62 V at rest, partly charged \u00b7 next: 1", str(SlothTuneTopics.BATTERY_CHECK));
+    assertEquals("Battery 4: 12.62 V at rest, NOT FRESH: not fully charged \u00b7 swap for 1", str(SlothTuneTopics.BATTERY_CHECK));
     p.update(30, 1, 12.75, true);
     assertEquals(12.62, num(SlothTuneTopics.BATTERY_REST_VOLTS), 1e-9, "read once per pick");
   }
@@ -159,10 +170,10 @@ class BatteryPickerTest {
     p.update(0, 1, 12.8, true);
     dashboard.set("2");
     p.update(10, 1, 12.8, true);
-    assertEquals("Battery 2: 12.80 V at rest, charged \u00b7 practice only \u00b7 next: 3", str(SlothTuneTopics.BATTERY_CHECK));
+    assertEquals("Battery 2: 12.80 V at rest, FRESH \u00b7 practice only \u00b7 next: 3", str(SlothTuneTopics.BATTERY_CHECK));
     dashboard.set("3");
     p.update(11, 1, 12.8, true);
-    assertEquals("Battery 3: 12.80 V at rest, charged \u00b7 next: 2", str(SlothTuneTopics.BATTERY_CHECK),
+    assertEquals("Battery 3: 12.80 V at rest, FRESH \u00b7 next: 2", str(SlothTuneTopics.BATTERY_CHECK),
         "3 is in now; 2 is the best of the rest");
     assertEquals("2", str(SlothTuneTopics.BATTERY_NEXT));
     dashboard.set("1");
@@ -209,5 +220,103 @@ class BatteryPickerTest {
     SlothTuneConfig c = SlothTuneConfig.parse("{\"batteryGrades\": {\"7\": \"Practice\", \"8\": \"great\", \"_note\": \"x\"}}");
     assertEquals(java.util.Map.of("7", "practice"), c.batteryGrades);
     assertTrue(c.warnings.stream().anyMatch(w -> w.contains("battery 8")), c.warnings.toString());
+  }
+
+  // ---------------------------------------------------------------- decision 340: a fresh battery
+
+  private static void run(BatteryPicker p, double from, double to, boolean enabled, boolean fms, double volts) {
+    for (double t = from; t < to - 1e-9; t += 0.02) {
+      p.update(t, 1, volts, !enabled, fms);
+    }
+  }
+
+  @Test
+  void aBatteryThatRanAMatchIsNotFreshAfterAPowerOn(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) {
+    java.nio.file.Path log = dir.resolve("picks.txt");
+    BatteryPicker p = new BatteryPicker(nt, List.of("1", "2", "3"), true, java.util.Map.of(), log);
+    p.update(0, 1, 12.86, true, false);
+    dashboard.set("1");
+    p.update(5, 1, 12.86, true, false);
+    assertEquals("fresh", str(SlothTuneTopics.BATTERY_FRESH));
+    run(p, 6, 156, true, true, 11.5);           // a match: 2.5 minutes enabled, the FMS attached
+    p.update(157, 1, 12.3, true, true);
+    assertEquals("in a match since charged", str(SlothTuneTopics.BATTERY_FRESH));
+    assertTrue(str(SlothTuneTopics.BATTERY_CHECK).startsWith("Battery 1: NOT FRESH: in a match since charged \u00b7 swap for "),
+        str(SlothTuneTopics.BATTERY_CHECK));
+    assertTrue(p.used("1"));
+    nt.close();
+    // Powered off, not swapped, powered on: the drive team picks 1 again and it reads 12.62 V.
+    nt = NetworkTableInstance.create();
+    dashboard = nt.getStringTopic(SlothTuneTopics.BATTERY_SELECTED).publish();
+    BatteryPicker after = new BatteryPicker(nt, List.of("1", "2", "3"), true, java.util.Map.of(), log);
+    after.update(0, 1, 12.62, true, false);
+    dashboard.set("1");
+    after.update(5, 1, 12.62, true, false);
+    assertEquals("in a match since charged", str(SlothTuneTopics.BATTERY_FRESH), "the use log kept it across the power-on");
+    assertEquals("2", after.next(), "swap for one not used since charged");
+  }
+
+  @Test
+  void aChargedReadingStartsItsUseOver(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) {
+    java.nio.file.Path log = dir.resolve("picks.txt");
+    BatteryPicker p = new BatteryPicker(nt, List.of("1", "2"), true, java.util.Map.of(), log);
+    p.update(0, 1, 12.85, true, false);
+    dashboard.set("1");
+    p.update(5, 1, 12.85, true, false);
+    run(p, 6, 100, true, false, 11.8);          // 94 s of practice driving, no FMS
+    p.update(101, 1, 12.4, true, false);
+    assertEquals("used 1 min since charged", str(SlothTuneTopics.BATTERY_FRESH));
+    nt.close();
+    // Charged overnight: picked again, it reads 12.95 V. Fresh again.
+    nt = NetworkTableInstance.create();
+    dashboard = nt.getStringTopic(SlothTuneTopics.BATTERY_SELECTED).publish();
+    BatteryPicker after = new BatteryPicker(nt, List.of("1", "2"), true, java.util.Map.of(), log);
+    assertTrue(after.used("1"), "until it is read again");
+    after.update(0, 1, 12.95, true, false);
+    dashboard.set("1");
+    after.update(5, 1, 12.95, true, false);
+    assertEquals("fresh", str(SlothTuneTopics.BATTERY_FRESH));
+    assertEquals("Battery 1: 12.95 V at rest, FRESH \u00b7 next: 2", str(SlothTuneTopics.BATTERY_CHECK));
+  }
+
+  @Test
+  void aPickReadWhileDrivingKeepsTheUseSinceThePick() {
+    BatteryPicker p = new BatteryPicker(nt, List.of("1"), false);
+    p.update(0, 1, 11.0, false, false);
+    dashboard.set("1");
+    p.update(1, 1, 11.0, false, false);         // picked while driving: no rest reading yet
+    run(p, 1.02, 90, true, false, 11.0);
+    run(p, 90, 93, false, false, 12.85);       // disabled: read at rest, and it reads charged
+    assertEquals("used 1 min since charged", str(SlothTuneTopics.BATTERY_FRESH),
+        "the driving after the pick still counts");
+  }
+
+  @Test
+  void freshPrefersABatteryNotUsedSinceCharged(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+    java.nio.file.Path log = dir.resolve("picks.txt");
+    // An older use log, without use: still read (decision 340 added ";used=" and ";match=1").
+    java.nio.file.Files.writeString(log, "# old\n1=1\n2=2;used=200.0;match=1\n3=3\n");
+    BatteryPicker p = new BatteryPicker(nt, List.of("1", "2", "3"), true, java.util.Map.of(), log);
+    assertTrue(p.used("2"));
+    assertTrue(!p.used("1") && !p.used("3"));
+    assertEquals("1", p.next());
+    p.update(0, 1, 12.9, true, false);
+    dashboard.set("1");
+    p.update(5, 1, 12.9, true, false);
+    assertEquals("3", p.next(), "2 was in a match since it last read charged; 3 wasn't");
+  }
+
+  @Test
+  void theLongestCheckLineFitsTheElasticWidget() {
+    // tools/slothtune/elastic.py sizes the Battery check widget for CHECK_MAX_CHARS (test_elastic.py).
+    String[] worst = {
+        BatteryPicker.checkText("2025-12", Double.NaN, 0, false, "retire", "2025-10"),
+        BatteryPicker.checkText("2025-12", 12.21, 0, false, "retire", "2025-10"),
+        BatteryPicker.checkText("2025-12", 12.71, 0, false, "retire", "2025-10"),
+        BatteryPicker.checkText("2025-12", 12.9, 6000, false, "retire", "2025-10"),
+        BatteryPicker.checkText("2025-12", 12.9, 150, true, "retire", "2025-10")};
+    for (String w : worst) {
+      assertTrue(w.length() <= BatteryPicker.CHECK_MAX_CHARS, w.length() + ": " + w);
+    }
   }
 }
