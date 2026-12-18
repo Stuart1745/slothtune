@@ -1,10 +1,12 @@
-# Practice field overhead camera: requirements (decision 329, draft 1)
+# Practice field overhead camera: requirements (decision 329, draft 2)
 
 Stuart 12-18: "putting a usb camera on the ceiling facing down on to the field, plugged into the laptop
 running sloth tune, then placing a april tag on the top of the robot and using this top down view to
 A set up the practice field as well as we can with the real field, and B track the practice robot on
 the field and compare where it thinks it is vs where it is." These requirements come from his answers
 to 28 questions the same day (numbers in brackets, e.g. [Q7], point at the answer each rests on).
+Draft 2, the same day: 329 adopted; 330 the camera isn't chosen yet, so calibration must work with
+any camera and offer several tunable options; 331 it is our practice field for the 2027 season.
 
 The point: every check Sloth Tune has today measures the robot with the robot's own sensors (wheels,
 gyro, its own camera). A camera on the ceiling is the first ruler that is not the robot.
@@ -13,20 +15,41 @@ gyro, its own camera). A camera on the ceiling is the first ruler that is not th
 
 | | |
 |---|---|
-| Where | The team's own practice field only [Q12, Q27], used through the season. Nowhere else, so the whole feature is a switch that is off by default [Q21]. |
+| Where | The team's own practice field only, for the 2027 season [Q12, Q27; decision 331]. Nowhere else, so the whole feature is a switch that is off by default [Q21]. |
 | Field | A half field plus about 10 ft [Q2] (about 37 x 27 ft), real floor tape, team-built elements [Q3], either alliance's colors [Q11]. |
 | Light | Even and bright [Q4]. |
 | Camera | One USB camera on a long cable [Q5] (an active, powered USB extension: passive USB stops at about 16 ft), into whichever laptop runs Sloth Tune [Q6]. More cameras may come later; nothing below may assume exactly one. |
 | Order | A (field setup) before B (tracking) [Q26]. Calibration (section 1) comes before both. |
 | Build now | Everything builds and tests before the camera is mounted, against recorded clips and synthetic frames, so mounting it is followed only by calibration [Q28]. |
 
-### Camera requirements (for buying one; decision 330)
+### What the camera needs to do (guidance for choosing one; decision 330: not chosen yet)
 - Sees the whole ~37 x 27 ft area from the mounted height (measure the height first [Q1]). The width
   it needs is 2 x atan(18.5 ft / height): 114 deg at 12 ft, 103 deg at 15 ft, 86 deg at 20 ft.
 - Fast enough for a moving robot [Q16]: 60 frames a second or more, a short exposure (a global shutter
   is best: a rolling shutter bends a fast robot's tag).
 - Enough pixels that an 8 in robot tag is at least 20 px across at the far corner: 1080p is the floor.
 - UVC (no driver to install), fixed focus, manual exposure.
+
+### Any camera: tunable calibration options (decision 330)
+Nothing may assume one camera model. Each camera gets a saved **profile**, and its calibration is
+tied to the settings it was made with:
+- **Video mode:** pick from the resolutions and frame rates the camera itself offers (read over UVC);
+  changing the resolution invalidates the lens calibration, and the tool says so.
+- **Lens model:** standard (pinhole with radial and tangential distortion) for normal lenses, or
+  fisheye (equidistant) for very wide ones (about 120 deg and up); the tool fits both and recommends
+  the one with the smaller error.
+- **Image controls:** manual exposure, gain, brightness, white balance and focus where the camera has
+  them, with a helper like New field's Light: the shortest exposure that still sees the tags, for a
+  moving robot.
+- **Detection settings:** tag family (36h11 by default), image decimation and blur for speed, the
+  smallest tag size in pixels to trust, and a mask that ignores everything outside the field.
+- **Calibration targets:** the ChArUco board in several printed sizes (letter, tabloid, a poster
+  printed in tiles), its square and marker sizes typed in and checked against the printed ruler; floor
+  target sheets in two sizes.
+- **Mounting:** height and tilt are measured by C2, never typed; several cameras each get a profile
+  (stitching them is for a later draft).
+- **An accuracy check** for any profile: error in pixels and in inches on the floor, so two cameras
+  or two settings can be compared before choosing.
 
 ## 1. Calibration tools (before A and B) [Q28]
 
@@ -92,6 +115,19 @@ numbers decide; the ceiling is a measurement, not an override.
 **B6.** Past a limit [Q20]: a live warning, a mark on the run, and a finding in After the match and
 Troubleshoot.
 
+## 3a. Accuracy settings (Stuart 12-18)
+
+"I would also like to be able to change the accuracy of the robot and the field in the settings."
+Every tolerance above is a setting, with the numbers above as defaults, in Settings under the practice
+field switch:
+- **Field:** how close an element must be to count as placed (A4: 1 in, 1 deg).
+- **Robot, stopped and moving:** the accuracy targets (B3: 1 in and 1 deg stopped, 3 in moving), and the
+  limits past which a gap warns (B6).
+- **Calibration:** how far a floor target may sit off before it is flagged (C2: 1 in), and how far the
+  camera may have moved before the session check says recalibrate (C3).
+A setting can't be tighter than the camera's own measured accuracy (C2, C4): the tool says so instead
+of reporting camera noise as robot error.
+
 ## 4. The view [Q21-Q22]
 
 Selectable: a panel in Field calibration, and an overlay in Live, shown only when the practice field
@@ -133,9 +169,8 @@ robots without a top tag.
 4. C4, B1-B3, the view (section 4).
 5. B4-B6, recording and replay, Learn.
 
-## Decisions for Stuart
-- **329:** adopt these requirements as draft 1. Recommend yes.
-- **330:** the camera, from the requirements above. Recommend: measure the ceiling height first; then
-  a 1080p, 60 fps or faster, global-shutter UVC camera with the width the height calls for.
-- **331 [Q27]:** read as "our practice field, through the competition season" (not a competition
-  venue's practice field), from [Q12]. Recommend yes.
+## Decisions
+- **329:** adopted (Stuart 12-18).
+- **330:** the camera isn't chosen; calibration works with any camera, with the tunable options above
+  (Stuart 12-18). The guidance under "What the camera needs to do" helps choose one.
+- **331:** our practice field, for the 2027 season (Stuart 12-18).
