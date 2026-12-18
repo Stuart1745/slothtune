@@ -48,6 +48,14 @@ class AkLoggingTest {
   }
 
   @Test
+  void theAutosNameIsTrimmedAndNothingIsLoggedBeforeStart() {
+    // Decision 322: Compare autos groups matches by this name; in a unit test logging never started.
+    assertEquals("W auto", AkLogging.recordAuto("  W auto "));
+    assertEquals("", AkLogging.recordAuto(null));
+    assertEquals("SlothTune/Auto", AkLogging.AUTO_KEY, "the key After the match reads (autocompare.AUTO_KEY)");
+  }
+
+  @Test
   void nothingIsDeletedWhenThereIsRoom(@TempDir Path dir) throws IOException {
     for (int i = 0; i < 14; i++) {
       log(dir, "akit_" + i + ".wpilog", 100, 1_000_000L * (i + 1));

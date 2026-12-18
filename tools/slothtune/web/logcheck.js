@@ -1,7 +1,8 @@
 // The log checker (decision 310): the robot's last logs read for what needs fixing. Each trouble with
 // how often it came in each log, its trend, its evidence and where that came from, where to look, and
 // its causes, common first; the robot's numbers log by log (Trends); every hard hit and jam with what
-// went wrong right after it (Hits and jams). The logs come off the robot by themselves when it is
+// went wrong right after it (Hits and jams); the same auto, match after match, on one field (Compare
+// autos, decision 322). The logs come off the robot by themselves when it is
 // connected and disabled. One checker, two places: Match checks' Post-flight (after a match) and
 // Troubleshoot's From the logs (in the shop). Each place mounts its own:
 //
@@ -26,6 +27,9 @@ const LogCheck = (() => {
     const store = (k, v) => { try { localStorage.setItem(`slothtune.${o.key}.${k}`, v); } catch (e) { /* storage blocked */ } };
     const kept = (k, d) => { try { return localStorage.getItem(`slothtune.${o.key}.${k}`) || d; } catch (e) { return d; } };
     let rep = null, busy = false, poll = null, msg = "", open = null, loading = false;
+    // Compare autos (decision 322): the server's answer, the matches picked by hand (null: its pick),
+    // whether the paths are showing, the scrub time (s into auto), zoomed to the paths, playing.
+    let autos = null, aLoading = false, apick = null, aOpen = false, aT = 0, aZoom = true, aPlay = 0, aField = null, aDraw = null;
     let source = kept("source", "robot"), n = +kept("n", "5") || 5, view = kept("view", "fix");
     const q = s => $(s, o.panel);
     const status = (html, cls) => { const s = q(".lc-status"); if (s) { s.className = "small pm-status lc-status " + (cls || "muted"); s.innerHTML = html; } };
@@ -48,15 +52,27 @@ const LogCheck = (() => {
           <button data-view="fix" data-tip="match.after-view-fix">To fix <span class="pm-vn" data-vn="fix"></span></button>
           <button data-view="trends" data-tip="match.after-view-trends">Trends <span class="pm-vn" data-vn="trends"></span></button>
           <button data-view="acute" data-tip="match.after-view-acute">Hits and jams <span class="pm-vn" data-vn="acute"></span></button>
+          <button data-view="autos" data-tip="match.after-view-autos">Compare autos <span class="pm-vn" data-vn="autos"></span></button>
         </div>
         <div class="lc-body"></div>`;
       $$("[data-src]", o.panel).forEach(b => b.onclick = () => { source = b.dataset.src; store("source", source); rep = null; msg = ""; close(); paint(); });
-      $$("[data-view]", o.panel).forEach(b => b.onclick = () => { view = b.dataset.view; store("view", view); paint(); });
+      $$("[data-view]", o.panel).forEach(b => b.onclick = () => {
+        const was = view;
+        view = b.dataset.view;
+        store("view", view);
+        if (was === "autos" && view !== "autos" && aOpen) closeAutos();
+        paint();
+        if (view === "autos" && was !== "autos") openAutos();
+      });
       q(".lc-n").onchange = e => { n = +e.target.value || 5; store("n", String(n)); rep = null; close(); paint(); };
       q(".lc-pull").onclick = () => pull();
       q(".lc-pick").onclick = () => pick();
-      o.panel.addEventListener("keydown", e => { if (e.key === "Escape" && open != null && o.closeLabel) { e.stopPropagation(); close(); } });
-      if (o.detail) o.detail.addEventListener("keydown", e => { if (e.key === "Escape" && open != null && o.closeLabel) { e.stopPropagation(); close(); } });
+      const esc_ = e => {
+        if (e.key !== "Escape" || !o.closeLabel) return;
+        if (aOpen) { e.stopPropagation(); closeAutos(); paintReport(); } else if (open != null) { e.stopPropagation(); close(); }
+      };
+      o.panel.addEventListener("keydown", esc_);
+      if (o.detail) o.detail.addEventListener("keydown", esc_);
     }
 
     function paint() {
@@ -77,13 +93,14 @@ const LogCheck = (() => {
         p.set("folder", logFolder());
       }
       loading = true;
+      autos = null;
       paintReport();
       try { rep = await App.api("/api/postmatch?" + p); } catch (e) { rep = { ok: false, error: String(e.message || e) }; }
       loading = false;
       const k = rep && rep.ok !== false ? (rep.matches || []).length : 0;
       if (o.onRead) o.onRead(k ? `the last ${n_(k)}` : null);
       paintReport();
-      if (o.autoOpen && open == null && rep && rep.ok !== false) {
+      if (o.autoOpen && open == null && view !== "autos" && rep && rep.ok !== false) {
         const first = (rep.issues || []).findIndex(x => x.trend !== "gone");
         if (first >= 0) openIssue(first, true); else paintEmptyDetail();
       }
@@ -141,10 +158,12 @@ const LogCheck = (() => {
       const tr = rep.trends || [], ac = rep.acute || [];
       const vn = (k, v) => { const s = $(`[data-vn="${k}"]`, o.panel); if (s) s.textContent = v || ""; };
       vn("fix", fix.length + watch.length); vn("trends", tr.filter(r => r.dir === "worse").length); vn("acute", ac.length);
+      vn("autos", autos && autos.ok !== false ? (autos.picked || []).length || "" : "");
       const head = (lead, cls) => `<div class="pm-cols${cls || ""}" style="--n:${ms.length}" aria-hidden="true"><span></span><span class="small muted">${lead}</span><span></span>
         ${ms.map(m => `<span class="pm-mh">${esc(short(m.label))}</span>`).join("")}</div>`;
       if (view === "trends") { body.innerHTML = trendsHtml(ms, tr, head); return; }
       if (view === "acute") { body.innerHTML = acuteHtml(ms, ac); wireAcute(body); return; }
+      if (view === "autos") { autosList(body); return; }
       const group = (title, tip, xs) => xs.length ? `<h4 ${tip}>${title} <span class="muted">${xs.length}</span></h4>
         <ul class="pm-list" style="--n:${ms.length}">${xs.map(x => issueRow(x, idx(x))).join("")}</ul>` : "";
       const clean = rep.clean || [], cant = rep.cant_see || [];
@@ -193,6 +212,273 @@ const LogCheck = (() => {
       });
     }
 
+    // ---------------------------------------------------------------- Compare autos (decision 322)
+    // From DogLog Studio's "Compare autos": the same auto, match after match, on one field, scrubbed
+    // through together, with the moment the runs first split. The list (which matches) is here; the
+    // field, the scrub and what the split means open in the detail.
+    const AC_COLORS = 8;
+    const sideWord = s => s === "red" ? "red side" : s === "blue" ? "blue side" : "";
+
+    async function loadAutos() {
+      const p = new URLSearchParams({ source, n });
+      if (source === "folder") p.set("folder", logFolder());
+      if (apick) p.set("pick", apick.join("|"));
+      aLoading = true;
+      try { autos = await App.api("/api/postmatch/autos?" + p); } catch (e) { autos = { ok: false, error: String(e.message || e) }; }
+      aLoading = false;
+      if (!aField) {
+        try { aField = await App.api("/api/field" + FieldMap.query()); } catch (e) { aField = { ok: false }; }
+      }
+      if (view !== "autos") return;
+      paintReport();
+      if (aOpen || !o.closeLabel) paintAutos();
+    }
+
+    // The matches, newest first, grouped by the auto each ran (when its log says) and its side.
+    function autosList(body) {
+      if (!autos) {
+        body.innerHTML = `<p class="small muted">Reading each match's auto…</p>`;
+        if (!aLoading) loadAutos();
+        if (!o.closeLabel) paintAutos();
+        return;
+      }
+      if (autos.ok === false) { body.innerHTML = `<p class="small bad-t">${esc(autos.error || "Couldn't read the autos.")}</p>`; return; }
+      const ms = autos.matches || [], picked = new Set(autos.picked || []);
+      const groups = [];
+      ms.map((m, i) => ({ ...m, c: i % AC_COLORS })).reverse().forEach(m => {
+        const k = m.ran ? `${m.auto || ""}|${m.alliance || ""}` : "\u0000";
+        let g = groups.find(x => x.k === k);
+        if (!g) groups.push(g = { k, auto: m.auto, side: m.alliance, ran: m.ran, ms: [] });
+        g.ms.push(m);
+      });
+      groups.sort((a, b) => (a.ran === b.ran ? 0 : a.ran ? -1 : 1));
+      const row = m => m.ran
+        ? `<li><label class="ac-row" data-tip="match.after-auto-pick"><input type="checkbox" data-afile="${esc(m.name)}" data-tip="match.after-auto-pick"${picked.has(m.name) ? " checked" : ""}>
+            <span class="ac-sw ac-c${m.c}" aria-hidden="true"></span><b>${esc(m.label)}</b><span class="small muted">${fmt(m.length_s, 1)} s of auto</span></label></li>`
+        : `<li class="ac-none small"><b>${esc(m.label)}</b> <span class="muted">${esc(m.why || "")}</span></li>`;
+      body.innerHTML = `<p class="small">${esc(autos.picked_why || "")}${apick ? ` <button class="btn small ac-auto" data-tip="match.after-auto-reset">Pick for me</button>` : ""}</p>`
+        + groups.map((g, gi) => `<div class="ac-group"><h4 class="ac-gh"><span>${g.ran ? (g.auto ? `“${esc(g.auto)}”` : "Auto not named in the log") : "No auto to compare"}
+            ${g.ran && g.side ? `<span class="small muted">${sideWord(g.side)}</span>` : ""} <span class="muted">${g.ms.length}</span></span>
+            ${g.ran && g.ms.length > 1 ? `<button class="btn small" data-agroup="${gi}" data-tip="match.after-auto-group">Compare these</button>` : ""}</h4>
+          <ul class="ac-list">${g.ms.map(row).join("")}</ul></div>`).join("")
+        + (autos.named ? "" : `<p class="small muted">The robot can name its auto in the log: one line in <code>autonomousInit</code>, <code>AkLogging.recordAuto("the auto's name")</code>. Then the matches that ran it are grouped here by themselves.</p>`)
+        + (o.closeLabel && !aOpen ? `<button class="btn primary small ac-show" data-tip="match.after-auto-show">Show the paths on the field</button>` : "")
+        + (autos.unreadable && autos.unreadable.length ? `<p class="small warn-t">Couldn't read: ${esc(autos.unreadable.join("; "))}</p>` : "");
+      const pickNow = names => { apick = names; aT = 0; autos = { ...autos, picked: names }; if (o.closeLabel && !aOpen) openAutos(); loadAutos(); };
+      $$("[data-afile]", body).forEach(c => c.onchange = () => pickNow($$("[data-afile]", body).filter(x => x.checked).map(x => x.dataset.afile)));
+      $$("[data-agroup]", body).forEach(b => b.onclick = () => pickNow(groups[+b.dataset.agroup].ms.filter(m => m.ran).map(m => m.name).reverse()));
+      const r = $(".ac-auto", body);
+      if (r) r.onclick = () => { apick = null; aT = 0; loadAutos(); };
+      const s = $(".ac-show", body);
+      if (s) s.onclick = () => openAutos();
+    }
+
+    function openAutos() {
+      if (!o.detail) return;
+      open = null;
+      aOpen = true;
+      if (o.onOpen) o.onOpen();
+      paintAutos();
+      paintReport();
+    }
+
+    function closeAutos() {
+      stopPlay();
+      aOpen = false;
+      aDraw = null;
+      if (o.onClose) o.onClose();
+      paintEmptyDetail();
+    }
+
+    const CAVEAT = "Where the robot thought it was: its odometry, with the camera's corrections if its code blends them in. "
+      + "Path following steers by this same estimate, so runs can line up here while the real robot stopped in different places: "
+      + "if these agree but the auto still misses, the error is in the odometry itself (wheel slip, the wheel's size, the gyro).";
+
+    function paintAutos() {
+      if (!o.detail) return;
+      stopPlay();
+      aDraw = null;
+      if (!o.closeLabel) aOpen = true;   // the shop's detail is always in view: it now shows the autos
+      const A = autos, head = `<h2 id="${o.key}-dh">Compare autos</h2>`;
+      const xb = o.closeLabel ? `<button class="btn small pmd-x" data-tip="match.after-close">${esc(o.closeLabel)}</button>` : "";
+      if (!A || A.ok === false) {
+        o.detail.innerHTML = `<div class="pmd-top">${xb}</div>${head}<p class="small muted">${A ? esc(A.error || "") : "Reading each match's auto…"}</p>`;
+        wireAutos();
+        return;
+      }
+      const tr = traces(), v = A.verdict || {}, len = autoLen();
+      aT = Math.min(aT, len);
+      const names = [...new Set(tr.map(m => m.auto).filter(Boolean))];
+      const left = A.split && A.split.left;
+      const learn = (v.learn || []).filter(id => Learn.L && Learn.L[id]).map(id => Learn.term(id, Learn.L[id].title)).join(" · ");
+      const tone = { together: "good", pick: "info", start: "warn", late: "warn", heading: "warn" }[v.kind] || "info";
+      o.detail.innerHTML = `<div class="pmd-top">${A.split ? `<span class="level warn">Split</span><span class="small muted">at ${fmt(A.split.t, 1)} s into auto</span>`
+          : tr.length > 1 && v.kind === "together" ? `<span class="level ok">Together</span>` : ""}${xb}</div>
+        <h2 id="${o.key}-dh">Compare autos${names.length === 1 ? `: “${esc(names[0])}”` : ""}</h2>
+        <div class="callout ${tone} small ac-verdict"><b>${esc(v.headline || "")}</b></div>
+        ${(A.warn || []).map(w => `<p class="small warn-t">${esc(w)}</p>`).join("")}
+        ${tr.length ? `<div class="ac-map"><svg class="field-svg ac-field" role="img" aria-label="Each picked match's auto path on the field, one color each"></svg></div>
+          <div class="ac-legend">${tr.map(m => `<span class="ac-key"><span class="ac-sw ac-c${m.c}" aria-hidden="true"></span>${esc(m.label)}${m.label === left ? ` <b class="bad-t">left the others</b>` : ""}</span>`).join("")}
+            ${tr.length > 1 ? `<span class="small muted">Paths that agree lie on top of each other.</span>` : ""}</div>
+          <div class="ac-scrub">
+            <button class="btn small ac-play" data-tip="match.after-auto-play" aria-pressed="false">Play</button>
+            <input type="range" class="ac-t" min="0" max="${len}" step="${A.dt}" value="${aT}" aria-label="Seconds into auto" data-tip="match.after-auto-scrub">
+            <span class="ac-now"></span>
+            <button class="btn small ac-zoom" data-tip="match.after-auto-zoom" aria-pressed="${!aZoom}">${aZoom ? "Whole field" : "Zoom to the paths"}</button>
+          </div>
+          <svg class="ac-gap" data-tip="match.after-auto-gap" role="img" aria-label="How far apart the runs were, second by second through auto"></svg>` : ""}
+        <div class="pmd-cols">
+          <div>${v.means ? `<h3>What it means</h3><p>${esc(v.means)}</p>` : ""}
+            ${(v.look || []).length ? `<h3>What to look at</h3><ul class="pmd-where">${v.look.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</div>
+          <div><h3>What these paths are</h3><p class="small">${esc(CAVEAT)}</p>
+            <p class="small muted">A split is the first moment two runs are ${esc(String(A.split_in))} in or more apart for ${fmt(0.3, 1)} s: past the inch or so odometry wanders run to run, and about what misses a target.</p>
+            ${learn ? `<p class="small">Learn: ${learn}</p>` : ""}
+            ${o.symptom ? `<button class="btn small ac-tr" data-tip="match.after-auto-trouble">Troubleshoot: autos end in the wrong place</button>` : ""}</div>
+        </div>`;
+      wireAutos();
+      drawAutos();
+    }
+
+    // The picked matches with their paths and colors (a color per match in the list, so it keeps it).
+    function traces() {
+      const ms = (autos && autos.matches) || [];
+      return ((autos && autos.picked) || []).map(nm => {
+        const i = ms.findIndex(m => m.name === nm);
+        return i < 0 || !ms[i].ran ? null : { ...ms[i], c: i % AC_COLORS };
+      }).filter(Boolean);
+    }
+    const autoLen = () => Math.max(0, ...traces().map(m => (m.points.length - 1) * autos.dt));
+
+    function wireAutos() {
+      const d = o.detail, on = (s, f) => { const e = $(s, d); if (e) e.onclick = f; };
+      on(".pmd-x", () => { closeAutos(); paintReport(); });
+      on(".ac-play", () => (aPlay ? stopPlay() : play()));
+      on(".ac-zoom", () => { aZoom = !aZoom; paintAutos(); });
+      on(".ac-tr", () => o.symptom("auto_inaccurate"));
+      const t = $(".ac-t", d);
+      if (t) t.oninput = () => { stopPlay(); setT(+t.value); };
+      const g = $(".ac-gap", d);
+      if (g) {
+        const seek = e => { const r = g.getBoundingClientRect(), G = aDraw && aDraw.gap; if (!G) return; stopPlay(); setT(G.tAt(e.clientX - r.left)); };
+        g.onpointerdown = e => { seek(e); g.setPointerCapture(e.pointerId); };
+        g.onpointermove = e => { if (e.buttons) seek(e); };
+      }
+    }
+
+    function drawAutos() {
+      const svg = $(".ac-field", o.detail);
+      if (!svg) return;
+      const f = aField && aField.ok !== false && aField.length ? aField : { length: 16.54, width: 8.07, tags: [] };
+      const T = FieldMap.base(svg, f), E = FieldMap.el, tr = traces();
+      const W = svg.clientWidth || 600, H = svg.clientHeight || 300;
+      let vb = [0, 0, T.w, T.h];
+      if (aZoom && tr.length) {
+        const xs = tr.flatMap(m => m.points.map(p => T.sx(p[0]))), ys = tr.flatMap(m => m.points.map(p => T.sy(p[1])));
+        const pad = 0.75 * T.k;
+        let x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad, y0 = Math.min(...ys) - pad, y1 = Math.max(...ys) + pad;
+        let bw = x1 - x0, bh = y1 - y0;
+        const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, r = W / H;
+        if (bw / bh < r) bw = bh * r; else bh = bw / r;
+        vb = [cx - bw / 2, cy - bh / 2, bw, bh];
+      }
+      svg.setAttribute("viewBox", vb.map(x => x.toFixed(1)).join(" "));
+      const upp = Math.max(vb[2] / W, vb[3] / H);   // picture units per screen pixel
+      const pts = m => m.points.map(p => `${T.sx(p[0]).toFixed(1)},${T.sy(p[1]).toFixed(1)}`).join(" ");
+      tr.forEach(m => E("polyline", { points: pts(m), class: "ac-halo" }, svg));
+      tr.forEach(m => {
+        E("polyline", { points: pts(m), class: `ac-path ac-c${m.c}` }, svg);
+        E("circle", { cx: T.sx(m.points[0][0]), cy: T.sy(m.points[0][1]), r: 5 * upp, class: `ac-start ac-c${m.c}` }, svg);
+      });
+      const S = autos.split, dt = autos.dt;
+      if (S) {
+        const i = Math.round(S.t / dt);
+        const at = tr.map(m => m.points[Math.min(i, m.points.length - 1)]);
+        at.forEach(p => E("circle", { cx: T.sx(p[0]), cy: T.sy(p[1]), r: 9 * upp, class: "ac-split" }, svg));
+        const top = at.reduce((a, b) => (T.sy(b[1]) < T.sy(a[1]) ? b : a));
+        const lab = E("text", { x: T.sx(top[0]), y: T.sy(top[1]) - 16 * upp, "font-size": 13 * upp, "text-anchor": "middle", class: "ac-split-t" }, svg);
+        lab.textContent = `Split, ${fmt(S.t, 1)} s`;
+      }
+      const bots = tr.map(m => {
+        const g = E("g", { class: `ac-bot ac-c${m.c}` }, svg);
+        E("line", { x1: 0, y1: 0, x2: 16 * upp, y2: 0 }, g);
+        E("circle", { r: 6 * upp }, g);
+        return { g, m };
+      });
+      aDraw = { T, bots, gap: drawGap() };
+      setT(aT);
+    }
+
+    // How far apart the runs were, second by second, against the split's 6 in: where it climbs is where they part.
+    function drawGap() {
+      const g = $(".ac-gap", o.detail);
+      if (!g) return null;
+      const E = FieldMap.el, W = g.clientWidth || 600, H = 64, L = 8, R = 8, top = 6, bot = 18;
+      const gaps = autos.gaps_in || [], dt = autos.dt, tmax = Math.max(dt, autoLen());
+      const vals = gaps.filter(x => x != null), lim = autos.split_in || 6;
+      const ymax = Math.max(lim * 2, ...vals) * 1.1;
+      const X = t => L + (W - L - R) * t / tmax, Y = v => top + (H - top - bot) * (1 - v / ymax);
+      g.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      g.innerHTML = "";
+      E("line", { x1: L, x2: W - R, y1: Y(0), y2: Y(0), class: "ac-g-axis" }, g);
+      E("line", { x1: L, x2: W - R, y1: Y(lim), y2: Y(lim), class: "ac-g-lim" }, g);
+      const tl = E("text", { x: W - R, y: Y(lim) - 3, "text-anchor": "end", class: "ac-g-t" }, g);
+      tl.textContent = `${lim} in apart`;
+      let d = "";
+      gaps.forEach((v, i) => { if (v != null) d += `${d && gaps[i - 1] != null ? "L" : "M"}${X(i * dt).toFixed(1)},${Y(v).toFixed(1)}`; });
+      E("path", { d, class: "ac-g-line" }, g);
+      if (autos.split) E("line", { x1: X(autos.split.t), x2: X(autos.split.t), y1: top, y2: Y(0), class: "ac-g-split" }, g);
+      const t0 = E("text", { x: L, y: H - 4, class: "ac-g-t" }, g); t0.textContent = "0 s";
+      const t1 = E("text", { x: W - R, y: H - 4, "text-anchor": "end", class: "ac-g-t" }, g); t1.textContent = `${fmt(tmax, 1)} s into auto`;
+      const cur = E("line", { y1: top - 4, y2: Y(0) + 2, class: "ac-g-now" }, g);
+      return { cur, X, tAt: x => Math.max(0, Math.min(tmax, (x - L) / (W - L - R) * tmax)) };
+    }
+
+    function setT(t) {
+      aT = t;
+      const D = aDraw;
+      if (!D) return;
+      const dt = autos.dt, i = Math.round(t / dt);
+      D.bots.forEach(({ g, m }) => {
+        const k = Math.min(i, m.points.length - 1), p = m.points[k];
+        g.setAttribute("transform", `translate(${D.T.sx(p[0]).toFixed(1)} ${D.T.sy(p[1]).toFixed(1)}) rotate(${-p[2]})`);
+        g.classList.toggle("ended", i > m.points.length - 1);
+      });
+      const r = $(".ac-t", o.detail);
+      if (r && +r.value !== t) r.value = String(t);
+      const gap = (autos.gaps_in || [])[i];
+      const now = $(".ac-now", o.detail);
+      if (now) now.textContent = `${fmt(t, 1)} s` + (gap != null ? ` · ${gap >= 24 ? `${fmt(gap / 12, 1)} ft` : `${fmt(gap, gap < 10 ? 1 : 0)} in`} apart` : "");
+      if (D.gap) { const x = D.gap.X(Math.min(t, autoLen())); D.gap.cur.setAttribute("x1", x); D.gap.cur.setAttribute("x2", x); }
+    }
+
+    function play() {
+      const len = autoLen();
+      if (!aDraw || len <= 0) return;
+      if (aT >= len - 1e-6) aT = 0;
+      let last = performance.now();
+      const b = $(".ac-play", o.detail);
+      if (b) { b.textContent = "Pause"; b.setAttribute("aria-pressed", "true"); }
+      const step = now => {
+        setT(Math.min(len, aT + (now - last) / 1000));
+        last = now;
+        if (aT >= len) { stopPlay(); return; }
+        aPlay = requestAnimationFrame(step);
+      };
+      aPlay = requestAnimationFrame(step);
+    }
+
+    function stopPlay() {
+      if (aPlay) cancelAnimationFrame(aPlay);
+      aPlay = 0;
+      const b = o.detail && $(".ac-play", o.detail);
+      if (b) { b.textContent = "Play"; b.setAttribute("aria-pressed", "false"); }
+    }
+
+    // Redrawn at its new size: the markers are sized in screen pixels.
+    let resizeT = 0;
+    window.addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (aDraw && view === "autos") drawAutos(); }, 150); });
+    App.on("fieldkey", () => { aField = null; });
+
     function paintEmptyDetail() {
       if (!o.detail || o.closeLabel) return;
       o.detail.innerHTML = `<h2 id="${o.key}-dh">The issue you pick</h2><p class="small muted">Pick an issue on the left: its evidence, ${noun} by ${noun},
@@ -202,6 +488,7 @@ const LogCheck = (() => {
     function openIssue(i, quiet) {
       const x = rep && (rep.issues || [])[i];
       if (!x || !o.detail) return;
+      if (aOpen) { stopPlay(); aOpen = false; aDraw = null; }
       open = i;
       const ms = rep.matches;
       const [word, cls] = LEVEL[x.level] || LEVEL.warn;
@@ -307,7 +594,8 @@ const LogCheck = (() => {
       maybeAutoPull();
     });
 
-    return { paint, reset: () => { rep = null; }, close, isOpen: () => open != null };
+    return { paint, reset: () => { rep = null; autos = null; }, close: () => { if (aOpen) { closeAutos(); paintReport(); } else close(); },
+      isOpen: () => open != null || aOpen };
   }
 
   return { create };

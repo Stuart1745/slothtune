@@ -89,6 +89,9 @@ public class Robot extends LoggedRobot {
   @Override
   public void autonomousInit() {
     autoRan = true;   // the auto's own starting pose sets the heading
+    // Our copy (decision 322): the match log names the auto, so Sloth Tune compares only the
+    // matches that ran it. The same name as buildAuto above.
+    AkLogging.recordAuto("W auto");
     if (autonomousCommand != null) { CommandScheduler.getInstance().schedule(autonomousCommand); }
   }
 

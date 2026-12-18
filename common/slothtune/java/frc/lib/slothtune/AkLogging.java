@@ -262,6 +262,23 @@ public final class AkLogging {
     }
   }
 
+  /** Where {@link #recordAuto} logs: After the match's Compare autos reads it (decision 322). */
+  static final String AUTO_KEY = "SlothTune/Auto";
+
+  /**
+   * Says which auto is about to run: call it from {@code autonomousInit} with the auto's name (as
+   * PathPlanner or the dashboard's chooser calls it), so the match log names it. Sloth Tune's After
+   * the match then compares only the matches that ran the same auto (decision 322). A blank name
+   * logs nothing; before {@link #start} nothing is logged. Returns the name as logged.
+   */
+  public static String recordAuto(String name) {
+    String n = name == null ? "" : name.trim();
+    if (started && !n.isEmpty()) {
+      Logger.recordOutput(AUTO_KEY, n);
+    }
+    return n;
+  }
+
   /** Which battery is in ("" until picked), every loop, for the post-match summary. */
   static void recordBattery(String id) {
     if (started) {

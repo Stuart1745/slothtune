@@ -33,13 +33,14 @@ import os
 import re
 import time
 
+from . import autocompare as AC
 from . import buildquality as BQ
 from . import diagnose
 from . import dslog
 from . import logsummary as L
 from .runs import DATA
 
-READ_VERSION = 2                      # bump when a match's read changes shape: old reads are read again
+READ_VERSION = 3                      # bump when a match's read changes shape: old reads are read again
 ROBOT_DIRS = ("/U/logs", "/home/lvuser/logs")   # AkLogging.USB_LOGS, AkLogging.SD_LOGS
 CACHE = os.path.join(DATA, "robotlogs")
 READS = os.path.join(DATA, "postmatch_reads")
@@ -172,6 +173,7 @@ def read_match(path, wiring_map=None, cache=READS):
            "findings": s.get("findings") or [], "bq": BQ.read_log(series, os.path.basename(path), ports)}
     out["acute"] = acute(series, out["events"], s.get("phases") or [])
     out["measures"] = measures(out)
+    out["auto"] = AC.auto_track(series)
     try:
         os.makedirs(cache, exist_ok=True)
         with open(kept, "w", encoding="utf-8") as fh:
@@ -785,6 +787,45 @@ CHECKED = [("brownout", "Brownouts"), ("busoff", "The CAN bus shutting down"), (
            ("reboot", "Controllers rebooting"), ("breaker", "Breakers tripping"), ("guard", "Motors overheating"),
            ("overrun", "Long robot loops"), ("watch", "The robot's swerve checks"), ("jam", "Jams"),
            ("damage", "Trouble right after a hit")]
+
+
+def compare_autos(paths, pick=None, wiring_map=None, cache=READS):
+    """Decision 322, Compare autos: each match's auto path, oldest first, and where the picked ones
+    split. ``pick``: the match files to compare; None picks the newest match's auto and every other
+    that ran it (:func:`autocompare.default_pick`)."""
+    reads, bad = [], []
+    for p in paths:
+        try:
+            reads.append(read_match(p, wiring_map, cache))
+        except Exception as e:  # noqa: BLE001 - one unreadable log never hides the rest
+            bad.append(f"{os.path.basename(p)}: {e}")
+    reads.sort(key=lambda m: m["mtime"])
+    ms = [{"name": m["name"], "label": m["label"], "auto": m.get("auto") or {"ran": False, "why": "Read before autos "
+           "were compared: read again."}} for m in reads]
+    if pick is None:
+        picked, why = AC.default_pick(ms)
+    else:
+        names = {m["name"] for m in ms if m["auto"].get("ran")}
+        picked, why = [x for x in pick if x in names], "Picked by hand."
+    by = {m["name"]: m for m in ms}
+    tracks = [(by[x]["label"], by[x]["auto"]["points"]) for x in picked]
+    sides = {by[x]["auto"].get("alliance") for x in picked} - {None}
+    names = {by[x]["auto"].get("name") for x in picked} - {None}
+    warn = []
+    if len(sides) > 1:
+        warn.append("These ran from both alliances' sides: PathPlanner flips an auto for red, so the runs are on "
+                    "opposite halves of the field. Compare one side's at a time.")
+    if len(names) > 1:
+        warn.append("These ran different autos (" + ", ".join(sorted(names)) + "): their paths are meant to differ.")
+    out = {"ok": True, "dt": AC.DT, "split_in": round(AC.SPLIT_M * AC.IN), "split_deg": AC.SPLIT_DEG,
+           "matches": [{"name": m["name"], "label": m["label"], "ran": m["auto"].get("ran", False),
+                        "auto": m["auto"].get("name"), "alliance": m["auto"].get("alliance"),
+                        "length_s": m["auto"].get("length_s"), "why": m["auto"].get("why"),
+                        "points": m["auto"].get("points") or []} for m in ms],
+           "picked": picked, "picked_why": why, "warn": warn, "unreadable": bad,
+           "named": any(m["auto"].get("name") for m in ms)}
+    out.update(AC.compare(tracks))
+    return out
 
 
 def report(paths, wiring_map=None, ds_sessions=None, cache=READS, noun="match"):
