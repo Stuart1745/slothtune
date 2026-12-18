@@ -211,7 +211,7 @@ const Tune = (() => {
               <label class="row small" data-tip="tune.xmod">Module <select id="xmod"></select></label>
             </div>
             <div class="plotwrap" id="plot2wrap" hidden><canvas class="plot short" id="plot2" role="img" aria-label="The controller's output, split into its parts, in volts"></canvas></div>
-            <p class="hint" id="explain-hint" hidden>Volts, so the parts add up. <span class="if-mouse">Hover the graph to read every part at that moment; hover a shaded area or a marker</span><span class="if-touch">Touch or drag along the graph to read every part at that moment; tap a shaded area or a marker</span> to learn what is happening there.</p>
+            <p class="hint" id="explain-hint" hidden>Volts, so the parts add up. <span class="if-mouse">Hover the graph to read every part at that moment (click to pin it); drag across it to <span class="term" tabindex="0" data-learn="measure_graph">measure</span> a stretch; hover a shaded area or a marker</span><span class="if-touch">Tap the graph to read every part at that moment; drag along it to <span class="term" tabindex="0" data-learn="measure_graph">measure</span> a stretch; tap a shaded area or a marker</span> to learn what is happening there.</p>
             <details id="metrics-wrap" hidden><summary data-tip="tune.metrics" data-quiet>Every step, in numbers</summary><div class="tblwrap" id="metrics"></div></details>
           </div>
         </div>
@@ -690,9 +690,10 @@ const Tune = (() => {
     const style = (o, i) => faded ? Object.assign(o, { dash: [1, 3], width: 1.4 }) : Object.assign(o, { learn: "measurement" });
     if (doc.test === "steer_step") {
       const sp = modIdx(ch, "sp");
-      // Every module is told the same angles, so one "told" line says it for all of them.
-      if (!faded && sp.length) out.push({ x: t, y: ch[`m${sp[0]}.sp`], color: "--sp", dash: [5, 4], width: 1.4, label: "told", learn: "setpoint" });
-      for (const i of sp) out.push(style({ x: t, y: ch[`m${i}.steer`], color: COLORS[i % 4], alpha: a, label: label(i) }, i));
+      // Every module is told the same angles, so one "told" line says it for all of them. An angle's
+      // change in a measured span is read the short way round (wrap).
+      if (!faded && sp.length) out.push({ x: t, y: ch[`m${sp[0]}.sp`], color: "--sp", dash: [5, 4], width: 1.4, label: "told", learn: "setpoint", wrap: 360 });
+      for (const i of sp) out.push(style({ x: t, y: ch[`m${i}.steer`], color: COLORS[i % 4], alpha: a, label: label(i), wrap: 360 }, i));
     } else if (doc.test === "drive_step") {
       if (!faded) out.push({ x: t, y: times(ch.sp, U.FT_PER_M), color: "--sp", dash: [5, 4], width: 1.4, label: "told", learn: "setpoint" });
       for (const i of modIdx(ch, "v")) out.push(style({ x: t, y: times(ch[`m${i}.v`], U.FT_PER_M), color: COLORS[i % 4], alpha: a, label: label(i) }, i));
@@ -723,6 +724,77 @@ const Tune = (() => {
         const p = ch[`m${i}.pos`] || [], p0 = p.find(Number.isFinite);
         out.push({ x: t, y: p.map(v => v == null || p0 == null ? null : (v - p0) / (Math.PI * d * 0.0254) * 360), color: COLORS[i % 4], alpha: a, label: label(i) });
       }
+    }
+    return out;
+  }
+
+  // Decision 323: signals worked out from the run's own channels, offered as toggles under the graph
+  // only where their inputs were recorded. Error reads on the graph's own axis; power and speed each
+  // have their own unit, so they take the right-hand axis one at a time (group "y2").
+  function computedFor(doc) {
+    const ch = doc.channels || {}, t = ch.t || [], names = (doc.robot && doc.robot.modules) || [], M = Plot.math;
+    if (t.length < 3 || axes(doc)[0] !== "s") return [];
+    const nm = i => abbr(names[i] || "m" + i);
+    const line = (i, y, more) => Object.assign({ x: t, y, color: COLORS[i % 4], width: 1.3 }, more);
+    const defs = [];
+    const error = (label, make) => defs.push({ id: "error", label, make });
+    const right = (id, label, make) => defs.push({ id, label, group: "y2", make });
+    const deg = (a, b) => wrap180(a - b);
+    if (doc.test === "steer_step" && modIdx(ch, "sp").length) {
+      error("error (told - angle)", () => modIdx(ch, "sp").map(i => line(i, M.combine(ch[`m${i}.sp`], ch[`m${i}.steer`], deg), { label: `${nm(i)} error`, learn: "error", unit: "°" })));
+      right("speed", "steering speed (°/s)", () => modIdx(ch, "steer").map(i => line(i, M.rate(t, ch[`m${i}.steer`], 0.04, 360), { label: `${nm(i)} speed`, learn: "math_derivative", axis: 2, unit: "°/s" })));
+    } else if (doc.test === "drive_step" && modIdx(ch, "v").length) {
+      error("error (told - speed)", () => modIdx(ch, "v").map(i => line(i, M.combine(ch[`m${i}.spm`] || ch.sp, ch[`m${i}.v`], (a, b) => (a - b) * U.FT_PER_M), { label: `${nm(i)} error`, learn: "error", unit: "ft/s" })));
+    } else if (doc.test === "heading" && ch.heading && ch.target) {
+      error("error (told - heading)", () => [line(0, M.combine(ch.target, ch.heading, deg), { label: "heading error", learn: "error", unit: "°" })]);
+      right("speed", "turn rate (°/s)", () => [line(0, M.rate(t, ch.heading, 0.04, 360), { label: "turn rate", learn: "math_derivative", axis: 2, unit: "°/s" })]);
+    } else if (doc.test === "spin" && ch.heading && ch.cmd_omega) {
+      error("error (told - gyro)", () => [line(0, M.combine(times(ch.cmd_omega, U.DEG_PER_RAD), M.rate(t, ch.heading, 0.04, 360), (a, b) => a - b), { label: "turn rate error", learn: "error", unit: "°/s" })]);
+    } else if (doc.test === "drive_backlash" && modIdx(ch, "pos").length) {
+      const d = ((((App.lint || {}).physical || {}).conversionFactors || {}).drive || {}).diameter || 3;
+      right("speed", "wheel speed (°/s)", () => modIdx(ch, "pos").map(i => line(i, M.rate(t, (ch[`m${i}.pos`] || []).map(v => v == null ? null : v / (Math.PI * d * 0.0254) * 360), 0.04), { label: `${nm(i)} wheel speed`, learn: "math_derivative", axis: 2, unit: "°/s" })));
+    }
+    // Volts times amps. A SPARK reports current without a sign, so this is the power's size.
+    const both = modIdx(ch, "amps").filter(i => ch[`m${i}.volts`]);
+    if (both.length) right("power", "power (W)", () => both.map(i => line(i, M.combine(ch[`m${i}.volts`], ch[`m${i}.amps`], (v, a) => Math.abs(v * a)), { label: `${nm(i)} power`, axis: 2, unit: "W" })));
+    return defs;
+  }
+
+  // Decision 323: true/false strips under the graph, only from what the run recorded: the module the
+  // lower graph shows inside its settling band and at its current limit (explain.py's own rules), and
+  // a test's own phases.
+  function stripsFor(doc, ex) {
+    const out = [];
+    if (ex && ex.t && ex.t.length) {
+      // The module's name only when the run has several: a pod's own run says it in its title.
+      const t = ex.t, n = t.length, who = abbr(ex.module), several = ((current.explain || {}).modules || []).length > 1;
+      const tag = w => several ? `${who} ${w}` : w;
+      const bands = (ex.response || []).filter(a => a.type === "band" && isFinite(a.y0) && isFinite(a.y1)).sort((p, q) => p.x0 - q.x0);
+      if (bands.length) {
+        const on = new Array(n).fill(false);
+        for (let k = 0, j = 0; k < n; k++) {
+          while (j < bands.length && bands[j].x1 < t[k]) j++;
+          const b = bands[j], y = ex.measured[k];
+          if (!b || t[k] < b.x0 || y == null || !isFinite(y)) continue;
+          const mid = (b.y0 + b.y1) / 2, off = ex.loop === "steer" ? wrap180(y - mid) : y - mid;
+          on[k] = Math.abs(off) <= (b.y1 - b.y0) / 2 + 1e-9;
+        }
+        const tol = ex.loop === "steer" ? "1°" : `${fmt(0.05 * U.FT_PER_M, 2)} ft/s`;
+        out.push({ x: t, on, label: tag("on target"), learn: "settling_time",
+          text: `Green while ${who} is inside the step's settling band: within ${tol} of the target, or 2% of a big step. Off before the first step.` });
+      }
+      const amps = ex.amps || [], lim = +ex.amp_limit;
+      if (lim > 0 && amps.some(v => v != null && isFinite(v))) {
+        out.push({ x: t, on: amps.map(v => v != null && isFinite(v) && Math.abs(v) >= 0.9 * lim), label: tag("at amp limit"), learn: "current_limit",
+          text: `Green while ${who}'s motor draws 90% or more of its ${fmt(lim, 0)} A current limit: the SPARK is holding it back, and more gain won't speed it up.` });
+      }
+    }
+    const ch = doc.channels || {}, t = ch.t || [], ph = ch.phase;
+    if (ph && t.length && doc.test === "slip") {
+      out.push({ x: t, on: ph.map(v => v === 1), label: "ramping", learn: "traction", text: "Green while the test ramps the volts up to find where the wheels slip; before it, the wheels are lining up." });
+    } else if (ph && t.length && doc.test === "drive_backlash") {
+      out.push({ x: t, on: ph.map(v => v > 0), label: "pushing forward", learn: "backlash", text: "Green while the test pushes each wheel forward against the carpet." });
+      out.push({ x: t, on: ph.map(v => v < 0), label: "pushing back", learn: "backlash", text: "Green while the test pushes each wheel back the other way: the slack between them is the backlash." });
     }
     return out;
   }
@@ -773,7 +845,8 @@ const Tune = (() => {
     }
     const [xl, yl] = axes(current);
     $("#cmp-wrap", root).hidden = !(compare && compare.test === current.test);
-    Plot.draw($("#plot", root), { series: s, xrange: zoom, xlabel: xl, ylabel: yl,
+    const main = $("#plot", root);
+    Plot.draw(main, { series: s, xrange: zoom, xlabel: xl, ylabel: yl, strips: stripsFor(current, ex), computed: computedFor(current),
       annotations: ex ? notes(ex.response).map(a => scaleNote(a, f)) : ((current.report || {}).annotations || []), readout: ex ? x => readout(ex, x) : null });
     $("#explain-head", root).hidden = !ex;
     $("#plot2wrap", root).hidden = !ex;
@@ -791,7 +864,8 @@ const Tune = (() => {
       { x: t, y: ex.applied, color: "--ink", width: 1.8, label: "applied", learn: "saturation" },
     ];
     const lim = Math.max(...ex.battery.filter(isFinite), 12) * 1.15;
-    Plot.draw($("#plot2", root), { series: c, xrange: zoom, xlabel: "s", ylabel: "volts", yrange: [-lim, lim],
+    // Lined up under the graph above: its strip names may have widened its left margin.
+    Plot.draw($("#plot2", root), { series: c, xrange: zoom, xlabel: "s", ylabel: "volts", yrange: [-lim, lim], left: (main._plot || {}).L,
       annotations: notes(ex.controller), readout: x => readout(ex, x) });
   }
 

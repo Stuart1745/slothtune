@@ -189,6 +189,9 @@ def explain_module(result, gains, m, loop, current_limit=None):
         "gains": {"kP": kP, "kI": kI, "kD": kD, "iZone": i_zone, "ramp": ramp},
         "t": t, "sp": sp, "measured": shown, "seen": meas, "error": err, "p": p, "i": i_t, "d": d, "ff": ff,
         "asked": asked, "applied": volts, "battery": limit_line,
+        # Decision 323: the graph's "at the current limit" strip reads these, by the same rule as
+        # the held-at-the-limit moments below (90% of the limit).
+        "amps": amps, "amp_limit": limit,
         "response": [], "controller": [], "story": [],
     }
     _moments(out, t, sp, shown, err, p, d, ff, asked, volts, amps, cap, limit, loop, units)

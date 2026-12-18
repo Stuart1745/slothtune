@@ -860,6 +860,13 @@ const TIPS = {
   "tune.do": ["Makes the change written next to it.", "On the practice pod it also runs again; on the robot it changes the live robot.", null],
   "tune.steps": ["Zooms the graphs to one jump of the target; Whole run zooms back out.", "\"+45°\" means the target jumped 45 degrees.", "step_response"],
   "tune.xmod": ["Picks which module the lower graph and the story describe.", "Each module has its own loop, so each can behave differently.", "swerve_module"],
+  // Decision 323: computed signals under a graph (plot.js), worked out from what the run recorded.
+  "plot.c-error": ["Adds the error: what it was told less what it did, in the graph's own units.",
+    "Worked out here from the two lines, not recorded. Above zero it is short of the target; below zero, past it.", "error"],
+  "plot.c-speed": ["Adds the speed, worked out from the position by differencing, on the right-hand axis.",
+    "The change over about 40 ms, divided by the time. Differencing makes noise look bigger, so read its trend, not each wiggle.", "math_derivative"],
+  "plot.c-power": ["Adds each motor's power, volts times amps, in watts on the right-hand axis.",
+    "A SPARK reports current without a sign, so this is the power's size. A long stretch near the top is what heats a motor.", "current_limit"],
   "tune.metrics": ["Every jump of the target, in numbers, for every module.", "The goals above are graded from the worst row here.", "step_response"],
   "tune.step": ["Each jump of the target: where it started and where it jumped to, in degrees for steering or ft/s for drive.",
     "One row per jump for each module. The step buttons zoom the graphs to one jump.", "step_response"],

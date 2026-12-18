@@ -583,7 +583,7 @@ const Systems = (() => {
     const peak = err.reduce((m, v) => (v == null || !isFinite(v) ? m : Math.max(m, Math.abs(v))), band);
     return [-peak, peak];
   };
-  const errSeries = (x, err) => [{ x: [x[0], x[1]], y: [0, 0], color: "--muted", width: 1 }, { x: err.t, y: err.y, color: "--ink", width: 1.6 }];
+  const errSeries = (x, err) => [{ x: [x[0], x[1]], y: [0, 0], color: "--muted", width: 1 }, { x: err.t, y: err.y, color: "--ink", width: 1.6, name: "error" }];
   const STAGE_WORD = ["finding the volts that hold it", "holding still", "a slow sweep", "a quick step", "done"];
 
   function takeLive(L) {

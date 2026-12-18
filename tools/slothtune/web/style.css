@@ -560,7 +560,7 @@ table.t.mods-t { table-layout: fixed; width: 100%; }
 .tune-left .gain { grid-template-columns: minmax(0, max-content) minmax(56px, 1fr); align-items: center; column-gap: 6px; }
 .tune-left .gain > .gl { font-weight: 600; }
 .tune-left .gain > .unit { grid-column: 1 / -1; line-height: 1.3; }
-canvas.plot { width: 100%; height: 320px; display: block; background: var(--panel); border-radius: 6px; touch-action: pan-y; }
+canvas.plot { width: 100%; height: calc(320px + var(--strips-h, 0px)); display: block; background: var(--panel); border-radius: 6px; touch-action: pan-y; }
 .steps { display: flex; flex-wrap: wrap; gap: 6px; }
 .steps button { font-family: var(--mono); font-size: 13px; }
 .steps button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
@@ -917,7 +917,19 @@ canvas.plot.sys-err { height: 120px; margin-top: 4px; }
 @media (prefers-reduced-motion: reduce) { .live-dot::before { animation: none; } }
 .plot-cursor { position: absolute; width: 1px; background: var(--accent); pointer-events: none; opacity: .7; }
 .plot-readout { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--rule);
-  border-radius: 6px; padding: 6px 8px; font: 13px/1.5 var(--mono); box-shadow: var(--shadow-1); white-space: nowrap; }
+  border-radius: 6px; padding: 6px 8px; font: 13px/1.5 var(--mono); box-shadow: var(--shadow-1); white-space: nowrap; z-index: 2; }
+/* Decision 323: a pinned cursor, a measured span, and the readout's table of values. */
+.plot-cursor.pinned { width: 2px; opacity: 1; }
+.plot-span { position: absolute; pointer-events: none; background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-left: 2px solid var(--accent); border-right: 2px solid var(--accent); box-sizing: border-box; }
+.plot-readout .pr { border-collapse: collapse; margin-top: 2px; }
+.plot-readout .pr td, .plot-readout .pr th { padding: 0 0 0 10px; font-weight: normal; }
+.plot-readout .pr td:first-child, .plot-readout .pr th:first-child { padding-left: 0; }
+.plot-readout .pr th { color: var(--muted); }
+.plot-readout .pr .num { text-align: right; }
+.pr-sw { display: inline-block; width: 10px; height: 3px; margin: 0 6px 3px 0; vertical-align: middle; border-radius: 1px; }
+canvas.plot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.plot-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin-top: 2px; }
 .c-p { color: var(--s0); } .c-i { color: var(--s3); } .c-d { color: var(--s2); } .c-ff { color: var(--sp); }
 .wi-sliders { display: grid; gap: 6px; }
 .wi { display: grid; grid-template-columns: 4em 1fr 5em 6em; align-items: center; gap: 8px; }
@@ -1368,7 +1380,7 @@ table.t td > select { padding-block: 1px; }
   .tune-right > .panes { flex: 1 1 auto; min-height: 160px; grid-template-rows: auto minmax(0, 1fr); }
   .tune-right .pane { min-height: 0; overflow-y: auto; }
   /* The two graphs share what the screen leaves them, 3:2 (about 245 and 163 px at 1920x1080). */
-  #tab-tune canvas.plot { height: max(128px, calc((var(--work-h) - 420px) * .6)); }
+  #tab-tune canvas.plot { height: calc(max(128px, calc((var(--work-h) - 420px) * .6)) + var(--strips-h, 0px)); }
   #tab-tune canvas.plot.short { height: max(84px, calc((var(--work-h) - 420px) * .4)); }
   #tab-tune #run-view { gap: 6px; }
 }

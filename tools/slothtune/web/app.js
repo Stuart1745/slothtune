@@ -1336,7 +1336,7 @@ const RunLive = (() => {
       label: steer ? "setpoint" : "speed asked", learn: "setpoint" }] : [];
     const main = target.concat(pods.map(i => ({ x, y: col(2 + 2 * i), color: COLORS[i % 4], width: 2,
       label: abbr(r.names[i]), learn: "measurement" })));
-    const err = steer || any ? pods.map(i => ({ x, color: COLORS[i % 4], width: 1.4,
+    const err = steer || any ? pods.map(i => ({ x, color: COLORS[i % 4], width: 1.4, name: abbr(r.names[i]) + " error",
       y: r.rows.map(row => (row[1 + 2 * i] == null || row[2 + 2 * i] == null ? null : row[1 + 2 * i] - row[2 + 2 * i])) })) : [];
     return { main, err, x };
   }

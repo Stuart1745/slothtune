@@ -172,7 +172,9 @@ class PlotUnderAFinger(unittest.TestCase):
         self.assertRegex(read("style.css"), r"canvas\.plot \{[^}]*touch-action: pan-y;")
         src = read("plot.js")
         self.assertIn("canvas.setPointerCapture(e.pointerId)", src)
-        self.assertIn('canvas.addEventListener("pointerup", release);', src)
+        # Decision 323: lifting the finger still lets go first; a sideways drag now measures a span
+        # (test_plot_measure_323), and a tap pins the cursor.
+        self.assertIn('canvas.addEventListener("pointerup", e => {\n      release(e);', src.replace("\r\n", "\n"))
         self.assertIn('canvas.addEventListener("pointercancel", e => {', src)
 
 
