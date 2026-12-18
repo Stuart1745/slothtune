@@ -612,6 +612,26 @@ const Systems = (() => {
   const sysAt = i => ((data && data.systems) || []).find(x => +x.index === +i);
   // The test bar names the mechanism a run moves (decision 160): "System test · Elevator".
   App.systemName = i => (sysAt(i) || {}).name || "";
+  // Decision 328 (Stuart 12-18): Systems' graph gets the "on target" strip, by the band its report
+  // judges settling with (systems.py step report): within 2% of the move for a position, 3% of the
+  // speed for a speed, from each new goal. A leg with no size has no band: off.
+  function onTargetStrip(s, t, goal, actual) {
+    if (!t.length || !goal.some(v => v != null)) return [];
+    const pos = positional(s), on = new Array(t.length).fill(false);
+    let g = null, band = 0;
+    for (let i = 0; i < t.length; i++) {
+      const gi = goal[i];
+      if (gi != null && gi !== g) {
+        const step = g == null ? (actual[i] == null ? 0 : gi - actual[i]) : gi - g;
+        band = pos ? 0.02 * Math.abs(step) : 0.03 * Math.abs(gi || step);
+        g = gi;
+      }
+      on[i] = g != null && band > 0 && actual[i] != null && Math.abs(actual[i] - g) <= band;
+    }
+    return [{ x: t, on, label: "on target", learn: "settling_time",
+      text: `Green while ${s.name} is within ${pos ? "2% of the move" : "3% of the speed"} of its goal: the band the report judges settling by.` }];
+  }
+
   function drawLive() {
     const cv = $("#sys-plot", root), ev = $("#sys-err", root), note = $("#sys-live-note", root);
     const s = liveRun && sysAt(liveRun.system);
@@ -640,13 +660,14 @@ const Systems = (() => {
         { x: t, y: col("volts0"), color: "--s1", width: 1.5, label: "volts applied", learn: "control_effort" }] });
       return true;
     }
-    const sp = show(col("sp"));
+    const sp = show(col("sp")), goal = show(col("goal"));
     const err = sp.map((v, i) => (v == null || actual[i] == null ? null : v - actual[i]));
     note.innerHTML = `${lead}: the ${term("setpoint", "setpoint")} moves along a limited path toward the ${term("motion_profile", "goal")}, and ${esc(s.name)} follows it. ${errLine(s)}`;
     Plot.draw(cv, { xlabel: "s", ylabel: label, xrange, series: [
-      { x: t, y: show(col("goal")), color: "--muted", dash: [2, 3], width: 1, label: "goal", learn: "motion_profile" },
+      { x: t, y: goal, color: "--muted", dash: [2, 3], width: 1, label: "goal", learn: "motion_profile" },
       { x: t, y: sp, color: "--sp", dash: [6, 4], width: 1.6, label: "setpoint", learn: "setpoint" },
-      { x: t, y: actual, color: "--s0", width: 2, label: s.name, learn: "measurement" }] });
+      { x: t, y: actual, color: "--s0", width: 2, label: s.name, learn: "measurement" }],
+      strips: onTargetStrip(s, t, goal, actual) });
     Plot.draw(ev, { xlabel: "s", ylabel: `error, ${label}`, xrange, yrange: errRange(err, s, k), series: errSeries(xrange, { t, y: err }) });
     return true;
   }
