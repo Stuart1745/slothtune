@@ -1,4 +1,4 @@
-# Practice field overhead camera: requirements (decision 329, draft 2)
+# Practice field overhead camera: requirements (decision 329, draft 3)
 
 Stuart 12-18: "putting a usb camera on the ceiling facing down on to the field, plugged into the laptop
 running sloth tune, then placing a april tag on the top of the robot and using this top down view to
@@ -7,6 +7,8 @@ the field and compare where it thinks it is vs where it is." These requirements 
 to 28 questions the same day (numbers in brackets, e.g. [Q7], point at the answer each rests on).
 Draft 2, the same day: 329 adopted; 330 the camera isn't chosen yet, so calibration must work with
 any camera and offer several tunable options; 331 it is our practice field for the 2027 season.
+Draft 3, the same day: "I'd like to be able to calibrate the overhead field camera and field element
+placement without needing a robot to be connected to sloth tune" (section 1a).
 
 The point: every check Sloth Tune has today measures the robot with the robot's own sensors (wheels,
 gyro, its own camera). A camera on the ceiling is the first ruler that is not the robot.
@@ -71,6 +73,11 @@ The tool fits the camera's height, tilt and position, shows each target's leftov
 and flags a target more than 1 in off (moved, or on the wrong tape line). Acceptance: every target
 within 1 in, and the fit's own estimate of error shown.
 
+**C1-C3 and all of A work with no robot connected (draft 3).** The robot is never required for the
+camera or the field: printed sheets do every job a robot could. The robot-based ways (parking it as a
+measuring tape in C2, its camera's survey in A2) stay as optional cross-checks when one happens to be
+connected.
+
 **C3. Every session, a 30 s check.** Four floor targets (or the robot at one known spot): if the
 camera moved (bumped, a ceiling tile shifted), say so and how much, before any measurement is trusted.
 
@@ -88,12 +95,15 @@ tracked and recorded, but has no estimate to compare.
 
 **A1.** A live top-down view with the official field drawing laid over it, for the alliance color
 being set up [Q11]: slide each element until it matches [Q7].
-**A2.** Exact readouts per element ("move 3 in toward the red wall, turn 2 deg"), from either:
-- the game's own AprilTags on the team-built elements [Q8], measured by the robot's camera in Field
-  calibration's survey, placed on the field by C2's frame; or
-- an optional printed marker sheet set on top of an element while placing it (Sloth Tune prints it).
-**A3.** The tag positions found go into the robot's field layout for this field [Q9], the same way the
-field survey's do today, through the usual preview and save.
+**A2.** Exact readouts per element ("move 3 in toward the red wall, turn 2 deg"), with no robot:
+- a printed marker sheet (Sloth Tune prints one per element, an AprilTag with the element's name and
+  which corner or face it goes on) set flat on top of the element, or against its base, while it is
+  placed; the overhead camera sees it and compares it with where the official layout puts that spot.
+- Optional, when a robot is connected: the game's own AprilTags on the elements [Q8], measured by the
+  robot's camera in Field calibration's survey, as a cross-check of the placement.
+**A3.** The element positions found give the game tags' positions on this field (each element's tags
+sit at known places on it), written into the robot's field layout [Q9] through the usual preview and
+save; no robot needs to be connected to write the file.
 **A4.** Tolerance 1 in and 1 deg [Q10]; green when inside, the number when not.
 **A5.** Saved as the practice field's setup, and re-checked by C3 each session [Q12].
 
