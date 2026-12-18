@@ -1,7 +1,8 @@
 // The log checker (decision 310): the robot's last logs read for what needs fixing. Each trouble with
 // how often it came in each log, its trend, its evidence and where that came from, where to look, and
 // its causes, common first; the robot's numbers log by log (Trends); every hard hit and jam with what
-// went wrong right after it (Hits and jams). The logs come off the robot by themselves when it is
+// went wrong right after it (Hits and jams); every Robot Health alert the robot raised, when each began
+// and its trend (Alerts, decision 321). The logs come off the robot by themselves when it is
 // connected and disabled. One checker, two places: Match checks' Post-flight (after a match) and
 // Troubleshoot's From the logs (in the shop). Each place mounts its own:
 //
@@ -26,6 +27,7 @@ const LogCheck = (() => {
     const store = (k, v) => { try { localStorage.setItem(`slothtune.${o.key}.${k}`, v); } catch (e) { /* storage blocked */ } };
     const kept = (k, d) => { try { return localStorage.getItem(`slothtune.${o.key}.${k}`) || d; } catch (e) { return d; } };
     let rep = null, busy = false, poll = null, msg = "", open = null, loading = false;
+    const frOpen = new Set();   // the alerts whose times are showing, by key
     let source = kept("source", "robot"), n = +kept("n", "5") || 5, view = kept("view", "fix");
     const q = s => $(s, o.panel);
     const status = (html, cls) => { const s = q(".lc-status"); if (s) { s.className = "small pm-status lc-status " + (cls || "muted"); s.innerHTML = html; } };
@@ -48,6 +50,7 @@ const LogCheck = (() => {
           <button data-view="fix" data-tip="match.after-view-fix">To fix <span class="pm-vn" data-vn="fix"></span></button>
           <button data-view="trends" data-tip="match.after-view-trends">Trends <span class="pm-vn" data-vn="trends"></span></button>
           <button data-view="acute" data-tip="match.after-view-acute">Hits and jams <span class="pm-vn" data-vn="acute"></span></button>
+          <button data-view="faults" data-tip="match.after-view-faults">Alerts <span class="pm-vn" data-vn="faults"></span></button>
         </div>
         <div class="lc-body"></div>`;
       $$("[data-src]", o.panel).forEach(b => b.onclick = () => { source = b.dataset.src; store("source", source); rep = null; msg = ""; close(); paint(); });
@@ -140,11 +143,14 @@ const LogCheck = (() => {
       const watch = all.filter(x => x.trend !== "gone" && x.level !== "bad");
       const tr = rep.trends || [], ac = rep.acute || [];
       const vn = (k, v) => { const s = $(`[data-vn="${k}"]`, o.panel); if (s) s.textContent = v || ""; };
+      const fr = rep.faults || [];
       vn("fix", fix.length + watch.length); vn("trends", tr.filter(r => r.dir === "worse").length); vn("acute", ac.length);
+      vn("faults", fr.filter(r => r.trend !== "gone").length);
       const head = (lead, cls) => `<div class="pm-cols${cls || ""}" style="--n:${ms.length}" aria-hidden="true"><span></span><span class="small muted">${lead}</span><span></span>
         ${ms.map(m => `<span class="pm-mh">${esc(short(m.label))}</span>`).join("")}</div>`;
       if (view === "trends") { body.innerHTML = trendsHtml(ms, tr, head); return; }
       if (view === "acute") { body.innerHTML = acuteHtml(ms, ac); wireAcute(body); return; }
+      if (view === "faults") { body.innerHTML = faultsHtml(ms, fr, head); wireFaults(body); return; }
       const group = (title, tip, xs) => xs.length ? `<h4 ${tip}>${title} <span class="muted">${xs.length}</span></h4>
         <ul class="pm-list" style="--n:${ms.length}">${xs.map(x => issueRow(x, idx(x))).join("")}</ul>` : "";
       const clean = rep.clean || [], cant = rep.cant_see || [];
@@ -184,6 +190,35 @@ const LogCheck = (() => {
           <span class="small muted">${esc(a.when)}</span>${a.suspect ? `<button class="btn small" data-dmg="${esc((a.parts || []).slice(0, 3).join(", ") || "the robot")}">What to check</button>` : ""}</div>
           <p>${esc(a.text)}</p>${a.after && a.after.length ? `<p class="small bad-t">Then: ${esc(a.after.join("; "))}</p>` : ""}</li>`).join("")}</ul>`).join("")
         + `<p class="small muted">Something that goes wrong within 5 seconds of a hit or jam is marked Damage?: what was hit may be loose, bent or broken.</p>`;
+    }
+
+    // Alerts (decision 321): each Robot Health alert the robot raised, how many times it began in each
+    // log and its trend; open one for when each began.
+    function faultsHtml(ms, rows, head) {
+      if (!rep.faults_logged) return `<p class="small">These ${nouns} don't carry the robot's alert counts: robot code from before decision 321. Deploy the current robot library and the next ${nouns} will.</p>`;
+      if (!rows.length) return `<div class="callout good small">The robot raised no alerts in the last ${n_(ms.length)}.</div>`;
+      const row = (x, i) => {
+        const [word, cls] = LEVEL[x.level] || LEVEL.warn;
+        const on = frOpen.has(x.key);
+        const times = ms.map((m, k) => (x.when[k] || []).length ? `<li><b>${esc(m.label)}</b>: ${esc(x.when[k].join(", "))}${x.on_at_end[k] ? ` <span class="warn-t">(still up when the log ended)</span>` : ""}</li>` : "").filter(Boolean).reverse().join("");
+        return `<li><button class="pm-row${on ? " on" : ""}" data-fr="${i}" aria-expanded="${on}" data-tip="match.after-fault">
+          <span class="level ${cls}">${word}</span><span class="pm-title">${esc(x.title)}</span>
+          <span class="pm-trend t-${x.trend}">${esc(TREND[x.trend] || "")}</span>${cells(x.counts, ms.length)}</button>
+          ${on ? `<div class="pm-ftimes small"><p>${esc(x.trend_text || "")} When it began, newest ${noun} first:</p><ul>${times}</ul></div>` : ""}</li>`;
+      };
+      return `${head("times it began, oldest to newest")}<ul class="pm-list" style="--n:${ms.length}">${rows.map(row).join("")}</ul>
+        <p class="small muted">The robot's own Robot Health alerts, as the drive team's dashboard showed them, counted in each ${noun}'s log. Red: broken at the time; yellow: it happened.</p>`;
+    }
+
+    function wireFaults(body) {
+      $$("[data-fr]", body).forEach(b => b.onclick = () => {
+        const x = (rep.faults || [])[+b.dataset.fr];
+        if (!x) return;
+        if (frOpen.has(x.key)) frOpen.delete(x.key); else frOpen.add(x.key);
+        paintReport();
+        const again = $(`[data-fr="${b.dataset.fr}"]`, o.panel);
+        if (again) again.focus({ preventScroll: true });
+      });
     }
 
     function wireAcute(body) {

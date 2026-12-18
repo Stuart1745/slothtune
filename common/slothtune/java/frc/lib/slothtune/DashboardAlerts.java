@@ -38,6 +38,12 @@ final class DashboardAlerts {
   private int watchSeen = -1;
   /** Every CAN cut line shown since the code started: one that no longer applies is taken down. */
   private final Set<String> cutKeys = new HashSet<>();
+  /**
+   * Decision 321: every red and yellow line counted for the match log (info lines are for a
+   * programmer; the battery question and the driver's heat override are not faults).
+   */
+  final FaultLog faults = new FaultLog();
+  private static final Set<String> NOT_FAULTS = Set.of("battery", "override");
 
   DashboardAlerts() {
     this(true);
@@ -49,6 +55,18 @@ final class DashboardAlerts {
   }
 
   private void set(String key, AlertType type, boolean on, String text) {
+    set(key, type, on, text, -1);
+  }
+
+  /**
+   * @param episodes how many times it has happened, for a line that stays up with its count ("dropped
+   *     off the CAN bus 3 times"): the match log counts each new one. Below 0 for a line that is
+   *     simply on or off.
+   */
+  private void set(String key, AlertType type, boolean on, String text, int episodes) {
+    if (type != AlertType.kInfo && !NOT_FAULTS.contains(key)) {
+      faults.set(key, on, episodes);
+    }
     if (on) {
       showing.put(key, type.name() + ": " + text);
     } else {
@@ -106,17 +124,17 @@ final class DashboardAlerts {
       set("watch/modules/" + r.key, AlertType.kWarning, r.shows(guarded) && flood, hit + " modules (" + who
           + "): " + r.what + ", " + times(total) + " in all this session. Several at once point at"
           + " something they share (the battery, the CAN bus, the code's settings) before any one"
-          + " module. " + r.look);
+          + " module. " + r.look, total);
       for (int m = 0; m < n; m++) {
         ModuleWatch.Flag f = w.flag(m, r);
         set("watch/" + f.module + "/" + r.key, AlertType.kWarning, r.shows(guarded) && !flood && f.count > 0,
-            watchLine(f));
+            watchLine(f), f.count);
       }
     }
     for (ModuleWatch.Flag f : w.flags()) {
       if (f.rule.scope != ModuleWatch.Scope.MODULE) {
         set("watch/" + (f.module.isEmpty() ? "robot" : f.module) + "/" + f.rule.key, AlertType.kWarning,
-            f.rule.shows(guarded) && f.count > 0, watchLine(f));
+            f.rule.shows(guarded) && f.count > 0, watchLine(f), f.count);
       }
     }
   }
@@ -215,7 +233,7 @@ final class DashboardAlerts {
               + " module is cut, crushed or unplugged. Follow its cable run and reseat its plugs");
       set("module/" + e.getKey() + "/drops", AlertType.kWarning, together,
           who + " dropped off the CAN bus " + times(drops) + ", all its controllers together: wiggle-test"
-              + " the cable run to that module");
+              + " the cable run to that module", drops);
       if (allGone || together) {
         ms.forEach(m -> grouped.add(m.name));
       }
@@ -228,11 +246,12 @@ final class DashboardAlerts {
       set(m.name + "/gone", AlertType.kError, !m.present() && !inModule,
           who + " is off the CAN bus now: check its power" + power + " and CAN plugs" + cable);
       set(m.name + "/drops", AlertType.kWarning, m.present() && m.dropouts() > 0 && !dropFlood && !inModule,
-          who + " dropped off the CAN bus " + times(m.dropouts()) + ": wiggle-test its CAN plugs" + cable);
+          who + " dropped off the CAN bus " + times(m.dropouts()) + ": wiggle-test its CAN plugs" + cable, m.dropouts());
       set(m.name + "/resets", AlertType.kWarning, m.resets() > 0,
-          who + " lost power and rebooted " + times(m.resets()) + ": check its power leads and breaker" + power);
+          who + " lost power and rebooted " + times(m.resets()) + ": check its power leads and breaker" + power,
+          m.resets());
       set(m.name + "/brownouts", AlertType.kWarning, m.brownouts() > 0 && !brownFlood,
-          who + " got low voltage " + times(m.brownouts()) + ": check its power leads" + power);
+          who + " got low voltage " + times(m.brownouts()) + ": check its power leads" + power, m.brownouts());
       MotorGuard.Stage s = m.stage();
       set(m.name + "/shutoff", AlertType.kError, s == MotorGuard.Stage.SHUTOFF, m.stalledOff()
           ? who + " stalled and is cut to " + MotorGuard.SHUTOFF_LIMIT_A + " A (" + m.cause() + "): stop"
@@ -246,7 +265,7 @@ final class DashboardAlerts {
           + (m.shutoffs() > 0 ? "cut off " + times(m.shutoffs()) : "")
           + (m.shutoffs() > 0 && m.derates() > 0 ? ", " : "")
           + (m.derates() > 0 ? "half power " + times(m.derates()) : "")
-          + "): give it less load or more cooling");
+          + "): give it less load or more cooling", m.shutoffs() + m.derates());
       set(m.name + "/flags", AlertType.kError, !m.flags().isEmpty() && m.present(), who + ": " + m.flags());
       set(m.name + "/code", AlertType.kInfo, !m.codeIssue().isEmpty() && m.present(),
           who + " " + m.codeIssue() + " (for a programmer)");
@@ -273,7 +292,7 @@ final class DashboardAlerts {
     String k = many ? "can/" + g.name + "/" : "can/";
     String bus = many ? busWords(g) + " bus" : "CAN bus";
     set(k + "busoff", AlertType.kError, can[1] > 0,
-        bus + " shut down " + times((int) can[1]) + ": check termination and every CAN connector");
+        bus + " shut down " + times((int) can[1]) + ": check termination and every CAN connector", (int) can[1]);
     // The error counters recover in milliseconds; the running count of loops that saw any keeps
     // the alert steady instead of blinking.
     int seen = can.length >= 6 ? (int) can[5] : (can[3] > 0 || can[4] > 0 ? 1 : 0);
@@ -381,7 +400,7 @@ final class DashboardAlerts {
           : words + ": " + what + errors + (errorLoops > 0
               ? ". A nicked or half-cut wire just before them: wiggle-test the cable from the " + ctl
               : ". A loose plug or a nicked wire just before them: wiggle-test the cable from the " + ctl);
-      set(key, AlertType.kWarning, true, line);
+      set(key, AlertType.kWarning, true, line, c.get(0).dropouts());
       shown.add(key);
       c.forEach(m -> grouped.add(m.name));
     }

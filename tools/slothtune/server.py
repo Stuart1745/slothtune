@@ -568,6 +568,19 @@ def api_netcheck(body=None):
     r = netcheck.run(team or 1745, (body or {}).get("adapter") or None, year=getattr(S.project, "year", None),
                      robot=robot, accepted=station.accepted_images(S.project) if S.project else [], ds_log=ds_log,
                      versions=_version_checks())
+    # Decision 320: the newest log off the robot (After the match keeps them): did its radio go quiet, did
+    # the log stop while enabled (a roboRIO restart)? Troubleshoot's radio and power checks read these.
+    if r.get("checks") is not None and S.project:
+        try:
+            from . import postmatch as PM
+            newest = PM.local_logs(PM.cache_dir(S.project.name), 1)
+            mine = PM.log_checks(PM.read_match(newest[0], S.wiring_map())) if newest else []
+        except Exception:  # noqa: BLE001 - a log this can't read leaves the rest of the check alone
+            mine = []
+        if mine:
+            order = station.ORDER
+            r["checks"] = sorted(r["checks"] + mine, key=lambda c: order.index(c["group"]) if c.get("group") in order else len(order))
+            r["ok"] = not any(c.get("level") == "fail" for c in r["checks"])
     # The design's cameras answering on port 5800, and their PhotonVision version (none listed: skipped).
     if r.get("checks") is not None and S.project:
         from . import versions
@@ -2263,7 +2276,11 @@ def api_watch(_query=None):
             wf = wiring.diagnose(S.wiring_map(), _wiring_snapshot())
         except Exception:  # noqa: BLE001 - a map the diagnosis can't read: the other sources still count
             _note("watch: the wiring diagnosis failed: " + traceback.format_exc())
-    r = watch.suggestions(S.robotlog.summary(), list(S.flags), wf)
+    try:
+        radio = S.link.radio() if hasattr(S.link, "radio") else None
+    except Exception:  # noqa: BLE001 - an older robot without the radio topics
+        radio = None
+    r = watch.suggestions(S.robotlog.summary(), list(S.flags), wf, radio=radio)
     return dict(r, ok=True, connected=True, sim=_in_sim(),
                 console=S.console.state if S.console else "not connected", when=time.strftime("%I:%M:%S %p").lstrip("0"))
 

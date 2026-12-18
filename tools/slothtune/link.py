@@ -404,6 +404,15 @@ class RobotLink:
             "speed_cap": self.get("double", C.ENV_SPEED_CAP, 1.0),
         }
 
+    def radio(self):
+        """Decision 320: the robot radio as the roboRIO last found it (``{"connected", "status"}``), or None
+        before the robot has asked (the simulator never does)."""
+        unset = "\x01unset"
+        status = self.get("str", C.RADIO_STATUS, unset)
+        if status == unset:
+            return None
+        return {"connected": bool(self.get("bool", C.RADIO_CONNECTED)), "status": status}
+
     # ------------------------------------------------------------------ live telemetry
     def live(self):
         from . import wiring

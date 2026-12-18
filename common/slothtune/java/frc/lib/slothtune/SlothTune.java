@@ -24,6 +24,7 @@ import edu.wpi.first.wpilibj.Filesystem;
 import edu.wpi.first.wpilibj.Notifier;
 import edu.wpi.first.wpilibj.PowerDistribution;
 import edu.wpi.first.wpilibj.RobotBase;
+import edu.wpi.first.wpilibj.RobotController;
 import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.motorcontrol.PWMMotorController;
 import edu.wpi.first.wpilibj.simulation.DriverStationSim;
@@ -200,6 +201,14 @@ public final class SlothTune {
   private int publishedReportLines = -1;
   private DashboardAlerts dashboard;
   /**
+   * Decision 320: the radio's own status, asked on its own thread; null in simulation. Its answer is
+   * logged and published from the robot loop only, when it changes.
+   */
+  private RadioStatus radio;
+  private BooleanPublisher radioConnected;
+  private StringPublisher radioStatus;
+  private final java.util.function.Consumer<RadioStatus.Result> radioSink = this::recordRadio;
+  /**
    * Decision 274: the CAN ports read each loop, one per bus in the wiring map (SystemCore's S0-S4 as
    * 0-4); port 0 alone on a roboRIO or with no map. Each bus's counters and its count of loops that
    * saw errors, in the same order.
@@ -307,6 +316,8 @@ public final class SlothTune {
         new DriveOwnership.CommandsV2(driveSubsystem),
         false);
     tune.dashboard = new DashboardAlerts();
+    // Decision 320: the radio's own status page, every 5.81 s on its own thread. Not in simulation.
+    tune.radio = RadioStatus.create(RobotBase.isSimulation(), RobotController.getTeamNumber(), RadioStatus::httpGet, true);
     tune.dashboard.protectionOff(!config.motorGuard, !config.enforceCurrentPolicy);
     // The Wiring tab's map, if one has been saved and deployed: alerts then name PDH ports and CAN
     // neighbors.
@@ -1305,7 +1316,7 @@ public final class SlothTune {
   // Decision 318 (12-14): live data and the module watch, motor data and its alerts, timed apart.
   private static final String[] LOOP_PARTS = {"tracking", "motor guard", "PDH", "battery", "vision",
       "live data", "module watch", "motor data", "motor alerts", "overrides", "LEDs", "AdvantageKit",
-      "gains", "systems", "sensors", "tests", "status"};
+      "gains", "systems", "sensors", "tests", "status", "radio and faults"};
   private static final double LOOP_WARN_MS = 10.0;
   private static final double LOOP_WINDOW_S = 5.0;
   private static final double LOOP_SAY_EVERY_S = 60.0;
@@ -1458,6 +1469,14 @@ public final class SlothTune {
       handleCommand(now);
       runActive(now);
       lap(15);
+      // Decisions 320 and 321: the radio's newest answer and the alerts' counts, each only when it changed.
+      if (radio != null) {
+        radio.record(radioSink);
+      }
+      if (dashboard != null && dashboard.faults.dirty()) {
+        AkLogging.recordFaults(dashboard.faults);
+      }
+      lap(17);
     } catch (RuntimeException e) {
       DriverStation.reportError("[slothtune] " + e, e.getStackTrace());
       if (proc != null) {
@@ -1468,6 +1487,27 @@ public final class SlothTune {
     publishLive();
     lap(16);
     loopReport(now);
+  }
+
+  /** For tests: a radio poller of their own (the robot's comes from {@link #install}). */
+  void setRadio(RadioStatus radio) {
+    this.radio = radio;
+  }
+
+  /** For tests: the alerts the robot shows (the robot's own are made by {@link #install}). */
+  void setDashboard(DashboardAlerts dashboard) {
+    this.dashboard = dashboard;
+  }
+
+  /** Robot loop only (RadioStatus.record calls it): the radio's answer, logged and on NT. */
+  private void recordRadio(RadioStatus.Result r) {
+    if (radioConnected == null) {
+      radioConnected = nt.getBooleanTopic(SlothTuneTopics.RADIO_CONNECTED).publish();
+      radioStatus = nt.getStringTopic(SlothTuneTopics.RADIO_STATUS).publish();
+    }
+    radioConnected.set(r.connected());
+    radioStatus.set(r.body());
+    AkLogging.recordRadio(r.connected(), r.body());
   }
 
   private void readPdhPower() {

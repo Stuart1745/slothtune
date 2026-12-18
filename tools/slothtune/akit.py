@@ -41,7 +41,7 @@ class LogWriter:
 
     FLUSH_EVERY = 2000
     APPEND = {"double": "appendDouble", "string": "appendString", "int64": "appendInteger",
-              "boolean": "appendBoolean", "double[]": "appendDoubleArray"}
+              "boolean": "appendBoolean", "double[]": "appendDoubleArray", "string[]": "appendStringArray"}
 
     def __init__(self, path):
         self.log = _writer(path)

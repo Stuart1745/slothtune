@@ -19,7 +19,9 @@ PREFIXES = ("/DriverStation/", "/SystemStats/", "/PowerDistribution/", "/RealOut
             "/RealOutputs/SlothTune/Gains/", "/RealMetadata/", "/RealOutputs/Wiring/",
             # The drive as the robot saw it (decision 126): wheel states, pose and heading, and the
             # loop's own clock, so a log can be replayed through the monitor and tuned from.
-            "/RealOutputs/SwerveStates/", "/RealOutputs/Odometry/", "/RealOutputs/Drive/", "/Timestamp")
+            "/RealOutputs/SwerveStates/", "/RealOutputs/Odometry/", "/RealOutputs/Drive/", "/Timestamp",
+            # Decision 320: the robot radio's answers; decision 321: the robot's own alerts, counted.
+            "/RealOutputs/Radio/", "/RealOutputs/SlothTune/Faults/")
 # Every struct the robot logged as its own output is read, whatever its name. A replayed log's
 # ReplayOutputs are what the laptop's copy of the code computed, not what the robot did: never read.
 STRUCT_PREFIX = "/RealOutputs/"
@@ -45,6 +47,14 @@ PDH_STICKY_BITS = {24: "brownout", 25: "CAN warning", 26: "CAN bus-off", 27: "ha
                    28: "firmware fault", 29: "reset"}
 GROUP_S = 0.3          # dropouts this close together are one event
 OVERRUN_MS = 25.0
+# Decision 320: the robot asks its radio for its status page every 5.81 s (RadioStatus.java), and logs
+# Radio/Connected when the answer changes. One missed answer is a busy radio, not evidence; silent for
+# RADIO_REBOOT_S or more while the robot code keeps logging is the radio restarting (it takes about a
+# minute; a roboRIO about 30 s, and a roboRIO restarting ends the log instead).
+RADIO = "/RealOutputs/Radio/Connected"
+RADIO_MISS_S = 7.0
+RADIO_REBOOT_S = 25.0
+FAULTS = "/RealOutputs/SlothTune/Faults/"
 
 
 def read(path):
@@ -63,7 +73,7 @@ def read(path):
     starts, out = {}, Series()
     schemas = structs.registry()
     getters = {"boolean": "getBoolean", "int64": "getInteger", "double": "getDouble", "float": "getFloat",
-               "string": "getString", "double[]": "getDoubleArray"}
+               "string": "getString", "double[]": "getDoubleArray", "string[]": "getStringArray"}
     for rec in reader:
         if rec.isStart():
             d = rec.getStartData()
@@ -95,7 +105,7 @@ def read(path):
                 v = getattr(rec, e[1])()
         except Exception:  # noqa: BLE001 - a malformed record is skipped, not fatal
             continue
-        if isinstance(v, tuple) or e[1] == "getDoubleArray":
+        if isinstance(v, tuple) or e[1] in ("getDoubleArray", "getStringArray"):
             v = list(v)
         out.setdefault(e[0], []).append((rec.getTimestamp() / 1e6, v))
     out.simulated = is_simulated(out)
@@ -258,6 +268,62 @@ def snapshot_at(series, t):
             "can_buses": wiring.can_buses(per) if isinstance(per, (list, tuple)) else {}}
 
 
+def radio_gaps(series, end=None):
+    """``[(start, seconds, to_the_end)]``: each stretch the robot's radio stopped answering the roboRIO,
+    after it had answered once (at power-on the radio takes longer to start than the roboRIO).
+    ``to_the_end`` when it never answered again before the log ended."""
+    pts = series.get(RADIO) or []
+    if end is None:
+        end = max((s[-1][0] for s in series.values() if s), default=0.0)
+    out, start, answered = [], None, False
+    for t, v in pts:
+        if v:
+            if start is not None:
+                out.append((start, t - start, False))
+                start = None
+            answered = True
+        elif answered and start is None:
+            start = t
+    if start is not None:
+        out.append((start, max(0.0, end - start), True))
+    return out
+
+
+def watch_words():
+    """The robot's own checks (ModuleWatch's log names), each as ``(what it means, symptom)``."""
+    words = {"SteerOff": ("steering more than 10\u00b0 from where it was told to point", "pod_wrong_direction"),
+             "SensorsDisagree": ("steering motor encoder and absolute encoder more than 3\u00b0 apart", "pod_drifts"),
+             "Backwards": ("wheel turned against its command", "wheel_backwards")}
+    for name, rule in monitor.ROBOT_LOG_NAMES.items():
+        symptom, text = monitor.RULES[rule]
+        words.setdefault(name, (text[3:] if text.startswith("is ") else text, symptom))
+    return words
+
+
+def faults(series, ph=None):
+    """Decision 321: each Robot Health fault the robot counted, ``{key: {"count", "t": [...], "when":
+    [...], "on_at_end"}}``: how many times it began in this log, and when each began."""
+    ph = phases(series) if ph is None else ph
+    pre = FAULTS + "Counts/"
+    active = series.get(FAULTS + "Active") or []
+    on_now = set(active[-1][1] or []) if active else set()
+    out = {}
+    for key in sorted(k for k in series if k.startswith(pre)):
+        ts, last = [], 0
+        for t, v in series[key]:
+            try:
+                v = int(v or 0)
+            except (TypeError, ValueError):
+                continue
+            if v > last:
+                ts += [t] * (v - last)
+            last = max(last, v)
+        name = key[len(pre):]
+        if ts:
+            out[name] = {"count": len(ts), "t": ts, "when": [_when(t, ph) for t in ts], "on_at_end": name in on_now}
+    return out
+
+
 def summarize(series, wiring_map=None):
     """The report: match info, phases, a timeline of events, and where to look."""
     ph = phases(series)
@@ -328,12 +394,7 @@ def summarize(series, wiring_map=None):
 
     # The robot's own checks (ModuleWatch): each new episode, with who and what to look at. The
     # same check starting on most modules within a second is one event: something they share.
-    watch_words = {"SteerOff": ("steering more than 10\u00b0 from where it was told to point", "pod_wrong_direction"),
-                   "SensorsDisagree": ("steering motor encoder and absolute encoder more than 3\u00b0 apart", "pod_drifts"),
-                   "Backwards": ("wheel turned against its command", "wheel_backwards")}
-    for name, rule in monitor.ROBOT_LOG_NAMES.items():
-        symptom, text = monitor.RULES[rule]
-        watch_words.setdefault(name, (text[3:] if text.startswith("is ") else text, symptom))
+    words = watch_words()
     watched, starts = {}, []
     for key in sorted(k for k in series if k.startswith("/RealOutputs/SlothTune/Watch/")):
         module, _, rule = key[len("/RealOutputs/SlothTune/Watch/"):].rpartition("/")
@@ -344,7 +405,7 @@ def summarize(series, wiring_map=None):
     for i, (t, rule, module) in enumerate(starts):
         if i in told:
             continue
-        what, symptom = watch_words.get(rule, (rule, None))
+        what, symptom = words.get(rule, (rule, None))
         title = next((x["title"] for x in diagnose.SYMPTOMS if x["id"] == symptom), None)
         look = f" Troubleshoot: \"{title}\"." if title else ""
         together = [j for j in range(i, len(starts)) if j not in told and starts[j][1] == rule
@@ -361,6 +422,33 @@ def summarize(series, wiring_map=None):
         told.add(i)
         who = "The robot" if module == "Robot" else module
         ev(t, "warn", f"{who}: {what}.{look}", None, {"module": module, "symptom": symptom}, kind="watch", value=rule)
+
+    # Decision 320: the radio stopped answering the roboRIO while the robot code ran and logged on: the
+    # radio, not the roboRIO (a roboRIO restarting ends the log, below).
+    sim = bool(getattr(series, "simulated", False))
+    for t, dur, to_end in radio_gaps(series, end):
+        if to_end:
+            if dur < RADIO_MISS_S:
+                continue
+            ev(t, "error", f"The radio stopped answering the roboRIO {dur:.0f} s before this log ended, and never "
+               "answered again: the radio lost power, or the whole robot did.", "robot_network", {"radio": True},
+               kind="radio_lost", value=dur)
+        elif dur >= RADIO_REBOOT_S:
+            ev(t, "error", f"The radio stopped answering the roboRIO for {dur:.0f} s while the robot code kept running: "
+               "about as long as a radio takes to restart, so the radio lost power or rebooted, not the roboRIO.",
+               "robot_network", {"radio": True}, kind="radio_lost", value=dur)
+        elif dur >= RADIO_MISS_S:
+            ev(t, "warn", f"The radio didn't answer the roboRIO for {dur:.0f} s while the robot code kept running: "
+               "too short for a radio restart, so the Ethernet cable between the radio and the roboRIO, or the "
+               "radio's power flickering.", "robot_network", {"radio": True}, kind="radio_lost", value=dur)
+    enabled = series.get("/DriverStation/Enabled") or []
+    if enabled and enabled[-1][1] and not sim:
+        radio = series.get(RADIO) or []
+        tail = (" The radio answered the roboRIO right up to the end, so the radio didn't go first."
+                if radio and radio[-1][1] else "")
+        ev(end, "error", "The log stops while the robot was enabled: the roboRIO lost power or rebooted, or the robot "
+           "code crashed (a roboRIO is back in about 30 s, a radio in about a minute)." + tail, "power_path",
+           {"radio": bool(tail)}, kind="log_cut")
 
     # Gains changed while the robot code ran (from the laptop or AdvantageScope): a robot that
     # drove differently halfway through has its reason here.
@@ -413,7 +501,7 @@ def summarize(series, wiring_map=None):
             findings.append(f)
     resets = {}
     for e in events:
-        if "rebooted" in e["text"]:
+        if e.get("kind") == "reboot":
             m = e["where"]["devices"][0]
             resets[m] = resets.get(m, 0) + 1
     if wiring_map or resets:
@@ -447,6 +535,8 @@ def summarize(series, wiring_map=None):
     return {"info": info, "duration_s": end, "phases": ph, "battery_min": min(batt) if batt else None,
             "loop_overruns": len(over), "events": events, "findings": findings, "summary": summary,
             "battery": bat["battery"], "driving": driving(series),
+            "faults": faults(series, ph), "faults_logged": any(k.startswith(FAULTS) for k in series),
+            "radio_logged": bool(series.get(RADIO)), "radio_answered": any(v for _, v in series.get(RADIO) or []),
             "simulated": bool(getattr(series, "simulated", False)),
             "replayed": bool(getattr(series, "replayed", False))}
 

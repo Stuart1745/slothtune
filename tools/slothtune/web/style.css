@@ -2374,6 +2374,10 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 .l-common { background: var(--info-bg); color: var(--info); }
 .l-less-common { background: var(--seg); color: var(--ink); }
 .l-rare { border-color: var(--rule); color: var(--muted); }
+.pm-ftimes { padding: 2px 8px 6px 62px; }
+.pm-ftimes p { margin: 0; }
+.pm-ftimes ul { margin: 2px 0 0; padding-left: 18px; }
+.pm .pm-ftimes li { max-width: none; }
 .pm-views { display: flex; }
 .pm-views button { flex: 1; white-space: nowrap; }
 .pm-vn { font: 700 12px/1 var(--mono); opacity: .8; }
