@@ -22,6 +22,12 @@ the robot from empirical evidence."
    and its possible causes, the common ones first, each with its check and its fix.
 
 What the logs can't show is said too: a clean report is never read as a clean robot.
+
+Decision 339 (Stuart 12-18: "help detect brownouts and prevent brown outs"): every brownout and NEAR
+miss (the bus under battery.NEAR_MISS_V without browning out, or most SPARKs warning of low voltage at
+once) with when, how low, how long and why (:mod:`powerdips`: the motors pulling, the total current,
+the battery in); the count per match and its trend; and per battery, so one that sags more than the
+others is named as tired.
 """
 
 from __future__ import annotations
@@ -38,9 +44,11 @@ from . import buildquality as BQ
 from . import diagnose
 from . import dslog
 from . import logsummary as L
+from . import battery as BATT
+from . import powerdips as PD
 from .runs import DATA
 
-READ_VERSION = 3                      # bump when a match's read changes shape: old reads are read again
+READ_VERSION = 4                      # bump when a match's read changes shape: old reads are read again
 ROBOT_DIRS = ("/U/logs", "/home/lvuser/logs")   # AkLogging.USB_LOGS, AkLogging.SD_LOGS
 CACHE = os.path.join(DATA, "robotlogs")
 READS = os.path.join(DATA, "postmatch_reads")
@@ -176,6 +184,7 @@ def read_match(path, wiring_map=None, cache=READS):
            "faults": s.get("faults") or {}, "faults_logged": bool(s.get("faults_logged")),
            "radio_logged": bool(s.get("radio_logged")), "radio_answered": bool(s.get("radio_answered"))}
     out["acute"] = acute(series, out["events"], s.get("phases") or [])
+    power(out, series, s.get("phases") or [])
     out["measures"] = measures(out)
     out["auto"] = AC.auto_track(series)
     try:
@@ -261,6 +270,121 @@ def acute(series, events, phases):
     return out
 
 
+# ---------------------------------------------------------------------------- brownouts and near misses (339)
+
+def power(m, series, ph):
+    """Decision 339: a match's brownouts and near misses (:func:`powerdips.read`) kept on its read as
+    ``power``; each brownout event's words carry its cause, each near miss becomes an event, and the SPARK
+    warnings that were part of a dip are marked so they aren't counted again by themselves."""
+    dips, _ = PD.read(series, m["events"], ph)
+    m["power"] = [{k: d.get(k) for k in ("t", "when", "kind", "low_v", "dur_s", "source", "battery", "sparks", "text")}
+                  | {"cause": {k: d["cause"][k] for k in ("total_a", "motors", "kinds")}} for d in dips]
+    for d in dips:
+        if d["kind"] == "brownout":
+            e = next((e for e in m["events"] if e.get("kind") == "brownout" and abs(e["t"] - d["t"]) < 1e-6), None)
+            if e:
+                e["text"] = d["text"]
+                continue
+        m["events"].append({"t": d["t"], "when": d["when"], "level": "error" if d["kind"] == "brownout" else "warn",
+                            "text": d["text"], "learn": "voltage_sag", "where": {}, "kind": d["kind"],
+                            "value": d["low_v"]})
+    for e in m["events"]:
+        if e.get("kind") == "low_supply" and any(d["t"] - 0.3 <= e["t"] <= d["t"] + (d["dur_s"] or 0) + 0.3 for d in dips):
+            e["in_dip"] = True
+    m["events"].sort(key=lambda e: e["t"])
+
+
+def by_battery(matches):
+    """Per battery across the matches: ``{id: {"matches", "brownouts", "near_misses", "lowest", "labels"}}``.
+    A dip counts for the battery in at that moment; a match for every battery in during it."""
+    out = {}
+    for m in matches:
+        ids = {d.get("battery") for d in m.get("power") or [] if d.get("battery")} | ({m["battery"]} if m.get("battery") else set())
+        for bid in ids:
+            b = out.setdefault(bid, {"matches": 0, "brownouts": 0, "near_misses": 0, "lowest": None, "labels": []})
+            b["matches"] += 1
+            b["labels"].append(m["label"])
+            low = m.get("battery_min")
+            if isinstance(low, (int, float)) and math.isfinite(low) and low > 1 and ids == {bid}:
+                b["lowest"] = low if b["lowest"] is None else min(b["lowest"], low)
+        for d in m.get("power") or []:
+            bid = d.get("battery") or m.get("battery")
+            if bid in out:
+                out[bid]["brownouts" if d["kind"] == "brownout" else "near_misses"] += 1
+    return out
+
+
+def _battery_line(bid, b):
+    n = b["brownouts"] + b["near_misses"]
+    return (f"Battery {bid}: {b['brownouts']} brownout{'s' if b['brownouts'] != 1 else ''} and {b['near_misses']} near "
+            f"miss{'es' if b['near_misses'] != 1 else ''} in {b['matches']} match{'es' if b['matches'] != 1 else ''} "
+            f"({n / b['matches']:.1f} a match)" + (f", lowest {b['lowest']:.1f} V" if b["lowest"] is not None else ""))
+
+
+TIRED_RATIO = 2.0     # a battery with this many times the others' dips a match, and
+TIRED_EXTRA = 1.0     # at least this many more a match, is tired
+TIRED_LOWER_V = 0.5   # or one whose lowest voltage is this much under the others' lowest
+
+
+def _power_issues(found, matches):
+    """Decision 339: the brownout and near-miss issues get each battery's tally as evidence, and the causes
+    the logs pointed at move up; a battery that sags more than the others is an issue of its own."""
+    per = by_battery(matches)
+    rows = sorted(per.items(), key=lambda kv: str(kv[0]))
+    tally = {"match": "By battery", "file": "", "count": 1, "more": 0,
+             "items": [{"text": _battery_line(bid, b), "source": "the match logs, with the battery picked for each"}
+                       for bid, b in rows]}
+    for x in found:
+        if x["kind"] not in ("brownout", "near_miss"):
+            continue
+        if len(rows) >= 1:
+            x["evidence"].append(dict(tally))
+        seen = set()
+        for i, m in enumerate(matches):
+            if x["counts"][i]:
+                seen |= {k for d in m.get("power") or [] if d["kind"] == x["kind"] for k in d["cause"]["kinds"]}
+        x["causes"] = _causes_seen(x["causes"], seen)
+    n = len(matches)
+    for bid, b in rows:
+        others = [o for k, o in per.items() if k != bid and o["matches"]]
+        if not others or bid == BATT.BORROWED:
+            continue
+        rate = (b["brownouts"] + b["near_misses"]) / b["matches"]
+        orate = sum(o["brownouts"] + o["near_misses"] for o in others) / sum(o["matches"] for o in others)
+        olow = [o["lowest"] for o in others if o["lowest"] is not None]
+        more = rate >= TIRED_EXTRA + orate and rate >= TIRED_RATIO * orate
+        lower = b["lowest"] is not None and olow and b["lowest"] <= min(olow) - TIRED_LOWER_V
+        if not (more or lower):
+            continue
+        counts = [sum(1 for d in m.get("power") or [] if (d.get("battery") or m.get("battery")) == bid)
+                  if bid in ({m.get("battery")} | {d.get("battery") for d in m.get("power") or []}) else 0 for m in matches]
+        word, sentence = trend(counts) if any(counts) else ("once", f"In {b['matches']} of {n} matches.")
+        cat = CATALOG["tired_battery"]
+        why = (f"{rate:.1f} brownouts and near misses a match against {orate:.1f} for the other batteries" if more else
+               f"lowest {b['lowest']:.1f} V against {min(olow):.1f} V at worst for the others")
+        found.append({"key": f"tired_battery:{bid}", "kind": "tired_battery", "level": cat["level"],
+                      "title": f"Battery {bid} sags more than the others", "what": f"{cat['what']} Here: {why}.",
+                      "counts": counts, "trend": word or "once", "trend_text": sentence, "worst": None,
+                      "evidence": [dict(tally)], "where": [f"Battery {bid}: its lugs, its leads and its SB50, then the battery."],
+                      "causes": list(cat["causes"]), "learn": list(cat["learn"]), "symptom": None, "from": "logs"})
+
+
+def _causes_seen(causes, seen):
+    """Causes the logs pointed at (their ``seen_as`` kinds) say so; one the logs saw is common here,
+    whatever it is in general. The order stays the catalog's: common first, and within them the battery,
+    the main power path, the drive, then a mechanism."""
+    out = []
+    for c in causes:
+        c = dict(c)
+        if seen & set(c.get("seen_as") or ()):
+            c["likely"] = "common"
+            c["check"] = "Seen in these logs. " + c["check"]
+            c["seen"] = True
+        out.append(c)
+    order = {"common": 0, "less common": 1, "rare": 2}
+    return sorted(out, key=lambda c: order.get(c["likely"], 1))
+
+
 # ---------------------------------------------------------------------------- numbers, match by match
 
 def measures(m):
@@ -273,7 +397,8 @@ def measures(m):
     ac = m.get("acute") or []
     out = {"battery_min": m.get("battery_min"), "can_per_min": round(errs / mins, 2) if mins > 0.2 else None,
            "overruns": m.get("loop_overruns"), "hits": sum(1 for a in ac if a["kind"] == "hit"),
-           "jams": sum(1 for a in ac if a["kind"] == "jam")}
+           "jams": sum(1 for a in ac if a["kind"] == "jam"),
+           "near_misses": sum(1 for d in m.get("power") or [] if d["kind"] == "near_miss")}
     for mot, f in (bq.get("feeds") or {}).items():
         if f.get("feed_r") is not None:
             out[f"feed|{mot}"] = round(f["feed_r"] * 1000, 1)
@@ -292,6 +417,7 @@ MEASURES = {"battery_min": ("Lowest battery voltage", "V", "lower", 0.3, 0.0, "v
             "overruns": ("Long robot loops", "", "higher", 5.0, 0.5, "zero_order_hold"),
             "hits": ("Hard hits", "", None, 0, 0, "build_quality"),
             "jams": ("Jams", "", "higher", 0.5, 0.0, "build_quality"),
+            "near_misses": (f"Near brownouts (under {BATT.NEAR_MISS_V:.1f} V)", "", "higher", 0.5, 0.0, "voltage_sag"),
             "feed": ("{m}: wiring resistance", "mΩ", "higher", 5.0, 0.25, "wire_loss"),
             "drag": ("{m}: current against its siblings", "×", "higher", 0.15, 0.0, "build_quality"),
             "temp": ("{m}: hottest", "°C", "higher", 8.0, 0.0, "heat_estimate")}
@@ -370,8 +496,13 @@ def ds_session_for(match, sessions):
 
 # ---------------------------------------------------------------------------- what each trouble means
 
-def _c(likely, cause, check, fix):
-    return {"likely": likely, "cause": cause, "check": check, "fix": fix}
+def _c(likely, cause, check, fix, seen_as=()):
+    """A possible cause. ``seen_as``: the :func:`powerdips.cause` kinds that point at it, so a cause the
+    logs show moves up (decision 339)."""
+    out = {"likely": likely, "cause": cause, "check": check, "fix": fix}
+    if seen_as:
+        out["seen_as"] = list(seen_as)
+    return out
 
 
 CATALOG = {
@@ -385,13 +516,67 @@ CATALOG = {
                "retire a battery whose resistance keeps climbing."),
             _c("common", "Too much current at once: the drive and mechanisms all pulling hard together",
                "When it happened: pushing, or accelerating hard? The drive's current limits in the code.",
-               "Lower the drive motors' current limits; don't start every mechanism at the same moment."),
+               "Lower the drive motors' current limits; don't start every mechanism at the same moment.",
+               ("drive_accel", "drive_stall", "drive_hard", "hit", "mech")),
             _c("less common", "A loose or high-resistance main power path: the battery leads, the SB50, the main "
                "breaker, the PDH's input", "Tug each with the robot off; look for discolored or hot parts. Build quality "
                "measures the main path across batteries.", "Tighten the lugs, re-crimp the SB50."),
+            _c("less common", "A mechanism stalled: held against a hard stop or jammed, pulling its full current",
+               "The evidence names it (stalled: amps but not turning).", "Stop it short of the hard stop, free the jam, "
+               "lower its current limit.", ("mech_stall",)),
             _c("rare", "A short, or a damaged wire drawing current", "Look along the wiring for pinched, rubbed or "
                "melted insulation.", "Replace the wire; protect it where it rubs.")],
         "learn": ["voltage_sag", "battery", "current_limit", "power_path"]},
+    # Decision 339: the same sag stopping short of a brownout. Fixes common first: the battery, the main
+    # power path, the drive's current, then a mechanism stalling.
+    "near_miss": {
+        "title": f"Near brownouts: the battery dipped under {BATT.NEAR_MISS_V:.1f} V", "level": "warn",
+        "what": f"The bus voltage fell under {BATT.NEAR_MISS_V:.1f} V without browning out (the roboRIO cuts the motors "
+                f"at {BATT.BROWNOUT_V:g} V), or most SPARKs warned of low voltage at once. Nothing stopped yet, but a "
+                "harder push or a more tired battery turns this into a brownout. Each one below says why: which "
+                "motors pulled the current, the total, and which battery was in.",
+        "causes": [
+            _c("common", "A part-charged or tired battery", "Which battery was in (By battery, below): does one dip more "
+               "than the others? Was it fresh before the match (Match checks, Pre-flight)?", "Charge it fully and let it "
+               "rest before a match, or swap it for a fresh one; take a battery that dips more than the others out of "
+               "matches."),
+            _c("common", "The main power path: the SB50 connector, the battery lugs, the main breaker's bolts, the PDH's "
+               "input", "Robot off: tug the SB50 and each lug; after a match, feel for a warm joint and look for "
+               "discolored metal. Build quality measures the path across batteries.", "Tighten the lugs and breaker "
+               "bolts; re-crimp or replace a worn SB50."),
+            _c("common", "The drive pulling too much at once: accelerating hard, or pushing with the wheels stalled",
+               "The evidence says when: \"the drive accelerating hard\" or \"the drive stalled, pushing\". The drive "
+               "motors' current limit in the code, and how fast the stick ramps.", "Lower the drive motors' current "
+               "limit, or ramp the acceleration (a slew rate on the stick); ease off when pinned against a robot.",
+               ("drive_accel", "drive_stall", "drive_hard", "hit")),
+            _c("less common", "A mechanism stalling: held against a hard stop or jammed, pulling its full current",
+               "The evidence names it (stalled: amps but not turning).", "Stop it short of the hard stop, free the jam, "
+               "lower its current limit.", ("mech_stall",))],
+        "learn": ["voltage_sag", "battery", "power_path", "current_limit"]},
+    "low_supply": {
+        "title": "Warned of low voltage by itself", "level": "warn",
+        "what": "A SPARK warned that its input voltage fell low (its brownout warning) while the rest of the robot "
+                "didn't: the trouble is between the PDH and that controller.",
+        "causes": [
+            _c("common", "A loose or high-resistance power connection to this controller: its Powerpole, lever nut or "
+               "PDH port screw", "Robot off: tug its power wires at both ends.", "Re-seat and tighten; re-crimp a "
+               "connector that pulls out."),
+            _c("less common", "Wire too thin or too long for its current", "The wire's gauge and length to that "
+               "controller.", "Use 12 AWG for a 40 A port; keep it short."),
+            _c("rare", "A failing controller", "Swap it with a spare: does the warning follow it?", "Replace it.")],
+        "learn": ["power_path", "crimp_powerpole", "pdh"]},
+    "tired_battery": {
+        "title": "Tired battery", "level": "warn",
+        "what": "This battery's matches had more brownouts and near misses than the other batteries', or sagged lower: "
+                "it holds less than they do.",
+        "causes": [
+            _c("common", "The battery is worn: its resistance has grown", "Its sag on the Battery screen (How each "
+               "battery is doing); a battery tester.", "Practice only, or retire it."),
+            _c("less common", "It went into matches part-charged", "Whether Match checks said FRESH before those matches.",
+               "Charge it fully and let it rest; check it is fresh before a match."),
+            _c("less common", "Its own leads or SB50 are worn (they go with the battery)", "Its lugs and SB50: tight, "
+               "clean, not discolored.", "Tighten or replace its leads and connector.")],
+        "learn": ["battery", "battery_charging", "voltage_sag"]},
     "busoff": {
         "title": "The CAN bus shut itself down (bus-off)", "level": "bad",
         "what": "The roboRIO saw so many CAN errors that it switched its CAN bus off: every CAN controller stopped "
@@ -610,7 +795,7 @@ def _watch_causes(symptom):
 
 def _key(e):
     k, w = e.get("kind"), e.get("where") or {}
-    if k in ("brownout", "busoff", "can_errors", "radio_lost", "log_cut"):
+    if k in ("brownout", "busoff", "can_errors", "radio_lost", "log_cut", "near_miss"):
         return k, None
     if k == "pdh_fault":
         v = e.get("value")
@@ -704,7 +889,7 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
         src = f"match log {m['name']}"
         for e in m.get("events") or []:
             kind, sub = _key(e)
-            if not kind or kind == "low_supply":
+            if not kind or (kind == "low_supply" and e.get("in_dip")):
                 continue
             add(kind, sub, i, f"{e['when']}: {e['text']}", src, e.get("value") if isinstance(e.get("value"), (int, float)) else None,
                 "bad" if e["level"] == "error" else "warn" if e["level"] == "warn" else "info")
@@ -752,7 +937,7 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
             title = f"Possible damage after a hit or jam: {sub}"
         elif kind == "jam":
             title = f"{sub} jammed (powered, but not turning)"
-        elif kind in ("reboot", "dropout", "guard"):
+        elif kind in ("reboot", "dropout", "guard", "low_supply"):
             title = f"{sub}: {title[0].lower() + title[1:]}" if kind != "dropout" else f"{title}: {sub}"
         elif kind == "breaker":
             devs = next((it["text"] for row in g["items"] for it in row), "")
@@ -762,7 +947,8 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
             title = f"{sub}"
         worst = None
         vals = [v for row in g["values"] for v in row]
-        if kind == "brownout" and vals:
+        vals = [v for v in vals if isinstance(v, (int, float)) and math.isfinite(v)]
+        if kind in ("brownout", "near_miss") and vals:
             worst = f"lowest {min(vals):.1f} V"
         elif kind in ("dropout", "ds_drop") and vals:
             worst = f"longest {max(vals):.2f} s"
@@ -776,6 +962,7 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
                     "evidence": evidence, "where": _where(kind, sub, wiring_map), "causes": causes,
                     "learn": learn, "symptom": symptom, "from": "logs"})
     out = _merge_dropouts(out)
+    _power_issues(out, matches)
     out.sort(key=lambda x: (LEVEL_RANK.get(x["level"], 2), TREND_RANK.get(x["trend"], 9), -sum(1 for c in x["counts"] if c)))
     return out
 
@@ -920,7 +1107,7 @@ def log_checks(read):
     return out
 
 
-CHECKED = [("brownout", "Brownouts"), ("busoff", "The CAN bus shutting down"), ("dropout", "Devices dropping off CAN"),
+CHECKED = [("brownout", "Brownouts"), ("near_miss", f"Near brownouts (dips under {BATT.NEAR_MISS_V:.1f} V)"), ("busoff", "The CAN bus shutting down"), ("dropout", "Devices dropping off CAN"),
            ("reboot", "Controllers rebooting"), ("breaker", "Breakers tripping"), ("guard", "Motors overheating"),
            ("overrun", "Long robot loops"), ("watch", "The robot's swerve checks"), ("jam", "Jams"),
            ("damage", "Trouble right after a hit")]
