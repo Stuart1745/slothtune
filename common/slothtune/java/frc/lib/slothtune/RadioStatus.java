@@ -92,6 +92,9 @@ final class RadioStatus {
    *
    * @return whether it handed one on
    */
+  // The == is on purpose: the same object means the poller has stored nothing new since the last
+  // loop (the cheap check every 20 ms); a new object is then compared by value.
+  @SuppressWarnings("ReferenceEquality")
   boolean record(Consumer<Result> sink) {
     Result r = latest.get();
     if (r == null || r == recorded) {

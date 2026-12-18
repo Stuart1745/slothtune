@@ -465,3 +465,4 @@ Tracer
 Iterative
 Competitions
 Selectable
+Equality
