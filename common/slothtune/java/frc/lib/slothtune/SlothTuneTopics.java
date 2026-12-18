@@ -338,6 +338,23 @@ public final class SlothTuneTopics {
   /** False when slothtune.json switched the guard off. */
   public static final String MOTORS_GUARD_ON = MOTORS + "GuardOn";
 
+  // ---------------------------------------------------------------- brownout guard (decision 341)
+  public static final String BROWNOUT = MOTORS + "Brownout/";
+  /** "on" (its trims reach the motors) or "shadow" (off: it only says what it would have done). */
+  public static final String BROWNOUT_MODE = BROWNOUT + "Mode";
+  /** Its settings in words, e.g. "floor 7.50 V, starts at 8.00 V, trims mechanisms then drive ...". */
+  public static final String BROWNOUT_SETTINGS = BROWNOUT + "Settings";
+  /**
+   * Nine numbers: battery volts, volts predicted for the next loop, resting volts, ohms, fitted
+   * (1 once a fit was trusted), drive cap A, mechanism cap A (0 when not trimming), depth into the
+   * band 0-1, episodes so far.
+   */
+  public static final String BROWNOUT_STATE = BROWNOUT + "State";
+  /** What it is doing now ("trimming the drive to 45 A: battery 7.8 V"); empty when nothing. */
+  public static final String BROWNOUT_NOW = BROWNOUT + "Now";
+  /** Its last episode, once it was over; empty before the first. */
+  public static final String BROWNOUT_LAST = BROWNOUT + "Last";
+
   // ---------------------------------------------------------------- systems (TunableSystem)
   public static final String SYSTEMS = ROOT + "/Systems/";
   /** Each registered system, in order: its name, kind (FLYWHEEL, PIVOT...), units and motors (comma list). */

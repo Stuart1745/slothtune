@@ -771,7 +771,19 @@ class RobotLink:
             "motors": rows,
             "report": list(self.get("str[]", C.MOTORS_REPORT)),
             "events": list(self.get("str[]", C.MOTORS_EVENTS)),
+            "brownout": self.brownout(),
         }
+
+    def brownout(self):
+        """Decision 341: the brownout guard as the robot reports it; None from robot code without it."""
+        mode = self.get("str", C.BROWNOUT_MODE, "")
+        if not mode:
+            return None
+        state = list(self.get("double[]", C.BROWNOUT_STATE))
+        out = {k: (state[i] if i < len(state) else None) for i, k in enumerate(C.BROWNOUT_STATE_KEYS)}
+        out.update(mode=mode, settings=self.get("str", C.BROWNOUT_SETTINGS, ""),
+                   now=self.get("str", C.BROWNOUT_NOW, ""), last=self.get("str", C.BROWNOUT_LAST, ""))
+        return out
 
     def override_motors(self, name="ALL", seconds=C.MAX_OVERRIDE_S, timeout=3.0):
         """Holds heat shutoffs at half current for a while (0 cancels). Returns the robot's answer."""

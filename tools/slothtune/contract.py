@@ -149,6 +149,20 @@ MOTORS_FIRMWARE = MOTORS + "Firmware"
 MOTORS_SETTINGS = MOTORS + "Settings"
 MOTORS_DUTY = MOTORS + "Duty"
 
+# Decision 341: the brownout guard (BrownoutGuard.java). Mode "on" or "shadow" (off: it only says what
+# it would have done); State is nine numbers, BROWNOUT_STATE_KEYS; Now and Last are sentences.
+BROWNOUT = MOTORS + "Brownout/"
+BROWNOUT_MODE = BROWNOUT + "Mode"
+BROWNOUT_SETTINGS = BROWNOUT + "Settings"
+BROWNOUT_STATE = BROWNOUT + "State"
+BROWNOUT_NOW = BROWNOUT + "Now"
+BROWNOUT_LAST = BROWNOUT + "Last"
+BROWNOUT_STATE_KEYS = ("volts", "predicted_v", "rest_v", "ohms", "fitted", "drive_cap_a", "mechanism_cap_a",
+                       "depth", "episodes")
+# Its settings when slothtune.json says nothing (BrownoutGuard.Settings): test_brownout checks they match.
+BROWNOUT_DEFAULTS = {"enabled": False, "floorV": 7.5, "startV": 8.0, "hysteresisV": 0.3, "restoreS": 1.5,
+                     "driveMinA": 20, "mechanismMinA": 10, "order": ["mechanisms", "drive"], "never": []}
+
 # Which battery is in: a "String Chooser" a dashboard shows as a drop-down; a client writes "selected".
 BATTERY_CHOOSER = "/SmartDashboard/Battery/"
 BATTERY_SELECTED = BATTERY_CHOOSER + "selected"

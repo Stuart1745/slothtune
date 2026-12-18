@@ -71,6 +71,25 @@
           </div>
           <div id="ovr-reply" class="small" style="margin-top:6px"></div>
         </details>
+        <!-- Decision 341: the brownout guard. Folded like the override: its summary says whether it is on
+             and what it last did; a trim happening now opens it. -->
+        <details class="panel motors-fold" id="bo-panel">
+          <summary><h3 data-tip="motors.brownout" data-quiet>Brownout guard</h3>
+            <span class="small muted" id="bo-sum">Connect to a robot to see it.</span></summary>
+          ${HowTo.block(`<p class="small">When the battery sags toward the roboRIO's brownout line (a roboRIO 2 cuts every motor
+            near 6.75 V), it lowers current limits for a moment: mechanisms first, then the drive, never the steering, never
+            below each one's least. It lets go gradually once the battery is back. <b>Off</b>, it only says what it would have
+            done, so a practice field can show its effect before you turn it on.</p>`, "How it works", { inline: true })}
+          <div id="bo-now" class="callout warn" hidden></div>
+          <p class="small" id="bo-live"></p>
+          <p class="small" id="bo-last"></p>
+          <div class="row small" style="gap:8px">
+            <label class="row" data-tip="motors.bo-on"><input type="checkbox" id="bo-on"> On</label>
+            <label class="row" data-tip="motors.bo-floor">floor <input class="in-5" id="bo-floor" type="number" min="6.8" max="10" step="0.05"> V</label>
+            <label class="row" data-tip="motors.bo-start">starts at <input class="in-5" id="bo-start" type="number" min="7" max="11" step="0.05"> V</label>
+            <button class="btn" id="bo-save" data-tip="motors.bo-save" disabled>Save…</button>
+          </div>
+        </details>
         <details class="panel motors-fold" id="rules-panel">
           <summary><h3 data-tip="motors.rules" data-quiet>How the guard decides</h3>
             <span class="small muted">Its three judges and each motor type's limits.</span></summary>
@@ -194,6 +213,8 @@
     setHTML($("#motor-report", root), report.length ? report.map(l => `<li>${esc(l)}</li>`).join("")
       : `<li class="muted">Every motor's current limit is within the team policy.</li>`);
 
+    paintBrownout(guard.brownout);
+
     const left = Math.max(0, ...rows.map(m => m.override_s || 0));
     setText($("#ovr-sum", root), left > 0 ? `On: ${fmt(left, 0)} s left.` : rows.length ? "End of a match: keep a heat-cut motor running." : "No motors are being watched.");
     // An override that is on is never folded away.
@@ -210,6 +231,61 @@
       goReady();
     }
   }
+
+  // Decision 341: the brownout guard, as the robot reports it (null from robot code without it).
+  function paintBrownout(b) {
+    const panel = $("#bo-panel", root);
+    if (!b) {
+      setText($("#bo-sum", root), "Not in this robot's code: update its Sloth Tune library.");
+      setHidden($("#bo-now", root), true);
+      setText($("#bo-live", root), "");
+      setText($("#bo-last", root), "");
+      return;
+    }
+    const on = b.mode === "on";
+    setText($("#bo-sum", root), b.now ? (on ? "Trimming now." : "Off: it would be trimming now.")
+      : on ? `On${b.episodes ? `: trimmed ${fmt(b.episodes, 0)} time${b.episodes === 1 ? "" : "s"}` : ", nothing trimmed yet"}.`
+      : `Off (shadow)${b.episodes ? `: would have trimmed ${fmt(b.episodes, 0)} time${b.episodes === 1 ? "" : "s"}` : ""}.`);
+    // A trim that reaches the motors now is never folded away.
+    if (on && b.now && !panel.open) panel.open = true;
+    setHidden($("#bo-now", root), !b.now);
+    setText($("#bo-now", root), b.now ? b.now.charAt(0).toUpperCase() + b.now.slice(1) + "." : "");
+    const known = Number.isFinite(b.volts) && b.volts > 1;
+    setText($("#bo-live", root), known
+      ? `Battery ${fmt(b.volts, 1)} V now; at rest about ${fmt(b.rest_v, 1)} V. Resistance ${fmt(1000 * b.ohms, 0)} mΩ`
+        + (b.fitted ? " (measured as the current changed)." : " (assumed until the current changes enough to measure it).")
+      : "No battery reading yet.");
+    setText($("#bo-last", root), b.last || (on ? "No trims since the robot code started." : "Nothing it would have trimmed since the robot code started."));
+  }
+
+  // The setting, from slothtune.json (the state, every second): written into the inputs until someone edits them.
+  let boSaved = null;
+  const boInputs = () => ["#bo-on", "#bo-floor", "#bo-start"].map(s => $(s, root));
+  function fillBrownout(s) {
+    if (!s || root.dataset.boEdited) return;
+    const key = JSON.stringify(s);
+    if (key === boSaved) return;
+    boSaved = key;
+    const [on, floor, start] = boInputs();
+    on.checked = !!s.enabled;
+    floor.value = s.floorV;
+    start.value = s.startV;
+    $("#bo-save", root).disabled = true;
+  }
+  boInputs().forEach(el => el.oninput = () => { root.dataset.boEdited = "1"; $("#bo-save", root).disabled = false; });
+  $("#bo-save", root).onclick = async () => {
+    const [on, floor, start] = boInputs();
+    const f = Number(floor.value), s = Number(start.value);
+    if (!(f >= 6.8 && f <= 10)) { App.toast("The floor must be 6.8 to 10 V."); return; }
+    if (!(s >= f + 0.2 && s <= 11)) { App.toast("Trimming must start at least 0.2 V above the floor, and at most 11 V."); return; }
+    const at = k => ["brownoutGuard", k];
+    const edits = [{ file: "slothtune.json", path: at("enabled"), value: on.checked },
+      { file: "slothtune.json", path: at("floorV"), value: f }, { file: "slothtune.json", path: at("startV"), value: s }];
+    if (await App.previewAndSave({ kind: "edits", edits }, on.checked ? "Brownout guard on" : "Brownout guard off (shadow)")) {
+      delete root.dataset.boEdited;
+      boSaved = null;
+    }
+  };
 
   // Worst stage across every motor, on the header, whichever tab is open.
   function paintChip(L) {
@@ -307,6 +383,7 @@
   App.on("tab", t => { if (t === "motors") paintInventory(); });
 
   App.on("state", st => {
+    fillBrownout(st.brownout_setting);
     const kinds = st.motor_kinds || {};
     // Written only when it changes: the state arrives every second.
     const most = String(st.max_override_s || 20), mostEl = $("#ovr-max", root);

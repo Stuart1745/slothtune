@@ -222,6 +222,8 @@ public final class MotorGuard {
     double lastLimitSendS = Double.NEGATIVE_INFINITY;
     /** Holding a game piece at this many amps (HoldCurrent); 0 when not. */
     volatile int holdA;
+    /** Decision 341: the brownout guard's cap, amps; 0 when it isn't trimming this motor. */
+    int brownoutCapA;
     double tempC = Double.NaN;
     double amps = Double.NaN;
     double busVolts = Double.NaN;
@@ -405,6 +407,11 @@ public final class MotorGuard {
       return activeLimitA;
     }
 
+    /** The brownout guard's cap on this motor now, amps; 0 when it isn't trimming it (decision 341). */
+    public int brownoutCapA() {
+      return brownoutCapA;
+    }
+
     public double overrideRemainingS(double nowS) {
       return Math.max(0, overrideUntilS - nowS);
     }
@@ -438,6 +445,11 @@ public final class MotorGuard {
   static final double SHUTOFF_HEAT = 0.85;
   static final double NO_OVERRIDE_HEAT = 0.95;
   static final double RESEND_S = 2.0;
+  /**
+   * Decision 341: a brownout trim that lowers a limit is sent this soon after the last send (a sag
+   * lasts tenths of a second); one that lets it go back up waits the usual half second.
+   */
+  static final double TRIM_SEND_S = 0.1;
   /**
    * Decision 318 (Stuart 12-14; Sloth Tune's own loop took 22-31 ms of every 20 on 12-05 and 12-07):
    * what changes slowly (temperature, supply volts, warnings, faults) is read ten times a second, each
@@ -758,10 +770,17 @@ public final class MotorGuard {
       case DERATE -> Math.max(SHUTOFF_LIMIT_A, base / 2);
       case SHUTOFF -> SHUTOFF_LIMIT_A;
     };
+    // Decision 341: the brownout guard's cap only ever lowers the limit: the lower of the two wins,
+    // so the two never fight, and the cap can never raise a limit above what the code set.
+    boolean trimmed = m.brownoutCapA > 0 && m.brownoutCapA < limit;
+    if (trimmed) {
+      limit = m.brownoutCapA;
+    }
     // Send at once on a stage change; retry a refused send twice a second, not every loop
     // (each send is a blocking CAN transaction); and re-send a lowered limit every two seconds.
     double sinceSend = nowS - m.lastLimitSendS;
     boolean send = (limit != m.activeLimitA && (target != m.stage || sinceSend >= 0.5 || base != m.baseLimitA))
+        || (trimmed && limit < m.activeLimitA && sinceSend >= TRIM_SEND_S)
         || (limit != base && sinceSend >= RESEND_S)
         || (m.resendLimit && sinceSend >= 0.5);
     if (send) {
@@ -855,13 +874,36 @@ public final class MotorGuard {
   }
 
   private void event(double nowS, String text) {
+    log(nowS, text);
+    alerts.accept(text);
+  }
+
+  /**
+   * Adds a line to Recent changes without announcing it on the Driver Station: the brownout guard's
+   * episodes (decision 341), which the drive team reads after the match, not during it.
+   */
+  void log(double nowS, String text) {
     String line = String.format("%.1f s  %s", nowS, text);
     events.addLast(line);
     eventCount++;
     while (events.size() > MAX_EVENTS) {
       events.removeFirst();
     }
-    alerts.accept(text);
+  }
+
+  /**
+   * The robot's supply current estimated from its motors, amps: each one's current times its output
+   * (a controller draws from the battery about its motor's current times its duty). For a robot
+   * whose PDH current can't be read. Never copies the list: it runs every loop.
+   */
+  double supplyAmps() {
+    double sum = 0;
+    for (Motor m : motors.values()) {
+      if (Double.isFinite(m.amps) && Double.isFinite(m.duty)) {
+        sum += Math.abs(m.amps * m.duty);
+      }
+    }
+    return sum;
   }
 
   private static Stage max(Stage a, Stage b) {

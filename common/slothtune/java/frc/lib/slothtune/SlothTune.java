@@ -163,6 +163,10 @@ public final class SlothTune {
 
   // motor guard
   private final MotorGuard guard = new MotorGuard();
+  /** Decision 341: trims current limits near brownout; off (shadow) unless slothtune.json says. */
+  private final BrownoutGuard brownout;
+  private final StringPublisher brownoutNow;
+  private final StringPublisher brownoutLast;
   /** Whether a bring-up motor test paused the robot's code: resumed when the test ends, however. */
   private boolean robotCodePaused;
   private final Map<String, StringArrayPublisher> liveStrings = new HashMap<>();
@@ -441,6 +445,18 @@ public final class SlothTune {
     motorsEvents = nt.getStringArrayTopic(SlothTuneTopics.MOTORS_EVENTS).publish();
     nt.getBooleanTopic(SlothTuneTopics.MOTORS_GUARD_ON).publish().set(config.motorGuard);
     watchDrivetrain();
+    // Decision 341: never acts in simulation, whose SPARKs draw no real current.
+    brownout = new BrownoutGuard(config.brownout, !simulation);
+    nt.getStringTopic(SlothTuneTopics.BROWNOUT_MODE).publish().set(brownout.mode());
+    nt.getStringTopic(SlothTuneTopics.BROWNOUT_SETTINGS).publish().set(config.brownout.describe());
+    brownoutNow = nt.getStringTopic(SlothTuneTopics.BROWNOUT_NOW).publish();
+    brownoutLast = nt.getStringTopic(SlothTuneTopics.BROWNOUT_LAST).publish();
+    if (config.motorGuard) {
+      guard.note(brownout.acting()
+          ? "Brownout guard on: " + config.brownout.describe() + "."
+          : "Brownout guard off" + (config.brownout.enabled && simulation ? " in simulation" : "")
+              + ": it only says what it would have done (shadow). " + config.brownout.describe() + ".");
+    }
 
     envActive = nt.getStringTopic(SlothTuneTopics.ENV_ACTIVE).publish();
     visionAvailable = nt.getBooleanTopic(SlothTuneTopics.ENV_VISION_AVAILABLE).publish();
@@ -900,6 +916,11 @@ public final class SlothTune {
     return guard;
   }
 
+  /** The brownout guard (decision 341), for robot code that wants to read what it is doing. */
+  public BrownoutGuard brownoutGuard() {
+    return brownout;
+  }
+
   /**
    * Holds every motor's heat shutoff at half current for a while: for a match where losing a
    * motor costs more than the motor. Bind it to a button. Stalls still cut out.
@@ -1099,6 +1120,10 @@ public final class SlothTune {
     liveArray(SlothTuneTopics.MOTORS_BASE_LIMIT_A).set(base);
     liveArray(SlothTuneTopics.MOTORS_STALL_S).set(stall);
     liveArray(SlothTuneTopics.MOTORS_OVERRIDE_S).set(override);
+    // Decision 341: what the brownout guard sees and does (or would do, in shadow), at 10 Hz.
+    liveArray(SlothTuneTopics.BROWNOUT_STATE).set(brownout.state());
+    brownoutNow.set(brownout.now());
+    brownoutLast.set(brownout.last());
     List<String> report = guard.report();
     if (report.size() != publishedReportLines) {
       publishedReportLines = report.size();
@@ -1346,7 +1371,7 @@ public final class SlothTune {
   // Decision 318 (12-14): live data and the module watch, motor data and its alerts, timed apart.
   private static final String[] LOOP_PARTS = {"tracking", "motor guard", "PDH", "battery", "vision",
       "live data", "module watch", "motor data", "motor alerts", "overrides", "LEDs", "AdvantageKit",
-      "gains", "systems", "sensors", "tests", "status", "radio and faults"};
+      "gains", "systems", "sensors", "tests", "status", "radio and faults", "brownout guard"};
   private static final double LOOP_WARN_MS = 10.0;
   private static final double LOOP_WINDOW_S = 5.0;
   private static final double LOOP_SAY_EVERY_S = 60.0;
@@ -1434,10 +1459,14 @@ public final class SlothTune {
       trackClient(now);
       trackChassis(now);
       lap(0);
-      guard.update(now);
-      lap(1);
+      // The PDH first: the brownout guard sets its caps from this loop's battery before the motor
+      // guard sends any limit (decision 341).
       readPdhPower();
       lap(2);
+      guardBrownout(now);
+      lap(18);
+      guard.update(now);
+      lap(1);
       edu.wpi.first.networktables.ConnectionInfo[] conns = nt.getConnections();
       String batteryId = battery.update(now, conns.length, io.busVolts(), !signals.enabled());
       List<String> peerIds = new ArrayList<>(conns.length);
@@ -1538,6 +1567,21 @@ public final class SlothTune {
     radioConnected.set(r.connected());
     radioStatus.set(r.body());
     AkLogging.recordRadio(r.connected(), r.body());
+  }
+
+  /**
+   * Decision 341: the battery as the PDH reads it (its input voltage and the robot's total current);
+   * without a PDH, the roboRIO's voltage and the motors' own currents times their outputs.
+   */
+  private void guardBrownout(double now) {
+    if (brownout.boundCount() != guard.motorCount()) {
+      brownout.bind(guard, guard.motors(), m -> !drivetrainMotors.contains(m.name)
+          ? BrownoutGuard.Role.MECHANISM
+          : m.name.endsWith(" drive") ? BrownoutGuard.Role.DRIVE : BrownoutGuard.Role.STEER);
+    }
+    boolean pdh = Double.isFinite(pdhVolts) && Double.isFinite(pdhAmps);
+    brownout.update(now, pdh ? pdhVolts : io.busVolts(), pdh ? pdhAmps : guard.supplyAmps());
+    AkLogging.recordBrownout(brownout);
   }
 
   private void readPdhPower() {

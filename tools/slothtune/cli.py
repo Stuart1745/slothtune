@@ -984,6 +984,12 @@ def cmd_motors(args, out):
                 out.say(f"  {'':22s} ! {r['flags']}")
         for line in m["events"][-args.events:]:
             out.say("  event: " + line)
+        b = m.get("brownout")
+        if b:   # decision 341
+            out.say(f"  brownout guard: {'on' if b['mode'] == 'on' else 'off (shadow)'}; "
+                    f"battery {_fmt(b['volts'], '.1f')} V, at rest {_fmt(b['rest_v'], '.1f')} V, "
+                    f"{_fmt(1000 * b['ohms'] if isinstance(b['ohms'], (int, float)) else None, '.0f')} mOhm"
+                    + (f"; {b['now']}" if b["now"] else "") + (f"; last: {b['last']}" if b["last"] else ""))
         if args.project:
             # What each motor and controller is, and any fix: an "edits" list, one config change each.
             inv = motorinv.table(resolve_project(args.project), m["motors"])

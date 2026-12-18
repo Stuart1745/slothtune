@@ -23,7 +23,9 @@ PREFIXES = ("/DriverStation/", "/SystemStats/", "/PowerDistribution/", "/RealOut
             # loop's own clock, so a log can be replayed through the monitor and tuned from.
             "/RealOutputs/SwerveStates/", "/RealOutputs/Odometry/", "/RealOutputs/Drive/", "/Timestamp",
             # Decision 320: the robot radio's answers; decision 321: the robot's own alerts, counted.
-            "/RealOutputs/Radio/", "/RealOutputs/SlothTune/Faults/")
+            "/RealOutputs/Radio/", "/RealOutputs/SlothTune/Faults/",
+            # Decision 341: the brownout guard's trims and its battery estimate.
+            "/RealOutputs/SlothTune/Brownout/")
 # Every struct the robot logged as its own output is read, whatever its name. A replayed log's
 # ReplayOutputs are what the laptop's copy of the code computed, not what the robot did: never read.
 STRUCT_PREFIX = "/RealOutputs/"
@@ -57,6 +59,8 @@ RADIO = "/RealOutputs/Radio/Connected"
 RADIO_MISS_S = 7.0
 RADIO_REBOOT_S = 25.0
 FAULTS = "/RealOutputs/SlothTune/Faults/"
+BROWNOUT = "/RealOutputs/SlothTune/Brownout/"
+BROWNOUT_JOIN_S = 0.5
 
 
 def read(path):
@@ -326,6 +330,39 @@ def faults(series, ph=None):
     return out
 
 
+def brownout_trims(series):
+    """Decision 341: each stretch the brownout guard trimmed (or, off, would have trimmed) current limits:
+    ``[{"t", "s", "drive_a", "mechanism_a", "mode", "volts"}]``, the lowest caps in the stretch (0: not
+    trimmed). Stretches less than BROWNOUT_JOIN_S apart are one."""
+    drive, mech = series.get(BROWNOUT + "DriveCapA") or [], series.get(BROWNOUT + "MechanismCapA") or []
+    if not drive and not mech:
+        return []
+    modes = series.get(BROWNOUT + "Mode") or []
+    points = sorted({t for t, _ in drive} | {t for t, _ in mech})
+    out, cur = [], None
+    for t in points:
+        d, m = _value_at(drive, t) or 0, _value_at(mech, t) or 0
+        if d > 0 or m > 0:
+            if cur is None or (cur["end"] is not None and t - cur["end"] > BROWNOUT_JOIN_S):
+                cur = {"t": t, "end": None, "drive_a": 0, "mechanism_a": 0}
+                out.append(cur)
+            cur["end"] = None
+            cur["drive_a"] = d if d > 0 and (not cur["drive_a"] or d < cur["drive_a"]) else cur["drive_a"]
+            cur["mechanism_a"] = m if m > 0 and (not cur["mechanism_a"] or m < cur["mechanism_a"]) else cur["mechanism_a"]
+        elif cur is not None and cur["end"] is None:
+            cur["end"] = t
+    end = max((s[-1][0] for s in series.values() if s), default=0.0)
+    volts = series.get("/SystemStats/BatteryVoltage") or series.get("/PowerDistribution/Voltage") or []
+    for e in out:
+        stop = e.pop("end")
+        stop = end if stop is None else stop
+        e["s"] = max(0.02, stop - e["t"])
+        e["mode"] = _value_at(modes, e["t"]) or "shadow"
+        vs = [v for ts, v in volts if e["t"] - 0.1 <= ts <= stop and isinstance(v, (int, float)) and v > 1]
+        e["volts"] = min(vs) if vs else None
+    return out
+
+
 def summarize(series, wiring_map=None):
     """The report: match info, phases, a timeline of events, and where to look."""
     ph = phases(series)
@@ -343,6 +380,16 @@ def summarize(series, wiring_map=None):
                    default=float("nan"))
         ev(t, "error", f"Brownout for {dur:.2f} s (battery down to {vmin:.1f} V): the roboRIO cut motor output.",
            "voltage_sag", kind="brownout", value=vmin)
+    # Decision 341: the brownout guard's trims; off (shadow), what it would have trimmed.
+    for b in brownout_trims(series):
+        parts = ([f"the mechanisms to {b['mechanism_a']:.0f} A"] if b["mechanism_a"] else []) + (
+            [f"the drive to {b['drive_a']:.0f} A"] if b["drive_a"] else [])
+        on = b["mode"] == "on"
+        low = f" (battery down to {b['volts']:.1f} V)" if b["volts"] else ""
+        ev(b["t"], "warn" if on else "info",
+           f"The brownout guard {'trimmed' if on else 'would have trimmed'} {' and '.join(parts)} for {b['s']:.1f} s"
+           f"{low}{'' if on else ': it is off, so nothing changed'}.", "voltage_sag",
+           kind="brownout_trim" if on else "brownout_shadow", value=b["drive_a"] or b["mechanism_a"])
     batt = [v for _, v in series.get("/SystemStats/BatteryVoltage", []) if v and v > 1]
     for t, n in _increments(series.get("/SystemStats/CANBus/OffCount")):
         ev(t, "error", f"The CAN bus shut itself down{'' if n == 1 else f' {n} times'} (bus-off).",

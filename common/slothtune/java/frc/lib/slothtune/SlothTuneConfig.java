@@ -122,6 +122,12 @@ public final class SlothTuneConfig {
   public boolean enforceCurrentPolicy = true;
 
   /**
+   * Decision 341: the brownout guard ({@code "brownoutGuard"}): lowers current limits for a moment
+   * when the battery nears brownout. Off by default, when it only says what it would have done.
+   */
+  public final BrownoutGuard.Settings brownout = new BrownoutGuard.Settings();
+
+  /**
    * What each motor really is, by {@code "drive"}, {@code "steer"} or a motor's full name such as
    * {@code "Shooter leader"}. A NEO V1.1 and a NEO 2.0 cannot be told apart electrically, and a NEO
    * 550 on a SPARK MAX looks like any NEO, so only this inventory can say.
@@ -405,6 +411,8 @@ public final class SlothTuneConfig {
       c.motorKinds.put(e.getKey(), MotorKind.parse(kind));
     }
 
+    readBrownout(c, map(m.get("brownoutGuard")));
+
     if (m.get("batteries") instanceof List<?> list) {
       for (Object b : list) {
         String id = b instanceof Number n && n.doubleValue() == Math.rint(n.doubleValue())
@@ -483,6 +491,66 @@ public final class SlothTuneConfig {
     // 8 to 16 A (12-03), over the model's 6 A, so every drive test on blocks stopped while running steady.
     c.limits.carryAmps = num(t.get("carryAmps"), c.limits.carryAmps);
     return c;
+  }
+
+  /**
+   * Decision 341: {@code "brownoutGuard": {"enabled", "floorV", "startV", "hysteresisV", "restoreS",
+   * "driveMinA", "mechanismMinA", "order", "never"}}. A value out of its range is a warning and
+   * keeps the default.
+   */
+  private static void readBrownout(SlothTuneConfig c, Map<String, Object> b) {
+    BrownoutGuard.Settings s = c.brownout;
+    BrownoutGuard.Settings d = new BrownoutGuard.Settings();
+    s.enabled = bool(b.get("enabled"), false);
+    s.floorV = ranged(c, b, "floorV", d.floorV, 6.8, 10.0);
+    s.startV = ranged(c, b, "startV", d.startV, 7.0, 11.0);
+    if (s.startV < s.floorV + 0.2) {
+      c.warnings.add(String.format(java.util.Locale.ROOT, "brownoutGuard.startV must be at least 0.2 V above"
+          + " floorV (%.2f V); using %.2f V.", s.floorV, s.floorV + 0.5));
+      s.startV = s.floorV + 0.5;
+    }
+    s.hysteresisV = ranged(c, b, "hysteresisV", d.hysteresisV, 0.05, 2.0);
+    s.restoreS = ranged(c, b, "restoreS", d.restoreS, 0.1, 10.0);
+    s.driveMinA = (int) ranged(c, b, "driveMinA", d.driveMinA, 10, 80);
+    s.mechanismMinA = (int) ranged(c, b, "mechanismMinA", d.mechanismMinA, 5, 80);
+    if (b.get("order") instanceof List<?> list) {
+      List<BrownoutGuard.Role> order = new ArrayList<>();
+      for (Object o : list) {
+        String w = str(o, "").trim().toLowerCase(java.util.Locale.ROOT);
+        BrownoutGuard.Role r = w.equals("drive") ? BrownoutGuard.Role.DRIVE
+            : w.equals("mechanisms") ? BrownoutGuard.Role.MECHANISM : null;
+        if (r == null) {
+          c.warnings.add("brownoutGuard.order: \"" + w + "\" is not \"mechanisms\" or \"drive\" (steering is"
+              + " never trimmed); ignored.");
+        } else if (!order.contains(r)) {
+          order.add(r);
+        }
+      }
+      s.order = List.copyOf(order);
+    }
+    if (b.get("never") instanceof List<?> list) {
+      for (Object o : list) {
+        String n = str(o, "").trim();
+        if (!n.isEmpty() && !s.never.contains(n)) {
+          s.never.add(n);
+        }
+      }
+    }
+  }
+
+  private static double ranged(SlothTuneConfig c, Map<String, Object> b, String key, double fallback,
+      double lo, double hi) {
+    double v = num(b.get(key), fallback);
+    if (v < lo || v > hi) {
+      c.warnings.add(String.format(java.util.Locale.ROOT, "brownoutGuard.%s must be %s to %s; got %s. Using %s.",
+          key, trim(lo), trim(hi), trim(v), trim(fallback)));
+      return fallback;
+    }
+    return v;
+  }
+
+  private static String trim(double v) {
+    return v == Math.rint(v) ? Long.toString((long) v) : Double.toString(v);
   }
 
   @SuppressWarnings("unchecked")

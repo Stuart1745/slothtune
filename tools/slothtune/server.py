@@ -903,6 +903,20 @@ def _project_year(project):
     return int(m.group(1)) if m else None
 
 
+def brownout_setting(project):
+    """Decision 341: slothtune.json's ``brownoutGuard`` over the robot library's defaults, as the robot
+    reads it at startup (a value of the wrong type keeps its default, as there)."""
+    out = {k: (list(v) if isinstance(v, list) else v) for k, v in C.BROWNOUT_DEFAULTS.items()}
+    tune = (project.data.get("slothtune.json") or {}) if project else {}
+    saved = tune.get("brownoutGuard") if isinstance(tune, dict) else None
+    for k, v in (saved.items() if isinstance(saved, dict) else ()):
+        d = out.get(k)
+        if k in out and (type(v) is type(d) or (isinstance(d, (int, float)) and not isinstance(d, bool)
+                                                and isinstance(v, (int, float)) and not isinstance(v, bool))):
+            out[k] = v
+    return out
+
+
 def api_state(_):
     from . import link as L
     S.last_poll = time.monotonic()
@@ -915,6 +929,7 @@ def api_state(_):
           # The FRC year the project is written for ("2027_alpha7" is 2027): the words that changed
           # between years follow it (2027's Driver Station says Utility where 2026's says Test).
           "year": _project_year(S.project)}
+    st["brownout_setting"] = brownout_setting(S.project)
     st.update(motor_kinds=C.MOTOR_KINDS, max_override_s=C.MAX_OVERRIDE_S,
               readonly=standardnt.is_readonly(S.link), readonly_why=standardnt.READ_ONLY if standardnt.is_readonly(S.link) else "")
     # Decision 187 (Stuart 12-04): the current limits the robot's files set, and the steering goals for

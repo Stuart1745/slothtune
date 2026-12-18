@@ -297,6 +297,40 @@ public final class AkLogging {
     }
   }
 
+  /** Decision 341: the brownout guard's keys, read by After the match (logsummary.py). */
+  static final String BROWNOUT_KEY = "SlothTune/Brownout/";
+
+  private static final BrownoutGuard.Sink BROWNOUT_SINK = new BrownoutGuard.Sink() {
+    @Override
+    public void mode(String mode) {
+      Logger.recordOutput(BROWNOUT_KEY + "Mode", mode);
+    }
+
+    @Override
+    public void trims(double driveCapA, double mechanismCapA, String reason) {
+      Logger.recordOutput(BROWNOUT_KEY + "DriveCapA", driveCapA);
+      Logger.recordOutput(BROWNOUT_KEY + "MechanismCapA", mechanismCapA);
+      Logger.recordOutput(BROWNOUT_KEY + "Reason", reason == null ? "" : reason);
+    }
+
+    @Override
+    public void estimate(double restV, double ohms, double predictedV) {
+      Logger.recordOutput(BROWNOUT_KEY + "RestVolts", restV);
+      Logger.recordOutput(BROWNOUT_KEY + "Ohms", ohms);
+      Logger.recordOutput(BROWNOUT_KEY + "PredictedVolts", predictedV);
+    }
+  };
+
+  /**
+   * Decision 341: the brownout guard's mode once, each trim when it changes (DriveCapA and
+   * MechanismCapA, 0 when none, and why), and its battery estimate five times a second.
+   */
+  static void recordBrownout(BrownoutGuard guard) {
+    if (started) {
+      guard.drain(BROWNOUT_SINK);
+    }
+  }
+
   /** Where {@link #recordAuto} logs: After the match's Compare autos reads it (decision 322). */
   static final String AUTO_KEY = "SlothTune/Auto";
 
