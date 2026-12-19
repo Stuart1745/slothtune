@@ -556,7 +556,7 @@ class Page(unittest.TestCase):
 
     def test_the_lesson(self):
         learn = read("web", "learn.js")
-        self.assertIn('"field_survey", "overhead_camera"]', learn)
+        self.assertIn('"field_survey", "camera_fov", "overhead_camera"]', learn)
         self.assertIn('src: "img/lesson/overhead_camera.svg"', learn)
 
 

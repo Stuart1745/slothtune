@@ -50,6 +50,48 @@ def D_of(lens):
     return np.array(lens["D"], dtype=np.float64).reshape(-1, 1)
 
 
+# Stuart 12-19 ("lens correction for the ceiling camera"): the picture with the lens's bend taken out.
+# Every measurement already undistorts its points (undistort_points); this is for people to look at.
+_FIX_MAPS = {}
+
+
+def undistort_maps(lens, size, keep=0.0):
+    """Maps that take the lens's bend out of a ``size`` (w, h) picture, kept for reuse. ``keep`` 0 (the
+    default) crops to the part that fills the frame. Keeping more is no use to look at: on a fisheye the
+    whole picture shrinks to the middle, and an ordinary lens's model folds back on itself past its
+    edges (a straight test line went 140-230 px crooked at keep 0.5-1, 4 px at 0)."""
+    cv2, np = _cv()
+    w, h = int(size[0]), int(size[1])
+    key = (lens["model"], tuple(map(float, np.ravel(lens["K"]))), tuple(map(float, np.ravel(lens["D"]))), w, h, keep)
+    got = _FIX_MAPS.get(key)
+    if got is not None:
+        return got
+    K, D = K_of(lens), D_of(lens)
+    lw, lh = (lens.get("size") or [w, h])
+    if (lw, lh) != (w, h):      # calibrated at another size: scale the focal lengths and center to this one
+        K = K.copy()
+        K[0, :] *= w / float(lw)
+        K[1, :] *= h / float(lh)
+    if lens["model"] == "fisheye":
+        newK = cv2.fisheye.estimateNewCameraMatrixForUndistortRectify(K, D, (w, h), np.eye(3), balance=keep)
+        maps = cv2.fisheye.initUndistortRectifyMap(K, D, np.eye(3), newK, (w, h), cv2.CV_16SC2)
+    else:
+        newK, _ = cv2.getOptimalNewCameraMatrix(K, D, (w, h), keep, (w, h))
+        maps = cv2.initUndistortRectifyMap(K, D, None, newK, (w, h), cv2.CV_16SC2)
+    if len(_FIX_MAPS) > 8:
+        _FIX_MAPS.clear()
+    _FIX_MAPS[key] = maps
+    return maps
+
+
+def undistort_image(img, lens, keep=0.0):
+    """The picture with the lens's bend taken out (see :func:`undistort_maps`)."""
+    cv2, _ = _cv()
+    h, w = img.shape[:2]
+    m1, m2 = undistort_maps(lens, (w, h), keep)
+    return cv2.remap(img, m1, m2, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
+
+
 def _crit(cv2, n=100):
     return (cv2.TERM_CRITERIA_COUNT | cv2.TERM_CRITERIA_EPS, n, 1e-12)
 

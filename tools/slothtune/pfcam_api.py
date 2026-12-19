@@ -902,6 +902,12 @@ def view_image(view, frame, p):
         img = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
     lens, fld = lens_of(p), field_of(p)
     font, lw = cv2.FONT_HERSHEY_SIMPLEX, max(1, int(round(2 * k)))
+    if view == "fixed":
+        # Stuart 12-19: the lens-corrected picture: straight lines straight. Measurements never use it
+        # (they undistort their own points); it is for people to look at.
+        if lens:
+            img = V.undistort_image(img, lens)
+        return img
 
     def label(text, at, color):
         at = (int(at[0]), int(at[1]))

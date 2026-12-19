@@ -25,8 +25,18 @@ gyro, its own camera). A camera on the ceiling is the first ruler that is not th
 | Build now | Everything builds and tests before the camera is mounted, against recorded clips and synthetic frames, so mounting it is followed only by calibration [Q28]. |
 
 ### What the camera needs to do (guidance for choosing one; decision 330: not chosen yet)
-- Sees the whole ~37 x 27 ft area from the mounted height (measure the height first [Q1]). The width
-  it needs is 2 x atan(18.5 ft / height): 114 deg at 12 ft, 103 deg at 15 ft, 86 deg at 20 ft.
+- Sees the whole ~37 x 27 ft area at the robots' tag height (about 2 ft up), so the height that counts
+  is the ceiling's less 2 ft (measure it first [Q1]). BOTH sides of the picture must fit (corrected
+  12-19: draft 1 sized only the long side): it needs 2 x atan(18.5 ft / h) across and 2 x atan(13.5 ft / h)
+  the other way. For a 12 ft ceiling that is 123 x 107 deg (a 16:9 camera would need 135 deg across, a
+  4:3 one 123 deg); 15 ft: 110 x 92 deg (16:9: 123 deg, 4:3: 110 deg); 20 ft: 92 x 74 deg (16:9: 106 deg,
+  4:3: 92 deg). That is fisheye territory below about 15 ft. The Camera step's "Will this camera cover
+  our field?" (decision 352) works it out for any camera; a Microsoft LifeCam HD-3000 (61 x 37 deg)
+  would need to hang about 42 ft up. These are the angles that land on the floor. A fisheye's quoted
+  diagonal splits by the picture's shape, not by tangents, so it covers less: a 130 deg diagonal fisheye at
+  4:3 is about 104 x 78 deg and needs about 18.7 ft, where a standard lens of 130 deg would need 12.8 ft.
+  Set the calculator's lens to fisheye, or measure the camera against a wall (lesson "Field of view and
+  lens correction").
 - Fast enough for a moving robot [Q16]: 60 frames a second or more, a short exposure (a global shutter
   is best: a rolling shutter bends a fast robot's tag).
 - Enough pixels that an 8 in robot tag is at least 20 px across at the far corner: 1080p is the floor.

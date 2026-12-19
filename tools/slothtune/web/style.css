@@ -2520,6 +2520,10 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 .pf-pane table.t td select { width: 100%; }
 .pf-seen th:first-child, .pf-res th:first-child { width: 4.5em; } .pf-seen th:last-child { width: 4.5em; } .pf-res th:nth-child(n+3) { width: 5.5em; }
 .pf-grid { display: grid; gap: 8px; }
+.pf-covcalc { border-top: 1px solid var(--rule); padding-top: 6px; }
+.pf-covcalc > summary { cursor: pointer; font-weight: 600; min-height: 28px; display: flex; align-items: center; }
+.pf-covcalc .pf-grid { margin-top: 6px; }
+.pf-covcalc .pf-nowrap { flex-wrap: nowrap; }
 .pf-grid h3 { margin: 4px 0 0; }
 .pf-grid p { margin: 0; }
 .pf-cov-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }

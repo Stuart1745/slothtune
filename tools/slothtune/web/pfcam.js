@@ -15,6 +15,9 @@ const PFCam = (() => {
   const VIEW = { camera: "raw", lens: "lens", floor: "floor", elements: "field", save: "field", robots: "" };
   let root = null, st = null, step = "camera", streaming = "", busy = false, modes = null, found = null, fitR = null, solved = null;
   let keepTimer = null;
+  // Stuart 12-19: show the Camera step's picture with the lens's bend taken out, once it's calibrated.
+  let fixed = false;
+  try { fixed = localStorage.getItem("slothtune.pfcam.fixed") === "1"; } catch (e) { /* storage blocked */ }
   try { step = localStorage.getItem("slothtune.pfcam.step") || "camera"; } catch (e) { /* storage blocked */ }
   if (!STEPS.some(s => s[0] === step)) step = "camera";
 
@@ -30,7 +33,7 @@ const PFCam = (() => {
   }
   function syncLive() {
     const img = $("#pf-live", root);
-    const want = isOpen() ? VIEW[step] : "";
+    const want = isOpen() ? (step === "camera" && fixed && st.profile.lens ? "fixed" : VIEW[step]) : "";
     if (!img || want === streaming) return;
     streaming = want;
     if (want) {
@@ -120,6 +123,91 @@ const PFCam = (() => {
     return { camera: paneCamera, lens: paneLens, floor: paneFloor, elements: paneElements, save: paneSave, robots: paneRobots }[step]();
   }
 
+  // ---------------------------------------------------------------- 1 Camera: will it cover the field?
+  // Decision 352 (Stuart 12-19): before buying a camera, from its field of view and resolution, the
+  // ceiling height and our field's size: what one camera sees at the robots' tag height (a pinhole
+  // lens: straight down, the picture's width = 2 x height x tan(half the angle)), the height it needs,
+  // how many it takes at this height, and how many pixels a robot's tag gets (20 or more to be found).
+  // Fisheye lenses see more than this, stretched at the edges: the Lens step measures them.
+  const COV_PRESETS = { lifecam: { label: "Microsoft LifeCam HD-3000 (68.5° diagonal, 1280 x 720)", fov: 68.5, kind: "diag", lens: "standard", w: 1280, h: 720 } };
+  const COV_KEY = "slothtune.pfcam.cov";
+  function coverage(o) {
+    const deg = Math.PI / 180, W = +o.w, H = +o.h;
+    if (!(o.fov > 0 && o.fov < 179 && W > 0 && H > 0 && o.ceil_ft > o.tag_ft && o.field_l_ft > 0 && o.field_w_ft > 0)) return null;
+    // Half-angles across and up/down. A standard (rectilinear) lens spreads tan(angle) evenly over the picture,
+    // a fisheye spreads the angle itself, so a diagonal view converts differently and a fisheye sees less floor.
+    const fish = o.lens === "fisheye", d = o.kind === "diag" ? Math.hypot(W, H) : W, a = o.fov * deg / 2;
+    let ah, av;
+    if (fish) { ah = a * W / d; av = a * H / d; } else { ah = Math.atan(Math.tan(a) * W / d); av = Math.atan(Math.tan(a) * H / d); }
+    if (!(ah < Math.PI / 2 && av < Math.PI / 2)) return null;
+    const th = Math.tan(ah), tv = Math.tan(av);
+    const hgt = o.ceil_ft - o.tag_ft;                      // from the camera down to the robots' tags
+    const seeW = 2 * hgt * th, seeH = 2 * hgt * tv;        // ft, along the picture's width and height
+    const L = Math.max(o.field_l_ft, o.field_w_ft), S = Math.min(o.field_l_ft, o.field_w_ft);
+    // The long side of the field along the picture's long side (the better way to hang it).
+    const need = Math.max(L / (2 * th), S / (2 * tv));
+    const cams = Math.ceil(L / seeW) * Math.ceil(S / seeH);
+    // Pixels per inch on the floor h ft below. A standard lens is even all over; a fisheye has f/h in the middle
+    // and f*cos^2/h (straight out from the middle) at the farthest corner of the field it can see.
+    const f = fish ? (W / 2) / ah : (W / 2) / th;
+    const pxPerIn = h => {
+      if (!fish) return f / (h * 12);
+      const x = Math.hypot(Math.min(L, 2 * h * th) / 2, Math.min(S, 2 * h * tv) / 2), c = Math.cos(Math.atan(x / h));
+      return f * c * c / (h * 12);
+    };
+    return { hfov: 2 * ah / deg, vfov: 2 * av / deg, seeW, seeH, covers: seeW >= L && seeH >= S, fisheye: fish,
+      needFt: need + o.tag_ft, cams, tagPx: pxPerIn(hgt) * o.tag_in, tagPxAtNeed: pxPerIn(need) * o.tag_in };
+  }
+  function covIn() {
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(COV_KEY) || "{}"); } catch (e) { /* storage blocked */ }
+    const p = st.profile;
+    return Object.assign({ preset: "", fov: 90, kind: "diag", w: p.mode.width, h: p.mode.height, ceil_ft: 12, tag_ft: 2, lens: p.lens && p.lens.model === "fisheye" ? "fisheye" : "standard",
+      field_l_ft: 37, field_w_ft: 27, tag_in: 8 }, saved);
+  }
+  function covOut(o) {
+    const r = coverage(o), f1 = v => v.toFixed(1);
+    if (!r) return `<span class="small">Fill in every number: the ceiling must be higher than the robots' tags.</span>`;
+    const tagOk = r.tagPx >= 20;
+    return `<p class="small"><b>One camera sees</b> ${f1(r.seeW)} x ${f1(r.seeH)} ft at the robots' tags (its view: ${f1(r.hfov)}° x ${f1(r.vfov)}°).</p>
+      <p class="small ${r.covers ? "ok-t" : "bad-ink"}"><b>${r.covers ? "It covers our field" : "It doesn't cover our field"}</b>${r.covers ? "." : `: it would need to hang ${f1(r.needFt)} ft up, or ${r.cams} of them at this height.`}</p>
+      <p class="small ${tagOk ? "ok-t" : "bad-ink"}">A robot's ${o.tag_in} in tag is about <b>${Math.round(r.tagPx)} px</b> across${r.fisheye ? " at the far corner" : ""} at this height (it takes 20 or more to be found).</p>
+      ${r.covers ? "" : `<p class="small ${r.tagPxAtNeed >= 20 ? "ok-t" : "bad-ink"}">Hung ${f1(r.needFt)} ft up to see it all, the tag would be about <b>${Math.round(r.tagPxAtNeed)} px</b>${r.tagPxAtNeed >= 20 ? "." : ": too small to find."}</p>`}`;
+  }
+  function covHtml() {
+    const o = covIn(), tip = (key, k, label, step_ = "any", cls = "in-4") =>
+      `<label class="small" data-tip="${key}">${label} <input class="${cls}" type="number" step="${step_}" data-pf-cov="${k}" value="${esc(o[k])}"></label>`;
+    return `<details class="pf-covcalc"><summary class="small" data-tip="pf.cov">Will this camera cover our field?</summary>
+      <div class="pf-grid">
+        <label class="small" data-tip="pf.cov-preset">Camera <select data-pf-cov="preset">${opt("", "Type its numbers", o.preset)}${Object.entries(COV_PRESETS).map(([k, v]) => opt(k, v.label, o.preset)).join("")}</select></label>
+        <div class="row">${tip("pf.cov-fov", "fov", "View", "any", "in-5")}<label class="small" data-tip="pf.cov-kind">degrees, <select data-pf-cov="kind">${opt("diag", "diagonal", o.kind)}${opt("horiz", "across", o.kind)}</select></label><label class="small" data-tip="pf.cov-lens">lens <select data-pf-cov="lens">${opt("standard", "standard", o.lens)}${opt("fisheye", "fisheye", o.lens)}</select></label></div>
+        <div class="row pf-nowrap">${tip("pf.cov-res", "w", "Picture", "1", "in-5")}${tip("pf.cov-res", "h", "x", "1", "in-5")}<span class="small">pixels</span></div>
+        <div class="row">${tip("pf.cov-ceil", "ceil_ft", "Ceiling (ft)")}${tip("pf.cov-tagh", "tag_ft", "Robot tags up (ft)")}${tip("pf.cov-tag", "tag_in", "Tag (in)")}</div>
+        <div class="row">${tip("pf.cov-field", "field_l_ft", "Our field (ft)")}${tip("pf.cov-field", "field_w_ft", "by")}</div>
+        <div id="pf-cov-out" role="status">${covOut(o)}</div>
+      </div></details>`;
+  }
+  function wireCov() {
+    const box = $(".pf-covcalc", root);
+    if (!box) return;
+    box.oninput = box.onchange = e => {
+      const k = e.target && e.target.dataset && e.target.dataset.pfCov;
+      if (!k) return;
+      const o = covIn();
+      o[k] = ["preset", "kind", "lens"].includes(k) ? e.target.value : +e.target.value;
+      if (k === "preset" && COV_PRESETS[o.preset]) {
+        const pr = COV_PRESETS[o.preset];
+        Object.assign(o, { fov: pr.fov, kind: pr.kind, lens: pr.lens, w: pr.w, h: pr.h });
+        $$("[data-pf-cov]", box).forEach(i => { if (i.dataset.pfCov in pr || ["w", "h"].includes(i.dataset.pfCov)) i.value = o[i.dataset.pfCov]; });
+      } else if (k !== "preset") {
+        o.preset = "";
+        const sel = $('[data-pf-cov="preset"]', box); if (sel) sel.value = "";
+      }
+      try { localStorage.setItem(COV_KEY, JSON.stringify(o)); } catch (err) { /* storage blocked */ }
+      $("#pf-cov-out", box).innerHTML = covOut(o);
+    };
+  }
+
   // ---------------------------------------------------------------- 1 Camera
   function paneCamera() {
     const p = st.profile, c = p.controls || {}, d = Object.assign({ decimate: 1, blur: 0, min_px: 16, mask: true, mask_margin_m: 0.9 }, p.detect || {});
@@ -137,6 +225,7 @@ const PFCam = (() => {
       <label class="small" data-tip="pf.name">Name <input class="in-12" id="pf-name" value="${esc(p.name)}"></label>
       <div class="row"><label class="small" data-tip="pf.mode">Video mode <select id="pf-mode">${modeOpts}</select></label>
         <button class="btn small" id="pf-modes" data-tip="pf.modes">What it offers</button></div>
+      <label class="small" data-tip="pf.fixed"><input type="checkbox" id="pf-fixed" ${fixed ? "checked" : ""} ${p.lens ? "" : "disabled"}> Show the picture lens-corrected${p.lens ? "" : " (after step 2)"}</label>
       <p class="small muted">The lens is calibrated at one resolution: changing it means steps 2 and 3 again.${p.lens_sizes.length ? ` Calibrated at: ${esc(p.lens_sizes.join(", "))}.` : ""}</p>
       <h3 class="small" data-tip="pf.controls">Image</h3>
       <div class="row">${ctl("exposure", "Exposure", "any")}${ctl("gain", "Gain", "any")}${ctl("brightness", "Brightness", "any")}${ctl("wb", "White balance", "any")}${ctl("focus", "Focus", "any")}
@@ -151,6 +240,7 @@ const PFCam = (() => {
         <button class="btn small" id="pf-detect-save" data-tip="pf.detect-save">Use these</button></div>
       <p class="small" data-tip="pf.accuracy"><b>Accuracy:</b> ${p.lens ? `lens ${p.lens.rms_px.toFixed(2)} px (${esc(p.lens.model)})` : "lens not calibrated"}${p.field ? `; on the floor ±${inch(p.field.accuracy.floor_m, 2)}, an element's turn ±${p.field.accuracy.yaw_deg.toFixed(1)}°` : ""}.
         Two cameras, or two settings, compare by these.</p>
+      ${covHtml()}
     </div>`;
   }
 
@@ -310,6 +400,13 @@ const PFCam = (() => {
   }
 
   function wire() {
+    wireCov();
+    const fx = $("#pf-fixed", root);
+    if (fx) fx.onchange = () => {
+      fixed = fx.checked;
+      try { localStorage.setItem("slothtune.pfcam.fixed", fixed ? "1" : "0"); } catch (e) { /* storage blocked */ }
+      syncLive();
+    };
     const on = (sel, fn) => { const b = $(sel, root); if (b) b.onclick = () => run(b, () => fn(b)); };
     const onc = (sel, fn) => { const b = $(sel, root); if (b) b.onchange = () => fn(b); };
     // 1
@@ -498,5 +595,5 @@ const PFCam = (() => {
   const sb = $("#settings");
   if (sb) sb.onclick = () => { const l = $("#help-list"); if (l) l.hidden = true; settings(); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();
-  return { load, settings, go, isOpen };
+  return { load, settings, go, isOpen, coverage };
 })();
