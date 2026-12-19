@@ -6,8 +6,10 @@ public repo's main branch. Data, not code: nothing on the other side ever runs l
 
 Run `py -3.12 tools/slothtune lessons` after changing a lesson; test_lessons_export_353 fails until it is.
 """
+import html
 import json
 import os
+import re
 import subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -30,9 +32,24 @@ process.stdout.write(JSON.stringify({ L: Learn.L, UNITS: Learn.UNITS, LINK: Lear
 KEEP = ("title", "short", "body", "tables", "credit", "see", "try")
 
 
+# Every entity becomes the character it stands for (the site shows text, not a browser's entity table); only the
+# four that keep HTML text unambiguous stay.
+_ENTITY = re.compile(r"&(#[0-9]+|#[xX][0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);")
+KEPT_ENTITIES = {"lt", "gt", "amp", "quot"}
+
+
+def _plain(x):
+    if isinstance(x, str):
+        return _ENTITY.sub(lambda m: m.group(0) if m.group(1) in KEPT_ENTITIES else html.unescape(m.group(0)), x)
+    if isinstance(x, list):
+        return [_plain(v) for v in x]
+    if isinstance(x, dict):
+        return {k: _plain(v) for k, v in x.items()}
+    return x
+
+
 def _figure(f):
-    out = {k: f[k] for k in ("src", "alt", "caption", "credit", "year") if f.get(k) is not None}
-    return out
+    return {k: f[k] for k in ("src", "alt", "caption", "credit", "year") if f.get(k) is not None}
 
 
 def build():
@@ -50,12 +67,12 @@ def build():
             out["links"] = links
         if les.get("trainer"):
             out["trainer"] = True   # an interactive trainer: only in Sloth Tune itself
-        lessons[key] = out
+        lessons[key] = _plain(out)
     return {
         "format": FORMAT,
         "source": "https://github.com/Stuart1745/slothtune/blob/main/tools/slothtune/web/learn.js",
         "images": "tools/slothtune/web/",
-        "chapters": [{"id": u["id"], "title": u["title"], "lessons": u["lessons"]} for u in data["UNITS"]],
+        "chapters": [{"id": u["id"], "title": _plain(u["title"]), "lessons": u["lessons"]} for u in data["UNITS"]],
         "lessons": lessons,
     }
 

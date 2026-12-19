@@ -75,6 +75,21 @@ class Export(unittest.TestCase):
             for s in strings(les):
                 self.assertNotRegex(s.lower(), r"<script|javascript:|on\w+=", key)
 
+    def test_the_sites_own_rules(self):
+        # The team's site (REQ-P3-63) drops a lesson that breaks these: keep them true here.
+        for ch in self.fresh["chapters"]:
+            self.assertNotRegex(ch["title"], r"[<&]", ch["id"])
+        for key, les in self.fresh["lessons"].items():
+            self.assertRegex(key, r"^[A-Za-z0-9_]{1,64}$")
+            self.assertNotRegex(les["title"], r"[<&]", f"{key}: a title is plain text")
+            for f in les.get("figures", []):
+                self.assertRegex(f["src"], r"^img/[A-Za-z0-9_/-]+\.(svg|png)$", key)
+                if "year" in f:
+                    self.assertIsInstance(f["year"], int, key)
+            for s in strings(les):
+                for m in re.finditer(r"&([#A-Za-z0-9]+);", s):
+                    self.assertIn(m.group(1), lessons_export.KEPT_ENTITIES, f"{key}: {m.group(0)} (write the character)")
+
     def test_it_is_plain_json(self):
         self.assertEqual(json.loads(self.committed)["format"], lessons_export.FORMAT)
 
