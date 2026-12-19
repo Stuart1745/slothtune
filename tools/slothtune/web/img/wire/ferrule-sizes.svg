@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 518" width="520" height="518" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="fs-title fs-desc">
+<title id="fs-title">Ferrules: which size for which wire</title>
+<desc id="fs-desc">Animated once, then holds. A row of seven ferrules standing up, metal sleeve on top and a gray plastic collar below, with sleeve length and bore drawn to scale against a 5 mm scale bar: 22 AWG, 0.34 mm², 8 mm sleeve; 20 AWG, 0.5 mm², 8 mm sleeve; 18 AWG, 1.0 mm², 8 mm sleeve; 16 AWG, 1.5 mm², 8-10 mm sleeve; 14 AWG, 2.5 mm², 10-12 mm sleeve; 12 AWG, 4.0 mm², 12 mm sleeve; 10 AWG, 6.0 mm², 12 mm sleeve. Dashed outlines show the longer sleeve the 16 and 14 AWG sizes also come in. Note: collars are drawn gray because colors differ by brand; go by the size printed on the bag. Then three steps. 1, Strip: the wire's bare copper is exactly as long as the metal sleeve, shown by dashed guide lines and a green arrow. 2, Insert: in a cut-away, the wire slides in until every strand reaches the end of the sleeve and the insulation sits inside the collar, both circled green. 3, Crimp: end views of a square crimp and a hex crimp, each with a green check; REV recommends square or hex crimps.</desc>
+<style>
+.fs-in{animation:fs-in 0.6s ease-out 1 both}
+@keyframes fs-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.fs-wire{animation:fs-wire 1.2s ease-in-out 1 both}
+@keyframes fs-wire{from{transform:translateX(-40px)}to{transform:none}}
+.fs-sq{transform-box:fill-box;transform-origin:50% 50%;animation:fs-sq 1s ease-in-out 1 both}
+@keyframes fs-sq{from{transform:scale(0.6);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="16" y="28" font-size="16" fill="#222222" font-weight="700">Ferrules: which size for which wire</text>
+<text x="16" y="47" font-size="12" fill="#5c5c5c">Metal sleeve on top, plastic collar below. Sleeve length and bore drawn to scale.</text>
+<path d="M24 74 h35 M24 70 v8 M59 70 v8" stroke="#222222" stroke-width="1.5" fill="none"/>
+<text x="67" y="78" font-size="12" fill="#5c5c5c">5 mm</text>
+<g class="fs-in" style="animation-delay:0.4s">
+<rect x="46.3" y="116.0" width="9.1" height="56.0" fill="#aeb4ba" stroke="#222222" stroke-width="1.2"/>
+<rect x="48.1" y="117.5" width="5.6" height="54.5" fill="#eef0f2"/>
+<path d="M44.2 172.0 H57.5 L57.9 214 H43.9 Z" fill="#bdbdbd" stroke="#222222" stroke-width="1.5"/>
+<text x="50.8571" y="234" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">22 AWG</text>
+<text x="50.8571" y="250" font-size="12" fill="#222222" text-anchor="middle">0.34 mm²</text>
+<text x="50.8571" y="266" font-size="12" fill="#5c5c5c" text-anchor="middle">8 mm</text>
+</g>
+<g class="fs-in" style="animation-delay:0.9s">
+<rect x="115.3" y="116.0" width="10.5" height="56.0" fill="#aeb4ba" stroke="#222222" stroke-width="1.2"/>
+<rect x="117.1" y="117.5" width="7.0" height="54.5" fill="#eef0f2"/>
+<path d="M113.2 172.0 H127.9 L129.7 214 H111.5 Z" fill="#bdbdbd" stroke="#222222" stroke-width="1.5"/>
+<text x="120.571" y="234" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">20 AWG</text>
+<text x="120.571" y="250" font-size="12" fill="#222222" text-anchor="middle">0.5 mm²</text>
+<text x="120.571" y="266" font-size="12" fill="#5c5c5c" text-anchor="middle">8 mm</text>
+</g>
+<g class="fs-in" style="animation-delay:1.4s">
+<rect x="183.6" y="116.0" width="13.3" height="56.0" fill="#aeb4ba" stroke="#222222" stroke-width="1.2"/>
+<rect x="185.4" y="117.5" width="9.8" height="54.5" fill="#eef0f2"/>
+<path d="M181.5 172.0 H199.0 L200.8 214 H179.8 Z" fill="#bdbdbd" stroke="#222222" stroke-width="1.5"/>
+<text x="190.286" y="234" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">18 AWG</text>
+<text x="190.286" y="250" font-size="12" fill="#222222" text-anchor="middle">1.0 mm²</text>
+<text x="190.286" y="266" font-size="12" fill="#5c5c5c" text-anchor="middle">8 mm</text>
+</g>
+<g class="fs-in" style="animation-delay:1.9s">
+<rect x="252.3" y="102.0" width="15.4" height="14.0" fill="none" stroke="#5c5c5c" stroke-width="1.2" stroke-dasharray="3 2"/>
+<rect x="252.3" y="116.0" width="15.4" height="56.0" fill="#aeb4ba" stroke="#222222" stroke-width="1.2"/>
+<rect x="254.1" y="117.5" width="11.9" height="54.5" fill="#eef0f2"/>
+<path d="M250.2 172.0 H269.8 L272.2 214 H247.8 Z" fill="#bdbdbd" stroke="#222222" stroke-width="1.5"/>
+<text x="260" y="234" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">16 AWG</text>
+<text x="260" y="250" font-size="12" fill="#222222" text-anchor="middle">1.5 mm²</text>
+<text x="260" y="266" font-size="12" fill="#5c5c5c" text-anchor="middle">8-10 mm</text>
+</g>
+<g class="fs-in" style="animation-delay:2.4s">
+<rect x="320.3" y="88.0" width="18.9" height="14.0" fill="none" stroke="#5c5c5c" stroke-width="1.2" stroke-dasharray="3 2"/>
+<rect x="320.3" y="102.0" width="18.9" height="70.0" fill="#aeb4ba" stroke="#222222" stroke-width="1.2"/>
+<rect x="322.0" y="103.5" width="15.4" height="68.5" fill="#eef0f2"/>
+<path d="M318.2 172.0 H341.3 L344.4 214 H315.0 Z" fill="#bdbdbd" stroke="#222222" stroke-width="1.5"/>
+<text x="329.714" y="234" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">14 AWG</text>
+<text x="329.714" y="250" font-size="12" fill="#222222" text-anchor="middle">2.5 mm²</text>
+<text x="329.714" y="266" font-size="12" fill="#5c5c5c" text-anchor="middle">10-12 mm</text>
+</g>
+<g class="fs-in" style="animation-delay:2.9s">
+<rect x="387.9" y="88.0" width="23.1" height="84.0" fill="#aeb4ba" stroke="#222222" stroke-width="1.2"/>
+<rect x="389.6" y="89.5" width="19.6" height="82.5" fill="#eef0f2"/>
+<path d="M385.8 172.0 H413.1 L416.2 214 H382.6 Z" fill="#bdbdbd" stroke="#222222" stroke-width="1.5"/>
+<text x="399.429" y="234" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">12 AWG</text>
+<text x="399.429" y="250" font-size="12" fill="#222222" text-anchor="middle">4.0 mm²</text>
+<text x="399.429" y="266" font-size="12" fill="#5c5c5c" text-anchor="middle">12 mm</text>
+</g>
+<g class="fs-in" style="animation-delay:3.4s">
+<rect x="455.1" y="88.0" width="28.0" height="84.0" fill="#aeb4ba" stroke="#222222" stroke-width="1.2"/>
+<rect x="456.9" y="89.5" width="24.5" height="82.5" fill="#eef0f2"/>
+<path d="M453.0 172.0 H485.2 L491.2 214 H447.1 Z" fill="#bdbdbd" stroke="#222222" stroke-width="1.5"/>
+<text x="469.143" y="234" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">10 AWG</text>
+<text x="469.143" y="250" font-size="12" fill="#222222" text-anchor="middle">6.0 mm²</text>
+<text x="469.143" y="266" font-size="12" fill="#5c5c5c" text-anchor="middle">12 mm</text>
+</g>
+<g class="fs-in" style="animation-delay:4.2s">
+<text x="16" y="290" font-size="12" fill="#222222" font-weight="700">Collars drawn gray: colors differ by brand. Go by the size printed on the bag.</text>
+<text x="16" y="306" font-size="12" fill="#5c5c5c">Dashed: the longer sleeve that size also comes in.</text>
+</g>
+<g transform="translate(16,322)">
+<g class="fs-in" style="animation-delay:7.2s">
+<rect x="0" y="0" width="156" height="182" rx="6" fill="#ffffff" stroke="#7a7a7a" stroke-width="1.5"/>
+<circle cx="22" cy="21" r="11" fill="#222222"/><text x="22" y="25.5" font-size="13" fill="#ffffff" font-weight="700" text-anchor="middle">1</text>
+<text x="40" y="26" font-size="14" fill="#222222" font-weight="700">Strip</text>
+<path d="M48 50 V112 M132 50 V112" stroke="#5c5c5c" stroke-width="1" stroke-dasharray="3 3" fill="none"/>
+<rect x="8" y="55" width="40" height="14" fill="#c62828" stroke="#8e1c1c" stroke-width="1"/>
+<rect x="48" y="58" width="84" height="8" fill="#b87333" stroke="#8a5216" stroke-width="0.8"/>
+<path d="M48 60.5 h84 M48 63.5 h84" stroke="#d9965a" stroke-width="1"/>
+<path d="M52 80 H128 M58 75 L52 80 L58 85 M122 75 L128 80 L122 85" fill="none" stroke="#2e7d32" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M20 87 L48 93 V105 L20 111 Z" fill="#bdbdbd" stroke="#222222" stroke-width="1.5"/>
+<rect x="48" y="93" width="84" height="12" fill="#aeb4ba" stroke="#222222" stroke-width="1.2"/>
+<text x="12" y="142" font-size="12" fill="#222222">Strip the wire as long</text>
+<text x="12" y="157" font-size="12" fill="#222222">as the metal sleeve.</text>
+</g>
+</g>
+<g transform="translate(182,322)">
+<g class="fs-in" style="animation-delay:11.2s">
+<rect x="0" y="0" width="156" height="182" rx="6" fill="#ffffff" stroke="#7a7a7a" stroke-width="1.5"/>
+<circle cx="22" cy="21" r="11" fill="#222222"/><text x="22" y="25.5" font-size="13" fill="#ffffff" font-weight="700" text-anchor="middle">2</text>
+<text x="40" y="26" font-size="14" fill="#222222" font-weight="700">Insert</text>
+<path d="M14 78 L48 86 V106 L14 114 Z" fill="#d9dde1" stroke="#222222" stroke-width="1.5"/>
+<rect x="47" y="86" width="86" height="20" fill="#eef0f2" stroke="#222222" stroke-width="1.5"/>
+<clipPath id="fs-c2"><rect x="2" y="40" width="152" height="90"/></clipPath>
+<g clip-path="url(#fs-c2)"><g class="fs-wire" style="animation-delay:11.6s"><rect x="-40" y="88" width="78" height="16" fill="#c62828" stroke="#8e1c1c" stroke-width="1"/><path d="M38 90.5 H131 M38 94 H131 M38 98 H131 M38 101.5 H131" stroke="#b87333" stroke-width="2.6" stroke-linecap="round" fill="none"/></g></g>
+<g class="fs-in" style="animation-delay:12.9s"><ellipse cx="132" cy="96" rx="9" ry="17" fill="none" stroke="#2e7d32" stroke-width="3"/><ellipse cx="32" cy="96" rx="11" ry="16" fill="none" stroke="#2e7d32" stroke-width="3"/></g>
+<text x="14" y="62" font-size="12" fill="#5c5c5c">collar</text>
+<text x="100" y="62" font-size="12" fill="#5c5c5c">sleeve</text>
+<path d="M30 66 V74 M118 66 V80" stroke="#5c5c5c" stroke-width="1" fill="none"/>
+<text x="12" y="142" font-size="12" fill="#222222">Every strand into the</text>
+<text x="12" y="157" font-size="12" fill="#222222">sleeve; the insulation</text>
+<text x="12" y="172" font-size="12" fill="#222222">inside the collar.</text>
+</g>
+</g>
+<g transform="translate(348,322)">
+<g class="fs-in" style="animation-delay:15.2s">
+<rect x="0" y="0" width="156" height="182" rx="6" fill="#ffffff" stroke="#7a7a7a" stroke-width="1.5"/>
+<circle cx="22" cy="21" r="11" fill="#222222"/><text x="22" y="25.5" font-size="13" fill="#ffffff" font-weight="700" text-anchor="middle">3</text>
+<text x="40" y="26" font-size="14" fill="#222222" font-weight="700">Crimp</text>
+<g class="fs-sq" style="animation-delay:15.7s"><rect x="22" y="56" width="40" height="40" rx="2" fill="#aeb4ba" stroke="#222222" stroke-width="1.5"/><circle cx="32" cy="66" r="4.2" fill="#b87333" stroke="#8a5216" stroke-width="0.6"/><circle cx="42" cy="66" r="4.2" fill="#b87333" stroke="#8a5216" stroke-width="0.6"/><circle cx="52" cy="66" r="4.2" fill="#b87333" stroke="#8a5216" stroke-width="0.6"/><circle cx="32" cy="76" r="4.2" fill="#b87333" stroke="#8a5216" stroke-width="0.6"/><circle cx="42" cy="76" r="4.2" fill="#b87333" stroke="#8a5216" stroke-width="0.6"/><circle cx="52" cy="76" r="4.2" fill="#b87333" stroke="#8a5216" stroke-width="0.6"/><circle cx="32" cy="86" r="4.2" fill="#b87333" stroke="#8a5216" stroke-width="0.6"/><circle cx="42" cy="86" r="4.2" fill="#b87333" stroke="#8a5216" stroke-width="0.6"/><circle cx="52" cy="86" r="4.2" fill="#b87333" stroke="#8a5216" stroke-width="0.6"/></g>
+<g class="fs-sq" style="animation-delay:16.1s"><polygon points="134.0,76.0 123.0,95.1 101.0,95.1 90.0,76.0 101.0,56.9 123.0,56.9" fill="#aeb4ba" stroke="#222222" stroke-width="1.5"/><circle cx="112" cy="76" r="4.4" fill="#b87333" stroke="#8a5216" stroke-width="0.6"/><circle cx="102" cy="76" r="4.4" fill="#b87333" stroke="#8a5216" stroke-width="0.6"/><circle cx="122" cy="76" r="4.4" fill="#b87333" stroke="#8a5216" stroke-width="0.6"/><circle cx="107" cy="67.5" r="4.4" fill="#b87333" stroke="#8a5216" stroke-width="0.6"/><circle cx="117" cy="67.5" r="4.4" fill="#b87333" stroke="#8a5216" stroke-width="0.6"/><circle cx="107" cy="84.5" r="4.4" fill="#b87333" stroke="#8a5216" stroke-width="0.6"/><circle cx="117" cy="84.5" r="4.4" fill="#b87333" stroke="#8a5216" stroke-width="0.6"/></g>
+<path d="M20 110 l4 4 l8 -9.6" fill="none" stroke="#2e7d32" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="38" y="119" font-size="12" fill="#2e7d32" font-weight="700">square</text>
+<path d="M94 110 l4 4 l8 -9.6" fill="none" stroke="#2e7d32" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="112" y="119" font-size="12" fill="#2e7d32" font-weight="700">hex</text>
+<text x="12" y="142" font-size="12" fill="#222222">Crimp it square or hex:</text>
+<text x="12" y="157" font-size="12" fill="#222222">REV recommends</text>
+<text x="12" y="172" font-size="12" fill="#222222">square or hex crimps.</text>
+</g>
+</g>
+</svg>

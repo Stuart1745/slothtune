@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 474" width="520" height="474" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="rw-title rw-desc">
+<title id="rw-title">Strip length: too short, right, too long</title>
+<desc id="rw-desc">Animated once, then holds. Six cut-away panels in two rows; in each a red-insulated wire slides in and the result is marked. Top row, a lever terminal (WAGO-style, orange lever closed, spring clamp pressing the wire up to a metal bar): too short, red X, the insulation sits under the clamp so there is no contact; right, green check, bare copper all the way in and the insulation stopping at the entry; too long, red X, bare copper showing outside the terminal, a short waiting to happen. Bottom row, a crimp contact (Powerpole-style, crimp barrel and mating tongue): too short, red X, insulation in the conductor crimp, no contact; right, green check, bare copper fills the barrel and the insulation stops at its entry; too long, red X, bare copper past the barrel, a short waiting to happen.</desc>
+<style>
+.rw-in{animation:rw-in 0.5s ease-out 1 both}
+@keyframes rw-in{from{opacity:0}to{opacity:1}}
+.rw-wire{animation:rw-wire 1s ease-in-out 1 both}
+@keyframes rw-wire{from{transform:translateX(-36px)}to{transform:none}}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="16" y="28" font-size="16" fill="#222222" font-weight="700">Strip length: too short, right, too long</text>
+<text x="16" y="47" font-size="12" fill="#5c5c5c">Cut away so you can see inside. Red is wrong, green is right.</text>
+<defs><clipPath id="rw-clip"><rect x="1" y="1" width="154" height="162" rx="5"/></clipPath></defs>
+<g class="rw-in" style="animation-delay:0.2s"><text x="16" y="76" font-size="14" fill="#222222" font-weight="700">Lever terminal (WAGO-style)</text>
+</g>
+<g transform="translate(16,86)">
+<g class="rw-in" style="animation-delay:0.6s"><rect x="0" y="0" width="156" height="164" rx="6" fill="#ffffff" stroke="#7a7a7a" stroke-width="1.5"/>
+<rect x="76" y="38" width="72" height="56" rx="4" fill="#d9dde1" stroke="#222222" stroke-width="2"/>
+<path d="M76 56 H141 V80 H76" fill="#ffffff" stroke="#222222" stroke-width="1.5"/>
+<rect x="102" y="56" width="39" height="6" fill="#aeb4ba" stroke="#222222" stroke-width="1"/>
+<rect x="82" y="31" width="60" height="8" rx="3" fill="#ef8a17" stroke="#222222" stroke-width="1.5"/>
+<circle cx="139" cy="35" r="2.5" fill="#222222"/>
+<polyline points="84,90 126,77 136,79" fill="none" stroke="#5f666d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<g clip-path="url(#rw-clip)"><g class="rw-wire" style="animation-delay:0.9s"><rect x="-30" y="62" width="152" height="14" fill="#c62828" stroke="#8e1c1c" stroke-width="1"/>
+<rect x="122" y="65" width="17" height="8" fill="#b87333" stroke="#8a5216" stroke-width="0.8"/>
+<path d="M122 67.5 h17 M122 70.5 h17" stroke="#d9965a" stroke-width="1"/></g></g>
+</g>
+<g class="rw-in" style="animation-delay:2s"><ellipse cx="114" cy="69" rx="16" ry="13" fill="none" stroke="#c62828" stroke-width="3"/>
+<path d="M10 13 l12 12 m0 -12 l-12 12" fill="none" stroke="#c62828" stroke-width="3.5" stroke-linecap="round"/>
+<text x="32" y="25" font-size="14" fill="#c62828" font-weight="700">Too short</text>
+<text x="10" y="118" font-size="12" fill="#222222">Insulation under the</text>
+<text x="10" y="133" font-size="12" fill="#222222">clamp: no contact.</text>
+</g>
+</g>
+<g transform="translate(182,86)">
+<g class="rw-in" style="animation-delay:4.1s"><rect x="0" y="0" width="156" height="164" rx="6" fill="#ffffff" stroke="#7a7a7a" stroke-width="1.5"/>
+<rect x="76" y="38" width="72" height="56" rx="4" fill="#d9dde1" stroke="#222222" stroke-width="2"/>
+<path d="M76 56 H141 V80 H76" fill="#ffffff" stroke="#222222" stroke-width="1.5"/>
+<rect x="102" y="56" width="39" height="6" fill="#aeb4ba" stroke="#222222" stroke-width="1"/>
+<rect x="82" y="31" width="60" height="8" rx="3" fill="#ef8a17" stroke="#222222" stroke-width="1.5"/>
+<circle cx="139" cy="35" r="2.5" fill="#222222"/>
+<polyline points="84,90 126,73 136,75" fill="none" stroke="#5f666d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<g clip-path="url(#rw-clip)"><g class="rw-wire" style="animation-delay:4.4s"><rect x="-30" y="59" width="107" height="14" fill="#c62828" stroke="#8e1c1c" stroke-width="1"/>
+<rect x="77" y="62" width="62" height="8" fill="#b87333" stroke="#8a5216" stroke-width="0.8"/>
+<path d="M77 64.5 h62 M77 67.5 h62" stroke="#d9965a" stroke-width="1"/></g></g>
+</g>
+<g class="rw-in" style="animation-delay:5.5s"><ellipse cx="77" cy="66" rx="10" ry="15" fill="none" stroke="#2e7d32" stroke-width="3"/>
+<path d="M10 18 l5 5 l10 -12" fill="none" stroke="#2e7d32" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="32" y="25" font-size="14" fill="#2e7d32" font-weight="700">Right</text>
+<text x="10" y="118" font-size="12" fill="#222222">Bare copper fully in;</text>
+<text x="10" y="133" font-size="12" fill="#222222">insulation stops at</text>
+<text x="10" y="148" font-size="12" fill="#222222">the entry.</text>
+</g>
+</g>
+<g transform="translate(348,86)">
+<g class="rw-in" style="animation-delay:7.6s"><rect x="0" y="0" width="156" height="164" rx="6" fill="#ffffff" stroke="#7a7a7a" stroke-width="1.5"/>
+<rect x="76" y="38" width="72" height="56" rx="4" fill="#d9dde1" stroke="#222222" stroke-width="2"/>
+<path d="M76 56 H141 V80 H76" fill="#ffffff" stroke="#222222" stroke-width="1.5"/>
+<rect x="102" y="56" width="39" height="6" fill="#aeb4ba" stroke="#222222" stroke-width="1"/>
+<rect x="82" y="31" width="60" height="8" rx="3" fill="#ef8a17" stroke="#222222" stroke-width="1.5"/>
+<circle cx="139" cy="35" r="2.5" fill="#222222"/>
+<polyline points="84,90 126,73 136,75" fill="none" stroke="#5f666d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<g clip-path="url(#rw-clip)"><g class="rw-wire" style="animation-delay:7.9s"><rect x="-30" y="59" width="72" height="14" fill="#c62828" stroke="#8e1c1c" stroke-width="1"/>
+<rect x="42" y="62" width="97" height="8" fill="#b87333" stroke="#8a5216" stroke-width="0.8"/>
+<path d="M42 64.5 h97 M42 67.5 h97" stroke="#d9965a" stroke-width="1"/></g></g>
+</g>
+<g class="rw-in" style="animation-delay:9s"><ellipse cx="59" cy="66" rx="20" ry="12" fill="none" stroke="#c62828" stroke-width="3"/>
+<path d="M10 13 l12 12 m0 -12 l-12 12" fill="none" stroke="#c62828" stroke-width="3.5" stroke-linecap="round"/>
+<text x="32" y="25" font-size="14" fill="#c62828" font-weight="700">Too long</text>
+<text x="10" y="118" font-size="12" fill="#222222">Bare copper outside:</text>
+<text x="10" y="133" font-size="12" fill="#222222">a short waiting</text>
+<text x="10" y="148" font-size="12" fill="#222222">to happen.</text>
+</g>
+</g>
+<g class="rw-in" style="animation-delay:10.7s"><text x="16" y="280" font-size="14" fill="#222222" font-weight="700">Crimp contact (Powerpole-style)</text>
+</g>
+<g transform="translate(16,290)">
+<g class="rw-in" style="animation-delay:11.1s"><rect x="0" y="0" width="156" height="164" rx="6" fill="#ffffff" stroke="#7a7a7a" stroke-width="1.5"/>
+<path d="M78 54 H124 V58 H105 L101 61 L97 58 H78 Z" fill="#aeb4ba" stroke="#222222" stroke-width="1.5"/>
+<path d="M78 82 H124 V78 H105 L101 75 L97 78 H78 Z" fill="#aeb4ba" stroke="#222222" stroke-width="1.5"/>
+<rect x="124" y="54" width="5" height="28" fill="#aeb4ba" stroke="#222222" stroke-width="1.5"/>
+<path d="M129 61 H144 Q150 61 150 67 V69 Q150 75 144 75 H129 Z" fill="#c9ced3" stroke="#222222" stroke-width="1.5"/>
+<g clip-path="url(#rw-clip)"><g class="rw-wire" style="animation-delay:11.4s"><rect x="-30" y="60" width="140" height="16" fill="#c62828" stroke="#8e1c1c" stroke-width="1"/>
+<rect x="110" y="63" width="13" height="10" fill="#b87333" stroke="#8a5216" stroke-width="0.8"/>
+<path d="M110 66 h13 M110 70 h13" stroke="#d9965a" stroke-width="1"/></g></g>
+</g>
+<g class="rw-in" style="animation-delay:12.5s"><ellipse cx="101" cy="68" rx="14" ry="20" fill="none" stroke="#c62828" stroke-width="3"/>
+<path d="M10 13 l12 12 m0 -12 l-12 12" fill="none" stroke="#c62828" stroke-width="3.5" stroke-linecap="round"/>
+<text x="32" y="25" font-size="14" fill="#c62828" font-weight="700">Too short</text>
+<text x="10" y="118" font-size="12" fill="#222222">Insulation in the</text>
+<text x="10" y="133" font-size="12" fill="#222222">conductor crimp:</text>
+<text x="10" y="148" font-size="12" fill="#222222">no contact.</text>
+</g>
+</g>
+<g transform="translate(182,290)">
+<g class="rw-in" style="animation-delay:14.6s"><rect x="0" y="0" width="156" height="164" rx="6" fill="#ffffff" stroke="#7a7a7a" stroke-width="1.5"/>
+<path d="M78 54 H124 V58 H105 L101 61 L97 58 H78 Z" fill="#aeb4ba" stroke="#222222" stroke-width="1.5"/>
+<path d="M78 82 H124 V78 H105 L101 75 L97 78 H78 Z" fill="#aeb4ba" stroke="#222222" stroke-width="1.5"/>
+<rect x="124" y="54" width="5" height="28" fill="#aeb4ba" stroke="#222222" stroke-width="1.5"/>
+<path d="M129 61 H144 Q150 61 150 67 V69 Q150 75 144 75 H129 Z" fill="#c9ced3" stroke="#222222" stroke-width="1.5"/>
+<g clip-path="url(#rw-clip)"><g class="rw-wire" style="animation-delay:14.9s"><rect x="-30" y="60" width="106" height="16" fill="#c62828" stroke="#8e1c1c" stroke-width="1"/>
+<rect x="76" y="63" width="47" height="10" fill="#b87333" stroke="#8a5216" stroke-width="0.8"/>
+<path d="M76 66 h47 M76 70 h47" stroke="#d9965a" stroke-width="1"/></g></g>
+</g>
+<g class="rw-in" style="animation-delay:16s"><ellipse cx="77" cy="68" rx="9" ry="18" fill="none" stroke="#2e7d32" stroke-width="3"/>
+<path d="M10 18 l5 5 l10 -12" fill="none" stroke="#2e7d32" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="32" y="25" font-size="14" fill="#2e7d32" font-weight="700">Right</text>
+<text x="10" y="118" font-size="12" fill="#222222">Bare copper fills the</text>
+<text x="10" y="133" font-size="12" fill="#222222">barrel; insulation</text>
+<text x="10" y="148" font-size="12" fill="#222222">stops at its entry.</text>
+</g>
+</g>
+<g transform="translate(348,290)">
+<g class="rw-in" style="animation-delay:18.1s"><rect x="0" y="0" width="156" height="164" rx="6" fill="#ffffff" stroke="#7a7a7a" stroke-width="1.5"/>
+<path d="M78 54 H124 V58 H105 L101 61 L97 58 H78 Z" fill="#aeb4ba" stroke="#222222" stroke-width="1.5"/>
+<path d="M78 82 H124 V78 H105 L101 75 L97 78 H78 Z" fill="#aeb4ba" stroke="#222222" stroke-width="1.5"/>
+<rect x="124" y="54" width="5" height="28" fill="#aeb4ba" stroke="#222222" stroke-width="1.5"/>
+<path d="M129 61 H144 Q150 61 150 67 V69 Q150 75 144 75 H129 Z" fill="#c9ced3" stroke="#222222" stroke-width="1.5"/>
+<g clip-path="url(#rw-clip)"><g class="rw-wire" style="animation-delay:18.4s"><rect x="-30" y="60" width="70" height="16" fill="#c62828" stroke="#8e1c1c" stroke-width="1"/>
+<rect x="40" y="63" width="83" height="10" fill="#b87333" stroke="#8a5216" stroke-width="0.8"/>
+<path d="M40 66 h83 M40 70 h83" stroke="#d9965a" stroke-width="1"/></g></g>
+</g>
+<g class="rw-in" style="animation-delay:19.5s"><ellipse cx="58" cy="68" rx="21" ry="12" fill="none" stroke="#c62828" stroke-width="3"/>
+<path d="M10 13 l12 12 m0 -12 l-12 12" fill="none" stroke="#c62828" stroke-width="3.5" stroke-linecap="round"/>
+<text x="32" y="25" font-size="14" fill="#c62828" font-weight="700">Too long</text>
+<text x="10" y="118" font-size="12" fill="#222222">Bare copper past the</text>
+<text x="10" y="133" font-size="12" fill="#222222">barrel: a short</text>
+<text x="10" y="148" font-size="12" fill="#222222">waiting to happen.</text>
+</g>
+</g>
+</svg>
