@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 456" width="520" height="456" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="pro-title pro-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="pro-title">Turning motion: angle, spin speed and torque</title>
+<desc id="pro-desc">Animated, plays once and holds. Left: a 3 in drive wheel turns. Its angle is measured in radians; its spin speed omega is 1,335 rpm = 139.8 rad/s (a NEO Vortex's 6,784 rpm through 5.08 to 1). The rim moves at v = omega times r = 139.8 times 0.125 ft = 17.5 ft/s, along the edge. Right: an 18 in arm carries 10 lb at its end. Level, gravity's lever arm is the whole 18 in: torque = 10 lb times 18 in = 180 in-lb. Raised 60 degrees, the lever arm, measured straight across, is 18 times cos 60 = 9 in: torque 90 in-lb. That is why an arm's kG goes with cos(angle).</desc>
+<style>
+/* 0.3-3.3 s the wheel turns; 3.4 s angle and arc; 5 s rim speed; 6.2 s the numbers; 7-9 s the arm lifts to 60 degrees; 9.2 s its torque. Plays once and holds the finished picture; with reduced motion it shows that picture at once. */
+.pro-a1 { transform-box: view-box; transform-origin: 128px 178px; animation: pro-a1 12s ease-in-out 1 both; }
+@keyframes pro-a1 { 0% { transform: rotate(300deg); } 2.5% { transform: rotate(300deg); } 27.5% { transform: rotate(0deg); } 100% { transform: rotate(0deg); } }
+.pro-a2 { opacity: 1; animation: pro-a2 12s linear 1 both; }
+@keyframes pro-a2 { 0% { opacity: 0; } 28.333% { opacity: 0; } 33.333% { opacity: 1; } 100% { opacity: 1; } }
+.pro-a3 { opacity: 1; animation: pro-a3 12s linear 1 both; }
+@keyframes pro-a3 { 0% { opacity: 0; } 41.667% { opacity: 0; } 46.667% { opacity: 1; } 100% { opacity: 1; } }
+.pro-a4 { opacity: 1; animation: pro-a4 12s linear 1 both; }
+@keyframes pro-a4 { 0% { opacity: 0; } 51.667% { opacity: 0; } 56.667% { opacity: 1; } 100% { opacity: 1; } }
+.pro-a5 { transform-box: view-box; transform-origin: 296px 290px; animation: pro-a5 12s ease-in-out 1 both; }
+@keyframes pro-a5 { 0% { transform: rotate(60deg); } 58.333% { transform: rotate(60deg); } 75% { transform: rotate(0deg); } 100% { transform: rotate(0deg); } }
+.pro-a6 { opacity: 1; animation: pro-a6 12s linear 1 both; }
+@keyframes pro-a6 { 0% { opacity: 0; } 76.667% { opacity: 0; } 81.667% { opacity: 1; } 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="25" font-size="16" fill="#222222" font-weight="700">Turning motion: angle, spin speed and torque</text>
+<text x="16" y="43" font-size="12" fill="#5c5c5c">A wheel's rim speed is ω × r; a twist is force × lever arm.</text>
+<circle cx="128" cy="178" r="74" fill="#eef1f4" stroke="#222222" stroke-width="2"/>
+<circle cx="128" cy="178" r="62" fill="none" stroke="#8a939c" stroke-width="1"/>
+<circle cx="128" cy="178" r="4" fill="#222222" stroke="none" stroke-width="0"/>
+<g class="pro-a1"><line x1="128" y1="178" x2="202" y2="178" stroke="#222222" stroke-width="2"/><circle cx="202" cy="178" r="4" fill="#e65100" stroke="none" stroke-width="0"/></g>
+<line x1="128" y1="178" x2="167.98" y2="115.73" stroke="#5c5c5c" stroke-width="1.2" stroke-dasharray="4 3"/>
+<g class="pro-a2"><path d="M162 178A34 34 0 0 0 146.37 149.39" fill="none" stroke="#6a1b9a" stroke-width="2"/><text x="168" y="164" font-size="13" fill="#6a1b9a" font-weight="700">θ</text><path d="M202 178A74 74 0 0 0 167.98 115.73" fill="none" stroke="#e65100" stroke-width="3.2"/><text x="208" y="132" font-size="12" fill="#e65100" font-weight="700">arc = θ × r</text><text x="208" y="148" font-size="12" fill="#e65100">(1 rad: arc = r)</text></g>
+<g class="pro-a3"><line x1="128" y1="252" x2="193" y2="252" stroke="#2e7d32" stroke-width="2.6"/><path d="M200 252L192 256L192 248Z" fill="#2e7d32"/><text x="204" y="256" font-size="13" fill="#2e7d32" font-weight="700">v = ω r</text></g>
+<text x="128" y="94" font-size="12" fill="#5c5c5c" text-anchor="middle">3 in wheel (r = 1.5 in = 0.125 ft)</text>
+<g class="pro-a4"><text x="20" y="300" font-size="12" fill="#222222" font-weight="700">ω = 6,784 rpm ÷ 5.08 = 1,335 rpm</text><text x="20" y="318" font-size="12" fill="#222222">= 1,335 × 2π ÷ 60 = 139.8 rad/s</text><text x="20" y="336" font-size="12" fill="#2e7d32" font-weight="700">v = 139.8 × 0.125 ft = 17.5 ft/s</text></g>
+<line x1="262" y1="60" x2="262" y2="350" stroke="#d6d6d6" stroke-width="1"/>
+<rect x="288" y="290" width="16" height="50" rx="0" fill="#cfd6dd" stroke="#222222" stroke-width="1.2"/>
+<circle cx="296" cy="290" r="6" fill="#222222" stroke="none" stroke-width="0"/>
+<line x1="296" y1="290" x2="456" y2="290" stroke="#8a939c" stroke-width="6" stroke-dasharray="6 5"/>
+<circle cx="456" cy="290" r="9" fill="none" stroke="#8a939c" stroke-width="1.5"/>
+<line x1="456" y1="300" x2="456" y2="329" stroke="#c62828" stroke-width="2.2"/><path d="M456 336L452 328L460 328Z" fill="#c62828"/>
+<text x="466" y="330" font-size="12" fill="#c62828" font-weight="700">10 lb</text>
+<line x1="296" y1="310" x2="456" y2="310" stroke="#e65100" stroke-width="2.4"/>
+<text x="376" y="326" font-size="12" fill="#e65100" font-weight="700" text-anchor="middle">level: 18 in → 180 in·lb</text>
+<g class="pro-a5"><line x1="296" y1="290" x2="376" y2="151.44" stroke="#5b6570" stroke-width="8"/><circle cx="376" cy="151.44" r="9" fill="#b0b8c0" stroke="#222222" stroke-width="1.5"/></g>
+<g class="pro-a6"><line x1="376" y1="161.44" x2="376" y2="190.44" stroke="#c62828" stroke-width="2.2"/><path d="M376 197.44L372 189.44L380 189.44Z" fill="#c62828"/><line x1="296" y1="129.44" x2="376" y2="129.44" stroke="#e65100" stroke-width="2.4"/><line x1="376" y1="125.44" x2="376" y2="151.44" stroke="#e65100" stroke-width="1" stroke-dasharray="2 2"/><text x="298" y="121.44" font-size="12" fill="#e65100" font-weight="700">60° up: 9 in → 90 in·lb</text><path d="M336 290A40 40 0 0 0 316 255.36" fill="none" stroke="#222222" stroke-width="1.2"/><text x="340" y="276" font-size="12" fill="#222222">60°</text></g>
+<line x1="16" y1="352" x2="504" y2="352" stroke="#d6d6d6" stroke-width="1"/>
+<text x="16" y="374" font-size="13" fill="#222222" font-weight="700">Turning words match moving words:</text>
+<text x="16" y="394" font-size="12" fill="#222222">angle θ (rad) ↔ position;  spin speed ω (rad/s) ↔ velocity;  α (rad/s²) ↔ acceleration</text>
+<text x="16" y="414" font-size="12" fill="#222222">torque τ = force × lever arm ↔ force;  moment of inertia ↔ mass</text>
+<text x="16" y="434" font-size="12" fill="#5c5c5c">The lever arm is measured straight across from the pivot to the force's line.</text>
+<text x="16" y="450" font-size="12" fill="#5c5c5c">rpm × 2π ÷ 60 = rad/s.</text>
+</svg>
