@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 476" width="520" height="476" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="pac-title pac-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="pac-title">Acceleration and the motion equations</title>
+<desc id="pac-desc">Animated, plays once and holds. Top: a graph of velocity against time for a robot driving 20 ft. It speeds up from 0 to 15 ft/s in 1.25 s (acceleration 15 divided by 1.25 = 12 ft/s squared), cruises for 0.08 s, then slows to a stop at 2.58 s (minus 12 ft/s squared). The shaded area under the line is the distance: 20 ft. Middle: the robot's place every 0.25 s along a 20 ft strip: the dots spread out while it speeds up and bunch up as it stops. Bottom: the three equations for a steady acceleration: v = v0 + a t; x = x0 + v0 t + one half a t squared; v squared = v0 squared + 2 a d.</desc>
+<style>
+/* 0.4-3.6 s the graph draws and the dots appear; 4.2 s area; 6.4 s the equations. Plays once and holds the finished picture; with reduced motion it shows that picture at once. */
+.pac-a1 { opacity: 1; animation: pac-a1 13s linear 1 both; }
+@keyframes pac-a1 { 0% { opacity: 0; } 32.308% { opacity: 0; } 36.923% { opacity: 1; } 100% { opacity: 1; } }
+.pac-a2 { stroke-dasharray: 100; stroke-dashoffset: 0; animation: pac-a2 13s linear 1 both; }
+@keyframes pac-a2 { 0% { stroke-dashoffset: 100; } 3.077% { stroke-dashoffset: 100; } 27.692% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 0; } }
+.pac-a3 { opacity: 1; animation: pac-a3 13s linear 1 both; }
+@keyframes pac-a3 { 0% { opacity: 0; } 10.769% { opacity: 0; } 15.385% { opacity: 1; } 100% { opacity: 1; } }
+.pac-a4 { opacity: 1; animation: pac-a4 13s linear 1 both; }
+@keyframes pac-a4 { 0% { opacity: 0; } 23.077% { opacity: 0; } 27.692% { opacity: 1; } 100% { opacity: 1; } }
+.pac-a5 { opacity: 1; animation: pac-a5 13s linear 1 both; }
+@keyframes pac-a5 { 0% { opacity: 0; } 35.385% { opacity: 0; } 40% { opacity: 1; } 100% { opacity: 1; } }
+.pac-a6 { opacity: 1; animation: pac-a6 13s linear 1 both; }
+@keyframes pac-a6 { 0% { opacity: 0; } 3.077% { opacity: 0; } 5.385% { opacity: 1; } 100% { opacity: 1; } }
+.pac-a7 { opacity: 1; animation: pac-a7 13s linear 1 both; }
+@keyframes pac-a7 { 0% { opacity: 0; } 5.459% { opacity: 0; } 7.767% { opacity: 1; } 100% { opacity: 1; } }
+.pac-a8 { opacity: 1; animation: pac-a8 13s linear 1 both; }
+@keyframes pac-a8 { 0% { opacity: 0; } 7.841% { opacity: 0; } 10.149% { opacity: 1; } 100% { opacity: 1; } }
+.pac-a9 { opacity: 1; animation: pac-a9 13s linear 1 both; }
+@keyframes pac-a9 { 0% { opacity: 0; } 10.223% { opacity: 0; } 12.531% { opacity: 1; } 100% { opacity: 1; } }
+.pac-a10 { opacity: 1; animation: pac-a10 13s linear 1 both; }
+@keyframes pac-a10 { 0% { opacity: 0; } 12.605% { opacity: 0; } 14.913% { opacity: 1; } 100% { opacity: 1; } }
+.pac-a11 { opacity: 1; animation: pac-a11 13s linear 1 both; }
+@keyframes pac-a11 { 0% { opacity: 0; } 14.988% { opacity: 0; } 17.295% { opacity: 1; } 100% { opacity: 1; } }
+.pac-a12 { opacity: 1; animation: pac-a12 13s linear 1 both; }
+@keyframes pac-a12 { 0% { opacity: 0; } 17.37% { opacity: 0; } 19.677% { opacity: 1; } 100% { opacity: 1; } }
+.pac-a13 { opacity: 1; animation: pac-a13 13s linear 1 both; }
+@keyframes pac-a13 { 0% { opacity: 0; } 19.752% { opacity: 0; } 22.06% { opacity: 1; } 100% { opacity: 1; } }
+.pac-a14 { opacity: 1; animation: pac-a14 13s linear 1 both; }
+@keyframes pac-a14 { 0% { opacity: 0; } 22.134% { opacity: 0; } 24.442% { opacity: 1; } 100% { opacity: 1; } }
+.pac-a15 { opacity: 1; animation: pac-a15 13s linear 1 both; }
+@keyframes pac-a15 { 0% { opacity: 0; } 24.516% { opacity: 0; } 26.824% { opacity: 1; } 100% { opacity: 1; } }
+.pac-a16 { opacity: 1; animation: pac-a16 13s linear 1 both; }
+@keyframes pac-a16 { 0% { opacity: 0; } 26.898% { opacity: 0; } 29.206% { opacity: 1; } 100% { opacity: 1; } }
+.pac-a17 { opacity: 1; animation: pac-a17 13s linear 1 both; }
+@keyframes pac-a17 { 0% { opacity: 0; } 29.231% { opacity: 0; } 33.846% { opacity: 1; } 100% { opacity: 1; } }
+.pac-a18 { opacity: 1; animation: pac-a18 13s linear 1 both; }
+@keyframes pac-a18 { 0% { opacity: 0; } 40% { opacity: 0; } 44.615% { opacity: 1; } 100% { opacity: 1; } }
+.pac-a19 { opacity: 1; animation: pac-a19 13s linear 1 both; }
+@keyframes pac-a19 { 0% { opacity: 0; } 49.231% { opacity: 0; } 53.846% { opacity: 1; } 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="25" font-size="16" fill="#222222" font-weight="700">Acceleration and the motion equations</text>
+<text x="16" y="43" font-size="12" fill="#5c5c5c">Speeding up at 12 ft/s², cruising, then braking: a 20 ft drive.</text>
+<line x1="70" y1="208" x2="410" y2="208" stroke="#222222" stroke-width="1.4"/><line x1="70" y1="208" x2="70" y2="68" stroke="#222222" stroke-width="1.4"/><line x1="70" y1="208" x2="70" y2="212" stroke="#222222" stroke-width="1.2"/><text x="70" y="225" font-size="12" fill="#5c5c5c" text-anchor="middle">0</text><line x1="130" y1="208" x2="130" y2="212" stroke="#222222" stroke-width="1.2"/><text x="130" y="225" font-size="12" fill="#5c5c5c" text-anchor="middle">0.5</text><line x1="190" y1="208" x2="190" y2="212" stroke="#222222" stroke-width="1.2"/><text x="190" y="225" font-size="12" fill="#5c5c5c" text-anchor="middle">1</text><line x1="250" y1="208" x2="250" y2="212" stroke="#222222" stroke-width="1.2"/><text x="250" y="225" font-size="12" fill="#5c5c5c" text-anchor="middle">1.5</text><line x1="310" y1="208" x2="310" y2="212" stroke="#222222" stroke-width="1.2"/><text x="310" y="225" font-size="12" fill="#5c5c5c" text-anchor="middle">2</text><line x1="370" y1="208" x2="370" y2="212" stroke="#222222" stroke-width="1.2"/><text x="370" y="225" font-size="12" fill="#5c5c5c" text-anchor="middle">2.5</text><line x1="66" y1="208" x2="70" y2="208" stroke="#222222" stroke-width="1.2"/><text x="63" y="212" font-size="12" fill="#5c5c5c" text-anchor="end">0</text><line x1="66" y1="165.5" x2="70" y2="165.5" stroke="#222222" stroke-width="1.2"/><text x="63" y="169.5" font-size="12" fill="#5c5c5c" text-anchor="end">5</text><line x1="66" y1="123" x2="70" y2="123" stroke="#222222" stroke-width="1.2"/><text x="63" y="127" font-size="12" fill="#5c5c5c" text-anchor="end">10</text><line x1="66" y1="80.5" x2="70" y2="80.5" stroke="#222222" stroke-width="1.2"/><text x="63" y="84.5" font-size="12" fill="#5c5c5c" text-anchor="end">15</text><text x="410" y="240" font-size="12" fill="#5c5c5c" text-anchor="end">time (s)</text><text x="76" y="62" font-size="12" fill="#5c5c5c">velocity (ft/s)</text>
+<path d="M70 208L220 80.5L230 80.5L380 208Z" fill="#1565c0" stroke="none" stroke-width="0" class="pac-a1" fill-opacity="0.13"/>
+<path d="M70 208L220 80.5L230 80.5L380 208" fill="none" stroke="#1565c0" stroke-width="2.6" class="pac-a2" pathLength="100"/>
+<g class="pac-a3"><text x="150" y="150.2" font-size="12" fill="#2e7d32" font-weight="700">speeding up</text><text x="150" y="166.2" font-size="12" fill="#2e7d32">a = 15 ÷ 1.25 = 12 ft/s²</text></g>
+<g class="pac-a4"><text x="329.2" y="136" font-size="12" fill="#c62828" font-weight="700">braking</text><text x="329.2" y="152" font-size="12" fill="#c62828">a = -12 ft/s²</text></g>
+<g class="pac-a5"><text x="224.8" y="197.8" font-size="12" fill="#1565c0" font-weight="700" text-anchor="middle">area = 20 ft</text></g>
+<line x1="16" y1="250" x2="504" y2="250" stroke="#d6d6d6" stroke-width="1"/>
+<text x="16" y="272" font-size="13" fill="#222222" font-weight="700">Where it is every 0.25 s</text>
+<line x1="50" y1="318" x2="470" y2="318" stroke="#222222" stroke-width="1.4"/>
+<line x1="50" y1="318" x2="50" y2="323" stroke="#222222" stroke-width="1.2"/>
+<text x="50" y="337" font-size="12" fill="#5c5c5c" text-anchor="middle">0 ft</text>
+<line x1="155" y1="318" x2="155" y2="323" stroke="#222222" stroke-width="1.2"/>
+<text x="155" y="337" font-size="12" fill="#5c5c5c" text-anchor="middle">5 ft</text>
+<line x1="260" y1="318" x2="260" y2="323" stroke="#222222" stroke-width="1.2"/>
+<text x="260" y="337" font-size="12" fill="#5c5c5c" text-anchor="middle">10 ft</text>
+<line x1="365" y1="318" x2="365" y2="323" stroke="#222222" stroke-width="1.2"/>
+<text x="365" y="337" font-size="12" fill="#5c5c5c" text-anchor="middle">15 ft</text>
+<line x1="470" y1="318" x2="470" y2="323" stroke="#222222" stroke-width="1.2"/>
+<text x="470" y="337" font-size="12" fill="#5c5c5c" text-anchor="middle">20 ft</text>
+<g class="pac-a6"><circle cx="50" cy="309" r="6" fill="#1565c0" stroke="#ffffff" stroke-width="1"/></g>
+<g class="pac-a7"><circle cx="57.88" cy="309" r="6" fill="#1565c0" stroke="#ffffff" stroke-width="1"/></g>
+<g class="pac-a8"><circle cx="81.5" cy="309" r="6" fill="#1565c0" stroke="#ffffff" stroke-width="1"/></g>
+<g class="pac-a9"><circle cx="120.88" cy="309" r="6" fill="#1565c0" stroke="#ffffff" stroke-width="1"/></g>
+<g class="pac-a10"><circle cx="176" cy="309" r="6" fill="#1565c0" stroke="#ffffff" stroke-width="1"/></g>
+<g class="pac-a11"><circle cx="246.88" cy="309" r="6" fill="#1565c0" stroke="#ffffff" stroke-width="1"/></g>
+<g class="pac-a12"><circle cx="322.12" cy="309" r="6" fill="#e65100" stroke="#ffffff" stroke-width="1"/></g>
+<g class="pac-a13"><circle cx="382.5" cy="309" r="6" fill="#e65100" stroke="#ffffff" stroke-width="1"/></g>
+<g class="pac-a14"><circle cx="427.12" cy="309" r="6" fill="#e65100" stroke="#ffffff" stroke-width="1"/></g>
+<g class="pac-a15"><circle cx="456" cy="309" r="6" fill="#e65100" stroke="#ffffff" stroke-width="1"/></g>
+<g class="pac-a16"><circle cx="469.12" cy="309" r="6" fill="#e65100" stroke="#ffffff" stroke-width="1"/></g>
+<g class="pac-a17"><circle cx="470" cy="309" r="6" fill="#c62828" stroke="#ffffff" stroke-width="1"/><text x="470" y="296" font-size="12" fill="#c62828" font-weight="700" text-anchor="middle">stops</text></g>
+<g class="pac-a18"><text x="50" y="354" font-size="12" fill="#1565c0">spreading out: speeding up</text><text x="470" y="354" font-size="12" fill="#e65100" text-anchor="end">bunching up: slowing down</text></g>
+<line x1="16" y1="368" x2="504" y2="368" stroke="#d6d6d6" stroke-width="1"/>
+<text x="16" y="390" font-size="13" fill="#222222" font-weight="700">With a steady acceleration a, from start speed v₀ and start place x₀:</text>
+<g class="pac-a19"><text x="30" y="416" font-size="14" fill="#222222" font-weight="700">v = v₀ + a t</text><text x="200" y="416" font-size="12" fill="#5c5c5c">speed after time t</text><text x="30" y="440" font-size="14" fill="#222222" font-weight="700">x = x₀ + v₀ t + ½ a t²</text><text x="200" y="440" font-size="12" fill="#5c5c5c">place after time t</text><text x="30" y="464" font-size="14" fill="#222222" font-weight="700">v² = v₀² + 2 a d</text><text x="200" y="464" font-size="12" fill="#5c5c5c">speed after distance d (no time needed)</text></g>
+</svg>

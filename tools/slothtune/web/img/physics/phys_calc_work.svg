@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 432" width="520" height="432" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="pcw-title pcw-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="pcw-title">Work with a changing force</title>
+<desc id="pcw-desc">Animated, plays once and holds. Left: a spring's force against how far it is stretched, F = k x with k = 20 lb per in, rising to 60 lb at 3 in. Thin rectangles, force times a small stretch, fill in under the line one at a time; together they make a triangle whose area is the work: one half times 3 in times 60 lb = 90 in-lb, 10.2 J. Right: a gas shock pushed in 4 in, its force rising from 50 to 65 lb: the area is about 57.5 lb times 4 in = 230 in-lb, 26 J. Below: power is the rate of work, P = dW/dt = F v; and the net work done on something equals its change in kinetic energy.</desc>
+<style>
+/* 0.6-4 s slices under the spring line; 4.6 s the triangle; 6.2 s the gas shock; 8.6 s power and the work-energy theorem. Plays once and holds the finished picture; with reduced motion it shows that picture at once. */
+.pcw-a1 { opacity: 1; animation: pcw-a1 12s linear 1 both; }
+@keyframes pcw-a1 { 0% { opacity: 0; } 5% { opacity: 0; } 7.5% { opacity: 1; } 100% { opacity: 1; } }
+.pcw-a2 { opacity: 1; animation: pcw-a2 12s linear 1 both; }
+@keyframes pcw-a2 { 0% { opacity: 0; } 10% { opacity: 0; } 12.5% { opacity: 1; } 100% { opacity: 1; } }
+.pcw-a3 { opacity: 1; animation: pcw-a3 12s linear 1 both; }
+@keyframes pcw-a3 { 0% { opacity: 0; } 15% { opacity: 0; } 17.5% { opacity: 1; } 100% { opacity: 1; } }
+.pcw-a4 { opacity: 1; animation: pcw-a4 12s linear 1 both; }
+@keyframes pcw-a4 { 0% { opacity: 0; } 20% { opacity: 0; } 22.5% { opacity: 1; } 100% { opacity: 1; } }
+.pcw-a5 { opacity: 1; animation: pcw-a5 12s linear 1 both; }
+@keyframes pcw-a5 { 0% { opacity: 0; } 25% { opacity: 0; } 27.5% { opacity: 1; } 100% { opacity: 1; } }
+.pcw-a6 { opacity: 1; animation: pcw-a6 12s linear 1 both; }
+@keyframes pcw-a6 { 0% { opacity: 0; } 30% { opacity: 0; } 32.5% { opacity: 1; } 100% { opacity: 1; } }
+.pcw-a7 { opacity: 1; animation: pcw-a7 12s linear 1 both; }
+@keyframes pcw-a7 { 0% { opacity: 0; } 38.333% { opacity: 0; } 43.333% { opacity: 1; } 100% { opacity: 1; } }
+.pcw-a8 { opacity: 1; animation: pcw-a8 12s linear 1 both; }
+@keyframes pcw-a8 { 0% { opacity: 0; } 45% { opacity: 0; } 50% { opacity: 1; } 100% { opacity: 1; } }
+.pcw-a9 { opacity: 1; animation: pcw-a9 12s linear 1 both; }
+@keyframes pcw-a9 { 0% { opacity: 0; } 51.667% { opacity: 0; } 60% { opacity: 1; } 100% { opacity: 1; } }
+.pcw-a10 { opacity: 1; animation: pcw-a10 12s linear 1 both; }
+@keyframes pcw-a10 { 0% { opacity: 0; } 60% { opacity: 0; } 65% { opacity: 1; } 100% { opacity: 1; } }
+.pcw-a11 { opacity: 1; animation: pcw-a11 12s linear 1 both; }
+@keyframes pcw-a11 { 0% { opacity: 0; } 63.333% { opacity: 0; } 68.333% { opacity: 1; } 100% { opacity: 1; } }
+.pcw-a12 { opacity: 1; animation: pcw-a12 12s linear 1 both; }
+@keyframes pcw-a12 { 0% { opacity: 0; } 71.667% { opacity: 0; } 76.667% { opacity: 1; } 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="25" font-size="16" fill="#222222" font-weight="700">Work with a changing force</text>
+<text x="16" y="43" font-size="12" fill="#5c5c5c">Work is the area under the force-against-distance graph: W = ∫ F dx.</text>
+<text x="16" y="70" font-size="13" fill="#222222" font-weight="700">A spring: F = k x, k = 20 lb/in</text>
+<line x1="64" y1="286" x2="244" y2="286" stroke="#222222" stroke-width="1.4"/><line x1="64" y1="286" x2="64" y2="96" stroke="#222222" stroke-width="1.4"/><line x1="64" y1="286" x2="64" y2="290" stroke="#222222" stroke-width="1.2"/><text x="64" y="303" font-size="12" fill="#5c5c5c" text-anchor="middle">0</text><line x1="118" y1="286" x2="118" y2="290" stroke="#222222" stroke-width="1.2"/><text x="118" y="303" font-size="12" fill="#5c5c5c" text-anchor="middle">1</text><line x1="172" y1="286" x2="172" y2="290" stroke="#222222" stroke-width="1.2"/><text x="172" y="303" font-size="12" fill="#5c5c5c" text-anchor="middle">2</text><line x1="226" y1="286" x2="226" y2="290" stroke="#222222" stroke-width="1.2"/><text x="226" y="303" font-size="12" fill="#5c5c5c" text-anchor="middle">3</text><line x1="60" y1="286" x2="64" y2="286" stroke="#222222" stroke-width="1.2"/><text x="57" y="290" font-size="12" fill="#5c5c5c" text-anchor="end">0</text><line x1="60" y1="230" x2="64" y2="230" stroke="#222222" stroke-width="1.2"/><text x="57" y="234" font-size="12" fill="#5c5c5c" text-anchor="end">20</text><line x1="60" y1="174" x2="64" y2="174" stroke="#222222" stroke-width="1.2"/><text x="57" y="178" font-size="12" fill="#5c5c5c" text-anchor="end">40</text><line x1="60" y1="118" x2="64" y2="118" stroke="#222222" stroke-width="1.2"/><text x="57" y="122" font-size="12" fill="#5c5c5c" text-anchor="end">60</text><text x="244" y="318" font-size="12" fill="#5c5c5c" text-anchor="end">stretch x (in)</text><text x="70" y="90" font-size="12" fill="#5c5c5c">force (lb)</text>
+<g class="pcw-a1"><rect x="64" y="272" width="27" height="14" rx="0" fill="#6a1b9a" stroke="#ffffff" stroke-width="1" fill-opacity="0.35"/></g>
+<g class="pcw-a2"><rect x="91" y="244" width="27" height="42" rx="0" fill="#6a1b9a" stroke="#ffffff" stroke-width="1" fill-opacity="0.35"/></g>
+<g class="pcw-a3"><rect x="118" y="216" width="27" height="70" rx="0" fill="#6a1b9a" stroke="#ffffff" stroke-width="1" fill-opacity="0.35"/></g>
+<g class="pcw-a4"><rect x="145" y="188" width="27" height="98" rx="0" fill="#6a1b9a" stroke="#ffffff" stroke-width="1" fill-opacity="0.35"/></g>
+<g class="pcw-a5"><rect x="172" y="160" width="27" height="126" rx="0" fill="#6a1b9a" stroke="#ffffff" stroke-width="1" fill-opacity="0.35"/></g>
+<g class="pcw-a6"><rect x="199" y="132" width="27" height="154" rx="0" fill="#6a1b9a" stroke="#ffffff" stroke-width="1" fill-opacity="0.35"/></g>
+<path d="M64 286L226 118" fill="none" stroke="#1565c0" stroke-width="2.6"/>
+<g class="pcw-a7"><path d="M64 286L226 118L226 286Z" fill="#6a1b9a" stroke="#6a1b9a" stroke-width="2" fill-opacity="0.18"/><text x="166.6" y="246.8" font-size="12" fill="#6a1b9a" font-weight="700" text-anchor="middle">area = work</text></g>
+<g class="pcw-a8"><text x="16" y="338" font-size="12" fill="#222222" font-weight="700">W = ∫ k x dx = ½ k x²</text><text x="16" y="356" font-size="12" fill="#6a1b9a" font-weight="700">= ½ × 20 × 3² = 90 in·lb (10.2 J)</text></g>
+<line x1="262" y1="60" x2="262" y2="362" stroke="#d6d6d6" stroke-width="1"/>
+<text x="278" y="70" font-size="13" fill="#222222" font-weight="700">A gas shock pushed in 4 in</text>
+<line x1="320" y1="286" x2="500" y2="286" stroke="#222222" stroke-width="1.4"/><line x1="320" y1="286" x2="320" y2="96" stroke="#222222" stroke-width="1.4"/><line x1="320" y1="286" x2="320" y2="290" stroke="#222222" stroke-width="1.2"/><text x="320" y="303" font-size="12" fill="#5c5c5c" text-anchor="middle">0</text><line x1="360" y1="286" x2="360" y2="290" stroke="#222222" stroke-width="1.2"/><text x="360" y="303" font-size="12" fill="#5c5c5c" text-anchor="middle">1</text><line x1="400" y1="286" x2="400" y2="290" stroke="#222222" stroke-width="1.2"/><text x="400" y="303" font-size="12" fill="#5c5c5c" text-anchor="middle">2</text><line x1="440" y1="286" x2="440" y2="290" stroke="#222222" stroke-width="1.2"/><text x="440" y="303" font-size="12" fill="#5c5c5c" text-anchor="middle">3</text><line x1="480" y1="286" x2="480" y2="290" stroke="#222222" stroke-width="1.2"/><text x="480" y="303" font-size="12" fill="#5c5c5c" text-anchor="middle">4</text><line x1="316" y1="286" x2="320" y2="286" stroke="#222222" stroke-width="1.2"/><text x="313" y="290" font-size="12" fill="#5c5c5c" text-anchor="end">0</text><line x1="316" y1="230" x2="320" y2="230" stroke="#222222" stroke-width="1.2"/><text x="313" y="234" font-size="12" fill="#5c5c5c" text-anchor="end">20</text><line x1="316" y1="174" x2="320" y2="174" stroke="#222222" stroke-width="1.2"/><text x="313" y="178" font-size="12" fill="#5c5c5c" text-anchor="end">40</text><line x1="316" y1="118" x2="320" y2="118" stroke="#222222" stroke-width="1.2"/><text x="313" y="122" font-size="12" fill="#5c5c5c" text-anchor="end">60</text><text x="500" y="318" font-size="12" fill="#5c5c5c" text-anchor="end">pushed in (in)</text><text x="326" y="90" font-size="12" fill="#5c5c5c">force (lb)</text>
+<g class="pcw-a9"><path d="M320 146L480 104L480 286L320 286Z" fill="#2e7d32" stroke="#2e7d32" stroke-width="0" fill-opacity="0.2"/></g>
+<path d="M320 146L480 104" fill="none" stroke="#2e7d32" stroke-width="2.6"/>
+<g class="pcw-a10"><text x="400" y="213.2" font-size="12" fill="#2e7d32" font-weight="700" text-anchor="middle">area ≈ 57.5 × 4</text></g>
+<g class="pcw-a11"><text x="278" y="338" font-size="12" fill="#222222" font-weight="700">average force × distance:</text><text x="278" y="356" font-size="12" fill="#2e7d32" font-weight="700">≈ 57.5 lb × 4 in = 230 in·lb (26 J)</text></g>
+<line x1="16" y1="372" x2="504" y2="372" stroke="#d6d6d6" stroke-width="1"/>
+<g class="pcw-a12"><text x="16" y="394" font-size="12" fill="#222222">Power: P = dW/dt = F × v.   Pushing 100 lb at 10 ft/s is 1,356 W (1.8 hp).</text><text x="16" y="414" font-size="12" fill="#222222">Work-energy: net work = change in ½ m v². 10.2 J into a 0.27 kg ball: at most 8.7 m/s (28 ft/s).</text></g>
+</svg>

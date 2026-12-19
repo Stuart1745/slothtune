@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 404" width="520" height="404" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="ppr-title ppr-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="ppr-title">Projectile motion: a shot's arc</title>
+<desc id="ppr-desc">Animated, plays once and holds. A ball leaves a shooter at 30 ft/s, 50 degrees up, and flies a parabola, drawn every 0.1 s. At the start, the top and the landing, arrows show its velocity's two parts: the sideways part, 30 cos 50 = 19.3 ft/s, is the same length every time; the up part starts at 30 sin 50 = 23.0 ft/s, is zero at the top and points down at the landing. The top is 8.2 ft up at 0.71 s; it lands 27.5 ft away at 1.43 s, back at launch height. No air drag in this picture.</desc>
+<style>
+/* 0.2 s launch velocity; 0.5-5 s the flight; 2.8 s the top; 5.2 s landing; 6.8 s the numbers. Plays once and holds the finished picture; with reduced motion it shows that picture at once. */
+.ppr-a1 { stroke-dasharray: 100; stroke-dashoffset: 0; animation: ppr-a1 12s linear 1 both; }
+@keyframes ppr-a1 { 0% { stroke-dashoffset: 100; } 4.167% { stroke-dashoffset: 100; } 41.667% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 0; } }
+.ppr-a2 { opacity: 1; animation: ppr-a2 12s linear 1 both; }
+@keyframes ppr-a2 { 0% { opacity: 0; } 6.794% { opacity: 0; } 8.877% { opacity: 1; } 100% { opacity: 1; } }
+.ppr-a3 { opacity: 1; animation: ppr-a3 12s linear 1 both; }
+@keyframes ppr-a3 { 0% { opacity: 0; } 9.421% { opacity: 0; } 11.504% { opacity: 1; } 100% { opacity: 1; } }
+.ppr-a4 { opacity: 1; animation: ppr-a4 12s linear 1 both; }
+@keyframes ppr-a4 { 0% { opacity: 0; } 12.048% { opacity: 0; } 14.131% { opacity: 1; } 100% { opacity: 1; } }
+.ppr-a5 { opacity: 1; animation: ppr-a5 12s linear 1 both; }
+@keyframes ppr-a5 { 0% { opacity: 0; } 14.675% { opacity: 0; } 16.759% { opacity: 1; } 100% { opacity: 1; } }
+.ppr-a6 { opacity: 1; animation: ppr-a6 12s linear 1 both; }
+@keyframes ppr-a6 { 0% { opacity: 0; } 17.302% { opacity: 0; } 19.386% { opacity: 1; } 100% { opacity: 1; } }
+.ppr-a7 { opacity: 1; animation: ppr-a7 12s linear 1 both; }
+@keyframes ppr-a7 { 0% { opacity: 0; } 19.929% { opacity: 0; } 22.013% { opacity: 1; } 100% { opacity: 1; } }
+.ppr-a8 { opacity: 1; animation: ppr-a8 12s linear 1 both; }
+@keyframes ppr-a8 { 0% { opacity: 0; } 22.557% { opacity: 0; } 24.64% { opacity: 1; } 100% { opacity: 1; } }
+.ppr-a9 { opacity: 1; animation: ppr-a9 12s linear 1 both; }
+@keyframes ppr-a9 { 0% { opacity: 0; } 25.184% { opacity: 0; } 27.267% { opacity: 1; } 100% { opacity: 1; } }
+.ppr-a10 { opacity: 1; animation: ppr-a10 12s linear 1 both; }
+@keyframes ppr-a10 { 0% { opacity: 0; } 27.811% { opacity: 0; } 29.894% { opacity: 1; } 100% { opacity: 1; } }
+.ppr-a11 { opacity: 1; animation: ppr-a11 12s linear 1 both; }
+@keyframes ppr-a11 { 0% { opacity: 0; } 30.438% { opacity: 0; } 32.521% { opacity: 1; } 100% { opacity: 1; } }
+.ppr-a12 { opacity: 1; animation: ppr-a12 12s linear 1 both; }
+@keyframes ppr-a12 { 0% { opacity: 0; } 33.065% { opacity: 0; } 35.148% { opacity: 1; } 100% { opacity: 1; } }
+.ppr-a13 { opacity: 1; animation: ppr-a13 12s linear 1 both; }
+@keyframes ppr-a13 { 0% { opacity: 0; } 35.692% { opacity: 0; } 37.776% { opacity: 1; } 100% { opacity: 1; } }
+.ppr-a14 { opacity: 1; animation: ppr-a14 12s linear 1 both; }
+@keyframes ppr-a14 { 0% { opacity: 0; } 38.319% { opacity: 0; } 40.403% { opacity: 1; } 100% { opacity: 1; } }
+.ppr-a15 { opacity: 1; animation: ppr-a15 12s linear 1 both; }
+@keyframes ppr-a15 { 0% { opacity: 0; } 40.947% { opacity: 0; } 43.03% { opacity: 1; } 100% { opacity: 1; } }
+.ppr-a16 { opacity: 1; animation: ppr-a16 12s linear 1 both; }
+@keyframes ppr-a16 { 0% { opacity: 0; } 1.667% { opacity: 0; } 6.667% { opacity: 1; } 100% { opacity: 1; } }
+.ppr-a17 { opacity: 1; animation: ppr-a17 12s linear 1 both; }
+@keyframes ppr-a17 { 0% { opacity: 0; } 23.333% { opacity: 0; } 28.333% { opacity: 1; } 100% { opacity: 1; } }
+.ppr-a18 { opacity: 1; animation: ppr-a18 12s linear 1 both; }
+@keyframes ppr-a18 { 0% { opacity: 0; } 43.333% { opacity: 0; } 48.333% { opacity: 1; } 100% { opacity: 1; } }
+.ppr-a19 { opacity: 1; animation: ppr-a19 12s linear 1 both; }
+@keyframes ppr-a19 { 0% { opacity: 0; } 56.667% { opacity: 0; } 61.667% { opacity: 1; } 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="25" font-size="16" fill="#222222" font-weight="700">Projectile motion: a shot's arc</text>
+<text x="16" y="43" font-size="12" fill="#5c5c5c">Sideways speed stays the same; up and down, gravity takes 32.2 ft/s every second.</text>
+<line x1="26" y1="250" x2="496" y2="250" stroke="#222222" stroke-width="1.4"/>
+<line x1="46" y1="250" x2="46" y2="255" stroke="#222222" stroke-width="1.2"/>
+<text x="46" y="269" font-size="12" fill="#5c5c5c" text-anchor="middle">0</text>
+<line x1="121" y1="250" x2="121" y2="255" stroke="#222222" stroke-width="1.2"/>
+<text x="121" y="269" font-size="12" fill="#5c5c5c" text-anchor="middle">5</text>
+<line x1="196" y1="250" x2="196" y2="255" stroke="#222222" stroke-width="1.2"/>
+<text x="196" y="269" font-size="12" fill="#5c5c5c" text-anchor="middle">10</text>
+<line x1="271" y1="250" x2="271" y2="255" stroke="#222222" stroke-width="1.2"/>
+<text x="271" y="269" font-size="12" fill="#5c5c5c" text-anchor="middle">15</text>
+<line x1="346" y1="250" x2="346" y2="255" stroke="#222222" stroke-width="1.2"/>
+<text x="346" y="269" font-size="12" fill="#5c5c5c" text-anchor="middle">20</text>
+<line x1="421" y1="250" x2="421" y2="255" stroke="#222222" stroke-width="1.2"/>
+<text x="421" y="269" font-size="12" fill="#5c5c5c" text-anchor="middle">25</text>
+<line x1="496" y1="250" x2="496" y2="255" stroke="#222222" stroke-width="1.2"/>
+<text x="496" y="269" font-size="12" fill="#5c5c5c" text-anchor="middle">30 ft</text>
+<path d="M46 250L52.88 241.94L59.76 234.14L66.64 226.63L73.53 219.38L80.41 212.41L87.29 205.71L94.17 199.29L101.05 193.14L107.93 187.26L114.81 181.66L121.7 176.33L128.58 171.27L135.46 166.49L142.34 161.98L149.22 157.74L156.1 153.78L162.98 150.08L169.87 146.67L176.75 143.52L183.63 140.65L190.51 138.06L197.39 135.73L204.27 133.68L211.15 131.91L218.04 130.4L224.92 129.17L231.8 128.22L238.68 127.53L245.56 127.12L252.44 126.99L259.32 127.12L266.21 127.53L273.09 128.22L279.97 129.17L286.85 130.4L293.73 131.91L300.61 133.68L307.49 135.73L314.38 138.06L321.26 140.65L328.14 143.52L335.02 146.67L341.9 150.08L348.78 153.78L355.66 157.74L362.55 161.98L369.43 166.49L376.31 171.27L383.19 176.33L390.07 181.66L396.95 187.26L403.83 193.14L410.72 199.29L417.6 205.71L424.48 212.41L431.36 219.38L438.24 226.63L445.12 234.14L452 241.94L458.89 250" fill="none" stroke="#1565c0" stroke-width="1.6" class="ppr-a1" pathLength="100" stroke-opacity="0.55"/>
+<g class="ppr-a2"><circle cx="74.93" cy="217.94" r="4.5" fill="#1565c0" stroke="#ffffff" stroke-width="1"/></g>
+<g class="ppr-a3"><circle cx="103.85" cy="190.72" r="4.5" fill="#1565c0" stroke="#ffffff" stroke-width="1"/></g>
+<g class="ppr-a4"><circle cx="132.78" cy="168.32" r="4.5" fill="#1565c0" stroke="#ffffff" stroke-width="1"/></g>
+<g class="ppr-a5"><circle cx="161.7" cy="150.75" r="4.5" fill="#1565c0" stroke="#ffffff" stroke-width="1"/></g>
+<g class="ppr-a6"><circle cx="190.63" cy="138.02" r="4.5" fill="#1565c0" stroke="#ffffff" stroke-width="1"/></g>
+<g class="ppr-a7"><circle cx="219.55" cy="130.11" r="4.5" fill="#1565c0" stroke="#ffffff" stroke-width="1"/></g>
+<g class="ppr-a8"><circle cx="248.48" cy="127.03" r="4.5" fill="#1565c0" stroke="#ffffff" stroke-width="1"/></g>
+<g class="ppr-a9"><circle cx="277.4" cy="128.78" r="4.5" fill="#1565c0" stroke="#ffffff" stroke-width="1"/></g>
+<g class="ppr-a10"><circle cx="306.33" cy="135.37" r="4.5" fill="#1565c0" stroke="#ffffff" stroke-width="1"/></g>
+<g class="ppr-a11"><circle cx="335.25" cy="146.78" r="4.5" fill="#1565c0" stroke="#ffffff" stroke-width="1"/></g>
+<g class="ppr-a12"><circle cx="364.18" cy="163.02" r="4.5" fill="#1565c0" stroke="#ffffff" stroke-width="1"/></g>
+<g class="ppr-a13"><circle cx="393.11" cy="184.1" r="4.5" fill="#1565c0" stroke="#ffffff" stroke-width="1"/></g>
+<g class="ppr-a14"><circle cx="422.03" cy="210" r="4.5" fill="#1565c0" stroke="#ffffff" stroke-width="1"/></g>
+<g class="ppr-a15"><circle cx="450.96" cy="240.73" r="4.5" fill="#1565c0" stroke="#ffffff" stroke-width="1"/></g>
+<rect x="24" y="236" width="30" height="14" rx="2" fill="#b0b8c0" stroke="#222222" stroke-width="1.2"/>
+<g class="ppr-a16"><line x1="46" y1="250" x2="77.57" y2="250" stroke="#1565c0" stroke-width="2.4"/><path d="M84.57 250L76.57 254L76.57 246Z" fill="#1565c0"/><line x1="46" y1="250" x2="46" y2="211.04" stroke="#e65100" stroke-width="2.4"/><path d="M46 204.04L50 212.04L42 212.04Z" fill="#e65100"/><line x1="46" y1="250" x2="80.71" y2="208.63" stroke="#222222" stroke-width="1.6" stroke-dasharray="4 3"/><path d="M84.57 204.04L82.75 211.65L77.39 207.15Z" fill="#222222"/><text x="16" y="286" font-size="12" fill="#222222" font-weight="700">launch: 30 ft/s at 50°</text></g>
+<g class="ppr-a17"><line x1="252.44" y1="127" x2="284.01" y2="127" stroke="#1565c0" stroke-width="2.4"/><path d="M291.01 127L283.01 131L283.01 123Z" fill="#1565c0"/><text x="252.44" y="113" font-size="12" fill="#222222" font-weight="700" text-anchor="middle">top: 8.2 ft up at 0.71 s</text><text x="252.44" y="97" font-size="12" fill="#e65100" font-weight="700" text-anchor="middle">up part = 0</text></g>
+<g class="ppr-a18"><line x1="458.89" y1="250" x2="490.45" y2="250" stroke="#1565c0" stroke-width="2.4"/><path d="M497.45 250L489.45 254L489.45 246Z" fill="#1565c0"/><line x1="428.89" y1="210" x2="428.89" y2="239.77" stroke="#e65100" stroke-width="2.4"/><path d="M428.89 246.77L424.89 238.77L432.89 238.77Z" fill="#e65100"/><text x="422.89" y="204" font-size="12" fill="#e65100" font-weight="700" text-anchor="end">down 23 ft/s</text><text x="504" y="286" font-size="12" fill="#222222" font-weight="700" text-anchor="end">lands 27.5 ft away at 1.43 s</text></g>
+<line x1="16" y1="302" x2="504" y2="302" stroke="#d6d6d6" stroke-width="1"/>
+<g class="ppr-a19"><text x="16" y="324" font-size="12" fill="#1565c0" font-weight="700">sideways: 30 × cos 50° = 19.3 ft/s, all the way</text><text x="16" y="344" font-size="12" fill="#e65100" font-weight="700">up: starts 30 × sin 50° = 23.0 ft/s, loses 32.2 ft/s each second</text><text x="16" y="364" font-size="12" fill="#222222">top: 23.0 ÷ 32.2 = 0.71 s; height 23.0² ÷ (2 × 32.2) = 8.2 ft</text><text x="16" y="384" font-size="12" fill="#222222">range: 19.3 ft/s × 1.43 s = 27.5 ft (no air drag here: the calculus chapter adds it)</text></g>
+</svg>

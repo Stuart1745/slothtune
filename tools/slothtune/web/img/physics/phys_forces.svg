@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 490" width="520" height="490" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="pfo-title pfo-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="pfo-title">Force, mass and acceleration</title>
+<desc id="pfo-desc">Animated, plays once and holds. Top: a 125 lb robot on carpet, seen from the side. Gravity pulls it down with its weight W, the carpet pushes up with the normal force N, and the wheels' grip pushes it forward with friction F; the wheels push the carpet backward just as hard (Newton's third law). Bottom: a graph of the robot's acceleration against the push the wheels are asked for. Acceleration rises in a straight line, a = F divided by m, until the push reaches the grip limit, mu times N = 1.1 times 125 = 137 lb, where the acceleration is about 35 ft/s squared. Past it the wheels slip and the push drops, so asking for more gives less.</desc>
+<style>
+/* 0.8 s N; 2.2 s friction; 3.6 s third law; 4.6-7 s a = F / m; 7 s slip; 8.4 s the grip limit. Plays once and holds the finished picture; with reduced motion it shows that picture at once. */
+.pfo-a1 { opacity: 1; animation: pfo-a1 12s linear 1 both; }
+@keyframes pfo-a1 { 0% { opacity: 0; } 6.667% { opacity: 0; } 11.667% { opacity: 1; } 100% { opacity: 1; } }
+.pfo-a2 { opacity: 1; animation: pfo-a2 12s linear 1 both; }
+@keyframes pfo-a2 { 0% { opacity: 0; } 18.333% { opacity: 0; } 23.333% { opacity: 1; } 100% { opacity: 1; } }
+.pfo-a3 { opacity: 1; animation: pfo-a3 12s linear 1 both; }
+@keyframes pfo-a3 { 0% { opacity: 0; } 30% { opacity: 0; } 35% { opacity: 1; } 100% { opacity: 1; } }
+.pfo-a4 { stroke-dasharray: 100; stroke-dashoffset: 0; animation: pfo-a4 12s linear 1 both; }
+@keyframes pfo-a4 { 0% { stroke-dashoffset: 100; } 38.333% { stroke-dashoffset: 100; } 58.333% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 0; } }
+.pfo-a5 { opacity: 1; animation: pfo-a5 12s linear 1 both; }
+@keyframes pfo-a5 { 0% { opacity: 0; } 58.333% { opacity: 0; } 63.333% { opacity: 1; } 100% { opacity: 1; } }
+.pfo-a6 { opacity: 1; animation: pfo-a6 12s linear 1 both; }
+@keyframes pfo-a6 { 0% { opacity: 0; } 46.667% { opacity: 0; } 51.667% { opacity: 1; } 100% { opacity: 1; } }
+.pfo-a7 { opacity: 1; animation: pfo-a7 12s linear 1 both; }
+@keyframes pfo-a7 { 0% { opacity: 0; } 70% { opacity: 0; } 75% { opacity: 1; } 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="25" font-size="16" fill="#222222" font-weight="700">Force, mass and acceleration</text>
+<text x="16" y="43" font-size="12" fill="#5c5c5c">Newton's laws on a 125 lb robot, and the grip that caps its push.</text>
+<rect x="16" y="182" width="488" height="8" rx="0" fill="#9fb8a0" stroke="none" stroke-width="0"/>
+<text x="504" y="206" font-size="12" fill="#5c5c5c" text-anchor="end">carpet</text>
+<rect x="140" y="92" width="120" height="66" rx="3" fill="#b0b8c0" stroke="#222222" stroke-width="1.4"/><circle cx="166.4" cy="167.6" r="16.8" fill="#3a3f45" stroke="none" stroke-width="0"/><circle cx="233.6" cy="167.6" r="16.8" fill="#3a3f45" stroke="none" stroke-width="0"/>
+<line x1="200" y1="118" x2="200" y2="167" stroke="#c62828" stroke-width="2.6"/><path d="M200 174L196 166L204 166Z" fill="#c62828"/>
+<text x="130" y="112" font-size="12" fill="#c62828" font-weight="700" text-anchor="end">W = 125 lb</text>
+<text x="130" y="128" font-size="12" fill="#c62828" text-anchor="end">(weight, down)</text>
+<g class="pfo-a1"><line x1="166" y1="184" x2="166" y2="145" stroke="#1565c0" stroke-width="2.4"/><path d="M166 138L170 146L162 146Z" fill="#1565c0"/><line x1="234" y1="184" x2="234" y2="145" stroke="#1565c0" stroke-width="2.4"/><path d="M234 138L238 146L230 146Z" fill="#1565c0"/><text x="272" y="112" font-size="12" fill="#1565c0" font-weight="700">N: the carpet</text><text x="272" y="128" font-size="12" fill="#1565c0" font-weight="700">pushes up</text></g>
+<g class="pfo-a2"><line x1="240" y1="186" x2="323" y2="186" stroke="#2e7d32" stroke-width="3"/><path d="M330 186L322 190L322 182Z" fill="#2e7d32"/><text x="340" y="156" font-size="12" fill="#2e7d32" font-weight="700">F: carpet pushes robot</text><text x="340" y="170" font-size="12" fill="#2e7d32" font-weight="700">forward (friction)</text></g>
+<g class="pfo-a3"><line x1="160" y1="206" x2="77" y2="206" stroke="#8a939c" stroke-width="2.2" stroke-dasharray="4 3"/><path d="M70 206L78 202L78 210Z" fill="#8a939c"/><text x="16" y="228" font-size="12" fill="#5c5c5c">The wheels push the carpet back just as hard (3rd law: equal and opposite).</text></g>
+<line x1="16" y1="242" x2="504" y2="242" stroke="#d6d6d6" stroke-width="1"/>
+<text x="16" y="264" font-size="13" fill="#222222" font-weight="700">Acceleration against the push asked for</text>
+<line x1="70" y1="446" x2="410" y2="446" stroke="#222222" stroke-width="1.4"/><line x1="70" y1="446" x2="70" y2="296" stroke="#222222" stroke-width="1.4"/><line x1="70" y1="446" x2="70" y2="450" stroke="#222222" stroke-width="1.2"/><text x="70" y="463" font-size="12" fill="#5c5c5c" text-anchor="middle">0</text><line x1="155" y1="446" x2="155" y2="450" stroke="#222222" stroke-width="1.2"/><text x="155" y="463" font-size="12" fill="#5c5c5c" text-anchor="middle">50</text><line x1="240" y1="446" x2="240" y2="450" stroke="#222222" stroke-width="1.2"/><text x="240" y="463" font-size="12" fill="#5c5c5c" text-anchor="middle">100</text><line x1="325" y1="446" x2="325" y2="450" stroke="#222222" stroke-width="1.2"/><text x="325" y="463" font-size="12" fill="#5c5c5c" text-anchor="middle">150</text><line x1="410" y1="446" x2="410" y2="450" stroke="#222222" stroke-width="1.2"/><text x="410" y="463" font-size="12" fill="#5c5c5c" text-anchor="middle">200</text><line x1="66" y1="446" x2="70" y2="446" stroke="#222222" stroke-width="1.2"/><text x="63" y="450" font-size="12" fill="#5c5c5c" text-anchor="end">0</text><line x1="66" y1="408" x2="70" y2="408" stroke="#222222" stroke-width="1.2"/><text x="63" y="412" font-size="12" fill="#5c5c5c" text-anchor="end">10</text><line x1="66" y1="370" x2="70" y2="370" stroke="#222222" stroke-width="1.2"/><text x="63" y="374" font-size="12" fill="#5c5c5c" text-anchor="end">20</text><line x1="66" y1="332" x2="70" y2="332" stroke="#222222" stroke-width="1.2"/><text x="63" y="336" font-size="12" fill="#5c5c5c" text-anchor="end">30</text><line x1="66" y1="294" x2="70" y2="294" stroke="#222222" stroke-width="1.2"/><text x="63" y="298" font-size="12" fill="#5c5c5c" text-anchor="end">40</text><text x="410" y="478" font-size="12" fill="#5c5c5c" text-anchor="end">push asked for (lb)</text><text x="76" y="290" font-size="12" fill="#5c5c5c">acceleration (ft/s²)</text>
+<path d="M70 446L303.75 311.4" fill="none" stroke="#2e7d32" stroke-width="2.6" class="pfo-a4" pathLength="100"/>
+<g class="pfo-a5"><line x1="303.75" y1="311.4" x2="303.75" y2="335.8" stroke="#c62828" stroke-width="2" stroke-dasharray="3 3"/><path d="M303.75 335.8L410 335.8" fill="none" stroke="#c62828" stroke-width="2.6"/><text x="309.75" y="351.8" font-size="12" fill="#c62828" font-weight="700">wheels slip: less push</text></g>
+<g class="pfo-a6"><text x="138" y="347.2" font-size="12" fill="#2e7d32" font-weight="700">a = F ÷ m</text><text x="138" y="363.2" font-size="12" fill="#2e7d32">(m = 56.7 kg)</text></g>
+<g class="pfo-a7"><text x="297.75" y="303.4" font-size="12" fill="#222222" font-weight="700" text-anchor="middle">grip limit: μ × N = 1.1 × 125 = 137 lb</text><text x="297.75" y="287.4" font-size="12" fill="#222222" text-anchor="middle">a = μ × g ≈ 35 ft/s²</text></g>
+</svg>

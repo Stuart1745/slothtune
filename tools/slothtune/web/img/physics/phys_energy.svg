@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 446" width="520" height="446" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="pen-title pen-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="pen-title">Work, energy and power</title>
+<desc id="pen-desc">Animated, plays once and holds. Left: an elevator lifts a 15 lb carriage 4 ft; a bar fills with its potential energy, m g h = 6.8 kg times 9.81 times 1.22 m = 81 J, and doing it in 0.5 s takes 163 W. Right: a 125 lb robot speeds up from 0 to 15 ft/s; its kinetic energy, one half m v squared, is 148 J at 7.5 ft/s and 593 J at 15 ft/s: twice the speed, four times the energy. Bottom: work = force times distance; kinetic energy one half m v squared; potential energy m g h; power = work divided by time = force times speed.</desc>
+<style>
+/* 0.5-3 s the carriage rises and its PE fills; 3.6-8 s the robot's KE bars; 8.6 s twice the speed, four times the energy. Plays once and holds the finished picture; with reduced motion it shows that picture at once. */
+.pen-a1 { animation: pen-a1 12s linear 1 both; }
+@keyframes pen-a1 { 0% { transform: translate(0px, 200px); } 4.167% { transform: translate(0px, 200px); } 25% { transform: translate(0px, 0px); } 100% { transform: translate(0px, 0px); } }
+.pen-a2 { opacity: 1; animation: pen-a2 12s linear 1 both; }
+@keyframes pen-a2 { 0% { opacity: 0; } 25% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 1; } }
+.pen-a3 { opacity: 1; animation: pen-a3 12s linear 1 both; }
+@keyframes pen-a3 { 0% { opacity: 0; } 8.333% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 1; } }
+.pen-a4 { opacity: 1; animation: pen-a4 12s linear 1 both; }
+@keyframes pen-a4 { 0% { opacity: 0; } 30% { opacity: 0; } 36.667% { opacity: 1; } 100% { opacity: 1; } }
+.pen-a5 { opacity: 1; animation: pen-a5 12s linear 1 both; }
+@keyframes pen-a5 { 0% { opacity: 0; } 40% { opacity: 0; } 46.667% { opacity: 1; } 100% { opacity: 1; } }
+.pen-a6 { opacity: 1; animation: pen-a6 12s linear 1 both; }
+@keyframes pen-a6 { 0% { opacity: 0; } 50% { opacity: 0; } 56.667% { opacity: 1; } 100% { opacity: 1; } }
+.pen-a7 { opacity: 1; animation: pen-a7 12s linear 1 both; }
+@keyframes pen-a7 { 0% { opacity: 0; } 60% { opacity: 0; } 66.667% { opacity: 1; } 100% { opacity: 1; } }
+.pen-a8 { opacity: 1; animation: pen-a8 12s linear 1 both; }
+@keyframes pen-a8 { 0% { opacity: 0; } 71.667% { opacity: 0; } 76.667% { opacity: 1; } 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="25" font-size="16" fill="#222222" font-weight="700">Work, energy and power</text>
+<text x="16" y="43" font-size="12" fill="#5c5c5c">Lifting stores energy as height; speed stores it as motion.</text>
+<rect x="40" y="100" width="8" height="230" rx="0" fill="#cfd6dd" stroke="#222222" stroke-width="1.2"/>
+<rect x="122" y="100" width="8" height="230" rx="0" fill="#cfd6dd" stroke="#222222" stroke-width="1.2"/>
+<line x1="20" y1="330" x2="240" y2="330" stroke="#222222" stroke-width="1.4"/>
+<rect x="52" y="302" width="66" height="28" rx="3" fill="none" stroke="#8a939c" stroke-width="1.2" stroke-dasharray="3 3"/>
+<g class="pen-a1"><rect x="52" y="102" width="66" height="28" rx="3" fill="#b0b8c0" stroke="#222222" stroke-width="1.4"/><text x="85" y="121" font-size="12" fill="#222222" font-weight="700" text-anchor="middle">15 lb</text></g>
+<g class="pen-a2"><line x1="150" y1="316" x2="150" y2="123" stroke="#e65100" stroke-width="2"/><path d="M150 116L154 124L146 124Z" fill="#e65100"/><text x="156" y="220" font-size="12" fill="#e65100" font-weight="700">h = 4 ft</text><text x="156" y="236" font-size="12" fill="#e65100">(1.22 m)</text></g>
+<text x="16" y="72" font-size="13" fill="#222222" font-weight="700">Lifting a 15 lb carriage 4 ft</text>
+<g class="pen-a3"><rect x="200" y="304.35" width="22" height="25.65" fill="#e65100"/></g>
+<text x="211" y="298.35" font-size="12" fill="#e65100" font-weight="700" text-anchor="middle">81 J</text>
+<text x="211" y="346" font-size="12" fill="#5c5c5c" text-anchor="middle">PE</text>
+<text x="20" y="366" font-size="12" fill="#222222" font-weight="700">PE = m g h = 6.8 × 9.81 × 1.22 = 81 J</text>
+<text x="20" y="384" font-size="12" fill="#222222">in 0.5 s: 81 J ÷ 0.5 s = 163 W</text>
+<line x1="258" y1="60" x2="258" y2="390" stroke="#d6d6d6" stroke-width="1"/>
+<text x="280" y="72" font-size="13" fill="#222222" font-weight="700">A 125 lb (56.7 kg) robot</text>
+<line x1="280" y1="330" x2="500" y2="330" stroke="#222222" stroke-width="1.4"/>
+<g class="pen-a4"><rect x="294" y="309.1" width="34" height="20.9" rx="0" fill="#1565c0" stroke="none" stroke-width="0"/><text x="311" y="303.1" font-size="12" fill="#1565c0" font-weight="700" text-anchor="middle">66 J</text></g>
+<text x="311" y="346" font-size="12" fill="#5c5c5c" text-anchor="middle">5 ft/s</text>
+<g class="pen-a5"><rect x="348" y="283.13" width="34" height="46.87" rx="0" fill="#1565c0" stroke="none" stroke-width="0"/><text x="365" y="277.13" font-size="12" fill="#1565c0" font-weight="700" text-anchor="middle">148 J</text></g>
+<text x="365" y="346" font-size="12" fill="#5c5c5c" text-anchor="middle">7.5 ft/s</text>
+<g class="pen-a6"><rect x="402" y="246.72" width="34" height="83.28" rx="0" fill="#1565c0" stroke="none" stroke-width="0"/><text x="419" y="240.72" font-size="12" fill="#1565c0" font-weight="700" text-anchor="middle">263 J</text></g>
+<text x="419" y="346" font-size="12" fill="#5c5c5c" text-anchor="middle">10 ft/s</text>
+<g class="pen-a7"><rect x="456" y="142.22" width="34" height="187.78" rx="0" fill="#1565c0" stroke="none" stroke-width="0"/><text x="473" y="136.22" font-size="12" fill="#1565c0" font-weight="700" text-anchor="middle">593 J</text></g>
+<text x="473" y="346" font-size="12" fill="#5c5c5c" text-anchor="middle">15 ft/s</text>
+<text x="280" y="366" font-size="12" fill="#222222" font-weight="700">KE = ½ m v²: 15 ft/s = 4.57 m/s gives</text>
+<text x="280" y="384" font-size="12" fill="#222222">½ × 56.7 × 4.57² = 593 J</text>
+<g class="pen-a8"><text x="280" y="94" font-size="12" fill="#1565c0" font-weight="700">twice the speed (7.5 → 15 ft/s):</text><text x="280" y="110" font-size="12" fill="#1565c0" font-weight="700">four times the energy (148 → 593 J)</text></g>
+<line x1="16" y1="398" x2="504" y2="398" stroke="#d6d6d6" stroke-width="1"/>
+<text x="16" y="418" font-size="12" fill="#222222" font-weight="700">Work = force × distance.   KE = ½ m v².   PE = m g h.</text>
+<text x="16" y="436" font-size="12" fill="#222222">Power = work ÷ time = force × speed.   1 J = 1 N·m = 0.74 ft·lb.   746 W = 1 hp.</text>
+</svg>

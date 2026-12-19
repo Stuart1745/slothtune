@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 452" width="520" height="452" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="pgr-title pgr-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="pgr-title">Gravity, weight and mass</title>
+<desc id="pgr-desc">Animated, plays once and holds. Left: a ball dropped from 4 ft, drawn every 0.1 s. It falls 0.16 ft in the first 0.1 s, 0.64 ft by 0.2 s, 1.45 ft by 0.3 s and 2.58 ft by 0.4 s, and lands at 0.5 s moving 16 ft/s: the gaps grow because it speeds up 32.2 ft/s every second. Right: a robot on a scale that reads 125 lb. That is its weight, the pull of gravity. Its mass is 125 times 0.4536 = 56.7 kg, and its weight in newtons is m times g = 56.7 times 9.81 = 556 N. F = m a needs the mass in kg, the force in N and the acceleration in m/s squared.</desc>
+<style>
+/* 0.5-5 s the ball's places appear 0.1 s apart; 6.6 s mass and weight; 8 s the lb vs kg trap. Plays once and holds the finished picture; with reduced motion it shows that picture at once. */
+.pgr-a1 { opacity: 1; animation: pgr-a1 10s linear 1 both; }
+@keyframes pgr-a1 { 0% { opacity: 0; } 5% { opacity: 0; } 8% { opacity: 1; } 100% { opacity: 1; } }
+.pgr-a2 { opacity: 1; animation: pgr-a2 10s linear 1 both; }
+@keyframes pgr-a2 { 0% { opacity: 0; } 14% { opacity: 0; } 17% { opacity: 1; } 100% { opacity: 1; } }
+.pgr-a3 { opacity: 1; animation: pgr-a3 10s linear 1 both; }
+@keyframes pgr-a3 { 0% { opacity: 0; } 23% { opacity: 0; } 26% { opacity: 1; } 100% { opacity: 1; } }
+.pgr-a4 { opacity: 1; animation: pgr-a4 10s linear 1 both; }
+@keyframes pgr-a4 { 0% { opacity: 0; } 32% { opacity: 0; } 35% { opacity: 1; } 100% { opacity: 1; } }
+.pgr-a5 { opacity: 1; animation: pgr-a5 10s linear 1 both; }
+@keyframes pgr-a5 { 0% { opacity: 0; } 41% { opacity: 0; } 44% { opacity: 1; } 100% { opacity: 1; } }
+.pgr-a6 { opacity: 1; animation: pgr-a6 10s linear 1 both; }
+@keyframes pgr-a6 { 0% { opacity: 0; } 50% { opacity: 0; } 53% { opacity: 1; } 100% { opacity: 1; } }
+.pgr-a7 { opacity: 1; animation: pgr-a7 10s linear 1 both; }
+@keyframes pgr-a7 { 0% { opacity: 0; } 60% { opacity: 0; } 66% { opacity: 1; } 100% { opacity: 1; } }
+.pgr-a8 { opacity: 1; animation: pgr-a8 10s linear 1 both; }
+@keyframes pgr-a8 { 0% { opacity: 0; } 66% { opacity: 0; } 72% { opacity: 1; } 100% { opacity: 1; } }
+.pgr-a9 { opacity: 1; animation: pgr-a9 10s linear 1 both; }
+@keyframes pgr-a9 { 0% { opacity: 0; } 80% { opacity: 0; } 86% { opacity: 1; } 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="25" font-size="16" fill="#222222" font-weight="700">Gravity, weight and mass</text>
+<text x="16" y="43" font-size="12" fill="#5c5c5c">Everything falls at g = 32.2 ft/s² (9.81 m/s²), ignoring the air.</text>
+<line x1="20" y1="398" x2="250" y2="398" stroke="#222222" stroke-width="1.6"/>
+<text x="20" y="416" font-size="12" fill="#5c5c5c">floor</text>
+<line x1="26" y1="78" x2="26" y2="398" stroke="#5c5c5c" stroke-width="1.2"/>
+<line x1="22" y1="78" x2="30" y2="78" stroke="#5c5c5c" stroke-width="1.2"/>
+<line x1="22" y1="398" x2="30" y2="398" stroke="#5c5c5c" stroke-width="1.2"/>
+<text x="22" y="238" font-size="12" fill="#5c5c5c" text-anchor="end" transform="rotate(-90 20 238.0)">4 ft</text>
+<g class="pgr-a1"><circle cx="52" cy="78" r="8" fill="#ffffff" stroke="#e65100" stroke-width="1.6"/><line x1="63" y1="78" x2="72" y2="78" stroke="#d6d6d6" stroke-width="1"/><text x="74" y="82" font-size="12" fill="#222222">let go: 0 ft, 0 ft/s</text></g>
+<g class="pgr-a2"><circle cx="52" cy="90.88" r="8" fill="#e65100" stroke="#e65100" stroke-width="1.6"/><line x1="63" y1="90.88" x2="72" y2="96.88" stroke="#d6d6d6" stroke-width="1"/><text x="74" y="100.88" font-size="12" fill="#222222">0.1 s: 0.16 ft, 3.2 ft/s</text></g>
+<g class="pgr-a3"><circle cx="52" cy="129.52" r="8" fill="#e65100" stroke="#e65100" stroke-width="1.6"/><line x1="63" y1="129.52" x2="72" y2="129.52" stroke="#d6d6d6" stroke-width="1"/><text x="74" y="133.52" font-size="12" fill="#222222">0.2 s: 0.64 ft, 6.4 ft/s</text></g>
+<g class="pgr-a4"><circle cx="52" cy="193.92" r="8" fill="#e65100" stroke="#e65100" stroke-width="1.6"/><line x1="63" y1="193.92" x2="72" y2="193.92" stroke="#d6d6d6" stroke-width="1"/><text x="74" y="197.92" font-size="12" fill="#222222">0.3 s: 1.45 ft, 9.7 ft/s</text></g>
+<g class="pgr-a5"><circle cx="52" cy="284.08" r="8" fill="#e65100" stroke="#e65100" stroke-width="1.6"/><line x1="63" y1="284.08" x2="72" y2="284.08" stroke="#d6d6d6" stroke-width="1"/><text x="74" y="288.08" font-size="12" fill="#222222">0.4 s: 2.58 ft, 12.9 ft/s</text></g>
+<g class="pgr-a6"><circle cx="52" cy="389" r="8" fill="#e65100" stroke="#e65100" stroke-width="1.6"/><line x1="63" y1="389" x2="72" y2="389" stroke="#d6d6d6" stroke-width="1"/><text x="74" y="393" font-size="12" fill="#222222">0.50 s: lands at 16.0 ft/s</text></g>
+<g class="pgr-a7"><text x="20" y="436" font-size="12" fill="#5c5c5c">Each 0.1 s it falls farther: +3.2 ft/s of speed every 0.1 s.</text></g>
+<line x1="262" y1="60" x2="262" y2="420" stroke="#d6d6d6" stroke-width="1"/>
+<text x="278" y="74" font-size="13" fill="#222222" font-weight="700">Weight is a force; mass is how much</text>
+<text x="278" y="92" font-size="13" fill="#222222" font-weight="700">stuff there is.</text>
+<rect x="330" y="196" width="120" height="14" rx="3" fill="#cfd6dd" stroke="#222222" stroke-width="1.4"/>
+<rect x="352" y="210" width="76" height="22" rx="3" fill="#ffffff" stroke="#222222" stroke-width="1.4"/>
+<text x="390" y="226" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">125 lb</text>
+<rect x="351" y="137.5" width="78" height="42.9" rx="3" fill="#b0b8c0" stroke="#222222" stroke-width="1.4"/><circle cx="368.16" cy="186.64" r="10.92" fill="#3a3f45" stroke="none" stroke-width="0"/><circle cx="411.84" cy="186.64" r="10.92" fill="#3a3f45" stroke="none" stroke-width="0"/>
+<line x1="390" y1="140" x2="390" y2="179" stroke="#c62828" stroke-width="2.4"/><path d="M390 186L386 178L394 178Z" fill="#c62828"/>
+<text x="398" y="168" font-size="13" fill="#c62828" font-weight="700">W</text>
+<g class="pgr-a8"><text x="278" y="262" font-size="12" fill="#222222">The scale reads the weight: 125 lb.</text><text x="278" y="284" font-size="12" fill="#1565c0" font-weight="700">mass m = 125 lb × 0.4536 = 56.7 kg</text><text x="278" y="306" font-size="12" fill="#c62828" font-weight="700">weight W = m × g</text><text x="278" y="324" font-size="12" fill="#c62828">= 56.7 kg × 9.81 m/s² = 556 N</text><text x="278" y="346" font-size="12" fill="#5c5c5c">(556 N = 125 pounds of force)</text></g>
+<g class="pgr-a9"><rect x="274" y="360" width="230" height="66" rx="5" fill="#fff4e5" stroke="#e0a060" stroke-width="1"/><text x="282" y="378" font-size="12" fill="#222222" font-weight="700">The trap: F = m × a wants</text><text x="282" y="396" font-size="12" fill="#222222">kg, N and m/s². Turn lb into kg</text><text x="282" y="414" font-size="12" fill="#222222">first, then work in SI.</text></g>
+</svg>
