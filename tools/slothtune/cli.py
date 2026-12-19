@@ -682,6 +682,14 @@ def cmd_logtune(args, out):
     return out.done()
 
 
+def cmd_lessons(args, out):
+    from . import lessons_export
+    path = lessons_export.write()
+    out.put(lessons=path)
+    out.say(f"Wrote {path}. Commit it: the team's site reads it from main.")
+    return out.done()
+
+
 def cmd_layout(args, out):
     projects = [resolve_project(args.project)] if args.project else all_projects()
     paths = [akit.write_layout(p, args.out_dir) for p in projects]
@@ -1643,6 +1651,8 @@ def build_parser():
     s = sub.add_parser("pdhports", help="which PDH port feeds each motor: from a pdh_map run or a .wpilog")
     s.add_argument("source", help="a saved pdh_map run (file name) or a practice log (.wpilog)")
     s.set_defaults(fn=cmd_pdhports)
+
+    sub.add_parser("lessons", help="write lessons.json, the lessons for the team's site (decision 353)").set_defaults(fn=cmd_lessons)
 
     s = sub.add_parser("layout", help="write the AdvantageScope layout for each robot")
     s.add_argument("--out-dir", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "advantagescope"))

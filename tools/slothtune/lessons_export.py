@@ -1,0 +1,71 @@
+"""Decision 353 (Stuart 12-19): the lessons for students outside Sloth Tune.
+
+The team's site (and, through it, Google Classroom) shows Sloth Tune's lessons. web/learn.js stays the one
+place they are written; this writes them out as plain data, lessons.json, which the site reads from this
+public repo's main branch. Data, not code: nothing on the other side ever runs learn.js.
+
+Run `py -3.12 tools/slothtune lessons` after changing a lesson; test_lessons_export_353 fails until it is.
+"""
+import json
+import os
+import subprocess
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+WEB = os.path.join(HERE, "web")
+OUT = os.path.join(HERE, "lessons.json")
+FORMAT = 1
+
+# learn.js is browser code: load it in node with the page's globals stubbed, and keep only its data.
+_LOADER = r"""
+const fs = require("fs");
+const P = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => "" : P, apply: () => P, construct: () => P });
+global.document = P; global.window = global; global.App = P; global.$ = () => null; global.$$ = () => [];
+global.localStorage = { getItem() { return null; }, setItem() {} };
+global.addEventListener = () => {}; global.matchMedia = () => ({ matches: false, addEventListener() {} });
+const Learn = eval(fs.readFileSync(process.argv[1], "utf8") + ";Learn");
+process.stdout.write(JSON.stringify({ L: Learn.L, UNITS: Learn.UNITS, LINK: Learn.LINK }));
+"""
+
+# What a lesson's text may hold. The site re-checks it; this keeps the two sides honest.
+KEEP = ("title", "short", "body", "tables", "credit", "see", "try")
+
+
+def _figure(f):
+    out = {k: f[k] for k in ("src", "alt", "caption", "credit", "year") if f.get(k) is not None}
+    return out
+
+
+def build():
+    raw = subprocess.run(["node", "-e", _LOADER, os.path.join(WEB, "learn.js")],
+                         capture_output=True, text=True, encoding="utf-8", check=True).stdout
+    data = json.loads(raw)
+    lessons = {}
+    for key, les in data["L"].items():
+        out = {k: les[k] for k in KEEP if les.get(k) not in (None, "", [])}
+        figs = ([les["figure"]] if les.get("figure") else []) + list(les.get("figures") or [])
+        if figs:
+            out["figures"] = [_figure(f) for f in figs]
+        links = [{"url": data["LINK"][x][0], "label": data["LINK"][x][1]} for x in les.get("links", []) if x in data["LINK"]]
+        if links:
+            out["links"] = links
+        if les.get("trainer"):
+            out["trainer"] = True   # an interactive trainer: only in Sloth Tune itself
+        lessons[key] = out
+    return {
+        "format": FORMAT,
+        "source": "https://github.com/Stuart1745/slothtune/blob/main/tools/slothtune/web/learn.js",
+        "images": "tools/slothtune/web/",
+        "chapters": [{"id": u["id"], "title": u["title"], "lessons": u["lessons"]} for u in data["UNITS"]],
+        "lessons": lessons,
+    }
+
+
+def text(doc=None):
+    return json.dumps(doc or build(), ensure_ascii=False, indent=1) + "\n"
+
+
+def write(path=OUT):
+    body = text()
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(body)
+    return path
