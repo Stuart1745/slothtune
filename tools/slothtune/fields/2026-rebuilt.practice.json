@@ -1,0 +1,395 @@
+{
+ "label": "2026 REBUILT",
+ "season": "2026-rebuilt",
+ "checked": false,
+ "note": "Filled from the 2026 layout's own numbers and the field's size, not yet checked against the game manual's drawings: check each mark and each marker's place before trusting a readout. Every mark is a measured point (2026 has few tape crossings the camera can see); 2027's file can use real tape crossings from its manual.",
+ "units": "meters and degrees. x from the blue wall toward the red wall, y to the blue drivers' left, as WPILib's field.",
+ "marks": [
+  {
+   "id": "center-bottom",
+   "alliance": "both",
+   "name": "Center line, 60 in from the bottom guardrail",
+   "x": 8.2705,
+   "y": 1.524,
+   "how": "On the center line's tape, measured along it from the guardrail with a tape measure."
+  },
+  {
+   "id": "center-middle",
+   "alliance": "both",
+   "name": "Center line, middle of the field",
+   "x": 8.2705,
+   "y": 4.0345,
+   "how": "On the center line's tape, half way between the guardrails."
+  },
+  {
+   "id": "center-top",
+   "alliance": "both",
+   "name": "Center line, 60 in from the top guardrail",
+   "x": 8.2705,
+   "y": 6.545,
+   "how": "On the center line's tape, measured along it from the guardrail with a tape measure."
+  },
+  {
+   "id": "blue-1",
+   "alliance": "blue",
+   "name": "Blue zone: 48 in from the blue wall, 100 in from the bottom guardrail",
+   "x": 1.2192,
+   "y": 2.54,
+   "how": "Measured with a tape square to the blue wall and to the guardrail: the crosshair's center on the point. Tape two short crossing lines there first and keep them for next time."
+  },
+  {
+   "id": "blue-2",
+   "alliance": "blue",
+   "name": "Blue zone: 48 in from the blue wall, 100 in from the top guardrail",
+   "x": 1.2192,
+   "y": 5.529,
+   "how": "Measured with a tape square to the blue wall and to the guardrail: the crosshair's center on the point. Tape two short crossing lines there first and keep them for next time."
+  },
+  {
+   "id": "blue-3",
+   "alliance": "blue",
+   "name": "Blue zone: 100 in from the blue wall, 100 in from the bottom guardrail",
+   "x": 2.54,
+   "y": 2.54,
+   "how": "Measured with a tape square to the blue wall and to the guardrail: the crosshair's center on the point. Tape two short crossing lines there first and keep them for next time."
+  },
+  {
+   "id": "blue-4",
+   "alliance": "blue",
+   "name": "Blue zone: 100 in from the blue wall, 100 in from the top guardrail",
+   "x": 2.54,
+   "y": 5.529,
+   "how": "Measured with a tape square to the blue wall and to the guardrail: the crosshair's center on the point. Tape two short crossing lines there first and keep them for next time."
+  },
+  {
+   "id": "red-1",
+   "alliance": "red",
+   "name": "Red zone: 48 in from the red wall, 100 in from the top guardrail",
+   "x": 15.3218,
+   "y": 5.529,
+   "how": "Measured with a tape square to the red wall and to the guardrail: the crosshair's center on the point. Tape two short crossing lines there first and keep them for next time."
+  },
+  {
+   "id": "red-2",
+   "alliance": "red",
+   "name": "Red zone: 48 in from the red wall, 100 in from the bottom guardrail",
+   "x": 15.3218,
+   "y": 2.54,
+   "how": "Measured with a tape square to the red wall and to the guardrail: the crosshair's center on the point. Tape two short crossing lines there first and keep them for next time."
+  },
+  {
+   "id": "red-3",
+   "alliance": "red",
+   "name": "Red zone: 100 in from the red wall, 100 in from the top guardrail",
+   "x": 14.001,
+   "y": 5.529,
+   "how": "Measured with a tape square to the red wall and to the guardrail: the crosshair's center on the point. Tape two short crossing lines there first and keep them for next time."
+  },
+  {
+   "id": "red-4",
+   "alliance": "red",
+   "name": "Red zone: 100 in from the red wall, 100 in from the bottom guardrail",
+   "x": 14.001,
+   "y": 2.54,
+   "how": "Measured with a tape square to the red wall and to the guardrail: the crosshair's center on the point. Tape two short crossing lines there first and keep them for next time."
+  }
+ ],
+ "elements": [
+  {
+   "id": "blue-hub",
+   "alliance": "blue",
+   "name": "Blue hub",
+   "tags": [
+    18,
+    19,
+    20,
+    21,
+    24,
+    25,
+    26,
+    27
+   ],
+   "front_tag": 26,
+   "box": [
+    -0.6036,
+    0.6036,
+    -0.6036,
+    0.6036
+   ],
+   "markers": [
+    {
+     "id": 140,
+     "x": 0.6036,
+     "y": 0.0,
+     "yaw_deg": 0,
+     "z": 0.0,
+     "where": "On the floor, arrow edge against the base of the face with tags 25 and 26 (toward the blue wall), centered on that face."
+    },
+    {
+     "id": 141,
+     "x": -0.6036,
+     "y": 0.0,
+     "yaw_deg": 180,
+     "z": 0.0,
+     "where": "On the floor, arrow edge against the base of the opposite face (tags 19 and 20), centered on that face."
+    }
+   ]
+  },
+  {
+   "id": "blue-trench-bottom",
+   "alliance": "blue",
+   "name": "Blue trench (bottom)",
+   "tags": [
+    17,
+    28
+   ],
+   "front_tag": 28,
+   "box": [
+    -0.0375,
+    0.0375,
+    -0.6444,
+    0.6444
+   ],
+   "markers": [
+    {
+     "id": 142,
+     "x": 0.0375,
+     "y": 0.0,
+     "yaw_deg": 0,
+     "z": 0.0,
+     "where": "On the floor beside the trench arm, arrow edge straight below the face with tag 28 (toward the blue wall: use a square), centered under that tag."
+    }
+   ],
+   "note": "The box is the arm only; its width along the field is approximate."
+  },
+  {
+   "id": "blue-trench-top",
+   "alliance": "blue",
+   "name": "Blue trench (top)",
+   "tags": [
+    22,
+    23
+   ],
+   "front_tag": 23,
+   "box": [
+    -0.0375,
+    0.0375,
+    -0.6444,
+    0.6444
+   ],
+   "markers": [
+    {
+     "id": 143,
+     "x": 0.0375,
+     "y": 0.0,
+     "yaw_deg": 0,
+     "z": 0.0,
+     "where": "On the floor beside the trench arm, arrow edge straight below the face with tag 23 (toward the blue wall: use a square), centered under that tag."
+    }
+   ],
+   "note": "The box is the arm only; its width along the field is approximate."
+  },
+  {
+   "id": "blue-tower",
+   "alliance": "blue",
+   "name": "Blue tower",
+   "tags": [
+    31,
+    32
+   ],
+   "front_tag": 31,
+   "box": [
+    0.0,
+    0.3048,
+    -0.508,
+    0.508
+   ],
+   "markers": [
+    {
+     "id": 144,
+     "x": 0.0,
+     "y": 0.0,
+     "yaw_deg": 0,
+     "z": 0.0,
+     "where": "On the floor, arrow edge against the tower's front (the face with tags 31 and 32), centered between them."
+    }
+   ],
+   "note": "The box is approximate: only the tag face is known from the layout."
+  },
+  {
+   "id": "blue-outpost",
+   "alliance": "blue",
+   "name": "Blue outpost",
+   "tags": [
+    29,
+    30
+   ],
+   "front_tag": 29,
+   "box": [
+    0.0,
+    0.1524,
+    -0.4064,
+    0.4064
+   ],
+   "markers": [
+    {
+     "id": 145,
+     "x": 0.0,
+     "y": 0.0,
+     "yaw_deg": 0,
+     "z": 0.0,
+     "where": "On the floor, arrow edge against the outpost's front (the face with tags 29 and 30), centered between them."
+    }
+   ],
+   "note": "The box is approximate: only the tag face is known from the layout."
+  },
+  {
+   "id": "red-hub",
+   "alliance": "red",
+   "name": "Red hub",
+   "tags": [
+    2,
+    3,
+    4,
+    5,
+    8,
+    9,
+    10,
+    11
+   ],
+   "front_tag": 10,
+   "box": [
+    -0.6036,
+    0.6036,
+    -0.6036,
+    0.6036
+   ],
+   "markers": [
+    {
+     "id": 150,
+     "x": 0.6036,
+     "y": 0.0,
+     "yaw_deg": 0,
+     "z": 0.0,
+     "where": "On the floor, arrow edge against the base of the face with tags 9 and 10 (toward the red wall), centered on that face."
+    },
+    {
+     "id": 151,
+     "x": -0.6036,
+     "y": 0.0,
+     "yaw_deg": 180,
+     "z": 0.0,
+     "where": "On the floor, arrow edge against the base of the opposite face (tags 3 and 4), centered on that face."
+    }
+   ]
+  },
+  {
+   "id": "red-trench-bottom",
+   "alliance": "red",
+   "name": "Red trench (bottom)",
+   "tags": [
+    6,
+    7
+   ],
+   "front_tag": 7,
+   "box": [
+    -0.0375,
+    0.0375,
+    -0.6444,
+    0.6444
+   ],
+   "markers": [
+    {
+     "id": 152,
+     "x": 0.0375,
+     "y": 0.0,
+     "yaw_deg": 0,
+     "z": 0.0,
+     "where": "On the floor beside the trench arm, arrow edge straight below the face with tag 7 (toward the red wall: use a square), centered under that tag."
+    }
+   ],
+   "note": "The box is the arm only; its width along the field is approximate."
+  },
+  {
+   "id": "red-trench-top",
+   "alliance": "red",
+   "name": "Red trench (top)",
+   "tags": [
+    1,
+    12
+   ],
+   "front_tag": 12,
+   "box": [
+    -0.0375,
+    0.0375,
+    -0.6444,
+    0.6444
+   ],
+   "markers": [
+    {
+     "id": 153,
+     "x": 0.0375,
+     "y": 0.0,
+     "yaw_deg": 0,
+     "z": 0.0,
+     "where": "On the floor beside the trench arm, arrow edge straight below the face with tag 12 (toward the red wall: use a square), centered under that tag."
+    }
+   ],
+   "note": "The box is the arm only; its width along the field is approximate."
+  },
+  {
+   "id": "red-tower",
+   "alliance": "red",
+   "name": "Red tower",
+   "tags": [
+    15,
+    16
+   ],
+   "front_tag": 15,
+   "box": [
+    0.0,
+    0.3048,
+    -0.508,
+    0.508
+   ],
+   "markers": [
+    {
+     "id": 154,
+     "x": 0.0,
+     "y": 0.0,
+     "yaw_deg": 0,
+     "z": 0.0,
+     "where": "On the floor, arrow edge against the tower's front (the face with tags 15 and 16), centered between them."
+    }
+   ],
+   "note": "The box is approximate: only the tag face is known from the layout."
+  },
+  {
+   "id": "red-outpost",
+   "alliance": "red",
+   "name": "Red outpost",
+   "tags": [
+    13,
+    14
+   ],
+   "front_tag": 13,
+   "box": [
+    0.0,
+    0.1524,
+    -0.4064,
+    0.4064
+   ],
+   "markers": [
+    {
+     "id": 155,
+     "x": 0.0,
+     "y": 0.0,
+     "yaw_deg": 0,
+     "z": 0.0,
+     "where": "On the floor, arrow edge against the outpost's front (the face with tags 13 and 14), centered between them."
+    }
+   ],
+   "note": "The box is approximate: only the tag face is known from the layout."
+  }
+ ]
+}

@@ -109,7 +109,7 @@ class RobotsHereTest(unittest.TestCase):
 class RequirementsTest(unittest.TestCase):
     """tools/requirements.txt names every package the tool imports, pinned to WPILib's year."""
 
-    PIP = {"ntcore": "pyntcore", "wpiutil": "robotpy-wpiutil"}
+    PIP = {"ntcore": "pyntcore", "wpiutil": "robotpy-wpiutil", "cv2": "opencv-python"}
 
     def requirements(self):
         out = {}
@@ -122,10 +122,12 @@ class RequirementsTest(unittest.TestCase):
 
     def test_each_is_the_2026_release(self):
         req = self.requirements()
-        self.assertEqual(set(req), {"pyntcore", "robotpy-wpiutil", "paramiko"})
+        self.assertEqual(set(req), {"pyntcore", "robotpy-wpiutil", "paramiko", "opencv-python", "numpy"})
+        # paramiko (decision 309, the Utilities tab's SSH to a roboRIO) and OpenCV with numpy (decision 329,
+        # the practice field camera) aren't WPILib's: their own ranges.
+        own = {"paramiko": ">=3.4,<6", "opencv-python": ">=4.8", "numpy": ">=1.24"}
         for name, spec in req.items():
-            # paramiko (decision 309, the Utilities tab's SSH to a roboRIO) isn't WPILib's: its own range.
-            self.assertEqual(spec, ">=3.4,<6" if name == "paramiko" else ">=2026,<2027", name)
+            self.assertEqual(spec, own.get(name, ">=2026,<2027"), name)
 
     def test_every_package_the_tool_imports_is_listed(self):
         req = self.requirements()

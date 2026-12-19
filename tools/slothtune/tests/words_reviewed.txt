@@ -467,3 +467,14 @@ Competitions
 Selectable
 Equality
 Interrupted
+# Decision 329, the practice field camera: OpenCV names and terms
+Charuco
+Chessboard
+Homography
+Pipe
+Pix
+Predefined
+Printables
+Refine
+Rodrigues
+Synth

@@ -8,6 +8,10 @@ pyntcore>=2026,<2027
 robotpy-wpiutil>=2026,<2027
 # paramiko signs in to a roboRIO over SSH, as WPILib's roboRIO Team Number Setter does (Utilities tab).
 paramiko>=3.4,<6
+# OpenCV finds AprilTags and ChArUco boards for the practice field camera (decision 329; only when its
+# switch is on: Sloth Tune starts without it). numpy carries its pictures.
+opencv-python>=4.8
+numpy>=1.24
 
 # Only for the tests' page check (tests/test_page_smoke.py skips without it), not for the tool:
 #   py -3.12 -m pip install playwright
