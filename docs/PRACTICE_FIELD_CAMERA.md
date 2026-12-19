@@ -184,3 +184,30 @@ robots without a top tag.
 - **330:** the camera isn't chosen; calibration works with any camera, with the tunable options above
   (Stuart 12-18). The guidance under "What the camera needs to do" helps choose one.
 - **331:** our practice field, for the 2027 season (Stuart 12-18).
+
+## 9. Part 1, built (12-18): the camera and the field, no robot
+
+Calibrate: Practice field camera (shown only with Help > Settings' switch on): 1 Camera, 2 Lens, 3 Over the
+field, 4 Elements, 5 Save, Robot tags, and the 30 s session check. Code: tools/slothtune/pfcam.py (data,
+words, settings, robot tags), pfcam_cv.py (OpenCV: lens fit, floor fit, session check, element readouts,
+synthetic frames), pfcam_src.py (USB, file or clip, the Practice camera), pfcam_api.py (server, live view,
+printable sheets); web/pfcam.js. Floor marks and elements are data: fields/<season>.practice.json
+(fields/README.md). Tag IDs: robots 50-99, floor targets 100-139, element markers 140-199, the ChArUco
+board's own from 200. Not built here (later parts): B (tracking), section 4 (the view), recording, C4.
+
+Needs a real camera to finish: the video modes OpenCV can ask a UVC camera for (it can't list them, so
+common ones are tried), which image controls a given camera honors (DirectShow on Windows), the exposure
+helper's steps on that camera, and the accuracy a real lens and floor give.
+
+- **347:** the installed app bundles OpenCV (about 60-90 MB more), or only a run from the repo has it.
+  Recommended: bundle it.
+- **348:** the 2026 file is filled from the layout's numbers, not checked against the manual: its floor
+  marks are measured points (2026 has few tape crossings a ceiling camera can see), and each marker's place
+  assumes an element's base is flush with its tag face. Recommended: check them on our practice field
+  before first use; fill 2027's from the manual after kickoff.
+- **349:** element marker sheets default to large (8 in tag, tabloid): a 6 in tag at the far corners of a
+  1080p camera 20 ft up is under the 16 px the detector trusts. Small (6 in, letter) stays a choice.
+- **350:** no Checklist steps: the Checklist is per robot, and this calibration is the laptop's and the
+  field's. Instead a Calibrate rail job (Field calibration stage), only while the switch is on.
+- **351:** Settings is a new Help menu item (there was no Settings screen): the switch, and with it on
+  the four field and calibration tolerances.

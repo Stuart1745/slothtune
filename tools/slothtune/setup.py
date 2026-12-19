@@ -129,7 +129,7 @@ def _guide_done(prog, key, ok=("pass", "verified", "done")):
 # Calibrate's jobs that belong to a later stage than Bring-up (stages.TOOLS: Mass and inertia is a
 # Tuning tool, Cameras and Field tags are Field tools).
 CALIBRATE_STAGE = {"moi": "tuning", "model": "tuning", "lens": "field", "camera": "field", "fieldmap": "field", "field": "field",
-                   "newfield": "field"}
+                   "newfield": "field", "pfcam": "field"}
 
 
 def calibrate(ctx):
@@ -242,6 +242,11 @@ def calibrate(ctx):
                      "At each new venue: the camera tuned to its light, its tags swept, the mount checked. Needs a camera.",
                      go={"tab": "calibrate", "panel": "cal-newfield"}, optional=not nf))
 
+    # Decision 329: the practice field's ceiling camera, only while its switch is on (Help > Settings).
+    pf = _pfcam_job()
+    if pf:
+        jobs.append(pf)
+
     # Decision 204: Calibrate's later jobs are other stages' work, done on this screen (the top bar opens
     # it as Tuning's Mass and inertia and Field's Cameras and Field tags): listed under that stage, as
     # Get connected lists PathPlanner, never Bring-up's Next.
@@ -256,6 +261,28 @@ def calibrate(ctx):
                  "data with a known answer, to see what a good result looks like first.",
                  ["A tape measure", "10 ft of straight floor", "A scale", "The ChArUco board and a tag on a wall (for a camera)"],
                  jobs, {"tab": "controllers", "label": "Next: Joysticks"})
+
+
+def _pfcam_job():
+    """The practice field camera's job (decision 329): None while its switch is off. Its calibration
+    is this laptop's, not the robot's: it needs no robot."""
+    from . import pfcam, pfcam_api
+    try:
+        if not pfcam.enabled():
+            return None
+        p = pfcam_api.get_profile()
+        lens, fld = pfcam_api.lens_of(p), pfcam_api.field_of(p)
+        check = (pfcam_api.setup().get("check") or {})
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    go = {"tab": "calibrate", "panel": "cal-pfcam"}
+    if not lens:
+        return _job("pfcam", "Practice field camera", "todo", "Pick the camera, then calibrate its lens (no robot needed).", go=go)
+    if not fld:
+        return _job("pfcam", "Practice field camera", "todo", "Lens done: place the floor targets and find the camera over the field.", go=go)
+    if check and not check.get("ok"):
+        return _job("pfcam", "Practice field camera", "attention", check.get("words") or "The session check failed.", go=go)
+    return _job("pfcam", "Practice field camera", "done", "Calibrated. Each session: the 30 s check, then the elements.", go=go)
 
 
 def _connect_steps(ctx, errors):

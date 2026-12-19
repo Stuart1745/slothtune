@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 330" width="560" height="330" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="oc-title oc-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="oc-title">Calibrating the overhead camera</title>
+<desc id="oc-desc">Two steps. Left, the lens: the camera's picture split into nine parts, with the printed board shown held in several of them, flat and tilted, until every part is covered; the bent grid lines show the lens bending straight lines, which the fit takes out. Right, the floor: the camera high above the field, rays going down to four printed targets lying on floor marks whose places are known; from where the targets show up in the picture, the camera's height, tilt and place over the field are worked out, and each target's leftover is shown as a short orange line.</desc>
+<g font-size="14" fill="#222">
+<text x="20" y="24" font-weight="700">1. The lens</text>
+<text x="300" y="24" font-weight="700">2. Where it hangs over the floor</text>
+</g>
+<!-- lens: the picture in nine parts -->
+<rect x="20" y="40" width="250" height="160" fill="#f3f3f3" stroke="#7a7a7a"/>
+<g stroke="#bbb" stroke-dasharray="4 3">
+<line x1="103" y1="40" x2="103" y2="200"/><line x1="187" y1="40" x2="187" y2="200"/>
+<line x1="20" y1="93" x2="270" y2="93"/><line x1="20" y1="147" x2="270" y2="147"/>
+</g>
+<!-- bent lines: the lens bends straight lines -->
+<g fill="none" stroke="#446ce3" stroke-width="1.2" opacity=".55">
+<path d="M28 60 Q145 48 262 60"/><path d="M28 180 Q145 192 262 180"/><path d="M40 46 Q30 120 40 194"/><path d="M250 46 Q260 120 250 194"/>
+</g>
+<!-- boards held in several parts, some tilted -->
+<g stroke="#222" stroke-width="1">
+<rect x="34" y="50" width="52" height="36" fill="#fff"/>
+<polygon points="200,52 254,57 250,88 204,84" fill="#fff"/>
+<rect x="118" y="100" width="54" height="38" fill="#fff"/>
+<polygon points="32,155 84,150 88,190 36,192" fill="#fff"/>
+<rect x="200" y="154" width="52" height="36" fill="#fff"/>
+</g>
+<g fill="#222">
+<rect x="38" y="54" width="8" height="8"/><rect x="54" y="54" width="8" height="8"/><rect x="70" y="54" width="8" height="8"/><rect x="46" y="62" width="8" height="8"/><rect x="62" y="62" width="8" height="8"/><rect x="38" y="70" width="8" height="8"/><rect x="54" y="70" width="8" height="8"/><rect x="70" y="70" width="8" height="8"/>
+<rect x="122" y="104" width="8" height="8"/><rect x="138" y="104" width="8" height="8"/><rect x="154" y="104" width="8" height="8"/><rect x="130" y="112" width="8" height="8"/><rect x="146" y="112" width="8" height="8"/><rect x="122" y="120" width="8" height="8"/><rect x="138" y="120" width="8" height="8"/><rect x="154" y="120" width="8" height="8"/>
+<rect x="204" y="158" width="8" height="8"/><rect x="220" y="158" width="8" height="8"/><rect x="236" y="158" width="8" height="8"/><rect x="212" y="166" width="8" height="8"/><rect x="228" y="166" width="8" height="8"/><rect x="204" y="174" width="8" height="8"/><rect x="220" y="174" width="8" height="8"/><rect x="236" y="174" width="8" height="8"/>
+</g>
+<g font-size="12" fill="#3a3a3a">
+<text x="20" y="220">The printed board, held flat and tilted,</text>
+<text x="20" y="236">until every ninth of the picture is covered.</text>
+<text x="20" y="256">The fit finds the focal length and how the lens</text>
+<text x="20" y="272">bends straight lines (blue): under 0.5 px left over.</text>
+</g>
+<!-- floor: camera above, rays to targets on marks -->
+<g>
+<rect x="404" y="40" width="34" height="22" rx="4" fill="#3a3a3a"/>
+<circle cx="421" cy="66" r="6" fill="#446ce3"/>
+<line x1="421" y1="40" x2="421" y2="34" stroke="#3a3a3a" stroke-width="3"/>
+<line x1="300" y1="34" x2="540" y2="34" stroke="#7a7a7a" stroke-width="2"/>
+<text x="446" y="56" font-size="12" fill="#3a3a3a">height and tilt:</text>
+<text x="446" y="70" font-size="12" fill="#3a3a3a">from the fit</text>
+</g>
+<polygon points="300,250 540,250 520,190 320,190" fill="#e6efe6" stroke="#7a7a7a"/>
+<g stroke="#ffffff" stroke-width="3"><line x1="310" y1="220" x2="530" y2="220"/><line x1="420" y1="190" x2="420" y2="250"/></g>
+<g stroke="#446ce3" stroke-width="1.2" stroke-dasharray="5 4">
+<line x1="421" y1="72" x2="345" y2="203"/><line x1="421" y1="72" x2="497" y2="203"/><line x1="421" y1="72" x2="330" y2="238"/><line x1="421" y1="72" x2="512" y2="238"/>
+</g>
+<g fill="#222" stroke="#fff" stroke-width="1">
+<rect x="337" y="197" width="16" height="12"/><rect x="489" y="197" width="16" height="12"/><rect x="321" y="232" width="18" height="13"/><rect x="503" y="232" width="18" height="13"/>
+</g>
+<g stroke="#a24400" stroke-width="2.5"><line x1="345" y1="203" x2="349" y2="205"/><line x1="512" y1="238" x2="519" y2="236"/></g>
+<g font-size="12" fill="#3a3a3a">
+<text x="300" y="272">Printed targets lie on floor marks whose places</text>
+<text x="300" y="288">are known. Where they show up in the picture</text>
+<text x="300" y="304">gives the camera's height, tilt and place; each</text>
+<text x="300" y="320">target's leftover (orange) must be under 1 in.</text>
+</g>
+</svg>

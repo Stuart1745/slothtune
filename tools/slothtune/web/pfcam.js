@@ -1,0 +1,502 @@
+// Decision 329: Calibrate: Practice field camera. A USB camera on the practice field's ceiling, set up
+// with no robot connected: 1 the camera (any UVC camera, its mode and image controls), 2 its lens (a
+// printed ChArUco board), 3 where it hangs over the field (printed floor targets on floor marks), 4 the
+// field elements (a printed marker sheet on each: "move 3 in toward the red wall, turn 2 deg"), 5 save
+// the elements' tags into the robot's field layout, and the robots' top tags. A 30 s session check says
+// whether the camera moved. The live view streams from the server only while this section is open.
+// Help > Settings has the switch (off by default: our practice field only) and the tolerances.
+"use strict";
+
+const PFCam = (() => {
+  const IN = 0.0254;
+  const STEPS = [["camera", "1 Camera"], ["lens", "2 Lens"], ["floor", "3 Over the field"], ["elements", "4 Elements"],
+    ["save", "5 Save"], ["robots", "Robot tags"]];
+  // The robot tags need no picture: their table takes the whole section, and the camera rests.
+  const VIEW = { camera: "raw", lens: "lens", floor: "floor", elements: "field", save: "field", robots: "" };
+  let root = null, st = null, step = "camera", streaming = "", busy = false, modes = null, found = null, fitR = null, solved = null;
+  let keepTimer = null;
+  try { step = localStorage.getItem("slothtune.pfcam.step") || "camera"; } catch (e) { /* storage blocked */ }
+  if (!STEPS.some(s => s[0] === step)) step = "camera";
+
+  const inch = (m, nd = 1) => m == null ? "–" : `${(m / IN).toFixed(nd)} in`;
+  const ftin = m => { const t = m / IN, f = Math.floor(t / 12); return `${f} ft ${(t - 12 * f).toFixed(1)} in`; };
+  const api = (p, b) => App.api(p, b);
+
+  /** Is the section on screen? Only then does the camera run. */
+  function isOpen() {
+    const tab = $("#tab-calibrate");
+    return !!(root && st && st.enabled && !st.missing && tab && tab.classList.contains("on") && !root.hidden &&
+      !root.classList.contains("job-off") && !document.hidden);
+  }
+  function syncLive() {
+    const img = $("#pf-live", root);
+    const want = isOpen() ? VIEW[step] : "";
+    if (!img || want === streaming) return;
+    streaming = want;
+    if (want) {
+      img.src = `/api/pfcam/stream?view=${want}&t=${encodeURIComponent(App.token)}&n=${Date.now()}`;
+    } else {
+      img.removeAttribute("src");
+      api("/api/pfcam/close", {});
+    }
+    if (!want) stopKeep();
+  }
+
+  async function load() {
+    st = await api("/api/pfcam");
+    if (!root) return st;
+    root.hidden = !(st && st.enabled);
+    if (st && st.enabled) paint();
+    syncLive();
+    return st;
+  }
+
+  function mount() {
+    root = $("#cal-pfcam");
+    if (!root || root._pf) return;
+    root._pf = true;
+    load().then(() => HowTo.paint("calibrate"));
+    new MutationObserver(syncLive).observe(root, { attributes: true, attributeFilter: ["class", "hidden"] });
+    App.on("tab", syncLive);
+    document.addEventListener("visibilitychange", syncLive);
+  }
+
+  // ---------------------------------------------------------------- the section
+  function paint() {
+    if (!st || !st.enabled) return;
+    if (st.missing) {
+      root.innerHTML = `<h2 data-tip="pf.section">Practice field camera</h2>
+        <div class="callout warn"><b>OpenCV isn't installed.</b> ${esc(st.missing)}</div>`;
+      return;
+    }
+    const p = st.profile;
+    const check = st.check;
+    root.innerHTML = `<div class="row spread pf-head">
+        <h2 data-tip="pf.section">Practice field camera</h2>
+        <div class="seg pf-steps" role="group" aria-label="Practice field camera steps">${STEPS.map(([id, label]) =>
+          `<button type="button" data-pf-step="${id}" class="${id === step ? "on" : ""}" aria-pressed="${id === step}" data-tip="pf.step-${id}">${esc(label)}</button>`).join("")}</div>
+        <button class="btn" id="pf-check" data-tip="pf.check">Session check (30 s)</button>
+      </div>
+      ${check ? `<p class="callout small ${check.ok || check.passed ? "good" : "warn"}" id="pf-check-out" role="status"><b>Session check:</b> ${esc(check.words)}</p>` : `<p class="small muted" id="pf-check-out" role="status">Each session, before trusting a measurement: the 30 s check.</p>`}
+      <div class="pf-body${step === "robots" ? " pf-solo" : ""}" id="pf-body">
+        <figure class="pf-fig">
+          <img id="pf-live" class="pf-live" alt="The camera's live picture, with what this step finds drawn on it" width="1280" height="720">
+          <figcaption class="small muted">${esc(p.name)} · ${esc(p.size)}${p.lens ? ` · lens ${p.lens.rms_px.toFixed(2)} px` : " · lens not calibrated"}${p.field ? ` · floor ±${inch(p.field.accuracy.floor_m, 2)}` : ""}.
+            Nothing is recorded.</figcaption>
+        </figure>
+        <div class="pf-pane" id="pf-pane">${pane()}</div>
+      </div>
+      ${HowTo.steps({ need: "The camera plugged into this laptop (a long, powered USB extension to the ceiling), a printer, tape, scissors. No robot.",
+        steps: ["<b>Camera:</b> pick it, its mode (the resolution its lens is calibrated at) and manual exposure. The Practice camera is made-up pictures with a known answer, to try every step first.",
+          "<b>Lens:</b> print the ChArUco board, tape it to something flat. Hold it where the tool says until every part of the picture is covered, tilted too, then <b>Fit</b> and save.",
+          "<b>Over the field:</b> print floor targets and lay each one's crosshair on a floor mark. Say which mark each is on, then <b>Work out where the camera is</b>. Every target within 1 in, or it is flagged.",
+          "<b>Elements:</b> cut each element's marker sheet on its dashed line and lay that edge against the element where the sheet says. The readout says how far to move and turn it.",
+          "<b>Save:</b> the elements' tags into the robot's field layout, through the usual preview. Each session after: the 30 s check."],
+        good: "the lens under 0.5 px, every floor target within 1 in, and every element green.",
+        learn: `<span class="small muted" data-tip="pf.learn">The lessons:</span>${Learn.chips(["overhead_camera", "apriltag_detect"])}` })}`;
+    $$("[data-pf-step]", root).forEach(b => b.onclick = () => go(b.dataset.pfStep));
+    $("#pf-check", root).onclick = sessionCheck;
+    wire();
+    streaming = "";
+    syncLive();
+  }
+
+  function go(s) {
+    step = s;
+    try { localStorage.setItem("slothtune.pfcam.step", s); } catch (e) { /* storage blocked */ }
+    api("/api/pfcam/scene", { step: s });
+    $$("[data-pf-step]", root).forEach(b => { b.classList.toggle("on", b.dataset.pfStep === s); b.setAttribute("aria-pressed", String(b.dataset.pfStep === s)); });
+    $("#pf-body", root).classList.toggle("pf-solo", s === "robots");
+    $("#pf-pane", root).innerHTML = pane();
+    wire();
+    stopKeep();
+    syncLive();
+  }
+
+  const printUrl = q => `/api/pfcam/print?${new URLSearchParams(Object.assign({ t: App.token }, q))}`;
+  const opt = (v, label, cur) => `<option value="${esc(v)}"${String(v) === String(cur) ? " selected" : ""}>${esc(label)}</option>`;
+
+  function pane() {
+    return { camera: paneCamera, lens: paneLens, floor: paneFloor, elements: paneElements, save: paneSave, robots: paneRobots }[step]();
+  }
+
+  // ---------------------------------------------------------------- 1 Camera
+  function paneCamera() {
+    const p = st.profile, c = p.controls || {}, d = Object.assign({ decimate: 1, blur: 0, min_px: 16, mask: true, mask_margin_m: 0.9 }, p.detect || {});
+    const ms = modes || [{ width: p.mode.width, height: p.mode.height, fps: [p.mode.fps] }];
+    const modeOpts = ms.flatMap(m => (m.fps || [0]).map(f => opt(`${m.width}x${m.height}@${f}`, `${m.width} x ${m.height}${f ? `, ${f} fps` : ""}`,
+      `${p.mode.width}x${p.mode.height}@${p.mode.fps}`))).join("");
+    const ctl = (k, label, step_) => k in c || p.source.kind !== "usb" && (k === "exposure" || k === "gain") ?
+      `<label class="small" data-tip="pf.ctl-${k}">${label} <input class="in-6" type="number" step="${step_}" data-pf-ctl="${k}" value="${esc(c[k] ?? "")}"></label>` : "";
+    return `<div class="pf-grid">
+      <label class="small" data-tip="pf.profile">Camera <select id="pf-profile">${st.profiles.map(x => opt(x.id, x.name, p.id)).join("")}</select></label>
+      <div class="row"><button class="btn small" id="pf-find" data-tip="pf.find">Find USB cameras</button>
+        <label class="small" data-tip="pf.file">or a file or folder <input class="in-12" id="pf-path" placeholder="C:\\clips\\field.mp4"></label>
+        <button class="btn small" id="pf-use-file" data-tip="pf.use-file">Use it</button></div>
+      <div id="pf-found" class="row"></div>
+      <label class="small" data-tip="pf.name">Name <input class="in-12" id="pf-name" value="${esc(p.name)}"></label>
+      <div class="row"><label class="small" data-tip="pf.mode">Video mode <select id="pf-mode">${modeOpts}</select></label>
+        <button class="btn small" id="pf-modes" data-tip="pf.modes">What it offers</button></div>
+      <p class="small muted">The lens is calibrated at one resolution: changing it means steps 2 and 3 again.${p.lens_sizes.length ? ` Calibrated at: ${esc(p.lens_sizes.join(", "))}.` : ""}</p>
+      <h3 class="small" data-tip="pf.controls">Image</h3>
+      <div class="row">${ctl("exposure", "Exposure", "any")}${ctl("gain", "Gain", "any")}${ctl("brightness", "Brightness", "any")}${ctl("wb", "White balance", "any")}${ctl("focus", "Focus", "any")}
+        <button class="btn small" id="pf-light" data-tip="pf.light">Shortest exposure that sees the tags</button></div>
+      <div id="pf-light-out" class="small" role="status"></div>
+      <h3 class="small" data-tip="pf.detect">Finding tags</h3>
+      <div class="row">
+        <label class="small" data-tip="pf.decimate">Look at it smaller <select id="pf-dec">${[1, 2, 3, 4].map(v => opt(v, v === 1 ? "no" : `${v} times`, d.decimate)).join("")}</select></label>
+        <label class="small" data-tip="pf.blur">Blur (px) <input class="in-4" type="number" min="0" max="3" step="0.5" id="pf-blur" value="${d.blur}"></label>
+        <label class="small" data-tip="pf.minpx">Smallest tag (px) <input class="in-4" type="number" min="8" max="80" id="pf-minpx" value="${d.min_px}"></label>
+        <label class="small" data-tip="pf.mask"><input type="checkbox" id="pf-mask" ${d.mask ? "checked" : ""}> Only inside the field, plus (ft) <input class="in-4" type="number" min="0" max="10" step="0.5" id="pf-margin" value="${(d.mask_margin_m / 0.3048).toFixed(1)}" data-tip="pf.margin"></label>
+        <button class="btn small" id="pf-detect-save" data-tip="pf.detect-save">Use these</button></div>
+      <p class="small" data-tip="pf.accuracy"><b>Accuracy:</b> ${p.lens ? `lens ${p.lens.rms_px.toFixed(2)} px (${esc(p.lens.model)})` : "lens not calibrated"}${p.field ? `; on the floor ±${inch(p.field.accuracy.floor_m, 2)}, an element's turn ±${p.field.accuracy.yaw_deg.toFixed(1)}°` : ""}.
+        Two cameras, or two settings, compare by these.</p>
+    </div>`;
+  }
+
+  // ---------------------------------------------------------------- 2 Lens
+  function covGrid(cov) {
+    if (!cov) return "";
+    return `<div class="pf-cov" role="img" aria-label="How much of each part of the picture the board has covered">${cov.cells.flat().map(n =>
+      `<span class="${n >= 15 ? "ok" : n ? "some" : ""}">${n}</span>`).join("")}</div>`;
+  }
+  function paneLens() {
+    const p = st.profile, t = p.targets || {}, cov = st.coverage;
+    const f = fitR && fitR.fit;
+    return `<div class="pf-grid">
+      <div class="row"><label class="small" data-tip="pf.board">Board <select id="pf-board">${Object.entries(st.boards).map(([k, b]) => opt(k, b.name, t.board)).join("")}</select></label>
+        <a class="btn small" id="pf-print-board" target="_blank" rel="noopener" href="${printUrl({ kind: "board", paper: t.board || "letter" })}" data-tip="pf.print">Print it…</a>
+        <label class="small" data-tip="pf.ruler">Ruler measured (mm) <input class="in-5" type="number" step="0.5" min="80" max="120" id="pf-bruler" value="${t.board_ruler_mm || 100}"></label></div>
+      <p class="small muted">${esc((st.boards[t.board || "letter"] || {}).use || "")}</p>
+      <div class="pf-cov-row">${covGrid(cov)}
+        <div><p class="pf-next" role="status">${esc(cov ? cov.next : "")}</p>
+          <p class="small muted">${st.views} view${st.views === 1 ? "" : "s"} · ${cov ? cov.tilted : 0} tilted. Every ninth of the picture needs 15 corners; four views or more tilted about 30°.</p></div></div>
+      <div class="row"><button class="btn primary" id="pf-take" data-tip="pf.take">Take this view</button>
+        <button class="btn" id="pf-fit" data-tip="pf.fit" ${st.views < 4 ? "disabled" : ""}>Fit</button>
+        <button class="btn small" id="pf-lens-reset" data-tip="pf.lens-reset">Start over</button></div>
+      <div id="pf-lens-out" role="status">${f ? lensResult(f) : p.lens ? `<p class="small">Saved: ${esc(p.lens.model)} lens, <b>${p.lens.rms_px.toFixed(2)} px</b>, from ${p.lens.views} views.</p>` : ""}</div>
+    </div>`;
+  }
+  function lensResult(f) {
+    const row = m => f[m] ? `<tr${f.pick === m ? ' class="pick"' : ""}><td>${m === "pinhole" ? "Standard (pinhole)" : "Fisheye (equidistant)"}</td><td class="mono">${f[m].rms_px.toFixed(3)} px</td><td>${f.pick === m ? "recommended" : ""}</td></tr>`
+      : `<tr><td>${m}</td><td colspan="2" class="muted">didn't fit</td></tr>`;
+    const good = f.pick && f[f.pick].rms_px < 0.5;
+    return `<table class="t"><thead><tr><th data-tip="pf.model" data-quiet>Lens model</th><th data-tip="pf.rms" data-quiet>Error</th><th></th></tr></thead><tbody>${row("pinhole")}${row("fisheye")}</tbody></table>
+      ${good ? `<p class="callout good small">Under 0.5 px: a good lens calibration.</p>` : (f.why_not || []).map(w => `<p class="callout warn small">${esc(w)}</p>`).join("")}
+      ${(f.worst || []).length ? `<div class="row">${f.worst.map(([i]) => `<button class="btn small" data-pf-drop="${i + 1}" data-tip="pf.drop">Remove view ${i + 1}</button>`).join("")}</div>` : ""}
+      ${f.pick ? `<div class="row"><button class="btn primary" id="pf-lens-save" data-tip="pf.lens-save">Save the ${f.pick === "pinhole" ? "standard" : "fisheye"} lens</button>
+        ${["pinhole", "fisheye"].filter(m => m !== f.pick && f[m]).map(m => `<button class="btn small" data-pf-save-model="${m}" data-tip="pf.lens-save-other">Save ${m} instead</button>`).join("")}</div>` : ""}`;
+  }
+
+  // ---------------------------------------------------------------- 3 Over the field
+  function fieldPicks() {
+    return `<div class="row">
+      <label class="small" data-tip="pf.season">Season <select id="pf-season">${st.seasons.map(s => opt(s.key, s.label, st.season)).join("")}</select></label>
+      <label class="small" data-tip="pf.alliance">Setting up <select id="pf-alliance">${opt("blue", "Blue", st.alliance)}${opt("red", "Red", st.alliance)}</select></label>
+      <label class="small" data-tip="pf.variant">Field <select id="pf-variant">${opt("welded", "Welded", st.variant)}${opt("andymark", "AndyMark", st.variant)}</select></label></div>
+      ${st.model && !st.model.checked ? `<p class="small callout warn">${esc(st.model.note)}</p>` : ""}`;
+  }
+  function paneFloor() {
+    const p = st.profile, t = p.targets || {}, marks = (st.model && st.model.marks) || [];
+    const seen = found || (st.floor && st.floor.seen) || null;
+    const sol = solved || (st.floor && st.floor.solved) || null;
+    const markOpts = cur => opt("", "not on a mark", cur) + marks.map(m => opt(m.id, m.name, cur)).join("");
+    return `<div class="pf-grid">
+      ${fieldPicks()}
+      <div class="row"><label class="small" data-tip="pf.floor-size">Floor targets <select id="pf-fsize">${Object.entries(st.floor_sizes).map(([k, v]) => opt(k, v.name, t.floor)).join("")}</select></label>
+        <a class="btn small" target="_blank" rel="noopener" href="${printUrl({ kind: "floor", size: t.floor || "large", count: 6 })}" data-tip="pf.print">Print six…</a>
+        <label class="small" data-tip="pf.ruler">Ruler (mm) <input class="in-5" type="number" step="0.5" min="80" max="120" id="pf-fruler" value="${t.floor_ruler_mm || 100}"></label></div>
+      <div class="row"><button class="btn" id="pf-detect" data-tip="pf.detect-now">Find the targets</button>
+        <details class="pf-custom"><summary class="small" data-tip="pf.custom">My own marks…</summary>
+          <p class="small muted">A point you measured: inches from the blue wall (x) and from the bottom guardrail (y), as the field map draws it.</p>
+          <div id="pf-custom-rows">${(st.model.custom || []).map(customRow).join("") || customRow({})}</div>
+          <div class="row"><button class="btn small" id="pf-custom-add" data-tip="pf.custom-add">Add one</button><button class="btn small" id="pf-custom-save" data-tip="pf.custom-save">Use these marks</button></div></details></div>
+      ${seen ? `<table class="t pf-seen"><thead><tr><th data-tip="pf.target" data-quiet>Target</th><th data-tip="pf.mark" data-quiet>On the mark</th><th data-tip="pf.tagpx" data-quiet>Size</th></tr></thead><tbody>
+        ${seen.map(s => `<tr><td class="mono">${s.id}</td><td><select data-pf-mark="${s.id}" data-tip="pf.mark" aria-label="Target ${s.id}: which mark it is on">${markOpts(s.mark)}</select></td><td class="mono">${Math.round(s.side_px)} px</td></tr>`).join("")}</tbody></table>
+        <div class="row"><button class="btn primary" id="pf-solve" data-tip="pf.solve">Work out where the camera is</button></div>` : `<p class="small muted">Lay four or more targets (six is better) on marks spread over the field, then Find the targets.</p>`}
+      <div id="pf-solve-out" role="status">${sol ? solveResult(sol) : ""}</div>
+    </div>`;
+  }
+  function customRow(m) {
+    return `<div class="row pf-crow"><input class="in-12" data-c="name" placeholder="name" value="${esc(m.name || "")}" data-tip="pf.custom-name" aria-label="Mark name">
+      <label class="small" data-tip="pf.custom-x">x (in) <input class="in-5" type="number" step="0.125" data-c="x" value="${m.x != null ? (m.x / IN).toFixed(2) : ""}"></label>
+      <label class="small" data-tip="pf.custom-y">y (in) <input class="in-5" type="number" step="0.125" data-c="y" value="${m.y != null ? (m.y / IN).toFixed(2) : ""}"></label></div>`;
+  }
+  function solveResult(s) {
+    const m = s.mount, a = s.accuracy || {};
+    return `<p class="small"><b>The camera:</b> ${ftin(m.height_m)} up, tilted ${m.tilt_deg.toFixed(1)}° from straight down, over ${inch(m.x, 0)} from the blue wall and ${inch(m.y, 0)} from the bottom guardrail.</p>
+      ${s.truth ? `<p class="small muted">Practice camera's real answer: ${ftin(s.truth.mount.height_m)} up, tilted ${s.truth.mount.tilt_deg.toFixed(1)}°.</p>` : ""}
+      <table class="t pf-res"><thead><tr><th>Target</th><th>Mark</th><th data-tip="pf.off" data-quiet>Off</th><th data-tip="pf.loo" data-quiet>Left out</th></tr></thead><tbody>
+      ${s.targets.map(r => `<tr class="${r.flag ? "flag" : ""}"><td class="mono">${r.id}</td><td>${esc(r.name || r.mark)}</td><td class="mono">${inch(r.off_m, 2)}</td><td class="mono">${r.loo_m == null ? "–" : inch(r.loo_m, 2)}</td></tr>`).join("")}</tbody></table>
+      <p class="small">${s.solved_ok || s.ok ? "Every target within the tolerance." : "A flagged target moved, or is on another mark than picked: check it, then work it out again."}
+        Its own estimate: ±${inch(a.floor_m, 2)} on the floor (the lens ±${inch(a.lens_m, 2)} at the far corner, the fit ±${inch(a.fit_m, 2)}).</p>
+      <div class="row"><button class="btn primary" id="pf-floor-save" data-tip="pf.floor-save">Save where the camera is</button></div>`;
+  }
+
+  // ---------------------------------------------------------------- 4 Elements
+  function paneElements() {
+    const p = st.profile, t = p.targets || {}, el = st.elements;
+    return `<div class="pf-grid">
+      ${fieldPicks()}
+      <div class="row"><label class="small" data-tip="pf.marker-size">Marker sheets <select id="pf-msize">${Object.entries(st.marker_sizes).map(([k, v]) => opt(k, v.name, t.marker)).join("")}</select></label>
+        <a class="btn small" target="_blank" rel="noopener" href="${printUrl({ kind: "elements" })}" data-tip="pf.print">Print them…</a></div>
+      <div class="row"><button class="btn primary" id="pf-measure" data-tip="pf.measure" ${p.field ? "" : "disabled"}>Measure the elements</button>
+        <label class="small" data-tip="pf.keep"><input type="checkbox" id="pf-keep"> Keep measuring while I move them</label></div>
+      ${p.field ? "" : `<p class="small callout warn">Steps 2 and 3 first: the camera has to know where it is.</p>`}
+      <div id="pf-el-out" role="status">${el ? elRows(el) : `<p class="small muted">The live view lays the official field over the camera's picture: slide each element until it matches, then measure for the exact numbers.</p>`}</div>
+    </div>`;
+  }
+  function elRows(el) {
+    return `<table class="t pf-els"><thead><tr><th data-tip="pf.element" data-quiet>Element</th><th data-tip="pf.readout" data-quiet>What to do</th></tr></thead><tbody>
+      ${el.rows.map(r => `<tr class="${r.found ? (r.ok ? "ok" : "flag") : ""}"><td>${esc(r.name)}</td><td>${r.found ? esc(r.words) : `<span class="muted">Marker ${r.markers.join(" or ")} not seen.</span>`}</td></tr>`).join("")}</tbody></table>
+      <p class="small muted">Within ${inch(el.tol_m, 2)} and ${el.tol_deg.toFixed(1)}° is placed (Help &gt; Settings).</p>`;
+  }
+
+  // ---------------------------------------------------------------- 5 Save
+  function paneSave() {
+    const el = st.elements, n = el ? el.rows.filter(r => r.found).length : 0;
+    const saved = st.setup && st.setup.elements_saved;
+    return `<div class="pf-grid">
+      <p class="small">The elements found give the game tags' places on this field: each tag stays where it sits on its element. They go into the robot's field layout (<span class="mono">surveyed.json</span>) through the usual preview. No robot needs to be connected.</p>
+      <p class="small">${n ? `<b>${n}</b> element${n === 1 ? "" : "s"} measured this session.` : "No element measured yet: step 4 first."}
+        ${saved ? ` Last saved as the practice field's setup: ${new Date(saved.when * 1000).toLocaleString()}.` : ""}</p>
+      <div class="row"><button class="btn primary" id="pf-layout" data-tip="pf.layout" ${n ? "" : "disabled"}>Save to the field layout…</button></div>
+      <div id="pf-layout-out" role="status"></div>
+      <p class="small muted">Then redeploy, and upload the layout to each robot camera in PhotonVision. Each session after: the 30 s check, and step 4 for anything that was moved.</p>
+    </div>`;
+  }
+
+  // ---------------------------------------------------------------- Robot tags (C5)
+  function robotRow(r, i) {
+    return `<tr data-pf-robot="${i}"><td><input class="in-9" data-r="name" value="${esc(r.name)}" data-tip="pf.r-name" aria-label="Robot name"></td>
+      <td><input class="in-5" type="number" min="${st.robot_ids[0]}" max="${st.robot_ids[1]}" data-r="tag_id" value="${r.tag_id}" data-tip="pf.r-tag" aria-label="Tag ID"></td>
+      <td><input class="in-5" type="number" step="0.25" min="2" max="12" data-r="size" value="${+(r.size_m / IN).toFixed(2)}" data-tip="pf.r-size" aria-label="Tag size, inches"></td>
+      <td><input class="in-5" type="number" step="0.25" min="0" max="48" data-r="height" value="${+(r.height_m / IN).toFixed(2)}" data-tip="pf.r-height" aria-label="Tag height, inches"></td>
+      <td><input class="in-5" type="number" step="0.125" data-r="ox" value="${+(r.offset_m[0] / IN).toFixed(2)}" data-tip="pf.r-off" aria-label="Tag forward of center, inches"></td>
+      <td><input class="in-5" type="number" step="0.125" data-r="oy" value="${+(r.offset_m[1] / IN).toFixed(2)}" data-tip="pf.r-off" aria-label="Tag left of center, inches"></td>
+      <td><select data-r="kind" data-tip="pf.r-kind" aria-label="Whose robot">${opt("ours", "ours", r.kind)}${opt("guest", "guest", r.kind)}</select></td>
+      <td><button class="btn small" data-pf-rdel="${i}" data-tip="pf.r-del" aria-label="Remove ${esc(r.name)}">✕</button></td></tr>`;
+  }
+  function paneRobots() {
+    return `<div class="pf-grid">
+      <p class="small">Each robot's top tag: an ID from ${st.robot_ids[0]} up (clear of the game's), its size, its height above the floor, and its offset from the robot's center, measured once with the robot square to a floor line. Tracking them is a later part.</p>
+      <table class="t pf-robots"><thead><tr><th>Robot</th><th data-tip="pf.r-tag" data-quiet>Tag</th><th data-tip="pf.r-size" data-quiet>Size (in)</th><th data-tip="pf.r-height" data-quiet>Height (in)</th>
+        <th data-tip="pf.r-off" data-quiet>Forward (in)</th><th data-tip="pf.r-off" data-quiet>Left (in)</th><th data-tip="pf.r-kind" data-quiet>Whose</th><th></th></tr></thead>
+        <tbody>${st.robots.map(robotRow).join("")}</tbody></table>
+      <div class="row"><button class="btn small" id="pf-radd" data-tip="pf.r-add">Add a robot</button>
+        <button class="btn primary" id="pf-rsave" data-tip="pf.r-save">Save</button>
+        <a class="btn small" target="_blank" rel="noopener" href="${printUrl({ kind: "robots" })}" data-tip="pf.print">Print the tags…</a></div>
+      <div id="pf-r-out" role="status"></div>
+    </div>`;
+  }
+
+  // ---------------------------------------------------------------- doing things
+  async function run(btn, fn) {
+    if (busy) return;
+    busy = true;
+    if (btn) btn.disabled = true;
+    try { await fn(); } finally { busy = false; if (btn && document.contains(btn)) btn.disabled = false; }
+  }
+  const says = (sel, html) => { const o = $(sel, root); if (o) o.innerHTML = html; };
+  const bad = (sel, r) => says(sel, `<p class="callout warn small">${esc((r && r.error) || "The app didn't answer.")}</p>`);
+
+  async function change(body) {
+    const r = await api("/api/pfcam/source", body);
+    if (r.ok === false) { App.toast(r.error, 6000); return r; }
+    st = r;
+    if (r.message) App.toast(r.message, 9000);
+    paint();
+    return r;
+  }
+
+  function wire() {
+    const on = (sel, fn) => { const b = $(sel, root); if (b) b.onclick = () => run(b, () => fn(b)); };
+    const onc = (sel, fn) => { const b = $(sel, root); if (b) b.onchange = () => fn(b); };
+    // 1
+    onc("#pf-profile", s => { modes = null; change({ profile: s.value }); });
+    on("#pf-find", async () => {
+      says("#pf-found", `<span class="small muted">Looking (a few seconds)…</span>`);
+      const r = await api("/api/pfcam/cameras", {});
+      if (r.ok === false) return bad("#pf-found", r);
+      says("#pf-found", r.cameras.length ? r.cameras.map(c => `<button class="btn small" data-pf-usb="${c.index}" data-tip="pf.use-usb">Use USB camera ${c.index} (${c.size.join(" x ")})</button>`).join("")
+        : `<span class="small">No USB camera answered: is it plugged in, and closed in every other program?</span>`);
+      $$("[data-pf-usb]", root).forEach(b => b.onclick = () => run(b, () => change({ new: { kind: "usb", index: +b.dataset.pfUsb } })));
+    });
+    on("#pf-use-file", () => change({ new: { kind: "file", path: $("#pf-path", root).value } }));
+    onc("#pf-name", i => change({ name: i.value }));
+    onc("#pf-mode", s => { const [wh, f] = s.value.split("@"), [w, h] = wh.split("x"); change({ mode: { width: +w, height: +h, fps: +f } }); });
+    on("#pf-modes", async () => {
+      const r = await api("/api/pfcam/modes", {});
+      if (r.ok === false) { App.toast(r.error, 6000); return; }
+      modes = r.modes;
+      $("#pf-pane", root).innerHTML = pane(); wire();
+      App.toast(`${r.modes.length} resolution${r.modes.length === 1 ? "" : "s"} offered.`);
+    });
+    $$("[data-pf-ctl]", root).forEach(i => i.onchange = () => { const v = parseFloat(i.value); if (Number.isFinite(v)) change({ controls: { [i.dataset.pfCtl]: v } }); });
+    on("#pf-light", async () => {
+      says("#pf-light-out", "Trying each exposure…");
+      const r = await api("/api/pfcam/light", {});
+      says("#pf-light-out", r.ok === false ? `<span class="warn-t">${esc(r.error)}</span>` : esc(r.message));
+      if (r.ok !== false) load();
+    });
+    on("#pf-detect-save", () => change({ detect: { decimate: +$("#pf-dec", root).value, blur: +$("#pf-blur", root).value, min_px: +$("#pf-minpx", root).value,
+      mask: $("#pf-mask", root).checked, mask_margin_m: +$("#pf-margin", root).value * 0.3048 } }));
+    // 2
+    onc("#pf-board", s => change({ targets: { board: s.value } }));
+    onc("#pf-bruler", i => change({ targets: { board_ruler_mm: +i.value } }));
+    on("#pf-take", async () => {
+      const r = await api("/api/pfcam/lens/capture", {});
+      if (r.ok === false) { App.refuse($("#pf-take", root), r.error); if (r.coverage) { st.coverage = r.coverage; } return; }
+      st.coverage = r.coverage; st.views = r.views;
+      $("#pf-pane", root).innerHTML = pane(); wire();
+      App.toast(`View ${r.views}: ${r.corners} corners${r.tilt >= 0.12 ? ", tilted" : ""}.`);
+    });
+    on("#pf-fit", async () => {
+      says("#pf-lens-out", `<p class="small muted">Fitting both lens models…</p>`);
+      fitR = await api("/api/pfcam/lens/fit", {});
+      if (!fitR.fit) { bad("#pf-lens-out", fitR); fitR = null; return; }
+      says("#pf-lens-out", lensResult(fitR.fit)); wire();
+    });
+    on("#pf-lens-reset", async () => { fitR = null; const r = await api("/api/pfcam/lens/reset", {}); st.views = r.views; st.coverage = r.coverage; $("#pf-pane", root).innerHTML = pane(); wire(); });
+    $$("[data-pf-drop]", root).forEach(b => b.onclick = () => run(b, async () => {
+      const r = await api("/api/pfcam/lens/reset", { drop: [+b.dataset.pfDrop] });
+      st.views = r.views; st.coverage = r.coverage; fitR = null;
+      $("#pf-pane", root).innerHTML = pane(); wire();
+      App.toast(`View ${b.dataset.pfDrop} removed: Fit again.`);
+    }));
+    const saveLens = async model => {
+      const r = await api("/api/pfcam/lens/save", model ? { model } : {});
+      if (r.ok === false) { bad("#pf-lens-out", r); return; }
+      fitR = null; App.toast(r.message, 6000); await load(); HowTo.paint("calibrate");
+    };
+    on("#pf-lens-save", () => saveLens());
+    $$("[data-pf-save-model]", root).forEach(b => b.onclick = () => run(b, () => saveLens(b.dataset.pfSaveModel)));
+    // 3 and 4: the field
+    const pick = body => run(null, async () => { const r = await api("/api/pfcam/field", body); if (r.ok === false) { App.toast(r.error); return; } st = r; found = null; solved = null; paint(); });
+    onc("#pf-season", s => pick({ season: s.value }));
+    onc("#pf-alliance", s => pick({ alliance: s.value }));
+    onc("#pf-variant", s => pick({ variant: s.value }));
+    onc("#pf-fsize", s => change({ targets: { floor: s.value } }));
+    onc("#pf-fruler", i => change({ targets: { floor_ruler_mm: +i.value } }));
+    onc("#pf-msize", s => change({ targets: { marker: s.value } }));
+    on("#pf-detect", async () => {
+      const r = await api("/api/pfcam/floor/detect", {});
+      if (r.ok === false) { App.refuse($("#pf-detect", root), r.error); return; }
+      found = r.seen; solved = null;
+      $("#pf-pane", root).innerHTML = pane(); wire();
+      if (!r.seen.length) App.toast("No floor targets seen: are they in the picture, and printed at true size?", 6000);
+    });
+    on("#pf-solve", async () => {
+      const assign = {};
+      $$("[data-pf-mark]", root).forEach(s => { if (s.value) assign[s.dataset.pfMark] = s.value; });
+      $$("[data-pf-mark]", root).forEach(s => { (found || []).forEach(f => { if (String(f.id) === s.dataset.pfMark) f.mark = s.value; }); });
+      const r = await api("/api/pfcam/floor/solve", { assign });
+      if (r.ok === false) { bad("#pf-solve-out", r); return; }
+      solved = r;
+      says("#pf-solve-out", solveResult(r)); wire();
+    });
+    on("#pf-floor-save", async () => {
+      const r = await api("/api/pfcam/floor/save", {});
+      if (r.ok === false) { bad("#pf-solve-out", r); return; }
+      App.toast(r.message, 6000); solved = null; await load(); HowTo.paint("calibrate");
+    });
+    on("#pf-custom-add", () => { $("#pf-custom-rows", root).insertAdjacentHTML("beforeend", customRow({})); });
+    on("#pf-custom-save", async () => {
+      const marks = $$(".pf-crow", root).map(r => ({ name: $("[data-c=name]", r).value, x_in: $("[data-c=x]", r).value, y_in: $("[data-c=y]", r).value }))
+        .filter(m => m.x_in !== "" && m.y_in !== "");
+      const r = await api("/api/pfcam/marks", { marks });
+      if (r.ok === false) { App.toast(r.error, 6000); return; }
+      App.toast(`${r.marks.length} mark${r.marks.length === 1 ? "" : "s"} of your own.`); await load();
+    });
+    on("#pf-measure", measure);
+    const keep = $("#pf-keep", root);
+    if (keep) keep.onchange = () => { stopKeep(); if (keep.checked) keepTimer = setInterval(() => { if (!busy && isOpen()) run(null, measure); }, 2500); };
+    // 5
+    on("#pf-layout", async () => {
+      const r = await api("/api/pfcam/layout", {});
+      if (r.ok === false) { bad("#pf-layout-out", r); return; }
+      const moved = Object.entries(r.moved);
+      says("#pf-layout-out", `<p class="small">${r.elements} element${r.elements === 1 ? "" : "s"} measured: ${moved.length} tags move (most ${inch(Math.max(0, ...moved.map(m => m[1].in)) * IN)}).</p>`);
+      await App.previewAndSave({ kind: "layout", text: r.text }, "The practice field's layout");
+    });
+    // robots
+    on("#pf-radd", () => {
+      const used = new Set($$("[data-r=tag_id]", root).map(i => +i.value));
+      let id = st.robot_ids[0]; while (used.has(id)) id++;
+      $(".pf-robots tbody", root).insertAdjacentHTML("beforeend", robotRow({ name: "", tag_id: id, size_m: 8 * IN, height_m: 20 * IN, offset_m: [0, 0], kind: "guest" }, $$("[data-pf-robot]", root).length));
+      wire();
+    });
+    $$("[data-pf-rdel]", root).forEach(b => b.onclick = () => { b.closest("tr").remove(); });
+    on("#pf-rsave", async () => {
+      const robots = $$("[data-pf-robot]", root).map(tr => {
+        const v = k => $(`[data-r=${k}]`, tr).value;
+        return { name: v("name"), tag_id: +v("tag_id"), size_m: +v("size") * IN, height_m: +v("height") * IN, offset_m: [+v("ox") * IN, +v("oy") * IN], kind: v("kind") };
+      });
+      const r = await api("/api/pfcam/robots", { robots });
+      if (r.ok === false) { bad("#pf-r-out", r); return; }
+      st.robots = r.robots; says("#pf-r-out", `<p class="small">Saved: ${r.robots.length} robots.</p>`);
+    });
+  }
+
+  async function measure() {
+    const r = await api("/api/pfcam/elements", {});
+    if (r.ok === false) { bad("#pf-el-out", r); stopKeep(); return; }
+    st.elements = r;
+    says("#pf-el-out", elRows(r));
+  }
+  function stopKeep() { if (keepTimer) { clearInterval(keepTimer); keepTimer = null; } const k = root && $("#pf-keep", root); if (k) k.checked = false; }
+
+  async function sessionCheck() {
+    const b = $("#pf-check", root);
+    await run(b, async () => {
+      says("#pf-check-out", "Looking at the floor targets…");
+      const r = await api("/api/pfcam/check", {});
+      const o = $("#pf-check-out", root);
+      if (!o) return;
+      o.className = `callout small ${r.ok === false ? "warn" : r.passed ? "good" : "warn"}`;
+      o.innerHTML = `<b>Session check:</b> ${esc(r.ok === false ? r.error : r.words)}`;
+      if (r.ok !== false) { st.check = r; HowTo.paint("calibrate"); }
+    });
+  }
+
+  // ---------------------------------------------------------------- Help > Settings
+  async function settings() {
+    const s = await api("/api/pfcam");
+    if (!s || s.ok === false) { App.toast("The app didn't answer. Try again in a moment."); return; }
+    const t = s.settings, lim = s.floor_limit || {};
+    const field = (k, label, unit) => {
+      const [, lo, hi] = s.tolerances[k], deg = unit === "°", f = deg ? 1 : 1 / IN;
+      return `<label class="small" data-tip="pf.set-${k}">${esc(label)} <input class="in-5" type="number" step="0.05" min="${(lo * f).toFixed(2)}" max="${(hi * f).toFixed(2)}" data-set="${k}" value="${(t[k] * f).toFixed(2)}"> ${unit}</label>
+        ${lim[k] ? `<span class="small muted">no tighter than ${(lim[k] * f).toFixed(2)} ${unit} (this camera)</span>` : ""}`;
+    };
+    App.modal(`<h2>Settings</h2>
+      <label class="row pf-switch" data-tip="pf.switch"><input type="checkbox" id="set-pf" ${t.enabled ? "checked" : ""}> <b>Practice field camera</b></label>
+      <p class="small muted">For our own practice field only (2027): a camera on the ceiling sets up the field and, later, measures the robot. Off, nothing of it shows.</p>
+      ${t.enabled ? `<div class="pf-set"><h3 class="small">How close is close enough</h3>
+        <div class="row">${field("field_m", "An element is placed within", "in")}${field("field_deg", "and turned within", "°")}</div>
+        <div class="row">${field("target_m", "A floor target may sit off by", "in")}</div>
+        <div class="row">${field("moved_m", "The camera may have moved by", "in")}</div>
+        <p class="small muted">None can be tighter than the camera measures: it would report the camera's own noise as a mistake.</p></div>` : ""}
+      <p class="small" id="set-msg" role="status"></p>
+      <div class="row"><button class="btn primary" id="set-save" data-tip="pf.set-save">Save</button><button class="btn" id="set-close">Close</button></div>`, box => {
+      $("#set-close", box).onclick = () => App.closeModal();
+      $("#set-pf", box).onchange = async e => {
+        const r = await api("/api/pfcam/settings", { enabled: e.target.checked });
+        if (r.ok === false) { $("#set-msg", box).textContent = r.error; return; }
+        App.closeModal(); await load(); HowTo.paint("calibrate"); settings();
+      };
+      $("#set-save", box).onclick = async () => {
+        const body = {};
+        $$("[data-set]", box).forEach(i => { const v = parseFloat(i.value); body[i.dataset.set] = i.dataset.set.endsWith("_deg") ? v : v * IN; });
+        const r = await api("/api/pfcam/settings", body);
+        if (r.ok === false) { $("#set-msg", box).textContent = r.error; return; }
+        App.closeModal(); App.toast("Saved."); load();
+      };
+    });
+  }
+
+  const sb = $("#settings");
+  if (sb) sb.onclick = () => { const l = $("#help-list"); if (l) l.hidden = true; settings(); };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();
+  return { load, settings, go, isOpen };
+})();

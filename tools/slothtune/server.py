@@ -48,7 +48,7 @@ from . import setup as setup_plans
 from . import testplan
 from . import (advisor, akit, battery, brownout, camcal, contract as C, controllers, diagnose, explain, fieldplan, fieldsurvey, geometry,
                designcheck, designlinks, leds, levels, logsummary, monitor, motorinv, netcheck, pdhports, plant, ppcheck, predict, progress,
-               paths, rehearse, revspecs, robotlog, robotrepo, runs, session, stages, standardnt, systems, watch, wiring, yagslcfg)
+               paths, pfcam_api, rehearse, revspecs, robotlog, robotrepo, runs, session, stages, standardnt, systems, watch, wiring, yagslcfg)
 
 # A fresh secret each run: only the page this run served can change anything (see Handler).
 TOKEN = secrets.token_urlsafe(18)
@@ -4145,6 +4145,19 @@ GET["/api/matchcheck/auto"] = api_matchcheck_auto
 POST["/api/matchcheck/parse"] = api_matchcheck_parse
 POST["/api/matchcheck/save"] = api_matchcheck_save
 
+# Decision 329: the practice field camera (pfcam_api.py). Its live view, a still and its printable sheets
+# aren't JSON: RAW_GET answers them itself, and checks this run's token in the address.
+RAW_GET = {}
+
+
+def _project_variant():
+    tune = (S.project.data.get("slothtune.json") or {}) if S.project else {}
+    v = str((tune.get("vision") or {}).get("field") or "welded").lower()
+    return v if v in fieldsurvey.VARIANTS else "welded"
+
+
+pfcam_api.install(GET, POST, RAW_GET, lambda: S.project, TOKEN, _project_variant)
+
 
 IMG_CACHE = "private, max-age=3600"
 # Text files go out gzipped when the browser asks (all of them do): 1.2 MB of scripts and the 2 MB
@@ -4229,6 +4242,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path in GET:
                 return self._send(200, GET[path](dict(parse_qsl(urlparse(self.path).query))))
+            if path in RAW_GET:
+                return RAW_GET[path](self, dict(parse_qsl(urlparse(self.path).query)))
             if path.startswith("/api/runs/"):
                 return self._send(200, api_run(unquote(path[len("/api/runs/"):]),
                                                dict(parse_qsl(urlparse(self.path).query))))

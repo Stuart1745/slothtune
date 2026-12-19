@@ -2503,3 +2503,36 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 /* A finger needs 44 px to drag a slider or pick an option. */
 :root[data-input="touch"] .tr-ctl input[type=range] { min-height: 44px; }
 @media (pointer: coarse) { .tr-ctl input[type=range] { min-height: 44px; } }
+/* Decision 329: Calibrate: Practice field camera (pfcam.js). The live picture beside the step's controls,
+   both inside the section's own height, so neither screen size scrolls the page. */
+.pf-head { gap: 8px 12px; }
+.pf-head h2 { margin: 0; }
+.pf-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); gap: 12px; align-items: start; }
+.pf-fig { margin: 0; display: grid; gap: 4px; min-width: 0; }
+.pf-body.pf-solo { grid-template-columns: minmax(0, 1fr); } .pf-body.pf-solo > .pf-fig { display: none; }
+.pf-body.pf-solo > .pf-pane { max-width: 980px; }
+.pf-fig figcaption { margin: 0; }
+.pf-live { display: block; width: 100%; height: auto; max-height: calc(var(--work-h) - 180px); aspect-ratio: 16 / 9; object-fit: contain;
+  background: #111111; border-radius: 4px; }
+.pf-pane { min-width: 0; max-height: calc(var(--work-h) - 168px); overflow-y: auto; overflow-x: hidden; padding-right: 2px; }
+.pf-pane select, .pf-pane input:not([type=checkbox]) { max-width: 100%; }
+.pf-pane table.t { table-layout: fixed; } .pf-pane table.t td { overflow-wrap: anywhere; }
+.pf-pane table.t td select { width: 100%; }
+.pf-seen th:first-child, .pf-res th:first-child { width: 4.5em; } .pf-seen th:last-child { width: 4.5em; } .pf-res th:nth-child(n+3) { width: 5.5em; }
+.pf-grid { display: grid; gap: 8px; }
+.pf-grid h3 { margin: 4px 0 0; }
+.pf-grid p { margin: 0; }
+.pf-cov-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+.pf-cov { display: grid; grid-template-columns: repeat(3, 34px); grid-auto-rows: 24px; gap: 2px; }
+.pf-cov span { display: grid; place-items: center; font-size: 12px; background: var(--seg); border: 1px solid var(--rule); border-radius: 3px; }
+.pf-cov span.some { background: var(--warn-bg); }
+.pf-cov span.ok { background: var(--ok-bg); color: var(--ok); font-weight: 600; }
+.pf-next { font-size: 18px; font-weight: 600; }
+.pf-pane table.t tr.flag td { background: var(--warn-bg); }
+.pf-pane table.t tr.ok td:last-child { color: var(--ok); font-weight: 600; }
+.pf-pane table.t tr.pick td { font-weight: 600; }
+.pf-pane table.pf-robots { table-layout: auto; } .pf-robots td { padding: 3px 4px; }
+.pf-custom summary { cursor: pointer; }
+.pf-switch { gap: 8px; font-size: 15px; }
+.pf-set { display: grid; gap: 6px; }
+@media (max-width: 1100px) { .pf-body { grid-template-columns: minmax(0, 1fr); } .pf-pane { max-height: none; } }
