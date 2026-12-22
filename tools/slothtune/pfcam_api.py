@@ -237,6 +237,7 @@ def _open(p):
         else:
             s = pfcam_src.SynthSource(_practice_frame)
             s.scene = STATE["scene"]
+            s.board_k = len(STATE["views"]) % 16      # reopened partway: the board's next place, not its first again
             s.set_controls(p.get("controls") or {})
     except Exception as e:  # noqa: BLE001 - a camera that won't open says why
         return str(e)
@@ -251,6 +252,7 @@ def _frame(wait_s=3.0):
         return None, why
     src = G.src
     if getattr(src, "kind", "") == "synthetic":
+        G.touch()                  # in use: it closes only when nobody asks
         return src.read(), None    # made on asking: never a frame from before the board moved
     f, _ = G.latest(wait_s)
     return (f, None) if f is not None else (None, G.error or "No picture from the camera yet.")

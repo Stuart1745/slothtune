@@ -281,6 +281,11 @@ class Grabber:
                 self.frame, self.n, self.t = f, self.n + 1, time.monotonic()
             time.sleep(0.03 if src.kind == "usb" else 0.1)
 
+    def touch(self):
+        """Somebody is using the camera: the idle clock starts over."""
+        with self.lock:
+            self.asked = time.monotonic()
+
     def latest(self, wait_s=3.0, after=None):
         """The newest frame (newer than frame number ``after``), waiting for one up to ``wait_s``:
         (frame, number) or (None, 0)."""

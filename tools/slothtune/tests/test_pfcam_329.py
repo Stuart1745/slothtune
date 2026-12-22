@@ -497,7 +497,28 @@ class Flow(DataFolder):
         A.raw_still(h, {"view": "field", "t": "tok"})
         self.assertEqual((h.sent[0], h.sent[2]), (200, "image/jpeg"))
         for view in ("raw", "lens", "floor", "field"):
-            self.assertEqual(A.view_image(view, A.G.src.read(), A.get_profile()).ndim, 3)
+            self.assertEqual(A.view_image(view, A._frame()[0], A.get_profile()).ndim, 3)
+
+    def test_the_practice_board_carries_on_after_the_camera_closed_itself(self):
+        # It reopened with the board at its first place: every capture then said "the same view as before".
+        A = pfcam_api
+        A.api_settings({"enabled": True})
+        for _ in range(2):
+            got = A.api_lens_capture({})
+            self.assertTrue(got["ok"], got.get("error"))
+            A.G.close()                       # what the idle clock does
+        got = A.api_lens_capture({})
+        self.assertTrue(got["ok"], got.get("error"))
+        self.assertEqual(len(A.STATE["views"]), 3)
+
+    def test_taking_a_practice_picture_counts_as_using_the_camera(self):
+        A = pfcam_api
+        A.api_settings({"enabled": True})
+        A._frame()
+        A.G.asked -= pfcam_src.IDLE_S - 5     # nearly idle
+        before = A.G.asked
+        A._frame()
+        self.assertGreater(A.G.asked, before)
 
     def test_changing_the_resolution_says_the_lens_must_be_done_again(self):
         A = pfcam_api
