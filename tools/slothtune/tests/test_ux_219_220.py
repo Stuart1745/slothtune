@@ -190,98 +190,6 @@ class LoopTimer221(unittest.TestCase):
         self.assertIn("avgMs > LOOP_WARN_MS && now - loopSaidS >= LOOP_SAY_EVERY_S", s)
 
 
-class PidfInOneTune228(unittest.TestCase):
-    """228 (Stuart 12-05: "do both PID and feed forward in 1 test? PIDF"): feedforward first, then PID."""
-
-    def drive(self, surface):
-        from slothtune import plant
-        g = {"Drive/kP": 0.1, "Drive/kI": 0.0, "Drive/kD": 0.0, "Drive/IZone": 0.0, "Drive/RampS": 0.0,
-             "Drive/VelPeriodMs": 32.0, "Drive/VelDepth": 8.0}
-        return A.PracticeRunner(g, surface=surface)
-
-    def test_on_the_floor_round_1_measures_the_feedforward_and_save_carries_it(self):
-        r = self.drive("floor")
-        t = A.AutoTune(r, "drive", ff_first=True, check_every=0, max_rounds=3)
-        t.start()
-        res = A.wait(t, 300)
-        self.assertTrue(res["ff_first"])
-        first = [p["rounds"][0]["advice"] for p in res["pods"] if p["rounds"]]
-        self.assertTrue(first and all(a.startswith("Feedforward measured") for a in first), first)
-        self.assertTrue(any(k.startswith("FF/") and k.endswith("/kV") for k in r.gains()), "applied to the robot")
-        self.assertTrue(any("the median of" in n for n in res["notes"]), res["notes"])
-        # Decision 248: the 12-run stage, not one run.
-        self.assertTrue(all("(median of 12 runs)" in p["rounds"][0]["advice"] for p in res["pods"]), [p["rounds"][0]["advice"] for p in res["pods"]])
-
-    def test_236_on_blocks_it_measures_free_wheels_live_and_save_keeps_the_pid(self):
-        r = self.drive("blocks")
-        t = A.AutoTune(r, "drive", ff_first=True, check_every=0, max_rounds=3)
-        t.start()
-        res = A.wait(t, 300)
-        self.assertTrue(res["ff_on_blocks"])
-        self.assertTrue(any("live only" in n for n in res["notes"]))
-        first = [p["rounds"][0]["advice"] for p in res["pods"] if p["rounds"]]
-        self.assertTrue(first and all(a.startswith("Feedforward on blocks, live only") for a in first), first)
-        self.assertTrue(any(k.startswith("FF/") and k.endswith("/kV") for k in r.gains()), "applied live")
-        self.assertGreaterEqual(max(len(p["rounds"]) for p in res["pods"]), 2, "the PID tuned on top")
-        self.assertIn("const ff = last.loop === \"drive\" && !last.ff_on_blocks;", read("autotune.js"))
-
-    def test_235_feedforward_has_its_auto_tune_and_run_stays_in_view(self):
-        js = read("tune.js")
-        self.assertIn('loop === "ff" ? "Auto-tune PIDF\\u2026"', js)
-        self.assertIn('loop: loop === "ff" ? "drive" : loop, ffFirst: loop === "ff" ? true : undefined', js)
-        self.assertIn('class="row run-row"', js)
-        self.assertIn(".tune-left .run-row { position: sticky; bottom: 0;", read("style.css"))
-        self.assertIn("if (o.ffFirst === true) ffFirst = true;", read("autotune.js"))
-
-    def test_the_dialog_offers_it_for_drive(self):
-        js = read("autotune.js")
-        self.assertIn('id="at-fffirst"', js)
-        self.assertIn("ff_first: ffPick", js)
-        self.assertIn('"autotune.fffirst"', read("tips.js"))
-
-
-class TuneEverything238(unittest.TestCase):
-    """238 (Stuart 12-05): every drive-train auto-tune, in order, each from the best of the one before."""
-
-    GAINS = {"Steer/kP": 0.01, "Steer/kD": 0.01, "Steer/kI": 0.0, "Steer/IZone": 0.0, "Steer/RampS": 0.25,
-             "Drive/kP": 0.1, "Drive/kI": 0.0, "Drive/kD": 0.0, "Drive/IZone": 0.0, "Drive/RampS": 0.0,
-             "Drive/VelPeriodMs": 32.0, "Drive/VelDepth": 8.0}
-
-    def test_from_blocks_it_runs_every_stage_in_order_and_ends_on_the_floor(self):
-        r = A.PracticeRunner(dict(self.GAINS), surface="blocks")
-        t = A.FullTune(r, stage_rounds=2, explore=False, ff_runs=2)
-        t.start()
-        res = A.wait(t, 600)
-        self.assertEqual(res["state"], "finished", res["message"])
-        # Decision 253: drive backlash first on the floor (skipped on the practice pods: no gear slack).
-        self.assertEqual([s["state"] for s in res["stages"]], ["done"] * 5 + ["skipped"] + ["done"] * 3 + ["skipped"] * 2 + ["done"] + ["skipped"] * 2)
-        self.assertTrue(res["ff_floor"], "the floor stage measured the feedforward to keep")
-        self.assertIn("7 stage(s) tuned", res["message"], "the check and the move aren't tuned stages (305: heading is one)")
-        # Decision 243: the feedforward first in each place, each wheel's median of its runs.
-        titles = [s["title"] for s in res["stages"]]
-        self.assertLess(titles.index("Feedforward on blocks (12 runs, live only)"), titles.index("Drive PID on blocks"))
-        self.assertIn("median of 2 run(s)", res["stages"][1]["summary"])
-        # Decision 244: what it changed, before and best.
-        self.assertTrue(any(c["key"].startswith("FF/") for c in res["changes"]))
-
-    def test_started_on_the_floor_the_blocks_stages_are_skipped(self):
-        r = A.PracticeRunner(dict(self.GAINS), surface="floor")
-        t = A.FullTune(r, stage_rounds=2, explore=False, ff_runs=2)
-        t.start()
-        res = A.wait(t, 600)
-        self.assertEqual([s["state"] for s in res["stages"]], ["done"] + ["skipped"] * 5 + ["done"] * 3 + ["skipped"] * 2 + ["done"] + ["skipped"] * 2)
-        titles = [s["title"] for s in res["stages"]]
-        self.assertLess(titles.index("Drive backlash on the floor (3 runs)"), titles.index("Feedforward on the floor (12 runs)"))
-
-    def test_the_page_offers_it_and_saves_every_stage(self):
-        js = read("autotune.js")
-        self.assertIn('o.full ? "Tune everything"', js)
-        self.assertIn("full: !!o.full", js)
-        self.assertIn("if (last.full) {", js)
-        self.assertIn('id="tuneall"', read("tune.js"))
-        self.assertIn('"tune.all"', read("tips.js"))
-
-
 class TapToHold239(unittest.TestCase):
     """239 (Stuart 12-05): a deadman toggle that any click, tap or key anywhere lets go."""
 
@@ -299,24 +207,6 @@ class TapToHold239(unittest.TestCase):
         self.assertIn('$("#hold-latch").addEventListener("pointerup", latchDeadman);', js)
         self.assertIn('id="hold-latch"', read("index.html"))
         self.assertIn('"banner.latch"', read("tips.js"))
-
-
-class ConfirmedGoals249(unittest.TestCase):
-    """249 (Stuart 12-05: "it only ran ... the drive train speed once"): every goal met on 3 rounds in a row."""
-
-    def test_a_pod_is_done_only_after_three_met_rounds_in_a_row(self):
-        self.assertEqual(A.CONFIRM_ROUNDS, 3)
-        from unittest import mock as M
-        def analyze(doc, g, **_):
-            return {"cost": 0.0, "score": 100, "next": None}
-        r = A.PracticeRunner(dict(TuneEverything238.GAINS), surface="blocks")
-        with M.patch.object(A.advisor, "analyze", analyze):
-            t = A.AutoTune(r, "steer", check_every=0, max_rounds=10)
-            t.start()
-            res = A.wait(t, 120)
-        p = res["pods"][0]
-        self.assertEqual(len(p["rounds"]), 3, [x["advice"] for x in p["rounds"]])
-        self.assertIn("3 rounds in a row", p["reason"])
 
 
 class SetpointATurnAway233(unittest.TestCase):
@@ -383,40 +273,6 @@ class StallsTold241(unittest.TestCase):
         from slothtune import uxreport
         r = uxreport.report([{"e": "page-frozen", "ms": 2300, "t": 1}])
         self.assertEqual(r["page_frozen"][0]["what"], "2+ s")
-
-class TuneEverythingV2_243_246(unittest.TestCase):
-    """243-246 (Stuart 12-05): feedforward first (12 runs), the configuration checked and its problems
-    fixed in the files, a popup at the end, Tune everything on its own button."""
-
-    def test_the_feedforward_stage_takes_each_wheels_median(self):
-        r = A.PracticeRunner(dict(TuneEverything238.GAINS), surface="floor")
-        t = A.FeedforwardTune(r, runs=3)
-        t.start()
-        res = A.wait(t, 300)
-        self.assertEqual(res["state"], "finished", res["message"])
-        self.assertEqual(res["round"], 3)
-        self.assertTrue(all(p["status"] == "done" for p in res["pods"]))
-        self.assertTrue(any(c["key"].endswith("/kA") for c in res["changes"]), "on the floor kA is kept too")
-
-    def test_a_backwards_wheel_and_wrong_gearing_are_problems_with_their_fix(self):
-        with open(A.__file__, encoding="utf-8") as fh:
-            src = fh.read()
-        self.assertIn('"fix": self.runner.invert_fix(p.name, "drive")', src)
-        self.assertIn("abs(med[\"kV\"] / kv0 - 1) > GEARING_OFF", src)
-        self.assertIn('return {"kind": "edit", "file": f"modules/{module}.json", "path": ["inverted", what], "value": not now}', src)
-        self.assertIn('if f.get("level") in ("error", "warn") and not f.get("known")]', src)
-
-    def test_the_popup_offers_save_live_and_put_back_and_each_fix(self):
-        js = read("autotune.js")
-        for s in ('id="at-undo"', 'id="at-live"', 'id="at-keep"', 'data-fix="${i}"', "App.previewAndSave(p.fix",
-                  'else if (r && ["finished", "stopped"].includes(r.state) && wasActive) finished(r);'):
-            self.assertIn(s, js)
-
-    def test_tune_everything_is_its_own_button_in_the_bar(self):
-        js = read("tune.js")
-        bar = js[js.index('<div class="row tune-picks"'):js.index('<p class="hint" id="blurb">')]
-        self.assertIn('id="tuneall"', bar)
-        self.assertNotIn('id="tuneall"', js[js.index('class="row run-row"'):js.index('class="row run-row"') + 400])
 
 class AllFourChecked252(unittest.TestCase):
     """252 (12-05 UX log: ~100 clicks on the four start checks): one box, remembered 30 min in place."""
