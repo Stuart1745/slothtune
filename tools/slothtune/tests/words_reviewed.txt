@@ -485,3 +485,9 @@ Konstante
 Science
 Rectify
 Moon
+America
+Chicago
+Chromebook
+Incorrect
+Shuffle
+Trashed
