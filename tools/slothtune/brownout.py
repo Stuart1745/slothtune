@@ -53,7 +53,7 @@ from . import battery, revspecs
 from . import units as U
 
 DEFAULT_FLOOR_V = 7.5          # stay above this: where the controller's outputs come back, a margin over the cut
-V_REST = 12.5                  # a charged battery a minute or two into a match (fresh: 12.7 V or more)
+V_REST = 12.5                  # a charged battery a minute or two into a match (fresh: 12.8 V or more)
 DEFAULT_R_OHM = 0.018          # a good ES17-12 (about 12 mOhm) + leads, SB50, main breaker, lugs (about 6 mOhm)
 BASE_A = 5.0                   # controller, radio, PDH, sensors, LEDs
 STEER_SHARE = 0.5              # a steering motor's share of its limit while the robot starts

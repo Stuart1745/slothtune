@@ -49,7 +49,7 @@ const TIPS = {
   "battery.sag": ["How far this battery's voltage drops for each amp the robot draws, battery and connections together, in milliohms (mΩ).",
     "From its latest measurement. Lower is better: good up to 20 mΩ, practice up to 28, retire above. A loose connector or breaker bolt raises it too.", "battery"],
   "battery.rest": ["The voltage it had with nothing drawing, worked out from its latest measurement.",
-    "The measurement draws a line through its volts and amps; this is where that line meets zero amps. 12.7 V or more is charged; under 12.5 V, charge it.", "battery"],
+    "The measurement draws a line through its volts and amps; this is where that line meets zero amps. 12.8 V or more is fully charged; under 12.5 V, charge it.", "battery"],
   "battery.measured": ["How many times this battery has been measured, and when it last was.",
     "Every wheel test and every match log you open measures the battery picked at the time. Its grade comes from the latest one.", "battery"],
   "battery.trend": ["Its sag over its last 12 measurements, oldest on the left; the flat line is the good limit.",

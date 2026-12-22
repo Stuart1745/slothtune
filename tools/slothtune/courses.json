@@ -33,8 +33,198 @@
        "url": "https://team.rawrobotics.org/learn/simulator"
       }
      ],
-     "questions": [],
-     "tasks": []
+     "questions": [
+      {
+       "lesson": "robot_mode",
+       "q": "The robot is on, and it is Disabled. What can its motors do?",
+       "choices": [
+        "Turn slowly, at low power",
+        "Follow the code, but only on blocks",
+        "Nothing: they get no commands",
+        "Move if someone pushes a joystick"
+       ],
+       "answer": 2,
+       "why": "Disabled is the safe state: the robot controller sends no motor commands, so a joystick does nothing. Motors follow the code only when the robot is Enabled."
+      },
+      {
+       "lesson": "robot_mode",
+       "q": "What changes the robot's mode from Disabled to Enabled?",
+       "choices": [
+        "Sloth Tune",
+        "The motor controllers",
+        "The Driver Station",
+        "The tester's game controller"
+       ],
+       "answer": 2,
+       "why": "Only the Driver Station changes the mode. Sloth Tune can stop its own test, but it never enables the robot."
+      },
+      {
+       "lesson": "robot_mode",
+       "q": "In the Driver Station, what is the difference between the Enter key and the space bar?",
+       "choices": [
+        "Enter e-stops the robot; the space bar disables it",
+        "Enter disables the robot; the space bar e-stops it",
+        "Enter enables the robot; the space bar disables it",
+        "They do the same thing: both disable the robot"
+       ],
+       "answer": 1,
+       "why": "Enter disables, and the robot can be enabled again. The space bar is the emergency stop, which keeps the robot off."
+      },
+      {
+       "lesson": "robot_mode",
+       "q": "Someone pressed the space bar, and a roboRIO robot e-stopped. What has to happen before it can be enabled again?",
+       "choices": [
+        "The robot has to be rebooted",
+        "Someone has to press Enter",
+        "Someone has to press the space bar again",
+        "The tester has to hold the deadman again"
+       ],
+       "answer": 0,
+       "why": "On a roboRIO robot an e-stop is final: the robot stays off until it restarts. That is on purpose, so nobody can bring it back by accident."
+      },
+      {
+       "lesson": "environment",
+       "q": "What does it mean that a robot is \"on blocks\"?",
+       "choices": [
+        "Its wheels are locked, so nothing can turn",
+        "Its wheels can spin, but the robot stays put",
+        "It drives on the floor, inside a set space",
+        "It runs only on a laptop, with no real robot"
+       ],
+       "answer": 1,
+       "why": "On blocks, the wheels are off the floor: they spin, and the robot doesn't go anywhere."
+      },
+      {
+       "lesson": "environment",
+       "q": "A test is set to \"on blocks\", but the gyro feels the robot's body move. What does Sloth Tune do?",
+       "choices": [
+        "It ignores the gyro and carries on",
+        "It switches to the floor rules and carries on",
+        "It slows the wheels down and carries on",
+        "It stops the test"
+       ],
+       "answer": 3,
+       "why": "On blocks, the robot's body must not move. If it does, the robot isn't really on blocks, so the test stops."
+      },
+      {
+       "lesson": "environment",
+       "q": "Why does someone have to hold the deadman even when the robot is on blocks?",
+       "choices": [
+        "\"On blocks\" is only what someone told the tool, and they could be wrong",
+        "The wheels can't reach full speed unless someone is holding it",
+        "The Driver Station can't e-stop a robot that is on blocks",
+        "The gyro only takes readings while someone is holding it"
+       ],
+       "answer": 0,
+       "why": "The tool can't see the blocks. If the robot is on the floor by mistake, or slips off, letting go stops it."
+      },
+      {
+       "lesson": "environment",
+       "q": "In a test on the floor, the robot bumps into something. What happens to the test?",
+       "choices": [
+        "It pauses, then starts again by itself",
+        "The robot backs up and tries again",
+        "Everything stops",
+        "It carries on at a lower speed"
+       ],
+       "answer": 2,
+       "why": "On the floor, an impact stops everything. The tool also keeps the robot inside a set amount of space."
+      },
+      {
+       "lesson": "deadman",
+       "q": "You are holding the deadman during a test, and you let go. What does the robot do?",
+       "choices": [
+        "It stops",
+        "It finishes the test, then stops",
+        "It slows down to half speed",
+        "It e-stops, so it needs a reboot"
+       ],
+       "answer": 0,
+       "why": "Hold it and the robot may move; let go and it stops. It isn't an e-stop, so no reboot is needed."
+      },
+      {
+       "lesson": "deadman",
+       "q": "Who should hold the deadman during a test?",
+       "choices": [
+        "Someone reading the graph on the laptop, away from the robot",
+        "Someone watching the robot, who can see every wheel",
+        "Someone close enough to touch the wheels while they spin",
+        "Someone facing the crowd, to keep people back"
+       ],
+       "answer": 1,
+       "why": "The person holding it has to see a problem to stop it. That is why the joystick's bumper is best: you can stand where you see every wheel."
+      },
+      {
+       "lesson": "deadman",
+       "q": "Why isn't a key on the laptop's keyboard used as the deadman?",
+       "choices": [
+        "A key would keep the robot moving after you let go of it",
+        "Keys on the laptop only work while the robot is disabled",
+        "Pressing a key would switch the Driver Station from Disabled to Enabled",
+        "In the Driver Station the space bar is the e-stop, so a key could stop the robot instead"
+       ],
+       "answer": 3,
+       "why": "The space bar e-stops the robot even when the Driver Station's window isn't in front. The joystick bumper or the Hold to run button can't be mixed up with it."
+      },
+      {
+       "lesson": "deadman",
+       "q": "You are holding the deadman and notice you can't see two of the wheels. What should you do?",
+       "choices": [
+        "Let go, then move to where you can see all of them",
+        "Keep holding it, and listen for strange sounds",
+        "Keep holding it, and ask a friend to watch those two",
+        "Tape the bumper down, and walk around to look"
+       ],
+       "answer": 0,
+       "why": "Letting go stops the robot, so it is always the safe choice. Never tape a deadman down: then nobody can stop the robot by letting go."
+      },
+      {
+       "lesson": "simulator",
+       "q": "What is the simulator?",
+       "choices": [
+        "The real robot, controlled from a laptop at low speed",
+        "Your robot code running on a laptop, with pretend physics",
+        "A recording of a real match, played back on a laptop",
+        "A driving game that doesn't use the robot's code"
+       ],
+       "answer": 1,
+       "why": "It is the same code the robot runs, but the motors and the drivetrain are a math model. Nothing real moves."
+      },
+      {
+       "lesson": "simulator",
+       "q": "You change a gain, and the test passes in the simulator. What do you know now?",
+       "choices": [
+        "The gain is right for the real robot, so that step of the Guide is done",
+        "The real robot will reach the same speeds as the simulated one",
+        "The real robot's wiring and motors are in good shape",
+        "The test and the code work, but the gain still has to be tried on the robot"
+       ],
+       "answer": 3,
+       "why": "The simulator's physics is only a model, and your gains have no effect there. Its numbers are never the real robot's."
+      },
+      {
+       "lesson": "simulator",
+       "q": "Which of these is a good job for the simulator?",
+       "choices": [
+        "Learning what each test does",
+        "Finding the best gains for the robot",
+        "Finding a loose connector",
+        "Measuring how fast the robot can really go"
+       ],
+       "answer": 0,
+       "why": "Nothing real moves in the simulator, so it is a safe place to learn. Gains, connectors and top speed have to be checked on the real robot."
+      }
+     ],
+     "tasks": [
+      {
+       "title": "Find every way to stop the robot",
+       "prompt": "With a mentor, and with the robot off and its main breaker off, find the main breaker on the robot. Then find the Enter key and the space bar on the Driver Station laptop, but don't press them. Ask the mentor which controller and which button is the deadman. Write down each way to stop the robot, what it does, and which one is the hardest to undo."
+      },
+      {
+       "title": "Choose where to stand",
+       "prompt": "With the robot off and its main breaker off, and a mentor nearby, walk around the robot. Look for a place where one person can see every wheel. Sketch the robot from above and mark that place. In 2 or 3 sentences, say why the person holding the deadman should stand there, and what they should do if someone steps in the way."
+      }
+     ]
     },
     {
      "id": "u02",
@@ -62,8 +252,210 @@
        "url": "https://team.rawrobotics.org/learn/math_unit_chain"
       }
      ],
-     "questions": [],
-     "tasks": []
+     "questions": [
+      {
+       "lesson": "math_algebra_basics",
+       "q": "You divide the left side of an equation by 5. What do you have to do to keep it true?",
+       "choices": [
+        "Multiply the right side by 5",
+        "Subtract 5 from the right side",
+        "Nothing: the right side stays as it is",
+        "Divide the right side by 5"
+       ],
+       "answer": 3,
+       "why": "An equation is a balance. Whatever you do to one side, do the same thing to the other."
+      },
+      {
+       "lesson": "math_algebra_basics",
+       "q": "Solve for R: 12 V = 60 A × R",
+       "choices": [
+        "0.2 Ω",
+        "5 Ω",
+        "48 Ω",
+        "720 Ω"
+       ],
+       "answer": 0,
+       "why": "R is multiplied by 60, so divide both sides by 60: R = 12 ÷ 60 = 0.2 Ω. Check it: 60 × 0.2 = 12. 60 ÷ 12 is the ratio upside down."
+      },
+      {
+       "lesson": "math_algebra_basics",
+       "q": "A formula says volts = kS + kV × speed. With kS = 0.5 V and kV = 2.0 V per m/s, what speed do 4.5 V give?",
+       "choices": [
+        "1.75 m/s",
+        "2.00 m/s",
+        "2.25 m/s",
+        "2.50 m/s"
+       ],
+       "answer": 1,
+       "why": "Undo the last step first. Subtract kS: 4.5 − 0.5 = 4.0. Then divide by kV: 4.0 ÷ 2.0 = 2.00 m/s."
+      },
+      {
+       "lesson": "math_algebra_basics",
+       "q": "What is 20 − 8 ÷ 2?",
+       "choices": [
+        "4",
+        "6",
+        "10",
+        "16"
+       ],
+       "answer": 3,
+       "why": "Divide before you subtract: 8 ÷ 2 = 4, then 20 − 4 = 16. Going from left to right gives 6, which is wrong."
+      },
+      {
+       "lesson": "math_constants",
+       "q": "A line is y = m × x + b. As you move along that one line, which letters stay the same?",
+       "choices": [
+        "x and y",
+        "m and x",
+        "m and b",
+        "y and b"
+       ],
+       "answer": 2,
+       "why": "m (how steep it is) and b (where it crosses the y axis) are the line's constants. x and y are the variables: they change from point to point."
+      },
+      {
+       "lesson": "math_constants",
+       "q": "In robot code you see a number named kP. What does the k tell you?",
+       "choices": [
+        "It is a number the robot measures",
+        "It is in thousands, like the k in kilogram",
+        "It is a constant: a number a person sets",
+        "It is a number that can never be changed"
+       ],
+       "answer": 2,
+       "why": "k stands for constant. A person chooses the number, and can change it between tests, but the formula doesn't change it as the robot runs."
+      },
+      {
+       "lesson": "math_constants",
+       "q": "A robot uses volts = kS + kV × v, where v is its speed. The robot speeds up. What changes?",
+       "choices": [
+        "kS and kV",
+        "v and the volts",
+        "kV and v",
+        "Only the volts"
+       ],
+       "answer": 1,
+       "why": "The speed v is a variable, and the volts are worked out from it, so both change. kS and kV are constants: they stay put while the robot drives."
+      },
+      {
+       "lesson": "math_constants",
+       "q": "You change y = 3 × x + 2 into y = 5 × x + 2. What do you get?",
+       "choices": [
+        "A different line, just as steep but higher up",
+        "The same line, at a different point",
+        "A different line, which is steeper",
+        "The same line, but longer"
+       ],
+       "answer": 2,
+       "why": "The number in front of x is the line's steepness, a constant. Change a constant and you get a different line, not another point on the old one."
+      },
+      {
+       "lesson": "math_ratios_prefixes",
+       "q": "A gearbox is 5:1, so its motor turns 5 times for each turn of the wheel. The motor spins at 6,000 rpm. How fast does the wheel spin?",
+       "choices": [
+        "1,000 rpm",
+        "1,200 rpm",
+        "6,000 rpm",
+        "30,000 rpm"
+       ],
+       "answer": 1,
+       "why": "The wheel turns slower than the motor: 6,000 ÷ 5 = 1,200 rpm. Multiplying by 5 would make the wheel faster than the motor."
+      },
+      {
+       "lesson": "math_ratios_prefixes",
+       "q": "A gearbox has a 3:1 stage, then a 5:1 stage. What is its total ratio?",
+       "choices": [
+        "1.67:1",
+        "2:1",
+        "8:1",
+        "15:1"
+       ],
+       "answer": 3,
+       "why": "Ratios in a row multiply: 3 × 5 = 15, so it is 15:1. Adding them to get 8:1 is the common mistake."
+      },
+      {
+       "lesson": "math_ratios_prefixes",
+       "q": "What is 75% of 40 A?",
+       "choices": [
+        "0.533 A",
+        "10 A",
+        "30 A",
+        "53.3 A"
+       ],
+       "answer": 2,
+       "why": "Turn the percent into a decimal and multiply: 0.75 × 40 = 30 A. An answer over 40 A can't be right, because 75% is less than the whole."
+      },
+      {
+       "lesson": "math_ratios_prefixes",
+       "q": "A sensor uses 250 mA. How many amps is that?",
+       "choices": [
+        "0.025 A",
+        "0.25 A",
+        "2.5 A",
+        "250,000 A"
+       ],
+       "answer": 1,
+       "why": "Milli means ÷ 1,000: 250 ÷ 1,000 = 0.25 A. The decimal point moves three places."
+      },
+      {
+       "lesson": "math_unit_chain",
+       "q": "Why can you multiply a distance by (1 ft / 12 in) without changing how far it really is?",
+       "choices": [
+        "Its top number is 1, and multiplying by 1 changes nothing",
+        "The change is there, but it is too small to matter",
+        "1 ft and 12 in are the same length, so the factor is worth 1",
+        "Feet and inches are both US units, so no change is needed"
+       ],
+       "answer": 2,
+       "why": "The top and the bottom are the same amount, so the whole ratio is worth exactly 1. Only the units change."
+      },
+      {
+       "lesson": "math_unit_chain",
+       "q": "Change 54 in to feet.",
+       "choices": [
+        "4.5 ft",
+        "5.4 ft",
+        "42 ft",
+        "648 ft"
+       ],
+       "answer": 0,
+       "why": "54 in × (1 ft / 12 in) = 54 ÷ 12 = 4.5 ft. The \"in\" on top cancels the \"in\" on the bottom."
+      },
+      {
+       "lesson": "math_unit_chain",
+       "q": "A robot's motor turns 6 times for each wheel turn, and the robot goes 9.4 in for each wheel turn. How far does it go in 30 motor turns?",
+       "choices": [
+        "47 in",
+        "56 in",
+        "282 in",
+        "1,692 in"
+       ],
+       "answer": 0,
+       "why": "Motor turns to wheel turns: 30 ÷ 6 = 5. Wheel turns to inches: 5 × 9.4 = 47 in. Skipping the gear ratio gives 282 in, far too much."
+      },
+      {
+       "lesson": "math_unit_chain",
+       "q": "A robot's wheels have worn down smaller, but the code still has their old size. What goes wrong?",
+       "choices": [
+        "Distances are off, but speeds are still right",
+        "Long drives are off, but short ones are still right",
+        "Nothing, because the gear ratio didn't change",
+        "Every distance and every speed is off by the same factor"
+       ],
+       "answer": 3,
+       "why": "The wheel's size is one link in the chain, for distance and for speed. One wrong number makes every answer wrong by the same factor."
+      }
+     ],
+     "tasks": [
+      {
+       "title": "How far does one motor turn move the robot?",
+       "prompt": "With a mentor, and with the robot off and its main breaker off, measure across one drive wheel in inches. Work out π × that number: how far the robot rolls in one wheel turn. Then find the drive's gear ratio in the robot's files, or ask a mentor for it. Divide to get the inches for each motor turn, and change your answer to feet. Show every step with its units."
+      },
+      {
+       "title": "Find the constants",
+       "prompt": "Ask a mentor to show you the robot's code on a laptop. Only read it; don't change anything. Find three constants (their names may start with k, or be in capitals). For each one, write its name, its value, its unit if you can find it, and what you think it sets. Then name one thing in the code that is a variable, and say how you can tell."
+      }
+     ]
     },
     {
      "id": "u03",
@@ -116,8 +508,426 @@
        "url": "https://team.rawrobotics.org/learn/brownouts"
       }
      ],
-     "questions": [],
-     "tasks": []
+     "questions": [
+      {
+       "lesson": "ohms_law",
+       "q": "What is current?",
+       "choices": [
+        "How hard electricity is pushed, in volts",
+        "How hard the path is, in ohms",
+        "How much electricity flows, in amps",
+        "How fast energy moves, in watts"
+       ],
+       "answer": 2,
+       "why": "Volts push, amps flow and ohms resist. Watts are the power: volts × amps."
+      },
+      {
+       "lesson": "ohms_law",
+       "q": "There are 12 V across a resistance of 0.4 Ω. How much current flows?",
+       "choices": [
+        "0.0333 A",
+        "4.8 A",
+        "30 A",
+        "360 A"
+       ],
+       "answer": 2,
+       "why": "I = V ÷ R = 12 ÷ 0.4 = 30 A. Multiplying gives 4.8, but V = I × R means you have to divide to find I."
+      },
+      {
+       "lesson": "ohms_law",
+       "q": "A loose crimp has a resistance of 0.010 Ω, and 50 A flows through it. How many volts are lost in the crimp?",
+       "choices": [
+        "0.5 V",
+        "5 V",
+        "25 V",
+        "5,000 V"
+       ],
+       "answer": 0,
+       "why": "V = I × R = 50 × 0.010 = 0.5 V. 50² × 0.010 = 25 is the heat in watts, not the volts."
+      },
+      {
+       "lesson": "ohms_law",
+       "q": "The current through a wire doubles. What happens to the heat made in the wire?",
+       "choices": [
+        "It becomes twice as much",
+        "It stays the same",
+        "It becomes half as much",
+        "It becomes four times as much"
+       ],
+       "answer": 3,
+       "why": "Heat is I² × R. Doubling the current makes I² four times as big, so there is four times the heat."
+      },
+      {
+       "lesson": "lead_acid",
+       "q": "A battery reads 12.7 V at rest and has 0.012 Ω inside. About what does it read while 100 A is pulled from it?",
+       "choices": [
+        "1.2 V",
+        "11.5 V",
+        "12.7 V",
+        "13.9 V"
+       ],
+       "answer": 1,
+       "why": "The battery loses I × R = 100 × 0.012 = 1.2 V inside itself: 12.7 − 1.2 = 11.5 V. 1.2 V is only the part that is lost."
+      },
+      {
+       "lesson": "lead_acid",
+       "q": "Two batteries of the same kind have rested for a day. Battery A reads 12.8 V, and battery B reads 12.0 V. What does that tell you?",
+       "choices": [
+        "Both are full, because both are 12 V batteries",
+        "B is fuller, because it is closer to 12 V",
+        "Nothing: voltage at rest says nothing about charge",
+        "A is full, and B is nearly empty"
+       ],
+       "answer": 3,
+       "why": "At rest, the voltage says how full a battery is: about 12.65 V is full, and about 11.9 V is empty. A \"12 V\" battery that reads 12.0 V is not full."
+      },
+      {
+       "lesson": "lead_acid",
+       "q": "The team won't use a battery for a month. How should it be stored?",
+       "choices": [
+        "Run flat first",
+        "Half charged",
+        "However the last match left it",
+        "Fully charged"
+       ],
+       "answer": 3,
+       "why": "A lead-acid battery that sits partly charged or flat wears out: the lead sulfate on its plates hardens. Store it charged."
+      },
+      {
+       "lesson": "lead_acid",
+       "q": "How should you carry a robot battery?",
+       "choices": [
+        "By its cables",
+        "By its connector",
+        "By its case",
+        "By one terminal"
+       ],
+       "answer": 2,
+       "why": "Hold the case. Its cables aren't handles, and a drop can bend the plates inside."
+      },
+      {
+       "lesson": "battery",
+       "q": "What does a battery's \"sag\" tell you?",
+       "choices": [
+        "How far its voltage drops as current is pulled",
+        "How much charge it loses while it sits on a shelf",
+        "How long it takes to charge from empty",
+        "How much its voltage rises on the charger"
+       ],
+       "answer": 0,
+       "why": "A tired battery has more resistance, so its voltage drops further for each amp. That drop, in milliohms, tells a good battery from a tired one."
+      },
+      {
+       "lesson": "battery",
+       "q": "A battery and its wiring have 20 mΩ of resistance. How many volts are lost when the robot pulls 100 A?",
+       "choices": [
+        "0.2 V",
+        "2 V",
+        "5 V",
+        "2,000 V"
+       ],
+       "answer": 1,
+       "why": "Change to ohms first: 20 mΩ = 0.020 Ω. Then 0.020 × 100 = 2 V. Forgetting the milli gives 2,000 V, which makes no sense for a 12 V battery."
+      },
+      {
+       "lesson": "battery",
+       "q": "Just before a match, the robot's battery reads 12.3 V at rest. What should you do?",
+       "choices": [
+        "Use it: a 12 V battery that reads over 12 V is full",
+        "Use it, but ask the driver to go easy",
+        "Swap it for a charged one, and charge this one",
+        "Run the motors for a minute to warm it up, then use it"
+       ],
+       "answer": 2,
+       "why": "Under 12.5 V at rest, swap it and charge it. A \"12 V\" battery that is full reads well over 12 V."
+      },
+      {
+       "lesson": "battery",
+       "q": "The tool says a battery looks tired. What should you check before you blame the battery?",
+       "choices": [
+        "Its connector and the main breaker's bolts",
+        "The drive's gear ratio",
+        "The gains in the robot's code",
+        "The tread on the wheels"
+       ],
+       "answer": 0,
+       "why": "The robot measures the battery together with its connector, leads and main breaker. A loose one looks exactly like a tired battery."
+      },
+      {
+       "lesson": "battery_charging",
+       "q": "In the absorption stage, the charger holds its voltage steady. What happens to the current as the battery fills?",
+       "choices": [
+        "It gets smaller",
+        "It gets bigger",
+        "It stays the same",
+        "It turns around and flows out"
+       ],
+       "answer": 0,
+       "why": "The battery's own voltage climbs toward the charger's, so less and less current flows. When the current is very small, the battery is full."
+      },
+      {
+       "lesson": "battery_charging",
+       "q": "A battery just came out of a match, and it is warm. What should you do before you charge it?",
+       "choices": [
+        "Nothing: charge it while it is still warm",
+        "Run it until it is flat",
+        "Find a charger with more amps",
+        "Let it cool for about 15 minutes"
+       ],
+       "answer": 3,
+       "why": "Let it cool first; heat wears a battery out. Running it flat does too, and a stronger charger may go over the 6 A limit in the rules."
+      },
+      {
+       "lesson": "battery_charging",
+       "q": "You want to know how full a battery is, and it just came off the charger. What should you do?",
+       "choices": [
+        "Measure it right away, before it drops",
+        "Let it rest, then measure it",
+        "Measure it with the charger still on",
+        "Measure it, then take away 1 V"
+       ],
+       "answer": 1,
+       "why": "Fresh off the charger, a battery reads high. After a rest, the voltage tells you how full it really is."
+      },
+      {
+       "lesson": "battery_charging",
+       "q": "What is the float stage of charging for?",
+       "choices": [
+        "Putting back most of the charge",
+        "Cooling the battery after a match",
+        "Testing how far the voltage drops",
+        "Keeping a full battery topped up"
+       ],
+       "answer": 3,
+       "why": "Float is a gentle, lower voltage that keeps a full battery full without overcharging it. Most of the charge goes back in the first stage, bulk."
+      },
+      {
+       "lesson": "power_path",
+       "q": "In what order does power reach a motor controller?",
+       "choices": [
+        "Battery, main breaker, PDH, port's breaker, controller",
+        "Battery, PDH, main breaker, port's breaker, controller",
+        "Main breaker, battery, PDH, port's breaker, controller",
+        "Battery, main breaker, port's breaker, PDH, controller"
+       ],
+       "answer": 0,
+       "why": "The main breaker comes right after the battery, so it can shut off everything. The PDH then sends power out through each port's own breaker."
+      },
+      {
+       "lesson": "power_path",
+       "q": "One motor controller keeps rebooting. All the others are fine. Where should you look first?",
+       "choices": [
+        "The battery and its connector",
+        "The main breaker and its bolts",
+        "The wires and joints that feed that one controller",
+        "The thick wires from the battery to the PDH"
+       ],
+       "answer": 2,
+       "why": "The battery and the main breaker feed every controller, so trouble there would hit many at once. One controller points at its own feed."
+      },
+      {
+       "lesson": "power_path",
+       "q": "A loose joint has 0.050 Ω of resistance, and its motor controller pulls 40 A through it. How many volts are lost there?",
+       "choices": [
+        "0.2 V",
+        "2 V",
+        "80 V",
+        "800 V"
+       ],
+       "answer": 1,
+       "why": "V = I × R = 40 × 0.050 = 2 V. A whole good feed loses only about 0.6 V at 40 A, so this one joint is a real problem."
+      },
+      {
+       "lesson": "pdh",
+       "q": "What is the PDH's main job?",
+       "choices": [
+        "Sharing the battery's power out to each motor controller",
+        "Storing extra energy for when the battery runs low",
+        "Telling each motor how fast it should turn",
+        "Charging the battery while the robot drives"
+       ],
+       "answer": 0,
+       "why": "PDH is short for Power Distribution Hub. The battery feeds it, and it feeds each motor controller through that port's own breaker."
+      },
+      {
+       "lesson": "pdh",
+       "q": "How can the robot's code find out how much current each PDH port is using?",
+       "choices": [
+        "The breaker on each port sends it to the code",
+        "The main breaker counts it for every port",
+        "The PDH measures it and sends it over the CAN bus",
+        "The battery sends it to each motor controller"
+       ],
+       "answer": 2,
+       "why": "The PDH measures the current on every port and reports it over CAN, so you can see how hard each motor works. A breaker can only trip."
+      },
+      {
+       "lesson": "pdh",
+       "q": "The PDH has one switchable channel. What can the robot's code do with it?",
+       "choices": [
+        "Turn off the whole robot in an emergency",
+        "Make a motor turn the other way",
+        "Turn it on and off, for example for LED lights",
+        "Take over if the main breaker trips"
+       ],
+       "answer": 2,
+       "why": "It is one 12 V output that the code can switch on and off. LED strips often use it. Turning off the whole robot is the main breaker's job."
+      },
+      {
+       "lesson": "breaker_sizing",
+       "q": "What does the breaker on a PDH channel protect?",
+       "choices": [
+        "The motor",
+        "The wire",
+        "The battery",
+        "The motor controller"
+       ],
+       "answer": 1,
+       "why": "The breaker protects the wire from too much current, so the wire is sized to match the breaker. The motor is protected by the current limit in its controller."
+      },
+      {
+       "lesson": "breaker_sizing",
+       "q": "Which part is there to protect a motor from too much current?",
+       "choices": [
+        "The channel's breaker",
+        "The main breaker",
+        "A thicker wire",
+        "The SPARK's current limit"
+       ],
+       "answer": 3,
+       "why": "The current limit caps the motor's own current, and so its heat. Breakers watch the battery's side, and they are there for the wires."
+      },
+      {
+       "lesson": "breaker_sizing",
+       "q": "Battery current is about motor current × duty cycle. A motor is held at 60 A while it runs at 25% duty. About how much current comes from the battery?",
+       "choices": [
+        "15 A",
+        "45 A",
+        "60 A",
+        "240 A"
+       ],
+       "answer": 0,
+       "why": "Turn 25% into a decimal: 60 × 0.25 = 15 A. That is why a motor's current limit can be higher than the number on its breaker."
+      },
+      {
+       "lesson": "breaker_sizing",
+       "q": "Why must the main breaker be easy to reach from outside the robot?",
+       "choices": [
+        "It has to be reset after each match",
+        "It is how the robot is turned off",
+        "It needs moving air to stay cool",
+        "It is where the charger plugs in"
+       ],
+       "answer": 1,
+       "why": "The main breaker cuts the power to everything. In an emergency, someone has to reach it quickly and safely."
+      },
+      {
+       "lesson": "wire_gauge",
+       "q": "Which of these wires is the thickest?",
+       "choices": [
+        "6 AWG",
+        "12 AWG",
+        "4 AWG",
+        "22 AWG"
+       ],
+       "answer": 2,
+       "why": "AWG counts backward: a smaller number is a thicker wire. That is why the battery's wires have small numbers."
+      },
+      {
+       "lesson": "wire_gauge",
+       "q": "A motor's circuit needs 12 AWG wire, but someone used 18 AWG. What is the problem?",
+       "choices": [
+        "The wire is too thick: it wastes the battery's power on extra copper",
+        "The wire has less resistance, so its breaker will trip sooner",
+        "There is no problem: 18 is more than 12, so it is thicker",
+        "The wire is too thin: it loses more volts and gets hotter"
+       ],
+       "answer": 3,
+       "why": "18 AWG is thinner than 12 AWG, so it has more resistance. The same current then wastes more volts and makes more heat."
+      },
+      {
+       "lesson": "wire_gauge",
+       "q": "Going 3 gauges thicker cuts a wire's resistance in half. You change a 12 AWG wire to 6 AWG of the same length. How does its resistance compare with the old one?",
+       "choices": [
+        "One sixth as much",
+        "One quarter as much",
+        "Half as much",
+        "Four times as much"
+       ],
+       "answer": 1,
+       "why": "12 to 6 is 6 gauges thicker, which is two steps of 3. Half of a half is one quarter: 0.5 × 0.5 = 0.25."
+      },
+      {
+       "lesson": "wire_gauge",
+       "q": "Which color of wire is right for the positive (+) side of a power circuit?",
+       "choices": [
+        "Black",
+        "Red",
+        "Blue",
+        "Green"
+       ],
+       "answer": 1,
+       "why": "Red is positive. Black and blue are for negative. Yellow, white, brown, and black with a stripe are also allowed for positive."
+      },
+      {
+       "lesson": "brownouts",
+       "q": "What is a brownout?",
+       "choices": [
+        "A wire gets so hot that its breaker trips and cuts off that one motor",
+        "A motor gets so hot that it burns out and has to be replaced",
+        "The laptop loses its connection, so the robot disables itself until it is back",
+        "The battery's voltage drops so low that the robot controller cuts the motors"
+       ],
+       "answer": 3,
+       "why": "The controller shuts its outputs off to keep itself alive. The motors come back when the voltage climbs again."
+      },
+      {
+       "lesson": "brownouts",
+       "q": "A battery rests at 12.5 V. The path from the battery to the PDH has 0.020 Ω. What is the voltage at the PDH when the robot pulls 200 A?",
+       "choices": [
+        "4.0 V",
+        "8.5 V",
+        "12.1 V",
+        "16.5 V"
+       ],
+       "answer": 1,
+       "why": "Volts lost = 200 × 0.020 = 4.0 V. Volts left = 12.5 − 4.0 = 8.5 V. 4.0 V is what was lost, not what is left."
+      },
+      {
+       "lesson": "brownouts",
+       "q": "A swerve robot browns out when it starts from a stop at full stick. Which change would help?",
+       "choices": [
+        "Raise the drive motors' current limits",
+        "Start the shooter at the same moment",
+        "Use thinner wires from the battery",
+        "Lower the drive motors' current limits"
+       ],
+       "answer": 3,
+       "why": "Fewer amps means fewer volts lost. Starting more motors at once pulls more amps, and thinner wires add resistance: both make the dip deeper."
+      },
+      {
+       "lesson": "brownouts",
+       "q": "A robot never browned out before, but today it does. The code didn't change. What should you check first?",
+       "choices": [
+        "The gear ratio of the drive, and the size of its wheels",
+        "The robot's team number and its network settings",
+        "The battery's charge, and that its connections are tight",
+        "The driver's controller, and which port it is on"
+       ],
+       "answer": 2,
+       "why": "A tired or partly charged battery, or a loose connection, makes the same current drop the voltage further. Check those before anything else."
+      }
+     ],
+     "tasks": [
+      {
+       "title": "Trace the power path",
+       "prompt": "With a mentor, and with the robot off, its main breaker off and the battery unplugged, pick one motor controller. Follow its power wires back to the battery with your eyes and a finger. Sketch the path, and label each part: battery, connector, main breaker, PDH, the port's number and breaker, the wire's gauge if it is printed on it, and the controller. Circle every joint where a loose connection could lose volts. Is the wire thick enough for its breaker? Say how you know."
+      },
+      {
+       "title": "How full is this battery?",
+       "prompt": "With a mentor, pick a battery that has been off the charger and unused for at least an hour. Ask the mentor to show you how to measure it with a multimeter without letting the probes touch each other. Write down the voltage. Is this battery ready for a match, or should it be charged first? Explain with your number, and say why a battery fresh off the charger could fool you."
+      }
+     ]
     },
     {
      "id": "u04",
@@ -155,8 +965,294 @@
        "url": "https://team.rawrobotics.org/learn/wiggle_test"
       }
      ],
-     "questions": [],
-     "tasks": []
+     "questions": [
+      {
+       "lesson": "wire_strip_table",
+       "q": "You strip too little insulation off a wire. What goes wrong in the connector?",
+       "choices": [
+        "It grips insulation, so there is no good contact",
+        "Bare copper is left outside, where it can short",
+        "It grips too much copper, so the wire gets cut",
+        "Too much current flows, so the breaker trips"
+       ],
+       "answer": 0,
+       "why": "The connector has to grip bare copper. If it grips insulation, the joint heats up or cuts out."
+      },
+      {
+       "lesson": "wire_strip_table",
+       "q": "You strip too much insulation off a wire. What is the danger?",
+       "choices": [
+        "The connector grips insulation, so there is no contact",
+        "Bare copper outside the connector can cause a short",
+        "The wire has less copper, so it can't carry the current",
+        "There is none: extra bare copper makes a better joint"
+       ],
+       "answer": 1,
+       "why": "Bare copper that sticks out can touch something it shouldn't. The insulation should stop right at the connector's entry."
+      },
+      {
+       "lesson": "wire_strip_table",
+       "q": "How do you know how much insulation to strip for a connector?",
+       "choices": [
+        "Strip the same length for every connector on the robot",
+        "Look for the strip gauge on the part, or measure with a ruler",
+        "Strip until the bare copper looks about as long as the connector",
+        "Strip some extra, then fold the leftover copper back"
+       ],
+       "answer": 1,
+       "why": "Each connector has its own strip length. Measure it every time: too short and too long both make a bad joint."
+      },
+      {
+       "lesson": "wire_strip_table",
+       "q": "A terminal needs a strip between 0.43 in and 0.51 in. Which length fits?",
+       "choices": [
+        "1/4 in",
+        "3/8 in",
+        "1/2 in",
+        "5/8 in"
+       ],
+       "answer": 2,
+       "why": "1/2 = 0.5, which is between 0.43 and 0.51. 3/8 = 0.375 is too short, and 5/8 = 0.625 is too long."
+      },
+      {
+       "lesson": "crimp_powerpole",
+       "q": "Why does the team build every red and black Powerpole pair the same way (red right, tongue top)?",
+       "choices": [
+        "Then the pair can carry more current",
+        "Then the contacts don't need a crimp",
+        "Then any pair plugs into any other pair",
+        "Then the plugs can't come apart"
+       ],
+       "answer": 2,
+       "why": "When every pair is built the same way, they all fit each other, with red (+) meeting red and black (−) meeting black."
+      },
+      {
+       "lesson": "crimp_powerpole",
+       "q": "How can you tell that a Powerpole contact is all the way into its housing?",
+       "choices": [
+        "It can't move at all, not even a little",
+        "Its tip sticks out past the front of the housing",
+        "Its insulation is squeezed inside the crimp",
+        "It clicked, and it stays in when you push it from the front"
+       ],
+       "answer": 3,
+       "why": "Push until it clicks, then push back on it from the front. It should float a little, so a small wiggle is fine."
+      },
+      {
+       "lesson": "crimp_powerpole",
+       "q": "Why shouldn't you add solder to a Powerpole crimp?",
+       "choices": [
+        "Solder doesn't let electricity through",
+        "Solder is brittle, and it cracks when the robot shakes",
+        "Solder keeps the housing from closing around the wire",
+        "Solder turns the contact's + side into −"
+       ],
+       "answer": 1,
+       "why": "Solder does carry current, but it is brittle and cracks under vibration. A good crimp on bare copper needs no solder."
+      },
+      {
+       "lesson": "crimp_powerpole",
+       "q": "A motor's Powerpole has a bad crimp. What is likely to happen when the motor works hard?",
+       "choices": [
+        "The motor speeds up, because it gets more volts",
+        "The motor turns the wrong way",
+        "The motor pulls so much current that the main breaker trips",
+        "The crimp heats up, and the motor may cut out"
+       ],
+       "answer": 3,
+       "why": "A bad crimp is a small resistor. With a motor's current through it, it heats up and loses volts, so the motor can cut out."
+      },
+      {
+       "lesson": "crimp_sb50",
+       "q": "You are wiring a battery's SB50 connector. Which wire goes to the battery's + terminal?",
+       "choices": [
+        "The red one",
+        "The black one",
+        "Either one, because the two halves are the same",
+        "Whichever one is longer"
+       ],
+       "answer": 0,
+       "why": "Red is + and black is −. Any two of these connectors plug together, so one wired backward would still fit, and put the battery on the robot backward."
+      },
+      {
+       "lesson": "crimp_sb50",
+       "q": "A thick wire won't fit in the SB50's barrel, so a friend cuts off some of its strands. What is wrong with that?",
+       "choices": [
+        "Less copper is left to carry the current",
+        "The + and − could get swapped",
+        "The wire becomes too stiff to bend",
+        "Nothing: the outer strands carry no current"
+       ],
+       "answer": 0,
+       "why": "Every strand should be in the barrel. With fewer strands there is less copper, and a robot's whole current goes through this joint."
+      },
+      {
+       "lesson": "crimp_sb50",
+       "q": "After a match, the battery's connector feels warm. What does that tell you?",
+       "choices": [
+        "The battery is fully charged, so it is ready to use",
+        "The main breaker has tripped, so it needs a reset",
+        "It has too much resistance, so it needs checking",
+        "It is working well, because current makes it warm"
+       ],
+       "answer": 2,
+       "why": "Warm means resistance: the joint is wasting power as heat. Check its crimps and contacts before the next match."
+      },
+      {
+       "lesson": "crimp_sb50",
+       "q": "What can a loose battery connection do during a match?",
+       "choices": [
+        "Make the robot reboot and sit still for 30 seconds or more",
+        "Make the robot drive slower, but never stop",
+        "Turn off the lights, but leave the motors running",
+        "Make the robot drive on after it is disabled"
+       ],
+       "answer": 0,
+       "why": "If power is lost for a moment, the robot has to start up again, and that can take 30 seconds or more of the match."
+      },
+      {
+       "lesson": "crimp_molex_sl",
+       "q": "A good Molex SL crimp grips the wire in two places. What does it grip?",
+       "choices": [
+        "Bare copper in both places",
+        "Bare copper in one, insulation in the other",
+        "Insulation in both places",
+        "Bare copper in one, solder in the other"
+       ],
+       "answer": 1,
+       "why": "The grip on the copper carries the signal. The grip on the insulation holds the wire, so a tug doesn't pull on the copper."
+      },
+      {
+       "lesson": "crimp_molex_sl",
+       "q": "A small triangle marks pin 1 on the CAN plug. Which wire goes there?",
+       "choices": [
+        "CAN-L, the green one",
+        "Either one: CAN works both ways",
+        "The black one, for ground",
+        "CAN-H, the one that isn't green"
+       ],
+       "answer": 3,
+       "why": "CAN-H goes on pin 1, and green CAN-L goes on pin 2, on every plug. Swapping the two is a common failure."
+      },
+      {
+       "lesson": "crimp_molex_sl",
+       "q": "You just crimped two wires and put them in the housing. How should you test them?",
+       "choices": [
+        "Tug on both wires together",
+        "Tug on each wire, one at a time",
+        "Bend them until one gives way",
+        "Turn on the robot and see if it drives"
+       ],
+       "answer": 1,
+       "why": "Tug them one at a time. If you pull both together, a good crimp can hide a bad one."
+      },
+      {
+       "lesson": "crimp_molex_sl",
+       "q": "A sensor drops off the CAN bus, but only when the robot is moving. What is the most likely cause?",
+       "choices": [
+        "A bad crimp, or a contact that isn't latched",
+        "A battery that was charged for too long",
+        "A wrong gear ratio in the robot's code",
+        "A CAN wire that is a little too long"
+       ],
+       "answer": 0,
+       "why": "A poor connection can work while everything is still, then open for a moment when the robot shakes."
+      },
+      {
+       "lesson": "wago_lever",
+       "q": "You pushed a stripped wire into a WAGO lever nut and closed the lever. What do you do next?",
+       "choices": [
+        "Wrap it in tape, so that nobody can open it",
+        "Lift the lever again, so the wire can settle",
+        "Twist the wire, so that the clamp bites deeper",
+        "Look through the clear side, then tug the wire"
+       ],
+       "answer": 3,
+       "why": "The housing is clear so you can see copper at the back wall. Then a tug proves that the clamp is holding it."
+      },
+      {
+       "lesson": "wago_lever",
+       "q": "One thin strand of copper sticks out of a WAGO after you close it. Why does that matter?",
+       "choices": [
+        "It lets too much current into the splice",
+        "It will push the lever open again",
+        "It could touch something and cause a short",
+        "It doesn't: one strand is too thin to matter"
+       ],
+       "answer": 2,
+       "why": "Bare copper outside the housing can touch another wire or metal. With the robot off, open the lever and put the wire in again with every strand inside."
+      },
+      {
+       "lesson": "wago_lever",
+       "q": "How should you get a stranded wire ready for a WAGO lever nut?",
+       "choices": [
+        "Strip it to the right length, and leave the strands as they are",
+        "Strip it, then twist the strands together very tightly",
+        "Strip it, then coat the strands with solder",
+        "Leave the insulation on, so that the clamp cuts through it"
+       ],
+       "answer": 0,
+       "why": "Don't twist the strands or tin them (coat them with solder) first. The spring clamp is made to press on plain copper."
+      },
+      {
+       "lesson": "wago_lever",
+       "q": "The robot is off. Through the clear side of a WAGO, you see insulation under the clamp. What should you do?",
+       "choices": [
+        "Leave it: the insulation protects the joint from shorts",
+        "Leave it: if the lever is closed, the wire is fine",
+        "Take the wire out, strip it to the gauge, and try again",
+        "Push the lever down harder, until it cuts through"
+       ],
+       "answer": 2,
+       "why": "Insulation in the clamp means there is no contact, even with the lever closed. The gauge on its side shows how much to strip."
+      },
+      {
+       "lesson": "wiggle_test",
+       "q": "How should the robot be set for a wiggle test?",
+       "choices": [
+        "On, and enabled",
+        "On, and disabled",
+        "On blocks, with the wheels turning",
+        "Off, with the battery unplugged"
+       ],
+       "answer": 1,
+       "why": "It has to be on, so the tool can watch for errors. It has to be disabled, so nothing moves while your hands are near it."
+      },
+      {
+       "lesson": "wiggle_test",
+       "q": "Why do you wiggle the wires, when the robot works fine as it sits there?",
+       "choices": [
+        "Wiggling pushes loose plugs back into place",
+        "Wiggling warms the wires up for the test",
+        "Wiggling makes the motors turn a little",
+        "A loose connection often fails only when it moves"
+       ],
+       "answer": 3,
+       "why": "Loose plugs and cracked wires usually work while nothing moves, then fail when the robot hits something. Wiggling shows you where."
+      },
+      {
+       "lesson": "wiggle_test",
+       "q": "You wiggle plug 1, then plug 2: nothing happens. You wiggle plug 3, and errors appear. Where is the bad connection?",
+       "choices": [
+        "At plug 1, the start of the chain",
+        "At plug 2, the last quiet one",
+        "At plug 3",
+        "At all three, since they share a bus"
+       ],
+       "answer": 2,
+       "why": "You move one plug at a time, so the one that makes the errors is the bad one. Plugs 1 and 2 stayed quiet, so they aren't the cause here."
+      }
+     ],
+     "tasks": [
+      {
+       "title": "Inspect three connections",
+       "prompt": "With a mentor, and with the robot off, its main breaker off and the battery unplugged, find three different kinds of connection on the robot. Look closely, but don't pull hard. For each one, write what kind it is, what it connects, and what you see: any bare copper outside? Any stray strands? Is the lever flush, or the contact all the way in? Say which one you would check again before a match, and why. Show the mentor anything that looks wrong."
+      },
+      {
+       "title": "Make a practice joint",
+       "prompt": "With a mentor, use scrap wire that will not go on the robot. Wear safety glasses. Look up the strip length for one connector, measure it, and strip the wire. Then crimp it, or close it in a lever nut, and give it a tug. Write down the strip length you used, sketch your joint, and say whether it is good or bad and how you can tell. If it is bad, make another and say what you changed."
+      }
+     ]
     },
     {
      "id": "u05",
@@ -179,8 +1275,162 @@
        "url": "https://team.rawrobotics.org/learn/math_vector_sum"
       }
      ],
-     "questions": [],
-     "tasks": []
+     "questions": [
+      {
+       "lesson": "math_trig_basics",
+       "q": "In a right triangle with an angle θ, which side is the hypotenuse?",
+       "choices": [
+        "The one across from θ",
+        "The shorter one that touches θ",
+        "The one that is level with the floor",
+        "The one across from the 90° corner"
+       ],
+       "answer": 3,
+       "why": "The hypotenuse is the longest side, across from the square corner. The side across from θ is called the opposite."
+      },
+      {
+       "lesson": "math_trig_basics",
+       "q": "An arm is 3 ft long and points 30° above level. How much higher is its tip than its pivot?",
+       "choices": [
+        "1.5 ft",
+        "1.7 ft",
+        "2.6 ft",
+        "6.0 ft"
+       ],
+       "answer": 0,
+       "why": "The height is the side across from the angle, so use sine: 3 × sin 30° = 3 × 0.5 = 1.5 ft. Cosine gives how far out it reaches, 2.6 ft."
+      },
+      {
+       "lesson": "math_trig_basics",
+       "q": "The two short sides of a right triangle are 6 ft and 8 ft. How long is the longest side?",
+       "choices": [
+        "5.29 ft",
+        "10 ft",
+        "14 ft",
+        "100 ft"
+       ],
+       "answer": 1,
+       "why": "a² + b² = c²: 36 + 64 = 100, and √100 = 10 ft. Don't stop at 100: that is c², not c."
+      },
+      {
+       "lesson": "math_trig_basics",
+       "q": "In a right triangle, the side opposite θ is 3, the side adjacent to θ is 4, and the hypotenuse is 5. What is tan θ?",
+       "choices": [
+        "0.60",
+        "0.75",
+        "0.80",
+        "1.33"
+       ],
+       "answer": 1,
+       "why": "tan θ = opposite ÷ adjacent = 3 ÷ 4 = 0.75. 0.60 is sin θ, and 0.80 is cos θ."
+      },
+      {
+       "lesson": "math_unit_circle",
+       "q": "A point sits on a circle of radius 1, at angle θ. What is its x?",
+       "choices": [
+        "sin θ",
+        "tan θ",
+        "cos θ",
+        "θ"
+       ],
+       "answer": 2,
+       "why": "On the unit circle, x = cos θ and y = sin θ. At 0° the point is straight along x, where cos 0° = 1."
+      },
+      {
+       "lesson": "math_unit_circle",
+       "q": "Which of these angles points the same way as 380°?",
+       "choices": [
+        "−20°",
+        "20°",
+        "38°",
+        "200°"
+       ],
+       "answer": 1,
+       "why": "A full turn is 360°, so take it away: 380 − 360 = 20°. Taking away 180° would point the opposite way."
+      },
+      {
+       "lesson": "math_unit_circle",
+       "q": "One wheel points at 355°, and another points at 5°. What is the smallest turn from one to the other?",
+       "choices": [
+        "10°",
+        "180°",
+        "350°",
+        "360°"
+       ],
+       "answer": 0,
+       "why": "Angles wrap around at 360°. From 355° it is 5° to 360°, then 5° more: 10°. 355 − 5 = 350° is the long way around."
+      },
+      {
+       "lesson": "math_unit_circle",
+       "q": "A wheel turns through π radians. How many degrees is that?",
+       "choices": [
+        "3.14°",
+        "90°",
+        "180°",
+        "360°"
+       ],
+       "answer": 2,
+       "why": "Degrees = radians × 180 ÷ π, so π radians is 180°: half a turn. A full turn, 360°, is 2π radians."
+      },
+      {
+       "lesson": "math_vector_sum",
+       "q": "Which of these is a vector?",
+       "choices": [
+        "A speed of 12 ft/s",
+        "A battery's 12 V",
+        "A time of 12 s",
+        "A velocity of 12 ft/s forward"
+       ],
+       "answer": 3,
+       "why": "A vector has a size and a direction. The others are scalars: a size with a unit, and no direction."
+      },
+      {
+       "lesson": "math_vector_sum",
+       "q": "A swerve robot drives forward at 12 ft/s and left at 9 ft/s at the same time. How fast does it move across the field?",
+       "choices": [
+        "3 ft/s",
+        "7.94 ft/s",
+        "15 ft/s",
+        "21 ft/s"
+       ],
+       "answer": 2,
+       "why": "The two parts are the short sides of a right triangle: √(12² + 9²) = √225 = 15 ft/s. You can't just add them, because they point different ways."
+      },
+      {
+       "lesson": "math_vector_sum",
+       "q": "Add the vectors (3, 4) and (2, −1).",
+       "choices": [
+        "(5, 5)",
+        "(1, 5)",
+        "(6, −4)",
+        "(5, 3)"
+       ],
+       "answer": 3,
+       "why": "Add the x parts: 3 + 2 = 5. Add the y parts: 4 + (−1) = 3. Watch the minus sign: adding −1 makes y smaller."
+      },
+      {
+       "lesson": "math_vector_sum",
+       "q": "You multiply a vector by −1. What happens to its arrow?",
+       "choices": [
+        "It gets shorter, but points the same way",
+        "It keeps its length and turns around",
+        "It turns a quarter turn to the left",
+        "It loses its direction and becomes a scalar"
+       ],
+       "answer": 1,
+       "why": "Multiplying by a number changes the length, and a negative number turns the arrow around. With −1 the length stays the same."
+      }
+     ],
+     "tasks": [
+      {
+       "title": "Shortcut across the floor",
+       "prompt": "With a mentor nearby, work with a partner in an open part of the shop, away from any robot that is on. Put tape on the floor at a starting point. Measure 8 ft straight ahead, then 6 ft to the left at a square corner, and mark the end. First work out how long the straight line from start to end should be. Then measure it. Sketch your two arrows and their sum with the numbers on them. How close was your answer? Name one reason it might be a little off."
+      },
+      {
+       "title": "Find an angle with a tape measure",
+       "prompt": "With a mentor nearby, and away from any robot that is on, lean a light board or a yardstick against a wall so that it makes a triangle with the floor. Measure how high its top is, and how far its bottom is from the wall. Use tan θ = opposite ÷ adjacent, then the tan⁻¹ button on a calculator, to find its angle with the floor. Then work out how long the board should be with a² + b² = c², and measure it to check. Show your steps, and sketch the triangle with the angle, the opposite and the adjacent marked."
+      }
+     ]
     },
     {
      "id": "u06",
@@ -208,8 +1458,210 @@
        "url": "https://team.rawrobotics.org/learn/phys_projectile"
       }
      ],
-     "questions": [],
-     "tasks": []
+     "questions": [
+      {
+       "lesson": "phys_motion",
+       "q": "A robot drives 12 ft forward, then 5 ft back. What is its displacement?",
+       "choices": [
+        "5 ft backward",
+        "7 ft forward",
+        "12 ft forward",
+        "17 ft forward"
+       ],
+       "answer": 1,
+       "why": "Displacement is where it ended compared with where it started: 12 − 5 = 7 ft forward. 17 ft is the distance it rolled."
+      },
+      {
+       "lesson": "phys_motion",
+       "q": "A robot is at x = 4 ft. After 2 s, it is at x = 28 ft. What is its average velocity?",
+       "choices": [
+        "12 ft/s forward",
+        "14 ft/s forward",
+        "16 ft/s forward",
+        "48 ft/s forward"
+       ],
+       "answer": 0,
+       "why": "First the displacement: 28 − 4 = 24 ft. Then divide by the time: 24 ÷ 2 = 12 ft/s. 28 ÷ 2 forgets that it didn't start at 0."
+      },
+      {
+       "lesson": "phys_motion",
+       "q": "On a graph of position against time, the line is flat for 2 seconds. What is the robot doing?",
+       "choices": [
+        "It is moving at a steady speed",
+        "It is speeding up",
+        "It is driving backward",
+        "It is stopped"
+       ],
+       "answer": 3,
+       "why": "The slope of the line is the velocity. A flat line has a slope of 0: the position isn't changing. A steady speed is a straight line that climbs."
+      },
+      {
+       "lesson": "phys_motion",
+       "q": "A robot drives 20 ft out and 20 ft back, and stops where it started. The trip takes 8 s. What is its average velocity?",
+       "choices": [
+        "0 ft/s",
+        "2.5 ft/s",
+        "5 ft/s",
+        "40 ft/s"
+       ],
+       "answer": 0,
+       "why": "It ended where it started, so its displacement is 0, and 0 ÷ 8 = 0 ft/s. 40 ÷ 8 = 5 ft/s is its average speed, which uses the distance."
+      },
+      {
+       "lesson": "phys_accel",
+       "q": "A robot goes from 0 to 12 ft/s in 1.5 s. What is its acceleration?",
+       "choices": [
+        "0.125 ft/s²",
+        "8 ft/s²",
+        "10.5 ft/s²",
+        "18 ft/s²"
+       ],
+       "answer": 1,
+       "why": "Acceleration = change in velocity ÷ time = 12 ÷ 1.5 = 8 ft/s². Each second, it goes 8 ft/s faster."
+      },
+      {
+       "lesson": "phys_accel",
+       "q": "A robot is moving at 4 ft/s. It then accelerates at 6 ft/s² for 1.5 s. How fast is it going now?",
+       "choices": [
+        "9.0 ft/s",
+        "11.5 ft/s",
+        "13.0 ft/s",
+        "15.0 ft/s"
+       ],
+       "answer": 2,
+       "why": "v = v0 + a × t = 4 + 6 × 1.5 = 4 + 9 = 13 ft/s. 9 ft/s is only the speed it gained."
+      },
+      {
+       "lesson": "phys_accel",
+       "q": "A robot drives twice as fast as before, and brakes just as hard. How much room does it need to stop?",
+       "choices": [
+        "Twice as much",
+        "The same amount",
+        "Half as much",
+        "Four times as much"
+       ],
+       "answer": 3,
+       "why": "Stopping distance grows with the speed squared: 2² = 4. That is why going a little faster can need a lot more room."
+      },
+      {
+       "lesson": "phys_accel",
+       "q": "A robot is moving forward, and its acceleration is −10 ft/s². What is it doing?",
+       "choices": [
+        "It is driving backward at 10 ft/s",
+        "It loses 10 ft/s of speed each second",
+        "It loses 10 ft of distance each second",
+        "It is moving forward at a steady 10 ft/s"
+       ],
+       "answer": 1,
+       "why": "The minus sign means the acceleration points backward. The robot still moves forward, but it is braking: 10 ft/s slower every second."
+      },
+      {
+       "lesson": "phys_gravity",
+       "q": "You drop a heavy bolt and a light bolt from the same height at the same time. Ignoring the air, which lands first?",
+       "choices": [
+        "The heavy one",
+        "The light one",
+        "It depends on the height",
+        "They land together"
+       ],
+       "answer": 3,
+       "why": "Gravity speeds everything up at the same rate, 32.2 ft/s every second, whatever it weighs. A feather is slower only because of the air."
+      },
+      {
+       "lesson": "phys_gravity",
+       "q": "You drop a ball from rest. Gravity adds 32.2 ft/s of speed each second. How fast is it falling after 0.5 s?",
+       "choices": [
+        "4.0 ft/s",
+        "16.1 ft/s",
+        "32.2 ft/s",
+        "64.4 ft/s"
+       ],
+       "answer": 1,
+       "why": "v = g × t = 32.2 × 0.5 = 16.1 ft/s. 32.2 ft/s would be its speed after a whole second."
+      },
+      {
+       "lesson": "phys_gravity",
+       "q": "A robot is taken to the Moon. What happens to its mass and its weight?",
+       "choices": [
+        "Its mass stays the same, and its weight gets smaller",
+        "Its weight stays the same, and its mass gets smaller",
+        "Its mass and its weight both get smaller",
+        "Its mass and its weight both stay the same"
+       ],
+       "answer": 0,
+       "why": "Mass is how much stuff it is made of, and that doesn't change. Weight is how hard gravity pulls, and the Moon pulls about a sixth as hard."
+      },
+      {
+       "lesson": "phys_gravity",
+       "q": "A robot has a mass of 60 kg. Gravity is g = 9.81 m/s². How much does the robot weigh, in newtons?",
+       "choices": [
+        "6 N",
+        "60 N",
+        "589 N",
+        "1,932 N"
+       ],
+       "answer": 2,
+       "why": "W = m × g = 60 × 9.81 = 589 N. Using 32.2 mixes units: with kilograms, g has to be in m/s²."
+      },
+      {
+       "lesson": "phys_projectile",
+       "q": "A ball is flying through the air after a shot. Ignoring air drag, what happens to its sideways speed?",
+       "choices": [
+        "It drops to 0 at the top",
+        "It gets bigger as the ball falls",
+        "It drops by 32.2 ft/s each second",
+        "It stays the same"
+       ],
+       "answer": 3,
+       "why": "Gravity only pulls down, so nothing pushes the ball sideways. Only its up-and-down speed changes, by 32.2 ft/s each second."
+      },
+      {
+       "lesson": "phys_projectile",
+       "q": "A shot goes up at an angle. What is true at the very top of its arc?",
+       "choices": [
+        "It isn't moving at all for a moment",
+        "It isn't moving up or down, but it still moves sideways",
+        "Gravity stops pulling on it for a moment",
+        "It isn't moving sideways, but it still moves up"
+       ],
+       "answer": 1,
+       "why": "At the top, the up-and-down speed is 0, and the sideways speed is the same as ever. Gravity never stops pulling."
+      },
+      {
+       "lesson": "phys_projectile",
+       "q": "A ball is launched at 20 ft/s, 30° above level. How fast is it moving upward at the start?",
+       "choices": [
+        "10.0 ft/s",
+        "11.5 ft/s",
+        "17.3 ft/s",
+        "40.0 ft/s"
+       ],
+       "answer": 0,
+       "why": "The up part uses sine: 20 × sin 30° = 20 × 0.5 = 10 ft/s. Cosine gives the sideways part, 17.3 ft/s."
+      },
+      {
+       "lesson": "phys_projectile",
+       "q": "A ball moves sideways at 15 ft/s and is in the air for 1.2 s. Ignoring air drag, how far away does it land?",
+       "choices": [
+        "12.5 ft",
+        "16.2 ft",
+        "18.0 ft",
+        "23.2 ft"
+       ],
+       "answer": 2,
+       "why": "The sideways speed stays the same, so x = vx × t = 15 × 1.2 = 18 ft. Gravity changes the height, not the sideways speed."
+      }
+     ],
+     "tasks": [
+      {
+       "title": "Time a walk, and graph it",
+       "prompt": "With a mentor nearby, work with a partner in an open part of the shop, away from any robot that is on. Mark a start and an end 20 ft apart. One person walks it at a steady pace while the other times it. Do it three times, and write down each time. Work out the average velocity for each trip in ft/s. Then sketch position against time for one trip there and back, with a short stop in the middle. Which part of your graph is steep, which is flat, and which goes down? What was the displacement for the whole trip?"
+      },
+      {
+       "title": "Which one lands first?",
+       "prompt": "With a mentor nearby, and away from any robot that is on, find two small, soft things that weigh different amounts, such as two foam or rubber balls. First write down which you think will land first, and why. In a clear space, hold them at the same height and let go at the same moment. Do it five times. What did you see? Explain it using g. Then try a flat sheet of paper next to the same sheet crumpled into a ball. Why is that result different?"
+      }
+     ]
     },
     {
      "id": "u07",
@@ -242,8 +1694,258 @@
        "url": "https://team.rawrobotics.org/learn/phys_machines"
       }
      ],
-     "questions": [],
-     "tasks": []
+     "questions": [
+      {
+       "lesson": "phys_forces",
+       "q": "A robot drives forward on carpet. Which push acts on the robot and moves it forward?",
+       "choices": [
+        "The motors pushing forward on the frame",
+        "The robot's weight pushing down on the wheels",
+        "The carpet pushing forward on the wheels",
+        "The wheels pushing backward on the carpet"
+       ],
+       "answer": 2,
+       "why": "Forces come in pairs. The wheels push the carpet backward, and the carpet pushes the robot forward just as hard. Only the push on the robot moves the robot."
+      },
+      {
+       "lesson": "phys_forces",
+       "q": "A robot with a loose ball inside turns sharply to the left. The ball slides toward the right side of the robot. Why?",
+       "choices": [
+        "Gravity pulls sideways on the ball during a turn",
+        "The ball keeps going straight while the robot turns",
+        "The ball gets heavier when the robot turns",
+        "The carpet pushes the ball to the right"
+       ],
+       "answer": 1,
+       "why": "Newton's first law: an object keeps moving in a straight line unless a net force acts on it. The robot turns out from under the ball."
+      },
+      {
+       "lesson": "phys_forces",
+       "q": "The carpet pushes a 50 kg robot forward with 250 N while drag pulls it backward with 50 N. What is its acceleration?",
+       "choices": [
+        "5 m/s²",
+        "4 m/s²",
+        "0.25 m/s²",
+        "6 m/s²"
+       ],
+       "answer": 1,
+       "why": "Net force = 250 − 50 = 200 N. a = F ÷ m = 200 ÷ 50 = 4 m/s². Using 250 N forgets the drag, and dividing mass by force flips the formula."
+      },
+      {
+       "lesson": "phys_forces",
+       "q": "A robot weighs 100 lb and its wheels have a grip (μ) of 1.1 on the carpet. The motors try to push with 150 lb. What happens?",
+       "choices": [
+        "The wheels slip, because the grip runs out at 110 lb",
+        "The wheels slip, because the grip runs out at 91 lb",
+        "The robot gets all 150 lb, because only the motors set the limit",
+        "The robot gets all 150 lb, because the grip is 165 lb"
+       ],
+       "answer": 0,
+       "why": "The most the carpet can push is μ × weight = 1.1 × 100 = 110 lb. Ask for more and the wheels slip and push less."
+      },
+      {
+       "lesson": "phys_ramps",
+       "q": "You make a ramp steeper. What happens to the two parts of the robot's weight?",
+       "choices": [
+        "More pulls it down the slope, more presses into the ramp",
+        "Both parts stay the same, because the weight is the same",
+        "More pulls it down the slope, less presses into the ramp",
+        "Less pulls it down the slope, more presses into the ramp"
+       ],
+       "answer": 2,
+       "why": "Down the slope is W × sin(angle), which grows with the angle. Into the ramp is W × cos(angle), which shrinks. So a steeper ramp pulls harder and gives less grip."
+      },
+      {
+       "lesson": "phys_ramps",
+       "q": "A 120 lb robot sits on a 20° ramp. How hard does gravity pull it down the slope? (sin 20° = 0.342, cos 20° = 0.940)",
+       "choices": [
+        "About 41 lb",
+        "About 120 lb",
+        "About 7 lb",
+        "About 113 lb"
+       ],
+       "answer": 0,
+       "why": "Down the slope = W × sin(angle) = 120 × 0.342 = 41 lb. Using cosine gives 113 lb, which is the part pressing into the ramp."
+      },
+      {
+       "lesson": "phys_ramps",
+       "q": "A robot is on a gentle ramp with its motors in coast mode, and nothing else is holding it. What happens?",
+       "choices": [
+        "It stays, because a gentle ramp has no downhill pull",
+        "It rolls down only once the ramp passes 47.7°",
+        "It stays, because the tires grip the ramp well",
+        "It rolls down, because the wheels turn freely"
+       ],
+       "answer": 3,
+       "why": "In coast mode the wheels roll freely, so grip can't hold the robot and it rolls down at any angle. The 47.7° in the lesson is when wheels that can't roll start to slide."
+      },
+      {
+       "lesson": "phys_ramps",
+       "q": "A swerve robot must stay parked on a ramp. What works?",
+       "choices": [
+        "Put the motors in coast mode so nothing pushes it",
+        "Turn the wheels into an X so they can't roll",
+        "Rely on brake mode, because it locks the wheels solid",
+        "Point all four wheels straight up the ramp"
+       ],
+       "answer": 1,
+       "why": "With the wheels in an X, they can't roll down the slope. Brake mode only slows the roll. Code that holds the position works too."
+      },
+      {
+       "lesson": "phys_energy",
+       "q": "A motor holds an arm perfectly still for 10 seconds and gets warm. How much work does it do on the arm?",
+       "choices": [
+        "None, because the arm doesn't move",
+        "The arm's weight times its height",
+        "The holding force times 10 seconds",
+        "A lot, because the motor gets warm"
+       ],
+       "answer": 0,
+       "why": "Work is force times the distance it pushes. No distance means no work. The electrical power going in just becomes heat."
+      },
+      {
+       "lesson": "phys_energy",
+       "q": "A robot goes from 5 ft/s to 10 ft/s. What happens to its energy of motion?",
+       "choices": [
+        "It becomes 8 times as much",
+        "It becomes 2 times as much",
+        "It becomes 4 times as much",
+        "It stays the same, because the mass is the same"
+       ],
+       "answer": 2,
+       "why": "Kinetic energy is ½ × m × v². Twice the speed gives 2 × 2 = 4 times the energy. That is why stopping from twice the speed takes about 4 times the distance."
+      },
+      {
+       "lesson": "phys_energy",
+       "q": "An elevator lifts a 5 kg carriage 3 m. How much energy does the height store? (g = 9.81 m/s²)",
+       "choices": [
+        "About 147 J",
+        "About 74 J",
+        "About 49 J",
+        "About 15 J"
+       ],
+       "answer": 0,
+       "why": "PE = m × g × h = 5 × 9.81 × 3 = 147 J. 15 J leaves out g, and 74 J adds a ½ that belongs to the energy of motion."
+      },
+      {
+       "lesson": "phys_energy",
+       "q": "An elevator does 90 J of work in 0.5 s. What is its power?",
+       "choices": [
+        "45 W",
+        "360 W",
+        "90 W",
+        "180 W"
+       ],
+       "answer": 3,
+       "why": "Power = work ÷ time = 90 ÷ 0.5 = 180 W. Doing the same work in less time takes more power. Multiplying by the time gives 45, which is wrong."
+      },
+      {
+       "lesson": "phys_rotation",
+       "q": "What is torque?",
+       "choices": [
+        "An angle: how far something has turned",
+        "A push: mass times acceleration",
+        "A spin speed: turns per minute",
+        "A twist: force times its lever arm"
+       ],
+       "answer": 3,
+       "why": "Torque is how hard something is twisted. The same force twists harder when it acts farther from the pivot."
+      },
+      {
+       "lesson": "phys_rotation",
+       "q": "A wheel spins. One dot is painted near its center and one on its rim. Which dot moves faster through the air?",
+       "choices": [
+        "Neither, because both dots turn together",
+        "The rim dot, because it is farther from the center",
+        "The center dot, because its circle is smaller",
+        "It depends on how heavy the wheel is"
+       ],
+       "answer": 1,
+       "why": "Speed = ω × r. Both dots have the same spin speed ω, but the rim dot has a bigger r, so it covers a bigger circle in the same time."
+      },
+      {
+       "lesson": "phys_rotation",
+       "q": "A wheel turns at 600 rpm. What is that in radians per second? (One turn is 2π rad, about 6.28.)",
+       "choices": [
+        "About 63 rad/s",
+        "About 31 rad/s",
+        "About 10 rad/s",
+        "About 3,770 rad/s"
+       ],
+       "answer": 0,
+       "why": "600 turns a minute ÷ 60 = 10 turns a second. Each turn is 2π rad, so 10 × 6.28 = 63 rad/s. Don't forget either step."
+      },
+      {
+       "lesson": "phys_rotation",
+       "q": "An arm is 12 in long with 5 lb at its end. It is raised 60° above level. What torque does the weight make at the pivot? (sin 60° = 0.866, cos 60° = 0.5)",
+       "choices": [
+        "60 in·lb",
+        "52 in·lb",
+        "120 in·lb",
+        "30 in·lb"
+       ],
+       "answer": 3,
+       "why": "The lever arm is measured straight across: 12 × cos 60° = 6 in. Torque = 5 × 6 = 30 in·lb. 60 in·lb is the torque when the arm is level."
+      },
+      {
+       "lesson": "phys_machines",
+       "q": "A machine with no friction has a mechanical advantage of 5. What do you get out?",
+       "choices": [
+        "One fifth of the force, over 5 times the distance",
+        "5 times the force, over the same distance",
+        "5 times the force, over 5 times the distance",
+        "5 times the force, over one fifth of the distance"
+       ],
+       "answer": 3,
+       "why": "Work in = work out, so more force always costs distance. Getting 5 times the force over the same distance would be free energy."
+      },
+      {
+       "lesson": "phys_machines",
+       "q": "A pry bar has 15 in from the pivot to your hand and 3 in from the pivot to the load. You push with 20 lb. How much force acts on the load, with no friction?",
+       "choices": [
+        "60 lb",
+        "100 lb",
+        "300 lb",
+        "4 lb"
+       ],
+       "answer": 1,
+       "why": "MA = effort arm ÷ load arm = 15 ÷ 3 = 5. 20 × 5 = 100 lb. Flipping the ratio gives 4 lb."
+      },
+      {
+       "lesson": "phys_machines",
+       "q": "You push a 60 lb cart up a 12 ft long ramp onto a 3 ft high stage. With no friction, how hard must you push?",
+       "choices": [
+        "5 lb",
+        "20 lb",
+        "15 lb",
+        "60 lb"
+       ],
+       "answer": 2,
+       "why": "MA = length ÷ height = 12 ÷ 3 = 4, so you push 60 ÷ 4 = 15 lb, over 4 times the distance."
+      },
+      {
+       "lesson": "phys_machines",
+       "q": "What can no simple machine ever do?",
+       "choices": [
+        "Give out more force than you put in",
+        "Change the direction of a force",
+        "Give out more energy than you put in",
+        "Move a load farther than you push"
+       ],
+       "answer": 2,
+       "why": "Machines trade force for distance, or turn a force around. The energy out is never more than the energy in, and friction takes a share."
+      }
+     ],
+     "tasks": [
+      {
+       "title": "Find the simple machines",
+       "prompt": "With a mentor, robot off, main breaker off: find at least three simple machines on the robot or in the shop (levers, wheels and axles, pulleys, ramps, wedges, screws, gears). Sketch one of them. Measure the two lengths, or count the teeth, that you need for its mechanical advantage, and work it out. Then answer: does it give more force or more distance, and what does it give up in return?"
+      },
+      {
+       "title": "Measure a ramp",
+       "prompt": "With a mentor nearby, find a ramp, or have the mentor help you lean a sturdy board on a low step. Measure its length and its height. Work out length ÷ height, and use it to estimate the push needed to move a 20 lb box up it if there were no friction. Then answer: would a longer board to the same height make the push bigger or smaller, and why? Would the real push be more or less than your number, and why?"
+      }
+     ]
     },
     {
      "id": "u08",
@@ -286,8 +1988,330 @@
        "url": "https://team.rawrobotics.org/learn/stall"
       }
      ],
-     "questions": [],
-     "tasks": []
+     "questions": [
+      {
+       "lesson": "motor_basics",
+       "q": "What does more current through a motor give you?",
+       "choices": [
+        "More volts from the battery",
+        "More torque and more heat",
+        "More torque and less heat",
+        "More free speed and less heat"
+       ],
+       "answer": 1,
+       "why": "Current makes the torque, and the heat too. Volts set how fast the motor can spin."
+      },
+      {
+       "lesson": "motor_basics",
+       "q": "When does a motor give its most power?",
+       "choices": [
+        "At half its free speed",
+        "At any speed, because power stays the same",
+        "At its free speed, with no load",
+        "When stalled, at its most torque"
+       ],
+       "answer": 0,
+       "why": "Power needs both speed and torque. At free speed there is no torque to spare, and at stall there is no speed. Halfway gives the most."
+      },
+      {
+       "lesson": "motor_basics",
+       "q": "A NEO spins 473 rpm for each volt. With no load, about how fast does it spin at 10 V?",
+       "choices": [
+        "5,676 rpm",
+        "483 rpm",
+        "47.3 rpm",
+        "4,730 rpm"
+       ],
+       "answer": 3,
+       "why": "473 rpm per volt × 10 V = 4,730 rpm. 5,676 rpm is its free speed at 12 V."
+      },
+      {
+       "lesson": "motor_basics",
+       "q": "The current in a motor doubles. What happens to the heat made in its windings?",
+       "choices": [
+        "It drops to half as much",
+        "It becomes 2 times as much",
+        "It stays the same until the motor stalls",
+        "It becomes 4 times as much"
+       ],
+       "answer": 3,
+       "why": "Heat grows as current squared, and 2 × 2 = 4. That is why a high current warms a motor so quickly."
+      },
+      {
+       "lesson": "motor_curve",
+       "q": "You know the torque your mechanism needs. How do you read the motor curve?",
+       "choices": [
+        "Read the highest point of every line",
+        "Find the torque along the bottom and go to the nearest peak",
+        "Find the torque along the bottom and go straight up",
+        "Find where the speed and current lines cross"
+       ],
+       "answer": 2,
+       "why": "Everything directly above your torque happens at the same moment: that speed, that current, that power and that efficiency."
+      },
+      {
+       "lesson": "motor_curve",
+       "q": "On a motor curve, the torque goes up. What do the speed and current lines do?",
+       "choices": [
+        "Speed and current both rise",
+        "Speed rises and current falls",
+        "Speed falls and current rises",
+        "Speed and current both fall"
+       ],
+       "answer": 2,
+       "why": "The harder a motor pushes, the slower it turns and the more current it pulls. Both are straight lines, from no load to stall."
+      },
+      {
+       "lesson": "motor_curve",
+       "q": "A motor will run for a long time without a rest. Where on its curve should it work?",
+       "choices": [
+        "At its peak power, at half its stall torque",
+        "Near its best efficiency, at a light load",
+        "Near stall, where its torque is highest",
+        "As far right as the chart goes"
+       ],
+       "answer": 1,
+       "why": "Near the best efficiency, little of the power turns into heat. Peak power is the most a motor can give, not a place to stay: a Vortex is only 50% efficient there."
+      },
+      {
+       "lesson": "motor_curve",
+       "q": "You set a 40 A current limit. What does that do on the motor curve?",
+       "choices": [
+        "The motor always runs exactly at the 40 A line",
+        "The motor can't go to the right of the 40 A line",
+        "The motor can't go to the left of the 40 A line",
+        "The motor's free speed drops to the 40 A line"
+       ],
+       "answer": 1,
+       "why": "Current grows with torque, so a current limit is a vertical line. The motor can work anywhere to its left, at less torque."
+      },
+      {
+       "lesson": "brushed_brushless",
+       "q": "In a brushless motor, what switches the current from coil to coil?",
+       "choices": [
+        "The motor controller",
+        "Brushes rubbing on a ring",
+        "The magnets touching the coils",
+        "The breaker in the PDH"
+       ],
+       "answer": 0,
+       "why": "A brushless motor has nothing rubbing inside to switch the coils, so its controller must do it at the right moment."
+      },
+      {
+       "lesson": "brushed_brushless",
+       "q": "A NEO's sensor cable comes unplugged. What does REV say will happen?",
+       "choices": [
+        "The motor spins, but only backward",
+        "The motor spins, but can't be braked",
+        "The motor spins at full speed",
+        "The motor won't spin"
+       ],
+       "answer": 3,
+       "why": "The controller uses the Hall sensors to know where the rotor is. Without them it doesn't know which coil to switch on."
+      },
+      {
+       "lesson": "brushed_brushless",
+       "q": "Why does a brushless motor have less to wear out than a brushed one?",
+       "choices": [
+        "It makes no heat when it runs",
+        "Nothing rubs to switch its coils",
+        "It has no bearings inside",
+        "Its coils spin, so they stay cool"
+       ],
+       "answer": 1,
+       "why": "Brushes press on a spinning ring, so they wear and spark. A brushless motor has only its bearings to wear. Its coils sit still, and it does still make heat."
+      },
+      {
+       "lesson": "motor_inventory",
+       "q": "What can a motor controller tell the robot by itself?",
+       "choices": [
+        "Whether its motor is a NEO V1.1 or a NEO 2.0",
+        "Whether it is a SPARK MAX or a SPARK Flex",
+        "Whether its motor is a NEO or a Vortex",
+        "Whether its motor has the right gears on it"
+       ],
+       "answer": 1,
+       "why": "The controller reports what it is. It can't see which motor is attached, so a person has to say."
+      },
+      {
+       "lesson": "motor_inventory",
+       "q": "A mystery motor spins freely at 5,650 rpm on 10 V. A NEO V1.1 and a NEO 2.0 turn 473 rpm per volt, a Vortex 565 and a NEO 550 917. Which motor is it?",
+       "choices": [
+        "A NEO Vortex",
+        "A NEO V1.1",
+        "A NEO 550",
+        "A NEO 2.0"
+       ],
+       "answer": 0,
+       "why": "5,650 rpm ÷ 10 V = 565 rpm per volt, which is a Vortex. A NEO at 10 V would only reach 4,730 rpm."
+      },
+      {
+       "lesson": "motor_inventory",
+       "q": "A motor turns 473 rpm per volt. How can you find out if it is a NEO V1.1 or a NEO 2.0?",
+       "choices": [
+        "Spin it at 12 V and see how fast it goes",
+        "Ask the controller over the CAN bus",
+        "A person has to look at the motor",
+        "Measure its rpm per volt a second time"
+       ],
+       "answer": 2,
+       "why": "Those two spin alike, so no speed test can tell them apart, and the controller doesn't know which motor it drives."
+      },
+      {
+       "lesson": "motor_inventory",
+       "q": "The code thinks a motor is a different type than it really is. Why does that matter?",
+       "choices": [
+        "Each motor type needs its own team number",
+        "The motor will report its type and fix the code",
+        "The controller will change its own CAN ID",
+        "Each motor type needs its own current limit"
+       ],
+       "answer": 3,
+       "why": "Motor types differ in free speed, torque per amp, current limit and how fast they heat. The motor can't report what it is, so the code must be told correctly."
+      },
+      {
+       "lesson": "coast_mode",
+       "q": "A motor's controller is in coast mode and the robot is disabled. You turn the wheel by hand. What do you feel?",
+       "choices": [
+        "It resists being turned",
+        "It pushes back to where it was",
+        "It is locked and won't move",
+        "It turns freely"
+       ],
+       "answer": 3,
+       "why": "In coast mode the motor's windings are left open, so it spins freely. Brake mode is the one that resists."
+      },
+      {
+       "lesson": "coast_mode",
+       "q": "How does brake mode make a motor hard to turn?",
+       "choices": [
+        "The controller shorts the motor's windings",
+        "The controller sends the motor full voltage",
+        "A brake pad presses on the motor's shaft",
+        "The controller cuts off the motor's windings"
+       ],
+       "answer": 0,
+       "why": "Connecting the windings to each other makes the motor resist being turned. Leaving them open is coast mode."
+      },
+      {
+       "lesson": "coast_mode",
+       "q": "When does Sloth Tune put the motors in coast mode?",
+       "choices": [
+        "While enabled, so the robot rolls farther",
+        "While disabled, and then it leaves coast on",
+        "While disabled, and then it puts brake back",
+        "While enabled, so the motors stay cool"
+       ],
+       "answer": 2,
+       "why": "Coast is only for turning things by hand while the robot is disabled. Brake is always restored, even if the capture is stopped early."
+      },
+      {
+       "lesson": "current_limit",
+       "q": "A motor reaches its smart current limit. How does the SPARK hold the current there?",
+       "choices": [
+        "It trips the motor's breaker in the PDH",
+        "It turns the motor's voltage up",
+        "It turns the motor's voltage down",
+        "It switches the motor to coast mode"
+       ],
+       "answer": 2,
+       "why": "Less voltage pushes less current. The motor keeps running, just at the limit."
+      },
+      {
+       "lesson": "current_limit",
+       "q": "You raise a drive motor's current limit until it can push harder than the carpet can hold. What do you get?",
+       "choices": [
+        "A robot that speeds up even faster",
+        "A wheel that just spins",
+        "A wheel that grips the carpet better",
+        "A motor that makes less heat"
+       ],
+       "answer": 1,
+       "why": "The carpet's grip is the real limit there. Extra torque only breaks the wheel loose, and extra current makes extra heat."
+      },
+      {
+       "lesson": "current_limit",
+       "q": "You lower a drive motor's current limit by a lot. What do you give up?",
+       "choices": [
+        "Some of the robot's acceleration",
+        "Some of the motor's protection",
+        "Some of the battery's charge",
+        "Some of the wheels' grip"
+       ],
+       "answer": 0,
+       "why": "Current makes torque, and torque makes acceleration. In return, the motor runs cooler and the wheels are less likely to slip."
+      },
+      {
+       "lesson": "current_limit",
+       "q": "A reactive current limit measures the current and acts only once it is too high. What does that mean?",
+       "choices": [
+        "The current always stays a little below the limit",
+        "The current goes a little past the limit for a moment",
+        "The current stays past the limit until the robot is off",
+        "The current can never go past the limit at all"
+       ],
+       "answer": 1,
+       "why": "It can't act until it has seen too much current, so it always overshoots a little. A predictive limit works out the current ahead of time instead."
+      },
+      {
+       "lesson": "stall",
+       "q": "What is a stalled motor?",
+       "choices": [
+        "One that is turning with no load",
+        "One that is turning at its free speed",
+        "One that is powered but not turning",
+        "One that is unplugged and can't turn"
+       ],
+       "answer": 2,
+       "why": "A stall is a motor pushing against something that won't move, such as a jam or a hard stop."
+      },
+      {
+       "lesson": "stall",
+       "q": "Where does the electrical power going into a stalled motor go?",
+       "choices": [
+        "Back into the battery",
+        "All of it turns into motion",
+        "Half to motion and half to heat",
+        "All of it turns into heat"
+       ],
+       "answer": 3,
+       "why": "Nothing moves, so no work is done. All that power heats the motor, which is why a stall can damage it."
+      },
+      {
+       "lesson": "stall",
+       "q": "A mechanism jams and its motor stalls. What does the stall timer do?",
+       "choices": [
+        "It warns, then lowers the power, then cuts the motor",
+        "It waits until the match is over, then warns",
+        "It raises the power to push through the jam",
+        "It runs the motor backward until the jam clears"
+       ],
+       "answer": 0,
+       "why": "It warns at 3 s, derates (gives the motor less), and cuts it after its limit. More power would only make more heat."
+      },
+      {
+       "lesson": "stall",
+       "q": "The stall timer doesn't cut the drive motors. Why not?",
+       "choices": [
+        "They stall in every pushing match",
+        "They have no current limit",
+        "They can't stall, because wheels roll",
+        "They don't make heat when stalled"
+       ],
+       "answer": 0,
+       "why": "Cutting them would leave the robot helpless in a pushing match. A heat estimate guards the drive motors instead."
+      }
+     ],
+     "tasks": [
+      {
+       "title": "Motor census",
+       "prompt": "With a mentor, robot off, main breaker off: find every motor you can see on the robot. Make a table with what each motor moves, what kind of motor it is, and what kind of controller drives it. Mark the ones you aren't sure about and ask a mentor. Then answer: which part of your table could the robot have found out by itself, and which part did a person have to look up?"
+      },
+      {
+       "title": "Read a motor curve",
+       "prompt": "Open the motor curve in the lesson \"Reading a motor curve\". Pick a torque between 0.5 and 1.5 N·m. Find it along the bottom, go straight up, and write down about what you read for speed, current, power out and efficiency. Do it again for a second torque. Then answer: which of your two points would you choose for a motor that runs the whole match, and why?"
+      }
+     ]
     },
     {
      "id": "u09",
@@ -325,8 +2349,306 @@
        "url": "https://team.rawrobotics.org/learn/gear_ratio"
       }
      ],
-     "questions": [],
-     "tasks": []
+     "questions": [
+      {
+       "lesson": "mech_roller",
+       "q": "An intake is holding a game piece between its rollers. How does it spit the piece out?",
+       "choices": [
+        "It runs the rollers forward faster",
+        "It stops the rollers and waits",
+        "It squeezes the rollers together harder",
+        "It runs the rollers backward"
+       ],
+       "answer": 3,
+       "why": "The same rollers do both jobs: one direction pulls the piece in, the other pushes it out."
+      },
+      {
+       "lesson": "mech_roller",
+       "q": "Code watches a roller motor's current to tell when it grabs a piece. Why should it ignore the current while the motor is starting?",
+       "choices": [
+        "A starting motor draws no current at all",
+        "Starting makes a current spike too",
+        "The breaker blocks current while it starts",
+        "Pieces can't be grabbed by slow wheels"
+       ],
+       "answer": 1,
+       "why": "Every start draws a spike that looks just like a grabbed piece. So check after spin-up, and wait about 100 ms to be sure."
+      },
+      {
+       "lesson": "mech_roller",
+       "q": "An empty intake motor draws 12 A at most. Holding a piece, it draws 22 A, 26 A or 30 A. Sloth Tune sets the threshold halfway between the empty number and the lowest holding number. What is it?",
+       "choices": [
+        "17 A",
+        "21 A",
+        "22 A",
+        "19 A"
+       ],
+       "answer": 0,
+       "why": "(12 + 22) ÷ 2 = 17 A. Using the lowest holding number means every piece, even the one that loads the motor least, is noticed."
+      },
+      {
+       "lesson": "mech_roller",
+       "q": "The rollers squeeze the game piece much too hard. What is the likely problem?",
+       "choices": [
+        "The rollers spin too fast",
+        "The piece breaks the beam too early",
+        "The rollers bog down",
+        "The motor draws too little current"
+       ],
+       "answer": 2,
+       "why": "Too much squeeze loads the motor and slows the rollers. A usual start is about ½ in of squeeze, settled by building and testing."
+      },
+      {
+       "lesson": "mech_conveyor",
+       "q": "A conveyor's drive pulley is 2 in across and turns at 300 RPM. How fast does the belt move? (π is about 3.14)",
+       "choices": [
+        "About 16 in/s",
+        "About 31 in/s",
+        "About 10 in/s",
+        "About 1,885 in/s"
+       ],
+       "answer": 1,
+       "why": "300 RPM ÷ 60 = 5 turns a second. Belt speed = π × diameter × turns per second = 3.14 × 2 × 5 = 31 in/s."
+      },
+      {
+       "lesson": "mech_conveyor",
+       "q": "A conveyor holds a row of pieces. The beam break at the far end sees the first piece arrive. What should the robot do?",
+       "choices": [
+        "Speed the belt up to make room",
+        "Run the belt backward to the intake",
+        "Stop taking in more pieces",
+        "Take in one more, then stop"
+       ],
+       "answer": 2,
+       "why": "When the first piece reaches the end, the row is full. Taking in more than you let out makes a jam."
+      },
+      {
+       "lesson": "mech_conveyor",
+       "q": "A belt's motor is powered and has pulled 30 A for a full second, but it isn't turning. What is going on, and what should the code do?",
+       "choices": [
+        "The belt is empty, so take in a piece",
+        "The belt has come off, so speed up",
+        "The belt is jammed, so stop it",
+        "The belt is starting up, so wait"
+       ],
+       "answer": 2,
+       "why": "Lots of current with no motion is a jam. A normal start also makes a spike, but a much shorter one. Stopping saves the motor and the piece."
+      },
+      {
+       "lesson": "mech_conveyor",
+       "q": "A toothed timing belt is too loose on its pulleys. What is likely to happen?",
+       "choices": [
+        "It skips teeth or falls off",
+        "It stretches until it is tight",
+        "It burns out the motor",
+        "It carries pieces faster"
+       ],
+       "answer": 0,
+       "why": "Without tension the teeth don't stay seated. Too tight is the opposite mistake: that is what can burn out the motor."
+      },
+      {
+       "lesson": "mech_flywheel",
+       "q": "Why does a shooter's wheel slow down each time it launches a piece?",
+       "choices": [
+        "Gravity pulls down on the wheel",
+        "The piece takes some of its energy",
+        "The battery is empty after each shot",
+        "The motor turns off for each shot"
+       ],
+       "answer": 1,
+       "why": "The energy that sends the piece flying comes out of the spinning wheel. The motor then has to put it back."
+      },
+      {
+       "lesson": "mech_flywheel",
+       "q": "A robot fires three pieces quickly. The first goes far enough, but the next two fall short. What is the best fix?",
+       "choices": [
+        "Feed the pieces in even faster",
+        "Wait for the wheel to get back to speed",
+        "Lower the wheel's speed setpoint",
+        "Change to a lighter wheel"
+       ],
+       "answer": 1,
+       "why": "Each shot slows the wheel, so the next shot leaves slower. Feed only when the wheel is back at its setpoint. A lighter wheel would dip even more."
+      },
+      {
+       "lesson": "mech_flywheel",
+       "q": "You change a shooter to a heavier wheel. What changes?",
+       "choices": [
+        "It dips less but takes longer to spin up",
+        "It dips less and spins up sooner",
+        "It dips more but spins up sooner",
+        "It dips more and takes longer to spin up"
+       ],
+       "answer": 0,
+       "why": "A heavier wheel stores more energy at the same speed, so one shot matters less. But all that energy has to be put in first."
+      },
+      {
+       "lesson": "mech_flywheel",
+       "q": "A shooter launches a piece from between two powered wheels. How do you launch it with no spin?",
+       "choices": [
+        "Put a hood in place of one wheel",
+        "Run one wheel faster than the other",
+        "Run both wheels at the same speed",
+        "Run one wheel and hold the other still"
+       ],
+       "answer": 2,
+       "why": "Equal speeds push both sides of the piece equally. Different speeds, or a hood that doesn't move, make it spin."
+      },
+      {
+       "lesson": "mech_arm",
+       "q": "At which position is an arm hardest to hold up?",
+       "choices": [
+        "Straight out, level",
+        "Pointing straight down",
+        "Pointing halfway between level and up",
+        "Pointing straight up"
+       ],
+       "answer": 0,
+       "why": "Gravity's twist is the weight times the level distance from the pivot. That distance is biggest when the arm is level, and zero straight up or down."
+      },
+      {
+       "lesson": "mech_arm",
+       "q": "An arm is 20 in long, and its pivot is 18 in above the floor. It is raised 30° above level. How high is its end? (sin 30° = 0.5, cos 30° = 0.866)",
+       "choices": [
+        "35.3 in",
+        "10 in",
+        "38 in",
+        "28 in"
+       ],
+       "answer": 3,
+       "why": "Up = pivot height + length × sin(angle) = 18 + 20 × 0.5 = 28 in. Cosine gives how far out it reaches, not how high."
+      },
+      {
+       "lesson": "mech_arm",
+       "q": "Why put an absolute encoder right on the arm's joint?",
+       "choices": [
+        "The arm needs no motor to hold itself",
+        "The arm weighs less at the joint",
+        "The arm knows its angle at power-on",
+        "The motor can then run without current"
+       ],
+       "answer": 2,
+       "why": "An absolute encoder reads the real angle right away. Being on the joint also means that loose gears can't fool it."
+      },
+      {
+       "lesson": "mech_arm",
+       "q": "What does a counterweight do for an arm?",
+       "choices": [
+        "It locks the joint, so the motor can be removed",
+        "It adds to the load, so the motor works harder",
+        "It moves the hardest position to straight up",
+        "It carries part of the load, so the motor works less"
+       ],
+       "answer": 3,
+       "why": "A counterweight balances part of the arm's weight. The motor needs less push to hold the arm, so it stays cooler."
+      },
+      {
+       "lesson": "mech_elevator",
+       "q": "How do the stages of a cascade elevator move?",
+       "choices": [
+        "One at a time, the carriage first",
+        "Only the carriage ever moves",
+        "One at a time, the lowest stage first",
+        "All of them move at once"
+       ],
+       "answer": 3,
+       "why": "In a cascade each stage has its own rope from the stage below, so they all move together. One at a time is continuous rigging."
+      },
+      {
+       "lesson": "mech_elevator",
+       "q": "In a two-stage cascade elevator, stage 2 rises at 1.5 ft/s. How fast does the carriage rise?",
+       "choices": [
+        "1.5 ft/s",
+        "0.75 ft/s",
+        "3.0 ft/s",
+        "4.5 ft/s"
+       ],
+       "answer": 2,
+       "why": "The carriage goes twice as fast as stage 2: 2 × 1.5 = 3.0 ft/s. Three times as fast is for a cascade with three stages."
+      },
+      {
+       "lesson": "mech_elevator",
+       "q": "A continuous elevator needs more volts to hold still near the top than near the bottom. Why?",
+       "choices": [
+        "The motor turns faster near the top",
+        "It is holding up another stage as well",
+        "It has less rope left to pull on",
+        "Gravity is stronger higher up"
+       ],
+       "answer": 1,
+       "why": "Once the carriage reaches the top of its stage, that stage starts to rise too. More weight needs a bigger push. So check the hold at both ends."
+      },
+      {
+       "lesson": "mech_elevator",
+       "q": "Two elevators lift the same carriage to the same height. One is continuous, one is a two-stage cascade. What is different about the cascade's drum?",
+       "choices": [
+        "It turns half as far and pulls half as hard",
+        "It turns twice as far and pulls half as hard",
+        "It turns twice as far and pulls twice as hard",
+        "It turns half as far and pulls twice as hard"
+       ],
+       "answer": 3,
+       "why": "It is a trade, as in every machine: less rope to wind in means more force on the rope. The work done is about the same."
+      },
+      {
+       "lesson": "gear_ratio",
+       "q": "A wheel is driven through a 5:1 gear ratio. What does that mean?",
+       "choices": [
+        "The wheel turns 5 times as fast as the motor",
+        "The wheel turns 5 times for each motor turn",
+        "The motor has 5 gears between it and the wheel",
+        "The motor turns 5 times for each wheel turn"
+       ],
+       "answer": 3,
+       "why": "The ratio is motor turns per wheel turn. The wheel turns 5 times slower and, less a little friction, pushes 5 times harder."
+      },
+      {
+       "lesson": "gear_ratio",
+       "q": "A motor drives a 3:1 stage, then a 4:1 stage. After that, a 16-tooth sprocket drives a 32-tooth sprocket. What is the total ratio?",
+       "choices": [
+        "9:1",
+        "24:1",
+        "6:1",
+        "12:1"
+       ],
+       "answer": 1,
+       "why": "The sprockets are driven ÷ driving = 32 ÷ 16 = 2. Stages multiply: 3 × 4 × 2 = 24. Adding them is the common mistake."
+      },
+      {
+       "lesson": "gear_ratio",
+       "q": "Four robots are the same except for their drive gear ratio. Which one gives its wheels the most torque?",
+       "choices": [
+        "The one with 5.50:1",
+        "The one with 5.08:1",
+        "The one with 4.00:1",
+        "The one with 4.71:1"
+       ],
+       "answer": 0,
+       "why": "A bigger ratio gives the wheels more torque and less top speed. The 4.00:1 robot would have the highest top speed and the least torque."
+      },
+      {
+       "lesson": "gear_ratio",
+       "q": "The code says the drive gear ratio is 5.50, but the gears in the robot are really 4.71. What happens?",
+       "choices": [
+        "Distances and speeds are both wrong",
+        "Nothing, because the code measures the ratio",
+        "Only the top speed is wrong",
+        "Only the distances are wrong"
+       ],
+       "answer": 0,
+       "why": "The code turns motor turns into feet with that number, so every distance and every speed is off by the same factor."
+      }
+     ],
+     "tasks": [
+      {
+       "title": "Count a gear ratio",
+       "prompt": "With a mentor, robot off, main breaker off: find a pair of gears, or a pair of sprockets with a chain, that you can see clearly. Decide which one is closer to the motor. Count the teeth on both without putting your fingers between them, and work out driven ÷ driving. Then answer: does this pair make the output faster or stronger, and why would the designer want that there?"
+      },
+      {
+       "title": "Explain one mechanism",
+       "prompt": "With a mentor, robot off, main breaker off: choose one mechanism on a robot in the shop, or one from a photo or video of another team's robot. Sketch it and label the motor, the part that touches the game piece or lifts the load, and any sensor you find. Then answer: which lesson in this unit is it most like, what makes its motor work hardest, and how does the robot know when to stop it?"
+      }
+     ]
     },
     {
      "id": "u10",
@@ -364,8 +2686,294 @@
        "url": "https://team.rawrobotics.org/learn/gyro"
       }
      ],
-     "questions": [],
-     "tasks": []
+     "questions": [
+      {
+       "lesson": "limit_switch",
+       "q": "What does a limit switch tell the robot?",
+       "choices": [
+        "A mechanism has reached the end of its travel",
+        "A motor has reached its current limit",
+        "A mechanism is moving faster than its limit",
+        "A game piece is a certain distance away"
+       ],
+       "answer": 0,
+       "why": "The mechanism presses the switch, or carries a magnet past it, when it gets to that spot. It has nothing to do with a current limit."
+      },
+      {
+       "lesson": "limit_switch",
+       "q": "A normally closed limit switch is wired to an elevator. Its wire breaks. What does the robot see?",
+       "choices": [
+        "The switch looks free, so the elevator keeps going",
+        "The switch works as before, because it is closed",
+        "The switch looks pressed, so the elevator stops",
+        "The switch looks pressed, so the elevator speeds up"
+       ],
+       "answer": 2,
+       "why": "Pressing a normally closed switch opens the circuit, and so does a broken wire. It fails the safe way: the mechanism stops instead of driving through its limit."
+      },
+      {
+       "lesson": "limit_switch",
+       "q": "Code counts how many times a metal touch switch is pressed. You press it once and it counts 4. What is the likely cause?",
+       "choices": [
+        "The wire to the switch is broken",
+        "The contacts bounced as they closed",
+        "The switch is wired normally closed",
+        "The magnet passed it four times"
+       ],
+       "answer": 1,
+       "why": "Metal contacts bounce for a moment and look like several presses. Debouncing in the code counts them as one."
+      },
+      {
+       "lesson": "limit_switch",
+       "q": "What is an advantage of a magnetic limit switch over a touch switch?",
+       "choices": [
+        "It works without any magnet nearby",
+        "It has no contacts to wear or bounce",
+        "It measures how far away the wall is",
+        "It needs no wire back to the robot controller"
+       ],
+       "answer": 1,
+       "why": "It senses a magnet going by, so nothing has to touch. It still needs its magnet close, about 0.4 in for REV's, and it still needs wiring."
+      },
+      {
+       "lesson": "break_beam",
+       "q": "How does a through-beam sensor know a game piece is there?",
+       "choices": [
+        "The piece bounces the light back",
+        "The piece gives off its own light",
+        "The piece presses on the sensor",
+        "The piece blocks the light"
+       ],
+       "answer": 3,
+       "why": "The light crosses from an emitter to a receiver. When the piece is between them, the receiver stops seeing it. Seeing light bounced off the piece is how a diffuse sensor works."
+      },
+      {
+       "lesson": "break_beam",
+       "q": "A sensor has its light and its receiver on the same side, with a reflector across the gap. Which kind is it?",
+       "choices": [
+        "Diffuse",
+        "Retroreflective",
+        "Magnetic",
+        "Through-beam"
+       ],
+       "answer": 1,
+       "why": "The beam goes to the reflector and back. A through-beam sensor has a part on each side, and a diffuse one uses light bounced off the piece itself."
+      },
+      {
+       "lesson": "break_beam",
+       "q": "An infrared beam break works in the shop but gives wrong readings on an outdoor field on a sunny day. What is the likely cause?",
+       "choices": [
+        "Sunlight is blinding the receiver",
+        "Sunlight is making the pieces heavier",
+        "The emitter turns off in bright light",
+        "The beam is slower in warm air"
+       ],
+       "answer": 0,
+       "why": "Sunlight has infrared light in it too, and it can swamp the receiver so it can't see the beam. Shading the sensor helps."
+      },
+      {
+       "lesson": "break_beam",
+       "q": "Where should you aim a through-beam sensor?",
+       "choices": [
+        "At a shiny part of the robot's own frame",
+        "Across a spot where the arm and pieces both pass",
+        "Across the piece's path, where nothing else crosses",
+        "Along the piece's path, facing the way it comes in"
+       ],
+       "answer": 2,
+       "why": "The beam should only be broken by a game piece. If the arm crosses it too, the robot can't tell which one it saw."
+      },
+      {
+       "lesson": "time_of_flight",
+       "q": "What does a time-of-flight sensor measure to find a distance?",
+       "choices": [
+        "How long sound takes to go and come back",
+        "How much of the light the target blocks",
+        "How long light takes to go and come back",
+        "How bright the light is when it comes back"
+       ],
+       "answer": 2,
+       "why": "It sends a pulse of light and times the echo. Light always moves at the same speed, so the time gives the distance."
+      },
+      {
+       "lesson": "time_of_flight",
+       "q": "Light travels about 1 ft in a billionth of a second. A sensor's pulse comes back after 10 billionths of a second. How far away is the target?",
+       "choices": [
+        "About 5 ft",
+        "About 20 ft",
+        "About 0.2 ft",
+        "About 10 ft"
+       ],
+       "answer": 0,
+       "why": "In 10 billionths of a second the light went about 10 ft in all. That is there and back, so the target is half of it: 10 ÷ 2 = 5 ft."
+      },
+      {
+       "lesson": "time_of_flight",
+       "q": "A distance sensor always reads about 4 in, even when nothing is in front of the robot. What should you check first?",
+       "choices": [
+        "If the target is too far away to see",
+        "If the target is too light in color",
+        "If the light is too fast to be timed",
+        "If part of the robot is inside its cone"
+       ],
+       "answer": 3,
+       "why": "The beam spreads into a cone, and the sensor may be seeing the robot's own frame. Mount it where the cone sees only the target."
+      },
+      {
+       "lesson": "time_of_flight",
+       "q": "In which case can a time-of-flight sensor see the farthest?",
+       "choices": [
+        "A white target in bright sunlight",
+        "A black target in a dark room",
+        "A black target in bright sunlight",
+        "A white target in a dark room"
+       ],
+       "answer": 3,
+       "why": "A white target sends more light back, and in the dark there is no other light to drown it out. Bright light and dark targets both shorten the range."
+      },
+      {
+       "lesson": "encoder_quadrature",
+       "q": "An encoder has two sensors, set a quarter stripe apart. What does the second one add?",
+       "choices": [
+        "It shows which way the shaft turns",
+        "It shows the angle at power-on",
+        "It takes over if the first one fails",
+        "It lets the shaft turn faster"
+       ],
+       "answer": 0,
+       "why": "With one sensor, forward and backward look the same. With two, the one that changes first tells the direction."
+      },
+      {
+       "lesson": "encoder_quadrature",
+       "q": "An encoder gives 8,192 counts for each full turn. It counts up by 2,048. How far did the shaft turn?",
+       "choices": [
+        "A quarter of a turn",
+        "Four full turns",
+        "One full turn",
+        "Half of a turn"
+       ],
+       "answer": 0,
+       "why": "2,048 ÷ 8,192 = 0.25, a quarter of a turn, or 90°. Dividing the other way gives 4, a common mistake."
+      },
+      {
+       "lesson": "encoder_quadrature",
+       "q": "A quadrature encoder is on an arm. You turn the robot off, move the arm by hand, and turn the robot on again. What does the encoder know?",
+       "choices": [
+        "How far you moved the arm by hand",
+        "The arm's true angle, right away",
+        "Nothing about where the arm is now",
+        "The arm's angle from before power-off"
+       ],
+       "answer": 2,
+       "why": "This kind of encoder only counts from where it started, and it can't count with the power off. An absolute encoder solves this."
+      },
+      {
+       "lesson": "encoder_quadrature",
+       "q": "One encoder's disk has 12 stripes and another's has 48. What is different about the one with 48?",
+       "choices": [
+        "It measures in bigger steps",
+        "It measures in finer steps",
+        "It knows its angle at power-on",
+        "It makes the shaft turn slower"
+       ],
+       "answer": 1,
+       "why": "More stripes means more ticks in each turn, so each tick is a smaller angle. It is like having more pixels on a screen."
+      },
+      {
+       "lesson": "absolute_encoder",
+       "q": "The robot is off. You turn a steering wheel module by hand, then turn the robot on. What does its absolute encoder read?",
+       "choices": [
+        "The angle from before it was moved",
+        "Nothing, until the robot is enabled",
+        "The wheel's real angle, right away",
+        "Zero, until the wheel turns once"
+       ],
+       "answer": 2,
+       "why": "An absolute encoder knows the real angle every time it powers on. It doesn't have to count from a starting point."
+      },
+      {
+       "lesson": "absolute_encoder",
+       "q": "A 10-bit absolute encoder moves one count for about every 0.35°. A wheel turns 7°. About how many counts is that?",
+       "choices": [
+        "About 2.45",
+        "About 40",
+        "About 20",
+        "About 7"
+       ],
+       "answer": 2,
+       "why": "7 ÷ 0.35 = 20 counts. Multiplying gives 2.45, but a small step size must give many counts, not few."
+      },
+      {
+       "lesson": "absolute_encoder",
+       "q": "Three sensors measure the same wheel. One count is 0.35° on the first, 0.18° on the second and 0.09° on the third. Which can notice the smallest turn?",
+       "choices": [
+        "The second, at 0.18° a count",
+        "The third, at 0.09° a count",
+        "All three, because it is the same wheel",
+        "The first, at 0.35° a count"
+       ],
+       "answer": 1,
+       "why": "A finer sensor has a smaller step. The first one can't notice a turn much smaller than 0.35°."
+      },
+      {
+       "lesson": "gyro",
+       "q": "How does a gyro find the robot's heading?",
+       "choices": [
+        "It points to north, like a compass",
+        "It counts how many times the wheels turn",
+        "It sees the AprilTags on the field",
+        "It adds up how fast the robot turns"
+       ],
+       "answer": 3,
+       "why": "A gyro measures turning rate. Heading is the sum of every little turn since the gyro was zeroed."
+      },
+      {
+       "lesson": "gyro",
+       "q": "A gyro reads 2% short. The robot makes 3 full turns the same way. About how far off is the heading?",
+       "choices": [
+        "About 7.2°",
+        "About 21.6°",
+        "About 6.0°",
+        "About 10.8°"
+       ],
+       "answer": 1,
+       "why": "3 turns = 1,080°. 2% of 1,080° = 21.6°. 7.2° is the error after only one turn, and it keeps adding up."
+      },
+      {
+       "lesson": "gyro",
+       "q": "You have just turned the robot on. What does the gyro need?",
+       "choices": [
+        "The robot to drive a few feet straight",
+        "The robot to be picked up and set down",
+        "The robot to turn once all the way around",
+        "The robot to stay completely still"
+       ],
+       "answer": 3,
+       "why": "The gyro calibrates right after power-on and learns what \"not turning\" looks like. Moving the robot then spoils it."
+      },
+      {
+       "lesson": "gyro",
+       "q": "Where is the best place to mount the gyro?",
+       "choices": [
+        "Level and firm, near the robot's center",
+        "Level and firm, at a front corner",
+        "Tilted, near the robot's center",
+        "On soft foam, at the robot's edge"
+       ],
+       "answer": 0,
+       "why": "Near the edge, the gyro also feels the robot swinging around, which costs accuracy. Loose or tilted mounting hurts it too."
+      }
+     ],
+     "tasks": [
+      {
+       "title": "Sensor hunt",
+       "prompt": "With a mentor, robot off, main breaker off: find at least three sensors on the robot. Some are built into other parts, so ask a mentor about the motors too. For each one, write what it measures, what part of the robot uses it, and which lesson in this unit it matches. Then answer: if one of them came unplugged during a match, which would cause the most trouble, and why?"
+      },
+      {
+       "title": "Pick a sensor",
+       "prompt": "Think of a box on the robot that must know when a ball is inside it. Choose two different sensors from this unit that could do the job. Sketch where each one would go. Then answer: what could fool each of them, which one would you choose, and what would you do so that it isn't fooled?"
+      }
+     ]
     },
     {
      "id": "u11",
@@ -408,8 +3016,342 @@
        "url": "https://team.rawrobotics.org/learn/deadband"
       }
      ],
-     "questions": [],
-     "tasks": []
+     "questions": [
+      {
+       "lesson": "can_bus",
+       "q": "The robot controller sends a message on the CAN bus. Which devices hear it?",
+       "choices": [
+        "Only the first device on the cable",
+        "Only the device it is meant for",
+        "Only the devices with motors on them",
+        "Every device on the bus"
+       ],
+       "answer": 3,
+       "why": "All the devices share one pair of wires, so they all hear every message. Each device then acts only on the messages meant for it."
+      },
+      {
+       "lesson": "can_bus",
+       "q": "One SPARK is missing from the CAN bus. The devices before it and after it are all heard. Where should you look first?",
+       "choices": [
+        "The last device on the bus",
+        "The cable at the robot controller",
+        "That SPARK and its power",
+        "The robot's radio"
+       ],
+       "answer": 2,
+       "why": "The cable passes straight through each device. If the devices past it still work, the cable is fine, so the trouble is that one device or its power."
+      },
+      {
+       "lesson": "can_bus",
+       "q": "Every device past the third SPARK on the CAN chain is missing. The first three are heard. What is the likely cause?",
+       "choices": [
+        "All of the missing devices failed together",
+        "A bad cable or plug just after the third SPARK",
+        "The team number in the code is wrong",
+        "A bad cable or plug at the robot controller"
+       ],
+       "answer": 1,
+       "why": "Everything past one point going missing together means the chain is broken at that point. It is very unlikely that they all failed at once."
+      },
+      {
+       "lesson": "can_bus",
+       "q": "A SPARK in the middle of the CAN chain loses its power. What happens to the devices after it?",
+       "choices": [
+        "They are still heard",
+        "They change their CAN IDs",
+        "They all go missing",
+        "They lose their power too"
+       ],
+       "answer": 0,
+       "why": "The two CAN connections are joined inside each controller, so messages pass through even when it has no power."
+      },
+      {
+       "lesson": "can_termination",
+       "q": "What does a terminator at the end of the CAN bus do?",
+       "choices": [
+        "Makes the signals stronger as they pass",
+        "Soaks up signals so they don't echo back",
+        "Gives power to the last device on the bus",
+        "Turns off the bus when the robot is disabled"
+       ],
+       "answer": 1,
+       "why": "Without it, a signal bounces off the open end of the wire and garbles the bits behind it."
+      },
+      {
+       "lesson": "can_termination",
+       "q": "A CAN bus has a 120 ohm terminator at each end. With the power off, you measure across CAN-H and CAN-L. What should a healthy bus read?",
+       "choices": [
+        "About 240 ohms",
+        "About 60 ohms",
+        "About 0 ohms",
+        "About 120 ohms"
+       ],
+       "answer": 1,
+       "why": "The meter reads both terminators side by side (in parallel). Two equal ones give half: 120 ÷ 2 = 60 ohms. Adding them to get 240 would be right only if they were in a row."
+      },
+      {
+       "lesson": "can_termination",
+       "q": "With the power off, you measure 120 ohms across the CAN bus. What does that tell you?",
+       "choices": [
+        "The bus is healthy and ready to use",
+        "The two CAN wires are touching each other",
+        "One terminator is missing, or the cable is broken",
+        "There is one terminator too many"
+       ],
+       "answer": 2,
+       "why": "The meter sees only one 120 ohm terminator instead of two. A healthy bus reads about 60, one too many reads 40, and touching wires read near 0."
+      },
+      {
+       "lesson": "can_termination",
+       "q": "What must you do before measuring the CAN bus with a meter set to ohms?",
+       "choices": [
+        "Enable the robot so the bus is busy",
+        "Take out both of the terminators",
+        "Disable the robot but leave the power on",
+        "Turn off the power to every device"
+       ],
+       "answer": 3,
+       "why": "The reading only means something with every device powered off. A disabled robot still has power, so disabling isn't enough."
+      },
+      {
+       "lesson": "frc_can_id",
+       "q": "When you set a SPARK's \"CAN ID\", what are you setting?",
+       "choices": [
+        "Its manufacturer",
+        "Its place along the cable",
+        "Its device number",
+        "Its motor type"
+       ],
+       "answer": 2,
+       "why": "The full ID also holds the device type, the manufacturer and which message it is. The only part you choose is the device number."
+      },
+      {
+       "lesson": "frc_can_id",
+       "q": "Two SPARK MAXes on the same bus are both number 5. What happens?",
+       "choices": [
+        "The second one takes the next free number",
+        "Both work normally, because their motors differ",
+        "The robot tells them apart by their place on the cable",
+        "Both answer to the same messages"
+       ],
+       "answer": 3,
+       "why": "They collide, and the robot sees one device behaving strangely. Give every SPARK its own number."
+      },
+      {
+       "lesson": "frc_can_id",
+       "q": "Which two devices can safely share the number 5?",
+       "choices": [
+        "Two SPARK MAXes with different motors",
+        "A SPARK MAX and the PDH",
+        "Two SPARK MAXes at opposite ends of the bus",
+        "Two SPARK MAXes with different settings"
+       ],
+       "answer": 1,
+       "why": "A motor controller and a power distribution hub are different device types, so their full IDs differ. Two SPARK MAXes have the same type and the same maker."
+      },
+      {
+       "lesson": "frc_can_id",
+       "q": "You take a new SPARK out of its box. What should you do about its CAN ID before it goes on the robot?",
+       "choices": [
+        "Leave it at 0, the number it ships with",
+        "Give it a number no other SPARK uses",
+        "Match the number of the SPARK beside it",
+        "Set it to 63, which works for any device"
+       ],
+       "answer": 1,
+       "why": "Most devices ship as 0, so two new ones would collide. Number 63 is usually kept for messages to every device of that kind."
+      },
+      {
+       "lesson": "robot_network",
+       "q": "What makes the robot's network, the one that the laptop and the robot controller both join?",
+       "choices": [
+        "The radio",
+        "The laptop",
+        "The PDH",
+        "The CAN bus"
+       ],
+       "answer": 0,
+       "why": "The radio connects the robot controller, the Driver Station and the other laptops. The CAN bus is a different network, for the motor controllers and sensors."
+      },
+      {
+       "lesson": "robot_network",
+       "q": "Team 1745's robot network is 10.17.45.x. Which address is the robot controller?",
+       "choices": [
+        "10.17.45.1",
+        "10.17.45.45",
+        "10.17.45.200",
+        "10.17.45.2"
+       ],
+       "answer": 3,
+       "why": "The robot controller is always at .2. The radio is at .1, and .200 is an address the radio gives to a laptop."
+      },
+      {
+       "lesson": "robot_network",
+       "q": "Your laptop is plugged in to the robot and is also on the school Wi-Fi. The tool can't find the robot. What may be going wrong?",
+       "choices": [
+        "The Wi-Fi changed the robot's team number",
+        "A laptop can only ever have one address",
+        "Messages for the robot go out on the Wi-Fi",
+        "The robot controller is using the Wi-Fi's internet"
+       ],
+       "answer": 2,
+       "why": "A laptop on two networks must choose one for each message. If it chooses wrong, the robot never gets the message. Turning the Wi-Fi off is a quick test."
+      },
+      {
+       "lesson": "robot_network",
+       "q": "In the shop, you connect a laptop to the robot's radio. How does the laptop get its address?",
+       "choices": [
+        "The radio gives it one automatically",
+        "It keeps the one from your home Wi-Fi",
+        "You type in the robot controller's address",
+        "The PDH gives it one over the CAN bus"
+       ],
+       "answer": 0,
+       "why": "At home and in the pits the radio hands out addresses from .200 to .219. Using the robot controller's own address would make two devices clash."
+      },
+      {
+       "lesson": "team_numbers",
+       "q": "The Driver Station is set to the wrong team number. What happens?",
+       "choices": [
+        "It fixes the number when it finds the robot",
+        "It looks for another robot and never connects",
+        "It connects, but the robot drives slowly",
+        "It connects, but only in test mode"
+       ],
+       "answer": 1,
+       "why": "The team number is the robot's address. With a different number, the Driver Station is calling an address where your robot isn't."
+      },
+      {
+       "lesson": "team_numbers",
+       "q": "A team's number is 987. What is the address of its roboRIO?",
+       "choices": [
+        "10.0.987.2",
+        "10.98.7.2",
+        "10.9.87.2",
+        "10.9.87.1"
+       ],
+       "answer": 2,
+       "why": "The last two digits go together (87) and the rest goes before them (9): 10.9.87.x. The roboRIO is .2, and the radio is .1."
+      },
+      {
+       "lesson": "team_numbers",
+       "q": "You used the team number setter on a roboRIO, but it still has its old number. What should you do next?",
+       "choices": [
+        "Give the roboRIO a new CAN ID",
+        "Set the number in the PDH too",
+        "Change the team number in the code to the old one",
+        "Reboot the roboRIO"
+       ],
+       "answer": 3,
+       "why": "The new number takes effect only after a reboot. Changing the code to the old number would just put the mistake in two places."
+      },
+      {
+       "lesson": "team_numbers",
+       "q": "Which set of parts must all have the same team number?",
+       "choices": [
+        "The code, the Driver Station, the roboRIO and the radio",
+        "The motors, the SPARKs, the PDH and the radio",
+        "The roboRIO, the encoders, the gyro and the SPARKs",
+        "The code, the Driver Station, the battery and the PDH"
+       ],
+       "answer": 0,
+       "why": "These four find each other by the team's address. If one is different, that link finds nothing. Motors, SPARKs and the PDH don't use a team number."
+      },
+      {
+       "lesson": "dashboards",
+       "q": "Where do Elastic and AdvantageScope get the numbers they show?",
+       "choices": [
+        "From topics the robot publishes",
+        "From the field's score system",
+        "From a camera watching the robot",
+        "From what the driver types in"
+       ],
+       "answer": 0,
+       "why": "Both are NetworkTables clients: the robot publishes values, and each dashboard draws the ones you pick."
+      },
+      {
+       "lesson": "dashboards",
+       "q": "During a match, the drive team wants a few big, simple displays. Which tool is made for that?",
+       "choices": [
+        "The CAN bus",
+        "AdvantageScope",
+        "WPILib VS Code",
+        "Elastic"
+       ],
+       "answer": 3,
+       "why": "Elastic is the drive team's dashboard. AdvantageScope is for engineers who want graphs and details, and VS Code is for writing the code."
+      },
+      {
+       "lesson": "dashboards",
+       "q": "After a match, you want to graph a motor's speed from the log file. Which tool fits best?",
+       "choices": [
+        "The Driver Station's Setup tab",
+        "The roboRIO Imaging Tool",
+        "AdvantageScope",
+        "Elastic"
+       ],
+       "answer": 2,
+       "why": "AdvantageScope draws graphs and 3D field views, live or from a log file afterward. Elastic is for simple displays during the match."
+      },
+      {
+       "lesson": "deadband",
+       "q": "What does a deadband do?",
+       "choices": [
+        "Limits how fast the robot can go",
+        "Treats tiny stick readings as zero",
+        "Slows the robot near the field's walls",
+        "Makes the stick spring back to its center"
+       ],
+       "answer": 1,
+       "why": "Sticks rarely rest at exactly zero. The deadband keeps that small leftover reading from driving the robot."
+      },
+      {
+       "lesson": "deadband",
+       "q": "A worn stick rests at 0.09 when nobody touches it. Peashooter ignores readings inside 0.10, and Black team inside 0.08. Which robot creeps when enabled?",
+       "choices": [
+        "Only Black team",
+        "Neither robot",
+        "Only Peashooter",
+        "Both robots"
+       ],
+       "answer": 0,
+       "why": "0.09 is inside Peashooter's 0.10, so it counts as zero. It is outside Black team's 0.08, so Black team creeps slowly with nobody touching the stick."
+      },
+      {
+       "lesson": "deadband",
+       "q": "A deadband is set much too big. What does the driver notice?",
+       "choices": [
+        "The robot moves at the lightest touch",
+        "The robot can't be turned at all",
+        "The stick must go far before the robot moves",
+        "The robot creeps when nobody touches the stick"
+       ],
+       "answer": 2,
+       "why": "A big deadband is a wide dead spot in the middle of the stick. Creeping is the sign of a deadband that is too small."
+      },
+      {
+       "lesson": "deadband",
+       "q": "WPILib's applyDeadband rescales the readings outside the deadband. What does that prevent?",
+       "choices": [
+        "A jump in speed at the deadband's edge",
+        "A robot that is slow at full stick",
+        "A stick that rests off center",
+        "A stick that wears out over time"
+       ],
+       "answer": 0,
+       "why": "Without rescaling, the speed would go straight from 0 to 0.1 or so at the edge. With it, the speed starts from zero there and grows smoothly."
+      }
+     ],
+     "tasks": [
+      {
+       "title": "Trace the CAN chain",
+       "prompt": "With a mentor, robot off, main breaker off: start at the robot controller and follow the CAN cable by eye from device to device, without unplugging anything. Sketch the chain in order, and write each device's CAN ID if it has a label. Mark where each of the two terminators is, or ask a mentor if you can't tell. Then answer: if the cable broke in the middle of your sketch, which devices would go missing?"
+      },
+      {
+       "title": "Work out the addresses",
+       "prompt": "Find our team number and work out the addresses of the robot controller and the radio. Then do it for a team with a 3-digit number and a team with a 5-digit number. With a mentor, find two places where our team number is set, and look without changing anything. Then answer: do they match, and what would stop working if one of them were different?"
+      }
+     ]
     },
     {
      "id": "u12",
@@ -457,8 +3399,366 @@
        "url": "https://team.rawrobotics.org/learn/traction"
       }
      ],
-     "questions": [],
-     "tasks": []
+     "questions": [
+      {
+       "lesson": "control_loop",
+       "q": "What does a control loop do, in order?",
+       "choices": [
+        "Compare, push, measure once, stop",
+        "Measure, compare, push, repeat",
+        "Push, measure, turn off, repeat",
+        "Push, wait, stop, repeat"
+       ],
+       "answer": 1,
+       "why": "It measures what is happening, compares that with what you want, and pushes to close the gap. Then it does it all again, many times a second."
+      },
+      {
+       "lesson": "control_loop",
+       "q": "Which half of the control guesses the voltage before any error shows up?",
+       "choices": [
+        "Feedforward",
+        "Feedback",
+        "The measurement",
+        "The error"
+       ],
+       "answer": 0,
+       "why": "Feedforward uses what is known about the motor to guess ahead. Feedback (PID) then fixes whatever error is left."
+      },
+      {
+       "lesson": "control_loop",
+       "q": "A loop in the robot code runs once every 20 ms. How many times does it run in one second? (1 s = 1,000 ms)",
+       "choices": [
+        "20,000 times",
+        "1,000 times",
+        "20 times",
+        "50 times"
+       ],
+       "answer": 3,
+       "why": "1,000 ms ÷ 20 ms = 50 times a second. A loop on a SPARK takes 1 ms, so it runs 1,000 times a second."
+      },
+      {
+       "lesson": "control_loop",
+       "q": "A loop works well at 1 ms on a SPARK. You move it to 20 ms robot code and keep the same gains. What might happen?",
+       "choices": [
+        "It rings, because each push comes later",
+        "It stops, because gains only work on a SPARK",
+        "It works the same, because the gains are the same",
+        "It gets smoother, because it runs less often"
+       ],
+       "answer": 0,
+       "why": "A slower loop reacts later, so it can push too long and swing past the target. The same gains may be too strong for it."
+      },
+      {
+       "lesson": "setpoint",
+       "q": "A wheel points at 60°. You tell it to point at 90°. What is the setpoint?",
+       "choices": [
+        "90°",
+        "60°",
+        "30°",
+        "150°"
+       ],
+       "answer": 0,
+       "why": "The setpoint is what you want: 90°. 60° is the measurement, and 90 − 60 = 30° is the error."
+      },
+      {
+       "lesson": "setpoint",
+       "q": "A step test jumps the setpoint suddenly instead of moving it slowly. Why?",
+       "choices": [
+        "A sudden jump uses less battery power",
+        "A sudden jump keeps the motor cooler",
+        "A sudden jump makes the error stay at zero",
+        "A sudden jump shows how the loop behaves"
+       ],
+       "answer": 3,
+       "why": "In one picture you can see how fast the loop answers, whether it goes past the target, and how it settles."
+      },
+      {
+       "lesson": "setpoint",
+       "q": "On Sloth Tune's graphs, a dashed line jumps up and a solid line follows it. What is the dashed line?",
+       "choices": [
+        "How much voltage is used",
+        "What the sensor reads",
+        "What you asked for",
+        "How far off the wheel is"
+       ],
+       "answer": 2,
+       "why": "The dashed line is the setpoint, the target. The solid line is the measurement. The gap between them is the error."
+      },
+      {
+       "lesson": "measurement",
+       "q": "In a control loop, what is the measurement?",
+       "choices": [
+        "What the sensor says is happening now",
+        "What the controller sends to the motor",
+        "What the motor can do at most",
+        "What you want to happen next"
+       ],
+       "answer": 0,
+       "why": "The measurement comes from the sensor. What you want is the setpoint, and what the controller sends is the voltage."
+      },
+      {
+       "lesson": "measurement",
+       "q": "An arm's sensor slipped, and now it reads 10° higher than the arm's real angle. The loop moves the arm until the sensor reads 45°. What is the arm's real angle?",
+       "choices": [
+        "55°",
+        "45°",
+        "10°",
+        "35°"
+       ],
+       "answer": 3,
+       "why": "The real angle is 45 − 10 = 35°. The controller only knows what its sensor tells it, so it thinks 45° is reached and the error is zero."
+      },
+      {
+       "lesson": "measurement",
+       "q": "An arm shakes faster than its sensor can see. What can the controller do about the shaking?",
+       "choices": [
+        "Stop it, by using a bigger setpoint",
+        "Nothing, because it can't see it",
+        "Stop it, because motors are fast",
+        "Slow it down, by reading the setpoint more often"
+       ],
+       "answer": 1,
+       "why": "The controller can't react to anything faster than its sensor can see. A better controller can't fix what the sensor misses."
+      },
+      {
+       "lesson": "error",
+       "q": "A wheel should spin at 10 ft/s. The sensor says 8.5 ft/s. What is the error?",
+       "choices": [
+        "18.5 ft/s",
+        "0.85 ft/s",
+        "1.5 ft/s",
+        "−1.5 ft/s"
+       ],
+       "answer": 2,
+       "why": "Error = setpoint − measurement = 10 − 8.5 = 1.5 ft/s. Subtracting the other way gives the wrong sign, and the push would go the wrong way."
+      },
+      {
+       "lesson": "error",
+       "q": "A wheel was turning up from 0° to a setpoint of 90°. It now measures 95°. What is the error, and what does it mean?",
+       "choices": [
+        "−5°: it hasn't reached the target",
+        "−5°: it went past the target",
+        "5°: it hasn't reached the target",
+        "5°: it went past the target"
+       ],
+       "answer": 1,
+       "why": "Error = 90 − 95 = −5°. It was turning in the positive direction, so a negative error means it has gone too far and must come back."
+      },
+      {
+       "lesson": "error",
+       "q": "The error is exactly zero. What does that tell you?",
+       "choices": [
+        "The measurement is zero",
+        "The motor has no power",
+        "The setpoint is zero",
+        "The measurement equals the setpoint"
+       ],
+       "answer": 3,
+       "why": "Error is setpoint minus measurement, so zero means they match. A wheel spinning at exactly the speed you asked for has zero error."
+      },
+      {
+       "lesson": "feedforward",
+       "q": "What does feedforward use to work out its voltage?",
+       "choices": [
+        "The measurement",
+        "The error",
+        "The last voltage it sent",
+        "The setpoint"
+       ],
+       "answer": 3,
+       "why": "Feedforward answers from what you asked for, right away. Feedback is the half that uses the measurement and the error."
+      },
+      {
+       "lesson": "feedforward",
+       "q": "A wheel needs 0.5 V to get going (kS), plus 0.7 V for each ft/s of speed (kV). What voltage holds it at a steady 10 ft/s?",
+       "choices": [
+        "7.0 V",
+        "7.5 V",
+        "5.7 V",
+        "12.0 V"
+       ],
+       "answer": 1,
+       "why": "V = kS + kV × speed = 0.5 + 0.7 × 10 = 7.5 V. kS is added once, not for each ft/s. At a steady speed there is no speeding up, so kA adds nothing."
+      },
+      {
+       "lesson": "feedforward",
+       "q": "A mechanism keeps swinging back and forth around its target. What should you check first?",
+       "choices": [
+        "The feedback gains and the delay",
+        "The feedforward's kA",
+        "The feedforward's kV",
+        "The feedforward's kS"
+       ],
+       "answer": 0,
+       "why": "Feedforward never reads the sensor, so it can't start a swing like this. Feedback reacts to the sensor, and too much or too late makes it swing."
+      },
+      {
+       "lesson": "feedforward",
+       "q": "A drive wheel has a good, measured feedforward. What is left for feedback to do?",
+       "choices": [
+        "Supply most of the voltage",
+        "Fix a small leftover error",
+        "Choose the setpoint",
+        "Nothing, so it can be removed"
+       ],
+       "answer": 1,
+       "why": "Good feedforward gets a wheel within a few percent of its target. Feedback handles the rest, such as bumps, friction and wear."
+      },
+      {
+       "lesson": "feedback",
+       "q": "An arm is holding still at its target. Someone bumps it and it moves a little. What brings it back?",
+       "choices": [
+        "Feedback, because it sees the new error",
+        "Feedforward, because it sees the bump",
+        "Nothing, because a bump can't be measured",
+        "The setpoint, because it moves with the arm"
+       ],
+       "answer": 0,
+       "why": "The bump makes an error, and feedback pushes to shrink it. Feedforward only knows the plan, so it doesn't notice the bump."
+      },
+      {
+       "lesson": "feedback",
+       "q": "What is the weak point of using feedback with no feedforward?",
+       "choices": [
+        "It can't use a sensor",
+        "It pushes before any error shows up",
+        "It works only when the robot is disabled",
+        "It pushes only after something is wrong"
+       ],
+       "answer": 3,
+       "why": "Feedback needs an error before it does anything, so it is always catching up. Feedforward acts at once."
+      },
+      {
+       "lesson": "feedback",
+       "q": "You add good feedforward to a loop that used only feedback. What can you do with the feedback now?",
+       "choices": [
+        "Point it at a different sensor",
+        "Make it much stronger",
+        "Run it only once a second",
+        "Keep it gentle"
+       ],
+       "answer": 3,
+       "why": "Feedforward does most of the work, so feedback has only small errors to fix. Gentle feedback means less noise, less buzzing and less heat."
+      },
+      {
+       "lesson": "feedback",
+       "q": "Which PID term works on error that has added up over time?",
+       "choices": [
+        "D",
+        "I",
+        "kV",
+        "P"
+       ],
+       "answer": 1,
+       "why": "I works on the accumulated error. P works on the error's size right now, and D on how fast it changes. kV is part of feedforward, not PID."
+      },
+      {
+       "lesson": "kP",
+       "q": "A wheel's error doubles, and kP stays the same. What happens to the P push?",
+       "choices": [
+        "It stays the same",
+        "It becomes half as big",
+        "It becomes 2 times as big",
+        "It becomes 4 times as big"
+       ],
+       "answer": 2,
+       "why": "Push = kP × error, so twice the error gives twice the push. It acts like a spring: stretch it twice as far and it pulls twice as hard."
+      },
+      {
+       "lesson": "kP",
+       "q": "A steering kP is 0.02, which means 2% of 12 V for each degree of error. The error is 15°. What voltage does P ask for?",
+       "choices": [
+        "3.6 V",
+        "0.3 V",
+        "30 V",
+        "0.24 V"
+       ],
+       "answer": 0,
+       "why": "0.02 × 15 = 0.3, which is 30% of 12 V. 0.3 × 12 = 3.6 V. Stopping at 0.3 forgets to multiply by 12 V."
+      },
+      {
+       "lesson": "kP",
+       "q": "On carpet, a steering wheel always stops a few degrees short of its target. What is the likely cause?",
+       "choices": [
+        "The error is zero, so nothing pushes",
+        "The setpoint is moving away from the wheel",
+        "kP is too small to beat friction near the target",
+        "kP is too big, so the wheel keeps overshooting"
+       ],
+       "answer": 2,
+       "why": "Near the target the error is small, so kP × error is a small push. If friction is stronger, the wheel stops early. A bit more kP helps."
+      },
+      {
+       "lesson": "kP",
+       "q": "You raise kP. Now the wheel swings past its target and buzzes. What should you do?",
+       "choices": [
+        "Remove the sensor",
+        "Lower kP",
+        "Raise the setpoint",
+        "Raise kP some more"
+       ],
+       "answer": 1,
+       "why": "Too much kP overshoots, rings and buzzes. Too little is slow and stops short. Tuning is finding the place between them."
+      },
+      {
+       "lesson": "traction",
+       "q": "A wheel's grip on the carpet is 1.1, and 30 lb presses that wheel down. What is the most push it can pass on to the robot?",
+       "choices": [
+        "27 lb",
+        "30 lb",
+        "33 lb",
+        "132 lb"
+       ],
+       "answer": 2,
+       "why": "Most push = grip × weight on that wheel = 1.1 × 30 = 33 lb. Ask for more and the wheel spins."
+      },
+      {
+       "lesson": "traction",
+       "q": "A wheel breaks loose and spins on the carpet. What happens to its push on the robot?",
+       "choices": [
+        "It stays the same",
+        "It grows",
+        "It drops",
+        "It doubles for a moment"
+       ],
+       "answer": 2,
+       "why": "Sliding friction is lower than gripping friction, so a spinning wheel pushes less. It wears the tread too."
+      },
+      {
+       "lesson": "traction",
+       "q": "One corner of a robot carries less weight than the others. All four wheels push harder and harder together. What happens first?",
+       "choices": [
+        "The lightest corner's wheel slips",
+        "All four wheels slip together",
+        "The heaviest corner's wheel slips",
+        "No wheel slips, because the total weight is the same"
+       ],
+       "answer": 0,
+       "why": "The most a wheel can push is grip times the weight on that wheel. Less weight means it lets go sooner."
+      },
+      {
+       "lesson": "traction",
+       "q": "A robot pushes against a wall and doesn't move, but its wheels spin on the carpet for a second. What does the robot think happened?",
+       "choices": [
+        "It stayed where it really is",
+        "It drove less than it really did",
+        "It drove farther than it really did",
+        "It turned all the way around"
+       ],
+       "answer": 2,
+       "why": "The encoder counts the wheel's turns, even when the wheel is slipping. So the robot's idea of where it is drifts away from the truth."
+      }
+     ],
+     "tasks": [
+      {
+       "title": "Be the control loop",
+       "prompt": "With a mentor nearby, and away from any robot that is on, work with a partner. Lay a tape measure along a clear floor and put a strip of tape at 6 ft: that is the target. Set an empty box or bin near 0 ft. One person closes their eyes and slides the box slowly. The other is the sensor, and says only where the front of the box is, such as \"4 ft\", every few seconds. The slider works out how far is left and which way. Try it again with a number every second. Then answer: what were the setpoint, the measurement and the error? What changed when the sensor spoke more often?"
+      },
+      {
+       "title": "Measure grip",
+       "prompt": "With a mentor nearby, put a small box that weighs less than 20 lb on carpet. Weigh it. Hook a luggage or spring scale to it, pull level and slowly, and read the scale just before the box starts to slide. Then read it again while the box slides at a steady speed. Work out pull ÷ weight for both. Then answer: which number is bigger, and what does that say about a wheel that spins? What would more weight in the box change?"
+      }
+     ]
     }
    ]
   }
