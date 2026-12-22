@@ -683,10 +683,11 @@ def cmd_logtune(args, out):
 
 
 def cmd_lessons(args, out):
-    from . import lessons_export
+    from . import course_export, lessons_export
     path = lessons_export.write()
-    out.put(lessons=path)
-    out.say(f"Wrote {path}. Commit it: the team's site reads it from main.")
+    cpath = course_export.write()
+    out.put(lessons=path, courses=cpath)
+    out.say(f"Wrote {path} and {cpath}. Commit them: the team's site and the Classroom builder read them from main.")
     return out.done()
 
 
@@ -1652,7 +1653,7 @@ def build_parser():
     s.add_argument("source", help="a saved pdh_map run (file name) or a practice log (.wpilog)")
     s.set_defaults(fn=cmd_pdhports)
 
-    sub.add_parser("lessons", help="write lessons.json, the lessons for the team's site (decision 353)").set_defaults(fn=cmd_lessons)
+    sub.add_parser("lessons", help="write lessons.json and courses.json, the lessons and courses for the team's site and Classroom").set_defaults(fn=cmd_lessons)
 
     s = sub.add_parser("layout", help="write the AdvantageScope layout for each robot")
     s.add_argument("--out-dir", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "advantagescope"))

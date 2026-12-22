@@ -1,0 +1,32 @@
+{
+ "id": "robotics1",
+ "title": "Robotics 1: How an FRC robot works",
+ "grades": "9-10",
+ "summary": "For new students in 9th and 10th grade. Each unit has short lessons to read, a quiz that checks you understood them, and a task to do at the shop with the robot. Algebra and a little geometry; no calculus.",
+ "units": [
+  {"id": "u01", "title": "Safety: running the robot", "summary": "How the robot knows when it may move, where it is, and how to stop it.",
+   "lessons": ["robot_mode", "environment", "deadman", "simulator"]},
+  {"id": "u02", "title": "Math tools: equations, ratios and units", "summary": "Solving for one unknown, ratios and percents, and turning motor turns into feet.",
+   "lessons": ["math_algebra_basics", "math_constants", "math_ratios_prefixes", "math_unit_chain"]},
+  {"id": "u03", "title": "Power: the battery and where its power goes", "summary": "Volts, amps and watts, the battery, and the path power takes to every motor.",
+   "lessons": ["ohms_law", "lead_acid", "battery", "battery_charging", "power_path", "pdh", "breaker_sizing", "wire_gauge", "brownouts"]},
+  {"id": "u04", "title": "Wiring it well", "summary": "How to strip, crimp and check the connectors a robot is built from.",
+   "lessons": ["wire_strip_table", "crimp_powerpole", "crimp_sb50", "crimp_molex_sl", "wago_lever", "wiggle_test"]},
+  {"id": "u05", "title": "Triangles, angles and vectors", "summary": "Sine, cosine and tangent, angles all the way around, and adding arrows.",
+   "lessons": ["math_trig_basics", "math_unit_circle", "math_vector_sum"]},
+  {"id": "u06", "title": "Physics 1: motion", "summary": "Position, velocity and acceleration, gravity, and a shot's arc.",
+   "lessons": ["phys_motion", "phys_accel", "phys_gravity", "phys_projectile"]},
+  {"id": "u07", "title": "Physics 2: forces, energy and machines", "summary": "Newton's laws, ramps, energy and power, torque, and simple machines.",
+   "lessons": ["phys_forces", "phys_ramps", "phys_energy", "phys_rotation", "phys_machines"]},
+  {"id": "u08", "title": "Motors", "summary": "What a motor's numbers mean, its curve, and how to keep it alive.",
+   "lessons": ["motor_basics", "motor_curve", "brushed_brushless", "motor_inventory", "coast_mode", "current_limit", "stall"]},
+  {"id": "u09", "title": "Mechanisms and gears", "summary": "Rollers, conveyors, shooters, arms and elevators, and the gears that drive them.",
+   "lessons": ["mech_roller", "mech_conveyor", "mech_flywheel", "mech_arm", "mech_elevator", "gear_ratio"]},
+  {"id": "u10", "title": "Sensors", "summary": "Switches, beams, distance, encoders and the gyro: how the robot feels the world.",
+   "lessons": ["limit_switch", "break_beam", "time_of_flight", "encoder_quadrature", "absolute_encoder", "gyro"]},
+  {"id": "u11", "title": "How the parts talk", "summary": "The CAN bus, IDs, the robot's network, the team number, and the dashboard.",
+   "lessons": ["can_bus", "can_termination", "frc_can_id", "robot_network", "team_numbers", "dashboards", "deadband"]},
+  {"id": "u12", "title": "Control loops: a first look", "summary": "Setpoint, measurement and error; feedforward and feedback; why wheels slip.",
+   "lessons": ["control_loop", "setpoint", "measurement", "error", "feedforward", "feedback", "kP", "traction"]}
+ ]
+}

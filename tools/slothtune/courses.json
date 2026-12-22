@@ -1,0 +1,466 @@
+{
+ "format": 1,
+ "courses": [
+  {
+   "id": "robotics1",
+   "title": "Robotics 1: How an FRC robot works",
+   "grades": "9-10",
+   "summary": "For new students in 9th and 10th grade. Each unit has short lessons to read, a quiz that checks you understood them, and a task to do at the shop with the robot. Algebra and a little geometry; no calculus.",
+   "units": [
+    {
+     "id": "u01",
+     "title": "Safety: running the robot",
+     "summary": "How the robot knows when it may move, where it is, and how to stop it.",
+     "lessons": [
+      {
+       "key": "robot_mode",
+       "title": "Robot modes",
+       "url": "https://team.rawrobotics.org/learn/robot_mode"
+      },
+      {
+       "key": "environment",
+       "title": "Where the robot is",
+       "url": "https://team.rawrobotics.org/learn/environment"
+      },
+      {
+       "key": "deadman",
+       "title": "Deadman",
+       "url": "https://team.rawrobotics.org/learn/deadman"
+      },
+      {
+       "key": "simulator",
+       "title": "The simulator",
+       "url": "https://team.rawrobotics.org/learn/simulator"
+      }
+     ],
+     "questions": [],
+     "tasks": []
+    },
+    {
+     "id": "u02",
+     "title": "Math tools: equations, ratios and units",
+     "summary": "Solving for one unknown, ratios and percents, and turning motor turns into feet.",
+     "lessons": [
+      {
+       "key": "math_algebra_basics",
+       "title": "Solving for the one you don't know",
+       "url": "https://team.rawrobotics.org/learn/math_algebra_basics"
+      },
+      {
+       "key": "math_constants",
+       "title": "Constants: why so many names start with k",
+       "url": "https://team.rawrobotics.org/learn/math_constants"
+      },
+      {
+       "key": "math_ratios_prefixes",
+       "title": "Ratios, percents and metric prefixes",
+       "url": "https://team.rawrobotics.org/learn/math_ratios_prefixes"
+      },
+      {
+       "key": "math_unit_chain",
+       "title": "From motor turns to feet: conversion factors",
+       "url": "https://team.rawrobotics.org/learn/math_unit_chain"
+      }
+     ],
+     "questions": [],
+     "tasks": []
+    },
+    {
+     "id": "u03",
+     "title": "Power: the battery and where its power goes",
+     "summary": "Volts, amps and watts, the battery, and the path power takes to every motor.",
+     "lessons": [
+      {
+       "key": "ohms_law",
+       "title": "Ohm's law: volts, amps, ohms and watts",
+       "url": "https://team.rawrobotics.org/learn/ohms_law"
+      },
+      {
+       "key": "lead_acid",
+       "title": "How a lead-acid battery works",
+       "url": "https://team.rawrobotics.org/learn/lead_acid"
+      },
+      {
+       "key": "battery",
+       "title": "The battery",
+       "url": "https://team.rawrobotics.org/learn/battery"
+      },
+      {
+       "key": "battery_charging",
+       "title": "Charging a battery",
+       "url": "https://team.rawrobotics.org/learn/battery_charging"
+      },
+      {
+       "key": "power_path",
+       "title": "The power path",
+       "url": "https://team.rawrobotics.org/learn/power_path"
+      },
+      {
+       "key": "pdh",
+       "title": "PDH: the Power Distribution Hub",
+       "url": "https://team.rawrobotics.org/learn/pdh"
+      },
+      {
+       "key": "breaker_sizing",
+       "title": "Breakers and current limits",
+       "url": "https://team.rawrobotics.org/learn/breaker_sizing"
+      },
+      {
+       "key": "wire_gauge",
+       "title": "Wire gauge (AWG)",
+       "url": "https://team.rawrobotics.org/learn/wire_gauge"
+      },
+      {
+       "key": "brownouts",
+       "title": "Preventing brownouts",
+       "url": "https://team.rawrobotics.org/learn/brownouts"
+      }
+     ],
+     "questions": [],
+     "tasks": []
+    },
+    {
+     "id": "u04",
+     "title": "Wiring it well",
+     "summary": "How to strip, crimp and check the connectors a robot is built from.",
+     "lessons": [
+      {
+       "key": "wire_strip_table",
+       "title": "Strip, wire and ferrule: one table",
+       "url": "https://team.rawrobotics.org/learn/wire_strip_table"
+      },
+      {
+       "key": "crimp_powerpole",
+       "title": "Crimping an Anderson Powerpole",
+       "url": "https://team.rawrobotics.org/learn/crimp_powerpole"
+      },
+      {
+       "key": "crimp_sb50",
+       "title": "The battery's SB50 (with 4 AWG)",
+       "url": "https://team.rawrobotics.org/learn/crimp_sb50"
+      },
+      {
+       "key": "crimp_molex_sl",
+       "title": "Crimping a Molex SL (CAN)",
+       "url": "https://team.rawrobotics.org/learn/crimp_molex_sl"
+      },
+      {
+       "key": "wago_lever",
+       "title": "WAGO lever nuts and lever terminals",
+       "url": "https://team.rawrobotics.org/learn/wago_lever"
+      },
+      {
+       "key": "wiggle_test",
+       "title": "The wiggle test",
+       "url": "https://team.rawrobotics.org/learn/wiggle_test"
+      }
+     ],
+     "questions": [],
+     "tasks": []
+    },
+    {
+     "id": "u05",
+     "title": "Triangles, angles and vectors",
+     "summary": "Sine, cosine and tangent, angles all the way around, and adding arrows.",
+     "lessons": [
+      {
+       "key": "math_trig_basics",
+       "title": "Right triangles: sine, cosine and tangent",
+       "url": "https://team.rawrobotics.org/learn/math_trig_basics"
+      },
+      {
+       "key": "math_unit_circle",
+       "title": "The unit circle: angles all the way around",
+       "url": "https://team.rawrobotics.org/learn/math_unit_circle"
+      },
+      {
+       "key": "math_vector_sum",
+       "title": "Vectors, scalars and adding them",
+       "url": "https://team.rawrobotics.org/learn/math_vector_sum"
+      }
+     ],
+     "questions": [],
+     "tasks": []
+    },
+    {
+     "id": "u06",
+     "title": "Physics 1: motion",
+     "summary": "Position, velocity and acceleration, gravity, and a shot's arc.",
+     "lessons": [
+      {
+       "key": "phys_motion",
+       "title": "Position, displacement and velocity",
+       "url": "https://team.rawrobotics.org/learn/phys_motion"
+      },
+      {
+       "key": "phys_accel",
+       "title": "Acceleration and the motion equations",
+       "url": "https://team.rawrobotics.org/learn/phys_accel"
+      },
+      {
+       "key": "phys_gravity",
+       "title": "Gravity, weight and mass",
+       "url": "https://team.rawrobotics.org/learn/phys_gravity"
+      },
+      {
+       "key": "phys_projectile",
+       "title": "Projectile motion: a shot's arc",
+       "url": "https://team.rawrobotics.org/learn/phys_projectile"
+      }
+     ],
+     "questions": [],
+     "tasks": []
+    },
+    {
+     "id": "u07",
+     "title": "Physics 2: forces, energy and machines",
+     "summary": "Newton's laws, ramps, energy and power, torque, and simple machines.",
+     "lessons": [
+      {
+       "key": "phys_forces",
+       "title": "Force, mass and acceleration: Newton's laws",
+       "url": "https://team.rawrobotics.org/learn/phys_forces"
+      },
+      {
+       "key": "phys_ramps",
+       "title": "Ramps: the inclined plane",
+       "url": "https://team.rawrobotics.org/learn/phys_ramps"
+      },
+      {
+       "key": "phys_energy",
+       "title": "Work, energy and power",
+       "url": "https://team.rawrobotics.org/learn/phys_energy"
+      },
+      {
+       "key": "phys_rotation",
+       "title": "Turning motion: angle, spin speed and torque",
+       "url": "https://team.rawrobotics.org/learn/phys_rotation"
+      },
+      {
+       "key": "phys_machines",
+       "title": "Simple machines: trading force for distance",
+       "url": "https://team.rawrobotics.org/learn/phys_machines"
+      }
+     ],
+     "questions": [],
+     "tasks": []
+    },
+    {
+     "id": "u08",
+     "title": "Motors",
+     "summary": "What a motor's numbers mean, its curve, and how to keep it alive.",
+     "lessons": [
+      {
+       "key": "motor_basics",
+       "title": "What a motor's numbers mean",
+       "url": "https://team.rawrobotics.org/learn/motor_basics"
+      },
+      {
+       "key": "motor_curve",
+       "title": "Reading a motor curve",
+       "url": "https://team.rawrobotics.org/learn/motor_curve"
+      },
+      {
+       "key": "brushed_brushless",
+       "title": "Brushed and brushless motors",
+       "url": "https://team.rawrobotics.org/learn/brushed_brushless"
+      },
+      {
+       "key": "motor_inventory",
+       "title": "Motors and controllers",
+       "url": "https://team.rawrobotics.org/learn/motor_inventory"
+      },
+      {
+       "key": "coast_mode",
+       "title": "Coast mode",
+       "url": "https://team.rawrobotics.org/learn/coast_mode"
+      },
+      {
+       "key": "current_limit",
+       "title": "Current limit",
+       "url": "https://team.rawrobotics.org/learn/current_limit"
+      },
+      {
+       "key": "stall",
+       "title": "Stall",
+       "url": "https://team.rawrobotics.org/learn/stall"
+      }
+     ],
+     "questions": [],
+     "tasks": []
+    },
+    {
+     "id": "u09",
+     "title": "Mechanisms and gears",
+     "summary": "Rollers, conveyors, shooters, arms and elevators, and the gears that drive them.",
+     "lessons": [
+      {
+       "key": "mech_roller",
+       "title": "Rollers and intakes",
+       "url": "https://team.rawrobotics.org/learn/mech_roller"
+      },
+      {
+       "key": "mech_conveyor",
+       "title": "Conveyors and indexers",
+       "url": "https://team.rawrobotics.org/learn/mech_conveyor"
+      },
+      {
+       "key": "mech_flywheel",
+       "title": "Flywheel shooters",
+       "url": "https://team.rawrobotics.org/learn/mech_flywheel"
+      },
+      {
+       "key": "mech_arm",
+       "title": "Arms (pivots)",
+       "url": "https://team.rawrobotics.org/learn/mech_arm"
+      },
+      {
+       "key": "mech_elevator",
+       "title": "Elevators: continuous and cascade",
+       "url": "https://team.rawrobotics.org/learn/mech_elevator"
+      },
+      {
+       "key": "gear_ratio",
+       "title": "Gear ratio",
+       "url": "https://team.rawrobotics.org/learn/gear_ratio"
+      }
+     ],
+     "questions": [],
+     "tasks": []
+    },
+    {
+     "id": "u10",
+     "title": "Sensors",
+     "summary": "Switches, beams, distance, encoders and the gyro: how the robot feels the world.",
+     "lessons": [
+      {
+       "key": "limit_switch",
+       "title": "Touch and magnetic limit switches",
+       "url": "https://team.rawrobotics.org/learn/limit_switch"
+      },
+      {
+       "key": "break_beam",
+       "title": "Break-beam sensors",
+       "url": "https://team.rawrobotics.org/learn/break_beam"
+      },
+      {
+       "key": "time_of_flight",
+       "title": "Time-of-flight distance sensors",
+       "url": "https://team.rawrobotics.org/learn/time_of_flight"
+      },
+      {
+       "key": "encoder_quadrature",
+       "title": "How an encoder counts (quadrature)",
+       "url": "https://team.rawrobotics.org/learn/encoder_quadrature"
+      },
+      {
+       "key": "absolute_encoder",
+       "title": "Absolute encoder",
+       "url": "https://team.rawrobotics.org/learn/absolute_encoder"
+      },
+      {
+       "key": "gyro",
+       "title": "The gyro",
+       "url": "https://team.rawrobotics.org/learn/gyro"
+      }
+     ],
+     "questions": [],
+     "tasks": []
+    },
+    {
+     "id": "u11",
+     "title": "How the parts talk",
+     "summary": "The CAN bus, IDs, the robot's network, the team number, and the dashboard.",
+     "lessons": [
+      {
+       "key": "can_bus",
+       "title": "The CAN bus",
+       "url": "https://team.rawrobotics.org/learn/can_bus"
+      },
+      {
+       "key": "can_termination",
+       "title": "CAN termination",
+       "url": "https://team.rawrobotics.org/learn/can_termination"
+      },
+      {
+       "key": "frc_can_id",
+       "title": "FRC's CAN ID",
+       "url": "https://team.rawrobotics.org/learn/frc_can_id"
+      },
+      {
+       "key": "robot_network",
+       "title": "The robot's network",
+       "url": "https://team.rawrobotics.org/learn/robot_network"
+      },
+      {
+       "key": "team_numbers",
+       "title": "One team number, everywhere",
+       "url": "https://team.rawrobotics.org/learn/team_numbers"
+      },
+      {
+       "key": "dashboards",
+       "title": "Dashboards",
+       "url": "https://team.rawrobotics.org/learn/dashboards"
+      },
+      {
+       "key": "deadband",
+       "title": "Deadband",
+       "url": "https://team.rawrobotics.org/learn/deadband"
+      }
+     ],
+     "questions": [],
+     "tasks": []
+    },
+    {
+     "id": "u12",
+     "title": "Control loops: a first look",
+     "summary": "Setpoint, measurement and error; feedforward and feedback; why wheels slip.",
+     "lessons": [
+      {
+       "key": "control_loop",
+       "title": "A control loop",
+       "url": "https://team.rawrobotics.org/learn/control_loop"
+      },
+      {
+       "key": "setpoint",
+       "title": "Setpoint",
+       "url": "https://team.rawrobotics.org/learn/setpoint"
+      },
+      {
+       "key": "measurement",
+       "title": "Measurement",
+       "url": "https://team.rawrobotics.org/learn/measurement"
+      },
+      {
+       "key": "error",
+       "title": "Error",
+       "url": "https://team.rawrobotics.org/learn/error"
+      },
+      {
+       "key": "feedforward",
+       "title": "Feedforward",
+       "url": "https://team.rawrobotics.org/learn/feedforward"
+      },
+      {
+       "key": "feedback",
+       "title": "Feedback (PID)",
+       "url": "https://team.rawrobotics.org/learn/feedback"
+      },
+      {
+       "key": "kP",
+       "title": "kP - the spring",
+       "url": "https://team.rawrobotics.org/learn/kP"
+      },
+      {
+       "key": "traction",
+       "title": "Traction",
+       "url": "https://team.rawrobotics.org/learn/traction"
+      }
+     ],
+     "questions": [],
+     "tasks": []
+    }
+   ]
+  }
+ ]
+}
