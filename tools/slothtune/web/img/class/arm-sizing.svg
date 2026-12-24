@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 440" width="520" height="440" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="cl-arm-sizing-title cl-arm-sizing-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="cl-arm-sizing-title">Can this motor hold this arm?</title>
+<desc id="cl-arm-sizing-desc">Animated, plays once and holds. An arm straight out from its pivot: 6 pounds at 12 inches and a 4 pound piece at 26 inches, 176 inch-pounds. Below, for gear ratios 20, 60 and 180 to 1: the push a NEO gives at 40 amps, 140, 421 and 1,262 inch-pounds, beside a line at 176, and the arm's speed.</desc>
+<style>
+.cl-arm-sizing-w { opacity: 1; animation: cl-arm-sizing-w 7s linear 1 both; }
+@keyframes cl-arm-sizing-w { 0.000% { opacity: 0; } 8.571% { opacity: 0; } 15.714% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-arm-sizing-sum { opacity: 1; animation: cl-arm-sizing-sum 7s linear 1 both; }
+@keyframes cl-arm-sizing-sum { 0.000% { opacity: 0; } 22.857% { opacity: 0; } 30.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-arm-sizing-b0 { transform-origin: 78px 268px; animation: cl-arm-sizing-b0 7s linear 1 both; }
+@keyframes cl-arm-sizing-b0 { 0.000% { transform: scaleX(0.0000); } 37.143% { transform: scaleX(0.0000); } 38.286% { transform: scaleX(0.1000); } 39.429% { transform: scaleX(0.2000); } 40.571% { transform: scaleX(0.3000); } 41.714% { transform: scaleX(0.4000); } 42.857% { transform: scaleX(0.5000); } 44.000% { transform: scaleX(0.6000); } 45.143% { transform: scaleX(0.7000); } 46.286% { transform: scaleX(0.8000); } 47.429% { transform: scaleX(0.9000); } 48.571% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+.cl-arm-sizing-b1 { transform-origin: 78px 304px; animation: cl-arm-sizing-b1 7s linear 1 both; }
+@keyframes cl-arm-sizing-b1 { 0.000% { transform: scaleX(0.0000); } 48.571% { transform: scaleX(0.0000); } 49.714% { transform: scaleX(0.1000); } 50.857% { transform: scaleX(0.2000); } 52.000% { transform: scaleX(0.3000); } 53.143% { transform: scaleX(0.4000); } 54.286% { transform: scaleX(0.5000); } 55.429% { transform: scaleX(0.6000); } 56.571% { transform: scaleX(0.7000); } 57.714% { transform: scaleX(0.8000); } 58.857% { transform: scaleX(0.9000); } 60.000% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+.cl-arm-sizing-b2 { transform-origin: 78px 340px; animation: cl-arm-sizing-b2 7s linear 1 both; }
+@keyframes cl-arm-sizing-b2 { 0.000% { transform: scaleX(0.0000); } 60.000% { transform: scaleX(0.0000); } 61.143% { transform: scaleX(0.1000); } 62.286% { transform: scaleX(0.2000); } 63.429% { transform: scaleX(0.3000); } 64.571% { transform: scaleX(0.4000); } 65.714% { transform: scaleX(0.5000); } 66.857% { transform: scaleX(0.6000); } 68.000% { transform: scaleX(0.7000); } 69.143% { transform: scaleX(0.8000); } 70.286% { transform: scaleX(0.9000); } 71.429% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">Can this motor hold this arm?</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">6 lb of arm and a 4 lb piece, straight out: the hardest place.</text>
+<rect x="44" y="132" width="32" height="66" rx="0" fill="#90a4ae" stroke="#222222" stroke-width="2" />
+<line x1="60" y1="132" x2="424" y2="132" stroke="#1565c0" stroke-width="10" stroke-linecap="round"/>
+<circle cx="60" cy="132" r="11" fill="#ffffff" stroke="#222222" stroke-width="3"/>
+<circle cx="228" cy="132" r="9" fill="#ffffff" stroke="#222222" stroke-width="1.8"/>
+<path d="M228 132V123A9 9 0 0 1 237 132ZM228 132V141A9 9 0 0 1 219 132Z" fill="#222222"/>
+<rect x="410" y="118" width="28" height="28" rx="3" fill="#fff59d" stroke="#222222" stroke-width="2" />
+<g class="cl-arm-sizing-w">
+<line x1="228" y1="144" x2="228" y2="172" stroke="#c62828" stroke-width="4" />
+<path d="M228.0 184.0L222.0 172.0L234.0 172.0Z" fill="#c62828"/>
+<text x="238" y="176" font-size="14" fill="#c62828" font-weight="700">6 lb</text>
+<line x1="424" y1="148" x2="424" y2="174" stroke="#c62828" stroke-width="3" />
+<path d="M424.0 184.0L419.0 174.0L429.0 174.0Z" fill="#c62828"/>
+<text x="434" y="176" font-size="14" fill="#c62828" font-weight="700">4 lb</text>
+</g>
+<line x1="100" y1="92" x2="66.6" y2="92" stroke="#5c5c5c" stroke-width="1.3" />
+<path d="M60.0 92.0L66.6 88.7L66.6 95.3Z" fill="#5c5c5c"/>
+<line x1="100" y1="92" x2="221.4" y2="92" stroke="#5c5c5c" stroke-width="1.3" />
+<path d="M228.0 92.0L221.4 95.3L221.4 88.7Z" fill="#5c5c5c"/>
+<rect x="122" y="83" width="44" height="18" rx="0" fill="#ffffff" stroke="none" stroke-width="1.5" />
+<text x="144" y="96" font-size="13" fill="#222222" text-anchor="middle">12 in</text>
+<line x1="100" y1="72" x2="66.6" y2="72" stroke="#5c5c5c" stroke-width="1.3" />
+<path d="M60.0 72.0L66.6 68.7L66.6 75.3Z" fill="#5c5c5c"/>
+<line x1="100" y1="72" x2="417.4" y2="72" stroke="#5c5c5c" stroke-width="1.3" />
+<path d="M424.0 72.0L417.4 75.3L417.4 68.7Z" fill="#5c5c5c"/>
+<rect x="220" y="63" width="44" height="18" rx="0" fill="#ffffff" stroke="none" stroke-width="1.5" />
+<text x="242" y="76" font-size="13" fill="#222222" text-anchor="middle">26 in</text>
+<g class="cl-arm-sizing-sum">
+<text x="16" y="222" font-size="14" fill="#222222" font-weight="700">6 × 12 + 4 × 26 = 72 + 104 = 176 in·lb of twist at the pivot</text>
+</g>
+<line x1="16" y1="236" x2="504" y2="236" stroke="#d6d6d6" stroke-width="1" />
+<text x="16" y="256" font-size="13" fill="#222222" font-weight="700">NEO V1.1 at 40 A, 80% getting through</text>
+<text x="504" y="256" font-size="13" fill="#5c5c5c" text-anchor="end">fastest, no load</text>
+<text x="70" y="286" font-size="14" fill="#222222" font-weight="700" text-anchor="end">20:1</text>
+<rect x="78" y="268" width="33.3333" height="26" rx="0" fill="#c62828" stroke="none" stroke-width="1.5" class="cl-arm-sizing-b0"/>
+<text x="135.333" y="286" font-size="13" fill="#222222" font-weight="700">140 in·lb</text>
+<text x="504" y="286" font-size="13" fill="#222222" text-anchor="end">1,703°/s</text>
+<text x="70" y="322" font-size="14" fill="#222222" font-weight="700" text-anchor="end">60:1</text>
+<rect x="78" y="304" width="100" height="26" rx="0" fill="#2e7d32" stroke="none" stroke-width="1.5" class="cl-arm-sizing-b1"/>
+<text x="186" y="322" font-size="13" fill="#222222" font-weight="700">421 in·lb</text>
+<text x="504" y="322" font-size="13" fill="#222222" text-anchor="end">568°/s</text>
+<text x="70" y="358" font-size="14" fill="#222222" font-weight="700" text-anchor="end">180:1</text>
+<rect x="78" y="340" width="300" height="26" rx="0" fill="#2e7d32" stroke="none" stroke-width="1.5" class="cl-arm-sizing-b2"/>
+<text x="386" y="358" font-size="13" fill="#222222" font-weight="700">1,262 in·lb</text>
+<text x="504" y="358" font-size="13" fill="#222222" text-anchor="end">189°/s</text>
+<line x1="119.826" y1="262" x2="119.826" y2="378" stroke="#222222" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="123.826" y="392" font-size="13" fill="#222222" font-weight="700">needed just to hold: 176</text>
+<text x="16" y="414" font-size="13" fill="#222222">20:1 can't lift it. 60:1 has 2.4 times what it needs. 180:1 is strong but slow.</text>
+<text x="16" y="432" font-size="12" fill="#5c5c5c">More ratio: more push, less speed, in the same proportion.</text>
+</svg>

@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 410" width="520" height="410" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="cl-quality-title cl-quality-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="cl-quality-title">Fix the tall bars first</title>
+<desc id="cl-quality-desc">Animated, plays once and holds. DMAIC in five boxes: define, measure, analyze, improve, control. Below, a Pareto chart of causes: loose wire 9, chain 5, code 3, jam 2, other 1. A line adds them up: the first two make 70 percent.</desc>
+<style>
+.cl-quality-d0 { opacity: 1; animation: cl-quality-d0 7s linear 1 both; }
+@keyframes cl-quality-d0 { 0.000% { opacity: 0; } 4.286% { opacity: 0; } 11.429% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-quality-d1 { opacity: 1; animation: cl-quality-d1 7s linear 1 both; }
+@keyframes cl-quality-d1 { 0.000% { opacity: 0; } 11.429% { opacity: 0; } 18.571% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-quality-d2 { opacity: 1; animation: cl-quality-d2 7s linear 1 both; }
+@keyframes cl-quality-d2 { 0.000% { opacity: 0; } 18.571% { opacity: 0; } 25.714% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-quality-d3 { opacity: 1; animation: cl-quality-d3 7s linear 1 both; }
+@keyframes cl-quality-d3 { 0.000% { opacity: 0; } 25.714% { opacity: 0; } 32.857% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-quality-d4 { opacity: 1; animation: cl-quality-d4 7s linear 1 both; }
+@keyframes cl-quality-d4 { 0.000% { opacity: 0; } 32.857% { opacity: 0; } 40.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-quality-b0 { transform-origin: 74px 344px; animation: cl-quality-b0 7s linear 1 both; }
+@keyframes cl-quality-b0 { 0.000% { transform: scaleY(0.0000); } 40.000% { transform: scaleY(0.0000); } 40.857% { transform: scaleY(0.1000); } 41.714% { transform: scaleY(0.2000); } 42.571% { transform: scaleY(0.3000); } 43.429% { transform: scaleY(0.4000); } 44.286% { transform: scaleY(0.5000); } 45.143% { transform: scaleY(0.6000); } 46.000% { transform: scaleY(0.7000); } 46.857% { transform: scaleY(0.8000); } 47.714% { transform: scaleY(0.9000); } 48.571% { transform: scaleY(1.0000); } 100.000% { transform: scaleY(1.0000); } }
+.cl-quality-b1 { transform-origin: 154px 344px; animation: cl-quality-b1 7s linear 1 both; }
+@keyframes cl-quality-b1 { 0.000% { transform: scaleY(0.0000); } 44.286% { transform: scaleY(0.0000); } 45.143% { transform: scaleY(0.1000); } 46.000% { transform: scaleY(0.2000); } 46.857% { transform: scaleY(0.3000); } 47.714% { transform: scaleY(0.4000); } 48.571% { transform: scaleY(0.5000); } 49.429% { transform: scaleY(0.6000); } 50.286% { transform: scaleY(0.7000); } 51.143% { transform: scaleY(0.8000); } 52.000% { transform: scaleY(0.9000); } 52.857% { transform: scaleY(1.0000); } 100.000% { transform: scaleY(1.0000); } }
+.cl-quality-b2 { transform-origin: 234px 344px; animation: cl-quality-b2 7s linear 1 both; }
+@keyframes cl-quality-b2 { 0.000% { transform: scaleY(0.0000); } 48.571% { transform: scaleY(0.0000); } 49.429% { transform: scaleY(0.1000); } 50.286% { transform: scaleY(0.2000); } 51.143% { transform: scaleY(0.3000); } 52.000% { transform: scaleY(0.4000); } 52.857% { transform: scaleY(0.5000); } 53.714% { transform: scaleY(0.6000); } 54.571% { transform: scaleY(0.7000); } 55.429% { transform: scaleY(0.8000); } 56.286% { transform: scaleY(0.9000); } 57.143% { transform: scaleY(1.0000); } 100.000% { transform: scaleY(1.0000); } }
+.cl-quality-b3 { transform-origin: 314px 344px; animation: cl-quality-b3 7s linear 1 both; }
+@keyframes cl-quality-b3 { 0.000% { transform: scaleY(0.0000); } 52.857% { transform: scaleY(0.0000); } 53.714% { transform: scaleY(0.1000); } 54.571% { transform: scaleY(0.2000); } 55.429% { transform: scaleY(0.3000); } 56.286% { transform: scaleY(0.4000); } 57.143% { transform: scaleY(0.5000); } 58.000% { transform: scaleY(0.6000); } 58.857% { transform: scaleY(0.7000); } 59.714% { transform: scaleY(0.8000); } 60.571% { transform: scaleY(0.9000); } 61.429% { transform: scaleY(1.0000); } 100.000% { transform: scaleY(1.0000); } }
+.cl-quality-b4 { transform-origin: 394px 344px; animation: cl-quality-b4 7s linear 1 both; }
+@keyframes cl-quality-b4 { 0.000% { transform: scaleY(0.0000); } 57.143% { transform: scaleY(0.0000); } 58.000% { transform: scaleY(0.1000); } 58.857% { transform: scaleY(0.2000); } 59.714% { transform: scaleY(0.3000); } 60.571% { transform: scaleY(0.4000); } 61.429% { transform: scaleY(0.5000); } 62.286% { transform: scaleY(0.6000); } 63.143% { transform: scaleY(0.7000); } 64.000% { transform: scaleY(0.8000); } 64.857% { transform: scaleY(0.9000); } 65.714% { transform: scaleY(1.0000); } 100.000% { transform: scaleY(1.0000); } }
+.cl-quality-cum { opacity: 1; animation: cl-quality-cum 7s linear 1 both; }
+@keyframes cl-quality-cum { 0.000% { opacity: 0; } 71.429% { opacity: 0; } 78.571% { opacity: 1; } 100.000% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">Fix the tall bars first</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">Example: why 20 matches went wrong.</text>
+<g class="cl-quality-d0">
+<rect x="14" y="62" width="92" height="48" rx="5" fill="#e3f2fd" stroke="#1565c0" stroke-width="2" />
+<text x="60" y="82" font-size="14" fill="#1565c0" font-weight="700" text-anchor="middle">Define</text>
+<text x="60" y="101" font-size="12" fill="#222222" text-anchor="middle">the problem</text>
+</g>
+<g class="cl-quality-d1">
+<rect x="114" y="62" width="92" height="48" rx="5" fill="#e3f2fd" stroke="#1565c0" stroke-width="2" />
+<text x="160" y="82" font-size="14" fill="#1565c0" font-weight="700" text-anchor="middle">Measure</text>
+<text x="160" y="101" font-size="12" fill="#222222" text-anchor="middle">how often</text>
+</g>
+<g class="cl-quality-d2">
+<rect x="214" y="62" width="92" height="48" rx="5" fill="#e3f2fd" stroke="#1565c0" stroke-width="2" />
+<text x="260" y="82" font-size="14" fill="#1565c0" font-weight="700" text-anchor="middle">Analyze</text>
+<text x="260" y="101" font-size="12" fill="#222222" text-anchor="middle">why</text>
+</g>
+<g class="cl-quality-d3">
+<rect x="314" y="62" width="92" height="48" rx="5" fill="#e3f2fd" stroke="#1565c0" stroke-width="2" />
+<text x="360" y="82" font-size="14" fill="#1565c0" font-weight="700" text-anchor="middle">Improve</text>
+<text x="360" y="101" font-size="12" fill="#222222" text-anchor="middle">fix the cause</text>
+</g>
+<g class="cl-quality-d4">
+<rect x="414" y="62" width="92" height="48" rx="5" fill="#e3f2fd" stroke="#1565c0" stroke-width="2" />
+<text x="460" y="82" font-size="14" fill="#1565c0" font-weight="700" text-anchor="middle">Control</text>
+<text x="460" y="101" font-size="12" fill="#222222" text-anchor="middle">keep it fixed</text>
+</g>
+<line x1="60" y1="344" x2="470" y2="344" stroke="#222222" stroke-width="1.6" />
+<line x1="55" y1="344" x2="60" y2="344" stroke="#222222" stroke-width="1.2" />
+<text x="51" y="348" font-size="12" fill="#5c5c5c" text-anchor="end">0</text>
+<text x="476" y="348" font-size="12" fill="#e65100">0%</text>
+<line x1="55" y1="296" x2="60" y2="296" stroke="#222222" stroke-width="1.2" />
+<text x="51" y="300" font-size="12" fill="#5c5c5c" text-anchor="end">5</text>
+<text x="476" y="300" font-size="12" fill="#e65100">25%</text>
+<line x1="55" y1="248" x2="60" y2="248" stroke="#222222" stroke-width="1.2" />
+<text x="51" y="252" font-size="12" fill="#5c5c5c" text-anchor="end">10</text>
+<text x="476" y="252" font-size="12" fill="#e65100">50%</text>
+<line x1="55" y1="200" x2="60" y2="200" stroke="#222222" stroke-width="1.2" />
+<text x="51" y="204" font-size="12" fill="#5c5c5c" text-anchor="end">15</text>
+<text x="476" y="204" font-size="12" fill="#e65100">75%</text>
+<line x1="55" y1="152" x2="60" y2="152" stroke="#222222" stroke-width="1.2" />
+<text x="51" y="156" font-size="12" fill="#5c5c5c" text-anchor="end">20</text>
+<text x="476" y="156" font-size="12" fill="#e65100">100%</text>
+<line x1="60" y1="344" x2="60" y2="152" stroke="#222222" stroke-width="1.2" />
+<text x="16" y="140" font-size="12" fill="#5c5c5c">matches</text>
+<rect x="74" y="257.6" width="56" height="86.4" rx="0" fill="#c62828" stroke="#222222" stroke-width="1.2" class="cl-quality-b0"/>
+<text x="102" y="361" font-size="13" fill="#222222" text-anchor="middle">loose wire</text>
+<text x="102" y="274.6" font-size="13" fill="#ffffff" font-weight="700" text-anchor="middle">9</text>
+<rect x="154" y="296" width="56" height="48" rx="0" fill="#c62828" stroke="#222222" stroke-width="1.2" class="cl-quality-b1"/>
+<text x="182" y="361" font-size="13" fill="#222222" text-anchor="middle">chain</text>
+<text x="182" y="313" font-size="13" fill="#ffffff" font-weight="700" text-anchor="middle">5</text>
+<rect x="234" y="315.2" width="56" height="28.8" rx="0" fill="#90a4ae" stroke="#222222" stroke-width="1.2" class="cl-quality-b2"/>
+<text x="262" y="361" font-size="13" fill="#222222" text-anchor="middle">code</text>
+<text x="262" y="332.2" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">3</text>
+<rect x="314" y="324.8" width="56" height="19.2" rx="0" fill="#90a4ae" stroke="#222222" stroke-width="1.2" class="cl-quality-b3"/>
+<text x="342" y="361" font-size="13" fill="#222222" text-anchor="middle">jam</text>
+<text x="342" y="319.8" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">2</text>
+<rect x="394" y="334.4" width="56" height="9.6" rx="0" fill="#90a4ae" stroke="#222222" stroke-width="1.2" class="cl-quality-b4"/>
+<text x="422" y="361" font-size="13" fill="#222222" text-anchor="middle">other</text>
+<text x="422" y="329.4" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">1</text>
+<g class="cl-quality-cum">
+<path d="M102.0 257.6L182.0 209.6L262.0 180.8L342.0 161.6L422.0 152.0" fill="none" stroke="#e65100" stroke-width="2.5" stroke-linejoin="round" />
+<circle cx="102" cy="257.6" r="4" fill="#e65100" stroke="none" stroke-width="1.5"/>
+<circle cx="182" cy="209.6" r="4" fill="#e65100" stroke="none" stroke-width="1.5"/>
+<circle cx="262" cy="180.8" r="4" fill="#e65100" stroke="none" stroke-width="1.5"/>
+<circle cx="342" cy="161.6" r="4" fill="#e65100" stroke="none" stroke-width="1.5"/>
+<circle cx="422" cy="152" r="4" fill="#e65100" stroke="none" stroke-width="1.5"/>
+<text x="192" y="227.6" font-size="13" fill="#e65100" font-weight="700">two causes: 70%</text>
+</g>
+<text x="16" y="384" font-size="13" fill="#222222" font-weight="700">Bad crimps, 8 of 400: 20,000 defects in a million. Six Sigma's target is 3.4.</text>
+<text x="16" y="402" font-size="12" fill="#5c5c5c">Example numbers.</text>
+</svg>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 380" width="520" height="380" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="cl-team-work-title cl-team-work-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="cl-team-work-title">From an argument to a test</title>
+<desc id="cl-team-work-desc">Animated, plays once and holds. Two boxes: one wants chain because it can't slip, the other wants belt because it is light and quiet. Their reasons become a shared list: no slip at 40 amps, light, quick to replace. A bench test decides, and the notebook records it.</desc>
+<style>
+.cl-team-work-a { opacity: 1; animation: cl-team-work-a 7s linear 1 both; }
+@keyframes cl-team-work-a { 0.000% { opacity: 0; } 14.286% { opacity: 0; } 21.429% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-team-work-b { opacity: 1; animation: cl-team-work-b 7s linear 1 both; }
+@keyframes cl-team-work-b { 0.000% { opacity: 0; } 37.143% { opacity: 0; } 44.286% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-team-work-c { opacity: 1; animation: cl-team-work-c 7s linear 1 both; }
+@keyframes cl-team-work-c { 0.000% { opacity: 0; } 60.000% { opacity: 0; } 67.143% { opacity: 1; } 100.000% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">From an argument to a test</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">Two people want different things. Ask why, then measure.</text>
+<rect x="16" y="66" width="226" height="36" rx="5" fill="#e3f2fd" stroke="#1565c0" stroke-width="2" />
+<text x="129" y="89" font-size="15" fill="#222222" font-weight="700" text-anchor="middle">"Use chain!"</text>
+<rect x="278" y="66" width="226" height="36" rx="5" fill="#fff3e0" stroke="#e65100" stroke-width="2" />
+<text x="391" y="89" font-size="15" fill="#222222" font-weight="700" text-anchor="middle">"Use a belt!"</text>
+<text x="129" y="124" font-size="13" fill="#1565c0" text-anchor="middle">Why? It can't slip.</text>
+<text x="391" y="124" font-size="13" fill="#e65100" text-anchor="middle">Why? It's light and needs no oil.</text>
+<g class="cl-team-work-a">
+<line x1="129" y1="132" x2="192.558" y2="157.065" stroke="#222222" stroke-width="2" />
+<path d="M200.0 160.0L191.1 160.8L194.0 153.3Z" fill="#222222"/>
+<line x1="391" y1="132" x2="327.442" y2="157.065" stroke="#222222" stroke-width="2" />
+<path d="M320.0 160.0L326.0 153.3L328.9 160.8Z" fill="#222222"/>
+<rect x="90" y="162" width="340" height="48" rx="5" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2" />
+<text x="260" y="183" font-size="13" fill="#222222" text-anchor="middle">What we both need: no slip at 40 A,</text>
+<text x="260" y="199" font-size="13" fill="#222222" text-anchor="middle">light, quick to replace</text>
+</g>
+<g class="cl-team-work-b">
+<line x1="260" y1="210" x2="260" y2="222" stroke="#222222" stroke-width="2" />
+<path d="M260.0 230.0L256.0 222.0L264.0 222.0Z" fill="#222222"/>
+<rect x="90" y="232" width="340" height="34" rx="5" fill="#eceff1" stroke="#222222" stroke-width="2" />
+<text x="260" y="254" font-size="13" fill="#222222" text-anchor="middle">Test both on the bench this afternoon</text>
+</g>
+<g class="cl-team-work-c">
+<line x1="260" y1="266" x2="260" y2="278" stroke="#222222" stroke-width="2" />
+<path d="M260.0 286.0L256.0 278.0L264.0 278.0Z" fill="#222222"/>
+<rect x="90" y="288" width="340" height="34" rx="5" fill="#eceff1" stroke="#222222" stroke-width="2" />
+<text x="260" y="310" font-size="13" fill="#222222" text-anchor="middle">The lead decides from the numbers. Notebook.</text>
+</g>
+<text x="16" y="350" font-size="13" fill="#222222" font-weight="700">People argue over answers. They usually agree on what the answer must do.</text>
+<text x="16" y="370" font-size="12" fill="#5c5c5c">After the decision, everyone builds the one that was picked.</text>
+</svg>

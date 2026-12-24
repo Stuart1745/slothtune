@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 380" width="520" height="380" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="cl-careers-roles-title cl-careers-roles-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="cl-careers-roles-title">One robot cell, three jobs</title>
+<desc id="cl-careers-roles-desc">Animated, plays once and holds. Three columns for a factory robot that loads parts. The engineer works out the design and answers for its safety, usually with a bachelor's degree. The technologist turns the design into a working line, usually with a bachelor's in engineering technology. The technician builds, wires, tests and repairs it, usually with a two-year degree or training. An arrow below goes from more theory to more hands-on.</desc>
+<style>
+.cl-careers-roles-c0 { opacity: 1; animation: cl-careers-roles-c0 6s linear 1 both; }
+@keyframes cl-careers-roles-c0 { 0.000% { opacity: 0; } 6.667% { opacity: 0; } 15.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-careers-roles-c1 { opacity: 1; animation: cl-careers-roles-c1 6s linear 1 both; }
+@keyframes cl-careers-roles-c1 { 0.000% { opacity: 0; } 28.333% { opacity: 0; } 36.667% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-careers-roles-c2 { opacity: 1; animation: cl-careers-roles-c2 6s linear 1 both; }
+@keyframes cl-careers-roles-c2 { 0.000% { opacity: 0; } 50.000% { opacity: 0; } 58.333% { opacity: 1; } 100.000% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">One robot cell, three jobs</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">From the idea to the machine that runs every day.</text>
+<g class="cl-careers-roles-c0">
+<rect x="14" y="66" width="158" height="210" rx="6" fill="#e3f2fd" stroke="#1565c0" stroke-width="2" />
+<text x="93" y="92" font-size="16" fill="#1565c0" font-weight="700" text-anchor="middle">Engineer</text>
+<text x="24" y="120" font-size="13" fill="#222222">Works out the forces,</text>
+<text x="24" y="139" font-size="13" fill="#222222">the speeds and the</text>
+<text x="24" y="158" font-size="13" fill="#222222">safety; signs off</text>
+<text x="24" y="177" font-size="13" fill="#222222">on the design</text>
+<line x1="24" y1="208" x2="162" y2="208" stroke="#1565c0" stroke-width="1" />
+<text x="24" y="230" font-size="12" fill="#5c5c5c">Usual start:</text>
+<text x="24" y="248" font-size="12" fill="#222222" font-weight="700">bachelor's degree,</text>
+<text x="24" y="264" font-size="12" fill="#222222" font-weight="700">math and theory</text>
+</g>
+<g class="cl-careers-roles-c1">
+<rect x="180" y="66" width="158" height="210" rx="6" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2" />
+<text x="259" y="92" font-size="16" fill="#2e7d32" font-weight="700" text-anchor="middle">Technologist</text>
+<text x="190" y="120" font-size="13" fill="#222222">Turns the design into</text>
+<text x="190" y="139" font-size="13" fill="#222222">a working line: picks</text>
+<text x="190" y="158" font-size="13" fill="#222222">parts, plans tests,</text>
+<text x="190" y="177" font-size="13" fill="#222222">improves it</text>
+<line x1="190" y1="208" x2="328" y2="208" stroke="#2e7d32" stroke-width="1" />
+<text x="190" y="230" font-size="12" fill="#5c5c5c">Usual start:</text>
+<text x="190" y="248" font-size="12" fill="#222222" font-weight="700">bachelor's in</text>
+<text x="190" y="264" font-size="12" fill="#222222" font-weight="700">eng. technology</text>
+</g>
+<g class="cl-careers-roles-c2">
+<rect x="346" y="66" width="158" height="210" rx="6" fill="#fff3e0" stroke="#e65100" stroke-width="2" />
+<text x="425" y="92" font-size="16" fill="#e65100" font-weight="700" text-anchor="middle">Technician</text>
+<text x="356" y="120" font-size="13" fill="#222222">Builds, wires, sets</text>
+<text x="356" y="139" font-size="13" fill="#222222">up, measures and</text>
+<text x="356" y="158" font-size="13" fill="#222222">repairs it, and finds</text>
+<text x="356" y="177" font-size="13" fill="#222222">why it stopped</text>
+<line x1="356" y1="208" x2="494" y2="208" stroke="#e65100" stroke-width="1" />
+<text x="356" y="230" font-size="12" fill="#5c5c5c">Usual start:</text>
+<text x="356" y="248" font-size="12" fill="#222222" font-weight="700">two-year degree</text>
+<text x="356" y="264" font-size="12" fill="#222222" font-weight="700">or training on the job</text>
+</g>
+<line x1="260" y1="306" x2="33" y2="306" stroke="#5c5c5c" stroke-width="2.5" />
+<path d="M24.0 306.0L33.0 301.5L33.0 310.5Z" fill="#5c5c5c"/>
+<line x1="260" y1="306" x2="487" y2="306" stroke="#5c5c5c" stroke-width="2.5" />
+<path d="M496.0 306.0L487.0 310.5L487.0 301.5Z" fill="#5c5c5c"/>
+<text x="24" y="330" font-size="13" fill="#222222">more theory and design</text>
+<text x="496" y="330" font-size="13" fill="#222222" text-anchor="end">more hands-on with the machine</text>
+<text x="16" y="362" font-size="12" fill="#5c5c5c">They overlap, and none works without the others. A robotics team has all three.</text>
+</svg>

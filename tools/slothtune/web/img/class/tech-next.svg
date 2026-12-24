@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 350" width="520" height="350" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="cl-tech-next-title cl-tech-next-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="cl-tech-next-title">Robots at work, worldwide</title>
+<desc id="cl-tech-next-desc">Animated, plays once and holds. In use: about 4.3 million in 2023 and 4.66 million in 2024, up 9 percent. New in 2024, 542,000: Asia 74 percent, Europe 16, the Americas 9.</desc>
+<style>
+.cl-tech-next-b0 { transform-origin: 64px 90px; animation: cl-tech-next-b0 5s linear 1 both; }
+@keyframes cl-tech-next-b0 { 0.000% { transform: scaleX(0.0000); } 8.000% { transform: scaleX(0.0000); } 9.600% { transform: scaleX(0.1000); } 11.200% { transform: scaleX(0.2000); } 12.800% { transform: scaleX(0.3000); } 14.400% { transform: scaleX(0.4000); } 16.000% { transform: scaleX(0.5000); } 17.600% { transform: scaleX(0.6000); } 19.200% { transform: scaleX(0.7000); } 20.800% { transform: scaleX(0.8000); } 22.400% { transform: scaleX(0.9000); } 24.000% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+.cl-tech-next-b1 { transform-origin: 64px 128px; animation: cl-tech-next-b1 5s linear 1 both; }
+@keyframes cl-tech-next-b1 { 0.000% { transform: scaleX(0.0000); } 28.000% { transform: scaleX(0.0000); } 29.600% { transform: scaleX(0.1000); } 31.200% { transform: scaleX(0.2000); } 32.800% { transform: scaleX(0.3000); } 34.400% { transform: scaleX(0.4000); } 36.000% { transform: scaleX(0.5000); } 37.600% { transform: scaleX(0.6000); } 39.200% { transform: scaleX(0.7000); } 40.800% { transform: scaleX(0.8000); } 42.400% { transform: scaleX(0.9000); } 44.000% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+.cl-tech-next-p0 { transform-origin: 16px 236px; animation: cl-tech-next-p0 5s linear 1 both; }
+@keyframes cl-tech-next-p0 { 0.000% { transform: scaleX(0.0000); } 48.000% { transform: scaleX(0.0000); } 49.200% { transform: scaleX(0.1000); } 50.400% { transform: scaleX(0.2000); } 51.600% { transform: scaleX(0.3000); } 52.800% { transform: scaleX(0.4000); } 54.000% { transform: scaleX(0.5000); } 55.200% { transform: scaleX(0.6000); } 56.400% { transform: scaleX(0.7000); } 57.600% { transform: scaleX(0.8000); } 58.800% { transform: scaleX(0.9000); } 60.000% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+.cl-tech-next-p1 { transform-origin: 380.768px 236px; animation: cl-tech-next-p1 5s linear 1 both; }
+@keyframes cl-tech-next-p1 { 0.000% { transform: scaleX(0.0000); } 60.000% { transform: scaleX(0.0000); } 61.200% { transform: scaleX(0.1000); } 62.400% { transform: scaleX(0.2000); } 63.600% { transform: scaleX(0.3000); } 64.800% { transform: scaleX(0.4000); } 66.000% { transform: scaleX(0.5000); } 67.200% { transform: scaleX(0.6000); } 68.400% { transform: scaleX(0.7000); } 69.600% { transform: scaleX(0.8000); } 70.800% { transform: scaleX(0.9000); } 72.000% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+.cl-tech-next-p2 { transform-origin: 459.636px 236px; animation: cl-tech-next-p2 5s linear 1 both; }
+@keyframes cl-tech-next-p2 { 0.000% { transform: scaleX(0.0000); } 72.000% { transform: scaleX(0.0000); } 73.200% { transform: scaleX(0.1000); } 74.400% { transform: scaleX(0.2000); } 75.600% { transform: scaleX(0.3000); } 76.800% { transform: scaleX(0.4000); } 78.000% { transform: scaleX(0.5000); } 79.200% { transform: scaleX(0.6000); } 80.400% { transform: scaleX(0.7000); } 81.600% { transform: scaleX(0.8000); } 82.800% { transform: scaleX(0.9000); } 84.000% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">Robots at work, worldwide</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">Factory robots in use, and where the new ones of 2024 went.</text>
+<text x="16" y="78" font-size="14" fill="#222222" font-weight="700">In use, millions</text>
+<text x="56" y="110" font-size="14" fill="#222222" font-weight="700" text-anchor="end">2023</text>
+<rect x="64" y="90" width="333.754" height="28" rx="0" fill="#90a4ae" stroke="none" stroke-width="1.5" class="cl-tech-next-b0"/>
+<text x="72" y="110" font-size="14" fill="#222222" font-weight="700">4.28</text>
+<text x="56" y="148" font-size="14" fill="#222222" font-weight="700" text-anchor="end">2024</text>
+<rect x="64" y="128" width="363.792" height="28" rx="0" fill="#1565c0" stroke="none" stroke-width="1.5" class="cl-tech-next-b1"/>
+<text x="72" y="148" font-size="14" fill="#ffffff" font-weight="700">4.66</text>
+<text x="504" y="184" font-size="13" fill="#1565c0" font-weight="700" text-anchor="end">up 9% in one year</text>
+<line x1="16" y1="200" x2="504" y2="200" stroke="#d6d6d6" stroke-width="1" />
+<text x="16" y="224" font-size="14" fill="#222222" font-weight="700">New in 2024: 542,000</text>
+<rect x="16" y="236" width="364.768" height="34" rx="0" fill="#c62828" stroke="#ffffff" stroke-width="1.5" class="cl-tech-next-p0"/>
+<text x="26" y="258" font-size="14" fill="#ffffff" font-weight="700">Asia 74%</text>
+<rect x="380.768" y="236" width="78.8687" height="34" rx="0" fill="#2e7d32" stroke="#ffffff" stroke-width="1.5" class="cl-tech-next-p1"/>
+<text x="380.768" y="288" font-size="13" fill="#2e7d32" font-weight="700">Europe 16%</text>
+<rect x="459.636" y="236" width="44.3636" height="34" rx="0" fill="#e65100" stroke="#ffffff" stroke-width="1.5" class="cl-tech-next-p2"/>
+<text x="502" y="224" font-size="13" fill="#e65100" font-weight="700" text-anchor="end">Americas 9%</text>
+<text x="16" y="318" font-size="13" fill="#222222" font-weight="700">A trend is a count over time, from someone who counts. "Everyone says" is not.</text>
+<text x="16" y="338" font-size="12" fill="#5c5c5c">International Federation of Robotics, World Robotics 2025. 2023 is worked back from the 9%.</text>
+</svg>

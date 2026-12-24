@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 330" width="520" height="330" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="cl-drawing-cad-title cl-drawing-cad-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="cl-drawing-cad-title">Sketch, part, drawing</title>
+<desc id="cl-drawing-cad-desc">Animated, plays once and holds. Three stages. A blue sketch that can still move turns black when its sizes are set: 3.00 by 2.00 with a hole 1.125 across. The sketch is pulled out 1 inch into a solid block. The drawing is made from the part.</desc>
+<style>
+.cl-drawing-cad-blue { opacity: 0; animation: cl-drawing-cad-blue 7s linear 1 both; }
+@keyframes cl-drawing-cad-blue { 0.000% { opacity: 1; } 25.714% { opacity: 1; } 31.429% { opacity: 0; } 100.000% { opacity: 0; } }
+.cl-drawing-cad-black { opacity: 1; animation: cl-drawing-cad-black 7s linear 1 both; }
+@keyframes cl-drawing-cad-black { 0.000% { opacity: 0; } 25.714% { opacity: 0; } 31.429% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-drawing-cad-dims { opacity: 1; animation: cl-drawing-cad-dims 7s linear 1 both; }
+@keyframes cl-drawing-cad-dims { 0.000% { opacity: 0; } 20.000% { opacity: 0; } 27.143% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-drawing-cad-solid { opacity: 1; animation: cl-drawing-cad-solid 7s linear 1 both; }
+@keyframes cl-drawing-cad-solid { 0.000% { opacity: 0; } 42.857% { opacity: 0; } 50.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-drawing-cad-sheet { opacity: 1; animation: cl-drawing-cad-sheet 7s linear 1 both; }
+@keyframes cl-drawing-cad-sheet { 0.000% { opacity: 0; } 62.857% { opacity: 0; } 70.000% { opacity: 1; } 100.000% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">Sketch, part, drawing</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">The same bearing block in Onshape.</text>
+<text x="16" y="78" font-size="14" fill="#222222" font-weight="700">1 Sketch</text>
+<text x="190" y="78" font-size="14" fill="#222222" font-weight="700">2 Extrude 1.00 in</text>
+<text x="366" y="78" font-size="14" fill="#222222" font-weight="700">3 Drawing</text>
+<g class="cl-drawing-cad-blue">
+<rect x="28" y="110" width="114" height="76" rx="0" fill="none" stroke="#1565c0" stroke-width="2.5" />
+<circle cx="85" cy="148" r="21.375" fill="none" stroke="#1565c0" stroke-width="2.5"/>
+</g>
+<g class="cl-drawing-cad-black">
+<rect x="28" y="110" width="114" height="76" rx="0" fill="none" stroke="#222222" stroke-width="2.5" />
+<circle cx="85" cy="148" r="21.375" fill="none" stroke="#222222" stroke-width="2.5"/>
+</g>
+<g class="cl-drawing-cad-dims">
+<text x="85" y="204" font-size="13" fill="#222222" text-anchor="middle">3.00</text>
+<text x="146" y="152" font-size="13" fill="#222222">2.00</text>
+<text x="85" y="153" font-size="12" fill="#222222" text-anchor="middle">Ø1.125</text>
+</g>
+<line x1="156" y1="200" x2="176" y2="200" stroke="#5c5c5c" stroke-width="2" />
+<path d="M184.0 200.0L176.0 204.0L176.0 196.0Z" fill="#5c5c5c"/>
+<g class="cl-drawing-cad-solid">
+<path d="M194 110l24 -24h114v76l-24 24h-114Z" fill="#90a4ae" stroke="#222222" stroke-width="2"/>
+<rect x="194" y="110" width="114" height="76" rx="0" fill="#cfd8dc" stroke="#222222" stroke-width="2" />
+<line x1="308" y1="110" x2="332" y2="86" stroke="#222222" stroke-width="2" />
+<circle cx="251" cy="148" r="21.375" fill="#90a4ae" stroke="#222222" stroke-width="2"/>
+<circle cx="251" cy="148" r="14.25" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+</g>
+<line x1="338" y1="200" x2="354" y2="200" stroke="#5c5c5c" stroke-width="2" />
+<path d="M362.0 200.0L354.0 204.0L354.0 196.0Z" fill="#5c5c5c"/>
+<g class="cl-drawing-cad-sheet">
+<rect x="370" y="92" width="134" height="110" rx="0" fill="#ffffff" stroke="#222222" stroke-width="2" />
+<rect x="382" y="134" width="48" height="32" rx="0" fill="none" stroke="#222222" stroke-width="1.6" />
+<circle cx="406" cy="150" r="9" fill="none" stroke="#222222" stroke-width="1.6"/>
+<rect x="382" y="108" width="48" height="16" rx="0" fill="none" stroke="#222222" stroke-width="1.6" />
+<rect x="442" y="134" width="16" height="32" rx="0" fill="none" stroke="#222222" stroke-width="1.6" />
+<rect x="430" y="178" width="74" height="24" rx="0" fill="#eceff1" stroke="#222222" stroke-width="1.4" />
+<text x="467" y="194" font-size="12" fill="#222222" text-anchor="middle">title block</text>
+</g>
+<line x1="16" y1="232" x2="504" y2="232" stroke="#d6d6d6" stroke-width="1" />
+<text x="16" y="254" font-size="12" fill="#222222">Blue lines can still move. Give every line a size or a rule until they all turn black.</text>
+<text x="16" y="274" font-size="12" fill="#222222">Change 3.00 to 3.25 in the sketch, and the part and the drawing both follow.</text>
+<text x="16" y="306" font-size="12" fill="#5c5c5c">Units, material, tolerance, name, date and version go in the title block.</text>
+</svg>

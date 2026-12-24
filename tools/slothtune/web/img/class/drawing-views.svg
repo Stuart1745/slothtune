@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 470" width="520" height="470" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="cl-drawing-views-title cl-drawing-views-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="cl-drawing-views-title">One block, three views</title>
+<desc id="cl-drawing-views-desc">Animated, plays once and holds. A bearing block 3 inches wide, 2 high and 1 deep. The top view is above the front view and the right side view is to its right. The front view shows the 1.125 inch bearing hole and the .75 inch hole through; the top and side show them as dashed hidden lines with center lines. Section A-A cuts through the middle: solid metal is hatched. Dimensions are in inches.</desc>
+<style>
+.cl-drawing-views-sec { opacity: 1; animation: cl-drawing-views-sec 6s linear 1 both; }
+@keyframes cl-drawing-views-sec { 0.000% { opacity: 0; } 50.000% { opacity: 0; } 58.333% { opacity: 1; } 100.000% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">One block, three views</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">Third-angle: each view sits on the side you look from.</text>
+<rect x="62" y="200" width="150" height="100" rx="0" fill="#f5f7f8" stroke="#222222" stroke-width="2.5" />
+<circle cx="137" cy="250" r="28.125" fill="#ffffff" stroke="#222222" stroke-width="2.5"/>
+<circle cx="137" cy="250" r="18.75" fill="#ffffff" stroke="#222222" stroke-width="2.5"/>
+<line x1="97" y1="250" x2="177" y2="250" stroke="#1565c0" stroke-width="1.2" stroke-dasharray="16 4 4 4"/>
+<line x1="137" y1="210" x2="137" y2="290" stroke="#1565c0" stroke-width="1.2" stroke-dasharray="16 4 4 4"/>
+<text x="62" y="192" font-size="13" fill="#222222" font-weight="700">front</text>
+<rect x="62" y="78" width="150" height="50" rx="0" fill="#f5f7f8" stroke="#222222" stroke-width="2.5" />
+<text x="62" y="70" font-size="13" fill="#222222" font-weight="700">top</text>
+<line x1="108.875" y1="103" x2="108.875" y2="128" stroke="#222222" stroke-width="1.6" stroke-dasharray="7 4"/>
+<line x1="165.125" y1="103" x2="165.125" y2="128" stroke="#222222" stroke-width="1.6" stroke-dasharray="7 4"/>
+<line x1="118.25" y1="78" x2="118.25" y2="103" stroke="#222222" stroke-width="1.6" stroke-dasharray="7 4"/>
+<line x1="155.75" y1="78" x2="155.75" y2="103" stroke="#222222" stroke-width="1.6" stroke-dasharray="7 4"/>
+<line x1="108.875" y1="103" x2="165.125" y2="103" stroke="#222222" stroke-width="1.6" stroke-dasharray="7 4"/>
+<line x1="137" y1="70" x2="137" y2="136" stroke="#1565c0" stroke-width="1.2" stroke-dasharray="16 4 4 4"/>
+<rect x="270" y="200" width="50" height="100" rx="0" fill="#f5f7f8" stroke="#222222" stroke-width="2.5" />
+<text x="270" y="192" font-size="13" fill="#222222" font-weight="700">right side</text>
+<line x1="270" y1="221.875" x2="295" y2="221.875" stroke="#222222" stroke-width="1.6" stroke-dasharray="7 4"/>
+<line x1="270" y1="278.125" x2="295" y2="278.125" stroke="#222222" stroke-width="1.6" stroke-dasharray="7 4"/>
+<line x1="295" y1="231.25" x2="320" y2="231.25" stroke="#222222" stroke-width="1.6" stroke-dasharray="7 4"/>
+<line x1="295" y1="268.75" x2="320" y2="268.75" stroke="#222222" stroke-width="1.6" stroke-dasharray="7 4"/>
+<line x1="295" y1="221.875" x2="295" y2="278.125" stroke="#222222" stroke-width="1.6" stroke-dasharray="7 4"/>
+<line x1="262" y1="250" x2="328" y2="250" stroke="#1565c0" stroke-width="1.2" stroke-dasharray="16 4 4 4"/>
+<g class="cl-drawing-views-sec">
+<text x="412" y="192" font-size="13" fill="#222222" font-weight="700">section A-A</text>
+<clipPath id="cv0"><path d="M420 200L445 200L445 200L470 200L470 231.25L445 231.25L445 221.875L420 221.875Z"/></clipPath>
+<g clip-path="url(#cv0)">
+<line x1="344" y1="300" x2="444" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="352" y1="300" x2="452" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="360" y1="300" x2="460" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="368" y1="300" x2="468" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="376" y1="300" x2="476" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="384" y1="300" x2="484" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="392" y1="300" x2="492" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="400" y1="300" x2="500" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="408" y1="300" x2="508" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="416" y1="300" x2="516" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="424" y1="300" x2="524" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="432" y1="300" x2="532" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="440" y1="300" x2="540" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="448" y1="300" x2="548" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="456" y1="300" x2="556" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="464" y1="300" x2="564" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="472" y1="300" x2="572" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="480" y1="300" x2="580" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="488" y1="300" x2="588" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="496" y1="300" x2="596" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="504" y1="300" x2="604" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="512" y1="300" x2="612" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="520" y1="300" x2="620" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="528" y1="300" x2="628" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="536" y1="300" x2="636" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="544" y1="300" x2="644" y2="200" stroke="#5c5c5c" stroke-width="1" />
+</g>
+<clipPath id="cv2"><path d="M420 278.125L445 278.125L445 268.75L470 268.75L470 300L445 300L445 300L420 300Z"/></clipPath>
+<g clip-path="url(#cv2)">
+<line x1="344" y1="300" x2="444" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="352" y1="300" x2="452" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="360" y1="300" x2="460" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="368" y1="300" x2="468" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="376" y1="300" x2="476" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="384" y1="300" x2="484" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="392" y1="300" x2="492" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="400" y1="300" x2="500" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="408" y1="300" x2="508" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="416" y1="300" x2="516" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="424" y1="300" x2="524" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="432" y1="300" x2="532" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="440" y1="300" x2="540" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="448" y1="300" x2="548" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="456" y1="300" x2="556" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="464" y1="300" x2="564" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="472" y1="300" x2="572" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="480" y1="300" x2="580" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="488" y1="300" x2="588" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="496" y1="300" x2="596" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="504" y1="300" x2="604" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="512" y1="300" x2="612" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="520" y1="300" x2="620" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="528" y1="300" x2="628" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="536" y1="300" x2="636" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="544" y1="300" x2="644" y2="200" stroke="#5c5c5c" stroke-width="1" />
+</g>
+<rect x="420" y="200" width="50" height="100" rx="0" fill="none" stroke="#222222" stroke-width="2.5" />
+<line x1="420" y1="221.875" x2="445" y2="221.875" stroke="#222222" stroke-width="2.5" />
+<line x1="445" y1="231.25" x2="470" y2="231.25" stroke="#222222" stroke-width="2.5" />
+<line x1="420" y1="278.125" x2="445" y2="278.125" stroke="#222222" stroke-width="2.5" />
+<line x1="445" y1="268.75" x2="470" y2="268.75" stroke="#222222" stroke-width="2.5" />
+<line x1="445" y1="221.875" x2="445" y2="278.125" stroke="#222222" stroke-width="2.5" />
+<line x1="412" y1="250" x2="478" y2="250" stroke="#1565c0" stroke-width="1.2" stroke-dasharray="16 4 4 4"/>
+</g>
+<line x1="137" y1="178" x2="137" y2="198" stroke="#c62828" stroke-width="2.5" />
+<line x1="137" y1="302" x2="137" y2="318" stroke="#c62828" stroke-width="2.5" />
+<text x="143" y="188" font-size="13" fill="#c62828" font-weight="700">A</text>
+<text x="143" y="316" font-size="13" fill="#c62828" font-weight="700">A</text>
+<line x1="62" y1="304" x2="62" y2="336" stroke="#5c5c5c" stroke-width="1" />
+<line x1="212" y1="304" x2="212" y2="336" stroke="#5c5c5c" stroke-width="1" />
+<line x1="117" y1="330" x2="68.4" y2="330" stroke="#5c5c5c" stroke-width="1.2" />
+<path d="M62.0 330.0L68.4 326.8L68.4 333.2Z" fill="#5c5c5c"/>
+<line x1="157" y1="330" x2="205.6" y2="330" stroke="#5c5c5c" stroke-width="1.2" />
+<path d="M212.0 330.0L205.6 333.2L205.6 326.8Z" fill="#5c5c5c"/>
+<text x="137" y="335" font-size="13" fill="#222222" text-anchor="middle">3.00</text>
+<line x1="34" y1="200" x2="58" y2="200" stroke="#5c5c5c" stroke-width="1" />
+<line x1="34" y1="300" x2="58" y2="300" stroke="#5c5c5c" stroke-width="1" />
+<line x1="40" y1="238" x2="40" y2="206.4" stroke="#5c5c5c" stroke-width="1.2" />
+<path d="M40.0 200.0L43.2 206.4L36.8 206.4Z" fill="#5c5c5c"/>
+<line x1="40" y1="262" x2="40" y2="293.6" stroke="#5c5c5c" stroke-width="1.2" />
+<path d="M40.0 300.0L36.8 293.6L43.2 293.6Z" fill="#5c5c5c"/>
+<text x="40" y="255" font-size="13" fill="#222222" text-anchor="middle">2.00</text>
+<line x1="156.688" y1="230.312" x2="240" y2="158" stroke="#5c5c5c" stroke-width="1.2" />
+<text x="244" y="154" font-size="13" fill="#222222">Ø1.125, .50 deep; Ø.75 through</text>
+<text x="445" y="322" font-size="13" fill="#222222" text-anchor="middle">1.00</text>
+<line x1="16" y1="356" x2="504" y2="356" stroke="#d6d6d6" stroke-width="1" />
+<text x="16" y="376" font-size="14" fill="#222222" font-weight="700">The lines are a code</text>
+<line x1="16" y1="394" x2="64" y2="394" stroke="#222222" stroke-width="2.5" />
+<text x="74" y="398" font-size="13" fill="#222222">visible edge: thick</text>
+<line x1="266" y1="394" x2="314" y2="394" stroke="#222222" stroke-width="1.6" stroke-dasharray="7 4"/>
+<text x="324" y="398" font-size="13" fill="#222222">hidden edge: dashes</text>
+<line x1="16" y1="416" x2="64" y2="416" stroke="#1565c0" stroke-width="1.2" stroke-dasharray="16 4 4 4"/>
+<text x="74" y="420" font-size="13" fill="#222222">center: long, short, long</text>
+<line x1="266" y1="416" x2="314" y2="416" stroke="#5c5c5c" stroke-width="1" />
+<text x="324" y="420" font-size="13" fill="#222222">dimension: thin</text>
+<line x1="16" y1="438" x2="64" y2="438" stroke="#c62828" stroke-width="2.5" />
+<text x="74" y="442" font-size="13" fill="#222222">cutting plane: where it's cut</text>
+<text x="266" y="442" font-size="13" fill="#222222">hatching: solid metal, sliced</text>
+<text x="16" y="462" font-size="12" fill="#5c5c5c">Colors are only to tell the lines apart here. Real drawings are black.</text>
+</svg>

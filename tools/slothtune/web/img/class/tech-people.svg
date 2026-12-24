@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 380" width="520" height="380" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="cl-tech-people-title cl-tech-people-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="cl-tech-people-title">New machines, new kinds of engineer</title>
+<desc id="cl-tech-people-desc">Animated, plays once and holds. A timeline from 1840 to 2030. Civil engineers 1852, mechanical 1880, electrical 1884, chemical 1908; the first factory robot 1961; 542,000 factory robots installed in 2024.</desc>
+<style>
+.cl-tech-people-e0 { opacity: 1; animation: cl-tech-people-e0 7s linear 1 both; }
+@keyframes cl-tech-people-e0 { 0.000% { opacity: 0; } 5.714% { opacity: 0; } 12.857% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-tech-people-e1 { opacity: 1; animation: cl-tech-people-e1 7s linear 1 both; }
+@keyframes cl-tech-people-e1 { 0.000% { opacity: 0; } 18.571% { opacity: 0; } 25.714% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-tech-people-e2 { opacity: 1; animation: cl-tech-people-e2 7s linear 1 both; }
+@keyframes cl-tech-people-e2 { 0.000% { opacity: 0; } 31.429% { opacity: 0; } 38.571% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-tech-people-e3 { opacity: 1; animation: cl-tech-people-e3 7s linear 1 both; }
+@keyframes cl-tech-people-e3 { 0.000% { opacity: 0; } 44.286% { opacity: 0; } 51.429% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-tech-people-e4 { opacity: 1; animation: cl-tech-people-e4 7s linear 1 both; }
+@keyframes cl-tech-people-e4 { 0.000% { opacity: 0; } 57.143% { opacity: 0; } 64.286% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-tech-people-e5 { opacity: 1; animation: cl-tech-people-e5 7s linear 1 both; }
+@keyframes cl-tech-people-e5 { 0.000% { opacity: 0; } 70.000% { opacity: 0; } 77.143% { opacity: 1; } 100.000% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">New machines, new kinds of engineer</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">When each field was big enough to start its own society in the United States.</text>
+<line x1="30" y1="200" x2="495.5" y2="200" stroke="#222222" stroke-width="3" />
+<line x1="54.5" y1="195" x2="54.5" y2="205" stroke="#222222" stroke-width="1.5" />
+<text x="54.5" y="220" font-size="12" fill="#5c5c5c" text-anchor="middle">1850</text>
+<line x1="115.75" y1="195" x2="115.75" y2="205" stroke="#222222" stroke-width="1.5" />
+<text x="115.75" y="220" font-size="12" fill="#5c5c5c" text-anchor="middle">1875</text>
+<line x1="177" y1="195" x2="177" y2="205" stroke="#222222" stroke-width="1.5" />
+<text x="177" y="220" font-size="12" fill="#5c5c5c" text-anchor="middle">1900</text>
+<line x1="238.25" y1="195" x2="238.25" y2="205" stroke="#222222" stroke-width="1.5" />
+<text x="238.25" y="220" font-size="12" fill="#5c5c5c" text-anchor="middle">1925</text>
+<line x1="299.5" y1="195" x2="299.5" y2="205" stroke="#222222" stroke-width="1.5" />
+<text x="299.5" y="220" font-size="12" fill="#5c5c5c" text-anchor="middle">1950</text>
+<line x1="360.75" y1="195" x2="360.75" y2="205" stroke="#222222" stroke-width="1.5" />
+<text x="360.75" y="220" font-size="12" fill="#5c5c5c" text-anchor="middle">1975</text>
+<line x1="422" y1="195" x2="422" y2="205" stroke="#222222" stroke-width="1.5" />
+<text x="422" y="220" font-size="12" fill="#5c5c5c" text-anchor="middle">2000</text>
+<line x1="483.25" y1="195" x2="483.25" y2="205" stroke="#222222" stroke-width="1.5" />
+<text x="483.25" y="220" font-size="12" fill="#5c5c5c" text-anchor="middle">2025</text>
+<g class="cl-tech-people-e0">
+<line x1="59.4" y1="200" x2="59.4" y2="102" stroke="#1565c0" stroke-width="2" />
+<circle cx="59.4" cy="200" r="6" fill="#1565c0" stroke="#ffffff" stroke-width="2"/>
+<text x="39.4" y="78" font-size="14" fill="#1565c0" font-weight="700">Civil, 1852</text>
+<text x="39.4" y="94" font-size="12" fill="#222222">canals, bridges, railroads</text>
+</g>
+<g class="cl-tech-people-e1">
+<line x1="128" y1="200" x2="128" y2="146" stroke="#2e7d32" stroke-width="2" />
+<circle cx="128" cy="200" r="6" fill="#2e7d32" stroke="#ffffff" stroke-width="2"/>
+<text x="134" y="122" font-size="14" fill="#2e7d32" font-weight="700">Mechanical, 1880</text>
+<text x="134" y="138" font-size="12" fill="#222222">steam engines, mills</text>
+</g>
+<g class="cl-tech-people-e2">
+<line x1="137.8" y1="200" x2="137.8" y2="248" stroke="#e65100" stroke-width="2" />
+<circle cx="137.8" cy="200" r="6" fill="#e65100" stroke="#ffffff" stroke-width="2"/>
+<text x="153.8" y="262" font-size="14" fill="#e65100" font-weight="700" text-anchor="end">Electrical, 1884</text>
+<text x="153.8" y="278" font-size="12" fill="#222222" text-anchor="end">telegraph, light, power</text>
+</g>
+<g class="cl-tech-people-e3">
+<line x1="196.6" y1="200" x2="196.6" y2="290" stroke="#6a1b9a" stroke-width="2" />
+<circle cx="196.6" cy="200" r="6" fill="#6a1b9a" stroke="#ffffff" stroke-width="2"/>
+<text x="192.6" y="304" font-size="14" fill="#6a1b9a" font-weight="700">Chemical, 1908</text>
+<text x="192.6" y="320" font-size="12" fill="#222222">oil, fertilizer, plastics</text>
+</g>
+<g class="cl-tech-people-e4">
+<line x1="326.45" y1="200" x2="326.45" y2="248" stroke="#c62828" stroke-width="2" />
+<circle cx="326.45" cy="200" r="6" fill="#c62828" stroke="#ffffff" stroke-width="2"/>
+<text x="310.45" y="262" font-size="14" fill="#c62828" font-weight="700">First factory robot, 1961</text>
+<text x="310.45" y="278" font-size="12" fill="#222222">unloads hot metal parts</text>
+</g>
+<g class="cl-tech-people-e5">
+<line x1="480.8" y1="200" x2="480.8" y2="146" stroke="#c62828" stroke-width="2" />
+<circle cx="480.8" cy="200" r="6" fill="#c62828" stroke="#ffffff" stroke-width="2"/>
+<text x="504.8" y="122" font-size="14" fill="#c62828" font-weight="700" text-anchor="end">542,000 robots</text>
+<text x="504.8" y="138" font-size="12" fill="#222222" text-anchor="end">put to work in 2024</text>
+</g>
+<text x="16" y="352" font-size="13" fill="#222222" font-weight="700">Each field grew when a new machine made problems nobody had solved yet.</text>
+<text x="16" y="372" font-size="12" fill="#5c5c5c">Society dates: ASCE, ASME, AIEE (now IEEE), AIChE. Robot counts: IFR.</text>
+</svg>

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 420" width="520" height="420" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="cl-drive-distance-title cl-drive-distance-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="cl-drive-distance-title">10 feet, counted in motor turns</title>
+<desc id="cl-drive-distance-desc">Animated, plays once and holds. A robot drives 10 feet in 2.5 seconds. Below, its speed: up to 5 feet a second in half a second, steady, then down from 8.75 feet to a stop at 10. A 3 inch wheel goes 9.42 inches a turn; with 4.71 to 1 gearing, 2.00 inches for each motor turn.</desc>
+<style>
+.cl-drive-distance-car {  animation: cl-drive-distance-car 6s linear 1 both; }
+@keyframes cl-drive-distance-car { 0.000% { transform: translate(-420.0px, 0px); } 10.000% { transform: translate(-420.0px, 0px); } 13.333% { transform: translate(-417.9px, 0px); } 16.667% { transform: translate(-411.6px, 0px); } 20.000% { transform: translate(-401.1px, 0px); } 23.333% { transform: translate(-386.4px, 0px); } 26.667% { transform: translate(-367.5px, 0px); } 30.000% { transform: translate(-346.5px, 0px); } 33.333% { transform: translate(-325.5px, 0px); } 36.667% { transform: translate(-304.5px, 0px); } 40.000% { transform: translate(-283.5px, 0px); } 43.333% { transform: translate(-262.5px, 0px); } 46.667% { transform: translate(-241.5px, 0px); } 50.000% { transform: translate(-220.5px, 0px); } 53.333% { transform: translate(-199.5px, 0px); } 56.667% { transform: translate(-178.5px, 0px); } 60.000% { transform: translate(-157.5px, 0px); } 63.333% { transform: translate(-136.5px, 0px); } 66.667% { transform: translate(-115.5px, 0px); } 70.000% { transform: translate(-94.5px, 0px); } 73.333% { transform: translate(-73.5px, 0px); } 76.667% { transform: translate(-52.5px, 0px); } 80.000% { transform: translate(-33.6px, 0px); } 83.333% { transform: translate(-18.9px, 0px); } 86.667% { transform: translate(-8.4px, 0px); } 90.000% { transform: translate(-2.1px, 0px); } 93.333% { transform: translate(0.0px, 0px); } 100.000% { transform: translate(0.0px, 0px); } }
+.cl-drive-distance-en { opacity: 1; animation: cl-drive-distance-en 6s linear 1 both; }
+@keyframes cl-drive-distance-en { 0.000% { opacity: 0; } 83.333% { opacity: 0; } 91.667% { opacity: 1; } 100.000% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">10 feet, counted in motor turns</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">60.0 turns of the motor, slowing down in time to stop.</text>
+<line x1="20" y1="122" x2="504" y2="122" stroke="#222222" stroke-width="2" />
+<line x1="60" y1="122" x2="60" y2="128" stroke="#222222" stroke-width="1.5" />
+<text x="60" y="142" font-size="12" fill="#5c5c5c" text-anchor="middle">0</text>
+<line x1="144" y1="122" x2="144" y2="128" stroke="#222222" stroke-width="1.5" />
+<text x="144" y="142" font-size="12" fill="#5c5c5c" text-anchor="middle">2</text>
+<line x1="228" y1="122" x2="228" y2="128" stroke="#222222" stroke-width="1.5" />
+<text x="228" y="142" font-size="12" fill="#5c5c5c" text-anchor="middle">4</text>
+<line x1="312" y1="122" x2="312" y2="128" stroke="#222222" stroke-width="1.5" />
+<text x="312" y="142" font-size="12" fill="#5c5c5c" text-anchor="middle">6</text>
+<line x1="396" y1="122" x2="396" y2="128" stroke="#222222" stroke-width="1.5" />
+<text x="396" y="142" font-size="12" fill="#5c5c5c" text-anchor="middle">8</text>
+<line x1="480" y1="122" x2="480" y2="128" stroke="#222222" stroke-width="1.5" />
+<text x="480" y="142" font-size="12" fill="#5c5c5c" text-anchor="middle">10 ft</text>
+<g class="cl-drive-distance-car">
+<rect x="440" y="96" width="40" height="15" rx="3" fill="#1565c0" stroke="#222222" stroke-width="1.5" />
+<circle cx="449" cy="116" r="6" fill="#37474f" stroke="#222222" stroke-width="1.5"/>
+<circle cx="471" cy="116" r="6" fill="#37474f" stroke="#222222" stroke-width="1.5"/>
+</g>
+<text x="16" y="78" font-size="13" fill="#222222">encoder:</text>
+<g class="cl-drive-distance-en">
+<text x="74" y="78" font-size="14" fill="#2e7d32" font-weight="700">60.0 turns = 120 in</text>
+</g>
+<text x="16" y="168" font-size="12" fill="#5c5c5c">speed, ft/s</text>
+<line x1="60" y1="290" x2="480" y2="290" stroke="#222222" stroke-width="1.5" />
+<line x1="60" y1="290" x2="60" y2="180" stroke="#222222" stroke-width="1.5" />
+<text x="52" y="294" font-size="12" fill="#5c5c5c" text-anchor="end">0</text>
+<text x="52" y="204" font-size="12" fill="#5c5c5c" text-anchor="end">5</text>
+<path d="M60.0 290.0L62.1 272.0L64.2 264.5L66.3 258.8L68.4 254.0L70.5 249.8L72.6 245.9L74.7 242.4L76.8 239.1L78.9 236.0L81.0 233.1L83.1 230.3L85.2 227.6L87.3 225.1L89.4 222.7L91.5 220.3L93.6 218.0L95.7 215.8L97.8 213.6L99.9 211.5L102.0 209.5L104.1 207.5L106.2 205.6L108.3 203.7L110.4 201.8L112.5 200.0L114.6 200.0L116.7 200.0L118.8 200.0L120.9 200.0L123.0 200.0L125.1 200.0L127.2 200.0L129.3 200.0L131.4 200.0L133.5 200.0L135.6 200.0L137.7 200.0L139.8 200.0L141.9 200.0L144.0 200.0L146.1 200.0L148.2 200.0L150.3 200.0L152.4 200.0L154.5 200.0L156.6 200.0L158.7 200.0L160.8 200.0L162.9 200.0L165.0 200.0L167.1 200.0L169.2 200.0L171.3 200.0L173.4 200.0L175.5 200.0L177.6 200.0L179.7 200.0L181.8 200.0L183.9 200.0L186.0 200.0L188.1 200.0L190.2 200.0L192.3 200.0L194.4 200.0L196.5 200.0L198.6 200.0L200.7 200.0L202.8 200.0L204.9 200.0L207.0 200.0L209.1 200.0L211.2 200.0L213.3 200.0L215.4 200.0L217.5 200.0L219.6 200.0L221.7 200.0L223.8 200.0L225.9 200.0L228.0 200.0L230.1 200.0L232.2 200.0L234.3 200.0L236.4 200.0L238.5 200.0L240.6 200.0L242.7 200.0L244.8 200.0L246.9 200.0L249.0 200.0L251.1 200.0L253.2 200.0L255.3 200.0L257.4 200.0L259.5 200.0L261.6 200.0L263.7 200.0L265.8 200.0L267.9 200.0L270.0 200.0L272.1 200.0L274.2 200.0L276.3 200.0L278.4 200.0L280.5 200.0L282.6 200.0L284.7 200.0L286.8 200.0L288.9 200.0L291.0 200.0L293.1 200.0L295.2 200.0L297.3 200.0L299.4 200.0L301.5 200.0L303.6 200.0L305.7 200.0L307.8 200.0L309.9 200.0L312.0 200.0L314.1 200.0L316.2 200.0L318.3 200.0L320.4 200.0L322.5 200.0L324.6 200.0L326.7 200.0L328.8 200.0L330.9 200.0L333.0 200.0L335.1 200.0L337.2 200.0L339.3 200.0L341.4 200.0L343.5 200.0L345.6 200.0L347.7 200.0L349.8 200.0L351.9 200.0L354.0 200.0L356.1 200.0L358.2 200.0L360.3 200.0L362.4 200.0L364.5 200.0L366.6 200.0L368.7 200.0L370.8 200.0L372.9 200.0L375.0 200.0L377.1 200.0L379.2 200.0L381.3 200.0L383.4 200.0L385.5 200.0L387.6 200.0L389.7 200.0L391.8 200.0L393.9 200.0L396.0 200.0L398.1 200.0L400.2 200.0L402.3 200.0L404.4 200.0L406.5 200.0L408.6 200.0L410.7 200.0L412.8 200.0L414.9 200.0L417.0 200.0L419.1 200.0L421.2 200.0L423.3 200.0L425.4 200.0L427.5 200.0L429.6 201.8L431.7 203.7L433.8 205.6L435.9 207.5L438.0 209.5L440.1 211.5L442.2 213.6L444.3 215.8L446.4 218.0L448.5 220.3L450.6 222.7L452.7 225.1L454.8 227.6L456.9 230.3L459.0 233.1L461.1 236.0L463.2 239.1L465.3 242.4L467.4 245.9L469.5 249.8L471.6 254.0L473.7 258.8L475.8 264.5L477.9 272.0L480.0 290.0" fill="none" stroke="#1565c0" stroke-width="3" stroke-linejoin="round" />
+<line x1="427.5" y1="186" x2="427.5" y2="290" stroke="#e65100" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="421.5" y="194" font-size="13" fill="#e65100" font-weight="700" text-anchor="end">start slowing at 8.75 ft</text>
+<text x="270" y="310" font-size="12" fill="#5c5c5c" text-anchor="middle">distance so far, ft (same scale as above)</text>
+<line x1="16" y1="324" x2="504" y2="324" stroke="#d6d6d6" stroke-width="1" />
+<text x="16" y="346" font-size="13" fill="#222222">One wheel turn: π × 3 in = 9.42 in</text>
+<text x="16" y="366" font-size="13" fill="#222222">One motor turn: 9.42 ÷ 4.71 = 2.00 in</text>
+<text x="16" y="386" font-size="13" fill="#222222" font-weight="700">10 ft: 120 ÷ 2.00 = 60.0 motor turns</text>
+<text x="16" y="410" font-size="12" fill="#5c5c5c">Black team's drive ratio, 4.71, and MAXSwerve's 3 in wheel, measured by its diameter.</text>
+</svg>

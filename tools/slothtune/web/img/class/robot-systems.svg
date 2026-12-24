@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 440" width="520" height="440" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="cl-robot-systems-title cl-robot-systems-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="cl-robot-systems-title">One ball, five systems</title>
+<desc id="cl-robot-systems-desc">Animated, plays once and holds. The trigger's signal goes from the gamepad to the laptop, by radio to the roboRIO, and over CAN to the SPARK MAX with ID 9. The battery's power goes through the main breaker and the PDH to the same SPARK. The motor turns the roller and the ball comes in. The motor's current goes back over CAN to the code.</desc>
+<style>
+.cl-robot-systems-roll { transform-origin: 326px 302px; animation: cl-robot-systems-roll 9s linear 1 both; }
+@keyframes cl-robot-systems-roll { 0.000% { transform: rotate(0deg); } 50.000% { transform: rotate(0deg); } 88.889% { transform: rotate(-720deg); } 100.000% { transform: rotate(-720deg); } }
+.cl-robot-systems-ball {  animation: cl-robot-systems-ball 9s linear 1 both; }
+@keyframes cl-robot-systems-ball { 0.000% { transform: translate(-180px, 0px); } 53.333% { transform: translate(-180px, 0px); } 77.778% { transform: translate(0px, 0px); } 100.000% { transform: translate(0px, 0px); } }
+.cl-robot-systems-sig { opacity: 0; animation: cl-robot-systems-sig 9s linear 1 both; }
+@keyframes cl-robot-systems-sig { 0.000% { opacity: 1; transform: translate(-374px, -80px); } 5.556% { opacity: 1; transform: translate(-374px, -80px); } 13.333% { opacity: 1; transform: translate(-244px, -80px); } 21.111% { opacity: 1; transform: translate(-114px, -80px); } 28.889% { opacity: 1; transform: translate(15px, -80px); } 36.667% { opacity: 1; transform: translate(0px, -62px); } 44.444% { opacity: 1; transform: translate(0px, 0px); } 51.111% { opacity: 0; } 100.000% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">One ball, five systems</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">What happens when the driver pulls the intake trigger.</text>
+<text x="16" y="74" font-size="13" fill="#1565c0" font-weight="700">Control and communication</text>
+<rect x="16" y="82" width="100" height="36" rx="5" fill="#e3f2fd" stroke="#1565c0" stroke-width="2" />
+<text x="66" y="105" font-size="13" fill="#222222" text-anchor="middle">gamepad</text>
+<rect x="146" y="82" width="100" height="36" rx="5" fill="#e3f2fd" stroke="#1565c0" stroke-width="2" />
+<text x="196" y="105" font-size="13" fill="#222222" text-anchor="middle">laptop</text>
+<line x1="116" y1="100" x2="135" y2="100" stroke="#1565c0" stroke-width="2.5" />
+<path d="M144.0 100.0L135.0 104.5L135.0 95.5Z" fill="#1565c0"/>
+<rect x="276" y="82" width="100" height="36" rx="5" fill="#e3f2fd" stroke="#1565c0" stroke-width="2" />
+<text x="326" y="105" font-size="13" fill="#222222" text-anchor="middle">radio</text>
+<line x1="246" y1="100" x2="265" y2="100" stroke="#1565c0" stroke-width="2.5" />
+<path d="M274.0 100.0L265.0 104.5L265.0 95.5Z" fill="#1565c0"/>
+<rect x="406" y="82" width="98" height="36" rx="5" fill="#e3f2fd" stroke="#1565c0" stroke-width="2" />
+<text x="455" y="105" font-size="13" fill="#222222" text-anchor="middle">roboRIO</text>
+<line x1="376" y1="100" x2="395" y2="100" stroke="#1565c0" stroke-width="2.5" />
+<path d="M404.0 100.0L395.0 104.5L395.0 95.5Z" fill="#1565c0"/>
+<text x="16" y="172" font-size="13" fill="#c62828" font-weight="700">Power</text>
+<rect x="16" y="180" width="100" height="36" rx="5" fill="#ffebee" stroke="#c62828" stroke-width="2" />
+<text x="66" y="203" font-size="13" fill="#222222" text-anchor="middle">battery</text>
+<rect x="146" y="180" width="100" height="36" rx="5" fill="#ffebee" stroke="#c62828" stroke-width="2" />
+<text x="196" y="203" font-size="13" fill="#222222" text-anchor="middle">120 A breaker</text>
+<line x1="116" y1="198" x2="135" y2="198" stroke="#c62828" stroke-width="2.5" />
+<path d="M144.0 198.0L135.0 202.5L135.0 193.5Z" fill="#c62828"/>
+<rect x="276" y="180" width="100" height="36" rx="5" fill="#ffebee" stroke="#c62828" stroke-width="2" />
+<text x="326" y="203" font-size="13" fill="#222222" text-anchor="middle">PDH, 40 A</text>
+<line x1="246" y1="198" x2="265" y2="198" stroke="#c62828" stroke-width="2.5" />
+<path d="M274.0 198.0L265.0 202.5L265.0 193.5Z" fill="#c62828"/>
+<rect x="406" y="180" width="98" height="44" rx="5" fill="#eceff1" stroke="#222222" stroke-width="2" />
+<text x="455" y="199" font-size="13" fill="#222222" text-anchor="middle">SPARK MAX</text>
+<text x="455" y="215" font-size="13" fill="#222222" text-anchor="middle">CAN ID 9</text>
+<line x1="376" y1="198" x2="395" y2="198" stroke="#c62828" stroke-width="2.5" />
+<path d="M404.0 198.0L395.0 202.5L395.0 193.5Z" fill="#c62828"/>
+<line x1="440" y1="118" x2="440" y2="169" stroke="#1565c0" stroke-width="2.5" />
+<path d="M440.0 178.0L435.5 169.0L444.5 169.0Z" fill="#1565c0"/>
+<text x="432" y="146" font-size="12" fill="#1565c0" font-weight="700" text-anchor="end">CAN: 80%</text>
+<line x1="478" y1="178" x2="478" y2="129" stroke="#2e7d32" stroke-width="2.5" />
+<path d="M478.0 120.0L482.5 129.0L473.5 129.0Z" fill="#2e7d32"/>
+<text x="484" y="162" font-size="12" fill="#2e7d32" font-weight="700">amps</text>
+<text x="16" y="274" font-size="13" fill="#e65100" font-weight="700">Mechanism</text>
+<rect x="406" y="284" width="98" height="36" rx="5" fill="#fff3e0" stroke="#e65100" stroke-width="2" />
+<text x="455" y="307" font-size="13" fill="#222222" text-anchor="middle">NEO motor</text>
+<line x1="455" y1="224" x2="455" y2="273" stroke="#c62828" stroke-width="2.5" />
+<path d="M455.0 282.0L450.5 273.0L459.5 273.0Z" fill="#c62828"/>
+<line x1="404" y1="302" x2="373" y2="302" stroke="#e65100" stroke-width="2.5" />
+<path d="M364.0 302.0L373.0 297.5L373.0 306.5Z" fill="#e65100"/>
+<text x="384" y="292" font-size="12" fill="#222222" text-anchor="middle">gears</text>
+<line x1="16" y1="356" x2="380" y2="356" stroke="#222222" stroke-width="2" />
+<g class="cl-robot-systems-roll">
+<circle cx="326" cy="302" r="24" fill="#e65100" stroke="#222222" stroke-width="2"/>
+<line x1="326" y1="280" x2="326" y2="324" stroke="#222222" stroke-width="2" />
+</g>
+<g class="cl-robot-systems-ball">
+<circle cx="276" cy="334" r="22" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<text x="16" y="338" font-size="13" fill="#222222">the ball</text>
+<circle class="cl-robot-systems-sig" cx="440" cy="180" r="7" fill="#1565c0" stroke="#ffffff" stroke-width="2"/>
+<text x="16" y="386" font-size="13" fill="#222222">Control decides, communication carries, power pushes, the mechanism moves,</text>
+<text x="16" y="406" font-size="13" fill="#222222">and sensing reports back. Break any one, and the ball stays on the floor.</text>
+<text x="16" y="430" font-size="12" fill="#5c5c5c">So when it does stay there, check them one at a time.</text>
+</svg>

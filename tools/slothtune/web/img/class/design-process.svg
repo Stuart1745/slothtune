@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 400" width="520" height="400" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="cl-design-process-title cl-design-process-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="cl-design-process-title">The design process is a loop</title>
+<desc id="cl-design-process-desc">Animated, plays once and holds. Eight steps. Define, research, brainstorm and choose run left to right; prototype, test, improve and finish run below them. An arrow goes from improve back to brainstorm: most ideas go around more than once.</desc>
+<style>
+.cl-design-process-s0 { opacity: 1; animation: cl-design-process-s0 8s linear 1 both; }
+@keyframes cl-design-process-s0 { 0.000% { opacity: 0; } 5.000% { opacity: 0; } 11.250% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-process-s1 { opacity: 1; animation: cl-design-process-s1 8s linear 1 both; }
+@keyframes cl-design-process-s1 { 0.000% { opacity: 0; } 13.750% { opacity: 0; } 20.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-process-s2 { opacity: 1; animation: cl-design-process-s2 8s linear 1 both; }
+@keyframes cl-design-process-s2 { 0.000% { opacity: 0; } 22.500% { opacity: 0; } 28.750% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-process-s3 { opacity: 1; animation: cl-design-process-s3 8s linear 1 both; }
+@keyframes cl-design-process-s3 { 0.000% { opacity: 0; } 31.250% { opacity: 0; } 37.500% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-process-s4 { opacity: 1; animation: cl-design-process-s4 8s linear 1 both; }
+@keyframes cl-design-process-s4 { 0.000% { opacity: 0; } 40.000% { opacity: 0; } 46.250% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-process-s5 { opacity: 1; animation: cl-design-process-s5 8s linear 1 both; }
+@keyframes cl-design-process-s5 { 0.000% { opacity: 0; } 48.750% { opacity: 0; } 55.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-process-s6 { opacity: 1; animation: cl-design-process-s6 8s linear 1 both; }
+@keyframes cl-design-process-s6 { 0.000% { opacity: 0; } 57.500% { opacity: 0; } 63.750% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-process-s7 { opacity: 1; animation: cl-design-process-s7 8s linear 1 both; }
+@keyframes cl-design-process-s7 { 0.000% { opacity: 0; } 66.250% { opacity: 0; } 72.500% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-process-back { opacity: 1; animation: cl-design-process-back 8s linear 1 both; }
+@keyframes cl-design-process-back { 0.000% { opacity: 0; } 75.000% { opacity: 0; } 81.250% { opacity: 1; } 100.000% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">The design process is a loop</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">Each step, for a new intake that picks up balls.</text>
+<g class="cl-design-process-s0">
+<rect x="14" y="66" width="112" height="84" rx="6" fill="#e3f2fd" stroke="#1565c0" stroke-width="2" />
+<text x="70" y="90" font-size="14" fill="#1565c0" font-weight="700" text-anchor="middle">1 Define</text>
+<text x="70" y="114" font-size="12" fill="#222222" text-anchor="middle">What must it do?</text>
+<text x="70" y="132" font-size="12" fill="#222222" text-anchor="middle">19 of 20 balls</text>
+</g>
+<line x1="126" y1="108" x2="132" y2="108" stroke="#222222" stroke-width="2" />
+<path d="M140.0 108.0L132.0 112.0L132.0 104.0Z" fill="#222222"/>
+<g class="cl-design-process-s1">
+<rect x="140" y="66" width="112" height="84" rx="6" fill="#e3f2fd" stroke="#1565c0" stroke-width="2" />
+<text x="196" y="90" font-size="14" fill="#1565c0" font-weight="700" text-anchor="middle">2 Research</text>
+<text x="196" y="114" font-size="12" fill="#222222" text-anchor="middle">What has worked</text>
+<text x="196" y="132" font-size="12" fill="#222222" text-anchor="middle">before?</text>
+</g>
+<line x1="252" y1="108" x2="258" y2="108" stroke="#222222" stroke-width="2" />
+<path d="M266.0 108.0L258.0 112.0L258.0 104.0Z" fill="#222222"/>
+<g class="cl-design-process-s2">
+<rect x="266" y="66" width="112" height="84" rx="6" fill="#e3f2fd" stroke="#1565c0" stroke-width="2" />
+<text x="322" y="90" font-size="14" fill="#1565c0" font-weight="700" text-anchor="middle">3 Brainstorm</text>
+<text x="322" y="114" font-size="12" fill="#222222" text-anchor="middle">Many ideas,</text>
+<text x="322" y="132" font-size="12" fill="#222222" text-anchor="middle">no judging yet</text>
+</g>
+<line x1="378" y1="108" x2="384" y2="108" stroke="#222222" stroke-width="2" />
+<path d="M392.0 108.0L384.0 112.0L384.0 104.0Z" fill="#222222"/>
+<g class="cl-design-process-s3">
+<rect x="392" y="66" width="112" height="84" rx="6" fill="#e3f2fd" stroke="#1565c0" stroke-width="2" />
+<text x="448" y="90" font-size="14" fill="#1565c0" font-weight="700" text-anchor="middle">4 Choose</text>
+<text x="448" y="114" font-size="12" fill="#222222" text-anchor="middle">Score them on</text>
+<text x="448" y="132" font-size="12" fill="#222222" text-anchor="middle">what matters</text>
+</g>
+<g class="cl-design-process-s4">
+<rect x="14" y="226" width="112" height="84" rx="6" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2" />
+<text x="70" y="250" font-size="14" fill="#2e7d32" font-weight="700" text-anchor="middle">5 Prototype</text>
+<text x="70" y="274" font-size="12" fill="#222222" text-anchor="middle">Plywood and a</text>
+<text x="70" y="292" font-size="12" fill="#222222" text-anchor="middle">spare motor</text>
+</g>
+<line x1="126" y1="268" x2="132" y2="268" stroke="#222222" stroke-width="2" />
+<path d="M140.0 268.0L132.0 272.0L132.0 264.0Z" fill="#222222"/>
+<g class="cl-design-process-s5">
+<rect x="140" y="226" width="112" height="84" rx="6" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2" />
+<text x="196" y="250" font-size="14" fill="#2e7d32" font-weight="700" text-anchor="middle">6 Test</text>
+<text x="196" y="274" font-size="12" fill="#222222" text-anchor="middle">20 tries: count</text>
+<text x="196" y="292" font-size="12" fill="#222222" text-anchor="middle">the misses</text>
+</g>
+<line x1="252" y1="268" x2="258" y2="268" stroke="#222222" stroke-width="2" />
+<path d="M266.0 268.0L258.0 272.0L258.0 264.0Z" fill="#222222"/>
+<g class="cl-design-process-s6">
+<rect x="266" y="226" width="112" height="84" rx="6" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2" />
+<text x="322" y="250" font-size="14" fill="#2e7d32" font-weight="700" text-anchor="middle">7 Improve</text>
+<text x="322" y="274" font-size="12" fill="#222222" text-anchor="middle">Change one thing,</text>
+<text x="322" y="292" font-size="12" fill="#222222" text-anchor="middle">test again</text>
+</g>
+<line x1="378" y1="268" x2="384" y2="268" stroke="#222222" stroke-width="2" />
+<path d="M392.0 268.0L384.0 272.0L384.0 264.0Z" fill="#222222"/>
+<g class="cl-design-process-s7">
+<rect x="392" y="226" width="112" height="84" rx="6" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2" />
+<text x="448" y="250" font-size="14" fill="#2e7d32" font-weight="700" text-anchor="middle">8 Finish</text>
+<text x="448" y="274" font-size="12" fill="#222222" text-anchor="middle">Build it, write it</text>
+<text x="448" y="292" font-size="12" fill="#222222" text-anchor="middle">up, share it</text>
+</g>
+<path d="M448.0 150.0L448.0 188.0L70.0 188.0" fill="none" stroke="#222222" stroke-width="2" stroke-linejoin="round" />
+<line x1="70" y1="188" x2="70" y2="216" stroke="#222222" stroke-width="2" />
+<path d="M70.0 224.0L66.0 216.0L74.0 216.0Z" fill="#222222"/>
+<g class="cl-design-process-back">
+<path d="M322.0 310.0L322.0 336.0L508.0 336.0" fill="none" stroke="#e65100" stroke-width="2.5" stroke-linejoin="round" />
+<path d="M508.0 336.0L508.0 58.0L322.0 58.0" fill="none" stroke="#e65100" stroke-width="2.5" stroke-linejoin="round" />
+<line x1="322" y1="56" x2="322" y2="58" stroke="#e65100" stroke-width="2" />
+<path d="M322.0 66.0L318.0 58.0L326.0 58.0Z" fill="#e65100"/>
+<text x="16" y="340" font-size="14" fill="#e65100" font-weight="700">Not good enough? Around again.</text>
+</g>
+<text x="16" y="366" font-size="12" fill="#5c5c5c">Failing a test early costs an afternoon. Failing at a match costs the match.</text>
+<text x="16" y="386" font-size="12" fill="#5c5c5c">Everything goes in the engineering notebook, the ideas you drop too.</text>
+</svg>
