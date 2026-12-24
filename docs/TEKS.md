@@ -12,9 +12,9 @@ Reading a lesson doesn't meet an expectation that says demonstrate, implement or
 
 | Course | Expectations | Taught | Introduced only | Not covered |
 |---|---|---|---|---|
-| Principles of Applied Engineering §127.391 | 61 | 3 | 9 | 49 |
-| Robotics I §127.395 | 53 | 8 | 13 | 32 |
-| Robotics II §127.396 | 71 | 10 | 24 | 37 |
+| Principles of Applied Engineering §127.391 | 61 | 5 | 7 | 49 |
+| Robotics I §127.395 | 53 | 10 | 13 | 30 |
+| Robotics II §127.396 | 71 | 24 | 18 | 29 |
 
 ## Lessons to add: controls and robotics
 
@@ -22,17 +22,11 @@ Most useful first.
 
 | # | Lesson | What it would hold | Expectations |
 |---|---|---|---|
-| 1 | Programming a robot (a new chapter, about 7 lessons) | Variables and outputs; if, else and switch; loops, and why robot code must never wait in one; methods; comments; a flowchart and pseudocode before the code; a sensor decision in the 20 ms loop. In Java, from our own robots' code. | Robotics II 7A, 7B, 7C, 7D, 7E, 7F, 7G, 7H, 7I, 7J |
-| 2 | Open loop and closed loop | Inputs, process, outputs. A timed drive against a drive to an encoder distance, and what a push does to each. | Principles 1B, 1C; Robotics II 5C |
-| 3 | Servo motors | What makes a servo: a motor, a gearbox, an angle sensor and a loop. Pulse-width control, angle limits, torque; a hobby servo beside a NEO holding a position. | Robotics I 6E; Robotics II 6G |
-| 4 | Thresholds: turning a reading into a decision | Working out the number from measured readings, noise included; two thresholds so it doesn't chatter; debounce. | Robotics II 6H, 5D |
-| 5 | Degrees of freedom and joints | Counting them for a drivebase, an elevator, an arm and a wrist; turning and sliding joints; what a design gains and pays for one more. | Robotics II 6B |
-| 6 | Linkages, grippers and end effectors | Four-bar linkages, rack and pinion, gripper force through a linkage; rollers against claws. | Robotics I 7C; Robotics II 8C |
-| 7 | Sizing an arm: torque, gear ratio and payload | From the piece's weight and the arm's length to the motor, the ratio, the time it takes and the current, with a safety margin. | Robotics I 7B |
-| 8 | Driving a distance with encoders | Counts to inches to a stop at 10 ft: measure, compute, test, correct. | Robotics II 6J |
-| 9 | Planning a path | Waypoints and geometry: a route around an obstacle, the turns and distances in it, and correcting it from the encoders, gyro and camera together. | Robotics II 6K |
-| 10 | Reading and drawing a wiring schematic | The symbols, then our own robot's power and CAN schematic, read and redrawn. | Robotics I 8H; Robotics II 9H |
-| 11 | How the robot's systems work together | Power, control, communication, sensing and mechanisms as one system, traced through picking up one piece. | Principles 1D, 6A, 7A |
+| 1 | Sizing an arm: torque, gear ratio and payload | From the piece's weight and the arm's length to the motor, the ratio, the time it takes and the current, with a safety margin. | Robotics I 7B |
+| 2 | Driving a distance with encoders | Counts to inches to a stop at 10 ft: measure, compute, test, correct. | Robotics II 6J |
+| 3 | Planning a path | Waypoints and geometry: a route around an obstacle, the turns and distances in it, and correcting it from the encoders, gyro and camera together. | Robotics II 6K |
+| 4 | Reading and drawing a wiring schematic | The symbols, then our own robot's power and CAN schematic, read and redrawn. | Robotics I 8H; Robotics II 9H |
+| 5 | How the robot's systems work together | Power, control, communication, sensing and mechanisms as one system, traced through picking up one piece. | Principles 1D, 6A, 7A |
 
 ## Lessons to add: the rest of the courses
 
@@ -59,8 +53,8 @@ Needed for the class, though not about controls.
 | | Expectation | Status | Lessons |
 |---|---|---|---|
 | 1A | investigate and report on the history of engineering disciplines, including chemical, civil, electrical, and mechanical engineering | Not covered |  |
-| 1B | identify the inputs, processes, and outputs associated with technological systems | Introduced | Introduced: A control loop |
-| 1C | describe the difference between open and closed systems | Introduced | Introduced: A control loop, Feedforward |
+| 1B | identify the inputs, processes, and outputs associated with technological systems | Taught | Taught: Open loop and closed loop; Introduced: A control loop |
+| 1C | describe the difference between open and closed systems | Taught | Taught: Open loop and closed loop; Introduced: A control loop, Feedforward |
 | 1D | describe how technological systems interact to achieve common goals | Introduced | Introduced: The CAN bus, FRC's CAN ID, The robot's heartbeat, A CAN message, Who talks first (arbitration), CAN bus load, CAN FD and more buses, The robot's network, NetworkTables, How fresh a value is |
 | 1E | compare engineering, science, and technology career paths, including entry-level employment, military service, apprenticeships, community and technical colleges, and universities | Not covered |  |
 | 1F | conduct and present research on emerging and innovative technology | Not covered |  |
@@ -217,7 +211,7 @@ Needed for the class, though not about controls.
 |---|---|---|---|
 | 5A | demonstrate the use of computers to manipulate a robotic or automated system and associated subsystems | Introduced | Introduced: Robot modes, The 2027 FIRST Driver Station, Moving to SystemCore in 2027, The robot's network, One team number, everywhere, NetworkTables, Dashboards, Deadband, YAGSL, Why redeploy, Pulling the robot's code off the robot |
 | 5B | maintain systems to ensure safe and proper function and precision operation | Introduced | Introduced: The battery, Charging a battery, Preventing brownouts, The wiggle test, After the match: reading the logs for what to fix, Heat estimate, Derate, Thermal override, SPARK firmware, Setting a roboRIO's team number, Imaging a roboRIO, Programming the radio, Re-flashing the radio, Stick drift, Button bounce, Backlash: the slack in the gears, The Canandgyro, The hand check, Bevel gear direction |
-| 5C | describe feedback control loops used to provide information | Taught | Taught: A control loop, Feedback (PID), kP - the spring, kD - the damper, kI - the grudge; Introduced: Flywheel shooters, Swerve module, Heading correction: YAGSL's heading hold, Setpoint, Measurement, Error, Control effort, Feedforward |
+| 5C | describe feedback control loops used to provide information | Taught | Taught: A control loop, Open loop and closed loop, Feedback (PID), kP - the spring, kD - the damper, kI - the grudge; Introduced: Flywheel shooters, Swerve module, Heading correction: YAGSL's heading hold, Setpoint, Measurement, Error, Control effort, Servo motors: control, angle and torque, Feedforward |
 | 5D | describe types and functions of sensors used in robotic systems | Taught | Taught: Touch and magnetic limit switches, Break-beam sensors, Time-of-flight distance sensors, The Hall effect, How current and voltage are sensed, How an encoder counts (quadrature), How a magnetic absolute encoder works, Motor encoder, Absolute encoder, The gyro, How a gyro works, How an accelerometer works, How a camera finds a tag; Introduced: Rollers and intakes, Conveyors and indexers, Handoffs, Pull-up and pull-down resistors, Contact bounce, and debouncing, The Canandgyro, Vision pose, Field of view and lens correction, The hand check, Measurement |
 
 ### (6) The student develops an understanding of engineering principles and fundamental physics.
@@ -228,15 +222,15 @@ Needed for the class, though not about controls.
 | 6B | demonstrate knowledge of motors, gears, gear ratios, and gear trains used in the robotic systems | Taught | Taught: Gear ratio; Introduced: Ratios, percents and metric prefixes, From motor turns to feet: conversion factors, Turning motion: angle, spin speed and torque, Simple machines: trading force for distance, Backlash: the slack in the gears, Bevel gear direction |
 | 6C | describe the application of the six simple machines to robotics | Taught | Taught: Ramps: the inclined plane, Simple machines: trading force for distance; Introduced: Elevators: continuous and cascade |
 | 6D | describe the operation of direct current (DC) motors, including control, speed, and torque | Taught | Taught: What a motor's numbers mean, Kv, Kt and efficiency: a brushless motor's numbers, Reading a motor curve, Brushed and brushless motors, Commutation: moving the power around the stator, Power in, power out, and heat; Introduced: Battery-side current, Force, work and power, Inrunners and outrunners, Pole pairs, Inside the controller: battery DC to three phases, Motors and controllers, Coast mode, Current limit, Stall, Control effort |
-| 6E | describe the operation of servo motors, including control, angle, and torque | Not covered |  |
+| 6E | describe the operation of servo motors, including control, angle, and torque | Taught | Taught: Servo motors: control, angle and torque |
 
 ### (7) The student develops an understanding of the characteristics and scope of manipulators, accumulators, and end effectors required for a robotic or automated system to function.
 
 | | Expectation | Status | Lessons |
 |---|---|---|---|
 | 7A | describe the relationship between robotic arm construction and robot stability | Taught | Taught: Stability: why robots tip over; Introduced: Center of mass: the balance point |
-| 7B | describe the relationship between torque and gear ratio to weight of payload in a robotic arm operation | Introduced | Introduced: Turning motion: angle, spin speed and torque, Center of mass: the balance point, Arms (pivots), Gear ratio, kG - gravity (kCos for an arm) |
-| 7C | demonstrate knowledge of linkages and gearing in end effectors used in a robotic arm system | Not covered |  |
+| 7B | describe the relationship between torque and gear ratio to weight of payload in a robotic arm operation | Introduced | Introduced: Turning motion: angle, spin speed and torque, Center of mass: the balance point, Arms (pivots), Linkages, grippers and end effectors, Gear ratio, kG - gravity (kCos for an arm) |
+| 7C | demonstrate knowledge of linkages and gearing in end effectors used in a robotic arm system | Taught | Taught: Linkages, grippers and end effectors |
 
 ### (8) The student uses engineering design methodologies.
 
@@ -322,7 +316,7 @@ Needed for the class, though not about controls.
 |---|---|---|---|
 | 5A | demonstrate the use of computers to manipulate a robotic or automated system and associated subsystems | Introduced | Introduced: The 2027 FIRST Driver Station, YAGSL, PathPlanner's settings and the first auto |
 | 5B | troubleshoot and maintain systems and subsystems to ensure safe and proper function and precision operation | Taught | Taught: The wiggle test, After the match: reading the logs for what to fix; Introduced: The battery, Preventing brownouts, How the robot's records show how it's built, Motors and controllers, CAN termination, FRC's CAN ID, SPARK firmware, Backlash: the slack in the gears, The hand check |
-| 5C | implement feedback control loops used to provide information | Introduced | Introduced: Steering on the absolute encoder, Heading correction: YAGSL's heading hold, What a Ramsete controller is (going deeper), A control loop, Feedforward from the model (going deeper), Feedback (PID), kP - the spring, kD - the damper, kI - the grudge, Integral windup, IZone, REV's units, A step response, Dead time, Why a slow loop is a late loop, How much delay a loop can take, Rise time, Overshoot, Settling time, Steady-state error, Oscillation, Poles: the loop's personality (going deeper), Saturation, Ramp rate, Measure, then compute, LQR: position gains from the model, SIMC: speed-loop gains, Estimating the unknown push (going deeper), Which gains a SPARK uses, Feedforward uses the setpoint, MAXMotion position, MAXMotion velocity, Allowed profile error, ProfiledPIDController, Following a path with swerve |
+| 5C | implement feedback control loops used to provide information | Introduced | Introduced: A sensor decision, 50 times a second, Steering on the absolute encoder, Heading correction: YAGSL's heading hold, What a Ramsete controller is (going deeper), A control loop, Open loop and closed loop, Feedforward from the model (going deeper), Feedback (PID), kP - the spring, kD - the damper, kI - the grudge, Integral windup, IZone, REV's units, A step response, Dead time, Why a slow loop is a late loop, How much delay a loop can take, Rise time, Overshoot, Settling time, Steady-state error, Oscillation, Poles: the loop's personality (going deeper), Saturation, Ramp rate, Measure, then compute, LQR: position gains from the model, SIMC: speed-loop gains, Estimating the unknown push (going deeper), Which gains a SPARK uses, Feedforward uses the setpoint, MAXMotion position, MAXMotion velocity, Allowed profile error, ProfiledPIDController, Following a path with swerve |
 | 5D | implement different types of sensors used in robotic or automated systems and their operations | Introduced | Introduced: Moving to SystemCore in 2027, Conveyors and indexers, Handoffs, Pull-up and pull-down resistors, Touch and magnetic limit switches, Break-beam sensors, Time-of-flight distance sensors, Inversion |
 
 ### (6) The student demonstrates an understanding of advanced mathematics and physics in robotic and automated systems.
@@ -330,13 +324,13 @@ Needed for the class, though not about controls.
 | | Expectation | Status | Lessons |
 |---|---|---|---|
 | 6A | apply the concepts of acceleration and velocity as they relate to robotic and automated systems | Taught | Taught: Position, displacement and velocity, Acceleration and the motion equations, Projectile motion: a shot's arc, Going around a curve: centripetal force, Motion with calculus: v = dx/dt, a = dv/dt, Motion profile, Trapezoidal profile; Introduced: Vectors, scalars and adding them, From robot motion to four wheels, Derivatives: how fast it is changing, Integrals: adding up the area, F = m a as a differential equation, A shot with air drag, one step at a time, MAXMotion's limits from the model, Cruise velocity, Max acceleration, ProfiledPIDController |
-| 6B | describe the term degrees of freedom and apply it to the design of joints used in robotic and automated systems | Not covered |  |
+| 6B | describe the term degrees of freedom and apply it to the design of joints used in robotic and automated systems | Taught | Taught: Degrees of freedom and joints |
 | 6C | describe angular momentum and integrate it in the design of robotic joint motion, stability, and mobility | Taught | Taught: What moment of inertia is; Introduced: Momentum and impulse: crashes, bumpers and shots |
 | 6D | use the impulse-momentum theory in the design of robotic and automated systems | Taught | Taught: Momentum and impulse: crashes, bumpers and shots |
-| 6E | explain translational, rotational, and oscillatory motion in the design of robotic and automated systems | Taught | Taught: Position, displacement and velocity, Springs, stored energy and bouncing, Turning motion: angle, spin speed and torque; Introduced: Degrees, radians and turns: one angle, three numbers, Acceleration and the motion equations, Going around a curve: centripetal force, Energy: moving, lifted and spinning, What moment of inertia is, Flywheel shooters, Elevators: continuous and cascade, Rotation with calculus: torque = I α and moment of inertia, kP - the spring, Oscillation, Sine-wave system ID (Bode) (going deeper) |
+| 6E | explain translational, rotational, and oscillatory motion in the design of robotic and automated systems | Taught | Taught: Position, displacement and velocity, Springs, stored energy and bouncing, Turning motion: angle, spin speed and torque; Introduced: Degrees, radians and turns: one angle, three numbers, Acceleration and the motion equations, Going around a curve: centripetal force, Energy: moving, lifted and spinning, What moment of inertia is, Flywheel shooters, Degrees of freedom and joints, Elevators: continuous and cascade, Rotation with calculus: torque = I α and moment of inertia, kP - the spring, Oscillation, Sine-wave system ID (Bode) (going deeper) |
 | 6F | apply the operation of direct current (DC) motors, including control, speed, and torque | Taught | Taught: What a motor's numbers mean, Kv, Kt and efficiency: a brushless motor's numbers, Reading a motor curve, Power in, power out, and heat, F = m a as a differential equation; Introduced: Force, work and power, Commutation: moving the power around the stator, Field-oriented control (FOC), From datasheet to model, Current limit, Stall, Heat estimate, Derate, kS - static friction, kV - volts per speed, kA - volts per acceleration, Saturation, Voltage sag, The measuring run, Measuring kS, kV, kA by hand, Voltage compensation |
-| 6G | apply the operation of servo motors, including control, angle, and torque | Not covered |  |
-| 6H | interpret sensor feedback and calculate threshold values | Introduced | Introduced: Rollers and intakes, Conveyors and indexers, Noise, average and spread, Averaging: smoother, but later, The exponential filter: a little of the new each loop, The median: one bad reading can't pull it, Rates from noisy readings, Deadband, Contact bounce, and debouncing, How current and voltage are sensed, Offset, Quantization, Fake wiggles from slow sampling, Speed filter, A tilted gyro feels gravity, Odometry plus cameras, Why hold still, Slip current, Blending guesses: the Kalman filter, Cleaning logs after the match (going deeper), Predicting past a delay (going deeper) |
+| 6G | apply the operation of servo motors, including control, angle, and torque | Taught | Taught: Servo motors: control, angle and torque |
+| 6H | interpret sensor feedback and calculate threshold values | Taught | Taught: A sensor decision, 50 times a second; Introduced: Rollers and intakes, Conveyors and indexers, Noise, average and spread, Averaging: smoother, but later, The exponential filter: a little of the new each loop, The median: one bad reading can't pull it, Rates from noisy readings, Deadband, Contact bounce, and debouncing, How current and voltage are sensed, Offset, Quantization, Fake wiggles from slow sampling, Speed filter, A tilted gyro feels gravity, Odometry plus cameras, Why hold still, Slip current, Blending guesses: the Kalman filter, Cleaning logs after the match (going deeper), Predicting past a delay (going deeper) |
 | 6I | apply measurement and geometry to calculate robot navigation | Taught | Taught: Transformations: turn and slide, From a move on the field to every motor, From a tag in the picture to the robot on the field, From robot motion to four wheels, Field-relative driving, Odometry, Odometry on arcs, Odometry plus cameras; Introduced: Degrees, radians and turns: one angle, three numbers, From motor turns to feet: conversion factors, Right triangles: sine, cosine and tangent, The unit circle: angles all the way around, Algebra and trig for robots, Angles that go around: wrapping, Vectors, scalars and adding them, Dot product: how much goes along, Matrices: grids of numbers that do math in one step, The gyro, Module optimization, YAGSL's skew and cosine compensation, How a camera finds a tag, Where the camera sits, Vision pose, Surveying the field's tags, Field of view and lens correction, Wheel size |
 | 6J | implement movement control using encoders | Introduced | Introduced: From motor turns to feet: conversion factors, Rates from noisy readings, How an encoder counts (quadrature), How a magnetic absolute encoder works, Motor encoder, Absolute encoder, Inversion, Offset, Encoder auto-sync, Steering on the absolute encoder, Swerve module, Odometry, Wheel size |
 | 6K | implement path planning using geometry and multiple sensor feedback | Introduced | Introduced: Safe moves for arm and elevator, From a tag in the picture to the robot on the field, Odometry, What a Ramsete controller is (going deeper), Why swerve doesn't need Ramsete (going deeper), Vision pose, Odometry plus cameras, PathPlanner's copy of the robot, PathPlanner's settings and the first auto, Blending guesses: the Kalman filter, Following a path with swerve, Fastest legal path (Choreo's idea) (going deeper), Model predictive control (going deeper) |
@@ -345,16 +339,16 @@ Needed for the class, though not about controls.
 
 | | Expectation | Status | Lessons |
 |---|---|---|---|
-| 7A | use coding languages and proper syntax | Introduced | Introduced: Constants: why so many names start with k |
-| 7B | use programming best practices for commenting and documentation | Not covered |  |
-| 7C | describe how and why logic is used to control the flow of the program | Not covered |  |
-| 7D | create a program flowchart and write the pseudocode for a program to perform an operation | Not covered |  |
-| 7E | create algorithms for evaluating a condition and performing an appropriate action using decisions | Introduced | Introduced: Handoffs, Advice: one rule at a time |
-| 7F | create algorithms that loop through a series of actions for a specified increment and for as long as a given condition exists | Introduced | Introduced: One round of the auto-tuner |
-| 7G | create algorithms that evaluate sensor data as variables to provide feedback control | Introduced | Introduced: Averaging: smoother, but later, The exponential filter: a little of the new each loop, From stick to speed: deadband and scale, Speed filter, Error |
-| 7H | use output commands and variables | Introduced | Introduced: Constants: why so many names start with k, Topics and tables, From stick to speed: deadband and scale |
-| 7I | use selection programming structures such as jumps, loops, switch, and case | Not covered |  |
-| 7J | implement subroutines and functions | Not covered |  |
+| 7A | use coding languages and proper syntax | Taught | Taught: Variables and outputs: names for numbers; Introduced: Constants: why so many names start with k, Methods: name a job once, use it anywhere |
+| 7B | use programming best practices for commenting and documentation | Taught | Taught: Comments and documentation |
+| 7C | describe how and why logic is used to control the flow of the program | Taught | Taught: Decisions: if, else and switch; Introduced: Flowcharts and pseudocode: plan before you type |
+| 7D | create a program flowchart and write the pseudocode for a program to perform an operation | Taught | Taught: Flowcharts and pseudocode: plan before you type |
+| 7E | create algorithms for evaluating a condition and performing an appropriate action using decisions | Taught | Taught: Decisions: if, else and switch, A sensor decision, 50 times a second; Introduced: Handoffs, Advice: one rule at a time |
+| 7F | create algorithms that loop through a series of actions for a specified increment and for as long as a given condition exists | Taught | Taught: Loops, and why robot code never waits; Introduced: One round of the auto-tuner |
+| 7G | create algorithms that evaluate sensor data as variables to provide feedback control | Taught | Taught: A sensor decision, 50 times a second; Introduced: Averaging: smoother, but later, The exponential filter: a little of the new each loop, From stick to speed: deadband and scale, Speed filter, Error |
+| 7H | use output commands and variables | Taught | Taught: Variables and outputs: names for numbers; Introduced: Constants: why so many names start with k, Topics and tables, From stick to speed: deadband and scale |
+| 7I | use selection programming structures such as jumps, loops, switch, and case | Taught | Taught: Decisions: if, else and switch, Loops, and why robot code never waits |
+| 7J | implement subroutines and functions | Taught | Taught: Methods: name a job once, use it anywhere |
 
 ### (8) The student develops an understanding of the characteristics and scope of manipulators, accumulators, and end effectors required for a robotic or automated system to function.
 
@@ -362,7 +356,7 @@ Needed for the class, though not about controls.
 |---|---|---|---|
 | 8A | demonstrate knowledge of robotic or automated system arm construction | Taught | Taught: Arms (pivots), Two-jointed arms; Introduced: Forward kinematics: from joint angles to the hand, Inverse kinematics: from where the hand should be to joint angles |
 | 8B | demonstrate an understanding and apply the concepts of torque, gear ratio, stability, and weight of payload in a robotic or automated system arm operation | Taught | Taught: Center of mass: the balance point, Arms (pivots), Two-jointed arms; Introduced: Stability: why robots tip over, Gear ratio, kG - gravity (kCos for an arm) |
-| 8C | demonstrate an understanding and apply the concepts of linkages and gearing in end effectors and their use in a robotic or an automated arm system | Not covered |  |
+| 8C | demonstrate an understanding and apply the concepts of linkages and gearing in end effectors and their use in a robotic or an automated arm system | Taught | Taught: Linkages, grippers and end effectors |
 
 ### (9) The student uses engineering design methodologies.
 

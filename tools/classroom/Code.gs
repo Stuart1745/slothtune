@@ -6,7 +6,7 @@
  * If the class doesn't exist yet, build makes it, owned by that teacher and with no students in it.
  *
  * What it makes, for each unit: a topic, one reading item that links the unit's lessons, a practice quiz (a
- * self-grading Google Form) on an ungraded assignment, and a short-answer question for each task at the shop.
+ * self-grading Google Form, or two when it has over 20 questions) on an ungraded assignment, and a short-answer question for each task at the shop.
  *
  * What it promises:
  *  - Everything is made as a DRAFT. Students see nothing until the teacher posts it.
@@ -20,7 +20,7 @@ const CONFIG = {
   className: 'Robotics 1',        // the class's exact name in Google Classroom
   section: '9th and 10th grade',
   domain: 'rawrobotics.org',      // the teacher's account must be here, so the class never lands in a personal one
-  units: 1,                       // how many units to fill, from the first: look at 1, then make it 12
+  units: 1,                       // how many units to fill, from the first: look at 1, then make it 16
   pointsPerQuestion: 1,
   budgetMs: 4.5 * 60 * 1000,      // Apps Script stops a run at 6 minutes: stop cleanly before that
 };
@@ -103,39 +103,42 @@ function unitPlan_(u, i, state) {
       + 'edit "' + read.title + '" by hand, or delete it and run forget("' + u.id + '", "read").' });
   }
 
-  if (u.questions.length) {
-    const quizHash = hash_([u.title, u.questions, CONFIG.pointsPerQuestion]);
-    const title = n + ' practice quiz: ' + u.title;
-    if (!state.form) {
-      steps.push({ say: n + ': make the quiz form', run: (room, st) => {
+  // Most units have one quiz; one with more than 20 questions has two (decision 384). The first keeps the plain names.
+  u.quizzes.forEach((quiz, k) => {
+    const FORM = k ? 'form' + (k + 1) : 'form', QUIZ = k ? 'quiz' + (k + 1) : 'quiz';
+    const quizHash = hash_([quiz.title, quiz.questions, CONFIG.pointsPerQuestion]);
+    const title = n + ' practice quiz: ' + quiz.title;
+    const which = u.quizzes.length > 1 ? 'quiz ' + (k + 1) : 'the quiz';
+    if (!state[FORM]) {
+      steps.push({ say: n + ': make the form for ' + which, run: (room, st) => {
         const form = FormApp.create(title);
-        st.form = { id: form.getId(), url: form.getPublishedUrl(), hash: '' };
+        st[FORM] = { id: form.getId(), url: form.getPublishedUrl(), hash: '' };
       } });
     }
-    if (!state.form || state.form.hash !== quizHash) {
-      const answered = state.form && state.form.hash ? FormApp.openById(state.form.id).getResponses().length : 0;
+    if (!state[FORM] || state[FORM].hash !== quizHash) {
+      const answered = state[FORM] && state[FORM].hash ? FormApp.openById(state[FORM].id).getResponses().length : 0;
       if (answered) {
-        steps.push({ say: n + ': the quiz changed, but ' + answered + ' student(s) already answered it. Left as it is.' });
+        steps.push({ say: n + ': ' + which + ' changed, but ' + answered + ' student(s) already answered it. Left as it is.' });
       } else {
-        steps.push({ say: n + ': write ' + u.questions.length + ' quiz questions', run: (room, st) => {
-          fillForm_(FormApp.openById(st.form.id), title, u);
-          st.form.hash = quizHash;
+        steps.push({ say: n + ': write ' + quiz.questions.length + ' questions for ' + which, run: (room, st) => {
+          fillForm_(FormApp.openById(st[FORM].id), title, u, quiz);
+          st[FORM].hash = quizHash;
         } });
       }
     }
-    if (!state.quiz) {
-      steps.push({ say: n + ': make the quiz assignment (practice: ungraded)', run: (room, st) => {
+    if (!state[QUIZ]) {
+      steps.push({ say: n + ': make the assignment for ' + which + ' (practice: ungraded)', run: (room, st) => {
         // No maxPoints: Classroom then calls it ungraded. The score lives in the form (Stuart, decision 383).
-        st.quiz = { id: Classroom.Courses.CourseWork.create({
+        st[QUIZ] = { id: Classroom.Courses.CourseWork.create({
           title, workType: 'ASSIGNMENT', state: 'DRAFT', topicId: st.topic,
           description: 'This is practice: your score is for you and doesn\'t count toward a grade. Read the unit\'s '
             + 'lessons first; you may look back at them. Your score and the reason for each answer show when you send '
             + 'it, and you can take it again.',
-          materials: [{ link: { url: st.form.url, title } }],
+          materials: [{ link: { url: st[FORM].url, title } }],
         }, room).id };
       } });
     }
-  }
+  });
 
   u.tasks.forEach((t, k) => {
     const have = (state.tasks || [])[k], h = hash_(t), title = 'At the shop: ' + t.title;
@@ -166,7 +169,7 @@ function readItem_(u, n) {
 }
 
 /** Writes the quiz into the form, replacing what was there. Only ever called when nobody has answered. */
-function fillForm_(form, title, u) {
+function fillForm_(form, title, u, quiz) {
   form.getItems().forEach(it => form.deleteItem(it));
   form.setTitle(title)
     .setDescription('Practice: take it as often as you like. Every question comes from this unit\'s lessons, and you may look back at them.')
@@ -176,7 +179,7 @@ function fillForm_(form, title, u) {
     .setShuffleQuestions(true);
   const lesson = {};
   u.lessons.forEach(l => { lesson[l.key] = l; });
-  u.questions.forEach(q => {
+  quiz.questions.forEach(q => {
     const from = lesson[q.lesson];
     const note = () => FormApp.createFeedback().setText(q.why).addLink(from.url, 'Lesson: ' + from.title).build();
     const item = form.addMultipleChoiceItem();
@@ -195,17 +198,17 @@ function readCourse_() {
   const r = UrlFetchApp.fetch(CONFIG.source, { muteHttpExceptions: true });
   if (r.getResponseCode() !== 200) throw new Error('Could not read the course from GitHub (' + r.getResponseCode() + '). Try again later.');
   const doc = JSON.parse(r.getContentText('UTF-8'));
-  if (doc.format !== 1) throw new Error('The course file has a new format: get the newest Code.gs.');
+  if (doc.format !== 2) throw new Error('The course file has a new format: get the newest Code.gs.');
   const course = doc.courses.filter(c => c.id === CONFIG.course)[0];
   if (!course) throw new Error('No course "' + CONFIG.course + '" in the file.');
   course.units = course.units.slice(0, CONFIG.units);
   course.units.forEach(u => {
     if (!u.lessons.length || u.lessons.length > 20) throw new Error(u.id + ': a reading item takes 1 to 20 lessons.');
-    u.questions.forEach(q => {
+    u.quizzes.forEach(z => z.questions.forEach(q => {
       if (q.choices.length !== 4 || !(q.answer >= 0 && q.answer < 4) || !u.lessons.some(l => l.key === q.lesson)) {
         throw new Error(u.id + ': a broken question: ' + q.q);
       }
-    });
+    }));
   });
   return course;
 }
@@ -268,7 +271,7 @@ function save_(unit, state) {
   PropertiesService.getScriptProperties().setProperty('unit.' + unit, JSON.stringify(state));
 }
 
-/** After you delete an item by hand: forget("u03", "read" | "quiz" | "form" | "tasks") lets build make it again. */
+/** After you delete an item by hand: forget("u03", "read" | "quiz" | "form" | "quiz2" | "form2" | "tasks") lets build make it again. */
 function forget(unit, what) {
   const state = load_(unit);
   delete state[what];

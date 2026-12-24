@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 452" width="520" height="452" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="c-comments-title c-comments-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="c-comments-title">Say why, not what</title>
+<desc id="c-comments-desc">Animated, plays once and holds. Three pairs. A name with no unit, a = 90, becomes armAngleDegrees = 90. A comment that repeats the code, set speed to 0.8, becomes one that gives the reason: above 0.8 the piece bounces back out. A method with nothing becomes one with a javadoc line, Intake in while held, which the editor shows when you point at the name.</desc>
+<style>
+.c-comments-b0 { opacity: 1; animation: c-comments-b0 7s linear 1 both; }
+@keyframes c-comments-b0 { 0.000% { opacity: 0; } 11.429% { opacity: 0; } 18.571% { opacity: 1; } 100.000% { opacity: 1; } }
+.c-comments-b1 { opacity: 1; animation: c-comments-b1 7s linear 1 both; }
+@keyframes c-comments-b1 { 0.000% { opacity: 0; } 37.143% { opacity: 0; } 44.286% { opacity: 1; } 100.000% { opacity: 1; } }
+.c-comments-b2 { opacity: 1; animation: c-comments-b2 7s linear 1 both; }
+@keyframes c-comments-b2 { 0.000% { opacity: 0; } 62.857% { opacity: 0; } 70.000% { opacity: 1; } 100.000% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">Say why, not what</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">The code already says what it does. A comment says what the code can't.</text>
+<text x="16" y="72" font-size="14" fill="#222222" font-weight="700">1. Put the unit in the name</text>
+<rect x="16" y="82" width="206" height="30" rx="4" fill="#f7f9fa" stroke="#d6d6d6" stroke-width="1.2" />
+<text x="25" y="101" font-size="12" fill="#222222" font-family="Consolas, Menlo, monospace">double a = 90;</text>
+<g class="c-comments-b0">
+<line x1="228" y1="97" x2="239" y2="97" stroke="#2e7d32" stroke-width="2.5" />
+<path d="M248.0 97.0L239.0 101.5L239.0 92.5Z" fill="#2e7d32"/>
+<rect x="254" y="82" width="250" height="30" rx="4" fill="#f7f9fa" stroke="#d6d6d6" stroke-width="1.2" />
+<text x="263" y="101" font-size="12" fill="#222222" font-family="Consolas, Menlo, monospace">double armAngleDegrees = 90;</text>
+<text x="254" y="130" font-size="12" fill="#2e7d32">Now nobody has to guess the unit.</text>
+</g>
+<text x="16" y="170" font-size="14" fill="#222222" font-weight="700">2. Give the reason</text>
+<rect x="16" y="180" width="206" height="48" rx="4" fill="#f7f9fa" stroke="#d6d6d6" stroke-width="1.2" />
+<text x="25" y="199" font-size="12" fill="#222222" font-family="Consolas, Menlo, monospace">// set speed to 0.8</text>
+<text x="25" y="217" font-size="12" fill="#222222" font-family="Consolas, Menlo, monospace">motor.set(0.8);</text>
+<g class="c-comments-b1">
+<line x1="228" y1="204" x2="239" y2="204" stroke="#2e7d32" stroke-width="2.5" />
+<path d="M248.0 204.0L239.0 208.5L239.0 199.5Z" fill="#2e7d32"/>
+<rect x="254" y="180" width="250" height="48" rx="4" fill="#f7f9fa" stroke="#d6d6d6" stroke-width="1.2" />
+<text x="263" y="199" font-size="12" fill="#222222" font-family="Consolas, Menlo, monospace">// above 0.8 the piece bounces out</text>
+<text x="263" y="217" font-size="12" fill="#222222" font-family="Consolas, Menlo, monospace">motor.set(IN_SPEED);</text>
+<text x="504" y="246" font-size="12" fill="#2e7d32" text-anchor="end">The next person won't turn it up and find out again.</text>
+</g>
+<text x="16" y="282" font-size="14" fill="#222222" font-weight="700">3. Describe each method</text>
+<rect x="16" y="292" width="206" height="30" rx="4" fill="#f7f9fa" stroke="#d6d6d6" stroke-width="1.2" />
+<text x="25" y="311" font-size="12" fill="#222222" font-family="Consolas, Menlo, monospace">public Command intakeIn()</text>
+<g class="c-comments-b2">
+<line x1="228" y1="307" x2="239" y2="307" stroke="#2e7d32" stroke-width="2.5" />
+<path d="M248.0 307.0L239.0 311.5L239.0 302.5Z" fill="#2e7d32"/>
+<rect x="254" y="292" width="250" height="48" rx="4" fill="#f7f9fa" stroke="#d6d6d6" stroke-width="1.2" />
+<text x="263" y="311" font-size="12" fill="#222222" font-family="Consolas, Menlo, monospace">/** Intake in while held. */</text>
+<text x="263" y="329" font-size="12" fill="#222222" font-family="Consolas, Menlo, monospace">public Command intakeIn()</text>
+<text x="504" y="358" font-size="12" fill="#2e7d32" text-anchor="end">Point at intakeIn anywhere in VS Code and it shows that line.</text>
+</g>
+<line x1="16" y1="398" x2="504" y2="398" stroke="#d6d6d6" stroke-width="1" />
+<text x="16" y="420" font-size="13" fill="#222222" font-weight="700">A comment that is wrong is worse than none.</text>
+<text x="16" y="440" font-size="12" fill="#5c5c5c">When you change the code, change the comment above it in the same minute.</text>
+</svg>

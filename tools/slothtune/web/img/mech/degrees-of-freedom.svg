@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 470" width="520" height="470" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="k-dof-title k-dof-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="k-dof-title">Degrees of freedom: count the separate moves</title>
+<desc id="k-dof-desc">Animated, plays once and holds. Top: a drivebase seen from above moves three ways: forward and back, side to side, and turning; three degrees of freedom. A sliding joint and a turning joint have one each. Bottom: an elevator has 1, an elevator with a wrist 2, and an arm with shoulder, elbow and wrist 3. Each joint moves in turn.</desc>
+<style>
+.k-dof-x {  animation: k-dof-x 9s linear 1 both; }
+@keyframes k-dof-x { 0.000% { transform: translate(0px,0px); } 6.667% { transform: translate(0px,0px); } 11.111% { transform: translate(0px,-14px); } 15.556% { transform: translate(0px,0px); } 100.000% { transform: translate(0px,0px); } }
+.k-dof-y {  animation: k-dof-y 9s linear 1 both; }
+@keyframes k-dof-y { 0.000% { transform: translate(0px,0px); } 17.778% { transform: translate(0px,0px); } 22.222% { transform: translate(14px,0px); } 26.667% { transform: translate(0px,0px); } 100.000% { transform: translate(0px,0px); } }
+.k-dof-z { transform-origin: 100px 148px; animation: k-dof-z 9s linear 1 both; }
+@keyframes k-dof-z { 0.000% { transform: rotate(0.00deg); } 28.889% { transform: rotate(0.00deg); } 33.333% { transform: rotate(20.00deg); } 37.778% { transform: rotate(0.00deg); } 100.000% { transform: rotate(0.00deg); } }
+.k-dof-sl {  animation: k-dof-sl 9s linear 1 both; }
+@keyframes k-dof-sl { 0.000% { transform: translate(0.0px, 0px); } 40.000% { transform: translate(0.0px, 0px); } 40.556% { transform: translate(-0.6px, 0px); } 41.111% { transform: translate(-2.3px, 0px); } 41.667% { transform: translate(-5.0px, 0px); } 42.222% { transform: translate(-8.5px, 0px); } 42.778% { transform: translate(-12.6px, 0px); } 43.333% { transform: translate(-17.0px, 0px); } 43.889% { transform: translate(-21.4px, 0px); } 44.444% { transform: translate(-25.5px, 0px); } 45.000% { transform: translate(-29.0px, 0px); } 45.556% { transform: translate(-31.7px, 0px); } 46.111% { transform: translate(-33.4px, 0px); } 46.667% { transform: translate(-34.0px, 0px); } 47.778% { transform: translate(-34.0px, 0px); } 48.333% { transform: translate(-33.4px, 0px); } 48.889% { transform: translate(-31.7px, 0px); } 49.444% { transform: translate(-29.0px, 0px); } 50.000% { transform: translate(-25.5px, 0px); } 50.556% { transform: translate(-21.4px, 0px); } 51.111% { transform: translate(-17.0px, 0px); } 51.667% { transform: translate(-12.6px, 0px); } 52.222% { transform: translate(-8.5px, 0px); } 52.778% { transform: translate(-5.0px, 0px); } 53.333% { transform: translate(-2.3px, 0px); } 53.889% { transform: translate(-0.6px, 0px); } 54.444% { transform: translate(0.0px, 0px); } 100.000% { transform: translate(0.0px, 0px); } }
+.k-dof-tj { transform-origin: 445px 160px; animation: k-dof-tj 9s linear 1 both; }
+@keyframes k-dof-tj { 0.000% { transform: rotate(0.00deg); } 40.000% { transform: rotate(0.00deg); } 40.556% { transform: rotate(-0.85deg); } 41.111% { transform: rotate(-3.35deg); } 41.667% { transform: rotate(-7.32deg); } 42.222% { transform: rotate(-12.50deg); } 42.778% { transform: rotate(-18.53deg); } 43.333% { transform: rotate(-25.00deg); } 43.889% { transform: rotate(-31.47deg); } 44.444% { transform: rotate(-37.50deg); } 45.000% { transform: rotate(-42.68deg); } 45.556% { transform: rotate(-46.65deg); } 46.111% { transform: rotate(-49.15deg); } 46.667% { transform: rotate(-50.00deg); } 47.778% { transform: rotate(-50.00deg); } 48.333% { transform: rotate(-49.15deg); } 48.889% { transform: rotate(-46.65deg); } 49.444% { transform: rotate(-42.68deg); } 50.000% { transform: rotate(-37.50deg); } 50.556% { transform: rotate(-31.47deg); } 51.111% { transform: rotate(-25.00deg); } 51.667% { transform: rotate(-18.53deg); } 52.222% { transform: rotate(-12.50deg); } 52.778% { transform: rotate(-7.32deg); } 53.333% { transform: rotate(-3.35deg); } 53.889% { transform: rotate(-0.85deg); } 54.444% { transform: rotate(0.00deg); } 100.000% { transform: rotate(0.00deg); } }
+.k-dof-l0 {  animation: k-dof-l0 9s linear 1 both; }
+@keyframes k-dof-l0 { 0.000% { transform: translate(0px, 70.0px); } 57.778% { transform: translate(0px, 70.0px); } 58.889% { transform: translate(0px, 68.8px); } 60.000% { transform: translate(0px, 65.3px); } 61.111% { transform: translate(0px, 59.7px); } 62.222% { transform: translate(0px, 52.5px); } 63.333% { transform: translate(0px, 44.1px); } 64.444% { transform: translate(0px, 35.0px); } 65.556% { transform: translate(0px, 25.9px); } 66.667% { transform: translate(0px, 17.5px); } 67.778% { transform: translate(0px, 10.3px); } 68.889% { transform: translate(0px, 4.7px); } 70.000% { transform: translate(0px, 1.2px); } 71.111% { transform: translate(0px, 0.0px); } 100.000% { transform: translate(0px, 0.0px); } }
+.k-dof-l1 {  animation: k-dof-l1 9s linear 1 both; }
+@keyframes k-dof-l1 { 0.000% { transform: translate(0px, 70.0px); } 57.778% { transform: translate(0px, 70.0px); } 58.889% { transform: translate(0px, 68.8px); } 60.000% { transform: translate(0px, 65.3px); } 61.111% { transform: translate(0px, 59.7px); } 62.222% { transform: translate(0px, 52.5px); } 63.333% { transform: translate(0px, 44.1px); } 64.444% { transform: translate(0px, 35.0px); } 65.556% { transform: translate(0px, 25.9px); } 66.667% { transform: translate(0px, 17.5px); } 67.778% { transform: translate(0px, 10.3px); } 68.889% { transform: translate(0px, 4.7px); } 70.000% { transform: translate(0px, 1.2px); } 71.111% { transform: translate(0px, 0.0px); } 100.000% { transform: translate(0px, 0.0px); } }
+.k-dof-w1 { transform-origin: 248px 310px; animation: k-dof-w1 9s linear 1 both; }
+@keyframes k-dof-w1 { 0.000% { transform: rotate(60.00deg); } 73.333% { transform: rotate(60.00deg); } 74.074% { transform: rotate(58.98deg); } 74.815% { transform: rotate(55.98deg); } 75.556% { transform: rotate(51.21deg); } 76.296% { transform: rotate(45.00deg); } 77.037% { transform: rotate(37.76deg); } 77.778% { transform: rotate(30.00deg); } 78.519% { transform: rotate(22.24deg); } 79.259% { transform: rotate(15.00deg); } 80.000% { transform: rotate(8.79deg); } 80.741% { transform: rotate(4.02deg); } 81.481% { transform: rotate(1.02deg); } 82.222% { transform: rotate(0.00deg); } 100.000% { transform: rotate(0.00deg); } }
+.k-dof-s { transform-origin: 396px 408px; animation: k-dof-s 9s linear 1 both; }
+@keyframes k-dof-s { 0.000% { transform: rotate(-28.00deg); } 57.778% { transform: rotate(-28.00deg); } 58.519% { transform: rotate(-27.52deg); } 59.259% { transform: rotate(-26.12deg); } 60.000% { transform: rotate(-23.90deg); } 60.741% { transform: rotate(-21.00deg); } 61.481% { transform: rotate(-17.62deg); } 62.222% { transform: rotate(-14.00deg); } 62.963% { transform: rotate(-10.38deg); } 63.704% { transform: rotate(-7.00deg); } 64.444% { transform: rotate(-4.10deg); } 65.185% { transform: rotate(-1.88deg); } 65.926% { transform: rotate(-0.48deg); } 66.667% { transform: rotate(0.00deg); } 100.000% { transform: rotate(0.00deg); } }
+.k-dof-e { transform-origin: 412px 338px; animation: k-dof-e 9s linear 1 both; }
+@keyframes k-dof-e { 0.000% { transform: rotate(40.00deg); } 66.667% { transform: rotate(40.00deg); } 67.407% { transform: rotate(39.32deg); } 68.148% { transform: rotate(37.32deg); } 68.889% { transform: rotate(34.14deg); } 69.630% { transform: rotate(30.00deg); } 70.370% { transform: rotate(25.18deg); } 71.111% { transform: rotate(20.00deg); } 71.852% { transform: rotate(14.82deg); } 72.593% { transform: rotate(10.00deg); } 73.333% { transform: rotate(5.86deg); } 74.074% { transform: rotate(2.68deg); } 74.815% { transform: rotate(0.68deg); } 75.556% { transform: rotate(0.00deg); } 100.000% { transform: rotate(0.00deg); } }
+.k-dof-w { transform-origin: 468px 300px; animation: k-dof-w 9s linear 1 both; }
+@keyframes k-dof-w { 0.000% { transform: rotate(50.00deg); } 75.556% { transform: rotate(50.00deg); } 76.296% { transform: rotate(49.15deg); } 77.037% { transform: rotate(46.65deg); } 77.778% { transform: rotate(42.68deg); } 78.519% { transform: rotate(37.50deg); } 79.259% { transform: rotate(31.47deg); } 80.000% { transform: rotate(25.00deg); } 80.741% { transform: rotate(18.53deg); } 81.481% { transform: rotate(12.50deg); } 82.222% { transform: rotate(7.32deg); } 82.963% { transform: rotate(3.35deg); } 83.704% { transform: rotate(0.85deg); } 84.444% { transform: rotate(0.00deg); } 100.000% { transform: rotate(0.00deg); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">Degrees of freedom: count the separate moves</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">One for each way it can move that doesn't force another.</text>
+<text x="16" y="72" font-size="14" fill="#222222" font-weight="700">A robot on the floor: 3</text>
+<g class="k-dof-x">
+<g class="k-dof-y">
+<g class="k-dof-z">
+<rect x="74" y="122" width="52" height="52" rx="4" fill="#eceff1" stroke="#c62828" stroke-width="5" />
+<path d="M100 130l8 12h-16Z" fill="#222222"/>
+</g>
+</g>
+</g>
+<line x1="48" y1="148" x2="48" y2="121" stroke="#1565c0" stroke-width="2.5" />
+<path d="M48.0 112.0L52.5 121.0L43.5 121.0Z" fill="#1565c0"/>
+<line x1="48" y1="148" x2="48" y2="179" stroke="#1565c0" stroke-width="2.5" />
+<path d="M48.0 188.0L43.5 179.0L52.5 179.0Z" fill="#1565c0"/>
+<text x="16" y="100" font-size="12" fill="#1565c0" font-weight="700">1. forward, back</text>
+<line x1="100" y1="194" x2="131" y2="194" stroke="#e65100" stroke-width="2.5" />
+<path d="M140.0 194.0L131.0 198.5L131.0 189.5Z" fill="#e65100"/>
+<line x1="100" y1="194" x2="77" y2="194" stroke="#e65100" stroke-width="2.5" />
+<path d="M68.0 194.0L77.0 189.5L77.0 198.5Z" fill="#e65100"/>
+<text x="100" y="212" font-size="12" fill="#e65100" font-weight="700" text-anchor="middle">2. side to side</text>
+<path d="M117.1 101.0L121.1 102.7L125.0 104.7L128.7 107.0L132.1 109.7L135.4 112.6L138.3 115.9L141.0 119.3L143.3 123.0L145.3 126.9L147.0 130.9L148.3 135.1L149.2 139.3" fill="none" stroke="#2e7d32" stroke-width="2.5" stroke-linejoin="round" />
+<line x1="149" y1="142" x2="148.958" y2="141.665" stroke="#2e7d32" stroke-width="2.2" />
+<path d="M150.0 150.0L144.8 142.2L153.1 141.1Z" fill="#2e7d32"/>
+<text x="156" y="126" font-size="12" fill="#2e7d32" font-weight="700">3. turn</text>
+<line x1="238" y1="62" x2="238" y2="216" stroke="#d6d6d6" stroke-width="1" />
+<text x="254" y="72" font-size="14" fill="#222222" font-weight="700">Joints that move one way: 1 each</text>
+<rect x="270" y="164" width="90" height="14" rx="0" fill="#90a4ae" stroke="#222222" stroke-width="1.5" />
+<g class="k-dof-sl">
+<rect x="318" y="146" width="34" height="18" rx="2" fill="#e65100" stroke="#222222" stroke-width="1.5" />
+</g>
+<line x1="320" y1="128" x2="345.6" y2="128" stroke="#e65100" stroke-width="2.2" />
+<path d="M354.0 128.0L345.6 132.2L345.6 123.8Z" fill="#e65100"/>
+<line x1="320" y1="128" x2="294.4" y2="128" stroke="#e65100" stroke-width="2.2" />
+<path d="M286.0 128.0L294.4 123.8L294.4 132.2Z" fill="#e65100"/>
+<text x="315" y="200" font-size="13" fill="#222222" text-anchor="middle">sliding</text>
+<rect x="420" y="164" width="50" height="14" rx="0" fill="#90a4ae" stroke="#222222" stroke-width="1.5" />
+<g class="k-dof-tj">
+<line x1="445" y1="160" x2="482" y2="116" stroke="#1565c0" stroke-width="9" stroke-linecap="round"/>
+</g>
+<circle cx="445" cy="160" r="7" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<text x="445" y="200" font-size="13" fill="#222222" text-anchor="middle">turning</text>
+<line x1="16" y1="226" x2="504" y2="226" stroke="#d6d6d6" stroke-width="1" />
+<text x="76" y="250" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">elevator</text>
+<rect x="30" y="420" width="92" height="12" rx="3" fill="#c62828" stroke="none" stroke-width="1.5" />
+<text x="76" y="456" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">1 degree of freedom</text>
+<text x="240" y="250" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">elevator + wrist</text>
+<rect x="184" y="420" width="112" height="12" rx="3" fill="#c62828" stroke="none" stroke-width="1.5" />
+<text x="240" y="456" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">2 degrees of freedom</text>
+<text x="424" y="250" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">shoulder, elbow, wrist</text>
+<rect x="358" y="420" width="132" height="12" rx="3" fill="#c62828" stroke="none" stroke-width="1.5" />
+<text x="424" y="456" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">3 degrees of freedom</text>
+<line x1="60" y1="420" x2="60" y2="280" stroke="#90a4ae" stroke-width="5" />
+<line x1="92" y1="420" x2="92" y2="280" stroke="#90a4ae" stroke-width="5" />
+<g class="k-dof-l0">
+<rect x="54" y="300" width="44" height="20" rx="2" fill="#e65100" stroke="#222222" stroke-width="1.5" />
+</g>
+<line x1="210" y1="420" x2="210" y2="280" stroke="#90a4ae" stroke-width="5" />
+<line x1="242" y1="420" x2="242" y2="280" stroke="#90a4ae" stroke-width="5" />
+<g class="k-dof-l1">
+<rect x="204" y="300" width="44" height="20" rx="2" fill="#e65100" stroke="#222222" stroke-width="1.5" />
+<g class="k-dof-w1">
+<line x1="248" y1="310" x2="286" y2="300" stroke="#1565c0" stroke-width="8" stroke-linecap="round"/>
+</g>
+<circle cx="248" cy="310" r="6" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+</g>
+<g class="k-dof-s">
+<line x1="396" y1="408" x2="412" y2="338" stroke="#90a4ae" stroke-width="9" stroke-linecap="round"/>
+<g class="k-dof-e">
+<line x1="412" y1="338" x2="468" y2="300" stroke="#e65100" stroke-width="8" stroke-linecap="round"/>
+<g class="k-dof-w">
+<line x1="468" y1="300" x2="496" y2="304" stroke="#1565c0" stroke-width="7" stroke-linecap="round"/>
+</g>
+<circle cx="468" cy="300" r="5" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+</g>
+<circle cx="412" cy="338" r="6" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+</g>
+<circle cx="396" cy="408" r="7" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+</svg>

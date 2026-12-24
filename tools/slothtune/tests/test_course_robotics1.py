@@ -89,6 +89,33 @@ class Questions(unittest.TestCase):
                 self.assertNotRegex(t["prompt"], MARKUP, uid)
 
 
+class Quizzes(unittest.TestCase):
+    """Decision 384: no quiz over 20 questions. Decision 386: the same questions wherever the lessons are."""
+
+    def test_no_quiz_has_more_than_20_and_a_lesson_is_never_split(self):
+        for u in course_export.build(lessons_export.build())["courses"][0]["units"]:
+            qs, where = WRITTEN[u["id"]]["questions"], {}
+            self.assertEqual([q["q"] for z in u["quizzes"] for q in z["questions"]],
+                             [q["q"] for k in UNITS[u["id"]]["lessons"] for q in qs if q["lesson"] == k])
+            for i, z in enumerate(u["quizzes"]):
+                self.assertLessEqual(len(z["questions"]), 20, z["title"])
+                for q in z["questions"]:
+                    self.assertEqual(where.setdefault(q["lesson"], i), i, q["lesson"])
+            self.assertEqual(len(u["quizzes"]), -(-len(qs) // 20), u["id"])
+
+    def test_every_lesson_of_the_course_carries_its_questions(self):
+        for uid, f in WRITTEN.items():
+            for k in UNITS[uid]["lessons"]:
+                self.assertEqual([q["q"] for q in LESSONS[k]["quiz"]], [q["q"] for q in f["questions"] if q["lesson"] == k], k)
+
+    def test_the_pages_quiz_file_is_current_and_loads_before_the_lessons(self):
+        with open(course_export.QUIZ_JS, encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), course_export.quiz_js(), "run `py -3.12 tools/slothtune lessons`")
+        with open(os.path.join(HERE, "web", "index.html"), encoding="utf-8") as fh:
+            page = fh.read()
+        self.assertLess(page.index('src="quiz.js"'), page.index('src="learn.js"'))
+
+
 class Export(unittest.TestCase):
     def test_courses_json_is_current(self):
         with open(course_export.OUT, encoding="utf-8") as fh:

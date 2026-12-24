@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 440" width="520" height="440" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="c-variables-title c-variables-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="c-variables-title">A variable is a named box</title>
+<desc id="c-variables-desc">Animated, plays once and holds. Code makes three named boxes: CAN_ID holds the whole number 9, IN_SPEED holds 0.8 and OUT_SPEED holds -0.6. The output line motor.set(IN_SPEED) looks in the box, finds 0.8, and the motor gets 0.8 of the battery's 12 volts, 9.6 volts. Below, a box that changes: hasPiece starts false and becomes true.</desc>
+<style>
+.c-variables-hl {  animation: c-variables-hl 9s linear 1 both; }
+@keyframes c-variables-hl { 0.000% { transform: translate(0px, -76px); opacity: 0; } 5.556% { transform: translate(0px, -76px); opacity: 0; } 6.667% { transform: translate(0px, -76px); opacity: 1; } 18.667% { transform: translate(0px, -76px); opacity: 1; } 20.000% { transform: translate(0px, -57px); opacity: 1; } 32.000% { transform: translate(0px, -57px); opacity: 1; } 33.333% { transform: translate(0px, -38px); opacity: 1; } 49.778% { transform: translate(0px, -38px); opacity: 1; } 51.111% { transform: translate(0px, 0px); opacity: 1; } 100.000% { transform: translate(0px, 0px); opacity: 1; } }
+.c-variables-v0 { opacity: 1; animation: c-variables-v0 9s linear 1 both; }
+@keyframes c-variables-v0 { 0.000% { opacity: 0; } 8.889% { opacity: 0; } 14.444% { opacity: 1; } 100.000% { opacity: 1; } }
+.c-variables-v1 { opacity: 1; animation: c-variables-v1 9s linear 1 both; }
+@keyframes c-variables-v1 { 0.000% { opacity: 0; } 22.222% { opacity: 0; } 27.778% { opacity: 1; } 100.000% { opacity: 1; } }
+.c-variables-v2 { opacity: 1; animation: c-variables-v2 9s linear 1 both; }
+@keyframes c-variables-v2 { 0.000% { opacity: 0; } 35.556% { opacity: 0; } 41.111% { opacity: 1; } 100.000% { opacity: 1; } }
+.c-variables-out { opacity: 1; animation: c-variables-out 9s linear 1 both; }
+@keyframes c-variables-out { 0.000% { opacity: 0; } 55.556% { opacity: 0; } 61.111% { opacity: 1; } 100.000% { opacity: 1; } }
+.c-variables-outw { opacity: 1; animation: c-variables-outw 9s linear 1 both; }
+@keyframes c-variables-outw { 0.000% { opacity: 0; } 55.556% { opacity: 0; } 61.111% { opacity: 1; } 100.000% { opacity: 1; } }
+.c-variables-ff { opacity: 0; animation: c-variables-ff 9s linear 1 both; }
+@keyframes c-variables-ff { 0.000% { opacity: 1; } 73.333% { opacity: 1; } 75.556% { opacity: 0; } 100.000% { opacity: 0; } }
+.c-variables-tt { opacity: 1; animation: c-variables-tt 9s linear 1 both; }
+@keyframes c-variables-tt { 0.000% { opacity: 0; } 75.556% { opacity: 0; } 81.111% { opacity: 1; } 100.000% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">A variable is a named box</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">The numbers of Black team's intake, from Intake.java.</text>
+<rect x="16" y="60" width="488" height="107" rx="4" fill="#f7f9fa" stroke="#d6d6d6" stroke-width="1.2" />
+<rect x="19" y="141" width="482" height="19" rx="0" fill="#ffe0b2" stroke="none" stroke-width="1.5" class="c-variables-hl"/>
+<text x="25" y="79" font-size="13" fill="#222222" font-family="Consolas, Menlo, monospace">private static final int    CAN_ID    = 9;</text>
+<text x="25" y="98" font-size="13" fill="#222222" font-family="Consolas, Menlo, monospace">private static final double IN_SPEED  = 0.8;</text>
+<text x="25" y="117" font-size="13" fill="#222222" font-family="Consolas, Menlo, monospace">private static final double OUT_SPEED = -0.6;</text>
+<text x="25" y="136" font-size="13" fill="#222222" font-family="Consolas, Menlo, monospace"></text>
+<text x="25" y="155" font-size="13" fill="#222222" font-family="Consolas, Menlo, monospace">motor.set(IN_SPEED);</text>
+<rect x="16" y="206" width="108" height="50" rx="4" fill="#ffffff" stroke="#1565c0" stroke-width="2.5" />
+<text x="16" y="198" font-size="13" fill="#1565c0" font-family="Consolas, Menlo, monospace" font-weight="700">CAN_ID</text>
+<text x="16" y="273" font-size="12" fill="#5c5c5c">int</text>
+<text x="70" y="238" font-size="18" fill="#222222" font-weight="700" text-anchor="middle" class="c-variables-v0">9</text>
+<rect x="138" y="206" width="108" height="50" rx="4" fill="#ffffff" stroke="#e65100" stroke-width="2.5" />
+<text x="138" y="198" font-size="13" fill="#e65100" font-family="Consolas, Menlo, monospace" font-weight="700">IN_SPEED</text>
+<text x="138" y="273" font-size="12" fill="#5c5c5c">double</text>
+<text x="192" y="238" font-size="18" fill="#222222" font-weight="700" text-anchor="middle" class="c-variables-v1">0.8</text>
+<rect x="260" y="206" width="108" height="50" rx="4" fill="#ffffff" stroke="#2e7d32" stroke-width="2.5" />
+<text x="260" y="198" font-size="13" fill="#2e7d32" font-family="Consolas, Menlo, monospace" font-weight="700">OUT_SPEED</text>
+<text x="260" y="273" font-size="12" fill="#5c5c5c">double</text>
+<text x="314" y="238" font-size="18" fill="#222222" font-weight="700" text-anchor="middle" class="c-variables-v2">-0.6</text>
+<g class="c-variables-out">
+<path d="M192.0 256.0L192.0 296.0L300.0 296.0" fill="none" stroke="#e65100" stroke-width="2.5" stroke-linejoin="round" />
+<line x1="300" y1="296" x2="335" y2="296" stroke="#e65100" stroke-width="2.5" />
+<path d="M344.0 296.0L335.0 300.5L335.0 291.5Z" fill="#e65100"/>
+<rect x="350" y="276" width="154" height="40" rx="6" fill="#eceff1" stroke="#222222" stroke-width="1.5" />
+<text x="427" y="294" font-size="12" fill="#222222" text-anchor="middle">the motor gets</text>
+<text x="427" y="310" font-size="12" fill="#222222" font-weight="700" text-anchor="middle">0.8 × 12 V = 9.6 V</text>
+</g>
+<text x="200" y="290" font-size="12" fill="#e65100" font-weight="700" class="c-variables-outw">output</text>
+<line x1="16" y1="336" x2="504" y2="336" stroke="#d6d6d6" stroke-width="1" />
+<text x="16" y="360" font-size="13" fill="#222222" font-weight="700">Those three never change (final). This one does:</text>
+<text x="16" y="396" font-size="13" fill="#1565c0" font-family="Consolas, Menlo, monospace" font-weight="700">boolean hasPiece</text>
+<rect x="150" y="376" width="92" height="32" rx="4" fill="#ffffff" stroke="#1565c0" stroke-width="2.5" />
+<text x="196" y="397" font-size="15" fill="#222222" font-weight="700" text-anchor="middle" class="c-variables-ff">false</text>
+<text x="196" y="397" font-size="15" fill="#2e7d32" font-weight="700" text-anchor="middle" class="c-variables-tt">true</text>
+<text x="258" y="392" font-size="12" fill="#5c5c5c">The code puts a new value in the box when</text>
+<text x="258" y="408" font-size="12" fill="#5c5c5c">a piece arrives. The old value is gone.</text>
+<text x="16" y="430" font-size="12" fill="#5c5c5c">int: whole numbers. double: decimals. boolean: true or false.</text>
+</svg>

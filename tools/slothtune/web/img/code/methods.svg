@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 470" width="520" height="470" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="c-methods-title c-methods-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="c-methods-title">A method: name a job once, use it anywhere</title>
+<desc id="c-methods-desc">Animated, plays once and holds. Three buttons on the left: left trigger and D-pad left both call intakeIn, D-pad down calls intakeOut. Each method runs the same motor, in at 0.8 or out at -0.6. Below, a method that gives an answer back: toFeet takes 24 inches in and returns 2 feet.</desc>
+<style>
+.c-methods-a0 { opacity: 1; animation: c-methods-a0 8s linear 1 both; }
+@keyframes c-methods-a0 { 0.000% { opacity: 0; } 7.500% { opacity: 0; } 13.750% { opacity: 1; } 100.000% { opacity: 1; } }
+.c-methods-a1 { opacity: 1; animation: c-methods-a1 8s linear 1 both; }
+@keyframes c-methods-a1 { 0.000% { opacity: 0; } 18.750% { opacity: 0; } 25.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.c-methods-a2 { opacity: 1; animation: c-methods-a2 8s linear 1 both; }
+@keyframes c-methods-a2 { 0.000% { opacity: 0; } 30.000% { opacity: 0; } 36.250% { opacity: 1; } 100.000% { opacity: 1; } }
+.c-methods-m0 { opacity: 1; animation: c-methods-m0 8s linear 1 both; }
+@keyframes c-methods-m0 { 0.000% { opacity: 0; } 42.500% { opacity: 0; } 48.750% { opacity: 1; } 100.000% { opacity: 1; } }
+.c-methods-m1 { opacity: 1; animation: c-methods-m1 8s linear 1 both; }
+@keyframes c-methods-m1 { 0.000% { opacity: 0; } 48.750% { opacity: 0; } 55.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.c-methods-hl {  animation: c-methods-hl 8s linear 1 both; }
+@keyframes c-methods-hl { 0.000% { transform: translate(0px, -19px); opacity: 0; } 61.250% { transform: translate(0px, -19px); opacity: 0; } 62.500% { transform: translate(0px, -19px); opacity: 1; } 73.500% { transform: translate(0px, -19px); opacity: 1; } 75.000% { transform: translate(0px, 0px); opacity: 1; } 100.000% { transform: translate(0px, 0px); opacity: 1; } }
+.c-methods-in { opacity: 1; animation: c-methods-in 8s linear 1 both; }
+@keyframes c-methods-in { 0.000% { opacity: 0; } 62.500% { opacity: 0; } 68.750% { opacity: 1; } 100.000% { opacity: 1; } }
+.c-methods-back { opacity: 1; animation: c-methods-back 8s linear 1 both; }
+@keyframes c-methods-back { 0.000% { opacity: 0; } 80.000% { opacity: 0; } 86.250% { opacity: 1; } 100.000% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">A method: name a job once, use it anywhere</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">Black team's intake and its buttons, from Intake.java and Robot.java.</text>
+<rect x="16" y="69" width="104" height="34" rx="17" fill="#e3f2fd" stroke="#1565c0" stroke-width="2" />
+<text x="68" y="91" font-size="13" fill="#222222" text-anchor="middle">Left trigger</text>
+<g class="c-methods-a0">
+<line x1="122" y1="86" x2="176.006" y2="103.421" stroke="#e65100" stroke-width="2.2" />
+<path d="M184.0 106.0L174.7 107.4L177.3 99.4Z" fill="#e65100"/>
+</g>
+<rect x="16" y="125" width="104" height="34" rx="17" fill="#e3f2fd" stroke="#1565c0" stroke-width="2" />
+<text x="68" y="147" font-size="13" fill="#222222" text-anchor="middle">D-pad left</text>
+<g class="c-methods-a1">
+<line x1="122" y1="142" x2="176.006" y2="124.579" stroke="#e65100" stroke-width="2.2" />
+<path d="M184.0 122.0L177.3 128.6L174.7 120.6Z" fill="#e65100"/>
+</g>
+<rect x="16" y="197" width="104" height="34" rx="17" fill="#e3f2fd" stroke="#1565c0" stroke-width="2" />
+<text x="68" y="219" font-size="13" fill="#222222" text-anchor="middle">D-pad down</text>
+<g class="c-methods-a2">
+<line x1="122" y1="214" x2="175.6" y2="214" stroke="#2e7d32" stroke-width="2.2" />
+<path d="M184.0 214.0L175.6 218.2L175.6 209.8Z" fill="#2e7d32"/>
+</g>
+<rect x="188" y="86" width="164" height="56" rx="6" fill="#ffffff" stroke="#e65100" stroke-width="2.5" />
+<text x="200" y="108" font-size="14" fill="#e65100" font-family="Consolas, Menlo, monospace" font-weight="700">intakeIn()</text>
+<text x="200" y="129" font-size="13" fill="#222222" font-family="Consolas, Menlo, monospace">motor.set(0.8)</text>
+<g class="c-methods-m0">
+<line x1="354" y1="114" x2="405.085" y2="149.231" stroke="#e65100" stroke-width="2.2" />
+<path d="M412.0 154.0L402.7 152.7L407.5 145.8Z" fill="#e65100"/>
+</g>
+<rect x="188" y="186" width="164" height="56" rx="6" fill="#ffffff" stroke="#2e7d32" stroke-width="2.5" />
+<text x="200" y="208" font-size="14" fill="#2e7d32" font-family="Consolas, Menlo, monospace" font-weight="700">intakeOut()</text>
+<text x="200" y="229" font-size="13" fill="#222222" font-family="Consolas, Menlo, monospace">motor.set(-0.6)</text>
+<g class="c-methods-m1">
+<line x1="354" y1="214" x2="405.085" y2="178.769" stroke="#2e7d32" stroke-width="2.2" />
+<path d="M412.0 174.0L407.5 182.2L402.7 175.3Z" fill="#2e7d32"/>
+</g>
+<rect x="414" y="140" width="90" height="48" rx="8" fill="#eceff1" stroke="#222222" stroke-width="1.5" />
+<text x="459" y="160" font-size="13" fill="#222222" text-anchor="middle">intake</text>
+<text x="459" y="177" font-size="12" fill="#5c5c5c" text-anchor="middle">motor, ID 9</text>
+<text x="16" y="268" font-size="12" fill="#5c5c5c">Written once. Change 0.8 in one place and both buttons change.</text>
+<line x1="16" y1="284" x2="504" y2="284" stroke="#d6d6d6" stroke-width="1" />
+<text x="16" y="308" font-size="14" fill="#222222" font-weight="700">Some methods give an answer back</text>
+<rect x="16" y="320" width="330" height="69" rx="4" fill="#f7f9fa" stroke="#d6d6d6" stroke-width="1.2" />
+<rect x="19" y="344" width="324" height="19" rx="0" fill="#ffe0b2" stroke="none" stroke-width="1.5" class="c-methods-hl"/>
+<text x="25" y="339" font-size="13" fill="#222222" font-family="Consolas, Menlo, monospace">double toFeet(double inches) {</text>
+<text x="25" y="358" font-size="13" fill="#222222" font-family="Consolas, Menlo, monospace">  return inches / 12;</text>
+<text x="25" y="377" font-size="13" fill="#222222" font-family="Consolas, Menlo, monospace">}</text>
+<text x="16" y="414" font-size="12" fill="#5c5c5c">double: the kind of answer.   (double inches): what it needs.</text>
+<g class="c-methods-in">
+<text x="364" y="340" font-size="14" fill="#1565c0" font-family="Consolas, Menlo, monospace" font-weight="700">toFeet(24)</text>
+</g>
+<g class="c-methods-back">
+<text x="364" y="366" font-size="13" fill="#222222">24 ÷ 12</text>
+<text x="364" y="390" font-size="14" fill="#2e7d32" font-weight="700">gives back 2</text>
+</g>
+<text x="16" y="448" font-size="13" fill="#222222" font-weight="700">Name it for what it does, like shootHub or zeroGyro.</text>
+</svg>

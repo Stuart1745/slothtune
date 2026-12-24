@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 470" width="520" height="470" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="c-decisions-title c-decisions-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="c-decisions-title">Decisions: the first true test wins</title>
+<desc id="c-decisions-desc">Animated, plays once and holds. Code tests a battery in order: used since it was charged, then below 12.5 volts, then below 12.8 volts, else FRESH. Battery A, unused at 12.9 volts, fails all three tests and is FRESH. Battery B, unused at 12.6, stops at the third: not fully charged. Battery C, used, at 12.9, stops at the first: NOT FRESH. Below, a switch picks one of three texts by the battery's grade.</desc>
+<style>
+.c-decisions-q00 { opacity: 1; animation: c-decisions-q00 10s linear 1 both; }
+@keyframes c-decisions-q00 { 0.000% { opacity: 0; } 12.500% { opacity: 0; } 17.500% { opacity: 1; } 100.000% { opacity: 1; } }
+.c-decisions-q01 { opacity: 1; animation: c-decisions-q01 10s linear 1 both; }
+@keyframes c-decisions-q01 { 0.000% { opacity: 0; } 17.000% { opacity: 0; } 22.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.c-decisions-q02 { opacity: 1; animation: c-decisions-q02 10s linear 1 both; }
+@keyframes c-decisions-q02 { 0.000% { opacity: 0; } 21.500% { opacity: 0; } 26.500% { opacity: 1; } 100.000% { opacity: 1; } }
+.c-decisions-b0 {  animation: c-decisions-b0 10s linear 1 both; }
+@keyframes c-decisions-b0 { 0.000% { transform: translate(0px, -114px); } 7.500% { transform: translate(0px, -114px); } 8.000% { transform: translate(0px, -114px); } 17.000% { transform: translate(0px, -76px); } 21.500% { transform: translate(0px, -38px); } 26.000% { transform: translate(0px, 0px); } 100.000% { transform: translate(0px, 0px); } }
+.c-decisions-s0 { opacity: 1; animation: c-decisions-s0 10s linear 1 both; }
+@keyframes c-decisions-s0 { 0.000% { opacity: 0; } 28.000% { opacity: 0; } 33.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.c-decisions-q10 { opacity: 1; animation: c-decisions-q10 10s linear 1 both; }
+@keyframes c-decisions-q10 { 0.000% { opacity: 0; } 36.500% { opacity: 0; } 41.500% { opacity: 1; } 100.000% { opacity: 1; } }
+.c-decisions-q11 { opacity: 1; animation: c-decisions-q11 10s linear 1 both; }
+@keyframes c-decisions-q11 { 0.000% { opacity: 0; } 41.000% { opacity: 0; } 46.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.c-decisions-y1 { opacity: 1; animation: c-decisions-y1 10s linear 1 both; }
+@keyframes c-decisions-y1 { 0.000% { opacity: 0; } 45.500% { opacity: 0; } 50.500% { opacity: 1; } 100.000% { opacity: 1; } }
+.c-decisions-b1 {  animation: c-decisions-b1 10s linear 1 both; }
+@keyframes c-decisions-b1 { 0.000% { transform: translate(0px, -76px); } 31.500% { transform: translate(0px, -76px); } 32.000% { transform: translate(0px, -76px); } 41.000% { transform: translate(0px, -38px); } 45.500% { transform: translate(0px, 0px); } 100.000% { transform: translate(0px, 0px); } }
+.c-decisions-s1 { opacity: 1; animation: c-decisions-s1 10s linear 1 both; }
+@keyframes c-decisions-s1 { 0.000% { opacity: 0; } 47.500% { opacity: 0; } 52.500% { opacity: 1; } 100.000% { opacity: 1; } }
+.c-decisions-y2 { opacity: 1; animation: c-decisions-y2 10s linear 1 both; }
+@keyframes c-decisions-y2 { 0.000% { opacity: 0; } 60.500% { opacity: 0; } 65.500% { opacity: 1; } 100.000% { opacity: 1; } }
+.c-decisions-b2 {  animation: c-decisions-b2 10s linear 1 both; }
+@keyframes c-decisions-b2 { 0.000% { transform: translate(0px, 0px); } 55.500% { transform: translate(0px, 0px); } 56.000% { transform: translate(0px, 0px); } 100.000% { transform: translate(0px, 0px); } }
+.c-decisions-s2 { opacity: 1; animation: c-decisions-s2 10s linear 1 both; }
+@keyframes c-decisions-s2 { 0.000% { opacity: 0; } 62.500% { opacity: 0; } 67.500% { opacity: 1; } 100.000% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">Decisions: the first true test wins</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">Is this battery fresh enough for a match? Shortened from BatteryPicker.java.</text>
+<rect x="16" y="60" width="268" height="183" rx="4" fill="#f7f9fa" stroke="#d6d6d6" stroke-width="1.2" />
+<text x="25" y="79" font-size="13" fill="#222222" font-family="Consolas, Menlo, monospace">if (used) {</text>
+<text x="25" y="98" font-size="13" fill="#222222" font-family="Consolas, Menlo, monospace">  return "used since charged";</text>
+<text x="25" y="117" font-size="13" fill="#222222" font-family="Consolas, Menlo, monospace">} else if (volts &lt; 12.5) {</text>
+<text x="25" y="136" font-size="13" fill="#222222" font-family="Consolas, Menlo, monospace">  return "CHARGE IT";</text>
+<text x="25" y="155" font-size="13" fill="#222222" font-family="Consolas, Menlo, monospace">} else if (volts &lt; 12.8) {</text>
+<text x="25" y="174" font-size="13" fill="#222222" font-family="Consolas, Menlo, monospace">  return "not fully charged";</text>
+<text x="25" y="193" font-size="13" fill="#222222" font-family="Consolas, Menlo, monospace">} else {</text>
+<text x="25" y="212" font-size="13" fill="#222222" font-family="Consolas, Menlo, monospace">  return "FRESH";</text>
+<text x="25" y="231" font-size="13" fill="#222222" font-family="Consolas, Menlo, monospace">}</text>
+<line x1="318" y1="60" x2="318" y2="236" stroke="#d6d6d6" stroke-width="1.2" />
+<text x="332" y="79" font-size="12" fill="#5c5c5c" class="c-decisions-q00">no</text>
+<text x="332" y="117" font-size="12" fill="#5c5c5c" class="c-decisions-q01">no</text>
+<text x="332" y="155" font-size="12" fill="#5c5c5c" class="c-decisions-q02">no</text>
+<g class="c-decisions-b0">
+<circle cx="318" cy="188" r="11" fill="#2e7d32" stroke="#222222" stroke-width="1.5"/>
+<text x="318" y="192" font-size="12" fill="#ffffff" font-weight="700" text-anchor="middle">A</text>
+</g>
+<circle cx="27" cy="268" r="9" fill="#2e7d32" stroke="none" stroke-width="1.5"/>
+<text x="27" y="272" font-size="12" fill="#ffffff" font-weight="700" text-anchor="middle">A</text>
+<text x="44" y="272" font-size="13" fill="#222222">unused, 12.9 V</text>
+<text x="170" y="272" font-size="13" fill="#2e7d32" font-weight="700" class="c-decisions-s0">→ FRESH</text>
+<line x1="382" y1="60" x2="382" y2="236" stroke="#d6d6d6" stroke-width="1.2" />
+<text x="396" y="79" font-size="12" fill="#5c5c5c" class="c-decisions-q10">no</text>
+<text x="396" y="117" font-size="12" fill="#5c5c5c" class="c-decisions-q11">no</text>
+<text x="396" y="155" font-size="12" fill="#e65100" font-weight="700" class="c-decisions-y1">yes</text>
+<g class="c-decisions-b1">
+<circle cx="382" cy="150" r="11" fill="#e65100" stroke="#222222" stroke-width="1.5"/>
+<text x="382" y="154" font-size="12" fill="#ffffff" font-weight="700" text-anchor="middle">B</text>
+</g>
+<circle cx="27" cy="290" r="9" fill="#e65100" stroke="none" stroke-width="1.5"/>
+<text x="27" y="294" font-size="12" fill="#ffffff" font-weight="700" text-anchor="middle">B</text>
+<text x="44" y="294" font-size="13" fill="#222222">unused, 12.6 V</text>
+<text x="170" y="294" font-size="13" fill="#e65100" font-weight="700" class="c-decisions-s1">→ not fully charged</text>
+<line x1="446" y1="60" x2="446" y2="236" stroke="#d6d6d6" stroke-width="1.2" />
+<text x="460" y="79" font-size="12" fill="#c62828" font-weight="700" class="c-decisions-y2">yes</text>
+<g class="c-decisions-b2">
+<circle cx="446" cy="74" r="11" fill="#c62828" stroke="#222222" stroke-width="1.5"/>
+<text x="446" y="78" font-size="12" fill="#ffffff" font-weight="700" text-anchor="middle">C</text>
+</g>
+<circle cx="27" cy="312" r="9" fill="#c62828" stroke="none" stroke-width="1.5"/>
+<text x="27" y="316" font-size="12" fill="#ffffff" font-weight="700" text-anchor="middle">C</text>
+<text x="44" y="316" font-size="13" fill="#222222">used, 12.9 V</text>
+<text x="170" y="316" font-size="13" fill="#c62828" font-weight="700" class="c-decisions-s2">→ used since charged</text>
+<line x1="16" y1="330" x2="504" y2="330" stroke="#d6d6d6" stroke-width="1" />
+<text x="16" y="354" font-size="14" fill="#222222" font-weight="700">switch: one value, several named cases</text>
+<rect x="16" y="366" width="330" height="88" rx="4" fill="#f7f9fa" stroke="#d6d6d6" stroke-width="1.2" />
+<text x="25" y="385" font-size="13" fill="#222222" font-family="Consolas, Menlo, monospace">return switch (grade) {</text>
+<text x="25" y="404" font-size="13" fill="#222222" font-family="Consolas, Menlo, monospace">  case "practice" -&gt; "practice only";</text>
+<text x="25" y="423" font-size="13" fill="#222222" font-family="Consolas, Menlo, monospace">  case "retire"   -&gt; "RETIRE it";</text>
+<text x="25" y="442" font-size="13" fill="#222222" font-family="Consolas, Menlo, monospace">  default         -&gt; "";  };</text>
+<text x="360" y="392" font-size="12" fill="#5c5c5c">Tests one thing</text>
+<text x="360" y="408" font-size="12" fill="#5c5c5c">against a list.</text>
+<text x="360" y="432" font-size="12" fill="#5c5c5c">default: none</text>
+<text x="360" y="448" font-size="12" fill="#5c5c5c">of them matched.</text>
+</svg>

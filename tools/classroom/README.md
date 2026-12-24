@@ -1,7 +1,8 @@
 # The Google Classroom for new students
 
-`Code.gs` fills a Google Classroom class with **Robotics 1** (9th and 10th grade): 12 units, each with a
-reading list of short lessons, a self-grading practice quiz, and a question or two to answer at the shop.
+`Code.gs` fills a Google Classroom class with **Robotics 1** (9th and 10th grade): 16 units, each with a
+reading list of short lessons, a self-grading practice quiz (two when it would have over 20 questions), and a
+question or two to answer at the shop.
 
 The lessons open on the team's site, so an edited lesson is current everywhere at once. The quizzes come from
 `tools/slothtune/course/robotics1/`. No password, key or token is stored anywhere: the script runs in Google
@@ -32,7 +33,7 @@ These depend on Google and on your account's settings, and can only be seen on a
       **Settings**, **Release grade**, choose **Immediately after each submission**.
 - [ ] The quiz assignment says **Ungraded**, and the student can take the quiz a second time.
 
-Then set `units: 12` near the top of `Code.gs`, save, and run **build** again. If it says it stopped before the
+Then set `units: 16` near the top of `Code.gs`, save, and run **build** again. If it says it stopped before the
 time limit, run it again until it says **Done**. Post each unit when the team is ready for it.
 
 ## The quizzes are practice

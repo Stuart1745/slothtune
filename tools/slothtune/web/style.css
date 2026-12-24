@@ -892,6 +892,19 @@ table.t tr.history > td:first-child { box-shadow: inset var(--mark-w) 0 0 var(--
    less whatever margin centers main on a screen wider than 1920 px. Expanded or on a phone, the page
    behind is inert instead (learn.js drawerMode). */
 body.learn-side main { padding-right: max(16px, calc(16px + min(480px, 100vw) - max(0px, (100vw - 1920px) / 2))); }
+/* "Check yourself": a lesson's practice questions. Right and wrong are a mark and words, not only a color. */
+.learn-quiz { border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px; display: grid; gap: 10px; }
+.learn-quiz h3, .learn-quiz p { margin: 0; }
+.quiz-q { display: grid; gap: 6px; border-top: 1px solid var(--rule); padding-top: 10px; }
+.quiz-choices { display: grid; gap: 6px; }
+.btn.quiz-choice { display: flex; gap: 10px; align-items: baseline; text-align: left; white-space: normal; padding: 8px 12px; }
+.quiz-mark { flex: 0 0 1em; font-weight: 700; color: var(--muted); text-align: center; }
+.btn.quiz-choice[aria-disabled="true"] { cursor: default; }
+.btn.quiz-choice.is-right { background: var(--ok-bg); color: var(--ok); border-color: currentColor; font-weight: 600; }
+.btn.quiz-choice.is-wrong { background: var(--bad-bg); color: var(--bad); border-color: currentColor; }
+.quiz-choice.is-right .quiz-mark, .quiz-choice.is-wrong .quiz-mark { color: inherit; }
+.quiz-said:empty, .quiz-score:empty { display: none; }
+.quiz-score { font-weight: 600; }
 /* Expanded: most of the screen, the text in a readable column and the drawings bigger. */
 .learn-drawer.wide { width: min(1180px, calc(100vw - 24px)); }
 .learn-drawer.wide > * { width: 100%; max-width: 920px; justify-self: center; }

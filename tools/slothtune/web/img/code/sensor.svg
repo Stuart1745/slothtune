@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 536" width="520" height="536" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="c-sensor-title c-sensor-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="c-sensor-title">One decision, 50 times a second</title>
+<desc id="c-sensor-desc">Animated, plays once and holds. A graph of the intake motor's amps over two seconds. A starting spike to 45 amps falls inside a gray band, the first 0.25 seconds, which is ignored. Then the empty motor draws about 12 amps. A 0.03 second bump to 25 amps crosses the 20 amp threshold but is too short. At 1.2 seconds a piece goes in, the current rises to 30 amps and stays; 0.06 seconds later, at 1.26 seconds, hasPiece turns true. Below, the three tests as code.</desc>
+<style>
+.c-sensor-clip {  animation: c-sensor-clip 9s linear 1 both; }
+@keyframes c-sensor-clip { 0.000% { transform: translate(-440px, 0px); } 6.667% { transform: translate(-440px, 0px); } 73.333% { transform: translate(0px, 0px); } 100.000% { transform: translate(0px, 0px); } }
+.c-sensor-short { opacity: 1; animation: c-sensor-short 9s linear 1 both; }
+@keyframes c-sensor-short { 0.000% { opacity: 0; } 33.333% { opacity: 0; } 38.889% { opacity: 1; } 100.000% { opacity: 1; } }
+.c-sensor-pc { opacity: 1; animation: c-sensor-pc 9s linear 1 both; }
+@keyframes c-sensor-pc { 0.000% { opacity: 0; } 48.333% { opacity: 0; } 53.889% { opacity: 1; } 100.000% { opacity: 1; } }
+.c-sensor-yes { opacity: 1; animation: c-sensor-yes 9s linear 1 both; }
+@keyframes c-sensor-yes { 0.000% { opacity: 0; } 48.444% { opacity: 0; } 48.667% { opacity: 1; } 100.000% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">One decision, 50 times a second</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">Does the intake have a piece? The motor's own current says.</text>
+<rect x="52" y="84" width="55" height="216" rx="0" fill="#e0e0e0" stroke="none" stroke-width="1.5" />
+<text x="112" y="100" font-size="12" fill="#5c5c5c">starting: ignored</text>
+<line x1="52" y1="300" x2="492" y2="300" stroke="#d6d6d6" stroke-width="1" />
+<text x="45" y="304" font-size="12" fill="#5c5c5c" text-anchor="end">0</text>
+<line x1="52" y1="256.8" x2="492" y2="256.8" stroke="#d6d6d6" stroke-width="1" />
+<text x="45" y="260.8" font-size="12" fill="#5c5c5c" text-anchor="end">10</text>
+<line x1="52" y1="213.6" x2="492" y2="213.6" stroke="#d6d6d6" stroke-width="1" />
+<text x="45" y="217.6" font-size="12" fill="#5c5c5c" text-anchor="end">20</text>
+<line x1="52" y1="170.4" x2="492" y2="170.4" stroke="#d6d6d6" stroke-width="1" />
+<text x="45" y="174.4" font-size="12" fill="#5c5c5c" text-anchor="end">30</text>
+<line x1="52" y1="127.2" x2="492" y2="127.2" stroke="#d6d6d6" stroke-width="1" />
+<text x="45" y="131.2" font-size="12" fill="#5c5c5c" text-anchor="end">40</text>
+<line x1="52" y1="84" x2="492" y2="84" stroke="#d6d6d6" stroke-width="1" />
+<text x="45" y="88" font-size="12" fill="#5c5c5c" text-anchor="end">50</text>
+<text x="16" y="74" font-size="12" fill="#5c5c5c">amps</text>
+<text x="52" y="317" font-size="12" fill="#5c5c5c" text-anchor="middle">0</text>
+<text x="162" y="317" font-size="12" fill="#5c5c5c" text-anchor="middle">0.5</text>
+<text x="272" y="317" font-size="12" fill="#5c5c5c" text-anchor="middle">1</text>
+<text x="382" y="317" font-size="12" fill="#5c5c5c" text-anchor="middle">1.5</text>
+<text x="492" y="317" font-size="12" fill="#5c5c5c" text-anchor="middle">2 s</text>
+<line x1="52" y1="213.6" x2="492" y2="213.6" stroke="#c62828" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="492" y="229.6" font-size="12" fill="#c62828" font-weight="700" text-anchor="end">threshold 20 A</text>
+<clipPath id="c-sensor-cut"><rect class="c-sensor-clip" x="52" y="60" width="440" height="244"/></clipPath><g clip-path="url(#c-sensor-cut)">
+<path d="M52.0 300.0L53.1 267.6L54.2 235.2L55.3 202.8L56.4 170.4L57.5 138.0L58.6 105.6L59.7 117.0L60.8 127.5L61.9 137.1L63.0 146.0L64.1 154.2L65.2 161.7L66.3 168.6L67.4 175.0L68.5 180.8L69.6 186.2L70.7 191.2L71.8 195.7L72.9 199.9L74.0 203.8L75.1 207.3L76.2 210.6L77.3 213.6L78.4 216.4L79.5 218.9L80.6 221.2L81.7 223.4L82.8 225.4L83.9 227.2L85.0 228.9L86.1 230.4L87.2 231.8L88.3 233.1L89.4 234.3L90.5 235.4L91.6 236.5L92.7 237.4L93.8 238.3L94.9 239.0L96.0 239.8L97.1 240.4L98.2 241.1L99.3 241.6L100.4 242.2L101.5 242.6L102.6 243.1L103.7 243.5L104.8 243.9L105.9 244.2L107.0 244.5L108.1 244.8L109.2 245.1L110.3 245.3L111.4 245.5L112.5 245.8L113.6 245.9L114.7 246.1L115.8 246.3L116.9 246.4L118.0 246.6L119.1 246.7L120.2 246.8L121.3 246.9L122.4 247.0L123.5 247.1L124.6 247.2L125.7 247.3L126.8 247.3L127.9 247.4L129.0 247.5L130.1 250.3L131.2 246.0L132.3 246.0L133.4 250.3L134.5 250.3L135.6 246.0L136.7 246.0L137.8 250.3L138.9 250.3L140.0 246.0L141.1 246.0L142.2 250.3L143.3 250.3L144.4 246.0L145.5 246.0L146.6 250.3L147.7 250.3L148.8 246.0L149.9 246.0L151.0 250.3L152.1 250.3L153.2 246.0L154.3 246.0L155.4 250.3L156.5 250.3L157.6 246.0L158.7 246.0L159.8 250.3L160.9 250.3L162.0 246.0L163.1 246.0L164.2 250.3L165.3 250.3L166.4 246.0L167.5 246.0L168.6 250.3L169.7 250.3L170.8 246.0L171.9 246.0L173.0 250.3L174.1 250.3L175.2 246.0L176.3 246.0L177.4 250.3L178.5 250.3L179.6 246.0L180.7 246.0L181.8 250.3L182.9 250.3L184.0 246.0L185.1 246.0L186.2 250.3L187.3 250.3L188.4 246.0L189.5 246.0L190.6 250.3L191.7 250.3L192.8 246.0L193.9 246.0L195.0 250.3L196.1 250.3L197.2 246.0L198.3 246.0L199.4 250.3L200.5 250.3L201.6 246.0L202.7 246.0L203.8 250.3L204.9 250.3L206.0 192.0L207.1 192.0L208.2 192.0L209.3 192.0L210.4 192.0L211.5 192.0L212.6 192.0L213.7 250.3L214.8 246.0L215.9 246.0L217.0 250.3L218.1 250.3L219.2 246.0L220.3 246.0L221.4 250.3L222.5 250.3L223.6 246.0L224.7 246.0L225.8 250.3L226.9 250.3L228.0 246.0L229.1 246.0L230.2 250.3L231.3 250.3L232.4 246.0L233.5 246.0L234.6 250.3L235.7 250.3L236.8 246.0L237.9 246.0L239.0 250.3L240.1 250.3L241.2 246.0L242.3 246.0L243.4 250.3L244.5 250.3L245.6 246.0L246.7 246.0L247.8 250.3L248.9 250.3L250.0 246.0L251.1 246.0L252.2 250.3L253.3 250.3L254.4 246.0L255.5 246.0L256.6 250.3L257.7 250.3L258.8 246.0L259.9 246.0L261.0 250.3L262.1 250.3L263.2 246.0L264.3 246.0L265.4 250.3L266.5 250.3L267.6 246.0L268.7 246.0L269.8 250.3L270.9 250.3L272.0 246.0L273.1 246.0L274.2 250.3L275.3 250.3L276.4 246.0L277.5 246.0L278.6 250.3L279.7 250.3L280.8 246.0L281.9 246.0L283.0 250.3L284.1 250.3L285.2 246.0L286.3 246.0L287.4 250.3L288.5 250.3L289.6 246.0L290.7 246.0L291.8 250.3L292.9 250.3L294.0 246.0L295.1 246.0L296.2 250.3L297.3 250.3L298.4 246.0L299.5 246.0L300.6 250.3L301.7 250.3L302.8 246.0L303.9 246.0L305.0 250.3L306.1 250.3L307.2 246.0L308.3 246.0L309.4 250.3L310.5 250.3L311.6 246.0L312.7 246.0L313.8 250.3L314.9 250.3L316.0 174.3L317.1 174.3L318.2 166.5L319.3 166.5L320.4 174.3L321.5 174.3L322.6 166.5L323.7 166.5L324.8 174.3L325.9 174.3L327.0 166.5L328.1 166.5L329.2 174.3L330.3 174.3L331.4 166.5L332.5 166.5L333.6 174.3L334.7 174.3L335.8 166.5L336.9 166.5L338.0 174.3L339.1 174.3L340.2 166.5L341.3 166.5L342.4 174.3L343.5 174.3L344.6 166.5L345.7 166.5L346.8 174.3L347.9 174.3L349.0 166.5L350.1 166.5L351.2 174.3L352.3 174.3L353.4 166.5L354.5 166.5L355.6 174.3L356.7 174.3L357.8 166.5L358.9 166.5L360.0 174.3L361.1 174.3L362.2 166.5L363.3 166.5L364.4 174.3L365.5 174.3L366.6 166.5L367.7 166.5L368.8 174.3L369.9 174.3L371.0 166.5L372.1 166.5L373.2 174.3L374.3 174.3L375.4 166.5L376.5 166.5L377.6 174.3L378.7 174.3L379.8 166.5L380.9 166.5L382.0 174.3L383.1 174.3L384.2 166.5L385.3 166.5L386.4 174.3L387.5 174.3L388.6 166.5L389.7 166.5L390.8 174.3L391.9 174.3L393.0 166.5L394.1 166.5L395.2 174.3L396.3 174.3L397.4 166.5L398.5 166.5L399.6 174.3L400.7 174.3L401.8 166.5L402.9 166.5L404.0 174.3L405.1 174.3L406.2 166.5L407.3 166.5L408.4 174.3L409.5 174.3L410.6 166.5L411.7 166.5L412.8 174.3L413.9 174.3L415.0 166.5L416.1 166.5L417.2 174.3L418.3 174.3L419.4 166.5L420.5 166.5L421.6 174.3L422.7 174.3L423.8 166.5L424.9 166.5L426.0 174.3L427.1 174.3L428.2 166.5L429.3 166.5L430.4 174.3L431.5 174.3L432.6 166.5L433.7 166.5L434.8 174.3L435.9 174.3L437.0 166.5L438.1 166.5L439.2 174.3L440.3 174.3L441.4 166.5L442.5 166.5L443.6 174.3L444.7 174.3L445.8 166.5L446.9 166.5L448.0 174.3L449.1 174.3L450.2 166.5L451.3 166.5L452.4 174.3L453.5 174.3L454.6 166.5L455.7 166.5L456.8 174.3L457.9 174.3L459.0 166.5L460.1 166.5L461.2 174.3L462.3 174.3L463.4 166.5L464.5 166.5L465.6 174.3L466.7 174.3L467.8 166.5L468.9 166.5L470.0 174.3L471.1 174.3L472.2 166.5L473.3 166.5L474.4 174.3L475.5 174.3L476.6 166.5L477.7 166.5L478.8 174.3L479.9 174.3L481.0 166.5L482.1 166.5L483.2 174.3L484.3 174.3L485.4 166.5L486.5 166.5L487.6 174.3L488.7 174.3L489.8 166.5L490.9 166.5L492.0 174.3" fill="none" stroke="#1565c0" stroke-width="2.2" stroke-linejoin="round" />
+</g>
+<text x="209.3" y="183" font-size="12" fill="#222222" font-weight="700" text-anchor="middle" class="c-sensor-short">too short</text>
+<text x="310" y="166.4" font-size="12" fill="#222222" font-weight="700" text-anchor="end" class="c-sensor-pc">a piece</text>
+<text x="16" y="344" font-size="13" fill="#222222" font-family="Consolas, Menlo, monospace" font-weight="700">hasPiece</text>
+<rect x="92" y="330" width="400" height="20" rx="0" fill="#eceff1" stroke="#d6d6d6" stroke-width="1.5" />
+<text x="102" y="345" font-size="13" fill="#5c5c5c">false</text>
+<g class="c-sensor-yes">
+<rect x="329.2" y="330" width="162.8" height="20" rx="0" fill="#2e7d32" stroke="none" stroke-width="1.5" />
+<text x="337.2" y="345" font-size="13" fill="#ffffff" font-weight="700">true, at 1.26 s</text>
+</g>
+<rect x="16" y="366" width="488" height="88" rx="4" fill="#f7f9fa" stroke="#d6d6d6" stroke-width="1.2" />
+<text x="25" y="385" font-size="13" fill="#222222" font-family="Consolas, Menlo, monospace">if (secondsRunning &lt; 0.25) return;          // the starting spike</text>
+<text x="25" y="404" font-size="13" fill="#222222" font-family="Consolas, Menlo, monospace">if (amps &gt; 20) secondsOver = secondsOver + 0.02;</text>
+<text x="25" y="423" font-size="13" fill="#222222" font-family="Consolas, Menlo, monospace">else           secondsOver = 0;             // start over</text>
+<text x="25" y="442" font-size="13" fill="#222222" font-family="Consolas, Menlo, monospace">if (secondsOver &gt;= 0.06) hasPiece = true;</text>
+<text x="16" y="480" font-size="14" fill="#222222" font-weight="700">Threshold = (14 + 26) ÷ 2 = 20 A</text>
+<text x="16" y="500" font-size="12" fill="#5c5c5c">14 A is the most the empty motor drew, 26 A the least it drew with a piece in it.</text>
+<text x="16" y="522" font-size="12" fill="#5c5c5c">Halfway leaves 6 A to spare on each side.</text>
+</svg>

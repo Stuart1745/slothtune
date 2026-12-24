@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 480" width="520" height="480" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="k-servo-title k-servo-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="k-servo-title">A servo: a whole position loop in one box</title>
+<desc id="k-servo-desc">Animated, plays once and holds. Left: inside a servo, a small motor turns gears, the gears turn the output, an angle sensor on the output reports to a circuit that compares it with the angle asked for and drives the motor. Right: the output arm goes to 0, 135 and 270 degrees as the pulse is 500, 1500 and 2500 microseconds. Bottom: stall torque 11.7 inch-pounds is 3.9 pounds at the end of a 3 inch arm.</desc>
+<style>
+.k-servo-horn { transform-origin: 396px 172px; animation: k-servo-horn 9s linear 1 both; }
+@keyframes k-servo-horn { 0.000% { transform: rotate(-270.00deg); } 8.889% { transform: rotate(-270.00deg); } 26.667% { transform: rotate(-270.00deg); } 27.208% { transform: rotate(-267.70deg); } 27.750% { transform: rotate(-260.96deg); } 28.292% { transform: rotate(-250.23deg); } 28.833% { transform: rotate(-236.25deg); } 29.375% { transform: rotate(-219.97deg); } 29.917% { transform: rotate(-202.50deg); } 30.458% { transform: rotate(-185.03deg); } 31.000% { transform: rotate(-168.75deg); } 31.542% { transform: rotate(-154.77deg); } 32.083% { transform: rotate(-144.04deg); } 32.625% { transform: rotate(-137.30deg); } 33.167% { transform: rotate(-135.00deg); } 57.778% { transform: rotate(-135.00deg); } 58.319% { transform: rotate(-132.70deg); } 58.861% { transform: rotate(-125.96deg); } 59.403% { transform: rotate(-115.23deg); } 59.944% { transform: rotate(-101.25deg); } 60.486% { transform: rotate(-84.97deg); } 61.028% { transform: rotate(-67.50deg); } 61.569% { transform: rotate(-50.03deg); } 62.111% { transform: rotate(-33.75deg); } 62.653% { transform: rotate(-19.77deg); } 63.194% { transform: rotate(-9.04deg); } 63.736% { transform: rotate(-2.30deg); } 64.278% { transform: rotate(0.00deg); } 100.000% { transform: rotate(0.00deg); } }
+.k-servo-p0 { opacity: 1; animation: k-servo-p0 9s linear 1 both; }
+@keyframes k-servo-p0 { 0.000% { opacity: 0; } 6.667% { opacity: 0; } 12.222% { opacity: 1; } 100.000% { opacity: 1; } }
+.k-servo-p1 { opacity: 1; animation: k-servo-p1 9s linear 1 both; }
+@keyframes k-servo-p1 { 0.000% { opacity: 0; } 24.444% { opacity: 0; } 30.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.k-servo-p2 { opacity: 1; animation: k-servo-p2 9s linear 1 both; }
+@keyframes k-servo-p2 { 0.000% { opacity: 0; } 55.556% { opacity: 0; } 61.111% { opacity: 1; } 100.000% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">A servo: a whole position loop in one box</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">REV's Smart Robot Servo: the length of a pulse says which angle to hold.</text>
+<rect x="16" y="62" width="252" height="206" rx="8" fill="#fafafa" stroke="#222222" stroke-width="2.5" />
+<text x="28" y="82" font-size="12" fill="#5c5c5c">inside the servo</text>
+<rect x="28" y="96" width="100" height="32" rx="5" fill="#eceff1" stroke="#222222" stroke-width="2" />
+<text x="78" y="117" font-size="13" fill="#222222" text-anchor="middle">compare</text>
+<rect x="28" y="166" width="100" height="32" rx="5" fill="#e3f2fd" stroke="#1565c0" stroke-width="2" />
+<text x="78" y="187" font-size="13" fill="#222222" text-anchor="middle">motor</text>
+<rect x="156" y="166" width="100" height="32" rx="5" fill="#eceff1" stroke="#90a4ae" stroke-width="2" />
+<text x="206" y="187" font-size="13" fill="#222222" text-anchor="middle">gears</text>
+<rect x="156" y="96" width="100" height="32" rx="5" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2" />
+<text x="206" y="117" font-size="13" fill="#222222" text-anchor="middle">angle sensor</text>
+<line x1="78" y1="128" x2="78" y2="156" stroke="#222222" stroke-width="2" />
+<path d="M78.0 164.0L74.0 156.0L82.0 156.0Z" fill="#222222"/>
+<line x1="128" y1="182" x2="146" y2="182" stroke="#222222" stroke-width="2" />
+<path d="M154.0 182.0L146.0 186.0L146.0 178.0Z" fill="#222222"/>
+<line x1="206" y1="166" x2="206" y2="138.4" stroke="#2e7d32" stroke-width="2.2" />
+<path d="M206.0 130.0L210.2 138.4L201.8 138.4Z" fill="#2e7d32"/>
+<line x1="156" y1="112" x2="138.4" y2="112" stroke="#2e7d32" stroke-width="2.2" />
+<path d="M130.0 112.0L138.4 107.8L138.4 116.2Z" fill="#2e7d32"/>
+<text x="28" y="226" font-size="12" fill="#222222">Off target? The motor runs.</text>
+<text x="28" y="244" font-size="12" fill="#222222">Pushed away? It pushes back.</text>
+<path d="M352.2 215.8L347.8 211.0L344.0 205.8L340.8 200.1L338.1 194.2L336.1 188.0L334.8 181.7L334.1 175.2L334.1 168.8L334.8 162.3L336.1 156.0L338.1 149.8L340.8 143.9L344.0 138.2L347.8 133.0L352.2 128.2L357.0 123.8L362.2 120.0L367.9 116.8L373.8 114.1L380.0 112.1L386.3 110.8L392.8 110.1L399.2 110.1L405.7 110.8L412.0 112.1L418.2 114.1L424.1 116.8L429.8 120.0L435.0 123.8L439.8 128.2L444.2 133.0L448.0 138.2L451.2 143.9L453.9 149.8L455.9 156.0L457.2 162.3L457.9 168.8L457.9 175.2L457.2 181.7L455.9 188.0L453.9 194.2L451.2 200.1L448.0 205.8L444.2 211.0L439.8 215.8" fill="none" stroke="#90a4ae" stroke-width="3" stroke-linejoin="round" />
+<circle cx="352.159" cy="215.841" r="4" fill="#222222" stroke="none" stroke-width="1.5"/>
+<text x="346.159" y="229.841" font-size="13" fill="#222222" font-weight="700" text-anchor="end">0°</text>
+<circle cx="396" cy="110" r="4" fill="#222222" stroke="none" stroke-width="1.5"/>
+<text x="396" y="102" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">135°</text>
+<circle cx="439.841" cy="215.841" r="4" fill="#222222" stroke="none" stroke-width="1.5"/>
+<text x="445.841" y="229.841" font-size="13" fill="#222222" font-weight="700">270°</text>
+<circle cx="396" cy="172" r="20" fill="#eceff1" stroke="#222222" stroke-width="2"/>
+<g class="k-servo-horn">
+<line x1="396" y1="172" x2="434.184" y2="210.184" stroke="#e65100" stroke-width="9" stroke-linecap="round"/>
+</g>
+<circle cx="396" cy="172" r="5" fill="#222222" stroke="none" stroke-width="1.5"/>
+<text x="396" y="262" font-size="12" fill="#5c5c5c" text-anchor="middle">90° more = 667 µs more</text>
+<line x1="16" y1="286" x2="504" y2="286" stroke="#d6d6d6" stroke-width="1" />
+<text x="16" y="308" font-size="13" fill="#222222" font-weight="700">The signal: a pulse about 50 times a second. Its length is the angle.</text>
+<g class="k-servo-p0">
+<path d="M16.0 356.0L30.0 356.0L30.0 326.0L52.0 326.0L52.0 356.0L162.0 356.0" fill="none" stroke="#e65100" stroke-width="2.5" stroke-linejoin="round" />
+<text x="30" y="374" font-size="13" fill="#222222" font-weight="700">500 µs → 0°</text>
+</g>
+<g class="k-servo-p1">
+<path d="M184.0 356.0L198.0 356.0L198.0 326.0L264.0 326.0L264.0 356.0L330.0 356.0" fill="none" stroke="#e65100" stroke-width="2.5" stroke-linejoin="round" />
+<text x="198" y="374" font-size="13" fill="#222222" font-weight="700">1,500 µs → 135°</text>
+</g>
+<g class="k-servo-p2">
+<path d="M352.0 356.0L366.0 356.0L366.0 326.0L476.0 326.0L476.0 356.0L498.0 356.0" fill="none" stroke="#e65100" stroke-width="2.5" stroke-linejoin="round" />
+<text x="366" y="374" font-size="13" fill="#222222" font-weight="700">2,500 µs → 270°</text>
+</g>
+<line x1="16" y1="390" x2="504" y2="390" stroke="#d6d6d6" stroke-width="1" />
+<text x="16" y="414" font-size="13" fill="#222222" font-weight="700">Torque at 6 V: 11.7 in·lb, the most it can push, not moving</text>
+<text x="16" y="436" font-size="12" fill="#222222">At the end of a 3 in arm: 11.7 ÷ 3 = 3.9 lb. Plan to use much less than that:</text>
+<text x="16" y="454" font-size="12" fill="#222222">held near its limit, a servo gets hot and can fail, like any stalled motor.</text>
+<text x="16" y="472" font-size="12" fill="#5c5c5c">Speed: 60° in 0.13 s with nothing to push.</text>
+</svg>

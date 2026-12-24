@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 500" width="520" height="500" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="k-linkage-title k-linkage-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="k-linkage-title">Linkages and grippers</title>
+<desc id="k-linkage-desc">Animated, plays once and holds. Top: a four-bar linkage with two equal 20 inch arms swings from 30 degrees below level to 45 above. The intake on its end rises 24.1 inches and stays level. Bottom: a gear 1 inch in diameter between two racks closes two jaws together. A 4 inch-pound twist gives each jaw 4 pounds of squeeze; with friction 0.8 the two jaws can hold up 6.4 pounds.</desc>
+<style>
+.k-linkage-bar0 { transform-origin: 96px 173.4px; animation: k-linkage-bar0 9s linear 1 both; }
+@keyframes k-linkage-bar0 { 0.000% { transform: rotate(75.00deg); } 8.889% { transform: rotate(75.00deg); } 10.444% { transform: rotate(74.54deg); } 12.000% { transform: rotate(73.16deg); } 13.556% { transform: rotate(70.91deg); } 15.111% { transform: rotate(67.84deg); } 16.667% { transform: rotate(64.02deg); } 18.222% { transform: rotate(59.54deg); } 19.778% { transform: rotate(54.52deg); } 21.333% { transform: rotate(49.09deg); } 22.889% { transform: rotate(43.37deg); } 24.444% { transform: rotate(37.50deg); } 26.000% { transform: rotate(31.63deg); } 27.556% { transform: rotate(25.91deg); } 29.111% { transform: rotate(20.48deg); } 30.667% { transform: rotate(15.46deg); } 32.222% { transform: rotate(10.98deg); } 33.778% { transform: rotate(7.16deg); } 35.333% { transform: rotate(4.09deg); } 36.889% { transform: rotate(1.84deg); } 38.444% { transform: rotate(0.46deg); } 40.000% { transform: rotate(0.00deg); } 100.000% { transform: rotate(0.00deg); } }
+.k-linkage-bar1 { transform-origin: 96px 214px; animation: k-linkage-bar1 9s linear 1 both; }
+@keyframes k-linkage-bar1 { 0.000% { transform: rotate(75.00deg); } 8.889% { transform: rotate(75.00deg); } 10.444% { transform: rotate(74.54deg); } 12.000% { transform: rotate(73.16deg); } 13.556% { transform: rotate(70.91deg); } 15.111% { transform: rotate(67.84deg); } 16.667% { transform: rotate(64.02deg); } 18.222% { transform: rotate(59.54deg); } 19.778% { transform: rotate(54.52deg); } 21.333% { transform: rotate(49.09deg); } 22.889% { transform: rotate(43.37deg); } 24.444% { transform: rotate(37.50deg); } 26.000% { transform: rotate(31.63deg); } 27.556% { transform: rotate(25.91deg); } 29.111% { transform: rotate(20.48deg); } 30.667% { transform: rotate(15.46deg); } 32.222% { transform: rotate(10.98deg); } 33.778% { transform: rotate(7.16deg); } 35.333% { transform: rotate(4.09deg); } 36.889% { transform: rotate(1.84deg); } 38.444% { transform: rotate(0.46deg); } 40.000% { transform: rotate(0.00deg); } 100.000% { transform: rotate(0.00deg); } }
+.k-linkage-tip {  animation: k-linkage-tip 9s linear 1 both; }
+@keyframes k-linkage-tip { 0.000% { transform: translate(18.43px, 140.02px); } 8.889% { transform: translate(18.43px, 140.02px); } 10.444% { transform: translate(18.90px, 139.21px); } 12.000% { transform: translate(20.24px, 136.78px); } 13.556% { transform: translate(22.31px, 132.72px); } 15.111% { transform: translate(24.88px, 127.05px); } 16.667% { transform: translate(27.64px, 119.82px); } 18.222% { transform: translate(30.26px, 111.15px); } 19.778% { transform: translate(32.38px, 101.22px); } 21.333% { transform: translate(33.68px, 90.29px); } 22.889% { transform: translate(33.93px, 78.72px); } 24.444% { transform: translate(32.98px, 66.88px); } 26.000% { transform: translate(30.83px, 55.21px); } 27.556% { transform: translate(27.60px, 44.09px); } 29.111% { transform: translate(23.51px, 33.87px); } 30.667% { transform: translate(18.90px, 24.83px); } 32.222% { transform: translate(14.13px, 17.13px); } 33.778% { transform: translate(9.59px, 10.87px); } 35.333% { transform: translate(5.64px, 6.05px); } 36.889% { transform: translate(2.58px, 2.67px); } 38.444% { transform: translate(0.66px, 0.66px); } 40.000% { transform: translate(0.00px, -0.00px); } 100.000% { transform: translate(0.00px, -0.00px); } }
+.k-linkage-fb { opacity: 1; animation: k-linkage-fb 9s linear 1 both; }
+@keyframes k-linkage-fb { 0.000% { opacity: 0; } 42.222% { opacity: 0; } 47.778% { opacity: 1; } 100.000% { opacity: 1; } }
+.k-linkage-rk0 {  animation: k-linkage-rk0 9s linear 1 both; }
+@keyframes k-linkage-rk0 { 0.000% { transform: translate(-34.3px, 0px); } 51.111% { transform: translate(-34.3px, 0px); } 52.593% { transform: translate(-33.7px, 0px); } 54.074% { transform: translate(-32.0px, 0px); } 55.556% { transform: translate(-29.3px, 0px); } 57.037% { transform: translate(-25.7px, 0px); } 58.519% { transform: translate(-21.6px, 0px); } 60.000% { transform: translate(-17.2px, 0px); } 61.481% { transform: translate(-12.7px, 0px); } 62.963% { transform: translate(-8.6px, 0px); } 64.444% { transform: translate(-5.0px, 0px); } 65.926% { transform: translate(-2.3px, 0px); } 67.407% { transform: translate(-0.6px, 0px); } 68.889% { transform: translate(0.0px, 0px); } 100.000% { transform: translate(0.0px, 0px); } }
+.k-linkage-rk1 {  animation: k-linkage-rk1 9s linear 1 both; }
+@keyframes k-linkage-rk1 { 0.000% { transform: translate(34.3px, 0px); } 51.111% { transform: translate(34.3px, 0px); } 52.593% { transform: translate(33.7px, 0px); } 54.074% { transform: translate(32.0px, 0px); } 55.556% { transform: translate(29.3px, 0px); } 57.037% { transform: translate(25.7px, 0px); } 58.519% { transform: translate(21.6px, 0px); } 60.000% { transform: translate(17.2px, 0px); } 61.481% { transform: translate(12.7px, 0px); } 62.963% { transform: translate(8.6px, 0px); } 64.444% { transform: translate(5.0px, 0px); } 65.926% { transform: translate(2.3px, 0px); } 67.407% { transform: translate(0.6px, 0px); } 68.889% { transform: translate(0.0px, 0px); } 100.000% { transform: translate(0.0px, 0px); } }
+.k-linkage-gear { transform-origin: 138px 372px; animation: k-linkage-gear 9s linear 1 both; }
+@keyframes k-linkage-gear { 0.000% { transform: rotate(-76.00deg); } 51.111% { transform: rotate(-76.00deg); } 52.593% { transform: rotate(-74.71deg); } 54.074% { transform: rotate(-70.91deg); } 55.556% { transform: rotate(-64.87deg); } 57.037% { transform: rotate(-57.00deg); } 58.519% { transform: rotate(-47.84deg); } 60.000% { transform: rotate(-38.00deg); } 61.481% { transform: rotate(-28.16deg); } 62.963% { transform: rotate(-19.00deg); } 64.444% { transform: rotate(-11.13deg); } 65.926% { transform: rotate(-5.09deg); } 67.407% { transform: rotate(-1.29deg); } 68.889% { transform: rotate(0.00deg); } 100.000% { transform: rotate(0.00deg); } }
+.k-linkage-gr { opacity: 1; animation: k-linkage-gr 9s linear 1 both; }
+@keyframes k-linkage-gr { 0.000% { opacity: 0; } 71.111% { opacity: 0; } 76.667% { opacity: 1; } 100.000% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">Linkages and grippers</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">Bars and gears between the motor and the piece change the motion and the force.</text>
+<text x="16" y="72" font-size="14" fill="#222222" font-weight="700">Four-bar: the end stays level</text>
+<rect x="80" y="159.4" width="32" height="108.6" rx="3" fill="#cfd8dc" stroke="#222222" stroke-width="1.5" />
+<text x="72" y="262" font-size="12" fill="#5c5c5c" text-anchor="end">robot</text>
+<path d="M196.5 231.4L199.4 226.1L202.0 220.6L204.3 215.0L206.3 209.2L208.0 203.4L209.5 197.5L210.6 191.5L211.4 185.5L211.8 179.5L212.0 173.4L211.8 167.3L211.4 161.3L210.6 155.3L209.5 149.3L208.0 143.4L206.3 137.6L204.3 131.8L202.0 126.2L199.4 120.7L196.5 115.4L193.3 110.2L189.8 105.2L186.1 100.4L182.2 95.8L178.0 91.4" fill="none" stroke="#5c5c5c" stroke-width="1.2" stroke-linejoin="round" stroke-dasharray="4 3"/>
+<g class="k-linkage-bar0">
+<line x1="96" y1="173.4" x2="178.024" y2="91.3756" stroke="#1565c0" stroke-width="7" stroke-linecap="round"/>
+</g>
+<circle cx="96" cy="173.4" r="5" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<g class="k-linkage-bar1">
+<line x1="96" y1="214" x2="178.024" y2="131.976" stroke="#e65100" stroke-width="7" stroke-linecap="round"/>
+</g>
+<circle cx="96" cy="214" r="5" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<g class="k-linkage-tip">
+<line x1="178.024" y1="91.3756" x2="178.024" y2="131.976" stroke="#222222" stroke-width="6" />
+<rect x="178.024" y="117.976" width="66" height="12" rx="2" fill="#2e7d32" stroke="#222222" stroke-width="1.5" />
+<circle cx="178.024" cy="91.3756" r="5" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<circle cx="178.024" cy="131.976" r="5" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+</g>
+<g class="k-linkage-fb">
+<text x="300" y="108" font-size="13" fill="#222222">Two arms, both 20 in long</text>
+<text x="300" y="130" font-size="13" fill="#222222">from 30° down to 45° up</text>
+<text x="300" y="160" font-size="14" fill="#2e7d32" font-weight="700">rises 24.1 in</text>
+<text x="300" y="182" font-size="14" fill="#2e7d32" font-weight="700">and never tips</text>
+</g>
+<text x="300" y="214" font-size="12" fill="#5c5c5c">Four bars: the robot, two arms,</text>
+<text x="300" y="230" font-size="12" fill="#5c5c5c">and the piece that joins their ends.</text>
+<text x="300" y="252" font-size="12" fill="#5c5c5c">One motor moves all of it.</text>
+<line x1="16" y1="284" x2="504" y2="284" stroke="#d6d6d6" stroke-width="1" />
+<text x="16" y="308" font-size="14" fill="#222222" font-weight="700">Gripper: one gear, two racks, two jaws</text>
+<g class="k-linkage-rk0">
+<rect x="104" y="337" width="96" height="9" rx="0" fill="#1565c0" stroke="#222222" stroke-width="1.2" />
+<rect x="99" y="337" width="10" height="123" rx="0" fill="#1565c0" stroke="#222222" stroke-width="1.2" />
+</g>
+<g class="k-linkage-rk1">
+<rect x="76" y="398" width="96" height="9" rx="0" fill="#e65100" stroke="#222222" stroke-width="1.2" />
+<rect x="167" y="398" width="10" height="62" rx="0" fill="#e65100" stroke="#222222" stroke-width="1.2" />
+</g>
+<g class="k-linkage-gear">
+<circle cx="138" cy="372" r="25" fill="#eceff1" stroke="#222222" stroke-width="2"/>
+<line x1="138" y1="372" x2="160" y2="372" stroke="#90a4ae" stroke-width="1.5" />
+<line x1="138" y1="372" x2="153.556" y2="387.556" stroke="#90a4ae" stroke-width="1.5" />
+<line x1="138" y1="372" x2="138" y2="394" stroke="#90a4ae" stroke-width="1.5" />
+<line x1="138" y1="372" x2="122.444" y2="387.556" stroke="#90a4ae" stroke-width="1.5" />
+<line x1="138" y1="372" x2="116" y2="372" stroke="#90a4ae" stroke-width="1.5" />
+<line x1="138" y1="372" x2="122.444" y2="356.444" stroke="#90a4ae" stroke-width="1.5" />
+<line x1="138" y1="372" x2="138" y2="350" stroke="#90a4ae" stroke-width="1.5" />
+<line x1="138" y1="372" x2="153.556" y2="356.444" stroke="#90a4ae" stroke-width="1.5" />
+</g>
+<circle cx="138" cy="372" r="4" fill="#222222" stroke="none" stroke-width="1.5"/>
+<rect x="110" y="422" width="56" height="36" rx="3" fill="#fff59d" stroke="#222222" stroke-width="1.5" />
+<text x="138" y="445" font-size="12" fill="#222222" text-anchor="middle">piece</text>
+<g class="k-linkage-gr">
+<text x="270" y="334" font-size="13" fill="#222222">Gear 1 in in diameter: half is 0.5 in</text>
+<text x="270" y="356" font-size="13" fill="#222222">4 in·lb ÷ 0.5 in = 8 lb, for two racks</text>
+<text x="270" y="382" font-size="14" fill="#222222" font-weight="700">4 lb of squeeze on each side</text>
+<text x="270" y="412" font-size="13" fill="#222222">Friction 0.8: 2 × 0.8 × 4 = 6.4 lb</text>
+<text x="270" y="434" font-size="13" fill="#222222">is the heaviest piece it can hold up</text>
+</g>
+<text x="16" y="488" font-size="12" fill="#5c5c5c">Gear it down 3 to 1: the jaws squeeze 3 times as hard and close 3 times as slowly.</text>
+</svg>

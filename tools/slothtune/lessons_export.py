@@ -12,6 +12,8 @@ import os
 import re
 import subprocess
 
+from . import course_export
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.join(HERE, "web")
 OUT = os.path.join(HERE, "lessons.json")
@@ -60,7 +62,7 @@ def load():
 
 def build(data=None):
     data = data or load()
-    lessons = {}
+    lessons, quiz = {}, course_export.questions()
     for key, les in data["L"].items():
         out = {k: les[k] for k in KEEP if les.get(k) not in (None, "", [])}
         figs = ([les["figure"]] if les.get("figure") else []) + list(les.get("figures") or [])
@@ -72,6 +74,8 @@ def build(data=None):
         if les.get("trainer"):
             out["trainer"] = True   # an interactive trainer: only in Sloth Tune itself
         lessons[key] = _plain(out)
+        if key in quiz:
+            lessons[key]["quiz"] = quiz[key]     # plain text, not HTML: shown exactly as written
     return {
         "format": FORMAT,
         "source": "https://github.com/Stuart1745/slothtune/blob/main/tools/slothtune/web/learn.js",

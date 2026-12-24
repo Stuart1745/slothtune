@@ -16,8 +16,8 @@ const calls = [], props = {}, forms = {}, logs = [];
 let ids = 0, now = 0, tick = 0, pageCode = 200, classes = [{ id: "c1", name: "Robotics 1", courseState: "ACTIVE", alternateLink: "https://classroom/c1" }], who = "teacher" + "@rawrobotics.org";
 const lesson = k => ({ key: k, title: "Lesson " + k, url: "https://team.rawrobotics.org/learn/" + k });
 const q = (k, n) => ({ lesson: k, q: "Question " + k + n + "?", choices: ["w", "x", "y", "z"], answer: n % 4, why: "Because of " + k + n + "." });
-const doc = { format: 1, courses: [{ id: "robotics1", units: ["u01", "u02"].map((id, i) => ({ id, title: "T" + i, summary: "S" + i,
-  lessons: [lesson(id + "a"), lesson(id + "b")], questions: [q(id + "a", 0), q(id + "a", 1), q(id + "b", 2)],
+const doc = { format: 2, courses: [{ id: "robotics1", units: ["u01", "u02"].map((id, i) => ({ id, title: "T" + i, summary: "S" + i,
+  lessons: [lesson(id + "a"), lesson(id + "b")], quizzes: [{ title: "T" + i, questions: [q(id + "a", 0), q(id + "a", 1), q(id + "b", 2)] }],
   tasks: [{ title: "Find it", prompt: "Find the main breaker." }] })) }] };
 global.console = Object.assign({}, console, { log: s => logs.push(String(s)) });
 const say = x => process.stdout.write(JSON.stringify(x));
@@ -100,9 +100,20 @@ class Builder(unittest.TestCase):
             self.assertIn("Because of", it["o"]["setFeedbackForIncorrect"]["text"])
             self.assertIn("/learn/", it["o"]["setFeedbackForIncorrect"]["link"][0])
 
+    def test_a_unit_with_two_quizzes_gets_two_forms_and_two_assignments_once(self):
+        """Decision 384: more than 20 questions is two quizzes."""
+        r = self.run_js("const u = doc.courses[0].units[0]; u.quizzes = [1, 2].map(k => ({ title: 'T0, part ' + k + ' of 2', questions: [q('u01' + 'ab'[k - 1], k)] }));"
+                        "build(); const n = count(); build(); say({ n, again: count(), titles: calls.filter(c => c.kind === 'work').map(c => c.body.title),"
+                        " links: calls.filter(c => c.kind === 'work' && c.body.materials).map(c => c.body.materials[0].link.url), items: Object.values(forms).map(f => f.items.length) });")
+        self.assertEqual(r["n"], {"topic": 2, "read": 2, "form": 3, "work": 5})
+        self.assertEqual(r["n"], r["again"])
+        self.assertIn("Unit 1 practice quiz: T0, part 2 of 2", r["titles"])
+        self.assertEqual(len(set(r["links"])), 3, "each assignment opens its own form")
+        self.assertEqual(r["items"], [1, 1, 3])
+
     def test_a_changed_quiz_is_rewritten_in_place_unless_answered(self):
         r = self.run_js("build(); const f = Object.values(forms); f[1].responses = [1, 2];"
-                        "doc.courses[0].units.forEach(u => { u.questions[0].q = 'New words here?'; });"
+                        "doc.courses[0].units.forEach(u => { u.quizzes[0].questions[0].q = 'New words here?'; });"
                         "const b = build(); say({ b, n: count(), first: f[0].items.map(i => i.o.setTitle),"
                         " second: f[1].items.map(i => i.o.setTitle), logs });")
         self.assertEqual(r["n"]["form"], 2, "same form, same link")
@@ -125,7 +136,7 @@ class Builder(unittest.TestCase):
         self.assertEqual(r["n"], {"topic": 2, "read": 2, "form": 2, "work": 4})
 
     def test_a_changed_task_is_patched_and_a_changed_reading_list_is_the_teachers(self):
-        r = self.run_js("build(); const u = doc.courses[0].units[0]; u.tasks[0].prompt = 'Now sketch it.'; u.lessons.pop(); u.questions.pop();"
+        r = self.run_js("build(); const u = doc.courses[0].units[0]; u.tasks[0].prompt = 'Now sketch it.'; u.lessons.pop(); u.quizzes[0].questions.pop();"
                         "build(); say({ n: count(), patch: calls.filter(c => c.kind === 'patch'), logs });")
         self.assertEqual(r["n"]["read"], 2)
         self.assertEqual(r["patch"][0]["opt"], {"updateMask": "title,description"})
@@ -134,7 +145,7 @@ class Builder(unittest.TestCase):
     def test_it_stops_before_making_anything_when_something_is_off(self):
         r = self.run_js("const out = {}; pageCode = 307; out.pages = fails(build); pageCode = 200;"
                         "const keep = classes; classes = [...keep, ...keep]; out.two = fails(build); classes = keep;"
-                        "doc.courses[0].units[0].questions[0].answer = 4; out.bad = fails(build); doc.format = 2; out.format = fails(build);"
+                        "doc.courses[0].units[0].quizzes[0].questions[0].answer = 4; out.bad = fails(build); doc.format = 3; out.format = fails(build);"
                         "say({ out, n: calls.length });")
         self.assertIn("not live yet", r["out"]["pages"])
         self.assertIn("2 classes named", r["out"]["two"])

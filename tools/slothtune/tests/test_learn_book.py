@@ -47,7 +47,7 @@ class TheTab(unittest.TestCase):
         units = learn[start:learn.index("];", start)]
         keys = [k for arr in re.findall(r"lessons: \[([^\]]*)\]", units) for k in re.findall(r'"([A-Za-z_0-9]+)"', arr)]
         defined = set(re.findall(r"^    ([A-Za-z_0-9]+): \{ title", learn, re.M))
-        self.assertEqual(len(re.findall(r"\{ id: ", units)), 33)   # 12-14: the math in six chapters; 12-19: physics in two
+        self.assertEqual(len(re.findall(r"\{ id: ", units)), 34)   # 12-14: the math in six chapters; 12-19: physics in two
         self.assertGreater(len(keys), 150)
         self.assertEqual([k for k in keys if k not in defined], [])
 

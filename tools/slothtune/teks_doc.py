@@ -14,19 +14,6 @@ NONE = "Not covered"
 
 # (title, what it would hold, the expectations it would teach), most useful first.
 CONTROLS = [
-    ("Programming a robot (a new chapter, about 7 lessons)",
-     "Variables and outputs; if, else and switch; loops, and why robot code must never wait in one; methods; comments; "
-     "a flowchart and pseudocode before the code; a sensor decision in the 20 ms loop. In Java, from our own robots' code.",
-     "R2-7A R2-7B R2-7C R2-7D R2-7E R2-7F R2-7G R2-7H R2-7I R2-7J"),
-    ("Open loop and closed loop", "Inputs, process, outputs. A timed drive against a drive to an encoder distance, and what a push does to each.",
-     "P-1B P-1C R2-5C"),
-    ("Servo motors", "What makes a servo: a motor, a gearbox, an angle sensor and a loop. Pulse-width control, angle limits, torque; a hobby "
-     "servo beside a NEO holding a position.", "R1-6E R2-6G"),
-    ("Thresholds: turning a reading into a decision", "Working out the number from measured readings, noise included; two thresholds so it "
-     "doesn't chatter; debounce.", "R2-6H R2-5D"),
-    ("Degrees of freedom and joints", "Counting them for a drivebase, an elevator, an arm and a wrist; turning and sliding joints; what a design gains and pays for one more.",
-     "R2-6B"),
-    ("Linkages, grippers and end effectors", "Four-bar linkages, rack and pinion, gripper force through a linkage; rollers against claws.", "R1-7C R2-8C"),
     ("Sizing an arm: torque, gear ratio and payload", "From the piece's weight and the arm's length to the motor, the ratio, the time it takes and the current, with a safety margin.",
      "R1-7B"),
     ("Driving a distance with encoders", "Counts to inches to a stop at 10 ft: measure, compute, test, correct.", "R2-6J"),
