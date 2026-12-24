@@ -169,7 +169,7 @@ const AutoTuneUI = (() => {
       </ol></details>
       <section><h3>How it searches</h3>
       <div class="checklist small" role="radiogroup" aria-label="How it searches">
-        <label class="row" data-tip="autotune.smart"><input type="radio" name="at-search" value="smart" ${search === "smart" ? "checked" : ""}> <span><b>Smart</b>: a model of each pod, fitted from its first run, suggests the gains; then a search that learns from every round, with the noise of single runs averaged out.</span></label>
+        <label class="row" data-tip="autotune.smart"><input type="radio" name="at-search" value="smart" ${search === "smart" ? "checked" : ""}> <span><b>Smart</b>: a model of each pod, fitted from its first run, suggests the gains; then a search that learns from every round. It measures how much rounds differ first, and at the end runs its best gains against the starting ones again.</span></label>
         <label class="row" data-tip="autotune.advice"><input type="radio" name="at-search" value="advice" ${search === "advice" ? "checked" : ""}> <span><b>Advice</b>: the advisor's rules, one step at a time (as before).</span></label>
       </div></section>
       <section><h3>Each round</h3>
@@ -318,6 +318,14 @@ const AutoTuneUI = (() => {
       `<li><b>${esc(who.length === pods.length && pods.length > 1 ? "Every pod" : who.join(", "))}:</b> ${esc(why)}</li>`).join("")}</ul>` : "";
   }
 
+  // Decision 392: is what each pod ended on better than what it started on, past the measured noise?
+  const VERDICT = { better: ["good", "better"], same: ["", "no clear gain"], worse: ["warn", "worse when rerun"], start: ["", "start kept"], unchecked: ["warn", "not checked"] };
+  function verdicts(pods) {
+    const got = pods.filter(p => p.verdict && VERDICT[p.verdict.result]);
+    return got.length ? `<ul class="small at-why">${got.map(p => `<li><b>${esc(podName(p.pod))}:</b>
+      <span class="chip ${VERDICT[p.verdict.result][0]}" data-tip="autotune.verdict">${VERDICT[p.verdict.result][1]}</span> ${esc(p.verdict.text)}</li>`).join("")}</ul>` : "";
+  }
+
   // Decision 216 (Stuart 12-05: "I'm not sure what cycle I'm on and how long it needs to do the guessing
   // before it's done"): which part of the tune it is in, how many rounds that part has left and about how
   // long, from how long its rounds have taken so far. The advice has no fixed end: it says when it will
@@ -338,13 +346,17 @@ const AutoTuneUI = (() => {
     } else if (r.phase === "explore" && r.explore_total) {
       const at = Math.min(r.explore_total, Math.max(1, r.explore_total - r.explore_left));
       text = `<b>Exploring: round ${at} of ${r.explore_total}</b>${about(r.explore_total - at + 1)} left, then it follows the advice from the best of them${each}.`;
+    } else if (r.phase === "check") {
+      text = `<b>Checking the best gains against the starting ones: ${r.check_total - r.check_left + 1} of ${r.check_total}</b>${about(r.check_left)} left${each}.`;
+    } else if (r.phase === "noise") {
+      text = `<b>Measuring how much rounds differ: round ${now}</b> on the starting gains${each}.`;
     } else {
       const word = r.phase === "search" ? "Searching around the best gains" : r.phase === "smart" ? "Smart search, learning from every round" : "Following the advice";
       const ask = r.next_check ? `; it stops and asks at round ${r.next_check}${about(r.next_check - now + 1)}` : "";
       text = `<b>${word}: round ${now}</b>, until every pod meets its goals${ask}${each}.`;
     }
     // Decision 261: its card explains the method this phase uses, and links that lesson.
-    const ph = ["explore", "search", "smart", "advice", "feedforward", "backlash", "measure"].includes(r.phase) ? r.phase : "advice";
+    const ph = ["explore", "search", "smart", "advice", "feedforward", "backlash", "measure", "noise", "check"].includes(r.phase) ? r.phase : "advice";
     return `<p class="small at-prog" data-tip="autotune.progress.${ph}" data-tip-live>${text}${lvNow}</p>`;
   }
 
@@ -385,9 +397,11 @@ const AutoTuneUI = (() => {
         ${r.pods.map(p => `<tr><td>${esc(podName(p.pod))}</td><td class="mono">${scores(p)}</td>
           <td><span class="chip ${POD_CHIP[p.status] || ""}">${p.status === "tuning" ? "tuning" : p.status === "done" ? "done" : "stopped"}</span></td></tr>`).join("")}</tbody></table>
       ${reasons(r.pods)}
+      ${active ? "" : verdicts(r.pods)}
       ${(r.notes || []).length ? `<div class="callout info small">${r.notes.map(esc).join("<br>")}</div>` : ""}
       <div class="row">
         ${r.state === "paused" ? `<button class="btn ${r.target !== "practice" ? "moves" : "primary"}" id="at-continue" data-tip="autotune.continue" ${r.target !== "practice" ? "data-needs-library" : ""}>${r.target !== "practice" ? `Continue: ${moves(r.loop)}` : "Continue"}</button>` : ""}
+        ${r.can_check ? `<button class="btn ${r.target !== "practice" ? "moves" : ""}" id="at-finish" data-tip="autotune.finish" ${r.target !== "practice" ? "data-needs-library" : ""}>Check and finish</button>` : ""}
         ${active ? `<button class="btn" id="at-stop" data-tip="autotune.stop">Stop</button>` : ""}
         ${!active && r.target !== "practice" && Object.keys(r.best_gains || {}).length ? `<button class="btn primary" id="at-save" data-tip="autotune.save">Save these gains…</button>` : ""}
         ${!active ? `<button class="btn" id="at-close" data-tip="autotune.close">Close</button>` : ""}</div>`;
@@ -395,13 +409,15 @@ const AutoTuneUI = (() => {
       panel._h = html;
       panel.innerHTML = html;
       const b = id => $(id, panel);
-      if (b("#at-continue")) b("#at-continue").onclick = async () => {
+      const go = (id, finish) => async () => {
         // On the robot the wheels move again: the second's wait first (decision 160).
-        const c = b("#at-continue");
+        const c = b(id);
         if (r.target !== "practice" && !(await App.startSoon(`${moves(r.loop)} (auto-tune)`,
           testOf(r.loop), "ALL"))) { App.refuse(c, App.cancelled().message); return; }
-        App.api("/api/autotune/continue", { practice: r.target === "practice" }).then(poll);  // needs-library: #at-continue
+        App.api("/api/autotune/continue", { practice: r.target === "practice", finish }).then(poll);  // needs-library: #at-continue, #at-finish
       };
+      if (b("#at-continue")) b("#at-continue").onclick = go("#at-continue", false);
+      if (b("#at-finish")) b("#at-finish").onclick = go("#at-finish", true);
       if (b("#at-stop")) b("#at-stop").onclick = () => App.api("/api/autotune/stop", {}).then(poll);
       if (b("#at-close")) b("#at-close").onclick = () => { panel.hidden = true; panel._h = ""; };
       if (b("#at-save")) b("#at-save").onclick = save;

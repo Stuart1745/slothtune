@@ -1509,10 +1509,13 @@ def practice_only(path, body):
     return bool(tuner) and getattr(tuner, "target", "robot") == "practice"
 
 
-def api_autotune_continue(_):
+def api_autotune_continue(body):
     if not S.autotune or S.autotune.state != "paused":
         return {"ok": False, "error": "The auto-tuner isn't paused."}
-    S.autotune.resume()
+    if isinstance(body, dict) and body.get("finish"):   # decision 392: check the best gains, then end
+        S.autotune.resume(finish=True)
+    else:
+        S.autotune.resume()
     return {"ok": True}
 
 

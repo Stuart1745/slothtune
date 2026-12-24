@@ -9,7 +9,7 @@ Two parts, used by :class:`autotune.AutoTune` with ``method="smart"``:
    the first thing the robot tries: one real run instead of a dozen to get near.
 2. **Bayesian refinement.** Every round's (gains, cost) goes into a small Gaussian process on the log of
    each searched gain, with a noise term (the same gains score 8-15 points apart run to run on Black
-   team). The next gains are the ones with the best expected improvement, never more than x2 or x1/2
+   team). Decision 392: that noise is measured, by running the starting gains again. The next gains are the ones with the best expected improvement, never more than x2 or x1/2
    from the best so far; the gains kept at the end are the best by the process's *mean* (its estimate
    with the noise averaged out), not the luckiest single run.
 
@@ -27,6 +27,7 @@ from . import predict
 TRUST = 2.0          # each try at most x2 / x1/2 from the best so far (the tuner's own step limit)
 SEED_EVALS = 40
 CANDIDATES = 400
+NOISE_GUESS = 0.15   # the noise as a share of the costs' spread, only while none has been measured
 
 
 # ============================================================================ the model seed
@@ -172,10 +173,46 @@ def _solve_lt(L, y):
     return x
 
 
-class GP:
-    """A Gaussian process on log-gains: an RBF kernel, a noise term, costs standardized."""
+# Decision 392 (Stuart 12-24): the noise is measured, not assumed. Student's t, one-sided 95%, by degrees
+# of freedom: how many standard errors apart two averages must be before one is called better.
+T95 = {1: 6.31, 2: 2.92, 3: 2.35, 4: 2.13, 5: 2.02, 6: 1.94, 7: 1.89, 8: 1.86, 9: 1.83, 10: 1.81}
 
-    def __init__(self, xs, ys, length=0.7, noise_frac=0.15):
+
+def noise_of(history, within=()):
+    """How far apart one round's cost lands from the next with nothing changed: ``(sd, dof)``, or None with
+    fewer than two degrees of freedom. ``history``: [(gains, cost)], the rounds that ran the same gains being
+    the measure; ``within``: [(variance of a round's average, dof)] from the runs inside each round. The
+    larger of the two is used: runs a minute apart can agree better than rounds do."""
+    groups = {}
+    for g, c in history:
+        if c is not None:
+            groups.setdefault(tuple(sorted((k, float(f"{v:.9g}")) for k, v in g.items())), []).append(c)
+    ss = dof = 0
+    for cs in groups.values():
+        m = sum(cs) / len(cs)
+        ss += sum((c - m) ** 2 for c in cs)
+        dof += len(cs) - 1
+    found = [(math.sqrt(ss / dof), dof)] if dof >= 2 else []
+    wdof = sum(d for _, d in within)
+    if wdof >= 2:
+        found.append((math.sqrt(sum(v * d for v, d in within) / wdof), wdof))
+    return max(found) if found else None
+
+
+def compare(new, old, noise):
+    """``new`` runs' costs against ``old`` ones: ``(difference of the averages, the margin it must pass)``.
+    Below ``-margin`` the new gains are better (lower cost); within it, nothing was shown either way."""
+    a, b = sum(new) / len(new), sum(old) / len(old)
+    sd, dof = noise
+    margin = T95.get(int(dof), 1.72 if dof > 10 else 6.31) * sd * math.sqrt(1.0 / len(new) + 1.0 / len(old))
+    return a - b, max(margin, 0.01 * abs(b))
+
+
+class GP:
+    """A Gaussian process on log-gains: an RBF kernel, a noise term, costs standardized. ``noise_sd``: the
+    measured noise, in cost (decision 392): what is left of the costs' spread is what the gains explain."""
+
+    def __init__(self, xs, ys, length=0.7, noise_frac=NOISE_GUESS, noise_sd=None):
         self.xs = [list(x) for x in xs]
         n = len(ys)
         self.mean = sum(ys) / n
@@ -183,6 +220,10 @@ class GP:
         self.sd = math.sqrt(var) if var > 1e-12 else 1.0
         self.zs = [(y - self.mean) / self.sd for y in ys]
         self.length = length
+        self.signal = 1.0
+        if noise_sd is not None:
+            noise_frac = min(1.0, noise_sd / self.sd)
+            self.signal = max(0.05, 1.0 - noise_frac ** 2)
         self.noise = max(noise_frac, 0.02) ** 2 * (1.0 if n > 1 else 0.0) + 1e-6
         K = [[self.k(a, b) + (self.noise if i == j else 0.0) for j, b in enumerate(self.xs)] for i, a in enumerate(self.xs)]
         self.L = _chol(K)
@@ -190,13 +231,13 @@ class GP:
 
     def k(self, a, b):
         d2 = sum((u - v) ** 2 for u, v in zip(a, b))
-        return math.exp(-0.5 * d2 / self.length ** 2)
+        return self.signal * math.exp(-0.5 * d2 / self.length ** 2)
 
     def predict(self, x):
         ks = [self.k(x, a) for a in self.xs]
         mu = sum(k * a for k, a in zip(ks, self.alpha))
         v = _solve_l(self.L, ks)
-        var = max(1e-12, 1.0 - sum(t * t for t in v))
+        var = max(1e-12, self.signal - sum(t * t for t in v))
         return self.mean + self.sd * mu, self.sd * math.sqrt(var)
 
 
@@ -214,30 +255,30 @@ def _xs(history, keys):
     return [[math.log(max(g[k], 1e-12)) for k in keys] for g, _ in history]
 
 
-def best_by_mean(history, keys):
+def best_by_mean(history, keys, noise_sd=None):
     """The tried gains with the lowest *estimated* cost (noise averaged out), or None."""
     pts = [(g, c) for g, c in history if c is not None]
     if not pts:
         return None
     if len(pts) < 3:
         return min(pts, key=lambda p: p[1])[0]
-    gp = GP(_xs(pts, keys), [c for _, c in pts])
+    gp = GP(_xs(pts, keys), [c for _, c in pts], noise_sd=noise_sd)
     return min(pts, key=lambda p: gp.predict([math.log(max(p[0][k], 1e-12)) for k in keys])[0])[0]
 
 
-def next_gains(history, keys, rng=None, trust=TRUST, candidates=CANDIDATES):
+def next_gains(history, keys, rng=None, trust=TRUST, candidates=CANDIDATES, noise_sd=None):
     """The next gains to try (``keys`` only): the best expected improvement within x``trust`` of the best
     by mean. ``history``: [(gains, cost)], cost None for a round that doesn't count (clipped, mixed)."""
     rng = rng or random.Random(255)
     pts = [(g, c) for g, c in history if c is not None]
     if not pts:
         return None
-    center = best_by_mean(pts, keys)
+    center = best_by_mean(pts, keys, noise_sd)
     c0 = [math.log(max(center[k], 1e-12)) for k in keys]
     if len(pts) < 2:
         # One point: step out along the first gain to give the process a slope.
         return {k: center[k] * (1.3 if i == 0 else 1.0) for i, k in enumerate(keys)}
-    gp = GP(_xs(pts, keys), [c for _, c in pts])
+    gp = GP(_xs(pts, keys), [c for _, c in pts], noise_sd=noise_sd)
     best = min(gp.predict(x)[0] for x in _xs(pts, keys))
     span = math.log(trust)
     tried = _xs(pts, keys)

@@ -317,14 +317,16 @@ class SmartTuning255(unittest.TestCase):
         self.assertGreaterEqual(best["smart"], best["advice"], best)
         self.assertGreaterEqual(best["smart"], 95, best)
 
-    def test_round_two_is_the_models_suggestion_within_x2(self):
+    def test_the_models_suggestion_comes_once_the_noise_is_known_within_x2(self):
         r = A.PracticeRunner(dict(self.G), surface="blocks")
         t = A.SharedTune(r, "steer", check_every=0, max_rounds=3, method="smart")
         t.start()
         res = A.wait(t, 600)
-        first = res["pods"][0]["rounds"][0]
-        self.assertTrue(first["advice"].startswith("Model:"), first["advice"])
-        kp2 = res["pods"][0]["rounds"][1]["gains"]["Steer/kP"]
+        rounds = res["pods"][0]["rounds"]
+        # Decision 392: the starting gains twice first; the practice pods repeat exactly, so twice is enough.
+        self.assertEqual(rounds[1]["gains"]["Steer/kP"], self.G["Steer/kP"])
+        self.assertTrue(rounds[1]["advice"].startswith("Model:"), rounds[1]["advice"])
+        kp2 = rounds[2]["gains"]["Steer/kP"]
         self.assertLessEqual(kp2, 2 * self.G["Steer/kP"] + 1e-12)
 
     def test_the_gp_prefers_the_noise_averaged_best(self):

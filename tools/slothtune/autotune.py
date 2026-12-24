@@ -20,6 +20,10 @@ run, Stop, or when every pod is finished. Each pod finishes on its own when:
 * the same advice comes back with nothing left to change;
 * two rounds in a row don't beat its best cost, or it has had ``max_rounds`` rounds.
 
+The smart search (decisions 255 and 392) first runs the starting gains until it knows how much rounds
+differ with nothing changed, and at the end runs its best gains against the starting ones again. It
+says "better" only past that noise; otherwise the starting gains stay.
+
 Every change is the advisor's, which never more than doubles or halves a gain in one step. At the
 end each pod is put back on the gains it ran its best round with (lowest cost). Nothing is written
 to a file: the result is offered for Save gains, which previews the change as usual.
@@ -48,6 +52,8 @@ MAX_ROUNDS = 8          # a mechanism's tune (SystemTune), and the server's defa
 POD_MAX_ROUNDS = 40
 CONFIRM_ROUNDS = 3     # decision 249: every goal met this many rounds in a row before a pod is done
 CHECK_EVERY = 5
+NOISE_ROUNDS = 3       # decision 392: rounds on the starting gains, at most, to measure how much rounds differ
+CHECK_ROUNDS = 4       # decision 392: the end's reruns: best, starting, starting, best
 EXPLORE_FACTORS = (0.5, 1.0, 2.0)   # decision 182: the coarse spread around the start
 SEARCH_STEP = 1.5       # decision 182: the search's first step, x1.5 up or down
 SEARCH_MIN_STEP = 1.06  # it stops when the step would be smaller than this (6%)
@@ -134,12 +140,43 @@ class Pod:
         self.met = 0              # decision 249: rounds in a row that met every goal
         self.history = []         # decision 255: (searched gains, cost) of every round, for the Bayesian search
         self.seed = None          # decision 255: the model's suggestion (False: none to be had)
+        self.within = []          # decision 392: each round's own spread, [(variance of its average, dof)]
+        self.starts = 0           # decision 392: rounds spent on the starting gains, to measure the noise
+        self.met_gains = None     # the gains that met every goal, round after round
+        self.met_costs = []       # what they cost each of those rounds
+        self.check = None         # decision 392: the end's reruns, {winner, start, costs}
+        self.keep = None          # decision 392: the gains it ends on
+        self.verdict = None       # decision 392: is what it found better than what it started on?
         self.grid = []            # explore: the spread's points still to run
         self.search = None        # search: {"step", "tried", "last"}
 
     def to_json(self):
+        noise = self.noise()
         return {"pod": self.name, "status": self.status, "reason": self.reason, "rounds": self.rounds,
-                "best": self.best}
+                "best": self.best, "noise": round(noise[0], 3) if noise else None, "verdict": self.verdict}
+
+    def noise(self):
+        """Decision 392: how far one round's cost lands from the next on the same gains, (sd, dof) or None."""
+        return optimize.noise_of([(h[0], h[1]) for h in self.history], self.within)
+
+    def repeats_exactly(self):
+        """The starting gains ran more than once and cost exactly the same: a model, not a robot."""
+        same = [h[1] for h in self.history if h[1] is not None and h[0] == self.history[0][0]]
+        return len(same) > 1 and max(same) - min(same) < 1e-9
+
+    def noise_sd(self):
+        if self.repeats_exactly():
+            return 0.0
+        n = self.noise()
+        return n[0] if n else None
+
+    def pick(self):
+        """The tried gains the search estimates best, the noise averaged out: (gains, its round) or None."""
+        counted = [h for h in self.history if h[1] is not None]
+        if not counted:
+            return None
+        g = optimize.best_by_mean([(h[0], h[1]) for h in counted], list(counted[-1][0]), self.noise_sd())
+        return g, next(h[2] for h in counted if h[0] is g)
 
 
 class _Loop:
@@ -160,9 +197,11 @@ class _Loop:
         self.thread = threading.Thread(target=self._safe_run, name="slothtune-autotune", daemon=True)
         self.thread.start()
 
-    def resume(self):
-        """Continue after the deadman was let go: the same round again."""
+    def resume(self, finish=False):
+        """Continue after the deadman was let go: the same round again. ``finish`` (decision 392): answer the
+        every-few-rounds question with "check the best gains and end" instead of more rounds."""
         if self.state == "paused":
+            self._check_then_end = bool(finish and getattr(self, "asking", False))
             self.state = "running"
             self._go.set()
 
@@ -273,12 +312,16 @@ class AutoTune(_Loop):
         self.pods = [Pod(m) for m in runner.modules()]
         self.notes = []           # what it did beyond each pod's own changes
         self.shared_seen = set()
+        self.asking = False       # paused on the every-few-rounds question (not on a let-go deadman)
+        self._check_then_end = False # decision 392: the answer was "check the best gains and end"
+        self.check_left = 0       # decision 392: check rounds still to run at the end
 
     def to_json(self):
         return {"loop": self.loop, "state": self.state, "message": self.message, "round": self.round, "notes": self.notes,
                 "levels": list(self.levels) if self.leveled else None, "level_now": self.level_now,
                 "max_rounds": self.max_rounds, "check_every": self.check_every, "repeats": self.repeats,
                 "explore": self.explore, "ff_first": self.ff_first, "ff_on_blocks": self.ff_on_blocks, "method": self.method,
+                "can_check": self.state == "paused" and self.asking and self.method == "smart",
                 **self.progress(),
                 "changes": self.changes(), "problems": self.problems(),
                 "pods": [p.to_json() for p in self.pods],
@@ -291,7 +334,8 @@ class AutoTune(_Loop):
         no count, it asks again at round ``next_check``); ``round_s`` is a typical round's seconds so far."""
         tuning = [p for p in self.pods if p.status == "tuning"]
         modes = {p.mode for p in tuning}
-        phase = ("explore" if "explore" in modes else "search" if "search" in modes
+        phase = ("check" if self.check_left else "explore" if "explore" in modes else "search" if "search" in modes
+                 else "noise" if self.method == "smart" and tuning and all(p.seed is None for p in tuning) and self.round
                  else "smart" if self.method == "smart" else "advice")
         left = max((len(p.grid) for p in tuning if p.mode == "explore"), default=0)
         total = getattr(self, "explore_total", 0) if self.explore else 0
@@ -301,6 +345,7 @@ class AutoTune(_Loop):
         nxt = (base + ((max(0, self.round - base) // self.check_every) + 1) * self.check_every
                if self.check_every else None)
         return {"phase": phase, "explore_left": left, "explore_total": total, "next_check": nxt,
+                "check_left": self.check_left, "check_total": CHECK_ROUNDS,
                 "round_s": round(secs[len(secs) // 2], 1) if secs else None}
 
     def mine(self, pod):
@@ -365,10 +410,19 @@ class AutoTune(_Loop):
                 done = sum(p.status == "done" for p in self.pods)
                 self.state, self.message = "paused", (
                     f"{self.round} rounds done: {done} of {len(self.pods)} pods meet every goal. Continue for "
-                    f"{self.check_every} more rounds, or Stop: every pod goes back to its best gains.")
+                    f"{self.check_every} more rounds, or Stop: every pod goes back to its best gains."
+                    + (f" Check and finish runs the best gains against the starting ones, {CHECK_ROUNDS} rounds, "
+                       "then ends." if self.method == "smart" else ""))
+                self.asking = True
                 self._go.clear()
                 self._go.wait()
+                self.asking = False
                 if self._stop:
+                    break
+                if self._check_then_end:
+                    for p in self.pods:
+                        if p.status == "tuning":
+                            p.status, p.reason = "stopped", f"Stopped by you after {self.round} rounds."
                     break
             gains = self.runner.gains()
             began = time.monotonic()
@@ -377,20 +431,8 @@ class AutoTune(_Loop):
                 changes = self._feedforward(want_ff, gains, ff_done)
                 ff_done = True
             else:
-                docs = []
-                for lv in self.levels:
-                    self.level_now = lv if self.leveled else None
-                    for i in range(self.repeats):
-                        what = (f"{test} on every pod" + (f", {LV.word(lv).lower()}" if self.leveled else "")
-                                + (f", run {i + 1} of {self.repeats}" if self.repeats > 1 else ""))
-                        d = self._test(test, what, LV.args_for(test, lv) if self.leveled else None)
-                        if d is None:
-                            break
-                        docs.append(dict(d, gains=gains, _level=lv) if self.leveled else dict(d, gains=gains))
-                    if len(docs) < self.repeats * (self.levels.index(lv) + 1):
-                        break
-                self.level_now = None
-                if len(docs) < self.repeats * len(self.levels):
+                docs = self._round_runs(test, gains)
+                if docs is None:
                     break
                 changes = {}
                 for p in self.pods:
@@ -404,17 +446,141 @@ class AutoTune(_Loop):
             self.round_s.append(time.monotonic() - began)
             if changes:
                 self.runner.apply(changes, f"Auto-tune {self.loop}, round {self.round}")
+        if self.method == "smart":
+            if not self._stop and self.state != "stopped":
+                self._check_winners(test)
+            for p in self.pods:
+                self._decide(p)
         self._put_back_best()
         if self.state != "stopped":
             done = sum(p.status == "done" for p in self.pods)
+            kept = sum((p.verdict or {}).get("kept") == "start" for p in self.pods)
             self.state = "stopped" if self._stop else "finished"
             self.message = self.message if self._stop else (
-                f"Finished: {done} of {len(self.pods)} pods meet every goal. Each pod is back on its best "
-                "gains; Save gains writes them to the robot's files.")
+                f"Finished: {done} of {len(self.pods)} pods meet every goal. "
+                + (f"{kept} of {len(self.pods)} kept the gains it started on: nothing beat them by more than the "
+                   "noise. " if kept else "")
+                + "Each pod is back on its best gains; Save gains writes them to the robot's files.")
 
-    def _judge(self, p, doc, gains):
-        """One pod's report, recorded; returns the change to make for it, or None. ``doc`` is one run, or
-        (repeat and average) a list of runs of the same gains, judged together by :func:`typical`."""
+    def _round_runs(self, test, gains, why=""):
+        """One round's runs (every driving level, each ``repeats`` times), or None when it was stopped."""
+        docs = []
+        for lv in self.levels:
+            self.level_now = lv if self.leveled else None
+            for i in range(self.repeats):
+                what = (f"{test} on every pod" + why + (f", {LV.word(lv).lower()}" if self.leveled else "")
+                        + (f", run {i + 1} of {self.repeats}" if self.repeats > 1 else ""))
+                d = self._test(test, what, LV.args_for(test, lv) if self.leveled else None)
+                if d is None:
+                    self.level_now = None
+                    return None
+                docs.append(dict(d, gains=gains, _level=lv) if self.leveled else dict(d, gains=gains))
+        self.level_now = None
+        return docs
+
+    # ------------------------------------------------------------------ decision 392: is it really better?
+    def _check_winners(self, test):
+        """The best gains again, against the starting ones: winner, start, start, winner, so a battery
+        running down weighs on both alike. A search picks the lowest of many noisy rounds, so the round
+        that won it was partly luck; only runs made after the pick say what the gains are worth. A pod
+        that met every goal several rounds in a row has had its reruns. Runs that repeat exactly (the
+        practice pods) have no luck in them to check."""
+        todo = []
+        for p in self.pods:
+            got, noise = p.pick(), p.noise()
+            if p.status == "done" or not got or (noise and noise[0] < 1e-9) or p.starts and p.repeats_exactly():
+                continue
+            start = p.history[0][0]
+            if any(abs(got[0][k] - start[k]) > 1e-9 * max(1.0, abs(start[k])) for k in start):
+                p.check = {"winner": dict(got[0]), "start": dict(start), "costs": {"winner": [], "start": []}}
+                todo.append(p)
+        if not todo:
+            return
+        order = ("winner", "start", "start", "winner")[:CHECK_ROUNDS]
+        for i, which in enumerate(order):
+            self.check_left = len(order) - i
+            now = self.runner.gains()
+            want = {k: v for p in todo for k, v in p.check[which].items() if now.get(k) != v}
+            if want:
+                self.runner.apply(want, f"Auto-tune {self.loop}: check, the {'best' if which == 'winner' else 'starting'} gains")
+            gains = self.runner.gains()
+            began = time.monotonic()
+            docs = self._round_runs(test, gains, f", check {i + 1} of {len(order)} ({'best' if which == 'winner' else 'starting'} gains)")
+            if docs is None:
+                break
+            for p in todo:
+                entry, cost = self._record(p, docs, gains)[:2]
+                entry["check"] = which
+                entry["advice"] = f"Check {i + 1} of {len(order)}: the {'best' if which == 'winner' else 'starting'} gains again"
+                self._remember(p, gains, cost, entry)
+                if cost is not None:
+                    p.check["costs"][which].append(cost)
+            self.round += 1
+            self.round_s.append(time.monotonic() - began)
+        self.check_left = 0
+
+    def _decide(self, p):
+        """What a smart tune keeps for a pod, and why: ``verdict`` = {result, kept, text, ...}. Better only
+        when its reruns beat the starting gains by more than the measured noise allows (95%); otherwise
+        the starting gains stay, unless the new ones meet every goal."""
+        counted = [h for h in p.history if h[1] is not None]
+        if not counted:
+            return
+        start = p.history[0][0]
+        olds = [h[1] for h in counted if h[0] == start]
+        noise = p.noise()
+        same = lambda g: all(abs(g[k] - start[k]) <= 1e-9 * max(1.0, abs(start[k])) for k in start)  # noqa: E731
+        pick, entry = p.pick()
+        out = {"noise": noise[0] if noise else None, "kept": "new"}
+        if p.status == "done" and p.met_gains:
+            pick, entry = p.met_gains
+            news = p.met_costs[1:]       # the first was the pick; the rest are its reruns
+        else:
+            check = p.check
+            news = check["costs"]["winner"] if check else []
+            if check:
+                pick = check["winner"]
+                entry = next(h[2] for h in counted if h[0] == pick)
+        if same(pick):
+            out.update(result="start", kept="start", text="The starting gains meet every goal: kept." if p.status == "done"
+                       else "Nothing it tried looked better than the starting gains: kept.")
+        elif news and olds and noise and (p.status == "done" or p.check["costs"]["start"]):
+            diff, margin = optimize.compare(news, olds, noise)
+            out.update(start=sum(olds) / len(olds), new=sum(news) / len(news), margin=margin, runs=[len(news), len(olds)])
+            nums = (f"cost {out['new']:.3g} over {len(news)} rerun{'' if len(news) == 1 else 's'} against {out['start']:.3g} "
+                    f"over {len(olds)}; {margin:.2g} apart is what luck alone can do")
+            if diff < -margin:
+                out.update(result="better", text=f"Better than the starting gains: {nums}.")
+            elif p.status == "done":
+                out.update(result="same", text=f"Meets every goal, but no clear gain over the starting gains: {nums}.")
+            else:
+                pick, entry = start, next(h[2] for h in counted if h[0] == start)
+                out.update(result="worse" if diff > margin else "same", kept="start", text=(
+                    f"Worse than the starting gains when run again: {nums}. The starting gains are kept." if diff > margin
+                    else f"No clear gain over the starting gains: {nums}. The starting gains are kept."))
+        elif noise and noise[0] < 1e-9 or p.repeats_exactly():
+            out.update(result="better", text="Better than the starting gains: every run here repeats exactly, so there is no luck in it.")
+        else:
+            out.update(result="unchecked", text="Not checked: it ended before the best gains were run again against the starting ones, "
+                       "so part of its score may be luck.")
+        p.verdict, p.best, p.keep = out, entry, dict(pick)
+
+    def _remember(self, p, gains, cost, entry):
+        """One round into the search's history, and the best so far by its estimate, not the luckiest round."""
+        keys = list(p.history[0][0]) if p.history else self._search_keys(p, gains)
+        if not keys:
+            return None
+        cur = {k: gains[k] for k in keys}
+        p.history.append((cur, cost, entry))
+        got = p.pick()
+        if got:
+            p.best = got[1]
+        return cur
+
+    def _record(self, p, doc, gains):
+        """One round of one pod, scored and recorded: ``(entry, cost, reps, docs, i, rep, normal)``, ``cost``
+        None when the round doesn't count. ``doc`` is one run, or (repeat and average) a list of runs of
+        the same gains, judged together by :func:`typical`."""
         docs = doc if isinstance(doc, list) else [doc]
         reps = []
         for d in docs:
@@ -477,7 +643,27 @@ class AutoTune(_Loop):
             entry["clipped"] = True
             entry["advice"] = (entry.get("advice") or "") + " (clipped: the battery couldn't give what it asked; not counted)"
             cost = None
+        if cost is not None:
+            # Decision 392: the runs inside the round say how far its average can be off.
+            var = dof = 0
+            for q in per:
+                cs = [reps[k]["cost"] for k in q["idx"] if isinstance(reps[k].get("cost"), (int, float))]
+                if len(cs) > 1:
+                    m = sum(cs) / len(cs)
+                    var += sum((c - m) ** 2 for c in cs) / (len(cs) - 1) / len(cs)
+                    dof += len(cs) - 1
+            if dof:
+                p.within.append((var / len(per) ** 2, dof))
+        return entry, cost, reps, docs, i, rep, normal
+
+    def _judge(self, p, doc, gains):
+        """One pod's report, recorded; returns the change to make for it, or None."""
+        entry, cost, reps, docs, i, rep, normal = self._record(p, doc, gains)
+        nxt = rep.get("next")
+        cur = self._remember(p, gains, cost, entry) if self.method == "smart" else None
         improved = cost is not None and (p.best is None or cost < p.best["cost"])
+        if self.method == "smart":
+            improved = False   # its best is the search's estimate (_remember), not the lowest single round
         if improved:
             p.best, p.stalls = entry, 0
         elif cost is not None:
@@ -488,6 +674,9 @@ class AutoTune(_Loop):
         if all((r.get("score") or 0) >= 100 or (r.get("next") and r["next"]["action"]["type"] == "save") or r.get("limited")
                for r in reps):
             p.met += 1
+            if cur:
+                p.met_gains = (cur, entry)
+                p.met_costs = (p.met_costs if p.met > 1 else []) + ([cost] if cost is not None else [])
             if p.met >= CONFIRM_ROUNDS:
                 p.status, p.reason = "done", f"Meets every goal, {p.met} rounds in a row."
             else:
@@ -496,7 +685,7 @@ class AutoTune(_Loop):
         p.met = 0
         if self.method == "smart":
             seed_docs = [docs[k] for k in normal["idx"]] + [d for k, d in enumerate(docs) if k not in normal["idx"]]
-            return self._smart_next(p, gains, seed_docs, cost, entry)
+            return self._smart_next(p, gains, seed_docs, cur, entry)
         if p.mode == "explore":
             return self._explore_next(p, gains)
         if p.mode == "search":
@@ -539,13 +728,17 @@ class AutoTune(_Loop):
         return [prefix + n for n in ("kP", "kD", "kI") if (gains.get(prefix + n) or 0) > 0]
 
     # ------------------------------------------------------------------ decision 255: model, then Bayesian
-    def _smart_next(self, p, gains, docs, cost, entry):
-        keys = self._search_keys(p, gains)
-        if not keys:
+    def _smart_next(self, p, gains, docs, cur, entry):
+        if not cur:
             return None
-        cur = {k: gains[k] for k in keys}
-        p.history.append((cur, cost))
+        keys = list(cur)
         if p.seed is None:
+            # Decision 392: the starting gains again until their spread says how noisy a round is. Rounds of
+            # several runs say it at once; runs that repeat exactly have nothing to measure.
+            p.starts += 1
+            if p.noise() is None and p.starts < NOISE_ROUNDS and not p.repeats_exactly():
+                entry["advice"] = f"The same gains again, to measure how much rounds differ ({p.starts} of {NOISE_ROUNDS})"
+                return None
             p.seed = False
             try:
                 p.seed = self._model_seed(p, gains, docs[0], keys) or False
@@ -556,7 +749,7 @@ class AutoTune(_Loop):
                 entry["advice"] = ("Model: " + ", ".join(f"{k.rsplit('/', 1)[1]} {v:.3g}" for k, v in nxt.items())
                                    + f" (model cost {p.seed['model_cost_start']:.2f} -> {p.seed['model_cost_best']:.2f})")
                 return {k: v for k, v in nxt.items() if abs(v - cur[k]) > 1e-12 * max(1.0, abs(cur[k]))} or None
-        nxt = optimize.next_gains(p.history, keys)
+        nxt = optimize.next_gains([(h[0], h[1]) for h in p.history], keys, noise_sd=p.noise_sd())
         if not nxt:
             return None
         nxt = optimize.clamp_step(nxt, cur)
@@ -754,17 +947,14 @@ class AutoTune(_Loop):
         return out
 
     def _put_back_best(self):
-        """Every pod back on its best round's gains, where it isn't on them already. Decision 255: a smart
-        tune's best is the tried gains the search estimates best, the noise of single runs averaged out."""
+        """Every pod back on its best round's gains, where it isn't on them already. A smart tune's are what
+        :meth:`_decide` kept: the ones that met every goal, or that beat the starting gains when run again."""
         now = self.runner.gains()
         back = {}
         for p in self.pods:
-            if self.method == "smart" and len([c for _, c in p.history if c is not None]) >= 3:
-                keys = list(p.history[-1][0])
-                pick = optimize.best_by_mean(p.history, keys)
-                if pick:
-                    back.update({k: v for k, v in pick.items() if now.get(k) != v})
-                    continue
+            if self.method == "smart" and p.keep:
+                back.update({k: v for k, v in p.keep.items() if now.get(k) != v})
+                continue
             if p.best:
                 back.update({k: v for k, v in p.best["gains"].items() if now.get(k) != v})
         if back:
@@ -1189,9 +1379,9 @@ class FullTune(_Loop):
                 out.append(p)
         return out
 
-    def resume(self):
+    def resume(self, finish=False):
         if self.sub is not None and self.sub.state == "paused":
-            self.sub.resume()
+            self.sub.resume(finish)
         elif self.state == "paused":
             self.state = "running"
             self._go.set()
