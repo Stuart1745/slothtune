@@ -351,6 +351,17 @@ public final class AkLogging {
     return n;
   }
 
+  /**
+   * Decision 396: the tags the cameras see together, ten numbers a tag as {@code LIVE_VISION_SIGHTINGS}
+   * has them, and which camera saw each. After the match finds a tag hung in the wrong place from them.
+   */
+  static void recordTags(double[] tags, String[] cameras) {
+    if (started) {
+      Logger.recordOutput("SlothTune/Vision/Cameras", cameras);
+      Logger.recordOutput("SlothTune/Vision/Tags", tags);
+    }
+  }
+
   /** Which battery is in ("" until picked), every loop, for the post-match summary. */
   static void recordBattery(String id) {
     if (started) {

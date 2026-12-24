@@ -295,6 +295,10 @@ public final class SlothTune {
   private final VisionGate visionGate = new VisionGate();
   // Read by the sampler thread (the straight-line test's vision channels).
   private volatile double[] lastVisionPose;
+
+  /** Decision 396: the tags go in the match log five times a second, and only with two or more. */
+  private static final double TAG_LOG_S = 0.2;
+  private double lastTagLogS = Double.NEGATIVE_INFINITY;
   private volatile double lastVisionTimeS = Double.NEGATIVE_INFINITY;
   private final DoubleArrayPublisher liveVisionCounts;
   private final StringPublisher liveVisionReject;
@@ -1316,6 +1320,10 @@ public final class SlothTune {
     }
     liveArray(SlothTuneTopics.LIVE_VISION_SIGHTINGS).set(flat);
     liveStrings(SlothTuneTopics.LIVE_VISION_SIGHTING_CAMERAS).set(cams);
+    if (seen.size() >= 2 && now - lastTagLogS >= TAG_LOG_S) {
+      lastTagLogS = now;
+      AkLogging.recordTags(flat, cams);
+    }
   }
 
   /** The cameras slothtune.json's {@code "vision"} lists, for {@code PhotonVisionSetup}. */

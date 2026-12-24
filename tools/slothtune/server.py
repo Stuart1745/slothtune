@@ -815,7 +815,23 @@ def _log_map():
     if not m:
         return m
     ids = {d["can_id"]: d["name"] for d in wiring.discover(S.project) if d.get("kind") == "controller" and d.get("can_id") is not None}
-    return dict(m, canIds=ids)
+    return dict(m, canIds=ids, tagOffsets=_tag_offsets())
+
+
+def _tag_offsets():
+    """Decision 396: how far the robot's own surveyed layout already moves each tag, so After the match doesn't
+    name a tag the robot knows about. Empty without one."""
+    from . import tagcheck
+
+    try:
+        mine = fieldframe.load_layout(_layout_path())
+        L = _field_layout(S.project)
+        if not L:
+            return {}
+        return tagcheck.offsets({int(t["ID"]): fieldsurvey._pose_from_json(t["pose"]) for t in mine["tags"]},
+                                fieldsurvey.official(key=L["key"])["tags"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
 
 
 def api_postmatch(query=None):

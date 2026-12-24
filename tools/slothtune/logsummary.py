@@ -25,7 +25,9 @@ PREFIXES = ("/DriverStation/", "/SystemStats/", "/PowerDistribution/", "/RealOut
             # Decision 320: the robot radio's answers; decision 321: the robot's own alerts, counted.
             "/RealOutputs/Radio/", "/RealOutputs/SlothTune/Faults/",
             # Decision 341: the brownout guard's trims and its battery estimate.
-            "/RealOutputs/SlothTune/Brownout/")
+            "/RealOutputs/SlothTune/Brownout/",
+            # Decision 396: the tags each camera saw.
+            "/RealOutputs/SlothTune/Vision/")
 # Every struct the robot logged as its own output is read, whatever its name. A replayed log's
 # ReplayOutputs are what the laptop's copy of the code computed, not what the robot did: never read.
 STRUCT_PREFIX = "/RealOutputs/"

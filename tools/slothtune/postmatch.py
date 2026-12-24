@@ -47,10 +47,11 @@ from . import logsummary as L
 from . import battery as BATT
 from . import otherlogs
 from . import powerdips as PD
+from . import tagcheck
 from . import wpilog
 from .runs import DATA
 
-READ_VERSION = 5                      # bump when a match's read changes shape: old reads are read again
+READ_VERSION = 6                      # bump when a match's read changes shape: old reads are read again
 ROBOT_DIRS = ("/U/logs", "/home/lvuser/logs")   # AkLogging.USB_LOGS, AkLogging.SD_LOGS
 CACHE = os.path.join(DATA, "robotlogs")
 READS = os.path.join(DATA, "postmatch_reads")
@@ -209,6 +210,8 @@ def read_match(path, wiring_map=None, cache=READS, ds_files=None):
     power(out, series, s.get("phases") or [])
     out["measures"] = measures(out)
     out["auto"] = AC.auto_track(series)
+    out["tags"] = tagcheck.read(series, time.localtime(mtime).tm_year)
+    out["looked"] = dict(out["looked"], tag=out["tags"]["why"] or (None if out["tags"]["logged"] else "the tags the camera saw"))
     try:
         os.makedirs(cache, exist_ok=True)
         with open(kept, "w", encoding="utf-8") as fh:
@@ -564,6 +567,21 @@ def _c(likely, cause, check, fix, seen_as=()):
 
 
 CATALOG = {
+    "tag": {
+        "title": "A tag isn't where the field layout says", "level": "warn",
+        "what": "The robot works out where it is from where the layout says each tag is, so near this one its position is off by about as much.",
+        "causes": [
+            _c("common", "The tag was hung off its mark, or was knocked during a match", "Look at it from outside the field, next to its "
+               "twin on the other side: height, tilt, a loose corner.", "Tell the field staff (the FTA): only they may touch the field. "
+               "Until it is fixed, survey the tags (Calibrate: Field tags) so the robot uses where it really is."),
+            _c("less common", "This event uses the other tag layout (2026: welded or AndyMark)", "Several tags on one structure off the "
+               "same way by an inch or so. Ask the event which field it is.", "Load that layout in the robot code."),
+            _c("less common", "The camera's lens calibration is off, which bends where tags near the picture's edge seem to be",
+               "Is it off on other fields too, or after the camera was refocused or changed resolution?",
+               "Calibrate the lens again (Calibrate: Camera lens)."),
+        ],
+        "learn": ["field_survey", "vision_pose"],
+    },
     "brownout": {
         "title": "Brownouts: the battery sagged so far the roboRIO cut the motors", "level": "bad",
         "what": "The battery's voltage fell so low that the roboRIO turned the motors off to keep itself running. "
@@ -1027,6 +1045,27 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
     return out
 
 
+def tag_issues(reads, known=None, noun="match"):
+    """Decision 396: each tag that sat out of place in match after match, as an issue; and what to say of the rest."""
+    found, notes = tagcheck.across([m.get("tags") or {} for m in reads], known)
+    cat, out = CATALOG["tag"], []
+    for f in found:
+        i = str(f["tag"])
+        counts = [1 if x else 0 for x in f["off"]]
+        saw = sum(x is not None for x in f["off"])
+        word, sentence = trend(counts, noun)
+        evidence = [{"match": m["label"], "file": m["name"], "count": 1, "more": 0, "items": [{"source": f"match log {m['name']}", "text":
+                     f"{q['moved_cm'] / 2.54:.1f} in and {q['turned_deg']:.1f}° from its place, over {q['views']} views with other tags."}]}
+                    for m, q in reversed([(m, ((m.get("tags") or {}).get("tags") or {}).get(i)) for m in reads]) if q and q["off"]]
+        out.append({"key": f"tag:{i}", "kind": "tag", "level": cat["level"], "title": f"Tag {i} isn't where the field layout says: {f['words']}",
+                    "what": f"In {sum(counts)} of the {saw} {noun if saw == 1 else plural(noun)} that measured it against other tags, it sat away "
+                            "from its place, the same way each time. " + cat["what"],
+                    "counts": counts, "trend": word, "trend_text": sentence, "worst": f"{f['far_in']} in off" if f["far_in"] >= 0.5 else None,
+                    "evidence": evidence, "where": [f"Tag {i} on the field, not the robot."], "causes": list(cat["causes"]),
+                    "learn": list(cat["learn"]), "symptom": None, "from": "logs"})
+    return out, notes
+
+
 def _merge_dropouts(found):
     """Single devices that dropped exactly when another group did are already in that group."""
     groups = [x for x in found if x["kind"] == "dropout"]
@@ -1170,7 +1209,7 @@ def log_checks(read):
 CHECKED = [("brownout", "Brownouts"), ("near_miss", f"Near brownouts (dips under {BATT.NEAR_MISS_V:.1f} V)"), ("busoff", "The CAN bus shutting down"), ("dropout", "Devices dropping off CAN"),
            ("reboot", "Controllers rebooting"), ("breaker", "Breakers tripping"), ("guard", "Motors overheating"),
            ("overrun", "Long robot loops"), ("watch", "The robot's swerve checks"), ("jam", "Jams"),
-           ("damage", "Trouble right after a hit")]
+           ("damage", "Trouble right after a hit"), ("tag", "Tags in the wrong place")]
 
 
 SHORT_S = 10          # a log enabled for less than this says little
@@ -1231,6 +1270,8 @@ def report(paths, wiring_map=None, ds_sessions=None, cache=READS, noun="match"):
     found = issues(reads, ds, wiring_map, noun)
     bq = BQ.judge_logs([m["bq"] for m in reads], wiring_map) if reads else []
     found += from_build_quality(bq, len(reads), found)
+    tags, tag_notes = tag_issues(reads, (wiring_map or {}).get("tagOffsets"), noun)
+    found += tags
     found.sort(key=lambda x: (LEVEL_RANK.get(x["level"], 2), TREND_RANK.get(x["trend"], 9)))
     kinds = {x["kind"] for x in found} | {"watch" for x in found if x["kind"] == "watch_group"}
     # Decision 391: a check counts only the logs that could have shown the trouble.
@@ -1240,7 +1281,8 @@ def report(paths, wiring_map=None, ds_sessions=None, cache=READS, noun="match"):
         short = len(reads) - len(could)
         if short and not could and reads:
             lacks = next((m["looked"][k] for m in reversed(reads) if (m.get("looked") or {}).get(k)), None)
-            blind.append(f"{words}: " + (f"these {plural(noun)} don't have {lacks}." if lacks else "the robot was never enabled."))
+            why = next((m["tags"]["why"] for m in reversed(reads) if (m.get("tags") or {}).get("why")), None) if k == "tag" else None
+            blind.append(f"{words}: " + (f"{why}." if why else f"these {plural(noun)} don't have {lacks}." if lacks else "the robot was never enabled."))
         elif could and k not in kinds:
             clean.append(f"{words}: none in {len(could)} {noun if len(could) == 1 else plural(noun)}"
                          + (f" ({short} more couldn't show it)" if short else ""))
@@ -1251,7 +1293,7 @@ def report(paths, wiring_map=None, ds_sessions=None, cache=READS, noun="match"):
         clean.append(f"The radio answering the roboRIO: never went quiet in {len(radio)} {noun if len(radio) == 1 else plural(noun)}")
     if reads and "log_cut" not in kinds and not all(m.get("simulated") for m in reads):
         clean.append("The roboRIO restarting mid-run: none")
-    cant = blind
+    cant = blind + [f"{x}." for x in tag_notes]
     off = [m["label"] for m in reads if (m.get("enabled_s") or 0) < SHORT_S]
     if off and len(off) < len(reads):
         cant.append(f"{', '.join(off)}: enabled under {SHORT_S} s, so there was little to see.")
