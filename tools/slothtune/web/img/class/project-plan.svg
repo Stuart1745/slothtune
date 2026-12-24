@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 400" width="520" height="400" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="cl-project-plan-title cl-project-plan-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="cl-project-plan-title">The longest chain sets the date</title>
+<desc id="cl-project-plan-desc">Animated, plays once and holds. A Gantt chart of seven tasks. The red chain, design, order parts, assemble, wire and test, takes 24 days and has no slack. Cutting parts has 4 days of slack and code has 6.</desc>
+<style>
+.cl-project-plan-b0 { transform-origin: 140px 84px; animation: cl-project-plan-b0 8s linear 1 both; }
+@keyframes cl-project-plan-b0 { 0.000% { transform: scaleX(0.0000); } 5.000% { transform: scaleX(0.0000); } 6.250% { transform: scaleX(0.1000); } 7.500% { transform: scaleX(0.2000); } 8.750% { transform: scaleX(0.3000); } 10.000% { transform: scaleX(0.4000); } 11.250% { transform: scaleX(0.5000); } 12.500% { transform: scaleX(0.6000); } 13.750% { transform: scaleX(0.7000); } 15.000% { transform: scaleX(0.8000); } 16.250% { transform: scaleX(0.9000); } 17.500% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+.cl-project-plan-b1 { transform-origin: 213px 116px; animation: cl-project-plan-b1 8s linear 1 both; }
+@keyframes cl-project-plan-b1 { 0.000% { transform: scaleX(0.0000); } 17.500% { transform: scaleX(0.0000); } 19.250% { transform: scaleX(0.1000); } 21.000% { transform: scaleX(0.2000); } 22.750% { transform: scaleX(0.3000); } 24.500% { transform: scaleX(0.4000); } 26.250% { transform: scaleX(0.5000); } 28.000% { transform: scaleX(0.6000); } 29.750% { transform: scaleX(0.7000); } 31.500% { transform: scaleX(0.8000); } 33.250% { transform: scaleX(0.9000); } 35.000% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+.cl-project-plan-b2 { transform-origin: 213px 148px; animation: cl-project-plan-b2 8s linear 1 both; }
+@keyframes cl-project-plan-b2 { 0.000% { transform: scaleX(0.0000); } 17.500% { transform: scaleX(0.0000); } 18.250% { transform: scaleX(0.1000); } 19.000% { transform: scaleX(0.2000); } 19.750% { transform: scaleX(0.3000); } 20.500% { transform: scaleX(0.4000); } 21.250% { transform: scaleX(0.5000); } 22.000% { transform: scaleX(0.6000); } 22.750% { transform: scaleX(0.7000); } 23.500% { transform: scaleX(0.8000); } 24.250% { transform: scaleX(0.9000); } 25.000% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+.cl-project-plan-b3 { transform-origin: 213px 180px; animation: cl-project-plan-b3 8s linear 1 both; }
+@keyframes cl-project-plan-b3 { 0.000% { transform: scaleX(0.0000); } 17.500% { transform: scaleX(0.0000); } 19.500% { transform: scaleX(0.1000); } 21.500% { transform: scaleX(0.2000); } 23.500% { transform: scaleX(0.3000); } 25.500% { transform: scaleX(0.4000); } 27.500% { transform: scaleX(0.5000); } 29.500% { transform: scaleX(0.6000); } 31.500% { transform: scaleX(0.7000); } 33.500% { transform: scaleX(0.8000); } 35.500% { transform: scaleX(0.9000); } 37.500% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+.cl-project-plan-b4 { transform-origin: 315.2px 212px; animation: cl-project-plan-b4 8s linear 1 both; }
+@keyframes cl-project-plan-b4 { 0.000% { transform: scaleX(0.0000); } 35.000% { transform: scaleX(0.0000); } 36.000% { transform: scaleX(0.1000); } 37.000% { transform: scaleX(0.2000); } 38.000% { transform: scaleX(0.3000); } 39.000% { transform: scaleX(0.4000); } 40.000% { transform: scaleX(0.5000); } 41.000% { transform: scaleX(0.6000); } 42.000% { transform: scaleX(0.7000); } 43.000% { transform: scaleX(0.8000); } 44.000% { transform: scaleX(0.9000); } 45.000% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+.cl-project-plan-b5 { transform-origin: 373.6px 244px; animation: cl-project-plan-b5 8s linear 1 both; }
+@keyframes cl-project-plan-b5 { 0.000% { transform: scaleX(0.0000); } 45.000% { transform: scaleX(0.0000); } 45.750% { transform: scaleX(0.1000); } 46.500% { transform: scaleX(0.2000); } 47.250% { transform: scaleX(0.3000); } 48.000% { transform: scaleX(0.4000); } 48.750% { transform: scaleX(0.5000); } 49.500% { transform: scaleX(0.6000); } 50.250% { transform: scaleX(0.7000); } 51.000% { transform: scaleX(0.8000); } 51.750% { transform: scaleX(0.9000); } 52.500% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+.cl-project-plan-b6 { transform-origin: 417.4px 276px; animation: cl-project-plan-b6 8s linear 1 both; }
+@keyframes cl-project-plan-b6 { 0.000% { transform: scaleX(0.0000); } 52.500% { transform: scaleX(0.0000); } 53.750% { transform: scaleX(0.1000); } 55.000% { transform: scaleX(0.2000); } 56.250% { transform: scaleX(0.3000); } 57.500% { transform: scaleX(0.4000); } 58.750% { transform: scaleX(0.5000); } 60.000% { transform: scaleX(0.6000); } 61.250% { transform: scaleX(0.7000); } 62.500% { transform: scaleX(0.8000); } 63.750% { transform: scaleX(0.9000); } 65.000% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+.cl-project-plan-sum { opacity: 1; animation: cl-project-plan-sum 8s linear 1 both; }
+@keyframes cl-project-plan-sum { 0.000% { opacity: 0; } 70.000% { opacity: 0; } 76.250% { opacity: 1; } 100.000% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">The longest chain sets the date</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">A Gantt chart: each bar is a task, in working days. Ready on day 24.</text>
+<line x1="140" y1="76" x2="140" y2="308" stroke="#d6d6d6" stroke-width="1" />
+<text x="140" y="72" font-size="12" fill="#5c5c5c" text-anchor="middle">day 0</text>
+<line x1="198.4" y1="76" x2="198.4" y2="308" stroke="#d6d6d6" stroke-width="1" />
+<text x="198.4" y="72" font-size="12" fill="#5c5c5c" text-anchor="middle">4</text>
+<line x1="256.8" y1="76" x2="256.8" y2="308" stroke="#d6d6d6" stroke-width="1" />
+<text x="256.8" y="72" font-size="12" fill="#5c5c5c" text-anchor="middle">8</text>
+<line x1="315.2" y1="76" x2="315.2" y2="308" stroke="#d6d6d6" stroke-width="1" />
+<text x="315.2" y="72" font-size="12" fill="#5c5c5c" text-anchor="middle">12</text>
+<line x1="373.6" y1="76" x2="373.6" y2="308" stroke="#d6d6d6" stroke-width="1" />
+<text x="373.6" y="72" font-size="12" fill="#5c5c5c" text-anchor="middle">16</text>
+<line x1="432" y1="76" x2="432" y2="308" stroke="#d6d6d6" stroke-width="1" />
+<text x="432" y="72" font-size="12" fill="#5c5c5c" text-anchor="middle">20</text>
+<line x1="490.4" y1="76" x2="490.4" y2="308" stroke="#d6d6d6" stroke-width="1" />
+<text x="490.4" y="72" font-size="12" fill="#5c5c5c" text-anchor="middle">24</text>
+<text x="132" y="100" font-size="13" fill="#222222" font-weight="700" text-anchor="end">Design</text>
+<rect x="140" y="84" width="73" height="24" rx="3" fill="#c62828" stroke="#222222" stroke-width="1.2" class="cl-project-plan-b0"/>
+<text x="176.5" y="101" font-size="13" fill="#ffffff" font-weight="700" text-anchor="middle">5</text>
+<text x="132" y="132" font-size="13" fill="#222222" font-weight="700" text-anchor="end">Order parts</text>
+<rect x="213" y="116" width="102.2" height="24" rx="3" fill="#c62828" stroke="#222222" stroke-width="1.2" class="cl-project-plan-b1"/>
+<text x="264.1" y="133" font-size="13" fill="#ffffff" font-weight="700" text-anchor="middle">7</text>
+<text x="132" y="164" font-size="13" fill="#222222" text-anchor="end">Cut parts</text>
+<rect x="256.8" y="152" width="58.4" height="16" rx="2" fill="none" stroke="#5c5c5c" stroke-width="1.2" stroke-dasharray="4 3"/>
+<rect x="213" y="148" width="43.8" height="24" rx="3" fill="#1565c0" stroke="#222222" stroke-width="1.2" class="cl-project-plan-b2"/>
+<text x="234.9" y="165" font-size="13" fill="#ffffff" font-weight="700" text-anchor="middle">3</text>
+<text x="132" y="196" font-size="13" fill="#222222" text-anchor="end">Code (simulator)</text>
+<rect x="329.8" y="184" width="87.6" height="16" rx="2" fill="none" stroke="#5c5c5c" stroke-width="1.2" stroke-dasharray="4 3"/>
+<rect x="213" y="180" width="116.8" height="24" rx="3" fill="#1565c0" stroke="#222222" stroke-width="1.2" class="cl-project-plan-b3"/>
+<text x="271.4" y="197" font-size="13" fill="#ffffff" font-weight="700" text-anchor="middle">8</text>
+<text x="132" y="228" font-size="13" fill="#222222" font-weight="700" text-anchor="end">Assemble</text>
+<rect x="315.2" y="212" width="58.4" height="24" rx="3" fill="#c62828" stroke="#222222" stroke-width="1.2" class="cl-project-plan-b4"/>
+<text x="344.4" y="229" font-size="13" fill="#ffffff" font-weight="700" text-anchor="middle">4</text>
+<text x="132" y="260" font-size="13" fill="#222222" font-weight="700" text-anchor="end">Wire</text>
+<rect x="373.6" y="244" width="43.8" height="24" rx="3" fill="#c62828" stroke="#222222" stroke-width="1.2" class="cl-project-plan-b5"/>
+<text x="395.5" y="261" font-size="13" fill="#ffffff" font-weight="700" text-anchor="middle">3</text>
+<text x="132" y="292" font-size="13" fill="#222222" font-weight="700" text-anchor="end">Test</text>
+<rect x="417.4" y="276" width="73" height="24" rx="3" fill="#c62828" stroke="#222222" stroke-width="1.2" class="cl-project-plan-b6"/>
+<text x="453.9" y="293" font-size="13" fill="#ffffff" font-weight="700" text-anchor="middle">5</text>
+<text x="262.64" y="164" font-size="12" fill="#5c5c5c">slack 4</text>
+<text x="337.1" y="196" font-size="12" fill="#5c5c5c">slack 6</text>
+<g class="cl-project-plan-sum">
+<text x="16" y="336" font-size="14" fill="#c62828" font-weight="700">Red, the critical path: 5 + 7 + 4 + 3 + 5 = 24 days</text>
+<text x="16" y="358" font-size="13" fill="#222222">One day late on a red task makes the whole robot one day late.</text>
+<text x="16" y="378" font-size="13" fill="#222222">To finish sooner, shorten a red one: order the parts from stock, not custom.</text>
+</g>
+</svg>

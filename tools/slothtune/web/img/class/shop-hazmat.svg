@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 440" width="520" height="440" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="cl-shop-hazmat-title cl-shop-hazmat-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="cl-shop-hazmat-title">Read the label first</title>
+<desc id="cl-shop-hazmat-desc">Animated, plays once and holds. A chemical label with its six parts numbered: product name, signal word Danger, a red diamond with the corrosion symbol, the hazard statement, what to do, and who made it. Right: three pictograms, corrosion, flame and exclamation mark. Below: where a dead battery, a damaged lithium battery, an oily rag and an empty can go.</desc>
+<style>
+.cl-shop-hazmat-n0 { opacity: 1; animation: cl-shop-hazmat-n0 7s linear 1 both; }
+@keyframes cl-shop-hazmat-n0 { 0.000% { opacity: 0; } 7.143% { opacity: 0; } 14.286% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-shop-hazmat-n1 { opacity: 1; animation: cl-shop-hazmat-n1 7s linear 1 both; }
+@keyframes cl-shop-hazmat-n1 { 0.000% { opacity: 0; } 15.714% { opacity: 0; } 22.857% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-shop-hazmat-n2 { opacity: 1; animation: cl-shop-hazmat-n2 7s linear 1 both; }
+@keyframes cl-shop-hazmat-n2 { 0.000% { opacity: 0; } 24.286% { opacity: 0; } 31.429% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-shop-hazmat-n3 { opacity: 1; animation: cl-shop-hazmat-n3 7s linear 1 both; }
+@keyframes cl-shop-hazmat-n3 { 0.000% { opacity: 0; } 32.857% { opacity: 0; } 40.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-shop-hazmat-n4 { opacity: 1; animation: cl-shop-hazmat-n4 7s linear 1 both; }
+@keyframes cl-shop-hazmat-n4 { 0.000% { opacity: 0; } 41.429% { opacity: 0; } 48.571% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-shop-hazmat-n5 { opacity: 1; animation: cl-shop-hazmat-n5 7s linear 1 both; }
+@keyframes cl-shop-hazmat-n5 { 0.000% { opacity: 0; } 50.000% { opacity: 0; } 57.143% { opacity: 1; } 100.000% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">Read the label first</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">The six parts of a chemical's label, on battery acid.</text>
+<rect x="16" y="64" width="270" height="206" rx="4" fill="#ffffff" stroke="#222222" stroke-width="2" />
+<text x="28" y="88" font-size="15" fill="#222222" font-weight="700">Battery acid</text>
+<text x="28" y="104" font-size="12" fill="#222222">(sulfuric acid in water)</text>
+<text x="28" y="134" font-size="20" fill="#c62828" font-weight="700">DANGER</text>
+<path d="M226 80L264 118L226 156L188 118Z" fill="#ffffff" stroke="#c62828" stroke-width="4"/>
+<path d="M203 104l16 -6l2 5l-16 6Z" fill="#222222"/>
+<circle cx="207" cy="114" r="1.8" fill="#222222" stroke="none" stroke-width="1.5"/>
+<circle cx="207" cy="120" r="1.8" fill="#222222" stroke="none" stroke-width="1.5"/>
+<path d="M229 104l16 -6l2 5l-16 6Z" fill="#222222"/>
+<circle cx="233" cy="114" r="1.8" fill="#222222" stroke="none" stroke-width="1.5"/>
+<circle cx="233" cy="120" r="1.8" fill="#222222" stroke="none" stroke-width="1.5"/>
+<path d="M198 124h6q3 6 7 0h7v6h-20Z" fill="#222222"/>
+<path d="M227 125h5q3 5 6 0h14q3 3 -1 5h-9l-3 3h-12Z" fill="#222222"/>
+<text x="28" y="168" font-size="13" fill="#222222">Causes severe skin burns and</text>
+<text x="28" y="185" font-size="13" fill="#222222">eye damage.</text>
+<text x="28" y="208" font-size="12" fill="#222222">Wear gloves and eye protection.</text>
+<text x="28" y="224" font-size="12" fill="#222222">On skin or in eyes: rinse with water.</text>
+<text x="28" y="254" font-size="12" fill="#222222">Maker's name, address, phone</text>
+<g class="cl-shop-hazmat-n0">
+<circle cx="132" cy="84" r="9" fill="#1565c0" stroke="none" stroke-width="1.5"/>
+<text x="132" y="88.5" font-size="12" fill="#ffffff" font-weight="700" text-anchor="middle">1</text>
+</g>
+<g class="cl-shop-hazmat-n1">
+<circle cx="130" cy="128" r="9" fill="#1565c0" stroke="none" stroke-width="1.5"/>
+<text x="130" y="132.5" font-size="12" fill="#ffffff" font-weight="700" text-anchor="middle">2</text>
+</g>
+<g class="cl-shop-hazmat-n2">
+<circle cx="272" cy="90" r="9" fill="#1565c0" stroke="none" stroke-width="1.5"/>
+<text x="272" y="94.5" font-size="12" fill="#ffffff" font-weight="700" text-anchor="middle">3</text>
+</g>
+<g class="cl-shop-hazmat-n3">
+<circle cx="114" cy="181" r="9" fill="#1565c0" stroke="none" stroke-width="1.5"/>
+<text x="114" y="185.5" font-size="12" fill="#ffffff" font-weight="700" text-anchor="middle">4</text>
+</g>
+<g class="cl-shop-hazmat-n4">
+<circle cx="250" cy="224" r="9" fill="#1565c0" stroke="none" stroke-width="1.5"/>
+<text x="250" y="228.5" font-size="12" fill="#ffffff" font-weight="700" text-anchor="middle">5</text>
+</g>
+<g class="cl-shop-hazmat-n5">
+<circle cx="210" cy="250" r="9" fill="#1565c0" stroke="none" stroke-width="1.5"/>
+<text x="210" y="254.5" font-size="12" fill="#ffffff" font-weight="700" text-anchor="middle">6</text>
+</g>
+<text x="302" y="82" font-size="13" fill="#222222">1 what it is</text>
+<text x="302" y="101" font-size="13" fill="#222222">2 signal word: Danger</text>
+<text x="302" y="120" font-size="13" fill="#222222">   is worse than Warning</text>
+<text x="302" y="139" font-size="13" fill="#222222">3 pictogram</text>
+<text x="302" y="158" font-size="13" fill="#222222">4 what it can do</text>
+<text x="302" y="177" font-size="13" fill="#222222">5 what you must do</text>
+<text x="302" y="196" font-size="13" fill="#222222">6 who made it</text>
+<path d="M328 208L358 238L328 268L298 238Z" fill="#ffffff" stroke="#c62828" stroke-width="4"/>
+<path d="M328 214C332 226 344 232 341 244C339 251 333 253 328 253C320 253 314 246 316 238C317 233 321 231 322 226C325 229 326 231 326 234C330 229 330 222 328 214Z" fill="#222222"/>
+<line x1="313" y1="257" x2="343" y2="257" stroke="#222222" stroke-width="3" />
+<text x="362" y="236" font-size="12" fill="#222222">catches</text>
+<text x="362" y="251" font-size="12" fill="#222222">fire</text>
+<path d="M440 208L470 238L440 268L410 238Z" fill="#ffffff" stroke="#c62828" stroke-width="4"/>
+<path d="M435 216h10l-3 26h-4Z" fill="#222222"/>
+<circle cx="440" cy="251" r="5" fill="#222222" stroke="none" stroke-width="1.5"/>
+<text x="474" y="236" font-size="12" fill="#222222">irritates</text>
+<line x1="16" y1="288" x2="504" y2="288" stroke="#d6d6d6" stroke-width="1" />
+<text x="16" y="310" font-size="14" fill="#222222" font-weight="700">Where it goes</text>
+<text x="16" y="332" font-size="12" fill="#222222" font-weight="700">Dead robot battery (lead, acid)</text>
+<text x="222" y="332" font-size="12" fill="#222222">a store that sells car batteries, or a recycler</text>
+<text x="16" y="354" font-size="12" fill="#222222" font-weight="700">Swollen or damaged lithium pack</text>
+<text x="222" y="354" font-size="12" fill="#222222">outside, away from anything that burns; recycler</text>
+<text x="16" y="376" font-size="12" fill="#222222" font-weight="700">Oily or solvent rag</text>
+<text x="222" y="376" font-size="12" fill="#222222">a metal can with a lid, emptied often</text>
+<text x="16" y="398" font-size="12" fill="#222222" font-weight="700">Glue, paint, solvent left over</text>
+<text x="222" y="398" font-size="12" fill="#222222">the district's hazardous waste pickup</text>
+<text x="16" y="428" font-size="12" fill="#c62828" font-weight="700">Never the trash or the sink. The safety data sheet, section 13, covers disposal.</text>
+</svg>

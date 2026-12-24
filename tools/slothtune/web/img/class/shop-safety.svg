@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 420" width="520" height="420" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="cl-shop-safety-title cl-shop-safety-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="cl-shop-safety-title">Lockout, on a robot</title>
+<desc id="cl-shop-safety-desc">Animated, plays once and holds. Six steps. Prepare: know what can move. Shut down: disable in the Driver Station. Isolate: open the main breaker and unplug the battery. Lock: keep the plug and put a tag on it. Release: lower the elevator, let springs go, wait for wheels to stop. Verify: the lights are off and enabling does nothing.</desc>
+<style>
+.cl-shop-safety-s0 { opacity: 1; animation: cl-shop-safety-s0 8s linear 1 both; }
+@keyframes cl-shop-safety-s0 { 0.000% { opacity: 0; } 5.000% { opacity: 0; } 11.250% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-shop-safety-s1 { opacity: 1; animation: cl-shop-safety-s1 8s linear 1 both; }
+@keyframes cl-shop-safety-s1 { 0.000% { opacity: 0; } 17.500% { opacity: 0; } 23.750% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-shop-safety-s2 { opacity: 1; animation: cl-shop-safety-s2 8s linear 1 both; }
+@keyframes cl-shop-safety-s2 { 0.000% { opacity: 0; } 30.000% { opacity: 0; } 36.250% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-shop-safety-s3 { opacity: 1; animation: cl-shop-safety-s3 8s linear 1 both; }
+@keyframes cl-shop-safety-s3 { 0.000% { opacity: 0; } 42.500% { opacity: 0; } 48.750% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-shop-safety-s4 { opacity: 1; animation: cl-shop-safety-s4 8s linear 1 both; }
+@keyframes cl-shop-safety-s4 { 0.000% { opacity: 0; } 55.000% { opacity: 0; } 61.250% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-shop-safety-s5 { opacity: 1; animation: cl-shop-safety-s5 8s linear 1 both; }
+@keyframes cl-shop-safety-s5 { 0.000% { opacity: 0; } 67.500% { opacity: 0; } 73.750% { opacity: 1; } 100.000% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">Lockout, on a robot</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">Six steps, in OSHA's order, before hands go in.</text>
+<g class="cl-shop-safety-s0">
+<rect x="16" y="64" width="156" height="108" rx="6" fill="#fff8e1" stroke="#e65100" stroke-width="2" />
+<text x="26" y="90" font-size="15" fill="#e65100" font-weight="700">1 Prepare</text>
+<text x="26" y="120" font-size="12" fill="#222222">Know what can move,</text>
+<text x="26" y="138" font-size="12" fill="#222222">and what is lifted or</text>
+<text x="26" y="156" font-size="12" fill="#222222">sprung</text>
+</g>
+<g class="cl-shop-safety-s1">
+<rect x="182" y="64" width="156" height="108" rx="6" fill="#fff8e1" stroke="#e65100" stroke-width="2" />
+<text x="192" y="90" font-size="15" fill="#e65100" font-weight="700">2 Shut down</text>
+<text x="192" y="120" font-size="12" fill="#222222">Disable it in the</text>
+<text x="192" y="138" font-size="12" fill="#222222">Driver Station</text>
+</g>
+<g class="cl-shop-safety-s2">
+<rect x="348" y="64" width="156" height="108" rx="6" fill="#fff8e1" stroke="#e65100" stroke-width="2" />
+<text x="358" y="90" font-size="15" fill="#e65100" font-weight="700">3 Isolate</text>
+<text x="358" y="120" font-size="12" fill="#222222">Open the main breaker,</text>
+<text x="358" y="138" font-size="12" fill="#222222">unplug the battery</text>
+</g>
+<g class="cl-shop-safety-s3">
+<rect x="16" y="188" width="156" height="108" rx="6" fill="#fff8e1" stroke="#e65100" stroke-width="2" />
+<text x="26" y="214" font-size="15" fill="#e65100" font-weight="700">4 Lock and tag</text>
+<text x="26" y="244" font-size="12" fill="#222222">Keep the battery plug</text>
+<text x="26" y="262" font-size="12" fill="#222222">with you; hang a tag</text>
+</g>
+<g class="cl-shop-safety-s4">
+<rect x="182" y="188" width="156" height="108" rx="6" fill="#fff8e1" stroke="#e65100" stroke-width="2" />
+<text x="192" y="214" font-size="15" fill="#e65100" font-weight="700">5 Release</text>
+<text x="192" y="244" font-size="12" fill="#222222">Lower the elevator, let</text>
+<text x="192" y="262" font-size="12" fill="#222222">springs and wheels stop</text>
+</g>
+<g class="cl-shop-safety-s5">
+<rect x="348" y="188" width="156" height="108" rx="6" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2" />
+<text x="358" y="214" font-size="15" fill="#2e7d32" font-weight="700">6 Verify</text>
+<text x="358" y="244" font-size="12" fill="#222222">Every light is off; try</text>
+<text x="358" y="262" font-size="12" fill="#222222">to enable: nothing</text>
+<text x="358" y="280" font-size="12" fill="#222222">moves</text>
+</g>
+<line x1="16" y1="320" x2="504" y2="320" stroke="#d6d6d6" stroke-width="1" />
+<text x="16" y="342" font-size="14" fill="#222222" font-weight="700">Energy that stays after the battery is unplugged</text>
+<text x="16" y="364" font-size="13" fill="#222222">A raised elevator or arm (gravity). A stretched spring or surgical tubing.</text>
+<text x="16" y="384" font-size="13" fill="#222222">A spinning flywheel. Compressed air, if you have it.</text>
+<text x="16" y="408" font-size="12" fill="#c62828" font-weight="700">Skip step 5 and an unplugged robot can still break a finger.</text>
+</svg>

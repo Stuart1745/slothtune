@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 400" width="520" height="400" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="cl-design-failure-title cl-design-failure-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="cl-design-failure-title">Which failure to fix first</title>
+<desc id="cl-design-failure-desc">Animated, plays once and holds. Bars of the risk number for four failures: a wire pulls out of the spark 162, the roller shaft bends 84, grit in a bearing 80, the chain jumps off 80. Tying the wire down takes the first from 162 to 54. Below, parts in a chain: ten parts that each work 99% of the time give 90.4%.</desc>
+<style>
+.cl-design-failure-b0 { transform-origin: 16px 66px; animation: cl-design-failure-b0 7s linear 1 both; }
+@keyframes cl-design-failure-b0 { 0.000% { transform: scaleX(0.0000); } 5.714% { transform: scaleX(0.0000); } 6.571% { transform: scaleX(0.1000); } 7.429% { transform: scaleX(0.2000); } 8.286% { transform: scaleX(0.3000); } 9.143% { transform: scaleX(0.4000); } 10.000% { transform: scaleX(0.5000); } 10.857% { transform: scaleX(0.6000); } 11.714% { transform: scaleX(0.7000); } 12.571% { transform: scaleX(0.8000); } 13.429% { transform: scaleX(0.9000); } 14.286% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+.cl-design-failure-b1 { transform-origin: 16px 112px; animation: cl-design-failure-b1 7s linear 1 both; }
+@keyframes cl-design-failure-b1 { 0.000% { transform: scaleX(0.0000); } 11.429% { transform: scaleX(0.0000); } 12.286% { transform: scaleX(0.1000); } 13.143% { transform: scaleX(0.2000); } 14.000% { transform: scaleX(0.3000); } 14.857% { transform: scaleX(0.4000); } 15.714% { transform: scaleX(0.5000); } 16.571% { transform: scaleX(0.6000); } 17.429% { transform: scaleX(0.7000); } 18.286% { transform: scaleX(0.8000); } 19.143% { transform: scaleX(0.9000); } 20.000% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+.cl-design-failure-b2 { transform-origin: 16px 158px; animation: cl-design-failure-b2 7s linear 1 both; }
+@keyframes cl-design-failure-b2 { 0.000% { transform: scaleX(0.0000); } 17.143% { transform: scaleX(0.0000); } 18.000% { transform: scaleX(0.1000); } 18.857% { transform: scaleX(0.2000); } 19.714% { transform: scaleX(0.3000); } 20.571% { transform: scaleX(0.4000); } 21.429% { transform: scaleX(0.5000); } 22.286% { transform: scaleX(0.6000); } 23.143% { transform: scaleX(0.7000); } 24.000% { transform: scaleX(0.8000); } 24.857% { transform: scaleX(0.9000); } 25.714% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+.cl-design-failure-b3 { transform-origin: 16px 204px; animation: cl-design-failure-b3 7s linear 1 both; }
+@keyframes cl-design-failure-b3 { 0.000% { transform: scaleX(0.0000); } 22.857% { transform: scaleX(0.0000); } 23.714% { transform: scaleX(0.1000); } 24.571% { transform: scaleX(0.2000); } 25.429% { transform: scaleX(0.3000); } 26.286% { transform: scaleX(0.4000); } 27.143% { transform: scaleX(0.5000); } 28.000% { transform: scaleX(0.6000); } 28.857% { transform: scaleX(0.7000); } 29.714% { transform: scaleX(0.8000); } 30.571% { transform: scaleX(0.9000); } 31.429% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+.cl-design-failure-fix { opacity: 1; animation: cl-design-failure-fix 7s linear 1 both; }
+@keyframes cl-design-failure-fix { 0.000% { opacity: 0; } 48.571% { opacity: 0; } 55.714% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-failure-tot { opacity: 1; animation: cl-design-failure-tot 7s linear 1 both; }
+@keyframes cl-design-failure-tot { 0.000% { opacity: 0; } 71.429% { opacity: 0; } 78.571% { opacity: 1; } 100.000% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">Which failure to fix first</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">Severity × how often × how hard to notice, each from 1 to 10.</text>
+<text x="16" y="78" font-size="13" fill="#222222" font-weight="700">A wire pulls out of the SPARK</text>
+<text x="504" y="78" font-size="13" fill="#5c5c5c" text-anchor="end">9 × 3 × 6</text>
+<rect x="16" y="84" width="372.6" height="18" rx="0" fill="#c62828" stroke="none" stroke-width="1.5" class="cl-design-failure-b0"/>
+<text x="396.6" y="98" font-size="14" fill="#222222" font-weight="700">162</text>
+<text x="16" y="124" font-size="13" fill="#222222" font-weight="700">The roller shaft bends</text>
+<text x="504" y="124" font-size="13" fill="#5c5c5c" text-anchor="end">7 × 4 × 3</text>
+<rect x="16" y="130" width="193.2" height="18" rx="0" fill="#90a4ae" stroke="none" stroke-width="1.5" class="cl-design-failure-b1"/>
+<text x="217.2" y="144" font-size="14" fill="#222222" font-weight="700">84</text>
+<text x="16" y="170" font-size="13" fill="#222222" font-weight="700">Grit in a bearing</text>
+<text x="504" y="170" font-size="13" fill="#5c5c5c" text-anchor="end">4 × 5 × 4</text>
+<rect x="16" y="176" width="184" height="18" rx="0" fill="#90a4ae" stroke="none" stroke-width="1.5" class="cl-design-failure-b2"/>
+<text x="208" y="190" font-size="14" fill="#222222" font-weight="700">80</text>
+<text x="16" y="216" font-size="13" fill="#222222" font-weight="700">The chain jumps off</text>
+<text x="504" y="216" font-size="13" fill="#5c5c5c" text-anchor="end">8 × 2 × 5</text>
+<rect x="16" y="222" width="184" height="18" rx="0" fill="#90a4ae" stroke="none" stroke-width="1.5" class="cl-design-failure-b3"/>
+<text x="208" y="236" font-size="14" fill="#222222" font-weight="700">80</text>
+<g class="cl-design-failure-fix">
+<rect x="16" y="84" width="124.2" height="18" rx="0" fill="#2e7d32" stroke="none" stroke-width="1.5" />
+<text x="22" y="98" font-size="13" fill="#ffffff" font-weight="700">tied down: 54</text>
+</g>
+<line x1="16" y1="262" x2="504" y2="262" stroke="#d6d6d6" stroke-width="1" />
+<text x="16" y="284" font-size="14" fill="#222222" font-weight="700">Ten parts in a row, each 99% sure to last a match</text>
+<rect x="16" y="296" width="32" height="28" rx="5" fill="#eceff1" stroke="#90a4ae" stroke-width="2" />
+<text x="32" y="315" font-size="12" fill="#222222" text-anchor="middle">99</text>
+<rect x="56" y="296" width="32" height="28" rx="5" fill="#eceff1" stroke="#90a4ae" stroke-width="2" />
+<text x="72" y="315" font-size="12" fill="#222222" text-anchor="middle">99</text>
+<line x1="48" y1="310" x2="56" y2="310" stroke="#222222" stroke-width="2" />
+<rect x="96" y="296" width="32" height="28" rx="5" fill="#eceff1" stroke="#90a4ae" stroke-width="2" />
+<text x="112" y="315" font-size="12" fill="#222222" text-anchor="middle">99</text>
+<line x1="88" y1="310" x2="96" y2="310" stroke="#222222" stroke-width="2" />
+<rect x="136" y="296" width="32" height="28" rx="5" fill="#eceff1" stroke="#90a4ae" stroke-width="2" />
+<text x="152" y="315" font-size="12" fill="#222222" text-anchor="middle">99</text>
+<line x1="128" y1="310" x2="136" y2="310" stroke="#222222" stroke-width="2" />
+<rect x="176" y="296" width="32" height="28" rx="5" fill="#eceff1" stroke="#90a4ae" stroke-width="2" />
+<text x="192" y="315" font-size="12" fill="#222222" text-anchor="middle">99</text>
+<line x1="168" y1="310" x2="176" y2="310" stroke="#222222" stroke-width="2" />
+<rect x="216" y="296" width="32" height="28" rx="5" fill="#eceff1" stroke="#90a4ae" stroke-width="2" />
+<text x="232" y="315" font-size="12" fill="#222222" text-anchor="middle">99</text>
+<line x1="208" y1="310" x2="216" y2="310" stroke="#222222" stroke-width="2" />
+<rect x="256" y="296" width="32" height="28" rx="5" fill="#eceff1" stroke="#90a4ae" stroke-width="2" />
+<text x="272" y="315" font-size="12" fill="#222222" text-anchor="middle">99</text>
+<line x1="248" y1="310" x2="256" y2="310" stroke="#222222" stroke-width="2" />
+<rect x="296" y="296" width="32" height="28" rx="5" fill="#eceff1" stroke="#90a4ae" stroke-width="2" />
+<text x="312" y="315" font-size="12" fill="#222222" text-anchor="middle">99</text>
+<line x1="288" y1="310" x2="296" y2="310" stroke="#222222" stroke-width="2" />
+<rect x="336" y="296" width="32" height="28" rx="5" fill="#eceff1" stroke="#90a4ae" stroke-width="2" />
+<text x="352" y="315" font-size="12" fill="#222222" text-anchor="middle">99</text>
+<line x1="328" y1="310" x2="336" y2="310" stroke="#222222" stroke-width="2" />
+<rect x="376" y="296" width="32" height="28" rx="5" fill="#eceff1" stroke="#90a4ae" stroke-width="2" />
+<text x="392" y="315" font-size="12" fill="#222222" text-anchor="middle">99</text>
+<line x1="368" y1="310" x2="376" y2="310" stroke="#222222" stroke-width="2" />
+<g class="cl-design-failure-tot">
+<text x="424" y="316" font-size="17" fill="#c62828" font-weight="700">= 90.4%</text>
+</g>
+<text x="16" y="348" font-size="13" fill="#222222">All ten last one match 90.4% of the time, and 12 matches in a row only 30%.</text>
+<text x="16" y="370" font-size="13" fill="#222222">Make each part 99.9% sure and 12 matches becomes 89%.</text>
+<text x="16" y="390" font-size="12" fill="#5c5c5c">Example numbers. The point is how fast small risks add up.</text>
+</svg>

@@ -1,0 +1,356 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 392" width="520" height="392" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="cl-design-prototype-title cl-design-prototype-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="cl-design-prototype-title">Count the misses, change one thing</title>
+<desc id="cl-design-prototype-desc">Animated, plays once and holds. Three rounds of 20 tries. Round 1: 14 picked up. Round 2, roller 1/2 inch lower: 17. Round 3, softer wheels: 20. A dashed line marks the goal, 19.</desc>
+<style>
+.cl-design-prototype-n0 { opacity: 1; animation: cl-design-prototype-n0 8s linear 1 both; }
+@keyframes cl-design-prototype-n0 { 0.000% { opacity: 0; } 32.500% { opacity: 0; } 38.750% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d0-0 { opacity: 1; animation: cl-design-prototype-d0-0 8s linear 1 both; }
+@keyframes cl-design-prototype-d0-0 { 0.000% { opacity: 0; } 5.000% { opacity: 0; } 11.250% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d0-1 { opacity: 1; animation: cl-design-prototype-d0-1 8s linear 1 both; }
+@keyframes cl-design-prototype-d0-1 { 0.000% { opacity: 0; } 6.250% { opacity: 0; } 12.500% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d0-2 { opacity: 1; animation: cl-design-prototype-d0-2 8s linear 1 both; }
+@keyframes cl-design-prototype-d0-2 { 0.000% { opacity: 0; } 7.500% { opacity: 0; } 13.750% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d0-3 { opacity: 1; animation: cl-design-prototype-d0-3 8s linear 1 both; }
+@keyframes cl-design-prototype-d0-3 { 0.000% { opacity: 0; } 8.750% { opacity: 0; } 15.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d0-4 { opacity: 1; animation: cl-design-prototype-d0-4 8s linear 1 both; }
+@keyframes cl-design-prototype-d0-4 { 0.000% { opacity: 0; } 10.000% { opacity: 0; } 16.250% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d0-5 { opacity: 1; animation: cl-design-prototype-d0-5 8s linear 1 both; }
+@keyframes cl-design-prototype-d0-5 { 0.000% { opacity: 0; } 11.250% { opacity: 0; } 17.500% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d0-6 { opacity: 1; animation: cl-design-prototype-d0-6 8s linear 1 both; }
+@keyframes cl-design-prototype-d0-6 { 0.000% { opacity: 0; } 12.500% { opacity: 0; } 18.750% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d0-7 { opacity: 1; animation: cl-design-prototype-d0-7 8s linear 1 both; }
+@keyframes cl-design-prototype-d0-7 { 0.000% { opacity: 0; } 13.750% { opacity: 0; } 20.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d0-8 { opacity: 1; animation: cl-design-prototype-d0-8 8s linear 1 both; }
+@keyframes cl-design-prototype-d0-8 { 0.000% { opacity: 0; } 15.000% { opacity: 0; } 21.250% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d0-9 { opacity: 1; animation: cl-design-prototype-d0-9 8s linear 1 both; }
+@keyframes cl-design-prototype-d0-9 { 0.000% { opacity: 0; } 16.250% { opacity: 0; } 22.500% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d0-10 { opacity: 1; animation: cl-design-prototype-d0-10 8s linear 1 both; }
+@keyframes cl-design-prototype-d0-10 { 0.000% { opacity: 0; } 17.500% { opacity: 0; } 23.750% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d0-11 { opacity: 1; animation: cl-design-prototype-d0-11 8s linear 1 both; }
+@keyframes cl-design-prototype-d0-11 { 0.000% { opacity: 0; } 18.750% { opacity: 0; } 25.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d0-12 { opacity: 1; animation: cl-design-prototype-d0-12 8s linear 1 both; }
+@keyframes cl-design-prototype-d0-12 { 0.000% { opacity: 0; } 20.000% { opacity: 0; } 26.250% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d0-13 { opacity: 1; animation: cl-design-prototype-d0-13 8s linear 1 both; }
+@keyframes cl-design-prototype-d0-13 { 0.000% { opacity: 0; } 21.250% { opacity: 0; } 27.500% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d0-14 { opacity: 1; animation: cl-design-prototype-d0-14 8s linear 1 both; }
+@keyframes cl-design-prototype-d0-14 { 0.000% { opacity: 0; } 22.500% { opacity: 0; } 28.750% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d0-15 { opacity: 1; animation: cl-design-prototype-d0-15 8s linear 1 both; }
+@keyframes cl-design-prototype-d0-15 { 0.000% { opacity: 0; } 23.750% { opacity: 0; } 30.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d0-16 { opacity: 1; animation: cl-design-prototype-d0-16 8s linear 1 both; }
+@keyframes cl-design-prototype-d0-16 { 0.000% { opacity: 0; } 25.000% { opacity: 0; } 31.250% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d0-17 { opacity: 1; animation: cl-design-prototype-d0-17 8s linear 1 both; }
+@keyframes cl-design-prototype-d0-17 { 0.000% { opacity: 0; } 26.250% { opacity: 0; } 32.500% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d0-18 { opacity: 1; animation: cl-design-prototype-d0-18 8s linear 1 both; }
+@keyframes cl-design-prototype-d0-18 { 0.000% { opacity: 0; } 27.500% { opacity: 0; } 33.750% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d0-19 { opacity: 1; animation: cl-design-prototype-d0-19 8s linear 1 both; }
+@keyframes cl-design-prototype-d0-19 { 0.000% { opacity: 0; } 28.750% { opacity: 0; } 35.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-n1 { opacity: 1; animation: cl-design-prototype-n1 8s linear 1 both; }
+@keyframes cl-design-prototype-n1 { 0.000% { opacity: 0; } 60.000% { opacity: 0; } 66.250% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d1-0 { opacity: 1; animation: cl-design-prototype-d1-0 8s linear 1 both; }
+@keyframes cl-design-prototype-d1-0 { 0.000% { opacity: 0; } 32.500% { opacity: 0; } 38.750% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d1-1 { opacity: 1; animation: cl-design-prototype-d1-1 8s linear 1 both; }
+@keyframes cl-design-prototype-d1-1 { 0.000% { opacity: 0; } 33.750% { opacity: 0; } 40.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d1-2 { opacity: 1; animation: cl-design-prototype-d1-2 8s linear 1 both; }
+@keyframes cl-design-prototype-d1-2 { 0.000% { opacity: 0; } 35.000% { opacity: 0; } 41.250% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d1-3 { opacity: 1; animation: cl-design-prototype-d1-3 8s linear 1 both; }
+@keyframes cl-design-prototype-d1-3 { 0.000% { opacity: 0; } 36.250% { opacity: 0; } 42.500% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d1-4 { opacity: 1; animation: cl-design-prototype-d1-4 8s linear 1 both; }
+@keyframes cl-design-prototype-d1-4 { 0.000% { opacity: 0; } 37.500% { opacity: 0; } 43.750% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d1-5 { opacity: 1; animation: cl-design-prototype-d1-5 8s linear 1 both; }
+@keyframes cl-design-prototype-d1-5 { 0.000% { opacity: 0; } 38.750% { opacity: 0; } 45.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d1-6 { opacity: 1; animation: cl-design-prototype-d1-6 8s linear 1 both; }
+@keyframes cl-design-prototype-d1-6 { 0.000% { opacity: 0; } 40.000% { opacity: 0; } 46.250% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d1-7 { opacity: 1; animation: cl-design-prototype-d1-7 8s linear 1 both; }
+@keyframes cl-design-prototype-d1-7 { 0.000% { opacity: 0; } 41.250% { opacity: 0; } 47.500% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d1-8 { opacity: 1; animation: cl-design-prototype-d1-8 8s linear 1 both; }
+@keyframes cl-design-prototype-d1-8 { 0.000% { opacity: 0; } 42.500% { opacity: 0; } 48.750% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d1-9 { opacity: 1; animation: cl-design-prototype-d1-9 8s linear 1 both; }
+@keyframes cl-design-prototype-d1-9 { 0.000% { opacity: 0; } 43.750% { opacity: 0; } 50.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d1-10 { opacity: 1; animation: cl-design-prototype-d1-10 8s linear 1 both; }
+@keyframes cl-design-prototype-d1-10 { 0.000% { opacity: 0; } 45.000% { opacity: 0; } 51.250% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d1-11 { opacity: 1; animation: cl-design-prototype-d1-11 8s linear 1 both; }
+@keyframes cl-design-prototype-d1-11 { 0.000% { opacity: 0; } 46.250% { opacity: 0; } 52.500% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d1-12 { opacity: 1; animation: cl-design-prototype-d1-12 8s linear 1 both; }
+@keyframes cl-design-prototype-d1-12 { 0.000% { opacity: 0; } 47.500% { opacity: 0; } 53.750% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d1-13 { opacity: 1; animation: cl-design-prototype-d1-13 8s linear 1 both; }
+@keyframes cl-design-prototype-d1-13 { 0.000% { opacity: 0; } 48.750% { opacity: 0; } 55.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d1-14 { opacity: 1; animation: cl-design-prototype-d1-14 8s linear 1 both; }
+@keyframes cl-design-prototype-d1-14 { 0.000% { opacity: 0; } 50.000% { opacity: 0; } 56.250% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d1-15 { opacity: 1; animation: cl-design-prototype-d1-15 8s linear 1 both; }
+@keyframes cl-design-prototype-d1-15 { 0.000% { opacity: 0; } 51.250% { opacity: 0; } 57.500% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d1-16 { opacity: 1; animation: cl-design-prototype-d1-16 8s linear 1 both; }
+@keyframes cl-design-prototype-d1-16 { 0.000% { opacity: 0; } 52.500% { opacity: 0; } 58.750% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d1-17 { opacity: 1; animation: cl-design-prototype-d1-17 8s linear 1 both; }
+@keyframes cl-design-prototype-d1-17 { 0.000% { opacity: 0; } 53.750% { opacity: 0; } 60.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d1-18 { opacity: 1; animation: cl-design-prototype-d1-18 8s linear 1 both; }
+@keyframes cl-design-prototype-d1-18 { 0.000% { opacity: 0; } 55.000% { opacity: 0; } 61.250% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d1-19 { opacity: 1; animation: cl-design-prototype-d1-19 8s linear 1 both; }
+@keyframes cl-design-prototype-d1-19 { 0.000% { opacity: 0; } 56.250% { opacity: 0; } 62.500% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-n2 { opacity: 1; animation: cl-design-prototype-n2 8s linear 1 both; }
+@keyframes cl-design-prototype-n2 { 0.000% { opacity: 0; } 87.500% { opacity: 0; } 93.750% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d2-0 { opacity: 1; animation: cl-design-prototype-d2-0 8s linear 1 both; }
+@keyframes cl-design-prototype-d2-0 { 0.000% { opacity: 0; } 60.000% { opacity: 0; } 66.250% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d2-1 { opacity: 1; animation: cl-design-prototype-d2-1 8s linear 1 both; }
+@keyframes cl-design-prototype-d2-1 { 0.000% { opacity: 0; } 61.250% { opacity: 0; } 67.500% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d2-2 { opacity: 1; animation: cl-design-prototype-d2-2 8s linear 1 both; }
+@keyframes cl-design-prototype-d2-2 { 0.000% { opacity: 0; } 62.500% { opacity: 0; } 68.750% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d2-3 { opacity: 1; animation: cl-design-prototype-d2-3 8s linear 1 both; }
+@keyframes cl-design-prototype-d2-3 { 0.000% { opacity: 0; } 63.750% { opacity: 0; } 70.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d2-4 { opacity: 1; animation: cl-design-prototype-d2-4 8s linear 1 both; }
+@keyframes cl-design-prototype-d2-4 { 0.000% { opacity: 0; } 65.000% { opacity: 0; } 71.250% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d2-5 { opacity: 1; animation: cl-design-prototype-d2-5 8s linear 1 both; }
+@keyframes cl-design-prototype-d2-5 { 0.000% { opacity: 0; } 66.250% { opacity: 0; } 72.500% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d2-6 { opacity: 1; animation: cl-design-prototype-d2-6 8s linear 1 both; }
+@keyframes cl-design-prototype-d2-6 { 0.000% { opacity: 0; } 67.500% { opacity: 0; } 73.750% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d2-7 { opacity: 1; animation: cl-design-prototype-d2-7 8s linear 1 both; }
+@keyframes cl-design-prototype-d2-7 { 0.000% { opacity: 0; } 68.750% { opacity: 0; } 75.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d2-8 { opacity: 1; animation: cl-design-prototype-d2-8 8s linear 1 both; }
+@keyframes cl-design-prototype-d2-8 { 0.000% { opacity: 0; } 70.000% { opacity: 0; } 76.250% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d2-9 { opacity: 1; animation: cl-design-prototype-d2-9 8s linear 1 both; }
+@keyframes cl-design-prototype-d2-9 { 0.000% { opacity: 0; } 71.250% { opacity: 0; } 77.500% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d2-10 { opacity: 1; animation: cl-design-prototype-d2-10 8s linear 1 both; }
+@keyframes cl-design-prototype-d2-10 { 0.000% { opacity: 0; } 72.500% { opacity: 0; } 78.750% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d2-11 { opacity: 1; animation: cl-design-prototype-d2-11 8s linear 1 both; }
+@keyframes cl-design-prototype-d2-11 { 0.000% { opacity: 0; } 73.750% { opacity: 0; } 80.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d2-12 { opacity: 1; animation: cl-design-prototype-d2-12 8s linear 1 both; }
+@keyframes cl-design-prototype-d2-12 { 0.000% { opacity: 0; } 75.000% { opacity: 0; } 81.250% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d2-13 { opacity: 1; animation: cl-design-prototype-d2-13 8s linear 1 both; }
+@keyframes cl-design-prototype-d2-13 { 0.000% { opacity: 0; } 76.250% { opacity: 0; } 82.500% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d2-14 { opacity: 1; animation: cl-design-prototype-d2-14 8s linear 1 both; }
+@keyframes cl-design-prototype-d2-14 { 0.000% { opacity: 0; } 77.500% { opacity: 0; } 83.750% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d2-15 { opacity: 1; animation: cl-design-prototype-d2-15 8s linear 1 both; }
+@keyframes cl-design-prototype-d2-15 { 0.000% { opacity: 0; } 78.750% { opacity: 0; } 85.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d2-16 { opacity: 1; animation: cl-design-prototype-d2-16 8s linear 1 both; }
+@keyframes cl-design-prototype-d2-16 { 0.000% { opacity: 0; } 80.000% { opacity: 0; } 86.250% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d2-17 { opacity: 1; animation: cl-design-prototype-d2-17 8s linear 1 both; }
+@keyframes cl-design-prototype-d2-17 { 0.000% { opacity: 0; } 81.250% { opacity: 0; } 87.500% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d2-18 { opacity: 1; animation: cl-design-prototype-d2-18 8s linear 1 both; }
+@keyframes cl-design-prototype-d2-18 { 0.000% { opacity: 0; } 82.500% { opacity: 0; } 88.750% { opacity: 1; } 100.000% { opacity: 1; } }
+.cl-design-prototype-d2-19 { opacity: 1; animation: cl-design-prototype-d2-19 8s linear 1 both; }
+@keyframes cl-design-prototype-d2-19 { 0.000% { opacity: 0; } 83.750% { opacity: 0; } 90.000% { opacity: 1; } 100.000% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">Count the misses, change one thing</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">The goal, set before the first test: 19 of 20.</text>
+<text x="16" y="78" font-size="14" fill="#222222" font-weight="700">Round 1: plywood and a spare motor</text>
+<g class="cl-design-prototype-n0">
+<text x="504" y="78" font-size="14" fill="#c62828" font-weight="700" text-anchor="end">14 of 20 = 70%</text>
+</g>
+<g class="cl-design-prototype-d0-0">
+<circle cx="32" cy="106" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d0-1">
+<circle cx="55.6" cy="106" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d0-2">
+<circle cx="79.2" cy="106" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d0-3">
+<circle cx="102.8" cy="106" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d0-4">
+<circle cx="126.4" cy="106" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d0-5">
+<circle cx="150" cy="106" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d0-6">
+<circle cx="173.6" cy="106" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d0-7">
+<circle cx="197.2" cy="106" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d0-8">
+<circle cx="220.8" cy="106" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d0-9">
+<circle cx="244.4" cy="106" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d0-10">
+<circle cx="268" cy="106" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d0-11">
+<circle cx="291.6" cy="106" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d0-12">
+<circle cx="315.2" cy="106" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d0-13">
+<circle cx="338.8" cy="106" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d0-14">
+<circle cx="362.4" cy="106" r="9" fill="#ffffff" stroke="#c62828" stroke-width="1.8"/>
+<line x1="357.4" y1="101" x2="367.4" y2="111" stroke="#c62828" stroke-width="2" />
+<line x1="357.4" y1="111" x2="367.4" y2="101" stroke="#c62828" stroke-width="2" />
+</g>
+<g class="cl-design-prototype-d0-15">
+<circle cx="386" cy="106" r="9" fill="#ffffff" stroke="#c62828" stroke-width="1.8"/>
+<line x1="381" y1="101" x2="391" y2="111" stroke="#c62828" stroke-width="2" />
+<line x1="381" y1="111" x2="391" y2="101" stroke="#c62828" stroke-width="2" />
+</g>
+<g class="cl-design-prototype-d0-16">
+<circle cx="409.6" cy="106" r="9" fill="#ffffff" stroke="#c62828" stroke-width="1.8"/>
+<line x1="404.6" y1="101" x2="414.6" y2="111" stroke="#c62828" stroke-width="2" />
+<line x1="404.6" y1="111" x2="414.6" y2="101" stroke="#c62828" stroke-width="2" />
+</g>
+<g class="cl-design-prototype-d0-17">
+<circle cx="433.2" cy="106" r="9" fill="#ffffff" stroke="#c62828" stroke-width="1.8"/>
+<line x1="428.2" y1="101" x2="438.2" y2="111" stroke="#c62828" stroke-width="2" />
+<line x1="428.2" y1="111" x2="438.2" y2="101" stroke="#c62828" stroke-width="2" />
+</g>
+<g class="cl-design-prototype-d0-18">
+<circle cx="456.8" cy="106" r="9" fill="#ffffff" stroke="#c62828" stroke-width="1.8"/>
+<line x1="451.8" y1="101" x2="461.8" y2="111" stroke="#c62828" stroke-width="2" />
+<line x1="451.8" y1="111" x2="461.8" y2="101" stroke="#c62828" stroke-width="2" />
+</g>
+<g class="cl-design-prototype-d0-19">
+<circle cx="480.4" cy="106" r="9" fill="#ffffff" stroke="#c62828" stroke-width="1.8"/>
+<line x1="475.4" y1="101" x2="485.4" y2="111" stroke="#c62828" stroke-width="2" />
+<line x1="475.4" y1="111" x2="485.4" y2="101" stroke="#c62828" stroke-width="2" />
+</g>
+<line x1="468.6" y1="90" x2="468.6" y2="124" stroke="#2e7d32" stroke-width="2" stroke-dasharray="4 3"/>
+<text x="472.6" y="138" font-size="12" fill="#2e7d32" text-anchor="end">goal</text>
+<text x="16" y="166" font-size="14" fill="#222222" font-weight="700">Round 2: roller 1/2 in lower</text>
+<g class="cl-design-prototype-n1">
+<text x="504" y="166" font-size="14" fill="#c62828" font-weight="700" text-anchor="end">17 of 20 = 85%</text>
+</g>
+<g class="cl-design-prototype-d1-0">
+<circle cx="32" cy="194" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d1-1">
+<circle cx="55.6" cy="194" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d1-2">
+<circle cx="79.2" cy="194" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d1-3">
+<circle cx="102.8" cy="194" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d1-4">
+<circle cx="126.4" cy="194" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d1-5">
+<circle cx="150" cy="194" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d1-6">
+<circle cx="173.6" cy="194" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d1-7">
+<circle cx="197.2" cy="194" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d1-8">
+<circle cx="220.8" cy="194" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d1-9">
+<circle cx="244.4" cy="194" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d1-10">
+<circle cx="268" cy="194" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d1-11">
+<circle cx="291.6" cy="194" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d1-12">
+<circle cx="315.2" cy="194" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d1-13">
+<circle cx="338.8" cy="194" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d1-14">
+<circle cx="362.4" cy="194" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d1-15">
+<circle cx="386" cy="194" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d1-16">
+<circle cx="409.6" cy="194" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d1-17">
+<circle cx="433.2" cy="194" r="9" fill="#ffffff" stroke="#c62828" stroke-width="1.8"/>
+<line x1="428.2" y1="189" x2="438.2" y2="199" stroke="#c62828" stroke-width="2" />
+<line x1="428.2" y1="199" x2="438.2" y2="189" stroke="#c62828" stroke-width="2" />
+</g>
+<g class="cl-design-prototype-d1-18">
+<circle cx="456.8" cy="194" r="9" fill="#ffffff" stroke="#c62828" stroke-width="1.8"/>
+<line x1="451.8" y1="189" x2="461.8" y2="199" stroke="#c62828" stroke-width="2" />
+<line x1="451.8" y1="199" x2="461.8" y2="189" stroke="#c62828" stroke-width="2" />
+</g>
+<g class="cl-design-prototype-d1-19">
+<circle cx="480.4" cy="194" r="9" fill="#ffffff" stroke="#c62828" stroke-width="1.8"/>
+<line x1="475.4" y1="189" x2="485.4" y2="199" stroke="#c62828" stroke-width="2" />
+<line x1="475.4" y1="199" x2="485.4" y2="189" stroke="#c62828" stroke-width="2" />
+</g>
+<line x1="468.6" y1="178" x2="468.6" y2="212" stroke="#2e7d32" stroke-width="2" stroke-dasharray="4 3"/>
+<text x="472.6" y="226" font-size="12" fill="#2e7d32" text-anchor="end">goal</text>
+<text x="16" y="254" font-size="14" fill="#222222" font-weight="700">Round 3: softer wheels, same height</text>
+<g class="cl-design-prototype-n2">
+<text x="504" y="254" font-size="14" fill="#2e7d32" font-weight="700" text-anchor="end">20 of 20 = 100%: meets the goal</text>
+</g>
+<g class="cl-design-prototype-d2-0">
+<circle cx="32" cy="282" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d2-1">
+<circle cx="55.6" cy="282" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d2-2">
+<circle cx="79.2" cy="282" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d2-3">
+<circle cx="102.8" cy="282" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d2-4">
+<circle cx="126.4" cy="282" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d2-5">
+<circle cx="150" cy="282" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d2-6">
+<circle cx="173.6" cy="282" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d2-7">
+<circle cx="197.2" cy="282" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d2-8">
+<circle cx="220.8" cy="282" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d2-9">
+<circle cx="244.4" cy="282" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d2-10">
+<circle cx="268" cy="282" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d2-11">
+<circle cx="291.6" cy="282" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d2-12">
+<circle cx="315.2" cy="282" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d2-13">
+<circle cx="338.8" cy="282" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d2-14">
+<circle cx="362.4" cy="282" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d2-15">
+<circle cx="386" cy="282" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d2-16">
+<circle cx="409.6" cy="282" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d2-17">
+<circle cx="433.2" cy="282" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d2-18">
+<circle cx="456.8" cy="282" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<g class="cl-design-prototype-d2-19">
+<circle cx="480.4" cy="282" r="9" fill="#fff59d" stroke="#222222" stroke-width="1.8"/>
+</g>
+<line x1="468.6" y1="266" x2="468.6" y2="300" stroke="#2e7d32" stroke-width="2" stroke-dasharray="4 3"/>
+<text x="472.6" y="314" font-size="12" fill="#2e7d32" text-anchor="end">goal</text>
+<line x1="16" y1="330" x2="504" y2="330" stroke="#d6d6d6" stroke-width="1" />
+<text x="16" y="352" font-size="13" fill="#222222" font-weight="700">Two changes at once, and you won't know which one worked.</text>
+<text x="16" y="374" font-size="12" fill="#5c5c5c">20 of 20 is not "never fails": the true miss rate could still be up to about 15%.</text>
+</svg>
