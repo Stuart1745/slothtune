@@ -804,6 +804,7 @@ const TIPS = {
   "trouble.no": ["No: this part is wrong. Shows the likely cause and the fix.", "Fix it, then press \"I fixed it, check again\".", null],
   "trouble.found": ["The tool answered this from the robot's files or live data.", "You still confirm it; \"tool found\" names what it saw.", null],
   "trouble.action": ["Takes you to the tuner, Checklist step or file change for this cause.", "A file change shows the exact edit before anything is written.", null],
+  "trouble.last-run": ["What this test found the last time it finished on this robot, in the same place.", "It never answers the question for you. Run it again if anything changed since: a part, the code, the gains or the carpet.", null],
   "trouble.redo": ["Clears your No so you can answer this question again.", "One fix can uncover the next cause, so check again.", null],
 
   // ---------------------------------------------------------------- tune

@@ -2243,6 +2243,64 @@ def sweep(lint_findings=(), monitor_flags=(), net=None):
     return out
 
 
+OLD_DAYS = 7           # a result older than this was a different robot, near enough
+# Which gains a test's result depends on: changed since, the result is of another tune.
+TEST_GAINS = {"steer_step": ("Steer/",), "drive_step": ("Drive/", "FF/"), "straight": ("Drive/", "FF/"),
+              "spin": ("Steer/", "Drive/", "FF/", "Chassis/"), "drive_ff": (), "slip": ()}
+
+
+def _ago(seconds):
+    m = max(0, seconds) / 60
+    for size, word in ((1440, "day"), (60, "hour"), (1, "minute")):
+        if m >= size:
+            n = int(m // size)
+            return f"{n} {word}{'' if n == 1 else 's'} ago"
+    return "just now"
+
+
+def _changed(was, live, prefixes):
+    """The gains under ``prefixes`` the robot has now that aren't what the run had."""
+    num = lambda v: isinstance(v, (int, float))  # noqa: E731
+    return sorted(k for k, v in (live or {}).items() if any(k.startswith(p) for p in prefixes) and num(v) and num(was.get(k))
+                  and abs(v - was[k]) > 1e-3 * max(abs(v), abs(was[k]), 1e-6))
+
+
+def add_runs(ev, runs, robot=None, now=None, live=None, load=None):
+    """Decision 394: beside each check that asks for a test, the newest finished run of it already saved
+    for this robot, in the same place (blocks or floor): ``last_run`` ``{"file", "ago", "env", "summary",
+    "missed", "doubts"}``, or None. It never answers the check: ``doubts`` says why it may no longer hold
+    (old, or the gains it ran with aren't ``live``, the robot's now). ``runs``: runs.list_runs()."""
+    import datetime
+
+    now = now or datetime.datetime.now()
+    for c in ev["checks"]:
+        a = c.get("action") or {}
+        if a.get("type") != "run" or a.get("test") == "capture":
+            continue
+        c["last_run"] = None
+        r = next((r for r in runs if r.get("test") == a["test"] and r.get("outcome") == "DONE" and not r.get("practice")
+                  and r.get("env") not in ("SIM", None) and a.get("env") in (None, "ANY", r["env"])
+                  and (not robot or r.get("robot") == robot)), None)
+        try:
+            age = (now - datetime.datetime.strptime(str(r["saved"])[:15], "%Y%m%d-%H%M%S")).total_seconds()
+        except (KeyError, TypeError, ValueError):
+            continue
+        doubts = ["It's old: parts, carpet and code change."] if age > OLD_DAYS * 86400 else []
+        changed = _changed(r.get("gains") or {}, live, TEST_GAINS.get(a["test"], ()))
+        if changed:
+            doubts.append(f"The robot's gains have changed since ({', '.join(changed[:3])}{' and more' if len(changed) > 3 else ''}).")
+        missed = []
+        if load:
+            try:
+                rep = (load(r["file"]) or {}).get("report") or {}
+                missed = [f["title"] for f in rep.get("findings") or [] if f.get("level") in ("error", "warn")][:3]
+            except (OSError, ValueError):
+                pass
+        c["last_run"] = {"file": r["file"], "ago": _ago(age), "env": r["env"], "summary": r.get("summary") or "",
+                         "missed": missed, "doubts": doubts}
+    return ev
+
+
 def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None):
     """Pre-answers what the evidence settles.
 

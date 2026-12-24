@@ -922,6 +922,7 @@ def cmd_diagnose(args, out):
     if args.project:
         lint = yagslcfg.lint(resolve_project(args.project))
     ev = diagnose.evaluate(args.symptom, lint, [])
+    diagnose.add_runs(ev, runs.list_runs(400), resolve_project(args.project).name if args.project else None, load=runs.load)
     out.put(symptom=ev)
     out.say(f"{ev['title']}: {ev['looks_like']}")
     for i, c in enumerate(ev["checks"]):
@@ -930,6 +931,9 @@ def cmd_diagnose(args, out):
         out.say(f"    how ({c['where']}): {c['how']}")
         if c.get("auto_answer") == "no":
             out.say(f"    found: {', '.join(c['evidence'])}")
+        if c.get("last_run"):
+            r = c["last_run"]
+            out.say(f"    last run, {r['ago']}: {r['summary']}" + "".join(f" {x}" for x in r["doubts"]))
         out.say(f"    if not: {c['if_no']}  ->  {c['fix']}")
     return out.done()
 

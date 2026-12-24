@@ -3781,7 +3781,10 @@ def api_diagnostics(body=None):
 
 def api_diagnose(sid):
     lint = yagslcfg.lint(S.project) if S.project else []
-    return diagnose.evaluate(sid, lint, S.flags, S.netcheck_last)
+    ev = diagnose.evaluate(sid, lint, S.flags, S.netcheck_last)
+    live = S.link.gains() if S.link and S.link.is_connected() and not standardnt.is_readonly(S.link) else None
+    # Decision 394: what a test it asks for said the last time.
+    return diagnose.add_runs(ev, runs.list_runs(400), S.project.name if S.project else None, live=live, load=runs.load)
 
 
 def api_practice(body):

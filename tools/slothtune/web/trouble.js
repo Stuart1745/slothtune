@@ -648,6 +648,17 @@ const Trouble = (() => {
     if ((auto.monitor || auto.net) && !App.connected()) return `<div class="ts-note"><span>Connect to the robot to check this automatically.</span></div>`;
     return "";
   }
+  // Decision 394: what the test this check asks for said the last time it ran. Never an answer by itself.
+  function lastRunHtml(k) {
+    const r = k.last_run;
+    if (r === undefined) return "";
+    const env = (k.action || {}).env;
+    if (!r) return `<div class="ts-note" data-tip="trouble.last-run" data-quiet><span>No saved run of this test ${env === "FIELD" ? "on the floor " : env === "BLOCKS" ? "on blocks " : ""}yet: run it.</span></div>`;
+    return `<div class="ts-note" data-tip="trouble.last-run" data-quiet><b>Last run, ${esc(r.ago)} (${esc(whereWord(r.env).toLowerCase())})</b>
+      <span>${esc(r.summary)}${r.missed.length ? ` It found: ${esc(r.missed.join("; "))}.` : ""}</span>
+      ${r.doubts.length ? `<span class="warn-t">${esc(r.doubts.join(" "))} Run it again.</span>` : ""}
+      <div class="row"><button class="btn small" data-last-run="${esc(r.file)}" data-tip="trouble.last-run" data-quiet>Open that run</button></div></div>`;
+  }
   function nodeHtml(c, i) {
     const k = c.checks[i], a = answers[i], t = k.tier || 1;
     const moves = k.where === "BLOCKS" || k.where === "FIELD";
@@ -655,7 +666,7 @@ const Trouble = (() => {
     return `<div class="ts-kicker">Tier ${t} · check ${i + 1} of ${c.checks.length} · <span class="chip" data-tip="trouble.where" data-quiet>${esc(whereWord(k.where))}</span></div>
       <div class="ts-from" data-tip="trouble.src" data-quiet><span class="small muted">Answer from:</span> ${[...from, "you"].map(srcChip).join(from.length ? '<span class="small muted">or</span>' : "")}</div>
       <h2 class="ts-q" id="ts-q" tabindex="-1">${esc(k.q)}</h2>
-      ${evidenceHtml(k)}
+      ${evidenceHtml(k)}${lastRunHtml(k)}
       <div class="ts-look"><b>Look at:</b> ${Learn.link(k.how, 2)}</div>
       ${moves && a !== "no" ? `<div class="callout safety"><b>The robot moves here.</b> ${k.where === "BLOCKS" ? "Wheels off the floor on blocks" : "Clear floor, bumpers on"}, deadman held, hands clear. Enter disables; the space bar is the emergency stop.</div>` : ""}
       ${a === "no" ? `<div class="ts-note bad"><b>Cause:</b><span>${esc(k.if_no)}</span><b>Fix:</b><span>${esc(k.fix)}</span></div>
@@ -715,6 +726,7 @@ const Trouble = (() => {
     $$("[data-redo]", root).forEach(b => b.onclick = () => recheck(+b.dataset.redo));
     $$("[data-reopen]", root).forEach(b => b.onclick = () => reopen(+b.dataset.reopen));
     $$("[data-act]", root).forEach(b => b.onclick = () => act(JSON.parse(b.dataset.act)));
+    $$("[data-last-run]", root).forEach(b => b.onclick = () => openRun(b.dataset.lastRun));
     $$("[data-lights]", root).forEach(b => b.onclick = () => showLights(JSON.parse(b.dataset.lights)[0], c.id));
     mountRobot(robotAt >= 0 ? c.checks[robotAt].handtest : null);
   }
@@ -822,6 +834,14 @@ const Trouble = (() => {
     for (let k = i; k < answers.length; k++) answers[k] = fresh.checks[k].auto_answer || null;
     paint();
     focusNow();
+  }
+
+  async function openRun(file) {
+    const d = await App.api("/api/runs/" + encodeURIComponent(file));
+    if (!d || d.ok === false || d.error) { App.toast((d && d.error) || "Couldn't open that run.", 6000); return; }
+    d._file = file;
+    App.show("tune");
+    Tune.show(d);
   }
 
   function act(a) {
