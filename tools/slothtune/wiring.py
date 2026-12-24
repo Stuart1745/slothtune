@@ -48,7 +48,9 @@ from . import units as U
 DEFAULT_SEGMENT_M = 0.5
 MAX_BUS_M = 40.0          # ISO 11898 high-speed CAN at 1 Mbit/s
 LONG_BUS_M = 20.0         # unusual on a robot; worth a look
-FEED_R_WARN = 0.035       # ohms, PDH to controller and back: 12 AWG and two good joints is ~0.015
+# Ohms, PDH to controller and back. A good 12 AWG run of about a meter each way, its PDH port and its
+# plugs lose 0.015 to 0.025. Decision 395: the one limit, for the wiring check and the logs' (buildquality).
+FEED_R_WARN = 0.040
 FEED_R_BAD = 0.070
 
 
@@ -888,7 +890,7 @@ def diagnose(m, snapshot, devices=None):
             F.append(_level(
                 "error" if ohms >= FEED_R_BAD else "warn",
                 f"{name}'s power wiring measures {ohms * 1000:.0f} milliohms",
-                f"Normal is about 15 milliohms there and back. Every amp loses voltage across it and heats "
+                f"Normal is 15 to 25 milliohms there and back. Every amp loses voltage across it and heats "
                 f"the joint. Look at {port(name)}, its breaker, and each joint to the controller.",
                 {"devices": [name], "pdh_port": ports.get(name)}))
 

@@ -47,10 +47,10 @@ from . import logsummary as L
 from . import wiring as W
 from . import wpilog
 
-# A motor's feed: a good 12 AWG run of about a meter each way, its PDH port and its plugs lose
-# 15 to 25 mOhm. Over 40 mOhm, or well above the same motors on the other modules, is a bad joint.
-FEED_WARN_OHM = 0.040
-FEED_BAD_OHM = 0.070
+# A motor's feed: over the wiring check's own limit (decision 395: one limit, wiring.py's), or well above
+# the same motors on the other modules, is a bad joint.
+FEED_WARN_OHM = W.FEED_R_WARN
+FEED_BAD_OHM = W.FEED_R_BAD
 SIBLING_RATIO = 1.6
 SIBLING_EXTRA_OHM = 0.012
 # A flicker: the controller's supply more than this below what its wiring explains, for an instant.

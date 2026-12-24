@@ -20,6 +20,7 @@ Two safety details:
 from __future__ import annotations
 
 import base64
+import calendar
 import gzip
 import hmac
 import json
@@ -2999,12 +3000,18 @@ def api_geometry_wheels(body):
                                             configured_in=cfg, angles_deg=tuple(angles))}
         tape = 3.0
     else:
-        try:
-            tape = float(body.get("tape_m"))
-        except (TypeError, ValueError):
-            return {"ok": False, "error": "Type how far the robot moved, in inches."}
-        doc = runs.load(body["file"])
-        names = (doc.get("robot") or {}).get("modules") or names
+        # Decision 395: every push so far, averaged; one alone is shown, not offered to save.
+        year, each = S.project.yagsl_year, []
+        for p in body.get("pushes") or [body]:
+            try:
+                tape = float(p.get("tape_m"))
+            except (TypeError, ValueError):
+                return {"ok": False, "error": "Type how far the robot moved, in inches."}
+            doc = runs.load(p["file"])
+            each.append(geometry.wheel_sizes(doc, tape, cfg, (doc.get("robot") or {}).get("modules") or names, year=year))
+        r = geometry.wheel_passes(each, year)
+        r.update(edits=_edit_dicts(r.get("edits", [])), ok=True, practice=False)
+        return r
     r = geometry.wheel_sizes(doc, tape, cfg, names, year=S.project.yagsl_year if S.project else 2026)
     r["edits"] = _edit_dicts(r.get("edits", []))
     r["ok"] = True
@@ -3143,7 +3150,7 @@ def api_survey_state(_query=None):
 # calibration, and tuning it to a venue's lights. The robot code can't: PhotonLib only switches
 # pipelines.
 CAMERA = {"photon": None, "lighting": None}
-NEWFIELD = {"sweeps": [], "samples": [], "running": False, "message": "", "floor": [], "grip": None}
+NEWFIELD = {"sweeps": [], "samples": [], "running": False, "message": "", "floor": [], "passes": [], "grip": None}
 
 
 def _camera(body=None, connect=False):
@@ -3299,6 +3306,7 @@ def api_newfield_sweep(_body=None):
     if S.test_state.get("running") or NEWFIELD["running"]:
         return {"ok": False, "error": "A test is running."}
     NEWFIELD.update(running=True, message="Spinning slowly: hold the deadman. A full turn each way.")
+    mounts = json.loads(json.dumps(_camera_mounts()))   # decision 395: where the files say the cameras are, for this sweep
     api_survey_start({"keep": True})
 
     def work():
@@ -3329,7 +3337,7 @@ def api_newfield_sweep(_body=None):
         th.join(1.0)
         SURVEY["running"] = False
         NEWFIELD["samples"] += samples
-        NEWFIELD["sweeps"].append({"outcome": outcome, "message": msg, "run": run, "poses": len(samples),
+        NEWFIELD["sweeps"].append({"outcome": outcome, "message": msg, "run": run, "poses": len(samples), "mounts": mounts,
                                    "when": time.strftime("%H:%M")})
         NEWFIELD.update(running=False, message=("Swept. Move the robot to another spot and sweep again (two or three "
                                                 "spots), then work out where the tags are." if outcome == "DONE"
@@ -3391,8 +3399,12 @@ def api_newfield_floor(body=None):
             "ok": None, "axis": axis, "axis_words": fieldfloor.AXES[axis], "legs": [], "bumps": [],
             "findings": [{"level": "warn", "text": f"The drive ended {outcome.lower()}: {msg}"}]}
         rep.update(outcome=outcome, message=msg, run=run, maneuver=name, when=time.strftime("%H:%M"))
-        NEWFIELD["floor"] = [f for f in NEWFIELD["floor"] if f.get("axis") != axis] + [rep]
-        NEWFIELD.update(running=False, message=("Done. Now the other way: move to the other spot and drive it." if outcome == "DONE"
+        # Decision 395: every pass of this axis, averaged, with how far they differ.
+        NEWFIELD["passes"].append(rep)
+        both = fieldfloor.combine([p for p in NEWFIELD["passes"] if p.get("axis") == axis])
+        NEWFIELD["floor"] = [f for f in NEWFIELD["floor"] if f.get("axis") != axis] + [both]
+        NEWFIELD.update(running=False, message=(("Done. Drive it once more: two passes show how much they differ." if both.get("passes") == 1
+                                                 else "Done. Now the other way: move to the other spot and drive it.") if outcome == "DONE"
                                                 else f"The drive ended {outcome.lower()}: {msg}"))
 
     threading.Thread(target=work, name="slothtune-floor", daemon=True).start()
@@ -3411,10 +3423,35 @@ def api_newfield(_query=None):
             "default_host": f"10.{team // 100}.{team % 100}.11" if team else "",
             "survey": {k: survey[k] for k in ("sightings", "views", "tags")},
             "mount": newfield.mount_check(NEWFIELD["samples"], spots=[w["poses"] for w in NEWFIELD["sweeps"]]) if NEWFIELD["sweeps"] else None,
+            "place": _spin_place(),
             "floor": NEWFIELD["floor"],
             "carpet": _carpet_state(),
             "grip": NEWFIELD["grip"],
             "lighting": api_camera_lighting_state()}
+
+
+def _spin_place():
+    """Decision 395: the camera's position from the sweeps, with the change to save when it is off."""
+    from . import newfield
+
+    if not NEWFIELD["sweeps"]:
+        return None
+    r = newfield.mount_solve(NEWFIELD["samples"], [w["poses"] for w in NEWFIELD["sweeps"]], _camera_mounts(),
+                             [w.get("mounts") for w in NEWFIELD["sweeps"]])
+    if r.get("edit"):
+        r["edit"] = _edit_dicts([tuple(r["edit"])])[0]
+    return r
+
+
+def _days_since(iso):
+    """Days since a saved ``2026-12-24T17:00:00Z``, or None."""
+    try:
+        return max(0.0, (time.time() - calendar.timegm(time.strptime(iso, "%Y-%m-%dT%H:%M:%SZ"))) / 86400)
+    except (TypeError, ValueError):
+        return None
+
+
+CARPET_OLD_DAYS = 4   # an event lasts three or four days: older than this, it is likely another carpet
 
 
 def _carpet_state():
@@ -3425,6 +3462,13 @@ def _carpet_state():
     saved = tune.get("carpetCorrection")
     frame = _robot_frame()
     out = {"proposed": fieldfloor.correction(NEWFIELD["floor"], frame), "saved": saved if isinstance(saved, dict) else None}
+    # Decision 395: the numbers belong to the carpet they were measured on.
+    days = _days_since(out["saved"].get("at")) if out["saved"] else None
+    if days is not None:
+        out["days"] = round(days, 1)
+        if out["saved"].get("on") and days > CARPET_OLD_DAYS:
+            out["old"] = (f"This was measured {days:.0f} days ago. Its numbers belong to that carpet: on another one, stop "
+                          "correcting, or drive this floor and correct for it.")
     # Decision 388: its directions are the robot's own axes, and 2027's point the other way.
     if out["saved"] and out["saved"].get("on") and out["saved"].get("frame", fieldframe.CORNER) != frame:
         out["wrong_frame"] = ("The saved carpet correction was measured with the field's zero in another place ("
@@ -3514,7 +3558,7 @@ def api_newfield_grip(_body=None):
 
 
 def api_newfield_reset(_):
-    NEWFIELD.update(sweeps=[], samples=[], message="", floor=[], grip=None)
+    NEWFIELD.update(sweeps=[], samples=[], message="", floor=[], passes=[], grip=None)
     SURVEY.update(sightings=[], keys=set(), dropped="")
     return {"ok": True}
 

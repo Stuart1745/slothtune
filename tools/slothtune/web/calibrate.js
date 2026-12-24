@@ -4,7 +4,7 @@
 
 (() => {
   const root = $("#tab-calibrate");
-  let pushRun = null, wheels = null;
+  let pushRun = null, wheels = null, pushes = [];
   let spots = [], surveyTimer = null;
 
   root.innerHTML = `
@@ -64,12 +64,14 @@
           <li>Point every wheel straight ahead.</li>
           <li>Press <b>Record the push</b> (20 s, motors coast), then push the robot slowly and straight from mark to mark. Push on the frame, near the middle, so it doesn't twist.</li>
           <li>Type how far one point of the robot really moved, then <b>Measure</b>.</li>
+          <li>Push it <b>again</b>, the same way. Two pushes show how much a push can be off by, and the size is changed only when it is off by more than that.</li>
         </ol>
         <p class="small good-result"><b>A good result:</b> all four wheels within about 1% of each other, and close to the 3 in on the drawing. One wheel far off the others is worn tread, or it slipped during the push.</p>`)}
         <div class="row">
           <button class="btn primary" id="cg-push" data-needs-library data-tip="cal.push">Record the push</button>
           <label class="small" data-tip="cal.distance">Distance moved (in) <input class="in-7" type="number" id="cg-tape-in" step="0.125" min="20" placeholder="tape it"></label>
           <button class="btn" id="cg-measure" disabled data-tip="cal.measure">Measure</button>
+          <button class="btn" id="cg-push-reset" hidden data-tip="cal.push-reset">Start over</button>
           <span class="small muted" id="cg-push-state"></span>
         </div>
         <div id="cg-wheel-out"></div>
@@ -273,8 +275,8 @@
         <ol class="small">
           <li><b>Light.</b> Robot still, facing two or more tags 6 to 13 ft away. The tool sets the exposure short enough that a fast turn doesn't blur a tag, then tries the gain from low to high and keeps the lowest that sees the tags well, plus a margin. It stays on the camera; the old settings are kept to put back.</li>
           <li><b>Tags.</b> Robot on the floor (Where: on the floor), bumpers on, 3 ft clear all round, someone holding the deadman. <b>Sweep here</b> spins it slowly, a full turn each way, recording every tag it sees. Do it at two or three spots, then <b>Work out where the tags are</b> (${HowTo.link("Field tags", { tab: "calibrate", panel: "cal-field" })} saves the layout).</li>
-          <li><b>Mount.</b> From the same sweeps: spinning in place, the vision pose should stay put. If it swings round, the camera's mount is off: measure it again in ${HowTo.link("Camera positions", { tab: "calibrate", panel: "cal-camera" })}.</li>
-          <li><b>Floor.</b> Robot on the floor at F1, someone holding the deadman: <b>Drive along</b> goes 10 ft out and back along the field; then at F2, <b>Drive across</b>. With the vision pose as the ruler it reads the carpet's nap (one way goes farther than the other), a sideways pull, bumps (seams, cable covers) and a floor that slopes or bows. <b>Correct for this carpet</b> sends the nap and the pull to the robot, which then corrects its odometry for them.</li>
+          <li><b>Mount.</b> From the same sweeps: spinning in place, the vision pose should stay put. If it swings round, the camera's mount is off. The circle it makes says how far and which way, so the tool works out where the camera sits, forward and left. Its height, tilt and turn a spin can't show: measure those in ${HowTo.link("Camera positions", { tab: "calibrate", panel: "cal-camera" })}.</li>
+          <li><b>Floor.</b> Robot on the floor at F1, someone holding the deadman: <b>Drive along</b> goes 10 ft out and back along the field; then at F2, <b>Drive across</b>. Drive each one twice: two passes show how much passes differ, and only more than that is corrected. With the vision pose as the ruler it reads the carpet's nap (one way goes farther than the other), a sideways pull, bumps (seams, cable covers) and a floor that slopes or bows. <b>Correct for this carpet</b> sends the nap and the pull to the robot, which then corrects its odometry for them. The numbers belong to this carpet: at another field, start over.</li>
           <li><b>Grip.</b> Front bumper flat against the field wall, wheels pointing into it: <b>Push the wall</b> raises the drive current until each wheel slips. It gives the drive current limit for this carpet and the carpet's grip (its coefficient of friction), which PathPlanner plans with.</li>
         </ol>
         <p class="small good-result"><b>A good result:</b> tags seen in nearly every frame at a low gain, most tags where the field drawing puts them, and the vision pose within about 1 in while it spins.</p>`)}
@@ -387,10 +389,10 @@
     out.innerHTML = `${r.practice ? `<div class="callout info">Practice: a made-up push of about 10 ft with one worn wheel and one wheel turned a little. Nothing here can be saved.</div>` : ""}
       ${r.rows.length ? `<div class="tblwrap"><table class="t fit-w"><thead><tr><th>Module</th><th data-tip="cal.wh-encoder" data-quiet>Encoder said</th><th data-tip="cal.wh-angle" data-quiet>Wheel angle</th><th data-tip="cal.wh-diameter" data-quiet>Real diameter</th><th data-tip="cal.wh-average" data-quiet>Against the average</th></tr></thead><tbody>
         ${r.rows.map(x => `<tr><td>${esc(x.name)}</td><td class="num mono">${U.length(x.encoder_m, 1)}</td><td class="num mono">${fmt(x.angle_deg, 1)}°</td>
-          <td class="num mono">${fmt(x.diameter_in, 3)} in</td>
+          <td class="num mono">${fmt(x.diameter_in, 3)} in${x.range_in != null ? ` <span class="muted">± ${fmt(x.range_in / 2, 3)}</span>` : ""}</td>
           <td class="num mono ${Math.abs(x.vs_average) > 0.01 ? "warn-ink" : ""}">${x.vs_average >= 0 ? "+" : ""}${fmt(x.vs_average * 100, 1)}%</td></tr>`).join("")}
       </tbody></table></div>
-      <p class="small muted">Average ${fmt(r.average_in, 3)} in; configured ${fmt(r.configured_in, 3)} in.</p>` : ""}
+      <p class="small muted">Average ${fmt(r.average_in, 3)} in; configured ${fmt(r.configured_in, 3)} in.${(r.each_in || []).length ? ` ${r.passes} push${r.passes === 1 ? "" : "es"}: ${r.each_in.map(v => fmt(v, 3)).join(", ")} in${r.spread_in != null ? `, ${fmt(r.spread_in, 3)} in apart` : ""}.` : ""}</p>` : ""}
       ${findings(r.findings)}${r.practice ? "" : saveButton("cg-wheel-save", r.edits)}`;
     const b = $("#cg-wheel-save", out);
     if (b) b.onclick = async () => {
@@ -399,7 +401,7 @@
     if (!r.practice) {
       const bad = (r.findings || []).find(f => f.level === "error");
       if (bad) HowTo.mark("calibrate", "cal_wheels", false, bad.title);
-      else if (!(r.edits || []).length) HowTo.mark("calibrate", "cal_wheels", true, `${fmt(r.average_in, 3)} in: matches the files.`);
+      else if (r.passes > 1 && !(r.edits || []).length && !(r.findings || []).some(f => f.level === "warn")) HowTo.mark("calibrate", "cal_wheels", true, `${fmt(r.average_in, 3)} in: matches the files.`);
     }
   }
 
@@ -419,7 +421,17 @@
     // No default: a distance nobody measured would become the wheel size. Typed in inches, sent in meters.
     const tapeIn = +$("#cg-tape-in", root).value;
     if (!(tapeIn > 0)) { App.toast("Type how far the robot moved, in inches, measured with the tape."); $("#cg-tape-in", root).focus(); return; }
-    showWheels(await App.api("/api/geometry/wheels", { file: pushRun, tape_m: U.mFromIn(tapeIn) }));
+    // Decision 395: every push counts, the same recording once (a corrected distance replaces it).
+    pushes = [...pushes.filter(p => p.file !== pushRun), { file: pushRun, tape_m: U.mFromIn(tapeIn) }];
+    $("#cg-push-reset", root).hidden = false;
+    showWheels(await App.api("/api/geometry/wheels", { pushes }));
+  };
+  $("#cg-push-reset", root).onclick = () => {
+    pushes = []; pushRun = null; wheels = null;
+    $("#cg-wheel-out", root).innerHTML = "";
+    $("#cg-push-state", root).textContent = "";
+    $("#cg-measure", root).disabled = true;
+    $("#cg-push-reset", root).hidden = true;
   };
   $("#cg-wheel-practice", root).onclick = async () => showWheels(await App.api("/api/geometry/wheels", { practice: true }));
 
@@ -818,6 +830,16 @@
     const m = r.mount;
     $("#nf-mount", root).innerHTML = !m ? `<span class="muted">After a sweep.</span>` : m.ok == null ? `<span class="level warn">warn</span> ${esc(m.why)}`
       : `<span class="level ${m.ok ? "ok" : "error"}">${m.ok ? "ok" : "error"}</span> ${esc(m.why)} <span class="muted">(${m.samples} poses; ${cmIn(m.spread_cm)} in, ${m.heading_offset_deg}°)</span>`;
+    // Decision 395: the same spin says where the camera is, not only that it is off.
+    const at = r.place;
+    if (at && at.why) {
+      $("#nf-mount", root).insertAdjacentHTML("beforeend", `<p><span class="level ${at.ok ? "ok" : at.ok === false ? "warn" : "info"}">${at.ok ? "ok" : at.ok === false ? "warn" : "info"}</span> ${esc(at.why)}</p>
+        ${at.edit ? `<div class="row"><button class="btn primary" id="nf-place-save" data-tip="cal.nf-place">Save this position…</button></div>` : ""}`);
+      const b = $("#nf-place-save", root);
+      if (b) b.onclick = async () => {
+        if (await App.previewAndSave({ kind: "edits", edits: [at.edit] }, `Camera position from the spin: ${at.camera}`)) pollNewField();
+      };
+    }
     paintLight(r.lighting);
     if (m && m.ok != null) HowTo.mark("calibrate", "cal_newfield", m.ok, m.why);
     paintFloor(r.floor || [], r.running);
@@ -829,7 +851,8 @@
     const el = $("#nf-carpet", root);
     const p = c && c.proposed, s = c && c.saved;
     if (!p && !(s && s.on)) { el.innerHTML = ""; return; }
-    el.innerHTML = `${c.wrong_frame ? `<p><span class="level error">wrong way</span> ${esc(c.wrong_frame)}</p>` : ""}${s && s.on ? `<p><span class="level ok">on</span> The robot corrects its odometry for the carpet: ${esc((s.words || []).join(" "))}</p>` : ""}
+    el.innerHTML = `${c.wrong_frame ? `<p><span class="level error">wrong way</span> ${esc(c.wrong_frame)}</p>` : ""}${s && s.on ? `<p><span class="level ok">on</span> The robot corrects its odometry for the carpet: ${esc((s.words || []).join(" "))}${s.at ? ` <span class="muted">Measured ${esc(new Date(s.at).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric" }))}, for that carpet only.</span>` : ""}</p>` : ""}
+      ${c.old ? `<p><span class="level warn">another carpet?</span> ${esc(c.old)}</p>` : ""}
       ${p && p.dirs && Object.keys(p.dirs).length ? `<p>${s && s.on ? "The latest drives call for" : "These drives call for a correction"}. ${esc(p.words.join(" "))}</p>` : ""}
       ${p && p.refused && p.refused.length ? `<ul class="nf-finds">${p.refused.map(t => `<li><span class="level warn">warn</span> ${esc(t)}</li>`).join("")}</ul>` : ""}
       <div class="row">${p && p.dirs && Object.keys(p.dirs).length ? `<button class="btn primary" id="nf-carpet-on" data-needs-library data-tip="cal.nf-carpet-on">Correct for this carpet</button>` : ""}
@@ -876,10 +899,12 @@
     $("#nf-floor-across", root).disabled = running;
     if (!runs.length) return;
     const lvl = { ok: "ok", warn: "warn", info: "info" };
-    $("#nf-floor", root).innerHTML = runs.map(f => `<div class="nf-floor-run"><b>${esc(f.axis_words || f.axis)}</b> <span class="muted">${esc(f.when || "")}</span>
+    // Decision 395: half of how far apart the passes were, beside their average.
+    const half = (f, g, k, by, d) => f.passes > 1 && f.spread && f.spread[g.dir] ? ` <span class="muted">± ${fmt(f.spread[g.dir][k] * by / 2, d)}</span>` : "";
+    $("#nf-floor", root).innerHTML = runs.map(f => `<div class="nf-floor-run"><b>${esc(f.axis_words || f.axis)}</b> <span class="muted">${esc(f.when || "")}${f.passes ? ` · ${f.passes === 1 ? "1 pass" : `average of ${f.passes} passes`}` : ""}</span>
       ${f.legs && f.legs.length ? `<table class="t small"><thead><tr><th>Leg</th><th class="num">Wheels said</th><th class="num">Really</th><th class="num">Off</th><th class="num">Sideways</th></tr></thead><tbody>
         ${f.legs.map(g => `<tr><td>${esc(g.dir || "–")}</td><td class="num">${fmt(g.odo_ft, 2)} ft</td><td class="num">${g.true_ft == null ? "–" : fmt(g.true_ft, 2) + " ft"}</td>
-          <td class="num">${g.pct == null ? "–" : (g.pct > 0 ? "+" : "") + fmt(g.pct, 1) + "%"}</td><td class="num">${g.side_in == null ? "–" : fmt(Math.abs(g.side_in), 1) + " in"}</td></tr>`).join("")}</tbody></table>` : ""}
+          <td class="num">${g.pct == null ? "–" : (g.pct > 0 ? "+" : "") + fmt(g.pct, 1) + "%" + half(f, g, "pct", 1, 1)}</td><td class="num">${g.side_in == null ? "–" : fmt(Math.abs(g.side_in), 1) + " in" + half(f, g, "side_m", 1 / 0.0254, 1)}</td></tr>`).join("")}</tbody></table>` : ""}
       <ul class="nf-finds">${(f.findings || []).map(x => `<li><span class="level ${lvl[x.level] || "info"}">${esc(x.level)}</span> ${esc(x.text)}</li>`).join("")}</ul></div>`).join("");
   }
   async function floorRun(axis) {

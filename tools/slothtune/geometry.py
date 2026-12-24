@@ -250,8 +250,47 @@ def wheel_sizes(capture, tape_m, configured_in, names=None, year=2026):
             F.append(_f("info", f"{r['name']}'s distance counted backwards",
                         "Fine if the robot was pushed backwards. If not, that drive motor's inversion "
                         "is wrong - the hand check would show it too."))
+    pushed = list(F)   # what is wrong with this push itself
+    meta = {k: (capture.get("meta") or {}).get(k) for k in ("drive_gear_ratio", "steer_gear_ratio")}
+    edits = _judge_wheels(F, rows, avg, configured_in, tape, meta, year)
+    return {"rows": rows, "average_in": avg, "configured_in": configured_in, "tape_m": tape,
+            "curved_deg": curved, "edits": edits, "findings": F, "pushed": pushed, "meta": meta}
+
+
+def wheel_passes(results, year=2026):
+    """Decision 395 (Stuart 12-24): several pushes, averaged. ``results``: each push's :func:`wheel_sizes`. The
+    pushes' own spread (largest average less smallest) is what a push can be off by, so the size in the
+    files changes only when it is off by more than that, and only after two."""
+    good = [r for r in results if r.get("average_in")]
+    if not good:
+        return dict(results[-1], passes=0) if results else {"rows": [], "findings": [], "edits": [], "passes": 0}
+    last = good[-1]
+    each = [r["average_in"] for r in good]
+    out = dict(last, passes=len(good), each_in=each, edits=[])
+    if len(good) == 1:
+        out["findings"] = [f for f in last["findings"] if f["level"] != "ok"] + [_f(
+            "info", "One more push before it can be saved",
+            "One push can't show how much pushes differ: a mistaped or crooked one goes straight into the answer. "
+            "Push again, the same way; two that agree can be saved.")]
+        return out
+    avg, spread = A.mean(each), max(each) - min(each)
+    rows = []
+    for k, r in enumerate(last["rows"]):
+        d = [q["rows"][k]["diameter_in"] for q in good if k < len(q["rows"]) and A.finite(q["rows"][k]["diameter_in"])]
+        m = A.mean(d) if d else float("nan")
+        rows.append(dict(r, diameter_in=m, range_in=max(d) - min(d) if d else float("nan"),
+                         vs_average=m / avg - 1 if d else float("nan")))
+    F = [f for i, r in enumerate(good) for f in r.get("pushed", []) for f in [dict(f, title=f"Push {i + 1}: {f['title']}")]]
+    out.update(rows=rows, average_in=avg, spread_in=spread, findings=F)
+    out["edits"] = _judge_wheels(F, rows, avg, last["configured_in"], last["tape_m"], last.get("meta") or {}, year, spread)
+    return out
+
+
+def _judge_wheels(F, rows, avg, configured_in, tape, meta, year, spread=0.0):
+    """What the wheels' sizes mean, added to ``F``, and the edits they call for. ``spread``: how far apart
+    several pushes' averages were, in inches; a smaller change than that was not shown."""
     worst = max(rows, key=lambda r: abs(r["vs_average"]) if A.finite(r["vs_average"]) else 0)
-    if A.finite(worst["vs_average"]) and abs(worst["vs_average"]) > WHEEL_SPREAD_WARN:
+    if A.finite(worst["vs_average"]) and abs(worst["vs_average"]) > max(WHEEL_SPREAD_WARN, (worst.get("range_in") or 0) / avg):
         F.append(_f("warn", f"{worst['name']}'s wheel is {abs(worst['vs_average']) * 100:.1f}% "
                             f"{'smaller' if worst['vs_average'] < 0 else 'bigger'} than the average",
                     "Worn or compressed tread, or a different wheel. The code uses one wheel size for "
@@ -259,7 +298,6 @@ def wheel_sizes(capture, tape_m, configured_in, names=None, year=2026):
                     "drags while driving straight.", where={"devices": [worst["name"] + " drive"]}))
     edits = []
     change = avg / configured_in - 1
-    meta = capture.get("meta") or {}
     # A wheel can't be 17% bigger, but every motor turning 17% more per wheel turn can: the gearing.
     gear = R.drive_scale_hint(1 + change, meta.get("drive_gear_ratio"), meta.get("steer_gear_ratio"))
     if abs(change) > DIAMETER_REFUSE and gear:
@@ -274,6 +312,10 @@ def wheel_sizes(capture, tape_m, configured_in, names=None, year=2026):
                     f"Worn tread is at most about 4% smaller. Check that {U.length(tape)} is how far the robot really "
                     "moved (measure from the same point on the frame at the start and the end), and push "
                     "again. Nothing will be saved from this push."))
+    elif spread and DIAMETER_EDIT < abs(change) <= spread / configured_in:
+        F.append(_f("warn", f"The pushes differ by {spread:.3f} in: too much to change the wheel size",
+                    f"They average {avg:.3f} in against {configured_in:g} in configured, which is less than they differ from "
+                    "each other. Push again, straight along the tape, and measure from the same point on the frame."))
     elif abs(change) > DIAMETER_EDIT:
         edits.append(("modules/physicalproperties.json", ("gearing" if year == 2027 else "conversionFactors", "drive", "diameter"),
                       round(avg, 4)))
@@ -281,12 +323,12 @@ def wheel_sizes(capture, tape_m, configured_in, names=None, year=2026):
                             f"than configured ({avg:.3f} in, not {configured_in:g} in)",
                     "Odometry turns wheel rotations into distance with this number, so every distance "
                     "the robot thinks it drove is off by the same amount. Update the wheel diameter "
-                    "(and PathPlanner's wheel radius with it)."))
+                    "(and PathPlanner's wheel radius with it). It is the size on the carpet you pushed on: tread "
+                    "sinks into a softer one."))
     elif len(F) == 0:
         F.append(_f("ok", "Wheel sizes match the configuration",
                     f"Average {avg:.3f} in against {configured_in:g} in configured."))
-    return {"rows": rows, "average_in": avg, "configured_in": configured_in, "tape_m": tape,
-            "curved_deg": curved, "edits": edits, "findings": F}
+    return edits
 
 
 def spin_check(spin_report_measured, configured_over_real=1.0):

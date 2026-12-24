@@ -133,6 +133,7 @@ class Endpoints(unittest.TestCase):
             return mock.Mock(accepted=True, outcome="DONE", message="done"), doc, "run.json"
         self.patches = [mock.patch.object(SV.S, "link", Link()), mock.patch.object(SV.S, "run_test_sync", run),
                         mock.patch.object(SV.S, "project", Project()), mock.patch.object(SV.S, "test_state", {}),
+                        mock.patch.object(SV, "_robot_frame", lambda: "corner"),
                         mock.patch("slothtune.robotnumbers.sync", lambda p, l: {"ok": True, "keeps": True})]
         for p in self.patches:
             p.start()

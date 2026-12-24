@@ -160,9 +160,50 @@ def tilt(samples):
 
 def analyze(samples, axis="along"):
     """One floor run: its legs, bumps and slope, and what they mean."""
-    L = legs(samples)
-    T = tilt(samples)
+    return _judge(legs(samples), tilt(samples), axis)
+
+
+def combine(reps):
+    """Decision 395 (Stuart 12-24): several drives of one axis (:func:`analyze`'s reports, oldest first) as one:
+    each way's numbers averaged, with ``passes`` and ``spread`` ({"gap": %, way: {"pct", "side_m"}}, the
+    largest less the smallest). Nothing smaller than that spread is called out or corrected. A drive
+    that ended early or saw no tags adds nothing but its own words."""
+    good = [r for r in reps if any(g.get("pct") is not None for g in r.get("legs") or [])]
+    if not good:
+        return dict(reps[-1], passes=0) if reps else None
+    last = good[-1]
+    by = {}
+    for r in good:
+        for g in r["legs"]:
+            if g.get("pct") is not None:
+                by.setdefault(g["dir"], []).append(g)
+    wide = lambda v: max(v) - min(v)  # noqa: E731
+    spread = {d: {"pct": round(wide([g["pct"] for g in gs]), 2), "side_m": round(wide([g["side_m"] for g in gs]), 4)}
+              for d, gs in by.items()}
+    gaps = [(a["pct"] - b["pct"]) * (1 if a["dir"] < b["dir"] else -1) for r in good
+            for a, b in [[g for g in r["legs"] if g.get("pct") is not None][:2]] if a["dir"] != b["dir"]] if all(
+        len([g for g in r["legs"] if g.get("pct") is not None]) >= 2 for r in good) else []
+    spread["gap"] = round(wide(gaps), 2) if gaps else 0.0
+    L = []
+    for g in last["legs"]:
+        gs = by.get(g["dir"]) if g.get("pct") is not None else None
+        if gs:
+            pct = sum(x["pct"] for x in gs) / len(gs)
+            g = dict(g, pct=round(pct, 2), true_m=round(g["odo_m"] * (1 + pct / 100), 4),
+                     side_m=round(sum(x["side_m"] for x in gs) / len(gs), 4))
+        L.append(g)
+    T = {"ok": last.get("slope_deg") is not None or bool(last.get("bumps")) or last.get("max_tilt_deg") is not None,
+         "bumps": last.get("bumps") or [], "slope_deg": last.get("slope_deg"), "max_deg": last.get("max_tilt_deg")}
+    out = dict(last, **_judge(L, T, last["axis"], spread, len(good)), passes=len(good), spread=spread)
+    if reps[-1] is not last:
+        out["findings"] = out["findings"] + list(reps[-1].get("findings") or [])
+    return out
+
+
+def _judge(L, T, axis, spread=None, passes=None):
+    """What one axis's legs and tilt mean, or several passes' averages (``spread``: how far they differed)."""
     finds = []
+    spread = spread or {}
     seen = [g for g in L if g["pct"] is not None]
     if not L:
         finds.append(("warn", "No legs to judge: the robot didn't drive 10 ft and stop. Run it again with the deadman held."))
@@ -174,7 +215,10 @@ def analyze(samples, axis="along"):
         gap = a["pct"] - b["pct"]
         mean = (a["pct"] + b["pct"]) / 2
         fast, slow = (a, b) if gap > 0 else (b, a)
-        if abs(gap) > CARPET_PCT:
+        if CARPET_PCT < abs(gap) <= spread.get("gap", 0.0):
+            finds.append(("info", f"One way went {abs(gap):.1f}% farther than the other, but the passes differ by "
+                                  f"{spread['gap']:.1f}% themselves: no nap shown. Drive it again."))
+        elif abs(gap) > CARPET_PCT:
             over = abs(gap) / 100 * 10 * 12
             finds.append(("warn", f"The carpet's nap: for the same wheel turns the robot goes {abs(gap):.1f}% farther "
                                   f"{fast['dir']} than {slow['dir']}. A 10 ft auto path {fast['dir']} ends about "
@@ -191,7 +235,7 @@ def analyze(samples, axis="along"):
                                   f"{'farther' if g['pct'] > 0 else 'less'} than its wheels said."))
     for g in seen:
         side_in = abs(g["side_m"]) / IN * (10 * FT / max(g["odo_m"], 1e-6))
-        if side_in > SIDE_IN:
+        if side_in > SIDE_IN and abs(g["side_m"]) > spread.get(g["dir"], {}).get("side_m", 0.0):
             finds.append(("warn", f"Driving {g['dir']} it slid {side_in:.1f} in sideways over 10 ft: the carpet pulls it. "
                                   "Heading correction holds the way it faces, not where it goes: correct for this carpet (below), and "
                                   "let vision correct the rest."))
@@ -206,6 +250,9 @@ def analyze(samples, axis="along"):
                                   "A gyro auto-balance reads the slope too."))
     else:
         finds.append(("info", "No roll or pitch from the gyro: bumps and slope couldn't be checked."))
+    if passes == 1 and seen:
+        finds.append(("info", "One pass so far: drive it once more. Two show how much passes differ, and only a "
+                              "difference bigger than that is corrected."))
     ok = bool(seen) and not any(lvl == "warn" for lvl, _ in finds)
     if ok:
         finds.insert(0, ("ok", "This floor is fair: within 1% both ways, under 1 in sideways over 10 ft, no slope over 1°."))
@@ -242,7 +289,8 @@ def correction(runs, frame="corner"):
     * ``drift``: how far it really slides to its left for each meter driven (right is negative).
 
     Only what the floor check called out is corrected: a nap over 1% between the two ways, a slide
-    over 1 in per 10 ft. ``frame`` (decision 388): the robot's; in 2027's its x and y point the other way,
+    over 1 in per 10 ft, each bigger than the passes differ from one another (:func:`combine`), and only
+    after two passes. ``frame`` (decision 388): the robot's; in 2027's its x and y point the other way,
     so the keys are swapped. Anything bigger than a carpet does is refused and said."""
     dirs, words, refused = {}, [], []
     for run in runs or []:
@@ -250,12 +298,14 @@ def correction(runs, frame="corner"):
         if not seen:
             continue
         mean = sum(g["pct"] for g in seen) / len(seen) if len(seen) >= 2 else None
-        nap = mean is not None and abs(seen[0]["pct"] - seen[1]["pct"]) > CARPET_PCT
+        spread = run.get("spread") or {}
+        once = run.get("passes") == 1
+        nap = mean is not None and abs(seen[0]["pct"] - seen[1]["pct"]) > max(CARPET_PCT, spread.get("gap", 0.0))
         for g in seen:
             key = DIRS[g["dir"]]
             scale = 1 + (g["pct"] - mean) / 100 if nap else 1.0
             drift = g["side_m"] / g["odo_m"] if g.get("side_m") is not None and g.get("odo_m") else 0.0
-            if abs(drift) * 10 * FT / IN <= SIDE_IN:
+            if abs(drift) * 10 * FT / IN <= SIDE_IN or abs(g["side_m"]) <= spread.get(g["dir"], {}).get("side_m", 0.0):
                 drift = 0.0
             if abs(scale - 1) > MAX_SCALE:
                 refused.append(f"{g['dir'].capitalize()}: {abs(scale - 1) * 100:.1f}% is more than a carpet's nap does. "
@@ -266,6 +316,11 @@ def correction(runs, frame="corner"):
                                "more than a carpet pulls. Check the steering's offsets (Calibrate: Straight line).")
                 drift = 0.0
             if scale == 1.0 and drift == 0.0:
+                continue
+            if once:
+                need = f"Drive {run.get('axis_words') or 'this way'} once more: a correction needs two passes that agree."
+                if need not in refused:
+                    refused.append(need)
                 continue
             dirs[key] = {"scale": round(scale, 4), "drift": round(drift, 4)}
             bits = []

@@ -1087,6 +1087,8 @@ const TIPS = {
     "A wheel a quarter inch or more from the files is marked; Save writes the new numbers.", "swerve_module"],
   "cal.wheels": ["Measures each wheel's real diameter from a push.", "Worn tread is smaller, but odometry still counts each turn as a new wheel, so distances drift.", "wheel_size"],
   "cal.practice": ["Runs this measurement on made-up data with a known answer.", "Check the tool finds the hidden fault, then do it for real; nothing is saved.", null],
+  "cal.push-reset": ["Forgets these pushes and starts again.", "Use it after a push that was crooked or mistaped, or on another carpet.", null],
+  "cal.nf-place": ["Shows the change to the camera's x and y in slothtune.json, then writes it when you say so.", "Redeploy after, press Start over, and sweep again: the vision pose should now stay put.", null],
   "cal.push": ["Records 20 s with the motors coasting while you push from mark to mark.", "Coasting wheels roll freely, so each wheel's turns show its true size.", "coast_mode"],
   "cal.distance": ["How far the robot really moved, by tape, in inches.", "Measure one fixed point on the robot from start to end.", "wheel_size"],
   "cal.measure": ["Works out each wheel's diameter from the push and your distance.", "It unlocks after Record the push finishes.", "wheel_size"],

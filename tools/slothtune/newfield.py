@@ -28,6 +28,8 @@ from . import photon
 GAINS = (0, 20, 40, 60, 80, 100)
 BLUR_PX = 6.0          # how far a tag may smear in one exposure...
 TURN_DPS = 360.0       # ...turning this fast
+MOUNT_MIN_M = 0.01     # decision 395: a camera position less than 1 cm off is left alone...
+MOUNT_MAX_M = 0.30     # ...and more than a foot off is a mistake to find, not a number to save
 SWEEP = {"omega": 1.05, "duration_s": 6.0}   # rad/s for 6 s: a full turn each way, about 60 °/s
 
 
@@ -158,3 +160,92 @@ def mount_check(samples, min_samples=20, spots=None):
            f"As the robot turned, the vision pose wandered about {spread_cm / 2.54:.1f} in and its heading sat {head_deg}° off "
            "the gyro's: the camera's mount is off. Measure it again (Calibrate: Camera positions).")
     return {"ok": ok, "samples": len(pts), "spread_cm": spread_cm, "heading_offset_deg": head_deg, "why": why}
+
+
+def _circle(group):
+    """The least-squares fit of ``vision = middle + turned(offset)`` to one spot's poses, as complex numbers:
+    the sums that make the offset, so several spots can share one."""
+    z = [complex(p[0], p[1]) for p in group]
+    u = [complex(math.cos(math.radians(p[3])), math.sin(math.radians(p[3]))) for p in group]
+    zm, um = sum(z) / len(z), sum(u) / len(u)
+    top = sum((a - um).conjugate() * (b - zm) for a, b in zip(u, z))
+    return top, sum(abs(a - um) ** 2 for a in u), zm, um
+
+
+def _offset(groups):
+    sums = [_circle(g) for g in groups]
+    below = sum(s[1] for s in sums)
+    e = sum(s[0] for s in sums) / below if below > 1e-9 else 0j
+    left = [abs(complex(p[0], p[1]) - (s[2] + e * (complex(math.cos(math.radians(p[3])), math.sin(math.radians(p[3]))) - s[3])))
+            for g, s in zip(groups, sums) for p in g]
+    return e, left, below / max(1, sum(len(g) for g in groups))
+
+
+def mount_solve(samples, spots=None, cameras=None, used=None, min_samples=20):
+    """Decision 395 (Stuart 12-24): where the camera really is, from the same spin :func:`mount_check` scores.
+
+    Spinning in place, a camera position that is off by some amount puts every vision pose off by that same
+    amount, turned with the robot: a circle. Its radius says how far off, and where on the circle the pose
+    sits at each heading says which way. So the fit gives x and y, forward and left on the robot.
+
+    What a spin can't give: the height, the tilt, and the camera's turn (yaw), which looks the same as a gyro
+    that wasn't zeroed square to the field. Those stay as they are; a yaw 2 degrees off moves x and y by 3% of the
+    camera's distance from the middle.
+
+    ``cameras``: slothtune.json's mounts. The vision pose doesn't say which camera it came from, so only a
+    robot with one camera is solved. ``used``: the mounts each sweep ran with; a saved change since then
+    needs new sweeps. Returns ``{"ok", "why", ...}`` with ``x_m``/``y_m``, how far off and ``pm_m``, and the
+    ``edit`` when it is more than the spin itself can be off by."""
+    cameras = cameras or {}
+    if len(cameras) != 1:
+        return {"ok": None, "why": "" if not cameras else
+                f"{len(cameras)} cameras: the vision pose doesn't say which one it came from, so the spin can't place them. "
+                "Measure each one in Camera positions."}
+    name, mount = next(iter(cameras.items()))
+    if any(u is not None and u != cameras for u in used or []):
+        return {"ok": None, "camera": name, "why": "The camera's position has changed since these sweeps. Redeploy, press "
+                                                   "Start over and sweep again to check it."}
+    cuts, at = [], 0
+    for n in spots or [len(samples)]:
+        cuts.append(samples[at:at + n])
+        at += n
+    groups = [g for g in ([(v[0], v[1], o[2], v[2]) for o, v in c if len(o) >= 3 and len(v) >= 3] for c in cuts) if len(g) >= 8]
+    if sum(len(g) for g in groups) < min_samples:
+        return {"ok": None, "camera": name, "why": ""}
+    e, left, turned = _offset(groups)
+    # A tag seen badly throws one pose far off: those past three times the usual miss are left out, once.
+    usual = sorted(left)[len(left) // 2]
+    it = iter(left)
+    kept = [k for k in ([p for p in g if next(it) <= max(3 * usual, 0.02)] for g in groups) if len(k) >= 8]
+    if kept:
+        groups = kept
+        e, left, turned = _offset(groups)
+    if turned < 0.5:
+        return {"ok": None, "camera": name, "why": "It saw tags over too little of the turn to place the camera: sweep where tags "
+                                                   "are on more than one side."}
+    # How far off this can be: each half of each spot on its own, against the whole.
+    parts = [h for g in groups for h in (g[:len(g) // 2], g[len(g) // 2:]) if len(h) >= 8]
+    own = [r[0] for r in (_offset([h]) for h in parts) if r[2] >= 0.5]
+    pm = max((abs(v - e) for v in own), default=None)
+    if pm is not None:
+        # A robot that creeps as it spins fools both halves alike, but leaves a miss: at worst about half of it
+        # ends up in the answer (a steady creep over two turns).
+        pm = max(pm, 0.55 * math.sqrt(sum(v * v for v in left) / len(left)))
+    x, y = float(mount.get("x") or 0.0) + e.real, float(mount.get("y") or 0.0) + e.imag
+    out = {"camera": name, "x_m": round(x, 4), "y_m": round(y, 4), "dx_m": round(e.real, 4), "dy_m": round(e.imag, 4),
+           "off_m": round(abs(e), 4), "pm_m": None if pm is None else round(pm, 4), "samples": sum(len(g) for g in groups)}
+    way = " and ".join(w for w in (f"{abs(e.real) / 0.0254:.1f} in {'forward' if e.real > 0 else 'back'}" if abs(e.real) >= 0.00254 else "",
+                                   f"{abs(e.imag) / 0.0254:.1f} in {'left' if e.imag > 0 else 'right'}" if abs(e.imag) >= 0.00254 else "") if w)
+    if abs(e) > MOUNT_MAX_M:
+        return dict(out, ok=False, why=f"The spin puts {name} {abs(e) / 0.0254:.0f} in from where slothtune.json says. That is a "
+                                       "typing mistake or a robot that didn't turn in place: measure it in Camera positions.")
+    if pm is None or len(own) < 2:
+        return dict(out, ok=None, why=f"The spin says {name} sits {way or 'where slothtune.json says'}. Sweep once more to see how "
+                                      "well sweeps agree before saving it.")
+    if abs(e) <= max(MOUNT_MIN_M, pm):
+        return dict(out, ok=True, why=f"The spin puts {name} within {max(abs(e), pm) / 0.0254:.1f} in of where slothtune.json says: "
+                                      "nothing to change.")
+    edit = ["slothtune.json", ["cameras", name], dict(mount, x=round(x, 4), y=round(y, 4))]
+    return dict(out, ok=False, edit=edit, why=(
+        f"The spin says {name} sits {way} of where slothtune.json says, give or take {pm / 0.0254:.1f} in: x {x / 0.0254:.1f} in, "
+        f"y {y / 0.0254:.1f} in. Its height, tilt and turn stay as they are; a spin can't show them."))
