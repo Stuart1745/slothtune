@@ -46,9 +46,9 @@ class Server(ThreadingHTTPServer):
 
 from . import setup as setup_plans
 from . import testplan
-from . import (advisor, akit, battery, brownout, camcal, contract as C, controllers, diagnose, explain, fieldplan, fieldsurvey, geometry,
+from . import (advisor, akit, battery, brownout, camcal, contract as C, controllers, diagnose, explain, fieldframe, fieldplan, fieldsurvey, geometry,
                designcheck, designlinks, leds, levels, logsummary, monitor, motorinv, netcheck, pdhports, plant, ppcheck, predict, progress,
-               paths, pfcam_api, rehearse, revspecs, robotlog, robotrepo, runs, session, stages, standardnt, systems, watch, wiring, yagslcfg)
+               paths, pfcam_api, rehearse, revspecs, robotlog, robotrepo, runs, session, stages, standardnt, systems, watch, wiring, wpiyear, yagslcfg)
 
 # A fresh secret each run: only the page this run served can change anything (see Handler).
 TOKEN = secrets.token_urlsafe(18)
@@ -275,6 +275,7 @@ class Session:
         name = lk.robot_info().get("name")
         if name and (not self.project or self.project.name != name):
             self.set_project(name)
+        lk.pose_in = _pose_reader(self.project)
         return True
 
     def disconnect(self):
@@ -524,6 +525,7 @@ def read_only_link(lk, project):
     """A read-only link on ``lk``'s connection, told the project's module order and locations (YAGSL
     publishes its modules by name, its states in the drive's order)."""
     ro = standardnt.StandardLink(lk.hosts, inst=lk.inst)
+    ro.pose_in = _pose_reader(project)
     if project:
         try:
             names = project.module_names()
@@ -1126,8 +1128,7 @@ def official_field_view(project, key=None):
     if L is None:
         return None
     try:
-        with open(L["path"], encoding="utf-8") as fh:
-            return dict(field_view(json.load(fh)), variant=L["variant"], key=L["key"], label=L["label"], year=L["year"])
+        return dict(field_view(fieldframe.load_layout(L["path"])), variant=L["variant"], key=L["key"], label=L["label"], year=L["year"])
     except (OSError, ValueError, KeyError, TypeError):
         return None
 
@@ -1210,8 +1211,7 @@ def api_field(query=None):
     view = None
     if os.path.exists(path):
         try:
-            with open(path, encoding="utf-8") as fh:
-                view = field_view(json.load(fh))
+            view = field_view(fieldframe.load_layout(path))
         except (OSError, ValueError, KeyError, TypeError) as e:
             return {"ok": True, "surveyed": False, "error": f"Can't read {os.path.basename(path)}: {e}", **common,
                     **({"official": True, **off} if off else {})}
@@ -1259,13 +1259,17 @@ def api_fieldimport(body):
         if not scale:
             return {"ok": False, "error": f"The picture is {size[0]} by {size[1]} pixels: not the shape of this "
                                           f"{L:.2f} m by {W:.2f} m field. Use the whole field from above, the blue "
-                                          "wall on the left, with no extra border on one side only."}
+                                          "wall on the left or the right, with no extra border on one side only."}
         ext = ".png" if data[:4] == b"\x89PNG" else ".jpg"
         os.makedirs(WEB_ADDED_PICS, exist_ok=True)
         with open(os.path.join(WEB_ADDED_PICS, season + ext), "wb") as fh:
             fh.write(data)
         pic = {"season": season, "name": f"{m.group(1)} {m.group(2).replace('_', ' ').title()}",
                "src": f"img/fields/added/{season}{ext}", "w": size[0], "h": size[1], "ppm": scale[0], "margin": scale[1]}
+        # Decision 388: 2027's pictures have the blue wall on the right. The page draws those turned around.
+        side = str(body.get("picture_blue") or "")
+        if side == "right" or (side != "left" and fieldframe.of_layout(json.loads(text)) == fieldframe.CENTER):
+            pic["turned"] = True
     os.makedirs(fieldsurvey.ADDED, exist_ok=True)
     with open(os.path.join(fieldsurvey.ADDED, name), "w", encoding="utf-8", newline="\n") as fh:
         fh.write(text)
@@ -1273,7 +1277,8 @@ def api_fieldimport(body):
         with open(os.path.join(fieldsurvey.ADDED, season + ".picture.json"), "w", encoding="utf-8", newline="\n") as fh:
             json.dump(pic, fh, indent=2)
     L = fieldsurvey.find(key)
-    return {"ok": True, "key": key, "label": L["label"] if L else key, "tags": len(d["tags"]), "picture": pic}
+    return {"ok": True, "key": key, "label": L["label"] if L else key, "tags": len(d["tags"]), "picture": pic,
+            "frame": fieldframe.SAY[fieldframe.of_layout(json.loads(text))]}
 
 
 def api_fieldplan(query=None):
@@ -1565,9 +1570,11 @@ def _layout_path():
 
 def _layout_change(body):
     text = body.get("text") or ""
-    d = json.loads(text)
-    if not isinstance(d.get("tags"), list) or "field" not in d:
-        raise ValueError("not an AprilTag layout")
+    raw = json.loads(text)
+    d = fieldframe.read_layout(raw)
+    # Decision 388: the file is written the way this robot's WPILib year reads it.
+    if fieldframe.of_layout(raw) != _robot_frame():
+        text = fieldframe.write_layout(d, wpiyear.of_project(S.project.path))
     path = _layout_path()
     old = _read_or_empty(path)
     return path, old, text
@@ -3399,8 +3406,28 @@ def _carpet_state():
 
     tune = (S.project.data.get("slothtune.json") or {}) if S.project else {}
     saved = tune.get("carpetCorrection")
-    return {"proposed": fieldfloor.correction(NEWFIELD["floor"]),
-            "saved": saved if isinstance(saved, dict) else None}
+    frame = _robot_frame()
+    out = {"proposed": fieldfloor.correction(NEWFIELD["floor"], frame), "saved": saved if isinstance(saved, dict) else None}
+    # Decision 388: its directions are the robot's own axes, and 2027's point the other way.
+    if out["saved"] and out["saved"].get("on") and out["saved"].get("frame", fieldframe.CORNER) != frame:
+        out["wrong_frame"] = ("The saved carpet correction was measured with the field's zero in another place ("
+                              + fieldframe.SAY[out["saved"].get("frame", fieldframe.CORNER)] + "). This robot's code would use it "
+                              "backward: drive the floor again.")
+    return out
+
+
+def _robot_frame():
+    """The field frame the picked robot's code uses (its project's WPILib year)."""
+    return fieldframe.of_year(wpiyear.of_project(S.project.path)) if S.project else fieldframe.CORNER
+
+
+def _pose_reader(project):
+    """What turns the robot's own poses into Sloth Tune's frame, for a link; None when they already are."""
+    if not project or fieldframe.of_year(wpiyear.of_project(project.path)) == fieldframe.CORNER:
+        return None
+    L = _field_layout(project)
+    field = fieldframe.load_layout(L["path"])["field"] if L else None
+    return (lambda pose: fieldframe.turn_pose(pose, field)) if field else (lambda pose: [])
 
 
 def api_newfield_carpet(body=None):
@@ -3417,7 +3444,7 @@ def api_newfield_carpet(body=None):
         p = st["proposed"]
         if not p or not p["dirs"]:
             return {"ok": False, "error": "Nothing to correct: drive the floor along and across first."}
-        value = {"on": True, "dirs": p["dirs"], "words": p["words"], "at": robotnumbers.now_iso()}
+        value = {"on": True, "dirs": p["dirs"], "words": p["words"], "at": robotnumbers.now_iso(), "frame": _robot_frame()}
     else:
         if not st["saved"]:
             return {"ok": True, "message": "No carpet correction is saved."}

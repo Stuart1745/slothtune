@@ -71,6 +71,13 @@ Three more, outside that table:
 6. **The AprilTag library is now a vendordep**, and `AprilTagFields` became part of `Fields`
    (`PhotonVisionSetup`, which picks the welded or AndyMark layout; `FieldLayouts` and
    `PhotonVisionSource` take a layout object and don't name the enum).
+   **The field's zero moved (decision 388).** From 2027's first beta, (0, 0) is the middle of the field
+   and +x points at the blue wall; in 2026 it is the blue corner and +x points at red. The tool keeps
+   2026's way inside and turns what it reads and writes by the project's year
+   (`tools/slothtune/fieldframe.py`): layout files, pictures, practice field files, the live pose and the
+   carpet correction. In the robot code: change `FieldFrame` in `AkLogging.start` to `"center"`; check
+   every typed field position, `VisionGate`'s on-the-field test (it takes 0 to the field's length) and
+   the PathPlanner files; and measure the carpet correction again.
 7. **SmartDashboard is gone** (it used NetworkTables 3). The robots call it 10 times (December 2026
    count, not just Peashooter's two numbers); move each to the Telemetry API or to AdvantageKit's
    `Logger.recordOutput`. The tools

@@ -415,6 +415,12 @@ class RobotLink:
         return {"connected": bool(self.get("bool", C.RADIO_CONNECTED)), "status": status}
 
     # ------------------------------------------------------------------ live telemetry
+    pose_in = None      # server._pose_reader: a 2027 robot's pose into Sloth Tune's frame
+
+    def _pose(self, p):
+        p = list(p or [])
+        return self.pose_in(p) if self.pose_in and p else p
+
     def live(self):
         from . import wiring
         out = {k: list(self.get("double[]", t)) for k, t in C.LIVE_MODULE_ARRAYS.items()}
@@ -426,8 +432,9 @@ class RobotLink:
             "heading": self.get("double", C.LIVE_HEADING_DEG),
             "gyro_numbers": list(self.get("double[]", C.LIVE_GYRO_NUMBERS)),
             "accel": list(self.get("double[]", C.LIVE_ACCEL)),
-            "pose": list(self.get("double[]", C.LIVE_POSE)),
-            "vision_pose": list(self.get("double[]", C.LIVE_VISION_POSE)),
+            # Decision 388: a 2027 robot's poses, turned into the frame every page here uses.
+            "pose": self._pose(self.get("double[]", C.LIVE_POSE)),
+            "vision_pose": self._pose(self.get("double[]", C.LIVE_VISION_POSE)),
             "vision_counts": list(self.get("double[]", C.LIVE_VISION_COUNTS)),
             "vision_last_reject": self.get("str", C.LIVE_VISION_LAST_REJECT),
             "bus": self.get("double", C.LIVE_BUS_VOLTS),

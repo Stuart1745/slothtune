@@ -103,7 +103,7 @@ const FieldMap = (() => {
     svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
     svg.innerHTML = "";
     el("rect", { x: sx(0), y: sy(wid), width: len * k, height: wid * k, class: "fld" }, svg);
-    if (pic) el("image", { href: pic.src, x: 0, y: 0, width: w, height: h, preserveAspectRatio: "none" }, svg);
+    if (pic) el("image", { href: pic.src, x: 0, y: 0, width: w, height: h, preserveAspectRatio: "none", ...(pic.turned ? { transform: `rotate(180 ${w / 2} ${h / 2})` } : {}) }, svg);
     else {
       el("rect", { x: sx(0) - 0.12 * k, y: sy(wid), width: 0.1 * k, height: wid * k, class: "wall blue" }, svg);
       el("rect", { x: sx(len) + 0.02 * k, y: sy(wid), width: 0.1 * k, height: wid * k, class: "wall red" }, svg);
@@ -207,9 +207,9 @@ const FieldMap = (() => {
     }
     msg.textContent = "Loading…";
     const r = await App.api("/api/fieldimport", { layout_text: text, file_name: f.name, year: $("#fm-year", root).value,
-      game: $("#fm-game", root).value, picture_b64 });
+      game: $("#fm-game", root).value, picture_b64, picture_blue: $("#fm-blue", root).value });
     if (!r.ok) { msg.textContent = r.error || "Couldn't load it."; return; }
-    msg.textContent = `Loaded ${r.label}: ${r.tags} tags${r.picture ? ", with its picture" : ", drawn plain (no picture)"}. Every field page uses it now.`;
+    msg.textContent = `Loaded ${r.label}: ${r.tags} tags${r.picture ? ", with its picture" : ", drawn plain (no picture)"}. The file has ${r.frame}. Every field page uses it now.`;
     setKey(r.key);
     await load();
   }
@@ -240,7 +240,7 @@ const FieldMap = (() => {
     svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
     svg.innerHTML = "";
     el("rect", { x: sx(0), y: sy(wid), width: len * k, height: wid * k, class: "fld" }, svg);
-    if (pic) el("image", { href: pic.src, x: 0, y: 0, width: w, height: h, preserveAspectRatio: "none" }, svg);
+    if (pic) el("image", { href: pic.src, x: 0, y: 0, width: w, height: h, preserveAspectRatio: "none", ...(pic.turned ? { transform: `rotate(180 ${w / 2} ${h / 2})` } : {}) }, svg);
     else {
       el("rect", { x: sx(0) - 0.12 * k, y: sy(wid), width: 0.1 * k, height: wid * k, class: "wall blue" }, svg);
       el("rect", { x: sx(len) + 0.02 * k, y: sy(wid), width: 0.1 * k, height: wid * k, class: "wall red" }, svg);

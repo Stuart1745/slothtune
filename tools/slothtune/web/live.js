@@ -352,7 +352,7 @@
     fieldSvg.innerHTML = "";
     el("rect", { x: sx(0), y: sy(wid), width: len * k, height: wid * k, class: "fld" }, fieldSvg);
     if (pic) {
-      el("image", { href: pic.src, x: 0, y: 0, width: w, height: h, preserveAspectRatio: "none" }, fieldSvg);
+      el("image", { href: pic.src, x: 0, y: 0, width: w, height: h, preserveAspectRatio: "none", ...(pic.turned ? { transform: `rotate(180 ${w / 2} ${h / 2})` } : {}) }, fieldSvg);
     } else {
       el("rect", { x: sx(0) - 0.12 * k, y: sy(wid), width: 0.1 * k, height: wid * k, class: "wall blue" }, fieldSvg);
       el("rect", { x: sx(len) + 0.02 * k, y: sy(wid), width: 0.1 * k, height: wid * k, class: "wall red" }, fieldSvg);

@@ -221,10 +221,11 @@
           </div>
         </div>
         <form class="fm-import" id="fm-import" hidden>
-          <p class="small">The season's AprilTag layout comes from WPILib (its <span class="mono">apriltag</span> files, named like <span class="mono">2027-gamename.json</span>) or the game manual's downloads. A picture of the whole field from above, blue wall on the left, is optional: PathPlanner's is the one to use.</p>
+          <p class="small">The season's AprilTag layout comes from WPILib (its <span class="mono">apriltag</span> files, named like <span class="mono">2027-gamename.json</span>) or the game manual's downloads. 2026 files put zero at the blue corner; 2027 files put it at the middle of the field and turn it around. Each file says which it is, and the tool turns 2027's to match its maps. A picture of the whole field from above is optional: PathPlanner's is the one to use.</p>
           <div class="row">
             <label class="small" data-tip="cal.fm-file">AprilTag layout (.json) <input type="file" id="fm-file" accept=".json,application/json"></label>
             <label class="small" data-tip="cal.fm-pic">Field picture (optional) <input type="file" id="fm-pic" accept="image/png,image/jpeg"></label>
+            <label class="small" data-tip="cal.fm-blue">Blue wall in the picture <select id="fm-blue"><option value="">same as the file</option><option value="left">on the left</option><option value="right">on the right</option></select></label>
           </div>
           <div class="row" id="fm-named" hidden>
             <label class="small" data-tip="cal.fm-year">Season <input class="in-6" id="fm-year" inputmode="numeric" placeholder="2027"></label>
@@ -828,7 +829,7 @@
     const el = $("#nf-carpet", root);
     const p = c && c.proposed, s = c && c.saved;
     if (!p && !(s && s.on)) { el.innerHTML = ""; return; }
-    el.innerHTML = `${s && s.on ? `<p><span class="level ok">on</span> The robot corrects its odometry for the carpet: ${esc((s.words || []).join(" "))}</p>` : ""}
+    el.innerHTML = `${c.wrong_frame ? `<p><span class="level error">wrong way</span> ${esc(c.wrong_frame)}</p>` : ""}${s && s.on ? `<p><span class="level ok">on</span> The robot corrects its odometry for the carpet: ${esc((s.words || []).join(" "))}</p>` : ""}
       ${p && p.dirs && Object.keys(p.dirs).length ? `<p>${s && s.on ? "The latest drives call for" : "These drives call for a correction"}. ${esc(p.words.join(" "))}</p>` : ""}
       ${p && p.refused && p.refused.length ? `<ul class="nf-finds">${p.refused.map(t => `<li><span class="level warn">warn</span> ${esc(t)}</li>`).join("")}</ul>` : ""}
       <div class="row">${p && p.dirs && Object.keys(p.dirs).length ? `<button class="btn primary" id="nf-carpet-on" data-needs-library data-tip="cal.nf-carpet-on">Correct for this carpet</button>` : ""}

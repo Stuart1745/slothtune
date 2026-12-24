@@ -29,7 +29,7 @@ import os
 import re
 import threading
 
-from . import paths
+from . import fieldframe, paths
 
 IN = 0.0254
 MM = 0.001
@@ -259,6 +259,8 @@ def season(key=None):
     if not pick:
         return None
     d = _read_json(pick["path"], None)
+    if isinstance(d, dict):
+        d = fieldframe.read_practice(d)      # decision 388: a 2027 file's numbers, turned into our frame
     if not isinstance(d, dict):
         return None
     d["key"] = pick["key"]

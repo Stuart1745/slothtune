@@ -29,6 +29,7 @@ import re
 import statistics
 
 from . import camcal as K
+from . import fieldframe as FF
 from . import units as U
 
 TRUST_M = 0.30
@@ -111,20 +112,24 @@ def official(variant="welded", year=None, key=None):
     L = find(key, variant, year)
     if L is None:
         raise FileNotFoundError("No field layout: load one on Field calibration's Field map.")
-    with open(L["path"], encoding="utf-8") as fh:
-        d = json.load(fh)
+    d = FF.load_layout(L["path"])
     return {"tags": {int(t["ID"]): _pose_from_json(t["pose"]) for t in d["tags"]}, "field": d["field"],
             "variant": L["variant"], "year": L["year"], "key": L["key"]}
 
 
 def check_layout(text):
-    """A WPILib AprilTag layout's text, read and checked: (layout, None), or (None, what is wrong)."""
+    """A WPILib AprilTag layout's text, 2026's or 2027's, read and checked: (layout in Sloth Tune's own
+    frame, None), or (None, what is wrong)."""
     try:
         d = json.loads(text)
     except ValueError as e:
         return None, f"It isn't JSON: {e}"
-    if not isinstance(d, dict) or not isinstance(d.get("tags"), list) or not isinstance(d.get("field"), dict):
-        return None, "It isn't an AprilTag layout: WPILib's has \"tags\" and \"field\"."
+    try:
+        d = FF.read_layout(d)
+    except (KeyError, TypeError) as e:
+        return None, f"A tag or the field size can't be read ({e})."
+    except ValueError as e:
+        return None, str(e)
     try:
         length, width = float(d["field"]["length"]), float(d["field"]["width"])
         for t in d["tags"]:

@@ -19,7 +19,7 @@ import threading
 import time
 import uuid
 
-from . import fieldsurvey, pfcam, pfcam_src
+from . import fieldframe, fieldsurvey, pfcam, pfcam_src, wpiyear
 
 G = pfcam_src.Grabber()
 STATE = {"views": [], "floor": None, "elements": None, "check": None, "scene": "field", "lens_fit": None, "lines": None}
@@ -134,8 +134,7 @@ def load_layout(key=None, variant=None):
     L = layout_entry(key, variant)
     if not L:
         return None, None
-    with open(L["path"], encoding="utf-8") as fh:
-        return json.load(fh), L
+    return fieldframe.load_layout(L["path"]), L
 
 
 def alliance():
@@ -1041,6 +1040,8 @@ def _field_overlay_maps(lens, pose, out_w, out_h, pic, field_w):
     col = ((x + margin) * ppm).astype(np.float32)
     row = ((field_w + margin - y) * ppm).astype(np.float32)
     img = cv2.imread(os.path.join(os.path.dirname(os.path.abspath(__file__)), "web", *pic["src"].split("/")), cv2.IMREAD_COLOR)
+    if img is not None and pic.get("turned"):      # decision 388: drawn with the blue wall on the right
+        img = cv2.rotate(img, cv2.ROTATE_180)
     if len(_OVERLAY) > 3:
         _OVERLAY.clear()
     _OVERLAY[key] = (col, row, img)

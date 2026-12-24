@@ -80,6 +80,9 @@ public final class AkLogging {
     }
     Logger.recordMetadata("ProjectName", project);
     Logger.recordMetadata("SlothTuneProtocol", Integer.toString(SlothTuneTopics.PROTOCOL_VERSION));
+    // WPILib 2027 moves the field's zero from the blue corner to the middle of the field and turns it
+    // around, and a pose in a log doesn't say which it is. Change this to "center" in the 2027 port.
+    Logger.recordMetadata("FieldFrame", "corner");
     String where;
     if (RobotBase.isReal()) {
       File usb = new File("/U");

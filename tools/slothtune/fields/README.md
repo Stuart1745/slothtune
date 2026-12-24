@@ -13,6 +13,10 @@ marker sheet goes). They are data, one file per season, named like the layouts b
 `.practice.json` so the field survey never reads one as a layout. Meters and degrees, WPILib's field
 frame: x from the blue wall toward the red wall, y to the blue drivers' left.
 
+- `frame` (decision 388): `"corner"` (left out: the same), zero at the blue corner and +x toward red, or
+  `"center"`, zero at the middle of the field and +x toward blue, which is what a 2027 manual or WPILib
+  file uses. `"center"` also needs `"field": {"length", "width"}` in meters. Write the numbers as the
+  manual gives them and say which: the tool turns them (`fieldframe.py`).
 - `marks`: `{"id", "alliance": "blue" | "red" | "both", "name", "x", "y", "how"}`. Prefer real tape
   crossings from the game manual's field drawings; a point measured from two walls works too.
 - `lines` (decision 387): the tape on the carpet, `{"id", "alliance", "name", "color", "x0", "y0", "x1", "y1",

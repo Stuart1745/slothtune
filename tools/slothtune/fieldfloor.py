@@ -225,7 +225,10 @@ MAX_SCALE = 0.05    # more than 5% one way is not a carpet's nap: a wheel, a mod
 MAX_DRIFT = 0.03    # more than 3 in sideways per 100 in: the steering, not the carpet
 
 
-def correction(runs):
+OTHER_WAY = {"xPlus": "xMinus", "xMinus": "xPlus", "yPlus": "yMinus", "yMinus": "yPlus"}
+
+
+def correction(runs, frame="corner"):
     """What the robot's library applies to its odometry on this carpet, from the floor drives:
     ``{"dirs": {key: {"scale", "drift"}}, "words": [...], "refused": [...]}``, or None with nothing
     to correct.
@@ -239,7 +242,8 @@ def correction(runs):
     * ``drift``: how far it really slides to its left for each meter driven (right is negative).
 
     Only what the floor check called out is corrected: a nap over 1% between the two ways, a slide
-    over 1 in per 10 ft. Anything bigger than a carpet does is refused and said."""
+    over 1 in per 10 ft. ``frame`` (decision 388): the robot's; in 2027's its x and y point the other way,
+    so the keys are swapped. Anything bigger than a carpet does is refused and said."""
     dirs, words, refused = {}, [], []
     for run in runs or []:
         seen = [g for g in run.get("legs") or [] if g.get("pct") is not None and g.get("dir") in DIRS]
@@ -272,4 +276,6 @@ def correction(runs):
             words.append(f"Driving {g['dir']}: {' and '.join(bits)}.")
     if not dirs and not refused:
         return None
+    if frame == "center":
+        dirs = {OTHER_WAY[k]: v for k, v in dirs.items()}
     return {"dirs": dirs, "words": words, "refused": refused}

@@ -387,10 +387,13 @@ class StandardLink(RobotLink):
             stamp.append(self._value(name)[1])
         stamp = [t for t in stamp if _finite(t) and t > 0]
         pose = self.pose()
+        heading = self.heading(pose)                      # the robot's own words, before any turn
+        if self.pose_in and pose:
+            pose = self.pose_in(pose)                     # decision 388: a 2027 robot's pose, in our frame
         bus = self.val(AK + "/SystemStats/BatteryVoltage")
         pdh_v = self.val(AK + "/PowerDistribution/Voltage")
         out.update({
-            "faults": [], "gyro": [], "gyro_details": {}, "heading": self.heading(pose),
+            "faults": [], "gyro": [], "gyro_details": {}, "heading": heading,
             "gyro_numbers": [], "accel": [], "pose": pose, "vision_pose": [], "vision_counts": [],
             "vision_last_reject": "",
             "bus": bus if _finite(bus) else pdh_v if _finite(pdh_v) else None,
