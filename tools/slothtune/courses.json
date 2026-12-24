@@ -2400,7 +2400,7 @@
       },
       {
        "lesson": "mech_conveyor",
-       "q": "A conveyor's drive pulley is 2 in across and turns at 300 RPM. How fast does the belt move? (π is about 3.14)",
+       "q": "A conveyor's drive pulley is 2 in in diameter and turns at 300 RPM. How fast does the belt move? (π is about 3.14)",
        "choices": [
         "About 16 in/s",
         "About 31 in/s",

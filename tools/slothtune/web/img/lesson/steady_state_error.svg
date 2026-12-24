@@ -2,7 +2,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 434" width="520" height="434" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="steady_state_error-title steady_state_error-desc">
 <rect width="100%" height="100%" fill="#ffffff"/>
 <title id="steady_state_error-title">Steady-state error: what's left when it stops</title>
-<desc id="steady_state_error-desc">Animated graph. The dashed setpoint jumps to the target and the solid measured line moves toward it, slows, and stops short; the gap left between it and the target is shaded and labeled left over. Below, a bar for P's push starts full when the setpoint jumps and shrinks as the error shrinks; a red mark shows how much friction needs. When the bar falls below the mark, the motion stops short and stays there. Fixes, in order: a little more kP; on drive, measure the feedforward; last, a tiny kI with an IZone.</desc>
+<desc id="steady_state_error-desc">Animated graph. The dashed setpoint jumps to the target and the solid measured line moves toward it, slows, and stops short; the gap left between it and the target is shaded and labeled left over. Below, a bar for P's push starts full when the setpoint jumps and shrinks as the error shrinks; a red mark shows how much friction needs. When the bar falls below the mark, the motion stops short and stays there. Fixes, in order: measure the feedforward; then a little more kP; last, a tiny kI with an IZone.</desc>
 <style>
 .se-fade{animation:se-fade 8s linear infinite}
 @keyframes se-fade{0%,92%{opacity:1}100%{opacity:0}}
@@ -52,6 +52,6 @@
 <line x1="16" y1="346" x2="504" y2="346" stroke="#e2e2e2"/>
 <text x="16" y="366" font-size="13" fill="#222222">Near the target the error is small, so P is small. If friction needs more</text>
 <text x="16" y="384" font-size="13" fill="#222222">than P provides, the motion stops short and stays there.</text>
-<text x="16" y="402" font-size="13" fill="#222222"><tspan font-weight="700">Fixes, in order:</tspan> a little more kP; on drive, measure the feedforward;</text>
+<text x="16" y="402" font-size="13" fill="#222222"><tspan font-weight="700">Fixes, in order:</tspan> measure the feedforward; then a little more kP;</text>
 <text x="16" y="420" font-size="13" fill="#222222">last, a tiny kI with an IZone.</text>
 </svg>

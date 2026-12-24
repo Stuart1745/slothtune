@@ -28,7 +28,7 @@
 <line x1="128" y1="178" x2="167.98" y2="115.73" stroke="#5c5c5c" stroke-width="1.2" stroke-dasharray="4 3"/>
 <g class="pro-a2"><path d="M162 178A34 34 0 0 0 146.37 149.39" fill="none" stroke="#6a1b9a" stroke-width="2"/><text x="168" y="164" font-size="13" fill="#6a1b9a" font-weight="700">θ</text><path d="M202 178A74 74 0 0 0 167.98 115.73" fill="none" stroke="#e65100" stroke-width="3.2"/><text x="208" y="132" font-size="12" fill="#e65100" font-weight="700">arc = θ × r</text><text x="208" y="148" font-size="12" fill="#e65100">(1 rad: arc = r)</text></g>
 <g class="pro-a3"><line x1="128" y1="252" x2="193" y2="252" stroke="#2e7d32" stroke-width="2.6"/><path d="M200 252L192 256L192 248Z" fill="#2e7d32"/><text x="204" y="256" font-size="13" fill="#2e7d32" font-weight="700">v = ω r</text></g>
-<text x="128" y="94" font-size="12" fill="#5c5c5c" text-anchor="middle">3 in wheel (r = 1.5 in = 0.125 ft)</text>
+<text x="128" y="94" font-size="12" fill="#5c5c5c" text-anchor="middle">3 in diameter wheel: r = 3 ÷ 2 = 1.5 in</text>
 <g class="pro-a4"><text x="20" y="300" font-size="12" fill="#222222" font-weight="700">ω = 6,784 rpm ÷ 5.08 = 1,335 rpm</text><text x="20" y="318" font-size="12" fill="#222222">= 1,335 × 2π ÷ 60 = 139.8 rad/s</text><text x="20" y="336" font-size="12" fill="#2e7d32" font-weight="700">v = 139.8 × 0.125 ft = 17.5 ft/s</text></g>
 <line x1="262" y1="60" x2="262" y2="350" stroke="#d6d6d6" stroke-width="1"/>
 <rect x="288" y="290" width="16" height="50" rx="0" fill="#cfd6dd" stroke="#222222" stroke-width="1.2"/>

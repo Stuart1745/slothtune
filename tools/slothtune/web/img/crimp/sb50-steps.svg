@@ -471,8 +471,8 @@
 <text x="440" y="365" font-size="13" font-weight="700" fill="#222222">black: −</text>
 <text x="338" y="396" font-size="13" font-weight="700" fill="#222222">Red wire to +.</text>
 <g font-size="12" fill="#222222">
-  <text x="338" y="413">No + or − on the housing:</text>
-  <text x="338" y="427">the wire color is the polarity.</text>
+  <text x="338" y="413">Every housing the same way:</text>
+  <text x="338" y="427">red to +, black to −.</text>
   <text x="338" y="447" fill="#5c5c5c">Wire every SB50 on the team</text>
   <text x="338" y="461" fill="#5c5c5c">the same way.</text>
 </g>

@@ -578,7 +578,7 @@ const TIPS = {
   "sys.ph-ratio": ["The gear reduction: motor turns for one turn of the drum, arm or wheel.", "Bigger is slower and stronger.", "gear_ratio"],
   "sys.ph-moi": ["The flywheel's inertia, in lb·in²: how hard it is to spin up.", "More inertia: a smaller speed dip when a piece goes through, but a slower spin-up.", "moment_of_inertia"],
   "sys.ph-load": ["The weight the elevator lifts, carriage and game piece included, in lb.", "Sets the volts gravity costs (kG).", "kG"],
-  "sys.ph-spool": ["The diameter of the drum or pulley the rope or belt winds on, in inches.", "Bigger is faster but needs more torque.", "gear_ratio"],
+  "sys.ph-spool": ["The diameter (not the radius) of the drum or pulley the rope or belt winds on, in inches.", "Two-stage cascade: type twice the drum's diameter, since the carriage goes twice as far as the rope.", "gear_ratio"],
   "sys.ph-arm": ["From the pivot to the load's center of mass, in inches.", "A longer arm needs more torque to hold level.", "kG"],
   "sys.ph-armload": ["The weight on the arm, in lb.", "With the arm's length, sets the volts gravity costs when it's level (kCos).", "kG"],
   "sys.vmax": ["The fastest the team lets it move in tests, in the units beside the box.", "Tests never go faster; the plan below works out the rest from the physics.", null],

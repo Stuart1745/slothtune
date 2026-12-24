@@ -155,8 +155,8 @@ def scale(entry, units, mech):
         return float(entry["unitsPerRadian"])
     u, g = (units or "").lower(), (mech or {}).get("ratio")
     if (mech or {}).get("kind") == "elevator":
-        # One meter of travel: the drum turns 1 / (pi d) times, the motor g times that.
-        d = mech.get("spool_diameter_m")
+        # One meter of travel: the drum turns 1 / (pi d) times (half that on a cascade), the motor g times that.
+        d = mechanics.carriage_spool(mech)
         if "rot" in u and d:
             return (g if "motor" in u and g else 1.0) / (math.pi * d)
         return {"m": 1.0, "meter": 1.0, "meters": 1.0, "cm": 100.0, "mm": 1000.0,

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 548" width="520" height="548" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="dcac-title dcac-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="dcac-title">DC and AC: one way, or back and forth</title>
+<desc id="dcac-desc">Animated, two columns. Left, DC: a 12 volt battery pushes the dots around a loop through a lamp, always the same way; its graph of volts against time is a flat line at 12 volts. Right, AC: a wall outlet pushes the dots forward, then back; its graph is a sine wave between plus 170 and minus 170 volts, 60 cycles a second, one every 16.7 thousandths of a second. A dashed line marks 120 volts RMS, the steady voltage that would heat the lamp just as much.</desc>
+<style>
+.dcac-dc { stroke-dashoffset: 0; animation: dcac-dc 8s linear infinite; }
+@keyframes dcac-dc { 0.000% { stroke-dashoffset: 0; } 100.000% { stroke-dashoffset: -216; } }
+.dcac-ac { stroke-dashoffset: 0; animation: dcac-ac 8s linear infinite; }
+@keyframes dcac-ac { 0.000% { stroke-dashoffset: -0.00; } 4.000% { stroke-dashoffset: -1.11; } 8.000% { stroke-dashoffset: -4.18; } 12.000% { stroke-dashoffset: -8.43; } 16.000% { stroke-dashoffset: -12.83; } 20.000% { stroke-dashoffset: -16.28; } 24.000% { stroke-dashoffset: -17.93; } 28.000% { stroke-dashoffset: -17.37; } 32.000% { stroke-dashoffset: -14.74; } 36.000% { stroke-dashoffset: -10.69; } 40.000% { stroke-dashoffset: -6.22; } 44.000% { stroke-dashoffset: -2.44; } 48.000% { stroke-dashoffset: -0.28; } 52.000% { stroke-dashoffset: -0.28; } 56.000% { stroke-dashoffset: -2.44; } 60.000% { stroke-dashoffset: -6.22; } 64.000% { stroke-dashoffset: -10.69; } 68.000% { stroke-dashoffset: -14.74; } 72.000% { stroke-dashoffset: -17.37; } 76.000% { stroke-dashoffset: -17.93; } 80.000% { stroke-dashoffset: -16.28; } 84.000% { stroke-dashoffset: -12.83; } 88.000% { stroke-dashoffset: -8.43; } 92.000% { stroke-dashoffset: -4.18; } 96.000% { stroke-dashoffset: -1.11; } 100.000% { stroke-dashoffset: -0.00; } }
+.dcac-dot0 { transform: translate(60px, 294.0px); animation: dcac-dot0 8s linear infinite; }
+@keyframes dcac-dot0 { 0.000% { transform: translate(60px, 294.0px); } 100.000% { transform: translate(240px, 294.0px); } }
+.dcac-dot1 { transform: translate(316.0px, 350.0px); animation: dcac-dot1 8s linear infinite; }
+@keyframes dcac-dot1 { 0.000% { transform: translate(316.0px, 350.0px); } 2.000% { transform: translate(319.6px, 332.6px); } 4.000% { transform: translate(323.2px, 316.3px); } 6.000% { transform: translate(326.8px, 302.1px); } 8.000% { transform: translate(330.4px, 290.9px); } 10.000% { transform: translate(334.0px, 283.4px); } 12.000% { transform: translate(337.6px, 280.1px); } 14.000% { transform: translate(341.2px, 281.2px); } 16.000% { transform: translate(344.8px, 286.7px); } 18.000% { transform: translate(348.4px, 296.1px); } 20.000% { transform: translate(352.0px, 308.9px); } 22.000% { transform: translate(355.6px, 324.2px); } 24.000% { transform: translate(359.2px, 341.2px); } 26.000% { transform: translate(362.8px, 358.8px); } 28.000% { transform: translate(366.4px, 375.8px); } 30.000% { transform: translate(370.0px, 391.1px); } 32.000% { transform: translate(373.6px, 403.9px); } 34.000% { transform: translate(377.2px, 413.3px); } 36.000% { transform: translate(380.8px, 418.8px); } 38.000% { transform: translate(384.4px, 419.9px); } 40.000% { transform: translate(388.0px, 416.6px); } 42.000% { transform: translate(391.6px, 409.1px); } 44.000% { transform: translate(395.2px, 397.9px); } 46.000% { transform: translate(398.8px, 383.7px); } 48.000% { transform: translate(402.4px, 367.4px); } 50.000% { transform: translate(406.0px, 350.0px); } 52.000% { transform: translate(409.6px, 332.6px); } 54.000% { transform: translate(413.2px, 316.3px); } 56.000% { transform: translate(416.8px, 302.1px); } 58.000% { transform: translate(420.4px, 290.9px); } 60.000% { transform: translate(424.0px, 283.4px); } 62.000% { transform: translate(427.6px, 280.1px); } 64.000% { transform: translate(431.2px, 281.2px); } 66.000% { transform: translate(434.8px, 286.7px); } 68.000% { transform: translate(438.4px, 296.1px); } 70.000% { transform: translate(442.0px, 308.9px); } 72.000% { transform: translate(445.6px, 324.2px); } 74.000% { transform: translate(449.2px, 341.2px); } 76.000% { transform: translate(452.8px, 358.8px); } 78.000% { transform: translate(456.4px, 375.8px); } 80.000% { transform: translate(460.0px, 391.1px); } 82.000% { transform: translate(463.6px, 403.9px); } 84.000% { transform: translate(467.2px, 413.3px); } 86.000% { transform: translate(470.8px, 418.8px); } 88.000% { transform: translate(474.4px, 419.9px); } 90.000% { transform: translate(478.0px, 416.6px); } 92.000% { transform: translate(481.6px, 409.1px); } 94.000% { transform: translate(485.2px, 397.9px); } 96.000% { transform: translate(488.8px, 383.7px); } 98.000% { transform: translate(492.4px, 367.4px); } 100.000% { transform: translate(496.0px, 350.0px); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">DC and AC: one way, or back and forth</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">The dots are the charge moving in the wire, slowed down enormously.</text>
+<text x="16" y="76" font-size="14" fill="#222222" font-weight="700">DC: the robot's battery</text>
+<text x="276" y="76" font-size="14" fill="#222222" font-weight="700">AC: a wall outlet</text>
+<path d="M40.0 132.0L40.0 100.0L210.0 100.0L210.0 200.0L40.0 200.0L40.0 168.0" fill="none" stroke="#222222" stroke-width="2" stroke-linejoin="round" />
+<path class="dcac-dc" d="M40 200V100H210V200H40Z" fill="none" stroke="#2e7d32" stroke-width="7" stroke-linecap="round" stroke-dasharray="0.01 17.99"/>
+<circle cx="210" cy="150" r="17" fill="#fff3c4" stroke="#222222" stroke-width="2"/>
+<path d="M198.0 138.0L222.0 162.0" fill="none" stroke="#222222" stroke-width="1.5" stroke-linejoin="round" />
+<path d="M198.0 162.0L222.0 138.0" fill="none" stroke="#222222" stroke-width="1.5" stroke-linejoin="round" />
+<text x="186" y="154" font-size="12" fill="#5c5c5c" text-anchor="end">lamp</text>
+<rect x="22" y="131" width="36" height="38" fill="#ffffff"/>
+<line x1="26" y1="143" x2="54" y2="143" stroke="#222222" stroke-width="2.5" />
+<line x1="33" y1="157" x2="47" y2="157" stroke="#222222" stroke-width="6" />
+<line x1="40" y1="131" x2="40" y2="143" stroke="#222222" stroke-width="2" />
+<line x1="40" y1="157" x2="40" y2="169" stroke="#222222" stroke-width="2" />
+<text x="60" y="146" font-size="13" fill="#222222" font-weight="700">+</text>
+<text x="60" y="164" font-size="13" fill="#222222" font-weight="700">−</text>
+<text x="125" y="222" font-size="12" fill="#5c5c5c" text-anchor="middle">always the same way around</text>
+<path d="M300.0 132.0L300.0 100.0L470.0 100.0L470.0 200.0L300.0 200.0L300.0 168.0" fill="none" stroke="#222222" stroke-width="2" stroke-linejoin="round" />
+<path class="dcac-ac" d="M300 200V100H470V200H300Z" fill="none" stroke="#2e7d32" stroke-width="7" stroke-linecap="round" stroke-dasharray="0.01 17.99"/>
+<circle cx="470" cy="150" r="17" fill="#fff3c4" stroke="#222222" stroke-width="2"/>
+<path d="M458.0 138.0L482.0 162.0" fill="none" stroke="#222222" stroke-width="1.5" stroke-linejoin="round" />
+<path d="M458.0 162.0L482.0 138.0" fill="none" stroke="#222222" stroke-width="1.5" stroke-linejoin="round" />
+<text x="446" y="154" font-size="12" fill="#5c5c5c" text-anchor="end">lamp</text>
+<rect x="282" y="131" width="36" height="38" fill="#ffffff"/>
+<circle cx="300" cy="150" r="18" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<path d="M289.0 150.0L290.0 148.0L291.0 146.2L292.0 144.7L293.0 143.6L294.0 143.1L295.0 143.1L296.0 143.6L297.0 144.7L298.0 146.2L299.0 148.0L300.0 150.0L301.0 152.0L302.0 153.8L303.0 155.3L304.0 156.4L305.0 156.9L306.0 156.9L307.0 156.4L308.0 155.3L309.0 153.8L310.0 152.0L311.0 150.0" fill="none" stroke="#1565c0" stroke-width="2" stroke-linejoin="round" />
+<text x="385" y="222" font-size="12" fill="#5c5c5c" text-anchor="middle">forward, back, forward, back…</text>
+<text x="16" y="258" font-size="14" fill="#222222" font-weight="700">Volts against time</text>
+<line x1="60" y1="270" x2="60" y2="432" stroke="#222222" stroke-width="1" />
+<line x1="60" y1="350" x2="240" y2="350" stroke="#222222" stroke-width="1" />
+<line x1="56" y1="294" x2="60" y2="294" stroke="#222222" stroke-width="1" />
+<text x="53" y="298" font-size="12" fill="#5c5c5c" text-anchor="end">12 V</text>
+<line x1="56" y1="350" x2="60" y2="350" stroke="#222222" stroke-width="1" />
+<text x="53" y="354" font-size="12" fill="#5c5c5c" text-anchor="end">0 V</text>
+<path d="M60.0 294.0L240.0 294.0" fill="none" stroke="#1565c0" stroke-width="3" stroke-linejoin="round" />
+<text x="150" y="285" font-size="12" fill="#1565c0" font-weight="700" text-anchor="middle">steady 12 V</text>
+<circle class="dcac-dot0" r="5.5" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="240" y="368" font-size="12" fill="#5c5c5c" text-anchor="end">time →</text>
+<line x1="316" y1="270" x2="316" y2="432" stroke="#222222" stroke-width="1" />
+<line x1="316" y1="350" x2="496" y2="350" stroke="#222222" stroke-width="1" />
+<line x1="312" y1="280" x2="316" y2="280" stroke="#222222" stroke-width="1" />
+<text x="309" y="284" font-size="12" fill="#5c5c5c" text-anchor="end">170 V</text>
+<line x1="312" y1="350" x2="316" y2="350" stroke="#222222" stroke-width="1" />
+<text x="309" y="354" font-size="12" fill="#5c5c5c" text-anchor="end">0 V</text>
+<line x1="312" y1="420" x2="316" y2="420" stroke="#222222" stroke-width="1" />
+<text x="309" y="424" font-size="12" fill="#5c5c5c" text-anchor="end">−170 V</text>
+<line x1="316" y1="300.588" x2="496" y2="300.588" stroke="#e65100" stroke-width="1.5" stroke-dasharray="5 4"/>
+<path d="M316.0 350.0L317.5 342.7L319.0 335.4L320.5 328.4L322.0 321.5L323.5 315.0L325.0 308.9L326.5 303.2L328.0 298.0L329.5 293.4L331.0 289.4L332.5 286.1L334.0 283.4L335.5 281.5L337.0 280.4L338.5 280.0L340.0 280.4L341.5 281.5L343.0 283.4L344.5 286.1L346.0 289.4L347.5 293.4L349.0 298.0L350.5 303.2L352.0 308.9L353.5 315.0L355.0 321.5L356.5 328.4L358.0 335.4L359.5 342.7L361.0 350.0L362.5 357.3L364.0 364.6L365.5 371.6L367.0 378.5L368.5 385.0L370.0 391.1L371.5 396.8L373.0 402.0L374.5 406.6L376.0 410.6L377.5 413.9L379.0 416.6L380.5 418.5L382.0 419.6L383.5 420.0L385.0 419.6L386.5 418.5L388.0 416.6L389.5 413.9L391.0 410.6L392.5 406.6L394.0 402.0L395.5 396.8L397.0 391.1L398.5 385.0L400.0 378.5L401.5 371.6L403.0 364.6L404.5 357.3L406.0 350.0L407.5 342.7L409.0 335.4L410.5 328.4L412.0 321.5L413.5 315.0L415.0 308.9L416.5 303.2L418.0 298.0L419.5 293.4L421.0 289.4L422.5 286.1L424.0 283.4L425.5 281.5L427.0 280.4L428.5 280.0L430.0 280.4L431.5 281.5L433.0 283.4L434.5 286.1L436.0 289.4L437.5 293.4L439.0 298.0L440.5 303.2L442.0 308.9L443.5 315.0L445.0 321.5L446.5 328.4L448.0 335.4L449.5 342.7L451.0 350.0L452.5 357.3L454.0 364.6L455.5 371.6L457.0 378.5L458.5 385.0L460.0 391.1L461.5 396.8L463.0 402.0L464.5 406.6L466.0 410.6L467.5 413.9L469.0 416.6L470.5 418.5L472.0 419.6L473.5 420.0L475.0 419.6L476.5 418.5L478.0 416.6L479.5 413.9L481.0 410.6L482.5 406.6L484.0 402.0L485.5 396.8L487.0 391.1L488.5 385.0L490.0 378.5L491.5 371.6L493.0 364.6L494.5 357.3L496.0 350.0" fill="none" stroke="#1565c0" stroke-width="3" stroke-linejoin="round" />
+<text x="309" y="304.588" font-size="12" fill="#e65100" font-weight="700" text-anchor="end">120 V</text>
+<text x="383.5" y="294.588" font-size="12" fill="#e65100" font-weight="700" text-anchor="middle">RMS</text>
+<line x1="406" y1="347" x2="406" y2="353" stroke="#222222" stroke-width="1" />
+<line x1="496" y1="347" x2="496" y2="353" stroke="#222222" stroke-width="1" />
+<path d="M316.0 426.0L316.0 430.0L406.0 430.0L406.0 426.0" fill="none" stroke="#5c5c5c" stroke-width="1" stroke-linejoin="round" />
+<text x="316" y="445" font-size="12" fill="#5c5c5c">one cycle = 16.7 ms</text>
+<circle class="dcac-dot1" r="5.5" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="496" y="450" font-size="12" fill="#5c5c5c" text-anchor="end">time →</text>
+<line x1="16" y1="466" x2="504" y2="466" stroke="#d6d6d6" stroke-width="1" />
+<text x="16" y="487" font-size="13" fill="#222222">RMS is the steady voltage that heats a lamp just as much:</text>
+<text x="16" y="505" font-size="13" fill="#222222" font-weight="700">170 V peak ÷ √2 = 120 V.</text>
+<text x="16" y="530" font-size="12" fill="#5c5c5c">US outlets: 60 cycles a second (60 Hz), so the push changes direction 120 times a second.</text>
+</svg>

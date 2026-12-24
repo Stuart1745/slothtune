@@ -26,7 +26,7 @@
 <rect x="16" y="60" width="488" height="128" rx="6" fill="#fafafa" stroke="#444444" stroke-width="1.2"/>
 <text x="28" y="80" font-size="13" font-weight="700" fill="#222222">Robot Config (PathPlanner's own settings file)</text>
 <text x="28" y="101" font-size="12" font-weight="700" fill="#446ce3">Must match the code</text>
-<text x="28" y="119" font-size="12" fill="#222222">drive gearing, wheel radius</text>
+<text x="28" y="119" font-size="12" fill="#222222">drive gearing, wheel radius (½ diameter)</text>
 <text x="28" y="136" font-size="12" fill="#222222">module offsets</text>
 <text x="28" y="153" font-size="12" fill="#222222">drive motor, drive current limit</text>
 <text x="268" y="101" font-size="12" font-weight="700" fill="#1a7f37">Measure on the robot</text>

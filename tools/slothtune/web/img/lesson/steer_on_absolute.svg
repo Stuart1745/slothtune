@@ -83,7 +83,7 @@
 
 <line x1="16" y1="294" x2="504" y2="294" stroke="#d6d6d6" stroke-width="1"/>
 <text x="16" y="314" font-size="13" fill="#222222">The absolute encoder never drifts from the wheel, but each count is</text>
-<text x="16" y="332" font-size="13" fill="#222222">coarser (about 0.35° against 0.18°) and it updates more slowly.</text>
+<text x="16" y="332" font-size="13" fill="#222222">coarser if 10-bit (0.35° against 0.18°), and it updates more slowly.</text>
 <text x="16" y="350" font-size="13" fill="#222222">Steering on it takes angle factor 360 and steerFeedback "absolute" together.</text>
 <text x="16" y="370" font-size="12" fill="#5c5c5c">The other fix keeps the motor encoder and turns on encoder auto-sync.</text>
 </svg>

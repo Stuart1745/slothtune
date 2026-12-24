@@ -2,7 +2,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 490" width="520" height="490" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="pfo-title pfo-desc">
 <rect width="100%" height="100%" fill="#ffffff"/>
 <title id="pfo-title">Force, mass and acceleration</title>
-<desc id="pfo-desc">Animated, plays once and holds. Top: a 125 lb robot on carpet, seen from the side. Gravity pulls it down with its weight W, the carpet pushes up with the normal force N, and the wheels' grip pushes it forward with friction F; the wheels push the carpet backward just as hard (Newton's third law). Bottom: a graph of the robot's acceleration against the push the wheels are asked for. Acceleration rises in a straight line, a = F divided by m, until the push reaches the grip limit, mu times N = 1.1 times 125 = 137 lb, where the acceleration is about 35 ft/s squared. Past it the wheels slip and the push drops, so asking for more gives less.</desc>
+<desc id="pfo-desc">Animated, plays once and holds. Top: a 125 lb robot on carpet, seen from the side. Gravity pulls it down with its weight W, the carpet pushes up with the normal force N, and the wheels' grip pushes it forward with friction F; the wheels push the carpet backward just as hard (Newton's third law). Bottom: a graph of the robot's acceleration against the push the wheels are asked for. Acceleration rises in a straight line, a = F divided by m, until the push reaches the grip limit, mu times N = 1.1 times 125 = 137.5 lb, where the acceleration is about 35 ft/s squared. Past it the wheels slip and the push drops, so asking for more gives less.</desc>
 <style>
 /* 0.8 s N; 2.2 s friction; 3.6 s third law; 4.6-7 s a = F / m; 7 s slip; 8.4 s the grip limit. Plays once and holds the finished picture; with reduced motion it shows that picture at once. */
 .pfo-a1 { opacity: 1; animation: pfo-a1 12s linear 1 both; }
@@ -38,5 +38,5 @@
 <path d="M70 446L303.75 311.4" fill="none" stroke="#2e7d32" stroke-width="2.6" class="pfo-a4" pathLength="100"/>
 <g class="pfo-a5"><line x1="303.75" y1="311.4" x2="303.75" y2="335.8" stroke="#c62828" stroke-width="2" stroke-dasharray="3 3"/><path d="M303.75 335.8L410 335.8" fill="none" stroke="#c62828" stroke-width="2.6"/><text x="309.75" y="351.8" font-size="12" fill="#c62828" font-weight="700">wheels slip: less push</text></g>
 <g class="pfo-a6"><text x="138" y="347.2" font-size="12" fill="#2e7d32" font-weight="700">a = F ÷ m</text><text x="138" y="363.2" font-size="12" fill="#2e7d32">(m = 56.7 kg)</text></g>
-<g class="pfo-a7"><text x="297.75" y="303.4" font-size="12" fill="#222222" font-weight="700" text-anchor="middle">grip limit: μ × N = 1.1 × 125 = 137 lb</text><text x="297.75" y="287.4" font-size="12" fill="#222222" text-anchor="middle">a = μ × g ≈ 35 ft/s²</text></g>
+<g class="pfo-a7"><text x="297.75" y="303.4" font-size="12" fill="#222222" font-weight="700" text-anchor="middle">grip limit: μ × N = 1.1 × 125 = 137.5 lb</text><text x="297.75" y="287.4" font-size="12" fill="#222222" text-anchor="middle">a = μ × g ≈ 35 ft/s²</text></g>
 </svg>

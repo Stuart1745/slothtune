@@ -69,6 +69,17 @@ class AmbcalcTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "register the system first"):
             M.from_link(self.MECH)
 
+    def test_a_cascade_link_moves_twice_as_far_and_pulls_twice_as_hard(self):
+        from slothtune import systems as S
+        from test_designlinks import LINEAR
+        two = M.from_link(LINEAR, "ELEVATOR")
+        one = M.from_link(LINEAR.replace("cascade=true", "cascade=false"), "ELEVATOR")
+        self.assertAlmostEqual(two["spool_diameter_m"], one["spool_diameter_m"], msg="the drum itself is the same")
+        a, b = M.feedforward(two), M.feedforward(one)
+        for k, times in (("free_speed", 2), ("kG", 2), ("kA", 2), ("kV", 0.5)):
+            self.assertAlmostEqual(a[k], b[k] * times, places=6, msg=k)
+        self.assertAlmostEqual(S.scale({}, "motor rotations", two), S.scale({}, "motor rotations", one) / 2)
+
     def test_its_defaults_are_said(self):
         a = M.from_link("https://ambcalc.com/mechanism?=&motor=NEO&rat-c=%5E&rat=25", "PIVOT")
         self.assertEqual(a["motor"], "NEO")

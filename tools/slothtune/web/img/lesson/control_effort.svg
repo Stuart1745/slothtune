@@ -2,7 +2,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 360" width="520" height="360" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="control_effort-title control_effort-desc">
 <rect width="100%" height="100%" fill="#ffffff"/>
 <title id="control_effort-title">Control effort: the volts sent to the motor</title>
-<desc id="control_effort-desc">Animated graph drawn left to right. A green line, the control effort in volts, rises from zero. The controller asks for more than the battery has, shown dotted above a dashed battery line, but the green line stops at the battery line and runs flat there, marked 'saturated: held at the battery'; then it comes down and holds a smaller value. Beside it a motor with a green push arrow that grows and shrinks with the volts at the cursor, and never passes the battery mark. A SPARK thinks in duty cycle, a fraction of the battery voltage; this tool shows volts so the parts add up and you can compare with the battery line.</desc>
+<desc id="control_effort-desc">Animated graph drawn left to right. A green line, the control effort in volts, rises from zero. The controller asks for more than the battery has, shown dotted above a dashed battery line, but the green line stops at the battery line and runs flat there, marked 'saturated: held at the battery'; then it comes down and holds a smaller value. Beside it a motor with a green push arrow that grows and shrinks with the volts at the cursor, and never passes the battery mark. A SPARK thinks in duty cycle, a fraction of a set voltage; this tool shows volts so the parts add up and you can compare with the battery line.</desc>
 <style>
 .ce-cov{transform-box:view-box;transform-origin:334px 0;transform:scaleX(0);animation:ce-cov 8s linear infinite}
 @keyframes ce-cov{0%,4%{transform:scaleX(1)}72%,100%{transform:scaleX(0)}}
@@ -44,7 +44,7 @@
 <line class="ce-cur" x1="77" y1="70" x2="77" y2="252" stroke="#b0b8c0" stroke-width="1.5"/>
 <circle class="ce-pu" cx="0" cy="0" r="5.5" fill="#1a7f37" stroke="#ffffff" stroke-width="2"/>
 <line x1="16" y1="282" x2="504" y2="282" stroke="#d6d6d6" stroke-width="1"/>
-<text x="16" y="302" font-size="13" fill="#222222">The output, u(t). A SPARK thinks in duty cycle, a fraction of the battery</text>
+<text x="16" y="302" font-size="13" fill="#222222">The output, u(t). A SPARK thinks in duty cycle, a fraction of a set</text>
 <text x="16" y="320" font-size="13" fill="#222222">voltage; this tool shows volts so the parts add up and you can compare</text>
 <text x="16" y="338" font-size="13" fill="#222222">with the battery line. Asking for more than the battery has: saturated.</text>
 </svg>

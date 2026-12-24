@@ -491,3 +491,6 @@ Chromebook
 Incorrect
 Shuffle
 Trashed
+Phased      # phased power (three-phase lesson)
+Transformers
+Wanting

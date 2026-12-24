@@ -98,6 +98,8 @@ def from_link(url, kind=None):
                    max_angle_rad=math.radians(hi) if hi is not None else None)
     elif k in ("elevator", "linear"):
         out.update(kind="elevator", load_kg=mass, spool_diameter_m=d.get("spool_diameter_m"), travel_m=d.get("travel_m"))
+        if d.get("cascade"):
+            out["cascade"] = True
     elif k == "flywheel":
         rpm = d.get("target_rpm")
         out.update(kind="flywheel", moi_kgm2=d.get("moi_kgm2"), target_rad_s=rpm * 2 * math.pi / 60 if rpm else None)
@@ -135,6 +137,13 @@ def dc_motor(name, count=1):
     return r, free / (VOLTS - r * free_a), stall_t / stall_a, free
 
 
+def carriage_spool(mech):
+    """The drum diameter that would move the carriage as far a turn with no rigging, or None: a cascade's
+    carriage goes twice as far as its rope, as ReCalc's own math has it."""
+    d = mech.get("spool_diameter_m")
+    return d * (2 if mech.get("cascade") else 1) if d else None
+
+
 def feedforward(mech):
     """``{"kV", "kA", "kG", "free_speed"}`` for the mechanism, per radian of it (per meter for an
     elevator), as ReCalc computes them; None where the data is missing."""
@@ -154,7 +163,7 @@ def feedforward(mech):
         out["kA"] = r * mech["moi_kgm2"] / (g * kt * eta)
         out["kG"] = 0.0
     elif mech["kind"] == "elevator" and mech.get("load_kg") and mech.get("spool_diameter_m"):
-        rad = mech["spool_diameter_m"] / 2
+        rad = carriage_spool(mech) / 2
         out["kV"] = g / (kv * rad)
         out["kA"] = r * mech["load_kg"] * rad / (g * kt * eta)
         # A cascade's lower stages move slower than its carriage: they count less in the mass it
