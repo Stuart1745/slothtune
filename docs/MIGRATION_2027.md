@@ -165,6 +165,12 @@ or `frcYear`, and either GradleRIO id), what is installed, or which logs exist.
   `Public\Documents\firstds` or `~/.firstds`) into the same summary as a `.dslog`: drops, battery,
   brownouts, trip time, CPU, console errors and crashes. It has no packet-loss share and no ping
   results, and the check says so. Written from its published key names, not yet tried on a real log.
+- **AdvantageKit's logs.** Its 2027 beta writes `.wpilogxz` (compressed) with many keys renamed.
+  `wpilog.py` opens both kinds and gives the new keys their 2026 names, so every check reads them.
+  Written from its published source, not yet tried on a real log. Pulling logs off a SystemCore is
+  refused with a message until where it keeps them is known.
+- **Field frame.** `AkLogging.start` writes `FieldFrame` = `corner` in each log: change it to `center`
+  with the 2027 port. `fieldframe.py` does the turning.
 - **Robot mode.** `standardnt.py` reads `/DriverStation/ControlWord` beside `/FMSInfo/FMSControlData`;
   robot mode 3 is `UTILITY` (2026's `TEST`).
 - **Words.** Troubleshoot, the deadman check, the console watch, the e-stop banner and the Guide

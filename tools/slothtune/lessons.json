@@ -9630,11 +9630,13 @@
   },
   "r_squared": {
    "title": "R² (how well a fit fits)",
-   "short": "How well the fitted model explains the measured points: 1.00 is perfect; under 0.95 something else pushed on the wheel.",
+   "short": "How well the fitted model explains the measured points: 1.00 is perfect. A feedforward test gets two, one for the speed and one for how the speed changed.",
    "body": [
     "The feedforward test fits SysId's model to every sample: each next speed from the speed now, the volts and friction's direction (the same physics as volts = kS·sgn(v) + kV·v + kA·a). R² says how much of the measured motion that model explains.",
-    "A slipping wheel, a bump in the carpet, a cable catching or someone touching the robot all add pushes the model can't explain, and R² drops. Re-run it on clear carpet.",
-    "The bar depends on the test. On the floor the tool accepts 0.95: a whole robot on carpet crosses seams and scrubs, and four wheels push one frame, so even a good run scatters a little. A mechanism's fit (the Systems tab) wants 0.98: one motor moves the same parts along the same path every time, so anything under that is something real, such as a cable, a spring or slack."
+    "<b>One score can fool you.</b> Speed hardly changes in one 20 ms loop, so guessing \"the same as now\" is nearly right every time. A simulated run where someone pushed the robot scored 0.9996 that way. So the tool asks two harder questions, the ones WPILib's SysId asks.",
+    "<b>Speed R²</b>: start the model at the first speed, give it only the volts, and let it run by itself to the end. Does it stay with the robot? It should score 0.9 or more. <b>Acceleration R²</b>: how much of each <i>change</i> in speed does it explain? That is much harder, because the changes are small and the sensor's noise is not, so 0.2 is enough and 0.5 to 0.99 is common. The pushed run scored 0.74 and 0.13, and fails both.",
+    "Beside each constant is a <b>±</b>. The tool cuts the run into ten parts, leaves out one at a time and fits again. Constants that hardly move are ones you can trust; kA usually has the widest ±.",
+    "A slipping wheel, a bump in the carpet, a cable catching or someone touching the robot all add pushes the model can't explain, and both scores drop. Run it again on clear carpet."
    ],
    "tables": [
     {
@@ -9655,8 +9657,8 @@
    "figures": [
     {
      "src": "img/lesson/r_squared.svg",
-     "alt": "Two scatter plots of volts against speed fill in point by point and get a fitted line: on the left every point hugs the line (R² near 1.00); on the right some points sit well above it with red gaps (R² under 0.95).",
-     "caption": "Points close to the line: R² near 1.00. Under 0.95, something else pushed."
+     "alt": "Two scatter plots of volts against speed fill in point by point and get a fitted line: on the left every point hugs the line (R² near 1.00); on the right some points sit well above it with red gaps, and R² is lower.",
+     "caption": "Points close to the line: R² near 1.00. Points far off it: something else pushed."
     }
    ],
    "links": [
@@ -10073,7 +10075,8 @@
    "short": "The code turns wheel turns into distance with the wheel's diameter, and worn tread is smaller than the 3 inches on the drawing.",
    "body": [
     "One wheel turn moves the robot π times the diameter, so a wheel 2% smaller than the code thinks makes every distance, speed and auto 2% off. Tread wears through a season, so the real diameter shrinks.",
-    "The Calibrate tab measures it with a push over a taped distance, and the Straight line test checks it: if the tape says 117.6 in where odometry says 120.0 in, the wheels are 2% smaller than the code thinks."
+    "The Calibrate tab measures it with a push over a taped distance, and the Straight line test checks it: if the tape says 117.6 in where odometry says 120.0 in, the wheels are 2% smaller than the code thinks.",
+    "Push it twice. If one push says 2.95 in and the next 2.97, a push can be off by about 0.02 in, so a change smaller than that would only be chasing the tape. The tool averages the pushes, shows how far apart they were, and changes the size only by more than that."
    ],
    "tables": [
     {
@@ -13586,7 +13589,8 @@
    "body": [
     "The camera knows where the tag is relative to itself. The field layout knows where the tag is on the field. Chaining them gives where the camera is on the field, and the mount takes that back to the robot's center.",
     "A position error moves every pose by the same distance. An angle error is worse: it grows with distance, about 2 in per 10 ft for each degree, so a tag 13 ft away puts the pose nearly 3 in off for one degree of tilt the code doesn't know about.",
-    "Measuring the mount with a tape is hard - where exactly is the center of a lens, and how much is it tilted? A tag on a wall at a measured spot gives the answer from the camera itself, and doing it from several spots shows how well the tape measurements agree."
+    "Measuring the mount with a tape is hard - where exactly is the center of a lens, and how much is it tilted? A tag on a wall at a measured spot gives the answer from the camera itself, and doing it from several spots shows how well the tape measurements agree.",
+    "<b>A spin checks it.</b> When the robot turns in place its center stays put, so its vision pose should too. If the code has the camera 2 in too far back, every pose lands 2 in off, in a direction that turns with the robot: the poses draw a circle 2 in in radius. The circle's size says how far off, and where on it the pose sits at each heading says which way. A spin can't show the camera's height or tilt, or tell a turned camera from a gyro that wasn't zeroed square."
    ],
    "tables": [
     {
@@ -13805,7 +13809,8 @@
    "body": [
     "Two tags in the same camera frame fix where they sit relative to each other, whatever the robot's own position. Many frames tie whole groups of tags together; each group is then fitted onto the official layout, and what is left over is how far each tag really is from its place.",
     "Every measurement has noise, so a tag is only changed when it moved by clearly more than its own uncertainty - three times it, and its uncertainty is never taken as under about 0.28 in, so at least about 0.8 in. Noise must never move a tag.",
-    "Anything more than about 12 in off is refused: that is a misread or a tag on the wrong bracket, not something to copy into the robot. And a whole structure moved as one piece looks right this way: its tags still agree with each other."
+    "Anything more than about 12 in off is refused: that is a misread or a tag on the wrong bracket, not something to copy into the robot. And a whole structure moved as one piece looks right this way: its tags still agree with each other.",
+    "The robot also logs the tags it sees together in every match. One match has too few pictures to be sure, but a tag that sits off the same way in match after match has moved, and After the match names it."
    ],
    "tables": [
     {
@@ -16378,6 +16383,7 @@
    "body": [
     "No two runs are the same. The battery sags a little more each run, a wheel sits on a different patch of carpet, and the robot's 20 ms loop and the SPARK's 1 ms loop line up differently every time. On Black team the same gains scored 8 to 15 points apart.",
     "A tuner that trusts one run chases that noise: it 'improves' on a lucky run, then gets worse. <b>Average of 3</b> runs every round's gains three times and judges their average, so a change has to really help to win.",
+    "The Smart search measures the noise, by running the starting gains again, and checks its winner against them before calling it better. In a trial with noise and nothing else, picking the best of ten rounds chose a lucky one more than half the time.",
     "Two more defenses: the feedforward stage takes the <b>median</b> of 12 runs, so one odd run can't move it, and a round where the battery couldn't give the volts asked for (<b>clipped</b>) never counts at all."
    ],
    "tables": [
@@ -16603,7 +16609,8 @@
    "body": [
     "After the model's start, the robot's own rounds take over. The tuner keeps every round's gains and cost and draws a smooth <b>best guess</b> through them (a Gaussian process). It doesn't pass exactly through each dot, because single runs are noisy, and around it is a <b>band</b>: narrow near rounds already run, wide where nothing has been tried.",
     "For the next round it asks, at each nearby setting: how much better than the best so far might this be? That is the <b>expected improvement</b>. It is high where the guess is low (likely good) and where the band is wide (might hide something better). The peak picks the next gains, never more than double or half of the best.",
-    "At the end it keeps the gains where the blue line is lowest, not the single luckiest run. That is how it stays steady when the same gains score differently run to run."
+    "How far should the line pass from a dot? That depends on the noise, so the tuner <b>measures</b> it first: it runs the starting gains up to three times and sees how far apart the costs land. With a lot of noise the line stays nearly flat until the evidence is strong.",
+    "The lowest of many noisy rounds was partly lucky. So at the end it runs the best gains against the starting ones again: best, start, start, best. It calls them better only when the difference is more than the noise can explain. If not, your starting gains stay."
    ],
    "tables": [
     {
