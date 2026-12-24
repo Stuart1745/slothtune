@@ -12,32 +12,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(os.path.dirname(os.path.dirname(HERE)), "docs", "TEKS.md")
 NONE = "Not covered"
 
-# (title, what it would hold, the expectations it would teach), most useful first.
-CONTROLS = [
-    ("Sizing an arm: torque, gear ratio and payload", "From the piece's weight and the arm's length to the motor, the ratio, the time it takes and the current, with a safety margin.",
-     "R1-7B"),
-    ("Driving a distance with encoders", "Counts to inches to a stop at 10 ft: measure, compute, test, correct.", "R2-6J"),
-    ("Planning a path", "Waypoints and geometry: a route around an obstacle, the turns and distances in it, and correcting it from the encoders, gyro and camera together.",
-     "R2-6K"),
-    ("Reading and drawing a wiring schematic", "The symbols, then our own robot's power and CAN schematic, read and redrawn.", "R1-8H R2-9H"),
-    ("How the robot's systems work together", "Power, control, communication, sensing and mechanisms as one system, traced through picking up one piece.", "P-1D P-6A P-7A"),
-]
-CLASS = [
-    ("The engineering design process", "Define, research, brainstorm, choose with a decision matrix, prototype, test, improve, on a real mechanism from one of our robots.",
-     "P-1G P-5A P-5C P-5E P-6B P-8A P-8C P-10A P-10B P-10C P-10D P-10E P-10G R1-8A R1-8B R1-8C R1-8D R1-10A R2-9A R2-9B R2-9C R2-9D"),
-    ("Shop safety", "Safety glasses and other PPE, OSHA, lockout before reaching in, battery acid and damaged batteries: what is hazardous and where it goes.",
-     "P-3B P-3C P-3D P-3E R1-4B R1-4C R1-4D R1-4E R2-4B R2-4C R2-4D"),
-    ("The engineering notebook", "What a page holds, why it is dated and never erased, and how it serves awards and patents.", "P-2B P-2E P-8D R1-8G R2-9G"),
-    ("Measuring with calipers", "Reading a caliper and a micrometer, tolerance, and measuring the same part three times.", "P-3H R1-9B R2-10B"),
-    ("Engineering materials", "Aluminum, polycarbonate, steel and 3D-printed plastics: strength, stiffness, weight, and how each is tested.", "P-5B"),
-    ("Quality and Six Sigma", "Defects, variation, the DMAIC steps, using our own match logs as the data.", "R1-8E R1-8F R2-9E R2-9F"),
-    ("Testing and predicting failure", "Test against the requirements, find the weakest part first, count the failures.", "P-10F P-10H R1-10D R2-11E"),
-    ("Drawings and CAD", "Line types, views, dimensions and sections, then the same part in Onshape.", "P-9A P-9C P-9D P-9E P-9F P-9H P-2C"),
-    ("Running a project and a team", "A build-season schedule: starting, planning, doing, checking and closing; the roles on a team; settling a disagreement.",
-     "R1-3A R1-3B R1-2A R1-2B R2-3A R2-3B R2-2A P-8B"),
-    ("Careers in robotics", "Technician, technologist and engineer; certifications, apprenticeships, degrees and ABET.", "P-1E P-6C P-7B R1-1A R1-1B R1-1C R1-1G R1-1H R1-1I"),
-    ("Technology and people", "How engineering fields grew, what automation changes, what comes next, and engineering ethics.", "P-1A P-4A P-4B P-4C P-4D P-6D P-7C R1-1D"),
-]
+
+def suggestions(teks, area=None):
+    """(title, what it would hold, the expectations it would teach), most useful first."""
+    return [(a["title"], a["what"], a["codes"]) for a in teks["add"] if area in (None, a["area"])]
 
 
 def coverage(teks):
@@ -71,7 +49,7 @@ def text(data=None):
     o = ["# Texas standards (TEKS) in the lessons", "",
          "Written by `py -3.12 tools/slothtune lessons` from `tools/slothtune/web/teks.js`. Change that, not this page.", "",
          "The standards are TEA's, word for word: 19 TAC Chapter 127, Subchapter I, "
-         "[August 2025 update](https://tea.texas.gov/laws-and-rules/sboe-rules-tac/sboe-tac-currently-effect/ch127i.pdf). Each lesson shows its own as a table at its end.", "",
+         "[August 2025 update](https://tea.texas.gov/laws-and-rules/sboe-rules-tac/sboe-tac-currently-effect/ch127i.pdf). Each lesson shows its own as a table at its end, and the book's appendix shows this map with links.", "",
          "- **Taught**: a lesson explains the expectation, or a topic it names, with a worked example or a drawing.",
          "- **Introduced**: a lesson gives the background, or one part of it.",
          "- **Not covered**: no lesson does. Many of these are things a student does (a notebook, a drawing, a build), so the class has to do them; a lesson can only prepare for them.", "",
@@ -82,8 +60,8 @@ def text(data=None):
         mine = [v for k, v in cov.items() if k.startswith(c + "-")]
         t, i = sum(1 for a, b in mine if a), sum(1 for a, b in mine if b and not a)
         o.append(f"| {course['name']} §{course['section']} | {len(mine)} | {t} | {i} | {len(mine) - t - i} |")
-    for head, lead, items in (("Lessons to add: controls and robotics", "Most useful first.", CONTROLS),
-                              ("Lessons to add: the rest of the courses", "Needed for the class, though not about controls.", CLASS)):
+    for head, lead, items in (("Lessons to add: controls and robotics", "Most useful first.", suggestions(teks, "controls")),
+                              ("Lessons to add: the rest of the courses", "Needed for the class, though not about controls.", suggestions(teks, "class"))):
         o += ["", f"## {head}", "", lead, "", "| # | Lesson | What it would hold | Expectations |", "|---|---|---|---|"]
         o += [f"| {n} | {t} | {what} | {short(codes)} |" for n, (t, what, codes) in enumerate(items, 1)]
     for c, course in teks["courses"].items():

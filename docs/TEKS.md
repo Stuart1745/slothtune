@@ -2,7 +2,7 @@
 
 Written by `py -3.12 tools/slothtune lessons` from `tools/slothtune/web/teks.js`. Change that, not this page.
 
-The standards are TEA's, word for word: 19 TAC Chapter 127, Subchapter I, [August 2025 update](https://tea.texas.gov/laws-and-rules/sboe-rules-tac/sboe-tac-currently-effect/ch127i.pdf). Each lesson shows its own as a table at its end.
+The standards are TEA's, word for word: 19 TAC Chapter 127, Subchapter I, [August 2025 update](https://tea.texas.gov/laws-and-rules/sboe-rules-tac/sboe-tac-currently-effect/ch127i.pdf). Each lesson shows its own as a table at its end, and the book's appendix shows this map with links.
 
 - **Taught**: a lesson explains the expectation, or a topic it names, with a worked example or a drawing.
 - **Introduced**: a lesson gives the background, or one part of it.

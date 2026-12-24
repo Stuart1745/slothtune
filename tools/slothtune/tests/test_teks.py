@@ -8,6 +8,11 @@ from slothtune import lessons_export, teks_doc
 
 # Lessons that cover none of the three courses' expectations, on purpose.
 NO_STANDARD = {"systemcore_team"}
+# The appendix lists the standards; it doesn't teach any.
+APPENDIX = {"P": "teks_principles", "R1": "teks_robotics1", "R2": "teks_robotics2", "": "teks_gaps"}
+
+
+LINK = re.compile(r'data-learn="(\w+)">([^<]*)</span>')
 
 
 class Teks(unittest.TestCase):
@@ -18,7 +23,7 @@ class Teks(unittest.TestCase):
         cls.book = lessons_export.build(cls.data)["lessons"]
 
     def test_every_lesson_is_mapped(self):
-        self.assertEqual(set(self.teks["map"]), set(self.data["L"]))
+        self.assertEqual(set(self.teks["map"]), set(self.data["L"]) - set(APPENDIX.values()))
         self.assertEqual({k for k, (t, i) in self.teks["map"].items() if not (t or i)}, NO_STANDARD)
 
     def test_every_code_is_a_real_expectation_cited_once_a_lesson(self):
@@ -55,10 +60,41 @@ class Teks(unittest.TestCase):
 
     def test_every_suggestion_would_add_something(self):
         cov = teks_doc.coverage(self.teks)
-        for title, _, codes in teks_doc.CONTROLS + teks_doc.CLASS:
+        for title, _, codes in teks_doc.suggestions(self.teks):
             for c in codes.split():
                 self.assertIn(c, cov, title)
             self.assertTrue(any(not cov[c][0] for c in codes.split()), f"{title}: every expectation is taught already")
+
+    def test_the_appendix_has_every_standard_of_each_class_and_its_lessons(self):
+        cov = teks_doc.coverage(self.teks)
+        titles = {k: v["title"] for k, v in self.book.items()}
+        for c in ("P", "R1", "R2"):
+            page = self.book[APPENDIX[c]]
+            rows = [(r, m) for t in page["tables"] for r, m in zip(t["rows"], t["marks"], strict=True)]
+            self.assertEqual([f"{c}-{r[0]}" for r, _ in rows], [k for k in cov if k.startswith(c + "-")])
+            for r, mark in rows:
+                code = f"{c}-{r[0]}"
+                taught, introduced = cov[code]
+                self.assertEqual(r[1], self.teks["std"][code])
+                self.assertEqual(mark, "taught" if taught else "introduced" if introduced else "missing", code)
+                self.assertIn({"taught": "Taught", "introduced": "Introduced only", "missing": "Missing"}[mark], r[2])
+                self.assertEqual(sorted(LINK.findall(r[3])), sorted((k, titles[k]) for k in introduced), code)
+                self.assertEqual(sorted(LINK.findall(r[4])), sorted((k, titles[k]) for k in taught), code)
+
+    def test_the_appendix_lists_every_gap_once(self):
+        cov, listed = teks_doc.coverage(self.teks), {"missing": [], "introduced": []}
+        page = self.book["teks_gaps"]
+        for t in page["tables"]:
+            for r, mark in zip(t["rows"], t.get("marks", []), strict="marks" in t):
+                name = t["caption"].split(":")[0]
+                c = next(k for k, v in self.teks["courses"].items() if v["name"] == name)
+                listed[mark].append(f"{c}-{r[0]}")
+        self.assertEqual(listed["missing"], [k for k, (t, i) in cov.items() if not t and not i])
+        self.assertEqual(listed["introduced"], [k for k, (t, i) in cov.items() if i and not t])
+
+    def test_the_appendix_is_last_and_not_counted_as_reading(self):
+        self.assertEqual(self.data["UNITS"][-1]["lessons"], ["teks_gaps", "teks_principles", "teks_robotics1", "teks_robotics2"])
+        self.assertTrue(self.data["UNITS"][-1]["appendix"])
 
 
 if __name__ == "__main__":

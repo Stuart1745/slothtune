@@ -503,4 +503,133 @@ const TEKS = {
     trajectory_optimization: ["", "R2-6K"],
     mpc: ["", "R2-6K"],
   },
+  // Lessons to add, most useful first: what each would hold, and the expectations it would teach. Written by hand.
+  // One whose expectations are all taught already fails test_teks, so this can't keep asking for what exists.
+  add: [
+    { area: "controls", title: "Sizing an arm: torque, gear ratio and payload",
+      what: "From the piece's weight and the arm's length to the motor, the ratio, the time it takes and the current, with a safety margin.",
+      codes: "R1-7B" },
+    { area: "controls", title: "Driving a distance with encoders",
+      what: "Counts to inches to a stop at 10 ft: measure, compute, test, correct.",
+      codes: "R2-6J" },
+    { area: "controls", title: "Planning a path",
+      what: "Waypoints and geometry: a route around an obstacle, the turns and distances in it, and correcting it from the encoders, gyro and camera together.",
+      codes: "R2-6K" },
+    { area: "controls", title: "Reading and drawing a wiring schematic",
+      what: "The symbols, then our own robot's power and CAN schematic, read and redrawn.",
+      codes: "R1-8H R2-9H" },
+    { area: "controls", title: "How the robot's systems work together",
+      what: "Power, control, communication, sensing and mechanisms as one system, traced through picking up one piece.",
+      codes: "P-1D P-6A P-7A" },
+    { area: "class", title: "The engineering design process",
+      what: "Define, research, brainstorm, choose with a decision matrix, prototype, test, improve, on a real mechanism from one of our robots.",
+      codes: "P-1G P-5A P-5C P-5E P-6B P-8A P-8C P-10A P-10B P-10C P-10D P-10E P-10G R1-8A R1-8B R1-8C R1-8D R1-10A R2-9A R2-9B R2-9C R2-9D" },
+    { area: "class", title: "Shop safety",
+      what: "Safety glasses and other PPE, OSHA, lockout before reaching in, battery acid and damaged batteries: what is hazardous and where it goes.",
+      codes: "P-3B P-3C P-3D P-3E R1-4B R1-4C R1-4D R1-4E R2-4B R2-4C R2-4D" },
+    { area: "class", title: "The engineering notebook",
+      what: "What a page holds, why it is dated and never erased, and how it serves awards and patents.",
+      codes: "P-2B P-2E P-8D R1-8G R2-9G" },
+    { area: "class", title: "Measuring with calipers",
+      what: "Reading a caliper and a micrometer, tolerance, and measuring the same part three times.",
+      codes: "P-3H R1-9B R2-10B" },
+    { area: "class", title: "Engineering materials",
+      what: "Aluminum, polycarbonate, steel and 3D-printed plastics: strength, stiffness, weight, and how each is tested.",
+      codes: "P-5B" },
+    { area: "class", title: "Quality and Six Sigma",
+      what: "Defects, variation, the DMAIC steps, using our own match logs as the data.",
+      codes: "R1-8E R1-8F R2-9E R2-9F" },
+    { area: "class", title: "Testing and predicting failure",
+      what: "Test against the requirements, find the weakest part first, count the failures.",
+      codes: "P-10F P-10H R1-10D R2-11E" },
+    { area: "class", title: "Drawings and CAD",
+      what: "Line types, views, dimensions and sections, then the same part in Onshape.",
+      codes: "P-9A P-9C P-9D P-9E P-9F P-9H P-2C" },
+    { area: "class", title: "Running a project and a team",
+      what: "A build-season schedule: starting, planning, doing, checking and closing; the roles on a team; settling a disagreement.",
+      codes: "R1-3A R1-3B R1-2A R1-2B R2-3A R2-3B R2-2A P-8B" },
+    { area: "class", title: "Careers in robotics",
+      what: "Technician, technologist and engineer; certifications, apprenticeships, degrees and ABET.",
+      codes: "P-1E P-6C P-7B R1-1A R1-1B R1-1C R1-1G R1-1H R1-1I" },
+    { area: "class", title: "Technology and people",
+      what: "How engineering fields grew, what automation changes, what comes next, and engineering ethics.",
+      codes: "P-1A P-4A P-4B P-4C P-4D P-6D P-7C R1-1D" },
+  ],
 };
+
+/* The appendix (Stuart 12-24: "each standard for each class and maps where they are introduced or taught and what
+   lesson, also highlight what we are missing"): four pages at the end of the book, made from the data above so they
+   can't fall behind it. They are lessons like any other, so the tool, the team's site and lessons.json all have them.
+   A table's `marks` gives each row's state (missing, introduced, taught) for the color; the words say it too. */
+function teksPages(L, UNITS) {
+  const safe = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const SAY = { taught: "✓ Taught", introduced: "◐ Introduced only", missing: "✗ Missing" };
+  const NAME = { P: "teks_principles", R1: "teks_robotics1", R2: "teks_robotics2" };
+  const part = code => code.split("-")[1], of = (code, c) => code.startsWith(c + "-"), full = code => /[A-Z]$/.test(code);
+  const at = {};
+  for (const code of Object.keys(TEKS.std)) if (full(code)) at[code] = { taught: [], introduced: [] };
+  for (const key of UNITS.flatMap(u => u.lessons)) {
+    const [taught, introduced] = TEKS.map[key] || ["", ""];
+    for (const x of taught.split(" ")) if (at[x]) at[x].taught.push(key);
+    for (const x of introduced.split(" ")) if (at[x]) at[x].introduced.push(key);
+  }
+  const state = code => at[code].taught.length ? "taught" : at[code].introduced.length ? "introduced" : "missing";
+  const go = (key, words) => `<span class="term" tabindex="0" data-learn="${key}">${safe(words || L[key].title)}</span>`;
+  const list = keys => keys.map(k => go(k)).join(", ") || "None";
+  const plan = code => TEKS.add.filter(a => a.codes.split(" ").includes(code)).map(a => a.title).join("; ");
+  const toAdd = code => plan(code) ? `Add a lesson: ${safe(plan(code))}` : "Done in class: no lesson suggested";
+  const codes = c => Object.keys(at).filter(x => of(x, c));
+  const count = (c, s) => codes(c).filter(x => state(x) === s).length;
+  const source = "Texas Education Agency, 19 TAC Chapter 127, Subchapter I, August 2025 update.";
+  const pages = {};
+
+  const tables = [{
+    caption: "The three classes", head: ["Class", "Standards", "✓ Taught", "◐ Introduced only", "✗ Missing"],
+    rows: Object.entries(TEKS.courses).map(([c, x]) => [go(NAME[c], x.name), String(codes(c).length),
+      ...["taught", "introduced", "missing"].map(s => `${count(c, s)} (${Math.round(100 * count(c, s) / codes(c).length)}%)`)]),
+    note: source,
+  }];
+  for (const [area, caption] of [["controls", "Lessons to add: controls and robotics, most useful first"], ["class", "Lessons to add: the rest of the classes, most useful first"]]) {
+    tables.push({ caption, head: ["Lesson to add", "What it would hold", "Standards it would cover"],
+      rows: TEKS.add.filter(a => a.area === area).map(a => [safe(a.title), safe(a.what),
+        Object.entries(TEKS.courses).map(([c, x]) => [x.name, a.codes.split(" ").filter(y => of(y, c)).map(part)])
+          .filter(([, p]) => p.length).map(([n, p]) => `${n}: ${p.join(", ")}`).join("; ")]) });
+  }
+  for (const [c, x] of Object.entries(TEKS.courses)) {
+    const gone = codes(c).filter(y => state(y) === "missing"), part1 = codes(c).filter(y => state(y) === "introduced");
+    if (gone.length) tables.push({ caption: `${x.name}: missing (${gone.length})`, head: ["Standard", "The student", "What would cover it"],
+      rows: gone.map(y => [part(y), TEKS.std[y], toAdd(y)]), marks: gone.map(() => "missing") });
+    if (part1.length) tables.push({ caption: `${x.name}: introduced, not yet taught (${part1.length})`, head: ["Standard", "The student", "Introduced in", "What would teach it"],
+      rows: part1.map(y => [part(y), TEKS.std[y], list(at[y].introduced), plan(y) ? toAdd(y) : "Go further in the lessons that introduce it, or do it in class"]),
+      marks: part1.map(() => "introduced") });
+  }
+  pages.teks_gaps = {
+    title: "Standards: what's covered and what's missing",
+    short: "How much of each class's Texas standards the lessons cover, and every standard they don't.",
+    body: [
+      `Texas lists what each class must teach in its standards, called TEKS. This page counts how many of them these lessons cover, and lists every one still missing. Each class has its own page with all of its standards: ${Object.entries(TEKS.courses).map(([c, x]) => go(NAME[c], x.name)).join(", ")}.`,
+      "<b>✓ Taught</b>: a lesson explains it, or a topic it names, with a worked example or a drawing. <b>◐ Introduced only</b>: a lesson gives the background, or one part of it. <b>✗ Missing</b>: no lesson does either.",
+      "Many of the missing ones are things a student does: keep a notebook, draw a part, build something. A lesson can prepare for those, but the class has to do them. The teacher decides when a standard is met. Each class must also teach the employability skills in §127.15, which these lessons don't cover.",
+    ],
+    tables,
+  };
+  for (const [c, x] of Object.entries(TEKS.courses)) {
+    const strands = Object.keys(TEKS.std).filter(y => of(y, c) && !full(y));
+    pages[NAME[c]] = {
+      title: `${x.name}: every standard`,
+      short: `All ${codes(c).length} standards of ${x.name} (§${x.section}), and the lessons that introduce and teach each one.`,
+      body: [
+        `Of ${codes(c).length} standards, ${count(c, "taught")} are taught, ${count(c, "introduced")} are introduced only and ${count(c, "missing")} are missing. A lesson's name opens it. ${go("teks_gaps", "What's covered and what's missing")} lists only the gaps, for all three classes.`,
+      ],
+      tables: strands.map((s, i) => {
+        const mine = codes(c).filter(y => new RegExp(`^${s}[A-Z]$`).test(y));
+        return { caption: `(${part(s)}) ${TEKS.std[s]}`, head: ["Standard", "The student", "Status", "Introduced in", "Taught in"],
+          rows: mine.map(y => [part(y), TEKS.std[y], `<b>${SAY[state(y)]}</b>`, list(at[y].introduced),
+            state(y) === "taught" ? list(at[y].taught) : state(y) === "missing" ? toAdd(y) : plan(y) ? toAdd(y) : "None: the lessons that introduce it could go further"]),
+          marks: mine.map(state), ...(i === strands.length - 1 ? { note: source } : {}) };
+      }),
+    };
+  }
+  for (const p of Object.values(pages)) p.links = ["tea_teks"];
+  return pages;
+}

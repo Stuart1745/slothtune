@@ -479,6 +479,16 @@
     "trajectory_optimization",
     "mpc"
    ]
+  },
+  {
+   "id": "teks",
+   "title": "Appendix: Texas standards (TEKS)",
+   "lessons": [
+    "teks_gaps",
+    "teks_principles",
+    "teks_robotics1",
+    "teks_robotics2"
+   ]
   }
  ],
  "lessons": {
@@ -19500,6 +19510,3108 @@
      "url": "https://www.reca.lc/flywheel",
      "label": "ReCalc: flywheel calculator"
     },
+    {
+     "url": "https://tea.texas.gov/laws-and-rules/sboe-rules-tac/sboe-tac-currently-effect/ch127i.pdf",
+     "label": "The Texas standards (TEKS) for engineering and robotics courses, TEA"
+    }
+   ]
+  },
+  "teks_gaps": {
+   "title": "Standards: what's covered and what's missing",
+   "short": "How much of each class's Texas standards the lessons cover, and every standard they don't.",
+   "body": [
+    "Texas lists what each class must teach in its standards, called TEKS. This page counts how many of them these lessons cover, and lists every one still missing. Each class has its own page with all of its standards: <span class=\"term\" tabindex=\"0\" data-learn=\"teks_principles\">Principles of Applied Engineering</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"teks_robotics1\">Robotics I</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"teks_robotics2\">Robotics II</span>.",
+    "<b>✓ Taught</b>: a lesson explains it, or a topic it names, with a worked example or a drawing. <b>◐ Introduced only</b>: a lesson gives the background, or one part of it. <b>✗ Missing</b>: no lesson does either.",
+    "Many of the missing ones are things a student does: keep a notebook, draw a part, build something. A lesson can prepare for those, but the class has to do them. The teacher decides when a standard is met. Each class must also teach the employability skills in §127.15, which these lessons don't cover."
+   ],
+   "tables": [
+    {
+     "caption": "The three classes",
+     "head": [
+      "Class",
+      "Standards",
+      "✓ Taught",
+      "◐ Introduced only",
+      "✗ Missing"
+     ],
+     "rows": [
+      [
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"teks_principles\">Principles of Applied Engineering</span>",
+       "61",
+       "5 (8%)",
+       "7 (11%)",
+       "49 (80%)"
+      ],
+      [
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"teks_robotics1\">Robotics I</span>",
+       "53",
+       "10 (19%)",
+       "13 (25%)",
+       "30 (57%)"
+      ],
+      [
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"teks_robotics2\">Robotics II</span>",
+       "71",
+       "24 (34%)",
+       "18 (25%)",
+       "29 (41%)"
+      ]
+     ],
+     "note": "Texas Education Agency, 19 TAC Chapter 127, Subchapter I, August 2025 update."
+    },
+    {
+     "caption": "Lessons to add: controls and robotics, most useful first",
+     "head": [
+      "Lesson to add",
+      "What it would hold",
+      "Standards it would cover"
+     ],
+     "rows": [
+      [
+       "Sizing an arm: torque, gear ratio and payload",
+       "From the piece's weight and the arm's length to the motor, the ratio, the time it takes and the current, with a safety margin.",
+       "Robotics I: 7B"
+      ],
+      [
+       "Driving a distance with encoders",
+       "Counts to inches to a stop at 10 ft: measure, compute, test, correct.",
+       "Robotics II: 6J"
+      ],
+      [
+       "Planning a path",
+       "Waypoints and geometry: a route around an obstacle, the turns and distances in it, and correcting it from the encoders, gyro and camera together.",
+       "Robotics II: 6K"
+      ],
+      [
+       "Reading and drawing a wiring schematic",
+       "The symbols, then our own robot's power and CAN schematic, read and redrawn.",
+       "Robotics I: 8H; Robotics II: 9H"
+      ],
+      [
+       "How the robot's systems work together",
+       "Power, control, communication, sensing and mechanisms as one system, traced through picking up one piece.",
+       "Principles of Applied Engineering: 1D, 6A, 7A"
+      ]
+     ]
+    },
+    {
+     "caption": "Lessons to add: the rest of the classes, most useful first",
+     "head": [
+      "Lesson to add",
+      "What it would hold",
+      "Standards it would cover"
+     ],
+     "rows": [
+      [
+       "The engineering design process",
+       "Define, research, brainstorm, choose with a decision matrix, prototype, test, improve, on a real mechanism from one of our robots.",
+       "Principles of Applied Engineering: 1G, 5A, 5C, 5E, 6B, 8A, 8C, 10A, 10B, 10C, 10D, 10E, 10G; Robotics I: 8A, 8B, 8C, 8D, 10A; Robotics II: 9A, 9B, 9C, 9D"
+      ],
+      [
+       "Shop safety",
+       "Safety glasses and other PPE, OSHA, lockout before reaching in, battery acid and damaged batteries: what is hazardous and where it goes.",
+       "Principles of Applied Engineering: 3B, 3C, 3D, 3E; Robotics I: 4B, 4C, 4D, 4E; Robotics II: 4B, 4C, 4D"
+      ],
+      [
+       "The engineering notebook",
+       "What a page holds, why it is dated and never erased, and how it serves awards and patents.",
+       "Principles of Applied Engineering: 2B, 2E, 8D; Robotics I: 8G; Robotics II: 9G"
+      ],
+      [
+       "Measuring with calipers",
+       "Reading a caliper and a micrometer, tolerance, and measuring the same part three times.",
+       "Principles of Applied Engineering: 3H; Robotics I: 9B; Robotics II: 10B"
+      ],
+      [
+       "Engineering materials",
+       "Aluminum, polycarbonate, steel and 3D-printed plastics: strength, stiffness, weight, and how each is tested.",
+       "Principles of Applied Engineering: 5B"
+      ],
+      [
+       "Quality and Six Sigma",
+       "Defects, variation, the DMAIC steps, using our own match logs as the data.",
+       "Robotics I: 8E, 8F; Robotics II: 9E, 9F"
+      ],
+      [
+       "Testing and predicting failure",
+       "Test against the requirements, find the weakest part first, count the failures.",
+       "Principles of Applied Engineering: 10F, 10H; Robotics I: 10D; Robotics II: 11E"
+      ],
+      [
+       "Drawings and CAD",
+       "Line types, views, dimensions and sections, then the same part in Onshape.",
+       "Principles of Applied Engineering: 9A, 9C, 9D, 9E, 9F, 9H, 2C"
+      ],
+      [
+       "Running a project and a team",
+       "A build-season schedule: starting, planning, doing, checking and closing; the roles on a team; settling a disagreement.",
+       "Principles of Applied Engineering: 8B; Robotics I: 3A, 3B, 2A, 2B; Robotics II: 3A, 3B, 2A"
+      ],
+      [
+       "Careers in robotics",
+       "Technician, technologist and engineer; certifications, apprenticeships, degrees and ABET.",
+       "Principles of Applied Engineering: 1E, 6C, 7B; Robotics I: 1A, 1B, 1C, 1G, 1H, 1I"
+      ],
+      [
+       "Technology and people",
+       "How engineering fields grew, what automation changes, what comes next, and engineering ethics.",
+       "Principles of Applied Engineering: 1A, 4A, 4B, 4C, 4D, 6D, 7C; Robotics I: 1D"
+      ]
+     ]
+    },
+    {
+     "caption": "Principles of Applied Engineering: missing (49)",
+     "head": [
+      "Standard",
+      "The student",
+      "What would cover it"
+     ],
+     "rows": [
+      [
+       "1A",
+       "investigate and report on the history of engineering disciplines, including chemical, civil, electrical, and mechanical engineering",
+       "Add a lesson: Technology and people"
+      ],
+      [
+       "1E",
+       "compare engineering, science, and technology career paths, including entry-level employment, military service, apprenticeships, community and technical colleges, and universities",
+       "Add a lesson: Careers in robotics"
+      ],
+      [
+       "1F",
+       "conduct and present research on emerging and innovative technology",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "1G",
+       "demonstrate proficiency of the engineering design process",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "2A",
+       "use clear and concise written, verbal, and visual communication techniques",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "2B",
+       "maintain a design and computation engineering notebook",
+       "Add a lesson: The engineering notebook"
+      ],
+      [
+       "2C",
+       "develop and present ideas using sketching and computer-aided design and drafting (CADD)",
+       "Add a lesson: Drawings and CAD"
+      ],
+      [
+       "2D",
+       "draw conclusions using industry-standard visualization techniques and media",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "2E",
+       "maintain a paper or digital portfolio using the engineering documentation process",
+       "Add a lesson: The engineering notebook"
+      ],
+      [
+       "2F",
+       "use collaborative tools such as desktop or web-based applications to share and develop information",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "3A",
+       "master relevant safety tests",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "3B",
+       "follow lab safety guidelines as prescribed by instructor in compliance with local, state, and federal regulations",
+       "Add a lesson: Shop safety"
+      ],
+      [
+       "3C",
+       "identify industry safety terminology related to the personal work environment such as Occupational Safety and Health Administration (OSHA), American Society of Mechanical Engineers (ASME), and personal protective equipment (PPE)",
+       "Add a lesson: Shop safety"
+      ],
+      [
+       "3D",
+       "recognize the classification of hazardous materials and wastes",
+       "Add a lesson: Shop safety"
+      ],
+      [
+       "3E",
+       "describe appropriate ways to dispose of hazardous materials and wastes",
+       "Add a lesson: Shop safety"
+      ],
+      [
+       "3F",
+       "maintain, safely handle, and properly store laboratory equipment",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "4A",
+       "describe how technology has affected individuals, societies, cultures, economies, and environments",
+       "Add a lesson: Technology and people"
+      ],
+      [
+       "4B",
+       "describe how the development and use of technology influenced past events",
+       "Add a lesson: Technology and people"
+      ],
+      [
+       "4C",
+       "describe how and why technology progresses",
+       "Add a lesson: Technology and people"
+      ],
+      [
+       "4D",
+       "predict possible changes caused by the advances of technology",
+       "Add a lesson: Technology and people"
+      ],
+      [
+       "5A",
+       "identify and describe an engineering design process needed for a project, including the design process and prototype development and initiating, planning, executing, monitoring and controlling, and closing a project",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "5C",
+       "use problem-solving techniques to develop technological solutions such as product, process, or system",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "5E",
+       "assess the risks and benefits of a design solution",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "6A",
+       "describe applications of robotics, process control, and automation systems",
+       "Add a lesson: How the robot's systems work together"
+      ],
+      [
+       "6C",
+       "identify fields and career opportunities related to robotics, process control, and automation systems",
+       "Add a lesson: Careers in robotics"
+      ],
+      [
+       "6D",
+       "identify emerging trends in robotics, process control, and automation systems",
+       "Add a lesson: Technology and people"
+      ],
+      [
+       "7B",
+       "describe career opportunities in electrical and mechanical systems",
+       "Add a lesson: Careers in robotics"
+      ],
+      [
+       "7C",
+       "identify emerging trends in electrical and mechanical systems",
+       "Add a lesson: Technology and people"
+      ],
+      [
+       "8A",
+       "apply the design process, including decision matrices, as a team participant",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "8B",
+       "perform different roles within the project as a team member",
+       "Add a lesson: Running a project and a team"
+      ],
+      [
+       "8C",
+       "formulate decisions using collaborative strategies such as decision and design matrices and conflict resolution",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "8D",
+       "maintain an engineering notebook for the project",
+       "Add a lesson: The engineering notebook"
+      ],
+      [
+       "8E",
+       "develop and test the model for the project",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "8F",
+       "demonstrate communication skills by preparing and presenting the project, including building consensus setback resolution and decision matrices",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "9A",
+       "set up, create, and modify drawings",
+       "Add a lesson: Drawings and CAD"
+      ],
+      [
+       "9B",
+       "store and retrieve geometry",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "9C",
+       "demonstrate and use appropriate line types in engineering drawings",
+       "Add a lesson: Drawings and CAD"
+      ],
+      [
+       "9D",
+       "draw two-dimensional, single-view objects",
+       "Add a lesson: Drawings and CAD"
+      ],
+      [
+       "9E",
+       "create multi-view working drawings using orthographic projection",
+       "Add a lesson: Drawings and CAD"
+      ],
+      [
+       "9F",
+       "dimension objects using current American National Standards Institute (ANSI) standards",
+       "Add a lesson: Drawings and CAD"
+      ],
+      [
+       "9G",
+       "draw single-line two-dimensional pictorial representations",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "9H",
+       "create working drawings that include section views",
+       "Add a lesson: Drawings and CAD"
+      ],
+      [
+       "10A",
+       "identify and define an engineering problem",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "10B",
+       "formulate goals, objectives, and requirements to solve an engineering problem",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "10C",
+       "determine the design parameters such as materials, personnel, resources, funding, manufacturability, feasibility, and time associated with an engineering problem",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "10D",
+       "establish and evaluate potential constraints, including health, safety, social, environmental, ethical, political, regulatory, and legal, pertaining to a problem",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "10E",
+       "identify or create alternative solutions to a problem using a variety of techniques such as brainstorming, reverse engineering, and researching engineered and natural solutions",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "10G",
+       "apply structured techniques such as a decision tree, design matrix, or cost-benefit analysis to select and justify a preferred solution to a problem",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "10I",
+       "prepare a project report that clearly documents the designs, decisions, and activities during each phase of the engineering design process",
+       "Done in class: no lesson suggested"
+      ]
+     ],
+     "marks": [
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing"
+     ]
+    },
+    {
+     "caption": "Principles of Applied Engineering: introduced, not yet taught (7)",
+     "head": [
+      "Standard",
+      "The student",
+      "Introduced in",
+      "What would teach it"
+     ],
+     "rows": [
+      [
+       "1D",
+       "describe how technological systems interact to achieve common goals",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"can_bus\">The CAN bus</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"frc_can_id\">FRC's CAN ID</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"can_heartbeat\">The robot's heartbeat</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"can_frame\">A CAN message</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"can_arbitration\">Who talks first (arbitration)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"can_load\">CAN bus load</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"can_fd\">CAN FD and more buses</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"robot_network\">The robot's network</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"networktables\">NetworkTables</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"nt_timing\">How fresh a value is</span>",
+       "Add a lesson: How the robot's systems work together"
+      ],
+      [
+       "3H",
+       "demonstrate the use of precision measuring instruments",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"straight_edge\">Why a straight-edge</span>",
+       "Add a lesson: Measuring with calipers"
+      ],
+      [
+       "5B",
+       "identify the chemical, mechanical, and physical properties of engineering materials and identify testing methods associated with the materials",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"lead_acid\">How a lead-acid battery works</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"battery_types\">Battery types: lead-acid, NiCd, LiPo, LiFePO4, Li-ion</span>",
+       "Add a lesson: Engineering materials"
+      ],
+      [
+       "6B",
+       "apply design concepts to problems in robotics, process control, and automation systems",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"design_for_control\">Build it to be controllable</span>",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "7A",
+       "describe the applications of electrical and mechanical systems",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"ohms_law\">Ohm's law: volts, amps, ohms and watts</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"dc_ac\">DC and AC power</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"three_phase\">Phased power: single, split and three-phase</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"power_path\">The power path</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"pdh\">PDH: the Power Distribution Hub</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"breaker_sizing\">Breakers and current limits</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"motor_basics\">What a motor's numbers mean</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"brushed_brushless\">Brushed and brushless motors</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"mech_elevator\">Elevators: continuous and cascade</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"can_bus\">The CAN bus</span>",
+       "Add a lesson: How the robot's systems work together"
+      ],
+      [
+       "10F",
+       "test and evaluate proposed solutions using engineering methods such as creating models, prototypes, mock-ups, or simulations or performing critical design review, statistical analysis, or experiments",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"noise_basics\">Noise, average and spread</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"r_squared\">R² (how well a fit fits)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"model_tuning\">Measure, then compute</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"least_squares\">Fitting the model (least squares)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"score_noise\">Why the same gains score differently</span>",
+       "Add a lesson: Testing and predicting failure"
+      ],
+      [
+       "10H",
+       "predict performance, failure modes, and reliability of a design solution",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"brownouts\">Preventing brownouts</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_work\">Force, work and power</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"motor_curve\">Reading a motor curve</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"motor_model\">From datasheet to model</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"cad_physics\">Physics from the CAD</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"what_if\">The 'what if' prediction</span>",
+       "Add a lesson: Testing and predicting failure"
+      ]
+     ],
+     "marks": [
+      "introduced",
+      "introduced",
+      "introduced",
+      "introduced",
+      "introduced",
+      "introduced",
+      "introduced"
+     ]
+    },
+    {
+     "caption": "Robotics I: missing (30)",
+     "head": [
+      "Standard",
+      "The student",
+      "What would cover it"
+     ],
+     "rows": [
+      [
+       "1A",
+       "distinguish the differences among an engineering technician, engineering technologist, and engineer",
+       "Add a lesson: Careers in robotics"
+      ],
+      [
+       "1B",
+       "identify employment and career opportunities",
+       "Add a lesson: Careers in robotics"
+      ],
+      [
+       "1C",
+       "identify industry certifications",
+       "Add a lesson: Careers in robotics"
+      ],
+      [
+       "1D",
+       "discuss ethical issues related to engineering and technology and incorporate proper ethics in submitted projects",
+       "Add a lesson: Technology and people"
+      ],
+      [
+       "1E",
+       "identify and demonstrate respect for diversity in the workplace",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "1F",
+       "identify appropriate actions and consequences relating to discrimination, harassment, and inequality",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "1G",
+       "explore robotic engineering careers and preparation programs",
+       "Add a lesson: Careers in robotics"
+      ],
+      [
+       "1H",
+       "explore career preparation learning experiences, including job shadowing, mentoring, and apprenticeship training",
+       "Add a lesson: Careers in robotics"
+      ],
+      [
+       "1I",
+       "discuss Accreditation Board for Engineering and Technology (ABET) accreditation and implications",
+       "Add a lesson: Careers in robotics"
+      ],
+      [
+       "2A",
+       "explain the importance of teamwork in the field of robotics",
+       "Add a lesson: Running a project and a team"
+      ],
+      [
+       "2B",
+       "apply principles of effective problem solving in teams to collaboration and conflict resolution",
+       "Add a lesson: Running a project and a team"
+      ],
+      [
+       "2C",
+       "demonstrate proper attitudes as a team leader and team member",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "3A",
+       "implement project management methodologies, including initiating, planning, executing, monitoring and controlling, and closing a project",
+       "Add a lesson: Running a project and a team"
+      ],
+      [
+       "3B",
+       "develop a project schedule and complete work according to established criteria",
+       "Add a lesson: Running a project and a team"
+      ],
+      [
+       "3C",
+       "participate in the organization and operation of a real or simulated engineering project",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "3D",
+       "develop a plan for production of an individual product",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "4A",
+       "master relevant safety tests",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "4C",
+       "identify governmental and organizational regulations for health and safety in the workplace related to electronics",
+       "Add a lesson: Shop safety"
+      ],
+      [
+       "4D",
+       "identify and classify hazardous materials and wastes according to Occupational Safety and Health Administration (OSHA) regulations",
+       "Add a lesson: Shop safety"
+      ],
+      [
+       "4E",
+       "dispose of hazardous materials and wastes appropriately",
+       "Add a lesson: Shop safety"
+      ],
+      [
+       "4F",
+       "perform maintenance on selected tools, equipment, and machines",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "4G",
+       "handle and store tools and materials correctly",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "8A",
+       "demonstrate an understanding of and discuss the design process",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "8D",
+       "apply decision-making strategies when developing solutions",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "8F",
+       "describe perceptions of the quality of products and how they affect engineering decisions",
+       "Add a lesson: Quality and Six Sigma"
+      ],
+      [
+       "8G",
+       "use an engineering notebook to document the project design process as a legal document",
+       "Add a lesson: The engineering notebook"
+      ],
+      [
+       "10A",
+       "identify and describe the steps needed to produce a prototype",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "10C",
+       "construct a robotic or automated system to perform specified operations using the design process",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "10E",
+       "refine the design of a robotic or automated system to ensure quality, efficiency, and manufacturability of the final product",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "10F",
+       "present the final product using a variety of media",
+       "Done in class: no lesson suggested"
+      ]
+     ],
+     "marks": [
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing"
+     ]
+    },
+    {
+     "caption": "Robotics I: introduced, not yet taught (13)",
+     "head": [
+      "Standard",
+      "The student",
+      "Introduced in",
+      "What would teach it"
+     ],
+     "rows": [
+      [
+       "4B",
+       "comply with safety guidelines as described in various manuals, instructions, and regulations",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"robot_mode\">Robot modes</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"environment\">Where the robot is</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"deadman\">Deadman</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"battery_charging\">Charging a battery</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"coast_mode\">Coast mode</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"can_heartbeat\">The robot's heartbeat</span>",
+       "Add a lesson: Shop safety"
+      ],
+      [
+       "5A",
+       "demonstrate the use of computers to manipulate a robotic or automated system and associated subsystems",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"robot_mode\">Robot modes</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"first_ds_2027\">The 2027 FIRST Driver Station</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"systemcore_2027\">Moving to SystemCore in 2027</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"robot_network\">The robot's network</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"team_numbers\">One team number, everywhere</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"networktables\">NetworkTables</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"dashboards\">Dashboards</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"deadband\">Deadband</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"yagsl\">YAGSL</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"redeploy\">Why redeploy</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"robot_code_pull\">Pulling the robot's code off the robot</span>",
+       "Go further in the lessons that introduce it, or do it in class"
+      ],
+      [
+       "5B",
+       "maintain systems to ensure safe and proper function and precision operation",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"battery\">The battery</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"battery_charging\">Charging a battery</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"brownouts\">Preventing brownouts</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"wiggle_test\">The wiggle test</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"after_match\">After the match: reading the logs for what to fix</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"heat_estimate\">Heat estimate</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"derate\">Derate</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"thermal_override\">Thermal override</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"spark_firmware\">SPARK firmware</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"roborio_team\">Setting a roboRIO's team number</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"roborio_imaging\">Imaging a roboRIO</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"radio_program\">Programming the radio</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"radio_firmware\">Re-flashing the radio</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"stick_drift\">Stick drift</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"button_bounce\">Button bounce</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"backlash\">Backlash: the slack in the gears</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"canandgyro\">The Canandgyro</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"hand_check\">The hand check</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"bevel_gear\">Bevel gear direction</span>",
+       "Go further in the lessons that introduce it, or do it in class"
+      ],
+      [
+       "7B",
+       "describe the relationship between torque and gear ratio to weight of payload in a robotic arm operation",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"phys_rotation\">Turning motion: angle, spin speed and torque</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_com\">Center of mass: the balance point</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"mech_arm\">Arms (pivots)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"mech_linkage\">Linkages, grippers and end effectors</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"gear_ratio\">Gear ratio</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kG\">kG - gravity (kCos for an arm)</span>",
+       "Add a lesson: Sizing an arm: torque, gear ratio and payload"
+      ],
+      [
+       "8B",
+       "think critically, identify the system constraints, and make fact-based decisions",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"design_for_control\">Build it to be controllable</span>",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "8C",
+       "apply testing and reiteration strategies to develop or improve a product",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"after_match\">After the match: reading the logs for what to fix</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"check_runs\">Check runs: how hard to push</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"tune_order\">Tune everything: why this order</span>",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "8E",
+       "identify quality-control issues in engineering design and production",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"build_quality\">How the robot's records show how it's built</span>",
+       "Add a lesson: Quality and Six Sigma"
+      ],
+      [
+       "8H",
+       "interpret industry standard system schematics",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"power_path\">The power path</span>",
+       "Add a lesson: Reading and drawing a wiring schematic"
+      ],
+      [
+       "9A",
+       "use tools and laboratory equipment in a safe manner to construct and repair systems",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"wire_strip_table\">Strip, wire and ferrule: one table</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"crimp_powerpole\">Crimping an Anderson Powerpole</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"crimp_sb50\">The battery's SB50 (with 4 AWG)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"crimp_molex_sl\">Crimping a Molex SL (CAN)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"wago_lever\">WAGO lever nuts and lever terminals</span>",
+       "Go further in the lessons that introduce it, or do it in class"
+      ],
+      [
+       "9B",
+       "use precision measuring instruments to analyze systems and prototypes",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"field_survey\">Surveying the field's tags</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"overhead_camera\">Calibrating the overhead camera</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"straight_edge\">Why a straight-edge</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"wheel_size\">Wheel size</span>",
+       "Add a lesson: Measuring with calipers"
+      ],
+      [
+       "9C",
+       "use multiple software applications to simulate robot behavior and present concepts",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"simulator\">The simulator</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"sim_vs_real\">Why the simulator's gains differ</span>",
+       "Go further in the lessons that introduce it, or do it in class"
+      ],
+      [
+       "10B",
+       "identify and use appropriate tools, equipment, machines, and materials to produce the prototype",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"wire_gauge\">Wire gauge (AWG)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"wire_strip_table\">Strip, wire and ferrule: one table</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"crimp_powerpole\">Crimping an Anderson Powerpole</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"crimp_sb50\">The battery's SB50 (with 4 AWG)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"crimp_molex_sl\">Crimping a Molex SL (CAN)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"wago_lever\">WAGO lever nuts and lever terminals</span>",
+       "Go further in the lessons that introduce it, or do it in class"
+      ],
+      [
+       "10D",
+       "test and evaluate the design in relation to pre-established requirements such as criteria and constraints",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"slip_current\">Slip current</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"step_response\">A step response</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"tune_score\">The score: points for each goal</span>",
+       "Add a lesson: Testing and predicting failure"
+      ]
+     ],
+     "marks": [
+      "introduced",
+      "introduced",
+      "introduced",
+      "introduced",
+      "introduced",
+      "introduced",
+      "introduced",
+      "introduced",
+      "introduced",
+      "introduced",
+      "introduced",
+      "introduced",
+      "introduced"
+     ]
+    },
+    {
+     "caption": "Robotics II: missing (29)",
+     "head": [
+      "Standard",
+      "The student",
+      "What would cover it"
+     ],
+     "rows": [
+      [
+       "1C",
+       "select tools, including real objects, manipulatives, paper and pencil, and technology as appropriate, and techniques, including mental math, estimation, and number sense as appropriate, to solve problems",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "1E",
+       "create and use representations to organize, record, and communicate mathematical ideas",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "2A",
+       "demonstrate an understanding of and discuss how teams function",
+       "Add a lesson: Running a project and a team"
+      ],
+      [
+       "2B",
+       "apply teamwork to solve problems",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "2C",
+       "follow directions and decisions of responsible individuals of the project team",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "2D",
+       "participate in establishing team procedures and team norms",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "2E",
+       "work cooperatively with others to set and accomplish goals in both competitive and non-competitive situations",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "3A",
+       "implement project management methodologies, including initiating, planning, executing, monitoring and controlling, and closing a project",
+       "Add a lesson: Running a project and a team"
+      ],
+      [
+       "3B",
+       "develop a project schedule and complete work according to established criteria",
+       "Add a lesson: Running a project and a team"
+      ],
+      [
+       "3C",
+       "participate in the organization and operation of a real or simulated engineering project",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "3D",
+       "translate and employ a Project Management Plan for production of a product",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "4A",
+       "master relevant safety tests",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "4C",
+       "identify and classify hazardous materials and wastes according to Occupational Safety and Health Administration (OSHA) regulations",
+       "Add a lesson: Shop safety"
+      ],
+      [
+       "4D",
+       "dispose of hazardous materials and wastes appropriately",
+       "Add a lesson: Shop safety"
+      ],
+      [
+       "4E",
+       "comply with established guidelines for working in a lab environment",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "4F",
+       "handle and store tools and materials correctly",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "4G",
+       "employ established inventory control and organization procedures",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "9A",
+       "implement the design process",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "9D",
+       "apply and defend decision-making strategies when developing solutions",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "9E",
+       "identify and improve quality-control issues in engineering design and production",
+       "Add a lesson: Quality and Six Sigma"
+      ],
+      [
+       "9F",
+       "apply Six Sigma to analyze the quality of products and how it affects engineering decisions",
+       "Add a lesson: Quality and Six Sigma"
+      ],
+      [
+       "9G",
+       "use an engineering notebook to document the project design process as a legal document",
+       "Add a lesson: The engineering notebook"
+      ],
+      [
+       "9H",
+       "create and interpret industry standard system schematics",
+       "Add a lesson: Reading and drawing a wiring schematic"
+      ],
+      [
+       "10C",
+       "implement a system to identify and track all components of the robotic or automated system and all elements involved with the operation, construction, and manipulative functions",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "11A",
+       "use the design process to design a robotic or automated system that meets pre-established criteria and constraints",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "11C",
+       "implement sensors in the robotic or automated system",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "11D",
+       "construct the robotic or automated system",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "11F",
+       "refine the design of the robotic or automated system to ensure quality, efficiency, and manufacturability of the final robotic or automated system",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "11G",
+       "present the final product using a variety of media",
+       "Done in class: no lesson suggested"
+      ]
+     ],
+     "marks": [
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing"
+     ]
+    },
+    {
+     "caption": "Robotics II: introduced, not yet taught (18)",
+     "head": [
+      "Standard",
+      "The student",
+      "Introduced in",
+      "What would teach it"
+     ],
+     "rows": [
+      [
+       "1A",
+       "apply mathematics to problems arising in everyday life, society, and the workplace",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"math_algebra_basics\">Solving for the one you don't know</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_ratios_prefixes\">Ratios, percents and metric prefixes</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"units_what\">What a unit is: same thing, different number</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"units_convert\">Converting units, step by step</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_unit_chain\">From motor turns to feet: conversion factors</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_trig_basics\">Right triangles: sine, cosine and tangent</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_algebra_trig\">Algebra and trig for robots</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_projectile\">Projectile motion: a shot's arc</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_arm_forward\">Forward kinematics: from joint angles to the hand</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_arm_inverse\">Inverse kinematics: from where the hand should be to joint angles</span>",
+       "Go further in the lessons that introduce it, or do it in class"
+      ],
+      [
+       "1B",
+       "use a problem-solving model that incorporates analyzing given information, formulating a plan or strategy, determining a solution, justifying the solution, and evaluating the problem-solving process and the reasonableness of the solution",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"math_algebra_basics\">Solving for the one you don't know</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"units_convert\">Converting units, step by step</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_calc_drag\">A shot with air drag, one step at a time</span>",
+       "Go further in the lessons that introduce it, or do it in class"
+      ],
+      [
+       "1D",
+       "communicate mathematical ideas, reasoning, and their implications using multiple representations, including symbols, diagrams, graphs, and language as appropriate",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"math_unit_circle\">The unit circle: angles all the way around</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_vector_sum\">Vectors, scalars and adding them</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_dot_product\">Dot product: how much goes along</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_cross_product\">Cross product: left or right, and torque</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_matrix\">Matrices: grids of numbers that do math in one step</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"measure_graph\">Measuring on a graph</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"state_space\">State: the numbers that describe a mechanism (going deeper)</span>",
+       "Go further in the lessons that introduce it, or do it in class"
+      ],
+      [
+       "1F",
+       "analyze mathematical relationships to connect and communicate mathematical ideas",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"math_determinant\">The determinant: how much area changes</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_identity\">The identity matrix: the one that changes nothing</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_derivative\">Derivatives: how fast it is changing</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_integral\">Integrals: adding up the area</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"least_squares\">Fitting the model (least squares)</span>",
+       "Go further in the lessons that introduce it, or do it in class"
+      ],
+      [
+       "1G",
+       "display, explain, and justify mathematical ideas and arguments using precise mathematical language in written or oral communication",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"math_constants\">Constants: why so many names start with k</span>",
+       "Go further in the lessons that introduce it, or do it in class"
+      ],
+      [
+       "4B",
+       "comply with safety guidelines as described in various manuals, instructions, and regulations",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"robot_mode\">Robot modes</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"environment\">Where the robot is</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"deadman\">Deadman</span>",
+       "Add a lesson: Shop safety"
+      ],
+      [
+       "5A",
+       "demonstrate the use of computers to manipulate a robotic or automated system and associated subsystems",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"first_ds_2027\">The 2027 FIRST Driver Station</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"yagsl\">YAGSL</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"pathplanner_settings\">PathPlanner's settings and the first auto</span>",
+       "Go further in the lessons that introduce it, or do it in class"
+      ],
+      [
+       "5C",
+       "implement feedback control loops used to provide information",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"code_sensor\">A sensor decision, 50 times a second</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"steer_on_absolute\">Steering on the absolute encoder</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"heading_correction\">Heading correction: YAGSL's heading hold</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"ramsete\">What a Ramsete controller is (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"control_loop\">A control loop</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"loop_open_closed\">Open loop and closed loop</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"plant_inversion\">Feedforward from the model (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"feedback\">Feedback (PID)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kP\">kP - the spring</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kD\">kD - the damper</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kI\">kI - the grudge</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"integral_windup\">Integral windup</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"iZone\">IZone</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"rev_units\">REV's units</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"step_response\">A step response</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"dead_time\">Dead time</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"zero_order_hold\">Why a slow loop is a late loop</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"delay_margin\">How much delay a loop can take</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"rise_time\">Rise time</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"overshoot\">Overshoot</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"settling_time\">Settling time</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"steady_state_error\">Steady-state error</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"oscillation\">Oscillation</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"poles\">Poles: the loop's personality (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"saturation\">Saturation</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"ramp_rate\">Ramp rate</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"model_tuning\">Measure, then compute</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"lqr\">LQR: position gains from the model</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"simc\">SIMC: speed-loop gains</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"disturbance_estimate\">Estimating the unknown push (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"spark_modes\">Which gains a SPARK uses</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"ff_uses_setpoint\">Feedforward uses the setpoint</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"maxmotion_position\">MAXMotion position</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"maxmotion_velocity\">MAXMotion velocity</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"allowed_profile_error\">Allowed profile error</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"profiled_pid\">ProfiledPIDController</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"holonomic_follower\">Following a path with swerve</span>",
+       "Go further in the lessons that introduce it, or do it in class"
+      ],
+      [
+       "5D",
+       "implement different types of sensors used in robotic or automated systems and their operations",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"systemcore_2027\">Moving to SystemCore in 2027</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"mech_conveyor\">Conveyors and indexers</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"mech_handoff\">Handoffs</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"pull_resistor\">Pull-up and pull-down resistors</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"limit_switch\">Touch and magnetic limit switches</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"break_beam\">Break-beam sensors</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"time_of_flight\">Time-of-flight distance sensors</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"inversion\">Inversion</span>",
+       "Go further in the lessons that introduce it, or do it in class"
+      ],
+      [
+       "6J",
+       "implement movement control using encoders",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"math_unit_chain\">From motor turns to feet: conversion factors</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_noisy_rate\">Rates from noisy readings</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"encoder_quadrature\">How an encoder counts (quadrature)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"encoder_magnetic\">How a magnetic absolute encoder works</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"motor_encoder\">Motor encoder</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"absolute_encoder\">Absolute encoder</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"inversion\">Inversion</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"offset\">Offset</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"encoder_sync\">Encoder auto-sync</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"steer_on_absolute\">Steering on the absolute encoder</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"swerve_module\">Swerve module</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"odometry\">Odometry</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"wheel_size\">Wheel size</span>",
+       "Add a lesson: Driving a distance with encoders"
+      ],
+      [
+       "6K",
+       "implement path planning using geometry and multiple sensor feedback",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"configuration_space\">Safe moves for arm and elevator</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_camera_chain\">From a tag in the picture to the robot on the field</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"odometry\">Odometry</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"ramsete\">What a Ramsete controller is (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"nonholonomic_followers\">Why swerve doesn't need Ramsete (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"vision_pose\">Vision pose</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"pose_fusion\">Odometry plus cameras</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"pathplanner_model\">PathPlanner's copy of the robot</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"pathplanner_settings\">PathPlanner's settings and the first auto</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kalman_filter\">Blending guesses: the Kalman filter</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"holonomic_follower\">Following a path with swerve</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"trajectory_optimization\">Fastest legal path (Choreo's idea) (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"mpc\">Model predictive control (going deeper)</span>",
+       "Add a lesson: Planning a path"
+      ],
+      [
+       "9B",
+       "demonstrate critical thinking, identify the system constraints, and make fact-based decisions",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"design_for_control\">Build it to be controllable</span>",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "9C",
+       "apply formal testing and reiteration strategies to develop or improve a product",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"check_runs\">Check runs: how hard to push</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"tune_order\">Tune everything: why this order</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"auto_tune\">One round of the auto-tuner</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"drive_levels\">Three driving levels: gentle, normal, flat out</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"score_noise\">Why the same gains score differently</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"explore_grid\">Explore first: a grid of tries</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"advice_rules\">Advice: one rule at a time</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"model_seed\">Smart, step 1: a model of each pod</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"nelder_mead\">Nelder-Mead: the triangle that walks downhill</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"bayes_search\">Smart, step 2: a search that learns from every round</span>",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "10A",
+       "use and maintain tools and laboratory equipment in a safe manner to construct and repair systems",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"crimp_powerpole\">Crimping an Anderson Powerpole</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"crimp_sb50\">The battery's SB50 (with 4 AWG)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"crimp_molex_sl\">Crimping a Molex SL (CAN)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"wago_lever\">WAGO lever nuts and lever terminals</span>",
+       "Go further in the lessons that introduce it, or do it in class"
+      ],
+      [
+       "10B",
+       "use precision measuring instruments to analyze systems and prototypes",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"overhead_camera\">Calibrating the overhead camera</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"straight_edge\">Why a straight-edge</span>",
+       "Add a lesson: Measuring with calipers"
+      ],
+      [
+       "10D",
+       "use multiple software applications to simulate robot behavior and present concepts",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"simulator\">The simulator</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"cad_physics\">Physics from the CAD</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"sim_vs_real\">Why the simulator's gains differ</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"what_if\">The 'what if' prediction</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"discretization\">Turning physics into loop steps (going deeper)</span>",
+       "Go further in the lessons that introduce it, or do it in class"
+      ],
+      [
+       "11B",
+       "identify and use appropriate tools, equipment, machines, and materials to produce the prototype",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"wire_strip_table\">Strip, wire and ferrule: one table</span>",
+       "Go further in the lessons that introduce it, or do it in class"
+      ],
+      [
+       "11E",
+       "use the design process to evaluate and formally test the design",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"tune_score\">The score: points for each goal</span>",
+       "Add a lesson: Testing and predicting failure"
+      ]
+     ],
+     "marks": [
+      "introduced",
+      "introduced",
+      "introduced",
+      "introduced",
+      "introduced",
+      "introduced",
+      "introduced",
+      "introduced",
+      "introduced",
+      "introduced",
+      "introduced",
+      "introduced",
+      "introduced",
+      "introduced",
+      "introduced",
+      "introduced",
+      "introduced",
+      "introduced"
+     ]
+    }
+   ],
+   "links": [
+    {
+     "url": "https://tea.texas.gov/laws-and-rules/sboe-rules-tac/sboe-tac-currently-effect/ch127i.pdf",
+     "label": "The Texas standards (TEKS) for engineering and robotics courses, TEA"
+    }
+   ]
+  },
+  "teks_principles": {
+   "title": "Principles of Applied Engineering: every standard",
+   "short": "All 61 standards of Principles of Applied Engineering (§127.391), and the lessons that introduce and teach each one.",
+   "body": [
+    "Of 61 standards, 5 are taught, 7 are introduced only and 49 are missing. A lesson's name opens it. <span class=\"term\" tabindex=\"0\" data-learn=\"teks_gaps\">What's covered and what's missing</span> lists only the gaps, for all three classes."
+   ],
+   "tables": [
+    {
+     "caption": "(1) The student investigates the components of engineering and technology systems.",
+     "head": [
+      "Standard",
+      "The student",
+      "Status",
+      "Introduced in",
+      "Taught in"
+     ],
+     "rows": [
+      [
+       "1A",
+       "investigate and report on the history of engineering disciplines, including chemical, civil, electrical, and mechanical engineering",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Technology and people"
+      ],
+      [
+       "1B",
+       "identify the inputs, processes, and outputs associated with technological systems",
+       "<b>✓ Taught</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"control_loop\">A control loop</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"loop_open_closed\">Open loop and closed loop</span>"
+      ],
+      [
+       "1C",
+       "describe the difference between open and closed systems",
+       "<b>✓ Taught</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"control_loop\">A control loop</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"feedforward\">Feedforward</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"loop_open_closed\">Open loop and closed loop</span>"
+      ],
+      [
+       "1D",
+       "describe how technological systems interact to achieve common goals",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"can_bus\">The CAN bus</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"frc_can_id\">FRC's CAN ID</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"can_heartbeat\">The robot's heartbeat</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"can_frame\">A CAN message</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"can_arbitration\">Who talks first (arbitration)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"can_load\">CAN bus load</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"can_fd\">CAN FD and more buses</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"robot_network\">The robot's network</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"networktables\">NetworkTables</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"nt_timing\">How fresh a value is</span>",
+       "Add a lesson: How the robot's systems work together"
+      ],
+      [
+       "1E",
+       "compare engineering, science, and technology career paths, including entry-level employment, military service, apprenticeships, community and technical colleges, and universities",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Careers in robotics"
+      ],
+      [
+       "1F",
+       "conduct and present research on emerging and innovative technology",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "1G",
+       "demonstrate proficiency of the engineering design process",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: The engineering design process"
+      ]
+     ],
+     "marks": [
+      "missing",
+      "taught",
+      "taught",
+      "introduced",
+      "missing",
+      "missing",
+      "missing"
+     ]
+    },
+    {
+     "caption": "(2) The student presents conclusions, research findings, and designs using a variety of media throughout the course.",
+     "head": [
+      "Standard",
+      "The student",
+      "Status",
+      "Introduced in",
+      "Taught in"
+     ],
+     "rows": [
+      [
+       "2A",
+       "use clear and concise written, verbal, and visual communication techniques",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "2B",
+       "maintain a design and computation engineering notebook",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: The engineering notebook"
+      ],
+      [
+       "2C",
+       "develop and present ideas using sketching and computer-aided design and drafting (CADD)",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Drawings and CAD"
+      ],
+      [
+       "2D",
+       "draw conclusions using industry-standard visualization techniques and media",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "2E",
+       "maintain a paper or digital portfolio using the engineering documentation process",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: The engineering notebook"
+      ],
+      [
+       "2F",
+       "use collaborative tools such as desktop or web-based applications to share and develop information",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ]
+     ],
+     "marks": [
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing"
+     ]
+    },
+    {
+     "caption": "(3) The student uses appropriate tools and demonstrates safe work habits.",
+     "head": [
+      "Standard",
+      "The student",
+      "Status",
+      "Introduced in",
+      "Taught in"
+     ],
+     "rows": [
+      [
+       "3A",
+       "master relevant safety tests",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "3B",
+       "follow lab safety guidelines as prescribed by instructor in compliance with local, state, and federal regulations",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Shop safety"
+      ],
+      [
+       "3C",
+       "identify industry safety terminology related to the personal work environment such as Occupational Safety and Health Administration (OSHA), American Society of Mechanical Engineers (ASME), and personal protective equipment (PPE)",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Shop safety"
+      ],
+      [
+       "3D",
+       "recognize the classification of hazardous materials and wastes",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Shop safety"
+      ],
+      [
+       "3E",
+       "describe appropriate ways to dispose of hazardous materials and wastes",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Shop safety"
+      ],
+      [
+       "3F",
+       "maintain, safely handle, and properly store laboratory equipment",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "3G",
+       "describe the implications of negligent or improper maintenance",
+       "<b>✓ Taught</b>",
+       "None",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"build_quality\">How the robot's records show how it's built</span>"
+      ],
+      [
+       "3H",
+       "demonstrate the use of precision measuring instruments",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"straight_edge\">Why a straight-edge</span>",
+       "Add a lesson: Measuring with calipers"
+      ]
+     ],
+     "marks": [
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "taught",
+      "introduced"
+     ]
+    },
+    {
+     "caption": "(4) The student describes the factors that affect the progression of technology and analyzes the potential intended and unintended consequences of technological advances.",
+     "head": [
+      "Standard",
+      "The student",
+      "Status",
+      "Introduced in",
+      "Taught in"
+     ],
+     "rows": [
+      [
+       "4A",
+       "describe how technology has affected individuals, societies, cultures, economies, and environments",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Technology and people"
+      ],
+      [
+       "4B",
+       "describe how the development and use of technology influenced past events",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Technology and people"
+      ],
+      [
+       "4C",
+       "describe how and why technology progresses",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Technology and people"
+      ],
+      [
+       "4D",
+       "predict possible changes caused by the advances of technology",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Technology and people"
+      ]
+     ],
+     "marks": [
+      "missing",
+      "missing",
+      "missing",
+      "missing"
+     ]
+    },
+    {
+     "caption": "(5) The student thinks critically and applies fundamental principles of system modeling and design to multiple design projects.",
+     "head": [
+      "Standard",
+      "The student",
+      "Status",
+      "Introduced in",
+      "Taught in"
+     ],
+     "rows": [
+      [
+       "5A",
+       "identify and describe an engineering design process needed for a project, including the design process and prototype development and initiating, planning, executing, monitoring and controlling, and closing a project",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "5B",
+       "identify the chemical, mechanical, and physical properties of engineering materials and identify testing methods associated with the materials",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"lead_acid\">How a lead-acid battery works</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"battery_types\">Battery types: lead-acid, NiCd, LiPo, LiFePO4, Li-ion</span>",
+       "Add a lesson: Engineering materials"
+      ],
+      [
+       "5C",
+       "use problem-solving techniques to develop technological solutions such as product, process, or system",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "5D",
+       "use consistent units for all measurements and computations",
+       "<b>✓ Taught</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"math_ratios_prefixes\">Ratios, percents and metric prefixes</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_motion\">Position, displacement and velocity</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_gravity\">Gravity, weight and mass</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_work\">Force, work and power</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"rev_units\">REV's units</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"units_what\">What a unit is: same thing, different number</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"units_systems\">Unit systems: SI and US customary</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"units_convert\">Converting units, step by step</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"units_angles\">Degrees, radians and turns: one angle, three numbers</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_unit_chain\">From motor turns to feet: conversion factors</span>"
+      ],
+      [
+       "5E",
+       "assess the risks and benefits of a design solution",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: The engineering design process"
+      ]
+     ],
+     "marks": [
+      "missing",
+      "introduced",
+      "missing",
+      "taught",
+      "missing"
+     ]
+    },
+    {
+     "caption": "(6) The student understands the opportunities and careers in fields related to robotics, process control, and automation systems.",
+     "head": [
+      "Standard",
+      "The student",
+      "Status",
+      "Introduced in",
+      "Taught in"
+     ],
+     "rows": [
+      [
+       "6A",
+       "describe applications of robotics, process control, and automation systems",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: How the robot's systems work together"
+      ],
+      [
+       "6B",
+       "apply design concepts to problems in robotics, process control, and automation systems",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"design_for_control\">Build it to be controllable</span>",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "6C",
+       "identify fields and career opportunities related to robotics, process control, and automation systems",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Careers in robotics"
+      ],
+      [
+       "6D",
+       "identify emerging trends in robotics, process control, and automation systems",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Technology and people"
+      ]
+     ],
+     "marks": [
+      "missing",
+      "introduced",
+      "missing",
+      "missing"
+     ]
+    },
+    {
+     "caption": "(7) The student understands the opportunities and careers in fields related to electrical and mechanical systems.",
+     "head": [
+      "Standard",
+      "The student",
+      "Status",
+      "Introduced in",
+      "Taught in"
+     ],
+     "rows": [
+      [
+       "7A",
+       "describe the applications of electrical and mechanical systems",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"ohms_law\">Ohm's law: volts, amps, ohms and watts</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"dc_ac\">DC and AC power</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"three_phase\">Phased power: single, split and three-phase</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"power_path\">The power path</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"pdh\">PDH: the Power Distribution Hub</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"breaker_sizing\">Breakers and current limits</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"motor_basics\">What a motor's numbers mean</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"brushed_brushless\">Brushed and brushless motors</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"mech_elevator\">Elevators: continuous and cascade</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"can_bus\">The CAN bus</span>",
+       "Add a lesson: How the robot's systems work together"
+      ],
+      [
+       "7B",
+       "describe career opportunities in electrical and mechanical systems",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Careers in robotics"
+      ],
+      [
+       "7C",
+       "identify emerging trends in electrical and mechanical systems",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Technology and people"
+      ],
+      [
+       "7D",
+       "describe and apply basic electronic theory",
+       "<b>✓ Taught</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"lead_acid\">How a lead-acid battery works</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"battery\">The battery</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"battery_charging\">Charging a battery</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"power_path\">The power path</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"breaker_sizing\">Breakers and current limits</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"wire_gauge\">Wire gauge (AWG)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"battery_current\">Battery-side current</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"commutation\">Commutation: moving the power around the stator</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"motor_efficiency\">Power in, power out, and heat</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"can_termination\">CAN termination</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"pull_resistor\">Pull-up and pull-down resistors</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"hall_effect\">The Hall effect</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"current_sensing\">How current and voltage are sensed</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"voltage_sag\">Voltage sag</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"ohms_law\">Ohm's law: volts, amps, ohms and watts</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"dc_ac\">DC and AC power</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"three_phase\">Phased power: single, split and three-phase</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"wire_loss\">Resistance, length and lost power</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"brownouts\">Preventing brownouts</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"motor_inverter\">Inside the controller: battery DC to three phases</span>"
+      ]
+     ],
+     "marks": [
+      "introduced",
+      "missing",
+      "missing",
+      "taught"
+     ]
+    },
+    {
+     "caption": "(8) The student collaborates as a team member while completing a comprehensive project.",
+     "head": [
+      "Standard",
+      "The student",
+      "Status",
+      "Introduced in",
+      "Taught in"
+     ],
+     "rows": [
+      [
+       "8A",
+       "apply the design process, including decision matrices, as a team participant",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "8B",
+       "perform different roles within the project as a team member",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Running a project and a team"
+      ],
+      [
+       "8C",
+       "formulate decisions using collaborative strategies such as decision and design matrices and conflict resolution",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "8D",
+       "maintain an engineering notebook for the project",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: The engineering notebook"
+      ],
+      [
+       "8E",
+       "develop and test the model for the project",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "8F",
+       "demonstrate communication skills by preparing and presenting the project, including building consensus setback resolution and decision matrices",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ]
+     ],
+     "marks": [
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing"
+     ]
+    },
+    {
+     "caption": "(9) The student demonstrates a knowledge of drafting by completing a series of drawings that can be published by various media.",
+     "head": [
+      "Standard",
+      "The student",
+      "Status",
+      "Introduced in",
+      "Taught in"
+     ],
+     "rows": [
+      [
+       "9A",
+       "set up, create, and modify drawings",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Drawings and CAD"
+      ],
+      [
+       "9B",
+       "store and retrieve geometry",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "9C",
+       "demonstrate and use appropriate line types in engineering drawings",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Drawings and CAD"
+      ],
+      [
+       "9D",
+       "draw two-dimensional, single-view objects",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Drawings and CAD"
+      ],
+      [
+       "9E",
+       "create multi-view working drawings using orthographic projection",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Drawings and CAD"
+      ],
+      [
+       "9F",
+       "dimension objects using current American National Standards Institute (ANSI) standards",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Drawings and CAD"
+      ],
+      [
+       "9G",
+       "draw single-line two-dimensional pictorial representations",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "9H",
+       "create working drawings that include section views",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Drawings and CAD"
+      ]
+     ],
+     "marks": [
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing"
+     ]
+    },
+    {
+     "caption": "(10) The student creates justifiable solutions to open-ended real-world problems using engineering design practices and processes.",
+     "head": [
+      "Standard",
+      "The student",
+      "Status",
+      "Introduced in",
+      "Taught in"
+     ],
+     "rows": [
+      [
+       "10A",
+       "identify and define an engineering problem",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "10B",
+       "formulate goals, objectives, and requirements to solve an engineering problem",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "10C",
+       "determine the design parameters such as materials, personnel, resources, funding, manufacturability, feasibility, and time associated with an engineering problem",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "10D",
+       "establish and evaluate potential constraints, including health, safety, social, environmental, ethical, political, regulatory, and legal, pertaining to a problem",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "10E",
+       "identify or create alternative solutions to a problem using a variety of techniques such as brainstorming, reverse engineering, and researching engineered and natural solutions",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "10F",
+       "test and evaluate proposed solutions using engineering methods such as creating models, prototypes, mock-ups, or simulations or performing critical design review, statistical analysis, or experiments",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"noise_basics\">Noise, average and spread</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"r_squared\">R² (how well a fit fits)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"model_tuning\">Measure, then compute</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"least_squares\">Fitting the model (least squares)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"score_noise\">Why the same gains score differently</span>",
+       "Add a lesson: Testing and predicting failure"
+      ],
+      [
+       "10G",
+       "apply structured techniques such as a decision tree, design matrix, or cost-benefit analysis to select and justify a preferred solution to a problem",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "10H",
+       "predict performance, failure modes, and reliability of a design solution",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"brownouts\">Preventing brownouts</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_work\">Force, work and power</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"motor_curve\">Reading a motor curve</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"motor_model\">From datasheet to model</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"cad_physics\">Physics from the CAD</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"what_if\">The 'what if' prediction</span>",
+       "Add a lesson: Testing and predicting failure"
+      ],
+      [
+       "10I",
+       "prepare a project report that clearly documents the designs, decisions, and activities during each phase of the engineering design process",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ]
+     ],
+     "marks": [
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "introduced",
+      "missing",
+      "introduced",
+      "missing"
+     ],
+     "note": "Texas Education Agency, 19 TAC Chapter 127, Subchapter I, August 2025 update."
+    }
+   ],
+   "links": [
+    {
+     "url": "https://tea.texas.gov/laws-and-rules/sboe-rules-tac/sboe-tac-currently-effect/ch127i.pdf",
+     "label": "The Texas standards (TEKS) for engineering and robotics courses, TEA"
+    }
+   ]
+  },
+  "teks_robotics1": {
+   "title": "Robotics I: every standard",
+   "short": "All 53 standards of Robotics I (§127.395), and the lessons that introduce and teach each one.",
+   "body": [
+    "Of 53 standards, 10 are taught, 13 are introduced only and 30 are missing. A lesson's name opens it. <span class=\"term\" tabindex=\"0\" data-learn=\"teks_gaps\">What's covered and what's missing</span> lists only the gaps, for all three classes."
+   ],
+   "tables": [
+    {
+     "caption": "(1) The student demonstrates the skills necessary for success in a technical career.",
+     "head": [
+      "Standard",
+      "The student",
+      "Status",
+      "Introduced in",
+      "Taught in"
+     ],
+     "rows": [
+      [
+       "1A",
+       "distinguish the differences among an engineering technician, engineering technologist, and engineer",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Careers in robotics"
+      ],
+      [
+       "1B",
+       "identify employment and career opportunities",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Careers in robotics"
+      ],
+      [
+       "1C",
+       "identify industry certifications",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Careers in robotics"
+      ],
+      [
+       "1D",
+       "discuss ethical issues related to engineering and technology and incorporate proper ethics in submitted projects",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Technology and people"
+      ],
+      [
+       "1E",
+       "identify and demonstrate respect for diversity in the workplace",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "1F",
+       "identify appropriate actions and consequences relating to discrimination, harassment, and inequality",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "1G",
+       "explore robotic engineering careers and preparation programs",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Careers in robotics"
+      ],
+      [
+       "1H",
+       "explore career preparation learning experiences, including job shadowing, mentoring, and apprenticeship training",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Careers in robotics"
+      ],
+      [
+       "1I",
+       "discuss Accreditation Board for Engineering and Technology (ABET) accreditation and implications",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Careers in robotics"
+      ]
+     ],
+     "marks": [
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing"
+     ]
+    },
+    {
+     "caption": "(2) The student participates in team projects in various roles.",
+     "head": [
+      "Standard",
+      "The student",
+      "Status",
+      "Introduced in",
+      "Taught in"
+     ],
+     "rows": [
+      [
+       "2A",
+       "explain the importance of teamwork in the field of robotics",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Running a project and a team"
+      ],
+      [
+       "2B",
+       "apply principles of effective problem solving in teams to collaboration and conflict resolution",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Running a project and a team"
+      ],
+      [
+       "2C",
+       "demonstrate proper attitudes as a team leader and team member",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ]
+     ],
+     "marks": [
+      "missing",
+      "missing",
+      "missing"
+     ]
+    },
+    {
+     "caption": "(3) The student develops skills for managing a project.",
+     "head": [
+      "Standard",
+      "The student",
+      "Status",
+      "Introduced in",
+      "Taught in"
+     ],
+     "rows": [
+      [
+       "3A",
+       "implement project management methodologies, including initiating, planning, executing, monitoring and controlling, and closing a project",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Running a project and a team"
+      ],
+      [
+       "3B",
+       "develop a project schedule and complete work according to established criteria",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Running a project and a team"
+      ],
+      [
+       "3C",
+       "participate in the organization and operation of a real or simulated engineering project",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "3D",
+       "develop a plan for production of an individual product",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ]
+     ],
+     "marks": [
+      "missing",
+      "missing",
+      "missing",
+      "missing"
+     ]
+    },
+    {
+     "caption": "(4) The student practices safe and proper work habits.",
+     "head": [
+      "Standard",
+      "The student",
+      "Status",
+      "Introduced in",
+      "Taught in"
+     ],
+     "rows": [
+      [
+       "4A",
+       "master relevant safety tests",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "4B",
+       "comply with safety guidelines as described in various manuals, instructions, and regulations",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"robot_mode\">Robot modes</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"environment\">Where the robot is</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"deadman\">Deadman</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"battery_charging\">Charging a battery</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"coast_mode\">Coast mode</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"can_heartbeat\">The robot's heartbeat</span>",
+       "Add a lesson: Shop safety"
+      ],
+      [
+       "4C",
+       "identify governmental and organizational regulations for health and safety in the workplace related to electronics",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Shop safety"
+      ],
+      [
+       "4D",
+       "identify and classify hazardous materials and wastes according to Occupational Safety and Health Administration (OSHA) regulations",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Shop safety"
+      ],
+      [
+       "4E",
+       "dispose of hazardous materials and wastes appropriately",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Shop safety"
+      ],
+      [
+       "4F",
+       "perform maintenance on selected tools, equipment, and machines",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "4G",
+       "handle and store tools and materials correctly",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "4H",
+       "describe the results of improper maintenance of material, tools, and equipment",
+       "<b>✓ Taught</b>",
+       "None",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"build_quality\">How the robot's records show how it's built</span>"
+      ]
+     ],
+     "marks": [
+      "missing",
+      "introduced",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "taught"
+     ]
+    },
+    {
+     "caption": "(5) The student develops the ability to use and maintain technological products, processes, and systems.",
+     "head": [
+      "Standard",
+      "The student",
+      "Status",
+      "Introduced in",
+      "Taught in"
+     ],
+     "rows": [
+      [
+       "5A",
+       "demonstrate the use of computers to manipulate a robotic or automated system and associated subsystems",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"robot_mode\">Robot modes</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"first_ds_2027\">The 2027 FIRST Driver Station</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"systemcore_2027\">Moving to SystemCore in 2027</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"robot_network\">The robot's network</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"team_numbers\">One team number, everywhere</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"networktables\">NetworkTables</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"dashboards\">Dashboards</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"deadband\">Deadband</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"yagsl\">YAGSL</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"redeploy\">Why redeploy</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"robot_code_pull\">Pulling the robot's code off the robot</span>",
+       "None: the lessons that introduce it could go further"
+      ],
+      [
+       "5B",
+       "maintain systems to ensure safe and proper function and precision operation",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"battery\">The battery</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"battery_charging\">Charging a battery</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"brownouts\">Preventing brownouts</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"wiggle_test\">The wiggle test</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"after_match\">After the match: reading the logs for what to fix</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"heat_estimate\">Heat estimate</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"derate\">Derate</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"thermal_override\">Thermal override</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"spark_firmware\">SPARK firmware</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"roborio_team\">Setting a roboRIO's team number</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"roborio_imaging\">Imaging a roboRIO</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"radio_program\">Programming the radio</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"radio_firmware\">Re-flashing the radio</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"stick_drift\">Stick drift</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"button_bounce\">Button bounce</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"backlash\">Backlash: the slack in the gears</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"canandgyro\">The Canandgyro</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"hand_check\">The hand check</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"bevel_gear\">Bevel gear direction</span>",
+       "None: the lessons that introduce it could go further"
+      ],
+      [
+       "5C",
+       "describe feedback control loops used to provide information",
+       "<b>✓ Taught</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"mech_flywheel\">Flywheel shooters</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"swerve_module\">Swerve module</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"heading_correction\">Heading correction: YAGSL's heading hold</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"setpoint\">Setpoint</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"measurement\">Measurement</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"error\">Error</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"control_effort\">Control effort</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"servo_motor\">Servo motors: control, angle and torque</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"feedforward\">Feedforward</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"control_loop\">A control loop</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"loop_open_closed\">Open loop and closed loop</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"feedback\">Feedback (PID)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kP\">kP - the spring</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kD\">kD - the damper</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kI\">kI - the grudge</span>"
+      ],
+      [
+       "5D",
+       "describe types and functions of sensors used in robotic systems",
+       "<b>✓ Taught</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"mech_roller\">Rollers and intakes</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"mech_conveyor\">Conveyors and indexers</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"mech_handoff\">Handoffs</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"pull_resistor\">Pull-up and pull-down resistors</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"contact_bounce\">Contact bounce, and debouncing</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"canandgyro\">The Canandgyro</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"vision_pose\">Vision pose</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"camera_fov\">Field of view and lens correction</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"hand_check\">The hand check</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"measurement\">Measurement</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"limit_switch\">Touch and magnetic limit switches</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"break_beam\">Break-beam sensors</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"time_of_flight\">Time-of-flight distance sensors</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"hall_effect\">The Hall effect</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"current_sensing\">How current and voltage are sensed</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"encoder_quadrature\">How an encoder counts (quadrature)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"encoder_magnetic\">How a magnetic absolute encoder works</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"motor_encoder\">Motor encoder</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"absolute_encoder\">Absolute encoder</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"gyro\">The gyro</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"gyro_mems\">How a gyro works</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"accelerometer\">How an accelerometer works</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"apriltag_detect\">How a camera finds a tag</span>"
+      ]
+     ],
+     "marks": [
+      "introduced",
+      "introduced",
+      "taught",
+      "taught"
+     ]
+    },
+    {
+     "caption": "(6) The student develops an understanding of engineering principles and fundamental physics.",
+     "head": [
+      "Standard",
+      "The student",
+      "Status",
+      "Introduced in",
+      "Taught in"
+     ],
+     "rows": [
+      [
+       "6A",
+       "demonstrate knowledge of Newton's Laws as applied to robotics such as rotational dynamics, torque, weight, friction, and traction factors required for the operation of robotic systems",
+       "<b>✓ Taught</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"units_systems\">Unit systems: SI and US customary</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_cross_product\">Cross product: left or right, and torque</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_energy\">Energy: moving, lifted and spinning</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_momentum\">Momentum and impulse: crashes, bumpers and shots</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_com\">Center of mass: the balance point</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_tipping\">Stability: why robots tip over</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"mech_flywheel\">Flywheel shooters</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"carpet_scrub\">Carpet scrub</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"slip_current\">Slip current</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"moment_of_inertia\">The robot's moment of inertia</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_calc_work\">Work with a changing force: the integral</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kS\">kS - static friction</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kA\">kA - volts per acceleration</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"hold_band\">The hold band</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"phys_gravity\">Gravity, weight and mass</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_forces\">Force, mass and acceleration: Newton's laws</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_circular\">Going around a curve: centripetal force</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_ramps\">Ramps: the inclined plane</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_rotation\">Turning motion: angle, spin speed and torque</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_inertia\">What moment of inertia is</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_calc_rotation\">Rotation with calculus: torque = I α and moment of inertia</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"traction\">Traction</span>"
+      ],
+      [
+       "6B",
+       "demonstrate knowledge of motors, gears, gear ratios, and gear trains used in the robotic systems",
+       "<b>✓ Taught</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"math_ratios_prefixes\">Ratios, percents and metric prefixes</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_unit_chain\">From motor turns to feet: conversion factors</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_rotation\">Turning motion: angle, spin speed and torque</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_machines\">Simple machines: trading force for distance</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"backlash\">Backlash: the slack in the gears</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"bevel_gear\">Bevel gear direction</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"gear_ratio\">Gear ratio</span>"
+      ],
+      [
+       "6C",
+       "describe the application of the six simple machines to robotics",
+       "<b>✓ Taught</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"mech_elevator\">Elevators: continuous and cascade</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"phys_ramps\">Ramps: the inclined plane</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_machines\">Simple machines: trading force for distance</span>"
+      ],
+      [
+       "6D",
+       "describe the operation of direct current (DC) motors, including control, speed, and torque",
+       "<b>✓ Taught</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"battery_current\">Battery-side current</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_work\">Force, work and power</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"inrunner_outrunner\">Inrunners and outrunners</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"pole_pairs\">Pole pairs</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"motor_inverter\">Inside the controller: battery DC to three phases</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"motor_inventory\">Motors and controllers</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"coast_mode\">Coast mode</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"current_limit\">Current limit</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"stall\">Stall</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"control_effort\">Control effort</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"motor_basics\">What a motor's numbers mean</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"motor_kv_kt\">Kv, Kt and efficiency: a brushless motor's numbers</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"motor_curve\">Reading a motor curve</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"brushed_brushless\">Brushed and brushless motors</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"commutation\">Commutation: moving the power around the stator</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"motor_efficiency\">Power in, power out, and heat</span>"
+      ],
+      [
+       "6E",
+       "describe the operation of servo motors, including control, angle, and torque",
+       "<b>✓ Taught</b>",
+       "None",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"servo_motor\">Servo motors: control, angle and torque</span>"
+      ]
+     ],
+     "marks": [
+      "taught",
+      "taught",
+      "taught",
+      "taught",
+      "taught"
+     ]
+    },
+    {
+     "caption": "(7) The student develops an understanding of the characteristics and scope of manipulators, accumulators, and end effectors required for a robotic or automated system to function.",
+     "head": [
+      "Standard",
+      "The student",
+      "Status",
+      "Introduced in",
+      "Taught in"
+     ],
+     "rows": [
+      [
+       "7A",
+       "describe the relationship between robotic arm construction and robot stability",
+       "<b>✓ Taught</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"phys_com\">Center of mass: the balance point</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"phys_tipping\">Stability: why robots tip over</span>"
+      ],
+      [
+       "7B",
+       "describe the relationship between torque and gear ratio to weight of payload in a robotic arm operation",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"phys_rotation\">Turning motion: angle, spin speed and torque</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_com\">Center of mass: the balance point</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"mech_arm\">Arms (pivots)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"mech_linkage\">Linkages, grippers and end effectors</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"gear_ratio\">Gear ratio</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kG\">kG - gravity (kCos for an arm)</span>",
+       "Add a lesson: Sizing an arm: torque, gear ratio and payload"
+      ],
+      [
+       "7C",
+       "demonstrate knowledge of linkages and gearing in end effectors used in a robotic arm system",
+       "<b>✓ Taught</b>",
+       "None",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"mech_linkage\">Linkages, grippers and end effectors</span>"
+      ]
+     ],
+     "marks": [
+      "taught",
+      "introduced",
+      "taught"
+     ]
+    },
+    {
+     "caption": "(8) The student uses engineering design methodologies.",
+     "head": [
+      "Standard",
+      "The student",
+      "Status",
+      "Introduced in",
+      "Taught in"
+     ],
+     "rows": [
+      [
+       "8A",
+       "demonstrate an understanding of and discuss the design process",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "8B",
+       "think critically, identify the system constraints, and make fact-based decisions",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"design_for_control\">Build it to be controllable</span>",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "8C",
+       "apply testing and reiteration strategies to develop or improve a product",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"after_match\">After the match: reading the logs for what to fix</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"check_runs\">Check runs: how hard to push</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"tune_order\">Tune everything: why this order</span>",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "8D",
+       "apply decision-making strategies when developing solutions",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "8E",
+       "identify quality-control issues in engineering design and production",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"build_quality\">How the robot's records show how it's built</span>",
+       "Add a lesson: Quality and Six Sigma"
+      ],
+      [
+       "8F",
+       "describe perceptions of the quality of products and how they affect engineering decisions",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Quality and Six Sigma"
+      ],
+      [
+       "8G",
+       "use an engineering notebook to document the project design process as a legal document",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: The engineering notebook"
+      ],
+      [
+       "8H",
+       "interpret industry standard system schematics",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"power_path\">The power path</span>",
+       "Add a lesson: Reading and drawing a wiring schematic"
+      ]
+     ],
+     "marks": [
+      "missing",
+      "introduced",
+      "introduced",
+      "missing",
+      "introduced",
+      "missing",
+      "missing",
+      "introduced"
+     ]
+    },
+    {
+     "caption": "(9) The student learns the function and application of the tools, equipment, and materials used in robotic and automated systems through specific project-based assessments.",
+     "head": [
+      "Standard",
+      "The student",
+      "Status",
+      "Introduced in",
+      "Taught in"
+     ],
+     "rows": [
+      [
+       "9A",
+       "use tools and laboratory equipment in a safe manner to construct and repair systems",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"wire_strip_table\">Strip, wire and ferrule: one table</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"crimp_powerpole\">Crimping an Anderson Powerpole</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"crimp_sb50\">The battery's SB50 (with 4 AWG)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"crimp_molex_sl\">Crimping a Molex SL (CAN)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"wago_lever\">WAGO lever nuts and lever terminals</span>",
+       "None: the lessons that introduce it could go further"
+      ],
+      [
+       "9B",
+       "use precision measuring instruments to analyze systems and prototypes",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"field_survey\">Surveying the field's tags</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"overhead_camera\">Calibrating the overhead camera</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"straight_edge\">Why a straight-edge</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"wheel_size\">Wheel size</span>",
+       "Add a lesson: Measuring with calipers"
+      ],
+      [
+       "9C",
+       "use multiple software applications to simulate robot behavior and present concepts",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"simulator\">The simulator</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"sim_vs_real\">Why the simulator's gains differ</span>",
+       "None: the lessons that introduce it could go further"
+      ]
+     ],
+     "marks": [
+      "introduced",
+      "introduced",
+      "introduced"
+     ]
+    },
+    {
+     "caption": "(10) The student produces a product using the appropriate tools, materials, and techniques.",
+     "head": [
+      "Standard",
+      "The student",
+      "Status",
+      "Introduced in",
+      "Taught in"
+     ],
+     "rows": [
+      [
+       "10A",
+       "identify and describe the steps needed to produce a prototype",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "10B",
+       "identify and use appropriate tools, equipment, machines, and materials to produce the prototype",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"wire_gauge\">Wire gauge (AWG)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"wire_strip_table\">Strip, wire and ferrule: one table</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"crimp_powerpole\">Crimping an Anderson Powerpole</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"crimp_sb50\">The battery's SB50 (with 4 AWG)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"crimp_molex_sl\">Crimping a Molex SL (CAN)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"wago_lever\">WAGO lever nuts and lever terminals</span>",
+       "None: the lessons that introduce it could go further"
+      ],
+      [
+       "10C",
+       "construct a robotic or automated system to perform specified operations using the design process",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "10D",
+       "test and evaluate the design in relation to pre-established requirements such as criteria and constraints",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"slip_current\">Slip current</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"step_response\">A step response</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"tune_score\">The score: points for each goal</span>",
+       "Add a lesson: Testing and predicting failure"
+      ],
+      [
+       "10E",
+       "refine the design of a robotic or automated system to ensure quality, efficiency, and manufacturability of the final product",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "10F",
+       "present the final product using a variety of media",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ]
+     ],
+     "marks": [
+      "missing",
+      "introduced",
+      "missing",
+      "introduced",
+      "missing",
+      "missing"
+     ],
+     "note": "Texas Education Agency, 19 TAC Chapter 127, Subchapter I, August 2025 update."
+    }
+   ],
+   "links": [
+    {
+     "url": "https://tea.texas.gov/laws-and-rules/sboe-rules-tac/sboe-tac-currently-effect/ch127i.pdf",
+     "label": "The Texas standards (TEKS) for engineering and robotics courses, TEA"
+    }
+   ]
+  },
+  "teks_robotics2": {
+   "title": "Robotics II: every standard",
+   "short": "All 71 standards of Robotics II (§127.396), and the lessons that introduce and teach each one.",
+   "body": [
+    "Of 71 standards, 24 are taught, 18 are introduced only and 29 are missing. A lesson's name opens it. <span class=\"term\" tabindex=\"0\" data-learn=\"teks_gaps\">What's covered and what's missing</span> lists only the gaps, for all three classes."
+   ],
+   "tables": [
+    {
+     "caption": "(1) The student uses mathematical processes to acquire and demonstrate mathematical understanding.",
+     "head": [
+      "Standard",
+      "The student",
+      "Status",
+      "Introduced in",
+      "Taught in"
+     ],
+     "rows": [
+      [
+       "1A",
+       "apply mathematics to problems arising in everyday life, society, and the workplace",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"math_algebra_basics\">Solving for the one you don't know</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_ratios_prefixes\">Ratios, percents and metric prefixes</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"units_what\">What a unit is: same thing, different number</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"units_convert\">Converting units, step by step</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_unit_chain\">From motor turns to feet: conversion factors</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_trig_basics\">Right triangles: sine, cosine and tangent</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_algebra_trig\">Algebra and trig for robots</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_projectile\">Projectile motion: a shot's arc</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_arm_forward\">Forward kinematics: from joint angles to the hand</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_arm_inverse\">Inverse kinematics: from where the hand should be to joint angles</span>",
+       "None: the lessons that introduce it could go further"
+      ],
+      [
+       "1B",
+       "use a problem-solving model that incorporates analyzing given information, formulating a plan or strategy, determining a solution, justifying the solution, and evaluating the problem-solving process and the reasonableness of the solution",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"math_algebra_basics\">Solving for the one you don't know</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"units_convert\">Converting units, step by step</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_calc_drag\">A shot with air drag, one step at a time</span>",
+       "None: the lessons that introduce it could go further"
+      ],
+      [
+       "1C",
+       "select tools, including real objects, manipulatives, paper and pencil, and technology as appropriate, and techniques, including mental math, estimation, and number sense as appropriate, to solve problems",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "1D",
+       "communicate mathematical ideas, reasoning, and their implications using multiple representations, including symbols, diagrams, graphs, and language as appropriate",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"math_unit_circle\">The unit circle: angles all the way around</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_vector_sum\">Vectors, scalars and adding them</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_dot_product\">Dot product: how much goes along</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_cross_product\">Cross product: left or right, and torque</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_matrix\">Matrices: grids of numbers that do math in one step</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"measure_graph\">Measuring on a graph</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"state_space\">State: the numbers that describe a mechanism (going deeper)</span>",
+       "None: the lessons that introduce it could go further"
+      ],
+      [
+       "1E",
+       "create and use representations to organize, record, and communicate mathematical ideas",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "1F",
+       "analyze mathematical relationships to connect and communicate mathematical ideas",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"math_determinant\">The determinant: how much area changes</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_identity\">The identity matrix: the one that changes nothing</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_derivative\">Derivatives: how fast it is changing</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_integral\">Integrals: adding up the area</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"least_squares\">Fitting the model (least squares)</span>",
+       "None: the lessons that introduce it could go further"
+      ],
+      [
+       "1G",
+       "display, explain, and justify mathematical ideas and arguments using precise mathematical language in written or oral communication",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"math_constants\">Constants: why so many names start with k</span>",
+       "None: the lessons that introduce it could go further"
+      ]
+     ],
+     "marks": [
+      "introduced",
+      "introduced",
+      "missing",
+      "introduced",
+      "missing",
+      "introduced",
+      "introduced"
+     ]
+    },
+    {
+     "caption": "(2) The student learns and contributes productively as an individual and as a member of a project team.",
+     "head": [
+      "Standard",
+      "The student",
+      "Status",
+      "Introduced in",
+      "Taught in"
+     ],
+     "rows": [
+      [
+       "2A",
+       "demonstrate an understanding of and discuss how teams function",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Running a project and a team"
+      ],
+      [
+       "2B",
+       "apply teamwork to solve problems",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "2C",
+       "follow directions and decisions of responsible individuals of the project team",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "2D",
+       "participate in establishing team procedures and team norms",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "2E",
+       "work cooperatively with others to set and accomplish goals in both competitive and non-competitive situations",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ]
+     ],
+     "marks": [
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing"
+     ]
+    },
+    {
+     "caption": "(3) The student develops skills of project management.",
+     "head": [
+      "Standard",
+      "The student",
+      "Status",
+      "Introduced in",
+      "Taught in"
+     ],
+     "rows": [
+      [
+       "3A",
+       "implement project management methodologies, including initiating, planning, executing, monitoring and controlling, and closing a project",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Running a project and a team"
+      ],
+      [
+       "3B",
+       "develop a project schedule and complete work according to established criteria",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Running a project and a team"
+      ],
+      [
+       "3C",
+       "participate in the organization and operation of a real or simulated engineering project",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "3D",
+       "translate and employ a Project Management Plan for production of a product",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ]
+     ],
+     "marks": [
+      "missing",
+      "missing",
+      "missing",
+      "missing"
+     ]
+    },
+    {
+     "caption": "(4) The student practices safe and proper work habits.",
+     "head": [
+      "Standard",
+      "The student",
+      "Status",
+      "Introduced in",
+      "Taught in"
+     ],
+     "rows": [
+      [
+       "4A",
+       "master relevant safety tests",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "4B",
+       "comply with safety guidelines as described in various manuals, instructions, and regulations",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"robot_mode\">Robot modes</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"environment\">Where the robot is</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"deadman\">Deadman</span>",
+       "Add a lesson: Shop safety"
+      ],
+      [
+       "4C",
+       "identify and classify hazardous materials and wastes according to Occupational Safety and Health Administration (OSHA) regulations",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Shop safety"
+      ],
+      [
+       "4D",
+       "dispose of hazardous materials and wastes appropriately",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Shop safety"
+      ],
+      [
+       "4E",
+       "comply with established guidelines for working in a lab environment",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "4F",
+       "handle and store tools and materials correctly",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "4G",
+       "employ established inventory control and organization procedures",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "4H",
+       "describe the results of negligent or improper maintenance",
+       "<b>✓ Taught</b>",
+       "None",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"build_quality\">How the robot's records show how it's built</span>"
+      ]
+     ],
+     "marks": [
+      "missing",
+      "introduced",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "taught"
+     ]
+    },
+    {
+     "caption": "(5) The student develops the ability to use and maintain technological products, processes, and systems.",
+     "head": [
+      "Standard",
+      "The student",
+      "Status",
+      "Introduced in",
+      "Taught in"
+     ],
+     "rows": [
+      [
+       "5A",
+       "demonstrate the use of computers to manipulate a robotic or automated system and associated subsystems",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"first_ds_2027\">The 2027 FIRST Driver Station</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"yagsl\">YAGSL</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"pathplanner_settings\">PathPlanner's settings and the first auto</span>",
+       "None: the lessons that introduce it could go further"
+      ],
+      [
+       "5B",
+       "troubleshoot and maintain systems and subsystems to ensure safe and proper function and precision operation",
+       "<b>✓ Taught</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"battery\">The battery</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"brownouts\">Preventing brownouts</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"build_quality\">How the robot's records show how it's built</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"motor_inventory\">Motors and controllers</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"can_termination\">CAN termination</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"frc_can_id\">FRC's CAN ID</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"spark_firmware\">SPARK firmware</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"backlash\">Backlash: the slack in the gears</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"hand_check\">The hand check</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"wiggle_test\">The wiggle test</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"after_match\">After the match: reading the logs for what to fix</span>"
+      ],
+      [
+       "5C",
+       "implement feedback control loops used to provide information",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"code_sensor\">A sensor decision, 50 times a second</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"steer_on_absolute\">Steering on the absolute encoder</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"heading_correction\">Heading correction: YAGSL's heading hold</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"ramsete\">What a Ramsete controller is (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"control_loop\">A control loop</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"loop_open_closed\">Open loop and closed loop</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"plant_inversion\">Feedforward from the model (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"feedback\">Feedback (PID)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kP\">kP - the spring</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kD\">kD - the damper</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kI\">kI - the grudge</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"integral_windup\">Integral windup</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"iZone\">IZone</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"rev_units\">REV's units</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"step_response\">A step response</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"dead_time\">Dead time</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"zero_order_hold\">Why a slow loop is a late loop</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"delay_margin\">How much delay a loop can take</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"rise_time\">Rise time</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"overshoot\">Overshoot</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"settling_time\">Settling time</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"steady_state_error\">Steady-state error</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"oscillation\">Oscillation</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"poles\">Poles: the loop's personality (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"saturation\">Saturation</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"ramp_rate\">Ramp rate</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"model_tuning\">Measure, then compute</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"lqr\">LQR: position gains from the model</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"simc\">SIMC: speed-loop gains</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"disturbance_estimate\">Estimating the unknown push (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"spark_modes\">Which gains a SPARK uses</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"ff_uses_setpoint\">Feedforward uses the setpoint</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"maxmotion_position\">MAXMotion position</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"maxmotion_velocity\">MAXMotion velocity</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"allowed_profile_error\">Allowed profile error</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"profiled_pid\">ProfiledPIDController</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"holonomic_follower\">Following a path with swerve</span>",
+       "None: the lessons that introduce it could go further"
+      ],
+      [
+       "5D",
+       "implement different types of sensors used in robotic or automated systems and their operations",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"systemcore_2027\">Moving to SystemCore in 2027</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"mech_conveyor\">Conveyors and indexers</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"mech_handoff\">Handoffs</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"pull_resistor\">Pull-up and pull-down resistors</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"limit_switch\">Touch and magnetic limit switches</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"break_beam\">Break-beam sensors</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"time_of_flight\">Time-of-flight distance sensors</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"inversion\">Inversion</span>",
+       "None: the lessons that introduce it could go further"
+      ]
+     ],
+     "marks": [
+      "introduced",
+      "taught",
+      "introduced",
+      "introduced"
+     ]
+    },
+    {
+     "caption": "(6) The student demonstrates an understanding of advanced mathematics and physics in robotic and automated systems.",
+     "head": [
+      "Standard",
+      "The student",
+      "Status",
+      "Introduced in",
+      "Taught in"
+     ],
+     "rows": [
+      [
+       "6A",
+       "apply the concepts of acceleration and velocity as they relate to robotic and automated systems",
+       "<b>✓ Taught</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"math_vector_sum\">Vectors, scalars and adding them</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"swerve_kinematics\">From robot motion to four wheels</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_derivative\">Derivatives: how fast it is changing</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_integral\">Integrals: adding up the area</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_calc_motor\">F = m a as a differential equation</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_calc_drag\">A shot with air drag, one step at a time</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"maxmotion_limits\">MAXMotion's limits from the model</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"cruise_velocity\">Cruise velocity</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"max_acceleration\">Max acceleration</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"profiled_pid\">ProfiledPIDController</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"phys_motion\">Position, displacement and velocity</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_accel\">Acceleration and the motion equations</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_projectile\">Projectile motion: a shot's arc</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_circular\">Going around a curve: centripetal force</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_calc_kinematics\">Motion with calculus: v = dx/dt, a = dv/dt</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"motion_profile\">Motion profile</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"trapezoid_profile\">Trapezoidal profile</span>"
+      ],
+      [
+       "6B",
+       "describe the term degrees of freedom and apply it to the design of joints used in robotic and automated systems",
+       "<b>✓ Taught</b>",
+       "None",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"mech_dof\">Degrees of freedom and joints</span>"
+      ],
+      [
+       "6C",
+       "describe angular momentum and integrate it in the design of robotic joint motion, stability, and mobility",
+       "<b>✓ Taught</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"phys_momentum\">Momentum and impulse: crashes, bumpers and shots</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"phys_inertia\">What moment of inertia is</span>"
+      ],
+      [
+       "6D",
+       "use the impulse-momentum theory in the design of robotic and automated systems",
+       "<b>✓ Taught</b>",
+       "None",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"phys_momentum\">Momentum and impulse: crashes, bumpers and shots</span>"
+      ],
+      [
+       "6E",
+       "explain translational, rotational, and oscillatory motion in the design of robotic and automated systems",
+       "<b>✓ Taught</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"units_angles\">Degrees, radians and turns: one angle, three numbers</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_accel\">Acceleration and the motion equations</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_circular\">Going around a curve: centripetal force</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_energy\">Energy: moving, lifted and spinning</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_inertia\">What moment of inertia is</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"mech_flywheel\">Flywheel shooters</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"mech_dof\">Degrees of freedom and joints</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"mech_elevator\">Elevators: continuous and cascade</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_calc_rotation\">Rotation with calculus: torque = I α and moment of inertia</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kP\">kP - the spring</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"oscillation\">Oscillation</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"bode_sysid\">Sine-wave system ID (Bode) (going deeper)</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"phys_motion\">Position, displacement and velocity</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_springs\">Springs, stored energy and bouncing</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_rotation\">Turning motion: angle, spin speed and torque</span>"
+      ],
+      [
+       "6F",
+       "apply the operation of direct current (DC) motors, including control, speed, and torque",
+       "<b>✓ Taught</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"phys_work\">Force, work and power</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"commutation\">Commutation: moving the power around the stator</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"motor_foc\">Field-oriented control (FOC)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"motor_model\">From datasheet to model</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"current_limit\">Current limit</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"stall\">Stall</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"heat_estimate\">Heat estimate</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"derate\">Derate</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kS\">kS - static friction</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kV\">kV - volts per speed</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kA\">kA - volts per acceleration</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"saturation\">Saturation</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"voltage_sag\">Voltage sag</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"system_id\">The measuring run</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"quick_sysid\">Measuring kS, kV, kA by hand</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"voltage_compensation\">Voltage compensation</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"motor_basics\">What a motor's numbers mean</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"motor_kv_kt\">Kv, Kt and efficiency: a brushless motor's numbers</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"motor_curve\">Reading a motor curve</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"motor_efficiency\">Power in, power out, and heat</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_calc_motor\">F = m a as a differential equation</span>"
+      ],
+      [
+       "6G",
+       "apply the operation of servo motors, including control, angle, and torque",
+       "<b>✓ Taught</b>",
+       "None",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"servo_motor\">Servo motors: control, angle and torque</span>"
+      ],
+      [
+       "6H",
+       "interpret sensor feedback and calculate threshold values",
+       "<b>✓ Taught</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"mech_roller\">Rollers and intakes</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"mech_conveyor\">Conveyors and indexers</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"noise_basics\">Noise, average and spread</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_moving_average\">Averaging: smoother, but later</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_exponential_filter\">The exponential filter: a little of the new each loop</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_median\">The median: one bad reading can't pull it</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_noisy_rate\">Rates from noisy readings</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"deadband\">Deadband</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"contact_bounce\">Contact bounce, and debouncing</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"current_sensing\">How current and voltage are sensed</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"offset\">Offset</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"quantization\">Quantization</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"aliasing\">Fake wiggles from slow sampling</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"velocity_filter\">Speed filter</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_gyro_gravity\">A tilted gyro feels gravity</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"pose_fusion\">Odometry plus cameras</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"hold_still\">Why hold still</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"slip_current\">Slip current</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kalman_filter\">Blending guesses: the Kalman filter</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kalman_smoother\">Cleaning logs after the match (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"latency_compensation\">Predicting past a delay (going deeper)</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"code_sensor\">A sensor decision, 50 times a second</span>"
+      ],
+      [
+       "6I",
+       "apply measurement and geometry to calculate robot navigation",
+       "<b>✓ Taught</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"units_angles\">Degrees, radians and turns: one angle, three numbers</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_unit_chain\">From motor turns to feet: conversion factors</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_trig_basics\">Right triangles: sine, cosine and tangent</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_unit_circle\">The unit circle: angles all the way around</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_algebra_trig\">Algebra and trig for robots</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_angle_wrap\">Angles that go around: wrapping</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_vector_sum\">Vectors, scalars and adding them</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_dot_product\">Dot product: how much goes along</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_matrix\">Matrices: grids of numbers that do math in one step</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"gyro\">The gyro</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"module_flip\">Module optimization</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"yagsl_compensation\">YAGSL's skew and cosine compensation</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"apriltag_detect\">How a camera finds a tag</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"camera_mount\">Where the camera sits</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"vision_pose\">Vision pose</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"field_survey\">Surveying the field's tags</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"camera_fov\">Field of view and lens correction</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"wheel_size\">Wheel size</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"math_transform\">Transformations: turn and slide</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_field_to_motors\">From a move on the field to every motor</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_camera_chain\">From a tag in the picture to the robot on the field</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"swerve_kinematics\">From robot motion to four wheels</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"field_relative\">Field-relative driving</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"odometry\">Odometry</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"pose_exponential\">Odometry on arcs</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"pose_fusion\">Odometry plus cameras</span>"
+      ],
+      [
+       "6J",
+       "implement movement control using encoders",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"math_unit_chain\">From motor turns to feet: conversion factors</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_noisy_rate\">Rates from noisy readings</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"encoder_quadrature\">How an encoder counts (quadrature)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"encoder_magnetic\">How a magnetic absolute encoder works</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"motor_encoder\">Motor encoder</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"absolute_encoder\">Absolute encoder</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"inversion\">Inversion</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"offset\">Offset</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"encoder_sync\">Encoder auto-sync</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"steer_on_absolute\">Steering on the absolute encoder</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"swerve_module\">Swerve module</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"odometry\">Odometry</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"wheel_size\">Wheel size</span>",
+       "Add a lesson: Driving a distance with encoders"
+      ],
+      [
+       "6K",
+       "implement path planning using geometry and multiple sensor feedback",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"configuration_space\">Safe moves for arm and elevator</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_camera_chain\">From a tag in the picture to the robot on the field</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"odometry\">Odometry</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"ramsete\">What a Ramsete controller is (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"nonholonomic_followers\">Why swerve doesn't need Ramsete (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"vision_pose\">Vision pose</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"pose_fusion\">Odometry plus cameras</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"pathplanner_model\">PathPlanner's copy of the robot</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"pathplanner_settings\">PathPlanner's settings and the first auto</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kalman_filter\">Blending guesses: the Kalman filter</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"holonomic_follower\">Following a path with swerve</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"trajectory_optimization\">Fastest legal path (Choreo's idea) (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"mpc\">Model predictive control (going deeper)</span>",
+       "Add a lesson: Planning a path"
+      ]
+     ],
+     "marks": [
+      "taught",
+      "taught",
+      "taught",
+      "taught",
+      "taught",
+      "taught",
+      "taught",
+      "taught",
+      "taught",
+      "introduced",
+      "introduced"
+     ]
+    },
+    {
+     "caption": "(7) The student creates a program to control a robotic or automated system.",
+     "head": [
+      "Standard",
+      "The student",
+      "Status",
+      "Introduced in",
+      "Taught in"
+     ],
+     "rows": [
+      [
+       "7A",
+       "use coding languages and proper syntax",
+       "<b>✓ Taught</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"math_constants\">Constants: why so many names start with k</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"code_methods\">Methods: name a job once, use it anywhere</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"code_variables\">Variables and outputs: names for numbers</span>"
+      ],
+      [
+       "7B",
+       "use programming best practices for commenting and documentation",
+       "<b>✓ Taught</b>",
+       "None",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"code_comments\">Comments and documentation</span>"
+      ],
+      [
+       "7C",
+       "describe how and why logic is used to control the flow of the program",
+       "<b>✓ Taught</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"code_flowchart\">Flowcharts and pseudocode: plan before you type</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"code_decisions\">Decisions: if, else and switch</span>"
+      ],
+      [
+       "7D",
+       "create a program flowchart and write the pseudocode for a program to perform an operation",
+       "<b>✓ Taught</b>",
+       "None",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"code_flowchart\">Flowcharts and pseudocode: plan before you type</span>"
+      ],
+      [
+       "7E",
+       "create algorithms for evaluating a condition and performing an appropriate action using decisions",
+       "<b>✓ Taught</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"mech_handoff\">Handoffs</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"advice_rules\">Advice: one rule at a time</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"code_decisions\">Decisions: if, else and switch</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"code_sensor\">A sensor decision, 50 times a second</span>"
+      ],
+      [
+       "7F",
+       "create algorithms that loop through a series of actions for a specified increment and for as long as a given condition exists",
+       "<b>✓ Taught</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"auto_tune\">One round of the auto-tuner</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"code_loops\">Loops, and why robot code never waits</span>"
+      ],
+      [
+       "7G",
+       "create algorithms that evaluate sensor data as variables to provide feedback control",
+       "<b>✓ Taught</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"math_moving_average\">Averaging: smoother, but later</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_exponential_filter\">The exponential filter: a little of the new each loop</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_stick_shaping\">From stick to speed: deadband and scale</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"velocity_filter\">Speed filter</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"error\">Error</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"code_sensor\">A sensor decision, 50 times a second</span>"
+      ],
+      [
+       "7H",
+       "use output commands and variables",
+       "<b>✓ Taught</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"math_constants\">Constants: why so many names start with k</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"nt_topics\">Topics and tables</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_stick_shaping\">From stick to speed: deadband and scale</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"code_variables\">Variables and outputs: names for numbers</span>"
+      ],
+      [
+       "7I",
+       "use selection programming structures such as jumps, loops, switch, and case",
+       "<b>✓ Taught</b>",
+       "None",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"code_decisions\">Decisions: if, else and switch</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"code_loops\">Loops, and why robot code never waits</span>"
+      ],
+      [
+       "7J",
+       "implement subroutines and functions",
+       "<b>✓ Taught</b>",
+       "None",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"code_methods\">Methods: name a job once, use it anywhere</span>"
+      ]
+     ],
+     "marks": [
+      "taught",
+      "taught",
+      "taught",
+      "taught",
+      "taught",
+      "taught",
+      "taught",
+      "taught",
+      "taught",
+      "taught"
+     ]
+    },
+    {
+     "caption": "(8) The student develops an understanding of the characteristics and scope of manipulators, accumulators, and end effectors required for a robotic or automated system to function.",
+     "head": [
+      "Standard",
+      "The student",
+      "Status",
+      "Introduced in",
+      "Taught in"
+     ],
+     "rows": [
+      [
+       "8A",
+       "demonstrate knowledge of robotic or automated system arm construction",
+       "<b>✓ Taught</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"math_arm_forward\">Forward kinematics: from joint angles to the hand</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_arm_inverse\">Inverse kinematics: from where the hand should be to joint angles</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"mech_arm\">Arms (pivots)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"mech_multi_arm\">Two-jointed arms</span>"
+      ],
+      [
+       "8B",
+       "demonstrate an understanding and apply the concepts of torque, gear ratio, stability, and weight of payload in a robotic or automated system arm operation",
+       "<b>✓ Taught</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"phys_tipping\">Stability: why robots tip over</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"gear_ratio\">Gear ratio</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kG\">kG - gravity (kCos for an arm)</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"phys_com\">Center of mass: the balance point</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"mech_arm\">Arms (pivots)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"mech_multi_arm\">Two-jointed arms</span>"
+      ],
+      [
+       "8C",
+       "demonstrate an understanding and apply the concepts of linkages and gearing in end effectors and their use in a robotic or an automated arm system",
+       "<b>✓ Taught</b>",
+       "None",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"mech_linkage\">Linkages, grippers and end effectors</span>"
+      ]
+     ],
+     "marks": [
+      "taught",
+      "taught",
+      "taught"
+     ]
+    },
+    {
+     "caption": "(9) The student uses engineering design methodologies.",
+     "head": [
+      "Standard",
+      "The student",
+      "Status",
+      "Introduced in",
+      "Taught in"
+     ],
+     "rows": [
+      [
+       "9A",
+       "implement the design process",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "9B",
+       "demonstrate critical thinking, identify the system constraints, and make fact-based decisions",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"design_for_control\">Build it to be controllable</span>",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "9C",
+       "apply formal testing and reiteration strategies to develop or improve a product",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"check_runs\">Check runs: how hard to push</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"tune_order\">Tune everything: why this order</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"auto_tune\">One round of the auto-tuner</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"drive_levels\">Three driving levels: gentle, normal, flat out</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"score_noise\">Why the same gains score differently</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"explore_grid\">Explore first: a grid of tries</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"advice_rules\">Advice: one rule at a time</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"model_seed\">Smart, step 1: a model of each pod</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"nelder_mead\">Nelder-Mead: the triangle that walks downhill</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"bayes_search\">Smart, step 2: a search that learns from every round</span>",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "9D",
+       "apply and defend decision-making strategies when developing solutions",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: The engineering design process"
+      ],
+      [
+       "9E",
+       "identify and improve quality-control issues in engineering design and production",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Quality and Six Sigma"
+      ],
+      [
+       "9F",
+       "apply Six Sigma to analyze the quality of products and how it affects engineering decisions",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Quality and Six Sigma"
+      ],
+      [
+       "9G",
+       "use an engineering notebook to document the project design process as a legal document",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: The engineering notebook"
+      ],
+      [
+       "9H",
+       "create and interpret industry standard system schematics",
+       "<b>✗ Missing</b>",
+       "None",
+       "Add a lesson: Reading and drawing a wiring schematic"
+      ]
+     ],
+     "marks": [
+      "missing",
+      "introduced",
+      "introduced",
+      "missing",
+      "missing",
+      "missing",
+      "missing",
+      "missing"
+     ]
+    },
+    {
+     "caption": "(10) The student learns the function and application of the tools, equipment, and materials used in robotic and automated systems through specific project-based assessments.",
+     "head": [
+      "Standard",
+      "The student",
+      "Status",
+      "Introduced in",
+      "Taught in"
+     ],
+     "rows": [
+      [
+       "10A",
+       "use and maintain tools and laboratory equipment in a safe manner to construct and repair systems",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"crimp_powerpole\">Crimping an Anderson Powerpole</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"crimp_sb50\">The battery's SB50 (with 4 AWG)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"crimp_molex_sl\">Crimping a Molex SL (CAN)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"wago_lever\">WAGO lever nuts and lever terminals</span>",
+       "None: the lessons that introduce it could go further"
+      ],
+      [
+       "10B",
+       "use precision measuring instruments to analyze systems and prototypes",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"overhead_camera\">Calibrating the overhead camera</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"straight_edge\">Why a straight-edge</span>",
+       "Add a lesson: Measuring with calipers"
+      ],
+      [
+       "10C",
+       "implement a system to identify and track all components of the robotic or automated system and all elements involved with the operation, construction, and manipulative functions",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "10D",
+       "use multiple software applications to simulate robot behavior and present concepts",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"simulator\">The simulator</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"cad_physics\">Physics from the CAD</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"sim_vs_real\">Why the simulator's gains differ</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"what_if\">The 'what if' prediction</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"discretization\">Turning physics into loop steps (going deeper)</span>",
+       "None: the lessons that introduce it could go further"
+      ]
+     ],
+     "marks": [
+      "introduced",
+      "introduced",
+      "missing",
+      "introduced"
+     ]
+    },
+    {
+     "caption": "(11) The student produces a product using the appropriate tools, materials, and techniques.",
+     "head": [
+      "Standard",
+      "The student",
+      "Status",
+      "Introduced in",
+      "Taught in"
+     ],
+     "rows": [
+      [
+       "11A",
+       "use the design process to design a robotic or automated system that meets pre-established criteria and constraints",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "11B",
+       "identify and use appropriate tools, equipment, machines, and materials to produce the prototype",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"wire_strip_table\">Strip, wire and ferrule: one table</span>",
+       "None: the lessons that introduce it could go further"
+      ],
+      [
+       "11C",
+       "implement sensors in the robotic or automated system",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "11D",
+       "construct the robotic or automated system",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "11E",
+       "use the design process to evaluate and formally test the design",
+       "<b>◐ Introduced only</b>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"tune_score\">The score: points for each goal</span>",
+       "Add a lesson: Testing and predicting failure"
+      ],
+      [
+       "11F",
+       "refine the design of the robotic or automated system to ensure quality, efficiency, and manufacturability of the final robotic or automated system",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ],
+      [
+       "11G",
+       "present the final product using a variety of media",
+       "<b>✗ Missing</b>",
+       "None",
+       "Done in class: no lesson suggested"
+      ]
+     ],
+     "marks": [
+      "missing",
+      "introduced",
+      "missing",
+      "missing",
+      "introduced",
+      "missing",
+      "missing"
+     ],
+     "note": "Texas Education Agency, 19 TAC Chapter 127, Subchapter I, August 2025 update."
+    }
+   ],
+   "links": [
     {
      "url": "https://tea.texas.gov/laws-and-rules/sboe-rules-tac/sboe-tac-currently-effect/ch127i.pdf",
      "label": "The Texas standards (TEKS) for engineering and robotics courses, TEA"

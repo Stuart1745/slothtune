@@ -28,6 +28,11 @@ const Book = (() => {
   const units = () => Learn.UNITS.map((u, i) => ({ ...u, n: i + 1, name: u.title.replace(/^\d+\.\s*/, ""),
     lessons: u.lessons.filter(k => Learn.L[k]) }));
   const order = () => units().flatMap(u => u.lessons);
+  // The appendix (the Texas standards, teks.js) is for looking things up: it has no chapter number and is not
+  // counted as reading.
+  const toRead = () => units().filter(u => !u.appendix).flatMap(u => u.lessons);
+  const label = u => u.appendix ? "Appendix" : `Chapter ${u.n}`;
+  const named = u => u.appendix ? u.name : `${label(u)}: ${u.name}`;
   const unitOf = key => units().find(u => u.lessons.includes(key));
   const plain = html => String(html || "").replace(/<[^>]+>/g, " ").replace(/&[a-z]+;/g, " ");
   const textOf = k => { const l = Learn.L[k]; return `${l.title} ${l.short} ${plain((l.body || []).join(" "))}`.toLowerCase(); };
@@ -35,10 +40,10 @@ const Book = (() => {
 
   // ------------------------------------------------------------------ the contents rail
   function contents() {
-    const read = readSet(), all = order();
+    const read = readSet(), all = toRead();
     const done = all.filter(k => read.has(k)).length;
     const q = query.trim().toLowerCase();
-    const hits = q ? all.filter(k => textOf(k).includes(q)) : null;
+    const hits = q ? order().filter(k => textOf(k).includes(q)) : null;
     const row = k => `<li><button class="rail-item${k === at ? " on" : ""}${read.has(k) ? " done" : ""}" data-book="${k}"${k === at ? ` aria-current="page"` : ""}>
         <span class="n" aria-hidden="true">${read.has(k) ? "✓" : ""}</span>
         <span>${esc(Learn.L[k].title)}${read.has(k) ? `<span class="sr-only"> (read)</span>` : ""}</span></button></li>`;
@@ -47,9 +52,9 @@ const Book = (() => {
       : units().map(u => {
         const mine = u.lessons.filter(k => read.has(k)).length;
         const open = at === "unit:" + u.id || u.lessons.includes(at);
-        return `<details class="bk-unit"${open ? " open" : ""}><summary><span class="bk-unit-name">${u.n}. ${esc(u.name)}</span>
-            <span class="rail-count">${mine} of ${u.lessons.length}</span></summary>
-          <button class="btn small bk-chapter" data-book="unit:${u.id}" data-tip="book.chapter">Chapter ${u.n} overview</button>
+        return `<details class="bk-unit"${open ? " open" : ""}><summary><span class="bk-unit-name">${u.appendix ? "" : `${u.n}. `}${esc(u.name)}</span>
+            ${u.appendix ? "" : `<span class="rail-count">${mine} of ${u.lessons.length}</span>`}</summary>
+          <button class="btn small bk-chapter" data-book="unit:${u.id}" data-tip="book.chapter">${label(u)} overview</button>
           <ol class="rail">${u.lessons.map(row).join("")}</ol></details>`;
       }).join("");
     return `<nav class="panel rail-panel bk-rail" aria-label="Learn: contents">
@@ -65,7 +70,7 @@ const Book = (() => {
 
   // ------------------------------------------------------------------ the pages
   function cover() {
-    const read = readSet(), all = order();
+    const read = readSet(), all = toRead();
     const next = all.find(k => !read.has(k));
     const last = store.get(AT_KEY, null);
     const resume = last && Learn.L[last] ? last : next;
@@ -82,6 +87,8 @@ const Book = (() => {
           chapter by chapter. Cover the right column and say it yourself.</div>
         <div class="callout"><b>Look one thing up.</b> Search finds every page that mentions a word. An underlined
           word inside a page turns to its own page.</div>
+        <div class="callout"><b>Check the standards.</b> The <button class="link-btn" data-book="teks_gaps">appendix</button> lists every
+          Texas standard for each class, the lessons that introduce and teach it, and what is missing.</div>
       </div>
       <p class="small muted">A page you have opened is ticked on this laptop. Chapter ${(units().find(u => u.locked) || units().slice(-1)[0]).n} (motion profiles) is for after
         steering and drive pass their first-order goals in the Checklist, but you can read ahead.</p>
@@ -92,10 +99,10 @@ const Book = (() => {
   function chapter(u) {
     const read = readSet();
     const first = u.lessons.find(k => !read.has(k)) || u.lessons[0];
-    return `<div class="muted small">Chapter ${u.n} of ${units().length}</div>
+    return `<div class="muted small">${u.appendix ? "Appendix" : `Chapter ${u.n} of ${units().filter(x => !x.appendix).length}`}</div>
       <h2 tabindex="-1">${esc(u.name)}</h2>
       ${locked(u) ? `<div class="callout info">This chapter is for after steering and drive pass their first-order goals in the Checklist. You can still read ahead.</div>` : ""}
-      <p class="small muted">In this chapter: ${u.lessons.length} pages. Each line is the page's key idea.</p>
+      <p class="small muted">In this ${u.appendix ? "appendix" : "chapter"}: ${u.lessons.length} pages. Each line is the page's key idea.</p>
       <ol class="bk-toc">${u.lessons.map(k => `<li><button class="link-btn" data-book="${k}">${esc(Learn.L[k].title)}</button>
         ${read.has(k) ? `<span class="chip good">read</span>` : ""}<div class="small">${esc(Learn.L[k].short)}</div></li>`).join("")}</ol>
       <div class="row"><button class="btn primary" data-book="${first}">${read.has(first) ? "Start" : u.lessons.some(k => read.has(k)) ? "Go on" : "Start"}: ${esc(Learn.L[first].title)} →</button></div>`;
@@ -105,12 +112,12 @@ const Book = (() => {
     const all = order(), i = all.indexOf(key), u = unitOf(key);
     const prev = all[i - 1], next = all[i + 1];
     const nu = next && unitOf(next);
-    return `<div class="muted small"><button class="link-btn" data-book="unit:${u.id}">Chapter ${u.n}: ${esc(u.name)}</button>
+    return `<div class="muted small"><button class="link-btn" data-book="unit:${u.id}">${esc(named(u))}</button>
         · page ${u.lessons.indexOf(key) + 1} of ${u.lessons.length}</div>
       <article class="bk-article">${Learn.article(key)}</article>
       <div class="row spread bk-turn">
         ${prev ? `<button class="btn" data-book="${prev}" data-tip="book.prev">← ${esc(Learn.L[prev].title)}</button>` : "<span></span>"}
-        ${next ? `<button class="btn primary" data-book="${next}" data-tip="book.next">${nu && nu !== u ? `Chapter ${nu.n}: ` : "Next: "}${esc(Learn.L[next].title)} →</button>`
+        ${next ? `<button class="btn primary" data-book="${next}" data-tip="book.next">${nu && nu !== u ? `${label(nu)}: ` : "Next: "}${esc(Learn.L[next].title)} →</button>`
           : `<button class="btn" data-book="guide">The end. The study guide →</button>`}</div>`;
   }
 
@@ -118,7 +125,7 @@ const Book = (() => {
     return `<h2 tabindex="-1">Study guide</h2>
       <p class="small muted">Every page's key idea, chapter by chapter. Cover the right column and say it in your own
         words, then check. A title opens its page.</p>
-      ${units().map(u => `<section class="bk-guide-unit"><h3>Chapter ${u.n}: ${esc(u.name)}</h3>
+      ${units().filter(u => !u.appendix).map(u => `<section class="bk-guide-unit"><h3>${esc(named(u))}</h3>
         <dl class="bk-guide">${u.lessons.map(k => `<dt><button class="link-btn" data-book="${k}">${esc(Learn.L[k].title)}</button></dt>
           <dd>${esc(Learn.L[k].short)}</dd>`).join("")}</dl></section>`).join("")}`;
   }

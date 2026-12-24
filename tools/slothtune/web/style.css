@@ -884,6 +884,14 @@ table.t tr.history > td:first-child { box-shadow: inset var(--mark-w) 0 0 var(--
 .learn-table tbody th[scope=row] { font-weight: 400; min-width: 9em; }
 .learn-table td { line-height: 1.4; }
 .learn-table-wrap > p { margin: 4px 0 0; }
+/* The standards appendix (teks.js): a row nothing teaches yet stands out. The words in it say the same. */
+.learn-table tr.mark-missing > * { background: var(--bad-bg); }
+.learn-table tr.mark-introduced > * { background: var(--warn-bg); }
+.learn-table tr.mark-missing > th { box-shadow: inset var(--mark-w) 0 0 var(--bad); }
+.learn-table tr.mark-introduced > th { box-shadow: inset var(--mark-w) 0 0 var(--warn); }
+.learn-table tbody tr[class^="mark-"] > th[scope=row] { font-weight: 600; min-width: 5em; padding-left: 10px; }
+.learn-table tr[class^="mark-"] > td:nth-child(2) { min-width: 17em; }
+.learn-table tr[class^="mark-"] > td > b { white-space: nowrap; }
 @container (max-width: 600px) {
   .learn-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .learn-table, .learn-table caption, .learn-table tbody, .learn-table tr { display: block; width: 100%; }
@@ -2264,6 +2272,7 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 .bk-article .learn-fig { max-width: 680px; justify-self: center; width: 100%; }
 /* A reference table gets the page's full width: five columns need more than the reading column. */
 .bk-page > .bk-article:has(.learn-table) { max-width: 1040px; }
+.bk-page > .bk-article:has(tr[class^="mark-"]) { width: 100%; max-width: 1200px; }
 .bk-article:has(.learn-table) > :not(.learn-table-wrap):not(.learn-fig) { max-width: 760px; width: 100%; justify-self: center; }
 .bk-turn { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--rule); gap: 8px; }
 .bk-how { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 12px auto; }

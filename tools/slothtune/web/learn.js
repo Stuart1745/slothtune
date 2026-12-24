@@ -2964,7 +2964,7 @@ const Learn = (() => {
     return `<div class="learn-table-wrap"><table class="t learn-table">
         <caption>${esc(t.caption)}</caption>
         <thead><tr>${t.head.map(h => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead>
-        <tbody>${t.rows.map(r => `<tr><th scope="row">${r[0]}</th>${r.slice(1).map((c, i) => `<td data-label="${esc(t.head[i + 1])}">${c}</td>`).join("")}</tr>`).join("")}</tbody>
+        <tbody>${t.rows.map((r, n) => `<tr${t.marks ? ` class="mark-${esc(t.marks[n])}"` : ""}><th scope="row">${r[0]}</th>${r.slice(1).map((c, i) => `<td data-label="${esc(t.head[i + 1])}">${c}</td>`).join("")}</tr>`).join("")}</tbody>
       </table>${t.note ? `<p class="small muted">${esc(t.note)}</p>` : ""}</div>`;
   }
 
@@ -3237,6 +3237,9 @@ const Learn = (() => {
         note: "Texas Education Agency, 19 TAC Chapter 127, Subchapter I. Taught: explained here, with an example or a drawing. Introduced: the background, or one part of it." });
       L[key].links = (L[key].links || []).concat("tea_teks");
     }
+    const pages = teksPages(L, UNITS);
+    Object.assign(L, pages);
+    UNITS.push({ id: "teks", title: "Appendix: Texas standards (TEKS)", appendix: true, lessons: Object.keys(pages) });
   }
 
   return { L, UNITS, LINK, open, article, figButton, showAt, hide: hideAll, link, term, chips, setExplain, scoreWhy, year, pic27, Y27, secondOrderReady };
