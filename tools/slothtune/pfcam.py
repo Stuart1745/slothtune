@@ -277,6 +277,11 @@ def check_season(d):
         if m.get("id") in ids:
             bad.append(f"Mark {m.get('id')!r} is listed twice.")
         ids.add(m.get("id"))
+    for n in d.get("lines") or []:
+        if not (isinstance(n.get("id"), str) and all(isinstance(n.get(k), (int, float)) for k in ("x0", "y0", "x1", "y1"))):
+            bad.append(f"Tape line {n.get('id')!r} needs an id, and x0, y0, x1, y1 (meters, the middle of the tape).")
+        elif math.dist((n["x0"], n["y0"]), (n["x1"], n["y1"])) < 0.5:
+            bad.append(f"Tape line {n['id']!r} is shorter than 0.5 m.")
     seen = {}
     for e in elements:
         eid = e.get("id")
@@ -346,7 +351,7 @@ def resolved(d, layout, alliance=None, size="large"):
         r = dict(e, official=p, size=size, markers=[dict(mk, field=compose(p, marker_local(mk, size))) for mk in e.get("markers") or []])
         els.append(r)
     return {"key": d.get("key"), "label": d.get("label"), "checked": bool(d.get("checked")), "note": d.get("note") or "",
-            "marks": marks, "elements": els}
+            "marks": marks, "elements": els, "lines": [dict(n) for n in d.get("lines") or [] if keep(n.get("alliance"))]}
 
 
 def element_found(e, seen):
@@ -423,6 +428,169 @@ def layout_with_elements(layout, elements, found):
                                           round(zw * qy + zz * qx, 12), round(zw * qz + zz * w, 12))
         moved[i] = (math.hypot(nx - x, ny - y), syaw)
     return out, moved
+
+
+# ---------------------------------------------------------------------------- decision 387: the field's tape,
+# and the elements, with a tape measure (Stuart 12-24: "help me calibrate the ceiling camera and practice
+# field field element locations and tape"). A tape measure needs no camera, so the field can be set up before
+# one is bought; the ceiling camera checks the same tape lines with printed floor targets.
+
+RAIL_WORDS = {"bottom": "the bottom guardrail", "top": "the top guardrail"}
+TAPE_SD_M = 0.25 * IN       # what a student reads a tape measure to, over a field's length
+TURN_SPAN_M = 12.0 * IN     # two tags closer than this say where an element is, not how it is turned
+PAIR_OFF_M = 1.5 * IN       # two tags' measured places this much too near or far apart: one was misread
+LINE_REACH_M = 24.0 * IN    # a floor target this near an official tape line is checking that line
+
+
+def from_wall(x, wall, length):
+    """A place along the field as a tape measure reads it from the blue or red wall (and back again)."""
+    return length - x if wall == "red" else x
+
+
+def rail_of(y, width):
+    """The guardrail nearer a place, and how far it is from it."""
+    return ("bottom", y) if y <= width / 2 else ("top", width - y)
+
+
+def tape_tags(e, tags):
+    """The tags of an element to measure to: its front tag and the one furthest from it. Their places are
+    the layout's own numbers, and a tag's center is something a person can find and drop a line from."""
+    have = [i for i in e.get("tags") or [] if i in tags]
+    front = e.get("front_tag")
+    if front not in have:
+        return have[:2]
+    far = max((i for i in have if i != front), default=None,
+              key=lambda i: math.hypot(tags[i][0] - tags[front][0], tags[i][1] - tags[front][1]))
+    return [front] + ([far] if far is not None else [])
+
+
+def tape_element(e, tags, got, tol_m, tol_deg):
+    """An element's place from a tape measure: ``got`` {tag id: (x, y)}, the floor under each tag's center
+    in field coordinates. The same row the camera gives (see pfcam_cv.measure_elements), so the page and
+    the save read either. Two tags 12 in apart or more say how it is turned as well; one tag, or two back
+    to back, only where it is, and the words say so."""
+    row = {"id": e["id"], "name": e["name"], "alliance": e.get("alliance"), "official": e["official"], "source": "tape"}
+    ids = [i for i in got if i in tags]
+    if not ids:
+        return row
+    back = inverse(e["official"])
+    local = [compose(back, (tags[i][0], tags[i][1], 0.0))[:2] for i in ids]
+    seen = [got[i] for i in ids]
+    span = max((math.dist(a, b) for a in local for b in local), default=0.0)
+    if len(ids) == 2:
+        want, have = math.dist(local[0], local[1]), math.dist(seen[0], seen[1])
+        if abs(want - have) > PAIR_OFF_M:
+            row["error"] = (f"Tags {ids[0]} and {ids[1]} are {_in(want)} apart on the element, but these numbers put them "
+                            f"{_in(have)} apart: measure both again.")
+            return row
+    if span >= TURN_SPAN_M:
+        found = fit_rigid(local, seen)
+        row["noise_deg"] = math.degrees(math.sqrt(2) * TAPE_SD_M / span)
+    else:
+        turned = [compose((0.0, 0.0, e["official"][2]), (p[0], p[1], 0.0)) for p in local]
+        found = (sum(s[0] - p[0] for s, p in zip(seen, turned)) / len(ids),
+                 sum(s[1] - p[1] for s, p in zip(seen, turned)) / len(ids), e["official"][2])
+    row["found"] = found
+    row["noise_m"] = TAPE_SD_M
+    row.update(readout(e["official"], found, tol_m, tol_deg))
+    if span < TURN_SPAN_M:
+        row["turn_unknown"] = True
+        row["words"] = row["words"].replace(", turned 0.0°", "") + " Its turn isn't measured: check it with a square against the guardrail."
+    elif row["noise_deg"] > tol_deg / 2:
+        row["words"] += f" A tape measure reads its turn to about {row['noise_deg']:.1f}°."
+    return row
+
+
+def line_ends(line):
+    """What a tape line's two ends are called on the field: along the field's width, by guardrail."""
+    across = abs(line["y1"] - line["y0"]) >= abs(line["x1"] - line["x0"])
+    return ("the bottom guardrail end", "the top guardrail end") if across else ("the blue end", "the red end")
+
+
+def line_check(line, points, tol_m):
+    """How far a tape line is from its official place. ``points``: (x, y) on the middle of the real tape,
+    two or more spread along it (one point: only how far off it is there). Words say which way to move
+    each end; "ends" are the offsets there, positive toward the red wall (or the blue drivers' left)."""
+    ax, ay, bx, by = line["x0"], line["y0"], line["x1"], line["y1"]
+    n = math.hypot(bx - ax, by - ay)
+    ux, uy = (bx - ax) / n, (by - ay) / n
+    across = abs(uy) >= abs(ux)
+    nx, ny = (abs(uy), -ux if uy > 0 else ux) if across else (-uy if ux > 0 else uy, abs(ux))
+    pts = sorted(((p[0] - ax) * ux + (p[1] - ay) * uy, (p[0] - ax) * nx + (p[1] - ay) * ny) for p in points)
+    out = {"id": line["id"], "name": line["name"], "n": len(pts)}
+    if not pts:
+        return out
+    ms, md = sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
+    ss = sum((p[0] - ms) ** 2 for p in pts)
+    slope = sum((p[0] - ms) * (p[1] - md) for p in pts) / ss if len(pts) > 1 and pts[-1][0] - pts[0][0] > 1.0 else None
+    off = [md + (slope or 0.0) * (s - ms) for s in (0.0, n)]
+    bend = max((abs(p[1] - (md + slope * (p[0] - ms))) for p in pts), default=0.0) if slope is not None and len(pts) > 2 else 0.0
+    way = lambda d: ("the blue wall" if d > 0 else "the red wall") if across else ("the blue drivers' right" if d > 0 else "the blue drivers' left")  # noqa: E731
+    out.update(ends_m=off, off_m=max(abs(d) for d in off), one_place=slope is None, bend_m=bend, ok=max(abs(d) for d in off) <= tol_m)
+    names = line_ends(line)
+    if slope is None:
+        out["words"] = (f"In place where it was measured: {_in(off[0])} off." if out["ok"] else f"Move it {_in(off[0])} toward {way(off[0])}.") \
+            + " Measure near both ends to check that it's straight across."
+    elif out["ok"]:
+        out["words"] = f"In place: {_in(out['off_m'])} off at most."
+    else:
+        out["words"] = " ".join(f"Move {name} {_in(d)} toward {way(d)}." if abs(d) > tol_m / 2 else f"Leave {name}."
+                                for name, d in zip(names, off))
+    if bend > tol_m:
+        out["ok"] = False
+        out["words"] += f" It isn't straight: {_in(bend)} off a straight line between the ends."
+    return out
+
+
+def on_line(line, sheet, paper_in):
+    """The middle of the tape a floor target lies against: the sheet's edge touches the tape's edge, so the
+    tape is half a sheet and half a tape from the target's center, on the official line's side. ``sheet``:
+    (x, y, yaw deg) on the floor; ``paper_in``: the sheet's (width, height). None when it is too far from
+    the line, or past its ends. Beside the tape, not on it: some lines run along a structure's foot."""
+    ax, ay, bx, by = line["x0"], line["y0"], line["x1"], line["y1"]
+    n = math.hypot(bx - ax, by - ay)
+    ux, uy = (bx - ax) / n, (by - ay) / n
+    rx, ry = sheet[0] - ax, sheet[1] - ay
+    s, d = rx * ux + ry * uy, rx * -uy + ry * ux
+    if not (-0.3 <= s <= n + 0.3) or abs(d) > LINE_REACH_M:
+        return None
+    # which pair of the sheet's edges lies along the tape: its long edges (up along the line) or its short ones
+    turn = abs(math.cos(math.radians(sheet[2]) - math.atan2(uy, ux)))
+    half = (paper_in[0] if turn > math.sqrt(0.5) else paper_in[1]) * IN / 2 + float(line.get("width", 2 * IN)) / 2
+    step = -math.copysign(half, d)
+    return (sheet[0] - uy * step, sheet[1] + ux * step)
+
+
+def mark_pairs(marks, most=6):
+    """Which floor marks to measure between, to check they were laid out square: each with the one furthest
+    from it (a rectangle's diagonals), the longest first. [(id a, id b, meters)]."""
+    out = {}
+    for m in marks:
+        far = max((o for o in marks if o["id"] != m["id"]), default=None, key=lambda o: math.dist((m["x"], m["y"]), (o["x"], o["y"])))
+        if far:
+            a, b = sorted((m["id"], far["id"]))
+            out[(a, b)] = math.dist((m["x"], m["y"]), (far["x"], far["y"]))
+    return [(a, b, d) for (a, b), d in sorted(out.items(), key=lambda kv: -kv[1])][:most]
+
+
+def check_pairs(pairs, got, names, tol_m):
+    """The distances measured between floor marks against what they should be: rows, and the mark that
+    explains the bad ones when just one does (every pair with it is off, every pair without it is right)."""
+    rows, bad, good = [], [], []
+    for a, b, want in pairs:
+        v = got.get(f"{a}|{b}")
+        row = {"id": f"{a}|{b}", "a": names.get(a, a), "b": names.get(b, b), "want_m": want}
+        if v is not None:
+            row.update(got_m=v, off_m=v - want, ok=abs(v - want) <= tol_m)
+            (good if row["ok"] else bad).append((a, b))
+        rows.append(row)
+    if not bad:
+        words = "Every distance is right: the marks are square." if good else ""
+    else:
+        blame = [m for m in set(bad[0]) if all(m in p for p in bad) and not any(m in p for p in good)] if len(bad) > 1 else []
+        words = (f"{names.get(blame[0], blame[0])} looks misplaced: every distance to it is off, and the others are right. Measure it again."
+                 if len(blame) == 1 else "One end of each flagged distance is misplaced: measure both again from the wall and the guardrail.")
+    return {"rows": rows, "words": words, "ok": bool(good) and not bad}
 
 
 # ---------------------------------------------------------------------------- C5: robots' top tags

@@ -242,7 +242,7 @@ def calibrate(ctx):
                      "At each new venue: the camera tuned to its light, its tags swept, the mount checked. Needs a camera.",
                      go={"tab": "calibrate", "panel": "cal-newfield"}, optional=not nf))
 
-    # Decision 329: the practice field's ceiling camera, only while its switch is on (Help > Settings).
+    # Decision 329, 387: our own practice field: its ceiling camera, elements and tape. Always listed.
     pf = _pfcam_job()
     if pf:
         jobs.append(pf)
@@ -264,25 +264,34 @@ def calibrate(ctx):
 
 
 def _pfcam_job():
-    """The practice field camera's job (decision 329): None while its switch is off. Its calibration
-    is this laptop's, not the robot's: it needs no robot."""
+    """The practice field's job (decisions 329, 387): optional until someone sets it up on this laptop.
+    Its calibration is this laptop's, not the robot's: it needs no robot."""
     from . import pfcam, pfcam_api
+    go = {"tab": "calibrate", "panel": "cal-pfcam"}
     try:
         if not pfcam.enabled():
-            return None
+            return _job("pfcam", "Practice field", "optional", "Our own field: its ceiling camera, elements and tape. No robot needed.",
+                        go=go, optional=True)
         p = pfcam_api.get_profile()
         lens, fld = pfcam_api.lens_of(p), pfcam_api.field_of(p)
         check = (pfcam_api.setup().get("check") or {})
     except (OSError, ValueError, KeyError, TypeError):
         return None
-    go = {"tab": "calibrate", "panel": "cal-pfcam"}
+    # By tape measure, no camera: the elements measured so far.
+    rows = [r for r in (((pfcam_api.tape_results() or {}).get("elements") or {}).get("rows") or []) if not fld]
+    got = [r for r in rows if r.get("found")]
+    if got:
+        ok = sum(1 for r in got if r["ok"])
+        return _job("pfcam", "Practice field", "done" if ok == len(rows) else "todo",
+                    f"By tape measure: {ok} of {len(rows)} elements in place" + ("." if len(got) == len(rows) else f", {len(rows) - len(got)} not measured."), go=go)
     if not lens:
-        return _job("pfcam", "Practice field camera", "todo", "Pick the camera, then calibrate its lens (no robot needed).", go=go)
+        return _job("pfcam", "Practice field", "todo", "Pick the ceiling camera and calibrate its lens, or measure the elements and tape lines "
+                    "with a tape measure (no robot needed).", go=go)
     if not fld:
-        return _job("pfcam", "Practice field camera", "todo", "Lens done: place the floor targets and find the camera over the field.", go=go)
+        return _job("pfcam", "Practice field", "todo", "Lens done: place the floor targets and find the camera over the field.", go=go)
     if check and not check.get("ok"):
-        return _job("pfcam", "Practice field camera", "attention", check.get("words") or "The session check failed.", go=go)
-    return _job("pfcam", "Practice field camera", "done", "Calibrated. Each session: the 30 s check, then the elements.", go=go)
+        return _job("pfcam", "Practice field", "attention", check.get("words") or "The session check failed.", go=go)
+    return _job("pfcam", "Practice field", "done", "Camera calibrated. Each session: the 30 s check, then the elements and the tape lines.", go=go)
 
 
 def _connect_steps(ctx, errors):

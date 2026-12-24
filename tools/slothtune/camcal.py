@@ -167,9 +167,20 @@ def as_numbers(mount):
     return {"x": t[0], "y": t[1], "z": t[2], "roll": roll, "pitch": pitch, "yaw": yaw}
 
 
+def _middle(mounts):
+    """The middle of several mounts and how far the furthest is from it: ``(R, t, cm, degrees)``."""
+    r = average_rotation([m[0] for m in mounts])
+    t = [statistics.fmean(m[1][k] for m in mounts) for k in range(3)]
+    return r, t, max(math.dist(m[1], t) for m in mounts) * 100, max(angle_between(m[0], r) for m in mounts)
+
+
+def _apart(cm, deg):
+    return cm > SPREAD_CM_WARN or deg > SPREAD_DEG_WARN
+
+
 def solve(camera, placements, current=None):
     """The mount from every placement: ``{"result", "per_placement", "spread", "findings", "edit"}``."""
-    F, per, mounts = [], [], []
+    F, per, mounts, used = [], [], [], []
     for i, p in enumerate(placements):
         e = estimate(p)
         if "error" in e:
@@ -180,6 +191,7 @@ def solve(camera, placements, current=None):
         n.update(index=i, count=e["count"], range_m=e["range_m"], ambiguity=e["ambiguity"])
         per.append(n)
         mounts.append(e["mount"])
+        used.append(i)
         if e["ambiguity"] is not None and e["ambiguity"] > AMBIGUITY_WARN:
             F.append({"level": "warn", "title": f"Spot {i + 1}: the camera wasn't sure which way the tag faced",
                       "why": f"Pose ambiguity {e['ambiguity']:.2f}. Move closer, or face the tag more "
@@ -187,21 +199,31 @@ def solve(camera, placements, current=None):
     if not mounts:
         return {"result": None, "per_placement": per, "findings": F or [{
             "level": "error", "title": "No usable spots yet", "why": "Take a sighting from at least two spots."}]}
-    r = average_rotation([m[0] for m in mounts])
-    t = [statistics.fmean(m[1][k] for m in mounts) for k in range(3)]
-    result = as_numbers((r, t))
-    spread_cm = max(math.dist(m[1], t) for m in mounts) * 100
-    spread_deg = max(angle_between(m[0], r) for m in mounts)
+    r, t, spread_cm, spread_deg = _middle(mounts)
     if len(mounts) < 3:
         F.append({"level": "info", "title": f"{len(mounts)} spot{'s' if len(mounts) > 1 else ''} so far",
                   "why": "Three or more, at different distances and to each side, show whether the tape "
                          "measurements agree with each other."})
-    if len(mounts) > 1 and (spread_cm > SPREAD_CM_WARN or spread_deg > SPREAD_DEG_WARN):
-        F.append({"level": "warn",
+    if len(mounts) > 1 and _apart(spread_cm, spread_deg):
+        # One mistaped spot used to be averaged in and offered for saving. The one spot whose leaving out
+        # makes the rest agree is left out, by name; when none does, nothing is offered to save.
+        drops = [k for k in range(len(mounts)) if len(mounts) > 2
+                 and not _apart(*_middle(mounts[:k] + mounts[k + 1:])[2:])]
+        far = _apart(spread_cm / 2, spread_deg / 2)
+        F.append({"level": "warn" if len(drops) == 1 or not far else "error",
                   "title": f"The spots disagree by up to {cm_words(spread_cm)} and {spread_deg:.1f} degrees",
                   "why": "Check each spot's tape measurements, that the robot was square to the wall, that "
                          "the tag is flat, and that PhotonVision's tag size matches the printed tag "
                          "(FRC tags: 6.5 in = 0.1651 m across the black square)."})
+        if len(drops) == 1:
+            k = drops[0]
+            off_cm = math.dist(mounts[k][1], _middle(mounts[:k] + mounts[k + 1:])[1]) * 100
+            F.append({"level": "warn", "title": f"Spot {used[k] + 1} is left out: it is {cm_words(off_cm)} from the others, which agree",
+                      "why": "The answer below is from the other spots. Measure that spot's tape again, or remove it."})
+            next(q for q in per if q["index"] == used[k])["left_out"] = True
+            del mounts[k], used[k]
+            r, t, spread_cm, spread_deg = _middle(mounts)
+    result = as_numbers((r, t))
     if not (0.0 < result["z"] < 1.5):
         F.append({"level": "error", "title": f"The camera comes out {U.length(result['z'])} above the floor",
                   "why": "Not possible on this robot. Check the tag height, and which side of the robot "
@@ -214,7 +236,10 @@ def solve(camera, placements, current=None):
         F.append({"level": "warn" if d_cm > 1.0 or d_deg > 0.5 else "ok",
                   "title": f"{cm_words(d_cm)} and {d_deg:.1f} degrees from what slothtune.json says now",
                   "why": "Every vision pose moves by about this much once it's saved and redeployed."})
-    if result["z"] > 0 and not any(f["level"] == "error" for f in F):
+    if len(mounts) == 1:
+        F.append({"level": "info", "title": "One more spot before it can be saved",
+                  "why": "One spot can't show a tape mistake: it goes straight into the answer. Two that agree can be saved."})
+    elif result["z"] > 0 and not any(f["level"] == "error" for f in F):
         edit = ("slothtune.json", ("cameras", camera),
                 {k: round(result[k], 4 if k in "xyz" else 2) for k in ("x", "y", "z", "roll", "pitch", "yaw")})
     return {"camera": camera, "result": result, "per_placement": per,

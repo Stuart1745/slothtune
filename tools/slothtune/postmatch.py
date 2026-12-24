@@ -465,12 +465,48 @@ def trends(reads):
 _DS_NAME = re.compile(r"(\d{4})_(\d\d)_(\d\d) (\d\d)_(\d\d)_(\d\d)")
 
 
+_FIRST_DS_READ = {}      # {(path, mtime, size): summary or None}: each log is read once, however many matches
+
+
+def _first_ds_for(match, files):
+    """The FIRST Driver Station's (2027) session that ran with a match, or None. Its file is written until
+    the session ends, so it ran from its length before its last write; the one that overlaps the match most."""
+    end = match["mtime"]
+    start = end - float(match.get("duration_s") or 0)
+    best = None
+    for f in files:
+        try:
+            st = os.stat(f)
+        except OSError:
+            continue
+        if st.st_mtime < start:
+            continue        # it ended before the match began
+        key = (f, st.st_mtime, st.st_size)
+        if key not in _FIRST_DS_READ:
+            try:
+                _FIRST_DS_READ[key] = dslog.first_ds_file_summary(f)
+            except Exception:  # noqa: BLE001 - a damaged Driver Station log is just not evidence
+                _FIRST_DS_READ[key] = None
+        s = _FIRST_DS_READ[key]
+        if not s or not s["heard_s"]:
+            continue
+        overlap = min(end, st.st_mtime) - max(start, st.st_mtime - s["duration_s"])
+        if overlap > 0 and (best is None or overlap > best[0]):
+            best = (overlap, s)
+    return best[1] if best else None
+
+
 def ds_session_for(match, sessions):
     """The Driver Station session that ran with this match: its start (from its name, local time)
     inside the match log's span, or up to 10 minutes before it. ``sessions``: dslog.find_logs()."""
     end = match["mtime"]
     start = end - float(match.get("duration_s") or 0) - 600
     best = None
+    first = [f for f, _ in sessions if f.lower().endswith(".wpilog")]
+    if first:
+        got = _first_ds_for(match, first)
+        if got:
+            return got
     for dsl, dse in sessions:
         m = _DS_NAME.search(os.path.basename(dsl))
         if not m:
@@ -908,7 +944,9 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
             for x in d.get("drops") or []:
                 add("ds_drop", None, i, f"{x['at_s']:g} s into the session: no robot for {x['length_s']:g} s"
                     + (" while enabled" if x["while_enabled"] else "") + ".", dsrc, x["length_s"])
-            for _ in range(d.get("brownouts") or 0):
+            # The match log's own brownouts are the same ones: only what it missed is added, or each counted twice.
+            logged = (groups.get(("brownout", None)) or {}).get("counts", [0] * n)[i]
+            for _ in range((d.get("brownouts") or 0) - logged):
                 add("brownout", None, i, "The Driver Station logged a brownout"
                     + (f" (lowest {d['min_volts']:g} V)." if d.get("min_volts") else "."), dsrc)
             trip, loss = d.get("trip_ms") or {}, d.get("loss_pct") or {}
@@ -1162,7 +1200,8 @@ def report(paths, wiring_map=None, ds_sessions=None, cache=READS, noun="match"):
         except Exception as e:  # noqa: BLE001 - one unreadable log never hides the rest
             bad.append(f"{os.path.basename(p)}: {e}")
     reads.sort(key=lambda m: m["mtime"])
-    sessions = dslog.find_logs() if ds_sessions is None else ds_sessions
+    # Both Driver Stations' logs: NI's .dslog and the FIRST Driver Station's .wpilog (2027).
+    sessions = dslog.find_logs() + [(f, None) for f in dslog.find_first_ds_logs()] if ds_sessions is None else ds_sessions
     ds = [ds_session_for(m, sessions) for m in reads]
     found = issues(reads, ds, wiring_map, noun)
     bq = BQ.judge_logs([m["bq"] for m in reads], wiring_map) if reads else []

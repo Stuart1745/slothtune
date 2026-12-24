@@ -57,7 +57,7 @@ class PageTest(unittest.TestCase):
     def test_the_camera_step_offers_it_once_calibrated(self):
         with open(os.path.join(WEB, "pfcam.js"), encoding="utf-8") as fh:
             js = fh.read()
-        self.assertIn('step === "camera" && fixed && st.profile.lens ? "fixed" : VIEW[step]', js)
+        self.assertIn('step === "camera" && fixed && st.profile.lens ? "fixed" : viewOf(step)', js)
         self.assertIn('id="pf-fixed"', js)
         with open(os.path.join(os.path.dirname(WEB), "pfcam_api.py"), encoding="utf-8") as fh:
             self.assertIn('if view == "fixed":', fh.read())

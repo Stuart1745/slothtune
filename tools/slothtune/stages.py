@@ -38,6 +38,8 @@ TOOLS = {
                 ("Accuracy", {"tab": "calibrate", "panel": "cal-accuracy"}, "stage.cal-accuracy")],
     # Decision 298: the A Check, before and after every match; at an event it's used most, so first.
     "field": [("Field map", {"tab": "calibrate", "panel": "cal-fieldmap"}, "stage.cal-fieldmap"),
+              # Decision 387 (Stuart 12-24): our own practice field: its ceiling camera, elements and tape.
+              ("Practice field", {"tab": "calibrate", "panel": "cal-pfcam"}, "stage.cal-pfcam"),
               ("Cameras", {"tab": "calibrate", "panel": "cal-lens"}, "stage.cal-cameras"),
               ("Field tags", {"tab": "calibrate", "panel": "cal-field"}, "stage.cal-field"),
               ("PathPlanner", {"tab": "config", "panel": "pp-panel"}, "stage.pp"),
@@ -217,6 +219,11 @@ def nav_html():
             return f'data-tab="{go["tab"]}"'
         return f'data-go="{html.escape(json.dumps(go, separators=(",", ":")))}"'
 
+    def tray_name(short):
+        """The stage's name in its tray; "Field calibration" gives up its second word on a small laptop."""
+        first, _, rest = short.partition(" ")
+        return html.escape(first) + (f'<span class="tray-more"> {html.escape(rest)}</span>' if first == "Field" else html.escape(" " + rest if rest else ""))
+
     def tool(lab, go, tip):
         return f'<button {opens(go)} data-tip="{tip}">{html.escape(lab)}</button>'
     # Decision 293 (Stuart 12-09): Day and the Guide are one page, the Checklist.
@@ -238,7 +245,7 @@ def nav_html():
             # in the stage's color (Stuart 12-09: a different color, so they read as the stage's parts).
             # aria-hidden: the group's label says it already.
             head = (f'<span class="tray-h" aria-hidden="true"><span class="sn">{s["n"]}</span>'
-                    f'<span class="tray-name">{html.escape(s["short"])}</span>{CHEVRON}</span>')
+                    f'<span class="tray-name">{tray_name(s["short"])}</span>{CHEVRON}</span>')
             boxes.append(f'<span class="stage-tools" id="{box}" data-for="{s["id"]}" data-short="{html.escape(s["short"])}" role="group" '
                          f'aria-label="{html.escape(s["short"])}: its tools">{head}{"".join(tool(*t) for t in tools)}</span>')
     # Learn (Stuart 12-10: "after the troubleshoot but have no number"): every lesson as a book, for

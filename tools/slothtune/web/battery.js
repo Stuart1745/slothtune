@@ -36,8 +36,9 @@ const Battery = (() => {
     const r = await load();
     // Only the team's list (and "Borrowed"); a battery taken off the list keeps its history below.
     const shown = r.batteries.filter(b => b.listed);
-    App.modal(`<h2>Which battery is in?</h2>
-      <p>Tap the number on the battery; <b>Borrowed</b> for one without a team number.${r.connected ? "" : " <b>Connect to the robot to pick.</b>"}</p>
+    App.modal(`<h2>${r.connected ? "Which battery is in?" : "The team's batteries"}</h2>
+      <p>${r.connected ? "Tap the number on the battery; <b>Borrowed</b> for one without a team number."
+        : "How each one is doing. The robot isn't connected, so there is nothing to pick now: once it is, tap the battery that went in."}</p>
       ${r.robot_path ? `<div class="callout warn"><b>${esc(r.robot_path.title)}.</b> ${esc(r.robot_path.why)}</div>` : ""}
       ${r.next ? `<p class="batt-next" data-tip="battery.next"><b>Next to use: Battery ${esc(r.next.id)}</b>, ${esc(r.next.why)}</p>` : ""}
       <div class="batt-grid" ${shown.some(b => b.id === r.id) ? "" : "data-nofocus"}>${shown.map(b => `<button class="batt ${b.status || ""} ${b.id === r.id ? "on" : ""}" data-id="${esc(b.id)}" ${b.id === r.id ? "autofocus" : ""}

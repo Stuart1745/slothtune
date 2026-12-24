@@ -3386,7 +3386,7 @@ def api_newfield(_query=None):
             # The team's convention for the camera's address (docs/VISION_LUMA_PHOTONVISION.md).
             "default_host": f"10.{team // 100}.{team % 100}.11" if team else "",
             "survey": {k: survey[k] for k in ("sightings", "views", "tags")},
-            "mount": newfield.mount_check(NEWFIELD["samples"]) if NEWFIELD["sweeps"] else None,
+            "mount": newfield.mount_check(NEWFIELD["samples"], spots=[w["poses"] for w in NEWFIELD["sweeps"]]) if NEWFIELD["sweeps"] else None,
             "floor": NEWFIELD["floor"],
             "carpet": _carpet_state(),
             "grip": NEWFIELD["grip"],

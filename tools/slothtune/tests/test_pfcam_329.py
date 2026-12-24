@@ -469,8 +469,9 @@ class Flow(DataFolder):
         self.assertTrue(A.api_lens_save({})["ok"])
         self.assertTrue(os.listdir(pfcam_src.stills_folder(A.PRACTICE_ID)))
         det = A.api_floor_detect({})
-        self.assertEqual(len(det["seen"]), len(A.PRACTICE_MARKS))
-        assign = {str(x["id"]): x["mark"] for x in det["seen"]}
+        # the floor marks' targets, and the tape lines' own (decision 387), which are on no mark
+        self.assertEqual({x["id"] for x in det["seen"] if x["mark"]}, set(A.PRACTICE_MARKS))
+        assign = {str(x["id"]): x["mark"] for x in det["seen"] if x["mark"]}
         sol = A.api_floor_solve({"assign": assign})
         self.assertTrue(sol["ok"], sol.get("error"))
         self.assertTrue(sol["solved_ok"])
@@ -564,10 +565,11 @@ class Page(unittest.TestCase):
         self.assertIn('!root.classList.contains("job-off") && !document.hidden', js)
         self.assertNotIn("title=", js)
 
-    def test_the_rail_job_shows_only_with_the_switch_on(self):
+    def test_the_rail_job_is_always_there_and_optional_until_set_up(self):   # decision 387, was: only with the switch on
         from slothtune import setup
         with mock.patch.object(pfcam, "enabled", return_value=False):
-            self.assertIsNone(setup._pfcam_job())
+            j = setup._pfcam_job()
+            self.assertEqual((j["status"], j["optional"], j["go"]["panel"]), ("optional", True, "cal-pfcam"))
         with mock.patch.object(pfcam, "enabled", return_value=True), \
                 mock.patch.object(pfcam_api, "get_profile", return_value=pfcam_api.practice_profile()), \
                 mock.patch.object(pfcam_api, "setup", return_value={}):

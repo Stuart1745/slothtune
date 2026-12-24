@@ -321,7 +321,7 @@
         </div>
         <div id="ac-out"></div>
       </div>
-      <!-- Decision 329: the practice field's ceiling camera (pfcam.js fills it), only while its switch is on. -->
+      <!-- Decisions 329, 387: our practice field: its ceiling camera, elements and tape (pfcam.js fills it). -->
       <div class="panel" id="cal-pfcam" data-solo hidden></div>
     </div></div>`;
 

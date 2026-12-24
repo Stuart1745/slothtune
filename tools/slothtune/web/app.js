@@ -1738,12 +1738,17 @@ document.addEventListener("keydown", e => {
   to.focus();
 });
 
-/** A stage's tool, pressed: the stage remembers it, and the page goes where it says. */
+/** Does a stage's tool open a dialog over the page, not a page (Batteries…)? A stage never opens on one:
+ * it asked which battery is in every time Field calibration was pressed, with no robot to answer for
+ * (decision 387, Stuart 12-24). */
+function opensDialog(b) { return !!(barGo(b) || {}).battery; }
+
+/** A stage's tool, pressed: the stage remembers it (by name: the tools' order changes), and the page goes
+ * where it says. */
 function openTool(b) {
   const s = stageOf(b);
-  const i = stageTools(s).indexOf(b);
-  if (i >= 0) {
-    try { localStorage.setItem("slothtune.stage." + s.dataset.stage, String(i)); } catch (e) { /* storage blocked */ }
+  if (stageTools(s).includes(b) && !opensDialog(b)) {
+    try { localStorage.setItem("slothtune.stage." + s.dataset.stage, b.textContent); } catch (e) { /* storage blocked */ }
   }
   if (b.dataset.tab) { App.show(b.dataset.tab, b); return; }
   HowTo.go(barGo(b));
@@ -1756,9 +1761,9 @@ $$(".tabs .stage-tools button").forEach(b => b.onclick = () => openTool(b));
 $$(".tabs .stage-b").forEach(b => b.onclick = () => {
   if (b.dataset.tab || b.dataset.go) { openTool(b); return; }   // a one-tool stage is its tool
   const tools = stageTools(b.closest(".stage"));
-  let i = 0;
-  try { i = +(localStorage.getItem("slothtune.stage." + b.dataset.stageBtn) || 0); } catch (e) { /* storage blocked */ }
-  openTool(tools[i] || tools[0]);
+  let last = "";
+  try { last = localStorage.getItem("slothtune.stage." + b.dataset.stageBtn) || ""; } catch (e) { /* storage blocked */ }
+  openTool(tools.find(t => t.textContent === last && !opensDialog(t)) || tools.find(t => !opensDialog(t)) || tools[0]);
 });
 // The header wraps on a narrow screen, so its height is measured: the test banner and the
 // Lessons drawer sit just under it, and ABORT is never covered.

@@ -1,7 +1,12 @@
-// Decision 329: Calibrate: Practice field camera. A USB camera on the practice field's ceiling, set up
+// Decision 387 (Stuart 12-24: "for field calibration I want it to help me calibrate the ceiling camera and
+// practice field field element locations and tape"): this section is Field calibration's Practice field,
+// always there. It starts with a page that says where each of the three jobs is and what comes next; the
+// elements and the tape lines go by the ceiling camera or by a tape measure (no camera, no OpenCV needed).
+//
+// Decision 329: the practice field's ceiling camera. A USB camera on the practice field's ceiling, set up
 // with no robot connected: 1 the camera (any UVC camera, its mode and image controls), 2 its lens (a
 // printed ChArUco board), 3 where it hangs over the field (printed floor targets on floor marks), 4 the
-// field elements (a printed marker sheet on each: "move 3 in toward the red wall, turn 2 deg"), 5 save
+// field elements (a printed marker sheet on each: "move 3 in toward the red wall, turn 2 deg"), 5 the tape lines, 6 save
 // the elements' tags into the robot's field layout, and the robots' top tags. A 30 s session check says
 // whether the camera moved. The live view streams from the server only while this section is open.
 // Help > Settings has the switch (off by default: our practice field only) and the tolerances.
@@ -9,17 +14,23 @@
 
 const PFCam = (() => {
   const IN = 0.0254;
-  const STEPS = [["camera", "1 Camera"], ["lens", "2 Lens"], ["floor", "3 Over the field"], ["elements", "4 Elements"],
-    ["save", "5 Save"], ["robots", "Robot tags"]];
+  const STEPS = [["start", "Start"], ["camera", "1 Camera"], ["lens", "2 Lens"], ["floor", "3 Over the field"], ["elements", "4 Elements"],
+    ["tape", "5 Tape lines"], ["save", "6 Save"], ["robots", "Robot tags"]];
   // The robot tags need no picture: their table takes the whole section, and the camera rests.
-  const VIEW = { camera: "raw", lens: "lens", floor: "floor", elements: "field", save: "field", robots: "" };
-  let root = null, st = null, step = "camera", streaming = "", busy = false, modes = null, found = null, fitR = null, solved = null;
+  const VIEW = { start: "", camera: "raw", lens: "lens", floor: "floor", elements: "field", tape: "field", save: "field", robots: "" };
+  // The elements and the tape lines: by the ceiling camera, or by a tape measure (the plan in place of the picture).
+  let how = "";
+  try { how = localStorage.getItem("slothtune.pfcam.how") || ""; } catch (e) { /* storage blocked */ }
+  const byTape = () => !!st.missing || !st.profile.field || how === "tape";
+  const viewOf = s => (["elements", "tape", "save"].includes(s) && byTape()) || st.missing ? "" : VIEW[s];
+  let hi = null;      // the place on the plan being measured
+  let root = null, st = null, step = "start", streaming = "", busy = false, modes = null, found = null, fitR = null, solved = null;
   let keepTimer = null;
   // Stuart 12-19: show the Camera step's picture with the lens's bend taken out, once it's calibrated.
   let fixed = false;
   try { fixed = localStorage.getItem("slothtune.pfcam.fixed") === "1"; } catch (e) { /* storage blocked */ }
-  try { step = localStorage.getItem("slothtune.pfcam.step") || "camera"; } catch (e) { /* storage blocked */ }
-  if (!STEPS.some(s => s[0] === step)) step = "camera";
+  try { step = localStorage.getItem("slothtune.pfcam.step") || "start"; } catch (e) { /* storage blocked */ }
+  if (!STEPS.some(s => s[0] === step)) step = "start";
 
   const inch = (m, nd = 1) => m == null ? "–" : `${(m / IN).toFixed(nd)} in`;
   const ftin = m => { const t = m / IN, f = Math.floor(t / 12); return `${f} ft ${(t - 12 * f).toFixed(1)} in`; };
@@ -33,7 +44,7 @@ const PFCam = (() => {
   }
   function syncLive() {
     const img = $("#pf-live", root);
-    const want = isOpen() ? (step === "camera" && fixed && st.profile.lens ? "fixed" : VIEW[step]) : "";
+    const want = isOpen() ? (step === "camera" && fixed && st.profile.lens ? "fixed" : viewOf(step)) : "";
     if (!img || want === streaming) return;
     streaming = want;
     if (want) {
@@ -48,8 +59,8 @@ const PFCam = (() => {
   async function load() {
     st = await api("/api/pfcam");
     if (!root) return st;
-    root.hidden = !(st && st.enabled);
-    if (st && st.enabled) paint();
+    root.hidden = !(st && st.ok !== false);
+    if (st && st.enabled) paint(); else if (st && st.ok !== false) paintOff();
     syncLive();
     return st;
   }
@@ -65,53 +76,73 @@ const PFCam = (() => {
   }
 
   // ---------------------------------------------------------------- the section
+  const JOBS = [
+    ["The ceiling camera", "A USB camera looking straight down. Three steps: pick it, calibrate its lens with a printed board, and find where it hangs over the field from printed floor targets."],
+    ["The field elements", "Where each element really is, and how far to move and turn it. With the ceiling camera, or with a tape measure."],
+    ["The tape", "The lines on the carpet, checked at both ends, with the ceiling camera or a tape measure."]];
+  /** Not set up on this laptop yet: what it does, and one button (decision 387: never hidden). */
+  function paintOff() {
+    root.innerHTML = `<h2 data-tip="pf.section">Practice field</h2>
+      <p>Set up the team's own practice field to match the official one. No robot needed.</p>
+      <div class="pf-jobs">${JOBS.map(([t, d], i) => `<section class="pf-job"><h3><span class="pf-n">${i + 1}</span>${esc(t)}</h3><p class="small">${esc(d)}</p></section>`).join("")}</div>
+      <div class="row"><button class="btn primary" id="pf-on" data-tip="pf.on">Set up our practice field</button>
+        <span class="small muted">No camera yet? Jobs 2 and 3 work with a tape measure.</span></div>
+      <div id="pf-on-out" role="status"></div>`;
+    $("#pf-on", root).onclick = e => run(e.currentTarget, async () => {
+      const r = await api("/api/pfcam/settings", { enabled: true });
+      if (r.ok === false) { bad("#pf-on-out", r); return; }
+      step = "start"; await load(); HowTo.paint("calibrate");
+    });
+  }
   function paint() {
     if (!st || !st.enabled) return;
-    if (st.missing) {
-      root.innerHTML = `<h2 data-tip="pf.section">Practice field camera</h2>
-        <div class="callout warn"><b>OpenCV isn't installed.</b> ${esc(st.missing)}</div>`;
-      return;
-    }
+    if (!st.model) { root.innerHTML = `<h2 data-tip="pf.section">Practice field</h2><p class="callout warn">No practice-field file for this season (tools/slothtune/fields).</p>`; return; }
     const p = st.profile;
     const check = st.check;
     root.innerHTML = `<div class="row spread pf-head">
-        <h2 data-tip="pf.section">Practice field camera</h2>
-        <div class="seg pf-steps" role="group" aria-label="Practice field camera steps">${STEPS.map(([id, label]) =>
+        <h2 data-tip="pf.section">Practice field</h2>
+        <div class="seg pf-steps" role="group" aria-label="Practice field steps">${STEPS.map(([id, label]) =>
           `<button type="button" data-pf-step="${id}" class="${id === step ? "on" : ""}" aria-pressed="${id === step}" data-tip="pf.step-${id}">${esc(label)}</button>`).join("")}</div>
-        <button class="btn" id="pf-check" data-tip="pf.check">Session check (30 s)</button>
+        ${p.field ? `<button class="btn" id="pf-check" data-tip="pf.check">Session check (30 s)</button>` : ""}
       </div>
-      ${check ? `<p class="callout small ${check.ok || check.passed ? "good" : "warn"}" id="pf-check-out" role="status"><b>Session check:</b> ${esc(check.words)}</p>` : `<p class="small muted" id="pf-check-out" role="status">Each session, before trusting a measurement: the 30 s check.</p>`}
+      ${check ? `<p class="callout small ${check.ok || check.passed ? "good" : "warn"}" id="pf-check-out" role="status"><b>Session check:</b> ${esc(check.words)}</p>` : `<p class="small muted" id="pf-check-out" role="status"${p.field ? "" : " hidden"}>Each session, before trusting a measurement: the 30 s check.</p>`}
       <div class="pf-body${step === "robots" ? " pf-solo" : ""}" id="pf-body">
         <figure class="pf-fig">
+          <svg id="pf-plan" class="pf-plan" role="img" aria-label="Our practice field from above: its tape lines, elements and floor marks" hidden></svg>
           <img id="pf-live" class="pf-live" alt="The camera's live picture, with what this step finds drawn on it" width="1280" height="720">
-          <figcaption class="small muted">${esc(p.name)} · ${esc(p.size)}${p.lens ? ` · lens ${p.lens.rms_px.toFixed(2)} px` : " · lens not calibrated"}${p.field ? ` · floor ±${inch(p.field.accuracy.floor_m, 2)}` : ""}.
+          <figcaption class="small muted" id="pf-plan-cap" hidden>${esc(st.model.label || "")}, ${esc(st.alliance)} half, from above. The blue wall is on the left${st.alliance === "red" ? ", off the picture" : ""}. Pick a number to type and its place shows here.</figcaption>
+          <figcaption class="small muted" id="pf-live-cap">${esc(p.name)} · ${esc(p.size)}${p.lens ? ` · lens ${p.lens.rms_px.toFixed(2)} px` : " · lens not calibrated"}${p.field ? ` · floor ±${inch(p.field.accuracy.floor_m, 2)}` : ""}.
             Nothing is recorded.</figcaption>
         </figure>
         <div class="pf-pane" id="pf-pane">${pane()}</div>
       </div>
-      ${HowTo.steps({ need: "The camera plugged into this laptop (a long, powered USB extension to the ceiling), a printer, tape, scissors. No robot.",
+      ${HowTo.steps({ need: "A tape measure. For the camera: it plugged into this laptop (a long, powered USB extension to the ceiling), a printer, tape, scissors. No robot.",
         steps: ["<b>Camera:</b> pick it, its mode (the resolution its lens is calibrated at) and manual exposure. The Practice camera is made-up pictures with a known answer, to try every step first.",
           "<b>Lens:</b> print the ChArUco board, tape it to something flat. Hold it where the tool says until every part of the picture is covered, tilted too, then <b>Fit</b> and save.",
           "<b>Over the field:</b> print floor targets and lay each one's crosshair on a floor mark. Say which mark each is on, then <b>Work out where the camera is</b>. Every target within 1 in, or it is flagged.",
-          "<b>Elements:</b> cut each element's marker sheet on its dashed line and lay that edge against the element where the sheet says. The readout says how far to move and turn it.",
+          "<b>Elements:</b> cut each element's marker sheet on its dashed line and lay that edge against the element where the sheet says. Or measure to its tags with a tape measure. The readout says how far to move and turn it.",
+          "<b>Tape lines:</b> slide a printed floor target up against each line near both ends, or measure to the tape's edge from the wall.",
           "<b>Save:</b> the elements' tags into the robot's field layout, through the usual preview. Each session after: the 30 s check."],
-        good: "the lens under 0.5 px, every floor target within 1 in, and every element green.",
+        good: "the lens under 0.5 px, every floor target within 1 in, and every element and tape line green.",
         learn: `<span class="small muted" data-tip="pf.learn">The lessons:</span>${Learn.chips(["overhead_camera", "apriltag_detect"])}` })}`;
     $$("[data-pf-step]", root).forEach(b => b.onclick = () => go(b.dataset.pfStep));
-    $("#pf-check", root).onclick = sessionCheck;
+    if ($("#pf-check", root)) $("#pf-check", root).onclick = sessionCheck;
     wire();
+    figure();
     streaming = "";
     syncLive();
   }
 
   function go(s) {
-    step = s;
+    step = s; hi = null;
     try { localStorage.setItem("slothtune.pfcam.step", s); } catch (e) { /* storage blocked */ }
-    api("/api/pfcam/scene", { step: s });
+    if (!st.missing) api("/api/pfcam/scene", { step: s === "tape" ? "elements" : s });
     $$("[data-pf-step]", root).forEach(b => { b.classList.toggle("on", b.dataset.pfStep === s); b.setAttribute("aria-pressed", String(b.dataset.pfStep === s)); });
     $("#pf-body", root).classList.toggle("pf-solo", s === "robots");
     $("#pf-pane", root).innerHTML = pane();
+    $("#pf-pane", root).scrollTop = 0;
     wire();
+    figure();
     stopKeep();
     syncLive();
   }
@@ -120,7 +151,177 @@ const PFCam = (() => {
   const opt = (v, label, cur) => `<option value="${esc(v)}"${String(v) === String(cur) ? " selected" : ""}>${esc(label)}</option>`;
 
   function pane() {
-    return { camera: paneCamera, lens: paneLens, floor: paneFloor, elements: paneElements, save: paneSave, robots: paneRobots }[step]();
+    if (st.missing && ["camera", "lens", "floor"].includes(step)) {
+      return `<div class="callout warn"><b>OpenCV isn't installed.</b> ${esc(st.missing)}</div>
+        <p class="small">The camera steps need it. Elements and Tape lines work now, with a tape measure.</p>`;
+    }
+    return { start: paneStart, camera: paneCamera, lens: paneLens, floor: paneFloor, elements: paneElements, tape: paneTape, save: paneSave, robots: paneRobots }[step]();
+  }
+
+  // ---------------------------------------------------------------- Start: the three jobs, and what's next
+  const elNow = () => byTape() ? (st.tape && st.tape.elements) : st.elements;
+  const linesNow = () => byTape() ? (st.tape && st.tape.lines) : st.lines;
+  function tally(rows, got) {
+    const n = rows.length, seen = rows.filter(got), ok = seen.filter(r => r.ok).length;
+    return !seen.length ? ["Not measured yet", ""] : ok === n ? [`All ${n} in place`, "good"]
+      : [`${ok} of ${n} in place${seen.length < n ? `, ${n - seen.length} not measured` : ""}`, seen.length > ok ? "warn" : ""];
+  }
+  function paneStart() {
+    const p = st.profile, cam = st.missing ? ["OpenCV isn't installed", "warn"] : p.field ? (st.check && !(st.check.ok || st.check.passed) ? ["The session check failed", "warn"] : ["Calibrated", "good"])
+      : p.lens ? ["Lens done; next, over the field", ""] : ["Not calibrated yet", ""];
+    const el = tally((elNow() || {}).rows || st.model.elements, r => r.found), ln = tally((linesNow() || {}).rows || st.model.lines, r => r.n);
+    const at = [cam, el, ln], to = [p.field ? "camera" : p.lens ? "floor" : "camera", "elements", "tape"];
+    const label = [p.field ? "Look at it" : p.lens ? "Go on: over the field" : "Start: pick the camera", "Measure the elements", st.model.lines.length ? "Check the tape" : ""];
+    return `<div class="pf-grid">
+      ${fieldPicks()}
+      ${JOBS.map(([t, d], i) => `<section class="pf-job"><h3><span class="pf-n">${i + 1}</span>${esc(t)}<span class="chip ${at[i][1]}">${esc(at[i][0])}</span></h3>
+        <p class="small">${esc(d)}</p>${label[i] ? `<div class="row"><button class="btn small${i === 0 && !p.field && !st.missing ? " primary" : ""}" data-pf-to="${to[i]}" data-tip="pf.step-${to[i]}">${esc(label[i])}</button></div>` : ""}</section>`).join("")}
+      <p class="small muted">No camera yet? Do 2 and 3 with a tape measure now. ${p.source.kind === "synthetic" ? "The Practice camera (made-up pictures) runs every step with nothing plugged in." : ""}</p>
+    </div>`;
+  }
+
+  /** The choice between the two ways to measure; the camera's needs steps 2 and 3 first. */
+  function howSeg() {
+    const cam = !st.missing && !!st.profile.field, t = byTape();
+    return `<div class="seg" role="group" aria-label="Measure with">
+      <button type="button" data-pf-how="camera" class="${t ? "" : "on"}" aria-pressed="${!t}" ${cam ? "" : "disabled"} data-tip="pf.how-camera">Ceiling camera</button>
+      <button type="button" data-pf-how="tape" class="${t ? "on" : ""}" aria-pressed="${t}" data-tip="pf.how-tape">Tape measure</button></div>
+      ${cam ? "" : `<span class="small muted">The camera can do this after steps 1 to 3.</span>`}`;
+  }
+
+  // ---------------------------------------------------------------- a tape measure's numbers
+  /** Inches the way a tape measure shows them: to the nearest 1/8 ("158 3/8"). */
+  function eighths(m) {
+    const t = Math.round(m / IN * 8), w = Math.floor(t / 8), r = t - 8 * w;
+    const f = r ? { 1: "1/8", 2: "1/4", 3: "3/8", 4: "1/2", 5: "5/8", 6: "3/4", 7: "7/8" }[r] : "";
+    return f ? (w ? `${w} ${f}` : f) : String(w);
+  }
+  /** What a person types, in inches: 158.4, 158 3/8, 13' 2 3/8", 13 ft 2 in. "" is an empty box; NaN isn't a length. */
+  function readInches(s) {
+    let t = String(s).trim().toLowerCase().replace(/[\u2032\u2019]/g, "'").replace(/[\u2033\u201d]/g, '"').replace(/feet|foot|ft\.?/g, "'").replace(/inches|inch|in\.?|"/g, "").trim();
+    if (!t) return "";
+    let feet = 0;
+    const f = /^(\d+(?:\.\d+)?)\s*'\s*(.*)$/.exec(t);
+    if (f) { feet = +f[1]; t = f[2].trim(); if (!t) return feet * 12; }
+    const m = /^(-?\d+(?:\.\d+)?)?(?:\s*[\s-]\s*)?(?:(\d+)\/(\d+))?$/.exec(t);
+    if (!m || (m[1] === undefined && m[2] === undefined) || m[3] === "0") return NaN;
+    const frac = m[2] ? +m[2] / +m[3] : 0, whole = +(m[1] || 0);
+    return feet * 12 + (whole < 0 ? whole - frac : whole + frac);
+  }
+  const typed = v => v == null ? "" : String(+(+v).toFixed(3));
+  /** One number to measure: what it should be, and a box for what it is. */
+  function tapeBox(kind, id, key, label, want, value) {
+    return `<label class="pf-tb"><span class="small">${label}</span><span class="pf-want mono small">${eighths(want)}</span>
+      <input class="in-6" inputmode="text" autocomplete="off" data-tk="${kind}" data-ti="${esc(id)}" data-tq="${key}" value="${typed(value)}" data-tip="pf.tape-box"></label>`;
+  }
+  const tapeHead = `<div class="pf-tb pf-tbh small muted" aria-hidden="true"><span>Measure (inches)</span><span>Should be</span><span>It is</span></div>`;
+  const railWord = r => r === "top" ? "the top guardrail" : "the bottom guardrail";
+  const outCls = (r, got) => got ? (r.ok ? "good-t" : "warn-t") : "muted";
+  const elWords = r => r.error ? r.error : r.found ? r.words : "Type its numbers to see how far to move it.";
+  const lineWords = r => r.n ? r.words : "Type its numbers to see how far to move it.";
+  function elTape() {
+    const plan = st.model.tape, rows = (st.tape.elements || {}).rows || [], v = st.tape.typed.elements;
+    return `<p class="small">Hang a string with a weight (or hold a level) from the center of each tag to the floor. Measure from there to the ${plan.wall} wall and to the guardrail, square to each.</p>
+      ${plan.elements.map((e, i) => `<section class="pf-tel"><h3>${esc(e.name)}</h3>${tapeHead}
+        ${e.tags.map(t => tapeBox("elements", t.tag, "wall", `Tag ${t.tag} to the ${plan.wall} wall`, t.wall_m, (v[t.tag] || {}).wall)
+          + tapeBox("elements", t.tag, "rail", `Tag ${t.tag} to ${railWord(t.rail)}`, t.rail_m, (v[t.tag] || {}).rail)).join("")}
+        <p class="small ${outCls(rows[i] || {}, (rows[i] || {}).found)}${(rows[i] || {}).error ? " warn-t" : ""}" data-tout="el:${esc(e.id)}" role="status">${esc(elWords(rows[i] || {}))}</p></section>`).join("")}`;
+  }
+  function linesTape() {
+    const plan = st.model.tape, rows = Object.fromEntries(((st.tape.lines || {}).rows || []).map(r => [r.id, r])), v = st.tape.typed.lines;
+    return `<p class="small">Measure from the ${plan.wall} wall to the tape's <b>nearer edge</b>, square to the wall, about 1 ft in from each guardrail.</p>
+      ${plan.lines.map(n => { const r = rows[n.id] || {}; return `<section class="pf-tel"><h3>${esc(n.name)}</h3><p class="small muted">${esc(n.how)}</p>${tapeHead}
+        ${tapeBox("lines", n.id, "bottom", "Near the bottom guardrail", n.edge_m, (v[n.id] || {}).bottom)}${tapeBox("lines", n.id, "top", "Near the top guardrail", n.edge_m, (v[n.id] || {}).top)}
+        <p class="small ${outCls(r, r.n)}" data-tout="ln:${esc(n.id)}" role="status">${esc(lineWords(r))}</p></section>`; }).join("")}`;
+  }
+  function marksTape() {
+    const M = st.tape.marks, v = st.tape.typed.marks;
+    return `<details class="pf-custom" id="pf-lay" ${M.words && !M.ok ? "open" : ""}><summary class="small" data-tip="pf.lay">First time: lay the floor marks…</summary>
+      <p class="small">Tape a small cross on the carpet at each mark, measured square from the wall and the guardrail, and leave them down.</p>
+      <ul class="small pf-marks">${st.model.marks.filter(m => !m.custom).map(m => `<li>${esc(m.name)}</li>`).join("")}</ul>
+      <p class="small">Then measure between them. These long diagonals show a mark that is out of square.</p>
+      <div class="pf-tel">${tapeHead}${M.rows.map(r => tapeBox("marks", r.id, "", `${esc(r.a)} <b>to</b> ${esc(r.b)}`, r.want_m, v[r.id])).join("")}
+        <p class="small ${M.words ? (M.ok ? "good-t" : "warn-t") : "muted"}" data-tout="marks" role="status">${esc(M.words || "Two distances or more.")}</p></div></details>`;
+  }
+  // One at a time, in the order typed: two answers crossing on the way left an older one showing.
+  let sending = Promise.resolve();
+  const sendTape = kind => (sending = sending.then(() => sendTapeNow(kind)).catch(() => {}));
+  async function sendTapeNow(kind) {
+    const got = {};
+    let wrong = null;
+    $$(`[data-tk="${kind}"]`, root).forEach(i => {
+      const n = readInches(i.value), off = typeof n === "number" && !Number.isFinite(n);
+      i.setAttribute("aria-invalid", String(off));
+      if (off) { wrong = wrong || i; return; }
+      if (kind === "marks") got[i.dataset.ti] = n; else (got[i.dataset.ti] = got[i.dataset.ti] || {})[i.dataset.tq] = n;
+    });
+    if (wrong) { App.toast(`"${wrong.value}" isn't a length: 158.4, 158 3/8 or 13' 2 3/8".`, 6000); return; }
+    const r = await api("/api/pfcam/tape", { kind, got });
+    if (r.ok === false) { App.toast(r.error, 6000); return; }
+    st.tape = r;
+    // Only the answers change: the boxes, and the one being typed in, stay as they are.
+    const say = (key, words, cls) => { const o = $$("[data-tout]", root).find(x => x.dataset.tout === key); if (o) { o.textContent = words; o.className = "small " + cls; } };
+    r.elements.rows.forEach(x => say("el:" + x.id, elWords(x), x.error ? "warn-t" : outCls(x, x.found)));
+    r.lines.rows.forEach(x => say("ln:" + x.id, lineWords(x), outCls(x, x.n)));
+    say("marks", r.marks.words || "Two distances or more.", r.marks.words ? (r.marks.ok ? "good-t" : "warn-t") : "muted");
+    plan();
+  }
+
+  // ---------------------------------------------------------------- the plan: our half of the field from above
+  function figure() {
+    const svg = $("#pf-plan", root);
+    if (!svg) return;
+    const on = !viewOf(step) && step !== "robots";
+    svg.toggleAttribute("hidden", !on);
+    $("#pf-plan-cap", root).hidden = !on;
+    $("#pf-live", root).hidden = on;
+    $("#pf-live-cap", root).hidden = on;
+    if (on) plan();
+  }
+  function plan() {
+    const svg = $("#pf-plan", root);
+    if (!svg || svg.hasAttribute("hidden")) return;
+    const m = st.model, [x0, x1, y0, y1] = m.area, k = 100, pad = 46;
+    const X = x => ((x - x0) * k + pad).toFixed(1), Y = y => ((y1 - y) * k + pad).toFixed(1);
+    const w = (x1 - x0) * k + 2 * pad, h = (y1 - y0) * k + 2 * pad;
+    const els = Object.fromEntries((((step === "tape" ? null : elNow()) || {}).rows || []).filter(r => r.found).map(r => [r.id, r]));
+    const lns = Object.fromEntries(((linesNow() || {}).rows || []).filter(r => r.n).map(r => [r.id, r]));
+    const poly = (pose, b) => { const t = pose[2] * Math.PI / 180, c = Math.cos(t), s = Math.sin(t);
+      return [[b[0], b[2]], [b[1], b[2]], [b[1], b[3]], [b[0], b[3]]].map(([a, d]) => `${X(pose[0] + c * a - s * d)},${Y(pose[1] + s * a + c * d)}`).join(" "); };
+    const P = m.tape, W = P.width, L = P.length, blue = m.area[0] === 0;
+    let s = `<rect x="${pad}" y="${pad}" width="${(x1 - x0) * k}" height="${(y1 - y0) * k}" class="pl-floor"/>
+      <rect x="${blue ? pad - 12 : w - pad}" y="${pad}" width="12" height="${(y1 - y0) * k}" class="pl-wall ${blue ? "blue" : "red"}"/>
+      <text x="${w / 2}" y="${pad - 14}" class="pl-t" text-anchor="middle">top guardrail</text><text x="${w / 2}" y="${h - 12}" class="pl-t" text-anchor="middle">bottom guardrail</text>
+      <text transform="translate(${blue ? 22 : w - 14} ${h / 2}) rotate(-90)" class="pl-t" text-anchor="middle">${P.wall} wall</text>`;
+    m.lines.forEach(n => { const r = lns[n.id];
+      s += `<line x1="${X(n.x0)}" y1="${Y(n.y0)}" x2="${X(n.x1)}" y2="${Y(n.y1)}" class="pl-line ${n.color}${hi && hi.line === n.id ? " hi" : ""}"/>`;
+      if (r && !r.ok && r.ends_m) s += `<line x1="${X(n.x0 + r.ends_m[0])}" y1="${Y(n.y0)}" x2="${X(n.x1 + r.ends_m[1])}" y2="${Y(n.y1)}" class="pl-off"/>`; });
+    m.elements.forEach(e => { const r = els[e.id];
+      if (e.box) s += `<polygon points="${poly(e.official, e.box)}" class="pl-el ${e.alliance}"/>`;
+      if (r && e.box) s += `<polygon points="${poly(r.found, e.box)}" class="${r.ok ? "pl-ok" : "pl-off"}"/>`; });
+    if (step === "start" || step === "floor") m.marks.forEach(q => { s += `<path d="M${X(q.x - 0.12)} ${Y(q.y)}H${X(q.x + 0.12)}M${X(q.x)} ${Y(q.y - 0.12)}V${Y(q.y + 0.12)}" class="pl-mark"/>`; });
+    if (hi) {
+      const wx = P.wall === "red" ? L : 0, ry = hi.rail === "top" ? W : 0;
+      if (hi.key !== "rail") s += `<line x1="${X(wx)}" y1="${Y(hi.y)}" x2="${X(hi.x)}" y2="${Y(hi.y)}" class="pl-dim"/>
+        <text x="${(+X(wx) + +X(hi.x)) / 2}" y="${Y(hi.y) - 10}" class="pl-t pl-d" text-anchor="middle">${eighths(hi.wall_m)} in</text>`;
+      if (hi.key === "rail") s += `<line x1="${X(hi.x)}" y1="${Y(ry)}" x2="${X(hi.x)}" y2="${Y(hi.y)}" class="pl-dim"/>
+        <text x="${+X(hi.x) + 12}" y="${(+Y(ry) + +Y(hi.y)) / 2}" class="pl-t pl-d">${eighths(hi.rail_m)} in</text>`;
+      s += `<circle cx="${X(hi.x)}" cy="${Y(hi.y)}" r="9" class="pl-dot"/>${hi.tag ? `<text x="${+X(hi.x) + 14}" y="${+Y(hi.y) + (hi.key === "rail" ? 28 : 26)}" class="pl-t pl-d">tag ${hi.tag}</text>` : ""}`;
+    }
+    svg.setAttribute("viewBox", `0 0 ${w.toFixed(0)} ${h.toFixed(0)}`);
+    svg.innerHTML = s;
+  }
+  /** The box being typed in, shown on the plan: the point, and the distance to measure. */
+  function showPlace(i) {
+    const P = st.model.tape, back = v => P.wall === "red" ? P.length - v : v;
+    if (i.dataset.tk === "elements") {
+      const t = P.elements.flatMap(e => e.tags).find(x => String(x.tag) === i.dataset.ti);
+      hi = { x: back(t.wall_m), y: t.rail === "top" ? P.width - t.rail_m : t.rail_m, wall_m: t.wall_m, rail_m: t.rail_m, rail: t.rail, key: i.dataset.tq, tag: t.tag };
+    } else if (i.dataset.tk === "lines") {
+      const n = P.lines.find(x => x.id === i.dataset.ti);
+      hi = { x: back(n.edge_m), y: i.dataset.tq === "top" ? P.width - 0.3 : 0.3, wall_m: n.edge_m, key: "wall", line: n.id };
+    } else hi = null;
+    plan();
   }
 
   // ---------------------------------------------------------------- 1 Camera: will it cover the field?
@@ -284,7 +485,7 @@ const PFCam = (() => {
       <label class="small" data-tip="pf.season">Season <select id="pf-season">${st.seasons.map(s => opt(s.key, s.label, st.season)).join("")}</select></label>
       <label class="small" data-tip="pf.alliance">Setting up <select id="pf-alliance">${opt("blue", "Blue", st.alliance)}${opt("red", "Red", st.alliance)}</select></label>
       <label class="small" data-tip="pf.variant">Field <select id="pf-variant">${opt("welded", "Welded", st.variant)}${opt("andymark", "AndyMark", st.variant)}</select></label></div>
-      ${st.model && !st.model.checked ? `<p class="small callout warn">${esc(st.model.note)}</p>` : ""}`;
+      ${st.model && !st.model.checked ? `<details class="small callout warn pf-note"><summary data-tip="pf.unchecked">Check these numbers against the game manual first</summary><p>${esc(st.model.note)}</p></details>` : ""}`;
   }
   function paneFloor() {
     const p = st.profile, t = p.targets || {}, marks = (st.model && st.model.marks) || [];
@@ -293,6 +494,7 @@ const PFCam = (() => {
     const markOpts = cur => opt("", "not on a mark", cur) + marks.map(m => opt(m.id, m.name, cur)).join("");
     return `<div class="pf-grid">
       ${fieldPicks()}
+      ${marksTape()}
       <div class="row"><label class="small" data-tip="pf.floor-size">Floor targets <select id="pf-fsize">${Object.entries(st.floor_sizes).map(([k, v]) => opt(k, v.name, t.floor)).join("")}</select></label>
         <a class="btn small" target="_blank" rel="noopener" href="${printUrl({ kind: "floor", size: t.floor || "large", count: 6 })}" data-tip="pf.print">Print six…</a>
         <label class="small" data-tip="pf.ruler">Ruler (mm) <input class="in-5" type="number" step="0.5" min="80" max="120" id="pf-fruler" value="${t.floor_ruler_mm || 100}"></label></div>
@@ -326,8 +528,9 @@ const PFCam = (() => {
   // ---------------------------------------------------------------- 4 Elements
   function paneElements() {
     const p = st.profile, t = p.targets || {}, el = st.elements;
+    if (byTape()) return `<div class="pf-grid">${fieldPicks()}<div class="row">${howSeg()}</div>${elTape()}</div>`;
     return `<div class="pf-grid">
-      ${fieldPicks()}
+      ${fieldPicks()}<div class="row">${howSeg()}</div>
       <div class="row"><label class="small" data-tip="pf.marker-size">Marker sheets <select id="pf-msize">${Object.entries(st.marker_sizes).map(([k, v]) => opt(k, v.name, t.marker)).join("")}</select></label>
         <a class="btn small" target="_blank" rel="noopener" href="${printUrl({ kind: "elements" })}" data-tip="pf.print">Print them…</a></div>
       <div class="row"><button class="btn primary" id="pf-measure" data-tip="pf.measure" ${p.field ? "" : "disabled"}>Measure the elements</button>
@@ -342,11 +545,29 @@ const PFCam = (() => {
       <p class="small muted">Within ${inch(el.tol_m, 2)} and ${el.tol_deg.toFixed(1)}° is placed (Help &gt; Settings).</p>`;
   }
 
-  // ---------------------------------------------------------------- 5 Save
+  // ---------------------------------------------------------------- 5 Tape lines
+  function paneTape() {
+    if (!st.model.lines.length) return `<div class="pf-grid">${fieldPicks()}<p class="small">This season's file lists no tape lines.</p></div>`;
+    if (byTape()) return `<div class="pf-grid">${fieldPicks()}<div class="row">${howSeg()}</div>${linesTape()}</div>`;
+    const n = 2 * st.model.lines.length, first = st.floor_ids[0] + 6, L = st.lines;
+    return `<div class="pf-grid">${fieldPicks()}<div class="row">${howSeg()}</div>
+      <p class="small">Slide a floor target up against the tape's edge (<b>beside</b> the tape, not on it), either side, any edge of the sheet. One near each end of every line. Use other targets than the ones on the floor marks.</p>
+      <div class="row"><a class="btn small" target="_blank" rel="noopener" href="${printUrl({ kind: "floor", size: (st.profile.targets || {}).floor || "large", count: n, first })}" data-tip="pf.print">Print ${first} to ${first + n - 1}…</a>
+        <button class="btn primary" id="pf-lines" data-tip="pf.lines">Check the tape lines</button></div>
+      <div id="pf-ln-out" role="status">${L ? lineRows(L) : `<p class="small muted">The live view draws each official line over the picture.</p>`}</div></div>`;
+  }
+  function lineRows(L) {
+    return `<table class="t pf-els"><thead><tr><th data-tip="pf.line" data-quiet>Line</th><th data-tip="pf.line-words" data-quiet>What to do</th></tr></thead><tbody>
+      ${L.rows.map(r => `<tr class="${r.n ? (r.ok ? "ok" : "flag") : ""}"><td>${esc(r.name)}</td><td>${r.n ? esc(r.words) : `<span class="muted">No target against it.</span>`}</td></tr>`).join("")}</tbody></table>
+      <p class="small muted">Within ${inch(L.tol_m, 2)} is in place (Help &gt; Settings).${L.accuracy ? ` This camera measures the floor to ±${inch(L.accuracy.floor_m, 2)}.` : ""}</p>`;
+  }
+
+  // ---------------------------------------------------------------- 6 Save
   function paneSave() {
-    const el = st.elements, n = el ? el.rows.filter(r => r.found).length : 0;
+    const el = elNow(), n = el ? el.rows.filter(r => r.found).length : 0;
     const saved = st.setup && st.setup.elements_saved;
     return `<div class="pf-grid">
+      <div class="row">${howSeg()}</div>
       <p class="small">The elements found give the game tags' places on this field: each tag stays where it sits on its element. They go into the robot's field layout (<span class="mono">surveyed.json</span>) through the usual preview. No robot needs to be connected.</p>
       <p class="small">${n ? `<b>${n}</b> element${n === 1 ? "" : "s"} measured this session.` : "No element measured yet: step 4 first."}
         ${saved ? ` Last saved as the practice field's setup: ${new Date(saved.when * 1000).toLocaleString()}.` : ""}</p>
@@ -401,6 +622,13 @@ const PFCam = (() => {
 
   function wire() {
     wireCov();
+    $$("[data-pf-to]", root).forEach(b => b.onclick = () => go(b.dataset.pfTo));
+    $$("[data-pf-how]", root).forEach(b => b.onclick = () => {
+      how = b.dataset.pfHow;
+      try { localStorage.setItem("slothtune.pfcam.how", how); } catch (e) { /* storage blocked */ }
+      go(step);
+    });
+    $$("[data-tk]", root).forEach(i => { i.onchange = () => sendTape(i.dataset.tk); i.onfocus = () => showPlace(i); });
     const fx = $("#pf-fixed", root);
     if (fx) fx.onchange = () => {
       fixed = fx.checked;
@@ -505,12 +733,17 @@ const PFCam = (() => {
       if (r.ok === false) { App.toast(r.error, 6000); return; }
       App.toast(`${r.marks.length} mark${r.marks.length === 1 ? "" : "s"} of your own.`); await load();
     });
+    on("#pf-lines", async () => {
+      const r = await api("/api/pfcam/lines", {});
+      if (r.ok === false) { bad("#pf-ln-out", r); return; }
+      st.lines = r; says("#pf-ln-out", lineRows(r));
+    });
     on("#pf-measure", measure);
     const keep = $("#pf-keep", root);
     if (keep) keep.onchange = () => { stopKeep(); if (keep.checked) keepTimer = setInterval(() => { if (!busy && isOpen()) run(null, measure); }, 2500); };
-    // 5
+    // 6
     on("#pf-layout", async () => {
-      const r = await api("/api/pfcam/layout", {});
+      const r = await api("/api/pfcam/layout", byTape() ? { source: "tape" } : {});
       if (r.ok === false) { bad("#pf-layout-out", r); return; }
       const moved = Object.entries(r.moved);
       says("#pf-layout-out", `<p class="small">${r.elements} element${r.elements === 1 ? "" : "s"} measured: ${moved.length} tags move (most ${inch(Math.max(0, ...moved.map(m => m[1].in)) * IN)}).</p>`);
@@ -567,8 +800,8 @@ const PFCam = (() => {
         ${lim[k] ? `<span class="small muted">no tighter than ${(lim[k] * f).toFixed(2)} ${unit} (this camera)</span>` : ""}`;
     };
     App.modal(`<h2>Settings</h2>
-      <label class="row pf-switch" data-tip="pf.switch"><input type="checkbox" id="set-pf" ${t.enabled ? "checked" : ""}> <b>Practice field camera</b></label>
-      <p class="small muted">For our own practice field only (2027): a camera on the ceiling sets up the field and, later, measures the robot. Off, nothing of it shows.</p>
+      <label class="row pf-switch" data-tip="pf.switch"><input type="checkbox" id="set-pf" ${t.enabled ? "checked" : ""}> <b>Our practice field</b></label>
+      <p class="small muted">Field calibration, Practice field: the ceiling camera, the field elements and the tape lines, with a camera or a tape measure. Off, that page only says what it does.</p>
       ${t.enabled ? `<div class="pf-set"><h3 class="small">How close is close enough</h3>
         <div class="row">${field("field_m", "An element is placed within", "in")}${field("field_deg", "and turned within", "°")}</div>
         <div class="row">${field("target_m", "A floor target may sit off by", "in")}</div>
@@ -595,5 +828,5 @@ const PFCam = (() => {
   const sb = $("#settings");
   if (sb) sb.onclick = () => { const l = $("#help-list"); if (l) l.hidden = true; settings(); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();
-  return { load, settings, go, isOpen, coverage };
+  return { load, settings, go, isOpen, coverage, readInches, eighths };
 })();

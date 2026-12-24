@@ -197,7 +197,7 @@ robots without a top tag.
 
 ## 9. Part 1, built (12-18): the camera and the field, no robot
 
-Calibrate: Practice field camera (shown only with Help > Settings' switch on): 1 Camera, 2 Lens, 3 Over the
+Field calibration: Practice field (section 10 has what changed since): 1 Camera, 2 Lens, 3 Over the
 field, 4 Elements, 5 Save, Robot tags, and the 30 s session check. Code: tools/slothtune/pfcam.py (data,
 words, settings, robot tags), pfcam_cv.py (OpenCV: lens fit, floor fit, session check, element readouts,
 synthetic frames), pfcam_src.py (USB, file or clip, the Practice camera), pfcam_api.py (server, live view,
@@ -217,7 +217,32 @@ helper's steps on that camera, and the accuracy a real lens and floor give.
   before first use; fill 2027's from the manual after kickoff.
 - **349:** element marker sheets default to large (8 in tag, tabloid): a 6 in tag at the far corners of a
   1080p camera 20 ft up is under the 16 px the detector trusts. Small (6 in, letter) stays a choice.
-- **350:** no Checklist steps: the Checklist is per robot, and this calibration is the laptop's and the
+- **350** (rail job always listed since decision 387): no Checklist steps: the Checklist is per robot, and this calibration is the laptop's and the
   field's. Instead a Calibrate rail job (Field calibration stage), only while the switch is on.
 - **351:** Settings is a new Help menu item (there was no Settings screen): the switch, and with it on
   the four field and calibration tolerances.
+
+## 10. Decision 387 (12-24): always in Field calibration, the tape lines, and a tape measure
+
+Stuart: "can we allow for field calibration (and all other tabs) to be selected when the robot isn't
+connected, and for field calibration I want it to help me calibrate the ceiling camera and practice field
+element locations and tape."
+
+- **Every tab opens with no robot.** A stage used to reopen the tool used last, and for Field calibration
+  that could be Batteries…, a window that asks something only a connected robot can answer. A stage now
+  never opens on a window. Offline, Batteries… shows how each battery is doing and says there is nothing
+  to pick.
+- **Practice field** is a tool of Field calibration and its rail job is always listed (this replaces
+  decision 350's "only while the switch is on"). Until it is set up, the page says what it does and has one button. Its
+  Start page has the three jobs, how far each one is, and where to go on.
+- **Tape lines** (step 5): `lines` in the season's file, from the game manual. With the camera: a printed
+  floor target slid up against the tape's edge near both ends (beside the tape: the starting line runs along
+  the bumps, so a sheet can't lie on it). The answer is how far to move each end.
+- **With a tape measure:** elements (the floor under two of their AprilTags, from the wall and a guardrail),
+  tape lines (the nearer edge, at both ends) and the floor marks' diagonals. No camera, no OpenCV. The same
+  tolerances, the same save. Two numbers that can't both be right are refused, and an element whose tags are
+  back to back says its turn isn't measured.
+- The tape measure is taken as good to 1/4 in over a field's length: an assumption, not measured.
+
+Code: `pfcam.py` (tape_element, line_check, on_line, check_pairs), `pfcam_api.py` (tape_plan, api_tape,
+api_lines), `web/pfcam.js`; tests/test_practice_field_387.py.

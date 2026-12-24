@@ -94,6 +94,47 @@
    "how": "Measured with a tape square to the red wall and to the guardrail: the crosshair's center on the point. Tape two short crossing lines there first and keep them for next time."
   }
  ],
+ "lines": [
+  {
+   "id": "center-line",
+   "alliance": "both",
+   "name": "Center line",
+   "color": "white",
+   "x0": 8.2705,
+   "y0": 0.0,
+   "x1": 8.2705,
+   "y1": 8.069,
+   "width": 0.0508,
+   "how": "White, the field's full width, halfway between the two alliance walls.",
+   "source": "2026 game manual, 5.3 Areas, Zones, & Markings"
+  },
+  {
+   "id": "blue-start",
+   "alliance": "blue",
+   "name": "Blue starting line",
+   "color": "blue",
+   "x0": 4.003,
+   "y0": 0.0,
+   "x1": 4.003,
+   "y1": 8.069,
+   "width": 0.0508,
+   "how": "Blue, the field's full width, in front of the two bumps and the hub: its far edge is 158.6 in from the blue wall.",
+   "source": "2026 game manual, 5.3 Areas, Zones, & Markings"
+  },
+  {
+   "id": "red-start",
+   "alliance": "red",
+   "name": "Red starting line",
+   "color": "red",
+   "x0": 12.538,
+   "y0": 0.0,
+   "x1": 12.538,
+   "y1": 8.069,
+   "width": 0.0508,
+   "how": "Red, the field's full width, in front of the two bumps and the hub: its far edge is 158.6 in from the red wall.",
+   "source": "2026 game manual, 5.3 Areas, Zones, & Markings"
+  }
+ ],
  "elements": [
   {
    "id": "blue-hub",

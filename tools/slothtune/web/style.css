@@ -344,9 +344,12 @@ table.t.fit-w { width: auto; }
 /* A 1536-wide laptop: Bring-up's six tools and the tray's name fit only with tighter buttons. The name
    stays; the chevron goes (the tint and the shared disc already join them). */
 @media (max-width: 1700px) {
-  .tabs button { padding: 0 9px; }
-  .tabs .stage-tools button { padding: 0 5px; }
-  .tabs .stage-b .sn { margin-right: 4px; }
+  .tabs { gap: 3px; }
+  .tabs button { padding: 0 6px; }
+  .tabs .stage-tools button { padding: 0 4px; }
+  .tabs .stage-b .sn { margin-right: 3px; }
+  /* Field calibration's eight tools (decision 387): its tray says "5 Field"; the rail says it whole. */
+  .tabs .stage-tools .tray-more { display: none; }
   .tabs .stage-tools .tray-chev { display: none; }
   /* Learn after 6 Troubleshoot (Stuart 12-10) and Field calibration's seven tools left no room: the open
      stage's own button keeps only its number disc, since its tray opens with the disc and the name. A
@@ -363,6 +366,8 @@ table.t.fit-w { width: auto; }
 .tabs button:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 0 4px var(--panel); }
 /* Live and Runs keep the far end, where nothing before them can push them along. */
 .tabs .nav-util { margin-left: auto; }
+/* However long a stage's row is, Live, Runs and Utilities stay in reach: the tools scroll under them. */
+@media (min-width: 1000px) { .tabs .nav-util { position: sticky; right: 0; background: var(--panel); box-shadow: -6px 0 6px -2px var(--panel); } }
 .tabs .nav-util button:first-child { margin-left: 0; border-radius: 10px 0 0 10px; }
 .tabs .nav-util button:last-child { border-radius: 0 10px 10px 0; }
 .tabs .stage-b .sn { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-right: 6px;
@@ -2552,4 +2557,33 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 .pf-custom summary { cursor: pointer; }
 .pf-switch { gap: 8px; font-size: 15px; }
 .pf-set { display: grid; gap: 6px; }
+/* Decision 387: the practice field's start page, tape-measure boxes and the plan beside them. */
+.pf-note > summary { cursor: pointer; font-weight: 600; } .pf-note > p { margin: 6px 0 0; }
+.pf-jobs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.pf-job { border: 1px solid var(--rule); border-radius: 6px; padding: 10px 12px; display: grid; gap: 6px; align-content: start; }
+.pf-job h3 { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pf-job p { margin: 0; }
+.pf-n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--edge); font-size: 14px; }
+.pf-tel { display: grid; gap: 4px; border-top: 1px solid var(--rule); padding-top: 6px; }
+.pf-tb { display: grid; grid-template-columns: minmax(0, 1fr) 5.2em 6.2em; gap: 8px; align-items: center; }
+.pf-tb input { width: 100%; }
+.pf-tb input[aria-invalid="true"] { border-color: var(--bad); }
+.pf-want { font-weight: 600; }
+.pf-marks { margin: 0; padding-left: 18px; }
+.pf-custom[open] > summary { margin-bottom: 4px; }
+.pf-custom > * + * { margin-top: 6px; }
+.pf-pane .good-t { color: var(--ok); font-weight: 600; }
+.pf-fig [hidden] { display: none; }
+.pf-plan { display: block; width: 100%; height: auto; max-height: calc(var(--work-h) - 180px); background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; }
+.pf-plan .pl-floor { fill: #74787c; }
+.pf-plan .pl-wall.blue { fill: #1c5fc4; } .pf-plan .pl-wall.red { fill: #c62f2a; }
+.pf-plan .pl-t { font-size: 24px; fill: var(--ink); }
+.pf-plan .pl-d { font-weight: 700; fill: #111; stroke: #fff; stroke-width: 6px; paint-order: stroke; }
+.pf-plan .pl-line { stroke-width: 6; stroke: #fff; } .pf-plan .pl-line.blue { stroke: #1c5fc4; } .pf-plan .pl-line.red { stroke: #c62f2a; }
+.pf-plan .pl-line.hi { stroke-width: 11; }
+.pf-plan .pl-el { fill: #cfd9ea; stroke: #1c5fc4; stroke-width: 4; } .pf-plan .pl-el.red { fill: #f0d4d2; stroke: #c62f2a; }
+.pf-plan .pl-ok, .pf-plan .pl-off { fill: none; stroke: #37d067; stroke-width: 5; } .pf-plan .pl-off { stroke: #ff9d2e; stroke-dasharray: 14 8; }
+.pf-plan .pl-mark { stroke: #ffe45c; stroke-width: 5; fill: none; }
+.pf-plan .pl-dim { stroke: #ffe45c; stroke-width: 5; stroke-dasharray: 4 6; }
+.pf-plan .pl-dot { fill: #ffe45c; stroke: #111; stroke-width: 3; }
 @media (max-width: 1100px) { .pf-body { grid-template-columns: minmax(0, 1fr); } .pf-pane { max-height: none; } }

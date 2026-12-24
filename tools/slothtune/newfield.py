@@ -130,17 +130,26 @@ class Lighting:
                 "before": self.before, "exposure_us": getattr(self, "exposure", None)}
 
 
-def mount_check(samples, min_samples=20):
+def mount_check(samples, min_samples=20, spots=None):
     """From (odometry pose, vision pose) pairs taken while the robot spun in place: how far the
     vision pose wandered (cm, as the radius round its middle) and how far its heading sat from the
-    gyro's (degrees). A mount measured right keeps both small."""
-    pts = [(v[0], v[1], o[2], v[2]) for o, v in samples if len(o) >= 3 and len(v) >= 3]
+    gyro's (degrees). A mount measured right keeps both small. ``spots``: how many samples each sweep
+    took, in order. The robot moves between sweeps, so each is measured round its own middle: one middle
+    for two spots called a perfect mount feet off."""
+    cuts, at = [], 0
+    for n in spots or [len(samples)]:
+        cuts.append(samples[at:at + n])
+        at += n
+    by_spot = [g for g in ([(v[0], v[1], o[2], v[2]) for o, v in c if len(o) >= 3 and len(v) >= 3] for c in cuts) if g]
+    pts = [p for g in by_spot for p in g]
     if len(pts) < min_samples:
         return {"ok": None, "samples": len(pts),
                 "why": "Too few vision poses while it spun: is the camera's mount in slothtune.json, and did it see tags?"}
-    cx = sum(p[0] for p in pts) / len(pts)
-    cy = sum(p[1] for p in pts) / len(pts)
-    r = math.sqrt(sum((p[0] - cx) ** 2 + (p[1] - cy) ** 2 for p in pts) / len(pts))
+    sq = 0.0
+    for g in by_spot:
+        cx, cy = sum(p[0] for p in g) / len(g), sum(p[1] for p in g) / len(g)
+        sq += sum((p[0] - cx) ** 2 + (p[1] - cy) ** 2 for p in g)
+    r = math.sqrt(sq / len(pts))
     d = [((p[3] - p[2] + 180) % 360) - 180 for p in pts]
     head = sum(d) / len(d)
     spread_cm, head_deg = round(r * 100, 1), round(head, 1)

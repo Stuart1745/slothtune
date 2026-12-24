@@ -15,6 +15,10 @@ frame: x from the blue wall toward the red wall, y to the blue drivers' left.
 
 - `marks`: `{"id", "alliance": "blue" | "red" | "both", "name", "x", "y", "how"}`. Prefer real tape
   crossings from the game manual's field drawings; a point measured from two walls works too.
+- `lines` (decision 387): the tape on the carpet, `{"id", "alliance", "name", "color", "x0", "y0", "x1", "y1",
+  "width", "how", "source"}`: the middle of the tape from end to end, its width in meters, and the manual
+  section its numbers come from. The manual often gives a zone that includes its line: then the tape's far
+  edge is at that number, and its middle half a width nearer.
 - `elements`: `{"id", "alliance", "name", "tags": [...], "front_tag", "box": [x0, x1, y0, y1], "markers": [...]}`.
   The element's place comes from its tags in the layout the robot loads (the middle of the box round
   them, facing the way `front_tag` faces), so welded and AndyMark fields each get their own. An element
@@ -26,6 +30,6 @@ frame: x from the blue wall toward the red wall, y to the blue drivers' left.
   says what is left to check (the page shows it).
 
 **2027:** after kickoff (January 2027), copy `2026-rebuilt.practice.json` to `2027-<game>.practice.json`,
-load the season's layout on the Field map, and fill in the marks (tape crossings in the manual's field
+load the season's layout on the Field map, and fill in the tape lines, the marks (tape crossings in the manual's field
 drawings), each element's tags, front tag, box and marker places. `pfcam.check_season` (and the tests)
 say what is missing.

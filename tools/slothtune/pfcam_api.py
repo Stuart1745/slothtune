@@ -12,6 +12,7 @@ import base64
 import hmac
 import html
 import json
+import math
 import os
 import re
 import threading
@@ -21,7 +22,7 @@ import uuid
 from . import fieldsurvey, pfcam, pfcam_src
 
 G = pfcam_src.Grabber()
-STATE = {"views": [], "floor": None, "elements": None, "check": None, "scene": "field", "lens_fit": None}
+STATE = {"views": [], "floor": None, "elements": None, "check": None, "scene": "field", "lens_fit": None, "lines": None}
 _LOCK = threading.RLock()
 HOOKS = {"project": lambda: None, "token": "", "variant": lambda: "welded"}
 
@@ -171,14 +172,169 @@ def field_model():
     r["area"] = box
     r["layout_key"] = L["key"] if L else None
     r["field"] = (layout or {}).get("field")
+    r["pairs"] = pfcam.mark_pairs(r["marks"])
     r["custom"] = [m for m in setup().get("custom_marks") or [] if isinstance(m, dict)]
     r["marks"] += r["custom"]
+    r["lines"] = [n for n in r["lines"] if box[0] <= (n["x0"] + n["x1"]) / 2 <= box[1]]
+    r["tape"] = tape_plan(r, layout)
     return r
+
+
+# ---------------------------------------------------------------------------- decision 387: by tape measure
+
+def tape_plan(fm, layout):
+    """What to measure with a tape measure, and what each number should be: for every element, the floor
+    under one or two of its tags; for every tape line, its edge nearer the wall, at both ends."""
+    tags = pfcam.tag_poses(layout) if layout else {}
+    L, W = float((layout or {}).get("field", {}).get("length", 16.541)), float((layout or {}).get("field", {}).get("width", 8.069))
+    wall = alliance()
+    els, lines = [], []
+    for e in fm["elements"]:
+        rows, rail = [], pfcam.rail_of(e["official"][1], W)[0]      # one guardrail for the whole element
+        for i in pfcam.tape_tags(e, tags):
+            x, y, z, _ = tags[i]
+            across = y if rail == "bottom" else W - y
+            rows.append({"tag": i, "wall_m": pfcam.from_wall(x, wall, L), "rail": rail, "rail_m": across, "up_m": z})
+        els.append({"id": e["id"], "name": e["name"], "tags": rows})
+    for n in fm["lines"]:
+        # Only lines across the field so far (every one in 2026): measured from the alliance's own wall.
+        if abs(n["x1"] - n["x0"]) > 0.05:
+            continue
+        lines.append({"id": n["id"], "name": n["name"], "how": n.get("how") or "",
+                      "edge_m": pfcam.from_wall(n["x0"], wall, L) - float(n.get("width", 0.0508)) / 2})
+    return {"wall": wall, "length": L, "width": W, "elements": els, "lines": lines}
+
+
+def _tape_got(kind):
+    """The numbers typed for this field (season, variant and alliance), in inches as they were typed."""
+    t = setup().get("tape") or {}
+    return dict(((t.get(f"{_season_key()}|{_variant()}|{alliance()}") or {}).get(kind)) or {})
+
+
+def tape_results(fm=None):
+    """What the numbers typed so far say: elements, tape lines and the floor marks' diagonals. No camera,
+    no OpenCV: the rows are the camera's own, so Save takes either."""
+    fm = fm or field_model()
+    if not fm:
+        return None
+    plan, st = fm["tape"], pfcam.load_settings()
+    L, W, wall = plan["length"], plan["width"], plan["wall"]
+    layout, _ = load_layout()
+    tags = pfcam.tag_poses(layout) if layout else {}
+    typed = _tape_got("elements")
+    rows = []
+    for e, p in zip(fm["elements"], plan["elements"]):
+        got = {}
+        for t in p["tags"]:
+            v = typed.get(str(t["tag"])) or {}
+            if v.get("wall") is None or v.get("rail") is None:
+                continue
+            y = v["rail"] * pfcam.IN
+            got[t["tag"]] = (pfcam.from_wall(v["wall"] * pfcam.IN, wall, L), y if t["rail"] == "bottom" else W - y)
+        rows.append(pfcam.tape_element(e, tags, got, st["field_m"], st["field_deg"]))
+    lines, typed_l = [], _tape_got("lines")
+    by_id = {n["id"]: n for n in fm["lines"]}
+    for p in plan["lines"]:
+        n, v = by_id[p["id"]], typed_l.get(p["id"]) or {}
+        half = float(n.get("width", 0.0508)) / 2
+        pts = [(pfcam.from_wall(v[k] * pfcam.IN + half, wall, L), y) for k, y in (("bottom", 0.3), ("top", W - 0.3)) if v.get(k) is not None]
+        lines.append(pfcam.line_check(n, pts, st["field_m"]))
+    names = {m["id"]: m["name"] for m in fm["marks"]}
+    marks = pfcam.check_pairs(fm["pairs"], {k: v * pfcam.IN for k, v in _tape_got("marks").items()}, names, st["target_m"])
+    return {"elements": {"rows": rows, "tol_m": st["field_m"], "tol_deg": st["field_deg"]},
+            "lines": {"rows": lines, "tol_m": st["field_m"]}, "marks": marks,
+            "typed": {k: _tape_got(k) for k in ("elements", "lines", "marks")}}
+
+
+def _inches(v, most):
+    """A number typed in inches, or None for an empty box. Raises ValueError for anything else."""
+    if v is None or str(v).strip() == "":
+        return None
+    f = float(v)
+    if not (math.isfinite(f) and -24.0 <= f <= most):
+        raise ValueError(v)
+    return f
+
+
+def api_tape(body):
+    """Numbers from a tape measure: {"kind": "elements", "got": {tag: {"wall", "rail"}}}, {"kind": "lines",
+    "got": {line: {"bottom", "top"}}} or {"kind": "marks", "got": {"a|b": distance}}, in inches. Kept with
+    the field's setup, so closing the page loses nothing."""
+    bad = _need(cv=False)
+    if bad:
+        return bad
+    b = body or {}
+    kind, got = b.get("kind"), b.get("got")
+    fm = field_model()
+    if not fm:
+        return {"ok": False, "error": "No practice-field file for this season (tools/slothtune/fields)."}
+    plan = fm["tape"]
+    known = {"elements": {str(t["tag"]) for e in plan["elements"] for t in e["tags"]}, "lines": {n["id"] for n in plan["lines"]},
+             "marks": {f"{a}|{b_}" for a, b_, _ in fm["pairs"]}}
+    if kind not in known or not isinstance(got, dict) or not set(got) <= known[kind]:
+        return {"ok": False, "error": "Nothing on this field by that name."}
+    most = (plan["length"] + plan["width"]) / pfcam.IN
+    clean = {}
+    try:
+        for k, v in got.items():
+            if kind == "marks":
+                n = _inches(v, most)
+                if n is not None:
+                    clean[k] = n
+            else:
+                keys = ("wall", "rail") if kind == "elements" else ("bottom", "top")
+                n = {q: _inches((v or {}).get(q), most) for q in keys}
+                if any(x is not None for x in n.values()):
+                    clean[k] = n
+    except (TypeError, ValueError, AttributeError):
+        return {"ok": False, "error": "Each one is a number of inches, from the wall or guardrail it names."}
+    with _LOCK:
+        t = dict(setup().get("tape") or {})
+        key = f"{_season_key()}|{_variant()}|{alliance()}"
+        t[key] = dict(t.get(key) or {}, **{kind: clean})
+        save_setup({"tape": t})
+    return dict(tape_results(), ok=True)
+
+
+def api_lines(_body):
+    """The field's tape lines, checked by the ceiling camera: a printed floor target slid up against each
+    line's tape, near both ends. The targets that placed the camera don't count (it was fitted to them)."""
+    bad = _need()
+    if bad:
+        return bad
+    V = _cv()
+    p = get_profile()
+    lens, fld = lens_of(p), field_of(p)
+    if not (lens and fld):
+        return {"ok": False, "error": "Calibrate the lens (step 2) and the camera over the field (step 3) first."}
+    fm = field_model()
+    if not (fm and fm["lines"]):
+        return {"ok": False, "error": "This season's practice-field file lists no tape lines."}
+    placed = {int(t["id"]) for t in fld.get("targets") or []}
+    tags, why = _detect_now(p, set(pfcam.FLOOR_IDS) - placed)
+    if tags is None:
+        return {"ok": False, "error": why}
+    size = (p.get("targets") or {}).get("floor", "large")
+    paper = pfcam.PAPER[pfcam.FLOOR_SIZES[size if size in pfcam.FLOOR_SIZES else "large"]["paper"]]
+    st = pfcam.load_settings()
+    pts, used = {n["id"]: [] for n in fm["lines"]}, {n["id"]: [] for n in fm["lines"]}
+    for t in _masked(p, tags):
+        sheet = V.tag_on_plane(lens, fld["pose"], t["corners"], 0.0)
+        near = [(abs(q[0] - n["x0"]) + abs(q[1] - sheet[1]), n["id"], q) for n in fm["lines"] for q in [pfcam.on_line(n, sheet, paper)] if q]
+        if near:
+            _, lid, q = min(near)
+            pts[lid].append(q)
+            used[lid].append(t["id"])
+    rows = [dict(pfcam.line_check(n, pts[n["id"]], st["field_m"]), targets=used[n["id"]]) for n in fm["lines"]]
+    STATE["lines"] = _jsonable({"rows": rows, "when": time.time(), "tol_m": st["field_m"], "accuracy": fld.get("accuracy")})
+    return dict(STATE["lines"], ok=True)
 
 
 # ---------------------------------------------------------------------------- the Practice camera's scene
 # A known answer: the floor targets on these marks, and the elements off by these (x in, y in, turn deg).
 PRACTICE_MARKS = {100: "blue-1", 101: "blue-2", 102: "blue-3", 103: "blue-4", 104: "center-bottom", 105: "center-top"}
+# Decision 387: the center line's tape is laid 2 in too far at its bottom end, the starting line's right.
+PRACTICE_LINES = {"center-line": ((106, 0.75, 1.75), (107, 7.30, 0.0)), "blue-start": ((108, 2.60, 0.0), (109, 5.45, 0.0))}
 PRACTICE_OFF = {"blue-hub": (3.0, -1.0, 2.0), "blue-trench-top": (0.0, 0.0, 3.0), "blue-tower": (0.0, 2.5, 0.0)}
 
 
@@ -198,6 +354,18 @@ def _practice_frame(scene, k):
               for tid, mid in PRACTICE_MARKS.items() if mid in marks]
     extra = []
     _, np = V._cv()
+    paper = pfcam.PAPER[pfcam.FLOOR_SIZES["large"]["paper"]]
+    for n in r["lines"]:
+        at = PRACTICE_LINES.get(n["id"])
+        if not at:
+            continue
+        (_, ya, da), (_, yb, db) = at
+        for tid, y, d in at:      # each sheet's long edge against the tape's blue side, the paper's top toward the top guardrail
+            sheets.append((tid, pfcam.FLOOR_SIZES["large"]["tag_in"] * pfcam.IN, n["x0"] + d * pfcam.IN - (paper[0] / 2 + 1.0) * pfcam.IN, y, 90.0))
+        k = (db - da) * pfcam.IN / (yb - ya)
+        x0, x1 = n["x0"] + da * pfcam.IN + k * (n["y0"] - ya), n["x0"] + da * pfcam.IN + k * (n["y1"] - ya)
+        strip = np.full((int(math.dist((x0, n["y0"]), (x1, n["y1"])) / 0.0254), 2), 225 if n.get("color") == "white" else 135, dtype=np.uint8)
+        extra.append(V.sheet_layer(strip, (x0 + x1) / 2, (n["y0"] + n["y1"]) / 2, math.degrees(math.atan2(n["y1"] - n["y0"], x1 - x0)), 0.0254, z=0.0001))
     for e in r["elements"]:
         dx, dy, dt = PRACTICE_OFF.get(e["id"], (0.0, 0.0, 0.0))
         pose = (e["official"][0] - dx * pfcam.IN, e["official"][1] - dy * pfcam.IN, e["official"][2] - dt)
@@ -277,7 +445,8 @@ def api_state(_q=None):
     out["missing"] = why
     p = get_profile()
     st = setup()
-    fm = field_model() if not why else None
+    fm = field_model()      # no OpenCV needed: the tape measure's half works without it (decision 387)
+    out.update(tape=tape_results(fm), lines=STATE.get("lines"))
     out.update(profiles=[{"id": x["id"], "name": x["name"], "kind": (x.get("source") or {}).get("kind")} for x in profiles()],
                profile=_summary(p), seasons=[{"key": x["key"], "label": x["label"], "checked": x["checked"]} for x in pfcam.seasons()],
                season=_season_key(), alliance=alliance(), variant=_variant(), setup={k: st.get(k) for k in ("floor_assign", "saved", "elements_saved")},
@@ -398,7 +567,7 @@ def api_source(body):
 
 
 def _reset_work():
-    STATE.update(views=[], floor=None, elements=None, lens_fit=None)
+    STATE.update(views=[], floor=None, elements=None, lines=None, lens_fit=None)
     G.close()
 
 
@@ -747,7 +916,7 @@ def api_field_pick(body):
     if b.get("variant") in ("welded", "andymark"):
         ch["variant"] = b["variant"]
     save_setup(ch)
-    STATE["elements"] = None
+    STATE["elements"] = STATE["lines"] = None
     return api_state()
 
 
@@ -805,20 +974,23 @@ def api_elements(_body):
 
 def api_layout(_body):
     """A3: the robot's field layout with every measured element's tags moved with it: its text, for the
-    usual save preview (no robot needed, only a robot project to write into)."""
-    bad = _need()
+    usual save preview (no robot needed, only a robot project to write into). {"source": "tape"}: from
+    the tape measure's numbers instead of the camera's (decision 387)."""
+    tape = (_body or {}).get("source") == "tape"
+    bad = _need(cv=not tape)
     if bad:
         return bad
     if not HOOKS["project"]():
         return {"ok": False, "error": "Pick a robot project first (the header's Robot code): the layout is written into its files."}
-    el = STATE["elements"]
+    el = (tape_results() or {}).get("elements") if tape else STATE["elements"]
     found = {r["id"]: tuple(r["found"]) for r in (el or {}).get("rows") or [] if r.get("found")}
     if not found:
-        return {"ok": False, "error": "Measure the elements first (step 4): no element's marker has been seen."}
+        return {"ok": False, "error": "Measure the elements first (step 4)" + (": no element has its numbers yet." if tape else ": no element's marker has been seen.")}
     fm = field_model()
     layout, L = load_layout()
     new, moved = pfcam.layout_with_elements(layout, fm["elements"], found)
-    save_setup({"elements_saved": {"when": time.time(), "found": {k: list(v) for k, v in found.items()}, "layout": L["key"]}})
+    save_setup({"elements_saved": {"when": time.time(), "found": {k: list(v) for k, v in found.items()}, "layout": L["key"],
+                                   "source": "tape" if tape else "camera"}})
     return {"ok": True, "text": json.dumps(new, indent=2) + "\n", "layout": L["key"], "elements": len(found),
             "moved": {str(k): {"in": v[0] / pfcam.IN, "deg": v[1]} for k, v in sorted(moved.items())}}
 
@@ -962,6 +1134,14 @@ def view_image(view, frame, p):
                         c = V.project(lens, fld["pose"], [[r["found"][0], r["found"][1], 0]])[0] * k
                         label(f"{e['name']}: " + ("in place" if good else f"{r['off_m'] / pfcam.IN:.1f} in, {abs(r['dyaw_deg']):.1f} deg"),
                               (c[0] - 60, c[1]), GREEN if good else ORANGE)
+                rows = {r["id"]: r for r in ((STATE.get("lines") or {}).get("rows") or [])}
+                for n in fm["lines"]:
+                    # The official tape, both its edges; green or orange once a target has checked it.
+                    half, r = float(n.get("width", 0.0508)) / 2, rows.get(n["id"]) or {}
+                    color = (GREEN if r.get("ok") else ORANGE) if r.get("n") else BLUE if n.get("color") == "blue" else RED if n.get("color") == "red" else WHITE
+                    pp = (_poly_px(V, lens, fld["pose"], [[n["x0"] - half, n["y0"]], [n["x0"] + half, n["y0"]], [n["x1"] + half, n["y1"]],
+                                                          [n["x1"] - half, n["y1"]]]) * k).astype(np.int32)
+                    cv2.polylines(img, [pp.reshape(-1, 1, 2)], True, color, 1, cv2.LINE_AA)
                 for m in fm["marks"]:
                     c = V.project(lens, fld["pose"], [[m["x"], m["y"], 0]])[0] * k
                     cv2.drawMarker(img, (int(c[0]), int(c[1])), WHITE, cv2.MARKER_CROSS, 14, 1, cv2.LINE_AA)
@@ -1129,7 +1309,7 @@ def print_floor(size, ids):
                            f'<div class="small" style="left:0.6in;top:1.05in;width:{w / 2 - 0.8}in">Crosshair on a floor mark: the lines along the tape. '
                            f'Tag {s:g} in, AprilTag 36h11. Sloth Tune: practice field camera.</div>'
                            + _ruler(15, (h - 1.05) * 25.4)))
-    return _doc("Floor targets", paper, pages, "Floor targets for step 3 (and the 30 s check).")
+    return _doc("Floor targets", paper, pages, "Floor targets for step 3 (and the 30 s check), and step 5's tape lines.")
 
 
 def print_elements(fm, size="large"):
@@ -1182,7 +1362,8 @@ def raw_print(handler, q):
             page = print_board(q.get("paper") if q.get("paper") in pfcam.BOARDS else "letter")
         elif kind == "floor":
             n = max(1, min(12, int(q.get("count") or 6)))
-            first = pfcam.FLOOR_IDS.start
+            # first: the tape lines' own targets start past the six that place the camera (decision 387)
+            first = max(pfcam.FLOOR_IDS.start, min(pfcam.FLOOR_IDS.stop - n, int(q.get("first") or pfcam.FLOOR_IDS.start)))
             page = print_floor(q.get("size") if q.get("size") in pfcam.FLOOR_SIZES else "large", list(range(first, first + n)))
         elif kind == "elements":
             fm = field_model()
@@ -1205,7 +1386,8 @@ POST = {"/api/pfcam/settings": api_settings, "/api/pfcam/source": api_source, "/
         "/api/pfcam/lens/save": api_lens_save, "/api/pfcam/floor/detect": api_floor_detect, "/api/pfcam/floor/solve": api_floor_solve,
         "/api/pfcam/floor/save": api_floor_save, "/api/pfcam/marks": api_marks, "/api/pfcam/field": api_field_pick,
         "/api/pfcam/check": api_check, "/api/pfcam/elements": api_elements, "/api/pfcam/layout": api_layout,
-        "/api/pfcam/robots": api_robots}
+        "/api/pfcam/robots": api_robots,
+        "/api/pfcam/tape": api_tape, "/api/pfcam/lines": api_lines}
 RAW_GET = {"/api/pfcam/stream": raw_stream, "/api/pfcam/still": raw_still, "/api/pfcam/print": raw_print}
 
 
