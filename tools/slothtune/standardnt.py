@@ -237,10 +237,10 @@ class StandardLink(RobotLink):
         for key in ak[which]:
             s = self.val(AKO + key)
             if isinstance(s, list) and s:
-                return [(m["speed"], math.degrees(m["angle"]["value"])) for m in s]
+                return [(m["speed"] if "speed" in m else m["velocity"], math.degrees(m["angle"]["value"])) for m in s]
         s = self.val(YAGSL + "advantagescope/" + ys[which])
         if isinstance(s, list) and s:
-            return [(m["speed"], math.degrees(m["angle"]["value"])) for m in s]
+            return [(m["speed"] if "speed" in m else m["velocity"], math.degrees(m["angle"]["value"])) for m in s]
         a = self.val(YAGSL + ("measuredStates" if which == "measured" else "desiredStates"))
         if isinstance(a, list) and len(a) >= 2:
             return [(a[2 * i + 1], a[2 * i]) for i in range(len(a) // 2)]

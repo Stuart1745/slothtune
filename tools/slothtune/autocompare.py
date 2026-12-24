@@ -40,7 +40,7 @@ START_S = 1.0            # a split this soon after auto starts was there from th
 NEAR_START_M = 1.0       # unnamed autos that started this close are taken as the same auto
 IN = 39.3701
 AUTO_KEY = "/RealOutputs/SlothTune/Auto"
-DASH = "/DashboardInputs/"
+DASH = ("/DashboardInputs/", "/TunableInputs/")      # 2026's, 2027's
 ALLIANCE_KEY = "/DriverStation/AllianceStation"
 
 

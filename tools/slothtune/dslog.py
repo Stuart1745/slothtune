@@ -35,6 +35,8 @@ import re
 import struct
 from collections import Counter
 
+from . import wpilog
+
 LOG_DIRS = [os.path.join(os.environ.get("PUBLIC", r"C:\Users\Public"), "Documents", "FRC", "Log Files"),
             os.path.join(os.environ.get("PUBLIC", r"C:\Users\Public"), "Documents", "FRC", "Log Files", "DSLogs")]
 LV_EPOCH = -2082844800          # 1904-01-01 00:00 UTC, in unix seconds
@@ -246,7 +248,7 @@ FIRST_DS_DIRS = [os.path.join(_PUBLIC, "Documents", "FIRSTDriverStation", "Logs"
                  os.path.join(_PUBLIC, "Documents", "firstds"),
                  os.path.join(os.path.expanduser("~"), ".firstds"),
                  os.path.join(os.path.expanduser("~"), ".firstds", "Logs")]
-FIRST_DS_GLOB = "*FIRST_DS*.wpilog"
+FIRST_DS_GLOB = "*FIRST_DS*.wpilog*"
 FIRST_DS = "FIRST Driver Station"
 FIRST_DS_LACKS = ["packet loss as a share of packets (it logs only a count)", "its own ping results",
                   "CAN use", "Wi-Fi signal"]
@@ -259,7 +261,7 @@ def find_first_ds_logs(dirs=None):
     """This laptop's FIRST Driver Station logs, newest first (by when each was last written)."""
     found = set()
     for d in dirs or FIRST_DS_DIRS:
-        found.update(glob.glob(os.path.join(d, FIRST_DS_GLOB)))
+        found.update(f for f in glob.glob(os.path.join(d, FIRST_DS_GLOB)) if wpilog.is_log(f))
     return sorted(found, key=lambda f: (os.path.getmtime(f), f), reverse=True)
 
 
@@ -395,11 +397,7 @@ def read_first_ds(path):
     """One FIRST Driver Station log: ``{"start", "series": {key: [(seconds, value)]}, "console":
     [(seconds, kind, text)]}`` where kind is "print", "error", "warning" or "crash". Keys lose
     their "DS:" prefix."""
-    from wpiutil.log import DataLogReader
-
-    reader = DataLogReader(path)
-    if not reader.isValid():
-        raise ValueError(f"{path} is not a WPILOG file")
+    reader, _cut = wpilog.open_reader(path)
     schemas, starts, series, console = ProtoSchemas(), {}, {}, []
     getters = {"boolean": "getBoolean", "int64": "getInteger", "double": "getDouble", "float": "getFloat",
                "string": "getString", "float[]": "getFloatArray", "double[]": "getDoubleArray"}
@@ -515,7 +513,7 @@ def first_ds_summary(log, name=""):
 
 def first_ds_file_summary(path):
     """:func:`first_ds_summary` of one file, named by the file."""
-    return first_ds_summary(read_first_ds(path), os.path.basename(path)[:-len(".wpilog")])
+    return first_ds_summary(read_first_ds(path), wpilog.stem(path))
 
 
 # WPILib's "Loop time of 0.02s overrun", and the watchdog's own "CommandScheduler loop overrun".

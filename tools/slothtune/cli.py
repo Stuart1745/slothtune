@@ -28,7 +28,7 @@ import sys
 import time
 
 from . import (advisor, akit, analysis, contract as C, diagnose, explain, logsummary, monitor, motorinv,
-               netcheck, paths, pdhports, plant, ppcheck, predict, rehearse, robotrepo, runs, units as U, wiring, yagslcfg)
+               netcheck, paths, pdhports, plant, ppcheck, predict, rehearse, robotrepo, runs, units as U, wiring, wpilog, yagslcfg)
 
 REPO = runs.REPO
 MAX_STEP_RATIO = 2.0
@@ -607,7 +607,7 @@ def cmd_pdhports(args, out):
     project = resolve_project(args.project) if args.project else None
     m = wiring.load_map(project) if project else None
     src = args.source
-    if src.lower().endswith(".wpilog"):
+    if wpilog.is_log(src):
         rep = pdhports.from_log(logsummary.read(src), m)
     else:
         rep = pdhports.from_pulses(runs.load(src), m)
@@ -1356,7 +1356,7 @@ def cmd_installers(args, out):
 
 def cmd_dslog(args, out):
     from . import dslog
-    if args.file and args.file.lower().endswith(".wpilog"):
+    if args.file and wpilog.is_log(args.file):
         # The FIRST Driver Station's log (2027, SystemCore): a WPILOG, not a .dslog.
         try:
             s = dslog.first_ds_file_summary(args.file)

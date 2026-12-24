@@ -46,9 +46,10 @@ from . import dslog
 from . import logsummary as L
 from . import battery as BATT
 from . import powerdips as PD
+from . import wpilog
 from .runs import DATA
 
-READ_VERSION = 4                      # bump when a match's read changes shape: old reads are read again
+READ_VERSION = 5                      # bump when a match's read changes shape: old reads are read again
 ROBOT_DIRS = ("/U/logs", "/home/lvuser/logs")   # AkLogging.USB_LOGS, AkLogging.SD_LOGS
 CACHE = os.path.join(DATA, "robotlogs")
 READS = os.path.join(DATA, "postmatch_reads")
@@ -89,7 +90,7 @@ def remote_logs(sftp, dirs=ROBOT_DIRS):
         except (OSError, IOError):
             continue
         for e in entries:
-            if e.filename.lower().endswith(".wpilog"):
+            if wpilog.is_log(e.filename):
                 out.append({"dir": d, "name": e.filename, "size": int(e.st_size or 0), "mtime": int(e.st_mtime or 0)})
     out.sort(key=lambda f: -f["mtime"])
     return out
@@ -135,7 +136,7 @@ def local_logs(folder, newest=NEWEST):
     """A folder's newest ``.wpilog`` files, newest first."""
     if not folder or not os.path.isdir(folder):
         return []
-    files = [os.path.join(folder, f) for f in os.listdir(folder) if f.lower().endswith(".wpilog")]
+    files = [os.path.join(folder, f) for f in os.listdir(folder) if wpilog.is_log(f)]
     return sorted(files, key=os.path.getmtime, reverse=True)[:newest]
 
 
@@ -502,7 +503,7 @@ def ds_session_for(match, sessions):
     end = match["mtime"]
     start = end - float(match.get("duration_s") or 0) - 600
     best = None
-    first = [f for f, _ in sessions if f.lower().endswith(".wpilog")]
+    first = [f for f, _ in sessions if wpilog.is_log(f)]
     if first:
         got = _first_ds_for(match, first)
         if got:

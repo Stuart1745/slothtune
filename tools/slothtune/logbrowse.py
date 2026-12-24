@@ -12,7 +12,7 @@ from __future__ import annotations
 import os
 import sys
 
-LOG_EXT = (".wpilog", ".revlog")
+LOG_EXT = (".wpilog", ".wpilogxz", ".revlog")
 MAX_DIRS = 400
 MAX_LOGS = 200
 

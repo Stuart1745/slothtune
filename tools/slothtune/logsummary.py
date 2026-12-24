@@ -11,13 +11,13 @@ judges them live: a run of them to the end of the chain is the cable at its star
 from __future__ import annotations
 
 from . import battery
-from . import diagnose, monitor, wiring
+from . import diagnose, monitor, wiring, wpilog
 
 PREFIXES = ("/DriverStation/", "/SystemStats/", "/PowerDistribution/", "/RealOutputs/Motors/",
             "/RealOutputs/LoggedRobot/FullCycleMS", "/RealOutputs/SlothTune/Test",
             "/RealOutputs/SlothTune/Battery", "/RealOutputs/SlothTune/Watch/", "/RealOutputs/SlothTune/Auto",
             # The auto picked on a dashboard (AdvantageKit's LoggedDashboardChooser), for Compare autos.
-            "/DashboardInputs/",
+            "/DashboardInputs/", "/TunableInputs/",
             "/RealOutputs/SlothTune/Gains/", "/RealMetadata/", "/RealOutputs/Wiring/",
             # The drive as the robot saw it (decision 126): wheel states, pose and heading, and the
             # loop's own clock, so a log can be replayed through the monitor and tuned from.
@@ -37,10 +37,13 @@ POSE = "/RealOutputs/Odometry/Robot"
 class Series(dict):
     """``{key: [(seconds, value), ...]}``, and what the log said about itself: ``replayed`` (it has
     ReplayOutputs, so it came out of AdvantageKit's replay), ``simulated`` (a simulator wrote it),
-    ``undecoded`` (struct entries with no schema, by type)."""
+    ``undecoded`` (struct entries with no schema, by type), ``year`` (which AdvantageKit's names it had:
+    2027's are given their 2026 names too, :mod:`wpilog`) and ``cut_short`` (a compressed log with no end)."""
 
     replayed = False
     simulated = False
+    year = 2026
+    cut_short = False
 
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
@@ -69,14 +72,11 @@ def read(path):
     Structs (``struct:Pose2d``, ``struct:SwerveModuleState[]``...) come out as dicts and lists of
     dicts (:mod:`structs`), decoded by the schemas the log carries; WPILib's own geometry decodes
     even before its schema record."""
-    from wpiutil.log import DataLogReader
-
     from . import structs
 
-    reader = DataLogReader(path)
-    if not reader.isValid():
-        raise ValueError(f"{path} is not a WPILOG file")
+    reader, cut = wpilog.open_reader(path)
     starts, out = {}, Series()
+    out.cut_short = cut
     schemas = structs.registry()
     getters = {"boolean": "getBoolean", "int64": "getInteger", "double": "getDouble", "float": "getFloat",
                "string": "getString", "double[]": "getDoubleArray", "string[]": "getStringArray"}
@@ -115,6 +115,7 @@ def read(path):
             v = list(v)
         out.setdefault(e[0], []).append((rec.getTimestamp() / 1e6, v))
     out.simulated = is_simulated(out)
+    out.year = 2027 if wpilog.old_names(out) else 2026
     return out
 
 
@@ -135,7 +136,8 @@ def wheel_states(series, key=MEASURED):
     out = []
     for t, states in series.get(key) or []:
         if isinstance(states, list):
-            out.append((t, [(s["speed"], math.degrees(s["angle"]["value"])) for s in states]))
+            # 2027 renamed SwerveModuleState to SwerveModuleVelocity, and its speed with it.
+            out.append((t, [(s["speed"] if "speed" in s else s["velocity"], math.degrees(s["angle"]["value"])) for s in states]))
     return out
 
 
@@ -603,6 +605,10 @@ def log_notes(series):
                     "why": "AdvantageKit's replay added ReplayOutputs, what this laptop's copy of the code "
                            "worked out afterwards. They are left out: this summary is the robot's own "
                            "outputs (RealOutputs) from the match."})
+    if getattr(series, "cut_short", False):
+        out.append({"level": "info", "title": "The log's last moments are missing",
+                    "why": "The robot was switched off while it was writing a compressed log, so the end never "
+                           "reached the file. Everything before that is read."})
     skipped = getattr(series, "undecoded", None) or {}
     if skipped:
         out.append({"level": "info", "title": f"{sum(skipped.values())} logged values had no description to read them by",

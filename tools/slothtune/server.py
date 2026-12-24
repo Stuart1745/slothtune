@@ -48,7 +48,7 @@ from . import setup as setup_plans
 from . import testplan
 from . import (advisor, akit, battery, brownout, camcal, contract as C, controllers, diagnose, explain, fieldframe, fieldplan, fieldsurvey, geometry,
                designcheck, designlinks, leds, levels, logsummary, monitor, motorinv, netcheck, pdhports, plant, ppcheck, predict, progress,
-               paths, pfcam_api, rehearse, revspecs, robotlog, robotrepo, runs, session, stages, standardnt, systems, watch, wiring, wpiyear, yagslcfg)
+               paths, pfcam_api, rehearse, revspecs, robotlog, robotrepo, runs, session, stages, standardnt, systems, watch, wiring, wpilog, wpiyear, yagslcfg)
 
 # A fresh secret each run: only the page this run served can change anything (see Handler).
 TOKEN = secrets.token_urlsafe(18)
@@ -880,6 +880,11 @@ def api_postmatch_pull(body):
             return {"ok": True, "pull": dict(_PULL)}
         _PULL.clear()
         _PULL.update(state="finding")
+    if wpiyear.systemcore(_project_year(S.project)):
+        # A SystemCore has its own login, which this tool doesn't keep.
+        _PULL.update(state="error", error="This robot's code is for a SystemCore. Copy its logs with AdvantageScope "
+                                          "(File: Download Logs) or from the USB stick, then pick that folder here.")
+        return {"ok": True, "pull": dict(_PULL)}
     host = UT.find_controller(_util_teams(UT.valid_team(body.get("typed"))))
     if not host:
         _PULL.update(state="error", error="No roboRIO answered over USB or at the team's address. Plug in its USB "
@@ -1927,7 +1932,7 @@ _LOG_CACHE = {}
 
 
 def _log_series(path):
-    if not path.lower().endswith(".wpilog") or not os.path.isfile(path):
+    if not wpilog.is_log(path) or not os.path.isfile(path):
         raise ValueError("not a .wpilog file: " + path)
     return _cached_log(path, logsummary.read)
 
@@ -2005,10 +2010,10 @@ def api_logs(query=None):
         return {"ok": False, "error": "Not a folder: " + folder}
     files = []
     for name in os.listdir(folder):
-        if name.lower().endswith((".wpilog", ".revlog")):
+        if wpilog.is_log(name) or name.lower().endswith(".revlog"):
             full = os.path.join(folder, name)
             files.append({"name": name, "path": full, "size": os.path.getsize(full),
-                          "mtime": os.path.getmtime(full), "kind": name.lower().rsplit(".", 1)[-1]})
+                          "mtime": os.path.getmtime(full), "kind": "wpilog" if wpilog.is_log(name) else "revlog"})
     files.sort(key=lambda f: -f["mtime"])
     return {"ok": True, "folder": folder, "files": files[:200]}
 

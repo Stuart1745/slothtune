@@ -45,6 +45,7 @@ from . import analysis as A
 from . import battery as B
 from . import logsummary as L
 from . import wiring as W
+from . import wpilog
 
 # A motor's feed: a good 12 AWG run of about a meter each way, its PDH port and its plugs lose
 # 15 to 25 mOhm. Over 40 mOhm, or well above the same motors on the other modules, is a bad joint.
@@ -626,7 +627,7 @@ def report(log_reads, battery_entries, backlash, wiring_map=None):
 
 def read_folder(folder, newest=10, ports=None):
     """The newest ``newest`` match logs in a folder, each read and measured (errors skipped)."""
-    files = sorted((os.path.join(folder, f) for f in os.listdir(folder) if f.lower().endswith(".wpilog")),
+    files = sorted((os.path.join(folder, f) for f in os.listdir(folder) if wpilog.is_log(f)),
                    key=os.path.getmtime, reverse=True)[:newest]
     out, bad = [], []
     for f in files:

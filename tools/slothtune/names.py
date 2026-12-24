@@ -21,7 +21,7 @@ import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 REVIEWED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tests", "words_reviewed.txt")
-BINARY = (".png", ".jpg", ".jpeg", ".gif", ".ico", ".icns", ".jar", ".zip", ".wpilog", ".dslog", ".dsevents",
+BINARY = (".png", ".jpg", ".jpeg", ".gif", ".ico", ".icns", ".jar", ".zip", ".wpilog", ".wpilogxz", ".dslog", ".dsevents",
           ".class", ".pdf", ".woff", ".woff2", ".ttf", ".bin", ".exe", ".dll", ".so", ".dylib")
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
 EMAIL_OK = ("noreply@anthropic.com",)
