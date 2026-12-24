@@ -853,7 +853,7 @@
     if (!p && !(s && s.on)) { el.innerHTML = ""; return; }
     el.innerHTML = `${c.wrong_frame ? `<p><span class="level error">wrong way</span> ${esc(c.wrong_frame)}</p>` : ""}${s && s.on ? `<p><span class="level ok">on</span> The robot corrects its odometry for the carpet: ${esc((s.words || []).join(" "))}${s.at ? ` <span class="muted">Measured ${esc(new Date(s.at).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric" }))}, for that carpet only.</span>` : ""}</p>` : ""}
       ${c.old ? `<p><span class="level warn">another carpet?</span> ${esc(c.old)}</p>` : ""}
-      ${p && p.dirs && Object.keys(p.dirs).length ? `<p>${s && s.on ? "The latest drives call for" : "These drives call for a correction"}. ${esc(p.words.join(" "))}</p>` : ""}
+      ${p && p.dirs && Object.keys(p.dirs).length ? `<p>${s && s.on ? "The latest drives call for a new correction" : "These drives call for a correction"}. ${esc(p.words.join(" "))}</p>` : ""}
       ${p && p.refused && p.refused.length ? `<ul class="nf-finds">${p.refused.map(t => `<li><span class="level warn">warn</span> ${esc(t)}</li>`).join("")}</ul>` : ""}
       <div class="row">${p && p.dirs && Object.keys(p.dirs).length ? `<button class="btn primary" id="nf-carpet-on" data-needs-library data-tip="cal.nf-carpet-on">Correct for this carpet</button>` : ""}
         ${s && s.on ? `<button class="btn" id="nf-carpet-off" data-needs-library data-tip="cal.nf-carpet-off">Stop correcting</button>` : ""}</div>`;
