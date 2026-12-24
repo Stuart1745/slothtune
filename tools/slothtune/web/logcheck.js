@@ -179,6 +179,7 @@ const LogCheck = (() => {
         + group("Keep an eye on", 'data-tip="match.after-watch"', watch)
         + group("Gone lately", 'data-tip="match.after-gone"', gone)
         + (clean.length ? `<details class="pm-more"><summary>Checked and clean <span class="muted">${clean.length}${rep.enabled_s ? `, over ${mins(rep.enabled_s)} enabled` : ""}</span></summary><ul class="small">${clean.map(c => `<li>${esc(c)}</li>`).join("")}</ul></details>` : "")
+        + ((rep.used || []).length ? `<details class="pm-more"><summary>Other logs read with these <span class="muted">${rep.used.length}</span></summary><ul class="small">${rep.used.map(c => `<li>${esc(c)}</li>`).join("")}</ul></details>` : "")
         + (cant.length ? `<details class="pm-more"><summary>What the logs can't see</summary><ul class="small">${cant.map(c => `<li>${esc(c)}</li>`).join("")}</ul></details>` : "")
         + (rep.unreadable && rep.unreadable.length ? `<p class="small warn-t">Couldn't read: ${esc(rep.unreadable.join("; "))}</p>` : "");
       $$("[data-pm]", body).forEach(b => b.onclick = () => (open === +b.dataset.pm && o.closeLabel ? close() : openIssue(+b.dataset.pm)));

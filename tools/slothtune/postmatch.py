@@ -45,6 +45,7 @@ from . import diagnose
 from . import dslog
 from . import logsummary as L
 from . import battery as BATT
+from . import otherlogs
 from . import powerdips as PD
 from . import wpilog
 from .runs import DATA
@@ -96,6 +97,22 @@ def remote_logs(sftp, dirs=ROBOT_DIRS):
     return out
 
 
+def remote_revlogs(sftp, logs, dirs=ROBOT_DIRS):
+    """REVLib's own logs written around the time of these match logs (decision 393), at most two a match."""
+    every, out = [], []
+    for d in dirs:
+        try:
+            every += [{"dir": d, "name": e.filename, "size": int(e.st_size or 0), "mtime": int(e.st_mtime or 0)}
+                      for e in sftp.listdir_attr(d) if e.filename.lower().endswith(".revlog") and e.st_size]
+        except (OSError, IOError):
+            continue
+    for f in logs:
+        near = sorted((r for r in every if abs(r["mtime"] - f["mtime"]) <= otherlogs.WINDOW_S and r not in out),
+                      key=lambda r: abs(r["mtime"] - f["mtime"]))
+        out += near[:2]
+    return out
+
+
 def pull(host, dest, newest=NEWEST, opener=open_sftp, progress=None):
     """Copies the robot's newest ``newest`` logs that ``dest`` doesn't already hold (same name and
     size). ``progress(name, done, total)`` is told as it goes. The newest log may still be being
@@ -108,7 +125,7 @@ def pull(host, dest, newest=NEWEST, opener=open_sftp, progress=None):
         if not files:
             return {"ok": True, "pulled": [], "kept": [], "found": 0, "message": "The robot has no match logs in "
                     + " or ".join(ROBOT_DIRS) + ". Is a USB stick in, or AdvantageKit logging on?"}
-        for i, f in enumerate(files[:newest]):
+        for i, f in enumerate(files[:newest] + remote_revlogs(sftp, files[:newest])):
             local = os.path.join(dest, f["name"])
             if os.path.exists(local) and os.path.getsize(local) == f["size"]:
                 kept.append(f["name"])
@@ -142,9 +159,9 @@ def local_logs(folder, newest=NEWEST):
 
 # ---------------------------------------------------------------------------- reading one match
 
-def _read_key(path):
+def _read_key(path, ds_files=(), ids=None):
     st = os.stat(path)
-    raw = f"{os.path.abspath(path)}|{st.st_size}|{int(st.st_mtime)}|{READ_VERSION}"
+    raw = f"{os.path.abspath(path)}|{st.st_size}|{int(st.st_mtime)}|{READ_VERSION}|{otherlogs.key(path, ds_files)}|{sorted((ids or {}).items())}"
     return hashlib.sha1(raw.encode()).hexdigest()[:20]
 
 
@@ -159,10 +176,12 @@ def label(info, mtime):
     return time.strftime("%b %d, %I:%M %p", time.localtime(mtime)).replace(" 0", " ")
 
 
-def read_match(path, wiring_map=None, cache=READS):
-    """One match log, read (or its kept read): its summary's events and findings, build quality's
-    measurements, and when it ran."""
-    key = _read_key(path)
+def read_match(path, wiring_map=None, cache=READS, ds_files=None):
+    """One match log, read (or its kept read) with its other logs beside it (decision 393: REV's own, and
+    the Driver Station's from ``ds_files``, None for this laptop's): its summary's events and findings,
+    build quality's measurements, and when it ran."""
+    ds_files = [f for f, _ in dslog.find_logs()] if ds_files is None else ds_files
+    key = _read_key(path, ds_files, (wiring_map or {}).get("canIds"))
     kept = os.path.join(cache, key + ".json")
     if os.path.exists(kept):
         try:
@@ -171,6 +190,7 @@ def read_match(path, wiring_map=None, cache=READS):
         except (OSError, ValueError):
             pass
     series = L.read(path)
+    others = otherlogs.add_all(series, path, (wiring_map or {}).get("canIds"), ds_files)
     s = L.summarize(series, wiring_map)
     ports = (wiring_map or {}).get("pdhPorts") or {}
     mtime = os.path.getmtime(path)
@@ -179,7 +199,7 @@ def read_match(path, wiring_map=None, cache=READS):
            "info": info, "fms": bool(info.get("FMSAttached")), "duration_s": s.get("duration_s"),
            "simulated": s.get("simulated"), "battery": (s.get("battery") or {}).get("id"),
            "battery_min": s.get("battery_min"), "loop_overruns": s.get("loop_overruns"),
-           "enabled_s": s.get("enabled_s") or 0, "looked": s.get("looked") or {},
+           "others": others, "enabled_s": s.get("enabled_s") or 0, "looked": s.get("looked") or {},
            "events": [e for e in s.get("events") or [] if e.get("kind") != "gain"],
            "findings": s.get("findings") or [], "bq": BQ.read_log(series, os.path.basename(path), ports),
            # Decisions 320 and 321: the radio's answers and the robot's own alerts, counted.
@@ -1198,15 +1218,15 @@ def compare_autos(paths, pick=None, wiring_map=None, cache=READS):
 def report(paths, wiring_map=None, ds_sessions=None, cache=READS, noun="match"):
     """The whole after-the-match report for these match logs (any order). ``noun``: "log" words it for
     the shop (Troubleshoot's From the logs)."""
+    # Both Driver Stations' logs: NI's .dslog and the FIRST Driver Station's .wpilog (2027).
+    sessions = dslog.find_logs() + [(f, None) for f in dslog.find_first_ds_logs()] if ds_sessions is None else ds_sessions
     reads, bad = [], []
     for p in paths:
         try:
-            reads.append(read_match(p, wiring_map, cache))
+            reads.append(read_match(p, wiring_map, cache, [f for f, _ in sessions if f.lower().endswith(".dslog")]))
         except Exception as e:  # noqa: BLE001 - one unreadable log never hides the rest
             bad.append(f"{os.path.basename(p)}: {e}")
     reads.sort(key=lambda m: m["mtime"])
-    # Both Driver Stations' logs: NI's .dslog and the FIRST Driver Station's .wpilog (2027).
-    sessions = dslog.find_logs() + [(f, None) for f in dslog.find_first_ds_logs()] if ds_sessions is None else ds_sessions
     ds = [ds_session_for(m, sessions) for m in reads]
     found = issues(reads, ds, wiring_map, noun)
     bq = BQ.judge_logs([m["bq"] for m in reads], wiring_map) if reads else []
@@ -1235,6 +1255,8 @@ def report(paths, wiring_map=None, ds_sessions=None, cache=READS, noun="match"):
     off = [m["label"] for m in reads if (m.get("enabled_s") or 0) < SHORT_S]
     if off and len(off) < len(reads):
         cant.append(f"{', '.join(off)}: enabled under {SHORT_S} s, so there was little to see.")
+    used = [f"{m['label']}: {x}" for m in reads for x in (m.get("others") or {}).get("used") or []]
+    cant += [f"{m['label']}: not used. {x}" for m in reads for x in (m.get("others") or {}).get("unused") or []]
     if reads and not any(ds):
         cant.append(f"The link to the robot: no Driver Station log on this laptop for these {plural(noun)}. The drive team's "
                     "laptop has them: run this there too, or copy its Log Files folder.")
@@ -1252,6 +1274,6 @@ def report(paths, wiring_map=None, ds_sessions=None, cache=READS, noun="match"):
                 "duration_s": m["duration_s"], "enabled_s": m.get("enabled_s"), "battery": m["battery"], "battery_min": m["battery_min"],
                 "events": len(m.get("events") or []), "ds": (d or {}).get("name")} for m, d in zip(reads, ds)]
     acute_all = [dict(a, match=m["label"], file=m["name"]) for m in reversed(reads) for a in (m.get("acute") or [])]
-    return {"ok": True, "matches": matches, "issues": found, "clean": clean, "cant_see": cant, "unreadable": bad,
+    return {"ok": True, "matches": matches, "issues": found, "clean": clean, "cant_see": cant, "used": used, "unreadable": bad,
             "enabled_s": sum(m.get("enabled_s") or 0 for m in reads), "trends": trends(reads), "acute": acute_all, "faults": fault_rows(reads, noun),
             "faults_logged": any(m.get("faults_logged") for m in reads)}

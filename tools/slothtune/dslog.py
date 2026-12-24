@@ -52,12 +52,13 @@ def _lv_time(data, at):
 
 def read_dslog(data):
     """``{"version", "start", "trip_ms", "loss", "volts", "cpu", "can", "wifi_db", "wifi_mb",
-    "brownout", "watchdog", "connected", "enabled"}``: one list each, a value per 20 ms."""
+    "brownout", "watchdog", "connected", "enabled", "pdh_amps"}``: one list each, a value per 20 ms.
+    ``pdh_amps``: a REV PDH's 24 channel currents in amps, or None (AdvantageScope's DSLogReader.ts)."""
     version = struct.unpack_from(">i", data, 0)[0]
     if version != 4:
         raise ValueError(f"Driver Station log version {version}; this reads version 4")
     out = {k: [] for k in ("trip_ms", "loss", "volts", "cpu", "can", "wifi_db", "wifi_mb", "brownout", "watchdog",
-                           "connected", "enabled")}
+                           "connected", "enabled", "pdh_amps")}
     out.update(version=version, start=_lv_time(data, 4))
     pos, last_v = 20, 0.0
     while pos + 14 <= len(data):
@@ -80,8 +81,16 @@ def read_dslog(data):
         out["connected"].append(teleop or auto or disabled)
         out["enabled"].append((teleop or auto) and not disabled)
         n = data[pos + 13]
+        out["pdh_amps"].append(_pdh_amps(data[pos + 15:pos + 46]) if n == 33 and pos + 47 <= len(data) else None)
         pos += 14 + (n if n in (25, 33) else 0)
     return out
+
+
+def _pdh_amps(b):
+    """24 channels from a REV PDH's 31 bytes: three 10-bit eighths of an amp to a 32-bit word for the
+    first twenty, then four bytes of sixteenths."""
+    words = struct.unpack_from("<7I", b.ljust(31, b"\0"), 0)
+    return [((words[i // 3] >> (10 * (i % 3))) & 1023) / 8 for i in range(20)] + [x / 16 for x in b[27:31]]
 
 
 _TAGS = re.compile(r"<(TagVersion|time|count|flags|Code|location|stack)>[^<]*")

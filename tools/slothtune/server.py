@@ -581,7 +581,7 @@ def api_netcheck(body=None):
         try:
             from . import postmatch as PM
             newest = PM.local_logs(PM.cache_dir(S.project.name), 1)
-            mine = PM.log_checks(PM.read_match(newest[0], S.wiring_map())) if newest else []
+            mine = PM.log_checks(PM.read_match(newest[0], _log_map())) if newest else []
         except Exception:  # noqa: BLE001 - a log this can't read leaves the rest of the check alone
             mine = []
         if mine:
@@ -808,6 +808,15 @@ def _postmatch_paths(source, folder, n):
     return PM.local_logs(PM.cache_dir(S.project.name if S.project else None), n)
 
 
+def _log_map():
+    """The wiring map, with which CAN ID is which motor for REV's own logs (decision 393)."""
+    m = S.wiring_map()
+    if not m:
+        return m
+    ids = {d["can_id"]: d["name"] for d in wiring.discover(S.project) if d.get("kind") == "controller" and d.get("can_id") is not None}
+    return dict(m, canIds=ids)
+
+
 def api_postmatch(query=None):
     """The last ``n`` matches read for what needs fixing: from the logs pulled off this robot, or from
     a folder on this laptop (a USB stick, AdvantageScope's downloads)."""
@@ -824,7 +833,7 @@ def api_postmatch(query=None):
     if source == "folder" and not os.path.isdir(os.path.expanduser(folder)):
         return {"ok": False, "error": "Not a folder: " + folder}
     paths = _postmatch_paths(source, folder, n)
-    rep = PM.report(paths, S.wiring_map(), noun=noun) if paths else {"ok": True, "matches": [], "issues": [], "clean": [],
+    rep = PM.report(paths, _log_map(), noun=noun) if paths else {"ok": True, "matches": [], "issues": [], "clean": [],
                                                           "cant_see": [], "unreadable": []}
     rep.update(source=source, folder=folder if source == "folder" else PM.cache_dir(S.project.name if S.project else None),
                n=n, robot=S.project.name if S.project else None, pull=dict(_PULL))
@@ -849,7 +858,7 @@ def api_postmatch_autos(query=None):
     pick = q.get("pick")
     pick = None if pick is None else [x for x in str(pick).split("|") if x]
     paths = _postmatch_paths(source, folder, n)
-    return PM.compare_autos(paths, pick, S.wiring_map())
+    return PM.compare_autos(paths, pick, _log_map())
 
 
 def _pull_run(host, dest, n):

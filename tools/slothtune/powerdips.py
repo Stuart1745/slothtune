@@ -130,6 +130,31 @@ def cause(series, start, end, hits=None):
     return {"total_a": round(total) if total is not None else None, "motors": rows[:6], "kinds": kinds, "text": text}
 
 
+WIRE_V = 1.0           # a motor's supply falling this much further than the others': its own wiring
+
+
+def supply(series, start, end):
+    """Decision 393: each motor's own supply against the battery's in a dip. ``{"kind": "one_wire" |
+    "together", "motors", "text"}``, or None without three motors' own readings: a bad wire is one motor
+    falling further than the rest; a weak battery is all of them falling together."""
+    a, b = start - 0.05, end + 0.05
+    lows = {}
+    for m in L.motors_in(series):
+        seq = series.get(f"/RealOutputs/Motors/{m}/BusVolts") or []
+        vals = [v for t, v in seq if a <= t <= b and isinstance(v, (int, float)) and v > 1]
+        if vals:
+            lows[m] = min(vals)
+    if len(lows) < 3:
+        return None
+    mid = sorted(lows.values())[len(lows) // 2]
+    odd = sorted((m for m, v in lows.items() if mid - v >= WIRE_V), key=lows.get)
+    if odd:
+        return {"kind": "one_wire", "motors": odd, "text": f"{_names(odd)} fell to {lows[odd[0]]:.1f} V while the other motors "
+                f"held {mid:.1f} V: look at that motor's own wiring as well"}
+    return {"kind": "together", "motors": [], "text": f"all {len(lows)} motors' supplies fell together (to about {mid:.1f} V): the "
+            "battery, its leads or the load, not one motor's wire"}
+
+
 def _battery_at(series, t):
     ids = [(ts, v) for ts, v in series.get(BATTERY) or [] if v]
     v = L._value_at(ids, t)
@@ -187,6 +212,7 @@ def read(series, events, ph=None):
         x["when"] = L._when(x["t"], ph)
         x["battery"] = _battery_at(series, x["t"])
         x["cause"] = cause(series, x["t"], x["end"], hits)
+        x["supply"] = supply(series, x["t"], x["end"])
         x["text"] = words(x)
     out.sort(key=lambda x: x["t"])
     return out, lone
@@ -209,6 +235,8 @@ def words(x):
     tail = f" Why: {x['cause']['text']}."
     if x.get("sparks") and x.get("low_v") is not None:
         tail += f" SPARKs that warned of low voltage: {_names(x['sparks'])}."
+    if x.get("supply"):
+        tail += f" {x['supply']['text'][0].upper()}{x['supply']['text'][1:]}."
     if x.get("battery"):
         tail += f" Battery {x['battery']}."
     return head + "." + tail

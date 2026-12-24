@@ -64,6 +64,7 @@ class Spark:
         self.t0, self.applied, self.bus_v, self.amps, self.temp_c = [], [], [], [], []
         self.t2, self.velocity, self.position = [], [], []
         self.faults, self.warnings = set(), set()   # every one seen in the log
+        self.events, self._on = [], None            # (t, "fault" or "warning", name) as each one starts
 
     def volts(self):
         """Applied voltage (applied output x bus voltage) at each STATUS_0 time."""
@@ -106,8 +107,14 @@ class Revlog:
             s.amps.append(_bits(data, 28, 12) * AMPS)
             s.temp_c.append(_bits(data, 40, 8))
         elif frame == 1:
-            s.faults.update(n for k, n in enumerate(FAULTS) if _bits(data, k, 1))
-            s.warnings.update(n for k, n in enumerate(WARNINGS) if _bits(data, 16 + k, 1))
+            faults = {n for k, n in enumerate(FAULTS) if _bits(data, k, 1)}
+            warnings = {n for k, n in enumerate(WARNINGS) if _bits(data, 16 + k, 1)}
+            s.faults |= faults
+            s.warnings |= warnings
+            on = {("fault", n) for n in faults} | {("warning", n) for n in warnings}
+            if s._on is not None:       # what was already up when the log began isn't this log's
+                s.events += [(t, kind, n) for kind, n in sorted(on - s._on)]
+            s._on = on
         elif frame == 2:
             d = bytes(data[:8]).ljust(8, b"\0")
             v, p = struct.unpack("<ff", d)
