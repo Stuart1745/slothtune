@@ -338,6 +338,84 @@ def ols(rows, ys):
     return beta, max(0.0, min(1.0, r2))
 
 
+# Decision 390, SysId's own lines: its docs doubt a fit whose simulated speed explains under 0.9 of what
+# was measured, or whose acceleration explains under 0.2 (acceleration is noisy, so its bar is low).
+SPEED_R2_MIN, ACCEL_R2_MIN = 0.9, 0.2
+JACK_BLOCKS = 10
+
+
+def fit_quality(rows, ys, dt, beta, convert=None):
+    """How far to trust a discrete fit ``v[k+1] = beta . row[k]`` (``row[0]`` is ``v[k]``).
+
+    The fit's own R squared is of the next loop's speed, which is nearly this loop's: 0.99 even for a poor
+    model. So, as SysId does:
+
+    * ``speed_r2``: the model run on its own, from the first speed of each unbroken stretch, given only the
+      volts, against the speeds measured;
+    * ``accel_r2``: how much of each loop's *change* in speed it explains;
+    * ``pm``: each constant's plus or minus (two standard errors), from fitting again with each tenth of
+      the run left out. ``convert(beta)`` gives the constants, or None when a fit isn't physical."""
+    n = len(rows)
+    sim, prev = [], None
+    for k, r in enumerate(rows):
+        v = sim[-1] if prev is not None and r[0] == prev else r[0]     # the same reading: no break
+        sim.append(beta[0] * v + sum(b * x for b, x in zip(beta[1:], r[1:])))
+        prev = ys[k]
+    my = mean(ys)
+    tot = sum((y - my) ** 2 for y in ys)
+    speed = 1 - sum((y - p) ** 2 for y, p in zip(ys, sim)) / tot if tot > 1e-12 else 0.0
+    dv = [(y - r[0]) / dt for y, r in zip(ys, rows)]
+    err = sum(((y - sum(b * x for b, x in zip(beta, r))) / dt) ** 2 for y, r in zip(ys, rows))
+    md = mean(dv)
+    atot = sum((a - md) ** 2 for a in dv)
+    out = {"speed_r2": max(0.0, min(1.0, speed)), "accel_r2": max(0.0, min(1.0, 1 - err / atot if atot > 1e-12 else 0.0))}
+    if convert is None or n < 10 * JACK_BLOCKS:
+        return out
+    k = len(rows[0])
+    parts = []
+    for j in range(JACK_BLOCKS):
+        a, b = n * j // JACK_BLOCKS, n * (j + 1) // JACK_BLOCKS
+        parts.append(([[sum(r[p] * r[q] for r in rows[a:b]) for q in range(k)] for p in range(k)],
+                      [sum(r[p] * y for r, y in zip(rows[a:b], ys[a:b])) for p in range(k)]))
+    every = []
+    for j in range(JACK_BLOCKS):
+        keep = [x for i, x in enumerate(parts) if i != j]
+        beta_j = solve([[sum(m[0][p][q] for m in keep) for q in range(k)] for p in range(k)],
+                       [sum(m[1][p] for m in keep) for p in range(k)])
+        got = convert(beta_j) if beta_j else None
+        if got is None:
+            return out            # a tenth of the run decides whether it is physical: no honest plus or minus
+        every.append(got)
+    out["pm"] = {}
+    for name in every[0]:
+        xs = [e[name] for e in every]
+        m = mean(xs)
+        out["pm"][name] = 2 * math.sqrt((JACK_BLOCKS - 1) / JACK_BLOCKS * sum((x - m) ** 2 for x in xs))
+    return out
+
+
+def doubtful(fit):
+    """Why a fit is doubtful, in a sentence, or None. A fit from before decision 390 has no such scores."""
+    s, a = fit.get("speed_r2"), fit.get("accel_r2")
+    if s is not None and s < SPEED_R2_MIN:
+        return (f"Given only the volts, the model gets {s:.0%} of the measured speed right (SysId wants "
+                f"{SPEED_R2_MIN:.0%}).")
+    if a is not None and a < ACCEL_R2_MIN:
+        return (f"The model explains only {a:.0%} of how the speed changed (SysId wants {ACCEL_R2_MIN:.0%}): kV may "
+                "be right, but kA is a guess.")
+    return None
+
+
+def discrete_gains(beta, dt):
+    """kS, kV and kA from SysId's discrete fit ``[alpha, beta, gamma]``; None when it isn't physical."""
+    alpha, b, g = beta[:3]
+    if not (0 < alpha < 1) or abs(b) < 1e-12:
+        return None
+    a_ = math.log(alpha) / dt
+    B = b * a_ / (alpha - 1)
+    return {"kS": -(g * a_ / (alpha - 1)) / B, "kV": -a_ / B, "kA": 1.0 / B}
+
+
 def resample(t, *series, dt=None):
     """Resamples onto a uniform grid by linear interpolation. Returns (t_uniform, *series)."""
     if len(t) < 3:
@@ -389,18 +467,14 @@ def fit_feedforward(t, volts, v, min_speed=0.05):
     if beta is None:
         result.update(ok=False, reason="singular fit: no acceleration in the data to separate kA")
         return result
-    alpha, b, g = beta
-    if not (0 < alpha < 1) or abs(b) < 1e-12:
+    alpha = beta[0]
+    gains = discrete_gains(beta, dt)
+    if gains is None:
         result.update(ok=False, reason=f"unphysical fit (alpha={alpha:.4f}); usually a sign or "
                       "inversion problem, or the wheels slipped")
         return result
-    A = math.log(alpha) / dt
-    B = b * A / (alpha - 1)
-    Cc = g * A / (alpha - 1)
-    kA = 1.0 / B
-    kV = -A / B
-    kS = -Cc / B
-    result.update(kS=kS, kV=kV, kA=kA, r2=r2)
+    kS, kV, kA = gains["kS"], gains["kV"], gains["kA"]
+    result.update(gains, r2=r2, **fit_quality(rows, ys, dt, beta, lambda x: discrete_gains(x, dt)))
     if kV <= 0:
         result.update(ok=False, reason="kV came out negative: voltage and speed disagree in sign. "
                       "That is a wiring or inversion fault, not a fit problem; more data will not fix it")

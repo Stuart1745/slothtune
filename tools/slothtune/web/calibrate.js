@@ -528,7 +528,7 @@
     const act = r.next && r.next.action;
     out.innerHTML = `${doc.practice ? `<div class="callout info">Practice: a made-up robot of 121 lb whose moment of inertia is really about 20,500 lb·in². Nothing here can be saved.</div>` : ""}
       <p><b>${esc(r.summary || "")}</b></p>
-      ${a.ok ? `<p class="small muted">Turning, in the code's units: ${Learn.term("kS", "kS")} ${fmt(a.kS, 3)} V, ${Learn.term("kV", "kV")} ${fmt(a.kV, 3)} V per rad/s, ${Learn.term("kA", "kA")} ${fmt(a.kA, 3)} V per rad/s² (R² ${fmt(a.r2, 3)}).</p>` : ""}
+      ${a.ok ? `<p class="small muted">Turning, in the code's units: ${Learn.term("kS", "kS")} ${fmt(a.kS, 3)} V, ${Learn.term("kV", "kV")} ${fmt(a.kV, 3)} V per rad/s, ${Learn.term("kA", "kA")} ${fmt(a.kA, 3)} V per rad/s² (${Learn.term("r_squared", "R²")}: speed ${fmt(a.speed_r2, 3)}, acceleration ${fmt(a.accel_r2, 2)}).</p>` : ""}
       ${findings(r.findings)}
       ${act && act.type === "config" && !doc.practice ? `<button class="btn primary" id="mi-save" data-tip="cal.save">Save to slothtune.json…</button>` : ""}`;
     const b = $("#mi-save", out);

@@ -1364,10 +1364,15 @@ def feedforward_report(result, gains=None, history=None, ctx=None):
     kvs = [f["kV"] for f in good.values()]
     kss = [f["kS"] for f in good.values()]
     kv_spread = A.spread_percent(kvs)
-    r2_min = min((f.get("r2", 0) for f in good.values()), default=0)
+    # Decision 390: on the floor, the model run on its own from the volts (SysId's test); on blocks only
+    # steady samples are fitted, and their volts are what R² explains.
+    r2_min = min((f.get("speed_r2", f.get("r2", 0)) for f in good.values()), default=0)
+    a2_min = min((f["accel_r2"] for f in good.values() if "accel_r2" in f), default=None)
     report["targets"] = [
         _grade("modules fitted", len(good), len(mods), lower_is_better=False),
-        _grade("worst R²", r2_min, 0.95, lower_is_better=False),
+        _grade("worst volts R²", r2_min, 0.95, lower_is_better=False) if a2_min is None else
+        _grade("worst speed R²", r2_min, A.SPEED_R2_MIN, lower_is_better=False),
+        *([] if a2_min is None else [_grade("worst acceleration R²", a2_min, A.ACCEL_R2_MIN, lower_is_better=False)]),
         _grade("kV spread (%)", kv_spread, 8.0),
     ]
     report["cost"] = round((len(mods) - len(good)) * 5 + max(0, 0.98 - r2_min) * 50 + kv_spread / 8, 3)
@@ -1391,11 +1396,11 @@ def feedforward_report(result, gains=None, history=None, ctx=None):
         powered = [p in (1, 2, 3, 4) for p in phase] if phase else None
         F.extend(drive_ratio_findings(result, mask=powered))
         for n, f in good.items():
-            if f.get("r2", 1) < 0.95:
-                F.append(finding("warn", f"{n}: weak fit (R² {f['r2']:.3f})",
-                                 "R² says how much of the run's measured motion the fitted model explains: 1.00 "
-                                 "is perfect, under 0.95 something else pushed on the wheel. Look for wheel "
-                                 "slip or a bump during the run, then repeat it.",
+            why = A.doubtful(f)
+            if why:
+                F.append(finding("warn", f"{n}: the fit is doubtful",
+                                 why + " Something besides the volts pushed on the wheel, or its speed reading is "
+                                 "noisy. Look for wheel slip or a bump during the run, then repeat it.",
                                  {"type": "run", "test": "drive_ff", "env": "FIELD", "args": {}}))
             if f.get("kA", 0) < 0:
                 F.append(finding("error", f"{n}: negative kA is not physical",
@@ -1427,7 +1432,7 @@ def feedforward_report(result, gains=None, history=None, ctx=None):
         F.extend(ident_findings)
         if ident:
             report["motor"] = ident
-        if len(good) == len(mods) and r2_min >= 0.95 and kv_spread <= 15:
+        if len(good) == len(mods) and not any(A.doubtful(f) for f in good.values()) and kv_spread <= 15:
             values = {}
             for n, f in good.items():
                 values[f"FF/{n}/kS"] = max(0.0, f["kS"])
@@ -2601,7 +2606,12 @@ def spin_ff_report(result, history=None, mass_kg=None, mass_source="", moi_estim
         lin = [m for m in (entry.get("modules") or {}).values() if m.get("ok") and m.get("kA", 0) > 0]
         if lin:
             break
-    report["targets"] = [_grade("angular fit R²", fit.get("r2", 0), 0.95, lower_is_better=False)]
+    report["targets"] = [_grade("turning speed R²", fit["speed_r2"], A.SPEED_R2_MIN, lower_is_better=False),
+                         _grade("turning acceleration R²", fit["accel_r2"], A.ACCEL_R2_MIN, lower_is_better=False)]
+    if A.doubtful(fit):
+        F.append(finding("warn", "The turning fit is doubtful", A.doubtful(fit) + " The moment of inertia comes from "
+                         "kA, so run the spin again on clear carpet before using it.",
+                         {"type": "run", "test": "spin_ff", "env": "FIELD"}))
     if not lin:
         report["summary"] = f"Angular kA {kA_ang:.3f} V/(rad/s²); the MOI needs the linear one from drive_ff."
         F.append(finding("warn", "Measure the drive feedforward on the floor first",

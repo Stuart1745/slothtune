@@ -900,15 +900,17 @@ const Systems = (() => {
     const more = tuneStrip(r, el, "measure, then compute", changed);
     if (!more) return;
     const said = !live && r.message && r.reason && !r.message.includes(r.reason) ? `<p>${esc(r.message)}</p>` : "";
+    // Each constant's plus or minus, in the units shown (decision 390).
+    const pm = k => fit.pm && fit.pm[k] != null ? ` ± ${n4(fit.pm[k] * (shown[k] != null && fit[k] ? Math.abs(shown[k] / fit[k]) : 1))}` : "";
     more.hidden = !(said || m.summary || rows.length || changed.length);
     more.innerHTML = `<div class="at-panel sys-at-panel">${said}
       ${m.summary ? `<div data-tip="sys.at-model"><b>${term("system_id", "The model")}</b>
         <div class="sys-model-facts">
-          <span>${term("kS", "Friction kS")} <b class="mono">${n4(fit.kS)} V</b></span>
-          <span>${term("kV", "Back-EMF kV")} <b class="mono">${n4(shown.kV ?? fit.kV)}</b></span>
-          <span>${term("kA", "Inertia kA")} <b class="mono">${n4(shown.kA ?? fit.kA)}</b></span>
+          <span>${term("kS", "Friction kS")} <b class="mono">${n4(fit.kS)}${pm("kS")} V</b></span>
+          <span>${term("kV", "Back-EMF kV")} <b class="mono">${n4(shown.kV ?? fit.kV)}${pm("kV")}</b></span>
+          <span>${term("kA", "Inertia kA")} <b class="mono">${n4(shown.kA ?? fit.kA)}${pm("kA")}</b></span>
           ${fit.kG ? `<span>${term("kG", "Gravity kG")} <b class="mono">${n4(fit.kG)} V</b></span>` : ""}
-          <span>${term("least_squares", "Fit")} <b class="mono">${fit.r2 == null ? "–" : fmt(100 * fit.r2, 1) + "%"}</b></span>
+          <span>${term("r_squared", "Fit")} <b class="mono">${(fit.speed_r2 ?? fit.r2) == null ? "–" : fmt(100 * (fit.speed_r2 ?? fit.r2), 1) + "%"}</b></span>
           <span>${term("velocity_filter", "Speed reading late")} <b class="mono">${m.delay_s == null ? "–" : fmt(1000 * m.delay_s, 0) + " ms"}</b></span>
           <span>${term("voltage_compensation", "Compensation")} <b class="mono">${m.volts_comp == null ? "–" : fmt(m.volts_comp, 1) + " V"}</b></span>
         </div>

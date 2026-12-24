@@ -1011,7 +1011,10 @@ const Tune = (() => {
           <td class="num">${s.saturation == null ? "–" : fmt(100 * s.saturation, 0)}</td></tr>`);
       }
       if (m.kV != null || m.kS != null) {
-        rows.push(`<tr><td>${abbr(name)}</td><td colspan="8" class="mono">kS ${fmt(m.kS, 3)} V · kV ${fmt(m.kV, 3)} V/(m/s) · kA ${fmt(m.kA, 3)} V/(m/s²) · R² ${fmt(m.r2, 4)} · ${m.samples || 0} samples ${m.ok === false ? "· " + esc(m.reason) : ""}</td></tr>`);
+        // Decision 390: each constant with its plus or minus, from fitting again without each tenth of the run.
+        const pm = k => fmt(m[k], 3) + (m.pm && m.pm[k] != null ? ` ± ${fmt(m.pm[k], 3)}` : "");
+        rows.push(`<tr><td>${abbr(name)}</td><td colspan="8" class="mono">kS ${pm("kS")} V · kV ${pm("kV")} V/(m/s) · kA ${pm("kA")} V/(m/s²) · ${m.speed_r2 == null ? `${Learn.term("r_squared", "R²")} ${fmt(m.r2, 3)}`
+          : `${Learn.term("r_squared", "R²")}: speed ${fmt(m.speed_r2, 3)}, acceleration ${fmt(m.accel_r2, 2)}`} · ${m.samples || 0} samples ${m.ok === false ? "· " + esc(m.reason) : ""}</td></tr>`);
       }
     }
     const th = (label, lk) => `<th class="num"><span class="term" tabindex="0" data-learn="${lk}">${label}</span></th>`;

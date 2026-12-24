@@ -30,7 +30,7 @@ MIN_SPEED = 0.05           # m/s: below it, static friction and encoder quantiza
 MIN_PAIRS = 150            # loop pairs to fit at all (3 s of driving)
 HIGH_PAIRS, MID_PAIRS = 1000, 300
 HIGH_COVER, MID_COVER = 0.5, 0.25   # share of the module's top speed the driving reached
-HIGH_R2, MID_R2 = 0.97, 0.9
+HIGH_R2 = 0.97          # the model run on its own from the volts (decision 390)
 MAX_LAG_LOOPS = 12
 NO_VOLTS = ("This log has no drive motor voltages to fit: {why} Run the drive_ff test on blocks "
             "(Tune tab), which drives the wheels itself and measures them.")
@@ -77,19 +77,18 @@ def fit_pooled(pairs, dt):
     if len(pairs) < MIN_PAIRS:
         out.update(ok=False, reason=f"only {len(pairs)} loops of driving with the wheel turning")
         return out
-    beta, r2 = A.ols([[v, V, math.copysign(1.0, v)] for v, V, _ in pairs], [v1 for _, _, v1 in pairs])
+    rows, ys = [[v, V, math.copysign(1.0, v)] for v, V, _ in pairs], [v1 for _, _, v1 in pairs]
+    beta, r2 = A.ols(rows, ys)
     if beta is None:
         out.update(ok=False, reason="the driving never changed speed, so speed and push can't be told apart")
         return out
-    alpha, b, g = beta
-    if not (0 < alpha < 1) or abs(b) < 1e-12:
-        out.update(ok=False, reason=f"the fit came out unphysical (alpha {alpha:.4f}): usually a sign or "
+    gains = A.discrete_gains(beta, dt)
+    if gains is None:
+        out.update(ok=False, reason=f"the fit came out unphysical (alpha {beta[0]:.4f}): usually a sign or "
                                     "inversion problem, or wheels slipping")
         return out
-    a_ = math.log(alpha) / dt
-    B = b * a_ / (alpha - 1)
-    kA, kV, kS = 1.0 / B, -a_ / B, -(g * a_ / (alpha - 1)) / B
-    out.update(kS=kS, kV=kV, kA=kA, r2=r2)
+    kS, kV, kA = gains["kS"], gains["kV"], gains["kA"]
+    out.update(gains, r2=r2, **A.fit_quality(rows, ys, dt, beta, lambda x: A.discrete_gains(x, dt)))
     if kV <= 0:
         out.update(ok=False, reason="volts and speed disagree in sign: a wiring or inversion fault, not tuning")
         return out
@@ -107,10 +106,12 @@ def _confidence(fit, cover, both_ways):
     """``cover`` None: the robot's top speed isn't known (no project), so at most medium."""
     if not fit.get("ok"):
         return "none"
-    n, r2 = fit["samples"], fit.get("r2", 0)
+    n, r2 = fit["samples"], fit.get("speed_r2", 0)
+    if A.doubtful(fit):
+        return "low"
     if n >= HIGH_PAIRS and cover is not None and cover >= HIGH_COVER and r2 >= HIGH_R2 and both_ways:
         return "high"
-    if n >= MID_PAIRS and (cover is None or cover >= MID_COVER) and r2 >= MID_R2:
+    if n >= MID_PAIRS and (cover is None or cover >= MID_COVER):
         return "medium"
     return "low"
 
@@ -181,7 +182,9 @@ def drive(series, names, i, project=None, top_mps=None):
     cover = top / top_mps if top_mps and math.isfinite(top_mps) and top_mps > 0 else None
     fit.update(source=how, top_mps=top, cover=cover, both_ways=len(signs) == 2)
     fit["confidence"] = _confidence(fit, cover, len(signs) == 2)
-    if fit.get("ok") and fit["confidence"] == "low":
+    if fit.get("ok") and A.doubtful(fit):
+        fit["reason"] = A.doubtful(fit) + " Pushing, slipping or noisy readings do that: the drive_ff test measures it cleanly."
+    elif fit.get("ok") and fit["confidence"] == "low":
         fit["reason"] = (f"Too little driving to trust: {fit['samples']} loops, up to {top / 0.3048:.1f} ft/s"
                          + (f" ({cover * 100:.0f}% of top speed)" if cover is not None else "")
                          + ". Drive more (fast and slow, both ways) or run the drive_ff test.")

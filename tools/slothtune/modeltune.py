@@ -157,11 +157,10 @@ def fit(t, pos, vel, volts, kind="ELEVATOR", angle_rad_per_unit=None, min_speed=
     alpha, b = beta[0], beta[1]
     if not (0 < alpha < 1) or abs(b) < 1e-12:
         return {"ok": False, "why": f"not a physical fit (alpha {alpha:.4f}): a sign, an inversion, or something pushed it", "r2": r2}
-    kV = (1 - alpha) / b
-    kA = -kV * T / math.log(alpha)
-    kS = -beta[2] / b
-    out = {"ok": True, "kS": kS, "kV": kV, "kA": kA, "kG": 0.0, "offset_rad": 0.0, "r2": r2,
-           "samples": len(rows), "dt": T}
+    out = dict({"ok": True, "kG": 0.0, "offset_rad": 0.0, "r2": r2, "samples": len(rows), "dt": T},
+               **_constants(beta[0], b, beta[2], T))
+    kV, kA = out["kV"], out["kA"]
+    out.update(A.fit_quality(rows, ys, T, beta, lambda x: _constants(x[0], x[1], x[2], T)))
     if kind == "ELEVATOR":
         out["kG"] = -beta[3] / b
     elif arm:
@@ -171,9 +170,17 @@ def fit(t, pos, vel, volts, kind="ELEVATOR", angle_rad_per_unit=None, min_speed=
         out["offset_rad"] = math.atan2(-e, -d) if b > 0 else math.atan2(e, d)
     if kV <= 0 or kA <= 0:
         out.update(ok=False, why="kV or kA came out at or below zero: not a physical fit")
-    elif r2 < 0.9:
-        out.update(ok=False, why=f"the fit explains only {r2:.0%} of the motion (needs 90%): measure again")
+    elif out["speed_r2"] < A.SPEED_R2_MIN:
+        out.update(ok=False, why=A.doubtful(out) + " Measure again")
     return out
+
+
+def _constants(alpha, b, c, T):
+    """kS, kV, kA from the discrete fit's speed, volts and friction terms; None when not physical."""
+    if not (0 < alpha < 1) or abs(b) < 1e-12:
+        return None
+    kV = (1 - alpha) / b
+    return {"kS": -c / b, "kV": kV, "kA": -kV * T / math.log(alpha)}
 
 
 def fit_held(t, pos, volts, kind="ELEVATOR", angle_rad_per_unit=None, min_speed=None, max_shift=3, angle=None):
@@ -255,10 +262,11 @@ def fit_held(t, pos, volts, kind="ELEVATOR", angle_rad_per_unit=None, min_speed=
             continue
         beta, r2 = A.ols(rows, ys)
         if beta and (best is None or r2 > best[1]):
-            best = (beta, r2, shift, len(rows), sorted(dts)[len(dts) // 2])
+            best = (beta, r2, shift, rows, ys, sorted(dts)[len(dts) // 2])
     if best is None:
         return {"ok": False, "why": "too few moving samples, or the fit is singular: the run had no variety"}
-    beta, r2, shift, used, T = best
+    beta, r2, shift, rows, ys, T = best
+    used = len(rows)
     alpha, b = beta[0], beta[1] + beta[2]
     if not (0 < alpha < 1) or abs(b) < 1e-12:
         return {"ok": False, "why": f"not a physical fit (alpha {alpha:.4f}): a sign, an inversion, or something pushed it",
@@ -266,6 +274,7 @@ def fit_held(t, pos, volts, kind="ELEVATOR", angle_rad_per_unit=None, min_speed=
     kV = (1 - alpha) / b
     out = {"ok": True, "kS": -beta[3] / b, "kV": kV, "kA": -kV * T / math.log(alpha), "kG": 0.0, "offset_rad": 0.0,
            "r2": r2, "samples": used, "dt": T, "shift": shift}
+    out.update(A.fit_quality(rows, ys, T, beta, lambda x: _constants(x[0], x[1] + x[2], x[3], T)))
     if kind == "ELEVATOR":
         out["kG"] = -beta[4] / b
     elif arm:
@@ -275,8 +284,8 @@ def fit_held(t, pos, volts, kind="ELEVATOR", angle_rad_per_unit=None, min_speed=
         out["offset_rad"] = math.atan2(-e, -d) if b > 0 else math.atan2(e, d)
     if kV <= 0 or out["kA"] <= 0:
         out.update(ok=False, why="kV or kA came out at or below zero: not a physical fit")
-    elif r2 < 0.9:
-        out.update(ok=False, why=f"the fit explains only {r2:.0%} of the motion (needs 90%): measure again")
+    elif out["speed_r2"] < A.SPEED_R2_MIN:
+        out.update(ok=False, why=A.doubtful(out) + " Measure again")
     return out
 
 

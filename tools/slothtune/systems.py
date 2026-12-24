@@ -19,6 +19,7 @@ import re
 import time
 
 from . import advisor, mechanics, wiring
+from . import analysis as A
 from . import units as U
 
 TWO_PI = 2 * math.pi
@@ -305,7 +306,6 @@ def run_feedforward(ch, kind, units=""):
     fit SysId cross-checks with): ``V = kG + kS*sgn(v) + kV*v + kA*a``, with kG for an elevator, or
     times cos(angle) for a pivot read in degrees or radians. For a mechanism with no physics
     entered; None without enough unsaturated motion or a good fit."""
-    from . import analysis as A
     t, vel = ch.get("t") or [], ch.get("vel") or []
     pos = ch.get("pos") or []
     volts = [v for key, v in sorted(ch.items()) if re.fullmatch(r"volts\d+", key)]
@@ -793,7 +793,7 @@ def id_report(doc, entry=None, registered=None, motor=None, aggressiveness=1.0):
     if ok(per) and per:
         shown["kV"] = fit["kV"] / per
         shown["kA"] = fit["kA"] / per
-    model = {k: fit[k] for k in ("kS", "kV", "kA", "kG", "offset_rad", "r2", "samples", "dt", "shift")}
+    model = {k: fit[k] for k in ("kS", "kV", "kA", "kG", "offset_rad", "r2", "speed_r2", "accel_r2", "samples", "dt", "shift")}
     model["units"] = sp_units
 
     # The battery it held under its hardest pull (decision 77).
@@ -857,12 +857,14 @@ def id_report(doc, entry=None, registered=None, motor=None, aggressiveness=1.0):
     computed = model_gains(basis, aggressiveness)
 
     # What a person should know.
-    level = "info" if fit["r2"] >= 0.98 else "warn"
-    F.append(advisor.finding(level, f"The model explains {fit['r2']:.1%} of how {name} moved",
+    doubt = A.doubtful(fit)
+    level = "warn" if doubt or fit["speed_r2"] < 0.95 else "info"
+    F.append(advisor.finding(level, f"From the volts alone, the model gets {fit['speed_r2']:.1%} of {name}'s speed right",
                              f"Fitted from {fit['samples']} moving samples with the "
                              f"{'volts the SPARK applied' if use_applied else 'volts asked'}."
-                             + (" Below 98%: something it doesn't model (a cable, a spring, slack) is in there."
-                                if level == "warn" else "")))
+                             + (f" {doubt}" if doubt else "")
+                             + (" Below 95%: something it doesn't model (a cable, a spring, slack) is in there."
+                                if fit["speed_r2"] < 0.95 else "")))
     if fit["kS"] < 0:
         F.append(advisor.finding("info", "Friction came out just below zero",
                                  f"kS {fit['kS']:.3f} V: there is next to no friction to fit (a simulator's mechanism "
@@ -910,7 +912,7 @@ def id_report(doc, entry=None, registered=None, motor=None, aggressiveness=1.0):
     settle = pred.get("settle_s")
     summary = (f"{name}: kS {fit['kS']:.3f} V, kV {shown.get('kV', fit['kV']):.4g}, kA {shown.get('kA', fit['kA']):.4g}"
                + (f", kG {fit['kG']:.3f} V" if kind in ("ELEVATOR", "PIVOT") else "")
-               + f" (fit {fit['r2']:.1%}). With the gains worked out from it, the model expects "
+               + f" (fit {fit['speed_r2']:.1%}). With the gains worked out from it, the model expects "
                + f"{pred['overshoot_pct']:.0f}% overshoot"
                + (", on target as the move ends." if settle is not None and settle < 0.01 else
                   f", settled {settle:.2f} s after the move." if settle is not None else ", never settling: check it."))
@@ -936,7 +938,7 @@ def id_report(doc, entry=None, registered=None, motor=None, aggressiveness=1.0):
     # Decision 296: the model in the code's own units, for Save the model (slothtune.json's
     # systems.<name>.model), which the robot hands to the code at startup (TunableSystem.model).
     save = {k: round(float(v), 6) for k, v in (dict(shown, offsetRad=fit["offset_rad"], delayS=delay or 0.0,
-                                                    r2=fit["r2"], volts=vcomp)).items() if ok(v)}
+                                                    r2=fit["speed_r2"], volts=vcomp)).items() if ok(v)}
     if kind not in ("ELEVATOR", "PIVOT"):
         save.pop("kG", None)
     if kind != "PIVOT":
