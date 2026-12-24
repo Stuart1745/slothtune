@@ -129,7 +129,9 @@ class AcrossMatches(unittest.TestCase):
         self.assertLess(keys.index("dropout:frontleft drive"), keys.index("breaker:port 5"))
 
     def test_what_was_clean_and_what_it_cant_see(self):
-        self.assertTrue(any(c.startswith("The CAN bus shutting down: none") for c in self.rep["clean"]))
+        # Decision 391: these logs have no CAN counters, so the bus isn't called clean.
+        self.assertFalse(any(c.startswith("The CAN bus shutting down") for c in self.rep["clean"]))
+        self.assertTrue(any(c.startswith("The CAN bus shutting down: these") for c in self.rep["cant_see"]))
         self.assertTrue(any("Driver Station log" in c for c in self.rep["cant_see"]))
         self.assertTrue(any("eyes and hands" in c for c in self.rep["cant_see"]))
 

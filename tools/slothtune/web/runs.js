@@ -134,7 +134,8 @@
       <h3>What happened</h3>
       ${r.events.length ? `<ol class="story small">${r.events.map(e => `<li><span class="level ${e.level}">${e.level}</span>
         <span class="mono">${esc(e.when)}</span> ${Learn.link(e.text, 2)}
-        <button class="btn small" data-at="${e.t}">See on the wiring map</button></li>`).join("")}</ol>` : `<p class="hint">Nothing went wrong in this log.</p>`}`;
+        <button class="btn small" data-at="${e.t}">See on the wiring map</button></li>`).join("")}</ol>` : `<p class="hint">No trouble in what this log could show.</p>`}
+      ${(r.cant_see || []).length ? `<h3>What this log can't show</h3><ul class="small">${r.cant_see.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}`;
     $$("[data-at]", box).forEach(b => b.onclick = () => { Wiring.showLog(path, +b.dataset.at); });
   }
 

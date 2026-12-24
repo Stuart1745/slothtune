@@ -365,6 +365,43 @@ def brownout_trims(series):
     return out
 
 
+# Decision 391: what each check reads. A log without it can't show the trouble, which is not the same as
+# the trouble not being there. (kind, what a person calls it, (keys, all needed; a "*" motor row is any
+# motor's), what the log is missing)
+_ROW = "/RealOutputs/Motors/*/"
+NEEDS = [
+    ("brownout", "Brownouts", ("/SystemStats/BrownedOut",), "the roboRIO's brownout flag"),
+    ("near_miss", "Near brownouts", ("volts",), "a battery voltage"),
+    ("busoff", "The CAN bus shutting down", ("/SystemStats/CANBus/OffCount",), "the CAN bus counters"),
+    ("can_errors", "CAN errors", ("/SystemStats/CANBus/ReceiveErrorCount",), "the CAN error counters"),
+    ("dropout", "Devices dropping off CAN", (_ROW + "Present",), "Sloth Tune's motor rows"),
+    ("reboot", "Controllers rebooting", (_ROW + "Resets",), "Sloth Tune's motor rows"),
+    ("breaker", "Breakers tripping", ("/PowerDistribution/Faults",), "the PDH's faults"),
+    ("guard", "Motors overheating", (_ROW + "Stage",), "the motor guard's rows"),
+    ("overrun", "Long robot loops", ("/RealOutputs/LoggedRobot/FullCycleMS",), "loop times"),
+    # A check is logged when it first starts, so the library being there is what says they ran.
+    ("watch", "The robot's swerve checks", (_ROW + "Present",), "Sloth Tune's robot library"),
+    ("jam", "Jams", (_ROW + "Rpm", _ROW + "AppliedVolts", _ROW + "Amps"), "each motor's speed, volts and amps"),
+    ("damage", "Trouble right after a hit", (MEASURED,), "the wheels' speeds (SwerveStates)"),
+]
+
+
+def enabled_s(ph):
+    """Seconds enabled, from :func:`phases`."""
+    return sum(b - a for a, b, name in ph if name != "disabled")
+
+
+def looked(series):
+    """``{kind: what the log lacks, or None when that check had something to read}`` (decision 391)."""
+    ends = {k.rsplit("/", 1)[-1] for k in series if k.startswith("/RealOutputs/Motors/") and series[k]}
+
+    def has(key):
+        if key == "volts":
+            return bool(series.get("/SystemStats/BatteryVoltage") or series.get("/PowerDistribution/Voltage"))
+        return key[len(_ROW):] in ends if key.startswith(_ROW) else bool(series.get(key))
+    return {kind: None if all(has(k) for k in keys) else lacks for kind, _, keys, lacks in NEEDS}
+
+
 def summarize(series, wiring_map=None):
     """The report: match info, phases, a timeline of events, and where to look."""
     ph = phases(series)
@@ -571,7 +608,13 @@ def summarize(series, wiring_map=None):
                      "/DriverStation/FMSAttached") and v}
     errors = sum(1 for e in events if e["level"] == "error")
     warns = sum(1 for e in events if e["level"] == "warn")
-    summary = ("Clean: nothing went wrong." if not events else
+    on, look = enabled_s(ph), looked(series)
+    blind = [words.lower() if not words.startswith("The CAN") and not words.startswith("CAN") else words
+             for kind, words, _, _ in NEEDS if look[kind]]
+    summary = ("The robot was never enabled in this log: there is nothing to judge." if not events and on <= 0 else
+               f"Nothing wrong found in {on:.0f} s enabled"
+               + (f", but this log can't show {len(blind)} of the {len(NEEDS)} things checked." if blind else ".")
+               if not events else
                f"{errors} errors and {warns} warnings in {end:.0f} s"
                + (f"; battery low {min(batt):.1f} V" if batt else ""))
     ids = [v for _, v in series.get("/RealOutputs/SlothTune/Battery", []) if v]
@@ -584,7 +627,9 @@ def summarize(series, wiring_map=None):
                                 "toward that battery's history.", "learn": "battery"})
     findings.extend(log_notes(series))
     return {"info": info, "duration_s": end, "phases": ph, "battery_min": min(batt) if batt else None,
-            "loop_overruns": len(over), "events": events, "findings": findings, "summary": summary,
+            "loop_overruns": len(over), "enabled_s": on, "looked": look,
+            "cant_see": [f"{words}: this log doesn't have {look[kind]}." for kind, words, _, _ in NEEDS if look[kind]],
+            "events": events, "findings": findings, "summary": summary,
             "battery": bat["battery"], "driving": driving(series),
             "faults": faults(series, ph), "faults_logged": any(k.startswith(FAULTS) for k in series),
             "radio_logged": bool(series.get(RADIO)), "radio_answered": any(v for _, v in series.get(RADIO) or []),

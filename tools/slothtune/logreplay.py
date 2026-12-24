@@ -175,7 +175,12 @@ def diagnostics(series, lint=(), names=None, drive_current_limit=40.0):
 
 
 def describe(rep):
-    """One line on what was replayed."""
+    """One line on what was replayed, and never "no checks raised" for a log that gave them nothing to read."""
+    if not rep["loops"]:
+        return ("This log has no wheel states (SwerveStates/Measured), so the live checks had nothing to read: "
+                "it says nothing about the robot either way.")
+    if rep["enabled_s"] <= 0:
+        return "The robot was never enabled in this log, so the live checks had nothing to judge."
     mins = rep["duration_s"] / 60
     kind = "a simulator's log" if rep["simulated"] else "the log"
     return (f"Replayed {kind}: {rep['loops']} robot loops over {mins:.1f} min, enabled "

@@ -179,6 +179,7 @@ def read_match(path, wiring_map=None, cache=READS):
            "info": info, "fms": bool(info.get("FMSAttached")), "duration_s": s.get("duration_s"),
            "simulated": s.get("simulated"), "battery": (s.get("battery") or {}).get("id"),
            "battery_min": s.get("battery_min"), "loop_overruns": s.get("loop_overruns"),
+           "enabled_s": s.get("enabled_s") or 0, "looked": s.get("looked") or {},
            "events": [e for e in s.get("events") or [] if e.get("kind") != "gain"],
            "findings": s.get("findings") or [], "bq": BQ.read_log(series, os.path.basename(path), ports),
            # Decisions 320 and 321: the radio's answers and the robot's own alerts, counted.
@@ -1152,6 +1153,9 @@ CHECKED = [("brownout", "Brownouts"), ("near_miss", f"Near brownouts (dips under
            ("damage", "Trouble right after a hit")]
 
 
+SHORT_S = 10          # a log enabled for less than this says little
+
+
 def compare_autos(paths, pick=None, wiring_map=None, cache=READS):
     """Decision 322, Compare autos: each match's auto path, oldest first, and where the picked ones
     split. ``pick``: the match files to compare; None picks the newest match's auto and every other
@@ -1209,8 +1213,17 @@ def report(paths, wiring_map=None, ds_sessions=None, cache=READS, noun="match"):
     found += from_build_quality(bq, len(reads), found)
     found.sort(key=lambda x: (LEVEL_RANK.get(x["level"], 2), TREND_RANK.get(x["trend"], 9)))
     kinds = {x["kind"] for x in found} | {"watch" for x in found if x["kind"] == "watch_group"}
-    clean = [f"{words}: none in {len(reads)} {noun if len(reads) == 1 else plural(noun)}"
-             for k, words in CHECKED if k not in kinds and reads]
+    # Decision 391: a check counts only the logs that could have shown the trouble.
+    clean, blind = [], []
+    for k, words in CHECKED:
+        could = [m for m in reads if (m.get("enabled_s") or 0) > 0 and not (m.get("looked") or {}).get(k)]
+        short = len(reads) - len(could)
+        if short and not could and reads:
+            lacks = next((m["looked"][k] for m in reversed(reads) if (m.get("looked") or {}).get(k)), None)
+            blind.append(f"{words}: " + (f"these {plural(noun)} don't have {lacks}." if lacks else "the robot was never enabled."))
+        elif could and k not in kinds:
+            clean.append(f"{words}: none in {len(could)} {noun if len(could) == 1 else plural(noun)}"
+                         + (f" ({short} more couldn't show it)" if short else ""))
     if reads and any(ds) and "ds_drop" not in kinds:
         clean.append("The Driver Station's link: no drops")
     radio = [m for m in reads if m.get("radio_answered")]
@@ -1218,7 +1231,10 @@ def report(paths, wiring_map=None, ds_sessions=None, cache=READS, noun="match"):
         clean.append(f"The radio answering the roboRIO: never went quiet in {len(radio)} {noun if len(radio) == 1 else plural(noun)}")
     if reads and "log_cut" not in kinds and not all(m.get("simulated") for m in reads):
         clean.append("The roboRIO restarting mid-run: none")
-    cant = []
+    cant = blind
+    off = [m["label"] for m in reads if (m.get("enabled_s") or 0) < SHORT_S]
+    if off and len(off) < len(reads):
+        cant.append(f"{', '.join(off)}: enabled under {SHORT_S} s, so there was little to see.")
     if reads and not any(ds):
         cant.append(f"The link to the robot: no Driver Station log on this laptop for these {plural(noun)}. The drive team's "
                     "laptop has them: run this there too, or copy its Log Files folder.")
@@ -1233,9 +1249,9 @@ def report(paths, wiring_map=None, ds_sessions=None, cache=READS, noun="match"):
                 "part, a frayed belt. " + ("Look and touch: the logs can't." if noun == "log"
                                           else "The Post-flight list's checks are still a person's."))
     matches = [{"name": m["name"], "label": m["label"], "mtime": m["mtime"], "fms": m["fms"], "simulated": m["simulated"],
-                "duration_s": m["duration_s"], "battery": m["battery"], "battery_min": m["battery_min"],
+                "duration_s": m["duration_s"], "enabled_s": m.get("enabled_s"), "battery": m["battery"], "battery_min": m["battery_min"],
                 "events": len(m.get("events") or []), "ds": (d or {}).get("name")} for m, d in zip(reads, ds)]
     acute_all = [dict(a, match=m["label"], file=m["name"]) for m in reversed(reads) for a in (m.get("acute") or [])]
     return {"ok": True, "matches": matches, "issues": found, "clean": clean, "cant_see": cant, "unreadable": bad,
-            "trends": trends(reads), "acute": acute_all, "faults": fault_rows(reads, noun),
+            "enabled_s": sum(m.get("enabled_s") or 0 for m in reads), "trends": trends(reads), "acute": acute_all, "faults": fault_rows(reads, noun),
             "faults_logged": any(m.get("faults_logged") for m in reads)}

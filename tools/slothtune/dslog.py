@@ -544,6 +544,9 @@ def checks(s):
                           + ", ".join(f"at {d['at_s']:g} s" for d in drops[:5]) + ("..." if len(drops) > 5 else "")
                           + ". With no brownout at the same time, look for a loose radio power or Ethernet connection, "
                           "or the radio rebooting."))
+    elif not s.get("heard_s"):
+        out.append(_check("dslog-drops", "info", "The Driver Station's log never heard the robot",
+                          f"{where} there is no time with the robot connected, so it can't say how the link held."))
     else:
         out.append(_check("dslog-drops", "ok", "No dropped link in the Driver Station's log",
                           f"{where}: {s['heard_s']:g} s with the robot, none of it lost."))

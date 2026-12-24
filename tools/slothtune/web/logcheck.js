@@ -173,11 +173,12 @@ const LogCheck = (() => {
       const group = (title, tip, xs) => xs.length ? `<h4 ${tip}>${title} <span class="muted">${xs.length}</span></h4>
         <ul class="pm-list" style="--n:${ms.length}">${xs.map(x => issueRow(x, idx(x))).join("")}</ul>` : "";
       const clean = rep.clean || [], cant = rep.cant_see || [];
-      body.innerHTML = (all.length ? head("oldest to newest") : `<div class="callout good small">Nothing to fix from the last ${n_(ms.length)}. ${o.shop ? "Still look and touch: the logs can't see everything." : "Still do the Post-flight checks: the logs can't see everything."}</div>`)
+      const mins = s => s < 90 ? `${Math.round(s)} s` : `${(s / 60).toFixed(1)} min`;
+      body.innerHTML = (all.length ? head("oldest to newest") : `<div class="callout good small">Nothing to fix in the last ${n_(ms.length)}${rep.enabled_s ? ` (${mins(rep.enabled_s)} enabled)` : ""}. ${cant.length > 1 ? "Some things these logs couldn't show: see the bottom of the list. " : ""}${o.shop ? "Still look and touch: the logs can't see everything." : "Still do the Post-flight checks: the logs can't see everything."}</div>`)
         + group(o.shop ? "Fix these first" : "Fix before the next match", 'data-tip="match.after-fix"', fix)
         + group("Keep an eye on", 'data-tip="match.after-watch"', watch)
         + group("Gone lately", 'data-tip="match.after-gone"', gone)
-        + (clean.length ? `<details class="pm-more"><summary>Checked and clean <span class="muted">${clean.length}</span></summary><ul class="small">${clean.map(c => `<li>${esc(c)}</li>`).join("")}</ul></details>` : "")
+        + (clean.length ? `<details class="pm-more"><summary>Checked and clean <span class="muted">${clean.length}${rep.enabled_s ? `, over ${mins(rep.enabled_s)} enabled` : ""}</span></summary><ul class="small">${clean.map(c => `<li>${esc(c)}</li>`).join("")}</ul></details>` : "")
         + (cant.length ? `<details class="pm-more"><summary>What the logs can't see</summary><ul class="small">${cant.map(c => `<li>${esc(c)}</li>`).join("")}</ul></details>` : "")
         + (rep.unreadable && rep.unreadable.length ? `<p class="small warn-t">Couldn't read: ${esc(rep.unreadable.join("; "))}</p>` : "");
       $$("[data-pm]", body).forEach(b => b.onclick = () => (open === +b.dataset.pm && o.closeLabel ? close() : openIssue(+b.dataset.pm)));
