@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 480" width="520" height="480" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="u-conv-title u-conv-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="u-conv-title">Converting: multiply by 1</title>
+<desc id="u-conv-desc">Animated, plays once and holds. Top: 15 feet per second times 3,600 seconds per hour times 1 mile per 5,280 feet; feet cancel feet, seconds cancel seconds, leaving 10.2 miles per hour. Bottom left: one square foot holds 12 by 12 = 144 square inches, not 12. Bottom right: degrees Fahrenheit and Celsius start from different zeros, so subtract 32 first.</desc>
+<style>
+.u-conv-ft { opacity: 1; animation: u-conv-ft 6s linear 1 both; }
+@keyframes u-conv-ft { 0.000% { opacity: 0; } 13.333% { opacity: 0; } 21.667% { opacity: 1; } 100.000% { opacity: 1; } }
+.u-conv-sec { opacity: 1; animation: u-conv-sec 6s linear 1 both; }
+@keyframes u-conv-sec { 0.000% { opacity: 0; } 30.000% { opacity: 0; } 38.333% { opacity: 1; } 100.000% { opacity: 1; } }
+.u-conv-ans { opacity: 1; animation: u-conv-ans 6s linear 1 both; }
+@keyframes u-conv-ans { 0.000% { opacity: 0; } 46.667% { opacity: 0; } 55.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.u-conv-t1 { opacity: 1; animation: u-conv-t1 6s linear 1 both; }
+@keyframes u-conv-t1 { 0.000% { opacity: 0; } 13.333% { opacity: 0; } 21.667% { opacity: 1; } 100.000% { opacity: 1; } }
+.u-conv-t2 { opacity: 1; animation: u-conv-t2 6s linear 1 both; }
+@keyframes u-conv-t2 { 0.000% { opacity: 0; } 30.000% { opacity: 0; } 38.333% { opacity: 1; } 100.000% { opacity: 1; } }
+.u-conv-t3 { opacity: 1; animation: u-conv-t3 6s linear 1 both; }
+@keyframes u-conv-t3 { 0.000% { opacity: 0; } 46.667% { opacity: 0; } 55.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.u-conv-sq { opacity: 1; animation: u-conv-sq 6s linear 1 both; }
+@keyframes u-conv-sq { 0.000% { opacity: 0; } 60.000% { opacity: 0; } 68.333% { opacity: 1; } 100.000% { opacity: 1; } }
+.u-conv-sq2 { opacity: 1; animation: u-conv-sq2 6s linear 1 both; }
+@keyframes u-conv-sq2 { 0.000% { opacity: 0; } 60.000% { opacity: 0; } 68.333% { opacity: 1; } 100.000% { opacity: 1; } }
+.u-conv-merc { transform-origin: 389px 404px; animation: u-conv-merc 6s linear 1 both; }
+@keyframes u-conv-merc { 0.000% { transform: scaleY(0.0000); } 63.333% { transform: scaleY(0.0000); } 65.333% { transform: scaleY(0.1000); } 67.333% { transform: scaleY(0.2000); } 69.333% { transform: scaleY(0.3000); } 71.333% { transform: scaleY(0.4000); } 73.333% { transform: scaleY(0.5000); } 75.333% { transform: scaleY(0.6000); } 77.333% { transform: scaleY(0.7000); } 79.333% { transform: scaleY(0.8000); } 81.333% { transform: scaleY(0.9000); } 83.333% { transform: scaleY(1.0000); } 100.000% { transform: scaleY(1.0000); } }
+.u-conv-temp { opacity: 1; animation: u-conv-temp 6s linear 1 both; }
+@keyframes u-conv-temp { 0.000% { opacity: 0; } 83.333% { opacity: 0; } 91.667% { opacity: 1; } 100.000% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">Converting: multiply by 1</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">3,600 s and 1 h are the same time, so 3,600 s / 1 h is worth exactly 1.</text>
+<text x="66" y="96" font-size="17" fill="#222222" font-weight="700" text-anchor="middle">15 ft</text>
+<line x1="20" y1="106" x2="112" y2="106" stroke="#222222" stroke-width="2" />
+<text x="66" y="128" font-size="17" fill="#222222" font-weight="700" text-anchor="middle">1 s</text>
+<text x="206" y="96" font-size="17" fill="#222222" font-weight="700" text-anchor="middle">3,600 s</text>
+<line x1="160" y1="106" x2="252" y2="106" stroke="#222222" stroke-width="2" />
+<text x="206" y="128" font-size="17" fill="#222222" font-weight="700" text-anchor="middle">1 h</text>
+<text x="352" y="96" font-size="17" fill="#222222" font-weight="700" text-anchor="middle">1 mile</text>
+<line x1="306" y1="106" x2="398" y2="106" stroke="#222222" stroke-width="2" />
+<text x="352" y="128" font-size="17" fill="#222222" font-weight="700" text-anchor="middle">5,280 ft</text>
+<text x="136" y="112" font-size="18" fill="#222222" text-anchor="middle">×</text>
+<text x="279" y="112" font-size="18" fill="#222222" text-anchor="middle">×</text>
+<g class="u-conv-ft">
+<line x1="74" y1="97" x2="98" y2="83" stroke="#c62828" stroke-width="2.5" />
+<line x1="372" y1="129" x2="396" y2="115" stroke="#c62828" stroke-width="2.5" />
+</g>
+<g class="u-conv-sec">
+<line x1="62" y1="129" x2="82" y2="115" stroke="#1565c0" stroke-width="2.5" />
+<line x1="222" y1="97" x2="242" y2="83" stroke="#1565c0" stroke-width="2.5" />
+</g>
+<g class="u-conv-ans">
+<text x="414" y="112" font-size="18" fill="#222222" text-anchor="middle">=</text>
+<text x="466" y="105" font-size="18" fill="#2e7d32" font-weight="700" text-anchor="middle">10.2</text>
+<text x="466" y="125" font-size="13" fill="#2e7d32" font-weight="700" text-anchor="middle">miles / h</text>
+</g>
+<text x="16" y="162" font-size="13" fill="#c62828" font-weight="700" class="u-conv-t1">feet cancel feet</text>
+<text x="140" y="162" font-size="13" fill="#1565c0" font-weight="700" class="u-conv-t2">seconds cancel seconds</text>
+<text x="316" y="162" font-size="13" fill="#2e7d32" font-weight="700" class="u-conv-t3">miles and hours are left</text>
+<line x1="16" y1="184" x2="504" y2="184" stroke="#d6d6d6" stroke-width="1" />
+<text x="16" y="210" font-size="14" fill="#222222" font-weight="700">Squared units convert twice</text>
+<rect x="30" y="226" width="168" height="168" rx="0" fill="#e3f2fd" stroke="#222222" stroke-width="2" />
+<line x1="44" y1="226" x2="44" y2="394" stroke="#90a4ae" stroke-width="1" />
+<line x1="30" y1="240" x2="198" y2="240" stroke="#90a4ae" stroke-width="1" />
+<line x1="58" y1="226" x2="58" y2="394" stroke="#90a4ae" stroke-width="1" />
+<line x1="30" y1="254" x2="198" y2="254" stroke="#90a4ae" stroke-width="1" />
+<line x1="72" y1="226" x2="72" y2="394" stroke="#90a4ae" stroke-width="1" />
+<line x1="30" y1="268" x2="198" y2="268" stroke="#90a4ae" stroke-width="1" />
+<line x1="86" y1="226" x2="86" y2="394" stroke="#90a4ae" stroke-width="1" />
+<line x1="30" y1="282" x2="198" y2="282" stroke="#90a4ae" stroke-width="1" />
+<line x1="100" y1="226" x2="100" y2="394" stroke="#90a4ae" stroke-width="1" />
+<line x1="30" y1="296" x2="198" y2="296" stroke="#90a4ae" stroke-width="1" />
+<line x1="114" y1="226" x2="114" y2="394" stroke="#90a4ae" stroke-width="1" />
+<line x1="30" y1="310" x2="198" y2="310" stroke="#90a4ae" stroke-width="1" />
+<line x1="128" y1="226" x2="128" y2="394" stroke="#90a4ae" stroke-width="1" />
+<line x1="30" y1="324" x2="198" y2="324" stroke="#90a4ae" stroke-width="1" />
+<line x1="142" y1="226" x2="142" y2="394" stroke="#90a4ae" stroke-width="1" />
+<line x1="30" y1="338" x2="198" y2="338" stroke="#90a4ae" stroke-width="1" />
+<line x1="156" y1="226" x2="156" y2="394" stroke="#90a4ae" stroke-width="1" />
+<line x1="30" y1="352" x2="198" y2="352" stroke="#90a4ae" stroke-width="1" />
+<line x1="170" y1="226" x2="170" y2="394" stroke="#90a4ae" stroke-width="1" />
+<line x1="30" y1="366" x2="198" y2="366" stroke="#90a4ae" stroke-width="1" />
+<line x1="184" y1="226" x2="184" y2="394" stroke="#90a4ae" stroke-width="1" />
+<line x1="30" y1="380" x2="198" y2="380" stroke="#90a4ae" stroke-width="1" />
+<rect x="30" y="380" width="14" height="14" rx="0" fill="#e65100" stroke="none" stroke-width="1.5" />
+<text x="114" y="412" font-size="12" fill="#5c5c5c" text-anchor="middle">1 ft = 12 in each way</text>
+<text x="16" y="440" font-size="14" fill="#222222" font-weight="700" class="u-conv-sq">1 ft² = 12 × 12 = 144 in²</text>
+<text x="16" y="460" font-size="12" fill="#5c5c5c" class="u-conv-sq2">not 12</text>
+<line x1="262" y1="200" x2="262" y2="464" stroke="#d6d6d6" stroke-width="1" />
+<text x="280" y="210" font-size="14" fill="#222222" font-weight="700">Temperature: a different zero</text>
+<rect x="382" y="232" width="14" height="176" rx="7" fill="#eceff1" stroke="#222222" stroke-width="1.5" />
+<rect x="385" y="295.111" width="8" height="108.889" rx="0" fill="#c62828" stroke="none" stroke-width="1.5" class="u-conv-merc"/>
+<line x1="370" y1="400" x2="408" y2="400" stroke="#222222" stroke-width="1.5" />
+<text x="364" y="404" font-size="13" fill="#e65100" font-weight="700" text-anchor="end">32 °F</text>
+<text x="414" y="404" font-size="13" fill="#1565c0" font-weight="700">0 °C</text>
+<line x1="370" y1="240" x2="408" y2="240" stroke="#222222" stroke-width="1.5" />
+<text x="364" y="244" font-size="13" fill="#e65100" font-weight="700" text-anchor="end">212 °F</text>
+<text x="414" y="244" font-size="13" fill="#1565c0" font-weight="700">100 °C</text>
+<g class="u-conv-temp">
+<line x1="370" y1="295.111" x2="408" y2="295.111" stroke="#c62828" stroke-width="2" />
+<text x="364" y="299.111" font-size="13" fill="#e65100" font-weight="700" text-anchor="end">150 °F</text>
+<text x="414" y="299.111" font-size="13" fill="#1565c0" font-weight="700">65.6 °C</text>
+</g>
+<text x="280" y="440" font-size="14" fill="#222222" font-weight="700">°C = (°F - 32) × 5 ÷ 9</text>
+<text x="280" y="460" font-size="12" fill="#5c5c5c">Water freezes at 0 °C, but at 32 °F.</text>
+</svg>

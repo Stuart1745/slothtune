@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 470" width="520" height="470" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="u-sys-title u-sys-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="u-sys-title">Two unit systems</title>
+<desc id="u-sys-desc">Animated, plays once and holds. A table of the two unit systems. SI: meter, kilogram, newton, joule, watt. US customary: foot or inch, pound of mass, pound of force, foot-pound, horsepower. Both use the second. Below, force = mass times acceleration for a 125 pound robot at 3 meters per second squared: in SI, 56.7 times 3 = 170 newtons; with pounds and feet, 125 times 9.84 = 1,230, which is not pounds until it is divided by 32.2: 38.2 pounds, the same force.</desc>
+<style>
+.u-sys-r0 { opacity: 1; animation: u-sys-r0 6s linear 1 both; }
+@keyframes u-sys-r0 { 0.000% { opacity: 0; } 6.667% { opacity: 0; } 15.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.u-sys-r1 { opacity: 1; animation: u-sys-r1 6s linear 1 both; }
+@keyframes u-sys-r1 { 0.000% { opacity: 0; } 11.667% { opacity: 0; } 20.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.u-sys-r2 { opacity: 1; animation: u-sys-r2 6s linear 1 both; }
+@keyframes u-sys-r2 { 0.000% { opacity: 0; } 16.667% { opacity: 0; } 25.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.u-sys-r3 { opacity: 1; animation: u-sys-r3 6s linear 1 both; }
+@keyframes u-sys-r3 { 0.000% { opacity: 0; } 21.667% { opacity: 0; } 30.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.u-sys-r4 { opacity: 1; animation: u-sys-r4 6s linear 1 both; }
+@keyframes u-sys-r4 { 0.000% { opacity: 0; } 26.667% { opacity: 0; } 35.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.u-sys-r5 { opacity: 1; animation: u-sys-r5 6s linear 1 both; }
+@keyframes u-sys-r5 { 0.000% { opacity: 0; } 31.667% { opacity: 0; } 40.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.u-sys-si { opacity: 1; animation: u-sys-si 6s linear 1 both; }
+@keyframes u-sys-si { 0.000% { opacity: 0; } 43.333% { opacity: 0; } 51.667% { opacity: 1; } 100.000% { opacity: 1; } }
+.u-sys-us { opacity: 1; animation: u-sys-us 6s linear 1 both; }
+@keyframes u-sys-us { 0.000% { opacity: 0; } 56.667% { opacity: 0; } 65.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.u-sys-us2 { opacity: 1; animation: u-sys-us2 6s linear 1 both; }
+@keyframes u-sys-us2 { 0.000% { opacity: 0; } 70.000% { opacity: 0; } 78.333% { opacity: 1; } 100.000% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">Two unit systems</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">Each is a matching set. Pick one set, and stay in it until the end.</text>
+<rect x="140" y="62" width="178" height="28" rx="0" fill="#e3f2fd" stroke="none" stroke-width="1.5" />
+<rect x="326" y="62" width="178" height="28" rx="0" fill="#fff3e0" stroke="none" stroke-width="1.5" />
+<text x="229" y="81" font-size="13" fill="#1565c0" font-weight="700" text-anchor="middle">SI: the robot's code</text>
+<text x="415" y="81" font-size="13" fill="#e65100" font-weight="700" text-anchor="middle">US: people here</text>
+<g class="u-sys-r0">
+<text x="16" y="112" font-size="13" fill="#222222" font-weight="700">Length</text>
+<text x="229" y="112" font-size="13" fill="#222222" text-anchor="middle">meter (m)</text>
+<text x="415" y="112" font-size="13" fill="#222222" text-anchor="middle">foot, inch (ft, in)</text>
+<line x1="16" y1="121" x2="504" y2="121" stroke="#d6d6d6" stroke-width="1" />
+</g>
+<g class="u-sys-r1">
+<text x="16" y="139" font-size="13" fill="#222222" font-weight="700">Time</text>
+<text x="229" y="139" font-size="13" fill="#222222" text-anchor="middle">second (s)</text>
+<text x="415" y="139" font-size="13" fill="#222222" text-anchor="middle">second (s)</text>
+<line x1="16" y1="148" x2="504" y2="148" stroke="#d6d6d6" stroke-width="1" />
+</g>
+<g class="u-sys-r2">
+<text x="16" y="166" font-size="13" fill="#222222" font-weight="700">Mass</text>
+<text x="229" y="166" font-size="13" fill="#222222" text-anchor="middle">kilogram (kg)</text>
+<text x="415" y="166" font-size="13" fill="#222222" text-anchor="middle">pound of mass (lbm)</text>
+<line x1="16" y1="175" x2="504" y2="175" stroke="#d6d6d6" stroke-width="1" />
+</g>
+<g class="u-sys-r3">
+<text x="16" y="193" font-size="13" fill="#222222" font-weight="700">Force</text>
+<text x="229" y="193" font-size="13" fill="#222222" text-anchor="middle">newton (N)</text>
+<text x="415" y="193" font-size="13" fill="#222222" text-anchor="middle">pound of force (lbf)</text>
+<line x1="16" y1="202" x2="504" y2="202" stroke="#d6d6d6" stroke-width="1" />
+</g>
+<g class="u-sys-r4">
+<text x="16" y="220" font-size="13" fill="#222222" font-weight="700">Energy</text>
+<text x="229" y="220" font-size="13" fill="#222222" text-anchor="middle">joule (J)</text>
+<text x="415" y="220" font-size="13" fill="#222222" text-anchor="middle">foot-pound (ft·lb)</text>
+<line x1="16" y1="229" x2="504" y2="229" stroke="#d6d6d6" stroke-width="1" />
+</g>
+<g class="u-sys-r5">
+<text x="16" y="247" font-size="13" fill="#222222" font-weight="700">Power</text>
+<text x="229" y="247" font-size="13" fill="#222222" text-anchor="middle">watt (W)</text>
+<text x="415" y="247" font-size="13" fill="#222222" text-anchor="middle">horsepower (hp)</text>
+<line x1="16" y1="256" x2="504" y2="256" stroke="#d6d6d6" stroke-width="1" />
+</g>
+<text x="16" y="300" font-size="14" fill="#222222" font-weight="700">F = m × a, a 125 lb robot speeding up at 3 m/s²</text>
+<g class="u-sys-si">
+<text x="16" y="328" font-size="13" fill="#1565c0" font-weight="700">SI</text>
+<text x="56" y="328" font-size="13" fill="#222222">56.7 kg × 3 m/s² = 170 N</text>
+<text x="504" y="328" font-size="13" fill="#2e7d32" font-weight="700" text-anchor="end">right</text>
+</g>
+<g class="u-sys-us">
+<text x="16" y="356" font-size="13" fill="#e65100" font-weight="700">US</text>
+<text x="56" y="356" font-size="13" fill="#222222">125 lb × 9.84 ft/s² = 1,230 … not pounds!</text>
+<text x="504" y="356" font-size="13" fill="#c62828" font-weight="700" text-anchor="end">wrong</text>
+</g>
+<g class="u-sys-us2">
+<text x="56" y="384" font-size="13" fill="#222222">1,230 ÷ 32.2 = 38.2 lb</text>
+<text x="504" y="384" font-size="13" fill="#2e7d32" font-weight="700" text-anchor="end">right: 38.2 lb = 170 N</text>
+</g>
+<line x1="16" y1="402" x2="504" y2="402" stroke="#d6d6d6" stroke-width="1" />
+<text x="16" y="426" font-size="12" fill="#5c5c5c">SI is built so F = m × a needs no extra number. In the US, "pound" is both a</text>
+<text x="16" y="443" font-size="12" fill="#5c5c5c">mass and the force that holds it up, so with feet you must divide by 32.2.</text>
+</svg>

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 432" width="520" height="432" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="p-work-title p-work-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="p-work-title">The same work, fast or slow</title>
+<desc id="p-work-desc">Animated, plays once and holds. Left: two robots climb 2 feet from a bar, one in 1 second, the other in 5. Right: each did the same work, 250 foot-pounds or 339 joules, but the fast one needed 339 watts and the slow one 68. Bottom: work = force times distance; power = work divided by time.</desc>
+<style>
+.p-work-r0 {  animation: p-work-r0 8s linear 1 both; }
+@keyframes p-work-r0 { 0.000% { transform: translate(0px, 100px); } 12.500% { transform: translate(0px, 100px); } 25.000% { transform: translate(0px, 0px); } 100.000% { transform: translate(0px, 0px); } }
+.p-work-rope0 { transform-origin: 78px 96px; animation: p-work-rope0 8s linear 1 both; }
+@keyframes p-work-rope0 { 0.000% { transform: scaleY(2.1905); } 12.500% { transform: scaleY(2.1905); } 13.750% { transform: scaleY(2.0714); } 15.000% { transform: scaleY(1.9524); } 16.250% { transform: scaleY(1.8333); } 17.500% { transform: scaleY(1.7143); } 18.750% { transform: scaleY(1.5952); } 20.000% { transform: scaleY(1.4762); } 21.250% { transform: scaleY(1.3571); } 22.500% { transform: scaleY(1.2381); } 23.750% { transform: scaleY(1.1190); } 25.000% { transform: scaleY(1.0000); } 100.000% { transform: scaleY(1.0000); } }
+.p-work-r1 {  animation: p-work-r1 8s linear 1 both; }
+@keyframes p-work-r1 { 0.000% { transform: translate(0px, 100px); } 12.500% { transform: translate(0px, 100px); } 75.000% { transform: translate(0px, 0px); } 100.000% { transform: translate(0px, 0px); } }
+.p-work-rope1 { transform-origin: 190px 96px; animation: p-work-rope1 8s linear 1 both; }
+@keyframes p-work-rope1 { 0.000% { transform: scaleY(2.1905); } 12.500% { transform: scaleY(2.1905); } 18.750% { transform: scaleY(2.0714); } 25.000% { transform: scaleY(1.9524); } 31.250% { transform: scaleY(1.8333); } 37.500% { transform: scaleY(1.7143); } 43.750% { transform: scaleY(1.5952); } 50.000% { transform: scaleY(1.4762); } 56.250% { transform: scaleY(1.3571); } 62.500% { transform: scaleY(1.2381); } 68.750% { transform: scaleY(1.1190); } 75.000% { transform: scaleY(1.0000); } 100.000% { transform: scaleY(1.0000); } }
+.p-work-w0 { transform-origin: 284px 98px; animation: p-work-w0 8s linear 1 both; }
+@keyframes p-work-w0 { 0.000% { transform: scaleX(0.0000); } 12.500% { transform: scaleX(0.0000); } 13.750% { transform: scaleX(0.1000); } 15.000% { transform: scaleX(0.2000); } 16.250% { transform: scaleX(0.3000); } 17.500% { transform: scaleX(0.4000); } 18.750% { transform: scaleX(0.5000); } 20.000% { transform: scaleX(0.6000); } 21.250% { transform: scaleX(0.7000); } 22.500% { transform: scaleX(0.8000); } 23.750% { transform: scaleX(0.9000); } 25.000% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+.p-work-wl0 { opacity: 1; animation: p-work-wl0 8s linear 1 both; }
+@keyframes p-work-wl0 { 0.000% { opacity: 0; } 25.000% { opacity: 0; } 31.250% { opacity: 1; } 100.000% { opacity: 1; } }
+.p-work-w1 { transform-origin: 284px 136px; animation: p-work-w1 8s linear 1 both; }
+@keyframes p-work-w1 { 0.000% { transform: scaleX(0.0000); } 12.500% { transform: scaleX(0.0000); } 18.750% { transform: scaleX(0.1000); } 25.000% { transform: scaleX(0.2000); } 31.250% { transform: scaleX(0.3000); } 37.500% { transform: scaleX(0.4000); } 43.750% { transform: scaleX(0.5000); } 50.000% { transform: scaleX(0.6000); } 56.250% { transform: scaleX(0.7000); } 62.500% { transform: scaleX(0.8000); } 68.750% { transform: scaleX(0.9000); } 75.000% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+.p-work-wl1 { opacity: 1; animation: p-work-wl1 8s linear 1 both; }
+@keyframes p-work-wl1 { 0.000% { opacity: 0; } 75.000% { opacity: 0; } 81.250% { opacity: 1; } 100.000% { opacity: 1; } }
+.p-work-p0 { transform-origin: 284px 236px; animation: p-work-p0 8s linear 1 both; }
+@keyframes p-work-p0 { 0.000% { transform: scaleX(0.0000); } 77.500% { transform: scaleX(0.0000); } 78.250% { transform: scaleX(0.1000); } 79.000% { transform: scaleX(0.2000); } 79.750% { transform: scaleX(0.3000); } 80.500% { transform: scaleX(0.4000); } 81.250% { transform: scaleX(0.5000); } 82.000% { transform: scaleX(0.6000); } 82.750% { transform: scaleX(0.7000); } 83.500% { transform: scaleX(0.8000); } 84.250% { transform: scaleX(0.9000); } 85.000% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+.p-work-ql0 { opacity: 1; animation: p-work-ql0 8s linear 1 both; }
+@keyframes p-work-ql0 { 0.000% { opacity: 0; } 85.000% { opacity: 0; } 91.250% { opacity: 1; } 100.000% { opacity: 1; } }
+.p-work-p1 { transform-origin: 284px 274px; animation: p-work-p1 8s linear 1 both; }
+@keyframes p-work-p1 { 0.000% { transform: scaleX(0.0000); } 77.500% { transform: scaleX(0.0000); } 78.250% { transform: scaleX(0.1000); } 79.000% { transform: scaleX(0.2000); } 79.750% { transform: scaleX(0.3000); } 80.500% { transform: scaleX(0.4000); } 81.250% { transform: scaleX(0.5000); } 82.000% { transform: scaleX(0.6000); } 82.750% { transform: scaleX(0.7000); } 83.500% { transform: scaleX(0.8000); } 84.250% { transform: scaleX(0.9000); } 85.000% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+.p-work-ql1 { opacity: 1; animation: p-work-ql1 8s linear 1 both; }
+@keyframes p-work-ql1 { 0.000% { opacity: 0; } 85.000% { opacity: 0; } 91.250% { opacity: 1; } 100.000% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">The same work, fast or slow</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">Two 125 lb robots each climb 2 ft, one in 1 second and one in 5.</text>
+<line x1="16" y1="330" x2="252" y2="330" stroke="#222222" stroke-width="2" />
+<line x1="24" y1="96" x2="244" y2="96" stroke="#222222" stroke-width="5" />
+<g class="p-work-rope0">
+<line x1="78" y1="96" x2="78" y2="180" stroke="#546e7a" stroke-width="2.5" />
+</g>
+<g class="p-work-r0">
+<rect x="42" y="180" width="72" height="50" rx="5" fill="#e65100" stroke="none" stroke-width="1.5" />
+<text x="78" y="210" font-size="13" fill="#ffffff" font-weight="700" text-anchor="middle">125 lb</text>
+</g>
+<text x="78" y="350" font-size="13" fill="#e65100" font-weight="700" text-anchor="middle">in 1 second</text>
+<g class="p-work-rope1">
+<line x1="190" y1="96" x2="190" y2="180" stroke="#546e7a" stroke-width="2.5" />
+</g>
+<g class="p-work-r1">
+<rect x="154" y="180" width="72" height="50" rx="5" fill="#1565c0" stroke="none" stroke-width="1.5" />
+<text x="190" y="210" font-size="13" fill="#ffffff" font-weight="700" text-anchor="middle">125 lb</text>
+</g>
+<text x="190" y="350" font-size="13" fill="#1565c0" font-weight="700" text-anchor="middle">in 5 seconds</text>
+<line x1="134" y1="330" x2="134" y2="230" stroke="#5c5c5c" stroke-width="1.2" />
+<line x1="129" y1="330" x2="139" y2="330" stroke="#5c5c5c" stroke-width="1.2" />
+<line x1="129" y1="230" x2="139" y2="230" stroke="#5c5c5c" stroke-width="1.2" />
+<rect x="120" y="268" width="28" height="18" fill="#ffffff"/>
+<text x="134" y="282" font-size="12" fill="#5c5c5c" text-anchor="middle">2 ft</text>
+<text x="284" y="86" font-size="14" fill="#222222" font-weight="700">Work done</text>
+<rect x="284" y="98" width="210" height="28" rx="0" fill="#eceff1" stroke="none" stroke-width="1.5" />
+<rect x="284" y="98" width="210" height="28" rx="0" fill="#e65100" stroke="none" stroke-width="1.5" class="p-work-w0"/>
+<text x="294" y="117" font-size="13" fill="#ffffff" font-weight="700" class="p-work-wl0">339 J</text>
+<rect x="284" y="136" width="210" height="28" rx="0" fill="#eceff1" stroke="none" stroke-width="1.5" />
+<rect x="284" y="136" width="210" height="28" rx="0" fill="#1565c0" stroke="none" stroke-width="1.5" class="p-work-w1"/>
+<text x="294" y="155" font-size="13" fill="#ffffff" font-weight="700" class="p-work-wl1">339 J</text>
+<text x="284" y="224" font-size="14" fill="#222222" font-weight="700">Power needed</text>
+<rect x="284" y="236" width="210" height="28" rx="0" fill="#eceff1" stroke="none" stroke-width="1.5" />
+<rect x="284" y="236" width="210" height="28" rx="0" fill="#e65100" stroke="none" stroke-width="1.5" class="p-work-p0"/>
+<text x="294" y="255" font-size="13" fill="#ffffff" font-weight="700" class="p-work-ql0">339 W</text>
+<rect x="284" y="274" width="210" height="28" rx="0" fill="#eceff1" stroke="none" stroke-width="1.5" />
+<rect x="284" y="274" width="42" height="28" rx="0" fill="#1565c0" stroke="none" stroke-width="1.5" class="p-work-p1"/>
+<text x="334" y="293" font-size="13" fill="#222222" font-weight="700" class="p-work-ql1">68 W</text>
+<text x="284" y="190" font-size="12" fill="#5c5c5c">The same: the height is the same.</text>
+<text x="284" y="330" font-size="12" fill="#5c5c5c">Five times faster, five times the power.</text>
+<line x1="16" y1="366" x2="504" y2="366" stroke="#d6d6d6" stroke-width="1" />
+<text x="16" y="390" font-size="13" fill="#222222" font-weight="700">Work = force × distance = 125 lb × 2 ft = 250 ft·lb (339 J)</text>
+<text x="16" y="414" font-size="13" fill="#222222" font-weight="700">Power = work ÷ time = 339 J ÷ 1 s = 339 W, or ÷ 5 s = 68 W</text>
+</svg>

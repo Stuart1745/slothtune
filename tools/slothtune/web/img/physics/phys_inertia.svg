@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 510" width="520" height="510" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="p-inertia-title p-inertia-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="p-inertia-title">Moment of inertia: how hard to spin</title>
+<desc id="p-inertia-desc">Animated, plays once and holds. Top: two bars seen from above, each with two 5 lb weights. With the weights 3 inches from the axle the moment of inertia is 90 pound-inches squared; at 6 inches, 360. The same twist for the same time turns the first 4 whole turns and the second 1. Bottom: bars comparing the moment of inertia of four shapes of the same mass: a ring m R squared, a disk one half m R squared, a rod about its end one third m L squared, a rod about its middle one twelfth m L squared.</desc>
+<style>
+.p-inertia-s0 { transform-origin: 136px 172px; animation: p-inertia-s0 8s linear 1 both; }
+@keyframes p-inertia-s0 { 0.000% { transform: rotate(0.0deg); } 12.500% { transform: rotate(0.0deg); } 15.625% { transform: rotate(2.5deg); } 18.750% { transform: rotate(10.0deg); } 21.875% { transform: rotate(22.5deg); } 25.000% { transform: rotate(40.0deg); } 28.125% { transform: rotate(62.5deg); } 31.250% { transform: rotate(90.0deg); } 34.375% { transform: rotate(122.5deg); } 37.500% { transform: rotate(160.0deg); } 40.625% { transform: rotate(202.5deg); } 43.750% { transform: rotate(250.0deg); } 46.875% { transform: rotate(302.5deg); } 50.000% { transform: rotate(360.0deg); } 53.125% { transform: rotate(422.5deg); } 56.250% { transform: rotate(490.0deg); } 59.375% { transform: rotate(562.5deg); } 62.500% { transform: rotate(640.0deg); } 65.625% { transform: rotate(722.5deg); } 68.750% { transform: rotate(810.0deg); } 71.875% { transform: rotate(902.5deg); } 75.000% { transform: rotate(1000.0deg); } 78.125% { transform: rotate(1102.5deg); } 81.250% { transform: rotate(1210.0deg); } 84.375% { transform: rotate(1322.5deg); } 87.500% { transform: rotate(1440.0deg); } 100.000% { transform: rotate(1440.0deg); } }
+.p-inertia-n0 { opacity: 1; animation: p-inertia-n0 8s linear 1 both; }
+@keyframes p-inertia-n0 { 0.000% { opacity: 0; } 87.500% { opacity: 0; } 93.750% { opacity: 1; } 100.000% { opacity: 1; } }
+.p-inertia-s1 { transform-origin: 384px 172px; animation: p-inertia-s1 8s linear 1 both; }
+@keyframes p-inertia-s1 { 0.000% { transform: rotate(0.0deg); } 12.500% { transform: rotate(0.0deg); } 15.625% { transform: rotate(0.6deg); } 18.750% { transform: rotate(2.5deg); } 21.875% { transform: rotate(5.6deg); } 25.000% { transform: rotate(10.0deg); } 28.125% { transform: rotate(15.6deg); } 31.250% { transform: rotate(22.5deg); } 34.375% { transform: rotate(30.6deg); } 37.500% { transform: rotate(40.0deg); } 40.625% { transform: rotate(50.6deg); } 43.750% { transform: rotate(62.5deg); } 46.875% { transform: rotate(75.6deg); } 50.000% { transform: rotate(90.0deg); } 53.125% { transform: rotate(105.6deg); } 56.250% { transform: rotate(122.5deg); } 59.375% { transform: rotate(140.6deg); } 62.500% { transform: rotate(160.0deg); } 65.625% { transform: rotate(180.6deg); } 68.750% { transform: rotate(202.5deg); } 71.875% { transform: rotate(225.6deg); } 75.000% { transform: rotate(250.0deg); } 78.125% { transform: rotate(275.6deg); } 81.250% { transform: rotate(302.5deg); } 84.375% { transform: rotate(330.6deg); } 87.500% { transform: rotate(360.0deg); } 100.000% { transform: rotate(360.0deg); } }
+.p-inertia-n1 { opacity: 1; animation: p-inertia-n1 8s linear 1 both; }
+@keyframes p-inertia-n1 { 0.000% { opacity: 0; } 87.500% { opacity: 0; } 93.750% { opacity: 1; } 100.000% { opacity: 1; } }
+.p-inertia-b0 { transform-origin: 178px 380px; animation: p-inertia-b0 8s linear 1 both; }
+@keyframes p-inertia-b0 { 0.000% { transform: scaleX(0.0000); } 12.500% { transform: scaleX(0.0000); } 13.250% { transform: scaleX(0.1000); } 14.000% { transform: scaleX(0.2000); } 14.750% { transform: scaleX(0.3000); } 15.500% { transform: scaleX(0.4000); } 16.250% { transform: scaleX(0.5000); } 17.000% { transform: scaleX(0.6000); } 17.750% { transform: scaleX(0.7000); } 18.500% { transform: scaleX(0.8000); } 19.250% { transform: scaleX(0.9000); } 20.000% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+.p-inertia-b1 { transform-origin: 178px 411px; animation: p-inertia-b1 8s linear 1 both; }
+@keyframes p-inertia-b1 { 0.000% { transform: scaleX(0.0000); } 16.250% { transform: scaleX(0.0000); } 17.000% { transform: scaleX(0.1000); } 17.750% { transform: scaleX(0.2000); } 18.500% { transform: scaleX(0.3000); } 19.250% { transform: scaleX(0.4000); } 20.000% { transform: scaleX(0.5000); } 20.750% { transform: scaleX(0.6000); } 21.500% { transform: scaleX(0.7000); } 22.250% { transform: scaleX(0.8000); } 23.000% { transform: scaleX(0.9000); } 23.750% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+.p-inertia-b2 { transform-origin: 178px 442px; animation: p-inertia-b2 8s linear 1 both; }
+@keyframes p-inertia-b2 { 0.000% { transform: scaleX(0.0000); } 20.000% { transform: scaleX(0.0000); } 20.750% { transform: scaleX(0.1000); } 21.500% { transform: scaleX(0.2000); } 22.250% { transform: scaleX(0.3000); } 23.000% { transform: scaleX(0.4000); } 23.750% { transform: scaleX(0.5000); } 24.500% { transform: scaleX(0.6000); } 25.250% { transform: scaleX(0.7000); } 26.000% { transform: scaleX(0.8000); } 26.750% { transform: scaleX(0.9000); } 27.500% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+.p-inertia-b3 { transform-origin: 178px 473px; animation: p-inertia-b3 8s linear 1 both; }
+@keyframes p-inertia-b3 { 0.000% { transform: scaleX(0.0000); } 23.750% { transform: scaleX(0.0000); } 24.500% { transform: scaleX(0.1000); } 25.250% { transform: scaleX(0.2000); } 26.000% { transform: scaleX(0.3000); } 26.750% { transform: scaleX(0.4000); } 27.500% { transform: scaleX(0.5000); } 28.250% { transform: scaleX(0.6000); } 29.000% { transform: scaleX(0.7000); } 29.750% { transform: scaleX(0.8000); } 30.500% { transform: scaleX(0.9000); } 31.250% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">Moment of inertia: how hard to spin</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">The same two 5 lb weights and the same twist, 1 N·m on each axle.</text>
+<circle cx="136" cy="172" r="39" fill="none" stroke="#d6d6d6" stroke-width="1.5" stroke-dasharray="4 4"/>
+<g class="p-inertia-s0">
+<rect x="45" y="169" width="182" height="6" rx="0" fill="#b0bec5" stroke="#222222" stroke-width="1" />
+<circle cx="97" cy="172" r="14" fill="#1565c0" stroke="#222222" stroke-width="1.5"/>
+<text x="97" y="176" font-size="12" fill="#ffffff" font-weight="700" text-anchor="middle">5</text>
+<circle cx="175" cy="172" r="14" fill="#1565c0" stroke="#222222" stroke-width="1.5"/>
+<text x="175" y="176" font-size="12" fill="#ffffff" font-weight="700" text-anchor="middle">5</text>
+</g>
+<circle cx="136" cy="172" r="5" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<text x="136" y="74" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">3 in from the axle</text>
+<text x="136" y="284" font-size="13" fill="#1565c0" font-weight="700" text-anchor="middle">I = 2 × 5 × 3² = 90 lb·in²</text>
+<text x="136" y="304" font-size="14" fill="#222222" font-weight="700" text-anchor="middle" class="p-inertia-n0">4 turns</text>
+<circle cx="384" cy="172" r="78" fill="none" stroke="#d6d6d6" stroke-width="1.5" stroke-dasharray="4 4"/>
+<g class="p-inertia-s1">
+<rect x="293" y="169" width="182" height="6" rx="0" fill="#b0bec5" stroke="#222222" stroke-width="1" />
+<circle cx="306" cy="172" r="14" fill="#e65100" stroke="#222222" stroke-width="1.5"/>
+<text x="306" y="176" font-size="12" fill="#ffffff" font-weight="700" text-anchor="middle">5</text>
+<circle cx="462" cy="172" r="14" fill="#e65100" stroke="#222222" stroke-width="1.5"/>
+<text x="462" y="176" font-size="12" fill="#ffffff" font-weight="700" text-anchor="middle">5</text>
+</g>
+<circle cx="384" cy="172" r="5" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<text x="384" y="74" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">6 in from the axle</text>
+<text x="384" y="284" font-size="13" fill="#e65100" font-weight="700" text-anchor="middle">I = 2 × 5 × 6² = 360 lb·in²</text>
+<text x="384" y="304" font-size="14" fill="#222222" font-weight="700" text-anchor="middle" class="p-inertia-n1">1 turn</text>
+<text x="260" y="326" font-size="12" fill="#5c5c5c" text-anchor="middle">Both after 1.15 s of the same twist, shown about 5 times slower.</text>
+<line x1="16" y1="342" x2="504" y2="342" stroke="#d6d6d6" stroke-width="1" />
+<text x="16" y="366" font-size="14" fill="#222222" font-weight="700">The same mass in other shapes</text>
+<text x="504" y="366" font-size="12" fill="#5c5c5c" text-anchor="end">R = half the diameter, L = length</text>
+<text x="16" y="396" font-size="13" fill="#222222">Ring, all at the rim</text>
+<rect x="178" y="380" width="240" height="22" rx="0" fill="#e65100" stroke="none" stroke-width="1.5" class="p-inertia-b0"/>
+<text x="426" y="396" font-size="13" fill="#222222" font-weight="700">m R²</text>
+<text x="16" y="427" font-size="13" fill="#222222">Solid disk</text>
+<rect x="178" y="411" width="120" height="22" rx="0" fill="#e65100" stroke="none" stroke-width="1.5" class="p-inertia-b1"/>
+<text x="306" y="427" font-size="13" fill="#222222" font-weight="700">½ m R²</text>
+<text x="16" y="458" font-size="13" fill="#222222">Rod, turning on its end</text>
+<rect x="178" y="442" width="80" height="22" rx="0" fill="#1565c0" stroke="none" stroke-width="1.5" class="p-inertia-b2"/>
+<text x="266" y="458" font-size="13" fill="#222222" font-weight="700">⅓ m L²</text>
+<text x="16" y="489" font-size="13" fill="#222222">Rod, about its middle</text>
+<rect x="178" y="473" width="20" height="22" rx="0" fill="#1565c0" stroke="none" stroke-width="1.5" class="p-inertia-b3"/>
+<text x="206" y="489" font-size="13" fill="#222222" font-weight="700">1/12 m L²</text>
+</svg>

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 536" width="520" height="536" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="p-com-title p-com-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="p-com-title">Center of mass: the balance point</title>
+<desc id="p-com-desc">Animated, plays once and holds. Top: a robot's side view with 75 lb of base at 4 inches, 35 lb of upper frame at 18 inches and a 15 lb carriage. As the carriage rises from 15 to 40 inches, the center of mass rises from 9.24 to 12.24 inches. A table adds weight times height, 1,530, and divides by 125 pounds. Bottom: an arm, a 6 lb tube centered at 12 inches with a 4 lb intake at 26 inches, balances on a point 17.6 inches from its pivot.</desc>
+<style>
+.p-com-car {  animation: p-com-car 7s linear 1 both; }
+@keyframes p-com-car { 0.000% { transform: translate(0px, 140.0px); } 14.286% { transform: translate(0px, 140.0px); } 57.143% { transform: translate(0px, 0px); } 100.000% { transform: translate(0px, 0px); } }
+.p-com-mark {  animation: p-com-mark 7s linear 1 both; }
+@keyframes p-com-mark { 0.000% { transform: translate(0px, 16.8px); } 14.286% { transform: translate(0px, 16.8px); } 57.143% { transform: translate(0px, 0px); } 100.000% { transform: translate(0px, 0px); } }
+.p-com-hi { opacity: 1; animation: p-com-hi 7s linear 1 both; }
+@keyframes p-com-hi { 0.000% { opacity: 0; } 57.143% { opacity: 0; } 64.286% { opacity: 1; } 100.000% { opacity: 1; } }
+.p-com-lo { opacity: 1; animation: p-com-lo 7s linear 1 both; }
+@keyframes p-com-lo { 0.000% { opacity: 0; } 57.143% { opacity: 0; } 64.286% { opacity: 1; } 100.000% { opacity: 1; } }
+.p-com-t0 { opacity: 1; animation: p-com-t0 7s linear 1 both; }
+@keyframes p-com-t0 { 0.000% { opacity: 0; } 60.000% { opacity: 0; } 67.143% { opacity: 1; } 100.000% { opacity: 1; } }
+.p-com-t1 { opacity: 1; animation: p-com-t1 7s linear 1 both; }
+@keyframes p-com-t1 { 0.000% { opacity: 0; } 65.714% { opacity: 0; } 72.857% { opacity: 1; } 100.000% { opacity: 1; } }
+.p-com-t2 { opacity: 1; animation: p-com-t2 7s linear 1 both; }
+@keyframes p-com-t2 { 0.000% { opacity: 0; } 71.429% { opacity: 0; } 78.571% { opacity: 1; } 100.000% { opacity: 1; } }
+.p-com-sum { opacity: 1; animation: p-com-sum 7s linear 1 both; }
+@keyframes p-com-sum { 0.000% { opacity: 0; } 80.000% { opacity: 0; } 87.143% { opacity: 1; } 100.000% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">Center of mass: the balance point</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">Raise a 15 lb carriage and the whole 125 lb robot's balance point rises.</text>
+<line x1="16" y1="336" x2="250" y2="336" stroke="#222222" stroke-width="2" />
+<line x1="58" y1="304" x2="58" y2="78.4" stroke="#78909c" stroke-width="6" />
+<line x1="126" y1="304" x2="126" y2="78.4" stroke="#78909c" stroke-width="6" />
+<line x1="55" y1="78.4" x2="129" y2="78.4" stroke="#78909c" stroke-width="6" />
+<rect x="24.24" y="304" width="135.52" height="20" rx="4" fill="#1565c0" stroke="none" stroke-width="1.5" />
+<circle cx="38.24" cy="327" r="9" fill="#37474f" stroke="#222222" stroke-width="1.5"/>
+<circle cx="145.76" cy="327" r="9" fill="#37474f" stroke="#222222" stroke-width="1.5"/>
+<text x="92" y="319" font-size="12" fill="#ffffff" font-weight="700" text-anchor="middle">75 lb</text>
+<rect x="58" y="226.2" width="68" height="18" rx="0" fill="#cfd8dc" stroke="#222222" stroke-width="1.5" />
+<text x="92" y="239.2" font-size="12" fill="#222222" font-weight="700" text-anchor="middle">35 lb</text>
+<g class="p-com-car">
+<rect x="62" y="101" width="60" height="22" rx="0" fill="#e65100" stroke="#222222" stroke-width="1.5" />
+<text x="92" y="116" font-size="12" fill="#ffffff" font-weight="700" text-anchor="middle">15 lb</text>
+</g>
+<line x1="170" y1="284.256" x2="212" y2="284.256" stroke="#5c5c5c" stroke-width="1.2" stroke-dasharray="4 3"/>
+<g class="p-com-mark">
+<line x1="170" y1="267.456" x2="200" y2="267.456" stroke="#222222" stroke-width="1.2" />
+<circle cx="212" cy="267.456" r="9" fill="#ffffff" stroke="#222222" stroke-width="1.8"/>
+<path d="M212 267.456V258.456A9 9 0 0 1 221 267.456ZM212 267.456V276.456A9 9 0 0 1 203 267.456Z" fill="#222222"/>
+</g>
+<text x="228" y="266.456" font-size="12" fill="#222222" font-weight="700" class="p-com-hi">12.2 in up</text>
+<text x="228" y="296.256" font-size="12" fill="#5c5c5c" class="p-com-lo">was 9.2 in</text>
+<text x="318" y="78" font-size="13" fill="#222222" font-weight="700">Weight × height, carriage up</text>
+<g class="p-com-t0">
+<text x="318" y="102" font-size="12" fill="#222222">Base</text>
+<text x="504" y="102" font-size="12" fill="#222222" text-anchor="end">75 × 4 = 300</text>
+</g>
+<g class="p-com-t1">
+<text x="318" y="124" font-size="12" fill="#222222">Upper frame</text>
+<text x="504" y="124" font-size="12" fill="#222222" text-anchor="end">35 × 18 = 630</text>
+</g>
+<g class="p-com-t2">
+<text x="318" y="146" font-size="12" fill="#222222">Carriage</text>
+<text x="504" y="146" font-size="12" fill="#222222" text-anchor="end">15 × 40 = 600</text>
+</g>
+<line x1="318" y1="156" x2="504" y2="156" stroke="#222222" stroke-width="1.2" />
+<g class="p-com-sum">
+<text x="318" y="174" font-size="12" fill="#222222">Total, 125 lb</text>
+<text x="504" y="174" font-size="12" fill="#222222" font-weight="700" text-anchor="end">1,530</text>
+<text x="318" y="200" font-size="14" fill="#222222" font-weight="700">1,530 ÷ 125 = 12.24 in</text>
+</g>
+<line x1="16" y1="362" x2="504" y2="362" stroke="#d6d6d6" stroke-width="1" />
+<text x="16" y="386" font-size="14" fill="#222222" font-weight="700">An arm balances at its center of mass</text>
+<rect x="60" y="432" width="288" height="12" rx="0" fill="#cfd8dc" stroke="#222222" stroke-width="1.5" />
+<rect x="348" y="421" width="48" height="34" rx="3" fill="#e65100" stroke="#222222" stroke-width="1.5" />
+<text x="372" y="442" font-size="12" fill="#ffffff" font-weight="700" text-anchor="middle">4 lb</text>
+<circle cx="60" cy="438" r="6" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<text x="60" y="424" font-size="12" fill="#5c5c5c" text-anchor="middle">pivot</text>
+<text x="168" y="424" font-size="12" fill="#222222" text-anchor="middle">6 lb tube, middle at 12 in</text>
+<circle cx="271.2" cy="438" r="8" fill="#ffffff" stroke="#222222" stroke-width="1.8"/>
+<path d="M271.2 438V430A8 8 0 0 1 279.2 438ZM271.2 438V446A8 8 0 0 1 263.2 438Z" fill="#222222"/>
+<path d="M271.2 447L258.2 472H284.2Z" fill="#2e7d32"/>
+<line x1="60" y1="458" x2="255.2" y2="458" stroke="#5c5c5c" stroke-width="1.2" />
+<line x1="60" y1="452" x2="60" y2="464" stroke="#5c5c5c" stroke-width="1.2" />
+<rect x="130" y="449" width="52" height="18" fill="#ffffff"/>
+<text x="156" y="463" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">17.6 in</text>
+<text x="16" y="498" font-size="13" fill="#222222" font-weight="700">(6 × 12 + 4 × 26) ÷ 10 = 17.6 in</text>
+<text x="16" y="520" font-size="12" fill="#5c5c5c">Held level, gravity twists it as if all 10 lb hung there: 10 × 17.6 = 176 in·lb.</text>
+</svg>

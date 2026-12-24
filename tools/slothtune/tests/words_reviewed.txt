@@ -494,3 +494,13 @@ Trashed
 Phased      # phased power (three-phase lesson)
 Transformers
 Wanting
+# 12-24: the Texas standards and the units chapter
+Administration
+Agency
+August
+Defects
+Education
+Fahrenheit
+Institute
+Occupational
+Subchapter

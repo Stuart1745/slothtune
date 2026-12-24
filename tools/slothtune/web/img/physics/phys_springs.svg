@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 496" width="520" height="496" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="p-springs-title p-springs-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="p-springs-title">Springs: push grows with stretch</title>
+<desc id="p-springs-desc">Animated, plays once and holds. Left: a spring with k = 10 pounds per inch is stretched 4 inches and pulls 40 pounds. Right: its force rises in a straight line with stretch; the triangle under it is the stored energy, 80 inch-pounds or 9.0 joules. Bottom: a 15 lb elevator carriage held up by the motor alone takes 15 pounds; with constant-force springs pulling up 12 pounds the motor holds 3.</desc>
+<style>
+.p-springs-coil { transform-origin: 90px 84px; animation: p-springs-coil 8s linear 1 both; }
+@keyframes p-springs-coil { 0.000% { transform: scaleY(0.4639); } 12.500% { transform: scaleY(0.4639); } 50.000% { transform: scaleY(1.0000); } 100.000% { transform: scaleY(1.0000); } }
+.p-springs-hand {  animation: p-springs-hand 8s linear 1 both; }
+@keyframes p-springs-hand { 0.000% { transform: translate(0px, -104px); } 12.500% { transform: translate(0px, -104px); } 50.000% { transform: translate(0px, -0px); } 100.000% { transform: translate(0px, -0px); } }
+.p-springs-f40 { opacity: 1; animation: p-springs-f40 8s linear 1 both; }
+@keyframes p-springs-f40 { 0.000% { opacity: 0; } 50.000% { opacity: 0; } 56.250% { opacity: 1; } 100.000% { opacity: 1; } }
+.p-springs-area { transform-origin: 290px 284px; animation: p-springs-area 8s linear 1 both; }
+@keyframes p-springs-area { 0.000% { transform: scale(0.0000); } 12.500% { transform: scale(0.0000); } 16.250% { transform: scale(0.1000); } 20.000% { transform: scale(0.2000); } 23.750% { transform: scale(0.3000); } 27.500% { transform: scale(0.4000); } 31.250% { transform: scale(0.5000); } 35.000% { transform: scale(0.6000); } 38.750% { transform: scale(0.7000); } 42.500% { transform: scale(0.8000); } 46.250% { transform: scale(0.9000); } 50.000% { transform: scale(1.0000); } 100.000% { transform: scale(1.0000); } }
+.p-springs-ln { transform-origin: 290px 284px; animation: p-springs-ln 8s linear 1 both; }
+@keyframes p-springs-ln { 0.000% { transform: scale(0.0000); } 12.500% { transform: scale(0.0000); } 16.250% { transform: scale(0.1000); } 20.000% { transform: scale(0.2000); } 23.750% { transform: scale(0.3000); } 27.500% { transform: scale(0.4000); } 31.250% { transform: scale(0.5000); } 35.000% { transform: scale(0.6000); } 38.750% { transform: scale(0.7000); } 42.500% { transform: scale(0.8000); } 46.250% { transform: scale(0.9000); } 50.000% { transform: scale(1.0000); } 100.000% { transform: scale(1.0000); } }
+.p-springs-en { opacity: 1; animation: p-springs-en 8s linear 1 both; }
+@keyframes p-springs-en { 0.000% { opacity: 0; } 52.500% { opacity: 0; } 58.750% { opacity: 1; } 100.000% { opacity: 1; } }
+.p-springs-b00 { transform-origin: 116px 382px; animation: p-springs-b00 8s linear 1 both; }
+@keyframes p-springs-b00 { 0.000% { transform: scaleX(0.0000); } 62.500% { transform: scaleX(0.0000); } 63.125% { transform: scaleX(0.1000); } 63.750% { transform: scaleX(0.2000); } 64.375% { transform: scaleX(0.3000); } 65.000% { transform: scaleX(0.4000); } 65.625% { transform: scaleX(0.5000); } 66.250% { transform: scaleX(0.6000); } 66.875% { transform: scaleX(0.7000); } 67.500% { transform: scaleX(0.8000); } 68.125% { transform: scaleX(0.9000); } 68.750% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+.p-springs-l00 { opacity: 1; animation: p-springs-l00 8s linear 1 both; }
+@keyframes p-springs-l00 { 0.000% { opacity: 0; } 68.750% { opacity: 0; } 75.000% { opacity: 1; } 100.000% { opacity: 1; } }
+.p-springs-b10 { transform-origin: 116px 426px; animation: p-springs-b10 8s linear 1 both; }
+@keyframes p-springs-b10 { 0.000% { transform: scaleX(0.0000); } 75.000% { transform: scaleX(0.0000); } 75.625% { transform: scaleX(0.1000); } 76.250% { transform: scaleX(0.2000); } 76.875% { transform: scaleX(0.3000); } 77.500% { transform: scaleX(0.4000); } 78.125% { transform: scaleX(0.5000); } 78.750% { transform: scaleX(0.6000); } 79.375% { transform: scaleX(0.7000); } 80.000% { transform: scaleX(0.8000); } 80.625% { transform: scaleX(0.9000); } 81.250% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+.p-springs-l10 { opacity: 1; animation: p-springs-l10 8s linear 1 both; }
+@keyframes p-springs-l10 { 0.000% { opacity: 0; } 81.250% { opacity: 0; } 87.500% { opacity: 1; } 100.000% { opacity: 1; } }
+.p-springs-b11 { transform-origin: 388px 426px; animation: p-springs-b11 8s linear 1 both; }
+@keyframes p-springs-b11 { 0.000% { transform: scaleX(0.0000); } 82.500% { transform: scaleX(0.0000); } 83.125% { transform: scaleX(0.1000); } 83.750% { transform: scaleX(0.2000); } 84.375% { transform: scaleX(0.3000); } 85.000% { transform: scaleX(0.4000); } 85.625% { transform: scaleX(0.5000); } 86.250% { transform: scaleX(0.6000); } 86.875% { transform: scaleX(0.7000); } 87.500% { transform: scaleX(0.8000); } 88.125% { transform: scaleX(0.9000); } 88.750% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+.p-springs-l11 { opacity: 1; animation: p-springs-l11 8s linear 1 both; }
+@keyframes p-springs-l11 { 0.000% { opacity: 0; } 88.750% { opacity: 0; } 95.000% { opacity: 1; } 100.000% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">Springs: push grows with stretch</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">This spring's k is 10 lb per inch: each inch takes 10 lb more.</text>
+<rect x="40" y="74" width="100" height="10" rx="0" fill="#90a4ae" stroke="#222222" stroke-width="1.5" />
+<path d="M90.0 84.0L90.0 95.6L74.0 105.1L106.0 124.1L74.0 143.1L106.0 162.0L74.0 181.0L106.0 200.0L74.0 218.9L106.0 237.9L74.0 256.9L90.0 266.4L90.0 278.0" fill="none" stroke="#1565c0" stroke-width="3" stroke-linejoin="round" class="p-springs-coil" vector-effect="non-scaling-stroke"/>
+<g class="p-springs-hand">
+<circle cx="90" cy="283" r="5" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<line x1="90" y1="288" x2="90" y2="312" stroke="#e65100" stroke-width="4" />
+<path d="M90.0 324.0L84.0 312.0L96.0 312.0Z" fill="#e65100"/>
+</g>
+<line x1="134" y1="174" x2="144" y2="174" stroke="#5c5c5c" stroke-width="1.2" />
+<text x="150" y="178" font-size="12" fill="#5c5c5c">0, relaxed</text>
+<line x1="134" y1="200" x2="144" y2="200" stroke="#5c5c5c" stroke-width="1.2" />
+<text x="150" y="204" font-size="12" fill="#5c5c5c">1 in</text>
+<line x1="134" y1="226" x2="144" y2="226" stroke="#5c5c5c" stroke-width="1.2" />
+<text x="150" y="230" font-size="12" fill="#5c5c5c">2 in</text>
+<line x1="134" y1="252" x2="144" y2="252" stroke="#5c5c5c" stroke-width="1.2" />
+<text x="150" y="256" font-size="12" fill="#5c5c5c">3 in</text>
+<line x1="134" y1="278" x2="144" y2="278" stroke="#5c5c5c" stroke-width="1.2" />
+<text x="150" y="282" font-size="12" fill="#5c5c5c">4 in</text>
+<text x="104" y="320" font-size="13" fill="#e65100" font-weight="700" class="p-springs-f40">40 lb</text>
+<line x1="290" y1="284" x2="494" y2="284" stroke="#222222" stroke-width="1.5" />
+<line x1="290" y1="284" x2="290" y2="100" stroke="#222222" stroke-width="1.5" />
+<text x="260" y="84" font-size="12" fill="#5c5c5c">Force, lb</text>
+<text x="494" y="318" font-size="12" fill="#5c5c5c" text-anchor="end">stretch, in</text>
+<text x="337.5" y="301" font-size="12" fill="#5c5c5c" text-anchor="middle">1</text>
+<text x="283" y="245.5" font-size="12" fill="#5c5c5c" text-anchor="end">10</text>
+<line x1="290" y1="241.5" x2="480" y2="241.5" stroke="#d6d6d6" stroke-width="1" />
+<text x="385" y="301" font-size="12" fill="#5c5c5c" text-anchor="middle">2</text>
+<text x="283" y="203" font-size="12" fill="#5c5c5c" text-anchor="end">20</text>
+<line x1="290" y1="199" x2="480" y2="199" stroke="#d6d6d6" stroke-width="1" />
+<text x="432.5" y="301" font-size="12" fill="#5c5c5c" text-anchor="middle">3</text>
+<text x="283" y="160.5" font-size="12" fill="#5c5c5c" text-anchor="end">30</text>
+<line x1="290" y1="156.5" x2="480" y2="156.5" stroke="#d6d6d6" stroke-width="1" />
+<text x="480" y="301" font-size="12" fill="#5c5c5c" text-anchor="middle">4</text>
+<text x="283" y="118" font-size="12" fill="#5c5c5c" text-anchor="end">40</text>
+<line x1="290" y1="114" x2="480" y2="114" stroke="#d6d6d6" stroke-width="1" />
+<path class="p-springs-area" d="M290 284L480 114V284Z" fill="#bbdefb"/>
+<path d="M290.0 284.0L480.0 114.0" fill="none" stroke="#1565c0" stroke-width="3" stroke-linejoin="round" class="p-springs-ln" vector-effect="non-scaling-stroke"/>
+<g class="p-springs-en">
+<text x="472" y="244" font-size="12" fill="#222222" font-weight="700" text-anchor="end">½ × 10 × 4² = 80 in·lb</text>
+<text x="472" y="262" font-size="12" fill="#222222" text-anchor="end">stored (9.0 J)</text>
+</g>
+<line x1="16" y1="344" x2="504" y2="344" stroke="#d6d6d6" stroke-width="1" />
+<text x="16" y="368" font-size="14" fill="#222222" font-weight="700">Springs that carry the load: holding up a 15 lb carriage</text>
+<text x="16" y="402" font-size="13" fill="#222222">Motor alone</text>
+<rect x="116" y="382" width="340" height="30" rx="0" fill="#e65100" stroke="none" stroke-width="1.5" class="p-springs-b00"/>
+<text x="286" y="402" font-size="13" fill="#ffffff" font-weight="700" text-anchor="middle" class="p-springs-l00">motor 15 lb</text>
+<text x="16" y="446" font-size="13" fill="#222222">With springs</text>
+<rect x="116" y="426" width="272" height="30" rx="0" fill="#1565c0" stroke="none" stroke-width="1.5" class="p-springs-b10"/>
+<text x="252" y="446" font-size="13" fill="#ffffff" font-weight="700" text-anchor="middle" class="p-springs-l10">constant-force springs 12 lb</text>
+<rect x="388" y="426" width="68" height="30" rx="0" fill="#e65100" stroke="none" stroke-width="1.5" class="p-springs-b11"/>
+<text x="422" y="474" font-size="12" fill="#222222" font-weight="700" text-anchor="middle" class="p-springs-l11">motor 3 lb</text>
+</svg>

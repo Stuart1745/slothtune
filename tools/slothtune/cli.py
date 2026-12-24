@@ -683,11 +683,11 @@ def cmd_logtune(args, out):
 
 
 def cmd_lessons(args, out):
-    from . import course_export, lessons_export
+    from . import course_export, lessons_export, teks_doc
     path = lessons_export.write()
-    cpath = course_export.write()
-    out.put(lessons=path, courses=cpath)
-    out.say(f"Wrote {path} and {cpath}. Commit them: the team's site and the Classroom builder read them from main.")
+    cpath, tpath = course_export.write(), teks_doc.write()
+    out.put(lessons=path, courses=cpath, teks=tpath)
+    out.say(f"Wrote {path}, {cpath} and {tpath}. Commit them: the team's site and the Classroom builder read them from main.")
     return out.done()
 
 

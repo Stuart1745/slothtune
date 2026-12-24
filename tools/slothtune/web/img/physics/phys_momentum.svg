@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 508" width="520" height="508" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="p-momentum-title p-momentum-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="p-momentum-title">Momentum and impulse</title>
+<desc id="p-momentum-desc">Animated, plays once and holds. Top: a 125 lb robot at 10 feet per second hits a standing 125 lb robot; they move on together at 5 feet per second, the same total momentum. Bottom, to scale: stopping that robot against a wall. With bumpers that squash 2 inches it takes 33 thousandths of a second and 1,166 pounds; a bare frame that gives a quarter inch takes 4 thousandths and 9,324 pounds. The two rectangles have the same area, the impulse.</desc>
+<style>
+.p-momentum-a {  animation: p-momentum-a 9s linear 1 both; }
+@keyframes p-momentum-a { 0.000% { transform: translate(-190px, 0px); } 6.667% { transform: translate(-190px, 0px); } 20.000% { transform: translate(-70px, 0px); } 35.556% { transform: translate(0px, 0px); } 100.000% { transform: translate(0px, 0px); } }
+.p-momentum-b {  animation: p-momentum-b 9s linear 1 both; }
+@keyframes p-momentum-b { 0.000% { transform: translate(-70px, 0px); } 20.000% { transform: translate(-70px, 0px); } 35.556% { transform: translate(0px, 0px); } 100.000% { transform: translate(0px, 0px); } }
+.p-momentum-after { opacity: 1; animation: p-momentum-after 9s linear 1 both; }
+@keyframes p-momentum-after { 0.000% { opacity: 0; } 35.556% { opacity: 0; } 41.111% { opacity: 1; } 100.000% { opacity: 1; } }
+.p-momentum-bare { transform-origin: 78px 470px; animation: p-momentum-bare 9s linear 1 both; }
+@keyframes p-momentum-bare { 0.000% { transform: scaleX(0.0000); } 44.444% { transform: scaleX(0.0000); } 44.778% { transform: scaleX(0.1000); } 45.111% { transform: scaleX(0.2000); } 45.444% { transform: scaleX(0.3000); } 45.778% { transform: scaleX(0.4000); } 46.111% { transform: scaleX(0.5000); } 46.444% { transform: scaleX(0.6000); } 46.778% { transform: scaleX(0.7000); } 47.111% { transform: scaleX(0.8000); } 47.444% { transform: scaleX(0.9000); } 47.778% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+.p-momentum-bumper { transform-origin: 148px 470px; animation: p-momentum-bumper 9s linear 1 both; }
+@keyframes p-momentum-bumper { 0.000% { transform: scaleX(0.0000); } 68.889% { transform: scaleX(0.0000); } 70.667% { transform: scaleX(0.1000); } 72.444% { transform: scaleX(0.2000); } 74.222% { transform: scaleX(0.3000); } 76.000% { transform: scaleX(0.4000); } 77.778% { transform: scaleX(0.5000); } 79.556% { transform: scaleX(0.6000); } 81.333% { transform: scaleX(0.7000); } 83.111% { transform: scaleX(0.8000); } 84.889% { transform: scaleX(0.9000); } 86.667% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+.p-momentum-bl { opacity: 1; animation: p-momentum-bl 9s linear 1 both; }
+@keyframes p-momentum-bl { 0.000% { opacity: 0; } 48.889% { opacity: 0; } 54.444% { opacity: 1; } 100.000% { opacity: 1; } }
+.p-momentum-gl { opacity: 1; animation: p-momentum-gl 9s linear 1 both; }
+@keyframes p-momentum-gl { 0.000% { opacity: 0; } 86.667% { opacity: 0; } 92.222% { opacity: 1; } 100.000% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">Momentum and impulse</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">Mass × velocity. A crash shares it out; stopping it takes force × time.</text>
+<text x="16" y="72" font-size="14" fill="#222222" font-weight="700">A crash: the total stays the same</text>
+<line x1="16" y1="150" x2="504" y2="150" stroke="#222222" stroke-width="2" />
+<g class="p-momentum-a">
+<rect x="238" y="92" width="56" height="30" rx="0" fill="#eceff1" stroke="#222222" stroke-width="1.5" />
+<text x="266" y="112" font-size="12" fill="#222222" text-anchor="middle">125 lb</text>
+<rect x="225" y="118" width="82" height="20" rx="4" fill="#c62828" stroke="none" stroke-width="1.5" />
+<circle cx="239" cy="141" r="9" fill="#37474f" stroke="#222222" stroke-width="1.5"/>
+<circle cx="293" cy="141" r="9" fill="#37474f" stroke="#222222" stroke-width="1.5"/>
+</g>
+<g class="p-momentum-b">
+<rect x="330" y="92" width="56" height="30" rx="0" fill="#eceff1" stroke="#222222" stroke-width="1.5" />
+<text x="358" y="112" font-size="12" fill="#222222" text-anchor="middle">125 lb</text>
+<rect x="317" y="118" width="82" height="20" rx="4" fill="#1565c0" stroke="none" stroke-width="1.5" />
+<circle cx="331" cy="141" r="9" fill="#37474f" stroke="#222222" stroke-width="1.5"/>
+<circle cx="385" cy="141" r="9" fill="#37474f" stroke="#222222" stroke-width="1.5"/>
+</g>
+<text x="16" y="172" font-size="12" fill="#222222">Before: 125 lb × 10 ft/s, and 125 lb standing still</text>
+<text x="504" y="172" font-size="12" fill="#222222" font-weight="700" text-anchor="end" class="p-momentum-after">After: 250 lb × 5 ft/s</text>
+<text x="16" y="190" font-size="12" fill="#5c5c5c">Momentum 173 kg·m/s before and after. Kinetic energy 263 J before, 132 J after: half went</text>
+<text x="16" y="206" font-size="12" fill="#5c5c5c">into squashing bumpers, sound and heat.</text>
+<line x1="16" y1="222" x2="504" y2="222" stroke="#d6d6d6" stroke-width="1" />
+<text x="16" y="246" font-size="14" fill="#222222" font-weight="700">A stop: force × time = the momentum taken out</text>
+<line x1="64" y1="470" x2="470" y2="470" stroke="#222222" stroke-width="1.5" />
+<line x1="64" y1="470" x2="64" y2="276" stroke="#222222" stroke-width="1.5" />
+<text x="16" y="270" font-size="12" fill="#5c5c5c">Force</text>
+<text x="470" y="490" font-size="12" fill="#5c5c5c" text-anchor="end">time</text>
+<rect x="78" y="290" width="33.75" height="180" rx="0" fill="#c62828" stroke="none" stroke-width="1.5" class="p-momentum-bare"/>
+<rect x="148" y="447.5" width="270" height="22.5" rx="0" fill="#2e7d32" stroke="none" stroke-width="1.5" class="p-momentum-bumper"/>
+<g class="p-momentum-bl">
+<text x="124" y="300" font-size="13" fill="#c62828" font-weight="700">Bare frame, gives 1/4 in</text>
+<text x="124" y="318" font-size="13" fill="#222222">9,324 lb for 4 ms</text>
+</g>
+<g class="p-momentum-gl">
+<text x="214" y="398" font-size="13" fill="#2e7d32" font-weight="700">Bumpers, squash 2 in</text>
+<text x="214" y="416" font-size="13" fill="#222222">1,166 lb for 33 ms</text>
+<text x="124" y="350" font-size="12" fill="#5c5c5c">Same area, the same impulse:</text>
+<text x="124" y="366" font-size="12" fill="#5c5c5c">8 times longer, an eighth of the force.</text>
+</g>
+<text x="78" y="490" font-size="12" fill="#5c5c5c">drawn to scale</text>
+</svg>

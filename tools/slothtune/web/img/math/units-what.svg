@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 430" width="520" height="430" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="u-what-title u-what-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="u-what-title">Same thing, different numbers</title>
+<desc id="u-what-desc">Animated, plays once and holds. Top: a car drives one road; a ruler above it counts 5 miles, a ruler below it counts 8.05 kilometers. The road is the same road. Bottom: one robot 28 inches wide, written four ways: 711 millimeters, 28 inches, 2.33 feet and 0.711 meters. The bigger the unit, the smaller the number.</desc>
+<style>
+.u-what-car {  animation: u-what-car 7s linear 1 both; }
+@keyframes u-what-car { 0.000% { transform: translate(-430px, 0px); } 8.571% { transform: translate(-430px, 0px); } 51.429% { transform: translate(0px, 0px); } 100.000% { transform: translate(0px, 0px); } }
+.u-what-mi { opacity: 1; animation: u-what-mi 7s linear 1 both; }
+@keyframes u-what-mi { 0.000% { opacity: 0; } 51.429% { opacity: 0; } 58.571% { opacity: 1; } 100.000% { opacity: 1; } }
+.u-what-km { opacity: 1; animation: u-what-km 7s linear 1 both; }
+@keyframes u-what-km { 0.000% { opacity: 0; } 51.429% { opacity: 0; } 58.571% { opacity: 1; } 100.000% { opacity: 1; } }
+.u-what-r0 { opacity: 1; animation: u-what-r0 7s linear 1 both; }
+@keyframes u-what-r0 { 0.000% { opacity: 0; } 57.143% { opacity: 0; } 64.286% { opacity: 1; } 100.000% { opacity: 1; } }
+.u-what-r1 { opacity: 1; animation: u-what-r1 7s linear 1 both; }
+@keyframes u-what-r1 { 0.000% { opacity: 0; } 64.286% { opacity: 0; } 71.429% { opacity: 1; } 100.000% { opacity: 1; } }
+.u-what-r2 { opacity: 1; animation: u-what-r2 7s linear 1 both; }
+@keyframes u-what-r2 { 0.000% { opacity: 0; } 71.429% { opacity: 0; } 78.571% { opacity: 1; } 100.000% { opacity: 1; } }
+.u-what-r3 { opacity: 1; animation: u-what-r3 7s linear 1 both; }
+@keyframes u-what-r3 { 0.000% { opacity: 0; } 78.571% { opacity: 0; } 85.714% { opacity: 1; } 100.000% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">Same thing, different numbers</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">The unit changes the number. It never changes the thing.</text>
+<g class="u-what-car">
+<rect x="444" y="88" width="52" height="16" rx="4" fill="#c62828" stroke="#222222" stroke-width="1.5" />
+<rect x="456" y="76" width="30" height="14" rx="4" fill="#ffcdd2" stroke="#222222" stroke-width="1.5" />
+<circle cx="456" cy="105" r="6" fill="#37474f" stroke="#222222" stroke-width="1.5"/>
+<circle cx="484" cy="105" r="6" fill="#37474f" stroke="#222222" stroke-width="1.5"/>
+</g>
+<line x1="16" y1="112" x2="504" y2="112" stroke="#546e7a" stroke-width="3" />
+<line x1="40" y1="176" x2="470" y2="176" stroke="#222222" stroke-width="2.5" />
+<line x1="40" y1="176" x2="40" y2="167" stroke="#1565c0" stroke-width="2" />
+<text x="40" y="162" font-size="12" fill="#1565c0" text-anchor="middle">0</text>
+<line x1="126" y1="176" x2="126" y2="167" stroke="#1565c0" stroke-width="2" />
+<text x="126" y="162" font-size="12" fill="#1565c0" text-anchor="middle">1</text>
+<line x1="212" y1="176" x2="212" y2="167" stroke="#1565c0" stroke-width="2" />
+<text x="212" y="162" font-size="12" fill="#1565c0" text-anchor="middle">2</text>
+<line x1="298" y1="176" x2="298" y2="167" stroke="#1565c0" stroke-width="2" />
+<text x="298" y="162" font-size="12" fill="#1565c0" text-anchor="middle">3</text>
+<line x1="384" y1="176" x2="384" y2="167" stroke="#1565c0" stroke-width="2" />
+<text x="384" y="162" font-size="12" fill="#1565c0" text-anchor="middle">4</text>
+<line x1="470" y1="176" x2="470" y2="167" stroke="#1565c0" stroke-width="2" />
+<text x="470" y="162" font-size="12" fill="#1565c0" text-anchor="middle">5</text>
+<line x1="40" y1="176" x2="40" y2="185" stroke="#e65100" stroke-width="2" />
+<text x="40" y="199" font-size="12" fill="#e65100" text-anchor="middle">0</text>
+<line x1="93.4379" y1="176" x2="93.4379" y2="185" stroke="#e65100" stroke-width="2" />
+<text x="93.4379" y="199" font-size="12" fill="#e65100" text-anchor="middle">1</text>
+<line x1="146.876" y1="176" x2="146.876" y2="185" stroke="#e65100" stroke-width="2" />
+<text x="146.876" y="199" font-size="12" fill="#e65100" text-anchor="middle">2</text>
+<line x1="200.314" y1="176" x2="200.314" y2="185" stroke="#e65100" stroke-width="2" />
+<text x="200.314" y="199" font-size="12" fill="#e65100" text-anchor="middle">3</text>
+<line x1="253.752" y1="176" x2="253.752" y2="185" stroke="#e65100" stroke-width="2" />
+<text x="253.752" y="199" font-size="12" fill="#e65100" text-anchor="middle">4</text>
+<line x1="307.19" y1="176" x2="307.19" y2="185" stroke="#e65100" stroke-width="2" />
+<text x="307.19" y="199" font-size="12" fill="#e65100" text-anchor="middle">5</text>
+<line x1="360.628" y1="176" x2="360.628" y2="185" stroke="#e65100" stroke-width="2" />
+<text x="360.628" y="199" font-size="12" fill="#e65100" text-anchor="middle">6</text>
+<line x1="414.065" y1="176" x2="414.065" y2="185" stroke="#e65100" stroke-width="2" />
+<text x="414.065" y="199" font-size="12" fill="#e65100" text-anchor="middle">7</text>
+<line x1="467.503" y1="176" x2="467.503" y2="185" stroke="#e65100" stroke-width="2" />
+<text x="467.503" y="199" font-size="12" fill="#e65100" text-anchor="middle">8</text>
+<text x="40" y="144" font-size="13" fill="#1565c0" font-weight="700">miles</text>
+<text x="40" y="218" font-size="13" fill="#e65100" font-weight="700">kilometers</text>
+<text x="504" y="144" font-size="14" fill="#1565c0" font-weight="700" text-anchor="end" class="u-what-mi">5 miles</text>
+<text x="504" y="218" font-size="14" fill="#e65100" font-weight="700" text-anchor="end" class="u-what-km">8.05 km</text>
+<line x1="16" y1="244" x2="504" y2="244" stroke="#d6d6d6" stroke-width="1" />
+<text x="16" y="268" font-size="14" fill="#222222" font-weight="700">One robot, 28 in wide, written four ways</text>
+<rect x="16" y="304" width="92" height="22" rx="4" fill="#c62828" stroke="none" stroke-width="1.5" />
+<rect x="26" y="284" width="72" height="22" rx="0" fill="#eceff1" stroke="#222222" stroke-width="1.5" />
+<line x1="16" y1="344" x2="108" y2="344" stroke="#222222" stroke-width="1.5" />
+<line x1="16" y1="338" x2="16" y2="350" stroke="#222222" stroke-width="1.5" />
+<line x1="108" y1="338" x2="108" y2="350" stroke="#222222" stroke-width="1.5" />
+<text x="62" y="366" font-size="12" fill="#5c5c5c" text-anchor="middle">one width</text>
+<g class="u-what-r0">
+<text x="210" y="298" font-size="15" fill="#222222" font-weight="700" text-anchor="end">711</text>
+<text x="220" y="298" font-size="14" fill="#222222">millimeters</text>
+<rect x="320" y="289" width="1.5" height="8" rx="0" fill="#90a4ae" stroke="none" stroke-width="1.5" />
+</g>
+<g class="u-what-r1">
+<text x="210" y="325" font-size="15" fill="#222222" font-weight="700" text-anchor="end">28</text>
+<text x="220" y="325" font-size="14" fill="#222222">inches</text>
+<rect x="320" y="316" width="4.6736" height="8" rx="0" fill="#90a4ae" stroke="none" stroke-width="1.5" />
+</g>
+<g class="u-what-r2">
+<text x="210" y="352" font-size="15" fill="#222222" font-weight="700" text-anchor="end">2.33</text>
+<text x="220" y="352" font-size="14" fill="#222222">feet</text>
+<rect x="320" y="343" width="56.0832" height="8" rx="0" fill="#90a4ae" stroke="none" stroke-width="1.5" />
+</g>
+<g class="u-what-r3">
+<text x="210" y="379" font-size="15" fill="#222222" font-weight="700" text-anchor="end">0.711</text>
+<text x="220" y="379" font-size="14" fill="#222222">meters</text>
+<rect x="320" y="370" width="184" height="8" rx="0" fill="#90a4ae" stroke="none" stroke-width="1.5" />
+</g>
+<text x="320" y="280" font-size="12" fill="#5c5c5c">how big one unit is</text>
+<text x="16" y="416" font-size="13" fill="#222222" font-weight="700">Bigger unit, smaller number. Smaller unit, bigger number.</text>
+</svg>

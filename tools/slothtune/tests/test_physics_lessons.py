@@ -11,8 +11,8 @@ import unittest
 
 WEB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web")
 
-ALGEBRA = ["phys_motion", "phys_accel", "phys_gravity", "phys_projectile", "phys_forces", "phys_ramps", "phys_energy",
-           "phys_rotation", "phys_machines"]
+ALGEBRA = ["phys_motion", "phys_accel", "phys_gravity", "phys_projectile", "phys_forces", "phys_circular", "phys_ramps", "phys_work", "phys_energy",
+           "phys_momentum", "phys_springs", "phys_rotation", "phys_com", "phys_inertia", "phys_tipping", "phys_machines"]
 CALCULUS = ["phys_calc_kinematics", "phys_calc_motor", "phys_calc_drag", "phys_calc_work", "phys_calc_rotation"]
 
 
@@ -91,6 +91,13 @@ class PhysicsLessons(unittest.TestCase):
             "phys_forces": ["F = m &times; a", "&mu; &times; N", "35 ft/s²"],
             "phys_ramps": ["W &times; sin(angle)", "W &times; cos(angle)", "32.4 lb", "tan(angle) &gt; &mu;"],
             "phys_energy": ["KE = &frac12; &times; m &times; v<sup>2</sup>", "PE = m &times; g &times; h", "force &times; speed"],
+            "phys_circular": ["a = v<sup>2</sup> &divide; r", "25 ft/s²", "11.9 ft/s"],
+            "phys_work": ["Work = force &times; distance", "Power = work &divide; time", "339 W", "torque &times; spin speed"],
+            "phys_momentum": ["p = m &times; v", "F &times; t = m &times; change in v", "conserved"],
+            "phys_springs": ["F = k &times; x", "&frac12; &times; k &times; x<sup>2</sup>", "3.1 times a second"],
+            "phys_com": ["1,155 &divide; 125 = 9.24 in", "12.24 in", "17.6 in"],
+            "phys_inertia": ["I = m &times; r<sup>2</sup>", "&tau; = I &times; &alpha;", "L = I &times; &omega;"],
+            "phys_tipping": ["a = g &times; b &divide; h", "0.98 g", "1.30 g"],
             "phys_rotation": ["v = &omega; &times; r", "17.5 ft/s", "180 in&middot;lb", "cos 60&deg;"],
             "phys_machines": ["Mechanical advantage", "Efficiency", "Lever", "Pulley", "Screw", "Gears", "Wedge"],
             "phys_calc_kinematics": ["v = dx/dt", "a = dv/dt", "jerk"],

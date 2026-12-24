@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 500" width="520" height="500" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="p-tipping-title p-tipping-desc">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title id="p-tipping-title">Will it tip or will it slide?</title>
+<desc id="p-tipping-desc">Animated, plays once and holds. Left: with the elevator down the center of mass is 9.2 inches up, and it would take 1.30 g to tip; the wheels slide first, at 1.1 g. Right: with the elevator up the center of mass is 12.2 inches up and it tips at 0.98 g, before the wheels slide, so the front wheels lift. Bottom: bars of the two tipping points against the grip limit of 1.1 g.</desc>
+<style>
+.p-tipping-slide {  animation: p-tipping-slide 6s linear 1 both; }
+@keyframes p-tipping-slide { 0.000% { transform: translate(-16px, 0px); } 25.000% { transform: translate(-16px, 0px); } 58.333% { transform: translate(0px, 0px); } 100.000% { transform: translate(0px, 0px); } }
+.p-tipping-skid { opacity: 1; animation: p-tipping-skid 6s linear 1 both; }
+@keyframes p-tipping-skid { 0.000% { opacity: 0; } 33.333% { opacity: 0; } 41.667% { opacity: 1; } 100.000% { opacity: 1; } }
+.p-tipping-v0 { opacity: 1; animation: p-tipping-v0 6s linear 1 both; }
+@keyframes p-tipping-v0 { 0.000% { opacity: 0; } 50.000% { opacity: 0; } 58.333% { opacity: 1; } 100.000% { opacity: 1; } }
+.p-tipping-tip { transform: rotate(-14deg); transform-origin: 333.6px 300px; animation: p-tipping-tip 6s linear 1 both; }
+@keyframes p-tipping-tip { 0.000% { transform: rotate(0deg); } 25.000% { transform: rotate(0deg); } 29.167% { transform: rotate(-0.39deg); } 33.333% { transform: rotate(-1.56deg); } 37.500% { transform: rotate(-3.50deg); } 41.667% { transform: rotate(-6.22deg); } 45.833% { transform: rotate(-9.72deg); } 50.000% { transform: rotate(-14.00deg); } 100.000% { transform: rotate(-14.00deg); } }
+.p-tipping-v1 { opacity: 1; animation: p-tipping-v1 6s linear 1 both; }
+@keyframes p-tipping-v1 { 0.000% { opacity: 0; } 50.000% { opacity: 0; } 58.333% { opacity: 1; } 100.000% { opacity: 1; } }
+.p-tipping-blow { transform-origin: 150px 390px; animation: p-tipping-blow 6s linear 1 both; }
+@keyframes p-tipping-blow { 0.000% { transform: scaleX(0.0000); } 56.667% { transform: scaleX(0.0000); } 57.500% { transform: scaleX(0.1000); } 58.333% { transform: scaleX(0.2000); } 59.167% { transform: scaleX(0.3000); } 60.000% { transform: scaleX(0.4000); } 60.833% { transform: scaleX(0.5000); } 61.667% { transform: scaleX(0.6000); } 62.500% { transform: scaleX(0.7000); } 63.333% { transform: scaleX(0.8000); } 64.167% { transform: scaleX(0.9000); } 65.000% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+.p-tipping-tlow { opacity: 1; animation: p-tipping-tlow 6s linear 1 both; }
+@keyframes p-tipping-tlow { 0.000% { opacity: 0; } 65.000% { opacity: 0; } 73.333% { opacity: 1; } 100.000% { opacity: 1; } }
+.p-tipping-bhigh { transform-origin: 150px 424px; animation: p-tipping-bhigh 6s linear 1 both; }
+@keyframes p-tipping-bhigh { 0.000% { transform: scaleX(0.0000); } 65.000% { transform: scaleX(0.0000); } 65.833% { transform: scaleX(0.1000); } 66.667% { transform: scaleX(0.2000); } 67.500% { transform: scaleX(0.3000); } 68.333% { transform: scaleX(0.4000); } 69.167% { transform: scaleX(0.5000); } 70.000% { transform: scaleX(0.6000); } 70.833% { transform: scaleX(0.7000); } 71.667% { transform: scaleX(0.8000); } 72.500% { transform: scaleX(0.9000); } 73.333% { transform: scaleX(1.0000); } 100.000% { transform: scaleX(1.0000); } }
+.p-tipping-thigh { opacity: 1; animation: p-tipping-thigh 6s linear 1 both; }
+@keyframes p-tipping-thigh { 0.000% { opacity: 0; } 73.333% { opacity: 0; } 81.667% { opacity: 1; } 100.000% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<text x="16" y="26" font-size="16" font-weight="700" fill="#222222">Will it tip or will it slide?</text>
+<text x="16" y="45" font-size="12" fill="#5c5c5c">The same robot speeding up to the right, its elevator down, then up.</text>
+<line x1="16" y1="300" x2="240" y2="300" stroke="#222222" stroke-width="2" />
+<g class="p-tipping-slide">
+<line x1="112" y1="270" x2="112" y2="115.2" stroke="#78909c" stroke-width="5" />
+<line x1="144" y1="270" x2="144" y2="115.2" stroke="#78909c" stroke-width="5" />
+<line x1="110" y1="115.2" x2="146" y2="115.2" stroke="#78909c" stroke-width="5" />
+<rect x="104" y="228" width="48" height="18" rx="0" fill="#e65100" stroke="#222222" stroke-width="1.5" />
+<rect x="63.6" y="268" width="128.8" height="20" rx="4" fill="#1565c0" stroke="none" stroke-width="1.5" />
+<circle cx="77.6" cy="291" r="9" fill="#37474f" stroke="#222222" stroke-width="1.5"/>
+<circle cx="178.4" cy="291" r="9" fill="#37474f" stroke="#222222" stroke-width="1.5"/>
+<path d="M77.6 300.0L128.0 261.2L128.0 300.0" fill="none" stroke="#222222" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="4 3"/>
+<circle cx="128" cy="261.192" r="8" fill="#ffffff" stroke="#222222" stroke-width="1.8"/>
+<path d="M128 261.192V253.192A8 8 0 0 1 136 261.192ZM128 261.192V269.192A8 8 0 0 1 120 261.192Z" fill="#222222"/>
+</g>
+<g class="p-tipping-skid">
+<line x1="53.6" y1="294" x2="62.6" y2="294" stroke="#5c5c5c" stroke-width="2" />
+<line x1="43.6" y1="291.5" x2="52.6" y2="291.5" stroke="#5c5c5c" stroke-width="2" />
+<line x1="33.6" y1="289" x2="42.6" y2="289" stroke="#5c5c5c" stroke-width="2" />
+</g>
+<text x="128" y="76" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">Elevator down: 9.2 in up</text>
+<text x="128" y="322" font-size="14" fill="#2e7d32" font-weight="700" text-anchor="middle" class="p-tipping-v0">wheels slide first</text>
+<line x1="272" y1="300" x2="496" y2="300" stroke="#222222" stroke-width="2" />
+<g class="p-tipping-tip">
+<line x1="368" y1="270" x2="368" y2="115.2" stroke="#78909c" stroke-width="5" />
+<line x1="400" y1="270" x2="400" y2="115.2" stroke="#78909c" stroke-width="5" />
+<line x1="366" y1="115.2" x2="402" y2="115.2" stroke="#78909c" stroke-width="5" />
+<rect x="360" y="123" width="48" height="18" rx="0" fill="#e65100" stroke="#222222" stroke-width="1.5" />
+<rect x="319.6" y="268" width="128.8" height="20" rx="4" fill="#1565c0" stroke="none" stroke-width="1.5" />
+<circle cx="333.6" cy="291" r="9" fill="#37474f" stroke="#222222" stroke-width="1.5"/>
+<circle cx="434.4" cy="291" r="9" fill="#37474f" stroke="#222222" stroke-width="1.5"/>
+<path d="M333.6 300.0L384.0 248.6L384.0 300.0" fill="none" stroke="#222222" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="4 3"/>
+<circle cx="384" cy="248.592" r="8" fill="#ffffff" stroke="#222222" stroke-width="1.8"/>
+<path d="M384 248.592V240.592A8 8 0 0 1 392 248.592ZM384 248.592V256.592A8 8 0 0 1 376 248.592Z" fill="#222222"/>
+</g>
+<text x="384" y="76" font-size="13" fill="#222222" font-weight="700" text-anchor="middle">Elevator up: 12.2 in up</text>
+<text x="384" y="322" font-size="14" fill="#c62828" font-weight="700" text-anchor="middle" class="p-tipping-v1">tips first</text>
+<line x1="16" y1="340" x2="504" y2="340" stroke="#d6d6d6" stroke-width="1" />
+<text x="16" y="364" font-size="13" fill="#222222" font-weight="700">Tipping point = g × half the wheelbase ÷ height of the center of mass</text>
+<text x="16" y="406" font-size="13" fill="#222222">12 ÷ 9.24</text>
+<rect x="150" y="390" width="298.701" height="22" rx="0" fill="#2e7d32" stroke="none" stroke-width="1.5" class="p-tipping-blow"/>
+<text x="160" y="406" font-size="13" fill="#ffffff" font-weight="700" class="p-tipping-tlow">1.30 g = 41.8 ft/s²</text>
+<text x="16" y="440" font-size="13" fill="#222222">12 ÷ 12.24</text>
+<rect x="150" y="424" width="225.49" height="22" rx="0" fill="#c62828" stroke="none" stroke-width="1.5" class="p-tipping-bhigh"/>
+<text x="160" y="440" font-size="13" fill="#ffffff" font-weight="700" class="p-tipping-thigh">0.98 g = 31.6 ft/s²</text>
+<line x1="403" y1="382" x2="403" y2="456" stroke="#222222" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="403" y="472" font-size="12" fill="#222222" font-weight="700" text-anchor="middle">grip limit 1.1 g = 35.4 ft/s²</text>
+<text x="16" y="490" font-size="12" fill="#5c5c5c">Past the dashed line, the wheels slide before it tips.</text>
+</svg>

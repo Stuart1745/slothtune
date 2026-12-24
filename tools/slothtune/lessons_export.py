@@ -24,8 +24,8 @@ const P = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? 
 global.document = P; global.window = global; global.App = P; global.$ = () => null; global.$$ = () => [];
 global.localStorage = { getItem() { return null; }, setItem() {} };
 global.addEventListener = () => {}; global.matchMedia = () => ({ matches: false, addEventListener() {} });
-const Learn = eval(fs.readFileSync(process.argv[1], "utf8") + ";Learn");
-process.stdout.write(JSON.stringify({ L: Learn.L, UNITS: Learn.UNITS, LINK: Learn.LINK }));
+const [Learn, TEKS] = eval(process.argv.slice(1).map(f => fs.readFileSync(f, "utf8")).join("\n") + "\n;[Learn, TEKS]");
+process.stdout.write(JSON.stringify({ L: Learn.L, UNITS: Learn.UNITS, LINK: Learn.LINK, TEKS }));
 """
 
 # What a lesson's text may hold. The site re-checks it; this keeps the two sides honest.
@@ -52,10 +52,14 @@ def _figure(f):
     return {k: f[k] for k in ("src", "alt", "caption", "credit", "year") if f.get(k) is not None}
 
 
-def build():
-    raw = subprocess.run(["node", "-e", _LOADER, os.path.join(WEB, "learn.js")],
+def load():
+    raw = subprocess.run(["node", "-e", _LOADER, os.path.join(WEB, "teks.js"), os.path.join(WEB, "learn.js")],
                          capture_output=True, text=True, encoding="utf-8", check=True).stdout
-    data = json.loads(raw)
+    return json.loads(raw)
+
+
+def build(data=None):
+    data = data or load()
     lessons = {}
     for key, les in data["L"].items():
         out = {k: les[k] for k in KEEP if les.get(k) not in (None, "", [])}
