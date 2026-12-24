@@ -49,10 +49,32 @@ class Waves(unittest.TestCase):
             self.assertTrue(59.9 <= (angle(F.six, x) - magnet) % 360 <= 120.1, x)
 
 
+    def test_from_the_magnet_foc_is_steady_and_six_step_ripples(self):
+        for x in range(0, 360, 5):
+            d, q = F.dq(F.smooth, x)
+            self.assertAlmostEqual(d, 0, places=9)
+            self.assertAlmostEqual(q, F.AMPS, places=9)
+        six = [F.dq(F.six, x + 0.001) for x in range(360)]
+        self.assertAlmostEqual(max(abs(d) for d, _ in six), 23.1, places=1)
+        self.assertAlmostEqual(min(q for _, q in six), 40.0, places=1)
+        self.assertAlmostEqual(max(q for _, q in six), 46.2, places=1)
+
+    def test_six_step_makes_about_a_tenth_more_heat_for_the_same_torque(self):
+        def heat_per_torque(wave):
+            xs = [k + 0.5 for k in range(360)]
+            return sum(wave("A", x)[1] ** 2 for x in xs) / 360 / (sum(F.dq(wave, x)[1] for x in xs) / 360) ** 2
+        self.assertAlmostEqual(heat_per_torque(F.six) / heat_per_torque(F.smooth), 1.10, delta=0.01)
+
+    def test_the_duty_cycles_stay_within_what_a_switch_can_do(self):
+        duties = [F.duty(p, x) for p in "ABC" for x in range(360)]
+        self.assertAlmostEqual(min(duties), 10, places=6)
+        self.assertAlmostEqual(max(duties), 90, places=6)
+
+
 class Figures(unittest.TestCase):
     def test_the_committed_drawings_are_what_the_script_draws(self):
         with tempfile.TemporaryDirectory() as tmp:
-            for fig in (F.dc_ac(), F.three_phase(), F.inverter(), F.commutation(False), F.commutation(True)):
+            for fig in F.figures():
                 os.makedirs(os.path.join(tmp, os.path.dirname(fig.path)), exist_ok=True)
                 fig.write(tmp)
                 new, old = (open(os.path.join(root, fig.path), encoding="utf-8") for root in (tmp, os.path.join(WEB, "img")))

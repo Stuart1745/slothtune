@@ -310,6 +310,86 @@ def inverter():
     return f
 
 
+def dq(wave, x):
+    """The three currents seen from the magnet at electrical angle ``x``: (d, along it; q, across it), in amps."""
+    magnet = x - 60 - 90                 # from A's axis: a quarter turn behind the smooth field, which is on A at 60°
+    turns = {"A": 0, "B": 120, "C": 240}
+    return (2 / 3 * sum(wave(p, x)[1] * cos(magnet - a) for p, a in turns.items()),
+            -2 / 3 * sum(wave(p, x)[1] * sin(magnet - a) for p, a in turns.items()))
+
+
+DUTY_SWING = 40.0        # percent either side of 50
+
+
+def duty(phase, x):
+    """How much of the time each wire's top switch is on under FOC, percent."""
+    return 50 + DUTY_SWING * smooth(phase, x)[1] / AMPS
+
+
+def foc_loop():
+    f = Fig("motor/motor-foc-loop.svg", "flp", "How FOC works: three waves become two steady numbers",
+            "The controller goes round this loop thousands of times a second.", 720,
+            "Animated. Four boxes in a loop: measure the three currents and the magnet's angle; turn them into the magnet's view, "
+            "d along the magnet and q across it; correct, pushing q to the 40 amps wanted and d to zero; turn back into three "
+            "duty cycles for the switches. Below, four graphs through one electrical cycle with a cursor. One: the winding "
+            "currents A, B and C, sine waves of 40 amps a third of a cycle apart. Two: the same currents seen from the magnet, "
+            "q flat at 40 amps and d flat at zero. Three: how much of the time each wire's top switch is on, three waves "
+            "between 10 and 90 percent. Four, for comparison, six-step in the magnet's view: q ripples between 40 and 46 amps and d swings "
+            "between plus and minus 23 amps, six times a cycle.")
+    dur, gx, gw = 12.0, 74, 426
+    boxes = (("1. Measure", "currents A, B, C", "magnet's angle"), ("2. Turn to d, q", "as seen from", "the magnet"),
+             ("3. Correct", "q to 40 A wanted", "d to 0"), ("4. Turn back", "a duty cycle for", "each wire"))
+    for i, (a, b, c) in enumerate(boxes):
+        x = 16 + 124 * i
+        f.add(f'<rect x="{x}" y="60" width="112" height="62" rx="8" fill="#f4f6f8" stroke="{GRAY}" stroke-width="1.5"/>')
+        on = f.anim(f"b{i}", f"opacity: {int(i == 0)};", [(p, f"opacity: {int(int(p / 6.25) % 4 == i)};") for p in [6.25 * k for k in range(16)]], dur, step=True)
+        f.add(f'<rect class="{on}" x="{x}" y="60" width="112" height="62" rx="8" fill="#fff3c4" stroke="{INK}" stroke-width="2"/>')
+        f.text(x + 56, 79, a, 13, INK, True, "middle")
+        f.text(x + 56, 97, b, 12, MUTED, anchor="middle")
+        f.text(x + 56, 113, c, 12, MUTED, anchor="middle")
+        if i < 3:
+            f.add(f'<path d="M{x + 113} 91h5v-4l6 4l-6 4v-4z" fill="{INK}" stroke="{INK}"/>')
+    f.path_([(444, 122), (444, 136), (72, 136), (72, 126)], INK, 1.5)
+    f.add(f'<path d="M68 128L72 122L76 128Z" fill="{INK}"/>')
+    f.text(258, 151, "the motor answers, and the controller measures again", 12, MUTED, anchor="middle")
+    xs = range(0, 361, 2)
+    px = lambda x: gx + gw * x / 360  # noqa: E731
+    cur = f.anim("cur", f"transform: translateX({gw / 12:.1f}px);", [(0, "transform: translateX(0px);"), (100, f"transform: translateX({gw}px);")], dur)
+
+    def panel(top, h, title, lo, hi, ticks, unit):
+        y = lambda v: top + 22 + (h - 22) * (hi - v) / (hi - lo)  # noqa: E731
+        f.text(16, top + 10, title, 13, INK, True)
+        f.line(gx, y(hi), gx, y(lo), INK)
+        for v in ticks:
+            f.line(gx, y(v), gx + gw, y(v), "#444444" if v == 0 else LINE, 1)
+            f.text(gx - 6, y(v) + 4, (f"+{v}" if v > 0 and unit == " A" else f"−{-v}" if v < 0 else f"{v}") + unit, 12, MUTED, anchor="end")
+        f.add(f'<line class="{cur}" x1="{gx}" y1="{y(hi):.1f}" x2="{gx}" y2="{y(lo):.1f}" stroke="{INK}" stroke-width="1.5"/>')
+        return y
+
+    y = panel(172, 116, "The three winding currents: always changing", -44, 44, (40, 0, -40), " A")
+    for p, col in PHASE.items():
+        f.path_([(px(x), y(smooth(p, x)[1])) for x in xs], col, 2.5)
+        f.text(px({"A": 60, "B": 180, "C": 300}[p]), y(40) + 16, p, 13, col, True, "middle")
+    y = panel(304, 92, "The same currents seen from the magnet: steady", -26, 50, (40, 0), " A")
+    f.path_([(px(x), y(dq(smooth, x)[1])) for x in xs], GREEN, 3)
+    f.path_([(px(x), y(dq(smooth, x)[0])) for x in xs], AMP_IN, 3)
+    f.text(gx + gw - 4, y(40) + 16, "q, across the magnet: all of it makes torque", 12, GREEN, True, "end")
+    f.text(gx + gw - 4, y(0) + 16, "d, along the magnet: none, so nothing wasted", 12, AMP_IN, True, "end")
+    y = panel(412, 116, "What the switches do: each wire's time on battery +", 5, 95, (90, 50, 10), "%")
+    for p, col in PHASE.items():
+        f.path_([(px(x), y(duty(p, x))) for x in xs], col, 2.5)
+        f.text(px({"A": 60, "B": 180, "C": 300}[p]), y(90) + 16, p, 13, col, True, "middle")
+    f.line(16, 542, 504, 542, LINE)
+    y = panel(552, 108, "For comparison, six-step seen from the magnet", -26, 50, (40, 0, -23), " A")
+    six_x = [k * 60 + d for k in range(6) for d in (0, 10, 20, 30, 40, 50, 59.99)]
+    f.path_([(px(x), y(dq(six, x)[1])) for x in six_x], GREEN, 2.5)
+    f.path_([(px(x), y(dq(six, x)[0])) for x in six_x], AMP_IN, 2.5)
+    f.text(gx + gw - 4, y(40) + 15, "q ripples: 40 to 46 A", 12, GREEN, True, "end")
+    f.text(16, 685, "Six-step's d swings 23 A either way: it makes heat and no torque.", 13, AMP_IN, True)
+    f.text(16, 706, "For the same average torque it heats the windings about 10% more. Drawn with ideal waves.", 12, MUTED)
+    return f
+
+
 # ---------------------------------------------------------------------------- commutation
 
 AXIS = {"A": 90, "B": 210, "C": 330}          # each coil's axis, counterclockwise from the right
@@ -392,7 +472,7 @@ def commutation(sine):
     f.add("</g>")
     kx = 232
     f.text(kx, 78, "Coils (still). Opposite coils are the same winding.", 12, MUTED)
-    for i, (col, s) in enumerate(((AMP_IN, "current in from the SPARK"), (AMP_OUT, "current going back out"), ("#eef1f4", "off"))):
+    for i, (col, s) in enumerate(((AMP_IN, "current in from the " + ("controller" if sine else "SPARK")), (AMP_OUT, "current going back out"), ("#eef1f4", "off"))):
         f.add(f'<rect x="{kx}" y="{90 + 20 * i}" width="14" height="14" rx="3" fill="{col}" stroke="#444444"/>')
         f.text(kx + 21, 102 + 20 * i, s, 12)
     f.add(f'<path d="M{kx} 156h10v-4l8 7l-8 7v-4h-10z" fill="{FIELD}" fill-opacity="0.75"/>')
@@ -451,8 +531,12 @@ def commutation(sine):
     return f
 
 
+def figures():
+    return dc_ac(), three_phase(), inverter(), commutation(False), commutation(True), foc_loop()
+
+
 def main(root):
-    for f in (dc_ac(), three_phase(), inverter(), commutation(False), commutation(True)):
+    for f in figures():
         f.write(root)
         print("wrote", f.path)
 

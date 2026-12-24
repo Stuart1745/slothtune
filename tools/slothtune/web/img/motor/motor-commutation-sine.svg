@@ -51,7 +51,7 @@
 </g>
 <text x="232" y="78" font-size="12" fill="#5c5c5c">Coils (still). Opposite coils are the same winding.</text>
 <rect x="232" y="90" width="14" height="14" rx="3" fill="#e65100" stroke="#444444"/>
-<text x="253" y="102" font-size="12" fill="#222222">current in from the SPARK</text>
+<text x="253" y="102" font-size="12" fill="#222222">current in from the controller</text>
 <rect x="232" y="110" width="14" height="14" rx="3" fill="#00796b" stroke="#444444"/>
 <text x="253" y="122" font-size="12" fill="#222222">current going back out</text>
 <rect x="232" y="130" width="14" height="14" rx="3" fill="#eef1f4" stroke="#444444"/>
