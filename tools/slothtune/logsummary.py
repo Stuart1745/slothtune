@@ -40,12 +40,17 @@ class Series(dict):
     """``{key: [(seconds, value), ...]}``, and what the log said about itself: ``replayed`` (it has
     ReplayOutputs, so it came out of AdvantageKit's replay), ``simulated`` (a simulator wrote it),
     ``undecoded`` (struct entries with no schema, by type), ``year`` (which AdvantageKit's names it had:
-    2027's are given their 2026 names too, :mod:`wpilog`) and ``cut_short`` (a compressed log with no end)."""
+    2027's are given their 2026 names too, :mod:`wpilog`), ``cut_short`` (a compressed log with no end) and
+    ``frames`` (decision 427: each SPARK's missing frames from REV's own log, once :mod:`otherlogs` has lined
+    it up with this one; None without it) and ``link`` (decision 436: the Driver Station's drops and Wi-Fi
+    numbers from its own log, lined up the same way; None without it)."""
 
     replayed = False
     simulated = False
     year = 2026
     cut_short = False
+    frames = None
+    link = None
 
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
@@ -66,6 +71,46 @@ RADIO_REBOOT_S = 25.0
 FAULTS = "/RealOutputs/SlothTune/Faults/"
 BROWNOUT = "/RealOutputs/SlothTune/Brownout/"
 BROWNOUT_JOIN_S = 0.5
+# Decision 434: what AdvantageKit logs of the roboRIO itself every loop (LoggedSystemStats, read from the
+# 26.0.2 jar): each user rail's Voltage, Current, Active and CurrentFaults, CommsDisableCount, and
+# BatteryVoltage, which is the roboRIO's own input voltage (getVoltageVin), not the PDH's.
+STATS = "/SystemStats/"
+RAILS = (("3v3Rail", "3.3 V"), ("5vRail", "5 V"), ("6vRail", "6 V"))
+RAIL_FEEDS = {"3.3 V": "the 3.3 V pins that power sensors", "5 V": "the 5 V pins that power sensors",
+              "6 V": "the 6 V pins that power servos"}
+RAIL_LOOK = {"3.3 V": "a sensor wire on a 3.3 V pin that is shorted or pulls too much: unplug the sensors on the "
+                      "3.3 V pins one at a time, and look for a pinched or bare wire",
+             "5 V": "a sensor wire on a 5 V pin that is shorted or pulls too much: unplug the sensors on the 5 V "
+                    "pins (DIO, analog) one at a time, and look for a pinched or bare wire",
+             "6 V": "the servo rail: a servo that is stalled or jammed, too many servos for the roboRIO's own "
+                    "supply, or a shorted servo wire"}
+RAIL_JOIN_S = 1.0      # a rail's fault count going up again this soon is the same fault
+COMMS = STATS + "CommsDisableCount"
+COMMS_BEFORE_S = 0.3   # "enabled just before": the count goes up as the robot is disabled
+# The roboRIO's input against the PDH's reading. The roboRIO draws a few amps through its own fused port, so
+# a healthy feed loses hundredths of a volt. RIO_UNDER_V: its typical reading this far under the PDH's
+# through a whole log (the two meters can disagree by a tenth or two). RIO_DIP_V (powerdips.WIRE_V): this
+# far under the lowest the PDH read within RIO_NEAR_S either side, twice running, so a PDH reading that
+# arrives a loop late is never mistaken for it.
+RIO_UNDER_V = 0.5
+RIO_DIP_V = 1.0
+RIO_NEAR_S = 0.2
+RIO_MIN_SAMPLES = 50
+# Decision 436: the radio's own answer (Radio/Status, the body of http://10.TE.AM.1/status). Field names
+# from the radio's software (github.com/patfair/frc-radio-api, README and radio/network_status.go, read
+# 12-25): "status" is ACTIVE when it is up (CONFIGURING while it is being set up; BOOTING is taken from
+# the name of its constant); each of networkStatus6 and networkStatus24 has isLinked, signalDbm,
+# signalNoiseRatio, rxRateMbps, txRateMbps, bandwidthUsedMbps and connectionQuality, the radio's own grade
+# of the link from its bit rate: excellent, good, caution, warning, or blank when nothing is linked.
+# -999 is its "couldn't measure". Not yet seen from a real radio on this robot.
+RADIO_STATUS = "/RealOutputs/Radio/Status"
+RADIO_ASK_S = 5.81         # RadioStatus.PERIOD_S: how often the robot asks
+RADIO_TIMEOUT_S = 1.0      # RadioStatus.TIMEOUT_MS
+RADIO_UP = "ACTIVE"
+RADIO_NOT_UP = ("BOOTING", "CONFIGURING")
+RADIO_POOR = ("caution", "warning")
+RADIO_NETS = (("networkStatus6", "6 GHz"), ("networkStatus24", "2.4 GHz"))
+RADIO_NO_READING = -999
 
 
 def read(path):
@@ -299,6 +344,273 @@ def radio_gaps(series, end=None):
     return out
 
 
+def _bus_volts(series):
+    """The bus voltage as the robot logged it: the roboRIO's, else the PDH's; readings of 0 left out."""
+    for key in (STATS + "BatteryVoltage", "/PowerDistribution/Voltage"):
+        pts = [(t, v) for t, v in series.get(key) or [] if isinstance(v, (int, float)) and v > 1]
+        if pts:
+            return pts
+    return []
+
+
+def _lowest(pts, a, b):
+    """The lowest of a logged value from ``a`` to ``b``, counting the one held from before ``a``."""
+    vals = [v for t, v in pts if a <= t <= b]
+    held = _value_at(pts, a)
+    if held is not None:
+        vals.append(held)
+    return min(vals) if vals else None
+
+
+def rail_faults(series):
+    """Decision 434: each time one of the roboRIO's user rails counted a fault during the log,
+    ``[{"t", "rail", "n", "volts", "amps", "off", "brownout"}]``: the rail ("3.3 V", "5 V", "6 V"), how many
+    the count went up by (rises within RAIL_JOIN_S are one), the rail's lowest voltage and highest current
+    within half a second, whether the roboRIO switched the rail off then, and whether the roboRIO was
+    browned out within a second (WPILib: a rail is switched off by a brownout as well as by a short, so the
+    two together are said, never told apart). A count already above zero when the log began is from before
+    it, and is not counted."""
+    brown = _rising(series.get(STATS + "BrownedOut"))
+    out = []
+    for key, name in RAILS:
+        base = f"{STATS}{key}/"
+        for t, n in _increments(series.get(base + "CurrentFaults")):
+            if out and out[-1]["rail"] == name and t - out[-1]["end"] <= RAIL_JOIN_S:
+                out[-1]["n"] += n
+                out[-1]["end"] = t
+            else:
+                out.append({"t": t, "end": t, "rail": name, "n": n, "key": base})
+    for g in out:
+        a, b, base = g["t"] - 0.5, g.pop("end") + 0.5, g.pop("key")
+        num = lambda k: [v for ts, v in series.get(base + k) or [] if a <= ts <= b and isinstance(v, (int, float))]  # noqa: E731
+        volts, amps = num("Voltage"), num("Current")
+        g["volts"], g["amps"] = (min(volts) if volts else None), (max(amps) if amps else None)
+        g["off"] = any(v is False for ts, v in series.get(base + "Active") or [] if a <= ts <= b)
+        g["brownout"] = any(t0 - 0.5 <= b and t0 + d + 0.5 >= a for t0, d in brown)
+    return sorted(out, key=lambda g: g["t"])
+
+
+def comms_disables(series, end=None, radio=None):
+    """Decision 434: each time the roboRIO's comms-disable count went up (it turned its outputs off
+    because it stopped hearing the Driver Station), ``[{"t", "n", "enabled", "radio", "wifi"}]``:
+    whether the robot was enabled just before, whether the radio was not answering the roboRIO around
+    then (:func:`radio_gaps`), and whether the radio said its Wi-Fi link had dropped (:func:`radio_report`).
+    A radio gap is only noticed at the next time the robot asks, so "around then" reaches RADIO_ASK_S on."""
+    ups = _increments(series.get(COMMS))
+    if not ups:
+        return []
+    gaps = radio_gaps(series, end)
+    radio = radio_report(series) if radio is None else radio
+    links = [x["t"] for net in (radio or {}).get("nets", {}).values() for x in net["drops"]]
+    on = series.get("/DriverStation/Enabled") or []
+    reach = RADIO_ASK_S + RADIO_TIMEOUT_S + 1.0
+    return [{"t": t, "n": n, "enabled": bool(_value_at(on, t - COMMS_BEFORE_S)),
+             "radio": any(a - reach <= t <= a + d + 1.0 for a, d, _ in gaps),
+             "wifi": any(t - 1.0 <= x <= t + reach for x in links)} for t, n in ups]
+
+
+def rio_feed(series):
+    """Decision 434: the roboRIO's own input voltage against the PDH's, ``{"under_v", "samples", "dips":
+    [{"t", "s", "rio_v", "pdh_v"}]}``, or None without enough of both. ``under_v``: how far under the
+    PDH's reading the roboRIO's typically sat through the log (the middle difference). ``dips``: stretches
+    its reading fell RIO_DIP_V or more under the lowest the PDH read within RIO_NEAR_S either side, on top
+    of that typical difference, for two readings running.
+
+    What it can't tell: a real loss in the roboRIO's feed from two meters that disagree, so the
+    sustained difference says "compare them with a multimeter"; and nothing at all without a PDH voltage."""
+    import bisect
+
+    rio = [(t, v) for t, v in series.get(STATS + "BatteryVoltage") or [] if isinstance(v, (int, float)) and v > 1]
+    pdh = [(t, v) for t, v in series.get("/PowerDistribution/Voltage") or [] if isinstance(v, (int, float)) and v > 1]
+    if len(rio) < RIO_MIN_SAMPLES or len(pdh) < RIO_MIN_SAMPLES:
+        return None
+    pt, pv = [t for t, _ in pdh], [v for _, v in pdh]
+    rows = []        # (t, the roboRIO's, the PDH's then, the PDH's lowest nearby)
+    for t, v in rio:
+        k = bisect.bisect_right(pt, t) - 1
+        if k < 0:
+            continue
+        lo = max(0, bisect.bisect_right(pt, t - RIO_NEAR_S) - 1)
+        rows.append((t, v, pv[k], min(pv[lo:bisect.bisect_right(pt, t + RIO_NEAR_S)])))
+    if len(rows) < RIO_MIN_SAMPLES:
+        return None
+    diffs = sorted(p - v for _, v, p, _ in rows)
+    under = diffs[len(diffs) // 2]
+    dips, run = [], []
+    for row in rows + [None]:
+        if row is not None and row[3] - row[1] - max(0.0, under) >= RIO_DIP_V:
+            run.append(row)
+            continue
+        if len(run) >= 2:
+            worst = min(run, key=lambda r: r[1])
+            if dips and run[0][0] - dips[-1]["t"] - dips[-1]["s"] <= 0.3:
+                dips[-1]["s"] = round(run[-1][0] - dips[-1]["t"], 3)
+                if worst[1] < dips[-1]["rio_v"]:
+                    dips[-1]["rio_v"], dips[-1]["pdh_v"] = worst[1], worst[2]
+            else:
+                dips.append({"t": run[0][0], "s": round(run[-1][0] - run[0][0], 3), "rio_v": worst[1], "pdh_v": worst[2]})
+        run = []
+    return {"under_v": under, "samples": len(rows), "dips": dips}
+
+
+def radio_power(series, end=None):
+    """Decision 436: each radio gap (:func:`radio_gaps`) lined up with the battery's voltage:
+    ``[{"t", "s", "to_end", "low_v", "dip"}]``. The robot asks its radio every RADIO_ASK_S, so a gap is
+    noticed up to that long (plus the RADIO_TIMEOUT_S it waits) after it began: ``low_v`` is the bus
+    voltage's lowest from then (and a second more) to when it was noticed, and ``dip`` whether that was a
+    deep dip: under battery.NEAR_MISS_V, the line the tool already calls a near brownout.
+
+    A deep dip just before points at the radio's power feed; steady voltage points away from the battery,
+    at the radio's own power plug or the Ethernet cable. It can't say more than "points at": the radio's
+    own supply voltage is not logged. ``low_v`` None when the log has no bus voltage. A gap shorter than
+    RADIO_MISS_S is one missed answer, and is left out as the summary leaves it out."""
+    volts = _bus_volts(series)
+    reach = RADIO_ASK_S + RADIO_TIMEOUT_S + 1.0
+    out = []
+    for t, dur, to_end in radio_gaps(series, end):
+        if dur < RADIO_MISS_S:
+            continue
+        low = _lowest(volts, t - reach, t) if volts else None
+        out.append({"t": t, "s": dur, "to_end": to_end, "low_v": low,
+                    "dip": low is not None and low < battery.NEAR_MISS_V})
+    return out
+
+
+def _radio_answer(body):
+    """One answer from the radio as ``{"status", "nets": {band: {...}}}``, or None when it isn't its status
+    page (an older radio answers "HTTP 404"; a page cut at 2000 characters doesn't parse)."""
+    import json
+
+    try:
+        d = json.loads(body)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(d, dict):
+        return None
+
+    def num(x):
+        return x if isinstance(x, (int, float)) and not isinstance(x, bool) and x != RADIO_NO_READING else None
+
+    nets = {}
+    for key, band in RADIO_NETS:
+        n = d.get(key)
+        if isinstance(n, dict):
+            linked = bool(n.get("isLinked"))
+            nets[band] = {"linked": linked, "quality": str(n.get("connectionQuality") or "").lower(),
+                          "signal": num(n.get("signalDbm")) if linked else None,
+                          "snr": num(n.get("signalNoiseRatio")) if linked else None,
+                          "rx": num(n.get("rxRateMbps")) if linked else None,
+                          "tx": num(n.get("txRateMbps")) if linked else None}
+    st = d.get("status")
+    return {"status": st.strip() if isinstance(st, str) else None, "nets": nets}
+
+
+def _mid(vals):
+    vals = sorted(vals)
+    return vals[len(vals) // 2] if vals else None
+
+
+def radio_report(series):
+    """Decision 436: what the radio said of itself through the log, or None when the robot logged none of
+    its answers. ``{"answers", "read", "status": [{"t", "text"}], "usual", "nets": {band: {"linked",
+    "signal", "snr", "rx", "tx", "poor": [{"t", "word", "signal", "tx"}], "poor_answers", "drops": [{"t",
+    "signal", "low_v", "dip"}]}}}``.
+
+    ``status``: each time its status text turned to something other than ACTIVE: judged only when the
+    radio said ACTIVE somewhere in this log, or the text is one its software is known to use while not up.
+    Per band (6 GHz, 2.4 GHz) while it was linked: the signal, signal over noise and bit rates as the
+    radio gave them, each ``{"mid", "low", "high", "first", "last"}`` (``first`` and ``last``: the middle of
+    the first and the last third of the answers, so a signal that fell shows); ``poor``: each time the
+    radio's own grade of the link turned to caution or warning; ``drops``: each time it had been linked
+    and then was not, with the bus voltage's lowest since the answer before (``dip``: under
+    battery.NEAR_MISS_V).
+
+    No limit is set here for signal or bit rate: none is documented for this radio in this repo, so the
+    numbers are reported with what they came with, and the only grades are the radio's own.
+
+    An answer is logged only when it differs from the one before, so one that stood for several asks
+    (RADIO_ASK_S apart) is counted once for each: the counts are of answers, not of log entries."""
+    raw = series.get(RADIO_STATUS)
+    if not raw:
+        return None
+    end = max((x[-1][0] for x in series.values() if x), default=0.0)
+    answers = []
+    for k, (t, b) in enumerate(raw):
+        if not b:
+            continue
+        a = _radio_answer(b)
+        until = raw[k + 1][0] if k + 1 < len(raw) else end
+        again = max(1, round((until - t) / RADIO_ASK_S)) if k + 1 < len(raw) else int(max(0.0, until - t) / RADIO_ASK_S) + 1
+        answers += [(t + i * RADIO_ASK_S, a) for i in range(again)]
+    read = [(t, a) for t, a in answers if a]
+    volts = _bus_volts(series)
+    words = [a["status"] for _, a in read if a["status"]]
+    usual = max(set(words), key=words.count) if words else None
+    known = any(w.upper() == RADIO_UP for w in words)
+    status, last = [], None
+    for t, a in read:
+        w = a["status"]
+        bad = bool(w) and w.upper() != RADIO_UP and (known or w.upper() in RADIO_NOT_UP)
+        if bad and w != last:
+            status.append({"t": t, "text": w})
+        last = w if bad else None
+    nets = {}
+    for _, band in RADIO_NETS:
+        rows = [(t, a["nets"][band]) for t, a in read if band in a["nets"]]
+        on = [(t, n) for t, n in rows if n["linked"]]
+        if not rows:
+            continue
+
+        def spread(key):
+            vals = [n[key] for _, n in on if n[key] is not None]
+            if not vals:
+                return None
+            k = max(1, len(vals) // 3)
+            return {"mid": _mid(vals), "low": min(vals), "high": max(vals), "first": _mid(vals[:k]), "last": _mid(vals[-k:])}
+
+        poor, drops, was_poor, was = [], [], False, None
+        for t, n in rows:
+            is_poor = n["linked"] and n["quality"] in RADIO_POOR
+            if is_poor and not was_poor:
+                poor.append({"t": t, "word": n["quality"], "signal": n["signal"], "tx": n["tx"]})
+            was_poor = is_poor
+            if was is not None and was[1]["linked"] and not n["linked"]:
+                low = _lowest(volts, was[0] - 1.0, t) if volts else None
+                drops.append({"t": t, "signal": was[1]["signal"], "low_v": low,
+                              "dip": low is not None and low < battery.NEAR_MISS_V})
+            was = (t, n)
+        nets[band] = {"linked": len(on), "answers": len(rows), "signal": spread("signal"), "snr": spread("snr"),
+                      "rx": spread("rx"), "tx": spread("tx"), "poor": poor,
+                      "poor_answers": sum(1 for _, n in on if n["quality"] in RADIO_POOR), "drops": drops}
+    return {"answers": len(answers), "read": len(read), "status": status, "usual": usual, "nets": nets}
+
+
+def radio_words(r, grade=True):
+    """The radio's own numbers in a sentence or two (:func:`radio_report`), or "" with nothing to say.
+    ``grade=False`` leaves out how often the radio graded its link poorly."""
+    parts = []
+    for band, n in (r or {}).get("nets", {}).items():
+        if not n["linked"]:
+            continue
+        bits = []
+        s, q, tx, rx = n["signal"], n["snr"], n["tx"], n["rx"]
+        if s:
+            bits.append(f"signal about {s['mid']:.0f} dBm (weakest {s['low']:.0f}; about {s['first']:.0f} early in "
+                        f"the log and {s['last']:.0f} late)")
+        if q:
+            bits.append(f"signal over noise about {q['mid']:.0f} dB (lowest {q['low']:.0f})")
+        if tx:
+            bits.append(f"bit rate out about {tx['mid']:.0f} Mbit/s (lowest {tx['low']:.0f})")
+        if rx:
+            bits.append(f"in about {rx['mid']:.0f} Mbit/s (lowest {rx['low']:.0f})")
+        if grade and n["poor_answers"]:
+            bits.append(f"the radio graded the link caution or warning in {n['poor_answers']} of its {n['linked']} "
+                        "answers while linked")
+        if bits:
+            parts.append(f"{band} link: " + "; ".join(bits) + ".")
+    return " ".join(parts)
+
+
 def watch_words():
     """The robot's own checks (ModuleWatch's log names), each as ``(what it means, symptom)``."""
     words = {"SteerOff": ("steering more than 10\u00b0 from where it was told to point", "pod_wrong_direction"),
@@ -514,23 +826,90 @@ def summarize(series, wiring_map=None):
         ev(t, "warn", f"{who}: {what}.{look}", None, {"module": module, "symptom": symptom}, kind="watch", value=rule)
 
     # Decision 320: the radio stopped answering the roboRIO while the robot code ran and logged on: the
-    # radio, not the roboRIO (a roboRIO restarting ends the log, below).
+    # radio, not the roboRIO (a roboRIO restarting ends the log, below). Decision 436: each gap lined up
+    # with the battery's voltage just before it was noticed.
     sim = bool(getattr(series, "simulated", False))
-    for t, dur, to_end in radio_gaps(series, end):
+    reach = RADIO_ASK_S + RADIO_TIMEOUT_S + 1.0
+    for g in radio_power(series, end):
+        t, dur, to_end = g["t"], g["s"], g["to_end"]
+        where = {"radio": True, "low_v": g["low_v"], "dip": g["dip"]}
+        volts = ("" if g["low_v"] is None else
+                 f" The battery fell to {g['low_v']:.1f} V in the {reach:.0f} s or so before the roboRIO noticed (it asks "
+                 f"the radio every {RADIO_ASK_S:g} s): a dip that deep just before points at the radio's power feed."
+                 if g["dip"] else
+                 f" The battery held {g['low_v']:.1f} V or more in the {reach:.0f} s or so before the roboRIO noticed: "
+                 "steady voltage points away from the battery, at the radio's own power plug or the Ethernet cable.")
         if to_end:
             if dur < RADIO_MISS_S:
                 continue
             ev(t, "error", f"The radio stopped answering the roboRIO {dur:.0f} s before this log ended, and never "
-               "answered again: the radio lost power, or the whole robot did.", "robot_network", {"radio": True},
+               "answered again: the radio lost power, or the whole robot did." + volts, "robot_network", where,
                kind="radio_lost", value=dur)
         elif dur >= RADIO_REBOOT_S:
             ev(t, "error", f"The radio stopped answering the roboRIO for {dur:.0f} s while the robot code kept running: "
-               "about as long as a radio takes to restart, so the radio lost power or rebooted, not the roboRIO.",
-               "robot_network", {"radio": True}, kind="radio_lost", value=dur)
+               "about as long as a radio takes to restart, so the radio lost power or rebooted, not the roboRIO." + volts,
+               "robot_network", where, kind="radio_lost", value=dur)
         elif dur >= RADIO_MISS_S:
             ev(t, "warn", f"The radio didn't answer the roboRIO for {dur:.0f} s while the robot code kept running: "
                "too short for a radio restart, so the Ethernet cable between the radio and the roboRIO, or the "
-               "radio's power flickering.", "robot_network", {"radio": True}, kind="radio_lost", value=dur)
+               "radio's power flickering." + volts, "robot_network", where, kind="radio_lost", value=dur)
+
+    # Decision 436: what the radio said of itself: its status when it wasn't up, its Wi-Fi link dropping,
+    # and its own grade of the link.
+    said = radio_report(series)
+    for x in (said or {}).get("status", []):
+        ev(x["t"], "warn", f"The radio said its status was {x['text']}, not {RADIO_UP}: it was not up and passing "
+           "traffic then.", "robot_network", {"radio": True}, kind="radio_status", value=x["text"])
+    for band, net in (said or {}).get("nets", {}).items():
+        for x in net["drops"]:
+            sig = f" Its signal read {x['signal']:.0f} dBm in the answer before." if x["signal"] is not None else ""
+            volts = ("" if x["low_v"] is None else
+                     f" The battery fell to {x['low_v']:.1f} V just before: that points at the radio's power feed."
+                     if x["dip"] else
+                     f" The battery held {x['low_v']:.1f} V or more, so not the radio's power: the Wi-Fi itself (range, "
+                     "something in the way, the other end).")
+            ev(x["t"], "warn", f"The radio's {band} Wi-Fi link dropped: it had been linked, and in this answer it was "
+               f"not.{sig}{volts}", "robot_network", {"radio": True, "band": band, "dip": x["dip"]},
+               kind="radio_link", value=x["signal"])
+        for x in net["poor"]:
+            nums = "; ".join(([f"bit rate out {x['tx']:.0f} Mbit/s"] if x["tx"] is not None else [])
+                             + ([f"signal {x['signal']:.0f} dBm"] if x["signal"] is not None else []))
+            ev(x["t"], "info", f"The radio graded its {band} link \"{x['word']}\" (its own grade, from its bit rate)"
+               + (f": {nums}." if nums else "."), "robot_network", {"radio": True, "band": band},
+               kind="radio_quality", value=x["word"])
+
+    # Decision 434: the roboRIO's own rails, its comms-disable count, and its input against the PDH's.
+    rails = rail_faults(series)
+    for g in rails:
+        seen = "; ".join(([f"the rail read {g['volts']:.1f} V at its lowest"] if g["volts"] is not None else [])
+                         + ([f"{g['amps']:.1f} A at its highest"] if g["amps"] is not None else [])
+                         + (["the roboRIO switched the rail off"] if g["off"] else []))
+        count = "a fault" if g["n"] == 1 else f"{g['n']} faults"
+        ev(g["t"], "warn", f"The roboRIO's {g['rail']} rail counted {count} ({RAIL_FEEDS[g['rail']]})"
+           + (f": {seen}" if seen else "") + f". Look for {RAIL_LOOK[g['rail']]}."
+           + (" The roboRIO was browned out at the same time, and a brownout switches the rails off as well: fix "
+              "the brownout first, then see whether the rail still faults." if g["brownout"] else ""),
+           "servo_motor" if g["rail"] == "6 V" else "power_path", {"rail": g["rail"]}, kind="rail_fault", value=g["n"])
+    comms = comms_disables(series, end, said)
+    for c in comms:
+        why = ("The radio was not answering the roboRIO around then: see the radio's own event." if c["radio"] else
+               "The radio said its Wi-Fi link dropped around then: the wireless link, not the robot's wiring." if c["wifi"] else
+               "The radio kept answering the roboRIO's checks around then, so it did not restart; a break shorter "
+               f"than the {RADIO_ASK_S:g} s between checks could still be the Ethernet cable, else the Wi-Fi or the "
+               "Driver Station laptop." if series.get(RADIO) else
+               "The Driver Station's log for the same moment says which link went.")
+        times = "" if c["n"] == 1 else f" {c['n']} times"
+        state = " while enabled" if c["enabled"] else " (the robot was disabled)"
+        ev(c["t"], "error" if c["enabled"] else "info",
+           f"The roboRIO turned its outputs off{times} because it stopped hearing the Driver Station{state}. {why}",
+           "robot_network", {"comms": True, "radio": c["radio"], "wifi": c["wifi"]}, kind="comms_disable", value=c["n"])
+        if c["enabled"]:
+            events[-1]["when"] = _when(c["t"] - COMMS_BEFORE_S, ph)     # as it began: the robot is disabled by now
+    feed = rio_feed(series)
+    for d in (feed or {}).get("dips", []):
+        ev(d["t"], "warn", f"The roboRIO's own input fell to {d['rio_v']:.1f} V for {max(d['s'], 0.02):.2f} s while the PDH "
+           f"read {d['pdh_v']:.1f} V: the roboRIO's feed (its PDH port and fuse, its wires, its power plug), not the "
+           "battery.", "power_path", {"rio_feed": True}, kind="rio_feed", value=d["rio_v"])
     enabled = series.get("/DriverStation/Enabled") or []
     if enabled and enabled[-1][1] and not sim:
         radio = series.get(RADIO) or []
@@ -627,6 +1006,7 @@ def summarize(series, wiring_map=None):
         findings.append({"level": "info", "title": "Nobody picked which battery was in",
                          "why": "Pick it on the dashboard (Battery) after each swap, so this log counts "
                                 "toward that battery's history.", "learn": "battery"})
+    findings.extend(electrical_findings(rails, comms, feed, said, [e for e in events if e.get("kind") == "radio_lost"]))
     findings.extend(log_notes(series))
     return {"info": info, "duration_s": end, "phases": ph, "battery_min": min(batt) if batt else None,
             "loop_overruns": len(over), "enabled_s": on, "looked": look,
@@ -635,8 +1015,76 @@ def summarize(series, wiring_map=None):
             "battery": bat["battery"], "driving": driving(series),
             "faults": faults(series, ph), "faults_logged": any(k.startswith(FAULTS) for k in series),
             "radio_logged": bool(series.get(RADIO)), "radio_answered": any(v for _, v in series.get(RADIO) or []),
+            "radio": said, "rio_feed": feed,
             "simulated": bool(getattr(series, "simulated", False)),
             "replayed": bool(getattr(series, "replayed", False))}
+
+
+def electrical_findings(rails, comms, feed, radio, lost):
+    """Decisions 434 and 436, one log's findings in the summary's shape: each rail that faulted, the
+    comms-disables, the roboRIO's input sitting under the PDH's, and what the radio said of itself.
+    ``lost``: the summary's radio_lost events, for how many came just after a deep dip."""
+    out = []
+    for _, name in RAILS:
+        mine = [g for g in rails if g["rail"] == name]
+        if mine:
+            n = sum(g["n"] for g in mine)
+            out.append({"level": "warn", "title": f"The roboRIO's {name} rail faulted {wiring._times(n)}",
+                        "why": f"The roboRIO feeds {RAIL_FEEDS[name]} and counts a fault when the rail is shorted or "
+                               f"overloaded. Look for {RAIL_LOOK[name]}.", "learn": "power_path"})
+    on = [c for c in comms if c["enabled"]]
+    if on:
+        n = sum(c["n"] for c in on)
+        radio_n, wifi_n = sum(1 for c in on if c["radio"]), sum(1 for c in on if c["wifi"] and not c["radio"])
+        out.append({"level": "error", "title": f"The roboRIO stopped hearing the Driver Station {wiring._times(n)} while enabled",
+                    "why": "It turned its outputs off each time (its comms-disable count went up): the robot stops "
+                           "until the link is back. "
+                           + (f"{radio_n} came with the radio not answering the roboRIO (the radio or its power). " if radio_n else "")
+                           + (f"{wifi_n} came with the radio saying its Wi-Fi link dropped. " if wifi_n else "")
+                           + "The Driver Station's log for the same moments shows the link from the other side.",
+                    "learn": "robot_network"})
+    if feed and feed["under_v"] >= RIO_UNDER_V:
+        out.append({"level": "warn", "title": f"The roboRIO reads about {feed['under_v']:.1f} V under the PDH all through the log",
+                    "why": "Its own input sits well under what the PDH measures, so about that much is lost in the "
+                           "roboRIO's feed (its PDH port and fuse, its wires, its power plug), or the two meters "
+                           "disagree: compare them with a multimeter at the roboRIO's power plug and the PDH's input. "
+                           "A roboRIO that sees less than the battery browns out early.", "learn": "power_path"})
+    if feed and feed["dips"]:
+        low = min(d["rio_v"] for d in feed["dips"])
+        out.append({"level": "warn", "title": f"The roboRIO's own power dipped {wiring._times(len(feed['dips']))} while the PDH held",
+                    "why": f"Its input fell {RIO_DIP_V:g} V or more under the PDH's reading (down to {low:.1f} V): a "
+                           "connection in the roboRIO's own feed that opens for an instant. Wiggle test its power plug "
+                           "and its wires to the PDH; check its fuse is seated.", "learn": "wiggle_test"})
+    dips = [e for e in lost if (e.get("where") or {}).get("dip")]
+    if dips:
+        out.append({"level": "warn", "title": f"The radio went quiet just after a deep battery dip {wiring._times(len(dips))}",
+                    "why": (f"{len(dips)} of the {len(lost)} times the radio stopped answering, the battery had just fallen "
+                            if len(dips) < len(lost) else
+                            "When the radio stopped answering, the battery had just fallen " if len(lost) == 1 else
+                            "Each time the radio stopped answering, the battery had just fallen ")
+                           + f"under {battery.NEAR_MISS_V:g} V. That points at the radio's power feed: it did not ride "
+                           "through the dip. Check what powers the radio and its leads, and fix the dips themselves.",
+                    "learn": "robot_network"})
+    if radio:
+        words = radio_words(radio)
+        drops = sum(len(n["drops"]) for n in radio["nets"].values())
+        if radio["status"]:
+            texts = sorted({x["text"] for x in radio["status"]})
+            out.append({"level": "warn", "title": f"The radio said it was not up {wiring._times(len(radio['status']))}: {', '.join(texts)}",
+                        "why": f"Its status is {RADIO_UP} when it is passing traffic. Anything else in a match means it "
+                               "restarted or was being set up: its power first, then whether something reprogrammed it.",
+                        "learn": "robot_network"})
+        if drops or words:
+            out.append({"level": "warn" if drops else "info",
+                        "title": f"The radio's Wi-Fi link dropped {wiring._times(drops)}" if drops else "The radio's own numbers for its Wi-Fi link",
+                        "why": (words + " " if words else "") + "These are the radio's numbers as it gave them, one answer "
+                               f"every {RADIO_ASK_S:g} s. No limit for them is documented for this radio here, so they are "
+                               "reported, not judged: compare a bad match with a good one.", "learn": "robot_network"})
+        elif radio["answers"] and not radio["read"]:
+            out.append({"level": "info", "title": "The radio answers, but not with its status page",
+                        "why": "So there is nothing to read its Wi-Fi link from: only whether it answered.",
+                        "learn": "robot_network"})
+    return out
 
 
 def log_notes(series):

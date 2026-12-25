@@ -21,6 +21,16 @@ From match logs (AdvantageKit ``.wpilog``, one or many):
   at the same speed, or running hotter: a bolt backing out and rubbing, a bent plate, a dry bearing.
 * **The main power path**: the battery-to-PDH resistance high with every battery, not just one:
   the battery lugs, the main breaker or the Anderson SB50 rather than the batteries.
+* **CAN frames that go missing** (decision 427, :mod:`framegaps`): from REV's own log beside the match
+  log, which SPARKs went quiet together for an instant too short to count as a dropout, and so which
+  CAN cable to look at; lined up with the hits.
+* **The main power path flickering** (decision 435): the whole robot's voltage falling for an instant,
+  further than the battery explains, seen by the PDH, the roboRIO and every controller together.
+* **The roboRIO's own rails and feed** (decision 434): a 3.3 V, 5 V or 6 V rail counting a fault, the
+  roboRIO turning its outputs off because it stopped hearing the Driver Station, and its own input
+  sitting or dipping under the PDH's reading.
+* **The radio** (decision 436): each time it went quiet lined up with the battery's voltage just before,
+  its own status when it wasn't up, and its Wi-Fi link dropping or graded poorly by the radio itself.
 
 From saved test runs (no log needed):
 
@@ -43,6 +53,7 @@ import re
 
 from . import analysis as A
 from . import battery as B
+from . import framegaps as FG
 from . import logsummary as L
 from . import wiring as W
 from . import wpilog
@@ -75,6 +86,21 @@ STEER_GROW_BAD_DEG = 0.6
 DRIVE_GROW_DEG = 0.5
 GROW_RATIO = 1.5
 MECH_GROW_RATIO = 1.75
+# Decision 435: the main power path flickering: a sudden dip every meter on the robot sees together,
+# this much deeper than the battery explains when its fitted resistance is credited MAIN_R_MARGIN times
+# over (a tired battery late in a match can read well above its whole-match fit).
+MAIN_DIP_V = FLICKER_V
+MAIN_R_MARGIN = 2.0
+MAIN_BASE_S = 1.0          # "steady": each meter's middle reading over this long before
+MAIN_SUDDEN_S = 0.1        # from steady to the dip in this long
+MAIN_NEAR_S = 0.15         # the meters are read at different instants: this close counts as together
+MAIN_JOIN_S = 0.3          # dips this close together are one
+MAIN_SHARE = 0.5           # every other meter must show this share of the dip
+MAIN_MIN_CONTROLLERS = 2
+MAIN_MIN_SAMPLES = 50
+# Decision 436: a Driver Station drop lined up with the robot's voltage this long before it.
+LINK_BEFORE_S = 1.0
+KEEP = 40                  # of each kind of instant kept from one log
 
 LOOSE_LESSONS = ["build_quality", "wiggle_test", "crimp_molex_sl"]
 
@@ -283,14 +309,146 @@ def temps(series):
     return out
 
 
+class _Win:
+    """A logged value's readings in a window of time, with the one held from before it (a value is
+    logged only when it changes, so the reading before the window is still the reading as it opens)."""
+
+    def __init__(self, seq):
+        self.t = [t for t, _ in seq]
+        self.v = [v for _, v in seq]
+
+    def __len__(self):
+        return len(self.t)
+
+    def values(self, a, b):
+        i, j = bisect.bisect_left(self.t, a), bisect.bisect_right(self.t, b)
+        return self.v[max(0, i - 1):max(i, j)]
+
+
+def main_flickers(series, fit=None, jolts=(), ph=None):
+    """Decision 435: the instants the whole robot's voltage fell suddenly, further than the battery
+    explains. ``{"r_ohm", "controllers", "steps": [{"t", "when", "s", "dip_v", "low_v", "hit"}], "more",
+    "not_all"}``, or None when the log can't show it (no PDH voltage and current the battery's resistance
+    can be fitted from, no roboRIO voltage, or fewer than MAIN_MIN_CONTROLLERS controllers' voltages).
+
+    A step: the PDH's voltage MAIN_DIP_V or more under its own middle reading of the second before, after
+    taking off what the battery explains: its fitted resistance (:func:`battery.fit`) MAIN_R_MARGIN times
+    over, times how far the PDH's current rose (the highest reading within MAIN_NEAR_S either side, so a
+    current frame that arrives late still counts for the battery). It must be sudden (the voltage
+    MAIN_SUDDEN_S earlier had fallen less than half as far), and the roboRIO and every controller on the
+    bus then must each show at least MAIN_SHARE of it in their own readings. ``dip_v`` is the part the
+    battery doesn't explain; ``hit``: within AFTER_HIT_S after a jolt; ``not_all``: sudden dips the PDH
+    saw that the roboRIO or a controller did not, which are not counted.
+
+    What it can't tell: which part of the shared path (nothing measures between the battery and the
+    PDH); and a dip shorter than the 20 ms between readings can slip past a meter, and then isn't counted."""
+    def num(key, floor=None):
+        return [(t, v) for t, v in series.get(key) or [] if _finite(v) and (floor is None or v > floor)]
+
+    pdh, amps = num("/PowerDistribution/Voltage", 1), num("/PowerDistribution/TotalCurrent")
+    rio = num("/SystemStats/BatteryVoltage", 1)
+    fit = B.fit(B.pairs_from_log(series)) if fit is None else fit
+    ctrl = {m: _Win(num(f"/RealOutputs/Motors/{m}/BusVolts")) for m in L.motors_in(series)}
+    ctrl = {m: w for m, w in ctrl.items() if len(w)}
+    if not fit or len(pdh) < MAIN_MIN_SAMPLES or not amps or not rio or len(ctrl) < MAIN_MIN_CONTROLLERS:
+        return None
+    r = fit["r_ohm"]
+    V, I, R = _Win(pdh), _Win(amps), _Win(rio)
+    steps = []
+    for t, v in pdh:
+        base = V.values(t - MAIN_BASE_S, t - MAIN_SUDDEN_S)
+        if not base or max(base) - v < MAIN_DIP_V:
+            continue
+        vb = A.median(base)
+        was, near = I.values(t - MAIN_BASE_S, t - MAIN_SUDDEN_S), I.values(t - MAIN_NEAR_S, t + MAIN_NEAR_S)
+        if not was or not near:
+            continue
+        dip = vb - v - MAIN_R_MARGIN * r * max(0.0, max(near) - A.median(was))
+        if dip < MAIN_DIP_V:
+            continue
+        if steps and t - steps[-1]["end"] <= MAIN_JOIN_S:
+            s = steps[-1]
+            s["end"], s["dip_v"], s["low_v"] = t, max(s["dip_v"], dip), min(s["low_v"], v)
+        else:
+            before = V.values(t - MAIN_SUDDEN_S, t - MAIN_SUDDEN_S)
+            steps.append({"t": t, "end": t, "dip_v": dip, "low_v": v,
+                          "sudden": bool(before) and vb - before[-1] < MAIN_SHARE * (vb - v)})
+    present = {m: _At(series.get(f"/RealOutputs/Motors/{m}/Present")) for m in ctrl}
+    ph = L.phases(series) if ph is None else ph
+    out, not_all = [], 0
+    for s in steps:
+        if not s["sudden"]:
+            continue
+        a, b = s["t"], s["end"]
+
+        def fell(w):
+            base, low = w.values(a - MAIN_BASE_S, a - MAIN_SUDDEN_S), w.values(a - MAIN_NEAR_S, b + MAIN_NEAR_S)
+            if not base or not low or A.median(base) < 4:
+                return None        # no reading before it, or a controller that isn't powered
+            return A.median(base) - min(low) >= MAIN_SHARE * s["dip_v"]
+        saw = [x for x in (fell(w) for m, w in ctrl.items() if present[m](a) is not False) if x is not None]
+        if fell(R) and len(saw) >= MAIN_MIN_CONTROLLERS and all(saw):
+            out.append({"t": a, "when": L._when(a, ph), "s": round(b - a, 3), "dip_v": round(s["dip_v"], 2),
+                        "low_v": round(s["low_v"], 2), "hit": any(0 <= a - h <= AFTER_HIT_S for h in jolts)})
+        else:
+            not_all += 1
+    return {"r_ohm": r, "controllers": len(ctrl), "steps": out[:KEEP], "more": max(0, len(out) - KEEP),
+            "not_all": not_all}
+
+
+def electrical(series, jolts=(), ph=None):
+    """Decisions 434 and 436, one log's measurements for judging across logs: the roboRIO's rails
+    (``rails``), its comms-disables (``comms``), its own input against the PDH's (``rio``), and the radio
+    (``radio``: its gaps lined up with the battery's voltage, its status when not up, its Wi-Fi link
+    dropping, its own grade of the link and its numbers in words), each from :mod:`logsummary`, with when
+    in the match and whether a hit came just before. ``link``: the Driver Station's drops, once its log is
+    lined up with this one (``series.link``, :func:`dslog.link`), each with the lowest the robot's own
+    voltage read in the LINK_BEFORE_S before it."""
+    ph = L.phases(series) if ph is None else ph
+
+    def mark(x, hit=False):
+        x = dict(x, when=L._when(x["t"], ph))
+        if hit:
+            x["hit"] = any(0 <= x["t"] - h <= AFTER_HIT_S for h in jolts)
+        return x
+
+    said = L.radio_report(series)
+    feed = L.rio_feed(series)
+    nets = (said or {}).get("nets", {})
+    volts = L._bus_volts(series)
+    link = getattr(series, "link", None)
+    if link:
+        drops = []
+        for d in link["drops"][:KEEP]:
+            low = L._lowest(volts, d["t"] - LINK_BEFORE_S, d["t"] + 0.1) if volts else d.get("volts")
+            drops.append(mark(dict(d, low_v=low, dip=low is not None and low < B.NEAR_MISS_V)))
+        link = dict(link, drops=drops)
+    return {"rails": [mark(g, True) for g in L.rail_faults(series)[:KEEP]],
+            # A comms-disable while enabled is placed as it began: by the time it is counted the robot is disabled.
+            "comms": [dict(c, when=L._when(c["t"] - (L.COMMS_BEFORE_S if c["enabled"] else 0.0), ph))
+                      for c in L.comms_disables(series, None, said)[:KEEP]],
+            "rio": {"under_v": feed["under_v"], "dips": [mark(d, True) for d in feed["dips"][:KEEP]]} if feed else None,
+            "radio": {"logged": bool(series.get(L.RADIO)),
+                      "gaps": [mark(g) for g in L.radio_power(series)[:KEEP]],
+                      "status": [mark(x) for x in (said or {}).get("status", [])[:KEEP]],
+                      "drops": [mark(dict(x, band=band)) for band, n in nets.items() for x in n["drops"]][:KEEP],
+                      "poor": sum(n["poor_answers"] for n in nets.values()),
+                      "linked": sum(n["linked"] for n in nets.values()), "words": L.radio_words(said, grade=False)},
+            "link": link}
+
+
 def read_log(series, name="", ports=None):
     """Everything this module measures in one match log, before judging."""
     bat = series.get("/RealOutputs/SlothTune/Battery") or []
+    jolts = hits(series)
+    ph = L.phases(series)
+    fit = B.fit(B.pairs_from_log(series))
     return {"name": name, "simulated": bool(getattr(series, "simulated", False)),
-            "motors": L.motors_in(series), "hits": hits(series), "feeds": motor_feeds(series, ports),
+            "motors": L.motors_in(series), "hits": jolts, "feeds": motor_feeds(series, ports),
+            "frames": FG.read(series, jolts, ph), "main": main_flickers(series, fit, jolts, ph),
+            "electrical": electrical(series, jolts, ph),
             "events": motor_events(series), "can": can_by_motion(series), "drag": drag(series),
-            "temps": temps(series), "battery": {"id": bat[-1][1] if bat else None,
-                                                "fit": B.fit(B.pairs_from_log(series))}}
+            "temps": temps(series), "battery": {"id": bat[-1][1] if bat else None, "fit": fit}}
 
 
 # ---------------------------------------------------------------- judging
@@ -455,7 +613,289 @@ def judge_logs(logs, wiring_map=None):
                 "loose mount letting it twist.",
                 "Robot off: turn that mechanism by hand and compare it with the others; check its bolts and mounts.",
                 learn=["build_quality"], problems=["motor_hot", "robot_slow"], logs=len(hot)))
+
+    # Decision 427: CAN frames that went missing, and where on the chain that points.
+    F += [_finding(**d) for d in FG.judge(logs, wiring_map)]
+    # Decisions 434 to 436: the roboRIO's rails and its own feed, the main power path, and the radio.
+    return F + judge_main(logs) + judge_electrical(logs)
+
+
+def _across(logs, part, key):
+    """``[(log, one instant)]`` of one kind (``key`` under ``part``) from every log's measurements. A read
+    kept from before the measurement existed has none."""
+    out = []
+    for g in logs:
+        d = g.get("electrical") or {}
+        for p in part.split("."):
+            d = (d.get(p) or {}) if p else d
+        out += [(g, x) for x in d.get(key) or []]
+    return out
+
+
+def _list(evs, most=6):
+    """When each happened, the first few, with the log's name when there are several logs."""
+    many = len({id(g) for g, _ in evs}) > 1
+    parts = [(x.get("when") or f"{x['t']:.1f} s") + (f" in {g['name']}" if many and g.get("name") else "")
+             for g, x in evs[:most]]
+    return ", ".join(parts) + (f" and {len(evs) - most} more" if len(evs) > most else "")
+
+
+def _in_logs(evs):
+    return len({id(g) for g, _ in evs})
+
+
+def judge_main(logs):
+    """Decision 435: the main power path flickering, across the logs' :func:`main_flickers`: three times,
+    or in two logs. It names the path every device shares, never which part of it."""
+    steps = [(g, x) for g in logs for x in (g.get("main") or {}).get("steps") or []]
+    k = _in_logs(steps)
+    total = len(steps) + sum((g.get("main") or {}).get("more") or 0 for g in logs)
+    if not (total >= 3 or k >= 2):
+        return []
+    after = sum(1 for _, x in steps if x.get("hit"))
+    lo, hi = min(x["dip_v"] for _, x in steps), max(x["dip_v"] for _, x in steps)
+    low = min(x["low_v"] for _, x in steps)
+    ohm = A.median([g["main"]["r_ohm"] for g in logs if (g.get("main") or {}).get("steps")])
+    ctrl = min(g["main"]["controllers"] for g in logs if (g.get("main") or {}).get("steps"))
+    by = f"{lo:.1f} V" if hi - lo < 0.05 else f"{lo:.1f} to {hi:.1f} V"
+    return [_finding(
+        "main_flicker", "bad" if total >= 6 or after >= 2 else "warn",
+        f"The whole robot's voltage dips for an instant, {W._times(total)}: the main power path",
+        f"The voltage fell suddenly {W._times(total)} in {_plural(k, 'log')}, to as low as {low:.1f} V"
+        + (f", {after} of them within a second after a hit" if after else "")
+        + f": {by} further than the battery explains for the current drawn then (its resistance measured "
+        f"{ohm * 1000:.0f} mΩ in these logs, and it was allowed {MAIN_R_MARGIN:g} times that). The PDH, the roboRIO and "
+        f"all {ctrl} motor controllers saw each one at the same instant. When: {_list(steps)}.",
+        "A dip every device sees together, deeper than the battery explains, comes from the path they all "
+        "share: the battery's lugs, the battery connector, the main breaker, or the PDH's input. The logs can't "
+        "say which of those: nothing measures between them.",
+        "Robot off: try to turn each battery lug and each main breaker nut by hand (none should move), push the "
+        "two halves of the battery connector together and look inside each for a contact that is burned or has "
+        "backed out, and tug the wires at the PDH's input. If it happens with one battery only, look at that "
+        "battery's lugs and its half of the connector.",
+        where="Battery to PDH: lugs, battery connector, main breaker, PDH input",
+        learn=["power_path", "build_quality", "wiggle_test"], problems=["cuts_out"], logs=k)]
+
+
+def judge_electrical(logs):
+    """Decisions 434 and 436 across the logs' :func:`electrical`: the roboRIO's rails, its comms-disables,
+    its own feed, and the radio. Each says what was seen, where to look and what the logs can't tell."""
+    F = []
+
+    def hit_txt(evs):
+        n = sum(1 for _, x in evs if x.get("hit"))
+        return f", {n} of them within a second after a hit" if n else ""
+
+    # 434: a rail's fault count going up.
+    for _, rail in L.RAILS:
+        evs = [(g, x) for g, x in _across(logs, "", "rails") if x["rail"] == rail]
+        if not evs:
+            continue
+        n, k = sum(x["n"] for _, x in evs), _in_logs(evs)
+        browned = sum(1 for _, x in evs if x.get("brownout"))
+        volts = [x["volts"] for _, x in evs if x.get("volts") is not None]
+        amps = [x["amps"] for _, x in evs if x.get("amps") is not None]
+        extra = "; ".join(([f"the rail read {min(volts):.1f} V at its lowest"] if volts else [])
+                          + ([f"{max(amps):.1f} A at its highest"] if amps else [])
+                          + (["the roboRIO switched the rail off"] if any(x.get("off") for _, x in evs) else []))
+        F.append(_finding(
+            "rail", "bad" if k >= 2 or n >= 3 else "warn", f"The roboRIO's {rail} rail faulted {W._times(n)}",
+            f"The roboRIO's fault count for its {rail} rail went up {W._times(n)} in {_plural(k, 'log')}{hit_txt(evs)}. "
+            f"When: {_list(evs)}." + (f" Around then {extra}." if extra else "")
+            + (f" {browned} of them came while the roboRIO was browned out." if browned else ""),
+            f"The roboRIO feeds {L.RAIL_FEEDS[rail]}, and counts a fault when that rail is shorted or asked for "
+            "more current than it can give. The count says that it happened, not which pin or wire."
+            + (" A brownout switches the rails off as well: where the two came together, fix the brownout first, "
+               "then see whether the rail still faults." if browned else ""),
+            f"Look for {L.RAIL_LOOK[rail]}.",
+            where=f"roboRIO: {rail} rail", learn=["servo_motor" if rail == "6 V" else "power_path", "build_quality"],
+            problems=["cuts_out"], logs=k))
+
+    # 434: the roboRIO turning its outputs off because it stopped hearing the Driver Station.
+    evs = [(g, x) for g, x in _across(logs, "", "comms") if x.get("enabled")]
+    if evs:
+        n, k = sum(x["n"] for _, x in evs), _in_logs(evs)
+        quiet = sum(1 for _, x in evs if x.get("radio"))
+        wifi = sum(1 for _, x in evs if x.get("wifi") and not x.get("radio"))
+        logged = sum(1 for g, x in evs if (g["electrical"].get("radio") or {}).get("logged"))
+        rest = logged - sum(1 for g, x in evs if (g["electrical"].get("radio") or {}).get("logged")
+                            and (x.get("radio") or x.get("wifi")))
+        F.append(_finding(
+            "comms_disable", "bad" if n >= 2 or k >= 2 else "warn",
+            f"The roboRIO stopped hearing the Driver Station {W._times(n)} while enabled",
+            f"The roboRIO's comms-disable count went up {W._times(n)} with the robot enabled, in {_plural(k, 'log')}. "
+            f"When: {_list(evs)}."
+            + (f" {quiet} came while the radio was not answering the roboRIO." if quiet else "")
+            + (f" {wifi} came as the radio said its Wi-Fi link had dropped." if wifi else "")
+            + (f" Around the other {rest}, the radio kept answering the roboRIO's checks." if rest and (quiet or wifi) else
+               " The radio kept answering the roboRIO's checks around each." if rest else ""),
+            "The roboRIO turns its outputs off when it stops hearing the Driver Station, and counts it: the robot "
+            "stops until the link is back. The robot's log shows only the robot's end of the link.",
+            "Where the radio was not answering the roboRIO: the radio's power and the Ethernet cable between them. "
+            f"Where it kept answering: the Wi-Fi or the Driver Station laptop (a break shorter than the {L.RADIO_ASK_S:g} s "
+            "between the roboRIO's checks could still be that cable). The Driver Station's log of the same match "
+            "shows the other end: keep it on this laptop so the log check can read it.",
+            where="The link: radio, Ethernet cable, Wi-Fi, Driver Station", learn=["robot_network"],
+            problems=["no_comms", "cuts_out"], logs=k))
+
+    # 434: the roboRIO's own input against the PDH's.
+    unders = [g["electrical"]["rio"]["under_v"] for g in logs if (g.get("electrical") or {}).get("rio")]
+    if unders and A.median(unders) >= L.RIO_UNDER_V:
+        F.append(_finding(
+            "rio_feed", "warn", f"The roboRIO reads about {A.median(unders):.1f} V under the PDH",
+            f"Through {_plural(len(unders), 'log')} the roboRIO's own input voltage sat about {A.median(unders):.1f} V "
+            "under the PDH's reading"
+            + (f" (each log's middle difference: {min(unders):.1f} to {max(unders):.1f} V)." if len(unders) > 1 else "."),
+            "Either about that much is lost in the roboRIO's feed (its PDH port and fuse, its wires, its power "
+            "plug), or the two meters disagree: the logs can't tell those apart. A roboRIO that sees less than "
+            "the battery browns out early.",
+            "With a multimeter, robot on and disabled, measure at the roboRIO's power plug and at the PDH's input. "
+            "If the plug really reads low: reseat the roboRIO's fuse in the PDH, strip and clamp its wires again, "
+            "and tighten its plug's screws.",
+            where="roboRIO power feed", learn=["power_path"], problems=["cuts_out"], logs=len(unders)))
+    evs = _across(logs, "rio", "dips")
+    if len(evs) >= 2:
+        k, after = _in_logs(evs), sum(1 for _, x in evs if x.get("hit"))
+        F.append(_finding(
+            "rio_dip", "bad" if k >= 2 or after >= 2 else "warn",
+            f"The roboRIO's own power dipped {W._times(len(evs))} while the PDH held",
+            f"The roboRIO's input fell {L.RIO_DIP_V:g} V or more under the PDH's reading {W._times(len(evs))} in "
+            f"{_plural(k, 'log')}{hit_txt(evs)}, down to {min(x['rio_v'] for _, x in evs):.1f} V. When: {_list(evs)}.",
+            "A dip the roboRIO sees and the PDH does not is in the roboRIO's own feed: a connection that opens for "
+            "an instant (its fuse in the PDH, its wires, or its power plug). The logs can't say which of those.",
+            "Wiggle test the roboRIO's power plug and its wires to the PDH with the robot on and disabled; reseat "
+            "its fuse; tie the wires down near the plug so they can't pull on it.",
+            where="roboRIO power feed", learn=["wiggle_test", "power_path", "build_quality"], problems=["cuts_out"], logs=k))
+
+    # 436: each time the radio went quiet, against the battery's voltage just before.
+    gaps, link = _across(logs, "radio", "gaps"), _across(logs, "link", "drops")
+    g_dip, l_dip = [e for e in gaps if e[1].get("dip")], [e for e in link if e[1].get("dip")]
+    g_ok = [e for e in gaps if e[1].get("low_v") is not None and not e[1].get("dip")]
+    l_ok = [e for e in link if e[1].get("low_v") is not None and not e[1].get("dip")]
+    reach = L.RADIO_ASK_S + L.RADIO_TIMEOUT_S + 1.0
+    seen = []
+    if gaps:
+        seen.append(f"The radio stopped answering the roboRIO {W._times(len(gaps))} in {_plural(_in_logs(gaps), 'log')}"
+                    + ((f"; before {len(g_dip)} of them" if len(g_dip) < len(gaps) else
+                        ", after" if len(gaps) == 1 else ", each time after")
+                       + f" the battery had fallen under {B.NEAR_MISS_V:g} V (to "
+                       f"{min(x['low_v'] for _, x in g_dip):.1f} V) in the {reach:.0f} s or so before the roboRIO noticed "
+                       f"(it asks every {L.RADIO_ASK_S:g} s): {_list(g_dip)}." if g_dip else
+                       f", and the battery held {min(x['low_v'] for _, x in g_ok):.1f} V or more in the {reach:.0f} s or so "
+                       f"before {'it' if len(g_ok) == 1 else 'each'}: {_list(g_ok)}." if g_ok else "."))
+    if link:
+        seen.append(f"The Driver Station lost the robot {W._times(len(link))}"
+                    + ((f"; {len(l_dip)} came" if len(l_dip) < len(link) else "," if len(link) == 1 else ", each time")
+                       + f" within about a second after the battery fell under {B.NEAR_MISS_V:g} V (to "
+                       f"{min(x['low_v'] for _, x in l_dip):.1f} V): {_list(l_dip)}." if l_dip else
+                       f", with the battery at {min(x['low_v'] for _, x in l_ok):.1f} V or more in the second before "
+                       f"{'it' if len(l_ok) == 1 else 'each'}: {_list(l_ok)}." if l_ok else "."))
+        seen.append(_link_words(link))
+    k = _in_logs(gaps + link)
+    if g_dip or l_dip:
+        n = len(g_dip) or len(l_dip)
+        steady = len(g_ok) if g_dip else len(l_ok)
+        F.append(_finding(
+            "radio_power", "bad" if n >= 2 else "warn",
+            (f"The radio went quiet just after a deep battery dip {W._times(n)}" if g_dip else
+             f"The Driver Station lost the robot just after a deep battery dip {W._times(n)}"),
+            " ".join(s for s in seen if s),
+            "A deep dip just before the radio goes quiet points at the radio's power feed: it did not ride through "
+            "the dip. The radio's own supply voltage is not logged, so this says where to look, not what failed."
+            + (f" The other {steady} came with the battery steady: for those, the radio's power plug, the Ethernet "
+               "cable or the Wi-Fi." if steady else ""),
+            "Check what powers the radio and every joint in its leads, then fix the dips themselves: the battery, "
+            "and how much current the robot asks for at once (After the match lists them).",
+            where="Radio power feed", learn=["robot_network", "power_path"], problems=["no_comms", "cuts_out"], logs=k))
+    elif len(g_ok) >= 2 or len(l_ok) >= 2 or (g_ok and l_ok):
+        F.append(_finding(
+            "radio_steady", "warn",
+            (f"The radio went quiet {W._times(len(g_ok))} with the battery steady" if g_ok else
+             f"The Driver Station lost the robot {W._times(len(l_ok))} with the battery steady"),
+            " ".join(s for s in seen if s),
+            "Steady voltage points away from the battery. "
+            + ("The roboRIO reaches the radio over the Ethernet cable, so a radio that stops answering it is the "
+               "radio's own power plug or that cable." if g_ok else
+               "The Driver Station reaches the robot through the Wi-Fi (or a tether cable), the radio, and the "
+               "Ethernet cable to the roboRIO: one of those, and the logs can't say which."),
+            ("Wiggle test the radio's power plug and the Ethernet cable at both ends with the robot on; replace a "
+             "cable whose latch is broken." if g_ok else
+             "Wiggle test the Ethernet cable between the radio and the roboRIO; compare the Wi-Fi numbers above "
+             "with a match that had no drop."),
+            where="Radio: power plug, Ethernet cable, Wi-Fi", learn=["robot_network", "wiggle_test"],
+            problems=["no_comms", "cuts_out"], logs=k))
+
+    # 436: what the radio said of itself.
+    evs = _across(logs, "radio", "status")
+    if evs:
+        texts = sorted({x["text"] for _, x in evs})
+        F.append(_finding(
+            "radio_status", "warn", f"The radio said it was not up {W._times(len(evs))}: {', '.join(texts)}",
+            f"The radio's own status read {W._and(texts)}, not {L.RADIO_UP}, {W._times(len(evs))} in "
+            f"{_plural(_in_logs(evs), 'log')}. When: {_list(evs)}.",
+            f"The radio says {L.RADIO_UP} when it is up and passing traffic. Anything else in a match means it "
+            "had restarted or was being set up. The log can't say why it restarted.",
+            "Its power first: a radio that restarts lost power. Then whether anything set it up again mid-event.",
+            where="Radio", learn=["robot_network"], problems=["no_comms"], logs=_in_logs(evs)))
+    evs = _across(logs, "radio", "drops")
+    poor = [(g, (g["electrical"]["radio"]["poor"], g["electrical"]["radio"]["linked"])) for g in logs
+            if ((g.get("electrical") or {}).get("radio") or {}).get("poor")]
+    poor_n = sum(p for _, (p, _) in poor)
+    if evs or poor_n >= 3 or len(poor) >= 2:
+        words = next((w for g in reversed(logs) if (w := ((g.get("electrical") or {}).get("radio") or {}).get("words"))), "")
+        dips = sum(1 for _, x in evs if x.get("dip"))
+        steady = sum(1 for _, x in evs if x.get("low_v") is not None and not x.get("dip"))
+        sig = [x["signal"] for _, x in evs if x.get("signal") is not None]
+        seen = []
+        if evs:
+            seen.append(f"The radio said its Wi-Fi link had dropped {W._times(len(evs))} in "
+                        f"{_plural(_in_logs(evs), 'log')}: {_list(evs)}.")
+            if sig:
+                seen.append(f"Its signal read {min(sig):.0f} dBm in the answer before." if min(sig) == max(sig) else
+                            f"Its signal read {min(sig):.0f} to {max(sig):.0f} dBm in the answer before.")
+            if dips:
+                seen.append(f"{dips} came just after the battery fell under {B.NEAR_MISS_V:g} V.")
+            if steady:
+                seen.append("The battery was steady before "
+                            + ("it." if len(evs) == 1 else "each." if steady == len(evs) else f"the other {steady}."))
+        if poor_n:
+            seen.append(f"The radio graded the link caution or warning (its own grade, from its bit rate) in {poor_n} "
+                        f"of {sum(n for _, (_, n) in poor)} answers while linked.")
+        if words:
+            seen.append(f"In the latest log with its numbers: {words}")
+        F.append(_finding(
+            "radio_wifi", "warn",
+            (f"The radio's Wi-Fi link dropped {W._times(len(evs))}" if evs else
+             f"The radio graded its Wi-Fi link caution or warning in {poor_n} of its answers"),
+            " ".join(seen),
+            "These are the radio's own words and numbers, one answer every "
+            f"{L.RADIO_ASK_S:g} s. " + ("A drop just after a deep battery dip points at the radio's power. " if dips else "")
+            + "With the battery steady, a link that drops or is graded poorly is the wireless link itself: range, "
+            "something between the radios, a crowded band, or the other end. No limit for signal or bit rate is "
+            "documented for this radio here, so those numbers are reported, not judged.",
+            "Compare the radio's numbers in a bad match with a good one. Look at where the radio sits: metal and "
+            "motors around it block its signal. At an event, ask the field crew what their end saw.",
+            where="Radio: Wi-Fi link", learn=["robot_network"], problems=["no_comms"], logs=max(_in_logs(evs), len(poor))))
     return F
+
+
+def _link_words(link):
+    """The Wi-Fi numbers the Driver Station logged before its drops, in a sentence, or "" with none.
+    Reported only: no limit for them is documented, nor the scale of the signal number."""
+    sig = [x["signal"] for _, x in link if x.get("signal") is not None]
+    mbit = [x["mbit"] for _, x in link if x.get("mbit") is not None]
+    usual = next((g["electrical"]["link"] for g, _ in link if g["electrical"]["link"].get("signal")
+                  or g["electrical"]["link"].get("mbit")), None)
+    if not (sig or mbit) or not usual:
+        return ""
+    parts = []
+    if sig and usual.get("signal"):
+        parts.append(f"a Wi-Fi signal of {min(sig):g} to {max(sig):g} (typically {usual['signal']['mid']:g} through the "
+                     f"session; {usual['signal']['first']:g} early and {usual['signal']['last']:g} late)")
+    if mbit and usual.get("mbit"):
+        parts.append(f"a bit rate of {min(mbit):.0f} to {max(mbit):.0f} Mbit/s (typically {usual['mbit']['mid']:.0f})")
+    return ("In the second before those drops the Driver Station logged " + " and ".join(parts)
+            + ", as it gives them: no limit for these is documented here.") if parts else ""
 
 
 def judge_batteries(entries):
@@ -597,6 +1037,19 @@ def can_not_see(logs, backlash_seen):
     if real and not any(g["hits"] for g in real):
         out.append("No hits found in the logs (or they don't have the module states), so nothing could be "
                    "matched to a jolt.")
+    if real and not any(g.get("frames") for g in real):
+        out.append("CAN frames that go missing for an instant: no REV's own log (REV_*.revlog) was found beside "
+                   "these match logs, or it couldn't be lined up with them. Copy the robot's .revlog files into "
+                   "the same folder.")
+    elif real:
+        out.append(f"CAN frames that go missing: {FG.UNSEEN} {FG.PLUG}")
+    if real and not any(g.get("main") for g in real):
+        out.append("The main power path flickering: that needs the PDH's voltage and current, the roboRIO's "
+                   "voltage and two or more motor controllers' voltages in the same log, with the current moving "
+                   "enough to measure the battery. These logs lack one of them.")
+    if real and not any(((g.get("electrical") or {}).get("radio") or {}).get("logged") for g in real):
+        out.append("The radio: these logs don't have the radio's answers to the roboRIO (the robot library logs "
+                   "them), so nothing says when it went quiet or what it said of its Wi-Fi link.")
     if not backlash_seen.get("steer"):
         out.append("No steering runs to measure the steering's slack: run Tune drive train's steering test a few "
                    "times over the season.")
@@ -617,6 +1070,7 @@ def report(log_reads, battery_entries, backlash, wiring_map=None):
     seen = backlash[1]
     return {"ok": True, "findings": F,
             "read": {"logs": len(real), "simulated_skipped": len(log_reads) - len(real),
+                     "frame_logs": sum(1 for g in real if g.get("frames")),
                      "hits": sum(len(g["hits"]) for g in real),
                      "steer_sessions": max((len(v) for v in seen["steer"].values()), default=0),
                      "drive_sessions": max((len(v) for v in seen["drive"].values()), default=0),
@@ -626,13 +1080,18 @@ def report(log_reads, battery_entries, backlash, wiring_map=None):
 
 
 def read_folder(folder, newest=10, ports=None):
-    """The newest ``newest`` match logs in a folder, each read and measured (errors skipped)."""
+    """The newest ``newest`` match logs in a folder, each read and measured (errors skipped). REV's own
+    log beside one is read for its missing frames only (decision 427)."""
+    from . import otherlogs
+
     files = sorted((os.path.join(folder, f) for f in os.listdir(folder) if wpilog.is_log(f)),
                    key=os.path.getmtime, reverse=True)[:newest]
     out, bad = [], []
     for f in files:
         try:
-            out.append(read_log(L.read(f), os.path.basename(f), ports))
+            series = L.read(f)
+            otherlogs.add_all(series, f, fill=False)
+            out.append(read_log(series, os.path.basename(f), ports))
         except (OSError, ValueError) as e:
             bad.append(f"{os.path.basename(f)}: {e}")
     return out, bad

@@ -539,6 +539,11 @@ const LogCheck = (() => {
       const causes = (x.causes || []).map(c => `<li><div class="pmd-ch"><span class="pm-like l-${c.likely.replace(" ", "-")}">${esc(LIKE[c.likely] || c.likely)}</span><b>${esc(c.cause)}</b></div>
         ${c.check ? `<p><span class="pmd-k">Check</span>${esc(c.check)}</p>` : ""}${c.fix ? `<p><span class="pmd-k">Fix</span>${esc(c.fix)}</p>` : ""}</li>`).join("");
       const learn = (x.learn || []).filter(id => Learn.L && Learn.L[id]).map(id => Learn.term(id, Learn.L[id].title)).join(" · ");
+      // Decision 427: the measurements behind a finding, as a table (every SPARK's missing frames).
+      const tbl = x.table ? `<h3>${esc(x.table.title || "The measurements")}</h3>
+        <div class="tblwrap"><table class="t"><thead><tr>${x.table.head.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead>
+        <tbody>${x.table.rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+        ${x.table.note ? `<p class="small muted">${esc(x.table.note)}</p>` : ""}` : "";
       o.detail.innerHTML = `<div class="pmd-top"><span class="level ${cls}">${word}</span><span class="pm-trend t-${x.trend}">${esc(TREND[x.trend] || "")}</span>
           ${x.worst ? `<span class="small muted">${esc(x.worst)}</span>` : ""}${o.closeLabel ? `<button class="btn small pmd-x" data-tip="match.after-close">${esc(o.closeLabel)}</button>` : ""}</div>
         <h2 id="${o.key}-dh">${esc(x.title)}</h2>
@@ -551,7 +556,7 @@ const LogCheck = (() => {
           <div><h3>Possible causes <span class="small muted">most likely first</span></h3><ol class="pmd-causes">${causes}</ol>
             ${learn ? `<p class="small">Learn: ${learn}</p>` : ""}
             ${x.symptom && o.symptom ? `<button class="btn small pmd-tr">Troubleshoot it step by step</button>` : ""}</div>
-        </div>`;
+        </div>${tbl}`;
       if (o.onOpen) o.onOpen();
       const xb = $(".pmd-x", o.detail);
       if (xb) xb.onclick = close;

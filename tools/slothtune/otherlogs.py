@@ -234,10 +234,15 @@ def add_dslog(series, log, offset, period):
     return True
 
 
-def add_all(series, path, names=None, ds_files=()):
+def add_all(series, path, names=None, ds_files=(), fill=True):
     """Adds to ``series`` what this match's other logs have. Returns what was used and what wasn't:
-    ``{"used": [sentence], "unused": [sentence]}``."""
-    from . import dslog, revlog
+    ``{"used": [sentence], "unused": [sentence]}``.
+
+    Decision 427: REV's log, once lined up, also leaves each SPARK's missing frames on the series
+    (``series.frames``, :func:`framegaps.measure`, on the match log's clock). Decision 436: the Driver
+    Station's log, once lined up, leaves its drops and Wi-Fi numbers (``series.link``, :func:`dslog.link`).
+    ``fill=False`` does only those: no readings are added to the series (build quality's own folder read)."""
+    from . import dslog, framegaps, revlog
 
     out = {"used": [], "unused": []}
     volts, on = _battery(series), series.get("/DriverStation/Enabled") or []
@@ -282,6 +287,11 @@ def add_all(series, path, names=None, ds_files=()):
 
     hit = best(near["revlogs"], rev, "REV's own log")
     if hit:
+        series.frames = framegaps.measure(hit[2], hit[3], os.path.basename(hit[1]))
+    if hit and not fill:
+        out["used"].append(f"REV's own log ({os.path.basename(hit[1])}), lined up by the battery's voltage (match {hit[0]:.0%})"
+                           ": each SPARK's missing frames")
+    elif hit:
         got, strangers = add_revlog(series, hit[2], hit[3], names or {})
         out["used"].append(f"REV's own log ({os.path.basename(hit[1])}), lined up by the battery's voltage (match {hit[0]:.0%})"
                            + (f": each SPARK's own readings for {len(got)} motors" if got else ": the match log already had its readings"))
@@ -290,7 +300,8 @@ def add_all(series, path, names=None, ds_files=()):
                                  + ", ".join(str(c) for c in strangers) + ".")
     hit = best(near["dslogs"], ds, "The Driver Station's log")
     if hit:
-        got = add_dslog(series, hit[2], hit[3], dslog.PERIOD)
+        series.link = dslog.link(hit[2], hit[3])
+        got = fill and add_dslog(series, hit[2], hit[3], dslog.PERIOD)
         out["used"].append(f"The Driver Station's log ({os.path.basename(hit[1])}), lined up by the battery's voltage (match {hit[0]:.0%})"
                            + (": the current on every PDH channel" if got else ""))
     return out

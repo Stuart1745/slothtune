@@ -35,7 +35,7 @@ import re
 import struct
 from collections import Counter
 
-from . import wpilog
+from . import battery, wpilog
 
 LOG_DIRS = [os.path.join(os.environ.get("PUBLIC", r"C:\Users\Public"), "Documents", "FRC", "Log Files"),
             os.path.join(os.environ.get("PUBLIC", r"C:\Users\Public"), "Documents", "FRC", "Log Files", "DSLogs")]
@@ -43,6 +43,7 @@ LV_EPOCH = -2082844800          # 1904-01-01 00:00 UTC, in unix seconds
 PERIOD = 0.02
 GROUP = "Driver Station log"
 MIN_DROP = 3                    # records (60 ms): shorter gaps are a lost packet or two, not a drop
+LINK_BEFORE = 50                # records (1 s): what the log said just before a drop (decision 436)
 
 
 def _lv_time(data, at):
@@ -143,20 +144,61 @@ def _runs(flags, min_len=1):
     return out
 
 
+def _spread(vals):
+    """A reading through a session: ``{"mid", "low", "high", "first", "last"}`` (``first`` and ``last``:
+    the middle of the first and of the last third, so one that fell shows), or None with nothing recorded."""
+    if not vals:
+        return None
+    k = max(1, len(vals) // 3)
+    mid = lambda xs: sorted(xs)[len(xs) // 2]  # noqa: E731
+    return {"mid": mid(vals), "low": min(vals), "high": max(vals), "first": mid(vals[:k]), "last": mid(vals[-k:])}
+
+
+def link(log, offset=0.0):
+    """Decision 436: the link as the Driver Station recorded it, on another log's clock (``offset``
+    seconds added). ``{"drops": [{"t", "s", "enabled", "volts", "signal", "mbit"}], "signal", "mbit"}``:
+    each drop (MIN_DROP records or more with no robot, between the first and the last time it was heard)
+    with what the log said in the second before it: the battery's lowest voltage, and the middle Wi-Fi
+    signal and bit rate; then the signal and the bit rate through the whole session (:func:`_spread`).
+
+    The Wi-Fi numbers are reported as logged, never judged: no limit for them is documented, nor the
+    scale of the signal number, and many sessions record zeros (left out; None when that is all there is).
+    The voltage is the last the Driver Station heard, so a dip in the instant the link went is not in it."""
+    conn = log["connected"]
+    heard = [i for i, c in enumerate(conn) if c]
+    if not heard:
+        return {"drops": [], "signal": None, "mbit": None}
+    first, last = heard[0], heard[-1]
+    on = [i for i in range(first, last + 1) if conn[i]]
+    mid = lambda xs: sorted(xs)[len(xs) // 2] if xs else None  # noqa: E731
+    drops = []
+    for s, n in _runs([not c for c in conn[first:last + 1]], MIN_DROP):
+        i = first + s
+        before = [j for j in range(max(first, i - LINK_BEFORE), i) if conn[j]]
+        volts = [log["volts"][j] for j in before if log["volts"][j] > 0]
+        drops.append({"t": round(i * PERIOD + offset, 2), "s": round(n * PERIOD, 2),
+                      "enabled": bool(i > 0 and log["enabled"][i - 1]),
+                      "volts": round(min(volts), 2) if volts else None,
+                      "signal": mid([log["wifi_db"][j] for j in before if log["wifi_db"][j] > 0]),
+                      "mbit": mid([log["wifi_mb"][j] for j in before if log["wifi_mb"][j] > 0])})
+    return {"drops": drops, "signal": _spread([log["wifi_db"][i] for i in on if log["wifi_db"][i] > 0]),
+            "mbit": _spread([log["wifi_mb"][i] for i in on if log["wifi_mb"][i] > 0])}
+
+
 _PING = re.compile(r"([A-Za-z][\w ]*?)(?:\((\.\d+)\))?-(GOOD|bad)", re.I)
 
 
 def summary(log, events=(), name=""):
     """What one session's link did: drops, trip time, packet loss, brownouts, CPU, and which links
-    the Driver Station's own ping found bad."""
+    the Driver Station's own ping found bad. Decision 436: each drop also has what the log said in the
+    second before it (``volts_before``, ``signal_before``, ``mbit_before``), and ``wifi`` is the Wi-Fi
+    signal and bit rate through the session (:func:`link`)."""
     conn = log["connected"]
     heard = [i for i, c in enumerate(conn) if c]
     first, last = (heard[0], heard[-1]) if heard else (0, -1)
-    drops = []
-    for s, n in _runs([not c for c in conn[first:last + 1]], MIN_DROP):
-        i = first + s
-        drops.append({"at_s": round(i * PERIOD, 2), "length_s": round(n * PERIOD, 2),
-                      "while_enabled": bool(i > 0 and log["enabled"][i - 1])})
+    lk = link(log)
+    drops = [{"at_s": x["t"], "length_s": x["s"], "while_enabled": x["enabled"], "volts_before": x["volts"],
+              "signal_before": x["signal"], "mbit_before": x["mbit"]} for x in lk["drops"]]
     on = [i for i in range(first, last + 1) if conn[i]]
     trip = [log["trip_ms"][i] for i in on]
     loss = [log["loss"][i] for i in on]
@@ -178,6 +220,7 @@ def summary(log, events=(), name=""):
             "cpu_p95_pct": round(100 * _pct([log["cpu"][i] for i in on], 0.95), 1) if on else None,
             "can_p95_pct": round(100 * _pct([log["can"][i] for i in on], 0.95), 1) if on else None,
             "overruns": sum(1 for _, t in events if t and _OVERRUN.match(t)),
+            "wifi": {"signal": lk["signal"], "mbit": lk["mbit"]},
             "ping_bad": dict(bad.most_common()), "messages": msgs.most_common(8)}
 
 
@@ -552,7 +595,7 @@ def checks(s):
                           f"{where}, the robot went quiet "
                           + ", ".join(f"at {d['at_s']:g} s" for d in drops[:5]) + ("..." if len(drops) > 5 else "")
                           + ". With no brownout at the same time, look for a loose radio power or Ethernet connection, "
-                          "or the radio rebooting."))
+                          "or the radio rebooting." + _drop_volts(drops)))
     elif not s.get("heard_s"):
         out.append(_check("dslog-drops", "info", "The Driver Station's log never heard the robot",
                           f"{where} there is no time with the robot connected, so it can't say how the link held."))
@@ -579,6 +622,9 @@ def checks(s):
                           f"Packet loss {loss['mean']:g}% on average, {loss.get('p95'):g}% at worst (95%)",
                           "Lost packets make the robot stutter and can drop the link: a busy or weak wireless link. "
                           "Use a cable to the access point radio." if lossy else "Few packets lost."))
+    wifi = _wifi_check(s, where, drops)
+    if wifi:
+        out.append(wifi)
     if (s.get("cpu_p95_pct") or 0) > 95:
         out.append(_check("dslog-cpu", "warn", f"The {'robot controller' if first else 'roboRIO'}'s CPU ran at {s['cpu_p95_pct']:g}%",
                           "Robot code using all of the CPU misses its loops; the Driver Station can then report "
@@ -609,6 +655,49 @@ def checks(s):
     if first:
         out += _first_ds_checks(s, where)
     return out
+
+
+def _drop_volts(drops):
+    """Decision 436: the drops against the battery's voltage in the second before each, in words: a deep
+    dip (under battery.NEAR_MISS_V) points at the robot's power; steady voltage at the cable or the Wi-Fi.
+    "" when the log has no voltage before any of them."""
+    low = battery.NEAR_MISS_V
+    dipped = [d["volts_before"] for d in drops if d.get("volts_before") is not None and d["volts_before"] < low]
+    steady = [d["volts_before"] for d in drops if d.get("volts_before") is not None and d["volts_before"] >= low]
+    out = ""
+    if dipped:
+        out += (f" In the second before {len(dipped)} of them the battery had fallen under {low:g} V (to "
+                f"{min(dipped):.1f} V): a dip that deep just before points at the robot's power, the radio's feed first.")
+    if steady:
+        out += (f" Before {'the other ' + str(len(steady)) if dipped else 'each'} the battery held {min(steady):.1f} V or "
+                "more: steady voltage points at the Ethernet cable or the Wi-Fi, not the battery.")
+    return out
+
+
+def _wifi_check(s, where, drops):
+    """Decision 436: the Wi-Fi signal and bit rate the Driver Station logged, as a check that only
+    reports: no limit for them is documented, nor the scale of the signal number. None when the session
+    recorded neither (a cable, or a Driver Station that leaves them at zero)."""
+    wifi = s.get("wifi") or {}
+    sig, mb = wifi.get("signal"), wifi.get("mbit")
+    if not sig and not mb:
+        return None
+    title = " and ".join(([f"Wi-Fi signal {sig['mid']:g}"] if sig else []) + ([f"bit rate {mb['mid']:.0f} Mbit/s"] if mb else []))
+    why = [f"{where}, as the Driver Station logged them:"]
+    if sig:
+        why.append(f"the signal read {sig['low']:g} at its lowest, {sig['first']:g} early in the session and "
+                   f"{sig['last']:g} late" + ("." if not mb else ";"))
+    if mb:
+        why.append(f"the bit rate read {mb['low']:.0f} Mbit/s at its lowest, {mb['first']:.0f} early and {mb['last']:.0f} late.")
+    b_sig = [d["signal_before"] for d in drops if d.get("signal_before") is not None]
+    b_mb = [d["mbit_before"] for d in drops if d.get("mbit_before") is not None]
+    if b_sig or b_mb:
+        why.append("In the second before the drops: " + " and ".join(
+            ([f"signal {min(b_sig):g} to {max(b_sig):g}"] if b_sig else [])
+            + ([f"bit rate {min(b_mb):.0f} to {max(b_mb):.0f} Mbit/s"] if b_mb else [])) + ".")
+    why.append("No limit for these is documented here, so they are reported, not judged: compare a session that "
+               "had trouble with one that didn't.")
+    return _check("dslog-wifi", "info", title[0].upper() + title[1:] + " typically", " ".join(why))
 
 
 def _first_ds_checks(s, where):

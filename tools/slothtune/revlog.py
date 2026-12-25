@@ -42,6 +42,7 @@ BUS_V = 0.0073260073260073         # 12 bits -> volts
 AMPS = 0.0366300366300366          # 12 bits -> amps
 FAULTS = ("OTHER", "MOTOR_TYPE", "SENSOR", "CAN", "TEMPERATURE", "DRV", "ESC_EEPROM", "FIRMWARE")
 WARNINGS = ("BROWNOUT", "OVERCURRENT", "ESC_EEPROM", "EXT_EEPROM", "SENSOR", "STALL", "HAS_RESET")
+PERIOD_BLOCK = 50                  # frames a block: a SPARK's expected spacing is found block by block
 
 
 class RevlogError(ValueError):
@@ -201,6 +202,56 @@ class Revlog:
                     + ". REVLib 2027's preview logger on Systemcore writes such times; a fit needs real timing, "
                     "so nothing is fitted from it. Use a log from REVLib 2026 on the roboRIO.")
         return None
+
+    def frame_gaps(self):
+        """Decision 427: each SPARK's missing STATUS_0 frames, ``{(bus, CAN ID): {"period_s", "frames",
+        "first", "last", "missed", "gaps": [(start, end, frames missing)]}}``, times on this log's clock.
+
+        A SPARK sends STATUS_0 on its own timer whether or not anything asks, and the log gives each
+        frame a time (to a millisecond in format 1, a microsecond in format 2; taken here as when the
+        roboRIO received it, which REV does not document). So a stretch with none is a stretch the
+        roboRIO did not hear that controller: REVLib itself only calls a controller gone after about
+        half a second of it.
+        The expected spacing is the SPARK's own: the middle spacing of the frames around the gap (blocks
+        of PERIOD_BLOCK, and the slowest of a block and its two neighbors, so robot code that changes a
+        frame period at startup is not read as gaps). A spacing counts as ``n`` frames missing when it is
+        ``n + 1`` periods long, give or take a quarter of one.
+
+        What this cannot tell: why the frame did not arrive (the wire, the controller's power, a full
+        bus, or the roboRIO or the logger pausing: :mod:`framegaps` compares the SPARKs to narrow that
+        down); and anything about devices that are not SPARKs. A SPARK with too few frames to know its
+        period, or frames stamped in bursts (under 1 ms apart), is left out."""
+        out = {}
+        for key, s in sorted(self.sparks.items()):
+            t = s.t0
+            if len(t) < 2 * PERIOD_BLOCK:
+                continue
+            d = [b - a for a, b in zip(t, t[1:])]
+            ordered = sorted(x for x in d if x > 0)
+            if not ordered:
+                continue
+            period = ordered[len(ordered) // 2]
+            if not 0.001 <= period <= 1.0:
+                continue
+            blocks = []
+            for k in range(0, len(d), PERIOD_BLOCK):
+                part = sorted(d[k:k + PERIOD_BLOCK])
+                if len(part) < PERIOD_BLOCK // 2 and blocks:
+                    break       # a short tail takes the block before it
+                blocks.append(part[len(part) // 2])
+            missed, gaps = 0, []
+            for i, x in enumerate(d):
+                j = min(i // PERIOD_BLOCK, len(blocks) - 1)
+                if x < 1.75 * blocks[j]:
+                    continue
+                expected = max(blocks[max(0, j - 1):j + 2])
+                n = int(x / expected + 0.25) - 1 if expected > 0 else 0
+                if n >= 1:
+                    missed += n
+                    gaps.append((t[i], t[i + 1], n))
+            out[key] = {"period_s": period, "frames": len(t), "first": t[0], "last": t[-1], "missed": missed,
+                        "gaps": gaps}
+        return out
 
     def summary(self):
         return {"version": self.version, "buses": self.buses, "dropped_frames": self.dropped,
