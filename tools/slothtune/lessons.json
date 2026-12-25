@@ -14142,7 +14142,9 @@
    "body": [
     "Loose plugs and cracked wires usually work fine when nothing moves, and fail when the robot hits something. Wiggling recreates that one place at a time.",
     "The tool watches every controller (did it drop off the bus, reboot, or see its supply dip?) and the CAN bus's error counters. Because the counters recover within milliseconds, the robot counts every loop that saw an error, so a glitch too short for a person to notice still shows.",
-    "Go in order along the CAN chain, then each controller's power leads, then the main power. Keep hands out while the robot is enabled."
+    "Go in order along the CAN chain, then each controller's power leads, then the main power. Keep hands out while the robot is enabled.",
+    "<b>One walk instead of a step for each link.</b> A controller is only called gone after about half a second of silence, so a plug that opens for a twentieth of a second never shows as a dropout. The robot can listen to the bus itself and note when each device was last heard: a gap of two robot loops is counted. With that listener on, walk the whole cable wiggling as you go. When devices go quiet together and they are every device from one point to the far end, the break is in the cable just before the first of them, and the tool names it. One device alone, with others still heard past it, is its own two plugs.",
+    "<b>What it can't tell.</b> It names the cable between two devices, not which of its two plugs: check both. And it follows the order in the wiring map, so prove that first with the one-plug check."
    ],
    "tables": [
     {

@@ -129,6 +129,86 @@ that change with position, and Keep-out zones and limits.
 Not checked on a robot: neither of our robots has an arm or a lift, so every number in 409 to 413 was
 checked against made-up runs and the simulator only. They are a starting point for the new robot.
 
+## The same problem again, or a new one (decisions 416 to 425)
+
+Approved on December 25, 2026. The question behind all ten: is this trouble new, or has it been there
+every session?
+
+- **416. Run history is filtered before it is cut.** *Built.* A test's history used to take the newest
+  files of any kind and then filter, so older runs of that test dropped out without a word.
+- **417. Every finding has a stable code and part.** *Built.* The run index keeps them, so "the same
+  problem again" can be told from a new one.
+- **418. One rule for runs: new, getting worse, every session, gone.** *Built.* Runs and Live say which,
+  and a finding that has gone away is still listed, as gone.
+- **419. A season view.** *Built.* Every kept match, not the newest twelve, with a slow-drift rule for
+  numbers that creep.
+- **420. What changed.** *Built.* Between the last clean run and the first bad one: gains, battery, motor
+  temperatures, a restart, the config and the code version.
+- **421. Battery history from match logs.** *Built.* After the match adds each log's battery reading.
+- **422. One build-quality source.** *Built.* Build quality and After the match read a match log once,
+  the same way, so the two can't disagree.
+- **423. Step history.** *Built.* "Passed 12-03, failing since 12-05."
+- **424. A record of live warnings and Troubleshoot outcomes.** *Built,* capped by age.
+- **425. Match checks follow open items by id.** *Built.* One left open three checks running is flagged.
+
+Lesson: New, or there every time.
+
+## CAN, power and the radio (decisions 426 to 437)
+
+Approved the same day. What the tool can and can't do, said once: it names the cable **between two
+devices**, never which of that cable's two plugs; and errors with no device dropping off (an end
+resistor, a short, noise) can't be placed at all.
+
+- **426. A one-plug check that proves the CAN order.** *Built,* on the Wiring tab. Pull one plug: every
+  device past it should go silent, and the check says whether the map agrees. *Still to do, at each
+  robot:* confirm the chain order and the PDH ports. Until then every "look between A and B" is marked
+  as a guess.
+- **427. A frame-gap map from REV's own logs.** *Built.* Missed frames and the longest gap for each
+  controller, in cable order.
+- **428. Last heard, for each device.** *Built, and shipped switched off.* A listener on the robot notes
+  each REV device's newest CAN frame and counts its quiet spells; it sends nothing. REVLib calls a
+  controller gone after about half a second, so this is the only thing that sees a plug open for a
+  twentieth of a second. It is on with `"canHeard": true` in the robot's slothtune.json, and switches
+  itself off if it costs the robot loop more than half a millisecond. Turn it on once that cost has
+  been measured on a real robot.
+- **429. A faster wiggle test.** *Built.* With the listener on, the CAN part is one walk along the cable
+  instead of a step for each link, and the list names the cable each time something blinks.
+- **430. The PDH as the far end's witness.** *Built.* Its faults now and remembered, live and at startup.
+  CAN errors that reach the PDH with no controller dropping off point at the bus, not one plug.
+- **431. A sticky CAN-fault map.** *Built.* The controllers that remember a CAN fault, in cable order: a
+  run of them to the far end names the cable before the first.
+- **432. What was moving when errors rose.** *Built,* in the timeline (440), as a clue and never as proof.
+- **433. A bus-load budget.** *Built.* What the SPARKs' frame rates should load the bus with, against
+  what the roboRIO measured.
+- **434. Rails and comms.** *Built.* The roboRIO's 3.3, 5 and 6 V rail faults and how many times it
+  stopped hearing the Driver Station, from match logs and live.
+- **435. Main power flicker.** *Built.* A voltage step on every controller at once that the current
+  drawn doesn't explain: the battery's lugs, its connector, the main breaker or the PDH's input.
+- **436. The radio.** *Built.* Its own status and Wi-Fi signal judged, and its silences lined up with
+  battery dips.
+- **437. A boot audit.** *Built.* About two seconds after the code starts, the robot logs each motor
+  controller: heard or not, its firmware, and what it still remembered from before. A controller on
+  firmware from another year than the rest is named. A REV controller the code doesn't have is found
+  by the listener (428).
+
+## Just off the field, and a timeline (decisions 439 and 440)
+
+- **439. Off the field.** *Built,* on Troubleshoot. Plug in before the robot is switched off: one list of
+  what to fix before the next match, what to look at, and what is worth knowing, from what the robot
+  counted since it was switched on, what it shows now, and the match's log. It also lists what was
+  checked and clean, and what it can't tell.
+- **440. A timeline of what the robot was doing.** *Built.* The commands that were running, down to the
+  step of a sequence, lined up with the errors, the warnings and the telemetry, and what the robot code
+  printed. It reads Commands v2, which our robots use.
+
+Lessons: After the match (the timeline, and just off the field), and New, or there every time.
+
+Not checked on a robot: none of 416 to 440 has run on a real robot or been read from a real match log
+of the new kind. The robot topics were unit-tested against made-up motors and a made-up bus; the
+laptop's side against made-up logs. Three things in particular are taken from documentation and not
+yet seen: which bit of the PDH's fault words means what, how long REVLib waits before it calls a
+controller gone, and the names AdvantageKit gives the console and joystick entries in its log.
+
 ## Later, or not
 
 - Later: a map of where in the picture a camera's calibration is weak; slow-drift alarms across
