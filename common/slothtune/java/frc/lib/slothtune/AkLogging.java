@@ -3,6 +3,8 @@ package frc.lib.slothtune;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.kinematics.SwerveModuleState;
+import edu.wpi.first.hal.PowerDistributionJNI;
+import edu.wpi.first.hal.PowerDistributionVersion;
 import edu.wpi.first.wpilibj.CAN;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.PowerDistribution;
@@ -38,8 +40,14 @@ import org.littletonrobotics.junction.wpilog.WPILOGWriter;
  *       tab draws these;
  *   <li>{@code Odometry/Robot}: its Field tab draws this;
  *   <li>{@code Motors/<name>/...}: every motor the guard watches - stage, heat, temperature,
- *       current, limit, the controller's own supply voltage, and any failure it has flagged;
- *   <li>{@code SlothTune/Test}: which tuning test, if any, was running.
+ *       current, limit, the controller's own supply voltage, and any failure it has flagged; and its
+ *       SPARK's own fault and warning words, sticky ones too ({@link StickyLog});
+ *   <li>{@code SlothTune/Boot/Report}: once, what each SPARK still remembered from the run before;
+ *       with {@code SlothTune/Boot/Rio} and {@code SlothTune/Boot/Pdh}, the roboRIO's and the PDH's
+ *       health as it stood then ({@link HealthLog});
+ *   <li>{@code SlothTune/Test}: which tuning test, if any, was running;
+ *   <li>{@code SlothTune/Commands/Active} and {@code Ended}: which commands were running, and how
+ *       each scheduled one ended ({@link CommandLog}), only when they change.
  * </ul>
  *
  * <p>Where logs go: a USB stick when one is plugged in ({@code /U/logs}). Without one, a roboRIO 2
@@ -204,6 +212,67 @@ public final class AkLogging {
     return new double[] {c.getPDPVoltage(), c.getPDPTotalCurrent()};
   }
 
+  private static final long[] NO_WORDS = new long[0];
+
+  /**
+   * Decision 434: the REV PDH's two fault words, {@code {happening now, sticky}}, from the snapshot
+   * AdvantageKit's Conduit takes each loop (it already asked the PDH; this asks nothing more). The
+   * bits are as Conduit packs them ({@link HealthLog#pdhNames}). Empty before {@link #start} or with
+   * no REV PDH. Conduit keeps the last words of a PDH that has gone quiet.
+   */
+  public static long[] pdhFaultWords() {
+    if (!started) {
+      return NO_WORDS;
+    }
+    ConduitApi c = ConduitApi.getInstance();
+    if (c.getPDPChannelCount() <= 0 || c.getPDPType() != PowerDistribution.ModuleType.kRev.value) {
+      return NO_WORDS;
+    }
+    return new long[] {c.getPDPFaults(), c.getPDPStickyFaults()};
+  }
+
+  private static volatile String pdhFirmware = "";
+  private static volatile boolean pdhFirmwareAsking;
+  private static int pdhFirmwareAsks;
+  static final int PDH_FIRMWARE_ASKS = 3;
+
+  /**
+   * Decision 434: the REV PDH's firmware version, "1.2.3"; empty until known. The PDH only says when
+   * asked, and WPILib's call waits up to a tenth of a second for the answer, so the asking is done
+   * on a thread of its own, never in the robot loop: this returns at once with what is known so far.
+   * Asked only on a real robot with a REV PDH that is powered (its voltage has been read), at most
+   * {@value #PDH_FIRMWARE_ASKS} times, on the handle AdvantageKit already holds. Not run on a robot.
+   */
+  public static String pdhFirmware() {
+    if (!started || !pdhFirmware.isEmpty() || pdhFirmwareAsking || pdhFirmwareAsks >= PDH_FIRMWARE_ASKS
+        || !RobotBase.isReal()) {
+      return pdhFirmware;
+    }
+    ConduitApi c = ConduitApi.getInstance();
+    if (c.getPDPChannelCount() <= 0 || c.getPDPType() != PowerDistribution.ModuleType.kRev.value
+        || !(c.getPDPVoltage() > 1.0)) {
+      return "";
+    }
+    pdhFirmwareAsks++;
+    pdhFirmwareAsking = true;
+    int handle = c.getPDPHandle();
+    Thread asker = new Thread(() -> {
+      try {
+        PowerDistributionVersion v = PowerDistributionJNI.getVersion(handle);
+        if (v != null && (v.firmwareMajor != 0 || v.firmwareMinor != 0 || v.firmwareFix != 0)) {
+          pdhFirmware = v.firmwareMajor + "." + v.firmwareMinor + "." + v.firmwareFix;
+        }
+      } catch (RuntimeException | LinkageError e) {
+        // It didn't answer: the version stays unknown, and it is asked again later.
+      } finally {
+        pdhFirmwareAsking = false;
+      }
+    }, "slothtune-pdh-version");
+    asker.setDaemon(true);
+    asker.start();
+    return "";
+  }
+
   /** The folder match logs are written to, or null when none are kept. */
   public static String logFolder() {
     return logFolder;
@@ -297,6 +366,77 @@ public final class AkLogging {
   static void recordFaults(FaultLog faults) {
     if (started) {
       faults.drain(FAULT_SINK);
+    }
+  }
+
+  /** Decision 440: where {@link CommandLog}'s lists go, read by After the match's timeline. */
+  static final String COMMANDS_KEY = "SlothTune/Commands/";
+
+  /**
+   * Decision 440: the commands running now, each {@code path|needs|kinds}, when the list changed
+   * ({@link CommandLog}).
+   */
+  static void recordCommandsActive(String[] entries) {
+    if (started) {
+      Logger.recordOutput(COMMANDS_KEY + "Active", entries);
+    }
+  }
+
+  /**
+   * Decision 440: the scheduled commands that ended this loop, each {@code seq|element|how|by}; the
+   * counter in front makes every write different, so none is dropped as a repeat.
+   */
+  static void recordCommandsEnded(String[] entries) {
+    if (started) {
+      Logger.recordOutput(COMMANDS_KEY + "Ended", entries);
+    }
+  }
+
+  private static final Map<String, String[]> FAULT_KEYS = new HashMap<>();
+
+  /**
+   * Decision 431: one motor's fault and warning words as its SPARK sends them, and the names of the
+   * bits set, under {@code Motors/<name>/}: {@code Faults}, {@code StickyFaults}, {@code Warnings},
+   * {@code StickyWarnings}, and each with {@code Names} for the String[] ({@link StickyLog}).
+   */
+  static void recordMotorFaults(String name, int[] words, String[][] names) {
+    if (!started) {
+      return;
+    }
+    String[] k = FAULT_KEYS.computeIfAbsent(name, n -> {
+      String b = "Motors/" + n + "/";
+      return new String[] {b + "Faults", b + "StickyFaults", b + "Warnings", b + "StickyWarnings",
+          b + "FaultNames", b + "StickyFaultNames", b + "WarningNames", b + "StickyWarningNames"};
+    });
+    for (int w = 0; w < 4; w++) {
+      Logger.recordOutput(k[w], words[w]);
+      Logger.recordOutput(k[4 + w], names[w]);
+    }
+  }
+
+  /** Decision 437: where the boot report goes: what the last run left behind, logged once. */
+  static final String BOOT_KEY = "SlothTune/Boot/";
+
+  /**
+   * Decision 437: the boot report, once: each motor as {@code name|present|firmware|stickyFaults|
+   * stickyWarnings}, as its SPARK was found when the code started ({@link StickyLog#bootReport}).
+   */
+  static void recordBoot(String[] motors) {
+    if (started) {
+      Logger.recordOutput(BOOT_KEY + "Report", motors);
+    }
+  }
+
+  /**
+   * Decisions 430, 434: with the boot report, once: the roboRIO's numbers and the PDH's entries as
+   * they stood then, in the shapes of {@code /SlothTune/Health/Rio} and {@code Pdh}
+   * ({@link HealthLog}). The rail fault counts are since the roboRIO powered on, so they carry over
+   * from the run before.
+   */
+  static void recordBootHealth(double[] rio, String[] pdh) {
+    if (started) {
+      Logger.recordOutput(BOOT_KEY + "Rio", rio);
+      Logger.recordOutput(BOOT_KEY + "Pdh", pdh);
     }
   }
 

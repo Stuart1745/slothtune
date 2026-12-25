@@ -196,6 +196,21 @@ WIRING_CAN_BUSES = ROOT + "/Wiring/CanBuses"
 # Decision 320: the robot asks its radio for its status page every 5.81 s (never in the simulator).
 RADIO_CONNECTED = ROOT + "/Radio/Connected"    # did the radio answer the roboRIO's last ask
 RADIO_STATUS = ROOT + "/Radio/Status"          # its status page as it answered, "" when it didn't
+# Decision 440 (CommandLog.java): the commands running now, a parent before its children, each
+# "path|needs|kinds": names joined by "/" (a sequence's step is "name#3"), the subsystems it requires
+# joined by commas, and any of default, seq, par, race, deadline, pick, repeat, defer. On change only.
+COMMANDS_ACTIVE = ROOT + "/Commands/Active"
+# Decisions 431, 437 (StickyLog.java): one entry per motor, "name|faults|stickyFaults|warnings|
+# stickyWarnings", REVLib's names in each field joined by commas; every field empty in the simulator.
+MOTORS_STICKY = MOTORS + "Sticky"
+# Decision 430 (HealthLog.java): the roboRIO's own health, a double[] in a fixed order: 0 input volts,
+# 1 input amps, 2 browned out 0/1, 3 comms-disable count, 4 CPU temperature C; then the 3.3 V, 5 V and
+# 6 V rails (5-8, 9-12, 13-16), each volts, amps, fault count, on 0/1; 17 the brownout voltage setting.
+HEALTH_RIO = ROOT + "/Health/Rio"
+# Decision 434: the REV PDH, four entries: "faults|a,b,c", "sticky|a,b,c", "firmware|1.2.3",
+# "heard|seconds" (empty unless the CAN listener is on). Names: ch0-ch23, brownout, canWarning,
+# canBusOff, hasReset, hardware, firmware. No entries with no REV PDH.
+HEALTH_PDH = ROOT + "/Health/Pdh"
 # The robot's own checks (ModuleWatch), one entry per check: the monitor's rule name, and the module
 # or motor it is about ("" for the whole robot); then five numbers each: active 0/1, episodes this
 # session, since (robot seconds), and two readings for its detail. See monitor.robot_checks.

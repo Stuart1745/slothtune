@@ -250,6 +250,15 @@ public final class SlothTuneTopics {
    */
   public static final String MOTORS_SETTINGS = MOTORS + "Settings";
 
+  /**
+   * Decisions 431, 437: each motor's faults and warnings by name ({@link StickyLog}), one entry per
+   * motor: {@code name|faults|stickyFaults|warnings|stickyWarnings}, the names in each field joined
+   * by commas (REVLib's own: {@code can}, {@code sensor}, {@code brownout}, {@code hasReset}...).
+   * Sticky ones are what the SPARK remembers since they were last cleared. Published when any
+   * changes; every field is empty for a controller that can't say (a simulated one).
+   */
+  public static final String MOTORS_STICKY = MOTORS + "Sticky";
+
   /** Each controller's output now, -1 to 1 (NaN when unknown). */
   public static final String MOTORS_DUTY = MOTORS + "Duty";
 
@@ -328,6 +337,36 @@ public final class SlothTuneTopics {
   public static final String RADIO_CONNECTED = ROOT + "/Radio/Connected";
   /** Decision 320: the radio's status page as it last answered (empty when it didn't), cut at 2000 characters. */
   public static final String RADIO_STATUS = ROOT + "/Radio/Status";
+
+  /**
+   * Decision 440: the commands running now ({@link CommandLog}), one entry each, a parent before its
+   * children: {@code path|needs|kinds}. {@code path} is the names from the scheduled command down,
+   * joined by {@code /}, a sequence's step as {@code name#3}; {@code needs} the subsystems it
+   * requires, joined by commas; {@code kinds} any of {@code default}, {@code seq}, {@code par},
+   * {@code race}, {@code deadline}, {@code pick}, {@code repeat}, {@code defer}. Written only when it
+   * changes. The match log has the same list under {@code SlothTune/Commands/Active}, and each
+   * scheduled command's end under {@code SlothTune/Commands/Ended}.
+   */
+  public static final String COMMANDS_ACTIVE = ROOT + "/Commands/Active";
+
+  /**
+   * Decision 430: the roboRIO's own health ({@link HealthLog}), a double[] in a fixed order: 0 input
+   * voltage, 1 input current, 2 browned out (0 or 1), 3 comms-disable count, 4 CPU temperature (C);
+   * then the 3.3 V, 5 V and 6 V rails in turn (5-8, 9-12, 13-16), each as voltage, current, fault
+   * count, on (0 or 1); 17 the brownout voltage setting. The counts are since the roboRIO powered
+   * on. Read once a second, written when it changes.
+   */
+  public static final String HEALTH_RIO = ROOT + "/Health/Rio";
+
+  /**
+   * Decision 434: the REV PDH's health ({@link HealthLog}), four entries: {@code faults|a,b,c}
+   * (happening now), {@code sticky|a,b,c} (since last cleared), {@code firmware|1.2.3} and
+   * {@code heard|seconds} since its newest frame (empty unless the CAN listener is on). Names:
+   * {@code ch0}-{@code ch23} (that channel's breaker), {@code brownout}, {@code canWarning},
+   * {@code canBusOff}, {@code hasReset}, {@code hardware}, {@code firmware}. No entries at all with
+   * no REV PDH. Read once a second, written when it changes.
+   */
+  public static final String HEALTH_PDH = ROOT + "/Health/Pdh";
 
   /**
    * The robot's own checks ({@code ModuleWatch}), one entry per check: the laptop monitor's rule

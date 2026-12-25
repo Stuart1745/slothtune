@@ -113,6 +113,25 @@ class SlothTuneHarnessTest {
     public boolean controllerDeadman() {
       return deadman;
     }
+
+    double[] rio = new double[0];
+    long[] pdh = new long[0];
+    String pdhFirmware = "";
+
+    @Override
+    public double[] rioHealth() {
+      return rio.clone();
+    }
+
+    @Override
+    public long[] pdhFaults() {
+      return pdh.clone();
+    }
+
+    @Override
+    public String pdhFirmware() {
+      return pdhFirmware;
+    }
   }
 
   static final class Ownership implements DriveOwnership {
@@ -1261,5 +1280,81 @@ class SlothTuneHarnessTest {
     assertTrue(alerts.faults.dirty());
     assertDoesNotThrow(() -> loop(2));
     assertEquals(1, alerts.faults.count("protection"));
+  }
+
+  /** Decision 440: the loop reads the running commands and publishes the list when it changes. */
+  @Test
+  void theRunningCommandsArePublishedFromTheLoopOnChange() {
+    CommandLog commands = new CommandLog(subsystem -> null, warning -> { });
+    tune.setCommandLog(commands);
+    var active = nt.getStringArrayTopic(SlothTuneTopics.COMMANDS_ACTIVE).subscribe(new String[] {"unset"});
+    loop(1);
+    assertEquals(0, active.get().length, "nothing running: the empty list, written once");
+    edu.wpi.first.wpilibj2.command.Command hold = new edu.wpi.first.wpilibj2.command.Command() { };
+    hold.setName("Hold");
+    commands.started(hold);
+    loop(1);
+    assertEquals(java.util.List.of("Hold||"), java.util.Arrays.asList(active.get()));
+    long stamp = active.getLastChange();
+    loop(20);
+    assertEquals(stamp, active.getLastChange(), "a quiet loop publishes nothing");
+    commands.ended(hold, false, null);
+    loop(1);
+    assertEquals(0, active.get().length);
+  }
+
+  /** Decisions 431, 437: the SPARKs' fault words go out when they change; the boot report is made once. */
+  @Test
+  void theMotorsFaultWordsArePublishedOnChangeAndTheBootReportIsMadeAfterTwoSeconds() {
+    io.steerMotors[0].firmware = "26.1.0";
+    io.steerMotors[0].bootBits = StickyLog.pack(0, 0, 0, 1 | 1 << 6);
+    io.steerMotors[0].faultBits = StickyLog.pack(0, 0, 0, 0);
+    var sticky = nt.getStringArrayTopic(SlothTuneTopics.MOTORS_STICKY).subscribe(new String[0]);
+    loop(1);
+    assertEquals("frontleft steer||||", sticky.get()[0]);
+    assertEquals("frontright steer||||", sticky.get()[1], "one that can't say: every field empty");
+    io.steerMotors[0].faultBits = StickyLog.pack(0, 1 << 3, 1 << 5, 0);
+    loop(6);
+    assertEquals("frontleft steer||can|stall|", sticky.get()[0]);
+    long stamp = sticky.getLastChange();
+    loop(80);
+    assertEquals(stamp, sticky.getLastChange(), "quiet loops publish nothing");
+    assertNull(tune.bootReport(), "not before two seconds");
+    loop(20);
+    String[] boot = tune.bootReport();
+    assertEquals("frontleft steer|1|26.1.0||brownout,hasReset", boot[0]);
+    assertEquals("frontright steer|1|||", boot[1]);
+    loop(120);
+    assertArrayEquals(boot, tune.bootReport(), "made once");
+  }
+
+  /** Decisions 430, 434: the roboRIO's and the PDH's health go out once a second, only on change. */
+  @Test
+  void theRioAndPdhHealthArePublishedWhenTheyChange() {
+    ds.rio = new double[HealthLog.RIO_LENGTH];
+    ds.rio[HealthLog.INPUT_VOLTS] = 12.4;
+    ds.pdh = new long[] {0, 1L << 27};
+    var rio = nt.getDoubleArrayTopic(SlothTuneTopics.HEALTH_RIO).subscribe(new double[0]);
+    var pdh = nt.getStringArrayTopic(SlothTuneTopics.HEALTH_PDH).subscribe(new String[0]);
+    loop(1);
+    assertEquals(12.4, rio.get()[HealthLog.INPUT_VOLTS], 1e-9);
+    assertEquals(List.of("faults|", "sticky|hasReset", "firmware|", "heard|"), Arrays.asList(pdh.get()));
+    long rioStamp = rio.getLastChange();
+    long pdhStamp = pdh.getLastChange();
+    ds.rio[HealthLog.RAILS + 6] = 2;  // the 5 V rail tripped twice
+    ds.pdh = new long[] {1L << 7, 1L << 7 | 1L << 27};
+    ds.pdhFirmware = "25.0.1";
+    loop(40);
+    assertEquals(rioStamp, rio.getLastChange(), "read once a second, not every loop");
+    loop(15);
+    assertEquals(2.0, rio.get()[HealthLog.RAILS + 6], 1e-9);
+    assertEquals(List.of("faults|ch7", "sticky|ch7,hasReset", "firmware|25.0.1", "heard|"),
+        Arrays.asList(pdh.get()));
+    assertTrue(pdh.getLastChange() != pdhStamp);
+    rioStamp = rio.getLastChange();
+    pdhStamp = pdh.getLastChange();
+    loop(150);
+    assertEquals(rioStamp, rio.getLastChange(), "nothing changed: nothing sent");
+    assertEquals(pdhStamp, pdh.getLastChange());
   }
 }

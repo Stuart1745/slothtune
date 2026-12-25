@@ -25,6 +25,12 @@ final class FakeMotorChannel implements MotorGuard.MotorChannel {
   int canId = 7;
   String model = "";
   String codeClass = "";
+  String firmware = "";
+  /** Its fault and warning words (StickyLog.pack), and what it remembered at startup. */
+  long faultBits = StickyLog.UNKNOWN;
+  long bootBits = StickyLog.UNKNOWN;
+  /** What its words become when a reboot's flag is cleared, as a real clear wipes them; below 0: unchanged. */
+  long bitsAfterClear = -1;
   /** The last test output a bring-up test asked for; NaN until one did. */
   /** Its idle mode: true coast; and every change asked of it, in order. */
   boolean coastNow;
@@ -182,6 +188,24 @@ final class FakeMotorChannel implements MotorGuard.MotorChannel {
   @Override
   public void clearResetFlag() {
     resetFlag = false;
+    if (bitsAfterClear >= 0) {
+      faultBits = bitsAfterClear;
+    }
+  }
+
+  @Override
+  public long faultBits() {
+    return faultBits;
+  }
+
+  @Override
+  public long bootBits() {
+    return bootBits;
+  }
+
+  @Override
+  public String firmware() {
+    return firmware;
   }
 
   @Override

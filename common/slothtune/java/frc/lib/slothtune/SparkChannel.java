@@ -31,7 +31,9 @@ public final class SparkChannel implements MotorGuard.MotorChannel {
   private final int freeLimitA;
   private final int limitRpm;
   private final double positionFactor;
-  private final String bootReport;
+  /** Decision 437: what it remembered from before the code started; null in simulation. */
+  private final StickyLog.Boot boot;
+  private volatile String bootReport = "";
   /** Its settings ("name=value;..."): read at startup, then each live change, listed under "live". */
   private volatile String settings;
   private final java.util.Map<String, String> settingsMap;
@@ -69,22 +71,31 @@ public final class SparkChannel implements MotorGuard.MotorChannel {
     this.positionFactor = factor;
     // What it remembers from before the robot code started - a brownout in the last match, a CAN
     // fault - is evidence worth keeping. Record it, then clear, so anything new means "since now".
-    String report = "";
-    if (!simulation) {
-      java.util.List<String> seen = new ArrayList<>();
-      if (spark.hasStickyFault()) {
-        faults(spark.getStickyFaults(), seen);
+    // Decision 437: only once its fault frame (status 1, every 250 ms) is in. Read before that, the
+    // words are still zero, and the clear would wipe what it remembered before anything saw it: such
+    // a SPARK is read and cleared the first time the motor guard finds the frame in (resetSeen).
+    this.boot = simulation ? null : new StickyLog.Boot(new StickyLog.Boot.Device() {
+      @Override
+      public boolean frameHeard() {
+        return spark.getPeriodicStatus1() != null;
       }
-      if (spark.hasStickyWarning()) {
-        SparkBase.Warnings w = spark.getStickyWarnings();
-        if (w.brownout) seen.add("low supply voltage");
-        if (w.overcurrent) seen.add("overcurrent");
-        if (w.sensor) seen.add("sensor warning");
+
+      @Override
+      public int stickyFaults() {
+        return spark.getStickyFaults().rawBits;
       }
-      report = String.join(", ", seen);
-      spark.clearFaults();
-    }
-    this.bootReport = report;
+
+      @Override
+      public int stickyWarnings() {
+        return spark.getStickyWarnings().rawBits;
+      }
+
+      @Override
+      public void clear() {
+        spark.clearFaults();
+      }
+    });
+    settleBoot();
     this.settingsMap = readSettings(a);
     this.settings = join(settingsMap, live);
     String err = settingsMap.get("allowedErr");
@@ -110,6 +121,9 @@ public final class SparkChannel implements MotorGuard.MotorChannel {
       }
     }
     this.firmware = fw == null ? "" : fw;
+    // Decision 437: a second look, now that the settings above have been read (tens of milliseconds
+    // in which its fault frame may have come in).
+    settleBoot();
   }
 
   /**
@@ -144,9 +158,50 @@ public final class SparkChannel implements MotorGuard.MotorChannel {
     return firmware;
   }
 
-  /** Sticky faults it carried when the robot code started, before they were cleared. */
+  /**
+   * Sticky faults it carried when the robot code started, before they were cleared; empty when it
+   * had none, or while its fault frame hasn't arrived yet ({@link #bootPending}).
+   */
   public String bootReport() {
     return bootReport;
+  }
+
+  /** Whether what it remembered from before the code started is still to be read (decision 437). */
+  public boolean bootPending() {
+    return boot != null && boot.pending();
+  }
+
+  @Override
+  public long bootBits() {
+    return boot == null ? StickyLog.UNKNOWN : boot.bits();
+  }
+
+  /** Reads and clears what it remembered, once its fault frame is in; the words, for the startup report. */
+  private void settleBoot() {
+    if (boot == null || !boot.settle() || boot.bits() == StickyLog.UNKNOWN) {
+      return;
+    }
+    java.util.List<String> seen = new ArrayList<>();
+    faults(new SparkBase.Faults(StickyLog.word(boot.bits(), 1)), seen);
+    SparkBase.Warnings w = new SparkBase.Warnings(StickyLog.word(boot.bits(), 3));
+    if (w.brownout) seen.add("low supply voltage");
+    if (w.overcurrent) seen.add("overcurrent");
+    if (w.sensor) seen.add("sensor warning");
+    bootReport = String.join(", ", seen);
+  }
+
+  /**
+   * Decision 431: the four words from its newest status 1 frame (faults and warnings, every 250 ms
+   * unless the code set another period): REVLib hands back what it last received, so this asks the
+   * SPARK nothing and can be up to that period old.
+   */
+  @Override
+  public long faultBits() {
+    if (simulation) {
+      return StickyLog.UNKNOWN;
+    }
+    return StickyLog.pack(spark.getFaults().rawBits, spark.getStickyFaults().rawBits,
+        spark.getWarnings().rawBits, spark.getStickyWarnings().rawBits);
   }
 
   @Override
@@ -157,7 +212,10 @@ public final class SparkChannel implements MotorGuard.MotorChannel {
   @Override
   public boolean clearStickyFaults() {
     if (!simulation) {
+      settleBoot();
+      boot.giveUp();  // cleared by hand before its frame came: nothing is left to read
       spark.clearFaults();
+      boot.cleared();
     }
     return true;
   }
@@ -295,13 +353,28 @@ public final class SparkChannel implements MotorGuard.MotorChannel {
 
   @Override
   public boolean resetSeen() {
-    return !simulation && spark.hasStickyWarning() && spark.getStickyWarnings().hasReset;
+    if (simulation) {
+      return false;
+    }
+    if (boot.pending()) {
+      // What it remembered from before the code started is read here, as soon as its frame is in.
+      // Its own power-on is in there too: not a reboot to count.
+      settleBoot();
+      return false;
+    }
+    if (boot.quiet()) {
+      // Just cleared: the fault frame in hand (every 250 ms) may still be the one from before, with
+      // the flag set. A real reboot keeps its flag until it is cleared, so it is seen right after.
+      return false;
+    }
+    return spark.hasStickyWarning() && spark.getStickyWarnings().hasReset;
   }
 
   @Override
   public void clearResetFlag() {
     if (!simulation) {
       spark.clearFaults();
+      boot.cleared();
     }
   }
 
