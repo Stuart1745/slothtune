@@ -453,6 +453,10 @@ class RobotLink:
             "battery_fresh": self._fresh(),
             "battery_options": list(self.get("str[]", C.BATTERY_OPTIONS)),
             "watch": self.watch(),
+            # Decisions 430, 431, 434: each SPARK's faults by name, and the roboRIO's and the PDH's own
+            # health; empty or None from robot code without them.
+            "sticky": self.sticky(),
+            "health": self.health(),
         })
         return out
 
@@ -789,6 +793,20 @@ class RobotLink:
             "events": list(self.get("str[]", C.MOTORS_EVENTS)),
             "brownout": self.brownout(),
         }
+
+    def sticky(self):
+        """Decision 431: every watched SPARK's faults and warnings by name, the remembered ones too
+        (health.sticky); empty from robot code without them."""
+        from . import health
+
+        return health.sticky(self.get("str[]", C.MOTORS_STICKY))
+
+    def health(self):
+        """Decisions 430 and 434: the roboRIO's own numbers and the PDH's faults (health.rio,
+        health.pdh), each None from robot code without it."""
+        from . import health
+
+        return {"rio": health.rio(self.get("double[]", C.HEALTH_RIO)), "pdh": health.pdh(self.get("str[]", C.HEALTH_PDH))}
 
     def brownout(self):
         """Decision 341: the brownout guard as the robot reports it; None from robot code without it."""

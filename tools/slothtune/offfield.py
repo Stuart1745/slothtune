@@ -39,7 +39,8 @@ TOPIC = {"gone": "can", "drops": "can", "busoff": "can", "canerr": "can", "dropo
          "lowv": "volts", "brownout": "volts", "near_miss": "volts", "low_supply": "volts", "trim": "volts",
          "tired_battery": "volts", "battery": "volts",
          "hot": "heat", "guard": "heat", "latched": "faults", "faults": "faults", "motor_flag": "faults",
-         "radio": "radio", "radio_lost": "radio", "ds_drop": "radio"}
+         "radio": "radio", "radio_lost": "radio", "ds_drop": "radio", "comms": "radio",
+         "canlatched": "can", "pdhcan": "can", "pdh": "power", "pdhnow": "power", "rail": "power"}
 SAID_BY_COUNTS = ("motor_hot", "hot", "faults", "module_off_can", "motor_failing")
 
 
@@ -106,7 +107,76 @@ COUNTS = (
 )
 
 
-def since_boot(live, flags=(), alerts=(), radio=None, guard=None):
+def own_health(live, chains=(), ports=None):
+    """Decisions 430, 431 and 434: what the robot's own health topics add (robot code from December 2026
+    on): the controllers that remember a CAN fault, in cable order; what the PDH, at the far end of the
+    cable, saw; and what the roboRIO counted on its rails and its link. ``chains``: each bus's chain from
+    the wiring map; ``ports``: its PDH ports."""
+    from . import health as H
+
+    out = []
+    for g in H.can_latched((live or {}).get("sticky") or [], chains):
+        names = g["names"]
+        if g["from"]:
+            title = f"Every controller from {g['from']} on remembers a CAN fault"
+            where = (f"The cable between {g['before']} and {g['from']}, or the plugs at either end of it: a run "
+                     "of controllers to the far end, all with the fault, share the cable before the first.")
+        elif len(names) == 1:
+            title, where = f"{names[0]} remembers a CAN fault", "Its two CAN plugs, and the cable either side of it."
+        else:
+            title = f"{len(names)} controllers remember a CAN fault"
+            where = ("They are not one run to the far end, so no single cable explains them: the bus's two end "
+                     "resistors, a short to the frame, or noise. The Wiring tab's termination check comes first."
+                     if g["bus"] is not None else "They are not in the wiring map's chain: add them, so the order can say where.")
+        out.append(item("warn", f"canlatched:{g['bus']}", title,
+                        ["In cable order: " + _names(names, 10) + f" ({len(names)} of the {g['told']} that report)."],
+                        where, "Reseat and tug those plugs, then Clear sticky faults (the Wiring tab) and see which come back.",
+                        "the motor controllers, since the robot code started", "cuts_out", "can_bus", motors=names))
+    h = (live or {}).get("health") or {}
+    p = h.get("pdh")
+    if p:
+        now, kept = p.get("faults") or [], [n for n in p.get("sticky") or [] if n not in (p.get("faults") or [])]
+        if now:
+            out.append(item("bad", "pdhnow", "The PDH has a fault right now", [x[0].upper() + x[1:] + "." for x in H.pdh_words(now, ports)],
+                            "The PDH: its status light, and for a tripped breaker the port it names.",
+                            "A breaker that trips resets itself when it cools: find what stalled or shorted on that port.",
+                            NOW, "cuts_out", "pdh"))
+        can = [n for n in kept if n in H.PDH_CAN]
+        if can:
+            out.append(item("warn", "pdhcan", "The PDH, at the far end of the CAN cable, saw CAN errors",
+                            [x[0].upper() + x[1:] + "." for x in H.pdh_words(can)],
+                            "The PDH hears the whole cable: errors that reach it, with no controller dropping off, are the "
+                            "bus itself (an end resistor missing, a short, noise), not one plug.",
+                            "The Wiring tab's termination check, robot off, a multimeter at the far end.",
+                            "the PDH, since its faults were last cleared", "cuts_out", "can_termination"))
+        rest = [n for n in kept if n not in H.PDH_CAN]
+        if rest:
+            out.append(item("warn", "pdh", "The PDH remembers a fault", [x[0].upper() + x[1:] + "." for x in H.pdh_words(rest, ports)],
+                            "A tripped breaker: what that port feeds was stalled or shorted. A restart or a low input: "
+                            "the battery's leads, the main breaker and the PDH's input lugs.",
+                            "Fix what it names, then clear the PDH's sticky faults in REV Hardware Client.",
+                            "the PDH, since its faults were last cleared", "cuts_out", "pdh"))
+    r = h.get("rio")
+    if r:
+        n = _n(r.get("comms_disables"))
+        if n:
+            out.append(item("warn", "comms", f"The roboRIO stopped hearing the Driver Station {_times(n)}",
+                            ["It disables the robot each time, until the link is back. On the field that is the radio, "
+                             "its power or the Ethernet cable to it; in the pit, unplugging the laptop counts too."],
+                            "The radio's power plug and the cable from the roboRIO to the radio.",
+                            "After the match's log says when each one was, and whether the radio went quiet with it.",
+                            "the roboRIO, since it was switched on", "comms_drops", "robot_network"))
+        for key, name, feeds, look in H.RAILS:
+            n = _n(r.get(key + "_faults"))
+            if n:
+                out.append(item("warn", f"rail:{key}", f"The roboRIO's {name} rail faulted {_times(n)}",
+                                [f"That rail feeds {feeds}. It counts a fault when the rail is shorted or overloaded."],
+                                f"Look for {look}.", "Unplug what is on that rail one at a time until the count stops rising.",
+                                "the roboRIO, since it was switched on", None, "power_path"))
+    return out
+
+
+def since_boot(live, flags=(), alerts=(), radio=None, guard=None, chains=(), ports=None):
     """What the robot shows now and has counted since it was switched on, as items."""
     live = live or {}
     motors = [m for m in live.get("motors") or [] if m.get("name")]
@@ -188,6 +258,8 @@ def since_boot(live, flags=(), alerts=(), radio=None, guard=None):
                         "Let it cool before the next match (a fan helps). Hot every match: turn it by hand with the "
                         "robot off. It should move freely.",
                         NOW, "motor_hot", "heat_estimate", motors=[h[0] for h in hot]))
+
+    out += own_health(live, chains, ports)
 
     said = " ".join([x["title"] for x in out] + [s for x in out for s in x["seen"]]).lower()
     for f in flags or ():
@@ -290,7 +362,8 @@ def from_log(issues, activity=None, most=LOG_ITEMS):
     return out[:most], max(0, len(out) - most)
 
 
-def report(live=None, flags=(), alerts=(), radio=None, guard=None, log=None, connected=False, library=True):
+def report(live=None, flags=(), alerts=(), radio=None, guard=None, log=None, connected=False, library=True,
+           chains=(), ports=None):
     """The whole list: what to fix, what to look at, what is worth knowing, what was checked and found
     clean, and what could not be told. ``log``: ``{"name", "label", "age_s", "simulated", "issues",
     "clean", "cant", "activity", "error"}`` for the newest match log (After the match's read of it),
@@ -306,7 +379,10 @@ def report(live=None, flags=(), alerts=(), radio=None, guard=None, log=None, con
         cant.append("What the robot counts while it runs: this robot's code doesn't run Sloth Tune's library, so it "
                     "doesn't publish its counts. Its log still says what it recorded.")
     else:
-        items += since_boot(live, flags, alerts, radio, guard)
+        items += since_boot(live, flags, alerts, radio, guard, chains, ports)
+        if (live or {}).get("motors") and not (live or {}).get("sticky") and not ((live or {}).get("health") or {}).get("rio"):
+            cant.append("Which controllers remember a CAN fault, what the PDH saw and what the roboRIO counted on its "
+                        "rails: this robot's code is from before December 2026. Deploy the current robot library.")
         if restarted:
             cant.append(f"What the robot counted during the match: it has only been up for {how_long(up)}, so it was "
                         "switched off or restarted since. Its counts start from then; the match is in its log. If "
@@ -317,6 +393,12 @@ def report(live=None, flags=(), alerts=(), radio=None, guard=None, log=None, con
                 ("gone", "Every motor controller answers"), ("drops", "No motor controller dropped off the CAN bus"),
                 ("restarts", "No motor controller restarted"), ("busoff", "The CAN bus never shut down"),
                 ("latched", "No controller has an earlier fault latched"), ("hot", "No motor is hot")) if key not in keys]
+            if (live or {}).get("sticky"):
+                clean += [w for k, w in (("canlatched", "No controller remembers a CAN fault"),) if k not in keys]
+            if ((live or {}).get("health") or {}).get("pdh"):
+                clean += ["The PDH remembers no fault"] if not keys & {"pdh", "pdhcan", "pdhnow"} else []
+            if ((live or {}).get("health") or {}).get("rio"):
+                clean += ["The roboRIO's rails never faulted"] if "rail" not in keys else []
     if log and log.get("error"):
         cant.append("What the match's log says: " + str(log["error"]))
     elif log:

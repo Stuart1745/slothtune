@@ -54,6 +54,9 @@ FEED_R_WARN = 0.040
 FEED_R_BAD = 0.070
 
 
+PDH_QUIET_S = 1.0     # decision 430: a PDH not heard for this long is off the bus (it sends many times a second)
+
+
 def _times(n):
     n = int(n)
     return "once" if n == 1 else f"{n} times"
@@ -992,6 +995,62 @@ def diagnose(m, snapshot, devices=None):
                             f"Within the {U.inches(MAX_BUS_M) / 12:.0f} ft CAN allows, but long for a robot: check for "
                             "coiled spare cable.",
                             {"bus": True}))
+    F += _own_health(m, snapshot, many, ctl)
+    return F
+
+
+def _own_health(m, snapshot, many, ctl):
+    """Decisions 430 and 431: the controllers that remember a CAN fault, in cable order (a run of them to
+    the far end says which cable), and what the PDH at the far end saw. Nothing from robot code that
+    doesn't publish them."""
+    from . import health as H
+
+    F, buses = [], m.get("buses", [])
+    silent = {r["name"] for r in snapshot.get("motors") or [] if r.get("name") and r.get("present") is not None
+              and not int(r.get("present") or 0)}
+    for g in H.can_latched(snapshot.get("sticky") or [], [b.get("chain") or [] for b in buses]):
+        names = [n for n in g["names"] if n not in silent]      # one silent now has its own finding
+        if not names:
+            continue
+        bus = buses[g["bus"]] if g["bus"] is not None else None
+        words = _bus_words(bus, many) if bus else "CAN"
+        confirmed = bool(bus and bus.get("orderConfirmed"))
+        where = {"devices": names}
+        if bus:
+            where["bus_name"] = bus.get("name")
+        if g["from"] and names == g["names"]:
+            where["segment"] = [g["before"], g["from"]]
+            if not confirmed:
+                where["guess"] = True
+            title = (f"{words}: every controller from {g['from']} on remembers a CAN fault"
+                     + (f", so look between {g['before']} and {g['from']}" if confirmed else ""))
+            why = (f"{_and(names)} each latched a CAN fault since the robot code started, and they are every "
+                   f"controller from {g['from']} to the far end. A run like that shares the cable before its first: "
+                   f"between {g['before']} and {g['from']}, or the plugs at either end of it."
+                   + ("" if confirmed else " The chain order in the map isn't confirmed, so check it first (the one-plug check)."))
+        elif len(names) == 1:
+            title = f"{names[0]} remembers a CAN fault"
+            why = "It latched one since the robot code started, and the controllers either side of it did not: its own two CAN plugs."
+        else:
+            title = f"{words}: {len(names)} controllers remember a CAN fault, not in one run"
+            why = (f"{_and(names)} each latched a CAN fault since the robot code started. They are not one run to the far "
+                   "end, so no single cable explains them: an end resistor, a short to the frame or noise reaches the whole bus.")
+        F.append(_level("warn", title, why, where,
+                        "Reseat and tug those plugs, then Clear sticky faults and watch which come back."))
+    p = (snapshot.get("health") or {}).get("pdh") or {}
+    can = [n for n in p.get("sticky") or [] if n in H.PDH_CAN]
+    if can:
+        F.append(_level("warn", "The PDH, at the far end, saw CAN errors",
+                        "It remembers: " + "; ".join(H.pdh_words(can)) + ". The PDH hears the whole cable, so errors that "
+                        "reach it are on the bus itself. With controllers dropping off too, look at the cable they share; "
+                        "with none, at the two end resistors.", {"devices": ["PDH"]},
+                        "The termination check (robot off, a multimeter at the far end); then clear the PDH's sticky "
+                        "faults in REV Hardware Client."))
+    if p.get("heard") is not None and p["heard"] > PDH_QUIET_S:
+        F.append(_level("error", "The PDH has gone quiet on the CAN bus",
+                        f"The {ctl} last heard it {p['heard']:.1f} s ago. It is the last device on the cable: quiet "
+                        "with every controller still heard, the break is in the last stretch, into the PDH.",
+                        {"devices": ["PDH"]}, "Reseat the CAN plug at the PDH and the cable from the last controller."))
     return F
 
 

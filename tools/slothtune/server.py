@@ -1030,7 +1030,9 @@ def api_offfield(query=None):
     connected, library, live, flags, alerts, radio, guard = _offfield_robot()
     robot = S.project.name if S.project else None
     read = (query or {}).get("log") != "0" and _PULL.get("state") not in ("finding", "pulling")
-    out = OF.report(live, flags, alerts, radio, guard, _offfield_log(robot) if read else None, connected, library)
+    wmap = (S.wiring_map() if S.project else None) or {}
+    out = OF.report(live, flags, alerts, radio, guard, _offfield_log(robot) if read else None, connected, library,
+                    [b.get("chain") or [] for b in wmap.get("buses") or []], wmap.get("pdhPorts"))
     if not read:      # not looked for yet: nothing to say about it, either way
         out["cant"] = [c for c in out["cant"] if not c.startswith("What the match's log says")]
     out.update(robot=robot, pull=dict(_PULL), log_read=bool(read), mode=(live or {}).get("mode") if connected else None,
@@ -2810,7 +2812,8 @@ def _wiring_snapshot():
         return {}
     live = S.link.live()
     return {"motors": live.get("motors"), "can": live.get("can"), "can_buses": live.get("can_buses"),
-            "pdh": live.get("pdh"), "feed_r": S.feed_resistances()}
+            "pdh": live.get("pdh"), "feed_r": S.feed_resistances(),
+            "sticky": live.get("sticky"), "health": live.get("health")}       # decisions 430, 431
 
 
 def api_watch(_query=None):
