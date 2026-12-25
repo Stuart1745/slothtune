@@ -460,6 +460,7 @@ public final class SlothTune {
         DriverStation.reportWarning(text, false);
       });
       tune.canHeard.switchOn();
+      System.out.println("[slothtune] The CAN listener is on (\"canHeard\" in slothtune.json).");
     }
     // Decision 440: the scheduler says when each command it scheduled starts and ends.
     try {

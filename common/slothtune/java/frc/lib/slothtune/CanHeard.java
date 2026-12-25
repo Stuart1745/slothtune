@@ -19,7 +19,8 @@ import java.util.function.Consumer;
  *   <li>{@code /SlothTune/Can/Heard} (NetworkTables, ten times a second, when it changed): a
  *       double[] of pairs, a device then the seconds since its newest frame. A SPARK is its CAN id;
  *       the PDH is 800 plus its CAN id (a PDH and a SPARK may share a number). -1 seconds: expected
- *       but never heard. No entries at all: the listener is off (or switched itself off).
+ *       but never heard. No entries at all: the listener is off (or switched itself off). It is not
+ *       published at all while there is no device to list, as in the simulator.
  *   <li>{@code SlothTune/Can/Silent} (match log, when it changes): the devices not heard for more
  *       than {@value #SILENT_S} s, each as {@code device|name}, the device numbered as above and the
  *       name the motor's ("PDH" for the PDH, empty for a SPARK nobody registered).
