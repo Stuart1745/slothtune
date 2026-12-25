@@ -562,8 +562,91 @@ under `"systems"`, one entry per mechanism:
 
 The robot reads `min`, `max`, `maxVelocity` and `maxAccel`, and enforces them. The laptop also reads
 `link` (the ReCalc or AMBcalc link), or `physics` for the typed-in numbers, and `unitsPerRadian`.
+A mechanism with a shape also has `shape`, `gravity` and `keepout` (below).
 `maxVelocity` is the team's ceiling, the fastest anyone may test it. The half-speed first runs come
 from the test itself, so going faster never needs a redeploy.
+
+### Its shape, the volts that hold it, and its keep-outs (Shape and limits)
+
+A pivot or an elevator has a third view beside **Test it** and **Game pieces**: **Shape and
+limits**. Say what the mechanism is and how big, and the page draws it from the robot's side,
+works out the volts that hold it still everywhere in its travel, and turns the robot's keep-out
+zones into limits. It needs no robot, so it can be done while the mechanism is still in CAD:
+**Plan a mechanism that isn't built yet** (under the list) adds one by name before any code
+registers it. Nothing in this view moves the robot.
+
+1. **What it is.** Lengths are typed in inches, weights in pounds and angles in degrees.
+   - **A simple arm:** where its pivot is, how long it is, its reading when it is level, and
+     whether a larger reading lifts it.
+   - **A four-bar:** the crank, coupler and rocker lengths and where the rocker's pivot sits from
+     the crank's. A four-bar changes its leverage as it moves, so one kG never fits it.
+   - **A lift:** its sliding sections from the lowest up to the carriage, each one's travel and
+     weight, and its rigging. On a **cascade** lift every section rises at once and one voltage
+     holds it at any height. On a **continuous** lift one rope lifts the lightest section first,
+     so the load steps up part way and the plot shows each step.
+   - **It rides on** another mechanism: an elbow on a shoulder, an arm on a lift, a telescoping
+     section on an arm. Up to three in a row. What rides on a mechanism is part of what its motor
+     holds up, so the carrier's numbers change when the rider's weight does.
+   - **What it carries:** each weight and how far along it sits. With none typed, the physics'
+     load at its arm length is used (a lift: on its carriage).
+2. **The volts that hold it still.** The plot is the feedforward that cancels gravity across the
+   travel, with the other mechanisms held where the sliders have them. The dashed line is what one
+   number gives (kCos for an arm, kG for a lift), and the words under it say how far that misses.
+   Within 0.15 V everywhere, one number is enough. Past that, use the table the save writes. The
+   numbers come from the weights and lengths typed here, so they are a starting point: the
+   measuring run on the robot is the check.
+3. **Keep-outs and limits.**
+   - Type the frame once: how far its front and back are from the middle, how high it is solid,
+     the bumper's thickness, how far past the frame anything may reach and how tall the robot may
+     be. That makes the usual zones: the floor, the frame, and the space past the reach and height
+     limits. Check the game manual for the last two.
+   - Add your own zones (a box each) for anything else to stay out of: a camera, the intake's
+     path, the other mechanism's motor.
+   - **One mechanism:** the page gives the range that is clear around where it is now, and what
+     stops it at each end. **Use these as its limits…** saves them as its minimum and maximum.
+   - **Two mechanisms:** a map shows every pair of positions, clear or blocked and by which zone.
+     The box drawn on it is the largest range of each that is safe in any combination. Past the
+     box, how far one may go depends on where the other is, and the save writes that as a table.
+4. **Save shape…** shows the diff first, like every save. It writes each shape that changed, the
+   frame and the zones, and the tables the robot code looks up. Each table remembers which numbers
+   it was made from. Change a mechanism's physics or limits later and the same save rewrites the
+   tables that follow; if a table is ever behind its numbers, the list says **saved table out of
+   date** beside the mechanism until its shape is saved again. Redeploy afterwards.
+
+In `slothtune.json`:
+
+```json
+"frame": {"front_m": 0.38, "back_m": 0.38, "top_m": 0.15, "reach_m": 0.45, "height_m": 1.9},
+"keepouts": [{"name": "camera", "kind": "box", "x": [0.2, 0.3], "z": [0.4, 0.5]}],
+"systems": {
+  "Wrist": {
+    "shape": {"type": "arm", "on": "Lift", "length_m": 0.36, "level_at": 0, "sign": 1, "units": "deg"},
+    "gravity": {"unit": "V", "from": -90, "to": 90, "with": "Lift", "volts": [[...], ...]},
+    "keepout": {"with": "Lift", "from": 0, "to": 1.2, "min": [...], "max": [...]}
+  }
+}
+```
+
+The robot loads `gravity` and `keepout` at startup and its startup report says so. The library
+only looks numbers up, and the code asks for them where it sets its goal:
+
+```java
+// The volts that hold it where it is, in place of one kG or kCos. 0 until a table is saved.
+double hold = wrist.hasGravityTable() ? wrist.gravityVolts(angle) : kG * Math.cos(angle);
+// A goal held inside what the keep-out zones allow, with the lift where it is now.
+double goal = wrist.clampAllowed(wanted);
+```
+
+- `gravityVolts(reading)` reads the other mechanism's position from its own registration, so both
+  must be registered under the names the table uses. `gravityVolts(reading, otherReading)` takes
+  it as a number, for a pose being planned.
+- `allowed(reading, otherReading)`, `allowedMin(otherReading)`, `allowedMax(otherReading)` and
+  `clampAllowed(goal, otherReading, fallback)` answer from the limits table.
+- **The library never changes a goal by itself.** It raises **inside a keep-out zone** on the
+  dashboard and in the tool when a mechanism is outside its table, the tool's own tests won't
+  start from there, and they keep their moves inside what is allowed. What a goal does about a
+  zone is the code's decision, with `clampAllowed`.
+- With a table saved, leave the SPARK's own kG and kCos at 0: the table replaces them.
 
 ## Heading correction (YAGSL's heading hold)
 

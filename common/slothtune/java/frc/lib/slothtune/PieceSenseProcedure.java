@@ -38,6 +38,9 @@ final class PieceSenseProcedure implements Procedure {
   private double amax;
   private double lo;
   private double hi;
+  /** Its limits for this run: the saved ones, narrowed to what the keep-out zones allow now (decision 410). */
+  private double min;
+  private double max;
   private volatile double phase;
   private volatile double sp = Double.NaN;
   private String say = "";
@@ -124,9 +127,11 @@ final class PieceSenseProcedure implements Procedure {
     if (sys.kind.positional) {
       vmax = SystemStepProcedure.cap(ctx.args.get("vmax", 0, 0, 1e6), sys.maxVelocity);
       amax = SystemStepProcedure.cap(ctx.args.get("amax", 0, 0, 1e7), sys.maxAccel);
-      double range = sys.max - sys.min;
-      lo = sys.min + SystemStepProcedure.MARGIN * range;
-      hi = sys.max - SystemStepProcedure.MARGIN * range;
+      min = sys.lowNow();
+      max = sys.highNow();
+      double range = max - min;
+      lo = min + SystemStepProcedure.MARGIN * range;
+      hi = max - SystemStepProcedure.MARGIN * range;
       double here = sys.position.getAsDouble();
       legs.clear();
       legs.add(new double[] {0, Double.isFinite(here) ? here : lo, lo, 0});
@@ -249,8 +254,8 @@ final class PieceSenseProcedure implements Procedure {
   @Override
   public String abortReason(TestContext ctx) {
     if (sys.kind.positional) {
-      double p = sys.position.getAsDouble(), range = sys.max - sys.min;
-      if (Double.isFinite(p) && (p < sys.min - SystemStepProcedure.OVERRUN * range || p > sys.max + SystemStepProcedure.OVERRUN * range)) {
+      double p = sys.position.getAsDouble(), range = max - min;
+      if (Double.isFinite(p) && (p < min - SystemStepProcedure.OVERRUN * range || p > max + SystemStepProcedure.OVERRUN * range)) {
         return String.format(Locale.ROOT, "%s went past its limits (%.3f %s): stopped.", sys.name, sys.shown(p),
             sys.shownUnits());
       }

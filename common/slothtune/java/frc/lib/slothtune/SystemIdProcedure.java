@@ -259,8 +259,9 @@ final class SystemIdProcedure implements Procedure {
     boolean bothWays = ctx.args.get("both_ways", sys.kind == TunableSystem.Kind.ROLLER ? 1 : 0) > 0.5;
     legs.clear();
     if (positional) {
-      min = sys.min;
-      max = sys.max;
+      // Decision 410: the saved limits, narrowed to what the keep-out zones allow now.
+      min = sys.lowNow();
+      max = sys.highNow();
       double range = max - min;
       lo = min + MARGIN * range;
       hi = max - MARGIN * range;

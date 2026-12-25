@@ -542,6 +542,40 @@ class ModuleWatchTest {
     assertTrue(shown("watch/Arm/PastLimit").contains("Arm: past its saved limits now"), alerts.showing.toString());
   }
 
+  /** Decision 410: outside what its keep-out table allows with the other mechanism where it is. */
+  @Test
+  void insideAKeepOutZoneIsSaidAndNothingIsMoved() {
+    mechanisms();
+    in.sysLoop[0] = ModuleWatch.OPEN;
+    in.sysKeep = new double[] {0, 0};
+    arm(45, 45);
+    step(1.0);
+    ModuleWatch.Flag f = sys("Arm", Rule.KEEP_OUT);
+    assertEquals(0, f.count, "inside what is allowed");
+    in.sysKeep[0] = 2;
+    step(1.0);
+    assertEquals(0, f.count, "2% past is a reading's wobble");
+    in.sysKeep[0] = -9;
+    step(0.2);
+    assertFalse(f.active);
+    step(0.2);
+    assertTrue(f.active);
+    assertEquals("10% of its range past what is allowed, on its low side", f.detail());
+    assertTrue(shown("watch/Arm/KeepOut").contains("Arm: inside a keep-out zone now"), alerts.showing.toString());
+    in.sysKeep[0] = 0;
+    step(1.5);
+    assertFalse(f.active);
+    in.sysKeep[0] = Double.POSITIVE_INFINITY;
+    step(0.5);
+    assertTrue(f.active);
+    assertEquals("nowhere is clear with the other mechanism where it is", f.detail());
+    assertEquals(0, sys("Arm", Rule.PAST_LIMIT).count);
+    // No table given (an older caller): quiet.
+    in.sysKeep = null;
+    step(1.5);
+    assertFalse(f.active);
+  }
+
   @Test
   void aTestRestsTheMechanismChecks() {
     mechanisms();

@@ -664,6 +664,11 @@ public final class SlothTune {
       startupLine(name + ": model " + s.modelText().replace('|', ' ').replace(";", ", ").trim()
           + " from slothtune.json" + (s.modelMeasured.isEmpty() ? "" : " (measured)"));
     }
+    // Decisions 409, 410: its saved tables (Systems tab, Shape and limits), for the code to ask.
+    s.gravity = config.systemGravity.get(name);
+    s.keepout = config.systemKeepouts.get(name);
+    s.others = this::systemNamed;
+    s.sayTables();
     double[] lim = config.systems.get(name);
     if (lim != null) {
       if (Double.isFinite(lim[0]) && Double.isFinite(lim[1])) {
@@ -675,6 +680,16 @@ public final class SlothTune {
     systems.add(s);
     systemsVersion++;
     return s;
+  }
+
+  /** The mechanism the code registered under that name, or null: one whose position a table goes by. */
+  private TunableSystem systemNamed(String name) {
+    for (TunableSystem s : systems) {
+      if (s.name.equals(name)) {
+        return s;
+      }
+    }
+    return null;
   }
 
   /** A line for the startup report after startup: a mechanism's saved gains, as it registers. */
@@ -743,6 +758,7 @@ public final class SlothTune {
     in.sysMin = new double[k];
     in.sysMax = new double[k];
     in.sysHomed = new double[k];
+    in.sysKeep = new double[k];
     in.sysLoop = new int[k];
     in.sysSp = new double[k];
     in.sysFbPos = new double[k];
@@ -762,6 +778,7 @@ public final class SlothTune {
       in.sysMin[i] = s.min;
       in.sysMax[i] = s.max;
       in.sysHomed[i] = s.homed ? 1 : 0;
+      in.sysKeep[i] = s.outsideAllowed();
       in.sysLoop[i] = ModuleWatch.OPEN;
       in.sysSp[i] = Double.NaN;
       in.sysFbPos[i] = Double.NaN;

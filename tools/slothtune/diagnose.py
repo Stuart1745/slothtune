@@ -1042,6 +1042,17 @@ SYMPTOMS = [
                   None,
                   {"monitor": ["system_past_limit"]}, tier=2, short="Belts tight, pulleys fast",
                   figure={"src": "img/ts/paint-pen.svg", "alt": "Paint-pen marks across a pulley and its hex shaft drifting apart as the pulley slips: a loose set screw."}),
+            check("Is it clear of the robot's keep-out zones, for where the mechanism it shares space with is?",
+                  "Systems tab, Shape and limits: the map shows which positions of the two go together, and "
+                  "the drawing shows where it is now.",
+                  DISABLED,
+                  "Its code sent it somewhere its saved limits don't allow with the other mechanism there: "
+                  "the two can meet, or it can reach into the frame or out past where the robot may reach.",
+                  "Hold its goal inside what the saved limits allow (the mechanism's clampAllowed in the robot "
+                  "code), or move the other mechanism first. If the drawing is wrong, fix its shape and save "
+                  "it again.",
+                  None,
+                  {"monitor": ["system_keep_out"]}, tier=2, short="Clear of the keep-out zones"),
             check("On a charged battery, does a shooter or roller reach its speed? (An arm or elevator: yes.)",
                   "Systems tab: its speed against its goal, with the battery at 12.5 V or more at rest.",
                   BLOCKS,

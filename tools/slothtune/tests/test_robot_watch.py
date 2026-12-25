@@ -214,7 +214,8 @@ class TheMechanismChecksTest(unittest.TestCase):
     judges them; the laptop shows its flags and Troubleshoot explains them."""
 
     def test_only_the_robot_judges_them(self):
-        self.assertEqual(monitor.ROBOT_ONLY, {"system_off_target", "system_below_speed", "system_past_limit"})
+        self.assertEqual(monitor.ROBOT_ONLY, {"system_off_target", "system_below_speed", "system_past_limit",
+                                              "system_keep_out"})
         self.assertLessEqual(monitor.ROBOT_ONLY, monitor.ON_ROBOT)
         self.assertTrue(all(monitor.RULES[r][0] == "mechanism_off" for r in monitor.ROBOT_ONLY))
         src = java_source()
@@ -236,6 +237,10 @@ class TheMechanismChecksTest(unittest.TestCase):
         self.assertEqual(flags["system_off_target"]["text"], "Arm is stopped, but not where it is told to go.")
         self.assertEqual(flags["system_off_target"]["detail"], "11% of its range below its target")
         self.assertEqual(monitor.detail("system_past_limit", -0.111), "11% of its range past its low end")
+        # Decision 410: the same words as ModuleWatch.java's (ModuleWatchTest checks those).
+        self.assertEqual(monitor.detail("system_keep_out", -0.1, 0), "10% of its range past what is allowed, on its low side")
+        self.assertEqual(monitor.detail("system_keep_out", 0, 1), "nowhere is clear with the other mechanism where it is")
+        self.assertEqual(monitor.sentence("system_keep_out", "Wrist"), "Wrist is inside a keep-out zone.")
 
     def test_troubleshoot_marks_the_question_each_flag_answers(self):
         from slothtune import diagnose as D
@@ -246,6 +251,8 @@ class TheMechanismChecksTest(unittest.TestCase):
         self.assertFalse(checks[1].get("auto_answer"), "never 'it binds' on that flag alone")
         past = D.evaluate("mechanism_off", monitor_flags=[{"rule": "system_past_limit"}])["checks"]
         self.assertTrue([c for c in past if c.get("auto_answer")][0]["q"].startswith("Does its belt or chain"))
+        keep = D.evaluate("mechanism_off", monitor_flags=[{"rule": "system_keep_out"}])["checks"]
+        self.assertEqual([c["q"][:36] for c in keep if c.get("auto_answer")], ["Is it clear of the robot's keep-out "])
 
 
 if __name__ == "__main__":

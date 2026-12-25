@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
 import java.util.function.DoubleSupplier;
+import java.util.function.Function;
 
 /**
  * A mechanism the Systems tab can tune: a shooter's flywheel, an intake's pivot, an elevator. The
@@ -96,6 +97,12 @@ public final class TunableSystem {
   Map<String, Double> model = Map.of();
   /** When that model was measured, as saved; "" when unknown. */
   String modelMeasured = "";
+  /** Decision 409: the volts that hold it across its travel (Systems tab, Shape and limits); null until saved. */
+  HoldTable gravity;
+  /** Decision 410: how far it may go at each position of another mechanism; null until saved. */
+  LimitTable keepout;
+  /** The code's other mechanisms by name, for a table that goes by one's position; null for one it hasn't. */
+  Function<String, TunableSystem> others = n -> null;
   /** Where a line about a saved gain goes: the robot's startup report. */
   Consumer<String> report = line -> {};
   /** The SPARK whose closed loop {@link #sparkGains} tunes; null when the code tunes its own loop. */
@@ -203,6 +210,177 @@ public final class TunableSystem {
   /** Whether slothtune.json holds a measured model for it. */
   public boolean hasModel() {
     return !model.isEmpty();
+  }
+
+  /** Whether slothtune.json holds a table of the volts that hold it (Systems tab, Shape and limits). */
+  public boolean hasGravityTable() {
+    return gravity != null;
+  }
+
+  /**
+   * Decisions 409, 413: the volts that hold it still at {@code reading} (its own units), from the
+   * table the Systems tab's Shape and limits saved to slothtune.json's {@code systems.<name>.gravity}:
+   * worked out from its shape before the first run, or measured on the robot. Add it to the loop's
+   * output as the gravity feedforward in place of one kG or kCos: it follows a four-bar's changing
+   * leverage, a continuous lift's steps, and whatever rides on the mechanism. When another
+   * mechanism's position changes it (the elbow on this shoulder, the arm on this lift), that one's
+   * position now is read from its own registration.
+   *
+   * <p>0 until a table is saved, so keep the code's own gain as the fallback:
+   * {@code s.hasGravityTable() ? s.gravityVolts(angle) : kG * Math.cos(angle)}.
+   */
+  public double gravityVolts(double reading) {
+    return gravity == null ? 0.0 : gravityVolts(reading, positionOf(gravity.with));
+  }
+
+  /**
+   * As {@link #gravityVolts(double)}, with the other mechanism's reading given: for a goal being
+   * planned, not where things are now.
+   */
+  public double gravityVolts(double reading, double otherReading) {
+    if (gravity == null) {
+      return 0.0;
+    }
+    double v = gravity.volts(reading, otherReading);
+    return Double.isFinite(v) ? v : 0.0;  // never a NaN into a motor
+  }
+
+  /** Whether slothtune.json holds its limits by another mechanism's position (Shape and limits). */
+  public boolean hasKeepout() {
+    return keepout != null;
+  }
+
+  /**
+   * Decision 410: the lowest reading the robot's keep-out zones allow it with the mechanism it shares
+   * space with (the one its saved table goes by) at {@code otherReading}, never below its own lower
+   * limit. NaN where nothing is allowed with the other one there. Its own lower limit when no table
+   * is saved or {@code otherReading} isn't a number.
+   */
+  public double allowedMin(double otherReading) {
+    if (keepout == null || Double.isNaN(otherReading)) {
+      return min;
+    }
+    double lo = keepout.low(otherReading);
+    return Double.isNaN(lo) || !Double.isFinite(min) ? lo : Math.max(min, lo);
+  }
+
+  /** As {@link #allowedMin}: the highest reading allowed, never above its own upper limit. */
+  public double allowedMax(double otherReading) {
+    if (keepout == null || Double.isNaN(otherReading)) {
+      return max;
+    }
+    double hi = keepout.high(otherReading);
+    return Double.isNaN(hi) || !Double.isFinite(max) ? hi : Math.min(max, hi);
+  }
+
+  /**
+   * Whether the keep-out zones allow it at {@code reading} with the other mechanism at
+   * {@code otherReading}. True when no table is saved or {@code otherReading} isn't a number: with
+   * nothing to go by there is no opinion.
+   */
+  public boolean allowed(double reading, double otherReading) {
+    if (keepout == null || Double.isNaN(otherReading)) {
+      return true;
+    }
+    return reading >= keepout.low(otherReading) && reading <= keepout.high(otherReading);
+  }
+
+  /** As {@link #allowed(double, double)}, with the other mechanism where it is now. */
+  public boolean allowed(double reading) {
+    return keepout == null || allowed(reading, positionOf(keepout.with));
+  }
+
+  /**
+   * A goal held inside what the keep-out zones allow with the other mechanism at
+   * {@code otherReading}: the goal itself when it is allowed (or there is no table to go by), else
+   * the nearest reading that is. Where nothing is allowed with the other one there,
+   * {@code fallback}: where the mechanism is now is the usual choice (stay put).
+   *
+   * <p>The library never does this by itself. It warns on the dashboard when the mechanism is
+   * outside its table, and its own tests will not start there; what a goal does is the code's call:
+   * {@code goal = s.clampAllowed(wanted, lift.getPosition(), encoder.getPosition())}.
+   */
+  public double clampAllowed(double goal, double otherReading, double fallback) {
+    if (keepout == null || Double.isNaN(otherReading)) {
+      return goal;
+    }
+    double lo = keepout.low(otherReading);
+    double hi = keepout.high(otherReading);
+    if (Double.isNaN(lo) || Double.isNaN(hi)) {
+      return fallback;
+    }
+    return Math.max(lo, Math.min(hi, goal));
+  }
+
+  /** As {@link #clampAllowed(double, double, double)}, with both mechanisms where they are now. */
+  public double clampAllowed(double goal) {
+    return keepout == null ? goal : clampAllowed(goal, positionOf(keepout.with), read(position));
+  }
+
+  /**
+   * Where the mechanism a table goes by is now, from its own registration: NaN when the table goes
+   * by none, the code doesn't register it, or it won't say.
+   */
+  double positionOf(String other) {
+    TunableSystem o = other == null || other.isEmpty() ? null : others.apply(other);
+    return o == null || o == this ? Double.NaN : read(o.position);
+  }
+
+  private static double read(DoubleSupplier s) {
+    try {
+      return s.getAsDouble();
+    } catch (RuntimeException e) {
+      return Double.NaN;
+    }
+  }
+
+  /**
+   * How far outside what the keep-out zones allow it is now, in its own units: 0 inside (and with no
+   * table, or when either position can't be read), below 0 under the low end, above 0 over the high
+   * one, positive infinity where nothing is allowed with the other mechanism where it is.
+   */
+  double outsideAllowed() {
+    if (keepout == null) {
+      return 0;
+    }
+    double other = positionOf(keepout.with);
+    double p = read(position);
+    if (Double.isNaN(other) || !Double.isFinite(p)) {
+      return 0;
+    }
+    double lo = keepout.low(other);
+    double hi = keepout.high(other);
+    if (Double.isNaN(lo) || Double.isNaN(hi)) {
+      return Double.POSITIVE_INFINITY;
+    }
+    return p < lo ? p - lo : p > hi ? p - hi : 0;
+  }
+
+  /**
+   * Its lower limit for a test starting now: the saved one, raised to what the keep-out zones allow
+   * with the other mechanism where it is. A test moves one mechanism, so the other stays there.
+   */
+  double lowNow() {
+    double lo = keepout == null ? Double.NaN : keepout.low(positionOf(keepout.with));
+    return Double.isNaN(lo) ? min : Math.max(min, lo);
+  }
+
+  /** As {@link #lowNow}: its upper limit for a test starting now. */
+  double highNow() {
+    double hi = keepout == null ? Double.NaN : keepout.high(positionOf(keepout.with));
+    return Double.isNaN(hi) ? max : Math.min(max, hi);
+  }
+
+  /** Says at startup which saved tables it loaded, so a table the code isn't using yet is no secret. */
+  void sayTables() {
+    if (gravity != null) {
+      report.accept(String.format(Locale.ROOT, "%s: holding volts from slothtune.json (%s, %d points%s)", name,
+          "measured".equals(gravity.source) ? "measured on the robot" : "worked out from its shape",
+          gravity.points(), gravity.with.isEmpty() ? "" : ", by " + gravity.with + "'s position"));
+    }
+    if (keepout != null) {
+      report.accept(name + ": limits by " + keepout.with + "'s position from slothtune.json (the keep-out zones)");
+    }
   }
 
   /** Its model's constants and when they were measured, for the laptop: "kS=0.12;kV=1.9|2026-12-10". */
@@ -350,6 +528,18 @@ public final class TunableSystem {
       return "Home " + name + " first: its encoder starts wherever it was when the robot was turned on, so "
           + "its saved limits may be in the wrong place. Move it by hand to one of its ends and press Home it "
           + "(Systems tab, Limits), or set its limits again.";
+    }
+    // Decision 410: a test never starts from inside a keep-out zone.
+    double out = outsideAllowed();
+    if (out == Double.POSITIVE_INFINITY) {
+      return name + " has nowhere clear of the keep-out zones with " + keepout.with + " where it is: move "
+          + keepout.with + " first (Systems tab, Shape and limits shows which positions go together).";
+    }
+    if (Math.abs(out) > ModuleWatch.PAST_FRACTION * (max - min)) {
+      double other = positionOf(keepout.with);
+      return String.format(Locale.ROOT, "%s is inside a keep-out zone: with %s where it is, it may be from %.3f to "
+          + "%.3f %s (Systems tab, Shape and limits). Move it clear by hand first.", name, keepout.with,
+          shown(keepout.low(other)), shown(keepout.high(other)), shownUnits());
     }
     return null;
   }

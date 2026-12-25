@@ -127,7 +127,13 @@ final class ModuleWatch {
     PAST_LIMIT("PastLimit", "system_past_limit", Scope.SYSTEM, 0.3, true, Show.ALWAYS,
         "past its saved limits",
         "Its position is off: a belt or chain skipped, or it started somewhere else and needs homing "
-            + "(Systems tab). Troubleshoot, \"An arm, elevator or shooter doesn't get where it's told\".");
+            + "(Systems tab). Troubleshoot, \"An arm, elevator or shooter doesn't get where it's told\"."),
+    KEEP_OUT("KeepOut", "system_keep_out", Scope.SYSTEM, 0.3, true, Show.ALWAYS,
+        "inside a keep-out zone",
+        "With the mechanism it shares space with where it is, its saved limits (Systems tab, Shape and "
+            + "limits) say it should not be here: a goal went out that allowed() would refuse, something "
+            + "pushed it, or its position is off and it needs homing. Troubleshoot, \"An arm, elevator or "
+            + "shooter doesn't get where it's told\".");
 
     final String key;
     final String laptop;
@@ -241,6 +247,11 @@ final class ModuleWatch {
     double[] sysMin;
     double[] sysMax;
     double[] sysHomed;
+    /**
+     * Decision 410: how far each is outside what its keep-out table allows with the other mechanism
+     * where it is, in its own units (0 inside or with no table; infinity where nothing is allowed).
+     */
+    double[] sysKeep;
     int[] sysLoop;
     double[] sysSp;
     double[] sysFbPos;
@@ -327,6 +338,10 @@ final class ModuleWatch {
         case PAST_LIMIT:
           return String.format(Locale.ROOT, "%.0f%% of its range past its %s end", Math.abs(a) * 100,
               a > 0 ? "high" : "low");
+        case KEEP_OUT:
+          return b == 1 ? "nowhere is clear with the other mechanism where it is"
+              : String.format(Locale.ROOT, "%.0f%% of its range past what is allowed, on its %s side",
+                  Math.abs(a) * 100, a > 0 ? "high" : "low");
         default:
           return "";
       }
@@ -370,6 +385,7 @@ final class ModuleWatch {
   private Flag[] offFlags = new Flag[0];
   private Flag[] slowFlags = new Flag[0];
   private Flag[] pastFlags = new Flag[0];
+  private Flag[] keepFlags = new Flag[0];
   // Its SPARK's units per unit of its own position, learned from how the two move together.
   private double[] sumPs = new double[0];
   private double[] sumPp = new double[0];
@@ -508,6 +524,7 @@ final class ModuleWatch {
     offFlags = new Flag[n];
     slowFlags = new Flag[n];
     pastFlags = new Flag[n];
+    keepFlags = new Flag[n];
     sumPs = new double[n];
     sumPp = new double[n];
     moved = new double[n];
@@ -524,6 +541,7 @@ final class ModuleWatch {
       if (positional[i]) {
         offFlags[i] = keep(old, names[i], Rule.OFF_TARGET);
         pastFlags[i] = keep(old, names[i], Rule.PAST_LIMIT);
+        keepFlags[i] = keep(old, names[i], Rule.KEEP_OUT);
       } else {
         slowFlags[i] = keep(old, names[i], Rule.BELOW_SPEED);
       }
@@ -835,6 +853,13 @@ final class ModuleWatch {
       raise(offFlags[i], nowS, judge && on && still && Math.abs(off) > band, off, 0);
       double past = !(Double.isFinite(p) && limits) ? 0 : p > hi ? (p - hi) / range : p < lo ? (p - lo) / range : 0;
       raise(pastFlags[i], nowS, judge && at(in.sysHomed, i) == 1 && Math.abs(past) > PAST_FRACTION, past, 0);
+      // Decision 410: outside what its keep-out table allows with the other mechanism where it is. A
+      // warning only: what its goal does about it is the team's code's call.
+      double keep = at(in.sysKeep, i);
+      boolean nowhere = keep == Double.POSITIVE_INFINITY;
+      double out = Double.isFinite(keep) && limits ? keep / range : 0;
+      raise(keepFlags[i], nowS, judge && at(in.sysHomed, i) == 1 && (nowhere || Math.abs(out) > PAST_FRACTION),
+          nowhere ? 0 : out, nowhere ? 1 : 0);
     }
   }
 

@@ -5,8 +5,10 @@ import com.revrobotics.PersistMode;
 import com.revrobotics.ResetMode;
 import com.revrobotics.sim.SparkAbsoluteEncoderSim;
 import com.revrobotics.sim.SparkMaxSim;
+import com.revrobotics.spark.ClosedLoopSlot;
 import com.revrobotics.spark.FeedbackSensor;
 import com.revrobotics.spark.SparkBase.ControlType;
+import com.revrobotics.spark.SparkClosedLoopController.ArbFFUnits;
 import com.revrobotics.spark.SparkLowLevel.MotorType;
 import com.revrobotics.spark.SparkMax;
 import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
@@ -47,6 +49,13 @@ import org.littletonrobotics.junction.Logger;
  * depends on the shoulder's angle too, which a single joint's kCos can't follow: tune each with the
  * other held still. The simulator models each joint alone, without gravity; GEARING and the inertias
  * are assumed.
+ *
+ * <p>What a real arm like this adds (decisions 409, 410): give each joint its shape in the Systems
+ * tab's Shape and limits, and the tool saves a table of the volts that hold it at every pair of
+ * angles, and each joint's limits by the other's angle. {@link #periodic} already asks for both:
+ * {@link TunableSystem#gravityVolts(double)} goes out with the setpoint, and the elbow's goal is held
+ * inside {@link TunableSystem#clampAllowed(double)}. This robot's slothtune.json saves neither (its
+ * simulator has no gravity to hold against), so here the volts are 0 and every goal passes through.
  */
 public class TwoJointArm extends SubsystemBase {
 
@@ -97,6 +106,10 @@ public class TwoJointArm extends SubsystemBase {
   private TrapezoidProfile.State shoulderSetpoint = new TrapezoidProfile.State(shoulderTarget, 0);
   private TrapezoidProfile.State elbowSetpoint = new TrapezoidProfile.State(elbowTarget, 0);
 
+  // Each joint as the Systems tab knows it, once tuneWith has registered them.
+  private TunableSystem shoulderSystem;
+  private TunableSystem elbowSystem;
+
   private SparkMaxSim shoulderSim, elbowSim;
   private SparkAbsoluteEncoderSim shoulderAngleSim, elbowAngleSim;
   private SingleJointedArmSim shoulderJoint, elbowJoint;
@@ -142,10 +155,15 @@ public class TwoJointArm extends SubsystemBase {
       holdShoulder();
       holdElbow();
     } else {
+      // The elbow's goal, held inside what the keep-out zones allow with the shoulder where it is. The
+      // library only warns when a mechanism is in a zone: what its goal does about it is decided here.
+      double elbowGoal = elbowSystem == null ? elbowTarget : elbowSystem.clampAllowed(elbowTarget);
       shoulderSetpoint = profile.calculate(0.02, shoulderSetpoint, new TrapezoidProfile.State(shoulderTarget, 0));
-      elbowSetpoint = profile.calculate(0.02, elbowSetpoint, new TrapezoidProfile.State(elbowTarget, 0));
-      shoulder.getClosedLoopController().setSetpoint(shoulderSetpoint.position, ControlType.kPosition);
-      elbow.getClosedLoopController().setSetpoint(elbowSetpoint.position, ControlType.kPosition);
+      elbowSetpoint = profile.calculate(0.02, elbowSetpoint, new TrapezoidProfile.State(elbowGoal, 0));
+      shoulder.getClosedLoopController().setSetpoint(shoulderSetpoint.position, ControlType.kPosition,
+          ClosedLoopSlot.kSlot0, holdVolts(shoulderSystem, shoulderAngle.getPosition()), ArbFFUnits.kVoltage);
+      elbow.getClosedLoopController().setSetpoint(elbowSetpoint.position, ControlType.kPosition,
+          ClosedLoopSlot.kSlot0, holdVolts(elbowSystem, elbowAngle.getPosition()), ArbFFUnits.kVoltage);
     }
     Logger.recordOutput("Arm/ShoulderDegrees", shoulderAngle.getPosition());
     Logger.recordOutput("Arm/ElbowDegrees", elbowAngle.getPosition());
@@ -167,6 +185,15 @@ public class TwoJointArm extends SubsystemBase {
     sim.setPosition(degrees);
     angle.setPosition(degrees);
     angle.setVelocity(degPerS);
+  }
+
+  /**
+   * The volts that hold a joint where it is, from the table the Systems tab saved for it; the elbow's
+   * goes by the shoulder's angle as well, which the library reads from the shoulder's registration.
+   * 0 until a table is saved. With one saved, leave the SPARK's own kG and kCos at 0: this replaces them.
+   */
+  private static double holdVolts(TunableSystem joint, double degrees) {
+    return joint == null ? 0 : joint.gravityVolts(degrees);
   }
 
   private void holdShoulder() {
@@ -201,7 +228,7 @@ public class TwoJointArm extends SubsystemBase {
 
   /** The Systems tab: each joint on its own, in degrees, while the other holds still. */
   public void tuneWith(SlothTune tune) {
-    tune.system("Arm shoulder", TunableSystem.Kind.PIVOT)
+    shoulderSystem = tune.system("Arm shoulder", TunableSystem.Kind.PIVOT)
         .absolute()  // its angle is the SPARK's absolute encoder: it never needs homing
         .units("degrees")
         .position(shoulderAngle::getPosition)
@@ -211,7 +238,7 @@ public class TwoJointArm extends SubsystemBase {
         .subsystem(this)
         .motors("Arm shoulder", "Arm shoulder follower")
         .sparkGains(shoulder);
-    tune.system("Arm elbow", TunableSystem.Kind.PIVOT)
+    elbowSystem = tune.system("Arm elbow", TunableSystem.Kind.PIVOT)
         .absolute()  // its angle is the SPARK's absolute encoder: it never needs homing
         .units("degrees")
         .position(elbowAngle::getPosition)

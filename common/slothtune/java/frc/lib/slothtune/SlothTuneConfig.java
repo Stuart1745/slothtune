@@ -64,6 +64,17 @@ public final class SlothTuneConfig {
   public final Map<String, Map<String, Double>> systemModels = new LinkedHashMap<>();
   /** When each saved model was measured ({@code "measured"}), as the laptop wrote it. */
   public final Map<String, String> systemModelMeasured = new LinkedHashMap<>();
+  /**
+   * Decisions 409, 413: a system's table of the volts that hold it, from its entry's {@code "gravity"},
+   * which the Systems tab's Shape and limits writes. The code reads it with
+   * {@link TunableSystem#gravityVolts(double)}.
+   */
+  final Map<String, HoldTable> systemGravity = new LinkedHashMap<>();
+  /**
+   * Decision 410: a system's limits by another one's position, from its entry's {@code "keepout"}.
+   * The code asks with {@link TunableSystem#allowed(double, double)}.
+   */
+  final Map<String, LimitTable> systemKeepouts = new LinkedHashMap<>();
 
   public boolean angularVelocityCompensationTeleop = false;
   public boolean angularVelocityCompensationAuto = false;
@@ -354,6 +365,23 @@ public final class SlothTuneConfig {
         c.systemModels.put(e.getKey(), constants);
         if (model.get("measured") instanceof String when) {
           c.systemModelMeasured.put(e.getKey(), when);
+        }
+      }
+      // A mechanism's other keys from the Systems tab ("shape", "physics", "units") are the laptop's.
+      if (s.get("gravity") != null) {
+        HoldTable hold = HoldTable.parse(s.get("gravity"));
+        if (hold != null) {
+          c.systemGravity.put(e.getKey(), hold);
+        } else {
+          c.warnings.add("systems." + e.getKey() + ".gravity doesn't read as a table of holding volts; ignored.");
+        }
+      }
+      if (s.get("keepout") != null) {
+        LimitTable limits = LimitTable.parse(s.get("keepout"));
+        if (limits != null) {
+          c.systemKeepouts.put(e.getKey(), limits);
+        } else {
+          c.warnings.add("systems." + e.getKey() + ".keepout doesn't read as a table of limits; ignored.");
         }
       }
     }

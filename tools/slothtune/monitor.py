@@ -50,6 +50,8 @@ RULES = {
     "system_off_target": ("mechanism_off", "is stopped, but not where it is told to go"),
     "system_below_speed": ("mechanism_off", "is not reaching its set speed"),
     "system_past_limit": ("mechanism_off", "is past its saved limits"),
+    # Decision 410: outside what its saved keep-out table allows with the other mechanism where it is.
+    "system_keep_out": ("mechanism_off", "is inside a keep-out zone"),
 }
 
 # How long each rule's condition must hold before it fires, seconds. The robot's copies use the
@@ -59,7 +61,7 @@ HOLD_S = {
     "absolute_read_issue": 0.2, "drive_backwards": 0.3, "drive_lagging": 1.0, "stall": 0.4,
     "hot": 2.0, "faults": 0.0, "low_battery": 0.25, "gyro_problem": 0.5, "drive_ratio_mismatch": 0.0,
     "motor_hot": 0.0, "motor_failing": 0.0, "motor_hotter_than_siblings": 5.0, "module_off_can": 0.0,
-    "system_off_target": 1.0, "system_below_speed": 2.0, "system_past_limit": 0.3,
+    "system_off_target": 1.0, "system_below_speed": 2.0, "system_past_limit": 0.3, "system_keep_out": 0.3,
 }
 
 # The rules the robot judges itself every loop, so they watch matches and need no laptop, and
@@ -82,6 +84,7 @@ ROBOT_LOG_NAMES = {
     "Faults": "faults", "DriveRatioMismatch": "drive_ratio_mismatch", "LowBattery": "low_battery",
     "GyroProblem": "gyro_problem", "HotterThanSiblings": "motor_hotter_than_siblings",
     "OffTarget": "system_off_target", "BelowSpeed": "system_below_speed", "PastLimit": "system_past_limit",
+    "KeepOut": "system_keep_out",
 }
 
 # Numbers per check in contract.WATCH_VALUES: active, episodes, since (robot s), two readings.
@@ -128,6 +131,11 @@ def detail(rule, a=NAN, b=NAN):
         return f"at {a * 100:.0f}% of its set speed" if A.finite(a) else ""
     if rule == "system_past_limit":
         return f"{abs(a) * 100:.0f}% of its range past its {'high' if a > 0 else 'low'} end" if A.finite(a) else ""
+    if rule == "system_keep_out":
+        if b == 1:
+            return "nowhere is clear with the other mechanism where it is"
+        return (f"{abs(a) * 100:.0f}% of its range past what is allowed, on its {'high' if a > 0 else 'low'} side"
+                if A.finite(a) else "")
     return ""
 
 

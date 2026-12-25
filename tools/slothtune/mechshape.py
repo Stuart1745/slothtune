@@ -545,7 +545,8 @@ def hold_table(shape, registered=None, others=None, n=TABLE_N, m=TABLE_M):
 
 def table_volts(table, reading, other=None):
     """What the robot code reads from a :func:`hold_table`: straight-line between its points, held at
-    the ends. The robot library does the same sum."""
+    the ends; without the other mechanism's reading, its lowest row. The robot library does the same sum
+    (HoldTable.java), and both sides' tests check the same numbers."""
     def at(vals, x, lo, hi):
         if hi <= lo or len(vals) < 2:
             return vals[0]
@@ -684,13 +685,14 @@ def limit_table(lim):
 
 def table_limits(table, other):
     """What a :func:`limit_table` allows at the other mechanism's reading: ``(low, high)``, or None
-    where nothing is. Between two of its readings it is what both allow, so it never says yes where
-    the map said no; past either end it is the end's. The robot library does the same sum."""
+    where nothing is. On one of its readings it is that one's; between two it is what both allow, so
+    it never says yes where the map said no; past either end it is the end's. The robot library does
+    the same sum (LimitTable.java), and both sides' tests check the same numbers."""
     lo, hi, n = table["min"], table["max"], len(table["min"])
     span = table["to"] - table["from"]
     t = max(0.0, min(1.0, (other - table["from"]) / span)) * (n - 1) if span > 0 and n > 1 else 0.0
-    i = min(int(t), max(0, n - 2))
-    ends = (i,) if n < 2 or t == i else (i, i + 1)
+    i = min(int(t), n - 1)
+    ends = (i,) if t == i else (i, i + 1)
     if any(lo[k] is None or hi[k] is None for k in ends):
         return None
     low, high = max(lo[k] for k in ends), min(hi[k] for k in ends)

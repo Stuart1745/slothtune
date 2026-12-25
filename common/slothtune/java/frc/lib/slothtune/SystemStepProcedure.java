@@ -40,6 +40,9 @@ final class SystemStepProcedure implements Procedure {
   private double vmax;
   private double amax;
   private double holdS;
+  /** Its limits for this run: the saved ones, narrowed to what the keep-out zones allow now (decision 410). */
+  private double min;
+  private double max;
   private volatile double sp = Double.NaN;
   private volatile double spVel;
   private volatile double target = Double.NaN;
@@ -127,6 +130,8 @@ final class SystemStepProcedure implements Procedure {
   @Override
   public void start(TestContext ctx) {
     sys = SystemLimitsProcedure.pick(ctx);
+    min = sys.lowNow();
+    max = sys.highNow();
     vmax = cap(ctx.args.get("vmax", 0, 0, 1e6), sys.maxVelocity);
     amax = cap(ctx.args.get("amax", 0, 0, 1e7), sys.maxAccel);
     holdS = ctx.args.get("hold_s", 1.0, 0.2, 5);
@@ -140,7 +145,7 @@ final class SystemStepProcedure implements Procedure {
     legs.clear();
     double now = sys.kind.positional ? sys.position.getAsDouble() : sys.velocity.getAsDouble();
     if (sys.kind.positional) {
-      double range = sys.max - sys.min, lo = sys.min + MARGIN * range, hi = sys.max - MARGIN * range;
+      double range = max - min, lo = min + MARGIN * range, hi = max - MARGIN * range;
       a = Math.max(lo, Math.min(hi, a));
       b = Math.max(lo, Math.min(hi, b));
       legs.add(new double[] {a});
@@ -295,7 +300,7 @@ final class SystemStepProcedure implements Procedure {
       if (!Double.isFinite(x)) {
         return;  // abortReason stops it
       }
-      double range = sys.max - sys.min;
+      double range = max - min;
       cut = frozen.check(sys, range, t, x, spark == null ? Double.NaN : spark.feedbackPosition());
       still = Double.isNaN(jamSince) || Math.abs(x - jamFrom) <= JAM_TRAVEL * range;
       away = Math.abs(sp - x) > JAM_TRAVEL * range;
@@ -332,14 +337,14 @@ final class SystemStepProcedure implements Procedure {
     }
     double v = sys.velocity.getAsDouble();
     if (sys.kind.positional) {
-      double p = sys.position.getAsDouble(), range = sys.max - sys.min;
+      double p = sys.position.getAsDouble(), range = max - min;
       if (!Double.isFinite(p)) {
         return "It can't read " + sys.name + "'s position (its sensor, or that sensor's CAN messages, dropped out), "
             + "so it can't keep it inside its limits: stopped.";
       }
-      if (p < sys.min - OVERRUN * range || p > sys.max + OVERRUN * range) {
+      if (p < min - OVERRUN * range || p > max + OVERRUN * range) {
         return String.format(Locale.ROOT, "%s went past its limits (%.3f, limits %.3f to %.3f %s): stopped.",
-            sys.name, sys.shown(p), sys.shown(sys.min), sys.shown(sys.max), sys.shownUnits());
+            sys.name, sys.shown(p), sys.shown(min), sys.shown(max), sys.shownUnits());
       }
       if (Double.isFinite(v) && Math.abs(v) > SPEED_STOP * vmax) {
         return String.format(Locale.ROOT, "%s moved at %.3f %s/s, faster than the test allows (%.3f): stopped.",

@@ -3,6 +3,7 @@
 import copy
 import json
 import math
+import os
 import types
 import unittest
 from unittest import mock
@@ -595,6 +596,81 @@ class Page(unittest.TestCase):
         rep = ms.report("Wrist", data, {"Lift": METERS, "Wrist": RAD})
         self.assertTrue(rep["ok"], rep.get("error"))
         json.dumps(rep, allow_nan=False)
+
+
+JAVA = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))),
+                    "common", "slothtune")
+
+
+def java(*parts):
+    with open(os.path.join(JAVA, *parts), encoding="utf-8") as fh:
+        return fh.read()
+
+
+class TheRobotsSums(unittest.TestCase):
+    """The robot library looks the saved tables up with the same sums as the laptop. These numbers are
+    the ones common/slothtune/test/.../SystemTablesTest.java checks: change one side and the other
+    must follow."""
+
+    HOLD = {"unit": "V", "from": 0, "to": 4, "volts": [0, 1, 4, 9, 16], "source": "shape"}
+    HOLD2 = {"unit": "V", "from": 0, "to": 2, "with": "Lift", "with_from": 0, "with_to": 1,
+             "volts": [[0, 2, 4], [10, 12, 14]], "source": "measured"}
+    KEEP = {"with": "Lift", "from": 0, "to": 2, "min": [0, 10, None], "max": [50, 40, None]}
+    KEEP2 = {"with": "Arm", "from": 0, "to": 1, "min": [0, 30], "max": [20, 50]}
+
+    def test_holding_volts(self):
+        for reading, volts in ((-1, 0), (0, 0), (0.5, 0.5), (2.5, 6.5), (4, 16), (9, 16)):
+            self.assertAlmostEqual(ms.table_volts(self.HOLD, reading), volts, places=9, msg=reading)
+        for reading, other, volts in ((1, 0, 2), (1, 1, 12), (0.5, 0.25, 3.5), (3, 2, 14), (1, -4, 2)):
+            self.assertAlmostEqual(ms.table_volts(self.HOLD2, reading, other), volts, places=9, msg=(reading, other))
+        self.assertAlmostEqual(ms.table_volts(self.HOLD2, 1), 2, places=9)
+
+    def test_limits(self):
+        for other, low, high in ((0, 0, 50), (0.5, 10, 40), (1, 10, 40), (-5, 0, 50)):
+            self.assertEqual(ms.table_limits(self.KEEP, other), (low, high), other)
+        for other in (1.5, 2, 9):
+            self.assertIsNone(ms.table_limits(self.KEEP, other), other)
+        self.assertEqual(ms.table_limits(self.KEEP2, 0), (0, 20))
+        self.assertEqual(ms.table_limits(self.KEEP2, 1), (30, 50))
+        self.assertIsNone(ms.table_limits(self.KEEP2, 0.5))
+
+    def test_the_java_side_holds_the_same_numbers_and_the_same_keys(self):
+        test = java("test", "frc", "lib", "slothtune", "SystemTablesTest.java")
+        for text in ('"volts": [0, 1, 4, 9, 16]', '"volts": [[0, 2, 4], [10, 12, 14]]', '"min": [0, 10, null], "max": [50, 40, null]',
+                     '"min": [0, 30], "max": [20, 50]', "{0.5, 0.25, 3.5}", "{2.5, 6.5}", "{0.5, 10, 40}"):
+            self.assertIn(text, test)
+        hold, keep = java("java", "frc", "lib", "slothtune", "HoldTable.java"), java("java", "frc", "lib", "slothtune", "LimitTable.java")
+        # Every key a saved table has is one the robot reads or can ignore: these it reads.
+        for key in ("volts", "from", "to", "with", "with_from", "with_to", "source"):
+            self.assertIn(f'm.get("{key}")', hold, key)
+        for key in ("with", "from", "to", "min", "max"):
+            self.assertIn(f'm.get("{key}")', keep, key)
+        data = {"systems": {"Lift": lift(), "Wrist": arm({"on": "Lift"})}, "frame": FRAME}
+        edits = {tuple(e["path"]): e["value"] for e in ms.save_edits(data, data, {"Lift": METERS, "Wrist": RAD})}
+        self.assertLessEqual(set(edits[("systems", "Wrist", "gravity")]), {"unit", "from", "to", "volts", "with", "with_from",
+                                                                           "with_to", "also", "source", "inputs"})
+        self.assertLessEqual(set(edits[("systems", "Wrist", "keepout")]), {"with", "from", "to", "min", "max", "also", "inputs"})
+
+    def test_the_code_can_ask_and_the_library_only_warns(self):
+        ts = java("java", "frc", "lib", "slothtune", "TunableSystem.java")
+        for sig in ("public double gravityVolts(double reading)", "public double gravityVolts(double reading, double otherReading)",
+                    "public boolean hasGravityTable()", "public boolean allowed(double reading, double otherReading)",
+                    "public double clampAllowed(double goal, double otherReading, double fallback)",
+                    "public double allowedMin(double otherReading)", "public double allowedMax(double otherReading)"):
+            self.assertIn(sig, ts)
+        st = java("java", "frc", "lib", "slothtune", "SlothTune.java")
+        self.assertIn("s.gravity = config.systemGravity.get(name);", st)
+        self.assertIn("s.keepout = config.systemKeepouts.get(name);", st)
+        # Stuart, 12-23 ("2. thats ok"): the library warns and gives the code a helper; it never moves a goal.
+        goal_lines = [ln for ln in ts.splitlines() if "goal.accept(" in ln]
+        self.assertFalse([ln for ln in goal_lines if "clampAllowed" in ln or "keepout" in ln])
+        watch = java("java", "frc", "lib", "slothtune", "ModuleWatch.java")
+        self.assertIn('KEEP_OUT("KeepOut", "system_keep_out", Scope.SYSTEM, 0.3,', watch)
+        for name in ("SystemStepProcedure.java", "SystemIdProcedure.java", "PieceSenseProcedure.java"):
+            src = java("java", "frc", "lib", "slothtune", name)
+            self.assertIn("sys.lowNow()", src, name)
+            self.assertIn("sys.highNow()", src, name)
+            self.assertIn("notReady()", src, name)
 
 
 class Robot:
