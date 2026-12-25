@@ -870,6 +870,8 @@ const TIPS = {
   "goal.settle": ["Settling time: until it stays within a small band of the target.", "Long when it rings or creeps in slowly: the run's graph shows which.", "settling_time"],
   "goal.small": ["Small-step error: how far short a small steering step stops.", "Friction and gear slack leave a little; the goal is never smaller than half the measured slack.", "steady_state_error"],
   "goal.jitter": ["Jitter when settled: how much the wheel's angle wobbles while it should hold still.", "Often too much kD acting on each encoder count, or slack in the gears.", "quantization"],
+  "goal.rock": ["Rocking when settled: how far the wheel swings from side to side while it should hold still.",
+    "Graded on a real robot with a measured gear slack; the goal is that slack plus the encoder's step. More is the loop hunting, most often kI. A swing after a small step is not counted as overshoot.", "backlash"],
   "goal.delay": ["Response delay: from a speed command to the wheel starting to answer.", "Mostly the speed filter and the CAN messages. Gains can't remove it, and the longer it is, the gentler the gains must stay.", "dead_time"],
   "goal.speed_err": ["Steady speed error: how far from the asked speed it holds, as a fraction of it.", "Mostly feedforward: a wrong kV leaves an error kP has to make up.", "steady_state_error"],
   "goal.spread": ["Module-to-module spread: how differently the four pods reach the same speed.", "A pod with more friction or a different kV lags the rest: each pod's own feedforward evens them.", "feedforward"],

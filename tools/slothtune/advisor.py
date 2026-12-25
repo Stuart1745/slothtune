@@ -238,6 +238,12 @@ def steer_targets(ramp):
 
 
 SMALL_OS_DEG = 1.0   # decision 186: a small step's overshoot counts only past this many degrees
+# Decision 400 (Black team's 12-05 logs): a settled wheel that rocks 1-3.5 deg from side to side goes
+# "past" a 10 deg step by up to that much whenever a swing happens to follow the step. The same gains
+# read 0%, 12% and 18% overshoot on runs seconds apart. A small step's overshoot counts only past this
+# many times the pod's own rocking; the rocking itself is graded, as its own goal.
+ROCK_OVERSHOOT = 1.5
+ROCK_STEP_DEG = 0.35   # the absolute encoder's own step: a wheel can't be seen to sit stiller than this
 # Decision 195 (Stuart 12-04): how far apart a settled pod's motor encoder and absolute encoder may be
 # before it is flagged, per robot (slothtune.json "steerEncoderWarnDeg"). 1 deg by default: the two
 # sensors' own resolution allows about 0.5 (a NEO 550's 42 counts through 46.42:1 is 0.185 deg at the
@@ -312,6 +318,21 @@ def steer_hunting(t, sp, absolute, slack):
     if judged and hunted >= max(2, judged // 3):
         return {"steps": hunted, "of": judged, "p2p": round(A.median(p2ps), 2)}
     return None
+
+
+def steer_rest(t, sp, absolute):
+    """Decision 400: how far a settled wheel moves from side to side, in degrees top to bottom: the
+    second half of each step on the absolute encoder, its creep taken out, the median over the steps.
+    A plain measurement with no yes or no in it (:func:`steer_hunting` decides whether it is hunting),
+    so it reads the same from run to run. None with fewer than three steps to judge."""
+    p2ps = []
+    for a, b, r in A.segments(t, sp)[1:]:
+        ks = [k for k in range(a + int(0.5 * (b - a)), b) if A.finite(absolute[k])]
+        if len(ks) < 10:
+            continue
+        e = A.detrend([t[k] for k in ks], [absolute[k] - r for k in ks])
+        p2ps.append(max(e) - min(e))
+    return round(A.median(p2ps), 3) if len(p2ps) >= 3 else None
 
 
 BACKLASH_RUNS = 10
@@ -446,6 +467,7 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
     worst = {"rise": 0.0, "os": 0.0, "settle": 0.0, "sse": 0.0, "osc": 0, "noise": 0.0,
              "sat": 0.0, "unsettled": 0, "asym": 0.0, "steps": 0, "disagree": 0.0,
              "os_large": 0.0, "os_small": 0.0, "large_seen": False, "small_seen": False, "biggest": 0.0}
+    rocks = {}
     level = LV.of(result)
     report["level"] = level
     for i in mods:
@@ -494,6 +516,7 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
             slack = report["modules"][name]["backlash_deg"]
         report["modules"][name]["slack_deg"] = slack
         report["modules"][name]["hunting"] = steer_hunting(t, sp, absolute, slack) if env != "SIM" else None
+        report["modules"][name]["rest_p2p_deg"] = steer_rest(t, sp, absolute) if env != "SIM" else None
         if runaway:
             report["findings"].append(finding(
                 "error", f"{name}: steering runs away from its setpoint",
@@ -517,7 +540,17 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
         # Decision 186: a small step's overshoot counts past SMALL_OS_DEG degrees. 15-23% of a 10 deg
         # step was 1.5-2 deg, all of it from kI, while every 45 and 90 deg step stayed under 5%.
         os_large = (L.get("overshoot_pct", 0) or 0) if L else 0.0
-        os_small = (S.get("overshoot_pct", 0) or 0) if S and (not L or (S.get("overshoot_abs", 0) or 0) > SMALL_OS_DEG) else 0.0
+        rock = report["modules"][name].get("rest_p2p_deg") or 0.0   # decision 400
+        if (env != "SIM" and not result.get("practice") and report["modules"][name].get("slack_deg")
+                and report["modules"][name].get("rest_p2p_deg") is not None):
+            rocks[name] = rock
+        os_small = (S.get("overshoot_pct", 0) or 0) if S else 0.0
+        if S and L:
+            # Counted by how far it goes past what the wheel does anyway: nothing up to the allowance,
+            # nearly all of it well past. A yes or no at the line scored 0% and 26% for the same gains.
+            allow = max(SMALL_OS_DEG, ROCK_OVERSHOOT * rock)
+            past = (S.get("overshoot_abs", 0) or 0) - allow
+            os_small = round(os_small * past / (past + allow), 3) if past > 0 else 0.0
         worst["os_large"] = max(worst["os_large"], os_large)
         worst["os_small"] = max(worst["os_small"], os_small)
         worst["os"] = max(worst["os"], os_large, os_small)
@@ -564,6 +597,14 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
          min(nz(worst["sse"]), 10.0) / T["small_sse_deg"]),
         ("noise", _grade("jitter when settled (deg)", worst["noise"], T["noise_deg"]), 0.0),
     ]
+    # Decision 400: rocking once settled, on a real robot whose gear slack is known. Its goal is the
+    # slack plus the encoder's step (a wheel rests anywhere in its slack); the typical pod is graded,
+    # so one pod's bad moment doesn't swing the cost, and the finding names the worst.
+    worst["rock"] = round(A.median(list(rocks.values())), 2) if rocks else 0.0
+    rock_goal = round(max(1.0, max(slacks) + ROCK_STEP_DEG), 2) if slacks else 1.0
+    report["rocking"] = {"goal_deg": rock_goal, "pods": rocks} if rocks else None
+    if rocks:
+        goals.append(("rock", _grade("rocking when settled (deg)", worst["rock"], rock_goal), worst["rock"] / rock_goal))
     report["targets"] = [g for k, g, _ in goals if k not in skip]
     unsettled_frac = worst["unsettled"] / max(1, worst["steps"])
     report["cost"] = round(
@@ -625,7 +666,10 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
             "its target depending on which way it came, and the absolute encoder reads in 0.35° steps. No gain "
             "removes that, so the goal and the advice stop there."))
     # Decision 200 (B): a loop on the absolute encoder rocking across the slack.
-    hunt = {n: m["hunting"] for n, m in report["modules"].items() if m.get("hunting")} if on_abs_loop else {}
+    # Decision 400: and a loop on the motor's encoder whose wheels rock past the goal (the integral
+    # term and friction do it there). Before, only a loop on the absolute encoder was told.
+    hunt = ({n: m["hunting"] for n, m in report["modules"].items() if m.get("hunting")}
+            if on_abs_loop or worst["rock"] > rock_goal else {})
     if hunt:
         report["hunting"] = hunt
     over = worst["os"] > T["overshoot_pct"] or worst["osc"] >= 1
@@ -656,10 +700,15 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
         F.append(finding(
             "warn", f"Hunts across the gear slack: {', '.join(hunt)}",
             f"Settled, the wheel rocks back and forth about {worst_hunt[1]['p2p']:.1f}° (in {worst_hunt[1]['steps']} of "
-            f"{worst_hunt[1]['of']} steps on {worst_hunt[0]}): with the steering loop on the absolute encoder the "
-            "slack is inside the loop, and "
+            f"{worst_hunt[1]['of']} steps on {worst_hunt[0]}): "
+            + ("with the steering loop on the absolute encoder the slack is inside the loop, and " if on_abs_loop else
+               "the loop is on the motor's encoder, so the motor itself is being pushed back and forth, and ")
             + ("the integral term winds up while the motor crosses the slack, then carries it through. Halve kI."
-               if kI > 0 else "kP pushes the motor across the slack every time the wheel is a hair off. Lower kP 20%.")
+               if kI > 0 and on_abs_loop else
+               "the integral term is what does it: it builds while friction holds the wheel a hair off, breaks it "
+               "loose, and carries it past. Halve kI. (This is also what reads as overshoot on small steps: the "
+               "same gains can show none on one run and 15% on the next.)" if kI > 0 else
+               "kP pushes the motor across the slack every time the wheel is a hair off. Lower kP 20%.")
             + " (A SPARK can also be told to leave errors under half the slack alone, REVLib's allowed closed-loop "
             "error; Sloth Tune doesn't set it yet.)",
             gains_action(Steer__kI=kI * 0.5) if kI > 0 else gains_action(Steer__kP=kP * 0.8)))

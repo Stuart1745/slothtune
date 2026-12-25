@@ -1095,7 +1095,7 @@ const Tune = (() => {
     // Decision 261: each auto-tune goal explains itself (what it measures, its lesson); the score says
     // how its points were earned, goal by goal.
     const goalKey = t => [[/rise time/, "rise"], [/^overshoot/, "overshoot"], [/^settling/, "settle"], [/small-step error/, "small"],
-      [/jitter when settled/, "jitter"], [/response delay/, "delay"], [/steady speed error/, "speed_err"], [/module-to-module/, "spread"],
+      [/jitter when settled/, "jitter"], [/rocking when settled/, "rock"], [/response delay/, "delay"], [/steady speed error/, "speed_err"], [/module-to-module/, "spread"],
       [/speed jitter/, "speed_jitter"]].find(([re]) => re.test(t.name || ""))?.[1];
     const goalAttr = t => { const k = goalKey(t); return k ? `data-tip="goal.${k}" tabindex="0"` : ""; };
     const scoreAttr = `data-tip="tune.score" tabindex="0" data-tip-now="${esc(Learn.scoreWhy(T, rep.score))}"`;
