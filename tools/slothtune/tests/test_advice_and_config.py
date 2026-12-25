@@ -152,7 +152,8 @@ class JsonEditTest(unittest.TestCase):
             self.assertEqual(p2.tune["driveFeedforward"]["frontleft"]["kS"], 0.12)
             self.assertEqual(p2.tune["driveVelocityFilter"]["periodMs"], 16)
             changed = [l for l in text.splitlines() if l.startswith(("+", "-")) and not l.startswith(("+++", "---"))]
-            self.assertLessEqual(len(changed), 10, "an edit must not reformat whole files")
+            # 14: a new object made on the way down to a new key opens over lines, like the file it goes in.
+            self.assertLessEqual(len(changed), 14, "an edit must not reformat whole files")
         finally:
             shutil.rmtree(tmp)
 

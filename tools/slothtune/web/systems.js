@@ -73,9 +73,13 @@ const Systems = (() => {
   $("#sys-walk", root).onclick = () => { if (pick) Parts.open("system", pick); else App.toast("Pick a mechanism first."); };
 
   async function load() {
+    // A mechanism planned here and not saved yet (decision 409) is the page's own: it stays through a reload.
+    const mine = ((data && data.systems) || []).filter(s => s.local);
     data = await App.api("/api/systems");
     if (!data || data.ok === false) { $("#sys-pick", root).innerHTML = `<p class="hint">${esc((data || {}).error || "")}</p>`; return; }
-    const S = data.systems || [];
+    data.systems = data.systems || [];
+    mine.forEach(s => { if (!data.systems.some(x => x.name === s.name)) data.systems.push(s); });
+    const S = data.systems;
     if (!pick || !S.some(s => s.name === pick)) pick = S.length ? (pickOrder()[0] || S[0]).name : null;
     paintPick();
     paintSetup();
@@ -106,15 +110,32 @@ const Systems = (() => {
     // No mechanism: no walkthrough; the work area says why instead (paintNone).
     $("#sys-walk", root).hidden = !S.length;
     const mech = s => `<li><button class="sys-mech${s.name === pick ? " on" : ""}" data-sys="${esc(s.name)}" aria-pressed="${s.name === pick}" data-tip="sys.pick" data-quiet>
-      ${esc(s.name)}${s.name.toLowerCase().includes(KIND[s.kind] || "~") ? "" : ` <span class="muted">${KIND[s.kind] || ""}</span>`}${flagCount(s.name)}</button></li>`;
+      ${esc(s.name)}${s.name.toLowerCase().includes(KIND[s.kind] || "~") ? "" : ` <span class="muted">${KIND[s.kind] || ""}</span>`}${s.planned && data.connected ? ` <span class="muted">planned</span>` : ""}${s.stale ? ` <span class="warn-ink">${s.stale === "missing" ? "no holding table saved" : "saved table out of date"}</span>` : ""}${flagCount(s.name)}</button></li>`;
     $("#sys-pick", root).innerHTML = pickGroups().map(({ g, mine }) => `<div class="sys-group">
         <b>${esc(g.name)}</b>${g.from.length ? ` <span class="muted">${g.from.join(" + ")}${(g.aka || []).length ? ` · the design file says ${g.aka.map(esc).join(", ")}` : ""}</span>` : ""}
         ${mine.length ? `<ul class="sys-mechs">${mine.map(mech).join("")}</ul>` : ""}
         ${g.motors.length || g.sensors.length ? `<p class="muted sys-parts">${g.motors.length ? `Motors: ${g.motors.map(esc).join(", ")}` : ""}${g.motors.length && g.sensors.length ? "; " : ""}${g.sensors.length ? `sensors: ${g.sensors.map(esc).join(", ")}` : ""}</p>` : ""}</div>`).join("")
       || `<p class="hint">No subsystems found in the code.</p>`;
+    // Decision 409: an arm or lift that isn't built yet can be drawn, weighed and given limits.
+    $("#sys-pick", root).insertAdjacentHTML("beforeend", `<details class="sys-plan"><summary>Plan a mechanism that isn't built yet</summary>
+      <div class="row"><label data-tip="sys.plan-name">Its name <input class="in-9" id="sys-plan-name" placeholder="Arm"></label>
+        <button class="btn small" id="sys-plan-add" data-tip="sys.plan-add">Plan it</button></div></details>`);
+    $("#sys-plan-add", root).onclick = () => {
+      const name = $("#sys-plan-name", root).value.trim();
+      if (!name) { App.refuse($("#sys-plan-add", root), "Give it a name first: the one its code will use."); return; }
+      if (!S.some(s => s.name === name)) {
+        (data.systems = data.systems || []).push({ index: null, name, kind: "PIVOT", units: "deg", motors: [], gains: {}, settings: {}, planned: true, local: true, homed: true,
+          plan: { ok: false, missing: ["its code"] }, physics: null, scale: 180 / Math.PI });
+      }
+      pick = name; edits = {}; last = null; view = "shape";
+      MechShape.forget();
+      paintPick(); paintSetup(); paintTest();
+    };
     $$("#sys-pick [data-sys]", root).forEach(b => b.onclick = () => {
       if (pick === b.dataset.sys) return;
       pick = b.dataset.sys; edits = {}; last = null; speed = "half";
+      // One that isn't in the code has nothing to test: its shape is what there is to see.
+      if ((current() || {}).planned) view = "shape";
       paintPick(); paintSetup(); paintTest();
       const again = $(`#sys-pick [data-sys="${CSS.escape(pick)}"]`, root);
       if (again) again.focus();
@@ -269,7 +290,7 @@ const Systems = (() => {
       ${positional(s) ? `<h3 data-tip="sys.limits">2. Its limits</h3>
         <div class="row small"><span style="flex:1">${Number.isFinite(s.min) && Number.isFinite(s.max) ? `${s.homed === false ? `<span class="warn-ink" data-tip="sys.homed">Not homed this boot:</span> ` : ""}${n4(s.min * k)} to ${n4(s.max * k)} ${esc(label)}${s.limits_from ? ` <span class="muted">(${esc(s.limits_from)})</span>` : ""}` : `<span class="warn-ink">Not set: nothing moves it until a person has moved it by hand to both ends.</span>`}</span>
           ${s.homed === false && Number.isFinite(s.min) ? `<button class="btn small primary" id="sys-home" data-tip="sys.home-run">Home it…</button>` : ""}
-          <button class="btn small" id="sys-limits" data-tip="sys.limits-run">Set limits by hand…</button></div>` : ""}
+          <button class="btn small" id="sys-limits" data-tip="sys.limits-run" ${s.planned ? "disabled" : ""}>Set limits by hand…</button></div>` : ""}
       <h3 data-tip="sys.top">${positional(s) ? "3" : "2"}. Its top speed</h3>
       <div class="row small"><label data-tip="sys.vmax">Team's maximum <input class="in-6" id="sys-vmax" type="number" step="any" value="${shown(val("maxVelocity"), k)}"> ${esc(label)}${rate}</label>
         <label data-tip="sys.amax">Max acceleration <input class="in-6" id="sys-amax" type="number" step="any" value="${shown(val("maxAccel"), k)}"> ${esc(label)}/s${positional(s) ? "²" : ""}</label>
@@ -427,7 +448,8 @@ const Systems = (() => {
     put("maxAccel", set.maxAccel);
     if (positional(s) && Number.isFinite(s.min) && Number.isFinite(s.max)) { put("min", s.min); put("max", s.max); }
     if (!e.length) { App.toast("Nothing to save yet."); return; }
-    if (await App.previewAndSave({ kind: "edits", edits: e }, `${s.name}: its settings`)) { edits = {}; load(); }
+    // Its physics and travel are what its saved holding and limits tables were made from (decision 409).
+    if (await App.previewAndSave({ kind: "edits", edits: e.concat(await MechShape.follow(e)) }, `${s.name}: its settings`)) { edits = {}; load(); }
   }
 
   // ---------------------------------------------------------------- homing
@@ -498,8 +520,12 @@ const Systems = (() => {
 
   // ---------------------------------------------------------------- the test
   // The test panel: the closed-loop test, or game pieces sensed by current and held by a limit.
-  const viewSeg = () => `<div class="seg" id="sys-view" role="group" aria-label="Show">${[["test", "Test it"], ["pieces", "Game pieces"]].map(([k, l]) =>
-    `<button data-view="${k}" class="${view === k ? "on" : ""}" aria-pressed="${view === k}" data-tip="sys.view-${k}">${l}</button>`).join("")}</div>`;
+  // Decisions 409, 410, 413: a pivot or elevator also has its shape (shape.js): drawn from the side,
+  // the volts that hold it, and the limits its keep-out zones allow.
+  const viewNow = () => view === "shape" && !positional(current()) ? "test" : view;
+  const viewSeg = () => `<div class="seg" id="sys-view" role="group" aria-label="Show">${[["test", "Test it"], ["pieces", "Game pieces"]]
+    .concat(positional(current()) ? [["shape", "Shape and limits"]] : []).map(([k, l]) =>
+    `<button data-view="${k}" class="${viewNow() === k ? "on" : ""}" aria-pressed="${viewNow() === k}" data-tip="sys.view-${k}">${l}</button>`).join("")}</div>`;
   function wireView(box) {
     $$("#sys-view [data-view]", box).forEach(b => b.onclick = () => { view = b.dataset.view; paintTest(); });
   }
@@ -508,10 +534,15 @@ const Systems = (() => {
     const box = $("#sys-test", root), s = current();
     if (!s) { box.innerHTML = ""; return; }
     if (view === "pieces") { paintPieces(box, s); return; }
+    if (viewNow() === "shape") {
+      MechShape.paint(box, s, data, { head: viewSeg, wire: wireView, reload: load, setup: paintSetup, settings: () => Object.assign({}, s.settings, edits) });
+      return;
+    }
     const p = scaled(s), env = App.env(), { label, k } = unit(s), u = esc(label);
     const where = ["BLOCKS", "FIELD", "SIM"].includes(env);
     // What keeps Run off, said beside it when Ctrl+Enter presses it anyway (decision 160).
-    const off = !App.connected() ? "Connect to the robot or the simulator first." : !where ? "Say where the robot is first: On blocks or On the floor (the Where chip at the top)."
+    const off = s.planned ? (data.connected ? `The robot's code doesn't register ${s.name} yet: it can be tested once it does.` : "Connect to the robot or the simulator first.")
+      : !App.connected() ? "Connect to the robot or the simulator first." : !where ? "Say where the robot is first: On blocks or On the floor (the Where chip at the top)."
       : !p.ok ? `Before it can be tested: ${(p.missing || ["its settings"]).join("; ")}.` : "";
     box.innerHTML = `
       ${viewSeg()}
@@ -1077,7 +1108,7 @@ const Systems = (() => {
           const mine = ((data && data.systems) || []).find(x => x.name === s.name);
           if (mine) Object.assign(mine, { position: s.position, velocity: s.velocity, goal: s.goal, min: s.min, max: s.max, limits_from: s.limits_from });
         }
-        if (data && ((r.systems || []).length !== (data.systems || []).length || !!r.connected !== !!data.connected)) load(); else paintNow();
+        if (data && ((r.systems || []).length !== (data.systems || []).filter(s => !s.local).length || !!r.connected !== !!data.connected)) load(); else paintNow();
       }
     }, 1000);
   });

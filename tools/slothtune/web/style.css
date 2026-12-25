@@ -2596,3 +2596,30 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 .pf-plan .pl-dim { stroke: #ffe45c; stroke-width: 5; stroke-dasharray: 4 6; }
 .pf-plan .pl-dot { fill: #ffe45c; stroke: #111; stroke-width: 3; }
 @media (max-width: 1100px) { .pf-body { grid-template-columns: minmax(0, 1fr); } .pf-pane { max-height: none; } }
+
+/* Systems, Shape and limits (decisions 409, 410, 413): the drawing beside its numbers. */
+.shp { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(260px, 1.15fr); gap: var(--gap); align-items: start; margin: 6px 0; }
+.shp-svg { display: block; max-width: 100%; background: var(--bg); border: 1px solid var(--rule); border-radius: 6px; }
+.shp-zone { fill: color-mix(in srgb, var(--warn) 13%, transparent); stroke: var(--warn); stroke-width: 1; stroke-dasharray: 4 3; }
+.shp-zone.hit { fill: color-mix(in srgb, var(--bad) 26%, transparent); stroke: var(--bad); stroke-dasharray: none; stroke-width: 2; }
+.shp-zl { font: 12px var(--sans); fill: var(--muted); }
+.shp-floor { stroke: var(--edge); stroke-width: 1.5; }
+.shp-part { stroke: var(--sp); stroke-linecap: round; }
+.shp-part.mine { stroke: var(--s0); }
+.shp-part.hit { stroke: var(--bad); }
+.shp-joint { fill: var(--panel); stroke: var(--ink); stroke-width: 1.5; }
+.shp-mass { fill: var(--ink); opacity: .55; }
+.shp-pose label { display: grid; grid-template-columns: minmax(64px, max-content) minmax(0, 1fr) minmax(76px, max-content); gap: 6px; align-items: center; margin: 4px 0; }
+.shp-pose input[type=range] { width: 100%; min-height: 24px; }
+.shp-form .row { flex-wrap: wrap; gap: 4px 10px; margin: 3px 0; }
+.shp-form label { display: inline-flex; align-items: center; gap: 4px; }
+.shp-rows { margin: 2px 0 6px; }
+.shp-sub { margin: 6px 0 2px; }
+.shp-steps { margin: 2px 0 6px 18px; padding: 0; }
+.shp-map { display: grid; grid-template-columns: minmax(200px, 300px) minmax(0, 1fr); gap: var(--gap); align-items: start; }
+.shp-map canvas { width: 100%; border: 1px solid var(--rule); border-radius: 6px; }
+#shp-plot { height: 170px; }
+.sys-plan { margin-top: 10px; }
+.sys-plan summary { cursor: pointer; }
+.sys-plan .row { flex-wrap: wrap; gap: 4px 8px; margin-top: 4px; }
+@media (max-width: 1700px) { .shp, .shp-map { grid-template-columns: 1fr; } }

@@ -1,9 +1,13 @@
 """A mechanism's shape: its drawing, holding volts and keep-out limits (decisions 409, 410, 413)."""
 
+import copy
+import json
 import math
+import types
 import unittest
+from unittest import mock
 
-from slothtune import mechanics, mechshape as ms, systems
+from slothtune import mechanics, mechshape as ms, server, systems, yagslcfg
 
 G = mechanics.G_ACCEL
 RAD = {"kind": "PIVOT", "units": "rad"}
@@ -33,6 +37,17 @@ def fourbar(shape=None):
             "shape": dict({"type": "fourbar", "pivot_m": [0.0, 0.4], "crank_m": 0.3, "coupler_m": 0.2, "rocker_m": 0.3,
                            "ground_m": [0.0, 0.2], "branch": -1, "level_at": 0.0, "sign": 1,
                            "masses": [{"link": "coupler", "kg": 2.0, "along_m": 0.1}]}, **(shape or {}))}
+
+
+def applied(saved, edits):
+    """The file after a save wrote these edits."""
+    after = copy.deepcopy(saved)
+    for e in edits:
+        at = after
+        for k in e["path"][:-1]:
+            at = at.setdefault(k, {})
+        at[e["path"][-1]] = e["value"]
+    return after
 
 
 class SimpleArm(unittest.TestCase):
@@ -94,6 +109,25 @@ class SimpleArm(unittest.TestCase):
         self.assertIn("isn't in the robot's code yet", shape.notes[0])
         self.assertAlmostEqual(shape.to_q([90.0])[0], math.pi / 2)
 
+    def test_a_shape_typed_in_degrees_follows_the_code_into_radians(self):
+        planned = arm({"level_at": 30.0, "units": "deg"})
+        before = ms.Shape("Arm", {"Arm": planned})
+        after = ms.Shape("Arm", {"Arm": planned}, {"Arm": RAD})
+        self.assertEqual((before.units, after.units), (["deg"], ["rad"]))
+        self.assertAlmostEqual(after._zero(0), math.radians(30.0))
+        self.assertIn("typed in deg and its code reads rad", after.notes[0])
+        self.assertAlmostEqual(before.body(before.to_q([75.0]))[0]["b"][1], after.body(after.to_q([math.radians(75.0)]))[0]["b"][1])
+        same = ms.Shape("Arm", {"Arm": arm({"units": "rad"})}, {"Arm": RAD})
+        self.assertEqual(same.notes, [])
+
+    def test_the_plain_law_has_its_own_line_to_draw(self):
+        reg = {"Arm": RAD}
+        curve = ms.hold_curve(ms.Shape("Arm", {"Arm": arm()}, reg), reg)
+        self.assertEqual(len(curve["plain"]["points"]), len(curve["points"]))
+        for (r, v), (r2, v2) in zip(curve["points"], curve["plain"]["points"]):
+            self.assertEqual(r, r2)
+            self.assertAlmostEqual(v, v2)
+
     def test_what_does_not_read_says_what_to_fix(self):
         for bad, word in (({"length_m": 0}, "length_m"), ({"pivot_m": [1]}, "pivot_m"), ({"sign": 2}, "sign"),
                           ({"masses": [3]}, "mass")):
@@ -146,7 +180,7 @@ class Lifts(unittest.TestCase):
         self.assertNotIn("with", table)
         self.assertEqual(len(table["volts"]), ms.TABLE_N)
         self.assertLess(ms.table_volts(table, 0.2), ms.table_volts(table, 0.8))
-        self.assertAlmostEqual(ms.table_volts(table, 0.2), shape.hold_volts([0.2])[0])
+        self.assertAlmostEqual(ms.table_volts(table, 0.2), shape.hold_volts([0.2])[0], places=3)
         self.assertAlmostEqual(ms.table_volts(table, -5.0), table["volts"][0])        # held at the ends
         self.assertAlmostEqual(ms.table_volts(table, 5.0), table["volts"][-1])
 
@@ -317,6 +351,12 @@ class Zones(unittest.TestCase):
         both = ms.Shape("Wrist", {"Lift": lift({"base_m": [0.0, 0.1]}), "Wrist": arm({"on": "Lift"})},
                         {"Lift": METERS, "Wrist": RAD})
         self.assertEqual(frame(both)["except"], ["Lift"])
+        # One standing right on top of the frame is bolted to it too: its own thickness reaches in.
+        on_top = ms.Shape("Lift", {"Lift": lift({"base_m": [0.0, 0.2001]})}, {"Lift": METERS})
+        self.assertEqual(frame(on_top)["except"], ["Lift"])
+        self.assertEqual(ms.view(on_top, {"Lift": METERS}, {"Lift": 0.5}, zs)["hits"], [])
+        well_above = ms.Shape("Lift", {"Lift": lift({"base_m": [0.0, 0.3]})}, {"Lift": METERS})
+        self.assertEqual(frame(well_above)["except"], [])
 
     def test_one_arm_gets_limits_that_hold_where_it_is(self):
         reg = {"Arm": RAD}
@@ -367,6 +407,34 @@ class Zones(unittest.TestCase):
             self.assertLess(high["min"], low["min"])
             self.assertTrue(0 < got["shares"]["clear_share"] < 1)
 
+    def test_the_limits_that_move_become_a_table_that_never_says_yes_where_the_map_said_no(self):
+        both = {"Lift": lift(), "Wrist": arm({"on": "Lift"})}
+        reg = {"Lift": METERS, "Wrist": dict(RAD, min=-1.5, max=1.5)}
+        zs = ms.zones({"frame": FRAME})[0]
+        shape = ms.Shape("Wrist", both, reg)
+        lim = ms.limits(shape, zs, reg, {"Lift": 0.6, "Wrist": 0.5}, m=41)
+        got = ms.limit_table(lim)
+        self.assertEqual((got["of"], got["table"]["with"]), ("Wrist", "Lift"))
+        self.assertEqual((len(got["table"]["min"]), len(got["table"]["max"])), (41, 41))
+        self.assertEqual((got["table"]["from"], got["table"]["to"]), (0.0, 1.0))
+        said_yes = 0
+        for k in range(200):
+            height = k / 199.0
+            span = ms.table_limits(got["table"], height)
+            if span is None:
+                continue
+            for wrist in (span[0], 0.5 * (span[0] + span[1]), span[1]):
+                said_yes += 1
+                self.assertEqual(ms.view(shape, reg, {"Lift": height, "Wrist": wrist}, zs)["hits"], [], (height, wrist))
+        self.assertGreater(said_yes, 300)
+        self.assertEqual(ms.table_limits(got["table"], -3.0), ms.table_limits(got["table"], 0.0))     # past an end: the end's
+        self.assertIsNone(ms.limit_table({"joints": ["Arm"]}))
+        gap = {"with": "Lift", "from": 0.0, "to": 1.0, "min": [0.0, None, 0.0], "max": [1.0, None, 1.0]}
+        self.assertIsNone(ms.table_limits(gap, 0.4))
+        self.assertEqual(ms.table_limits(gap, 0.0), (0.0, 1.0))
+        apart = {"with": "Lift", "from": 0.0, "to": 1.0, "min": [0.0, 2.0], "max": [1.0, 3.0]}
+        self.assertIsNone(ms.table_limits(apart, 0.5))              # two stretches that don't meet: neither between them
+
     def test_a_third_one_is_held_where_it_is(self):
         three = {"Lift": lift(), "Shoulder": arm({"on": "Lift"}), "Elbow": arm({"on": "Shoulder", "length_m": 0.3})}
         reg = {"Lift": METERS, "Shoulder": RAD, "Elbow": RAD}
@@ -389,8 +457,9 @@ class Page(unittest.TestCase):
         self.assertEqual(clear["clearance"]["zone"], "reach front")
         self.assertAlmostEqual(clear["clearance"]["m"], 0.9 - (0.1 + 0.7 * math.cos(0.3)) - ms.DEFAULT_THICK_M / 2)
         self.assertEqual(clear["units"], {"Arm": "rad"})
-        self.assertLessEqual(clear["bounds"]["x"][0], -0.9)
-        self.assertGreaterEqual(clear["bounds"]["z"][1], 1.5)
+        self.assertLessEqual(clear["bounds"]["x"][0], -0.6)             # its own reach behind the pivot
+        self.assertAlmostEqual(clear["bounds"]["z"][1], 1.2)            # as high as it can point, not the height limit
+        self.assertAlmostEqual(clear["bounds"]["z"][0], -ms.UNDER_FLOOR_M)  # and only a little under the floor
         out = ms.view(shape, reg, {"Arm": 0.0}, zs)                    # straight forward: 0.8 m, past the reach
         self.assertEqual(out["hits"], [])
         self.assertEqual({h["zone"] for h in ms.view(shape, reg, {"Arm": -1.5}, zs)["hits"]}, {"floor", "frame"})
@@ -403,7 +472,7 @@ class Page(unittest.TestCase):
         data = {"systems": {"Arm": arm(), "Bare": {}}, "frame": FRAME, "keepouts": [{"name": "bad"}]}
         rep = ms.report("Arm", data, {"Arm": RAD}, {"Arm": 0.3})
         self.assertTrue(rep["ok"])
-        self.assertEqual(sorted(rep), ["curve", "lift", "limits", "name", "names", "notes", "ok", "table", "view"])
+        self.assertEqual(sorted(rep), ["curve", "keepout", "lift", "limits", "name", "names", "notes", "ok", "table", "view"])
         self.assertIsNone(rep["lift"])
         self.assertEqual(len(rep["notes"]), 1)                          # the zone that doesn't read
         self.assertEqual(rep["view"]["readings"], {"Arm": 0.3})
@@ -413,12 +482,264 @@ class Page(unittest.TestCase):
         self.assertEqual(odd["ok"], False)
         self.assertIn("isn't known yet", odd["error"])
 
+    def test_a_save_writes_each_changed_shape_and_every_table_that_follows(self):
+        saved = {"systems": {"Lift": lift(), "Wrist": arm({"on": "Lift"})}}
+        reg = {"Lift": METERS, "Wrist": RAD}
+        # Nothing typed: only the tables (and the units each shape's readings are in) are new.
+        first = ms.save_edits(saved, saved, reg)
+        paths = [tuple(e["path"]) for e in first]
+        self.assertIn(("systems", "Lift", "gravity"), paths)
+        self.assertIn(("systems", "Wrist", "gravity"), paths)
+        self.assertEqual({e["file"] for e in first}, {"slothtune.json"})
+        self.assertNotIn(("frame",), paths)
+        shape = next(e["value"] for e in first if tuple(e["path"]) == ("systems", "Wrist", "shape"))
+        self.assertEqual(shape["units"], "rad")
+        # Applied, a second save has nothing to write.
+        after = applied(saved, first)
+        self.assertEqual(ms.save_edits(after, after, reg), [])
+        # A heavier wrist changes what the lift holds up: the lift's table is written too, with the frame.
+        typed = copy.deepcopy(after)
+        typed["systems"]["Wrist"]["shape"]["masses"] = [{"kg": 6.0, "along_m": 0.4}]
+        typed["frame"] = FRAME
+        again = {tuple(e["path"]): e["value"] for e in ms.save_edits(typed, after, reg)}
+        self.assertEqual(set(again), {("frame",), ("systems", "Wrist", "shape"), ("systems", "Wrist", "gravity"),
+                                      ("systems", "Lift", "gravity"), ("systems", "Wrist", "keepout")})
+        self.assertGreater(again[("systems", "Lift", "gravity")]["volts"][0], after["systems"]["Lift"]["gravity"]["volts"][0])
+        self.assertEqual(again[("systems", "Wrist", "gravity")]["source"], "shape")
+        self.assertEqual(again[("systems", "Wrist", "keepout")]["with"], "Lift")
+        # One measured on the robot stays.
+        typed["systems"]["Lift"]["gravity"] = dict(after["systems"]["Lift"]["gravity"], source="measured")
+        kept = [tuple(e["path"]) for e in ms.save_edits(typed, typed, reg)]
+        self.assertNotIn(("systems", "Lift", "gravity"), kept)
+        # Every number saved is short.
+        for v in again[("systems", "Wrist", "gravity")]["volts"]:
+            self.assertEqual(v, round(v, 4))
+
+    def test_a_table_made_from_numbers_that_changed_since_is_found(self):
+        saved = {"systems": {"Lift": lift(), "Wrist": arm({"on": "Lift"}), "Claw": {"physics": arm()["physics"]}},
+                 "frame": FRAME}
+        reg = {"Lift": METERS, "Wrist": RAD}
+        # A shape and its motor, and no table yet: it has never been saved from the page.
+        self.assertEqual(ms.stale(saved), {"Lift": "missing", "Wrist": "missing"})
+        after = applied(saved, ms.save_edits(saved, saved, reg))
+        self.assertEqual(ms.stale(after), {})
+        self.assertEqual(len(after["systems"]["Wrist"]["gravity"]["inputs"]), 12)
+        # Settings that the tables don't come from leave them alone.
+        quiet = copy.deepcopy(after)
+        quiet["systems"]["Wrist"].update(maxVelocity=3.0, model={"kV": 1.0})
+        self.assertEqual(ms.stale(quiet), {})
+        # A heavier load on the wrist: its table and the lift's were made from the old one.
+        heavier = copy.deepcopy(after)
+        heavier["systems"]["Wrist"]["physics"]["load_kg"] = 5.0
+        self.assertEqual(ms.stale(heavier), {"Lift": "changed", "Wrist": "changed"})
+        self.assertEqual(ms.stale(applied(heavier, ms.save_edits(heavier, heavier, reg))), {})
+        # New limits change the travel a table covers.
+        shorter = copy.deepcopy(after)
+        shorter["systems"]["Lift"].update(min=0.1, max=0.8)
+        self.assertEqual(sorted(ms.stale(shorter)), ["Lift", "Wrist"])
+        # The frame only moves the limits table, which is the wrist's.
+        wider = dict(copy.deepcopy(after), frame=dict(FRAME, reach_m=0.3))
+        self.assertEqual(ms.stale(wider), {"Wrist": "changed"})
+        # One measured on the robot is its own evidence.
+        measured = copy.deepcopy(heavier)
+        measured["systems"]["Lift"]["gravity"]["source"] = "measured"
+        self.assertEqual(ms.stale(measured), {"Wrist": "changed"})
+        # No motor and gearing: there is no table to miss.
+        self.assertEqual(ms.stale({"systems": {"Arm": {"shape": arm()["shape"]}}}), {})
+
+    def test_a_shape_typed_in_other_units_is_saved_in_the_codes(self):
+        typed = {"systems": {"Arm": arm({"level_at": 90.0, "units": "deg"})}}
+        reg = {"Arm": RAD}
+        before = ms.report("Arm", typed, reg)
+        edits = {tuple(e["path"]): e["value"] for e in ms.save_edits(typed, {}, reg)}
+        shape = edits[("systems", "Arm", "shape")]
+        self.assertEqual(shape["units"], "rad")
+        self.assertAlmostEqual(shape["level_at"], math.pi / 2, places=5)
+        after = ms.report("Arm", {"systems": {"Arm": dict(typed["systems"]["Arm"], shape=shape)}}, reg)
+        self.assertEqual(after["notes"], [])
+        for (r0, v0), (r1, v1) in zip(before["curve"]["points"], after["curve"]["points"]):
+            self.assertAlmostEqual(r0, r1, places=4)
+            self.assertAlmostEqual(v0, v1, places=3)
+        # A lift planned in inches whose code reads meters: its bottom reading moves over too.
+        up = {"systems": {"Lift": lift({"bottom_at": 10.0, "units": "in"})}}
+        saved = {tuple(e["path"]): e["value"] for e in ms.save_edits(up, {}, {"Lift": METERS})}
+        self.assertAlmostEqual(saved[("systems", "Lift", "shape")]["bottom_at"], 0.254, places=6)
+        self.assertEqual(saved[("systems", "Lift", "shape")]["units"], "m")
+
+    def test_a_third_ones_place_is_kept_with_the_limits_table(self):
+        data = {"systems": {"Lift": lift(), "Shoulder": arm({"on": "Lift", "length_m": 0.4}),
+                            "Elbow": arm({"on": "Shoulder", "length_m": 0.3})}, "frame": FRAME}
+        reg = {"Lift": METERS, "Shoulder": RAD, "Elbow": RAD}
+        rep = ms.report("Elbow", data, reg, {"Lift": 0.3})
+        self.assertTrue(rep["ok"], rep.get("error"))
+        held = rep["limits"].get("held") or {}
+        self.assertEqual(len(held), 1)
+        if rep["keepout"]:
+            self.assertEqual(sorted(rep["keepout"]["table"]["also"]), sorted(held))
+        # Saved, then worked out again without the page's sliders: the third is held where it was.
+        after = applied(data, ms.save_edits(data, data, reg, {"Lift": 0.3}))
+        self.assertEqual(ms.save_edits(after, after, reg), [])
+
+    def test_one_planned_before_its_code_exists_is_saved_with_its_units(self):
+        typed = {"systems": {"Arm": arm({"units": "deg"})}}
+        edits = {tuple(e["path"]): e["value"] for e in ms.save_edits(typed, {})}
+        self.assertEqual(edits[("systems", "Arm", "units")], "deg")
+        self.assertEqual(edits[("systems", "Arm", "shape")]["units"], "deg")
+        self.assertIn(("systems", "Arm", "gravity"), edits)
+        # One that doesn't read is still saved as typed, without tables.
+        broken = {"systems": {"Arm": arm({"length_m": 0})}}
+        self.assertEqual([tuple(e["path"]) for e in ms.save_edits(broken, {})], [("systems", "Arm", "shape")])
+
     def test_the_report_is_plain_data(self):
-        import json
         data = {"systems": {"Lift": lift({"rigging": "continuous"}), "Wrist": arm({"on": "Lift"})}, "frame": FRAME}
         rep = ms.report("Wrist", data, {"Lift": METERS, "Wrist": RAD})
         self.assertTrue(rep["ok"], rep.get("error"))
         json.dumps(rep, allow_nan=False)
+
+
+class Robot:
+    """A connected robot that registers what it is given."""
+
+    def __init__(self, registered):
+        self.registered = registered
+
+    def is_connected(self):
+        return True
+
+    def systems(self):
+        return self.registered
+
+
+class Server(unittest.TestCase):
+    """The page's route: slothtune.json with the page's unsaved numbers over it, and nothing written."""
+
+    def project(self, data, link=None):
+        for name, value in (("project", types.SimpleNamespace(data={"slothtune.json": data})), ("link", link)):
+            p = mock.patch.object(server.S, name, value)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_it_needs_a_project_and_a_name(self):
+        self.project({})
+        self.assertIn("Which mechanism", server.api_systems_shape({})["error"])
+        with mock.patch.object(server.S, "project", None):
+            self.assertIn("project", server.api_systems_shape({"name": "Arm"})["error"])
+
+    def test_unsaved_shapes_are_drawn_together_and_the_file_is_left_alone(self):
+        saved = {"systems": {"Lift": lift()}}
+        before = copy.deepcopy(saved)
+        self.project(saved)
+        out = server.api_systems_shape({"name": "Wrist", "kind": "PIVOT", "units": "deg", "frame": FRAME,
+                                        "shapes": {"Wrist": dict(arm()["shape"], on="Lift")}})
+        self.assertTrue(out["ok"], out.get("error"))
+        self.assertEqual(out["names"], ["Lift", "Wrist"])
+        self.assertEqual(out["live"], {})
+        self.assertNotIn("edits", out)
+        self.assertEqual(saved, before)
+        # The frame typed on the page made the zones the drawing shows.
+        self.assertIn("frame", [z["name"] for z in out["view"]["zones"]])
+
+    def test_a_save_lists_every_edit_and_leaves_the_physics_to_its_own_save(self):
+        saved = {"systems": {"Lift": lift()}}
+        self.project(saved)
+        body = {"name": "Wrist", "kind": "PIVOT", "units": "deg", "frame": FRAME, "save": True,
+                "settings": {"physics": arm()["physics"]}, "shapes": {"Wrist": dict(arm()["shape"], on="Lift")}}
+        out = server.api_systems_shape(body)
+        self.assertTrue(out["ok"], out.get("error"))
+        paths = [tuple(e["path"]) for e in out["edits"]]
+        self.assertTrue(all(e["file"] == "slothtune.json" for e in out["edits"]))
+        for want in (("frame",), ("systems", "Wrist", "shape"), ("systems", "Wrist", "units"),
+                     ("systems", "Wrist", "keepout"), ("systems", "Lift", "gravity")):
+            self.assertIn(want, paths)
+        # Its physics is typed and not saved: no volts in the file yet, so no holding table for it yet.
+        self.assertNotIn(("systems", "Wrist", "physics"), paths)
+        self.assertNotIn(("systems", "Wrist", "gravity"), paths)
+        self.assertEqual(len(paths), len(set(paths)))
+        self.assertEqual(saved, {"systems": {"Lift": lift()}})
+
+    def test_a_settings_save_is_told_the_tables_that_follow_it(self):
+        saved = {"systems": {"Lift": lift()}}
+        self.project(saved)
+        first = server.api_systems_shape({"name": "Wrist", "kind": "PIVOT", "units": "deg", "save": True,
+                                          "shapes": {"Wrist": dict(arm()["shape"], on="Lift")}})
+        after = applied(saved, first["edits"])
+        self.assertEqual(ms.stale(after), {})
+        self.project(after)
+        # Now its physics is saved from the left column: its own table, and the lift's, go with it.
+        out = server.api_systems_tables({"writing": {"Wrist": {"physics": arm()["physics"], "maxVelocity": 2.0}}})
+        self.assertTrue(out["ok"])
+        paths = [tuple(e["path"]) for e in out["edits"]]
+        self.assertEqual(sorted(paths), [("systems", "Lift", "gravity"), ("systems", "Wrist", "gravity")])
+        done = applied(after, out["edits"] + [{"path": ["systems", "Wrist", "physics"], "value": arm()["physics"]},
+                                             {"path": ["systems", "Wrist", "maxVelocity"], "value": 2.0}])
+        self.assertEqual(ms.stale(done), {})
+        self.project(done)
+        self.assertEqual(server.api_systems_tables({"writing": {"Wrist": {"maxVelocity": 3.0}}})["edits"], [])
+        self.assertEqual(server.api_systems_tables({})["edits"], [])
+        self.assertEqual(server.api_systems_tables({"writing": {"Claw": {"physics": arm()["physics"]}}})["edits"], [])
+        with mock.patch.object(server.S, "project", None):
+            self.assertFalse(server.api_systems_tables({})["ok"])
+
+    def test_the_first_mechanism_in_a_file_is_written_a_member_a_line(self):
+        text = '{\n  "note": 1,\n  "frame": {}\n}\n'
+        data = {"systems": {"Lift": lift(), "Wrist": arm({"on": "Lift"})}, "frame": FRAME}
+        # Each one's physics from the left column, then its shape and the tables.
+        edits = [{"path": ["systems", n, "physics"], "value": e["physics"]} for n, e in data["systems"].items()]
+        for e in edits + ms.save_edits(data, {}, {"Lift": METERS, "Wrist": RAD}):
+            text = yagslcfg.json_set(text, e["path"], e["value"])
+        self.assertEqual(ms.stale(json.loads(text)), {})
+        lines = text.split("\n")
+        # Each mechanism and each thing saved for it starts its own line, so the next save changes one line.
+        for want in ('  "systems": {', '    "Lift": {', '    "Wrist": {', '    },', '  }'):
+            self.assertIn(want, lines)
+        for key in ("physics", "shape", "gravity", "keepout"):
+            self.assertEqual(sum(1 for x in lines if x.startswith(f'      "{key}": ')), 1 if key == "keepout" else 2)
+        again = yagslcfg.json_set(text, ["systems", "Wrist", "maxVelocity"], 2.0)
+        self.assertEqual(len(again.split("\n")), len(lines) + 1)
+        # An empty object in a file laid out over lines opens up the same way; one on a single line stays on it.
+        opened = yagslcfg.json_set('{\n  "systems": {}\n}\n', ["systems", "Arm", "units"], "deg")
+        self.assertEqual(opened, '{\n  "systems": {\n    "Arm": {\n      "units": "deg"\n    }\n  }\n}\n')
+        self.assertEqual(yagslcfg.json_set('{"systems": {}}', ["systems", "Arm", "units"], "deg"),
+                         '{"systems": { "Arm": {"units": "deg"} }}')
+        self.assertEqual(yagslcfg.json_set('{\n  "a": {}\n}\n', ["a", "kS"], 0.25), '{\n  "a": { "kS": 0.25 }\n}\n')
+
+    def test_a_number_written_short_still_matches_its_table(self):
+        saved = {"systems": {"Arm": arm()}}
+        self.project(saved)
+        writing = {"Arm": {"min": -0.123456789, "max": 1.0000004}}
+        out = server.api_systems_tables({"writing": writing})
+        text = json.dumps(saved, indent=2)
+        for e in out["edits"] + [{"path": ["systems", "Arm", k], "value": v} for k, v in writing["Arm"].items()]:
+            text = yagslcfg.json_set(text, e["path"], e["value"])
+        done = json.loads(text)
+        self.assertEqual(done["systems"]["Arm"]["min"], -0.123457)
+        self.assertEqual(done["systems"]["Arm"]["gravity"]["from"], -0.123457)
+        self.assertEqual(ms.stale(done), {})
+
+    def test_a_table_measured_on_the_robot_is_named(self):
+        entry = lift()
+        entry["gravity"] = {"unit": "V", "from": 0.0, "to": 1.0, "volts": [0.5, 0.5], "source": "measured"}
+        self.project({"systems": {"Lift": entry}})
+        out = server.api_systems_shape({"name": "Lift", "save": True})
+        self.assertEqual(out["saved_table"], "measured")
+        self.assertNotIn(("systems", "Lift", "gravity"), [tuple(e["path"]) for e in out["edits"]])
+
+    def test_where_the_robot_is_now_comes_back_when_it_says(self):
+        robot = Robot([dict(METERS, name="Lift", position=0.25), dict(RAD, name="Wrist", position=float("nan"))])
+        self.project({"systems": {"Lift": lift(), "Wrist": arm({"on": "Lift"})}}, robot)
+        out = server.api_systems_shape({"name": "Wrist"})
+        self.assertTrue(out["ok"], out.get("error"))
+        self.assertEqual(out["live"], {"Lift": 0.25})
+
+    def test_one_with_a_shape_and_no_code_is_listed_as_planned(self):
+        cfg = {"Lift": lift(), "Wrist": arm({"on": "Lift"}, units="rad"), "Claw": {"physics": {}}, "Arm": arm()}
+        got = {r["name"]: r for r in server._planned_systems(cfg, [dict(RAD, name="Arm")])}
+        self.assertEqual(sorted(got), ["Lift", "Wrist"])
+        self.assertEqual((got["Lift"]["kind"], got["Lift"]["units"]), ("ELEVATOR", "m"))
+        self.assertEqual((got["Wrist"]["kind"], got["Wrist"]["units"]), ("PIVOT", "rad"))
+        for r in got.values():
+            self.assertTrue(r["planned"])
+            self.assertEqual((r["motors"], r["position"], r["index"]), ([], None, None))
 
 
 if __name__ == "__main__":

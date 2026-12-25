@@ -275,6 +275,9 @@ def json_set(text, path, value):
 
     A key that does not exist yet is inserted into the deepest object that does, so adding the
     first measured feedforward to an empty ``"driveFeedforward": {}`` changes only those lines.
+    Objects that have to be made on the way down (the first mechanism in a file with no ``"systems"``)
+    are laid out one member a line when the object they go in is, so what is saved beside them later
+    adds a line each and the file stays readable in a diff.
     """
     path = tuple(path)
     sp = _Spans(text)
@@ -298,7 +301,21 @@ def json_set(text, path, value):
     inner = text[a + 1:b - 1]
     rendered = json.dumps(member_value) if not isinstance(member_value, float) else _fmt(member_value)
     member = f'"{missing[0]}": {rendered}'
+    line = k = text.rfind("\n", 0, a) + 1
+    while text[k] in " \t":
+        k += 1
+    own = text[line:k]                      # the indent of the line the object opens on
+
+    def spread(indent, step):
+        """The member with each new object on the way down opened over lines; the value itself is one line."""
+        leaf = json.dumps(value) if not isinstance(value, float) else _fmt(value)
+        for i in range(len(missing) - 1, 0, -1):
+            leaf = "{\n" + indent + step * i + f'"{missing[i]}": ' + leaf + "\n" + indent + step * (i - 1) + "}"
+        return f'"{missing[0]}": {leaf}'
     if inner.strip() == "":
+        if len(missing) > 1 and "\n" in text:
+            step = "\t" if own.startswith("\t") else "  "
+            return text[:a] + "{\n" + own + step + spread(own + step, step) + "\n" + own + "}" + text[b:]
         return text[:a] + "{ " + member + " }" + text[b:]
     # Add after the last existing member, matching how the object is already laid out.
     last_member_end = b - 1
@@ -311,6 +328,9 @@ def json_set(text, path, value):
         while text[k] in " \t":
             indent += text[k]
             k += 1
+        if len(missing) > 1:
+            step = indent[len(own):] if indent.startswith(own) and len(indent) > len(own) else "  "
+            member = spread(indent, step)
         return text[:last_member_end] + ",\n" + indent + member + text[last_member_end:]
     return text[:last_member_end] + ", " + member + text[last_member_end:]
 

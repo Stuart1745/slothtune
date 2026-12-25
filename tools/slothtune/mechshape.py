@@ -43,6 +43,8 @@ Standard library only. Nothing here moves a robot.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import math
 
 from . import keepout, linkage, liftrig, mechanics
@@ -55,7 +57,11 @@ SWEEP = 73                 # points in a hold curve
 COS_OK_V = 0.15            # a plain kG (or kCos) within this many volts everywhere is good enough
 _LINEAR = {"m": 1.0, "meter": 1.0, "meters": 1.0, "cm": 100.0, "mm": 1000.0, "in": 1 / 0.0254,
            "inch": 1 / 0.0254, "inches": 1 / 0.0254, "ft": 1 / 0.3048}
+BOLTED_M = 0.01            # a link whose fixed end is this close to a zone (past its own half thickness) is bolted onto it
+UNDER_FLOOR_M = 0.1        # the drawing shows this much under the floor
 LIMIT_MARGIN = 0.02        # limits offered sit this share of the clear stretch inside each end a zone blocks
+# What a mechanism's saved tables are worked out from, of its entry in slothtune.json (see made_from).
+INPUT_KEYS = ("shape", "link", "physics", "cad", "units", "unitsPerRadian", "min", "max")
 TABLE_N, TABLE_M = 33, 13  # a holding-volts table: points along its own travel, rows for the other mechanism
 MAP_N = 91                 # a keep-out map is this many looks each way
 
@@ -153,7 +159,7 @@ class Shape:
             except ValueError:
                 m = None
             self.mechs.append(m)
-        self.scales, self.units = [], []
+        self.scales, self.units, self.rescale = [], [], []
         for n, e, m, s in zip(names, self.entries, self.mechs, self.shapes):
             from . import systems
             lift = s["type"] == "lift"
@@ -163,11 +169,17 @@ class Shape:
                 units = "m" if lift else "deg"
                 self.notes.append(f"{n} isn't in the robot's code yet: its readings here are in "
                                   f"{'meters' if lift else 'degrees'} until the code registers it.")
-            k = systems.scale(e, units, m)
-            if k is None and lift:
-                k = _LINEAR.get(str(units or "").lower())
+            k = self._scale(e, units, m, lift)
             self.scales.append(k)
             self.units.append(units or "")
+            # A shape typed while it was planned in degrees, on a mechanism whose code reads something
+            # else: its level (or bottom) reading is turned into the code's units.
+            typed = s.get("units")
+            k_typed = self._scale(e, typed, m, lift) if typed and typed != units else None
+            self.rescale.append(k / k_typed if k and k_typed else 1.0)
+            if k and k_typed and abs(k / k_typed - 1.0) > 1e-9:
+                self.notes.append(f"{n}'s shape was typed in {typed} and its code reads {units}: converted here. "
+                                  "Save the shape to keep it in the code's units.")
         self.fourbar = None
         self.lifts = [None] * len(names)
         kinds = [s["type"] for s in self.shapes]
@@ -178,6 +190,12 @@ class Shape:
             self.chain = None
         else:
             self.chain = self._chain()
+
+    @staticmethod
+    def _scale(entry, units, mech, lift):
+        from . import systems
+        k = systems.scale(entry, units, mech)
+        return _LINEAR.get(str(units or "").lower()) if k is None and lift else k
 
     # ------------------------------------------------------------------ building
     def _own_masses(self, shape, mech, what, length):
@@ -255,7 +273,7 @@ class Shape:
     # ------------------------------------------------------------------ readings and q
     def _zero(self, i):
         s = self.shapes[i]
-        return float(s.get("bottom_at" if s["type"] == "lift" else "level_at") or 0.0)
+        return float(s.get("bottom_at" if s["type"] == "lift" else "level_at") or 0.0) * self.rescale[i]
 
     def _k(self, i):
         k = self.scales[i]
@@ -353,6 +371,11 @@ def _real(v):
     return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 
 
+def _short(v, digits=6):
+    """A number as slothtune.json keeps it: six figures, not sixteen."""
+    return None if v is None else float(f"{v:.{digits}g}")
+
+
 def _span(shape, i, registered=None):
     """Joint ``i``'s travel in its own readings: ``(low, high, limited)``. Its limits when it has them,
     else what its shape allows: a lift's whole travel, an arm half a turn each way from level."""
@@ -425,7 +448,8 @@ def hold_curve(shape, registered=None, others=None, n=SWEEP):
     if lift:
         mean = sum(vals) / len(vals)
         miss = max(abs(v - mean) for v in vals)
-        out["plain"] = {"gain": "kG", "value": mean, "miss": miss, "ok": miss <= COS_OK_V if unit == "V" else None}
+        out["plain"] = {"gain": "kG", "value": mean, "miss": miss, "ok": miss <= COS_OK_V if unit == "V" else None,
+                        "points": [[pts[0][0], mean], [pts[-1][0], mean]]}
         k, z = shape._k(at), shape._zero(at)
         out["steps"] = []
         for p in lift.phases():
@@ -437,7 +461,8 @@ def hold_curve(shape, registered=None, others=None, n=SWEEP):
         den = sum(c * c for c in cs)
         kcos = sum(c * v for c, v in zip(cs, vals)) / den if den > 1e-9 else 0.0
         miss = max(abs(v - kcos * c) for c, v in zip(cs, vals))
-        out["plain"] = {"gain": "kCos", "value": kcos, "miss": miss, "ok": miss <= COS_OK_V if unit == "V" else None}
+        out["plain"] = {"gain": "kCos", "value": kcos, "miss": miss, "ok": miss <= COS_OK_V if unit == "V" else None,
+                        "points": [[r, kcos * c] for (r, _), c in zip(pts, cs)]}
     return out
 
 
@@ -493,8 +518,8 @@ def hold_table(shape, registered=None, others=None, n=TABLE_N, m=TABLE_M):
         known = [i for i, v in enumerate(vals) if v is not None]
         if not known:
             return None
-        return [vals[min(known, key=lambda i: abs(i - k))] if v is None else v for k, v in enumerate(vals)]
-    out = {"unit": "V", "from": lo, "to": hi}
+        return [round(vals[min(known, key=lambda i: abs(i - k))] if v is None else v, 4) for k, v in enumerate(vals)]
+    out = {"unit": "V", "from": _short(lo), "to": _short(hi)}
     if other is None:
         vals = row(full)
         if vals is None:
@@ -510,8 +535,8 @@ def hold_table(shape, registered=None, others=None, n=TABLE_N, m=TABLE_M):
         if vals is None:
             return None
         rows.append(vals)
-    out.update({"with": shape.names[other], "with_from": o_lo, "with_to": o_hi, "volts": rows})
-    also = {nm: full[shape.names.index(nm)] for nm, c in change.items()
+    out.update({"with": shape.names[other], "with_from": _short(o_lo), "with_to": _short(o_hi), "volts": rows})
+    also = {nm: _short(full[shape.names.index(nm)]) for nm, c in change.items()
             if nm != shape.names[other] and c * per > COS_OK_V}
     if also:
         out["also"] = also
@@ -555,8 +580,10 @@ def zones(data):
 
 
 def _zones_for(shape, zs):
-    """A mechanism's first link starts where it is bolted on, which is often inside a zone (the
-    frame's): a zone that holds that point lets that link through, and still stops everything past it."""
+    """A mechanism's first link starts where it is bolted on, which is often inside a zone or right on
+    its edge (a lift standing on the frame): a zone that holds that point, or comes within the link's
+    own half thickness of it, lets that link through, and still stops everything past it."""
+    reach = shape._thick(0) / 2 + BOLTED_M
     if shape.fourbar:
         a = shape.fourbar.base
         fixed = {"crank": a, "rocker": (a[0] + shape.fourbar.ground[0], a[1] + shape.fourbar.ground[1])}
@@ -565,7 +592,7 @@ def _zones_for(shape, zs):
     out = []
     for z in zs:
         z = keepout.normalize_zone(z)
-        inside = [nm for nm, p in fixed.items() if keepout.distance({"a": p, "b": p, "r": 0.0}, dict(z, margin=0.0)) <= 0]
+        inside = [nm for nm, p in fixed.items() if keepout.distance({"a": p, "b": p, "r": 0.0}, dict(z, margin=0.0)) <= reach]
         out.append(dict(z, **{"except": list(z["except"]) + inside}) if inside else z)
     return out
 
@@ -634,6 +661,42 @@ def limits(shape, zs, registered=None, home=None, n=721, m=MAP_N):
     return out
 
 
+def limit_table(lim):
+    """Limits that move, as the table the robot code looks up (slothtune.json ``"keepout"`` on the second
+    mechanism of a :func:`limits` map): ``{"of", "table": {"with", "from", "to", "min": [...],
+    "max": [...]}}``, a low and a high for each of the other mechanism's readings, evenly spaced from
+    ``from`` to ``to``; None for a reading where nothing is allowed. None when there is no map, or
+    where it is now is blocked."""
+    by = (lim or {}).get("by_other")
+    if not by or not by.get("rows"):
+        return None
+    grid = lim["map"]["r1"]
+    rows = {round(r["at"], 9): r for r in by["rows"]}
+    found = [rows.get(round(q, 9)) for q in grid]
+    table = {"with": by["with"], "from": _short(grid[0]), "to": _short(grid[-1]),
+             "min": [None if r is None else _short(r["min"]) for r in found],
+             "max": [None if r is None else _short(r["max"]) for r in found]}
+    if lim.get("held"):
+        # A third mechanism moves these too: where it was held when they were worked out.
+        table["also"] = {n: _short(v) for n, v in lim["held"].items()}
+    return {"of": by["of"], "table": table}
+
+
+def table_limits(table, other):
+    """What a :func:`limit_table` allows at the other mechanism's reading: ``(low, high)``, or None
+    where nothing is. Between two of its readings it is what both allow, so it never says yes where
+    the map said no; past either end it is the end's. The robot library does the same sum."""
+    lo, hi, n = table["min"], table["max"], len(table["min"])
+    span = table["to"] - table["from"]
+    t = max(0.0, min(1.0, (other - table["from"]) / span)) * (n - 1) if span > 0 and n > 1 else 0.0
+    i = min(int(t), max(0, n - 2))
+    ends = (i,) if n < 2 or t == i else (i, i + 1)
+    if any(lo[k] is None or hi[k] is None for k in ends):
+        return None
+    low, high = max(lo[k] for k in ends), min(hi[k] for k in ends)
+    return (low, high) if low <= high else None
+
+
 def _reach(shape):
     """The corners of a rectangle nothing of the mechanism can leave, for a drawing that holds still."""
     if shape.fourbar:
@@ -648,18 +711,18 @@ def _reach(shape):
 def view(shape, registered=None, readings=None, zs=()):
     """What to draw at ``readings`` (by name; the middle of its travel for one not given): ``{"names",
     "readings", "parts", "masses", "zones", "hits", "clearance", "bounds"}``. ``parts`` is None for a
-    pose a four-bar can't take. ``bounds`` holds the zones' corners and everywhere the mechanism can be."""
+    pose a four-bar can't take. ``bounds`` holds the frame and everywhere the mechanism can be."""
     spans = _spans(shape, registered)
     full = _full(shape, spans, readings)
     q = shape.to_q(full)
     parts = shape.body(q)
     pts = _reach(shape) + [(0.0, 0.0)]
     for z in zs:
-        if z.get("kind") == "box":
+        # Everywhere the mechanism can be, and the frame it is on: a height limit far above an arm that
+        # can never reach it would shrink the arm to a dot.
+        if z.get("name") == "frame" and z.get("kind") == "box":
             pts.extend((x, 0.0) for x in z["x"] if x is not None)
             pts.extend((0.0, v) for v in z["z"] if v is not None)
-        else:
-            pts.extend(z.get("points") or [])
     mine = _zones_for(shape, list(zs))
     clear = keepout.clearance(parts, mine) if mine else None
     return {"names": list(shape.names), "readings": dict(zip(shape.names, full)),
@@ -668,8 +731,9 @@ def view(shape, registered=None, readings=None, zs=()):
             "parts": parts, "masses": shape.masses_at(q) if parts is not None else [],
             "zones": [dict(z) for z in zs], "hits": keepout.hits(parts, mine) if mine else [],
             "clearance": None if not clear or not math.isfinite(clear["m"]) else clear,
+            # Nothing may go under the floor, so the drawing doesn't show far under it either.
             "bounds": {"x": [min(p[0] for p in pts), max(p[0] for p in pts)],
-                       "z": [min(p[1] for p in pts), max(p[1] for p in pts)]}}
+                       "z": [max(-UNDER_FLOOR_M, min(p[1] for p in pts)), max(p[1] for p in pts)]}}
 
 
 def lift_report(shape):
@@ -686,20 +750,147 @@ def lift_report(shape):
                         "hold_force_N": p["hold_force_N"], "mass_kg": p["mass_kg"]} for p in lift.phases()]}
 
 
+def _plain(v):
+    """A value as the file holds it whichever way it was written: 1.0 and 1 are one number."""
+    if isinstance(v, dict):
+        return {k: _plain(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_plain(x) for x in v]
+    if isinstance(v, float) and math.isfinite(v) and v == int(v):
+        return int(v)
+    return v
+
+
+def made_from(names, data, zones_too=False):
+    """A short mark of the saved numbers a table was worked out from: these mechanisms' shapes, physics,
+    units and travel (:data:`INPUT_KEYS`), and for a limits table the frame and the zones too. It is
+    saved in the table as ``"inputs"``; a table whose mark is not the file's was made from numbers that
+    have changed since (:func:`stale`). The numbers themselves are in the file: this only compares."""
+    entries = (data or {}).get("systems") or {}
+    src = {"systems": {n: {k: v for k, v in (entries.get(n) or {}).items() if k in INPUT_KEYS} for n in names}}
+    if zones_too:
+        src["frame"], src["keepouts"] = (data or {}).get("frame") or None, (data or {}).get("keepouts") or None
+    text = json.dumps(_plain(src), sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
+
+
+def stale(data):
+    """Mechanisms whose saved tables no longer follow from the file's own numbers:
+    ``{name: "changed" | "missing"}``. ``changed``: the holding or limits table was made from a shape,
+    physics, travel or zones that have been edited since (its ``"inputs"`` mark is not the file's now).
+    ``missing``: it has a shape and its motor and gearing, and no holding table was ever saved. A table
+    measured on the robot is its own evidence and is never stale here. Saving the shape rewrites them."""
+    entries = (data or {}).get("systems") or {}
+    out = {}
+    for n, e in entries.items():
+        if not shape_of(e):
+            continue
+        try:
+            shape = Shape(n, entries)
+        except (ShapeError, ValueError):
+            continue
+        g, k = e.get("gravity"), e.get("keepout")
+        if isinstance(g, dict) and g.get("source") != "measured" and g.get("inputs") != made_from(shape.names, data):
+            out[n] = "changed"
+        elif isinstance(k, dict) and k.get("inputs") != made_from(shape.names, data, True):
+            out[n] = "changed"
+        elif not isinstance(g, dict) and shape._volts_per(shape.at) is not None:
+            out[n] = "missing"
+    return out
+
+
+def _also(entry):
+    """Where a mechanism's saved tables held any third one: the readings to work them out again."""
+    out = {}
+    for key in ("gravity", "keepout"):
+        also = ((entry or {}).get(key) or {}).get("also")
+        if isinstance(also, dict):
+            out.update({n: v for n, v in also.items() if _real(v)})
+    return out
+
+
+def _in_units(sh, name, settings, registered, units):
+    """The shape as it is saved: marked with the units its mechanism reads, and its level (or bottom)
+    reading turned into them when it was typed in others (planned in degrees, registered in rotations)."""
+    out = dict(sh, units=units)
+    try:
+        shape = Shape(name, settings, registered)
+    except (ShapeError, ValueError):
+        return out
+    k = shape.rescale[shape.at]
+    if abs(k - 1.0) > 1e-9:
+        key = "bottom_at" if sh["type"] == "lift" else "level_at"
+        out[key] = _short(float(sh.get(key) or 0.0) * k)
+    return out
+
+
+def save_edits(data, saved, registered=None, readings=None):
+    """What a save writes to slothtune.json: ``[{"file", "path", "value"}]``.
+
+    ``data`` is the file with the page's unsaved numbers laid over it and ``saved`` the file as it is.
+    Each shape that changed is written in the units its mechanism reads, the frame and zones when they
+    changed, and then, for every mechanism with a shape, the tables the robot code looks up: one
+    mechanism's weight changes the holding volts of whatever carries it. Each table carries the mark of
+    the numbers it was made from (:func:`made_from`). A holding table measured on the robot
+    (``"source": "measured"``) is never replaced by a predicted one. Without ``readings`` a third
+    mechanism is held where each saved table had it.
+    """
+    saved, data, f, edits = saved or {}, data or {}, "slothtune.json", []
+    old, new = saved.get("systems") or {}, data.get("systems") or {}
+    for key in ("frame", "keepouts"):
+        if data.get(key) != saved.get(key) and (data.get(key) or saved.get(key)):
+            edits.append({"file": f, "path": [key], "value": data.get(key)})
+    # The file as it will be, so each table's mark is of what is saved with it.
+    after = dict(data, systems={n: dict(e) if isinstance(e, dict) else e for n, e in new.items()})
+    reps = {}
+    for n, e in new.items():
+        sh = shape_of(e)
+        if not sh:
+            continue
+        was = old.get(n) or {}
+        rep = reps[n] = report(n, data, registered, readings if readings is not None else _also(was))
+        if rep.get("ok"):
+            units = rep["view"]["units"][n]
+            sh = _in_units(sh, n, new, registered, units)
+            if n not in (registered or {}) and units and not was.get("units"):
+                # Not in the robot's code: the file itself says what its readings are in.
+                edits.append({"file": f, "path": ["systems", n, "units"], "value": units})
+                after["systems"][n]["units"] = units
+        if sh != was.get("shape"):
+            edits.append({"file": f, "path": ["systems", n, "shape"], "value": sh})
+        after["systems"][n]["shape"] = sh
+    for n, rep in reps.items():
+        if not rep.get("ok"):
+            continue
+        was = old.get(n) or {}
+        if rep["table"] and (was.get("gravity") or {}).get("source") != "measured":
+            table = dict(rep["table"], source="shape", inputs=made_from(rep["names"], after))
+            if table != was.get("gravity"):
+                edits.append({"file": f, "path": ["systems", n, "gravity"], "value": table})
+        k = rep.get("keepout")
+        if k and k["of"] == n:
+            table = dict(k["table"], inputs=made_from(rep["names"], after, True))
+            if table != was.get("keepout"):
+                edits.append({"file": f, "path": ["systems", n, "keepout"], "value": table})
+    return edits
+
+
 def report(name, data, registered=None, readings=None):
     """Everything the Systems tab shows for one mechanism's shape, from the whole of slothtune.json:
-    ``{"ok": True, "name", "names", "notes", "view", "curve", "limits", "lift", "table"}``, or
+    ``{"ok": True, "name", "names", "notes", "view", "curve", "limits", "lift", "table", "keepout"}``, or
     ``{"ok": False, "error"}`` with what to fix. Nothing is saved."""
     data = data or {}
     try:
         shape = Shape(name, data.get("systems") or {}, registered)
         zs, problems = zones(data)
+        lim = limits(shape, zs, registered, readings)
         return {"ok": True, "name": name, "names": list(shape.names), "notes": shape.notes + problems,
                 "view": view(shape, registered, readings, zs),
                 "curve": hold_curve(shape, registered, readings),
-                "limits": limits(shape, zs, registered, readings),
+                "limits": lim,
                 "lift": lift_report(shape),
-                "table": hold_table(shape, registered, readings)}
+                "table": hold_table(shape, registered, readings),
+                "keepout": limit_table(lim)}
     except ShapeError as e:
         return {"ok": False, "error": str(e)}
     except ValueError as e:                 # the math modules' own refusals

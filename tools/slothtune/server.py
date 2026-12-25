@@ -2510,8 +2510,11 @@ def api_systems(_query=None):
     reg = S.link.systems() if connected else []
     cfg = systems.settings(S.project)
     design = wiring._design(S.project)
+    from . import mechshape
+    # Decision 409: a mechanism whose saved holding or limits table was made from numbers changed since.
+    behind = mechshape.stale(S.project.data.get("slothtune.json") or {})
     out = []
-    for r in reg:
+    for r in reg + _planned_systems(cfg, reg):
         entry = cfg.get(r["name"]) or {}
         try:
             phys, err = systems.physics(entry, r.get("kind")), None
@@ -2520,7 +2523,7 @@ def api_systems(_query=None):
         from . import mechanics
         out.append(dict(r, settings=entry, physics=phys, physics_error=err, plan=systems.plan(entry, r),
                         feedforward=mechanics.feedforward(phys) if phys else None,
-                        scale=systems.scale(entry, r.get("units"), phys),
+                        scale=systems.scale(entry, r.get("units"), phys), stale=behind.get(r["name"]),
                         # Decision 300: what the code and design file already give, to start from.
                         starter=None if phys else systems.starter(S.project, r, design)))
     # Game pieces by current: each sensor and hold with the mechanism it belongs to (by name, or
@@ -2532,8 +2535,104 @@ def api_systems(_query=None):
             p["system"] = next((r["name"] for r in reg if p["motor"] in r.get("motors", [])), "")
     for h in holds:
         h["system"] = next((r["name"] for r in reg if h["motor"] in r.get("motors", [])), "")
+    tune = S.project.data.get("slothtune.json") or {}
     return {"ok": True, "connected": connected, "groups": systems.groups(S.project, design, reg),
-            "systems": out, "motors": mechanics_motors(), "pieces": pieces, "holds": holds}
+            "systems": out, "motors": mechanics_motors(), "pieces": pieces, "holds": holds,
+            # Decisions 409, 410: the robot's frame and keep-out zones, for each mechanism's shape.
+            "frame": tune.get("frame") or {}, "keepouts": tune.get("keepouts") or []}
+
+
+def _planned_systems(cfg, reg):
+    """Decision 409: mechanisms slothtune.json gives a shape that the robot's code doesn't register
+    (not yet, or the robot isn't connected), as the robot would list them: a mechanism can be drawn,
+    weighed and given limits before its code exists. Nothing can run on one."""
+    from . import mechshape
+    have = {r["name"] for r in reg}
+    out = []
+    for name, entry in (cfg or {}).items():
+        shape = mechshape.shape_of(entry)
+        if name in have or not shape:
+            continue
+        lift = shape["type"] == "lift"
+        out.append({"index": None, "name": name, "kind": "ELEVATOR" if lift else "PIVOT",
+                    "units": entry.get("units") or shape.get("units") or ("m" if lift else "deg"), "motors": [],
+                    "position": None, "velocity": None, "goal": None, "min": entry.get("min"), "max": entry.get("max"),
+                    "max_velocity": entry.get("maxVelocity"), "max_accel": entry.get("maxAccel"), "limits_from": "",
+                    "gains": {}, "control": "", "homed": True, "model": None, "planned": True})
+    return out
+
+
+def api_systems_shape(body):
+    """Decisions 409, 410, 413: what a mechanism's shape says (its drawing from the side, the volts that
+    hold it across its travel, what the keep-out zones allow), from slothtune.json with the page's
+    unsaved numbers laid over it: ``shapes`` (every mechanism's typed shape, so an arm can be planned on
+    a lift before either is saved), ``frame``, ``keepouts``, and this mechanism's ``settings``. With
+    ``save`` it also lists the edits a save would write (``edits``): the page shows them before any is
+    made. Nothing is saved here and nothing moves."""
+    if not S.project:
+        return {"ok": False, "error": "Pick a robot project first."}
+    import copy
+    from . import mechshape
+    b = body or {}
+    name = b.get("name")
+    if not isinstance(name, str) or not name:
+        return {"ok": False, "error": "Which mechanism?"}
+    saved = S.project.data.get("slothtune.json") or {}
+    data = copy.deepcopy(saved)
+    entries = data.setdefault("systems", {})
+    entry = dict(entries.get(name) or {})
+    if isinstance(b.get("settings"), dict):
+        entry.update({k: v for k, v in b["settings"].items() if v not in (None, "")})
+    entries[name] = entry
+    for n, sh in (b.get("shapes") if isinstance(b.get("shapes"), dict) else {}).items():
+        if isinstance(n, str) and isinstance(sh, dict):
+            entries[n] = dict(entries.get(n) or {}, shape=sh)
+    if isinstance(b.get("frame"), dict):
+        data["frame"] = b["frame"]
+    if isinstance(b.get("keepouts"), list):
+        data["keepouts"] = b["keepouts"]
+    reg = _cad_registered()
+    if name not in reg and b.get("units"):
+        reg = dict(reg, **{name: {"name": name, "kind": b.get("kind", ""), "units": b["units"]}})
+    readings = b.get("readings") if isinstance(b.get("readings"), dict) else None
+    out = mechshape.report(name, data, reg, readings)
+    if out.get("ok"):
+        # Where each one is now, when the robot says: the page's "Where it is now".
+        out["live"] = {n: reg[n]["position"] for n in out["names"]
+                       if isinstance((reg.get(n) or {}).get("position"), (int, float)) and math.isfinite(reg[n]["position"])}
+        out["saved_table"] = (entries[name].get("gravity") or {}).get("source")
+        if b.get("save"):
+            # This mechanism's unsaved settings (its physics) are the Systems tab's own Save: left out here.
+            typed = entries[name].get("shape")
+            entries[name] = dict(saved.get("systems", {}).get(name) or {}, **({"shape": typed} if typed else {}))
+            out["edits"] = mechshape.save_edits(data, saved, _cad_registered(), readings)
+    return out
+
+
+def api_systems_tables(body):
+    """Decision 409: a mechanism's saved holding and limits tables are worked out from its physics, its
+    travel and the shapes around it, so a save that changes any of those has to write the tables that
+    follow, or the robot keeps looking up old ones. ``writing`` is what the page is about to write to
+    slothtune.json (``{mechanism: {key: value}}``); the answer is the other edits that go with it, for
+    the same preview. Nothing is saved here."""
+    if not S.project:
+        return {"ok": False, "error": "Pick a robot project first."}
+    import copy
+    from . import mechshape
+    writing = (body or {}).get("writing")
+    writing = {n: keys for n, keys in (writing if isinstance(writing, dict) else {}).items()
+               if isinstance(n, str) and isinstance(keys, dict)}
+    saved = S.project.data.get("slothtune.json") or {}
+    data = copy.deepcopy(saved)
+    entries = data.setdefault("systems", {})
+    for n, keys in writing.items():
+        # A number is written short (yagslcfg._fmt): the tables are marked with what the file will hold.
+        entries[n] = dict(entries.get(n) or {}, **{k: float(yagslcfg._fmt(v)) if isinstance(v, float) else v
+                                                   for k, v in keys.items()})
+    mine = {(n, k) for n, keys in writing.items() for k in keys}
+    edits = [e for e in mechshape.save_edits(data, saved, _cad_registered())
+             if not (len(e["path"]) == 3 and e["path"][0] == "systems" and (e["path"][1], e["path"][2]) in mine)]
+    return {"ok": True, "edits": edits}
 
 
 def mechanics_motors():
@@ -4182,7 +4281,7 @@ POST = {"/api/telemetry": api_telemetry_set, "/api/project": api_set_project, "/
         "/api/motors/override": api_motor_override, "/api/predict": api_predict,
         "/api/export": api_export, "/api/wiring/termination": api_wiring_termination,
         "/api/robotlog/clear": api_robotlog_clear, "/api/systems/physics": api_systems_physics,
-        "/api/systems/gains": api_systems_gains,
+        "/api/systems/gains": api_systems_gains, "/api/systems/shape": api_systems_shape, "/api/systems/tables": api_systems_tables,
         "/api/geometry/tape": api_geometry_tape, "/api/geometry/wheels": api_geometry_wheels,
         "/api/camcal/sample": api_camcal_sample, "/api/camcal/solve": api_camcal_solve,
         "/api/survey/start": api_survey_start, "/api/survey/stop": api_survey_stop,
