@@ -719,6 +719,93 @@ def _cut(bus, many, names, before, first, confirmed, ctl, past=None, errors=0, r
     return _level("error" if past is None else "warn", title, why, where, fix)
 
 
+# ---------------------------------------------------------------------------- the one-plug check (decision 426)
+# Every alert that names a cable trusts the map's chain order, and so far the only proof of it was a
+# person saying they followed the cable. The robot can prove it: with one CAN plug pulled, everything
+# past it goes silent and everything before it is still heard. If those are the devices the map puts
+# past that plug, the map is right about that split; if not, the devices themselves say what is wrong.
+
+def plug_spots(bus, rows):
+    """The plugs a one-plug check can pull on this bus, in cable order: ``[{"first", "before", "past"}]``,
+    the device a plug goes into, the one before it, and how many devices the robot reports from there on.
+    Only a device the robot reports (a motor controller it watches) can be a spot: pulling a plug with
+    nothing reported past it shows nothing."""
+    chain, out = list(bus.get("chain") or []), []
+    told = [n for n in chain[1:] if n in rows and rows[n].get("present") is not None]
+    for i, name in enumerate(chain):
+        if i == 0 or name not in told:
+            continue
+        out.append({"first": name, "before": chain[i - 1], "past": sum(1 for n in chain[i:] if n in told)})
+    return out
+
+
+def plug_check(bus, first, rows, many=False):
+    """What one pulled plug proves. ``first``: the device the pulled plug goes into; ``rows``: the
+    robot's motor rows by name, as they are now (the plug out). ``verdict``: "agrees" (the devices the
+    map puts past the plug, and only they, are silent), "differs" (with what is wrong and the order the
+    cut needs), "none" (nothing went silent) or "cant" (nothing to judge by)."""
+    chain = list(bus.get("chain") or [])
+    words = _bus_words(bus, many)
+    if first not in chain[1:]:
+        return {"ok": False, "verdict": "cant", "title": f"{first} isn't on this bus in the map.", "text": ""}
+    at = chain.index(first)
+    told = [n for n in chain[1:] if n in rows and rows[n].get("present") is not None]
+    untold = [n for n in chain[1:] if n not in told and n != "PDH"]     # the PDH is the far end: nothing to place
+    if not told:
+        return {"ok": False, "verdict": "cant", "title": "The robot reports none of this bus's devices.",
+                "text": "Connect to the robot, with Sloth Tune's library in its code: the check reads which "
+                        "motor controllers it still hears.", "untold": untold}
+    silent = [n for n in told if not int(rows[n].get("present") or 0)]
+    want = [n for n in chain[at:] if n in told]
+    keep = [n for n in chain[1:at] if n in told]
+    out = {"ok": True, "bus": bus.get("name"), "first": first, "before": chain[at - 1], "silent": silent,
+           "heard": [n for n in told if n not in silent], "expected": want, "untold": untold}
+    cant_say = (f" The robot doesn't report {_and(untold)}, so this says nothing about where "
+                f"{'it sits' if len(untold) == 1 else 'they sit'}." if untold else "")
+    if not silent:
+        out.update(verdict="none", title="Nothing went silent",
+                   text=f"Every device the robot reports on {words} is still heard. The plug is still in, or it is "
+                        f"not a CAN plug. Pull the plug going into {first} (the cable coming from {chain[at - 1]}) "
+                        "and check again.")
+    elif silent == want:
+        out.update(verdict="agrees", title=f"The map is right about this plug: {len(want)} past it went silent, "
+                                           f"{len(keep)} before it are still heard",
+                   text=(f"Silent: {_and(want)}. " + (f"Still heard: {_and(keep)}. " if keep else "")
+                         + "That is the split the map has at this plug. It proves which side of this plug each device is "
+                         "on, not the order within a side: check a plug on each side to narrow it, or every plug to "
+                         "prove the whole order." + cant_say))
+    else:
+        wrong_silent = [n for n in silent if n not in want]     # the map has them before the plug
+        wrong_heard = [n for n in want if n not in silent]      # the map has them past it
+        said = []
+        if wrong_silent:
+            said.append(f"{_and(wrong_silent)} went silent, but the map puts "
+                        f"{'it' if len(wrong_silent) == 1 else 'them'} before this plug")
+        if wrong_heard:
+            said.append(f"{_and(wrong_heard)} {'is' if len(wrong_heard) == 1 else 'are'} still heard, but the map "
+                        f"puts {'it' if len(wrong_heard) == 1 else 'them'} past it")
+        out.update(verdict="differs", title="The map's order can't be right at this plug",
+                   wrong_silent=wrong_silent, wrong_heard=wrong_heard,
+                   reorder={"bus": bus.get("name"), "chain": _reordered(chain, set(silent))},
+                   text="; ".join(said) + ". A pulled plug silences everything past it and nothing before it, so the "
+                        "robot is right and the map is wrong. Was it the plug going into " + first + "? If so, \"Fix the "
+                        "order from this\" moves the silent ones after the ones still heard, for you to check against "
+                        "the cable." + cant_say)
+    return out
+
+
+def plug_practice(bus, first=None, wrong=False, only=None):
+    """A made-up robot's rows with the plug into ``first`` pulled (None: every plug in); ``wrong``: one
+    device sits somewhere the map doesn't have it (the device after ``first`` is really before the plug),
+    to show a map that is wrong. ``only``: the devices a robot would report (its motor controllers)."""
+    chain = [n for n in (bus.get("chain") or [])[1:] if n != "PDH" and (only is None or n in only)]
+    at = chain.index(first) if first in chain else len(chain)
+    rows = {n: {"name": n, "present": 0 if i >= at else 1} for i, n in enumerate(chain)}
+    if wrong and at + 1 < len(chain):
+        rows[chain[at + 1]]["present"] = 1
+    return rows
+
+
 def diagnose(m, snapshot, devices=None):
     """Findings for one moment: which device, link or feed to look at, and why.
 

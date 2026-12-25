@@ -112,6 +112,22 @@ const Wiring = (() => {
         <div id="wf-out"></div>
         ${HowTo.nextLine("pdh")}
       </div>
+      <div class="panel" id="w-plug">
+        <div class="row spread">
+          <h3 data-tip="wiring.plug">One-plug check: prove the CAN order</h3>
+          <div class="row">
+            <button class="btn" id="wp-start" data-tip="wiring.plug-start">Start on the robot</button>
+            <button class="btn" id="wp-practice" data-tip="wiring.practice">Practice</button>
+          </div>
+        </div>
+        ${HowTo.block(`<p class="small">Every alert that names a cable trusts the order in the map. This proves it from the robot: pull <b>one</b> CAN plug, and everything past it goes silent while everything before it is still heard. If those are the devices the map puts past that plug, the map is right there.</p>
+        <ol class="small"><li>Robot <b>on and disabled</b>, connected. Hands in the robot only while it is disabled.</li>
+          <li>Pick a plug. The one in the middle of the chain tells the most.</li>
+          <li>Pull that one CAN plug, wait two seconds, then <b>I pulled it: check</b>.</li>
+          <li>Push it back in until it clicks. Every device should come back.</li></ol>`)}
+        <div id="wp-body"></div>
+        ${HowTo.nextLine("plug")}
+      </div>
       <div class="panel" id="w-wire">
         <h3 data-tip="wiring.wire"><span class="term" tabindex="0" data-learn="wire_loss">Wire: length, gauge and lost power</span></h3>
         <div class="row learn-row" id="w-wire-learn"><span class="small muted" data-tip="wiring.wire-learn">How wire works:</span>${Learn.chips(WIRE_LESSONS.learn)}</div>
@@ -1492,7 +1508,92 @@ const Wiring = (() => {
     paint();
   }
 
+  // ---------------------------------------------------------------- the one-plug check (decision 426)
+  // Proves the map's CAN order from the robot: with one plug pulled, everything past it goes silent.
+  // The server compares who is silent with who the map puts past that plug (wiring.plug_check). What
+  // each plug said is kept for this visit; the last answer goes to the Guide.
+  let plug = null;
+  const plugBus = () => data.map.buses[plug.bus] || data.map.buses[0];
+  function plugAsk(first) {
+    const q = [`bus=${encodeURIComponent(plugBus().name)}`];
+    if (first) q.push(`first=${encodeURIComponent(first)}`);
+    if (plug.practice) q.push(`practice=${plug.wrong ? "wrong" : "1"}`);
+    return App.api("/api/wiring/plug?" + q.join("&"));
+  }
+  async function plugSpots() {
+    plug.busy = true; plug.check = null;
+    paintPlug();
+    const mine = plug, r = await plugAsk(null);
+    if (plug !== mine) return;
+    plug.busy = false;
+    plug.error = r.ok ? "" : (r.error || "Couldn't read the robot.");
+    plug.connected = !!r.connected;
+    plug.spots = r.spots || [];
+    if (!plug.spots.some(s => s.first === plug.first)) plug.first = (plug.spots[Math.floor(plug.spots.length / 2)] || {}).first || null;
+    paintPlug();
+  }
+  async function startPlug(practice) {
+    if (!data) return;
+    plug = { practice, wrong: false, bus: 0, first: null, spots: [], check: null, seen: {}, busy: false, error: "", connected: false };
+    await plugSpots();
+  }
+  async function plugCheck() {
+    plug.busy = true;
+    paintPlug();
+    const mine = plug, r = await plugAsk(plug.first);
+    if (plug !== mine) return;
+    plug.busy = false;
+    plug.check = r.ok ? r.check : { verdict: "cant", title: r.error || "Couldn't read the robot.", text: "" };
+    if (r.ok && ["agrees", "differs"].includes(r.check.verdict)) {
+      plug.seen[plug.bus + "|" + plug.first] = r.check.verdict;
+      // Only a live robot counts: practice proves nothing about this robot's cable.
+      if (!plug.practice) HowTo.mark("wiring", "wire_plug", r.check.verdict === "agrees", r.check.title);
+    }
+    paintPlug();
+    const v = $("#wp-verdict", root);
+    if (v) v.focus();
+  }
+  function paintPlug() {
+    const box = $("#wp-body", root);
+    if (!plug) { box.innerHTML = ""; return; }
+    const B = data.map.buses, b = plugBus(), c = plug.check;
+    const spot = plug.spots.find(s => s.first === plug.first);
+    const said = s => plug.seen[plug.bus + "|" + s.first];
+    const all = plug.spots.length > 0 && plug.spots.every(s => said(s) === "agrees");
+    const tone = { agrees: "good", differs: "warn", none: "info", cant: "warn" };
+    box.className = "wp-body";
+    box.innerHTML = `<div class="wp-main">
+      ${plug.practice ? `<div class="callout info">Practice: a made-up robot wired as this map says. Pick a plug and check it; tick the box to hide one mistake in the map and see what that looks like. Nothing is saved.</div>` : ""}
+      ${plug.error ? `<div class="callout warn">${esc(plug.error)}</div>` : ""}
+      ${!plug.spots.length && !plug.busy && !plug.error ? `<div class="callout warn">${plug.connected ? "The robot reports none of this bus's motor controllers, so there is nothing to check a plug against." : "Connect to the robot first: the check reads which motor controllers it still hears."}</div>` : ""}
+      <div class="row" style="gap:12px;align-items:flex-end">
+        ${B.length > 1 ? `<label class="gain" data-tip="wiring.plug-bus">Bus<select id="wp-bus">${B.map((x, i) => `<option value="${i}" ${i === plug.bus ? "selected" : ""}>${esc(labelOf(x))}</option>`).join("")}</select></label>` : ""}
+        <label class="gain" data-tip="wiring.plug-first">Pull the CAN plug going into<select id="wp-first" ${plug.spots.length ? "" : "disabled"}>${plug.spots.map(s =>
+          `<option value="${esc(s.first)}" ${s.first === plug.first ? "selected" : ""}>${esc(s.first)} (${s.past} past it)</option>`).join("")}</select></label>
+        ${plug.practice ? `<label class="row small" data-tip="wiring.plug-wrong"><input type="checkbox" id="wp-wrong" ${plug.wrong ? "checked" : ""}> Hide a mistake in the map</label>` : ""}
+        <button class="btn primary" id="wp-check" data-tip="wiring.plug-check" ${plug.busy || !spot ? "disabled" : ""}>I pulled it: check</button>
+        <button class="btn" id="wp-stop" data-tip="wiring.plug-stop">Close</button>
+      </div>
+      ${spot ? `<p class="small">That plug is on the cable coming from <b>${esc(spot.before)}</b>. With it out, the map says ${spot.past} device${spot.past === 1 ? "" : "s"} the robot reports should go silent: <b>${esc(spot.first)}</b> and everything after it.${b.orderConfirmed ? "" : " The map's order has not been checked yet: this is how to check it."}</p>` : ""}
+      ${c ? `<div class="callout ${tone[c.verdict] || "info"}" id="wp-verdict" tabindex="-1"><b>${esc(c.title)}</b>${c.text ? `<br>${esc(c.text)}` : ""}
+          ${["agrees", "differs"].includes(c.verdict) ? `<br><b>Now push the plug back in</b> until it clicks: every device should come back.` : ""}
+          ${c.reorder && !plug.practice ? `<div class="row"><button class="btn small" id="wp-reorder" data-tip="wiring.reorder">Fix the order from this</button></div>`
+            : c.reorder ? `<br><span class="small muted">Practice: on the robot, a Fix the order from this button here opens the map with that order.</span>` : ""}</div>` : ""}</div>
+      ${plug.spots.length ? `<details class="small" open><summary>Each plug on this bus, as checked this visit</summary>
+          <ol class="small wiggle-list">${plug.spots.map(s => `<li><span class="chip ${said(s) === "agrees" ? "good" : said(s) === "differs" ? "warn" : ""}">${said(s) || "to do"}</span> into <b>${esc(s.first)}</b>, from ${esc(s.before)}</li>`).join("")}</ol>
+          ${all ? `<p><b>Every plug agrees: the order is proven.</b>${b.orderConfirmed ? "" : " Edit the map and Save, and answer Yes when it asks whether the order was checked."}</p>` : ""}</details>` : ""}`;
+    const on = (id, ev, fn) => { const el = $(id, box); if (el) el[ev] = fn; };
+    on("#wp-bus", "onchange", e => { plug.bus = +e.target.value; plug.first = null; plugSpots(); });
+    on("#wp-first", "onchange", e => { plug.first = e.target.value; plug.check = null; paintPlug(); });
+    on("#wp-wrong", "onchange", e => { plug.wrong = e.target.checked; plug.check = null; paintPlug(); });
+    on("#wp-check", "onclick", plugCheck);
+    on("#wp-stop", "onclick", () => { plug = null; paintPlug(); });
+    on("#wp-reorder", "onclick", () => openEditor(c.reorder));
+  }
+
   // ---------------------------------------------------------------- controls
+  $("#wp-start", root).onclick = () => startPlug(false);
+  $("#wp-practice", root).onclick = () => startPlug(true);
   $("#w-clear", root).onclick = async () => {
     if (!App.connected()) { App.toast("Connect to the robot first: the faults are kept on the robot.", 6000); return; }
     const r = await App.api("/api/motors/clear-sticky", {});  // needs-library: #w-clear

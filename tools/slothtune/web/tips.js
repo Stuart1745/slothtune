@@ -1151,6 +1151,13 @@ const TIPS = {
     "Where it differs from the found port, the map is wrong (labels get swapped): tick Use and save to fix it.", "power_path"],
   "wiring.practice": ["Runs this tool on a made-up robot with a fault hidden in it.", "Nothing can be saved, so explore freely.", null],
   "wiring.wiggle": ["Finds a loose plug or cracked wire that only fails when it moves.", "Robot on and disabled; the step that makes something happen is the bad spot.", "wiggle_test"],
+  "wiring.plug": ["Proves the CAN order in the map from the robot: pull one plug, and everything past it must go silent.", "Robot on and disabled. It compares the devices that went silent with the ones the map puts past that plug, and says which differ.", "can_bus"],
+  "wiring.plug-start": ["Starts the one-plug check on the connected robot.", "Hands in the robot only while it is disabled. Push the plug back in after each check.", "can_bus"],
+  "wiring.plug-bus": ["Which CAN bus to check, when the robot has more than one.", "Each bus is its own cable from the controller: a plug pulled on one silences nothing on another.", "can_bus"],
+  "wiring.plug-first": ["The device whose incoming CAN plug you will pull: the cable arriving from the device before it.", "A plug in the middle tells the most. One near each end, too, narrows where a wrong device sits.", "can_bus"],
+  "wiring.plug-wrong": ["Practice only: puts one device somewhere the map doesn't have it, so you can see what a wrong map looks like.", "The check then names the device that is still heard when the map says it should be silent.", null],
+  "wiring.plug-check": ["Reads which devices the robot still hears, and compares them with the ones the map puts past the pulled plug.", "Wait two seconds after pulling the plug: a controller counts as silent after about half a second without a frame.", "can_bus"],
+  "wiring.plug-stop": ["Closes the one-plug check. What each plug said is kept until you leave the page.", "Make sure every plug is back in: the map above should show every device heard.", null],
   "wiring.wiggle-start": ["Starts the wiggle test: move each cable in turn while the tool watches.", "Hands in the robot only while it is disabled.", "wiggle_test"],
 
   // ---------------------------------------------------------------- calibrate

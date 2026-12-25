@@ -4356,6 +4356,35 @@ def api_wiring_wiggle(query=None):
             "snapshot": {"motors": [dict(r) for r in st["rows"].values()], "can": list(st["can"])}}
 
 
+def api_wiring_plug(query=None):
+    """Decision 426, the one-plug check: with one CAN plug pulled (the one going into ``first`` on
+    ``bus``), which devices the robot still hears against which the map puts past that plug
+    (wiring.plug_check). Without ``first``: the plugs that can be pulled. ``practice``: a made-up robot
+    ("wrong": with one device somewhere the map doesn't have it)."""
+    if not S.project:
+        return {"ok": False, "error": "Pick a robot project first."}
+    q = query or {}
+    m = S.wiring_map()
+    buses = m.get("buses") or []
+    bus = next((b for b in buses if b.get("name") == q.get("bus")), buses[0] if buses else None)
+    if not bus:
+        return {"ok": False, "error": "The map has no CAN bus yet: Edit the map."}
+    practice, first = q.get("practice"), q.get("first")
+    if practice:
+        # Only what a robot reports: its motor controllers, not a gyro or a sensor on the same cable.
+        kinds = wiring.devices_by_name(S.project, m)
+        only = [n for n in bus["chain"][1:] if (kinds.get(n) or {}).get("kind", "controller") == "controller"]
+        rows = wiring.plug_practice(bus, first, practice == "wrong", only)
+    else:
+        rows = {r["name"]: r for r in (_wiring_snapshot().get("motors") or []) if r.get("name")}
+    out = {"ok": True, "bus": bus.get("name"), "practice": bool(practice),
+           "connected": bool(practice) or bool(S.link and S.link.is_connected()),
+           "confirmed": bool(bus.get("orderConfirmed")), "spots": wiring.plug_spots(bus, rows)}
+    if first:
+        out["check"] = wiring.plug_check(bus, first, rows, len(buses) > 1)
+    return out
+
+
 def api_wiring_pdhfind(query=None):
     """PDH ports found from a pdh_map run, a practice log, or (read-only) practice data."""
     if not S.project:
@@ -4751,7 +4780,7 @@ GET = {"/api/projects": api_projects, "/api/models": api_models, "/api/day": api
        "/api/robotlog": api_robotlog, "/api/watch": api_watch, "/api/systems": api_systems,
        "/api/designs": api_designs,
        "/api/logsummary": api_logsummary, "/api/buildquality": api_buildquality, "/api/wiring/pdhfind": api_wiring_pdhfind,
-       "/api/wiring/wiggle": api_wiring_wiggle, "/api/geometry/spin": api_geometry_spin,
+       "/api/wiring/wiggle": api_wiring_wiggle, "/api/wiring/plug": api_wiring_plug, "/api/geometry/spin": api_geometry_spin,
        "/api/survey/state": api_survey_state, "/api/ppcheck": api_ppcheck,
        "/api/motors/inventory": api_motor_inventory, "/api/battery": api_battery,
        "/api/brownout": api_brownout, "/api/brownout/sag": api_brownout_sag,

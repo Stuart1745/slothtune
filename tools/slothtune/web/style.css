@@ -2196,6 +2196,11 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
   font-size: 13px; font-weight: 800; color: var(--on-state); }
 .bq-f.bad .bq-lvl { background: var(--bad); }
 .bq-f.warn .bq-lvl { background: var(--warn); }
+/* The one-plug check (decision 426): what to pull and what it said, with the bus's plugs beside it. */
+.wp-body { display: grid; gap: 8px 24px; align-items: start; }
+.wp-main { display: grid; gap: 8px; min-width: 0; }
+.wp-main > p { margin: 0; max-width: 70ch; }
+@media (min-width: 1101px) { .wp-body { grid-template-columns: minmax(0, 70ch) minmax(0, 1fr); } }
 /* Off the field (decision 439): build quality's layout, with a third level (worth knowing), each
    item's evidence as a short list, and a heading over each level's items. */
 .bq-f.info { background: color-mix(in srgb, var(--info-bg) 55%, var(--panel)); border-color: color-mix(in srgb, var(--info) 35%, var(--rule)); }

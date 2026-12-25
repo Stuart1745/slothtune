@@ -470,6 +470,12 @@ def wiring(ctx):
                      else "Follow the yellow-green cable from the roboRIO; Edit the map." if len(buses) < 2
                      else f"Follow each of the {len(buses)} buses' cables from the controller, by color; Edit the map.",
                      go={"tab": "wiring", "panel": "w-edit"}))
+    # Decision 426: the robot proves the order, one pulled plug at a time. Optional: following the cable
+    # by eye still counts, but this is the check that can't be fooled by a cable that dives under a plate.
+    st = _mark_status(_mark(prog, "wire_plug"), "the robot and the map disagree about a plug: see the result")
+    jobs.append(_job("plug", "One-plug check: prove the CAN order",
+                     *(st or ("optional", "Robot on and disabled: pull one CAN plug and see who goes silent.")),
+                     go={"tab": "wiring", "panel": "w-plug"}, optional=True))
     # Decision 338: the current budget, from the files (Config's lint has it); the sag test measures it.
     budget = [f for f in ctx.get("lint") or [] if f.get("id") == "brownout_budget"]
     jobs.append(_job("brownout", "Brownouts: the current budget",
