@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" class="lesson-art lesson-hold_table" viewBox="0 0 520 300" width="520" height="300" font-family="Segoe UI, Arial, sans-serif" role="img" aria-label="The volts that hold it, across its travel">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title>The volts that hold it, across its travel</title>
+<desc>Two graphs of the volts that hold a mechanism still. A four-bar's rise and fall with its leverage and do not follow the cosine curve one kCos gives; measured dots sit a steady 1.12 times above the worked-out curve. A continuous lift's step up where the rope starts to lift the next section, and one kG is too much below the step and too little above it.</desc>
+<text x="16.0" y="28.0" font-size="16" fill="#222222" text-anchor="start" font-weight="700">The volts that hold it, across its travel</text>
+<text x="16.0" y="47.0" font-size="12" fill="#5c5c5c" text-anchor="start">One number (kCos or kG) fits neither of these. A table follows the real shape.</text>
+<text x="52.0" y="92.0" font-size="12" fill="#222222" text-anchor="start" font-weight="700">A four-bar</text>
+<line x1="52.0" y1="250.0" x2="250.0" y2="250.0" stroke="#b0b8c0" stroke-width="1"/>
+<line x1="52.0" y1="250.0" x2="52.0" y2="106.0" stroke="#b0b8c0" stroke-width="1"/>
+<line x1="48.0" y1="250.0" x2="52.0" y2="250.0" stroke="#b0b8c0" stroke-width="1"/>
+<text x="45.0" y="254.0" font-size="12" fill="#5c5c5c" text-anchor="end">0</text>
+<line x1="48.0" y1="208.9" x2="52.0" y2="208.9" stroke="#b0b8c0" stroke-width="1"/>
+<text x="45.0" y="212.9" font-size="12" fill="#5c5c5c" text-anchor="end">0.2 V</text>
+<line x1="48.0" y1="167.7" x2="52.0" y2="167.7" stroke="#b0b8c0" stroke-width="1"/>
+<text x="45.0" y="171.7" font-size="12" fill="#5c5c5c" text-anchor="end">0.4 V</text>
+<line x1="48.0" y1="126.6" x2="52.0" y2="126.6" stroke="#b0b8c0" stroke-width="1"/>
+<text x="45.0" y="130.6" font-size="12" fill="#5c5c5c" text-anchor="end">0.6 V</text>
+<line x1="52.0" y1="250.0" x2="52.0" y2="254.0" stroke="#b0b8c0" stroke-width="1"/>
+<text x="52.0" y="268.0" font-size="12" fill="#5c5c5c" text-anchor="middle">-40°</text>
+<line x1="118.0" y1="250.0" x2="118.0" y2="254.0" stroke="#b0b8c0" stroke-width="1"/>
+<text x="118.0" y="268.0" font-size="12" fill="#5c5c5c" text-anchor="middle">0°</text>
+<line x1="184.0" y1="250.0" x2="184.0" y2="254.0" stroke="#b0b8c0" stroke-width="1"/>
+<text x="184.0" y="268.0" font-size="12" fill="#5c5c5c" text-anchor="middle">40°</text>
+<line x1="250.0" y1="250.0" x2="250.0" y2="254.0" stroke="#b0b8c0" stroke-width="1"/>
+<text x="250.0" y="268.0" font-size="12" fill="#5c5c5c" text-anchor="middle">80°</text>
+<path d="M52.0 182.0L55.3 180.0L58.6 178.2L61.9 176.4L65.2 174.7L68.5 173.1L71.8 171.6L75.1 170.2L78.4 168.9L81.7 167.7L85.0 166.6L88.3 165.6L91.6 164.6L94.9 163.8L98.2 163.1L101.5 162.6L104.8 162.1L108.1 161.7L111.4 161.4L114.7 161.3L118.0 161.2L121.3 161.3L124.6 161.4L127.9 161.7L131.2 162.1L134.5 162.6L137.8 163.1L141.1 163.8L144.4 164.6L147.7 165.6L151.0 166.6L154.3 167.7L157.6 168.9L160.9 170.2L164.2 171.6L167.5 173.1L170.8 174.7L174.1 176.4L177.4 178.2L180.7 180.0L184.0 182.0L187.3 184.0L190.6 186.1L193.9 188.3L197.2 190.6L200.5 192.9L203.8 195.3L207.1 197.8L210.4 200.3L213.7 202.9L217.0 205.6L220.3 208.3L223.6 211.1L226.9 213.9L230.2 216.7L233.5 219.6L236.8 222.6L240.1 225.5L243.4 228.5L246.7 231.5L250.0 234.6" fill="none" stroke="#5c5c5c" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="5 4"/>
+<path d="M52.0 193.0L55.3 191.4L58.6 189.9L61.9 188.4L65.2 187.0L68.5 185.7L71.8 184.5L75.1 183.4L78.4 182.3L81.7 181.3L85.0 180.4L88.3 179.6L91.6 178.8L94.9 178.2L98.2 177.6L101.5 177.1L104.8 176.6L108.1 176.3L111.4 176.0L114.7 175.8L118.0 175.7L121.3 175.6L124.6 175.6L127.9 175.7L131.2 175.8L134.5 175.9L137.8 176.2L141.1 176.4L144.4 176.7L147.7 177.0L151.0 177.3L154.3 177.6L157.6 177.8L160.9 178.0L164.2 178.2L167.5 178.2L170.8 178.2L174.1 177.9L177.4 177.5L180.7 176.8L184.0 175.9L187.3 174.7L190.6 173.1L193.9 171.2L197.2 168.9L200.5 166.2L203.8 163.2L207.1 160.0L210.4 156.6L213.7 153.1L217.0 149.8L220.3 146.8L223.6 144.3L226.9 142.5L230.2 141.6L233.5 141.6L236.8 142.8L240.1 145.0L243.4 148.2L246.7 152.4L250.0 157.5" fill="none" stroke="#446ce3" stroke-width="2.4" stroke-linejoin="round"/>
+<circle cx="58.6" cy="182.6" r="3.2" fill="#c2410c"/>
+<circle cx="81.7" cy="173.1" r="3.2" fill="#c2410c"/>
+<circle cx="104.8" cy="167.8" r="3.2" fill="#c2410c"/>
+<circle cx="127.9" cy="166.7" r="3.2" fill="#c2410c"/>
+<circle cx="151.0" cy="168.6" r="3.2" fill="#c2410c"/>
+<circle cx="174.1" cy="169.3" r="3.2" fill="#c2410c"/>
+<circle cx="197.2" cy="159.2" r="3.2" fill="#c2410c"/>
+<circle cx="220.3" cy="134.4" r="3.2" fill="#c2410c"/>
+<circle cx="243.4" cy="136.0" r="3.2" fill="#c2410c"/>
+<text x="151.0" y="286.0" font-size="12" fill="#5c5c5c" text-anchor="middle">the crank's reading</text>
+<text x="312.0" y="92.0" font-size="12" fill="#222222" text-anchor="start" font-weight="700">A continuous lift</text>
+<line x1="312.0" y1="250.0" x2="500.0" y2="250.0" stroke="#b0b8c0" stroke-width="1"/>
+<line x1="312.0" y1="250.0" x2="312.0" y2="106.0" stroke="#b0b8c0" stroke-width="1"/>
+<line x1="308.0" y1="250.0" x2="312.0" y2="250.0" stroke="#b0b8c0" stroke-width="1"/>
+<text x="305.0" y="254.0" font-size="12" fill="#5c5c5c" text-anchor="end">0</text>
+<line x1="308.0" y1="208.9" x2="312.0" y2="208.9" stroke="#b0b8c0" stroke-width="1"/>
+<text x="305.0" y="212.9" font-size="12" fill="#5c5c5c" text-anchor="end">0.4 V</text>
+<line x1="308.0" y1="167.7" x2="312.0" y2="167.7" stroke="#b0b8c0" stroke-width="1"/>
+<text x="305.0" y="171.7" font-size="12" fill="#5c5c5c" text-anchor="end">0.8 V</text>
+<line x1="308.0" y1="126.6" x2="312.0" y2="126.6" stroke="#b0b8c0" stroke-width="1"/>
+<text x="305.0" y="130.6" font-size="12" fill="#5c5c5c" text-anchor="end">1.2 V</text>
+<line x1="312.0" y1="250.0" x2="312.0" y2="254.0" stroke="#b0b8c0" stroke-width="1"/>
+<text x="312.0" y="268.0" font-size="12" fill="#5c5c5c" text-anchor="middle">0 in</text>
+<line x1="406.0" y1="250.0" x2="406.0" y2="254.0" stroke="#b0b8c0" stroke-width="1"/>
+<text x="406.0" y="268.0" font-size="12" fill="#5c5c5c" text-anchor="middle">24 in</text>
+<line x1="500.0" y1="250.0" x2="500.0" y2="254.0" stroke="#b0b8c0" stroke-width="1"/>
+<text x="500.0" y="268.0" font-size="12" fill="#5c5c5c" text-anchor="middle">48 in</text>
+<line x1="312.0" y1="161.9" x2="500.0" y2="161.9" stroke="#5c5c5c" stroke-width="1.6" stroke-dasharray="5 4"/>
+<path d="M312.0 185.1L406.0 185.1L406.0 138.7L500.0 138.7" fill="none" stroke="#446ce3" stroke-width="2.4" stroke-linejoin="round"/>
+<text x="400.0" y="201.1" font-size="12" fill="#5c5c5c" text-anchor="end">carriage alone</text>
+<text x="412.0" y="131.7" font-size="12" fill="#5c5c5c" text-anchor="start">+ the next section</text>
+<text x="406.0" y="286.0" font-size="12" fill="#5c5c5c" text-anchor="middle">the carriage's height</text>
+<line x1="52.0" y1="66.0" x2="74.0" y2="66.0" stroke="#446ce3" stroke-width="2.4"/>
+<text x="79.0" y="70.0" font-size="12" fill="#222222" text-anchor="start">what holds it</text>
+<line x1="176.0" y1="66.0" x2="198.0" y2="66.0" stroke="#5c5c5c" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="203.0" y="70.0" font-size="12" fill="#222222" text-anchor="start">one number</text>
+<circle cx="290" cy="66" r="3.2" fill="#c2410c"/>
+<text x="298.0" y="70.0" font-size="12" fill="#222222" text-anchor="start">measured on the robot</text>
+</svg>

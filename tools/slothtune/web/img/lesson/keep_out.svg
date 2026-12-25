@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" class="lesson-art lesson-keep_out" viewBox="0 0 520 300" width="520" height="300" font-family="Segoe UI, Arial, sans-serif" role="img" aria-label="Keep-out zones become limits">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<title>Keep-out zones become limits</title>
+<desc>A robot from the side. Shaded zones mark the floor, the frame and bumpers, a camera, the space past the reach limit and the space above the height limit. An arm on a pivot is drawn with a green arc over the range of angles that stays clear, and dashed red arms at each end of it: the lower one touches the frame, the upper one touches the camera.</desc>
+<text x="16.0" y="28.0" font-size="16" fill="#222222" text-anchor="start" font-weight="700">Keep-out zones become limits</text>
+<text x="16.0" y="47.0" font-size="12" fill="#5c5c5c" text-anchor="start">The arm may be anywhere that keeps every part of it out of every zone.</text>
+<rect x="20.0" y="250.0" width="480.0" height="18.0" fill="#c62828" fill-opacity="0.13" stroke="#c62828" stroke-width="1"/>
+<text x="30.0" y="264.0" font-size="12" fill="#c62828" text-anchor="start">the floor</text>
+<rect x="170.0" y="222.0" width="180.0" height="28.0" fill="#c62828" fill-opacity="0.13" stroke="#c62828" stroke-width="1"/>
+<text x="260.0" y="241.0" font-size="12" fill="#c62828" text-anchor="middle">frame and bumpers</text>
+<rect x="185.0" y="120.0" width="20.0" height="20.0" fill="#c62828" fill-opacity="0.13" stroke="#c62828" stroke-width="1"/>
+<text x="180.0" y="134.0" font-size="12" fill="#c62828" text-anchor="end">camera</text>
+<rect x="440.0" y="56.0" width="60.0" height="194.0" fill="#c62828" fill-opacity="0.13" stroke="#c62828" stroke-width="1"/>
+<text x="470.0" y="150.0" font-size="12" fill="#c62828" text-anchor="middle">past</text>
+<text x="470.0" y="166.0" font-size="12" fill="#c62828" text-anchor="middle">the reach</text>
+<text x="470.0" y="182.0" font-size="12" fill="#c62828" text-anchor="middle">limit</text>
+<rect x="20.0" y="56.0" width="420.0" height="18.0" fill="#c62828" fill-opacity="0.13" stroke="#c62828" stroke-width="1"/>
+<text x="30.0" y="70.0" font-size="12" fill="#c62828" text-anchor="start">above the height limit</text>
+<line x1="230.0" y1="222.0" x2="230.0" y2="196.0" stroke="#444444" stroke-width="5"/>
+<circle cx="230.0" cy="196.0" r="5" fill="#444444"/>
+<line x1="230.0" y1="196.0" x2="376.6" y2="227.8" stroke="#c62828" stroke-width="3" stroke-dasharray="6 4"/>
+<line x1="230.0" y1="196.0" x2="183.1" y2="53.5" stroke="#c62828" stroke-width="3" stroke-dasharray="6 4"/>
+<path d="M290.6 209.1L291.0 207.0L291.4 204.9L291.6 202.7L291.8 200.5L292.0 198.4L292.0 196.2L292.0 194.0L291.9 191.9L291.7 189.7L291.4 187.5L291.1 185.4L290.7 183.3L290.2 181.1L289.6 179.0L289.0 177.0L288.3 174.9L287.5 172.9L286.7 170.9L285.8 168.9L284.8 167.0L283.7 165.1L282.6 163.2L281.4 161.4L280.2 159.6L278.9 157.9L277.5 156.2L276.1 154.5L274.6 152.9L273.1 151.4L271.5 149.9L269.9 148.5L268.2 147.1L266.4 145.8L264.7 144.6L262.8 143.4L261.0 142.3L259.1 141.2L257.1 140.3L255.2 139.3L253.2 138.5L251.1 137.7L249.1 137.0L247.0 136.4L244.9 135.8L242.8 135.3L240.7 134.9L238.5 134.6L236.3 134.3L234.2 134.1L232.0 134.0L229.8 134.0L227.7 134.0L225.5 134.2L223.3 134.4L221.2 134.6L219.0 135.0L216.9 135.4L214.8 135.9L212.7 136.5L210.6 137.1" fill="none" stroke="#1a7f37" stroke-width="3" stroke-linejoin="round"/>
+<line x1="230.0" y1="196.0" x2="330.4" y2="84.5" stroke="#222222" stroke-width="5"/>
+<circle cx="330.4" cy="84.5" r="4" fill="#222222"/>
+<text x="300.0" y="150.0" font-size="12" fill="#1a7f37" text-anchor="start" font-weight="700">clear from -12° to 108°</text>
+<text x="308.0" y="198.0" font-size="12" fill="#c62828" text-anchor="start">stopped by the frame</text>
+<text x="36.0" y="100.0" font-size="12" fill="#c62828" text-anchor="start">stopped by the camera</text>
+</svg>

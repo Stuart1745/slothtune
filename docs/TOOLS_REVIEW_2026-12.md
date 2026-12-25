@@ -73,6 +73,62 @@ firmware filter, so drive velocity gains need checking again. That is in
   *Built.* The robot library logs the tags its cameras see together, so it needs the current library on the robot.
 - **397. Lessons the Texas standards ask for.** *Built:* 24 lessons, from the design process and shop safety to careers.
 
+## Tuning: what the saved runs showed (decisions 400 to 407, 414, 415)
+
+Approved on December 24, 2026, from the runs both robots had already saved on blocks.
+
+- **400. Rocking is measured, not read as overshoot.** A settled steering wheel rocks 1 to 3.5 degrees,
+  and a swing that happened to follow a small step was scored as overshoot: the same gains read 0%, 12%
+  and 18% seconds apart. *Built.* How far a settled wheel swings is its own measurement, a small step's
+  overshoot only counts past that, and a real robot with a measured gear slack is graded against it.
+- **401. A tired battery scores the same gains unevenly.** *Built.* The tune asks for a charged battery
+  once per battery, puts its own gains back if the robot restarted, and each run keeps how warm its
+  motors were.
+- **402. No drive PID on a feedforward nobody measured.** *Built.* A real robot's drive tune measures the
+  feedforward first, and stops if that stage measures nothing.
+- **403. A feedforward run stopped part-way keeps what it measured,** when every wheel's fit is complete
+  enough. *Built.*
+- **404. The motor is read from kV on blocks.** *Built.* Gear ratio and wheel size cancel in that check,
+  so a kV 10% off points at the motor. Our copy of the second robot now names its drive motors NEO
+  Vortex, as they measured.
+- **405. A smart tune starts from this robot's earlier runs** in the same place. *Built.*
+- **406. A step with a hole in its samples isn't judged.** *Built.*
+- **407. The second robot's REV logs.** Not built: they are pulled the next time it is connected.
+- **414. Keep tuning until everything is in tolerance.** *Built,* as an option: no question every 5
+  rounds, and a pod that stops getting closer for 15 rounds ends and says which goals it still misses.
+- **415. A tune survives a stop.** One session ran 222 minutes, 189 of them lost to nine stops that each
+  sent the tune back to its first round. *Built.* A stopped run pauses the tune; Continue runs the same
+  round again; a tune that ended short can be carried on for 12 hours from the stage it had reached.
+
+## Arms, four-bars and lifts (decisions 409 to 413)
+
+Approved on December 24, 2026, for the robot that isn't built yet. All of it works without a robot.
+
+- **409. Simple arms, four-bars and two-jointed arms.** *Built:* the **Shape and limits** view on
+  Systems. Type what the mechanism is and how big; it draws it, and works out the volts that hold it
+  still everywhere in its travel. When one kG or kCos misses by more than 0.15 V, it saves a table the
+  robot library looks up.
+- **410. Limits and keep-outs.** *Built.* The frame, the floor, the reach and height limits and any box
+  you add become each mechanism's limits; two mechanisms that can hit each other get a table of what
+  one allows the other. The library warns and gives the code a helper. It never changes a goal itself.
+- **411. Deep tuning, optional.** *Built.* A measuring run's slow sweeps give the volts that really hold
+  the mechanism at each position, shown beside the shape's. The page says whether a size is off, a
+  steady push is missing, or something drags, and the measured table can be saved in place of the
+  shape's.
+- **412. Second-order tuning tools, optional.** *Built:* the **Response** pane on Tune drive train and
+  the **Response** view on Systems. A saved run is read as a damping ratio, a natural frequency and a
+  dead time; a mechanism's is compared with its measured model; and the kP and kD for a wanted settling
+  time and overshoot are worked out. Nothing is sent to the robot from there.
+- **413. Continuous and cascade lifts.** *Built,* in the same view: each section's travel and weight and
+  the rigging. A continuous lift's holding volts step where the next section is picked up, and a
+  measuring run checks that the step is where the rigging says.
+
+Lessons for these: Damping ratio and natural frequency, Gains from the answer you want, Holding volts
+that change with position, and Keep-out zones and limits.
+
+Not checked on a robot: neither of our robots has an arm or a lift, so every number in 409 to 413 was
+checked against made-up runs and the simulator only. They are a starting point for the new robot.
+
 ## Later, or not
 
 - Later: a map of where in the picture a camera's calibration is weak; slow-drift alarms across

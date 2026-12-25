@@ -189,6 +189,7 @@
     "mech_linkage",
     "mech_elevator",
     "configuration_space",
+    "keep_out",
     "design_for_control"
    ]
   },
@@ -440,6 +441,7 @@
     "settling_time",
     "steady_state_error",
     "oscillation",
+    "second_order",
     "poles",
     "kalman_smoother"
    ]
@@ -462,10 +464,12 @@
     "system_id",
     "quick_sysid",
     "hold_band",
+    "hold_table",
     "least_squares",
     "state_space",
     "lqr",
     "simc",
+    "response_design",
     "latency_compensation",
     "disturbance_estimate",
     "spark_modes",
@@ -5439,6 +5443,51 @@
    ],
    "trainer": true
   },
+  "keep_out": {
+   "title": "Keep-out zones and limits",
+   "short": "Mark the places no part of a mechanism may be: the floor, the frame, a camera, past the reach and height limits. Geometry turns those zones into the limits the code keeps its goals inside.",
+   "body": [
+    "An arm that swings into the frame bends something. One that reaches past the game manual's limits earns a penalty or fails inspection. Hard stops and a SPARK's soft limits guard the two ends of one mechanism's travel. A <b>keep-out zone</b> says more: a region of space, drawn on the robot seen from the side, that no part of the mechanism may enter.",
+    "<b>The usual zones</b> come from a few measurements of the robot: the floor, the frame and bumpers, the space past the reach limit, and the space above the height limit. The last two come from the game manual and change every season: in 2026, R105 allowed 12 in past the frame perimeter and R107 a height of 30.0 in. Add a box for anything else worth protecting: a camera, the intake's path, another mechanism's motor.",
+    "<b>From zones to limits.</b> <span class=\"term\" tabindex=\"0\" data-learn=\"math_arm_forward\">Forward kinematics</span> says where every part of the mechanism is for any reading. Step the reading through its whole travel, check each pose against every zone, and what is left is the range that is clear, with the name of what stops it at each end. In the figure the arm is clear from 12° below level, where it meets the frame, to 108°, where it meets the camera. Those become its minimum and maximum.",
+    "<b>Two mechanisms</b> make a map: one's position across, the other's up, every pair marked clear or blocked (the map in Safe moves for arm and elevator). The largest box of clear poses gives each one a range that is safe whatever the other does. Outside that box, how far one may go depends on where the other is, so the limit becomes a table: for each height of the lift, the lowest and highest the arm may go.",
+    "<b>What the code does with it.</b> Sloth Tune's <b>Shape and limits</b> view saves the limits and the table. Its robot library looks them up and warns on the dashboard when a mechanism is inside a zone, and it never changes a goal by itself. Your code decides: hold the goal to what is allowed where the other mechanism is now (the library's <code>clampAllowed</code>), refuse the move, or move the other mechanism out of the way first.",
+    "<b>Leave room.</b> A limit worked out from typed numbers is only as good as the numbers. Mechanisms flex, chains stretch, and a fast arm runs past where it was told to stop. Keep a margin inside every limit, move the real mechanism slowly by hand with the robot disabled to check it, and remember that a software limit only works while the encoder is right: the hard stop is still the last line."
+   ],
+   "tables": [
+    {
+     "caption": "Texas standards (TEKS)",
+     "head": [
+      "Standard",
+      "The student"
+     ],
+     "rows": [
+      [
+       "Introduced: Robotics II §127.396(d)(6)(K)",
+       "implement path planning using geometry and multiple sensor feedback"
+      ]
+     ],
+     "note": "Texas Education Agency, 19 TAC Chapter 127, Subchapter I. Taught: explained here, with an example or a drawing. Introduced: the background, or one part of it."
+    }
+   ],
+   "figures": [
+    {
+     "src": "img/lesson/keep_out.svg",
+     "alt": "A robot from the side. Shaded zones mark the floor, the frame and bumpers, a camera, the space past the reach limit and the space above the height limit. An arm on a pivot has a green arc over the range of angles that stays clear, and dashed red arms at each end of it: the lower one touches the frame, the upper one touches the camera.",
+     "caption": "Zones in, limits out: clear from where it meets the frame to where it meets the camera."
+    }
+   ],
+   "links": [
+    {
+     "url": "https://firstfrc.blob.core.windows.net/frc2026/Manual/HTML/2026GameManual.htm",
+     "label": "2026 FRC game manual, HTML (robot size rules R104, R105 extension, R107 height)"
+    },
+    {
+     "url": "https://tea.texas.gov/laws-and-rules/sboe-rules-tac/sboe-tac-currently-effect/ch127i.pdf",
+     "label": "The Texas standards (TEKS) for engineering and robotics courses, TEA"
+    }
+   ]
+  },
   "plant_inversion": {
    "title": "Feedforward from the model (going deeper)",
    "short": "kS, kV, kA and kG are one case of a general idea: ask the model which voltage turns this step's setpoint into the next one, and send exactly that.",
@@ -6079,6 +6128,94 @@
     }
    ],
    "trainer": true
+  },
+  "second_order": {
+   "title": "Damping ratio and natural frequency",
+   "short": "A position loop on a motor behaves like a weight on a spring with a damper. Two numbers say how: how fast it swings (natural frequency) and how quickly the swing dies out (damping ratio).",
+   "body": [
+    "Pull a weight on a spring to one side and let go: it swings back and forth until friction stops it. A position loop on a motor is the same machine. <b>kP is the spring:</b> the farther from the target, the harder it pushes back. <b>The mechanism's inertia (kA) is the weight.</b> <b>The damper</b> is whatever pushes against speed: kD, and the motor's own back-EMF (kV), the volts a spinning motor makes against the push.",
+    "Two numbers describe the whole answer. The <b>natural frequency</b> is how fast it would swing with no damper at all, in swings a second (Hz): a stiffer spring or a lighter weight swings faster. The <b>damping ratio</b> says how quickly the swing dies out. Under 1 it goes past the target and comes back (underdamped). At exactly 1 it gets there as fast as it can without ever going past (critically damped). Over 1 it creeps in (overdamped).",
+    "The damping ratio alone sets the overshoot: 0.3 goes 37% past, 0.5 about 16%, 0.7 about 5%, and 1 or more not at all. That is why about 0.7 is the usual aim. In the figure all three loops have a natural frequency of 2 Hz. At 0.3 it takes 0.89 s to stay within 2% of the move. At 0.7 it takes 0.48 s. At 1.0 it takes 0.46 s, but it covers the first half of the move more slowly.",
+    "<b>From the gains.</b> Put kP in volts per unit of position, kV and kD in volts per unit a second, and kA in volts per unit a second squared. Then natural frequency = the square root of (kP ÷ kA), in radians a second (divide by 6.28 for Hz), and damping ratio = (kV + kD) ÷ (2 × the square root of (kP × kA)). Worked example: kV = 0.5, kA = 0.05 and kP = 8, with no kD. The square root of 8 ÷ 0.05 = 160 is 12.6 radians a second: 2.0 Hz. The damping ratio is 0.5 ÷ (2 × the square root of 0.4) = 0.5 ÷ 1.26 = 0.40, so it goes about 26% past. Add kD = 0.4 and it is 0.9 ÷ 1.26 = 0.71: about 4% past, at the same frequency. A SPARK's own gains are in other units (see <span class=\"term\" tabindex=\"0\" data-learn=\"rev_units\">REV's units</span>), so convert first.",
+    "<b>What each gain does.</b> Four times the kP doubles the natural frequency, so the loop answers twice as fast, but it halves the damping ratio, so it swings more: more kP usually needs more kD with it. kD adds damping without changing the frequency. A heavier mechanism (more kA) is slower and swings more on the same gains.",
+    "<b>Behind a moving goal.</b> A mechanism following a motion profile runs a steady distance behind its goal. In plain Position mode that is kV ÷ kP seconds: drag and back-EMF against the spring, whatever the weight. In the example, 0.5 ÷ 8 = 0.06 s, so at 100 degrees a second it trails by 6 degrees. kD doesn't change it: a SPARK's D term works on how fast the error changes, and behind a steadily moving goal the error holds still. A speed feedforward (kV on the setpoint's speed, as MAXMotion does) removes most of it.",
+    "<b>What it leaves out.</b> Real loops also have <span class=\"term\" tabindex=\"0\" data-learn=\"dead_time\">dead time</span>, and a motor has only so many volts. Delay makes a loop swing more than its damping ratio says, and a motor that is flat out answers more slowly than its natural frequency says. Sloth Tune's <b>Response</b> view (on Tune drive train and on Systems) fits a recorded run to this description, says how much of the run it explains, and shows the dead time beside it."
+   ],
+   "tables": [
+    {
+     "caption": "Texas standards (TEKS)",
+     "head": [
+      "Standard",
+      "The student"
+     ],
+     "rows": [
+      [
+       "Taught: Robotics II §127.396(d)(6)(E)",
+       "explain translational, rotational, and oscillatory motion in the design of robotic and automated systems"
+      ],
+      [
+       "Introduced: Robotics II §127.396(d)(5)(C)",
+       "implement feedback control loops used to provide information"
+      ]
+     ],
+     "note": "Texas Education Agency, 19 TAC Chapter 127, Subchapter I. Taught: explained here, with an example or a drawing. Introduced: the background, or one part of it."
+    }
+   ],
+   "figures": [
+    {
+     "src": "img/lesson/second_order.svg",
+     "alt": "A graph of three step responses with the same natural frequency. Damping ratio 0.3 shoots 37 percent past the target and swings several times; 0.7 goes a few percent past once; 1.0 never goes past and starts more slowly. The last two settle in about half the time the first takes.",
+     "caption": "The same natural frequency, three damping ratios."
+    }
+   ],
+   "links": [
+    {
+     "url": "https://file.tavsys.net/control/controls-engineering-in-frc.pdf",
+     "label": "Tyler Veness: Controls Engineering in FRC (free book, PDF, CC BY-SA 4.0); the lessons paraphrase its ideas"
+    },
+    {
+     "url": "https://tea.texas.gov/laws-and-rules/sboe-rules-tac/sboe-tac-currently-effect/ch127i.pdf",
+     "label": "The Texas standards (TEKS) for engineering and robotics courses, TEA"
+    }
+   ]
+  },
+  "response_design": {
+   "title": "Gains from the answer you want",
+   "short": "Say how long a step may take to settle and how far past it may go. Those two wishes set the damping ratio and the natural frequency, and with the mechanism's kV and kA they give kP and kD.",
+   "body": [
+    "Tuning usually goes from gains to an answer: change kP, run it, look. With a model of the mechanism you can go the other way: <b>say the answer you want and work out the gains.</b> It is <span class=\"term\" tabindex=\"0\" data-learn=\"second_order\">damping ratio and natural frequency</span> read backward.",
+    "<b>Two wishes, two numbers.</b> How far past the target it may go sets the damping ratio: 5% needs 0.69, 2% needs 0.78, none needs 1. How long it may take to settle then sets the natural frequency: a loop stays within 2% after about 4 ÷ (damping ratio × natural frequency) seconds, with the frequency in radians a second, so a shorter time needs a faster loop.",
+    "<b>Then the gains.</b> kP = kA × natural frequency squared, and kD = 2 × damping ratio × natural frequency × kA − kV. The motor's back-EMF (kV) is damping you already have, so kD only makes up the difference. Worked example: kV = 0.5, kA = 0.05, and a step should settle in 0.4 s with at most 5% overshoot. That asks for a damping ratio of 0.69 at 15.0 radians a second (2.4 Hz). kP = 0.05 × 15.0 × 15.0 = 11.2. kD = 2 × 0.69 × 15.0 × 0.05 − 0.5 = 0.53.",
+    "<b>When kD comes out below zero,</b> the motor's own damping is already more than you asked for, and no kD can take damping away. kD stays at 0, and kP alone is set so the step still settles in the time asked.",
+    "<b>Why it is only a starting point.</b> The sum knows nothing about dead time, the current limit, or how many volts the battery has. Ask for a much faster answer and the motor goes flat out, or the delay in the loop makes it ring. So Sloth Tune keeps a steering answer within twice or half the kP the run used, runs a mechanism's answer through its measured model first (with the current limit and the motion profile in it), and sends nothing by itself: the gains go in the gains box, you send them, and the next step test judges them.",
+    "Books call this <b>pole placement</b>: choosing where the loop's <span class=\"term\" tabindex=\"0\" data-learn=\"poles\">poles</span> sit. <span class=\"term\" tabindex=\"0\" data-learn=\"lqr\">LQR</span> chooses them from how much error and how much effort you will accept; here you choose them from the answer you want to see."
+   ],
+   "tables": [
+    {
+     "caption": "Texas standards (TEKS)",
+     "head": [
+      "Standard",
+      "The student"
+     ],
+     "rows": [
+      [
+       "Introduced: Robotics II §127.396(d)(5)(C)",
+       "implement feedback control loops used to provide information"
+      ]
+     ],
+     "note": "Texas Education Agency, 19 TAC Chapter 127, Subchapter I. Taught: explained here, with an example or a drawing. Introduced: the background, or one part of it."
+    }
+   ],
+   "links": [
+    {
+     "url": "https://file.tavsys.net/control/controls-engineering-in-frc.pdf",
+     "label": "Tyler Veness: Controls Engineering in FRC (free book, PDF, CC BY-SA 4.0); the lessons paraphrase its ideas"
+    },
+    {
+     "url": "https://tea.texas.gov/laws-and-rules/sboe-rules-tac/sboe-tac-currently-effect/ch127i.pdf",
+     "label": "The Texas standards (TEKS) for engineering and robotics courses, TEA"
+    }
+   ]
   },
   "poles": {
    "title": "Poles: the loop's personality (going deeper)",
@@ -15730,6 +15867,64 @@
     }
    ]
   },
+  "hold_table": {
+   "title": "Holding volts that change with position",
+   "short": "A four-bar's leverage changes as it moves, a continuous lift picks up more weight part way, and a joint that carries another depends on both. One kG or kCos can't follow that. A table of volts across the travel can.",
+   "body": [
+    "<span class=\"term\" tabindex=\"0\" data-learn=\"kG\">kG</span> is one number: right for a lift that carries the same weight all the way up. kCos is one number times cos(angle): right for a plain arm. Some mechanisms need a holding push that follows neither.",
+    "<b>A four-bar</b> changes its leverage as it moves, so the motor feels the same weight as more or less twist depending on where the linkage is. In the figure the best single kCos is wrong by up to 0.39 V, most of the hold at that spot. <b>A continuous lift</b> raises the carriage alone first, then picks up the next section: in the figure 0.63 V holds it low and 1.08 V holds it high, and one kG between them (0.86 V) is more than 0.2 V too much at the bottom and too little at the top. <b>A joint that carries another</b> (a shoulder under an elbow, a lift under an arm) holds a load whose reach changes with the other one's position.",
+    "<b>Too little and it sags; too much and it climbs.</b> Feedback then has to make up the difference: the mechanism sits a little off its target, or kI winds up, and the same gains feel different at each end of the travel. With the right push everywhere, feedback only fixes what is left, and one set of gains suits the whole travel.",
+    "<b>A table instead of a number.</b> Work out the volts that hold it at many places across its travel, save them as a list, and let the code look up the value for where the mechanism is now, reading between the two nearest entries. With another mechanism under it, the table has a row for each of that one's positions. The code adds the looked-up volts to its setpoint as the SPARK's arbitrary feedforward. kG and kCos on the SPARK stay at 0, because the table replaces them.",
+    "<b>First from the shape.</b> Lengths, weights, gearing and the motor give the twist gravity makes at each position, and from that the volts (kG - gravity has the sum). In Sloth Tune that is the <b>Shape and limits</b> view on the Systems tab: it draws the curve, draws what one number would give as a dashed line, and says how far that misses. Within 0.15 V everywhere, one number is enough and no table is needed.",
+    "<b>Then from the robot.</b> Numbers from CAD are a starting point. A measuring run sweeps the mechanism slowly one way and back. Going up, the motor's volts are the hold plus what moving costs (friction). Coming down, they are the hold less the same. So the average of the two is the hold and half their difference is the friction: the <span class=\"term\" tabindex=\"0\" data-learn=\"hold_band\">hold band</span>, read at every position. The dots in the figure are such a measurement. They sit 1.12 times above the worked-out curve everywhere, which says the form is right and a size is off: more weight or a longer reach than typed, or less gearing.",
+    "<b>What the difference tells you.</b> The same factor everywhere: a weight, a length or the gear ratio is off. The same volts more everywhere: a steady push the shape doesn't have, like a spring or a cable. A lift's step in the wrong place: a section's travel or weight is typed wrong. One stretch that costs more to move through than the rest: something rubs or binds there, and that is a mechanical fix to make before any tuning."
+   ],
+   "tables": [
+    {
+     "caption": "Texas standards (TEKS)",
+     "head": [
+      "Standard",
+      "The student"
+     ],
+     "rows": [
+      [
+       "Introduced: Robotics I §127.395(d)(7)(B)",
+       "describe the relationship between torque and gear ratio to weight of payload in a robotic arm operation"
+      ],
+      [
+       "Introduced: Robotics II §127.396(d)(8)(B)",
+       "demonstrate an understanding and apply the concepts of torque, gear ratio, stability, and weight of payload in a robotic or automated system arm operation"
+      ]
+     ],
+     "note": "Texas Education Agency, 19 TAC Chapter 127, Subchapter I. Taught: explained here, with an example or a drawing. Introduced: the background, or one part of it."
+    }
+   ],
+   "figures": [
+    {
+     "src": "img/lesson/hold_table.svg",
+     "alt": "Two graphs of the volts that hold a mechanism still. A four-bar's rise and fall with its leverage and do not follow the cosine curve one kCos gives; measured dots sit a steady 1.12 times above the worked-out curve. A continuous lift's step up where the rope starts to lift the next section, and one kG is too much below the step and too little above it.",
+     "caption": "One number fits neither. A table follows the real shape."
+    }
+   ],
+   "links": [
+    {
+     "url": "https://docs.revrobotics.com/revlib/spark/closed-loop/feed-forward-control",
+     "label": "REV: feed forward control (kG and kCos)"
+    },
+    {
+     "url": "https://docs.wpilib.org/en/stable/docs/software/advanced-controls/introduction/tuning-vertical-arm.html",
+     "label": "WPILib: Tuning a vertical arm position controller (interactive)"
+    },
+    {
+     "url": "https://docs.wpilib.org/en/stable/docs/software/advanced-controls/introduction/tuning-elevator.html",
+     "label": "WPILib: Tuning an elevator position controller (interactive)"
+    },
+    {
+     "url": "https://tea.texas.gov/laws-and-rules/sboe-rules-tac/sboe-tac-currently-effect/ch127i.pdf",
+     "label": "The Texas standards (TEKS) for engineering and robotics courses, TEA"
+    }
+   ]
+  },
   "hold_band": {
    "title": "The hold band",
    "short": "Between the volts where it starts to move up and where it starts to move down, friction holds it still. The middle is gravity (kG); half the width is friction (kS).",
@@ -23619,7 +23814,7 @@
       [
        "5C",
        "implement feedback control loops used to provide information",
-       "<span class=\"term\" tabindex=\"0\" data-learn=\"code_sensor\">A sensor decision, 50 times a second</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"steer_on_absolute\">Steering on the absolute encoder</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"heading_correction\">Heading correction: YAGSL's heading hold</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"ramsete\">What a Ramsete controller is (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"control_loop\">A control loop</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"loop_open_closed\">Open loop and closed loop</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"plant_inversion\">Feedforward from the model (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"feedback\">Feedback (PID)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kP\">kP - the spring</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kD\">kD - the damper</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kI\">kI - the grudge</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"integral_windup\">Integral windup</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"iZone\">IZone</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"rev_units\">REV's units</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"step_response\">A step response</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"dead_time\">Dead time</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"zero_order_hold\">Why a slow loop is a late loop</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"delay_margin\">How much delay a loop can take</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"rise_time\">Rise time</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"overshoot\">Overshoot</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"settling_time\">Settling time</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"steady_state_error\">Steady-state error</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"oscillation\">Oscillation</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"poles\">Poles: the loop's personality (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"saturation\">Saturation</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"ramp_rate\">Ramp rate</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"model_tuning\">Measure, then compute</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"lqr\">LQR: position gains from the model</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"simc\">SIMC: speed-loop gains</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"disturbance_estimate\">Estimating the unknown push (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"spark_modes\">Which gains a SPARK uses</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"ff_uses_setpoint\">Feedforward uses the setpoint</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"maxmotion_position\">MAXMotion position</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"maxmotion_velocity\">MAXMotion velocity</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"allowed_profile_error\">Allowed profile error</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"profiled_pid\">ProfiledPIDController</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"holonomic_follower\">Following a path with swerve</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"code_sensor\">A sensor decision, 50 times a second</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"steer_on_absolute\">Steering on the absolute encoder</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"heading_correction\">Heading correction: YAGSL's heading hold</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"ramsete\">What a Ramsete controller is (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"control_loop\">A control loop</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"loop_open_closed\">Open loop and closed loop</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"plant_inversion\">Feedforward from the model (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"feedback\">Feedback (PID)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kP\">kP - the spring</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kD\">kD - the damper</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kI\">kI - the grudge</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"integral_windup\">Integral windup</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"iZone\">IZone</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"rev_units\">REV's units</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"step_response\">A step response</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"dead_time\">Dead time</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"zero_order_hold\">Why a slow loop is a late loop</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"delay_margin\">How much delay a loop can take</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"rise_time\">Rise time</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"overshoot\">Overshoot</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"settling_time\">Settling time</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"steady_state_error\">Steady-state error</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"oscillation\">Oscillation</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"second_order\">Damping ratio and natural frequency</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"poles\">Poles: the loop's personality (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"saturation\">Saturation</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"ramp_rate\">Ramp rate</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"model_tuning\">Measure, then compute</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"lqr\">LQR: position gains from the model</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"simc\">SIMC: speed-loop gains</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"response_design\">Gains from the answer you want</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"disturbance_estimate\">Estimating the unknown push (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"spark_modes\">Which gains a SPARK uses</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"ff_uses_setpoint\">Feedforward uses the setpoint</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"maxmotion_position\">MAXMotion position</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"maxmotion_velocity\">MAXMotion velocity</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"allowed_profile_error\">Allowed profile error</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"profiled_pid\">ProfiledPIDController</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"holonomic_follower\">Following a path with swerve</span>",
        "Add a lesson: Closing a loop on a sensor, in code"
       ],
       [
@@ -24757,7 +24952,7 @@
        "7B",
        "describe the relationship between torque and gear ratio to weight of payload in a robotic arm operation",
        "<b>✓ Taught</b>",
-       "<span class=\"term\" tabindex=\"0\" data-learn=\"phys_rotation\">Turning motion: angle, spin speed and torque</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_com\">Center of mass: the balance point</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"mech_arm\">Arms (pivots)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"mech_linkage\">Linkages, grippers and end effectors</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"gear_ratio\">Gear ratio</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kG\">kG - gravity (kCos for an arm)</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"phys_rotation\">Turning motion: angle, spin speed and torque</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_com\">Center of mass: the balance point</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"mech_arm\">Arms (pivots)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"mech_linkage\">Linkages, grippers and end effectors</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"gear_ratio\">Gear ratio</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kG\">kG - gravity (kCos for an arm)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"hold_table\">Holding volts that change with position</span>",
        "<span class=\"term\" tabindex=\"0\" data-learn=\"arm_sizing\">Sizing an arm: motor, ratio and payload</span>"
       ],
       [
@@ -25244,7 +25439,7 @@
        "5C",
        "implement feedback control loops used to provide information",
        "<b>◐ Introduced only</b>",
-       "<span class=\"term\" tabindex=\"0\" data-learn=\"code_sensor\">A sensor decision, 50 times a second</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"steer_on_absolute\">Steering on the absolute encoder</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"heading_correction\">Heading correction: YAGSL's heading hold</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"ramsete\">What a Ramsete controller is (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"control_loop\">A control loop</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"loop_open_closed\">Open loop and closed loop</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"plant_inversion\">Feedforward from the model (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"feedback\">Feedback (PID)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kP\">kP - the spring</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kD\">kD - the damper</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kI\">kI - the grudge</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"integral_windup\">Integral windup</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"iZone\">IZone</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"rev_units\">REV's units</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"step_response\">A step response</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"dead_time\">Dead time</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"zero_order_hold\">Why a slow loop is a late loop</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"delay_margin\">How much delay a loop can take</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"rise_time\">Rise time</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"overshoot\">Overshoot</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"settling_time\">Settling time</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"steady_state_error\">Steady-state error</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"oscillation\">Oscillation</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"poles\">Poles: the loop's personality (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"saturation\">Saturation</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"ramp_rate\">Ramp rate</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"model_tuning\">Measure, then compute</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"lqr\">LQR: position gains from the model</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"simc\">SIMC: speed-loop gains</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"disturbance_estimate\">Estimating the unknown push (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"spark_modes\">Which gains a SPARK uses</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"ff_uses_setpoint\">Feedforward uses the setpoint</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"maxmotion_position\">MAXMotion position</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"maxmotion_velocity\">MAXMotion velocity</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"allowed_profile_error\">Allowed profile error</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"profiled_pid\">ProfiledPIDController</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"holonomic_follower\">Following a path with swerve</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"code_sensor\">A sensor decision, 50 times a second</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"steer_on_absolute\">Steering on the absolute encoder</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"heading_correction\">Heading correction: YAGSL's heading hold</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"ramsete\">What a Ramsete controller is (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"control_loop\">A control loop</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"loop_open_closed\">Open loop and closed loop</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"plant_inversion\">Feedforward from the model (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"feedback\">Feedback (PID)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kP\">kP - the spring</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kD\">kD - the damper</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kI\">kI - the grudge</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"integral_windup\">Integral windup</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"iZone\">IZone</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"rev_units\">REV's units</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"step_response\">A step response</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"dead_time\">Dead time</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"zero_order_hold\">Why a slow loop is a late loop</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"delay_margin\">How much delay a loop can take</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"rise_time\">Rise time</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"overshoot\">Overshoot</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"settling_time\">Settling time</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"steady_state_error\">Steady-state error</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"oscillation\">Oscillation</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"second_order\">Damping ratio and natural frequency</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"poles\">Poles: the loop's personality (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"saturation\">Saturation</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"ramp_rate\">Ramp rate</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"model_tuning\">Measure, then compute</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"lqr\">LQR: position gains from the model</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"simc\">SIMC: speed-loop gains</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"response_design\">Gains from the answer you want</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"disturbance_estimate\">Estimating the unknown push (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"spark_modes\">Which gains a SPARK uses</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"ff_uses_setpoint\">Feedforward uses the setpoint</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"maxmotion_position\">MAXMotion position</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"maxmotion_velocity\">MAXMotion velocity</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"allowed_profile_error\">Allowed profile error</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"profiled_pid\">ProfiledPIDController</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"holonomic_follower\">Following a path with swerve</span>",
        "Add a lesson: Closing a loop on a sensor, in code"
       ],
       [
@@ -25305,7 +25500,7 @@
        "explain translational, rotational, and oscillatory motion in the design of robotic and automated systems",
        "<b>✓ Taught</b>",
        "<span class=\"term\" tabindex=\"0\" data-learn=\"units_angles\">Degrees, radians and turns: one angle, three numbers</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_accel\">Acceleration and the motion equations</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_circular\">Going around a curve: centripetal force</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_energy\">Energy: moving, lifted and spinning</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_inertia\">What moment of inertia is</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"mech_flywheel\">Flywheel shooters</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"mech_dof\">Degrees of freedom and joints</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"mech_elevator\">Elevators: continuous and cascade</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_calc_rotation\">Rotation with calculus: torque = I α and moment of inertia</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kP\">kP - the spring</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"oscillation\">Oscillation</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"bode_sysid\">Sine-wave system ID (Bode) (going deeper)</span>",
-       "<span class=\"term\" tabindex=\"0\" data-learn=\"phys_motion\">Position, displacement and velocity</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_springs\">Springs, stored energy and bouncing</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_rotation\">Turning motion: angle, spin speed and torque</span>"
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"phys_motion\">Position, displacement and velocity</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_springs\">Springs, stored energy and bouncing</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"phys_rotation\">Turning motion: angle, spin speed and torque</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"second_order\">Damping ratio and natural frequency</span>"
       ],
       [
        "6F",
@@ -25346,7 +25541,7 @@
        "6K",
        "implement path planning using geometry and multiple sensor feedback",
        "<b>✓ Taught</b>",
-       "<span class=\"term\" tabindex=\"0\" data-learn=\"configuration_space\">Safe moves for arm and elevator</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_camera_chain\">From a tag in the picture to the robot on the field</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"odometry\">Odometry</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"ramsete\">What a Ramsete controller is (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"nonholonomic_followers\">Why swerve doesn't need Ramsete (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"vision_pose\">Vision pose</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"pose_fusion\">Odometry plus cameras</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"pathplanner_model\">PathPlanner's copy of the robot</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"pathplanner_settings\">PathPlanner's settings and the first auto</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kalman_filter\">Blending guesses: the Kalman filter</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"holonomic_follower\">Following a path with swerve</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"trajectory_optimization\">Fastest legal path (Choreo's idea) (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"mpc\">Model predictive control (going deeper)</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"configuration_space\">Safe moves for arm and elevator</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"keep_out\">Keep-out zones and limits</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"math_camera_chain\">From a tag in the picture to the robot on the field</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"odometry\">Odometry</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"ramsete\">What a Ramsete controller is (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"nonholonomic_followers\">Why swerve doesn't need Ramsete (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"vision_pose\">Vision pose</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"pose_fusion\">Odometry plus cameras</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"pathplanner_model\">PathPlanner's copy of the robot</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"pathplanner_settings\">PathPlanner's settings and the first auto</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kalman_filter\">Blending guesses: the Kalman filter</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"holonomic_follower\">Following a path with swerve</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"trajectory_optimization\">Fastest legal path (Choreo's idea) (going deeper)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"mpc\">Model predictive control (going deeper)</span>",
        "<span class=\"term\" tabindex=\"0\" data-learn=\"path_planning\">Planning a path</span>"
       ]
      ],
@@ -25479,7 +25674,7 @@
        "8B",
        "demonstrate an understanding and apply the concepts of torque, gear ratio, stability, and weight of payload in a robotic or automated system arm operation",
        "<b>✓ Taught</b>",
-       "<span class=\"term\" tabindex=\"0\" data-learn=\"phys_tipping\">Stability: why robots tip over</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"arm_sizing\">Sizing an arm: motor, ratio and payload</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"gear_ratio\">Gear ratio</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kG\">kG - gravity (kCos for an arm)</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"phys_tipping\">Stability: why robots tip over</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"arm_sizing\">Sizing an arm: motor, ratio and payload</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"gear_ratio\">Gear ratio</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"kG\">kG - gravity (kCos for an arm)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"hold_table\">Holding volts that change with position</span>",
        "<span class=\"term\" tabindex=\"0\" data-learn=\"phys_com\">Center of mass: the balance point</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"mech_arm\">Arms (pivots)</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"mech_multi_arm\">Two-jointed arms</span>"
       ],
       [
