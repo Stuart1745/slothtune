@@ -348,6 +348,7 @@ const Trouble = (() => {
           <ul class="small bq-read">
             <li>${srcChip("log")} ${rd.logs ? `${rd.logs} match log${rd.logs === 1 ? "" : "s"}${rd.source === "robot" ? " pulled off this robot" : " in the folder"}, ${rd.hits} hit${rd.hits === 1 ? "" : "s"} found. The same reads as After the match, so the two agree.`
               : rd.source === "robot" ? "No match logs pulled off this robot yet: From the logs copies them, or name a folder above." : "No match logs in that folder."}${rd.simulated_skipped ? ` (${rd.simulated_skipped} from the simulator skipped)` : ""}</li>
+            ${rd.can_budget ? `<li>${srcChip("log")} ${esc(rd.can_budget)}</li>` : ""}
             <li>${srcChip("runs")} Steering slack: ${rd.steer_sessions || 0} session${rd.steer_sessions === 1 ? "" : "s"}; drive: ${rd.drive_sessions || 0}${(rd.mechanisms || []).length ? `; mechanisms: ${esc(rd.mechanisms.join(", "))}` : ""}</li></ul></section>
         <section class="ts-lane-box"><h3 data-tip="trouble.bq-backlash"><span class="term" tabindex="0" data-learn="backlash">Backlash</span>, each session</h3>${bqBacklashHtml(bq.backlash, bq.units)}</section>
         <section class="ts-lane-box"><h3 data-tip="trouble.bq-cant">What it can't see</h3>

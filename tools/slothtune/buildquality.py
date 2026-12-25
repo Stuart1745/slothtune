@@ -54,6 +54,7 @@ import re
 from . import analysis as A
 from . import battery as B
 from . import bootaudit as BA
+from . import canbudget as CB
 from . import canheard as CH
 from . import framegaps as FG
 from . import logsummary as L
@@ -450,6 +451,7 @@ def read_log(series, name="", ports=None):
             "frames": FG.read(series, jolts, ph), "main": main_flickers(series, fit, jolts, ph),
             "boot": BA.read(series),                                # decision 437
             "quiet": CH.read_log(series, jolts, ph),                # decision 428
+            "budget": CB.read(series, ph),                          # decision 433
             "electrical": electrical(series, jolts, ph),
             "events": motor_events(series), "can": can_by_motion(series), "drag": drag(series),
             "temps": temps(series), "battery": {"id": bat[-1][1] if bat else None, "fit": fit}}
@@ -624,6 +626,8 @@ def judge_logs(logs, wiring_map=None):
     F += [_finding(**d) for d in BA.judge(logs, wiring_map)]
     # Decision 428: devices going quiet for a moment, which only the robot's CAN listener sees.
     F += [_finding(**d) for d in CH.judge(logs, wiring_map)]
+    # Decision 433: how full the CAN bus should be from the SPARKs' frame rates, against how full it was.
+    F += [_finding(**d) for d in CB.judge(logs)]
     # Decisions 434 to 436: the roboRIO's rails and its own feed, the main power path, and the radio.
     return F + judge_main(logs) + judge_electrical(logs)
 
@@ -1079,6 +1083,8 @@ def report(log_reads, battery_entries, backlash, wiring_map=None):
     return {"ok": True, "findings": F,
             "read": {"logs": len(real), "simulated_skipped": len(log_reads) - len(real),
                      "frame_logs": sum(1 for g in real if g.get("frames")),
+                     # Decision 433: the newest log's bus-load budget beside what was measured, in a sentence.
+                     "can_budget": CB.words(next((g["budget"] for g in reversed(real) if g.get("budget")), None)),
                      "hits": sum(len(g["hits"]) for g in real),
                      "steer_sessions": max((len(v) for v in seen["steer"].values()), default=0),
                      "drive_sessions": max((len(v) for v in seen["drive"].values()), default=0),
