@@ -68,6 +68,17 @@ class CanHeardTest {
       silent.add(devices.clone());
     }
 
+    final List<double[]> quiet = new ArrayList<>();
+
+    @Override
+    public void quiet(double[] triples) {
+      quiet.add(triples.clone());
+    }
+
+    double[] lastQuiet() {
+      return quiet.get(quiet.size() - 1);
+    }
+
     double[] lastHeard() {
       return heard.get(heard.size() - 1);
     }
@@ -107,7 +118,7 @@ class CanHeardTest {
     assertEquals(12, CanHeard.slot(sparkStatus(0, 12)));
     assertEquals(12, CanHeard.slot(sparkStatus(9, 12)), "any of a SPARK's ten status frames");
     assertEquals(-1, CanHeard.slot(sparkStatus(10, 12)), "not a status frame");
-    assertEquals(-1, CanHeard.slot(2 << 24 | 5 << 16 | 0 << 10 | 2 << 6 | 12), "a SPARK frame of another class");
+    assertEquals(-1, CanHeard.slot(2 << 24 | 5 << 16 | 2 << 6 | 12), "a SPARK frame of another class");
     assertEquals(-1, CanHeard.slot(2 << 24 | 5 << 16 | 48 << 10 | 12), "and another");
     assertEquals(-1, CanHeard.slot(2 << 24 | 4 << 16 | 46 << 10 | 12), "another maker's motor controller");
     assertEquals(64 + 1, CanHeard.slot(pdhStatus(0, 1)));
@@ -117,9 +128,8 @@ class CanHeardTest {
     assertEquals(-1, CanHeard.slot(sparkStatus(0, 12) | 0x80000000), "a remote request for the frame");
     assertEquals(0x0205B800, CanHeard.Hal.SPARK_ID, "status 0 of any SPARK, as URCL's filter has the class");
     assertEquals(0x08051800, CanHeard.Hal.PDH_ID, "WPILib's PDHFrames.h: status 0 is 0x8051800");
-    assertEquals(0, CanHeard.Hal.SPARK_MASK & 0x3F, "any device number");
-    assertEquals(0x3C0, CanHeard.Hal.SPARK_MASK & 0x3C0, "status 0 only");
-    assertEquals(0, CanHeard.Hal.PDH_MASK & 0x3FF, "any index, any device number");
+    assertEquals(0x1FFFFFC0, CanHeard.Hal.SPARK_MASK, "type, maker, class and index; any device number");
+    assertEquals(0x1FFFFC00, CanHeard.Hal.PDH_MASK, "type, maker and class; any index, any device number");
     assertEquals(12, CanHeard.device(12));
     assertEquals(801, CanHeard.device(64 + 1), "the PDH is 800 plus its CAN id");
   }
@@ -220,6 +230,125 @@ class CanHeardTest {
     assertEquals(0.0, can.pdhSinceS(t), 1e-9);
     loop(4);
     assertEquals(0.08, can.pdhSinceS(t), 1e-6);
+  }
+
+  // ------------------------------------------------------------------ quiet spells
+
+  /** Loops with nothing from the bus, then ten with the usual frames so the tally is published. */
+  private void gap(int loops, int... thenEveryLoop) {
+    everyLoop = new int[] {};
+    loop(loops);
+    everyLoop = thenEveryLoop;
+    loop(10);
+  }
+
+  @Test
+  void aGapOfTwoLoopsIsAQuietSpellCountedOnceAndOneLoopIsNot() {
+    can.switchOn();
+    everyLoop = new int[] {sparkStatus(0, 3)};
+    loop(20);
+    assertArrayEquals(new double[] {3, 0, 0}, seen.lastQuiet(), 0);
+    gap(1, sparkStatus(0, 3));
+    assertArrayEquals(new double[] {3, 0, 0}, seen.lastQuiet(), 0, "one loop without a frame is jitter");
+    assertEquals(1, seen.quiet.size(), "and nothing is sent");
+    gap(2, sparkStatus(0, 3));
+    // Its last frame, two loops with none, heard again on the third: 0.06 s.
+    assertArrayEquals(new double[] {3, 1, 0.06}, seen.lastQuiet(), 1e-9);
+    everyLoop = new int[] {};
+    loop(10);
+    assertEquals(2.0, seen.lastQuiet()[1], 0, "counted when it begins, while it is still going");
+    assertEquals(0.06, seen.lastQuiet()[2], 1e-9, "its length is known when it ends");
+    loop(40);
+    assertEquals(2.0, seen.lastQuiet()[1], 0, "once, however long it lasts");
+    everyLoop = new int[] {sparkStatus(0, 3)};
+    loop(10);
+    assertArrayEquals(new double[] {3, 2, 1.02}, seen.lastQuiet(), 1e-9, "fifty loops with none, heard on the next");
+    gap(4, sparkStatus(0, 3));
+    assertArrayEquals(new double[] {3, 3, 1.02}, seen.lastQuiet(), 1e-9, "a shorter one doesn't lower the longest");
+    int sends = seen.quiet.size();
+    loop(100);
+    assertEquals(sends, seen.quiet.size(), "nothing changed: not sent again");
+  }
+
+  @Test
+  void aLateLoopWithFramesWaitingIsNotAQuietSpell() {
+    can.switchOn();
+    can.expect(true, 1, "PDH", Double.NaN);
+    everyLoop = new int[] {sparkStatus(0, 3), pdhStatus(0, 1)};
+    loop(20);
+    for (int late = 0; late < 5; late++) {
+      // The robot loop stalls 0.3 s; the frames that arrived meanwhile are in the queue.
+      t += 0.3;
+      for (int i = 0; i < 15; i++) {
+        bus.queue.add(sparkStatus(0, 3));
+        bus.queue.add(pdhStatus(0, 1));
+      }
+      can.update(t);
+      if (can.dirty()) {
+        can.drain(seen);
+      }
+      loop(3);
+    }
+    loop(10);
+    assertArrayEquals(new double[] {3, 0, 0, 801, 0, 0}, seen.lastQuiet(), 0);
+  }
+
+  @Test
+  void aSlowStatusFrameIsNotCountedForItsNormalSpacing() {
+    can.switchOn();
+    can.expect(false, 6, "Climber", 0.2);  // status 0 every 200 ms: 25 reads make a spell
+    can.expect(false, 7, "Lift", 0.02);    // every 20 ms: 3 reads
+    for (int i = 0; i < 300; i++) {
+      everyLoop = i % 10 == 0 ? new int[] {sparkStatus(0, 6), sparkStatus(0, 7)} : new int[] {sparkStatus(0, 7)};
+      loop(1);
+    }
+    assertArrayEquals(new double[] {6, 0, 0, 7, 0, 0}, seen.lastQuiet(), 0, "nine loops between frames is its way");
+    gap(2, sparkStatus(0, 7));
+    assertEquals(0.0, seen.lastQuiet()[4], 0, "two loops is not yet a spell at 20 ms a frame");
+    gap(3, sparkStatus(0, 7));
+    assertEquals(1.0, seen.lastQuiet()[4], 0, "three is");
+    assertEquals(0.08, seen.lastQuiet()[5], 1e-9);
+    // The slow one: by now it has had no frame for 9 + 2 + 10 + 3 + 10 = 34 reads, over its 25.
+    assertEquals(1.0, seen.lastQuiet()[1], 0);
+    everyLoop = new int[] {sparkStatus(0, 6), sparkStatus(0, 7)};
+    loop(10);
+    assertEquals(0.7, seen.lastQuiet()[2], 1e-9, "from its last frame to the loop that heard it again");
+  }
+
+  @Test
+  void aDeviceNeverHeardHasNoQuietSpells() {
+    can.switchOn();
+    can.expect(false, 5, "Lift", Double.NaN);
+    loop(200);
+    assertArrayEquals(new double[] {5, 0, 0}, seen.lastQuiet(), 0, "its -1 in the heard list already says so");
+    assertEquals(1, seen.quiet.size());
+  }
+
+  @Test
+  void aReadThatFailedIsNotAMissedFrame() {
+    can.switchOn();
+    everyLoop = new int[] {sparkStatus(0, 3)};
+    loop(20);
+    bus.fails = true;
+    loop(CanHeard.MAX_FAILS - 1);
+    bus.fails = false;
+    loop(20);
+    assertArrayEquals(new double[] {3, 0, 0}, seen.lastQuiet(), 0);
+  }
+
+  @Test
+  void switchedOffThereAreNoQuietSpellsToShow() {
+    everyLoop = new int[] {sparkStatus(0, 3)};
+    loop(50);
+    assertTrue(seen.quiet.isEmpty(), "never switched on: nothing published");
+    can.switchOn();
+    loop(20);
+    gap(3, sparkStatus(0, 3));
+    assertEquals(1.0, seen.lastQuiet()[1], 0);
+    costNs = 900_000;
+    loop(600);
+    assertFalse(can.on(), "it cost too much and switched itself off");
+    assertEquals(0, seen.lastQuiet().length, "and the tally is emptied with the list");
   }
 
   // ------------------------------------------------------------------ switching itself off

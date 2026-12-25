@@ -1389,6 +1389,7 @@ class SlothTuneHarnessTest {
       @Override
       public void close() { }
     }, warning -> { });
+    var quiet = nt.getDoubleArrayTopic(SlothTuneTopics.CAN_QUIET).subscribe(new double[0]);
     can.switchOn();
     tune.setCanHeard(can);
     ds.pdh = new long[] {0, 0};
@@ -1403,7 +1404,9 @@ class SlothTuneHarnessTest {
     // The fake drivetrain's steer motors all sit on CAN id 7; the PDH is 800 plus its id.
     assertArrayEquals(new double[] {7, 0, 801, 0}, heard.get(), 1e-9);
     assertEquals("heard|0.0", pdh.get()[3], "and the PDH's health entry says when it was last heard");
+    assertArrayEquals(new double[] {7, 0, 0, 801, 0, 0}, quiet.get(), 0, "no quiet spells yet");
     loop(60);
+    assertArrayEquals(new double[] {7, 1, 0, 801, 1, 0}, quiet.get(), 0, "one each, begun and still going");
     assertEquals(7.0, heard.get()[0], 0);
     assertTrue(heard.get()[1] > 1.0, "gone quiet: the seconds count up");
     // The health entry is read once a second, so it is up to a second behind.

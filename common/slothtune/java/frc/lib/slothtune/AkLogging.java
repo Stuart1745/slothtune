@@ -47,6 +47,8 @@ import org.littletonrobotics.junction.wpilog.WPILOGWriter;
  *       health as it stood then ({@link HealthLog});
  *   <li>{@code SlothTune/Can/Silent}: the CAN devices not heard for a tenth of a second, when the
  *       CAN listener is switched on ({@link CanHeard});
+ *   <li>{@code SlothTune/Can/Quiet}: each CAN device's quiet spells, counted, and the longest, so an
+ *       interruption too short to see live is still in the log ({@link CanHeard});
  *   <li>{@code SlothTune/Can/Frames}: how often each SPARK sends each of its status frames, for a
  *       bus-load budget ({@link CanFrames});
  *   <li>{@code SlothTune/Test}: which tuning test, if any, was running;
@@ -254,6 +256,17 @@ public final class AkLogging {
   static void recordCanFrames(String[] lines) {
     if (started) {
       Logger.recordOutput("SlothTune/Can/Frames", lines);
+    }
+  }
+
+  /**
+   * Decisions 428, 429: each CAN device's quiet spells ({@link CanHeard}), triples of device, count
+   * and the longest that has ended in seconds, under {@code SlothTune/Can/Quiet}; written when they
+   * change, so a short interruption is in the match log.
+   */
+  static void recordCanQuiet(double[] triples) {
+    if (started) {
+      Logger.recordOutput("SlothTune/Can/Quiet", triples);
     }
   }
 

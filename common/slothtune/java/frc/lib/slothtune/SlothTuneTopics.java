@@ -378,6 +378,17 @@ public final class SlothTuneTopics {
   public static final String CAN_HEARD = ROOT + "/Can/Heard";
 
   /**
+   * Decisions 428, 429: each REV device's quiet spells ({@link CanHeard}), a double[] of triples:
+   * the device (numbered as in {@link #CAN_HEARD}), how many spells since the listener started, and
+   * the longest that has ended, seconds, to a millisecond. A spell is two robot loops running with
+   * no frame from a device heard before (more for a slow status frame); a count only goes up, so
+   * an interruption too short to show in {@link #CAN_HEARD} is still seen. Published with it, when
+   * changed; no entries when the listener is off. The match log has it as
+   * {@code SlothTune/Can/Quiet}.
+   */
+  public static final String CAN_QUIET = ROOT + "/Can/Quiet";
+
+  /**
    * The robot's own checks ({@code ModuleWatch}), one entry per check: the laptop monitor's rule
    * name, and the module or motor it is about ("" for the whole robot). The laptop shows these in
    * place of judging the same rules itself.
