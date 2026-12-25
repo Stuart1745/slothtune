@@ -13,8 +13,9 @@ import edu.wpi.first.wpilibj2.command.Subsystem;
  * default command, and releasing it lets the default command resume — the driver gets the robot
  * back the moment a test ends or aborts.
  *
- * <p>The only place the library touches the command framework, so moving to Commands v3 (which in
- * 2027 cannot be installed alongside v2) means replacing {@link CommandsV2} and nothing else.
+ * <p>One of the two places the library touches the command framework, so moving to Commands v3
+ * (which in 2027 cannot be installed alongside v2) means replacing {@link CommandsV2} here, and
+ * {@link CommandLog}, which only reads what is running, and nothing else.
  */
 public interface DriveOwnership {
   void acquire();

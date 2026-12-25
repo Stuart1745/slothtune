@@ -1262,4 +1262,25 @@ class SlothTuneHarnessTest {
     assertDoesNotThrow(() -> loop(2));
     assertEquals(1, alerts.faults.count("protection"));
   }
+
+  /** Decision 440: the loop reads the running commands and publishes the list when it changes. */
+  @Test
+  void theRunningCommandsArePublishedFromTheLoopOnChange() {
+    CommandLog commands = new CommandLog(subsystem -> null, warning -> { });
+    tune.setCommandLog(commands);
+    var active = nt.getStringArrayTopic(SlothTuneTopics.COMMANDS_ACTIVE).subscribe(new String[] {"unset"});
+    loop(1);
+    assertEquals(0, active.get().length, "nothing running: the empty list, written once");
+    edu.wpi.first.wpilibj2.command.Command hold = new edu.wpi.first.wpilibj2.command.Command() { };
+    hold.setName("Hold");
+    commands.started(hold);
+    loop(1);
+    assertEquals(java.util.List.of("Hold||"), java.util.Arrays.asList(active.get()));
+    long stamp = active.getLastChange();
+    loop(20);
+    assertEquals(stamp, active.getLastChange(), "a quiet loop publishes nothing");
+    commands.ended(hold, false, null);
+    loop(1);
+    assertEquals(0, active.get().length);
+  }
 }

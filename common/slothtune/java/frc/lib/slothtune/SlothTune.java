@@ -30,6 +30,7 @@ import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.motorcontrol.PWMMotorController;
 import edu.wpi.first.wpilibj.simulation.DriverStationSim;
 import com.revrobotics.spark.SparkBase;
+import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import edu.wpi.first.wpilibj2.command.Subsystem;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -214,6 +215,27 @@ public final class SlothTune {
   private StringPublisher radioStatus;
   private final java.util.function.Consumer<RadioStatus.Result> radioSink = this::recordRadio;
   /**
+   * Decision 440: the commands running now, read from the scheduler each loop; null for a robot
+   * built without {@link #install} (the unit tests). Logged and published only when they change.
+   */
+  private CommandLog commands;
+  private StringArrayPublisher commandsActive;
+  private final CommandLog.Sink commandSink = new CommandLog.Sink() {
+    @Override
+    public void active(String[] entries) {
+      if (commandsActive == null) {
+        commandsActive = nt.getStringArrayTopic(SlothTuneTopics.COMMANDS_ACTIVE).publish();
+      }
+      commandsActive.set(entries);
+      AkLogging.recordCommandsActive(entries);
+    }
+
+    @Override
+    public void ended(String[] entries) {
+      AkLogging.recordCommandsEnded(entries);
+    }
+  };
+  /**
    * Decision 274: the CAN ports read each loop, one per bus in the wiring map (SystemCore's S0-S4 as
    * 0-4); port 0 alone on a roboRIO or with no map. Each bus's counters and its count of loops that
    * saw errors, in the same order.
@@ -346,6 +368,12 @@ public final class SlothTune {
       System.out.println("[slothtune] motors: " + text);
       DriverStation.reportWarning("[motors] " + text, false);
     });
+    // Decision 440: the scheduler says when each command it scheduled starts and ends.
+    try {
+      tune.commands = CommandLog.hook(CommandScheduler.getInstance(), text -> DriverStation.reportWarning(text, false));
+    } catch (RuntimeException e) {
+      DriverStation.reportWarning("[slothtune] No command log: " + e, false);
+    }
     return tune;
   }
 
@@ -1396,7 +1424,7 @@ public final class SlothTune {
   // Decision 318 (12-14): live data and the module watch, motor data and its alerts, timed apart.
   private static final String[] LOOP_PARTS = {"tracking", "motor guard", "PDH", "battery", "vision",
       "live data", "module watch", "motor data", "motor alerts", "overrides", "LEDs", "AdvantageKit",
-      "gains", "systems", "sensors", "tests", "status", "radio and faults", "brownout guard"};
+      "gains", "systems", "sensors", "tests", "status", "radio and faults", "brownout guard", "commands"};
   private static final double LOOP_WARN_MS = 10.0;
   private static final double LOOP_WINDOW_S = 5.0;
   private static final double LOOP_SAY_EVERY_S = 60.0;
@@ -1562,6 +1590,14 @@ public final class SlothTune {
         AkLogging.recordFaults(dashboard.faults);
       }
       lap(17);
+      // Decision 440: what is running, walked every loop; written only on a loop where it changed.
+      if (commands != null) {
+        commands.update();
+        if (commands.dirty()) {
+          commands.drain(commandSink);
+        }
+      }
+      lap(19);
     } catch (RuntimeException e) {
       DriverStation.reportError("[slothtune] " + e, e.getStackTrace());
       if (proc != null) {
@@ -1577,6 +1613,11 @@ public final class SlothTune {
   /** For tests: a radio poller of their own (the robot's comes from {@link #install}). */
   void setRadio(RadioStatus radio) {
     this.radio = radio;
+  }
+
+  /** For tests: a command log of their own (the robot's is hooked to the scheduler by {@link #install}). */
+  void setCommandLog(CommandLog commands) {
+    this.commands = commands;
   }
 
   /** For tests: the alerts the robot shows (the robot's own are made by {@link #install}). */

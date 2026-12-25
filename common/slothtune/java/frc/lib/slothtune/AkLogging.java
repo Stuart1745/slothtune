@@ -39,7 +39,9 @@ import org.littletonrobotics.junction.wpilog.WPILOGWriter;
  *   <li>{@code Odometry/Robot}: its Field tab draws this;
  *   <li>{@code Motors/<name>/...}: every motor the guard watches - stage, heat, temperature,
  *       current, limit, the controller's own supply voltage, and any failure it has flagged;
- *   <li>{@code SlothTune/Test}: which tuning test, if any, was running.
+ *   <li>{@code SlothTune/Test}: which tuning test, if any, was running;
+ *   <li>{@code SlothTune/Commands/Active} and {@code Ended}: which commands were running, and how
+ *       each scheduled one ended ({@link CommandLog}), only when they change.
  * </ul>
  *
  * <p>Where logs go: a USB stick when one is plugged in ({@code /U/logs}). Without one, a roboRIO 2
@@ -297,6 +299,29 @@ public final class AkLogging {
   static void recordFaults(FaultLog faults) {
     if (started) {
       faults.drain(FAULT_SINK);
+    }
+  }
+
+  /** Decision 440: where {@link CommandLog}'s lists go, read by After the match's timeline. */
+  static final String COMMANDS_KEY = "SlothTune/Commands/";
+
+  /**
+   * Decision 440: the commands running now, each {@code path|needs|kinds}, when the list changed
+   * ({@link CommandLog}).
+   */
+  static void recordCommandsActive(String[] entries) {
+    if (started) {
+      Logger.recordOutput(COMMANDS_KEY + "Active", entries);
+    }
+  }
+
+  /**
+   * Decision 440: the scheduled commands that ended this loop, each {@code seq|element|how|by}; the
+   * counter in front makes every write different, so none is dropped as a repeat.
+   */
+  static void recordCommandsEnded(String[] entries) {
+    if (started) {
+      Logger.recordOutput(COMMANDS_KEY + "Ended", entries);
     }
   }
 

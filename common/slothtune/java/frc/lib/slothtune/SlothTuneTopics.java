@@ -330,6 +330,17 @@ public final class SlothTuneTopics {
   public static final String RADIO_STATUS = ROOT + "/Radio/Status";
 
   /**
+   * Decision 440: the commands running now ({@link CommandLog}), one entry each, a parent before its
+   * children: {@code path|needs|kinds}. {@code path} is the names from the scheduled command down,
+   * joined by {@code /}, a sequence's step as {@code name#3}; {@code needs} the subsystems it
+   * requires, joined by commas; {@code kinds} any of {@code default}, {@code seq}, {@code par},
+   * {@code race}, {@code deadline}, {@code pick}, {@code repeat}, {@code defer}. Written only when it
+   * changes. The match log has the same list under {@code SlothTune/Commands/Active}, and each
+   * scheduled command's end under {@code SlothTune/Commands/Ended}.
+   */
+  public static final String COMMANDS_ACTIVE = ROOT + "/Commands/Active";
+
+  /**
    * The robot's own checks ({@code ModuleWatch}), one entry per check: the laptop monitor's rule
    * name, and the module or motor it is about ("" for the whole robot). The laptop shows these in
    * place of judging the same rules itself.

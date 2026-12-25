@@ -196,6 +196,10 @@ WIRING_CAN_BUSES = ROOT + "/Wiring/CanBuses"
 # Decision 320: the robot asks its radio for its status page every 5.81 s (never in the simulator).
 RADIO_CONNECTED = ROOT + "/Radio/Connected"    # did the radio answer the roboRIO's last ask
 RADIO_STATUS = ROOT + "/Radio/Status"          # its status page as it answered, "" when it didn't
+# Decision 440 (CommandLog.java): the commands running now, a parent before its children, each
+# "path|needs|kinds": names joined by "/" (a sequence's step is "name#3"), the subsystems it requires
+# joined by commas, and any of default, seq, par, race, deadline, pick, repeat, defer. On change only.
+COMMANDS_ACTIVE = ROOT + "/Commands/Active"
 # The robot's own checks (ModuleWatch), one entry per check: the monitor's rule name, and the module
 # or motor it is about ("" for the whole robot); then five numbers each: active 0/1, episodes this
 # session, since (robot seconds), and two readings for its detail. See monitor.robot_checks.
