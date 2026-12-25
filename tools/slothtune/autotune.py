@@ -2069,12 +2069,14 @@ class RobotRunner:
             return []
         robot, env = self.s.project.name.lower(), "FIELD" if self.on_floor() else "BLOCKS"
         since, out = time.time() - PRIOR_DAYS * 86400.0, []
-        for r in runs.list_runs(600):
-            if len(out) >= PRIOR_MAX:
+        day = time.strftime("%Y%m%d-%H%M%S", time.localtime(since))
+        # Decision 416: every run of this test (not the newest 600 files of any kind), newest first, and
+        # none read once they are older than PRIOR_DAYS (a run's name carries when it was saved).
+        for r in runs.list_runs(None, test=test, robot=robot, env=env,
+                                where=lambda r: not r.get("practice") and r.get("outcome") in (None, "DONE")
+                                and (r.get("module") or "ALL") == "ALL"):
+            if len(out) >= PRIOR_MAX or (r.get("saved") and str(r["saved"]) < day):
                 break
-            if (r.get("test") != test or r.get("practice") or r.get("env") != env or r.get("outcome") not in (None, "DONE")
-                    or (r.get("robot") or "").lower() != robot or (r.get("module") or "ALL") != "ALL"):
-                continue
             try:
                 doc = runs.load(r["file"])
             except (OSError, ValueError):

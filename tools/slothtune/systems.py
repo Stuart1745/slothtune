@@ -541,7 +541,7 @@ def step_report(doc, all_settings=None, gains=None):
     if modeled or not sim:
         if worst_os > 15:
             F.append(advisor.finding("warn", f"{name} overshoots {worst_os:.0f}%",
-                                     "It passes the goal and comes back: less kP, or some kD to brake it."))
+                                     "It passes the goal and comes back: less kP, or some kD to brake it.", code="sys.overshoot"))
         if worst_err > (2 if positional else 3):
             missed = [mv for mv in moves if abs(mv["error_pct"]) > (2 if positional else 3)]
             word = "short of" if all(mv["error_pct"] * math.copysign(1, mv["step"]) < 0 for mv in missed) else "off"
@@ -555,7 +555,7 @@ def step_report(doc, all_settings=None, gains=None):
             else:
                 why += ("more kP pulls it the rest of the way; a mechanism that sags under gravity wants "
                         "kG (or kCos for an arm) so kP isn't holding it up.")
-            F.append(advisor.finding("warn", f"{name} settles {worst_err:.1f}% {word} its goals", why))
+            F.append(advisor.finding("warn", f"{name} settles {worst_err:.1f}% {word} its goals", why, code="sys.settles_off"))
         buzzy = [mv for mv in moves if (mv.get("buzz_v") or 0) > BUZZ_V]
         if buzzy and positional and not sim:
             bv = max(mv["buzz_v"] for mv in buzzy)
@@ -563,11 +563,11 @@ def step_report(doc, all_settings=None, gains=None):
             F.append(advisor.finding("warn", f"{name} buzzes while it holds still",
                                      f"Sitting at its goal, its output jumps about {bv:.1f} V around the hold"
                                      + (f" (its current about {ba:.0f} A)" if ba else "") + ": kD kicking at each encoder count, "
-                                     "or kP fighting slack. Less kD first; you will hear it stop."))
+                                     "or kP fighting slack. Less kD first; you will hear it stop.", code="sys.buzz"))
         if slow:
             F.append(advisor.finding("warn", f"{name} never settled within {'2' if positional else '3'}% on "
                                      f"{len(slow)} of {len(moves)} moves",
-                                     "It is still moving (ringing) or still short when the next move starts: watch the graph."))
+                                     "It is still moving (ringing) or still short when the next move starts: watch the graph.", code="sys.not_settled"))
         if ff and volts and not positional:
             held = [mv for mv in moves if mv["hold_volts"] is not None and mv["goal"]]
             if held and k:
@@ -577,7 +577,7 @@ def step_report(doc, all_settings=None, gains=None):
                 F.append(advisor.finding("info", f"Holding {mv['goal'] * f_said:.0f} {said} took {mv['hold_volts']:.2f} V; "
                                          f"the physics say {want:.2f} V",
                                          "Far apart means the physical data (ratio, inertia, motor) or the units are off, "
-                                         "or friction the model leaves out."))
+                                         "or friction the model leaves out.", code="sys.hold_volts"))
     score = None if sim else max(0, round(100 - 2 * worst_os - 5 * worst_err - 10 * len(slow)))
     judged = f"{len(moves)} moves: overshoot up to {worst_os:.0f}%, settled within {worst_err:.1f}% of the goal."
     summary = (judged if not sim else
@@ -603,15 +603,15 @@ def home_report(doc):
     if shift is None:
         summary = "It wasn't homed."
         F.append(advisor.finding("error", f"{name} isn't homed", doc.get("message") or "Disable the robot, hold it "
-                                 "still at one of its ends, and home it again."))
+                                 "still at one of its ends, and home it again.", code="sys.not_homed"))
     else:
         said, f = U.system_unit(units)
         summary = f"{name} homed at its {end}: limits {lo * f:.4g} to {hi * f:.4g} {said} for this boot."
         F.append(advisor.finding("ok", f"Homed at its {end}", f"Its saved limits moved {shift * f:.4g} {said}, into "
-                                 "this boot's encoder readings. Tests may move it now."))
+                                 "this boot's encoder readings. Tests may move it now.", code="sys.homed"))
         if lo is not None and hi is not None and abs(shift) > hi - lo:
             F.append(advisor.finding("warn", "That moved them more than its whole range", f"If it wasn't really at "
-                                     f"its {end}, set its limits by hand instead."))
+                                     f"its {end}, set its limits by hand instead.", code="sys.home_shift"))
     return {"test": "system_home", "env": doc.get("env", ""), "summary": summary, "findings": F, "targets": [],
             "score": None, "next": None, "modules": {}, "limits": {"min": lo, "max": hi, "units": units, "name": name}}
 
@@ -629,22 +629,22 @@ def limits_report(doc):
     elif hi - lo <= 1e-3 * max(1, abs(lo), abs(hi)):
         summary = "It didn't move: nobody moved it, or its position isn't being read."
         F.append(advisor.finding("error", f"{name} didn't move", "Move it by hand all the way both ways while the "
-                                 "readout runs. If it moved and the numbers didn't, the code reads the wrong encoder."))
+                                 "readout runs. If it moved and the numbers didn't, the code reads the wrong encoder.", code="sys.limits_no_move"))
     else:
         said, f_said = U.system_unit(units)   # the words in the team's units; "limits" keeps the code's
         summary = f"{name}: {lo * f_said:.4g} to {hi * f_said:.4g} {said}."
         F.append(advisor.finding("ok", f"Limits {lo * f_said:.4g} to {hi * f_said:.4g} {said}",
-                                 "Held for this session; save them so the robot keeps them after a restart."))
+                                 "Held for this session; save them so the robot keeps them after a restart.", code="sys.limits"))
         r = meta.get("sensor_r")
         if isinstance(r, (int, float)):
             if abs(r) < 0.98:
                 F.append(advisor.finding("warn", "Its reading and its motor's own encoder didn't move together",
                                          f"r {abs(r):.3f}, where 1 is a straight line: a belt or gear slipping, a loose "
                                          "magnet or set screw, or the code reading a different encoder. Find it before "
-                                         "any test moves it."))
+                                         "any test moves it.", code="sys.encoders_disagree"))
             else:
                 F.append(advisor.finding("ok", "Its reading and its motor's own encoder agree",
-                                         f"They moved together as it was moved by hand (r {abs(r):.3f})."))
+                                         f"They moved together as it was moved by hand (r {abs(r):.3f}).", code="sys.encoders_agree"))
     return {"test": "system_limits", "env": doc.get("env", ""), "summary": summary, "findings": F, "targets": [],
             "score": None, "next": None, "modules": {}, "limits": {"min": lo, "max": hi, "units": units, "name": name}}
 
@@ -781,7 +781,7 @@ def id_report(doc, entry=None, registered=None, motor=None, aggressiveness=1.0):
         else:
             F.append(advisor.finding("warn", f"Say how many {units or 'units'} are one radian of {name}",
                                      "An arm's gravity follows the cosine of its angle: without the angle the fit "
-                                     "can't separate gravity from friction. Set unitsPerRadian in its settings."))
+                                     "can't separate gravity from friction. Set unitsPerRadian in its settings.", code="sys.units"))
     fit = M.fit_held(t, x, volts, kind, angle=angle)
     if not fit.get("ok"):
         return dict(base, summary=f"The fit didn't take: {fit.get('why')}.", findings=F, fit=fit)
@@ -864,17 +864,17 @@ def id_report(doc, entry=None, registered=None, motor=None, aggressiveness=1.0):
                              f"{'volts the SPARK applied' if use_applied else 'volts asked'}."
                              + (f" {doubt}" if doubt else "")
                              + (" Below 95%: something it doesn't model (a cable, a spring, slack) is in there."
-                                if fit["speed_r2"] < 0.95 else "")))
+                                if fit["speed_r2"] < 0.95 else ""), code="sys.model_fit"))
     if fit["kS"] < 0:
         F.append(advisor.finding("info", "Friction came out just below zero",
                                  f"kS {fit['kS']:.3f} V: there is next to no friction to fit (a simulator's mechanism "
-                                 "has none); kS is left at zero."))
+                                 "has none); kS is left at zero.", code="sys.friction_negative"))
     if kind == "PIVOT" and angle is not None:
         off = math.degrees(fit["offset_rad"])
         if abs(off) > 3:
             F.append(advisor.finding("warn", f"{name} is level at {off:.1f} degrees, not 0",
                                      "REV's kCos assumes the position reads 0 when the arm is level. Either zero the "
-                                     f"encoder so level reads 0, or the gravity it holds is off by cos({off:.0f} degrees)."))
+                                     f"encoder so level reads 0, or the gravity it holds is off by cos({off:.0f} degrees).", code="sys.level_offset"))
     # Decision 411: the hold across its travel, read straight off the slow sweeps (holdmap.py), beside
     # the one number the fit gives it. Where they part, a table follows it better than any one gain.
     hold_map = None
@@ -894,11 +894,11 @@ def id_report(doc, entry=None, registered=None, motor=None, aggressiveness=1.0):
                                          f"Read off its slow sweeps, the volts that hold it still are {miss:.2f} V from that one number at "
                                          f"{at:.4g} {units or 'of its units'}. A lift's sections handing the load over, a spring or a linkage "
                                          "does that. Its Shape and limits view draws the measured hold beside its shape and can save it as a "
-                                         "table the robot looks up."))
+                                         "table the robot looks up.", code="sys.kg_misses"))
             for spot in hold_map["spots"]:
                 F.append(advisor.finding("warn", f"{name} drags between {spot['from']:.4g} and {spot['to']:.4g} {units or 'of its units'}",
                                          f"Moving cost {spot['extra']:.2f} V more there than elsewhere at the same speed: something rubs or "
-                                         "binds (a bearing block, a cable, a bent tube). Friction that isn't even makes every gain a compromise."))
+                                         "binds (a bearing block, a cable, a bent tube). Friction that isn't even makes every gain a compromise.", code="sys.drag_spot"))
     if mech and positional is not None:
         ff = mechanics.feedforward(mech)
         k_rad = k_units  # code units per radian (per meter for an elevator)
@@ -907,11 +907,11 @@ def id_report(doc, entry=None, registered=None, motor=None, aggressiveness=1.0):
             if want and abs(shown["kV"] / want - 1) > 0.3:
                 F.append(advisor.finding("warn", f"kV is {shown['kV'] / want:.1f} times what its physics say",
                                          "Its gear ratio, drum or wheel in the settings, or its units, may be off; or it "
-                                         "drags more than the physics know (a bearing, a belt too tight)."))
+                                         "drags more than the physics know (a bearing, a belt too tight).", code="sys.kv_physics"))
     if low is not None:
         F.append(advisor.finding("info", f"The battery held {low:.2f} V at the hardest pull",
                                  f"Voltage compensation at {vcomp:.1f} V keeps the gains the same as it drains "
-                                 "(decision 77): the motor gets the volts asked whatever the battery holds above that."))
+                                 "(decision 77): the motor gets the volts asked whatever the battery holds above that.", code="sys.battery_low"))
     if not positional and sensor not in ("PrimaryEncoder", ""):
         filt = dict(filt, suggest=None)
         filt["why"] = ((filt.get("why") or "") + f" Its loop reads its {sensor}: that encoder's own filter is set in "
@@ -919,19 +919,19 @@ def id_report(doc, entry=None, registered=None, motor=None, aggressiveness=1.0):
     if filt.get("why"):
         F.append(advisor.finding("warn" if filt.get("suggest") else "info",
                                  f"Its speed reading is {filt['delay_ms']:.0f} ms late" if filt.get("delay_ms") is not None
-                                 else "Its speed reading's delay is unknown", filt["why"]))
+                                 else "Its speed reading's delay is unknown", filt["why"], code="sys.speed_late"))
     if computed.get("note"):
-        F.append(advisor.finding("info", computed["note_title"], computed["note"]))
+        F.append(advisor.finding("info", computed["note_title"], computed["note"], code="sys.note"))
     if computed.get("kd_capped"):
         F.append(advisor.finding("info", f"kD held so one encoder count kicks at most {M.COUNT_KICK:.0%}",
                                  f"Its SPARK's sensor moves in steps of {count:.4g} of its units. The SPARK's D term acts on "
                                  "each step at once, so the model's full kD would pulse the motor hard at every count "
-                                 "(a buzz). kP is softened to suit the kD it keeps."))
+                                 "(a buzz). kP is softened to suit the kD it keeps.", code="sys.kd_count"))
     if sim and positional:
         F.append(advisor.finding("info", "No kD in the simulator",
                                  "REVLib's simulated SPARK runs its loop once a robot loop and applies kD far harder than "
                                  "a real SPARK (any kD wrecked the Examples elevator), so the simulator's gains use kP "
-                                 "alone. On the robot the same model gives kP and kD."))
+                                 "alone. On the robot the same model gives kP and kD.", code="sys.kd_sim"))
     pred = computed["predicted"]
     settle = pred.get("settle_s")
     summary = (f"{name}: kS {fit['kS']:.3f} V, kV {shown.get('kV', fit['kV']):.4g}, kA {shown.get('kA', fit['kA']):.4g}"
@@ -944,7 +944,7 @@ def id_report(doc, entry=None, registered=None, motor=None, aggressiveness=1.0):
         F.append(advisor.finding("warn", f"{', '.join(computed['clamped'])} held at the robot's allowed range",
                                  "The model wants more than the code allows for "
                                  + ("it" if len(computed["clamped"]) == 1 else "them")
-                                 + ": the check run shows what that costs."))
+                                 + ": the check run shows what that costs.", code="sys.clamped"))
     if sim:
         summary = "Simulator, practice only. " + summary
     nxt = None

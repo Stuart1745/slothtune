@@ -222,7 +222,7 @@ def report(doc, kv=None, ks=None, max_speed=None, pairs=None, source=None):
                           f"12 mΩ is the battery alone; the robot also measures its leads, connector and "
                           f"breaker. At 150 A this one would read {volts_at(f, 150):.1f} V; it would brown "
                           f"out the roboRIO near {brownout_amps(f):.0f} A."),
-                  "learn": "battery"})
+                  "learn": "battery", "code": "battery.sag"})
     elif pairs:
         out["status"] = None
     need = full_stick_volts(kv, ks, max_speed) if kv else float("nan")
@@ -237,10 +237,10 @@ def report(doc, kv=None, ks=None, max_speed=None, pairs=None, source=None):
                               "until the current falls.") if amps > 0 else
                              (f"{who} can't hold {need:.1f} V even at rest: full stick will be slow. Charge it "
                               "or lower MAX_SPEED."),
-                      "learn": "battery"})
+                      "learn": "battery", "code": "battery.full_stick"})
     if A.finite(rest) and rest < REST_LOW_V:
         F.append({"level": "warn", "title": f"{who} started at {rest:.2f} V", "why": charge_words(rest),
-                  "learn": "battery"})
+                  "learn": "battery", "code": "battery.low_start"})
     return {"battery": out, "findings": F}
 
 

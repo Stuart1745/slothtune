@@ -372,7 +372,8 @@ def run_kind(r):
 
 def cmd_runs(args, out):
     rows = []
-    for r in runs.list_runs(1000):
+    for r in runs.list_runs(1000, test=args.test or None, robot=args.robot or None,
+                            where=None if args.show == "all" else (lambda r: run_kind(r) == args.show)):
         kind = run_kind(r)
         if args.show != "all" and kind != args.show:
             continue
@@ -922,7 +923,8 @@ def cmd_diagnose(args, out):
     if args.project:
         lint = yagslcfg.lint(resolve_project(args.project))
     ev = diagnose.evaluate(args.symptom, lint, [])
-    diagnose.add_runs(ev, runs.list_runs(400), resolve_project(args.project).name if args.project else None, load=runs.load)
+    robot = resolve_project(args.project).name if args.project else None
+    diagnose.add_runs(ev, lambda t: runs.list_runs(40, test=t, real=True, robot=robot), robot, load=runs.load)
     out.put(symptom=ev)
     out.say(f"{ev['title']}: {ev['looks_like']}")
     for i, c in enumerate(ev["checks"]):

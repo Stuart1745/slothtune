@@ -248,12 +248,15 @@
     // Rebuilt only when the problems themselves change: rebuilding the rows every repaint lost a
     // click on Troubleshoot and threw keyboard focus off it.
     const flags = L.flags || [];
-    const fkey = JSON.stringify(flags.map(f => [f.symptom, f.text, f.module]));
+    // Decision 424: what the kept record says of each flag (new, every day it was watched, again).
+    const kept = f => (L.flag_history || {})[`${f.rule}|${f.module}`];
+    const fkey = JSON.stringify(flags.map(f => [f.symptom, f.text, f.module, (kept(f) || {}).text]));
     const fbox = $("#flags", root);
     if (fbox._key !== fkey) {
       fbox._key = fkey;
       fbox.innerHTML = flags.length ? flags.map((f, k) => `<div class="flagrow">
-          <span>${Learn.link(f.text, 2)} <span class="mono small" data-flag-detail="${k}"></span></span>
+          <span>${Learn.link(f.text, 2)} <span class="mono small" data-flag-detail="${k}"></span>
+            ${kept(f) ? `<span class="small flag-kept"><span class="pm-trend t-${esc(kept(f).word)}" data-tip="live.flag-kept" tabindex="0">${esc(kept(f).label)}</span> ${esc(kept(f).text)}</span>` : ""}</span>
           <button class="btn small" data-sym="${esc(f.symptom)}" data-tip="live.trouble">Troubleshoot</button></div>`).join("")
         : `<span class="hint">Nothing wrong right now. Problems the tool spots while you drive appear here, with a link to the fix.</span>`;
       $$("#flags [data-sym]", root).forEach(b => b.onclick = () => Trouble.open(b.dataset.sym));

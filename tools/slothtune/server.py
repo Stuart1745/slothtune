@@ -152,6 +152,10 @@ class Session:
         self.project = None
         self.monitor = monitor.Monitor()
         self.flags = []
+        # Decision 424: what the live watch flagged, kept (flaglog.py), and what the record says of each.
+        from . import flaglog
+        self.flaglog = flaglog.Recorder()
+        self.flag_seen = (None, {})
         self.netcheck_last = None   # the last network check, for Troubleshoot's evidence
         self.last_poll = 0.0
         self.deadman_until = 0.0
@@ -295,6 +299,10 @@ class Session:
         return True
 
     def disconnect(self):
+        try:
+            self.flaglog.flush()   # decision 424: an episode still open ends with the connection
+        except OSError:
+            pass
         if self.console:
             self.console.stop()
             self.console = None
@@ -437,7 +445,22 @@ class Session:
         rep = advisor.analyze(doc, gains, current_limit=lim["steer" if test == "steer_step" else "drive"],
                               tried=self.steer_tried(robot) if test == "steer_step" else None,
                               **advisor.robot_context(self.project))
-        path = runs.save(doc, rep, gains)
+        # Decision 420: what else was true when it ran, so two runs can be set side by side later.
+        try:
+            from . import buildinfo
+            doc["state"] = {"boot": self.link.get("int", C.BOOT_ID) or None, "files": _config_marks(self.project),
+                            "tool": ((buildinfo.RUNNING or {}).get("sha") or "")[:10] or None}
+            if self.flags:   # decision 424: what the live watch was flagging as it ended
+                doc["flags"] = [{"rule": f.get("rule"), "module": f.get("module"), "text": str(f.get("text") or "")[:160]}
+                                for f in self.flags][:20]
+        except Exception:  # noqa: BLE001 - never costs a run
+            pass
+        try:
+            codes = advisor.run_codes(doc, gains, rep, current_limit=lim["steer" if test == "steer_step" else "drive"],
+                                      **advisor.robot_context(self.project))
+        except Exception:  # noqa: BLE001 - never costs a run
+            codes = None
+        path = runs.save(doc, rep, gains, codes=codes)
         self.last_run = os.path.basename(path)
         self.last_report = rep
         if rep.get("probe"):
@@ -446,6 +469,16 @@ class Session:
         progress.record_run(self.project.name if self.project else None, doc, rep, self.last_run)
         self.test_state.update(running=False, state=res.outcome, message=res.message, run=self.last_run, progress=1.0)
         return res, doc, self.last_run
+
+
+def _config_marks(project):
+    """A short mark of each configuration file's contents: ``{file: mark}``, so a later run can say
+    which file changed without keeping the files."""
+    import hashlib
+    if not project:
+        return None
+    return {name: hashlib.sha1(json.dumps(d, sort_keys=True, default=str).encode()).hexdigest()[:8]
+            for name, d in sorted((project.data or {}).items())}
 
 
 S = Session()
@@ -1106,6 +1139,50 @@ def live_tuner():
     return None
 
 
+def _keeps_records():
+    """False in the test suite and in a scratch copy started for a check (they set SLOTHTUNE_UXLOG=0):
+    neither may write into a person's own records."""
+    return os.environ.get("SLOTHTUNE_UXLOG") != "0"
+
+
+def _flags_kept():
+    """Decision 424: keeps what the live watch flags, and returns what the record says of each flag on
+    this robot (``{"rule|module": {"word", "label", "text"}}``). The simulator's flags are not kept. The
+    record is read again only when a line was written."""
+    from . import flaglog
+    try:
+        robot = (S.link.robot_info() or {}).get("name") or (S.project.name if S.project else None)
+        env = S.link.environment().get("active")
+        if not robot or env == "SIM" or not _keeps_records():
+            return {}
+        S.flaglog.update(S.flags, robot, S.link.get("int", C.BOOT_ID) or None, env)
+        mark = (robot, S.flaglog.changed, time.strftime("%Y%m%d"))
+        if S.flag_seen[0] != mark:
+            S.flag_seen = (mark, flaglog.flag_history(flaglog.read(S.flaglog.path), robot))
+        return {k: {"word": v["word"], "label": v["label"], "text": v["text"]} for k, v in S.flag_seen[1].items()
+                if v["label"] and len(v["days"]) >= 2}
+    except Exception:  # noqa: BLE001 - the record never costs the live view
+        _trace()
+        return {}
+
+
+def api_trouble_outcome(body):
+    """Decision 424: keeps what a Troubleshoot walk-through found: the check that failed, or all clear."""
+    from . import flaglog
+    sid = diagnose.MERGED.get(str(body.get("symptom") or ""), str(body.get("symptom") or ""))
+    sym = diagnose.BY_ID.get(sid)
+    if not sym:
+        return {"ok": False, "error": "No such problem."}
+    i = body.get("check")
+    checks = sym.get("checks") or []
+    q = checks[i].get("q") if isinstance(i, int) and 0 <= i < len(checks) else None
+    if not _keeps_records():
+        return {"ok": True, "kept": False}
+    kept = flaglog.add_outcome(S.project.name if S.project else None, sid, str(body.get("outcome") or ""),
+                               check=i if isinstance(i, int) else None, title=q)
+    return {"ok": True, "kept": kept}
+
+
 def api_live(_):
     S.last_poll = time.monotonic()
     if not S.link:
@@ -1115,7 +1192,7 @@ def api_live(_):
     S.flags = S.monitor.update(live, names, S.link.environment().get("active"))
     S.feed_sample(live, S.wiring_map())
     _watch_robot_messages()
-    return {"connected": S.link.is_connected(), "live": live, "flags": S.flags,
+    return {"connected": S.link.is_connected(), "live": live, "flags": S.flags, "flag_history": _flags_kept(),
             "readonly": standardnt.is_readonly(S.link),
             "status": S.link.status(), "test": S.test_state, "names": names,
             "locations": S.link.robot_info()["locations"],
@@ -1747,7 +1824,7 @@ def api_motor_inventory(_query=None):
 def _measured_motor():
     """The drive motor as this robot's latest real drive_ff measured it: (identity, run file)."""
     robot = S.project.name.lower()
-    for r in runs.list_runs(300):
+    for r in runs.list_runs(1, test="drive_ff", robot=robot, real=True, env=("FIELD", "BLOCKS")):   # decision 416
         if (r["test"] == "drive_ff" and not r["practice"] and r["env"] in ("FIELD", "BLOCKS")
                 and (r.get("robot") or "").lower() == robot):
             doc = runs.load(r["file"])
@@ -1985,8 +2062,23 @@ def api_bringup_draft(body):
     return {"ok": True, "design": d, "check": D.check(d)}
 
 
-def api_runs(_):
-    return {"runs": runs.list_runs(100)}
+RUN_KINDS = {"robot": lambda r: not r.get("practice") and r.get("env") != "SIM",
+             "sim": lambda r: not r.get("practice") and r.get("env") == "SIM",
+             "practice": lambda r: bool(r.get("practice"))}
+
+
+def api_runs(query=None):
+    """The Runs tab's list. Decision 416: the newest ``limit`` runs of the ``kind`` (robot, sim, practice)
+    and ``robot`` asked for, not those among the newest 100 files of any kind: a robot's runs used to
+    scroll out of the list behind another robot's or the simulator's. ``more``: older ones exist."""
+    q = query or {}
+    kind, robot = RUN_KINDS.get(q.get("kind")), q.get("robot") or None
+    try:
+        limit = max(1, min(int(q.get("limit") or 100), 2000))
+    except ValueError:
+        limit = 100
+    rows = runs.list_runs(limit + 1, where=lambda r: (kind is None or kind(r)) and (robot is None or r.get("robot") in (None, robot)))
+    return {"runs": rows[:limit], "more": len(rows) > limit}
 
 
 def api_backlash(_):
@@ -2013,7 +2105,51 @@ def api_run(name, query=None):
                                     current_limit=lim["steer" if doc.get("test") == "steer_step" else "drive"],
                                     tried=tried, **advisor.robot_context(S.project))
     doc["explain"] = explain.explain(doc, doc.get("gains"), lim)
+    _run_history(doc, name, (query or {}).get("pod") or None)
     return doc
+
+
+def _judge_again(file):
+    """An older run's codes (decision 417), from judging its samples again with today's rules."""
+    d = runs.load(file)
+    return advisor.run_codes(d, d.get("gains"), **advisor.robot_context(S.project))
+
+
+def _run_history(doc, name, pod=None):
+    """Decisions 418 and 420: marks each problem in a run's report with what the earlier sessions of
+    that test say of it (new, every session, back again), and for one that is new or back, what
+    differs from the last run that went without it. Never fails a run's opening."""
+    from . import runtrend as RT
+    rep = doc.get("report")
+    if not isinstance(rep, dict) or doc.get("practice") or not doc.get("test"):
+        return
+    try:
+        me = runs.summary_of(name) or {}
+        saved = me.get("saved") or doc.get("saved")
+        rows = runs.list_runs(RT.ROWS_MAX, test=doc["test"], robot=(doc.get("robot") or {}).get("name"), env=doc.get("env"),
+                              where=lambda r: not r.get("practice") and r.get("system") == me.get("system"))
+        for r in rows:
+            if r["file"] == os.path.basename(name):
+                r["codes"] = _judge_again(name)   # as judged now, like the report shown
+        RT.fill(rows, _judge_again)
+        RT.annotate(rep, RT.history(rows, upto=saved), pod)
+        shown, pairs = 0, set()
+        for f in rep.get("findings") or []:
+            seen = f.get("seen") if isinstance(f, dict) else None
+            if not seen or seen["word"] not in ("new", "again", "worse") or shown >= 2:
+                continue
+            part = f.get("part") or pod
+            pair = RT.clean_then_bad(rows, f["code"], part[0] if isinstance(part, list) else part, upto=saved)
+            if pair and (pair[0]["file"], pair[1]["file"]) in pairs:
+                seen["changed"] = {"same": True}   # the same two runs as the problem above it: said once
+            elif pair:
+                pairs.add((pair[0]["file"], pair[1]["file"]))
+                bad = doc if pair[1]["file"] == os.path.basename(name) else runs.load(pair[1]["file"])
+                bad.setdefault("_file", pair[1]["file"])
+                seen["changed"] = RT.changed(runs.load(pair[0]["file"]), bad, diagnose.TEST_GAINS.get(doc["test"], ()))
+                shown += 1
+    except Exception:  # noqa: BLE001
+        _trace()
 
 
 DEMOS = {
@@ -2161,6 +2297,10 @@ def api_browse(query=None):
     return dict(logbrowse.listing((query or {}).get("folder") or ""), places=logbrowse.places())
 
 
+BACKLASH_PER_DAY, BACKLASH_RUNS_MAX = 6, 240
+_SLACK = {}   # {(kind, run file): its slack}: a saved run never changes, and reading one in full is slow
+
+
 def api_buildquality(query=None):
     """Decision 284: what the robot's records say about how it's built. The saved runs (backlash
     growing) and every battery measurement always; the newest match logs in ``folder`` too, when
@@ -2187,8 +2327,27 @@ def api_buildquality(query=None):
     def drive(doc):
         return {n: m.get("wheel_deg") for n, m in (advisor.drive_backlash_report(doc).get("modules") or {}).items()}
 
-    rows = [r for r in runs.list_runs(400) if robot is None or r.get("robot") == robot]
-    backlash = BQ.judge_backlash(rows, runs.load, steer, drive, BQ.system_backlash)
+    # Decision 416: every session's slack runs for this robot, at most BACKLASH_PER_DAY of each test from one
+    # day (a busy day used to be the whole window), and a run is read in full once, not on every visit.
+    per_day, rows = {}, []
+    for r in runs.list_runs(None, robot=robot, real=True, test=("steer_step", "drive_backlash", "system_id"),
+                            where=lambda r: r.get("outcome") == "DONE"):
+        k = (r.get("test"), str(r.get("saved") or "")[:8])
+        per_day[k] = per_day.get(k, 0) + 1
+        if per_day[k] <= BACKLASH_PER_DAY and len(rows) < BACKLASH_RUNS_MAX:
+            rows.append(r)
+
+    def once(kind, fn):
+        def go(stub):
+            key = (kind, stub["_file"])
+            if key not in _SLACK:
+                if len(_SLACK) > 4000:
+                    _SLACK.clear()
+                _SLACK[key] = fn(runs.load(stub["_file"]))
+            return _SLACK[key]
+        return go
+    backlash = BQ.judge_backlash(rows, lambda f: {"_file": f}, once("steer", steer), once("drive", drive),
+                                 once("mech", BQ.system_backlash))
     rep = BQ.report(reads, _battery_entries(), backlash, wmap)
     rep.update(folder=folder, unreadable=bad, robot=robot)
     return rep
@@ -2214,9 +2373,8 @@ def _battery_entries():
     # Decision 258: a battery renamed to its year and number ("5" -> "2025-5") keeps its history.
     ren = ((S.project.data.get("slothtune.json") or {}).get("batteryRenames") or {}) if S.project else {}
     name = lambda bid: ren.get(str(bid), bid) if bid is not None else bid  # noqa: E731
-    for r in runs.list_runs(400):
-        if r["practice"]:
-            continue
+    # Decision 416: every run that knew its battery, not those among the newest 400 files.
+    for r in runs.list_runs(None, where=lambda r: not r["practice"] and r.get("battery") and r.get("battery_fit")):
         out.append((r.get("saved"), name(r.get("battery")), r.get("battery_fit"), f"{r.get('test')} run"))
     for e in runs.battery_ledger().values():
         out.append((e.get("when"), name(e.get("id")), e.get("fit"), e.get("source")))
@@ -2298,7 +2456,7 @@ def api_brownout(query=None):
     out["saved_floor_v"] = brownout.floor_v(S.project)
     out["sag_runs"] = [{"file": x["file"], "saved": x.get("saved"), "env": x.get("env"), "outcome": x.get("outcome"),
                         "battery": x.get("battery")}
-                       for x in runs.list_runs(400) if x.get("sag") and x.get("robot") in (None, S.project.name)][:5]
+                       for x in runs.list_runs(5, where=lambda x: x.get("sag") and x.get("robot") in (None, S.project.name))]
     return out
 
 
@@ -3403,8 +3561,8 @@ def api_geometry_spin(query=None):
     """The newest floor spin, judged against the module positions and (optionally) wheel sizes."""
     ratio = float((query or {}).get("configured_over_real") or 1.0)
     robot = S.project.name.lower() if S.project else ""
-    spins = [r for r in runs.list_runs(300) if r["test"] == "spin" and r["env"] == "FIELD"
-             and not r["practice"] and r["outcome"] == "DONE"]
+    spins = runs.list_runs(300, test="spin", env="FIELD",   # decision 416
+                           where=lambda r: not r["practice"] and r["outcome"] == "DONE")
     mine = [r for r in spins if (r.get("robot") or "").lower() == robot]
     use = mine or spins
     if not use:
@@ -4193,7 +4351,37 @@ def api_diagnose(sid):
     ev = diagnose.evaluate(sid, lint, S.flags, S.netcheck_last)
     live = S.link.gains() if S.link and S.link.is_connected() and not standardnt.is_readonly(S.link) else None
     # Decision 394: what a test it asks for said the last time.
-    return diagnose.add_runs(ev, runs.list_runs(400), S.project.name if S.project else None, live=live, load=runs.load)
+    robot = S.project.name if S.project else None
+    ev = diagnose.add_runs(ev, lambda t: runs.list_runs(40, test=t, real=True, robot=robot),   # decision 416: by test
+                           robot, live=live, load=runs.load)
+    _last_runs_seen(ev)
+    try:
+        from . import flaglog
+        ev["before"] = flaglog.outcomes_for(robot, ev.get("id") or diagnose.MERGED.get(sid, sid))   # decision 424
+    except Exception:  # noqa: BLE001
+        _trace()
+    return ev
+
+
+def _last_runs_seen(ev):
+    """Decision 418: beside a check's last run, which of the problems it found are new and which were
+    there in every session (``last_run["seen"]``). A few older runs are judged again on each visit."""
+    from . import runtrend as RT
+    for c in ev.get("checks") or []:
+        r = c.get("last_run")
+        if not r:
+            continue
+        try:
+            me = runs.summary_of(r["file"]) or {}
+            rows = runs.list_runs(RT.ROWS_MAX, test=me.get("test"), robot=me.get("robot"), env=me.get("env"),
+                                  where=lambda x: not x.get("practice") and x.get("system") == me.get("system"))
+            RT.fill(rows, _judge_again, limit=10)
+            h = RT.history(rows, upto=me.get("saved"))
+            mine = RT.keys_of(next((x for x in rows if x["file"] == r["file"]), {}))
+            r["seen"] = [{"title": it["title"], "word": it["word"], "label": it["label"], "text": it["text"]}
+                         for k, it in h["items"].items() if k in mine and it.get("label")][:4]
+        except Exception:  # noqa: BLE001
+            _trace()
 
 
 def api_practice(body):
@@ -4598,6 +4786,7 @@ GET["/api/matchcheck"] = api_matchcheck
 GET["/api/matchcheck/auto"] = api_matchcheck_auto
 POST["/api/matchcheck/parse"] = api_matchcheck_parse
 POST["/api/matchcheck/save"] = api_matchcheck_save
+POST["/api/trouble/outcome"] = api_trouble_outcome
 
 # Decision 329: the practice field camera (pfcam_api.py). Its live view, a still and its printable sheets
 # aren't JSON: RAW_GET answers them itself, and checks this run's token in the address.
@@ -4802,6 +4991,16 @@ def main(args):
     url = f"http://127.0.0.1:{port}/"
     print(f"Sloth Tune running at {url}  (Ctrl+C to stop)")
     from . import buildinfo, updater
+    # Decision 424: the kept records are capped by age once at start, and an open episode is written at exit.
+    try:
+        import atexit
+        from . import flaglog
+        if _keeps_records():
+            flaglog.prune(flaglog.FLAGS)
+            flaglog.prune(flaglog.OUTCOMES)
+            atexit.register(S.flaglog.flush)
+    except OSError:
+        pass
     if updater.VERSION is None:
         buildinfo.fetch_later()   # decision 220: is this the newest? (read-only fetch of origin/main)
     updater.check_later()     # decision 264: the installed app asks GitHub for a newer release

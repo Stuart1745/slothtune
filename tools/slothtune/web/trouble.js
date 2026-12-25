@@ -656,6 +656,7 @@ const Trouble = (() => {
     if (!r) return `<div class="ts-note" data-tip="trouble.last-run" data-quiet><span>No saved run of this test ${env === "FIELD" ? "on the floor " : env === "BLOCKS" ? "on blocks " : ""}yet: run it.</span></div>`;
     return `<div class="ts-note" data-tip="trouble.last-run" data-quiet><b>Last run, ${esc(r.ago)} (${esc(whereWord(r.env).toLowerCase())})</b>
       <span>${esc(r.summary)}${r.missed.length ? ` It found: ${esc(r.missed.join("; "))}.` : ""}</span>
+      ${(r.seen || []).map(s => `<span><span class="pm-trend t-${esc(s.word)}">${esc(s.label)}</span> ${esc(s.title)}. ${esc(s.text)}</span>`).join("")}
       ${r.doubts.length ? `<span class="warn-t">${esc(r.doubts.join(" "))} Run it again.</span>` : ""}
       <div class="row"><button class="btn small" data-last-run="${esc(r.file)}" data-tip="trouble.last-run" data-quiet>Open that run</button></div></div>`;
   }
@@ -699,7 +700,8 @@ const Trouble = (() => {
           ${isSwerve(c.id) ? `<button class="btn" data-yagsl-discord data-tip="trouble.yagsl-discord" data-quiet>YAGSL Discord</button>` : ""}
           <button class="btn" id="tr-back" data-tip="trouble.back" data-quiet>All symptoms</button></div></div><p class="hint wide">${esc(c.looks_like)}
         Yes means that part is fine; the first No is usually the cause.</p>
-        ${c.note ? `<div class="callout info">${Learn.link(c.note, 2)}</div>` : ""}</div>
+        ${c.note ? `<div class="callout info">${Learn.link(c.note, 2)}</div>` : ""}
+        ${c.before ? `<p class="small ts-before" data-tip="trouble.before" tabindex="0"><b>This problem before:</b> ${esc(c.before.text)}</p>` : ""}</div>
       <div class="ts-run${fig ? "" : " no-fig"}">
         <nav class="panel ts-rail" aria-label="The checks, easiest first">${railHtml(c, at)}</nav>
         <section class="panel ts-node">${at >= 0 ? nodeHtml(c, at)
@@ -816,6 +818,12 @@ const Trouble = (() => {
   // focus on Yes, Enter twice marked the next check fine with nobody reading it.
   function answer(i, v) {
     answers[i] = v;
+    // Decision 424: what this walk-through found is kept, so the next one can say "the same check
+    // failed last week". Only a person's own answer: the check that failed, or every check passing.
+    const all = current && answers.length === current.checks.length && answers.every(a => a === "yes");
+    if (current && (v === "no" || all)) {
+      App.api("/api/trouble/outcome", { symptom: current.id, outcome: v === "no" ? "cause" : "clear", check: v === "no" ? i : null }).catch(() => {});
+    }
     paint();
     focusNow();
     const said = $("#ts-said", root);

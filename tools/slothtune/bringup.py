@@ -94,13 +94,13 @@ def motor_test_report(doc, design=None):
     if stopped:
         F.append(advisor.finding("error", "Stopped: a motor pulled hard without turning",
                                  (doc.get("message") or "") + " Run each motor on that shaft alone first: the one that "
-                                 "turns its partner backwards has the wrong inversion."))
+                                 "turns its partner backwards has the wrong inversion.", code="motortest.stalled"))
     for r in run:
         if not r["moved"] and not sim and not stopped:
             F.append(advisor.finding("error", f"{r['name']} didn't turn",
                                      f"It peaked at {r['peak_a']:.1f} A. No current: no power or no signal (its PDH port and "
                                      "breaker, its CAN plug). Current but no motion: jammed, its brake partner holding the "
-                                     "shaft, or it isn't the motor you are looking at."))
+                                     "shaft, or it isn't the motor you are looking at.", code="motortest.no_turn", part=r['name']))
     # Shaft partners: each turns the way its own configuration expects, at the speed the ratios give.
     for p in rows:
         if p["role"] == "run" or not run:
@@ -117,15 +117,15 @@ def motor_test_report(doc, design=None):
             F.append(advisor.finding("error", f"{p['name']} didn't turn with {lead['name']}",
                                      f"They share shaft {dl['shaft']!r}, so {p['name']} should have turned about "
                                      f"{abs(want):.2f} rotations. A belt or gear not engaged, its brake holding, or not the "
-                                     "same shaft after all."))
+                                     "same shaft after all.", code="motortest.follower_still", part=p['name']))
         elif (p["turns"] > 0) != (want > 0):
             F.append(advisor.finding("error", f"{p['name']} turns against {lead['name']}",
                                      f"Turning their shared shaft, {p['name']}'s encoder read {p['turns']:+.2f} rotations where "
                                      f"its configuration expects {want:+.2f}. Run together they would push against each other: "
-                                     "fix its inversion (or, for a follower, its follow inversion) in the code and the design."))
+                                     "fix its inversion (or, for a follower, its follow inversion) in the code and the design.", code="motortest.follower_fights", part=p['name']))
         elif abs(p["turns"] - want) > RATIO_TOL * abs(want):
             F.append(advisor.finding("warn", f"{p['name']} turned {abs(p['turns']):.2f} rotations; the ratios say {abs(want):.2f}",
-                                     "Check both gear ratios in the design file, and for a slipping belt."))
+                                     "Check both gear ratios in the design file, and for a slipping belt.", code="motortest.ratio", part=p['name']))
     # Which PDH channel fed each motor that ran.
     ports = sorted(int(k[3:]) for k in ch if re.fullmatch(r"pdh\d+", k))
     if ports and before and during and len(run) == 1:
@@ -138,7 +138,7 @@ def motor_test_report(doc, design=None):
             if want is not None and want != port:
                 F.append(advisor.finding("error", f"{run[0]['name']} is fed from PDH port {port}; the design says {want}",
                                          "Its power lead is in another port than designed: move it, or fix the design and the "
-                                         "breaker that protects it."))
+                                         "breaker that protects it.", code="motortest.pdh_port", part=run[0]['name']))
     # The one thing only a person can see.
     # With no positive written yet, the person says which way it went (it ran forward, so that way is
     # positive unless the code has it backwards): the page writes it into the design file.
@@ -199,22 +199,22 @@ def sensors_report(doc, design=None):
         d = designed.get(r["name"]) or {}
         where = f"{d.get('type')} {', '.join(str(p) for p in ([d.get('port')] if not isinstance(d.get('port'), list) else d.get('port')))}" if d else r["how"]
         if r["problem"]:
-            F.append(advisor.finding("warn", f"{r['name']} couldn't be read", r["problem"][0].upper() + r["problem"][1:] + "."))
+            F.append(advisor.finding("warn", f"{r['name']} couldn't be read", r["problem"][0].upper() + r["problem"][1:] + ".", code="sensors.unreadable", part=r['name']))
         elif not r["changed"] and not sim:
             F.append(advisor.finding("warn", f"{r['name']} never changed",
                                      f"Trip it while the readout runs: block the beam, press the switch, turn the encoder. If it "
                                      f"still doesn't change, check its plug, its power, and that it is on the port the design "
-                                     f"says ({where})."))
+                                     f"says ({where}).", code="sensors.never_changed", part=r['name']))
     seen = {r["name"] for r in rows}
     missing = [n for n in designed if n not in seen]
     if missing:
         F.append(advisor.finding("info", f"Not in the readout: {', '.join(missing)}",
                                  "The robot doesn't know them: deploy the code with the design file (it lives in "
-                                 "deploy/design), or register them in the code with watchSensor."))
+                                 "deploy/design), or register them in the code with watchSensor.", code="sensors.missing"))
     extra = [r["name"] for r in rows if r["registered"] and design is not None and r["name"] not in designed]
     if extra:
         F.append(advisor.finding("info", f"The code reads {', '.join(extra)}; the design file doesn't list it",
-                                 "Add it to the design file, by the name the code registers it under."))
+                                 "Add it to the design file, by the name the code registers it under.", code="sensors.extra"))
     readable = [r for r in rows if not r["problem"]]
     changed = [r for r in readable if r["changed"]]
     summary = ("Simulator: the ports never change on their own, so only the readout itself was checked." if sim else

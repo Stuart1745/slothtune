@@ -2280,7 +2280,9 @@ def add_runs(ev, runs, robot=None, now=None, live=None, load=None):
     """Decision 394: beside each check that asks for a test, the newest finished run of it already saved
     for this robot, in the same place (blocks or floor): ``last_run`` ``{"file", "ago", "env", "summary",
     "missed", "doubts"}``, or None. It never answers the check: ``doubts`` says why it may no longer hold
-    (old, or the gains it ran with aren't ``live``, the robot's now). ``runs``: runs.list_runs()."""
+    (old, or the gains it ran with aren't ``live``, the robot's now). ``runs``: run summaries newest
+    first, or (decision 416) a function giving them for one test, so a test's last run is found however
+    many other runs were saved since."""
     import datetime
 
     now = now or datetime.datetime.now()
@@ -2289,7 +2291,8 @@ def add_runs(ev, runs, robot=None, now=None, live=None, load=None):
         if a.get("type") != "run" or a.get("test") == "capture":
             continue
         c["last_run"] = None
-        r = next((r for r in runs if r.get("test") == a["test"] and r.get("outcome") == "DONE" and not r.get("practice")
+        rows = runs(a["test"]) if callable(runs) else runs
+        r = next((r for r in rows if r.get("test") == a["test"] and r.get("outcome") == "DONE" and not r.get("practice")
                   and r.get("env") not in ("SIM", None) and a.get("env") in (None, "ANY", r["env"])
                   and (not robot or r.get("robot") == robot)), None)
         try:

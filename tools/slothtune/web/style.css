@@ -491,6 +491,13 @@ table.t tbody th[scope=row] { color: var(--ink); font-size: 13px; }
 .finding .head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .finding .title { font-weight: 600; }
 .finding .why { color: var(--muted); }
+/* Decisions 418 and 420: a problem's history under it, and what changed since it was last clean. */
+.finding .seen { color: var(--ink); }
+.seen-ch { margin-top: 4px; padding: 6px 8px; border-left: var(--mark-w) solid var(--rule); display: grid; gap: 4px; }
+.seen-ch ul, .seen-gone ul { margin: 2px 0 0; padding-left: 18px; }
+.seen-gone { padding: 10px 0; border-top: 1px solid var(--rule); }
+.flag-kept { display: block; margin-top: 2px; }
+.ts-before { margin: 6px 0 0; }
 
 /* ---------------------------------------------------------------- live view */
 .robot-svg { width: 100%; max-width: 520px; aspect-ratio: 1; display: block; margin: 0 auto; }

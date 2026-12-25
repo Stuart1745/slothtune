@@ -34,7 +34,7 @@ def _slug(s):
     return re.sub(r"[^A-Za-z0-9]+", "-", str(s)).strip("-").lower() or "x"
 
 
-def save(result_json, report=None, gains=None, practice=False):
+def save(result_json, report=None, gains=None, practice=False, codes=None):
     os.makedirs(RUNS, exist_ok=True)
     stamp = time.strftime("%Y%m%d-%H%M%S")
     robot = (result_json.get("robot") or {}).get("name") or ("practice" if practice else "robot")
@@ -44,6 +44,8 @@ def save(result_json, report=None, gains=None, practice=False):
     doc["report"] = report
     doc["practice"] = practice or doc.get("practice", False)
     doc["saved"] = stamp
+    if codes is not None:
+        doc["codes"] = codes   # decision 417: what it found by code and part (advisor.run_codes)
     path = os.path.join(RUNS, name)
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(doc, fh, separators=(",", ":"))
@@ -149,8 +151,14 @@ def _summarize(d, f):
              "battery": d.get("battery") or (rep.get("battery") or {}).get("id"),
              "battery_fit": (rep.get("battery") or {}).get("fit"),
              "message": (d.get("message") or "")[:300]}
+        codes = d["codes"] if isinstance(d.get("codes"), list) else finding_codes(rep)
+        if codes is not None:
+            s["codes"] = codes   # decision 417: what it found, by code, so a problem can be followed
         if d.get("test") == "drive_step" and ((d.get("meta") or {}).get("sag") == 1 or str((d.get("args") or {}).get("sag")) in ("1", "1.0")):
             s["sag"] = True   # decision 342: a full-acceleration sag test
+        pods = (d.get("robot") or {}).get("modules")
+        if pods and d.get("module") not in (None, "ALL"):
+            s["pods"] = list(pods)   # a one-pod run: which names are pods, so its history skips the others
         if str(d.get("test") or "").startswith("system_"):
             # Which mechanism, and how fast or how far it went: the Systems walkthrough reads these.
             m = next((re.match(r"system: (.+) \((\w*)", n) for n in d.get("notes") or [] if str(n).startswith("system: ")), None)
@@ -160,10 +168,84 @@ def _summarize(d, f):
     return s
 
 
-def list_runs(limit=50):
+# The levels a problem is followed at, and the most codes kept for one run.
+CODE_LEVELS = ("error", "warn")
+CODES_MAX = 60
+
+
+def finding_codes(report):
+    """Decision 417: what a run's report found, as ``[[code, part or None, level, title]]`` (a finding
+    about several parts is one row for each), errors and warnings only. None when the report is from before
+    findings carried codes: its run is judged again when its history is first asked for
+    (runtrend.fill), never guessed from its words."""
+    F = (report or {}).get("findings")
+    if not isinstance(F, list):
+        return None
+    if F and not any(isinstance(f, dict) and f.get("code") for f in F):
+        return None
+    out = []
+    for f in F:
+        if not isinstance(f, dict) or f.get("level") not in CODE_LEVELS or not f.get("code"):
+            continue
+        part = f.get("part")
+        for p in (part if isinstance(part, list) else [part]):
+            if not any(o[0] == f["code"] and o[1] == p for o in out):
+                out.append([f["code"], p, f["level"], str(f.get("title") or "")[:90]])
+    return out[:CODES_MAX]
+
+
+def summary_of(file):
+    """One saved run's summary by its file name, or None."""
     _load_index()
-    files = sorted(glob.glob(os.path.join(RUNS, "*.json")), reverse=True)[:limit]
-    out = [dict(s) for s in map(_summary, files) if s]
+    s = _summary(os.path.join(RUNS, os.path.basename(file)))
+    return dict(s) if s else None
+
+
+def set_codes(file, codes):
+    """Keeps a run's codes in its summary, once an older run has been judged again."""
+    path = os.path.join(RUNS, os.path.basename(file))
+    hit = _SUMMARIES.get(path)
+    if not hit or not isinstance(hit[1], dict):
+        return False
+    hit[1]["codes"] = codes
+    _INDEX["dirty"] = True
+    return True
+
+
+def flush():
+    """Writes the summaries' file if anything in it changed."""
+    _save_index()
+
+
+def list_runs(limit=50, *, test=None, robot=None, real=False, env=None, where=None):
+    """Saved runs' summaries, newest first: at most ``limit`` (None: every one).
+
+    Decision 416: with ``test`` (a name or several), ``robot`` (any case), ``real`` (never a practice
+    run or the simulator's), ``env`` (one or several) or ``where`` (a test of the summary), the limit
+    counts the runs that MATCH. It used to count the newest files of any kind and filter afterwards,
+    so a busy day of other tests (179 runs in one day, 12-05) pushed a robot's history out of every
+    window without a word. Every file is looked at by its summary, never its samples."""
+    _load_index()
+    files = sorted(glob.glob(os.path.join(RUNS, "*.json")), reverse=True)
+    if test is None and robot is None and not real and env is None and where is None:
+        out = [dict(s) for s in map(_summary, files if limit is None else files[:limit]) if s]
+        _save_index()
+        return out
+    tests = None if test is None else {test} if isinstance(test, str) else set(test)
+    envs = None if env is None else {env} if isinstance(env, str) else set(env)
+    who = str(robot).lower() if robot is not None else None
+    out = []
+    for f in files:
+        if limit is not None and len(out) >= limit:
+            break
+        s = _summary(f)
+        if (not s or (tests is not None and s.get("test") not in tests)
+                or (envs is not None and s.get("env") not in envs)
+                or (real and (s.get("practice") or s.get("env") == "SIM"))
+                or (who is not None and str(s.get("robot") or "").lower() != who)
+                or (where is not None and not where(s))):
+            continue
+        out.append(dict(s))
     _save_index()
     return out
 

@@ -5,6 +5,7 @@
   const root = $("#tab-runs");
   let filter = "all";
   let mineOnly = true;
+  let limit = 100;   // decision 416: how many of the runs that match the filter are listed
   // Robot runs are the real robot only: the simulator's sensors are perfect, and the practice pod is a model.
   const KIND = x => x.practice ? "practice" : x.env === "SIM" ? "sim" : "robot";
   const stamp = s => {
@@ -18,8 +19,9 @@
   const LOGS_2026 = "AdvantageKit writes one log per power-up: to the USB stick in the roboRIO (/U/logs) or, on a roboRIO 2 with no stick, to its SD card (/home/lvuser/logs; to download those, set AdvantageScope's roboRIO log folder to that path). A roboRIO 1 without a stick keeps no logs.";
   const LOGS_2027 = "On a 2027 SystemCore, AdvantageKit writes one log per power-up to /home/systemcore/logs, or to a USB stick at /u/logs (its 2027 alpha still names it /U/logs: the same stick).";
   async function paint() {
-    const r = await App.api("/api/runs");
     const robot = App.state.project;
+    // Decision 416: the server filters, so the list is the newest runs of THIS kind and robot.
+    const r = await App.api("/api/runs?" + new URLSearchParams({ kind: filter === "all" ? "" : filter, robot: mineOnly && robot ? robot : "", limit }));
     const list = (r.runs || []).filter(x => (filter === "all" || KIND(x) === filter)
       && (!mineOnly || !robot || !x.robot || x.robot === robot));
     // Only this robot's runs: its name in every row says nothing, and the Robot column goes.
@@ -41,7 +43,7 @@
           ${x.test === "straight" ? ` <button class="btn small" data-tape="${esc(x.file)}" data-tip="runs.tape" data-quiet>Enter tape</button>` : ""}</td>
           ${oneRobot ? "" : `<td class="nowrap">${esc(x.robot || "")}</td>`}<td class="nowrap">${esc(testName(x.test))}</td><td class="nowrap">${{ practice: "Practice pod", sim: "Simulator" }[KIND(x)] || esc(whereWord(x.env || ""))}</td>
           <td class="nowrap">${x.outcome === "DONE" ? "finished" : esc((x.outcome || "").toLowerCase())}</td><td class="num">${x.score == null || x.outcome !== "DONE" ? "–" : x.score}</td><td class="small">${esc(x.summary || "")}</td></tr>`).join("")}
-      </tbody></table></div>` : `<div class="empty">No runs ${filter === "all" ? "yet" : "of this kind yet"}.</div>`}</div>${logs}</div>`;
+      </tbody></table></div>${r.more ? `<div class="row"><button class="btn small" id="runs-more" data-tip="runs.more">Show 100 older runs</button><span class="small muted">Showing the newest ${list.length}.</span></div>` : ""}` : `<div class="empty">No runs ${filter === "all" ? "yet" : "of this kind yet"}.</div>`}</div>${logs}</div>`;
     $$("#rf button", root).forEach(b => { b.classList.toggle("on", b.dataset.f === filter); b.setAttribute("aria-pressed", String(b.dataset.f === filter)); b.onclick = () => { filter = b.dataset.f; paint(); }; });
     $$("[data-open]", root).forEach(b => b.onclick = async () => {
       const d = await App.api("/api/runs/" + encodeURIComponent(b.dataset.open));
@@ -49,6 +51,8 @@
       App.show("tune");
       Tune.show(d);
     });
+    const more = $("#runs-more", root);
+    if (more) more.onclick = () => { limit += 100; paint(); };
     $$("[data-tape]", root).forEach(b => b.onclick = () => tape(b.dataset.tape));
     const mineBox = $("#rf-mine", root);
     if (mineBox) mineBox.onchange = () => { mineOnly = mineBox.checked; paint(); };

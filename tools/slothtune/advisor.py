@@ -30,6 +30,7 @@ or halves a gain, because two changes at once cannot be told apart in the next r
 from __future__ import annotations
 
 import math
+import re
 
 from . import analysis as A
 from . import battery
@@ -77,12 +78,62 @@ STEER_CURRENT_LIMIT_DEFAULT = 20.0
 DRIVE_CURRENT_LIMIT_DEFAULT = 40.0
 
 
-def finding(level, title, why, action=None, **extra):
+def finding(level, title, why, action=None, *, code=None, part=None, **extra):
+    """One thing a report says. ``code`` (decision 417) names WHAT it found, the same in every run
+    however its numbers and its words change; ``part`` names the pod, motor or sensor it is about (a
+    name, or several). Together they are how one problem is followed from run to run (runtrend.py):
+    a title can't be, since it carries the run's own numbers."""
     f = {"level": level, "title": title, "why": why}
     if action:
         f["action"] = action
+    if code:
+        f["code"] = code
+    if part:
+        f["part"] = part if isinstance(part, str) else [str(p) for p in part]
     f.update(extra)
     return f
+
+
+POD_TESTS = ("steer_step", "drive_step")   # the tests Tune drive train shows one pod at a time
+
+
+def run_codes(result, gains=None, report=None, **kw):
+    """Decision 417: everything a run found, by code and part, for its summary (``runs.finding_codes``'
+    rows). For a test read pod by pod, each pod's own view is judged too and what it finds is kept
+    under that pod's name, so one pod's history can be told from another's: the whole-robot report
+    says "rings" for the worst pod, and which pod that is changes from run to run."""
+    from . import runs
+    rep = report if report is not None else analyze(result, gains, **kw)
+    out = list(runs.finding_codes(rep) or [])
+    names = list((result.get("robot") or {}).get("modules") or [])
+    mod = result.get("module") or "ALL"
+
+    def add(c, part):
+        if not any(o[0] == c[0] and o[1] == part for o in out):
+            out.append([c[0], part, c[2], c[3] if len(c) > 3 else ""])
+    if result.get("test") in POD_TESTS and mod == "ALL" and len(names) > 1:
+        base = dict(result, gains=gains or result.get("gains") or {})
+        more = {k: v for k, v in kw.items() if k != "tried"}
+        for n in names:
+            try:
+                pd = pod_doc(base, n)
+                found = runs.finding_codes(analyze(pd, pd.get("gains"), **more)) or []
+            except Exception:  # noqa: BLE001 - one pod that can't be judged alone never costs the run its codes
+                continue
+            for c in found:
+                add(c, c[1] or n)
+    elif mod != "ALL" and mod in names:
+        for c in list(out):
+            if not c[1]:
+                add(c, mod)   # a one-pod run: what it found is that pod's
+    return out[:runs.CODES_MAX]
+
+
+def auto_code(title):
+    """A code for a finding that was given none: its title without its numbers. Only as stable as the
+    words are, so every finding() call names its own (tests/test_finding_codes_417.py)."""
+    words = re.findall(r"[a-z]+", re.sub(r"\d[\d.,]*", " ", str(title or "").lower()))
+    return "auto." + "_".join(words[:6])
 
 
 def gains_action(**values):
@@ -206,7 +257,7 @@ def _practice_note(result, report):
         note = finding(
             "info", "Practice pod, not the robot",
             "These numbers come from a physics model of a MAXSwerve module. Use it to learn what "
-            "each gain does. Keep only gains measured on the robot.")
+            "each gain does. Keep only gains measured on the robot.", code="run.practice")
         note["kind"] = "practice"  # the GUI already says this in a banner, so it can skip this one
         report["findings"].insert(0, note)
 
@@ -331,7 +382,7 @@ def holes_finding(modules):
         "The laptop got no samples from the robot for that long: the Wi-Fi link, a full CAN bus or a robot "
         "loop that ran late. A step measured across a hole reads late or misses its peak, so it is left out "
         "of the score. One now and then is normal; holes in most runs mean the link needs looking at "
-        "(Troubleshoot, the connection checks).")
+        "(Troubleshoot, the connection checks).", code="run.holes")
 
 
 def steer_rest(t, sp, absolute):
@@ -359,12 +410,12 @@ def robot_backlash(robot):
     steering, the median over its last BACKLASH_RUNS steering runs on the robot (one run is noisy);
     drive, its latest drive_backlash run on the floor. Cached until a new run is saved."""
     from . import runs   # runs never imports the advisor; a late import keeps it that way
-    rows = runs.list_runs(300)
-    key = (robot, rows[0]["file"] if rows else None)
+    # Decision 416: this robot's finished slack runs, however many other runs were saved since.
+    mine = runs.list_runs(60, robot=robot, test=("steer_step", "drive_backlash"),
+                          where=lambda r: not r.get("practice") and r.get("outcome") == "DONE")
+    key = (robot, mine[0]["file"] if mine else None)
     if key in _BACKLASH_CACHE:
         return _BACKLASH_CACHE[key]
-    mine = [r for r in rows if not r.get("practice") and r.get("outcome") == "DONE"
-            and (robot is None or r.get("robot") == robot)]
     per, used = {}, 0
     for r in [r for r in mine if r.get("test") == "steer_step" and r.get("env") in ("BLOCKS", "FIELD")][:BACKLASH_RUNS]:
         try:
@@ -537,7 +588,7 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
                 "The module turned the opposite way to the command and kept going. That is positive "
                 "feedback: the steering motor and the sensor it is controlled by disagree about which "
                 "way is positive. No gain fixes it.",
-                {"type": "troubleshoot", "symptom": "pod_wrong_direction"}))
+                {"type": "troubleshoot", "symptom": "pod_wrong_direction"}, code="steer.runaway", part=name))
         # No step at all (a run stopped inside its settle phase) says nothing about the module: "barely
         # moved" there blamed a CAN ID for a setpoint that never changed.
         if steps and moved < 0.2 and not runaway:
@@ -545,7 +596,7 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
                 "error", f"{name}: steering barely moved",
                 "The setpoint changed but the angle did not follow. Usually a CAN ID, an unplugged "
                 "encoder, a breaker, or kP so small the motor cannot overcome friction.",
-                {"type": "troubleshoot", "symptom": "pod_not_moving"}))
+                {"type": "troubleshoot", "symptom": "pod_not_moving"}, code="steer.barely_moved", part=name))
         L, S = summ.get("large", {}), summ.get("small", {})
         worst["large_seen"] = worst["large_seen"] or bool(L)
         worst["small_seen"] = worst["small_seen"] or bool(S)
@@ -659,20 +710,20 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
             + ". Its numbers can't say what the shared gains do, so no advice comes from it and the auto-tuner "
             "doesn't learn from it. Put every pod on the shared gains (this does it) and run again, or judge "
             "each pod on its own under Each pod.",
-            gains_action(**{f"Steer__{k}": v for k, v in shared.items()})))
+            gains_action(**{f"Steer__{k}": v for k, v in shared.items()}), code="steer.pods_differ"))
         have_gains = False
 
     if env == "SIM":
         F.append(finding(
             "info", "Simulation: gains have no effect here",
             "YAGSL drives simulated modules with its own controller, so this run proves the test "
-            "and the tools work. Tune on blocks first, then on the floor."))
+            "and the tools work. Tune on blocks first, then on the floor.", code="steer.sim_no_effect"))
     if env == "BLOCKS":
         F.append(finding(
             "info", "On blocks: confirm on the floor before keeping these",
             "Carpet scrub loads the steering several times harder than air. Gains that look perfect "
             "on blocks usually leave the wheel short of its target on the floor. Finish this step "
-            "with the robot on the floor (it does not drive, the wheels only turn in place)."))
+            "with the robot on the floor (it does not drive, the wheels only turn in place).", code="steer.on_blocks"))
 
     floor = env in ("FIELD", "") or result.get("practice_surface") == "floor"
     sse_limit = max(T["small_sse_deg"] if floor else 0.5, slack_floor)   # decision 200 (A)
@@ -681,7 +732,7 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
             "info", f"Small-step goal {slack_floor:.2f}°: the gear slack allows no better",
             f"The steering gearing has up to {max(slacks):.2f}° of slack, so a wheel rests up to half of it off "
             "its target depending on which way it came, and the absolute encoder reads in 0.35° steps. No gain "
-            "removes that, so the goal and the advice stop there."))
+            "removes that, so the goal and the advice stop there.", code="steer.slack_floor"))
     # Decision 200 (B): a loop on the absolute encoder rocking across the slack.
     # Decision 400: and a loop on the motor's encoder whose wheels rock past the goal (the integral
     # term and friction do it there). Before, only a loop on the absolute encoder was told.
@@ -707,7 +758,7 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
             "rule. The goals allow for it (rise under "
             f"{U.duration(T['large_rise_s'])}, settle under {U.duration(T['settle_s'])}). With these gains a lower "
             "ramp may hold steady and line up faster: try it live, watch for jitter, and keep it only if the "
-            "wheels stay steady."))
+            "wheels stay steady.", code="steer.ramp_lag"))
 
     team_ramp = revspecs.STEER_RAMP_S
     if have_gains and hunt:
@@ -728,7 +779,7 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
                "kP pushes the motor across the slack every time the wheel is a hair off. Lower kP 20%.")
             + " (A SPARK can also be told to leave errors under half the slack alone, REVLib's allowed closed-loop "
             "error; Sloth Tune doesn't set it yet.)",
-            gains_action(Steer__kI=kI * 0.5) if kI > 0 else gains_action(Steer__kP=kP * 0.8)))
+            gains_action(Steer__kI=kI * 0.5) if kI > 0 else gains_action(Steer__kP=kP * 0.8), code="steer.hunts", part=hunt))
     elif have_gains and ramp > team_ramp + 0.02 and (worst["os"] > 5 or worst["osc"] >= 1
                                                      or nz(worst["rise"]) > T["large_rise_s"]):
         F.append(finding(
@@ -737,7 +788,7 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
             "slew-limited. That is added lag in a position loop: it slows the response and, with any "
             f"real kP, makes it overshoot. Our robots run {team_ramp:g} s, the steadiest found so far "
             "(lower jittered). Change only this, then run the same test again.",
-            gains_action(Steer__RampS=team_ramp)))
+            gains_action(Steer__RampS=team_ramp), code="steer.ramp_rate"))
     elif (have_gains and kI > 0 and worst["os_small"] > T["overshoot_pct"]
           and worst["os_large"] <= T["overshoot_pct"] and worst["osc"] < 2):
         # Decision 186 (Black team 12-03): kI alone took overshoot from 3.8% to 16.9%, all of it on the
@@ -747,7 +798,7 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
             "Big moves arrive cleanly and only the small corrections go past: that is kI, building up "
             "while the wheel closes the last few degrees (inside IZone) and carrying it through. Halve kI; "
             "lowering kP would only make the big moves slower.",
-            gains_action(Steer__kI=kI * 0.5)))
+            gains_action(Steer__kI=kI * 0.5), code="steer.overshoot_small"))
     elif worst["osc"] >= 2 or worst["os"] > 15:
         if have_gains and kD < 3 * kP:
             new_kd = min(2.0, max(kP * 5, kD * 2 if kD > 0 else kP * 5))
@@ -756,7 +807,7 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
                 "The module swings past its target and back. kD pushes back in proportion to how "
                 "fast the error is closing, which brakes the module as it arrives. On a SPARK, kD is "
                 f"per 1 ms step, so kD = kP x 5 means 'look 5 ms ahead'. Try kD {new_kd:.4g}.",
-                gains_action(Steer__kD=new_kd)))
+                gains_action(Steer__kD=new_kd), code="steer.rings"))
         elif have_gains and shut_below:
             integral = lo_why == "short" and kI == 0
             F.append(finding(
@@ -767,7 +818,7 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
                 + (", and let a small integral term, limited to the last few degrees by IZone, finish "
                    "small moves." if integral else ": that is as quick as steering gets at this ramp and damping."),
                 gains_action(Steer__kP=lo, Steer__kI=min(0.01, lo / 100), Steer__IZone=3.0) if integral
-                else gains_action(Steer__kP=lo)))
+                else gains_action(Steer__kP=lo), code="steer.kp_window"))
         elif have_gains:
             new_kp = _clamp_ratio(kP * 0.7, kP)
             halfway = lo is not None and new_kp <= lo
@@ -777,13 +828,13 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
                 "aggressive for the delay in it. "
                 + (f"At kP {lo:.4g} it {SOFT_WORDS[lo_why]}, so go halfway: {(kP + lo) / 2:.4g}."
                    if halfway else "Back kP off by 30%."),
-                gains_action(Steer__kP=(kP + lo) / 2 if halfway else new_kp)))
+                gains_action(Steer__kP=(kP + lo) / 2 if halfway else new_kp), code="steer.rings_damped"))
     elif worst["os"] > T["overshoot_pct"] and have_gains:
         new_kd = max(kD, kP * 3) if kD < kP * 3 else kD * 1.5
         F.append(finding(
             "warn", f"Overshoots {worst['os']:.0f}%",
             "A little past and back. More kD will catch it at the end of the move without slowing "
-            "the start much.", gains_action(Steer__kD=min(2.0, new_kd))))
+            "the start much.", gains_action(Steer__kD=min(2.0, new_kd)), code="steer.overshoot"))
     elif nz(worst["sse"]) > sse_limit or unsettled_frac > 0.25:
         if have_gains:
             if worst["os"] < 3 and not shut_above:
@@ -800,14 +851,14 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
                     f"so this one is about {lateral:.1f} in per 10 ft. "
                     + (f"kP {hi:.4g} went past earlier, so go halfway: {new_kp:.4g}." if halfway
                        else "Raise kP 50%."),
-                    gains_action(Steer__kP=new_kp)))
+                    gains_action(Steer__kP=new_kp), code="steer.stops_short"))
             elif kI == 0:
                 F.append(finding(
                     "warn", "Friction leaves an error and kP cannot go higher without overshoot",
                     (f"kP {hi:.4g} already went past. " if shut_above else "")
                     + "Add a small integral term, limited to the last few degrees by IZone so it cannot "
                     "wind up during big moves. kI = kP / 100 per ms with a 3 degree IZone is a safe "
-                    "start.", gains_action(Steer__kI=min(0.01, kP / 100), Steer__IZone=3.0)))
+                    "start.", gains_action(Steer__kI=min(0.01, kP / 100), Steer__IZone=3.0), code="steer.friction_error"))
     elif nz(worst["rise"]) > T["large_rise_s"]:
         if worst["sat"] >= 0.5:
             F.append(finding(
@@ -818,13 +869,13 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
                 f"A steering NEO 550 is held to a low limit ({current_limit:.0f} A here) because it has the least "
                 "heat capacity of any motor on the robot, so this is as fast as the hardware allows. What still helps: "
                 "less steering friction (worn tread scrubbing, a tight bearing), and later a motion "
-                "profile that plans each move instead of slamming into it."))
+                "profile that plans each move instead of slamming into it.", code="steer.slow_saturated"))
         elif have_gains and steer_rise_bound(tried, probe):
             F.append(finding(
                 "info", f"Big moves take {U.duration(worst['rise'])} however high kP goes",
                 "An earlier run with kP 30% lower took about as long, so something other than kP sets "
                 f"the pace: at a {ramp:.2f} s steering ramp, mostly the ramp. More kP would only trade it "
-                "for overshoot, so this is as quick as steering gets here."))
+                "for overshoot, so this is as quick as steering gets here.", code="steer.slow_any_kp"))
         elif have_gains and not shut_above:
             new_kp = _clamp_ratio(kP * 1.4, kP)
             halfway = hi is not None and new_kp >= hi
@@ -833,7 +884,7 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
                 "There is room to be more aggressive: no overshoot and the motor is not working "
                 "flat out. " + (f"kP {hi:.4g} went past earlier, so go halfway: {(kP + hi) / 2:.4g}."
                                 if halfway else "Raise kP 40%."),
-                gains_action(Steer__kP=(kP + hi) / 2 if halfway else new_kp)))
+                gains_action(Steer__kP=(kP + hi) / 2 if halfway else new_kp), code="steer.slow"))
 
     F.extend(steer_ratio_findings(result))
     if worst["asym"] > 0.3:
@@ -841,14 +892,14 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
             "warn", f"Turns {worst['asym'] * 100:.0f}% faster one way than the other",
             "Gains are symmetric, so a direction-dependent response is mechanical: a rubbing belt or "
             "gear, a tight bearing, or a wire dragging. Fix the mechanism, not the gains.",
-            {"type": "troubleshoot", "symptom": "pod_slow"}))
+            {"type": "troubleshoot", "symptom": "pod_slow"}, code="steer.asymmetric"))
     if worst["noise"] > T["noise_deg"] and not hunt:   # hunting is said above, with its own advice
         F.append(finding(
             "warn", f"Jitters {worst['noise']:.2f}° once settled",
             "A settled module should sit still. Jitter comes from too much kD amplifying encoder "
             "noise, from backlash with high kP, or from a loose encoder magnet.",
             gains_action(Steer__kD=kD * 0.5) if have_gains and kD > 0 else
-            {"type": "troubleshoot", "symptom": "pod_oscillates"}))
+            {"type": "troubleshoot", "symptom": "pod_oscillates"}, code="steer.jitter"))
     report["encoder_warn_deg"] = encoder_warn_deg
     # Decision 197: each pod's steering backlash, and the lines it suggests.
     backlash = {n: m.get("backlash_deg") for n, m in report["modules"].items() if m.get("backlash_deg") is not None}
@@ -862,14 +913,14 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
             "settle apart depending on which way the wheel arrived. Under about 0.35° is the absolute encoder's "
             f"own step. It suggests warning past {s['encoder_warn_deg']}° (the slack plus the sensors' own "
             f"resolution) and an auto-sync deadband of {s['sync_deadband_deg']}° (past the slack, so it doesn't "
-            "reset on every change of direction): Use these, under the steering gains."))
+            "reset on every change of direction): Use these, under the steering gains.", code="steer.backlash"))
     if worst["disagree"] > encoder_warn_deg:   # decisions 194-195: the robot's line, 1 deg by default (was 1.5)
         F.append(finding(
             "info", f"Motor encoder and absolute encoder differ by {worst['disagree']:.1f}°",
             "Steering is controlled by one sensor and measured by the other. A gap this size is "
             "gear backlash or the motor encoder drifting since boot; it shows up as a module that "
             "is 'aligned' by one sensor and not the other. Turning on encoder auto-sync, or steering "
-            "on the absolute encoder, removes it.", {"type": "troubleshoot", "symptom": "pod_drifts"}))
+            "on the absolute encoder, removes it.", {"type": "troubleshoot", "symptom": "pod_drifts"}, code="steer.encoders_differ"))
 
     met = sum(t["met"] for t in report["targets"])
     if not any(f["level"] in ("warn", "error") for f in F):
@@ -879,7 +930,7 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
         F.append(finding(
             "ok", "Steering meets every goal" if all_met else "Steering is as good as its limits allow",
             "Save these gains so they survive a restart. Then run it once more on the floor if this "
-            "was on blocks.", {"type": "save", "what": "steer_pid"}))
+            "was on blocks.", {"type": "save", "what": "steer_pid"}, code="steer.ok"))
     rise = f"{U.duration(worst['rise'])}" if A.finite(worst["rise"]) else "never finished"
     sse = f"{worst['sse']:.2f}°" if A.finite(worst["sse"]) else "never settled"
     report["summary"] = (f"Steering: {met} of {len(report['targets'])} goals met; large-step rise "
@@ -952,18 +1003,18 @@ def drive_backlash_report(result, wheel_d_in=None, drive_gear=None):
     if sim:
         F.append(finding("info", "Simulation: no gear slack here",
                          "The simulator's gearboxes have no backlash, so this run checks the push sequence only. "
-                         "Measure it on the robot, on the floor."))
+                         "Measure it on the robot, on the floor.", code="dbacklash.sim"))
     still = [] if sim else [n for n, m in M.items() if m["slack_mm"] < 0.05]
     rolled = [] if sim else [n for n, m in M.items() if m["slack_mm"] > 15]
     if still:
         push = f"A {volts:g} V push" if isinstance(volts, (int, float)) else "The push"
         F.append(finding("warn", f"{', '.join(still)}: the motor didn't turn",
                          push + " wasn't enough to turn that gearbox at all, so its slack wasn't found. Run it again "
-                         "with a little more push (Push volts, under the gains), still too little to move the robot."))
+                         "with a little more push (Push volts, under the gains), still too little to move the robot.", code="dbacklash.no_turn", part=still))
     if rolled:
         F.append(finding("warn", f"{', '.join(rolled)}: turned far more than gear slack",
                          "Over 15 mm at the tread is the wheel itself turning: slipping on the floor, or the robot "
-                         "shifting. Run it again with less push, on carpet that grips."))
+                         "shifting. Run it again with less push, on carpet that grips.", code="dbacklash.rolled", part=rolled))
     tread = ", ".join(f"{n} {m['slack_mm']:.2f} mm" for n, m in M.items())
     at_motor = ", ".join(f"{n} {m['motor_deg']:.0f}°" for n, m in M.items() if m["motor_deg"] is not None)
     F.append(finding(
@@ -971,7 +1022,7 @@ def drive_backlash_report(result, wheel_d_in=None, drive_gear=None):
         "The slack in each drive gearbox: how far the motor turns between pushing one way and the other before "
         f"it meets the loaded wheel. At the tread that is {tread}" + (f"; at the motor {at_motor}" if at_motor else "")
         + ". It shows in the speed loop as a dead spot whenever a wheel changes from driving to braking, and in "
-        "odometry as distance that never reached the floor."))
+        "odometry as distance that never reached the floor.", code="dbacklash.measured"))
     report["summary"] = "Drive backlash at the wheel: " + ", ".join(f"{n} {m['wheel_deg']:.2f}°" for n, m in M.items()) + "."
     return _finish(report)
 
@@ -1085,7 +1136,7 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
                 "the angle the module is pointing. Either this drive motor's inversion is wrong, or "
                 "the module's absolute offset is 180° out and the other modules are right. Check "
                 "the offset first: a mixed set of drive inversions is how that mistake hides.",
-                {"type": "troubleshoot", "symptom": "wheel_backwards"}))
+                {"type": "troubleshoot", "symptom": "wheel_backwards"}, code="drive.backwards", part=name))
         if A.finite(d):
             dead.append(d)
         # Decision 200 (C): with this pod's slack measured, the steps that cross it are left out of
@@ -1111,7 +1162,7 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
             "Where the motor's push reverses (from speeding up to slowing down, or back), it first turns "
             "through its gearbox's slack, measured at " + ", ".join(f"{n} {drive_backlash[n]:.0f}°" for n in skipped)
             + " at the motor, and its speed reading jumps and dips before the wheel answers. That is the "
-            "gearing, so those steps are left out of overshoot and ringing."))
+            "gearing, so those steps are left out of overshoot and ringing.", code="drive.slack_steps"))
     # Only where the slack is measured: without slack a flip after a stop is the loop's ringing, which the
     # overshoot advice below already answers (the practice pod rings so at a high kP).
     chatter = {n: m["chatter_flips"] for n, m in report["modules"].items()
@@ -1127,14 +1178,14 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
             "across the gear slack, which wears the gears and wastes battery." + slack_words
             + (" kD on a velocity loop drives it hardest: set it to 0." if kD_now > 0 else " Lower kP 30%."),
             gains_action(Drive__kD=0.0) if kD_now > 0 else
-            gains_action(Drive__kP=_clamp_ratio(kP_now * 0.7, kP_now)) if A.finite(kP_now) else None))
+            gains_action(Drive__kP=_clamp_ratio(kP_now * 0.7, kP_now)) if A.finite(kP_now) else None, code="drive.chatter", part=chatter))
     if flipped:
         report["flipped"] = flipped
         F.append(finding(
             "info", f"Turned around 180°: {', '.join(flipped)}",
             "Rather than swing a module more than 90°, YAGSL points it the other way and runs its wheel "
             "backward, so these wheels turned opposite to the command on purpose. Each is judged with that "
-            "flip; nothing is wrong with them. (Their speed lines on the graph read negative.)"))
+            "flip; nothing is wrong with them. (Their speed lines on the graph read negative.)", code="drive.flipped", part=flipped))
     errs = low_err + high_err
     sse_frac = max(errs) if errs else float("nan")
     spread = max((A.spread_percent(vs) for vs in steady.values() if len(vs) > 1), default=0.0)
@@ -1198,10 +1249,10 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
             "info", "On blocks: direction, friction and delay only",
             "With the wheels in the air the motor turns about a fiftieth of the inertia it sees "
             "carrying the robot, so every gain looks far stronger here than on carpet. Use this "
-            "run to confirm direction and delay; tune the velocity loop on the floor."))
+            "run to confirm direction and delay; tune the velocity loop on the floor.", code="drive.on_blocks"))
     if env == "SIM":
         F.append(finding("info", "Simulation: gains have no effect here",
-                         "This proves the test runs. Tune on the floor."))
+                         "This proves the test runs. Tune on the floor.", code="drive.sim_no_effect"))
 
     if A.finite(dead_t) and dead_t > DRIVE_TARGETS["dead_time_s"]:
         # Attribute the delay before prescribing for it: ramp first, then the sensor filter.
@@ -1210,7 +1261,7 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
                 "warn", f"{U.duration(dead_t)} before the wheel responds: the ramp rate is part of it",
                 f"A {ramp:.2f} s ramp lets the output climb only {12 / ramp:.0f} V per second, so the "
                 "first volts of every correction arrive late. The current limit is what protects the "
-                "wheels and gearbox; 0.05 s is plenty of ramp.", gains_action(Drive__RampS=0.05)))
+                "wheels and gearbox; 0.05 s is plenty of ramp.", gains_action(Drive__RampS=0.05), code="drive.dead_ramp"))
         elif (period or sensor_period) > 16:
             F.append(finding(
                 "warn", f"Speed is measured {U.duration(dead_t)} late",
@@ -1218,12 +1269,12 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
                 f"{sensor_words}, and YAGSL doesn't shorten that window for a NEO (it sets a different, "
                 "quadrature, filter). Delay caps how hard the velocity loop can push before it "
                 "oscillates. Try a 16 ms x 2 window and run this again: less delay, a little more noise.",
-                gains_action(Drive__VelPeriodMs=16, Drive__VelDepth=2)))
+                gains_action(Drive__VelPeriodMs=16, Drive__VelDepth=2), code="drive.speed_late"))
         else:
             F.append(finding(
                 "info", f"{U.duration(dead_t)} of delay remains",
                 "With the ramp and the sensor window already short, what is left is the 20 ms robot "
-                "loop and CAN. That is normal; tune the gains around it."))
+                "loop and CAN. That is normal; tune the gains around it.", code="drive.delay"))
     if jitter > DRIVE_TARGETS["jitter_mps"] and have and (kP > 0.15 or kD > 0):
         F.append(finding(
             "warn", f"Speed buzzes ±{U.speed(jitter)} while holding a constant command",
@@ -1235,14 +1286,14 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
              "large kP turns every bump in the carpet and every flicker of the short speed window into "
              "a voltage kick, and kD on a velocity loop multiplies them again - you hear it as a buzz and "
              "see it as heat. Set kD to 0 and halve kP; a measured feedforward does the real work."),
-            gains_action(Drive__kP=_clamp_ratio(kP * 0.5, kP), Drive__kD=0.0)))
+            gains_action(Drive__kP=_clamp_ratio(kP * 0.5, kP), Drive__kD=0.0), code="drive.buzz"))
     elif (osc >= 2 or os_ > 20) and not (ka_measured and A.finite(kP) and kP <= 0.06) and not ff_first:
         if have:
             F.append(finding(
                 "warn", f"Speed overshoots {os_:.0f}% and rings",
                 "The velocity loop is too aggressive for its measurement delay. kD on a velocity "
                 "loop mostly amplifies encoder noise; set it to 0 and lower kP 40%.",
-                gains_action(Drive__kP=_clamp_ratio(kP * 0.6, kP), Drive__kD=0.0)))
+                gains_action(Drive__kP=_clamp_ratio(kP * 0.6, kP), Drive__kD=0.0), code="drive.rings"))
     elif level == LV.FLAT_OUT and A.finite(reached) and reached < FLAT_OUT_REACH:
         # Decision 269: at full stick the wheels run out of battery, not gains: no gain to change.
         F.append(finding(
@@ -1250,7 +1301,7 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
             "Flat out, the slowest wheel got to " + f"{reached * 100:.0f}% of the {U.fps(max(abs(r) for r in steady) if steady else 0):.1f} ft/s "
             "it was told. Above about 90% is the battery and the motor's own limit; under it, look for a tired "
             "battery (the voltage graph), a drive current limit set low, or a module that binds or rubs. The "
-            "speed loop's gains can't add speed the motor doesn't have."))
+            "speed loop's gains can't add speed the motor doesn't have.", code="drive.top_speed"))
     elif level != LV.FLAT_OUT and A.finite(sse_frac) and sse_frac > DRIVE_TARGETS["sse_frac"]:
         lo = report["worst"]["low_speed_error"]
         hi = report["worst"]["high_speed_error"]
@@ -1265,7 +1316,7 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
                    if os_ > 20 or osc >= 2 else "")
                 + (" The error is worst at low speed, which is the missing kS." if
                    A.finite(lo) and A.finite(hi) and lo > 1.5 * hi else ""),
-                {"type": "run", "test": "drive_ff", "env": "FIELD", "args": {}}))
+                {"type": "run", "test": "drive_ff", "env": "FIELD", "args": {}}, code="drive.off_target_no_ff"))
         elif sse_frac > FF_MISFIT_FRAC and _ff_misfit(gains, kind, result, wheel_d_in, kP):
             F.append(finding(
                 "warn", f"Holds speed {sse_frac * 100:.0f}% off target: the feedforward doesn't fit this robot",
@@ -1273,14 +1324,14 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
                 "Off by this much, it was measured somewhere else (on blocks, on other carpet), with "
                 "another motor, or the robot has changed since. Raising kP to cover it makes the loop "
                 "ring before it fixes the error. Measure drive_ff again, on this floor.",
-                {"type": "run", "test": "drive_ff", "env": "FIELD", "args": {}}))
+                {"type": "run", "test": "drive_ff", "env": "FIELD", "args": {}}, code="drive.off_target_ff_misfit"))
         elif have:
             new_kp = 0.04 if kP < 0.01 else _clamp_ratio(kP * 1.5, kP)
             F.append(finding(
                 "warn", f"Holds speed {sse_frac * 100:.0f}% off target",
                 "With a measured feedforward this is what kP is for. REV's own MAXSwerve example "
                 f"uses about 0.04 duty per m/s. Try kP {new_kp:.3g}.",
-                gains_action(Drive__kP=new_kp)))
+                gains_action(Drive__kP=new_kp), code="drive.off_target"))
     elif os_ > DRIVE_TARGETS["overshoot_pct"] and have:
         if ka_measured and kP <= 0.06:
             F.append(finding(
@@ -1289,12 +1340,12 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
                 "for one loop - a big voltage kick - so a step test overshoots even with a gentle "
                 "kP. PathPlanner paths are smooth and never ask for that. If drivers feel a lurch "
                 "when slamming the stick, add a slew-rate limiter to the stick inputs rather than "
-                "detuning the loop."))
+                "detuning the loop.", code="drive.overshoot_ff_kick"))
         else:
             F.append(finding(
                 "warn", f"Overshoots {os_:.0f}% on a step",
                 "Some overshoot on a hard step is expected, but this much shows up as a lurch. "
-                "Lower kP 25%.", gains_action(Drive__kP=_clamp_ratio(kP * 0.75, kP))))
+                "Lower kP 25%.", gains_action(Drive__kP=_clamp_ratio(kP * 0.75, kP)), code="drive.overshoot"))
     F.extend(drive_ratio_findings(result))
     if spread > DRIVE_TARGETS["module_spread_pct"]:
         F.append(finding(
@@ -1302,14 +1353,14 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
             "One corner runs slower than the others for the same request, which pulls the robot "
             "off a straight line. A per-module feedforward fixes small differences; a big one is "
             "mechanical (a dragging brake, worn tread, a different gear).",
-            {"type": "run", "test": "drive_ff", "env": "FIELD", "args": {}}))
+            {"type": "run", "test": "drive_ff", "env": "FIELD", "args": {}}, code="drive.modules_disagree"))
     if ramp > 0.1 and have:
         F.append(finding(
             "info", f"Drive ramp rate {ramp:.2f} s slows every correction",
             "The ramp limits how fast the motor's output can change, including the velocity loop's "
             "own corrections, so it reads as lag to PathPlanner. The current limit is what protects "
             "the wheels from slipping. 0.05 s keeps the gearbox happy without the lag.",
-            gains_action(Drive__RampS=0.05)))
+            gains_action(Drive__RampS=0.05), code="drive.ramp"))
     # The pod has no sensor noise, module flex or gear lash, so a gain far past the feedforward's
     # own slope can pass every goal here and still buzz on a robot. The same line as the config
     # check (yagslcfg drive_p_hot): kP over twice the feedforward's slope, or kD over 0.05.
@@ -1331,18 +1382,18 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
             "and overshoots. The practice pod has none of that, so it can pass here and still fail on the "
             "robot. Halve it, run, and repeat until it is under "
             f"{HOT_DRIVE_P:g}× ({HOT_DRIVE_P * slope:.2f}){'; kD stays under ' + format(HOT_DRIVE_D, 'g') if kD > HOT_DRIVE_D else ''}.",
-            {"type": "gains", "values": halve}))
+            {"type": "gains", "values": halve}, code="drive.too_aggressive"))
     met = sum(t["met"] for t in report["targets"])
     if not any(f["level"] in ("warn", "error") for f in F):
         F.append(finding("ok", "Drive velocity meets every goal",
-                         "Save these gains.", {"type": "save", "what": "drive_pid"}))
+                         "Save these gains.", {"type": "save", "what": "drive_pid"}, code="drive.ok"))
     if have and kP > 0.3 and not ff_measured:
         F.append(finding(
             "info", f"kP {kP:.2f} is doing the feedforward's job",
             "This meets the goals, but only because a large kP is making up for a feedforward "
             "that was never measured. Large kP amplifies sensor noise and battery sag. Measuring the "
             "feedforward lets kP drop to a gentle correction (around 0.04), which holds up better "
-            "over a match."))
+            "over a match.", code="drive.kp_doing_ff"))
     report["summary"] = (f"Drive: {met} of {len(report['targets'])} goals met; delay "
                          f"{dead_t * 1000 if A.finite(dead_t) else float('nan'):.0f} ms, overshoot "
                          f"{os_:.0f}%, speed error {sse_frac * 100 if A.finite(sse_frac) else float('nan'):.1f}%.")
@@ -1390,7 +1441,7 @@ def motor_trend_findings(fits, history):
                     "motor fitted since). A weakened motor makes less torque per amp and runs "
                     "hotter for the same work. Check the Motors panel's heat history for it, and "
                     "plan to replace it before it fails in a match.",
-                    {"type": "troubleshoot", "symptom": "motor_dead"}))
+                    {"type": "troubleshoot", "symptom": "motor_dead"}, code="ff.kv_down", part=n))
         past_s = [e[n] for e in earlier_ks if n in e]
         if len(past_s) >= 2 and n in ks_now and A.finite(ks_med_now):
             base = A.median(past_s)
@@ -1402,7 +1453,7 @@ def motor_trend_findings(fits, history):
                     "Friction in that module is growing: a dry or failing bearing, debris in the "
                     "gears, a rubbing wheel or a pinion working loose. Spin it by hand with the "
                     "others for comparison.",
-                    {"type": "troubleshoot", "symptom": "motor_hot"}))
+                    {"type": "troubleshoot", "symptom": "motor_hot"}, code="ff.ks_up", part=n))
     return F
 
 
@@ -1437,7 +1488,7 @@ def feedforward_report(result, gains=None, history=None, ctx=None):
             F.append(finding("error", f"{names[i]}: no usable fit",
                              fit.get("reason", "the fit failed"),
                              {"type": "troubleshoot", "symptom": "wheel_backwards"}
-                             if "sign" in fit.get("reason", "") else None))
+                             if "sign" in fit.get("reason", "") else None, code="ff.no_fit", part=names[i]))
     good = {n: f for n, f in fits.items() if f.get("ok")}
     kvs = [f["kV"] for f in good.values()]
     kss = [f["kS"] for f in good.values()]
@@ -1460,7 +1511,7 @@ def feedforward_report(result, gains=None, history=None, ctx=None):
             "info", "On blocks: friction per module, not a feedforward to keep",
             "In the air there is no robot to accelerate, so kA means nothing and kV is the free "
             "wheel's. What this run is good for is comparing kS between modules: a corner that "
-            "needs noticeably more voltage to start turning is binding."))
+            "needs noticeably more voltage to start turning is binding.", code="ff.on_blocks"))
         med = A.median(kss)
         for n, f in good.items():
             if A.finite(med) and med > 0 and f["kS"] > 1.6 * med and f["kS"] - med > 0.08:
@@ -1468,7 +1519,7 @@ def feedforward_report(result, gains=None, history=None, ctx=None):
                     "warn", f"{n} needs {f['kS']:.2f} V to start turning, the others {med:.2f} V",
                     "That module is binding: a rubbing wheel, a tight bearing, debris in the "
                     "gears or a misaligned pinion. Spin it by hand and compare with the others.",
-                    {"type": "troubleshoot", "symptom": "robot_slow"}))
+                    {"type": "troubleshoot", "symptom": "robot_slow"}, code="ff.ks_high", part=n))
         # Decision 404 (Black team 12-05: 554 rpm per volt on drive motors configured as NEOs, 473): which
         # motor it is shows on blocks too, where the wheel spins free.
         ident_findings, ident = motor_identity_findings(kvs, ctx or {}, blocks=True)
@@ -1485,11 +1536,11 @@ def feedforward_report(result, gains=None, history=None, ctx=None):
                 F.append(finding("warn", f"{n}: the fit is doubtful",
                                  why + " Something besides the volts pushed on the wheel, or its speed reading is "
                                  "noisy. Look for wheel slip or a bump during the run, then repeat it.",
-                                 {"type": "run", "test": "drive_ff", "env": "FIELD", "args": {}}))
+                                 {"type": "run", "test": "drive_ff", "env": "FIELD", "args": {}}, code="ff.doubtful", part=n))
             if f.get("kA", 0) < 0:
                 F.append(finding("error", f"{n}: negative kA is not physical",
                                  "Something else pushed on the robot during the run - a collision, "
-                                 "a slipping wheel. Repeat it on clear carpet."))
+                                 "a slipping wheel. Repeat it on clear carpet.", code="ff.negative_ka", part=n))
         if kv_spread > 8 and len(kvs) > 1:
             odd = max(good, key=lambda n: abs(good[n]["kV"] / A.median(kvs) - 1))
             # Up to 15% the per-module feedforward below still applies, so this is a note to follow
@@ -1503,7 +1554,7 @@ def feedforward_report(result, gains=None, history=None, ctx=None):
                 "or smaller wheel, a slipping wheel and a different pinion all show up here the same "
                 "way a weak motor would. Check that corner's wheel size first (Calibrate tab, Wheel "
                 "sizes); to judge the motor itself, run the feedforward on blocks, where each wheel "
-                "spins free.", None if mild else {"type": "run", "test": "drive_ff", "env": "BLOCKS", "args": {}}))
+                "spins free.", None if mild else {"type": "run", "test": "drive_ff", "env": "BLOCKS", "args": {}}, code="ff.kv_spread", part=odd))
         top = (ctx or {}).get("max_speed")
         reached = max((abs(x) for i in mods for x in ch.get(f"m{i}.v", []) if A.finite(x)), default=0.0)
         if not blocks and top and reached < 0.4 * top:
@@ -1511,7 +1562,7 @@ def feedforward_report(result, gains=None, history=None, ctx=None):
                 "info", f"kV was measured over 0 to {U.speed(reached, 1)}; full speed is about {U.fps(top):.1f}",
                 "The ramp stops at the speed cap, so kV is a straight line stretched far past what was "
                 "measured. It is usually close, but for a kV that holds at full speed, set a higher speed "
-                "cap (8 ft/s or more) with the space to match, and run this again.", learn="kV"))
+                "cap (8 ft/s or more) with the space to match, and run this again.", learn="kV", code="ff.kv_range"))
         ident_findings, ident = motor_identity_findings(kvs, ctx or {})
         F.extend(ident_findings)
         if ident:
@@ -1528,7 +1579,7 @@ def feedforward_report(result, gains=None, history=None, ctx=None):
                 "error should collapse and the drive kP can come down to a gentle correction. Saving "
                 "the drive gains writes them to slothtune.json.",
                 {"type": "gains", "values": {k: round(v, 4) for k, v in values.items()},
-                 "then": {"test": "drive_step", "env": "FIELD"}}))
+                 "then": {"test": "drive_step", "env": "FIELD"}}, code="ff.ok"))
     # A motor's health is judged on blocks only: on carpet the chassis couples the wheels, so a
     # module drifting from its siblings could be its wheel, its grip or its gearing.
     if history and blocks:
@@ -1580,7 +1631,7 @@ def spin_report(result):
         if w_ratio < 0.8:
             F.append(finding("warn", "Wheels did not reach the commanded spin speed",
                              "Check drive gains and that every module turned to its tangent.",
-                             {"type": "troubleshoot", "symptom": "robot_slow"}))
+                             {"type": "troubleshoot", "symptom": "robot_slow"}, code="spin.wheels_short_of_command"))
         return _finish(report)
     report["targets"] = [
         _grade("gyro agrees with command (|1 - ratio|)", abs(1 - g_ratio), 0.08),
@@ -1600,12 +1651,12 @@ def spin_report(result):
             "Commanded counter-clockwise, gyro read clockwise. With an inverted gyro, field-relative "
             "driving rotates the wrong way as the robot turns and every heading controller fights "
             "itself. Flip invertedIMU in swervedrive.json.",
-            {"type": "config", "file": "swervedrive.json", "path": ["invertedIMU"], "value": "toggle"}))
+            {"type": "config", "file": "swervedrive.json", "path": ["invertedIMU"], "value": "toggle"}, code="spin.gyro_reversed"))
     elif g_ratio / max(w_ratio, 1e-6) < 0.9:
         F.append(finding(
             "warn", f"Robot turned {g_ratio / w_ratio * 100:.0f}% as fast as its wheels imply",
             "Either the wheels are slipping (try a lower spin rate), or the module locations in the "
-            "module JSON files are smaller than the real ones. Measure axle center to axle center."))
+            "module JSON files are smaller than the real ones. Measure axle center to axle center.", code="spin.rate_mismatch"))
     elif gear:
         F.append(finding(
             "warn", f"The spin points to {gear['name']} ({gear['ratio']:.2f}:1), not the configured {gear['configured']:g}:1",
@@ -1615,23 +1666,23 @@ def spin_report(result):
             "changing anything. If the gearing is right after all, the module positions in the files are bigger "
             "than the real ones (Calibrate, Module positions).",
             {"type": "config", "file": "modules/physicalproperties.json",
-             "path": ["conversionFactors", "drive", "gearRatio"], "value": gear["ratio"]}))
+             "path": ["conversionFactors", "drive", "gearRatio"], "value": gear["ratio"]}, code="spin.gear_guess"))
     elif g_ratio / max(w_ratio, 1e-6) > 1.05:
         F.append(finding(
             "warn", f"Robot turned {g_ratio / w_ratio * 100:.0f}% as fast as its wheels imply",
             "Turning faster than the wheels allow means the module locations in the config are "
             "larger than the real ones - often the frame size was entered instead of the distance "
-            "between wheel centers. Measure axle center to axle center."))
+            "between wheel centers. Measure axle center to axle center.", code="spin.rate_mismatch"))
     radius = [math.hypot(meta.get(f"m{i}.x", 0.3), meta.get(f"m{i}.y", 0.3)) for i in range(max(mods) + 1)]
     spinning = [abs(c) > 0.05 for c in cmd]
     F.extend(drive_ratio_findings(result, mask=spinning, radius=radius))
     if w_ratio < 0.92 and g_ratio > 0:
         F.append(finding("warn", "Wheels fall short of the commanded spin",
                          "The drive velocity loop is not keeping up; tune drive first.",
-                         {"type": "run", "test": "drive_step", "env": "FIELD", "args": {}}))
+                         {"type": "run", "test": "drive_step", "env": "FIELD", "args": {}}, code="spin.wheels_short"))
     if not F:
         F.append(finding("ok", "Spin is consistent",
-                         "Gyro, wheels and command agree: module locations and gyro are right."))
+                         "Gyro, wheels and command agree: module locations and gyro are right.", code="spin.ok"))
     report["summary"] = (f"Spin: gyro {g_ratio * 100:.0f}% of command, wheels {w_ratio * 100:.0f}%.")
     return _finish(report)
 
@@ -1733,7 +1784,7 @@ def heading_report(result, gains=None):
     if pinned > 0.15:
         F.append(finding("warn", "The heading PID asked for the test's top turn rate",
                          f"It sat at {math.degrees(cap):.0f} deg/s for {pinned * 100:.0f}% of the run, so the "
-                         "response is the cap's, not the PID's. Lower kP."))
+                         "response is the cap's, not the PID's. Lower kP.", code="heading.saturated"))
     over = worst["overshoot_pct"] > HEADING_GOALS["overshoot_pct"] or swings >= 2
     slow = not over and (not A.finite(worst["rise_s"]) or worst["rise_s"] > HEADING_GOALS["rise_s"]
                          or not A.finite(worst["settle_s"]) or worst["settle_s"] > HEADING_GOALS["settle_s"])
@@ -1742,31 +1793,31 @@ def heading_report(result, gains=None):
     if all(g["met"] for g in report["targets"]):
         F.append(finding("info", "Save the heading PID",
                          "It turns to a new heading quickly, barely passes it and holds it: every goal met.",
-                         {"type": "save", "what": "heading", "keys": ["Heading"]}))
+                         {"type": "save", "what": "heading", "keys": ["Heading"]}, code="heading.save"))
     elif over:
         if kD < 0.15 * kP:
             F.append(finding("warn", f"Overshoots a {size:.0f} deg jump by {worst['overshoot_pct']:.0f}%: add kD",
                              "kD pushes back as the heading closes in, so it stops on the new heading instead of "
                              "swinging past it, without slowing the start.",
-                             gains_action(Heading__kD=max(kD * 1.5, 0.05 * kP, 0.005))))
+                             gains_action(Heading__kD=max(kD * 1.5, 0.05 * kP, 0.005)), code="heading.overshoot_kd"))
         F.append(finding("warn", f"Overshoots a {size:.0f} deg jump by {worst['overshoot_pct']:.0f}%: lower kP",
                          "Less push per degree of error: slower to start, but it arrives without swinging past.",
-                         gains_action(Heading__kP=kP * 0.7)))
+                         gains_action(Heading__kP=kP * 0.7), code="heading.overshoot_kp"))
     elif slow:
         F.append(finding("warn", f"Slow to turn {size:.0f} deg (rise {worst['rise_s'] * 1000:.0f} ms): raise kP"
                          if A.finite(worst["rise_s"]) else f"Never reached a {size:.0f} deg jump: raise kP",
                          "More push per degree of error turns it to the new heading sooner.",
-                         gains_action(Heading__kP=max(kP * 1.4, 0.1))))
+                         gains_action(Heading__kP=max(kP * 1.4, 0.1)), code="heading.slow"))
     elif left:
         F.append(finding("warn", f"Settles {worst['final_deg']:.1f} deg off the heading: raise kP",
                          "Something keeps pushing it round as it drives (a weak or dragging corner): a stronger kP "
                          "holds it closer. If raising kP makes it overshoot, a small kI clears what is left.",
-                         gains_action(Heading__kP=kP * 1.25)))
+                         gains_action(Heading__kP=kP * 1.25), code="heading.offset"))
     if not meta.get("heading_correction_was_on") and not result.get("practice"):
         F.append(finding("info", "Heading correction is off on this robot",
                          "This PID holds the heading only once heading correction is on (Heading/Enabled, or "
                          "\"headingCorrection\" in slothtune.json). Turn it on after the straight line passes "
-                         "without it: it hides a drivetrain fault rather than fixing it.", learn="heading_correction"))
+                         "without it: it hides a drivetrain fault rather than fixing it.", learn="heading_correction", code="heading.off"))
     report["summary"] = (f"Heading: {len(jumps)} jump(s) of {size:.0f} deg; rise "
                          + (f"{worst['rise_s'] * 1000:.0f} ms" if A.finite(worst["rise_s"]) else "never")
                          + f", overshoot {worst['overshoot_pct']:.0f}%, settled "
@@ -1820,7 +1871,7 @@ def straight_report(result, measured_forward_m=None, measured_lateral_m=None):
             "error", f"{truth.capitalize()} say{'s' if truth == 'the tape' else ''} {U.length(measured_forward_m)} but the robot went out {U.length(fwd)}",
             "That is too far apart to be the wheels. Measure from the start mark to the robot's center "
             "where it stopped at the far end, in inches, and enter it again.",
-            {"type": "troubleshoot", "symptom": "auto_inaccurate"}))
+            {"type": "troubleshoot", "symptom": "auto_inaccurate"}, code="straight.distance_wrong"))
         report["measured"]["tape_forward_m"] = measured_forward_m
         measured_forward_m = None
     if measured_forward_m is not None:
@@ -1840,7 +1891,7 @@ def straight_report(result, measured_forward_m=None, measured_lateral_m=None):
                     f"{abs(1 - scale) * 100:.0f}% matches a different gear ratio on every module: "
                     f"{c[0]['name']} ({c[0]['ratio']:.2f}:1) instead of the configured {cfg}:1. Count "
                     "a pinion before changing the wheel size.",
-                    {"type": "troubleshoot", "symptom": "gear_ratio"}))
+                    {"type": "troubleshoot", "symptom": "gear_ratio"}, code="straight.all_modules_off"))
         if A.finite(scale) and abs(1 - scale) > 0.01:
             F.append(finding(
                 "warn", f"Odometry says {U.length(fwd)}, {truth} say{'s' if truth == 'the tape' else ''} {U.length(measured_forward_m)}",
@@ -1848,7 +1899,7 @@ def straight_report(result, measured_forward_m=None, measured_lateral_m=None):
                 "compresses. Multiply the wheel diameter in physicalproperties.json by this, and the "
                 "PathPlanner wheel radius with it.",
                 {"type": "config", "file": "modules/physicalproperties.json",
-                 "path": ["conversionFactors", "drive", "diameter"], "value": f"x{scale:.4f}"}))
+                 "path": ["conversionFactors", "drive", "diameter"], "value": f"x{scale:.4f}"}, code="straight.odometry_off"))
     if measured_lateral_m is not None:
         report["measured"]["tape_lateral_m"] = measured_lateral_m
         report["targets"].append(_grade("sideways drift (fraction of the distance)",
@@ -1859,9 +1910,9 @@ def straight_report(result, measured_forward_m=None, measured_lateral_m=None):
             "A robot drifting in heading on a straight command has a corner that is weaker or "
             "pointed differently from the others. Check the offsets with a straight-edge, compare "
             "modules in drive_ff, and only then turn on heading correction - it hides the cause.",
-            {"type": "troubleshoot", "symptom": "wont_drive_straight"}))
+            {"type": "troubleshoot", "symptom": "wont_drive_straight"}, code="straight.heading_drift"))
     if not F:
-        F.append(finding("ok", "Straight and true", "Heading held without correction."))
+        F.append(finding("ok", "Straight and true", "Heading held without correction.", code="straight.ok"))
     report["cost"] = round(abs(dh) + (abs(1 - report["measured"].get("wheel_scale", 1)) * 100), 3)
     report["summary"] = f"Straight: {U.length(fwd)} by odometry, heading {dh:+.1f}°, lateral {U.length(lat, sign=True)}."
     return _finish(report)
@@ -1922,7 +1973,7 @@ def maneuver_report(result, measured_forward_m=None, measured_lateral_m=None, me
         F.append(finding("warn", "The tool's maneuver list and the robot's differ",
                          f"The robot ran {name}; the tool's list has {known['name']} at that place. This "
                          "report uses the legs the robot sent. Update the older of the robot library and "
-                         "the tool so the picker asks for what it shows."))
+                         "the tool so the picker asks for what it shows.", code="maneuver.list_differs"))
     ex, ey, edeg = MV.expected_pose(legs)
     travel = MV.travel(legs)
     budget = travel * MV.BUDGET_PER_M
@@ -1961,7 +2012,7 @@ def maneuver_report(result, measured_forward_m=None, measured_lateral_m=None, me
             m["tape_heading_deg"] = float(measured_heading_deg)
         if measured_forward_m is None or measured_lateral_m is None:
             F.append(finding("info", "Only one tape distance entered: the other is taken as 0",
-                             "Measure both: forward along the starting direction, and left of the start line."))
+                             "Measure both: forward along the starting direction, and left of the start line.", code="maneuver.one_tape"))
     else:
         v0, v1 = _still_vision(ch, -1), _still_vision(ch, len(legs))
         if v0 and v1:
@@ -1977,7 +2028,7 @@ def maneuver_report(result, measured_forward_m=None, measured_lateral_m=None, me
             "That is too far to be the drivetrain. Measure from the start mark to the robot's center: "
             f"forward along the direction it started in, and left of that line (right is negative). The "
             f"plan ends {U.length(ex)} forward and {U.length(ey)} left. Enter it again.",
-            {"type": "troubleshoot", "symptom": "auto_inaccurate"}))
+            {"type": "troubleshoot", "symptom": "auto_inaccurate"}, code="maneuver.end_off_plan"))
         m["truth_rejected"] = truth[0]
         truth = None
 
@@ -2010,7 +2061,7 @@ def maneuver_report(result, measured_forward_m=None, measured_lateral_m=None, me
                                 "error follows the turn's direction."}[family]
         if err <= budget and (hdg is None or abs(hdg) <= MV.HEADING_BUDGET_DEG):
             F.append(finding("ok", f"Within the budget: {U.length(err)} off after {travel / MV.FT:.0f} ft",
-                             f"{src.capitalize()} put the end {where}. The budget is {budget_words}."))
+                             f"{src.capitalize()} put the end {where}. The budget is {budget_words}.", code="maneuver.ok"))
         else:
             over = [f"{U.length(err)} off, budget {U.length(budget)}"] if err > budget else []
             if hdg is not None and abs(hdg) > MV.HEADING_BUDGET_DEG:
@@ -2020,7 +2071,7 @@ def maneuver_report(result, measured_forward_m=None, measured_lateral_m=None, me
                 f"{src.capitalize()} put the end {where}. {what}"
                 + (f" Facing {MV.HEADING_BUDGET_DEG:g}° off alone drifts about 1 in over the next 10 ft."
                    if hdg is not None and abs(hdg) > MV.HEADING_BUDGET_DEG else ""),
-                {"type": "troubleshoot", "symptom": "auto_inaccurate"}))
+                {"type": "troubleshoot", "symptom": "auto_inaccurate"}, code="maneuver.over_budget"))
         # The pose the robot steered by against where it really was: an auto's error at this point.
         level = "warn" if odo > budget else "info"
         F.append(finding(
@@ -2031,7 +2082,7 @@ def maneuver_report(result, measured_forward_m=None, measured_lateral_m=None, me
                "Most of it is across the last heading: the heading. Check the gyro on the Calibrate tab and "
                "the wheel offsets."),
             {"type": "run", "test": "straight", "env": "FIELD"} if level == "warn" and abs(along) >= abs(cross)
-            else ({"type": "troubleshoot", "symptom": "wont_drive_straight"} if level == "warn" else None)))
+            else ({"type": "troubleshoot", "symptom": "wont_drive_straight"} if level == "warn" else None), code="maneuver.odometry_end"))
         report["cost"] = round(err / budget + (abs(hdg) / MV.HEADING_BUDGET_DEG if hdg is not None else 0), 3) if budget else None
         report["summary"] = (f"{name}: {U.length(err)} off by {src} after {travel / MV.FT:.0f} ft (budget "
                              f"{U.length(budget)})" + (f", facing {hdg:+.1f}° off." if hdg is not None else "."))
@@ -2045,7 +2096,7 @@ def maneuver_report(result, measured_forward_m=None, measured_lateral_m=None, me
             "still reports the planned distance. Measure from the start mark to the robot's center where it "
             f"stopped: forward along the starting direction, and left of it. The plan ends {U.length(ex)} "
             f"forward, {U.length(ey)} left. Enter it (or have AprilTags in view at both ends) to score it "
-            f"against {budget_words}."))
+            f"against {budget_words}.", code="maneuver.not_measured"))
         report["summary"] = (f"{name}: not measured yet; the odometry ended {U.length(resid)} from the plan "
                              f"after {travel / MV.FT:.0f} ft.")
 
@@ -2060,17 +2111,17 @@ def maneuver_report(result, measured_forward_m=None, measured_lateral_m=None, me
             "warn", "The closed loop didn't settle on the plan" + (": " + ", ".join(bits) if bits else ""),
             f"The odometry ended {U.length(resid)} from the plan. Each leg gets 1.5 s to creep the last fraction "
             "of an inch; a wheel that won't move at a crawl needs its feedforward's kS measured on the floor.",
-            {"type": "run", "test": "drive_ff", "env": "FIELD"}))
+            {"type": "run", "test": "drive_ff", "env": "FIELD"}, code="maneuver.not_settled"))
     mir = MV.mirror(name)
     F.append(finding(
         "info", f"What {fam['label'].lower()} isolates", fam["isolates"] + (f" Its mirror: {mir}." if mir else ""),
         {"type": "run", "test": "maneuver", "env": "FIELD", "args": {"id": MV.ident(mir)}} if mir else None,
-        kind="family"))
+        kind="family", code="maneuver.isolates"))
     if meta.get("vision_in_use"):
         F.append(finding("info", "It steered on the AprilTag-corrected pose",
                          "Closing on the fused pose takes wheel size out of where it stops, and puts the camera's "
                          "calibration and the field's tag layout in: Calibrate's camera and field steps decide "
-                         "its accuracy now."))
+                         "its accuracy now.", code="maneuver.tag_pose"))
     return _finish(report)
 
 
@@ -2102,14 +2153,14 @@ def health_report(result):
                     "warn", f"{names[i]}: absolute encoder noisy at rest ({noise:.2f}°)",
                     "A still module should read within a few hundredths of a degree. Check the "
                     "encoder's magnet and that the cable is seated.",
-                    {"type": "troubleshoot", "symptom": "pod_oscillates"}))
+                    {"type": "troubleshoot", "symptom": "pod_oscillates"}, code="health.abs_noisy", part=names[i]))
             if gap > 2.0:
                 F.append(finding(
                     "warn", f"{names[i]}: motor encoder {gap:.1f}° away from the absolute encoder",
                     "The steering loop is closed on the motor encoder, which was set from the "
                     "absolute encoder at boot. A gap this size means it slipped or the boot read was "
                     "bad - the module will point wrong by this much until the robot restarts.",
-                    {"type": "troubleshoot", "symptom": "pod_drifts"}))
+                    {"type": "troubleshoot", "symptom": "pod_drifts"}, code="health.encoders_apart", part=names[i]))
     heading = A.unwrap_deg(ch.get("heading", []))
     drift = 0.0
     # Over a few seconds the gyro's noise is as big as its drift: a 3-second capture failed good
@@ -2122,12 +2173,12 @@ def health_report(result):
             F.append(finding(
                 "warn", f"Gyro drifts {drift:.1f}°/min sitting still",
                 "Field-relative driving inherits this. Keep the robot still for the first few "
-                "seconds after power-on while the gyro calibrates."))
+                "seconds after power-on while the gyro calibrates.", code="health.gyro_drift"))
     bus = A.mean(ch.get("vbus", []))
     if A.finite(bus) and bus < battery.REST_LOW_V:
         F.append(finding("info", f"Battery at rest {bus:.2f} V",
                          f"Under {battery.REST_LOW_V} V at rest, swap it and charge it: tuning numbers "
-                         "move with the battery."))
+                         "move with the battery.", code="health.battery_rest"))
     report["targets"] = [_grade("encoder noise at rest (deg)", worst_noise, 0.3),
                          _grade("motor vs absolute (deg)", worst_gap, 2.0)]
     if long_enough:
@@ -2135,10 +2186,10 @@ def health_report(result):
     elif len(t) > 10:
         F.append(finding("info", "Gyro drift not judged from a short capture",
                          f"A capture under {GYRO_DRIFT_MIN_S:.0f} s can't tell drift from noise. The Calibrate "
-                         "tab's Gyro panel records a minute standing still for that."))
+                         "tab's Gyro panel records a minute standing still for that.", code="health.gyro_short"))
     if not F:
         F.append(finding("ok", "Sensors healthy", "Quiet encoders, encoders agree"
-                         + (", gyro steady." if long_enough else ".")))
+                         + (", gyro steady." if long_enough else "."), code="health.ok"))
     # Only what was measured: a short capture says nothing about the gyro.
     report["summary"] = (f"Health: noise {worst_noise:.2f}°, motor/absolute gap {worst_gap:.1f}°, "
                          + (f"gyro drift {drift:.2f}°/min." if long_enough
@@ -2238,7 +2289,7 @@ def drive_ratio_findings(result, mask=None, radius=None):
                 R.describe(f) + " On the floor every wheel covers the same ground, so a different reported "
                 "distance means a different reduction - the motor encoder cannot see the gearbox. Count "
                 "that module's pinion teeth.", {"type": "troubleshoot", "symptom": "gear_ratio"},
-                ratio=f))
+                ratio=f, code="ratio.drive_gear", part=f['module']))
         else:
             # No sold ratio fits: a worn or different wheel (MAXSwerve tread wears up to about 4%
             # smaller), or one that slipped. Not a reason to open the gearbox.
@@ -2247,7 +2298,7 @@ def drive_ratio_findings(result, mask=None, radius=None):
                 "info", f"{f['module']} reports {abs(1 - f['travel_ratio']) * 100:.1f}% {more} travel than the others",
                 "On the floor every wheel covers the same ground. No gear ratio REV sells explains this, so "
                 "it is that wheel: worn or different tread, or it slipped. Check its size (Calibrate tab, "
-                "Wheel sizes) and its tread.", ratio=f))
+                "Wheel sizes) and its tread.", ratio=f, code="ratio.drive_travel", part=f['module']))
     return out
 
 
@@ -2276,7 +2327,7 @@ def steer_ratio_findings(result):
                 + (f" That matches {known[0]}." if known else "")
                 + " With a wrong steering ratio the motor encoder drifts away from the real angle on "
                 "every move. If r is near -1 instead, the steering motor inversion is wrong.",
-                {"type": "troubleshoot", "symptom": "gear_ratio"}, ratio=r))
+                {"type": "troubleshoot", "symptom": "gear_ratio"}, ratio=r, code="ratio.steer_gear", part=names[i]))
     return out
 
 
@@ -2386,7 +2437,7 @@ def _grip_findings(report, ctx):
     act = ({"type": "config", "file": "modules/physicalproperties.json", "path": ["wheelGripCoefficientOfFriction"],
             "value": g["mu"]} if change and not y27 else None)
     report["findings"].append(finding("warn" if change else "ok", f"This carpet's grip: {words}", why, act,
-                                      learn="traction"))
+                                      learn="traction", code="slip.grip"))
 
 
 def slip_report(result, ctx=None):
@@ -2411,12 +2462,12 @@ def slip_report(result, ctx=None):
             "A wheel turned at a current far too low to be slipping, so the chassis was free to move. "
             "Put the front bumper flat against something solid - the field wall, or a wall in the "
             "shop - with every wheel pointing into it, and run again.",
-            {"type": "run", "test": "slip", "env": "FIELD"}))
+            {"type": "run", "test": "slip", "env": "FIELD"}, code="slip.drove"))
         report["summary"] = "Slip test: not against a wall, nothing measured"
         return _finish(report)
     if env == "SIM":
         F.append(finding("info", "Simulation has no carpet",
-                         "This proves the test runs; the numbers mean nothing. Run it on the robot."))
+                         "This proves the test runs; the numbers mean nothing. Run it on the robot.", code="slip.sim"))
 
     found = {}
     for i in mods:
@@ -2456,7 +2507,7 @@ def slip_report(result, ctx=None):
             + ("" if not before or before >= rec else f"The robot ran at {before:.0f} A; {rec} A is allowed. ")
             + "Keep the policy limit.",
             {"type": "config", "file": "modules/physicalproperties.json", "path": ["currentLimit", "drive"],
-             "value": rec} if before and abs(before - rec) >= 1 else None))
+             "value": rec} if before and abs(before - rec) >= 1 else None, code="slip.none"))
         _grip_findings(report, ctx)
         report["summary"] = f"Slip test: no slip up to {ceiling:.0f} A"
         return _finish(report)
@@ -2486,12 +2537,12 @@ def slip_report(result, ctx=None):
         "Change PathPlanner's drive current limit to match (Settings, Robot Config); the linter "
         "checks they agree. Then redeploy and measure the feedforward again.",
         {"type": "config", "file": "modules/physicalproperties.json", "path": ["currentLimit", "drive"],
-         "value": rec}))
+         "value": rec}, code="slip.limit"))
     if before and before > low:
         F.append(finding(
             "warn", f"The limit in use, {before:.0f} A, is above where {weakest} slips",
             "Hard acceleration spins that wheel today. The robot loses push it could have had, the "
-            "tread wears, and the odometry drifts."))
+            "tread wears, and the odometry drifts.", code="slip.limit_above", part=weakest))
     fronts = [found[n2] for n2 in ("frontleft", "frontright") if n2 in found]
     rears = [found[n2] for n2 in ("backleft", "backright") if n2 in found]
     if fronts and (not rears or A.mean(rears) > 1.1 * A.mean(fronts)):
@@ -2501,19 +2552,19 @@ def slip_report(result, ctx=None):
             "off the front wheels onto the rear ones: the fronts break loose at a lower current, the "
             "rears at a higher one" + ("" if rears else ", above this run's ceiling") + ". That is the test, "
             "not the robot's balance. Accelerating hard tips weight the same way, so the front pair's "
-            "number is the right one for the limit.", learn="traction"))
+            "number is the right one for the limit.", learn="traction", code="slip.front_first"))
     if lr > 20:
         a, b, _ = max(axles, key=lambda x: x[2])
         F.append(finding(
             "warn", f"{a} and {b} slip at different currents ({found[a]:.0f} and {found[b]:.0f} A)",
             "Two wheels on the same axle feel the wall's tipping alike, so a difference between them is "
             "the robot's weight sitting to one side (a battery or a heavy mechanism off center), or one "
-            "wheel's tread. The lighter side sets the limit for all four; evening it out raises it."))
+            "wheel's tread. The lighter side sets the limit for all four; evening it out raises it.", code="slip.uneven", part=[a, b]))
     never = [names[i] for i in mods if not report["modules"][names[i]]["slipped"]]
     if never:
         F.append(finding("info", f"{', '.join(never)} never slipped up to {ceiling:.0f} A",
                          "Those corners carry more weight. The limit still has to protect the "
-                         "lightest one."))
+                         "lightest one.", code="slip.never", part=never))
     _grip_findings(report, ctx)
     report["summary"] = f"Slip test: weakest corner {weakest} at {low:.1f} A; recommended limit {rec} A"
     _practice_note(result, report)
@@ -2532,7 +2583,8 @@ def pdh_map_report(result):
                         + ", ".join(f"{k} on {v}" for k, v in r["proposed"].items())
                         + ". Open the Wiring tab to compare them with the map and save them.") if found
             else "No PDH port found for any motor.",
-            "findings": [finding(f["level"], f["title"], f["why"]) for f in r["findings"]],
+            "findings": [finding(f["level"], f["title"], f["why"], code=f.get("id") and f"pdhmap.{f['id']}")
+                         for f in r["findings"]],
             "targets": [], "score": 100 if n and found == n and not bad else None, "cost": None,
             "next": None, "modules": {}, "pdh": r}
 
@@ -2639,7 +2691,7 @@ def motor_identity_findings(kvs, ctx, blocks=False):
     if fit > 0.12:
         return [finding("warn", f"The drive motors spin at {rpm_per_v:.0f} rpm per volt, like no REV motor",
                         "A NEO is about 473, a Vortex 565, a NEO 550 917. Heavy drag (a binding module, a "
-                        "dragging bumper) lowers it; check the modules spin freely by hand.")], ident
+                        "dragging bumper) lowers it; check the modules spin freely by hand.", code="motor.unknown")], ident
     if kind in MOTOR_FREE_RPM and kind != best:
         return [finding("error", f"The config says {MOTOR_LABEL[kind]}, but the drive motors spin like a "
                                  f"{MOTOR_LABEL[best]} ({rpm_per_v:.0f} rpm per volt)",
@@ -2648,10 +2700,10 @@ def motor_identity_findings(kvs, ctx, blocks=False):
                         "reads the motor alone. Set the YAGSL drive "
                         f"type (modules/*.json) and slothtune.json's motor inventory to {MOTOR_LABEL[best]}, "
                         "and check the controller type matches (the Motors tab shows what each controller "
-                        "says it is, and has the one-click fix).", {"type": "troubleshoot", "symptom": "gear_ratio"})], ident
+                        "says it is, and has the one-click fix).", {"type": "troubleshoot", "symptom": "gear_ratio"}, code="motor.config_mismatch")], ident
     return [finding("info", f"The drive motors spin like a {MOTOR_LABEL[best]}, as configured "
                             f"({rpm_per_v:.0f} rpm per volt)",
-                    "Measured from the feedforward: the motor's own speed per volt, whatever the gearing.")], ident
+                    "Measured from the feedforward: the motor's own speed per volt, whatever the gearing.", code="motor.as_configured")], ident
 
 
 def spin_ff_report(result, history=None, mass_kg=None, mass_source="", moi_estimate=None):
@@ -2669,7 +2721,7 @@ def spin_ff_report(result, history=None, mass_kg=None, mass_source="", moi_estim
         report["summary"] = "On blocks nothing turns: run it on the floor."
         F.append(finding("error", "spin_ff needs the robot on the floor",
                          "The moment of inertia is the robot resisting being turned; on blocks there is no "
-                         "robot to turn.", {"type": "run", "test": "spin_ff", "env": "FIELD"}))
+                         "robot to turn.", {"type": "run", "test": "spin_ff", "env": "FIELD"}, code="spinff.needs_floor"))
         return _finish(report)
     t = ch.get("t", [])
     heading = [math.radians(h) for h in A.unwrap_deg(ch.get("heading", []))]
@@ -2688,7 +2740,7 @@ def spin_ff_report(result, history=None, mass_kg=None, mass_source="", moi_estim
         report["summary"] = "No usable angular fit."
         F.append(finding("error", "The spin couldn't be fitted", fit.get("reason", "the fit failed")
                          + ". Check every module pointed along its tangent during the run, and the gyro "
-                           "reads the turn (the spin test checks both)."))
+                           "reads the turn (the spin test checks both).", code="spinff.no_fit"))
         return _finish(report)
     kA_ang, kV_ang = fit["kA"], fit["kV"]
     lin = []
@@ -2701,13 +2753,13 @@ def spin_ff_report(result, history=None, mass_kg=None, mass_source="", moi_estim
     if A.doubtful(fit):
         F.append(finding("warn", "The turning fit is doubtful", A.doubtful(fit) + " The moment of inertia comes from "
                          "kA, so run the spin again on clear carpet before using it.",
-                         {"type": "run", "test": "spin_ff", "env": "FIELD"}))
+                         {"type": "run", "test": "spin_ff", "env": "FIELD"}, code="spinff.doubtful"))
     if not lin:
         report["summary"] = f"Angular kA {kA_ang:.3f} V/(rad/s²); the MOI needs the linear one from drive_ff."
         F.append(finding("warn", "Measure the drive feedforward on the floor first",
                          "The moment of inertia comes from comparing how hard the robot is to turn with how "
                          "hard it is to push, so it needs drive_ff's linear kA from the floor.",
-                         {"type": "run", "test": "drive_ff", "env": "FIELD"}))
+                         {"type": "run", "test": "drive_ff", "env": "FIELD"}, code="spinff.needs_ff"))
         return _finish(report)
     kA_lin = A.median([m["kA"] for m in lin])
     kV_lin = A.median([m["kV"] for m in lin])
@@ -2721,12 +2773,12 @@ def spin_ff_report(result, history=None, mass_kg=None, mass_source="", moi_estim
                          "driving straight. More means they scrub: modules not quite on their tangents, or "
                          "module positions in the config that don't match the robot (measure them in the "
                          "Calibrate tab). The MOI is still a fair estimate, but check that first.",
-                         {"type": "troubleshoot", "symptom": "skew_when_rotating"}))
+                         {"type": "troubleshoot", "symptom": "skew_when_rotating"}, code="spinff.scrub"))
     if mass_kg is None:
         report["summary"] = f"Angular kA {kA_ang:.3f}; the MOI needs the robot's mass."
         F.append(finding("warn", "Weigh the robot to get its moment of inertia",
                          "Save its weight in the Calibrate tab (the inspection weight plus bumpers and battery), "
-                         "then re-open this run."))
+                         "then re-open this run.", code="spinff.needs_weight"))
         return _finish(report)
     moi = mass_kg * r * kA_ang / kA_lin
     report["measured"]["moi_kg_m2"] = moi
@@ -2739,7 +2791,7 @@ def spin_ff_report(result, history=None, mass_kg=None, mass_source="", moi_estim
     if not plausible:
         F.append(finding("error", f"{U.inertia(moi)} is not a plausible moment of inertia",
                          f"FRC robots come out between {U.inertia(MOI_PLAUSIBLE[0])} and {U.inertia(MOI_PLAUSIBLE[1])}. Check the "
-                         "linear kA came from a floor drive_ff run on this robot, and the mass."))
+                         "linear kA came from a floor drive_ff run on this robot, and the mass.", code="spinff.moi_implausible"))
         return _finish(report)
     if assumed:
         # The moment of inertia scales with the mass it was worked out from: a guessed mass gives a
@@ -2747,7 +2799,7 @@ def spin_ff_report(result, history=None, mass_kg=None, mass_source="", moi_estim
         F.append(finding("warn", f"Moment of inertia: {U.inertia(moi)}{est}, from an assumed {U.mass(mass_kg)}",
                          "It scales with the mass, and nobody has weighed the robot yet. Save its weight in "
                          "the Calibrate tab (the inspection weight plus bumpers and battery), then "
-                         "re-open this run to save the moment of inertia."))
+                         "re-open this run to save the moment of inertia.", code="spinff.moi_assumed"))
         return _finish(report)
     F.append(finding("warn",
                      f"Moment of inertia: {U.inertia(moi)}{est}",
@@ -2755,7 +2807,7 @@ def spin_ff_report(result, history=None, mass_kg=None, mass_source="", moi_estim
                      "slothtune.json, then copy it into PathPlanner (Settings, Robot Config, MOI), which "
                      f"takes it in kg·m²: {moi:.2f}.",
                      {"type": "config", "file": "slothtune.json", "path": ["robotMoiKgM2"],
-                      "value": round(moi, 2)}))
+                      "value": round(moi, 2)}, code="spinff.moi"))
     return _finish(report)
 
 
@@ -2770,7 +2822,7 @@ def no_data_report(result):
     why = result.get("message") or "The run recorded no samples."
     return {"test": result.get("test"), "env": result.get("env", ""), "summary": "No usable data: " + why,
             "findings": [finding("error", NO_DATA, why
-                                 + " Fix whatever stopped it (the message says), then run it again.")],
+                                 + " Fix whatever stopped it (the message says), then run it again.", code="run.no_data")],
             "targets": [], "score": None, "cost": None, "next": None, "modules": {}}
 
 
@@ -2845,6 +2897,9 @@ def analyze(result, gains=None, **kw):
         b = battery.report(result, kv, ks, kw.get("max_speed"))
         rep["battery"] = b["battery"]
         rep["findings"].extend(b["findings"])
+    for f in rep.get("findings") or []:
+        if isinstance(f, dict) and not f.get("code"):
+            f["code"] = auto_code(f.get("title"))   # decision 417: nothing a report says goes without one
     return rep
 
 
@@ -2898,14 +2953,14 @@ def _stopped(result, rep):
         # about what it failed to measure (decision 152). Red stays for real faults.
         stop = finding("info", "Stopped by you (ABORT)",
                        "Nothing changed: it has no score, changes no gains and counts toward no step. "
-                       "Run it again when you are ready.", {"type": "stop", "reason": why, "by": "person"})
+                       "Run it again when you are ready.", {"type": "stop", "reason": why, "by": "person"}, code="run.aborted")
         rep["findings"] = [stop] + [f for f in rep["findings"] if f.get("title") != NO_DATA]
         rep.update(targets=[], score=None, cost=None, next=stop, summary="Stopped by you (ABORT). Nothing changed.")
         return rep
     stop = finding("error", f"Stopped before it finished: {why}",
                    "Its numbers cover only part of the test, so they can't be scored or used to change "
                    "gains. Find out why it stopped (the reason above), fix that, and run it again.",
-                   {"type": "stop", "reason": why})
+                   {"type": "stop", "reason": why}, code="run.stopped")
     rep["findings"].insert(0, stop)
     if kept:
         kvs = [v for k, v in kept.items() if k.endswith("/kV")]
@@ -2917,7 +2972,7 @@ def _stopped(result, rep):
             "and the drive PID is tuned on a feedforward that fits; still find out why the run stopped."
             + (" On blocks these are the free wheels' numbers: live only, not ones to save."
                if rep.get("env") == "BLOCKS" else ""),
-            {"type": "gains", "values": kept}))
+            {"type": "gains", "values": kept}, code="run.partial_ff"))
     rep["targets"] = []
     rep["score"] = None
     rep["cost"] = None

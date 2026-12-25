@@ -1105,6 +1105,27 @@ const Tune = (() => {
     return `<p class="small"><b>Since the run before:</b> ${g.length ? esc(g.join(", ")) : "no gain changed"}${t.length ? " · " + esc(t.join(" · ")) : " · no goal moved"}.</p>`;
   }
 
+  // Decisions 418 and 420: what the earlier sessions of this test say of a problem (new, every session,
+  // back again), and for one that is new or back, what differs from the last run that went without it.
+  const seenChip = f => f.seen && f.seen.label
+    ? `<span class="pm-trend t-${esc(f.seen.word)}" data-tip="run.seen" tabindex="0">${esc(f.seen.label)}</span>` : "";
+  function seenWords(f) {
+    if (!f.seen) return "";
+    const c = f.seen.changed;
+    const what = !c ? "" : c.same ? ` It came back between the same two runs as the problem above.` : `<div class="seen-ch"><b>Last without it ${esc(c.clean.when)}; first with it ${esc(c.bad.when)}.</b>
+      ${c.items.length ? `What differs between those two runs:<ul>${c.items.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`
+        : ` Nothing recorded differs between those two runs: look at what a run doesn't record (the mechanism itself, the carpet, a part working loose).`}
+      ${c.unknown.length ? `<span class="muted">Not recorded for both runs: ${esc(c.unknown.join(", "))}.</span>` : ""}
+      <span class="row">${c.clean.file ? `<button class="btn small" data-seen-run="${esc(c.clean.file)}" data-tip="run.seen-open">Open the run without it</button>` : ""}
+        ${c.bad.file && c.bad.file !== (current && current._file) ? `<button class="btn small" data-seen-run="${esc(c.bad.file)}" data-tip="run.seen-open">Open the first run with it</button>` : ""}</span></div>`;
+    return `<div class="small seen">${esc(f.seen.text)}${what}</div>`;
+  }
+  function goneList(rep) {
+    const G = (rep.history && rep.history.gone) || [];
+    return G.length ? `<div class="small seen-gone"><b data-tip="run.seen-gone" tabindex="0">No longer seen</b>
+      <ul>${G.map(g => `<li><span class="pm-trend t-gone">Gone</span> ${esc(g.title)}${g.part ? ` (${esc(g.part)})` : ""}: ${esc(g.text)}</li>`).join("")}</ul></div>` : "";
+  }
+
   // A finding's badge: its level, except a person's ABORT, which is a stop, not an error.
   const levelWord = f => f.action && f.action.type === "stop" && f.action.by === "person" ? "stopped" : f.level;
 
@@ -1145,14 +1166,15 @@ const Tune = (() => {
     // The banner already says "practice pod", so its finding would only repeat it.
     // "The next step, above" only when the card above shows one: a stop has no step to try.
     const findings = (rep.findings || []).map((f, i) => f.kind === "practice" ? "" : `<div class="finding">
-      <div class="head"><span class="level ${f.level}">${levelWord(f)}</span><span class="title">${esc(f.title)}</span>${i === nextIdx && next.action.type !== "stop" ? `<span class="small muted">· the next step, above</span>` : ""}</div>
-      <div class="why">${Learn.link(f.why, 3)}</div>
+      <div class="head"><span class="level ${f.level}">${levelWord(f)}</span><span class="title">${esc(f.title)}</span>${seenChip(f)}${i === nextIdx && next.action.type !== "stop" ? `<span class="small muted">· the next step, above</span>` : ""}</div>
+      <div class="why">${Learn.link(f.why, 3)}</div>${seenWords(f)}
       ${f.action && i !== nextIdx && f.action.type !== "stop" ? `<div class="row"><button class="btn small" data-i="${i}" data-tip="tune.do" data-quiet ${target !== "practice" && f.action.type === "gains" ? "data-needs-library" : ""}>Do this</button>
         <span class="small muted">${esc(describeAction(f.action))}</span></div>` : ""}</div>`).join("");
     box.innerHTML = `<div class="stack">
       ${targets ? `<div><h3 data-tip="tune.goals">Goals</h3><div class="targets">${targets}</div></div>` : ""}
-      <div>${findings}</div></div>`;
+      <div>${findings}${goneList(rep)}</div></div>`;
     $$("[data-i]", box).concat($$("[data-i]", card)).forEach(b => b.onclick = () => doAction(rep.findings[+b.dataset.i].action, rep.findings[+b.dataset.i].title));
+    $$("[data-seen-run]", box).forEach(b => b.onclick = async () => show(await podView(b.dataset.seenRun)));
     sync();   // Run reads "Run again" now a result of it shows (decision 160)
   }
 
