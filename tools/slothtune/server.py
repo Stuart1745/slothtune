@@ -2439,18 +2439,34 @@ _SLACK = {}   # {(kind, run file): its slack}: a saved run never changes, and re
 
 def api_buildquality(query=None):
     """Decision 284: what the robot's records say about how it's built. The saved runs (backlash
-    growing) and every battery measurement always; the newest match logs in ``folder`` too, when
-    given (``newest`` of them, 10 by default)."""
+    growing) and every battery measurement always, and the newest match logs (``newest`` of them, 10
+    by default): the ones pulled off this robot, or those in ``folder`` when one is given.
+
+    Decision 422: a log is read once, by After the match (postmatch.read_match, kept), and both screens
+    judge that one read. They used to read the same file twice, each its own way (this one without REV's
+    or the Driver Station's log beside it), so the same match could say two things."""
     from . import buildquality as BQ
+    from . import postmatch as PM
 
     robot = S.project.name if S.project else None
     wmap = _log_map() or {}       # with each CAN ID's name, so a SPARK in REV's own log is named (decision 427)
-    folder = os.path.expanduser((query or {}).get("folder") or "")
-    reads, bad = [], []
-    if folder:
-        if not os.path.isdir(folder):
-            return {"ok": False, "error": "Not a folder: " + folder}
-        reads, bad = BQ.read_folder(folder, int((query or {}).get("newest") or 10), wmap.get("pdhPorts") or {})
+    q = query or {}
+    folder = os.path.expanduser(q.get("folder") or "")
+    if folder and not os.path.isdir(folder):
+        return {"ok": False, "error": "Not a folder: " + folder}
+    try:
+        newest = max(1, min(12, int(q.get("newest") or 10)))
+    except ValueError:
+        newest = 10
+    reads, bad, labels = [], [], []
+    paths = PM.local_logs(folder or (PM.cache_dir(robot) if robot else ""), newest)
+    for p in sorted(paths, key=os.path.getmtime):       # oldest first, as After the match judges them
+        try:
+            m = PM.read_match(p, wmap)
+            reads.append(m["bq"])
+            labels.append(m["label"])
+        except Exception as e:  # noqa: BLE001 - one unreadable log never hides the rest
+            bad.append(f"{os.path.basename(p)}: {e}")
 
     def steer(doc):
         ch, out = doc.get("channels") or {}, {}
@@ -2486,6 +2502,7 @@ def api_buildquality(query=None):
                                  once("mech", BQ.system_backlash))
     rep = BQ.report(reads, _battery_entries(), backlash, wmap)
     rep.update(folder=folder, unreadable=bad, robot=robot)
+    rep["read"].update(source="folder" if folder else "robot", labels=labels)
     return rep
 
 

@@ -333,7 +333,7 @@ const Trouble = (() => {
   function bqHtml() {
     const head = `<div class="panel bq-head"><div class="row spread">
         <p class="small">Loose crimps, plugs with no strain relief, CAN wires that rub, bolts backing out: each leaves marks in what the robot records before it fails. This reads them.</p>
-        <div class="row"><label class="row small" data-tip="trouble.bq-folder">Match logs from <input id="bq-folder" value="${esc(bqFolder())}" placeholder="USB stick or AdvantageScope downloads"></label>
+        <div class="row"><label class="row small" data-tip="trouble.bq-folder">Match logs from <input id="bq-folder" value="${esc(bqFolder())}" placeholder="this robot's pulled logs, or a folder"></label>
           <button class="btn primary" id="bq-run" data-tip="trouble.bq-run"${bqBusy ? " disabled" : ""}>${bqBusy ? "Reading…" : bq ? "Check again" : "Check the build"}</button></div></div></div>`;
     if (bqBusy && !bq) return head + `<div class="panel"><p class="hint" role="status">Reading the saved runs and the newest logs: a few seconds a log.</p></div>`;
     if (!bq) return head;
@@ -346,7 +346,8 @@ const Trouble = (() => {
       <aside class="bq-side" aria-label="What it read">
         <section class="ts-lane-box"><h3 data-tip="trouble.bq-read">What it read</h3>
           <ul class="small bq-read">
-            <li>${srcChip("log")} ${rd.logs ? `${rd.logs} match log${rd.logs === 1 ? "" : "s"}, ${rd.hits} hit${rd.hits === 1 ? "" : "s"} found` : "No match logs: add a folder above."}${rd.simulated_skipped ? ` (${rd.simulated_skipped} from the simulator skipped)` : ""}</li>
+            <li>${srcChip("log")} ${rd.logs ? `${rd.logs} match log${rd.logs === 1 ? "" : "s"}${rd.source === "robot" ? " pulled off this robot" : " in the folder"}, ${rd.hits} hit${rd.hits === 1 ? "" : "s"} found. The same reads as After the match, so the two agree.`
+              : rd.source === "robot" ? "No match logs pulled off this robot yet: From the logs copies them, or name a folder above." : "No match logs in that folder."}${rd.simulated_skipped ? ` (${rd.simulated_skipped} from the simulator skipped)` : ""}</li>
             <li>${srcChip("runs")} Steering slack: ${rd.steer_sessions || 0} session${rd.steer_sessions === 1 ? "" : "s"}; drive: ${rd.drive_sessions || 0}${(rd.mechanisms || []).length ? `; mechanisms: ${esc(rd.mechanisms.join(", "))}` : ""}</li></ul></section>
         <section class="ts-lane-box"><h3 data-tip="trouble.bq-backlash"><span class="term" tabindex="0" data-learn="backlash">Backlash</span>, each session</h3>${bqBacklashHtml(bq.backlash, bq.units)}</section>
         <section class="ts-lane-box"><h3 data-tip="trouble.bq-cant">What it can't see</h3>

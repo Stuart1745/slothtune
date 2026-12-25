@@ -1081,7 +1081,10 @@ def report(log_reads, battery_entries, backlash, wiring_map=None):
 
 def read_folder(folder, newest=10, ports=None):
     """The newest ``newest`` match logs in a folder, each read and measured (errors skipped). REV's own
-    log beside one is read for its missing frames only (decision 427)."""
+    log beside one is read for its missing frames only (decision 427).
+
+    A script's or a test's way in. The app doesn't call it (decision 422): its Build quality judges the
+    reads After the match keeps (postmatch.read_match), so the two screens can't disagree about a log."""
     from . import otherlogs
 
     files = sorted((os.path.join(folder, f) for f in os.listdir(folder) if wpilog.is_log(f)),
