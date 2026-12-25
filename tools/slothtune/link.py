@@ -457,6 +457,10 @@ class RobotLink:
             # health; empty or None from robot code without them.
             "sticky": self.sticky(),
             "health": self.health(),
+            # Decisions 428, 429: the robot's CAN listener as it sends it (canheard.state reads them);
+            # empty with the listener off.
+            "can_heard": list(self.get("double[]", C.CAN_HEARD) or []),
+            "can_quiet": list(self.get("double[]", C.CAN_QUIET) or []),
         })
         return out
 

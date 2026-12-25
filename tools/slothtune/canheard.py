@@ -51,16 +51,26 @@ def state(heard, quiet=None, ids=None):
 def place(quiet, chain, told):
     """Where devices that went quiet together point. ``quiet`` and ``told``: names (told: everything the
     listener reports). Returns None when none of them is on this ``chain``, else ``{"kind", "names",
-    "segment"}``: ``run`` (every reporting device from one point to the far end: ``segment`` is the
+    "segment"}``: ``run`` (every reporting controller from one point to the far end: ``segment`` is the
     cable before the first), ``one`` (a single device with others heard past it: its own plugs) or
-    ``scattered`` (no single cable)."""
+    ``scattered`` (no single cable).
+
+    The PDH, last on the cable, sends its frames less often than a SPARK, so a short gap may not show
+    on it: a run of two or more controllers to the far end is a run whether or not the PDH went quiet
+    with them. A single last controller with the PDH still heard past it is its own plugs."""
     on = [n for n in chain if n in told]
     mine = [n for n in on if n in quiet]
     if not mine:
         return None
-    if on[on.index(mine[0]):] == mine:
-        at = chain.index(mine[0])
-        return {"kind": "run", "names": mine, "segment": [chain[at - 1], mine[0]] if at > 0 else None}
+    ctl, mine_ctl = [n for n in on if n != "PDH"], [n for n in mine if n != "PDH"]
+    if not mine_ctl:                                   # the PDH alone: the last stretch of cable
+        at = chain.index("PDH")
+        return {"kind": "run", "names": mine, "segment": [chain[at - 1], "PDH"] if at > 0 else None}
+    if ctl[ctl.index(mine_ctl[0]):] == mine_ctl:
+        pdh_heard = "PDH" in on and "PDH" not in mine and on.index("PDH") > on.index(mine_ctl[0])
+        if not (len(mine_ctl) == 1 and pdh_heard):
+            at = chain.index(mine_ctl[0])
+            return {"kind": "run", "names": mine, "segment": [chain[at - 1], mine_ctl[0]] if at > 0 else None}
     return {"kind": "one" if len(mine) == 1 else "scattered", "names": mine, "segment": None}
 
 
@@ -146,7 +156,8 @@ def counts(st):
 def blinks(prev, st, m):
     """What went quiet since ``prev`` (an earlier :func:`counts`): one entry for each bus where a count
     went up, ``{"names", "kind", "segment", "longest", "text", "guess"}``, the text ready for the wiggle
-    test's list. A device with no earlier count is new, not a blink."""
+    test's list (the same words each time the same place blinks, so they can be counted). A device with
+    no earlier count is new, not a blink."""
     if not prev or not st or not st.get("on"):
         return []
     devs = {d["name"]: d for d in st["devices"] if d["name"]}
@@ -163,8 +174,8 @@ def blinks(prev, st, m):
             longest = max(devs[n]["longest"] for n in p["names"])
             who = W._and(p["names"]) if len(p["names"]) <= 3 else f"{len(p['names'])} devices from {p['names'][0]} on"
             out.append(dict(p, longest=longest, guess=bool(p["segment"]) and not confirmed,
-                            text=f"{who} went quiet for a moment (up to {_ms(longest)}). {look(p, confirmed)}"))
+                            text=f"{who} went quiet for a moment. {look(p, confirmed)}"))
     for n in sorted(rose - placed):
         out.append({"kind": "one", "names": [n], "segment": None, "longest": devs[n]["longest"], "guess": False,
-                    "text": f"{n} went quiet for a moment (up to {_ms(devs[n]['longest'])}). It isn't in the map's chain: its own two CAN plugs."})
+                    "text": f"{n} went quiet for a moment. It isn't in the map's chain: its own two CAN plugs."})
     return out

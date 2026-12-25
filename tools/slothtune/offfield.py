@@ -40,7 +40,7 @@ TOPIC = {"gone": "can", "drops": "can", "busoff": "can", "canerr": "can", "dropo
          "tired_battery": "volts", "battery": "volts",
          "hot": "heat", "guard": "heat", "latched": "faults", "faults": "faults", "motor_flag": "faults",
          "radio": "radio", "radio_lost": "radio", "ds_drop": "radio", "comms": "radio",
-         "canlatched": "can", "pdhcan": "can", "pdh": "power", "pdhnow": "power", "rail": "power"}
+         "canlatched": "can", "pdhcan": "can", "pdh": "power", "pdhnow": "power", "rail": "power", "heard": "can"}
 SAID_BY_COUNTS = ("motor_hot", "hot", "faults", "module_off_can", "motor_failing")
 
 
@@ -107,14 +107,23 @@ COUNTS = (
 )
 
 
-def own_health(live, chains=(), ports=None):
-    """Decisions 430, 431 and 434: what the robot's own health topics add (robot code from December 2026
-    on): the controllers that remember a CAN fault, in cable order; what the PDH, at the far end of the
-    cable, saw; and what the roboRIO counted on its rails and its link. ``chains``: each bus's chain from
-    the wiring map; ``ports``: its PDH ports."""
+def own_health(live, chains=(), ports=None, wmap=None):
+    """Decisions 428 to 431 and 434: what the robot's own health topics add (robot code from December
+    2026 on): the controllers that remember a CAN fault, in cable order; what the PDH, at the far end of
+    the cable, saw; what the roboRIO counted on its rails and its link; and, with the robot's CAN
+    listener on, who went quiet for a moment. ``chains``: each bus's chain from the wiring map;
+    ``ports``: its PDH ports; ``wmap``: the map itself, for the listener's findings (its buses' names
+    and whether their order is confirmed)."""
+    from . import canheard as CH
     from . import health as H
 
     out = []
+    gone = [m["name"] for m in (live or {}).get("motors") or [] if m.get("present") is not None and not _n(m.get("present"))]
+    heard_map = wmap or {"buses": [{"chain": c, "orderConfirmed": True} for c in chains]}
+    for i, f in enumerate(CH.findings((live or {}).get("heard"), heard_map, gone)):
+        out.append(item("bad" if f["level"] == "error" else "warn", f"heard:{i}", f["title"], [f["why"]], f["look"],
+                        f.get("fix") or "", CH.SOURCE, "cuts_out", "can_bus",
+                        motors=(f.get("where") or {}).get("devices") or []))
     for g in H.can_latched((live or {}).get("sticky") or [], chains):
         names = g["names"]
         if g["from"]:
@@ -177,7 +186,7 @@ def own_health(live, chains=(), ports=None):
     return out
 
 
-def since_boot(live, flags=(), alerts=(), radio=None, guard=None, chains=(), ports=None):
+def since_boot(live, flags=(), alerts=(), radio=None, guard=None, chains=(), ports=None, wmap=None):
     """What the robot shows now and has counted since it was switched on, as items."""
     live = live or {}
     motors = [m for m in live.get("motors") or [] if m.get("name")]
@@ -260,7 +269,7 @@ def since_boot(live, flags=(), alerts=(), radio=None, guard=None, chains=(), por
                         "robot off. It should move freely.",
                         NOW, "motor_hot", "heat_estimate", motors=[h[0] for h in hot]))
 
-    out += own_health(live, chains, ports)
+    out += own_health(live, chains, ports, wmap)
 
     said = " ".join([x["title"] for x in out] + [s for x in out for s in x["seen"]]).lower()
     for f in flags or ():
@@ -364,7 +373,7 @@ def from_log(issues, activity=None, most=LOG_ITEMS):
 
 
 def report(live=None, flags=(), alerts=(), radio=None, guard=None, log=None, connected=False, library=True,
-           chains=(), ports=None):
+           chains=(), ports=None, wmap=None):
     """The whole list: what to fix, what to look at, what is worth knowing, what was checked and found
     clean, and what could not be told. ``log``: ``{"name", "label", "age_s", "simulated", "issues",
     "clean", "cant", "activity", "error"}`` for the newest match log (After the match's read of it),
@@ -380,10 +389,14 @@ def report(live=None, flags=(), alerts=(), radio=None, guard=None, log=None, con
         cant.append("What the robot counts while it runs: this robot's code doesn't run Sloth Tune's library, so it "
                     "doesn't publish its counts. Its log still says what it recorded.")
     else:
-        items += since_boot(live, flags, alerts, radio, guard, chains, ports)
+        items += since_boot(live, flags, alerts, radio, guard, chains, ports, wmap)
+        listening = bool(((live or {}).get("heard") or {}).get("on"))
         if (live or {}).get("motors") and not (live or {}).get("sticky") and not ((live or {}).get("health") or {}).get("rio"):
             cant.append("Which controllers remember a CAN fault, what the PDH saw and what the roboRIO counted on its "
                         "rails: this robot's code is from before December 2026. Deploy the current robot library.")
+        elif (live or {}).get("motors") and not listening:
+            cant.append("A device going quiet on the CAN bus for less than half a second: the robot's CAN listener is "
+                        "off. It is switched on in the robot's slothtune.json (canHeard), once its cost has been measured.")
         if restarted:
             cant.append(f"What the robot counted during the match: it has only been up for {how_long(up)}, so it was "
                         "switched off or restarted since. Its counts start from then; the match is in its log. If "
@@ -400,6 +413,8 @@ def report(live=None, flags=(), alerts=(), radio=None, guard=None, log=None, con
                 clean += ["The PDH remembers no fault"] if not keys & {"pdh", "pdhcan", "pdhnow"} else []
             if ((live or {}).get("health") or {}).get("rio"):
                 clean += ["The roboRIO's rails never faulted"] if "rail" not in keys else []
+            if listening and "heard" not in keys:
+                clean += ["No device went quiet on the CAN bus, even for a moment"]
     if log and log.get("error"):
         cant.append("What the match's log says: " + str(log["error"]))
     elif log:

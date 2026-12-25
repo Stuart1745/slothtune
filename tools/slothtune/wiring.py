@@ -54,9 +54,6 @@ FEED_R_WARN = 0.040
 FEED_R_BAD = 0.070
 
 
-PDH_QUIET_S = 1.0     # decision 430: a PDH not heard for this long is off the bus (it sends many times a second)
-
-
 def _times(n):
     n = int(n)
     return "once" if n == 1 else f"{n} times"
@@ -1046,11 +1043,11 @@ def _own_health(m, snapshot, many, ctl):
                         "with none, at the two end resistors.", {"devices": ["PDH"]},
                         "The termination check (robot off, a multimeter at the far end); then clear the PDH's sticky "
                         "faults in REV Hardware Client."))
-    if p.get("heard") is not None and p["heard"] > PDH_QUIET_S:
-        F.append(_level("error", "The PDH has gone quiet on the CAN bus",
-                        f"The {ctl} last heard it {p['heard']:.1f} s ago. It is the last device on the cable: quiet "
-                        "with every controller still heard, the break is in the last stretch, into the PDH.",
-                        {"devices": ["PDH"]}, "Reseat the CAN plug at the PDH and the cable from the last controller."))
+    # Decisions 428, 429: the robot's CAN listener: who is quiet right now (a PDH gone quiet is the last
+    # stretch of cable), who went quiet for a moment, and a controller the code doesn't have.
+    from . import canheard as CH
+
+    F += [{k: v for k, v in f.items() if k != "look"} for f in CH.findings(snapshot.get("heard"), m, silent)]
     return F
 
 

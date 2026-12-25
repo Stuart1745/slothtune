@@ -220,12 +220,38 @@ class TheWiringTab(unittest.TestCase):
         self.assertIn("stopped talking (bus-off)", f[0]["why"])
         self.assertNotIn("breaker", f[0]["why"], "a tripped breaker is power, not CAN")
 
+    def heard(self, pdh_since=0.004, quiet=()):
+        """The robot's CAN listener (decisions 428, 429): every controller and the PDH heard a moment ago."""
+        from slothtune import canheard as CH
+
+        ids = {i + 1: n for i, n in enumerate(CHAIN[1:-1])}
+        pairs = [x for i in ids for x in (i, 0.004)] + [CH.PDH_KEY + 1, pdh_since]
+        return CH.state(pairs, [x for i, n in ids.items() if n in quiet for x in (i, 2, 0.07)], ids)
+
     def test_a_quiet_pdh_is_the_last_stretch_of_cable(self):
-        quiet = [x for x in self.find({"health": {"pdh": H.pdh(["faults|", "sticky|", "heard|4.2"])}}) if "gone quiet" in x["title"]]
+        quiet = [x for x in self.find({"heard": self.heard(pdh_since=4.2)}) if "quiet on the CAN bus right now" in x["title"]]
         self.assertEqual((len(quiet), quiet[0]["level"]), (1, "error"))
-        self.assertIn("4.2 s ago", quiet[0]["why"])
-        self.assertFalse([x for x in self.find({"health": {"pdh": H.pdh(["faults|", "sticky|", "heard|0.03"])}}) if "gone quiet" in x["title"]])
-        self.assertFalse([x for x in self.find({"health": {"pdh": H.pdh(["faults|", "sticky|"])}}) if "gone quiet" in x["title"]])
+        self.assertIn("PDH last heard 4.2 s ago", quiet[0]["why"])
+        self.assertEqual(quiet[0]["where"]["segment"], ["Shooter", "PDH"])
+        self.assertNotIn("look", quiet[0], "the Wiring tab draws the place; the words are for the off-the-field list")
+        self.assertFalse([x for x in self.find({"heard": self.heard()}) if "quiet" in x["title"]])
+
+    def test_a_moment_of_quiet_reaches_the_wiring_tab_and_the_off_the_field_list(self):
+        st = self.heard(quiet=("FR steer", "Shooter"))
+        f = [x for x in self.find({"heard": st}) if "went quiet for a moment" in x["title"]]
+        self.assertEqual(len(f), 1)
+        got = O.own_health(dict(live(), heard=st), [CHAIN], wmap=a_map())
+        self.assertEqual(keys(got), ["heard:0"])
+        self.assertEqual((got[0]["level"], got[0]["topic"]), ("warn", "can"))
+        self.assertIn("FR steer 2 times (longest 70 ms)", got[0]["seen"][0])
+        self.assertEqual(got[0]["motors"], ["FR steer", "Shooter"])
+
+    def test_the_listener_being_off_is_a_blind_spot_and_being_on_and_quiet_is_clean(self):
+        on = O.report(dict(live(told(), rio_=rio()), heard=self.heard()), connected=True, chains=[CHAIN], wmap=a_map())
+        self.assertIn("No device went quiet on the CAN bus, even for a moment", on["clean"])
+        off = O.report(live(told(), rio_=rio()), connected=True, chains=[CHAIN], wmap=a_map())
+        self.assertTrue(any("CAN listener is off" in c for c in off["cant"]))
+        self.assertFalse(any("went quiet" in c for c in off["clean"]))
 
 
 if __name__ == "__main__":

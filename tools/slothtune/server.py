@@ -981,7 +981,9 @@ def _offfield_robot():
         return False, True, None, (), (), None, None
     try:
         library = not standardnt.is_readonly(S.link)
-        return (True, library, S.link.live(), list(S.flags), S.link.alerts(), S.link.radio(),
+        live = S.link.live()
+        live["heard"] = _can_heard(live)                    # decisions 428, 429
+        return (True, library, live, list(S.flags), S.link.alerts(), S.link.radio(),
                 {"brownout": S.link.brownout()})
     except Exception:  # noqa: BLE001
         _trace()
@@ -1032,7 +1034,7 @@ def api_offfield(query=None):
     read = (query or {}).get("log") != "0" and _PULL.get("state") not in ("finding", "pulling")
     wmap = (S.wiring_map() if S.project else None) or {}
     out = OF.report(live, flags, alerts, radio, guard, _offfield_log(robot) if read else None, connected, library,
-                    [b.get("chain") or [] for b in wmap.get("buses") or []], wmap.get("pdhPorts"))
+                    [b.get("chain") or [] for b in wmap.get("buses") or []], wmap.get("pdhPorts"), wmap)
     if not read:      # not looked for yet: nothing to say about it, either way
         out["cant"] = [c for c in out["cant"] if not c.startswith("What the match's log says")]
     out.update(robot=robot, pull=dict(_PULL), log_read=bool(read), mode=(live or {}).get("mode") if connected else None,
@@ -2806,6 +2808,28 @@ def api_robotlog(_query=None):
             "messages": S.robotlog.summary()}
 
 
+_CAN_IDS = {}       # {project path: (when read, {CAN ID: motor name})}: the code is not parsed four times a second
+
+
+def _can_ids():
+    """Which CAN ID is which motor controller, from the robot's code (kept for half a minute)."""
+    if not S.project:
+        return {}
+    kept = _CAN_IDS.get(S.project.path)
+    if not kept or time.time() - kept[0] > 30:
+        kept = _CAN_IDS[S.project.path] = (time.time(), {
+            d["can_id"]: d["name"] for d in wiring.discover(S.project)
+            if d.get("kind") == "controller" and d.get("can_id") is not None})
+    return kept[1]
+
+
+def _can_heard(live):
+    """Decisions 428, 429: the robot's CAN listener, each device by its motor's name (canheard.state)."""
+    from . import canheard as CH
+
+    return CH.state((live or {}).get("can_heard"), (live or {}).get("can_quiet"), _can_ids())
+
+
 def _wiring_snapshot():
     """The live robot as the wiring diagnosis reads it; empty without a robot."""
     if not (S.link and S.link.is_connected()):
@@ -2813,7 +2837,8 @@ def _wiring_snapshot():
     live = S.link.live()
     return {"motors": live.get("motors"), "can": live.get("can"), "can_buses": live.get("can_buses"),
             "pdh": live.get("pdh"), "feed_r": S.feed_resistances(),
-            "sticky": live.get("sticky"), "health": live.get("health")}       # decisions 430, 431
+            "sticky": live.get("sticky"), "health": live.get("health"),       # decisions 430, 431
+            "heard": _can_heard(live)}                                        # decisions 428, 429
 
 
 def api_watch(_query=None):
@@ -4359,6 +4384,59 @@ def api_wiring_wiggle(query=None):
             "snapshot": {"motors": [dict(r) for r in st["rows"].values()], "can": list(st["can"])}}
 
 
+def _heard_practice(m, reset):
+    """A made-up robot for the one-walk wiggle test: its CAN listener is on, and one loose plug opens for
+    a moment every few looks, taking everything past it with it."""
+    import random
+
+    from . import canheard as CH
+
+    chain = m["buses"][0]["chain"]
+    kinds = wiring.devices_by_name(S.project, m)
+    told = [n for n in chain[1:] if n == "PDH" or (kinds.get(n) or {}).get("kind", "controller") == "controller"]
+    st = S.__dict__.get("_sweep")
+    if reset or not st or st["chain"] != chain:
+        k = min(max(1, (2 * len(told)) // 3), len(told) - 1) if told else 0
+        st = S._sweep = {"chain": chain, "told": told, "at": k, "rng": random.Random(11),
+                         "rows": {n: [0, 0.0] for n in told}, "looks": 0}
+    st["looks"] += 1
+    if st["told"] and st["looks"] > 3 and st["rng"].random() < 0.3:
+        gap = round(st["rng"].uniform(0.04, 0.14), 3)
+        for n in st["told"][st["at"]:]:
+            st["rows"][n][0] += 1
+            st["rows"][n][1] = max(st["rows"][n][1], gap)
+    devices = [{"device": i + 1, "can_id": i + 1, "name": n, "pdh": n == "PDH", "since": 0.004,
+                "count": st["rows"][n][0], "longest": st["rows"][n][1]} for i, n in enumerate(st["told"])]
+    motors = [{"name": n, "present": 1, "dropouts": 0, "resets": 0, "brownouts": 0} for n in st["told"] if n != "PDH"]
+    return {"on": True, "devices": devices}, {"motors": motors, "can": [0.35, 0, 0, 0, 0, 0]}
+
+
+def api_wiring_heard(query=None):
+    """Decision 429, the one-walk wiggle test: the robot's CAN listener now, and what went quiet since
+    the caller's last look (``prev``: the ``counts`` this returned then), each with the cable it points
+    at (canheard.blinks). Nothing is kept here between two looks. ``practice``: a made-up robot."""
+    from . import canheard as CH
+
+    if not S.project:
+        return {"ok": False, "error": "Pick a robot project first."}
+    q = query or {}
+    m = S.wiring_map()
+    try:
+        prev = json.loads(q.get("prev") or "null")
+    except ValueError:
+        prev = None
+    if q.get("practice"):
+        st, snap = _heard_practice(m, bool(q.get("reset")))
+    else:
+        snap = _wiring_snapshot()
+        st = snap.get("heard") or {"on": False, "devices": []}
+    return {"ok": True, "practice": bool(q.get("practice")),
+            "connected": bool(q.get("practice")) or bool(S.link and S.link.is_connected()),
+            "on": bool(st.get("on")), "counts": CH.counts(st),
+            "blinks": CH.blinks(prev if isinstance(prev, dict) else None, st, m),
+            "snapshot": {"motors": snap.get("motors"), "can": snap.get("can")}}
+
+
 def api_wiring_plug(query=None):
     """Decision 426, the one-plug check: with one CAN plug pulled (the one going into ``first`` on
     ``bus``), which devices the robot still hears against which the map puts past that plug
@@ -4783,7 +4861,7 @@ GET = {"/api/projects": api_projects, "/api/models": api_models, "/api/day": api
        "/api/robotlog": api_robotlog, "/api/watch": api_watch, "/api/systems": api_systems,
        "/api/designs": api_designs,
        "/api/logsummary": api_logsummary, "/api/buildquality": api_buildquality, "/api/wiring/pdhfind": api_wiring_pdhfind,
-       "/api/wiring/wiggle": api_wiring_wiggle, "/api/wiring/plug": api_wiring_plug, "/api/geometry/spin": api_geometry_spin,
+       "/api/wiring/wiggle": api_wiring_wiggle, "/api/wiring/plug": api_wiring_plug, "/api/wiring/heard": api_wiring_heard, "/api/geometry/spin": api_geometry_spin,
        "/api/survey/state": api_survey_state, "/api/ppcheck": api_ppcheck,
        "/api/motors/inventory": api_motor_inventory, "/api/battery": api_battery,
        "/api/brownout": api_brownout, "/api/brownout/sag": api_brownout_sag,

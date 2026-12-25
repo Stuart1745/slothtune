@@ -1158,7 +1158,8 @@ const TIPS = {
   "wiring.plug-wrong": ["Practice only: puts one device somewhere the map doesn't have it, so you can see what a wrong map looks like.", "The check then names the device that is still heard when the map says it should be silent.", null],
   "wiring.plug-check": ["Reads which devices the robot still hears, and compares them with the ones the map puts past the pulled plug.", "Wait two seconds after pulling the plug: a controller counts as silent after about half a second without a frame.", "can_bus"],
   "wiring.plug-stop": ["Closes the one-plug check. What each plug said is kept until you leave the page.", "Make sure every plug is back in: the map above should show every device heard.", null],
-  "wiring.wiggle-start": ["Starts the wiggle test: move each cable in turn while the tool watches.", "Hands in the robot only while it is disabled.", "wiggle_test"],
+  "wiring.wiggle-start": ["Starts the wiggle test: move each cable in turn while the tool watches.", "Hands in the robot only while it is disabled. With the robot's CAN listener on, the CAN part is one walk along the cable.", "wiggle_test"],
+  "wiring.wiggle-fast": ["Switches the practice between a step for each link and one walk along the cable.", "The one-walk test needs the robot's CAN listener, which sees a gap far too short for a controller to be called gone.", "wiggle_test"],
 
   // ---------------------------------------------------------------- calibrate
   "cal.positions": ["Checks where the code thinks each wheel is against your tape measure.", "Turning and path math use these; a wrong one bends every path.", "pathplanner_model"],

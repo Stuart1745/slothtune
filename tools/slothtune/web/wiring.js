@@ -152,7 +152,7 @@ const Wiring = (() => {
             <button class="btn" id="ww-practice" data-tip="wiring.practice">Practice</button>
           </div>
         </div>
-        ${HowTo.block(`<p class="small">Finds a loose plug or a cracked wire that only fails when it moves. Robot <b>on and disabled</b>: hands in the robot only while it is disabled. Go through the steps, gently wiggling each cable and plug for a few seconds; the tool watches the CAN bus and every controller, and says which step made something happen.</p>`)}
+        ${HowTo.block(`<p class="small">Finds a loose plug or a cracked wire that only fails when it moves. Robot <b>on and disabled</b>: hands in the robot only while it is disabled. Go through the steps, gently wiggling each cable and plug for a few seconds; the tool watches the CAN bus and every controller, and says which step made something happen. With the robot's CAN listener on, the CAN part is one walk along the cable, and the tool names the cable that blinked.</p>`)}
         <div id="ww-body"></div>
         ${HowTo.nextLine("wiggle")}
       </div>
@@ -1340,10 +1340,18 @@ const Wiring = (() => {
   // ---------------------------------------------------------------- the wiggle test
   let wig = null;
 
-  function wiggleSteps() {
+  // sweep (decision 429): with the robot's CAN listener on, one walk along each CAN cable instead of a
+  // step for each link. The listener sees a gap of a few hundredths of a second, and the server names
+  // the cable each time something blinks (canheard.blinks), so nobody has to stop at each plug.
+  function wiggleSteps(sweep) {
     const m = data.map, steps = [], many = m.buses.length > 1;
     for (const b of m.buses) {
       const chain = b.chain;
+      if (sweep) {
+        steps.push({ key: `sweep:${b.name}`, kind: "sweep", bus: b.name,
+          text: `CAN${many ? ` (${esc(b.name)})` : ""}: walk the cable from <b>${esc(chain[0])}</b> to <b>${esc(chain[chain.length - 1])}</b>, wiggling every plug and every stretch of cable on the way. No need to stop at each one: the list names the cable each time something blinks.` });
+        continue;
+      }
       for (let i = 0; i + 1 < chain.length; i++) {
         steps.push({ key: `can:${chain[i]}|${chain[i + 1]}`, kind: "can", seg: [chain[i], chain[i + 1]],
           text: `CAN${many ? ` (${esc(b.name)})` : ""}: wiggle the cable and both plugs between <b>${esc(chain[i])}</b> and <b>${esc(chain[i + 1])}</b>.` });
@@ -1395,10 +1403,20 @@ const Wiring = (() => {
     if (!wig || wig.busy) return;
     wig.busy = true;
     try {
-      const step = wig.steps[wig.i];
-      const r = wig.practice ? await App.api(`/api/wiring/wiggle?step=${encodeURIComponent(step.key)}`) : await App.api("/api/wiring");
+      const step = wig.steps[wig.i], at = wig.i, sweep = step.kind === "sweep";
+      const r = sweep ? await App.api(`/api/wiring/heard?prev=${encodeURIComponent(JSON.stringify(wig.counts))}${wig.practice ? "&practice=1" : ""}`)
+        : wig.practice ? await App.api(`/api/wiring/wiggle?step=${encodeURIComponent(step.key)}`) : await App.api("/api/wiring");
       const snap = r.snapshot || {};
       if (!snap.motors) { wig.note = "No live data: is the robot connected?"; return; }
+      if (sweep) {
+        if (!r.on) { wig.note = "The robot's CAN listener stopped answering: it switches itself off if it slows the robot's loop. Stop, and start again for a step for each link."; return; }
+        for (const b of r.blinks || []) {
+          (wig.blinks[at] = wig.blinks[at] || []).push(b);
+          (wig.events[at] = wig.events[at] || []).push(b.text);
+          wig.flash = Date.now();
+        }
+        wig.counts = r.counts || wig.counts;
+      }
       if (wig.last) {
         const seen = changes(wig.last, snap);
         if (seen.length) {
@@ -1414,13 +1432,17 @@ const Wiring = (() => {
     }
   }
 
-  async function startWiggle(practice) {
+  // fast: practice the one-walk test. On a robot it is used whenever the robot's CAN listener is on.
+  async function startWiggle(practice, fast) {
     if (!data) return;
     if (!practice && !App.connected()) { App.toast("Connect to the robot first (or try Practice)."); return; }
     stopWiggle();
     demo = ""; logAt = null;
     if (practice) await App.api("/api/wiring/wiggle?reset=1");
-    wig = { practice, steps: wiggleSteps(), i: 0, events: {}, last: null, note: "", flash: 0, busy: false };
+    const h = practice ? (fast ? await App.api("/api/wiring/heard?practice=1&reset=1") : null) : await App.api("/api/wiring/heard");
+    const sweep = !!(h && h.ok && h.on);
+    wig = { practice, sweep, steps: wiggleSteps(sweep), i: 0, events: {}, blinks: {}, counts: sweep ? h.counts : null,
+      last: null, note: "", flash: 0, busy: false };
     wig.timer = setInterval(wiggleTick, 250);
     paintWiggle();
   }
@@ -1434,6 +1456,27 @@ const Wiring = (() => {
     wig.steps.forEach((s, i) => {
       const ev = wig.events[i];
       if (!ev || !ev.length) return;
+      if (s.kind === "sweep") {
+        // Each place that blinked, once, with how often and the longest gap.
+        const places = new Map();
+        for (const b of wig.blinks[i] || []) {
+          const k = (b.segment || b.names).join("|");
+          const e = places.get(k) || { b, n: 0, longest: 0 };
+          e.n++; e.longest = Math.max(e.longest, b.longest || 0);
+          places.set(k, e);
+        }
+        for (const { b, n, longest } of places.values()) {
+          const title = b.segment ? `Wiggling made the CAN bus blink between ${b.segment[0]} and ${b.segment[1]}`
+            : b.kind === "one" ? `Wiggling made ${b.names[0]} blink` : `Wiggling made ${b.names.length} devices blink, not in one run`;
+          F.push({ level: "warn", title,
+            why: `${b.text} Seen ${n === 1 ? "once" : `${n} times`}, the longest gap ${Math.round(longest * 1000)} ms. Reseat both plugs, check the pins are fully home and the latches catch, and look for a nicked or crushed wire; re-crimp or replace that cable.`,
+            where: b.segment ? (b.guess ? { segment: b.segment, guess: true } : { segment: b.segment }) : { devices: b.names } });
+        }
+        const rest = summarize(ev.filter(e => !(wig.blinks[i] || []).some(b => b.text === e)));
+        if (rest.length) F.push({ level: "warn", title: "Walking the CAN cable caused trouble",
+          why: `${rest.slice(0, 6).join("; ")}${rest.length > 6 ? "; …" : ""}. It can't be placed from this: go back over the cable slowly and watch which plug it follows.`, where: { bus: true } });
+        return;
+      }
       const what = summarize(ev);
       const title = s.kind === "can" ? `Wiggling the CAN cable between ${s.seg[0]} and ${s.seg[1]} caused trouble`
         : s.kind === "power" ? `Wiggling ${s.dev}'s power leads caused trouble` : "Wiggling the main power caused trouble";
@@ -1466,6 +1509,8 @@ const Wiring = (() => {
         finishWiggle(true);
       };
       q("#ww-stop").onclick = () => finishWiggle(false);
+      // The head is rewritten as it changes, so its one button is caught here, on the box.
+      box.onclick = e => { if (e.target.closest("#ww-fast") && wig && wig.practice) startWiggle(true, !wig.sweep); };
     }
     const part = k => $(`[data-ww="${k}"]`, box);
     const set = (k, html) => { if (box._ww.html[k] !== html) { box._ww.html[k] = html; part(k).innerHTML = html; } };
@@ -1476,7 +1521,13 @@ const Wiring = (() => {
       set("head", F.length ? `<p><b>${F.length} place${F.length > 1 ? "s" : ""} to fix</b>, marked on the map above.</p>`
         : `<p><b>Nothing moved anything.</b> If the fault still happens on the field, it may need the robot moving: try a practice match and the Match logs summary.</p>`);
     } else {
-      set("head", `${wig.practice ? `<div class="callout info">Practice: a made-up robot with one loose CAN plug and one loose power lead. Find them.</div>` : ""}
+      // Decision 429: which of the two tests this is, and (in practice) a way to try the other.
+      const how = wig.sweep
+        ? "The robot's CAN listener is on, so this is the one-walk test: it sees a gap of a few hundredths of a second, and names the cable itself."
+        : "A step for each link. With the robot's CAN listener on (<span class=\"mono\">canHeard</span> in the robot's slothtune.json) it becomes one walk along the cable.";
+      set("head", `${wig.practice ? `<div class="callout info">Practice: a made-up robot with one loose CAN plug and one loose power lead. Find them. ${how}
+          <button class="btn small" id="ww-fast" data-tip="wiring.wiggle-fast">${wig.sweep ? "Practice a step for each link" : "Practice the one-walk test"}</button></div>`
+          : `<p class="small muted">${how}</p>`}
         ${data.map.buses.every(b => b.orderConfirmed) ? "" : `<div class="callout warn">The CAN order in the map has not been checked on the robot, and these steps follow it. Check it first (Edit the map), so each step names the cable you are holding.</div>`}`);
       set("card", `<div class="small muted">Step ${wig.i + 1} of ${wig.steps.length}</div>
         <div class="wiggle-text">${s.text}</div>
