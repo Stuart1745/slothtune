@@ -39,6 +39,9 @@ const LogCheck = (() => {
     // answer, whether it is being asked for, the trouble open (its place in sea.issues), the next ask.
     let scope = o.shop ? "recent" : kept("scope", "recent");
     let sea = null, sLoading = false, sOpen = null, sTimer = 0;
+    // The timeline (decision 440): the server's answer for one log, whether it is being read, the log
+    // picked (its file name; null: the newest), whether the timeline is showing.
+    let act = null, tLoading = false, tFile = null, tOpen = false;
     const q = s => $(s, o.panel);
     const status = (html, cls) => { const s = q(".lc-status"); if (s) { s.className = "small pm-status lc-status " + (cls || "muted"); s.innerHTML = html; } };
 
@@ -65,12 +68,14 @@ const LogCheck = (() => {
           <button data-view="acute" data-tip="match.after-view-acute">Hits and jams <span class="pm-vn" data-vn="acute"></span></button>
           <button data-view="faults" data-tip="match.after-view-faults">Alerts <span class="pm-vn" data-vn="faults"></span></button>
           <button data-view="autos" data-tip="match.after-view-autos">Compare autos <span class="pm-vn" data-vn="autos"></span></button>
+          <button data-view="time" data-tip="match.after-view-time">Timeline</button>
         </div>
         <div class="lc-body"></div>`;
       $$("[data-src]", o.panel).forEach(b => b.onclick = () => { source = b.dataset.src; store("source", source); rep = null; sea = null; msg = ""; close(); paint(); });
       $$("[data-scope]", o.panel).forEach(b => b.onclick = () => {
         if (scope === b.dataset.scope) return;
         if (aOpen) closeAutos();
+        if (tOpen) closeTime();
         scope = b.dataset.scope;
         store("scope", scope);
         close();
@@ -81,15 +86,19 @@ const LogCheck = (() => {
         view = b.dataset.view;
         store("view", view);
         if (was === "autos" && view !== "autos" && aOpen) closeAutos();
+        if (was === "time" && view !== "time" && tOpen) closeTime();
         paint();
         if (view === "autos" && was !== "autos") openAutos();
+        if (view === "time" && was !== "time") openTime();
       });
       q(".lc-n").onchange = e => { n = +e.target.value || 5; store("n", String(n)); rep = null; close(); paint(); };
       q(".lc-pull").onclick = () => pull();
       q(".lc-pick").onclick = () => pick();
       const esc_ = e => {
         if (e.key !== "Escape" || !o.closeLabel) return;
-        if (aOpen) { e.stopPropagation(); closeAutos(); paintReport(); } else if (open != null || sOpen != null) { e.stopPropagation(); close(); }
+        if (aOpen) { e.stopPropagation(); closeAutos(); paintReport(); }
+        else if (tOpen) { e.stopPropagation(); closeTime(); paintReport(); }
+        else if (open != null || sOpen != null) { e.stopPropagation(); close(); }
       };
       o.panel.addEventListener("keydown", esc_);
       if (o.detail) o.detail.addEventListener("keydown", esc_);
@@ -104,6 +113,8 @@ const LogCheck = (() => {
       q(".lc-pick").hidden = source !== "folder";
       q(".lc-pick").textContent = logFolder() ? "Change folder…" : "Choose folder…";
       const season = scope === "season";
+      // The timeline wants the width: its list of logs is narrow (style.css reads data-narrow).
+      o.panel.toggleAttribute("data-narrow", view === "time" && !season);
       $$("[data-scope]", o.panel).forEach(b => { const on = b.dataset.scope === scope; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
       setHidden(q(".lc-nl"), season);
       setHidden(q(".pm-views"), season);
@@ -119,13 +130,14 @@ const LogCheck = (() => {
       }
       loading = true;
       autos = null;
+      act = null;
       paintReport();
       try { rep = await App.api("/api/postmatch?" + p); } catch (e) { rep = { ok: false, error: String(e.message || e) }; }
       loading = false;
       const k = rep && rep.ok !== false ? (rep.matches || []).length : 0;
       if (o.onRead) o.onRead(k ? `the last ${n_(k)}` : null);
       paintReport();
-      if (o.autoOpen && open == null && view !== "autos" && rep && rep.ok !== false) {
+      if (o.autoOpen && open == null && view !== "autos" && view !== "time" && rep && rep.ok !== false) {
         const first = (rep.issues || []).findIndex(x => x.trend !== "gone");
         if (first >= 0) openIssue(first, true); else paintEmptyDetail();
       }
@@ -193,6 +205,7 @@ const LogCheck = (() => {
       if (view === "acute") { body.innerHTML = acuteHtml(ms, ac); wireAcute(body); return; }
       if (view === "faults") { body.innerHTML = faultsHtml(ms, fr, head); wireFaults(body); return; }
       if (view === "autos") { autosList(body); return; }
+      if (view === "time") { timeList(body, ms); return; }
       const group = (title, tip, xs) => xs.length ? `<h4 ${tip}>${title} <span class="muted">${xs.length}</span></h4>
         <ul class="pm-list" style="--n:${ms.length}">${xs.map(x => issueRow(x, idx(x))).join("")}</ul>` : "";
       const clean = rep.clean || [], cant = rep.cant_see || [];
@@ -443,6 +456,74 @@ const LogCheck = (() => {
       if (r) r.onclick = () => { apick = null; aT = 0; loadAutos(); };
       const s = $(".ac-show", body);
       if (s) s.onclick = () => openAutos();
+    }
+
+    // The timeline (decision 440): one log as what the robot was doing, its problems on the same clock
+    // (timeline.js draws it, activity.py reads it). The list picks the log; the detail shows it.
+    async function loadTime() {
+      const p = new URLSearchParams({ source, n });
+      if (source === "folder") p.set("folder", logFolder());
+      if (tFile) p.set("file", tFile);
+      const asked = tFile;
+      tLoading = true;
+      paintTime();
+      let got;
+      try { got = await App.api("/api/postmatch/activity?" + p); } catch (e) { got = { ok: false, error: String(e.message || e) }; }
+      tLoading = false;
+      if (asked !== tFile) { if (view === "time") loadTime(); return; }   // another log was picked meanwhile
+      act = got.ok === false ? { ...got, name: asked } : got;
+      if (view === "time") paintTime();
+    }
+
+    function timeList(body, ms) {
+      const newest = [...ms].reverse();
+      if (!tFile || !newest.some(m => m.name === tFile)) tFile = newest[0].name;
+      if ((!act || act.name !== tFile) && !tLoading) loadTime();
+      body.innerHTML = `<p class="small">One ${noun} at a time: what the robot was doing, with its errors and warnings on the same clock. Pick the ${noun}.</p>
+        <ul class="tl-pick">${newest.map(m => `<li><button class="tl-pickb${m.name === tFile ? " on" : ""}" data-tfile="${esc(m.name)}" aria-pressed="${m.name === tFile}" data-tip="match.after-time-pick">
+          <b>${esc(m.label)}</b><span class="small">${m.events ? `${m.events} event${m.events === 1 ? "" : "s"} logged` : "nothing logged as wrong"}${m.simulated ? ", simulator" : ""}</span></button></li>`).join("")}</ul>
+        ${o.closeLabel && !tOpen ? `<button class="btn primary small tl-show" data-tip="match.after-time-show">Show the timeline</button>` : ""}`;
+      $$("[data-tfile]", body).forEach(b => b.onclick = () => {
+        tFile = b.dataset.tfile;
+        if (o.closeLabel && !tOpen) openTime(); else { paintReport(); paintTime(); }
+      });
+      const s = $(".tl-show", body);
+      if (s) s.onclick = () => openTime();
+    }
+
+    function openTime() {
+      if (!o.detail) return;
+      open = null;
+      tOpen = true;
+      if (o.onOpen) o.onOpen();
+      paintTime();
+      paintReport();
+    }
+
+    function closeTime() {
+      tOpen = false;
+      if (o.onClose) o.onClose();
+      paintEmptyDetail();
+    }
+
+    function paintTime() {
+      if (!o.detail || view !== "time") return;
+      if (!o.closeLabel) tOpen = true;   // the shop's detail is always in view: it now shows the timeline
+      if (!tOpen) return;
+      const xb = o.closeLabel ? `<button class="btn small pmd-x" data-tip="match.after-close">${esc(o.closeLabel)}</button>` : "";
+      const m = ((rep && rep.matches) || []).find(x => x.name === tFile);
+      const head = `<div class="pmd-top">${xb}</div><h2 id="${o.key}-dh">Timeline${m ? `: ${esc(m.label)}` : ""}</h2>`;
+      const mine = act && act.name === tFile;
+      if (tLoading || !mine) {
+        o.detail.innerHTML = `${head}<p class="small muted" role="status">Reading the log: a few seconds, the first time.</p>`;
+      } else if (act.ok === false) {
+        o.detail.innerHTML = `${head}<p class="small bad-t">${esc(act.error || "Couldn't read that log.")}</p>`;
+      } else {
+        o.detail.innerHTML = `${head}${act.simulated ? `<p class="small muted">A simulator wrote this log: its motors, battery and CAN bus are the simulator's.</p>` : ""}<div class="tl-host"></div>`;
+        Timeline.mount($(".tl-host", o.detail), act, { key: o.key + "-tl" });
+      }
+      const x = $(".pmd-x", o.detail);
+      if (x) x.onclick = () => { closeTime(); paintReport(); };
     }
 
     function openAutos() {
@@ -711,6 +792,7 @@ const LogCheck = (() => {
       const was = open, wasS = sOpen;
       open = null;
       sOpen = null;
+      tOpen = false;
       if (o.onClose) o.onClose();
       paintEmptyDetail();
       paintReport();
@@ -778,8 +860,9 @@ const LogCheck = (() => {
       maybeAutoPull();
     });
 
-    return { paint, reset: () => { rep = null; autos = null; sea = null; }, close: () => { if (aOpen) { closeAutos(); paintReport(); } else close(); },
-      isOpen: () => open != null || aOpen || sOpen != null };
+    return { paint, reset: () => { rep = null; autos = null; sea = null; act = null; },
+      close: () => { if (aOpen) { closeAutos(); paintReport(); } else if (tOpen) { closeTime(); paintReport(); } else close(); },
+      isOpen: () => open != null || aOpen || tOpen || sOpen != null };
   }
 
   return { create };

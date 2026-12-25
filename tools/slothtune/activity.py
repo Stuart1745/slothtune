@@ -1,0 +1,604 @@
+"""Decision 440 (Stuart 12-25): what the robot was doing when something went wrong.
+
+One match log read as a timeline: the commands that were running (nested the way the robot code
+grouped them), which motors were working, which buttons were held and the mode the robot was in, and
+on the same clock every error, warning and alert the log holds, with the battery, the current, the
+CAN bus and the loop time under them. Pick a problem and it says what was running at that moment,
+what had just started and what had just ended.
+
+What each part needs:
+
+* **Commands** need robot code with Sloth Tune's command log (``CommandLog.java``, December 2026). It
+  writes ``SlothTune/Commands/Active``, every running command as ``path|needs|kinds`` (parents first),
+  and ``SlothTune/Commands/Ended``, each top-level command that ended as ``seq|element|how|by``. A
+  command is drawn from the first sample it is in to the first sample it is missing from.
+* **Motors, buttons, the mode and the numbers** come from any log the library wrote.
+* **Console lines** come from AdvantageKit's ``Console`` output when the log has one.
+
+What it can't say: that a command CAUSED a problem. A problem that came while a command ran, or just
+after it started, is a place to look (decision 432): the same problems can come from the battery, a
+hit or a loose plug whatever the code was doing. A command that ran the whole time explains nothing,
+so only ones that ran for part of it are named, and only when the problems bunch up under them more
+than chance would (a one-sided binomial test, :data:`CHANCE`).
+"""
+
+from __future__ import annotations
+
+import bisect
+import hashlib
+import json
+import math
+import os
+import re
+
+from . import logsummary as L
+
+ACT_VERSION = 1
+COMMANDS = "/RealOutputs/SlothTune/Commands/"
+ACTIVE, ENDED = COMMANDS + "Active", COMMANDS + "Ended"
+CONSOLE = "/RealOutputs/Console"
+PREFIXES = (COMMANDS, CONSOLE)            # added to what logsummary reads
+MOTORS = "/RealOutputs/Motors/"
+TEST = "/RealOutputs/SlothTune/Test"
+
+EDGE_S = 0.06          # an end logged this close to a block's end is that block's end (three loops)
+BEFORE_S = 1.0         # "had just started" and "had just ended": within this long before a problem
+MOMENT_S = 0.3         # problems this close together are one moment, counted once
+WORK_V, WORK_A = 1.0, 3.0   # a motor is working with this many volts on it, or drawing this many amps
+JOIN_S = 0.35          # the motors are logged ten times a second: gaps under this are one stretch
+BLIP_S = 0.08          # a stretch shorter than this is one sample: not drawn
+SAME_S = 2.0           # the same console line again within this long is the same mark, counted
+MARKS_MAX = 600
+BLOCKS_MAX = 4000      # per lane
+BUCKETS = 1500         # points across the log for each number drawn under the lanes (0.1 s in a match)
+CHANCE = 0.05          # a suspect's problems would bunch up like this by luck less often than this
+SHARE_MAX = 0.6        # a thing running more of the enabled time than this explains nothing
+FT = 3.28084
+
+KIND_WORDS = {"default": "the default command", "seq": "runs its steps in order",
+              "par": "runs these together", "race": "runs these together; the first to finish ends them all",
+              "deadline": "runs these together until its deadline command finishes",
+              "pick": "picks one to run", "repeat": "runs it again each time it finishes",
+              "defer": "built when it started"}
+XBOX = ["A", "B", "X", "Y", "Left bumper", "Right bumper", "Back", "Start", "Left stick", "Right stick"]
+POV = {0: "D-pad up", 45: "D-pad up-right", 90: "D-pad right", 135: "D-pad down-right", 180: "D-pad down",
+       225: "D-pad down-left", 270: "D-pad left", 315: "D-pad up-left"}
+STRIPS = [("battery", "Battery", "V", ("/SystemStats/BatteryVoltage", "/PowerDistribution/Voltage"), "min", 1.0),
+          ("amps", "Total current", "A", ("/PowerDistribution/TotalCurrent",), "max", 1.0),
+          ("can", "CAN bus use", "%", ("/SystemStats/CANBus/Utilization",), "max", 100.0),
+          ("loop", "Loop time", "ms", ("/RealOutputs/LoggedRobot/FullCycleMS",), "max", 1.0)]
+
+
+# ------------------------------------------------------------------------------------------- commands
+
+def node(entry):
+    """One ``path|needs|kinds`` entry as a dict. A path element is ``name``, ``name#3`` for step 3 of a
+    sequence, or ``name#2`` for the second of two running commands with one name."""
+    path, needs, kinds = (str(entry).split("|") + ["", ""])[:3]
+    parts = path.split("/")
+    name, _, n = parts[-1].partition("#")
+    return {"path": path, "name": name or "(no name)", "n": int(n) if n.isdigit() else None,
+            "depth": len(parts) - 1, "parent": "/".join(parts[:-1]) or None,
+            "needs": [x for x in needs.split(",") if x], "kinds": [x for x in kinds.split(",") if x]}
+
+
+def label_of(path):
+    """'Score > Drive to tag' from 'Score/Drive to tag#2'."""
+    return " > ".join(p.partition("#")[0] or "(no name)" for p in str(path).split("/"))
+
+
+def command_blocks(series, end):
+    """``(blocks, instants)`` from the robot's command log. A block: one command from the first sample
+    it was running in to the first it was missing from (``how``: finished, interrupted, or running when
+    the log ended; None for a child, whose end the robot doesn't report). An instant: a top-level
+    command that started and ended inside one loop, so it was never seen running."""
+    open_, blocks = {}, []
+    for t, entries in series.get(ACTIVE) or []:
+        now = {}
+        for e in entries or []:
+            n = node(e)
+            now[n["path"]] = n
+        for path in [p for p in open_ if p not in now]:
+            b = open_.pop(path)
+            b["t1"] = t
+            blocks.append(b)
+        for path, n in now.items():
+            if path not in open_:
+                up = now.get(n["parent"])
+                # Its number is its step when its parent runs its children in order.
+                open_[path] = dict(n, t0=t, t1=None, how=None, by=None,
+                                   step=n["n"] if up and "seq" in up["kinds"] else None)
+    for b in open_.values():
+        b.update(t1=max(end, b["t0"]), how="running")
+        blocks.append(b)
+    instants = []
+    for t, entries in series.get(ENDED) or []:
+        for e in entries or []:
+            parts = (str(e).split("|") + ["", "", ""])[:4]
+            el, how, by = parts[1], parts[2] or "finished", parts[3] or None
+            tops = [b for b in blocks if b["depth"] == 0 and b["path"] == el]
+            mine = next((b for b in tops if abs(b["t1"] - t) <= EDGE_S and b["how"] in (None, "running")), None)
+            if mine is None:
+                # The same command started again in the loop it ended in: the robot's list never
+                # changed, so one block covers both. The end splits it, and its children with it.
+                over = next((b for b in tops if b["t0"] + EDGE_S < t < b["t1"] - EDGE_S), None)
+                if over is not None:
+                    for b in [x for x in blocks if (x is over or x["path"].startswith(el + "/"))
+                              and x["t0"] < t < x["t1"]]:
+                        blocks.append(dict(b, t0=t))
+                        b.update(t1=t, how=how if b is over else b["how"], by=by if b is over else b["by"])
+                    continue
+                instants.append({"t": t, "name": el.partition("#")[0], "how": how, "by": by})
+                continue
+            mine.update(how=how, by=by)
+            if how == "interrupted":       # what it was running stopped with it
+                for b in blocks:
+                    if b["path"].startswith(el + "/") and abs(b["t1"] - mine["t1"]) <= EDGE_S and b["how"] is None:
+                        b["how"] = "interrupted"
+    for b in blocks:
+        b["label"] = label_of(b["path"])
+        b["top"] = b["path"].split("/")[0].partition("#")[0]
+    blocks.sort(key=lambda b: (b["t0"], b["depth"], b["path"]))
+    return blocks, instants
+
+
+def layout(blocks):
+    """Gives each block its ``row`` and returns how many rows there are. Top-level commands that overlap
+    get their own tracks (a command keeps the track its name had before when it is free); a command's
+    children sit under it, one row a level."""
+    tracks = []                     # each: {"end", "name", "deep"}
+    tops = [b for b in blocks if b["depth"] == 0]
+    kids = {}
+    for b in blocks:
+        if b["depth"]:
+            kids.setdefault(b["path"].split("/")[0], []).append(b)
+    place = {}
+    for b in tops:
+        free = [k for k, tr in enumerate(tracks) if tr["end"] <= b["t0"] + 1e-9]
+        k = next((k for k in free if tracks[k]["name"] == b["name"]), free[0] if free else None)
+        if k is None:
+            tracks.append({"end": 0.0, "name": None, "deep": 0})
+            k = len(tracks) - 1
+        mine = [c for c in kids.get(b["path"], []) if c["t0"] >= b["t0"] - EDGE_S and c["t1"] <= b["t1"] + EDGE_S]
+        tracks[k].update(end=b["t1"], name=b["name"],
+                         deep=max([tracks[k]["deep"]] + [c["depth"] for c in mine]))
+        place[id(b)] = k
+        for c in mine:
+            place[id(c)] = k
+    base, at = [], 0
+    for tr in tracks:
+        base.append(at)
+        at += tr["deep"] + 1
+    for b in blocks:
+        k = place.get(id(b))
+        b["row"] = (base[k] if k is not None else at) + b["depth"]
+    return max(b["row"] for b in blocks) + 1 if blocks else 0
+
+
+# ------------------------------------------------------------------------------- motors, buttons, tests
+
+def _steps(seq):
+    """A logged value holds until its next record: ``[(t, value)]`` with empty values dropped."""
+    return [(t, v) for t, v in seq or [] if v is not None and v == v]
+
+
+def _stretches(times, on, end):
+    """``[(t0, t1)]`` where ``on(t)`` holds, judged at each time and held to the next."""
+    out, start = [], None
+    for t in times:
+        if on(t) and start is None:
+            start = t
+        elif not on(t) and start is not None:
+            out.append((start, t))
+            start = None
+    if start is not None:
+        out.append((start, max(end, start)))
+    return out
+
+
+def join(spans, gap=JOIN_S, least=BLIP_S):
+    """Stretches closer than ``gap`` made one; ones shorter than ``least`` dropped."""
+    out = []
+    for a, b in sorted(spans):
+        if out and a - out[-1][1] <= gap:
+            out[-1] = (out[-1][0], max(out[-1][1], b))
+        else:
+            out.append((a, b))
+    return [(a, b) for a, b in out if b - a >= least]
+
+
+class _Held:
+    """A step series read at rising times."""
+
+    def __init__(self, seq):
+        self.seq, self.i, self.v = seq, 0, None
+
+    def at(self, t):
+        while self.i < len(self.seq) and self.seq[self.i][0] <= t:
+            self.v = self.seq[self.i][1]
+            self.i += 1
+        return self.v
+
+
+def motor_spans(series, name, end):
+    """``[(t0, t1, peak amps)]``: when this motor was working (volts on it, or drawing current)."""
+    volts, amps = _steps(series.get(f"{MOTORS}{name}/AppliedVolts")), _steps(series.get(f"{MOTORS}{name}/Amps"))
+    if not volts and not amps:
+        return []
+    times = sorted({t for t, _ in volts} | {t for t, _ in amps})
+    hv, ha = _Held(volts), _Held(amps)
+    state = {}
+    for t in times:
+        v, a = hv.at(t), ha.at(t)
+        state[t] = (abs(v or 0.0) >= WORK_V or (a or 0.0) >= WORK_A, a or 0.0)
+    out = []
+    for a, b in join(_stretches(times, lambda t: state[t][0], end)):
+        i, j = bisect.bisect_left(times, a), bisect.bisect_right(times, b)
+        out.append((a, b, max((state[t][1] for t in times[i:j]), default=0.0)))
+    return out
+
+
+def motor_lanes(series, end):
+    """One lane for the drive motors, one for the steering, and one for each other motor: a block
+    wherever any of its motors was working, with the most current any drew."""
+    groups = {}
+    for m in L.motors_in(series):
+        low = m.lower()
+        g = "Drive motors" if low.endswith(" drive") else "Steer motors" if low.endswith(" steer") else m
+        groups.setdefault(g, []).append(m)
+    lanes = []
+    order = sorted(groups, key=lambda g: (g not in ("Drive motors", "Steer motors"), g != "Drive motors", g.lower()))
+    for g in order:
+        spans = [s for m in groups[g] for s in motor_spans(series, m, end)]
+        if not spans:
+            continue
+        blocks = []
+        for a, b in join([(a, b) for a, b, _ in spans]):
+            peak = max((p for x, y, p in spans if x < b and y > a), default=0.0)
+            blocks.append({"row": 0, "t0": a, "t1": b, "name": g if len(groups[g]) > 1 else "Working",
+                           "note": f"up to {peak:.0f} A" if peak >= 1 else ""})
+        lanes.append({"key": "motor:" + g, "label": g, "kind": "motor", "rows": 1, "blocks": blocks[:BLOCKS_MAX],
+                      "motors": groups[g]})
+    return lanes
+
+
+def button_lanes(series, end):
+    """One lane per controller that had a button pressed: a block for each press, a row for each
+    button used. An Xbox-style controller's buttons, triggers and D-pad are named; others are numbered."""
+    lanes = []
+    for p in range(6):
+        b = f"/DriverStation/Joystick{p}/"
+        xbox = bool(L._value_at(series.get(b + "Xbox") or [], end))
+        presses = {}                    # name -> [(t0, t1)]
+        vals = [(t, int(v)) for t, v in series.get(b + "ButtonValues") or [] if isinstance(v, (int, float))]
+        if vals:
+            times = [t for t, _ in vals]
+            held = dict(vals)
+            for bit in range(max(v for _, v in vals).bit_length()):
+                spans = _stretches(times, lambda t, bit=bit: held[t] >> bit & 1, end)
+                if spans:
+                    presses[XBOX[bit] if xbox and bit < len(XBOX) else f"Button {bit + 1}"] = spans
+        axes = [(t, v) for t, v in series.get(b + "AxisValues") or [] if isinstance(v, list)]
+        if xbox and axes:
+            times, held = [t for t, _ in axes], dict(axes)
+            for i, name in ((2, "Left trigger"), (3, "Right trigger")):
+                spans = _stretches(times, lambda t, i=i: len(held[t]) > i and (held[t][i] or 0) > 0.5, end)
+                if spans:
+                    presses[name] = spans
+        povs = [(t, v) for t, v in series.get(b + "POVs") or [] if isinstance(v, list)]
+        if povs:
+            times, held = [t for t, _ in povs], dict(povs)
+            for ang, name in POV.items():
+                spans = _stretches(times, lambda t, ang=ang: bool(held[t]) and held[t][0] == ang, end)
+                if spans:
+                    presses[name] = spans
+        if not presses:
+            continue
+        blocks = []
+        for row, (name, spans) in enumerate(presses.items()):
+            blocks += [{"row": row, "t0": a, "t1": b_, "name": name, "note": ""} for a, b_ in spans]
+        blocks.sort(key=lambda x: x["t0"])
+        lanes.append({"key": f"buttons:{p}", "label": f"Controller {p} buttons", "kind": "button",
+                      "rows": len(presses), "blocks": blocks[:BLOCKS_MAX]})
+    return lanes
+
+
+def test_lane(series, end):
+    """Sloth Tune's own tests, when one ran in this log."""
+    seq = [(t, str(v or "")) for t, v in series.get(TEST) or []]
+    blocks = []
+    for i, (t, v) in enumerate(seq):
+        if v:
+            blocks.append({"row": 0, "t0": t, "t1": seq[i + 1][0] if i + 1 < len(seq) else max(end, t), "name": v, "note": ""})
+    return [{"key": "test", "label": "Sloth Tune test", "kind": "test", "rows": 1, "blocks": blocks}] if blocks else []
+
+
+# --------------------------------------------------------------------------------------------- marks
+
+_ERR = re.compile(r"^\s*(error\b|.*\bunhandled\b|.*exception\b)", re.I)
+_WARN = re.compile(r"^\s*(warning\b|.*\boverrun\b|.*\bnot fed\b|.*\btimed? ?out\b)", re.I)
+_TRACE = re.compile(r"^\s+at\s|^\s*\.\.\. \d+ more")
+_DIGITS = re.compile(r"\d+(\.\d+)?")
+
+
+def console_marks(series, ph):
+    """The errors and warnings the robot code printed, each line a mark. The same line again within
+    :data:`SAME_S` (its numbers ignored) is counted on the first, not listed again."""
+    out, last = [], {}
+    for t, text in series.get(CONSOLE) or []:
+        for line in str(text or "").splitlines():
+            if not line.strip() or _TRACE.match(line):
+                continue
+            level = "error" if _ERR.match(line) else "warn" if _WARN.match(line) else None
+            if not level:
+                continue
+            words = line.strip()[:300]
+            key = _DIGITS.sub("#", words)
+            m = last.get(key)
+            if m is not None and t - m["t1"] <= SAME_S:
+                m["n"] += 1
+                m["t1"] = t
+                continue
+            m = {"t": t, "t1": t, "n": 1, "level": level, "text": words, "kind": "console",
+                 "when": L._when(t, ph), "src": "what the robot code printed"}
+            last[key] = m
+            out.append(m)
+    return out
+
+
+def marks_of(summary, series, ph):
+    """Every error, warning and alert in the log on one clock: the summary's events, the robot's own
+    alerts as they began (decision 321), and the console's errors and warnings."""
+    out = []
+    for e in summary.get("events") or []:
+        if e.get("kind") == "gain" or e.get("level") not in ("error", "warn", "info"):
+            continue
+        out.append({"t": e["t"], "t1": e["t"], "n": 1, "level": e["level"], "text": e["text"],
+                    "kind": e.get("kind") or "event", "when": e.get("when") or L._when(e["t"], ph),
+                    "src": "the match log"})
+    faults = summary.get("faults") or {}
+    if faults:
+        from . import postmatch as PM
+        for key, f in faults.items():
+            title, level = PM.fault_title(key)
+            for t in f.get("t") or []:
+                out.append({"t": t, "t1": t, "n": 1, "level": "error" if level == "bad" else "warn",
+                            "text": "The robot raised an alert: " + title,
+                            "kind": "alert", "when": L._when(t, ph), "src": "the robot's own alerts"})
+    out += console_marks(series, ph)
+    out.sort(key=lambda m: (m["t"], {"error": 0, "warn": 1}.get(m["level"], 2)))
+    left_out = 0
+    if len(out) > MARKS_MAX:
+        keep = sorted(out, key=lambda m: ({"error": 0, "warn": 1}.get(m["level"], 2), m["t"]))[:MARKS_MAX]
+        left_out = len(out) - len(keep)
+        out = sorted(keep, key=lambda m: m["t"])
+    return out, left_out
+
+
+def near(t, blocks, lanes):
+    """What was going on at ``t``: the commands running (the innermost of each branch, named with its
+    parents), the ones that had started or ended within :data:`BEFORE_S` before it, the motors working
+    and the buttons held."""
+    on = [b for b in blocks if b["t0"] <= t < b["t1"] or (b["t0"] == b["t1"] == t)]
+    paths = {b["path"] for b in on}
+    leaves = [b for b in on if not any(p.startswith(b["path"] + "/") for p in paths)]
+    out = {"commands": [b["label"] for b in leaves if "default" not in b["kinds"]],
+           "defaults": [b["label"] for b in leaves if "default" in b["kinds"]],
+           "began": [[b["label"], round(t - b["t0"], 2)] for b in on if 0 <= t - b["t0"] <= BEFORE_S],
+           "ended": [[b["label"], round(t - b["t1"], 2), b["how"]] for b in blocks if 0 < t - b["t1"] <= BEFORE_S],
+           "motors": [], "buttons": []}
+    for ln in lanes:
+        hit = [b for b in ln["blocks"] if b["t0"] <= t < b["t1"]]
+        if ln["kind"] == "motor" and hit:
+            out["motors"].append(ln["label"] + (f" ({hit[0]['note']})" if hit[0]["note"] else ""))
+        elif ln["kind"] == "button":
+            out["buttons"] += [f"{b['name']} (controller {ln['key'].split(':')[1]})" for b in hit]
+    return out
+
+
+# ------------------------------------------------------------------------------------------ suspects
+
+def _overlap(spans, windows):
+    return sum(max(0.0, min(b, d) - max(a, c)) for a, b in spans for c, d in windows)
+
+
+def _merged(spans):
+    return join(spans, gap=0.0, least=0.0)
+
+
+def tail(n, total, share):
+    """The chance of ``n`` or more of ``total`` landing in a ``share`` of the time by luck alone."""
+    share = min(1.0, max(0.0, share))
+    return sum(math.comb(total, k) * share ** k * (1 - share) ** (total - k) for k in range(n, total + 1))
+
+
+def moments(marks, enabled):
+    """Problem moments: the errors and warnings that came while the robot was enabled, with ones closer
+    than :data:`MOMENT_S` counted as one (a brownout, the alert it raised and the line it printed are
+    one thing that happened)."""
+    out = []
+    for m in sorted(marks, key=lambda m: m["t"]):
+        if m["level"] not in ("error", "warn") or not any(a <= m["t"] <= b for a, b in enabled):
+            continue
+        if out and m["t"] - out[-1]["t1"] <= MOMENT_S:
+            out[-1]["t1"] = m["t"]
+            out[-1]["kinds"].add(m["kind"])
+            continue
+        out.append({"t": m["t"], "t1": m["t"], "kinds": {m["kind"]}})
+    return out
+
+
+def suspects(marks, things, enabled):
+    """Decision 432: the things (commands, motors, buttons) the problems bunch up under.
+
+    ``things``: ``{(kind, name): [(t0, t1), ...]}``. One is named when two or more problem moments came
+    while it ran, it ran for at most :data:`SHARE_MAX` of the enabled time, and that many landing there
+    by luck is less likely than :data:`CHANCE`. Each says how many also came within :data:`BEFORE_S` of
+    it starting. A suggestion of where to look, never proof."""
+    ms = moments(marks, enabled)
+    total = sum(b - a for a, b in enabled)
+    out = []
+    if len(ms) < 2 or total <= 0:
+        return out, len(ms)
+    for (kind, name), spans in things.items():
+        spans = _merged(spans)
+        ran = _overlap(spans, enabled)
+        share = ran / total
+        if not 0 < share <= SHARE_MAX:
+            continue
+        inside = [m for m in ms if any(a <= m["t"] < b for a, b in spans)]
+        n = len(inside)
+        if n < 2:
+            continue
+        p = tail(n, len(ms), share)
+        if p >= CHANCE:
+            continue
+        starts = [a for a, _ in spans if any(c <= a <= d for c, d in enabled)]
+        soon = sum(1 for m in ms if any(0 <= m["t"] - a <= BEFORE_S for a in starts))
+        kinds = sorted({k for m in inside for k in m["kinds"]})
+        many = kind == "motor" and name.endswith("motors")
+        doing = "held" if kind == "button" else "working" if kind == "motor" else "running"
+        text = (f"{n} of the {len(ms)} problem moments came while {name} {'were' if many else 'was'} {doing}, "
+                f"and {'they were' if many else 'it was'} only {doing} for {max(1, round(100 * share))}% of the enabled time.")
+        if soon >= 2:
+            text += (f" {soon} came within a second of {'them' if many else 'it'} starting "
+                     f"({len(starts)} start{'' if len(starts) == 1 else 's'} in all).")
+        out.append({"kind": kind, "name": name, "n": n, "of": len(ms), "share": round(share, 3), "p": p,
+                    "soon": soon, "starts": len(starts), "kinds": kinds, "text": text,
+                    "t": [round(m["t"], 2) for m in inside]})
+    out.sort(key=lambda s: (s["p"], -s["n"]))
+    # A command, the motor it runs and the button that starts it cover the very same moments: one
+    # suspect, the one that ran least of the time first, the others named after it.
+    one = []
+    for s in out:
+        same = next((m for m in one if m["t"] == s["t"]), None)
+        if same is None:
+            one.append(dict(s, also=[]))
+        else:
+            same["also"].append({"kind": s["kind"], "name": s["name"]})
+    doing = {"button": "held", "motor": "working", "command": "running"}
+    for s in one:
+        if s["also"]:
+            names = [f"{a['name']} {doing[a['kind']]}" for a in s["also"]]
+            s["text"] += " The same moments also had " + (", ".join(names[:-1]) + " and " + names[-1] if len(names) > 1 else names[0]) + "."
+    return one[:6], len(ms)
+
+
+# --------------------------------------------------------------------------------------------- strips
+
+def strip(series, keys, how, scale, end, buckets=BUCKETS):
+    """A number across the log in ``buckets`` points: the lowest (``min``) or highest (``max``) in each
+    slice of time, so a dip or a spike between two points is never lost; a slice with no record holds the
+    value before it (a log writes a value only when it changes)."""
+    seq = next((s for s in (_steps(series.get(k)) for k in keys) if s), None)
+    if not seq or end <= 0:
+        return None
+    dt = end / buckets
+    out, held, i = [], None, 0
+    pick = min if how == "min" else max
+    for k in range(buckets):
+        hi = (k + 1) * dt
+        got = []
+        while i < len(seq) and seq[i][0] < hi:
+            got.append(seq[i][1] * scale)
+            i += 1
+        if got:
+            v = pick(got + ([held] if held is not None else []))
+            held = got[-1]
+        else:
+            v = held
+        out.append(None if v is None else round(v, 2))
+    return out
+
+
+def speed_strip(series, end, buckets=BUCKETS):
+    """The wheels' average speed, ft/s (people hear ft/s), the highest in each slice."""
+    states = L.wheel_states(series)
+    if not states or end <= 0:
+        return None
+    seq = [(t, FT * sum(abs(s) for s, _ in st) / len(st)) for t, st in states if st]
+    return strip({"k": seq}, ("k",), "max", 1.0, end, buckets)
+
+
+# ---------------------------------------------------------------------------------------- the whole read
+
+def read(series, summary=None, name=None):
+    """The timeline of one log (see the module's docstring)."""
+    summary = summary if summary is not None else L.summarize(series)
+    ph = summary.get("phases") or L.phases(series)
+    end = float(summary.get("duration_s") or max((s[-1][0] for s in series.values() if s), default=0.0))
+    enabled = [(a, b) for a, b, mode in ph if mode != "disabled"]
+    blocks, instants = command_blocks(series, end)
+    rows = layout(blocks)
+    lanes = test_lane(series, end) + motor_lanes(series, end) + button_lanes(series, end)
+    marks, left_out = marks_of(summary, series, ph)
+    for m in marks:
+        m["near"] = near(m["t"], blocks, lanes)
+    things = {}
+    for b in blocks:
+        if "default" not in b["kinds"]:
+            things.setdefault(("command", b["name"]), []).append((b["t0"], b["t1"]))
+    for ln in lanes:
+        if ln["kind"] == "motor":
+            things[("motor", ln["label"])] = [(b["t0"], b["t1"]) for b in ln["blocks"]]
+        elif ln["kind"] == "button":
+            for b in ln["blocks"]:
+                things.setdefault(("button", f"{b['name']} on controller {ln['key'].split(':')[1]}"), []).append((b["t0"], b["t1"]))
+    sus, n_moments = suspects(marks, things, enabled)
+    strips = []
+    for key, label, unit, keys, how, scale in STRIPS:
+        v = strip(series, keys, how, scale, end)
+        if v:
+            strips.append({"key": key, "label": label, "unit": unit, "how": how, "values": v})
+    sp = speed_strip(series, end)
+    if sp:
+        strips.append({"key": "speed", "label": "Wheel speed", "unit": "ft/s", "how": "max", "values": sp})
+    needs = sorted({n for b in blocks for n in b["needs"]})
+    cant = []
+    if not series.get(ACTIVE):
+        cant.append("Which commands were running: this log has no command list. The robot code needs Sloth Tune's "
+                    "library from December 2026 or later (deploy it, then the next log has them).")
+    if not series.get(CONSOLE):
+        cant.append("What the robot code printed: this log has no console lines.")
+    if not any(ln["kind"] == "motor" for ln in lanes):
+        cant.append("Which motors were working: this log has no motor rows.")
+    if not enabled:
+        cant.append("The robot was never enabled in this log.")
+    out_blocks = [{k: b[k] for k in ("name", "n", "step", "depth", "row", "t0", "t1", "needs", "kinds", "how", "by", "label", "top")}
+                  for b in blocks[:BLOCKS_MAX]]
+    for b in out_blocks:
+        b["t0"], b["t1"] = round(b["t0"], 3), round(b["t1"], 3)
+    for ln in lanes:
+        for b in ln["blocks"]:
+            b["t0"], b["t1"] = round(b["t0"], 3), round(b["t1"], 3)
+    return {"ok": True, "v": ACT_VERSION, "name": name, "end": round(end, 3),
+            "phases": [[round(a, 3), round(b, 3), mode] for a, b, mode in ph],
+            "commands": {"logged": bool(series.get(ACTIVE)), "rows": rows, "blocks": out_blocks,
+                         "instants": instants[:BLOCKS_MAX], "needs": needs, "kind_words": KIND_WORDS},
+            "lanes": lanes, "marks": marks, "marks_left_out": left_out,
+            "moments": n_moments, "suspects": sus, "strips": strips, "buckets": BUCKETS,
+            "before_s": BEFORE_S, "cant_see": cant,
+            "simulated": bool(getattr(series, "simulated", False))}
+
+
+def read_file(path, wiring_map=None, cache=None):
+    """:func:`read` for a log file, kept beside After the match's reads so a second look is instant."""
+    st = os.stat(path)
+    raw = f"{os.path.abspath(path)}|{st.st_size}|{int(st.st_mtime)}|act{ACT_VERSION}"
+    kept = os.path.join(cache, "act_" + hashlib.sha1(raw.encode()).hexdigest()[:20] + ".json") if cache else None
+    if kept and os.path.exists(kept):
+        try:
+            with open(kept, encoding="utf-8") as fh:
+                return json.load(fh)
+        except (OSError, ValueError):
+            pass
+    series = L.read(path)
+    out = read(series, L.summarize(series, wiring_map), os.path.basename(path))
+    if kept:
+        try:
+            os.makedirs(cache, exist_ok=True)
+            with open(kept, "w", encoding="utf-8") as fh:
+                json.dump(out, fh, default=str)
+        except OSError:
+            pass
+    return out

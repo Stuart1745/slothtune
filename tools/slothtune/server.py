@@ -941,6 +941,38 @@ def api_postmatch_season(query=None):
     return rep
 
 
+def api_postmatch_activity(query=None):
+    """Decision 440, the timeline: one match log (``file``, one of the last ``n`` that
+    :func:`api_postmatch` reads; without it the newest) as what the robot was doing - the commands
+    running, the motors working, the buttons held - with its errors and warnings on the same clock
+    (activity.py). Kept beside After the match's reads, so a second look is instant."""
+    from . import activity as AV
+    from . import postmatch as PM
+
+    q = query or {}
+    source = "folder" if q.get("source") == "folder" else "robot"
+    try:
+        n = max(1, min(12, int(q.get("n") or PM.NEWEST)))
+    except ValueError:
+        n = PM.NEWEST
+    folder = q.get("folder") or ""
+    if source == "folder" and not os.path.isdir(os.path.expanduser(folder)):
+        return {"ok": False, "error": "Not a folder: " + folder}
+    paths = _postmatch_paths(source, folder, n)
+    if not paths:
+        return {"ok": False, "error": "No logs to read yet."}
+    want = os.path.basename(str(q.get("file") or ""))
+    path = next((p for p in paths if os.path.basename(p) == want), None) if want else max(paths, key=os.path.getmtime)
+    if not path:
+        return {"ok": False, "error": "That log is not one of the last " + str(n) + "."}
+    try:
+        out = AV.read_file(path, _log_map(), PM.READS)
+    except Exception as e:  # noqa: BLE001 - said on the page, not raised
+        _trace()
+        return {"ok": False, "error": f"{os.path.basename(path)}: {e}"}
+    return dict(out, name=os.path.basename(path), label=PM.label({}, os.path.getmtime(path)))
+
+
 def api_postmatch_autos(query=None):
     """Decision 322, Compare autos: the auto path of each of the last ``n`` matches (as
     :func:`api_postmatch` reads them), and where the picked ones split. ``pick``: the match files to
@@ -4612,6 +4644,7 @@ GET = {"/api/projects": api_projects, "/api/models": api_models, "/api/day": api
        "/api/progress": api_progress_get, "/api/wiring": api_wiring, "/api/logs": api_logs, "/api/browse": api_browse, "/api/robots": api_robots, "/api/numbers": api_numbers, "/api/util/tools": api_util_tools,
        "/api/postmatch": api_postmatch, "/api/postmatch/pull": api_postmatch_pull_state,
        "/api/postmatch/autos": api_postmatch_autos, "/api/postmatch/season": api_postmatch_season,
+       "/api/postmatch/activity": api_postmatch_activity,
        "/api/cad": api_cad, "/api/robotcode": api_code,
        "/api/robotlog": api_robotlog, "/api/watch": api_watch, "/api/systems": api_systems,
        "/api/designs": api_designs,

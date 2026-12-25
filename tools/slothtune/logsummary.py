@@ -24,6 +24,8 @@ PREFIXES = ("/DriverStation/", "/SystemStats/", "/PowerDistribution/", "/RealOut
             "/RealOutputs/SwerveStates/", "/RealOutputs/Odometry/", "/RealOutputs/Drive/", "/Timestamp",
             # Decision 320: the robot radio's answers; decision 321: the robot's own alerts, counted.
             "/RealOutputs/Radio/", "/RealOutputs/SlothTune/Faults/",
+            # Decision 440: the commands that were running, and what the robot code printed.
+            "/RealOutputs/SlothTune/Commands/", "/RealOutputs/Console",
             # Decision 341: the brownout guard's trims and its battery estimate.
             "/RealOutputs/SlothTune/Brownout/",
             # Decision 396: the tags each camera saw.
@@ -81,7 +83,9 @@ def read(path):
     out.cut_short = cut
     schemas = structs.registry()
     getters = {"boolean": "getBoolean", "int64": "getInteger", "double": "getDouble", "float": "getFloat",
-               "string": "getString", "double[]": "getDoubleArray", "string[]": "getStringArray"}
+               "string": "getString", "double[]": "getDoubleArray", "string[]": "getStringArray",
+               # A controller's axes and D-pad (decision 440's buttons lane).
+               "float[]": "getFloatArray", "int64[]": "getIntegerArray", "boolean[]": "getBooleanArray"}
     for rec in reader:
         if rec.isStart():
             d = rec.getStartData()
@@ -113,7 +117,7 @@ def read(path):
                 v = getattr(rec, e[1])()
         except Exception:  # noqa: BLE001 - a malformed record is skipped, not fatal
             continue
-        if isinstance(v, tuple) or e[1] in ("getDoubleArray", "getStringArray"):
+        if isinstance(v, tuple) or e[1].endswith("Array"):
             v = list(v)
         out.setdefault(e[0], []).append((rec.getTimestamp() / 1e6, v))
     out.simulated = is_simulated(out)
