@@ -282,6 +282,7 @@ const TEKS = {
     wiring_schematic: ["R1-8H", "R2-9H"],
     build_quality: ["P-3G R1-4H R2-4H", "R1-8E R2-5B"],
     after_match: ["R2-5B", "R1-5B R1-8C"],
+    new_or_chronic: ["R2-5B", "R1-5B R1-8C"],
     math_trig_basics: ["", "R2-1A R2-6I"],
     math_unit_circle: ["", "R2-1D R2-6I"],
     math_algebra_trig: ["", "R2-1A R2-6I"],
