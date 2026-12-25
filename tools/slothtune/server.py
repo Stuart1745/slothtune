@@ -400,6 +400,16 @@ class Session:
         if not res.accepted:
             self.test_state.update(running=False, state="REFUSED", message=res.message)
             return res, None, None
+        try:
+            # Decision 401: how warm each motor was as the run ended, kept with it (a motor's resistance, and
+            # so its torque for a given volt, changes as it warms: one of the things that moves a score).
+            live = self.link.live()
+            temps = {k: [round(x, 1) if isinstance(x, (int, float)) and x == x else None for x in live.get(k + "_temp") or []]
+                     for k in ("drive", "steer")}
+            if any(x is not None for v in temps.values() for x in v):
+                doc["temps_c"] = temps
+        except Exception:  # noqa: BLE001 - a temperature that can't be read never costs a run
+            pass
         lim = self.limits()
         robot = self.project.name if self.project else None
         rep = advisor.analyze(doc, gains, current_limit=lim["steer" if test == "steer_step" else "drive"],
@@ -1400,6 +1410,7 @@ def api_autotune_start(body):
         runner = autotune.RobotRunner(S)
         if not runner.modules():
             return {"ok": False, "error": "The robot didn't say what its pods are called."}
+    on_robot = body.get("target") != "practice"
     # Decision 180: from Whole drive train, the gains every pod shares; from Each pod, each pod's own.
     kind = autotune.SharedTune if body.get("shared") and body.get("target") != "practice" else autotune.AutoTune
     if heading:
@@ -1413,7 +1424,9 @@ def api_autotune_start(body):
         S.autotune = autotune.FullTune(runner, shared=bool(body.get("shared")) and body.get("target") != "practice",
                                        repeats=int(body.get("repeats") or 1), explore=bool(body.get("explore", True)),
                                        method=body.get("method") or "smart",
-                                       levels=body.get("levels", "all"))   # decision 266: all three unless asked
+                                       levels=body.get("levels", "all"),   # decision 266: all three unless asked
+                                       until_met=bool(body.get("until_met")),   # decision 414
+                                       use_prior=on_robot)                      # decision 405
         S.autotune.target = "practice" if body.get("target") == "practice" else "robot"
         S.autotune.start()
         return {"ok": True, **S.autotune.to_json()}
@@ -1422,7 +1435,10 @@ def api_autotune_start(body):
                       explore=bool(body.get("explore")),       # decision 182: a coarse spread first
                       ff_first=bool(body.get("ff_first")),     # decision 228: feedforward first, then PID
                       method=body.get("method") or "smart",    # decision 255: model, then Bayesian
-                      levels=body.get("levels", "all"))        # decision 266: gentle, normal, flat out
+                      levels=body.get("levels", "all"),        # decision 266: gentle, normal, flat out
+                      ff_needed=on_robot,                      # decision 402: never a PID on an unmeasured feedforward
+                      until_met=bool(body.get("until_met")),   # decision 414: no question every few rounds
+                      use_prior=on_robot)                      # decision 405: starts from this robot's earlier runs
     S.autotune.target = "practice" if body.get("target") == "practice" else "robot"
     S.autotune.start()
     return {"ok": True, **S.autotune.to_json()}

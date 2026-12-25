@@ -121,10 +121,11 @@ class BlackTeamTest(unittest.TestCase):
 
     def test_190_the_drive_motors_are_spark_flex(self):
         # CAN 1/3/5/7 answer as SPARK Flex, and every boot said "not a SPARK MAX" (12-03); steering
-        # stays SPARK MAX.
+        # stays SPARK MAX. Decision 404: the motors on them measured as Vortexes on 12-05 (554 rpm per
+        # volt on blocks; a NEO is 473), and Stuart agreed (12-24).
         for m in ("frontleft", "frontright", "backleft", "backright"):
             mod = deploy("Black team", "swerve", "modules", f"{m}.json")
-            self.assertEqual(mod["drive"]["type"], "sparkflex_neo", m)
+            self.assertEqual(mod["drive"]["type"], "sparkflex_vortex", m)
             self.assertEqual(mod["angle"]["type"], "sparkmax_neo550", m)
         # 187 (Stuart 12-04): its steering motors are held to 10 A, as its code does; the design said 20.
         design = deploy("Black team", "design", "devices.json")

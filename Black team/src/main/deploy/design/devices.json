@@ -23,7 +23,7 @@
       "name": "frontleft drive",
       "subsystem": "Drive",
       "motor": {
-        "type": "sparkflex_neo2",
+        "type": "sparkflex_vortex",
         "id": 7,
         "canbus": "rio"
       },
@@ -63,7 +63,7 @@
       "name": "frontright drive",
       "subsystem": "Drive",
       "motor": {
-        "type": "sparkflex_neo2",
+        "type": "sparkflex_vortex",
         "id": 1,
         "canbus": "rio"
       },
@@ -103,7 +103,7 @@
       "name": "backleft drive",
       "subsystem": "Drive",
       "motor": {
-        "type": "sparkflex_neo2",
+        "type": "sparkflex_vortex",
         "id": 5,
         "canbus": "rio"
       },
@@ -143,7 +143,7 @@
       "name": "backright drive",
       "subsystem": "Drive",
       "motor": {
-        "type": "sparkflex_neo2",
+        "type": "sparkflex_vortex",
         "id": 3,
         "canbus": "rio"
       },
@@ -222,7 +222,7 @@
   ],
   "sensors": [],
   "_notes": [
-    "Drive motors: NEO 2.0s on SPARK Flexes. CAN 1/3/5/7 answer as SPARK Flex on the robot, and every boot on 2026-12-03 said \"not a SPARK MAX\" while the code created SPARK MAXes; our copy's modules now say sparkflex_neo (decision 190). Steering stays NEO 550s on SPARK MAXes.",
+    "Drive motors: NEO Vortexes on SPARK Flexes. CAN 1/3/5/7 answer as SPARK Flex on the robot, and every boot on 2026-12-03 said \"not a SPARK MAX\" while the code created SPARK MAXes (decision 190). On 2026-12-05 every feedforward run on blocks measured kV 2.12 to 2.14, which is 554 rpm per volt: a Vortex (565), not a NEO (473). The gear ratio and wheel size cancel in that check. Our copy's modules say sparkflex_vortex (decision 404); look at a drive motor to confirm it. Steering stays NEO 550s on SPARK MAXes.",
     "Drive gearRatio 4.71: MAXSwerve High, 14T pinion, 22T spur (the team, 2026-10-30). The code's modules/physicalproperties.json still says 5.50 (Low, 12T): the Design check offers the fix. Drive.java's MAX_SPEED 4.1 m/s was really about 4.8 m/s on the wrong ratio; 4.8 keeps the feel the drivers know.",
     "Shooter: one NEO 2.0 (CAN 10). The Everybot's launcher has two NEOs; Black team's other one drives the intake (the 'Intake', NEO 2.0, CAN 9). The Everybot launcher's 40T to 60T gearing (1.5:1, from its parts list) is left blank here until Black team's is checked.",
     "No climber on Black team.",

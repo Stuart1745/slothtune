@@ -1,6 +1,6 @@
 {
   "drive": {
-    "type": "sparkflex_neo",
+    "type": "sparkflex_vortex",
     "id": 7,
     "canbus": null
   },

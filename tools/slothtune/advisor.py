@@ -320,6 +320,20 @@ def steer_hunting(t, sp, absolute, slack):
     return None
 
 
+def holes_finding(modules):
+    """Decision 406: one line for the steps left out of the score for a hole in their samples, or None."""
+    left = max(((m.get("summary") or {}).get("all", {}).get("holes", 0) for m in modules.values()), default=0)
+    if not left:
+        return None
+    worst = max((s.get("hole_s", 0.0) for m in modules.values() for s in m.get("steps") or []), default=0.0)
+    return finding(
+        "info", f"{left} step{'s' if left > 1 else ''} not judged: a hole in the samples (up to {U.duration(worst)})",
+        "The laptop got no samples from the robot for that long: the Wi-Fi link, a full CAN bus or a robot "
+        "loop that ran late. A step measured across a hole reads late or misses its peak, so it is left out "
+        "of the score. One now and then is normal; holes in most runs mean the link needs looking at "
+        "(Troubleshoot, the connection checks).")
+
+
 def steer_rest(t, sp, absolute):
     """Decision 400: how far a settled wheel moves from side to side, in degrees top to bottom: the
     second half of each step on the absolute encoder, its creep taken out, the median over the steps.
@@ -567,6 +581,9 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
     def nz(x):
         return x if A.finite(x) else float("inf")
 
+    holes = holes_finding(report["modules"])   # decision 406
+    if holes:
+        report["findings"].append(holes)
     # Decision 200 (A): no loop gets a wheel nearer its target than half its gear slack (where it rests
     # depends on which way it came), plus half the absolute encoder's 0.35 deg step. The small-step goal
     # never asks for less, so no advice raises kP or kI chasing what the gearing leaves.
@@ -1084,6 +1101,9 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
         report["modules"][name]["chatter_flips"] = drive_chatter(t, sp, v)
         for r, mv in speeds.items():
             steady.setdefault(r, []).append(mv)
+    holes = holes_finding(report["modules"])   # decision 406
+    if holes:
+        F.append(holes)
     skipped = {n: m["slack_steps_skipped"] for n, m in report["modules"].items() if m.get("slack_steps_skipped")}
     if skipped:
         F.append(finding(
@@ -1166,6 +1186,12 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
     have = A.finite(kP)
     ff_measured = any((gains.get(k, 0) or 0) > 0 for k in gains if k.endswith("/kS"))
     ka_measured = any((gains.get(k, 0) or 0) > 0 for k in gains if k.endswith("/kA"))
+    # Decision 402 (Black team 12-05: 44 runs changed kP from 0.03 to 0.45 on a default kV 17% off, and
+    # 14 of 14 changes moved the score less than luck did; with the feedforward measured, the starting kP
+    # scored 100): with no measured feedforward and the speed held off target, measuring it comes before
+    # any advice about overshoot, which a wrong kV alone produces.
+    ff_first = (not ff_measured and level != LV.FLAT_OUT and A.finite(sse_frac)
+                and sse_frac > DRIVE_TARGETS["sse_frac"])
 
     if env == "BLOCKS":
         F.append(finding(
@@ -1210,7 +1236,7 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
              "a voltage kick, and kD on a velocity loop multiplies them again - you hear it as a buzz and "
              "see it as heat. Set kD to 0 and halve kP; a measured feedforward does the real work."),
             gains_action(Drive__kP=_clamp_ratio(kP * 0.5, kP), Drive__kD=0.0)))
-    elif (osc >= 2 or os_ > 20) and not (ka_measured and A.finite(kP) and kP <= 0.06):
+    elif (osc >= 2 or os_ > 20) and not (ka_measured and A.finite(kP) and kP <= 0.06) and not ff_first:
         if have:
             F.append(finding(
                 "warn", f"Speed overshoots {os_:.0f}% and rings",
@@ -1234,6 +1260,9 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
                 "YAGSL's default feedforward is kV from the datasheet with no kS and no kA, so the "
                 "PID is doing work the feedforward should do. Measure kS, kV and kA per module "
                 "(drive_ff, on the floor), then come back here."
+                + (f" The {os_:.0f}% overshoot it also shows is measured against a speed the wrong kV alone "
+                   "drives past: judge it once the feedforward is measured, not by changing kP now."
+                   if os_ > 20 or osc >= 2 else "")
                 + (" The error is worst at low speed, which is the missing kS." if
                    A.finite(lo) and A.finite(hi) and lo > 1.5 * hi else ""),
                 {"type": "run", "test": "drive_ff", "env": "FIELD", "args": {}}))
@@ -1440,6 +1469,12 @@ def feedforward_report(result, gains=None, history=None, ctx=None):
                     "That module is binding: a rubbing wheel, a tight bearing, debris in the "
                     "gears or a misaligned pinion. Spin it by hand and compare with the others.",
                     {"type": "troubleshoot", "symptom": "robot_slow"}))
+        # Decision 404 (Black team 12-05: 554 rpm per volt on drive motors configured as NEOs, 473): which
+        # motor it is shows on blocks too, where the wheel spins free.
+        ident_findings, ident = motor_identity_findings(kvs, ctx or {}, blocks=True)
+        F.extend(ident_findings)
+        if ident:
+            report["motor"] = ident
     else:
         phase = ch.get("phase") or []
         powered = [p in (1, 2, 3, 4) for p in phase] if phase else None
@@ -2574,9 +2609,12 @@ MOTOR_FREE_RPM = {k: revspecs.MOTORS[k]["free_rpm"] for k in ("neo", "vortex", "
 MOTOR_LABEL = {"neo": "NEO", "vortex": "NEO Vortex", "neo550": "NEO 550"}
 # A measured kV includes friction and a loaded wheel, so motors read a little under the datasheet.
 MEASURED_SHARE = 0.94
+# Decision 404: a free wheel on blocks carries nothing, so it reads nearer the datasheet (Black team's
+# Vortexes on 12-05: 554 rpm per volt, 0.98 of 565).
+FREE_SHARE = 0.98
 
 
-def motor_from_kv(kv, gear, wheel_d_in):
+def motor_from_kv(kv, gear, wheel_d_in, share=MEASURED_SHARE):
     """Which motor a drive feedforward's kV (volts per m/s) belongs to.
 
     The speed in kV came from the motor's own encoder through the configured gear ratio and wheel
@@ -2585,30 +2623,33 @@ def motor_from_kv(kv, gear, wheel_d_in):
     """
     rpm_per_v = 60.0 * gear / (kv * math.pi * wheel_d_in * 0.0254)
     shares = {k: rpm_per_v / (rpm / 12.0) for k, rpm in MOTOR_FREE_RPM.items()}
-    best = min(shares, key=lambda k: abs(math.log(shares[k] / MEASURED_SHARE)))
+    best = min(shares, key=lambda k: abs(math.log(shares[k] / share)))
     return rpm_per_v, best, shares
 
 
-def motor_identity_findings(kvs, ctx):
-    """The drive motors as measured, against the configuration."""
+def motor_identity_findings(kvs, ctx, blocks=False):
+    """The drive motors as measured, against the configuration. ``blocks``: the kV is a free wheel's."""
     gear, wheel, kind = ctx.get("drive_gear"), ctx.get("wheel_d_in"), ctx.get("drive_kind")
     if not (kvs and gear and wheel):
         return [], None
-    rpm_per_v, best, shares = motor_from_kv(A.median(kvs), gear, wheel)
+    share = FREE_SHARE if blocks else MEASURED_SHARE
+    rpm_per_v, best, shares = motor_from_kv(A.median(kvs), gear, wheel, share)
     ident = {"rpm_per_volt": rpm_per_v, "kind": best, "label": MOTOR_LABEL[best]}
-    fit = abs(math.log(shares[best] / MEASURED_SHARE))
+    fit = abs(math.log(shares[best] / share))
     if fit > 0.12:
         return [finding("warn", f"The drive motors spin at {rpm_per_v:.0f} rpm per volt, like no REV motor",
                         "A NEO is about 473, a Vortex 565, a NEO 550 917. Heavy drag (a binding module, a "
                         "dragging bumper) lowers it; check the modules spin freely by hand.")], ident
     if kind in MOTOR_FREE_RPM and kind != best:
-        return [finding("error", f"The config says {MOTOR_LABEL[kind]}, but the drive motors spin like "
-                                 f"{MOTOR_LABEL[best]}s ({rpm_per_v:.0f} rpm per volt)",
-                        f"A NEO is about 473 rpm per volt, a Vortex 565, a NEO 550 917. Set the YAGSL drive "
+        return [finding("error", f"The config says {MOTOR_LABEL[kind]}, but the drive motors spin like a "
+                                 f"{MOTOR_LABEL[best]} ({rpm_per_v:.0f} rpm per volt)",
+                        f"A NEO is about 473 rpm per volt, a Vortex 565, a NEO 550 917. The gear ratio and the "
+                        "wheel size cancel in this check (the speed was worked out with the same numbers), so it "
+                        "reads the motor alone. Set the YAGSL drive "
                         f"type (modules/*.json) and slothtune.json's motor inventory to {MOTOR_LABEL[best]}, "
                         "and check the controller type matches (the Motors tab shows what each controller "
-                        "says it is).", {"type": "troubleshoot", "symptom": "gear_ratio"})], ident
-    return [finding("info", f"The drive motors spin like {MOTOR_LABEL[best]}s, as configured "
+                        "says it is, and has the one-click fix).", {"type": "troubleshoot", "symptom": "gear_ratio"})], ident
+    return [finding("info", f"The drive motors spin like a {MOTOR_LABEL[best]}, as configured "
                             f"({rpm_per_v:.0f} rpm per volt)",
                     "Measured from the feedforward: the motor's own speed per volt, whatever the gearing.")], ident
 
@@ -2807,6 +2848,31 @@ def analyze(result, gains=None, **kw):
     return rep
 
 
+# Decision 403 (Black team 12-05): three feedforward runs the robot stopped after 3 to 5 s had already
+# fitted kV within 1.5% of what the complete runs gave (R² 0.992 to 0.999 on 225 to 395 samples each).
+# A stopped run's fit is kept when every wheel's passes this bar.
+PART_R2, PART_SAMPLES = 0.99, 200
+
+
+def partial_ff(rep):
+    """Decision 403: ``{gain: value}`` from a drive_ff run that was stopped part-way, when every wheel's
+    fit is good enough to keep; else None. On blocks kS and kV (the free wheel's), on the floor kA too."""
+    fits = rep.get("modules") or {}
+    if rep.get("test") != "drive_ff" or not fits:
+        return None
+    out = {}
+    for name, f in fits.items():
+        r2 = f.get("speed_r2", f.get("r2"))
+        if not (f.get("ok") and isinstance(r2, (int, float)) and r2 >= PART_R2 and f.get("kV", 0) > 0
+                and (f.get("samples") or 0) >= PART_SAMPLES and not A.doubtful(f)):
+            return None
+        out[f"FF/{name}/kS"] = round(max(0.0, f["kS"]), 4)
+        out[f"FF/{name}/kV"] = round(f["kV"], 4)
+        if "kA" in f and rep.get("env") != "BLOCKS":
+            out[f"FF/{name}/kA"] = round(max(0.0, f["kA"]), 4)
+    return out
+
+
 def stopped_by_person(message):
     """A run a person stopped with ABORT (Esc, the button, the phone's bar): the robot says "Aborted
     from the laptop.", the auto-tuner "Stopped by ABORT.". Anything else stopped it for a reason."""
@@ -2819,6 +2885,7 @@ def _stopped(result, rep):
     """A run that was stopped part-way: no score, no gains to change, and the next step is to find
     out why it stopped. What it did measure stays, for reading only."""
     why = result.get("message") or "it was stopped before the end"
+    kept = partial_ff(rep) if not result.get("practice") else None   # decision 403, before the advice is cleared
     if stopped_by_person(why):
         # Only a fault seen in what it did record stays (it points to Troubleshoot: a wheel driving
         # backwards, a pod that ignored its setpoint), since that may be why they pressed ABORT. Gain
@@ -2840,6 +2907,17 @@ def _stopped(result, rep):
                    "gains. Find out why it stopped (the reason above), fix that, and run it again.",
                    {"type": "stop", "reason": why})
     rep["findings"].insert(0, stop)
+    if kept:
+        kvs = [v for k, v in kept.items() if k.endswith("/kV")]
+        rep["partial_ff"] = kept
+        rep["findings"].insert(1, finding(
+            "ok", f"It had already measured the feedforward: kV {min(kvs):.3g} to {max(kvs):.3g}",
+            "Every wheel's fit was complete enough to keep before the run stopped (each explains "
+            f"{PART_R2:.0%} or more of what it measured, on {PART_SAMPLES} samples or more). Apply it live "
+            "and the drive PID is tuned on a feedforward that fits; still find out why the run stopped."
+            + (" On blocks these are the free wheels' numbers: live only, not ones to save."
+               if rep.get("env") == "BLOCKS" else ""),
+            {"type": "gains", "values": kept}))
     rep["targets"] = []
     rep["score"] = None
     rep["cost"] = None

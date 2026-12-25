@@ -59,9 +59,38 @@ SEARCH_STEP = 1.5       # decision 182: the search's first step, x1.5 up or down
 SEARCH_MIN_STEP = 1.06  # it stops when the step would be smaller than this (6%)
 MAX_REPEATS = 5        # repeat and average: runs of the same gains per round, at most
 STALL = 3              # decision 180: one noisy round (same gains, 4% then 17% overshoot) no longer ends a pod
+# Decision 401 (Black team 12-05): runs that began with 12.0 V or more on the bus scored the same steering
+# gains within 0.21 of each other; runs that began lower, within 0.56 to 0.83. A tune on a tired battery
+# chases that. Once for each battery, before the next run, it stops and asks for a charged one.
+BATT_REST_MIN_V = 12.0   # under this before a run starts ...
+BATT_DROP_V = 0.6        # ... or this far under where this battery started the tune
+BATT_BACK_V = 0.3        # a rest this far above the last run's is a battery that was swapped in
+# Decision 414 (Stuart 12-24: "an option to keep tuning until everything is in tolerance"): no question
+# every few rounds, and these in place of the usual ceiling. It still ends for a pod that stops getting
+# closer: some goals a robot can't meet (a ramp's lag, its gear slack), and it says which.
+UNTIL_MAX_ROUNDS = 120
+UNTIL_STALL = 15         # rounds without a pod's cost getting lower by more than its noise
+# Decision 405 (Black team 12-05: the same nine-point spread ran five times from scratch, about 135 runs):
+# a smart tune reads this robot's earlier runs of the same test, in the same place and with every other
+# setting the same, and its search counts them as tried. The newest PRIOR_MAX, no older than PRIOR_DAYS.
+PRIOR_MAX, PRIOR_DAYS = 40, 21
 TESTS = {"steer": "steer_step", "drive": "drive_step"}
 PID = ("kP", "kI", "kD", "IZone")
 LOOP_KEY = {"steer": "Steer", "drive": "Drive"}
+
+
+def ff_measured(gains):
+    """A measured drive feedforward is on the robot: some wheel has a kS (YAGSL's default has none)."""
+    return any(isinstance(v, (int, float)) and v > 0 for k, v in (gains or {}).items() if k.endswith("/kS"))
+
+
+def _close(a, b):
+    """Two settings are the same: both missing, or numbers within a part in a million."""
+    if a is None or b is None:
+        return (a or 0) == (b or 0)
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        return abs(a - b) <= 1e-6 * max(1.0, abs(a), abs(b))
+    return a == b
 
 
 def pod_gains(gains, pod):
@@ -147,6 +176,9 @@ class Pod:
         self.check = None         # decision 392: the end's reruns, {winner, start, costs}
         self.keep = None          # decision 392: the gains it ends on
         self.verdict = None       # decision 392: is what it found better than what it started on?
+        self.prior = []           # decision 405: (searched gains, cost) from this robot's earlier runs
+        self.low = None           # decision 414: its lowest cost so far, and the round it came in
+        self.low_round = 0
         self.grid = []            # explore: the spread's points still to run
         self.search = None        # search: {"step", "tried", "last"}
 
@@ -191,6 +223,7 @@ class _Loop:
         self._go = threading.Event()
         self._stop = False
         self.thread = None
+        self.stopped_run = None   # decision 403: (document, why) of a run the robot stopped part-way
 
     def start(self):
         self.state = "running"
@@ -259,9 +292,11 @@ class _Loop:
             if self._stop:
                 return None
             if outcome == "DONE":
-                return doc
+                self._battery(doc)   # decision 401
+                return None if self._stop else doc
             if "deadman" not in (why or "").lower():
                 self.state, self.message = "stopped", f"Stopped: the run ended {outcome.lower()}: {why}"
+                self.stopped_run = (doc, why)   # decision 403: what it measured before it stopped
                 return None
             # Let go: wait for the person, then the same round (repeat and average: the same run of it) again.
             part = what.rpartition(", ")[2] if ", run " in what else ""
@@ -271,16 +306,85 @@ class _Loop:
             self._go.wait()
         return None
 
+    def _battery(self, doc):
+        """Decision 401: the battery from run to run, on a real robot. Under BATT_REST_MIN_V before a run
+        starts, or BATT_DROP_V under where it began, the tune waits once (for each battery) for a charged
+        one. A new battery restarts the robot, which comes back on its saved gains: the tune's own are
+        put back before it goes on."""
+        from . import battery
+        if not isinstance(doc, dict) or doc.get("practice") or doc.get("env") in ("SIM", "PRACTICE") \
+                or isinstance(self.runner, PracticeRunner):
+            return
+        rest = battery.rest_from_run(doc)
+        if not math.isfinite(rest):
+            return
+        b = getattr(self.runner, "batt", None)
+        if b is None:
+            b = {"start": rest, "last": rest, "asked": False, "swaps": 0, "low_runs": 0}
+            try:
+                self.runner.batt = b
+            except AttributeError:
+                return
+        if rest - b["last"] >= BATT_BACK_V and b["asked"]:
+            b.update(start=rest, asked=False, swaps=b["swaps"] + 1)
+        b["last"] = rest
+        dropped = b["start"] - rest >= BATT_DROP_V
+        if rest >= BATT_REST_MIN_V and not dropped:
+            return
+        b["low_runs"] += 1
+        if b["asked"]:
+            return
+        b["asked"] = True
+        want = {k: v for k, v in (self.runner.gains() or {}).items()
+                if k.startswith(self.TUNED) and isinstance(v, (int, float))}
+        notes = getattr(self, "notes", None)
+        if notes is not None:
+            notes.append(f"Round {self.round + 1}: the battery read {rest:.1f} V before the run"
+                         + (f" ({b['start']:.1f} V when the tune began)" if dropped else "")
+                         + "; rounds on a tired battery score unevenly.")
+        msg = (f"Paused: the battery reads {rest:.1f} V before a run"
+               + (f", down from {b['start']:.1f} V" if dropped else "")
+               + ". The same gains score unevenly on a tired battery, and the tune would chase that. Put in a "
+               "charged battery (the robot restarts: connect, and set where it is), then press Continue. "
+               "Continue also carries on with this battery.")
+        while not self._stop:
+            self.state, self.message = "paused", msg
+            self._go.clear()
+            self._go.wait()
+            if self._stop:
+                return
+            now = self.runner.gains() or {}
+            if want and not now:
+                msg = ("Paused: the robot isn't connected. A new battery restarts it: connect, set where the "
+                       "robot is, then press Continue.")
+                continue
+            back = {k: v for k, v in want.items() if now.get(k) != v}
+            if back:
+                self.runner.apply(back, "Auto-tune: back on its own gains after the robot restarted")
+                if notes is not None:
+                    notes.append(f"Round {self.round + 1}: the robot restarted on its saved gains; the tune's own "
+                                 f"{len(back)} were put back.")
+            return
+
 
 class AutoTune(_Loop):
     """One tune of one loop. ``runner`` runs a test and applies gains (:class:`RobotRunner`, or
     :class:`PracticeRunner` for practice and the tests)."""
 
     def __init__(self, runner, loop, max_rounds=POD_MAX_ROUNDS, log=None, check_every=CHECK_EVERY, repeats=1,
-                 explore=False, ff_first=False, method="advice", levels=None):
+                 explore=False, ff_first=False, method="advice", levels=None, ff_needed=False, until_met=False,
+                 use_prior=False):
         if loop not in TESTS:
             raise ValueError("The auto-tuner tunes steer or drive.")
+        # Decision 414: keep going until every goal is met, with no question every few rounds.
+        self.until_met = bool(until_met)
+        if self.until_met:
+            max_rounds, check_every = max(max_rounds, UNTIL_MAX_ROUNDS), 0
         self._init_loop(runner, max_rounds)
+        # Decision 402: a drive PID is never tuned on a feedforward nobody measured (set for a real robot).
+        self.ff_needed = bool(ff_needed) and loop == "drive"
+        self.use_prior = bool(use_prior)   # decision 405
+        self.prior_runs = 0
         # Decisions 266 and 268 (Stuart 12-07): each round runs every driving level asked for (gentle, normal,
         # flat out), ``repeats`` runs at each, and is judged level by level (_judge). None: one run of
         # the test as it always ran (normal, no level sent).
@@ -321,6 +425,7 @@ class AutoTune(_Loop):
                 "levels": list(self.levels) if self.leveled else None, "level_now": self.level_now,
                 "max_rounds": self.max_rounds, "check_every": self.check_every, "repeats": self.repeats,
                 "explore": self.explore, "ff_first": self.ff_first, "ff_on_blocks": self.ff_on_blocks, "method": self.method,
+                "until_met": self.until_met, "prior_runs": self.prior_runs,
                 "can_check": self.state == "paused" and self.asking and self.method == "smart",
                 **self.progress(),
                 "changes": self.changes(), "problems": self.problems(),
@@ -367,6 +472,11 @@ class AutoTune(_Loop):
         ff_done = False
         if self.explore:
             self._plan_explore(self.runner.gains())
+        if self.ff_needed and not self.ff_first and not ff_measured(self.runner.gains()):
+            # Decision 402 (Black team 12-05: 44 drive runs moved kP on a default kV 17% off; no change beat luck).
+            self.ff_first = True
+            self.notes.append("No feedforward had been measured on this robot (no wheel has a kS), so it is measured "
+                              "first: a PID tuned on a default kV is fitted to the wrong feedforward.")
         if self.ff_first:
             # Decision 248 (Stuart 12-05: "it only ran the feed forward test once"): the 12-run stage, each
             # wheel's median, in this tune's own rounds and pauses.
@@ -386,16 +496,42 @@ class AutoTune(_Loop):
                                      + f" (median of {ff.round} runs)"})
             if self._stop:
                 return
+            if getattr(ff, "part_stop", None):
+                for p in self.pods:
+                    p.status, p.reason = "stopped", "Needs a person: a feedforward run was stopped part-way."
+                self.state, self.message = "stopped", ff.message
+                return
+            if not any(q.best for q in ff.pods):
+                # Decision 402: with no feedforward to tune on, the PID rounds would only fit the default kV.
+                cut = self.stopped_run or ff.stopped_run
+                why = (f"a run was stopped: {str(cut[1])[:120]}" if cut and cut[1] else
+                       ff.message if ff.state == "stopped" and ff.message else "no wheel gave a feedforward fit")
+                for p in self.pods:
+                    p.status, p.reason = "stopped", f"Needs a person: the feedforward wasn't measured ({why})."
+                self.state, self.message = "stopped", (
+                    f"Stopped before the PID: the feedforward wasn't measured ({why}). Fix that and start again; a "
+                    "PID tuned on a default kV is fitted to the wrong feedforward.")
+                return
             self.notes.append(("On blocks: each free wheel's kS and kV, the median of %d runs, live only; the PID is tuned "
                                "on them. Save keeps the PID." if self.ff_on_blocks else
                                "Each wheel's kS, kV and kA, the median of %d runs; the PID is tuned on top, and Save "
                                "writes both.") % ff.round)
+        if self.use_prior and self.method == "smart":
+            self._load_prior(test)   # decision 405
         while not self._stop and any(p.status == "tuning" for p in self.pods):
             if self.round >= self.max_rounds:
                 for p in self.pods:
                     if p.status == "tuning":
-                        p.status, p.reason = "stopped", f"{self.max_rounds} rounds without meeting every goal."
+                        p.status, p.reason = "stopped", f"{self.max_rounds} rounds without meeting every goal." + self._missed(p)
                 break
+            if self.until_met:
+                # Decision 414: a pod that has stopped getting closer ends, saying what it still misses.
+                for p in self.pods:
+                    if p.status == "tuning" and p.low is not None and self.round - p.low_round >= UNTIL_STALL:
+                        p.status, p.reason = "stopped", (f"{UNTIL_STALL} rounds without getting closer: this is as near "
+                                                         "as these gains bring it." + self._missed(p))
+                if not any(p.status == "tuning" for p in self.pods):
+                    break
             # Decision 229 (Stuart 12-05: "with doing the discovery for 9+ rounds can we remove the 5x cycle
             # watch"): the spread runs straight through; the every-few-rounds question counts from its end.
             exploring = any(p.status == "tuning" and p.mode == "explore" for p in self.pods)
@@ -452,6 +588,10 @@ class AutoTune(_Loop):
             for p in self.pods:
                 self._decide(p)
         self._put_back_best()
+        if self.until_met:
+            for p in self.pods:   # decision 414: however a pod ended short, it says what it still misses
+                if p.status == "stopped" and p.reason and "Still missed" not in p.reason:
+                    p.reason += self._missed(p)
         if self.state != "stopped":
             done = sum(p.status == "done" for p in self.pods)
             kept = sum((p.verdict or {}).get("kept") == "start" for p in self.pods)
@@ -461,6 +601,64 @@ class AutoTune(_Loop):
                 + (f"{kept} of {len(self.pods)} kept the gains it started on: nothing beat them by more than the "
                    "noise. " if kept else "")
                 + "Each pod is back on its best gains; Save gains writes them to the robot's files.")
+
+    def _missed(self, p):
+        """Decision 414: the goals a pod's best round still misses, as words for its reason."""
+        goals = [g for g in ((p.best or {}).get("goals") or []) if not g[3]]
+        if not goals:
+            return ""
+
+        def num(v, unit):
+            if not isinstance(v, (int, float)) or not math.isfinite(v):
+                return "never"
+            return f"{v * 1000:.0f} ms" if unit == "s" and abs(v) < 1 else f"{v:.3g}" + (" s" if unit == "s" else "")
+        return " Still missed at its best: " + "; ".join(
+            f"{g[0]} {num(g[1], g[5] if len(g) > 5 else None)} (goal {num(g[2], g[5] if len(g) > 5 else None)})" for g in goals) + "."
+
+    def _load_prior(self, test):
+        """Decision 405: this robot's earlier runs of ``test`` (same place, every setting the search doesn't
+        move the same), scored as today's rounds are, into each pod's ``prior`` for the search to count as
+        tried. A runner with none to give (practice, the tests) leaves it empty."""
+        read = getattr(self.runner, "prior_runs", None)
+        if not read:
+            return
+        gains = self.runner.gains()
+        try:
+            docs = read(test)
+        except Exception as e:  # noqa: BLE001 - earlier runs are a help, never a reason to stop
+            self.notes.append(f"Earlier runs weren't read ({str(e)[:80]}); searching from this tune's own rounds.")
+            return
+        L = LOOP_KEY[self.loop] + "/"
+        fixed = [k for k in gains if (k.startswith(L) and k.split("/", 1)[1] not in ("kP", "kI", "kD"))
+                 or (self.loop == "drive" and k.startswith("FF/"))]
+        ctx = self.runner.context(self.loop)
+        used = 0
+        for doc in docs:
+            if self._stop:
+                return
+            then = doc.get("gains") or {}
+            if any(not _close(then.get(k), gains.get(k)) for k in fixed) or (doc.get("args") or {}).get("level") not in (None, LV.NORMAL):
+                continue
+            took = False
+            for p in self.pods:
+                keys = self._search_keys(p, gains)
+                mine, g = self._view(p, doc, then)
+                if not keys or any(not isinstance(then.get(k), (int, float)) or then[k] <= 0 for k in keys):
+                    continue
+                try:
+                    rep = advisor.analyze(mine, g, **ctx)
+                except Exception:  # noqa: BLE001 - one unreadable run is skipped
+                    continue
+                if isinstance(rep.get("cost"), (int, float)) and not rep.get("mixed") and not _clipped(mine):
+                    p.prior.append(({k: then[k] for k in keys}, rep["cost"]))
+                    took = True
+            used += took
+            self.message = f"Reading this robot's earlier runs: {used} so far."
+        self.prior_runs = used
+        if used:
+            self.notes.append(f"Starts from {used} earlier run{'' if used == 1 else 's'} on this robot (same place, same other "
+                              "settings): the search counts them as tried, and its winner is still run again here "
+                              "against the starting gains.")
 
     def _round_runs(self, test, gains, why=""):
         """One round's runs (every driving level, each ``repeats`` times), or None when it was stopped."""
@@ -661,6 +859,11 @@ class AutoTune(_Loop):
         entry, cost, reps, docs, i, rep, normal = self._record(p, doc, gains)
         nxt = rep.get("next")
         cur = self._remember(p, gains, cost, entry) if self.method == "smart" else None
+        if cost is not None:
+            # Decision 414: "closer" is lower by more than a round's own noise (2% where it isn't measured).
+            noise = p.noise_sd() if self.method == "smart" else None
+            if p.low is None or cost < p.low - max(noise or 0.0, 0.02 * abs(p.low)):
+                p.low, p.low_round = cost, self.round
         improved = cost is not None and (p.best is None or cost < p.best["cost"])
         if self.method == "smart":
             improved = False   # its best is the search's estimate (_remember), not the lowest single round
@@ -749,7 +952,8 @@ class AutoTune(_Loop):
                 entry["advice"] = ("Model: " + ", ".join(f"{k.rsplit('/', 1)[1]} {v:.3g}" for k, v in nxt.items())
                                    + f" (model cost {p.seed['model_cost_start']:.2f} -> {p.seed['model_cost_best']:.2f})")
                 return {k: v for k, v in nxt.items() if abs(v - cur[k]) > 1e-12 * max(1.0, abs(cur[k]))} or None
-        nxt = optimize.next_gains([(h[0], h[1]) for h in p.history], keys, noise_sd=p.noise_sd())
+        nxt = optimize.next_gains([(h[0], h[1]) for h in p.history]
+                                  + [h for h in p.prior if set(h[0]) == set(keys)], keys, noise_sd=p.noise_sd())
         if not nxt:
             return None
         nxt = optimize.clamp_step(nxt, cur)
@@ -1037,7 +1241,7 @@ class SharedTune(AutoTune):
 
 
 FF_RUNS = 12
-GEARING_OFF = 0.15   # decision 245: a wheel's kV this far from what its gearing predicts
+KV_OFF = 0.10   # decisions 245 and 404: a wheel's kV this far from the one it started on is said
 
 
 class FeedforwardTune(_Loop):
@@ -1069,13 +1273,29 @@ class FeedforwardTune(_Loop):
         self.on_blocks = not self.runner.on_floor()
         start = self.runner.gains()
         fits = {p.name: [] for p in self.pods}
+        part_why = None
         for i in range(self.runs):
             # Decision 269: with flat out in the tune, the ramp reaches up to flat out (the robot caps it).
+            holder = getattr(self._test, "__self__", self)   # a drive tune lends this stage its own _test
+            holder.stopped_run = None
             doc = self._test("drive_ff", f"feedforward run {i + 1} of {self.runs}",
                              LV.args_for("drive_ff", LV.FLAT_OUT) if self.flat_out else None)
+            part = None
             if doc is None:
-                break
-            rep = advisor.analyze(dict(doc, gains=start), start, **self.runner.context("drive"))
+                # Decision 403: a run the robot stopped part-way may already have measured every wheel.
+                part, why = holder.stopped_run or (None, "")
+                if not isinstance(part, dict) or self._stop:
+                    break
+                rep = advisor.analyze(dict(part, gains=start, outcome=part.get("outcome") or "ABORTED",
+                                           message=part.get("message") or str(why)),
+                                      start, **self.runner.context("drive"))
+                if not rep.get("partial_ff"):
+                    break
+                doc = part
+                self.notes.append(f"Run {i + 1} was stopped ({str(why)[:90]}) but had already measured every wheel: "
+                                  "its fit is kept.")
+            else:
+                rep = advisor.analyze(dict(doc, gains=start), start, **self.runner.context("drive"))
             mods = rep.get("modules") or {}
             for p in self.pods:
                 f = mods.get(p.name) or {}
@@ -1085,10 +1305,13 @@ class FeedforwardTune(_Loop):
                                  "advice": (f"kS {f['kS']:.3g}, kV {f['kV']:.3g}" + (f", kA {f['kA']:.3g}" if "kA" in f else "")
                                             if f.get("ok") else f"no fit: {f.get('reason', 'nothing measured')}")})
             self.round = i + 1
+            if part is not None:
+                part_why = str(why)
+                break   # what stopped the run stops the stage; its fit is used
         if self._stop and not any(fits.values()):
             self.state = "stopped"
             return
-        changes = {}
+        changes, off = {}, []
         for p in self.pods:
             fs = fits[p.name]
             if not fs:
@@ -1106,18 +1329,40 @@ class FeedforwardTune(_Loop):
                 self.found.append({"title": f"{p.name}: the drive wheel runs backwards to its command",
                                    "why": "Its feedforward fit came out negative: the motor's inversion is wrong for that module.",
                                    "fix": self.runner.invert_fix(p.name, "drive"), "source": "ff"})
-            elif kv0 and abs(med["kV"] / kv0 - 1) > GEARING_OFF:
-                self.found.append({"title": f"{p.name}: kV {med['kV']:.3g} is {100 * (med['kV'] / kv0 - 1):+.0f}% from the {kv0:.3g} its gearing predicts",
-                                   "why": "A drive gear ratio, wheel size or motor type in the configuration that doesn't match the robot "
-                                          "(or, on blocks, a binding or slipping module).", "fix": None, "source": "ff"})
+            elif kv0 and abs(med["kV"] / kv0 - 1) > KV_OFF:
+                off.append((p.name, med["kV"], kv0))
+        # Decision 404 (Black team 12-05: kV 2.13 against a default 2.50, 14.7% off, passed a 15% bar that
+        # blamed the gearing): the gear ratio and wheel size cancel in this comparison, since the speed was
+        # worked out with the same numbers. What is left is the motor: which one it is, or drag on it.
+        kvs = [p.best["gains"].get(f"FF/{p.name}/kV") for p in self.pods if p.best]
+        ident, _ = ([], None) if isinstance(self.runner, PracticeRunner) else advisor.motor_identity_findings(
+            [v for v in kvs if v and v > 0], self.runner.context("drive"), blocks=self.on_blocks)
+        wrong = next((f for f in ident if f["level"] == "error"), None)
+        if wrong:
+            self.found.append({"title": wrong["title"], "why": wrong["why"], "fix": None, "source": "ff"})
+        else:
+            for name, kv, kv0 in off:
+                self.found.append({
+                    "title": f"{name}: kV {kv:.3g} is {100 * (kv / kv0 - 1):+.0f}% from the {kv0:.3g} it started on",
+                    "why": "The gear ratio and wheel size cancel in this comparison (the speed was worked out with the "
+                           "same numbers), so it is the motor: a different motor type than the configuration says, or "
+                           "drag (a binding module reads high; a slipping wheel reads low). The Motors tab shows what "
+                           "each motor measures as.", "fix": None, "source": "ff"})
         if changes:
             self.runner.apply(changes, "Feedforward: the median of %d runs" % self.round
                               + (" (on blocks, live only)" if self.on_blocks else ""))
         self.notes.append(f"Feedforward: each wheel's median of {self.round} run(s)"
                           + (", on blocks: kS and kV of the free wheel, live only." if self.on_blocks else "."))
-        self.state = "stopped" if self._stop else "finished"
-        self.message = self.message if self._stop else "Feedforward measured: " + ", ".join(
+        measured = "Feedforward measured: " + ", ".join(
             f"{p.name} kV {p.best['gains'].get(f'FF/{p.name}/kV', 0):.3g}" for p in self.pods if p.best)
+        # Decision 403: a run the robot stopped still stops the stage (find out why before more runs), with
+        # what it measured applied: the next start tunes the PID on it.
+        self.part_stop = part_why
+        self.state = "stopped" if self._stop or part_why else "finished"
+        self.message = self.message if self._stop else (
+            f"Stopped: run {self.round} ended early ({part_why[:120]}). It had already measured the feedforward, "
+            f"which is on the robot now ({measured[22:]}). Fix what stopped it, then start again: the PID is tuned "
+            "on this feedforward." if part_why else measured)
 
 
 def _clipped(doc, margin=0.95):
@@ -1326,8 +1571,10 @@ class FullTune(_Loop):
     )
 
     def __init__(self, runner, shared=False, repeats=1, stage_rounds=12, explore=True, ff_runs=FF_RUNS, method="smart",
-                 levels=None):
+                 levels=None, until_met=False, use_prior=False):
         self._init_loop(runner, stage_rounds)
+        self.until_met, self.use_prior = bool(until_met), bool(use_prior)   # decisions 414 and 405, for each tuning stage
+        self.ff_none = {}        # decision 402: the places whose feedforward stage measured nothing
         self.levels = levels   # decision 266: every tuning stage at these driving levels (None: as before)
         self.method = method
         self.ff_runs = int(ff_runs)
@@ -1425,6 +1672,12 @@ class FullTune(_Loop):
             if st.get("backlash") and isinstance(self.runner, PracticeRunner):
                 self.done[i].update(state="skipped", summary="the practice pods have no gearbox slack")
                 continue
+            if st.get("loop") == "drive" and self.ff_none.get(st["where"]) and not ff_measured(self.runner.gains()):
+                # Decision 402 (Black team 12-05: every feedforward run was stopped, and 44 drive runs then
+                # tuned kP on the default kV): no feedforward, no drive PID stage.
+                self.done[i].update(state="skipped", summary="no feedforward was measured, and a PID tuned on a "
+                                    "default kV is fitted to the wrong one: fix the feedforward stage first")
+                continue
             if st.get("heading"):
                 sub = HeadingTune(self.runner, max_rounds=self.stage_rounds)
             elif st.get("measure"):
@@ -1438,7 +1691,8 @@ class FullTune(_Loop):
             else:
                 kind = SharedTune if self.shared else AutoTune
                 sub = kind(self.runner, st["loop"], max_rounds=self.stage_rounds, check_every=0, repeats=self.repeats,
-                           explore=bool(st.get("explore")) and self.explore, method=self.method, levels=self.levels)
+                           explore=bool(st.get("explore")) and self.explore, method=self.method, levels=self.levels,
+                           until_met=self.until_met, use_prior=self.use_prior)
             self.sub = sub
             self.done[i]["state"] = "running"
             sub.state = "running"
@@ -1456,6 +1710,7 @@ class FullTune(_Loop):
                 kvs = [v for p in res["pods"] if p.get("best") for k, v in p["best"]["gains"].items() if k.endswith("/kV")]
                 summary = (f"kV {min(kvs):.3g}-{max(kvs):.3g}, each wheel's median of {sub.round} run(s)" if kvs
                            else "no feedforward fit")
+                self.ff_none[st["where"]] = not kvs
             else:
                 summary = (f"best {min(best)}-{max(best)}" if best else "no score") + f", {met} of {len(res['pods'])} pods met every goal"
             self.done[i].update(state="stopped" if self._stop else "done", summary=summary)
@@ -1688,6 +1943,28 @@ class RobotRunner:
     def apply(self, values, reason):
         status, _ = self.s.link.set_gains(values, reason=reason)
         return status
+
+    def prior_runs(self, test):
+        """Decision 405: this robot's finished runs of ``test`` on every pod, in the place it is in now,
+        newest first: at most PRIOR_MAX, none older than PRIOR_DAYS."""
+        from . import runs
+        if not self.s.project:
+            return []
+        robot, env = self.s.project.name.lower(), "FIELD" if self.on_floor() else "BLOCKS"
+        since, out = time.time() - PRIOR_DAYS * 86400.0, []
+        for r in runs.list_runs(600):
+            if len(out) >= PRIOR_MAX:
+                break
+            if (r.get("test") != test or r.get("practice") or r.get("env") != env or r.get("outcome") not in (None, "DONE")
+                    or (r.get("robot") or "").lower() != robot or (r.get("module") or "ALL") != "ALL"):
+                continue
+            try:
+                doc = runs.load(r["file"])
+            except (OSError, ValueError):
+                continue
+            if doc.get("outcome") == "DONE" and (doc.get("started") or 0) >= since:
+                out.append(doc)
+        return out
 
     def current_limit_fix(self, amps):
         """Decision 257: the file change that sets the drive current limit."""

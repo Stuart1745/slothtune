@@ -92,6 +92,9 @@ const AutoTuneUI = (() => {
     // Decision 228: PIDF in one tune. On by default for drive; on blocks no feedforward comes out.
     let ffFirst = true;
     try { ffFirst = localStorage.getItem("slothtune.autotune.fffirst") !== "0"; } catch (e) { /* storage blocked */ }
+    // Decision 414 (Stuart 12-24): keep going until every goal is met, with no question every few rounds.
+    let untilMet = false;
+    try { untilMet = localStorage.getItem("slothtune.autotune.until") === "1"; } catch (e) { /* storage blocked */ }
     if (o.ffFirst === true) ffFirst = true;   // decision 235: opened from Feedforward's Auto-tune PIDF
     const env = App.env(), live = App.live && App.live.live;
     // Decision 252: the checklist ticked at the last start, if it was in the last 30 min, in the same place
@@ -160,7 +163,8 @@ const AutoTuneUI = (() => {
         <li>It runs the ${o.loop === "steer" ? "steering steps" : "drive speed steps"} on <b>all four pods at once</b>${robot ? ", as soon as the deadman is held" : ""}, then ${o.shared
           ? "reads the <b>whole run</b> and changes the <b>one set of gains every pod shares</b>, as Whole drive train does by hand. Its first change puts every pod on those shared gains: <b>any pod's own gains are replaced</b>."
           : "reads each pod's result <b>on its own</b> and changes <b>only that pod's</b> gains."}${o.loop === "drive" ? " With <b>Feedforward first</b>, on the floor round 1 measures each pod's feedforward (a slow ramp, then steps); Save writes it with the PID." : ""}</li>
-        <li>Again, round after round, until every pod meets its goals. Every 5 rounds it stops and asks whether to keep going (after the explore rounds, which run straight through). Each change at most doubles or halves a gain.</li>
+        <li>Again, round after round, until every pod meets its goals. Every 5 rounds it stops and asks whether to keep going (after the explore rounds, which run straight through); tick <b>Keep going until every goal is met</b> and it doesn't ask. Each change at most doubles or halves a gain.</li>
+        ${robot ? `<li>It starts from this robot's earlier runs in the same place, so it doesn't try again what it already measured. If the battery reads under 12 V before a run it stops once and asks for a charged one.</li>` : ""}
         <li>A pod that meets every goal stops changing; the others carry on. When every pod asks for the same change to a setting they share (a ramp rate), it is made once, for all of them. A pod whose advice needs a person (a limit, a configuration fix) stops and says why.</li>
         ${robot ? `<li><b>Let go of the deadman at any time</b>: the round stops and the tuner waits. Hold it again and press <b>Continue</b> to run that round again.</li>
         <li><b>ABORT</b> (or Esc) stops it for good.</li>` : ""}
@@ -172,6 +176,7 @@ const AutoTuneUI = (() => {
         <label class="row" data-tip="autotune.smart"><input type="radio" name="at-search" value="smart" ${search === "smart" ? "checked" : ""}> <span><b>Smart</b>: a model of each pod, fitted from its first run, suggests the gains; then a search that learns from every round. It measures how much rounds differ first, and at the end runs its best gains against the starting ones again.</span></label>
         <label class="row" data-tip="autotune.advice"><input type="radio" name="at-search" value="advice" ${search === "advice" ? "checked" : ""}> <span><b>Advice</b>: the advisor's rules, one step at a time (as before).</span></label>
       </div></section>
+      <div class="checklist small"><label class="row" data-tip="autotune.until"><input type="checkbox" id="at-until" ${untilMet ? "checked" : ""}> <span><b>Keep going until every goal is met</b>: no question every 5 rounds. It still stops for a tired battery, for ABORT, or for a pod that has stopped getting closer.</span></label></div>
       <section><h3>Each round</h3>
       <div class="checklist small" role="radiogroup" aria-label="How each round is measured">
         <label class="row" data-tip="autotune.method.one"><input type="radio" name="at-method" value="1" ${method === 1 ? "checked" : ""}> <span><b>One run</b>: faster. A noisy run can send it the wrong way.</span></label>
@@ -223,6 +228,7 @@ const AutoTuneUI = (() => {
         const searchPick = ($("input[name=at-search]:checked", root) || {}).value || "smart";
         const lvPick = $$("[data-at-level]", root).filter(c => c.checked).map(c => +c.dataset.atLevel);
         const ffBox = $("#at-fffirst", root), ffPick = !!(ffBox && ffBox.checked);
+        const untilPick = !!($("#at-until", root) || {}).checked;
         try {
           localStorage.setItem("slothtune.autotune.repeats", String(repeats));
           if (robot) localStorage.setItem(CHECKED_KEY, JSON.stringify({ at: Date.now(), env, battery: batteryNow() }));
@@ -230,6 +236,7 @@ const AutoTuneUI = (() => {
           localStorage.setItem("slothtune.autotune.method", searchPick);
           localStorage.setItem(LEVELS_KEY, JSON.stringify(lvPick));
           if (ffBox) localStorage.setItem("slothtune.autotune.fffirst", ffPick ? "1" : "0");
+          localStorage.setItem("slothtune.autotune.until", untilPick ? "1" : "0");
         } catch (e) { /* storage blocked */ }
         App.closeModal();
         // Decision 160: on the robot, the second's wait every motor start has (Esc or ABORT cancels);
@@ -239,7 +246,7 @@ const AutoTuneUI = (() => {
           App.refuse(opener, App.cancelled().message);
           return;
         }
-        const r = await App.api("/api/autotune/start", { loop: o.loop, target: o.target, surface: o.surface, gains: o.gains, shared: !!o.shared, repeats, explore: o.full ? true : exploreFirst, ff_first: ffPick, full: !!o.full, method: searchPick, levels: lvPick });  // needs-library: #at-start
+        const r = await App.api("/api/autotune/start", { loop: o.loop, target: o.target, surface: o.surface, gains: o.gains, shared: !!o.shared, repeats, explore: o.full ? true : exploreFirst, ff_first: ffPick, full: !!o.full, method: searchPick, levels: lvPick, until_met: untilPick });  // needs-library: #at-start
         if (!r.ok) { App.refuse(opener, r.error || "The auto-tuner didn't start."); return; }
         show(r);
         poll();

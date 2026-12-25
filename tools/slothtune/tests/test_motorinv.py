@@ -51,9 +51,10 @@ class RealRobotsTest(unittest.TestCase):
         r = M.table(Y.Project(BLACK))
         x = rows(r)
         self.assertEqual(r["findings"], [])
-        # The team's Daily 651749e: a sparkmax_neo on every module, named NEO 2.0 in slothtune.json (164).
+        # Decision 404: our copy names the drive motors NEO Vortex, as they measured on 12-05 (554 rpm per
+        # volt on blocks; a NEO is 473). The team's Daily 651749e had named them NEO 2.0 (164).
         self.assertEqual({x[f"{m} drive"]["motor"] for m in ("frontleft", "frontright", "backleft", "backright")},
-                         {"NEO 2.0"})
+                         {"NEO Vortex"})
         self.assertEqual([v["motor"] for k, v in x.items() if k.startswith(("Intake", "Shooter"))],
                          ["NEO 2.0"] * sum(1 for k in x if k.startswith(("Intake", "Shooter"))))
 
@@ -227,7 +228,7 @@ class MotorFromKvTest(unittest.TestCase):
         f, ident = advisor.motor_identity_findings([self.kv(531)] * 4, ctx)
         self.assertEqual(ident["kind"], "vortex")
         self.assertEqual(f[0]["level"], "error")
-        self.assertIn("The config says NEO, but the drive motors spin like NEO Vortexs", f[0]["title"])
+        self.assertIn("The config says NEO, but the drive motors spin like a NEO Vortex", f[0]["title"])
 
     def test_as_configured(self):
         ctx = {"drive_gear": 5.5, "wheel_d_in": 3.0, "drive_kind": "vortex"}

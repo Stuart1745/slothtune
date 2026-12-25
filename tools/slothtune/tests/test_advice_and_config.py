@@ -66,13 +66,13 @@ class LintRealRobotsTest(unittest.TestCase):
     def test_black_team(self):
         ids = self.ids(BLACK)
         # The team's Daily 651749e: only backright's drive is inverted now; steering limited to 10 A.
-        # Its NEO 2.0 drives (decision 164, named in slothtune.json) allow its 80 A limit.
+        # Its drives (NEO Vortex in our copy since decision 404, as measured 12-05) allow its 80 A limit.
         for expected in ("drive_inversion_mixed", "steer_current"):
             self.assertIn(expected, ids)
         self.assertNotIn("drive_current_over_policy", ids)
-        # A NEO at its real 4.71:1 (decision 109) slips its wheels near 54 A, so the 80 A limit is above
-        # traction again (a Vortex there slipped near 80 A).
-        self.assertIn("drive_current_over_traction", ids)
+        # A Vortex at its real 4.71:1 (decision 109) slips its wheels near 80 A, so the 80 A limit is at
+        # traction, not above it (a NEO there slipped near 54 A, and the limit was flagged).
+        self.assertNotIn("drive_current_over_traction", ids)
         # Gone with the Daily: offsets 90.5/175.5/3.1/86.7 are all different, and the gyro is a CAN
         # Canandgyro, not a navX on SPI.
         self.assertFalse({"offsets_duplicate", "imu_spi_2027"} & ids)

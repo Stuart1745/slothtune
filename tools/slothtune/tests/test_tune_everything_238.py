@@ -75,7 +75,7 @@ class TuneEverythingV2_243_246(unittest.TestCase):
         with open(A.__file__, encoding="utf-8") as fh:
             src = fh.read()
         self.assertIn('"fix": self.runner.invert_fix(p.name, "drive")', src)
-        self.assertIn("abs(med[\"kV\"] / kv0 - 1) > GEARING_OFF", src)
+        self.assertIn("abs(med[\"kV\"] / kv0 - 1) > KV_OFF", src)
         self.assertIn('return {"kind": "edit", "file": f"modules/{module}.json", "path": ["inverted", what], "value": not now}', src)
         self.assertIn('if f.get("level") in ("error", "warn") and not f.get("known")]', src)
 

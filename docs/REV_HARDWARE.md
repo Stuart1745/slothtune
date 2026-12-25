@@ -16,7 +16,7 @@ and its constants (max speed, slew rates) don't apply to our code.
 
 | Where | Motor | Controller |
 |---|---|---|
-| Swerve drive (Black team) | NEO 2.0 | SPARK Flex |
+| Swerve drive (Black team) | NEO Vortex (as measured 12-05: 554 rpm per volt) | SPARK Flex |
 | Swerve drive (Peashooter) | NEO 2.0 | SPARK MAX |
 | Swerve steering (both robots) | NEO 550 | SPARK MAX |
 | Peashooter: Spindexter | NEO 2.0 | SPARK MAX |

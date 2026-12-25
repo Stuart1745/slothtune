@@ -216,10 +216,19 @@ def step_metrics(t, sp, y, u=None, tol=None, u_max=None, amps=None, amp_limit=No
     }
 
 
+# Decision 406 (Black team 12-05: 39 of 143 steering runs, the worst 176 ms): a stretch with no samples
+# this long, and at least four times the run's usual spacing, is a hole. A step measured across one
+# reads late or misses its peak.
+HOLE_S = 0.05
+
+
 def analyze_steps(t, sp, y, u=None, tol_abs=None, u_max=None, skip_first=True, amps=None,
                   amp_limit=None, window=1):
-    """Every step in a run. Returns a list of step_metrics dicts with an index added."""
+    """Every step in a run. Returns a list of step_metrics dicts with an index added, and ``hole_s``
+    (the longest stretch without a sample, s) on a step with a hole in its samples."""
     out = []
+    usual = median([b - a for a, b in zip(t, t[1:]) if finite(a) and finite(b) and b > a])
+    hole = max(HOLE_S, 4.0 * usual) if finite(usual) else HOLE_S
     for k, (a, b, r) in enumerate(segments(t, sp)):
         if skip_first and k == 0:
             continue  # the settle segment before the first step
@@ -235,12 +244,21 @@ def analyze_steps(t, sp, y, u=None, tol_abs=None, u_max=None, skip_first=True, a
                          amp_limit=amp_limit, window=window)
         if m:
             m["index"] = k
+            gap = max((q - p for p, q in zip(seg_t, seg_t[1:]) if finite(p) and finite(q)), default=0.0)
+            if gap > hole:
+                m["hole_s"] = round(gap, 4)
             out.append(m)
     return out
 
 
 def summarize_steps(steps, small=20.0):
-    """Aggregates over a list of step metrics, split into small and large steps."""
+    """Aggregates over a list of step metrics, split into small and large steps. Decision 406: a step
+    with a hole in its samples is left out while three or more whole ones remain; ``all.holes`` says
+    how many were."""
+    whole = [s for s in steps if not s.get("hole_s")]
+    holes = len(steps) - len(whole) if len(whole) >= 3 else 0
+    if holes:
+        steps = whole
     def agg(sel):
         if not sel:
             return {}
@@ -267,8 +285,11 @@ def summarize_steps(steps, small=20.0):
     larges = [s for s in steps if abs(s["size"]) > small]
     pos = [s for s in steps if s["size"] > 0]
     neg = [s for s in steps if s["size"] < 0]
-    return {"all": agg(steps), "small": agg(smalls), "large": agg(larges),
-            "positive": agg(pos), "negative": agg(neg)}
+    out = {"all": agg(steps), "small": agg(smalls), "large": agg(larges),
+           "positive": agg(pos), "negative": agg(neg)}
+    if holes:
+        out["all"]["holes"] = holes
+    return out
 
 
 def direction_asymmetry(summary):

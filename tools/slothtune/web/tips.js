@@ -1157,6 +1157,8 @@ const TIPS = {
     "It stops between blocks and floor for you to move the robot and set Where. One Save at the end writes every stage's best gains.", "tune_order"],
   "autotune.stages": ["The stages of Tune everything, in order, and how each one went.",
     "A stage for the other place is skipped: started on the floor, the blocks stages don't run.", "tune_order"],
+  "autotune.until": ["Keep going until every goal is met: the tune doesn't stop every 5 rounds to ask.",
+    "It ends when every pod meets every goal three rounds in a row. It still stops for a tired battery, for ABORT, or when a pod has gone 15 rounds without getting closer; then it says which goals it couldn't reach.", "auto_tune"],
   "autotune.fffirst": ["Feedforward first: round 1 measures each pod's kS, kV and kA on the floor, then the PID is tuned on top of it.",
     "The feedforward does most of the work of reaching a speed; the PID only corrects what is left. On blocks the wheels carry no weight, so it is measured on the floor.", "feedforward"],
   "autotune.progress.explore": ["Exploring: kP and kD at half, the same and double, nine rounds, before any advice.",
