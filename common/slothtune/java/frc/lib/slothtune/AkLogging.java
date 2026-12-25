@@ -47,6 +47,8 @@ import org.littletonrobotics.junction.wpilog.WPILOGWriter;
  *       health as it stood then ({@link HealthLog});
  *   <li>{@code SlothTune/Can/Silent}: the CAN devices not heard for a tenth of a second, when the
  *       CAN listener is switched on ({@link CanHeard});
+ *   <li>{@code SlothTune/Can/Frames}: how often each SPARK sends each of its status frames, for a
+ *       bus-load budget ({@link CanFrames});
  *   <li>{@code SlothTune/Test}: which tuning test, if any, was running;
  *   <li>{@code SlothTune/Commands/Active} and {@code Ended}: which commands were running, and how
  *       each scheduled one ended ({@link CommandLog}), only when they change.
@@ -243,6 +245,16 @@ public final class AkLogging {
       return -1;
     }
     return c.getPDPModuleId();
+  }
+
+  /**
+   * Decision 433: how often each SPARK sends each status frame ({@link CanFrames}), each
+   * {@code name|canId|periods}, under {@code SlothTune/Can/Frames}; at startup and when one changes.
+   */
+  static void recordCanFrames(String[] lines) {
+    if (started) {
+      Logger.recordOutput("SlothTune/Can/Frames", lines);
+    }
   }
 
   /**

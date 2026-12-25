@@ -1409,4 +1409,17 @@ class SlothTuneHarnessTest {
     // The health entry is read once a second, so it is up to a second behind.
     assertTrue(pdh.get()[3].length() > 6 && !pdh.get()[3].equals("heard|0.0"), pdh.get()[3]);
   }
+
+  /** Decision 433: each SPARK's status frame periods are logged from the loop, at startup and on change. */
+  @Test
+  void theStatusFramePeriodsAreLoggedAtStartupAndWhenOneChanges() {
+    assertNull(tune.canFrames(), "not before the first loop");
+    io.steerMotors[0].frames = "10,250,20,20?,20?,20,20?,20?,20?,100?";
+    loop(1);
+    assertArrayEquals(new String[] {"frontleft steer|7|10,250,20,20?,20?,20,20?,20?,20?,100?"}, tune.canFrames(),
+        "the motors that can't say have no entry");
+    io.steerMotors[0].frames = "5,250,5,20?,20?,5,20?,20?,20?,100?";
+    loop(1);
+    assertEquals("frontleft steer|7|5,250,5,20?,20?,5,20?,20?,20?,100?", tune.canFrames()[0]);
+  }
 }

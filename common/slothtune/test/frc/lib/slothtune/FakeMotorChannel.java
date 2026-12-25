@@ -193,6 +193,20 @@ final class FakeMotorChannel implements MotorGuard.MotorChannel {
     }
   }
 
+  /** How often it sends its status frames (CanFrames.periods); empty: it can't say. */
+  String frames = "";
+  double statusPeriodS = Double.NaN;
+
+  @Override
+  public String framePeriods() {
+    return frames;
+  }
+
+  @Override
+  public double statusPeriodS() {
+    return statusPeriodS;
+  }
+
   @Override
   public long faultBits() {
     return faultBits;

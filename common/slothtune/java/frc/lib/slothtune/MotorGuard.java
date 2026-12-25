@@ -86,6 +86,20 @@ public final class MotorGuard {
       return StickyLog.UNKNOWN;
     }
 
+    /**
+     * Decision 433: how often it sends each of its ten periodic status frames, as
+     * {@link CanFrames#periods} writes them; empty for a controller that can't say. Read at startup
+     * and kept: this must never ask the controller anything.
+     */
+    default String framePeriods() {
+      return "";
+    }
+
+    /** Its status 0 period, seconds (the frame the CAN listener hears); NaN when unknown. */
+    default double statusPeriodS() {
+      return Double.NaN;
+    }
+
     /** The smart current limit configured when the guard starts, amps; 0 if unknown. */
     int configuredLimitA();
 
@@ -394,6 +408,11 @@ public final class MotorGuard {
     /** What it still remembered when the robot code started ({@link MotorChannel#bootBits}). */
     public long bootBits() {
       return channel.bootBits();
+    }
+
+    /** How often it sends each status frame ({@link MotorChannel#framePeriods}); empty if it can't say. */
+    public String framePeriods() {
+      return channel.framePeriods();
     }
 
     public int canId() {
