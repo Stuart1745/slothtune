@@ -2500,6 +2500,38 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
   .ts-home-body.lc-wrap { grid-template-columns: minmax(440px, 0.9fr) minmax(0, 1.1fr); grid-template-rows: minmax(0, 1fr); }
   .ts-home-body.lc-wrap > .panel { min-height: 0; overflow-y: auto; }
 }
+/* Decision 419: After the match's Season scope. The season's days as chips; a trouble's row is its
+   title over when it was first and last seen, its trend, and "n of m"; a number that slid; and in the
+   detail, how many of each day's matches had the trouble. */
+.se-days { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 6px; font-size: 12px; max-height: 56px; overflow-y: auto; }
+.pm .se-days li { max-width: none; border: 1px solid var(--rule); border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+.se-dn { font: 700 12px/1 var(--mono); color: var(--muted); }
+.pm-row.se-row { grid-template-columns: 50px minmax(0, 1fr) 84px 64px; }
+.se-t { display: grid; gap: 1px; min-width: 0; }
+.se-when { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.se-n { font: 600 12px/1.2 var(--mono); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.se-drift { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.pm .se-drift li { max-width: none; display: grid; grid-template-columns: 50px minmax(0, 1fr); gap: 6px; align-items: baseline;
+  padding: 5px 6px; border-radius: 8px; background: var(--warn-bg); }
+.se-drift .level { font-size: 12px; justify-self: start; }
+.se-byday { list-style: none; margin: 0 0 4px; padding: 0; display: grid; gap: 3px; font-size: 13px; max-width: 520px; }
+.pm-detail .se-byday li { display: grid; grid-template-columns: minmax(0, 1fr) 120px 84px; gap: 8px; align-items: center; color: var(--muted); }
+.pm-detail .se-byday li.on { color: var(--ink); }
+.se-bar { height: 8px; border-radius: 4px; background: var(--seg); overflow: hidden; }
+.se-bar > i { display: block; height: 100%; background: var(--warn); }
+/* Decision 423: a step that passed before and fails now, and its last verdicts (the Checklist). */
+.cl-regress { margin: 0; padding: 4px 10px; border-radius: 6px; width: fit-content; background: var(--warn-bg);
+  box-shadow: inset var(--mark-w) 0 0 var(--warn); }
+.cl-hist > summary { cursor: pointer; color: var(--muted); width: fit-content; }
+.cl-hist ul { margin: 4px 0 0; padding-left: 18px; }
+/* Decision 425: Match checks' items left open three checks running: named in the rail, marked in the list. */
+.mc-stuck { display: grid; gap: 4px; padding: 6px 10px; border-radius: 6px; background: var(--warn-bg);
+  box-shadow: inset var(--mark-w) 0 0 var(--warn); }
+.mc-rail .mc-stuck h3 { margin: 0; }
+.mc-stuck ul { margin: 0; padding-left: 18px; font-size: 13px; max-height: 132px; overflow-y: auto; }
+.mc-stuck p { margin: 0; }
+.mc-open-n { font-size: 12px; font-weight: 600; border-radius: 999px; padding: 0 8px; background: var(--warn-bg); color: var(--warn); }
+.mc-row.done .mc-open-n { display: none; }
 
 /* Trainers (trainers.js): a lesson's try-it simulator. Sliders on top, the plot at the container's own
    width (1 SVG unit = 1 px, so its 12 px text stays 12 px in the narrow drawer), what to notice below. */

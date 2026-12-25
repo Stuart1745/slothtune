@@ -37,6 +37,7 @@ import json
 import math
 import os
 import re
+import threading
 import time
 
 from . import autocompare as AC
@@ -51,7 +52,7 @@ from . import tagcheck
 from . import wpilog
 from .runs import DATA
 
-READ_VERSION = 6                      # bump when a match's read changes shape: old reads are read again
+READ_VERSION = 7                      # bump when a match's read changes shape: old reads are read again
 ROBOT_DIRS = ("/U/logs", "/home/lvuser/logs")   # AkLogging.USB_LOGS, AkLogging.SD_LOGS
 CACHE = os.path.join(DATA, "robotlogs")
 READS = os.path.join(DATA, "postmatch_reads")
@@ -199,6 +200,7 @@ def read_match(path, wiring_map=None, cache=READS, ds_files=None):
     out = {"name": os.path.basename(path), "path": path, "mtime": mtime, "label": label(info, mtime),
            "info": info, "fms": bool(info.get("FMSAttached")), "duration_s": s.get("duration_s"),
            "simulated": s.get("simulated"), "battery": (s.get("battery") or {}).get("id"),
+           "battery_fit": (s.get("battery") or {}).get("fit"),   # decision 421: for the battery history
            "battery_min": s.get("battery_min"), "loop_overruns": s.get("loop_overruns"),
            "others": others, "enabled_s": s.get("enabled_s") or 0, "looked": s.get("looked") or {},
            "events": [e for e in s.get("events") or [] if e.get("kind") != "gain"],
@@ -219,6 +221,47 @@ def read_match(path, wiring_map=None, cache=READS, ds_files=None):
     except OSError:
         pass
     return out
+
+
+# ---------------------------------------------------------------------------- the battery history (421)
+
+_LEDGER_LOCK = threading.Lock()     # two reports at once (recent and season) write one ledger file
+
+
+def battery_key(name, mtime):
+    """A match log's key in the battery history's ledger: its file name and time, as Runs > Summarize
+    (server.api_logsummary) writes it, so a log read in both places is one measurement, not two."""
+    return f"{os.path.basename(name)}:{int(mtime)}"
+
+
+def feed_battery_history(reads, have=None, add=None):
+    """Decision 421: each match's battery measurement (which battery was in, and its fit: how far it
+    sags for each amp) into the battery history's ledger (runs.battery_ledger_add). Until now only
+    Runs > Summarize wrote it, so batteries used in matches had no history unless someone opened each
+    log by hand. A log already in the ledger is left alone; one with no battery picked or no fit (too
+    little current drawn to measure) adds nothing; the simulator's battery isn't one. Returns how many
+    were added. ``have`` and ``add`` stand in for the ledger in tests."""
+    from . import runs
+
+    n = 0
+    with _LEDGER_LOCK:
+        have = dict(runs.battery_ledger() if have is None else have)
+        add = add or runs.battery_ledger_add
+        for m in reads:
+            if m.get("simulated") or not m.get("battery") or not m.get("battery_fit"):
+                continue
+            key = battery_key(m["name"], m["mtime"])
+            if key in have:
+                continue
+            try:
+                ok = add(key, time.strftime("%Y%m%d-%H%M%S", time.localtime(m["mtime"])), m["battery"],
+                         m["battery_fit"], "match log " + m["name"])
+            except OSError:
+                break       # the ledger can't be written now: the report still stands, and the next one tries again
+            if ok:
+                have[key] = True
+                n += 1
+    return n
 
 
 # ---------------------------------------------------------------------------- hits, jams and what followed
@@ -1254,9 +1297,10 @@ def compare_autos(paths, pick=None, wiring_map=None, cache=READS):
     return out
 
 
-def report(paths, wiring_map=None, ds_sessions=None, cache=READS, noun="match"):
+def report(paths, wiring_map=None, ds_sessions=None, cache=READS, noun="match", ledger=False):
     """The whole after-the-match report for these match logs (any order). ``noun``: "log" words it for
-    the shop (Troubleshoot's From the logs)."""
+    the shop (Troubleshoot's From the logs). ``ledger``: also keep each match's battery measurement in
+    the battery history (decision 421: the app does; a test reading made-up logs doesn't)."""
     # Both Driver Stations' logs: NI's .dslog and the FIRST Driver Station's .wpilog (2027).
     sessions = dslog.find_logs() + [(f, None) for f in dslog.find_first_ds_logs()] if ds_sessions is None else ds_sessions
     reads, bad = [], []
@@ -1266,6 +1310,8 @@ def report(paths, wiring_map=None, ds_sessions=None, cache=READS, noun="match"):
         except Exception as e:  # noqa: BLE001 - one unreadable log never hides the rest
             bad.append(f"{os.path.basename(p)}: {e}")
     reads.sort(key=lambda m: m["mtime"])
+    if ledger:
+        feed_battery_history(reads)
     ds = [ds_session_for(m, sessions) for m in reads]
     found = issues(reads, ds, wiring_map, noun)
     bq = BQ.judge_logs([m["bq"] for m in reads], wiring_map) if reads else []

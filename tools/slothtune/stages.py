@@ -12,6 +12,7 @@ from __future__ import annotations
 import html
 import json
 
+from . import progress
 from . import session
 
 # The bar's short names; the session keeps the full titles.
@@ -280,6 +281,10 @@ def day(record=None, states=None):
                           "optional": st.optional, "state": state, "go": STEP_GO.get(st.id),
                           # Who set it: "day", "mark" (a person), "check", "guide", "run".
                           "by": (e or {}).get("by") if isinstance(e, dict) else None,
+                          # Decision 423: "Passed 12-03, failing since 12-05", and its last verdicts once
+                          # there is more than one, newest first.
+                          "regress": progress.regression(e),
+                          "history": progress.history_rows(e) if len(progress.history(e)) > 1 else [],
                           "person": st.check is None,
                           "command": f"py -3.12 tools/slothtune session check {st.id}"
                           if st.check else f"py -3.12 tools/slothtune session mark {st.id} pass"})

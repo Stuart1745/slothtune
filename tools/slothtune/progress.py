@@ -5,7 +5,9 @@ Each robot code project (Black team, Peashooter) has its own record:
 * ``steps``: the newest verdict for each of the session's steps (session.STEPS), whoever set it:
   a ``session check`` or ``session mark`` on the command line, the Day page, a Guide mark or a real
   run. Day, the Guide, the tools' rails and the command line all read it through
-  ``step_states``, so a step done in one place is done in all of them, with one name and one count;
+  ``step_states``, so a step done in one place is done in all of them, with one name and one count.
+  Each step also keeps its last ``HISTORY`` verdicts (decision 423: verdict, when, by, note), so a step
+  that passed and now fails says so: "Passed 12-03, failing since 12-05" (``regression``);
 * what a person marked done in the Guide and the tools: the hand check, the offsets, the
   measurements, the commit (the Guide's own keys, kept in step with ``steps``);
 * the newest real run of each Guide test with its score, recorded the moment the run is saved,
@@ -118,9 +120,11 @@ def update(robot, changes, clock=time.time):
         for k, v in (changes or {}).items():
             if k in ("runs", "steps"):
                 continue
+            # What each step said before this mark replaces it (decision 423).
+            before = {sid: _before(p, sid) for sid in MARK_STEPS.get(k, ())}
             p[k] = v
             for sid in MARK_STEPS.get(k, ()):
-                _put_step(p, sid, _mark_verdict(k, v), "guide", t=clock())
+                _put_step(p, sid, _mark_verdict(k, v), "guide", t=clock(), before=before[sid])
         _write(d)
     return load(robot)
 
@@ -160,6 +164,7 @@ def record_run(robot, doc, report, file):
     with _LOCK:
         d = _read()
         p = d.setdefault(robot, {})
+        before = _before(p, RUN_STEPS[key]) if key in RUN_STEPS else None
         p.setdefault("runs", {})[key] = {
             "score": rep.get("score"), "file": file, "saved": doc.get("saved") or doc.get("started"),
             # Steering as good as its hardware allows is done; a straight line with no tape and no
@@ -167,7 +172,8 @@ def record_run(robot, doc, report, file):
             "limited": bool(rep.get("limited")),
             "needs_truth": doc.get("test") == "straight" and not (measured.get("tape_forward_m") or measured.get("vision_forward_m"))}
         if key in RUN_STEPS:
-            _put_step(p, RUN_STEPS[key], run_verdict(key, p["runs"][key]), "run", note=rep.get("summary") or "")
+            _put_step(p, RUN_STEPS[key], run_verdict(key, p["runs"][key]), "run", note=rep.get("summary") or "",
+                      before=before)
         _write(d)
     return True
 
@@ -215,13 +221,108 @@ def _stamp_epoch(s):
         return 0.0
 
 
-def _put_step(p, sid, verdict, by, note="", session=None, t=None):
-    """One step's newest verdict. None is an undo: kept as an entry, so it outranks an older mark."""
+# ---------------------------------------------------------------------------- each step's history (423)
+
+HISTORY = 10                     # the last verdicts kept for each step
+PASSED = ("pass", "warn")        # a skip is done, but it never passed
+FAILING = ("fail", "error")
+
+
+def _line(e):
+    """One verdict as its history keeps it: the verdict, when, by whom, and the note (shortened)."""
+    out = {"verdict": e.get("verdict") or None, "t": e.get("t") or 0.0, "by": e.get("by")}
+    if e.get("note"):
+        out["note"] = str(e["note"])[:120]
+    return out
+
+
+def history(e):
+    """A step's last verdicts, oldest first: ``[{"verdict", "t", "by", "note"}]``. An entry written
+    before decision 423 has no list of its own: it is its own one line, so old files still read."""
+    if not isinstance(e, dict):
+        return []
+    h = e.get("history")
+    rows = [x for x in h if isinstance(x, dict)] if isinstance(h, list) else []
+    return rows or ([_line(e)] if "verdict" in e else [])
+
+
+def _before(p, sid):
+    """What a step's history holds before a new verdict is added: its entry's, or for a step only the
+    Guide's marks and runs from before decision 146 speak of, that one state (time 0 for a mark)."""
+    e = (p.get("steps") or {}).get(sid)
+    if isinstance(e, dict):
+        return history(e)
+    old = step_states({k: v for k, v in p.items() if k != "steps"}).get(sid)
+    return [_line(old)] if old else []
+
+
+def _pins(h):
+    """The two lines a history never drops: the newest pass, and the first of the failures the step is
+    in now. "Passed 12-03, failing since 12-05" has to outlast ten more failed runs."""
+    pins = set()
+    last = max((i for i, x in enumerate(h) if x.get("verdict") in PASSED), default=None)
+    if last is not None:
+        pins.add(last)
+    i = len(h)
+    while i > 0 and h[i - 1].get("verdict") in FAILING:
+        i -= 1
+    if i < len(h):
+        pins.add(i)
+    return pins
+
+
+def _trim(h):
+    """The newest HISTORY lines; the pinned two (``_pins``) stay, in place of the oldest of the rest."""
+    if len(h) <= HISTORY:
+        return h
+    pins = _pins(h)
+    rest = [i for i in range(len(h)) if i not in pins]
+    keep = pins | set(rest[len(rest) - (HISTORY - len(pins)):])
+    return [x for i, x in enumerate(h) if i in keep]
+
+
+def _day(t, clock_too=False):
+    """A time as month-day ("12-05"), with the clock when two moments share a day."""
+    lt = time.localtime(t)
+    return time.strftime("%m-%d", lt) + (time.strftime(" %I:%M %p", lt).replace(" 0", " ") if clock_too else "")
+
+
+def regression(e):
+    """Decision 423: "Passed 12-03, failing since 12-05" for a step whose newest verdict is a failure
+    and that passed before it; None otherwise. ``since`` is the first of the failures it is in now (a
+    run of fails counts from its first). It says what the record holds, not why the step broke. A pass
+    with no time (a Guide mark from before the record kept times) reads "Passed earlier"."""
+    h = history(e)
+    if not h or h[-1].get("verdict") not in FAILING:
+        return None
+    i = len(h) - 1
+    while i > 0 and h[i - 1].get("verdict") in FAILING:
+        i -= 1
+    passed = next((x for x in reversed(h[:i]) if x.get("verdict") in PASSED), None)
+    if not passed:
+        return None
+    since, was = h[i].get("t") or 0.0, passed.get("t") or 0.0
+    same = bool(was) and _day(was) == _day(since)
+    return (f"Passed {_day(was, same)}" if was else "Passed earlier") + f", failing since {_day(since, same)}"
+
+
+def history_rows(e):
+    """A step's history for the page, newest first: ``[{"verdict", "when", "by", "note"}]`` (when as
+    month-day and the clock; "" for a mark from before the record kept times)."""
+    return [{"verdict": x.get("verdict"), "when": _day(x["t"], True) if x.get("t") else "", "by": x.get("by"),
+             "note": x.get("note") or ""} for x in reversed(history(e))]
+
+
+def _put_step(p, sid, verdict, by, note="", session=None, t=None, before=None):
+    """One step's newest verdict, added to its history (the last HISTORY, decision 423). None is an
+    undo: kept as an entry, so it outranks an older mark. ``before``: the history so far, when the
+    caller has just changed what it would be read from (a Guide mark, a run)."""
     e = {"verdict": verdict or None, "t": time.time() if t is None else t, "by": by}
     if note:
         e["note"] = str(note)[:300]
     if session:
         e["session"] = session
+    e["history"] = _trim((_before(p, sid) if before is None else list(before)) + [_line(e)])
     p.setdefault("steps", {})[sid] = e
 
 

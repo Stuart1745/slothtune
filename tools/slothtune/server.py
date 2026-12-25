@@ -915,10 +915,29 @@ def api_postmatch(query=None):
     if source == "folder" and not os.path.isdir(os.path.expanduser(folder)):
         return {"ok": False, "error": "Not a folder: " + folder}
     paths = _postmatch_paths(source, folder, n)
-    rep = PM.report(paths, _log_map(), noun=noun) if paths else {"ok": True, "matches": [], "issues": [], "clean": [],
-                                                          "cant_see": [], "unreadable": []}
+    # ledger: each match's battery measurement also goes to the battery history (decision 421).
+    rep = PM.report(paths, _log_map(), noun=noun, ledger=True) if paths else {"ok": True, "matches": [], "issues": [], "clean": [],
+                                                                       "cant_see": [], "unreadable": []}
     rep.update(source=source, folder=folder if source == "folder" else PM.cache_dir(S.project.name if S.project else None),
                n=n, robot=S.project.name if S.project else None, pull=dict(_PULL))
+    return rep
+
+
+def api_postmatch_season(query=None):
+    """Decision 419, the season: every match log kept for this robot (or in the folder picked), from
+    their kept reads: each trouble's trend across all of them, and each number that slid (season.py).
+    ``pending`` says how many logs are still to read: the page asks again until there are none."""
+    from . import postmatch as PM
+    from . import season as SE
+
+    q = query or {}
+    source = "folder" if q.get("source") == "folder" else "robot"
+    folder = os.path.expanduser(q.get("folder") or "") if source == "folder" else PM.cache_dir(S.project.name if S.project else None)
+    if source == "folder" and not os.path.isdir(folder):
+        return {"ok": False, "error": "Not a folder: " + (q.get("folder") or "")}
+    paths, found = SE.all_logs(folder)
+    rep = SE.report(paths, _log_map() if paths else None, found=found, ledger=True)
+    rep.update(source=source, folder=folder, robot=S.project.name if S.project else None)
     return rep
 
 
@@ -4592,7 +4611,7 @@ GET = {"/api/projects": api_projects, "/api/models": api_models, "/api/day": api
        "/api/live": api_live, "/api/leds/patterns": api_leds_patterns, "/api/runs": api_runs, "/api/backlash": api_backlash, "/api/symptoms": api_symptoms, "/api/maneuvers": api_maneuvers,
        "/api/progress": api_progress_get, "/api/wiring": api_wiring, "/api/logs": api_logs, "/api/browse": api_browse, "/api/robots": api_robots, "/api/numbers": api_numbers, "/api/util/tools": api_util_tools,
        "/api/postmatch": api_postmatch, "/api/postmatch/pull": api_postmatch_pull_state,
-       "/api/postmatch/autos": api_postmatch_autos,
+       "/api/postmatch/autos": api_postmatch_autos, "/api/postmatch/season": api_postmatch_season,
        "/api/cad": api_cad, "/api/robotcode": api_code,
        "/api/robotlog": api_robotlog, "/api/watch": api_watch, "/api/systems": api_systems,
        "/api/designs": api_designs,
@@ -4728,10 +4747,12 @@ def api_matchcheck(_query=None):
     tune = S.project.tune or {}
     own = tune.get("matchChecks") if isinstance(tune.get("matchChecks"), dict) else {}
     mechs = _match_mechanisms()
-    return {"ok": True, "robot": S.project.name, "mechanisms": mechs, "lists": MC.lists(tune, mechs),
+    hist, lists = MC.history(S.project.name), MC.lists(tune, mechs)
+    return {"ok": True, "robot": S.project.name, "mechanisms": mechs, "lists": lists,
+            "stuck": MC.left_open(hist, lists), "stuck_n": MC.STUCK,   # decision 425: open check after check
             "text": {p: MC.as_text(own.get(p) if isinstance(own.get(p), list) and own.get(p) else MC.default(p)) for p in MC.PHASES},
             "default_text": {p: MC.as_text(MC.default(p)) for p in MC.PHASES},
-            "live_words": MC.LIVE, "history": MC.history(S.project.name)}
+            "live_words": MC.LIVE, "history": hist}
 
 
 def api_matchcheck_auto(_query=None):
@@ -4770,6 +4791,8 @@ def api_matchcheck_save(body):
     num = lambda v: (float(v) if isinstance(v, (int, float)) or re.fullmatch(r"\s*\d+(\.\d+)?\s*", str(v or "")) else None)  # noqa: E731
     rec = {"phase": phase, "match": clean(b.get("match"), 20), "done": [clean(x, 80) for x in (b.get("done") or [])][:200],
            "open": [clean(x) for x in (b.get("open") or [])][:200], "total": int(b.get("total") or 0),
+           # Decision 425: the open items' IDs too, in the same order, so one can be followed from check to check.
+           "open_ids": [clean(x, 80) for x in (b.get("open_ids") or [])][:200],
            "battery_in": clean(b.get("battery_in"), 20), "battery_new": clean(b.get("battery_new"), 20),
            "beak_in": num(b.get("beak_in")), "beak_new": num(b.get("beak_new")),
            "notes": clean(b.get("notes"), 2000), "sim": S.target == "sim"}
@@ -4779,7 +4802,9 @@ def api_matchcheck_save(body):
                       "results": [{"name": clean(r.get("name"), 80), "level": clean(r.get("level"), 8),
                                    "text": clean(r.get("text"), 200), "skipped": bool(r.get("skipped"))} for r in (pit.get("results") or [])[:40] if isinstance(r, dict)]}
     rec = MC.save(S.project.name, rec)
-    return {"ok": True, "saved": rec, "history": MC.history(S.project.name)}
+    hist = MC.history(S.project.name)
+    return {"ok": True, "saved": rec, "history": hist,
+            "stuck": MC.left_open(hist, MC.lists(S.project.tune or {}, _match_mechanisms()))}
 
 
 GET["/api/matchcheck"] = api_matchcheck

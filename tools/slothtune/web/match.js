@@ -3,7 +3,8 @@
 // battery at rest, every motor OK, the robot's own checks, a controller on port 1, a tag in view, the
 // newest match log read. The rest are a person's: look, touch, test, confirm. The parts to inspect and
 // test come from the robot's code (matchcheck.py). A half-done check survives a reload on this laptop;
-// Save this check keeps it, with the match, the batteries and the drive team's notes.
+// Save this check keeps it, with the match, the batteries and the drive team's notes. Decision 425: an
+// item left open three checks running, in the same phase, is named in the rail and marked in the list.
 "use strict";
 
 const Match = (() => {
@@ -33,6 +34,7 @@ const Match = (() => {
         <div class="row"><button class="btn primary" id="mc-save" data-tip="match.save">Save this check</button>
           <button class="btn" id="mc-clear" data-tip="match.clear">Start over</button></div>
         <button class="btn small" id="mc-edit" data-tip="match.edit">Edit the list…</button>
+        <div id="mc-stuck" class="mc-stuck" hidden></div>
         <h3 data-tip="match.history">Saved checks</h3>
         <ol id="mc-history" class="mc-history"></ol>
       </div>
@@ -103,6 +105,9 @@ const Match = (() => {
   const leaves = () => items().flatMap(it => it.sub.length ? it.sub : [it]);
   const isDone = it => !!(cur.ticks[it.id] || (it.live && liveOf(it.live).ok === true));
   const itemDone = it => it.sub.length ? it.sub.every(isDone) && (!it.live || isDone(it)) : isDone(it);
+  // Decision 425: the items left open in each of this phase's last three saved checks, or more.
+  const stuck = () => (data && data.stuck && data.stuck[phase]) || [];
+  const phaseWord = k => `${phase === "pre" ? "Pre-flight" : "Post-flight"}${k === 1 ? "" : "s"}`;
 
   // ---------------------------------------------------------------- drawing
   function liveChip(k) {
@@ -115,10 +120,10 @@ const Match = (() => {
   }
 
   function row(it, sub) {
-    const done = isDone(it);
+    const done = isDone(it), st = stuck().find(x => x.id === it.id);
     return `<label class="mc-row${sub ? " sub" : ""}${done ? " done" : ""}" data-row="${esc(it.id)}">
       <input type="checkbox" data-id="${esc(it.id)}"${done ? " checked" : ""}>
-      <span class="mc-text">${esc(it.text)}</span>${it.live ? liveChip(it.live) : ""}</label>`;
+      <span class="mc-text">${esc(it.text)}</span>${st ? `<span class="mc-open-n" data-tip="match.stuck">left open ${st.checks} ${phaseWord(st.checks)} running</span>` : ""}${it.live ? liveChip(it.live) : ""}</label>`;
   }
 
   function paintItems() {
@@ -245,6 +250,16 @@ const Match = (() => {
     pmc.paint();
   }
 
+  // Decision 425: the items nobody has ticked in three checks running of this phase, named. It says they
+  // were left open, not why: skipped, or tried and not passing.
+  function paintStuck() {
+    const xs = stuck(), box = $("#mc-stuck", root);
+    setHidden(box, !xs.length);
+    box.innerHTML = xs.length ? `<h3 data-tip="match.stuck">Left open ${(data && data.stuck_n) || 3} ${phaseWord(2)} running <span class="muted">${xs.length}</span></h3>
+      <ul>${xs.map(x => `<li><b>${esc(x.text)}</b> <span class="muted">${x.checks} ${phaseWord(x.checks)}${x.since ? `, since ${esc(x.since)}` : ""}</span></li>`).join("")}</ul>
+      <p class="small muted">Not ticked in any of them. Do it this time, or take it off the list if it doesn't apply.</p>` : "";
+  }
+
   function paintHistory() {
     const h = (data && data.history) || [];
     $("#mc-history", root).innerHTML = h.length ? h.slice(0, 12).map(r => {
@@ -264,7 +279,7 @@ const Match = (() => {
     $("#mc-match", root).value = cur.match || "";
     $("#mc-notes", root).value = cur.notes || "";
     $("#mc-notes-label", root).textContent = phase === "post" ? "The driver's complaints and notes" : "Notes";
-    paintItems(); paintBattery(); paintLog(); paintHistory(); update();
+    paintItems(); paintBattery(); paintLog(); paintStuck(); paintHistory(); update();
   }
 
   async function load() {
@@ -379,13 +394,17 @@ const Match = (() => {
   async function save() {
     await refreshBattery();
     const all = leaves();
+    // Decision 425: the open items by ID too (the same order as their words), so one left open check
+    // after check can be followed; the words stay, for a list that has changed since.
+    const left = all.filter(x => !isDone(x));
     const body = { phase, match: cur.match, total: all.length, done: all.filter(isDone).map(x => x.id),
-      open: all.filter(x => !isDone(x)).map(x => x.text), notes: cur.notes,
+      open: left.map(x => x.text), open_ids: left.map(x => x.id), notes: cur.notes,
       battery_in: cur.battery_in || (battery && battery.id) || "", battery_new: cur.battery_new || "",
       beak_in: cur.beak_in, beak_new: cur.beak_new, pit: cur.pit || null };
     const r = await App.api("/api/matchcheck/save", body);
     if (r.ok === false) { App.toast(r.error || "Not saved."); return; }
     data.history = r.history;
+    data.stuck = r.stuck || data.stuck;
     const open = body.open.length;
     App.toast(`Saved: ${cur.match || "this match"}, ${data.lists[phase].title}${open ? `, ${open} not done` : ", every item done"}.`);
     cur = blank(); keep();
