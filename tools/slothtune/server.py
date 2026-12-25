@@ -974,6 +974,70 @@ def api_postmatch_activity(query=None):
     return dict(out, name=os.path.basename(path), label=PM.label({}, os.path.getmtime(path)))
 
 
+def _offfield_robot():
+    """The robot's side of the off-the-field check: ``(connected, library, live, flags, alerts, radio,
+    guard)`` as it is now; not connected when it went away between two reads."""
+    if not (S.link and S.link.is_connected()):
+        return False, True, None, (), (), None, None
+    try:
+        library = not standardnt.is_readonly(S.link)
+        return (True, library, S.link.live(), list(S.flags), S.link.alerts(), S.link.radio(),
+                {"brownout": S.link.brownout()})
+    except Exception:  # noqa: BLE001
+        _trace()
+        return False, True, None, (), (), None, None
+
+
+def _offfield_log(robot):
+    """The log's side: After the match's read of this robot's newest log on this laptop, with the
+    timeline's read of the same file; ``{"error"}`` when it couldn't be read, None without one."""
+    from . import activity as AV
+    from . import postmatch as PM
+
+    paths = PM.local_logs(PM.cache_dir(robot), 1) if robot else []
+    if not paths:
+        return None
+    p, wmap = paths[0], _log_map()
+    try:
+        rep = PM.report([p], wmap, noun="match")
+        if not rep.get("matches"):
+            raise ValueError((rep.get("unreadable") or ["couldn't be read"])[0].split(": ", 1)[-1])
+        m = rep["matches"][0]
+        try:
+            act = AV.read_file(p, wmap, PM.READS)
+        except Exception:  # noqa: BLE001 - the list still stands without what the robot was doing
+            _trace()
+            act = None
+        return {"name": m["name"], "label": m["label"], "age_s": max(0.0, time.time() - m["mtime"]),
+                "simulated": bool(m.get("simulated")), "issues": rep.get("issues"), "clean": rep.get("clean"),
+                # One log here, where After the match words it for several.
+                "cant": [c.replace("these matches don't have", "this log doesn't have") for c in rep.get("cant_see") or []
+                         if not c.startswith("What only eyes and hands find")],
+                "activity": act}
+    except Exception as e:  # noqa: BLE001 - said on the page, not raised
+        _trace()
+        return {"error": f"{os.path.basename(p)}: {e}"}
+
+
+def api_offfield(query=None):
+    """Decision 439, just off the field: with the robot still on, what it counted since it was switched
+    on and what it shows now, and (``log`` not "0") After the match's read of its newest log with the
+    timeline's read of the same file, as one list of what to fix or look at (offfield.py). The page
+    starts the log copy itself (/api/postmatch/pull) and asks again when it is done; while a copy is
+    running the log is left alone. Nothing is written but the reads After the match keeps anyway."""
+    from . import offfield as OF
+
+    connected, library, live, flags, alerts, radio, guard = _offfield_robot()
+    robot = S.project.name if S.project else None
+    read = (query or {}).get("log") != "0" and _PULL.get("state") not in ("finding", "pulling")
+    out = OF.report(live, flags, alerts, radio, guard, _offfield_log(robot) if read else None, connected, library)
+    if not read:      # not looked for yet: nothing to say about it, either way
+        out["cant"] = [c for c in out["cant"] if not c.startswith("What the match's log says")]
+    out.update(robot=robot, pull=dict(_PULL), log_read=bool(read), mode=(live or {}).get("mode") if connected else None,
+               when=time.strftime("%I:%M %p").lstrip("0"))
+    return out
+
+
 def _frame_table(rep, paths, read=None):
     """Decision 427: every SPARK's missing frames as a table, on each issue that came from them, for the
     log check screen. The matches were just read, so this takes their kept reads (``read``: one match's
@@ -4665,7 +4729,7 @@ GET = {"/api/projects": api_projects, "/api/models": api_models, "/api/day": api
        "/api/progress": api_progress_get, "/api/wiring": api_wiring, "/api/logs": api_logs, "/api/browse": api_browse, "/api/robots": api_robots, "/api/numbers": api_numbers, "/api/util/tools": api_util_tools,
        "/api/postmatch": api_postmatch, "/api/postmatch/pull": api_postmatch_pull_state,
        "/api/postmatch/autos": api_postmatch_autos, "/api/postmatch/season": api_postmatch_season,
-       "/api/postmatch/activity": api_postmatch_activity,
+       "/api/postmatch/activity": api_postmatch_activity, "/api/offfield": api_offfield,
        "/api/cad": api_cad, "/api/robotcode": api_code,
        "/api/robotlog": api_robotlog, "/api/watch": api_watch, "/api/systems": api_systems,
        "/api/designs": api_designs,

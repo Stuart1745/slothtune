@@ -2196,6 +2196,17 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
   font-size: 13px; font-weight: 800; color: var(--on-state); }
 .bq-f.bad .bq-lvl { background: var(--bad); }
 .bq-f.warn .bq-lvl { background: var(--warn); }
+/* Off the field (decision 439): build quality's layout, with a third level (worth knowing), each
+   item's evidence as a short list, and a heading over each level's items. */
+.bq-f.info { background: color-mix(in srgb, var(--info-bg) 55%, var(--panel)); border-color: color-mix(in srgb, var(--info) 35%, var(--rule)); }
+.bq-f.info .bq-lvl { background: var(--info); }
+.of-seen { margin: 0; padding-left: 18px; display: grid; gap: 2px; line-height: 1.4; }
+.of-seen li { max-width: 100ch; }
+.of-group { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; padding: 2px 6px 2px 2px; font-size: 14px;
+  justify-self: start; border-radius: 6px; }
+.of-group.bad { color: var(--bad); }
+.of-group.warn { color: var(--warn); }
+.of-group.info { color: var(--info); }
 .ts-from-inline { white-space: nowrap; margin-left: 6px; color: var(--muted); }
 .bq-links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 2px; }
 .bq-read, .bq-cant { margin: 0; padding-left: 18px; display: grid; gap: 6px; }

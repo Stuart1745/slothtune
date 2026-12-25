@@ -247,7 +247,8 @@ const Trouble = (() => {
         <ul class="ts-group-list">${b.symptoms.map(id => `<li><button class="ts-sym" data-open="${esc(id)}" data-tip="trouble.sym.${esc(id)}" data-quiet>${esc(title(id))}</button></li>`).join("")}</ul>
       </section>`).join("")}</div>
       <p class="small ts-board-foot">None of these? <button class="linkbtn" data-home="all" data-tip="trouble.all">See all ${symptoms.length} problems, grouped</button>.
-        Things keep coming loose? <button class="linkbtn" data-home="quality" data-tip="trouble.quality">Check the build quality</button>.</p>
+        Things keep coming loose? <button class="linkbtn" data-home="quality" data-tip="trouble.quality">Check the build quality</button>.
+        Just off the field? <button class="linkbtn" data-home="field" data-tip="trouble.field">Check the robot before it is switched off</button>.</p>
     </section>`;
   }
   // Ask for help: Chief Delphi's search with the words a student types (or the problem's title), and
@@ -353,6 +354,111 @@ const Trouble = (() => {
       </aside></div>`;
   }
 
+  // Off the field (decision 439, Stuart 12-25: "plug it in to the robot just as we get off the field
+  // to see what we may need to fix or look at"). With the robot still on, the server reads what it
+  // counted since it was switched on and what it shows now (offfield.py); Check now also copies its
+  // newest log and adds After the match's read of it. One list, the worst first, each item beside
+  // where it came from. Opening the view reads what is here already; only the button copies a log.
+  let off = null, offBusy = "", offNote = "", offPull = null;
+  const OF_LEVELS = [["bad", "Fix before the next match", "✕"], ["warn", "Look at", "!"], ["info", "Worth knowing", "i"]];
+  const offWait = ms => new Promise(r => setTimeout(r, ms));
+  const offLong = s => s == null ? "" : s < 90 ? `${Math.round(s)} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${Math.round(s / 3600)} h`;
+  function paintField() { if (homeView === "field" && !current) paintList(); }
+  // The list in a few words, beside the button: "3 to fix, 8 to look at".
+  function offTally() {
+    const c = (off && off.ok && off.counts) || {};
+    const said = [[c.bad, "to fix"], [c.warn, "to look at"], [c.info, "worth knowing"]].filter(x => x[0]).map(x => `${x[0]} ${x[1]}`);
+    return !off || !off.ok ? "" : said.length ? said.join(", ") : "Nothing found";
+  }
+  async function offRead(log) {
+    try { return await App.api("/api/offfield" + (log ? "" : "?log=0")); }
+    catch (e) { return { ok: false, error: String(e.message || e) }; }
+  }
+  async function checkField(copy) {
+    if (offBusy) return;
+    offBusy = "robot"; offNote = ""; offPull = null;
+    paintField();
+    let r = await offRead(false);
+    if (r.ok) { off = r; paintField(); }
+    if (copy && r.ok && r.connected) {
+      offBusy = "copy";
+      paintField();
+      try {
+        let p = await App.api("/api/postmatch/pull", { n: 1 });
+        if (!p.ok) offNote = p.error || "The log copy didn't start.";
+        for (let i = 0; p.ok && i < 240 && ["finding", "pulling"].includes((p.pull || {}).state); i++) {
+          offPull = p.pull;
+          paintField();
+          await offWait(500);
+          p = await App.api("/api/postmatch/pull");
+        }
+        if (p.ok && (p.pull || {}).state === "error") offNote = p.pull.error || "The log copy failed.";
+      } catch (e) { offNote = String(e.message || e); }
+      offPull = null;
+    }
+    offBusy = "log";
+    paintField();
+    r = await offRead(true);
+    off = r.ok || !off ? r : off;
+    offBusy = "";
+    paintField();
+    const h = $("#of-h", root);
+    if (h && homeView === "field" && !current) h.focus();
+  }
+  function fieldItemHtml(x) {
+    const title = id => (symptoms.find(s => s.id === id) || {}).title || id;
+    const mark = (OF_LEVELS.find(l => l[0] === x.level) || OF_LEVELS[1])[2];
+    const chips = typeof Learn !== "undefined" && Learn.chips ? Learn.chips(x.learn || []) : "";
+    const known = x.symptom && symptoms.some(s => s.id === x.symptom);
+    return `<article class="bq-f of-f ${esc(x.level)}">
+      <h4><span class="bq-lvl" aria-hidden="true">${mark}</span>${esc(x.title)}</h4>
+      ${x.seen.length ? `<ul class="of-seen">${x.seen.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}
+      <p class="small muted">From ${esc(x.source)}.</p>
+      ${x.where ? `<p><b>Where to look:</b> ${esc(x.where)}</p>` : ""}
+      ${x.do ? `<p><b>${x.source === "the match log" ? "First check" : "Do"}:</b> ${esc(x.do)}</p>` : ""}
+      <div class="bq-links">${chips}
+        ${known ? `<button class="linkbtn" data-open="${esc(x.symptom)}" data-tip="trouble.sym.${esc(x.symptom)}" data-quiet>Work through: ${esc(title(x.symptom))}</button>` : ""}
+        ${x.source === "the match log" ? `<button class="linkbtn" data-home="logs" data-tip="trouble.field-log" data-quiet>Its causes and its timeline, in From the logs</button>` : ""}</div>
+    </article>`;
+  }
+  function fieldHtml() {
+    const busy = { robot: "Reading the robot…", copy: `Copying the robot's newest log${offPull && offPull.file ? `: ${offPull.file}` : ""}…`, log: "Reading the log: a few seconds…" }[offBusy] || "";
+    const head = `<div class="panel bq-head"><div class="row spread">
+        <p class="small">Plug in before the robot is switched off: what it counted during the match (drops off the CAN bus, restarts, faults) is lost when it is. This reads those counts, what the robot shows now, and its newest log.</p>
+        <div class="row"><span class="small muted" role="status">${esc(busy || offTally())}</span>
+          <button class="btn primary" id="of-run" data-tip="trouble.field-run"${offBusy ? " disabled" : ""}>${off ? "Check again" : "Check now"}</button></div></div></div>`;
+    if (!off) return head + `<div class="panel"><p class="hint" role="status">${offBusy ? esc(busy) : "Check now reads the robot and copies its newest log. Without a robot it reads the newest log already on this laptop."}</p></div>`;
+    if (!off.ok) return head + `<div class="panel"><div class="callout warn">${esc(off.error || "Couldn't check.")}</div></div>`;
+    const I = off.items || [], L = off.log;
+    const groups = OF_LEVELS.map(([k, label]) => {
+      const mine = I.filter(x => x.level === k);
+      return mine.length ? `<h3 class="of-group ${k}"${k === (I[0] || {}).level ? ` id="of-h" tabindex="-1"` : ""}>${label} <span class="chip">${mine.length}</span></h3>${mine.map(fieldItemHtml).join("")}` : "";
+    }).join("");
+    const none = `<div class="callout good" id="of-h" tabindex="-1">Nothing to fix that ${off.connected ? "the robot or its log shows" : L ? "the log shows" : "could be read"}. That's good news, not proof: see what it can't tell.</div>`;
+    const robot = !off.connected ? "Not connected: nothing read from the robot."
+      : !off.library ? "Connected, but its code doesn't publish Sloth Tune's counts."
+      : `Connected${off.mode ? `, ${esc(String(off.mode).toLowerCase())}` : ""}${off.uptime_s != null ? `; up for ${offLong(off.uptime_s)}` : ""}${off.restarted ? " (started after the match)" : ""}.`;
+    const log = !off.log_read ? "Not read yet."
+      : L ? `${esc(L.label || L.name)} <span class="mono">${esc(L.name)}</span>, ended ${offLong(L.age_s)} ago${L.simulated ? " (a simulator wrote it)" : ""}.${L.left_out ? ` ${L.left_out} more of its issues are in From the logs.` : ""}`
+      : "None on this laptop for this robot.";
+    const cant = (off.cant || []).concat(L ? (L.cant || []).slice(0, 3) : []);
+    return head + `<div class="bq-body">
+      <section class="bq-list" aria-label="What to fix or look at">${groups || none}
+        <p class="small muted">Whatever this list says, a fresh battery goes in before the next match, and the Post-flight list's checks are still a person's.</p></section>
+      <aside class="bq-side" aria-label="What it read">
+        <section class="ts-lane-box"><h3 data-tip="trouble.field-read">What it read, at ${esc(off.when || "")}</h3>
+          <ul class="small bq-read">
+            <li>${srcChip("robot")} ${robot}</li>
+            <li>${srcChip("log")} ${log}</li>
+            ${offNote ? `<li class="warn-ink">The log wasn't copied: ${esc(offNote)}</li>` : ""}</ul></section>
+        <section class="ts-lane-box"><h3 data-tip="trouble.field-clean">Checked and clean</h3>
+          ${(off.clean || []).length ? `<ul class="small bq-cant">${off.clean.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : `<p class="small muted">Nothing could be called clean from what was read.</p>`}</section>
+        <section class="ts-lane-box"><h3 data-tip="trouble.field-cant">What it can't tell</h3>
+          <ul class="small bq-cant">${cant.map(s => `<li>${esc(s)}</li>`).join("")}
+            <li>What only eyes and hands find: a loose bolt, a bent part, worn tread, a frayed belt.</li></ul></section>
+      </aside></div>`;
+  }
+
   function entryHtml() {
     if (!entry.length) return "";
     if (!causeStates && !causeLoading) loadCauses();
@@ -364,7 +470,7 @@ const Trouble = (() => {
   // beside the grouped list was two ways in to the same problems. The switch carries the messages'
   // count, red while an error keeps happening.
   let homeView = "symptoms";
-  const LIST_VIEWS = ["symptoms", "all", "quality", "logs"];
+  const LIST_VIEWS = ["symptoms", "all", "quality", "logs", "field"];
   // From the logs (decision 310b, Stuart 12-11: "a version of the match log checker inside of the
   // troubleshooting tab ... while we are troubleshooting things in the shop"): logcheck.js, the same
   // checker as Match checks' Post-flight, worded for logs, the issue list left and the issue it opens
@@ -392,10 +498,11 @@ const Trouble = (() => {
     root.innerHTML = `<div class="stack${LIST_VIEWS.includes(homeView) ? " ts-home" : ""}">
       <div class="panel ts-watch" id="ts-watch">${watchHtml(lastWatch)}</div>
       <div class="panel"><div class="row spread">
-          <h2 data-tip="trouble.list">${{ symptoms: "Troubleshoot: start from what you see", all: "Every problem, grouped", msgs: "What the robot keeps reporting", lights: "What does its status light mean?", quality: "Build quality: what the robot's records show", logs: "From the logs: what the robot recorded" }[homeView]}</h2>
+          <h2 data-tip="trouble.list">${{ symptoms: "Troubleshoot: start from what you see", all: "Every problem, grouped", msgs: "What the robot keeps reporting", lights: "What does its status light mean?", quality: "Build quality: what the robot's records show", logs: "From the logs: what the robot recorded", field: "Off the field: what to fix before the next match" }[homeView]}</h2>
           <div class="row"><button class="btn" id="tr-net" data-tip="net.check">Check the networks</button>
           <div class="seg" role="group" aria-label="Show">
             <button ${on("symptoms")} data-tip="trouble.list">Start here</button>
+            <button ${on("field")} data-tip="trouble.field">Off the field</button>
             <button ${on("all")} data-tip="trouble.all">All problems</button>
             <button ${on("msgs")} data-tip="trouble.msgs">Robot messages <span id="tr-msgs-count" class="chip"></span></button>
             <button ${on("lights")} data-tip="trouble.lights">Status lights</button>
@@ -409,6 +516,7 @@ const Trouble = (() => {
         : homeView === "all" ? `<div class="ts-home-body">${symptomsHtml()}</div>`
         : homeView === "quality" ? `<div class="ts-home-body bq">${bqHtml()}</div>`
         : homeView === "logs" ? `<div class="ts-home-body lc-wrap" id="ts-lc"></div>`
+        : homeView === "field" ? `<div class="ts-home-body bq">${fieldHtml()}</div>`
         : homeView === "lights" ? lightsHtml()
         : `<div class="panel tr-msgs"><div id="tr-msgs-list" class="tr-msgs-list"></div></div>`}</div>`;
     $$(".symptom, [data-open]", root).forEach(b => b.onclick = () => open(b.dataset.id || b.dataset.open));
@@ -430,7 +538,10 @@ const Trouble = (() => {
       if (homeView === "symptoms") causeStates = null;   // the files, or the robot, may have changed
       paintList();
       if (homeView === "quality" && !bq && !bqBusy) loadBq();   // the saved runs alone take a moment
+      if (homeView === "field" && !off && !offBusy) checkField(false);   // what is here already; Check now copies the log
     });
+    const ofRun = $("#of-run", root);
+    if (ofRun) ofRun.onclick = () => checkField(true);
     $$("[data-light-dev]", root).forEach(b => b.onclick = () => { lightsDevice = b.dataset.lightDev; paintList(); });
     $$("[data-light-go]", root).forEach(b => b.onclick = () => Blinks.go(JSON.parse(b.dataset.lightGo)));
     const back = $("#tr-lights-back", root);
