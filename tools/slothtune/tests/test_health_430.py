@@ -252,6 +252,42 @@ class TheWiringTab(unittest.TestCase):
         off = O.report(live(told(), rio_=rio()), connected=True, chains=[CHAIN], wmap=a_map())
         self.assertTrue(any("CAN listener is off" in c for c in off["cant"]))
         self.assertFalse(any("went quiet" in c for c in off["clean"]))
+        # The simulator has no devices, so the listener publishes nothing even when it is switched on.
+        sim = O.report(dict(live(told(), rio_=rio()), simulated=True), connected=True, chains=[CHAIN], wmap=a_map())
+        self.assertTrue(any("the simulator has no CAN bus" in c for c in sim["cant"]))
+        self.assertFalse(any("CAN listener is off" in c for c in sim["cant"]))
+
+
+class TheBitTablesAgree(unittest.TestCase):
+    """The PDH's fault words are AdvantageKit's packing. The robot library names the bits (HealthLog.java)
+    and the log reader has its own tables; one wrong place would call every power-on a hardware fault."""
+
+    WORDS = {"brownout": "brownout", "canWarning": "CAN warning", "canBusOff": "CAN bus-off", "hasReset": "reset",
+             "hardware": "hardware fault", "firmware": "firmware fault"}
+
+    def table(self, name):
+        import os
+        import re
+
+        path = os.path.join(os.path.dirname(C.__file__), "..", "..", "common", "slothtune", "java", "frc", "lib",
+                            "slothtune", "HealthLog.java")
+        with open(path, encoding="utf-8") as fh:
+            java = fh.read()
+        body = re.search(r"String\[\] %s = \{(.*?)\};" % name, java, re.S).group(1)
+        return re.findall(r'"(\w+)"', body)
+
+    def test_the_log_reader_and_the_robot_library_name_the_same_bits(self):
+        from slothtune import logsummary as L
+
+        now, sticky = self.table("PDH_NOW"), self.table("PDH_STICKY")
+        self.assertEqual(now, ["brownout", "canWarning", "hardware"])
+        self.assertEqual(sticky[:4], ["brownout", "canWarning", "canBusOff", "hasReset"], "AdvantageKit's order")
+        self.assertEqual(L.PDH_FAULT_BITS, {24 + i: self.WORDS[n] for i, n in enumerate(now)})
+        self.assertEqual(L.PDH_STICKY_BITS, {24 + i: self.WORDS[n] for i, n in enumerate(sticky)})
+
+    def test_every_name_the_library_can_send_has_words(self):
+        for name in self.table("PDH_NOW") + self.table("PDH_STICKY"):
+            self.assertIn(name, H.PDH_WORDS)
 
 
 if __name__ == "__main__":

@@ -63,8 +63,12 @@ class Series(dict):
         self.undecoded = {}
 GAINS = "/RealOutputs/SlothTune/Gains/"
 PDH_FAULT_BITS = {24: "brownout", 25: "CAN warning", 26: "hardware fault"}
-PDH_STICKY_BITS = {24: "brownout", 25: "CAN warning", 26: "CAN bus-off", 27: "hardware fault",
-                   28: "firmware fault", 29: "reset"}
+# The sticky word is AdvantageKit's own packing (pdp_reader.cc, 26.0.2), not WPILib's: WPILib puts the
+# hardware fault at bit 27, AdvantageKit puts "it restarted" there, and a PDH has restarted every time it
+# was switched on. Read with WPILib's table, every log would show a hardware fault. The robot library's
+# HealthLog.java holds the same two tables, and a test keeps the four in step.
+PDH_STICKY_BITS = {24: "brownout", 25: "CAN warning", 26: "CAN bus-off", 27: "reset",
+                   28: "hardware fault", 29: "firmware fault"}
 GROUP_S = 0.3          # dropouts this close together are one event
 OVERRUN_MS = 25.0
 # Decision 320: the robot asks its radio for its status page every 5.81 s (RadioStatus.java), and logs

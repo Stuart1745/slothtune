@@ -983,6 +983,7 @@ def _offfield_robot():
         library = not standardnt.is_readonly(S.link)
         live = S.link.live()
         live["heard"] = _can_heard(live)                    # decisions 428, 429
+        live["simulated"] = S.target == "sim"
         return (True, library, live, list(S.flags), S.link.alerts(), S.link.radio(),
                 {"brownout": S.link.brownout()})
     except Exception:  # noqa: BLE001

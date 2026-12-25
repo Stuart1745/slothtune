@@ -394,6 +394,10 @@ def report(live=None, flags=(), alerts=(), radio=None, guard=None, log=None, con
         if (live or {}).get("motors") and not (live or {}).get("sticky") and not ((live or {}).get("health") or {}).get("rio"):
             cant.append("Which controllers remember a CAN fault, what the PDH saw and what the roboRIO counted on its "
                         "rails: this robot's code is from before December 2026. Deploy the current robot library.")
+        elif (live or {}).get("motors") and not listening and (live or {}).get("simulated"):
+            # Seen 12-25 with the listener switched on: the simulator has no devices, so nothing is published.
+            cant.append("A device going quiet on the CAN bus for less than half a second: the simulator has no CAN "
+                        "bus, so the robot's CAN listener has nothing to hear.")
         elif (live or {}).get("motors") and not listening:
             cant.append("A device going quiet on the CAN bus for less than half a second: the robot's CAN listener is "
                         "off. It is switched on in the robot's slothtune.json (canHeard), once its cost has been measured.")

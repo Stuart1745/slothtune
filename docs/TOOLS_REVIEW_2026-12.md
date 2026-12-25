@@ -205,9 +205,31 @@ Lessons: After the match (the timeline, and just off the field), and New, or the
 
 Not checked on a robot: none of 416 to 440 has run on a real robot or been read from a real match log
 of the new kind. The robot topics were unit-tested against made-up motors and a made-up bus; the
-laptop's side against made-up logs. Three things in particular are taken from documentation and not
-yet seen: which bit of the PDH's fault words means what, how long REVLib waits before it calls a
-controller gone, and the names AdvantageKit gives the console and joystick entries in its log.
+laptop's side against made-up logs.
+
+Checked on 2026-12-25 without a robot:
+
+- **The simulated robot, through the real library.** Peashooter's code ran in the simulator through
+  auto and teleop and wrote its own log. The timeline showed its commands and the robot's warnings on
+  one clock, the boot report listed all eight controllers, the frame periods were read, and Off the
+  field read the live robot. The console, joystick and power entries have the names the readers expect.
+- **The PDH's fault words.** Read from AdvantageKit 26.0.2's own source, which is where the library gets
+  them. Its remembered-fault word is not WPILib's: bit 27 is "it restarted", where WPILib has the
+  hardware fault. The library was right; a table in the log reader was wrong (unused) and is fixed. REV
+  says a PDH sets "it restarted" every time it is switched on, which is why that one is not reported.
+- **How long before a controller counts as gone.** REV's API notes: 500 ms, and never less than 2.1
+  times the frame's period, so 525 ms for the fault frame.
+- **The SPARK's frame periods.** REV's frame list (2.1.0): 10 ms for status 0, 250 for status 1, 100 for
+  status 9 and 20 for the rest, and frames 2 to 9 are sent only once the code reads them. The budget
+  (433) uses the same numbers.
+- **The radio.** Its status page is on port 80 on the radio FIRST ships (8081 is an older access point),
+  and its states are BOOTING, CONFIGURING, ACTIVE and ERROR. AdvantageKit asks the same address.
+
+Still not seen, because they need the hardware: the CAN listener (the simulator has no bus, and its cost
+per loop is unmeasured), a real PDH's words, motor volts and amps on the timeline (the simulator's are
+blank), whether AdvantageKit 26.0.2 on a roboRIO fills PDH channels 4 and 5 (one path in its source
+writes them into channel 3; it looks unused, and a real log settles it), and every "look between A and
+B" until each robot's cable order is confirmed.
 
 ## Later, or not
 
@@ -225,3 +247,8 @@ zero point.
 
 - WPILib 2027.1-1.0-beta: https://github.com/wpilibsuite/allwpilib/releases/tag/v2027.1-1.0-beta
 - REV's 2027 notes: https://github.com/wpilibsuite/SystemcoreTesting/blob/main/REV.md
+- REV's SPARK status frames: https://raw.githubusercontent.com/REVrobotics/REV-Specs/main/can-frames/spark-frames-2.1.0
+- REVLib's frame timeout: https://codedocs.revrobotics.com/java/com/revrobotics/spark/sparklowlevel
+- REV on the PDH's faults: https://docs.revrobotics.com/ion-control/pdh/troubleshooting
+- AdvantageKit's PDH reader: https://github.com/Mechanical-Advantage/AdvantageKit/blob/v26.0.2/akit/src/main/native/cc/pdp_reader.cc
+- The radio's status page: https://github.com/patfair/frc-radio-api
