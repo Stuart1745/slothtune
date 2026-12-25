@@ -147,9 +147,10 @@ def own_health(live, chains=(), ports=None):
                             [x[0].upper() + x[1:] + "." for x in H.pdh_words(can)],
                             "The PDH hears the whole cable: errors that reach it, with no controller dropping off, are the "
                             "bus itself (an end resistor missing, a short, noise), not one plug.",
-                            "The Wiring tab's termination check, robot off, a multimeter at the far end.",
+                            "The Wiring tab's termination check, robot off, a multimeter at the far end. Then clear the "
+                            "PDH's sticky faults in REV Hardware Client, so the next check shows only new ones.",
                             "the PDH, since its faults were last cleared", "cuts_out", "can_termination"))
-        rest = [n for n in kept if n not in H.PDH_CAN]
+        rest = [n for n in kept if n not in H.PDH_CAN and n not in H.PDH_NORMAL]
         if rest:
             out.append(item("warn", "pdh", "The PDH remembers a fault", [x[0].upper() + x[1:] + "." for x in H.pdh_words(rest, ports)],
                             "A tripped breaker: what that port feeds was stalled or shorted. A restart or a low input: "

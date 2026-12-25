@@ -52,7 +52,7 @@ from . import tagcheck
 from . import wpilog
 from .runs import DATA
 
-READ_VERSION = 7                      # bump when a match's read changes shape: old reads are read again
+READ_VERSION = 8                      # bump when a match's read changes shape: old reads are read again
 ROBOT_DIRS = ("/U/logs", "/home/lvuser/logs")   # AkLogging.USB_LOGS, AkLogging.SD_LOGS
 CACHE = os.path.join(DATA, "robotlogs")
 READS = os.path.join(DATA, "postmatch_reads")
@@ -1129,9 +1129,10 @@ def from_build_quality(findings, n, found=()):
     nearby, its cause goes first), not listed twice."""
     out = []
     for f in findings:
-        if f["id"] in ("drops", "resets"):
-            m = re.split(r" (?:dropped off the CAN bus|rebooted) ", f["title"])[0]
-            kind = "dropout" if f["id"] == "drops" else "reboot"
+        if f["id"] in ("drops", "resets", "boot_gone"):
+            # boot_gone (decision 437): not heard at startup is the same device's dropout, from its first second.
+            m = re.split(r" (?:dropped off the CAN bus|rebooted|was not on the CAN bus) ", f["title"])[0]
+            kind = "reboot" if f["id"] == "resets" else "dropout"
             same = next((x for x in found if x["kind"] == kind
                          and m in [d.strip() for d in (x["key"].split(":", 1)[1] or "").split(",")]), None)
             if same:

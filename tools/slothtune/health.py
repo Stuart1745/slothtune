@@ -32,6 +32,9 @@ PDH_WORDS = {"brownout": "its input voltage fell too low", "canWarning": "it saw
              "hasReset": "it restarted (it lost power for a moment)", "hardware": "a hardware fault",
              "firmware": "a firmware fault"}
 PDH_CAN = ("canWarning", "canBusOff")
+# The robot library never clears what the PDH remembers, and a PDH that was switched on has restarted:
+# said every time, "it restarted" would be a false alarm, so it is left out of what the PDH remembers.
+PDH_NORMAL = ("hasReset",)
 
 
 def _names(field):

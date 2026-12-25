@@ -28,6 +28,8 @@ PREFIXES = ("/DriverStation/", "/SystemStats/", "/PowerDistribution/", "/RealOut
             "/RealOutputs/SlothTune/Commands/", "/RealOutputs/Console",
             # Decision 341: the brownout guard's trims and its battery estimate.
             "/RealOutputs/SlothTune/Brownout/",
+            # Decision 437: the boot report, what each controller remembered when the code started.
+            "/RealOutputs/SlothTune/Boot/",
             # Decision 396: the tags each camera saw.
             "/RealOutputs/SlothTune/Vision/")
 # Every struct the robot logged as its own output is read, whatever its name. A replayed log's

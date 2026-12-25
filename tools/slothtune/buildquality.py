@@ -53,6 +53,7 @@ import re
 
 from . import analysis as A
 from . import battery as B
+from . import bootaudit as BA
 from . import framegaps as FG
 from . import logsummary as L
 from . import wiring as W
@@ -446,6 +447,7 @@ def read_log(series, name="", ports=None):
     return {"name": name, "simulated": bool(getattr(series, "simulated", False)),
             "motors": L.motors_in(series), "hits": jolts, "feeds": motor_feeds(series, ports),
             "frames": FG.read(series, jolts, ph), "main": main_flickers(series, fit, jolts, ph),
+            "boot": BA.read(series),                                # decision 437
             "electrical": electrical(series, jolts, ph),
             "events": motor_events(series), "can": can_by_motion(series), "drag": drag(series),
             "temps": temps(series), "battery": {"id": bat[-1][1] if bat else None, "fit": fit}}
@@ -616,6 +618,8 @@ def judge_logs(logs, wiring_map=None):
 
     # Decision 427: CAN frames that went missing, and where on the chain that points.
     F += [_finding(**d) for d in FG.judge(logs, wiring_map)]
+    # Decision 437: what each controller had remembered when the robot code started.
+    F += [_finding(**d) for d in BA.judge(logs, wiring_map)]
     # Decisions 434 to 436: the roboRIO's rails and its own feed, the main power path, and the radio.
     return F + judge_main(logs) + judge_electrical(logs)
 

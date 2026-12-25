@@ -145,8 +145,13 @@ class OffTheField(unittest.TestCase):
         self.assertEqual((now["level"], now["seen"]), ("bad", ["Port 3's breaker tripped (FR drive)."]))
         self.assertEqual(can["seen"], ["It saw errors on the CAN bus."])
         self.assertEqual((can["topic"], can["learn"]), ("can", ["can_termination"]))
-        self.assertEqual(kept["seen"], ["Port 7's breaker tripped (Shooter).", "It restarted (it lost power for a moment)."],
-                         "what it shows right now is not said twice")
+        self.assertEqual(kept["seen"], ["Port 7's breaker tripped (Shooter)."],
+                         "what it shows right now is not said twice, and a PDH that was switched on has always restarted")
+        self.assertIn("clear the PDH's sticky faults", can["do"])
+
+    def test_a_pdh_that_only_restarted_is_not_a_fault(self):
+        # The library never clears the PDH's memory, so "it restarted" is there after every power-on.
+        self.assertEqual(O.own_health(live(pdh=H.pdh(["faults|", "sticky|hasReset"]))), [])
 
     def test_a_clean_pdh_and_roborio_say_nothing(self):
         self.assertEqual(O.own_health(live(told(), H.pdh(["faults|", "sticky|", "firmware|25.0.1"]), rio())), [])
