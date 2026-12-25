@@ -253,7 +253,8 @@ def step_doc(kP=2.0, kD=0.08, model=ARM, vmax=120.0, amax=600.0, a=10.0, b=70.0,
             goal.append(g)
             sp.append(x)
     t = [i * dt for i in range(len(sp))]
-    pos = [p + rng.gauss(0.0, noise) for p in so.follow(z, wn, t, sp, late, a)]
+    # A SPARK's D term works on the error's rate, so the moving setpoint leads through it by kD / kP.
+    pos = [p + rng.gauss(0.0, noise) for p in so.follow(z, wn, t, sp, late, a, lead=kD / kP)]
     return {"test": "system_step", "env": "BLOCKS", "outcome": "DONE", "notes": [f"system: Arm ({kind}, degrees)"],
             "robot": {"name": "Peashooter"}, "channels": {"t": t, "pos": pos, "sp": sp, "goal": goal},
             "gains": spark(kP, kD)}
@@ -265,7 +266,8 @@ class Mechanism(unittest.TestCase):
         r = R.mechanism(step_doc())
         self.assertTrue(r["ok"], r)
         t = r["typical"]
-        self.assertAlmostEqual(t["lag_s"], 2 * zeta / wn + 0.032, delta=0.006)
+        self.assertAlmostEqual(2 * zeta / wn - 0.08 / 2.0, ARM["kV"] / 2.0, places=9)
+        self.assertAlmostEqual(t["lag_s"], ARM["kV"] / 2.0 + 0.032, delta=0.006)     # drag against kP, and the timing
         self.assertGreater(t["r2"], 0.99)
         self.assertEqual(r["system"], {"name": "Arm", "kind": "PIVOT", "units": "degrees"})
         c = r["curve"]
@@ -280,6 +282,16 @@ class Mechanism(unittest.TestCase):
         self.assertAlmostEqual(r["predicted"]["lag_s"], r["typical"]["lag_s"], delta=0.01)
         self.assertAlmostEqual(r["gains"]["kP"], 2.0, places=9)
         self.assertAlmostEqual(r["gains"]["kD"], 0.08, places=9)
+
+    def test_kd_adds_no_lag_behind_a_moving_goal(self):
+        """The error holds still behind a goal moving steadily, so the D term does nothing there:
+        four times the kD, the same lag, and the model still agrees."""
+        little, lots = R.mechanism(step_doc(kD=0.05), basis()), R.mechanism(step_doc(kD=0.2), basis())
+        for r in (little, lots):
+            self.assertAlmostEqual(r["predicted"]["lag_s"], ARM["kV"] / 2.0 + 0.002 + R.TIMING_S, places=9)
+            self.assertAlmostEqual(r["typical"]["lag_s"], r["predicted"]["lag_s"], delta=0.008)
+            self.assertTrue(said(r, "can be trusted", "ok"), r["lines"])
+        self.assertGreater(lots["predicted"]["zeta"], 2 * little["predicted"]["zeta"])      # but far more damping
 
     def test_more_drag_than_the_model_has_is_flagged(self):
         r = R.mechanism(step_doc(model=dict(ARM, kV=0.12)), basis())
@@ -311,6 +323,7 @@ class Mechanism(unittest.TestCase):
     def test_a_measuring_runs_gains_are_said_as_an_answer(self):
         wn, zeta = so.response_of(ARM["kV"], ARM["kA"], 2.0, 0.08)
         r = R.model({"basis": basis(), "computed": {"model_gains": {"kP": 2.0, "kD": 0.08}}})
+        self.assertAlmostEqual(r["worked_out"]["lag_s"], ARM["kV"] / 2.0, places=9)
         self.assertTrue(r["ok"], r)
         self.assertEqual((r["worked_out"]["wn"], r["worked_out"]["zeta"]), (wn, zeta))
         self.assertTrue(said(r, "damping ratio") and said(r, "phase margin"))

@@ -244,6 +244,17 @@ def _dead(basis):
     return max(M.POSITION_DELAY_S, (basis or {}).get("period") or M.SPARK_DT)
 
 
+def _lead(basis, gains, name):
+    """``kD / kP`` of the gains a run used, in seconds: a SPARK's D term works on the error's rate, so
+    a moving goal's own speed feeds forward through it (:func:`secondorder.follow`). REV's kD is per
+    millisecond (per robot loop in the simulator), which is the run's ``period``."""
+    from . import modeltune as M
+    kP, kD = gains.get(f"{name}/kP"), gains.get(f"{name}/kD") or 0.0
+    if not (_real(kP) and kP > 0 and _real(kD) and kD > 0):
+        return 0.0
+    return kD * ((basis or {}).get("period") or M.SPARK_DT) / kP
+
+
 def _model_gains(basis, gains, name):
     """The gains a run used, in the model's units (volts per unit, volts per unit a second): what
     :func:`modeltune.spark_gains` does, backwards."""
@@ -277,9 +288,10 @@ def mechanism(doc, basis=None):
         if i1 - i0 >= SO.MIN_POINTS and _real(sp[i0]) and _real(g):
             moves.append((abs(g - sp[i0]), i0, i1))
     moves = sorted(moves, reverse=True)[:MAX_FITS]
+    lead = _lead(basis, (doc or {}).get("gains") or {}, name)
     fits, best = [], None
     for _, i0, i1 in moves:
-        f = SO.fit_tracking(t[i0:i1], pos[i0:i1], sp[i0:i1], max_points=2 * FIT_POINTS)
+        f = SO.fit_tracking(t[i0:i1], pos[i0:i1], sp[i0:i1], max_points=2 * FIT_POINTS, lead=lead)
         if not f:
             continue
         fits.append(f)
@@ -296,7 +308,7 @@ def mechanism(doc, basis=None):
     keep = range(0, len(rows), max(1, len(rows) // 120))
     out = {"ok": True, "test": "system_step", "system": {"name": name, "kind": kind, "units": units}, "typical": typ,
            "curve": {"t": [rows[i][0] for i in keep], "y": [rows[i][1] for i in keep], "sp": [rows[i][2] for i in keep],
-                     "fit_t": even, "fit": SO.follow(f["zeta"], f["wn"], even, spi, f["delay_s"], rows[0][1], f["gain"])},
+                     "fit_t": even, "fit": SO.follow(f["zeta"], f["wn"], even, spi, f["delay_s"], rows[0][1], f["gain"], lead)},
            "gains": None, "predicted": None, "margins": None, "lines": []}
     L = out["lines"]
     if typ["r2"] < POOR_FIT:
@@ -328,7 +340,9 @@ def mechanism(doc, basis=None):
     if not pred:
         return out
     wn, zeta = pred
-    own, extra = 2.0 * zeta / wn, _dead(basis) + TIMING_S
+    # Behind a goal moving steadily the D term has nothing to do (the error holds still), so what
+    # holds it back is drag and back-EMF against kP alone: kV / kP, which is 2 zeta / wn less kD / kP.
+    own, extra = max(2.0 * zeta / wn - g["kD"] / g["kP"], 0.0), _dead(basis) + TIMING_S
     shape = SO.times(zeta, wn, delay=_dead(basis))
     out["predicted"] = {"wn": wn, "zeta": zeta, "hz": wn / (2 * math.pi), "lag_s": own + extra, "kind": SO.kind_of(zeta),
                         "settle_s": shape["settle_s"], "overshoot_pct": shape["overshoot_pct"]}
@@ -374,11 +388,12 @@ def model(report):
     if _real(g.get("kP")) and g["kP"] > 0:
         wn, zeta = SO.response_of(m["kV"], m["kA"], g["kP"], g.get("kD") or 0.0)
         shape = SO.times(zeta, wn, delay=delay)
+        behind = max(2 * zeta / wn - (g.get("kD") or 0.0) / g["kP"], 0.0)     # kV / kP: see mechanism()
         out["worked_out"] = {"wn": wn, "zeta": zeta, "hz": wn / (2 * math.pi), "kind": SO.kind_of(zeta),
-                             "overshoot_pct": shape["overshoot_pct"], "settle_s": shape["settle_s"], "lag_s": 2 * zeta / wn}
+                             "overshoot_pct": shape["overshoot_pct"], "settle_s": shape["settle_s"], "lag_s": behind}
         L.append({"level": "info", "text": f"The gains worked out from the model make a loop with damping ratio {zeta:.2f} "
                                            f"({SO.kind_of(zeta)}) at {wn / (2 * math.pi):.1f} Hz: a jump of its goal would settle in "
-                                           f"{shape['settle_s']:.2f} s, and it runs {1000 * 2 * zeta / wn:.0f} ms behind a moving goal."})
+                                           f"{shape['settle_s']:.2f} s, and it runs {1000 * behind:.0f} ms behind a moving goal."})
         out["margins"] = _margin(m["kV"], m["kA"], g["kP"], g.get("kD") or 0.0, L, delay)
     else:
         L.append({"level": "info", "text": "No gains were worked out from this run's model."})

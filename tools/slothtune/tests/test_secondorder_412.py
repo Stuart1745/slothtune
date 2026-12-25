@@ -291,6 +291,42 @@ class TrackingTest(unittest.TestCase):
         y = so.follow(0.8, 20.0, t, sp, delay=0.03)
         self.assertAlmostEqual(sp[-1] - y[-1], 10.0 * (2 * 0.8 / 20.0 + 0.03), delta=0.02)
 
+    def test_kd_on_the_errors_rate_leads_the_plain_answer(self):
+        """A SPARK's D term works on the error's rate. The loop itself run the long way, in small
+        steps, is the plain second-order answer plus kD / kP of its own rate."""
+        kV, kA, kP, kD = 0.05, 0.004, 2.0, 0.08
+        wn, zeta = so.response_of(kV, kA, kP, kD)
+        t, sp = profile(10.0, 70.0, 120.0, 600.0)
+        dt, parts = t[1] - t[0], 50
+        x, v, long_way = sp[0], 0.0, [sp[0]]
+        for k in range(1, len(t)):
+            rate = (sp[k] - sp[k - 1]) / dt
+            for j in range(parts):
+                r = sp[k - 1] + rate * dt * j / parts
+                volts = kP * (r - x) + kD * (rate - v)
+                v += (volts - kV * v) / kA * dt / parts
+                x += v * dt / parts
+            long_way.append(x)
+        led = so.follow(zeta, wn, t, sp, lead=kD / kP)
+        plain = so.follow(zeta, wn, t, sp)
+        self.assertLess(max(abs(a - b) for a, b in zip(led, long_way)), 0.25)       # of a 60 unit move
+        self.assertGreater(max(abs(a - b) for a, b in zip(plain, long_way)), 3.0)
+        # Behind a steady ramp only drag and back-EMF against kP hold it back: kV / kP.
+        ramp_t = [i / 200.0 for i in range(400)]
+        ramp = [10.0 * a for a in ramp_t]
+        y = so.follow(zeta, wn, ramp_t, ramp, lead=kD / kP)
+        self.assertAlmostEqual(ramp[-1] - y[-1], 10.0 * kV / kP, delta=0.01)
+
+    def test_with_the_lead_given_the_fit_gives_back_the_loop(self):
+        t, sp = profile(10.0, 70.0, 300.0, 3000.0)
+        y = so.follow(0.6, 30.0, t, sp, delay=0.02, lead=0.015)
+        f = so.fit_tracking(t, y, sp, lead=0.015)
+        self.assertAlmostEqual(f["zeta"], 0.6, delta=0.03)
+        self.assertAlmostEqual(f["wn"], 30.0, delta=1.5)
+        self.assertAlmostEqual(f["lag_s"], 2 * 0.6 / 30.0 - 0.015 + 0.02, delta=0.004)
+        self.assertEqual(f["lead_s"], 0.015)
+        self.assertGreater(f["r2"], 0.999)
+
     def test_a_brisk_move_gives_back_the_loop(self):
         t, sp = profile(10.0, 70.0, 300.0, 3000.0)
         y = so.follow(0.45, 30.0, t, sp, delay=0.02)

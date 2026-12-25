@@ -209,10 +209,14 @@ def _advance(wn, zeta, dt):
     return (p * eq - q * ep) / (p - q), (ep - eq) / (p - q), p * q * (eq - ep) / (p - q), (p * ep - q * eq) / (p - q)
 
 
-def follow(zeta, wn, t, sp, delay=0.0, start=None, gain=1.0):
+def follow(zeta, wn, t, sp, delay=0.0, start=None, gain=1.0, lead=0.0):
     """Where a second-order answer is at each time in ``t`` while its target moves as ``sp`` did (a
     motion profile): from rest at ``start`` (default the first target), following ``gain`` of the
-    target's travel, ``delay`` late. ``t`` evenly spaced."""
+    target's travel, ``delay`` late. ``t`` evenly spaced.
+
+    ``lead`` (seconds) is ``kD / kP`` of a loop whose D term works on the error's rate, as a SPARK's
+    does: the target's own speed then feeds forward through kD, so the loop answers a moving target
+    that much sooner than its damping alone says (the same poles, with a zero). 0 is the plain answer."""
     n = len(t)
     if n == 0:
         return []
@@ -227,19 +231,22 @@ def follow(zeta, wn, t, sp, delay=0.0, start=None, gain=1.0):
         i = min(int(at), n - 2)
         u = y0 + gain * (sp[i] + (sp[i + 1] - sp[i]) * (at - i) - sp[0])
         y, v = u + a0 * (y - u) + a1 * v, a2 * (y - u) + a3 * v
-        out.append(y)
+        out.append(y + lead * v)
     return out
 
 
-def fit_tracking(t, y, sp, max_points=240):
+def fit_tracking(t, y, sp, max_points=240, lead=0.0):
     """A recorded move that followed a moving target (a motion profile), described as a second-order
     answer to that target. :func:`fit` reads a jump; this reads any move.
 
-    ``t``, ``y``, ``sp``: the samples, the target moving and then holding. Returns None with too little
-    to read; else what :func:`fit` returns, plus ``lag_s`` (how far behind the target it runs while the
-    target moves steadily: ``2 * zeta / wn`` plus the dead time) and ``zeta_known``: False when the
-    move was too gentle to tell the damping from the speed (a slow profile never makes a loop swing,
-    so only the lag is certain; a quicker move, or a jump, tells them apart)."""
+    ``t``, ``y``, ``sp``: the samples, the target moving and then holding. ``lead``: the loop's
+    ``kD / kP`` in seconds when its D term works on the error's rate (see :func:`follow`). Returns None
+    with too little to read; else what :func:`fit` returns, plus ``lag_s`` (how far behind the target
+    it runs while the target moves steadily: ``2 * zeta / wn`` less the lead, plus the dead time) and
+    ``zeta_known``: False when the move was too gentle to tell the damping from the speed (a slow
+    profile never makes a loop swing, so only the lag is certain; a quicker move, or a jump, tells
+    them apart)."""
+    lead = max(0.0, float(lead or 0.0))
     rows = [(a, b, c) for a, b, c in zip(t, y, sp) if all(x is not None and math.isfinite(x) for x in (a, b, c))]
     if len(rows) < MIN_POINTS:
         return None
@@ -281,17 +288,17 @@ def fit_tracking(t, y, sp, max_points=240):
         if delay < 0 or delay > 0.25 * t_end:
             penalty += 1e3 * (min(delay, 0.0) ** 2 + max(0.0, delay - 0.25 * t_end) ** 2) / (t_end ** 2)
             delay = min(max(delay, 0.0), 0.25 * t_end)
-        got = follow(zeta, wn, ts, us, delay, ys[0], gain)
+        got = follow(zeta, wn, ts, us, delay, ys[0], gain, lead)
         return sum((a - b) ** 2 for a, b in zip(got, ys)) + penalty * sst
 
     # Where to start looking: how far behind the target it ran while the target moved, which a
-    # second-order answer makes 2 * zeta / wn.
+    # second-order answer makes 2 * zeta / wn, less the lead.
     moving = [i for i in range(1, n) if abs(us[i] - us[i - 1]) > 0.2 * travel / n]
     behind = [abs(us[i] - ys[i]) / (abs(us[i] - us[i - 1]) / dt) for i in moving]
     lag = min(max(_median(behind) if behind else dt, 0.25 * dt), 0.5 * t_end)
     best = None
     for z0, share in ((0.7, 1.0), (1.0, 1.0), (0.4, 1.0), (1.5, 1.0), (0.7, 0.5)):
-        w0 = min(max(2.0 * z0 / (lag * share), WN_RANGE[0]), WN_RANGE[1])
+        w0 = min(max(2.0 * z0 / (lag * share + lead), WN_RANGE[0]), WN_RANGE[1])
         x, v = _nelder_mead(sse, [math.log(w0), math.log(z0), lag * (1.0 - share)], 0.25, 160)
         if best is None or v < best[1]:
             best = (x, v)
@@ -309,7 +316,7 @@ def fit_tracking(t, y, sp, max_points=240):
     return {"wn": wn, "hz": wn / (2.0 * math.pi), "zeta": zeta, "delay_s": delay, "gain": gain,
             "r2": 1.0 - v / sst, "kind": kind_of(zeta), "rise_s": shape["rise_s"],
             "settle_s": shape["settle_s"], "overshoot_pct": shape["overshoot_pct"],
-            "lag_s": 2.0 * zeta / wn + delay, "zeta_known": other > 1.5 * floor}
+            "lag_s": 2.0 * zeta / wn - lead + delay, "lead_s": lead, "zeta_known": other > 1.5 * floor}
 
 
 def typical(fits):
