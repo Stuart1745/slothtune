@@ -234,6 +234,13 @@ public final class SlothTune {
       motorsSticky.set(lines);
     }
   };
+  /** Decision 433: how often each SPARK sends each status frame, logged at startup and on change. */
+  private final CanFrames canFrames = new CanFrames();
+  private String[] canFramesLogged;
+  private final CanFrames.Sink canFramesSink = lines -> {
+    canFramesLogged = lines;
+    AkLogging.recordCanFrames(lines);
+  };
   /**
    * Decision 428: who was last heard on the CAN bus; null unless slothtune.json switched it on
    * ({@link SlothTuneConfig#canHeard}).
@@ -1687,6 +1694,11 @@ public final class SlothTune {
       if (sticky.dirty()) {
         sticky.drain(stickySink);
       }
+      // Decision 433: each SPARK's status frame periods, for the bus-load budget, when they change.
+      canFrames.update(guard);
+      if (canFrames.dirty()) {
+        canFrames.drain(canFramesSink);
+      }
       // Decisions 430, 434: the roboRIO's and the PDH's health, once a second, sent on change.
       health.update(now, signals, canHeard == null ? Double.NaN : canHeard.pdhSinceS(now));
       if (health.dirty()) {
@@ -1731,7 +1743,7 @@ public final class SlothTune {
       canExpectedMotors = guard.motorCount();
       for (MotorGuard.Motor m : guard.motors()) {
         if (!m.channel.simulated()) {
-          canHeard.expect(false, m.canId(), m.name, Double.NaN);
+          canHeard.expect(false, m.canId(), m.name, m.channel.statusPeriodS());
         }
       }
     }
@@ -1742,6 +1754,11 @@ public final class SlothTune {
         canHeard.expect(true, pdh, "PDH", Double.NaN);
       }
     }
+  }
+
+  /** The status frame entries as last logged ({@link CanFrames}); null before the first loop. */
+  String[] canFrames() {
+    return canFramesLogged == null ? null : canFramesLogged.clone();
   }
 
   /** For tests: a CAN listener of their own (the robot's comes from {@link #install}, when asked for). */

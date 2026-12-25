@@ -31,6 +31,15 @@ public final class SparkChannel implements MotorGuard.MotorChannel {
   private final int freeLimitA;
   private final int limitRpm;
   private final double positionFactor;
+  /**
+   * Decision 433: its ten status frames' periods, ms, status 0 first; which of them are known (read
+   * at startup, or set by this library since: the rest are REVLib's documented defaults); and which
+   * are switched always on. Changed only under this object's lock.
+   */
+  private final int[] frameMs = CanFrames.defaults();
+  private final boolean[] frameKnown = new boolean[CanFrames.FRAMES];
+  private final boolean[] frameAlwaysOn = new boolean[CanFrames.FRAMES];
+  private volatile String framePeriods = "";
   /** Decision 437: what it remembered from before the code started; null in simulation. */
   private final StickyLog.Boot boot;
   private volatile String bootReport = "";
@@ -121,9 +130,96 @@ public final class SparkChannel implements MotorGuard.MotorChannel {
       }
     }
     this.firmware = fw == null ? "" : fw;
+    readFrames(a);
     // Decision 437: a second look, now that the settings above have been read (tens of milliseconds
     // in which its fault frame may have come in).
     settleBoot();
+  }
+
+  /**
+   * Decision 433: reads how often it sends each status frame, once, here at startup: one parameter
+   * for each frame's period and one for the always-on switch of frames 3 to 9 (the motor guard reads
+   * the signals of 0 to 2 itself, so those are sent anyway). A SPARK that doesn't answer the first
+   * read is asked nothing more, and gets REVLib's documented defaults, marked as such.
+   */
+  private synchronized void readFrames(SparkBaseConfigAccessor a) {
+    if (a != null) {
+      try {
+        var s = a.signals;
+        int[] ms = new int[CanFrames.FRAMES];
+        ms[0] = s.getAppliedOutputPeriodMs();
+        if (ms[0] > 0) {
+          ms[1] = s.getFaultsPeriodMs();
+          ms[2] = s.getPrimaryEncoderPositionPeriodMs();
+          ms[3] = s.getAnalogVoltagePeriodMs();
+          ms[4] = s.getExternalOrAltEncoderPositionPeriodMs();
+          ms[5] = s.getAbsoluteEncoderPositionPeriodMs();
+          ms[6] = s.getDutyCyclePeriodMs();
+          ms[7] = s.getIAccumulationPeriodMs();
+          ms[8] = s.getSetpointPeriodMs();
+          ms[9] = s.getMAXMotionSetpointPositionPeriodMs();
+          boolean[] on = new boolean[CanFrames.FRAMES];
+          on[3] = s.getAnalogVoltageAlwaysOn();
+          on[4] = s.getExternalOrAltEncoderPositionAlwaysOn();
+          on[5] = s.getAbsoluteEncoderPositionAlwaysOn();
+          on[6] = s.getDutyCyclePeriodAlwaysOn();
+          on[7] = s.getIAccumulationAlwaysOn();
+          on[8] = s.getSetpointAlwaysOn();
+          on[9] = s.getMAXMotionSetpointPositionAlwaysOn();
+          for (int f = 0; f < CanFrames.FRAMES; f++) {
+            frameMs[f] = ms[f];
+            frameKnown[f] = true;
+            frameAlwaysOn[f] = on[f];
+          }
+        }
+      } catch (RuntimeException e) {
+        // It won't say: REVLib's documented defaults stand, marked as defaults.
+      }
+    }
+    framePeriods = CanFrames.periods(frameMs, frameKnown, frameAlwaysOn);
+  }
+
+  @Override
+  public String framePeriods() {
+    return framePeriods;
+  }
+
+  @Override
+  public synchronized double statusPeriodS() {
+    return frameKnown[0] ? frameMs[0] / 1000.0 : Double.NaN;
+  }
+
+  /**
+   * Decision 433: this library just set some of this SPARK's status frame periods: pairs of frame
+   * number (0-9) and milliseconds. A SPARK the guard doesn't watch is ignored.
+   */
+  static void noteFrames(SparkBase spark, int... frameThenMs) {
+    SparkChannel ch = of(spark);
+    if (ch != null) {
+      ch.setFrames(frameThenMs);
+    }
+  }
+
+  private synchronized void setFrames(int... frameThenMs) {
+    for (int i = 0; i + 1 < frameThenMs.length; i += 2) {
+      int f = frameThenMs[i];
+      if (f >= 0 && f < CanFrames.FRAMES) {
+        frameMs[f] = frameThenMs[i + 1];
+        frameKnown[f] = true;
+      }
+    }
+    framePeriods = CanFrames.periods(frameMs, frameKnown, frameAlwaysOn);
+  }
+
+  /** Decision 433: this library just switched one of this SPARK's status frames always on, or back. */
+  static void noteFrameAlwaysOn(SparkBase spark, int frame, boolean on) {
+    SparkChannel ch = of(spark);
+    if (ch != null && frame >= 0 && frame < CanFrames.FRAMES) {
+      synchronized (ch) {
+        ch.frameAlwaysOn[frame] = on;
+        ch.framePeriods = CanFrames.periods(ch.frameMs, ch.frameKnown, ch.frameAlwaysOn);
+      }
+    }
   }
 
   /**
@@ -598,7 +694,13 @@ public final class SparkChannel implements MotorGuard.MotorChannel {
     c.signals.primaryEncoderPositionPeriodMs(p[0]).primaryEncoderVelocityPeriodMs(p[1])
         .absoluteEncoderPositionPeriodMs(p[2]).absoluteEncoderVelocityPeriodMs(p[3])
         .appliedOutputPeriodMs(p[4]).busVoltagePeriodMs(p[5]).outputCurrentPeriodMs(p[6]);
-    return spark.configure(c, ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters) == REVLibError.kOk;
+    boolean ok = spark.configure(c, ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters)
+        == REVLibError.kOk;
+    if (ok) {
+      // Decision 433: signals that share a frame take the shortest period given (REVLib).
+      setFrames(2, Math.min(p[0], p[1]), 5, Math.min(p[2], p[3]), 0, Math.min(p[4], Math.min(p[5], p[6])));
+    }
+    return ok;
   }
 
   @Override

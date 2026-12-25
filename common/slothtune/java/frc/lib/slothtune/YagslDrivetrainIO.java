@@ -318,8 +318,12 @@ public final class YagslDrivetrainIO implements DrivetrainIO {
       public boolean sendPeriod(boolean on) {
         SparkMaxConfig cfg = new SparkMaxConfig();
         cfg.signals.dutyCyclePeriodAlwaysOn(on);
-        return max.configure(cfg, ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters)
+        boolean ok = max.configure(cfg, ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters)
             == REVLibError.kOk;
+        if (ok) {
+          SparkChannel.noteFrameAlwaysOn(max, 6, on);  // decision 433: status 6 is the duty cycle frame
+        }
+        return ok;
       }
 
       @Override
@@ -329,8 +333,12 @@ public final class YagslDrivetrainIO implements DrivetrainIO {
             ? AbsoluteEncoderConfig.Presets.REV_ThroughBoreEncoderV2
             : AbsoluteEncoderConfig.Presets.REV_ThroughBoreEncoder);
         cfg.signals.dutyCyclePeriodAlwaysOn(false);
-        return max.configure(cfg, ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters)
+        boolean ok = max.configure(cfg, ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters)
             == REVLibError.kOk;
+        if (ok) {
+          SparkChannel.noteFrameAlwaysOn(max, 6, false);
+        }
+        return ok;
       }
     };
   }
@@ -726,6 +734,16 @@ public final class YagslDrivetrainIO implements DrivetrainIO {
     ApplyResult d = configureAll(true, false, c -> c.signals
         .primaryEncoderVelocityPeriodMs(fast ? 5 : 20)
         .appliedOutputPeriodMs(out));
+    // Decision 433: the bus-load log follows what was just set (status 5 absolute encoder, 2 the
+    // motor's encoder, 0 applied output).
+    for (SwerveModule module : modules) {
+      if (!sim && s.ok()) {
+        SparkChannel.noteFrames(spark(module.getAngleMotor()), 5, pos, 2, pos, 0, out);
+      }
+      if (!sim && d.ok()) {
+        SparkChannel.noteFrames(spark(module.getDriveMotor()), 2, fast ? 5 : 20, 0, out);
+      }
+    }
     return s.ok() && d.ok()
         ? ApplyResult.ok(fast ? "fast status frames" : "normal status frames")
         : ApplyResult.failed(s.message() + " " + d.message());
