@@ -23,7 +23,24 @@ import java.util.function.Consumer;
  *   <li>{@code SlothTune/Can/Silent} (match log, when it changes): the devices not heard for more
  *       than {@value #SILENT_S} s, each as {@code device|name}, the device numbered as above and the
  *       name the motor's ("PDH" for the PDH, empty for a SPARK nobody registered).
+ *   <li>{@code /SlothTune/Can/Quiet} (NetworkTables, with Heard: ten times a second, when it
+ *       changed) and {@code SlothTune/Can/Quiet} (match log, when it changes): a double[] of
+ *       triples, a device (numbered as above), how many quiet spells it has had since the listener
+ *       started, and the longest of them that has ended, seconds, to a millisecond. No entries: the
+ *       listener is off.
  * </ul>
+ *
+ * <p>Quiet spells are counted because "seconds since" is only a sample: an interruption of 40 to
+ * 90 ms can begin and end between two of them and never show. A count only goes up, so it can't be
+ * missed. A spell is counted in loops, not in clock time: it begins when a device that has been
+ * heard before has had no frame in {@value #QUIET_LOOPS} reads running (or in as many reads as two
+ * and a half of its status 0 periods take at {@value #LOOP_S} s a loop, where {@link #expect} gave a
+ * longer period), and it is counted once, then. When the device is heard again the spell's length,
+ * from the loop of its last frame to the loop that heard it again, is kept if it is the longest. A
+ * late robot loop (a garbage collection, an overrun) is therefore not a spell: the sessions queue
+ * the frames that arrived meanwhile, and the late read finds them. A read that failed counts for
+ * nothing. A spell still going is in the count but not yet in the longest; a device expected and
+ * never heard is not counted (its -1 in Heard says so).
  *
  * <p>Which frames count, and how it is known they are the device's own. A FRC CAN id is device type
  * (bits 24-28), manufacturer (16-23), API class (10-15), API index (6-9) and device number (0-5).
@@ -75,6 +92,12 @@ final class CanHeard {
 
     /** The devices silent now, {@code device|name}. */
     void silent(String[] devices);
+
+    /**
+     * Device, quiet spells so far, the longest one that has ended in seconds: a triple each; empty
+     * when the listener is off. The array is the sink's to keep.
+     */
+    void quiet(double[] triples);
   }
 
   static final double SILENT_S = 0.1;
@@ -83,6 +106,10 @@ final class CanHeard {
   static final double COST_WINDOW_S = 5.0;
   /** The PDH's device number in the lists: this plus its CAN id. */
   static final int PDH_KEY = 800;
+  /** Reads in a row with no frame from a device before that is a quiet spell. */
+  static final int QUIET_LOOPS = 2;
+  /** The robot loop's usual period, seconds: only for turning a status period into a number of reads. */
+  static final double LOOP_S = 0.02;
   /** Failed reads in a row before it gives up. */
   static final int MAX_FAILS = 5;
   private static final int NUMBERS = 64;
@@ -105,6 +132,16 @@ final class CanHeard {
   private final boolean[] silent = new boolean[2 * NUMBERS];
   private final double[] limitS = new double[2 * NUMBERS];
   private final String[] names = new String[2 * NUMBERS];
+  /** Quiet spells: the read that last heard each device, reads missed since, and the tally. */
+  private final int[] heardTick = new int[2 * NUMBERS];
+  private final int[] missed = new int[2 * NUMBERS];
+  private final int[] quietLoops = new int[2 * NUMBERS];
+  private final boolean[] inSpell = new boolean[2 * NUMBERS];
+  private final int[] quietCount = new int[2 * NUMBERS];
+  private final double[] quietLongestS = new double[2 * NUMBERS];
+  private int tick;
+  private double[] triples = NO_PAIRS;
+  private double[] quietSent = NO_PAIRS;
   private int knownCount;
   private boolean on;
   private boolean opened;
@@ -131,6 +168,7 @@ final class CanHeard {
     java.util.Arrays.fill(lastS, Double.NaN);
     java.util.Arrays.fill(limitS, SILENT_S);
     java.util.Arrays.fill(names, "");
+    java.util.Arrays.fill(quietLoops, QUIET_LOOPS);
   }
 
   /** Starts listening at the next {@link #update}. Until this is called nothing is opened or read. */
@@ -176,7 +214,7 @@ final class CanHeard {
    * Says a device should be there, so it is listed, and counted silent, before it is ever heard.
    *
    * @param periodS its status 0 period where the code set one, seconds; NaN or less when unknown:
-   *     the limit is then {@value #SILENT_S} s
+   *     the limit is then {@value #SILENT_S} s, and a quiet spell {@value #QUIET_LOOPS} reads
    */
   void expect(boolean pdh, int canId, String name, double periodS) {
     if (canId < 0 || canId >= NUMBERS) {
@@ -189,9 +227,10 @@ final class CanHeard {
     }
     names[slot] = name == null ? "" : StickyLog.safe(name);
     limitS[slot] = Math.max(SILENT_S, periodS > 0 ? 2.5 * periodS : 0);
+    quietLoops[slot] = Math.max(QUIET_LOOPS, periodS > 0 ? (int) Math.ceil(2.5 * periodS / LOOP_S - 1e-9) : 0);
   }
 
-  /** Call every loop: reads the frames that came in, and works out who is silent. */
+  /** Call every loop: reads the frames that came in, works out who is silent, and counts quiet spells. */
   void update(double nowS) {
     if (!on) {
       return;
@@ -215,11 +254,19 @@ final class CanHeard {
     } else {
       fails = 0;
     }
+    tick++;
     for (int i = 0; i < n; i++) {
       int slot = slot(ids[i]);
       if (slot < 0) {
         continue;
       }
+      if (inSpell[slot]) {
+        // Heard again: the spell ran from the loop of its last frame to this one.
+        inSpell[slot] = false;
+        quietLongestS[slot] = Math.max(quietLongestS[slot], nowS - lastS[slot]);
+      }
+      missed[slot] = 0;
+      heardTick[slot] = tick;
       lastS[slot] = nowS;
       if (!known[slot]) {
         known[slot] = true;
@@ -233,6 +280,13 @@ final class CanHeard {
         if (quiet != silent[slot]) {
           silent[slot] = quiet;
           silentChanged = true;
+        }
+        // A quiet spell is counted in reads, not seconds, so a late loop is not one: only a device
+        // heard before, only a read that worked, and once, when it begins.
+        if (n >= 0 && heardTick[slot] != tick && !Double.isNaN(lastS[slot]) && !inSpell[slot]
+            && ++missed[slot] >= quietLoops[slot]) {
+          inSpell[slot] = true;
+          quietCount[slot]++;
         }
       }
     }
@@ -285,15 +339,20 @@ final class CanHeard {
     return heardDue || silentChanged || wentOff;
   }
 
-  /** Hands over the list ten times a second if it changed, and the silent devices when they change. */
+  /**
+   * Hands over the list and the quiet spells ten times a second, each if it changed, and the silent
+   * devices when they change.
+   */
   void drain(Sink sink) {
     if (wentOff) {
       wentOff = false;
       heardDue = false;
       silentChanged = false;
       sent = NO_PAIRS;
+      quietSent = NO_PAIRS;
       sink.heard(NO_PAIRS);
       sink.silent(NO_DEVICES);
+      sink.quiet(NO_PAIRS);
       return;
     }
     if (heardDue) {
@@ -314,6 +373,21 @@ final class CanHeard {
         }
         System.arraycopy(pairs, 0, sent, 0, pairs.length);
         sink.heard(pairs);
+      }
+      if (triples.length != 3 * knownCount) {
+        triples = new double[3 * knownCount];
+      }
+      k = 0;
+      for (int slot = 0; slot < known.length; slot++) {
+        if (known[slot]) {
+          triples[k++] = device(slot);
+          triples[k++] = quietCount[slot];
+          triples[k++] = Math.round(quietLongestS[slot] * 1000.0) / 1000.0;
+        }
+      }
+      if (!java.util.Arrays.equals(triples, quietSent)) {
+        quietSent = triples.clone();
+        sink.quiet(quietSent);
       }
     }
     if (silentChanged) {

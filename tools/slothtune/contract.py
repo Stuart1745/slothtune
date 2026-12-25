@@ -215,6 +215,11 @@ HEALTH_PDH = ROOT + "/Health/Pdh"
 # expected, never heard). A SPARK is its CAN id, the PDH 800 plus its CAN id. 10 Hz, on change. Only
 # with "canHeard": true in slothtune.json; no entries once the listener has switched itself off.
 CAN_HEARD = ROOT + "/Can/Heard"
+# Decisions 428, 429: triples, a device (numbered as in CAN_HEARD), its quiet spells since the
+# listener started, and the longest that has ended, seconds (to a millisecond). A spell is two robot
+# loops running with no frame from a device heard before (more for a slow status frame). The count
+# only goes up. With CAN_HEARD, on change; no entries when the listener is off.
+CAN_QUIET = ROOT + "/Can/Quiet"
 # The robot's own checks (ModuleWatch), one entry per check: the monitor's rule name, and the module
 # or motor it is about ("" for the whole robot); then five numbers each: active 0/1, episodes this
 # session, since (robot seconds), and two readings for its detail. See monitor.robot_checks.

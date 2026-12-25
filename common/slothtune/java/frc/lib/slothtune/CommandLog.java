@@ -200,7 +200,7 @@ final class CommandLog {
    * Every node made so far, by command, so one that runs again (a button's command, the other
    * branch of a select) isn't built again; emptied when it grows too big or nothing is running.
    */
-  private final Map<Command, Node> nodes = new IdentityHashMap<>();
+  private final IdentityHashMap<Command, Node> nodes = new IdentityHashMap<>();
   private Node[] now = new Node[16];
   private Node[] before = new Node[16];
   private int nowCount;

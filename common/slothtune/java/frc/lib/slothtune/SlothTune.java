@@ -247,6 +247,7 @@ public final class SlothTune {
    */
   private CanHeard canHeard;
   private DoubleArrayPublisher canHeardTopic;
+  private DoubleArrayPublisher canQuietTopic;
   private int canExpectedMotors = -1;
   private boolean canExpectedPdh;
   private final CanHeard.Sink canSink = new CanHeard.Sink() {
@@ -261,6 +262,15 @@ public final class SlothTune {
     @Override
     public void silent(String[] devices) {
       AkLogging.recordCanSilent(devices);
+    }
+
+    @Override
+    public void quiet(double[] triples) {
+      if (canQuietTopic == null) {
+        canQuietTopic = nt.getDoubleArrayTopic(SlothTuneTopics.CAN_QUIET).publish();
+      }
+      canQuietTopic.set(triples);
+      AkLogging.recordCanQuiet(triples);
     }
   };
   /** Decisions 430, 434: the roboRIO's and the PDH's own health, read once a second. */
