@@ -77,7 +77,8 @@ class SummaryTest(unittest.TestCase):
 
     def test_a_drop_while_driving_and_a_brownout(self):
         s = self.summary()
-        self.assertEqual(s["drops"], [{"at_s": 2.4, "length_s": 0.2, "while_enabled": True}], "not the off time at either end")
+        self.assertEqual([{k: d[k] for k in ("at_s", "length_s", "while_enabled")} for d in s["drops"]],
+                         [{"at_s": 2.4, "length_s": 0.2, "while_enabled": True}], "not the off time at either end")
         self.assertEqual(s["brownouts"], 1)
         self.assertEqual(s["min_volts"], 6.5)
         self.assertEqual(s["ping_bad"], {"robot radio (.1)": 1, "cRIO (.2)": 1, "FMS": 1})

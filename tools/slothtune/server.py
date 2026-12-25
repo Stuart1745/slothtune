@@ -918,6 +918,7 @@ def api_postmatch(query=None):
     # ledger: each match's battery measurement also goes to the battery history (decision 421).
     rep = PM.report(paths, _log_map(), noun=noun, ledger=True) if paths else {"ok": True, "matches": [], "issues": [], "clean": [],
                                                                        "cant_see": [], "unreadable": []}
+    _frame_table(rep, paths)
     rep.update(source=source, folder=folder if source == "folder" else PM.cache_dir(S.project.name if S.project else None),
                n=n, robot=S.project.name if S.project else None, pull=dict(_PULL))
     return rep
@@ -971,6 +972,26 @@ def api_postmatch_activity(query=None):
         _trace()
         return {"ok": False, "error": f"{os.path.basename(path)}: {e}"}
     return dict(out, name=os.path.basename(path), label=PM.label({}, os.path.getmtime(path)))
+
+
+def _frame_table(rep, paths, read=None):
+    """Decision 427: every SPARK's missing frames as a table, on each issue that came from them, for the
+    log check screen. The matches were just read, so this takes their kept reads (``read``: one match's
+    read by its path, postmatch.read_match unless a test gives its own)."""
+    from . import framegaps, postmatch as PM
+
+    mine = [x for x in rep.get("issues") or [] if str(x.get("kind") or "").startswith("bq:frame_")]
+    if not mine:
+        return
+    wmap, reads = _log_map(), []
+    for p in paths:
+        try:
+            reads.append((read or (lambda f: PM.read_match(f, wmap)))(p)["bq"])
+        except Exception:  # noqa: BLE001 - the report already says which logs couldn't be read
+            continue
+    table = framegaps.table(reads, wmap)
+    for x in mine:
+        x["table"] = table
 
 
 def api_postmatch_autos(query=None):
@@ -2359,7 +2380,7 @@ def api_buildquality(query=None):
     from . import buildquality as BQ
 
     robot = S.project.name if S.project else None
-    wmap = S.wiring_map() or {}
+    wmap = _log_map() or {}       # with each CAN ID's name, so a SPARK in REV's own log is named (decision 427)
     folder = os.path.expanduser((query or {}).get("folder") or "")
     reads, bad = [], []
     if folder:
