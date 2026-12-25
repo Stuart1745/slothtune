@@ -2493,6 +2493,11 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
   .ts-home-body.lc-wrap { grid-template-columns: minmax(440px, 0.9fr) minmax(0, 1.1fr); grid-template-rows: minmax(0, 1fr); }
   .ts-home-body.lc-wrap > .panel { min-height: 0; overflow-y: auto; }
 }
+/* Decision 423: a step that passed before and fails now, and its last verdicts (the Checklist). */
+.cl-regress { margin: 0; padding: 4px 10px; border-radius: 6px; width: fit-content; background: var(--warn-bg);
+  box-shadow: inset var(--mark-w) 0 0 var(--warn); }
+.cl-hist > summary { cursor: pointer; color: var(--muted); width: fit-content; }
+.cl-hist ul { margin: 4px 0 0; padding-left: 18px; }
 
 /* Trainers (trainers.js): a lesson's try-it simulator. Sliders on top, the plot at the container's own
    width (1 SVG unit = 1 px, so its 12 px text stays 12 px in the narrow drawer), what to notice below. */

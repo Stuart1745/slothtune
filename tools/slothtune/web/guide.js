@@ -378,10 +378,14 @@ const Guide = (() => {
   function dayBody(d) {
     const done = DONE.includes(d.state), mine = done && ["day", "mark"].includes(d.by);
     const rec = d.state ? `<p class="small muted cl-rec">On the record: <b>${esc(WORD[d.state] || d.state)}</b>${BY[d.by] ? `, ${BY[d.by]}` : ""}.</p>` : "";
+    // Decision 423: a step that passed before and fails now says since when; its last verdicts sit under it.
+    const was = (d.regress ? `<p class="small cl-regress" data-tip="day.regress"><b>${esc(d.regress)}.</b> What changed in between?</p>` : "")
+      + ((d.history || []).length ? `<details class="small cl-hist"><summary data-tip="day.history">Its last ${d.history.length} results</summary>
+        <ul>${d.history.map(h => `<li><span class="mono">${esc(h.when || "earlier")}</span> <b>${esc(WORD[h.verdict] || h.verdict || "mark undone")}</b>${BY[h.by] ? `, ${BY[h.by]}` : ""}${h.note ? `: ${esc(h.note)}` : ""}</li>`).join("")}</ul></details>` : "");
     const markB = practice() ? "" : mine
       ? `<button class="btn small" data-cl-mark="" data-tip="day.undo" aria-label="Undo the mark: ${esc(d.num)} ${esc(d.title)}">Undo the mark</button>`
       : done ? "" : `<button class="btn small" data-cl-mark="pass" data-tip="day.mark" aria-label="Mark done: ${esc(d.num)} ${esc(d.title)}">Mark done…</button>`;
-    return `${d.passes ? `<p><b>It passes when:</b> ${esc(d.passes)}</p>` : ""}${rec}
+    return `${d.passes ? `<p><b>It passes when:</b> ${esc(d.passes)}</p>` : ""}${rec}${was}
       ${d.go || markB ? `<div class="row">${d.go ? `<button class="btn primary" data-cl-open data-tip="day.open">Open ${esc(d.tool || "it")} →</button>` : ""}${markB}</div>` : ""}
       ${markB && !mine ? `<p class="small muted">Mark done when you checked it yourself${d.go ? `; ${esc(d.tool || "its tool")} ticks it on its own when it finds it done` : ""}.</p>` : ""}
       ${d.command ? terminal([[d.person ? `Mark ${d.num} done` : `Check ${d.num} in a session`, d.command]]) : ""}`;
@@ -491,6 +495,13 @@ const Guide = (() => {
   async function copy(text) {
     try { await navigator.clipboard.writeText(text); App.toast("Copied."); }
     catch (e) { App.toast("Select the command and copy it: this browser won't let the page."); }
+  }
+
+  // Decision 423: the record's steps a page covers that passed before and fail now, each with since when.
+  const daySteps = () => Object.values(dayCounts).flatMap(st => st.steps || []);
+  function regressed(s) {
+    const ids = s.day ? [] : covers(s.id).map(c => c.id);
+    return daySteps().filter(d => ids.includes(d.id) && d.regress);
   }
 
   // A step that is some of the record's steps: their state in the one record (/api/progress "states").
@@ -605,6 +616,7 @@ const Guide = (() => {
           <p class="small muted g-on-day">${step.day ? `<b>${esc(here.text)}</b>${step.day.go ? `, done in ${esc(step.day.tool || "a tool")}` : ""}${step.day.optional ? " · optional" : ""}${step.day.person ? " · a person checks it" : ""}.`
             : here.text ? `<b>${esc(here.text)}</b>` : `An extra step in ${esc(stageOfStep(step.id).short || "")}, with no number: the stage's count doesn't include it.`}</p>
           ${covers(step.id).length > 1 ? `<p class="small muted g-covers">Covers: ${covers(step.id).map(c => `${esc(c.num)} ${esc(c.title)}`).join(" · ")}</p>` : ""}
+          ${regressed(step).map(d => `<p class="small cl-regress" data-tip="day.regress"><b>${covers(step.id).length > 1 ? `${esc(d.num)} ${esc(d.title)}: ` : ""}${esc(d.regress)}.</b> What changed in between?</p>`).join("")}
           <div id="g-where-row"></div>
           ${SAFETY_STEP[step.id] || SAFETY[step.env] ? `<div class="callout safety"><b>Safety:</b> ${SAFETY_STEP[step.id] || SAFETY[step.env]} Esc or ABORT stops everything.</div>` : ""}
           <div><b>Do this</b><ol class="do">${step.todo.map(t => `<li>${typeof t === "string" ? Learn.link(t, 2) : t.html}</li>`).join("")}</ol></div>
