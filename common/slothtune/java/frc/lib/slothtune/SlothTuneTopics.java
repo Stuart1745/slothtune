@@ -369,6 +369,15 @@ public final class SlothTuneTopics {
   public static final String HEALTH_PDH = ROOT + "/Health/Pdh";
 
   /**
+   * Decision 428: when each REV device on the CAN bus was last heard ({@link CanHeard}), a double[]
+   * of pairs: the device, then the seconds since its newest frame (-1: expected, never heard). A
+   * SPARK is its CAN id; the PDH is 800 plus its CAN id. Ten times a second, when it changed. Only
+   * with {@code "canHeard": true} in slothtune.json: otherwise the topic is never published, and if
+   * the listener switches itself off it is published once more with no entries.
+   */
+  public static final String CAN_HEARD = ROOT + "/Can/Heard";
+
+  /**
    * The robot's own checks ({@code ModuleWatch}), one entry per check: the laptop monitor's rule
    * name, and the module or motor it is about ("" for the whole robot). The laptop shows these in
    * place of judging the same rules itself.

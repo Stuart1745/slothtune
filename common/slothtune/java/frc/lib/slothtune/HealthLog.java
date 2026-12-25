@@ -27,7 +27,7 @@ import java.util.Locale;
  *
  * <p>{@code /SlothTune/Health/Pdh} is a String[] of four entries: {@code faults|a,b,c} (happening
  * now), {@code sticky|a,b,c} (since they were last cleared), {@code firmware|1.2.3} and
- * {@code heard|0.0} (seconds since its newest frame, only when the CAN listener of decision 428
+ * {@code heard|0.0} (seconds since its newest frame, only when the CAN listener {@link CanHeard}
  * is switched on; empty otherwise). With no REV PDH, or AdvantageKit not started, it has no
  * entries. The fault names: {@code ch0} to {@code ch23} (that channel's breaker tripped),
  * {@code brownout}, {@code canWarning}, {@code canBusOff}, {@code hasReset}, {@code hardware},

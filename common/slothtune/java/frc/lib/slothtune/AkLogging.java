@@ -45,6 +45,8 @@ import org.littletonrobotics.junction.wpilog.WPILOGWriter;
  *   <li>{@code SlothTune/Boot/Report}: once, what each SPARK still remembered from the run before;
  *       with {@code SlothTune/Boot/Rio} and {@code SlothTune/Boot/Pdh}, the roboRIO's and the PDH's
  *       health as it stood then ({@link HealthLog});
+ *   <li>{@code SlothTune/Can/Silent}: the CAN devices not heard for a tenth of a second, when the
+ *       CAN listener is switched on ({@link CanHeard});
  *   <li>{@code SlothTune/Test}: which tuning test, if any, was running;
  *   <li>{@code SlothTune/Commands/Active} and {@code Ended}: which commands were running, and how
  *       each scheduled one ended ({@link CommandLog}), only when they change.
@@ -229,6 +231,28 @@ public final class AkLogging {
       return NO_WORDS;
     }
     return new long[] {c.getPDPFaults(), c.getPDPStickyFaults()};
+  }
+
+  /** The REV PDH's CAN id as AdvantageKit found it; -1 before {@link #start} or with no REV PDH. */
+  public static int pdhCanId() {
+    if (!started) {
+      return -1;
+    }
+    ConduitApi c = ConduitApi.getInstance();
+    if (c.getPDPChannelCount() <= 0 || c.getPDPType() != PowerDistribution.ModuleType.kRev.value) {
+      return -1;
+    }
+    return c.getPDPModuleId();
+  }
+
+  /**
+   * Decision 429: the CAN devices that have gone quiet ({@link CanHeard}), each {@code device|name},
+   * under {@code SlothTune/Can/Silent}; written when the list changes.
+   */
+  static void recordCanSilent(String[] devices) {
+    if (started) {
+      Logger.recordOutput("SlothTune/Can/Silent", devices);
+    }
   }
 
   private static volatile String pdhFirmware = "";

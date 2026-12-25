@@ -234,6 +234,28 @@ public final class SlothTune {
       motorsSticky.set(lines);
     }
   };
+  /**
+   * Decision 428: who was last heard on the CAN bus; null unless slothtune.json switched it on
+   * ({@link SlothTuneConfig#canHeard}).
+   */
+  private CanHeard canHeard;
+  private DoubleArrayPublisher canHeardTopic;
+  private int canExpectedMotors = -1;
+  private boolean canExpectedPdh;
+  private final CanHeard.Sink canSink = new CanHeard.Sink() {
+    @Override
+    public void heard(double[] pairs) {
+      if (canHeardTopic == null) {
+        canHeardTopic = nt.getDoubleArrayTopic(SlothTuneTopics.CAN_HEARD).publish();
+      }
+      canHeardTopic.set(pairs);
+    }
+
+    @Override
+    public void silent(String[] devices) {
+      AkLogging.recordCanSilent(devices);
+    }
+  };
   /** Decisions 430, 434: the roboRIO's and the PDH's own health, read once a second. */
   private final HealthLog health = new HealthLog();
   private DoubleArrayPublisher healthRio;
@@ -414,6 +436,14 @@ public final class SlothTune {
       System.out.println("[slothtune] motors: " + text);
       DriverStation.reportWarning("[motors] " + text, false);
     });
+    // Decision 428: the CAN listener, only when slothtune.json asks for it.
+    if (config.canHeard) {
+      tune.canHeard = new CanHeard(new CanHeard.Hal(), text -> {
+        System.out.println(text);
+        DriverStation.reportWarning(text, false);
+      });
+      tune.canHeard.switchOn();
+    }
     // Decision 440: the scheduler says when each command it scheduled starts and ends.
     try {
       tune.commands = CommandLog.hook(CommandScheduler.getInstance(), text -> DriverStation.reportWarning(text, false));
@@ -1475,7 +1505,7 @@ public final class SlothTune {
   private static final String[] LOOP_PARTS = {"tracking", "motor guard", "PDH", "battery", "vision",
       "live data", "module watch", "motor data", "motor alerts", "overrides", "LEDs", "AdvantageKit",
       "gains", "systems", "sensors", "tests", "status", "radio and faults", "brownout guard", "commands",
-      "health"};
+      "health", "CAN listener"};
   private static final double LOOP_WARN_MS = 10.0;
   private static final double LOOP_WINDOW_S = 5.0;
   private static final double LOOP_SAY_EVERY_S = 60.0;
@@ -1485,10 +1515,13 @@ public final class SlothTune {
   private double loopWindowS = Double.NaN;
   private double loopSaidS = -1e9;
 
-  private void lap(int part) {
+  /** Books the time since the last lap to a part of the loop, and says how long that was, ns. */
+  private long lap(int part) {
     long t = System.nanoTime();
-    loopNs[part] += t - loopMark;
+    long ns = t - loopMark;
+    loopNs[part] += ns;
     loopMark = t;
+    return ns;
   }
 
   /** The loop's cost, said when it is high: "Sloth Tune's loop: 24.1 ms: motor guard 8.2, ..." */
@@ -1655,7 +1688,7 @@ public final class SlothTune {
         sticky.drain(stickySink);
       }
       // Decisions 430, 434: the roboRIO's and the PDH's health, once a second, sent on change.
-      health.update(now, signals, Double.NaN);
+      health.update(now, signals, canHeard == null ? Double.NaN : canHeard.pdhSinceS(now));
       if (health.dirty()) {
         health.drain(healthSink);
       }
@@ -1665,6 +1698,21 @@ public final class SlothTune {
         bootNotes();
       }
       lap(20);
+      // Decision 428: who was last heard on the CAN bus. Off (null) unless slothtune.json asks; it
+      // is handed its own cost, and switches itself off if that is too much.
+      if (canHeard != null) {
+        if (canHeard.on()) {
+          expectCanDevices();
+          canHeard.update(now);
+        }
+        if (canHeard.dirty()) {
+          canHeard.drain(canSink);
+        }
+      }
+      long canNs = lap(21);
+      if (canHeard != null) {
+        canHeard.cost(canNs, now);
+      }
     } catch (RuntimeException e) {
       DriverStation.reportError("[slothtune] " + e, e.getStackTrace());
       if (proc != null) {
@@ -1675,6 +1723,30 @@ public final class SlothTune {
     publishLive();
     lap(16);
     loopReport(now);
+  }
+
+  /** Tells the CAN listener which devices should be there: the guard's real SPARKs, and the PDH. */
+  private void expectCanDevices() {
+    if (guard.motorCount() != canExpectedMotors) {
+      canExpectedMotors = guard.motorCount();
+      for (MotorGuard.Motor m : guard.motors()) {
+        if (!m.channel.simulated()) {
+          canHeard.expect(false, m.canId(), m.name, Double.NaN);
+        }
+      }
+    }
+    if (!canExpectedPdh) {
+      int pdh = signals.pdhCanId();
+      if (pdh >= 0) {
+        canExpectedPdh = true;
+        canHeard.expect(true, pdh, "PDH", Double.NaN);
+      }
+    }
+  }
+
+  /** For tests: a CAN listener of their own (the robot's comes from {@link #install}, when asked for). */
+  void setCanHeard(CanHeard canHeard) {
+    this.canHeard = canHeard;
   }
 
   /** For tests: a radio poller of their own (the robot's comes from {@link #install}). */

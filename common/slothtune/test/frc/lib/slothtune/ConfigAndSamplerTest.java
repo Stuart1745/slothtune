@@ -239,4 +239,12 @@ class ConfigAndSamplerTest {
     assertEquals(100, c.canandgyroStatusMs, "its status frame carries the faults: never off");
     assertEquals(2, c.warnings.size(), String.join("; ", c.warnings));
   }
+
+  /** Decision 428: the CAN listener ships switched off. */
+  @Test
+  void theCanListenerIsOffUnlessTheFileSwitchesItOn() {
+    assertFalse(SlothTuneConfig.parse("{}").canHeard);
+    assertFalse(SlothTuneConfig.parse("{\"canHeard\": false}").canHeard);
+    assertTrue(SlothTuneConfig.parse("{\"canHeard\": true}").canHeard);
+  }
 }
