@@ -1389,6 +1389,15 @@ def api_autotune_start(body):
     from . import autotune
 
     body = body or {}
+    carry = None
+    if body.get("carry"):
+        # Decision 415: carry on from the tune that stopped, with the choices it was started with.
+        from . import tuneleft
+        carry = tuneleft.load(S.project.name if S.project else None)
+        if not carry:
+            return {"ok": False, "error": "There is no stopped tune to carry on from (one older than "
+                                         f"{tuneleft.HOURS} hours isn't kept)."}
+        body = dict(carry.get("body") or {}, target="robot")
     loop = body.get("loop")
     full = bool(body.get("full"))   # decision 238: Tune everything
     heading = loop == "heading"   # decision 305: YAGSL's heading PID, on the floor
@@ -1416,32 +1425,91 @@ def api_autotune_start(body):
     if heading:
         if body.get("target") != "practice" and not runner.on_floor():
             return {"ok": False, "error": "The heading tune drives the robot: put it on the floor and set Where: On the floor."}
-        S.autotune = autotune.HeadingTune(runner, max_rounds=int(body.get("rounds") or 12))
-        S.autotune.target = "practice" if body.get("target") == "practice" else "robot"
-        S.autotune.start()
-        return {"ok": True, **S.autotune.to_json()}
+        return _begin_tune(autotune.HeadingTune(runner, max_rounds=int(body.get("rounds") or 12)), body)
+    # Decision 415: carrying on, the gains the stopped tune had reached go back on the robot first.
+    note = _carry_gains(runner, carry) if carry else None
     if full:
-        S.autotune = autotune.FullTune(runner, shared=bool(body.get("shared")) and body.get("target") != "practice",
-                                       repeats=int(body.get("repeats") or 1), explore=bool(body.get("explore", True)),
-                                       method=body.get("method") or "smart",
-                                       levels=body.get("levels", "all"),   # decision 266: all three unless asked
-                                       until_met=bool(body.get("until_met")),   # decision 414
-                                       use_prior=on_robot)                      # decision 405
-        S.autotune.target = "practice" if body.get("target") == "practice" else "robot"
-        S.autotune.start()
-        return {"ok": True, **S.autotune.to_json()}
-    S.autotune = kind(runner, loop, max_rounds=int(body.get("rounds") or autotune.POD_MAX_ROUNDS),
-                      repeats=int(body.get("repeats") or 1),   # decision 180: repeat and average
-                      explore=bool(body.get("explore")),       # decision 182: a coarse spread first
-                      ff_first=bool(body.get("ff_first")),     # decision 228: feedforward first, then PID
-                      method=body.get("method") or "smart",    # decision 255: model, then Bayesian
-                      levels=body.get("levels", "all"),        # decision 266: gentle, normal, flat out
-                      ff_needed=on_robot,                      # decision 402: never a PID on an unmeasured feedforward
-                      until_met=bool(body.get("until_met")),   # decision 414: no question every few rounds
-                      use_prior=on_robot)                      # decision 405: starts from this robot's earlier runs
-    S.autotune.target = "practice" if body.get("target") == "practice" else "robot"
-    S.autotune.start()
-    return {"ok": True, **S.autotune.to_json()}
+        return _begin_tune(autotune.FullTune(
+            runner, shared=bool(body.get("shared")) and body.get("target") != "practice",
+            repeats=int(body.get("repeats") or 1), explore=bool(body.get("explore", True)),
+            method=body.get("method") or "smart",
+            levels=body.get("levels", "all"),      # decision 266: all three unless asked
+            until_met=bool(body.get("until_met")),   # decision 414
+            use_prior=on_robot,                      # decision 405
+            first_stage=(carry or {}).get("stage") or 0, earlier=(carry or {}).get("stages"),
+            flags=(carry or {}).get("flags")), body, note)
+    return _begin_tune(kind(
+        runner, loop, max_rounds=int(body.get("rounds") or autotune.POD_MAX_ROUNDS),
+        repeats=int(body.get("repeats") or 1),   # decision 180: repeat and average
+        explore=bool(body.get("explore")) and not carry,   # decision 182: a coarse spread first (once)
+        # Decision 228: feedforward first, then PID. Carrying on, the one already measured is back on the robot.
+        ff_first=bool(body.get("ff_first")) and not (carry and autotune.ff_measured(runner.gains())),
+        method=body.get("method") or "smart",    # decision 255: model, then Bayesian
+        levels=body.get("levels", "all"),        # decision 266: gentle, normal, flat out
+        ff_needed=on_robot,                      # decision 402: never a PID on an unmeasured feedforward
+        until_met=bool(body.get("until_met")),   # decision 414: no question every few rounds
+        use_prior=on_robot), body, note)         # decision 405: starts from this robot's earlier runs
+
+
+def _begin_tune(tuner, body, note=None):
+    """Starts a drive-train tuner. A robot's tune that stops short is kept to carry on from (decision 415)."""
+    tuner.target = "practice" if body.get("target") == "practice" else "robot"
+    if note and isinstance(getattr(tuner, "notes", None), list):
+        tuner.notes.insert(0, note)
+    if tuner.target == "robot" and body.get("loop") != "heading":
+        tuner.on_end = lambda t, b=dict(body): _tune_ended(t, b)
+    S.autotune = tuner
+    tuner.start()
+    return {"ok": True, **tuner.to_json()}
+
+
+def _place(runner):
+    return "FIELD" if runner.on_floor() else "BLOCKS"
+
+
+def _carry_gains(runner, rec):
+    """Decision 415: puts back the gains a stopped tune had reached (after a restart the robot runs its saved
+    ones). A feedforward measured in the other place stays off: on blocks it is the free wheel's. Returns
+    the note the new tune starts with."""
+    from . import autotune
+    now = runner.gains()
+    same_place = rec.get("env") == _place(runner)
+    back = {k: v for k, v in (rec.get("gains") or {}).items()
+            if k in now and isinstance(v, (int, float)) and (same_place or not k.startswith("FF/"))
+            and not autotune._close(now.get(k), v)}
+    if back:
+        runner.apply(back, "Auto-tune: carrying on, back on the gains it had reached")
+    when = time.strftime("%I:%M %p", time.localtime(rec["when"])).lstrip("0")
+    return (f"Carried on from the tune that stopped at {when}: "
+            + (f"{len(back)} gain(s) put back on the robot" if back else "the robot already ran its gains")
+            + ("" if same_place else "; its feedforward was left off (the robot is in a different place now)") + ".")
+
+
+def _tune_ended(tuner, body):
+    """Decision 415: a robot's tune that stopped short, after running something, is kept to carry on from;
+    one that finished forgets the record of its own kind."""
+    from . import tuneleft
+    robot = S.project.name if S.project else None
+    if not robot:
+        return
+    if tuner.state != "stopped":
+        tuneleft.clear(robot, full=bool(body.get("full")), loop=body.get("loop"))
+    elif getattr(tuner.runner, "held", None):
+        try:
+            env = _place(tuner.runner)
+        except Exception:  # noqa: BLE001 - the robot has gone: the place it was last tuned in isn't known
+            env = None
+        tuneleft.save(robot, tuneleft.record(tuner, body, env))
+
+
+def _carry_offer():
+    """Decision 415: the stopped tune this robot can carry on from, once nothing is tuning."""
+    from . import tuneleft
+    t = S.autotune
+    if not S.project or (t and (t.state in ("running", "paused") or (t.thread is not None and t.thread.is_alive()))):
+        return None
+    rec = tuneleft.load(S.project.name)
+    return tuneleft.summary(rec) if rec else None
 
 
 def id_args(name, args=None):
@@ -1526,8 +1594,8 @@ def api_sys_autotune_stop(_):
 
 def api_autotune(_):
     if not S.autotune:
-        return {"ok": True, "state": "none"}
-    return {"ok": True, "target": getattr(S.autotune, "target", "robot"), **S.autotune.to_json()}
+        return {"ok": True, "state": "none", "carry": _carry_offer()}
+    return {"ok": True, "target": getattr(S.autotune, "target", "robot"), **S.autotune.to_json(), "carry": _carry_offer()}
 
 
 def practice_only(path, body):

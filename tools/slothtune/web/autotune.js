@@ -9,6 +9,11 @@ const AutoTuneUI = (() => {
   const NAME = { steer: "steering", drive: "drive speed", heading: "heading hold" };
   const PODS = { frontleft: "Front left", frontright: "Front right", backleft: "Back left", backright: "Back right" };
   let panel = null, timer = null, last = null, wasActive = false;
+  // Decision 415: the stopped tune this robot can carry on from (the server keeps it), and the walkthrough
+  // last opened, so the panel's Carry on can open the same one.
+  let carryLeft = null, lastOpen = null;
+  const carryFor = o => (o.target !== "practice" && carryLeft && carryLeft.full === !!o.full && (o.full || carryLeft.loop === o.loop)) ? carryLeft : null;
+  const carryWhy = c => `${c.title}. It stopped ${c.ago}${c.why ? `: ${c.why}` : ""}`;
 
   const podName = m => PODS[m] || m;
 
@@ -74,6 +79,7 @@ const AutoTuneUI = (() => {
 
   function open(o) {
     if (o.loop === "heading" && !o.full) return openHeading(o);
+    lastOpen = o;
     const robot = o.target !== "practice";
     let method = AVG_RUNS, search = "smart";
     let explore = false;
@@ -167,7 +173,8 @@ const AutoTuneUI = (() => {
         ${robot ? `<li>It starts from this robot's earlier runs in the same place, so it doesn't try again what it already measured. If the battery reads under 12 V before a run it stops once and asks for a charged one.</li>` : ""}
         <li>A pod that meets every goal stops changing; the others carry on. When every pod asks for the same change to a setting they share (a ramp rate), it is made once, for all of them. A pod whose advice needs a person (a limit, a configuration fix) stops and says why.</li>
         ${robot ? `<li><b>Let go of the deadman at any time</b>: the round stops and the tuner waits. Hold it again and press <b>Continue</b> to run that round again.</li>
-        <li><b>ABORT</b> (or Esc) stops it for good.</li>` : ""}
+        <li>If <b>the robot stops or refuses a round</b> (a safety check, a restart, where it is not set), the tuner waits too: fix what it says and press <b>Continue</b>. It puts its gains back if the robot restarted.</li>
+        <li><b>ABORT</b> (or Esc) stops it. <b>Carry on</b>, beside Start, then goes on from the stage and the gains it had reached.</li>` : ""}
         <li>At the end every pod goes back to the best gains it ran. <b>Nothing is written to a file</b> until you press Save.</li>
         <li>When the advice stops helping (3 rounds without a new best), it doesn't stop: it goes back to the best gains and tries each gain up and down, in smaller steps each time around, until nothing nearby is better.</li>
       </ol></details>
@@ -192,12 +199,15 @@ const AutoTuneUI = (() => {
         ${o.full ? "" : `<label class="row" data-tip="autotune.explore"><input type="checkbox" id="at-explore" ${explore ? "checked" : ""}> <span><b>Explore first</b>: before the advice, try kP and kD at half, the same and double (8 more rounds), and start from the best of them.</span></label>`}</div></section>
       <div class="row at-foot">
         <button class="btn" id="at-cancel" data-tip="autotune.cancel">Cancel</button>
+        ${robot ? `<button class="btn moves" id="at-carry" data-tip="autotune.carry" data-tip-live data-needs-library hidden disabled>Carry on</button>` : ""}
         <button class="btn ${o.target !== "practice" ? "moves" : "primary"}" id="at-start" data-tip="autotune.start" ${o.target !== "practice" ? "data-needs-library" : ""} ${robot ? "disabled" : ""}>${o.target !== "practice" ? `Start: ${moves(o.loop)}` : "Start"}</button></div></div>`, root => {
       const boxes = $$("[data-at-check]", root), all = $("#at-all", root);
       const lvBoxes = $$("[data-at-level]", root);
       const ready = () => {
         const start = $("#at-start", root), noLevel = !lvBoxes.some(b => b.checked);
         start.disabled = !!blocker || !boxes.every(b => b.checked) || noLevel;
+        const again = $("#at-carry", root);
+        if (again) again.disabled = !!blocker || !boxes.every(b => b.checked);
         if (noLevel) start.dataset.tipNow = "Tick at least one driving level."; else delete start.dataset.tipNow;
         if (all) all.checked = boxes.every(b => b.checked);
       };
@@ -218,6 +228,27 @@ const AutoTuneUI = (() => {
       };
       root.querySelectorAll("input[name=at-search]").forEach(r => { r.onchange = syncExplore; });
       syncExplore();
+      // Decision 415: beside Start when a tune of this kind stopped short on this robot: the same checks, then
+      // it goes on from the stage and the gains it had reached. Asked again here, in case it has changed.
+      const paintCarry = () => {
+        const again = $("#at-carry", root), c = carryFor(o);
+        if (!again) return;
+        again.hidden = !c;
+        if (c) { again.textContent = c.short; again.dataset.tipNow = carryWhy(c); }
+      };
+      paintCarry();
+      if (robot) App.api("/api/autotune").then(x => { carryLeft = (x && x.carry) || null; paintCarry(); });
+      const againBtn = $("#at-carry", root);
+      if (againBtn) againBtn.onclick = async () => {
+        try { localStorage.setItem(CHECKED_KEY, JSON.stringify({ at: Date.now(), env, battery: batteryNow() })); } catch (e) { /* storage blocked */ }
+        App.closeModal();
+        const opener = $("#auto");
+        if (!(await App.startSoon(`${moves(o.loop)} (auto-tune)`, testOf(o.loop), "ALL"))) { App.refuse(opener, App.cancelled().message); return; }
+        const r = await App.api("/api/autotune/start", { carry: true, target: "robot" });  // needs-library: #at-carry
+        if (!r.ok) { App.refuse(opener, r.error || "The auto-tuner didn't start."); return; }
+        show(r);
+        poll();
+      };
       const w = $("#at-where", root);
       if (w) w.onclick = () => { App.closeModal(); openEnvironment(); };
       $("#at-cancel", root).onclick = () => App.closeModal();
@@ -298,17 +329,26 @@ const AutoTuneUI = (() => {
 
   function attach(el) {
     panel = el;
-    App.api("/api/autotune").then(r => { if (r && r.state && r.state !== "none") { show(r); if (["running", "paused"].includes(r.state)) poll(); } });
+    App.api("/api/autotune").then(r => {
+      carryLeft = (r && r.carry) || null;
+      if (r && r.state && r.state !== "none") { show(r); if (["running", "paused"].includes(r.state)) poll(); }
+    });
   }
 
   function poll() {
     clearTimeout(timer);
     timer = setTimeout(async () => {
       const r = await App.api("/api/autotune");
+      if (r) carryLeft = r.carry || null;
       if (r && r.state) show(r);
       if (r && ["running", "paused"].includes(r.state)) poll();
       // Decision 244: the moment a tune ends, what it found and what to do with it.
       else if (r && ["finished", "stopped"].includes(r.state) && wasActive) finished(r);
+      // Decision 415: what a stopped tune had reached is written as it ends: one more look for it.
+      if (r && r.state === "stopped" && wasActive && !r.carry && r.target !== "practice") setTimeout(async () => {
+        const x = await App.api("/api/autotune");
+        if (x && x.state && !["running", "paused"].includes(x.state)) { carryLeft = x.carry || null; show(x); }
+      }, 900);
       wasActive = !!(r && ["running", "paused"].includes(r.state));
     }, 500);
   }
@@ -410,6 +450,7 @@ const AutoTuneUI = (() => {
         ${r.state === "paused" ? `<button class="btn ${r.target !== "practice" ? "moves" : "primary"}" id="at-continue" data-tip="autotune.continue" ${r.target !== "practice" ? "data-needs-library" : ""}>${r.target !== "practice" ? `Continue: ${moves(r.loop)}` : "Continue"}</button>` : ""}
         ${r.can_check ? `<button class="btn ${r.target !== "practice" ? "moves" : ""}" id="at-finish" data-tip="autotune.finish" ${r.target !== "practice" ? "data-needs-library" : ""}>Check and finish</button>` : ""}
         ${active ? `<button class="btn" id="at-stop" data-tip="autotune.stop">Stop</button>` : ""}
+        ${!active && r.state === "stopped" && r.carry && r.target !== "practice" ? `<button class="btn" id="at-again" data-tip="autotune.carry" data-tip-live data-tip-now="${esc(carryWhy(r.carry))}">${esc(r.carry.short)}…</button>` : ""}
         ${!active && r.target !== "practice" && Object.keys(r.best_gains || {}).length ? `<button class="btn primary" id="at-save" data-tip="autotune.save">Save these gains…</button>` : ""}
         ${!active ? `<button class="btn" id="at-close" data-tip="autotune.close">Close</button>` : ""}</div>`;
     if (panel._h !== html) {
@@ -426,6 +467,12 @@ const AutoTuneUI = (() => {
       if (b("#at-continue")) b("#at-continue").onclick = go("#at-continue", false);
       if (b("#at-finish")) b("#at-finish").onclick = go("#at-finish", true);
       if (b("#at-stop")) b("#at-stop").onclick = () => App.api("/api/autotune/stop", {}).then(poll);
+      // Decision 415: the walkthrough again (its checks first), where Carry on sits beside Start.
+      if (b("#at-again")) b("#at-again").onclick = () => {
+        const c = r.carry;
+        open(lastOpen && carryFor(lastOpen) ? lastOpen
+          : { loop: c.full ? "drive" : c.loop, full: c.full, ffFirst: c.full ? true : undefined, target: "robot", shared: c.shared, gains: null });
+      };
       if (b("#at-close")) b("#at-close").onclick = () => { panel.hidden = true; panel._h = ""; };
       if (b("#at-save")) b("#at-save").onclick = save;
     }

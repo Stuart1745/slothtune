@@ -74,6 +74,12 @@ UNTIL_STALL = 15         # rounds without a pod's cost getting lower by more tha
 # a smart tune reads this robot's earlier runs of the same test, in the same place and with every other
 # setting the same, and its search counts them as tried. The newest PRIOR_MAX, no older than PRIOR_DAYS.
 PRIOR_MAX, PRIOR_DAYS = 40, 21
+# Decision 415 (Black team 12-05: the runs took 20 of the session's 222 minutes and the gaps between
+# back-to-back rounds 1.7 s each; 189 minutes went to nine stops, and after each the tune began again at
+# its first round). On a real robot a run the robot stops or refuses pauses the tune: Continue runs the
+# same round again, the tune's gains put back if the robot restarted. STOP_TRIES stopped runs in a row
+# end it, as one did before; a person's ABORT still ends it at once.
+STOP_TRIES = 3
 TESTS = {"steer": "steer_step", "drive": "drive_step"}
 PID = ("kP", "kI", "kD", "IZone")
 LOOP_KEY = {"steer": "Steer", "drive": "Drive"}
@@ -255,6 +261,12 @@ class _Loop:
             self.run()
         except Exception as e:  # noqa: BLE001 - the page must hear about any failure
             self.state, self.message = "stopped", f"The tuner stopped on an error: {e}"
+        ended = getattr(self, "on_end", None)   # decision 415: the server keeps what a stopped tune had reached
+        if ended:
+            try:
+                ended(self)
+            except Exception:  # noqa: BLE001 - keeping it is a help, never a reason to fail
+                pass
 
     TUNED = ("Steer/", "Drive/", "FF/", "Pod/", "Heading/")
 
@@ -288,15 +300,27 @@ class _Loop:
         the test's arguments (decision 266: its driving level); None runs it as it always ran."""
         while not self._stop:
             self.message = f"Round {self.round + 1}: {what}. Keep holding the deadman."
-            doc, outcome, why = self.runner.run(test, args) if args else self.runner.run(test)
+            held = self._held()   # decision 415: the gains this round runs on
+            waits = bool(getattr(self.runner, "waits", False))
+            try:
+                doc, outcome, why = self.runner.run(test, args) if args else self.runner.run(test)
+            except Exception as e:  # noqa: BLE001 - on a real robot a run that fell over is a stop to wait out
+                if not waits:
+                    raise
+                doc, outcome, why = None, "ABORTED", f"the laptop lost the run ({str(e)[:120]})"
             if self._stop:
                 return None
             if outcome == "DONE":
+                self._stops = 0
                 self._battery(doc)   # decision 401
                 return None if self._stop else doc
             if "deadman" not in (why or "").lower():
-                self.state, self.message = "stopped", f"Stopped: the run ended {outcome.lower()}: {why}"
                 self.stopped_run = (doc, why)   # decision 403: what it measured before it stopped
+                if waits and self._wait_out(outcome, why, held):
+                    continue                     # decision 415: the same round again
+                if not self._stop:
+                    again = f" ({STOP_TRIES} in a row)" if getattr(self, "_stops", 0) >= STOP_TRIES else ""
+                    self.state, self.message = "stopped", f"Stopped: the run ended {outcome.lower()}{again}: {why}"
                 return None
             # Let go: wait for the person, then the same round (repeat and average: the same run of it) again.
             part = what.rpartition(", ")[2] if ", run " in what else ""
@@ -305,6 +329,77 @@ class _Loop:
             self._go.clear()
             self._go.wait()
         return None
+
+    def _held(self):
+        """The tuned gains the robot runs now, kept beside the runner too: what to put back after a restart."""
+        try:
+            g = self.runner.gains() or {}
+        except Exception:  # noqa: BLE001 - no robot to ask: nothing to hold
+            g = {}
+        held = {k: v for k, v in g.items() if k.startswith(self.TUNED) and isinstance(v, (int, float)) and math.isfinite(v)}
+        if held:
+            try:
+                self.runner.held = held
+                boot = getattr(self.runner, "boot", None)
+                self.runner.held_boot = boot() if boot else None
+            except Exception:  # noqa: BLE001 - a runner that can't keep it: the tune still has its own copy
+                pass
+        return held
+
+    def _wait_out(self, outcome, why, held):
+        """Decision 415: a run the robot stopped or refused, on a real robot. Waits for the person to fix what
+        stopped it and press Continue: True runs the same round again. False ends the tune as before: a
+        person's ABORT, the STOP_TRIES-th stopped run in a row, or Stop pressed while it waited. A refusal
+        (nothing moved) never counts toward the tries."""
+        if advisor.stopped_by_person(why or ""):
+            return False
+        refused = outcome == "REFUSED"
+        if not refused:
+            self._stops = getattr(self, "_stops", 0) + 1
+            if self._stops >= STOP_TRIES:
+                return False
+        said = (why or "the robot gave no reason").strip()
+        said += "" if said[-1:] in ".!?)" else "."
+        last = (f" That is {self._stops} in a row: one more ends the tune."
+                if not refused and self._stops == STOP_TRIES - 1 else "")
+        did = "refused" if refused else "stopped"
+        self.state, self.message = "paused", (
+            f"Paused: the robot {did} round {self.round + 1}: {said} Fix that, then press Continue to run the round "
+            "again: the tune keeps every round it has run, and puts its gains back if the robot restarted. Stop "
+            f"ends it on its best gains.{last}")
+        self._go.clear()
+        self._go.wait()
+        if self._stop or not self._ready(held):
+            return False
+        notes = getattr(self, "notes", None)
+        if notes is not None:
+            notes.append(f"Round {self.round + 1} was {did} ({said[:100]}); it waited, then ran the round again.")
+        return True
+
+    def _ready(self, want):
+        """After a pause the robot may have restarted (a new battery, new code, a brownout) and come back on
+        its saved gains: waits until it is connected, then puts back the tune's own. False: stopped."""
+        while not self._stop:
+            up = getattr(self.runner, "connected", None)
+            try:
+                now = self.runner.gains() or {}
+            except Exception:  # noqa: BLE001 - no robot to ask
+                now = {}
+            if (up is not None and not up()) or (want and not now):
+                self.state, self.message = "paused", ("Paused: the robot isn't connected. Connect, set where the "
+                                                      "robot is, then press Continue.")
+                self._go.clear()
+                self._go.wait()
+                continue
+            back = {k: v for k, v in want.items() if not _close(now.get(k), v)}
+            if back:
+                self.runner.apply(back, "Auto-tune: back on its own gains after the robot restarted")
+                notes = getattr(self, "notes", None)
+                if notes is not None:
+                    notes.append(f"Round {self.round + 1}: the robot restarted on its saved gains; the tune's own "
+                                 f"{len(back)} were put back.")
+            return True
+        return False
 
     def _battery(self, doc):
         """Decision 401: the battery from run to run, on a real robot. Under BATT_REST_MIN_V before a run
@@ -347,24 +442,11 @@ class _Loop:
                + ". The same gains score unevenly on a tired battery, and the tune would chase that. Put in a "
                "charged battery (the robot restarts: connect, and set where it is), then press Continue. "
                "Continue also carries on with this battery.")
-        while not self._stop:
-            self.state, self.message = "paused", msg
-            self._go.clear()
-            self._go.wait()
-            if self._stop:
-                return
-            now = self.runner.gains() or {}
-            if want and not now:
-                msg = ("Paused: the robot isn't connected. A new battery restarts it: connect, set where the "
-                       "robot is, then press Continue.")
-                continue
-            back = {k: v for k, v in want.items() if now.get(k) != v}
-            if back:
-                self.runner.apply(back, "Auto-tune: back on its own gains after the robot restarted")
-                if notes is not None:
-                    notes.append(f"Round {self.round + 1}: the robot restarted on its saved gains; the tune's own "
-                                 f"{len(back)} were put back.")
-            return
+        self.state, self.message = "paused", msg
+        self._go.clear()
+        self._go.wait()
+        if not self._stop:
+            self._ready(want)
 
 
 class AutoTune(_Loop):
@@ -494,12 +576,13 @@ class AutoTune(_Loop):
                                      + ", ".join(f"{k.split('/')[-2]} {k.split('/')[-1]} {v:.3g}" for q in got
                                                  for k, v in q.best["gains"].items() if k.endswith("/kV"))
                                      + f" (median of {ff.round} runs)"})
-            if self._stop:
-                return
             if getattr(ff, "part_stop", None):
                 for p in self.pods:
                     p.status, p.reason = "stopped", "Needs a person: a feedforward run was stopped part-way."
                 self.state, self.message = "stopped", ff.message
+                return
+            if self._stop:
+                self.state = "stopped"
                 return
             if not any(q.best for q in ff.pods):
                 # Decision 402: with no feedforward to tune on, the PID rounds would only fit the default kV.
@@ -1284,7 +1367,7 @@ class FeedforwardTune(_Loop):
             if doc is None:
                 # Decision 403: a run the robot stopped part-way may already have measured every wheel.
                 part, why = holder.stopped_run or (None, "")
-                if not isinstance(part, dict) or self._stop:
+                if not isinstance(part, dict):
                     break
                 rep = advisor.analyze(dict(part, gains=start, outcome=part.get("outcome") or "ABORTED",
                                            message=part.get("message") or str(why)),
@@ -1359,10 +1442,10 @@ class FeedforwardTune(_Loop):
         # what it measured applied: the next start tunes the PID on it.
         self.part_stop = part_why
         self.state = "stopped" if self._stop or part_why else "finished"
-        self.message = self.message if self._stop else (
+        self.message = (
             f"Stopped: run {self.round} ended early ({part_why[:120]}). It had already measured the feedforward, "
             f"which is on the robot now ({measured[22:]}). Fix what stopped it, then start again: the PID is tuned "
-            "on this feedforward." if part_why else measured)
+            "on this feedforward." if part_why else self.message if self._stop else measured)
 
 
 def _clipped(doc, margin=0.95):
@@ -1571,7 +1654,7 @@ class FullTune(_Loop):
     )
 
     def __init__(self, runner, shared=False, repeats=1, stage_rounds=12, explore=True, ff_runs=FF_RUNS, method="smart",
-                 levels=None, until_met=False, use_prior=False):
+                 levels=None, until_met=False, use_prior=False, first_stage=0, earlier=None, flags=None):
         self._init_loop(runner, stage_rounds)
         self.until_met, self.use_prior = bool(until_met), bool(use_prior)   # decisions 414 and 405, for each tuning stage
         self.ff_none = {}        # decision 402: the places whose feedforward stage measured nothing
@@ -1589,6 +1672,23 @@ class FullTune(_Loop):
         self.straight_ok = None  # decision 306: every straight-line run met every goal (None: didn't run)
         self.heading_ok = None   # decision 306: the heading PID met every goal (None: didn't run)
         self.heading_on = False  # decision 306: this tune turned heading correction on
+        # Decision 415: carrying on from a tune that stopped: its stage, what the stages before it said, and
+        # what they had found out.
+        self.first_stage = max(0, min(int(first_stage or 0), len(self.STAGES) - 1))
+        for i, e in enumerate(earlier or []):
+            if i < self.first_stage and i < len(self.done) and isinstance(e, dict) and e.get("state") in ("done", "skipped"):
+                self.done[i].update(state=e["state"], summary=str(e.get("summary") or ""))
+        if isinstance(flags, dict):
+            for k in ("ff_floor", "straight_ok", "heading_ok"):
+                if k in flags:
+                    setattr(self, k, flags[k])
+            if isinstance(flags.get("ff_none"), dict):
+                self.ff_none.update(flags["ff_none"])
+
+    def carry_flags(self):
+        """Decision 415: what the stages so far found out that the later ones read."""
+        return {"ff_floor": self.ff_floor, "straight_ok": self.straight_ok, "heading_ok": self.heading_ok,
+                "ff_none": dict(self.ff_none)}
 
     @property
     def state(self):
@@ -1646,6 +1746,11 @@ class FullTune(_Loop):
         for i, st in enumerate(self.STAGES):
             if self._stop:
                 break
+            if i < self.first_stage:
+                # Decision 415: carried on from a tune that stopped: the stages before it stay as they ended.
+                if self.done[i]["state"] == "waiting":
+                    self.done[i].update(state="skipped", summary="before the tune this carries on from stopped")
+                continue
             self.stage = i
             if st.get("move"):
                 if not self._move_to_floor():
@@ -1691,7 +1796,8 @@ class FullTune(_Loop):
             else:
                 kind = SharedTune if self.shared else AutoTune
                 sub = kind(self.runner, st["loop"], max_rounds=self.stage_rounds, check_every=0, repeats=self.repeats,
-                           explore=bool(st.get("explore")) and self.explore, method=self.method, levels=self.levels,
+                           explore=bool(st.get("explore")) and self.explore and not (self.first_stage and i == self.first_stage),
+                           method=self.method, levels=self.levels,
                            until_met=self.until_met, use_prior=self.use_prior)
             self.sub = sub
             self.done[i]["state"] = "running"
@@ -1922,8 +2028,19 @@ class HeadingTune(_Loop):
 class RobotRunner:
     """The connected robot, through the tool's session: each run saved like any other."""
 
+    waits = True   # decision 415: a run the robot stops pauses the tune (the practice model and the tests: ends it)
+
     def __init__(self, session):
         self.s = session
+
+    def connected(self):
+        link = self.s.link
+        return bool(link is not None and link.is_connected())
+
+    def boot(self):
+        """The robot's boot number: it changes when the robot restarts (and comes back on its saved gains)."""
+        link = self.s.link
+        return link.robot_info().get("boot_id") if link is not None else None
 
     def modules(self):
         return list(self.s.link.robot_info().get("modules") or [])
