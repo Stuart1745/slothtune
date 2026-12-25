@@ -1,0 +1,425 @@
+"""A mechanism's shape: its drawing, holding volts and keep-out limits (decisions 409, 410, 413)."""
+
+import math
+import unittest
+
+from slothtune import mechanics, mechshape as ms, systems
+
+G = mechanics.G_ACCEL
+RAD = {"kind": "PIVOT", "units": "rad"}
+METERS = {"kind": "ELEVATOR", "units": "m"}
+FRAME = {"front_m": 0.4, "back_m": 0.4, "top_m": 0.2, "reach_m": 0.5, "height_m": 1.5}
+
+
+def arm(shape=None, **entry):
+    out = {"physics": {"kind": "pivot", "motor": "NEO", "count": 1, "ratio": 100, "arm_length_m": 0.6, "load_kg": 3.0},
+           "shape": dict({"type": "arm", "pivot_m": [0.1, 0.5], "length_m": 0.7, "level_at": 0.0, "sign": 1}, **(shape or {}))}
+    out.update(entry)
+    return out
+
+
+def lift(shape=None, **entry):
+    out = {"physics": {"kind": "elevator", "motor": "NEO", "count": 2, "ratio": 10, "load_kg": 5.0,
+                       "spool_diameter_m": 0.04, "cascade": True},
+           "shape": dict({"type": "lift", "base_m": [0.0, 0.2], "rigging": "cascade", "bottom_at": 0.0, "load_kg": 1.0,
+                          "stages": [{"name": "inner", "travel_m": 0.5, "mass_kg": 2.0},
+                                     {"name": "carriage", "travel_m": 0.5, "mass_kg": 3.0}]}, **(shape or {}))}
+    out.update(entry)
+    return out
+
+
+def fourbar(shape=None):
+    return {"physics": {"kind": "pivot", "motor": "NEO", "count": 1, "ratio": 100, "arm_length_m": 0.3, "load_kg": 2.0},
+            "shape": dict({"type": "fourbar", "pivot_m": [0.0, 0.4], "crank_m": 0.3, "coupler_m": 0.2, "rocker_m": 0.3,
+                           "ground_m": [0.0, 0.2], "branch": -1, "level_at": 0.0, "sign": 1,
+                           "masses": [{"link": "coupler", "kg": 2.0, "along_m": 0.1}]}, **(shape or {}))}
+
+
+class SimpleArm(unittest.TestCase):
+    def test_the_curve_is_a_cosine_and_its_level_volts_are_the_feedforwards(self):
+        entry, reg = arm(), {"Arm": RAD}
+        curve = ms.hold_curve(ms.Shape("Arm", {"Arm": entry}, reg), reg)
+        want = mechanics.feedforward(systems.physics(entry, "PIVOT"))["kG"]
+        self.assertEqual((curve["unit"], curve["plain"]["gain"], curve["joint"]), ("V", "kCos", "Arm"))
+        self.assertAlmostEqual(curve["plain"]["value"], want, places=9)
+        self.assertLess(curve["plain"]["miss"], 1e-9)
+        self.assertTrue(curve["plain"]["ok"])
+        self.assertEqual(len(curve["points"]), ms.SWEEP)
+        for reading, volts in curve["points"]:
+            self.assertAlmostEqual(volts, want * math.cos(reading), places=9)
+
+    def test_its_limits_set_the_sweep(self):
+        reg = {"Arm": dict(RAD, min=-0.5, max=1.2)}
+        curve = ms.hold_curve(ms.Shape("Arm", {"Arm": arm()}, reg), reg)
+        self.assertEqual((curve["from"], curve["to"], curve["limited"]), (-0.5, 1.2, True))
+        saved = ms.hold_curve(ms.Shape("Arm", {"Arm": arm(min=0.0, max=1.0)}, reg), reg)
+        self.assertEqual((saved["from"], saved["to"]), (0.0, 1.0))        # slothtune.json's own over the code's
+
+    def test_a_larger_reading_that_lowers_it(self):
+        reg = {"Arm": RAD}
+        shape = ms.Shape("Arm", {"Arm": arm({"sign": -1})}, reg)
+        tip = shape.body(shape.to_q([0.5]))[0]["b"]
+        self.assertLess(tip[1], 0.5)
+        plain = ms.hold_curve(shape, reg)["plain"]
+        self.assertLess(plain["value"], 0)              # volts toward a larger reading: here that is down
+        self.assertLess(plain["miss"], 1e-9)
+
+    def test_degrees_and_a_reading_that_is_not_zero_when_level(self):
+        shape = ms.Shape("Arm", {"Arm": arm({"level_at": 30.0})}, {"Arm": {"kind": "PIVOT", "units": "deg"}})
+        level = shape.body(shape.to_q([30.0]))[0]
+        self.assertAlmostEqual(level["b"][0], 0.8)
+        self.assertAlmostEqual(level["b"][1], 0.5)
+        up = shape.body(shape.to_q([120.0]))[0]
+        self.assertAlmostEqual(up["b"][0], 0.1)
+        self.assertAlmostEqual(up["b"][1], 1.2)
+
+    def test_its_own_masses_replace_the_physics_load(self):
+        shape = ms.Shape("Arm", {"Arm": arm({"masses": [{"kg": 2.0, "along_m": 0.35},
+                                                        {"kg": 1.0, "along_m": 0.7, "off_m": 0.05}]})}, {"Arm": RAD})
+        self.assertAlmostEqual(shape.hold([0.0])[0], G * (2.0 * 0.35 + 1.0 * 0.7))
+        self.assertEqual(len(shape.masses_at([0.0])), 2)
+
+    def test_without_a_motor_it_speaks_in_newton_meters(self):
+        entry = {"shape": {"type": "arm", "pivot_m": [0, 0.5], "length_m": 0.7, "masses": [{"kg": 2.0, "along_m": 0.5}]}}
+        reg = {"Arm": RAD}
+        curve = ms.hold_curve(ms.Shape("Arm", {"Arm": entry}, reg), reg)
+        self.assertEqual(curve["unit"], "N m")
+        self.assertIsNone(curve["plain"]["ok"])
+        self.assertAlmostEqual(curve["plain"]["value"], G * 2.0 * 0.5)
+        self.assertIsNone(ms.hold_table(ms.Shape("Arm", {"Arm": entry}, reg), reg))
+
+    def test_before_its_code_exists_it_reads_in_degrees_and_says_so(self):
+        shape = ms.Shape("Arm", {"Arm": arm()})
+        self.assertEqual(shape.units, ["deg"])
+        self.assertIn("isn't in the robot's code yet", shape.notes[0])
+        self.assertAlmostEqual(shape.to_q([90.0])[0], math.pi / 2)
+
+    def test_what_does_not_read_says_what_to_fix(self):
+        for bad, word in (({"length_m": 0}, "length_m"), ({"pivot_m": [1]}, "pivot_m"), ({"sign": 2}, "sign"),
+                          ({"masses": [3]}, "mass")):
+            with self.assertRaises(ms.ShapeError) as e:
+                ms.Shape("Arm", {"Arm": arm(bad)}, {"Arm": RAD})
+            self.assertIn(word, str(e.exception))
+        with self.assertRaises(ms.ShapeError) as e:
+            ms.Shape("Arm", {"Arm": {}}, {"Arm": RAD})
+        self.assertIn("no shape yet", str(e.exception))
+
+
+class Lifts(unittest.TestCase):
+    def test_a_cascade_holds_with_one_number_the_existing_feedforward_agrees_with(self):
+        entry, reg = lift(), {"Lift": METERS}
+        shape = ms.Shape("Lift", {"Lift": entry}, reg)
+        curve = ms.hold_curve(shape, reg)
+        # Both sections rise together: the inner one half as fast, so it counts half.
+        want = mechanics.feedforward(dict(systems.physics(entry, "ELEVATOR"), gravity_kg=2.0 * 0.5 + 3.0 + 1.0))["kG"]
+        self.assertEqual((curve["unit"], curve["plain"]["gain"]), ("V", "kG"))
+        self.assertAlmostEqual(curve["plain"]["value"], want, places=9)
+        self.assertLess(curve["plain"]["miss"], 1e-9)
+        self.assertEqual(len(curve["steps"]), 1)
+        self.assertEqual((curve["from"], curve["to"]), (0.0, 1.0))
+
+    def test_a_continuous_one_holds_with_a_step_at_the_handoff(self):
+        reg = {"Lift": METERS}
+        heavy = {"rigging": "continuous", "stages": [{"name": "inner", "travel_m": 0.5, "mass_kg": 6.0},
+                                                    {"name": "carriage", "travel_m": 0.5, "mass_kg": 3.0}]}
+        fast = {"kind": "elevator", "motor": "NEO", "count": 2, "ratio": 5, "load_kg": 5.0, "spool_diameter_m": 0.05}
+        shape = ms.Shape("Lift", {"Lift": lift(heavy, physics=fast)}, reg)
+        curve = ms.hold_curve(shape, reg)
+        per = shape._volts_per(0)
+        first, second = curve["steps"]
+        self.assertEqual((first["moving"], second["moving"]), (["carriage"], ["inner", "carriage"]))
+        self.assertAlmostEqual(first["value"], G * (3.0 + 1.0) * per)
+        self.assertAlmostEqual(second["value"], G * (6.0 + 3.0 + 1.0) * per)
+        self.assertAlmostEqual(first["to"], 0.5)
+        self.assertFalse(curve["plain"]["ok"])          # one kG can't be right on both treads
+        self.assertAlmostEqual(curve["plain"]["miss"], G * 6.0 * per / 2, delta=0.05 * G * 6.0 * per)
+        # A light section on a slow gearbox steps too little to matter, and the page says a plain kG will do.
+        self.assertTrue(ms.hold_curve(ms.Shape("Lift", {"Lift": lift({"rigging": "continuous"})}, reg), reg)["plain"]["ok"])
+        rep = ms.lift_report(shape)
+        self.assertEqual((rep["rigging"], rep["rope_per_height"], len(rep["phases"])), ("continuous", 1.0, 2))
+        self.assertEqual([round(h, 6) for h in rep["handoffs"]], [0.5])
+
+    def test_its_table_follows_the_step(self):
+        reg = {"Lift": METERS}
+        shape = ms.Shape("Lift", {"Lift": lift({"rigging": "continuous"})}, reg)
+        table = ms.hold_table(shape, reg)
+        self.assertNotIn("with", table)
+        self.assertEqual(len(table["volts"]), ms.TABLE_N)
+        self.assertLess(ms.table_volts(table, 0.2), ms.table_volts(table, 0.8))
+        self.assertAlmostEqual(ms.table_volts(table, 0.2), shape.hold_volts([0.2])[0])
+        self.assertAlmostEqual(ms.table_volts(table, -5.0), table["volts"][0])        # held at the ends
+        self.assertAlmostEqual(ms.table_volts(table, 5.0), table["volts"][-1])
+
+    def test_readings_in_inches(self):
+        shape = ms.Shape("Lift", {"Lift": lift({"bottom_at": 2.0})}, {"Lift": {"kind": "ELEVATOR", "units": "in"}})
+        self.assertAlmostEqual(shape.to_q([2.0 + 10.0])[0], 0.254)
+        self.assertAlmostEqual(shape.body(shape.to_q([12.0]))[0]["b"][1], 0.2 + 0.254)
+
+    def test_an_arm_on_it_reads_from_level_and_weighs_on_the_lift(self):
+        both = {"Lift": lift(), "Wrist": arm({"on": "Lift"})}
+        reg = {"Lift": METERS, "Wrist": RAD}
+        wrist = ms.Shape("Wrist", both, reg)
+        self.assertEqual((wrist.names, wrist.at), (["Lift", "Wrist"], 1))
+        parts = wrist.body(wrist.to_q([0.3, 0.0]))
+        self.assertEqual([p["name"] for p in parts], ["Lift", "Wrist"])
+        self.assertAlmostEqual(parts[1]["a"][1], 0.5)                 # the carriage: the base's 0.2 plus 0.3 up
+        self.assertAlmostEqual(parts[1]["b"][0], 0.7)                 # straight forward at a reading of 0
+        self.assertAlmostEqual(parts[1]["b"][1], 0.5)
+        up = ms.Shape("Lift", both, reg)
+        self.assertEqual((up.names, up.at), (["Lift", "Wrist"], 0))    # asked for the lift: what it carries comes too
+        alone = ms.Shape("Lift", {"Lift": lift()}, {"Lift": METERS})
+        self.assertAlmostEqual(up.hold([0.3, 0.7])[0] - alone.hold([0.3])[0], G * 3.0)
+        self.assertEqual(up.notes, [])
+        # The wrist's own curve is still the arm's cosine: the lift's height doesn't change it.
+        curve = ms.hold_curve(wrist, reg)
+        self.assertLess(curve["plain"]["miss"], 1e-9)
+        self.assertNotIn("with", ms.hold_table(wrist, reg))
+
+    def test_a_load_from_the_physics_entry_that_probably_counts_the_rider_is_noted(self):
+        bare = lift({"load_kg": 0, "stages": [{"name": "inner", "travel_m": 0.5}, {"name": "carriage", "travel_m": 0.5}]})
+        shape = ms.Shape("Lift", {"Lift": bare, "Wrist": arm({"on": "Lift"})}, {"Lift": METERS, "Wrist": RAD})
+        self.assertEqual(shape.lifts[0].load_kg, 5.0)
+        self.assertIn("probably already counts Wrist", shape.notes[0])
+
+    def test_a_telescoping_arm(self):
+        both = {"Arm": arm(), "Reach": lift({"on": "Arm"})}
+        reg = {"Arm": RAD, "Reach": METERS}
+        shape = ms.Shape("Reach", both, reg)
+        self.assertEqual(shape.names, ["Arm", "Reach"])
+        # Level: gravity doesn't pull along the slide. Straight up: all of what slides hangs on it.
+        self.assertAlmostEqual(shape.hold([0.0, 0.2])[1], 0.0)
+        self.assertAlmostEqual(shape.hold([math.pi / 2, 0.2])[1], G * (2.0 * 0.5 + 3.0 + 1.0))
+        table = ms.hold_table(shape, reg)
+        self.assertEqual(table["with"], "Arm")
+
+
+class TwoJoints(unittest.TestCase):
+    def setUp(self):
+        elbow = {"physics": {"kind": "pivot", "motor": "NEO", "count": 1, "ratio": 60, "arm_length_m": 0.4, "load_kg": 2.0},
+                 "shape": {"type": "arm", "on": "Shoulder", "length_m": 0.5}}
+        self.both = {"Shoulder": arm(), "Elbow": elbow}
+        self.reg = {"Shoulder": RAD, "Elbow": RAD}
+
+    def test_the_shoulder_holds_up_the_elbow_too(self):
+        shape = ms.Shape("Shoulder", self.both, self.reg)
+        self.assertEqual((shape.names, shape.at), (["Shoulder", "Elbow"], 0))
+        self.assertAlmostEqual(shape.hold([0.0, 0.0])[0], G * (3.0 * 0.6 + 2.0 * (0.7 + 0.4)))
+        self.assertAlmostEqual(shape.hold([0.0, math.pi])[0], G * (3.0 * 0.6 + 2.0 * (0.7 - 0.4)))
+        self.assertAlmostEqual(shape.hold([0.0, 0.0])[1], G * 2.0 * 0.4)
+
+    def test_the_plain_law_misses_when_the_elbow_is_bent(self):
+        shape = ms.Shape("Shoulder", self.both, self.reg)
+        straight = ms.hold_curve(shape, self.reg, {"Elbow": 0.0})["plain"]
+        bent = ms.hold_curve(shape, self.reg, {"Elbow": 1.5})["plain"]
+        self.assertLess(straight["miss"], 1e-9)
+        self.assertGreater(bent["miss"], ms.COS_OK_V)
+        self.assertFalse(bent["ok"])
+
+    def test_an_elbow_that_reads_its_angle_to_the_floor(self):
+        absolute = dict(self.both, Elbow=dict(self.both["Elbow"], shape=dict(self.both["Elbow"]["shape"], absolute=True)))
+        a = ms.Shape("Elbow", absolute, self.reg)
+        r = ms.Shape("Elbow", self.both, self.reg)
+        self.assertEqual(a.to_q([0.4, 0.1]), r.to_q([0.4, 0.1 - 0.4]))
+        tip_a, tip_r = a.body(a.to_q([0.4, 0.1]))[1]["b"], r.body(r.to_q([0.4, -0.3]))[1]["b"]
+        self.assertAlmostEqual(tip_a[0], tip_r[0])
+        self.assertAlmostEqual(tip_a[1], tip_r[1])
+        with self.assertRaises(ms.ShapeError):
+            ms.Shape("Wrist", {"Lift": lift(), "Wrist": arm({"on": "Lift", "absolute": True})},
+                     {"Lift": METERS, "Wrist": RAD})
+
+    def test_each_ones_table_is_by_the_other(self):
+        reg = {"Shoulder": dict(RAD, min=-0.5, max=1.6), "Elbow": dict(RAD, min=-2.0, max=2.0)}
+        for name, other in (("Shoulder", "Elbow"), ("Elbow", "Shoulder")):
+            shape = ms.Shape(name, self.both, reg)
+            table = ms.hold_table(shape, reg)
+            self.assertEqual(table["with"], other)
+            self.assertEqual((len(table["volts"]), len(table["volts"][0])), (ms.TABLE_M, ms.TABLE_N))
+            worst = 0.0
+            for s in (-0.4, 0.3, 1.1, 1.55):
+                for e in (-1.9, -0.6, 0.45, 1.7):
+                    own, with_ = (s, e) if name == "Shoulder" else (e, s)
+                    real = shape.hold_volts([s, e])[shape.at]
+                    worst = max(worst, abs(ms.table_volts(table, own, with_) - real))
+            self.assertLess(worst, 0.02, name)           # the robot's straight-line lookup is within 20 mV
+
+    def test_who_rides_on_whom(self):
+        with self.assertRaises(ms.ShapeError) as e:
+            ms.Shape("A", {"A": arm({"on": "B"}), "B": arm({"on": "A"})})
+        self.assertIn("rides on itself", str(e.exception))
+        with self.assertRaises(ms.ShapeError) as e:
+            ms.Shape("Elbow", {"Elbow": self.both["Elbow"]})
+        self.assertIn("rides on Shoulder, which has no shape yet", str(e.exception))
+        two = dict(self.both, Claw=arm({"on": "Shoulder"}))
+        shape = ms.Shape("Shoulder", two, dict(self.reg, Claw=RAD))
+        self.assertEqual(shape.names, ["Shoulder", "Elbow"])
+        self.assertIn("only Elbow is drawn", shape.notes[0])
+        four = {"A": arm(), "B": arm({"on": "A"}), "C": arm({"on": "B"}), "D": arm({"on": "C"})}
+        with self.assertRaises(ms.ShapeError) as e:
+            ms.Shape("D", four)
+        self.assertIn("at most 3", str(e.exception))
+        self.assertEqual(ms.Shape("A", four).names, ["A", "B", "C"])
+
+
+class FourBars(unittest.TestCase):
+    def test_a_parallelogram_carries_its_load_on_a_circle(self):
+        reg = {"Bar": dict(RAD, min=-1.0, max=1.0)}
+        shape = ms.Shape("Bar", {"Bar": fourbar()}, reg)
+        self.assertTrue(shape.fourbar.is_parallelogram())
+        curve = ms.hold_curve(shape, reg)
+        per = shape._volts_per(0)
+        # The coupler never tilts, so the load swings on the crank's radius whatever the coupler's length.
+        self.assertAlmostEqual(curve["plain"]["value"], G * 2.0 * 0.3 * per, places=6)
+        self.assertLess(curve["plain"]["miss"], 1e-6)
+        self.assertEqual([p["name"] for p in shape.body([0.2])], ["crank", "coupler", "rocker"])
+
+    def test_poses_it_cannot_take_are_left_out(self):
+        reg = {"Bar": RAD}
+        shape = ms.Shape("Bar", {"Bar": fourbar({"rocker_m": 0.2, "ground_m": [0.4, 0.0]})}, reg)
+        self.assertIsNone(shape.body([math.pi]))
+        self.assertIsNone(shape.hold([math.pi]))
+        curve = ms.hold_curve(shape, reg)
+        self.assertLess(len(curve["points"]), ms.SWEEP)
+        self.assertGreater(len(curve["points"]), 5)
+        table = ms.hold_table(shape, reg)
+        self.assertTrue(all(isinstance(v, float) and math.isfinite(v) for v in table["volts"]))
+        got = ms.limits(shape, ms.zones({"frame": FRAME})[0], reg, {"Bar": 0.0})
+        self.assertIn("unreachable", [iv["low_block"] for iv in got["clear"]] + [iv["high_block"] for iv in got["clear"]])
+
+    def test_the_physics_load_sits_mid_coupler_when_no_masses_are_typed(self):
+        shape = ms.Shape("Bar", {"Bar": fourbar({"masses": []})}, {"Bar": RAD})
+        self.assertEqual(shape.fourbar.masses[0]["link"], "coupler")
+        self.assertAlmostEqual(shape.fourbar.masses[0]["along"], 0.1)
+
+    def test_it_stands_alone(self):
+        with self.assertRaises(ms.ShapeError) as e:
+            ms.Shape("Bar", {"Bar": fourbar(), "Claw": arm({"on": "Bar"})}, {"Bar": RAD, "Claw": RAD})
+        self.assertIn("stands alone", str(e.exception))
+
+
+class Zones(unittest.TestCase):
+    def test_the_frame_makes_the_usual_ones_and_a_bad_one_is_named(self):
+        zs, problems = ms.zones({"frame": FRAME, "keepouts": [{"name": "bar", "kind": "box", "x": [0.2, 0.4], "z": [0.9, 1.0]},
+                                                             {"name": "bad", "kind": "circle"}]})
+        self.assertEqual([z["name"] for z in zs], ["floor", "frame", "reach front", "reach back", "height", "bar"])
+        self.assertEqual(len(problems), 1)
+        self.assertIn("bad", problems[0])
+        self.assertEqual(ms.zones({}), ([], []))
+        self.assertEqual(ms.zones({"frame": {"front_m": 0.4}}), ([], []))     # not enough of a frame to make one
+
+    def test_a_link_bolted_on_inside_a_zone_is_let_through_it(self):
+        zs = ms.zones({"frame": FRAME})[0]
+        low = ms.Shape("Arm", {"Arm": arm({"pivot_m": [0.1, 0.1]})}, {"Arm": RAD})
+        high = ms.Shape("Arm", {"Arm": arm()}, {"Arm": RAD})
+        frame = lambda shape: next(z for z in ms._zones_for(shape, zs) if z["name"] == "frame")    # noqa: E731
+        self.assertEqual(frame(low)["except"], ["Arm"])
+        self.assertEqual(frame(high)["except"], [])
+        # A lift's base is in the frame; the arm it carries still may not swing into it.
+        both = ms.Shape("Wrist", {"Lift": lift({"base_m": [0.0, 0.1]}), "Wrist": arm({"on": "Lift"})},
+                        {"Lift": METERS, "Wrist": RAD})
+        self.assertEqual(frame(both)["except"], ["Lift"])
+
+    def test_one_arm_gets_limits_that_hold_where_it_is(self):
+        reg = {"Arm": RAD}
+        shape = ms.Shape("Arm", {"Arm": arm()}, reg)
+        zs = ms.zones({"frame": FRAME})[0]
+        got = ms.limits(shape, zs, reg, {"Arm": 0.3})
+        self.assertEqual(got["joints"], ["Arm"])
+        mine = next(iv for iv in got["clear"] if iv["from"] <= 0.3 <= iv["to"])
+        self.assertEqual(mine["low_block"], "frame")
+        offer = got["offer"]
+        self.assertGreater(offer["min"], mine["from"])                 # pulled in from the end a zone blocks
+        self.assertLess(offer["min"], 0.3)
+        self.assertGreater(offer["max"], 0.3)
+        # Every reading inside the offer is clear.
+        for k in range(21):
+            r = offer["min"] + (offer["max"] - offer["min"]) * k / 20
+            self.assertEqual(ms.view(shape, reg, {"Arm": r}, zs)["hits"], [], r)
+
+    def test_where_it_is_now_can_be_the_problem(self):
+        reg = {"Arm": RAD}
+        got = ms.limits(ms.Shape("Arm", {"Arm": arm()}, reg), ms.zones({"frame": FRAME})[0], reg, {"Arm": -1.5})
+        self.assertNotIn("offer", got)
+        self.assertEqual(got["home_blocked"][0]["zone"], "floor")          # the one it is deepest in
+
+    def test_no_zones_no_limits(self):
+        got = ms.limits(ms.Shape("Arm", {"Arm": arm()}, {"Arm": RAD}), [], {"Arm": RAD})
+        self.assertTrue(got["none"])
+
+    def test_two_mechanisms_get_a_map_a_box_and_limits_that_move(self):
+        both = {"Lift": lift(), "Wrist": arm({"on": "Lift"})}
+        reg = {"Lift": METERS, "Wrist": dict(RAD, min=-1.5, max=1.5)}
+        zs = ms.zones({"frame": FRAME})[0]
+        for name in ("Wrist", "Lift"):
+            got = ms.limits(ms.Shape(name, both, reg), zs, reg, {"Lift": 0.6, "Wrist": 0.5}, m=31)
+            amap = got["map"]
+            self.assertEqual((amap["a"], amap["b"], len(amap["r1"]), len(amap["r2"])), ("Lift", "Wrist", 31, 31))
+            self.assertNotIn("held", got)
+            box = got["box"]
+            self.assertLessEqual(box["Lift"]["min"], 0.6)
+            self.assertGreaterEqual(box["Lift"]["max"], 0.6)
+            self.assertLessEqual(box["Wrist"]["min"], 0.5)
+            self.assertGreaterEqual(box["Wrist"]["max"], 0.5)
+            rows = got["by_other"]["rows"]
+            self.assertEqual((got["by_other"]["of"], got["by_other"]["with"]), ("Wrist", "Lift"))
+            # Higher up, the wrist may swing further down before it meets the frame.
+            low = next(r for r in rows if r["at"] >= 0.2)
+            high = rows[-1]
+            self.assertLess(high["min"], low["min"])
+            self.assertTrue(0 < got["shares"]["clear_share"] < 1)
+
+    def test_a_third_one_is_held_where_it_is(self):
+        three = {"Lift": lift(), "Shoulder": arm({"on": "Lift"}), "Elbow": arm({"on": "Shoulder", "length_m": 0.3})}
+        reg = {"Lift": METERS, "Shoulder": RAD, "Elbow": RAD}
+        zs = ms.zones({"frame": FRAME})[0]
+        got = ms.limits(ms.Shape("Elbow", three, reg), zs, reg, {"Lift": 0.7, "Shoulder": 0.8, "Elbow": 0.0}, m=15)
+        self.assertEqual((got["map"]["a"], got["map"]["b"]), ("Shoulder", "Elbow"))
+        self.assertEqual(got["held"], {"Lift": 0.7})
+        base = ms.limits(ms.Shape("Lift", three, reg), zs, reg, {"Lift": 0.7, "Shoulder": 0.8, "Elbow": 0.0}, m=15)
+        self.assertEqual((base["map"]["a"], base["map"]["b"]), ("Lift", "Shoulder"))
+        self.assertEqual(base["held"], {"Elbow": 0.0})
+
+
+class Page(unittest.TestCase):
+    def test_the_view_has_the_drawing_and_what_it_touches(self):
+        reg = {"Arm": RAD}
+        shape = ms.Shape("Arm", {"Arm": arm()}, reg)
+        zs = ms.zones({"frame": FRAME})[0]
+        clear = ms.view(shape, reg, {"Arm": 0.3}, zs)
+        self.assertEqual(clear["hits"], [])
+        self.assertEqual(clear["clearance"]["zone"], "reach front")
+        self.assertAlmostEqual(clear["clearance"]["m"], 0.9 - (0.1 + 0.7 * math.cos(0.3)) - ms.DEFAULT_THICK_M / 2)
+        self.assertEqual(clear["units"], {"Arm": "rad"})
+        self.assertLessEqual(clear["bounds"]["x"][0], -0.9)
+        self.assertGreaterEqual(clear["bounds"]["z"][1], 1.5)
+        out = ms.view(shape, reg, {"Arm": 0.0}, zs)                    # straight forward: 0.8 m, past the reach
+        self.assertEqual(out["hits"], [])
+        self.assertEqual({h["zone"] for h in ms.view(shape, reg, {"Arm": -1.5}, zs)["hits"]}, {"floor", "frame"})
+        long = ms.Shape("Arm", {"Arm": arm({"length_m": 0.9})}, reg)
+        self.assertEqual(ms.view(long, reg, {"Arm": 0.0}, zs)["hits"][0]["zone"], "reach front")
+        # The same bounds wherever it points, so the drawing doesn't jump as a slider moves.
+        self.assertEqual(clear["bounds"], out["bounds"])
+
+    def test_the_report_has_everything_or_what_to_fix(self):
+        data = {"systems": {"Arm": arm(), "Bare": {}}, "frame": FRAME, "keepouts": [{"name": "bad"}]}
+        rep = ms.report("Arm", data, {"Arm": RAD}, {"Arm": 0.3})
+        self.assertTrue(rep["ok"])
+        self.assertEqual(sorted(rep), ["curve", "lift", "limits", "name", "names", "notes", "ok", "table", "view"])
+        self.assertIsNone(rep["lift"])
+        self.assertEqual(len(rep["notes"]), 1)                          # the zone that doesn't read
+        self.assertEqual(rep["view"]["readings"], {"Arm": 0.3})
+        self.assertEqual(ms.report("Bare", data), {"ok": False, "error": "Bare has no shape yet"})
+        self.assertFalse(ms.report("Nope", data)["ok"])
+        odd = ms.report("Arm", {"systems": {"Arm": arm()}}, {"Arm": {"kind": "PIVOT", "units": "furlongs"}})
+        self.assertEqual(odd["ok"], False)
+        self.assertIn("isn't known yet", odd["error"])
+
+    def test_the_report_is_plain_data(self):
+        import json
+        data = {"systems": {"Lift": lift({"rigging": "continuous"}), "Wrist": arm({"on": "Lift"})}, "frame": FRAME}
+        rep = ms.report("Wrist", data, {"Lift": METERS, "Wrist": RAD})
+        self.assertTrue(rep["ok"], rep.get("error"))
+        json.dumps(rep, allow_nan=False)
+
+
+if __name__ == "__main__":
+    unittest.main()
