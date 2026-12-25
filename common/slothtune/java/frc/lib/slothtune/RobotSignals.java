@@ -52,6 +52,28 @@ public interface RobotSignals {
     return port == 0 ? canStatus() : new double[0];
   }
 
+  /**
+   * Decision 430: the roboRIO's own health numbers, in {@link HealthLog}'s fixed order (input
+   * voltage and current, browned out, comms-disable count, CPU temperature, the 3.3 V, 5 V and 6 V
+   * rails, the brownout voltage setting). A new array each call. Empty if unknown.
+   */
+  default double[] rioHealth() {
+    return new double[0];
+  }
+
+  /**
+   * Decision 434: the REV PDH's two fault words, {@code {happening now, sticky}}, packed as
+   * {@link HealthLog#pdhNames} reads them. Empty with no REV PDH, or if unknown.
+   */
+  default long[] pdhFaults() {
+    return new long[0];
+  }
+
+  /** The PDH's firmware version, "1.2.3"; empty until known. Never waits for the PDH. */
+  default String pdhFirmware() {
+    return "";
+  }
+
   /** A Driver Station port's axes as the robot code receives them; empty with no joystick there. */
   default double[] stickAxes(int port) {
     return new double[0];
@@ -135,6 +157,42 @@ public interface RobotSignals {
       edu.wpi.first.hal.can.CANStatus s = edu.wpi.first.wpilibj.RobotController.getCANStatus();
       return new double[] {s.percentBusUtilization, s.busOffCount, s.txFullCount,
           s.receiveErrorCount, s.transmitErrorCount};
+    }
+
+    /** Each is one call into the HAL, none over CAN; asked once a second. */
+    @Override
+    public double[] rioHealth() {
+      double[] out = new double[HealthLog.RIO_LENGTH];
+      out[HealthLog.INPUT_VOLTS] = edu.wpi.first.wpilibj.RobotController.getInputVoltage();
+      out[HealthLog.INPUT_AMPS] = edu.wpi.first.wpilibj.RobotController.getInputCurrent();
+      out[HealthLog.BROWNED_OUT] = edu.wpi.first.wpilibj.RobotController.isBrownedOut() ? 1 : 0;
+      out[HealthLog.COMMS_DISABLES] = edu.wpi.first.wpilibj.RobotController.getCommsDisableCount();
+      out[HealthLog.CPU_TEMP_C] = edu.wpi.first.wpilibj.RobotController.getCPUTemp();
+      int r = HealthLog.RAILS;
+      out[r] = edu.wpi.first.wpilibj.RobotController.getVoltage3V3();
+      out[r + 1] = edu.wpi.first.wpilibj.RobotController.getCurrent3V3();
+      out[r + 2] = edu.wpi.first.wpilibj.RobotController.getFaultCount3V3();
+      out[r + 3] = edu.wpi.first.wpilibj.RobotController.getEnabled3V3() ? 1 : 0;
+      out[r + 4] = edu.wpi.first.wpilibj.RobotController.getVoltage5V();
+      out[r + 5] = edu.wpi.first.wpilibj.RobotController.getCurrent5V();
+      out[r + 6] = edu.wpi.first.wpilibj.RobotController.getFaultCount5V();
+      out[r + 7] = edu.wpi.first.wpilibj.RobotController.getEnabled5V() ? 1 : 0;
+      out[r + 8] = edu.wpi.first.wpilibj.RobotController.getVoltage6V();
+      out[r + 9] = edu.wpi.first.wpilibj.RobotController.getCurrent6V();
+      out[r + 10] = edu.wpi.first.wpilibj.RobotController.getFaultCount6V();
+      out[r + 11] = edu.wpi.first.wpilibj.RobotController.getEnabled6V() ? 1 : 0;
+      out[HealthLog.BROWNOUT_VOLTS] = edu.wpi.first.wpilibj.RobotController.getBrownoutVoltage();
+      return out;
+    }
+
+    @Override
+    public long[] pdhFaults() {
+      return AkLogging.pdhFaultWords();
+    }
+
+    @Override
+    public String pdhFirmware() {
+      return AkLogging.pdhFirmware();
     }
 
     @Override

@@ -234,6 +234,27 @@ public final class SlothTune {
       motorsSticky.set(lines);
     }
   };
+  /** Decisions 430, 434: the roboRIO's and the PDH's own health, read once a second. */
+  private final HealthLog health = new HealthLog();
+  private DoubleArrayPublisher healthRio;
+  private StringArrayPublisher healthPdh;
+  private final HealthLog.Sink healthSink = new HealthLog.Sink() {
+    @Override
+    public void rio(double[] values) {
+      if (healthRio == null) {
+        healthRio = nt.getDoubleArrayTopic(SlothTuneTopics.HEALTH_RIO).publish();
+      }
+      healthRio.set(values);
+    }
+
+    @Override
+    public void pdh(String[] lines) {
+      if (healthPdh == null) {
+        healthPdh = nt.getStringArrayTopic(SlothTuneTopics.HEALTH_PDH).publish();
+      }
+      healthPdh.set(lines);
+    }
+  };
   static final double BOOT_REPORT_S = 2.0;
   private double bootReportAtS = Double.NaN;
   private String[] bootReport;
@@ -1633,6 +1654,11 @@ public final class SlothTune {
       if (sticky.dirty()) {
         sticky.drain(stickySink);
       }
+      // Decisions 430, 434: the roboRIO's and the PDH's health, once a second, sent on change.
+      health.update(now, signals, Double.NaN);
+      if (health.dirty()) {
+        health.drain(healthSink);
+      }
       if (bootReport == null) {
         makeBootReport(now);
       } else if (!bootPending.isEmpty()) {
@@ -1659,7 +1685,8 @@ public final class SlothTune {
   /**
    * Decision 437: the boot report, made once, {@value #BOOT_REPORT_S} s after the first loop (time
    * for every SPARK's fault frame to come in and for mechanisms to register their motors): what each
-   * SPARK still remembered from before this run, read before the library cleared it.
+   * SPARK still remembered from before this run, read before the library cleared it. With it go
+   * the roboRIO's and the PDH's health as last read (decisions 430, 434).
    */
   private void makeBootReport(double now) {
     if (Double.isNaN(bootReportAtS)) {
@@ -1670,6 +1697,7 @@ public final class SlothTune {
     }
     bootReport = StickyLog.bootReport(guard.motors());
     AkLogging.recordBoot(bootReport);
+    AkLogging.recordBootHealth(health.rio(), health.pdh());
     bootNotes();
   }
 

@@ -113,6 +113,25 @@ class SlothTuneHarnessTest {
     public boolean controllerDeadman() {
       return deadman;
     }
+
+    double[] rio = new double[0];
+    long[] pdh = new long[0];
+    String pdhFirmware = "";
+
+    @Override
+    public double[] rioHealth() {
+      return rio.clone();
+    }
+
+    @Override
+    public long[] pdhFaults() {
+      return pdh.clone();
+    }
+
+    @Override
+    public String pdhFirmware() {
+      return pdhFirmware;
+    }
   }
 
   static final class Ownership implements DriveOwnership {
@@ -1307,5 +1326,35 @@ class SlothTuneHarnessTest {
     assertEquals("frontright steer|1|||", boot[1]);
     loop(120);
     assertArrayEquals(boot, tune.bootReport(), "made once");
+  }
+
+  /** Decisions 430, 434: the roboRIO's and the PDH's health go out once a second, only on change. */
+  @Test
+  void theRioAndPdhHealthArePublishedWhenTheyChange() {
+    ds.rio = new double[HealthLog.RIO_LENGTH];
+    ds.rio[HealthLog.INPUT_VOLTS] = 12.4;
+    ds.pdh = new long[] {0, 1L << 27};
+    var rio = nt.getDoubleArrayTopic(SlothTuneTopics.HEALTH_RIO).subscribe(new double[0]);
+    var pdh = nt.getStringArrayTopic(SlothTuneTopics.HEALTH_PDH).subscribe(new String[0]);
+    loop(1);
+    assertEquals(12.4, rio.get()[HealthLog.INPUT_VOLTS], 1e-9);
+    assertEquals(List.of("faults|", "sticky|hasReset", "firmware|", "heard|"), Arrays.asList(pdh.get()));
+    long rioStamp = rio.getLastChange();
+    long pdhStamp = pdh.getLastChange();
+    ds.rio[HealthLog.RAILS + 6] = 2;  // the 5 V rail tripped twice
+    ds.pdh = new long[] {1L << 7, 1L << 7 | 1L << 27};
+    ds.pdhFirmware = "25.0.1";
+    loop(40);
+    assertEquals(rioStamp, rio.getLastChange(), "read once a second, not every loop");
+    loop(15);
+    assertEquals(2.0, rio.get()[HealthLog.RAILS + 6], 1e-9);
+    assertEquals(List.of("faults|ch7", "sticky|ch7,hasReset", "firmware|25.0.1", "heard|"),
+        Arrays.asList(pdh.get()));
+    assertTrue(pdh.getLastChange() != pdhStamp);
+    rioStamp = rio.getLastChange();
+    pdhStamp = pdh.getLastChange();
+    loop(150);
+    assertEquals(rioStamp, rio.getLastChange(), "nothing changed: nothing sent");
+    assertEquals(pdhStamp, pdh.getLastChange());
   }
 }

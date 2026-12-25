@@ -350,6 +350,25 @@ public final class SlothTuneTopics {
   public static final String COMMANDS_ACTIVE = ROOT + "/Commands/Active";
 
   /**
+   * Decision 430: the roboRIO's own health ({@link HealthLog}), a double[] in a fixed order: 0 input
+   * voltage, 1 input current, 2 browned out (0 or 1), 3 comms-disable count, 4 CPU temperature (C);
+   * then the 3.3 V, 5 V and 6 V rails in turn (5-8, 9-12, 13-16), each as voltage, current, fault
+   * count, on (0 or 1); 17 the brownout voltage setting. The counts are since the roboRIO powered
+   * on. Read once a second, written when it changes.
+   */
+  public static final String HEALTH_RIO = ROOT + "/Health/Rio";
+
+  /**
+   * Decision 434: the REV PDH's health ({@link HealthLog}), four entries: {@code faults|a,b,c}
+   * (happening now), {@code sticky|a,b,c} (since last cleared), {@code firmware|1.2.3} and
+   * {@code heard|seconds} since its newest frame (empty unless the CAN listener is on). Names:
+   * {@code ch0}-{@code ch23} (that channel's breaker), {@code brownout}, {@code canWarning},
+   * {@code canBusOff}, {@code hasReset}, {@code hardware}, {@code firmware}. No entries at all with
+   * no REV PDH. Read once a second, written when it changes.
+   */
+  public static final String HEALTH_PDH = ROOT + "/Health/Pdh";
+
+  /**
    * The robot's own checks ({@code ModuleWatch}), one entry per check: the laptop monitor's rule
    * name, and the module or motor it is about ("" for the whole robot). The laptop shows these in
    * place of judging the same rules itself.
