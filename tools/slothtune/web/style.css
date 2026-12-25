@@ -2738,8 +2738,8 @@ canvas.plot.resp-plot { height: 170px; }
 .tl-m.tl-error path { fill: var(--bad); }
 .tl-m.tl-warn path { fill: var(--warn); }
 .tl-m.tl-info path { fill: var(--info); }
-.tl-m.hot { background: var(--move); }
-.tl-m.hot path { fill: var(--on-move); }
+.tl-m.hot { background: var(--accent); }
+.tl-m.hot path { fill: var(--accent-ink); }
 .tl-m.on { outline: 2px solid var(--ink); outline-offset: -2px; }
 .tl-m:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .tl-b { position: absolute; height: 20px; box-sizing: border-box; padding: 0 3px; font-size: 12px; line-height: 20px; overflow: hidden; white-space: nowrap; border-radius: 3px; color: var(--ink); }
@@ -2747,7 +2747,7 @@ canvas.plot.resp-plot { height: 170px; }
 .tl-c.tl-kid { background: color-mix(in srgb, var(--c) 14%, var(--panel)); }
 .tl-c.tl-def { opacity: 0.6; }
 .tl-c.tl-int { border-right: 4px double var(--warn); }
-.tl-k-motor { background: color-mix(in srgb, var(--move) 55%, var(--panel)); }
+.tl-k-motor { background: color-mix(in srgb, var(--brand) 30%, var(--panel)); border-left: var(--mark-w) solid var(--brand); }
 .tl-k-button { background: var(--seg); border: 1px solid var(--edge); line-height: 18px; }
 .tl-k-test { background: var(--info-bg); color: var(--info); border-left: var(--mark-w) solid var(--info); }
 .tl-i { position: absolute; top: 0; width: 0; height: 9px; border-left: 2px solid var(--muted); }

@@ -491,7 +491,7 @@ class TheRunsOnTheLaptop(unittest.TestCase):
             src = fh.read()
         body = src[src.index("    def run_test_sync("):src.index("S = Session()")]
         self.assertIn('doc["others"] = others_stood(before, self.link.systems(), (args or {}).get("system"))', body)
-        self.assertLess(body.index('doc["others"] = others_stood('), body.index("runs.save(doc, rep, gains)"))
+        self.assertLess(body.index('doc["others"] = others_stood('), body.index("runs.save(doc, rep, gains"))
 
 
 if __name__ == "__main__":
