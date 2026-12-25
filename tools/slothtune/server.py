@@ -127,6 +127,21 @@ def clean(o):
     return o
 
 
+def others_stood(before, after, system):
+    """Decision 411: where every mechanism but the tested one stood as its run began and as it ended:
+    ``{name: [before, after]}`` (None for a reading the robot didn't give). What an arm holds up depends
+    on where the arm it carries is, so its measured holding volts are only worth comparing with its
+    shape, or saving, with that known. ``before`` and ``after`` are the robot's lists of mechanisms
+    (:meth:`link.Link.systems`) and ``system`` the tested one's index, as the test was asked for."""
+    real = lambda v: v if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else None   # noqa: E731
+    try:
+        own = int(float(system))
+    except (TypeError, ValueError):
+        own = None
+    now = {s["name"]: s.get("position") for s in after}
+    return {s["name"]: [real(s.get("position")), real(now.get(s["name"]))] for s in before if s.get("index") != own}
+
+
 class Session:
     """Everything the GUI is connected to. One per server."""
 
@@ -384,10 +399,12 @@ class Session:
                            "message": "Sending to the robot...", "progress": 0.0, "args": dict(args or {}),
                            "plan": plan}
         gains = self.link.gains()
+        before = []
         if test.startswith("system_"):
             # A mechanism's run keeps the mechanism's own gains ("Elevator/kP"): its report's next
             # change, and the auto-tuner, work from them.
-            for s in self.link.systems():
+            before = self.link.systems()
+            for s in before:
                 gains.update({f"{s['name']}/{k}": g["value"] for k, g in (s.get("gains") or {}).items()})
 
         def on_status(st):
@@ -400,6 +417,11 @@ class Session:
         if not res.accepted:
             self.test_state.update(running=False, state="REFUSED", message=res.message)
             return res, None, None
+        if before:
+            try:
+                doc["others"] = others_stood(before, self.link.systems(), (args or {}).get("system"))
+            except Exception:  # noqa: BLE001 - a position that can't be read never costs a run
+                pass
         try:
             # Decision 401: how warm each motor was as the run ended, kept with it (a motor's resistance, and
             # so its torque for a given volt, changes as it warms: one of the things that moves a score).
@@ -2562,13 +2584,42 @@ def _planned_systems(cfg, reg):
     return out
 
 
+# Decision 411: a saved run's map of holding volts, by its file (a saved run never changes).
+_HOLD_MAPS = {}
+
+
+def _measured_hold(name, data, reg):
+    """Decision 411: what the newest measuring run of this mechanism on this robot says of the volts
+    that hold it, beside its shape (:func:`mechshape.measured`). A run that stopped before its sweeps
+    has no map, so the few newest are tried. Never the simulator's or a practice run's. None without
+    one."""
+    from . import holdmap, mechshape
+    robot = getattr(S.project, "name", None)
+    if not robot:
+        return None
+    for s in runs.newest("system_id", robot=robot, system=name, limit=4):
+        if s["file"] not in _HOLD_MAPS:
+            try:
+                _HOLD_MAPS[s["file"]] = holdmap.measure(runs.load(s["file"]))
+            except (OSError, ValueError):
+                _HOLD_MAPS[s["file"]] = {"ok": False, "why": "The run's file couldn't be read."}
+        m = _HOLD_MAPS[s["file"]]
+        if m.get("ok"):
+            stamp = str(s.get("saved") or "")
+            when = f"{stamp[:4]}-{stamp[4:6]}-{stamp[6:8]}" if stamp[:8].isdigit() else ""
+            return dict(mechshape.measured(name, data, reg, m, when), file=s["file"], env=s.get("env"))
+    return None
+
+
 def api_systems_shape(body):
     """Decisions 409, 410, 413: what a mechanism's shape says (its drawing from the side, the volts that
     hold it across its travel, what the keep-out zones allow), from slothtune.json with the page's
     unsaved numbers laid over it: ``shapes`` (every mechanism's typed shape, so an arm can be planned on
     a lift before either is saved), ``frame``, ``keepouts``, and this mechanism's ``settings``. With
     ``save`` it also lists the edits a save would write (``edits``): the page shows them before any is
-    made. Nothing is saved here and nothing moves."""
+    made; with ``table`` "shape" as well, a holding table measured on the robot gives way to the
+    shape's (the page's way back). ``measured`` is what the newest measuring run says of its holding
+    volts (decision 411). Nothing is saved here and nothing moves."""
     if not S.project:
         return {"ok": False, "error": "Pick a robot project first."}
     import copy
@@ -2601,11 +2652,17 @@ def api_systems_shape(body):
         out["live"] = {n: reg[n]["position"] for n in out["names"]
                        if isinstance((reg.get(n) or {}).get("position"), (int, float)) and math.isfinite(reg[n]["position"])}
         out["saved_table"] = (entries[name].get("gravity") or {}).get("source")
+        out["saved_measured"] = (entries[name].get("gravity") or {}).get("measured")
+        try:
+            out["measured"] = _measured_hold(name, data, reg)
+        except Exception as e:  # noqa: BLE001 - optional: a run that can't be read never costs the view
+            out["measured"] = {"ok": False, "why": f"The measuring run couldn't be read ({type(e).__name__})."}
         if b.get("save"):
             # This mechanism's unsaved settings (its physics) are the Systems tab's own Save: left out here.
             typed = entries[name].get("shape")
             entries[name] = dict(saved.get("systems", {}).get(name) or {}, **({"shape": typed} if typed else {}))
-            out["edits"] = mechshape.save_edits(data, saved, _cad_registered(), readings)
+            out["edits"] = mechshape.save_edits(data, saved, _cad_registered(), readings,
+                                                replace=(name,) if b.get("table") == "shape" else ())
     return out
 
 

@@ -826,7 +826,7 @@ def _in_units(sh, name, settings, registered, units):
     return out
 
 
-def save_edits(data, saved, registered=None, readings=None):
+def save_edits(data, saved, registered=None, readings=None, replace=()):
     """What a save writes to slothtune.json: ``[{"file", "path", "value"}]``.
 
     ``data`` is the file with the page's unsaved numbers laid over it and ``saved`` the file as it is.
@@ -834,8 +834,9 @@ def save_edits(data, saved, registered=None, readings=None):
     changed, and then, for every mechanism with a shape, the tables the robot code looks up: one
     mechanism's weight changes the holding volts of whatever carries it. Each table carries the mark of
     the numbers it was made from (:func:`made_from`). A holding table measured on the robot
-    (``"source": "measured"``) is never replaced by a predicted one. Without ``readings`` a third
-    mechanism is held where each saved table had it.
+    (``"source": "measured"``) is never replaced by a predicted one, except for the mechanisms named in
+    ``replace`` (the page's "go back to the shape's table"). Without ``readings`` a third mechanism is
+    held where each saved table had it.
     """
     saved, data, f, edits = saved or {}, data or {}, "slothtune.json", []
     old, new = saved.get("systems") or {}, data.get("systems") or {}
@@ -865,7 +866,7 @@ def save_edits(data, saved, registered=None, readings=None):
         if not rep.get("ok"):
             continue
         was = old.get(n) or {}
-        if rep["table"] and (was.get("gravity") or {}).get("source") != "measured":
+        if rep["table"] and ((was.get("gravity") or {}).get("source") != "measured" or n in replace):
             table = dict(rep["table"], source="shape", inputs=made_from(rep["names"], after))
             if table != was.get("gravity"):
                 edits.append({"file": f, "path": ["systems", n, "gravity"], "value": table})
@@ -875,6 +876,53 @@ def save_edits(data, saved, registered=None, readings=None):
             if table != was.get("keepout"):
                 edits.append({"file": f, "path": ["systems", n, "keepout"], "value": table})
     return edits
+
+
+def measured(name, data, registered, m, when=""):
+    """Decision 411: what a measuring run says of the volts that hold ``name`` still, beside what its
+    shape predicts. ``m`` is the run's map (:func:`holdmap.measure`) and ``when`` its date.
+
+    ``{"ok": True, "from", "to", "points", "drag", "moving_v", "noise_v", "volts", "pairs", "others",
+    "unplaced", "fit", "spots", "steps", "table"}``: the measured map (:func:`holdmap.measure`); ``fit``
+    how it compares with the shape with the other mechanisms where the run had them
+    (:func:`holdmap.against`; None without a shape, a motor and gearing); ``spots`` where it drags;
+    ``steps`` a lift's handoffs found and expected; ``table`` what would be saved as its holding table.
+    ``unplaced`` lists mechanisms whose place changes what this one holds and that the run didn't
+    record: with any, nothing is compared and no table is offered. ``{"ok": False, "why"}`` when the run
+    has no map to give."""
+    from . import holdmap
+    if not (m or {}).get("ok"):
+        return {"ok": False, "why": (m or {}).get("why") or "The run has no map."}
+    out = dict(m, unplaced=[], fit=None, spots=holdmap.drag_spots(m), steps=None, table=None, when=when)
+    done = lambda t: dict(t, measured=when) if t and when else t   # noqa: E731
+    try:
+        shape = Shape(name, (data or {}).get("systems") or {}, registered)
+        at, per = shape.at, shape._volts_per(shape.at)
+        spans = _spans(shape, registered)
+    except (ShapeError, ValueError):
+        shape = None
+    if shape is None or per is None:
+        # No prediction in volts to lean on: the measurement alone, over the window it swept.
+        out["table"] = done(holdmap.table(m))
+        return out
+    full = _full(shape, spans, m["others"])
+    change = _partner(shape, spans, full, at)[1] if len(shape.names) > 1 else {}
+    out["unplaced"] = [n for n, c in change.items() if n not in m["others"] and c * per > COS_OK_V]
+    lift = None if shape.fourbar else shape.lifts[at]
+    if lift is not None:
+        out["steps"] = holdmap.lift_steps(m, lift, shape._k(at), shape._zero(at))
+    if out["unplaced"]:
+        return out
+
+    def predict(r):
+        e = _effort(shape, full[:at] + [r] + full[at + 1:], at)[1]
+        return None if e is None else e * per
+    out["fit"] = holdmap.against(m, predict)
+    out["predicted"] = [[r, predict(r)] for r, _ in m["points"]]
+    table = hold_table(shape, registered, m["others"])
+    if table:
+        out["table"] = done(holdmap.table(m, table, m["others"].get(table.get("with"))))
+    return out
 
 
 def report(name, data, registered=None, readings=None):

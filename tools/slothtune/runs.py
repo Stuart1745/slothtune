@@ -168,6 +168,26 @@ def list_runs(limit=50):
     return out
 
 
+def newest(test, robot=None, system=None, real=True, limit=1):
+    """The newest runs of one test, newest first: their summaries, at most ``limit``. For one robot
+    and one mechanism when given; with ``real``, never a practice run or the simulator's. Every saved
+    run of that test is looked through (by its summary, not its samples), however many other runs
+    have been saved since."""
+    _load_index()
+    out = []
+    for f in sorted(glob.glob(os.path.join(RUNS, f"*_{test}_*.json")), reverse=True):
+        s = _summary(f)
+        if (not s or s.get("test") != test or (real and (s.get("practice") or s.get("env") == "SIM"))
+                or (robot is not None and s.get("robot") != robot)
+                or (system is not None and s.get("system") != system)):
+            continue
+        out.append(dict(s))
+        if len(out) >= limit:
+            break
+    _save_index()
+    return out
+
+
 LEDGER = os.path.join(DATA, "batteries.json")
 
 

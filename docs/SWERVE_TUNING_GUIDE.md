@@ -612,6 +612,29 @@ registers it. Nothing in this view moves the robot.
    it was made from. Change a mechanism's physics or limits later and the same save rewrites the
    tables that follow; if a table is ever behind its numbers, the list says **saved table out of
    date** beside the mechanism until its shape is saved again. Redeploy afterwards.
+5. **Measured on the robot (optional).** After a measuring run of the mechanism (**Test it**,
+   **Measure it**), the plot gains dots: the volts that really hold it, read off the run's slow
+   sweeps. Going one way the motor's volts are the hold plus what moving costs; coming back, the
+   hold less the same. The average of the two is the hold, and half their difference is the cost
+   of moving. Under the plot the page says how the dots sit beside the shape:
+   - **Within 0.15 V everywhere:** the shape is right.
+   - **One factor** (1.18 times, the same all the way): the form is right and a size is off. More
+     weight or a longer reach than typed, or less gearing.
+   - **The same volts more or less everywhere:** a steady push the shape doesn't have (a spring, a
+     cable), or on a lift more weight riding the whole way than typed.
+   - **Neither:** something shapes the hold that the shape doesn't describe, or its level reading
+     is off.
+   - **It drags** between two readings: moving cost more there than elsewhere at the same speed.
+     Something rubs or binds. Fix it before tuning; no gain makes up for friction that isn't even.
+   - **A lift's handoff:** where the volts step, beside where the rigging says the load is handed
+     over. A step in the wrong place means a section's travel or weight is typed wrong.
+
+   **Save the measured table…** writes what was measured as the table the robot looks up. Where
+   the run swept, the table is the measurement. Past that, and in the rows for another
+   mechanism's other positions, it is the shape corrected by what the run learned. A measured
+   table is kept through later saves of the shape; **Go back to the shape's table…** undoes it.
+   Measure again after the mechanism changes (weight, gearing, a spring). A run keeps where the
+   other mechanisms stood, because what an arm holds up depends on where the arm it carries is.
 
 In `slothtune.json`:
 

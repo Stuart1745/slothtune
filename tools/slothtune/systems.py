@@ -875,6 +875,30 @@ def id_report(doc, entry=None, registered=None, motor=None, aggressiveness=1.0):
             F.append(advisor.finding("warn", f"{name} is level at {off:.1f} degrees, not 0",
                                      "REV's kCos assumes the position reads 0 when the arm is level. Either zero the "
                                      f"encoder so level reads 0, or the gravity it holds is off by cos({off:.0f} degrees)."))
+    # Decision 411: the hold across its travel, read straight off the slow sweeps (holdmap.py), beside
+    # the one number the fit gives it. Where they part, a table follows it better than any one gain.
+    hold_map = None
+    if positional:
+        from . import holdmap
+        hm = holdmap.measure(doc)
+        law = None
+        if kind == "ELEVATOR":
+            law = lambda p: fit["kG"]                                                # noqa: E731
+        elif angle is not None and arpu:
+            law = lambda p: fit["kG"] * math.cos(p * arpu - fit["offset_rad"])        # noqa: E731
+        if hm.get("ok") and law:
+            at, miss = max(((p, abs(v - law(p))) for p, v in hm["points"]), key=lambda q: q[1])
+            hold_map = {"miss": miss, "at": at, "spots": holdmap.drag_spots(hm), "noise_v": hm.get("noise_v")}
+            if miss > max(holdmap.CLOSE_V, 3.0 * (hm.get("noise_v") or 0.0)):
+                F.append(advisor.finding("warn", f"One {'kG' if kind == 'ELEVATOR' else 'kG with its cosine'} misses what holds {name} by up to {miss:.2f} V",
+                                         f"Read off its slow sweeps, the volts that hold it still are {miss:.2f} V from that one number at "
+                                         f"{at:.4g} {units or 'of its units'}. A lift's sections handing the load over, a spring or a linkage "
+                                         "does that. Its Shape and limits view draws the measured hold beside its shape and can save it as a "
+                                         "table the robot looks up."))
+            for spot in hold_map["spots"]:
+                F.append(advisor.finding("warn", f"{name} drags between {spot['from']:.4g} and {spot['to']:.4g} {units or 'of its units'}",
+                                         f"Moving cost {spot['extra']:.2f} V more there than elsewhere at the same speed: something rubs or "
+                                         "binds (a bearing block, a cable, a bent tube). Friction that isn't even makes every gain a compromise."))
     if mech and positional is not None:
         ff = mechanics.feedforward(mech)
         k_rad = k_units  # code units per radian (per meter for an elevator)
@@ -947,7 +971,7 @@ def id_report(doc, entry=None, registered=None, motor=None, aggressiveness=1.0):
     return dict(base, summary=summary, findings=F, next=nxt, options=options, fit=fit, model=model, shown=shown, current=current,
                 model_save=None if sim else save,
                 delay_s=delay, filter=filt, ratio_v=ratio_v, per=per, battery_low=low, volts_comp=vcomp,
-                computed=computed, basis=basis, applied_volts=use_applied)
+                computed=computed, basis=basis, applied_volts=use_applied, hold_map=hold_map)
 
 
 def model_gains(basis, aggressiveness=1.0, integral=True):

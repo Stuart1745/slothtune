@@ -207,14 +207,93 @@ const MechShape = (() => {
   // ---------------------------------------------------------------- holding volts
   function holdPlot(cv, rep) {
     const c = rep.curve, u = shownIn(st.name), now = rep.view.readings[st.name];
-    const ys = c.points.map(p => p[1]).concat(((c.plain || {}).points || []).map(p => p[1]));
+    // Decision 411: what a measuring run found, beside the shape's line (volts only: a shape without
+    // its motor and gearing is drawn in newtons, which the run's volts can't sit beside).
+    const m = rep.measured && rep.measured.ok && c.unit === "V" ? rep.measured : null;
+    const ys = c.points.map(p => p[1]).concat(((c.plain || {}).points || []).map(p => p[1]), m ? m.points.map(p => p[1]) : []);
     const lo = Math.min(0, ...ys), hi = Math.max(0, ...ys);
     Plot.draw(cv, { xlabel: `${st.name}, ${u.label}`, ylabel: c.unit === "V" ? "V" : c.unit === "N" ? "N" : "N·m",
       empty: "The volts that hold it still across its travel show here", series: !c.points.length ? [] : [
         { x: [now * u.k, now * u.k], y: [lo, hi], color: "--muted", width: 1, dash: [2, 3], label: "now" },
         { x: ((c.plain || {}).points || []).map(p => p[0] * u.k), y: ((c.plain || {}).points || []).map(p => p[1]), color: "--sp", dash: [6, 4], width: 1.6,
           label: (c.plain || {}).gain === "kG" ? "one kG" : "one kCos", learn: "kG" },
-        { x: c.points.map(p => p[0] * u.k), y: c.points.map(p => p[1]), color: "--s0", width: 2, label: "holds it", learn: "hold_band" }] });
+        { x: c.points.map(p => p[0] * u.k), y: c.points.map(p => p[1]), color: "--s0", width: 2, label: "holds it", learn: "hold_band" }]
+        .concat(m ? [{ x: m.points.map(p => p[0] * u.k), y: m.points.map(p => p[1]), color: "--s1", points: true, label: "measured", learn: "system_id" }] : []) });
+  }
+
+  // ---------------------------------------------------------------- measured on the robot (decision 411)
+  // Whether the drawing has the other mechanisms where the measuring run had them: the shape's line
+  // and the measured points are only the same question when it does.
+  function elsewhere(rep) {
+    const o = (rep.measured || {}).others || {};
+    return rep.names.filter(n => n !== st.name && fin(o[n])).filter(n => {
+      const sp = rep.view.spans[n];
+      return Math.abs(o[n] - rep.view.readings[n]) > 0.02 * Math.abs(sp.to - sp.from);
+    });
+  }
+
+  function measuredHtml(rep) {
+    const m = rep.measured, s = ctx.s, u = shownIn(st.name), out = [];
+    const place = r => `${n3(r * u.k)} ${esc(u.label)}`;
+    // Volts to the hundredth: finer than that is not something a measuring run knows.
+    const vv = x => String(+(+x).toFixed(2)), within = x => vv(Math.max(Math.abs(+x), 0.01));
+    if (!m || !m.ok) {
+      return s.planned ? "" : `<p class="muted" data-tip="sys.shape-measured">Optional: after a measuring run of ${esc(s.name)} on the robot (Test it, Measure it), what it really takes to hold shows here beside the shape${m && m.why ? `. The newest run has none: ${esc(m.why)}` : "."}</p>`;
+    }
+    const f = m.fit, when = m.when ? ` ${esc(m.when)}` : "";
+    const stood = Object.entries(m.others || {}).filter(([n]) => rep.names.includes(n) && n !== st.name)
+      .map(([n, r]) => `${esc(n)} at ${n3(r * U.sys(units(n)).k)} ${esc(U.sys(units(n)).label)}`).join(", ");
+    let say;
+    if ((m.unplaced || []).length) {
+      say = `<span class="warn-ink">that run didn't record where ${esc(m.unplaced.join(" and "))} stood, which changes what ${esc(s.name)} holds up. Measure it again to compare it with the shape and to save it.</span>`;
+    } else if (!f) {
+      say = rep.curve.unit === "V" ? "there is too little of it to compare with the shape."
+        : "the shape has no motor and gearing yet, so it has no volts to compare. The measured volts can still be saved as its table.";
+    } else if (f.verdict === "match") {
+      say = `it holds within <b>${within(f.miss)} V</b> of what the shape says everywhere it swept. The shape is right.`;
+    } else if (f.verdict === "scale") {
+      say = `it takes <b>${n3(f.scale)} times</b> the volts the shape says, the same all the way (within ${within(f.scaled_miss)} V once scaled): ${f.scale > 1
+        ? "more weight or a longer reach than typed, or less gearing" : "less weight or a shorter reach than typed, more gearing, or a spring helping"}.`;
+    } else if (f.verdict === "offset") {
+      say = `it takes <b>${vv(Math.abs(f.offset))} V ${f.offset > 0 ? "more" : "less"}</b> than the shape says, the same all the way (within ${within(f.offset_miss)} V of it then): ${f.offset > 0
+        ? (rep.lift ? "more weight riding the whole way than typed (the carriage, what it carries)" : "a steady pull the shape doesn't have (a spring, a cable)")
+        : (rep.lift ? "less weight riding the whole way than typed, or a constant-force spring helping" : "a steady help the shape doesn't have (a gas spring, a constant-force spring)")}.`;
+    } else if (f.verdict === "far") {
+      say = `<span class="warn-ink">it takes <b>${n3(f.scale)} times</b> the volts the shape says. That is not a small correction: check its motor and gearing (1. Its physics) and its weights before trusting either.</span>`;
+    } else {
+      say = `the shape misses by up to <b>${vv(f.miss)} V</b> (at ${place(f.miss_at)}), and no one factor fixes it: something holds or pulls it that the shape doesn't have (a spring, a cable, a weight left out)${rep.lift ? "" : ", or its level reading is off"}.`;
+    }
+    out.push(`<p data-tip="sys.shape-measured"><b>Measured on the robot${when}</b>${stood ? ` (with ${stood})` : ""}: ${say}</p>`);
+    const off = elsewhere(rep);
+    if (off.length) out.push(`<p class="muted">The drawing has ${esc(off.join(" and "))} somewhere else, so its line is for another pose than the dots. <button class="btn small" id="shp-there" data-tip="sys.shape-measured-there">Put ${off.length > 1 ? "them" : "it"} where the run had ${off.length > 1 ? "them" : "it"}</button></p>`);
+    (m.spots || []).forEach(d => out.push(`<p class="warn-ink">Moving costs <b>${vv(d.extra)} V more</b> between ${n3(d.from * u.k)} and ${place(d.to)} than elsewhere: something rubs or binds there (a bearing block, a cable, a bent tube).</p>`));
+    const st2 = m.steps;
+    if (st2) {
+      st2.pairs.forEach(p => out.push(p.found == null
+        ? `<p class="warn-ink">No step in the volts where the rigging hands the load over, at ${place(p.predicted)}: check the sections' travel and weights.</p>`
+        : `<p>The load is handed over at ${place(p.found)}, where the rigging says (${place(p.predicted)}).</p>`));
+      st2.extra.forEach(x => out.push(`<p class="warn-ink">A step of ${vv(Math.abs(x.to - x.from))} V at ${place(x.at)} that the sections typed don't explain: a section's travel or weight is off, or a spring lets go there.</p>`));
+    }
+    if (m.noise_v != null) {
+      out.push(m.noise_v > 0.1 ? `<p class="warn-ink">Its slow sweeps and its fast ones disagree by ${vv(m.noise_v)} V: it didn't answer the same way twice (slack, a slipping belt), so read the dots with care.</p>`
+        : `<p class="muted">Its slow sweeps and its fast ones agree within ${within(m.noise_v)} V. Moving at the slow speed cost ${vv(m.moving_v)} V (friction and back-EMF).</p>`);
+    }
+    const kept = rep.saved_table === "measured";
+    const newer = kept && m.when && rep.saved_measured && m.when !== rep.saved_measured;
+    out.push(`<p class="row">${kept ? `<span>The robot's table is the one measured${rep.saved_measured ? ` ${esc(rep.saved_measured)}` : ""}.</span>` : ""}
+      ${m.table && (!kept || newer) ? `<button class="btn small" id="shp-msave" data-tip="sys.shape-measured-save">${newer ? "Save this newer measurement" : "Save the measured table"}…</button>` : ""}
+      ${kept ? `<button class="btn small" id="shp-mback" data-tip="sys.shape-measured-back">Go back to the shape's table…</button>` : ""}</p>`);
+    return out.join("");
+  }
+
+  // The measured table is saved on its own: it is evidence, not something worked out from the numbers typed.
+  async function saveMeasured() {
+    const m = st.rep && st.rep.measured;
+    if (!m || !m.table) return;
+    if (await App.previewAndSave({ kind: "edit", file: "slothtune.json", path: ["systems", st.name, "gravity"], value: m.table }, `${st.name}: its holding volts as measured`)) {
+      App.toast("Saved. The robot loads it the next time its code is deployed.", 7000);
+      ctx.hooks.reload();
+    }
   }
 
   function holdWords(rep) {
@@ -345,6 +424,11 @@ const MechShape = (() => {
     $("#shp-notes", host).innerHTML = (rep.notes || []).map(n => `<p class="muted">${esc(n)}</p>`).join("");
     holdPlot($("#shp-plot", host), rep);
     $("#shp-hold", host).innerHTML = holdWords(rep);
+    $("#shp-measured", host).innerHTML = measuredHtml(rep);
+    const there = $("#shp-there", host), msave = $("#shp-msave", host), mback = $("#shp-mback", host);
+    if (there) there.onclick = () => { elsewhere(st.rep).forEach(n => { st.readings[n] = st.rep.measured.others[n]; }); pose._key = ""; ask(true); };
+    if (msave) msave.onclick = saveMeasured;
+    if (mback) mback.onclick = () => save("shape");
     $("#shp-limits", host).innerHTML = limitsHtml(rep);
     const map = $("#shp-map", host);
     if (map) drawMap(map, rep.limits);
@@ -369,9 +453,10 @@ const MechShape = (() => {
 
   // The server lists what a save writes: each shape that changed, the frame and zones, and every table
   // that follows from them (one mechanism's weight changes the holding volts of what carries it).
-  async function save() {
+  // ``table`` "shape": a holding table measured on the robot gives way to the shape's (the way back).
+  async function save(table) {
     const btn = $("#shp-save", host);
-    const r = await App.api("/api/systems/shape", Object.assign(body(), { save: true }));
+    const r = await App.api("/api/systems/shape", Object.assign(body(), { save: true }, table === "shape" ? { table } : {}));
     if (!r || !r.ok) { App.refuse(btn, (r || {}).error || "The app didn't answer."); return; }
     if (!(r.edits || []).length) { App.toast("Nothing to save: slothtune.json already has it this way."); return; }
     const names = [...new Set(r.edits.filter(e => e.path[0] === "systems").map(e => e.path[1]))];
@@ -414,6 +499,7 @@ const MechShape = (() => {
         <h3 data-tip="sys.shape-hold">The volts that hold it still</h3>
         <div class="plotwrap"><canvas class="plot short" id="shp-plot" role="img" aria-label="The volts that hold ${esc(s.name)} still across its travel"></canvas></div>
         <div id="shp-hold" class="small"></div>
+        <div id="shp-measured" class="small"></div>
         <h3 data-tip="sys.shape-zones">Keep-outs and limits</h3>
         <div class="shp-form small" id="shp-zones">${zonesHtml()}</div>
         <div id="shp-limits" class="small"></div>`
@@ -424,7 +510,7 @@ const MechShape = (() => {
     if (!sh) return;
     wireForm($("#shp-form", host));
     wireForm($("#shp-zones", host));
-    $("#shp-save", host).onclick = save;
+    $("#shp-save", host).onclick = () => save();
     mark();
     if (watch) watch.disconnect();
     // The drawing is made at the size it shows, so its words stay readable: drawn again when that changes.
