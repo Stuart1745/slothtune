@@ -522,12 +522,40 @@ const Systems = (() => {
   // The test panel: the closed-loop test, or game pieces sensed by current and held by a limit.
   // Decisions 409, 410, 413: a pivot or elevator also has its shape (shape.js): drawn from the side,
   // the volts that hold it, and the limits its keep-out zones allow.
-  const viewNow = () => view === "shape" && !positional(current()) ? "test" : view;
+  const viewNow = () => (view === "shape" || view === "response") && !positional(current()) ? "test" : view;
   const viewSeg = () => `<div class="seg" id="sys-view" role="group" aria-label="Show">${[["test", "Test it"], ["pieces", "Game pieces"]]
-    .concat(positional(current()) ? [["shape", "Shape and limits"]] : []).map(([k, l]) =>
+    .concat(positional(current()) ? [["shape", "Shape and limits"], ["response", "Response"]] : []).map(([k, l]) =>
     `<button data-view="${k}" class="${viewNow() === k ? "on" : ""}" aria-pressed="${viewNow() === k}" data-tip="sys.view-${k}">${l}</button>`).join("")}</div>`;
   function wireView(box) {
     $$("#sys-view [data-view]", box).forEach(b => b.onclick = () => { view = b.dataset.view; paintTest(); });
+  }
+
+  // Decision 412 (optional): the mechanism's newest step test read against its moving goal, or with
+  // none yet, what the gains worked out from its measured model do. Gains it works out for a wanted
+  // answer go into the gains box on the left; Apply live there sends them.
+  let respKind = "step";
+  function paintResponse(box, s) {
+    const seg = () => `${viewSeg()}
+      <div class="row spread"><h3 data-tip="sys.response">Its response</h3>
+        <div class="seg" id="sys-resp-kind" role="group" aria-label="Read">${[["step", "Its last step test"], ["model", "Its measured model"]].map(([k, l]) =>
+          `<button data-kind="${k}" class="${respKind === k ? "on" : ""}" aria-pressed="${respKind === k}" data-tip="sys.response-${k}">${l}</button>`).join("")}</div></div>`;
+    const q = last && last._file && respKind === "step" ? { file: last._file } : { system: s.name, kind: respKind };
+    Response.paint(box, q, { head: seg, unit: unit(s),
+      none: respKind === "step" ? `No step test of ${s.name} is saved yet: run one from Test it, then look here.`
+        : `${s.name} has not been measured yet: Auto-tune, measure then compute, measures it.`,
+      wire: el => {
+        wireView(el);
+        $$("#sys-resp-kind [data-kind]", el).forEach(b => b.onclick = () => { respKind = b.dataset.kind; paintTest(); });
+      },
+      use: values => {
+        // Into the gains box as typed, for Apply live to send: never sent from here.
+        let put = 0;
+        Object.entries(values || {}).forEach(([k, v]) => {
+          const inp = $(`#sys-setup [data-g="${CSS.escape(k.split("/").pop())}"]`, root);
+          if (inp) { inp.value = String(+(+v).toPrecision(6)); put++; }
+        });
+        App.toast(put ? "In the gains box on the left. Apply live sends them; then run the step test again." : `${s.name}'s gains aren't shown to set: connect to the robot first.`, 7000);
+      } });
   }
 
   function paintTest() {
@@ -538,6 +566,7 @@ const Systems = (() => {
       MechShape.paint(box, s, data, { head: viewSeg, wire: wireView, reload: load, setup: paintSetup, settings: () => Object.assign({}, s.settings, edits) });
       return;
     }
+    if (viewNow() === "response") { paintResponse(box, s); return; }
     const p = scaled(s), env = App.env(), { label, k } = unit(s), u = esc(label);
     const where = ["BLOCKS", "FIELD", "SIM"].includes(env);
     // What keeps Run off, said beside it when Ctrl+Enter presses it anyway (decision 160).

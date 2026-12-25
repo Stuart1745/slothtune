@@ -662,7 +662,7 @@ STEP_OVERSHOOT = 15.0  # a speed loop softened until a jump to its speed oversho
 
 def compute(model, kind, volts, delay_s, move, current_limit_a=None, motor="NEO", motors=1, aggressiveness=1.0,
             angle_rad_per_unit=None, position_delay_s=POSITION_DELAY_S, control=None, period=SPARK_DT, use_kd=True,
-            profile=None, kd_max=None, integral=True):
+            profile=None, kd_max=None, integral=True, pd=None):
     """Gains and limits for an identified mechanism, in its own units and volts: positional loops by
     LQR (the position error worth 7 V is 2% of the move, divided by ``aggressiveness``), speed loops
     by SIMC (tau_c = the delay, divided by ``aggressiveness``). ``aggressiveness`` is the one setting
@@ -695,7 +695,11 @@ def compute(model, kind, volts, delay_s, move, current_limit_a=None, motor="NEO"
 
     ``kd_max`` (volts per unit a second): the most kD may be. A SPARK's D term acts on the change of
     the error each millisecond, so each encoder count is a kick; a kD past this makes a 1 ms pulse
-    of more than COUNT_KICK at every count, heard as a buzz. Held there, kP is softened to suit."""
+    of more than COUNT_KICK at every count, heard as a buzz. Held there, kP is softened to suit.
+
+    ``pd`` ``{"kP", "kD"}`` (volts per unit, volts per unit a second; decision 412): a position loop's
+    gains chosen another way (a wanted second-order answer) in place of the LQR's. kD is still held to
+    ``kd_max`` and left out without ``use_kd``, and the prediction is the same simulation."""
     positional = kind in ("ELEVATOR", "PIVOT")
     mm = maxmotion(model, volts, current_limit_a, motor, motors, move if positional else None)
     gains = {"kS": model["kS"], "kV": model["kV"], "kA": model["kA"]}
@@ -715,7 +719,11 @@ def compute(model, kind, volts, delay_s, move, current_limit_a=None, motor="NEO"
     softened = 1.0
     ohms = STALL_OHMS.get(motor, 12 / 105)
     lim = dict(current_limit_a=current_limit_a, ohms=ohms)
-    if positional:
+    if positional and pd:
+        kd = max(0.0, float(pd.get("kD") or 0.0)) if use_kd else 0.0
+        capped = kd_max is not None and kd > kd_max
+        gains = dict(gains, kP=max(0.0, float(pd["kP"])), kD=min(kd, kd_max) if capped else kd, kI=0.0, kd_capped=capped)
+    elif positional:
         # The LQR, then its own check: the model run with the delay and the controller's period. An
         # aggressive regulator compensated for a delay longer than its step can come out wrong (kP
         # below zero, ringing); softened a step at a time (the position error worth 7 V allowed half

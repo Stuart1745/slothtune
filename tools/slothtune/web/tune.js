@@ -227,7 +227,8 @@ const Tune = (() => {
           <div class="seg" id="paneseg" role="radiogroup" aria-label="Show">
             <button data-pane="report" data-tip="tune.pane.report">Goals and advice</button>
             <button data-pane="whatif" data-tip="tune.whatif">What if…</button>
-            <button data-pane="story-panel" data-tip="tune.story">What this run shows</button></div>
+            <button data-pane="story-panel" data-tip="tune.story">What this run shows</button>
+            <button data-pane="response" data-tip="tune.pane.response">Response</button></div>
           <div class="pane" id="report" hidden></div>
           <div class="pane" id="whatif" hidden>
             <div class="row spread"><span class="small"><span class="term" tabindex="0" data-learn="what_if">What if…</span></span><span class="small" id="wi-quality"></span></div>
@@ -240,6 +241,8 @@ const Tune = (() => {
             <h3 id="story-head" class="sr" data-quiet>What this run shows</h3>
             <ol id="story" class="story small"></ol>
           </div>
+          <!-- Decision 412 (optional): a steering step test read as a second-order answer. Read only when opened. -->
+          <div class="pane" id="response" hidden></div>
         </div>
       </div>
     </div>`;
@@ -249,7 +252,7 @@ const Tune = (() => {
   // before ([hidden] = nothing to show); this picks which of the available ones is in view.
   let pane = "report";
   function paintPanes() {
-    const box = $("#panes", root), ids = ["report", "whatif", "story-panel"];
+    const box = $("#panes", root), ids = ["report", "whatif", "story-panel", "response"];
     const has = Object.fromEntries(ids.map(id => [id, !$("#" + id, root).hidden]));
     // A live run: the last run's advice steps aside. Written only on change: this runs from a watcher on
     // [hidden], and writing the same value again is a change it sees, so it would call itself forever.
@@ -263,7 +266,26 @@ const Tune = (() => {
     });
     App.paintRadios($("#paneseg", root).parentNode);
   }
-  function showPane(id) { pane = id; paintPanes(); }
+  function showPane(id) { pane = id; paintPanes(); paintResponse(); }
+
+  // Decision 412: the second-order reading of a steering step test. Offered for a saved steering run,
+  // and read only while its pane is the one in view (fitting the steps takes the server a moment).
+  let responseFor = "";
+  function paintResponse() {
+    const el = $("#response", root);
+    const on = !!(current && current.test === "steer_step" && current._file);
+    setHidden(el, !on);
+    if (!on) { responseFor = ""; el.innerHTML = ""; return; }
+    const q = { file: current._file, pod: stage === "pod" ? podName() : "" };
+    const want = `${q.file}|${q.pod}`;
+    if (pane !== "response" || responseFor === want) return;
+    responseFor = want;
+    Response.paint(el, q, { use: values => {
+      Object.assign(edits, podifyAll(values));
+      paintGains();
+      App.toast(target === "practice" ? "In the gains box. Press Use these, then Run, to see what it does." : "In the gains box. Apply live and Run to see what the robot really does.", 6000);
+    } });
+  }
   $$("#paneseg button", root).forEach(b => b.onclick = () => showPane(b.dataset.pane));
   new MutationObserver(paintPanes).observe($("#panes", root), { attributes: true, attributeFilter: ["hidden"], subtree: true });
 
@@ -962,6 +984,7 @@ const Tune = (() => {
     sel.value = String(xmod);
     paintStory();
     paintWhatIf();
+    paintResponse();
   }
 
   function paintSteps() {

@@ -2623,3 +2623,17 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 .sys-plan summary { cursor: pointer; }
 .sys-plan .row { flex-wrap: wrap; gap: 4px 8px; margin-top: 4px; }
 @media (max-width: 1700px) { .shp, .shp-map { grid-template-columns: 1fr; } }
+/* Decision 412: a run read as a second-order answer (response.js), in Tune's pane and Systems' view. */
+.resp { display: grid; gap: 8px; min-width: 0; align-content: start; }
+.resp-facts { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; }
+.resp-facts b { font-weight: 600; }
+canvas.plot.resp-plot { height: 170px; }
+#tab-tune canvas.plot.resp-plot { height: clamp(110px, calc((var(--work-h) - 420px) * .3), 170px); }
+/* A note's word, then its sentence beside it however long it runs. */
+.resp .finding .head { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px; align-items: baseline; }
+.resp-lines > .finding { padding: 6px 0; }
+.resp-lines .why, .resp-result .why { color: var(--ink); }
+.resp-design { display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid var(--rule); }
+.resp-design .row { flex-wrap: wrap; }
+.resp-result { display: grid; gap: 6px; }
+.resp-result > p { margin: 0; }

@@ -11,7 +11,8 @@ Three things live here, all plain math with no robot attached:
 
 * :func:`fit` reads a recorded step and names its natural frequency, damping ratio and dead time,
   with a score for how well that description fits. It works on any position step: a swerve pod's
-  steering, an arm, a lift.
+  steering, an arm, a lift. :func:`fit_tracking` does the same for a move that followed a motion
+  profile, where the target moves instead of jumping.
 * :func:`pd_for` and :func:`wants` go the other way for a mechanism whose model is known
   (``volts = kV * speed + kA * acceleration``, the feedforward holding gravity and friction): from
   "settle in this long with at most this much overshoot" to kP and kD. :func:`pi_for` does the same
@@ -191,6 +192,126 @@ def fit(t, y, target, start=None, max_points=160):
             "settle_s": shape["settle_s"], "overshoot_pct": shape["overshoot_pct"]}
 
 
+def _advance(wn, zeta, dt):
+    """A second-order answer carried forward ``dt`` with its target held: the four numbers ``a`` with
+    ``y, v -> u + a0 (y - u) + a1 v,  a2 (y - u) + a3 v``. Exact for any ``dt``, however stiff."""
+    s = zeta * wn
+    if abs(zeta - 1.0) < 1e-6:
+        e = math.exp(-wn * dt)
+        return e * (1.0 + wn * dt), e * dt, -e * wn * wn * dt, e * (1.0 - wn * dt)
+    if zeta < 1.0:
+        wd = wn * math.sqrt(1.0 - zeta * zeta)
+        e, c, sn = math.exp(-s * dt), math.cos(wd * dt), math.sin(wd * dt)
+        return e * (c + s / wd * sn), e * sn / wd, -e * wn * wn / wd * sn, e * (c - s / wd * sn)
+    root = wn * math.sqrt(zeta * zeta - 1.0)
+    p, q = -s + root, -s - root     # its two decay rates, the slow one first
+    ep, eq = math.exp(p * dt), math.exp(q * dt)
+    return (p * eq - q * ep) / (p - q), (ep - eq) / (p - q), p * q * (eq - ep) / (p - q), (p * ep - q * eq) / (p - q)
+
+
+def follow(zeta, wn, t, sp, delay=0.0, start=None, gain=1.0):
+    """Where a second-order answer is at each time in ``t`` while its target moves as ``sp`` did (a
+    motion profile): from rest at ``start`` (default the first target), following ``gain`` of the
+    target's travel, ``delay`` late. ``t`` evenly spaced."""
+    n = len(t)
+    if n == 0:
+        return []
+    dt = (t[-1] - t[0]) / (n - 1) if n > 1 else 0.0
+    a0, a1, a2, a3 = _advance(wn, zeta, dt) if dt > 0 else (1.0, 0.0, 0.0, 1.0)
+    y0 = sp[0] if start is None else start
+    late = delay / dt if dt > 0 else 0.0
+    y, v, out = y0, 0.0, [y0]
+    for k in range(1, n):
+        # The target over this step: what it was ``delay`` ago, at the step's middle.
+        at = min(max(k - 0.5 - late, 0.0), n - 1.0)
+        i = min(int(at), n - 2)
+        u = y0 + gain * (sp[i] + (sp[i + 1] - sp[i]) * (at - i) - sp[0])
+        y, v = u + a0 * (y - u) + a1 * v, a2 * (y - u) + a3 * v
+        out.append(y)
+    return out
+
+
+def fit_tracking(t, y, sp, max_points=240):
+    """A recorded move that followed a moving target (a motion profile), described as a second-order
+    answer to that target. :func:`fit` reads a jump; this reads any move.
+
+    ``t``, ``y``, ``sp``: the samples, the target moving and then holding. Returns None with too little
+    to read; else what :func:`fit` returns, plus ``lag_s`` (how far behind the target it runs while the
+    target moves steadily: ``2 * zeta / wn`` plus the dead time) and ``zeta_known``: False when the
+    move was too gentle to tell the damping from the speed (a slow profile never makes a loop swing,
+    so only the lag is certain; a quicker move, or a jump, tells them apart)."""
+    rows = [(a, b, c) for a, b, c in zip(t, y, sp) if all(x is not None and math.isfinite(x) for x in (a, b, c))]
+    if len(rows) < MIN_POINTS:
+        return None
+    t0, t1 = rows[0][0], rows[-1][0]
+    travel = max(r[2] for r in rows) - min(r[2] for r in rows)
+    if t1 <= t0 or travel < 1e-9:
+        return None
+    n = min(max_points, len(rows))
+    dt = (t1 - t0) / (n - 1)
+
+    def even(col):   # onto an even clock: the fit steps the answer forward a fixed time at a go
+        out, k = [], 0
+        for i in range(n):
+            x = t0 + dt * i
+            while k + 1 < len(rows) - 1 and rows[k + 1][0] <= x:
+                k += 1
+            (xa, va), (xb, vb) = (rows[k][0], rows[k][col]), (rows[k + 1][0], rows[k + 1][col])
+            out.append(va if xb <= xa else va + (vb - va) * min(max((x - xa) / (xb - xa), 0.0), 1.0))
+        return out
+    ts, ys, us = [dt * i for i in range(n)], even(1), even(2)
+    tail = max(3, n * 15 // 100)
+    went = us[-1] - us[0]
+    gain = (_median(ys[-tail:]) - ys[0]) / went if abs(went) > 0.2 * travel else 1.0
+    if abs(gain) < 0.2:
+        return None
+    mean_y = sum(ys) / n
+    sst = sum((b - mean_y) ** 2 for b in ys) or 1e-12
+    t_end = ts[-1]
+
+    def sse(x):
+        wn, zeta, delay = math.exp(x[0]), math.exp(x[1]), x[2]
+        penalty = 0.0
+        if not WN_RANGE[0] <= wn <= WN_RANGE[1]:
+            penalty += 1e3 * (math.log(wn / min(max(wn, WN_RANGE[0]), WN_RANGE[1]))) ** 2
+            wn = min(max(wn, WN_RANGE[0]), WN_RANGE[1])
+        if not ZETA_RANGE[0] <= zeta <= ZETA_RANGE[1]:
+            penalty += 1e3 * (math.log(zeta / min(max(zeta, ZETA_RANGE[0]), ZETA_RANGE[1]))) ** 2
+            zeta = min(max(zeta, ZETA_RANGE[0]), ZETA_RANGE[1])
+        if delay < 0 or delay > 0.25 * t_end:
+            penalty += 1e3 * (min(delay, 0.0) ** 2 + max(0.0, delay - 0.25 * t_end) ** 2) / (t_end ** 2)
+            delay = min(max(delay, 0.0), 0.25 * t_end)
+        got = follow(zeta, wn, ts, us, delay, ys[0], gain)
+        return sum((a - b) ** 2 for a, b in zip(got, ys)) + penalty * sst
+
+    # Where to start looking: how far behind the target it ran while the target moved, which a
+    # second-order answer makes 2 * zeta / wn.
+    moving = [i for i in range(1, n) if abs(us[i] - us[i - 1]) > 0.2 * travel / n]
+    behind = [abs(us[i] - ys[i]) / (abs(us[i] - us[i - 1]) / dt) for i in moving]
+    lag = min(max(_median(behind) if behind else dt, 0.25 * dt), 0.5 * t_end)
+    best = None
+    for z0, share in ((0.7, 1.0), (1.0, 1.0), (0.4, 1.0), (1.5, 1.0), (0.7, 0.5)):
+        w0 = min(max(2.0 * z0 / (lag * share), WN_RANGE[0]), WN_RANGE[1])
+        x, v = _nelder_mead(sse, [math.log(w0), math.log(z0), lag * (1.0 - share)], 0.25, 160)
+        if best is None or v < best[1]:
+            best = (x, v)
+    x, v = _nelder_mead(sse, best[0], 0.05, 120)
+    if v > best[1]:
+        x, v = best
+    wn = min(max(math.exp(x[0]), WN_RANGE[0]), WN_RANGE[1])
+    zeta = min(max(math.exp(x[1]), ZETA_RANGE[0]), ZETA_RANGE[1])
+    delay = min(max(x[2], 0.0), 0.25 * t_end)
+    # Was the damping really seen? The same lag with twice and with half the damping (and the speed
+    # to match): a move that tells them apart fits clearly worse there.
+    floor = max(v, 1e-4 * sst)
+    other = min(sse([math.log(wn * k), math.log(min(max(zeta * k, ZETA_RANGE[0]), ZETA_RANGE[1])), delay]) for k in (2.0, 0.5))
+    shape = times(zeta, wn, delay=delay)
+    return {"wn": wn, "hz": wn / (2.0 * math.pi), "zeta": zeta, "delay_s": delay, "gain": gain,
+            "r2": 1.0 - v / sst, "kind": kind_of(zeta), "rise_s": shape["rise_s"],
+            "settle_s": shape["settle_s"], "overshoot_pct": shape["overshoot_pct"],
+            "lag_s": 2.0 * zeta / wn + delay, "zeta_known": other > 1.5 * floor}
+
+
 def typical(fits):
     """Several steps' fits as one: the median of each number, and how far apart they were."""
     fits = [f for f in fits if f]
@@ -202,6 +323,9 @@ def typical(fits):
     out["wn_spread"] = (max(f["wn"] for f in fits) - min(f["wn"] for f in fits)) / out["wn"] if out["wn"] else 0.0
     out["kind"] = kind_of(out["zeta"])
     out["overshoot_pct"] = overshoot_of(out["zeta"])
+    if any("lag_s" in f for f in fits):
+        out["lag_s"] = _median([f["lag_s"] for f in fits if "lag_s" in f])
+        out["zeta_known"] = sum(1 for f in fits if f.get("zeta_known")) * 2 > len(fits)
     return out
 
 

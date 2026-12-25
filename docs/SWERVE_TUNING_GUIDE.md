@@ -671,6 +671,46 @@ double goal = wrist.clampAllowed(wanted);
   zone is the code's decision, with `clampAllowed`.
 - With a table saved, leave the SPARK's own kG and kCos at 0: the table replaces them.
 
+### Why it moves the way it does (Response, optional)
+
+The goals and the advice judge a run. **Response** is the deeper look for when they have run out:
+it reads a saved run as a *second-order answer*, a weight on a spring with a damper, which is how
+a position loop on a motor behaves. It is optional, and it is only worked out when you open it
+(fitting the steps takes the laptop a moment). Nothing in it moves the robot or sends a gain.
+
+- **Tune drive train**, the **Response** pane beside *Goals and advice*, for a steering step test:
+  the biggest steps of each pod.
+- **Systems**, the **Response** view of a pivot or an elevator: its newest step test, read against
+  its moving goal, or what the gains worked out from its measured model do.
+
+| It says | Meaning |
+|---|---|
+| Damping ratio | How quickly a swing dies out. Under 1 it goes past its target and comes back; about 0.7 is the usual aim (a few percent of overshoot). kD and the motor's own back-EMF raise it. |
+| Natural frequency | How fast the loop answers. kP sets it: twice the frequency settles in half the time and takes four times the kP. |
+| Dead time | How long after the setpoint changes before the reading moves: the 20 ms robot loop, CAN, the ramp rate and the log's own timing. No gain shortens it. |
+| Runs behind | A mechanism following a motion profile: how far behind its moving goal it runs, as time. In plain Position mode drag and back-EMF against kP set it, not how heavy it is. |
+| Phase margin | How far the loop is from ringing (45 degrees or more is steady), and how many more milliseconds of delay inside the loop it could take. |
+| Fit | How much of the recording the description explains. Under 90% something else shapes the run (slack, a limit on the output) and the numbers are rough. |
+
+What it will not say: a run shows the dead time from outside, and can't tell how much of it sits
+inside the control loop. So the dead time is never turned into a stability margin. The margin
+shown is the one the answer itself shows.
+
+A mechanism's step test is compared with its measured model: how far behind the model says those
+gains should run, against how far behind it did run. When they agree the model can be trusted for
+the next change. When it runs further behind, the mechanism has more drag than the model (measure
+it again if it has changed). A SPARK in MAXMotion is not compared this way: there the speed
+feedforward carries it along the profile.
+
+**Gains for the answer you want.** Type how long a step may take to settle and how far past it may
+go, and **Work out kP and kD**. For steering the gains come from that run's own reading, and kP
+stays within twice or half what the run used: one run can't vouch for more, so apply it, run the
+step test again, and ask again from the new run. For a mechanism they come from its measured
+model, inside the ranges the robot allows, with the model's own run of the step test beside them
+(the current limit and the profile are in it). **Put these in the gains box** only fills the gains
+box: its own button sends them, and the next run judges them. It is a starting point, like every
+number worked out ahead of a run.
+
 ## Heading correction (YAGSL's heading hold)
 
 YAGSL can hold the robot's heading while it drives with the turn stick centered: with

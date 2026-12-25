@@ -49,7 +49,7 @@ from . import setup as setup_plans
 from . import testplan
 from . import (advisor, akit, battery, brownout, camcal, contract as C, controllers, diagnose, explain, fieldframe, fieldplan, fieldsurvey, geometry,
                designcheck, designlinks, leds, levels, logsummary, monitor, motorinv, netcheck, pdhports, plant, ppcheck, predict, progress,
-               paths, pfcam_api, rehearse, revspecs, robotlog, robotrepo, runs, session, stages, standardnt, systems, watch, wiring, wpilog, wpiyear, yagslcfg)
+               paths, pfcam_api, rehearse, response, revspecs, robotlog, robotrepo, runs, session, stages, standardnt, systems, watch, wiring, wpilog, wpiyear, yagslcfg)
 
 # A fresh secret each run: only the page this run served can change anything (see Handler).
 TOKEN = secrets.token_urlsafe(18)
@@ -2666,6 +2666,112 @@ def api_systems_shape(body):
     return out
 
 
+# Decision 412: a saved run read as a second-order answer, by its file (a saved run never changes),
+# the pod asked for, and the measuring run a mechanism's step test is compared with. A reading takes
+# most of a second, so it is made when the page asks and kept.
+_RESPONSES = {}
+NOT_READ = "Only a steering step test, a mechanism's step test and its measuring run are read this way."
+
+
+def _model_basis(doc):
+    """The measured model a mechanism's step test is compared with: ``(basis, file)`` of its newest
+    measuring run on the same robot that has a model, the simulator's for a simulator's run and never
+    for a robot's. ``(None, None)`` without one."""
+    name = systems._system_note(doc)[0]
+    sim = doc.get("env") == "SIM"
+    for s in runs.newest("system_id", robot=(doc.get("robot") or {}).get("name"), system=name, real=False, limit=8):
+        if s.get("practice") or (s.get("env") == "SIM") != sim:
+            continue
+        try:
+            basis = (runs.load(s["file"]).get("report") or {}).get("basis")
+        except (OSError, ValueError):
+            continue
+        if basis and (basis.get("model") or {}).get("kA"):
+            return basis, s["file"]
+    return None, None
+
+
+def _response_file(q):
+    """The run a request names: its ``file``, or the newest step test (``kind`` "model": measuring
+    run) of the mechanism ``system`` on this project's robot. None when there is none."""
+    if q.get("file"):
+        return os.path.basename(str(q["file"]))
+    if not q.get("system"):
+        return None
+    robot = getattr(S.project, "name", None)
+    test = "system_id" if q.get("kind") == "model" else "system_step"
+    found = [s for s in runs.newest(test, robot=robot, system=str(q["system"]), real=False, limit=6) if not s.get("practice")]
+    return found[0]["file"] if robot and found else None
+
+
+def _response(file, pod=""):
+    """``(reading, basis)`` for a saved run: :mod:`response`'s reading of it, and for a mechanism the
+    measured model it was compared with."""
+    doc = runs.load(file)
+    test = doc.get("test")
+    basis, bfile = _model_basis(doc) if test == "system_step" else (None, None)
+    if test == "system_id":
+        basis = (doc.get("report") or {}).get("basis")
+    key = (file, pod or "", bfile)
+    if key not in _RESPONSES:
+        if len(_RESPONSES) > 60:
+            _RESPONSES.clear()
+        if test == "steer_step":
+            out = response.steer(advisor.pod_doc(doc, pod) if pod else doc)
+        elif test == "system_step":
+            out = response.mechanism(doc, basis)
+        elif test == "system_id":
+            out = response.model(doc.get("report") or {})
+        else:
+            out = {"ok": False, "why": NOT_READ}
+        _RESPONSES[key] = dict(out, file=file, model_file=bfile, env=doc.get("env"), practice=bool(doc.get("practice")))
+    return _RESPONSES[key], basis
+
+
+def api_response(query=None):
+    """Decision 412: the second-order reading of a saved run (optional, made when asked for)."""
+    q = query or {}
+    file = _response_file(q)
+    if not file:
+        return {"ok": False, "why": "No step test of it has been saved yet: run one, then ask again."}
+    try:
+        return _response(file, str(q.get("pod") or ""))[0]
+    except (OSError, ValueError):
+        return {"ok": False, "why": "The run's file couldn't be read."}
+
+
+def api_response_design(body):
+    """Decision 412: kP and kD for a wanted answer (settle within ``settle_s``, at most
+    ``overshoot_pct`` of overshoot), from a steering run's own reading or a mechanism's measured
+    model. Nothing is sent: the page shows the numbers and offers them."""
+    b = body or {}
+    file = _response_file(b)
+    if not file:
+        return {"ok": False, "why": "No run to work from."}
+
+    def num(k):
+        try:
+            v = float(b.get(k))
+        except (TypeError, ValueError):
+            return None
+        return v if math.isfinite(v) else None
+
+    settle, over = num("settle_s"), num("overshoot_pct")
+    if settle is None:
+        return {"ok": False, "why": "Say how long a step may take to settle, in seconds."}
+    try:
+        reading, basis = _response(file, str(b.get("pod") or ""))
+    except (OSError, ValueError):
+        return {"ok": False, "why": "The run's file couldn't be read."}
+    if reading.get("test") == "steer_step":
+        return response.design_steer(reading, settle, over)
+    if reading.get("test") in ("system_step", "system_id"):
+        if not basis:
+            return {"ok": False, "why": "It has no measured model yet: measure it once (Auto-tune, measure then compute)."}
+        return response.design_mechanism(basis, settle, over)
+    return {"ok": False, "why": reading.get("why") or NOT_READ}
+
+
 def api_systems_tables(body):
     """Decision 409: a mechanism's saved holding and limits tables are worked out from its physics, its
     travel and the shapes around it, so a save that changes any of those has to write the tables that
@@ -4310,7 +4416,7 @@ GET = {"/api/projects": api_projects, "/api/models": api_models, "/api/day": api
        "/api/controllers/code": api_controllers_code, "/api/controllers/history": api_controllers_history,
        "/api/setup": api_setup, "/api/parts": api_parts, "/api/parts/plan": api_part_plan,
        "/api/bringup": api_bringup, "/api/installers": api_installers, "/api/causes": api_causes,
-       "/api/telemetry": api_telemetry}
+       "/api/telemetry": api_telemetry, "/api/response": api_response}
 POST = {"/api/telemetry": api_telemetry_set, "/api/project": api_set_project, "/api/connect": api_connect, "/api/numbers/sync": api_numbers_sync, "/api/util/launch": api_util_launch, "/api/util/teams": api_util_teams,
         "/api/postmatch/pull": api_postmatch_pull,
         "/api/cad/import": api_cad_import, "/api/cad/match": api_cad_match,
@@ -4339,6 +4445,7 @@ POST = {"/api/telemetry": api_telemetry_set, "/api/project": api_set_project, "/
         "/api/export": api_export, "/api/wiring/termination": api_wiring_termination,
         "/api/robotlog/clear": api_robotlog_clear, "/api/systems/physics": api_systems_physics,
         "/api/systems/gains": api_systems_gains, "/api/systems/shape": api_systems_shape, "/api/systems/tables": api_systems_tables,
+        "/api/response/design": api_response_design,
         "/api/geometry/tape": api_geometry_tape, "/api/geometry/wheels": api_geometry_wheels,
         "/api/camcal/sample": api_camcal_sample, "/api/camcal/solve": api_camcal_solve,
         "/api/survey/start": api_survey_start, "/api/survey/stop": api_survey_stop,

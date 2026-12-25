@@ -262,5 +262,67 @@ class CompareTest(unittest.TestCase):
         self.assertEqual(so.compare(None, {"wn": 1.0, "zeta": 1.0}), [])
 
 
+def profile(a, b, vmax, amax, hz=200.0, hold=0.6):
+    """A trapezoid move from ``a`` to ``b`` and a hold: the times and the target."""
+    dt, x, v, sp = 1.0 / hz, a, 0.0, []
+    way = 1.0 if b > a else -1.0
+    while abs(b - x) > 1e-9:
+        v = v - amax * dt if abs(b - x) <= v * v / (2.0 * amax) else min(vmax, v + amax * dt)
+        v = max(v, amax * dt)
+        x = b if abs(b - x) <= v * dt else x + way * v * dt
+        sp.append(x)
+    sp += [b] * int(hold * hz)
+    return [i * dt for i in range(len(sp))], sp
+
+
+class TrackingTest(unittest.TestCase):
+    """A move that follows a motion profile (a mechanism's step test), read against its moving target."""
+
+    def test_following_a_jump_is_the_step_itself(self):
+        t = [i / 500.0 for i in range(600)]
+        for zeta in (0.4, 1.0, 1.8):
+            y = so.follow(zeta, 25.0, t, [0.0] + [1.0] * 599)
+            for k in range(50, 600, 61):
+                self.assertAlmostEqual(y[k], so.step(zeta, 25.0, t[k] - 0.001), delta=0.004)
+
+    def test_it_runs_its_lag_behind_a_steady_ramp(self):
+        t = [i / 200.0 for i in range(400)]
+        sp = [10.0 * x for x in t]                       # 10 units a second
+        y = so.follow(0.8, 20.0, t, sp, delay=0.03)
+        self.assertAlmostEqual(sp[-1] - y[-1], 10.0 * (2 * 0.8 / 20.0 + 0.03), delta=0.02)
+
+    def test_a_brisk_move_gives_back_the_loop(self):
+        t, sp = profile(10.0, 70.0, 300.0, 3000.0)
+        y = so.follow(0.45, 30.0, t, sp, delay=0.02)
+        f = so.fit_tracking(t, y, sp)
+        self.assertAlmostEqual(f["zeta"], 0.45, delta=0.03)
+        self.assertAlmostEqual(f["wn"], 30.0, delta=1.5)
+        self.assertAlmostEqual(f["delay_s"], 0.02, delta=0.005)
+        self.assertAlmostEqual(f["lag_s"], 2 * 0.45 / 30.0 + 0.02, delta=0.004)
+        self.assertTrue(f["zeta_known"])
+        self.assertGreater(f["r2"], 0.999)
+
+    def test_a_gentle_move_gives_only_its_lag(self):
+        rng = random.Random(4)
+        t, sp = profile(10.0, 20.0, 6.0, 6.0)
+        y = [v + rng.gauss(0.0, 0.03) for v in so.follow(0.9, 30.0, t, sp, delay=0.01)]
+        f = so.fit_tracking(t, y, sp)
+        self.assertFalse(f["zeta_known"])
+        self.assertAlmostEqual(f["lag_s"], 2 * 0.9 / 30.0 + 0.01, delta=0.015)
+
+    def test_too_little_to_read(self):
+        t, sp = profile(10.0, 70.0, 300.0, 3000.0)
+        self.assertIsNone(so.fit_tracking(t[:5], sp[:5], sp[:5]))
+        self.assertIsNone(so.fit_tracking(t, [10.0] * len(t), [10.0] * len(t)))     # it never moved
+
+    def test_several_moves_as_one_carry_the_lag(self):
+        t, sp = profile(10.0, 70.0, 300.0, 3000.0)
+        fits = [so.fit_tracking(t, so.follow(z, 30.0, t, sp), sp) for z in (0.4, 0.5, 0.6)]
+        typ = so.typical(fits)
+        self.assertAlmostEqual(typ["lag_s"], 2 * 0.5 / 30.0, delta=0.004)
+        self.assertTrue(typ["zeta_known"])
+        self.assertNotIn("lag_s", so.typical([so.fit(*recorded(0.5, 20.0), 55.0, 10.0)]))
+
+
 if __name__ == "__main__":
     unittest.main()

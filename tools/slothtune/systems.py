@@ -974,7 +974,7 @@ def id_report(doc, entry=None, registered=None, motor=None, aggressiveness=1.0):
                 computed=computed, basis=basis, applied_volts=use_applied, hold_map=hold_map)
 
 
-def model_gains(basis, aggressiveness=1.0, integral=True):
+def model_gains(basis, aggressiveness=1.0, integral=True, pd=None):
     """The SPARK settings for a fitted model (:func:`id_report`'s ``basis``): LQR position gains or
     SIMC speed gains (:func:`modeltune.compute`), REV's units, voltage compensation, and only the ones
     the mode the code runs its SPARK in uses, inside the ranges the robot allows. ``apply`` is
@@ -1003,7 +1003,7 @@ def model_gains(basis, aggressiveness=1.0, integral=True):
     c = M.compute(model, kind, basis["volts"], basis["delay_s"], move, basis.get("current_limit_a"),
                   basis.get("motor") or "NEO", basis.get("motors") or 1, aggressiveness,
                   basis.get("angle_rad_per_unit"), control=mode, period=period,
-                  use_kd=basis.get("use_kd", True), profile=profile, kd_max=kd_max, integral=integral)
+                  use_kd=basis.get("use_kd", True), profile=profile, kd_max=kd_max, integral=integral, pd=pd)
     spark = M.spark_gains(c["gains"], c["maxmotion"], basis["volts"], 1.0, basis.get("ratio_v") or 1.0, positional,
                           period=basis.get("period") or M.SPARK_DT)
     if basis.get("refuse"):
