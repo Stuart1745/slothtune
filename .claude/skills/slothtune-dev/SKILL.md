@@ -28,7 +28,10 @@ failure: read its lines, not raw tool output. Run them with `py -3.12`.
 6. **Ship:** commit (end with the `Co-Authored-By` trailer), `git push origin HEAD:next`,
    `tools/dev/ci.py` (dispatches, waits, one line per job; a run with no jobs is a GitHub outage, a
    Studica 403 is a flake: rerun). When CI is green, fast-forward main to next and push it (decision
-   163 keeps them equal), then `worktree.py done NAME`.
+   163 keeps them equal), then `tools/dev/ci.py --pushed`: it waits for the run that push started and
+   for the release built from it. Only that run builds the installer, and only when it passes (12-25:
+   three were cancelled at the time limit unseen, and the release fell three commits behind main).
+   Then `worktree.py done NAME`.
 7. **Team code:** `tools/dev/sync_team.py --dry-run`, then in a worktree on next `sync_team.py`. The
    team repo (NTX2027Offseason) is only fetched and read, never edited, committed or pushed. A conflict
    is left unstaged with markers: keep our side's changes - `test_our_robot_changes` pins every one

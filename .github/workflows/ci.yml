@@ -21,9 +21,20 @@ concurrency:
 
 jobs:
   python:
-    name: Sloth Tune (Python)
+    name: Sloth Tune (Python, ${{ matrix.pass }})
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # The two passes run side by side, each in its own job. In one job they took 10.5 minutes on a good
+    # runner. On 2026-12-25 three pushes to main each drew a runner half as fast again, hit the old
+    # 15-minute limit and were cancelled, so no release was built. One pass takes 5 to 8 minutes.
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - pass: real robots
+            robots: true
+          - pass: no robots
+            robots: false
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -39,10 +50,12 @@ jobs:
         run: python -m pip install -r tools/requirements.txt
 
       - name: Test against the real robots
+        if: ${{ matrix.robots }}
         run: python -m unittest discover -s slothtune/tests -v
         working-directory: tools
 
       - name: Test without them (the real-robot tests skip, saying why)
+        if: ${{ !matrix.robots }}
         run: mkdir -p "$SLOTHTUNE_ROBOT_REPO" && python -m unittest discover -s slothtune/tests
         working-directory: tools
         env:

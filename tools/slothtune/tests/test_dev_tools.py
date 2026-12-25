@@ -16,6 +16,7 @@ import ci  # noqa: E402
 import devlib  # noqa: E402
 import edit  # noqa: E402
 import gate  # noqa: E402
+import status  # noqa: E402
 import sync_team  # noqa: E402
 import worktree  # noqa: E402
 
@@ -76,6 +77,48 @@ class CiTest(unittest.TestCase):
         self.assertFalse(ok)
         self.assertEqual([lv for lv, _ in lines], ["ok", "fail"])
         self.assertTrue(ci.summarize({"jobs": [{"name": "a", "conclusion": "success"}]})[1])
+
+    def test_a_skipped_release_is_a_failure(self):
+        sha = "86f05cf0"
+        row = {"databaseId": 7, "headSha": sha, "event": "workflow_run", "status": "completed", "conclusion": "skipped"}
+        level, text, finished = ci.release_line([row], sha)
+        self.assertEqual((level, finished), ("fail", True))
+        self.assertIn("CI on main did not pass", text)
+        self.assertEqual(ci.release_line([dict(row, conclusion="success")], sha, "v1.70")[:2],
+                         ("ok", "Release: published v1.70, run 7"))
+        self.assertEqual(ci.release_line([dict(row, conclusion="failure")], sha)[0], "fail")
+
+    def test_a_release_still_going_or_for_another_commit_is_not_finished(self):
+        sha = "86f05cf0"
+        going = {"databaseId": 8, "headSha": sha, "event": "workflow_run", "status": "in_progress", "conclusion": None}
+        self.assertEqual(ci.release_line([going], sha), ("info", "Release: in_progress, run 8", False))
+        other = dict(going, headSha="4d016c90", status="completed", conclusion="success")
+        self.assertEqual(ci.release_line([other], sha), ("info", "Release: not started yet", False))
+        by_hand = dict(going, event="workflow_dispatch", status="completed", conclusion="success")
+        self.assertFalse(ci.release_line([by_hand], sha)[2], "a release started by hand is not this push's")
+        self.assertEqual(ci.release_line([], sha)[2], False)
+
+    def test_the_two_passes_run_side_by_side_with_room_to_spare(self):
+        path = os.path.join(os.path.dirname(os.path.dirname(DEV)), ".github", "workflows", "ci.yml")
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+        job = text[text.index("\n  python:\n"):text.index("\n  robots:\n")]
+        self.assertIn("matrix:", job)
+        self.assertIn("if: ${{ matrix.robots }}", job)
+        self.assertIn("if: ${{ !matrix.robots }}", job)
+        self.assertIn("fail-fast: false", job, "one pass failing must not hide the other's result")
+        self.assertGreaterEqual(int(job.split("timeout-minutes:")[1].split()[0]), 20)
+
+
+class StatusTest(unittest.TestCase):
+    def test_a_release_behind_main_is_named(self):
+        self.assertEqual(status.behind_text("v1.70", "86f05cf00a9b", 0), ("ok", "Release v1.70 is main (86f05cf)"))
+        level, text = status.behind_text("v1.69", "ea4e34a4d215", 3)
+        self.assertEqual(level, "warn")
+        self.assertIn("3 commits behind main", text)
+        self.assertIn("ci.py --pushed", text)
+        self.assertIn("1 commit behind", status.behind_text("v1.69", "ea4e34a4d215", 1)[1])
+        self.assertEqual(status.behind_text("v1.69", "ea4e34a4d215", None)[0], "warn")
 
 
 class EditTest(unittest.TestCase):

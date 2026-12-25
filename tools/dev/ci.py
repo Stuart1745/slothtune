@@ -3,6 +3,12 @@
     py -3.12 tools/dev/ci.py               dispatch ci.yml on the current branch, wait, print each job
     py -3.12 tools/dev/ci.py --ref main    on main
     py -3.12 tools/dev/ci.py --run 1234    only wait for (and report) a run already going
+    py -3.12 tools/dev/ci.py --pushed      after main moved: wait for the run that push started, then
+                                           for the release built from it
+
+Only a run started by a push to main builds a release, and only when it passes. On 12-25 three of
+them were cancelled at the time limit while the same commit had passed on next, and nobody looked:
+the installer stayed three commits behind main. So the last step of a ship is ``--pushed``.
 
 A failed job prints the end of its log. A run that ends with no jobs at all is GitHub's own outage
 (seen 11-28: "workflow file issue", even on a commit that had passed): rerun it once GitHub is healthy.
@@ -37,6 +43,84 @@ def find_dispatched(ref, since):
     return None
 
 
+def find_pushed(sha):
+    """The run of ci.yml that the push of ``sha`` to main started, or None."""
+    r = gh("run", "list", "--workflow", "ci.yml", "--branch", "main", "--event", "push", "--limit", "5",
+           "--json", "databaseId,headSha", check=False)
+    try:
+        runs = json.loads(r.stdout or "[]")
+    except ValueError:
+        return None
+    return next((run["databaseId"] for run in runs if run.get("headSha") == sha), None)
+
+
+def release_line(runs, sha, tag=""):
+    """(level, text, finished) for the Release run that follows main's CI on ``sha``.
+
+    ``runs`` is ``gh run list --workflow release.yml --json databaseId,headSha,event,status,conclusion``,
+    newest first. A release that was skipped is a failure: it means CI on main did not pass.
+    """
+    run = next((r for r in runs if r.get("headSha") == sha and r.get("event") == "workflow_run"), None)
+    if not run:
+        return "info", "Release: not started yet", False
+    if run.get("status") != "completed":
+        return "info", f"Release: {run.get('status')}, run {run['databaseId']}", False
+    c = run.get("conclusion")
+    if c == "success":
+        return "ok", f"Release: published{' ' + tag if tag else ''}, run {run['databaseId']}", True
+    if c == "skipped":
+        return "fail", "Release: skipped, because CI on main did not pass. Nothing new was published.", True
+    return "fail", f"Release: {c}, run {run['databaseId']}", True
+
+
+def pushed(s, minutes):
+    """Waits for the run the last push to main started, then for its release. Returns the exit code."""
+    D.git("fetch", "-q", "origin", "main", check=False)
+    sha = D.git("rev-parse", "origin/main")
+    run_id = None
+    for _ in range(45):
+        run_id = find_pushed(sha)
+        if run_id:
+            break
+        time.sleep(2)
+    if not run_id:
+        s.line("fail", f"No run for the push of {sha[:7]} to main showed up in 90 s: "
+                       "gh run list --workflow ci.yml --branch main")
+        return s.done()
+    print(f"       CI run {run_id} on main ({sha[:7]}): https://github.com/{D.GH_REPO}/actions/runs/{run_id}", flush=True)
+    gh("run", "watch", str(run_id), "--exit-status", "--interval", "20", check=False, timeout=minutes * 60)
+    view = json.loads(gh("run", "view", str(run_id), "--json", "jobs,conclusion,headSha").stdout)
+    lines, ok = summarize(view)
+    for level, text in lines:
+        s.line(level, text)
+    if not ok:
+        if view.get("jobs"):
+            print(D.tail(gh("run", "view", str(run_id), "--log-failed", check=False).stdout, 30))
+        s.line("fail", f"No release is built from a run that did not pass. A job cancelled at its time limit "
+                       f"is rerun with: gh run rerun {run_id} --failed")
+        return s.done()
+    deadline = time.time() + minutes * 60
+    while True:
+        r = gh("run", "list", "--workflow", "release.yml", "--limit", "5",
+               "--json", "databaseId,headSha,event,status,conclusion", check=False)
+        try:
+            runs = json.loads(r.stdout or "[]")
+        except ValueError:
+            runs = []
+        level, text, finished = release_line(runs, sha)
+        if finished or time.time() > deadline:
+            break
+        time.sleep(20)
+    if finished and level == "ok":
+        t = gh("release", "list", "--limit", "1", "--json", "tagName", check=False)
+        try:
+            level, text, _ = release_line(runs, sha, json.loads(t.stdout or "[]")[0]["tagName"])
+        except (ValueError, IndexError, KeyError):
+            pass
+    s.line(level if finished else "fail", text if finished else f"{text} after {minutes} minutes")
+    return s.done(f"main ({sha[:7]}) passed CI and its release is out.")
+
+
 def summarize(view):
     """(lines, ok): one (level, text) per job from ``gh run view --json jobs,conclusion,headSha``."""
     jobs = view.get("jobs") or []
@@ -54,9 +138,12 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--ref", help="branch (default: the current one)")
     ap.add_argument("--run", type=int, help="a run already going: only wait for it")
+    ap.add_argument("--pushed", action="store_true", help="wait for the run main's last push started, then its release")
     ap.add_argument("--timeout", type=int, default=40, help="minutes to wait")
     a = ap.parse_args(argv)
     s = D.Steps()
+    if a.pushed:
+        return pushed(s, a.timeout)
     ref = a.ref or D.git("rev-parse", "--abbrev-ref", "HEAD")
     run_id = a.run
     if not run_id and not a.ref:

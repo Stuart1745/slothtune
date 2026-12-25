@@ -58,6 +58,28 @@ def leftovers(registered):
     return found
 
 
+def behind_text(tag, target, behind):
+    """(level, text) for the newest release: ``behind`` commits of main it does not have (None: unknown)."""
+    if behind is None:
+        return "warn", f"Release {tag}: built from {target[:7]}, which this clone does not have (git fetch)"
+    if behind == 0:
+        return "ok", f"Release {tag} is main ({target[:7]})"
+    return "warn", (f"Release {tag} is {behind} commit{'' if behind == 1 else 's'} behind main (built from {target[:7]}). "
+                    "A release is built only when the run a push to main started passes: tools/dev/ci.py --pushed")
+
+
+def release_behind():
+    r = D.run(["gh", "release", "list", "-R", D.GH_REPO, "--limit", "1", "--json", "tagName"])
+    try:
+        tag = json.loads(r.stdout or "[]")[0]["tagName"]
+        v = D.run(["gh", "release", "view", tag, "-R", D.GH_REPO, "--json", "targetCommitish"])
+        target = json.loads(v.stdout)["targetCommitish"]
+    except (ValueError, IndexError, KeyError):
+        return "warn", f"Release: could not read the newest one ({(r.stderr or '').strip()[:80]})"
+    n = D.run(["git", "rev-list", "--count", f"{target}..origin/main"])
+    return behind_text(tag, target, int(n.stdout.strip()) if n.returncode == 0 and n.stdout.strip().isdigit() else None)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--no-ci", action="store_true")
@@ -98,6 +120,8 @@ def main(argv=None):
             tip = D.git("rev-parse", f"origin/{ref}")
             stale = "" if run["headSha"] == tip else f" (for {run['headSha'][:7]}, not the tip {tip[:7]})"
             s.line(level, f"CI on {ref}: {c}{stale}, run {run['databaseId']}")
+        level, text = release_behind()
+        s.line(level, text)
 
     trees = worktrees()
     names = [f"{os.path.basename(p)} [{b}]" + (" (here)" if os.path.normpath(p) == os.path.normpath(here) else "")
