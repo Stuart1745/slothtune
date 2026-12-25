@@ -882,10 +882,29 @@ def api_postmatch(query=None):
     if source == "folder" and not os.path.isdir(os.path.expanduser(folder)):
         return {"ok": False, "error": "Not a folder: " + folder}
     paths = _postmatch_paths(source, folder, n)
-    rep = PM.report(paths, _log_map(), noun=noun) if paths else {"ok": True, "matches": [], "issues": [], "clean": [],
-                                                          "cant_see": [], "unreadable": []}
+    # ledger: each match's battery measurement also goes to the battery history (decision 421).
+    rep = PM.report(paths, _log_map(), noun=noun, ledger=True) if paths else {"ok": True, "matches": [], "issues": [], "clean": [],
+                                                                       "cant_see": [], "unreadable": []}
     rep.update(source=source, folder=folder if source == "folder" else PM.cache_dir(S.project.name if S.project else None),
                n=n, robot=S.project.name if S.project else None, pull=dict(_PULL))
+    return rep
+
+
+def api_postmatch_season(query=None):
+    """Decision 419, the season: every match log kept for this robot (or in the folder picked), from
+    their kept reads: each trouble's trend across all of them, and each number that slid (season.py).
+    ``pending`` says how many logs are still to read: the page asks again until there are none."""
+    from . import postmatch as PM
+    from . import season as SE
+
+    q = query or {}
+    source = "folder" if q.get("source") == "folder" else "robot"
+    folder = os.path.expanduser(q.get("folder") or "") if source == "folder" else PM.cache_dir(S.project.name if S.project else None)
+    if source == "folder" and not os.path.isdir(folder):
+        return {"ok": False, "error": "Not a folder: " + (q.get("folder") or "")}
+    paths, found = SE.all_logs(folder)
+    rep = SE.report(paths, _log_map() if paths else None, found=found, ledger=True)
+    rep.update(source=source, folder=folder, robot=S.project.name if S.project else None)
     return rep
 
 
@@ -4404,7 +4423,7 @@ GET = {"/api/projects": api_projects, "/api/models": api_models, "/api/day": api
        "/api/live": api_live, "/api/leds/patterns": api_leds_patterns, "/api/runs": api_runs, "/api/backlash": api_backlash, "/api/symptoms": api_symptoms, "/api/maneuvers": api_maneuvers,
        "/api/progress": api_progress_get, "/api/wiring": api_wiring, "/api/logs": api_logs, "/api/browse": api_browse, "/api/robots": api_robots, "/api/numbers": api_numbers, "/api/util/tools": api_util_tools,
        "/api/postmatch": api_postmatch, "/api/postmatch/pull": api_postmatch_pull_state,
-       "/api/postmatch/autos": api_postmatch_autos,
+       "/api/postmatch/autos": api_postmatch_autos, "/api/postmatch/season": api_postmatch_season,
        "/api/cad": api_cad, "/api/robotcode": api_code,
        "/api/robotlog": api_robotlog, "/api/watch": api_watch, "/api/systems": api_systems,
        "/api/designs": api_designs,

@@ -5,7 +5,9 @@
 // and its trend (Alerts, decision 321); the same auto, match after match, on one field (Compare autos,
 // decision 322). The logs come off the robot by themselves when it is
 // connected and disabled. One checker, two places: Match checks' Post-flight (after a match) and
-// Troubleshoot's From the logs (in the shop). Each place mounts its own:
+// Troubleshoot's From the logs (in the shop). After a match it has two scopes (decision 419): Recent,
+// the newest few; and Season, every match kept for this robot, by day: what is chronic (every match,
+// getting worse, coming back), what is new, and each number that slid. Each place mounts its own:
 //
 //   LogCheck.create({ panel, detail, key, shop, closeLabel, onOpen, onClose, onRead, symptom, active, autoOpen })
 "use strict";
@@ -33,6 +35,10 @@ const LogCheck = (() => {
     // whether the paths are showing, the scrub time (s into auto), zoomed to the paths, playing.
     let autos = null, aLoading = false, apick = null, aOpen = false, aT = 0, aZoom = true, aPlay = 0, aField = null, aDraw = null;
     let source = kept("source", "robot"), n = +kept("n", "5") || 5, view = kept("view", "fix");
+    // Decision 419: the newest few matches, or the whole season (after a match only). The season's
+    // answer, whether it is being asked for, the trouble open (its place in sea.issues), the next ask.
+    let scope = o.shop ? "recent" : kept("scope", "recent");
+    let sea = null, sLoading = false, sOpen = null, sTimer = 0;
     const q = s => $(s, o.panel);
     const status = (html, cls) => { const s = q(".lc-status"); if (s) { s.className = "small pm-status lc-status " + (cls || "muted"); s.innerHTML = html; } };
 
@@ -47,7 +53,10 @@ const LogCheck = (() => {
           <div class="seg" role="group" aria-label="Read the logs from">
             <button data-src="robot" data-tip="match.after-robot">The robot</button>
             <button data-src="folder" data-tip="match.after-folder">Log folder</button></div>
-          <label class="small" data-tip="match.after-n">Last <select class="lc-n"><option>3</option><option>5</option><option>8</option><option>12</option></select> ${nouns}</label>
+          ${o.shop ? "" : `<div class="seg" role="group" aria-label="How far back">
+            <button data-scope="recent" data-tip="match.after-scope-recent">Recent</button>
+            <button data-scope="season" data-tip="match.after-scope-season">Season</button></div>`}
+          <label class="small lc-nl" data-tip="match.after-n">Last <select class="lc-n"><option>3</option><option>5</option><option>8</option><option>12</option></select> ${nouns}</label>
         </div>
         <p class="small muted pm-status lc-status" role="status" aria-live="polite"></p>
         <div class="seg pm-views" role="group" aria-label="Show">
@@ -58,7 +67,15 @@ const LogCheck = (() => {
           <button data-view="autos" data-tip="match.after-view-autos">Compare autos <span class="pm-vn" data-vn="autos"></span></button>
         </div>
         <div class="lc-body"></div>`;
-      $$("[data-src]", o.panel).forEach(b => b.onclick = () => { source = b.dataset.src; store("source", source); rep = null; msg = ""; close(); paint(); });
+      $$("[data-src]", o.panel).forEach(b => b.onclick = () => { source = b.dataset.src; store("source", source); rep = null; sea = null; msg = ""; close(); paint(); });
+      $$("[data-scope]", o.panel).forEach(b => b.onclick = () => {
+        if (scope === b.dataset.scope) return;
+        if (aOpen) closeAutos();
+        scope = b.dataset.scope;
+        store("scope", scope);
+        close();
+        paint();
+      });
       $$("[data-view]", o.panel).forEach(b => b.onclick = () => {
         const was = view;
         view = b.dataset.view;
@@ -72,7 +89,7 @@ const LogCheck = (() => {
       q(".lc-pick").onclick = () => pick();
       const esc_ = e => {
         if (e.key !== "Escape" || !o.closeLabel) return;
-        if (aOpen) { e.stopPropagation(); closeAutos(); paintReport(); } else if (open != null) { e.stopPropagation(); close(); }
+        if (aOpen) { e.stopPropagation(); closeAutos(); paintReport(); } else if (open != null || sOpen != null) { e.stopPropagation(); close(); }
       };
       o.panel.addEventListener("keydown", esc_);
       if (o.detail) o.detail.addEventListener("keydown", esc_);
@@ -86,6 +103,11 @@ const LogCheck = (() => {
       q(".lc-pull").hidden = source !== "robot";
       q(".lc-pick").hidden = source !== "folder";
       q(".lc-pick").textContent = logFolder() ? "Change folder…" : "Choose folder…";
+      const season = scope === "season";
+      $$("[data-scope]", o.panel).forEach(b => { const on = b.dataset.scope === scope; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+      setHidden(q(".lc-nl"), season);
+      setHidden(q(".pm-views"), season);
+      if (season) { if (!sLoading && (!sea || sea.pending > 0)) loadSeason(!!sea); else paintSeason(); return; }
       if (!rep && !loading) load(); else paintReport();
     }
 
@@ -124,6 +146,7 @@ const LogCheck = (() => {
     function paintReport() {
       const body = q(".lc-body");
       if (!body) return;
+      if (scope === "season") { paintSeason(); return; }
       if (loading) {
         status(`Reading the last ${n_(n)}: a few seconds each, the first time.`);
         body.innerHTML = `<ul class="pm-list" aria-hidden="true">${"<li><span class=\"pm-skel\"></span></li>".repeat(4)}</ul>`;
@@ -184,6 +207,118 @@ const LogCheck = (() => {
         + (rep.unreadable && rep.unreadable.length ? `<p class="small warn-t">Couldn't read: ${esc(rep.unreadable.join("; "))}</p>` : "");
       $$("[data-pm]", body).forEach(b => b.onclick = () => (open === +b.dataset.pm && o.closeLabel ? close() : openIssue(+b.dataset.pm)));
       if (open != null && !all[open]) close();
+    }
+
+    // ---------------------------------------------------------------- the season (decision 419)
+    // Every match kept for this robot, from their kept reads (season.py). A log with no read yet is
+    // read a few at a time: the page asks again until none are left, while this is on screen.
+    async function loadSeason(more) {
+      if (sLoading) return;
+      const p = new URLSearchParams({ source });
+      if (source === "folder") {
+        if (!logFolder()) { sea = null; paintSeason(); return; }
+        p.set("folder", logFolder());
+      }
+      sLoading = true;
+      if (!more) paintSeason();
+      let r;
+      try { r = await App.api("/api/postmatch/season?" + p); } catch (e) { r = { ok: false, error: String(e.message || e) }; }
+      sLoading = false;
+      sea = r;
+      const k = sea.ok !== false ? (sea.matches || []).length : 0;
+      if (o.onRead) o.onRead(k ? `the season's ${n_(k)}` : null);
+      if (scope !== "season") return;
+      paintSeason();
+      clearTimeout(sTimer);
+      if (sea.ok !== false && sea.pending > 0) sTimer = setTimeout(() => { if (scope === "season" && o.active()) loadSeason(true); }, 400);
+    }
+
+    // "Dec 12, Qual 4"; a log with no match number is named by its day and time already ("Dec 3, 9:00 AM").
+    const at = p => (p.label.indexOf(p.day) === 0 ? esc(p.label) : `${esc(p.day)}, ${esc(p.label)}`);
+
+    function seasonRow(x, i) {
+      const [word, cls] = LEVEL[x.level] || LEVEL.warn;
+      const when = x.seen === 1 ? at(x.first) : `First ${at(x.first)} · last ${at(x.last)}`;
+      return `<li><button class="pm-row se-row${sOpen === i ? " on" : ""}" data-se="${i}" aria-expanded="${sOpen === i}" data-tip="match.after-season-row">
+        <span class="level ${cls}">${word}</span>
+        <span class="se-t"><span class="pm-title">${esc(x.title)}</span><span class="se-when">${when}</span></span>
+        <span class="pm-trend t-${x.trend}">${esc(TREND[x.trend] || "")}</span>
+        <span class="se-n" aria-label="In ${x.seen} of ${x.of} ${nouns}">${x.seen} of ${x.of}</span></button></li>`;
+    }
+
+    function paintSeason() {
+      const body = q(".lc-body");
+      if (!body) return;
+      if (source === "folder" && !logFolder()) {
+        status("");
+        body.innerHTML = `<p class="small">No folder picked yet. Choose the folder the robot's logs are in: a USB stick from the robot, or AdvantageScope's downloads.</p>
+          <button class="btn primary lc-pick2" data-tip="match.after-pick">Choose the folder…</button>`;
+        q(".lc-pick2").onclick = () => pick();
+        return;
+      }
+      if (!sea) {
+        status("Opening the season: every match this robot has a log of. A log not read before takes a few seconds, once.");
+        body.innerHTML = `<ul class="pm-list" aria-hidden="true">${"<li><span class=\"pm-skel\"></span></li>".repeat(4)}</ul>`;
+        return;
+      }
+      if (sea.ok === false) { status(esc(sea.error || "Couldn't read the logs."), "bad-t"); body.innerHTML = ""; return; }
+      const ms = sea.matches || [], days = sea.days || [], all = sea.issues || [], dr = sea.drift || [];
+      const from = source === "robot" ? "the robot's logs, copied to this laptop"
+        : `<span data-tip-text="${esc(logFolder())}">the folder ${esc(logFolder().split(/[\\/]/).filter(Boolean).pop() || logFolder())}</span>`;
+      const more = sea.pending > 0 ? ` <b>Still reading: ${sea.pending} more ${sea.pending === 1 ? "log" : "logs"}</b>, a few seconds each, once. What shows is the newest ${sea.read} so far.` : "";
+      if (!busy) status(ms.length ? `${n_(ms.length)} over ${days.length} ${days.length === 1 ? "day" : "days"}, ${esc(days[0].label)} to ${esc(days[days.length - 1].label)}, from ${from}.${more}${msg ? " " + esc(msg) : ""}`
+        : (more || (msg ? esc(msg) : "")));
+      if (!ms.length) {
+        body.innerHTML = sea.pending > 0 ? "" : source === "robot"
+          ? `<p class="small">No ${noun} logs from ${esc(sea.robot || "this robot")} with the robot driven in them on this laptop yet. Connect to the robot and disable it: Sloth Tune copies its newest logs by itself. Or press Pull now.</p>`
+          : `<p class="small">No ${noun} logs with the robot driven in them in ${esc(logFolder())}.</p>`;
+        body.innerHTML += leftOut();
+        return;
+      }
+      const idx = x => all.indexOf(x);
+      const of = c => all.filter(x => x.class === c);
+      const chronic = of("chronic"), fresh = of("new"), past = of("past");
+      const list = xs => `<ul class="pm-list">${xs.map(x => seasonRow(x, idx(x))).join("")}</ul>`;
+      const group = (title, tip, xs) => xs.length ? `<h4 ${tip}>${title} <span class="muted">${xs.length}</span></h4>${list(xs)}` : "";
+      const mins = s => s < 90 ? `${Math.round(s)} s` : `${(s / 60).toFixed(1)} min`;
+      body.innerHTML = `<ul class="se-days" aria-label="The season, day by day">${days.map(d => `<li><b>${esc(d.label)}</b>${d.event ? ` <span class="muted">${esc(d.event)}</span>` : ""} <span class="se-dn">${d.n}</span></li>`).join("")}</ul>`
+        + (dr.length ? `<h4 data-tip="match.after-drift">Sliding over the season <span class="muted">${dr.length}</span></h4>
+          <ul class="se-drift">${dr.map(r => `<li><span class="level warn">Drift</span><span>${esc(r.text)}.${r.learn && Learn.L && Learn.L[r.learn] ? ` <span class="small">Learn: ${Learn.term(r.learn, Learn.L[r.learn].title)}</span>` : ""}</span></li>`).join("")}</ul>
+          <p class="small muted">The middle of the last 3 ${nouns} with the number against the middle of the first 3. It says the number slid, not why: the battery in, how hard the ${nouns} were and what was changed all move it.</p>` : "")
+        + (all.length ? "" : `<div class="callout good small">No trouble in any of the season's ${n_(ms.length)}${sea.enabled_s ? ` (${mins(sea.enabled_s)} enabled)` : ""}. Still do the Post-flight checks: the logs can't see everything.</div>`)
+        + group("Chronic: keeps coming back", 'data-tip="match.after-chronic"', chronic)
+        + group("New", 'data-tip="match.after-new"', fresh)
+        + (past.length ? `<details class="pm-more"${chronic.length + fresh.length ? "" : " open"}><summary data-tip="match.after-past">Once, or gone <span class="muted">${past.length}</span></summary>${list(past)}</details>` : "")
+        + (dr.length ? "" : `<p class="small muted">No number slid over the season: each needs 6 ${nouns} with a value, and to move past its own step.</p>`)
+        + leftOut()
+        + (sea.unreadable && sea.unreadable.length ? `<p class="small warn-t">Couldn't read: ${esc(sea.unreadable.join("; "))}</p>` : "");
+      $$("[data-se]", body).forEach(b => b.onclick = () => (sOpen === +b.dataset.se && o.closeLabel ? close() : openSeason(+b.dataset.se)));
+      if (sOpen != null && !all[sOpen]) close();
+    }
+
+    // What a season leaves out, and what it doesn't follow: said, not hidden.
+    function leftOut() {
+      const xs = [...(sea.left_out || []).map(x => "Left out: " + x), sea.not_followed].filter(Boolean);
+      return xs.length ? `<details class="pm-more"><summary>What the season leaves out</summary><ul class="small">${xs.map(c => `<li>${esc(c)}</li>`).join("")}</ul></details>` : "";
+    }
+
+    // One trouble across the season, in the checklist's place: day by day, then what an issue shows.
+    function openSeason(i) {
+      const x = sea && (sea.issues || [])[i];
+      if (!x || !o.detail) return;
+      sOpen = i;
+      open = null;
+      const days = sea.days || [];
+      const strip = `<p class="small">${x.seen === 1 ? "Seen" : "First seen"} ${at(x.first)}${x.seen > 1 ? `; last seen ${at(x.last)}` : ""}: in ${x.seen} of ${x.of} ${nouns}${x.times > x.seen ? `, ${x.times} times in all` : ""}.</p>
+        <h3>Day by day <span class="small muted">oldest first</span></h3>
+        <ul class="se-byday">${days.map((d, k) => `<li class="${x.days[k][0] ? "on" : ""}"><span><b>${esc(d.label)}</b>${d.event ? ` <span class="muted">${esc(d.event)}</span>` : ""}</span>
+          <span class="se-bar" aria-hidden="true"><i style="width:${(100 * x.days[k][0] / Math.max(1, x.days[k][1])).toFixed(0)}%"></i></span>
+          <span class="se-n">${x.days[k][0] ? `${x.days[k][0]} of ${x.days[k][1]}` : `none of ${x.days[k][1]}`}</span></li>`).join("")}</ul>`;
+      o.detail.innerHTML = detailHtml(x, strip, x.evidence_more ? `<p class="small muted">And ${n_(x.evidence_more)} before these: Recent shows any ${noun}'s own.</p>` : "");
+      wireDetail(x);
+      paintSeason();
+      o.detail.scrollTop = 0;
+      o.detail.focus({ preventScroll: true });
     }
 
     // Trends: each number log by log, the newest against the middle of the ones before it.
@@ -527,7 +662,18 @@ const LogCheck = (() => {
       if (!x || !o.detail) return;
       if (aOpen) { stopPlay(); aOpen = false; aDraw = null; }
       open = i;
+      sOpen = null;
       const ms = rep.matches;
+      o.detail.innerHTML = detailHtml(x, x.counts ? `<div class="pmd-strip" style="--n:${ms.length}">${x.counts.map((c, k) => `<span class="pm-c${c ? " on" : ""}">${c || ""}</span><span class="pmd-ml">${esc(short(ms[k].label))}</span>`).join("")}</div>` : "", "");
+      wireDetail(x);
+      paintReport();
+      o.detail.scrollTop = 0;
+      if (!quiet) o.detail.focus({ preventScroll: true });
+    }
+
+    // An issue in the detail: its counts (``strip``: match by match, or day by day), what it means, where
+    // to look, its evidence (``after``: what follows it) and its causes.
+    function detailHtml(x, strip, after) {
       const [word, cls] = LEVEL[x.level] || LEVEL.warn;
       const ev = (x.evidence || []).map(e => {
         const src = (e.items[0] || {}).source || "";
@@ -539,37 +685,37 @@ const LogCheck = (() => {
       const causes = (x.causes || []).map(c => `<li><div class="pmd-ch"><span class="pm-like l-${c.likely.replace(" ", "-")}">${esc(LIKE[c.likely] || c.likely)}</span><b>${esc(c.cause)}</b></div>
         ${c.check ? `<p><span class="pmd-k">Check</span>${esc(c.check)}</p>` : ""}${c.fix ? `<p><span class="pmd-k">Fix</span>${esc(c.fix)}</p>` : ""}</li>`).join("");
       const learn = (x.learn || []).filter(id => Learn.L && Learn.L[id]).map(id => Learn.term(id, Learn.L[id].title)).join(" · ");
-      o.detail.innerHTML = `<div class="pmd-top"><span class="level ${cls}">${word}</span><span class="pm-trend t-${x.trend}">${esc(TREND[x.trend] || "")}</span>
+      return `<div class="pmd-top"><span class="level ${cls}">${word}</span><span class="pm-trend t-${x.trend}">${esc(TREND[x.trend] || "")}</span>
           ${x.worst ? `<span class="small muted">${esc(x.worst)}</span>` : ""}${o.closeLabel ? `<button class="btn small pmd-x" data-tip="match.after-close">${esc(o.closeLabel)}</button>` : ""}</div>
         <h2 id="${o.key}-dh">${esc(x.title)}</h2>
-        ${x.counts ? `<div class="pmd-strip" style="--n:${ms.length}">${x.counts.map((c, k) => `<span class="pm-c${c ? " on" : ""}">${c || ""}</span><span class="pmd-ml">${esc(short(ms[k].label))}</span>`).join("")}</div>` : ""}
-        <p class="small">${esc(x.trend_text || "")}</p>
+        ${x.counts ? strip : ""}<p class="small">${esc(x.trend_text || "")}</p>${x.counts ? "" : strip}
         <div class="pmd-cols">
           <div><h3>What it means</h3><p>${esc(x.what || "")}</p>
             ${x.where && x.where.length ? `<h3>Where to look</h3><ul class="pmd-where">${x.where.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
-            <h3>The evidence <span class="small muted">newest ${noun} first</span></h3>${ev}</div>
+            <h3>The evidence <span class="small muted">newest ${noun} first</span></h3>${ev}${after}</div>
           <div><h3>Possible causes <span class="small muted">most likely first</span></h3><ol class="pmd-causes">${causes}</ol>
             ${learn ? `<p class="small">Learn: ${learn}</p>` : ""}
             ${x.symptom && o.symptom ? `<button class="btn small pmd-tr">Troubleshoot it step by step</button>` : ""}</div>
         </div>`;
+    }
+
+    function wireDetail(x) {
       if (o.onOpen) o.onOpen();
       const xb = $(".pmd-x", o.detail);
       if (xb) xb.onclick = close;
       const tb = $(".pmd-tr", o.detail);
       if (tb) tb.onclick = () => o.symptom(x.symptom);
-      paintReport();
-      o.detail.scrollTop = 0;
-      if (!quiet) o.detail.focus({ preventScroll: true });
     }
 
     function close() {
-      const was = open;
+      const was = open, wasS = sOpen;
       open = null;
+      sOpen = null;
       if (o.onClose) o.onClose();
       paintEmptyDetail();
       paintReport();
-      const b = $(`[data-pm="${was}"]`, o.panel);
-      if (b && was != null) b.focus({ preventScroll: true });
+      const b = wasS != null ? $(`[data-se="${wasS}"]`, o.panel) : was != null ? $(`[data-pm="${was}"]`, o.panel) : null;
+      if (b) b.focus({ preventScroll: true });
     }
 
     // The log folder, browsed for on this laptop (App.pickFolder). One folder for every place that
@@ -578,7 +724,7 @@ const LogCheck = (() => {
       const f = await App.pickFolder(logFolder(), "Find the robot's logs");
       if (!f) return;
       try { localStorage.setItem("slothtune.logfolder", f); } catch (e) { /* storage blocked */ }
-      rep = null; msg = ""; close(); paint();
+      rep = null; sea = null; msg = ""; close(); paint();
     }
 
     // The logs come off a robot that is connected and disabled: at most every 2 minutes by itself,
@@ -619,7 +765,8 @@ const LogCheck = (() => {
         if (p.state === "error") { status(esc(p.error || "The copy failed."), "warn-t"); return; }
         msg = (p.result || {}).message || "";
         rep = null;
-        await load();
+        sea = null;
+        if (scope === "season") await loadSeason(); else await load();
       }, 700);
     }
 
@@ -631,8 +778,8 @@ const LogCheck = (() => {
       maybeAutoPull();
     });
 
-    return { paint, reset: () => { rep = null; autos = null; }, close: () => { if (aOpen) { closeAutos(); paintReport(); } else close(); },
-      isOpen: () => open != null || aOpen };
+    return { paint, reset: () => { rep = null; autos = null; sea = null; }, close: () => { if (aOpen) { closeAutos(); paintReport(); } else close(); },
+      isOpen: () => open != null || aOpen || sOpen != null };
   }
 
   return { create };
