@@ -211,6 +211,10 @@ HEALTH_RIO = ROOT + "/Health/Rio"
 # "heard|seconds" (empty unless the CAN listener is on). Names: ch0-ch23, brownout, canWarning,
 # canBusOff, hasReset, hardware, firmware. No entries with no REV PDH.
 HEALTH_PDH = ROOT + "/Health/Pdh"
+# Decision 428 (CanHeard.java): pairs, a device then the seconds since its newest CAN frame (-1:
+# expected, never heard). A SPARK is its CAN id, the PDH 800 plus its CAN id. 10 Hz, on change. Only
+# with "canHeard": true in slothtune.json; no entries once the listener has switched itself off.
+CAN_HEARD = ROOT + "/Can/Heard"
 # The robot's own checks (ModuleWatch), one entry per check: the monitor's rule name, and the module
 # or motor it is about ("" for the whole robot); then five numbers each: active 0/1, episodes this
 # session, since (robot seconds), and two readings for its detail. See monitor.robot_checks.

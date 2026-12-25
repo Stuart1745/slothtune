@@ -69,6 +69,11 @@ public interface RobotSignals {
     return new long[0];
   }
 
+  /** The REV PDH's CAN id, for the CAN listener to expect it; -1 with no REV PDH, or if unknown. */
+  default int pdhCanId() {
+    return -1;
+  }
+
   /** The PDH's firmware version, "1.2.3"; empty until known. Never waits for the PDH. */
   default String pdhFirmware() {
     return "";
@@ -193,6 +198,11 @@ public interface RobotSignals {
     @Override
     public String pdhFirmware() {
       return AkLogging.pdhFirmware();
+    }
+
+    @Override
+    public int pdhCanId() {
+      return AkLogging.pdhCanId();
     }
 
     @Override

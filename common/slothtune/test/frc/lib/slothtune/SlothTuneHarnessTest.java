@@ -117,6 +117,12 @@ class SlothTuneHarnessTest {
     double[] rio = new double[0];
     long[] pdh = new long[0];
     String pdhFirmware = "";
+    int pdhCanId = -1;
+
+    @Override
+    public int pdhCanId() {
+      return pdhCanId;
+    }
 
     @Override
     public double[] rioHealth() {
@@ -1356,5 +1362,51 @@ class SlothTuneHarnessTest {
     loop(150);
     assertEquals(rioStamp, rio.getLastChange(), "nothing changed: nothing sent");
     assertEquals(pdhStamp, pdh.getLastChange());
+  }
+
+  /** Decision 428: the CAN listener is off unless asked for; on, the loop publishes who was heard. */
+  @Test
+  void theCanListenerPublishesOnlyWhenSwitchedOn() {
+    loop(20);
+    assertFalse(nt.getTopic(SlothTuneTopics.CAN_HEARD).exists(), "off by default: nothing published");
+    List<Integer> bus = new java.util.ArrayList<>();
+    CanHeard can = new CanHeard(new CanHeard.Source() {
+      @Override
+      public boolean open() {
+        return true;
+      }
+
+      @Override
+      public int read(int[] ids) {
+        int n = bus.size();
+        for (int i = 0; i < n; i++) {
+          ids[i] = bus.get(i);
+        }
+        bus.clear();
+        return n;
+      }
+
+      @Override
+      public void close() { }
+    }, warning -> { });
+    can.switchOn();
+    tune.setCanHeard(can);
+    ds.pdh = new long[] {0, 0};
+    ds.pdhCanId = 1;
+    var heard = nt.getDoubleArrayTopic(SlothTuneTopics.CAN_HEARD).subscribe(new double[0]);
+    var pdh = nt.getStringArrayTopic(SlothTuneTopics.HEALTH_PDH).subscribe(new String[0]);
+    for (int i = 0; i < 60; i++) {
+      bus.add(CanHeardTest.sparkStatus(0, 7));
+      bus.add(CanHeardTest.pdhStatus(0, 1));
+      loop(1);
+    }
+    // The fake drivetrain's steer motors all sit on CAN id 7; the PDH is 800 plus its id.
+    assertArrayEquals(new double[] {7, 0, 801, 0}, heard.get(), 1e-9);
+    assertEquals("heard|0.0", pdh.get()[3], "and the PDH's health entry says when it was last heard");
+    loop(60);
+    assertEquals(7.0, heard.get()[0], 0);
+    assertTrue(heard.get()[1] > 1.0, "gone quiet: the seconds count up");
+    // The health entry is read once a second, so it is up to a second behind.
+    assertTrue(pdh.get()[3].length() > 6 && !pdh.get()[3].equals("heard|0.0"), pdh.get()[3]);
   }
 }

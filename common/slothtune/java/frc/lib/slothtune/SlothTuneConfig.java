@@ -129,6 +129,13 @@ public final class SlothTuneConfig {
    */
   public boolean advantageScopeTuning = false;
 
+  /**
+   * Decision 428: listen on the CAN bus for when each REV device was last heard ({@link CanHeard}).
+   * Off unless the file says {@code "canHeard": true}: it has not been tried on a robot yet, and it
+   * switches itself off if it costs the loop more than half a millisecond.
+   */
+  public boolean canHeard = false;
+
   /** Lower any current limit above the team policy for its motor, until the next reboot. */
   public boolean enforceCurrentPolicy = true;
 
@@ -423,6 +430,7 @@ public final class SlothTuneConfig {
     Map<String, Object> motors = map(m.get("motors"));
     c.motorGuard = bool(motors.get("guard"), true);
     c.advantageScopeTuning = bool(m.get("advantageScopeTuning"), false);
+    c.canHeard = bool(m.get("canHeard"), false);
     c.enforceCurrentPolicy = bool(motors.get("enforcePolicy"), true);
     for (Map.Entry<String, Object> e : motors.entrySet()) {
       if (e.getKey().equals("guard") || e.getKey().equals("enforcePolicy")
