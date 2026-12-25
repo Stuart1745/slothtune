@@ -6,7 +6,8 @@ of a second never shows. The robot library's CAN listener (CanHeard.java, off un
 ``"canHeard": true``) notes the time of each device's newest frame and counts its quiet spells. Here
 that is read (:func:`state`), turned into findings for the Wiring tab and the off-the-field list
 (:func:`findings`), and, for the wiggle test, into what just blinked and which cable that points at
-(:func:`blinks`).
+(:func:`blinks`). The match log keeps the same counts (``SlothTune/Can/Quiet``): :func:`read_log` takes
+each time one went up, and :func:`judge` says, across logs, which cable that keeps pointing at.
 
 Where a set of quiet devices points (:func:`place`), by the same rule as the rest of the tool: the
 roboRIO hears nothing past a break, so devices that go quiet together and are every device from one
@@ -179,3 +180,95 @@ def blinks(prev, st, m):
         out.append({"kind": "one", "names": [n], "segment": None, "longest": devs[n]["longest"], "guess": False,
                     "text": f"{n} went quiet for a moment. It isn't in the map's chain: its own two CAN plugs."})
     return out
+
+
+# ------------------------------------------------------------------ the match log
+
+LOG_KEY = "/RealOutputs/SlothTune/Can/Quiet"
+KEEP = 40             # quiet spells kept from one log
+AFTER_HIT_S = 1.0     # a spell this soon after a hit may be the hit's doing
+
+
+def read_log(series, jolts=(), ph=None):
+    """One match log's quiet spells: ``{"told": [devices], "spells": [{"t", "when", "devices",
+    "longest", "hit"}]}`` (devices numbered as the robot numbers them), each spell the devices whose
+    count went up in the same robot loop; None from a log without the listener's counts."""
+    from . import logsummary as L
+
+    rows = series.get(LOG_KEY) or []
+    if not any(v for _, v in rows):
+        return None
+    ph = L.phases(series) if ph is None else ph
+    seen, told, spells = {}, [], []
+    for t, v in rows:
+        v = list(v or ())
+        rose, longest = [], 0.0
+        for i in range(0, len(v) - 2, 3):
+            dev, n = int(v[i]), int(v[i + 1])
+            if dev not in told:
+                told.append(dev)
+            if n > seen.get(dev, 0):
+                rose.append(dev)
+                longest = max(longest, float(v[i + 2]))
+            seen[dev] = n
+        if rose and len(spells) < KEEP:
+            spells.append({"t": t, "when": L._when(t, ph), "devices": rose, "longest": longest,
+                           "hit": any(0 <= t - h <= AFTER_HIT_S for h in jolts)})
+    return {"told": told, "spells": spells}
+
+
+def judge(logs, wiring_map=None):
+    """Findings across the logs' quiet spells (``g["quiet"]`` from :func:`read_log`), as keyword
+    arguments for build quality's ``_finding``: each cable, device or scattered set that went quiet,
+    how often, in how many logs and how soon after a hit."""
+    ids = {int(k): v for k, v in ((wiring_map or {}).get("canIds") or {}).items()}
+    buses = (wiring_map or {}).get("buses") or []
+
+    def name(dev):
+        return "PDH" if dev >= PDH_KEY else ids.get(dev) or f"CAN ID {dev}"
+
+    reads = [g for g in logs if g.get("quiet")]
+    groups = {}
+    for g in reads:
+        told = {name(d) for d in g["quiet"]["told"]}
+        for x in g["quiet"]["spells"]:
+            quiet = {name(d) for d in x["devices"]}
+            placed = set()
+            for bus in buses:
+                chain = bus.get("chain") or []
+                placed.update(chain)
+                p = place(quiet, chain, told)
+                if p:
+                    key = (p["kind"], tuple(p["segment"] or p["names"]), bool(bus.get("orderConfirmed")))
+                    groups.setdefault(key, {"p": p, "evs": []})["evs"].append((g, x))
+            for n in sorted(quiet - placed):
+                groups.setdefault(("one", (n,), True), {"p": {"kind": "one", "names": [n], "segment": None}, "evs": []})["evs"].append((g, x))
+    F = []
+    for (kind, _, confirmed), d in groups.items():
+        p, evs = d["p"], d["evs"]
+        n, k = len(evs), len({id(g) for g, _ in evs})
+        hits = sum(1 for _, x in evs if x.get("hit"))
+        longest = max(x["longest"] for _, x in evs)
+        many = len({id(g) for g, _ in evs}) > 1
+        when = ", ".join(x["when"] + (f" in {g['name']}" if many and g.get("name") else "") for g, x in evs[:6]) + (
+            f" and {n - 6} more" if n > 6 else "")
+        who = W._and(p["names"]) if len(p["names"]) <= 4 else f"{len(p['names'])} devices from {p['names'][0]} on"
+        if kind == "run" and p["segment"]:
+            a, b = p["segment"]
+            title = f"The CAN bus goes quiet for a moment past {a}: {W._times(n)}"
+            where = f"CAN cable: {a} to {b}"
+        elif kind == "one":
+            title, where = f"{p['names'][0]} goes quiet on the CAN bus for a moment: {W._times(n)}", f"{p['names'][0]}: its two CAN plugs"
+        else:
+            title, where = f"Several devices go quiet on the CAN bus for a moment, not in one run: {W._times(n)}", "CAN bus: both ends"
+        F.append({"fid": "quiet", "level": "bad" if (n >= 3 or k >= 2) and confirmed and kind != "scattered" else "warn",
+                  "title": title,
+                  "seen": f"{who} went quiet together {W._times(n)} in {k} of the {len(reads)} logs with the robot's CAN listener "
+                          f"on, for up to {_ms(longest)}"
+                          + (f", {hits} of them within a second after a hit" if hits else "")
+                          + f". When: {when}. A controller is only called gone after half a second of silence, so "
+                          "nothing else in the log shows these.",
+                  "cause": look(p, confirmed), "check": "Reseat and tug those plugs; then the wiggle test, robot on and "
+                  "disabled, walking the cable.", "where": where,
+                  "learn": ["can_bus", "wiggle_test", "new_or_chronic"], "problems": ["cuts_out"], "logs": k})
+    return F

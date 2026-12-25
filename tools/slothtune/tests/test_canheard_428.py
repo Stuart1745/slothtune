@@ -3,9 +3,12 @@ and are every device to the far end name the cable before the first; one alone n
 anything else names no cable. A count that went up between two looks is a blink; a device seen for the
 first time is not."""
 
+import os
 import unittest
 
 from slothtune import canheard as CH
+
+WEB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web")
 
 CHAIN = ["roboRIO", "FL drive", "FL steer", "gyro", "FR drive", "FR steer", "Shooter", "PDH"]
 IDS = {1: "FL drive", 2: "FL steer", 3: "FR drive", 4: "FR steer", 9: "Shooter"}
@@ -190,6 +193,154 @@ class TheWiggleTest(unittest.TestCase):
         b = CH.blinks({"Shooter": 0, "PDH": 0}, st(quiet={"Shooter": (1, 0.06), "PDH": (1, 0.04)}), wmap(False))[0]
         self.assertTrue(b["guess"])
         self.assertIn("a guess until", b["text"])
+
+
+class TheServerAndThePage(unittest.TestCase):
+    def ask(self, query, snap=None):
+        import json
+        from unittest import mock
+
+        from slothtune import server
+
+        kinds = {n: {"kind": "sensor" if n == "gyro" else "controller"} for n in CHAIN}
+        with mock.patch.object(server.S, "project", mock.Mock(), create=True), \
+                mock.patch.object(server.wiring, "devices_by_name", lambda project, m: kinds), \
+                mock.patch.object(server.S, "wiring_map", wmap, create=True), \
+                mock.patch.object(server, "_wiring_snapshot", lambda: snap or {}):
+            if isinstance(query.get("prev"), dict):
+                query = dict(query, prev=json.dumps(query["prev"]))
+            return server.api_wiring_heard(query)
+
+    def test_the_route_exists_and_the_topics_are_the_robots(self):
+        from slothtune import contract as C, server
+
+        self.assertIs(server.GET["/api/wiring/heard"], server.api_wiring_heard)
+        self.assertEqual((C.CAN_HEARD, C.CAN_QUIET), ("/SlothTune/Can/Heard", "/SlothTune/Can/Quiet"))
+
+    def test_a_robot_without_the_listener_says_it_is_off(self):
+        r = self.ask({}, {"motors": [], "can": [0.3, 0, 0, 0, 0, 0], "heard": CH.state([])})
+        self.assertEqual((r["ok"], r["on"], r["blinks"], r["counts"]), (True, False, [], {}))
+
+    def test_a_robot_with_it_names_what_blinked_since_the_last_look(self):
+        seen = st(quiet={"Shooter": (1, 0.06), "PDH": (1, 0.05)})
+        first = self.ask({}, {"motors": [], "heard": seen})
+        self.assertEqual((first["on"], first["blinks"]), (True, []), "the first look has nothing to compare with")
+        again = self.ask({"prev": dict(first["counts"], Shooter=0, PDH=0)}, {"motors": [], "heard": seen})
+        self.assertEqual([b["segment"] for b in again["blinks"]], [["FR steer", "Shooter"]])
+        self.assertEqual(self.ask({"prev": "not json"}, {"motors": [], "heard": seen})["blinks"], [])
+
+    def test_practice_has_one_loose_plug_and_never_lists_the_gyro(self):
+        r = self.ask({"practice": "1", "reset": "1"})
+        self.assertTrue(r["on"] and r["practice"] and r["connected"])
+        self.assertNotIn("gyro", r["counts"])
+        self.assertIn("PDH", r["counts"])
+        prev, places = r["counts"], set()
+        for _ in range(60):
+            r = self.ask({"practice": "1", "prev": prev})
+            places.update(tuple(b["segment"]) for b in r["blinks"])
+            prev = r["counts"]
+        self.assertEqual(len(places), 1, "the same cable every time")
+        self.assertTrue(r["snapshot"]["motors"])
+
+    def test_the_page_walks_the_cable_and_asks_the_server(self):
+        with open(os.path.join(WEB, "wiring.js"), encoding="utf-8") as fh:
+            js = fh.read()
+        for words in ('kind: "sweep"', "/api/wiring/heard?prev=", 'id="ww-fast"', 'data-tip="wiring.wiggle-fast"'):
+            self.assertIn(words, js)
+
+
+class TheMatchLog(unittest.TestCase):
+    BY = {v: k for k, v in IDS.items()}
+
+    def series(self, *samples):
+        """``samples``: (t, {name: (count, longest)}); every device is listed in every sample."""
+        from slothtune import logsummary as L
+
+        s = L.Series()
+        rows = []
+        for t, counts in samples:
+            v = []
+            for name, dev in list(self.BY.items()) + [("PDH", CH.PDH_KEY + 1)]:
+                n, longest = counts.get(name, (0, 0.0))
+                v += [dev, n, longest]
+            rows.append((t, v))
+        s[CH.LOG_KEY] = rows
+        return s
+
+    def log(self, *samples, jolts=(), name="m.wpilog"):
+        return {"name": name, "quiet": CH.read_log(self.series(*samples), jolts, [(0.0, 200.0, "teleop")])}
+
+    def lmap(self, confirmed=True):
+        return dict(wmap(confirmed), canIds=dict(IDS))
+
+    def test_the_key_is_one_the_summary_reads(self):
+        from slothtune import logsummary as L
+
+        self.assertTrue(any(CH.LOG_KEY.startswith(p) for p in L.PREFIXES))
+
+    def test_a_log_without_the_listener_has_none_and_finds_nothing(self):
+        from slothtune import logsummary as L
+
+        self.assertIsNone(CH.read_log(L.Series()))
+        self.assertEqual(CH.judge([{"name": "old.wpilog", "quiet": None}, {"name": "older.wpilog"}], self.lmap()), [])
+
+    def test_each_rise_is_one_spell_with_who_and_when(self):
+        got = CH.read_log(self.series((1.0, {}), (31.8, {"Shooter": (1, 0.06), "PDH": (1, 0.04)}),
+                                      (40.0, {"Shooter": (1, 0.06), "PDH": (1, 0.04)}),
+                                      (52.5, {"Shooter": (2, 0.08), "PDH": (1, 0.04)})), jolts=[52.0], ph=[(0.0, 200.0, "teleop")])
+        self.assertEqual(len(got["told"]), 6)
+        self.assertEqual([(x["t"], x["devices"], x["longest"], x["hit"], x["when"]) for x in got["spells"]],
+                         [(31.8, [9, CH.PDH_KEY + 1], 0.06, False, "teleop +31.8 s"), (52.5, [9], 0.08, True, "teleop +52.5 s")])
+
+    def test_a_quiet_match_finds_nothing(self):
+        self.assertEqual(CH.judge([self.log((1.0, {}))], self.lmap()), [])
+
+    def test_a_run_names_the_cable_and_counts_the_logs_and_the_hits(self):
+        one = self.log((1.0, {}), (31.8, {"FR steer": (1, 0.06), "Shooter": (1, 0.06)}),
+                       (52.5, {"FR steer": (2, 0.09), "Shooter": (2, 0.09)}), jolts=[52.0], name="q11.wpilog")
+        two = self.log((1.0, {}), (12.0, {"FR steer": (1, 0.05), "Shooter": (1, 0.05)}), name="q14.wpilog")
+        F = CH.judge([one, two, {"name": "old.wpilog", "quiet": None}], self.lmap())
+        self.assertEqual(len(F), 1)
+        f = F[0]
+        self.assertEqual((f["fid"], f["level"], f["logs"], f["where"]), ("quiet", "bad", 2, "CAN cable: FR drive to FR steer"))
+        self.assertEqual(f["title"], "The CAN bus goes quiet for a moment past FR drive: 3 times")
+        self.assertIn("FR steer and Shooter went quiet together 3 times in 2 of the 2 logs", f["seen"])
+        self.assertIn("for up to 90 ms, 1 of them within a second after a hit", f["seen"])
+        self.assertIn("teleop +31.8 s in q11.wpilog", f["seen"])
+        self.assertIn("between FR drive and FR steer", f["cause"])
+
+    def test_once_or_an_unconfirmed_chain_is_a_warning(self):
+        once = self.log((1.0, {}), (31.8, {"Shooter": (1, 0.06), "PDH": (1, 0.05)}))
+        self.assertEqual(CH.judge([once], self.lmap())[0]["level"], "warn")
+        thrice = self.log((1.0, {}), *[(10.0 * i, {"Shooter": (i, 0.06), "PDH": (i, 0.05)}) for i in (1, 2, 3)])
+        self.assertEqual(CH.judge([thrice], self.lmap())[0]["level"], "bad")
+        f = CH.judge([thrice], self.lmap(confirmed=False))[0]
+        self.assertEqual(f["level"], "warn")
+        self.assertIn("a guess until", f["cause"])
+
+    def test_one_in_the_middle_and_scattered_are_told_apart(self):
+        F = CH.judge([self.log((1.0, {}), (5.0, {"FL steer": (1, 0.05)}), (9.0, {"FL steer": (1, 0.05), "FL drive": (1, 0.05), "Shooter": (1, 0.05)}))],
+                     self.lmap())
+        self.assertEqual([f["title"] for f in F], ["FL steer goes quiet on the CAN bus for a moment: once",
+                                                   "Several devices go quiet on the CAN bus for a moment, not in one run: once"])
+        self.assertEqual(F[1]["level"], "warn")
+
+    def test_a_controller_the_code_does_not_have_is_named_by_its_id(self):
+        from slothtune import logsummary as L
+
+        s = L.Series()
+        s[CH.LOG_KEY] = [(1.0, [14, 0, 0.0]), (8.0, [14, 1, 0.07])]
+        F = CH.judge([{"name": "m.wpilog", "quiet": CH.read_log(s)}], self.lmap())
+        self.assertEqual(F[0]["title"], "CAN ID 14 goes quiet on the CAN bus for a moment: once")
+
+    def test_build_quality_keeps_it_and_every_lesson_it_names_exists(self):
+        from slothtune import buildquality as BQ
+        from slothtune.tests.test_framegaps_427 import links_exist
+
+        g = BQ.read_log(self.series((1.0, {}), (31.8, {"Shooter": (1, 0.06), "PDH": (1, 0.05)})), "m.wpilog")
+        self.assertEqual(len(g["quiet"]["spells"]), 1)
+        F = [f for f in BQ.judge_logs([g], self.lmap()) if f["id"] == "quiet"]
+        links_exist(self, F)
 
 
 if __name__ == "__main__":

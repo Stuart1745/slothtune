@@ -30,6 +30,8 @@ PREFIXES = ("/DriverStation/", "/SystemStats/", "/PowerDistribution/", "/RealOut
             "/RealOutputs/SlothTune/Brownout/",
             # Decision 437: the boot report, what each controller remembered when the code started.
             "/RealOutputs/SlothTune/Boot/",
+            # Decision 428: the CAN listener's quiet spells (canheard.read_log).
+            "/RealOutputs/SlothTune/Can/",
             # Decision 396: the tags each camera saw.
             "/RealOutputs/SlothTune/Vision/")
 # Every struct the robot logged as its own output is read, whatever its name. A replayed log's
