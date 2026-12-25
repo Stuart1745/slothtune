@@ -67,6 +67,25 @@ public final class MotorGuard {
     /** Faults since the last clear, comma separated. */
     String stickyFaults();
 
+    /**
+     * Decision 431: its faults and warnings as the words it sends, in one number
+     * ({@link StickyLog#pack}: faults, sticky faults, warnings, sticky warnings, 16 bits each);
+     * {@link StickyLog#UNKNOWN} when it can't say. Must not ask the controller anything: the newest
+     * status frame received is the answer.
+     */
+    default long faultBits() {
+      return StickyLog.UNKNOWN;
+    }
+
+    /**
+     * Decision 437: the sticky faults and warnings it still remembered when the robot code started,
+     * packed as {@link #faultBits} (the two words for now left zero); {@link StickyLog#UNKNOWN}
+     * when it wasn't heard, or can't say.
+     */
+    default long bootBits() {
+      return StickyLog.UNKNOWN;
+    }
+
     /** The smart current limit configured when the guard starts, amps; 0 if unknown. */
     int configuredLimitA();
 
@@ -237,6 +256,8 @@ public final class MotorGuard {
     /** Decision 318: when its slow readings are next due (NaN: at the next update), and its offset. */
     double nextSlowS = Double.NaN;
     double slowPhaseS;
+    /** Decision 431: its fault and warning words as last read ({@link MotorChannel#faultBits}). */
+    long faultBits = StickyLog.UNKNOWN;
 
     Motor(String name, MotorKind kind, MotorChannel channel, boolean stallTimer) {
       this.name = name;
@@ -360,6 +381,19 @@ public final class MotorGuard {
     /** Times it has warned of a low supply voltage. */
     public int brownouts() {
       return brownouts;
+    }
+
+    /**
+     * Its faults and warnings, the words as the controller sends them ({@link StickyLog#pack}), read
+     * ten times a second; {@link StickyLog#UNKNOWN} until read, or when the controller can't say.
+     */
+    public long faultBits() {
+      return faultBits;
+    }
+
+    /** What it still remembered when the robot code started ({@link MotorChannel#bootBits}). */
+    public long bootBits() {
+      return channel.bootBits();
     }
 
     public int canId() {
@@ -666,6 +700,8 @@ public final class MotorGuard {
     boolean slow = !(nowS < m.nextSlowS - 1e-9);
     if (slow) {
       m.nextSlowS = nowS + (Double.isNaN(m.nextSlowS) ? m.slowPhaseS : SLOW_S);
+      // Decision 431: before a reboot is handled below, which clears what the controller remembers.
+      m.faultBits = m.channel.faultBits();
       if (m.channel.resetSeen()) {
         m.resets++;
         m.lastResetS = nowS;

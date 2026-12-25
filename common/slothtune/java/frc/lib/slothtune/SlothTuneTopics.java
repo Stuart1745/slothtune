@@ -250,6 +250,15 @@ public final class SlothTuneTopics {
    */
   public static final String MOTORS_SETTINGS = MOTORS + "Settings";
 
+  /**
+   * Decisions 431, 437: each motor's faults and warnings by name ({@link StickyLog}), one entry per
+   * motor: {@code name|faults|stickyFaults|warnings|stickyWarnings}, the names in each field joined
+   * by commas (REVLib's own: {@code can}, {@code sensor}, {@code brownout}, {@code hasReset}...).
+   * Sticky ones are what the SPARK remembers since they were last cleared. Published when any
+   * changes; every field is empty for a controller that can't say (a simulated one).
+   */
+  public static final String MOTORS_STICKY = MOTORS + "Sticky";
+
   /** Each controller's output now, -1 to 1 (NaN when unknown). */
   public static final String MOTORS_DUTY = MOTORS + "Duty";
 

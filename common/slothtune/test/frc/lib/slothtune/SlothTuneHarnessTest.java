@@ -1283,4 +1283,29 @@ class SlothTuneHarnessTest {
     loop(1);
     assertEquals(0, active.get().length);
   }
+
+  /** Decisions 431, 437: the SPARKs' fault words go out when they change; the boot report is made once. */
+  @Test
+  void theMotorsFaultWordsArePublishedOnChangeAndTheBootReportIsMadeAfterTwoSeconds() {
+    io.steerMotors[0].firmware = "26.1.0";
+    io.steerMotors[0].bootBits = StickyLog.pack(0, 0, 0, 1 | 1 << 6);
+    io.steerMotors[0].faultBits = StickyLog.pack(0, 0, 0, 0);
+    var sticky = nt.getStringArrayTopic(SlothTuneTopics.MOTORS_STICKY).subscribe(new String[0]);
+    loop(1);
+    assertEquals("frontleft steer||||", sticky.get()[0]);
+    assertEquals("frontright steer||||", sticky.get()[1], "one that can't say: every field empty");
+    io.steerMotors[0].faultBits = StickyLog.pack(0, 1 << 3, 1 << 5, 0);
+    loop(6);
+    assertEquals("frontleft steer||can|stall|", sticky.get()[0]);
+    long stamp = sticky.getLastChange();
+    loop(80);
+    assertEquals(stamp, sticky.getLastChange(), "quiet loops publish nothing");
+    assertNull(tune.bootReport(), "not before two seconds");
+    loop(20);
+    String[] boot = tune.bootReport();
+    assertEquals("frontleft steer|1|26.1.0||brownout,hasReset", boot[0]);
+    assertEquals("frontright steer|1|||", boot[1]);
+    loop(120);
+    assertArrayEquals(boot, tune.bootReport(), "made once");
+  }
 }

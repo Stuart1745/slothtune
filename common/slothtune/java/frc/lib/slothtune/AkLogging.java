@@ -38,7 +38,9 @@ import org.littletonrobotics.junction.wpilog.WPILOGWriter;
  *       tab draws these;
  *   <li>{@code Odometry/Robot}: its Field tab draws this;
  *   <li>{@code Motors/<name>/...}: every motor the guard watches - stage, heat, temperature,
- *       current, limit, the controller's own supply voltage, and any failure it has flagged;
+ *       current, limit, the controller's own supply voltage, and any failure it has flagged; and its
+ *       SPARK's own fault and warning words, sticky ones too ({@link StickyLog});
+ *   <li>{@code SlothTune/Boot/Report}: once, what each SPARK still remembered from the run before;
  *   <li>{@code SlothTune/Test}: which tuning test, if any, was running;
  *   <li>{@code SlothTune/Commands/Active} and {@code Ended}: which commands were running, and how
  *       each scheduled one ended ({@link CommandLog}), only when they change.
@@ -322,6 +324,41 @@ public final class AkLogging {
   static void recordCommandsEnded(String[] entries) {
     if (started) {
       Logger.recordOutput(COMMANDS_KEY + "Ended", entries);
+    }
+  }
+
+  private static final Map<String, String[]> FAULT_KEYS = new HashMap<>();
+
+  /**
+   * Decision 431: one motor's fault and warning words as its SPARK sends them, and the names of the
+   * bits set, under {@code Motors/<name>/}: {@code Faults}, {@code StickyFaults}, {@code Warnings},
+   * {@code StickyWarnings}, and each with {@code Names} for the String[] ({@link StickyLog}).
+   */
+  static void recordMotorFaults(String name, int[] words, String[][] names) {
+    if (!started) {
+      return;
+    }
+    String[] k = FAULT_KEYS.computeIfAbsent(name, n -> {
+      String b = "Motors/" + n + "/";
+      return new String[] {b + "Faults", b + "StickyFaults", b + "Warnings", b + "StickyWarnings",
+          b + "FaultNames", b + "StickyFaultNames", b + "WarningNames", b + "StickyWarningNames"};
+    });
+    for (int w = 0; w < 4; w++) {
+      Logger.recordOutput(k[w], words[w]);
+      Logger.recordOutput(k[4 + w], names[w]);
+    }
+  }
+
+  /** Decision 437: where the boot report goes: what the last run left behind, logged once. */
+  static final String BOOT_KEY = "SlothTune/Boot/";
+
+  /**
+   * Decision 437: the boot report, once: each motor as {@code name|present|firmware|stickyFaults|
+   * stickyWarnings}, as its SPARK was found when the code started ({@link StickyLog#bootReport}).
+   */
+  static void recordBoot(String[] motors) {
+    if (started) {
+      Logger.recordOutput(BOOT_KEY + "Report", motors);
     }
   }
 

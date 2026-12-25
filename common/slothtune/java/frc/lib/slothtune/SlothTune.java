@@ -215,6 +215,31 @@ public final class SlothTune {
   private StringPublisher radioStatus;
   private final java.util.function.Consumer<RadioStatus.Result> radioSink = this::recordRadio;
   /**
+   * Decisions 431, 437: each SPARK's fault and warning words, logged and published when they
+   * change; and the boot report, made once, {@value #BOOT_REPORT_S} s after the first loop.
+   */
+  private final StickyLog sticky = new StickyLog();
+  private StringArrayPublisher motorsSticky;
+  private final StickyLog.Sink stickySink = new StickyLog.Sink() {
+    @Override
+    public void motor(String name, int[] words, String[][] names) {
+      AkLogging.recordMotorFaults(name, words, names);
+    }
+
+    @Override
+    public void lines(String[] lines) {
+      if (motorsSticky == null) {
+        motorsSticky = nt.getStringArrayTopic(SlothTuneTopics.MOTORS_STICKY).publish();
+      }
+      motorsSticky.set(lines);
+    }
+  };
+  static final double BOOT_REPORT_S = 2.0;
+  private double bootReportAtS = Double.NaN;
+  private String[] bootReport;
+  /** Motors whose SPARK hadn't sent its fault frame when registered: their startup line comes later. */
+  private final List<String> bootPending = new ArrayList<>();
+  /**
    * Decision 440: the commands running now, read from the scheduler each loop; null for a robot
    * built without {@link #install} (the unit tests). Logged and published only when they change.
    */
@@ -617,9 +642,13 @@ public final class SlothTune {
       guard.note(e.getMessage() + "; the second one is not watched.");
       return false;
     }
-    if (channel instanceof SparkChannel sc && !sc.bootReport().isEmpty()) {
-      guard.note(String.format("%s (CAN %d) reported since it powered on: %s.", name, channel.canId(),
-          sc.bootReport()));
+    if (channel instanceof SparkChannel sc) {
+      if (!sc.bootReport().isEmpty()) {
+        guard.note(String.format("%s (CAN %d) reported since it powered on: %s.", name, channel.canId(),
+            sc.bootReport()));
+      } else if (sc.bootPending()) {
+        bootPending.add(name);  // decision 437: its fault frame isn't in yet; said with the boot report
+      }
     }
     if (!mechanism) {
       drivetrainMotors.add(name);
@@ -1424,7 +1453,8 @@ public final class SlothTune {
   // Decision 318 (12-14): live data and the module watch, motor data and its alerts, timed apart.
   private static final String[] LOOP_PARTS = {"tracking", "motor guard", "PDH", "battery", "vision",
       "live data", "module watch", "motor data", "motor alerts", "overrides", "LEDs", "AdvantageKit",
-      "gains", "systems", "sensors", "tests", "status", "radio and faults", "brownout guard", "commands"};
+      "gains", "systems", "sensors", "tests", "status", "radio and faults", "brownout guard", "commands",
+      "health"};
   private static final double LOOP_WARN_MS = 10.0;
   private static final double LOOP_WINDOW_S = 5.0;
   private static final double LOOP_SAY_EVERY_S = 60.0;
@@ -1598,6 +1628,17 @@ public final class SlothTune {
         }
       }
       lap(19);
+      // Decisions 431, 437: each SPARK's fault words when they change, and the boot report, once.
+      sticky.update(now, guard);
+      if (sticky.dirty()) {
+        sticky.drain(stickySink);
+      }
+      if (bootReport == null) {
+        makeBootReport(now);
+      } else if (!bootPending.isEmpty()) {
+        bootNotes();
+      }
+      lap(20);
     } catch (RuntimeException e) {
       DriverStation.reportError("[slothtune] " + e, e.getStackTrace());
       if (proc != null) {
@@ -1613,6 +1654,49 @@ public final class SlothTune {
   /** For tests: a radio poller of their own (the robot's comes from {@link #install}). */
   void setRadio(RadioStatus radio) {
     this.radio = radio;
+  }
+
+  /**
+   * Decision 437: the boot report, made once, {@value #BOOT_REPORT_S} s after the first loop (time
+   * for every SPARK's fault frame to come in and for mechanisms to register their motors): what each
+   * SPARK still remembered from before this run, read before the library cleared it.
+   */
+  private void makeBootReport(double now) {
+    if (Double.isNaN(bootReportAtS)) {
+      bootReportAtS = now + BOOT_REPORT_S;
+    }
+    if (now < bootReportAtS) {
+      return;
+    }
+    bootReport = StickyLog.bootReport(guard.motors());
+    AkLogging.recordBoot(bootReport);
+    bootNotes();
+  }
+
+  /**
+   * The startup line of each SPARK whose fault frame came in after it was registered, once it has
+   * been read; one still unread (a SPARK not on the bus yet) stays listed and is asked again.
+   */
+  private void bootNotes() {
+    for (int i = 0; i < bootPending.size(); i++) {
+      String name = bootPending.get(i);
+      MotorGuard.Motor m = guard.motor(name);
+      if (m != null && m.channel instanceof SparkChannel sc) {
+        if (sc.bootPending()) {
+          continue;
+        }
+        if (!sc.bootReport().isEmpty()) {
+          guard.note(String.format("%s (CAN %d) reported since it powered on: %s.", name, m.canId(),
+              sc.bootReport()));
+        }
+      }
+      bootPending.remove(i--);
+    }
+  }
+
+  /** The boot report as logged; null until it is made. */
+  String[] bootReport() {
+    return bootReport == null ? null : bootReport.clone();
   }
 
   /** For tests: a command log of their own (the robot's is hooked to the scheduler by {@link #install}). */
