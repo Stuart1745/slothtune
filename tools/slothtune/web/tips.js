@@ -425,6 +425,8 @@ const TIPS = {
     "Where it climbs past the line is where the runs split.", "odometry"],
   "match.after-auto-trouble": ["Opens Troubleshoot's step-by-step checks for autos that end in the wrong place: cheapest and most likely first.", "", null],
   "match.after-close": ["Back to the Post-flight checklist. The issue list stays where it is.", "Esc does the same.", null],
+  "match.stuck": ["Not ticked in any of the last three saved checks of this kind, or more.",
+    "The saved checks only say it was left open, not why. Do it this time, or take it off the list (Edit the list) if it doesn't apply to this robot.", null],
   "match.notes": ["Anything the drive team noticed: what felt wrong, what broke, what to fix before the next match.",
     "Saved with the check.", null],
   "header.installers": ["Makes one zip of this season's installers (Driver Station, WPILib, REV, Phoenix, PathPlanner) and the robots' vendor libraries.",

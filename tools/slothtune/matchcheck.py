@@ -15,6 +15,12 @@ A team's own list lives in slothtune.json (``matchChecks``: ``{"pre": [...], "po
 item ``{"text", "sub": [...], "live"}``), saved after a preview like every other change. One line
 ``{"each": "mechanism"}`` stands for every mechanism. Each saved check is one line of
 ``runs/data/match_checks.jsonl`` on this laptop.
+
+Decision 425: a saved check keeps the items left open by their IDs too (``open_ids``, beside their
+words in ``open``), so the same item can be followed from check to check: one left open ``STUCK``
+checks running, in the same phase, is named on the page (``left_open``). It says the item was not
+ticked, not why: skipped, or tried and not passing. Checks saved before this kept only the words;
+they still read, matched to today's list by those words.
 """
 
 from __future__ import annotations
@@ -220,6 +226,71 @@ def save(robot, record, path=None):
     with open(path, "a", encoding="utf-8") as fh:
         fh.write(json.dumps(rec) + "\n")
     return rec
+
+
+STUCK = 3     # an item left open this many checks running, in the same phase, is flagged (decision 425)
+
+
+def _leaves(items):
+    """What a check ticks, as match.js counts it: an item's sub-items, or the item itself when it has none.
+    ``[(id, the words as saved, its name on the page)]``: a sub-item is named with its item."""
+    out = []
+    for it in items or []:
+        subs = it.get("sub") or []
+        for s in subs:
+            out.append((s["id"], s.get("text", ""), f"{it.get('text', '')}: {s.get('text', '')}"))
+        if not subs:
+            out.append((it["id"], it.get("text", ""), it.get("text", "")))
+    return out
+
+
+def open_items(record, items):
+    """The items one saved check left open: ``{id: its words then}``. A check from before decision 425
+    (or saved by a page from before it) kept only the words: each is matched to today's list by them,
+    and words that fit more than one item (the same sub-item under two mechanisms) count only when
+    every one of those was open, so an item is never called open on a guess."""
+    words = [str(x).strip() for x in record.get("open") or []]
+    ids = record.get("open_ids")
+    if isinstance(ids, list) and len(ids) == len(words):      # the page writes them in step, one for one
+        return {str(i): w for i, w in zip(ids, words)}
+    by_words = {}
+    for i, text, _ in _leaves(items):
+        by_words.setdefault(str(text).strip()[:200], []).append(i)
+    out = {}
+    for w in set(words):
+        same = by_words.get(w) or []
+        if same and words.count(w) >= len(same):
+            out.update({i: w for i in same})
+    return out
+
+
+def left_open(records, lists, n=STUCK):
+    """Decision 425: for each phase, the items left open in every one of its newest ``n`` saved checks
+    or more: ``{"pre": [{"id", "text", "checks", "since"}], "post": [...]}``, in the list's order.
+    ``records``: this robot's saved checks, newest first (:func:`history`); ``lists``: :func:`lists`.
+    ``checks`` is how many checks running, ``since`` the match of the first of them. A check saved in the
+    simulator is practice and isn't counted. An item no longer on the list keeps the words it was saved
+    with."""
+    out = {}
+    for p in PHASES:
+        items = ((lists or {}).get(p) or {}).get("items") or []
+        names = {i: name for i, _, name in _leaves(items)}
+        recs = [r for r in records or [] if r.get("phase") == p and not r.get("sim")]
+        rows = []
+        if len(recs) >= n:
+            opens = [open_items(r, items) for r in recs]
+            for i, words in opens[0].items():
+                run = 0
+                for o in opens:
+                    if i not in o:
+                        break
+                    run += 1
+                if run >= n:
+                    rows.append({"id": i, "text": names.get(i) or words or i, "checks": run,
+                                 "since": recs[run - 1].get("match") or ""})
+        order = {i: k for k, i in enumerate(names)}
+        out[p] = sorted(rows, key=lambda r: order.get(r["id"], len(order)))
+    return out
 
 
 def history(robot, n=30, path=None):

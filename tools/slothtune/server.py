@@ -4540,10 +4540,12 @@ def api_matchcheck(_query=None):
     tune = S.project.tune or {}
     own = tune.get("matchChecks") if isinstance(tune.get("matchChecks"), dict) else {}
     mechs = _match_mechanisms()
-    return {"ok": True, "robot": S.project.name, "mechanisms": mechs, "lists": MC.lists(tune, mechs),
+    hist, lists = MC.history(S.project.name), MC.lists(tune, mechs)
+    return {"ok": True, "robot": S.project.name, "mechanisms": mechs, "lists": lists,
+            "stuck": MC.left_open(hist, lists), "stuck_n": MC.STUCK,   # decision 425: open check after check
             "text": {p: MC.as_text(own.get(p) if isinstance(own.get(p), list) and own.get(p) else MC.default(p)) for p in MC.PHASES},
             "default_text": {p: MC.as_text(MC.default(p)) for p in MC.PHASES},
-            "live_words": MC.LIVE, "history": MC.history(S.project.name)}
+            "live_words": MC.LIVE, "history": hist}
 
 
 def api_matchcheck_auto(_query=None):
@@ -4582,6 +4584,8 @@ def api_matchcheck_save(body):
     num = lambda v: (float(v) if isinstance(v, (int, float)) or re.fullmatch(r"\s*\d+(\.\d+)?\s*", str(v or "")) else None)  # noqa: E731
     rec = {"phase": phase, "match": clean(b.get("match"), 20), "done": [clean(x, 80) for x in (b.get("done") or [])][:200],
            "open": [clean(x) for x in (b.get("open") or [])][:200], "total": int(b.get("total") or 0),
+           # Decision 425: the open items' IDs too, in the same order, so one can be followed from check to check.
+           "open_ids": [clean(x, 80) for x in (b.get("open_ids") or [])][:200],
            "battery_in": clean(b.get("battery_in"), 20), "battery_new": clean(b.get("battery_new"), 20),
            "beak_in": num(b.get("beak_in")), "beak_new": num(b.get("beak_new")),
            "notes": clean(b.get("notes"), 2000), "sim": S.target == "sim"}
@@ -4591,7 +4595,9 @@ def api_matchcheck_save(body):
                       "results": [{"name": clean(r.get("name"), 80), "level": clean(r.get("level"), 8),
                                    "text": clean(r.get("text"), 200), "skipped": bool(r.get("skipped"))} for r in (pit.get("results") or [])[:40] if isinstance(r, dict)]}
     rec = MC.save(S.project.name, rec)
-    return {"ok": True, "saved": rec, "history": MC.history(S.project.name)}
+    hist = MC.history(S.project.name)
+    return {"ok": True, "saved": rec, "history": hist,
+            "stuck": MC.left_open(hist, MC.lists(S.project.tune or {}, _match_mechanisms()))}
 
 
 GET["/api/matchcheck"] = api_matchcheck

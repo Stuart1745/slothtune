@@ -2498,6 +2498,14 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
   box-shadow: inset var(--mark-w) 0 0 var(--warn); }
 .cl-hist > summary { cursor: pointer; color: var(--muted); width: fit-content; }
 .cl-hist ul { margin: 4px 0 0; padding-left: 18px; }
+/* Decision 425: Match checks' items left open three checks running: named in the rail, marked in the list. */
+.mc-stuck { display: grid; gap: 4px; padding: 6px 10px; border-radius: 6px; background: var(--warn-bg);
+  box-shadow: inset var(--mark-w) 0 0 var(--warn); }
+.mc-rail .mc-stuck h3 { margin: 0; }
+.mc-stuck ul { margin: 0; padding-left: 18px; font-size: 13px; max-height: 132px; overflow-y: auto; }
+.mc-stuck p { margin: 0; }
+.mc-open-n { font-size: 12px; font-weight: 600; border-radius: 999px; padding: 0 8px; background: var(--warn-bg); color: var(--warn); }
+.mc-row.done .mc-open-n { display: none; }
 
 /* Trainers (trainers.js): a lesson's try-it simulator. Sliders on top, the plot at the container's own
    width (1 SVG unit = 1 px, so its 12 px text stays 12 px in the narrow drawer), what to notice below. */
