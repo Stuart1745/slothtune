@@ -19,7 +19,7 @@ class TroublePageTest(unittest.TestCase):
         self.js = read("trouble.js")
 
     def test_back_clears_the_open_symptom(self):
-        self.assertIn('$("#tr-back", root).onclick = () => { current = null; paintList(); };', self.js)
+        self.assertIn('$("#tr-back", root).onclick = () => { leaveCase(); current = null; paintList(); };', self.js)
 
     def test_focus_goes_to_the_question_not_its_yes(self):
         self.assertNotIn('$("[data-yes], [data-redo]", root)', self.js)
@@ -29,7 +29,7 @@ class TroublePageTest(unittest.TestCase):
     def test_check_again_asks_the_robot_again(self):
         self.assertIn("recheck(+b.dataset.redo)", self.js)
         body = self.js[self.js.index("async function recheck"):]
-        self.assertIn('App.api("/api/diagnose/"', body[:400])
+        self.assertIn('action: "recheck", symptom: current.id', body[:400])   # decision 464: through the case, which keeps it
 
     def test_status_lights_keeps_focus(self):
         self.assertIn("if (now !== lightsNow) repaintKeepingFocus();", self.js)

@@ -157,6 +157,7 @@ class Session:
         self.flaglog = flaglog.Recorder()
         self.flag_seen = (None, {})
         self.netcheck_last = None   # the last network check, for Troubleshoot's evidence
+        self.case = None            # decision 464: the Troubleshoot case being worked ({"id", "robot", "touched", "gains", "boot"})
         self.last_poll = 0.0
         self.deadman_until = 0.0
         self.test_thread = None
@@ -463,6 +464,7 @@ class Session:
         path = runs.save(doc, rep, gains, codes=codes)
         self.last_run = os.path.basename(path)
         self.last_report = rep
+        _case_run(test, self.last_run, res, rep)   # decision 464: on the record of the problem being worked
         if rep.get("probe"):
             self.steer_probes.append({"run": self.last_run, "robot": robot, "probe": rep["probe"]})
         # A real run of a Guide test ticks (or un-ticks) its step for this robot.
@@ -666,6 +668,12 @@ def api_netcheck(body=None):
             r["checks"] = sorted(r["checks"] + cams, key=lambda c: order.index(c["group"]) if c.get("group") in order else len(order))
             r["ok"] = not any(c.get("level") == "fail" for c in r["checks"])
     S.netcheck_last = r
+    try:   # decision 464: on the record of the problem being worked
+        bad = [c for c in r.get("checks") or [] if c.get("level") == "fail"]
+        _case_add("netcheck", fails=len(bad), warns=sum(1 for c in r.get("checks") or [] if c.get("level") == "warn"),
+                  found=[str(c.get("title") or "")[:120] for c in bad][:5] or None)
+    except Exception:  # noqa: BLE001 - the record never costs the check
+        _trace()
     return r
 
 
@@ -1360,6 +1368,254 @@ def api_trouble_outcome(body):
     return {"ok": True, "kept": kept}
 
 
+# ---- Decision 464: the case file of the problem being worked in Troubleshoot ----------------------
+_GONE = object()
+
+
+def _keeps_cases():
+    """The case file follows the other records: off in the test suite and in a check's scratch copy."""
+    return _keeps_records()
+
+
+def _case_live():
+    """The case being worked, or None. It stops collecting once nobody has touched it for an hour, and
+    when another robot's files are opened."""
+    from . import caselog
+    c = S.case
+    if not c:
+        return None
+    if (not _keeps_cases() or time.time() - c["touched"] > caselog.IDLE_S
+            or c["robot"] != (S.project.name if S.project else None)):
+        S.case = None
+        return None
+    return c
+
+
+def _case_add(kind, **fields):
+    """Adds what just happened to the case being worked (True when it was). It never costs the thing it
+    records."""
+    from . import caselog
+    try:
+        c = _case_live()
+        if not c:
+            return False
+        if fields.get("diff"):
+            fields["diff"] = str(fields["diff"])[:caselog.DIFF_MAX]
+        caselog.add(c["id"], kind, **fields)
+        c["touched"] = time.time()
+        return True
+    except Exception:  # noqa: BLE001 - the record never costs the work
+        _trace()
+        return False
+
+
+def _case_gains(why=None):
+    """The gains the robot runs now against the case's last look at them: what changed is one entry,
+    whoever changed it (a slider, an auto-tune, a restart that went back to the saved values)."""
+    try:
+        c = _case_live()
+        if not c or not (S.link and S.link.is_connected()) or standardnt.is_readonly(S.link):
+            return
+        now = {k: v for k, v in S.link.gains().items() if isinstance(v, (int, float)) and math.isfinite(v)}
+        boot = S.link.get("int", C.BOOT_ID) or None
+        was, was_boot = c.get("gains"), c.get("boot")
+        if not now:
+            return
+        c["gains"], c["boot"] = now, boot
+        if not was:
+            return
+        ch = [{"key": k, "old": was[k], "new": v} for k, v in now.items()
+              if k in was and abs(v - was[k]) > 1e-9 * max(1.0, abs(v), abs(was[k]))]
+        if ch:
+            if boot and was_boot and boot != was_boot:
+                why = "The robot code restarted: it runs the saved values again."
+            _case_add("gains", changes=ch[:60], n=len(ch), why=why)
+    except Exception:  # noqa: BLE001 - the record never costs the work
+        _trace()
+
+
+def _case_run(test, file, res, rep):
+    """A test run while a case is open goes on its record: the saved run, and what it found."""
+    try:
+        if not _case_live():
+            return
+        _case_gains()
+        rep = rep or {}
+        found = [str(f.get("title") or "")[:120] for f in rep.get("findings") or [] if f.get("level") in ("error", "warn")][:4]
+        _case_add("run", test=test, file=file, outcome=getattr(res, "outcome", None),
+                  said=str(rep.get("summary") or getattr(res, "message", "") or "")[:240], found=found or None)
+    except Exception:  # noqa: BLE001 - the record never costs a run
+        _trace()
+
+
+def _leaf_changes(old, new, path=()):
+    """Every value that differs between two parsed files: ``[(path, old, new)]``. A key on one side only
+    has ``_GONE`` on the other; a list counts as one value."""
+    if isinstance(old, dict) and isinstance(new, dict):
+        out = []
+        for k in list(old) + [k for k in new if k not in old]:
+            out += _leaf_changes(old.get(k, _GONE), new.get(k, _GONE), path + (k,))
+        return out
+    return [] if old == new else [(path, old, new)]
+
+
+def _case_before(edits):
+    """What a save is about to change, value by value (``[{"file", "path", "old", "new"}]``), so the case
+    can put it back. None with no case open, or when the files don't read."""
+    try:
+        if not _case_live():
+            return None
+        out = []
+        for rel, (old, new) in S.project.preview(edits).items():
+            for path, a, b in _leaf_changes(json.loads(old), json.loads(new)):
+                if b is _GONE:
+                    continue
+                row = {"file": rel, "path": list(path), "new": b}
+                if a is not _GONE:
+                    row["old"] = a
+                out.append(row)
+        return out
+    except Exception:  # noqa: BLE001 - the record never costs a save
+        _trace()
+        return None
+
+
+def _case_snapshot():
+    """What was true when a case opened: connected or not, where the robot is, the battery, and what the
+    live watch was flagging."""
+    out = {"connected": bool(S.link and S.link.is_connected())}
+    try:
+        if out["connected"]:
+            out["env"] = S.link.environment().get("active")
+            v = S.link.get("double", C.LIVE_BUS_VOLTS)
+            if isinstance(v, (int, float)) and math.isfinite(v):
+                out["battery"] = round(v, 2)
+        if S.flags:
+            out["flags"] = [" ".join(x for x in (f.get("module"), str(f.get("text") or f.get("rule") or "")[:120]) if x)
+                            for f in S.flags][:8]
+    except Exception:  # noqa: BLE001
+        _trace()
+    return out
+
+
+def _case_view(c):
+    """A case for the page: its summary, and its entries with a tune's many runs as one line."""
+    from . import caselog
+    if not c:
+        return None
+    v = caselog.summary(c)
+    v["entries"] = caselog.merged(c["entries"])
+    v["active"] = bool(S.case and S.case["id"] == c["id"])
+    return v
+
+
+def _case_tool_answers(c, ev):
+    """What the tool's evidence says today goes on the record: a check it now finds not fine, and one it
+    found not fine before that it no longer does."""
+    from . import caselog
+    n = 0
+    for i, k in enumerate(ev.get("checks") or []):
+        was = (c.get("answers") or {}).get(i)
+        tool_no = bool(was and was["a"] == "no" and was["by"] == "tool" and was["short"] == caselog.short_of(k))
+        if k.get("auto_answer") == "no" and not tool_no:
+            n += caselog.add(c["id"], "answer", check=i, short=caselog.short_of(k), a="no", by="tool",
+                             said="; ".join(str(x) for x in k.get("evidence") or [])[:300] or None)
+        elif k.get("auto_answer") != "no" and tool_no:
+            n += caselog.add(c["id"], "answer", check=i, short=caselog.short_of(k), by="tool")
+    return n
+
+
+def api_trouble_case(body):
+    """Decision 464: the case file of the problem open in Troubleshoot. ``action``:
+
+    - ``open`` (symptom): the problem's checks with their evidence, as /api/diagnose gives them, and its
+      case: the one left open, with its answers, or a new one. ``recheck`` is the same, asked again.
+    - ``answer`` (check, a): a person's Yes or No; with no ``a`` the check is asked again (``after``: and
+      every check behind it; ``why``: "fixed" after a fix).
+    - ``note`` (text); ``close`` (result: fixed or not_fixed, text); ``reopen`` (id); ``leave``.
+    """
+    from . import caselog
+    action = str(body.get("action") or "")
+    robot = S.project.name if S.project else None
+    if action in ("open", "recheck"):
+        sid = diagnose.MERGED.get(str(body.get("symptom") or ""), str(body.get("symptom") or ""))
+        if sid not in diagnose.BY_ID:
+            return {"ok": False, "error": "No such problem."}
+        ev = api_diagnose(sid)
+        if not (_keeps_cases() and robot):
+            S.case = None
+            return {"ok": True, "ev": ev, "case": None, "restored": [], "resumed": False}
+        c, resumed = caselog.open_case(robot, sid, ev.get("title"), _case_snapshot())
+        mine = S.case if S.case and S.case["id"] == c["id"] else {}
+        S.case = {"id": c["id"], "robot": robot, "touched": time.time(), "gains": mine.get("gains"), "boot": mine.get("boot")}
+        _case_gains()
+        if _case_tool_answers(c, ev):
+            c = caselog.case(c["id"])
+        return {"ok": True, "ev": ev, "case": _case_view(c), "restored": caselog.answers_for(c, ev.get("checks") or []),
+                "resumed": resumed}
+    if action == "leave":
+        S.case = None
+        return {"ok": True}
+    if action == "reopen":
+        c = caselog.case(str(body.get("id") or ""))
+        if not c or c["robot"] != robot or not _keeps_cases():
+            return {"ok": False, "error": "That case isn't in this robot's history."}
+        if c["status"] == "closed" or time.time() - c["touched"] > caselog.RESUME_DAYS * 86400.0:
+            caselog.add(c["id"], "reopen")   # closed, or left so long that opening the problem would start a new one
+        S.case = {"id": c["id"], "robot": robot, "touched": time.time(), "gains": None, "boot": None}
+        _case_gains()
+        return {"ok": True, "case": _case_view(caselog.case(c["id"]))}
+    c = _case_live()
+    if not c:
+        return {"ok": False, "code": "NO_CASE", "error": "No case is open: open the problem again."}
+    cid = c["id"]
+    if action == "answer":
+        sym = diagnose.BY_ID.get((caselog.case(cid) or {}).get("symptom")) or {}
+        checks, i = sym.get("checks") or [], body.get("check")
+        if not (isinstance(i, int) and 0 <= i < len(checks)):
+            return {"ok": False, "error": "No such check."}
+        a = body.get("a") if body.get("a") in ("yes", "no") else None
+        _case_gains()
+        _case_add("answer", check=i, short=caselog.short_of(checks[i]), a=a, by="you",
+                  after=True if (a is None and body.get("after")) else None,
+                  why="fixed" if (a is None and body.get("why") == "fixed") else None)
+    elif action == "note":
+        text = caselog.clip(body.get("text"))
+        if not text:
+            return {"ok": False, "error": "Type the note first."}
+        _case_gains()
+        _case_add("note", text=text)
+    elif action == "close":
+        result = body.get("result") if body.get("result") in caselog.RESULTS else "not_fixed"
+        _case_gains()
+        _case_add("close", result=result, text=caselog.clip(body.get("text")) or None)
+        S.case = None
+    else:
+        return {"ok": False, "error": "Unknown case action."}
+    return {"ok": True, "case": _case_view(caselog.case(cid))}
+
+
+def api_trouble_cases(_query=None):
+    """Decision 464, History: this robot's cases, newest first."""
+    from . import caselog
+    robot = S.project.name if S.project else None
+    kept = bool(_keeps_cases() and robot)
+    return {"ok": True, "robot": robot, "kept": kept, "active": (S.case or {}).get("id") if _case_live() else None,
+            "cases": caselog.cases(robot)[:300] if kept else []}
+
+
+def api_trouble_case_get(query=None):
+    """One case with every entry (History opens it; the problem page reads its own again)."""
+    from . import caselog
+    c = caselog.case(str((query or {}).get("id") or "")) if _keeps_cases() else None
+    if not c:
+        return {"ok": False, "error": "That case isn't in the history."}
+    if _case_live() and S.case["id"] == c["id"]:   # the one being worked: a gain changed since is on it
+        _case_gains()
+        c = caselog.case(c["id"]) or c
+    return {"ok": True, "case": _case_view(c)}
+
+
 def api_live(_):
     S.last_poll = time.monotonic()
     if not S.link:
@@ -1927,7 +2183,10 @@ def api_gains(body):
     if S.test_state.get("running"):
         return {"ok": False, "error": TEST_RUNNING}
     values = {k: float(v) for k, v in (body.get("values") or {}).items()}
-    status, gains = S.link.set_gains(values, reason=str(body.get("reason") or "from the GUI")[:200])
+    reason = str(body.get("reason") or "from the GUI")[:200]
+    _case_gains()   # decision 464: what changed before this (a tune's own changes) is its own entry
+    status, gains = S.link.set_gains(values, reason=reason)
+    _case_gains(why=reason)
     return {"ok": "REFUSED" not in status, "status": status, "gains": gains}
 
 
@@ -2185,11 +2444,18 @@ def api_save_apply(body):
         if body["kind"] == "bringup_report":
             progress.update(S.project.name, {"bu_signoff": {"result": "pass", "when": setup_plans.stamp(),
                                                             "detail": "Report: " + os.path.relpath(path, S.project.path).replace(os.sep, "/")}})
-        return {"ok": True, "diff": yagslcfg.diff(old, new, os.path.basename(path))}
+        text = yagslcfg.diff(old, new, os.path.basename(path))
+        if body["kind"] != "bringup_report" and old != new:   # decision 464: a report is not a change to the robot
+            _case_add("edit", what=body["kind"], files=[os.path.relpath(path, S.project.path).replace(os.sep, "/")], diff=text)
+        return {"ok": True, "diff": text}
     try:
-        text = S.project.apply(_edits_from(body))
+        edits = _edits_from(body)
+        was = _case_before(edits)
+        text = S.project.apply(edits)
     except ValueError as e:
         return _bad_save(e)
+    if was and text:   # decision 464: value by value, so the case can put it back
+        _case_add("edit", what=str(body.get("kind") or ""), files=sorted({e["file"] for e in was}), edits=was[:40], n=len(was), diff=text)
     return {"ok": True, "diff": text}
 
 
@@ -3235,7 +3501,10 @@ def api_motors_clear_sticky(_body):
     if not (S.link and S.link.is_connected()):
         return {"ok": False, "error": "Connect to the robot first."}
     msg = S.link.clear_sticky()
-    return {"ok": not msg.startswith(("No answer", "Ignored")), "message": msg}
+    ok = not msg.startswith(("No answer", "Ignored"))
+    if ok:
+        _case_add("faults", said=str(msg)[:160])   # decision 464
+    return {"ok": ok, "message": msg}
 
 
 _MEASURED = {}   # (robot project, mechanism) -> the model its last measuring run found, this session
@@ -5105,6 +5374,9 @@ GET["/api/matchcheck/auto"] = api_matchcheck_auto
 POST["/api/matchcheck/parse"] = api_matchcheck_parse
 POST["/api/matchcheck/save"] = api_matchcheck_save
 POST["/api/trouble/outcome"] = api_trouble_outcome
+POST["/api/trouble/case"] = api_trouble_case
+GET["/api/trouble/cases"] = api_trouble_cases
+GET["/api/trouble/case"] = api_trouble_case_get
 
 # Decision 329: the practice field camera (pfcam_api.py). Its live view, a still and its printable sheets
 # aren't JSON: RAW_GET answers them itself, and checks this run's token in the address.
@@ -5316,6 +5588,8 @@ def main(args):
         if _keeps_records():
             flaglog.prune(flaglog.FLAGS)
             flaglog.prune(flaglog.OUTCOMES)
+            from . import caselog
+            flaglog.prune(caselog.CASES, keep_days=caselog.KEEP_DAYS)
             atexit.register(S.flaglog.flush)
     except OSError:
         pass

@@ -5,6 +5,11 @@
 const Trouble = (() => {
   const root = $("#tab-trouble");
   let symptoms = [], current = null, answers = [];
+  // Decision 464: the case file of the problem open (what was answered, run, changed and noted), and
+  // which pane shows beside the question: the check's picture, or what was tried. A check with a
+  // picture opens on it; otherwise the pane picked last stays.
+  let caseNow = null, noteDraft = "";
+  let sideTab = "case", sideKeep = "case", sideFor = "";
   // The four causes (diagnose.CAUSES): Group by cause's headers, for mentors (decision 119).
   let causes = [];
   // The flow chart's start (decision 118): "What is the robot doing?", its branches, the tiers' names.
@@ -472,7 +477,7 @@ const Trouble = (() => {
   // beside the grouped list was two ways in to the same problems. The switch carries the messages'
   // count, red while an error keeps happening.
   let homeView = "symptoms";
-  const LIST_VIEWS = ["symptoms", "all", "quality", "logs", "field"];
+  const LIST_VIEWS = ["symptoms", "all", "quality", "logs", "field", "history"];
   // From the logs (decision 310b, Stuart 12-11: "a version of the match log checker inside of the
   // troubleshooting tab ... while we are troubleshooting things in the shop"): logcheck.js, the same
   // checker as the Checklist's Post-flight, worded for logs, the issue list left and the issue it opens
@@ -500,7 +505,7 @@ const Trouble = (() => {
     root.innerHTML = `<div class="stack${LIST_VIEWS.includes(homeView) ? " ts-home" : ""}">
       <div class="panel ts-watch" id="ts-watch">${watchHtml(lastWatch)}</div>
       <div class="panel"><div class="row spread">
-          <h2 data-tip="trouble.list">${{ symptoms: "Troubleshoot: start from what you see", all: "Every problem, grouped", msgs: "What the robot keeps reporting", lights: "What does its status light mean?", quality: "Build quality: what the robot's records show", logs: "From the logs: what the robot recorded", field: "Off the field: what to fix before the next match" }[homeView]}</h2>
+          <h2 data-tip="trouble.list">${{ symptoms: "Troubleshoot: start from what you see", all: "Every problem, grouped", msgs: "What the robot keeps reporting", lights: "What does its status light mean?", quality: "Build quality: what the robot's records show", logs: "From the logs: what the robot recorded", history: "History: what was tried, problem by problem", field: "Off the field: what to fix before the next match" }[homeView]}</h2>
           <div class="row"><button class="btn" id="tr-net" data-tip="net.check">Check the networks</button>
           <div class="seg" role="group" aria-label="Show">
             <button ${on("symptoms")} data-tip="trouble.list">Start here</button>
@@ -509,7 +514,8 @@ const Trouble = (() => {
             <button ${on("msgs")} data-tip="trouble.msgs">Robot messages <span id="tr-msgs-count" class="chip"></span></button>
             <button ${on("lights")} data-tip="trouble.lights">Status lights</button>
             <button ${on("quality")} data-tip="trouble.quality">Build quality</button>
-            <button ${on("logs")} data-tip="trouble.logs">From the logs</button></div></div></div>
+            <button ${on("logs")} data-tip="trouble.logs">From the logs</button>
+            <button ${on("history")} data-tip="trouble.history">History</button></div></div></div>
         ${homeView === "all" ? `<p class="hint wide">Pick the closest. Then answer one yes/no question at a time: <b>yes means that part is fine</b>, and the first <b>no</b> is usually the cause. The questions go cheapest and most likely first; nothing needs the robot moving until the motionless checks pass.</p>`
           : homeView === "lights" ? `<p class="hint wide">Pick the device, then find its light's color and pattern. Each row says what it means and what to do; with the robot connected, the rows it should be showing now are marked.</p>`
           : homeView === "msgs" ? `<div class="row spread"><p class="small muted" id="tr-msgs-src"></p>
@@ -519,6 +525,7 @@ const Trouble = (() => {
         : homeView === "quality" ? `<div class="ts-home-body bq">${bqHtml()}</div>`
         : homeView === "logs" ? `<div class="ts-home-body lc-wrap" id="ts-lc"></div>`
         : homeView === "field" ? `<div class="ts-home-body bq">${fieldHtml()}</div>`
+        : homeView === "history" ? `<div class="ts-home-body ts-hist">${histHtml()}</div>`
         : homeView === "lights" ? lightsHtml()
         : `<div class="panel tr-msgs"><div id="tr-msgs-list" class="tr-msgs-list"></div></div>`}</div>`;
     $$(".symptom, [data-open]", root).forEach(b => b.onclick = () => open(b.dataset.id || b.dataset.open));
@@ -541,7 +548,11 @@ const Trouble = (() => {
       paintList();
       if (homeView === "quality" && !bq && !bqBusy) loadBq();   // the saved runs alone take a moment
       if (homeView === "field" && !off && !offBusy) checkField(false);   // what is here already; Check now copies the log
+      if (homeView === "history") loadHist();
     });
+    $$("[data-hist]", root).forEach(b => b.onclick = () => openHist(b.dataset.hist));
+    const histBtn = $("#ts-hist-go", root);
+    if (histBtn) histBtn.onclick = histGo;
     const ofRun = $("#of-run", root);
     if (ofRun) ofRun.onclick = () => checkField(true);
     $$("[data-light-dev]", root).forEach(b => b.onclick = () => { lightsDevice = b.dataset.lightDev; paintList(); });
@@ -700,17 +711,249 @@ const Trouble = (() => {
     App.show("trouble");
     // Back returns to the list it was picked from: Start here, or every problem grouped.
     if (homeView !== "all") homeView = "symptoms";
-    const r = await App.api("/api/diagnose/" + encodeURIComponent(id));
-    if (!r || !Array.isArray(r.checks)) {
+    // Decision 464: the problem opens with its case: a new one, or the one left open, answers and all.
+    const r = await App.api("/api/trouble/case", { action: "open", symptom: id }).catch(() => null);
+    const ev = r && r.ev;
+    if (!ev || !Array.isArray(ev.checks)) {
       App.toast((r && r.error) || "Couldn't open that problem.", 6000);
       current = null;
+      caseNow = null;
       paintList();
       return;
     }
-    current = r;
-    answers = current.checks.map(c => c.auto_answer || null);
+    current = ev;
+    caseNow = r.case || null;
+    noteDraft = "";
+    sideFor = "";
+    // Today's evidence first; then what a person answered in this case before.
+    const was = r.restored || [];
+    answers = current.checks.map((c, i) => c.auto_answer || (was[i] && was[i].by === "you" ? was[i].a : null));
     paint();
     focusNow();
+  }
+
+  // ---------------------------------------------------------------- the case file (decision 464)
+  // Every answer, test run, change and note made while a problem is open is kept, in order, so the
+  // work can be checked later and carried on another day. The server keeps it (caselog.py); this pane
+  // repaints by itself, so the question, its picture and a note half typed stay as they are.
+  const clock = t => new Date(t * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const dayOf = t => new Date(t * 1000).toLocaleDateString([], { month: "short", day: "numeric" });
+  const stamp = t => `${dayOf(t)}, ${clock(t)}`;
+  const dot = s => { s = String(s || "").trim(); return !s || /[.!?]$/.test(s) ? s : s + "."; };
+  const plural = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
+  const val = v => v === undefined ? "not set" : typeof v !== "number" ? String(JSON.stringify(v)).slice(0, 48)
+    : Number.isInteger(v) ? String(v) : String(+v.toPrecision(4));
+  const changeWords = ch => (ch || []).slice(0, 6).map(x => `${String(x.key).replace(/\//g, " ")} ${val(x.old)} \u2192 ${val(x.new)}`).join("; ")
+    + ((ch || []).length > 6 ? `; and ${ch.length - 6} more` : "");
+  // Only what there is: "3 answers \u00b7 4 runs", never "0 notes".
+  const countsWords = k => [[k.answers, "answer"], [k.runs, "run"], [k.changes, "change"], [k.notes, "note"]]
+    .filter(x => x[0]).map(x => plural(x[0], x[1])).join(" \u00b7 ") || "nothing answered yet";
+  function snapWords(s) {
+    if (!s) return "";
+    const flags = (s.flags || []).length ? ` The live watch was flagging: ${s.flags.join("; ")}.` : "";
+    if (!s.connected) return "The robot was not connected." + flags;
+    const where = s.env === "SIM" ? " (the simulator)" : s.env ? `, ${whereWord(s.env).toLowerCase()}` : "";
+    return `The robot was connected${where}${typeof s.battery === "number" ? `, battery ${s.battery.toFixed(1)} V` : ""}.` + flags;
+  }
+  const backBtn = i => `<button class="btn small" data-case-back="${i}" data-tip="trouble.case-back" data-quiet data-needs-library>Put the gains back</button>`;
+  // One entry: its time, a mark (never color alone), what happened, and what can be done with it.
+  // ``live``: the case being worked, where a change can be put back; History only reads.
+  function logLine(e, i, live) {
+    let mark = "\u00b7", tone = "", text = "", btn = "";
+    const s = `<b>${esc(e.short || "A check")}</b>`;
+    if (e.kind === "open") text = `Opened. ${esc(snapWords(e.snapshot))}`;
+    else if (e.kind === "reopen") text = "Opened again.";
+    else if (e.kind === "answer" && e.a === "yes") { mark = "\u2713"; tone = "ok"; text = `${s}: fine.`; }
+    else if (e.kind === "answer" && e.a === "no") {
+      mark = "\u2715"; tone = "bad";
+      text = e.by === "tool" ? `${s}: the tool found it not fine. ${esc(dot(e.said))}` : `${s}: not fine. Marked as the cause.`;
+    } else if (e.kind === "answer") {
+      mark = "\u21ba";
+      text = e.by === "tool" ? `${s}: the tool no longer finds a problem here.`
+        : `${s}: asked again${e.why === "fixed" ? " after a fix" : ""}${e.after ? ", with the checks after it" : ""}.`;
+    } else if (e.kind === "note") text = `<span class="ts-log-note">${esc(e.text)}</span>`;
+    else if (e.kind === "run") {
+      const many = e.n > 1;
+      text = `Ran <b>${esc(TEST_NAME[e.test] || e.test)}</b>${many ? ` ${e.n} times, from ${esc(clock(e.first))}` : ""}. ${many ? "The last: " : ""}`
+        + esc(dot(e.said || (e.outcome === "DONE" ? "It finished" : `It ended early (${String(e.outcome || "no result").toLowerCase()})`)))
+        + (e.found && e.found.length ? ` It found: ${esc(dot(e.found.join("; ")))}` : "")
+        + (e.changes ? ` Gains over these runs: ${esc(changeWords(e.changes))}.` : "");
+      btn = `<button class="btn small" data-case-run="${esc(e.file)}" data-tip="trouble.case-run" data-quiet>Open the ${many ? "last " : ""}run</button>`
+        + (live && e.changes ? backBtn(i) : "");
+    } else if (e.kind === "gains") {
+      text = `The robot's gains changed: ${esc(changeWords(e.changes))}.${e.why ? ` <span class="muted">${esc(dot(e.why))}</span>` : ""}`;
+      btn = live ? backBtn(i) : "";
+    } else if (e.kind === "edit") {
+      const rows = (e.edits || []).slice(0, 4).map(x => `${esc(x.path.join("."))} ${esc(val(x.old))} \u2192 ${esc(val(x.new))}`);
+      const more = (e.n || rows.length) - rows.length;
+      text = `Changed ${esc((e.files || []).join(", ") || "a file")}${rows.length ? `: ${rows.join("; ")}${more > 0 ? `; and ${more} more` : ""}` : ""}.`;
+      btn = live && (e.edits || []).some(x => "old" in x) ? `<button class="btn small" data-case-undo="${i}" data-tip="trouble.case-undo" data-quiet>Put the file back</button>` : "";
+    } else if (e.kind === "netcheck") {
+      text = `Checked the networks: ${e.fails ? `${plural(e.fails, "check")} failed${e.found ? ` (${esc(e.found.join("; "))})` : ""}` : "nothing failed"}${e.warns ? `, ${plural(e.warns, "warning")}` : ""}.`;
+      if (e.fails) { mark = "\u2715"; tone = "bad"; }
+    } else if (e.kind === "faults") text = `Cleared the sticky faults. ${esc(dot(e.said))}`;
+    else if (e.kind === "close") {
+      const fixed = e.result === "fixed";
+      mark = fixed ? "\u2713" : "\u00b7"; tone = fixed ? "ok" : "";
+      text = `<b>Closed: ${fixed ? "fixed" : "not fixed"}.</b>${e.text ? ` ${esc(dot(e.text))}` : ""}`;
+    }
+    return `<li class="ts-log-row${tone ? " " + tone : ""}"><time>${esc(clock(e.t))}</time><span class="ts-g" aria-hidden="true">${mark}</span>
+      <div class="ts-log-what"><span>${text}</span>${btn ? `<span class="row">${btn}</span>` : ""}</div></li>`;
+  }
+  function logHtml(c, live) {
+    let day = "";
+    return c.entries.map((e, i) => {
+      const d = dayOf(e.t), head = d !== day ? `<li class="ts-log-day">${esc(d)}</li>` : "";
+      day = d;
+      return head + logLine(e, i, live);
+    }).join("");
+  }
+  const logEnd = () => { const log = $("#ts-log", root); if (log) log.scrollTop = log.scrollHeight; };
+  function wireLog(el, c) {
+    $$("[data-case-run]", el).forEach(b => b.onclick = () => openRun(b.dataset.caseRun));
+    $$("[data-case-back]", el).forEach(b => b.onclick = () => putGainsBack(c.entries[+b.dataset.caseBack]));
+    $$("[data-case-undo]", el).forEach(b => b.onclick = () => putFileBack(c.entries[+b.dataset.caseUndo]));
+  }
+  function paintCase(fresh) {
+    const sum = $("#ts-case-sum", root), log = $("#ts-log", root), foot = $("#ts-case-foot", root), n = $("#ts-case-n", root);
+    if (!log) return;
+    const c = caseNow;
+    if (!c) {
+      sum.textContent = "No record is being kept here. Pick the robot's code at the top, then open the problem again.";
+      log.innerHTML = "";
+      foot.innerHTML = "";
+      foot.dataset.state = "";
+      if (n) n.textContent = "";
+      return;
+    }
+    const live = c.status === "open";
+    sum.textContent = `Case opened ${stamp(c.opened)} \u00b7 ${countsWords(c.counts)}`;
+    if (n) n.textContent = String(c.entries.length);
+    log.innerHTML = logHtml(c, live);
+    wireLog(log, c);
+    const state = live ? "open" : "closed";
+    if (fresh || foot.dataset.state !== state) {
+      foot.dataset.state = state;
+      foot.innerHTML = live ? `<div class="ts-note-row"><input type="text" id="ts-note" maxlength="600" placeholder="What did you try, swap or see?" aria-label="A note for the record" data-tip="trouble.case-note">
+            <button class="btn small" id="ts-note-add" data-tip="trouble.case-note" data-quiet>Add note</button></div>
+          <div class="row"><button class="btn small" id="ts-fixed" data-tip="trouble.case-fixed" data-quiet>It's fixed: close the case</button>
+            <button class="btn small" id="ts-stop" data-tip="trouble.case-stop" data-quiet>Not fixed: stop here</button></div>`
+        : `<p class="small"><b>Closed: ${c.result === "fixed" ? "fixed" : "not fixed"}</b>, ${esc(stamp(c.touched))}. It is in History.</p>
+          <div class="row"><button class="btn small" id="ts-again" data-tip="trouble.case-again" data-quiet>It came back: open it again</button></div>`;
+      const note = $("#ts-note", foot);
+      if (note) {
+        note.value = noteDraft;
+        note.oninput = () => { noteDraft = note.value; };
+        const addNote = async () => {
+          const text = note.value.trim();
+          if (!text) { note.focus(); return; }
+          const r = await caseSend({ action: "note", text });
+          if (r && r.ok) { noteDraft = ""; note.value = ""; }
+        };
+        note.onkeydown = ev => { if (ev.key === "Enter") { ev.preventDefault(); addNote(); } };
+        $("#ts-note-add", foot).onclick = addNote;
+        const close = result => async () => {
+          const r = await caseSend({ action: "close", result, text: note.value.trim() });
+          if (r && r.ok) noteDraft = "";
+        };
+        $("#ts-fixed", foot).onclick = close("fixed");
+        $("#ts-stop", foot).onclick = close("not_fixed");
+      }
+      const again = $("#ts-again", foot);
+      if (again) again.onclick = async () => {
+        const r = await App.api("/api/trouble/case", { action: "reopen", id: c.id });
+        if (r && r.ok && r.case) { caseNow = r.case; paintCase(true); } else App.toast((r && r.error) || "Couldn't open it again.", 6000);
+      };
+    }
+    logEnd();
+  }
+  // What a person did goes to the case. A case nobody touched for an hour stopped collecting: it is
+  // picked up again first, once.
+  async function caseSend(body, quiet) {
+    if (!caseNow || caseNow.status !== "open" || !current) return null;
+    const id = current.id;
+    let r = await App.api("/api/trouble/case", body).catch(() => null);
+    if (r && r.code === "NO_CASE") {
+      const o = await App.api("/api/trouble/case", { action: "open", symptom: id }).catch(() => null);
+      if (o && o.case) r = await App.api("/api/trouble/case", body).catch(() => null);
+    }
+    if (r && r.ok && r.case && current && current.id === id) {
+      caseNow = r.case;
+      if (!quiet) paintCase();
+    }
+    return r;
+  }
+  async function refreshCase() {
+    if (!caseNow || !current) return;
+    const r = await App.api("/api/trouble/case?id=" + encodeURIComponent(caseNow.id)).catch(() => null);
+    if (r && r.ok && r.case && caseNow && r.case.id === caseNow.id) { caseNow = r.case; paintCase(); }
+  }
+  function leaveCase() {
+    if (caseNow) App.api("/api/trouble/case", { action: "leave" }).catch(() => {});
+    caseNow = null;
+    noteDraft = "";
+    sideFor = "";
+  }
+  async function putGainsBack(e) {
+    const values = {};
+    for (const x of (e && e.changes) || []) if (typeof x.old === "number") values[x.key] = x.old;
+    if (!Object.keys(values).length) return;
+    const r = await App.api("/api/gains", { values, reason: "Troubleshoot: put back from the case" });  // needs-library: [data-case-back]
+    App.toast(r && r.ok ? "Sent: the robot runs the earlier gains again." : (r && (r.error || r.status)) || "The robot didn't take them.", 6000);
+    refreshCase();
+  }
+  async function putFileBack(e) {
+    const edits = ((e && e.edits) || []).filter(x => "old" in x).map(x => ({ file: x.file, path: x.path, value: x.old }));
+    if (!edits.length) return;
+    await App.previewAndSave({ kind: "edits", edits }, "Put the file back");
+    refreshCase();
+  }
+  function showSide(k) {
+    sideTab = k;
+    if (k !== "pic") sideKeep = k;
+    $$("[data-side]", root).forEach(b => { const on = b.dataset.side === k; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+    $$("[data-ts-pane]", root).forEach(p => { p.hidden = p.dataset.tsPane !== k; });
+    if (k === "case") logEnd();
+  }
+
+  // ---------------------------------------------------------------- History (decision 464)
+  // Every case of this robot, newest first, and the one picked with everything tried in it, in order.
+  let hist = null, histCase = null;
+  async function loadHist() {
+    const r = await App.api("/api/trouble/cases").catch(() => null);
+    hist = r && r.ok ? r : { cases: [], kept: false };
+    if (histCase && !hist.cases.some(x => x.id === histCase.id)) histCase = null;
+    if (homeView === "history" && !current) paintList();
+  }
+  async function openHist(id) {
+    const r = await App.api("/api/trouble/case?id=" + encodeURIComponent(id)).catch(() => null);
+    histCase = r && r.ok ? r.case : null;
+    if (!histCase) App.toast((r && r.error) || "Couldn't open that case.", 6000);
+    if (homeView === "history" && !current) paintList();
+  }
+  async function histGo() {
+    const c = histCase;
+    if (!c) return;
+    const r = await App.api("/api/trouble/case", { action: "reopen", id: c.id });
+    if (!r || !r.ok) { App.toast((r && r.error) || "Couldn't open it again.", 6000); return; }
+    open(c.symptom);
+  }
+  const RESULT_CHIP = { Fixed: "good", "Not fixed": "warn", Open: "info" };
+  function histHtml() {
+    if (!hist) return `<div class="panel"><p class="hint">Reading the history.</p></div>`;
+    if (!hist.cases.length) {
+      return `<div class="panel"><p class="hint wide">${hist.kept ? "No problem has been worked on this robot yet. Open one from Start here: every answer, test run, change and note is kept, and listed here afterwards."
+        : "No record is being kept here. Pick the robot's code at the top first."}</p></div>`;
+    }
+    const c = histCase;
+    return `<section class="panel ts-hist-list" aria-label="Cases, newest first"><ul>${hist.cases.map(x => `<li><button class="ts-hist-item${c && c.id === x.id ? " on" : ""}" data-hist="${esc(x.id)}" aria-pressed="${!!(c && c.id === x.id)}" data-tip="trouble.hist-open" data-quiet>
+          <span class="ts-hist-top"><b>${esc(x.title || x.symptom)}</b><span class="chip ${RESULT_CHIP[x.result_word] || ""}">${esc(x.result_word)}</span></span>
+          <span class="small muted">${esc(stamp(x.opened))}${x.cause ? ` \u00b7 Cause: ${esc(x.cause)}` : ""} \u00b7 ${countsWords(x.counts)}</span></button></li>`).join("")}</ul></section>
+      <section class="panel ts-hist-case" aria-label="The case picked">${c ? `<div class="row spread"><h3>${esc(c.title || c.symptom)}</h3>
+            <button class="btn small primary" id="ts-hist-go" data-tip="trouble.hist-go" data-quiet>${c.status === "open" ? "Carry on with it" : "It came back: open it again"}</button></div>
+          <p class="small muted">${esc(stamp(c.opened))} to ${esc(stamp(c.touched))} \u00b7 ${esc(c.result_word)} \u00b7 ${countsWords(c.counts)}</p>
+          <ol class="ts-log" tabindex="0" aria-label="What was tried, oldest first">${logHtml(c, false)}</ol>`
+        : `<p class="hint">Pick a case to see what was tried, in order.</p>`}</section>`;
   }
 
   // Which tuner each test lives in. A "run" action opens that tuner; it never starts a test by itself.
@@ -799,13 +1042,27 @@ const Trouble = (() => {
     const robotAt = k && k.handtest ? at : -1;
     const artAt = robotAt < 0 && k && k.figure ? at : -1;
     const mapAt = robotAt < 0 && artAt < 0 && k && k.diagram ? at : -1;
-    const fig = robotAt >= 0 ? `<section class="panel ts-fig tr-where" id="tr-robot"><h3 data-tip="trouble.robot">On the robot</h3>
+    // Beside the question (decision 464), one pane at a time so both fit a laptop screen: the check's
+    // picture, or what was tried. Each pane stays in the page while hidden, so a hand test keeps its Stop.
+    const pic = robotAt >= 0 ? `<div class="ts-fig tr-where" id="tr-robot">
           <div class="live-result" data-r="result"></div><div class="row" data-r="ctl"></div>
-          <svg class="robot-svg" viewBox="-200 -200 400 400" role="img" aria-label="Swerve modules seen from above"></svg></section>`
-      : artAt >= 0 ? `<section class="panel ts-fig tr-where"><div class="row spread"><h3>What to look for</h3>
-            <div class="row">${artYears(k.figure)}<button class="btn small" data-art-replay data-tip="trouble.art-replay">Replay</button></div></div>
-            <figure class="ts-art-slot" data-art="${artAt}"></figure></section>`
-      : mapAt >= 0 ? `<section class="panel ts-fig tr-where"><h3>Where to look</h3><div class="frc-slot" data-diagram="${mapAt}"></div></section>` : "";
+          <svg class="robot-svg" viewBox="-200 -200 400 400" role="img" aria-label="Swerve modules seen from above"></svg></div>`
+      : artAt >= 0 ? `<div class="ts-fig tr-where"><div class="row ts-art-ctl">${artYears(k.figure)}<button class="btn small" data-art-replay data-tip="trouble.art-replay">Replay</button></div>
+            <figure class="ts-art-slot" data-art="${artAt}"></figure></div>`
+      : mapAt >= 0 ? `<div class="ts-fig tr-where"><div class="frc-slot" data-diagram="${mapAt}"></div></div>` : "";
+    const picName = robotAt >= 0 ? "On the robot" : artAt >= 0 ? "What to look for" : "Where to look";
+    const key = `${c.id}:${at}`;
+    if (key !== sideFor) { sideFor = key; sideTab = pic ? "pic" : sideKeep; }
+    else if (sideTab === "pic" && !pic) sideTab = sideKeep;
+    const sideOn = id => `data-side="${id}" class="${sideTab === id ? "on" : ""}" aria-pressed="${sideTab === id}"`;
+    const side = `<section class="panel ts-side" aria-label="Beside the question">
+          <div class="seg ts-side-tabs" role="group" aria-label="Show beside the question">${!pic ? "" : robotAt >= 0 ? `<button ${sideOn("pic")} data-tip="trouble.robot" data-quiet>On the robot</button>`
+            : `<button ${sideOn("pic")} data-tip="trouble.side-pic" data-quiet>${picName}</button>`}<button ${sideOn("case")} data-tip="trouble.side-case" data-quiet>What we tried <span class="chip" id="ts-case-n"></span></button></div>
+          ${pic ? `<div class="ts-pane" data-ts-pane="pic"${sideTab === "pic" ? "" : " hidden"}>${pic}</div>` : ""}
+          <div class="ts-pane ts-case" data-ts-pane="case"${sideTab === "case" ? "" : " hidden"}>
+            <p class="small muted" id="ts-case-sum"></p>
+            <ol class="ts-log" id="ts-log" tabindex="0" aria-label="What was tried, oldest first"></ol>
+            <div class="ts-case-foot" id="ts-case-foot"></div></div></section>`;
     root.innerHTML = `<div class="ts-wrap">
       <div class="panel ts-head"><div class="row spread"><h2>${esc(c.title)}</h2>
         <div class="row"><button class="btn" data-cd-q="${esc(c.title)}" data-tip="trouble.cd-problem" data-quiet>Search Chief Delphi</button>
@@ -815,16 +1072,18 @@ const Trouble = (() => {
         Yes means that part is fine; the first No is usually the cause.</p>
         ${c.note ? `<div class="callout info">${Learn.link(c.note, 2)}</div>` : ""}
         ${c.before ? `<p class="small ts-before" data-tip="trouble.before" tabindex="0"><b>This problem before:</b> ${esc(c.before.text)}</p>` : ""}</div>
-      <div class="ts-run${fig ? "" : " no-fig"}">
+      <div class="ts-run">
         <nav class="panel ts-rail" aria-label="The checks, easiest first">${railHtml(c, at)}</nav>
         <section class="panel ts-node">${at >= 0 ? nodeHtml(c, at)
           : `<h2 class="ts-q" id="ts-q" tabindex="-1">Every usual cause checked out.</h2>
              <p>Record a capture while the problem happens (the Guide's Sensor health step), then bring the saved run to a mentor: the Runs tab has the data.</p>`}</section>
-        ${fig}
+        ${side}
       </div>
       <div class="vw" role="status" id="ts-said"></div>
     </div>`;
-    $("#tr-back", root).onclick = () => { current = null; paintList(); };
+    $("#tr-back", root).onclick = () => { leaveCase(); current = null; paintList(); };
+    $$("[data-side]", root).forEach(b => b.onclick = () => showSide(b.dataset.side));
+    paintCase(true);
     wireHelp(root);
     // Where to look, on FIRST's drawing: only for the check being answered, or one that failed.
     $$("[data-diagram]", root).forEach(el => FrcMap.render(el, c.checks[+el.dataset.diagram].diagram));
@@ -887,6 +1146,7 @@ const Trouble = (() => {
   function reopen(i) {
     answers[i] = null;
     for (let k = i + 1; k < answers.length; k++) answers[k] = current.checks[k].auto_answer || null;
+    caseSend({ action: "answer", check: i, after: true });
     paint();
     focusNow();
   }
@@ -937,6 +1197,7 @@ const Trouble = (() => {
     if (current && (v === "no" || all)) {
       App.api("/api/trouble/outcome", { symptom: current.id, outcome: v === "no" ? "cause" : "clear", check: v === "no" ? i : null }).catch(() => {});
     }
+    caseSend({ action: "answer", check: i, a: v });
     paint();
     focusNow();
     const said = $("#ts-said", root);
@@ -949,9 +1210,12 @@ const Trouble = (() => {
   // "I fixed it, check again": ask the robot and the files again, so the evidence is today's, not
   // what was found before the fix. Later answers depended on this one, so they are asked again too.
   async function recheck(i) {
-    const fresh = await App.api("/api/diagnose/" + encodeURIComponent(current.id));
-    if (!fresh || !Array.isArray(fresh.checks)) { App.toast((fresh && fresh.error) || "Couldn't check again.", 6000); return; }
+    await caseSend({ action: "answer", check: i, after: true, why: "fixed" }, true);
+    const r = await App.api("/api/trouble/case", { action: "recheck", symptom: current.id }).catch(() => null);
+    const fresh = r && r.ev;
+    if (!fresh || !Array.isArray(fresh.checks)) { App.toast((r && r.error) || "Couldn't check again.", 6000); return; }
     current = fresh;
+    if (r.case) caseNow = r.case;
     for (let k = i; k < answers.length; k++) answers[k] = fresh.checks[k].auto_answer || null;
     paint();
     focusNow();
@@ -991,7 +1255,9 @@ const Trouble = (() => {
     trShown = t === "trouble";
     if (trShown && lc) lc.reset();   // logs pulled from the Checklist since: read them again
     if (trShown && !current) list();
+    if (trShown && current) refreshCase();   // decision 464: a test run or a change made in another tab is on the case now
   });
+  App.on("saved", () => { if (current) refreshCase(); });
   list();
   return { open, showLights };
 })();

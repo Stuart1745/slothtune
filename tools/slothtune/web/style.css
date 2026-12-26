@@ -1918,10 +1918,59 @@ table.lights.compact .lights-group th { padding-top: 5px; }
    grouped by tier, the question open now, its picture. Each column scrolls by itself on a laptop. */
 .ts-wrap { display: grid; gap: var(--gap); }
 .ts-head h2 { margin: 0; }
-.ts-run { display: grid; gap: var(--gap); align-items: start; grid-template-columns: minmax(240px, 300px) minmax(340px, 440px) minmax(0, 1fr); }
-.ts-run.no-fig { grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); }
-@media (min-width: 901px) { .ts-run > * { max-height: calc(var(--work-h) - 120px); overflow-y: auto; } }
-@media (max-width: 900px) { .ts-run, .ts-run.no-fig { grid-template-columns: minmax(0, 1fr); } }
+.ts-run { display: grid; gap: var(--gap); align-items: start; grid-template-columns: minmax(240px, 300px) minmax(340px, 480px) minmax(0, 1fr); }
+/* On a laptop the page is exactly the work area: the head takes what it needs, and under it each
+   column scrolls by itself. The path and the question are as tall as their content; the pane beside
+   them fills the height, so the record's list scrolls and its note box stays in view (decision 464). */
+@media (min-width: 901px) {
+  .ts-wrap { height: var(--work-h); grid-template-rows: max-content minmax(0, 1fr); }
+  .ts-run { min-height: 0; height: 100%; grid-template-rows: minmax(0, 1fr); }
+  .ts-run > * { min-height: 0; max-height: 100%; overflow-y: auto; }
+  .ts-run > .ts-side { height: 100%; overflow: hidden; }
+  .ts-side > .ts-pane { container-type: size; }
+  .ts-side .tr-where { --frc-h: calc(100cqh - 40px); }
+  .ts-side .robot-svg { max-width: min(400px, calc(100cqh - 110px)); }
+  .ts-side .ts-art-slot > svg, .ts-side .ts-art-slot > .ts-art-img { width: min(100%, calc((100cqh - 44px) * 1.6)); }
+}
+@media (max-width: 900px) { .ts-run { grid-template-columns: minmax(0, 1fr); } }
+/* Beside the question (decision 464): one pane at a time, the check's picture or what was tried.
+   The switch's row is its content's height: an auto row of an overflow-hidden .seg can shrink to nothing. */
+.ts-side { display: grid; grid-template-rows: max-content minmax(0, 1fr); gap: 10px; align-content: start; }
+.ts-side-tabs { justify-self: start; }
+.ts-side-tabs .chip { margin-left: 4px; }
+.ts-side-tabs button.on > .chip { color: var(--ink); }   /* the chip keeps its own paper: the segment's white ink would vanish on it */
+.ts-side-tabs .chip:empty { display: none; }
+.ts-pane { min-width: 0; min-height: 0; overflow-y: auto; }
+.ts-art-ctl { justify-content: flex-end; margin-bottom: 6px; }
+.ts-case { display: grid; grid-template-rows: max-content minmax(0, 1fr) max-content; gap: 8px; overflow: hidden; }
+.ts-case p, .ts-hist-case p { margin: 0; }
+.ts-log { list-style: none; margin: 0; padding: 0 4px 0 0; display: grid; gap: 2px; align-content: start; min-height: 0; overflow-y: auto; }
+.ts-log-day { font-size: 13px; font-weight: 700; color: var(--muted); padding: 6px 0 2px; }
+.ts-log-day:first-child { padding-top: 0; }
+.ts-log-row { display: grid; grid-template-columns: 66px 14px minmax(0, 1fr); gap: 6px; align-items: baseline; padding: 3px 0; }
+.ts-log-row > time { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ts-log-row > .ts-g { text-align: center; font-weight: 700; }
+.ts-log-row.ok > .ts-g { color: var(--ok); }
+.ts-log-row.bad > .ts-g { color: var(--bad); }
+.ts-log-what { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.ts-log-note::before { content: "Note: "; font-weight: 700; }
+.ts-case-foot { display: grid; gap: 8px; padding-top: 8px; border-top: 1px solid var(--rule); }
+.ts-case-foot:empty { display: none; }
+.ts-note-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+/* History: the cases down the left, the one picked beside them; each scrolls by itself. */
+.ts-hist-list > ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ts-hist-item { display: grid; gap: 4px; width: 100%; padding: 8px 10px; text-align: left; font: inherit; color: inherit; cursor: pointer;
+  background: var(--bg); border: 1px solid var(--rule); border-radius: 8px; }
+.ts-hist-item:hover { border-color: var(--edge); }
+.ts-hist-item.on { box-shadow: inset var(--mark-w) 0 0 var(--accent); border-color: var(--edge); }
+.ts-hist-top { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; }
+.ts-hist-case { display: grid; gap: 8px; align-content: start; grid-template-rows: max-content max-content minmax(0, 1fr); }
+.ts-hist-case h3 { margin: 0; }
+@media (min-width: 1101px) and (min-height: 560px) {
+  .ts-home-body.ts-hist { grid-template-columns: minmax(380px, 0.8fr) minmax(0, 1.2fr); grid-template-rows: minmax(0, 1fr); }
+  .ts-home-body.ts-hist > .panel { min-height: 0; overflow-y: auto; }
+  .ts-home-body.ts-hist > .ts-hist-case { overflow: hidden; }
+}
 .ts-path, .ts-steps { list-style: none; margin: 0; padding: 0; display: grid; }
 .ts-path { gap: 12px; }
 .ts-tier > h3 { font-size: 13px; margin: 0 0 4px; }

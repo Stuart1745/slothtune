@@ -332,6 +332,31 @@ And five that need no robot:
   disabled robot. Checked against a real Linux's answers to its two commands; not yet against a real
   roboRIO.
 
+## Troubleshoot: what was tried, and what it showed (2026-12-26, decisions 464 on)
+
+A review of the 37 problems and 217 checks found that a walk-through forgot its answers when the page
+was left, that a test or a change made for a check never came back to it, and that the lower half of
+the problem page was empty. The decisions below close those, one at a time.
+
+- **464. A case file for every problem worked.** Opening a problem opens its case for this robot. In
+  order, with the time, it keeps: each check's answer and who gave it (a person, or the tool from the
+  files, the robot or the network check); each test run while the problem is open, in any tab, with
+  what it found and a button that opens the saved run; each change made through the tool (a save to
+  the robot's files, value by value, and the gains the robot runs, whoever changed them: a slider, an
+  auto-tune, or a restart that went back to the saved values); a network check; cleared faults; notes
+  a person types; and how it ended (fixed, or not fixed). A tune's many runs are one line with the net
+  change in the gains. A file change and a gain change each have a button that puts the old values
+  back: the file through the usual preview, the gains by sending them to the robot. The record shows
+  beside the question, in a pane that shares its place with the check's picture (a check with a
+  picture opens on it; one press shows the record). Leaving a problem no longer loses the answers:
+  opened again within two weeks, the case carries on where it stopped, with a person's answers filled
+  in and today's evidence asked again. **History**, a new view of Troubleshoot's first page, lists
+  every case of the robot, newest first, with what was found; a closed case can be opened again if the
+  problem came back. The record collects until the case is closed, the list is opened again, or an
+  hour passes with nothing done. It lives beside the runs on this laptop (`runs/data`), is never
+  committed, and is not among what Share logs sends: a note is a person's own words. *Checked in a
+  browser at both sizes, light and dark, with made-up entries; not yet used on a robot.*
+
 ## When the robots are back, in order
 
 Nothing from decision 416 on has run on a real robot. This is the order that closes the most with the
