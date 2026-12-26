@@ -164,6 +164,10 @@ checks first, and its **Run diagnostics** checks everything the tool can see at 
 the robot's files, the robot's own live checks) and suggests what might be wrong; the `diagnose`
 step runs the same sweep.
 
+What has never run on a real robot, and the order to close it in when one is next switched on, is
+at the end of the December 2026 review: [TOOLS_REVIEW_2026-12.md](TOOLS_REVIEW_2026-12.md), "When the
+robots are back, in order".
+
 ## Black team's wheels: measured by the team, checked here
 
 The team's code from 11-21 (Daily 651749e, synced into this repo 11-28) has measured offsets

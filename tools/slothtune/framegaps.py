@@ -37,6 +37,7 @@ TOGETHER_S = 0.02       # gaps whose quiet stretches overlap, give or take this,
 TRAIL_S = 1.0           # a SPARK quiet for this long before the log's last frame went quiet for good
 AFTER_HIT_S = 1.0       # buildquality.AFTER_HIT_S: this soon after a hit counts as following it
 MOST_INSTANTS = 1500    # kept per log; the rest are counted
+MAP_MARKS = 300         # the most gaps drawn for one SPARK on the map; the table has the count
 PLUG = "The logs name the cable, never which of its two plugs."
 UNSEEN = "REV's log hears only SPARKs: the PDH, the gyro and CAN encoders on the same chain can't be seen in it."
 
@@ -45,7 +46,7 @@ def measure(log, offset=0.0, file=""):
     """One REV log's missing frames: each SPARK's own numbers, and the instants SPARKs went quiet
     (``offset`` is added to every time: the match log's clock). None for a log with no SPARK to judge.
 
-    ``{"file", "span_s", "dropped", "devices": [{"id", "bus", "period_ms", "frames", "missed", "gaps",
+    ``{"file", "t0", "span_s", "dropped", "devices": [{"id", "bus", "period_ms", "frames", "missed", "gaps",
     "longest_ms", "longest_t"}], "instants": [{"t", "s", "ids", "quiet", "lo", "hi", "end"}], "more"}``:
     ``ids`` went quiet, ``quiet`` could not have shown it (too slow a sender, or not on the bus then),
     ``lo`` to ``hi`` frames missing among the SPARKs that started it, ``end`` when one never came back."""
@@ -107,7 +108,8 @@ def measure(log, offset=0.0, file=""):
                         "missed": p["missed"], "gaps": len(seeds),
                         "longest_ms": round((worst[1] - worst[0]) * 1000, 1) if worst else None,
                         "longest_t": worst[0] + offset if worst else None})
-    return {"file": file, "span_s": round(end - start, 2), "dropped": int(getattr(log, "dropped", 0) or 0),
+    return {"file": file, "t0": round(start + offset, 3), "span_s": round(end - start, 2),
+            "dropped": int(getattr(log, "dropped", 0) or 0),
             "devices": devices, "instants": instants[:MOST_INSTANTS], "more": max(0, len(instants) - MOST_INSTANTS)}
 
 
@@ -345,6 +347,26 @@ def judge(logs, wiring_map=None):
     return out[:8]
 
 
+def _gap_map(logs, ids, names):
+    """Decision 445: when each SPARK's frames went missing through the newest log that has REV's own, for
+    a strip drawn under the table: a line is frames arriving, a mark is a gap, so a gap is a place and a
+    time and not only a count. ``{"file", "span_s", "min_frames", "rows": [{"name", "id", "gaps":
+    [[seconds from the log's first frame, length]]}]}`` in the table's order, or None when no log has
+    the times."""
+    for g in sorted(logs, key=lambda x: x.get("mtime") or 0, reverse=True):
+        fr = g.get("frames") or {}
+        if fr.get("t0") is None or not fr.get("span_s"):
+            continue
+        have = {d["id"] for d in fr.get("devices") or []}
+        rows = [{"name": names.get(c) or f"CAN {c}", "id": c,
+                 "gaps": [[round(i["t"] - fr["t0"], 3), i["s"]] for i in fr.get("instants") or [] if c in i["ids"]][:MAP_MARKS]}
+                for c in ids if c in have]
+        if rows:
+            return {"file": g.get("label") or g.get("name") or fr.get("file") or "", "span_s": fr["span_s"],
+                    "min_frames": MIN_MISSED, "rows": rows}
+    return None
+
+
 def table(logs, wiring_map=None):
     """Every SPARK's missing frames across the logs, in chain order: ``{"head", "rows", "note"}`` for the
     log check screen, or None without a REV log. A row: the SPARK, its CAN ID, how often it sends, the
@@ -380,4 +402,4 @@ def table(logs, wiring_map=None):
             else "By CAN ID: the wiring map doesn't place these.")
     return {"title": "Every SPARK's status frames, from REV's own log",
             "head": ["SPARK", "CAN ID", "Sends every", "Frames missing", f"Gaps ({MIN_MISSED} frames or more)", "Longest gap"],
-            "rows": rows, "note": f"{note} {UNSEEN}"}
+            "rows": rows, "note": f"{note} {UNSEEN}", "map": _gap_map(logs, ids, names)}

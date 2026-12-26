@@ -347,6 +347,52 @@ class Earlier405(unittest.TestCase):
         self.assertTrue(seen and min(seen) >= 5, "every search step saw this tune's rounds and the four before")
         self.assertEqual(len(t.pods[0].history), t.round, "its own history is only what it ran")
 
+    def noisy_tune(self, docs, rounds=6):
+        """As :meth:`tune`, on a robot whose rounds differ: no two runs of the same gains cost the same."""
+        r = Runner(STEER)
+        r.prior_runs = lambda test: docs
+        n = [0]
+
+        def analyze(doc, g, **_):
+            n[0] += 1
+            return {"cost": 5 + abs(math.log(g["Steer/kP"] / 0.02)) + 0.3 * math.sin(n[0] * 1.7), "score": 50,
+                    "next": None, "targets": []}
+        with mock.patch.object(A.advisor, "analyze", analyze):
+            t = A.SharedTune(r, "steer", check_every=0, max_rounds=rounds, method="smart", use_prior=True)
+            t.start()
+            A.wait(t, 60)
+        return t
+
+    def test_earlier_runs_of_the_same_gains_say_how_much_rounds_differ(self):
+        # Decision 454: the noise rounds are not run again when earlier runs already measured it.
+        t = self.noisy_tune([self.earlier(0.02) for _ in range(4)] + [self.earlier(0.01)])
+        p = t.pods[0]
+        self.assertIsNotNone(p.prior_noise())
+        self.assertGreater(p.prior_noise()[0], 0)
+        self.assertEqual(p.starts, 1, "the starting gains ran once, not three times")
+        self.assertTrue(any("comes from this robot's earlier runs" in x and "1 time instead of 3" in x for x in t.notes), t.notes)
+
+    def test_without_them_the_noise_is_measured_here_as_before(self):
+        t = self.noisy_tune([])
+        p = t.pods[0]
+        self.assertIsNone(p.prior_noise())
+        self.assertEqual(p.starts, A.NOISE_ROUNDS)
+        self.assertFalse(any("comes from this robot's earlier runs" in x for x in t.notes))
+        # Earlier runs that never repeat a gain say nothing about noise either.
+        t = self.noisy_tune([self.earlier(k) for k in (0.005, 0.01, 0.04)])
+        self.assertIsNone(t.pods[0].prior_noise())
+        self.assertEqual(t.pods[0].starts, A.NOISE_ROUNDS)
+
+    def test_this_tunes_own_rounds_win_once_they_have_measured_it(self):
+        p = A.Pod("frontleft") if hasattr(A, "Pod") else None
+        if p is None:
+            self.skipTest("no Pod class")
+        g = {"Steer/kP": 0.02}
+        p.prior = [(g, 5.0), (g, 9.0), (g, 1.0)]
+        self.assertAlmostEqual(p.noise()[0], 4.0, places=6)
+        p.history = [(g, 5.0, 1), (g, 5.2, 2), (g, 4.8, 3)]
+        self.assertAlmostEqual(p.noise()[0], 0.2, places=6)
+
     def test_runs_with_another_setting_changed_are_left_out(self):
         docs = [self.earlier(0.02, **{"Steer/RampS": 0.0}), self.earlier(0.02, **{"Steer/IZone": 3.0}), self.earlier(0.03)]
         r, t, _ = self.tune(docs)

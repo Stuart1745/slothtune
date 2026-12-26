@@ -218,6 +218,19 @@ Every 2027 build below is for `2027_alpha7`.
 
 `revspecs.py` still lists only the 2026 versions.
 
+## What waits for the 2027 beta on a robot (decision 449)
+
+Written down so nothing is forgotten. None of it goes further until a robot runs the beta.
+
+| What | Where it stands | What it needs |
+|---|---|---|
+| The timeline's commands (decision 440) | `CommandLog` hooks the Commands v2 scheduler's own callbacks. Commands v3 has a different scheduler and its own telemetry | A v3 hook in `CommandLog`, or reading v3's own scheduler data. The laptop reads the same keys either way |
+| The Driver Station's logs | `dslog.py` reads the FIRST Driver Station's `.wpilog` from its published key names | One real session: check the key names, and what it has for packet loss and pings |
+| Field coordinates | `fieldframe.py` turns everything on reading. The robot still writes `FieldFrame` = `corner` | Change it to `center` in `AkLogging.start` with the port, and check one pose on a real field |
+| Where SystemCore keeps logs | Pulling logs off a SystemCore is refused. `AkLogging.chooseFolder` knows only the roboRIO 1 and 2, and the rule that turns REVLib's logging off (decision 458) is for a roboRIO 1 | The folder, the user name for the copy, and whether REVLib logs there by itself |
+| The CAN listener (decision 428) | Uses WPILib's CAN stream sessions (`CANJNI`) on one bus | The 2027 CAN calls (`CANPort`) and SystemCore's several buses |
+| The frozen-loop report (`LoopFreeze`) | Reads Java's garbage collector counters: nothing in it is 2026-only | Check that its line still lands in the Driver Station's messages after `reportWarning` moves |
+
 ## Before calling it done
 
 - Both robots build, and all Java tests pass (`./gradlew build`).

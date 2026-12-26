@@ -52,7 +52,7 @@ from . import tagcheck
 from . import wpilog
 from .runs import DATA
 
-READ_VERSION = 8                      # bump when a match's read changes shape: old reads are read again
+READ_VERSION = 9                      # bump when a match's read changes shape: old reads are read again
 ROBOT_DIRS = ("/U/logs", "/home/lvuser/logs")   # AkLogging.USB_LOGS, AkLogging.SD_LOGS
 CACHE = os.path.join(DATA, "robotlogs")
 READS = os.path.join(DATA, "postmatch_reads")

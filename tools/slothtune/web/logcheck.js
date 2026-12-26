@@ -778,7 +778,7 @@ const LogCheck = (() => {
       const tbl = x.table ? `<h3>${esc(x.table.title || "The measurements")}</h3>
         <div class="tblwrap"><table class="t"><thead><tr>${x.table.head.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead>
         <tbody>${x.table.rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
-        ${x.table.note ? `<p class="small muted">${esc(x.table.note)}</p>` : ""}` : "";
+        ${x.table.note ? `<p class="small muted">${esc(x.table.note)}</p>` : ""}${x.table.map ? gapMapHtml(x.table.map) : ""}` : "";
       return `<div class="pmd-top"><span class="level ${cls}">${word}</span><span class="pm-trend t-${x.trend}">${esc(TREND[x.trend] || "")}</span>
           ${x.worst ? `<span class="small muted">${esc(x.worst)}</span>` : ""}${o.closeLabel ? `<button class="btn small pmd-x" data-tip="match.after-close">${esc(o.closeLabel)}</button>` : ""}</div>
         <h2 id="${o.key}-dh">${esc(x.title)}</h2>
@@ -791,6 +791,21 @@ const LogCheck = (() => {
             ${learn ? `<p class="small">Learn: ${learn}</p>` : ""}
             ${x.symptom && o.symptom ? `<button class="btn small pmd-tr">Troubleshoot it step by step</button>` : ""}</div>
         </div>${tbl}`;
+    }
+
+    // Decision 445: when each SPARK's frames went missing through the newest log. A line is frames
+    // arriving and a mark is a gap, so a gap is a place and a time and not only a count.
+    function gapMapHtml(m) {
+      const rows = m.rows || [], H = 16, h = rows.length * H + 18;
+      const at = v => (25 + 74 * Math.max(0, Math.min(1, v))).toFixed(2);
+      const marks = rows.map((r, i) => `<text x="0" y="${i * H + 12}" class="fg-n">${esc(r.name)}</text>
+        <line x1="25%" x2="99%" y1="${i * H + 8}" y2="${i * H + 8}" class="fg-line"/>`
+        + r.gaps.map(([t, s]) => `<rect x="${at(t / m.span_s)}%" y="${i * H + 3}" width="${Math.max(0.4, 74 * s / m.span_s).toFixed(2)}%" height="10" class="fg-gap"/>`).join("")).join("");
+      const total = rows.reduce((a, r) => a + r.gaps.length, 0);
+      return `<h3>When the frames went missing <span class="small muted">${esc(m.file)}</span></h3>
+        <svg class="fg-map" width="100%" height="${h}" role="img" aria-label="${total} gap${total === 1 ? "" : "s"} across ${rows.length} SPARK${rows.length === 1 ? "" : "s"} over ${fmt(m.span_s, 0)} seconds">${marks}
+        <text x="25%" y="${h - 3}" class="fg-n">0 s</text><text x="99%" y="${h - 3}" text-anchor="end" class="fg-n">${fmt(m.span_s, 0)} s</text></svg>
+        <p class="small muted">A line is frames arriving; a mark is a gap of ${m.min_frames} frames or more. Marks one above another are one moment on the cable.</p>`;
     }
 
     function wireDetail(x) {

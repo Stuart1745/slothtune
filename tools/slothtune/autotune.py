@@ -194,8 +194,19 @@ class Pod:
                 "best": self.best, "noise": round(noise[0], 3) if noise else None, "verdict": self.verdict}
 
     def noise(self):
-        """Decision 392: how far one round's cost lands from the next on the same gains, (sd, dof) or None."""
+        """Decision 392: how far one round's cost lands from the next on the same gains, (sd, dof) or None.
+        Decision 454: until this tune's own rounds have measured it, this robot's earlier runs do."""
+        return self.own_noise() or self.prior_noise()
+
+    def own_noise(self):
+        """The noise this tune's own rounds measured, (sd, dof) or None."""
         return optimize.noise_of([(h[0], h[1]) for h in self.history], self.within)
+
+    def prior_noise(self):
+        """Decision 454: the noise from this robot's earlier runs (decision 405's: same place, same other
+        settings, scored as today's are), where the same gains ran more than once. (sd, dof), or None when
+        too few repeat."""
+        return optimize.noise_of(self.prior) if self.prior else None
 
     def repeats_exactly(self):
         """The starting gains ran more than once and cost exactly the same: a model, not a robot."""
@@ -1025,6 +1036,13 @@ class AutoTune(_Loop):
             if p.noise() is None and p.starts < NOISE_ROUNDS and not p.repeats_exactly():
                 entry["advice"] = f"The same gains again, to measure how much rounds differ ({p.starts} of {NOISE_ROUNDS})"
                 return None
+            if p.starts < NOISE_ROUNDS and p.own_noise() is None and p.prior_noise() is not None and not p.repeats_exactly():
+                # Decision 454: the rounds on the starting gains that measuring it again would have cost.
+                note = ("How much rounds differ comes from this robot's earlier runs, so the starting gains ran "
+                        f"{p.starts} time{'' if p.starts == 1 else 's'} instead of {NOISE_ROUNDS}. The winner is "
+                        "still run again against them here.")
+                if note not in self.notes:
+                    self.notes.append(note)
             p.seed = False
             try:
                 p.seed = self._model_seed(p, gains, docs[0], keys) or False

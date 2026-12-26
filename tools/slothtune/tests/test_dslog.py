@@ -297,5 +297,42 @@ class TroubleshootTest(unittest.TestCase):
         self.assertEqual(battery.get("auto_answer"), "no")
 
 
+class WhileEnabledTest(unittest.TestCase):
+    """Decision 446: the battery, the CPU and the CAN bus over the enabled time, as histograms."""
+
+    def summary(self, records):
+        return D.summary(D.read_dslog(dslog_bytes(records)), [], "s1")
+
+    def test_where_the_time_went(self):
+        recs = ([record("disabled", volts=12.8, cpu=0.99, can=0.9) for _ in range(50)]
+                + [record("teleop", volts=12.2, cpu=0.60, can=0.30) for _ in range(60)]
+                + [record("teleop", volts=10.5, cpu=0.90, can=0.65) for _ in range(30)]
+                + [record("auto", volts=7.5, cpu=0.96, can=0.85) for _ in range(10)])
+        w = self.summary(recs)["while_enabled"]
+        self.assertEqual(w["seconds"], 2.0, "100 records of 20 ms: disabled time is left out")
+        self.assertEqual(dict(map(tuple, w["volts"]["bands"])),
+                         {"12 V or more": 60.0, "11 to 12 V": 0.0, "10 to 11 V": 30.0, "9 to 10 V": 0.0, "8 to 9 V": 0.0,
+                          "under 8 V": 10.0})
+        self.assertEqual([p for _, p in w["cpu"]["bands"]], [10.0, 30.0, 0.0, 60.0, 0.0])
+        self.assertEqual([p for _, p in w["can"]["bands"]], [10.0, 30.0, 0.0, 60.0])
+        self.assertAlmostEqual(w["volts"]["typical"], 12.2, places=1)
+        words = D.enabled_words(w)
+        self.assertIn("The battery: 12 V or more for 60%, 10 to 11 V for 30%, under 8 V for 10% of the time (typically 12.2 V).", words)
+        self.assertNotIn("11 to 12 V", words, "an empty band is not said")
+        self.assertIn("CAN use:", words)
+
+    def test_never_enabled_has_none_and_no_check(self):
+        s = self.summary([record("disabled") for _ in range(50)])
+        self.assertIsNone(s["while_enabled"])
+        self.assertEqual(D.enabled_words(None), "")
+        self.assertNotIn("dslog-enabled", [c["id"] for c in D.checks(s)])
+
+    def test_it_is_one_more_line_of_the_link_check(self):
+        s = self.summary([record("teleop") for _ in range(6000)])
+        row = next(c for c in D.checks(s) if c["id"] == "dslog-enabled")
+        self.assertEqual((row["level"], row["title"]), ("info", "While enabled (120 s, 2.0 min): where the time went"))
+        self.assertIn("The roboRIO's CPU:", row["why"])
+
+
 if __name__ == "__main__":
     unittest.main()

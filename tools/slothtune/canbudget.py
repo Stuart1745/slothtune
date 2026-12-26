@@ -23,6 +23,7 @@ on a real robot yet.
 
 from __future__ import annotations
 
+from . import timeweight
 from . import wiring as W
 
 KEY = "/RealOutputs/SlothTune/Can/Frames"
@@ -82,7 +83,11 @@ def read(series, ph=None):
     on = [(a, b) for a, b, name in ph if name != "disabled"]
     util = [(t, v) for t, v in series.get(UTIL) or [] if isinstance(v, (int, float)) and v == v]
     vals = [v * 100.0 for t, v in util if any(a <= t < b for a, b in on)] or [v * 100.0 for _, v in util]
-    measured = ({"median": round(_percentile(vals, 0.5), 1), "p95": round(_percentile(vals, 0.95), 1),
+    # Decision 447: by time, not by sample count. The log has a value only when it changed, so a busy
+    # second has many samples and a steady ten seconds one.
+    pct = [(t, v * 100.0) for t, v in util]
+    pairs = (timeweight.held(pct, on) if on else []) or timeweight.held(pct) or [(v, 1.0) for v in vals]
+    measured = ({"median": round(timeweight.percentile(pairs, 0.5), 1), "p95": round(timeweight.percentile(pairs, 0.95), 1),
                  "max": round(max(vals), 1), "enabled": bool(on)} if vals else None)
     if not rows and not measured:
         return None

@@ -446,6 +446,11 @@ table.t td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; t
 table.t th.num { text-align: right; }
 table.t tbody th[scope=row] { color: var(--ink); font-size: 13px; }
 .tblwrap { overflow-x: auto; }
+/* Decision 445: the missing-frames map under the frame table. A line is frames arriving, a mark a gap. */
+.fg-map { display: block; max-width: 100%; }
+.fg-map .fg-n { font-size: 12px; fill: var(--muted); }
+.fg-map .fg-line { stroke: var(--rule); stroke-width: 2; }
+.fg-map .fg-gap { fill: var(--warn); }
 /* Decision 160: every region that scrolls inside the screen says so (decision 156 did it for Systems'
    columns only; the Guide's rail, Bring-up's rail, Live's column and the Wiring map clipped with no
    cue). While a region has more below, its last 32 px fade out; scrolled to the end, the fade goes; a

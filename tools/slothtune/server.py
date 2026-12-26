@@ -2523,7 +2523,8 @@ def api_logsummary(query=None):
     rep["ok"] = True
     rep["file"] = path
     b = rep.get("battery") or {}
-    if b.get("id") and b.get("fit"):
+    # Decision 441: the simulator's battery isn't one (After the match already leaves it out).
+    if b.get("id") and b.get("fit") and not rep.get("simulated"):
         mtime = os.path.getmtime(path)
         runs.battery_ledger_add(f"{os.path.basename(path)}:{int(mtime)}", time.strftime("%Y%m%d-%H%M%S",
                                 time.localtime(mtime)), b["id"], b["fit"], "match log " + os.path.basename(path))

@@ -277,6 +277,28 @@ Three follow-ups were built from this, none yet run on a robot:
   commands need the robot's own log.
 - **452. The CAN listener's first session.** It is switched on in Peashooter's slothtune.json only.
 
+And five that need no robot:
+
+- **441.** Runs > Summarize no longer adds a simulator's log to the battery history (After the match
+  already left it out).
+- **445. When the frames went missing.** Under the frame table there is now a strip for the newest
+  log: one line for each SPARK, in chain order, with a mark at each gap. A line is frames arriving. Marks
+  one above another are one moment on the cable, which a count in a table can't show.
+- **446. Where the time went while enabled.** The link check has one more line from the Driver
+  Station's log: the share of the enabled time the battery, the roboRIO's CPU and the CAN bus spent in
+  each band, and the typical value. In the newest real session the battery was under 10 V for 39% of
+  the enabled time, which the lowest voltage alone does not say.
+- **447. Averages by time.** AdvantageKit writes a value to the log only when it changes, so a busy
+  second has many samples and a steady ten seconds has one. Counting samples then leans toward the busy
+  moments. `timeweight.py` holds each sample until the next and counts it for as long as it was held.
+  The frame budget's CAN use (a typical and a 95% figure over a whole log) was the clear case and now
+  reads that way. The Driver Station's own log has a record every 20 ms, so it was already by time. The
+  build-quality checks take a median over a short window around one event and are left as they are.
+- **454. Auto-tune's noise from earlier runs.** A smart tune ran the starting gains three times to
+  measure how much rounds differ. When this robot's earlier runs repeated the same gains (same place,
+  same other settings), their spread is used until the tune's own rounds have measured it, which saves
+  two rounds on each start. The winner is still run again against the starting gains.
+
 ## When the robots are back, in order
 
 Nothing from decision 416 on has run on a real robot. This is the order that closes the most with the

@@ -159,6 +159,29 @@ class WhereOnTheChain(unittest.TestCase):
         self.assertIn("PDH", t["note"])
         self.assertIsNone(FG.table([{"name": "x", "frames": None}], wmap()))
 
+    def test_the_map_says_when_each_sparks_frames_went_missing(self):
+        # Decision 445: the same gaps as a strip, in the table's order, from the log's first frame.
+        t = FG.table([self.read], wmap())
+        m = t["map"]
+        self.assertEqual([r["name"] for r in m["rows"]], [r[0] for r in t["rows"]])
+        self.assertEqual(m["min_frames"], FG.MIN_MISSED)
+        fr = self.read["frames"]
+        self.assertEqual(m["span_s"], fr["span_s"])
+        marked = [r for r in m["rows"] if r["gaps"]]
+        self.assertTrue(marked, "the SPARKs with gaps have marks")
+        self.assertEqual({len(r["gaps"]) for r in m["rows"] if not r["gaps"]} | {0}, {0})
+        for r in marked:
+            for at, length in r["gaps"]:
+                self.assertTrue(-0.001 <= at <= m["span_s"] and length > 0, (at, length))
+        self.assertEqual(sum(len(r["gaps"]) for r in m["rows"]), sum(len(i["ids"]) for i in fr["instants"]))
+        # A read kept from before the log's start was recorded has no map, and the table still stands.
+        old = dict(self.read, frames={k: v for k, v in fr.items() if k != "t0"})
+        self.assertIsNone(FG.table([old], wmap())["map"])
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "web", "logcheck.js"), encoding="utf-8") as fh:
+            page = fh.read()
+        self.assertIn("x.table.map ? gapMapHtml(x.table.map)", page)
+        self.assertIn('class="fg-gap"', page)
+
 
 class OneInstant(unittest.TestCase):
     def test_one_frame_getting_through_does_not_make_it_two(self):

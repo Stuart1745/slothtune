@@ -354,6 +354,48 @@ def _storage(events):
     return out if said else None
 
 
+# Decision 446: where the time went while enabled, as a histogram. From the top band down.
+VOLT_BANDS = ((12.0, "12 V or more"), (11.0, "11 to 12 V"), (10.0, "10 to 11 V"), (9.0, "9 to 10 V"),
+              (8.0, "8 to 9 V"), (None, "under 8 V"))
+CPU_BANDS = ((95.0, "95% or more"), (85.0, "85 to 95%"), (70.0, "70 to 85%"), (50.0, "50 to 70%"), (None, "under 50%"))
+CAN_BANDS = ((80.0, "80% or more"), (60.0, "60 to 80%"), (40.0, "40 to 60%"), (None, "under 40%"))
+
+
+def _bands(vals, bands):
+    """``{"typical", "bands": [[label, percent of the time]]}``: every band, so two sessions line up. The
+    Driver Station writes a record every 20 ms, so a count of records is a share of the time."""
+    counts = [0] * len(bands)
+    for v in vals:
+        counts[next(k for k, (lo, _) in enumerate(bands) if lo is None or v >= lo)] += 1
+    return {"typical": round(_pct(vals, 0.5), 1),
+            "bands": [[label, round(100.0 * c / len(vals), 1)] for (_, label), c in zip(bands, counts)]}
+
+
+def _while_enabled(log, heard):
+    """Decision 446: the battery, the roboRIO's CPU and the CAN bus over the enabled time of a session, each
+    as a histogram (:func:`_bands`), with ``seconds`` enabled. None when the robot was never enabled."""
+    idx = [i for i in heard if log["enabled"][i]]
+    if not idx:
+        return None
+    volts = [log["volts"][i] for i in idx if log["volts"][i] > 0]
+    return {"seconds": round(len(idx) * PERIOD, 1), "volts": _bands(volts, VOLT_BANDS) if volts else None,
+            "cpu": _bands([100.0 * log["cpu"][i] for i in idx], CPU_BANDS),
+            "can": _bands([100.0 * log["can"][i] for i in idx], CAN_BANDS)}
+
+
+def enabled_words(w):
+    """A session's enabled-time histograms in words, one sentence a signal; "" from None."""
+    if not w:
+        return ""
+    out = []
+    for name, key, unit in (("The battery", "volts", " V"), ("The roboRIO's CPU", "cpu", "%"), ("CAN use", "can", "%")):
+        h = w.get(key)
+        if h:
+            out.append(f"{name}: " + ", ".join(f"{label} for {pct:g}%" for label, pct in h["bands"] if pct >= 0.05)
+                       + f" of the time (typically {h['typical']:g}{unit}).")
+    return " ".join(out)
+
+
 def _team(events):
     """The team number a session's messages name, or None. Every address on a robot's own network is
     10.TE.AM.x (team 1745 is 10.17.45.x), and the robot's messages name each laptop and camera that
@@ -374,7 +416,8 @@ def summary(log, events=(), name=""):
     stopped reporting while the roboRIO was still heard (``at_s``, ``length_s``, ``while_enabled``);
     ``stall_clues``: their rhythm and the robot's own timing (:func:`_stall_clues`); ``rio``: what the
     messages say about the roboRIO's storage (:func:`_storage`); ``team``: which robot it was, when the
-    messages say (:func:`_team`)."""
+    messages say (:func:`_team`); ``while_enabled``: the battery, CPU and CAN use over the enabled time,
+    as histograms (:func:`_while_enabled`)."""
     conn = log["connected"]
     heard = [i for i, c in enumerate(conn) if c]
     first, last = (heard[0], heard[-1]) if heard else (0, -1)
@@ -404,6 +447,7 @@ def summary(log, events=(), name=""):
             "can_p95_pct": round(100 * _pct([log["can"][i] for i in on], 0.95), 1) if on else None,
             "overruns": sum(1 for _, t in events if t and _OVERRUN.match(t)),
             "stall_clues": _stall_clues(lk["stalls"], events), "rio": _storage(events), "team": _team(events),
+            "while_enabled": _while_enabled(log, on),
             "wifi": {"signal": lk["signal"], "mbit": lk["mbit"]},
             "ping_bad": dict(bad.most_common()), "messages": msgs.most_common(8)}
 
@@ -839,6 +883,12 @@ def checks(s):
                           "nothing: its loop was stuck, which is the code and not the link. "
                           + stall_words(s.get("stall_clues"))))
     out += _storage_checks(s.get("rio"))
+    w = s.get("while_enabled")
+    if w:
+        sec = w["seconds"]
+        out.append(_check("dslog-enabled", "info",
+                          f"While enabled ({sec:g} s" + (f", {sec / 60:.1f} min" if sec >= 90 else "") + "): where the time went",
+                          enabled_words(w)))
     bad = s.get("ping_bad") or {}
     if bad:
         parts = ", ".join(f"{k} {v}x" for k, v in list(bad.items())[:4])

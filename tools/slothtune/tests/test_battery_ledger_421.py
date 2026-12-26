@@ -135,6 +135,20 @@ class FromRealLogs(unittest.TestCase):
             PM.report([self.path], None, ds_sessions=[], cache=self.cache, ledger=True)
         self.assertEqual(list(self.entries()), [f"akit_q12.wpilog:{self.when}"])
 
+    def test_runs_summarize_keeps_a_simulators_log_out_of_the_history(self):
+        # Decision 441: the same summary, said to be a simulator's, adds nothing.
+        real = server.logsummary.summarize
+
+        def simulated(series, wiring_map=None):
+            return dict(real(series, wiring_map), simulated=True)
+
+        with mock.patch.object(server.logsummary, "summarize", simulated):
+            rep = server.api_logsummary({"file": self.path})
+        self.assertEqual(rep["battery"]["id"], "3", "the battery is still read and shown")
+        self.assertEqual(self.entries(), {})
+        server.api_logsummary({"file": self.path})
+        self.assertEqual(len(self.entries()), 1, "a real robot's log still counts")
+
     def test_the_same_log_in_runs_summarize_and_after_the_match_counts_once(self):
         PM.report([self.path], None, ds_sessions=[], cache=self.cache, ledger=True)
         first = dict(self.entries())
