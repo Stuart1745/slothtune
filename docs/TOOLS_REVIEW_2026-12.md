@@ -356,6 +356,20 @@ the problem page was empty. The decisions below close those, one at a time.
   hour passes with nothing done. It lives beside the runs on this laptop (`runs/data`), is never
   committed, and is not among what Share logs sends: a note is a person's own words. *Checked in a
   browser at both sizes, light and dark, with made-up entries; not yet used on a robot.*
+- **465. What the robot is doing, beside the question.** Three more panes share the place beside the
+  question with the check's picture and the record. **Live** draws the last minute of four numbers,
+  kept by the page as they arrive: battery, steering error, wheel speed error (in ft/s) and motor
+  temperature, a line a module. Every line is quiet but the worst one, which is inked and named in
+  words with the lowest or highest value of the minute, so nothing rides on color. What the live
+  watch flags now is listed above the graphs, and a flag that one of the problem's checks reads is
+  marked. If the robot drops, the minute before it stays on the page, with how old it is. A
+  disabled robot is told nothing, so the two error graphs say that and how to get a reading.
+  **Messages** is the first page's list of what the robot keeps reporting; its count shows on the
+  button and is marked while one is still happening. **Match log** is the timeline (decision 440) of
+  the newest log this laptop has from the robot: commands, motors, buttons and problems on one
+  clock. *Checked in a browser at both sizes, light and dark, with made-up numbers, messages and a
+  made-up log, and Live and Messages against the simulated robot, disabled and enabled; not yet
+  seen with a real robot connected.*
 - **466. Evidence the tool already had reaches the check it belongs to.** Eight checks read a config
   finding or a Driver Station log finding they didn't before: a mechanism in the current budget, a
   stall in the log, an offset out of range, a setpoint a motor can't reach, the gyro findings, a
@@ -452,6 +466,12 @@ least time, about an hour for both robots.
    check on a real match log (decision 396); the Wi-Fi numbers' scale, from the first session that has
    them; one drive tune with "Fewer feedforward runs when they agree" ticked (decision 453), to see
    how many runs a real robot's wheels take to settle.
+9. **Troubleshoot with a robot connected** (decisions 464 to 472), ten minutes on blocks. Open "A
+   module shakes, buzzes or twitches". Beside the question, Live should draw the last minute and
+   name the worst module; Messages should match the Driver Station's messages. Run the test a check
+   asks for and come back: the check should show what that run found, and the record should have the
+   run. Press "Preview the fix" on a check the files answer No, read the change, and cancel or write
+   it. Close the case, then find it under History.
 
 ## Later, or not
 

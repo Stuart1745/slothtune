@@ -11,6 +11,12 @@ const Trouble = (() => {
   // picture opens on it; otherwise the pane picked last stays.
   let caseNow = null, noteDraft = "";
   let sideTab = "case", sideKeep = "case", sideFor = "";
+  // Decision 465: what the robot is doing, beside the question. The robot's stream has no history, so
+  // the page keeps the last minute of the numbers a problem is usually read from; and the newest match
+  // log's timeline, read once and kept until the tab is opened again.
+  const TRAIL_S = 60;
+  let trail = [], trailNames = [], trailAt = 0, liveNow = null;
+  let sideAct = null, sideActBusy = false;
   // The four causes (diagnose.CAUSES): Group by cause's headers, for mentors (decision 119).
   let causes = [];
   // The flow chart's start (decision 118): "What is the robot doing?", its branches, the tiers' names.
@@ -637,6 +643,22 @@ const Trouble = (() => {
   // A repaint of the list (the causes arriving just after it opened) draws the answer it just had
   // instead of asking the server again (it asked twice at startup); the 2 s refresh and Clear ask fresh.
   let lastLog = null, lastLogAt = 0;
+  // The list's words and rows: shared with the pane beside a problem's question (decision 465).
+  function messagesSrc(r) {
+    const src = !r.connected ? "Connect to the robot: it counts what the robot reports from then on."
+      : `Since ${r.since_s < 90 ? "just now" : ago(r.since_s).replace(" ago", "") + " ago"}: the robot's alerts, and its console (${esc(r.console)}). "Still happening" means seen in the last minute.`;
+    return src;
+  }
+  function messagesHtml(r) {
+    const M = r.messages || [];
+    const html = !M.length ? (r.connected ? `<p><span class="level ok">ok</span> Nothing reported.</p>` : "")
+      : `<table class="t"><tbody>${M.map(m => `<tr class="${m.ongoing ? "ongoing" : ""}">
+          <td><span class="level ${m.level === "error" ? "error" : "warn"}">${m.level}</span></td>
+          <td><div class="tr-msg-text">${esc(m.text)}</div>
+            <div class="small muted">${m.where ? esc(m.where) + " · " : ""}${m.source === "alert" ? "alert" : "console"} · first ${ago(m.first_ago_s)}, last ${ago(m.last_ago_s)}</div></td>
+          <td class="num"><b>${m.count}×</b>${m.ongoing ? `<div><span class="chip ${m.level === "error" ? "bad" : "warn"}">still happening</span></div>` : `<div class="small muted">stopped</div>`}</td></tr>`).join("")}</tbody></table>`;
+    return html;
+  }
   async function loadMessages(fresh = false) {
     const recent = !fresh && lastLog && Date.now() - lastLogAt < 1500;
     const r = recent ? lastLog : await App.api("/api/robotlog");
@@ -651,17 +673,10 @@ const Trouble = (() => {
     }
     const list = $("#tr-msgs-list", root);
     if (!list) return;
-    const src = !r.connected ? "Connect to the robot: it counts what the robot reports from then on."
-      : `Since ${r.since_s < 90 ? "just now" : ago(r.since_s).replace(" ago", "") + " ago"}: the robot's alerts, and its console (${esc(r.console)}). "Still happening" means seen in the last minute.`;
+    const src = messagesSrc(r);
     const src_el = $("#tr-msgs-src", root);
     if (src_el._t !== src) { src_el._t = src; src_el.innerHTML = src; }
-    const M = r.messages || [];
-    const html = !M.length ? (r.connected ? `<p><span class="level ok">ok</span> Nothing reported.</p>` : "")
-      : `<table class="t"><tbody>${M.map(m => `<tr class="${m.ongoing ? "ongoing" : ""}">
-          <td><span class="level ${m.level === "error" ? "error" : "warn"}">${m.level}</span></td>
-          <td><div class="tr-msg-text">${esc(m.text)}</div>
-            <div class="small muted">${m.where ? esc(m.where) + " · " : ""}${m.source === "alert" ? "alert" : "console"} · first ${ago(m.first_ago_s)}, last ${ago(m.last_ago_s)}</div></td>
-          <td class="num"><b>${m.count}×</b>${m.ongoing ? `<div><span class="chip ${m.level === "error" ? "bad" : "warn"}">still happening</span></div>` : `<div class="small muted">stopped</div>`}</td></tr>`).join("")}</tbody></table>`;
+    const html = messagesHtml(r);
     if (list._h !== html) { list._h = html; list.innerHTML = html; }
   }
   setInterval(() => { if (root.classList.contains("on") && !current) loadMessages(true); }, 2000);
@@ -922,7 +937,7 @@ const Trouble = (() => {
     if (k !== "pic") sideKeep = k;
     $$("[data-side]", root).forEach(b => { const on = b.dataset.side === k; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
     $$("[data-ts-pane]", root).forEach(p => { p.hidden = p.dataset.tsPane !== k; });
-    if (k === "case") logEnd();
+    if (k === "case") logEnd(); else sidePaint();
   }
 
   // ---------------------------------------------------------------- History (decision 464)
@@ -1096,12 +1111,16 @@ const Trouble = (() => {
     const sideOn = id => `data-side="${id}" class="${sideTab === id ? "on" : ""}" aria-pressed="${sideTab === id}"`;
     const side = `<section class="panel ts-side" aria-label="Beside the question">
           <div class="seg ts-side-tabs" role="group" aria-label="Show beside the question">${!pic ? "" : robotAt >= 0 ? `<button ${sideOn("pic")} data-tip="trouble.robot" data-quiet>On the robot</button>`
-            : `<button ${sideOn("pic")} data-tip="trouble.side-pic" data-quiet>${picName}</button>`}<button ${sideOn("case")} data-tip="trouble.side-case" data-quiet>What we tried <span class="chip" id="ts-case-n"></span></button></div>
+            : `<button ${sideOn("pic")} data-tip="trouble.side-pic" data-quiet>${picName}</button>`}<button ${sideOn("case")} data-tip="trouble.side-case" data-quiet>What we tried <span class="chip" id="ts-case-n"></span></button><button ${sideOn("live")} data-tip="trouble.side-live" data-quiet>Live</button><button ${
+              sideOn("msgs")} data-tip="trouble.side-msgs" data-quiet>Messages <span class="chip" id="ts-msgs-n"></span></button><button ${sideOn("match")} data-tip="trouble.side-match" data-quiet>Match log</button></div>
           ${pic ? `<div class="ts-pane" data-ts-pane="pic"${sideTab === "pic" ? "" : " hidden"}>${pic}</div>` : ""}
           <div class="ts-pane ts-case" data-ts-pane="case"${sideTab === "case" ? "" : " hidden"}>
             <p class="small muted" id="ts-case-sum"></p>
             <ol class="ts-log" id="ts-log" tabindex="0" aria-label="What was tried, oldest first"></ol>
-            <div class="ts-case-foot" id="ts-case-foot"></div></div></section>`;
+            <div class="ts-case-foot" id="ts-case-foot"></div></div>
+          <div class="ts-pane ts-live" data-ts-pane="live" id="ts-live"${sideTab === "live" ? "" : " hidden"}></div>
+          <div class="ts-pane ts-msgs" data-ts-pane="msgs" id="ts-msgs"${sideTab === "msgs" ? "" : " hidden"}></div>
+          <div class="ts-pane ts-match" data-ts-pane="match" id="ts-match"${sideTab === "match" ? "" : " hidden"}></div></section>`;
     root.innerHTML = `<div class="ts-wrap">
       <div class="panel ts-head"><div class="row spread"><h2>${esc(c.title)}</h2>
         <div class="row"><button class="btn" data-cd-q="${esc(c.title)}" data-tip="trouble.cd-problem" data-quiet>Search Chief Delphi</button>
@@ -1126,6 +1145,7 @@ const Trouble = (() => {
     $("#tr-back", root).onclick = () => { leaveCase(); current = null; paintList(); };
     $$("[data-side]", root).forEach(b => b.onclick = () => showSide(b.dataset.side));
     paintCase(true);
+    sidePaint();
     wireHelp(root);
     // Where to look, on FIRST's drawing: only for the check being answered, or one that failed.
     $$("[data-diagram]", root).forEach(el => FrcMap.render(el, c.checks[+el.dataset.diagram].diagram));
@@ -1239,8 +1259,137 @@ const Trouble = (() => {
     trRobot.view.paint(L, n => by[n] || new Set());
     if (trRobot.kind === "straight") RobotPanels.straight(trRobot.view, trRobot.result, L);
   }
-  App.on("live", L => { if (trRobot) paintRobot(L); });
+  App.on("live", L => {
+    if (trRobot) paintRobot(L);
+    keepLive(L);
+    if (current && root.classList.contains("on")) paintLivePane();
+  });
   HandRun.on(() => { if (trRobot) paintRobotCtl(); });
+
+  // ---------------------------------------------------------------- beside the question: the robot now
+  // Decision 465. The last minute of four numbers, a line a module. Every line is quiet but the worst
+  // one, which is inked and named in words, so nothing rides on color.
+  const wrap180 = d => ((d + 180) % 360 + 360) % 360 - 180;
+  const fin = x => typeof x === "number" && isFinite(x);
+  function keepLive(L) {
+    liveNow = L && L.connected && L.live ? L : null;
+    if (!liveNow) return;   // the minute before the robot dropped stays on the page
+    const v = L.live, names = L.names || [], at = (arr, i) => fin((arr || [])[i]) ? arr[i] : null;
+    const now = performance.now() / 1000;
+    trailNames = names;
+    trail.push({ t: now, mode: v.mode, bus: [fin(v.bus) && v.bus > 0 ? v.bus : null],
+      steer: names.map((_, i) => at(v.steer, i) === null || at(v.steer_sp, i) === null ? null : Math.abs(wrap180(at(v.steer, i) - at(v.steer_sp, i)))),
+      drive: names.map((_, i) => at(v.v, i) === null || at(v.v_sp, i) === null ? null : at(v.v, i) - at(v.v_sp, i)),
+      temp: names.map((_, i) => { const dr = at(v.drive_temp, i), st = at(v.steer_temp, i); return dr === null ? st : st === null ? dr : Math.max(dr, st); }) });
+    while (trail.length && now - trail[0].t > TRAIL_S) trail.shift();
+  }
+  // lo and hi: the least range a graph shows, so noise on a steady number doesn't fill it.
+  const SPARKS = [
+    { key: "bus", title: "Battery", one: true, lo: 11, hi: 13, word: v => `${v.toFixed(1)} V`, worst: "min", sum: "Lowest" },
+    { key: "steer", title: "Steering error", sp: true, lo: 0, hi: 5, word: v => `${v.toFixed(1)}\u00b0`, worst: "max", sum: "Most" },
+    { key: "drive", title: "Wheel speed error", sp: true, lo: -0.3, hi: 0.3, word: v => U.speed(v, 1, true), worst: "abs", sum: "Most" },
+    { key: "temp", title: "Motor temperature", lo: 20, hi: 60, word: v => `${v.toFixed(0)} \u00b0C`, worst: "max", sum: "Hottest" },
+  ];
+  function sparkHtml(s, end) {
+    const n = s.one ? 1 : trailNames.length;
+    const score = v => s.worst === "min" ? -v : s.worst === "abs" ? Math.abs(v) : v;
+    const nm = i => trailNames[i] || `module ${i + 1}`;
+    let lo = s.lo, hi = s.hi, w = -1, nowI = -1;
+    const far = Array(n).fill(null);   // each line's worst number in the minute
+    for (const p of trail) for (let i = 0; i < n; i++) {
+      const v = p[s.key][i];
+      if (!fin(v)) continue;
+      lo = Math.min(lo, v);
+      hi = Math.max(hi, v);
+      if (far[i] === null || score(v) > score(far[i])) far[i] = v;
+    }
+    const last = trail.length ? trail[trail.length - 1][s.key] : [];
+    for (let i = 0; i < n; i++) {
+      if (far[i] !== null && (w < 0 || score(far[i]) > score(far[w]))) w = i;
+      if (fin(last[i]) && (nowI < 0 || score(last[i]) > score(last[nowI]))) nowI = i;
+    }
+    const X = t => ((t - (end - TRAIL_S)) / TRAIL_S * 300).toFixed(1), Y = v => (46 - (v - lo) / ((hi - lo) || 1) * 44).toFixed(1);
+    const line = i => {
+      let dd = "", pen = false;
+      for (const p of trail) {
+        const v = p[s.key][i];
+        if (!fin(v)) { pen = false; continue; }
+        dd += `${pen ? "L" : "M"}${X(p.t)} ${Y(v)}`;
+        pen = true;
+      }
+      return dd;
+    };
+    // "Now" only while the robot is talking: after it drops, these are the last numbers it sent.
+    const when = liveNow ? "now" : "at the last reading";
+    // An error is how far a module is from what it was told (sp): a disabled robot is told nothing.
+    const off = trail.length && trail[trail.length - 1].mode === "DISABLED" ? " (disabled)" : "";
+    const nowWords = nowI >= 0 ? (s.one ? `${s.word(last[nowI])} ${when}` : `worst ${when}: ${nm(nowI)} ${s.word(last[nowI])}`)
+      : s.sp ? `told nothing ${when}${off}` : `no number ${when}`;
+    const sumWords = w >= 0 ? `${s.sum} in the last minute: ${s.word(far[w])}${s.one ? "" : ` (${nm(w)})`}.`
+      : s.sp ? "Enable the robot or run the check's test: the error is how far a module is from what it was told." : "Nothing received yet.";
+    return `<div class="ts-spark"><div class="ts-spark-h"><b>${s.title}</b><span>${esc(nowWords)}</span></div>
+      <div class="ts-spark-g"><svg viewBox="0 0 300 48" preserveAspectRatio="none" role="img" aria-label="${s.title} over the last minute. ${esc(sumWords)}">${
+        Array.from({ length: n }, (_, i) => i === w ? "" : `<path class="q" d="${line(i)}"/>`).join("")}${w >= 0 ? `<path class="w" d="${line(w)}"/>` : ""}</svg>
+        <div class="ts-spark-y"><span>${w >= 0 ? esc(s.word(hi)) : ""}</span><span>${w >= 0 ? esc(s.word(lo)) : ""}</span></div></div>
+      <div class="small muted">${esc(sumWords)}</div></div>`;
+  }
+  function paintLivePane(force) {
+    const box = $("#ts-live", root);
+    if (!box || sideTab !== "live") return;
+    const now = performance.now() / 1000;
+    if (!force && now - trailAt < 0.5) return;   // twice a second is enough to read
+    trailAt = now;
+    const L = liveNow, end = L || !trail.length ? now : trail[trail.length - 1].t;
+    const asked = new Set((current ? current.checks : []).flatMap(k => (k.auto || {}).monitor || []));
+    const flags = L ? L.flags || [] : [];
+    const head = !L ? `<p class="small">${trail.length ? `Not connected. These are the last numbers received, ${ago(now - end)}.` : "Connect to the robot: the last minute of its numbers draws here."}</p>`
+      : flags.length ? `<div class="ts-live-flags"><b>The live watch flags now:</b><ul>${flags.map(f => `<li>${esc(f.text || f.rule)}${asked.has(f.rule) ? ' <span class="chip">a check here reads this</span>' : ""}</li>`).join("")}</ul></div>`
+      : `<p class="small muted">The live watch flags nothing now.</p>`;
+    box.innerHTML = head + (trail.length ? `<div class="ts-sparks">${SPARKS.map(s => sparkHtml(s, end)).join("")}</div>` : "");
+  }
+  // What the robot keeps reporting, as on the first page. Its count shows on the button whichever pane is open.
+  async function loadSideMsgs() {
+    if (!current) return;
+    const r = await App.api("/api/robotlog").catch(() => null);
+    const box = $("#ts-msgs", root), n = $("#ts-msgs-n", root);
+    if (!r || r.ok === false || !box) return;
+    const M = r.messages || [];
+    if (n) {
+      n.textContent = M.length ? String(M.length) : "";
+      n.className = "chip" + (M.some(m => m.ongoing && m.level === "error") ? " bad" : M.some(m => m.ongoing) ? " warn" : "");
+    }
+    if (sideTab !== "msgs") return;
+    const html = `<p class="small muted">${messagesSrc(r)}</p>${messagesHtml(r)}`;
+    if (box._h !== html) { box._h = html; box.innerHTML = html; }
+  }
+  setInterval(() => { if (root.classList.contains("on") && current) loadSideMsgs(); }, 2000);
+  // The newest match log this laptop has from the robot, as the timeline (decision 440).
+  async function loadSideMatch(again) {
+    if (!$("#ts-match", root)) return;
+    if (!sideAct || again) {
+      if (sideActBusy) return;
+      sideActBusy = true;
+      $("#ts-match", root).innerHTML = `<p class="small muted" role="status">Reading the newest log\u2026</p>`;
+      let got;
+      try { got = await App.api("/api/postmatch/activity?source=robot"); } catch (e) { got = { ok: false, error: String(e.message || e) }; }
+      sideActBusy = false;
+      sideAct = got || { ok: false, error: "Couldn't read a log." };
+    }
+    const box = $("#ts-match", root), act = sideAct;
+    if (!box || !act) return;
+    box.innerHTML = `<div class="row spread"><span class="small">${act.ok === false
+        ? `${esc(act.error || "Couldn't read a log.")} Connect to the robot and disable it: Sloth Tune copies its newest logs by itself. Then read again.`
+        : `<b>${esc(act.label || "The newest log")}</b> <span class="muted">${esc(act.name || "")}</span>`}</span>
+      <button class="btn small" data-match-again data-tip="trouble.match-again" data-quiet>Read again</button></div>${act.ok === false ? "" : `<div class="tl-host"></div>`}`;
+    $("[data-match-again]", box).onclick = () => loadSideMatch(true);
+    if (act.ok !== false) Timeline.mount($(".tl-host", box), act, { key: "ts-tl" });
+  }
+  function sidePaint() {
+    if (!current) return;
+    loadSideMsgs();
+    if (sideTab === "live") paintLivePane(true);
+    else if (sideTab === "match") loadSideMatch();
+  }
 
   // Every answer repaints the list. Focus goes to the question now waiting, not to its Yes: with
   // focus on Yes, Enter twice marked the next check fine with nobody reading it.
@@ -1325,6 +1474,7 @@ const Trouble = (() => {
   App.on("tab", t => {
     trShown = t === "trouble";
     if (trShown && lc) lc.reset();   // logs pulled from the Checklist since: read them again
+    if (trShown) sideAct = null;
     if (trShown && !current) list();
     if (trShown && current && !opening) refreshEvidence();   // decisions 464, 468: a run or a change made in another tab is on the case, and in the evidence
   });
