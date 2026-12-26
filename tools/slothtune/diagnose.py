@@ -516,6 +516,10 @@ SYMPTOMS = [
                   "Every steering correction is slew-limited more than it needs.",
                   "Set it to 0.25 s. Lower lines up faster if the wheels stay steady: try it live.",
                   {"type": "tune", "loop": "steer"}, {"lint": ["steer_ramp"]}, tier=1, short="Steering ramp at most 0.25 s"),
+            check("Is the steering current limit 15 A or more?", "Config tab: its check names a limit under that.", DISABLED,
+                  "Below about 15 A the steering motor runs out of push on carpet: the wheel turns, slowly.",
+                  "Raise the steering current limit, up to the team's limit for the motor.", None,
+                  {"lint": ["steer_current"]}, tier=1, short="Steering limit 15 A or more"),
             check("Does the Steering test show both directions equally fast?",
                   "The tuner reports direction asymmetry.", BLOCKS,
                   "Gains are symmetric, so asymmetry is mechanical: rubbing, a tight bearing, a "
@@ -665,6 +669,13 @@ SYMPTOMS = [
                   "The code's speed scaling does not match the hardware.",
                   "Fix the createSwerveDrive max speed.", None,
                   {"lint": ["max_speed_unreal", "max_speed_low"]}, tier=1, short="Max speed is the real top speed"),
+            check("Do the drive current limit and the drive ramp let it accelerate: no 'leaves acceleration on the "
+                  "table' line and no drive ramp line in the Config tab's check?",
+                  "Config tab: its check compares the limit with where the wheels would slip, and names a long ramp.", DISABLED,
+                  "A low current limit or a long ramp holds back every start, which feels like a slow robot.",
+                  "Raise the drive limit toward where the wheels slip (the slip test measures it) and shorten the ramp: "
+                  "the check's line gives each number.", None,
+                  {"lint": ["drive_current_low", "drive_ramp"]}, tier=1, short="Limit and ramp let it launch"),
             check("On blocks, does every module need about the same voltage to start turning?",
                   "The Feedforward test on blocks compares kS per module.", BLOCKS,
                   "One module is binding.",
@@ -678,6 +689,14 @@ SYMPTOMS = [
                   "Gear Ratio Upgrade Kit: 14T/21T = 4.50, 14T/20T = 4.29, 15T/20T = 4.00, 16T/20T = 3.75, 16T/19T = 3.56) and "
                   "measure the wheel.",
                   {"type": "run", "test": "drive_ff", "env": FIELD}, tier=3, short="kV matches the motor"),
+            check("At full stick on the floor, does every wheel reach the speed it is told?",
+                  "Live view at full stick: each wheel's speed arrow against its faint setpoint arrow. A wheel that "
+                  "stays well short for a second is flagged.", FIELD,
+                  "The feedforward is too small for this robot and the drive kP too weak to make up the rest, so the "
+                  "wheels are given fewer volts than the speed needs. A low battery does the same.",
+                  "Measure the feedforward on the floor, then tune drive speed.",
+                  {"type": "run", "test": "drive_ff", "env": FIELD},
+                  {"monitor": ["drive_lagging"], "lint": ["drive_p_tiny"]}, tier=3, short="Wheels reach the speed told"),
         ],
     },
     {
@@ -885,6 +904,15 @@ SYMPTOMS = [
         "looks_like": "One corner scrubs or fights the others, the robot crabs, a module's angle "
                       "drifts away on every move, or the tool says a ratio looks wrong.",
         "checks": [
+            check("Are the gear ratios in the files real ones: a drive ratio REV sells for the module, and the same "
+                  "motors on all four modules?",
+                  "Config tab: its check names a ratio REV doesn't sell and modules whose motors differ.", DISABLED,
+                  "A ratio nobody sells is usually a typo, and it scales every distance and speed. Modules with "
+                  "different motors can't share one ratio and one set of gains.",
+                  "Count the pinion and spur teeth and put that ratio in physicalproperties.json; give all four "
+                  "modules the same motors, or the type each really has.", None,
+                  {"lint": ["drive_ratio_not_sold", "modules_mixed_drive_types", "modules_mixed_steer_types"]},
+                  tier=1, short="Ratios and motors are real"),
             check("In the hand check, did every module's steering motor move 1.00 times as far "
                   "as the module (within 3%)?",
                   "Guide, Hand check, Record steering. The motor encoder is converted with the "
@@ -1502,6 +1530,12 @@ SYMPTOMS = [
                   "Four drive motors at a high limit draw far more than the breaker and the battery sustain.",
                   "Lower the drive current limit: the check's line gives a number.", None,
                   {"lint": ["drive_current_over_traction", "brownout_budget"]}, tier=1, short="Drive limits fit 120 A breaker"),
+            check("Did the robot code keep running: no crash in the Driver Station's last log?",
+                  "Check the networks reads the Driver Station's last log; a crash is listed with the robot's messages.", LAPTOP,
+                  "A crash stops every motor until the code starts again: from the field it looks "
+                  "like a reboot, with the battery fine.",
+                  "Read the crash's first lines: the exception names the file and the line. Fix that, and deploy.",
+                  NETCHECK, {"net": ["dslog-crash"]}, tier=1, short="Robot code kept running"),
             check("Robot off, is the battery's SB50 latched and is every battery lug tight?",
                   "Pull the SB50 gently; grip each lug at the main breaker and the PDH: if it turns, the "
                   "nut is loose.", DISABLED,
@@ -1991,6 +2025,48 @@ SYMPTOMS = [
 BY_ID = {s["id"]: s for s in SYMPTOMS}
 
 
+def _named(sid, short):
+    """A problem's check by its short name (a wrong name stops the program at startup, on purpose)."""
+    return next(c for c in BY_ID[sid]["checks"] if c["short"] == short)
+
+
+# Decision 466: evidence the tool already gathers that no check read. Each is added to a check whose
+# question it answers, by problem and check name, so the catalog above stays the words a person reads.
+MORE_EVIDENCE = {
+    ("cuts_out", "Drive limits fit 120 A breaker"): {"lint": ["brownout_mechanism"]},
+    ("cuts_out", "Motors cool, no stalls"): {"net": ["dslog-stall"]},
+    ("motor_hot", "No jams, stall time 0"): {"net": ["dslog-stall"]},
+    ("pod_wrong_direction", "Offsets captured on this robot"): {"lint": ["offset_out_of_range"]},
+    ("wont_drive_straight", "Wheels straight read 0\u00b0"): {"lint": ["offset_out_of_range"]},
+    ("mechanism_off", "Shooter reaches its speed"): {"lint": ["setpoint_unreachable"]},
+    ("gyro", "swervedrive.json names it"): {"lint": ["canandgyro_id_0", "yagsl2027_no_gyro", "yagsl2027_gyro_gone",
+                                                    "yagsl2027_gyro_axis", "yagsl2027_gyro_channel"]},
+    ("no_robot_code", "Robot code running"): {"net": ["dslog-crash"]},
+}
+for (_sid, _short), _more in MORE_EVIDENCE.items():
+    _auto = _named(_sid, _short).setdefault("auto", {})
+    for _k, _ids in _more.items():
+        _auto[_k] = list(_auto.get(_k, [])) + [x for x in _ids if x not in _auto.get(_k, [])]
+
+# Decision 467: a fix that is one true/false setting is flipped from the check itself, through the
+# usual preview. ``flip``: which settings ("drive", "angle" and "absolute" are each module's; "gyro").
+FLIPS = {
+    ("pod_wrong_direction", "Angle counts up turned by hand"): ["absolute"],
+    ("wheel_backwards", "Every tire rolls forward"): ["drive"],
+    ("robot_wrong_direction", "Wheels count up rolled forward"): ["drive"],
+    ("robot_wrong_direction", "Heading goes up turned by hand"): ["gyro"],
+    ("robot_wrong_direction", "Stick left turns CCW"): ["gyro"],
+    ("field_relative_wrong", "Heading goes up turned by hand"): ["gyro"],
+    ("sim_ok_robot_wrong", "Hand checks count right"): ["drive", "angle", "absolute"],
+    ("pod_oscillates", "Encoder and motor agree"): ["angle", "absolute"],
+    ("wont_drive_straight", "Heading goes up turned by hand"): ["gyro"],
+    ("drive_encoder", "Each wheel counts up, alone"): ["drive"],
+    ("gyro", "Heading goes up turned by hand"): ["gyro"],
+}
+for (_sid, _short), _what in FLIPS.items():
+    _named(_sid, _short)["flip"] = list(_what)
+
+
 # Troubleshoot finds a problem two ways: by the kind of problem it is, and by the device or system it
 # involves. A problem sits in every group it belongs to (a motor that cuts out is a power problem and
 # a drive, steering or mechanism one), so whichever way a student looks, it is there.
@@ -2197,6 +2273,9 @@ SETTLED_BY_CONFIG = {
     ("pod_oscillates", "Is the steering ramp near"),
     ("pod_oscillates", "Is the drive kP gentle"),
     ("pod_slow", "Is the steering ramp rate no more than"),
+    ("pod_slow", "Is the steering current limit 15 A or more"),
+    ("robot_slow", "Do the drive current limit and the drive ramp"),
+    ("gear_ratio", "Are the gear ratios in the files real ones"),
     ("robot_slow", "Is the max speed handed to YAGSL"),
     ("cuts_out", "Is four times the drive current limit sensible"),
     ("auto_inaccurate", "Does PathPlanner's robot config match YAGSL's"),
@@ -2331,6 +2410,34 @@ def add_runs(ev, runs, robot=None, now=None, live=None, load=None):
     return ev
 
 
+def fresh_runs(ev, files):
+    """Decision 468: a test run made while this problem's case is open speaks to the check that asked
+    for it. ``files``: the case's saved runs. When a check's newest run is one of them and nothing has
+    changed since (no ``doubts``), it suggests the answer: Yes when it found nothing wrong, No with
+    what it found as the ``evidence``. A suggestion: the person still answers. A check the evidence
+    already answered keeps that answer."""
+    for c in ev.get("checks") or []:
+        r = c.get("last_run")
+        if not r or r.get("file") not in files or r.get("doubts") or c.get("auto_answer"):
+            continue
+        c["suggest"] = "no" if r.get("missed") else "yes"
+        c["suggest_by"] = "run"
+        if r.get("missed"):
+            c["evidence"] = list(r["missed"])
+        else:
+            c.pop("evidence", None)
+    return ev
+
+
+def unasked(symptom_id, lint_findings=()):
+    """Decision 466: the errors in the robot's files that none of this problem's checks asks about,
+    as their titles. A problem's page names them, because a file the robot can't read right explains
+    more than one symptom."""
+    sym = BY_ID[MERGED.get(symptom_id, symptom_id)]
+    asked = {x for c in sym["checks"] for x in (c.get("auto") or {}).get("lint", [])}
+    return [f.get("title") or f["id"] for f in lint_findings if f.get("level") == "error" and f["id"] not in asked]
+
+
 def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None):
     """Pre-answers what the evidence settles.
 
@@ -2338,6 +2445,11 @@ def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None):
     live monitor found it), and ``suggest = "yes"`` when the configuration fully answers the question
     and the linter found nothing. A suggestion is never an answer: the person still presses Yes or
     No. ``first_failing`` is the index of the first check the evidence says fails.
+
+    Decision 466: a warning from the network check (it reads the Driver Station's last log too) is
+    softer than a failure, so it gives ``suggest = "no"`` with its line as the ``evidence``.
+    Decision 467: a check a config finding answered carries that finding's own change, ``fixes``
+    ``[{"title", "kind": "edit", "file", "path", "value"}`` or ``{"kind": "manual", "file", "instruction"}]``.
     """
     symptom_id = MERGED.get(symptom_id, symptom_id)   # an old link to a problem merged in decision 299
     sym = BY_ID[symptom_id]
@@ -2355,7 +2467,16 @@ def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None):
     for x in net_checks:
         if x.get("level") == "fail":
             net_bad.setdefault(x.get("id"), x.get("title"))
-    net_ok = {x.get("id") for x in net_checks if x.get("level") == "ok"} - set(net_bad)
+    net_warn = {}
+    for x in net_checks:
+        if x.get("level") == "warn" and x.get("id") not in net_bad:
+            net_warn.setdefault(x.get("id"), x.get("title"))
+    net_ok = {x.get("id") for x in net_checks if x.get("level") == "ok"} - set(net_bad) - set(net_warn)
+    fixes = {}
+    for f in lint_findings:
+        fix = f.get("fix") or {}
+        if fix.get("kind") in ("edit", "manual"):
+            fixes.setdefault(f["id"], []).append(dict(fix, title=f.get("title") or f["id"]))
     out = {k: v for k, v in sym.items() if k != "checks"}
     checks, first = [], None
     for i, c in enumerate(sym["checks"]):
@@ -2368,8 +2489,15 @@ def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None):
             if hits:
                 c["auto_answer"] = "no"
                 c["evidence"] = hits
+                found = [x for lid in auto.get("lint", []) for x in fixes.get(lid, [])]
+                if found:
+                    c["fixes"] = found
                 if first is None:
                     first = i
+            elif any(x in net_warn for x in auto.get("net", [])):
+                c["suggest"] = "no"
+                c["suggest_by"] = "net"
+                c["evidence"] = [net_warn[x] for x in auto["net"] if x in net_warn]
             elif "lint" in auto and "monitor" not in auto and any(
                     symptom_id == sid and c["q"].startswith(prefix) for sid, prefix in SETTLED_BY_CONFIG):
                 c["suggest"] = "yes"

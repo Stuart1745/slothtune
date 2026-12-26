@@ -167,8 +167,8 @@ class Server(unittest.TestCase):
         self.on = True
         for p in (mock.patch.object(CL, "CASES", self.path), mock.patch.object(server, "_keeps_cases", lambda: self.on),
                   mock.patch.object(server.S, "project", self.proj), mock.patch.object(server.S, "link", self.link),
-                  mock.patch.object(server.S, "case", None), mock.patch.object(server.S, "flags", []),
-                  mock.patch.object(server.S, "test_state", {"running": False}),
+                  mock.patch.object(server.S, "case", None), mock.patch.object(server.S, "case_left", None),
+                  mock.patch.object(server.S, "flags", []), mock.patch.object(server.S, "test_state", {"running": False}),
                   mock.patch.object(server, "api_diagnose", lambda sid: copy.deepcopy(self.ev)),
                   mock.patch.object(server.standardnt, "is_readonly", lambda link: False)):
             p.start()
@@ -369,7 +369,7 @@ class Page(unittest.TestCase):
         self.assertIn('was[i] && was[i].by === "you" ? was[i].a : null', self.js, "today's evidence first, then a person's own answers")
 
     def test_every_answer_goes_to_the_case(self):
-        for call in ('caseSend({ action: "answer", check: i, a: v });', 'caseSend({ action: "answer", check: i, after: true });',
+        for call in ('{ action: "answer", check: i, a: v, over: true } : { action: "answer", check: i, a: v });', 'caseSend({ action: "answer", check: i, after: true });',
                      'caseSend({ action: "answer", check: i, after: true, why: "fixed" }, true);'):
             self.assertIn(call, self.js)
 

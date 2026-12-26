@@ -460,7 +460,7 @@ table.t tbody th[scope=row] { color: var(--ink); font-size: 13px; }
 :where(.rail-panel, .job-area > *, .job-side, #gbody, .tune-col, .tune-left > #history-panel[open], .tune-right .pane,
   .sys-cols > .panel, #tab-live > .grid2 > .stack, #tab-live .live-views,
   #motors-live > .motors-side, #cfg-findings .cfg-list, .pp-cols > *, #inv-body .tblwrap, .schematic-wrap, .br-motors,
-  .tr-msgs, .lights-box, .ts-run > *, .ts-finds, .ts-board, .ts-lane, .sym-cats, .sym-pane .symptoms,
+  .tr-msgs, .lights-box, .ts-run > *, .ts-node-body, .ts-finds, .ts-board, .ts-lane, .sym-cats, .sym-pane .symptoms,
   .runs2 > .runs-saved > .tblwrap, .runs2 > .runs-logs, #lg-list, .parts-split > .panel, .learn-drawer) {
   scrollbar-width: thin; scrollbar-color: var(--rule) transparent;
   mask-size: 100% 100%, 14px 100%; mask-position: 0 0, 100% 0; mask-repeat: no-repeat;
@@ -468,7 +468,7 @@ table.t tbody th[scope=row] { color: var(--ink); font-size: 13px; }
 :where(.rail-panel, .job-area > *, .job-side, #gbody, .tune-col, .tune-left > #history-panel[open], .tune-right .pane,
   .sys-cols > .panel, #tab-live > .grid2 > .stack, #tab-live .live-views,
   #motors-live > .motors-side, #cfg-findings .cfg-list, .pp-cols > *, #inv-body .tblwrap, .schematic-wrap, .br-motors,
-  .tr-msgs, .lights-box, .ts-run > *, .ts-finds, .ts-board, .ts-lane, .sym-cats, .sym-pane .symptoms,
+  .tr-msgs, .lights-box, .ts-run > *, .ts-node-body, .ts-finds, .ts-board, .ts-lane, .sym-cats, .sym-pane .symptoms,
   .runs2 > .runs-saved > .tblwrap, .runs2 > .runs-logs, #lg-list, .parts-split > .panel, .learn-drawer):is(:hover, :focus-within) {
   scrollbar-color: var(--edge) transparent;
 }
@@ -476,7 +476,7 @@ table.t tbody th[scope=row] { color: var(--ink); font-size: 13px; }
   :where(.rail-panel, .job-area > *, .job-side, #gbody, .tune-col, .tune-left > #history-panel[open], .tune-right .pane,
     .sys-cols > .panel, #tab-live > .grid2 > .stack, #tab-live .live-views,
     #motors-live > .motors-side, #cfg-findings .cfg-list, .pp-cols > *, #inv-body .tblwrap, .schematic-wrap, .br-motors,
-    .tr-msgs, .lights-box, .ts-run > *, .ts-finds, .ts-board, .ts-lane, .sym-cats, .sym-pane .symptoms,
+    .tr-msgs, .lights-box, .ts-run > *, .ts-node-body, .ts-finds, .ts-board, .ts-lane, .sym-cats, .sym-pane .symptoms,
     .runs2 > .runs-saved > .tblwrap, .runs2 > .runs-logs, #lg-list, .parts-split > .panel, .learn-drawer) {
     animation: more-below linear both; animation-timeline: scroll(self);
   }
@@ -1918,7 +1918,7 @@ table.lights.compact .lights-group th { padding-top: 5px; }
    grouped by tier, the question open now, its picture. Each column scrolls by itself on a laptop. */
 .ts-wrap { display: grid; gap: var(--gap); }
 .ts-head h2 { margin: 0; }
-.ts-run { display: grid; gap: var(--gap); align-items: start; grid-template-columns: minmax(240px, 300px) minmax(340px, 480px) minmax(0, 1fr); }
+.ts-run { display: grid; gap: var(--gap); align-items: start; grid-template-columns: minmax(240px, 300px) minmax(340px, 560px) minmax(0, 1fr); }
 /* On a laptop the page is exactly the work area: the head takes what it needs, and under it each
    column scrolls by itself. The path and the question are as tall as their content; the pane beside
    them fills the height, so the record's list scrolls and its note box stays in view (decision 464). */
@@ -1927,6 +1927,9 @@ table.lights.compact .lights-group th { padding-top: 5px; }
   .ts-run { min-height: 0; height: 100%; grid-template-rows: minmax(0, 1fr); }
   .ts-run > * { min-height: 0; max-height: 100%; overflow-y: auto; }
   .ts-run > .ts-side { height: 100%; overflow: hidden; }
+  /* The question: its text scrolls, and the buttons under it stay in view at any window size. */
+  .ts-run > .ts-node { overflow: hidden; grid-template-rows: minmax(0, 1fr) auto; animation: none; mask-image: none; }
+  .ts-node-body { min-height: 0; overflow-y: auto; padding: 4px; margin: -4px; }   /* room for the question's focus ring */
   .ts-side > .ts-pane { container-type: size; }
   .ts-side .tr-where { --frc-h: calc(100cqh - 40px); }
   .ts-side .robot-svg { max-width: min(400px, calc(100cqh - 110px)); }
@@ -1985,7 +1988,21 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .ts-step[data-state="ahead"], .ts-step[data-state="fine"] { color: var(--muted); }
 .ts-step[aria-current="step"] > * { box-shadow: inset var(--mark-w) 0 0 var(--accent); font-weight: 700; color: var(--ink); }
 .ts-step[data-state="found"] > * { box-shadow: inset var(--mark-w) 0 0 var(--bad); font-weight: 700; color: var(--bad); }
-.ts-node { display: grid; gap: 12px; align-content: start; }
+.ts-node, .ts-node-body { display: grid; gap: 12px; align-content: start; }
+.ts-node-foot { display: grid; gap: 10px; position: relative; padding-top: 10px; border-top: 1px solid var(--rule); }
+/* On a small window the question's text can run on under its buttons. The fade says so only where
+   there is text to fade, so a word says it too, until the text is scrolled to its end. */
+.ts-more { display: none; }
+@supports (animation-timeline: scroll()) {
+  @media (min-width: 901px) {
+    .ts-run > .ts-node { timeline-scope: --ts-node; }
+    .ts-node-body { scroll-timeline: --ts-node block; }
+    .ts-more { display: block; position: absolute; left: 50%; bottom: calc(100% + 6px); translate: -50% 0; padding: 1px 10px;
+      border-radius: 999px; background: var(--seg); color: var(--ink); font-size: 13px; pointer-events: none; opacity: 0;
+      animation: ts-more linear both; animation-timeline: --ts-node; }
+  }
+}
+@keyframes ts-more { from, 97% { opacity: 1; } to { opacity: 0; } }
 .ts-kicker { font-size: 13px; color: var(--muted); }
 .ts-q { font-size: 20px; line-height: 1.3; margin: 0; }
 .ts-look { font-size: 16px; }
@@ -1996,6 +2013,17 @@ table.lights.compact .lights-group th { padding-top: 5px; }
   border: 1px solid color-mix(in srgb, var(--tone, var(--edge)) 55%, transparent); }
 .ts-note.ok { background: var(--ok-bg); --tone: var(--ok); }
 .ts-note.bad { background: var(--bad-bg); --tone: var(--bad); }
+.ts-note.warn { background: var(--warn-bg); --tone: var(--warn); }
+/* Decision 467: what the tool can change for a cause, under the cause. */
+.ts-fixes { display: grid; gap: 6px; }
+table.t.ts-flips th, table.t.ts-flips td { padding: 3px 8px; vertical-align: middle; }
+.ts-unasked > .btn { margin-left: 8px; }   /* in the line, after the words: the head stays short */
+/* The head: what the problem looks like, and beside it its notes, so a note costs no height. */
+.ts-head-body { display: grid; grid-template-columns: minmax(0, 65ch) minmax(0, 1fr); gap: 6px 24px; align-items: start; margin-top: 6px; }
+.ts-head-body > p { margin: 0; }
+.ts-head-notes { display: grid; gap: 6px; align-content: start; }
+.tab .ts-head-notes .callout, .tab .ts-head-notes p { max-width: none; margin: 0; }
+@media (max-width: 900px) { .ts-head-body { grid-template-columns: minmax(0, 1fr); } }
 .ts-fig .robot-svg { max-width: min(400px, calc(var(--work-h) - 260px)); }
 /* A lesson drawing's caption and its Replay (decision 121). */
 .learn-fig-foot { justify-content: space-between; align-items: start; flex-wrap: nowrap; }

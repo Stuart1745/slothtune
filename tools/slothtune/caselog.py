@@ -93,6 +93,8 @@ def _build(rows):
             i = r["check"]
             if r.get("a") in ("yes", "no"):
                 c["answers"][i] = {"a": r["a"], "by": r.get("by") or "you", "short": r.get("short") or "", "t": r["t"]}
+                if r.get("over"):   # decision 472: a person's Yes over what the tool found
+                    c["answers"][i]["over"] = True
             else:   # asked again: this check, and with "after" every check behind it
                 for k in [k for k in c["answers"] if k == i or (r.get("after") and k > i)]:
                     del c["answers"][k]
@@ -127,15 +129,18 @@ def cases(robot=None, path=None, now=None):
     return sorted(out, key=lambda c: -c["touched"])
 
 
-def open_case(robot, symptom, title, snapshot=None, path=None, now=None):
+def open_case(robot, symptom, title, snapshot=None, path=None, now=None, create=True):
     """The case to work this problem in: the newest one for this robot and problem that is still open
-    and was touched within RESUME_DAYS, else a new one. Returns ``(case, resumed)``."""
+    and was touched within RESUME_DAYS, else a new one (``create`` False: else none). Returns
+    ``(case, resumed)``."""
     now = now or time.time()
     built = _build(_rows(path, now))
     old = [c for c in built.values() if c["robot"] == robot and c["symptom"] == symptom and c["status"] == "open"
            and now - c["touched"] <= RESUME_DAYS * 86400.0]
     if old:
         return max(old, key=lambda c: c["touched"]), True
+    if not create:
+        return None, False
     cid = _id(now, set(built))
     add(cid, "open", path, now, robot=robot, symptom=symptom, title=clip(title, 160), snapshot=snapshot or None)
     return case(cid, path, now), False
@@ -148,7 +153,8 @@ def answers_for(c, checks):
     out = []
     for i, k in enumerate(checks):
         a = (c.get("answers") or {}).get(i)
-        out.append({"a": a["a"], "by": a["by"]} if a and (a.get("short") or "") == short_of(k) else None)
+        same = a and (a.get("short") or "") == short_of(k)
+        out.append(dict({"a": a["a"], "by": a["by"]}, **({"over": True} if a.get("over") else {})) if same else None)
     return out
 
 

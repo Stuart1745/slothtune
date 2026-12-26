@@ -76,7 +76,7 @@ class CatalogTest(unittest.TestCase):
 
     def test_the_breaker_check_reads_the_current_budget(self):
         c = next(c for c in diagnose.BY_ID["cuts_out"]["checks"] if c["short"] == "Drive limits fit 120 A breaker")
-        self.assertEqual(c["auto"]["lint"], ["drive_current_over_traction", "brownout_budget"])
+        self.assertEqual(c["auto"]["lint"][:2], ["drive_current_over_traction", "brownout_budget"])
         ev = diagnose.evaluate("cuts_out", [{"id": "brownout_budget", "title": "A full-stick start could sag to 6.1 V"}])
         got = next(x for x in ev["checks"] if x["short"] == c["short"])
         self.assertEqual(got["auto_answer"], "no")

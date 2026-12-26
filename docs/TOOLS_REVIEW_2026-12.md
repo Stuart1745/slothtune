@@ -356,6 +356,32 @@ the problem page was empty. The decisions below close those, one at a time.
   hour passes with nothing done. It lives beside the runs on this laptop (`runs/data`), is never
   committed, and is not among what Share logs sends: a note is a person's own words. *Checked in a
   browser at both sizes, light and dark, with made-up entries; not yet used on a robot.*
+- **466. Evidence the tool already had reaches the check it belongs to.** Eight checks read a config
+  finding or a Driver Station log finding they didn't before: a mechanism in the current budget, a
+  stall in the log, an offset out of range, a setpoint a motor can't reach, the gyro findings, a
+  crash in the log. Five checks are new, each a question the files or the logs can answer (222 checks
+  now): the steering current limit is 15 A or more; the drive limit and ramp let the robot launch;
+  the wheels reach the speed they are told; the gear ratios and motors in the files are real ones;
+  the robot code kept running. A warning from the network check used to say nothing on a check: it
+  now suggests No and shows the warning, and a person still gives the answer. When the robot's files
+  have an error that no check of the open problem asks about, the problem's head names it, with a
+  button to the Config tab.
+- **467. A fix from the check.** When a config finding answers a check No and the finding has its own
+  change, "Preview the fix" sits in the box that names the finding. It opens the usual preview and
+  nothing is written until Write; then the files are read again and the check is asked again. A
+  finding that is fixed by hand shows its instruction in the same place. Eleven checks whose cause is
+  a true or false setting (a drive or steering motor inverted, an absolute encoder inverted, the gyro
+  inverted) show a small table, a row a setting and a column a module; each button shows what the
+  files have now, and pressing one previews flipping that one value. Every change is on the case's
+  record with a button that puts it back. The question's buttons now stay in view under its text at
+  any window size, and a "More below" word shows while the text runs on under them.
+- **468. A test made for a case suggests its check's answer.** A run made while the case is open, for
+  the check that asked for it, suggests Yes when it found nothing wrong and No with what it found. A
+  run from before the case, or one in doubt, says nothing. Coming back to the Troubleshoot tab asks
+  the evidence again: a person's answers stay, and a check only the tool had answered takes what the
+  tool says now. *466 to 468 were checked in a browser at both sizes, light and dark, on a scratch
+  copy of one robot's settings: a fix previewed and written, a setting flipped, the record of each.
+  Not yet used on a robot.*
 - **469. The catalog's wording, checked against today's sources.** Every check was read against the
   radio maker's releases page, the 2026 game manual, REV's and PhotonVision's documents, YAGSL's
   source and this tool's own thresholds. What changed:
@@ -390,6 +416,12 @@ the problem page was empty. The decisions below close those, one at a time.
   code and its fix sets the factor back to 0. The finding for steering on the motor encoder offers
   encoder auto-sync only, and the lesson says the same. *Tried on scratch copies of both robots'
   settings; nothing here has run on a robot.*
+- **472. The tool's No is evidence, not a verdict.** A check the tool answered No could only be fixed
+  or left: the walk-through stopped there. A setting can differ on purpose (one drive motor inverted
+  because of how it is mounted), and then four problems stopped at the same check. "Not the cause
+  here: go on" passes the check as a person's call. The path says "your call", the record says the
+  tool flagged it and a person marked it not the cause, and it stays passed when the problem is
+  opened again, until the check is asked again.
 
 ## When the robots are back, in order
 

@@ -263,9 +263,12 @@ class JerkyTest(unittest.TestCase):
         s = D.summary(D.read_dslog(dslog_bytes(recs)), D.read_dsevents(dsevents_bytes([(1, "Loop time of 0.02s overrun")])))
         net = {"checks": station.checks({"checks": []}, 1745, ds_log=s)}
         r = diagnose.evaluate("jerky", [], [], net)
-        said = {c["short"]: c.get("suggest_by") for c in r["checks"]}
-        # A warning leaves the answer to the student (as packet loss does); a clean log suggests yes.
-        self.assertEqual((said["No loop overruns"], said["CAN bus under 70%"]), (None, None))
+        said = {c["short"]: (c.get("suggest"), c.get("suggest_by"), c.get("auto_answer")) for c in r["checks"]}
+        # A warning leaves the answer to the student (as packet loss does). Decision 466: it suggests
+        # No and shows the warning; a clean log suggests yes.
+        self.assertEqual((said["No loop overruns"], said["CAN bus under 70%"]), (("no", "net", None), ("no", "net", None)))
+        shown = {c["short"]: c.get("evidence") for c in r["checks"]}
+        self.assertTrue(shown["No loop overruns"] and shown["CAN bus under 70%"])
         s = D.summary(D.read_dslog(dslog_bytes([record("teleop") for _ in range(100)])), [])
         r = diagnose.evaluate("jerky", [], [], {"checks": station.checks({"checks": []}, 1745, ds_log=s)})
         said = {c["short"]: c.get("suggest_by") for c in r["checks"]}

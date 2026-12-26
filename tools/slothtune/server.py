@@ -157,7 +157,8 @@ class Session:
         self.flaglog = flaglog.Recorder()
         self.flag_seen = (None, {})
         self.netcheck_last = None   # the last network check, for Troubleshoot's evidence
-        self.case = None            # decision 464: the Troubleshoot case being worked ({"id", "robot", "touched", "gains", "boot"})
+        self.case = None            # decision 464: the Troubleshoot case being worked ({"id", "robot", "symptom", "touched", "gains", "boot"})
+        self.case_left = None       # the problem whose case the page just left: a late "check again" for it starts nothing
         self.last_poll = 0.0
         self.deadman_until = 0.0
         self.test_thread = None
@@ -1517,7 +1518,9 @@ def _case_tool_answers(c, ev):
     for i, k in enumerate(ev.get("checks") or []):
         was = (c.get("answers") or {}).get(i)
         tool_no = bool(was and was["a"] == "no" and was["by"] == "tool" and was["short"] == caselog.short_of(k))
-        if k.get("auto_answer") == "no" and not tool_no:
+        # Decision 472: a person said this finding is not the cause here. It is not found again.
+        over = bool(was and was.get("over") and was["short"] == caselog.short_of(k))
+        if k.get("auto_answer") == "no" and not tool_no and not over:
             n += caselog.add(c["id"], "answer", check=i, short=caselog.short_of(k), a="no", by="tool",
                              said="; ".join(str(x) for x in k.get("evidence") or [])[:300] or None)
         elif k.get("auto_answer") != "no" and tool_no:
@@ -1542,18 +1545,31 @@ def api_trouble_case(body):
         if sid not in diagnose.BY_ID:
             return {"ok": False, "error": "No such problem."}
         ev = api_diagnose(sid)
+        none = {"ok": True, "ev": ev, "case": None, "restored": [], "resumed": False}
+        if action == "recheck" and (S.case.get("symptom") not in (None, sid) if S.case else S.case_left == sid):
+            # Asked again by a page that has since left this problem, for another or for the list: its
+            # answer can land second. Today's evidence, and the open case (or none) stays as it is.
+            return dict(none, stale=True)
         if not (_keeps_cases() and robot):
             S.case = None
-            return {"ok": True, "ev": ev, "case": None, "restored": [], "resumed": False}
-        c, resumed = caselog.open_case(robot, sid, ev.get("title"), _case_snapshot())
+            return none
+        # Only opening the problem starts a case: asked again after its case was closed, none is made.
+        c, resumed = caselog.open_case(robot, sid, ev.get("title"), _case_snapshot(), create=action == "open")
+        if not c:
+            return none
+        S.case_left = None
         mine = S.case if S.case and S.case["id"] == c["id"] else {}
-        S.case = {"id": c["id"], "robot": robot, "touched": time.time(), "gains": mine.get("gains"), "boot": mine.get("boot")}
+        S.case = {"id": c["id"], "robot": robot, "symptom": sid, "touched": time.time(), "gains": mine.get("gains"),
+                  "boot": mine.get("boot")}
         _case_gains()
+        # Decision 468: a run made for this case suggests the answer of the check that asked for it.
+        diagnose.fresh_runs(ev, {e.get("file") for e in c["entries"] if e.get("kind") == "run" and e.get("file")})
         if _case_tool_answers(c, ev):
             c = caselog.case(c["id"])
         return {"ok": True, "ev": ev, "case": _case_view(c), "restored": caselog.answers_for(c, ev.get("checks") or []),
                 "resumed": resumed}
     if action == "leave":
+        S.case_left = S.case.get("symptom") if S.case else S.case_left
         S.case = None
         return {"ok": True}
     if action == "reopen":
@@ -1562,7 +1578,8 @@ def api_trouble_case(body):
             return {"ok": False, "error": "That case isn't in this robot's history."}
         if c["status"] == "closed" or time.time() - c["touched"] > caselog.RESUME_DAYS * 86400.0:
             caselog.add(c["id"], "reopen")   # closed, or left so long that opening the problem would start a new one
-        S.case = {"id": c["id"], "robot": robot, "touched": time.time(), "gains": None, "boot": None}
+        S.case = {"id": c["id"], "robot": robot, "symptom": c.get("symptom"), "touched": time.time(), "gains": None, "boot": None}
+        S.case_left = None
         _case_gains()
         return {"ok": True, "case": _case_view(caselog.case(c["id"]))}
     c = _case_live()
@@ -1577,6 +1594,7 @@ def api_trouble_case(body):
         a = body.get("a") if body.get("a") in ("yes", "no") else None
         _case_gains()
         _case_add("answer", check=i, short=caselog.short_of(checks[i]), a=a, by="you",
+                  over=True if (a == "yes" and body.get("over")) else None,
                   after=True if (a is None and body.get("after")) else None,
                   why="fixed" if (a is None and body.get("why") == "fixed") else None)
     elif action == "note":
@@ -4926,9 +4944,34 @@ def api_diagnostics(body=None):
             "when": time.strftime("%I:%M %p").lstrip("0")}
 
 
+def _flip_rows(p, what):
+    """Decision 467: one true/false setting as the robot's files have it now, in each place it is set:
+    ``[{"name", "file", "path", "now"}]``. ``what``: drive, angle or absolute (one row a module), or gyro."""
+    if what == "gyro":
+        return [{"name": "", "file": "swervedrive.json", "path": ["invertedIMU"], "now": bool(p.gyro()["inverted"])}]
+    key = {"drive": ("inverted", "drive"), "angle": ("inverted", "angle"), "absolute": ("absoluteEncoderInverted",)}[what]
+    rows = []
+    for n in p.module_names():
+        v = p.module(n)
+        for k in key:
+            v = v.get(k) if isinstance(v, dict) else None
+        rows.append({"name": n, "file": f"modules/{n}.json", "path": list(key), "now": bool(v)})
+    return rows
+
+
 def api_diagnose(sid):
     lint = yagslcfg.lint(S.project) if S.project else []
     ev = diagnose.evaluate(sid, lint, S.flags, S.netcheck_last)
+    # Decision 466: errors in the files that this problem's checks don't ask about.
+    ev["unasked"] = diagnose.unasked(sid, lint)
+    if S.project:
+        for c in ev.get("checks") or []:
+            if not c.get("flip"):
+                continue
+            try:
+                c["flips"] = [{"what": w, "rows": _flip_rows(S.project, w)} for w in c["flip"]]
+            except Exception:  # noqa: BLE001 - a file the page can't flip is still a check a person can answer
+                _trace()
     live = S.link.gains() if S.link and S.link.is_connected() and not standardnt.is_readonly(S.link) else None
     # Decision 394: what a test it asks for said the last time.
     robot = S.project.name if S.project else None
