@@ -16,8 +16,8 @@ What the checks rely on, from WPILib's networking pages and Vivid-Hosting's VH-1
   port with the laptop at 192.168.69.2; also http://radio.local/.
 * At events a kiosk programs the robot radio; at home it must match the access point radio's mode,
   team number, suffix and WPA keys, or it never links. Its SYS light blinking once a second means it
-  can't reach 10.TE.AM.4. A page that shows no firmware version means firmware before 1.2.0; events
-  have required 1.3.0 or newer since 2025.
+  can't reach 10.TE.AM.4. A page that shows no firmware version means firmware before 1.2.0. Events
+  required 1.3.0 or newer in 2025 and 2.0.0 or newer in 2026 (their kiosk: 2.0.1).
 * The Driver Station's year matches the robot code's (2026 Game Tools, Driver Station 26.x), and its
   team number is the robot's.
 * 2027 (SystemCore) has its own Driver Station, the FIRST Driver Station: settings in
@@ -58,7 +58,8 @@ SCRIPT_GROUPS = {"internet": INTERNET, "vpn": INTERNET, "claude": INTERNET, "cla
                  "overlap": ADDRESS, "robot-ping": RADIO, "nt4": RADIO, "firewall": FIREWALL}
 VERSIONS = "Software versions"   # versions.GROUP
 ORDER = [DS, ADDRESS, FIREWALL, RADIO, DSLOG, ROBOTLOG, ROBOT, VERSIONS, INTERNET]
-MIN_FIRMWARE = (1, 3, 0)
+MIN_FIRMWARE = (2, 0, 0)   # what the 2026 events required (Vivid-Hosting's releases page)
+FIRMWARE_RULE = "The 2026 events required 2.0.0 or newer, and their kiosk 2.0.1"
 
 
 def _check(cid, group, level, title, why):
@@ -328,14 +329,15 @@ def radio(reach, page, team):
         v = firmware(page)
         if v is None:
             out.append(_check("radio-firmware", RADIO, "warn", "The radio's page shows no firmware version",
-                              "That means firmware before 1.2.0. Events have required 1.3.0 or newer since 2025: update "
+                              f"That means firmware before 1.2.0. {FIRMWARE_RULE}: update "
                               "it from Vivid-Hosting's releases on its page (about 3 minutes; don't cut its power)."))
         elif v < MIN_FIRMWARE:
             out.append(_check("radio-firmware", RADIO, "warn", f"Radio firmware {'.'.join(map(str, v))}",
-                              "Events have required 1.3.0 or newer since 2025. Update it from Vivid-Hosting's releases "
+                              f"{FIRMWARE_RULE}. Update it from Vivid-Hosting's releases "
                               "on its page (about 3 minutes; don't cut its power)."))
         else:
-            out.append(_check("radio-firmware", RADIO, "ok", f"Radio firmware {'.'.join(map(str, v))}", "1.3.0 or newer."))
+            out.append(_check("radio-firmware", RADIO, "ok", f"Radio firmware {'.'.join(map(str, v))}",
+                              "2.0.0 or newer, which the 2026 events required."))
     return out
 
 

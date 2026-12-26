@@ -1371,20 +1371,34 @@ def lint(project, battery=None):
             "With the absolute encoder plugged into the SPARK and the steering factor computed from "
             "the gear ratio, YAGSL closes the steering loop on the NEO 550's own encoder, copied from "
             "the absolute encoder at startup. If that read is bad, or a gear skips, the module points "
-            "wrong until the next reboot. Two fixes, test either on blocks: turn on encoderAutoSync "
-            "in slothtune.json, or steer on the absolute encoder (factor 360 plus steerFeedback "
-            "\"absolute\" - the tool sets both; YAGSL needs both or the offset is applied twice).",
+            "wrong until the next reboot. The fix, tested on blocks first: turn on encoderAutoSync "
+            "in slothtune.json, which copies the absolute angle in again whenever the modules are "
+            "still. Steering on the absolute encoder itself is not an option on YAGSL 2026: a SPARK "
+            "refuses the offset YAGSL sends it.",
             {"kind": "edit", "file": "slothtune.json", "path": ["encoderAutoSync", "enabled"],
              "value": True}))
-    if not y27 and angle_factor == 360 and (p.tune.get("steerFeedback") or "motor") != "absolute":
+    if not y27 and angle_factor == 360:
+        # Decision 471. Until 12-26 this asked for steerFeedback "absolute" beside the 360; that pair is
+        # what a SPARK refuses (12-05), so the fix now takes the 360 out.
+        pushes = (p.tune.get("steerFeedback") or "motor") == "absolute"
+        geared = bool(p.phys["conversionFactors"]["angle"].get("gearRatio"))
         F.append(_f(
-            "error", "factor_360_without_absolute",
-            "Steering factor is 360 but steerFeedback is not \"absolute\"",
-            "With factor 360 YAGSL points the SPARK's PID at the absolute encoder, but it keeps the "
-            "offset in software unless useExternalFeedbackSensor() pushes it into the SPARK. The "
-            "SPARK then aims for the raw angle and every module points off by its own offset. Set "
-            "steerFeedback to \"absolute\" in slothtune.json (the harness then pushes the offsets).",
-            {"kind": "edit", "file": "slothtune.json", "path": ["steerFeedback"], "value": "absolute"}))
+            "error", "steer_factor_360",
+            "Steering factor is 360: a SPARK can't steer on its absolute encoder with YAGSL 2026",
+            "With factor 360 YAGSL points the SPARK's steering loop at the absolute encoder. "
+            + ("steerFeedback \"absolute\" then sends each module's offset to its SPARK in degrees; a SPARK "
+               "takes 0 to 1 of a turn and refuses it. Sloth Tune's library catches that and puts every "
+               "module back on its motor encoder; without the library the robot code stops at startup. "
+               if pushes else
+               "Without steerFeedback \"absolute\" the offset stays in software, so every module points off "
+               "by its own offset; with it, the SPARK refuses the offset, which YAGSL sends in degrees. ")
+            + "Set the factor back to 0, so YAGSL works it out from the gear ratio and steers on the motor "
+            "encoder. To keep the two encoders together, turn on encoderAutoSync."
+            + (" steerFeedback \"absolute\" then does nothing: set it to \"motor\"." if pushes else ""),
+            {"kind": "edit", "file": "modules/physicalproperties.json",
+             "path": ["conversionFactors", "angle", "factor"], "value": 0} if geared else
+            {"kind": "manual", "file": "modules/physicalproperties.json",
+             "instruction": "set conversionFactors.angle to {\"gearRatio\": the steering ratio, \"factor\": 0}"}))
 
     # ---- "f" does nothing on a SPARK in YAGSL 2026.4
     for loop in ("drive", "angle"):

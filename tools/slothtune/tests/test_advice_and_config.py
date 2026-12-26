@@ -176,6 +176,8 @@ class CrossReferenceTest(unittest.TestCase):
             src = fh.read()
         lint_ids = set(re.findall(r'_f\(\s*[^,]+,\s*f?"([\w{}]+)"', src))
         lint_ids |= {"drive_f_ignored", "angle_f_ignored"}
+        with open(os.path.join(PKG, "brownout.py"), encoding="utf-8") as fh:
+            lint_ids |= set(re.findall(r'"id":\s*"(\w+)"', fh.read()))   # the current budget's findings
         lint_ids |= {i.replace("{part}", p) for i in lint_ids if "{part}" in i for p in ("drive", "steer")}
         for s in diagnose.SYMPTOMS:
             for c in s["checks"]:

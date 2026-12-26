@@ -170,8 +170,8 @@ back from an event. **Run diagnostics** runs it afresh with everything else the 
 - **Factory setting:** a radio out of the box is team 1 (`10.0.1.1`).
 - **Firmware:**
   - The radio's page shows its firmware at the bottom; no version shown means firmware before 1.2.0.
-  - Events have required 1.3.0 or newer since 2025.
-- **Power:** an access point radio refuses battery power: all its lights blink fast and its Wi-Fi
+  - Events required 1.3.0 or newer in 2025, and 2.0.0 or newer in 2026 (their kiosk: 2.0.1).
+- **Power:** an access point radio refuses battery power: SYS, 2.4G and 6G blink fast and its Wi-Fi
   stays off. Power it from its wall adapter.
 
 ## Staying safe

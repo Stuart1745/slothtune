@@ -919,8 +919,8 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
             "info", f"Motor encoder and absolute encoder differ by {worst['disagree']:.1f}°",
             "Steering is controlled by one sensor and measured by the other. A gap this size is "
             "gear backlash or the motor encoder drifting since boot; it shows up as a module that "
-            "is 'aligned' by one sensor and not the other. Turning on encoder auto-sync, or steering "
-            "on the absolute encoder, removes it.", {"type": "troubleshoot", "symptom": "pod_drifts"}, code="steer.encoders_differ"))
+            "is 'aligned' by one sensor and not the other. Encoder auto-sync takes out the drift: it "
+            "copies the absolute angle in again whenever the module is still.", {"type": "troubleshoot", "symptom": "pod_drifts"}, code="steer.encoders_differ"))
 
     met = sum(t["met"] for t in report["targets"])
     if not any(f["level"] in ("warn", "error") for f in F):

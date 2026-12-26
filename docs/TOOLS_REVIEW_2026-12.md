@@ -356,6 +356,40 @@ the problem page was empty. The decisions below close those, one at a time.
   hour passes with nothing done. It lives beside the runs on this laptop (`runs/data`), is never
   committed, and is not among what Share logs sends: a note is a person's own words. *Checked in a
   browser at both sizes, light and dark, with made-up entries; not yet used on a robot.*
+- **469. The catalog's wording, checked against today's sources.** Every check was read against the
+  radio maker's releases page, the 2026 game manual, REV's and PhotonVision's documents, YAGSL's
+  source and this tool's own thresholds. What changed:
+  - *Radio firmware:* 1.3.0 was 2025's minimum. The 2026 events required 2.0.0 or newer and their
+    kiosk 2.0.1; the checks now ask for 2.0.1 or newer.
+  - *Frame isolation:* the manual's check (R611 in 2026) is more than 120 ohms, not 3 kilohms, and a
+    motor controller with a metal case may sit on the frame. The usual touch is a nicked wire, or a
+    camera, light or sensor with a grounded case.
+  - *A wheel's speed sign:* asked on blocks it could never fail, because a brushless motor's encoder
+    counts with its own motor. Both checks moved to the floor, where a wheel pointed 180 degrees off
+    (or with its drive inverted) is dragged backward by the other three.
+  - *Heading control:* the question's Yes was the fault. It now asks whether the robot holds its
+    heading, so Yes is good, like every other check.
+  - *The camera:* a wrong camera name and a version mismatch are not silent. PhotonLib says so in the
+    Driver Station's messages, and a mismatch stops the robot code; the checks quote the words.
+  - *CAN:* a meter reading about 120 ohms means it sees one end only, which a break in the chain
+    gives as well as a missing terminator. A SPARK's light going red then yellow is a CAN fault.
+  - *Brownout:* 6.3 V on a roboRIO 1, about 6.75 V on a roboRIO 2. *SPARK firmware:* the code's year
+    (26.x for 2026 code, 27.x for 2027). *Sticks:* YAGSL's input stream cubes; it does not square.
+  - *2027 names* beside the 2026 ones a fix names (gyroInvert, gyro.type, statorCurrentLimit).
+  - *Questions with no measure* got one: under 70 degrees C, under 5% of packets lost and a trip
+    under 20 ms, a rise under 120 ms, a paint-pen line across the pinion, calipers on the tread.
+  - The breaker check also reads the current budget (decision 338): a start that could sag under the
+    floor answers it No, with the budget's own line as the evidence.
+- **470. The network check's radio firmware line** warns below 2.0.0 (it was 1.3.0), and says what the
+  2026 events required. A radio on 1.3.x, fine until now, shows a warning.
+- **471. Steering on the absolute encoder is no longer offered.** With YAGSL 2026 a SPARK refuses the
+  switch: YAGSL sends each module's offset in degrees, and a SPARK takes 0 to 1 of a turn. This tool's
+  library catches the refusal and goes back to the motor encoder; without the library the robot code
+  stops at startup. The config check used to answer a steering factor of 360 by asking for
+  steerFeedback "absolute", the very pair that is refused. It now flags any factor of 360 on 2026
+  code and its fix sets the factor back to 0. The finding for steering on the motor encoder offers
+  encoder auto-sync only, and the lesson says the same. *Tried on scratch copies of both robots'
+  settings; nothing here has run on a robot.*
 
 ## When the robots are back, in order
 

@@ -32,7 +32,7 @@ class Regroup299Test(unittest.TestCase):
         self.assertIn("Red alliance forward is away", shorts("field_relative_wrong"))
         self.assertIn("Drive limits fit 120 A breaker", shorts("cuts_out"))
         self.assertIn("Turning stick has a deadband", shorts("wont_drive_straight"))
-        self.assertIn("Spins only under heading control", shorts("wont_drive_straight"))
+        self.assertIn("Holds heading under control", shorts("wont_drive_straight"))
         self.assertTrue(any("kD" in (c["q"]) for c in D.BY_ID["pod_oscillates"]["checks"]))
 
     def test_no_check_is_asked_twice_in_one_problem(self):

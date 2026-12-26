@@ -120,7 +120,11 @@ class RadioTest(unittest.TestCase):
         reach = {"robot_radio": True, "ap_radio": True}
         self.assertEqual(ST.firmware("VH-109 Configuration ... Firmware Version: 1.3.2"), (1, 3, 2))
         self.assertEqual(by_id(ST.radio(reach, "Version v1.2.4", TEAM))["radio-firmware"]["level"], "warn")
-        self.assertEqual(by_id(ST.radio(reach, "Firmware 1.3.0", TEAM))["radio-firmware"]["level"], "ok")
+        old = by_id(ST.radio(reach, "Firmware 1.3.2", TEAM))["radio-firmware"]   # 2025's minimum, not 2026's
+        self.assertEqual(old["level"], "warn")
+        self.assertIn("2.0.0 or newer", old["why"])
+        self.assertEqual(by_id(ST.radio(reach, "Firmware 2.0.0", TEAM))["radio-firmware"]["level"], "ok")
+        self.assertEqual(by_id(ST.radio(reach, "Firmware Version: 2.0.1", TEAM))["radio-firmware"]["level"], "ok")
         none = by_id(ST.radio(reach, "Robot Radio Mode Team Number", TEAM))["radio-firmware"]
         self.assertIn("before 1.2.0", none["why"])
 
