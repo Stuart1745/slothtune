@@ -146,7 +146,7 @@ one question at a time with the easiest checks first, and its **Run diagnostics*
 might be wrong from everything the tool can see (`py -3.12 tools/slothtune diagnose --all --project
 "Black team"` does the files' part).
 
-At a competition, **Match checks** (stage 5, Field calibration) is the team's A Check: a Pre-flight list
+At a competition, the **Checklist** (at the left of the stage bar) is the team's A Check: a Pre-flight list
 before every match and a Post-flight list after it, with what the robot can show ticking itself.
 
 A robot project builds the Java library from source: its `build.gradle` adds

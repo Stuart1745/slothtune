@@ -305,6 +305,33 @@ And five that need no robot:
   is still using an earlier one (or none) and to deploy the robot code. Without a robot, or with an
   older library on it, the page says nothing.
 
+## The checklist, fewer feedforward runs, and old logs (2026-12-26)
+
+- **438. The Checklist is the Pre-flight and Post-flight forms.** The button at the left of the stage
+  bar opens the forms a pit crew fills in: the A Check before the robot goes out, and After the match
+  when it comes back (they were called Match checks, under Field calibration). The walk-through that
+  had the name is now the Guide: each stage's row has a "Guide steps" button, and its rail still lists
+  every step of every stage. Decision 425's entry above keeps the old name, as it was written.
+- **453. Fewer feedforward runs when they agree.** *An option, off unless ticked.* A tune measures the
+  feedforward 12 times and keeps each wheel's median, as asked for on 12-05. With the box in the
+  auto-tune dialog ticked, the stage stops before its 12th run once every wheel has settled: never
+  before 4 runs, and only when the standard error of each wheel's median is inside 0.5% of its kV and
+  0.02 V of its kS (and, on the floor, 5% of its kA). The spread used is the larger of the robust one
+  and the plain standard deviation, so one wild run or a lucky close pair both mean more runs. On
+  made-up fits, wheels steady to 0.2% stop at 4 runs with the worst wheel's kV within 0.3% (19 times
+  in 20); wheels that scatter 1% take 10 of the 12 on average, and 2% or more take all 12, as now. The
+  five saved runs on blocks that fitted every wheel scattered 0.4 to 0.7% of kV and 0.005 to 0.008 V
+  of kS: the rule would have stopped at 4, within 0.3% of the median of all five. The tune says when
+  it stopped early and when it did not.
+- **462. Old logs on the roboRIO.** Utilities, Robot controller, Old logs lists the logs in the
+  roboRIO's own storage (`/home/lvuser/logs`) with the room left, and deletes the old ones after a
+  second yes. Never deleted: anything that isn't a match log or a REV log, a USB stick's logs, a log
+  a running program has open, and the newest log of each kind. Unless the box is ticked, a log this
+  laptop has no copy of stays too (After the match's Pull now makes the copies). The page names no
+  file to delete: the server reads the folder again and applies those rules. Deleting needs a
+  disabled robot. Checked against a real Linux's answers to its two commands; not yet against a real
+  roboRIO.
+
 ## When the robots are back, in order
 
 Nothing from decision 416 on has run on a real robot. This is the order that closes the most with the
@@ -317,8 +344,10 @@ least time, about an hour for both robots.
 3. **Drive the roboRIO 1 robot enabled for five minutes,** then open Troubleshoot's Off the field. If
    its loop still freezes, the Driver Station's messages now have a line that says how long, how much
    of it was Sloth Tune's own call and which part, and how much was garbage collection. That answers
-   what runs every 7.7 s. The link check also says how much storage is free: under 50 MB, download
-   what is worth keeping from `/home/lvuser/logs` and delete the rest.
+   what runs every 7.7 s. The link check also says how much storage is free: under 50 MB, pull what
+   is worth keeping (After the match, Pull now), then delete the old logs with Utilities, Robot
+   controller, Old logs (decision 462). This is its first use on a real roboRIO: check that the list
+   matches what is there, that the log being written is marked kept, and that the room free goes up.
 4. **The one-plug check on each robot** (Wiring tab, decision 426). It proves the CAN chain order and
    the PDH ports; until then every "look between A and B" is marked unproven.
 5. **Peashooter: ten enabled minutes with the CAN listener on.** Off the field then shows what it heard
@@ -330,7 +359,8 @@ least time, about an hour for both robots.
    limits): deploy the robot code, then look for "the robot has loaded the saved table" on that page.
 8. **Smaller checks:** the label on one of the roboRIO 1 robot's drive motors (Vortex or NEO); the tag
    check on a real match log (decision 396); the Wi-Fi numbers' scale, from the first session that has
-   them.
+   them; one drive tune with "Fewer feedforward runs when they agree" ticked (decision 453), to see
+   how many runs a real robot's wheels take to settle.
 
 ## Later, or not
 

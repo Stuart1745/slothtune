@@ -831,6 +831,10 @@ table.t tr.history > td:first-child { box-shadow: inset var(--mark-w) 0 0 var(--
 .util-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px; min-height: 0; }
 .util-grid > .panel { min-height: 0; overflow: auto; }
 .util-grid table td .muted { font-size: 0.92em; }
+/* Decision 462: the roboRIO's logs, in a list that scrolls inside the dialog so its buttons stay in view. */
+.rl-list { max-height: 38vh; overflow: auto; margin-block: 8px; }
+.rl-list th, .rl-list td:not(:last-child) { white-space: nowrap; }
+.modal-box:has(.rl-list) { width: min(980px, 96vw); max-width: none; }
 /* Decision 312: the robot's code, in a column of its own. */
 .ut-code-h { margin-top: 8px; }
 .ut-code-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
@@ -1848,7 +1852,7 @@ table.lights.compact .lights-group th { padding-top: 5px; }
   .parts-split > .panel { max-height: var(--work-h); overflow-y: auto; }
 }
 
-/* The Checklist (decision 293: Day and the Guide, one page). The rail is every step, stage by stage
+/* The Guide (decision 293: Day and the Guide, one page). The rail is every step, stage by stage
    (.g-rail); beside it, Today (the session, Next, the terminal's commands) over the step on screen
    (#gbody), which scrolls inside its panel so the page never does. */
 .cl-main { display: grid; gap: var(--gap); align-content: start; min-width: 0; min-height: 0; }
@@ -2540,7 +2544,7 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 .pm-detail .se-byday li.on { color: var(--ink); }
 .se-bar { height: 8px; border-radius: 4px; background: var(--seg); overflow: hidden; }
 .se-bar > i { display: block; height: 100%; background: var(--warn); }
-/* Decision 423: a step that passed before and fails now, and its last verdicts (the Checklist). */
+/* Decision 423: a step that passed before and fails now, and its last verdicts (the Guide). */
 .cl-regress { margin: 0; padding: 4px 10px; border-radius: 6px; width: fit-content; background: var(--warn-bg);
   box-shadow: inset var(--mark-w) 0 0 var(--warn); }
 .cl-hist > summary { cursor: pointer; color: var(--muted); width: fit-content; }

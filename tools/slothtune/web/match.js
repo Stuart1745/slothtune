@@ -1,4 +1,5 @@
-// Match checks (decision 298): the team's A Check, before every match (Pre-flight) and after it
+// The Checklist (decision 298 as Match checks; the bar's Checklist since 438): the team's A Check,
+// before every match (Pre-flight) and after it
 // (Post-flight), with what Sloth Tune can see ticking itself from the robot: robot on, it enables, the
 // battery at rest, every motor OK, the robot's own checks, a controller on port 1, a tag in view, the
 // newest match log read. The rest are a person's: look, touch, test, confirm. The parts to inspect and
@@ -23,7 +24,7 @@ const Match = (() => {
   root.innerHTML = `
     <div class="mc">
       <div class="panel mc-rail">
-        <h2 data-tip="match.title">Match checks</h2>
+        <h2 data-tip="match.title">Checklist</h2>
         <p class="small muted">The A Check: before you go out, and after you come back.</p>
         <label class="gain" data-tip="match.number">Match <input id="mc-match" class="in-6" placeholder="Q12" autocomplete="off"></label>
         <div class="seg" role="group" aria-label="Which check">

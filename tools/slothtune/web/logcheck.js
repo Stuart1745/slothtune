@@ -4,7 +4,7 @@
 // went wrong right after it (Hits and jams); every Robot Health alert the robot raised, when each began
 // and its trend (Alerts, decision 321); the same auto, match after match, on one field (Compare autos,
 // decision 322). The logs come off the robot by themselves when it is
-// connected and disabled. One checker, two places: Match checks' Post-flight (after a match) and
+// connected and disabled. One checker, two places: the Checklist's Post-flight (after a match) and
 // Troubleshoot's From the logs (in the shop). After a match it has two scopes (decision 419): Recent,
 // the newest few; and Season, every match kept for this robot, by day: what is chronic (every match,
 // getting worse, coming back), what is new, and each number that slid. Each place mounts its own:

@@ -41,6 +41,8 @@ class OrderTest(unittest.TestCase):
         opened |= {"guide"} if any("guide" in go for _, _, go in stages.flat()) else set()
         # Learn (Stuart 12-10): after 6 Troubleshoot, with no number.
         opened |= {"learn"} if 'data-tab="learn"' in stages.nav_html() else set()
+        # The Checklist (decision 438): the bar's first button, the Pre-flight and Post-flight forms.
+        opened |= {"match"} if 'data-tab="match"' in stages.nav_html() else set()
         self.assertEqual(set(SECTIONS) - {"day"}, opened - {None})
 
     def test_every_go_points_at_something_real(self):
@@ -74,7 +76,8 @@ class OrderTest(unittest.TestCase):
     def test_the_bar(self):
         nav = stages.nav_html()
         self.assertEqual(INDEX.count("<!--STAGES-->"), 1)
-        self.assertTrue(nav.startswith('<button data-tab="guide" class="guide-b" data-tip="tab.guide">Checklist</button>'))
+        # Decision 438: the bar's Checklist is the Pre-flight and Post-flight forms.
+        self.assertTrue(nav.startswith('<button data-tab="match" class="guide-b" data-tip="tab.match">Checklist</button>'))
         self.assertEqual(re.findall(r'data-stage="(\w+)"', nav), [k for k, _ in session.PHASES])
         self.assertIn('data-guide="health hand offsets directions geometry"', nav)
         self.assertLess(nav.index('data-stage="trouble"'), nav.index('class="nav-util"'))
@@ -136,7 +139,7 @@ class OneStepList(unittest.TestCase):
 
     def test_the_pages_read_the_one_list(self):
         guide, howto = read("guide.js"), read("howto.js")
-        # The Checklist takes the record's names and says what a page covers.
+        # The Guide takes the record's names and says what a page covers.
         self.assertIn('App.api("/api/day")', guide)
         self.assertIn("Object.assign(s, { title: g.title })", guide)
         self.assertIn("Covers: ", guide)
@@ -148,7 +151,7 @@ class OneStepList(unittest.TestCase):
         self.assertNotIn("${p.done} of ${p.of} done", howto)
         # Decision 158: in the simulator the rail says it as every progress view does.
         self.assertIn("const countLine = practice ? App.practiceTag() : stageCount;", howto)
-        # The Checklist counts only from stages.day.
+        # The Guide counts only from stages.day.
         self.assertIn("${st.done} of ${st.of} done", guide)
         # The Guide names the project the top menu shows, not two robots by name.
         self.assertNotIn("Black team or Peashooter", guide)

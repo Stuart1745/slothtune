@@ -194,7 +194,7 @@ class SystemsSaysWhatTheLinkIs(unittest.TestCase):
 
 class TheRoomGoesToContent(unittest.TestCase):
     def test_each_step_shows_its_how_in_place(self):
-        # Decision 293: a tool's step shows what to do and when it passes in the Checklist, beside its tool.
+        # Decision 293: a tool's step shows what to do and when it passes in the Guide, beside its tool.
         g = read("guide.js")
         self.assertIn("todo: d.do || [], need: [],", g)
         self.assertIn('${d.passes ? `<p><b>It passes when:</b> ${esc(d.passes)}</p>` : ""}', g)

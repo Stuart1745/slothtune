@@ -1,8 +1,8 @@
-// The Checklist (decision 293, Stuart 12-09: Day and the Guide merged into ONE page): every step of
+// The Guide (decision 293, Stuart 12-09: Day and the Guide merged into ONE page): every step of
 // the robot's record (session.STEPS), stage by stage, in the order that keeps each step honest -
 // signs before gains, blocks before floor, steering before speed - and the step picked, in place.
 //
-// A step the Checklist walks itself (2.3 Sensor health, 2.4–2.6 the hand check, the tuning runs) shows
+// A step the Guide walks itself (2.3 Sensor health, 2.4–2.6 the hand check, the tuning runs) shows
 // its page here: where the robot must be, what to press, the result and why it matters. Every other
 // step (1.1 two networks, 2.1 every controller heard in Motors) shows its how-to here too: what to do,
 // when it passes, the tool that does it, Mark done, and its command for a terminal. Each step shows its
@@ -328,14 +328,14 @@ const Guide = (() => {
     return steerFloor() === "done" && !!(d && d.score === 100);
   }
 
-  // The robot's steps (session.py, through stages.py /api/day): a page of the Checklist's own that is
+  // The robot's steps (session.py, through stages.py /api/day): a page of the Guide's own that is
   // one step takes that step's name, and one that covers several says which, so no work is named twice.
   let dayGuide = null, dayCounts = {}, dayNext = null, dayData = null;
   function take(d) {
     dayData = d;
     // Each stage's count, fresh on every refresh: the one count (stages.day), never one of its own.
     dayCounts = Object.fromEntries((d.stages || []).map(s => [s.id, s]));
-    // The next step not done: the Checklist opens on it (decision 161).
+    // The next step not done: the Guide opens on it (decision 161).
     dayNext = d.next || null;
     if (dayGuide) return;
     dayGuide = d.guide;
@@ -350,7 +350,7 @@ const Guide = (() => {
   // of its own: its steps are, one by one, each with its own how-to and Mark done (decision 293).
   const shownStep = s => { const g = (dayGuide || {})[s.id]; return !g || covers(s.id).length > 0 || !(g.walks || []).length; };
   // Where a step is (decisions 154, 161): its one ID, served (never worked out here): "Step 2.3 of
-  // Bring-up", "Steps 2.4–2.6 of Bring-up". A page of the Checklist's own (measuring the robot,
+  // Bring-up", "Steps 2.4–2.6 of Bring-up". A page of the Guide's own (measuring the robot,
   // profiles, saving) has no number and says so.
   function onDay(s) {
     if (s.day) return { num: s.day.num, text: `Step ${s.day.num} of ${s.day.stage_short}`, short: s.day.stage_short };
@@ -396,8 +396,8 @@ const Guide = (() => {
     const m = $("[data-cl-mark]", box);
     if (m) m.onclick = () => m.dataset.clMark ? confirmMark(d) : markStep(d.id, "");
   }
-  // Every row, in the record's order: a page of the Checklist's own once, where its first step is; every
-  // other step on its own; the pages with no number after the page before them in the Checklist's order.
+  // Every row, in the record's order: a page of the Guide's own once, where its first step is; every
+  // other step on its own; the pages with no number after the page before them in the Guide's order.
   function path() {
     if (!dayGuide) return STEPS.filter(shownStep);
     const out = [], seen = new Set();
@@ -467,7 +467,7 @@ const Guide = (() => {
   function confirmMark(s) {
     if (!s) return;
     App.modal(`<h2>Mark ${esc(s.num)} ${esc(s.title)} done?</h2>
-      <p>You checked it yourself. The Checklist and the tools will all show it done for this robot.</p>
+      <p>You checked it yourself. The Guide and the tools will all show it done for this robot.</p>
       ${s.passes ? `<p><b>It passes when:</b> ${esc(s.passes)}</p>` : ""}
       <div class="row"><button class="btn primary" id="m-mark" data-tip="day.mark-yes" autofocus>Mark ${esc(s.num)} done</button>
         <button class="btn" id="m-cancel">Cancel</button></div>`, box => {
@@ -522,7 +522,7 @@ const Guide = (() => {
     progress.runs = progress.runs || {};
     if (!picked) {
       // The next step not done, always (decision 161): its page here, or its how-to when a tool does it.
-      // With every step done, the first page of the Checklist's own not done (profiles, saving).
+      // With every step done, the first page of the Guide's own not done (profiles, saving).
       const todo = s => !["done", "locked", "optional"].includes(s.status());
       const list = path();
       active = nextRow() || (list.find(todo) || list[list.length - 1]).id;
@@ -584,7 +584,7 @@ const Guide = (() => {
     if (dayGuide) active = step.id;   // Today's Next compares with the step on screen
     const st = step.status(), next = list[idx + 1];
     // Every step in a rail, grouped by stage with the stage's count (stages.day): one line each, with
-    // its one ID (a page of the Checklist's own has none), the mark its state, "in Motors" when a tool
+    // its one ID (a page of the Guide's own has none), the mark its state, "in Motors" when a tool
     // does it; the open one says more. Decision 206: each stage lists every one of its steps, in order.
     const groups = [];
     list.forEach(s => {
@@ -603,8 +603,8 @@ const Guide = (() => {
     }).join("");
     const here = onDay(step), nextDay = next ? onDay(next) : null;
     root.innerHTML = `<div class="jobs">
-      <nav class="panel rail-panel g-rail" aria-label="Checklist">
-        <div class="rail-head"><h2 data-tip="guide.rail">Checklist</h2></div>
+      <nav class="panel rail-panel g-rail" aria-label="Guide">
+        <div class="rail-head"><h2 data-tip="guide.rail">Guide</h2></div>
         <p class="small muted g-lede">Every step, stage by stage. Pick one for what to do and why. A step done anywhere is ticked here.</p>
         ${sim() ? `<p class="small g-practice">${App.practiceTag()} <span class="muted">Counts: ${esc(App.recordWord.toLowerCase())}.</span></p>` : ""}
         <div class="row"><button class="btn small" id="g-parts" data-tip="guide.parts">Already set up? Redo one part</button></div>
@@ -678,7 +678,7 @@ const Guide = (() => {
   }
 
   // The one record changes from elsewhere too (a session check on the command line, a tool finding a
-  // step done): look every 5 s while the Checklist is open, and repaint only when something changed, so
+  // step done): look every 5 s while the Guide is open, and repaint only when something changed, so
   // a button being pressed is never replaced under the pointer.
   let poll = null;
   async function follow() {
@@ -686,7 +686,7 @@ const Guide = (() => {
     const [p, d] = await Promise.all([App.api("/api/progress"), App.api("/api/day")]);
     if (!p || p.ok === false || !d || d.ok === false || !d.guide) return;
     if (JSON.stringify(p.states || {}) === JSON.stringify(progress.states || {}) && JSON.stringify(d) === JSON.stringify(dayData)) return;
-    // The next step moved: the Checklist moves with it, unless a person picked a step.
+    // The next step moved: the Guide moves with it, unless a person picked a step.
     if (!picked) { refresh(); return; }
     progress = p;
     progress.runs = progress.runs || {};

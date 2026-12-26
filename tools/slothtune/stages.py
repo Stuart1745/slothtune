@@ -28,14 +28,14 @@ TOOLS = {
     "bringup": [("Design check", {"tab": "bringup"}, "tab.bringup"),
                 ("Motors", {"tab": "motors"}, "tab.motors"),
                 ("Wiring", {"tab": "wiring"}, "tab.wiring"),
-                ("Guide", {"guide": "health"}, "tab.guide"),
+                ("Guide", {"guide": "health"}, "stage.steps"),
                 ("Joysticks", {"tab": "controllers"}, "tab.controllers"),
                 ("Calibrate", {"tab": "calibrate", "panel": "cal-positions"}, "tab.calibrate")],
-    "tuning": [("Guide", {"guide": "steer-blocks"}, "tab.guide"),
+    "tuning": [("Guide", {"guide": "steer-blocks"}, "stage.steps"),
                ("Tune drive train", {"tab": "tune"}, "tab.tune"),
                ("Systems", {"tab": "systems"}, "tab.systems"),
                ("Mass and inertia", {"tab": "calibrate", "panel": "cal-moi"}, "stage.cal-moi")],
-    "testing": [("Guide", {"guide": "spin"}, "tab.guide"),
+    "testing": [("Guide", {"guide": "spin"}, "stage.steps"),
                 ("Accuracy", {"tab": "calibrate", "panel": "cal-accuracy"}, "stage.cal-accuracy")],
     # Decision 298: the A Check, before and after every match; at an event it's used most, so first.
     "field": [("Field map", {"tab": "calibrate", "panel": "cal-fieldmap"}, "stage.cal-fieldmap"),
@@ -45,9 +45,9 @@ TOOLS = {
               ("Field tags", {"tab": "calibrate", "panel": "cal-field"}, "stage.cal-field"),
               ("PathPlanner", {"tab": "config", "panel": "pp-panel"}, "stage.pp"),
               # "…": it opens a dialog, not a screen (decision 208), as Save… and Auto-tune… do.
-              ("Batteries…", {"battery": True}, "stage.batteries"),
-              # Match checks (decision 298): the team's A Check, before and after each match.
-              ("Match checks", {"tab": "match"}, "tab.match")],
+              # The A Check, before and after each match (decision 298), was this stage's last tool as
+              # "Match checks": it is the bar's own Checklist button now (decision 438).
+              ("Batteries…", {"battery": True}, "stage.batteries")],
     "trouble": [("Troubleshoot", {"tab": "trouble"}, "tab.trouble")],
 }
 # Always there, whatever the stage: the robot as it is now, and every run so far.
@@ -197,12 +197,12 @@ def stage_of_tool(tab):
 
 
 def bar_tools(k):
-    """A stage's tools as the top bar shows them. The Checklist keeps its one button at the bar's start
-    (its steps run through every stage); in a stage's row it is "Checklist steps" (decision 206; named
-    "Steps", then "Guide steps" by 282, Stuart 12-08: "Steps" alone didn't say where it goes; the
-    Checklist by 293; Stuart 12-04: "4 Testing" showed only Accuracy while 4.1, 4.2 and 4.4 are walked
-    on its pages), opening the Checklist on that stage's steps, in its place in the order."""
-    return [("Checklist steps", go, "stage.steps") if "guide" in go else (lab, go, tip) for lab, go, tip in TOOLS[k]]
+    """A stage's tools as the top bar shows them. The Guide (every step, stage by stage) is "Guide
+    steps" in a stage's row (decision 206; named "Steps", then "Guide steps" by 282, Stuart 12-08:
+    "Steps" alone didn't say where it goes; "Checklist steps" from 293 until 438 gave that name to the
+    match forms; Stuart 12-04: "4 Testing" showed only Accuracy while 4.1, 4.2 and 4.4 are walked on
+    its pages), opening the Guide on that stage's steps, in its place in the order."""
+    return [("Guide steps", go, "stage.steps") if "guide" in go else (lab, go, tip) for lab, go, tip in TOOLS[k]]
 
 
 CHEVRON = ('<svg class="tray-chev" viewBox="0 0 8 12" width="7" height="11" focusable="false">'
@@ -211,7 +211,8 @@ CHEVRON = ('<svg class="tray-chev" viewBox="0 0 8 12" width="7" height="11" focu
 
 
 def nav_html():
-    """The top bar: the Checklist, the six stages, then the open stage's tools, then Live and Runs.
+    """The top bar: the Checklist (the Pre-flight and Post-flight forms), the six stages, then the open
+    stage's tools, then Live and Runs.
     The tools come after EVERY stage button (decision 154): opening a stage used to insert its tools
     after it and push the later stages along, so the button being aimed at moved. Written into the
     page by the server, so the order lives only here."""
@@ -227,8 +228,10 @@ def nav_html():
 
     def tool(lab, go, tip):
         return f'<button {opens(go)} data-tip="{tip}">{html.escape(lab)}</button>'
-    # Decision 293 (Stuart 12-09): Day and the Guide are one page, the Checklist.
-    parts = ['<button data-tab="guide" class="guide-b" data-tip="tab.guide">Checklist</button>']
+    # Decision 438 (Stuart 12-26, "change the checklist to be the pre and post check list forms"): the
+    # bar's Checklist is the A Check, before and after a match. The page that had the name (293: Day
+    # and the Guide, one page) is the Guide, reached from each stage's "Guide steps".
+    parts = ['<button data-tab="match" class="guide-b" data-tip="tab.match">Checklist</button>']
     boxes = []
     for s in stages():
         tools = bar_tools(s["id"])

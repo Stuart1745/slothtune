@@ -102,6 +102,9 @@ const AutoTuneUI = (() => {
     let untilMet = false;
     try { untilMet = localStorage.getItem("slothtune.autotune.until") === "1"; } catch (e) { /* storage blocked */ }
     if (o.ffFirst === true) ffFirst = true;   // decision 235: opened from Feedforward's Auto-tune PIDF
+    // Decision 453 (Stuart 12-26): fewer feedforward runs when they agree. Off unless ticked: 12 runs.
+    let ffAdapt = false;
+    try { ffAdapt = localStorage.getItem("slothtune.autotune.ffadapt") === "1"; } catch (e) { /* storage blocked */ }
     const env = App.env(), live = App.live && App.live.live;
     // Decision 252: the checklist ticked at the last start, if it was in the last 30 min, in the same place
     // and on the same battery: minutes ago, or 0 for "ask again".
@@ -183,7 +186,8 @@ const AutoTuneUI = (() => {
         <label class="row" data-tip="autotune.smart"><input type="radio" name="at-search" value="smart" ${search === "smart" ? "checked" : ""}> <span><b>Smart</b>: a model of each pod, fitted from its first run, suggests the gains; then a search that learns from every round. It measures how much rounds differ first, and at the end runs its best gains against the starting ones again.</span></label>
         <label class="row" data-tip="autotune.advice"><input type="radio" name="at-search" value="advice" ${search === "advice" ? "checked" : ""}> <span><b>Advice</b>: the advisor's rules, one step at a time (as before).</span></label>
       </div></section>
-      <div class="checklist small"><label class="row" data-tip="autotune.until"><input type="checkbox" id="at-until" ${untilMet ? "checked" : ""}> <span><b>Keep going until every goal is met</b>: no question every 5 rounds. It still stops for a tired battery, for ABORT, or for a pod that has stopped getting closer.</span></label></div>
+      <div class="checklist small"><label class="row" data-tip="autotune.until"><input type="checkbox" id="at-until" ${untilMet ? "checked" : ""}> <span><b>Keep going until every goal is met</b>: no question every 5 rounds. It still stops for a tired battery, for ABORT, or for a pod that has stopped getting closer.</span></label>
+        ${o.loop === "drive" || o.full ? `<label class="row" data-tip="autotune.ffadapt"><input type="checkbox" id="at-ffadapt" ${ffAdapt ? "checked" : ""}> <span><b>Fewer feedforward runs when they agree</b>: 4 to 12 runs instead of always 12.</span></label>` : ""}</div>
       <section><h3>Each round</h3>
       <div class="checklist small" role="radiogroup" aria-label="How each round is measured">
         <label class="row" data-tip="autotune.method.one"><input type="radio" name="at-method" value="1" ${method === 1 ? "checked" : ""}> <span><b>One run</b>: faster. A noisy run can send it the wrong way.</span></label>
@@ -260,6 +264,7 @@ const AutoTuneUI = (() => {
         const lvPick = $$("[data-at-level]", root).filter(c => c.checked).map(c => +c.dataset.atLevel);
         const ffBox = $("#at-fffirst", root), ffPick = !!(ffBox && ffBox.checked);
         const untilPick = !!($("#at-until", root) || {}).checked;
+        const adaptBox = $("#at-ffadapt", root), adaptPick = !!(adaptBox && adaptBox.checked);
         try {
           localStorage.setItem("slothtune.autotune.repeats", String(repeats));
           if (robot) localStorage.setItem(CHECKED_KEY, JSON.stringify({ at: Date.now(), env, battery: batteryNow() }));
@@ -268,6 +273,7 @@ const AutoTuneUI = (() => {
           localStorage.setItem(LEVELS_KEY, JSON.stringify(lvPick));
           if (ffBox) localStorage.setItem("slothtune.autotune.fffirst", ffPick ? "1" : "0");
           localStorage.setItem("slothtune.autotune.until", untilPick ? "1" : "0");
+          if (adaptBox) localStorage.setItem("slothtune.autotune.ffadapt", adaptPick ? "1" : "0");
         } catch (e) { /* storage blocked */ }
         App.closeModal();
         // Decision 160: on the robot, the second's wait every motor start has (Esc or ABORT cancels);
@@ -277,7 +283,7 @@ const AutoTuneUI = (() => {
           App.refuse(opener, App.cancelled().message);
           return;
         }
-        const r = await App.api("/api/autotune/start", { loop: o.loop, target: o.target, surface: o.surface, gains: o.gains, shared: !!o.shared, repeats, explore: o.full ? true : exploreFirst, ff_first: ffPick, full: !!o.full, method: searchPick, levels: lvPick, until_met: untilPick });  // needs-library: #at-start
+        const r = await App.api("/api/autotune/start", { loop: o.loop, target: o.target, surface: o.surface, gains: o.gains, shared: !!o.shared, repeats, explore: o.full ? true : exploreFirst, ff_first: ffPick, full: !!o.full, method: searchPick, levels: lvPick, until_met: untilPick, ff_adapt: adaptPick });  // needs-library: #at-start
         if (!r.ok) { App.refuse(opener, r.error || "The auto-tuner didn't start."); return; }
         show(r);
         poll();
@@ -389,7 +395,7 @@ const AutoTuneUI = (() => {
     // Decision 261: the measuring stages (feedforward, backlash, slip, spin, straight) run a set count.
     if (["feedforward", "backlash", "measure"].includes(r.phase)) {
       const n = Math.min(now, r.max_rounds);
-      text = `<b>${r.phase === "feedforward" ? "Measuring the feedforward" : "Measuring"}: run ${n} of ${r.max_rounds}</b>${about(r.max_rounds - n + 1)} left${r.phase === "feedforward" ? "; each wheel keeps the median of them" : ""}.`;
+      text = `<b>${r.phase === "feedforward" ? "Measuring the feedforward" : "Measuring"}: run ${n} of ${r.ff_adapt ? "up to " : ""}${r.max_rounds}</b>${about(r.max_rounds - n + 1)} left${r.phase === "feedforward" ? "; each wheel keeps the median of them" : ""}.`;
     } else if (r.phase === "explore" && r.explore_total) {
       const at = Math.min(r.explore_total, Math.max(1, r.explore_total - r.explore_left));
       text = `<b>Exploring: round ${at} of ${r.explore_total}</b>${about(r.explore_total - at + 1)} left, then it follows the advice from the best of them${each}.`;

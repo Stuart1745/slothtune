@@ -1,4 +1,4 @@
-"""Which auto the robot will run (decision 298b, Stuart 12-10): Match checks' "Dry-test auto" item.
+"""Which auto the robot will run (decision 298b, Stuart 12-10): the Checklist's "Dry-test auto" item.
 
 Two places say it. A robot with an auto chooser publishes it as WPILib's SendableChooser does, under
 /SmartDashboard/<name>/ (".type" "String Chooser", "options", "active"): the drive team picks one on
@@ -66,7 +66,7 @@ def choosers(link):
 
 
 def state(project, link):
-    """``{"ok", "text", "auto", "from"}`` for the Match checks item: ok True when the robot will run
+    """``{"ok", "text", "auto", "from"}`` for the Checklist's item: ok True when the robot will run
     an auto that exists, False when it will run none or one with no file, None when it can't tell."""
     on_disk = autos_on_disk(project)
     code = from_code(project)

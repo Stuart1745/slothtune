@@ -75,11 +75,14 @@ class TheBarNeverMoves(unittest.TestCase):
 
     def test_the_guide_has_one_home(self):
         nav = stages.nav_html()
-        self.assertEqual(nav.count('data-tab="guide"'), 1)
+        # Decision 438: the Guide's home is each stage's "Guide steps"; the bar's own first button is the
+        # Checklist (the Pre-flight and Post-flight forms).
+        self.assertEqual(nav.count('data-tab="guide"'), 0)
+        self.assertEqual(nav.count('data-tab="match"'), 1)
         self.assertLess(nav.index('class="guide-b"'), nav.index('class="stage"'))
-        # Decision 206: a stage the Checklist walks lists it as "Checklist steps" (282, 293), opening it on that stage.
+        # Decision 206: a stage the Guide walks lists it as "Guide steps" (282), opening it on that stage.
         for k in ("bringup", "tuning", "testing"):
-            self.assertIn(("Checklist steps", next(go for _, go, _ in stages.TOOLS[k] if "guide" in go), "stage.steps"), stages.bar_tools(k))
+            self.assertIn(("Guide steps", next(go for _, go, _ in stages.TOOLS[k] if "guide" in go), "stage.steps"), stages.bar_tools(k))
         self.assertEqual(nav.count("&quot;guide&quot;"), 3, "one Steps tool for each stage the Guide walks")
         self.assertNotIn(">Guide</button></span>", nav)
         # The order between tools still runs through it.

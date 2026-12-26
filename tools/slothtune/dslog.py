@@ -933,7 +933,8 @@ def _storage_checks(rio):
                           storage_words(rio) + " Without a USB stick, REVLib's status logger writes a log of every "
                           f"SPARK to the roboRIO's own storage, deletes its oldest under {DISK_LOW_MB} MB free and "
                           "stops under 5 MB. A full roboRIO keeps no logs, and a deploy can fail. Put a USB stick "
-                          "in the roboRIO (the logs then go there) and delete the old logs in /home/lvuser/logs."))
+                          "in the roboRIO (the logs then go there) and delete the old logs in /home/lvuser/logs: "
+                          "Utilities, Robot controller, Old logs lists them and deletes them."))
     return out
 
 

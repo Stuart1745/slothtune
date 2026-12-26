@@ -159,7 +159,7 @@ SYMPTOMS = [
                   {"type": "run", "test": "steer_step", "env": BLOCKS}, tier=2, short="Steering test moves that module"),
             check("After a few minutes of driving, does the motor encoder still agree with the "
                   "absolute encoder within 2°?",
-                  "Live view: each module shows both. Or run the Checklist's Sensor health step after driving.",
+                  "Live view: each module shows both. Or run the Guide's Sensor health step after driving.",
                   FIELD,
                   "The steering motor encoder has drifted from the truth since boot (a gear skip, "
                   "a bad boot read).",
@@ -368,7 +368,7 @@ SYMPTOMS = [
                   "and that swervedrive.json names the gyro it really is.",
                   {"type": "tab", "tab": "live", "why": "its Gyro check reads UP or DOWN as you turn it"}, tier=2, short="Heading goes up turned by hand"),
             check("Sitting still for a minute, does the heading stay within 0.5°?",
-                  "The Checklist's Sensor health step, or watch the heading in the Live view.",
+                  "The Guide's Sensor health step, or watch the heading in the Live view.",
                   DISABLED,
                   "The gyro is drifting.",
                   "Keep the robot completely still for the first few seconds after power-on while "
@@ -418,7 +418,7 @@ SYMPTOMS = [
                   "See 'Drives sideways when pushed forward'.",
                   {"type": "troubleshoot", "symptom": "drives_sideways"}, handtest="both", tier=2, short="Each corner moves alone"),
             check("Do the hand checks pass: wheels, steering and gyro all count the right way?",
-                  "The Checklist's hand checks, motors coasting.",
+                  "The Guide's hand checks, motors coasting.",
                   DISABLED,
                   "An inversion the simulator can't see.",
                   "Flip the setting the hand check names, for that module only.",
@@ -467,7 +467,7 @@ SYMPTOMS = [
                   "Halve steering kD and rerun the Steering test.", {"type": "tune", "loop": "steer"}, tier=1, short="Steering kD modest"),
             check("Turning the module counter-clockwise by hand, do its absolute encoder AND its "
                   "steering motor both count up?",
-                  "The Checklist's hand check, motors coasting. Worst on slow turns: the modules fight "
+                  "The Guide's hand check, motors coasting. Worst on slow turns: the modules fight "
                   "or grind instead of settling.",
                   DISABLED,
                   "The steering motor and the absolute encoder disagree on direction, so the loop "
@@ -485,7 +485,7 @@ SYMPTOMS = [
                   "Fix the mechanism; then retune, since the gains were fighting the slop.",
                   None, tier=2, short="Module play under 1°"),
             check("Is the absolute encoder quiet at rest (no read issues, under 0.3° noise)?",
-                  "The Checklist's Sensor health step.",
+                  "The Guide's Sensor health step.",
                   DISABLED,
                   "A noisy or flickering sensor feeds noise straight into the loop.",
                   "Reseat the encoder cable and check the magnet.",
@@ -730,12 +730,12 @@ SYMPTOMS = [
                 "pose and the gyro calibrates. Each check below is one of those.",
         "checks": [
             check("After this boot, is the auto the robot will run the one you picked?",
-                  "Match checks: Dry-test auto, 'The right auto is selected'. It shows the robot's own "
+                  "The Checklist: Dry-test auto, 'The right auto is selected'. It shows the robot's own "
                   "pick, not what the dashboard shows.", DISABLED,
                   "When the robot code restarts, its auto chooser starts again on its default pick, often "
                   "one that does nothing. A dashboard left open can still show the pick from before the "
                   "reboot, so the first run does the default; picking again makes every run after work.",
-                  "After every reboot, pick the auto again on the dashboard and check Match checks shows "
+                  "After every reboot, pick the auto again on the dashboard and check the Checklist shows "
                   "it. Make the chooser's default the auto you run most, not an empty one.", None,
                   tier=1, short="Robot's own auto pick"),
             check("Was the Robot Code light green, and the robot left disabled about 10 s, before Practice?",
@@ -1127,7 +1127,7 @@ SYMPTOMS = [
                   {"type": "troubleshoot", "symptom": "field_relative_wrong"}, tier=1, short="Still, facing away at power-on"),
             check("Is every absolute encoder reporting cleanly, its cable seated at the SPARK's "
                   "data port?",
-                  "The Checklist's Sensor health step. A loose cable reads fine some boots and not "
+                  "The Guide's Sensor health step. A loose cable reads fine some boots and not "
                   "others.",
                   DISABLED,
                   "An absolute encoder drops out or reads garbage.",
@@ -1764,7 +1764,7 @@ SYMPTOMS = [
                   "Flip invertedIMU in swervedrive.json.", {"type": "tab", "tab": "live", "why": "its Gyro check reads UP or DOWN as you turn it"},
                   tier=2, short="Heading goes up turned by hand"),
             check("Sitting still for a minute, does the heading stay within 0.5°?",
-                  "The Checklist's Sensor health step, or the Live view's Gyro check.", DISABLED,
+                  "The Guide's Sensor health step, or the Live view's Gyro check.", DISABLED,
                   "The gyro drifts: it calibrated while moving, or it's mounted loosely.",
                   "Power on with the robot still; mount the gyro solidly.",
                   {"type": "run", "test": "capture", "env": "ANY", "args": {"duration_s": 30}},

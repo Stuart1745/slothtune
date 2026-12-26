@@ -203,7 +203,7 @@ const App = {
 
   /** Shows a tab. ``picked``: the bar button that asked for it, when one did. */
   show(tab, picked) {
-    // Decision 293: Day is the Checklist now; an old link, a saved tab or a how-to still lands there.
+    // Decision 293: Day and the Guide are one page; an old link, a saved tab or a how-to still lands there.
     if (tab === "day" || !document.getElementById("tab-" + tab)) tab = "guide";
     markBar(tab, picked);
     $$(".tab").forEach(s => s.classList.toggle("on", s.id === "tab-" + tab));
@@ -1608,7 +1608,7 @@ async function pollState() {
 }
 
 // ------------------------------------------------------------------ the stage bar
-// stages.py writes the bar: the Checklist, the six stages a robot is brought up in, the open
+// stages.py writes the bar: the Guide, the six stages a robot is brought up in, the open
 // stage's tools after ALL of them (so opening one never moves another, decision 154), then Live and
 // Runs, always there. A tool is a tab, or a "go" the how-to follows: a tab's panel, the battery picker.
 function barGo(b) { try { return JSON.parse(b.dataset.go || "{}"); } catch (e) { return {}; } }

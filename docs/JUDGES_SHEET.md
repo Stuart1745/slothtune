@@ -27,7 +27,7 @@ robot on the field**. A tool on its own wins nothing.
 | **Excellence in Engineering** | An engineering process, problem to solution, that helps on the field without making new problems | Tell the loop: we measured, changed one thing, measured again. Show **Runs**: every saved test, so a change is judged against the last one, not a feeling. |
 | **Quality** | A plan that keeps the robot working all event long; redundancy and risk planning | Show **Wiring** (the CAN chain and power on FIRST's own control-system drawing, finding loose plugs), **Motors** (warns before a motor overheats), **Runs, Match logs** (brownouts, dropouts and tripped breakers by time in the match), and the battery grades from measured sag. |
 | **Creativity** | A feature engineered on purpose that improves the strategy, and how its risks were handled | Pick one and tell its story, e.g. sensing a game piece through the motor's own current, with no extra sensor, calibrated with real pieces. |
-| **Judges' Award** | Something good that no other award covers | Teaching: every number has a lesson with a drawing, and the Checklist walks a new member through bringing up a robot step by step. |
+| **Judges' Award** | Something good that no other award covers | Teaching: every number has a lesson with a drawing, and the Guide walks a new member through bringing up a robot step by step. |
 | **Engineering Inspiration** | Spreading engineering in the school and community, with results | Sloth Tune is public on GitHub for any team to use. Say what we have done with that: ___ teams tried it, ___ new members learned on it. |
 
 The award texts change each season. Check them on FIRST's awards pages before the event.

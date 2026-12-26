@@ -194,7 +194,7 @@ class StepHistory(unittest.TestCase):
         with open(os.path.join(WEB, "guide.js"), encoding="utf-8") as fh:
             js = fh.read()
         self.assertIn("d.regress ?", js, "a tool's step, under On the record")
-        self.assertIn("regressed(step)", js, "a page of the Checklist's own, for the steps it covers")
+        self.assertIn("regressed(step)", js, "a page of the Guide's own, for the steps it covers")
         self.assertIn('data-tip="day.regress"', js)
         self.assertIn("d.history", js)
 

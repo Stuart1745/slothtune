@@ -136,8 +136,11 @@ class TheServer(unittest.TestCase):
 
 
 class OnThePage(unittest.TestCase):
-    def test_it_is_a_tool_of_the_field_stage(self):
-        self.assertIn(("Match checks", {"tab": "match"}), [t[:2] for t in stages.TOOLS["field"]])
+    def test_it_is_the_bars_checklist(self):
+        # Decision 438: it was the field stage's last tool as "Match checks"; it is the bar's Checklist now.
+        self.assertNotIn({"tab": "match"}, [t[1] for t in stages.TOOLS["field"]])
+        self.assertIn('<button data-tab="match" class="guide-b" data-tip="tab.match">Checklist</button>', stages.nav_html())
+        self.assertIn('<h2 data-tip="match.title">Checklist</h2>', read("match.js"))
         self.assertEqual(stages.TOOLS["field"][0][0], "Field map")   # the stage still opens on the map
         self.assertIn('<section id="tab-match"', read("index.html"))
         self.assertIn('<script src="match.js" defer></script>', read("index.html"))

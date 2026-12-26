@@ -40,6 +40,7 @@ one setting the model leaves open (how hard the loop pushes) by the checks' cost
 from __future__ import annotations
 
 import math
+import statistics
 import threading
 import time
 
@@ -466,7 +467,7 @@ class AutoTune(_Loop):
 
     def __init__(self, runner, loop, max_rounds=POD_MAX_ROUNDS, log=None, check_every=CHECK_EVERY, repeats=1,
                  explore=False, ff_first=False, method="advice", levels=None, ff_needed=False, until_met=False,
-                 use_prior=False):
+                 use_prior=False, ff_adapt=False):
         if loop not in TESTS:
             raise ValueError("The auto-tuner tunes steer or drive.")
         # Decision 414: keep going until every goal is met, with no question every few rounds.
@@ -496,6 +497,7 @@ class AutoTune(_Loop):
         # floor measures every pod's feedforward first (round 1), then tunes the PID on top of it; Save
         # writes both. On blocks the wheels carry nothing, so no feedforward comes out: PID only.
         self.ff_first = bool(ff_first) and loop == "drive"
+        self.ff_adapt = bool(ff_adapt)   # decision 453: fewer feedforward runs when they agree (off unless asked)
         # Decision 255 (Stuart 12-05: "is there a better algorithm"): "smart" = the model's suggestion first,
         # then a Bayesian search on the real cost, noise averaged; "advice" = the advisor's rules (as before).
         self.method = method if method in ("smart", "advice") else "advice"
@@ -518,7 +520,7 @@ class AutoTune(_Loop):
                 "levels": list(self.levels) if self.leveled else None, "level_now": self.level_now,
                 "max_rounds": self.max_rounds, "check_every": self.check_every, "repeats": self.repeats,
                 "explore": self.explore, "ff_first": self.ff_first, "ff_on_blocks": self.ff_on_blocks, "method": self.method,
-                "until_met": self.until_met, "prior_runs": self.prior_runs,
+                "until_met": self.until_met, "prior_runs": self.prior_runs, "ff_adapt": self.ff_adapt,
                 "can_check": self.state == "paused" and self.asking and self.method == "smart",
                 **self.progress(),
                 "changes": self.changes(), "problems": self.problems(),
@@ -574,11 +576,13 @@ class AutoTune(_Loop):
             # Decision 248 (Stuart 12-05: "it only ran the feed forward test once"): the 12-run stage, each
             # wheel's median, in this tune's own rounds and pauses.
             self.ff_on_blocks = not self.runner.on_floor()
-            ff = FeedforwardTune(self.runner, runs=FF_RUNS)
+            ff = FeedforwardTune(self.runner, runs=FF_RUNS, adapt=self.ff_adapt)
             ff._test = self._test
             self.ff_stage = ff
             ff.run()
             self.ff_found = ff.problems()
+            if ff.settled_at:
+                self.notes.append(ff.settled_note())
             for p in self.pods:
                 got = [q for q in ff.pods if q.best and (q.name == p.name or p.name == SharedTune.ALL)]
                 if got:
@@ -1343,6 +1347,31 @@ class SharedTune(AutoTune):
 
 FF_RUNS = 12
 KV_OFF = 0.10   # decisions 245 and 404: a wheel's kV this far from the one it started on is said
+# Decision 453 (Stuart 12-26, as an option that stays off: on 12-05 he asked for 12 runs): with ``adapt``
+# the feedforward stage stops before its last run once every wheel's numbers have settled. Never before
+# FF_MIN_RUNS. A number has settled when the standard error of its median is inside its tolerance:
+# (a share of the median, a floor in the number's own unit), whichever is larger.
+FF_MIN_RUNS = 4
+FF_SETTLED = {"kV": (0.005, 0.0), "kS": (0.0, 0.02), "kA": (0.05, 0.01)}
+
+
+def ff_settled(fits, on_blocks=False):
+    """Decision 453: one wheel's fits so far (each a dict with kS, kV and maybe kA): have its numbers
+    settled? The spread is the larger of the robust one (1.4826 x the median absolute deviation) and the
+    plain standard deviation, so a lucky close pair or one wild run both mean more runs, never fewer.
+    The standard error of a median is 1.2533 x spread / sqrt(n). On blocks kA isn't kept, so it isn't
+    asked for; on the floor it is, once any run has fitted one."""
+    keys = ["kS", "kV"] + (["kA"] if not on_blocks and any("kA" in f for f in fits) else [])
+    for k in keys:
+        xs = [f[k] for f in fits if k in f]
+        if len(xs) < FF_MIN_RUNS:
+            return False
+        med = _median(xs)
+        spread = max(1.4826 * _median([abs(x - med) for x in xs]), statistics.stdev(xs))
+        share, floor = FF_SETTLED[k]
+        if 1.2533 * spread / math.sqrt(len(xs)) > max(share * abs(med), floor):
+            return False
+    return True
 
 
 class FeedforwardTune(_Loop):
@@ -1353,9 +1382,11 @@ class FeedforwardTune(_Loop):
     runs backwards, or whose kV is far from what its gearing predicts (the kV the robot started on), is a
     configuration problem, said with the fix to make."""
 
-    def __init__(self, runner, runs=FF_RUNS, flat_out=False):
+    def __init__(self, runner, runs=FF_RUNS, flat_out=False, adapt=False):
         self._init_loop(runner, runs)
         self.loop, self.runs, self.flat_out = "ff", int(runs), bool(flat_out)
+        # Decision 453: stop early once every wheel has settled (ff_settled). Off: every run, as before.
+        self.adapt, self.settled_at = bool(adapt), None
         self.pods = [Pod(m) for m in runner.modules()]
         self.notes, self.found, self.on_blocks = [], [], False
         self.repeats, self.explore, self.check_every = 1, False, 0
@@ -1364,11 +1395,17 @@ class FeedforwardTune(_Loop):
         return {"loop": "ff", "state": self.state, "message": self.message, "round": self.round,
                 "max_rounds": self.runs, "check_every": 0, "repeats": 1, "explore": False,
                 "phase": "feedforward", "ff_on_blocks": self.on_blocks, "notes": self.notes,
+                "ff_adapt": self.adapt, "settled_at": self.settled_at,
                 "pods": [p.to_json() for p in self.pods], "best_gains": {},
                 "changes": self.changes(), "problems": self.problems()}
 
     def problems(self):
         return list(self.found)
+
+    def settled_note(self):
+        """Decision 453: what the stage says when it stopped early."""
+        return (f"The feedforward settled after {self.settled_at} of {self.runs} runs: every wheel's runs agreed "
+                "closely enough that more would not have moved its numbers.")
 
     def run(self):
         self.on_blocks = not self.runner.on_floor()
@@ -1379,7 +1416,7 @@ class FeedforwardTune(_Loop):
             # Decision 269: with flat out in the tune, the ramp reaches up to flat out (the robot caps it).
             holder = getattr(self._test, "__self__", self)   # a drive tune lends this stage its own _test
             holder.stopped_run = None
-            doc = self._test("drive_ff", f"feedforward run {i + 1} of {self.runs}",
+            doc = self._test("drive_ff", f"feedforward run {i + 1} of {'up to ' if self.adapt else ''}{self.runs}",
                              LV.args_for("drive_ff", LV.FLAT_OUT) if self.flat_out else None)
             part = None
             if doc is None:
@@ -1409,6 +1446,10 @@ class FeedforwardTune(_Loop):
             if part is not None:
                 part_why = str(why)
                 break   # what stopped the run stops the stage; its fit is used
+            if (self.adapt and self.pods and i + 1 < self.runs
+                    and all(ff_settled(fits[p.name], self.on_blocks) for p in self.pods)):
+                self.settled_at = i + 1   # decision 453: every wheel has settled; more runs wouldn't move them
+                break
         if self._stop and not any(fits.values()):
             self.state = "stopped"
             return
@@ -1454,6 +1495,11 @@ class FeedforwardTune(_Loop):
                               + (" (on blocks, live only)" if self.on_blocks else ""))
         self.notes.append(f"Feedforward: each wheel's median of {self.round} run(s)"
                           + (", on blocks: kS and kV of the free wheel, live only." if self.on_blocks else "."))
+        if self.settled_at:
+            self.notes.append(self.settled_note())
+        elif self.adapt and self.round >= self.runs > FF_MIN_RUNS:
+            self.notes.append(f"The feedforward didn't settle early (a wheel's runs still disagreed), so all "
+                              f"{self.runs} runs were used.")
         measured = "Feedforward measured: " + ", ".join(
             f"{p.name} kV {p.best['gains'].get(f'FF/{p.name}/kV', 0):.3g}" for p in self.pods if p.best)
         # Decision 403: a run the robot stopped still stops the stage (find out why before more runs), with
@@ -1672,8 +1718,10 @@ class FullTune(_Loop):
     )
 
     def __init__(self, runner, shared=False, repeats=1, stage_rounds=12, explore=True, ff_runs=FF_RUNS, method="smart",
-                 levels=None, until_met=False, use_prior=False, first_stage=0, earlier=None, flags=None):
+                 levels=None, until_met=False, use_prior=False, first_stage=0, earlier=None, flags=None,
+                 ff_adapt=False):
         self._init_loop(runner, stage_rounds)
+        self.ff_adapt = bool(ff_adapt)   # decision 453: fewer feedforward runs when they agree (off unless asked)
         self.until_met, self.use_prior = bool(until_met), bool(use_prior)   # decisions 414 and 405, for each tuning stage
         self.ff_none = {}        # decision 402: the places whose feedforward stage measured nothing
         self.levels = levels   # decision 266: every tuning stage at these driving levels (None: as before)
@@ -1809,7 +1857,7 @@ class FullTune(_Loop):
             elif st.get("backlash"):
                 sub = BacklashMeasure(self.runner)
             elif st.get("ff"):
-                sub = FeedforwardTune(self.runner, runs=self.ff_runs,
+                sub = FeedforwardTune(self.runner, runs=self.ff_runs, adapt=self.ff_adapt,
                                       flat_out=self.levels is not None and LV.FLAT_OUT in LV.parse(self.levels))
             else:
                 kind = SharedTune if self.shared else AutoTune
@@ -1832,8 +1880,8 @@ class FullTune(_Loop):
                 summary = sub.message if sub.slack else "no backlash measured"
             elif st.get("ff"):
                 kvs = [v for p in res["pods"] if p.get("best") for k, v in p["best"]["gains"].items() if k.endswith("/kV")]
-                summary = (f"kV {min(kvs):.3g}-{max(kvs):.3g}, each wheel's median of {sub.round} run(s)" if kvs
-                           else "no feedforward fit")
+                summary = (f"kV {min(kvs):.3g}-{max(kvs):.3g}, each wheel's median of {sub.round} run(s)"
+                           + (" (settled early)" if sub.settled_at else "") if kvs else "no feedforward fit")
                 self.ff_none[st["where"]] = not kvs
             else:
                 summary = (f"best {min(best)}-{max(best)}" if best else "no score") + f", {met} of {len(res['pods'])} pods met every goal"

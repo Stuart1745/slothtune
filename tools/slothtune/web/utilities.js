@@ -48,6 +48,7 @@
           <div class="row">
             <button class="btn" id="ut-ctl-blink" data-tip="util.ctl-blink" disabled>Blink its light</button>
             <button class="btn" id="ut-ctl-web" data-tip="util.ctl-web" disabled>Web server…</button>
+            <button class="btn" id="ut-ctl-logs" data-tip="util.ctl-logs" disabled>Old logs…</button>
           </div>
           <p class="small">A roboRIO, as WPILib's ${Learn.term("roborio_team", "roboRIO Team Number Setter")} does it; a fresh or broken one
             needs ${Learn.term("roborio_imaging", "imaging")} first. A 2027 ${Learn.term("systemcore_team", "SystemCore")} is set on its own.</p>
@@ -120,7 +121,7 @@
     $("#ut-ctl", root).innerHTML = on ? `<b>${esc(c.name || "no name")}</b> at <span class="mono">${esc(c.host)}</span> ·
       team <b>${c.team || "not set"}</b> · serial <span class="mono">${esc(c.serial || "?")}</span> · image ${esc(c.image || "?")} ·
       web server ${c.web_server ? "on" : "off"}` : `<span class="warn-t">${esc((c && c.error) || "Not found.")}</span>`;
-    ["#ut-ctl-set", "#ut-ctl-reboot", "#ut-ctl-blink", "#ut-ctl-web"].forEach(s => $(s, root).disabled = !on);
+    ["#ut-ctl-set", "#ut-ctl-reboot", "#ut-ctl-blink", "#ut-ctl-web", "#ut-ctl-logs"].forEach(s => $(s, root).disabled = !on);
     if (on && !$("#ut-ctl-team", root).value) $("#ut-ctl-team", root).value = (last.table.team || typed() || "");
   }
 
@@ -162,8 +163,77 @@
     $("#uc-go", m).onclick = async () => { App.closeModal(); await go(); };
   });
 
+  // ---------------------------------------------------------------- decision 462: old logs on the roboRIO
+  // Lists the roboRIO's own log folder and deletes its old logs, after a confirm. The page names no file:
+  // the server reads the folder again and keeps what a running program has open, the newest of each kind
+  // and (unless the box is ticked) every log this laptop has no copy of.
+  const LOGS_TITLE = "Old logs on the roboRIO";
+  const mb = v => v == null ? "?" : `${(+v).toFixed(+v < 10 ? 1 : 0)} MB`;
+  const logsApi = body => App.api("/api/util/logs", Object.assign({ host: last.controller.host, typed: typed() }, body))
+    .catch(e => ({ ok: false, error: String(e && e.message || e) }));
+  const logsClose = m => { $("#rl-no", m).onclick = () => App.closeModal(); };
+
+  async function logsDialog() {
+    App.modal(`<h2>${LOGS_TITLE}</h2><p class="small muted">Reading /home/lvuser/logs on the roboRIO…</p>`);
+    paintLogs(await logsApi({ action: "list" }));
+  }
+
+  function paintLogs(r, said) {
+    if (!r || !r.ok || !r.files) {
+      App.modal(`<h2>${LOGS_TITLE}</h2><p class="warn-ink">${esc((r && r.error) || "The roboRIO didn't answer.")}</p>
+        <div class="row"><button class="btn" id="rl-no">Close</button></div>`, logsClose);
+      return;
+    }
+    const lone = r.old.n - r.copied.n, loneMb = Math.max(0, r.old.mb - r.copied.mb);
+    const rows = r.files.map(f => `<tr><td class="mono">${esc(f.name)}</td><td>${esc(f.kind)}</td><td class="num">${mb(f.size / 1048576)}</td>
+      <td>${when(f.mtime)}</td><td>${f.keep ? `<span class="muted">kept: ${esc(f.keep)}</span>`
+        : f.here ? `<span class="ok-t">old, copied to this laptop</span>` : `<span class="warn-ink">old, only on the robot</span>`}</td></tr>`).join("");
+    App.modal(`<h2>${LOGS_TITLE}</h2>
+      ${said ? `<p class="${said.ok ? "ok-t" : "warn-ink"}" aria-live="polite">${esc(said.text)}</p>` : ""}
+      <p class="small">The roboRIO has <b>${r.free_mb == null ? "an unknown amount" : mb(r.free_mb)}</b> free. Its own log folder
+        (<span class="mono">${esc(r.dir)}</span>) holds ${r.files.length} log${r.files.length === 1 ? "" : "s"}, ${mb(r.total_mb)}.
+        A USB stick's logs aren't the roboRIO's storage, so they aren't listed.</p>
+      ${r.files.length ? `<div class="tblwrap rl-list"><table class="t"><thead><tr><th>Log</th><th>Kind</th><th class="num">Size</th><th>Written</th><th>What happens</th></tr></thead>
+        <tbody>${rows}</tbody></table></div>` : `<p class="small muted">No logs there.</p>`}
+      ${lone > 0 ? `<div class="checklist small"><label class="row" data-tip="util.logs-all"><input type="checkbox" id="rl-all">
+        <span><b>Also the ${lone} old log${lone === 1 ? "" : "s"} this laptop has no copy of</b> (${mb(loneMb)}). Deleted, they can't be got back.</span></label></div>` : ""}
+      <p class="small" id="rl-what" aria-live="polite"></p>
+      <div class="row"><button class="btn danger" id="rl-go" data-tip="util.logs-delete">Delete…</button><button class="btn" id="rl-no">Close</button></div>`, m => {
+      logsClose(m);
+      const all = $("#rl-all", m), go = $("#rl-go", m);
+      const pick = () => {
+        const n = all && all.checked ? r.old.n : r.copied.n, size = all && all.checked ? r.old.mb : r.copied.mb;
+        go.disabled = !n;
+        go.textContent = n ? `Delete ${n} old log${n === 1 ? "" : "s"}…` : "Nothing to delete";
+        $("#rl-what", m).textContent = n ? `Frees about ${mb(size)}.${r.kept ? ` ${r.kept} log${r.kept === 1 ? " is" : "s are"} kept whatever is picked.` : ""}`
+          : r.old.n ? "No old log here has a copy on this laptop. Pull the logs first (Checklist, Post-flight: Pull now), or tick the box."
+          : r.files.length ? "Nothing here is old: every log is one the robot code may still be writing." : "";
+        return { n, size, lone: all && all.checked ? lone : 0 };
+      };
+      if (all) all.onchange = pick;
+      pick();
+      go.onclick = () => {
+        const p = pick();
+        if (!p.n) return;
+        App.modal(`<h2>Delete ${p.n} old log${p.n === 1 ? "" : "s"} from the roboRIO?</h2>
+          <p>${mb(p.size)} is deleted from the roboRIO for good.${p.lone ? ` <b class="warn-ink">${p.lone} of them ${p.lone === 1 ? "has" : "have"} no copy on this laptop.</b>` : " Each has a copy on this laptop."}</p>
+          <p class="small">The robot must be disabled. The logs a running program has open, and the newest of each kind, stay.</p>
+          <div class="row"><button class="btn danger" id="rl-yes">Delete them</button><button class="btn" id="rl-back">Back</button></div>`, c => {
+          $("#rl-back", c).onclick = () => paintLogs(r);
+          $("#rl-yes", c).onclick = async () => {
+            App.modal(`<h2>${LOGS_TITLE}</h2><p class="small muted">Deleting…</p>`);
+            const x = await logsApi({ action: "delete", uncopied: p.lone > 0 });
+            if (x && x.files) paintLogs(x, { ok: !!x.ok, text: x.message || x.error || "" });
+            else paintLogs(r, { ok: false, text: (x && x.error) || "The roboRIO didn't answer." });
+          };
+        });
+      };
+    });
+  }
+
   function wire() {
     $("#ut-read", root).onclick = read;
+    $("#ut-ctl-logs", root).onclick = logsDialog;
     $("#ut-ctl-team", root).oninput = e => { e.target.value = e.target.value.replace(/\D/g, ""); };
     $("#ut-r-team", root).oninput = e => { e.target.value = e.target.value.replace(/\D/g, ""); };
     $("#ut-ctl-set", root).onclick = async () => {

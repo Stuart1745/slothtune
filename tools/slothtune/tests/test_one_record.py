@@ -158,13 +158,13 @@ class ThePagesReadTheOneRecord(unittest.TestCase):
         # A page that is several steps is done when they are, from the record's states.
         self.assertIn("(progress.states || {})[c.id]", guide)
         self.assertIn("setInterval(follow, 5000)", guide)
-        # Decision 293: the Checklist (Day and the Guide, one page) starts the session from a button,
+        # Decision 293: the Guide (Day and the steps, one page) starts the session from a button,
         # marks into the record, and folds the terminal away.
         self.assertIn('id="cl-start"', guide)
         self.assertIn('App.api("/api/step"', guide)
         self.assertIn("From a terminal", guide)
         self.assertNotRegex(guide, r'<div class="row small"><code class="day-cmd">')
-        self.assertFalse(os.path.exists(os.path.join(WEB, "day.js")), "Day is the Checklist now")
+        self.assertFalse(os.path.exists(os.path.join(WEB, "day.js")), "Day is the Guide now")
         # How-to: each tool its own switch, off until turned on.
         self.assertIn('localStorage.getItem(KEY + tab) === "on"', howto)
         self.assertIn('prefers-reduced-motion: reduce', howto)

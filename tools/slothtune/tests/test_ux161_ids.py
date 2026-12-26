@@ -114,7 +114,7 @@ class DaysNextIsTheGuidesStep(unittest.TestCase):
     def test_the_checklist_says_it_is_every_step(self):
         # Decision 293: Day and the Guide are one page.
         g = read("guide.js")
-        self.assertIn('<h2 data-tip="guide.rail">Checklist</h2>', g)
+        self.assertIn('<h2 data-tip="guide.rail">Guide</h2>', g)
         self.assertIn("Every step, stage by stage. Pick one for what to do and why. A step done anywhere is ticked here.", g)
         self.assertNotIn("Day's steps", g)
         self.assertNotIn("The path to a tight swerve", g)

@@ -475,7 +475,7 @@ const Trouble = (() => {
   const LIST_VIEWS = ["symptoms", "all", "quality", "logs", "field"];
   // From the logs (decision 310b, Stuart 12-11: "a version of the match log checker inside of the
   // troubleshooting tab ... while we are troubleshooting things in the shop"): logcheck.js, the same
-  // checker as Match checks' Post-flight, worded for logs, the issue list left and the issue it opens
+  // checker as the Checklist's Post-flight, worded for logs, the issue list left and the issue it opens
   // right. Its two panels are made once and moved into each repaint, so what it read and the open
   // issue survive one.
   let lc = null, trShown = false;
@@ -728,7 +728,7 @@ const Trouble = (() => {
     if (a.type === "tab") label = a.name ? `Open ${TAB_NAME[a.tab] || a.tab}: ${a.name}` : `Open the ${TAB_NAME[a.tab] || a.tab} tab`;
     if (a.type === "run" || a.type === "tune") {
       const where = a.env && a.env !== "ANY" ? ` (${whereWord(a.env).toLowerCase()})` : "";
-      label = a.test === "capture" ? "Open Sensor health in the Checklist" : `Open the ${LOOP_NAME[loopOf(a)]} tuner${where}`;
+      label = a.test === "capture" ? "Open Sensor health in the Guide" : `Open the ${LOOP_NAME[loopOf(a)]} tuner${where}`;
     }
     return `<button class="btn small primary" data-act='${esc(JSON.stringify(a))}' data-tip="trouble.action" data-quiet>${esc(label)}</button>`;
   }
@@ -819,7 +819,7 @@ const Trouble = (() => {
         <nav class="panel ts-rail" aria-label="The checks, easiest first">${railHtml(c, at)}</nav>
         <section class="panel ts-node">${at >= 0 ? nodeHtml(c, at)
           : `<h2 class="ts-q" id="ts-q" tabindex="-1">Every usual cause checked out.</h2>
-             <p>Record a capture while the problem happens (the Checklist's Sensor health step), then bring the saved run to a mentor: the Runs tab has the data.</p>`}</section>
+             <p>Record a capture while the problem happens (the Guide's Sensor health step), then bring the saved run to a mentor: the Runs tab has the data.</p>`}</section>
         ${fig}
       </div>
       <div class="vw" role="status" id="ts-said"></div>
@@ -989,7 +989,7 @@ const Trouble = (() => {
 
   App.on("tab", t => {
     trShown = t === "trouble";
-    if (trShown && lc) lc.reset();   // logs pulled from Match checks since: read them again
+    if (trShown && lc) lc.reset();   // logs pulled from the Checklist since: read them again
     if (trShown && !current) list();
   });
   list();

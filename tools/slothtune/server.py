@@ -824,6 +824,36 @@ def api_util_controller(body):
         return {"ok": False, "error": f"{host}: {e}"}
 
 
+def api_util_logs(body):
+    """Decision 462: the old logs on the roboRIO (riologs). ``action``: "list" reads its own log folder and
+    changes nothing; "delete" deletes the old logs the rules allow (with ``uncopied``, the ones this
+    laptop has no copy of too), on a disabled robot. The page names no file: the server decides."""
+    from . import riologs
+    from . import utilities as UT
+
+    body = body or {}
+    action = str(body.get("action") or "list")
+    if action not in ("list", "delete"):
+        return {"ok": False, "error": f"Unknown action {action!r}."}
+    if action == "delete":
+        why = _robot_enabled()
+        if why:
+            return {"ok": False, "error": why.replace("disable it first", "disable it first: its logs are deleted on a disabled robot")}
+    if S.project and wpiyear.systemcore(_project_year(S.project)):
+        # A SystemCore has its own login, which this tool doesn't keep.
+        return {"ok": False, "error": "This robot's code is for a SystemCore: its logs are managed from its own page."}
+    host = str(body.get("host") or "")
+    if host not in UT.controller_hosts(_util_teams(UT.valid_team(body.get("typed")))):
+        return {"ok": False, "error": "Find the roboRIO first: Read them all."}
+    robot = S.project.name if S.project else None
+    try:
+        if action == "delete":
+            return riologs.delete(host, robot, uncopied=bool(body.get("uncopied")))
+        return riologs.look(host, robot)
+    except Exception as e:  # noqa: BLE001 - said on the page, not raised
+        return {"ok": False, "error": f"{host}: {e}"}
+
+
 def _radio_host(body):
     from . import utilities as UT
 
@@ -1681,6 +1711,7 @@ def api_autotune_start(body):
             method=body.get("method") or "smart",
             levels=body.get("levels", "all"),      # decision 266: all three unless asked
             until_met=bool(body.get("until_met")),   # decision 414
+            ff_adapt=bool(body.get("ff_adapt")),     # decision 453: off unless asked
             use_prior=on_robot,                      # decision 405
             first_stage=(carry or {}).get("stage") or 0, earlier=(carry or {}).get("stages"),
             flags=(carry or {}).get("flags")), body, note)
@@ -1694,6 +1725,7 @@ def api_autotune_start(body):
         levels=body.get("levels", "all"),        # decision 266: gentle, normal, flat out
         ff_needed=on_robot,                      # decision 402: never a PID on an unmeasured feedforward
         until_met=bool(body.get("until_met")),   # decision 414: no question every few rounds
+        ff_adapt=bool(body.get("ff_adapt")),     # decision 453: fewer feedforward runs when they agree
         use_prior=on_robot), body, note)         # decision 405: starts from this robot's earlier runs
 
 
@@ -4764,7 +4796,7 @@ def api_step(body):
         return {"ok": False, "error": "The simulator never ticks a step for the robot: nothing was recorded."}
     rec = _session_now()
     if rec is not None and not rec.sim and rec.data.get("project") == S.project.name:
-        rec.verdict("mark", sid, verdict or None, note="On the Checklist" if verdict else "Undone on the Checklist")
+        rec.verdict("mark", sid, verdict or None, note="In the Guide" if verdict else "Undone in the Guide")
     progress.set_step(S.project.name, sid, verdict or None, "day")
     return {"ok": True}
 
@@ -4776,7 +4808,7 @@ def api_session_start(body):
     sim = S.target == "sim" or _in_sim()
     who = str((body or {}).get("who") or "").strip()[:60]
     rec = session.Record.new(S.project.name, {"sim": sim, "host": None, "team": None}, who or None)
-    rec.add("start", note=f"Session for {S.project.name}" + (" in the simulator" if sim else "") + ", from the Checklist")
+    rec.add("start", note=f"Session for {S.project.name}" + (" in the simulator" if sim else "") + ", from the Guide")
     return {"ok": True, "file": rec.path, "sim": sim}
 
 
@@ -4889,7 +4921,7 @@ POST = {"/api/telemetry": api_telemetry_set, "/api/project": api_set_project, "/
         "/api/postmatch/pull": api_postmatch_pull,
         "/api/cad/import": api_cad_import, "/api/cad/match": api_cad_match,
         "/api/robotcode/pull": api_code_pull, "/api/robotcode/project": api_code_project,
-        "/api/util/controller": api_util_controller, "/api/util/radio": api_util_radio, "/api/util/firmware": api_util_firmware, "/api/netcheck": api_netcheck, "/api/netcheck/save": api_netcheck_save,
+        "/api/util/controller": api_util_controller, "/api/util/logs": api_util_logs, "/api/util/radio": api_util_radio, "/api/util/firmware": api_util_firmware, "/api/netcheck": api_netcheck, "/api/netcheck/save": api_netcheck_save,
         "/api/disconnect": api_disconnect, "/api/env": api_env, "/api/test": api_test,
         "/api/abort": api_abort, "/api/stop": api_stop, "/api/deadman": api_deadman,
         "/api/autotune/start": api_autotune_start, "/api/autotune/continue": api_autotune_continue,

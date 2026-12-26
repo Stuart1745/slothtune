@@ -173,7 +173,7 @@ sent by Help > Share logs. A retention setting (default: keep 30 days) and a del
 ## 6. Learn [Q25]
 
 A lesson on ground truth (why the robot can't measure itself; what the ceiling sees and what it
-can't), one on the camera calibration, and Checklist steps for mounting, calibrating and the session
+can't), one on the camera calibration, and Guide steps for mounting, calibrating and the session
 check.
 
 ## 7. Not in this draft
@@ -217,7 +217,7 @@ helper's steps on that camera, and the accuracy a real lens and floor give.
   before first use; fill 2027's from the manual after kickoff.
 - **349:** element marker sheets default to large (8 in tag, tabloid): a 6 in tag at the far corners of a
   1080p camera 20 ft up is under the 16 px the detector trusts. Small (6 in, letter) stays a choice.
-- **350** (rail job always listed since decision 387): no Checklist steps: the Checklist is per robot, and this calibration is the laptop's and the
+- **350** (rail job always listed since decision 387): no Guide steps: the Guide is per robot, and this calibration is the laptop's and the
   field's. Instead a Calibrate rail job (Field calibration stage), only while the switch is on.
 - **351:** Settings is a new Help menu item (there was no Settings screen): the switch, and with it on
   the four field and calibration tolerances.

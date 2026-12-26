@@ -750,7 +750,7 @@ CATALOG = {
                 "motors pulled the current, the total, and which battery was in.",
         "causes": [
             _c("common", "A part-charged or tired battery", "Which battery was in (By battery, below): does one dip more "
-               "than the others? Was it fresh before the match (Match checks, Pre-flight)?", "Charge it fully and let it "
+               "than the others? Was it fresh before the match (the Checklist, Pre-flight)?", "Charge it fully and let it "
                "rest before a match, or swap it for a fresh one; take a battery that dips more than the others out of "
                "matches."),
             _c("common", "The main power path: the SB50 connector, the battery lugs, the main breaker's bolts, the PDH's "
@@ -785,7 +785,7 @@ CATALOG = {
         "causes": [
             _c("common", "The battery is worn: its resistance has grown", "Its sag on the Battery screen (How each "
                "battery is doing); a battery tester.", "Practice only, or retire it."),
-            _c("less common", "It went into matches part-charged", "Whether Match checks said FRESH before those matches.",
+            _c("less common", "It went into matches part-charged", "Whether the Checklist said FRESH before those matches.",
                "Charge it fully and let it rest; check it is fresh before a match."),
             _c("less common", "Its own leads or SB50 are worn (they go with the battery)", "Its lugs and SB50: tight, "
                "clean, not discolored.", "Tighten or replace its leads and connector.")],
@@ -1027,7 +1027,8 @@ CATALOG = {
                "stick in the roboRIO: REV's logs and the match logs then go there. On a roboRIO 1 with no stick, "
                "Sloth Tune's robot library now turns REV's logging off at startup: deploy it if this robot's is older."),
             _c("common", "Old logs left on the roboRIO", "The folder /home/lvuser/logs on the roboRIO.",
-               "Download the ones worth keeping, then delete them.")],
+               "Pull the ones worth keeping to this laptop first (Pull now), then delete the old ones: Utilities, "
+               "Robot controller, Old logs.")],
         "learn": []},
 }
 

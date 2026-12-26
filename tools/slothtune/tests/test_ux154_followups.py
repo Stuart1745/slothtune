@@ -28,12 +28,19 @@ class NoInlineRowWrap(unittest.TestCase):
 
 
 class GuideTipMatchesItsPlace(unittest.TestCase):
-    def test_the_checklist_tip_says_what_it_holds(self):
-        # Decision 293: Day and the Guide are one page, the Checklist: every step, and the next one.
-        tip = re.search(r'"tab\.guide": \[(.*?)\],', read("tips.js")).group(1)
+    def test_the_guide_tip_says_what_it_holds(self):
+        # Decision 293: Day and the Guide are one page, the Guide: every step, and the next one.
+        # Decision 438: the Guide opens from each stage's "Guide steps"; the bar's Checklist button is the
+        # Pre-flight and Post-flight forms, so the old tab.guide tip is gone.
+        tips = read("tips.js")
+        tip = re.search(r'"stage\.steps": \[(.*?)\],', tips, re.S).group(1)
         self.assertNotIn("Start here", tip)
         self.assertNotIn("Day", tip)
-        self.assertIn("Every step, stage by stage", tip)
+        self.assertIn("every step of every stage", tip)
+        self.assertNotIn('"tab.guide"', tips)
+        forms = re.search(r'"tab\.match": \[(.*?)\],', tips, re.S).group(1)
+        self.assertIn("Pre-flight", forms)
+        self.assertIn("Post-flight", forms)
 
 
 class CliInstallersSpeakPlainly(unittest.TestCase):

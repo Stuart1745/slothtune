@@ -91,7 +91,7 @@ const Book = (() => {
           Texas standard for each class, the lessons that introduce and teach it, and what is missing.</div>
       </div>
       <p class="small muted">A page you have opened is ticked on this laptop. Chapter ${(units().find(u => u.locked) || units().slice(-1)[0]).n} (motion profiles) is for after
-        steering and drive pass their first-order goals in the Checklist, but you can read ahead.</p>
+        steering and drive pass their first-order goals in the Guide, but you can read ahead.</p>
       <div class="row">${resume ? `<button class="btn primary" data-book="${resume}" data-tip="book.continue">${last && Learn.L[last] ? "Continue" : "Start"}: ${esc(Learn.L[resume].title)} →</button>` : ""}
         <button class="btn" data-book="unit:${units()[0].id}">Chapter 1 overview</button></div>`;
   }
@@ -101,7 +101,7 @@ const Book = (() => {
     const first = u.lessons.find(k => !read.has(k)) || u.lessons[0];
     return `<div class="muted small">${u.appendix ? "Appendix" : `Chapter ${u.n} of ${units().filter(x => !x.appendix).length}`}</div>
       <h2 tabindex="-1">${esc(u.name)}</h2>
-      ${locked(u) ? `<div class="callout info">This chapter is for after steering and drive pass their first-order goals in the Checklist. You can still read ahead.</div>` : ""}
+      ${locked(u) ? `<div class="callout info">This chapter is for after steering and drive pass their first-order goals in the Guide. You can still read ahead.</div>` : ""}
       <p class="small muted">In this ${u.appendix ? "appendix" : "chapter"}: ${u.lessons.length} pages. Each line is the page's key idea.</p>
       <ol class="bk-toc">${u.lessons.map(k => `<li><button class="link-btn" data-book="${k}">${esc(Learn.L[k].title)}</button>
         ${read.has(k) ? `<span class="chip good">read</span>` : ""}<div class="small">${esc(Learn.L[k].short)}</div></li>`).join("")}</ol>
