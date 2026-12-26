@@ -47,12 +47,18 @@ PERIOD = 0.02
 GROUP = "Driver Station log"
 MIN_DROP = 3                    # records (60 ms): shorter gaps are a lost packet or two, not a drop
 STILL_DROP = 6                  # records (120 ms): nothing new for this long is a drop without a lost packet
-RHYTHM_MIN = 5                  # stalls this often the same time apart are on a timer, not chance
+RHYTHM_MIN = 5                  # stalls this often the same time apart are a rhythm, not chance
 RHYTHM_SHARE = 0.05             # ... and at least this share of the session's stalls
 TRACE_NEAR_S = 1.0              # the robot's own overrun report this close to a stall is about that stall
 DISK_LOW_MB = 50                # REVLib's status logger deletes its oldest logs under this (its own message)
 LOSS_NEAR = 5                   # records (0.1 s) each side of a gap where a lost packet counts toward a drop
 LINK_BEFORE = 50                # records (1 s): what the log said just before a drop (decision 436)
+# Decision 474: a stall this long before to this long after a Sloth Tune test started, or ended, is the
+# test's own (it sets the motor controllers' signal speeds, and the loop waits for each one). Seen in the
+# real sessions: 115 of 517 enabled stalls within 0.5 s after a start, 128 between 7 and 8 s after it,
+# where a steering step test records for 7.70 s and a drive step test for 6.20 s.
+TEST_START_S = (-1.0, 2.0)
+TEST_END_S = (-0.5, 3.0)
 
 
 def _lv_time(data, at):
@@ -62,13 +68,14 @@ def _lv_time(data, at):
 
 def read_dslog(data):
     """``{"version", "start", "trip_ms", "loss", "volts", "cpu", "can", "wifi_db", "wifi_mb",
-    "brownout", "watchdog", "connected", "enabled", "pdh_amps"}``: one list each, a value per 20 ms.
+    "brownout", "watchdog", "connected", "enabled", "auto", "pdh_amps"}``: one list each, a value per
+    20 ms. ``auto``: enabled in autonomous (enabled and not ``auto`` is teleop).
     ``pdh_amps``: a REV PDH's 24 channel currents in amps, or None (AdvantageScope's DSLogReader.ts)."""
     version = struct.unpack_from(">i", data, 0)[0]
     if version != 4:
         raise ValueError(f"Driver Station log version {version}; this reads version 4")
     out = {k: [] for k in ("trip_ms", "loss", "volts", "cpu", "can", "wifi_db", "wifi_mb", "brownout", "watchdog",
-                           "connected", "enabled", "pdh_amps")}
+                           "connected", "enabled", "auto", "pdh_amps")}
     out.update(version=version, start=_lv_time(data, 4))
     pos, last_v = 20, 0.0
     while pos + 14 <= len(data):
@@ -90,6 +97,7 @@ def read_dslog(data):
         out["watchdog"].append(off(6))
         out["connected"].append(teleop or auto or disabled)
         out["enabled"].append((teleop or auto) and not disabled)
+        out["auto"].append(auto and not disabled)
         n = data[pos + 13]
         out["pdh_amps"].append(_pdh_amps(data[pos + 15:pos + 46]) if n == 33 and pos + 47 <= len(data) else None)
         pos += 14 + (n if n in (25, 33) else 0)
@@ -104,6 +112,16 @@ def _pdh_amps(b):
 
 
 _TAGS = re.compile(r"<(TagVersion|time|count|flags|Code|location|stack)>[^<]*")
+
+
+def start_of(path):
+    """When a .dslog session started, unix seconds, from its first 20 bytes; None when it can't be read."""
+    try:
+        with open(path, "rb") as fh:
+            head = fh.read(20)
+        return _lv_time(head, 4) if len(head) == 20 else None
+    except (OSError, struct.error):
+        return None
 
 
 def read_dsevents(data):
@@ -181,7 +199,50 @@ def _gap_kind(log, i, n, first, last):
     return "drop" if any(log["loss"][j] > 0 for j in near) else None
 
 
-def link(log, offset=0.0):
+def test_windows():
+    """When each test Sloth Tune ran on a robot started and ended, ``[(start, end, test)]`` in unix
+    seconds (runs.test_windows); none when the saved runs can't be read."""
+    try:
+        from . import runs
+        return runs.test_windows()
+    except Exception:  # noqa: BLE001 - no runs to read is no tests known
+        return []
+
+
+# What the page calls each test that moves a wheel (web/app.js TEST_NAME; a test holds the two together).
+TEST_NAMES = {"steer_step": "Steering", "drive_step": "Drive speed", "drive_ff": "Feedforward", "slip": "Slip current",
+              "spin": "Spin", "straight": "Straight line", "maneuver": "Accuracy maneuver", "spin_ff": "Spin feedforward",
+              "moi": "Moment of inertia", "drive_backlash": "Drive backlash"}
+
+
+def test_name(test):
+    """A test's name as the page says it, or its id in plain words."""
+    return TEST_NAMES.get(test) or str(test or "test").replace("_", " ")
+
+
+def _test_edge(t, tests):
+    """``"start"`` or ``"end"`` when a stall ``t`` seconds into the session came as a test began or
+    ended (``tests``: ``[(start, end)]`` on the session's clock), else None."""
+    for a, b in tests:
+        if a + TEST_START_S[0] <= t <= a + TEST_START_S[1]:
+            return "start"
+        if b + TEST_END_S[0] <= t <= b + TEST_END_S[1]:
+            return "end"
+    return None
+
+
+def test_stall_words(stalls):
+    """What to say about the stalls that were Sloth Tune's own tests, "" without any (``stalls``: a
+    summary's, or :func:`link`'s)."""
+    n = sum(1 for x in stalls or [] if x.get("test") and x.get("while_enabled", x.get("enabled")))
+    if not n:
+        return ""
+    return (f"{n} more came as a Sloth Tune test started or ended, and are not counted: a test changes how "
+            "fast the motor controllers report, and the loop waits for each one. That is expected, and it "
+            "does not happen in a match.")
+
+
+def link(log, offset=0.0, tests=None):
     """Decision 436: the link as the Driver Station recorded it, on another log's clock (``offset``
     seconds added). ``{"drops": [{"t", "s", "enabled", "volts", "signal", "mbit"}], "stalls": [{"t", "s",
     "enabled"}], "signal", "mbit"}``: each drop (MIN_DROP records or more with nothing from the robot,
@@ -192,8 +253,13 @@ def link(log, offset=0.0):
 
     The Wi-Fi numbers are reported as logged, never judged: no limit for them is documented, nor the
     scale of the signal number, and many sessions record zeros (left out; None when that is all there is).
-    The voltage is the last the Driver Station heard, so a dip in the instant the link went is not in it."""
+    The voltage is the last the Driver Station heard, so a dip in the instant the link went is not in it.
+
+    Decision 474: ``tests`` is when Sloth Tune's own tests ran (``[(start, end, ...)]``, unix seconds).
+    A stall that came as one started or ended also has ``"test": "start"`` or ``"end"``."""
     conn = log["connected"]
+    began = float(log.get("start") or 0.0)
+    rel = [(w[0] - began, w[1] - began) for w in tests or () if w[1] - began > -10 and w[0] - began < len(conn) * PERIOD + 10]
     heard = [i for i, c in enumerate(conn) if c]
     if not heard:
         return {"drops": [], "stalls": [], "signal": None, "mbit": None}
@@ -207,6 +273,9 @@ def link(log, offset=0.0):
         if kind == "stall":
             stalls.append({"t": round(i * PERIOD + offset, 2), "s": round(n * PERIOD, 2),
                            "enabled": bool(i > 0 and log["enabled"][i - 1])})
+            edge = _test_edge(i * PERIOD, rel)
+            if edge:
+                stalls[-1]["test"] = edge
         if kind != "drop":
             continue
         before = [j for j in range(max(first, i - LINK_BEFORE), i) if conn[j]]
@@ -259,8 +328,10 @@ def _library_timing(events):
 
 def _rhythm(stalls):
     """The time apart that a session's stalls while enabled keep coming back at, ``{"period_s", "count"}``,
-    or None. RHYTHM_MIN or more of them the same time apart, to a record or two, is something on a timer.
-    Seen in real sessions: 55 stalls 7.70 s apart on two days, which no loose cable does."""
+    or None. RHYTHM_MIN or more of them the same time apart, to a record or two, is a rhythm: something
+    on a timer, or the two ends of a test that always records as long.
+    Seen in real sessions: stalls 7.70 s apart on two days, which no loose cable does. They turned out to
+    be the start and the end of Sloth Tune's own steering step tests (decision 474, :func:`_name_rhythm`)."""
     ts = [x["t"] for x in stalls if x["enabled"]]
     apart = Counter(round((b - a) / PERIOD) for a, b in zip(ts, ts[1:]) if 1.0 <= b - a <= 60.0)
     best, n = None, 0
@@ -271,6 +342,27 @@ def _rhythm(stalls):
     if n < RHYTHM_MIN or n < RHYTHM_SHARE * len(ts):
         return None
     return {"period_s": round(sum(j * apart[j] for j in range(best - 2, best + 3)) / n * PERIOD, 2), "count": n}
+
+
+RHYTHM_TEST_S = 0.2             # a rhythm this close to how long a test records is that test's
+
+
+def _name_rhythm(clues, tests):
+    """Decision 474: when the stalls' rhythm is how long one of Sloth Tune's tests records (the middle
+    length of that test's saved runs, three or more), the rhythm also has ``"test"``, its name: a stall as
+    a test starts and another as it ends, from tests whose runs were not saved. ``clues`` is returned."""
+    r = (clues or {}).get("rhythm")
+    if not r:
+        return clues
+    lengths = {}
+    for w in tests or ():
+        if len(w) > 2 and w[2]:
+            lengths.setdefault(w[2], []).append(w[1] - w[0])
+    for name, xs in sorted(lengths.items()):
+        if len(xs) >= 3 and abs(sorted(xs)[len(xs) // 2] - r["period_s"]) <= RHYTHM_TEST_S:
+            r["test"] = name
+            break
+    return clues
 
 
 def _stall_clues(stalls, events):
@@ -320,7 +412,12 @@ def stall_words(clues):
     out = []
     r, step, named = (clues or {}).get("rhythm"), (clues or {}).get("step"), (clues or {}).get("scheduler")
     if r:
-        out.append(f"{r['count']} of them came {r['period_s']:g} s apart: something that runs on a timer, not chance.")
+        if r.get("test"):
+            out.append(f"{r['count']} of them came {r['period_s']:g} s apart, which is how long the "
+                       f"{test_name(r['test'])} test records: most likely the start and the end of tests this "
+                       "laptop has no saved run for, which is expected.")
+        else:
+            out.append(f"{r['count']} of them came {r['period_s']:g} s apart: something that runs on a timer, not chance.")
     if step:
         text = f"The robot's own timing at {clues['traced']} of them: {step['name']} took {step['ms']:g} ms typically"
         if named:
@@ -408,7 +505,7 @@ def _team(events):
     return seen.most_common(1)[0][0] if seen else None
 
 
-def summary(log, events=(), name=""):
+def summary(log, events=(), name="", tests=None):
     """What one session's link did: drops, trip time, packet loss, brownouts, CPU, and which links
     the Driver Station's own ping found bad. Decision 436: each drop also has what the log said in the
     second before it (``volts_before``, ``signal_before``, ``mbit_before``), and ``wifi`` is the Wi-Fi
@@ -417,14 +514,20 @@ def summary(log, events=(), name=""):
     ``stall_clues``: their rhythm and the robot's own timing (:func:`_stall_clues`); ``rio``: what the
     messages say about the roboRIO's storage (:func:`_storage`); ``team``: which robot it was, when the
     messages say (:func:`_team`); ``while_enabled``: the battery, CPU and CAN use over the enabled time,
-    as histograms (:func:`_while_enabled`)."""
+    as histograms (:func:`_while_enabled`).
+
+    Decision 474: ``tests`` is when Sloth Tune's own tests ran (:func:`test_windows` when not given). A
+    stall that came as one started or ended has ``"test"``, and is left out of ``stall_clues``."""
     conn = log["connected"]
     heard = [i for i, c in enumerate(conn) if c]
     first, last = (heard[0], heard[-1]) if heard else (0, -1)
-    lk = link(log)
+    tests = test_windows() if tests is None else tests
+    lk = link(log, tests=tests)
+    clues = _name_rhythm(_stall_clues([x for x in lk["stalls"] if not x.get("test")], events), tests)
     drops = [{"at_s": x["t"], "length_s": x["s"], "while_enabled": x["enabled"], "volts_before": x["volts"],
               "signal_before": x["signal"], "mbit_before": x["mbit"]} for x in lk["drops"]]
-    stalls = [{"at_s": x["t"], "length_s": x["s"], "while_enabled": x["enabled"]} for x in lk["stalls"]]
+    stalls = [dict({"at_s": x["t"], "length_s": x["s"], "while_enabled": x["enabled"]},
+                   **({"test": x["test"]} if x.get("test") else {})) for x in lk["stalls"]]
     on = [i for i in range(first, last + 1) if conn[i]]
     trip = [log["trip_ms"][i] for i in on]
     loss = [log["loss"][i] for i in on]
@@ -446,7 +549,8 @@ def summary(log, events=(), name=""):
             "cpu_p95_pct": round(100 * _pct([log["cpu"][i] for i in on], 0.95), 1) if on else None,
             "can_p95_pct": round(100 * _pct([log["can"][i] for i in on], 0.95), 1) if on else None,
             "overruns": sum(1 for _, t in events if t and _OVERRUN.match(t)),
-            "stall_clues": _stall_clues(lk["stalls"], events), "rio": _storage(events), "team": _team(events),
+            "stall_clues": clues,
+            "rio": _storage(events), "team": _team(events),
             "while_enabled": _while_enabled(log, on),
             "wifi": {"signal": lk["signal"], "mbit": lk["mbit"]},
             "ping_bad": dict(bad.most_common()), "messages": msgs.most_common(8)}
@@ -874,14 +978,18 @@ def checks(s):
                           "catches up. Look for work that blocks the loop: a print or log line every loop, a "
                           "camera or file read, or setting up a motor or an auto while enabled." if n
                           else "No loop overrun messages in the Driver Station's log."))
-    froze = [x for x in s.get("stalls") or [] if x["while_enabled"]]
+    froze = [x for x in s.get("stalls") or [] if x["while_enabled"] and not x.get("test")]
+    own = test_stall_words(s.get("stalls"))
     if froze:
         out.append(_check("dslog-stall", "warn",
                           f"The robot program froze {len(froze)} time{'s' if len(froze) != 1 else ''} while enabled "
                           f"(longest {max(x['length_s'] for x in froze):g} s)",
-                          f"{where}, the Driver Station kept hearing the roboRIO while the robot program reported "
-                          "nothing: its loop was stuck, which is the code and not the link. "
-                          + stall_words(s.get("stall_clues"))))
+                          (f"{where}, the Driver Station kept hearing the roboRIO while the robot program reported "
+                           "nothing: its loop was stuck, which is the code and not the link. "
+                           + stall_words(s.get("stall_clues")) + " " + own).strip()))
+    elif own:
+        out.append(_check("dslog-stall-tests", "info", "The robot loop paused only as Sloth Tune's tests started and ended",
+                          "No other freeze while enabled. " + own.replace(" more came", " came", 1)))
     out += _storage_checks(s.get("rio"))
     w = s.get("while_enabled")
     if w:

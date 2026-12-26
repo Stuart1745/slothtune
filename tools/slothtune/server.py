@@ -1006,7 +1006,8 @@ def api_postmatch_activity(query=None):
         return {"ok": False, "error": "Not a folder: " + folder}
     paths = _postmatch_paths(source, folder, n)
     if not paths:
-        return {"ok": False, "error": "No logs to read yet."}
+        return (_ds_activity(str(q.get("file") or ""), n) if source == "robot" else None) \
+            or {"ok": False, "error": "No logs to read yet."}
     want = os.path.basename(str(q.get("file") or ""))
     path = next((p for p in paths if os.path.basename(p) == want), None) if want else max(paths, key=os.path.getmtime)
     if not path:
@@ -1017,6 +1018,30 @@ def api_postmatch_activity(query=None):
         _trace()
         return {"ok": False, "error": f"{os.path.basename(path)}: {e}"}
     return dict(out, name=os.path.basename(path), label=PM.label({}, os.path.getmtime(path)))
+
+
+def _ds_activity(want, n):
+    """Decision 473: the timeline of a Driver Station session, for a robot with no match log on this
+    laptop: the session named ``want`` (one of the ``n`` After the match lists), or the newest. None
+    when no session is this robot's."""
+    from . import activity as AV
+    from . import link as LK
+    from . import postmatch as PM
+
+    team = LK.team_from_project(S.project.path) if S.project else None
+    sessions = PM.ds_paths(team, n)
+    if not sessions:
+        return None
+    pick = next((x for x in sessions if x[0] == want), None) if want else sessions[-1]
+    if not pick:
+        return {"ok": False, "error": "That session is not one of the last " + str(n) + "."}
+    name, label, dsl, dse = pick
+    try:
+        out = AV.read_ds_file(dsl, dse, PM.READS)
+    except Exception as e:  # noqa: BLE001 - said on the page, not raised
+        _trace()
+        return {"ok": False, "error": f"{name}: {e}"}
+    return dict(out, name=name, label=label)
 
 
 def _offfield_robot():

@@ -245,13 +245,14 @@ with scripts that print counts only, they changed three things.
   The same sessions now read as 96 drops and 850 stalls. The robot's own loop-overrun message is within
   a second of 765 of the 850.
 - **A stall says what the session knows about it.** One robot's stalls came 7.70 s apart, 55 times, on
-  two different days: a timer, not a loose wire. WPILib's own timing at those moments names
+  two different days: a rhythm, not a loose wire. WPILib's own timing at those moments names
   `robotPeriodic()` (about 70 ms) and the command scheduler never reports running long, so the time goes
-  in what `robotPeriodic()` runs besides the scheduler. Both are now said with the finding. What runs
-  every 7.7 s is not known: the tests Sloth Tune ran do not line up with it (762 of 850 stalls have no
-  test near), and neither does the free space on the roboRIO.
-- **The robot library names a frozen loop.** Its five-second average cannot show a 70 ms loop every
-  7.7 s (it moves the average 0.2 ms). `LoopFreeze` says, at most every 30 s while enabled, how long
+  in what `robotPeriodic()` runs besides the scheduler. Both are now said with the finding. *Corrected
+  2026-12-26: this bullet said the spacing was a timer on the robot and that Sloth Tune's tests did not
+  line up with it (762 of 850 stalls with no test near). That count was wrong and is withdrawn. The
+  tests do line up, and they are the cause of most of them: decision 474, under Closing gaps below.*
+- **The robot library names a frozen loop.** Its five-second average cannot show one 70 ms loop in
+  several seconds (it moves the average 0.2 ms). `LoopFreeze` says, at most every 30 s while enabled, how long
   the longest loop took, how much of it was Sloth Tune's own call and which part, and how much was
   Java's garbage collector. The line lands in the Driver Station's messages, so it is there without a
   match log, and the reader turns it into "the time goes in ...".
@@ -437,6 +438,47 @@ the problem page was empty. The decisions below close those, one at a time.
   tool flagged it and a person marked it not the cause, and it stays passed when the problem is
   opened again, until the check is asked again.
 
+## Closing gaps (2026-12-26, decisions 473 and 474)
+
+Asked what gaps were left, the answer came in two kinds: what needs a robot (the list below, unchanged)
+and what did not. Two of the second kind are closed here, with one correction.
+
+- **473. A robot with no match log still has a timeline.** The timeline and Troubleshoot's Match log
+  pane said "No logs to read yet" for a robot whose roboRIO keeps no match log, the robot that needs
+  them most. They now draw the Driver Station's own session with that robot: disabled, auto and teleop
+  on one clock; the battery, the roboRIO's CPU, CAN bus use, lost packets and trip time as strips; and
+  every drop, freeze, brownout, error and warning as a mark that says when it came and where it was
+  read. It says what it is (the Driver Station's session, not the robot's log) and what it cannot
+  show: commands, motors and buttons. After the match lists the same sessions under Timeline, and its
+  other views still say a Driver Station log has none of what they draw. A robot's own match log wins
+  whenever there is one. *Checked in a browser at both sizes, light and dark, against the real
+  sessions of the roboRIO 1 robot on this laptop.*
+- **474. A freeze as one of Sloth Tune's own tests starts or ends is the test's, not the robot's.** The
+  7.70 s spacing was not a timer on the robot. It is how long the steering test records (7.70 s, the
+  middle of 170 saved runs; the drive speed test records 6.20 s, and a 6.2 s spacing was in the
+  sessions too). A wheel test changes how fast the motor controllers report as it starts and puts
+  that back as it ends. Each is a blocking call to all eight controllers and the loop waits for it:
+  about 70 ms, once before the test's clock starts and once after its motors have stopped. Lined up
+  against when each saved run started, 361 of the 520 freezes while enabled (69%) land in those two
+  moments: 50 at a start and 311 at an end. Those are now left out of the finding and its count, said
+  in one sentence beside it, and drawn on the timeline as a test row with a note at each, not a
+  problem. A session whose only freezes are those says so as a note. When the freezes that are left
+  still keep a rhythm as long as a test records, the finding says they are most likely tests this
+  laptop has no saved run for, in place of "something on a timer". It is expected and it does not
+  happen in a match: no test runs in one. 159 freezes while enabled are left (75 of 60 ms, 39 of
+  80 ms, 45 of 100 ms or more). Those are the robot's own, and `LoopFreeze` on the robot is what will
+  name them. *Measured on the real sessions and the real saved runs with scripts that print counts
+  only. The cause is read from the code and the timing, not yet watched on a robot.*
+- **A correction to 466.** The Driver Station log's "stall" is the robot program freezing, never a
+  motor. 466 had made it evidence on two motor checks ("Motors cool, no stalls" and "No jams, stall
+  time 0"), so a frozen loop suggested No to a question about a jammed motor. It now reaches the check
+  it answers: "No loop overruns", under "Jerky: lurches, hesitates, or stops and goes".
+
+Looked up again on 2026-12-26 and still not published: WPILib's final 2027 date, and how PhotonVision
+handles the new zero point. REV's documentation says its status logger starts with the first REVLib device
+and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
+(decision 458 turns it off there).
+
 ## When the robots are back, in order
 
 Nothing from decision 416 on has run on a real robot. This is the order that closes the most with the
@@ -448,8 +490,9 @@ least time, about an hour for both robots.
    says when a robot's library is older than the laptop's.
 3. **Drive the roboRIO 1 robot enabled for five minutes,** then open Troubleshoot's Off the field. If
    its loop still freezes, the Driver Station's messages now have a line that says how long, how much
-   of it was Sloth Tune's own call and which part, and how much was garbage collection. That answers
-   what runs every 7.7 s. The link check also says how much storage is free: under 50 MB, pull what
+   of it was Sloth Tune's own call and which part, and how much was garbage collection. That names
+   the freezes that are the robot's own (the ones as a Sloth Tune test starts or ends are explained and
+   left out, decision 474). The link check also says how much storage is free: under 50 MB, pull what
    is worth keeping (After the match, Pull now), then delete the old logs with Utilities, Robot
    controller, Old logs (decision 462). This is its first use on a real roboRIO: check that the list
    matches what is there, that the log being written is marked kept, and that the room free goes up.
@@ -494,3 +537,4 @@ zero point.
 - REV on the PDH's faults: https://docs.revrobotics.com/ion-control/pdh/troubleshooting
 - AdvantageKit's PDH reader: https://github.com/Mechanical-Advantage/AdvantageKit/blob/v26.0.2/akit/src/main/native/cc/pdp_reader.cc
 - The radio's status page: https://github.com/patfair/frc-radio-api
+- REVLib's status logger: https://docs.revrobotics.com/revlib/logs

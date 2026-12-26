@@ -56,19 +56,29 @@ class Warning(unittest.TestCase):
     """466: the network check's warning used to change nothing on the check that reads it."""
 
     def one(self, level):
-        net = {"checks": [{"id": "dslog-stall", "level": level, "title": "A motor sat stalled for 3.2 s"}]}
-        return named(diagnose.evaluate("motor_hot", net=net), "No jams, stall time 0")
+        net = {"checks": [{"id": "dslog-stall", "level": level, "title": "The robot program froze 3 times while enabled"}]}
+        return named(diagnose.evaluate("jerky", net=net), "No loop overruns")
 
     def test_a_warning_suggests_no_and_says_why(self):
         c = self.one("warn")
         self.assertEqual((c["suggest"], c["suggest_by"]), ("no", "net"))
-        self.assertEqual(c["evidence"], ["A motor sat stalled for 3.2 s"])
+        self.assertEqual(c["evidence"], ["The robot program froze 3 times while enabled"])
         self.assertNotIn("auto_answer", c, "a suggestion is never an answer")
 
     def test_a_failure_still_answers_and_fine_still_suggests_yes(self):
         self.assertEqual(self.one("fail")["auto_answer"], "no")
         ok = self.one("ok")
         self.assertEqual((ok["suggest"], ok["suggest_by"]), ("yes", "net"))
+
+    def test_a_frozen_robot_program_is_not_a_stalled_motor(self):
+        """The Driver Station log's "stall" is the robot loop. It was evidence on two motor checks."""
+        for sid, short in (("cuts_out", "Motors cool, no stalls"), ("motor_hot", "No jams, stall time 0")):
+            auto = named(diagnose.BY_ID[sid], short).get("auto") or {}
+            self.assertNotIn("dslog-stall", auto.get("net", []), (sid, short))
+            net = {"checks": [{"id": "dslog-stall", "level": "warn", "title": "The robot program froze 3 times while enabled"}]}
+            c = named(diagnose.evaluate(sid, net=net), short)
+            self.assertNotIn("suggest", c, (sid, short))
+            self.assertFalse(c.get("evidence"), (sid, short))
 
     def test_the_radio_firmware_warning_reaches_its_check(self):
         net = {"checks": [{"id": "radio-firmware", "level": "warn", "title": "Radio firmware 1.3.2"}]}

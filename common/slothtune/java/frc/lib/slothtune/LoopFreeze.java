@@ -9,7 +9,9 @@ import java.util.Locale;
  *
  * <p>From a real robot's Driver Station logs (12-25): 850 of these in four hours, 55 of them exactly
  * 7.70 s apart, WPILib's own timing naming only {@code robotPeriodic()} and never the command
- * scheduler. The five-second average ({@code SlothTune.loopReport}) cannot show one: a 70 ms loop every
+ * scheduler. (Most of those turned out to be Sloth Tune's own wheel tests starting and ending, 7.70 s
+ * being how long the steering test records: decision 474. The rest are the robot's own.) The
+ * five-second average ({@code SlothTune.loopReport}) cannot show one: a 70 ms loop every
  * 7.7 s adds 0.2 ms to it. This says, for the longest freeze since it last spoke, how long the whole
  * loop took, how much of that was Sloth Tune's own call and which part of it, and how much was Java's
  * garbage collector - so the Driver Station's messages name the cause without a match log.

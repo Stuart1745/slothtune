@@ -75,7 +75,7 @@ _SUMMARIES = {}
 # fresh start reads it instead of every run in full (77 runs took 0.7 s, twice over with the battery
 # history, on the first Get connected). A file whose time or size changed is read again. A dot file:
 # runs/*.json never lists it. SUMMARY_V changes whenever a summary gains a field.
-SUMMARY_V = 2
+SUMMARY_V = 3
 _INDEX = {"loaded_for": None, "dirty": False}
 
 
@@ -151,6 +151,7 @@ def _summarize(d, f):
              "battery": d.get("battery") or (rep.get("battery") or {}).get("id"),
              "battery_fit": (rep.get("battery") or {}).get("fit"),
              "message": (d.get("message") or "")[:300]}
+        s["started"], s["length_s"] = _when(d)
         codes = d["codes"] if isinstance(d.get("codes"), list) else finding_codes(rep)
         if codes is not None:
             s["codes"] = codes   # decision 417: what it found, by code, so a problem can be followed
@@ -166,6 +167,31 @@ def _summarize(d, f):
             s.update(system=m.group(1) if m else None, message=d.get("message"),
                      vmax=meta.get("vmax"), min=meta.get("min"), max=meta.get("max"))
     return s
+
+
+def _when(d):
+    """Decision 474: when a run started (unix seconds) and how long it recorded (its last sample's time),
+    None for either the file doesn't say."""
+    started = d.get("started")
+    t = d["channels"].get("t") if isinstance(d.get("channels"), dict) else None
+    try:
+        length = float(t[-1]) if t else None
+    except (TypeError, ValueError):
+        length = None
+    return (float(started) if isinstance(started, (int, float)) and started > 0 else None), length
+
+
+def test_windows():
+    """Decision 474: when each saved test ran on a robot, ``[(start, end, test)]`` in unix seconds, oldest
+    first: every run but the simulator's, from its summary (never its samples). A wheel test changes how
+    fast the motor controllers report as it starts and puts that back as it ends, and the robot loop waits
+    for each controller: about 70 ms each time on a real robot (the December 2026 sessions)."""
+    out = []
+    for s in list_runs(None):
+        if s.get("env") == "SIM" or not s.get("started") or s.get("length_s") is None:
+            continue
+        out.append((s["started"], s["started"] + s["length_s"], s.get("test")))
+    return sorted(out, key=lambda w: w[0])
 
 
 # The levels a problem is followed at, and the most codes kept for one run.

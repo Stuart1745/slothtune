@@ -2034,8 +2034,9 @@ def _named(sid, short):
 # question it answers, by problem and check name, so the catalog above stays the words a person reads.
 MORE_EVIDENCE = {
     ("cuts_out", "Drive limits fit 120 A breaker"): {"lint": ["brownout_mechanism"]},
-    ("cuts_out", "Motors cool, no stalls"): {"net": ["dslog-stall"]},
-    ("motor_hot", "No jams, stall time 0"): {"net": ["dslog-stall"]},
+    # dslog-stall is the robot PROGRAM freezing, not a motor stalling: it answers the loop, never a motor
+    # check (it was on two of them until decision 474 found it).
+    ("jerky", "No loop overruns"): {"net": ["dslog-stall"]},
     ("pod_wrong_direction", "Offsets captured on this robot"): {"lint": ["offset_out_of_range"]},
     ("wont_drive_straight", "Wheels straight read 0\u00b0"): {"lint": ["offset_out_of_range"]},
     ("mechanism_off", "Shooter reaches its speed"): {"lint": ["setpoint_unreachable"]},

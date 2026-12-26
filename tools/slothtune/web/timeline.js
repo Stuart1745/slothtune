@@ -98,7 +98,7 @@ const Timeline = (() => {
     function commandsHtml() {
       if (!C.logged) {
         return `<div class="tl-row"><span class="tl-l" data-tip="time.commands">Commands</span>
-          <div class="tl-t tl-off"><span class="tl-none">Not in this log: the robot code needs Sloth Tune's newest library to list its commands.</span>${cursor()}</div></div>`;
+          <div class="tl-t tl-off"><span class="tl-none">${esc(C.none || "Not in this log: the robot code needs Sloth Tune's newest library to list its commands.")}</span>${cursor()}</div></div>`;
       }
       const blocks = C.blocks.filter(b => shown(b) && b.t1 >= t0 && b.t0 <= t1);
       // Only the rows in use in this stretch are drawn: hidden defaults and commands outside it leave theirs.
@@ -133,7 +133,7 @@ const Timeline = (() => {
       const i0 = Math.max(0, Math.floor(t0 / end * N)), i1 = Math.min(N, Math.ceil(t1 / end * N));
       const vals = s.values.slice(i0, i1).filter(v => v != null);
       if (!vals.length) return "";
-      const fixed = { battery: [6, 13.5], can: [0, 100] }[s.key];
+      const fixed = { battery: [6, 13.5], can: [0, 100], cpu: [0, 100] }[s.key];
       const lo = Math.min(fixed ? fixed[0] : 0, ...vals), hi = Math.max(fixed ? fixed[1] : (s.key === "loop" ? 40 : 1), ...vals);
       const y = v => (H - 2 - (v - lo) / (hi - lo || 1) * (H - 4)).toFixed(1);
       const lines = [];
@@ -156,7 +156,8 @@ const Timeline = (() => {
 
     function cardHtml() {
       const sus = d.suspects || [];
-      const susHtml = `<h3 data-tip="time.suspects">Where the problems bunch up</h3>` + (sus.length
+      // A Driver Station session (decision 473) has no commands, motors or buttons to bunch up under.
+      const susHtml = d.source === "ds" ? "" : `<h3 data-tip="time.suspects">Where the problems bunch up</h3>` + (sus.length
         ? `<ul class="tl-sus">${sus.map((s, i) => `<li>${esc(s.text)} <button class="linkbtn" data-sus="${i}" data-tip="time.suspect-show" data-quiet>Show them</button></li>`).join("")}</ul>
            <p class="small muted">A place to look, never proof: the same problems can come from the battery, a hit or a loose plug whatever the code was doing.</p>`
         : `<p class="small muted">${(d.moments || 0) < 2 ? "Fewer than two problem moments while enabled: nothing to compare." : "No pattern: the problems don't bunch up under any one command, motor or button more than luck would."}</p>`);

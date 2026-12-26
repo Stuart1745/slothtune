@@ -637,6 +637,21 @@ def _ds_summaries(sessions, team=None):
             yield time.mktime(tuple(int(x) for x in m.groups()) + (0, 0, -1)), got
 
 
+def ds_paths(team=None, newest=NEWEST):
+    """Decision 473: the Driver Station sessions :func:`ds_only` reads for this robot, oldest first, as
+    ``[(name, label, .dslog path, .dsevents path or None)]``: the same sessions by the same rule, so the
+    timeline's list is After the match's list."""
+    out = []
+    for dsl, dse in dslog.find_logs()[:DS_LOOK]:
+        if len(out) >= newest:
+            break
+        for start, d in _ds_summaries([(dsl, dse)], team):
+            if d.get("heard_s") and not (team and d.get("team") != team):
+                out.append((d["name"], label({}, start + float(d.get("duration_s") or 0)), dsl, dse))
+    out.reverse()
+    return out
+
+
 def ds_only(team=None, newest=NEWEST, summaries=None, noun="session"):
     """Decision 459: After the match for a robot with no match logs on this laptop, from the Driver
     Station's own sessions. The newest ``newest`` sessions that heard a robot stand in for the matches;
@@ -674,6 +689,9 @@ def ds_only(team=None, newest=NEWEST, summaries=None, noun="session"):
                                              ("brownout", "Brownouts: none"),
                                              ("rio_storage", "The roboRIO's storage running out: no sign of it"))
              if kind not in kinds]
+    if "ds_stall" not in kinds and any(dslog.test_stall_words(d.get("stalls")) for d in ds):
+        clean = [c.replace("freezing while enabled: none", "freezing while enabled: only as Sloth Tune's own tests "
+                           "started and ended, which is expected") for c in clean]
     no_log = any((d.get("rio") or {}).get("no_log_kept") for d in ds)
     cant = ["Motors, currents, the CAN bus, commands, vision and the robot's own checks: a Driver Station log has "
             "none of them. They are in the robot's own match log"
@@ -906,8 +924,8 @@ CATALOG = {
         "title": "The robot program froze for a moment", "level": "warn",
         "what": "The Driver Station kept hearing the roboRIO, but the robot program reported nothing for three "
                 "loops or more: its loop was stuck, and the motors kept their last command until it came back. "
-                "This is the code, not the radio or a cable. In a tuning session, Sloth Tune sending gains does "
-                "it too, and that is expected.",
+                "This is the code, not the radio or a cable. Sloth Tune's own tests do it as they start and "
+                "end, and so does sending gains: that is expected, and a freeze beside a saved test is left out.",
         "causes": [
             _c("common", "A motor controller configured while the robot runs: the call waits for the controller "
                "to answer", "Search the robot code for configure( outside the constructors.", "Configure once, "
@@ -1162,7 +1180,9 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
                 add("ds_drop", None, i, f"{x['at_s']:g} s into the session: no robot for {x['length_s']:g} s"
                     + (" while enabled" if x["while_enabled"] else "") + ".", dsrc, x["length_s"])
             for x in d.get("stalls") or []:
-                if x["while_enabled"]:      # disabled, nothing was being driven, and a deploy does it too
+                # Disabled, nothing was being driven, and a deploy does it too. As a Sloth Tune test started
+                # or ended, it is the test's own (decision 474).
+                if x["while_enabled"] and not x.get("test"):
                     add("ds_stall", None, i, f"{x['at_s']:g} s into the session: the robot program reported nothing "
                         f"for {x['length_s']:g} s while enabled; the Driver Station still heard the roboRIO.",
                         dsrc, x["length_s"])
@@ -1170,6 +1190,9 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
             if clue and ("ds_stall", None) in groups and groups[("ds_stall", None)]["items"][i]:
                 # First, so it shows however many stalls follow: when they come, and what the robot blamed.
                 groups[("ds_stall", None)]["items"][i].insert(0, {"text": clue, "source": dsrc})
+            own = dslog.test_stall_words(d.get("stalls"))
+            if own and ("ds_stall", None) in groups and groups[("ds_stall", None)]["items"][i]:
+                groups[("ds_stall", None)]["items"][i].append({"text": own, "source": dsrc})
             rio = d.get("rio") or {}
             if rio.get("no_log_kept"):
                 add("no_match_log", None, i, "The robot code said at startup that no match log is kept.", dsrc)

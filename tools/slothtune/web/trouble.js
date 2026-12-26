@@ -1363,7 +1363,8 @@ const Trouble = (() => {
     if (box._h !== html) { box._h = html; box.innerHTML = html; }
   }
   setInterval(() => { if (root.classList.contains("on") && current) loadSideMsgs(); }, 2000);
-  // The newest match log this laptop has from the robot, as the timeline (decision 440).
+  // The newest match log this laptop has from the robot, as the timeline (decision 440); with none,
+  // the Driver Station's newest session with this robot (decision 473).
   async function loadSideMatch(again) {
     if (!$("#ts-match", root)) return;
     if (!sideAct || again) {
@@ -1379,6 +1380,7 @@ const Trouble = (() => {
     if (!box || !act) return;
     box.innerHTML = `<div class="row spread"><span class="small">${act.ok === false
         ? `${esc(act.error || "Couldn't read a log.")} Connect to the robot and disable it: Sloth Tune copies its newest logs by itself. Then read again.`
+        : act.source === "ds" ? `<b>${esc(act.label || "The newest session")}</b> <span class="muted">No match log from this robot is on this laptop, so this is the Driver Station's newest session with it.</span>`
         : `<b>${esc(act.label || "The newest log")}</b> <span class="muted">${esc(act.name || "")}</span>`}</span>
       <button class="btn small" data-match-again data-tip="trouble.match-again" data-quiet>Read again</button></div>${act.ok === false ? "" : `<div class="tl-host"></div>`}`;
     $("[data-match-again]", box).onclick = () => loadSideMatch(true);

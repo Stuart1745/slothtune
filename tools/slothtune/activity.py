@@ -15,6 +15,10 @@ What each part needs:
 * **Motors, buttons, the mode and the numbers** come from any log the library wrote.
 * **Console lines** come from AdvantageKit's ``Console`` output when the log has one.
 
+A robot with no match log on this laptop is read from the Driver Station's own session instead
+(:func:`read_ds`, decision 473): the mode, the battery, the roboRIO and the link, with every drop,
+freeze, brownout, error and warning on the same clock, and no commands, motors or buttons.
+
 What it can't say: that a command CAUSED a problem. A problem that came while a command ran, or just
 after it started, is a place to look (decision 432): the same problems can come from the battery, a
 hit or a loose plug whatever the code was doing. A command that ran the whole time explains nothing,
@@ -599,6 +603,211 @@ def read_file(path, wiring_map=None, cache=None):
             os.makedirs(cache, exist_ok=True)
             with open(kept, "w", encoding="utf-8") as fh:
                 json.dump(out, fh, default=str)
+        except OSError:
+            pass
+    return out
+
+
+# --------------------------------------------------------- a Driver Station session (decision 473)
+
+DS_SRC = "the Driver Station's log"
+DS_HOLD = 50           # records (1 s): a shorter gap with the same mode each side does not end the mode
+DS_STRIPS = [("battery", "Battery", "V", "volts", "min", 1.0),
+             ("cpu", "roboRIO CPU", "%", "cpu", "max", 100.0),
+             ("can", "CAN bus use", "%", "can", "max", 100.0),
+             ("loss", "Lost packets", "%", "loss", "max", 100.0),
+             ("trip", "Trip time", "ms", "trip_ms", "max", 1.0)]
+DS_CANT = ("Which commands were running, which motors were working and which buttons were held: a Driver "
+           "Station log has none of them. They are in the robot's own match log (a FAT32 USB stick in the "
+           "roboRIO keeps one).")
+
+
+def _ds_phases(log, period):
+    """``[(t0, t1, mode)]`` through the session: auto, teleop or disabled. A gap with nothing from the
+    robot shorter than :data:`DS_HOLD` records, with the same mode each side, is that mode; a longer
+    one, or one the mode changed across, is disabled (a robot that isn't heard isn't driving)."""
+    conn, on = log["connected"], log["enabled"]
+    auto = log.get("auto") or [False] * len(conn)
+    modes = [(("auto" if auto[i] else "teleop") if on[i] else "disabled") if conn[i] else None for i in range(len(conn))]
+    i = 0
+    while i < len(modes):
+        if modes[i] is not None:
+            i += 1
+            continue
+        j = i
+        while j < len(modes) and modes[j] is None:
+            j += 1
+        before = modes[i - 1] if i else "disabled"
+        after = modes[j] if j < len(modes) else "disabled"
+        fill = before if before == after and j - i < DS_HOLD else "disabled"
+        modes[i:j] = [fill] * (j - i)
+        i = j
+    out = []
+    for i, m in enumerate(modes):
+        if out and out[-1][2] == m:
+            out[-1][1] = (i + 1) * period
+        else:
+            out.append([i * period, (i + 1) * period, m])
+    return [tuple(p) for p in out]
+
+
+def _capped(marks):
+    """Marks in time order, at most :data:`MARKS_MAX` (errors kept first), and how many were left out."""
+    rank = {"error": 0, "warn": 1}
+    marks.sort(key=lambda m: (m["t"], rank.get(m["level"], 2)))
+    if len(marks) <= MARKS_MAX:
+        return marks, 0
+    keep = sorted(marks, key=lambda m: (rank.get(m["level"], 2), m["t"]))[:MARKS_MAX]
+    return sorted(keep, key=lambda m: m["t"]), len(marks) - len(keep)
+
+
+def _ds_tests(log, tests, end):
+    """Sloth Tune's own tests in a session, as the timeline's test lane (``tests``: ``[(start, end, test)]``
+    in unix seconds): what the robot was doing, from the runs this laptop saved."""
+    from . import dslog
+
+    began = float(log.get("start") or 0.0)
+    blocks = [{"row": 0, "t0": round(max(w[0] - began, 0.0), 2), "t1": round(min(w[1] - began, end), 2),
+               "name": dslog.test_name(w[2] if len(w) > 2 else None), "note": ""}
+              for w in tests or () if w[1] - began > 0 and w[0] - began < end]
+    return [{"key": "test", "label": "Sloth Tune test", "kind": "test", "rows": 1, "blocks": blocks[:BLOCKS_MAX]}] if blocks else []
+
+
+def _ds_marks(log, events, ph, period, tests=()):
+    """What went wrong in a session, on its clock: each time the link dropped, each time the robot
+    program froze, each brownout, and every error and warning the Driver Station was told (the same
+    line again within :data:`SAME_S`, its numbers ignored, is counted on the first). A freeze that came
+    as a Sloth Tune test started or ended is a note, not a problem (decision 474)."""
+    from . import dslog
+
+    out = []
+
+    def mark(t, s, level, text, kind, src=DS_SRC):
+        m = {"t": round(t, 2), "t1": round(t + s, 2), "n": 1, "level": level, "text": text, "kind": kind,
+             "when": L._when(t, ph), "src": src}
+        out.append(m)
+        return m
+
+    lk = dslog.link(log, tests=tests)
+    for x in lk["stalls"]:
+        if x.get("test"):
+            mark(x["t"], x["s"], "info", f"The robot loop paused for {round(x['s'] * 1000)} ms as a Sloth Tune test "
+                 f"{'started' if x['test'] == 'start' else 'ended'}: expected. A test changes how fast the motor "
+                 "controllers report, and the loop waits for each one.", "test")
+            continue
+        mark(x["t"], x["s"], "warn", f"The robot program froze for {round(x['s'] * 1000)} ms: the roboRIO kept "
+             "reporting and the robot code did not.", "stall")
+    for x in lk["drops"]:
+        volts = f" The battery read {x['volts']:.1f} V just before." if x.get("volts") else ""
+        mark(x["t"], x["s"], "error", f"Nothing from the robot for {x['s']:.1f} s: the link dropped.{volts}", "drop")
+    for s, n in dslog._runs(log["brownout"], 1):
+        mark(s * period, n * period, "error", f"Brownout for {n * period:.2f} s: the battery sagged far enough "
+             "that the roboRIO cut the motors.", "brownout")
+    end = len(log["connected"]) * period
+    last = {}
+    for t, text in events or ():
+        line = next((ln for ln in str(text or "").splitlines() if ln.strip()), "")
+        if not line or _TRACE.match(line) or not 0 <= t <= end + 1:
+            continue
+        level = "error" if _ERR.match(line) else "warn" if _WARN.match(line) else None
+        if not level:
+            continue
+        words = line.strip()[:300]
+        key = _DIGITS.sub("#", words)
+        m = last.get(key)
+        if m is not None and t - m["t1"] <= SAME_S:
+            m["n"] += 1
+            m["t1"] = round(t, 2)
+            continue
+        last[key] = mark(t, 0.0, level, words, "console", "what the Driver Station was told")
+    return _capped(out)
+
+
+def _ds_strip(vals, ok, how, scale, buckets=BUCKETS):
+    """A number through the session in ``buckets`` points, the lowest or highest in each slice; None
+    where the robot wasn't heard (a Driver Station log repeats its last number then)."""
+    n = len(vals)
+    pick = min if how == "min" else max
+    out = []
+    for k in range(buckets):
+        i0 = k * n // buckets
+        i1 = max(i0 + 1, (k + 1) * n // buckets)
+        got = [vals[i] * scale for i in range(i0, min(i1, n)) if ok[i]]
+        out.append(round(pick(got), 2) if got else None)
+    return out if any(v is not None for v in out) else None
+
+
+def read_ds(log, events=(), name=None, tests=None):
+    """Decision 473: a Driver Station session (``dslog.read_dslog`` and ``dslog.read_dsevents``) as the
+    timeline, for a robot with no match log on this laptop. It has the mode, the battery, the roboRIO's
+    CPU, the CAN bus, the link (lost packets and trip time) and the messages, and on the same clock every
+    drop, freeze, brownout, error and warning. It has no commands, motors or buttons, and says so.
+    ``tests``: when Sloth Tune's own tests ran (``dslog.test_windows`` when not given): they are a lane,
+    and a freeze as one started or ended is a note (decision 474)."""
+    from . import dslog
+
+    period = dslog.PERIOD
+    conn = log["connected"]
+    end = len(conn) * period
+    tests = dslog.test_windows() if tests is None else tests
+    ph = _ds_phases(log, period)
+    enabled = [(a, b) for a, b, mode in ph if mode != "disabled"]
+    lanes = _ds_tests(log, tests, end)
+    marks, left_out = _ds_marks(log, events, ph, period, tests)
+    for m in marks:
+        m["near"] = near(m["t"], [], lanes)
+    strips = []
+    for key, label, unit, field, how, scale in DS_STRIPS:
+        ok = [c and v > 0 for c, v in zip(conn, log[field])] if field == "volts" else conn
+        v = _ds_strip(log[field], ok, how, scale)
+        if v:
+            strips.append({"key": key, "label": label, "unit": unit, "how": how, "values": v})
+    cant = [DS_CANT]
+    if not events:
+        cant.append("What the robot code printed: this session has no messages file beside it.")
+    if not enabled:
+        cant.append("The robot was never enabled in this session.")
+    return {"ok": True, "v": ACT_VERSION, "source": "ds", "name": name, "end": round(end, 3),
+            "phases": [[round(a, 3), round(b, 3), mode] for a, b, mode in ph],
+            "commands": {"logged": False, "rows": 0, "blocks": [], "instants": [], "needs": [], "kind_words": KIND_WORDS,
+                         "none": "Not in a Driver Station log: the commands are in the robot's own match log."},
+            "lanes": lanes, "marks": marks, "marks_left_out": left_out,
+            "moments": len(moments(marks, enabled)), "suspects": [], "strips": strips, "buckets": BUCKETS,
+            "before_s": BEFORE_S, "cant_see": cant, "simulated": False}
+
+
+def read_ds_file(dsl, dse=None, cache=None):
+    """:func:`read_ds` for a session's files, kept beside After the match's reads like :func:`read_file`."""
+    from . import dslog
+
+    raw = "|".join(f"{os.path.abspath(p)}|{os.stat(p).st_size}|{int(os.stat(p).st_mtime)}" for p in (dsl, dse) if p)
+    # The read also holds the tests saved while the session ran: a run saved since is a new read.
+    tests = dslog.test_windows()
+    born, last = dslog.start_of(dsl), os.stat(dsl).st_mtime
+    mine = [w for w in tests if born is None or (w[1] > born - 10 and w[0] < last + 10)]
+    raw += "|" + hashlib.sha1(repr(mine).encode()).hexdigest()[:12]
+    kept = os.path.join(cache, "act_" + hashlib.sha1(f"{raw}|ds{ACT_VERSION}".encode()).hexdigest()[:20] + ".json") if cache else None
+    if kept and os.path.exists(kept):
+        try:
+            with open(kept, encoding="utf-8") as fh:
+                return json.load(fh)
+        except (OSError, ValueError):
+            pass
+    with open(dsl, "rb") as fh:
+        log = dslog.read_dslog(fh.read())
+    events = []
+    if dse:
+        try:
+            with open(dse, "rb") as fh:
+                events = dslog.read_dsevents(fh.read())
+        except Exception:  # noqa: BLE001 - a damaged messages file is a session with no messages
+            events = []
+    out = read_ds(log, events, os.path.basename(dsl)[:-len(".dslog")], mine)
+    if kept:
+        try:
+            os.makedirs(cache, exist_ok=True)
+            with open(kept, "w", encoding="utf-8") as fh:
+                json.dump(out, fh)
         except OSError:
             pass
     return out

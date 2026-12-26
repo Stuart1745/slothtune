@@ -205,8 +205,8 @@ const LogCheck = (() => {
       vn("autos", autos && autos.ok !== false ? (autos.picked || []).length || "" : "");
       const head = (lead, cls) => `<div class="pm-cols${cls || ""}" style="--n:${ms.length}" aria-hidden="true"><span></span><span class="small muted">${lead}</span><span></span>
         ${ms.map(m => `<span class="pm-mh">${esc(short(m.label))}</span>`).join("")}</div>`;
-      if (rep.ds_only && view !== "fix") {
-        body.innerHTML = `<p class="small">A Driver Station log has none of this: it is in the robot's own match log. To fix shows what the Driver Station recorded.</p>`;
+      if (rep.ds_only && view !== "fix" && view !== "time") {
+        body.innerHTML = `<p class="small">A Driver Station log has none of this: it is in the robot's own match log. To fix and Timeline show what the Driver Station recorded.</p>`;
         return;
       }
       if (view === "trends") { body.innerHTML = trendsHtml(ms, tr, head); return; }
@@ -487,9 +487,13 @@ const LogCheck = (() => {
       const newest = [...ms].reverse();
       if (!tFile || !newest.some(m => m.name === tFile)) tFile = newest[0].name;
       if ((!act || act.name !== tFile) && !tLoading) loadTime();
-      body.innerHTML = `<p class="small">One ${noun} at a time: what the robot was doing, with its errors and warnings on the same clock. Pick the ${noun}.</p>
+      const mins = s => s >= 90 ? `${Math.round(s / 60)} min` : `${Math.round(s || 0)} s`;
+      body.innerHTML = `<p class="small">${rep.ds_only
+        ? "One Driver Station session at a time: the mode, the battery, the roboRIO and the link, with every drop, freeze, error and warning on the same clock. Commands, motors and buttons are in the robot's own match log. Pick the session."
+        : `One ${noun} at a time: what the robot was doing, with its errors and warnings on the same clock. Pick the ${noun}.`}</p>
         <ul class="tl-pick">${newest.map(m => `<li><button class="tl-pickb${m.name === tFile ? " on" : ""}" data-tfile="${esc(m.name)}" aria-pressed="${m.name === tFile}" data-tip="match.after-time-pick">
-          <b>${esc(m.label)}</b><span class="small">${m.events ? `${m.events} event${m.events === 1 ? "" : "s"} logged` : "nothing logged as wrong"}${m.simulated ? ", simulator" : ""}</span></button></li>`).join("")}</ul>
+          <b>${esc(m.label)}</b><span class="small">${rep.ds_only ? `${mins(m.duration_s)} connected, ${mins(m.enabled_s)} enabled`
+            : (m.events ? `${m.events} event${m.events === 1 ? "" : "s"} logged` : "nothing logged as wrong") + (m.simulated ? ", simulator" : "")}</span></button></li>`).join("")}</ul>
         ${o.closeLabel && !tOpen ? `<button class="btn primary small tl-show" data-tip="match.after-time-show">Show the timeline</button>` : ""}`;
       $$("[data-tfile]", body).forEach(b => b.onclick = () => {
         tFile = b.dataset.tfile;
