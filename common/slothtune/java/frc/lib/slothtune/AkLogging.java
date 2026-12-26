@@ -126,6 +126,9 @@ public final class AkLogging {
       } else {
         where = "No USB stick in the roboRIO 1 (it has no SD card to log to): streaming live to"
             + " AdvantageScope, but no match log is kept. Insert a FAT32 USB stick to keep logs.";
+        if (revLoggingOff(folder, RobotBase.getRuntimeType()) && stopRevLogging()) {
+          where += " REVLib's own logging is off too, so it cannot fill the roboRIO's storage.";
+        }
         DriverStation.reportWarning("[AdvantageKit] " + where, false);
       }
       if (folder != null) {
@@ -336,6 +339,31 @@ public final class AkLogging {
       return USB_LOGS;
     }
     return type == RuntimeType.kRoboRIO2 ? SD_LOGS : null;
+  }
+
+  /**
+   * Whether to turn REVLib's own status logging off (decision 458): only on a roboRIO 1 with nowhere
+   * to keep a log. Without a USB stick REVLib writes its .revlog files to /home/lvuser/logs, which on
+   * a roboRIO 1 is the small internal storage the operating system shares: it filled one to 7 MB
+   * free, where REVLib stops logging anyway. A roboRIO 2 keeps it: that folder is on its SD card.
+   */
+  static boolean revLoggingOff(String folder, RuntimeType type) {
+    return folder == null && type == RuntimeType.kRoboRIO;
+  }
+
+  /**
+   * Turns REVLib's automatic status logging off. REV: it must be called before any other REVLib
+   * function, which is why {@link #start} is the first line of {@code Robot}'s constructor.
+   *
+   * @return false when this REVLib has no such call
+   */
+  private static boolean stopRevLogging() {
+    try {
+      com.revrobotics.util.StatusLogger.disableAutoLogging();
+      return true;
+    } catch (Throwable e) {
+      return false;
+    }
   }
 
   /**

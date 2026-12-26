@@ -170,7 +170,7 @@ resistor, a short, noise) can't be placed at all.
   controller gone after about half a second, so this is the only thing that sees a plug open for a
   twentieth of a second. It is on with `"canHeard": true` in the robot's slothtune.json, and switches
   itself off if it costs the robot loop more than half a millisecond. Turn it on once that cost has
-  been measured on a real robot.
+  been measured on a real robot (decision 452: on in Peashooter's file for its first session).
 - **429. A faster wiggle test.** *Built.* With the listener on, the CAN part is one walk along the cable
   instead of a step for each link, and the list names the cable each time something blinks.
 - **430. The PDH as the far end's witness.** *Built.* Its faults now and remembered, live and at startup.
@@ -263,6 +263,44 @@ with scripts that print counts only, they changed three things.
   is nearly full" now show in After the match and in the link check.
 
 No session has Wi-Fi numbers, so their scale is still unjudged.
+
+Three follow-ups were built from this, none yet run on a robot:
+
+- **458. REV's own logging goes off where it has nowhere to go.** On a roboRIO 1 with no USB stick the
+  robot library now turns REVLib's status logger off at startup (REV's `disableAutoLogging`, which has
+  to be the first REVLib call, and the library's start is the first line of `Robot`). With a stick,
+  and on a roboRIO 2, nothing changes.
+- **459. After the match without a match log.** A robot with no match logs on the laptop is read from
+  the Driver Station's own sessions instead: its last five, picked by the team's network address in
+  the session's messages, so one robot never gets another's. It shows the link, brownouts, the program
+  freezing, the missing match log and the roboRIO's storage, and says that motors, currents, CAN and
+  commands need the robot's own log.
+- **452. The CAN listener's first session.** It is switched on in Peashooter's slothtune.json only.
+
+## When the robots are back, in order
+
+Nothing from decision 416 on has run on a real robot. This is the order that closes the most with the
+least time, about an hour for both robots.
+
+1. **The roboRIO 1 robot: a USB stick before power.** Put a FAT32 USB stick in one of its USB ports.
+   Match logs and REV's logs then go to the stick, and After the match has a real log to read.
+2. **Deploy the robot library to both robots** (`slothtune robot deploy --project <robot>`). The page
+   says when a robot's library is older than the laptop's.
+3. **Drive the roboRIO 1 robot enabled for five minutes,** then open Troubleshoot's Off the field. If
+   its loop still freezes, the Driver Station's messages now have a line that says how long, how much
+   of it was Sloth Tune's own call and which part, and how much was garbage collection. That answers
+   what runs every 7.7 s. The link check also says how much storage is free: under 50 MB, download
+   what is worth keeping from `/home/lvuser/logs` and delete the rest.
+4. **The one-plug check on each robot** (Wiring tab, decision 426). It proves the CAN chain order and
+   the PDH ports; until then every "look between A and B" is marked unproven.
+5. **Peashooter: ten enabled minutes with the CAN listener on.** Off the field then shows what it heard
+   and what it cost each loop. If it cost more than half a millisecond it switched itself off and said
+   so in the Driver Station's messages.
+6. **The PDH.** Clear its remembered faults once in REV Hardware Client (the library never does), then
+   check that the first real match log has the PDH's currents for every port.
+7. **Smaller checks:** the label on one of the roboRIO 1 robot's drive motors (Vortex or NEO); the tag
+   check on a real match log (decision 396); the Wi-Fi numbers' scale, from the first session that has
+   them.
 
 ## Later, or not
 

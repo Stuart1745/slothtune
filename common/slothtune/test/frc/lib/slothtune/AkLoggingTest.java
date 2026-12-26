@@ -1,6 +1,7 @@
 package frc.lib.slothtune;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -21,6 +22,15 @@ class AkLoggingTest {
     assertEquals(AkLogging.USB_LOGS, AkLogging.chooseFolder(true, RuntimeType.kRoboRIO2));
     assertEquals(AkLogging.SD_LOGS, AkLogging.chooseFolder(false, RuntimeType.kRoboRIO2));
     assertNull(AkLogging.chooseFolder(false, RuntimeType.kRoboRIO), "a roboRIO 1 has no SD card");
+  }
+
+  @Test
+  void revsOwnLoggingGoesOffOnlyOnARoboRio1WithNowhereToLog() {
+    assertTrue(AkLogging.revLoggingOff(null, RuntimeType.kRoboRIO), "it would fill the internal storage");
+    assertFalse(AkLogging.revLoggingOff(AkLogging.USB_LOGS, RuntimeType.kRoboRIO), "REVLib logs to the stick");
+    assertFalse(AkLogging.revLoggingOff(null, RuntimeType.kRoboRIO2), "its logs folder is on the SD card");
+    assertFalse(AkLogging.revLoggingOff(AkLogging.SD_LOGS, RuntimeType.kRoboRIO2));
+    assertFalse(AkLogging.revLoggingOff(null, RuntimeType.kSimulation));
   }
 
   private static File log(Path dir, String name, int bytes, long modified) throws IOException {

@@ -598,6 +598,100 @@ def ds_session_for(match, sessions):
     return dslog.summary(log, events, os.path.basename(best[1])[:-6])
 
 
+_DS_SUMMARY = {}         # {(path, mtime, size): summary or None}: a session is read once
+_DS_TEAM = {}            # {(path, mtime, size): the team its messages name}: from the small messages file
+DS_LOOK = 40             # how many of the newest sessions the fallback looks through for this robot's
+
+
+def _ds_summaries(sessions, team=None):
+    """``(start, summary)`` for each of these Driver Station sessions (dslog.find_logs(), newest first), one
+    at a time, each read once and kept; one that can't be read, or has no start time in its name, is left
+    out. With a ``team``, a session whose messages name another robot is left out by its small messages
+    file alone: its log (a record every 20 ms) is never opened."""
+    for dsl, dse in sessions:
+        m = _DS_NAME.search(os.path.basename(dsl))
+        if not m:
+            continue
+        try:
+            st = os.stat(dsl)
+            key = (dsl, st.st_mtime, st.st_size)
+            if key not in _DS_SUMMARY:
+                events = []
+                if key not in _DS_TEAM:
+                    if dse:
+                        with open(dse, "rb") as fh:
+                            events = dslog.read_dsevents(fh.read())
+                    _DS_TEAM[key] = dslog._team(events)
+                if team and _DS_TEAM[key] not in (None, team):
+                    continue
+                if dse and not events:
+                    with open(dse, "rb") as fh:
+                        events = dslog.read_dsevents(fh.read())
+                with open(dsl, "rb") as fh:
+                    log = dslog.read_dslog(fh.read())
+                _DS_SUMMARY[key] = dslog.summary(log, events, os.path.basename(dsl)[:-6]) if any(log["connected"]) else None
+            got = _DS_SUMMARY[key]
+        except Exception:  # noqa: BLE001 - a damaged Driver Station log is just not evidence
+            continue
+        if got:
+            yield time.mktime(tuple(int(x) for x in m.groups()) + (0, 0, -1)), got
+
+
+def ds_only(team=None, newest=NEWEST, summaries=None, noun="session"):
+    """Decision 459: After the match for a robot with no match logs on this laptop, from the Driver
+    Station's own sessions. The newest ``newest`` sessions that heard a robot stand in for the matches;
+    with a ``team``, only that robot's (a session that doesn't say which robot it was is left out and
+    counted). The report has :func:`report`'s shape with ``ds_only`` true. None when no session qualifies.
+    ``summaries`` (tests): ``[(start, dslog.summary)]``, newest first."""
+    if summaries is None:
+        summaries = _ds_summaries(dslog.find_logs()[:DS_LOOK], team)
+    rows, unnamed = [], 0
+    for start, d in summaries:
+        if len(rows) >= newest:
+            break                       # the rest are never read
+        if not d.get("heard_s"):
+            continue
+        if team and d.get("team") != team:
+            unnamed += d.get("team") is None
+            continue
+        rows.append((start, d))
+    if not rows:
+        return None
+    rows.reverse()                      # oldest first, as the matches are
+    reads = []
+    for start, d in rows:
+        end = start + float(d.get("duration_s") or 0)
+        reads.append({"name": d["name"], "label": label({}, end), "mtime": end, "fms": None, "simulated": False,
+                      "duration_s": d.get("duration_s"), "enabled_s": d.get("enabled_s"), "battery": None,
+                      "battery_min": d.get("min_volts"), "events": []})
+    ds = [d for _, d in rows]
+    found = issues(reads, ds, None, noun)
+    kinds = {x["kind"] for x in found}
+    k = len(reads)
+    over = f" in {k} {noun if k == 1 else plural(noun)}"
+    clean = [words + over for kind, words in (("ds_drop", "The Driver Station's link: no drops"),
+                                             ("ds_stall", "The robot program freezing while enabled: none"),
+                                             ("brownout", "Brownouts: none"),
+                                             ("rio_storage", "The roboRIO's storage running out: no sign of it"))
+             if kind not in kinds]
+    no_log = any((d.get("rio") or {}).get("no_log_kept") for d in ds)
+    cant = ["Motors, currents, the CAN bus, commands, vision and the robot's own checks: a Driver Station log has "
+            "none of them. They are in the robot's own match log"
+            + (", and this robot said it keeps none: put a FAT32 USB stick in the roboRIO."
+               if no_log else ": connect to the robot and press Pull now.")]
+    if unnamed:
+        cant.append(f"{unnamed} Driver Station {'session doesn' if unnamed == 1 else 'sessions don'}'t say which robot "
+                    "it was (a USB cable gives no team address): not used.")
+    cant.append("What only eyes and hands find: a loose bolt with no electrical sign, worn tread, a bent or cracked "
+                "part, a frayed belt. The Post-flight list's checks are still a person's.")
+    matches = [{"name": m["name"], "label": m["label"], "mtime": m["mtime"], "fms": None, "simulated": False,
+                "duration_s": m["duration_s"], "enabled_s": m["enabled_s"], "battery": None, "battery_min": m["battery_min"],
+                "events": 0, "ds": m["name"]} for m in reads]
+    return {"ok": True, "ds_only": True, "matches": matches, "issues": found, "clean": clean, "cant_see": cant, "used": [],
+            "unreadable": [], "enabled_s": sum(m["enabled_s"] or 0 for m in reads), "trends": [], "acute": [], "faults": [],
+            "faults_logged": False}
+
+
 # ---------------------------------------------------------------------------- what each trouble means
 
 def _c(likely, cause, check, fix, seen_as=()):
@@ -930,7 +1024,8 @@ CATALOG = {
             _c("common", "REVLib's status logger writing to the roboRIO's own storage: without a USB stick it logs "
                "every SPARK there, deletes its oldest logs under 50 MB free and stops under 5 MB", "The Driver "
                "Station's messages: 'It is not recommended to log to RoboRIO internal storage'.", "Put a FAT32 USB "
-               "stick in the roboRIO: REV's logs and the match logs then go there."),
+               "stick in the roboRIO: REV's logs and the match logs then go there. On a roboRIO 1 with no stick, "
+               "Sloth Tune's robot library now turns REV's logging off at startup: deploy it if this robot's is older."),
             _c("common", "Old logs left on the roboRIO", "The folder /home/lvuser/logs on the roboRIO.",
                "Download the ones worth keeping, then delete them.")],
         "learn": []},

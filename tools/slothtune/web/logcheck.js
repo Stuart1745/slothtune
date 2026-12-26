@@ -134,7 +134,8 @@ const LogCheck = (() => {
       paintReport();
       try { rep = await App.api("/api/postmatch?" + p); } catch (e) { rep = { ok: false, error: String(e.message || e) }; }
       loading = false;
-      const k = rep && rep.ok !== false ? (rep.matches || []).length : 0;
+      // Decision 459: the Driver Station's sessions standing in are not the robot's logs having been read.
+      const k = rep && rep.ok !== false && !rep.ds_only ? (rep.matches || []).length : 0;
       if (o.onRead) o.onRead(k ? `the last ${n_(k)}` : null);
       paintReport();
       if (o.autoOpen && open == null && view !== "autos" && view !== "time" && rep && rep.ok !== false) {
@@ -177,7 +178,10 @@ const LogCheck = (() => {
       const ms = rep.matches || [];
       const from = source === "robot" ? "the robot's logs, copied to this laptop"
         : `<span data-tip-text="${esc(logFolder())}">the folder ${esc(logFolder().split(/[\\/]/).filter(Boolean).pop() || logFolder())}</span>`;
-      if (!busy) status(ms.length ? `${n_(ms.length)} read, ${esc(ms[0].label)} to ${esc(ms[ms.length - 1].label)}, from ${from}.${msg ? " " + esc(msg) : ""}` : (msg ? esc(msg) : ""));
+      const many = rep.ds_only ? `${ms.length} Driver Station session${ms.length === 1 ? "" : "s"}` : n_(ms.length);
+      if (!busy) status(!ms.length ? (msg ? esc(msg) : "")
+        : rep.ds_only ? `No match logs from ${esc(rep.robot || "this robot")} on this laptop, so this is what the Driver Station recorded: ${many}, ${esc(ms[0].label)} to ${esc(ms[ms.length - 1].label)}.${msg ? " " + esc(msg) : ""}`
+        : `${many} read, ${esc(ms[0].label)} to ${esc(ms[ms.length - 1].label)}, from ${from}.${msg ? " " + esc(msg) : ""}`);
       if (!ms.length) {
         paintEmptyDetail();
         body.innerHTML = source === "robot"
@@ -201,6 +205,10 @@ const LogCheck = (() => {
       vn("autos", autos && autos.ok !== false ? (autos.picked || []).length || "" : "");
       const head = (lead, cls) => `<div class="pm-cols${cls || ""}" style="--n:${ms.length}" aria-hidden="true"><span></span><span class="small muted">${lead}</span><span></span>
         ${ms.map(m => `<span class="pm-mh">${esc(short(m.label))}</span>`).join("")}</div>`;
+      if (rep.ds_only && view !== "fix") {
+        body.innerHTML = `<p class="small">A Driver Station log has none of this: it is in the robot's own match log. To fix shows what the Driver Station recorded.</p>`;
+        return;
+      }
       if (view === "trends") { body.innerHTML = trendsHtml(ms, tr, head); return; }
       if (view === "acute") { body.innerHTML = acuteHtml(ms, ac); wireAcute(body); return; }
       if (view === "faults") { body.innerHTML = faultsHtml(ms, fr, head); wireFaults(body); return; }
@@ -210,7 +218,7 @@ const LogCheck = (() => {
         <ul class="pm-list" style="--n:${ms.length}">${xs.map(x => issueRow(x, idx(x))).join("")}</ul>` : "";
       const clean = rep.clean || [], cant = rep.cant_see || [];
       const mins = s => s < 90 ? `${Math.round(s)} s` : `${(s / 60).toFixed(1)} min`;
-      body.innerHTML = (all.length ? head("oldest to newest") : `<div class="callout good small">Nothing to fix in the last ${n_(ms.length)}${rep.enabled_s ? ` (${mins(rep.enabled_s)} enabled)` : ""}. ${cant.length > 1 ? "Some things these logs couldn't show: see the bottom of the list. " : ""}${o.shop ? "Still look and touch: the logs can't see everything." : "Still do the Post-flight checks: the logs can't see everything."}</div>`)
+      body.innerHTML = (all.length ? head("oldest to newest") : `<div class="callout good small">Nothing to fix in the last ${many}${rep.enabled_s ? ` (${mins(rep.enabled_s)} enabled)` : ""}. ${cant.length > 1 ? "Some things these logs couldn't show: see the bottom of the list. " : ""}${o.shop ? "Still look and touch: the logs can't see everything." : "Still do the Post-flight checks: the logs can't see everything."}</div>`)
         + group(o.shop ? "Fix these first" : "Fix before the next match", 'data-tip="match.after-fix"', fix)
         + group("Keep an eye on", 'data-tip="match.after-watch"', watch)
         + group("Gone lately", 'data-tip="match.after-gone"', gone)

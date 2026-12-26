@@ -226,6 +226,7 @@ _STEP = re.compile(r"([A-Za-z_][\w.$ ]*\(\)): ([0-9.]+)s")
 _LOOP_STEP = re.compile(r"^(\w+(Periodic|Init|Exit)|SmartDashboard\.updateValues|LiveWindow\.updateValues"
                         r"|Shuffleboard\.update)\(\)$")
 _DISK = re.compile(r"Disk Free ([0-9.]+) MB")
+_ROBOT_NET = re.compile(r"(?<![\d.])10\.(\d{1,3})\.(\d{1,2})\.\d{1,3}(?![\d.])")
 # The robot library's own line for a frozen loop (LoopFreeze.java's FORMAT; a test holds the two together).
 _FROZE = re.compile(r"The robot loop froze for (\d+) ms \((\d+) times? since the last report\)\. Sloth Tune's "
                     r"part: (\d+) ms, most in ([A-Za-z ]+) \((\d+) ms\)\. Garbage collection: (\d+) ms\.")
@@ -353,6 +354,18 @@ def _storage(events):
     return out if said else None
 
 
+def _team(events):
+    """The team number a session's messages name, or None. Every address on a robot's own network is
+    10.TE.AM.x (team 1745 is 10.17.45.x), and the robot's messages name each laptop and camera that
+    connects to it. A session over a USB cable (172.22.11.x) names none."""
+    seen = Counter()
+    for _, text in events:
+        for te, am in _ROBOT_NET.findall(text or ""):
+            if int(te) <= 255 and int(te) * 100 + int(am) > 0:
+                seen[int(te) * 100 + int(am)] += 1
+    return seen.most_common(1)[0][0] if seen else None
+
+
 def summary(log, events=(), name=""):
     """What one session's link did: drops, trip time, packet loss, brownouts, CPU, and which links
     the Driver Station's own ping found bad. Decision 436: each drop also has what the log said in the
@@ -360,7 +373,8 @@ def summary(log, events=(), name=""):
     signal and bit rate through the session (:func:`link`). ``stalls``: each time the robot program
     stopped reporting while the roboRIO was still heard (``at_s``, ``length_s``, ``while_enabled``);
     ``stall_clues``: their rhythm and the robot's own timing (:func:`_stall_clues`); ``rio``: what the
-    messages say about the roboRIO's storage (:func:`_storage`)."""
+    messages say about the roboRIO's storage (:func:`_storage`); ``team``: which robot it was, when the
+    messages say (:func:`_team`)."""
     conn = log["connected"]
     heard = [i for i, c in enumerate(conn) if c]
     first, last = (heard[0], heard[-1]) if heard else (0, -1)
@@ -389,7 +403,7 @@ def summary(log, events=(), name=""):
             "cpu_p95_pct": round(100 * _pct([log["cpu"][i] for i in on], 0.95), 1) if on else None,
             "can_p95_pct": round(100 * _pct([log["can"][i] for i in on], 0.95), 1) if on else None,
             "overruns": sum(1 for _, t in events if t and _OVERRUN.match(t)),
-            "stall_clues": _stall_clues(lk["stalls"], events), "rio": _storage(events),
+            "stall_clues": _stall_clues(lk["stalls"], events), "rio": _storage(events), "team": _team(events),
             "wifi": {"signal": lk["signal"], "mbit": lk["mbit"]},
             "ping_bad": dict(bad.most_common()), "messages": msgs.most_common(8)}
 

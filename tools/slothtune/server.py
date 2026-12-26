@@ -916,8 +916,14 @@ def api_postmatch(query=None):
         return {"ok": False, "error": "Not a folder: " + folder}
     paths = _postmatch_paths(source, folder, n)
     # ledger: each match's battery measurement also goes to the battery history (decision 421).
-    rep = PM.report(paths, _log_map(), noun=noun, ledger=True) if paths else {"ok": True, "matches": [], "issues": [], "clean": [],
-                                                                       "cant_see": [], "unreadable": []}
+    if paths:
+        rep = PM.report(paths, _log_map(), noun=noun, ledger=True)
+    else:
+        # Decision 459: a robot with no match logs here still has the Driver Station's own sessions.
+        from . import link as LK
+        team = LK.team_from_project(S.project.path) if S.project else None
+        rep = (PM.ds_only(team, n) if source == "robot" and noun == "match" else None) \
+            or {"ok": True, "matches": [], "issues": [], "clean": [], "cant_see": [], "unreadable": []}
     _frame_table(rep, paths)
     rep.update(source=source, folder=folder if source == "folder" else PM.cache_dir(S.project.name if S.project else None),
                n=n, robot=S.project.name if S.project else None, pull=dict(_PULL))
