@@ -18,9 +18,12 @@ version 4, big-endian:
   (``<message>``, ``<details>``, ``<Code>`` ...). Among them the Driver Station's own "Ping Results",
   which say which link (DS radio .4, robot radio .1, roboRIO .2) answered.
 
-A dropped link is a run of records where the robot reports no mode at all (not disabled, teleop
-or auto) between the first and last time it was heard: that is read from the records, not stated
-by the format's sources, so a real dropped session is the check on it.
+A gap is a run of records where the robot reports no mode at all (not disabled, teleop or auto)
+between the first and last time it was heard. That is read from the records, not stated by the
+format's sources, and real sessions were the check on it (48 of them, December 2026): most gaps are
+not a dropped link. In 850 of 988 the roboRIO's battery, CPU and CAN numbers kept changing, so the
+Driver Station was still hearing it; the robot program had stopped reporting, which is a stuck loop.
+So a gap is a dropped link only when nothing new arrived in it (:func:`_gap_kind`).
 
 That is NI's Driver Station (2026 and before, a roboRIO). The FIRST Driver Station (2027,
 SystemCore) writes ``*FIRST_DS*.wpilog`` files instead: read further down, into the same summary,
@@ -43,6 +46,12 @@ LV_EPOCH = -2082844800          # 1904-01-01 00:00 UTC, in unix seconds
 PERIOD = 0.02
 GROUP = "Driver Station log"
 MIN_DROP = 3                    # records (60 ms): shorter gaps are a lost packet or two, not a drop
+STILL_DROP = 6                  # records (120 ms): nothing new for this long is a drop without a lost packet
+RHYTHM_MIN = 5                  # stalls this often the same time apart are on a timer, not chance
+RHYTHM_SHARE = 0.05             # ... and at least this share of the session's stalls
+TRACE_NEAR_S = 1.0              # the robot's own overrun report this close to a stall is about that stall
+DISK_LOW_MB = 50                # REVLib's status logger deletes its oldest logs under this (its own message)
+LOSS_NEAR = 5                   # records (0.1 s) each side of a gap where a lost packet counts toward a drop
 LINK_BEFORE = 50                # records (1 s): what the log said just before a drop (decision 436)
 
 
@@ -154,12 +163,32 @@ def _spread(vals):
     return {"mid": mid(vals), "low": min(vals), "high": max(vals), "first": mid(vals[:k]), "last": mid(vals[-k:])}
 
 
+def _gap_kind(log, i, n, first, last):
+    """What a gap of ``n`` records from ``i`` with no mode reported was: ``"drop"`` (nothing new came
+    from the robot: the link), ``"stall"`` (the roboRIO's battery, CPU or CAN numbers went on changing,
+    so the Driver Station still heard it and the robot program had stopped reporting: a stuck loop) or
+    None (too short to tell).
+
+    With the robot answering normally, three records in a row hold identical numbers 7% of the time (the
+    same 48 sessions), so a short gap with nothing new is a drop only when a packet was lost in it or
+    within LOSS_NEAR records of it; from STILL_DROP records it is one without that."""
+    inside = range(i, i + n)
+    if any(len({round(log[k][j], 3) for j in inside}) > 1 for k in ("volts", "cpu", "can")):
+        return "stall"
+    if n >= STILL_DROP:
+        return "drop"
+    near = range(max(first, i - LOSS_NEAR), min(last + 1, i + n + LOSS_NEAR))
+    return "drop" if any(log["loss"][j] > 0 for j in near) else None
+
+
 def link(log, offset=0.0):
     """Decision 436: the link as the Driver Station recorded it, on another log's clock (``offset``
-    seconds added). ``{"drops": [{"t", "s", "enabled", "volts", "signal", "mbit"}], "signal", "mbit"}``:
-    each drop (MIN_DROP records or more with no robot, between the first and the last time it was heard)
-    with what the log said in the second before it: the battery's lowest voltage, and the middle Wi-Fi
-    signal and bit rate; then the signal and the bit rate through the whole session (:func:`_spread`).
+    seconds added). ``{"drops": [{"t", "s", "enabled", "volts", "signal", "mbit"}], "stalls": [{"t", "s",
+    "enabled"}], "signal", "mbit"}``: each drop (MIN_DROP records or more with nothing from the robot,
+    between the first and the last time it was heard) with what the log said in the second before it: the
+    battery's lowest voltage, and the middle Wi-Fi signal and bit rate; each stall (the robot program
+    stopped reporting while the roboRIO was still heard, :func:`_gap_kind`); then the signal and the bit
+    rate through the whole session (:func:`_spread`).
 
     The Wi-Fi numbers are reported as logged, never judged: no limit for them is documented, nor the
     scale of the signal number, and many sessions record zeros (left out; None when that is all there is).
@@ -167,13 +196,19 @@ def link(log, offset=0.0):
     conn = log["connected"]
     heard = [i for i, c in enumerate(conn) if c]
     if not heard:
-        return {"drops": [], "signal": None, "mbit": None}
+        return {"drops": [], "stalls": [], "signal": None, "mbit": None}
     first, last = heard[0], heard[-1]
     on = [i for i in range(first, last + 1) if conn[i]]
     mid = lambda xs: sorted(xs)[len(xs) // 2] if xs else None  # noqa: E731
-    drops = []
+    drops, stalls = [], []
     for s, n in _runs([not c for c in conn[first:last + 1]], MIN_DROP):
         i = first + s
+        kind = _gap_kind(log, i, n, first, last)
+        if kind == "stall":
+            stalls.append({"t": round(i * PERIOD + offset, 2), "s": round(n * PERIOD, 2),
+                           "enabled": bool(i > 0 and log["enabled"][i - 1])})
+        if kind != "drop":
+            continue
         before = [j for j in range(max(first, i - LINK_BEFORE), i) if conn[j]]
         volts = [log["volts"][j] for j in before if log["volts"][j] > 0]
         drops.append({"t": round(i * PERIOD + offset, 2), "s": round(n * PERIOD, 2),
@@ -181,24 +216,158 @@ def link(log, offset=0.0):
                       "volts": round(min(volts), 2) if volts else None,
                       "signal": mid([log["wifi_db"][j] for j in before if log["wifi_db"][j] > 0]),
                       "mbit": mid([log["wifi_mb"][j] for j in before if log["wifi_mb"][j] > 0])})
-    return {"drops": drops, "signal": _spread([log["wifi_db"][i] for i in on if log["wifi_db"][i] > 0]),
+    return {"drops": drops, "stalls": stalls,
+            "signal": _spread([log["wifi_db"][i] for i in on if log["wifi_db"][i] > 0]),
             "mbit": _spread([log["wifi_mb"][i] for i in on if log["wifi_mb"][i] > 0])}
 
 
 _PING = re.compile(r"([A-Za-z][\w ]*?)(?:\((\.\d+)\))?-(GOOD|bad)", re.I)
+_STEP = re.compile(r"([A-Za-z_][\w.$ ]*\(\)): ([0-9.]+)s")
+_LOOP_STEP = re.compile(r"^(\w+(Periodic|Init|Exit)|SmartDashboard\.updateValues|LiveWindow\.updateValues"
+                        r"|Shuffleboard\.update)\(\)$")
+_DISK = re.compile(r"Disk Free ([0-9.]+) MB")
+# The robot library's own line for a frozen loop (LoopFreeze.java's FORMAT; a test holds the two together).
+_FROZE = re.compile(r"The robot loop froze for (\d+) ms \((\d+) times? since the last report\)\. Sloth Tune's "
+                    r"part: (\d+) ms, most in ([A-Za-z ]+) \((\d+) ms\)\. Garbage collection: (\d+) ms\.")
+
+
+def _library_timing(events):
+    """What Sloth Tune's robot library said about its frozen loops (LoopFreeze.java), or None: ``reports``,
+    and typically ``loop_ms`` (the whole loop), ``own_ms`` (Sloth Tune's own call), ``part`` and ``part_ms``
+    (its slowest part) and ``gc_ms`` (Java's garbage collector); ``blame`` is which of the three took the
+    loop's extra time: "garbage collection", "Sloth Tune's <part>", or "the robot's other code"."""
+    said = {}
+    for t, text in events:
+        m = _FROZE.search(text or "")
+        if m:       # the Driver Station keeps a warning twice, with and without where it came from
+            said[(round(t), m.groups())] = m.groups()
+    if not said:
+        return None
+    rows = list(said.values())
+    part = Counter(r[3].strip() for r in rows).most_common(1)[0][0]
+
+    def mid(i, only=None):
+        return round(_pct([int(r[i]) for r in rows if only is None or r[3].strip() == only], 0.5))
+    loop_ms, own_ms, gc_ms = mid(0), mid(2), mid(5)
+    extra = max(loop_ms - 1000 * PERIOD, 1.0)
+    blame = ("garbage collection" if gc_ms >= extra / 2 else f"Sloth Tune's {part}" if own_ms >= extra / 2
+             else "the robot's other code")
+    return {"reports": len(rows), "loop_ms": loop_ms, "own_ms": own_ms, "part": part, "part_ms": mid(4, part),
+            "gc_ms": gc_ms, "blame": blame}
+
+
+def _rhythm(stalls):
+    """The time apart that a session's stalls while enabled keep coming back at, ``{"period_s", "count"}``,
+    or None. RHYTHM_MIN or more of them the same time apart, to a record or two, is something on a timer.
+    Seen in real sessions: 55 stalls 7.70 s apart on two days, which no loose cable does."""
+    ts = [x["t"] for x in stalls if x["enabled"]]
+    apart = Counter(round((b - a) / PERIOD) for a, b in zip(ts, ts[1:]) if 1.0 <= b - a <= 60.0)
+    best, n = None, 0
+    for k in apart:
+        c = sum(apart[j] for j in range(k - 2, k + 3))
+        if c > n:
+            best, n = k, c
+    if n < RHYTHM_MIN or n < RHYTHM_SHARE * len(ts):
+        return None
+    return {"period_s": round(sum(j * apart[j] for j in range(best - 2, best + 3)) / n * PERIOD, 2), "count": n}
+
+
+def _stall_clues(stalls, events):
+    """What else a session says about its stalls while enabled, or None without any: ``rhythm``
+    (:func:`_rhythm`), and from the robot's own loop-overrun reports within TRACE_NEAR_S of a stall,
+    ``traced`` (how many stalls have one), ``step`` (the robot loop's slowest step and its typical time,
+    ``{"name", "ms"}``) and ``scheduler`` (the command scheduler's slowest step, when its own report came
+    with half of the traced stalls or more; None means the time went in the loop outside the scheduler).
+    ``library``: what Sloth Tune's robot library timed (:func:`_library_timing`), which names the cause."""
+    on = [x for x in stalls if x["enabled"]]
+    if not on:
+        return None
+    traces = [(t, _STEP.findall(text)) for t, text in events if text and _STEP.search(text)]
+    loop, sched, traced = {}, {}, 0
+    for x in on:
+        steps = {}
+        for t, found in traces:
+            if abs(t - x["t"]) <= TRACE_NEAR_S:
+                for name, sec in found:
+                    try:
+                        steps[name.strip()] = max(steps.get(name.strip(), 0.0), float(sec))
+                    except ValueError:
+                        pass
+        if not steps:
+            continue
+        traced += 1
+        for into, names in ((loop, [k for k in steps if _LOOP_STEP.match(k)]),
+                            (sched, [k for k in steps if not _LOOP_STEP.match(k)])):
+            if names:
+                slowest = max(names, key=lambda k: steps[k])
+                into.setdefault(slowest, []).append(steps[slowest])
+
+    def typical(found):
+        if not found:
+            return None
+        name = max(found, key=lambda k: len(found[k]))
+        return {"name": name, "ms": round(1000 * _pct(found[name], 0.5)), "count": len(found[name])}
+
+    step, named = typical(loop), typical(sched)
+    return {"rhythm": _rhythm(stalls), "traced": traced, "step": step and {"name": step["name"], "ms": step["ms"]},
+            "scheduler": named if named and 2 * sum(len(v) for v in sched.values()) >= traced else None,
+            "library": _library_timing(events)}
+
+
+def stall_words(clues):
+    """A session's stall clues (:func:`_stall_clues`) as sentences for a person, "" without any."""
+    out = []
+    r, step, named = (clues or {}).get("rhythm"), (clues or {}).get("step"), (clues or {}).get("scheduler")
+    if r:
+        out.append(f"{r['count']} of them came {r['period_s']:g} s apart: something that runs on a timer, not chance.")
+    if step:
+        text = f"The robot's own timing at {clues['traced']} of them: {step['name']} took {step['ms']:g} ms typically"
+        if named:
+            text += f", and the command scheduler named {named['name']} ({named['ms']:g} ms)."
+        elif step["name"] == "robotPeriodic()":
+            text += "; the command scheduler did not report running long, so look at what robotPeriodic() runs besides it."
+        else:
+            text += "."
+        out.append(text)
+    lib = (clues or {}).get("library")
+    if lib:
+        out.append(f"Sloth Tune's robot library timed the longest ({lib['reports']} "
+                   f"report{'s' if lib['reports'] != 1 else ''}): the loop took {lib['loop_ms']:g} ms, Sloth Tune's "
+                   f"own part {lib['own_ms']:g} ms (most in {lib['part']}, {lib['part_ms']:g} ms) and Java's garbage "
+                   f"collector {lib['gc_ms']:g} ms. So the time goes in {lib['blame']}.")
+    return " ".join(out)
+
+
+def _storage(events):
+    """What a session's messages say about the roboRIO's storage, or None when they say nothing:
+    ``disk_mb`` (its lowest free space, the Driver Station's own line), ``no_log_kept`` (the robot said at
+    startup that it keeps no match log: Sloth Tune's AkLogging), and REVLib's status logger saying it writes
+    to the roboRIO's own storage (``rev_internal``) or has stopped for lack of space (``rev_stopped``)."""
+    texts = [t for _, t in events if t]
+    disk = [float(m.group(1)) for m in map(_DISK.search, texts) if m]
+    out = {"disk_mb": min(disk) if disk else None,
+           "no_log_kept": any("no match log is kept" in t for t in texts),
+           "rev_internal": any("log to RoboRIO internal storage" in t for t in texts),
+           "rev_stopped": any("stopped automatically due to low disk space" in t for t in texts)}
+    said = out["disk_mb"] is not None or out["no_log_kept"] or out["rev_internal"] or out["rev_stopped"]
+    return out if said else None
 
 
 def summary(log, events=(), name=""):
     """What one session's link did: drops, trip time, packet loss, brownouts, CPU, and which links
     the Driver Station's own ping found bad. Decision 436: each drop also has what the log said in the
     second before it (``volts_before``, ``signal_before``, ``mbit_before``), and ``wifi`` is the Wi-Fi
-    signal and bit rate through the session (:func:`link`)."""
+    signal and bit rate through the session (:func:`link`). ``stalls``: each time the robot program
+    stopped reporting while the roboRIO was still heard (``at_s``, ``length_s``, ``while_enabled``);
+    ``stall_clues``: their rhythm and the robot's own timing (:func:`_stall_clues`); ``rio``: what the
+    messages say about the roboRIO's storage (:func:`_storage`)."""
     conn = log["connected"]
     heard = [i for i, c in enumerate(conn) if c]
     first, last = (heard[0], heard[-1]) if heard else (0, -1)
     lk = link(log)
     drops = [{"at_s": x["t"], "length_s": x["s"], "while_enabled": x["enabled"], "volts_before": x["volts"],
               "signal_before": x["signal"], "mbit_before": x["mbit"]} for x in lk["drops"]]
+    stalls = [{"at_s": x["t"], "length_s": x["s"], "while_enabled": x["enabled"]} for x in lk["stalls"]]
     on = [i for i in range(first, last + 1) if conn[i]]
     trip = [log["trip_ms"][i] for i in on]
     loss = [log["loss"][i] for i in on]
@@ -212,7 +381,7 @@ def summary(log, events=(), name=""):
                     bad[(part.strip() + (f" ({addr})" if addr else "")).strip()] += 1
     msgs = Counter(re.sub(r"\d+(\.\d+)?", "#", t)[:160] for _, t in events if t and "ping results" not in t.lower())
     return {"name": name, "duration_s": round(len(conn) * PERIOD, 1), "heard_s": round(len(on) * PERIOD, 1),
-            "enabled_s": round(sum(log["enabled"]) * PERIOD, 1), "drops": drops,
+            "enabled_s": round(sum(log["enabled"]) * PERIOD, 1), "drops": drops, "stalls": stalls,
             "trip_ms": {"median": _pct(trip, 0.5), "p95": _pct(trip, 0.95), "max": max(trip) if trip else None},
             "loss_pct": {"mean": round(100 * sum(loss) / len(loss), 1) if loss else None,
                          "p95": round(100 * _pct(loss, 0.95), 1) if loss else None},
@@ -220,6 +389,7 @@ def summary(log, events=(), name=""):
             "cpu_p95_pct": round(100 * _pct([log["cpu"][i] for i in on], 0.95), 1) if on else None,
             "can_p95_pct": round(100 * _pct([log["can"][i] for i in on], 0.95), 1) if on else None,
             "overruns": sum(1 for _, t in events if t and _OVERRUN.match(t)),
+            "stall_clues": _stall_clues(lk["stalls"], events), "rio": _storage(events),
             "wifi": {"signal": lk["signal"], "mbit": lk["mbit"]},
             "ping_bad": dict(bad.most_common()), "messages": msgs.most_common(8)}
 
@@ -646,6 +816,15 @@ def checks(s):
                           "catches up. Look for work that blocks the loop: a print or log line every loop, a "
                           "camera or file read, or setting up a motor or an auto while enabled." if n
                           else "No loop overrun messages in the Driver Station's log."))
+    froze = [x for x in s.get("stalls") or [] if x["while_enabled"]]
+    if froze:
+        out.append(_check("dslog-stall", "warn",
+                          f"The robot program froze {len(froze)} time{'s' if len(froze) != 1 else ''} while enabled "
+                          f"(longest {max(x['length_s'] for x in froze):g} s)",
+                          f"{where}, the Driver Station kept hearing the roboRIO while the robot program reported "
+                          "nothing: its loop was stuck, which is the code and not the link. "
+                          + stall_words(s.get("stall_clues"))))
+    out += _storage_checks(s.get("rio"))
     bad = s.get("ping_bad") or {}
     if bad:
         parts = ", ".join(f"{k} {v}x" for k, v in list(bad.items())[:4])
@@ -654,6 +833,43 @@ def checks(s):
                           "robot's radio, the roboRIO (.2) the robot itself. FMS and field radio lines are bad off the field."))
     if first:
         out += _first_ds_checks(s, where)
+    return out
+
+
+def storage_low(rio):
+    """Whether a session's storage summary (:func:`_storage`) says the roboRIO is short of space."""
+    disk = (rio or {}).get("disk_mb")
+    return bool(rio) and (rio["rev_stopped"] or (disk is not None and disk < DISK_LOW_MB))
+
+
+def storage_words(rio):
+    """What a session said about the roboRIO's storage, in a sentence or two."""
+    out = []
+    if rio.get("disk_mb") is not None:
+        out.append(f"The roboRIO had {rio['disk_mb']:g} MB of storage free at its lowest.")
+    if rio.get("rev_stopped"):
+        out.append("REV's status logger stopped logging for lack of space.")
+    elif rio.get("rev_internal"):
+        out.append("REV's status logger was writing its logs to the roboRIO's own storage.")
+    return " ".join(out)
+
+
+def _storage_checks(rio):
+    out = []
+    if not rio:
+        return out
+    if rio["no_log_kept"]:
+        out.append(_check("dslog-nolog", "warn", "The robot keeps no match log",
+                          "When the robot code started it said it has nowhere to keep a match log, so After the "
+                          "match has only the Driver Station's log to go on. Put a FAT32 USB stick in one of the "
+                          "roboRIO's USB ports and restart the robot code."))
+    if storage_low(rio):
+        out.append(_check("dslog-storage", "warn", "The roboRIO's storage is nearly full"
+                          + (f" ({rio['disk_mb']:g} MB free)" if rio.get("disk_mb") is not None else ""),
+                          storage_words(rio) + " Without a USB stick, REVLib's status logger writes a log of every "
+                          f"SPARK to the roboRIO's own storage, deletes its oldest under {DISK_LOW_MB} MB free and "
+                          "stops under 5 MB. A full roboRIO keeps no logs, and a deploy can fail. Put a USB stick "
+                          "in the roboRIO (the logs then go there) and delete the old logs in /home/lvuser/logs."))
     return out
 
 

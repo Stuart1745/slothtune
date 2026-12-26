@@ -1528,6 +1528,17 @@ public final class SlothTune {
   private static final double LOOP_WINDOW_S = 5.0;
   private static final double LOOP_SAY_EVERY_S = 60.0;
   private final long[] loopNs = new long[LOOP_PARTS.length];
+  // One loop that freezes (12-25): this call's own parts, and the whole robot loop from one call to the
+  // next, so LoopFreeze can say whose time a 70 ms loop was. The average above can't: it moves 0.2 ms.
+  private final long[] thisNs = new long[LOOP_PARTS.length];
+  private final LoopFreeze freeze = new LoopFreeze();
+  private static final List<java.lang.management.GarbageCollectorMXBean> GC_BEANS =
+      java.lang.management.ManagementFactory.getGarbageCollectorMXBeans();
+  private long loopStartNs;
+  private long loopGcMs;
+  private double ownMs;
+  private double ownPartMs;
+  private String ownPart = "";
   private long loopMark;
   private int loopCount;
   private double loopWindowS = Double.NaN;
@@ -1538,12 +1549,56 @@ public final class SlothTune {
     long t = System.nanoTime();
     long ns = t - loopMark;
     loopNs[part] += ns;
+    thisNs[part] += ns;
     loopMark = t;
     return ns;
   }
 
+  /** Java's garbage collection so far, ms. No iterator: this runs every loop. */
+  private static long gcTotalMs() {
+    long ms = 0;
+    for (int i = 0; i < GC_BEANS.size(); i++) {
+      ms += Math.max(0L, GC_BEANS.get(i).getCollectionTime());
+    }
+    return ms;
+  }
+
+  /**
+   * The whole robot loop that just ended, from the last call's start to this one's: a frozen one is
+   * said (LoopFreeze). Only on a real robot while enabled: a laptop's simulator stalls for its own
+   * reasons, and disabled is when code deploys and starts.
+   */
+  private void noteLoop(double now) {
+    long gc = gcTotalMs();
+    if (loopStartNs != 0 && !simulation && signals.enabled()) {
+      String line = freeze.loop(now, (loopMark - loopStartNs) / 1e6, ownMs, ownPart, ownPartMs, gc - loopGcMs);
+      if (line != null) {
+        DriverStation.reportWarning(line, false);
+      }
+    }
+    loopStartNs = loopMark;
+    loopGcMs = gc;
+    java.util.Arrays.fill(thisNs, 0L);
+  }
+
+  /** What this call took, and its slowest part, kept for noteLoop at the next call. */
+  private void ownLoop() {
+    long total = 0;
+    int slowest = 0;
+    for (int i = 0; i < thisNs.length; i++) {
+      total += thisNs[i];
+      if (thisNs[i] > thisNs[slowest]) {
+        slowest = i;
+      }
+    }
+    ownMs = total / 1e6;
+    ownPart = LOOP_PARTS[slowest];
+    ownPartMs = thisNs[slowest] / 1e6;
+  }
+
   /** The loop's cost, said when it is high: "Sloth Tune's loop: 24.1 ms: motor guard 8.2, ..." */
   private void loopReport(double now) {
+    ownLoop();
     loopCount++;
     if (Double.isNaN(loopWindowS)) {
       loopWindowS = now;
@@ -1611,6 +1666,7 @@ public final class SlothTune {
     double now = clock.getAsDouble();
     loopMark = System.nanoTime();
     try {
+      noteLoop(now);
       trackClient(now);
       trackChassis(now);
       lap(0);

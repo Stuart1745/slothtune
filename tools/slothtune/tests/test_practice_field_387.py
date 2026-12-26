@@ -310,6 +310,37 @@ class AuditFixes(unittest.TestCase):
         self.assertEqual(count(m, dict(ds, brownouts=3)), 3)       # what the match log missed still counts
         self.assertEqual(count(dict(m, events=[]), ds), 1)
 
+    def test_the_program_freezing_is_not_the_link_dropping(self):
+        m = {"name": "m1", "label": "Q1", "events": []}
+        ds = {"name": "ds1", "brownouts": 0, "drops": [],
+              "stalls": [{"at_s": 31.0, "length_s": 0.08, "while_enabled": True},
+                         {"at_s": 40.0, "length_s": 1.0, "while_enabled": False}]}
+        got = {x["kind"]: x for x in postmatch.issues([m], [ds])}
+        self.assertNotIn("ds_drop", got)
+        self.assertEqual((got["ds_stall"]["title"], got["ds_stall"]["level"], sum(got["ds_stall"]["counts"])),
+                         ("The robot program froze for a moment", "warn", 1), "disabled, it is not counted")
+        self.assertIn("still heard the roboRIO", got["ds_stall"]["evidence"][0]["items"][0]["text"])
+        self.assertNotIn("ds_stall", {x["kind"] for x in postmatch.issues([m], [dict(ds, stalls=[])])})
+        # What the session says about them comes first, so it shows however many stalls follow.
+        clues = {"rhythm": {"period_s": 7.7, "count": 55}, "traced": 50, "step": {"name": "robotPeriodic()", "ms": 70},
+                 "scheduler": None}
+        got = {x["kind"]: x for x in postmatch.issues([m], [dict(ds, stall_clues=clues)])}
+        first = got["ds_stall"]["evidence"][0]["items"][0]["text"]
+        self.assertIn("55 of them came 7.7 s apart", first)
+        self.assertIn("robotPeriodic() took 70 ms typically", first)
+        self.assertEqual(sum(got["ds_stall"]["counts"]), 1, "the clue is not one more stall")
+
+    def test_a_full_roborio_and_no_match_log(self):
+        m = {"name": "m1", "label": "Q1", "events": []}
+        ds = {"name": "ds1", "brownouts": 0, "drops": [], "stalls": [],
+              "rio": {"disk_mb": 8.0, "no_log_kept": True, "rev_internal": True, "rev_stopped": False}}
+        got = {x["kind"]: x for x in postmatch.issues([m], [ds])}
+        self.assertEqual((got["no_match_log"]["title"], got["no_match_log"]["level"]), ("The robot keeps no match log", "warn"))
+        self.assertEqual(got["rio_storage"]["worst"], "lowest 8 MB free")
+        self.assertIn("8 MB of storage free", got["rio_storage"]["evidence"][0]["items"][0]["text"])
+        roomy = dict(ds, rio={"disk_mb": 300.0, "no_log_kept": False, "rev_internal": False, "rev_stopped": False})
+        self.assertFalse({"no_match_log", "rio_storage"} & {x["kind"] for x in postmatch.issues([m], [roomy])})
+
     def test_a_2027_driver_station_log_is_matched_by_time(self):
         with tempfile.TemporaryDirectory() as tmp:
             a, b = Path(tmp, "a FIRST_DS.wpilog"), Path(tmp, "b FIRST_DS.wpilog")

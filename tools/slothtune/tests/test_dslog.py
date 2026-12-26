@@ -1,6 +1,7 @@
 """The Driver Station's logs (dslog.py): files built byte by byte in the documented layout, read back."""
 
 import os
+import re
 import struct
 import tempfile
 import unittest
@@ -92,6 +93,36 @@ class SummaryTest(unittest.TestCase):
         self.assertEqual(c["dslog-trip"]["level"], "ok")
         self.assertIn("robot radio (.1)", c["dslog-ping"]["title"])
 
+    def gaps(self, gap):
+        """2 s of driving, the gap's records, 2 s more: what link() and summary() make of it."""
+        recs = [record("teleop", volts=12.4 + 0.01 * (i % 3)) for i in range(100)] + list(gap)
+        recs += [record("teleop", volts=12.4 + 0.01 * (i % 3)) for i in range(100)]
+        log = D.read_dslog(dslog_bytes(recs))
+        return D.link(log), D.summary(log)
+
+    def test_a_gap_where_the_numbers_kept_arriving_is_the_code_not_the_link(self):
+        # Seen in 850 of 988 gaps in real sessions: no mode reported, the battery and CPU still changing.
+        lk, s = self.gaps(record(None, volts=12.3 + 0.02 * i, cpu=0.6 + 0.01 * i) for i in range(4))
+        self.assertEqual(lk["drops"], [])
+        self.assertEqual(lk["stalls"], [{"t": 2.0, "s": 0.08, "enabled": True}])
+        self.assertEqual(s["stalls"], [{"at_s": 2.0, "length_s": 0.08, "while_enabled": True}])
+        self.assertEqual({x["id"]: x["level"] for x in D.checks(s)}["dslog-drops"], "ok", "the link held")
+        # A second long: still the code, however long, while new numbers arrive.
+        lk, _ = self.gaps(record(None, volts=12.3 + 0.01 * (i % 5)) for i in range(50))
+        self.assertEqual((len(lk["drops"]), [x["s"] for x in lk["stalls"]]), (0, [1.0]))
+
+    def test_a_gap_with_nothing_new_is_the_link(self):
+        lk, _ = self.gaps(record(None) for _ in range(6))                  # 120 ms of nothing new
+        self.assertEqual(([d["s"] for d in lk["drops"]], lk["stalls"]), ([0.12], []))
+        lk, _ = self.gaps(record(None, loss=0.4) for _ in range(3))         # short, and packets were lost
+        self.assertEqual(([d["s"] for d in lk["drops"]], lk["stalls"]), ([0.06], []))
+
+    def test_a_short_gap_with_nothing_new_and_nothing_lost_is_left_alone(self):
+        # Three identical records in a row happen 7% of the time with the robot answering: too short to tell.
+        lk, s = self.gaps(record(None) for _ in range(4))
+        self.assertEqual((lk["drops"], lk["stalls"]), ([], []))
+        self.assertEqual((s["drops"], s["stalls"]), ([], []))
+
     def test_a_clean_session(self):
         recs = [record("teleop", trip=3.0) for _ in range(100)]
         c = {x["id"]: x["level"] for x in D.checks(D.summary(D.read_dslog(dslog_bytes(recs))))}
@@ -101,6 +132,108 @@ class SummaryTest(unittest.TestCase):
         recs = [record("teleop", trip=30.0, loss=0.12) for _ in range(100)]
         c = {x["id"]: x["level"] for x in D.checks(D.summary(D.read_dslog(dslog_bytes(recs))))}
         self.assertEqual((c["dslog-trip"], c["dslog-loss"]), ("warn", "warn"))
+
+
+class StallCluesTest(unittest.TestCase):
+    """What a session says about its stalls besides when: seen on a real robot's December sessions, 55 stalls
+    7.70 s apart, the robot's own timing blaming robotPeriodic() and never the command scheduler."""
+
+    def timed(self, stalls, every=385, events=()):
+        """2 s of driving, then ``stalls`` four-record stalls ``every`` records apart."""
+        drive = [record("teleop", volts=12.4 + 0.01 * (i % 3)) for i in range(every - 4)]
+        stall = [record(None, volts=12.3 + 0.02 * i, cpu=0.6 + 0.01 * i) for i in range(4)]
+        recs = drive[:100] + (stall + drive) * stalls
+        return D.summary(D.read_dslog(dslog_bytes(recs)), D.read_dsevents(dsevents_bytes(events)), "s1")
+
+    def test_stalls_the_same_time_apart_are_on_a_timer(self):
+        s = self.timed(6)
+        self.assertEqual([x["at_s"] for x in s["stalls"]][:3], [2.0, 9.7, 17.4])
+        self.assertEqual(s["stall_clues"]["rhythm"], {"period_s": 7.7, "count": 5})
+        why = {x["id"]: x for x in D.checks(s)}["dslog-stall"]
+        self.assertEqual((why["level"], why["title"]), ("warn", "The robot program froze 6 times while enabled (longest 0.08 s)"))
+        self.assertIn("5 of them came 7.7 s apart", why["why"])
+        self.assertIsNone(self.timed(4)["stall_clues"]["rhythm"], "three the same time apart can be chance")
+
+    def test_the_robots_own_timing_names_the_slow_step(self):
+        at = [2 + 7.7 * k for k in range(6)]
+        trace = "\tSmartDashboard.updateValues(): 0.001s\trobotPeriodic(): 0.07s Loop time of 0.02s overrun"
+        s = self.timed(6, events=[(t, trace) for t in at])
+        c = s["stall_clues"]
+        self.assertEqual((c["traced"], c["step"], c["scheduler"]), (6, {"name": "robotPeriodic()", "ms": 70}, None))
+        self.assertIsNone(c["library"])
+        self.assertIn("look at what robotPeriodic() runs besides it", D.stall_words(c))
+        # The command scheduler's own report came with them: its slowest step is the one to look at.
+        named = "CommandScheduler loop overrun \tVision.periodic(): 0.116s\tbuttons.run(): 0.002s"
+        c = self.timed(6, events=[(t, x) for t in at for x in (trace, named)])["stall_clues"]
+        self.assertEqual(c["scheduler"], {"name": "Vision.periodic()", "ms": 116, "count": 6})
+        self.assertIn("the command scheduler named Vision.periodic() (116 ms)", D.stall_words(c))
+
+    def test_the_robot_library_names_whose_time_it_was(self):
+        path = os.path.join(os.path.dirname(D.__file__), "..", "..", "common", "slothtune", "java", "frc", "lib",
+                            "slothtune", "LoopFreeze.java")
+        with open(path, encoding="utf-8") as fh:
+            java = fh.read()
+        fmt = "".join(re.findall(r'"((?:[^"\\]|\\.)*)"', java[java.index("String FORMAT ="):java.index("private int count")]))
+
+        def line(*args):
+            return fmt % args       # the robot's own format: the reader must read what it writes
+
+        ours = line(81, 1, "", 66, "motor data", 61, 0)
+        self.assertEqual(ours, "[slothtune] The robot loop froze for 81 ms (1 time since the last report). Sloth Tune's "
+                               "part: 66 ms, most in motor data (61 ms). Garbage collection: 0 ms.")
+        twice = [(2, "Warning at frc.lib.slothtune.SlothTune.noteLoop(SlothTune.java:1570): " + ours), (2, ours)]
+        lib = self.timed(6, events=twice)["stall_clues"]["library"]
+        self.assertEqual(lib, {"reports": 1, "loop_ms": 81, "own_ms": 66, "part": "motor data", "part_ms": 61,
+                               "gc_ms": 0, "blame": "Sloth Tune's motor data"})
+        blame = lambda *rows: self.timed(6, events=[(2 + 31 * i, line(*r)) for i, r in enumerate(rows)])["stall_clues"]["library"]["blame"]  # noqa: E731
+        self.assertEqual(blame((90, 3, "s", 70, "live data", 2, 72), (88, 2, "s", 66, "live data", 2, 64)), "garbage collection")
+        self.assertEqual(blame((75, 2, "s", 4, "live data", 2, 0)), "the robot's other code")
+        self.assertIn("So the time goes in the robot's other code.",
+                      D.stall_words(self.timed(6, events=[(2, line(75, 2, "s", 4, "live data", 2, 0))])["stall_clues"]))
+        self.assertIsNone(self.timed(6)["stall_clues"]["library"], "robot code without it says nothing")
+
+    def test_no_stall_no_clues(self):
+        s = D.summary(D.read_dslog(dslog_bytes([record("teleop") for _ in range(100)])))
+        self.assertEqual((s["stall_clues"], D.stall_words(s["stall_clues"])), (None, ""))
+        self.assertNotIn("dslog-stall", {x["id"] for x in D.checks(s)})
+
+
+class StorageTest(unittest.TestCase):
+    """The roboRIO's storage, from the messages the Driver Station keeps: on a real roboRIO 1 without a USB
+    stick, REVLib's status logger filled it to 7 MB free, and 1,227 of its 1,249 logs were empty."""
+
+    SAID = [(1, "Info roboRIO: Disk Free 60 MB, Memory Free 30 MB. DS Laptop: CPU 20%"),
+            (2, "[AdvantageKit] No USB stick in the roboRIO 1 (it has no SD card to log to): streaming live to"
+                " AdvantageScope, but no match log is kept. Insert a FAT32 USB stick to keep logs."),
+            (3, "StatusLogger: It is not recommended to log to RoboRIO internal storage. Plug in a flash drive."),
+            (40, "Info roboRIO: Disk Free 8 MB, Memory Free 3 MB. DS Laptop: CPU 20%")]
+
+    def summary(self, events):
+        return D.summary(D.read_dslog(dslog_bytes([record("teleop") for _ in range(100)])),
+                         D.read_dsevents(dsevents_bytes(events)), "s1")
+
+    def test_what_the_messages_say(self):
+        s = self.summary(self.SAID)
+        self.assertEqual(s["rio"], {"disk_mb": 8.0, "no_log_kept": True, "rev_internal": True, "rev_stopped": False})
+        c = {x["id"]: x for x in D.checks(s)}
+        self.assertEqual((c["dslog-nolog"]["level"], c["dslog-storage"]["level"]), ("warn", "warn"))
+        self.assertEqual(c["dslog-storage"]["title"], "The roboRIO's storage is nearly full (8 MB free)")
+        self.assertIn("USB stick", c["dslog-nolog"]["why"])
+
+    def test_room_to_spare_or_nothing_said(self):
+        roomy = self.summary([(1, "Info roboRIO: Disk Free 300 MB, Memory Free 30 MB.")])
+        self.assertEqual(roomy["rio"]["disk_mb"], 300.0)
+        self.assertFalse({"dslog-nolog", "dslog-storage"} & {x["id"] for x in D.checks(roomy)})
+        self.assertIsNone(self.summary([])["rio"])
+        stopped = self.summary([(1, "StatusLogger: Log storage device has less than 5 MB of free space remaining."
+                                    " Logging has been stopped automatically due to low disk space.")])
+        self.assertTrue(D.storage_low(stopped["rio"]), "REV's logger stopping is enough, without the disk's number")
+
+    def test_the_words_are_the_robot_librarys_own(self):
+        path = os.path.join(os.path.dirname(D.__file__), "..", "..", "common", "slothtune", "java", "frc", "lib",
+                            "slothtune", "AkLogging.java")
+        with open(path, encoding="utf-8") as fh:
+            self.assertIn("no match log is kept", fh.read())
 
 
 class JerkyTest(unittest.TestCase):

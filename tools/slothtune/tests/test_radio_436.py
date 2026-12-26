@@ -265,7 +265,7 @@ class TheDriverStationsLog(unittest.TestCase):
 
     def test_a_session_that_never_heard_the_robot(self):
         lk = D.link(D.read_dslog(ds_bytes([record(None) for _ in range(50)])))
-        self.assertEqual(lk, {"drops": [], "signal": None, "mbit": None})
+        self.assertEqual(lk, {"drops": [], "stalls": [], "signal": None, "mbit": None})
 
 
 class TheDriverStationsDropsInBuildQuality(unittest.TestCase):

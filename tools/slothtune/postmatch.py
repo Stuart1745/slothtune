@@ -808,6 +808,23 @@ CATALOG = {
                "Make fewer new objects in each loop."),
             _c("rare", "The roboRIO's CPU full", "The Driver Station log's CPU.", "Less work each loop.")],
         "learn": ["zero_order_hold"]},
+    "ds_stall": {
+        "title": "The robot program froze for a moment", "level": "warn",
+        "what": "The Driver Station kept hearing the roboRIO, but the robot program reported nothing for three "
+                "loops or more: its loop was stuck, and the motors kept their last command until it came back. "
+                "This is the code, not the radio or a cable. In a tuning session, Sloth Tune sending gains does "
+                "it too, and that is expected.",
+        "causes": [
+            _c("common", "A motor controller configured while the robot runs: the call waits for the controller "
+               "to answer", "Search the robot code for configure( outside the constructors.", "Configure once, "
+               "when the code starts."),
+            _c("common", "Too much work in a loop: vision, path building, writing a file, or printing every loop",
+               "AdvantageScope: LoggedRobot/FullCycleMS and UserCodeMS at that time.", "Move the slow work out "
+               "of the loop, or do it once."),
+            _c("less common", "Java's garbage collection pausing", "AdvantageScope: LoggedRobot/GCTimeMS.",
+               "Make fewer new objects in each loop."),
+            _c("rare", "The roboRIO's CPU full", "The Driver Station log's CPU.", "Less work each loop.")],
+        "learn": ["zero_order_hold"]},
     "ds_drop": {
         "title": "The Driver Station lost the robot", "level": "bad",
         "what": "The Driver Station heard nothing from the robot for a while: on the field, the robot stops.",
@@ -896,6 +913,27 @@ CATALOG = {
                "sits.", "Mount it high and in the open."),
             _c("rare", "A failing radio", "The same in every place and every match.", "Swap the radio.")],
         "learn": ["robot_network"]},
+    "no_match_log": {
+        "title": "The robot keeps no match log", "level": "warn",
+        "what": "When the robot code started it said it has nowhere to keep a match log. After the match then has "
+                "only the Driver Station's log to go on: no motors, no currents, no commands.",
+        "causes": [
+            _c("common", "No USB stick in the roboRIO (a roboRIO 1 has no SD card to log to)", "Look at the "
+               "roboRIO's two USB ports.", "Put a FAT32 USB stick in one and restart the robot code."),
+            _c("less common", "The stick is there but can't be written: the wrong format, or full", "The robot "
+               "code's first messages in the Driver Station say where it logs.", "Format it FAT32, or empty it.")],
+        "learn": []},
+    "rio_storage": {
+        "title": "The roboRIO's storage is nearly full", "level": "warn",
+        "what": "The roboRIO has little storage left. Logs stop being kept, and a deploy can fail.",
+        "causes": [
+            _c("common", "REVLib's status logger writing to the roboRIO's own storage: without a USB stick it logs "
+               "every SPARK there, deletes its oldest logs under 50 MB free and stops under 5 MB", "The Driver "
+               "Station's messages: 'It is not recommended to log to RoboRIO internal storage'.", "Put a FAT32 USB "
+               "stick in the roboRIO: REV's logs and the match logs then go there."),
+            _c("common", "Old logs left on the roboRIO", "The folder /home/lvuser/logs on the roboRIO.",
+               "Download the ones worth keeping, then delete them.")],
+        "learn": []},
 }
 
 
@@ -1027,6 +1065,20 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
             for x in d.get("drops") or []:
                 add("ds_drop", None, i, f"{x['at_s']:g} s into the session: no robot for {x['length_s']:g} s"
                     + (" while enabled" if x["while_enabled"] else "") + ".", dsrc, x["length_s"])
+            for x in d.get("stalls") or []:
+                if x["while_enabled"]:      # disabled, nothing was being driven, and a deploy does it too
+                    add("ds_stall", None, i, f"{x['at_s']:g} s into the session: the robot program reported nothing "
+                        f"for {x['length_s']:g} s while enabled; the Driver Station still heard the roboRIO.",
+                        dsrc, x["length_s"])
+            clue = dslog.stall_words(d.get("stall_clues"))
+            if clue and ("ds_stall", None) in groups and groups[("ds_stall", None)]["items"][i]:
+                # First, so it shows however many stalls follow: when they come, and what the robot blamed.
+                groups[("ds_stall", None)]["items"][i].insert(0, {"text": clue, "source": dsrc})
+            rio = d.get("rio") or {}
+            if rio.get("no_log_kept"):
+                add("no_match_log", None, i, "The robot code said at startup that no match log is kept.", dsrc)
+            if dslog.storage_low(rio):
+                add("rio_storage", None, i, dslog.storage_words(rio), dsrc, rio.get("disk_mb"))
             # The match log's own brownouts are the same ones: only what it missed is added, or each counted twice.
             logged = (groups.get(("brownout", None)) or {}).get("counts", [0] * n)[i]
             for _ in range((d.get("brownouts") or 0) - logged):
@@ -1071,8 +1123,10 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
         vals = [v for v in vals if isinstance(v, (int, float)) and math.isfinite(v)]
         if kind in ("brownout", "near_miss") and vals:
             worst = f"lowest {min(vals):.1f} V"
-        elif kind in ("dropout", "ds_drop") and vals:
+        elif kind in ("dropout", "ds_drop", "ds_stall") and vals:
             worst = f"longest {max(vals):.2f} s"
+        elif kind == "rio_storage" and vals:
+            worst = f"lowest {min(vals):g} MB free"
         elif kind == "radio_lost" and vals:
             worst = f"longest {max(vals):.0f} s"
         evidence = [{"match": matches[i]["label"], "file": matches[i]["name"], "count": g["counts"][i],

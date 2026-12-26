@@ -231,6 +231,39 @@ blank), whether AdvantageKit 26.0.2 on a roboRIO fills PDH channels 4 and 5 (one
 writes them into channel 3; it looks unused, and a real log settles it), and every "look between A and
 B" until each robot's cable order is confirmed.
 
+## What the Driver Station's own logs showed (2026-12-25)
+
+The laptop holds 48 Driver Station sessions from December, 24 with a robot, 4.1 hours connected. Read
+with scripts that print counts only, they changed three things.
+
+- **A dropped link and a frozen program are told apart.** The reader called every gap of 60 ms or more
+  with no robot mode a dropped link: 988 of them, 553 while enabled. In 850 the battery, CPU and CAN
+  numbers kept arriving, so the roboRIO was there and the robot program was not. Now a gap where the
+  numbers keep changing is a stall ("The robot program froze for a moment"), a gap with nothing new for
+  120 ms, or a shorter one with lost packets beside it, is a drop, and a short gap with nothing new and
+  nothing lost is left alone (three identical records in a row happen 7% of the time on a good link).
+  The same sessions now read as 96 drops and 850 stalls. The robot's own loop-overrun message is within
+  a second of 765 of the 850.
+- **A stall says what the session knows about it.** One robot's stalls came 7.70 s apart, 55 times, on
+  two different days: a timer, not a loose wire. WPILib's own timing at those moments names
+  `robotPeriodic()` (about 70 ms) and the command scheduler never reports running long, so the time goes
+  in what `robotPeriodic()` runs besides the scheduler. Both are now said with the finding. What runs
+  every 7.7 s is not known: the tests Sloth Tune ran do not line up with it (762 of 850 stalls have no
+  test near), and neither does the free space on the roboRIO.
+- **The robot library names a frozen loop.** Its five-second average cannot show a 70 ms loop every
+  7.7 s (it moves the average 0.2 ms). `LoopFreeze` says, at most every 30 s while enabled, how long
+  the longest loop took, how much of it was Sloth Tune's own call and which part, and how much was
+  Java's garbage collector. The line lands in the Driver Station's messages, so it is there without a
+  match log, and the reader turns it into "the time goes in ...".
+- **A full roboRIO is a finding.** That robot is a roboRIO 1 with no USB stick. The robot code said so
+  at every start ("no match log is kept"), REVLib's status logger wrote to the roboRIO's own storage
+  instead (its own message: not recommended), filled it to 7 MB free, deleted its oldest logs under
+  50 MB and stopped under 5 MB. That is why 1,227 of the 1,249 REV logs pulled from it are empty, and
+  why there is no match log from it at all. "The robot keeps no match log" and "The roboRIO's storage
+  is nearly full" now show in After the match and in the link check.
+
+No session has Wi-Fi numbers, so their scale is still unjudged.
+
 ## Later, or not
 
 - Later: a map of where in the picture a camera's calibration is weak; slow-drift alarms across
