@@ -296,6 +296,19 @@ const MechShape = (() => {
     }
   }
 
+  // Decision 456: whether the robot's code is using a saved table. It reads slothtune.json once, when it
+  // starts, so a table saved since then is in the file and not yet on the robot.
+  function loadedWords(rep, of, kind) {
+    const t = ((rep.robot_tables || {})[of] || {})[kind];
+    if (!t) return "";
+    const what = kind === "hold" ? "holding table" : "limits table";
+    const why = "The robot reads the file once, when its code starts";
+    if (t.state === "loaded") return `<p><span class="ok-t">The robot has loaded the saved ${what}</span>${kind === "hold" && t.points ? ` (${t.points} points)` : ""}.</p>`;
+    if (t.state === "old") return `<p class="warn-ink">The robot is still using an earlier ${what}, not the one saved now. ${why}: deploy the robot code to load this one.</p>`;
+    if (t.state === "none") return `<p class="warn-ink">The robot has not loaded the saved ${what}. ${why}: deploy the robot code.</p>`;
+    return `<p class="warn-ink">The robot is using a ${what} that is no longer saved. ${why}: deploy the robot code to drop it.</p>`;
+  }
+
   function holdWords(rep) {
     const c = rep.curve, p = c.plain, u = shownIn(st.name), t = rep.table, out = [];
     if (!p) return `<p class="warn-ink">No pose it can take in this travel.</p>`;
@@ -317,6 +330,7 @@ const MechShape = (() => {
       out.push(`<p class="muted">Saved with the shape as a table${rep.saved_table === "measured" ? " (the one measured on the robot is kept: this prediction doesn't replace it)" : ""}. The robot code asks it:
         <span class="mono">${t.with ? `gravityVolts(reading, ${esc(t.with)} reading)` : "gravityVolts(reading)"}</span>.${t.also ? ` It was worked out with ${Object.entries(t.also).map(([n, r]) => `${esc(n)} at ${n3(r * U.sys(units(n)).k)} ${esc(U.sys(units(n)).label)}`).join(", ")}, which changes it too.` : ""}</p>`);
     }
+    out.push(loadedWords(rep, rep.name, "hold"));
     return out.join("");
   }
 
@@ -345,7 +359,8 @@ const MechShape = (() => {
       <div><p>${Math.round((sh.clear_share || 0) * 100)}% of the pairs are clear${by ? `; the rest: ${by}` : ""}.${L.held ? ` <span class="muted">With ${Object.entries(L.held).map(([n, r]) => `${esc(n)} held at ${n3(r * U.sys(units(n)).k)} ${esc(U.sys(units(n)).label)}`).join(", ")}: move it and look again.</span>` : ""}</p>
       ${L.box ? `<p>Safe in any combination: <b>${esc(a)} ${n3(L.box[a].min * ua.k)} to ${n3(L.box[a].max * ua.k)} ${esc(ua.label)}</b>, <b>${esc(b)} ${n3(L.box[b].min * ub.k)} to ${n3(L.box[b].max * ub.k)} ${esc(ub.label)}</b>. ${use}</p>` : ""}
       ${pickRows.length ? `<p class="muted">${esc(b)} may go further where ${esc(a)} lets it: ${pickRows.map(r => `at ${n3(r.at * ua.k)} ${esc(ua.label)}, ${n3(r.min * ub.k)} to ${n3(r.max * ub.k)}`).join("; ")} ${esc(ub.label)}.
-        Saved with the shape as a table: the robot warns when ${esc(b)} is outside it, and the code can ask <span class="mono">allowed(reading, ${esc(a)} reading)</span>.</p>` : ""}</div></div>`;
+        Saved with the shape as a table: the robot warns when ${esc(b)} is outside it, and the code can ask <span class="mono">allowed(reading, ${esc(a)} reading)</span>.</p>` : ""}
+      ${loadedWords(rep, (rep.keepout || {}).of || rep.name, "limits")}</div></div>`;
   }
 
   function drawMap(cv, L) {

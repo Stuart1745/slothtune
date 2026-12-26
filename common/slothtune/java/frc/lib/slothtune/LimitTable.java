@@ -58,6 +58,15 @@ final class LimitTable {
     return new LimitTable(with, from, to, min, max);
   }
 
+  /** Every limit in it added up: tells this table from a newer one of the same size (decision 456). */
+  double sum() {
+    double total = 0;
+    for (int i = 0; i < min.length; i++) {
+      total += (Double.isFinite(min[i]) ? min[i] : 0) + (Double.isFinite(max[i]) ? max[i] : 0);
+    }
+    return total;
+  }
+
   /** The lowest reading allowed with the other mechanism at {@code other}; NaN where nothing is. */
   double low(double other) {
     return end(other, true);

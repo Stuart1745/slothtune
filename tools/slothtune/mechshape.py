@@ -878,6 +878,61 @@ def save_edits(data, saved, registered=None, readings=None, replace=()):
     return edits
 
 
+SUM_TOL = 0.02  # the robot says a table's sum to two decimals: closer than this is the same table
+
+
+def _table_sum(values):
+    """Every number in a saved table added up (one row or several; a null adds nothing), as the robot's
+    HoldTable.sum and LimitTable.sum do."""
+    total = 0.0
+    for v in values if isinstance(values, list) else []:
+        if isinstance(v, list):
+            total += _table_sum(v)
+        elif isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v):
+            total += v
+    return total
+
+
+def robot_loaded(entry, loaded):
+    """Decision 456: whether the robot's code is using the tables saved for a mechanism. ``entry`` is its
+    slothtune.json entry and ``loaded`` what the robot says it loaded (:func:`link.parse_tables`).
+
+    None when the robot doesn't say (its library is from before decision 456). Else ``{"hold": {...},
+    "limits": {...}}``, a table left out when none is saved and none is loaded, each ``{"state",
+    "points"}``: ``"loaded"`` the saved one is the one the robot has; ``"old"`` it has another one (this
+    one was saved after its code started); ``"none"`` it has none; ``"gone"`` it has one that is no
+    longer saved. The robot reads the file once, when its code starts, so anything but ``"loaded"``
+    means deploy the robot code."""
+    if loaded is None:
+        return None
+    entry = entry if isinstance(entry, dict) else {}
+    same = lambda said, ours: said is None or abs(said - ours) <= SUM_TOL   # noqa: E731
+    out = {}
+    g, has = entry.get("gravity"), loaded.get("hold")
+    volts = g.get("volts") if isinstance(g, dict) else None
+    if isinstance(volts, list) and volts:
+        ours = {"source": "measured" if g.get("source") == "measured" else "shape",
+                "points": len(volts[0]) if isinstance(volts[0], list) else len(volts),
+                "with": g.get("with") if isinstance(g.get("with"), str) else ""}
+        if not has:
+            out["hold"] = {"state": "none", "points": ours["points"]}
+        else:
+            match = all(has.get(k) == v for k, v in ours.items()) and same(has.get("sum"), _table_sum(volts))
+            out["hold"] = {"state": "loaded" if match else "old", "points": has.get("points")}
+    elif has:
+        out["hold"] = {"state": "gone", "points": has.get("points")}
+    k, has = entry.get("keepout"), loaded.get("limits")
+    if isinstance(k, dict) and isinstance(k.get("min"), list) and k["min"]:
+        if not has:
+            out["limits"] = {"state": "none", "points": len(k["min"])}
+        else:
+            match = has.get("with") == k.get("with") and same(has.get("sum"), _table_sum(k["min"]) + _table_sum(k.get("max")))
+            out["limits"] = {"state": "loaded" if match else "old", "points": len(k["min"])}
+    elif has:
+        out["limits"] = {"state": "gone", "points": None}
+    return out
+
+
 def measured(name, data, registered, m, when=""):
     """Decision 411: what a measuring run says of the volts that hold ``name`` still, beside what its
     shape predicts. ``m`` is the run's map (:func:`holdmap.measure`) and ``when`` its date.

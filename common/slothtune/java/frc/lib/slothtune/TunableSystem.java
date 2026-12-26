@@ -371,6 +371,28 @@ public final class TunableSystem {
     return Double.isNaN(hi) ? max : Math.min(max, hi);
   }
 
+  /** Decision 456: which saved tables this system loaded, as {@link SlothTuneTopics#SYSTEMS_TABLES} lists them. */
+  String tablesLoaded() {
+    return tablesLoaded(gravity, keepout);
+  }
+
+  static String tablesLoaded(HoldTable gravity, LimitTable keepout) {
+    StringBuilder out = new StringBuilder();
+    if (gravity != null) {
+      out.append("hold|").append("measured".equals(gravity.source) ? "measured" : "shape").append('|')
+          .append(gravity.points()).append('|').append(gravity.with).append('|')
+          .append(String.format(Locale.ROOT, "%.2f", gravity.sum()));
+    }
+    if (keepout != null) {
+      if (out.length() > 0) {
+        out.append(';');
+      }
+      out.append("limits|").append(keepout.with).append('|')
+          .append(String.format(Locale.ROOT, "%.2f", keepout.sum()));
+    }
+    return out.toString();
+  }
+
   /** Says at startup which saved tables it loaded, so a table the code isn't using yet is no secret. */
   void sayTables() {
     if (gravity != null) {

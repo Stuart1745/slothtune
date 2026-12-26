@@ -298,6 +298,12 @@ And five that need no robot:
   measure how much rounds differ. When this robot's earlier runs repeated the same gains (same place,
   same other settings), their spread is used until the tune's own rounds have measured it, which saves
   two rounds on each start. The winner is still run again against the starting gains.
+- **456. Whether the robot loaded a saved table.** A holding table or a limits table saved from Shape
+  and limits is in the file; the robot reads the file once, when its code starts. The robot now says
+  which tables each mechanism loaded, with their size and their numbers added up, and Shape and limits
+  compares that with the file: "the robot has loaded the saved table", or an orange line that says it
+  is still using an earlier one (or none) and to deploy the robot code. Without a robot, or with an
+  older library on it, the page says nothing.
 
 ## When the robots are back, in order
 
@@ -320,7 +326,9 @@ least time, about an hour for both robots.
    so in the Driver Station's messages.
 6. **The PDH.** Clear its remembered faults once in REV Hardware Client (the library never does), then
    check that the first real match log has the PDH's currents for every port.
-7. **Smaller checks:** the label on one of the roboRIO 1 robot's drive motors (Vortex or NEO); the tag
+7. **After any table is saved** (a mechanism's holding volts or its limits, Systems tab, Shape and
+   limits): deploy the robot code, then look for "the robot has loaded the saved table" on that page.
+8. **Smaller checks:** the label on one of the roboRIO 1 robot's drive motors (Vortex or NEO); the tag
    check on a real match log (decision 396); the Wi-Fi numbers' scale, from the first session that has
    them.
 

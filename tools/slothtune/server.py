@@ -2989,7 +2989,7 @@ def api_systems_shape(body):
         data["frame"] = b["frame"]
     if isinstance(b.get("keepouts"), list):
         data["keepouts"] = b["keepouts"]
-    reg = _cad_registered()
+    reg = live = _cad_registered()
     if name not in reg and b.get("units"):
         reg = dict(reg, **{name: {"name": name, "kind": b.get("kind", ""), "units": b["units"]}})
     readings = b.get("readings") if isinstance(b.get("readings"), dict) else None
@@ -3000,6 +3000,14 @@ def api_systems_shape(body):
                        if isinstance((reg.get(n) or {}).get("position"), (int, float)) and math.isfinite(reg[n]["position"])}
         out["saved_table"] = (entries[name].get("gravity") or {}).get("source")
         out["saved_measured"] = (entries[name].get("gravity") or {}).get("measured")
+        # Decision 456: whether the robot's code has loaded the tables the file holds. It reads the file
+        # once, when it starts, so a table saved since then is in the file and not yet on the robot.
+        out["robot_tables"] = {}
+        for n in out["names"]:
+            if n in live:
+                use = mechshape.robot_loaded((saved.get("systems") or {}).get(n), live[n].get("tables"))
+                if use is not None:
+                    out["robot_tables"][n] = use
         try:
             out["measured"] = _measured_hold(name, data, reg)
         except Exception as e:  # noqa: BLE001 - optional: a run that can't be read never costs the view

@@ -239,6 +239,10 @@ SYSTEMS_VELOCITY = SYSTEMS + "Velocity"
 SYSTEMS_GOAL = SYSTEMS + "Goal"
 SYSTEMS_LIMITS = SYSTEMS + "Limits"
 SYSTEMS_LIMITS_FROM = SYSTEMS + "LimitsFrom"
+# Decision 456: the saved tables each system loaded, one string a system: "hold|measured|33||41.20" and
+# "limits|Lift|310.00" joined by ";" (the last number is the table added up); "" when it loaded none.
+# Not published at all by an older library.
+SYSTEMS_TABLES = SYSTEMS + "Tables"
 SYSTEMS_HOMED = SYSTEMS + "Homed"
 SYSTEMS_GAIN_NAMES = SYSTEMS + "GainNames"
 SYSTEMS_CONTROL = SYSTEMS + "Control"

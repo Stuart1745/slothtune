@@ -435,6 +435,16 @@ public final class SlothTuneTopics {
   /** Where each system's limits came from: "slothtune.json", "moved by hand", or "". */
   public static final String SYSTEMS_LIMITS_FROM = SYSTEMS + "LimitsFrom";
   /**
+   * Decision 456: the saved tables each system loaded from slothtune.json, one string a system, so the
+   * page can say the robot is using a table and not only that the file has one. Parts joined by
+   * {@code ;}: {@code hold|measured|33||41.20} (its holding volts: {@code measured} or {@code shape},
+   * how many points, the mechanism whose position it is also looked up by, empty for none, and every
+   * number in it added up) and {@code limits|Lift|310.00} (limits by another mechanism's position,
+   * and every limit added up). The sum tells a table from a newer one of the same size, saved since
+   * the code started. Empty: it loaded none.
+   */
+  public static final String SYSTEMS_TABLES = SYSTEMS + "Tables";
+  /**
    * Whether each system's limits fit this boot's position readings: an absolute sensor, limits moved
    * by hand this boot, or homed this boot. A pivot or elevator that isn't is never moved by a test.
    */

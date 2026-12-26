@@ -163,6 +163,29 @@ def parse_model(text):
     return {"values": values, "measured": when} if values else None
 
 
+def parse_tables(text):
+    """Decision 456: the saved tables a system loaded from slothtune.json, from its
+    ``"hold|measured|33|Lift|41.20;limits|Lift|310.00"``: ``{"hold": {"source", "points", "with", "sum"},
+    "limits": {"with", "sum"}}`` with only the ones it loaded, so ``{}`` when it loaded none. None when
+    the robot doesn't say (robot code from before decision 456): not the same as none loaded."""
+    if text is None:
+        return None
+
+    def number(fields, i, kind):
+        try:
+            return kind(fields[i])
+        except (IndexError, ValueError):
+            return None
+    out = {}
+    for part in str(text).split(";"):
+        f = part.split("|")
+        if f[0] == "hold" and len(f) >= 4:
+            out["hold"] = {"source": f[1], "points": number(f, 2, int), "with": f[3], "sum": number(f, 4, float)}
+        elif f[0] == "limits" and len(f) >= 2:
+            out["limits"] = {"with": f[1], "sum": number(f, 2, float)}
+    return out
+
+
 @dataclass
 class TestResult:
     """What came back from one test run."""
@@ -733,6 +756,7 @@ class RobotLink:
         """Every mechanism the robot code registered (TunableSystem), with its live state, limits
         and gains: ``[{"index", "name", "kind", "units", "motors", "position", "velocity", "goal",
         "min", "max", "max_velocity", "max_accel", "limits_from", "gains": {name: {value, min, max}},
+        "tables" (decision 456: the saved tables the robot loaded, :func:`parse_tables`; None when its library doesn't say),
         "control", "homed"}]``: ``control`` is the mode its code runs its SPARK in ("Position", "Velocity", ...);
         ``homed`` whether its limits fit this boot's readings (robot code from before homing says nothing,
         read as homed: that code doesn't ask)."""
@@ -742,6 +766,7 @@ class RobotLink:
         kinds, units, motors, frm = col(C.SYSTEMS_KINDS), col(C.SYSTEMS_UNITS), col(C.SYSTEMS_MOTORS), col(C.SYSTEMS_LIMITS_FROM)
         control = col(C.SYSTEMS_CONTROL)
         models = col(C.SYSTEMS_MODEL)
+        tabs = col(C.SYSTEMS_TABLES)
         homed = list(self.get("bool[]", C.SYSTEMS_HOMED))
         pos, vel, goal, lim = num(C.SYSTEMS_POSITION), num(C.SYSTEMS_VELOCITY), num(C.SYSTEMS_GOAL), num(C.SYSTEMS_LIMITS)
         at = lambda xs, i, d=None: xs[i] if i < len(xs) else d
@@ -760,7 +785,7 @@ class RobotLink:
                         "min": at(lim, 4 * i), "max": at(lim, 4 * i + 1), "max_velocity": at(lim, 4 * i + 2),
                         "max_accel": at(lim, 4 * i + 3), "limits_from": at(frm, i, ""), "gains": gains.get(n, {}),
                         "control": at(control, i, ""), "homed": bool(at(homed, i, True)),
-                        "model": parse_model(at(models, i, ""))})
+                        "model": parse_model(at(models, i, "")), "tables": parse_tables(at(tabs, i))})
         return out
 
     def set_system_gains(self, values, timeout=3.0):

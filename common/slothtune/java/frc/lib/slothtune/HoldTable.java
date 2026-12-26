@@ -107,6 +107,17 @@ final class HoldTable {
     return rows[0].length;
   }
 
+  /** Every number in it added up: tells this table from a newer one of the same size (decision 456). */
+  double sum() {
+    double total = 0;
+    for (double[] row : rows) {
+      for (double v : row) {
+        total += v;
+      }
+    }
+    return total;
+  }
+
   /** Where {@code x} is from {@code lo} (0) to {@code hi} (1), held at the ends. */
   static double share(double x, double lo, double hi) {
     return hi > lo ? Math.max(0.0, Math.min(1.0, (x - lo) / (hi - lo))) : 0.0;

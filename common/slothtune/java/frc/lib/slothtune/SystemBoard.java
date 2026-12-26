@@ -31,6 +31,7 @@ final class SystemBoard {
   private final StringArrayPublisher motors;
   private final StringArrayPublisher gainNames;
   private final StringArrayPublisher limitsFrom;
+  private final StringArrayPublisher tables;
   private final BooleanArrayPublisher homed;
   private final StringArrayPublisher control;
   private final StringArrayPublisher model;
@@ -57,6 +58,7 @@ final class SystemBoard {
     motors = nt.getStringArrayTopic(SlothTuneTopics.SYSTEMS_MOTORS).publish();
     gainNames = nt.getStringArrayTopic(SlothTuneTopics.SYSTEMS_GAIN_NAMES).publish();
     limitsFrom = nt.getStringArrayTopic(SlothTuneTopics.SYSTEMS_LIMITS_FROM).publish();
+    tables = nt.getStringArrayTopic(SlothTuneTopics.SYSTEMS_TABLES).publish();
     homed = nt.getBooleanArrayTopic(SlothTuneTopics.SYSTEMS_HOMED).publish();
     control = nt.getStringArrayTopic(SlothTuneTopics.SYSTEMS_CONTROL).publish();
     model = nt.getStringArrayTopic(SlothTuneTopics.SYSTEMS_MODEL).publish();
@@ -135,6 +137,7 @@ final class SystemBoard {
     double[] gl = new double[n];
     double[] lim = new double[4 * n];
     String[] from = new String[n];
+    String[] loaded = new String[n];
     boolean[] hm = new boolean[n];
     for (int i = 0; i < n; i++) {
       TunableSystem s = systems.get(i);
@@ -147,12 +150,14 @@ final class SystemBoard {
       lim[4 * i + 2] = s.maxVelocity;
       lim[4 * i + 3] = s.maxAccel;
       from[i] = s.limitsFrom;
+      loaded[i] = s.tablesLoaded();
     }
     position.set(pos);
     velocity.set(vel);
     goal.set(gl);
     limits.set(lim);
     limitsFrom.set(from);
+    tables.set(loaded);
     homed.set(hm);
     if (loops++ % 25 == 0) {
       // Twice a second: the mode each SPARK's code runs it in. Not while a test runs it by voltage

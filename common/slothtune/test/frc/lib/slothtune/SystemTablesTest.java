@@ -33,6 +33,20 @@ class SystemTablesTest {
   }
 
   @Test
+  void aSystemSaysWhichSavedTablesItLoaded() {
+    // Decision 456: the page shows the robot is using a table, not only that the file has one.
+    SlothTuneConfig c = config();
+    // tools/slothtune/tests/test_tables_loaded_456.py reads these same strings against the same file.
+    assertEquals("hold|shape|5||30.00",
+        TunableSystem.tablesLoaded(c.systemGravity.get("Arm"), c.systemKeepouts.get("Arm")));
+    assertEquals("hold|measured|3|Lift|42.00;limits|Lift|100.00",
+        TunableSystem.tablesLoaded(c.systemGravity.get("Wrist"), c.systemKeepouts.get("Wrist")));
+    assertEquals("limits|Arm|100.00",
+        TunableSystem.tablesLoaded(c.systemGravity.get("Elbow"), c.systemKeepouts.get("Elbow")));
+    assertEquals("", TunableSystem.tablesLoaded(null, null), "none loaded: empty, which is not the same as not said");
+  }
+
+  @Test
   void theHoldingVoltsAreStraightLinesBetweenPointsAndHeldAtTheEnds() {
     SlothTuneConfig c = config();
     HoldTable arm = c.systemGravity.get("Arm");
