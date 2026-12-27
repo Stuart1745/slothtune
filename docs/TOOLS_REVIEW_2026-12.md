@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 484)
+## Through the night (2026-12-26 to 27, decisions 475 to 486)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -628,6 +628,43 @@ sessions). Two sweeps came back clean. Two found gaps.
   decide:** 85 of the 96 are shorter than a quarter second and 68 of those came with the robot
   disabled, yet After the match lists every one under a red "The Driver Station lost the robot". A
   row that is red only when one came with the robot enabled would be truer.
+- **485. REVLib's "timed out while waiting for Period Status" is a controller off the bus.** REVLib
+  prints "timed out while waiting for ..." for two different things. As the code sets a controller
+  up ("Set parameter ID", "Persist Parameters", "Unable to retrieve SPARK firmware version") it is
+  a setting that wasn't taken. "Period Status" (also "Frame Mgr: Period Status") is a report the
+  controller sends by itself: the code read a value and the report that carries it had not come.
+  Decision 476 read both as "didn't answer when sent its settings". They are now told apart. When
+  Sloth Tune's motor check said a controller dropped within 10 s of REVLib's first line, it is
+  that drop: the drop's own line says REVLib said so too, and for how long. For a controller that
+  never answered its settings it is that controller, said in that line. Else it is its own finding,
+  "stopped reporting on the CAN bus", a warning from 3 different seconds of it, with its own causes
+  in After the match (a loose CAN plug, the controller restarting as its power dips, old firmware)
+  and the Troubleshoot checks a dropped controller answers. Controllers the motor check said dropped
+  within 2 s of each other are now called one cause, with what they share to look at.
+  *The real sessions: in one, five controllers dropped mid-drive at 23 s and REVLib printed the
+  line for five CAN IDs from 23 s to the end, 60 s later. After the match showed that as a second
+  trouble, "Didn't answer when sent its settings", 61 times, with a setting's causes. It is now the
+  one row, and its text says they dropped in the same moment and were still gone 60 s later. The
+  robot's loop also froze for 540 ms in the half second before the motor check said so. Seven
+  other sessions have the line once, for one controller, in the first second: a note, as before.*
+- **486. A session where the robot code never finished starting is the one to read.** The link
+  check, Troubleshoot and After the match all skipped a session with no robot mode in any record,
+  as one that "never heard the robot". But the roboRIO answers before the robot code does, and
+  sends its battery reading with or without code. A session where a real roboRIO answered for 30 s
+  or more and the code never reported is now read: the link check fails with "The robot code never
+  finished starting", and says what the libraries said meanwhile; Troubleshoot's "Communications,
+  but no robot code" has its first check answered; After the match has it as a session with a red
+  row; the timeline marks the time. A start that took 30 s or more and then reported is a warning.
+  A session where the code crashed as it started is read by the link check too (it was skipped
+  the same way). A simulator is told apart by its battery reading one number all session.
+  *The real sessions: from the roboRIO's first answer to the code's first report took 10 to 17 s
+  in 30 starts. In the newest session it never came: 260 s, the code setting up four controllers
+  that didn't answer (the ones that had dropped two minutes before), until the robot was switched
+  off. The tool showed the session before it. Fourteen sessions of about 15 s on another day are
+  one crash loop: the Driver Station began a new log each time the code started. Five sessions are
+  the simulator: 12.0 V in every record.* **For Stuart to decide:** those fourteen are read by the
+  link check when one is the newest, but are not rows in After the match (fourteen rows would bury
+  the rest). A crash loop folded into the session after it would show there.
 
 Looked at and left alone, so nobody chases them again:
 
@@ -683,8 +720,10 @@ least time, about an hour for both robots.
    matches what is there, that the log being written is marked kept, and that the room free goes up.
 4. **The one-plug check on each robot** (Wiring tab, decision 426). It proves the CAN chain order and
    the PDH ports; until then every "look between A and B" is marked unproven. On the roboRIO 1 robot,
-   look at the CAN chain first: in its last session five controllers dropped off the bus together
-   and six did not answer as the code started (decision 476).
+   look at the CAN chain first: in its last driven session five controllers dropped off the bus
+   together, mid-drive, and stayed off, and in the session after it the robot code never finished
+   starting because four of them still didn't answer (decisions 485 and 486). With the robot on,
+   read the status light of each of those controllers before touching anything.
 5. **Peashooter: ten enabled minutes with the CAN listener on.** Off the field then shows what it heard
    and what it cost each loop. If it cost more than half a millisecond it switched itself off and said
    so in the Driver Station's messages.

@@ -129,8 +129,9 @@ class TroubleshootTest(unittest.TestCase):
         self.assertEqual(q["auto"]["monitor"], ["module_off_can"])
         # Decision 476 added what the robot said in the Driver Station's last session; 477 the same from
         # the robot's last match log.
-        self.assertEqual(q["auto"].get("net"), ["dslog-spark-config", "dslog-can-gone", "robotlog-spark-config",
-                                                "robotlog-can-gone"])
+        # Decision 485: and REVLib saying a controller's own reports stopped coming.
+        self.assertEqual(q["auto"].get("net"), ["dslog-spark-config", "dslog-can-gone", "dslog-spark-quiet",
+                                                "robotlog-spark-config", "robotlog-can-gone", "robotlog-spark-quiet"])
 
 
 class PracticeFaultTest(unittest.TestCase):

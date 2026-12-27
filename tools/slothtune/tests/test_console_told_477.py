@@ -41,7 +41,7 @@ class Reads(unittest.TestCase):
     def test_one_record_of_the_console_can_hold_several_lines(self):
         told = D.told_from_console([(40.0 + i, GONE.format(n="Intake") + "\n" + BUTTON) for i in range(6)])
         self.assertEqual(sorted(told), ["can_gone", "joystick"])
-        self.assertEqual(told["can_gone"], [{"name": "Intake", "times": 6}])
+        self.assertEqual(told["can_gone"], [{"name": "Intake", "times": 6, "at_s": 40}])
         self.assertEqual(told["joystick"], [{"what": "Button 7", "port": 0, "times": 6}])
 
     def test_what_only_the_driver_station_hears_is_left_out(self):
@@ -116,7 +116,7 @@ class ReadMatch(unittest.TestCase):
 
     def test_a_match_logs_console_is_read_and_kept_with_the_match(self):
         read = PM.read_match(self.write("akit_q12.wpilog"), None, self.cache, [])
-        self.assertEqual(read["told"], {"can_gone": [{"name": "Intake", "times": 3}]})
+        self.assertEqual(read["told"], {"can_gone": [{"name": "Intake", "times": 3, "at_s": 3}]})
         again = PM.read_match(os.path.join(self.tmp.name, "akit_q12.wpilog"), None, self.cache, [])
         self.assertEqual(again["told"], read["told"], "the kept read has it too")
         got = [x for x in PM.issues([read]) if x["kind"] == "dropout"]
@@ -127,7 +127,7 @@ class ReadMatch(unittest.TestCase):
         """A match log keeps a value only when it changes (AdvantageKit; the test logs are written the same
         way), so the count from a match log is the least it was said."""
         read = PM.read_match(self.write("akit_q13.wpilog", other_lines=False), None, self.cache, [])
-        self.assertEqual(read["told"], {"can_gone": [{"name": "Intake", "times": 1}]})
+        self.assertEqual(read["told"], {"can_gone": [{"name": "Intake", "times": 1, "at_s": 3}]})
         item = PM.issues([read])[0]["evidence"][0]["items"][0]
         self.assertIn("a line it repeats is kept once", item["source"])
 

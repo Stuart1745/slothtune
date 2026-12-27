@@ -34,7 +34,9 @@ BUTTON = ("Warning at edu.wpi.first.wpilibj.DriverStation.reportJoystickUnplugge
 SLOW = "Driver Station not keeping up with protocol rates"
 NOT_MAX = ("Warning at com.revrobotics.spark.SparkMax.<init>(SparkMax.java:80): CANSparkMax object created for CAN ID {i}, "
            "which is not a SPARK MAX. Some functionalities may not work.")
-TIMED_OUT = "[Spark Flex] IDs: 1, [Spark Max] IDs: 2, 4, timed out while waiting for Period Status 2: HAL: CAN Receive has Timed Out"
+TIMED_OUT = "[Spark Flex] IDs: 1, [Spark Max] IDs: 2, 4, timed out while waiting for Set parameter ID 21: HAL: CAN Receive has Timed Out"
+# Decision 485: a report the controller sends by itself that didn't come. Not a setting that wasn't taken.
+NOT_REPORTING = "[Spark Max] IDs: 9, timed out while waiting for Period Status 2: HAL: CAN Receive has Timed Out"
 NO_FIRMWARE = ("[Spark Max] IDs: 6, Unable to retrieve SPARK firmware version. Please verify the deviceID field matches the "
                "configured CAN ID of the controller, and that the controller is connected to the CAN Bus.")
 YAGSL = "Warning at swervelib.motors.SparkMaxSwerve.configureSparkMax(SparkMaxSwerve.java:147): Failure configuring motor 8"
@@ -60,8 +62,9 @@ EVERYTHING = ([(10, CRASH), (10, QUIT), (11, NO_ROBOT), (20, NOT_MAX.format(i=5)
               + [(30 + i, TIMED_OUT) for i in range(3)] + [(40 + i, GONE.format(n="backright drive")) for i in range(2)]
               + [(50 + i, BUTTON) for i in range(6)] + [(60 + i, SLOW) for i in range(5)]
               + [(100, NO_CAMERA), (200, NO_CAMERA), (100, NO_NAME), (200, NO_NAME)]
-              + [(70, TIMEOUT.format(n=1)), (80, TIMEOUT.format(n=2)), (90, ESTOP)])
-IDS = {"dslog-crash", "dslog-can-gone", "dslog-spark-config", "dslog-spark-kind", "dslog-gyro-config", "dslog-camera-gone",
+              + [(70, TIMEOUT.format(n=1)), (80, TIMEOUT.format(n=2)), (90, ESTOP)]
+              + [(110 + i, NOT_REPORTING) for i in range(3)])
+IDS = {"dslog-crash", "dslog-can-gone", "dslog-spark-config", "dslog-spark-quiet", "dslog-spark-kind", "dslog-gyro-config", "dslog-camera-gone",
        "dslog-camera-name", "dslog-camera-version", "dslog-rails", "dslog-ds-slow", "dslog-joystick",
        "dslog-comms-timeout", "dslog-estop"}
 
@@ -100,14 +103,14 @@ class Reads(unittest.TestCase):
     def test_revlib_names_each_controller_that_did_not_answer(self):
         got = D._told([(3, TIMED_OUT), (3, TIMED_OUT), (4, TIMED_OUT), (5, NO_FIRMWARE), (6, YAGSL), (7, YAGSL.replace("8", "2"))])
         self.assertEqual(got["spark_config"], [
-            {"id": 1, "kind": "SPARK Flex", "said": "timed out while waiting for Period Status 2", "times": 2},
-            {"id": 2, "kind": "SPARK MAX", "said": "timed out while waiting for Period Status 2", "times": 3},
-            {"id": 4, "kind": "SPARK MAX", "said": "timed out while waiting for Period Status 2", "times": 2},
+            {"id": 1, "kind": "SPARK Flex", "said": "timed out while waiting for Set parameter ID 21", "times": 2},
+            {"id": 2, "kind": "SPARK MAX", "said": "timed out while waiting for Set parameter ID 21", "times": 3},
+            {"id": 4, "kind": "SPARK MAX", "said": "timed out while waiting for Set parameter ID 21", "times": 2},
             {"id": 6, "kind": "SPARK MAX", "said": "Unable to retrieve SPARK firmware version", "times": 1},
             {"id": 8, "kind": None, "said": "Failure configuring motor 8", "times": 1}])
         self.assertEqual([D.spark_name(d) for d in got["spark_config"]][-2:], ["SPARK MAX 6", "motor 8"])
-        long = "[Spark Max] IDs: 2, timed out while waiting for Frame Mgr: Period Status 0: HAL: CAN Receive has Timed Out"
-        self.assertEqual(D._told([(1, long)])["spark_config"][0]["said"], "timed out while waiting for Frame Mgr: Period Status 0")
+        long = "[Spark Max] IDs: 2, timed out while waiting for Persist Parameters: HAL: CAN Receive has Timed Out"
+        self.assertEqual(D._told([(1, long)])["spark_config"][0]["said"], "timed out while waiting for Persist Parameters")
 
     def test_the_rest_of_what_the_libraries_say(self):
         got = D._told([(1, NOT_MAX.format(i=3)), (1, NOT_MAX.format(i=1)), (2, NOT_MAX.format(i=7).replace("Max", "Flex").replace("MAX", "Flex")),
@@ -115,7 +118,7 @@ class Reads(unittest.TestCase):
                        (5, GYRO), (6, RAILS), (7, "Info Rail Faults: 6V - 0, 5V - 1, 3.3V - 0.")])
         self.assertEqual(got["spark_kind"], [{"id": 1, "made_as": "SPARK MAX"}, {"id": 3, "made_as": "SPARK MAX"},
                                              {"id": 7, "made_as": "SPARK Flex"}])
-        self.assertEqual(got["can_gone"], [{"name": "backright drive", "times": 2}, {"name": "Intake", "times": 1}])
+        self.assertEqual(got["can_gone"], [{"name": "backright drive", "times": 2, "at_s": 3}, {"name": "Intake", "times": 1, "at_s": 4}])
         self.assertEqual(got["gyro_config"], [{"id": 12, "settings": 2}])
         self.assertEqual(got["rails"], {"5V": 2}, "the roboRIO's count since it started: the highest, and only a rail that faulted")
 
@@ -139,7 +142,7 @@ class Reads(unittest.TestCase):
         m = re.search(r'm\.name \+ "( dropped off the CAN bus\.[^"]*)"', java)
         self.assertTrue(m, "MotorGuard.java's line for a motor off the CAN bus")
         self.assertIn('reportWarning("[motors] " + text', (JAVA / "SlothTune.java").read_text(encoding="utf-8"))
-        self.assertEqual(D._told([(1, "[motors] elevator left" + m.group(1))])["can_gone"], [{"name": "elevator left", "times": 1}])
+        self.assertEqual(D._told([(1, "[motors] elevator left" + m.group(1))])["can_gone"], [{"name": "elevator left", "times": 1, "at_s": 1}])
 
 
 class Findings(unittest.TestCase):
@@ -181,7 +184,7 @@ class Findings(unittest.TestCase):
         self.assertEqual(often["title"], "SPARK Flex 1, SPARK MAX 2 and SPARK MAX 4 didn't answer as the code set them up")
         self.assertEqual({p["sub"] for p in often["parts"]}, {"SPARK Flex 1, SPARK MAX 2 and SPARK MAX 4"}, "one trouble")
         self.assertEqual(len(often["parts"]), 3, "with a line for each controller")
-        self.assertIn("'[Spark Flex] IDs: 1, timed out while waiting for Period Status 2'", often["why"])
+        self.assertIn("'[Spark Flex] IDs: 1, timed out while waiting for Set parameter ID 21'", often["why"])
 
     def test_a_spark_that_did_not_answer_is_not_a_wrong_kind(self):
         """REVLib says "not a SPARK MAX" of a controller it can't hear at all: the real sessions had both."""
@@ -228,7 +231,8 @@ class Troubleshoot(unittest.TestCase):
 
     def test_every_finding_but_the_rails_answers_a_check(self):
         # dslog-laptop-cpu (decision 482) shares a check with them: the laptop's own reading, not said in words.
-        wired = {x for ids in self.WIRED.values() for x in ids} - {"dslog-laptop-cpu"}
+        # dslog-no-code (decision 486) shares the crash's check: the log's records, not said in words.
+        wired = {x for ids in self.WIRED.values() for x in ids} - {"dslog-laptop-cpu", "dslog-no-code"}
         self.assertEqual(wired, IDS - {"dslog-rails", "dslog-estop"},
                          "the rails have no check that asks about them; an E-stop in an older session is not the "
                          "robot E-stopped now, which the robot itself says (decision 479)")

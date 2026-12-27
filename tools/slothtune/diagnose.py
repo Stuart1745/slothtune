@@ -2070,14 +2070,22 @@ MORE_EVIDENCE = {
 # Windows is kept from saving power on the adapter ("the laptop plugged in"); busy, the link checks.
 MORE_EVIDENCE[("comms_drops", "Adapter never paused")] = {"net": ["dslog-laptop-battery"]}
 MORE_EVIDENCE[("jerky", "Link steady in the log")]["net"].append("dslog-laptop-cpu")
+# Decision 485: REVLib saying a controller's own reports stopped coming is a controller off the bus: it
+# answers the checks that Sloth Tune's motor check saying so answers.
+for _key in (("nothing_moves", "Every SPARK on CAN"), ("sim_ok_robot_wrong", "Every SPARK answers, no faults"),
+             ("pod_not_moving", "Module's controllers on the bus"), ("cuts_out", "CAN plugs latched"),
+             ("hit_wall", "CAN plugs latched")):
+    MORE_EVIDENCE[_key]["net"].append("dslog-spark-quiet")
+# Decision 486: the roboRIO answering with no robot code, for longer than a start takes, is that check itself.
+MORE_EVIDENCE[("no_robot_code", "Robot code running")]["net"].append("dslog-no-code")
 # Decision 479: what the robot itself says right now (live_checks). Connected, the first check of
 # "won't enable" is answered: E-stopped or not.
 MORE_EVIDENCE[("wont_enable", "Not E-stopped")] = {"live": ["live-estop"]}
 # Decision 477: the same words read from the robot's own match log (postmatch.log_checks, robotlog-...)
 # answer the same checks. Not a crash, the rails or the Driver Station falling behind: a match log has
 # none of those (dslog.CONSOLE_TOLD).
-ROBOTLOG_TOLD = ("joystick", "spark-config", "spark-kind", "can-gone", "gyro-config", "camera-gone", "camera-name",
-                 "camera-version")
+ROBOTLOG_TOLD = ("joystick", "spark-config", "spark-kind", "spark-quiet", "can-gone", "gyro-config", "camera-gone",
+                 "camera-name", "camera-version")
 # Decision 478: the match log has that count itself (logsummary.comms_disables), not from its console.
 ROBOTLOG_OWN = ("comms-timeout",)
 for (_sid, _short), _more in MORE_EVIDENCE.items():

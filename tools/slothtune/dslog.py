@@ -618,6 +618,16 @@ CAMERA_BOOT_S = 90.0            # a camera computer still booting is not a missi
 JOYSTICK_MIN_S = 5              # a controller plugged in a moment late is nothing: missing for this long is
 DS_SLOW_MIN = 5                 # the Driver Station falls behind once or twice as it starts: this often is a finding
 SPARK_CONFIG_MIN = 3            # one late answer as the code starts is a busy bus: this many is a controller not there
+# Decision 485: REVLib has two kinds of "timed out". As the code sets a controller up ("Set parameter ID",
+# "Persist Parameters", "Unable to retrieve SPARK firmware version") it is a setting that wasn't taken.
+# "Period Status" (also "Frame Mgr: Period Status") is a report the controller sends by itself, which the
+# code read and which had not come: a controller that went off the bus while the code ran. In the real
+# session where five controllers dropped mid-drive, these lines began within 4 s of Sloth Tune's motor
+# check saying so, and ran on to the end of the session.
+SPARK_QUIET = "Period Status"
+SPARK_QUIET_MIN = 3             # one late report as the code starts is nothing: said in this many seconds is a controller gone quiet
+SPARK_QUIET_NEAR_S = 10.0       # REVLib's first line this close to the motor check's is the same controller dropping off
+CAN_GONE_TOGETHER_S = 2.0       # controllers that dropped this close together went for one reason
 _CRASH = re.compile(r"Unhandled exception instantiating robot|Could not instantiate robot"
                     r"|The robot program quit unexpectedly|Unhandled exception: ")
 _CRASH_SAID = re.compile(r"Unhandled exception(?: instantiating robot \S+|:)\s+(\S.*)", re.S)
@@ -695,8 +705,10 @@ def _told(events):
     "times"}]``: a button or axis the code read that no controller had. ``ds_slow``: the times the Driver
     Station said it fell behind. ``spark_kind`` ``[{"id", "made_as"}]``: a controller that is not the kind
     the code makes it. ``spark_config`` ``[{"id", "kind", "said", "times"}]``: a SPARK that didn't answer
-    as the code set it up. ``can_gone`` ``[{"name", "times"}]``: Sloth Tune's motor check, off the CAN
-    bus. ``gyro_config`` ``[{"id", "settings"}]``. ``camera`` ``[{"kind", "name", "times", "span_s"}]``:
+    as the code set it up. ``spark_quiet`` ``[{"id", "kind", "said", "times", "from_s", "to_s"}]`` (decision
+    485): a SPARK whose own reports stopped coming, with the first and last second REVLib said so.
+    ``can_gone`` ``[{"name", "times", "at_s"}]``: Sloth Tune's motor check, off the CAN bus, with the second
+    it first said so. ``gyro_config`` ``[{"id", "settings"}]``. ``camera`` ``[{"kind", "name", "times", "span_s"}]``:
     PhotonLib's "none" (no camera computer), "name", "started", "clock" or "version" (with ``lib`` and
     ``coprocessor``). ``rails`` ``{"5V": 2}``: the roboRIO's own rails that faulted. ``timeouts`` ``[{"at_s", "n"}]`` (decision
     478): each time the roboRIO's count of communication timeouts went up, and by how many;
@@ -709,7 +721,7 @@ def _told(events):
     warning twice, with and without where it came from."""
     crashes, last = [], None
     joy, slow, kinds, cfg, gone, gyro, cams, rails = {}, set(), {}, {}, {}, {}, {}, {}
-    timeouts, counted, estops = [], None, []
+    timeouts, counted, estops, quiet = [], None, [], {}
     for t, text in events:
         if not text:
             continue
@@ -728,11 +740,13 @@ def _told(events):
         for cid, made in _SPARK_KIND.findall(text):
             kinds[int(cid)] = made
         for m in _SPARK_SAID.finditer(text):
+            said = " ".join(m.group(2).split())
+            into = quiet if SPARK_QUIET in said else cfg        # decision 485
             for model, ids in _SPARK_IDS.findall(m.group(1)):
                 for cid in re.findall(r"\d+", ids):
-                    d = cfg.setdefault(int(cid), {"kind": None, "said": Counter(), "secs": set()})
+                    d = into.setdefault(int(cid), {"kind": None, "said": Counter(), "secs": set()})
                     d["kind"] = "SPARK MAX" if model == "Max" else "SPARK Flex"
-                    d["said"][" ".join(m.group(2).split())] += 1
+                    d["said"][said] += 1
                     d["secs"].add(sec)
         for cid in _YAGSL_CONFIG.findall(text):
             d = cfg.setdefault(int(cid), {"kind": None, "said": Counter(), "secs": set()})
@@ -776,8 +790,11 @@ def _told(events):
     if cfg:
         out["spark_config"] = [{"id": i, "kind": d["kind"], "said": d["said"].most_common(1)[0][0], "times": len(d["secs"])}
                                for i, d in sorted(cfg.items())]
-    if gone:
-        out["can_gone"] = [{"name": n, "times": len(secs)} for n, secs in gone.items()]    # in the order they dropped
+    if quiet:
+        out["spark_quiet"] = [{"id": i, "kind": d["kind"], "said": d["said"].most_common(1)[0][0], "times": len(d["secs"]),
+                               "from_s": min(d["secs"]), "to_s": max(d["secs"])} for i, d in sorted(quiet.items())]
+    if gone:        # in the order they dropped
+        out["can_gone"] = [{"name": n, "times": len(secs), "at_s": min(secs)} for n, secs in gone.items()]
     if gyro:
         out["gyro_config"] = [{"id": i, "settings": gyro[i]} for i in sorted(gyro)]
     if cams:
@@ -853,7 +870,7 @@ def _estops_seen(told, log):
 
 # Decision 477: what a robot's own match log can hold of that. Not a crash: the log stops before those
 # words are written. Not the rails or falling behind: those are the Driver Station's own lines.
-CONSOLE_TOLD = ("joystick", "spark_kind", "spark_config", "can_gone", "gyro_config", "camera")
+CONSOLE_TOLD = ("joystick", "spark_kind", "spark_config", "spark_quiet", "can_gone", "gyro_config", "camera")
 
 
 def told_from_console(lines):
@@ -886,6 +903,11 @@ def spark_name(d):
     return f"{d['kind']} {d['id']}" if d.get("kind") else f"motor {d['id']}"
 
 
+def _revlib_line(d):
+    """REVLib's own line for one controller, as it prints it."""
+    return f"[{'Spark Max' if d['kind'] == 'SPARK MAX' else 'Spark Flex'}] IDs: {d['id']}, {d['said']}"
+
+
 def told_findings(told, where="In the last session"):
     """Decision 476: what the robot said (:func:`_told`) as findings a person reads, the worst first:
     ``[{"kind", "id", "level", "title", "why", "parts"}]``. ``id`` is the check's id; ``parts``
@@ -898,7 +920,11 @@ def told_findings(told, where="In the last session"):
     Station falling behind as it starts (:data:`DS_SLOW_MIN`). An emergency stop (decision 479) is a
     person's act, not a fault: a "warn" to ask about. A communication timeout while disabled
     (decision 478) is an "info" line with no parts. A SPARK that answered late only once or
-    twice (:data:`SPARK_CONFIG_MIN`) is an "info" line with no parts. REVLib calls a SPARK that
+    twice (:data:`SPARK_CONFIG_MIN`) is an "info" line with no parts. Decision 485: REVLib saying a
+    controller's own reports stopped coming is a controller off the bus, not a setting that wasn't taken.
+    When Sloth Tune's motor check said a controller dropped at that moment it is that drop, told in its
+    line; for a controller that never answered its settings it is told in that line; else it is its own
+    finding, a warning from :data:`SPARK_QUIET_MIN` seconds of it. REVLib calls a SPARK that
     doesn't answer at all "not a SPARK MAX" too: that one is only the controller that didn't answer,
     not a wrong kind."""
     told = told or {}
@@ -987,16 +1013,53 @@ def told_findings(told, where="In the last session"):
               "text": ("The Driver Station laptop's space bar E-stopped the robot" if space else "The robot was E-stopped")
                       + f" {_n_times(n)} ({whens})."}])
     gone = told.get("can_gone") or []
+    cfg = told.get("spark_config") or []
+    # Decision 485: where REVLib's "its reports stopped coming" belongs.
+    silent = told.get("spark_quiet") or []
+    at = [g["at_s"] for g in gone if g.get("at_s") is not None]
+    same = [q for q in silent if any(abs(q["from_s"] - a) <= SPARK_QUIET_NEAR_S for a in at)]
+    never = [q for q in silent if q not in same and q["id"] in {d["id"] for d in cfg}]
+    alone = [q for q in silent if q not in same and q not in never]
     if gone:
         one = len(gone) == 1
+        why = (f"{where}, Sloth Tune's motor check on the robot said so: '[motors] {gone[0]['name']} dropped off the CAN bus. "
+               "Check its CAN plugs and the cable before it.' While a controller is gone, its motor does nothing the code "
+               "asks. With the robot on, wiggle its CAN plugs and its power wires and watch for it to drop again.")
+        if len(at) == len(gone) > 1 and max(at) - min(at) <= CAN_GONE_TOGETHER_S:
+            why += (f" All {len(gone)} dropped in the same moment (at {min(at):g} s): one cause, not {len(gone)}. Look at what "
+                    "they share: the CAN plug and cable before the first of them in the chain, and the power that feeds them.")
+        if same:
+            last = max(q["to_s"] for q in same)
+            why += (f" REVLib said so too, of {_and([spark_name(q) for q in same])}: "
+                    f"'{_revlib_line(max(same, key=lambda d: d['times']))}' (a report the controller sends by itself didn't come)"
+                    + (f", until {last:g} s: still gone {last - min(at):g} s after dropping, so this was not a blink."
+                       if last - min(at) >= SPARK_QUIET_NEAR_S else "."))
         add("can_gone", "dslog-can-gone", "warn",
-            f"{_and([g['name'] for g in gone])} dropped off the CAN bus" + (f" {_n_times(gone[0]['times'])}" if one else ""),
-            f"{where}, Sloth Tune's motor check on the robot said so: '[motors] {gone[0]['name']} dropped off the CAN bus. "
-            "Check its CAN plugs and the cable before it.' While a controller is gone, its motor does nothing the code "
-            "asks. With the robot on, wiggle its CAN plugs and its power wires and watch for it to drop again.",
+            f"{_and([g['name'] for g in gone])} dropped off the CAN bus" + (f" {_n_times(gone[0]['times'])}" if one else ""), why,
             [{"sub": ", ".join(x["name"] for x in gone), "count": g["times"],
               "text": f"Sloth Tune's motor check on the robot: {g['name']} dropped off the CAN bus {_n_times(g['times'])}."} for g in gone])
-    cfg = told.get("spark_config") or []
+    if alone:
+        often = [q for q in alone if q["times"] >= SPARK_QUIET_MIN]
+        shown = often or alone
+        top = max(shown, key=lambda d: d["times"])
+        names = _and([spark_name(d) for d in shown])
+        if often:
+            add("spark_quiet", "dslog-spark-quiet", "warn", f"{names} stopped reporting on the CAN bus",
+                f"{where}, REVLib said so: '{_revlib_line(top)}', {_n_times(top['times'])} from {top['from_s']:g} s to "
+                f"{top['to_s']:g} s. The code read a value, and the controller's own report that carries it had not come. "
+                "The controller went off the CAN bus (a loose CAN plug, or its power), or it restarted because its power "
+                "dipped. While it doesn't report, the code works from old readings and its motor may do nothing the code "
+                "asks. With the robot on, look at its status light, wiggle its CAN plugs and its power wires, and look in "
+                "the REV Hardware Client for a 'has reset' sticky fault.",
+                [{"sub": names, "count": d["times"],
+                  "text": f"{spark_name(d)} stopped reporting on the CAN bus, {_n_times(d['times'])} "
+                          f"({d['from_s']:g} to {d['to_s']:g} s): {d['said']}."} for d in often])
+        else:
+            add("spark_quiet", "dslog-spark-quiet", "info",
+                f"{names} {'was' if len(shown) == 1 else 'were'} late with a report, {_n_times(top['times'])}",
+                f"{where}, REVLib said so: '{_revlib_line(top)}'. Once or twice as the code starts is a controller that "
+                "hadn't sent its first report yet: nothing to fix. If it goes on, the controller is dropping off the CAN "
+                "bus.", [])
     quiet = {d["id"] for d in cfg}
     if cfg:
         often = [d for d in cfg if d["times"] >= SPARK_CONFIG_MIN]
@@ -1013,7 +1076,10 @@ def told_findings(told, where="In the last session"):
             "that wasn't taken keeps its old value, so that motor may run with the wrong limit, ramp or gains. Check its "
             "status light and its ID (REV Hardware Client), restart the robot code, and look for the same line."
             + (f" REVLib also couldn't tell what kind of controller is at CAN ID {_and(unknown)}, which is what it "
-               "says of one that doesn't answer at all." if unknown else ""),
+               "says of one that doesn't answer at all." if unknown else "")
+            + (f" REVLib also said {_and([spark_name(q) for q in never])} sent none of "
+               f"{'its' if len(never) == 1 else 'their'} own reports after that, until {max(q['to_s'] for q in never):g} s: "
+               "not on the CAN bus all that time." if never else ""),
             [{"sub": _and([spark_name(x) for x in often]), "count": d["times"],
               "text": f"{spark_name(d)} didn't answer as the code set it up, {_n_times(d['times'])}: {d['said']}."} for d in often])
     kinds = [k for k in told.get("spark_kind") or [] if k["id"] not in quiet]
@@ -1118,6 +1184,40 @@ def told_findings(told, where="In the last session"):
     return out
 
 
+# Decision 486: the roboRIO answers the Driver Station before the robot code does, and sends its battery
+# reading with or without robot code. From there to the code's first report took 10 to 17 s in the 30 real
+# starts measured. In one real session it never came: 260 s of the code setting up controllers that
+# didn't answer, and the tool skipped the session because it "never heard the robot".
+NO_CODE_S = 30.0                # the roboRIO answering this long with no robot code: the code isn't starting
+RIO_VOLTS = 1.0                 # with no roboRIO the battery reads 0
+_PROGRAM_START = "Robot program starting"
+
+
+def starting(log, events=()):
+    """Decision 486: ``(starting_s, no_code)``. ``starting_s``: how long the roboRIO answered before the
+    robot code first reported (to the end of the session when it never did); None when no roboRIO did:
+    the battery read nothing, or one number all that time, which is a simulator. ``no_code``
+    ``{"s", "never", "starts"}`` when that was :data:`NO_CODE_S` or longer, else None: ``never`` when the
+    code never reported at all, ``starts`` the times the messages say the robot program started."""
+    conn, volts = log["connected"], log["volts"]
+    first = next((i for i, c in enumerate(conn) if c), len(conn))
+    there = [volts[i] for i in range(first) if volts[i] >= RIO_VOLTS]
+    if len({round(v, 2) for v in there}) < 2:
+        return None, None
+    s = round(len(there) * PERIOD, 1)
+    if s < NO_CODE_S:
+        return s, None
+    return s, {"s": s, "never": first == len(conn), "starts": sum(1 for _, t in events if t and _PROGRAM_START in t)}
+
+
+def says_without_code(s):
+    """Decision 486: whether a session where the robot code never reported still says something about the
+    robot: a real roboRIO answered, and the code never finished starting or crashed as it started."""
+    if not s or s.get("heard_s") or not s.get("starting_s"):
+        return False
+    return bool(s.get("no_code")) or any(c.get("starting") for c in (s.get("told") or {}).get("crashes") or [])
+
+
 def summary(log, events=(), name="", tests=None):
     """What one session's link did: drops, trip time, packet loss, brownouts, CPU, and which links
     the Driver Station's own ping found bad. Decision 436: each drop also has what the log said in the
@@ -1134,6 +1234,8 @@ def summary(log, events=(), name="", tests=None):
     the times the brownout flag came on only as the robot was switched off (:func:`brownouts`, decision
     483): they are not in ``brownouts``, and what the voltage read then is not in ``min_volts``.
     ``coming_up``: the short gaps as the link came up (:func:`link`, decision 484): they are not in ``drops``.
+    ``starting_s`` and ``no_code``: how long the roboRIO answered before the robot code reported, and when
+    that was longer than a start takes (:func:`starting`, decision 486).
 
     Decision 474: ``tests`` is when Sloth Tune's own tests ran (:func:`test_windows` when not given). A
     stall that came as one started or ended has ``"test"``, and is left out of ``stall_clues``."""
@@ -1161,7 +1263,9 @@ def summary(log, events=(), name="", tests=None):
                 if state.lower() == "bad":
                     bad[(part.strip() + (f" ({addr})" if addr else "")).strip()] += 1
     msgs = Counter(re.sub(r"\d+(\.\d+)?", "#", t)[:160] for _, t in events if t and "ping results" not in t.lower())
+    starting_s, no_code = starting(log, events)
     return {"name": name, "duration_s": round(len(conn) * PERIOD, 1), "heard_s": round(len(on) * PERIOD, 1),
+            "starting_s": starting_s, "no_code": no_code,
             "enabled_s": round(sum(log["enabled"]) * PERIOD, 1), "drops": drops, "stalls": stalls,
             "coming_up": sum(1 for x in lk["drops"] if x.get("up")),
             "trip_ms": {"median": _pct(trip, 0.5), "p95": _pct(trip, 0.95), "max": max(trip) if trip else None},
@@ -1220,9 +1324,10 @@ def _latest_dslog(found):
                     events = read_dsevents(fh.read())
         except (OSError, ValueError, struct.error):
             continue
-        if not any(log["connected"]):
+        s = summary(log, events, os.path.basename(dslog)[:-6])
+        if not s["heard_s"] and not says_without_code(s):
             continue    # a session that never reached a robot says nothing about the link
-        return summary(log, events, os.path.basename(dslog)[:-6])
+        return s        # decision 486: one where the code never started says why the robot can't be enabled
     return None
 
 
@@ -1539,6 +1644,40 @@ def _check(cid, level, title, why):
     return {"id": cid, "group": GROUP, "level": level, "title": title, "why": why}
 
 
+def _no_code_checks(s, where):
+    """Decision 486: the roboRIO answering with no robot code for longer than a start takes."""
+    nc = s.get("no_code")
+    if not nc:
+        return []
+    told = s.get("told") or {}
+    cfg = told.get("spark_config") or []
+    crashed = [c for c in told.get("crashes") or [] if c.get("starting")]
+    if nc["never"]:
+        title = f"The robot code never finished starting: {nc['s']:.0f} s of No Robot Code in the Driver Station's log"
+        why = (f"{where}, the roboRIO answered the Driver Station for {nc['s']:.0f} s and the robot code never reported: "
+               "the Driver Station showed No Robot Code, and the robot could not be enabled. A start takes about 15 s.")
+    else:
+        title = f"The robot code took {nc['s']:.0f} s to start in the Driver Station's log"
+        why = (f"{where}, the roboRIO answered the Driver Station for {nc['s']:.0f} s before the robot code reported. A "
+               "start takes about 15 s. Until the code reports, the Driver Station shows No Robot Code and the robot "
+               "can't be enabled.")
+    if (nc.get("starts") or 0) > 1:
+        why += f" The robot program started {nc['starts']} times in that time: it stops as it starts, and is started again."
+    if crashed:
+        why += " It crashed as it started: the crash's own line here has the error."
+    if cfg:
+        why += (f" While it was starting, the robot's libraries said {_and([spark_name(d) for d in cfg])} didn't answer as "
+                f"the code set {'it' if len(cfg) == 1 else 'them'} up. A controller that doesn't answer makes the code wait "
+                "and try again for each setting it is sent, so controllers that are off the CAN bus can hold the start for "
+                "minutes. Get them back on the bus (their status lights, their CAN plugs, their power), then restart the "
+                "robot code.")
+    if not (crashed or cfg):
+        why += (" The Driver Station's messages don't say why. Watch its console as the code starts, or deploy again and "
+                "read what the deploy prints: no code on the roboRIO, a start that waits for something, or a crash too "
+                "early to be reported.")
+    return [_check("dslog-no-code", "fail" if nc["never"] else "warn", title, why)]
+
+
 def checks(s):
     """Checks from one session's summary, the network check's shape."""
     if not s:
@@ -1557,12 +1696,17 @@ def checks(s):
                           + ", ".join(f"at {d['at_s']:g} s" for d in drops[:5]) + ("..." if len(drops) > 5 else "")
                           + ". With no brownout at the same time, look for a loose radio power or Ethernet connection, "
                           "or the radio rebooting." + _drop_volts(drops) + _coming_up(s)))
+    elif not s.get("heard_s") and s.get("starting_s"):       # decision 486
+        out.append(_check("dslog-drops", "info", "The Driver Station's log heard the roboRIO, never the robot code",
+                          f"{where} the roboRIO answered for {s['starting_s']:g} s and the robot code never reported, so there "
+                          "is no time with the robot connected to judge the link by."))
     elif not s.get("heard_s"):
         out.append(_check("dslog-drops", "info", "The Driver Station's log never heard the robot",
                           f"{where} there is no time with the robot connected, so it can't say how the link held."))
     else:
         out.append(_check("dslog-drops", "ok", "No dropped link in the Driver Station's log",
                           f"{where}: {s['heard_s']:g} s with the robot, none of it lost." + _coming_up(s)))
+    out += _no_code_checks(s, where)
     if s.get("brownouts"):
         out.append(_check("dslog-brownout", "fail", f"Browned out {s['brownouts']} time{'s' if s['brownouts'] != 1 else ''}"
                           + (f" (lowest {s['min_volts']:g} V)" if s.get("min_volts") else ""),
@@ -1616,7 +1760,7 @@ def checks(s):
                           "A busy CAN bus delivers commands and readings late, so the robot lurches or stutters. "
                           "Slow the status frames the code never reads (REVLib's signals settings), and check "
                           "the bus for a bad joint that makes devices resend." if busy else "Room to spare on the CAN bus."))
-    if s.get("overruns") is not None:
+    if s.get("overruns") is not None and (s["overruns"] or s.get("heard_s")):    # no code ran: nothing to keep (486)
         n = s["overruns"]
         out.append(_check("dslog-overrun", "warn" if n else "ok",
                           f"The robot code overran its 20 ms loop {n} time{'s' if n != 1 else ''}" if n

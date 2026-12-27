@@ -52,7 +52,7 @@ from . import tagcheck
 from . import wpilog
 from .runs import DATA
 
-READ_VERSION = 10                     # bump when a match's read changes shape: old reads are read again
+READ_VERSION = 11                     # bump when a match's read changes shape: old reads are read again
 ROBOT_DIRS = ("/U/logs", "/home/lvuser/logs")   # AkLogging.USB_LOGS, AkLogging.SD_LOGS
 CONSOLE = "/RealOutputs/Console"                 # what the robot code printed (AdvantageKit; activity.CONSOLE)
 CACHE = os.path.join(DATA, "robotlogs")
@@ -607,6 +607,14 @@ _DS_TEAM = {}            # {(path, mtime, size): the team its messages name}: fr
 DS_LOOK = 40             # how many of the newest sessions the fallback looks through for this robot's
 
 
+def _ds_counts(d):
+    """Whether a Driver Station session stands for a match: it heard the robot, or (decision 486) the roboRIO
+    answered for longer than a start takes and the robot code never reported. A crash loop's sessions are
+    not rows of their own: in the real ones the Driver Station began a new 15 s log each time the code
+    started, fourteen in a row."""
+    return bool(d and (d.get("heard_s") or d.get("no_code")))
+
+
 def _ds_summaries(sessions, team=None):
     """``(start, summary)`` for each of these Driver Station sessions (dslog.find_logs(), newest first), one
     at a time, each read once and kept; one that can't be read, or has no start time in its name, is left
@@ -633,7 +641,8 @@ def _ds_summaries(sessions, team=None):
                         events = dslog.read_dsevents(fh.read())
                 with open(dsl, "rb") as fh:
                     log = dslog.read_dslog(fh.read())
-                _DS_SUMMARY[key] = dslog.summary(log, events, os.path.basename(dsl)[:-6]) if any(log["connected"]) else None
+                read = dslog.summary(log, events, os.path.basename(dsl)[:-6])
+                _DS_SUMMARY[key] = read if _ds_counts(read) else None
             got = _DS_SUMMARY[key]
         except Exception:  # noqa: BLE001 - a damaged Driver Station log is just not evidence
             continue
@@ -650,7 +659,7 @@ def ds_paths(team=None, newest=NEWEST):
         if len(out) >= newest:
             break
         for start, d in _ds_summaries([(dsl, dse)], team):
-            if d.get("heard_s") and not (team and d.get("team") != team):
+            if _ds_counts(d) and not (team and d.get("team") != team):
                 out.append((d["name"], label({}, start + float(d.get("duration_s") or 0)), dsl, dse))
     out.reverse()
     return out
@@ -658,7 +667,8 @@ def ds_paths(team=None, newest=NEWEST):
 
 def ds_only(team=None, newest=NEWEST, summaries=None, noun="session"):
     """Decision 459: After the match for a robot with no match logs on this laptop, from the Driver
-    Station's own sessions. The newest ``newest`` sessions that heard a robot stand in for the matches;
+    Station's own sessions. The newest ``newest`` sessions that heard a robot (or, decision 486, heard its
+    roboRIO and never its code: :func:`_ds_counts`) stand in for the matches;
     with a ``team``, only that robot's (a session that doesn't say which robot it was is left out and
     counted). The report has :func:`report`'s shape with ``ds_only`` true. None when no session qualifies.
     ``summaries`` (tests): ``[(start, dslog.summary)]``, newest first."""
@@ -668,7 +678,7 @@ def ds_only(team=None, newest=NEWEST, summaries=None, noun="session"):
     for start, d in summaries:
         if len(rows) >= newest:
             break                       # the rest are never read
-        if not d.get("heard_s"):
+        if not _ds_counts(d):
             continue
         if team and d.get("team") != team:
             unnamed += d.get("team") is None
@@ -692,6 +702,7 @@ def ds_only(team=None, newest=NEWEST, summaries=None, noun="session"):
                                              ("ds_stall", "The robot program freezing while enabled: none"),
                                              ("brownout", "Brownouts: none"),
                                              ("code_crash", "The robot code crashing: no sign of it"),
+                                             ("no_code", "The robot code failing to start: no sign of it"),
                                              ("comms_stop", "The roboRIO losing the Driver Station while enabled: never"),
                                              ("estop", "Emergency stops: none"),
                                              ("rio_storage", "The roboRIO's storage running out: no sign of it"))
@@ -722,12 +733,15 @@ def ds_only(team=None, newest=NEWEST, summaries=None, noun="session"):
 # Decision 476: dslog.told_findings' kinds as After the match's. A controller Sloth Tune's motor check
 # said dropped off the bus is the match log's own dropout. A missing controller button is left out: it
 # is how the Driver Station was set up that day, not something to repair on the robot.
-TOLD_KINDS = {"crash": "code_crash", "can_gone": "dropout", "spark_config": "spark_config",
+TOLD_KINDS = {"crash": "code_crash", "can_gone": "dropout", "spark_config": "spark_config", "spark_quiet": "spark_quiet",
               "spark_kind": "spark_kind", "gyro_config": "gyro_config", "camera_gone": "camera_gone",
               "camera_name": "camera_name", "camera_version": "camera_version", "rio_rail": "rio_rail",
               "ds_slow": "ds_laptop", "comms_timeout": "comms_stop", "estop": "estop"}
 # What a match log shows for itself: the Driver Station's word for the same thing is then not counted again.
 TOLD_OWN = ("dropout", "comms_stop", "estop")
+# Decision 485: REVLib saying a controller's reports stopped coming is the match log's own dropout, seen from
+# the code's side: a match whose log shows the dropout doesn't count it again.
+TOLD_SAME = {"spark_quiet": "dropout"}
 
 
 def _c(likely, cause, check, fix, seen_as=()):
@@ -1084,6 +1098,24 @@ CATALOG = {
             _c("rare", "A deploy that was cut short, so the robot runs half of a build", "It crashes right after a "
                "deploy that ended in an error.", "Deploy again, with the laptop on a cable.")],
         "learn": []},
+    # Decision 486: the roboRIO answered, and the robot code never reported.
+    "no_code": {
+        "title": "The robot code never finished starting", "level": "bad", "symptom": "no_robot_code",
+        "what": "The roboRIO answered the Driver Station and the robot code never reported, for far longer than the "
+                "15 s or so a start takes. The Driver Station showed No Robot Code, and the robot could not be enabled.",
+        "causes": [
+            _c("common", "A motor controller or sensor the code sets up as it starts is off the CAN bus, and the code "
+               "waits for it again and again", "The row for controllers that didn't answer when sent their settings "
+               "names the CAN IDs; their status lights with the robot on.", "Get them back on the bus (CAN plugs, "
+               "power), then restart the robot code."),
+            _c("common", "The code crashes as it starts and is started again, over and over", "The Driver Station's "
+               "console shows the same error every 15 s or so.", "Fix the error and deploy."),
+            _c("less common", "No robot code on the roboRIO, or a deploy that was cut short", "Deploy again and read "
+               "what it prints.", "Deploy with the laptop on a cable."),
+            _c("rare", "The code waits for something else as it starts: a file, a camera, a network name",
+               "The console's last lines before it goes quiet.", "Take the wait out of the start, or give it a time "
+               "limit.")],
+        "learn": []},
     "spark_config": {
         "title": "A motor controller didn't answer when sent its settings",
         "title_sub": "Didn't answer when sent its settings: {sub}", "level": "warn", "symptom": "motor_dead",
@@ -1101,6 +1133,26 @@ CATALOG = {
                "reads."),
             _c("rare", "A failing controller", "Swap it with a spare; does the trouble follow the controller?",
                "Replace it.")],
+        "learn": ["can_bus"]},
+    # Decision 485: a controller's own reports stopped coming while the code ran.
+    "spark_quiet": {
+        "title": "A motor controller stopped reporting on the CAN bus",
+        "title_sub": "Stopped reporting on the CAN bus: {sub}", "level": "warn", "symptom": "motor_dead",
+        "what": "The robot code read a value from this controller, and the report that carries it had not come: REVLib "
+                "printed a timeout. The controller was off the CAN bus, for a moment or for good. While it doesn't "
+                "report, the code works from old readings, and its motor may do nothing the code asks.",
+        "causes": [
+            _c("common", "A loose CAN plug or wire: at this controller, or before it in the chain when several stop "
+               "together", "With the robot on, wiggle each CAN plug and watch the controller's status light.",
+               "Reseat or replace the plug; fix the wire."),
+            _c("common", "The controller restarted because its power dipped: a loose power wire, or the battery "
+               "sagging under load", "The REV Hardware Client shows a 'has reset' sticky fault; the battery voltage in "
+               "the log at that moment.", "Fix the power wire; use a fresh battery; lower the current limits if the "
+               "battery sags."),
+            _c("less common", "Old SPARK Flex firmware (before 25.0.2) had a fault that gave these timeouts",
+               "The firmware version in the REV Hardware Client.", "Update the firmware and REVLib."),
+            _c("rare", "The code turned that report down or off and still reads from it", "The status periods "
+               "(signals) the code sets for that controller.", "Leave on the reports the code reads.")],
         "learn": ["can_bus"]},
     "spark_kind": {
         "title": "The code names another kind of motor controller than the one there",
@@ -1408,7 +1460,7 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
         own = {k for (k, _), g in groups.items() if k in TOLD_OWN and g["counts"][i]}
         for f in dslog.told_findings(told or m.get("told")):
             kind = TOLD_KINDS.get(f["kind"])
-            for p in f["parts"] if kind and kind not in own else []:
+            for p in f["parts"] if kind and kind not in own and TOLD_SAME.get(kind) not in own else []:
                 add(kind, p["sub"], i, p["text"], tsrc)
                 groups[(kind, p["sub"])]["counts"][i] += max(0, int(p.get("count") or 1) - 1)
         if d:
@@ -1420,6 +1472,10 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
             lap = dslog.laptop_battery(d)        # decision 482: only when it was low, or the link suffered too
             if lap and lap["level"] == "warn":
                 add("ds_battery", None, i, lap["title"] + ".", dsrc)
+            nc = d.get("no_code")                # decision 486
+            if nc and nc.get("never"):
+                add("no_code", None, i, f"The roboRIO answered for {nc['s']:.0f} s and the robot code never reported: "
+                    "the Driver Station showed No Robot Code.", dsrc)
             trip, loss = d.get("trip_ms") or {}, d.get("loss_pct") or {}
             if (trip.get("median") or 0) > 20 or (loss.get("mean") or 0) > 5:
                 add("ds_link", None, i, f"Trip time {trip.get('median')} ms typically ({trip.get('p95')} ms at worst); "
@@ -1671,7 +1727,7 @@ def log_checks(read, have=None):
                              f"log, {lab}: it had stopped hearing the Driver Station",
                     "why": " ".join(f"{e['when']}: {e['text']}" for e in stops[:3])})
     for f in dslog.told_findings(read.get("told"), f"In the robot's last log, {lab}"):
-        if new(f["id"], f["level"]) and not (drops and f["kind"] == "can_gone"):
+        if new(f["id"], f["level"]) and not (drops and f["kind"] in ("can_gone", "spark_quiet")):
             out.append({"id": "robotlog-" + f["id"].split("-", 1)[1], "group": group, "level": f["level"],
                         "title": f["title"],
                         "why": f["why"] + " A match log keeps a printed line once when it repeats word for word, "
