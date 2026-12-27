@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 483)
+## Through the night (2026-12-26 to 27, decisions 475 to 484)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -612,6 +612,22 @@ sessions). Two sweeps came back clean. Two found gaps.
   9.4 V (the flag for 0.02 s and 0.24 s), and the robot never heard again. No session has a brownout
   while driving. One session's "lowest 9.44 V" is now 11.48 V.* Not changed: the FIRST Driver
   Station's log (2027) counts its flag as before; there is no real log yet to check the rule against.
+- **484. A short gap as the link comes up is not a dropped link.** In the first seconds after the
+  Driver Station first hears a robot it misses it for a moment, now and then, and each was counted as
+  a dropped link. A gap is now the link coming up when it began within 5 s of the robot first being
+  heard (at the start of the log, or after 5 s or more of nothing), the robot was not enabled in the
+  second before it, and it was shorter than half a second. It is not counted, the link check says how many it left out, and
+  the timeline shows each as a note. A gap with the robot enabled, a long one, or a later one is a
+  dropped link as before.
+  *The real sessions: 13 of the 96 dropped links are these, in 5 of the 24 sessions that heard a
+  robot: 6.5 a minute in those first 5 s against 0.34 a minute in the rest of the time, 19 times as
+  often. The newest session read "The link to the robot dropped 5 times": all five in its first
+  3.4 s, the robot disabled, none longer than 0.1 s. It now reads "No dropped link", and After the
+  match's "The Driver Station lost the robot" goes from "again" to "gone lately" for that robot.*
+  Not changed: the FIRST Driver Station's log (2027), for the same reason as 483. **For Stuart to
+  decide:** 85 of the 96 are shorter than a quarter second and 68 of those came with the robot
+  disabled, yet After the match lists every one under a red "The Driver Station lost the robot". A
+  row that is red only when one came with the robot enabled would be truer.
 
 Looked at and left alone, so nobody chases them again:
 
@@ -624,6 +640,20 @@ Looked at and left alone, so nobody chases them again:
   memory Linux only uses as a file cache, and the freezes do not come more often when it is low (2.2
   a minute against 4.6). A memory check worth trusting would be the robot code's own Java heap,
   logged by the robot library: a decision for Stuart, not built.
+- The battery's resistance from a Driver Station log (its voltage against the PDH's total current,
+  with the fit the Battery tab uses): the fits ran from 1.6 to 31 milliohms for one robot in one
+  afternoon. The two numbers are not aligned in time in that log, and most sessions never draw
+  enough current to tell. A match log's fit stays the one to trust.
+- The Driver Station log's current for each PDH channel (46 of 48 sessions have it) is still only
+  drawn, not judged: comparing a port with its siblings needs the wiring map's PDH ports, and
+  neither robot has a map until the one-plug check has run on it.
+- The Driver Station log's watchdog flag is never set in the 48 sessions.
+- Loop overruns as the first auto starts (a Troubleshoot check with no evidence): none of the 48
+  sessions has an autonomous period, so there is nothing to check a reading against.
+- A session's two clocks, its messages and its records every 20 ms, agree: 13 of the 15 E-stop lines
+  come 0.0 to 0.4 s before the record where the robot stops. In the other two the link was poor and
+  the records went on repeating the last thing heard for 3.8 and 7.0 s. So a message can be set
+  beside the numbers at its own time, as the timeline does.
 
 ## When the robots are back, in order
 
@@ -645,7 +675,8 @@ least time, about an hour for both robots.
    should then count one. Do part of the drive with the laptop off its charger (decision 482): the
    link check should say the laptop ran on battery, with the numbers its battery icon showed. Switch
    the robot off with the Driver Station still connected (decision 483): the link check should still
-   say No brownout. And it
+   say No brownout. Open the Driver Station on a robot just switched on (decision 484): the link check
+   should say No dropped link, and how many short gaps it left out. And it
    says how much storage is free: under 50 MB, pull what
    is worth keeping (After the match, Pull now), then delete the old logs with Utilities, Robot
    controller, Old logs (decision 462). This is its first use on a real roboRIO: check that the list

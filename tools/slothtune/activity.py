@@ -699,6 +699,10 @@ def _ds_marks(log, events, ph, period, tests=()):
         mark(x["t"], x["s"], "warn", f"The robot program froze for {round(x['s'] * 1000)} ms: the roboRIO kept "
              "reporting and the robot code did not.", "stall")
     for x in lk["drops"]:
+        if x.get("up"):         # decision 484
+            mark(x["t"], x["s"], "info", f"Nothing from the robot for {x['s']:.2f} s in the first seconds of the "
+                 "link: it was still coming up. Not a dropped link.", "link_up")
+            continue
         volts = f" The battery read {x['volts']:.1f} V just before." if x.get("volts") else ""
         mark(x["t"], x["s"], "error", f"Nothing from the robot for {x['s']:.1f} s: the link dropped.{volts}", "drop")
     real, off = dslog.brownouts(log)

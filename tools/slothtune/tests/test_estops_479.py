@@ -59,9 +59,11 @@ class Reads(unittest.TestCase):
         log = D.read_dslog(dslog_bytes(recs))
         return D.summary(log, D.read_dsevents(dsevents_bytes([(line_at, LINE)])), "s", tests=[])["told"]["estops"][0]
 
-    def test_the_two_clocks_differ_by_seconds(self):
-        """In one real session the line sits 5 to 10 s before the stop it caused. The stop is where the
-        robot goes disabled and stays so, and "enabled again" is measured from there."""
+    def test_a_poor_link_shows_the_stop_seconds_late(self):
+        """In two real sessions the records went on repeating "enabled" for 3.8 and 7.0 s after the line:
+        the link was poor. (In the other 13 the stop is 0.0 to 0.4 s after it: the messages and the records
+        are on one clock.) The stop is where the robot goes disabled and stays so, and "enabled again" is
+        measured from there."""
         late = self.one(lambda t: "teleop" if t < 18.0 or t >= 48.0 else "disabled")
         self.assertEqual((late["enabled"], late["stopped"], late["again_s"]), (True, True, 30))
         early = self.one(lambda t: "teleop" if t < 8.0 or t >= 28.0 else "disabled")

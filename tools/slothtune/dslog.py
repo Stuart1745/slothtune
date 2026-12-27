@@ -47,6 +47,11 @@ PERIOD = 0.02
 GROUP = "Driver Station log"
 MIN_DROP = 3                    # records (60 ms): shorter gaps are a lost packet or two, not a drop
 STILL_DROP = 6                  # records (120 ms): nothing new for this long is a drop without a lost packet
+# Decision 484: as the link comes up the Driver Station misses the robot for a moment, now and then. In the
+# real sessions such gaps came 19 times as often in the first 5 s as in the rest of the time.
+LINK_UP_S = 5.0                 # this long after the robot is first heard (after LINK_AWAY_S of nothing) ...
+LINK_AWAY_S = 5.0
+LINK_UP_MAX_S = 0.5             # ... a gap shorter than this, with the robot not enabled, is the link coming up
 RHYTHM_MIN = 5                  # stalls this often the same time apart are a rhythm, not chance
 RHYTHM_SHARE = 0.05             # ... and at least this share of the session's stalls
 TRACE_NEAR_S = 1.0              # the robot's own overrun report this close to a stall is about that stall
@@ -283,7 +288,12 @@ def link(log, offset=0.0, tests=None):
     The voltage is the last the Driver Station heard, so a dip in the instant the link went is not in it.
 
     Decision 474: ``tests`` is when Sloth Tune's own tests ran (``[(start, end, ...)]``, unix seconds).
-    A stall that came as one started or ended also has ``"test": "start"`` or ``"end"``."""
+    A stall that came as one started or ended also has ``"test": "start"`` or ``"end"``.
+
+    Decision 484: a drop also has ``"up": True`` when it is the link coming up and not a dropped link:
+    it began within LINK_UP_S of the robot first being heard (at the start of the log, or after
+    LINK_AWAY_S or more of nothing), the robot was not enabled in the second before it, and it was shorter
+    than LINK_UP_MAX_S."""
     conn = log["connected"]
     began = float(log.get("start") or 0.0)
     rel = [(w[0] - began, w[1] - began) for w in tests or () if w[1] - began > -10 and w[0] - began < len(conn) * PERIOD + 10]
@@ -293,6 +303,15 @@ def link(log, offset=0.0, tests=None):
     first, last = heard[0], heard[-1]
     on = [i for i in range(first, last + 1) if conn[i]]
     mid = lambda xs: sorted(xs)[len(xs) // 2] if xs else None  # noqa: E731
+    away, quiet, ups = int(round(LINK_AWAY_S / PERIOD)), None, []
+    for j in range(first, last + 1):        # each time the link came up
+        if conn[j]:
+            if quiet is None or quiet >= away:
+                ups.append(j)
+            quiet = 0
+        else:
+            quiet += 1
+    up_n = int(round(LINK_UP_S / PERIOD))
     drops, stalls = [], []
     for s, n in _runs([not c for c in conn[first:last + 1]], MIN_DROP):
         i = first + s
@@ -312,6 +331,10 @@ def link(log, offset=0.0, tests=None):
                       "volts": round(min(volts), 2) if volts else None,
                       "signal": mid([log["wifi_db"][j] for j in before if log["wifi_db"][j] > 0]),
                       "mbit": mid([log["wifi_mb"][j] for j in before if log["wifi_mb"][j] > 0])})
+        # Not enabled in the second before it: one record alone reads "not enabled" now and then.
+        if (not any(log["enabled"][max(first, i - LINK_BEFORE):i]) and n * PERIOD < LINK_UP_MAX_S
+                and any(u <= i < u + up_n for u in ups)):
+            drops[-1]["up"] = True
     return {"drops": drops, "stalls": stalls,
             "signal": _spread([log["wifi_db"][i] for i in on if log["wifi_db"][i] > 0]),
             "mbit": _spread([log["wifi_mb"][i] for i in on if log["wifi_mb"][i] > 0])}
@@ -630,8 +653,10 @@ TIMEOUT_LOSS, TIMEOUT_LOSS_S = 0.16, 2.0
 _ESTOP = re.compile(r"\bDS (\w+) EStop\b")
 ESTOP_GROUP_S = 2.0             # one press can be logged more than once
 ESTOP_ENABLED_S = 5.0           # enabled within this long before one: it stopped a robot being driven
-# The messages and the log run on clocks that differ by seconds (in one real session a press sits 5 to 10 s
-# before the stop it caused), so the stop is looked for around the line, as the robot staying disabled.
+# The messages and the records are on one clock: in 13 of the 15 real presses the line comes 0.0 to 0.4 s
+# before the record where the robot stops. In the other two the link was poor, and the records went on
+# repeating the last thing heard (enabled) for 3.8 and 7.0 s. So the stop is looked for around the line,
+# as the robot staying disabled.
 ESTOP_EARLY_S, ESTOP_LATE_S = 3.0, 15.0
 ESTOP_OFF_S = 3.0               # disabled this long is the stop (a robot it stopped stays off far longer)
 _RAIL = re.compile(r"([\d.]+V) - (\d+)")
@@ -1108,6 +1133,7 @@ def summary(log, events=(), name="", tests=None):
     the laptop it runs on (:func:`_laptop`, decision 482), None without a minute of it. ``switched_off``:
     the times the brownout flag came on only as the robot was switched off (:func:`brownouts`, decision
     483): they are not in ``brownouts``, and what the voltage read then is not in ``min_volts``.
+    ``coming_up``: the short gaps as the link came up (:func:`link`, decision 484): they are not in ``drops``.
 
     Decision 474: ``tests`` is when Sloth Tune's own tests ran (:func:`test_windows` when not given). A
     stall that came as one started or ended has ``"test"``, and is left out of ``stall_clues``."""
@@ -1118,7 +1144,7 @@ def summary(log, events=(), name="", tests=None):
     lk = link(log, tests=tests)
     clues = _name_rhythm(_stall_clues([x for x in lk["stalls"] if not x.get("test")], events), tests)
     drops = [{"at_s": x["t"], "length_s": x["s"], "while_enabled": x["enabled"], "volts_before": x["volts"],
-              "signal_before": x["signal"], "mbit_before": x["mbit"]} for x in lk["drops"]]
+              "signal_before": x["signal"], "mbit_before": x["mbit"]} for x in lk["drops"] if not x.get("up")]
     stalls = [dict({"at_s": x["t"], "length_s": x["s"], "while_enabled": x["enabled"]},
                    **({"test": x["test"]} if x.get("test") else {})) for x in lk["stalls"]]
     on = [i for i in range(first, last + 1) if conn[i]]
@@ -1137,6 +1163,7 @@ def summary(log, events=(), name="", tests=None):
     msgs = Counter(re.sub(r"\d+(\.\d+)?", "#", t)[:160] for _, t in events if t and "ping results" not in t.lower())
     return {"name": name, "duration_s": round(len(conn) * PERIOD, 1), "heard_s": round(len(on) * PERIOD, 1),
             "enabled_s": round(sum(log["enabled"]) * PERIOD, 1), "drops": drops, "stalls": stalls,
+            "coming_up": sum(1 for x in lk["drops"] if x.get("up")),
             "trip_ms": {"median": _pct(trip, 0.5), "p95": _pct(trip, 0.95), "max": max(trip) if trip else None},
             "loss_pct": {"mean": round(100 * sum(loss) / len(loss), 1) if loss else None,
                          "p95": round(100 * _pct(loss, 0.95), 1) if loss else None},
@@ -1501,6 +1528,13 @@ _OVERRUN = re.compile(r"\s*(loop time of [\d.]+ ?s overrun|commandscheduler loop
 CAN_BUSY_PCT = 70     # past this the bus delivers frames late (REV and WPILib both advise staying under it)
 
 
+def _coming_up(s):
+    """Decision 484: what the count of dropped links leaves out, in words; nothing when it left nothing out."""
+    n = (s or {}).get("coming_up") or 0
+    return (f" Not counted: {n} short gap{'s' if n != 1 else ''} in the first {LINK_UP_S:g} s after the robot was "
+            "first heard, with the robot not enabled. That is the link coming up.") if n else ""
+
+
 def _check(cid, level, title, why):
     return {"id": cid, "group": GROUP, "level": level, "title": title, "why": why}
 
@@ -1522,13 +1556,13 @@ def checks(s):
                           f"{where}, the robot went quiet "
                           + ", ".join(f"at {d['at_s']:g} s" for d in drops[:5]) + ("..." if len(drops) > 5 else "")
                           + ". With no brownout at the same time, look for a loose radio power or Ethernet connection, "
-                          "or the radio rebooting." + _drop_volts(drops)))
+                          "or the radio rebooting." + _drop_volts(drops) + _coming_up(s)))
     elif not s.get("heard_s"):
         out.append(_check("dslog-drops", "info", "The Driver Station's log never heard the robot",
                           f"{where} there is no time with the robot connected, so it can't say how the link held."))
     else:
         out.append(_check("dslog-drops", "ok", "No dropped link in the Driver Station's log",
-                          f"{where}: {s['heard_s']:g} s with the robot, none of it lost."))
+                          f"{where}: {s['heard_s']:g} s with the robot, none of it lost." + _coming_up(s)))
     if s.get("brownouts"):
         out.append(_check("dslog-brownout", "fail", f"Browned out {s['brownouts']} time{'s' if s['brownouts'] != 1 else ''}"
                           + (f" (lowest {s['min_volts']:g} V)" if s.get("min_volts") else ""),

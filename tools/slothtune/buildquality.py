@@ -422,7 +422,7 @@ def electrical(series, jolts=(), ph=None):
     link = getattr(series, "link", None)
     if link:
         drops = []
-        for d in link["drops"][:KEEP]:
+        for d in [x for x in link["drops"] if not x.get("up")][:KEEP]:      # not the link coming up (decision 484)
             low = L._lowest(volts, d["t"] - LINK_BEFORE_S, d["t"] + 0.1) if volts else d.get("volts")
             drops.append(mark(dict(d, low_v=low, dip=low is not None and low < B.NEAR_MISS_V)))
         link = dict(link, drops=drops)
