@@ -438,7 +438,9 @@ $("#connect").onclick = async () => {
         $("#cc-net", root).onclick = () => { App.closeModal(); checkNetworks(); };
       });
   else {
-    App.toast(r.address ? `Connected to ${r.address}.` : "Connected.");
+    // Decision 487: a read-only link says why at once: code still starting is not code without the library.
+    if (r.readonly && r.message) App.toast(r.message, 14000);
+    else App.toast(r.address ? `Connected to ${r.address}.` : "Connected.");
     App.state = await App.api("/api/state");
     askWhere(true);
     if (!r.readonly) App.syncNumbers();
@@ -912,7 +914,7 @@ function practiceOnly(path, body) {
 }
 // Decision 158: the words every progress view uses in the simulator (App.practiceTag).
 const PRACTICE_WORDS = "Practice: doesn't count";
-const RO_SHORT = "Read-only: this robot code has no Sloth Tune library, so tests, gains and the deadman are off.";
+const RO_SHORT = "Read-only: Sloth Tune's library isn't running in this robot's code, so tests, gains and the deadman are off.";
 $("#mode-chip").addEventListener("click", () => { if (App.readonly()) App.toast(App.state.readonly_why || RO_SHORT, 9000); });
 document.addEventListener("click", e => {
   const b = App.readonly() && e.target.closest && e.target.closest("[data-needs-library]");
@@ -972,6 +974,10 @@ function paintHeader() {
   setHidden($("#bus-chip"), !on);
   setHidden($("#deadman-chip"), !(on && !ro && (env === "FIELD" || env === "BLOCKS")));
   if (document.body.classList.contains("readonly") !== ro) document.body.classList.toggle("readonly", ro);
+  // Decision 487: the robot code finished starting after this connected. Said once for each time it happens.
+  const libraryNow = !!(ro && st.library_now);
+  if (libraryNow && !App.libraryNowSaid) App.toast(st.readonly_why, 14000);
+  App.libraryNowSaid = libraryNow;
   paintNeedsLibrary();
   paintEstop(on && live ? live.mode : null);
   if (on && live) {

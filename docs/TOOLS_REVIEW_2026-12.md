@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 486)
+## Through the night (2026-12-26 to 27, decisions 475 to 487)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -665,6 +665,20 @@ sessions). Two sweeps came back clean. Two found gaps.
   the simulator: 12.0 V in every record.* **For Stuart to decide:** those fourteen are read by the
   link check when one is the newest, but are not rows in After the match (fourteen rows would bury
   the rest). A crash loop folded into the session after it would show there.
+- **487. The library not answering is not the library not being there.** A robot's NetworkTables
+  answer as soon as its program starts; Sloth Tune's library starts when the robot code makes it,
+  seconds later, and never in code that is stuck starting. Connecting in between waited 6 s, gave a
+  read-only connection, and said "this robot code doesn't have Sloth Tune's library in it ... deploy
+  the robot with it", and went on saying so after the code had started. A read-only connection now
+  says the library isn't running, and the three things that can be: code still starting, code stuck
+  starting (the Driver Station shows No Robot Code), code deployed without it. It says so as it
+  connects, not only when a button is refused. It watches for the library, and says when it has
+  started and to connect again. A connection that was asked to be read-only says that.
+  *The real sessions: in the 260 s session of decision 486 the robot's messages show this tool
+  connecting twice, at 48 s and 99 s. Both times it will have said to deploy the library, to a
+  robot whose code had the library and could not finish starting.* **For Stuart to decide:** when
+  the library starts, the page could connect again by itself. Not done: it changes how the
+  connection behaves, and it has only been run against a stand-in robot.
 
 Looked at and left alone, so nobody chases them again:
 
@@ -713,7 +727,9 @@ least time, about an hour for both robots.
    link check should say the laptop ran on battery, with the numbers its battery icon showed. Switch
    the robot off with the Driver Station still connected (decision 483): the link check should still
    say No brownout. Open the Driver Station on a robot just switched on (decision 484): the link check
-   should say No dropped link, and how many short gaps it left out. And it
+   should say No dropped link, and how many short gaps it left out. Press Connect in Sloth Tune
+   within 10 s of the robot code starting (decision 487): it should connect read-only, say the code
+   may still be starting, and a few seconds later say the library has started. And it
    says how much storage is free: under 50 MB, pull what
    is worth keeping (After the match, Pull now), then delete the old logs with Utilities, Robot
    controller, Old logs (decision 462). This is its first use on a real roboRIO: check that the list

@@ -237,7 +237,7 @@ Act on `next.action` and only on it. Every action is one the commands (`brief --
 | `FMS_ATTACHED`, `AUTONOMOUS` | Nothing runs on a match field or in autonomous. Stop. |
 | `ENV_UNSET`, `ENV_CHANGED` | Ask a person where the robot is; never set it to make a test run. |
 | `NO_HEARTBEAT`, `NOT_CONNECTED` | The laptop lost the robot. Reconnect; tell the person. |
-| `READ_ONLY` | The robot code has no Sloth Tune library, so the tool only watches it. Tell the person; deploying the library is their call. |
+| `READ_ONLY` | Sloth Tune's library isn't running in the robot code, so the tool only watches it: the code was deployed without it, or it is still starting, or it is stuck starting (the Driver Station shows No Robot Code). Wait a few seconds and connect again before saying which. Tell the person; deploying the library is their call. |
 | `GYRO` | The gyro isn't reporting or is calibrating. Wait, then ask a person. |
 | `NO_SPACE` | A person must measure the clear floor and put the bumpers on (`env --mode FIELD --space --side --bumpers`). |
 | `DEADMAN`, `DRIVER_INPUT`, `ABORTED_BY_PERSON` | A person let go, drove, or aborted: ask why before anything else. |

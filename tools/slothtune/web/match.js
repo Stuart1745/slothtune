@@ -334,7 +334,7 @@ const Match = (() => {
   async function runPit() {
     if (pitBusy) return;
     if (!App.connected()) { App.toast("Connect to the robot first."); return; }
-    if (App.readonly()) { App.toast("This robot's code has no Sloth Tune library: the pit test needs it."); return; }
+    if (App.readonly()) { App.toast("Sloth Tune's library isn't running in this robot's code: the pit test needs it."); return; }
     const env = App.env();
     if (env !== "BLOCKS" && env !== "SIM") {
       App.toast("The pit test runs only on blocks. Put the robot on blocks, wheels off the ground, then choose On blocks.", 7000);

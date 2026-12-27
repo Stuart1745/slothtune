@@ -27,10 +27,22 @@ from . import contract as C
 from . import structs
 from .link import NT_PORT, RobotLink, _call, ntcore
 
-READ_ONLY = ("Read-only: this robot code doesn't have Sloth Tune's library in it, so Sloth Tune can only "
+# Decision 487: the library not answering is not the library not being there. A robot's NetworkTables
+# answer as soon as its program starts; the library starts when the robot code makes it, 10 to 17 s later
+# on the real robots, and never in code that is stuck starting. In one real session this tool connected
+# twice to code that spent 260 s setting up controllers that didn't answer, and told the person both
+# times that the code had no library and to deploy.
+READ_ONLY = ("Read-only: Sloth Tune's library isn't running in this robot's code, so Sloth Tune can only "
              "watch it (Live, the robot's messages, Run diagnostics). Tests, gains, where the robot is, the "
-             "battery pick and the deadman need the library: deploy the robot with it "
+             "battery pick and the deadman need the library. Code that is still starting has not started "
+             "it yet, and neither has code that is stuck starting (the Driver Station shows No Robot Code): "
+             "this says when the library is there. Code deployed without it: deploy the robot with it "
              "(py -3.12 tools/slothtune robot deploy --project <robot>).")
+READ_ONLY_NOW = ("Read-only, but Sloth Tune's library has started in the robot's code since this connected. "
+                 "Disconnect and connect again for tests, gains, where the robot is, the battery pick and the "
+                 "deadman.")
+READ_ONLY_ASKED = ("Read-only, as asked: Sloth Tune only watches this robot (Live, the robot's messages, Run "
+                   "diagnostics). Connect again without read-only for tests, gains and the deadman.")
 
 PREFIXES = ["/SmartDashboard/", "/AdvantageKit/RealOutputs/", "/AdvantageKit/PowerDistribution/",
             "/AdvantageKit/SystemStats/", "/AdvantageKit/DriverStation/", "/AdvantageKit/Drive/",
@@ -102,6 +114,7 @@ class StandardLink(RobotLink):
     """A passive link: reads standard and AdvantageKit NetworkTables, writes nothing."""
 
     readonly = True
+    asked = False       # decision 487: read-only because it was asked for, not because the library was missing
 
     def __init__(self, hosts=(), client_name="slothtune-readonly", inst=None, order=None):
         if ntcore is None:
@@ -125,6 +138,15 @@ class StandardLink(RobotLink):
         self._sources = (0.0, [])
 
     # ------------------------------------------------------------------ reading
+    def library_there(self):
+        """Decision 487: whether Sloth Tune's library is publishing now. A link made read-only because the
+        library wasn't there reads this one topic of the library's (its protocol number), to say when the
+        robot code has finished starting. Every other topic of the library's is still never read."""
+        try:
+            return RobotLink.get(self, "int", C.PROTOCOL) != 0
+        except Exception:  # noqa: BLE001 - a link that is closing has nothing to say
+            return False
+
     def get(self, kind, name, default=None):
         # Sloth Tune's own topics are never read here: a robot that has them is connected normally,
         # and forcing read-only on one must not mix its library's numbers in.
@@ -516,3 +538,15 @@ ROBOT_WRITES = frozenset({
 
 def is_readonly(link):
     return bool(getattr(link, "readonly", False))
+
+
+def why(link):
+    """Decision 487: what a read-only link says of itself, "" for a link that isn't read-only. Asked for:
+    that. The library has started since it connected (the robot code was still starting): that, and to
+    connect again. Else the library isn't running, with the three reasons that can be."""
+    if not is_readonly(link):
+        return ""
+    if getattr(link, "asked", False):
+        return READ_ONLY_ASKED
+    there = getattr(link, "library_there", None)
+    return READ_ONLY_NOW if there and there() else READ_ONLY

@@ -184,8 +184,11 @@ def open_link(args, out, readonly_ok=False):
             ro.order = list(project.module_names())
         out.put(readonly=True)
         if not args.json:
-            print("Read-only: this robot code has no Sloth Tune library, so this only reads what it publishes "
-                  "(YAGSL, AdvantageKit, FMSInfo).", file=sys.stderr)
+            print("Read-only: Sloth Tune's library isn't running in this robot's code (it isn't in it, or the code "
+                  "is still starting), so this only reads what it publishes (YAGSL, AdvantageKit, FMSInfo)."
+                  if not getattr(args, "read_only", False) else
+                  "Read-only, as asked: this only reads what the robot publishes (YAGSL, AdvantageKit, FMSInfo).",
+                  file=sys.stderr)
         return ro
     proto = lk.get("int", C.PROTOCOL)
     if proto != C.PROTOCOL_VERSION:

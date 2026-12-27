@@ -279,8 +279,10 @@ class Session:
             self.connect_error = ("No robot answered at " + ", ".join(hosts) + ". Is robot code "
                                   "running? Is the laptop on the robot's network?")
             return False
-        if readonly or os.environ.get("SLOTHTUNE_READONLY") == "1" or not lk.has_harness():
+        asked = bool(readonly or os.environ.get("SLOTHTUNE_READONLY") == "1")
+        if asked or not lk.has_harness():
             self.link, self.target, self.connect_error = read_only_link(lk, self.project), target, ""
+            self.link.asked = asked     # decision 487: else the library wasn't there, yet or at all
             return True
         proto = lk.get("int", C.PROTOCOL)
         if proto != C.PROTOCOL_VERSION:
@@ -352,7 +354,7 @@ class Session:
         if not self.link:
             return False, "Not connected to a robot."
         if standardnt.is_readonly(self.link):
-            return False, standardnt.READ_ONLY
+            return False, standardnt.why(self.link)
         if self.autotune and self.autotune.state in ("running", "paused"):
             return False, "The auto-tuner is running: stop it first."
 
@@ -618,7 +620,7 @@ def api_connect(body):
     return {"ok": ok, "error": S.connect_error,
             "address": (S.link.connected_to() if ok and hasattr(S.link, "connected_to") else ""),
             "readonly": bool(ok and standardnt.is_readonly(S.link)),
-            "message": standardnt.READ_ONLY if ok and standardnt.is_readonly(S.link) else ""}
+            "message": standardnt.why(S.link) if ok else ""}
 
 
 def api_netcheck(body=None):
@@ -1246,7 +1248,9 @@ def api_state(_):
           "year": _project_year(S.project)}
     st["brownout_setting"] = brownout_setting(S.project)
     st.update(motor_kinds=C.MOTOR_KINDS, max_override_s=C.MAX_OVERRIDE_S,
-              readonly=standardnt.is_readonly(S.link), readonly_why=standardnt.READ_ONLY if standardnt.is_readonly(S.link) else "")
+              readonly=standardnt.is_readonly(S.link), readonly_why=standardnt.why(S.link))
+    # Decision 487: a link made read-only while the robot code was still starting says when the library is there.
+    st["library_now"] = st["readonly_why"] == standardnt.READ_ONLY_NOW
     # Decision 187 (Stuart 12-04): the current limits the robot's files set, and the steering goals for
     # the ramp it runs, so the Tuning page can say what it is tuning against.
     try:
@@ -5619,8 +5623,8 @@ class Handler(BaseHTTPRequestHandler):
             if path not in POST:
                 return self._send(404, {"ok": False, "error": "no such action"})
             if path in standardnt.ROBOT_WRITES and standardnt.is_readonly(S.link) and not practice_only(path, body):
-                return self._send(200, {"ok": False, "code": "READ_ONLY", "error": standardnt.READ_ONLY,
-                                        "message": standardnt.READ_ONLY})
+                said = standardnt.why(S.link) or standardnt.READ_ONLY
+                return self._send(200, {"ok": False, "code": "READ_ONLY", "error": said, "message": said})
             return self._send(200, POST[path](body))
         except standardnt.ReadOnly as e:
             return self._send(200, {"ok": False, "code": "READ_ONLY", "error": str(e), "message": str(e)})
