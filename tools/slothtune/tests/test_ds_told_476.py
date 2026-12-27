@@ -61,15 +61,18 @@ ESTOP = "DS Spacebar EStop"                                                     
 # Decision 488: Sloth Tune's robot library saying what its own call costs each loop, while the robot runs.
 LIBRARY_LOOP = ("[slothtune] Sloth Tune's loop: 10.6 ms a loop on average (warns over 10): motor data 2.8; motor guard 2.1; "
                 "AdvantageKit 1.6; live data 1.5; tests 1.0;")
+# Decision 489: and its count of the loops that ran late, under whose time they were.
+LATE_LOOPS = ("[slothtune] 14 robot loops ran late in 60 s enabled (over 30 ms, the longest 41 ms): 9 with garbage "
+              "collection, 1 in Sloth Tune's own call, 4 in the robot's other code.")
 EVERYTHING = ([(10, CRASH), (10, QUIT), (11, NO_ROBOT), (20, NOT_MAX.format(i=5)), (21, GYRO), (22, RAILS), (23, VERSIONS)]
               + [(30 + i, TIMED_OUT) for i in range(3)] + [(40 + i, GONE.format(n="backright drive")) for i in range(2)]
               + [(50 + i, BUTTON) for i in range(6)] + [(60 + i, SLOW) for i in range(5)]
               + [(100, NO_CAMERA), (200, NO_CAMERA), (100, NO_NAME), (200, NO_NAME)]
               + [(70, TIMEOUT.format(n=1)), (80, TIMEOUT.format(n=2)), (90, ESTOP)]
-              + [(110 + i, NOT_REPORTING) for i in range(3)] + [(150, LIBRARY_LOOP)])
+              + [(110 + i, NOT_REPORTING) for i in range(3)] + [(150, LIBRARY_LOOP), (151, LATE_LOOPS)])
 IDS = {"dslog-crash", "dslog-can-gone", "dslog-spark-config", "dslog-spark-quiet", "dslog-spark-kind", "dslog-gyro-config", "dslog-camera-gone",
        "dslog-camera-name", "dslog-camera-version", "dslog-rails", "dslog-ds-slow", "dslog-joystick",
-       "dslog-comms-timeout", "dslog-estop", "dslog-library-loop"}
+       "dslog-comms-timeout", "dslog-estop", "dslog-library-loop", "dslog-late-loops"}
 
 
 def found(events, where="In the last session"):

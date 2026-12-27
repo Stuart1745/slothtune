@@ -52,7 +52,7 @@ from . import tagcheck
 from . import wpilog
 from .runs import DATA
 
-READ_VERSION = 12                     # bump when a match's read changes shape: old reads are read again
+READ_VERSION = 13                     # bump when a match's read changes shape: old reads are read again
 ROBOT_DIRS = ("/U/logs", "/home/lvuser/logs")   # AkLogging.USB_LOGS, AkLogging.SD_LOGS
 CONSOLE = "/RealOutputs/Console"                 # what the robot code printed (AdvantageKit; activity.CONSOLE)
 CACHE = os.path.join(DATA, "robotlogs")
@@ -739,7 +739,7 @@ TOLD_KINDS = {"crash": "code_crash", "can_gone": "dropout", "spark_config": "spa
               "spark_kind": "spark_kind", "gyro_config": "gyro_config", "camera_gone": "camera_gone",
               "camera_name": "camera_name", "camera_version": "camera_version", "rio_rail": "rio_rail",
               "ds_slow": "ds_laptop", "comms_timeout": "comms_stop", "estop": "estop",
-              "library_loop": "library_loop"}
+              "library_loop": "library_loop", "late_loops": "late_loops"}
 # What a match log shows for itself: the Driver Station's word for the same thing is then not counted again.
 TOLD_OWN = ("dropout", "comms_stop", "estop")
 # Decision 485: REVLib saying a controller's reports stopped coming is the match log's own dropout, seen from
@@ -1138,6 +1138,26 @@ CATALOG = {
             _c("rare", "It still says so with the current library on a roboRIO that isn't busy", "The parts its "
                "line names.", "That is Sloth Tune's to fix, not the robot code's: pass the line on to whoever looks "
                "after Sloth Tune.")],
+        "learn": []},
+    # Decision 489: the robot library's count of late loops, under whose time they were.
+    "late_loops": {
+        "title": "The robot's loop ran late, from more than one cause",
+        "title_sub": "The robot's loop ran late, mostly {sub}", "level": "warn", "symptom": "jerky",
+        "what": "Sloth Tune's robot library counts the loops that take half as long again as they should (30 ms or "
+                "more from one of its calls to the next) while the robot is enabled, and puts each under whatever "
+                "took half or more of its extra time: Java's garbage collector, its own call, or the robot's other "
+                "code. A late loop sends the motors their commands late: the robot hesitates, then catches up.",
+        "causes": [
+            _c("common", "Java's garbage collector stopping the program: the code makes many new objects every loop",
+               "The row's count with garbage collection.", "Make them once and use them again: text put together "
+               "for a dashboard or a log, new lists, new poses and rotations. Send the dashboard less each loop."),
+            _c("common", "A step of the robot's own code that takes too long now and then: a camera read, a print "
+               "or a log line every loop, a motor set up while enabled", "WPILib's list after each 'Loop time of "
+               "0.02s overrun' in the Driver Station's messages names the slow step.", "Move that work out of the "
+               "loop, or to startup."),
+            _c("less common", "Sloth Tune's own call", "The row's count in Sloth Tune's own call.", "Deploy the "
+               "robot with this version of Sloth Tune. If it still counts them as its own, it is Sloth Tune's to "
+               "fix.")],
         "learn": []},
     "spark_config": {
         "title": "A motor controller didn't answer when sent its settings",

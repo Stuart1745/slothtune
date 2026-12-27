@@ -230,6 +230,7 @@ Written down so nothing is forgotten. None of it goes further until a robot runs
 | Where SystemCore keeps logs | Pulling logs off a SystemCore is refused. `AkLogging.chooseFolder` knows only the roboRIO 1 and 2, and the rule that turns REVLib's logging off (decision 458) is for a roboRIO 1 | The folder, the user name for the copy, and whether REVLib logs there by itself |
 | The CAN listener (decision 428) | Uses WPILib's CAN stream sessions (`CANJNI`) on one bus | The 2027 CAN calls (`CANPort`) and SystemCore's several buses |
 | The frozen-loop report (`LoopFreeze`) | Reads Java's garbage collector counters: nothing in it is 2026-only | Check that its line still lands in the Driver Station's messages after `reportWarning` moves |
+| The late-loop count (`LateLoops`, decision 489) | The same counters, and a 20 ms loop | The same check; and its 20 ms and 30 ms if the 2027 loop is not 20 ms |
 
 ## Before calling it done
 

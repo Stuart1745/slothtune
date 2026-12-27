@@ -1532,6 +1532,7 @@ public final class SlothTune {
   // next, so LoopFreeze can say whose time a 70 ms loop was. The average above can't: it moves 0.2 ms.
   private final long[] thisNs = new long[LOOP_PARTS.length];
   private final LoopFreeze freeze = new LoopFreeze();
+  private final LateLoops lateLoops = new LateLoops();
   private static final List<java.lang.management.GarbageCollectorMXBean> GC_BEANS =
       java.lang.management.ManagementFactory.getGarbageCollectorMXBeans();
   private long loopStartNs;
@@ -1574,9 +1575,15 @@ public final class SlothTune {
   private void noteLoop(double now) {
     long gc = gcTotalMs();
     if (loopStartNs != 0 && !simulation && signals.enabled()) {
-      String line = freeze.loop(now, (loopMark - loopStartNs) / 1e6, ownMs, ownPart, ownPartMs, gc - loopGcMs);
+      double loopMs = (loopMark - loopStartNs) / 1e6;
+      String line = freeze.loop(now, loopMs, ownMs, ownPart, ownPartMs, gc - loopGcMs);
       if (line != null) {
         DriverStation.reportWarning(line, false);
+      }
+      // Decision 489: the ordinary late loops, counted under whose time they were.
+      String late = lateLoops.loop(loopMs, ownMs, gc - loopGcMs);
+      if (late != null) {
+        DriverStation.reportWarning(late, false);
       }
     }
     loopStartNs = loopMark;

@@ -358,6 +358,29 @@ LIBRARY_START_S = 30.0          # a report this soon after the robot program sta
 LIBRARY_SAME_S = 5.0            # the Driver Station keeps a warning twice: the same words this close are one report
 LIBRARY_PARTS = 3               # how many of the library's parts a finding names
 LOOP_MS = 20.0                  # the robot's loop
+# Decision 489: the robot library's count of late loops and whose time they were (LateLoops.java's FORMAT; a
+# test holds the two together). It counts while enabled and says so for each minute with three or more.
+_LATE_LOOPS = re.compile(r"(\d+) robot loops ran late in (\d+) s enabled \(over (\d+) ms, the longest (\d+) ms\): "
+                         r"(\d+) with garbage collection, (\d+) in Sloth Tune's own call, (\d+) in the robot's other code\.")
+LATE_MOST = 0.5                 # this share of a session's late loops under one cause names it
+LATE_BLAME = {"gc": "garbage collection", "own": "Sloth Tune's own call", "other": "the robot's own code"}
+LATE_ADVICE = {
+    "gc": "Java stops the whole program while it clears away objects the code no longer uses, and the loop waits. "
+          "Code that makes new objects every loop fills memory sooner, so the stops come more often: text put together "
+          "for a dashboard or a log, new lists, new poses and rotations. Make them once and use them again, and send "
+          "the dashboard less each loop. The collector clears the whole program's objects, Sloth Tune's library's "
+          "too, so this does not say whose they were.",
+    "own": "That is this tool's time, not the robot code's: don't look for it there. Deploy the robot with this "
+           "version of Sloth Tune (py -3.12 tools/slothtune robot deploy --project <robot>) and read this again. If "
+           "it still says so then, it is Sloth Tune's to fix.",
+    "other": "Not garbage collection and not Sloth Tune's call: the time went to the robot's own code or a library it "
+             "calls. WPILib prints which step after each 'Loop time of 0.02s overrun' in the Driver Station's "
+             "messages (robotPeriodic(), and the command scheduler's own list when that was the late one): read "
+             "those for the slow step.",
+    None: "No one cause took half of them, so read the three counts, the biggest first. Garbage collection: make "
+          "fewer new objects every loop. Sloth Tune's own call: deploy the robot with this version of Sloth Tune. The "
+          "robot's other code: WPILib's list after each 'Loop time of 0.02s overrun' names the slow step.",
+}
 
 
 def _library_timing(events):
@@ -730,13 +753,16 @@ def _told(events):
     Tune's robot library saying what its own call cost each loop while the robot ran: how many times it said
     so, the middle and the worst of its five-second averages, the limit it says it over, and its biggest
     parts. What it says as the code starts (:data:`LIBRARY_START_S`) is the start, and is left out.
+    ``late_loops`` ``{"times", "late", "s", "over_ms", "worst_ms", "gc", "own", "other"}`` (decision 489): the
+    library's count of the loops that ran late while enabled, in how many seconds enabled, the longest, and
+    how many it put under garbage collection, its own call and the robot's other code.
 
     ``times`` is the number of different seconds a thing was said in: the Driver Station keeps each
     warning twice, with and without where it came from."""
     crashes, last = [], None
     joy, slow, kinds, cfg, gone, gyro, cams, rails = {}, set(), {}, {}, {}, {}, {}, {}
     timeouts, counted, estops, quiet = [], None, [], {}
-    loops, loop_said, began = [], {}, None
+    loops, loop_said, began, late = [], {}, None, []
     for t, text in events:
         if not text:
             continue
@@ -757,6 +783,10 @@ def _told(events):
         for m in _LOOP_COST.finditer(text):
             if t - began >= LIBRARY_START_S and t - loop_said.get(m.group(0), -1e9) > LIBRARY_SAME_S:
                 loops.append((float(m.group(1)), float(m.group(2)), _LOOP_PART.findall(m.group(3))))
+            loop_said[m.group(0)] = t
+        for m in _LATE_LOOPS.finditer(text):
+            if t - loop_said.get(m.group(0), -1e9) > LIBRARY_SAME_S:
+                late.append([int(x) for x in m.groups()])
             loop_said[m.group(0)] = t
         for cid, made in _SPARK_KIND.findall(text):
             kinds[int(cid)] = made
@@ -816,6 +846,10 @@ def _told(events):
         out["library_loop"] = {"times": len(loops), "ms": round(_pct([x[0] for x in loops], 0.5), 1),
                                "max_ms": round(max(x[0] for x in loops), 1), "over_ms": loops[0][1],
                                "parts": [{"name": n, "ms": round(sum(v) / len(loops), 1)} for n, v in top]}
+    if late:
+        out["late_loops"] = {"times": len(late), "late": sum(x[0] for x in late), "s": sum(x[1] for x in late),
+                             "over_ms": late[0][2], "worst_ms": max(x[3] for x in late), "gc": sum(x[4] for x in late),
+                             "own": sum(x[5] for x in late), "other": sum(x[6] for x in late)}
     if kinds:
         out["spark_kind"] = [{"id": i, "made_as": kinds[i]} for i in sorted(kinds)]
     if cfg:
@@ -902,7 +936,7 @@ def _estops_seen(told, log):
 # Decision 477: what a robot's own match log can hold of that. Not a crash: the log stops before those
 # words are written. Not the rails or falling behind: those are the Driver Station's own lines.
 CONSOLE_TOLD = ("joystick", "spark_kind", "spark_config", "spark_quiet", "can_gone", "gyro_config", "camera",
-                "library_loop")
+                "library_loop", "late_loops")
 
 
 def told_from_console(lines):
@@ -947,6 +981,20 @@ def library_loop_words(lib):
     return (f"its own call averaged {lib['ms']:g} ms a loop over five seconds"
             + (f" ({lib['max_ms']:g} ms at worst)" if lib["max_ms"] > lib["ms"] else "")
             + f", most in {named}. It says so when that is over {lib['over_ms']:g} ms, at most once a minute.")
+
+
+def late_loops_blame(late):
+    """Decision 489: which of the three took a session's late loops, when one took :data:`LATE_MOST` of them
+    or more: "gc", "own" or "other" (:data:`LATE_BLAME`); else None."""
+    key = max(("gc", "own", "other"), key=lambda k: late[k])
+    return key if late["late"] and late[key] >= LATE_MOST * late["late"] else None
+
+
+def late_loops_words(late):
+    """Decision 489: the library's count of late loops (``_told``'s ``late_loops``), as a sentence."""
+    return (f"{late['late']} robot loops ran late in {late['s']} s enabled (over {late['over_ms']} ms from one of "
+            f"its calls to the next, the longest {late['worst_ms']} ms): {late['gc']} with garbage collection, "
+            f"{late['own']} in Sloth Tune's own call, {late['other']} in the robot's other code.")
 
 
 def told_findings(told, where="In the last session"):
@@ -1162,6 +1210,18 @@ def told_findings(told, where="In the last session"):
             "robot with this version of Sloth Tune (py -3.12 tools/slothtune robot deploy --project <robot>), then "
             "read this again. If it still says so then, it is Sloth Tune's to fix.",
             [{"sub": None, "count": lib["times"], "text": "Sloth Tune's library: " + library_loop_words(lib)}])
+    late = told.get("late_loops")
+    if late:
+        blame, n = late_loops_blame(late), late["late"]
+        add("late_loops", "dslog-late-loops", "warn",
+            {"gc": f"{late['gc']} of {n} late robot loops came with Java's garbage collection",
+             "own": f"{late['own']} of {n} late robot loops were Sloth Tune's own call",
+             "other": f"{late['other']} of {n} late robot loops were the robot's own code",
+             None: f"{n} late robot loops: {late['gc']} with garbage collection, {late['own']} in Sloth Tune's own "
+                   f"call, {late['other']} in the robot's own code"}[blame],
+            f"{where}, Sloth Tune's robot library counted them: {late_loops_words(late)} Each is counted under "
+            f"whatever took half or more of its extra time. {LATE_ADVICE[blame]}",
+            [{"sub": LATE_BLAME.get(blame), "count": n, "text": "Sloth Tune's library: " + late_loops_words(late)}])
     cams = told.get("camera") or []
     there = [c for c in cams if c["kind"] in ("none", "started", "clock") and c["span_s"] >= CAMERA_BOOT_S]
     if there:
@@ -1822,6 +1882,9 @@ def checks(s):
         lib = (s.get("told") or {}).get("library_loop")
         ours = (f"Sloth Tune's own library said it took {lib['ms']:g} ms of each loop in this session (its own line "
                 "here): start with that. What is left after it is the robot code's. " if lib else "")
+        if (s.get("told") or {}).get("late_loops"):     # decision 489
+            ours += ("Sloth Tune's library counted the late loops under whose time they were (its own line here): "
+                     "that says where to look. ")
         out.append(_check("dslog-overrun", "warn" if n else "ok",
                           f"The robot code overran its 20 ms loop {n} time{'s' if n != 1 else ''}{per}" if n
                           else "The robot code kept its 20 ms loop",

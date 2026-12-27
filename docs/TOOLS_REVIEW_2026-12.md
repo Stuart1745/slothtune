@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 488)
+## Through the night (2026-12-26 to 27, decisions 475 to 489)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -703,6 +703,26 @@ sessions). Two sweeps came back clean. Two found gaps.
   as often, so the library's 10 ms is not the whole of it.* **For Stuart to decide:** every session
   overruns, so the overrun line warns every time. A rate below which it stays quiet should come
   from the first robot day with the newer library, not from these sessions.
+- **489. Late loops are counted under whose time they were.** The saved logs cannot say why a loop
+  ran late: the robot's own timing stops at `robotPeriodic()`, and what runs in it is the command
+  scheduler, this library's call, the vision update, and Java's garbage collector stopping all of
+  them. The library already measures, for every loop, how long it took from one of its calls to the
+  next, how long its own call took, and how long the garbage collector ran. It spoke only for a
+  loop of 60 ms or more (`LoopFreeze`). It now counts every loop of 30 ms or more while enabled
+  (`LateLoops`), each under whatever took half or more of its extra time: garbage collection, its
+  own call beyond what that call usually takes, or the robot's other code. For each enabled minute
+  with three or more it says one line in the Driver Station's messages. The reader takes that line
+  as a finding that names the biggest of the three when it has half or more, with what to do for
+  that one; the overrun line points at it; After the match has a row for each cause, counted in
+  late loops; Troubleshoot's loop check takes it as evidence.
+  *Not run on a robot: no saved session has the line. The class has its own Java tests and both
+  ends of the line are held together by a test. Its limit is 30 ms and not WPILib's 20: the
+  library's call sits in the middle of the loop, so a step before it that takes a few ms more one
+  loop than the last moves it without the loop being late. About two thirds of the real overruns
+  were 30 ms or more.* **For Stuart to decide:** it adds one line a minute to the Driver Station's
+  messages on a robot that has three or more late loops a minute, which the roboRIO 1 robot's
+  overruns say it had in most sessions. If that is too much talk, it can say it once every five
+  minutes.
 
 Looked at and left alone, so nobody chases them again:
 
@@ -760,7 +780,9 @@ least time, about an hour for both robots.
    check's overrun line (decision 488): it was 1 to 22 a minute on this robot in December, and the
    library said its own call took over half the loop. With this week's library it should not say
    so; if it does, the line names the parts, and that is this tool's to fix before anything in the
-   robot code is. And it
+   robot code is. After a minute enabled the link check should also have the library's count of the
+   late loops (decision 489): how many came with garbage collection, how many were its own call, and
+   how many the robot's other code. That is the first answer to why this robot's loop runs late. And it
    says how much storage is free: under 50 MB, pull what
    is worth keeping (After the match, Pull now), then delete the old logs with Utilities, Robot
    controller, Old logs (decision 462). This is its first use on a real roboRIO: check that the list
