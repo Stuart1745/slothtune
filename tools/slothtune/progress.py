@@ -145,7 +145,8 @@ def counts(doc):
     if doc.get("practice") or doc.get("outcome") != "DONE":
         return None
     env, test = doc.get("env"), doc.get("test")
-    if doc.get("module") not in (None, "", "ALL"):
+    from . import runs
+    if not runs.whole(doc.get("module")):
         # A run on one module (troubleshooting one corner) says nothing about the other three.
         return None
     if env not in REAL_ENVS or not test or test == "capture":

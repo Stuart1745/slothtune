@@ -687,6 +687,7 @@ def ds_only(team=None, newest=NEWEST, summaries=None, noun="session"):
     clean = [words + over for kind, words in (("ds_drop", "The Driver Station's link: no drops"),
                                              ("ds_stall", "The robot program freezing while enabled: none"),
                                              ("brownout", "Brownouts: none"),
+                                             ("code_crash", "The robot code crashing: no sign of it"),
                                              ("rio_storage", "The roboRIO's storage running out: no sign of it"))
              if kind not in kinds]
     if "ds_stall" not in kinds and any(dslog.test_stall_words(d.get("stalls")) for d in ds):
@@ -694,7 +695,7 @@ def ds_only(team=None, newest=NEWEST, summaries=None, noun="session"):
                            "started and ended, which is expected") for c in clean]
     no_log = any((d.get("rio") or {}).get("no_log_kept") for d in ds)
     cant = ["Motors, currents, the CAN bus, commands, vision and the robot's own checks: a Driver Station log has "
-            "none of them. They are in the robot's own match log"
+            "none of them, only what the robot code said in words. They are in the robot's own match log"
             + (", and this robot said it keeps none: put a FAT32 USB stick in the roboRIO."
                if no_log else ": connect to the robot and press Pull now.")]
     if unnamed:
@@ -711,6 +712,15 @@ def ds_only(team=None, newest=NEWEST, summaries=None, noun="session"):
 
 
 # ---------------------------------------------------------------------------- what each trouble means
+
+# Decision 476: dslog.told_findings' kinds as After the match's. A controller Sloth Tune's motor check
+# said dropped off the bus is the match log's own dropout. A missing controller button is left out: it
+# is how the Driver Station was set up that day, not something to repair on the robot.
+TOLD_KINDS = {"crash": "code_crash", "can_gone": "dropout", "spark_config": "spark_config",
+              "spark_kind": "spark_kind", "gyro_config": "gyro_config", "camera_gone": "camera_gone",
+              "camera_name": "camera_name", "camera_version": "camera_version", "rio_rail": "rio_rail",
+              "ds_slow": "ds_laptop"}
+
 
 def _c(likely, cause, check, fix, seen_as=()):
     """A possible cause. ``seen_as``: the :func:`powerdips.cause` kinds that point at it, so a cause the
@@ -1048,6 +1058,130 @@ CATALOG = {
                "Pull the ones worth keeping to this laptop first (Pull now), then delete the old ones: Utilities, "
                "Robot controller, Old logs.")],
         "learn": []},
+    # Decision 476: what the robot code and its libraries said in words (dslog.told_findings). ``title_sub``
+    # is the title when the trouble names one device.
+    "code_crash": {
+        "title": "The robot code crashed", "level": "bad", "symptom": "no_robot_code",
+        "what": "The robot code stopped with an error and had to start again. While it is down nothing on the robot "
+                "runs, and a crash as the code starts means it never ran at all. The Driver Station's messages name "
+                "the error and the line it came from.",
+        "causes": [
+            _c("common", "The code uses something that was never made (a null)", "A NullPointerException in the error; "
+               "the line of the robot's own code is in the evidence.", "Make it before it is used."),
+            _c("common", "A setting a motor controller's or a sensor's library refuses: a value outside its range, or "
+               "a device that isn't there", "The error's first line names what was refused.", "Fix the value or the "
+               "ID, and deploy again."),
+            _c("less common", "A file the code reads is missing or misspelled on the robot: a path, an auto, a swerve "
+               "json", "The error names the file.", "Deploy the file; match its name exactly, capitals included."),
+            _c("rare", "A deploy that was cut short, so the robot runs half of a build", "It crashes right after a "
+               "deploy that ended in an error.", "Deploy again, with the laptop on a cable.")],
+        "learn": []},
+    "spark_config": {
+        "title": "A motor controller didn't answer when sent its settings",
+        "title_sub": "Didn't answer when sent its settings: {sub}", "level": "warn", "symptom": "motor_dead",
+        "what": "As the robot code started it sent this controller its settings, and the controller didn't answer in "
+                "time. A setting that wasn't taken keeps its old value, so the motor can run with the wrong current "
+                "limit, ramp or gains, or not report what the code reads.",
+        "causes": [
+            _c("common", "The controller wasn't on the CAN bus yet, or isn't at all: no power, or a loose CAN plug",
+               "Its status light with the robot on; the REV Hardware Client's list of devices.", "Fix its power or "
+               "its CAN plug, then restart the robot code."),
+            _c("common", "Its CAN ID isn't the one the code names", "The REV Hardware Client: each controller's ID "
+               "against the code.", "Set the ID, or the code, so they match."),
+            _c("less common", "The CAN bus was too busy as everything started at once", "The Driver Station log's CAN "
+               "use; the same line for many controllers at the same moment.", "Slow the status frames the code never "
+               "reads."),
+            _c("rare", "A failing controller", "Swap it with a spare; does the trouble follow the controller?",
+               "Replace it.")],
+        "learn": ["can_bus"]},
+    "spark_kind": {
+        "title": "The code names another kind of motor controller than the one there",
+        "title_sub": "{sub}: the code names another kind of motor controller than the one there",
+        "level": "warn", "symptom": "motor_dead",
+        "what": "REVLib found a controller at this CAN ID that is not the kind the code makes: a SPARK MAX where "
+                "the code says SPARK Flex, or the other way around. REVLib warns that some functions may not work.",
+        "causes": [
+            _c("common", "The config names the wrong controller: a SPARK Flex mounts on a NEO Vortex, a SPARK MAX is "
+               "wired to a NEO or a NEO 550", "The motor's \"type\" in that module's json (YAGSL), or the class the motor is made "
+               "with.", "Name the controller that is really there, and deploy."),
+            _c("less common", "Two controllers have each other's CAN IDs", "The REV Hardware Client: each "
+               "controller's ID against the code.", "Set the IDs to match the code.")],
+        "learn": ["can_bus"]},
+    "gyro_config": {
+        "title": "The gyro didn't take its settings", "title_sub": "The Canandgyro ({sub}) didn't take its settings",
+        "level": "warn", "symptom": "gyro",
+        "what": "As the robot code started it sent the Canandgyro its settings, and the gyro didn't confirm them all "
+                "in time. It runs on its old settings until the code starts again.",
+        "causes": [
+            _c("common", "The gyro wasn't on the CAN bus yet as the code started", "The same line at every start, or "
+               "only at some.", "If it comes back at every start, check the gyro's light and its CAN plugs."),
+            _c("less common", "Its CAN ID isn't the one the code names", "Redux's Alchemist: the gyro's ID against "
+               "the code.", "Set the ID, or the code, so they match."),
+            _c("less common", "A busy CAN bus", "The Driver Station log's CAN use.", "Slow the status frames the code "
+               "never reads.")],
+        "learn": ["can_bus"]},
+    "camera_gone": {
+        "title": "The robot code couldn't find the camera computer", "level": "warn", "symptom": "camera",
+        "what": "PhotonLib in the robot code looked for PhotonVision's camera computer and found none, or got no "
+                "answer from it, for more than a minute and a half. Without it the robot sees no tags, so its place "
+                "on the field comes from the wheels alone.",
+        "causes": [
+            _c("common", "The camera computer has no power", "Its lights with the robot on.", "Fix its power wires "
+               "and their connectors."),
+            _c("common", "Its network cable, or the switch it plugs into", "The link lights at both ends of its cable.",
+               "Re-seat or replace the cable."),
+            _c("less common", "Its address isn't on the robot's network", "Its PhotonVision page at its static address, "
+               "port 5800.", "Give it a static address on 10.TE.AM.x."),
+            _c("less common", "The camera itself isn't started in PhotonVision", "Its PhotonVision page: does the camera "
+               "show a picture?", "Re-seat the camera's USB cable.")],
+        "learn": ["vision_pose", "robot_network"]},
+    "camera_name": {
+        "title": "PhotonVision has no camera by the code's name", "title_sub": "PhotonVision has no camera named {sub}",
+        "level": "warn", "symptom": "camera",
+        "what": "PhotonVision was running, with other cameras, but none had the name the robot code asks for. The "
+                "code gets nothing from that camera.",
+        "causes": [
+            _c("common", "The name in PhotonVision and the name in the code differ: a capital, a space, a typo",
+               "PhotonVision's camera page against the robot code's camera name.", "Make them exactly the same."),
+            _c("less common", "That camera is unplugged, so PhotonVision doesn't list it", "PhotonVision's page: is "
+               "the camera there at all?", "Re-seat its USB cable.")],
+        "learn": ["vision_pose"]},
+    "camera_version": {
+        "title": "PhotonLib and PhotonVision are different versions", "level": "warn", "symptom": "camera",
+        "what": "The robot code's PhotonLib and the camera computer's PhotonVision are different releases. They must "
+                "be the same, or the code can't read what the camera sends.",
+        "causes": [
+            _c("common", "One of the two was updated and the other wasn't", "Both versions are in the evidence.",
+               "Update the older one: PhotonVision from its Settings page, or PhotonLib's vendor file in the robot "
+               "code.")],
+        "learn": ["vision_pose"]},
+    "rio_rail": {
+        "title": "One of the roboRIO's own power rails faulted", "title_sub": "The roboRIO's {sub} rail faulted",
+        "level": "warn",
+        "what": "The roboRIO feeds the sensors and servos on its pins from its own small rails, and counts each "
+                "time one is shorted or overloaded. It then shuts that rail off: everything on it stops reading or "
+                "moving until the fault clears.",
+        "causes": [
+            _c("common", "A sensor or servo cable pinched, chafed through, or shorted to the frame", "Follow each cable "
+               "from the roboRIO's pins; look where it passes metal or a moving part.", "Replace the cable; route and "
+               "tie it clear."),
+            _c("common", "A plug on backwards or off by one pin", "Each plug on the roboRIO: signal toward the inside, "
+               "ground at the edge.", "Re-seat it the right way."),
+            _c("less common", "Too many servos, or a stalled one, on the PWM pins", "Unplug the servos one at a time.",
+               "Power the servos from a REV Servo Hub instead.")],
+        "learn": ["power_path"]},
+    "ds_laptop": {
+        "title": "The Driver Station laptop fell behind", "level": "warn", "symptom": "jerky",
+        "what": "The Driver Station said it wasn't keeping up with the rate it must send the robot its packets. The "
+                "sticks then reach the robot late, and the robot can stutter.",
+        "causes": [
+            _c("common", "The laptop is busy: a dashboard with camera streams, a browser, an update, a virus scan",
+               "Task Manager's CPU while the Driver Station runs.", "Close what the match doesn't need."),
+            _c("common", "The laptop is saving power: on battery, or a power mode that slows it", "The battery icon; "
+               "Windows power mode.", "Plug it in; set Best performance."),
+            _c("less common", "A slow or old laptop", "Is it the same on a faster laptop?", "Drive from the faster "
+               "one.")],
+        "learn": []},
 }
 
 
@@ -1198,6 +1332,14 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
                 add("no_match_log", None, i, "The robot code said at startup that no match log is kept.", dsrc)
             if dslog.storage_low(rio):
                 add("rio_storage", None, i, dslog.storage_words(rio), dsrc, rio.get("disk_mb"))
+            # Decision 476: what the robot said in words. A controller the match log already shows off the
+            # bus is the same drop, so only a match with none of its own takes the Driver Station's.
+            dropped = any(k == "dropout" and g["counts"][i] for (k, _), g in groups.items())
+            for f in dslog.told_findings(d.get("told")):
+                kind = TOLD_KINDS.get(f["kind"])
+                for p in f["parts"] if kind and not (kind == "dropout" and dropped) else []:
+                    add(kind, p["sub"], i, p["text"], dsrc)
+                    groups[(kind, p["sub"])]["counts"][i] += max(0, int(p.get("count") or 1) - 1)
             # The match log's own brownouts are the same ones: only what it missed is added, or each counted twice.
             logged = (groups.get(("brownout", None)) or {}).get("counts", [0] * n)[i]
             for _ in range((d.get("brownouts") or 0) - logged):
@@ -1237,6 +1379,8 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
             title = f"PDH {sub}'s breaker tripped" + (f" ({m.group(1)})" if m else "")
         elif kind == "motor_flag":
             title = f"{sub}"
+        elif sub and cat.get("title_sub"):
+            title = cat["title_sub"].format(sub=sub)
         worst = None
         vals = [v for row in g["values"] for v in row]
         vals = [v for v in vals if isinstance(v, (int, float)) and math.isfinite(v)]

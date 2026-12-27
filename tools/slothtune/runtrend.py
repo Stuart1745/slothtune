@@ -103,9 +103,16 @@ def keys_of(row):
 
 def tested(row, part):
     """Whether a run tested ``part``: a whole-robot run tests every pod, a one-pod run only its own.
-    A part that isn't a pod (a sensor, a mechanism) is tested by every run."""
-    mod = row.get("module") or "ALL"
-    return not part or mod == "ALL" or mod == part or part not in (row.get("pods") or [part])
+    A part that isn't a pod (a sensor, a mechanism) is tested by every run.
+
+    Decision 475: the pod is found the way the robot finds it (runs.tested_pods). The page asks for
+    "FL" and the robot's files name the pod "frontleft"; comparing the two as written left a pod's own
+    one-pod runs out of its history, and a problem such a run named for its pod stopped the history."""
+    from . import runs
+    pods = row.get("pods")
+    if not part or (pods and part not in pods):
+        return True
+    return part in (row.get("tested") or runs.tested_pods(row.get("module"), pods or [part]))
 
 
 def history(rows, upto=None, today=None):
@@ -140,6 +147,8 @@ def history(rows, upto=None, today=None):
         word, _ = postmatch.trend([round(100 * x) if long_enough else int(c > 0) for x, c in zip(shares, counts)],
                                   noun="session")
         at = [i for i, c in enumerate(counts) if c]
+        if not at:
+            continue        # only in runs that are said not to have tested its part: nothing to tell
         newest = bool(mine) and mine[-1][0] == S[-1]["day"]
         it.update(days=[d for d, _ in mine], counts=counts, shares=[round(x, 2) for x in shares], word=word,
                   label=WORDS.get(word, ""), first=mine[at[0]][0], last=mine[at[-1]][0])

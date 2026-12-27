@@ -2043,6 +2043,24 @@ MORE_EVIDENCE = {
     ("gyro", "swervedrive.json names it"): {"lint": ["canandgyro_id_0", "yagsl2027_no_gyro", "yagsl2027_gyro_gone",
                                                     "yagsl2027_gyro_axis", "yagsl2027_gyro_channel"]},
     ("no_robot_code", "Robot code running"): {"net": ["dslog-crash"]},
+    # Decision 476: what the robot code and its libraries said in words in the Driver Station's last
+    # session (dslog.told_findings). None of them has an "ok": saying nothing proves nothing.
+    ("wont_enable", "Code survives Enable"): {"net": ["dslog-crash"]},
+    ("hit_wall", "Code keeps running after a hit"): {"net": ["dslog-crash"]},
+    ("nothing_moves", "Controller on port 0"): {"net": ["dslog-joystick"]},
+    ("jerky", "Link steady in the log"): {"net": ["dslog-ds-slow"]},
+    ("nothing_moves", "Every SPARK on CAN"): {"net": ["dslog-spark-config", "dslog-can-gone"]},
+    ("sim_ok_robot_wrong", "Every SPARK answers, no faults"): {"net": ["dslog-spark-config", "dslog-spark-kind",
+                                                                       "dslog-can-gone"]},
+    ("pod_not_moving", "Module's controllers on the bus"): {"net": ["dslog-spark-config", "dslog-can-gone"]},
+    ("motor_dead", "Controller free of faults"): {"net": ["dslog-spark-config", "dslog-spark-kind"]},
+    ("gear_ratio", "Ratios and motors are real"): {"net": ["dslog-spark-kind"]},
+    ("cuts_out", "CAN plugs latched"): {"net": ["dslog-can-gone"]},
+    ("hit_wall", "CAN plugs latched"): {"net": ["dslog-can-gone"]},
+    ("gyro", "Gyro connected and ready"): {"net": ["dslog-gyro-config"]},
+    ("camera", "PhotonVision page opens"): {"net": ["dslog-camera-gone"]},
+    ("camera", "Camera name matches the code"): {"net": ["dslog-camera-name"]},
+    ("camera", "PhotonVision matches PhotonLib"): {"net": ["dslog-camera-version"]},
 }
 for (_sid, _short), _more in MORE_EVIDENCE.items():
     _auto = _named(_sid, _short).setdefault("auto", {})

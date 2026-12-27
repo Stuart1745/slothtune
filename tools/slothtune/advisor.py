@@ -107,11 +107,12 @@ def run_codes(result, gains=None, report=None, **kw):
     out = list(runs.finding_codes(rep) or [])
     names = list((result.get("robot") or {}).get("modules") or [])
     mod = result.get("module") or "ALL"
+    mine = runs.tested_pods(mod, names)     # decision 475: "FL" is frontleft, as the robot takes it
 
     def add(c, part):
         if not any(o[0] == c[0] and o[1] == part for o in out):
             out.append([c[0], part, c[2], c[3] if len(c) > 3 else ""])
-    if result.get("test") in POD_TESTS and mod == "ALL" and len(names) > 1:
+    if result.get("test") in POD_TESTS and runs.whole(mod) and len(names) > 1:
         base = dict(result, gains=gains or result.get("gains") or {})
         more = {k: v for k, v in kw.items() if k != "tried"}
         for n in names:
@@ -122,10 +123,10 @@ def run_codes(result, gains=None, report=None, **kw):
                 continue
             for c in found:
                 add(c, c[1] or n)
-    elif mod != "ALL" and mod in names:
+    elif not runs.whole(mod) and len(mine) == 1:
         for c in list(out):
             if not c[1]:
-                add(c, mod)   # a one-pod run: what it found is that pod's
+                add(c, mine[0])   # a one-pod run: what it found is that pod's
     return out[:runs.CODES_MAX]
 
 

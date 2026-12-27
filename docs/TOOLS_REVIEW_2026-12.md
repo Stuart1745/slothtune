@@ -479,6 +479,55 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
+## Through the night (2026-12-26 to 27, decisions 475 and 476)
+
+Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
+saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
+in a browser (15 tabs, 74 view changes), and every line the robots said to the Driver Station (48
+sessions). Two sweeps came back clean. Two found gaps.
+
+- **475. A run on one module counts for that module.** A steering test on one module is saved with the
+  module's short name ("FL") while the files name it in full ("frontleft"). The two were compared
+  as written, so 30 one-module runs (23 on a real robot) were left out of that module's own history,
+  what they found was not filed under the module, and three runs made the history fail without
+  saying so. A module is now matched the way the robot matches it: by its full name or its short
+  one, any case, and "all" in any case is the whole robot. What judging a run again found is also
+  kept when the summaries' format changes: opening a problem had been judging up to ten old runs
+  again on each visit (about a second) until all were done, every time the format moved. *Measured
+  on the real runs: 244 keep what was found with nothing judged again, none breaks the history, and
+  the 30 now name their module.*
+- **476. What the robot said in words is a finding.** With the standard Driver Station's logs, a robot
+  code crash was never a finding: only the 2027 Driver Station's log was read for one. And the
+  libraries' plainest lines were kept by the Driver Station and read by nothing. They are now read,
+  each by the library's own wording (checked against the libraries themselves, not only the logs):
+  - the robot code crashed, as it started or while running, with the error and the first line of the
+    robot's own code in it (WPILib);
+  - a motor controller didn't answer when the code sent its settings, by CAN ID (REVLib, YAGSL);
+  - the code makes a SPARK MAX where the controller is another kind, or the other way (REVLib);
+  - a motor controller dropped off the CAN bus (Sloth Tune's own motor check on the robot);
+  - the Canandgyro didn't take its settings (Redux);
+  - the camera computer wasn't found, a camera's name doesn't match, or PhotonLib and PhotonVision
+    are different versions (PhotonLib);
+  - one of the roboRIO's own power rails faulted; the Driver Station laptop fell behind; the code
+    read a button no controller had.
+
+  Each is a line in the link check, evidence on the Troubleshoot check that asks about it (16
+  checks; a crash answers No, the rest suggest it), and a trouble in After the match with its causes,
+  followed from session to session. None of them ever says "fine": a robot that said nothing has
+  proved nothing. What is said once in passing is left out: a camera computer still booting (under
+  90 s), a controller plugged in late (under 5 s), the Driver Station falling behind as it starts
+  (under 5 times), and one late answer from a controller is a line to read, not a warning. REVLib
+  also calls a controller it cannot hear at all "not a SPARK MAX": that one is reported as the
+  controller that didn't answer, never as a wrong kind. *Measured on the 48 real sessions with
+  messages: a crash in 12, a wrong kind in 7, no answer in 8 (a warning in 2), off the bus in 1, the
+  gyro in 3, a missing button in 4, a slow laptop in 2. The camera's name and version lines and a rail
+  fault have not been seen in a real session; their wording is from the libraries.*
+
+  What it showed about the roboRIO 1 robot, to check when it is back: REVLib said in seven sessions
+  that its four drive controllers are not SPARK MAXes while they answered normally, so they are SPARK
+  Flexes; and in its last session five controllers dropped off the CAN bus together and six did not
+  answer as the code started.
+
 ## When the robots are back, in order
 
 Nothing from decision 416 on has run on a real robot. This is the order that closes the most with the
@@ -497,7 +546,9 @@ least time, about an hour for both robots.
    controller, Old logs (decision 462). This is its first use on a real roboRIO: check that the list
    matches what is there, that the log being written is marked kept, and that the room free goes up.
 4. **The one-plug check on each robot** (Wiring tab, decision 426). It proves the CAN chain order and
-   the PDH ports; until then every "look between A and B" is marked unproven.
+   the PDH ports; until then every "look between A and B" is marked unproven. On the roboRIO 1 robot,
+   look at the CAN chain first: in its last session five controllers dropped off the bus together
+   and six did not answer as the code started (decision 476).
 5. **Peashooter: ten enabled minutes with the CAN listener on.** Off the field then shows what it heard
    and what it cost each loop. If it cost more than half a millisecond it switched itself off and said
    so in the Driver Station's messages.
@@ -505,7 +556,8 @@ least time, about an hour for both robots.
    check that the first real match log has the PDH's currents for every port.
 7. **After any table is saved** (a mechanism's holding volts or its limits, Systems tab, Shape and
    limits): deploy the robot code, then look for "the robot has loaded the saved table" on that page.
-8. **Smaller checks:** the label on one of the roboRIO 1 robot's drive motors (Vortex or NEO); the tag
+8. **Smaller checks:** the label on one of the roboRIO 1 robot's drive motors (Vortex or NEO; REVLib's
+   own warnings say its drive controllers are SPARK Flexes, which mount on a Vortex: decision 476); the tag
    check on a real match log (decision 396); the Wi-Fi numbers' scale, from the first session that has
    them; one drive tune with "Fewer feedforward runs when they agree" ticked (decision 453), to see
    how many runs a real robot's wheels take to settle.

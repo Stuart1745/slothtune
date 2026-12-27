@@ -75,8 +75,12 @@ _SUMMARIES = {}
 # fresh start reads it instead of every run in full (77 runs took 0.7 s, twice over with the battery
 # history, on the first Get connected). A file whose time or size changed is read again. A dot file:
 # runs/*.json never lists it. SUMMARY_V changes whenever a summary gains a field.
-SUMMARY_V = 3
+SUMMARY_V = 4
 _INDEX = {"loaded_for": None, "dirty": False}
+# What older runs were found to hold when they were judged again (decision 417), from an index of an
+# earlier SUMMARY_V: it is in no run's file, so it is carried over (decision 475), or a new version of
+# the tool judges every older run again, ten at each look.
+_OLD_CODES = {}
 
 
 def _index_path():
@@ -93,6 +97,13 @@ def _load_index():
     except (OSError, ValueError):
         return
     if d.get("v") != SUMMARY_V:
+        for name, row in (d.get("runs") or {}).items():
+            try:
+                mtime_ns, size, s = row
+            except (TypeError, ValueError):
+                continue
+            if isinstance(s, dict) and isinstance(s.get("codes"), list):
+                _OLD_CODES[os.path.join(RUNS, name)] = ((mtime_ns, size), s["codes"])
         return
     for name, (mtime_ns, size, s) in (d.get("runs") or {}).items():
         _SUMMARIES.setdefault(os.path.join(RUNS, name), ((mtime_ns, size), s))
@@ -131,9 +142,51 @@ def _summary(f):
     except (OSError, ValueError):
         return None
     s = _summarize(d, f)
+    old = _OLD_CODES.pop(f, None)
+    if s is not None and "codes" not in s and old and tuple(old[0]) == key:
+        s["codes"] = _pod_codes(old[1], s)
     _SUMMARIES[f] = (key, s)
     _INDEX["dirty"] = True
     return s
+
+
+def whole(module):
+    """Whether a run's ``module`` means the whole robot: none given, or ALL in any case."""
+    return module is None or str(module).strip().upper() in ("", "ALL")
+
+
+def pod_code(name):
+    """frontleft -> fl, back_right -> br: how the robot shortens a module's name
+    (SlothTune.abbreviation; a test holds the two together)."""
+    n = str(name).lower()
+    fb = "f" if "front" in n else "b" if "back" in n or "rear" in n else ""
+    lr = "l" if "left" in n else "r" if "right" in n else ""
+    return fb + lr
+
+
+def tested_pods(module, names):
+    """Decision 475: which of a robot's pods (``names``, its module names) a run tested, by the rule the
+    robot itself takes ``module`` by (SlothTune.parseModules): every pod for ALL or nothing; else each
+    key of a comma list, a pod's name or its FL, FR, BL, BR, in any case. The page sends "FL" and the
+    robot's files say "frontleft": a run saved with either is that pod's."""
+    names = [str(n) for n in names or []]
+    if whole(module):
+        return names
+    keys = {k.strip().lower() for k in str(module).split(",") if k.strip()}
+    return [n for n in names if n.lower() in keys or (pod_code(n) and pod_code(n) in keys)]
+
+
+def _pod_codes(codes, s):
+    """A one-pod run's codes: what it found without naming a part is that pod's too (as
+    advisor.run_codes gives a run judged today), so the pod's history has it."""
+    mine = s.get("tested") or []
+    if len(mine) != 1 or not isinstance(codes, list):
+        return codes
+    out = [list(c) for c in codes]
+    for c in codes:
+        if len(c) > 2 and not c[1] and not any(o[0] == c[0] and o[1] == mine[0] for o in out):
+            out.append([c[0], mine[0], c[2], c[3] if len(c) > 3 else ""])
+    return out[:CODES_MAX]
 
 
 def _summarize(d, f):
@@ -152,14 +205,19 @@ def _summarize(d, f):
              "battery_fit": (rep.get("battery") or {}).get("fit"),
              "message": (d.get("message") or "")[:300]}
         s["started"], s["length_s"] = _when(d)
+        if whole(d.get("module")) and d.get("module") is not None:
+            s["module"] = "ALL"     # "all" and "" are the whole robot too: every reader compares with ALL
+        pods = (d.get("robot") or {}).get("modules")
+        if pods and not whole(d.get("module")):
+            s["pods"] = list(pods)   # not the whole robot: which names are pods, so its history skips the others
+            mine = tested_pods(d.get("module"), pods)
+            if len(mine) < len(pods):
+                s["tested"] = mine  # decision 475: the pods it did test, by name
         codes = d["codes"] if isinstance(d.get("codes"), list) else finding_codes(rep)
         if codes is not None:
-            s["codes"] = codes   # decision 417: what it found, by code, so a problem can be followed
+            s["codes"] = _pod_codes(codes, s)   # decision 417: what it found, by code, so a problem can be followed
         if d.get("test") == "drive_step" and ((d.get("meta") or {}).get("sag") == 1 or str((d.get("args") or {}).get("sag")) in ("1", "1.0")):
             s["sag"] = True   # decision 342: a full-acceleration sag test
-        pods = (d.get("robot") or {}).get("modules")
-        if pods and d.get("module") not in (None, "ALL"):
-            s["pods"] = list(pods)   # a one-pod run: which names are pods, so its history skips the others
         if str(d.get("test") or "").startswith("system_"):
             # Which mechanism, and how fast or how far it went: the Systems walkthrough reads these.
             m = next((re.match(r"system: (.+) \((\w*)", n) for n in d.get("notes") or [] if str(n).startswith("system: ")), None)
@@ -233,7 +291,7 @@ def set_codes(file, codes):
     hit = _SUMMARIES.get(path)
     if not hit or not isinstance(hit[1], dict):
         return False
-    hit[1]["codes"] = codes
+    hit[1]["codes"] = _pod_codes(codes, hit[1])
     _INDEX["dirty"] = True
     return True
 

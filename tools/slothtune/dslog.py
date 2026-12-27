@@ -505,6 +505,334 @@ def _team(events):
     return seen.most_common(1)[0][0] if seen else None
 
 
+# ------------------------------------------------------------------------ what the robot said in words
+# Decision 476. The robot code and its libraries say what went wrong, and the Driver Station keeps
+# every line. Each pattern is the library's own wording: WPILib's RobotBase and DriverStation, REVLib,
+# YAGSL, PhotonLib, Redux's Canandgyro, the Driver Station itself, and Sloth Tune's own motor check
+# (MotorGuard.java; a test holds the two together).
+CRASH_GROUP_S = 5.0             # WPILib prints one crash as several lines: this close together is one crash
+CAMERA_BOOT_S = 90.0            # a camera computer still booting is not a missing one: said for longer than this
+JOYSTICK_MIN_S = 5              # a controller plugged in a moment late is nothing: missing for this long is
+DS_SLOW_MIN = 5                 # the Driver Station falls behind once or twice as it starts: this often is a finding
+SPARK_CONFIG_MIN = 3            # one late answer as the code starts is a busy bus: this many is a controller not there
+_CRASH = re.compile(r"Unhandled exception instantiating robot|Could not instantiate robot"
+                    r"|The robot program quit unexpectedly|Unhandled exception: ")
+_CRASH_SAID = re.compile(r"Unhandled exception(?: instantiating robot \S+|:)\s+(\S.*)", re.S)
+_FRAME = re.compile(r"([\w.$<>]*)\((\w+\.java):(\d+)\)")
+_JOYSTICK = re.compile(r"Joystick (Button|Axis|POV) (\d+) on port (\d+) not available")
+_DS_SLOW = "Driver Station not keeping up with protocol rates"
+_SPARK_KIND = re.compile(r"object created for CAN ID (\d+), which is not a (SPARK MAX|SPARK Flex)")
+_SPARK_SAID = re.compile(r"((?:\[Spark (?:Max|Flex)\] IDs: \d+(?:, ?\d+)*, )+)"
+                         r"(timed out while waiting for [^\n]{1,60}?(?=: HAL|\n|$)|Unable to retrieve SPARK firmware version)")
+_SPARK_IDS = re.compile(r"\[Spark (Max|Flex)\] IDs: (\d+(?:, ?\d+)*)")
+_YAGSL_CONFIG = re.compile(r"Failure configuring motor (\d+)")
+_CAN_GONE = re.compile(r"\[motors\] ([^\[\]:.]{1,40}?) dropped off the CAN bus")
+_GYRO_SET = re.compile(r"(\d+) settings could not be applied to Canandgyro\[device_id=(\d+)\]")
+_CAMERA = (("none", re.compile(r"Could not find \*\*any\*\* PhotonVision coprocessors")),
+           ("name", re.compile(r"PhotonVision coprocessor at path (\S+) not found on NetworkTables")),
+           ("started", re.compile(r"PhotonVision coprocessor at path (\S+) has not reported a message interface UUID")),
+           ("clock", re.compile(r"PhotonVision coprocessor at path (\S+) is not connected to the TimeSyncServer")),
+           ("version", re.compile(r"Photon version (\S+) \(message definition version [^)]*\) does not match "
+                                  r"coprocessor version (\S+)")))
+_RAILS = re.compile(r"Rail Faults: ((?:[\d.]+V - \d+(?:, )?)+)")
+_RAIL = re.compile(r"([\d.]+V) - (\d+)")
+
+
+def _crash_words(text):
+    """The exception a crash line names (``java.lang.IllegalStateException: ...``), without its stack and
+    said once (the Driver Station keeps the line twice)."""
+    m = _CRASH_SAID.search(text)
+    if not m:
+        return ""
+    said = m.group(1)
+    ends = [x.start() for x in (_CRASH.search(said), _FRAME.search(said), re.search(r"\s+at\s+[\w.$<>]+\(", said)) if x]
+    return " ".join(said[:min(ends)].split() if ends else said.split())[:200].rstrip(" :,")
+
+
+def _crash_where(text):
+    """The first line of the robot's own code in a crash's stack (``Robot.java:42``), or None. The Driver
+    Station's tags cut a constructor's frame down to ``<init>(Robot.java:42)``: it counts when the frame
+    after it is the same file in the robot's code."""
+    frames = _FRAME.findall(text)
+    for i, (cls, fname, line) in enumerate(frames):
+        if cls.startswith("frc.") and not cls.endswith(".Main.main"):      # Main.main starts every robot
+            if i and frames[i - 1][0] == "<init>" and frames[i - 1][1] == fname:
+                fname, line = frames[i - 1][1:]
+            return f"{fname}:{line}"
+    return None
+
+
+def _told(events):
+    """Decision 476: what the robot code and its libraries told the Driver Station in words, or None when
+    they said none of it.
+
+    ``crashes`` ``[{"at_s", "text", "where", "starting"}]``: the exception, the first line of the robot's
+    own code in its stack, and whether the code was still starting. ``joystick`` ``[{"what", "port",
+    "times"}]``: a button or axis the code read that no controller had. ``ds_slow``: the times the Driver
+    Station said it fell behind. ``spark_kind`` ``[{"id", "made_as"}]``: a controller that is not the kind
+    the code makes it. ``spark_config`` ``[{"id", "kind", "said", "times"}]``: a SPARK that didn't answer
+    as the code set it up. ``can_gone`` ``[{"name", "times"}]``: Sloth Tune's motor check, off the CAN
+    bus. ``gyro_config`` ``[{"id", "settings"}]``. ``camera`` ``[{"kind", "name", "times", "span_s"}]``:
+    PhotonLib's "none" (no camera computer), "name", "started", "clock" or "version" (with ``lib`` and
+    ``coprocessor``). ``rails`` ``{"5V": 2}``: the roboRIO's own rails that faulted.
+
+    ``times`` is the number of different seconds a thing was said in: the Driver Station keeps each
+    warning twice, with and without where it came from."""
+    crashes, last = [], None
+    joy, slow, kinds, cfg, gone, gyro, cams, rails = {}, set(), {}, {}, {}, {}, {}, {}
+    for t, text in events:
+        if not text:
+            continue
+        sec = int(t)
+        if _CRASH.search(text):
+            if last is None or t - last > CRASH_GROUP_S:
+                crashes.append({"at_s": round(t, 1), "text": "", "where": None, "starting": False})
+            last, c = t, crashes[-1]
+            c["text"] = c["text"] or _crash_words(text)
+            c["where"] = c["where"] or _crash_where(text)
+            c["starting"] = c["starting"] or "instantiat" in text
+        for kind, num, port in _JOYSTICK.findall(text):
+            joy.setdefault((f"{kind} {num}", int(port)), set()).add(sec)
+        if _DS_SLOW in text:
+            slow.add(sec)
+        for cid, made in _SPARK_KIND.findall(text):
+            kinds[int(cid)] = made
+        for m in _SPARK_SAID.finditer(text):
+            for model, ids in _SPARK_IDS.findall(m.group(1)):
+                for cid in re.findall(r"\d+", ids):
+                    d = cfg.setdefault(int(cid), {"kind": None, "said": Counter(), "secs": set()})
+                    d["kind"] = "SPARK MAX" if model == "Max" else "SPARK Flex"
+                    d["said"][" ".join(m.group(2).split())] += 1
+                    d["secs"].add(sec)
+        for cid in _YAGSL_CONFIG.findall(text):
+            d = cfg.setdefault(int(cid), {"kind": None, "said": Counter(), "secs": set()})
+            d["said"][f"Failure configuring motor {cid}"] += 1
+            d["secs"].add(sec)
+        for name in _CAN_GONE.findall(text):
+            gone.setdefault(name.strip(), set()).add(sec)
+        for n, cid in _GYRO_SET.findall(text):
+            gyro[int(cid)] = max(gyro.get(int(cid), 0), int(n))
+        for kind, pat in _CAMERA:
+            for m in pat.finditer(text):
+                name = None if kind in ("none", "version") else m.group(1).rstrip("/").rsplit("/", 1)[-1]
+                d = cams.setdefault((kind, name), {"kind": kind, "name": name, "secs": set(), "first": t, "last": t})
+                d["secs"].add(sec)
+                d["last"] = max(d["last"], t)
+                if kind == "version":
+                    d["lib"], d["coprocessor"] = m.group(1), m.group(2).rstrip(".!,")
+        for m in _RAILS.finditer(text):
+            for rail, n in _RAIL.findall(m.group(1)):
+                rails[rail] = max(rails.get(rail, 0), int(n))
+    out = {}
+    if crashes:
+        out["crashes"] = crashes
+    if joy:
+        out["joystick"] = [{"what": what, "port": port, "times": len(secs)}
+                           for (what, port), secs in sorted(joy.items(), key=lambda kv: (-len(kv[1]), kv[0][1], kv[0][0]))]
+    if slow:
+        out["ds_slow"] = len(slow)
+    if kinds:
+        out["spark_kind"] = [{"id": i, "made_as": kinds[i]} for i in sorted(kinds)]
+    if cfg:
+        out["spark_config"] = [{"id": i, "kind": d["kind"], "said": d["said"].most_common(1)[0][0], "times": len(d["secs"])}
+                               for i, d in sorted(cfg.items())]
+    if gone:
+        out["can_gone"] = [{"name": n, "times": len(secs)} for n, secs in gone.items()]    # in the order they dropped
+    if gyro:
+        out["gyro_config"] = [{"id": i, "settings": gyro[i]} for i in sorted(gyro)]
+    if cams:
+        out["camera"] = [dict({k: v for k, v in d.items() if k not in ("secs", "first", "last")},
+                              times=len(d["secs"]), span_s=round(d["last"] - d["first"], 1))
+                         for _, d in sorted(cams.items(), key=lambda kv: (kv[0][0], kv[0][1] or ""))]
+    rails = {k: v for k, v in rails.items() if v}
+    if rails:
+        out["rails"] = rails
+    return out or None
+
+
+def _and(xs, most=4):
+    """``a``, ``a and b``, ``a, b and c``; past ``most``, the first ``most`` and how many more."""
+    xs = [str(x) for x in xs]
+    if len(xs) > most:
+        return ", ".join(xs[:most]) + f" and {len(xs) - most} more"
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1] if xs else ""
+
+
+def _n_times(n):
+    return f"{n} time{'s' if n != 1 else ''}"
+
+
+def spark_name(d):
+    """``SPARK MAX 2``, or ``motor 2`` when only YAGSL named it."""
+    return f"{d['kind']} {d['id']}" if d.get("kind") else f"motor {d['id']}"
+
+
+def told_findings(told, where="In the last session"):
+    """Decision 476: what the robot said (:func:`_told`) as findings a person reads, the worst first:
+    ``[{"kind", "id", "level", "title", "why", "parts"}]``. ``id`` is the check's id; ``parts``
+    ``[{"sub", "text", "count"}]`` is each thing by itself, for following it from session to session
+    (``sub``: which device, None when there is only the one; controllers that went together share one
+    ``sub``, so they are one trouble with a line each).
+
+    What a session says once in passing is not a finding: a camera computer still booting
+    (:data:`CAMERA_BOOT_S`), a controller plugged in a moment late (:data:`JOYSTICK_MIN_S`), the Driver
+    Station falling behind as it starts (:data:`DS_SLOW_MIN`). A SPARK that answered late only once or
+    twice (:data:`SPARK_CONFIG_MIN`) is an "info" line with no parts. REVLib calls a SPARK that
+    doesn't answer at all "not a SPARK MAX" too: that one is only the controller that didn't answer,
+    not a wrong kind."""
+    told = told or {}
+    out = []
+
+    def add(kind, cid, level, title, why, parts):
+        out.append({"kind": kind, "id": cid, "level": level, "title": title, "why": why, "parts": parts})
+
+    crashes = told.get("crashes") or []
+    if crashes:
+        first = next((c for c in crashes if c["text"]), crashes[0])
+        starting = all(c["starting"] for c in crashes)
+        why = f"{where}, the robot code stopped with " + (f"this error: {first['text']}." if first["text"] else "an error.")
+        if first.get("where"):
+            why += f" The first line of this robot's code in it is {first['where']}."
+        why += (" It crashed while starting, so it never ran: nothing on the robot works until that is fixed."
+                if starting else " While the code restarts, nothing on the robot runs.")
+        why += (" The whole error and its stack are in the Driver Station's console, and in its log viewer for "
+                "that session. Fix it and deploy again.")
+        add("crash", "dslog-crash", "fail", f"The robot code crashed {_n_times(len(crashes))}" + (" as it started" if starting else ""),
+            why, [{"sub": None, "count": 1, "text": f"{c['at_s']:g} s into the session: the robot code crashed"
+                   + (" as it started" if c["starting"] else "") + (f": {c['text']}" if c["text"] else "")
+                   + (f" ({c['where']})." if c.get("where") else ".")} for c in crashes])
+    gone = told.get("can_gone") or []
+    if gone:
+        one = len(gone) == 1
+        add("can_gone", "dslog-can-gone", "warn",
+            f"{_and([g['name'] for g in gone])} dropped off the CAN bus" + (f" {_n_times(gone[0]['times'])}" if one else ""),
+            f"{where}, Sloth Tune's motor check on the robot said so: '[motors] {gone[0]['name']} dropped off the CAN bus. "
+            "Check its CAN plugs and the cable before it.' While a controller is gone, its motor does nothing the code "
+            "asks. With the robot on, wiggle its CAN plugs and its power wires and watch for it to drop again.",
+            [{"sub": ", ".join(x["name"] for x in gone), "count": g["times"],
+              "text": f"Sloth Tune's motor check on the robot: {g['name']} dropped off the CAN bus {_n_times(g['times'])}."} for g in gone])
+    cfg = told.get("spark_config") or []
+    quiet = {d["id"] for d in cfg}
+    if cfg:
+        often = [d for d in cfg if d["times"] >= SPARK_CONFIG_MIN]
+        shown = cfg
+        unknown = sorted(quiet & {k["id"] for k in told.get("spark_kind") or []})
+        top = max(shown, key=lambda d: d["times"])
+        said = (f"[{'Spark Max' if top['kind'] == 'SPARK MAX' else 'Spark Flex'}] IDs: {top['id']}, {top['said']}"
+                if top.get("kind") and not top["said"].startswith("Failure") else top["said"])
+        add("spark_config", "dslog-spark-config", "warn" if often else "info",
+            f"{_and([spark_name(d) for d in shown])} didn't answer as the code set {'it' if len(shown) == 1 else 'them'} up"
+            + (f", {_n_times(top['times'])}" if len(shown) == 1 else ""),
+            f"{where}, the robot's libraries said so: '{said}'. The controller didn't answer on the CAN bus in time: it "
+            "has no power, a CAN plug is loose, its ID isn't the one the code names, or the bus was too busy. A setting "
+            "that wasn't taken keeps its old value, so that motor may run with the wrong limit, ramp or gains. Check its "
+            "status light and its ID (REV Hardware Client), restart the robot code, and look for the same line."
+            + (f" REVLib also couldn't tell what kind of controller is at CAN ID {_and(unknown)}, which is what it "
+               "says of one that doesn't answer at all." if unknown else ""),
+            [{"sub": _and([spark_name(x) for x in often]), "count": d["times"],
+              "text": f"{spark_name(d)} didn't answer as the code set it up, {_n_times(d['times'])}: {d['said']}."} for d in often])
+    kinds = [k for k in told.get("spark_kind") or [] if k["id"] not in quiet]
+    if kinds:
+        by = {}
+        for k in kinds:
+            by.setdefault(k["made_as"], []).append(k["id"])
+        made = max(by, key=lambda m: len(by[m]))
+        add("spark_kind", "dslog-spark-kind", "warn",
+            "; ".join(f"CAN ID {_and(ids)}: the code says {m}, the controller is another kind" for m, ids in sorted(by.items())),
+            f"{where}, REVLib said so as the code started: '{'CANSparkMax' if made == 'SPARK MAX' else 'CANSparkFlex'} object "
+            f"created for CAN ID {by[made][0]}, which is not a {made}. Some functionalities may not work.' A SPARK Flex "
+            "mounts on a NEO Vortex; a SPARK MAX is wired to a NEO or a NEO 550. In a YAGSL robot the kind is the motor's \"type\" in "
+            "that module's json (sparkmax_... or sparkflex_...); in other code it is the class the motor is made with. Or "
+            "two controllers have each other's IDs: check each ID in the REV Hardware Client.",
+            [{"sub": f"CAN ID {_and([x['id'] for x in kinds])}", "count": 1,
+              "text": f"REVLib: the code makes a {k['made_as']} for CAN ID {k['id']}, and the controller there is another kind."}
+             for k in kinds])
+    gyro = told.get("gyro_config") or []
+    if gyro:
+        g = gyro[0]
+        add("gyro_config", "dslog-gyro-config", "warn",
+            f"The Canandgyro (CAN ID {g['id']}) didn't take {g['settings']} of its settings",
+            f"{where}, Redux's library said so as the code started: '{g['settings']} settings could not be applied to "
+            f"Canandgyro[device_id={g['id']}]'. The gyro didn't confirm a setting in time: it wasn't on the CAN bus yet, its "
+            "ID isn't the one the code names, or the bus was busy. It then runs on its old settings. Check its light and "
+            "its CAN plugs, then restart the robot code.",
+            [{"sub": f"CAN ID {x['id']}", "count": 1,
+              "text": f"Redux's library: {x['settings']} settings could not be applied to the Canandgyro, CAN ID {x['id']}."}
+             for x in gyro])
+    cams = told.get("camera") or []
+    there = [c for c in cams if c["kind"] in ("none", "started", "clock") and c["span_s"] >= CAMERA_BOOT_S]
+    if there:
+        c = next((x for x in there if x["kind"] == "none"), there[0])
+        title, said = {
+            "none": ("The robot code found no PhotonVision camera computer",
+                     "Could not find **any** PhotonVision coprocessors on NetworkTables. Double check that PhotonVision "
+                     "is running, and that your camera is connected!"),
+            "started": (f"PhotonVision's camera {c['name']} didn't start",
+                        f"PhotonVision coprocessor at path /photonvision/{c['name']} has not reported a message interface "
+                        "UUID - is your coprocessor's camera started?"),
+            "clock": (f"The camera computer for {c['name']} wasn't answering the robot",
+                      f"PhotonVision coprocessor at path /photonvision/{c['name']} is not connected to the TimeSyncServer?"),
+        }[c["kind"]]
+        add("camera_gone", "dslog-camera-gone", "warn", f"{title}, for {c['span_s']:.0f} s",
+            f"{where}, PhotonLib said so: '{said}' Without the camera computer the robot gets no tags, so its place on "
+            "the field comes from the wheels alone. Check the camera computer's power and its network cable, then that "
+            "its PhotonVision page opens (its address, port 5800).",
+            [{"sub": x["name"], "count": x["times"],
+              "text": "PhotonLib: " + ("no PhotonVision camera computer was found" if x["kind"] == "none" else
+                                       f"the camera {x['name']} didn't start" if x["kind"] == "started" else
+                                       f"the camera computer for {x['name']} wasn't answering")
+                      + f", for {x['span_s']:.0f} s."} for x in there])
+    named = [c for c in cams if c["kind"] == "name" and c["span_s"] >= CAMERA_BOOT_S]
+    if named:
+        add("camera_name", "dslog-camera-name", "warn",
+            f"PhotonVision has no camera named {_and([c['name'] for c in named])}",
+            f"{where}, PhotonLib said so: 'PhotonVision coprocessor at path /photonvision/{named[0]['name']} not found on "
+            "NetworkTables. Double check that your camera names match!' PhotonVision was running, with other cameras. "
+            "Make the camera's name on its PhotonVision page exactly the name in the robot code, capitals and spaces "
+            "included.",
+            [{"sub": c["name"], "count": c["times"],
+              "text": f"PhotonLib: PhotonVision has no camera named {c['name']}, for {c['span_s']:.0f} s."} for c in named])
+    ver = next((c for c in cams if c["kind"] == "version"), None)
+    if ver:
+        add("camera_version", "dslog-camera-version", "warn",
+            f"PhotonLib {ver['lib']} in the robot code doesn't match PhotonVision {ver['coprocessor']} on the camera computer",
+            f"{where}, PhotonLib said its version does not match the coprocessor's. The two must be the same release, or "
+            "the robot code can't read what the camera sends. Update whichever is older: PhotonVision on the camera "
+            "computer (its Settings page), or PhotonLib in the robot code (its vendor file).",
+            [{"sub": None, "count": ver["times"],
+              "text": f"PhotonLib {ver['lib']} doesn't match PhotonVision {ver['coprocessor']}."}])
+    rails = told.get("rails") or {}
+    if rails:
+        add("rio_rail", "dslog-rails", "warn",
+            "The roboRIO's " + _and([f"{k} rail faulted {_n_times(v)}" for k, v in rails.items()]),
+            f"{where}, the roboRIO told the Driver Station its own count of rail faults. A rail faults when what is "
+            "plugged into the roboRIO's pins shorts or draws too much, and the roboRIO shuts that rail off: every sensor "
+            "or servo on it stops. Look for a pinched or chafed sensor cable, a plug on backwards or off by a pin, or too "
+            "many servos on the PWM pins.",
+            [{"sub": k, "count": v, "text": f"The roboRIO counted {_n_times(v)} its {k} rail faulted."} for k, v in rails.items()])
+    slow = told.get("ds_slow") or 0
+    if slow >= DS_SLOW_MIN:
+        add("ds_slow", "dslog-ds-slow", "warn", f"The Driver Station fell behind {_n_times(slow)}",
+            f"{where}, it said so itself: 'Driver Station not keeping up with protocol rates'. The laptop sent the robot "
+            "its packets late, so the sticks reach the robot late and it can stutter. Most often the laptop is busy (a "
+            "dashboard with camera streams, a browser, an update) or saving power. Close what isn't needed, plug the "
+            "laptop in, and watch the Driver Station's timing (the gear, View Timing).",
+            [{"sub": None, "count": slow, "text": f"The Driver Station said it wasn't keeping up, {_n_times(slow)}."}])
+    joy = [j for j in told.get("joystick") or [] if j["times"] >= JOYSTICK_MIN_S]
+    if joy:
+        what = _and([f"{j['what']} on port {j['port']}" for j in joy], 3)
+        add("joystick", "dslog-joystick", "warn",
+            f"The code read {what}, which no controller had, for about {joy[0]['times']} s",
+            f"{where}, WPILib warned once a second: 'Joystick {joy[0]['what']} on port {joy[0]['port']} not available, "
+            "check if controller is plugged in'. No controller was on that port, or the one there has fewer buttons or "
+            "axes than the code reads, so whatever that button or axis drives never runs. On the Driver Station's USB "
+            "tab, drag the controller to the port the code uses and press a button to see it light.",
+            [{"sub": f"{j['what']} on port {j['port']}", "count": j["times"],
+              "text": f"WPILib: the code read {j['what']} on port {j['port']}, which no controller had, for about {j['times']} s."}
+             for j in joy])
+    return out
+
+
 def summary(log, events=(), name="", tests=None):
     """What one session's link did: drops, trip time, packet loss, brownouts, CPU, and which links
     the Driver Station's own ping found bad. Decision 436: each drop also has what the log said in the
@@ -514,7 +842,8 @@ def summary(log, events=(), name="", tests=None):
     ``stall_clues``: their rhythm and the robot's own timing (:func:`_stall_clues`); ``rio``: what the
     messages say about the roboRIO's storage (:func:`_storage`); ``team``: which robot it was, when the
     messages say (:func:`_team`); ``while_enabled``: the battery, CPU and CAN use over the enabled time,
-    as histograms (:func:`_while_enabled`).
+    as histograms (:func:`_while_enabled`); ``told``: what the robot code and its libraries said in
+    words (:func:`_told`, decision 476), left out when they said none of it.
 
     Decision 474: ``tests`` is when Sloth Tune's own tests ran (:func:`test_windows` when not given). A
     stall that came as one started or ended has ``"test"``, and is left out of ``stall_clues``."""
@@ -550,7 +879,7 @@ def summary(log, events=(), name="", tests=None):
             "can_p95_pct": round(100 * _pct([log["can"][i] for i in on], 0.95), 1) if on else None,
             "overruns": sum(1 for _, t in events if t and _OVERRUN.match(t)),
             "stall_clues": clues,
-            "rio": _storage(events), "team": _team(events),
+            "rio": _storage(events), "team": _team(events), "told": _told(events),
             "while_enabled": _while_enabled(log, on),
             "wifi": {"signal": lk["signal"], "mbit": lk["mbit"]},
             "ping_bad": dict(bad.most_common()), "messages": msgs.most_common(8)}
@@ -990,6 +1319,7 @@ def checks(s):
     elif own:
         out.append(_check("dslog-stall-tests", "info", "The robot loop paused only as Sloth Tune's tests started and ended",
                           "No other freeze while enabled. " + own.replace(" more came", " came", 1)))
+    out += [_check(f["id"], f["level"], f["title"], f["why"]) for f in told_findings(s.get("told"), where)]
     out += _storage_checks(s.get("rio"))
     w = s.get("while_enabled")
     if w:
