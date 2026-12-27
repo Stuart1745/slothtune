@@ -455,9 +455,70 @@ class MotorGuardTest {
     // A brownout reboots the SPARK: it comes back with the 40 A its flash holds.
     c.limit = 40;
     c.resetFlag = true;
-    run(1.0);
+    run(1.5);
     assertEquals(1, m.resets());
     assertEquals(20, c.limit, "the policy cap was never saved to flash, so the guard sends it again");
+  }
+
+  @Test
+  void nothingIsSentToAControllerThatHasJustRebooted() {
+    // Decision 491: REVLib waits for an answer to every setting, with five retries. One that has
+    // just restarted may be about to drop again, and then each of those waits is the robot's loop.
+    FakeMotorChannel c = new FakeMotorChannel(40);
+    all[count++] = c;
+    guard.register("Arm", c, MotorKind.NEO_550, true, true);
+    run(0.1);
+    int sends = c.sends;
+    c.limit = 40;
+    c.resetFlag = true;
+    run(0.9);
+    assertEquals(sends, c.sends, "held for " + MotorGuard.RESET_SETTLE_S + " s after the reboot");
+    assertEquals(40, c.limit);
+    run(0.3);
+    assertEquals(sends + 1, c.sends, "then once");
+    assertEquals(20, c.limit);
+  }
+
+  @Test
+  void aControllerThatDropsRightAfterRebootingIsNeverSentTo() {
+    FakeMotorChannel c = new FakeMotorChannel(40);
+    all[count++] = c;
+    Motor m = guard.register("Arm", c, MotorKind.NEO_550, true, true);
+    run(0.1);
+    int sends = c.sends;
+    c.limit = 40;
+    c.resetFlag = true;
+    run(0.4);
+    c.present = false; // REVLib stops handing out its last frame 500 ms after it stopped
+    run(3.0);
+    assertEquals(sends, c.sends, "gone: every send would have waited out its timeouts");
+    assertEquals(1, m.dropouts());
+    // Power is back for good: it comes back with a reboot of its own, and then its limit.
+    c.present = true;
+    c.resetFlag = true;
+    run(1.5);
+    assertEquals(2, m.resets());
+    assertEquals(sends + 1, c.sends);
+    assertEquals(20, c.limit);
+  }
+
+  @Test
+  void aControllerThatKeepsRebootingIsLeftAloneUntilItStops() {
+    FakeMotorChannel c = new FakeMotorChannel(40);
+    all[count++] = c;
+    Motor m = guard.register("Arm", c, MotorKind.NEO_550, true, true);
+    run(0.1);
+    int sends = c.sends;
+    c.limit = 40;
+    for (int i = 0; i < 5; i++) { // a loose power lead: a restart every 0.4 s
+      c.resetFlag = true;
+      run(0.4);
+    }
+    assertEquals(5, m.resets());
+    assertEquals(sends, c.sends);
+    run(1.2);
+    assertEquals(sends + 1, c.sends);
+    assertEquals(20, c.limit);
   }
 
   // ------------------------------------------------------------------ policy and plumbing

@@ -504,12 +504,22 @@ public final class MotorGuard {
    */
   static final double TRIM_SEND_S = 0.1;
   /**
-   * Decision 318 (Stuart 12-14; Sloth Tune's own loop took 22-31 ms of every 20 on 12-05 and 12-07):
+   * Decision 318 (Stuart 12-14; Sloth Tune's own loop took 10-12 ms of every 20 on 12-05, and 22-31 in
+   * the first seconds after the code started):
    * what changes slowly (temperature, supply volts, warnings, faults) is read ten times a second, each
    * motor on its own beat so they don't all land in one loop. Current, output and position, which the
    * heat model and the stall timer integrate, are still read every loop.
    */
   static final double SLOW_S = 0.1;
+  /**
+   * Decision 491: after a controller reboots, no setting is sent to it until it has stayed on the bus
+   * this long. A loose power lead restarts a controller over and over, and a send to one that has
+   * stopped answering waits out REVLib's timeout, and its five retries, for every setting: all of it
+   * inside the robot's own loop. REVLib goes on handing out a controller's last status frame for
+   * 500 ms after it stops, so the wait is twice that: by then one that dropped again is known to be
+   * gone, and a controller that is gone is not sent to at all.
+   */
+  static final double RESET_SETTLE_S = 1.0;
   private static final int MAX_EVENTS = 20;
 
   private final Map<String, Motor> motors = new LinkedHashMap<>();
@@ -838,7 +848,8 @@ public final class MotorGuard {
         || (trimmed && limit < m.activeLimitA && sinceSend >= TRIM_SEND_S)
         || (limit != base && sinceSend >= RESEND_S)
         || (m.resendLimit && sinceSend >= 0.5);
-    if (send) {
+    // Decision 491: not to a controller that rebooted a moment ago. It may be dropping again.
+    if (send && nowS - m.lastResetS >= RESET_SETTLE_S) {
       if (m.channel.setCurrentLimit(limit)) {
         m.activeLimitA = limit;
         m.resendLimit = false;

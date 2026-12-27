@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 490)
+## Through the night (2026-12-26 to 27, decisions 475 to 491)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -740,6 +740,22 @@ sessions). Two sweeps came back clean. Two found gaps.
   drop is said once its reads time out, so the order of the two lines is not proof of which came
   first: the words say power was part of it, not that it began with power. Not checked on a real
   match log.*
+- **491. Nothing is sent to a controller that has just rebooted.** In that same session the robot's
+  loop froze for 0.49 s, in the loop where the motor check handled the reboot. Handling it means
+  clearing the controller's reset flag and sending its current limit again, because a controller
+  comes back with only what its flash holds. REVLib's own documentation says a settings call waits
+  for the controller's answer and retries a setting up to five times. Sent to a controller that
+  has stopped answering again, that is every one of those waits inside the robot's loop, and a
+  loose power lead restarts a controller over and over. The motor check now sends a controller no
+  setting until it has stayed on the bus for one second after its last reboot. (REVLib goes on
+  handing out a controller's last status frame for half a second after it stops, so by then one
+  that dropped again is known to be gone, and a controller that is gone is not sent to.) The cost:
+  a limit the motor check had lowered comes back one second after a reboot, not at once.
+  *Not proven to be what froze that loop. REVLib prints a line when a settings call times out, and
+  that session has none for this controller, so the freeze may have been REVLib's own or the robot
+  code's. The change stands on REVLib's documented behavior. Three Java tests: held for a second,
+  never sent to one that dropped, left alone while it keeps restarting. Not run on a robot.*
+  **For Stuart to decide:** keep it (recommended), or put the send back to at once.
 
 Looked at and left alone, so nobody chases them again:
 
@@ -813,7 +829,9 @@ least time, about an hour for both robots.
    mechanism's controller, said it had rebooted (lost power for a moment) half a second before they
    dropped (decision 490). A loose CAN cable doesn't restart a controller: check that controller's
    power leads, its PDH port and its breaker first, then the power to the other four, then the CAN
-   cable.
+   cable. When that is fixed, with the robot disabled, pull that controller's breaker out of the
+   PDH for a second and push it back (decision 491): the motor check should say it rebooted, and
+   the link check should count no new freeze of the robot program.
 5. **Peashooter: ten enabled minutes with the CAN listener on.** Off the field then shows what it heard
    and what it cost each loop. If it cost more than half a millisecond it switched itself off and said
    so in the Driver Station's messages.
