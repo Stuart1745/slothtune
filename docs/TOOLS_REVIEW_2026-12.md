@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 489)
+## Through the night (2026-12-26 to 27, decisions 475 to 490)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -723,6 +723,23 @@ sessions). Two sweeps came back clean. Two found gaps.
   messages on a robot that has three or more late loops a minute, which the roboRIO 1 robot's
   overruns say it had in most sessions. If that is too much talk, it can say it once every five
   minutes.
+- **490. A controller that rebooted is read, and tied to a drop beside it.** Sloth Tune's motor
+  check on the robot says three things about a controller's wiring: it dropped off the CAN bus, it
+  is back, and it rebooted (REVLib's own flag for a controller that restarted, which it does when
+  its power drops out). A session's log was read for the first only. In the roboRIO 1 robot's last
+  driven session a mechanism's controller said it had rebooted half a second before the five
+  controllers dropped off the bus, and it is one of the five. The finding about the five said to
+  look at the CAN plug and cable. A CAN cable that comes loose does not restart a controller, so
+  the reboot says power was part of it. The reader now takes the line. It is a finding of its own,
+  naming the controller and how often. The finding about a drop says to check that controller's
+  power first when a reboot came within five seconds before it. After the match counts it in the
+  row a match log makes for a reboot, and not twice when the match log shows it itself.
+  Troubleshoot's "cuts out" takes it as evidence for its two power-connection checks. The robot's
+  last log now says a reboot from its own motor rows too, as it does a drop.
+  *Checked on the 48 saved sessions: one has the line. The flag is read ten times a second and a
+  drop is said once its reads time out, so the order of the two lines is not proof of which came
+  first: the words say power was part of it, not that it began with power. Not checked on a real
+  match log.*
 
 Looked at and left alone, so nobody chases them again:
 
@@ -792,7 +809,11 @@ least time, about an hour for both robots.
    look at the CAN chain first: in its last driven session five controllers dropped off the bus
    together, mid-drive, and stayed off, and in the session after it the robot code never finished
    starting because four of them still didn't answer (decisions 485 and 486). With the robot on,
-   read the status light of each of those controllers before touching anything.
+   read the status light of each of those controllers before touching anything. One of the five, a
+   mechanism's controller, said it had rebooted (lost power for a moment) half a second before they
+   dropped (decision 490). A loose CAN cable doesn't restart a controller: check that controller's
+   power leads, its PDH port and its breaker first, then the power to the other four, then the CAN
+   cable.
 5. **Peashooter: ten enabled minutes with the CAN listener on.** Off the field then shows what it heard
    and what it cost each loop. If it cost more than half a millisecond it switched itself off and said
    so in the Driver Station's messages.

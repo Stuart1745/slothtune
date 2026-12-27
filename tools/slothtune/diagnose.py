@@ -2082,6 +2082,10 @@ MORE_EVIDENCE[("no_robot_code", "Robot code running")]["net"].append("dslog-no-c
 MORE_EVIDENCE[("jerky", "No loop overruns")]["net"].append("dslog-library-loop")
 # Decision 489: and its count of the late loops, under whose time they were.
 MORE_EVIDENCE[("jerky", "No loop overruns")]["net"].append("dslog-late-loops")
+# Decision 490: Sloth Tune's motor check saying a controller rebooted (it lost power for a moment) answers the
+# two checks that ask whether the power connections are sound.
+MORE_EVIDENCE[("cuts_out", "Powerpoles clicked and flush")] = {"net": ["dslog-rebooted"]}
+MORE_EVIDENCE[("cuts_out", "PDH terminals clamped")] = {"net": ["dslog-rebooted"]}
 # Decision 479: what the robot itself says right now (live_checks). Connected, the first check of
 # "won't enable" is answered: E-stopped or not.
 MORE_EVIDENCE[("wont_enable", "Not E-stopped")] = {"live": ["live-estop"]}
@@ -2089,7 +2093,7 @@ MORE_EVIDENCE[("wont_enable", "Not E-stopped")] = {"live": ["live-estop"]}
 # answer the same checks. Not a crash, the rails or the Driver Station falling behind: a match log has
 # none of those (dslog.CONSOLE_TOLD).
 ROBOTLOG_TOLD = ("joystick", "spark-config", "spark-kind", "spark-quiet", "can-gone", "gyro-config", "camera-gone",
-                 "camera-name", "camera-version", "library-loop", "late-loops")
+                 "camera-name", "camera-version", "library-loop", "late-loops", "rebooted")
 # Decision 478: the match log has that count itself (logsummary.comms_disables), not from its console.
 ROBOTLOG_OWN = ("comms-timeout",)
 for (_sid, _short), _more in MORE_EVIDENCE.items():

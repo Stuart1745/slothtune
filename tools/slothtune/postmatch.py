@@ -52,7 +52,7 @@ from . import tagcheck
 from . import wpilog
 from .runs import DATA
 
-READ_VERSION = 13                     # bump when a match's read changes shape: old reads are read again
+READ_VERSION = 14                     # bump when a match's read changes shape: old reads are read again
 ROBOT_DIRS = ("/U/logs", "/home/lvuser/logs")   # AkLogging.USB_LOGS, AkLogging.SD_LOGS
 CONSOLE = "/RealOutputs/Console"                 # what the robot code printed (AdvantageKit; activity.CONSOLE)
 CACHE = os.path.join(DATA, "robotlogs")
@@ -739,9 +739,9 @@ TOLD_KINDS = {"crash": "code_crash", "can_gone": "dropout", "spark_config": "spa
               "spark_kind": "spark_kind", "gyro_config": "gyro_config", "camera_gone": "camera_gone",
               "camera_name": "camera_name", "camera_version": "camera_version", "rio_rail": "rio_rail",
               "ds_slow": "ds_laptop", "comms_timeout": "comms_stop", "estop": "estop",
-              "library_loop": "library_loop", "late_loops": "late_loops"}
+              "library_loop": "library_loop", "late_loops": "late_loops", "rebooted": "reboot"}
 # What a match log shows for itself: the Driver Station's word for the same thing is then not counted again.
-TOLD_OWN = ("dropout", "comms_stop", "estop")
+TOLD_OWN = ("dropout", "comms_stop", "estop", "reboot")      # decision 490: a match log's motor rows count reboots
 # Decision 485: REVLib saying a controller's reports stopped coming is the match log's own dropout, seen from
 # the code's side: a match whose log shows the dropout doesn't count it again.
 TOLD_SAME = {"spark_quiet": "dropout"}
@@ -1749,6 +1749,7 @@ def log_checks(read, have=None):
                     "why": "It ended with the robot disabled: no roboRIO reboot or crash mid-run."})
     new = lambda cid, level: _TOLD_RANK.get((have or {}).get(cid), 0) < _TOLD_RANK.get(level, 0)  # noqa: E731
     drops = [e for e in evs if e.get("kind") == "dropout"]
+    reboots = [e for e in evs if e.get("kind") == "reboot"]
     if drops and new("dslog-can-gone", "warn"):
         names = []
         for e in drops:
@@ -1761,6 +1762,23 @@ def log_checks(read, have=None):
                     "why": " ".join(f"{e['when']}: {e['text']}" for e in drops[:3])
                            + " While a controller is gone, its motor does nothing the code asks. With the robot "
                              "on, wiggle its CAN plugs and its power wires and watch for it to drop again."})
+    # Decision 490: the log's own motor rows count each time a controller rebooted (it lost power for a moment).
+    if reboots and new("dslog-rebooted", "warn"):
+        names = []
+        for e in reboots:
+            names += [x for x in (e.get("where") or {}).get("devices") or [] if x not in names]
+        near = [d for d in drops for e in reboots if d.get("t") is not None and e.get("t") is not None
+                and 0 <= d["t"] - e["t"] <= dslog.REBOOT_NEAR_S]
+        out.append({"id": "robotlog-rebooted", "group": group, "level": "warn",
+                    "title": f"{', '.join(names[:4])}{f' and {len(names) - 4} more' if len(names) > 4 else ''} rebooted "
+                             f"in the robot's last log, {lab} ({len(reboots)} time{'s' if len(reboots) != 1 else ''}): "
+                             "lost power for a moment",
+                    "why": " ".join(f"{e['when']}: {e['text']}" for e in reboots[:3])
+                           + " A controller restarts when its power drops out: a loose power lead or connector, a PDH "
+                             "terminal that isn't clamped, or the battery sagging under a heavy load. With the robot "
+                             "off, tug each power wire to it, at both ends."
+                           + (" A controller dropped off the CAN bus within seconds of it: a CAN cable that comes loose "
+                              "doesn't restart a controller, so check the power first." if near else "")})
     # Decision 478: the roboRIO's own count of the times it stopped hearing the Driver Station while enabled.
     stops = [e for e in evs if e.get("kind") == "comms_disable" and e.get("level") == "error"]
     if stops and new("dslog-comms-timeout", "warn"):
@@ -1770,7 +1788,8 @@ def log_checks(read, have=None):
                              f"log, {lab}: it had stopped hearing the Driver Station",
                     "why": " ".join(f"{e['when']}: {e['text']}" for e in stops[:3])})
     for f in dslog.told_findings(read.get("told"), f"In the robot's last log, {lab}"):
-        if new(f["id"], f["level"]) and not (drops and f["kind"] in ("can_gone", "spark_quiet")):
+        if (new(f["id"], f["level"]) and not (drops and f["kind"] in ("can_gone", "spark_quiet"))
+                and not (reboots and f["kind"] == "rebooted")):
             out.append({"id": "robotlog-" + f["id"].split("-", 1)[1], "group": group, "level": f["level"],
                         "title": f["title"],
                         "why": f["why"] + " A match log keeps a printed line once when it repeats word for word, "

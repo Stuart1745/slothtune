@@ -672,6 +672,9 @@ _SPARK_SAID = re.compile(r"((?:\[Spark (?:Max|Flex)\] IDs: \d+(?:, ?\d+)*, )+)"
 _SPARK_IDS = re.compile(r"\[Spark (Max|Flex)\] IDs: (\d+(?:, ?\d+)*)")
 _YAGSL_CONFIG = re.compile(r"Failure configuring motor (\d+)")
 _CAN_GONE = re.compile(r"\[motors\] ([^\[\]:.]{1,40}?) dropped off the CAN bus")
+# Decision 490: the same check saying a controller restarted because its power dropped out (MotorGuard.java).
+_REBOOTED = re.compile(r"\[motors\] ([^\[\]:.]{1,40}?) rebooted: it lost power")
+REBOOT_NEAR_S = 5.0             # a reboot this soon before controllers dropped off the bus is the same trouble
 _GYRO_SET = re.compile(r"(\d+) settings could not be applied to Canandgyro\[device_id=(\d+)\]")
 _CAMERA = (("none", re.compile(r"Could not find \*\*any\*\* PhotonVision coprocessors")),
            ("name", re.compile(r"PhotonVision coprocessor at path (\S+) not found on NetworkTables")),
@@ -740,7 +743,9 @@ def _told(events):
     as the code set it up. ``spark_quiet`` ``[{"id", "kind", "said", "times", "from_s", "to_s"}]`` (decision
     485): a SPARK whose own reports stopped coming, with the first and last second REVLib said so.
     ``can_gone`` ``[{"name", "times", "at_s"}]``: Sloth Tune's motor check, off the CAN bus, with the second
-    it first said so. ``gyro_config`` ``[{"id", "settings"}]``. ``camera`` ``[{"kind", "name", "times", "span_s"}]``:
+    it first said so. ``rebooted`` ``[{"name", "times", "at_s", "then_gone_s"}]`` (decision 490): the same check
+    saying a controller restarted because it lost power, when it first said so, and how long after it a
+    controller dropped off the bus (only when one did within :data:`REBOOT_NEAR_S`). ``gyro_config`` ``[{"id", "settings"}]``. ``camera`` ``[{"kind", "name", "times", "span_s"}]``:
     PhotonLib's "none" (no camera computer), "name", "started", "clock" or "version" (with ``lib`` and
     ``coprocessor``). ``rails`` ``{"5V": 2}``: the roboRIO's own rails that faulted. ``timeouts`` ``[{"at_s", "n"}]`` (decision
     478): each time the roboRIO's count of communication timeouts went up, and by how many;
@@ -763,6 +768,7 @@ def _told(events):
     joy, slow, kinds, cfg, gone, gyro, cams, rails = {}, set(), {}, {}, {}, {}, {}, {}
     timeouts, counted, estops, quiet = [], None, [], {}
     loops, loop_said, began, late = [], {}, None, []
+    reboots, gone_at = {}, {}
     for t, text in events:
         if not text:
             continue
@@ -805,6 +811,9 @@ def _told(events):
             d["secs"].add(sec)
         for name in _CAN_GONE.findall(text):
             gone.setdefault(name.strip(), set()).add(sec)
+            gone_at.setdefault(name.strip(), []).append(t)
+        for name in _REBOOTED.findall(text):
+            reboots.setdefault(name.strip(), []).append(t)
         for n, cid in _GYRO_SET.findall(text):
             gyro[int(cid)] = max(gyro.get(int(cid), 0), int(n))
         for kind, pat in _CAMERA:
@@ -860,6 +869,15 @@ def _told(events):
                                "from_s": min(d["secs"]), "to_s": max(d["secs"])} for i, d in sorted(quiet.items())]
     if gone:        # in the order they dropped
         out["can_gone"] = [{"name": n, "times": len(secs), "at_s": min(secs)} for n, secs in gone.items()]
+    if reboots:     # in the order they rebooted
+        drops = [g for ts in gone_at.values() for g in ts]
+        out["rebooted"] = []
+        for n, ts in sorted(reboots.items(), key=lambda kv: min(kv[1])):
+            d = {"name": n, "times": len({int(x) for x in ts}), "at_s": round(min(ts), 1)}
+            ahead = [g - x for x in ts for g in drops if 0 <= g - x <= REBOOT_NEAR_S]
+            if ahead:
+                d["then_gone_s"] = round(min(ahead), 1)
+            out["rebooted"].append(d)
     if gyro:
         out["gyro_config"] = [{"id": i, "settings": gyro[i]} for i in sorted(gyro)]
     if cams:
@@ -936,7 +954,7 @@ def _estops_seen(told, log):
 # Decision 477: what a robot's own match log can hold of that. Not a crash: the log stops before those
 # words are written. Not the rails or falling behind: those are the Driver Station's own lines.
 CONSOLE_TOLD = ("joystick", "spark_kind", "spark_config", "spark_quiet", "can_gone", "gyro_config", "camera",
-                "library_loop", "late_loops")
+                "library_loop", "late_loops", "rebooted")
 
 
 def told_from_console(lines):
@@ -962,6 +980,15 @@ def _and(xs, most=4):
 
 def _n_times(n):
     return f"{n} time{'s' if n != 1 else ''}"
+
+
+def _before(s):
+    """``0.5 s before``; under a tenth of a second, ``in the same moment``."""
+    return f"{s:g} s before" if s >= 0.1 else "in the same moment"
+
+
+def _after(s):
+    return f"{s:g} s later" if s >= 0.1 else "in the same moment"
 
 
 def spark_name(d):
@@ -1117,6 +1144,15 @@ def told_findings(told, where="In the last session"):
         if len(at) == len(gone) > 1 and max(at) - min(at) <= CAN_GONE_TOGETHER_S:
             why += (f" All {len(gone)} dropped in the same moment (at {min(at):g} s): one cause, not {len(gone)}. Look at what "
                     "they share: the CAN plug and cable before the first of them in the chain, and the power that feeds them.")
+        # Decision 490: a controller that lost power just before says which of the two to start with.
+        ahead = [r for r in told.get("rebooted") or [] if r.get("then_gone_s") is not None]
+        if ahead:
+            r = min(ahead, key=lambda d: d["then_gone_s"])
+            others = [g for g in gone if g["name"] != r["name"]]
+            why += (f" {r['name']} had rebooted {_before(r['then_gone_s'])} (it lost power for a moment). A CAN cable "
+                    "that comes loose doesn't restart a controller, so power was part of it: check the power to "
+                    f"{r['name']} first (its PDH port, breaker, power leads and connectors), "
+                    + ("then to the others that dropped, " if others else "") + "then the CAN cable.")
         if same:
             last = max(q["to_s"] for q in same)
             why += (f" REVLib said so too, of {_and([spark_name(q) for q in same])}: "
@@ -1127,6 +1163,28 @@ def told_findings(told, where="In the last session"):
             f"{_and([g['name'] for g in gone])} dropped off the CAN bus" + (f" {_n_times(gone[0]['times'])}" if one else ""), why,
             [{"sub": ", ".join(x["name"] for x in gone), "count": g["times"],
               "text": f"Sloth Tune's motor check on the robot: {g['name']} dropped off the CAN bus {_n_times(g['times'])}."} for g in gone])
+    reb = told.get("rebooted") or []
+    if reb:
+        one = len(reb) == 1
+        why = (f"{where}, Sloth Tune's motor check on the robot said so: '[motors] {reb[0]['name']} rebooted: it lost power "
+               "for a moment. Check its power leads, the PDH port and its breaker.' A controller restarts when its power "
+               "drops out: a loose power lead or connector, a PDH terminal that isn't clamped, or the battery sagging "
+               "under a heavy load. Its motor stops until it is back, and it comes back with only the settings saved "
+               "in it.")
+        ahead = [r for r in reb if r.get("then_gone_s") is not None]
+        if ahead and gone:
+            r = min(ahead, key=lambda d: d["then_gone_s"])
+            why += (f" {_and([g['name'] for g in gone])} dropped off the CAN bus {_after(r['then_gone_s'])} (that line): "
+                    "the same trouble, and power was part of it (a CAN cable that comes loose doesn't restart a "
+                    "controller).")
+        add("rebooted", "dslog-rebooted", "warn",
+            f"{_and([r['name'] for r in reb])} rebooted: {'it' if one else 'they'} lost power for a moment"
+            + (f", {_n_times(reb[0]['times'])}" if one and reb[0]["times"] > 1 else ""), why,
+            [{"sub": r["name"], "count": r["times"],
+              "text": f"Sloth Tune's motor check on the robot: {r['name']} rebooted (it lost power for a moment), "
+                      f"{_n_times(r['times'])}, first at {r['at_s']:g} s."
+                      + (f" A controller dropped off the CAN bus {_after(r['then_gone_s'])}." if r.get("then_gone_s") is not None else "")}
+             for r in reb])
     if alone:
         often = [q for q in alone if q["times"] >= SPARK_QUIET_MIN]
         shown = often or alone
