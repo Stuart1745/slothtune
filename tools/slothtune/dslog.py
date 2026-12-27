@@ -672,6 +672,8 @@ _SPARK_SAID = re.compile(r"((?:\[Spark (?:Max|Flex)\] IDs: \d+(?:, ?\d+)*, )+)"
 _SPARK_IDS = re.compile(r"\[Spark (Max|Flex)\] IDs: (\d+(?:, ?\d+)*)")
 _YAGSL_CONFIG = re.compile(r"Failure configuring motor (\d+)")
 _CAN_GONE = re.compile(r"\[motors\] ([^\[\]:.]{1,40}?) dropped off the CAN bus")
+# Decision 496: the same check saying it is heard again. Every library that says the one says the other.
+_CAN_BACK = re.compile(r"\[motors\] ([^\[\]:.]{1,40}?) is back on the CAN bus")
 # Decision 490: the same check saying a controller restarted because its power dropped out (MotorGuard.java).
 _REBOOTED = re.compile(r"\[motors\] ([^\[\]:.]{1,40}?) rebooted: it lost power")
 REBOOT_NEAR_S = 5.0             # a reboot this soon before controllers dropped off the bus is the same trouble
@@ -775,7 +777,7 @@ def _told(events):
     joy, slow, kinds, cfg, gone, gyro, cams, rails = {}, set(), {}, {}, {}, {}, {}, {}
     timeouts, counted, estops, quiet = [], None, [], {}
     loops, loop_said, began, late = [], {}, None, []
-    reboots, gone_at = {}, {}
+    reboots, gone_at, back_at = {}, {}, {}
     for t, text in events:
         if not text:
             continue
@@ -819,6 +821,8 @@ def _told(events):
         for name in _CAN_GONE.findall(text):
             gone.setdefault(name.strip(), set()).add(sec)
             gone_at.setdefault(name.strip(), []).append(t)
+        for name in _CAN_BACK.findall(text):
+            back_at.setdefault(name.strip(), []).append(t)
         for name in _REBOOTED.findall(text):
             reboots.setdefault(name.strip(), []).append(t)
         for n, cid in _GYRO_SET.findall(text):
@@ -876,6 +880,19 @@ def _told(events):
                                "from_s": min(d["secs"]), "to_s": max(d["secs"])} for i, d in sorted(quiet.items())]
     if gone:        # in the order they dropped
         out["can_gone"] = [{"name": n, "times": len(secs), "at_s": min(secs)} for n, secs in gone.items()]
+        # Decision 496: how long each was gone, where the check said it was back. ``backs``: how many of its
+        # drops came back; ``back_s``: the longest it took; ``still``: the last one never did.
+        for g in out["can_gone"]:
+            went, backs = sorted(gone_at.get(g["name"]) or []), sorted(back_at.get(g["name"]) or [])
+            if not backs:
+                continue
+            away = [b - a for a, nxt in zip(went, went[1:] + [float("inf")])
+                    for b in [next((b for b in backs if a <= b <= nxt), None)] if b is not None]
+            g["backs"] = len(away)
+            if away:
+                g["back_s"] = round(max(away), 1)
+            if backs[-1] < went[-1]:
+                g["still"] = True
     if reboots:     # in the order they rebooted
         real = []
         for n, ts in sorted(reboots.items(), key=lambda kv: min(kv[1])):
@@ -1160,6 +1177,28 @@ def told_findings(told, where="In the last session"):
         if len(at) == len(gone) > 1 and max(at) - min(at) <= CAN_GONE_TOGETHER_S:
             why += (f" All {len(gone)} dropped in the same moment (at {min(at):g} s): one cause, not {len(gone)}. Look at what "
                     "they share: the CAN plug and cable before the first of them in the chain, and the power that feeds them.")
+        # Decision 496: whether it came back. A contact that comes and goes and a plug that is out are two faults.
+        came = [g for g in gone if g.get("backs") and not g.get("still")]
+        left = [g for g in gone if g not in came]
+        blink = ("a contact that opened for a moment and closed again. That is a plug that isn't latched, a wire broken "
+                 "inside its insulation or a crimp that has lost its grip, and it will do it again.")
+        if came:
+            longest = max(g.get("back_s") or 0 for g in came)
+            who = (("Each time it was" if came[0]["backs"] > 1 else "It was") if one else
+                   "They were all" if not left else
+                   f"{_and([g['name'] for g in came])} {'was' if len(came) == 1 else 'were'}")
+            why += (f" {who} back on the bus, {longest:g} s later"
+                    + (" at the longest" if len(came) > 1 or came[0]["backs"] > 1 else "") + f": {blink}")
+        if one and left and left[0].get("backs"):
+            g = left[0]
+            why += (f" It came back {_n_times(g['backs'])}, {g['back_s']:g} s later at the longest, but the motor check never "
+                    "said it was back after its last drop: gone to the end. A contact that opened and closed, and then "
+                    "stayed open: a plug working its way out, or a wire breaking through.")
+        elif left:
+            who = ("it was" if one else "any of them was" if not came else
+                   f"{_and([g['name'] for g in left])} {'was' if len(left) == 1 else 'were'}")
+            why += (f" The motor check never said {who} back: gone to the end. A contact that comes and goes would have "
+                    "come back, so look for a plug that is out or a wire broken through.")
         # Decision 490: a controller that lost power just before says which of the two to start with.
         ahead = [r for r in told.get("rebooted") or [] if r.get("then_gone_s") is not None]
         if ahead:
@@ -1183,8 +1222,11 @@ def told_findings(told, where="In the last session"):
                        if last - min(at) >= SPARK_QUIET_NEAR_S else "."))
         add("can_gone", "dslog-can-gone", "warn",
             f"{_and([g['name'] for g in gone])} dropped off the CAN bus" + (f" {_n_times(gone[0]['times'])}" if one else ""), why,
-            [{"sub": ", ".join(x["name"] for x in gone), "count": g["times"],
-              "text": f"Sloth Tune's motor check on the robot: {g['name']} dropped off the CAN bus {_n_times(g['times'])}."} for g in gone])
+            [dict({"sub": ", ".join(x["name"] for x in gone), "count": g["times"],
+                   "text": f"Sloth Tune's motor check on the robot: {g['name']} dropped off the CAN bus {_n_times(g['times'])}."
+                           + (f" Back {g['back_s']:g} s later" + (" at the longest." if g["backs"] > 1 else ".")
+                              if g in came and g.get("back_s") is not None else "")},
+                  **({"value": g["back_s"]} if g in came and g.get("back_s") is not None else {})) for g in gone])
     reb = told.get("rebooted") or []
     if reb:
         one = len(reb) == 1

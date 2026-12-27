@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 495)
+## Through the night (2026-12-26 to 27, decisions 475 to 496)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -825,6 +825,19 @@ sessions). Two sweeps came back clean. Two found gaps.
   went with them. Proved on made-up logs only. It rests on the hub sitting past those
   controllers on the cable, which is what the map has by default and what most robots do; the
   words say so.*
+- **496. A blink, or gone for good.** The motor check says when a controller drops off the bus
+  and, since it was written, when it is heard again. Only the first line was read, so a
+  session's finding could not tell a contact that opens for half a second from a plug that is
+  out: two faults, found in two ways. Each dropped controller now carries how many of its drops
+  came back and the longest it took, and the finding says which it was: back each time (a plug
+  that isn't latched, a wire broken inside its insulation, a crimp that has lost its grip),
+  never said back (a plug that is out, a wire broken through), or back at first and then gone
+  to the end. After the match's row shows the longest. The time runs from the one line to the
+  other; the check calls a controller gone after half a second of silence, so it was off the
+  bus about that much longer.
+  *The one saved session with drops reads "never said any of them was back": five controllers,
+  none back in the minute the session went on. No saved session has a blink: made-up lines
+  only.*
 
 Looked at and left alone, so nobody chases them again:
 

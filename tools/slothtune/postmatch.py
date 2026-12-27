@@ -1536,7 +1536,7 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
         for f in dslog.told_findings(told or m.get("told")):
             kind = TOLD_KINDS.get(f["kind"])
             for p in f["parts"] if kind and kind not in own and TOLD_SAME.get(kind) not in own else []:
-                add(kind, p["sub"], i, p["text"], tsrc)
+                add(kind, p["sub"], i, p["text"], tsrc, p.get("value"))      # decision 496: how long it was gone
                 groups[(kind, p["sub"])]["counts"][i] += max(0, int(p.get("count") or 1) - 1)
                 names = {x.strip() for x in (p["sub"] or "").split(",")}
                 if kind == "dropout" and with_pdh & names:
