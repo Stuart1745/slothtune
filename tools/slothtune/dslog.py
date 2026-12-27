@@ -1443,6 +1443,38 @@ def pdh_gone_words(pg):
             + (f" It happened {_n_times(pg['times'])}." if pg.get("times", 1) > 1 else ""))
 
 
+# Decision 495: the other way round. The PDH's rows changing all through the seconds around a drop means the
+# roboRIO kept getting its reports: the CAN cable from the roboRIO to the PDH was whole while those
+# controllers were gone. A cable that opens long enough for a controller to be called gone (half a second)
+# would leave the same row at least that long, and with current flowing none repeats past 0.24 s.
+PDH_STAYED_S = 5.0              # the rows are looked at this long each side of when the drop was said
+PDH_STAYED_RUN = 0.4            # no row repeats this long in it: the PDH was heard all through
+
+
+def pdh_stayed(log, events):
+    """Decision 495: the controllers the motor check said dropped while the PDH stayed on the bus, in the
+    order they were said. One is left out when the log can't tell: the PDH's rows stood still somewhere in
+    those seconds (no current flowing, the link down, or the PDH gone too), or the drop came within
+    :data:`PDH_STAYED_S` of either end of the log."""
+    rows, said = log.get("pdh_amps") or [], {}
+    for t, text in events or ():
+        for name in _CAN_GONE.findall(text or ""):
+            said.setdefault(name.strip(), t)
+    k, need, out = int(round(PDH_STAYED_S / PERIOD)), int(round(PDH_STAYED_RUN / PERIOD)), []
+    for name, t in said.items():
+        at = int(t / PERIOD)
+        win = rows[at - k:at + k] if at >= k else []
+        if len(win) < 2 * k or any(r is None for r in win):
+            continue
+        run = longest = 1
+        for a, b in zip(win, win[1:]):
+            run = run + 1 if a == b else 1
+            longest = max(longest, run)
+        if longest < need:
+            out.append(name)
+    return out
+
+
 def pdh_with(s):
     """Decisions 493 and 494: the controllers the motor check said dropped as the PDH went off the bus (up to
     a second before it, or :data:`PDH_WITH_S` after): one break took them all. Empty when the PDH never went,
@@ -1457,8 +1489,18 @@ def pdh_with(s):
 def _pdh_checks(s, where, out):
     """Decision 493: the check for a PDH that went off the bus. Controllers the motor check said dropped in
     the same moment get a sentence too (in ``out``, the checks so far): the PDH has power whenever the
-    roboRIO does, so what took them all was the CAN wiring and not their power."""
+    roboRIO does, so what took them all was the CAN wiring and not their power. Decision 495: controllers
+    that dropped while the PDH stayed get the opposite sentence."""
     pg = s.get("pdh_gone")
+    kept = [n for n in s.get("pdh_stayed") or [] if n not in pdh_with(s)]
+    for c in out if kept else []:
+        if c["id"] == "dslog-can-gone":      # decision 495
+            one = len(kept) == 1
+            c["why"] += (f" The PDH stayed on the bus while {_and(kept)} {'was' if one else 'were'} gone: its readings kept "
+                         "changing all through it. So the CAN cable from the roboRIO to the PDH was whole. If "
+                         f"{'it sits' if one else 'they sit'} on that cable before the PDH, this was not the cable: look at "
+                         f"{'its' if one else 'their'} power first. If {'it hangs' if one else 'they hang'} off a branch, "
+                         "look at where the branch joins.")
     if not pg:
         return []
     if pg["from_start"]:
@@ -1531,7 +1573,8 @@ def summary(log, events=(), name="", tests=None):
     ``coming_up``: the short gaps as the link came up (:func:`link`, decision 484): they are not in ``drops``.
     ``starting_s`` and ``no_code``: how long the roboRIO answered before the robot code reported, and when
     that was longer than a start takes (:func:`starting`, decision 486). ``pdh_gone``: when the PDH's
-    readings went stuck, which is the PDH off the CAN bus (:func:`pdh_gone`, decision 493).
+    readings went stuck, which is the PDH off the CAN bus (:func:`pdh_gone`, decision 493). ``pdh_stayed``:
+    the controllers said to drop while the PDH stayed on it (:func:`pdh_stayed`, decision 495).
 
     Decision 474: ``tests`` is when Sloth Tune's own tests ran (:func:`test_windows` when not given). A
     stall that came as one started or ended has ``"test"``, and is left out of ``stall_clues``."""
@@ -1561,7 +1604,7 @@ def summary(log, events=(), name="", tests=None):
     msgs = Counter(re.sub(r"\d+(\.\d+)?", "#", t)[:160] for _, t in events if t and "ping results" not in t.lower())
     starting_s, no_code = starting(log, events)
     return {"name": name, "duration_s": round(len(conn) * PERIOD, 1), "heard_s": round(len(on) * PERIOD, 1),
-            "starting_s": starting_s, "no_code": no_code, "pdh_gone": pdh_gone(log),
+            "starting_s": starting_s, "no_code": no_code, "pdh_gone": pdh_gone(log), "pdh_stayed": pdh_stayed(log, events),
             "enabled_s": round(sum(log["enabled"]) * PERIOD, 1), "drops": drops, "stalls": stalls,
             "coming_up": sum(1 for x in lk["drops"] if x.get("up")),
             "trip_ms": {"median": _pct(trip, 0.5), "p95": _pct(trip, 0.95), "max": max(trip) if trip else None},

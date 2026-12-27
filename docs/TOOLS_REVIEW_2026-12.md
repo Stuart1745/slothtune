@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 494)
+## Through the night (2026-12-26 to 27, decisions 475 to 495)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -811,6 +811,20 @@ sessions). Two sweeps came back clean. Two found gaps.
   controllers that order puts among the ones that dropped stayed on the bus: the line reads that
   the order can't be right, and to follow the cable from the roboRIO to the first of those that
   dropped. Not checked against that robot's real cable.*
+- **495. Controllers that dropped while the power distribution hub stayed on the bus.** The other
+  half of 493. With current flowing the hub's row never repeats for long, and a controller is
+  only called gone after half a second of silence. So rows that kept changing all through the
+  five seconds each side of a drop say the roboRIO never stopped hearing the hub: the CAN cable
+  from the roboRIO to the hub was whole. Controllers on that cable did not drop because of it.
+  The finding, and After the match's "Where to look", then say to look at their power (with the
+  hub ports that feed them), or, if they hang off a branch of their own, at where the branch
+  joins. One alone that is last on the cable reads as its own plugs or its power. It says
+  nothing when it can't tell: no current flowing, the link down, the hub gone too, or a drop
+  within five seconds of either end of the log.
+  *No saved session has it: the only one with controllers said to drop is the one where the hub
+  went with them. Proved on made-up logs only. It rests on the hub sitting past those
+  controllers on the cable, which is what the map has by default and what most robots do; the
+  words say so.*
 
 Looked at and left alone, so nobody chases them again:
 

@@ -665,13 +665,15 @@ def _reordered(chain, gone):
 
 def dropped_together(m, names, pdh=None):
     """Decision 494: where controllers that dropped off the bus together sit along each bus's chain in the
-    map. ``pdh``: True when the PDH went off the bus with them (decision 493), None when nothing says.
+    map. ``pdh``: True when the PDH went off the bus with them (decision 493), False when it plainly
+    stayed on (decision 495), None when nothing says.
     One entry for each bus that has any of them: ``first`` is the one nearest the robot controller,
     ``before`` the device before it, ``names`` they in cable order, ``stayed`` the controllers the map
     puts past ``first`` that did not drop. ``kind``: ``run`` (they are every controller from ``first`` to
     the far end: the cable before it), ``one`` (one alone, with others past it still heard: its own
-    plugs, or its power) or ``mixed`` (others past ``first`` stayed: the map's order is wrong, or it was
-    not one break). ``m["canIds"]``, when the map has it, says which devices are controllers: nothing
+    plugs, or its power), ``mixed`` (others past ``first`` stayed: the map's order is wrong, or it was
+    not one break) or ``power`` (several, with the PDH at the far end of the cable still heard: the cable
+    was whole). ``m["canIds"]``, when the map has it, says which devices are controllers: nothing
     else is reported, so nothing else can be said to have stayed."""
     out, names = [], set(names or ())
     ctl = set(((m or {}).get("canIds") or {}).values())
@@ -683,9 +685,16 @@ def dropped_together(m, names, pdh=None):
         told = [n for n in chain[1:] if n != "PDH" and (not ctl or n in ctl or n in names)]
         stayed = [n for n in told[told.index(on[0]):] if n not in names]
         went = bool(pdh) and "PDH" in chain
+        kept = pdh is False and chain[-1] == "PDH"       # decision 495: the PDH, past them all, was still heard
+        if kept:
+            kind = "power" if len(on) > 1 else "one"
+        elif not stayed:
+            kind = "run"
+        else:
+            kind = "mixed" if len(on) > 1 or went else "one"
         out.append({"bus": bus, "first": on[0], "before": chain[chain.index(on[0]) - 1], "names": on, "stayed": stayed,
-                    "confirmed": bool(bus.get("orderConfirmed")), "pdh": went, "controller": chain[0],
-                    "kind": "run" if not stayed else "mixed" if len(on) > 1 or went else "one"})
+                    "confirmed": bool(bus.get("orderConfirmed")), "pdh": went, "pdh_stayed": kept,
+                    "controller": chain[0], "kind": kind})
     return out
 
 
@@ -702,9 +711,16 @@ def dropped_look(p, many=False):
             out += (f" The PDH went off the bus with {'them' if len(names) > 1 else 'it'}, and it has power whenever the "
                     f"{p['controller']} does: so it is the cable, not their power.")
         return out + guess
+    if p["kind"] == "power":
+        return (f"The PDH stayed on the bus while they were gone (its readings kept changing), so the {words} cable from "
+                f"the {p['controller']} to the PDH was whole all through it. If these controllers sit on that cable before "
+                "the PDH, as the map has them" + ("" if p["confirmed"] else " (not confirmed)") + ", it was not the "
+                "cable: look at their power, the wires and PDH ports that feed them and anything they share. If they hang "
+                "off a branch of their own, look at where the branch joins.")
     if p["kind"] == "one":
-        return (f"{first}'s own {words} plugs, or its power. The map has {_and(stayed)} past it on the cable, still on the "
-                "bus, so the cable through it is whole." + guess)
+        past = (f"The map has {_and(stayed)} past it on the cable, still on the bus" if stayed else
+                "The PDH, past it at the far end of the cable, stayed on the bus")
+        return f"{first}'s own {words} plugs, or its power. {past}, so the cable through it is whole." + guess
     follow = (f"everything that stayed is before the break and everything that left is past it, so follow the cable from "
               f"the {p['controller']} to the first of the ones that dropped and look at the cable and plugs just before it")
     if p["pdh"]:

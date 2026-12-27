@@ -1438,8 +1438,9 @@ LEVEL_RANK = {"bad": 0, "warn": 1, "info": 2}
 def _where(kind, sub, wiring_map, pdh=None):
     """Where on the robot to look, from the wiring map: each device's PDH port, and for controllers that
     dropped off the bus, where along the CAN cable (decision 494: by the map's chain order, the one nearest
-    the robot controller first, with what the others past it did). ``pdh``: the PDH went off the bus with
-    them (decision 493), which makes it the cable and not their power, map or no map."""
+    the robot controller first, with what the others past it did). ``pdh``: True, the PDH went off the bus
+    with them (decision 493), which makes it the cable and not their power, map or no map; False, it
+    plainly stayed on (decision 495), so the cable to it was whole."""
     if kind not in ("reboot", "dropout", "guard", "low_supply") or not sub:
         return []
     ports = (wiring_map or {}).get("pdhPorts") or {}
@@ -1453,6 +1454,11 @@ def _where(kind, sub, wiring_map, pdh=None):
             out.append("The PDH went off the bus with them, and it has power whenever the roboRIO does: one break in the "
                        "CAN cable, not their power. Everything that stayed on the bus is before the break and everything "
                        "that left is past it.")
+        if pdh is False and not any(p["pdh_stayed"] for p in placed):
+            out.append("The PDH stayed on the bus while they were gone (its readings kept changing), so the CAN cable from "
+                       "the roboRIO to the PDH was whole all through it. If these controllers sit on that cable before the "
+                       "PDH, it was not the cable: look at their power. If they hang off a branch of their own, look at "
+                       "where the branch joins.")
     for d in devs:
         if d in ports and kind in ("reboot", "dropout", "low_supply") and not (kind == "dropout" and pdh):
             out.append(f"{d}: its power wires to PDH port {ports[d]}, at both ends.")
@@ -1526,13 +1532,17 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
                 else f"match log {m['name']}: what the robot code printed (a line it repeats is kept once)")
         own = {k for (k, _), g in groups.items() if k in TOLD_OWN and g["counts"][i]}
         with_pdh = set(dslog.pdh_with(d)) if d else set()
+        kept_pdh = set((d or {}).get("pdh_stayed") or ())       # decision 495
         for f in dslog.told_findings(told or m.get("told")):
             kind = TOLD_KINDS.get(f["kind"])
             for p in f["parts"] if kind and kind not in own and TOLD_SAME.get(kind) not in own else []:
                 add(kind, p["sub"], i, p["text"], tsrc)
                 groups[(kind, p["sub"])]["counts"][i] += max(0, int(p.get("count") or 1) - 1)
-                if kind == "dropout" and with_pdh & {x.strip() for x in (p["sub"] or "").split(",")}:
+                names = {x.strip() for x in (p["sub"] or "").split(",")}
+                if kind == "dropout" and with_pdh & names:
                     groups[(kind, p["sub"])]["pdh"] = True       # decision 494: the PDH went with them
+                elif kind == "dropout" and names <= kept_pdh:
+                    groups[(kind, p["sub"])].setdefault("pdh", False)
         if d:
             # The match log's own brownouts are the same ones: only what it missed is added, or each counted twice.
             logged = (groups.get(("brownout", None)) or {}).get("counts", [0] * n)[i]
