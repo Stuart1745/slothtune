@@ -52,14 +52,17 @@ NO_NAME = "PhotonVision coprocessor at path /photonvision/Front not found on Net
 VERSIONS = ("Photon version v2026.3.4 (message definition version abc) does not match coprocessor version v2026.2.1 "
             "(message definition version def)!")
 RAILS = "Info Rail Faults: 6V - 0, 5V - 2, 3.3V - 0."
+TIMEOUT = "Info Communications Timeout: {n} Input Voltage Brownouts: 0."        # decision 478
 
 # Everything at once, each often enough and for long enough to be a finding.
 EVERYTHING = ([(10, CRASH), (10, QUIT), (11, NO_ROBOT), (20, NOT_MAX.format(i=5)), (21, GYRO), (22, RAILS), (23, VERSIONS)]
               + [(30 + i, TIMED_OUT) for i in range(3)] + [(40 + i, GONE.format(n="backright drive")) for i in range(2)]
               + [(50 + i, BUTTON) for i in range(6)] + [(60 + i, SLOW) for i in range(5)]
-              + [(100, NO_CAMERA), (200, NO_CAMERA), (100, NO_NAME), (200, NO_NAME)])
+              + [(100, NO_CAMERA), (200, NO_CAMERA), (100, NO_NAME), (200, NO_NAME)]
+              + [(70, TIMEOUT.format(n=1)), (80, TIMEOUT.format(n=2))])
 IDS = {"dslog-crash", "dslog-can-gone", "dslog-spark-config", "dslog-spark-kind", "dslog-gyro-config", "dslog-camera-gone",
-       "dslog-camera-name", "dslog-camera-version", "dslog-rails", "dslog-ds-slow", "dslog-joystick"}
+       "dslog-camera-name", "dslog-camera-version", "dslog-rails", "dslog-ds-slow", "dslog-joystick",
+       "dslog-comms-timeout"}
 
 
 def found(events, where="In the last session"):

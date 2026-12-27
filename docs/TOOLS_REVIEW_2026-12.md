@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 477)
+## Through the night (2026-12-26 to 27, decisions 475 to 478)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -543,6 +543,33 @@ sessions). Two sweeps came back clean. Two found gaps.
   console is not read. *Not measured: no real match log with console lines is on this laptop. Tested
   on logs written the way AdvantageKit writes them. Whether REVLib's lines are printed to the
   console as well as sent to the Driver Station is not known: the first log off a robot says.*
+- **478. The roboRIO's own count of the times it lost the Driver Station.** A roboRIO that stops
+  hearing the Driver Station while enabled switches every motor off until it hears it again, and
+  counts it. The Driver Station shows the count on its CAN/Power tab (Comms Faults) and writes a line
+  in its log when it changes. Nothing read that line: a lost link was only what the log's own
+  numbers showed, 60 ms or more with nothing from the robot. The count is now a line in the link
+  check, evidence on the three checks that ask whether the link is steady (it outranks "no packets
+  lost"), and a trouble in After the match, where the match log's own count (decision 434) is the
+  same trouble and is never counted twice. Each timeout says what the log shows beside it: a drop, a
+  burst of lost packets too short to be a drop, the Driver Station saying it fell behind, or
+  nothing. *Measured on the real sessions: the count went up 28 times in 8 sessions, every time with
+  the robot enabled. The log's drop finder saw 5 of those 24 moments. 14 more came with a burst of
+  lost packets (16% or more somewhere in the 2 s before: true of 75% of the timeouts and of 13% of
+  any other enabled 2 s), and 5 with nothing. The laptop's CPU and the roboRIO's were no higher than
+  usual at those moments. So on those days the robot twitched from short bursts of loss on the
+  link, not from a busy laptop.*
+
+Looked at and left alone, so nobody chases them again:
+
+- The freezes that are left (decision 474) do not come as the robot is enabled: 5 of 159 within 2 s
+  of a real enable. (In a Driver Station log the enabled flag also reads false during a freeze, so
+  every freeze looks as if an enable follows it. Count only an enable whose last heard record was
+  disabled: 28 in 24 sessions.)
+- The same log line gives the roboRIO's free memory, and it reads 2 to 3 MB for most of the roboRIO 1
+  robot's enabled time. It is not judged: nothing found documents whether that number leaves out
+  memory Linux only uses as a file cache, and the freezes do not come more often when it is low (2.2
+  a minute against 4.6). A memory check worth trusting would be the robot code's own Java heap,
+  logged by the robot library: a decision for Stuart, not built.
 
 ## When the robots are back, in order
 
@@ -557,7 +584,9 @@ least time, about an hour for both robots.
    its loop still freezes, the Driver Station's messages now have a line that says how long, how much
    of it was Sloth Tune's own call and which part, and how much was garbage collection. That names
    the freezes that are the robot's own (the ones as a Sloth Tune test starts or ends are explained and
-   left out, decision 474). The link check also says how much storage is free: under 50 MB, pull what
+   left out, decision 474). The link check also says how many times the roboRIO lost the Driver
+   Station (decision 478): it should match Comms Faults on the Driver Station's CAN/Power tab. And it
+   says how much storage is free: under 50 MB, pull what
    is worth keeping (After the match, Pull now), then delete the old logs with Utilities, Robot
    controller, Old logs (decision 462). This is its first use on a real roboRIO: check that the list
    matches what is there, that the log being written is marked kept, and that the room free goes up.

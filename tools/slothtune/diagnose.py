@@ -2048,7 +2048,11 @@ MORE_EVIDENCE = {
     ("wont_enable", "Code survives Enable"): {"net": ["dslog-crash"]},
     ("hit_wall", "Code keeps running after a hit"): {"net": ["dslog-crash"]},
     ("nothing_moves", "Controller on port 0"): {"net": ["dslog-joystick"]},
-    ("jerky", "Link steady in the log"): {"net": ["dslog-ds-slow"]},
+    ("jerky", "Link steady in the log"): {"net": ["dslog-ds-slow", "dslog-comms-timeout"]},
+    # Decision 478: the roboRIO's own count of the times it stopped hearing the Driver Station while enabled
+    # and switched the motors off. It answers the link, and it outranks "no dropped link in the log".
+    ("cuts_out", "Link steady in the log"): {"net": ["dslog-comms-timeout"]},
+    ("comms_drops", "Laptop on a cable at home"): {"net": ["dslog-comms-timeout"]},
     ("nothing_moves", "Every SPARK on CAN"): {"net": ["dslog-spark-config", "dslog-can-gone"]},
     ("sim_ok_robot_wrong", "Every SPARK answers, no faults"): {"net": ["dslog-spark-config", "dslog-spark-kind",
                                                                        "dslog-can-gone"]},
@@ -2067,10 +2071,13 @@ MORE_EVIDENCE = {
 # none of those (dslog.CONSOLE_TOLD).
 ROBOTLOG_TOLD = ("joystick", "spark-config", "spark-kind", "can-gone", "gyro-config", "camera-gone", "camera-name",
                  "camera-version")
+# Decision 478: the match log has that count itself (logsummary.comms_disables), not from its console.
+ROBOTLOG_OWN = ("comms-timeout",)
 for (_sid, _short), _more in MORE_EVIDENCE.items():
     _auto = _named(_sid, _short).setdefault("auto", {})
     for _k, _ids in _more.items():
-        _ids = list(_ids) + ["robotlog-" + x[6:] for x in _ids if x.startswith("dslog-") and x[6:] in ROBOTLOG_TOLD]
+        _ids = list(_ids) + ["robotlog-" + x[6:] for x in _ids
+                             if x.startswith("dslog-") and x[6:] in ROBOTLOG_TOLD + ROBOTLOG_OWN]
         _auto[_k] = list(_auto.get(_k, [])) + [x for x in _ids if x not in _auto.get(_k, [])]
 
 # Decision 467: a fix that is one true/false setting is flipped from the check itself, through the

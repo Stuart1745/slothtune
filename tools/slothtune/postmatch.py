@@ -692,6 +692,7 @@ def ds_only(team=None, newest=NEWEST, summaries=None, noun="session"):
                                              ("ds_stall", "The robot program freezing while enabled: none"),
                                              ("brownout", "Brownouts: none"),
                                              ("code_crash", "The robot code crashing: no sign of it"),
+                                             ("comms_stop", "The roboRIO losing the Driver Station while enabled: never"),
                                              ("rio_storage", "The roboRIO's storage running out: no sign of it"))
              if kind not in kinds]
     if "ds_stall" not in kinds and any(dslog.test_stall_words(d.get("stalls")) for d in ds):
@@ -723,7 +724,9 @@ def ds_only(team=None, newest=NEWEST, summaries=None, noun="session"):
 TOLD_KINDS = {"crash": "code_crash", "can_gone": "dropout", "spark_config": "spark_config",
               "spark_kind": "spark_kind", "gyro_config": "gyro_config", "camera_gone": "camera_gone",
               "camera_name": "camera_name", "camera_version": "camera_version", "rio_rail": "rio_rail",
-              "ds_slow": "ds_laptop"}
+              "ds_slow": "ds_laptop", "comms_timeout": "comms_stop"}
+# What a match log shows for itself: the Driver Station's word for the same thing is then not counted again.
+TOLD_OWN = ("dropout", "comms_stop")
 
 
 def _c(likely, cause, check, fix, seen_as=()):
@@ -1174,6 +1177,24 @@ CATALOG = {
             _c("less common", "Too many servos, or a stalled one, on the PWM pins", "Unplug the servos one at a time.",
                "Power the servos from a REV Servo Hub instead.")],
         "learn": ["power_path"]},
+    "comms_stop": {
+        "title": "The roboRIO switched the motors off: it had stopped hearing the Driver Station", "level": "bad",
+        "symptom": "comms_drops",
+        "what": "The roboRIO heard nothing from the Driver Station for long enough that it switched every motor off "
+                "until it heard it again, and counted it (the Driver Station's CAN/Power tab: Comms Faults). On the "
+                "floor that is a twitch or a short stop, even when the Driver Station never showed the link as lost.",
+        "causes": [
+            _c("common", "The radio's power, or the Ethernet cable between the radio and the roboRIO", "With the robot "
+               "on, wiggle the radio's power and Ethernet cables while watching the Driver Station.", "Secure both "
+               "connectors; strain-relieve them."),
+            _c("common", "The Wi-Fi losing packets in bursts: distance, metal in the way, a busy channel",
+               "Lost packets in the Driver Station's log at those moments; is it the same on a cable?",
+               "At home, test on a cable and move the radio clear of metal. At an event, tell the field staff when "
+               "it happened."),
+            _c("less common", "The Driver Station laptop sending late: busy, on battery, or its Wi-Fi adapter saving "
+               "power", "The Driver Station's messages (not keeping up with protocol rates), its CPU, the battery icon.",
+               "Close what the match doesn't need, plug the laptop in, and turn off the adapter's power saving.")],
+        "learn": ["robot_network"]},
     "ds_laptop": {
         "title": "The Driver Station laptop fell behind", "level": "warn", "symptom": "jerky",
         "what": "The Driver Station said it wasn't keeping up with the rate it must send the robot its packets. The "
@@ -1206,6 +1227,8 @@ def _key(e):
     k, w = e.get("kind"), e.get("where") or {}
     if k in ("brownout", "busoff", "can_errors", "radio_lost", "log_cut", "near_miss"):
         return k, None
+    if k == "comms_disable":      # decision 478: only the ones that stopped an enabled robot
+        return ("comms_stop", None) if e.get("level") == "error" else (None, None)
     if k == "pdh_fault":
         v = e.get("value")
         return ("brownout", None) if v == "brownout" else ("can_errors", None) if v == "CAN warning" else (k, v)
@@ -1302,6 +1325,8 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
                 continue
             add(kind, sub, i, f"{e['when']}: {e['text']}", src, e.get("value") if isinstance(e.get("value"), (int, float)) else None,
                 "bad" if e["level"] == "error" else "warn" if e["level"] == "warn" else "info")
+            if kind == "comms_stop":       # one event can be the count going up by several
+                groups[(kind, sub)]["counts"][i] += max(0, int(e.get("value") or 1) - 1)
         if (m.get("loop_overruns") or 0) > 0:
             add("overrun", None, i, f"{m['loop_overruns']} loops ran longer than {L.OVERRUN_MS:g} ms.", src, m["loop_overruns"])
             groups[("overrun", None)]["counts"][i] = m["loop_overruns"]
@@ -1339,14 +1364,14 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
         # Decisions 476 and 477: what the robot said in words. From the Driver Station's log when this
         # laptop has the session (it hears the code start too), else from what the match log's console
         # kept. A controller the match log already shows off the bus is the same drop, so only a match
-        # with none of its own takes it.
+        # with none of its own takes it; the same for the roboRIO losing the Driver Station (478).
         told = (d or {}).get("told")
         tsrc = (f"Driver Station log {d['name']}" if told
                 else f"match log {m['name']}: what the robot code printed (a line it repeats is kept once)")
-        dropped = any(k == "dropout" and g["counts"][i] for (k, _), g in groups.items())
+        own = {k for (k, _), g in groups.items() if k in TOLD_OWN and g["counts"][i]}
         for f in dslog.told_findings(told or m.get("told")):
             kind = TOLD_KINDS.get(f["kind"])
-            for p in f["parts"] if kind and not (kind == "dropout" and dropped) else []:
+            for p in f["parts"] if kind and kind not in own else []:
                 add(kind, p["sub"], i, p["text"], tsrc)
                 groups[(kind, p["sub"])]["counts"][i] += max(0, int(p.get("count") or 1) - 1)
         if d:
@@ -1597,6 +1622,14 @@ def log_checks(read, have=None):
                     "why": " ".join(f"{e['when']}: {e['text']}" for e in drops[:3])
                            + " While a controller is gone, its motor does nothing the code asks. With the robot "
                              "on, wiggle its CAN plugs and its power wires and watch for it to drop again."})
+    # Decision 478: the roboRIO's own count of the times it stopped hearing the Driver Station while enabled.
+    stops = [e for e in evs if e.get("kind") == "comms_disable" and e.get("level") == "error"]
+    if stops and new("dslog-comms-timeout", "warn"):
+        n = sum(max(1, int(e.get("value") or 1)) for e in stops)
+        out.append({"id": "robotlog-comms-timeout", "group": group, "level": "warn",
+                    "title": f"The roboRIO switched the motors off {n} time{'s' if n != 1 else ''} in the robot's last "
+                             f"log, {lab}: it had stopped hearing the Driver Station",
+                    "why": " ".join(f"{e['when']}: {e['text']}" for e in stops[:3])})
     for f in dslog.told_findings(read.get("told"), f"In the robot's last log, {lab}"):
         if new(f["id"], f["level"]) and not (drops and f["kind"] == "can_gone"):
             out.append({"id": "robotlog-" + f["id"].split("-", 1)[1], "group": group, "level": f["level"],

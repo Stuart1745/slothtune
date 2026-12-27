@@ -26,7 +26,7 @@ from slothtune.tests.test_ds_told_476 import (BUTTON, EVERYTHING, GONE, IDS, NO_
                                               TIMED_OUT)
 
 # What only the Driver Station's log can hold.
-DS_ONLY = {"dslog-crash", "dslog-rails", "dslog-ds-slow"}
+DS_ONLY = {"dslog-crash", "dslog-rails", "dslog-ds-slow", "dslog-comms-timeout"}
 
 
 def match(name, told=None, **more):
@@ -176,6 +176,9 @@ class Troubleshoot(unittest.TestCase):
             net = diagnose._named(sid, short)["auto"].get("net") or []
             for cid in more.get("net") or []:
                 twin = "robotlog-" + cid[6:]
+                if cid[6:] in diagnose.ROBOTLOG_OWN:        # the match log's own count (decision 478)
+                    self.assertIn(twin, net, (sid, short))
+                    continue
                 if cid in DS_ONLY or not cid.startswith("dslog-") or cid[6:] not in diagnose.ROBOTLOG_TOLD:
                     self.assertNotIn(twin, net, (sid, short))
                     continue

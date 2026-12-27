@@ -535,6 +535,16 @@ _CAMERA = (("none", re.compile(r"Could not find \*\*any\*\* PhotonVision coproce
            ("version", re.compile(r"Photon version (\S+) \(message definition version [^)]*\) does not match "
                                   r"coprocessor version (\S+)")))
 _RAILS = re.compile(r"Rail Faults: ((?:[\d.]+V - \d+(?:, )?)+)")
+# Decision 478: the roboRIO's own count of the times it stopped hearing the Driver Station and switched its
+# outputs off (the Driver Station's CAN/Power tab: Comms Faults). The Driver Station logs the line when
+# the count changes, and as a session starts.
+_TIMEOUTS = re.compile(r"Communications Timeout: (\d+) Input Voltage Brownouts: (\d+)")
+TIMEOUT_START_S = 2.0           # a count logged this early is where the session started, not a timeout in it
+TIMEOUT_ENABLED_S = 5.0         # enabled within this long before one: it stopped a robot being driven
+TIMEOUT_NEAR_S = 3.0            # what else the log shows this close to one is about the same moment
+# Measured on the real sessions (24 timeouts): this share of packets lost somewhere in the 2 s before one
+# in 75% of them, against 13% of any other enabled 2 s. Laptop and roboRIO CPU were as usual.
+TIMEOUT_LOSS, TIMEOUT_LOSS_S = 0.16, 2.0
 _RAIL = re.compile(r"([\d.]+V) - (\d+)")
 
 
@@ -574,12 +584,15 @@ def _told(events):
     as the code set it up. ``can_gone`` ``[{"name", "times"}]``: Sloth Tune's motor check, off the CAN
     bus. ``gyro_config`` ``[{"id", "settings"}]``. ``camera`` ``[{"kind", "name", "times", "span_s"}]``:
     PhotonLib's "none" (no camera computer), "name", "started", "clock" or "version" (with ``lib`` and
-    ``coprocessor``). ``rails`` ``{"5V": 2}``: the roboRIO's own rails that faulted.
+    ``coprocessor``). ``rails`` ``{"5V": 2}``: the roboRIO's own rails that faulted. ``timeouts`` ``[{"at_s", "n"}]`` (decision
+    478): each time the roboRIO's count of communication timeouts went up, and by how many;
+    :func:`summary` adds ``enabled`` and ``with`` to each (:func:`_timeouts_seen`).
 
     ``times`` is the number of different seconds a thing was said in: the Driver Station keeps each
     warning twice, with and without where it came from."""
     crashes, last = [], None
     joy, slow, kinds, cfg, gone, gyro, cams, rails = {}, set(), {}, {}, {}, {}, {}, {}
+    timeouts, counted = [], None
     for t, text in events:
         if not text:
             continue
@@ -623,6 +636,13 @@ def _told(events):
         for m in _RAILS.finditer(text):
             for rail, n in _RAIL.findall(m.group(1)):
                 rails[rail] = max(rails.get(rail, 0), int(n))
+        for n, _ in _TIMEOUTS.findall(text):
+            n = int(n)
+            if counted is None and t <= TIMEOUT_START_S:
+                counted = n
+            elif n > (counted or 0):
+                timeouts.append({"at_s": round(t, 1), "n": n - (counted or 0)})
+            counted = n
     out = {}
     if crashes:
         out["crashes"] = crashes
@@ -647,7 +667,34 @@ def _told(events):
     rails = {k: v for k, v in rails.items() if v}
     if rails:
         out["rails"] = rails
+    if timeouts:
+        out["timeouts"] = timeouts
     return out or None
+
+
+def _timeouts_seen(told, log, lk, events):
+    """Decision 478: for each time the roboRIO's count of communication timeouts went up, ``enabled``
+    (the robot was enabled within TIMEOUT_ENABLED_S before it) and ``with``, what else the session
+    shows beside it: ``"drop"`` (a drop within TIMEOUT_NEAR_S: the Driver Station heard nothing from
+    the robot either), ``"loss"`` (TIMEOUT_LOSS of its packets or more lost somewhere in the
+    TIMEOUT_LOSS_S before: a burst too short to be a drop), ``"slow"`` (the Driver Station said within
+    TIMEOUT_NEAR_S that it was not keeping up) or None. Changes ``told`` in place and returns it.
+
+    A freeze of the robot program is not one of them: in the real sessions Sloth Tune's own tests froze
+    the loop every few seconds (decision 474), so one was near almost any moment."""
+    if not (told or {}).get("timeouts"):
+        return told
+    near = lambda t, spans: any(a - TIMEOUT_NEAR_S <= t <= a + s + TIMEOUT_NEAR_S for a, s in spans)  # noqa: E731
+    drops = [(x["t"], x["s"]) for x in lk["drops"]]
+    slow = [(t, 0.0) for t, text in events if text and _DS_SLOW in text]
+    en, loss = log["enabled"], log["loss"]
+    for x in told["timeouts"]:
+        i = min(int(x["at_s"] / PERIOD), len(en) - 1)
+        x["enabled"] = any(en[max(0, i - int(TIMEOUT_ENABLED_S / PERIOD)):i + 1])
+        lost = max(loss[max(0, i - int(TIMEOUT_LOSS_S / PERIOD)):i + 1], default=0.0)
+        x["with"] = ("drop" if near(x["at_s"], drops) else "loss" if lost >= TIMEOUT_LOSS
+                     else "slow" if near(x["at_s"], slow) else None)
+    return told
 
 
 # Decision 477: what a robot's own match log can hold of that. Not a crash: the log stops before those
@@ -694,7 +741,8 @@ def told_findings(told, where="In the last session"):
 
     What a session says once in passing is not a finding: a camera computer still booting
     (:data:`CAMERA_BOOT_S`), a controller plugged in a moment late (:data:`JOYSTICK_MIN_S`), the Driver
-    Station falling behind as it starts (:data:`DS_SLOW_MIN`). A SPARK that answered late only once or
+    Station falling behind as it starts (:data:`DS_SLOW_MIN`). A communication timeout while disabled
+    (decision 478) is an "info" line with no parts. A SPARK that answered late only once or
     twice (:data:`SPARK_CONFIG_MIN`) is an "info" line with no parts. REVLib calls a SPARK that
     doesn't answer at all "not a SPARK MAX" too: that one is only the controller that didn't answer,
     not a wrong kind."""
@@ -719,6 +767,40 @@ def told_findings(told, where="In the last session"):
             why, [{"sub": None, "count": 1, "text": f"{c['at_s']:g} s into the session: the robot code crashed"
                    + (" as it started" if c["starting"] else "") + (f": {c['text']}" if c["text"] else "")
                    + (f" ({c['where']})." if c.get("where") else ".")} for c in crashes])
+    outs = told.get("timeouts") or []
+    if outs:
+        # Without the log beside the messages (``enabled`` not known), each counts as stopping the robot.
+        on = [x for x in outs if x.get("enabled") is not False]
+        n, n_on = sum(x["n"] for x in outs), sum(x["n"] for x in on)
+        whens = ", ".join(f"at {x['at_s']:g} s" for x in (on or outs)[:5]) + ("..." if len(on or outs) > 5 else "")
+        said = (f"{where}, the roboRIO counted {n_on or n} communication timeout{'s' if (n_on or n) != 1 else ''} ({whens}). "
+                "The Driver Station's CAN/Power tab shows the same count as Comms Faults. ")
+        if on:
+            by = Counter(x.get("with") for x in on)
+            seen = ([f"{by['drop']} came with a drop this log shows"] if by["drop"] else []) \
+                + ([f"{by['loss']} with a burst of lost packets too short to be a drop ({TIMEOUT_LOSS * 100:.0f}% or more in "
+                    f"the {TIMEOUT_LOSS_S:g} s before)"] if by["loss"] else []) \
+                + ([f"{by['slow']} as the Driver Station said it was not keeping up"] if by["slow"] else []) \
+                + ([f"{by[None]} with nothing else in the log"] if by[None] and "with" in on[0] else [])
+            link = by["drop"] + by["loss"]
+            add("comms_timeout", "dslog-comms-timeout", "warn",
+                f"The roboRIO switched the motors off {_n_times(n_on)}: it had stopped hearing the Driver Station",
+                said + "Each time, the robot was enabled and the roboRIO heard nothing from the Driver Station for long "
+                "enough that it switched every motor off until it heard it again: on the floor, a twitch or a short "
+                "stop. " + (f"Of those moments, {_and(seen, 9)}. " if seen else "")
+                + ("Packets lost at the same moment point at the link: the radio's power and its Ethernet cable first, "
+                   "then the Wi-Fi (distance, metal in the way, a busy channel). With none lost, look at the laptop: "
+                   "busy, on battery, or its Wi-Fi adapter saving power." if link or not seen else
+                   "With no packets lost at those moments, look at the laptop first (busy, on battery, or its Wi-Fi "
+                   "adapter saving power), then the radio's power and its Ethernet cable."),
+                [{"sub": None, "count": n_on,
+                  "text": f"The roboRIO stopped hearing the Driver Station and switched the motors off {_n_times(n_on)} "
+                          f"({whens})."}])
+        else:
+            add("comms_timeout", "dslog-comms-timeout", "info",
+                f"The roboRIO stopped hearing the Driver Station {_n_times(n)} while disabled",
+                said + "The robot was disabled each time, so nothing that was moving stopped. It still says the link "
+                "was not steady.", [])
     gone = told.get("can_gone") or []
     if gone:
         one = len(gone) == 1
@@ -861,7 +943,8 @@ def summary(log, events=(), name="", tests=None):
     messages say about the roboRIO's storage (:func:`_storage`); ``team``: which robot it was, when the
     messages say (:func:`_team`); ``while_enabled``: the battery, CPU and CAN use over the enabled time,
     as histograms (:func:`_while_enabled`); ``told``: what the robot code and its libraries said in
-    words (:func:`_told`, decision 476), left out when they said none of it.
+    words (:func:`_told`, decision 476; :func:`_timeouts_seen`, decision 478), left out when they said
+    none of it.
 
     Decision 474: ``tests`` is when Sloth Tune's own tests ran (:func:`test_windows` when not given). A
     stall that came as one started or ended has ``"test"``, and is left out of ``stall_clues``."""
@@ -897,7 +980,7 @@ def summary(log, events=(), name="", tests=None):
             "can_p95_pct": round(100 * _pct([log["can"][i] for i in on], 0.95), 1) if on else None,
             "overruns": sum(1 for _, t in events if t and _OVERRUN.match(t)),
             "stall_clues": clues,
-            "rio": _storage(events), "team": _team(events), "told": _told(events),
+            "rio": _storage(events), "team": _team(events), "told": _timeouts_seen(_told(events), log, lk, events),
             "while_enabled": _while_enabled(log, on),
             "wifi": {"signal": lk["signal"], "mbit": lk["mbit"]},
             "ping_bad": dict(bad.most_common()), "messages": msgs.most_common(8)}
