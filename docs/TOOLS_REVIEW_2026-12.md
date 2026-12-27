@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 482)
+## Through the night (2026-12-26 to 27, decisions 475 to 483)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -599,6 +599,19 @@ sessions). Two sweeps came back clean. Two found gaps.
   was not keeping up. In the two on-battery sessions with the robot enabled (345 s) the roboRIO lost
   the Driver Station 1.39 times per enabled minute, against 0.40 in the eleven where the number rose
   (3036 s). Two sessions: a lead, not proof.*
+- **483. The brownout flag as the robot is switched off is not a brownout.** The roboRIO raises its
+  brownout flag when its input voltage falls too low, and that also happens as its power is switched
+  off: the last packets the Driver Station hears can carry the flag. The link check called that
+  "Browned out 1 time", a failed battery, and three Troubleshoot checks answered "not fine" from it.
+  A run of the flag is now the robot being switched off when the robot was not enabled in the 2 s
+  before it, it lasted a second at most, and the robot is not heard again for 5 s after it (or the
+  log ends). It is not counted, the voltage read as the power went is not the battery's lowest, and
+  the timeline shows it as a note. A brownout while driving is one whatever follows: a robot that
+  browns out and then dies lost its power under load.
+  *The real sessions: the flag is in two of 48, and both are this: disabled, one last reading near
+  9.4 V (the flag for 0.02 s and 0.24 s), and the robot never heard again. No session has a brownout
+  while driving. One session's "lowest 9.44 V" is now 11.48 V.* Not changed: the FIRST Driver
+  Station's log (2027) counts its flag as before; there is no real log yet to check the rule against.
 
 Looked at and left alone, so nobody chases them again:
 
@@ -630,7 +643,9 @@ least time, about an hour for both robots.
    the space bar once on blocks, enabled (decisions 479 and 481): Troubleshoot's "Code runs, but it won't
    enable" should say the robot is E-stopped, Restart Robot Code should clear it, and the link check
    should then count one. Do part of the drive with the laptop off its charger (decision 482): the
-   link check should say the laptop ran on battery, with the numbers its battery icon showed. And it
+   link check should say the laptop ran on battery, with the numbers its battery icon showed. Switch
+   the robot off with the Driver Station still connected (decision 483): the link check should still
+   say No brownout. And it
    says how much storage is free: under 50 MB, pull what
    is worth keeping (After the match, Pull now), then delete the old logs with Utilities, Robot
    controller, Old logs (decision 462). This is its first use on a real roboRIO: check that the list

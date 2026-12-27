@@ -675,7 +675,8 @@ def _ds_tests(log, tests, end):
 
 def _ds_marks(log, events, ph, period, tests=()):
     """What went wrong in a session, on its clock: each time the link dropped, each time the robot
-    program froze, each brownout, and every error and warning the Driver Station was told (the same
+    program froze, each brownout (the flag as the robot is switched off is a note, decision 483), and
+    every error and warning the Driver Station was told (the same
     line again within :data:`SAME_S`, its numbers ignored, is counted on the first). A freeze that came
     as a Sloth Tune test started or ended is a note, not a problem (decision 474)."""
     from . import dslog
@@ -700,9 +701,13 @@ def _ds_marks(log, events, ph, period, tests=()):
     for x in lk["drops"]:
         volts = f" The battery read {x['volts']:.1f} V just before." if x.get("volts") else ""
         mark(x["t"], x["s"], "error", f"Nothing from the robot for {x['s']:.1f} s: the link dropped.{volts}", "drop")
-    for s, n in dslog._runs(log["brownout"], 1):
+    real, off = dslog.brownouts(log)
+    for s, n in real:
         mark(s * period, n * period, "error", f"Brownout for {n * period:.2f} s: the battery sagged far enough "
              "that the roboRIO cut the motors.", "brownout")
+    for s, n in off:            # decision 483
+        mark(s * period, n * period, "info", "The robot was switched off: the roboRIO raised its brownout flag as "
+             "its power went, and nothing was heard from it after. Not a brownout: nobody was driving.", "power_off")
     end = len(log["connected"]) * period
     last = {}
     for t, text in events or ():

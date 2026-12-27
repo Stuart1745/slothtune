@@ -171,6 +171,33 @@ def _runs(flags, min_len=1):
     return out
 
 
+# Decision 483: the roboRIO raises its brownout flag as its power is switched off, and the last packets the
+# Driver Station hears can carry it. The battery did not sag: nobody was driving, and the robot is gone.
+BROWN_DRIVEN_S = 2.0            # enabled this close before it (or a real brownout was): the battery sagged
+BROWN_OFF_MAX_S = 1.0           # a roboRIO losing its power says so for a moment; longer, it still has power
+BROWN_GONE_S = 1.0              # the robot is heard no more from this soon after it ...
+BROWN_STAYS_GONE_S = 5.0        # ... for this long, or to the end of the log
+
+
+def brownouts(log):
+    """``(real, switched_off)``: each run of the brownout flag, ``(first record, records)``.
+
+    Decision 483: a run is the robot being switched off, and not the battery sagging, when all of these
+    hold: the robot was not enabled in the BROWN_DRIVEN_S before it, and no real brownout ended that
+    close before it; it lasted BROWN_OFF_MAX_S at most; and from BROWN_GONE_S after it the robot is not
+    heard for BROWN_STAYS_GONE_S, or to the end of the log. A robot that browns out while driving and
+    then dies is a real one: it lost power under load."""
+    en, conn = log["enabled"], log["connected"]
+    near, gone, stays = (int(round(x / PERIOD)) for x in (BROWN_DRIVEN_S, BROWN_GONE_S, BROWN_STAYS_GONE_S))
+    real, off = [], []
+    for a, n in _runs(log["brownout"], 1):
+        z = a + n               # the first record after it
+        driven = any(en[max(0, a - near):z]) or any(0 <= a - (b + m) <= near for b, m in real)
+        stayed = n * PERIOD > BROWN_OFF_MAX_S or any(conn[z + gone:z + gone + stays])
+        (real if driven or stayed else off).append((a, n))
+    return real, off
+
+
 def _spread(vals):
     """A reading through a session: ``{"mid", "low", "high", "first", "last"}`` (``first`` and ``last``:
     the middle of the first and of the last third, so one that fell shows), or None with nothing recorded."""
@@ -1078,7 +1105,9 @@ def summary(log, events=(), name="", tests=None):
     as histograms (:func:`_while_enabled`); ``told``: what the robot code and its libraries said in
     words (:func:`_told`, decision 476; :func:`_timeouts_seen`, decision 478; :func:`_estops_seen`,
     decision 479), left out when they said none of it. ``laptop``: the Driver Station's own reading of
-    the laptop it runs on (:func:`_laptop`, decision 482), None without a minute of it.
+    the laptop it runs on (:func:`_laptop`, decision 482), None without a minute of it. ``switched_off``:
+    the times the brownout flag came on only as the robot was switched off (:func:`brownouts`, decision
+    483): they are not in ``brownouts``, and what the voltage read then is not in ``min_volts``.
 
     Decision 474: ``tests`` is when Sloth Tune's own tests ran (:func:`test_windows` when not given). A
     stall that came as one started or ended has ``"test"``, and is left out of ``stall_clues``."""
@@ -1095,8 +1124,10 @@ def summary(log, events=(), name="", tests=None):
     on = [i for i in range(first, last + 1) if conn[i]]
     trip = [log["trip_ms"][i] for i in on]
     loss = [log["loss"][i] for i in on]
-    volts = [log["volts"][i] for i in on if log["volts"][i] > 0]
-    brown = _runs(log["brownout"], 1)
+    brown, off = brownouts(log)
+    # Decision 483: what the voltage read as the robot's power went is not the battery's lowest.
+    going = {i for a, n in off for i in range(a - int(round(BROWN_GONE_S / PERIOD)), a + n)}
+    volts = [log["volts"][i] for i in on if log["volts"][i] > 0 and i not in going]
     bad = Counter()
     for _, text in events:
         if "ping results" in text.lower():
@@ -1109,7 +1140,7 @@ def summary(log, events=(), name="", tests=None):
             "trip_ms": {"median": _pct(trip, 0.5), "p95": _pct(trip, 0.95), "max": max(trip) if trip else None},
             "loss_pct": {"mean": round(100 * sum(loss) / len(loss), 1) if loss else None,
                          "p95": round(100 * _pct(loss, 0.95), 1) if loss else None},
-            "brownouts": len(brown), "min_volts": round(min(volts), 2) if volts else None,
+            "brownouts": len(brown), "switched_off": len(off), "min_volts": round(min(volts), 2) if volts else None,
             "cpu_p95_pct": round(100 * _pct([log["cpu"][i] for i in on], 0.95), 1) if on else None,
             "can_p95_pct": round(100 * _pct([log["can"][i] for i in on], 0.95), 1) if on else None,
             "overruns": sum(1 for _, t in events if t and _OVERRUN.match(t)),
@@ -1504,7 +1535,10 @@ def checks(s):
                           "The battery sagged far enough that the roboRIO cut the motors: a tired battery, a loose "
                           "battery lead, or too much current at once."))
     elif s.get("min_volts") is not None:
-        out.append(_check("dslog-brownout", "ok", f"No brownout (lowest {s['min_volts']:g} V)", "The battery held up."))
+        out.append(_check("dslog-brownout", "ok", f"No brownout (lowest {s['min_volts']:g} V)", "The battery held up."
+                          + (" The roboRIO raised its brownout flag as the robot was switched off: that is its "
+                             "power going, not the battery sagging, and it is not counted."
+                             if s.get("switched_off") else "")))
     trip, loss = s.get("trip_ms") or {}, s.get("loss_pct") or {}
     if trip.get("median") is not None:
         slow = trip["median"] > 20 or (trip.get("p95") or 0) > 50
