@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 481)
+## Through the night (2026-12-26 to 27, decisions 475 to 482)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -582,6 +582,23 @@ sessions). Two sweeps came back clean. Two found gaps.
   robot code; if it stays E-stopped, reboot the roboRIO. **Not changed, for Stuart to decide:** the
   Robot modes lesson, its drawing, and whatever of the quiz and the course unit follows it still say
   a reboot is the only way out. They are course material that the team manager shows too.
+- **482. The Driver Station's own reading of its laptop.** Every 10 s the Driver Station writes its
+  laptop's CPU and battery in its log, and nothing read it. A battery number that falls is a laptop
+  off its charger: on battery, Windows can slow the laptop and let its Wi-Fi adapter save power, and
+  both make the link worse. The link check now says so. It is a note, and a warning only when the
+  battery fell under 30%, or when the same session also shows the roboRIO losing the Driver Station
+  while enabled or the Driver Station falling behind: every match at an event is driven on the
+  laptop's battery, so on battery alone is no trouble. Plugged in is never called fine: that says
+  nothing of the laptop's settings. A laptop whose CPU read 85% or more for half the session is a
+  warning too. The battery warning answers Troubleshoot's "Is Windows kept from pausing the network
+  adapter?", which had no evidence; the busy laptop answers the link check of a jerky robot; and
+  After the match lists "The Driver Station laptop ran on battery".
+  *The real sessions: 29 of 48 have a minute or more of readings. The battery fell in five (45% to
+  25%, 39% to 29%, 63% to 54%, 53% to 45%, 35% to 32%), and three of those are warnings. The CPU
+  read 91% or more for half of one session, the one where the Driver Station said 20 times that it
+  was not keeping up. In the two on-battery sessions with the robot enabled (345 s) the roboRIO lost
+  the Driver Station 1.39 times per enabled minute, against 0.40 in the eleven where the number rose
+  (3036 s). Two sessions: a lead, not proof.*
 
 Looked at and left alone, so nobody chases them again:
 
@@ -612,7 +629,8 @@ least time, about an hour for both robots.
    Station (decision 478): it should match Comms Faults on the Driver Station's CAN/Power tab. Press
    the space bar once on blocks, enabled (decisions 479 and 481): Troubleshoot's "Code runs, but it won't
    enable" should say the robot is E-stopped, Restart Robot Code should clear it, and the link check
-   should then count one. And it
+   should then count one. Do part of the drive with the laptop off its charger (decision 482): the
+   link check should say the laptop ran on battery, with the numbers its battery icon showed. And it
    says how much storage is free: under 50 MB, pull what
    is worth keeping (After the match, Pull now), then delete the old logs with Utilities, Robot
    controller, Old logs (decision 462). This is its first use on a real roboRIO: check that the list

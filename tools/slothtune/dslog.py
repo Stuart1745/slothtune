@@ -451,6 +451,59 @@ def _storage(events):
     return out if said else None
 
 
+# Decision 482: the Driver Station's own reading of the laptop it runs on, in a line it logs every 10 s
+# ("... DS Laptop: CPU 26% Batt 35%."). Nothing read it.
+_LAPTOP = re.compile(r"DS Laptop: CPU (\d+)% Batt (\d+)%")
+LAPTOP_MIN_LINES = 6            # a minute of readings before anything is said
+LAPTOP_FELL = 2                 # battery points under where it had been: on battery (on its charger it only rises)
+LAPTOP_LOW_PCT = 30             # on battery and under this: close to where Windows starts saving power hard
+LAPTOP_BUSY_PCT = 85            # half its readings at this or more: busy enough to send late (the reading tops out near 91)
+
+
+def _laptop(events):
+    """Decision 482: what the Driver Station said about its own laptop, or None with under LAPTOP_MIN_LINES
+    readings: ``cpu_pct`` (its middle CPU reading), ``battery`` (``{"from", "to"}``: the largest fall of
+    its battery number, from the highest it had been to the lowest after; None when it never fell
+    LAPTOP_FELL points) and ``lines``."""
+    pts = [(int(m.group(1)), int(m.group(2))) for m in (_LAPTOP.search(t) for _, t in events if t) if m]
+    if len(pts) < LAPTOP_MIN_LINES:
+        return None
+    cpu = sorted(c for c, _ in pts)
+    high, fall = pts[0][1], None
+    for _, b in pts:
+        high = max(high, b)
+        if high - b >= LAPTOP_FELL and (fall is None or high - b > fall[0] - fall[1]):
+            fall = (high, b)
+    return {"lines": len(pts), "cpu_pct": cpu[len(cpu) // 2],
+            "battery": {"from": fall[0], "to": fall[1]} if fall else None}
+
+
+def laptop_battery(s, where="In the last session"):
+    """Decision 482: the laptop running on battery as a finding, ``{"level", "title", "why"}``, or None when
+    its battery number never fell. "warn" when it fell under LAPTOP_LOW_PCT, or when the same session shows
+    the link suffering (the roboRIO lost the Driver Station while enabled, or the Driver Station said it fell
+    behind); else "info": at an event every match is driven on the laptop's battery, and that alone is no
+    trouble."""
+    b = ((s or {}).get("laptop") or {}).get("battery")
+    if not b:
+        return None
+    told = s.get("told") or {}
+    outs = sum(x["n"] for x in told.get("timeouts") or [] if x.get("enabled") is not False)
+    slow = told.get("ds_slow") or 0
+    also = ([f"the roboRIO stopped hearing the Driver Station {_n_times(outs)}"] if outs else []) \
+        + ([f"the Driver Station said it fell behind {_n_times(slow)}"] if slow >= DS_SLOW_MIN else [])
+    low = b["to"] < LAPTOP_LOW_PCT
+    return {"level": "warn" if low or also else "info",
+            "title": f"The Driver Station laptop ran on battery: {b['from']}% down to {b['to']}%",
+            "why": f"{where}, the Driver Station's own reading of its laptop's battery fell from {b['from']}% to {b['to']}%: "
+                   "it was not on its charger, or the charger was not keeping up. On battery, Windows can slow the "
+                   "laptop and let its Wi-Fi adapter save power, and both make the link to the robot worse. "
+                   + (f"In the same session, {_and(also)}. " if also else "")
+                   + "At home, plug the laptop in whenever the robot is driven. For a match, which is driven on the "
+                     "battery, go out charged, with Windows on Best performance and 'Allow the computer to turn off "
+                     "this device' unticked on the network adapter (Device Manager, the adapter, Power Management)."}
+
+
 # Decision 446: where the time went while enabled, as a histogram. From the top band down.
 VOLT_BANDS = ((12.0, "12 V or more"), (11.0, "11 to 12 V"), (10.0, "10 to 11 V"), (9.0, "9 to 10 V"),
               (8.0, "8 to 9 V"), (None, "under 8 V"))
@@ -1024,7 +1077,8 @@ def summary(log, events=(), name="", tests=None):
     messages say (:func:`_team`); ``while_enabled``: the battery, CPU and CAN use over the enabled time,
     as histograms (:func:`_while_enabled`); ``told``: what the robot code and its libraries said in
     words (:func:`_told`, decision 476; :func:`_timeouts_seen`, decision 478; :func:`_estops_seen`,
-    decision 479), left out when they said none of it.
+    decision 479), left out when they said none of it. ``laptop``: the Driver Station's own reading of
+    the laptop it runs on (:func:`_laptop`, decision 482), None without a minute of it.
 
     Decision 474: ``tests`` is when Sloth Tune's own tests ran (:func:`test_windows` when not given). A
     stall that came as one started or ended has ``"test"``, and is left out of ``stall_clues``."""
@@ -1061,7 +1115,7 @@ def summary(log, events=(), name="", tests=None):
             "overruns": sum(1 for _, t in events if t and _OVERRUN.match(t)),
             "stall_clues": clues,
             "rio": _storage(events), "team": _team(events), "told": _estops_seen(_timeouts_seen(_told(events), log, lk, events), log),
-            "while_enabled": _while_enabled(log, on),
+            "while_enabled": _while_enabled(log, on), "laptop": _laptop(events),
             "wifi": {"signal": lk["signal"], "mbit": lk["mbit"]},
             "ping_bad": dict(bad.most_common()), "messages": msgs.most_common(8)}
 
@@ -1471,6 +1525,21 @@ def checks(s):
         out.append(_check("dslog-cpu", "warn", f"The {'robot controller' if first else 'roboRIO'}'s CPU ran at {s['cpu_p95_pct']:g}%",
                           "Robot code using all of the CPU misses its loops; the Driver Station can then report "
                           "lost communication even with a good link. Look for loops doing too much work."))
+    # Decision 482: the laptop the Driver Station ran on. Never an "ok": plugged in says nothing of its settings.
+    lap = laptop_battery(s, where)
+    if lap:
+        out.append(_check("dslog-laptop-battery", lap["level"], lap["title"], lap["why"]))
+    busy_pct = (s.get("laptop") or {}).get("cpu_pct") or 0
+    if busy_pct >= LAPTOP_BUSY_PCT:
+        slow = (s.get("told") or {}).get("ds_slow") or 0
+        out.append(_check("dslog-laptop-cpu", "warn",
+                          f"The Driver Station laptop's CPU was at {busy_pct}% or more for half the session",
+                          f"{where}, the Driver Station's own reading of its laptop's CPU, taken every 10 s, was that high "
+                          "half the time. A laptop that busy sends the robot its packets late, so the sticks reach "
+                          "the robot late and it can stutter. "
+                          + (f"The Driver Station said it was not keeping up {_n_times(slow)} in the same session. " if slow else "")
+                          + "Close what driving doesn't need (a browser, camera streams, an update, a virus scan), "
+                            "and plug the laptop in."))
     can = s.get("can_p95_pct")
     if can is not None and not first:
         busy = can > CAN_BUSY_PCT

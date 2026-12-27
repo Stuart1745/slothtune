@@ -1208,6 +1208,23 @@ CATALOG = {
             _c("less common", "A slow or old laptop", "Is it the same on a faster laptop?", "Drive from the faster "
                "one.")],
         "learn": []},
+    # Decision 482: the Driver Station's own reading of its laptop's battery.
+    "ds_battery": {
+        "title": "The Driver Station laptop ran on battery", "level": "warn", "symptom": "comms_drops",
+        "what": "The Driver Station's own reading of its laptop's battery fell while the robot was connected: the "
+                "laptop was not on its charger. On battery, Windows can slow the laptop and let its Wi-Fi adapter "
+                "save power, and both make the link to the robot worse. It is listed when the battery got low, or "
+                "when the same session shows the link suffering.",
+        "causes": [
+            _c("common", "The laptop was not plugged in", "The charger, where the robot is driven from.", "At home, "
+               "plug it in whenever the robot is driven. For a match, which is driven on the battery, go out charged."),
+            _c("common", "Windows saving power on battery: a slower processor, the network adapter paused", "Windows "
+               "power mode; Device Manager, the network adapter, Power Management.", "Set Best performance, and untick "
+               "'Allow the computer to turn off this device to save power'."),
+            _c("less common", "A charger or dock that can't keep up, or a worn battery", "Does the battery number "
+               "still fall with the charger in?", "Use the laptop's own charger; replace a battery that no longer "
+               "holds.")],
+        "learn": ["robot_network"]},
     # Decision 479. A person pressed it (or a keyboard did): something to ask about, not a part to repair.
     "estop": {
         "title": "The robot was E-stopped", "level": "warn", "symptom": "wont_enable",
@@ -1400,6 +1417,9 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
             for _ in range((d.get("brownouts") or 0) - logged):
                 add("brownout", None, i, "The Driver Station logged a brownout"
                     + (f" (lowest {d['min_volts']:g} V)." if d.get("min_volts") else "."), dsrc)
+            lap = dslog.laptop_battery(d)        # decision 482: only when it was low, or the link suffered too
+            if lap and lap["level"] == "warn":
+                add("ds_battery", None, i, lap["title"] + ".", dsrc)
             trip, loss = d.get("trip_ms") or {}, d.get("loss_pct") or {}
             if (trip.get("median") or 0) > 20 or (loss.get("mean") or 0) > 5:
                 add("ds_link", None, i, f"Trip time {trip.get('median')} ms typically ({trip.get('p95')} ms at worst); "

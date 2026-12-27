@@ -227,7 +227,8 @@ class Troubleshoot(unittest.TestCase):
     WIRED = {k: v["net"] for k, v in diagnose.MORE_EVIDENCE.items() if any(x in IDS for x in v.get("net", []))}
 
     def test_every_finding_but_the_rails_answers_a_check(self):
-        wired = {x for ids in self.WIRED.values() for x in ids}
+        # dslog-laptop-cpu (decision 482) shares a check with them: the laptop's own reading, not said in words.
+        wired = {x for ids in self.WIRED.values() for x in ids} - {"dslog-laptop-cpu"}
         self.assertEqual(wired, IDS - {"dslog-rails", "dslog-estop"},
                          "the rails have no check that asks about them; an E-stop in an older session is not the "
                          "robot E-stopped now, which the robot itself says (decision 479)")

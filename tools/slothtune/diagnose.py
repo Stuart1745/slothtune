@@ -2066,6 +2066,10 @@ MORE_EVIDENCE = {
     ("camera", "Camera name matches the code"): {"net": ["dslog-camera-name"]},
     ("camera", "PhotonVision matches PhotonLib"): {"net": ["dslog-camera-version"]},
 }
+# Decision 482: the Driver Station's own reading of its laptop. On battery answers the check that asks whether
+# Windows is kept from saving power on the adapter ("the laptop plugged in"); busy, the link checks.
+MORE_EVIDENCE[("comms_drops", "Adapter never paused")] = {"net": ["dslog-laptop-battery"]}
+MORE_EVIDENCE[("jerky", "Link steady in the log")]["net"].append("dslog-laptop-cpu")
 # Decision 479: what the robot itself says right now (live_checks). Connected, the first check of
 # "won't enable" is answered: E-stopped or not.
 MORE_EVIDENCE[("wont_enable", "Not E-stopped")] = {"live": ["live-estop"]}
