@@ -693,6 +693,7 @@ def ds_only(team=None, newest=NEWEST, summaries=None, noun="session"):
                                              ("brownout", "Brownouts: none"),
                                              ("code_crash", "The robot code crashing: no sign of it"),
                                              ("comms_stop", "The roboRIO losing the Driver Station while enabled: never"),
+                                             ("estop", "Emergency stops: none"),
                                              ("rio_storage", "The roboRIO's storage running out: no sign of it"))
              if kind not in kinds]
     if "ds_stall" not in kinds and any(dslog.test_stall_words(d.get("stalls")) for d in ds):
@@ -724,9 +725,9 @@ def ds_only(team=None, newest=NEWEST, summaries=None, noun="session"):
 TOLD_KINDS = {"crash": "code_crash", "can_gone": "dropout", "spark_config": "spark_config",
               "spark_kind": "spark_kind", "gyro_config": "gyro_config", "camera_gone": "camera_gone",
               "camera_name": "camera_name", "camera_version": "camera_version", "rio_rail": "rio_rail",
-              "ds_slow": "ds_laptop", "comms_timeout": "comms_stop"}
+              "ds_slow": "ds_laptop", "comms_timeout": "comms_stop", "estop": "estop"}
 # What a match log shows for itself: the Driver Station's word for the same thing is then not counted again.
-TOLD_OWN = ("dropout", "comms_stop")
+TOLD_OWN = ("dropout", "comms_stop", "estop")
 
 
 def _c(likely, cause, check, fix, seen_as=()):
@@ -1207,6 +1208,25 @@ CATALOG = {
             _c("less common", "A slow or old laptop", "Is it the same on a faster laptop?", "Drive from the faster "
                "one.")],
         "learn": []},
+    # Decision 479. A person pressed it (or a keyboard did): something to ask about, not a part to repair.
+    "estop": {
+        "title": "The robot was E-stopped", "level": "warn", "symptom": "wont_enable",
+        "what": "An emergency stop switches every motor off at once and holds until the robot code restarts (Driver "
+                "Station, Diagnostics tab, Restart Robot Code, about 20 s; if it stays, Reboot roboRIO). On the "
+                "Driver Station laptop the space bar "
+                "is the emergency stop, from any keyboard and any window; on a field it is the team station's E-Stop "
+                "button.",
+        "causes": [
+            _c("common", "A space typed on the Driver Station laptop while the robot was enabled: a chat, a search "
+               "box, a prompt, a note", "Ask who was at the laptop then, and what was open on it.", "While the robot "
+               "is connected, type on another device. Sloth Tune never uses the space bar, for this reason."),
+            _c("common", "Pressed on purpose: the robot was about to hurt someone, or itself", "Ask the driver. The "
+               "timeline at that moment shows what the robot was doing.", "That is what it is for. Find what the robot "
+               "did, and fix that."),
+            _c("less common", "Something resting on the space bar: an elbow, a controller, a notebook", "Where the "
+               "laptop sits while the robot is driven, and what is on it.", "Keep the keyboard clear; set the "
+               "controllers beside the laptop, not on it.")],
+        "learn": ["robot_mode"]},
 }
 
 
@@ -1225,7 +1245,7 @@ def _watch_causes(symptom):
 
 def _key(e):
     k, w = e.get("kind"), e.get("where") or {}
-    if k in ("brownout", "busoff", "can_errors", "radio_lost", "log_cut", "near_miss"):
+    if k in ("brownout", "busoff", "can_errors", "radio_lost", "log_cut", "near_miss", "estop"):
         return k, None
     if k == "comms_disable":      # decision 478: only the ones that stopped an enabled robot
         return ("comms_stop", None) if e.get("level") == "error" else (None, None)
@@ -1642,7 +1662,7 @@ def log_checks(read, have=None):
 CHECKED = [("brownout", "Brownouts"), ("near_miss", f"Near brownouts (dips under {BATT.NEAR_MISS_V:.1f} V)"), ("busoff", "The CAN bus shutting down"), ("dropout", "Devices dropping off CAN"),
            ("reboot", "Controllers rebooting"), ("breaker", "Breakers tripping"), ("guard", "Motors overheating"),
            ("overrun", "Long robot loops"), ("watch", "The robot's swerve checks"), ("jam", "Jams"),
-           ("damage", "Trouble right after a hit"), ("tag", "Tags in the wrong place")]
+           ("damage", "Trouble right after a hit"), ("tag", "Tags in the wrong place"), ("estop", "Emergency stops")]
 
 
 SHORT_S = 10          # a log enabled for less than this says little

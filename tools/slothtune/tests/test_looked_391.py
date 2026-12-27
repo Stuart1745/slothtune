@@ -12,7 +12,7 @@ ROW = "/RealOutputs/Motors/frontleft drive/"
 
 def full(enabled=60.0):
     s = L.Series({"/DriverStation/Enabled": [(0, False), (1, True), (1 + enabled, False)] if enabled else [(0, False), (5, False)],
-                  "/SystemStats/BrownedOut": [(0, False)], "/SystemStats/BatteryVoltage": [(0, 12.5)],
+                  "/SystemStats/BrownedOut": [(0, False)], "/SystemStats/BatteryVoltage": [(0, 12.5)], L.ESTOP: [(0, False)],
                   "/SystemStats/CANBus/OffCount": [(0, 0)], "/SystemStats/CANBus/ReceiveErrorCount": [(0, 0)],
                   "/PowerDistribution/Faults": [(0, 0)], "/RealOutputs/LoggedRobot/FullCycleMS": [(0, 5.0)],
                   L.MEASURED: [(0, [])], ROW + "Present": [(0, True)], ROW + "Resets": [(0, 0)], ROW + "Stage": [(0, "OK")],

@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 478)
+## Through the night (2026-12-26 to 27, decisions 475 to 481)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -558,6 +558,30 @@ sessions). Two sweeps came back clean. Two found gaps.
   any other enabled 2 s), and 5 with nothing. The laptop's CPU and the roboRIO's were no higher than
   usual at those moments. So on those days the robot twitched from short bursts of loss on the
   link, not from a busy laptop.*
+- **479. Emergency stops are read.** The Driver Station writes a line each time its space bar E-stops
+  the robot, and a match log has the Driver Station's own E-stop signal. Nothing read either, so After
+  the match never said a robot had been E-stopped. It is now a trouble there ("The robot was
+  E-stopped", a CHECK: something to ask about, not a part to repair), a line in the link check, and
+  an event in a match log's list, from whichever log has it and never counted twice. Connected, the
+  robot also says whether it is E-stopped right now, and that answers the first check of "Code runs,
+  but it won't enable": E-stopped is the tool's No with the fix; any other mode is a suggested Yes.
+  It is a new kind of evidence, what the robot says right now, and it comes before a warning from an
+  older log on the same check. *Measured on the real sessions: 15 presses in 10 of 48 sessions, every
+  one the space bar, every one with the robot enabled. An E-stop in an older session is not put on
+  that check: it says nothing about the robot now. The 2027 FIRST Driver Station's log is not read
+  for this: no real one to check the reading against.*
+- **480. The battery at rest, read from the robot.** Four problems ask "Is the battery
+  at 12.5 V or more at rest?" and none had evidence. Connected and disabled, the robot's battery
+  voltage now suggests the answer, with the reading. A low reading only suggests No: a battery just
+  worked reads low for a while. Nothing while enabled, and a simulated battery is not read.
+- **481. What clears an E-stop.** The live banner (decision 202) says Restart Robot Code; Troubleshoot's
+  check and the status lights said to reboot the roboRIO, and so does WPILib's Driver Station page.
+  *The real sessions: after 7 of the 15 E-stops the robot was enabled again in the same session, six
+  of them 18 to 55 s after the stop, and the roboRIO was never quiet for more than 0.4 s in between.
+  It did not reboot.* The check, the status lights and the new lines now say one thing: restart the
+  robot code; if it stays E-stopped, reboot the roboRIO. **Not changed, for Stuart to decide:** the
+  Robot modes lesson, its drawing, and whatever of the quiz and the course unit follows it still say
+  a reboot is the only way out. They are course material that the team manager shows too.
 
 Looked at and left alone, so nobody chases them again:
 
@@ -585,7 +609,10 @@ least time, about an hour for both robots.
    of it was Sloth Tune's own call and which part, and how much was garbage collection. That names
    the freezes that are the robot's own (the ones as a Sloth Tune test starts or ends are explained and
    left out, decision 474). The link check also says how many times the roboRIO lost the Driver
-   Station (decision 478): it should match Comms Faults on the Driver Station's CAN/Power tab. And it
+   Station (decision 478): it should match Comms Faults on the Driver Station's CAN/Power tab. Press
+   the space bar once on blocks, enabled (decisions 479 and 481): Troubleshoot's "Code runs, but it won't
+   enable" should say the robot is E-stopped, Restart Robot Code should clear it, and the link check
+   should then count one. And it
    says how much storage is free: under 50 MB, pull what
    is worth keeping (After the match, Pull now), then delete the old logs with Utilities, Robot
    controller, Old logs (decision 462). This is its first use on a real roboRIO: check that the list

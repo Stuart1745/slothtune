@@ -26,7 +26,7 @@ from slothtune.tests.test_ds_told_476 import (BUTTON, EVERYTHING, GONE, IDS, NO_
                                               TIMED_OUT)
 
 # What only the Driver Station's log can hold.
-DS_ONLY = {"dslog-crash", "dslog-rails", "dslog-ds-slow", "dslog-comms-timeout"}
+DS_ONLY = {"dslog-crash", "dslog-rails", "dslog-ds-slow", "dslog-comms-timeout", "dslog-estop"}
 
 
 def match(name, told=None, **more):

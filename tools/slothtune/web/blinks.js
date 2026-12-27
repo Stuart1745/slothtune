@@ -101,7 +101,7 @@ const Blinks = (() => {
       { title: "Comm", rows: [
         row(L(null), "No communication with a Driver Station.", { s: "No Driver Station.", go: { symptom: "no_comms" } }),
         row(L("red"), "A Driver Station is connected, but no robot code is running.", { s: "Driver Station, but no robot code.", go: { symptom: "no_robot_code" } }),
-        row(L("red", "blink"), "E-stopped.", { d: "Restart the roboRIO to clear an E-stop.", id: "estop" }),
+        row(L("red", "blink"), "E-stopped.", { d: "Restart the robot code to clear an E-stop: Driver Station, Diagnostics tab, Restart Robot Code. If it stays, Reboot roboRIO.", id: "estop" }),
         row(L("green"), "Talking to the Driver Station."),
       ] },
       { title: "Mode", rows: [

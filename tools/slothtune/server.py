@@ -4955,6 +4955,17 @@ def api_causes(_):
     return {"ok": True, "causes": diagnose.cause_states(lint), "deployed": diagnose.deployed_state(files, motors)}
 
 
+def _live_evidence():
+    """Decisions 479 and 480: what the robot itself says right now, for Troubleshoot's checks (E-stopped;
+    the battery at rest). Nothing when not connected; a simulated battery is not read."""
+    try:
+        if S.link and S.link.is_connected():
+            return diagnose.live_checks(S.link.live(), battery=S.target != "sim")
+    except Exception:  # noqa: BLE001 - evidence only: never a reason for the page to fail
+        _trace()
+    return []
+
+
 def api_diagnostics(body=None):
     """Run diagnostics (decision 123): the network check afresh, the robot's files, and what the
     robot's own live checks flag now, swept across every problem (diagnose.sweep). About 15 s, the
@@ -4963,7 +4974,7 @@ def api_diagnostics(body=None):
     lint = yagslcfg.lint(S.project) if S.project else []
     connected = bool(S.link and S.link.is_connected())
     flags = list(S.flags) if connected else []
-    findings = diagnose.sweep(lint, flags, net)
+    findings = diagnose.sweep(lint, flags, net, _live_evidence())
     return {"ok": True, "findings": findings, "connected": connected,
             "readonly": connected and standardnt.is_readonly(S.link),
             "net_error": (net or {}).get("error"), "project": S.project.name if S.project else None,
@@ -4987,7 +4998,7 @@ def _flip_rows(p, what):
 
 def api_diagnose(sid):
     lint = yagslcfg.lint(S.project) if S.project else []
-    ev = diagnose.evaluate(sid, lint, S.flags, S.netcheck_last)
+    ev = diagnose.evaluate(sid, lint, S.flags, S.netcheck_last, _live_evidence())
     # Decision 466: errors in the files that this problem's checks don't ask about.
     ev["unasked"] = diagnose.unasked(sid, lint)
     if S.project:

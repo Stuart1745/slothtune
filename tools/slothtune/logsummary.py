@@ -97,6 +97,7 @@ RAIL_LOOK = {"3.3 V": "a sensor wire on a 3.3 V pin that is shorted or pulls too
 RAIL_JOIN_S = 1.0      # a rail's fault count going up again this soon is the same fault
 COMMS = STATS + "CommsDisableCount"
 COMMS_BEFORE_S = 0.3   # "enabled just before": the count goes up as the robot is disabled
+ESTOP = "/DriverStation/EmergencyStop"      # decision 479: AdvantageKit logs the Driver Station's own signal
 # The roboRIO's input against the PDH's reading. The roboRIO draws a few amps through its own fused port, so
 # a healthy feed loses hundredths of a volt. RIO_UNDER_V: its typical reading this far under the PDH's
 # through a whole log (the two meters can disagree by a tenth or two). RIO_DIP_V (powerdips.WIRE_V): this
@@ -709,6 +710,7 @@ NEEDS = [
     ("watch", "The robot's swerve checks", (_ROW + "Present",), "Sloth Tune's robot library"),
     ("jam", "Jams", (_ROW + "Rpm", _ROW + "AppliedVolts", _ROW + "Amps"), "each motor's speed, volts and amps"),
     ("damage", "Trouble right after a hit", (MEASURED,), "the wheels' speeds (SwerveStates)"),
+    ("estop", "Emergency stops", (ESTOP,), "the Driver Station's E-stop signal"),
 ]
 
 
@@ -917,6 +919,17 @@ def summarize(series, wiring_map=None):
            "robot_network", {"comms": True, "radio": c["radio"], "wifi": c["wifi"]}, kind="comms_disable", value=c["n"])
         if c["enabled"]:
             events[-1]["when"] = _when(c["t"] - COMMS_BEFORE_S, ph)     # as it began: the robot is disabled by now
+    # Decision 479: an emergency stop. A person's act, not a fault: a warning to ask about.
+    on = series.get("/DriverStation/Enabled") or []
+    for t, _dur in _rising(series.get(ESTOP)):
+        was = bool(_value_at(on, t - COMMS_BEFORE_S))
+        ev(t, "warn", "E-stopped" + (" while enabled" if was else "") + ": every motor switched off, and stays off "
+           "until the robot code restarts (Driver Station, Diagnostics tab, Restart Robot Code, about 20 s; if it "
+           "stays, Reboot roboRIO). On the "
+           "Driver Station laptop the space bar does it, from any keyboard and any window; on a field, the team "
+           "station's E-Stop button. Ask who pressed it, and why.", "robot_mode", {"estop": True}, kind="estop")
+        if was:
+            events[-1]["when"] = _when(t - COMMS_BEFORE_S, ph)     # as it began: the robot is disabled by now
     feed = rio_feed(series)
     for d in (feed or {}).get("dips", []):
         ev(d["t"], "warn", f"The roboRIO's own input fell to {d['rio_v']:.1f} V for {max(d['s'], 0.02):.2f} s while the PDH "

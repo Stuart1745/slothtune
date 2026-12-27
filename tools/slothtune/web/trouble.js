@@ -1026,10 +1026,12 @@ const Trouble = (() => {
     if (k.auto_answer === "no") return `<div class="ts-note bad" data-tip="trouble.found" data-quiet><b>The tool found: not fine.</b><span>${esc((k.evidence || []).join(", "))}</span>${findingFixesHtml(k, i)}</div>`;
     // Decisions 466 and 468: a warning from the network check, or a run made for this case, suggests
     // the answer and shows why. A suggestion: the person still presses Yes or No.
-    if (k.suggest === "no") return `<div class="ts-note warn" data-tip="trouble.found" data-quiet><b>${k.suggest_by === "run" ? "The run just made for this found:" : "The network check has a warning here:"}</b><span>${esc((k.evidence || []).join("; "))}</span><span>Press No if you agree.</span></div>`;
+    if (k.suggest === "no") return `<div class="ts-note warn" data-tip="trouble.found" data-quiet><b>${k.suggest_by === "run" ? "The run just made for this found:" : k.suggest_by === "live" ? "The robot says, right now:" : "The network check has a warning here:"}</b><span>${esc((k.evidence || []).join("; "))}</span><span>Press No if you agree.</span></div>`;
+    // Decisions 479 and 480: what the robot itself says right now (E-stopped or not; the battery at rest), with the reading.
+    if (k.suggest === "yes" && k.suggest_by === "live") return `<div class="ts-note ok" data-tip="trouble.found" data-quiet><b>The robot says, right now:</b><span>${esc((k.evidence || []).join("; "))}</span><span>Press Yes if you agree.</span></div>`;
     if (k.suggest === "yes") return `<div class="ts-note ok" data-tip="trouble.found" data-quiet><b>${k.suggest_by === "net" ? "The network check found this fine." : k.suggest_by === "run" ? "The run just made for this found nothing wrong." : "The robot's files look fine here."}</b><span>Press Yes if you agree.</span></div>`;
     const auto = k.auto || {};
-    if ((auto.monitor || auto.net) && !App.connected()) return `<div class="ts-note"><span>Connect to the robot to check this automatically.</span></div>`;
+    if ((auto.monitor || auto.net || auto.live) && !App.connected()) return `<div class="ts-note"><span>Connect to the robot to check this automatically.</span></div>`;
     return "";
   }
   // Decision 394: what the test this check asks for said the last time it ran. Never an answer by itself.
@@ -1069,7 +1071,7 @@ const Trouble = (() => {
   function nodeHtml(c, i) {
     const k = c.checks[i], a = answers[i], t = k.tier || 1;
     const moves = k.where === "BLOCKS" || k.where === "FIELD";
-    const au = k.auto || {}, from = [au.lint && "files", au.monitor && "robot", au.net && "network"].filter(Boolean);
+    const au = k.auto || {}, from = [au.lint && "files", (au.monitor || au.live) && "robot", au.net && "network"].filter(Boolean);
     const look = `<div class="ts-look"><b>Look at:</b> ${Learn.link(k.how, 2)}</div>`;
     // The text scrolls; the buttons under it stay in view (as the record's note box does beside it).
     return `<div class="ts-node-body"><div class="ts-kicker">Tier ${t} · check ${i + 1} of ${c.checks.length} · <span class="chip" data-tip="trouble.where" data-quiet>${esc(whereWord(k.where))}</span></div>

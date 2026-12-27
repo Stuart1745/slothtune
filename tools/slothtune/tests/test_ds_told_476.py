@@ -53,16 +53,17 @@ VERSIONS = ("Photon version v2026.3.4 (message definition version abc) does not 
             "(message definition version def)!")
 RAILS = "Info Rail Faults: 6V - 0, 5V - 2, 3.3V - 0."
 TIMEOUT = "Info Communications Timeout: {n} Input Voltage Brownouts: 0."        # decision 478
+ESTOP = "DS Spacebar EStop"                                                     # decision 479
 
 # Everything at once, each often enough and for long enough to be a finding.
 EVERYTHING = ([(10, CRASH), (10, QUIT), (11, NO_ROBOT), (20, NOT_MAX.format(i=5)), (21, GYRO), (22, RAILS), (23, VERSIONS)]
               + [(30 + i, TIMED_OUT) for i in range(3)] + [(40 + i, GONE.format(n="backright drive")) for i in range(2)]
               + [(50 + i, BUTTON) for i in range(6)] + [(60 + i, SLOW) for i in range(5)]
               + [(100, NO_CAMERA), (200, NO_CAMERA), (100, NO_NAME), (200, NO_NAME)]
-              + [(70, TIMEOUT.format(n=1)), (80, TIMEOUT.format(n=2))])
+              + [(70, TIMEOUT.format(n=1)), (80, TIMEOUT.format(n=2)), (90, ESTOP)])
 IDS = {"dslog-crash", "dslog-can-gone", "dslog-spark-config", "dslog-spark-kind", "dslog-gyro-config", "dslog-camera-gone",
        "dslog-camera-name", "dslog-camera-version", "dslog-rails", "dslog-ds-slow", "dslog-joystick",
-       "dslog-comms-timeout"}
+       "dslog-comms-timeout", "dslog-estop"}
 
 
 def found(events, where="In the last session"):
@@ -227,7 +228,9 @@ class Troubleshoot(unittest.TestCase):
 
     def test_every_finding_but_the_rails_answers_a_check(self):
         wired = {x for ids in self.WIRED.values() for x in ids}
-        self.assertEqual(wired, IDS - {"dslog-rails"}, "the rails have no check that asks about them")
+        self.assertEqual(wired, IDS - {"dslog-rails", "dslog-estop"},
+                         "the rails have no check that asks about them; an E-stop in an older session is not the "
+                         "robot E-stopped now, which the robot itself says (decision 479)")
         self.assertGreaterEqual(len(self.WIRED), 15)
 
     def test_a_crash_answers_no_and_a_warning_suggests_it(self):

@@ -1348,11 +1348,11 @@ SYMPTOMS = [
         "checks": [
             check("Is the robot free of an E-stop (the roboRIO's Comm light not blinking red)?",
                   "Look at the roboRIO's Comm light, or the Driver Station's messages.", DISABLED,
-                  "An E-stop holds until the roboRIO restarts. The space bar on the Driver Station "
-                  "laptop is the emergency stop: an elbow on it is enough.",
-                  "Reboot the roboRIO: the Driver Station's Diagnostics tab, Reboot roboRIO. On the 2027 FIRST "
-                  "Driver Station, hold Esc and I for a second to clear the E-stop (or Settings, Restart Robot "
-                  "Code). Then enable.",
+                  "An E-stop holds until the robot code restarts. The space bar on the Driver Station "
+                  "laptop is the emergency stop, from any window: a space typed into a chat is enough.",
+                  "Restart the robot code: the Driver Station's Diagnostics tab, Restart Robot Code, about 20 s. "
+                  "If it is still E-stopped, Reboot roboRIO on the same tab. On the 2027 FIRST Driver Station, hold "
+                  "Esc and I for a second to clear the E-stop (or Settings, Restart Robot Code). Then enable.",
                   None, None, SEE_RIO_LEDS, tier=1, short="Not E-stopped"),
             check("Are the Driver Station's Communications and Robot Code lights both green?",
                   "The three lights on the Driver Station's left; on the 2027 FIRST Driver Station, Robot Ping, "
@@ -2066,6 +2066,9 @@ MORE_EVIDENCE = {
     ("camera", "Camera name matches the code"): {"net": ["dslog-camera-name"]},
     ("camera", "PhotonVision matches PhotonLib"): {"net": ["dslog-camera-version"]},
 }
+# Decision 479: what the robot itself says right now (live_checks). Connected, the first check of
+# "won't enable" is answered: E-stopped or not.
+MORE_EVIDENCE[("wont_enable", "Not E-stopped")] = {"live": ["live-estop"]}
 # Decision 477: the same words read from the robot's own match log (postmatch.log_checks, robotlog-...)
 # answer the same checks. Not a crash, the rails or the Driver Station falling behind: a match log has
 # none of those (dslog.CONSOLE_TOLD).
@@ -2079,6 +2082,41 @@ for (_sid, _short), _more in MORE_EVIDENCE.items():
         _ids = list(_ids) + ["robotlog-" + x[6:] for x in _ids
                              if x.startswith("dslog-") and x[6:] in ROBOTLOG_TOLD + ROBOTLOG_OWN]
         _auto[_k] = list(_auto.get(_k, [])) + [x for x in _ids if x not in _auto.get(_k, [])]
+
+# Decision 480: every check that asks for the battery at rest reads it from the robot while it is disabled.
+for _s in SYMPTOMS:
+    for _c in _s["checks"]:
+        if _c.get("short") == "Battery 12.5 V at rest":
+            _c.setdefault("auto", {})["live"] = ["live-battery-rest"]
+
+LIVE_REST_V = 12.5          # those checks' own line: "12.5 V or more at rest"
+LIVE_MODES = ("DISABLED", "TELEOP", "AUTO", "TEST", "UTILITY")
+
+
+def live_checks(live, battery=True):
+    """Decisions 479 and 480: what the robot itself says right now (one ``link.RobotLink.live()``
+    snapshot) as evidence a check reads: ``[{"id", "level", "title"}]``, the network check's levels.
+
+    ``live-estop``: "fail" while the robot reports it is E-stopped, "ok" in any other mode it names.
+    ``live-battery-rest``: the battery's voltage while the robot is not enabled, "ok" at LIVE_REST_V
+    or more, else "warn": a battery just worked reads low for a while, so a low reading suggests and
+    never answers. Nothing while enabled (that is not at rest), with ``battery`` false (a simulated
+    battery is not a battery), or from a robot that doesn't say."""
+    live = live or {}
+    out, mode = [], live.get("mode")
+    if mode == "ESTOP":
+        out.append({"id": "live-estop", "level": "fail", "title": "The robot says it is E-stopped right now"})
+    elif mode in LIVE_MODES:
+        out.append({"id": "live-estop", "level": "ok", "title": "The robot says it is not E-stopped"})
+    volts = next((v for v in (live.get("battery"), live.get("bus"))
+                  if isinstance(v, (int, float)) and v == v and 1 < v < 20), None)
+    if battery and volts is not None and mode in ("DISABLED", "ESTOP"):
+        low = volts < LIVE_REST_V
+        out.append({"id": "live-battery-rest", "level": "warn" if low else "ok",
+                    "title": f"The battery reads {volts:.2f} V with the robot disabled"
+                             + (f": under {LIVE_REST_V:g} V" if low else "")})
+    return out
+
 
 # Decision 467: a fix that is one true/false setting is flipped from the check itself, through the
 # usual preview. ``flip``: which settings ("drive", "angle" and "absolute" are each module's; "gyro").
@@ -2319,7 +2357,7 @@ SETTLED_BY_CONFIG = {
 }
 
 
-def sweep(lint_findings=(), monitor_flags=(), net=None):
+def sweep(lint_findings=(), monitor_flags=(), net=None, live=None):
     """Every problem at once (Run diagnostics, decision 123): what the robot's files, its live checks
     and the network check show, as findings a student can act on.
 
@@ -2332,22 +2370,23 @@ def sweep(lint_findings=(), monitor_flags=(), net=None):
     lint_said = {f.get("title") or f["id"]: f for f in lint_findings}
     flag_said = {" ".join(x for x in (f.get("module"), f.get("text") or f["rule"]) if x): f for f in monitor_flags}
     net_bad = {x.get("title"): x for x in (net or {}).get("checks") or [] if x.get("level") == "fail"}
+    live_bad = {x.get("title") for x in live or [] if x.get("level") == "fail"}       # decision 479
 
     def source(evidence):
-        if any(e in flag_said for e in evidence):
+        if any(e in flag_said or e in live_bad for e in evidence):
             return "robot"
         if any(e in net_bad for e in evidence):
             return "network"
         return "files"
 
     def state(evidence):
-        if any(e in flag_said or e in net_bad for e in evidence):
+        if any(e in flag_said or e in net_bad or e in live_bad for e in evidence):
             return "bad"
         return "bad" if any((lint_said.get(e) or {}).get("level") == "error" for e in evidence) else "warn"
 
     groups = {}
     for s in SYMPTOMS:
-        ev = evaluate(s["id"], lint_findings, monitor_flags, net)
+        ev = evaluate(s["id"], lint_findings, monitor_flags, net, live)
         i = ev.get("first_failing")
         if i is None:
             continue
@@ -2470,7 +2509,7 @@ def unasked(symptom_id, lint_findings=()):
     return [f.get("title") or f["id"] for f in lint_findings if f.get("level") == "error" and f["id"] not in asked]
 
 
-def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None):
+def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None, live=None):
     """Pre-answers what the evidence settles.
 
     Each check may get ``auto_answer = "no"`` when evidence shows the problem (the linter or the
@@ -2482,6 +2521,10 @@ def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None):
     softer than a failure, so it gives ``suggest = "no"`` with its line as the ``evidence``.
     Decision 467: a check a config finding answered carries that finding's own change, ``fixes``
     ``[{"title", "kind": "edit", "file", "path", "value"}`` or ``{"kind": "manual", "file", "instruction"}]``.
+    Decisions 479 and 480: ``live`` is what the robot itself says right now (:func:`live_checks`). A
+    reading that fails answers "no" like any other evidence. One that warns gives ``suggest = "no"``,
+    and one that is fine ``suggest = "yes"``, both with ``suggest_by = "live"`` and the reading as the
+    ``evidence``. What the robot says now outranks a warning from an older log on the same check.
     """
     symptom_id = MERGED.get(symptom_id, symptom_id)   # an old link to a problem merged in decision 299
     sym = BY_ID[symptom_id]
@@ -2504,6 +2547,7 @@ def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None):
         if x.get("level") == "warn" and x.get("id") not in net_bad:
             net_warn.setdefault(x.get("id"), x.get("title"))
     net_ok = {x.get("id") for x in net_checks if x.get("level") == "ok"} - set(net_bad) - set(net_warn)
+    now = {x["id"]: x for x in live or []}
     fixes = {}
     for f in lint_findings:
         fix = f.get("fix") or {}
@@ -2517,6 +2561,8 @@ def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None):
         hits = [t for x in auto.get("lint", []) if x in lint_ids for t in lint_said[x]]
         hits += [t for x in auto.get("monitor", []) if x in flags for t in flag_said[x]]
         hits += [net_bad[x] for x in auto.get("net", []) if x in net_bad]
+        seen = [now[x] for x in auto.get("live", []) if x in now]
+        hits += [x["title"] for x in seen if x["level"] == "fail"]
         if auto:
             if hits:
                 c["auto_answer"] = "no"
@@ -2526,6 +2572,10 @@ def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None):
                     c["fixes"] = found
                 if first is None:
                     first = i
+            elif seen and all(x["level"] in ("ok", "warn") for x in seen):
+                c["suggest"] = "no" if any(x["level"] == "warn" for x in seen) else "yes"
+                c["suggest_by"] = "live"
+                c["evidence"] = [x["title"] for x in seen if x["level"] == "warn"] or [x["title"] for x in seen]
             elif any(x in net_warn for x in auto.get("net", [])):
                 c["suggest"] = "no"
                 c["suggest_by"] = "net"

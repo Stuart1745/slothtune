@@ -545,6 +545,15 @@ TIMEOUT_NEAR_S = 3.0            # what else the log shows this close to one is a
 # Measured on the real sessions (24 timeouts): this share of packets lost somewhere in the 2 s before one
 # in 75% of them, against 13% of any other enabled 2 s. Laptop and roboRIO CPU were as usual.
 TIMEOUT_LOSS, TIMEOUT_LOSS_S = 0.16, 2.0
+# Decision 479: the Driver Station's own line for an emergency stop ("DS Spacebar EStop": its space bar,
+# from any keyboard and any window on that laptop). The only wording the real sessions have.
+_ESTOP = re.compile(r"\bDS (\w+) EStop\b")
+ESTOP_GROUP_S = 2.0             # one press can be logged more than once
+ESTOP_ENABLED_S = 5.0           # enabled within this long before one: it stopped a robot being driven
+# The messages and the log run on clocks that differ by seconds (in one real session a press sits 5 to 10 s
+# before the stop it caused), so the stop is looked for around the line, as the robot staying disabled.
+ESTOP_EARLY_S, ESTOP_LATE_S = 3.0, 15.0
+ESTOP_OFF_S = 3.0               # disabled this long is the stop (a robot it stopped stays off far longer)
 _RAIL = re.compile(r"([\d.]+V) - (\d+)")
 
 
@@ -586,13 +595,16 @@ def _told(events):
     PhotonLib's "none" (no camera computer), "name", "started", "clock" or "version" (with ``lib`` and
     ``coprocessor``). ``rails`` ``{"5V": 2}``: the roboRIO's own rails that faulted. ``timeouts`` ``[{"at_s", "n"}]`` (decision
     478): each time the roboRIO's count of communication timeouts went up, and by how many;
-    :func:`summary` adds ``enabled`` and ``with`` to each (:func:`_timeouts_seen`).
+    :func:`summary` adds ``enabled`` and ``with`` to each (:func:`_timeouts_seen`). ``estops``
+    ``[{"at_s", "by"}]`` (decision 479): each emergency stop the Driver Station logged, ``by`` "space" for
+    its space bar, else its own word; :func:`summary` adds ``enabled``, ``stopped`` and ``again_s``
+    (:func:`_estops_seen`).
 
     ``times`` is the number of different seconds a thing was said in: the Driver Station keeps each
     warning twice, with and without where it came from."""
     crashes, last = [], None
     joy, slow, kinds, cfg, gone, gyro, cams, rails = {}, set(), {}, {}, {}, {}, {}, {}
-    timeouts, counted = [], None
+    timeouts, counted, estops = [], None, []
     for t, text in events:
         if not text:
             continue
@@ -643,6 +655,9 @@ def _told(events):
             elif n > (counted or 0):
                 timeouts.append({"at_s": round(t, 1), "n": n - (counted or 0)})
             counted = n
+        for by in _ESTOP.findall(text):
+            if not estops or t - estops[-1]["t"] > ESTOP_GROUP_S:
+                estops.append({"t": t, "at_s": round(t, 1), "by": "space" if by == "Spacebar" else by})
     out = {}
     if crashes:
         out["crashes"] = crashes
@@ -669,6 +684,8 @@ def _told(events):
         out["rails"] = rails
     if timeouts:
         out["timeouts"] = timeouts
+    if estops:
+        out["estops"] = [{"at_s": x["at_s"], "by": x["by"]} for x in estops]
     return out or None
 
 
@@ -694,6 +711,38 @@ def _timeouts_seen(told, log, lk, events):
         lost = max(loss[max(0, i - int(TIMEOUT_LOSS_S / PERIOD)):i + 1], default=0.0)
         x["with"] = ("drop" if near(x["at_s"], drops) else "loss" if lost >= TIMEOUT_LOSS
                      else "slow" if near(x["at_s"], slow) else None)
+    return told
+
+
+def _estops_seen(told, log):
+    """Decision 479: for each emergency stop, ``enabled`` (the robot was enabled within ESTOP_ENABLED_S
+    before it), ``stopped`` (the log shows the robot go disabled and stay so, around the line) and
+    ``again_s``: how long after that stop the robot was enabled again in this session, None when it
+    never was. Changes ``told`` in place and returns it.
+
+    In the real sessions (15 presses, all the space bar, all with the robot enabled) the robot was
+    enabled again in the same session after seven: six of them 18 to 55 s after the stop, one after 12
+    minutes. The roboRIO never went quiet for more than 0.4 s in between, so it did not reboot:
+    restarting the robot code cleared it. WPILib's Driver Station page says the roboRIO must be
+    rebooted, so every place that says how to clear one gives both: restart the code; if it stays,
+    reboot (decision 481)."""
+    en = log.get("enabled") or []
+    if not (told or {}).get("estops") or not en:
+        return told
+    for x in told["estops"]:
+        i = min(int(x["at_s"] / PERIOD), len(en) - 1)
+        x["enabled"] = any(en[max(0, i - int(ESTOP_ENABLED_S / PERIOD)):i + 1])
+        # The stop: the first stretch of ESTOP_OFF_S with the robot not enabled. One record that reads so
+        # is only a packet the Driver Station missed.
+        need, quiet, off = int(ESTOP_OFF_S / PERIOD), 0, None
+        for j in range(max(0, i - int(ESTOP_EARLY_S / PERIOD)), min(len(en), i + int((ESTOP_LATE_S + ESTOP_OFF_S) / PERIOD))):
+            quiet = 0 if en[j] else quiet + 1
+            if quiet >= need:
+                off = j - need + 1
+                break
+        x["stopped"] = off is not None
+        back = None if off is None else next((j for j in range(off + need, len(en)) if en[j]), None)
+        x["again_s"] = None if back is None else round((back - off) * PERIOD)
     return told
 
 
@@ -741,7 +790,8 @@ def told_findings(told, where="In the last session"):
 
     What a session says once in passing is not a finding: a camera computer still booting
     (:data:`CAMERA_BOOT_S`), a controller plugged in a moment late (:data:`JOYSTICK_MIN_S`), the Driver
-    Station falling behind as it starts (:data:`DS_SLOW_MIN`). A communication timeout while disabled
+    Station falling behind as it starts (:data:`DS_SLOW_MIN`). An emergency stop (decision 479) is a
+    person's act, not a fault: a "warn" to ask about. A communication timeout while disabled
     (decision 478) is an "info" line with no parts. A SPARK that answered late only once or
     twice (:data:`SPARK_CONFIG_MIN`) is an "info" line with no parts. REVLib calls a SPARK that
     doesn't answer at all "not a SPARK MAX" too: that one is only the controller that didn't answer,
@@ -801,6 +851,36 @@ def told_findings(told, where="In the last session"):
                 f"The roboRIO stopped hearing the Driver Station {_n_times(n)} while disabled",
                 said + "The robot was disabled each time, so nothing that was moving stopped. It still says the link "
                 "was not steady.", [])
+    stops = told.get("estops") or []
+    if stops:
+        n, space = len(stops), all(x.get("by") == "space" for x in stops)
+        whens = ", ".join(f"at {x['at_s']:g} s" for x in stops[:5]) + ("..." if n > 5 else "")
+        on = sum(1 for x in stops if x.get("enabled"))
+        back = [x["again_s"] for x in stops if x.get("again_s") is not None]
+        never = sum(1 for x in stops if x.get("stopped") and x.get("again_s") is None)
+        who = "The Driver Station's space bar E-stopped the robot" if space else "The robot was E-stopped"
+        why = (f"{where}, " + ("the space bar on the Driver Station laptop E-stopped the robot" if space
+                              else "the Driver Station E-stopped the robot")
+               + f" {_n_times(n)} ({whens})"
+               + (", each time with the robot enabled" if on == n else f", {on} of them with the robot enabled" if on else "")
+               + ". An emergency stop switches every motor off at once and holds until the robot code restarts "
+               "(Driver Station, Diagnostics tab, Restart Robot Code, about 20 s; if it stays, Reboot roboRIO). ")
+        if back:
+            span = f"{min(back)} s" if min(back) == max(back) else f"{min(back)} to {max(back)} s"
+            why += (f"The robot was enabled again {span} later" + ("" if len(back) == n else f" after {len(back)} of them")
+                    + ((f"; after the other{'s' if never != 1 else ''}" if never == n - len(back) else f"; after {never} of them")
+                       + " it was not enabled again in that session" if never else "") + ". ")
+        elif never:
+            why += "It was not enabled again in that session. "
+        why += ("The Driver Station takes the space bar from any keyboard and any window: a space typed into a chat, a "
+                "search box or a prompt on that laptop does it. While the robot is connected, type on another device. "
+                "If it was pressed on purpose, find what the robot was doing: that is the thing to fix." if space else
+                "The Driver Station's messages for that session say what did it. If it was pressed on purpose, find "
+                "what the robot was doing: that is the thing to fix.")
+        add("estop", "dslog-estop", "warn", f"{who} {_n_times(n)}", why,
+            [{"sub": None, "count": n,
+              "text": ("The Driver Station laptop's space bar E-stopped the robot" if space else "The robot was E-stopped")
+                      + f" {_n_times(n)} ({whens})."}])
     gone = told.get("can_gone") or []
     if gone:
         one = len(gone) == 1
@@ -943,8 +1023,8 @@ def summary(log, events=(), name="", tests=None):
     messages say about the roboRIO's storage (:func:`_storage`); ``team``: which robot it was, when the
     messages say (:func:`_team`); ``while_enabled``: the battery, CPU and CAN use over the enabled time,
     as histograms (:func:`_while_enabled`); ``told``: what the robot code and its libraries said in
-    words (:func:`_told`, decision 476; :func:`_timeouts_seen`, decision 478), left out when they said
-    none of it.
+    words (:func:`_told`, decision 476; :func:`_timeouts_seen`, decision 478; :func:`_estops_seen`,
+    decision 479), left out when they said none of it.
 
     Decision 474: ``tests`` is when Sloth Tune's own tests ran (:func:`test_windows` when not given). A
     stall that came as one started or ended has ``"test"``, and is left out of ``stall_clues``."""
@@ -980,7 +1060,7 @@ def summary(log, events=(), name="", tests=None):
             "can_p95_pct": round(100 * _pct([log["can"][i] for i in on], 0.95), 1) if on else None,
             "overruns": sum(1 for _, t in events if t and _OVERRUN.match(t)),
             "stall_clues": clues,
-            "rio": _storage(events), "team": _team(events), "told": _timeouts_seen(_told(events), log, lk, events),
+            "rio": _storage(events), "team": _team(events), "told": _estops_seen(_timeouts_seen(_told(events), log, lk, events), log),
             "while_enabled": _while_enabled(log, on),
             "wifi": {"signal": lk["signal"], "mbit": lk["mbit"]},
             "ping_bad": dict(bad.most_common()), "messages": msgs.most_common(8)}
