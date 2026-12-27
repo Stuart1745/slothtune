@@ -663,6 +663,65 @@ def _reordered(chain, gone):
     return head + [n for n in middle if n not in gone] + [n for n in middle if n in gone] + tail
 
 
+def dropped_together(m, names, pdh=None):
+    """Decision 494: where controllers that dropped off the bus together sit along each bus's chain in the
+    map. ``pdh``: True when the PDH went off the bus with them (decision 493), None when nothing says.
+    One entry for each bus that has any of them: ``first`` is the one nearest the robot controller,
+    ``before`` the device before it, ``names`` they in cable order, ``stayed`` the controllers the map
+    puts past ``first`` that did not drop. ``kind``: ``run`` (they are every controller from ``first`` to
+    the far end: the cable before it), ``one`` (one alone, with others past it still heard: its own
+    plugs, or its power) or ``mixed`` (others past ``first`` stayed: the map's order is wrong, or it was
+    not one break). ``m["canIds"]``, when the map has it, says which devices are controllers: nothing
+    else is reported, so nothing else can be said to have stayed."""
+    out, names = [], set(names or ())
+    ctl = set(((m or {}).get("canIds") or {}).values())
+    for bus in (m or {}).get("buses") or []:
+        chain = list(bus.get("chain") or [])
+        on = [n for n in chain[1:] if n in names and n != "PDH"]
+        if not on:
+            continue
+        told = [n for n in chain[1:] if n != "PDH" and (not ctl or n in ctl or n in names)]
+        stayed = [n for n in told[told.index(on[0]):] if n not in names]
+        went = bool(pdh) and "PDH" in chain
+        out.append({"bus": bus, "first": on[0], "before": chain[chain.index(on[0]) - 1], "names": on, "stayed": stayed,
+                    "confirmed": bool(bus.get("orderConfirmed")), "pdh": went, "controller": chain[0],
+                    "kind": "run" if not stayed else "mixed" if len(on) > 1 or went else "one"})
+    return out
+
+
+def dropped_look(p, many=False):
+    """Where to look for one :func:`dropped_together`, in words."""
+    words, first, names, stayed = _bus_words(p["bus"], many), p["first"], p["names"], p["stayed"]
+    guess = ("" if p["confirmed"] else " The map's chain order isn't confirmed, so this is a guess until the one-plug "
+             "check (Wiring tab) proves it.")
+    if p["kind"] == "run":
+        out = (f"The {words} cable between {p['before']} and {first}, or the plugs at either end of it"
+               + (f". {_and(names)} are every controller from there to the far end of the cable, and a break silences "
+                  "everything past it." if len(names) > 1 else f": {first} is the last controller on the cable."))
+        if p["pdh"]:
+            out += (f" The PDH went off the bus with {'them' if len(names) > 1 else 'it'}, and it has power whenever the "
+                    f"{p['controller']} does: so it is the cable, not their power.")
+        return out + guess
+    if p["kind"] == "one":
+        return (f"{first}'s own {words} plugs, or its power. The map has {_and(stayed)} past it on the cable, still on the "
+                "bus, so the cable through it is whole." + guess)
+    follow = (f"everything that stayed is before the break and everything that left is past it, so follow the cable from "
+              f"the {p['controller']} to the first of the ones that dropped and look at the cable and plugs just before it")
+    if p["pdh"]:
+        return (f"The PDH went off the bus with them, and it has power whenever the {p['controller']} does: one break in "
+                f"the {words} cable took them all. A break silences everything past it, but the map has {_and(stayed)} past "
+                f"{first}, still on the bus. So the map's chain order "
+                + ("can't be right, though it is marked confirmed" if p["confirmed"] else "(not confirmed) can't be right")
+                + f". {follow[0].upper()}{follow[1:]}.")
+    if p["confirmed"]:
+        return (f"Not one break in the {words} cable: the map's confirmed chain order has {_and(stayed)} past {first}, still "
+                "on the bus, and a break silences everything past it. Look at what else the ones that dropped share: "
+                "their power, or the plugs at each of them.")
+    return (f"The map has {_and(stayed)} past {first} on the {words} cable, still on the bus. A break silences everything "
+            "past it, so either the map's chain order is wrong (it isn't confirmed) or these didn't drop for one reason. "
+            f"If it was one break, {follow}. If the order is right, look at what else they share: their power.")
+
+
 def _cut(bus, many, names, before, first, confirmed, ctl, past=None, errors=0, reorder=None, mapped=None,
          together=True):
     """Decisions 271, 272 and 275: devices past a cut in one bus's CAN cable, silent now (``past`` None)

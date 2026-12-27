@@ -49,6 +49,7 @@ from . import battery as BATT
 from . import otherlogs
 from . import powerdips as PD
 from . import tagcheck
+from . import wiring as W
 from . import wpilog
 from .runs import DATA
 
@@ -665,13 +666,14 @@ def ds_paths(team=None, newest=NEWEST):
     return out
 
 
-def ds_only(team=None, newest=NEWEST, summaries=None, noun="session"):
+def ds_only(team=None, newest=NEWEST, summaries=None, noun="session", wiring_map=None):
     """Decision 459: After the match for a robot with no match logs on this laptop, from the Driver
     Station's own sessions. The newest ``newest`` sessions that heard a robot (or, decision 486, heard its
     roboRIO and never its code: :func:`_ds_counts`) stand in for the matches;
     with a ``team``, only that robot's (a session that doesn't say which robot it was is left out and
     counted). The report has :func:`report`'s shape with ``ds_only`` true. None when no session qualifies.
-    ``summaries`` (tests): ``[(start, dslog.summary)]``, newest first."""
+    ``summaries`` (tests): ``[(start, dslog.summary)]``, newest first. ``wiring_map``: the robot's map, for
+    where along the CAN cable to look (decision 494)."""
     if summaries is None:
         summaries = _ds_summaries(dslog.find_logs()[:DS_LOOK], team)
     rows, unnamed = [], 0
@@ -694,7 +696,7 @@ def ds_only(team=None, newest=NEWEST, summaries=None, noun="session"):
                       "duration_s": d.get("duration_s"), "enabled_s": d.get("enabled_s"), "battery": None,
                       "battery_min": d.get("min_volts"), "events": []})
     ds = [d for _, d in rows]
-    found = issues(reads, ds, None, noun)
+    found = issues(reads, ds, wiring_map, noun)
     kinds = {x["kind"] for x in found}
     k = len(reads)
     over = f" in {k} {noun if k == 1 else plural(noun)}"
@@ -1433,19 +1435,26 @@ TREND_RANK = {"worse": 0, "new": 1, "every": 2, "again": 3, "better": 4, "once":
 LEVEL_RANK = {"bad": 0, "warn": 1, "info": 2}
 
 
-def _where(kind, sub, wiring_map):
-    """Where on the robot to look, from the wiring map: each device's PDH port and the CAN plug before it."""
+def _where(kind, sub, wiring_map, pdh=None):
+    """Where on the robot to look, from the wiring map: each device's PDH port, and for controllers that
+    dropped off the bus, where along the CAN cable (decision 494: by the map's chain order, the one nearest
+    the robot controller first, with what the others past it did). ``pdh``: the PDH went off the bus with
+    them (decision 493), which makes it the cable and not their power, map or no map."""
     if kind not in ("reboot", "dropout", "guard", "low_supply") or not sub:
         return []
     ports = (wiring_map or {}).get("pdhPorts") or {}
     out = []
     devs = [d.strip() for d in sub.split(",")]
     if kind == "dropout":
-        before = BQ._before(devs[0], wiring_map)
-        if before:
-            out.append(f"The CAN plug between {before} and {devs[0]} (the first that dropped, in the chain).")
+        placed = W.dropped_together(wiring_map, devs, pdh)
+        many = len((wiring_map or {}).get("buses") or []) > 1
+        out += [W.dropped_look(p, many) for p in placed]
+        if pdh and not any(p["pdh"] for p in placed):
+            out.append("The PDH went off the bus with them, and it has power whenever the roboRIO does: one break in the "
+                       "CAN cable, not their power. Everything that stayed on the bus is before the break and everything "
+                       "that left is past it.")
     for d in devs:
-        if d in ports and kind in ("reboot", "dropout", "low_supply"):
+        if d in ports and kind in ("reboot", "dropout", "low_supply") and not (kind == "dropout" and pdh):
             out.append(f"{d}: its power wires to PDH port {ports[d]}, at both ends.")
     return out
 
@@ -1516,11 +1525,14 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
         tsrc = (f"Driver Station log {d['name']}" if told
                 else f"match log {m['name']}: what the robot code printed (a line it repeats is kept once)")
         own = {k for (k, _), g in groups.items() if k in TOLD_OWN and g["counts"][i]}
+        with_pdh = set(dslog.pdh_with(d)) if d else set()
         for f in dslog.told_findings(told or m.get("told")):
             kind = TOLD_KINDS.get(f["kind"])
             for p in f["parts"] if kind and kind not in own and TOLD_SAME.get(kind) not in own else []:
                 add(kind, p["sub"], i, p["text"], tsrc)
                 groups[(kind, p["sub"])]["counts"][i] += max(0, int(p.get("count") or 1) - 1)
+                if kind == "dropout" and with_pdh & {x.strip() for x in (p["sub"] or "").split(",")}:
+                    groups[(kind, p["sub"])]["pdh"] = True       # decision 494: the PDH went with them
         if d:
             # The match log's own brownouts are the same ones: only what it missed is added, or each counted twice.
             logged = (groups.get(("brownout", None)) or {}).get("counts", [0] * n)[i]
@@ -1588,7 +1600,7 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
                     for i in range(n - 1, -1, -1) if g["counts"][i]]
         out.append({"key": f"{kind}:{sub or ''}", "kind": kind, "level": level, "title": title, "what": what,
                     "counts": g["counts"], "trend": word, "trend_text": sentence, "worst": worst,
-                    "evidence": evidence, "where": _where(kind, sub, wiring_map), "causes": causes,
+                    "evidence": evidence, "where": _where(kind, sub, wiring_map, g.get("pdh")), "causes": causes,
                     "learn": learn, "symptom": symptom, "from": "logs"})
     out = _merge_dropouts(out)
     _power_issues(out, matches)

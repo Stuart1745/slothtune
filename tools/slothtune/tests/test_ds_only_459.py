@@ -64,7 +64,7 @@ class DsOnlyTest(unittest.TestCase):
     def test_only_the_robots_own_logs_fall_back_and_the_page_says_so(self):
         with open(os.path.join(HERE, "..", "server.py"), encoding="utf-8") as fh:
             server = fh.read()
-        self.assertIn('PM.ds_only(team, n) if source == "robot" and noun == "match"', server)
+        self.assertIn('PM.ds_only(team, n, wiring_map=_log_map()) if source == "robot" and noun == "match"', server)
         with open(os.path.join(HERE, "..", "web", "logcheck.js"), encoding="utf-8") as fh:
             page = fh.read()
         self.assertIn("so this is what the Driver Station recorded", page)

@@ -100,7 +100,8 @@ class AcrossMatches(unittest.TestCase):
     def test_a_dropout_only_in_the_last_match_is_new_with_its_plug(self):
         d = self.by["dropout:frontleft drive"]
         self.assertEqual(d["trend"], "new")
-        self.assertTrue(any("roboRIO and frontleft drive" in w for w in d["where"]), d["where"])
+        # Decision 494: alone, with the three the map puts past it still heard, it is not the cable before it.
+        self.assertTrue(d["where"][0].startswith("frontleft drive's own CAN plugs, or its power."), d["where"])
 
     def test_a_breaker_only_in_the_first_match_is_gone(self):
         k = self.by["breaker:port 5"]

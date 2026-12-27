@@ -1443,6 +1443,17 @@ def pdh_gone_words(pg):
             + (f" It happened {_n_times(pg['times'])}." if pg.get("times", 1) > 1 else ""))
 
 
+def pdh_with(s):
+    """Decisions 493 and 494: the controllers the motor check said dropped as the PDH went off the bus (up to
+    a second before it, or :data:`PDH_WITH_S` after): one break took them all. Empty when the PDH never went,
+    or was off before the session began."""
+    pg = s.get("pdh_gone")
+    if not pg or pg.get("from_start"):
+        return []
+    return [g["name"] for g in (s.get("told") or {}).get("can_gone") or []
+            if g.get("at_s") is not None and pg["at_s"] - 1 <= g["at_s"] <= pg["at_s"] + PDH_WITH_S]
+
+
 def _pdh_checks(s, where, out):
     """Decision 493: the check for a PDH that went off the bus. Controllers the motor check said dropped in
     the same moment get a sentence too (in ``out``, the checks so far): the PDH has power whenever the
@@ -1467,9 +1478,7 @@ def _pdh_checks(s, where, out):
     before, after = pg.get("can_before"), pg.get("can_after")
     if before and after is not None and before - after >= 10 and after <= 0.75 * before:
         why += f" The CAN bus load fell from {before}% to {after}% in the same second: other devices went with it."
-    gone = [g for g in (s.get("told") or {}).get("can_gone") or []
-            if not pg["from_start"] and pg["at_s"] - 1 <= g["at_s"] <= pg["at_s"] + PDH_WITH_S]
-    for c in out if gone else []:
+    for c in out if pdh_with(s) else []:
         if c["id"] == "dslog-can-gone":
             # With the PDH gone in the same moment it was the bus, whichever library said so.
             c["why"] = c["why"].replace(_NEWER_LIBRARY, "")

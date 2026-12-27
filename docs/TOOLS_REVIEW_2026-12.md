@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 493)
+## Through the night (2026-12-26 to 27, decisions 475 to 494)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -795,6 +795,22 @@ sessions). Two sweeps came back clean. Two found gaps.
   *Only those two sessions have it, out of 48; the other 46 read as before. A row of zeros, or
   under 2 A, says nothing either way: a robot sitting disabled can't show it. Not read from a
   match log yet.*
+- **494. Controllers that dropped together, placed along the CAN cable.** After the match's "Where
+  to look" named the plug before the first controller that dropped, but it took the first by
+  name, not the first along the cable. It said nothing of controllers past that one which stayed
+  on the bus, nor that nobody had confirmed the map's order. And a robot with only Driver
+  Station sessions on this laptop got no map at all. It now reads the map's chain the way the
+  Wiring tab does: a break silences everything past it and nothing before it. Every controller
+  from one point to the far end: the cable before the first of them. One alone, with others past
+  it still heard: its own plugs, or its power. Others past the first that stayed: either the
+  map's order is wrong or it was not one break. When the hub went off the bus with them (493) it
+  was one break, so it is the order that is wrong, and the line says which side of the break
+  each device must be on; the power wires are then left off the list. A map nobody has
+  confirmed is called a guess, with the one-plug check named as the proof.
+  *On the roboRIO 1 robot's session, with no saved map (so the default order, by CAN ID), five
+  controllers that order puts among the ones that dropped stayed on the bus: the line reads that
+  the order can't be right, and to follow the cable from the roboRIO to the first of those that
+  dropped. Not checked against that robot's real cable.*
 
 Looked at and left alone, so nobody chases them again:
 
@@ -872,7 +888,10 @@ least time, about an hour for both robots.
    running). So look for one break in the CAN wiring, between the devices that stayed and those
    six: a plug pulled out or a wire broken, not a power fault (decision 492). Sloth Tune now says
    so itself: that session and the one after it each have the finding "The PDH went off the CAN
-   bus" (decision 493), and a session recorded after the repair should not. When it is fixed,
+   bus" (decision 493), and a session recorded after the repair should not. After the match's
+   row for the drop says where (decision 494): the order by CAN ID can't be the cable's order,
+   the controllers that stayed are before the break, and the five that left and the hub are past
+   it. Follow the cable from the roboRIO to the first of the five. When it is fixed,
    with the robot disabled, pull one mechanism controller's breaker out of the hub for a second
    and push it back (decisions 491 and 492): the motor check should say it rebooted, and the link
    check should count no new freeze of the robot program.
