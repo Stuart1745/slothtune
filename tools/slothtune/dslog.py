@@ -650,6 +650,24 @@ def _told(events):
     return out or None
 
 
+# Decision 477: what a robot's own match log can hold of that. Not a crash: the log stops before those
+# words are written. Not the rails or falling behind: those are the Driver Station's own lines.
+CONSOLE_TOLD = ("joystick", "spark_kind", "spark_config", "can_gone", "gyro_config", "camera")
+
+
+def told_from_console(lines):
+    """Decision 477: the same reading (:func:`_told`) of what the robot code printed, from its own match
+    log (AdvantageKit's ``Console`` output, ``[(seconds, text)]``; one record can hold several lines).
+    For the laptop that pulled the robot's logs and never ran its Driver Station. None with none of it.
+
+    A match log keeps a value only when it changes, so a line printed again word for word with nothing
+    else between is kept once: ``times`` is the least it was said, and a warning that only repeats (no
+    camera computer, a button no controller has) seldom passes the limits made for the Driver Station's
+    log. Missing one of those is the safe way to be wrong."""
+    told = _told([(t, str(text or "")) for t, text in lines or []]) or {}
+    return {k: told[k] for k in CONSOLE_TOLD if k in told} or None
+
+
 def _and(xs, most=4):
     """``a``, ``a and b``, ``a, b and c``; past ``most``, the first ``most`` and how many more."""
     xs = [str(x) for x in xs]

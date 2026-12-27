@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 and 476)
+## Through the night (2026-12-26 to 27, decisions 475 to 477)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -527,6 +527,22 @@ sessions). Two sweeps came back clean. Two found gaps.
   that its four drive controllers are not SPARK MAXes while they answered normally, so they are SPARK
   Flexes; and in its last session five controllers dropped off the CAN bus together and six did not
   answer as the code started.
+- **477. The robot's own match log is read for the same words.** The laptop in the pit pulls the
+  robot's logs after a match and usually never ran its Driver Station, so none of 476 was there for
+  it. A match log keeps what the robot code printed (AdvantageKit's console), and the same reader now
+  reads it. After the match takes a match's own console when this laptop has no Driver Station log
+  that heard those words. Troubleshoot's checks from the robot's last log were only the radio and a
+  restart: they now also say a controller off the CAN bus (from the log's own motor rows, which see
+  every drop, before the console), a controller that didn't answer or is another kind, the gyro's
+  settings, and the camera, as evidence on the same 12 checks. Three things stay the Driver
+  Station's alone: the error behind a crash (the log stops before those words are written), the
+  roboRIO's rail faults, and the laptop falling behind. One limit is the log's own: it keeps a value
+  only when it changes, so a line printed again word for word is kept once. A count from a match log
+  is the least it was said, and a warning that only repeats (no camera computer, a button no
+  controller has) seldom reaches the limits above. The page says so beside each. The simulator's
+  console is not read. *Not measured: no real match log with console lines is on this laptop. Tested
+  on logs written the way AdvantageKit writes them. Whether REVLib's lines are printed to the
+  console as well as sent to the Driver Station is not known: the first log off a robot says.*
 
 ## When the robots are back, in order
 
@@ -553,7 +569,10 @@ least time, about an hour for both robots.
    and what it cost each loop. If it cost more than half a millisecond it switched itself off and said
    so in the Driver Station's messages.
 6. **The PDH.** Clear its remembered faults once in REV Hardware Client (the library never does), then
-   check that the first real match log has the PDH's currents for every port.
+   check that the first real match log has the PDH's currents for every port. That log is also the
+   first real test of decision 477: unplug one motor controller's CAN for a moment while enabled on
+   blocks, pull the log, and After the match should name it with "what the robot code printed" or
+   the log's own motor rows as the source.
 7. **After any table is saved** (a mechanism's holding volts or its limits, Systems tab, Shape and
    limits): deploy the robot code, then look for "the robot has loaded the saved table" on that page.
 8. **Smaller checks:** the label on one of the roboRIO 1 robot's drive motors (Vortex or NEO; REVLib's

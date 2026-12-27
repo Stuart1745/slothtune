@@ -52,8 +52,9 @@ from . import tagcheck
 from . import wpilog
 from .runs import DATA
 
-READ_VERSION = 9                      # bump when a match's read changes shape: old reads are read again
+READ_VERSION = 10                     # bump when a match's read changes shape: old reads are read again
 ROBOT_DIRS = ("/U/logs", "/home/lvuser/logs")   # AkLogging.USB_LOGS, AkLogging.SD_LOGS
+CONSOLE = "/RealOutputs/Console"                 # what the robot code printed (AdvantageKit; activity.CONSOLE)
 CACHE = os.path.join(DATA, "robotlogs")
 READS = os.path.join(DATA, "postmatch_reads")
 NEWEST = 5
@@ -208,6 +209,9 @@ def read_match(path, wiring_map=None, cache=READS, ds_files=None):
            # Decisions 320 and 321: the radio's answers and the robot's own alerts, counted.
            "faults": s.get("faults") or {}, "faults_logged": bool(s.get("faults_logged")),
            "radio_logged": bool(s.get("radio_logged")), "radio_answered": bool(s.get("radio_answered"))}
+    # Decision 477: what the robot code printed, read as the Driver Station's log is. Not the simulator's:
+    # its console holds only what Java printed, and no controller or camera in it is real.
+    out["told"] = None if s.get("simulated") else dslog.told_from_console(series.get(CONSOLE))
     out["acute"] = acute(series, out["events"], s.get("phases") or [])
     power(out, series, s.get("phases") or [])
     out["measures"] = measures(out)
@@ -1332,14 +1336,20 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
                 add("no_match_log", None, i, "The robot code said at startup that no match log is kept.", dsrc)
             if dslog.storage_low(rio):
                 add("rio_storage", None, i, dslog.storage_words(rio), dsrc, rio.get("disk_mb"))
-            # Decision 476: what the robot said in words. A controller the match log already shows off the
-            # bus is the same drop, so only a match with none of its own takes the Driver Station's.
-            dropped = any(k == "dropout" and g["counts"][i] for (k, _), g in groups.items())
-            for f in dslog.told_findings(d.get("told")):
-                kind = TOLD_KINDS.get(f["kind"])
-                for p in f["parts"] if kind and not (kind == "dropout" and dropped) else []:
-                    add(kind, p["sub"], i, p["text"], dsrc)
-                    groups[(kind, p["sub"])]["counts"][i] += max(0, int(p.get("count") or 1) - 1)
+        # Decisions 476 and 477: what the robot said in words. From the Driver Station's log when this
+        # laptop has the session (it hears the code start too), else from what the match log's console
+        # kept. A controller the match log already shows off the bus is the same drop, so only a match
+        # with none of its own takes it.
+        told = (d or {}).get("told")
+        tsrc = (f"Driver Station log {d['name']}" if told
+                else f"match log {m['name']}: what the robot code printed (a line it repeats is kept once)")
+        dropped = any(k == "dropout" and g["counts"][i] for (k, _), g in groups.items())
+        for f in dslog.told_findings(told or m.get("told")):
+            kind = TOLD_KINDS.get(f["kind"])
+            for p in f["parts"] if kind and not (kind == "dropout" and dropped) else []:
+                add(kind, p["sub"], i, p["text"], tsrc)
+                groups[(kind, p["sub"])]["counts"][i] += max(0, int(p.get("count") or 1) - 1)
+        if d:
             # The match log's own brownouts are the same ones: only what it missed is added, or each counted twice.
             logged = (groups.get(("brownout", None)) or {}).get("counts", [0] * n)[i]
             for _ in range((d.get("brownouts") or 0) - logged):
@@ -1533,11 +1543,20 @@ def fault_rows(reads, noun="match"):
     return rows
 
 
-def log_checks(read):
+_TOLD_RANK = {"info": 1, "warn": 2, "fail": 3}
+
+
+def log_checks(read, have=None):
     """Decision 320: the robot's newest match log, read (:func:`read_match`), as checks in the network
     check's shape for Troubleshoot: the radio going silent (``robotlog-radio``) and the log stopping while
     enabled, a roboRIO restart (``robotlog-restart``). Nothing for a log from before the robot logged its
-    radio, or from the simulator."""
+    radio, or from the simulator.
+
+    Decision 477: and what the Driver Station's last session is read for (dslog.told_findings), each
+    under its own id: ``robotlog-can-gone`` for ``dslog-can-gone``, and so on. A controller off the CAN
+    bus comes from the log's own motor rows, which see every drop; the rest from what the robot code
+    printed. ``have``: the level of each check already made, by id; one the Driver Station's log
+    already made, as bad or worse, is not said again."""
     if not read or read.get("simulated"):
         return []
     group = "The robot's match log"
@@ -1564,6 +1583,26 @@ def log_checks(read):
         out.append({"id": "robotlog-restart", "group": group, "level": "ok",
                     "title": f"The robot's last log, {lab}, ran to the end without a restart",
                     "why": "It ended with the robot disabled: no roboRIO reboot or crash mid-run."})
+    new = lambda cid, level: _TOLD_RANK.get((have or {}).get(cid), 0) < _TOLD_RANK.get(level, 0)  # noqa: E731
+    drops = [e for e in evs if e.get("kind") == "dropout"]
+    if drops and new("dslog-can-gone", "warn"):
+        names = []
+        for e in drops:
+            names += [x for x in (e.get("where") or {}).get("devices") or [] if x not in names]
+        longest = max(float(e.get("value") or 0) for e in drops)
+        out.append({"id": "robotlog-can-gone", "group": group, "level": "warn",
+                    "title": f"{', '.join(names[:4])}{f' and {len(names) - 4} more' if len(names) > 4 else ''} dropped "
+                             f"off the CAN bus in the robot's last log, {lab} ({len(drops)} time"
+                             f"{'s' if len(drops) != 1 else ''}, longest {longest:.2f} s)",
+                    "why": " ".join(f"{e['when']}: {e['text']}" for e in drops[:3])
+                           + " While a controller is gone, its motor does nothing the code asks. With the robot "
+                             "on, wiggle its CAN plugs and its power wires and watch for it to drop again."})
+    for f in dslog.told_findings(read.get("told"), f"In the robot's last log, {lab}"):
+        if new(f["id"], f["level"]) and not (drops and f["kind"] == "can_gone"):
+            out.append({"id": "robotlog-" + f["id"].split("-", 1)[1], "group": group, "level": f["level"],
+                        "title": f["title"],
+                        "why": f["why"] + " A match log keeps a printed line once when it repeats word for word, "
+                                          "so it may have been said more often."})
     return out
 
 
@@ -1664,8 +1703,8 @@ def report(paths, wiring_map=None, ds_sessions=None, cache=READS, noun="match", 
     used = [f"{m['label']}: {x}" for m in reads for x in (m.get("others") or {}).get("used") or []]
     cant += [f"{m['label']}: not used. {x}" for m in reads for x in (m.get("others") or {}).get("unused") or []]
     if reads and not any(ds):
-        cant.append(f"The link to the robot: no Driver Station log on this laptop for these {plural(noun)}. The drive team's "
-                    "laptop has them: run this there too, or copy its Log Files folder.")
+        cant.append(f"The link to the robot, and the error behind a robot code crash: no Driver Station log on this laptop for these "
+                    f"{plural(noun)}. The drive team's laptop has them: run this there too, or copy its Log Files folder.")
     real = [m for m in reads if not m.get("simulated")]
     if real and not any(m.get("radio_logged") for m in real):
         cant.append("The radio: these logs don't have the robot's own radio checks (robot code from before decision 320). "

@@ -650,7 +650,8 @@ def api_netcheck(body=None):
         try:
             from . import postmatch as PM
             newest = PM.local_logs(PM.cache_dir(S.project.name), 1)
-            mine = PM.log_checks(PM.read_match(newest[0], _log_map())) if newest else []
+            mine = (PM.log_checks(PM.read_match(newest[0], _log_map()), {c.get("id"): c.get("level") for c in r["checks"]})
+                    if newest else [])
         except Exception:  # noqa: BLE001 - a log this can't read leaves the rest of the check alone
             mine = []
         if mine:

@@ -2062,9 +2062,15 @@ MORE_EVIDENCE = {
     ("camera", "Camera name matches the code"): {"net": ["dslog-camera-name"]},
     ("camera", "PhotonVision matches PhotonLib"): {"net": ["dslog-camera-version"]},
 }
+# Decision 477: the same words read from the robot's own match log (postmatch.log_checks, robotlog-...)
+# answer the same checks. Not a crash, the rails or the Driver Station falling behind: a match log has
+# none of those (dslog.CONSOLE_TOLD).
+ROBOTLOG_TOLD = ("joystick", "spark-config", "spark-kind", "can-gone", "gyro-config", "camera-gone", "camera-name",
+                 "camera-version")
 for (_sid, _short), _more in MORE_EVIDENCE.items():
     _auto = _named(_sid, _short).setdefault("auto", {})
     for _k, _ids in _more.items():
+        _ids = list(_ids) + ["robotlog-" + x[6:] for x in _ids if x.startswith("dslog-") and x[6:] in ROBOTLOG_TOLD]
         _auto[_k] = list(_auto.get(_k, [])) + [x for x in _ids if x not in _auto.get(_k, [])]
 
 # Decision 467: a fix that is one true/false setting is flipped from the check itself, through the

@@ -127,8 +127,10 @@ class TroubleshootTest(unittest.TestCase):
         q = diagnose.BY_ID["pod_not_moving"]["checks"][0]
         self.assertEqual(q["q"], "Are all of that module's motor controllers on the CAN bus?")
         self.assertEqual(q["auto"]["monitor"], ["module_off_can"])
-        # Decision 476 added what the robot said in the Driver Station's last session.
-        self.assertEqual(q["auto"].get("net"), ["dslog-spark-config", "dslog-can-gone"])
+        # Decision 476 added what the robot said in the Driver Station's last session; 477 the same from
+        # the robot's last match log.
+        self.assertEqual(q["auto"].get("net"), ["dslog-spark-config", "dslog-can-gone", "robotlog-spark-config",
+                                                "robotlog-can-gone"])
 
 
 class PracticeFaultTest(unittest.TestCase):
