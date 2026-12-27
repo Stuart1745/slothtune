@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 497)
+## Through the night (2026-12-26 to 27, decisions 475 to 498)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -848,6 +848,15 @@ sessions). Two sweeps came back clean. Two found gaps.
   started) now say so, and to look for that break before the controllers' power or IDs.
   *Only when the hub was already off as the session began: one that went off later may have
   gone after the code had started. Read on that one saved session.*
+- **498. A Driver Station file that is cut off, has no header yet, or is damaged.** Sloth Tune
+  reads the Driver Station's files while the Driver Station may still be writing them, and a
+  laptop that dies mid-session leaves whatever had been written. A made-up session cut off at
+  every byte showed two faults. A file shorter than its 20-byte header raised an error the
+  command line and the timeline did not expect: such a log is now "not a log", as one of
+  another version is, and such a messages file has no messages yet. And a messages file whose
+  entry length reads negative (a damaged file) was read for ever: the read now ends there.
+  *Both files now read at every cut, checked by a test that cuts them at each byte. The 48
+  saved sessions read as before.*
 
 Looked at and left alone, so nobody chases them again:
 

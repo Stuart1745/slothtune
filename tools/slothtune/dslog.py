@@ -66,6 +66,9 @@ TEST_START_S = (-1.0, 2.0)
 TEST_END_S = (-0.5, 3.0)
 
 
+HEADER = 20                     # bytes before the first record: the version, then when the session started
+
+
 def _lv_time(data, at):
     secs, frac = struct.unpack_from(">qQ", data, at)
     return LV_EPOCH + secs + frac / 2 ** 64
@@ -75,7 +78,13 @@ def read_dslog(data):
     """``{"version", "start", "trip_ms", "loss", "volts", "cpu", "can", "wifi_db", "wifi_mb",
     "brownout", "watchdog", "connected", "enabled", "auto", "pdh_amps"}``: one list each, a value per
     20 ms. ``auto``: enabled in autonomous (enabled and not ``auto`` is teleop).
-    ``pdh_amps``: a REV PDH's 24 channel currents in amps, or None (AdvantageScope's DSLogReader.ts)."""
+    ``pdh_amps``: a REV PDH's 24 channel currents in amps, or None (AdvantageScope's DSLogReader.ts).
+
+    Decision 498: a file cut off anywhere reads up to the cut (the Driver Station is still writing it); a
+    record cut off inside its PDH block counts, with no PDH row. One without its 20-byte header (only just
+    made, or the laptop died) is a ValueError."""
+    if len(data) < HEADER:
+        raise ValueError("a Driver Station log with no header: only just started, or never written to")
     version = struct.unpack_from(">i", data, 0)[0]
     if version != 4:
         raise ValueError(f"Driver Station log version {version}; this reads version 4")
@@ -130,7 +139,10 @@ def start_of(path):
 
 
 def read_dsevents(data):
-    """``[(seconds into the session, text)]``, the tags the Driver Station wraps them in removed."""
+    """``[(seconds into the session, text)]``, the tags the Driver Station wraps them in removed. A file
+    with no header yet has no messages yet (decision 498); one cut off mid-message reads up to it."""
+    if len(data) < HEADER:
+        return []
     version = struct.unpack_from(">i", data, 0)[0]
     if version != 4:
         raise ValueError(f"Driver Station events version {version}; this reads version 4")
@@ -139,6 +151,8 @@ def read_dsevents(data):
     while pos + 20 <= len(data):
         t = _lv_time(data, pos)
         (length,) = struct.unpack_from(">i", data, pos + 16)
+        if length < 0:          # decision 498: damaged. A length of -20 would read this entry for ever.
+            break
         pos += 20
         text = data[pos:pos + length].decode("utf-8", errors="replace")
         pos += length
