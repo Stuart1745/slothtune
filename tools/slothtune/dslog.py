@@ -349,6 +349,15 @@ _ROBOT_NET = re.compile(r"(?<![\d.])10\.(\d{1,3})\.(\d{1,2})\.\d{1,3}(?![\d.])")
 # The robot library's own line for a frozen loop (LoopFreeze.java's FORMAT; a test holds the two together).
 _FROZE = re.compile(r"The robot loop froze for (\d+) ms \((\d+) times? since the last report\)\. Sloth Tune's "
                     r"part: (\d+) ms, most in ([A-Za-z ]+) \((\d+) ms\)\. Garbage collection: (\d+) ms\.")
+# Decision 488: the robot library's own line for what its call costs each loop (SlothTune.java's loopReport;
+# a test holds the two together). It times its call, and says so at most once a minute when the last five
+# seconds averaged over its limit.
+_LOOP_COST = re.compile(r"Sloth Tune's loop: ([\d.]+) ms a loop on average \(warns over ([\d.]+)\):((?: [A-Za-z ]+ [\d.]+;)+)")
+_LOOP_PART = re.compile(r" ([A-Za-z ]+) ([\d.]+);")
+LIBRARY_START_S = 30.0          # a report this soon after the robot program starts is the start, not the running cost
+LIBRARY_SAME_S = 5.0            # the Driver Station keeps a warning twice: the same words this close are one report
+LIBRARY_PARTS = 3               # how many of the library's parts a finding names
+LOOP_MS = 20.0                  # the robot's loop
 
 
 def _library_timing(events):
@@ -717,11 +726,17 @@ def _told(events):
     its space bar, else its own word; :func:`summary` adds ``enabled``, ``stopped`` and ``again_s``
     (:func:`_estops_seen`).
 
+    ``library_loop`` ``{"times", "ms", "max_ms", "over_ms", "parts": [{"name", "ms"}]}`` (decision 488): Sloth
+    Tune's robot library saying what its own call cost each loop while the robot ran: how many times it said
+    so, the middle and the worst of its five-second averages, the limit it says it over, and its biggest
+    parts. What it says as the code starts (:data:`LIBRARY_START_S`) is the start, and is left out.
+
     ``times`` is the number of different seconds a thing was said in: the Driver Station keeps each
     warning twice, with and without where it came from."""
     crashes, last = [], None
     joy, slow, kinds, cfg, gone, gyro, cams, rails = {}, set(), {}, {}, {}, {}, {}, {}
     timeouts, counted, estops, quiet = [], None, [], {}
+    loops, loop_said, began = [], {}, None
     for t, text in events:
         if not text:
             continue
@@ -737,6 +752,12 @@ def _told(events):
             joy.setdefault((f"{kind} {num}", int(port)), set()).add(sec)
         if _DS_SLOW in text:
             slow.add(sec)
+        if began is None or _PROGRAM_START in text:
+            began = t           # a match log's console has no such line: its first line stands for the start
+        for m in _LOOP_COST.finditer(text):
+            if t - began >= LIBRARY_START_S and t - loop_said.get(m.group(0), -1e9) > LIBRARY_SAME_S:
+                loops.append((float(m.group(1)), float(m.group(2)), _LOOP_PART.findall(m.group(3))))
+            loop_said[m.group(0)] = t
         for cid, made in _SPARK_KIND.findall(text):
             kinds[int(cid)] = made
         for m in _SPARK_SAID.finditer(text):
@@ -785,6 +806,16 @@ def _told(events):
                            for (what, port), secs in sorted(joy.items(), key=lambda kv: (-len(kv[1]), kv[0][1], kv[0][0]))]
     if slow:
         out["ds_slow"] = len(slow)
+    if loops:
+        parts = {}
+        for _, _, found in loops:
+            for name, ms in found:
+                parts.setdefault(name.strip(), []).append(float(ms))
+        # A part the library left out of a report took less than the five it named: counted as nothing.
+        top = sorted(parts.items(), key=lambda kv: (-sum(kv[1]), kv[0]))[:LIBRARY_PARTS]
+        out["library_loop"] = {"times": len(loops), "ms": round(_pct([x[0] for x in loops], 0.5), 1),
+                               "max_ms": round(max(x[0] for x in loops), 1), "over_ms": loops[0][1],
+                               "parts": [{"name": n, "ms": round(sum(v) / len(loops), 1)} for n, v in top]}
     if kinds:
         out["spark_kind"] = [{"id": i, "made_as": kinds[i]} for i in sorted(kinds)]
     if cfg:
@@ -870,7 +901,8 @@ def _estops_seen(told, log):
 
 # Decision 477: what a robot's own match log can hold of that. Not a crash: the log stops before those
 # words are written. Not the rails or falling behind: those are the Driver Station's own lines.
-CONSOLE_TOLD = ("joystick", "spark_kind", "spark_config", "spark_quiet", "can_gone", "gyro_config", "camera")
+CONSOLE_TOLD = ("joystick", "spark_kind", "spark_config", "spark_quiet", "can_gone", "gyro_config", "camera",
+                "library_loop")
 
 
 def told_from_console(lines):
@@ -906,6 +938,15 @@ def spark_name(d):
 def _revlib_line(d):
     """REVLib's own line for one controller, as it prints it."""
     return f"[{'Spark Max' if d['kind'] == 'SPARK MAX' else 'Spark Flex'}] IDs: {d['id']}, {d['said']}"
+
+
+def library_loop_words(lib):
+    """Decision 488: what Sloth Tune's robot library said of its own cost (``_told``'s ``library_loop``), as
+    a sentence."""
+    named = _and([f"{p['name']} ({p['ms']:g} ms)" for p in lib["parts"]])
+    return (f"its own call averaged {lib['ms']:g} ms a loop over five seconds"
+            + (f" ({lib['max_ms']:g} ms at worst)" if lib["max_ms"] > lib["ms"] else "")
+            + f", most in {named}. It says so when that is over {lib['over_ms']:g} ms, at most once a minute.")
 
 
 def told_findings(told, where="In the last session"):
@@ -1110,6 +1151,17 @@ def told_findings(told, where="In the last session"):
             [{"sub": f"CAN ID {x['id']}", "count": 1,
               "text": f"Redux's library: {x['settings']} settings could not be applied to the Canandgyro, CAN ID {x['id']}."}
              for x in gyro])
+    lib = told.get("library_loop")
+    if lib:
+        add("library_loop", "dslog-library-loop", "warn",
+            f"Sloth Tune's own library took {lib['ms']:g} ms of the robot's {LOOP_MS:g} ms loop",
+            f"{where}, Sloth Tune's robot library said so itself, {_n_times(lib['times'])}: {library_loop_words(lib)} "
+            f"That leaves the robot's own code the rest of its {LOOP_MS:g} ms, so the loop runs late sooner. It is "
+            "this tool's time, not the robot code's: don't look for it there. Newer versions of the library read "
+            "the slow motor data (temperatures, faults, bus voltage) ten times a second, not every loop: deploy the "
+            "robot with this version of Sloth Tune (py -3.12 tools/slothtune robot deploy --project <robot>), then "
+            "read this again. If it still says so then, it is Sloth Tune's to fix.",
+            [{"sub": None, "count": lib["times"], "text": "Sloth Tune's library: " + library_loop_words(lib)}])
     cams = told.get("camera") or []
     there = [c for c in cams if c["kind"] in ("none", "started", "clock") and c["span_s"] >= CAMERA_BOOT_S]
     if there:
@@ -1189,6 +1241,7 @@ def told_findings(told, where="In the last session"):
 # starts measured. In one real session it never came: 260 s of the code setting up controllers that
 # didn't answer, and the tool skipped the session because it "never heard the robot".
 NO_CODE_S = 30.0                # the roboRIO answering this long with no robot code: the code isn't starting
+OVERRUN_RATE_MIN_S = 60.0       # the robot code heard this long before overruns are given as so many a minute
 RIO_VOLTS = 1.0                 # with no roboRIO the battery reads 0
 _PROGRAM_START = "Robot program starting"
 
@@ -1762,11 +1815,18 @@ def checks(s):
                           "the bus for a bad joint that makes devices resend." if busy else "Room to spare on the CAN bus."))
     if s.get("overruns") is not None and (s["overruns"] or s.get("heard_s")):    # no code ran: nothing to keep (486)
         n = s["overruns"]
+        # Decision 488: a count means little without how long the code ran, and Sloth Tune's own library
+        # may have said the time was its own.
+        rate = 60.0 * n / s["heard_s"] if (s.get("heard_s") or 0) >= OVERRUN_RATE_MIN_S else 0.0
+        per = f" ({rate:.0f} a minute)" if rate >= 10 else f" ({rate:.1f} a minute)" if rate >= 0.1 else ""
+        lib = (s.get("told") or {}).get("library_loop")
+        ours = (f"Sloth Tune's own library said it took {lib['ms']:g} ms of each loop in this session (its own line "
+                "here): start with that. What is left after it is the robot code's. " if lib else "")
         out.append(_check("dslog-overrun", "warn" if n else "ok",
-                          f"The robot code overran its 20 ms loop {n} time{'s' if n != 1 else ''}" if n
+                          f"The robot code overran its 20 ms loop {n} time{'s' if n != 1 else ''}{per}" if n
                           else "The robot code kept its 20 ms loop",
                           "A loop that runs late sends the motors their commands late: the robot hesitates, then "
-                          "catches up. Look for work that blocks the loop: a print or log line every loop, a "
+                          f"catches up. {ours}Look for work that blocks the loop: a print or log line every loop, a "
                           "camera or file read, or setting up a motor or an auto while enabled." if n
                           else "No loop overrun messages in the Driver Station's log."))
     froze = [x for x in s.get("stalls") or [] if x["while_enabled"] and not x.get("test")]

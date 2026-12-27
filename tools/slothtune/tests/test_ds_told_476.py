@@ -58,15 +58,18 @@ TIMEOUT = "Info Communications Timeout: {n} Input Voltage Brownouts: 0."        
 ESTOP = "DS Spacebar EStop"                                                     # decision 479
 
 # Everything at once, each often enough and for long enough to be a finding.
+# Decision 488: Sloth Tune's robot library saying what its own call costs each loop, while the robot runs.
+LIBRARY_LOOP = ("[slothtune] Sloth Tune's loop: 10.6 ms a loop on average (warns over 10): motor data 2.8; motor guard 2.1; "
+                "AdvantageKit 1.6; live data 1.5; tests 1.0;")
 EVERYTHING = ([(10, CRASH), (10, QUIT), (11, NO_ROBOT), (20, NOT_MAX.format(i=5)), (21, GYRO), (22, RAILS), (23, VERSIONS)]
               + [(30 + i, TIMED_OUT) for i in range(3)] + [(40 + i, GONE.format(n="backright drive")) for i in range(2)]
               + [(50 + i, BUTTON) for i in range(6)] + [(60 + i, SLOW) for i in range(5)]
               + [(100, NO_CAMERA), (200, NO_CAMERA), (100, NO_NAME), (200, NO_NAME)]
               + [(70, TIMEOUT.format(n=1)), (80, TIMEOUT.format(n=2)), (90, ESTOP)]
-              + [(110 + i, NOT_REPORTING) for i in range(3)])
+              + [(110 + i, NOT_REPORTING) for i in range(3)] + [(150, LIBRARY_LOOP)])
 IDS = {"dslog-crash", "dslog-can-gone", "dslog-spark-config", "dslog-spark-quiet", "dslog-spark-kind", "dslog-gyro-config", "dslog-camera-gone",
        "dslog-camera-name", "dslog-camera-version", "dslog-rails", "dslog-ds-slow", "dslog-joystick",
-       "dslog-comms-timeout", "dslog-estop"}
+       "dslog-comms-timeout", "dslog-estop", "dslog-library-loop"}
 
 
 def found(events, where="In the last session"):
@@ -232,7 +235,8 @@ class Troubleshoot(unittest.TestCase):
     def test_every_finding_but_the_rails_answers_a_check(self):
         # dslog-laptop-cpu (decision 482) shares a check with them: the laptop's own reading, not said in words.
         # dslog-no-code (decision 486) shares the crash's check: the log's records, not said in words.
-        wired = {x for ids in self.WIRED.values() for x in ids} - {"dslog-laptop-cpu", "dslog-no-code"}
+        # dslog-stall shares the loop check with the library's own word (decision 488): the log's records again.
+        wired = {x for ids in self.WIRED.values() for x in ids} - {"dslog-laptop-cpu", "dslog-no-code", "dslog-stall"}
         self.assertEqual(wired, IDS - {"dslog-rails", "dslog-estop"},
                          "the rails have no check that asks about them; an E-stop in an older session is not the "
                          "robot E-stopped now, which the robot itself says (decision 479)")

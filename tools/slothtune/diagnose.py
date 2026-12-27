@@ -2078,6 +2078,8 @@ for _key in (("nothing_moves", "Every SPARK on CAN"), ("sim_ok_robot_wrong", "Ev
     MORE_EVIDENCE[_key]["net"].append("dslog-spark-quiet")
 # Decision 486: the roboRIO answering with no robot code, for longer than a start takes, is that check itself.
 MORE_EVIDENCE[("no_robot_code", "Robot code running")]["net"].append("dslog-no-code")
+# Decision 488: Sloth Tune's robot library saying its own call took over half the loop answers the loop check.
+MORE_EVIDENCE[("jerky", "No loop overruns")]["net"].append("dslog-library-loop")
 # Decision 479: what the robot itself says right now (live_checks). Connected, the first check of
 # "won't enable" is answered: E-stopped or not.
 MORE_EVIDENCE[("wont_enable", "Not E-stopped")] = {"live": ["live-estop"]}
@@ -2085,7 +2087,7 @@ MORE_EVIDENCE[("wont_enable", "Not E-stopped")] = {"live": ["live-estop"]}
 # answer the same checks. Not a crash, the rails or the Driver Station falling behind: a match log has
 # none of those (dslog.CONSOLE_TOLD).
 ROBOTLOG_TOLD = ("joystick", "spark-config", "spark-kind", "spark-quiet", "can-gone", "gyro-config", "camera-gone",
-                 "camera-name", "camera-version")
+                 "camera-name", "camera-version", "library-loop")
 # Decision 478: the match log has that count itself (logsummary.comms_disables), not from its console.
 ROBOTLOG_OWN = ("comms-timeout",)
 for (_sid, _short), _more in MORE_EVIDENCE.items():

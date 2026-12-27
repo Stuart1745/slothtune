@@ -1543,6 +1543,9 @@ public final class SlothTune {
   private int loopCount;
   private double loopWindowS = Double.NaN;
   private double loopSaidS = -1e9;
+  // Decision 488: the first window is the code starting, when every signal is read once: 22 to 31 ms a
+  // loop on a real robot, said at every start, and it kept the next minute's report from being said.
+  private boolean loopStarted;
 
   /** Books the time since the last lap to a part of the loop, and says how long that was, ns. */
   private long lap(int part) {
@@ -1611,20 +1614,22 @@ public final class SlothTune {
       total += ns;
     }
     double avgMs = total / 1e6 / loopCount;
-    if (avgMs > LOOP_WARN_MS && now - loopSaidS >= LOOP_SAY_EVERY_S) {
+    if (loopStarted && avgMs > LOOP_WARN_MS && now - loopSaidS >= LOOP_SAY_EVERY_S) {
       loopSaidS = now;
       Integer[] order = new Integer[LOOP_PARTS.length];
       for (int i = 0; i < order.length; i++) {
         order[i] = i;
       }
       java.util.Arrays.sort(order, (a, b) -> Long.compare(loopNs[b], loopNs[a]));
-      StringBuilder sb = new StringBuilder(String.format(
+      // Sloth Tune's log reader finds the line by these words (dslog.py, decision 488).
+      StringBuilder sb = new StringBuilder(String.format(Locale.ROOT,
           "[slothtune] Sloth Tune's loop: %.1f ms a loop on average (warns over %.0f):", avgMs, LOOP_WARN_MS));
       for (int k = 0; k < 5; k++) {
-        sb.append(String.format(" %s %.1f;", LOOP_PARTS[order[k]], loopNs[order[k]] / 1e6 / loopCount));
+        sb.append(String.format(Locale.ROOT, " %s %.1f;", LOOP_PARTS[order[k]], loopNs[order[k]] / 1e6 / loopCount));
       }
       DriverStation.reportWarning(sb.toString(), false);
     }
+    loopStarted = true;
     java.util.Arrays.fill(loopNs, 0L);
     loopCount = 0;
     loopWindowS = now;

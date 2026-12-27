@@ -52,7 +52,7 @@ from . import tagcheck
 from . import wpilog
 from .runs import DATA
 
-READ_VERSION = 11                     # bump when a match's read changes shape: old reads are read again
+READ_VERSION = 12                     # bump when a match's read changes shape: old reads are read again
 ROBOT_DIRS = ("/U/logs", "/home/lvuser/logs")   # AkLogging.USB_LOGS, AkLogging.SD_LOGS
 CONSOLE = "/RealOutputs/Console"                 # what the robot code printed (AdvantageKit; activity.CONSOLE)
 CACHE = os.path.join(DATA, "robotlogs")
@@ -703,6 +703,8 @@ def ds_only(team=None, newest=NEWEST, summaries=None, noun="session"):
                                              ("brownout", "Brownouts: none"),
                                              ("code_crash", "The robot code crashing: no sign of it"),
                                              ("no_code", "The robot code failing to start: no sign of it"),
+                                             ("library_loop", "Sloth Tune's own library taking over half of the "
+                                                              "robot's loop: it didn't say so"),
                                              ("comms_stop", "The roboRIO losing the Driver Station while enabled: never"),
                                              ("estop", "Emergency stops: none"),
                                              ("rio_storage", "The roboRIO's storage running out: no sign of it"))
@@ -736,7 +738,8 @@ def ds_only(team=None, newest=NEWEST, summaries=None, noun="session"):
 TOLD_KINDS = {"crash": "code_crash", "can_gone": "dropout", "spark_config": "spark_config", "spark_quiet": "spark_quiet",
               "spark_kind": "spark_kind", "gyro_config": "gyro_config", "camera_gone": "camera_gone",
               "camera_name": "camera_name", "camera_version": "camera_version", "rio_rail": "rio_rail",
-              "ds_slow": "ds_laptop", "comms_timeout": "comms_stop", "estop": "estop"}
+              "ds_slow": "ds_laptop", "comms_timeout": "comms_stop", "estop": "estop",
+              "library_loop": "library_loop"}
 # What a match log shows for itself: the Driver Station's word for the same thing is then not counted again.
 TOLD_OWN = ("dropout", "comms_stop", "estop")
 # Decision 485: REVLib saying a controller's reports stopped coming is the match log's own dropout, seen from
@@ -1115,6 +1118,26 @@ CATALOG = {
             _c("rare", "The code waits for something else as it starts: a file, a camera, a network name",
                "The console's last lines before it goes quiet.", "Take the wait out of the start, or give it a time "
                "limit.")],
+        "learn": []},
+    # Decision 488: the robot library's own word for what its call costs each loop.
+    "library_loop": {
+        "title": "Sloth Tune's own library took over half of the robot's loop time", "level": "warn",
+        "symptom": "jerky",
+        "what": "Sloth Tune's robot library times its own call in every robot loop, and says so in the Driver "
+                "Station's messages when it averages over 10 ms: half of the 20 ms the whole robot has. The robot's "
+                "own code is left the other half, so the loop runs late sooner, and a late loop sends the motors "
+                "their commands late. It is this tool's time, not the robot code's.",
+        "causes": [
+            _c("common", "The library on the robot is an older one, which reads every motor's slow data "
+               "(temperatures, faults, bus voltage) every loop", "When the robot was last deployed from Sloth Tune.",
+               "Deploy the robot with this version of Sloth Tune: it reads the slow data ten times a second."),
+            _c("less common", "The roboRIO was busy with something else at the same time, so everything on it "
+               "took longer, the library's call too", "The roboRIO's CPU in the Driver Station's log for the same "
+               "session.", "Find what keeps the roboRIO busy: the row for loop overruns, a camera stream, a log "
+               "written every loop."),
+            _c("rare", "It still says so with the current library on a roboRIO that isn't busy", "The parts its "
+               "line names.", "That is Sloth Tune's to fix, not the robot code's: pass the line on to whoever looks "
+               "after Sloth Tune.")],
         "learn": []},
     "spark_config": {
         "title": "A motor controller didn't answer when sent its settings",

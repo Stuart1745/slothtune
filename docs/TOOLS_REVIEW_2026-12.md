@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 487)
+## Through the night (2026-12-26 to 27, decisions 475 to 488)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -679,6 +679,30 @@ sessions). Two sweeps came back clean. Two found gaps.
   robot whose code had the library and could not finish starting.* **For Stuart to decide:** when
   the library starts, the page could connect again by itself. Not done: it changes how the
   connection behaves, and it has only been run against a stand-in robot.
+- **488. The library's own word for what it costs each loop is read.** The robot library times its
+  own call in every loop and says so in the Driver Station's messages when five seconds of it
+  averaged over 10 ms, half of the robot's 20 ms (decision 221). Nothing read that line. The link
+  check's overrun line told the team to look in the robot code for a print, a file read or a motor
+  set up while enabled. Now the reader takes the line as a finding of its own: how much of the loop
+  the library took, how many times it said so, its three biggest parts, and that the time is this
+  tool's and not the robot code's. The overrun line points at it first, and gives overruns as so
+  many a minute (a count means little without how long the code ran). After the match has a row
+  for it, counted by session, so the session after a deploy shows whether it has gone; Troubleshoot's
+  loop check takes it as evidence. Two things about the line itself: in every session the library
+  also said 21 to 31 ms once, in the first five seconds after the code started, when everything is
+  read once with the robot disabled. That is a start, not a running cost, and saying it used up the
+  minute in which the next report could have been said. The library no longer says it, and the
+  reader leaves it out of what older libraries said.
+  *The real sessions: 1,509 overruns in the 24 sessions where code ran for a while, 1 to 22 a
+  minute in each. The robot's own timing named `robotPeriodic()` as the slow step in 99% of them
+  and the command scheduler in 4, so the time went to what runs beside the scheduler: this
+  library's call and the vision update. The library said 10.0 to 12.1 ms a loop, 27 times in 8
+  sessions (all on 12-05, the day decision 221 was deployed), most in motor data (about 3 ms), the
+  motor guard (2 ms) and AdvantageKit (2 ms). Decision 318 moved those slow reads to ten times a
+  second; that library has not run on a robot yet. Sessions from before the line existed overran
+  as often, so the library's 10 ms is not the whole of it.* **For Stuart to decide:** every session
+  overruns, so the overrun line warns every time. A rate below which it stays quiet should come
+  from the first robot day with the newer library, not from these sessions.
 
 Looked at and left alone, so nobody chases them again:
 
@@ -699,6 +723,9 @@ Looked at and left alone, so nobody chases them again:
   drawn, not judged: comparing a port with its siblings needs the wiring map's PDH ports, and
   neither robot has a map until the one-plug check has run on it.
 - The Driver Station log's watchdog flag is never set in the 48 sessions.
+- Loop overruns are not the controllers that dropped off the CAN bus: 4 of the 1,509 overruns came
+  within a second of a line about a controller not answering, and the session where five dropped
+  overran no more often than the others (9 a minute).
 - Loop overruns as the first auto starts (a Troubleshoot check with no evidence): none of the 48
   sessions has an autonomous period, so there is nothing to check a reading against.
 - A session's two clocks, its messages and its records every 20 ms, agree: 13 of the 15 E-stop lines
@@ -729,7 +756,11 @@ least time, about an hour for both robots.
    say No brownout. Open the Driver Station on a robot just switched on (decision 484): the link check
    should say No dropped link, and how many short gaps it left out. Press Connect in Sloth Tune
    within 10 s of the robot code starting (decision 487): it should connect read-only, say the code
-   may still be starting, and a few seconds later say the library has started. And it
+   may still be starting, and a few seconds later say the library has started. Read the link
+   check's overrun line (decision 488): it was 1 to 22 a minute on this robot in December, and the
+   library said its own call took over half the loop. With this week's library it should not say
+   so; if it does, the line names the parts, and that is this tool's to fix before anything in the
+   robot code is. And it
    says how much storage is free: under 50 MB, pull what
    is worth keeping (After the match, Pull now), then delete the old logs with Utilities, Robot
    controller, Old logs (decision 462). This is its first use on a real roboRIO: check that the list
