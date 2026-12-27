@@ -6,9 +6,13 @@ when its power drops out). A session's log was read for the first only. In one r
 mechanism's controller rebooted half a second before five controllers dropped off the bus, and the
 finding about the five said to look at the CAN plug and cable: nothing said power was in it.
 
-A CAN cable that comes loose does not restart a controller, so a reboot beside a drop says to check the
-power first. The reboot flag is read ten times a second and a drop is said once its reads time out, so
-the order of the two lines is not proof of which came first: the words say power was part of it, no more.
+A CAN cable that comes loose does not restart a controller, so a controller that rebooted and stayed on
+the bus while others dropped says to check the power first. The reboot flag is read ten times a second and
+a drop is said once its reads time out, so the order of the two lines is not proof of which came first:
+the words say power was part of it, no more.
+
+That real session turned out to be the other case (decision 492, test_reboot_doubt_492): the reboot was
+said as the controller itself dropped, read from a report that had timed out. It is not counted.
 
 The lines are in the motor check's own wording (MotorGuard.java), with made-up mechanism names.
 """
@@ -58,9 +62,11 @@ class TheLibrary(unittest.TestCase):
         self.assertIn(words.strip(), REBOOTED.format(n="Intake"), "the made-up line of the other tests is this one")
 
     def test_it_is_the_controllers_own_flag(self):
-        """REVLib's hasReset, which a controller sets when it starts: not a guess from a reading that stopped."""
+        """REVLib's hasReset, which a controller sets when it starts, and only from a fault report that is in
+        hand (decision 492: read from one that had timed out, it said a reboot that never was)."""
         with open(os.path.join(HERE, "SparkChannel.java"), encoding="utf-8") as fh:
-            self.assertIn("return spark.hasStickyWarning() && spark.getStickyWarnings().hasReset;", fh.read())
+            self.assertIn("return faultFrameHeard() && spark.hasStickyWarning() && spark.getStickyWarnings().hasReset;",
+                          fh.read())
         self.assertIn("if (m.channel.resetSeen()) {", self.guard)
 
 
@@ -79,12 +85,15 @@ class Reads(unittest.TestCase):
         self.assertEqual(got, [ONCE, {"name": "Shooter", "times": 2, "at_s": 40.0}])
 
     def test_a_drop_soon_after_is_tied_to_it(self):
-        self.assertEqual(said([reboot(23.28), drop(23.81, "backright drive"), drop(23.86)]), [dict(ONCE, then_gone_s=0.5)])
-        self.assertEqual(said([reboot(23.28), drop(23.28 + D.REBOOT_NEAR_S)])[0]["then_gone_s"], D.REBOOT_NEAR_S)
+        self.assertEqual(said([reboot(23.28), drop(23.81, "backright drive"), drop(23.86, "backright steer")]),
+                         [dict(ONCE, then_gone_s=0.5)])
+        self.assertEqual(said([reboot(23.28), drop(23.28 + D.REBOOT_NEAR_S, "Shooter")])[0]["then_gone_s"], D.REBOOT_NEAR_S)
 
     def test_a_drop_before_it_or_long_after_is_not(self):
         self.assertEqual(said([drop(20.0), reboot(23.28)]), [ONCE], "back from a drop: that is its own story")
-        self.assertEqual(said([reboot(23.28), drop(23.28 + D.REBOOT_NEAR_S + 0.5)]), [ONCE])
+        self.assertEqual(said([reboot(23.28), drop(23.28 + D.REBOOT_NEAR_S + 0.5, "Shooter")]), [ONCE])
+        self.assertEqual(said([reboot(23.28), drop(23.28 + D.REBOOT_DOUBT_S + 0.5)]), [ONCE],
+                         "its own drop, later than a timed-out report explains, is not tied to it either")
 
     def test_a_match_logs_console_keeps_it_too(self):
         self.assertIn("rebooted", D.CONSOLE_TOLD)
@@ -118,34 +127,36 @@ class Finding(unittest.TestCase):
         self.assertEqual([(p["sub"], p["count"]) for p in f["parts"]], [("Intake", 1), ("Shooter", 2)])
 
     def test_a_drop_right_after_says_power_was_part_of_it(self):
-        got = found([reboot(23.28), drop(23.81, "backright drive"), drop(23.86)])
+        got = found([reboot(23.28), drop(23.81, "backright drive"), drop(23.86, "backright steer")])
         why = got["dslog-rebooted"]["why"]
-        self.assertTrue(why.endswith("backright drive and Intake dropped off the CAN bus 0.5 s later (that line): the same "
-                                     "trouble, and power was part of it (a CAN cable that comes loose doesn't restart a "
-                                     "controller)."), why)
+        self.assertTrue(why.endswith("backright drive and backright steer dropped off the CAN bus 0.5 s later (that line): "
+                                     "the same trouble, and power was part of it (a CAN cable that comes loose doesn't "
+                                     "restart a controller)."), why)
         self.assertEqual(got["dslog-rebooted"]["parts"][0]["text"],
                          "Sloth Tune's motor check on the robot: Intake rebooted (it lost power for a moment), 1 time, "
                          "first at 23.3 s. A controller dropped off the CAN bus 0.5 s later.")
         gone = got["dslog-can-gone"]["why"]
-        self.assertIn(" Intake had rebooted 0.5 s before (it lost power for a moment). " + POWER_FIRST
-                      + "then to the others that dropped, then the CAN cable.", gone)
+        self.assertIn(" Intake had rebooted 0.5 s before (it lost power for a moment) and stayed on the bus. " + POWER_FIRST
+                      + "then to the ones that dropped, then the CAN cable.", gone)
 
     def test_it_does_not_say_which_came_first(self):
         """The flag is read ten times a second and a drop is said when its reads time out: the order isn't proof."""
-        got = found([reboot(23.28), drop(23.81)])
+        got = found([reboot(23.28), drop(23.81, "Shooter")])
         for f in (got["dslog-rebooted"], got["dslog-can-gone"]):
             for words in ("began with power", "power went first", "power failed first"):
                 self.assertNotIn(words, f["why"])
 
     def test_the_one_that_dropped_is_the_one_that_rebooted(self):
-        gone = found([reboot(23.28), drop(23.81)])["dslog-can-gone"]["why"]
-        self.assertIn(POWER_FIRST + "then the CAN cable.", gone)
-        self.assertNotIn("the others", gone)
+        """Decision 492: said as the controller itself dropped, it is not a reboot."""
+        got = found([reboot(23.28), drop(23.81)])
+        self.assertNotIn("dslog-rebooted", got)
+        self.assertNotIn(POWER_FIRST, got["dslog-can-gone"]["why"])
 
     def test_in_the_same_moment(self):
-        got = found([reboot(23.28), drop(23.3)])
-        self.assertIn("Intake had rebooted in the same moment (it lost power for a moment).", got["dslog-can-gone"]["why"])
-        self.assertIn("Intake dropped off the CAN bus in the same moment (that line)", got["dslog-rebooted"]["why"])
+        got = found([reboot(23.28), drop(23.3, "Shooter")])
+        self.assertIn("Intake had rebooted in the same moment (it lost power for a moment) and stayed on the bus.",
+                      got["dslog-can-gone"]["why"])
+        self.assertIn("Shooter dropped off the CAN bus in the same moment (that line)", got["dslog-rebooted"]["why"])
 
     def test_a_drop_with_no_reboot_still_starts_at_the_can_cable(self):
         gone = found([drop(23.81)])["dslog-can-gone"]["why"]
@@ -179,14 +190,14 @@ class AfterTheMatch(unittest.TestCase):
         self.assertEqual([x["counts"] for x in PM.issues([match("m1", told)]) if x["kind"] == "reboot"], [[1]])
 
     def test_old_reads_are_read_again(self):
-        self.assertGreaterEqual(PM.READ_VERSION, 14)
+        self.assertGreaterEqual(PM.READ_VERSION, 15)
 
 
 class TheRobotsLastLog(unittest.TestCase):
     OWN = {"kind": "reboot", "where": {"devices": ["Intake"]}, "when": "50 s into teleop", "t": 50.0,
            "text": "Intake lost power and rebooted.", "level": "warn"}
-    DROP = {"kind": "dropout", "where": {"devices": ["Intake", "backright drive"]}, "when": "51 s into teleop", "t": 50.5,
-            "text": "Off the CAN bus for up to 0.42 s: Intake, backright drive.", "level": "error", "value": 0.42}
+    DROP = {"kind": "dropout", "where": {"devices": ["backright drive"]}, "when": "51 s into teleop", "t": 50.5,
+            "text": "Off the CAN bus for up to 0.42 s: backright drive.", "level": "error", "value": 0.42}
 
     def read(self, **more):
         return dict({"label": "Qual 12", "duration_s": 150.0, "events": []}, **more)

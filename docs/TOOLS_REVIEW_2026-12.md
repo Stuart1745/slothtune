@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 491)
+## Through the night (2026-12-26 to 27, decisions 475 to 492)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -726,22 +726,23 @@ sessions). Two sweeps came back clean. Two found gaps.
 - **490. A controller that rebooted is read, and tied to a drop beside it.** Sloth Tune's motor
   check on the robot says three things about a controller's wiring: it dropped off the CAN bus, it
   is back, and it rebooted (REVLib's own flag for a controller that restarted, which it does when
-  its power drops out). A session's log was read for the first only. In the roboRIO 1 robot's last
-  driven session a mechanism's controller said it had rebooted half a second before the five
-  controllers dropped off the bus, and it is one of the five. The finding about the five said to
-  look at the CAN plug and cable. A CAN cable that comes loose does not restart a controller, so
-  the reboot says power was part of it. The reader now takes the line. It is a finding of its own,
+  its power drops out). A session's log was read for the first only. A CAN cable that comes loose
+  does not restart a controller, so a controller that rebooted and stayed on the bus while others
+  dropped says power was part of it. The reader now takes the line. It is a finding of its own,
   naming the controller and how often. The finding about a drop says to check that controller's
-  power first when a reboot came within five seconds before it. After the match counts it in the
+  power first when it rebooted within five seconds before the others dropped. After the match counts it in the
   row a match log makes for a reboot, and not twice when the match log shows it itself.
   Troubleshoot's "cuts out" takes it as evidence for its two power-connection checks. The robot's
   last log now says a reboot from its own motor rows too, as it does a drop.
-  *Checked on the 48 saved sessions: one has the line. The flag is read ten times a second and a
-  drop is said once its reads time out, so the order of the two lines is not proof of which came
-  first: the words say power was part of it, not that it began with power. Not checked on a real
-  match log.*
+  *The flag is read ten times a second and a drop is said once its reads time out, so the order of
+  the two lines is not proof of which came first: the words say power was part of it, not that it
+  began with power. Not checked on a real match log.* **Corrected by 492.** As first written, this
+  read the one saved session that has the line (the roboRIO 1 robot's last driven one) as a
+  controller losing power half a second before five dropped, and said to start with its power.
+  That line was a false reading. No saved session has a real one.
 - **491. Nothing is sent to a controller that has just rebooted.** In that same session the robot's
-  loop froze for 0.49 s, in the loop where the motor check handled the reboot. Handling it means
+  loop froze for 0.49 s, in the loop where the motor check handled what it took for a reboot (492:
+  it was not one, and the controller was already off the bus). Handling it means
   clearing the controller's reset flag and sending its current limit again, because a controller
   comes back with only what its flash holds. REVLib's own documentation says a settings call waits
   for the controller's answer and retries a setting up to five times. Sent to a controller that
@@ -756,6 +757,27 @@ sessions). Two sweeps came back clean. Two found gaps.
   code's. The change stands on REVLib's documented behavior. Three Java tests: held for a second,
   never sent to one that dropped, left alone while it keeps restarting. Not run on a robot.*
   **For Stuart to decide:** keep it (recommended), or put the send back to at once.
+- **492. A reboot said as the controller itself drops is not a reboot.** This corrects 490. In the
+  roboRIO 1 robot's last driven session the motor check said a mechanism's controller had rebooted,
+  and half a second later that it and four more had dropped off the bus. Two things in the same
+  log say the reboot never happened. The Driver Station's own records, every 20 ms, show the CAN
+  bus load fall from about 50% to about 25% and the power distribution hub's readings stop
+  changing 0.4 s before the line: the devices had already gone. And REVLib said that controller's
+  fault report had timed out in the same instant the motor check said it had rebooted, where a
+  controller that had just restarted would have just sent one. The library had read the reset
+  flag from a report that was no longer there. REVLib goes on handing out a controller's main
+  report for half a second after it stops; its fault report comes less often and times out up to
+  a quarter second sooner. In between, the controller still counts as there and its flags are not
+  its own. The library now reads no fault or warning flag without the fault report in hand: the
+  reboot, low supply, the remembered faults, and the drive motors' words. The readers no longer
+  count a reboot said within two seconds before the same controller drops, in a Driver Station log
+  or a match log: every robot still carrying the older library says it that way. The finding about
+  the drop says the line was there and why it is not counted.
+  *The five drops of that session read again as what they were. The hub went with them, and its
+  readings were still stuck at the same numbers all through the next session: six devices off the
+  bus in one instant is one break in the CAN wiring, not a power fault. Not run on a robot: the
+  guard is the call the library already uses at startup, and step 4 below checks that a real
+  reboot is still seen.*
 
 Looked at and left alone, so nobody chases them again:
 
@@ -825,13 +847,16 @@ least time, about an hour for both robots.
    look at the CAN chain first: in its last driven session five controllers dropped off the bus
    together, mid-drive, and stayed off, and in the session after it the robot code never finished
    starting because four of them still didn't answer (decisions 485 and 486). With the robot on,
-   read the status light of each of those controllers before touching anything. One of the five, a
-   mechanism's controller, said it had rebooted (lost power for a moment) half a second before they
-   dropped (decision 490). A loose CAN cable doesn't restart a controller: check that controller's
-   power leads, its PDH port and its breaker first, then the power to the other four, then the CAN
-   cable. When that is fixed, with the robot disabled, pull that controller's breaker out of the
-   PDH for a second and push it back (decision 491): the motor check should say it rebooted, and
-   the link check should count no new freeze of the robot program.
+   read the status light of each of those controllers before touching anything. The Driver
+   Station's own records of that session say when and what: at 22.9 s the CAN bus load fell from
+   about 50% to about 25% and the power distribution hub's readings stopped changing, and they
+   were still stuck at the same numbers all through the next session. Six devices went off the bus
+   in one instant, the hub among them, and the hub had power (it feeds the roboRIO, which kept
+   running). So look for one break in the CAN wiring, between the devices that stayed and those
+   six: a plug pulled out or a wire broken, not a power fault (decision 492). When it is fixed,
+   with the robot disabled, pull one mechanism controller's breaker out of the hub for a second
+   and push it back (decisions 491 and 492): the motor check should say it rebooted, and the link
+   check should count no new freeze of the robot program.
 5. **Peashooter: ten enabled minutes with the CAN listener on.** Off the field then shows what it heard
    and what it cost each loop. If it cost more than half a millisecond it switched itself off and said
    so in the Driver Station's messages.

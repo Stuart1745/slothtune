@@ -289,11 +289,12 @@ public final class SparkChannel implements MotorGuard.MotorChannel {
   /**
    * Decision 431: the four words from its newest status 1 frame (faults and warnings, every 250 ms
    * unless the code set another period): REVLib hands back what it last received, so this asks the
-   * SPARK nothing and can be up to that period old.
+   * SPARK nothing and can be up to that period old. Unknown once that frame has timed out
+   * (decision 492).
    */
   @Override
   public long faultBits() {
-    if (simulation) {
+    if (simulation || !faultFrameHeard()) {
       return StickyLog.UNKNOWN;
     }
     return StickyLog.pack(spark.getFaults().rawBits, spark.getStickyFaults().rawBits,
@@ -447,6 +448,18 @@ public final class SparkChannel implements MotorGuard.MotorChannel {
     return simulation || spark.getPeriodicStatus0() != null;
   }
 
+  /**
+   * Decision 492: whether its fault frame (status 1: faults and warnings) is in hand. REVLib stops
+   * handing out a frame once none has arrived for 500 ms. That frame comes every 250 ms and status 0
+   * far more often, so for a moment after a controller drops off the bus it still counts as there
+   * while its fault frame has already timed out. What REVLib returns for a flag then is not the
+   * controller's word: on 12-07 it read as the reset flag, and the motor check said a controller
+   * had rebooted in the same instant REVLib said that frame had timed out. No flag is read without it.
+   */
+  private boolean faultFrameHeard() {
+    return spark.getPeriodicStatus1() != null;
+  }
+
   @Override
   public boolean resetSeen() {
     if (simulation) {
@@ -463,7 +476,7 @@ public final class SparkChannel implements MotorGuard.MotorChannel {
       // the flag set. A real reboot keeps its flag until it is cleared, so it is seen right after.
       return false;
     }
-    return spark.hasStickyWarning() && spark.getStickyWarnings().hasReset;
+    return faultFrameHeard() && spark.hasStickyWarning() && spark.getStickyWarnings().hasReset;
   }
 
   @Override
@@ -476,7 +489,7 @@ public final class SparkChannel implements MotorGuard.MotorChannel {
 
   @Override
   public boolean brownoutWarning() {
-    return !simulation && spark.hasActiveWarning() && spark.getWarnings().brownout;
+    return !simulation && faultFrameHeard() && spark.hasActiveWarning() && spark.getWarnings().brownout;
   }
 
   @Override
@@ -529,7 +542,7 @@ public final class SparkChannel implements MotorGuard.MotorChannel {
 
   @Override
   public String activeFaults() {
-    if (simulation) {
+    if (simulation || !faultFrameHeard()) {
       return "";
     }
     List<String> out = new ArrayList<>();
@@ -549,7 +562,7 @@ public final class SparkChannel implements MotorGuard.MotorChannel {
 
   @Override
   public String stickyFaults() {
-    if (simulation || !spark.hasStickyFault()) {
+    if (simulation || !faultFrameHeard() || !spark.hasStickyFault()) {
       return "";
     }
     List<String> out = new ArrayList<>();

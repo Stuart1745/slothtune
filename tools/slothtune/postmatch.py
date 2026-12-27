@@ -52,7 +52,7 @@ from . import tagcheck
 from . import wpilog
 from .runs import DATA
 
-READ_VERSION = 14                     # bump when a match's read changes shape: old reads are read again
+READ_VERSION = 15                     # bump when a match's read changes shape: old reads are read again
 ROBOT_DIRS = ("/U/logs", "/home/lvuser/logs")   # AkLogging.USB_LOGS, AkLogging.SD_LOGS
 CONSOLE = "/RealOutputs/Console"                 # what the robot code printed (AdvantageKit; activity.CONSOLE)
 CACHE = os.path.join(DATA, "robotlogs")

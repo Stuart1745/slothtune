@@ -730,7 +730,11 @@ public final class MotorGuard {
     if (slow) {
       m.nextSlowS = nowS + (Double.isNaN(m.nextSlowS) ? m.slowPhaseS : SLOW_S);
       // Decision 431: before a reboot is handled below, which clears what the controller remembers.
-      m.faultBits = m.channel.faultBits();
+      // Decision 492: unknown (its fault frame has timed out) keeps what was last read.
+      long bits = m.channel.faultBits();
+      if (bits != StickyLog.UNKNOWN) {
+        m.faultBits = bits;
+      }
       if (m.channel.resetSeen()) {
         m.resets++;
         m.lastResetS = nowS;

@@ -238,7 +238,9 @@ public final class YagslDrivetrainIO implements DrivetrainIO {
     if (s == null) {
       return;
     }
-    if (s.hasActiveFault()) {
+    // Decision 492: no flag is read from a fault frame that has timed out (SparkChannel.faultFrameHeard).
+    boolean heard = SwerveDriveTelemetry.isSimulation || s.getPeriodicStatus1() != null;
+    if (heard && s.hasActiveFault()) {
       SparkBase.Faults f = s.getFaults();
       if (f.can) out.add(which + " CAN fault");
       if (f.sensor) out.add(which + " sensor fault");
@@ -249,7 +251,7 @@ public final class YagslDrivetrainIO implements DrivetrainIO {
       if (f.firmware) out.add(which + " firmware fault");
       if (f.other) out.add(which + " fault");
     }
-    if (s.hasActiveWarning()) {
+    if (heard && s.hasActiveWarning()) {
       SparkBase.Warnings w = s.getWarnings();
       if (w.brownout) out.add(which + " brownout");
       if (w.overcurrent) out.add(which + " overcurrent");

@@ -78,6 +78,10 @@ OVERRUN_MS = 25.0
 RADIO = "/RealOutputs/Radio/Connected"
 RADIO_MISS_S = 7.0
 RADIO_REBOOT_S = 25.0
+# Decision 492: a reboot counted this soon before the same controller drops off the CAN bus is not a reboot. A
+# library from before 2026-12-27 read the reset flag from a fault report that had already timed out
+# (dslog.REBOOT_DOUBT_S: the same number, for the same line in a Driver Station log).
+REBOOT_DOUBT_S = 2.0
 FAULTS = "/RealOutputs/SlothTune/Faults/"
 BROWNOUT = "/RealOutputs/SlothTune/Brownout/"
 BROWNOUT_JOIN_S = 0.5
@@ -788,9 +792,12 @@ def summarize(series, wiring_map=None):
     drops = []
     for m in motors_in(series):
         b = f"/RealOutputs/Motors/{m}/"
-        for t, dur in _rising(series.get(b + "Present"), lambda v: v is False or v == 0):
+        gone = _rising(series.get(b + "Present"), lambda v: v is False or v == 0)
+        for t, dur in gone:
             drops.append((t, dur, m))
         for t, n in _increments(series.get(b + "Resets")):
+            if any(0 <= g - t <= REBOOT_DOUBT_S for g, _ in gone):
+                continue        # decision 492: counted as it dropped off the bus
             ev(t, "warn", f"{m} lost power and rebooted.", "power_path",
                {"devices": [m], "pdh_port": ports.get(m)}, kind="reboot")
         for t, n in _increments(series.get(b + "Brownouts")):

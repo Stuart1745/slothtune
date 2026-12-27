@@ -675,6 +675,10 @@ _CAN_GONE = re.compile(r"\[motors\] ([^\[\]:.]{1,40}?) dropped off the CAN bus")
 # Decision 490: the same check saying a controller restarted because its power dropped out (MotorGuard.java).
 _REBOOTED = re.compile(r"\[motors\] ([^\[\]:.]{1,40}?) rebooted: it lost power")
 REBOOT_NEAR_S = 5.0             # a reboot this soon before controllers dropped off the bus is the same trouble
+# Decision 492: a library from before 2026-12-27 read the reset flag from a fault report that had already timed
+# out as a controller dropped (REVLib said so in the same instant, in the one saved session with the line). So
+# a reboot said this soon before the same controller is said to drop is not counted as a reboot.
+REBOOT_DOUBT_S = 2.0
 _GYRO_SET = re.compile(r"(\d+) settings could not be applied to Canandgyro\[device_id=(\d+)\]")
 _CAMERA = (("none", re.compile(r"Could not find \*\*any\*\* PhotonVision coprocessors")),
            ("name", re.compile(r"PhotonVision coprocessor at path (\S+) not found on NetworkTables")),
@@ -743,9 +747,11 @@ def _told(events):
     as the code set it up. ``spark_quiet`` ``[{"id", "kind", "said", "times", "from_s", "to_s"}]`` (decision
     485): a SPARK whose own reports stopped coming, with the first and last second REVLib said so.
     ``can_gone`` ``[{"name", "times", "at_s"}]``: Sloth Tune's motor check, off the CAN bus, with the second
-    it first said so. ``rebooted`` ``[{"name", "times", "at_s", "then_gone_s"}]`` (decision 490): the same check
-    saying a controller restarted because it lost power, when it first said so, and how long after it a
-    controller dropped off the bus (only when one did within :data:`REBOOT_NEAR_S`). ``gyro_config`` ``[{"id", "settings"}]``. ``camera`` ``[{"kind", "name", "times", "span_s"}]``:
+    it first said so, and ``said_reboot_s`` when the check said that controller had rebooted this long before
+    (within :data:`REBOOT_DOUBT_S`: not a reboot, decision 492). ``rebooted`` ``[{"name", "times", "at_s",
+    "then_gone_s"}]`` (decision 490): the same check saying a controller restarted because it lost power, when it
+    first said so, and how long after it another controller dropped off the bus (only when one did within
+    :data:`REBOOT_NEAR_S`); never one said as the controller itself dropped. ``gyro_config`` ``[{"id", "settings"}]``. ``camera`` ``[{"kind", "name", "times", "span_s"}]``:
     PhotonLib's "none" (no camera computer), "name", "started", "clock" or "version" (with ``lib`` and
     ``coprocessor``). ``rails`` ``{"5V": 2}``: the roboRIO's own rails that faulted. ``timeouts`` ``[{"at_s", "n"}]`` (decision
     478): each time the roboRIO's count of communication timeouts went up, and by how many;
@@ -870,14 +876,23 @@ def _told(events):
     if gone:        # in the order they dropped
         out["can_gone"] = [{"name": n, "times": len(secs), "at_s": min(secs)} for n, secs in gone.items()]
     if reboots:     # in the order they rebooted
-        drops = [g for ts in gone_at.values() for g in ts]
-        out["rebooted"] = []
+        real = []
         for n, ts in sorted(reboots.items(), key=lambda kv: min(kv[1])):
+            # Decision 492: said as the controller itself dropped off the bus, it is not a reboot.
+            own = gone_at.get(n) or []
+            doubt = [g - x for x in ts for g in own if 0 <= g - x <= REBOOT_DOUBT_S]
+            if doubt:
+                next(g for g in out["can_gone"] if g["name"] == n)["said_reboot_s"] = round(min(doubt), 1)
+            ts = [x for x in ts if not any(0 <= g - x <= REBOOT_DOUBT_S for g in own)]
+            if not ts:
+                continue
             d = {"name": n, "times": len({int(x) for x in ts}), "at_s": round(min(ts), 1)}
-            ahead = [g - x for x in ts for g in drops if 0 <= g - x <= REBOOT_NEAR_S]
+            ahead = [g - x for x in ts for m, gs in gone_at.items() if m != n for g in gs if 0 <= g - x <= REBOOT_NEAR_S]
             if ahead:
                 d["then_gone_s"] = round(min(ahead), 1)
-            out["rebooted"].append(d)
+            real.append(d)
+        if real:
+            out["rebooted"] = real
     if gyro:
         out["gyro_config"] = [{"id": i, "settings": gyro[i]} for i in sorted(gyro)]
     if cams:
@@ -1148,11 +1163,18 @@ def told_findings(told, where="In the last session"):
         ahead = [r for r in told.get("rebooted") or [] if r.get("then_gone_s") is not None]
         if ahead:
             r = min(ahead, key=lambda d: d["then_gone_s"])
-            others = [g for g in gone if g["name"] != r["name"]]
-            why += (f" {r['name']} had rebooted {_before(r['then_gone_s'])} (it lost power for a moment). A CAN cable "
-                    "that comes loose doesn't restart a controller, so power was part of it: check the power to "
-                    f"{r['name']} first (its PDH port, breaker, power leads and connectors), "
-                    + ("then to the others that dropped, " if others else "") + "then the CAN cable.")
+            why += (f" {r['name']} had rebooted {_before(r['then_gone_s'])} (it lost power for a moment) and stayed on "
+                    "the bus. A CAN cable that comes loose doesn't restart a controller, so power was part of it: check "
+                    f"the power to {r['name']} first (its PDH port, breaker, power leads and connectors), then to the "
+                    "ones that dropped, then the CAN cable.")
+        # Decision 492: a reboot said as the controller itself dropped is not counted.
+        said = [g for g in gone if g.get("said_reboot_s") is not None]
+        if said:
+            why += (f" The motor check also said {_and([g['name'] for g in said])} had rebooted, "
+                    f"{_before(min(g['said_reboot_s'] for g in said))} dropping. That is not counted as a reboot: a "
+                    "Sloth Tune library from before 2026-12-27 could read that flag from a report that had already "
+                    "timed out as the controller dropped. If the library on the robot is newer, it did lose power: "
+                    "check its power leads too.")
         if same:
             last = max(q["to_s"] for q in same)
             why += (f" REVLib said so too, of {_and([spark_name(q) for q in same])}: "
@@ -1174,9 +1196,9 @@ def told_findings(told, where="In the last session"):
         ahead = [r for r in reb if r.get("then_gone_s") is not None]
         if ahead and gone:
             r = min(ahead, key=lambda d: d["then_gone_s"])
-            why += (f" {_and([g['name'] for g in gone])} dropped off the CAN bus {_after(r['then_gone_s'])} (that line): "
-                    "the same trouble, and power was part of it (a CAN cable that comes loose doesn't restart a "
-                    "controller).")
+            why += (f" {_and([g['name'] for g in gone if g['name'] != r['name']])} dropped off the CAN bus "
+                    f"{_after(r['then_gone_s'])} (that line): the same trouble, and power was part of it (a CAN cable "
+                    "that comes loose doesn't restart a controller).")
         add("rebooted", "dslog-rebooted", "warn",
             f"{_and([r['name'] for r in reb])} rebooted: {'it' if one else 'they'} lost power for a moment"
             + (f", {_n_times(reb[0]['times'])}" if one and reb[0]["times"] > 1 else ""), why,
