@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 496)
+## Through the night (2026-12-26 to 27, decisions 475 to 497)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -838,6 +838,16 @@ sessions). Two sweeps came back clean. Two found gaps.
   *The one saved session with drops reads "never said any of them was back": five controllers,
   none back in the minute the session went on. No saved session has a blink: made-up lines
   only.*
+- **497. Controllers that didn't answer at startup, with the hub off the bus too.** In the
+  session where the robot code never finished starting, the finding listed what a controller
+  that doesn't answer can be: no power, a loose CAN plug, an ID that isn't the one the code
+  names, a busy bus. In that same session the hub's readings never changed (493): it was off
+  the bus before the session began, and it has power whenever the roboRIO does. So the bus
+  itself is broken somewhere, and the likeliest place for those controllers is past the break
+  with the hub. Both findings (the controllers that didn't answer, and the code that never
+  started) now say so, and to look for that break before the controllers' power or IDs.
+  *Only when the hub was already off as the session began: one that went off later may have
+  gone after the code had started. Read on that one saved session.*
 
 Looked at and left alone, so nobody chases them again:
 

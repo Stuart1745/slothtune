@@ -1562,6 +1562,16 @@ def _pdh_checks(s, where, out):
     before, after = pg.get("can_before"), pg.get("can_after")
     if before and after is not None and before - after >= 10 and after <= 0.75 * before:
         why += f" The CAN bus load fell from {before}% to {after}% in the same second: other devices went with it."
+    # Decision 497: controllers that didn't answer as the code set them up, with the PDH off the bus before the
+    # session began. The PDH has power, so the bus is broken somewhere: most likely where they are too.
+    if pg["from_start"] and (s.get("told") or {}).get("spark_config"):
+        for c in out:
+            if c["id"] in ("dslog-spark-config", "dslog-no-code"):
+                c["why"] += (" The PDH was off the CAN bus " + ("all through this session" if pg["to_end"] else
+                                                                "as this session began")
+                             + " too (its own line here), and it has power whenever the roboRIO does: there is a break in "
+                             "the CAN wiring, and these controllers are most likely past it with the PDH. Look for that "
+                             "break before their power or their IDs.")
     for c in out if pdh_with(s) else []:
         if c["id"] == "dslog-can-gone":
             # With the PDH gone in the same moment it was the bus, whichever library said so.
