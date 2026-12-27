@@ -679,6 +679,7 @@ REBOOT_NEAR_S = 5.0             # a reboot this soon before controllers dropped 
 # out as a controller dropped (REVLib said so in the same instant, in the one saved session with the line). So
 # a reboot said this soon before the same controller is said to drop is not counted as a reboot.
 REBOOT_DOUBT_S = 2.0
+_NEWER_LIBRARY = " If the library on the robot is newer, it did lose power: check its power leads too."
 _GYRO_SET = re.compile(r"(\d+) settings could not be applied to Canandgyro\[device_id=(\d+)\]")
 _CAMERA = (("none", re.compile(r"Could not find \*\*any\*\* PhotonVision coprocessors")),
            ("name", re.compile(r"PhotonVision coprocessor at path (\S+) not found on NetworkTables")),
@@ -1173,8 +1174,7 @@ def told_findings(told, where="In the last session"):
             why += (f" The motor check also said {_and([g['name'] for g in said])} had rebooted, "
                     f"{_before(min(g['said_reboot_s'] for g in said))} dropping. That is not counted as a reboot: a "
                     "Sloth Tune library from before 2026-12-27 could read that flag from a report that had already "
-                    "timed out as the controller dropped. If the library on the robot is newer, it did lose power: "
-                    "check its power leads too.")
+                    "timed out as the controller dropped." + _NEWER_LIBRARY)
         if same:
             last = max(q["to_s"] for q in same)
             why += (f" REVLib said so too, of {_and([spark_name(q) for q in same])}: "
@@ -1386,6 +1386,99 @@ RIO_VOLTS = 1.0                 # with no roboRIO the battery reads 0
 _PROGRAM_START = "Robot program starting"
 
 
+# Decision 493: the Driver Station logs the PDH's 24 channel currents every 20 ms. While current flows they
+# never read the same for long (0.2 s at most in 48 real sessions). The same row for PDH_STUCK_S, with
+# PDH_STUCK_A or more in a channel and the roboRIO still heard, is the roboRIO repeating the last report it
+# got from the PDH: the PDH is off the CAN bus. In the one real case it stayed so for the rest of the session
+# and all through the next.
+PDH_STUCK_S = 2.0
+PDH_STUCK_A = 2.0
+PDH_HEARD = 10                  # this many different battery/CPU/CAN readings in the run: the roboRIO was heard
+PDH_CAN_S = 1.0                 # the CAN bus load is read over this long before and after it stopped
+PDH_WITH_S = 5.0                # controllers said to drop this soon after it went are the same break
+
+
+def pdh_gone(log):
+    """Decision 493: when the PDH stopped reporting on the CAN bus, from its readings going stuck. None when
+    they never did, or the log can't say: no PDH rows, or no current flowing (a row of zeros repeats anyway).
+
+    ``at_s``: when its readings stopped changing; ``length_s``: for how long; ``to_end``: still so when the
+    log ends; ``from_start``: nothing else was read before it (it stopped before this log began); ``amps``:
+    what the stuck row adds up to; ``times``: how often it happened; ``can_before`` and ``can_after``: the
+    CAN bus load (%) over :data:`PDH_CAN_S` before and after, None when it was so from the start."""
+    rows = log.get("pdh_amps") or []
+    n, need, runs, i = len(rows), int(round(PDH_STUCK_S / PERIOD)), [], 0
+    while i < n:
+        r = rows[i]
+        if not r or max(r) < PDH_STUCK_A:
+            i += 1
+            continue
+        j = i + 1
+        while j < n and rows[j] == r:
+            j += 1
+        if j - i >= need and len({(round(log["volts"][x], 3), round(log["cpu"][x], 3), round(log["can"][x], 3))
+                                  for x in range(i, j)}) >= PDH_HEARD:
+            runs.append((i, j))
+        i = j
+    if not runs:
+        return None
+    a, b = runs[0]
+    start = not any(r and max(r) > 0 for r in rows[:a])
+    k = int(round(PDH_CAN_S / PERIOD))
+    pct = lambda xs: round(100 * sum(xs) / len(xs)) if xs else None  # noqa: E731
+    return {"at_s": round(a * PERIOD, 1), "length_s": round((b - a) * PERIOD, 1), "to_end": b >= n - 2, "from_start": start,
+            "amps": round(sum(rows[a])), "times": len(runs),
+            "can_before": None if start else pct(log["can"][max(0, a - k):a]),
+            "can_after": None if start else pct(log["can"][a:a + k])}
+
+
+def pdh_gone_words(pg):
+    """One sentence for when the PDH's readings went stuck."""
+    if pg.get("from_start"):
+        return (f"The PDH's readings never changed in this session ({pg['length_s']:g} s, stuck at {pg['amps']:g} A in "
+                "all): it was off the CAN bus before the session began.")
+    return (f"The PDH's readings stopped changing at {pg['at_s']:g} s "
+            + ("and stayed stuck to the end of the session" if pg.get("to_end") else "and stayed stuck")
+            + f" ({pg['length_s']:g} s): it was off the CAN bus."
+            + (f" It happened {_n_times(pg['times'])}." if pg.get("times", 1) > 1 else ""))
+
+
+def _pdh_checks(s, where, out):
+    """Decision 493: the check for a PDH that went off the bus. Controllers the motor check said dropped in
+    the same moment get a sentence too (in ``out``, the checks so far): the PDH has power whenever the
+    roboRIO does, so what took them all was the CAN wiring and not their power."""
+    pg = s.get("pdh_gone")
+    if not pg:
+        return []
+    if pg["from_start"]:
+        title = "The PDH was off the CAN bus" + (" all session" if pg["to_end"] else " as the session began")
+        seen = (f"read the same in every record from the start ({pg['length_s']:g} s), adding up to {pg['amps']:g} A: the last "
+                "report the roboRIO got from the PDH, before this session began")
+    else:
+        title = (f"The PDH went off the CAN bus at {pg['at_s']:g} s "
+                 + ("and stayed off" if pg["to_end"] else f"for {pg['length_s']:g} s")
+                 + (f", {_n_times(pg['times'])} in all" if pg["times"] > 1 else ""))
+        seen = (f"read the same from {pg['at_s']:g} s " + ("to the end of the session " if pg["to_end"] else "")
+                + f"({pg['length_s']:g} s), adding up to {pg['amps']:g} A")
+    why = (f"{where}, the PDH's 24 channel currents, which the Driver Station logs every 20 ms, {seen}. While current "
+           "flows they never read the same for more than a fraction of a second: the roboRIO was repeating the last "
+           "report it got. The PDH has power whenever the roboRIO does (it feeds it), so this is the CAN wiring: the "
+           "PDH's own CAN plug, or a break in the chain between the roboRIO and it.")
+    before, after = pg.get("can_before"), pg.get("can_after")
+    if before and after is not None and before - after >= 10 and after <= 0.75 * before:
+        why += f" The CAN bus load fell from {before}% to {after}% in the same second: other devices went with it."
+    gone = [g for g in (s.get("told") or {}).get("can_gone") or []
+            if not pg["from_start"] and pg["at_s"] - 1 <= g["at_s"] <= pg["at_s"] + PDH_WITH_S]
+    for c in out if gone else []:
+        if c["id"] == "dslog-can-gone":
+            # With the PDH gone in the same moment it was the bus, whichever library said so.
+            c["why"] = c["why"].replace(_NEWER_LIBRARY, "")
+            c["why"] += (f" The PDH went off the bus with them, at {pg['at_s']:g} s (its own line here). The PDH has power "
+                         "whenever the roboRIO does, so this was not the power to these controllers: it is one break in "
+                         "the CAN wiring, between the devices that stayed on the bus and the ones that left it.")
+    return [_check("dslog-pdh-gone", "warn", title, why)]
+
+
 def starting(log, events=()):
     """Decision 486: ``(starting_s, no_code)``. ``starting_s``: how long the roboRIO answered before the
     robot code first reported (to the end of the session when it never did); None when no roboRIO did:
@@ -1428,7 +1521,8 @@ def summary(log, events=(), name="", tests=None):
     483): they are not in ``brownouts``, and what the voltage read then is not in ``min_volts``.
     ``coming_up``: the short gaps as the link came up (:func:`link`, decision 484): they are not in ``drops``.
     ``starting_s`` and ``no_code``: how long the roboRIO answered before the robot code reported, and when
-    that was longer than a start takes (:func:`starting`, decision 486).
+    that was longer than a start takes (:func:`starting`, decision 486). ``pdh_gone``: when the PDH's
+    readings went stuck, which is the PDH off the CAN bus (:func:`pdh_gone`, decision 493).
 
     Decision 474: ``tests`` is when Sloth Tune's own tests ran (:func:`test_windows` when not given). A
     stall that came as one started or ended has ``"test"``, and is left out of ``stall_clues``."""
@@ -1458,7 +1552,7 @@ def summary(log, events=(), name="", tests=None):
     msgs = Counter(re.sub(r"\d+(\.\d+)?", "#", t)[:160] for _, t in events if t and "ping results" not in t.lower())
     starting_s, no_code = starting(log, events)
     return {"name": name, "duration_s": round(len(conn) * PERIOD, 1), "heard_s": round(len(on) * PERIOD, 1),
-            "starting_s": starting_s, "no_code": no_code,
+            "starting_s": starting_s, "no_code": no_code, "pdh_gone": pdh_gone(log),
             "enabled_s": round(sum(log["enabled"]) * PERIOD, 1), "drops": drops, "stalls": stalls,
             "coming_up": sum(1 for x in lk["drops"] if x.get("up")),
             "trip_ms": {"median": _pct(trip, 0.5), "p95": _pct(trip, 0.95), "max": max(trip) if trip else None},
@@ -1985,6 +2079,7 @@ def checks(s):
         out.append(_check("dslog-stall-tests", "info", "The robot loop paused only as Sloth Tune's tests started and ended",
                           "No other freeze while enabled. " + own.replace(" more came", " came", 1)))
     out += [_check(f["id"], f["level"], f["title"], f["why"]) for f in told_findings(s.get("told"), where)]
+    out += _pdh_checks(s, where, out)
     out += _storage_checks(s.get("rio"))
     w = s.get("while_enabled")
     if w:

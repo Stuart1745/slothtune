@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 492)
+## Through the night (2026-12-26 to 27, decisions 475 to 493)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -778,6 +778,23 @@ sessions). Two sweeps came back clean. Two found gaps.
   bus in one instant is one break in the CAN wiring, not a power fault. Not run on a robot: the
   guard is the call the library already uses at startup, and step 4 below checks that a real
   reboot is still seen.*
+- **493. The power distribution hub going off the CAN bus, read from the Driver Station's own
+  records.** The Driver Station logs the hub's 24 channel currents every 20 ms, and the roboRIO
+  gets them from the hub over CAN. While current flows they never read the same for long: in 48
+  saved sessions, 0.2 s at most, except the two of decision 492, where one row repeats from
+  22.9 s to the end of that session and all through the next. So the same row for two seconds,
+  with 2 A or more in a channel and the roboRIO itself still heard (its battery, CPU and CAN
+  load readings still moving), is the roboRIO repeating the hub's last report: the hub is off
+  the bus. A session that has it gets a finding with when it went, whether it came back, and the
+  CAN bus load before and after when that fell too. After the match gets a row, "The PDH went
+  off the CAN bus", and Troubleshoot's CAN plug check takes it as evidence. It needs no word
+  from the robot code, so it also reads sessions where the code never started and robots with
+  no Sloth Tune library. And it settles power against wiring: the hub has power whenever the
+  roboRIO does, so controllers the motor check says dropped within five seconds of it get one
+  more sentence, that this was one break in the CAN wiring and not their power.
+  *Only those two sessions have it, out of 48; the other 46 read as before. A row of zeros, or
+  under 2 A, says nothing either way: a robot sitting disabled can't show it. Not read from a
+  match log yet.*
 
 Looked at and left alone, so nobody chases them again:
 
@@ -853,7 +870,9 @@ least time, about an hour for both robots.
    were still stuck at the same numbers all through the next session. Six devices went off the bus
    in one instant, the hub among them, and the hub had power (it feeds the roboRIO, which kept
    running). So look for one break in the CAN wiring, between the devices that stayed and those
-   six: a plug pulled out or a wire broken, not a power fault (decision 492). When it is fixed,
+   six: a plug pulled out or a wire broken, not a power fault (decision 492). Sloth Tune now says
+   so itself: that session and the one after it each have the finding "The PDH went off the CAN
+   bus" (decision 493), and a session recorded after the repair should not. When it is fixed,
    with the robot disabled, pull one mechanism controller's breaker out of the hub for a second
    and push it back (decisions 491 and 492): the motor check should say it rebooted, and the link
    check should count no new freeze of the robot program.

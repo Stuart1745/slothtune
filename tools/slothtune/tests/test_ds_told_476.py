@@ -243,7 +243,9 @@ class Troubleshoot(unittest.TestCase):
         # dslog-laptop-cpu (decision 482) shares a check with them: the laptop's own reading, not said in words.
         # dslog-no-code (decision 486) shares the crash's check: the log's records, not said in words.
         # dslog-stall shares the loop check with the library's own word (decision 488): the log's records again.
-        wired = {x for ids in self.WIRED.values() for x in ids} - {"dslog-laptop-cpu", "dslog-no-code", "dslog-stall"}
+        # dslog-pdh-gone shares the CAN plug check with the drops (decision 493): the log's records once more.
+        wired = ({x for ids in self.WIRED.values() for x in ids}
+                 - {"dslog-laptop-cpu", "dslog-no-code", "dslog-stall", "dslog-pdh-gone"})
         self.assertEqual(wired, IDS - {"dslog-rails", "dslog-estop"},
                          "the rails have no check that asks about them; an E-stop in an older session is not the "
                          "robot E-stopped now, which the robot itself says (decision 479)")

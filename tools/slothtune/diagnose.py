@@ -2086,6 +2086,9 @@ MORE_EVIDENCE[("jerky", "No loop overruns")]["net"].append("dslog-late-loops")
 # two checks that ask whether the power connections are sound.
 MORE_EVIDENCE[("cuts_out", "Powerpoles clicked and flush")] = {"net": ["dslog-rebooted"]}
 MORE_EVIDENCE[("cuts_out", "PDH terminals clamped")] = {"net": ["dslog-rebooted"]}
+# Decision 493: the PDH going off the bus (its readings stuck in the Driver Station's log) is the CAN wiring.
+MORE_EVIDENCE[("cuts_out", "CAN plugs latched")]["net"].append("dslog-pdh-gone")
+MORE_EVIDENCE[("hit_wall", "CAN plugs latched")]["net"].append("dslog-pdh-gone")
 # Decision 479: what the robot itself says right now (live_checks). Connected, the first check of
 # "won't enable" is answered: E-stopped or not.
 MORE_EVIDENCE[("wont_enable", "Not E-stopped")] = {"live": ["live-estop"]}

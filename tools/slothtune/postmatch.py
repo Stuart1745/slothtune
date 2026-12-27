@@ -1070,6 +1070,21 @@ CATALOG = {
             _c("less common", "The stick is there but can't be written: the wrong format, or full", "The robot "
                "code's first messages in the Driver Station say where it logs.", "Format it FAT32, or empty it.")],
         "learn": []},
+    "pdh_gone": {
+        "title": "The PDH went off the CAN bus", "level": "bad",
+        "what": "The Driver Station logs the PDH's channel currents every 20 ms. They stopped changing while current "
+                "was flowing: the roboRIO was repeating the last report it got, so it no longer heard the PDH on the "
+                "CAN bus. The PDH has power whenever the roboRIO does, so this is the CAN wiring and never a power fault.",
+        "causes": [
+            _c("common", "A break in the CAN chain before the PDH: a plug pulled out or a wire broken. Every device "
+               "after the break goes with it", "Which controllers dropped off the bus in the same moment (their own "
+               "row). The break is between the last device that stayed and the first that left.", "Re-seat and latch "
+               "that plug, or replace the damaged cable. Then tug each CAN plug with the robot on."),
+            _c("common", "The PDH's own CAN plug", "Nothing else dropped with it. With the robot on, wiggle the CAN "
+               "plug at the PDH and watch its status light.", "Re-seat it; re-strip and re-clamp wires that pull out."),
+            _c("rare", "The PDH itself", "Does the REV Hardware Client find it over USB?", "Update its firmware; "
+               "replace it if it stays gone.")],
+        "learn": ["can_bus", "pdh"]},
     "rio_storage": {
         "title": "The roboRIO's storage is nearly full", "level": "warn",
         "what": "The roboRIO has little storage left. Logs stop being kept, and a deploy can fail.",
@@ -1515,6 +1530,8 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
             lap = dslog.laptop_battery(d)        # decision 482: only when it was low, or the link suffered too
             if lap and lap["level"] == "warn":
                 add("ds_battery", None, i, lap["title"] + ".", dsrc)
+            if d.get("pdh_gone"):                # decision 493
+                add("pdh_gone", None, i, dslog.pdh_gone_words(d["pdh_gone"]), dsrc)
             nc = d.get("no_code")                # decision 486
             if nc and nc.get("never"):
                 add("no_code", None, i, f"The roboRIO answered for {nc['s']:.0f} s and the robot code never reported: "
