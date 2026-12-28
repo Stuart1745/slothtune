@@ -220,10 +220,51 @@ def waits(project):
     return F
 
 
+SET_UP = re.compile(r"\bAutoBuilder\s*\.\s*configure\s*\(")
+ALWAYS = re.compile(r"\(\s*\)\s*->\s*(?:\{\s*return\s+)?(true|false)\s*(?:;\s*\})?")
+
+
+def auto_setup(project):
+    """Decision 566: what ``AutoBuilder.configure`` (PathPlannerLib 2026.1.2) is handed: its third argument is the
+    robot's own speeds, its fourth drives by them, its seventh says when to mirror a path. Read from the words
+    in the call itself: a method of the team's own with a neutral name says nothing here."""
+    from .yagslcfg import _f
+    F = []
+    for rel, name, src in _own_files(project):
+        for m in SET_UP.finditer(src):
+            a = systems._arguments(src, m.end())
+            if len(a) < 7:
+                continue
+            manual = lambda text, rel=rel: {"kind": "manual", "file": rel, "instruction": text}   # noqa: E731
+            if re.search(r"(?i)\bget\w*field\w*(?:velocity|speed)|\bfield\w*speeds\b", a[2]) and "toRobotRelative" not in a[2] \
+                    and "fromFieldRelative" not in a[2]:
+                F.append(_f("error", "auto_field_speeds", f"{name} gives PathPlanner the robot's speeds in the field's directions",
+                            "PathPlanner takes them as the robot's own forward and left. They agree while the robot faces away from the "
+                            "blue wall; turned, it corrects for a motion that isn't there and leaves the path.",
+                            manual("Give AutoBuilder.configure the robot-relative speeds: with YAGSL, getRobotVelocity.")))
+            if re.search(r"\bdriveFieldOriented\b|\bdriveFieldRelative\b|\bfromFieldRelativeSpeeds\b|\bfromRobotRelativeSpeeds\b", a[3]):
+                F.append(_f("error", "auto_field_output", f"{name} drives PathPlanner's speeds in the field's directions",
+                            "PathPlanner sends the robot's own forward and left. Driven as the field's, a robot that isn't facing away "
+                            "from the blue wall goes off in another direction.",
+                            manual("In AutoBuilder.configure, drive by them as they are: with YAGSL, setChassisSpeeds(speeds).")))
+            flip = ALWAYS.fullmatch(a[6])
+            fix = manual("As the seventh argument of AutoBuilder.configure: () -> DriverStation.getAlliance().map(a -> a == "
+                         "DriverStation.Alliance.Red).orElse(false)")
+            if flip and flip.group(1) == "false":
+                F.append(_f("warn", "auto_never_mirrored", f"{name} never mirrors its paths for the red alliance",
+                            "Paths are drawn from the blue side. On red this robot drives the blue path as it is drawn, from the wrong end of "
+                            "the field. (On purpose if the team draws its red autos by hand.)", fix))
+            elif flip:
+                F.append(_f("error", "auto_always_mirrored", f"{name} mirrors its paths on the blue alliance too",
+                            "Paths are drawn from the blue side, and a blue robot must drive them as they are.", fix))
+    return F
+
+
 def findings(project):
     """Rows for the configuration check (:func:`yagslcfg.lint`), one of each kind for a file."""
     from .yagslcfg import _f
-    F = unseen_sensors(project) + unsaved_sparks(project) + unlimited_sparks(project) + ports_twice(project) + waits(project)
+    F = unseen_sensors(project) + unsaved_sparks(project) + unlimited_sparks(project) + ports_twice(project) + waits(project) \
+        + auto_setup(project)
     for rel, raw in sorted((getattr(project, "java", None) or {}).items()):
         if "setSetpoint" not in raw and "setReference" not in raw:
             continue

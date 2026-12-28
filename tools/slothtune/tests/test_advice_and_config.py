@@ -172,8 +172,10 @@ class CrossReferenceTest(unittest.TestCase):
             self.assertIn(sym, known, f"monitor rule {rule}")
 
     def test_lint_and_monitor_evidence_exist(self):
-        with open(os.path.join(PKG, "yagslcfg.py"), encoding="utf-8") as fh:
-            src = fh.read()
+        src = ""
+        for name in ("yagslcfg.py", "loopcode.py"):
+            with open(os.path.join(PKG, name), encoding="utf-8") as fh:
+                src += fh.read()
         lint_ids = set(re.findall(r'_f\(\s*[^,]+,\s*f?"([\w{}]+)"', src))
         lint_ids |= {"drive_f_ignored", "angle_f_ignored"}
         with open(os.path.join(PKG, "brownout.py"), encoding="utf-8") as fh:

@@ -724,6 +724,26 @@ SYMPTOMS = [
         "title": "Autos end in the wrong place",
         "looks_like": "Paths run but finish off target, or drift through the path.",
         "checks": [
+            check("Was the robot set down where the auto starts, facing the way PathPlanner shows?",
+                  "PathPlanner, the auto's first path: its start, and the robot's heading there. Measure from the wall "
+                  "or a tape mark to the robot.", DISABLED,
+                  "Reset Odom tells the robot it is at the start of the auto, wherever it stands. An inch or a "
+                  "degree off there stays for the whole auto, and a degree is 2 inches after 10 feet.",
+                  "Mark the start, or push the bumpers against something on the field, and set the robot down there "
+                  "each time.", None, tier=1, short="Set down where the auto starts"),
+            check("Right on blue, wrong on red? Does the code mirror its paths for red, and only for red?",
+                  "Config tab, or the seventh argument of AutoBuilder.configure in the drive code.", LAPTOP,
+                  "Paths are drawn from the blue side. Not mirrored, a red robot drives the blue path from the "
+                  "wrong end of the field.",
+                  "Have it return true when DriverStation.getAlliance() is red, asked each time. Redeploy.", None,
+                  {"lint": ["auto_never_mirrored", "auto_always_mirrored"]}, tier=1, short="Paths mirrored for red only"),
+            check("Good while it faces forward, off once it turns? Are the speeds PathPlanner reads and sends the robot's own?",
+                  "Config tab, or the third and fourth arguments of AutoBuilder.configure: getRobotVelocity and "
+                  "setChassisSpeeds on YAGSL.", LAPTOP,
+                  "Speeds in the field's directions match the robot's own only while it faces away from the blue "
+                  "wall. Turned, it leaves the path.",
+                  "Give PathPlanner robot-relative speeds, and drive its speeds as robot-relative. Redeploy.", None,
+                  {"lint": ["auto_field_speeds", "auto_field_output"]}, tier=1, short="PathPlanner uses robot speeds"),
             check("Does PathPlanner's robot config match YAGSL's?", "Config tab.", DISABLED,
                   "PathPlanner is planning for a different robot.",
                   "Fix the listed values in the PathPlanner app.", None,

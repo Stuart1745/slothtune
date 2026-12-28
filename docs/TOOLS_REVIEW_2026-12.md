@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 565)
+## Through the night (2026-12-26 to 27, decisions 475 to 566)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1215,6 +1215,10 @@ Looked at and left alone, so nobody chases them again:
   group or the auto period ended. It says what the log shows and judges nothing, because an intake that stops with its path is often meant
   to. Read back from a simulator log of "W auto": four paths, the wait, and the four steps whose names aren't registered.
   Recommendation: keep.
+- **566. Autos that end in the wrong place: three causes nobody asked about.** Troubleshoot now starts with whether the robot was set down
+  where the auto starts. The configuration check reads what the code hands `AutoBuilder.configure`: field-relative speeds where PathPlanner
+  wants the robot's own (right until the robot turns), paths never mirrored for red, or mirrored on blue too. A method of the team's own
+  whose name doesn't say is left alone. Both robots and Examples are set up right. Recommendation: keep.
 
 ## When the robots are back, in order
 
