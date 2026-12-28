@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 576)
+## Through the night (2026-12-26 to 27, decisions 475 to 579)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1253,6 +1253,16 @@ Looked at and left alone, so nobody chases them again:
   longer counts them. The bars still show each group. Recommendation: keep.
 - **576. The simulator's command can be pasted.** With the roboRIO 1 robot picked, the page showed its name without quotes, which a
   terminal reads as two words. Three hints too long for their boxes are shorter. Recommendation: keep.
+- **577. A saved run you open stays open.** Every saved run that wasn't a steering test (drive speed, feedforward, slip, spin and the
+  rest) showed for a moment, then gave way to the newest steering run, with that run's advice. Tune now switches to the opened run's
+  own test and leaves it there. Found by opening one run of each of the 33 kinds saved on this laptop. Recommendation: keep.
+- **578. A mechanism's saved run has its graph.** Runs from Systems, the CAN load test, the motor test and the port finder said "No data
+  yet" over the drive train's legend. They are drawn from what they recorded, in the mechanism's own units, and a run with nothing to
+  draw says so. Recommendation: keep.
+- **579. Hold to run shows for the Heading test.** The page's list of tests that move a motor left Heading out, so it never showed Hold
+  to run for it: the robot waited for a hold that only a controller could give. The robot itself always asked for the hold, so nothing
+  could move without one. A test now compares the page's list with the robot code's.
+  Recommendation: keep.
 
 ## When the robots are back, in order
 

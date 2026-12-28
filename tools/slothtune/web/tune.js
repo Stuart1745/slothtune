@@ -746,6 +746,41 @@ const Tune = (() => {
         const p = ch[`m${i}.pos`] || [], p0 = p.find(Number.isFinite);
         out.push({ x: t, y: p.map(v => v == null || p0 == null ? null : (v - p0) / (Math.PI * d * 0.0254) * 360), color: COLORS[i % 4], alpha: a, label: label(i) });
       }
+    } else out.push(...otherSeries(doc, ch, t).map(s => Object.assign(s, faded ? { alpha: a, label: null } : {})));
+    return out;
+  }
+
+  // Decision 578: the runs other pages make (a mechanism's, a motor's, the CAN bus's), opened from Runs. They said
+  // "No data yet" over the drive train's legend, with everything they recorded left out. In the mechanism's own
+  // units, as Systems draws them; a line with no reading in it is left out.
+  const mechOf = doc => { const r = doc.report || {}; return r.system || r.limits || {}; };
+  function otherSeries(doc, ch, t) {
+    const rep = doc.report || {}, m = mechOf(doc), k = U.sys(m.units).k, out = [];
+    const pos = doc.test === "system_limits" || m.kind === "PIVOT" || m.kind === "ELEVATOR";
+    const line = (y, label, color, more) => (y || []).some(v => v != null && isFinite(v)) && out.push(Object.assign({ x: t, y, color, width: 1.8, label }, more));
+    const told = { dash: [5, 4], width: 1.4, learn: "setpoint" }, named = m.name || "where it is";
+    if (doc.test === "system_step") {
+      line(times(ch.goal, k), "goal", "--muted", { dash: [2, 3], width: 1, learn: "motion_profile" });
+      line(rep.told && ch.told ? ch.told.map(v => v == null ? v : (rep.told[0] * v + rep.told[1]) * k) : times(ch.sp, k), "told", "--sp", told);
+      line(times(pos ? ch.pos : ch.vel, k), named, COLORS[0], { learn: "measurement" });
+    } else if (doc.test === "system_id") {
+      line(times(pos ? ch.pos : ch.vel, k), named, COLORS[0], { learn: "measurement" });
+      line(ch.cmd, "volts asked (right axis)", "--sp", { axis: 2, dash: [5, 4], width: 1.2, unit: "V", learn: "control_effort" });
+    } else if (doc.test === "system_limits") {
+      line(times(ch.pos, k), named, COLORS[0], { learn: "measurement" });
+    } else if (doc.test === "system_hold") {
+      line(ch.limit, "current limit", "--sp", { dash: [5, 4], width: 1.4, learn: "current_limit" });
+      line(ch.amps, "amps", COLORS[0], { learn: "measurement" });
+    } else if (doc.test === "system_piece") {
+      line(ch.amps, "amps", COLORS[0], { learn: "measurement" });
+    } else if (doc.test === "can_load") {
+      line(times(ch.util, 100), "CAN bus in use", COLORS[0], { learn: "can_load" });
+    } else if (doc.test === "motor_test") {
+      for (const i of modIdx(ch, "amps")) line(ch[`m${i}.amps`], ((rep.motors || [])[i] || {}).name || `motor ${i + 1}`, COLORS[i % 4], { learn: "measurement" });
+    } else if (doc.test === "pdh_map") {
+      // Only the ports a motor drew through: 24 lines at zero say nothing.
+      Object.keys(ch).filter(c => /^pdh\d+$/.test(c) && ch[c].some(v => v >= 0.5))
+        .forEach((c, n) => line(ch[c], `port ${c.slice(3)}`, COLORS[n % 4]));
     }
     return out;
   }
@@ -824,7 +859,9 @@ const Tune = (() => {
   function axes(doc) {
     return { steer_step: ["s", "degrees"], drive_step: ["s", "ft/s"], drive_ff: ["ft/s", "volts"], spin: ["s", "°/s"],
              straight: ["x (in)", "y (in)"], heading: ["s", "degrees turned"], maneuver: ["x (in)", "y (in)"], capture: ["s", "degrees"], slip: ["s", "amps"],
-             drive_backlash: ["s", "wheel turned (°)"] }[doc.test] || ["s", ""];
+             drive_backlash: ["s", "wheel turned (°)"], system_hold: ["s", "amps"], system_piece: ["s", "amps"], can_load: ["s", "% of the bus"],
+             motor_test: ["s", "amps"], pdh_map: ["s", "amps"] }[doc.test]
+      || ["s", /^system_/.test(doc.test) ? U.sys(mechOf(doc).units).label : ""];
   }
 
   function explained() {
@@ -868,7 +905,7 @@ const Tune = (() => {
     const [xl, yl] = axes(current);
     $("#cmp-wrap", root).hidden = !(compare && compare.test === current.test);
     const main = $("#plot", root);
-    Plot.draw(main, { series: s, xrange: zoom, xlabel: xl, ylabel: yl, strips: stripsFor(current, ex), computed: computedFor(current),
+    Plot.draw(main, { series: s, empty: "Nothing to draw from this run: its result is in words, beside or below.", xrange: zoom, xlabel: xl, ylabel: yl, strips: stripsFor(current, ex), computed: computedFor(current),
       annotations: ex ? notes(ex.response).map(a => scaleNote(a, f)) : ((current.report || {}).annotations || []), readout: ex ? x => readout(ex, x) : null });
     $("#explain-head", root).hidden = !ex;
     $("#plot2wrap", root).hidden = !ex;
@@ -1311,6 +1348,21 @@ const Tune = (() => {
     $$("#history tr", root).forEach(tr => tr.toggleAttribute("aria-current", tr.dataset.f === doc._file));
   }
 
+  // Decision 577: a saved run opened from Runs or Troubleshoot. Tune picks that run's own test, so its gains, its
+  // Run button and its earlier runs are the ones beside it, and the newest run of another test never takes its
+  // place (it did: every saved run but a steering one gave way to the newest steering run). A run no test here
+  // makes (CAN load, a mechanism's) stays until a test is picked.
+  let asked = null;
+  function showSaved(doc) {
+    const l = LOOPS[loop].test === doc.test ? loop : Object.keys(LOOPS).find(k => LOOPS[k].test === doc.test);
+    if (l && l !== loop) {
+      loop = l;
+      setStage(STAGE_LOOPS[stage].includes(l) ? stage : "whole");
+    }
+    asked = doc;
+    show(doc);
+  }
+
   async function loadHistory() {
     if (loop === "steer") loadBacklash();   // decision 197: a new steering run may move it
     const r = await App.api("/api/runs");
@@ -1332,7 +1384,7 @@ const Tune = (() => {
       : `<span class="hint">None yet for this test.</span>`;
     $$("#history [data-open]", root).forEach(b => b.onclick = async () => show(await podView(b.dataset.open)));
     if (current) $$("#history tr", root).forEach(tr => tr.toggleAttribute("aria-current", tr.dataset.f === current._file));
-    if ((!current || current.test !== test) && list.length) openLatest(list, test);
+    if ((!current || (current.test !== test && current !== asked)) && list.length) openLatest(list, test);
   }
 
   // Nothing on screen yet, and this test has runs: open the newest one for where it would run now (the
@@ -1348,7 +1400,7 @@ const Tune = (() => {
     const mine = here.find(x => !x.outcome || x.outcome === "DONE") || here[0] || list[0];
     const seq = ++latestSeq;
     const doc = await podView(mine.file);
-    if (seq !== latestSeq || (current && current.test === test) || LOOPS[loop].test !== test || !doc || doc.ok === false) return;
+    if (seq !== latestSeq || (current && (current.test === test || current === asked)) || LOOPS[loop].test !== test || !doc || doc.ok === false) return;
     show(doc);
   }
 
@@ -1401,6 +1453,7 @@ const Tune = (() => {
 
   function setLoop(l) {
     loop = l;
+    asked = null;
     edits = {};
     if (!LOOPS[l].practice) target = "robot";
     $$("#loopseg button", root).forEach(b => b.classList.toggle("on", b.dataset.loop === l));
@@ -1552,6 +1605,6 @@ const Tune = (() => {
       setStage(opts.module && STAGE_LOOPS.pod.includes(l) ? "pod" : opts.fresh || !STAGE_LOOPS.pod.includes(l) ? "whole" : stage);
       App.show("tune");
     },
-    show,
+    show: showSaved,
   };
 })();

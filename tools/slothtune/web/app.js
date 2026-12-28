@@ -42,13 +42,15 @@ const WHERE = { UNSET: "Where: not set", BLOCKS: "On blocks", FIELD: "On the flo
 const whereWord = k => WHERE[k] || k;
 const TEST_NAME = { steer_step: "Steering", drive_step: "Drive speed", drive_ff: "Feedforward", slip: "Slip current",
   spin: "Spin", straight: "Straight line", maneuver: "Accuracy maneuver", capture: "Sensor capture", pdh_map: "PDH port finder", motor_test: "Motor test",
-  moi: "Moment of inertia", drive_backlash: "Drive backlash", controller: "Joystick check", spin_ff: "Spin feedforward", sensors: "Sensor readout", can_load: "CAN load test", system_limits: "Limits by hand", system_home: "Homing", system_step: "System test", system_id: "System measure" };
+  moi: "Moment of inertia", drive_backlash: "Drive backlash", controller: "Joystick check", spin_ff: "Spin feedforward", sensors: "Sensor readout", can_load: "CAN load test", system_limits: "Limits by hand", system_home: "Homing", system_step: "System test", system_id: "System measure",
+  system_piece: "Piece test", system_hold: "Hold test", heading: "Heading" };
 const testName = k => TEST_NAME[k] || k;
 // The tests that move a motor: they need the deadman (the test bar's Hold to run), and the button that
 // starts one wears the motion style (style.css .btn.moves): not a capture, a hand check, a joystick
 // check, a CAN load or an LED try.
 const MOVES = ["drive_step", "drive_ff", "steer_step", "slip", "spin", "spin_ff", "straight", "maneuver", "pdh_map", "drive_backlash",
-  "motor_test", "system_step", "system_id", "system_piece", "system_hold"];
+  "motor_test", "system_step", "system_id", "system_piece", "system_hold",
+  "heading"];   // decision 579: Heading was left out, so the page never showed Hold to run for it
 // What a motion button wears: "moves" when the test moves a motor, else the action it was (decision 154).
 const runCls = (test, other = "primary") => MOVES.includes(test) ? "moves" : other;
 
@@ -619,7 +621,7 @@ function runWho(test, module, args) {
 function moveWords(test, module, args) {
   const verb = { steer_step: "steers", drive_step: "spins", drive_ff: "spins", slip: "pushes", spin: "spins the robot",
     spin_ff: "spins the robot", straight: "drives the robot", maneuver: "drives the robot", pdh_map: "pulses each swerve motor",
-    drive_backlash: "pushes each drive motor gently",
+    drive_backlash: "pushes each drive motor gently", heading: "drives the robot out and back",
     motor_test: "spins a motor" }[test] || "moves";
   const who = runWho(test, module, args);
   return /robot|motor/.test(verb) || !who ? verb : `${verb} ${who}`;

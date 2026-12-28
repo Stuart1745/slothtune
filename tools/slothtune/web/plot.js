@@ -279,6 +279,7 @@ const Plot = (() => {
       canvas._plot = null;
       clearSel(canvas);
       tools(canvas, null);
+      legend(canvas, [], []);   // decision 578: not the last graph's
       return;
     }
     const left = series.filter(s => s.axis !== 2), right = series.filter(s => s.axis === 2);

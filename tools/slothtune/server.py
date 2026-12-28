@@ -86,6 +86,10 @@ class LegacyHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self):
+        # What was sent is read before the answer: closing on unread bytes resets the connection, and the
+        # answer is lost now and then.
+        n = self.headers.get("Content-Length") or ""
+        self.rfile.read(min(int(n), 1 << 20) if n.isdigit() else 0)
         body = f"Sloth Tune moved to {self._new()}/: reload the page there.".encode()
         self.send_response(410)
         self.send_header("Content-Type", "text/plain; charset=utf-8")

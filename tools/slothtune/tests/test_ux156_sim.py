@@ -123,7 +123,7 @@ class TheGuideOpensWhereDaysNextIs(unittest.TestCase):
 class TuneOpensOnTheLatestRun(unittest.TestCase):
     def test_the_latest_run_opens(self):
         t = read("tune.js")
-        self.assertIn("if ((!current || current.test !== test) && list.length) openLatest(list, test);", t)
+        self.assertIn("if ((!current || (current.test !== test && current !== asked)) && list.length) openLatest(list, test);", t)
         # Decision 215: the newest that finished, for where it would run now; a stopped one only alone.
         self.assertIn("const kind = list.filter(x => (target === \"practice\") === !!x.practice)", t)
         # Decision 519: connected, the newest run from where it is now: the robot's own, or the simulator's.
