@@ -35,7 +35,7 @@ const AutoTuneUI = (() => {
     const robot = o.target !== "practice", env = App.env(), live = App.live && App.live.live;
     const volts = live && Number.isFinite(live.bus) ? live.bus : null;
     const blocker = !robot ? "" : !App.connected() ? "Connect to the robot first."
-      : env !== "FIELD" ? "The heading tune drives the robot: put it on the floor and set Where: On the floor." : "";
+      : env !== "FIELD" && env !== "SIM" ? "The heading tune drives the robot: put it on the floor and set Where: On the floor." : "";
     const checks = !robot ? [] : [
       ["place", "<b>Bumpers on</b>, and <b>10 ft clear ahead</b> of the robot and 3 ft each side: each round drives out about 10 ft and back."],
       ["holder", "<b>One person holds the deadman the whole time</b> (the tester's joystick right bumper, Driver Station port 1, or <b>Hold to run</b> on this page) and watches the robot, ready to let go."],

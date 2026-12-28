@@ -95,8 +95,9 @@ public class ShooterPivot extends SubsystemBase {
     config.absoluteEncoder.positionConversionFactor(360).velocityConversionFactor(6.0);
     config.encoder.positionConversionFactor(360 / GEARING).velocityConversionFactor(6.0 / GEARING);
     config.closedLoop.feedbackSensor(FeedbackSensor.kAbsoluteEncoder).p(kP).d(kD).positionWrappingEnabled(false);
-    // kCosRatio turns the encoder's degrees into rotations of the pivot for the cosine.
-    config.closedLoop.feedForward.kCos(kCos).kCosRatio(1.0 / 360);
+    // kCosRatio turns the encoder's degrees into rotations of the pivot for the cosine. REVLib 2026's
+    // simulated SPARK takes degrees there instead (Sloth Tune's decision 517): 1 in the simulator.
+    config.closedLoop.feedForward.kCos(kCos).kCosRatio(RobotBase.isSimulation() ? 1.0 : 1.0 / 360);
     right.configure(config, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
 
     SparkMaxConfig follower = new SparkMaxConfig();

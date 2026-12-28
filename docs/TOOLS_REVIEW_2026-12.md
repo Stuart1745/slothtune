@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 515)
+## Through the night (2026-12-26 to 27, decisions 475 to 518)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -939,9 +939,30 @@ sessions). Two sweeps came back clean. Two found gaps.
   On 45 made-up arms (0.6 to 3 V of gravity, three frictions, three angles), 19 finished from 0 V and 39
   finish now: every one that needs 2 V or less. The six that don't all need 3 V, and each stops itself.
   *Shown in the simulator and by calculation, not yet on a real arm.*
+- **516. Model tuning works on a mechanism that hasn't moved yet.** Which gains apply depends on how the
+  code runs its SPARK, and a shooter or arm at rest has only shown "open loop". The tuner measured first,
+  so it ended with "nothing to apply" on five of seven mechanisms in the simulator. It now runs its
+  before-tuning step test first in that case, which makes the code show its mode. No extra runs.
+- **517. An arm's gravity gain is judged right in the simulator.** REV's documentation says kCosRatio turns
+  the sensor's units into rotations. REVLib 2026.0.5's simulated SPARK takes the result as degrees, so
+  the ratio that is right for the robot adds the whole kCos at every angle there (measured: the same
+  volts at 60, 90 and 180 degrees). Model tuning applied such a kCos to the example pivot, and the check
+  runs came out worse than the gains it started on. It now leaves kCos alone in the simulator when the
+  ratio is right only for the robot, and says that. The example arms use a simulator ratio, so their
+  gravity is right in both. *The real SPARK is taken from REV's documentation, not measured.*
+- **518. The drive tuners run whole in the simulator, and nothing of it reaches the robot.** The heading
+  tune refused the simulator, and Tune everything could never pass "put the robot on the floor", because a
+  simulator can't be set to On the floor. Both now go on. Two leaks between the two are closed. A
+  simulated tune that stopped was kept to "carry on from" as if it had been on blocks, so carrying on at the
+  robot would have put a simulator's gains on it; now it is never kept. A simulated search also
+  started from the real robot's saved runs; now it starts from the simulator's own. When every pod shares
+  its gains, the end of a tune says so, not "0 of 1 pods".
 
 Looked at and left alone, so nobody chases them again:
 
+- In the simulator, model tuning gives the example lift softer gains than its code has. That is meant:
+  REVLib's simulated loop runs every 20 ms, not every 1 ms, and applies kD far too hard, so there the
+  tuner leaves kD out and softens kP. It keeps the lift's own gains, as it should.
 - The freezes that are left (decision 474) do not come as the robot is enabled: 5 of 159 within 2 s
   of a real enable. (In a Driver Station log the enabled flag also reads false during a freeze, so
   every freeze looks as if an enable follows it. Count only an enable whose last heard record was

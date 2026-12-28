@@ -697,6 +697,18 @@ def kcos_check(pos, spos, arpu, offset_rad, ratio, per):
     out["worst_deg"] = math.degrees(worst)
     out["ok"] = out["worst_deg"] <= 5.0
     return out
+
+
+def kcos_check_sim(pos, spos, arpu, offset_rad, ratio, per):
+    """:func:`kcos_check` for a run in the simulator (decision 517). A SPARK takes its position times
+    kCosRatio as rotations (REV's documentation); REVLib 2026's simulated one takes it as degrees, so a
+    ratio that is right for the robot adds the whole kCos at every angle there. ``ok`` is whether the
+    simulated SPARK sees the real angle; ``robot_ok`` that only the simulator has it wrong."""
+    robot = kcos_check(pos, spos, arpu, offset_rad, ratio, per)
+    here = kcos_check(pos, spos, arpu, offset_rad, ratio / 360 if ratio else ratio, per)
+    if here["ok"]:
+        return dict(here, robot_ok=robot["ok"])
+    return dict(robot, ok=False, robot_ok=robot["ok"])
 MOTOR_LABEL = {"NEO Vortex": "NEO Vortex", "NEO 2.0": "NEO 2.0", "NEO V1.1": "NEO V1.1", "NEO 550": "NEO 550"}
 
 
@@ -840,8 +852,9 @@ def id_report(doc, entry=None, registered=None, motor=None, aggressiveness=1.0):
         count = min(steps) if steps else None
     kcos = None
     if kind == "PIVOT" and angle is not None and spark_units:
-        kcos = kcos_check(pos, spos, arpu, fit["offset_rad"], _num((motor.get("settings") or {}).get("kCosRatio")),
-                          per if ok(per) else None)
+        kcos = (kcos_check_sim if sim else kcos_check)(
+            pos, spos, arpu, fit["offset_rad"], _num((motor.get("settings") or {}).get("kCosRatio")),
+            per if ok(per) else None)
     basis = {"name": name, "kind": kind, "model": {k: fit[k] for k in ("kS", "kV", "kA", "kG", "offset_rad")},
              "volts": vcomp, "delay_s": delay or 0.0, "move": move, "current_limit_a": motor.get("limit_a"),
              "motor": MOTOR_LABEL.get(motor.get("motor") or "", "NEO"), "motors": motor.get("count") or 1,
@@ -1051,7 +1064,10 @@ def model_gains(basis, aggressiveness=1.0, integral=True, pd=None):
             off = f"{cos['worst_deg']:.0f} degrees off the angle the run measured" if cos.get("worst_deg") is not None \
                 else "unknown: the robot didn't say its kCosRatio (redeploy its code)"
             note_title = f"kCos not applied to {name}: REV would see the wrong angle"
-            note = (f"REV takes the arm's angle as its SPARK's position times kCosRatio, from 0 at level: that is {off}. "
+            note = ("Only in the simulator: REVLib's simulated SPARK takes the arm's angle in degrees, a real one in "
+                    "rotations, so here it would add the whole kCos at every angle. Its kCosRatio is right for the "
+                    "robot: measure it there. " + (note or "")) if cos.get("robot_ok") else (
+                    f"REV takes the arm's angle as its SPARK's position times kCosRatio, from 0 at level: that is {off}. "
                     f"Set kCosRatio to {ratio} and zero its position with the arm level{level}, then measure again. "
                     + (note or ""))
         elif "kCos" in keep:

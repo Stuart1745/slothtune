@@ -145,7 +145,8 @@ public class TwoJointArm extends SubsystemBase {
     c.absoluteEncoder.positionConversionFactor(360).velocityConversionFactor(6.0).zeroOffset(zeroOffset);
     c.encoder.positionConversionFactor(360 / gearing).velocityConversionFactor(6.0 / gearing);
     c.closedLoop.feedbackSensor(FeedbackSensor.kAbsoluteEncoder).p(p).d(d).positionWrappingEnabled(false);
-    c.closedLoop.feedForward.kCosRatio(1.0 / 360);
+    // Degrees to rotations; REVLib 2026's simulated SPARK takes degrees (Sloth Tune's decision 517).
+    c.closedLoop.feedForward.kCosRatio(RobotBase.isSimulation() ? 1.0 : 1.0 / 360);
     return c;
   }
 

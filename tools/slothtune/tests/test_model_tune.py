@@ -186,6 +186,27 @@ class IdReportTest(unittest.TestCase):
         self.assertAlmostEqual(bad["ratio"], 1 / 50, places=6)
         self.assertFalse(systems.kcos_check(pos, spos, deg, 20 * deg, None, 360.0)["ok"], "unknown ratio: not applied")
 
+    def test_the_kcos_check_in_the_simulator(self):
+        # Decision 517: REVLib's simulated SPARK takes the angle in degrees. An encoder in degrees, level at 0.
+        deg = math.pi / 180
+        pos = [float(k) for k in range(60)]
+        robot = systems.kcos_check_sim(pos, pos, deg, 0.0, 1 / 360, 1.0)
+        self.assertEqual((robot["ok"], robot["robot_ok"]), (False, True), "right for the robot, wrong here")
+        here = systems.kcos_check_sim(pos, pos, deg, 0.0, 1.0, 1.0)
+        self.assertEqual((here["ok"], here["robot_ok"]), (True, False))
+        self.assertFalse(systems.kcos_check_sim(pos, pos, deg, 0.0, 0.02, 1.0)["ok"])
+        unknown = systems.kcos_check_sim(pos, pos, deg, 0.0, None, 1.0)
+        self.assertEqual((unknown["ok"], unknown["robot_ok"]), (False, False))
+
+    def test_the_simulator_says_the_ratio_is_right_for_the_robot(self):
+        rep = report(practice(), "Position")
+        b = dict(rep["basis"], kind="PIVOT", angle_rad_per_unit=1.0,
+                 kcos={"ok": False, "robot_ok": True, "worst_deg": 1.0, "ratio": 1 / 360, "level": 0.0})
+        got = systems.model_gains(b)
+        self.assertNotIn("Lift/kCos", got["apply"])
+        self.assertIn("Only in the simulator", got["note"])
+        self.assertNotIn("Set kCosRatio", got["note"])
+
     def test_a_coarse_sensor_holds_kd_to_a_small_kick_a_count(self):
         # A NEO's hall sensor on an elevator: half a millimeter a count. The model's kD would pulse the
         # motor at full output for a millisecond at every count; it is held to a quarter.

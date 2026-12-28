@@ -39,7 +39,9 @@ yours, and nothing in the tools will stop you from breaking them:
    unread, its speed units unmatched, a sensor the robot can't read): the report says so, and a
    person fixes that first. An arm's kCos is applied only when REV's angle (the SPARK's position x
    kCosRatio, 0 at level) matches the measured one within 5 degrees; otherwise the report gives the
-   kCosRatio and zero it needs, and kCos is left for a programmer. kD is held so one encoder count
+   kCosRatio and zero it needs, and kCos is left for a programmer. (REVLib 2026's simulated SPARK reads
+   that angle in degrees, not rotations: in the simulator a ratio right for the robot gets no kCos, and the
+   report says so.) kD is held so one encoder count
    kicks the output at most 25% (the count measured from the run). A `system_step` report that says
    the mechanism buzzes while it holds still means less kD: a person listens before more checks.
 5. **Stay inside the current policy.** Drive and mechanism limits: NEO Vortex 80 A, NEO 2.0 80 A,

@@ -2007,7 +2007,7 @@ def api_autotune_start(body):
     # Decision 180: from Whole drive train, the gains every pod shares; from Each pod, each pod's own.
     kind = autotune.SharedTune if body.get("shared") and body.get("target") != "practice" else autotune.AutoTune
     if heading:
-        if body.get("target") != "practice" and not runner.on_floor():
+        if body.get("target") != "practice" and not (runner.on_floor() or runner.in_sim()):
             return {"ok": False, "error": "The heading tune drives the robot: put it on the floor and set Where: On the floor."}
         return _begin_tune(autotune.HeadingTune(runner, max_rounds=int(body.get("rounds") or 12)), body)
     # Decision 415: carrying on, the gains the stopped tune had reached go back on the robot first.
@@ -2042,7 +2042,9 @@ def _begin_tune(tuner, body, note=None):
     tuner.target = "practice" if body.get("target") == "practice" else "robot"
     if note and isinstance(getattr(tuner, "notes", None), list):
         tuner.notes.insert(0, note)
-    if tuner.target == "robot" and body.get("loop") != "heading":
+    # Decision 518: not a simulator's: its gains must never be carried on to the robot, nor its tune
+    # replace the robot's own stopped one.
+    if tuner.target == "robot" and body.get("loop") != "heading" and _place(tuner.runner) != "SIM":
         tuner.on_end = lambda t, b=dict(body): _tune_ended(t, b)
     S.autotune = tuner
     tuner.start()
@@ -2050,7 +2052,8 @@ def _begin_tune(tuner, body, note=None):
 
 
 def _place(runner):
-    return "FIELD" if runner.on_floor() else "BLOCKS"
+    from . import autotune
+    return "SIM" if autotune._in_sim(runner) else "FIELD" if runner.on_floor() else "BLOCKS"
 
 
 def _carry_gains(runner, rec):

@@ -694,8 +694,10 @@ class AutoTune(_Loop):
             done = sum(p.status == "done" for p in self.pods)
             kept = sum((p.verdict or {}).get("kept") == "start" for p in self.pods)
             self.state = "stopped" if self._stop else "finished"
-            self.message = self.message if self._stop else (
-                f"Finished: {done} of {len(self.pods)} pods meet every goal. "
+            self.message = self.message if self._stop else self._finished(done, kept)
+
+    def _finished(self, done, kept):
+        return (f"Finished: {done} of {len(self.pods)} pods meet every goal. "
                 + (f"{kept} of {len(self.pods)} kept the gains it started on: nothing beat them by more than the "
                    "noise. " if kept else "")
                 + "Each pod is back on its best gains; Save gains writes them to the robot's files.")
@@ -1285,6 +1287,11 @@ class SharedTune(AutoTune):
 
     def to_json(self):
         return dict(super().to_json(), shared=True)
+
+    def _finished(self, done, kept):
+        return ("Finished: the gains every pod shares " + ("meet every goal. " if done else "don't meet every goal. ")
+                + ("They are the ones it started on: nothing beat them by more than the noise. " if kept else "")
+                + "Every pod is on the best ones; Save gains writes them to the robot's files.")
 
     def mine(self, pod):
         return (f"{LOOP_KEY[self.loop]}/",) + (("FF/",) if self.loop == "drive" else ())
@@ -1951,6 +1958,10 @@ class FullTune(_Loop):
             self.runner.surface = "floor"
             self.done[self.stage]["state"] = "done"
             return True
+        if _in_sim(self.runner):
+            self.runner.sim_floor = True   # decision 518: the simulator can't be set to On the floor; its robot drives
+            self.done[self.stage].update(state="done", summary="the simulator's robot can drive already")
+            return True
         self.done[self.stage]["state"] = "running"
         while not self._stop:
             self.state, self.message = "paused", (
@@ -2091,6 +2102,12 @@ class HeadingTune(_Loop):
                     "controllerproperties.json." if p.best else "")
 
 
+def _in_sim(runner):
+    """Decision 518: the runner's robot is the simulator (the practice pods and the tests' runners say nothing)."""
+    ask = getattr(runner, "in_sim", None)
+    return bool(ask and ask())
+
+
 class RobotRunner:
     """The connected robot, through the tool's session: each run saved like any other."""
 
@@ -2098,6 +2115,7 @@ class RobotRunner:
 
     def __init__(self, session):
         self.s = session
+        self.sim_floor = False   # decision 518: Tune everything's floor stages, in the simulator
 
     def connected(self):
         link = self.s.link
@@ -2133,7 +2151,8 @@ class RobotRunner:
         from . import runs
         if not self.s.project:
             return []
-        robot, env = self.s.project.name.lower(), "FIELD" if self.on_floor() else "BLOCKS"
+        # Decision 518: in the simulator only its own runs; the robot's say nothing about it.
+        robot, env = self.s.project.name.lower(), "SIM" if self.in_sim() else "FIELD" if self.on_floor() else "BLOCKS"
         since, out = time.time() - PRIOR_DAYS * 86400.0, []
         day = time.strftime("%Y%m%d-%H%M%S", time.localtime(since))
         # Decision 416: every run of this test (not the newest 600 files of any kind), newest first, and
@@ -2175,7 +2194,10 @@ class RobotRunner:
 
     def on_floor(self):
         """Decision 228: the robot says it is on the floor (Field)."""
-        return (self.s.link.environment() or {}).get("active") == "FIELD"
+        return (self.s.link.environment() or {}).get("active") == "FIELD" or (self.sim_floor and self.in_sim())
+
+    def in_sim(self):
+        return (self.s.link.environment() or {}).get("active") == "SIM"
 
     def context(self, loop):
         lim = self.s.limits()
@@ -2403,6 +2425,7 @@ class ModelTune(_Loop):
     """Model-based auto-tune (decision 75) for one mechanism.
 
     1. Measure it: ``system_id`` on blocks, the robot's code paused, its SPARK run by voltage.
+       (Decision 516: when its code hasn't closed its loop since it started, step 3's baseline runs before this.)
     2. Fit its physics and work every gain out from them at once (:func:`systems.id_report`): LQR
        for a position loop, SIMC for a speed loop, MAXMotion's limits, voltage compensation from the
        battery it held, only the gains the mode its code runs the SPARK in uses.
@@ -2552,8 +2575,15 @@ class ModelTune(_Loop):
                     pass
             raise
 
+    def _open_so_far(self):
+        """Decision 516: its code has run its SPARK only open loop since it started (a shooter at rest): which
+        gains it uses isn't known until it runs. The step test makes its code run it."""
+        ask = getattr(self.runner, "control_now", None)
+        return bool(ask) and ask() in ("DutyCycle", "Voltage")
+
     def _run(self):
-        doc = self._test("system_id", f"measuring {self.name}")
+        # The baseline first then, not after: it has to be run either way, and the measuring run can use what it shows.
+        doc = None if self._open_so_far() and self._baseline() is None else self._test("system_id", f"measuring {self.name}")
         if doc is None:
             if self.status == "tuning":
                 self._finish("stopped", self.message or "Stopped.")
@@ -2565,7 +2595,7 @@ class ModelTune(_Loop):
                 self._finish("stopped", "Needs a person: " + (rep.get("summary") or "the run couldn't be fitted."))
             elif not rep["computed"]["apply"]:
                 self._finish("stopped", "Needs a person: nothing to apply. " + (rep["computed"].get("note") or ""))
-            elif self._baseline() is None:
+            elif self.baseline is None and self._baseline() is None:
                 if not self._stop:
                     self._finish("stopped", self.message or "The baseline step test stopped part-way.")
             else:
@@ -2649,6 +2679,10 @@ class RobotSystemRunner:
 
     def _system(self):
         return next((x for x in self.s.link.systems() if x["name"] == self.name), None) or {}
+
+    def control_now(self):
+        """The mode its code has run its SPARK in since it started ("Position", ...), "" when it won't say."""
+        return self._system().get("control") or ""
 
     def gains(self):
         return {f"{self.name}/{k}": g["value"] for k, g in (self._system().get("gains") or {}).items()}
