@@ -64,6 +64,13 @@ class ClosedLink(unittest.TestCase):
         time.sleep(0.4)
         self.assertFalse(self.srv.getTopic(C.CMD_SEQ).exists())
 
+    def test_a_read_only_connection_ends_the_same_way(self):
+        from slothtune import standardnt
+        ro = standardnt.StandardLink(["127.0.0.1"])
+        ro.close()
+        ro.close()
+        self.assertFalse(ro.is_connected())
+
 
 if __name__ == "__main__":
     unittest.main()

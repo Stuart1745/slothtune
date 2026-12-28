@@ -524,6 +524,16 @@ class SystemProceduresTest {
   }
 
   @Test
+  void homingRefusesAnAbsoluteSensorAndLeavesItsLimitsAlone() {
+    TunableSystem s = new Pivot().system().absolute();
+    s.setLimits(0, 18, "slothtune.json");
+    String why = new SystemHomeProcedure().validate(ctx(s, new String[] {"system", "end"}, new double[] {0, 0}));
+    assertTrue(why.startsWith("Intake pivot never needs homing"), why);
+    assertEquals(0, s.min, 1e-9);
+    assertEquals(18, s.max, 1e-9);
+  }
+
+  @Test
   void homingRefusesWhileEnabledWithoutSavedLimitsOrForAFlywheel() {
     Pivot p = new Pivot();
     TunableSystem s = unhomedPivot(p);

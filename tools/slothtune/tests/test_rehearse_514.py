@@ -24,6 +24,11 @@ class Rehearse(unittest.TestCase):
         body = SRC[SRC.index("def tunes("):SRC.index("def main(")]
         self.assertLess(body.index("not in runs.RUNS"), body.index("start(body)"))
 
+    def test_a_mechanism_is_homed_after_everything_else(self):
+        # Decision 532: nobody holds it at its end in a simulator, so homing it leaves its limits wrong.
+        plan = SRC[SRC.index("def plan("):SRC.index("def simulator(")]
+        self.assertLess(plan.index('"system_id"'), plan.index('"system_home"'))
+
 
 if __name__ == "__main__":
     unittest.main()

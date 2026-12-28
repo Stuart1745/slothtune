@@ -70,12 +70,15 @@ def plan(lk, only, project):
     for s in lk.systems():
         i, who = s["index"], s["name"]
         p = systems.plan(cfg.get(who) or {}, s) or {}
-        if s["kind"] in ("PIVOT", "ELEVATOR"):
-            out += [(f"{who}: limits by hand", "system_limits", {"system": i, "duration_s": 10, "coast": 1}), (f"{who}: home", "system_home", {"system": i, "end": 0})]
+        by_hand = s["kind"] in ("PIVOT", "ELEVATOR")
+        if by_hand:
+            out.append((f"{who}: limits by hand", "system_limits", {"system": i, "duration_s": 10, "coast": 1}))
         # Half the planned speed, as a mechanism's first run.
         out += [(f"{who}: step", "system_step", {"system": i, "a": p.get("a", 0), "b": p.get("b", 0), "vmax": (p.get("vmax") or 0) / 2,
                                                  "amax": (p.get("amax") or 0) / 2, "hold_s": 1, "moves": 2}),
                 (f"{who}: identify", "system_id", dict(server.id_args(who) or {}, **({"vmax": p["vmax"]} if p.get("vmax") else {})))]
+        if by_hand:      # last: nobody holds it at its end here, so its limits are wrong from then on
+            out.append((f"{who}: home", "system_home", {"system": i, "end": 0}))
     return [x for x in out if not only or x[1] in only]
 
 
@@ -136,7 +139,9 @@ def threw_in(lines):
 
 
 def tests(robot, only, s, keep):
-    from slothtune import advisor
+    from slothtune import advisor, systems
+
+    unmodeled = set()      # mechanisms this robot's simulator has no physics for: their step test says so
 
     with simulator(robot, s, keep) as sim:
         if not sim:
@@ -146,7 +151,7 @@ def tests(robot, only, s, keep):
         for name, test, args in plan(lk, only, project):
             before, t0 = len(said()), time.time()
             lk.sim_enable(test not in BY_HAND)
-            time.sleep(0.3)
+            time.sleep(4 if test == "system_home" else 0.3)      # disabled, a lift falls to its stop first
             try:
                 res = lk.run_test(test, "ALL", args, timeout=120)
             except Exception as e:  # noqa: BLE001 - one broken test must not hide the ones after it
@@ -163,6 +168,9 @@ def tests(robot, only, s, keep):
                        words + "refused. " + (res.message[:200] or "It gave no reason."))
                 continue
             ran += 1
+            if test == "system_id" and args["system"] in unmodeled:
+                s.line("warn", words + systems.UNMODELED)
+                continue
             if res.outcome != "DONE" or not n:
                 s.line("fail", words + f"{res.outcome}, {n} samples, {took:.0f} s. {res.message[:200]}")
                 continue
@@ -173,6 +181,8 @@ def tests(robot, only, s, keep):
             except Exception as e:  # noqa: BLE001
                 s.line("fail", words + f"it ran, and reading it failed: {type(e).__name__}: {e}")
                 continue
+            if rep.get("summary") == systems.UNMODELED:
+                unmodeled.add(args.get("system"))
             if not threw:
                 s.line("ok", words + f"{took:.0f} s, {n} samples. {str(rep.get('summary') or '')[:110]}")
         s.line("ok" if ran else "fail", f"{robot}: {ran} tests ran, {refused} refused.")

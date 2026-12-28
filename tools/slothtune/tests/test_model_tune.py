@@ -339,5 +339,15 @@ class ModelTuneTest(unittest.TestCase):
         self.assertIsNotNone(j["checks"][0]["measured"]["overshoot_pct"])
 
 
+class NeverMoved(unittest.TestCase):
+    def test_a_simulator_that_never_moved_it_says_so(self):
+        # Decision 532: a simulator without the mechanism's physics read as jammed.
+        n = 100
+        doc = {"test": "system_id", "env": "SIM", "notes": ["system: Wheel (FLYWHEEL, rpm)"], "meta": {},
+               "channels": {"t": [i * 0.02 for i in range(n)], "pos": [0.0] * n, "vel": [0.0] * n, "cmd": [0.1] * n}}
+        self.assertIn("it never moved", systems.id_report(doc)["summary"])
+        self.assertNotIn("it never moved", systems.id_report(dict(doc, env="BLOCKS"))["summary"])
+
+
 if __name__ == "__main__":
     unittest.main()

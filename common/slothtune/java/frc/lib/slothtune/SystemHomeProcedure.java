@@ -8,7 +8,8 @@ import java.util.Locale;
  * turned on, so its saved limits (slothtune.json) may sit somewhere else; the difference between
  * where it reads now and where that end was saved moves the limits into this boot's readings. The
  * encoder and the team's own code are left alone. Until a mechanism is homed (or its limits are
- * moved by hand this boot, or it declares an absolute sensor), no test moves it.
+ * moved by hand this boot, or it declares an absolute sensor), no test moves it. One with an
+ * absolute sensor is refused: its limits already fit.
  *
  * <p>Args {@code system}: the system's index in the robot's list; {@code end}: 0 at its lower
  * limit, 1 at its upper. Reads for {@link #HOLD_S}; stops if the robot is enabled meanwhile or the
@@ -60,6 +61,11 @@ final class SystemHomeProcedure implements Procedure {
     }
     if (!s.kind.positional) {
       return "Only a pivot or an elevator is homed; " + s.name + " spins freely.";
+    }
+    if (s.absolute) {
+      // Decision 532: homing one moved its limits off its real ends, and the next test could drive it into a stop.
+      return s.name + " never needs homing: its sensor is absolute, and homing would move its limits off its real "
+          + "ends. If they are wrong, set its limits by hand instead (Systems tab, Limits).";
     }
     if (!s.hasLimits()) {
       return s.name + " has no saved limits to home to: set its limits by hand instead (Systems tab, Limits).";

@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 531)
+## Through the night (2026-12-26 to 27, decisions 475 to 532)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1014,6 +1014,10 @@ sessions). Two sweeps came back clean. Two found gaps.
   earlier run of the robot program". The rehearsal found it, going from one robot to the next, and then called
   those refusals a pass. Both are fixed: a connection now lets go of everything when it closes, and a robot that
   refuses every test fails the rehearsal. No saved session shows it.
+- **532. An arm that needs no homing can't be homed.** A mechanism the code calls `.absolute()` could still be
+  homed from the command line, wherever it stood: its limits moved off its real ends, and the next test could
+  have driven it into a stop. The robot now refuses. (The page never offered it.) A measuring run in a simulator
+  without the mechanism's physics now says so, instead of "jammed".
 
 Looked at and left alone, so nobody chases them again:
 

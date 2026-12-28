@@ -716,7 +716,7 @@ def step_report(doc, all_settings=None, gains=None):
     judged = f"{len(moves)} moves: overshoot up to {worst_os:.0f}%, settled within {worst_err:.1f}% of the goal."
     summary = (judged if not sim else
                f"Simulator, practice only (it never counts for the real robot). {judged}" if modeled else
-               "Simulator: the mechanism's physics aren't modeled, so only the sequence was checked.")
+               UNMODELED)
     judged_ok = modeled or not sim
     options = tune_options(name, positional, moves, gains, ff, k, kind, run_ff, own_ff, limit, plain, speed) if judged_ok else []
     nxt = options[0] if options else None
@@ -725,6 +725,9 @@ def step_report(doc, all_settings=None, gains=None):
             "modules": {}, "moves": moves, "actions": actions, "told": list(fit) if fit else None,
             "limit": limit[0] if limit else None,
             "system": {"name": name, "kind": kind, "units": units}}
+
+
+UNMODELED = "Simulator: the mechanism's physics aren't modeled, so only the sequence was checked."
 
 
 def home_report(doc):
@@ -1052,6 +1055,11 @@ def id_report(doc, entry=None, registered=None, motor=None, aggressiveness=1.0):
     if sim and ch.get("loop"):
         t = [l * 0.02 for l in ch["loop"]]   # the simulator's physics: a 20 ms step each loop
     n = len(t)
+    # Decision 532: a simulator without this mechanism's physics never moves it, and the robot calls that jammed.
+    seen = [_finite(ch.get(k) or []) for k in ("pos", "vel")]
+    if sim and any(seen) and all(max(x) - min(x) <= 1e-6 for x in seen if x):
+        return dict(base, findings=[], summary="Simulator: it never moved. Either its physics aren't modeled here, or "
+                                                "something in the simulator holds it. Nothing was measured.")
     if n < 40:
         return dict(base, summary="Too short to fit: it stopped before it had moved much.", findings=[])
     pos = (ch.get("pos") or [float("nan")] * n)[:n]

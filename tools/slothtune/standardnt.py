@@ -21,6 +21,7 @@ radians (angles converted to degrees here).
 from __future__ import annotations
 
 import math
+import threading
 import time
 
 from . import contract as C
@@ -129,6 +130,7 @@ class StandardLink(RobotLink):
         # Narrow on purpose: never "/" (a robot can publish thousands of topics).
         self._everything = ntcore.MultiSubscriber(self.inst, PREFIXES)
         self._pubs, self._subs, self._generic = {}, {}, {}
+        self._lock = threading.Lock()
         self._hb_thread = None
         self._deadman = self._gui_deadman = False
         self.order = list(order or [])   # the project's module order, when the server knows it
