@@ -576,3 +576,6 @@ Completable
 Elapsed
 Assignable
 Recursion
+Joiner
+Limts
+Notepad

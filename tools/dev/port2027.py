@@ -149,6 +149,7 @@ RULES = {
         (r"RuntimeType\.kSimulation\b", "RuntimeType.SIMULATION", 1),
     ],
     "CommandLogTest": [(r"HAL\.initialize\(500, 0\)", "HAL.initialize()", 1)],
+    "SettingSlipsTest": [(r"HAL\.initialize\(500, 0\)", "HAL.initialize()", 1)],
     "SystemControlTest": [
         (r"SparkBase\.ControlType;", "SparkLowLevel.ControlType;", 1),
         (r"HAL\.initialize\(500, 0\)", "HAL.initialize()", 3),

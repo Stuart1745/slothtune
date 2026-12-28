@@ -23,7 +23,7 @@ import re
 
 from . import badfile, contract as C, keep
 from .plant import MOTORS
-from . import revspecs
+from . import revspecs, settingcheck
 from . import units as U
 from . import wpiyear
 
@@ -408,14 +408,14 @@ class Project:
             return None
 
     # Decision 585: what each file has to hold for the robot's numbers to be worked out, and what each
-    # setting is when it is there. (path, "group", "number" or "word", needed). A path part with "|" is
+    # setting is when it is there. (path, "group", "number", "above 0" or "word", needed). A path part with "|" is
     # the 2026 name and the 2027 one.
     SHAPE = {
         "swervedrive.json": ((("imu|gyro",), "group", False),),
         "modules/physicalproperties.json": (
-            (("conversionFactors|gearing", "drive", "gearRatio"), "number", True),
-            (("conversionFactors|gearing", "drive", "diameter"), "number", True),
-            (("conversionFactors|gearing", "angle", "gearRatio"), "number", True),
+            (("conversionFactors|gearing", "drive", "gearRatio"), "above 0", True),
+            (("conversionFactors|gearing", "drive", "diameter"), "above 0", True),
+            (("conversionFactors|gearing", "angle", "gearRatio"), "above 0", True),
             (("conversionFactors|gearing", "drive", "factor"), "number", False),
             (("conversionFactors|gearing", "angle", "factor"), "number", False),
             (("currentLimit|statorCurrentLimit", "drive"), "number", False),
@@ -472,6 +472,8 @@ class Project:
                     ok = False
                 if not ok:
                     raise self._not_right(rel, went, "has to be a number")
+                if want == "above 0" and not float(at) > 0:    # 589: every speed is worked out from it
+                    raise self._not_right(rel, went, f"is {float(at):g}: it has to be more than 0")
 
     def _not_right(self, rel, path, what, inside=None):
         line = None
@@ -1512,7 +1514,7 @@ def lint(project, battery=None):
     if dk:
         vmax = p.max_module_speed()
         kv_duty = 1.0 / vmax  # duty per (m/s) the feedforward supplies
-        if d_p < 0.05 * kv_duty:
+        if 0 <= d_p < 0.05 * kv_duty:      # below 0 is a slip, and settingcheck says so
             F.append(_f("info", "drive_p_tiny", f"Drive kP {d_p:g} barely corrects anything",
                         f"At 1 m/s of error it adds {d_p * 100:.2f}% output; the feedforward alone "
                         f"is {kv_duty * 100:.0f}% per m/s. The drive is effectively open loop: fine "
@@ -1527,7 +1529,7 @@ def lint(project, battery=None):
                         "twitchy, hot drive motors.",
                         {"kind": "tune", "loop": "drive"}))
     a_p = float(p.pidf.get("angle", {}).get("p", 0) or 0)
-    if a_p and a_p < 0.015:
+    if 0 < a_p < 0.015:
         F.append(_f("info", "steer_p_soft", f"Steering kP {a_p:g} may be soft on carpet",
                     f"Carpet scrub holds a wheel still until kP times the error overcomes it. At kP "
                     f"{a_p:g}, small corrections can stop a few degrees short on the floor, and each "
@@ -1552,7 +1554,7 @@ def lint(project, battery=None):
                 "wheels and odometry counts distance the robot never covered. Don't change the limit "
                 "from this estimate: the slip test measures it on your carpet and recommends the "
                 "number.", {"kind": "tune", "loop": "slip"}))
-        elif d_lim < 0.6 * slip:
+        elif 0 < d_lim < 0.6 * slip:
             F.append(_f("info", "drive_current_low",
                         f"Drive current limit {d_lim:.0f} A leaves acceleration on the table",
                         f"Wheels would grip up to about {slip:.0f} A. Fine if brownouts are the worry."))
@@ -1729,6 +1731,7 @@ def lint(project, battery=None):
                     "The 2027 control system has no MXP or SPI port. Plan on its onboard IMU (YAGSL "
                     "2027 type 'systemcore_internal') or a CAN gyro. See docs/MIGRATION_2027.md."))
     F.extend(year_findings(p))
+    F.extend(settingcheck.check(p.data, p.module_names(), p.yagsl_year))   # decision 589
 
     mark_known_failures(F, p.tune.get("knownFailures"))
     order = {"error": 0, "warn": 1, "info": 2}

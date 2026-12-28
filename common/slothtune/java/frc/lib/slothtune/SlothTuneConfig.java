@@ -246,7 +246,9 @@ public final class SlothTuneConfig {
       return c;
     }
     try {
-      return parse(Files.readString(file, StandardCharsets.UTF_8));
+      String text = Files.readString(file, StandardCharsets.UTF_8);
+      // Notepad can start a file with a hidden mark (U+FEFF); it isn't part of the settings.
+      return parse(text.startsWith("\uFEFF") ? text.substring(1) : text);
     } catch (IOException | RuntimeException e) {
       c.warnings.add("Could not read " + file.getFileName() + ": " + e.getMessage()
           + ". Running with YAGSL's own settings unchanged.");
@@ -337,8 +339,9 @@ public final class SlothTuneConfig {
       for (String loop : new String[] {"steer", "drive"}) {
         Map<String, Object> g = map(map(e.getValue()).get(loop));
         if (!g.isEmpty()) {
-          pod.put(loop, new double[] {num(g.get("p"), Double.NaN), num(g.get("i"), Double.NaN),
-              num(g.get("d"), Double.NaN), num(g.get("iz"), Double.NaN)});
+          String where = "podGains." + e.getKey() + "." + loop;
+          pod.put(loop, new double[] {gain(c, g, where, "p"), gain(c, g, where, "i"),
+              gain(c, g, where, "d"), gain(c, g, where, "iz")});
         }
       }
       if (!pod.isEmpty()) {
@@ -405,7 +408,8 @@ public final class SlothTuneConfig {
     if (disc.containsKey("auto")) {
       c.chassisDiscretizationAuto = bool(disc.get("auto"), false);
     }
-    c.chassisDiscretizationDtS = num(disc.get("dtSeconds"), 0.02);
+    // The speeds are divided by it: 0 makes every one "not a number" (588).
+    c.chassisDiscretizationDtS = within(c, disc, "chassisDiscretization", "dtSeconds", 0.02, 0.001, 0.2);
 
     Map<String, Object> hc = map(m.get("headingCorrection"));
     if (hc.containsKey("enabled")) {
@@ -414,9 +418,10 @@ public final class SlothTuneConfig {
     c.headingCorrectionDeadband = num(hc.get("deadband"), 0.01);
 
     Map<String, Object> op = map(m.get("operator"));
-    c.driverPort = (int) num(op.get("driverPort"), 0);
-    c.deadmanPort = (int) num(op.get("deadmanPort"), 1);
-    c.deadmanButton = (int) num(op.get("deadmanButton"), 6);
+    // WPILib throws for a port it doesn't have, on every loop: the robot code would never run (588).
+    c.driverPort = (int) within(c, op, "operator", "driverPort", 0, 0, 5);
+    c.deadmanPort = (int) within(c, op, "operator", "deadmanPort", 1, 0, 5);
+    c.deadmanButton = (int) within(c, op, "operator", "deadmanButton", 6, 0, 32);
     Object axes = op.get("overrideAxes");
     if (axes instanceof List<?> list) {
       int[] a = new int[list.size()];
@@ -576,10 +581,26 @@ public final class SlothTuneConfig {
 
   private static double ranged(SlothTuneConfig c, Map<String, Object> b, String key, double fallback,
       double lo, double hi) {
+    return within(c, b, "brownoutGuard", key, fallback, lo, hi);
+  }
+
+  /** A pod's own gain, or NaN for the shared one. A negative gain drives the wheel away from its target. */
+  private static double gain(SlothTuneConfig c, Map<String, Object> g, String where, String key) {
+    double v = num(g.get(key), Double.NaN);
+    if (v < 0) {
+      c.warnings.add(where + "." + key + " is " + trim(v) + ": a gain can't be negative. Using the shared one.");
+      return Double.NaN;
+    }
+    return v;
+  }
+
+  /** A number in its range, or the usual one with a warning. */
+  private static double within(SlothTuneConfig c, Map<String, Object> b, String group, String key,
+      double fallback, double lo, double hi) {
     double v = num(b.get(key), fallback);
     if (v < lo || v > hi) {
-      c.warnings.add(String.format(java.util.Locale.ROOT, "brownoutGuard.%s must be %s to %s; got %s. Using %s.",
-          key, trim(lo), trim(hi), trim(v), trim(fallback)));
+      c.warnings.add(String.format(java.util.Locale.ROOT, "%s.%s must be %s to %s; got %s. Using %s.",
+          group, key, trim(lo), trim(hi), trim(v), trim(fallback)));
       return fallback;
     }
     return v;

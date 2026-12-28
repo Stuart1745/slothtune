@@ -156,8 +156,8 @@ class SameRobotTest(unittest.TestCase):
     def test_no_wheel_diameter_refuses_a_drive_gain(self):
         c = Copy(Y27)
         self.addCleanup(c.close)
-        c.change("modules/physicalproperties.json", lambda d: d["gearing"]["drive"].update(diameter=0))
         p = c.project()
+        p.data["modules/physicalproperties.json"]["gearing"]["drive"]["diameter"] = 0     # a file with 0 isn't opened (589)
         self.assertNotIn("p", p.pidf["drive"], "not a number that would be wrong")
         self.assertEqual(p.pidf["angle"]["p"], 0.01)
         with self.assertRaisesRegex(ValueError, "no wheel diameter"):

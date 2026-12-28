@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 587)
+## Through the night (2026-12-26 to 27, decisions 475 to 589)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1291,6 +1291,15 @@ Looked at and left alone, so nobody chases them again:
 - **587. A file the robot can't start with isn't deployed.** The command line already refused; the page's Deploy offered "Deploy anyway"
   for a settings file with a missing comma, which leaves the robot's code stopped. It offers Fix it... instead. Other errors the
   configuration check finds are still said and still deployable, and an earlier version can still be put back. Recommendation: keep.
+- **588. No single wrong setting stops the robot code.** Every setting in slothtune.json was given ten wrong values, one at a time: 1,970
+  in all, with the library started on each. The reader stood up to all of them, but two settings then stopped the robot code on every loop
+  (a driver or deadman port outside 0 to 5), and a time step of 0 made every chassis speed "not a number". Now those are refused with a line
+  in the startup report, and so is a pod gain below 0, which pushes a wheel away from its target. Recommendation: keep.
+- **589. The configuration check reads for slips.** Before, a misspelled name, a number in quotes or a port of 7 got no comment on the laptop.
+  Worse, a steering kP below 0 was called "soft on carpet", one 100 times too large and a gear ratio below 0 got nothing, and a wheel
+  diameter of 0 broke the check. Now each is named with its file, what is wrong with it and, where it can be told, a one-press fix. A gain
+  below 0 is an error, so it shows before a deploy too. A gear ratio or wheel diameter that isn't above 0 is handled like a damaged file
+  (585). None of it goes off on the three robots here. Recommendation: keep.
 
 ## When the robots are back, in order
 
