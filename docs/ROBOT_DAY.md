@@ -19,6 +19,20 @@ what comes is something else, write down what it said and go on.
 "Link check" is **Check the networks**, in Connect's window and in Troubleshoot. "After the match" is on
 the Checklist tab, under Post-flight. "Off the field" is in Troubleshoot.
 
+### Only an hour?
+
+Do these, in this order. The rest of the list can wait for another day, or be worked out at home from the logs.
+
+1. The roboRIO 1 robot: USB stick in, read the five status lights, find the CAN break (A, down to fixing the
+   cable). Nothing else on that robot can be trusted until then.
+2. Peashooter: pull its code off and compare it **before the first deploy** (B, first line). Deploying first
+   replaces what the team tuned there.
+3. Deploy to both, and read the files line in Troubleshoot (B, next two lines).
+4. Peashooter: one PathPlanner auto on the floor (D).
+5. Drive each robot for five minutes, as hard as in a match.
+6. Before you leave: After the match, **Pull now**, on each robot. There were no match logs on the build laptop on
+   12-28, so every limit After the match uses is still waiting for real ones.
+
 ### A. The roboRIO 1 robot, before it drives
 
 | ✓ | Do | What should come of it |
@@ -77,6 +91,8 @@ it feeds the roboRIO and that kept running (decision 492).
 | ☐ | On blocks, enabled: unplug one controller's CAN for a moment. Then pull the log. | After the match names that controller (477), and the log has the hub's current for every port. |
 | ☐ | On that row press **Troubleshoot it step by step**. | It opens on "CAN plugs latched", with what the log saw (505). |
 | ☐ | After the library is deployed, run one PathPlanner auto on the floor, then pull the log and zoom in on it in After the match. | Under the auto: each path by its name and each step by its registered name, as long as it ran (564). In Troubleshoot, "Autos end in the wrong place" lists how far off its end each path was: compare one with a tape measure (567). |
+| ☐ | In After the match's To fix list, look for "Auto paths ended with the robot somewhere else". | It is there only if the robot really ended an auto path over 6 inches or 5 degrees off (568). There when it drove well: write down the numbers, the limit is wrong. |
+| ☐ | Under that list, **Your own checks…**: pick one thing you know about this robot, a mechanism's current for one, and try it on the logs just pulled. | It says when it happened in each, and after saving it is a row with its trend (570, 571). |
 | ☐ | On blocks, open "A module shakes, buzzes or twitches" and run the test it asks for. | The check shows what the run found, and the record has the run (464 to 472). |
 | ☐ | One mechanism's step test and measuring run, after the library is deployed (one mechanism is enough). | The run is judged and nothing is refused. On an arm or lift, "told" is in the run, so its own profile isn't read as lag (527). |
 | ☐ | With the page open and connected, Disconnect and Connect three times, then run the Sensor readout or CAN load test. | It runs each time. "Sent to an earlier run of the robot program" must not come back (531). |

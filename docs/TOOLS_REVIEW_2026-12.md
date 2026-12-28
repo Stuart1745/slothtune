@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 571)
+## Through the night (2026-12-26 to 27, decisions 475 to 572)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1239,6 +1239,8 @@ Looked at and left alone, so nobody chases them again:
   list is in slothtune.json (`logChecks`), so it goes where the robot code goes, and it needs no deploy. Recommendation: keep.
 - **571. The season follows them too.** A new check is run on every match kept, a few logs at a time, so a trouble the team only just
   learned to look for shows how long it has been there. Recommendation: keep.
+- **572. "Only an hour?" on robot day.** The first day back's list has over forty lines and didn't say which matter most. It now starts with
+  the six to do if there is only an hour. Recommendation: keep.
 
 ## When the robots are back, in order
 
