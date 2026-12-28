@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 518)
+## Through the night (2026-12-26 to 27, decisions 475 to 519)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -957,6 +957,12 @@ sessions). Two sweeps came back clean. Two found gaps.
   robot would have put a simulator's gains on it; now it is never kept. A simulated search also
   started from the real robot's saved runs; now it starts from the simulator's own. When every pod shares
   its gains, the end of a tune says so, not "0 of 1 pods".
+- **519. The simulator's numbers don't reach the robot by accident.** Connected to the simulator, Save gains
+  wrote what was tuned there into the robot's own files without a word, and wheel offsets read from a simulated
+  capture could be saved too. A save of the simulator's gains, or of a change that came from a simulator run,
+  now says so and has to be answered ("Write them anyway"). Offsets from the simulator or the practice pod are
+  refused. Advice from a simulator run can't be tried on a connected robot, and the tuning page opens the
+  robot's own last run first. The command line keeps the same rules (`SIM_RUN`, `save --from-sim`).
 
 Looked at and left alone, so nobody chases them again:
 

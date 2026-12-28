@@ -109,7 +109,7 @@ person and a `code` (below). Exit codes: 0 done, 1 a test stopped part-way, 2 re
 | `env --mode BLOCKS` / `env --mode FIELD --space 120 --side 60 --bumpers` | Tells the robot where it is. `--space` and `--side` are the clear floor ahead and to each side, in inches; `--cap` is the speed cap in ft/s. |
 | `run <test> [--module FL] [--arg key=value]` | Runs one test, saves it (`run_file`), prints the report. The `--arg` keys are below; leave them out unless a report or a person asks. |
 | `gains show` / `gains set Steer/kP=0.015 --why "<finding title>" --from-run <run_file>` | Reads or changes live gains (lost at restart until saved). A pod's own PID is `Pod/<module>/Steer/kP` (and `kI`, `kD`, `IZone`; `Drive/...` likewise): it changes that pod only; the shared `Steer/kP` sets every pod. `analyze <run> --pod frontleft` reads a run for one pod with its own gains. Always give `--why`: it goes into the robot's match log with the change. Always give `--from-run` with the run whose report gave the values: it refuses another robot's run, the practice pod's, or one more than a day old. |
-| `save gains [--keys Steer FF]` | Shows the diff of writing live gains to the files; `--yes` writes. |
+| `save gains [--keys Steer FF]` | Shows the diff of writing live gains to the files; `--yes` writes. Refused in the simulator (`SIM_RUN`). |
 | `config --file F --path a.b --value V` | Shows the diff of one config change (a report's `config` action); `--yes` writes. Only the robot's own config files. |
 | `runs [--test steer_step] [--robot Peashooter] [--show robot\|sim\|practice\|all]` | Saved runs, newest first: file, test, outcome, score and cost, gains. Real robot runs only unless `--show` says otherwise; a run that stopped part-way has no score. |
 | `analyze <run> [--tape-forward 99]` / `explain <run>` / `predict <run> Steer/kP=0.02` | Re-reads a saved run; what the controller saw; "what if" with other gains. For a `straight` run, `--tape-forward` is the distance a person measured with a tape, in inches: the ground truth the wheel size is graded on. For a `maneuver` run, `--tape-forward` and `--tape-lateral` are where the robot's center stopped from the start mark (along the starting direction, and left of it; inches, either may be small or negative), `--tape-heading` how many degrees it faces off the plan (left positive). |
@@ -275,6 +275,7 @@ Act on `next.action` and only on it. Every action is one the commands (`brief --
 | `WRONG_PLACE` | The test can't run where the robot is (a floor test on blocks, the PDH map on the floor): ask a person to move it and say where it is (`env`). |
 | `GAINS_REFUSED` | The robot refused a gain change (a test running, the FMS attached): nothing changed; wait, then `gains show`. |
 | `WRONG_ROBOT` | `--from-run` names another robot's run, or the practice pod's: run the test on this robot. |
+| `SIM_RUN` | The numbers are the simulator's (or the practice pod's): run the test on the robot. `save --from-sim` only with a person's OK. |
 | `STALE_RUN` | `--from-run` names a run more than a day old: run the test again; `--force` only with a person's OK. |
 | `TOOL_ERROR` | The tool itself failed: report the message to a person; don't retry blindly. |
 | `TIMEOUT`, `WAITED_TOO_LONG`, `BUSY`, `ROBOT_ERROR`, `OTHER` | Read `message` to the person and wait. |

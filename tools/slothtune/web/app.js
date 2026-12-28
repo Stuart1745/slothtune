@@ -324,12 +324,13 @@ const App = {
       this.modal(`<h2>${esc(title || "Save to the robot's files")}</h2>
         <p>These lines change in the robot project. Nothing is written until you press Write. After
         writing, redeploy the robot code so it loads them at startup, then commit the change.</p>
+        ${p.warn ? `<div class="callout warn">${esc(p.warn)}</div>` : ""}
         <pre class="diff">${colorDiff(p.diff)}</pre>
-        <div class="row"><button class="btn primary" id="m-write" data-tip="save.write">Write files</button>
-        <button class="btn" id="m-cancel">Cancel</button></div>`, root => {
+        <div class="row"><button class="btn${p.warn ? "" : " primary"}" id="m-write" data-tip="save.write">${p.warn ? "Write them anyway" : "Write files"}</button>
+        <button class="btn" id="m-cancel"${p.warn ? " autofocus" : ""}>Cancel</button></div>`, root => {
         $("#m-cancel", root).onclick = () => { this.closeModal(); resolve(false); };
         $("#m-write", root).onclick = async () => {
-          const a = await this.api("/api/save/apply", body);
+          const a = await this.api("/api/save/apply", p.warn ? { ...body, from_sim: true } : body);
           this.closeModal();
           this.toast(a.ok ? "Written. Redeploy the robot code to load it." : a.error, 5000);
           this.emit("saved", body);

@@ -1064,6 +1064,11 @@ const Tune = (() => {
   }
 
   async function doAction(a, why) {
+    // Decision 519: a simulator run's numbers are never tried on the robot.
+    if (a.type === "gains" && target !== "practice" && current && current.env === "SIM" && App.connected() && App.env() !== "SIM") {
+      App.toast("That advice is from a simulator run, and the robot is connected. Run the test on the robot, then use its own advice.", 7000);
+      return;
+    }
     if (a.type === "gains") {
       // The advice names the shared gains; in the Each pod stage it is about this pod's own.
       await applyEdits(podifyAll(Object.fromEntries(Object.entries(a.values).map(([k, v]) => [k, +v]))),  // needs-library: [data-i]
@@ -1088,7 +1093,7 @@ const Tune = (() => {
         const d = ((((App.lint || {}).physical || {}).conversionFactors || {}).drive || {}).diameter;
         value = +(d * +value.slice(1)).toFixed(4);
       }
-      await App.previewAndSave({ kind: "edit", file: a.file, path: a.path, value }, "Change the robot's configuration");
+      await App.previewAndSave({ kind: "edit", file: a.file, path: a.path, value, run: current && current._file }, "Change the robot's configuration");
     } else if (a.type === "save") {
       saveGains();
     }
@@ -1341,7 +1346,9 @@ const Tune = (() => {
   async function openLatest(list, test) {
     // Decision 215: the newest run that finished; a stopped one (no score, its reason from then) only
     // when this test has nothing else.
-    const here = list.filter(x => (target === "practice") === !!x.practice);
+    // Decision 519: connected to the robot, its own runs before the simulator's (and the other way round).
+    const kind = list.filter(x => (target === "practice") === !!x.practice), sim = App.connected() && App.env() === "SIM";
+    const same = kind.filter(x => (x.env === "SIM") === sim), here = App.connected() && same.length ? same : kind;
     const mine = here.find(x => !x.outcome || x.outcome === "DONE") || here[0] || list[0];
     const seq = ++latestSeq;
     const doc = await podView(mine.file);

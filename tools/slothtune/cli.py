@@ -707,7 +707,15 @@ def cmd_layout(args, out):
 MAX_RUN_AGE_H = 24.0
 
 
-def _from_run_problem(file, info, force):
+def _in_sim(lk):
+    """Decision 519: the robot this link talks to is the simulator."""
+    try:
+        return (lk.environment() or {}).get("active") == "SIM"
+    except Exception:  # noqa: BLE001 - no answer: a robot, as far as we know
+        return False
+
+
+def _from_run_problem(file, info, force, sim=False):
     """Why the values a saved run measured must not go onto the connected robot: (code, message) or None.
 
     A feedforward fitted on Black team means nothing on Peashooter (the gain names are the same on
@@ -723,6 +731,8 @@ def _from_run_problem(file, info, force):
     there = (doc.get("robot") or {}).get("name") or ""
     if kind == "practice":
         return "WRONG_ROBOT", f"{doc['_file']} is a practice-pod run: its numbers belong to no robot."
+    if kind == "sim" and not sim:
+        return "SIM_RUN", f"{doc['_file']} is a simulator run: its numbers fit no robot. Run the test on the robot."
     if here and there and here != there:
         return "WRONG_ROBOT", f"{doc['_file']} was measured on {there}; this robot is {here}. Run the test here."
     try:
@@ -748,7 +758,7 @@ def cmd_gains(args, out):
             return out.done()
         want = _parse_kv(args.values)
         if args.from_run:
-            bad = _from_run_problem(args.from_run, lk.robot_info(), args.force)
+            bad = _from_run_problem(args.from_run, lk.robot_info(), args.force, _in_sim(lk))
             if bad:
                 return out.done(out.fail(bad[1], code=bad[0]))
         problems = []
@@ -797,6 +807,9 @@ def cmd_save(args, out):
             out.say("The files already hold these gains. Nothing to save.")
             return out.done()
         out.say(text)
+        if _in_sim(lk) and not args.from_sim:
+            return out.done(out.fail("Not written: these are the simulator's gains, and it has no gearbox friction or "
+                                     "real current. --from-sim writes them anyway (only with a person's OK).", code="SIM_RUN"))
         if not args.yes:
             out.say("Not written. Rerun with --yes to write these changes, then redeploy.")
             out.put(written=False)
@@ -852,6 +865,9 @@ def cmd_offsets(args, out):
     doc = runs.load(args.run)
     if doc.get("test") != "capture":
         return out.done(out.fail("Offsets come from a capture run with every wheel set straight ahead."))
+    if run_kind(doc) != "robot":
+        return out.done(out.fail(f"That capture is from the {'practice pod' if doc.get('practice') else 'simulator'}: its "
+                                 "wheel angles are no robot's. Capture again on the robot.", code="SIM_RUN"))
     project = resolve_project(args.project or (doc.get("robot") or {}).get("name"))
     res = advisor.offsets_from_capture(doc, project.offsets())
     out.put(offsets=res)
@@ -1681,6 +1697,7 @@ def build_parser():
     s.add_argument("what", choices=["gains"])
     s.add_argument("--keys", nargs="*", help="only gains starting with these, e.g. Steer FF")
     s.add_argument("--yes", action="store_true", help="actually write")
+    s.add_argument("--from-sim", action="store_true", help="write the simulator's gains (refused without this)")
     s.set_defaults(fn=cmd_save)
 
     s = sub.add_parser("config", help="a report's config action: show the file change (--yes writes it)")

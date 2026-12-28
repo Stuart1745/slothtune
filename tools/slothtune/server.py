@@ -2459,12 +2459,53 @@ def _wrong_robot(other):
                      f"Pick {other} under Robot code at the top, or connect to {S.project.name}'s robot, then save."}
 
 
+def _sim_save(body):
+    """Decision 519: what a save would take from the simulator or the practice pod, as ``(refusal, warning)``,
+    each None when there is nothing to say. Wheel offsets from there are refused: they are no robot's. Gains
+    and settings may be written (a practice copy, the examples), but never without a person being told."""
+    kind = body.get("kind")
+    if kind == "offsets":
+        try:
+            doc = runs.load(body["file"])
+        except (OSError, ValueError, KeyError):
+            return None, None   # the save itself says what is wrong with it
+        if doc.get("practice") or doc.get("env") == "SIM":
+            return {"ok": False, "code": "SIM_RUN",
+                    "error": "Not saved: that capture is " + ("the practice pod's" if doc.get("practice") else "the simulator's")
+                             + ". Its wheel angles are no robot's. Capture again on the robot, every wheel straight ahead."}, None
+        return None, None
+    if kind == "gains" and _in_sim():
+        return None, ("These gains were set in the simulator. It has no gearbox friction and no real current, so gains that are "
+                      "right there can shake or crawl on the robot. Written here, the robot loads them at its next deploy.")
+    if kind in ("edit", "edits"):
+        if _run_env(body.get("run")) == "SIM":
+            return None, ("This change comes from a simulator run. Its numbers fit the simulator, not the robot: measure it on "
+                          "the robot before you write it.")
+        if _in_sim():
+            return None, ("You are connected to the simulator. Write only what you know about the robot, not what a test "
+                          "worked out here.")
+    return None, None
+
+
+def _run_env(name):
+    """Where a saved run was made, or None (no run named, or it can't be read)."""
+    if not name:
+        return None
+    try:
+        return runs.load(name).get("env")
+    except (OSError, ValueError):
+        return None
+
+
 def api_save_preview(body):
     if not S.project:
         return {"ok": False, "error": "Pick a robot project first."}
     other = _other_robot()
     if other:
         return _wrong_robot(other)
+    refused, warn = _sim_save(body)
+    if refused:
+        return refused
     if body.get("kind") in CHANGES:
         try:
             path, old, new = CHANGES[body["kind"]](body)
@@ -2477,7 +2518,7 @@ def api_save_preview(body):
     except ValueError as e:
         return _bad_save(e)
     return {"ok": True, "diff": "".join(yagslcfg.diff(o, n, f) for f, (o, n) in changes.items()),
-            "files": list(changes)}
+            "files": list(changes), **({"warn": warn} if warn else {})}
 
 
 def api_save_apply(body):
@@ -2486,6 +2527,11 @@ def api_save_apply(body):
     other = _other_robot()
     if other:
         return _wrong_robot(other)
+    refused, warn = _sim_save(body)
+    if refused:
+        return refused
+    if warn and body.get("from_sim") is not True:
+        return {"ok": False, "code": "SIM_RUN", "error": "Not saved. " + warn}
     if body.get("kind") in CHANGES:
         try:
             path, old, new = CHANGES[body["kind"]](body)

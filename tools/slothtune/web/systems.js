@@ -992,11 +992,11 @@ const Systems = (() => {
       <details class="small"><summary>How it works: the lessons</summary><div class="row learn-row">${Learn.chips(MODEL_LESSONS.learn)}</div></details></div>`;
     more.hidden = false;
     const ms = $("#sat-model-save", el);
-    if (ms) ms.onclick = () => App.previewAndSave({ kind: "edit", file: "slothtune.json", path: ["systems", r.system, "model"], value: m.model_save },
+    if (ms) ms.onclick = () => App.previewAndSave({ kind: "edit", file: "slothtune.json", path: ["systems", r.system, "model"], value: m.model_save, run: r.run },
       `${r.system}: its measured model`);
     const sv = $("#sat-save", el);
     if (sv) sv.onclick = () => App.previewAndSave({ kind: "edits", edits: changed.map(([k, v]) =>
-      ({ file: "slothtune.json", path: ["systems", r.system, "gains", k.split("/").pop()], value: +Number(v).toPrecision(6) })) },
+      ({ file: "slothtune.json", path: ["systems", r.system, "gains", k.split("/").pop()], value: +Number(v).toPrecision(6) })), run: (r.best || {}).run },
       `${r.system}: the gains from its model`);
   }
 
@@ -1023,7 +1023,7 @@ const Systems = (() => {
           <td>${esc(x.advice || "")}</td></tr>`).join("")}</tbody></table>` : ""}</div>`;
     const sv = $("#sat-save", el);
     if (sv) sv.onclick = () => App.previewAndSave({ kind: "edits", edits: changed.map(([k, v]) =>
-      ({ file: "slothtune.json", path: ["systems", r.system, "gains", short(k)], value: +Number(v).toPrecision(6) })) },
+      ({ file: "slothtune.json", path: ["systems", r.system, "gains", short(k)], value: +Number(v).toPrecision(6) })), run: (r.best || {}).run },
       `${r.system}: its tuned gains`);
   }
   App.api("/api/systems/autotune").then(r => { if (r && r.state && r.state !== "none") { tuneState = r; if (["running", "paused"].includes(r.state)) pollTune(); } });
@@ -1119,7 +1119,7 @@ const Systems = (() => {
       ${(rep.findings || []).map(f => `<div class="finding"><div class="head"><span class="level ${f.level}">${f.level}</span><span class="title">${esc(f.title)}</span></div><div class="why">${esc(f.why)}</div></div>`).join("")}
       ${(rep.save || []).length ? `<button class="btn primary" id="pc-save" data-tip="sys.piece-save">Save to slothtune.json…</button>` : ""}`;
     const sv = $("#pc-save", out);
-    if (sv) sv.onclick = () => App.previewAndSave({ kind: "edits", edits: rep.save }, "Save the calibration");
+    if (sv) sv.onclick = () => App.previewAndSave({ kind: "edits", edits: rep.save, run: lastPiece._file }, "Save the calibration");
   }
 
   Faults.mount($("#sys-faults", root), () => {
