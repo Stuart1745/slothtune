@@ -2545,6 +2545,7 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 .pm-c { display: grid; place-items: center; height: 22px; border-radius: 5px; background: var(--seg);
   font: 700 12px/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--muted); }
 .pm-c.on { background: var(--warn-bg); color: var(--warn); }
+.pm-c.blind { background: none; }
 .pm-row .level.error ~ .pm-c.on, .pm-detail .pmd-strip.bad .pm-c.on { background: var(--bad-bg); color: var(--bad); }
 .pm-row .level.info ~ .pm-c.on { background: var(--info-bg); color: var(--info); }
 .pm-across { font-size: 12px; color: var(--muted); white-space: nowrap; }

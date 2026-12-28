@@ -448,13 +448,14 @@ def _power_issues(found, matches):
             continue
         counts = [sum(1 for d in m.get("power") or [] if (d.get("battery") or m.get("battery")) == bid)
                   if bid in ({m.get("battery")} | {d.get("battery") for d in m.get("power") or []}) else 0 for m in matches]
-        word, sentence = trend(counts) if any(counts) else ("once", f"In {b['matches']} of {n} matches.")
+        used = [m.get("battery") == bid or any(d.get("battery") == bid for d in m.get("power") or []) for m in matches]
+        word, sentence = trend(counts, could=used) if any(counts) else ("once", f"In {b['matches']} of {n} matches.")
         cat = CATALOG["tired_battery"]
         why = (f"{rate:.1f} brownouts and near misses a match against {orate:.1f} for the other batteries" if more else
                f"lowest {b['lowest']:.1f} V against {min(olow):.1f} V at worst for the others")
         found.append({"key": f"tired_battery:{bid}", "kind": "tired_battery", "level": cat["level"],
                       "title": f"Battery {bid} sags more than the others", "what": f"{cat['what']} Here: {why}.",
-                      "counts": counts, "trend": word or "once", "trend_text": sentence, "worst": None,
+                      "counts": counts, "could": used, "trend": word or "once", "trend_text": sentence, "worst": None,
                       "evidence": [dict(tally)], "where": [f"Battery {bid}: its lugs, its leads and its SB50, then the battery."],
                       "causes": list(cat["causes"]), "learn": list(cat["learn"]), "symptom": cat["symptom"],
                       "check": cat["check"], "from": "logs"})
@@ -684,6 +685,13 @@ def ds_paths(team=None, newest=NEWEST):
     return out
 
 
+def _none_in(words, could, of, noun, why="couldn't show it"):
+    """A "clean" line that says how many logs it is true of (decision 598): the ``could`` that would have
+    shown the trouble, and how many of the ``of`` would not."""
+    return (f"{words} in {could} {noun if could == 1 else plural(noun)}"
+            + (f" ({of - could} more {why})" if of > could else ""))
+
+
 def ds_only(team=None, newest=NEWEST, summaries=None, noun="session", wiring_map=None):
     """Decision 459: After the match for a robot with no match logs on this laptop, from the Driver
     Station's own sessions. The newest ``newest`` sessions that heard a robot (or, decision 486, heard its
@@ -717,8 +725,13 @@ def ds_only(team=None, newest=NEWEST, summaries=None, noun="session", wiring_map
     found = issues(reads, ds, wiring_map, noun)
     kinds = {x["kind"] for x in found}
     k = len(reads)
-    over = f" in {k} {noun if k == 1 else plural(noun)}"
-    clean = [words + over for kind, words in (("ds_drop", "The Driver Station's link: no drops"),
+    # Decision 598: a line counts only the sessions that could have shown it. What happens "while enabled"
+    # needs one that was enabled, and what the robot code said needs the session's messages file.
+    on = {i for i, d in enumerate(ds) if (d.get("enabled_s") or 0) > 0}
+    heard = {i for i, d in enumerate(ds) if d.get("said", True)}
+    needs = {"ds_stall": on, "comms_stop": on & heard, "code_crash": heard, "library_loop": heard, "rio_storage": heard}
+    clean = [_none_in(words, len(needs.get(kind, reads)), k, noun)
+             for kind, words in (("ds_drop", "The Driver Station's link: no drops"),
                                              ("ds_stall", "The robot program freezing while enabled: none"),
                                              ("brownout", "Brownouts: none"),
                                              ("code_crash", "The robot code crashing: no sign of it"),
@@ -728,7 +741,7 @@ def ds_only(team=None, newest=NEWEST, summaries=None, noun="session", wiring_map
                                              ("comms_stop", "The roboRIO losing the Driver Station while enabled: never"),
                                              ("estop", "Emergency stops: none"),
                                              ("rio_storage", "The roboRIO's storage running out: no sign of it"))
-             if kind not in kinds]
+             if kind not in kinds and needs.get(kind, reads)]
     if "ds_stall" not in kinds and any(dslog.test_stall_words(d.get("stalls")) for d in ds):
         clean = [c.replace("freezing while enabled: none", "freezing while enabled: only as Sloth Tune's own tests "
                            "started and ended, which is expected") for c in clean]
@@ -1477,9 +1490,17 @@ def plural(noun):
     return "matches" if noun == "match" else noun + "s"
 
 
-def trend(counts, noun="match"):
+def trend(counts, noun="match", could=None):
     """``(word, sentence)`` for how often something happened, oldest first. ``noun``: "match" after a
-    match, "log" in the shop (Troubleshoot's From the logs, decision 310b)."""
+    match, "log" in the shop (Troubleshoot's From the logs, decision 310b). ``could`` (decision 599):
+    which of them could have shown it (:func:`could_show`). The others are left out, or a trouble would
+    be "gone" after two pit logs that were never enabled, and "new" with the first log that records it."""
+    if could is not None and not all(could):
+        kept = [c for c, k in zip(counts, could) if k or c]
+        if len(kept) < len(counts):
+            word, sentence = trend(kept, noun)
+            return word, (f"{len(kept)} of the {len(counts)} {plural(noun)} could show it. Of those, "
+                          f"{sentence[0].lower()}{sentence[1:]}" if word else sentence)
     n = len(counts)
     seen = [i for i, c in enumerate(counts) if c]
     where = f"In {len(seen)} of {n} {noun if n == 1 else plural(noun)}"
@@ -1505,8 +1526,32 @@ def trend(counts, noun="match"):
     if n >= 3 and not counts[-1] and not counts[-2]:
         return "gone", f"{where}, but not in the last 2: fixed, or not yet seen again."
     if len(seen) == 1:
-        return "once", f"Once, in 1 of {n} {plural(noun)}."
+        return "once", f"Once, in 1 of {n} {noun if n == 1 else plural(noun)}."
     return "again", f"{where}: {', '.join(str(c) for c in counts)} (oldest first)."
+
+
+# Decision 599: what only the Driver Station's own log shows, and which of it needs no enabled robot.
+DS_KINDS = {"ds_drop", "ds_stall", "ds_battery", "ds_link", "pdh_gone", "no_code", "rio_storage", "no_match_log"}
+ANY_TIME = DS_KINDS - {"ds_stall"} | {"code_crash", "camera_gone", "camera_name", "camera_version", "spark_config",
+                                      "spark_kind", "gyro_config"}
+
+
+def could_show(kind, sub, matches, ds, counts):
+    """Which matches could have shown this trouble (decision 599): the ones that had it, and the ones that
+    were enabled for :data:`SHORT_S` and logged what its check reads. A match read before these were kept
+    counts, as it always did."""
+    look, out = "watch" if kind == "watch_group" else kind, []
+    for m, d, c in zip(matches, ds, counts):
+        on = m.get("enabled_s")
+        ok = kind in ANY_TIME or on is None or on >= SHORT_S
+        if kind in DS_KINDS:
+            ok = ok and bool(d)
+        elif kind == "own":
+            ok = ok and bool(((m.get("own") or {}).get(sub) or {}).get("has"))
+        elif (m.get("looked") or {}).get(look):
+            ok = ok and bool(d) and kind in ("brownout",) + TOLD_OWN      # the Driver Station's log says these too
+        out.append(bool(ok or c))
+    return out
 
 
 TREND_RANK = {"worse": 0, "new": 1, "every": 2, "again": 3, "better": 4, "once": 5, "gone": 6}
@@ -1693,7 +1738,8 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
 
     out = []
     for (kind, sub), g in groups.items():
-        word, sentence = trend(g["counts"], noun)
+        could = could_show(kind, sub, matches, ds, g["counts"])
+        word, sentence = trend(g["counts"], noun, could)
         if not word:
             continue
         cat = CATALOG.get(kind) or {}
@@ -1743,7 +1789,7 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
                      "items": g["items"][i][:6], "more": max(0, len(g["items"][i]) - 6)}
                     for i in range(n - 1, -1, -1) if g["counts"][i]]
         out.append({"key": f"{kind}:{sub or ''}", "kind": kind, "level": level, "title": title, "what": what,
-                    "counts": g["counts"], "trend": word, "trend_text": sentence, "worst": worst,
+                    "counts": g["counts"], "could": could, "trend": word, "trend_text": sentence, "worst": worst,
                     "evidence": evidence, "where": _where(kind, sub, wiring_map, g.get("pdh")), "causes": causes,
                     "learn": learn, "symptom": symptom, "check": cat.get("check"), "from": "logs",
                     "do": own_checks[sub]["do"] if kind == "own" else "",
@@ -1761,15 +1807,16 @@ def tag_issues(reads, known=None, noun="match"):
     for f in found:
         i = str(f["tag"])
         counts = [1 if x else 0 for x in f["off"]]
-        saw = sum(x is not None for x in f["off"])
-        word, sentence = trend(counts, noun)
+        measured = [x is not None for x in f["off"]]
+        saw = sum(measured)
+        word, sentence = trend(counts, noun, measured)
         evidence = [{"match": m["label"], "file": m["name"], "count": 1, "more": 0, "items": [{"source": f"match log {m['name']}", "text":
                      f"{q['moved_cm'] / 2.54:.1f} in and {q['turned_deg']:.1f}° from its place, over {q['views']} views with other tags."}]}
                     for m, q in reversed([(m, ((m.get("tags") or {}).get("tags") or {}).get(i)) for m in reads]) if q and q["off"]]
         out.append({"key": f"tag:{i}", "kind": "tag", "level": cat["level"], "title": f"Tag {i} isn't where the field layout says: {f['words']}",
                     "what": f"In {sum(counts)} of the {saw} {noun if saw == 1 else plural(noun)} that measured it against other tags, it sat away "
                             "from its place, the same way each time. " + cat["what"],
-                    "counts": counts, "trend": word, "trend_text": sentence, "worst": f"{f['far_in']} in off" if f["far_in"] >= 0.5 else None,
+                    "counts": counts, "could": measured, "trend": word, "trend_text": sentence, "worst": f"{f['far_in']} in off" if f["far_in"] >= 0.5 else None,
                     "evidence": evidence, "where": [f"Tag {i} on the field, not the robot."], "causes": list(cat["causes"]),
                     "learn": list(cat["learn"]), "symptom": None, "from": "logs"})
     return out, notes
@@ -1869,14 +1916,18 @@ def fault_rows(reads, noun="match"):
     for r in reads:
         keys += [k for k in (r.get("faults") or {}) if k not in keys]
     rows = []
+    # Decision 599. The library writes its counts once there is one, so a log without any is judged by its motor rows.
+    ran = [(r.get("enabled_s") is None or r["enabled_s"] >= SHORT_S)
+           and (bool(r.get("faults_logged")) or not (r.get("looked") or {}).get("watch")) for r in reads]
     for k in keys:
         per = [(r.get("faults") or {}).get(k) or {} for r in reads]
         counts = [p.get("count") or 0 for p in per]
-        word, sentence = trend(counts, noun)
+        could = [bool(a or c) for a, c in zip(ran, counts)]
+        word, sentence = trend(counts, noun, could)
         if not word:
             continue
         title, level = fault_title(k)
-        rows.append({"key": k, "title": title, "level": level, "counts": counts, "trend": word, "trend_text": sentence,
+        rows.append({"key": k, "title": title, "level": level, "counts": counts, "could": could, "trend": word, "trend_text": sentence,
                      "when": [list(p.get("when") or []) for p in per], "on_at_end": [bool(p.get("on_at_end")) for p in per]})
     rows.sort(key=lambda x: (LEVEL_RANK.get(x["level"], 2), TREND_RANK.get(x["trend"], 9), -sum(x["counts"])))
     return rows
@@ -2062,21 +2113,24 @@ def report(paths, wiring_map=None, ds_sessions=None, cache=READS, noun="match", 
             why = next((m["tags"]["why"] for m in reversed(reads) if (m.get("tags") or {}).get("why")), None) if k == "tag" else None
             blind.append(f"{words}: " + (f"{why}." if why else f"these {plural(noun)} don't have {lacks}." if lacks else "the robot was never enabled."))
         elif could and k not in kinds:
-            clean.append(f"{words}: none in {len(could)} {noun if len(could) == 1 else plural(noun)}"
-                         + (f" ({short} more couldn't show it)" if short else ""))
+            clean.append(_none_in(f"{words}: none", len(could), len(reads), noun))
     for c in mine if reads else []:         # decision 570
         could = [m for m in reads if m["own"][c["id"]]["has"]]
         if not could:
             blind.append(f"Your check \"{c['name']}\": these {plural(noun)} don't have {ownchecks.label(c['key'])}.")
         elif not any(m["own"][c["id"]]["count"] for m in could):
-            clean.append(f"Your check \"{c['name']}\": none in {len(could)} {noun if len(could) == 1 else plural(noun)}")
-    if reads and any(ds) and "ds_drop" not in kinds:
-        clean.append("The Driver Station's link: no drops")
+            clean.append(_none_in(f"Your check \"{c['name']}\": none", len(could), len(reads), noun))
+    # Decision 598: these three said "none" without saying of how many, or of logs that could not show it.
+    linked = sum(1 for d in ds if d)
+    if linked and "ds_drop" not in kinds:
+        clean.append(_none_in("The Driver Station's link: no drops", linked, len(reads), noun,
+                              "without a Driver Station log on this laptop"))
     radio = [m for m in reads if m.get("radio_answered")]
     if radio and "radio_lost" not in kinds:
-        clean.append(f"The radio answering the roboRIO: never went quiet in {len(radio)} {noun if len(radio) == 1 else plural(noun)}")
-    if reads and "log_cut" not in kinds and not all(m.get("simulated") for m in reads):
-        clean.append("The roboRIO restarting mid-run: none")
+        clean.append(_none_in("The radio answering the roboRIO: never went quiet", len(radio), len(reads), noun))
+    ran = [m for m in reads if (m.get("enabled_s") or 0) > 0 and not m.get("simulated")]
+    if ran and "log_cut" not in kinds:
+        clean.append(_none_in("The roboRIO restarting mid-run: none", len(ran), len(reads), noun))
     cant = blind + [f"{x}." for x in tag_notes]
     off = [m["label"] for m in reads if (m.get("enabled_s") or 0) < SHORT_S]
     if off and len(off) < len(reads):

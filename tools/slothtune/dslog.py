@@ -1734,6 +1734,7 @@ def summary(log, events=(), name="", tests=None):
     the laptop it runs on (:func:`_laptop`, decision 482), None without a minute of it. ``switched_off``:
     the times the brownout flag came on only as the robot was switched off (:func:`brownouts`, decision
     483): they are not in ``brownouts``, and what the voltage read then is not in ``min_volts``.
+    ``said``: whether the session has its messages at all (decision 598).
     ``coming_up``: the short gaps as the link came up (:func:`link`, decision 484): they are not in ``drops``.
     ``starting_s`` and ``no_code``: how long the roboRIO answered before the robot code reported, and when
     that was longer than a start takes (:func:`starting`, decision 486). ``pdh_gone``: when the PDH's
@@ -1769,6 +1770,7 @@ def summary(log, events=(), name="", tests=None):
     starting_s, no_code = starting(log, events)
     return {"name": name, "duration_s": round(len(conn) * PERIOD, 1), "heard_s": round(len(on) * PERIOD, 1),
             "starting_s": starting_s, "no_code": no_code, "pdh_gone": pdh_gone(log), "pdh_stayed": pdh_stayed(log, events),
+            "said": bool(events),
             "enabled_s": round(sum(log["enabled"]) * PERIOD, 1), "drops": drops, "stalls": stalls,
             "coming_up": sum(1 for x in lk["drops"] if x.get("up")),
             "trip_ms": {"median": _pct(trip, 0.5), "p95": _pct(trip, 0.95), "max": max(trip) if trip else None},

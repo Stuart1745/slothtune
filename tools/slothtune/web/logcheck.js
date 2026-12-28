@@ -144,16 +144,20 @@ const LogCheck = (() => {
       }
     }
 
-    function cells(counts, k) {
+    // Decision 599: a log that could not have shown it has a dash, not the empty box that means "none".
+    const cell = (x, i) => !x.counts[i] && x.could && !x.could[i] ? { cls: " blind", text: "\u2013", say: "couldn't show it" }
+      : { cls: x.counts[i] ? " on" : "", text: x.counts[i] || "", say: x.counts[i] || "none" };
+    function cells(x, k) {
+      const counts = x.counts;
       if (!counts) return `<span class="pm-across" style="grid-column: span ${k}">across the logs</span>`;
-      return counts.map((c, i) => `<span class="pm-c${c ? " on" : ""}" aria-label="${esc(rep.matches[i].label)}: ${c || "none"}">${c || ""}</span>`).join("");
+      return counts.map((_, i) => { const c = cell(x, i); return `<span class="pm-c${c.cls}" aria-label="${esc(rep.matches[i].label)}: ${c.say}">${c.text}</span>`; }).join("");
     }
 
     function issueRow(x, i) {
       const [word, cls] = LEVEL[x.level] || LEVEL.warn;
       return `<li><button class="pm-row${open === i ? " on" : ""}" data-pm="${i}" aria-expanded="${open === i}" data-tip="match.after-issue">
         <span class="level ${cls}">${word}</span><span class="pm-title">${esc(x.title)}</span>
-        <span class="pm-trend t-${x.trend}">${esc(TREND[x.trend] || "")}</span>${cells(x.counts, rep.matches.length)}</button></li>`;
+        <span class="pm-trend t-${x.trend}">${esc(TREND[x.trend] || "")}</span>${cells(x, rep.matches.length)}</button></li>`;
     }
 
     // Decision 570: the team's own checks. A change is read again in both scopes.
@@ -345,7 +349,7 @@ const LogCheck = (() => {
         <h3>Day by day <span class="small muted">oldest first</span></h3>
         <ul class="se-byday">${days.map((d, k) => `<li class="${x.days[k][0] ? "on" : ""}"><span><b>${esc(d.label)}</b>${d.event ? ` <span class="muted">${esc(d.event)}</span>` : ""}</span>
           <span class="se-bar" aria-hidden="true"><i style="width:${(100 * x.days[k][0] / Math.max(1, x.days[k][1])).toFixed(0)}%"></i></span>
-          <span class="se-n">${x.days[k][0] ? `${x.days[k][0]} of ${x.days[k][1]}` : `none of ${x.days[k][1]}`}</span></li>`).join("")}</ul>`;
+          <span class="se-n">${x.days[k][0] ? `${x.days[k][0]} of ${x.days[k][1]}` : x.days[k][1] ? `none of ${x.days[k][1]}` : "couldn't show it"}</span></li>`).join("")}</ul>`;
       o.detail.innerHTML = detailHtml(x, strip, x.evidence_more ? `<p class="small muted">And ${n_(x.evidence_more)} before these: Recent shows any ${noun}'s own.</p>` : "");
       wireDetail(x);
       paintSeason();
@@ -391,7 +395,7 @@ const LogCheck = (() => {
         const times = ms.map((m, k) => (x.when[k] || []).length ? `<li><b>${esc(m.label)}</b>: ${esc(x.when[k].join(", "))}${x.on_at_end[k] ? ` <span class="warn-t">(still up when the log ended)</span>` : ""}</li>` : "").filter(Boolean).reverse().join("");
         return `<li><button class="pm-row${on ? " on" : ""}" data-fr="${i}" aria-expanded="${on}" data-tip="match.after-fault">
           <span class="level ${cls}">${word}</span><span class="pm-title">${esc(x.title)}</span>
-          <span class="pm-trend t-${x.trend}">${esc(TREND[x.trend] || "")}</span>${cells(x.counts, ms.length)}</button>
+          <span class="pm-trend t-${x.trend}">${esc(TREND[x.trend] || "")}</span>${cells(x, ms.length)}</button>
           ${on ? `<div class="pm-ftimes small"><p>${esc(x.trend_text || "")} When it began, newest ${noun} first:</p><ul>${times}</ul></div>` : ""}</li>`;
       };
       return `${head("times it began, oldest to newest")}<ul class="pm-list" style="--n:${ms.length}">${rows.map(row).join("")}</ul>
@@ -768,7 +772,7 @@ const LogCheck = (() => {
       open = i;
       sOpen = null;
       const ms = rep.matches;
-      o.detail.innerHTML = detailHtml(x, x.counts ? `<div class="pmd-strip" style="--n:${ms.length}">${x.counts.map((c, k) => `<span class="pm-c${c ? " on" : ""}">${c || ""}</span><span class="pmd-ml">${esc(short(ms[k].label))}</span>`).join("")}</div>` : "", "");
+      o.detail.innerHTML = detailHtml(x, x.counts ? `<div class="pmd-strip" style="--n:${ms.length}">${x.counts.map((_, k) => `<span class="pm-c${cell(x, k).cls}">${cell(x, k).text}</span><span class="pmd-ml">${esc(short(ms[k].label))}</span>`).join("")}</div>` : "", "");
       wireDetail(x);
       paintReport();
       o.detail.scrollTop = 0;

@@ -198,19 +198,22 @@ def _rate(xs):
     return f"{sum(xs) / len(xs):.1f}" if xs else "0"
 
 
-def season_trend(counts, ms, of=None, noun="match"):
+def season_trend(counts, ms, could=None, noun="match"):
     """``(word, sentence)`` for one trouble across a season: ``postmatch.trend``'s word for how many
-    times it happened in each match (oldest first), with a sentence that fits a long list. ``of``: how
-    many of the matches could have shown it. A trouble ``trend`` calls gone that has stayed away this
+    times it happened in each match (oldest first), with a sentence that fits a long list. ``could``:
+    which of the matches could have shown it; only those are counted (decision 599). A trouble ``trend`` calls gone that has stayed away this
     long before, and come back, is "again": its record says it returns."""
+    of_all = len(counts)
+    if could is not None:
+        kept = [(c, m) for c, m, k in zip(counts, ms, could) if k or c]
+        counts, ms = [c for c, _ in kept], [m for _, m in kept]
     word, _ = PM.trend(counts, noun)
     n = len(counts)
     seen = [i for i, c in enumerate(counts) if c]
     if not word:
         return None, ""
-    of = n if of is None else of
     nouns = PM.plural(noun)
-    where = f"In {len(seen)} of {of} {noun if of == 1 else nouns}" + (" that could show it" if of < n else "")
+    where = f"In {len(seen)} of {n} {noun if n == 1 else nouns}" + (" that could show it" if n < of_all else "")
     last, clean = ms[seen[-1]], n - 1 - seen[-1]
     k = max(1, n // 2)
     halves = (f"{_rate(counts[:-k])} a {noun} over the first {n - k}, {_rate(counts[-k:])} a {noun} over the last {k}"
@@ -222,7 +225,7 @@ def season_trend(counts, ms, of=None, noun="match"):
                              f"{max(gaps)} {noun if max(gaps) == 1 else nouns} before and come back.")
         return word, f"{where}; none in the last {clean}, since {last['label']} ({_day(last['mtime'])})."
     if word == "every":
-        return word, f"Every {noun}: all {n}."
+        return word, f"Every {noun}{' that could show it' if n < of_all else ''}: all {n}."
     if word == "worse":
         return word, f"{where}, and more often lately: {halves}."
     if word == "better":
@@ -244,12 +247,8 @@ def troubles(ms, days, wiring_map=None, noun="match"):
     for x in PM.issues(ms, None, wiring_map, noun):
         counts = x["counts"]
         seen = [i for i, c in enumerate(counts) if c]
-        look = "watch" if x["kind"] == "watch_group" else x["kind"]
-        could = {i for i, m in enumerate(ms) if not (m.get("looked") or {}).get(look)} | set(seen)
-        if x["kind"] == "own":
-            mine = x["key"].split(":", 1)[1]
-            could = {i for i, m in enumerate(ms) if ((m.get("own") or {}).get(mine) or {}).get("has")}
-        word, sentence = season_trend(counts, ms, len(could), noun)
+        could = x.get("could") or [True] * n
+        word, sentence = season_trend(counts, ms, could, noun)
         if not word:
             continue
         first, last = ms[seen[0]], ms[seen[-1]]
@@ -257,10 +256,10 @@ def troubles(ms, days, wiring_map=None, noun="match"):
                else "past" if word in ("gone", "once") else "chronic")
         ev = x.get("evidence") or []
         out.append({"key": x["key"], "kind": x["kind"], "level": x["level"], "title": x["title"], "what": x["what"],
-                    "trend": word, "trend_text": sentence, "seen": len(seen), "of": len(could), "times": sum(counts),
+                    "trend": word, "trend_text": sentence, "seen": len(seen), "of": sum(could), "times": sum(counts),
                     "first": {"label": first["label"], "day": _day(first["mtime"])},
                     "last": {"label": last["label"], "day": _day(last["mtime"])}, "class": cls,
-                    "days": [[sum(1 for i in g["idx"] if counts[i]), len(g["idx"])] for g in days],
+                    "days": [[sum(1 for i in g["idx"] if counts[i]), sum(could[i] for i in g["idx"])] for g in days],
                     "worst": x.get("worst"), "where": x.get("where") or [], "causes": x.get("causes") or [],
                     "learn": x.get("learn") or [], "symptom": x.get("symptom"),
                     "evidence": ev[:EVIDENCE], "evidence_more": max(0, len(ev) - EVIDENCE)})

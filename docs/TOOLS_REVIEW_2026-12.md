@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 597)
+## Through the night (2026-12-26 to 27, decisions 475 to 599)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1334,11 +1334,19 @@ Looked at and left alone, so nobody chases them again:
   page open. "Unplug the controller" passed after 0.0 s with no controller ever plugged in; the encoder one would have passed on an encoder
   already flagged; and the PDH step passed having found no port. "Every wheel drives the right way" counted as done on an untuned robot
   without asking anyone which way the wheels turned. Each fault step now looks before you unplug, the PDH step doesn't pass on nothing,
-  and the wheels always wait for a person's word.
+  and the wheels always wait for a person's word. Recommendation: keep.
 - **597. The match checklist ticks itself only on what it knows.** "All controllers plugged in" went green with the team's own code on the
   robot, which never says. "The auto the robot will run" went green on "None", PathPlanner's own default, and on an auto whose file is
   damaged or whose path is missing. The pit test ticked "every mechanism moves" with mechanisms skipped, or none known. Each now stays
   open and says why, and a person can still tick it. Recommendation: keep.
+- **598. "Checked and clean" says of how many logs.** After the match said "The roboRIO restarting mid-run: none" of a robot that was never
+  enabled, and "The Driver Station's link: no drops" for five matches when this laptop had the Driver Station's log of one. With only the
+  Driver Station's logs, it said nothing froze "while enabled" in a session that never was. Each line now counts the logs that could have
+  shown it, says how many could not, and is left out when none could. Recommendation: keep.
+- **599. A trouble is "gone" or "new" only by the logs that could show it.** A brownout in a match read as "Gone lately: fixed, or not yet
+  seen again" after two pit logs that were never enabled, and a battery that sags read as gone after two matches on another battery. The
+  first log from a newer robot library made old troubles look new. The trend now skips a log enabled for under 10 s or without what the
+  check reads, says how many it counted, and shows a dash in that log's box. The season view and the robot's alerts count the same way.
   Recommendation: keep.
 
 ## When the robots are back, in order
