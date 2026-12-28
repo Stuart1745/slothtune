@@ -4162,11 +4162,27 @@ def api_deploy_state(_query=None):
         return {"ok": False, "error": "Pick the robot code at the top first."}
     job = _deploying()
     from . import putback
+    wrong = [] if job.running() else deploying.wrong(S.project)
+    if any(x.get("stops") for x in wrong):
+        S.reload_project()      # so every tab says it too, and Fix it has it
     return {"ok": True, "robot": S.project.name, "team": L.team_from_project(S.project.path), "job": job.view(),
             "kept": [] if job.running() else putback.kept(S.project.name), "unsaved": None if job.running() else _unsaved(),
             "changes": None if job.running() else deploying.pending(S.project), "blocked": _deploy_blocked(),
-            "wrong": [] if job.running() else deploying.wrong(S.project),
+            "wrong": wrong,
+            "bad": any(x.get("stops") for x in wrong),       # decision 587
             "reconnects": S.wanted is not None and not _in_sim()}
+
+
+def _cant_run():
+    """The open robot's settings file its code can't start with, as the files are now, or None (decision 587)."""
+    try:
+        yagslcfg.Project(S.project.path)
+    except badfile.BadFile as e:
+        S.reload_project()      # so every tab says it too, and Fix it has it
+        return e
+    except Exception:  # noqa: BLE001 - a copy this can't read still builds or doesn't
+        pass
+    return None
 
 
 def api_deploy(body):
@@ -4176,6 +4192,9 @@ def api_deploy(body):
     project = S.project
     if not project:
         return {"ok": False, "error": "Pick the robot code at the top first."}
+    bad = _cant_run()
+    if bad:   # decision 587: as the command line does
+        return {"ok": False, "code": "BAD_FILE", "error": f"{bad}. {bad.robot_does} Fix it first (Fix it… at the top)."}
     if not cli.builds_the_library(project):
         return {"ok": False, "code": "NO_LIBRARY",
                 "error": f"{project.name}'s code doesn't build Sloth Tune's library, so this would take it off the robot. "

@@ -1,4 +1,4 @@
-"""Decisions 582-585: a robot settings file that can't be read never stops the tool, saves are whole or not
+"""Decisions 582-585 and 587: a robot settings file that can't be read never stops the tool, saves are whole or not
 at all, a robot project is read again from its own folder, and a setting that is missing is named."""
 import json
 import os
@@ -144,10 +144,15 @@ class Opens(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "a comma is missing at the end of line 3"):
             server.S.project.apply([(PIDF, ("drive", "p"), 0.07)])
         self.assertIn("can't be read", deploying.wrong(server.S.project)[0]["title"])
+        r = server.api_deploy({})                                         # 587: nor does it go on the robot
+        self.assertEqual((r["ok"], r["code"]), (False, "BAD_FILE"))
+        self.assertIn("line 3. The robot's code reads this file as it starts, and stops there", r["error"])
+        self.assertTrue(server.api_deploy_state()["bad"])
         put(self.p, PIDF, GOOD.replace("0.05", "0.0625"))
         server.S.look_again()
         self.assertIsNone(server.S.bad_file)
         self.assertEqual(server.S.project.data[PIDF]["drive"]["p"], 0.0625)
+        self.assertFalse(server.api_deploy_state()["bad"])
 
     def test_a_missing_or_wrong_setting_is_named(self):
         """585: one gear ratio left out broke the configuration check itself, saying only 'gearRatio'."""

@@ -468,7 +468,7 @@ async function openBadFile() {
     });
   });
 }
-$("#bad-file-b").onclick = openBadFile;
+$("#bad-file-b").onclick = App.fixFile = openBadFile;
 // Decision 583: a history this laptop couldn't read was kept aside, and a new one started. Said once.
 let asideSeen = 0;
 function sayAside() {

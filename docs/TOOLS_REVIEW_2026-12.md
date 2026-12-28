@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 586)
+## Through the night (2026-12-26 to 27, decisions 475 to 587)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1288,6 +1288,9 @@ Looked at and left alone, so nobody chases them again:
   hung, and a log cut off by the robot being switched off reads up to its end, as before. But one damaged record could lose the whole log,
   and damage in the middle ended the reading with nothing said, so a 30 s log looked like a robot that died at 16 s. Now the record is
   passed over where it can be, and where it can't the page says up to when the log was read and how much of it comes after. Recommendation: keep.
+- **587. A file the robot can't start with isn't deployed.** The command line already refused; the page's Deploy offered "Deploy anyway"
+  for a settings file with a missing comma, which leaves the robot's code stopped. It offers Fix it... instead. Other errors the
+  configuration check finds are still said and still deployable, and an earlier version can still be put back. Recommendation: keep.
 
 ## When the robots are back, in order
 
