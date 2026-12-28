@@ -7,6 +7,7 @@ import unittest
 
 from slothtune import contract as C
 from slothtune import link as L
+from slothtune import server
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -79,6 +80,28 @@ class TwoLaptops(unittest.TestCase):
         pub.set(["slothtune-gui@1 10.17.45.201", "slothtune-cli@1 10.17.45.202"])
         self.assertTrue(self.until(lambda: len(self.links[0].laptops()) == 2))
         self.assertEqual(self.links[0].laptops(), ["10.17.45.201", "10.17.45.202"])
+
+    def test_a_second_laptop_keeps_where_the_first_one_said(self):
+        # Decision 594: connecting said UNSET, which stopped the test the first laptop was running.
+        a, b = self.links
+        active = self.srv.getStringTopic(C.ENV_ACTIVE).publish()
+        self.addCleanup(active.close)
+        asked = self.srv.getStringTopic(C.ENV_MODE).subscribe("nothing")
+        active.set("FIELD")
+        a.start_heartbeat()
+        self.assertTrue(self.until(lambda: b.environment()["active"] == "FIELD" and b.another_is_here()))
+        s = server.Session()
+        s.where_on_connect(b)
+        self.assertEqual((s.where_said, s.where_kept["why"], s.where_asked["n"]), ("FIELD", "another", 0))
+        b.flush()
+        time.sleep(0.3)
+        self.assertEqual(asked.get(), "nothing")
+        # The first laptop gone, or only its page closed: the robot may have been moved, so ask.
+        a.stop_heartbeat()
+        time.sleep(0.3)
+        s.where_on_connect(b)
+        self.assertEqual((s.where_said, s.where_asked["n"]), ("UNSET", 1))
+        self.assertTrue(self.until(lambda: asked.get() == "UNSET"))
 
 
 if __name__ == "__main__":

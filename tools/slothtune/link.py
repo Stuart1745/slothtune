@@ -603,6 +603,24 @@ class RobotLink:
         """Decision 593: the address of each Sloth Tune on the robot now, this one's included."""
         return [x.rsplit(" ", 1)[-1] for x in self.get("str[]", C.STATUS_LAPTOPS) or []]
 
+    def _others_beats(self):
+        out = {}
+        for tp in _call(self.inst, "getTopics", C.CLIENT):
+            parts = str(_call(tp, "getName"))[len(C.CLIENT):].split("/")
+            if len(parts) == 2 and parts[1] == "Heartbeat" and parts[0] != self.laptop:
+                out[parts[0]] = self.get("double", f"{C.CLIENT}{parts[0]}/Heartbeat", 0.0)
+        return out
+
+    def another_is_here(self, seconds=0.5):
+        """Decision 594: whether another laptop's page is open on this robot now: its own heartbeat moves.
+        Quick when there is none, the usual case."""
+        first, end = self._others_beats(), time.time() + seconds
+        while first and time.time() < end:
+            time.sleep(0.05)
+            if any(k in first and v != first[k] for k, v in self._others_beats().items()):
+                return True
+        return False
+
     # ------------------------------------------------------------------ tests
     def _send(self, test, module="ALL", args=None):
         args = dict(args or {})

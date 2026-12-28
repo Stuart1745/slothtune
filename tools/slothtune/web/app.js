@@ -563,7 +563,9 @@ function sayKept() {
   const k = App.state.where_kept || { n: 0 };
   const fresh = keptSeen !== null && k.n !== keptSeen;
   keptSeen = k.n;
-  if (fresh && App.connected()) App.toast("The robot code restarted: still On blocks. If the robot moved, change Where at the top.", 9000);
+  if (!fresh || !App.connected()) return;
+  if (k.why === "another") App.toast(`Another laptop is on this robot and says "${whereWord(k.mode)}": kept here too. Changing Where at the top stops a test it is running.`, 12000);
+  else App.toast("The robot code restarted: still On blocks. If the robot moved, change Where at the top.", 9000);
 }
 
 // ------------------------------------------------------------------ the robot's network, and the internet

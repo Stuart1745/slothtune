@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 593)
+## Through the night (2026-12-26 to 27, decisions 475 to 594)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1323,6 +1323,9 @@ Looked at and left alone, so nobody chases them again:
   Now a test follows the laptop that started it: it stops half a second after that one is gone, and only that one's Hold to run counts.
   ABORT works from any laptop. Two commands sent at the same moment are refused, not mixed. The header shows when more than one Sloth Tune
   is connected. It takes a deploy, and the older library and laptop still work with the newer. Recommendation: keep.
+- **594. A second laptop connecting doesn't stop the first one's test.** Connecting always told the robot "where it is: not set", so that a
+  person says it again. With another laptop's page open on the robot that ended the test it was running. Now the second laptop takes the
+  answer the first one gave, and says so. With nobody else there it still asks. It needs no deploy. Recommendation: keep.
 
 ## When the robots are back, in order
 

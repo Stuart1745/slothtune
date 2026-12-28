@@ -72,6 +72,9 @@ class FakeLink:
     def laptops(self):
         return []
 
+    def another_is_here(self):
+        return False
+
     def is_connected(self):
         return self.connected
 

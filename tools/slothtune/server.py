@@ -228,6 +228,16 @@ class Session:
         self.where_boot = link.get("int", C.BOOT_ID)
         self.where_asked = {"n": self.where_asked["n"] + 1, "why": why}
 
+    def where_on_connect(self, link):
+        """A new connection asks where the robot is, unless another laptop is on it now (decision 594): a
+        person there has said so, and saying UNSET over that stopped the test they were running."""
+        mode = link.environment().get("active")
+        if mode in ("BLOCKS", "FIELD") and link.another_is_here():
+            self.where_said, self.where_boot = mode, link.get("int", C.BOOT_ID)
+            self.where_kept = {"n": self.where_kept["n"] + 1, "mode": mode, "why": "another"}
+        else:
+            self.forget_where(link, "connect")
+
     def watch_restart(self):
         """Robot code that restarted: "On the floor" (or nothing said) goes back to UNSET for a person
         to say again. On reconnecting, NetworkTables sends a restarted robot this laptop's last value,
@@ -351,7 +361,7 @@ class Session:
                                   "two match.")
             return False
         lk.set_gui_deadman(False)  # this client owns the deadman topic
-        self.forget_where(lk, "connect")
+        self.where_on_connect(lk)
         lk.start_heartbeat(gate=self.browser_alive)
         self.link, self.target, self.connect_error = lk, target, ""
         name = lk.robot_info().get("name")
