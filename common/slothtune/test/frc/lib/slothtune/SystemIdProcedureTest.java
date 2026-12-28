@@ -226,6 +226,49 @@ class SystemIdProcedureTest {
     assertTrue(p.lowest >= 0.0 && p.highest <= 1.0, p.lowest + " to " + p.highest);
   }
 
+  // Decision 515: an arm that needs 1.4 V where it stands, held there by its own code as the test begins.
+  private int arms;
+
+  private String heavyArm(double x, double held, double speed, TestContext[] out) {
+    double deg = Math.PI / 180;
+    Plant p = new Plant(TunableSystem.Kind.PIVOT, 0.1, 1.2 * deg, 0.08 * deg, 2.0);
+    p.radPerUnit = deg;
+    p.x = x;
+    p.v = speed;
+    p.stopLo = 0;
+    p.stopHi = 100;
+    p.motor.busVolts = 12;
+    p.motor.duty = held / 12;
+    String name = "Heavy arm " + ++arms;
+    TunableSystem s = system(p, name, "degrees");
+    s.setLimits(0, 100, "slothtune.json");
+    List<MotorGuard.Motor> ms = List.of(guard.register(name, p.motor, MotorKind.VORTEX, false));
+    out[0] = ctx(s, ms, new String[] {"system", "vmax"}, new double[] {0, 90});
+    String why = run(new SystemIdProcedure(), out[0], p);
+    assertTrue(p.lowest >= 0 && p.highest <= 100, p.lowest + " to " + p.highest);
+    return why;
+  }
+
+  @Test
+  void aHeavyArmStartsFromTheVoltsThatWereHoldingIt() {
+    TestContext[] c = new TestContext[1];
+    String why = heavyArm(45, 1.45, 0, c);
+    assertNull(why, why);
+    assertEquals(1.45, c[0].meta().get("hold_guess"), 1e-9);
+    assertEquals(2.0 * Math.cos(Math.toRadians(45)), c[0].meta().get("u_hold"), 0.15);
+    assertNotNull(heavyArm(45, Double.NaN, 0, c), "from 0 V it falls, and the test stops it");
+    assertEquals(0, c[0].meta().get("hold_guess"), 1e-9);
+  }
+
+  @Test
+  void voltsThatWereNotHoldingItAreNoGuess() {
+    TestContext[] c = new TestContext[1];
+    heavyArm(45, 3.0, 30, c);
+    assertEquals(0, c[0].meta().get("hold_guess"), 1e-9, "it was moving");
+    heavyArm(2, -3.0, 0, c);
+    assertEquals(0, c[0].meta().get("hold_guess"), 1e-9, "at its stop its code may be pushing into it");
+  }
+
   @Test
   void anArmWhoseGravityChangesWithItsAngleStaysInside() {
     double deg = Math.PI / 180;

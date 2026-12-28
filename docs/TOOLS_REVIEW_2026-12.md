@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 513)
+## Through the night (2026-12-26 to 27, decisions 475 to 515)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -925,6 +925,20 @@ sessions). Two sweeps came back clean. Two found gaps.
   method. For a stick, its own line comes first, then the lines where the drive uses it. It gives no
   verdict, because one of our robots negates its sticks in Robot.java and the other in Drive.java. Lines
   that are commented out are left out, here and in the deadband checks.
+- **514. Every test is rehearsed in the simulator before robot day.** `tools/dev/rehearse.py` builds each
+  robot with today's library, starts its simulator, runs every test with the arguments the app sends, and
+  reads each result as the app does. It covers both robots and the examples (a lift, a pivot, a two-jointed
+  arm, a two-sided shooter and a feeder). On its first night every test ran, but for the few that need
+  a part no simulator has (a joystick, a wired sensor, a game piece). The scored maneuvers were the
+  one drive test that refused the simulator, so all 25 had only ever run on a floor; they now run in both.
+  It finds a test that is broken, not a robot that is: a simulator has no slip, friction or real current.
+- **515. An arm's measuring run starts from the volts that were holding it.** Model tuning first looks for
+  the volts that hold a mechanism still. A lift's search started from its physics, but an arm's started
+  from 0 V, so a heavy arm fell before the search caught it and the run stopped. The robot now reads what
+  the arm's own controller was applying as the test takes over, if the arm was still and clear of its stops.
+  On 45 made-up arms (0.6 to 3 V of gravity, three frictions, three angles), 19 finished from 0 V and 39
+  finish now: every one that needs 2 V or less. The six that don't all need 3 V, and each stops itself.
+  *Shown in the simulator and by calculation, not yet on a real arm.*
 
 Looked at and left alone, so nobody chases them again:
 

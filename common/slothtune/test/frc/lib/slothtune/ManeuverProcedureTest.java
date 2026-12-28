@@ -174,11 +174,11 @@ class ManeuverProcedureTest {
   }
 
   @Test
-  void onlyOnTheFloor() {
+  void onlyWhereItCanDrive() {
     ManeuverProcedure p = new ManeuverProcedure();
     assertTrue(p.allowedIn(TestEnvironment.FIELD));
     assertFalse(p.allowedIn(TestEnvironment.BLOCKS));
-    assertFalse(p.allowedIn(TestEnvironment.SIM));
+    assertTrue(p.allowedIn(TestEnvironment.SIM), "decision 514: rehearsed in the simulator first");
     assertFalse(p.allowedIn(TestEnvironment.UNSET));
     assertTrue(p.spinsWheels() && p.movesChassis(null));
   }

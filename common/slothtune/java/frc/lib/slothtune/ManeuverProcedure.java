@@ -112,7 +112,7 @@ final class ManeuverProcedure implements Procedure {
 
   @Override
   public boolean allowedIn(TestEnvironment env) {
-    return env == TestEnvironment.FIELD;
+    return env.chassisCanMove;   // the floor or, since decision 514, the simulator's, like the straight line
   }
 
   /** Room beyond the path for the robot's own corners as it turns in place, meters. */

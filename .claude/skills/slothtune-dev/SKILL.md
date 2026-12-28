@@ -18,6 +18,8 @@ failure: read its lines, not raw tool output. Run them with `py -3.12`.
    `\n` through a shell heredoc: they get eaten (`tools\robot` became `toolsobot`, 11-30).
 4. **Check before every commit:** `tools/dev/gate.py` - both test passes in parallel (~1 min), JS syntax,
    Java string literals ASCII (javac reads cp1252), conflict markers, secrets. `--one` for one pass.
+   After any change to the robot library or a test: `tools/dev/rehearse.py` runs every test on both robots'
+   simulators (~15 min; `--only steer_step,spin`, `--robot NAME`).
    After any web change: `tools/dev/uicheck.py` (every tab at 1920x940 and 1536x740, mouse and touch,
    light and dark: no page or sideways scroll).
 5. **Simulator:** `py -3.12 tools/slothtune robot sim --headless --ds --offline --project P` (run it in

@@ -840,6 +840,7 @@ const Systems = (() => {
       ["enabled", `The robot is <b>enabled</b> in the Driver Station (Teleop or ${esc(App.testMode())}), as for any test.`],
     ];
     if (model && positional(s)) checks.splice(1, 0, ["limits", `<b>Its limits are right</b>: the measuring run sweeps between them by itself, braking before each end.`]);
+    if (model && s.kind === "PIVOT") checks.splice(2, 0, ["held", `<b>Its own code holds it still</b>, clear of both stops: the measuring run starts from the volts holding it there. From 0 V a heavy arm falls, and the run stops.`]);
     const args = { system: s.index, a: p.a, b: p.b, vmax: p.vmax, amax: p.amax, hold_s: 1, moves: 2 };
     const method = `<div class="seg" id="sat-method" role="group" aria-label="How to tune" data-tip="sys.at-method">
       <button data-m="model" class="${model ? "on" : ""}" aria-pressed="${model}" ${model ? "autofocus" : ""}>Measure, then compute</button><button data-m="rounds" class="${model ? "" : "on"}" aria-pressed="${!model}" ${model ? "" : "autofocus"}>Round by round</button></div>`;

@@ -45,6 +45,8 @@ final class FakeMotorChannel implements MotorGuard.MotorChannel {
   boolean noVolts;
   /** Every status-rate change asked of it, in order (0 puts back what it had). */
   final java.util.List<Integer> signalCalls = new java.util.ArrayList<>();
+  /** Its supply; NaN where it isn't read. */
+  double busVolts = Double.NaN;
   double feedbackPos = Double.NaN;
   double feedbackVel = Double.NaN;
 
@@ -122,6 +124,11 @@ final class FakeMotorChannel implements MotorGuard.MotorChannel {
   @Override
   public double tempC() {
     return tempC;
+  }
+
+  @Override
+  public double busVolts() {
+    return busVolts;
   }
 
   @Override

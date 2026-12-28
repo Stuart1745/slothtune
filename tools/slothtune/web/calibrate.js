@@ -1016,7 +1016,7 @@
   $("#ac-run", root).onclick = async () => {
     const m = picked(), b = $("#ac-run", root);
     if (!m) { App.refuse(b, "The maneuver list didn't load: reload the page."); return; }
-    if (App.env() !== "FIELD") { App.refuse(b, 'Say where the robot is first: On the floor, with the clear floor ahead and to each side (the "Where" chip at the top).'); return; }
+    if (!["FIELD", "SIM"].includes(App.env())) { App.refuse(b, 'Say where the robot is first: On the floor, with the clear floor ahead and to each side (the "Where" chip at the top).'); return; }
     $("#ac-out", root).innerHTML = `<p class="hint">Hold the deadman: ${esc(m.name)}, ${fmt(m.travel_m * U.FT_PER_M, 0)} ft, leg by leg, until it stands still…</p>`;
     // Decision 160: locked the app's way while it runs, so the keyboard focus stays on it.
     await App.whileRunning(b, async () => {

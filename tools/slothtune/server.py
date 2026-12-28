@@ -2114,7 +2114,8 @@ def id_args(name, args=None):
     if not out.get("vmax") and p.get("ok") and p.get("vmax"):
         out["vmax"] = p["vmax"]
     # An elevator's gravity is the same everywhere; an arm's depends on where level is, which isn't known
-    # until it is measured (its zero may be straight up): an arm's seesaw starts from 0 V.
+    # until it is measured (its zero may be straight up): decision 515: an arm's
+    # starts from the volts its own code was holding it with, read on the robot as the test begins.
     if ff and ff.get("kG") and reg.get("kind") == "ELEVATOR":
         out["hold"] = round(max(-6.0, min(6.0, ff["kG"])), 3)
     return out

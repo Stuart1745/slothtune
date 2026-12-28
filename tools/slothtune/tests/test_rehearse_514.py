@@ -1,0 +1,21 @@
+"""Decision 514: the simulator rehearsal (tools/dev/rehearse.py) leaves no test out without saying so."""
+import re
+import unittest
+from pathlib import Path
+
+from slothtune import contract as C
+
+SRC = (Path(__file__).resolve().parents[2] / "dev" / "rehearse.py").read_text(encoding="utf-8")
+
+
+class Rehearse(unittest.TestCase):
+    def test_every_test_is_in_it_or_named_as_left_out(self):
+        from slothtune import levels
+        left = set(re.search(r"NOT_HERE = \(([^)]*)\)", SRC).group(1).replace('"', "").replace(" ", "").split(","))
+        ran = set(re.findall(r'"([a-z_]+)"', SRC)) | set(levels.LEVELED) | set(levels.RAMPS)
+        self.assertEqual(set(C.TESTS) - ran - left, set())
+        self.assertLessEqual(left, set(C.TESTS))
+
+
+if __name__ == "__main__":
+    unittest.main()

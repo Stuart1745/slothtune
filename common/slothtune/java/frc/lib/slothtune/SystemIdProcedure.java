@@ -41,7 +41,8 @@ import java.util.Locale;
  * <p>Args: {@code system}, {@code vmax} (its units per second, or its speed units for a flywheel;
  * never above slothtune.json's), {@code sweep} (a pivot's or elevator's first sweep speed, a fraction
  * of {@code vmax}), {@code ramp} (a flywheel's, volts a second), {@code step} (volts), {@code volts_max},
- * {@code hold} (a guess at the volts that hold it, from its physics; 0 if none), {@code both_ways},
+ * {@code hold} (a guess at the volts that hold it, from its physics; without one, the volts
+ * its own code was holding it with as the test began), {@code both_ways},
  * {@code stop_amps}. Channels: {@code pos}, {@code vel}, {@code cmd} (volts asked), {@code stage}
  * (see {@link Stage}), {@code loop} (loops since it started), {@code batt}, {@code spos}, {@code svel}
  * (the SPARK's own), and per motor {@code volts0..}, {@code bus0..}, {@code amps0..}. A row each loop,
@@ -60,6 +61,8 @@ final class SystemIdProcedure implements Procedure {
   static final double FIND_RATE = 1.0;
   /** The seesaw never asks more than this. */
   static final double FIND_CAP = 4.0;
+  /** Slower than this fraction of {@code vmax} as the test begins, its code was holding it. */
+  static final double STILL_FRACTION = 0.02;
   /** Still this long, it is still. */
   static final double STILL_S = 0.3;
   /** A hold that hasn't stopped it in this long has failed. */
@@ -246,6 +249,29 @@ final class SystemIdProcedure implements Procedure {
     return true;
   }
 
+  /**
+   * Decision 515: the volts its own code was holding it still with, as it paused for this test; 0 when that
+   * can't be told. A heavy arm that starts from 0 V falls before the seesaw catches it. Moving, those volts
+   * weren't holding it; near a limit they may be pushing it into its stop.
+   */
+  private double heldBy(List<MotorGuard.Motor> ms) {
+    double p = sys.position.getAsDouble();
+    double v = sys.velocity.getAsDouble();
+    if (!(p > lo && p < hi) || !(Math.abs(v) < STILL_FRACTION * vmax)) {
+      return 0;
+    }
+    double sum = 0;
+    int n = 0;
+    for (MotorGuard.Motor m : ms) {
+      double u = m.channel.follower() ? Double.NaN : m.channel.appliedVolts();
+      if (Double.isFinite(u)) {
+        sum += u;
+        n++;
+      }
+    }
+    return n == 0 ? 0 : Math.max(-FIND_CAP, Math.min(FIND_CAP, sum / n));
+  }
+
   @Override
   public void start(TestContext ctx) {
     sys = SystemLimitsProcedure.pick(ctx);
@@ -265,6 +291,10 @@ final class SystemIdProcedure implements Procedure {
       double range = max - min;
       lo = min + MARGIN * range;
       hi = max - MARGIN * range;
+      if (!ctx.args.has("hold")) {
+        uHold = heldBy(motors(ctx, sys));
+      }
+      ctx.meta("hold_guess", uHold);
       double frac = ctx.args.get("sweep", SWEEP_FRACTION, 0.05, 0.4);
       for (double f : new double[] {frac, frac, 2 * frac, 2 * frac}) {
         legs.add(new Leg(Stage.SWEEP, f, 0));
@@ -783,7 +813,7 @@ final class SystemIdProcedure implements Procedure {
           turnV = Math.abs(v);
         } else if (moving && Math.abs(cmd - turnU) > 0.6 && Math.abs(v) > 1.5 * turnV + vth) {
           cut = String.format(Locale.ROOT, "Pushing %s %s moved it %s faster (%.2f V): its motor's inversion doesn't "
-              + "match its position reading, or it needs more than that to hold it (give the test a hold guess). "
+              + "match its position reading, or it needs more than that to hold it (start with its code holding it still). "
               + "Stopped.", sys.name, findDir > 0 ? "up" : "down", findDir > 0 ? "down" : "up", cmd);
           return false;
         }
@@ -826,7 +856,7 @@ final class SystemIdProcedure implements Procedure {
           cut = "It took too long to find the volts that hold " + sys.name + " still: stopped.";
         } else if (Math.abs(v) > 0.25 * vmax) {
           cut = String.format(Locale.ROOT, "%s moved at %.3f %s/s while the test looked for the volts that hold it: "
-              + "give the test a hold guess, or check its motor's inversion. Stopped.", sys.name,
+              + "start with its own code holding it still, or check its motor's inversion. Stopped.", sys.name,
               sys.shown(Math.abs(v)), sys.shownUnits());
         }
         return false;
