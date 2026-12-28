@@ -1519,7 +1519,7 @@ def api_state(_):
     if S.link:
         _note_first()
         st.update(robot=S.link.robot_info(), environment=S.link.environment(),
-                  status=S.link.status(), gains=S.link.gains())
+                  status=S.link.status(), gains=S.link.gains(), laptops=S.link.laptops())
     from . import advisor
     ramp = (st.get("gains") or {}).get("Steer/RampS") if isinstance(st.get("gains"), dict) else None
     st["steer_goals"] = advisor.steer_targets(ramp if isinstance(ramp, (int, float)) else 0.0)

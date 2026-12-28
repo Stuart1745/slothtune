@@ -21,6 +21,7 @@ import re
 import socket
 import threading
 import time
+import uuid
 from dataclasses import dataclass, field
 
 from . import contract as C
@@ -254,6 +255,9 @@ class RobotLink:
         self._gate = None  # the heartbeat's "still watching?" check; see start_heartbeat
         self._deadman = False
         self._gui_deadman = False
+        # Decision 593: this laptop's own name on the robot, new each time. A test listens to the heartbeat
+        # and Hold to run of the laptop that started it, not to any laptop's.
+        self.laptop = uuid.uuid4().hex[:12]
         self._lock = threading.Lock()
 
     # ------------------------------------------------------------------ plumbing
@@ -386,10 +390,12 @@ class RobotLink:
                 if alive:
                     self._hb_value += 1
                     self.put("double", C.CLIENT_HEARTBEAT, self._hb_value)
+                    self.put("double", f"{C.CLIENT}{self.laptop}/Heartbeat", self._hb_value)
                 # Only the GUI publishes the deadman: a command-line client publishing "not held"
                 # on the same topic made the robot read the GUI's Hold to run as released.
                 if self._gui_deadman:
                     self.put("bool", C.CLIENT_DEADMAN, self._deadman and alive)
+                    self.put("bool", f"{C.CLIENT}{self.laptop}/Deadman", self._deadman and alive)
                 self.flush()
 
         self._hb_stop.clear()
@@ -593,6 +599,10 @@ class RobotLink:
             "deadman_held": self.get("bool", C.STATUS_DEADMAN_HELD),
         }
 
+    def laptops(self):
+        """Decision 593: the address of each Sloth Tune on the robot now, this one's included."""
+        return [x.rsplit(" ", 1)[-1] for x in self.get("str[]", C.STATUS_LAPTOPS) or []]
+
     # ------------------------------------------------------------------ tests
     def _send(self, test, module="ALL", args=None):
         args = dict(args or {})
@@ -604,6 +614,7 @@ class RobotLink:
         self.put("str", C.CMD_TEST, test)
         self.put("str", C.CMD_MODULE, module or "ALL")
         self.put("int", C.CMD_BOOT_ID, self.get("int", C.BOOT_ID))
+        self.put("str", C.CMD_LAPTOP, f"{self.laptop}:{seq}")
         self.flush()
         time.sleep(0.05)  # let the arguments land before the sequence number that triggers them
         self.put("int", C.CMD_SEQ, seq)

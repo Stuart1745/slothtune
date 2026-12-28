@@ -70,6 +70,8 @@ public final class SlothTuneTopics {
   public static final String CLIENT_DEADMAN = ROOT + "/Client/Deadman";
   /** Bump to abort whatever is running. */
   public static final String CLIENT_ABORT_SEQ = ROOT + "/Client/AbortSeq";
+  /** Decision 593: then a laptop's id and {@code /Heartbeat} or {@code /Deadman}: that laptop's own pair. */
+  public static final String CLIENT = ROOT + "/Client/";
 
   // ---------------------------------------------------------------- commands (laptop -> robot)
   /** Bump after writing the other Cmd topics; the robot acts once per new value. */
@@ -81,6 +83,8 @@ public final class SlothTuneTopics {
   public static final String CMD_MODULE = ROOT + "/Cmd/Module";
   public static final String CMD_ARG_KEYS = ROOT + "/Cmd/ArgKeys";
   public static final String CMD_ARG_VALUES = ROOT + "/Cmd/ArgValues";
+  /** Decision 593: whose command it is, {@code id:seq}, written with the arguments. */
+  public static final String CMD_LAPTOP = ROOT + "/Cmd/Laptop";
 
   // ---------------------------------------------------------------- acknowledgement (robot -> laptop)
   // The answer to the most recent command: accepted, or refused and why. Kept apart from Status
@@ -103,6 +107,8 @@ public final class SlothTuneTopics {
    * button (Peashooter: the feeder), not the deadman.
    */
   public static final String STATUS_DEADMAN_CONTROLLER = ROOT + "/Status/DeadmanController";
+  /** Decision 593: each Sloth Tune connected now, as {@code name address}. */
+  public static final String STATUS_LAPTOPS = ROOT + "/Status/Laptops";
   /** A running test's live view: the channels in it (time first), and its newest rows, flattened. */
   public static final String STATUS_LIVE_NAMES = ROOT + "/Status/LiveNames";
   public static final String STATUS_LIVE_ROWS = ROOT + "/Status/LiveRows";

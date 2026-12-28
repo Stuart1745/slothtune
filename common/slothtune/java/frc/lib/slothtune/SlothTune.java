@@ -371,6 +371,10 @@ public final class SlothTune {
   private long lastAbortSeq;
   private double lastHeartbeatValue = Double.NaN;
   private double lastHeartbeatS = Double.NEGATIVE_INFINITY;
+  private final OwnerLaptop ownerLaptop;
+  private final StringSubscriber cmdLaptop;
+  private final StringArrayPublisher laptops;
+  private List<String> laptopsNow = List.of();
   private double lastHeadingDeg = Double.NaN;
   private double lastHeadingS;
   private double yawRateDps;
@@ -555,6 +559,9 @@ public final class SlothTune {
     cmdModule = nt.getStringTopic(SlothTuneTopics.CMD_MODULE).subscribe("ALL");
     cmdArgKeys = nt.getStringArrayTopic(SlothTuneTopics.CMD_ARG_KEYS).subscribe(new String[0]);
     cmdArgValues = nt.getDoubleArrayTopic(SlothTuneTopics.CMD_ARG_VALUES).subscribe(new double[0]);
+    cmdLaptop = nt.getStringTopic(SlothTuneTopics.CMD_LAPTOP).subscribe("");
+    ownerLaptop = new OwnerLaptop(nt);
+    laptops = nt.getStringArrayTopic(SlothTuneTopics.STATUS_LAPTOPS).publish();
     simEnable = nt.getBooleanTopic(SlothTuneTopics.SIM_REQUEST_ENABLE).subscribe(false);
     overrideSeq = nt.getIntegerTopic(SlothTuneTopics.MOTORS_OVERRIDE_SEQ).subscribe(0);
     overrideBootId = nt.getIntegerTopic(SlothTuneTopics.MOTORS_OVERRIDE_BOOT_ID).subscribe(0);
@@ -1820,8 +1827,17 @@ public final class SlothTune {
     // Decision 340: enabled time with the FMS attached is a match, for the battery's freshness.
     String batteryId = battery.update(now, conns.length, io.busVolts(), !signals.enabled(), signals.fmsAttached());
     List<String> peerIds = new ArrayList<>(conns.length);
+    List<String> tools = new ArrayList<>(2);
     for (edu.wpi.first.networktables.ConnectionInfo c : conns) {
       peerIds.add(c.remote_id + "@" + c.remote_ip + ":" + c.remote_port);
+      // Decision 593: the pages and command lines of Sloth Tune; not its stand-in Driver Station.
+      if (c.remote_id.startsWith("slothtune") && !c.remote_id.startsWith("slothtune-fakeds")) {
+        tools.add(c.remote_id + " " + c.remote_ip);
+      }
+    }
+    if (!tools.equals(laptopsNow)) {
+      laptopsNow = tools;
+      laptops.set(tools.toArray(new String[0]));
     }
     gains.peers(peerIds, now);  // decision 178: values re-sent on connecting aren't edits
     if (dashboard != null) {
@@ -2032,6 +2048,12 @@ public final class SlothTune {
       lastHeartbeatValue = hb;
       lastHeartbeatS = now;
     }
+    ownerLaptop.update(now);
+  }
+
+  /** Decision 593: while a test runs, how long since the laptop that started it was heard; else any laptop. */
+  private double heartbeatAgeS(double now) {
+    return ownerLaptop.known() ? ownerLaptop.ageS(now) : now - lastHeartbeatS;
   }
 
   private void trackChassis(double now) {
@@ -2075,8 +2097,13 @@ public final class SlothTune {
   }
 
   private boolean isDeadmanHeld(double now) {
-    boolean gui = guiDeadman.get() && now - lastHeartbeatS < config.limits.heartbeatTimeoutS;
-    return gui || signals.controllerDeadman();
+    return laptopHolds(now) || signals.controllerDeadman();
+  }
+
+  /** Hold to run on a laptop that is there: while a test runs, the one that started it (decision 593). */
+  private boolean laptopHolds(double now) {
+    return (ownerLaptop.known() ? ownerLaptop.held() : guiDeadman.get())
+        && heartbeatAgeS(now) < config.limits.heartbeatTimeoutS;
   }
 
   private SafetySupervisor.Inputs gatherInputs(double now) {
@@ -2086,8 +2113,8 @@ public final class SlothTune {
     in.fmsAttached = signals.fmsAttached();
     in.autonomous = signals.autonomous();
     in.nowS = now;
-    in.heartbeatAgeS = now - lastHeartbeatS;
-    in.guiDeadman = guiDeadman.get() && in.heartbeatAgeS < config.limits.heartbeatTimeoutS;
+    in.heartbeatAgeS = heartbeatAgeS(now);
+    in.guiDeadman = laptopHolds(now);
     in.controllerDeadman = signals.controllerDeadman();
     in.driverStickMax = signals.driverStickMax();
     if (startPose != null) {
@@ -2170,6 +2197,7 @@ public final class SlothTune {
       return;
     }
     lastCmdSeq = seq;
+    OwnerLaptop.Sender sender = ownerLaptop.sender(cmdLaptop.get(), seq);
     if (cmdBootId.get() != bootId) {
       ack(seq, false, "Ignored: this command was sent to an earlier run of the robot program.");
       return;
@@ -2192,6 +2220,10 @@ public final class SlothTune {
     if (proc != null) {
       ack(seq, false, "Busy: '" + proc.name() + "' is still " + state.name().toLowerCase(Locale.ROOT)
           + ". Stop or abort it first.");
+      return;
+    }
+    if (sender.mixed()) {
+      ack(seq, false, "Two laptops sent the robot a command at the same moment, so neither is certain. Run it again.");
       return;
     }
     if (test.startsWith("gyro_")) {
@@ -2291,6 +2323,7 @@ public final class SlothTune {
     proc = p;
     profile = prof;
     activeSeq = seq;
+    ownerLaptop.follow(sender.id(), now);
     lastTest = test;
     resetLift();
     state = State.WAITING;
@@ -2681,6 +2714,7 @@ public final class SlothTune {
     progress = outcome == State.DONE ? 1 : progress;
     startPose = null;
     proc = null;
+    ownerLaptop.close();
   }
 
   private void publishResult(State outcome) {

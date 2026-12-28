@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import edu.wpi.first.hal.HAL;
 import edu.wpi.first.math.geometry.Transform3d;
 import edu.wpi.first.networktables.BooleanPublisher;
 import edu.wpi.first.networktables.DoubleEntry;
@@ -19,6 +20,7 @@ import edu.wpi.first.networktables.StringPublisher;
 import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -161,6 +163,16 @@ class SlothTuneHarnessTest {
     public boolean isHeld() {
       return held;
     }
+  }
+
+  /**
+   * As on a robot, the hardware layer starts first. Starting it sets the clock back to zero: begun by the
+   * first error a test reported, that made every value written after it older than the ones before, and
+   * NetworkTables drops those.
+   */
+  @BeforeAll
+  static void startHardware() {
+    HAL.initialize(500, 0);
   }
 
   @BeforeEach
@@ -714,6 +726,104 @@ class SlothTuneHarnessTest {
       tune.periodic();
     }
     assertEquals(SlothTune.State.ABORTED, tune.state());
+  }
+
+  /** Decision 593: one laptop's own heartbeat and Hold to run, as link.py writes them. */
+  private final class Laptop {
+    final String id;
+    final DoublePublisher beat;
+    final BooleanPublisher hold;
+    double n;
+
+    Laptop(String id) {
+      this.id = id;
+      beat = nt.getDoubleTopic(SlothTuneTopics.CLIENT + id + "/Heartbeat").publish();
+      hold = nt.getBooleanTopic(SlothTuneTopics.CLIENT + id + "/Deadman").publish();
+    }
+
+    void send(String test) {
+      nt.getStringTopic(SlothTuneTopics.CMD_LAPTOP).publish().set(id + ":" + (seq + 1));
+      SlothTuneHarnessTest.this.send(test, "ALL");
+    }
+  }
+
+  /** The shared heartbeat goes on (another laptop writes it); only the laptops given here beat. */
+  private void loopWith(int n, Laptop... there) {
+    for (int i = 0; i < n; i++) {
+      for (Laptop l : there) {
+        l.beat.set(++l.n);
+      }
+      loop(1);
+    }
+  }
+
+  private void onTheField() {
+    envMode.set("FIELD");
+    spaceFwd.set(6);
+    spaceSide.set(6);
+  }
+
+  @Test
+  void aTestStopsWhenTheLaptopThatStartedItIsGoneThoughAnotherIsThere() {
+    onTheField();
+    Laptop a = new Laptop("aaaa1111");
+    Laptop b = new Laptop("bbbb2222");
+    guiDeadman.set(true); // held on the first laptop when it dropped: the robot keeps the last value
+    a.hold.set(true);
+    loopWith(1, a, b);
+    a.send("spin");
+    loopWith(10, a, b);
+    assertEquals(SlothTune.State.RUNNING, tune.state(), tune.message());
+    loopWith(40, b);
+    assertEquals(SlothTune.State.ABORTED, tune.state(), tune.message());
+    // The other laptop can then run its own, with its own Hold to run.
+    b.send("spin");
+    loopWith(10, b);
+    assertEquals(SlothTune.State.WAITING, tune.state(), "the first laptop's hold isn't this one's");
+    b.hold.set(true);
+    loopWith(10, b);
+    assertEquals(SlothTune.State.RUNNING, tune.state(), tune.message());
+  }
+
+  @Test
+  void anotherLaptopsHoldToRunNeitherRunsNorStopsThisOnesTest() {
+    onTheField();
+    Laptop a = new Laptop("aaaa1111");
+    Laptop b = new Laptop("bbbb2222");
+    loopWith(1, a, b);
+    a.send("spin");
+    b.hold.set(true);
+    guiDeadman.set(true);
+    loopWith(10, a, b);
+    assertEquals(SlothTune.State.WAITING, tune.state(), tune.message());
+    a.hold.set(true);
+    b.hold.set(false);
+    guiDeadman.set(false); // the other laptop writes "not held" on the shared one
+    loopWith(10, a, b);
+    assertEquals(SlothTune.State.RUNNING, tune.state(), tune.message());
+    a.hold.set(false);
+    loopWith(1, a, b);
+    assertEquals(SlothTune.State.ABORTED, tune.state());
+  }
+
+  @Test
+  void twoLaptopsCommandsAtOnceAreRefusedNotMixed() {
+    onTheField();
+    Laptop a = new Laptop("aaaa1111");
+    loopWith(1, a);
+    // The other laptop has written its own command over this one's, and not sent it yet.
+    nt.getStringTopic(SlothTuneTopics.CMD_LAPTOP).publish().set("bbbb2222:900");
+    send("spin", "ALL");
+    loopWith(1, a);
+    assertFalse(ackAccepted());
+    assertTrue(ackMessage().contains("Two laptops"), ackMessage());
+    // An older Sloth Tune sends no id: what a newer one left there doesn't stop it.
+    a.send("gyro_identify");
+    loopWith(1, a);
+    guiDeadman.set(true);
+    send("spin", "ALL");
+    loopWith(10);
+    assertEquals(SlothTune.State.RUNNING, tune.state(), ackMessage() + tune.message());
   }
 
   @Test

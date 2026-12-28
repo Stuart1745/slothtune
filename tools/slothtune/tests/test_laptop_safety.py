@@ -69,6 +69,9 @@ class FakeLink:
     def gains(self):
         return {}
 
+    def laptops(self):
+        return []
+
     def is_connected(self):
         return self.connected
 

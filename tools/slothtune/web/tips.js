@@ -40,6 +40,8 @@ const TIPS = {
     "Cameras see tags at known places and fix the drift in odometry. \"No source\" means no camera feeds the code yet.", "vision_pose"],
   "header.deadman": ["Deadman: whether someone holds it: the tester's joystick right bumper (port 1), or Hold to run on this screen.",
     "With one controller plugged in, it is port 0, and its right bumper is the robot code's own button. Plug in the tester's controller as port 1, or use Hold to run. SPACE is the E-STOP.", "deadman"],
+  "header.laptops": ["More than one Sloth Tune is connected to this robot. It runs one test at a time, whichever laptop asks first.",
+    "A test follows the laptop that started it: it stops if that laptop drops off, and only that one's Hold to run counts. Any laptop can press ABORT. Agree who changes gains: the last one sent wins.", null],
   "motors.fix": ["Shows the change to every swerve module file, then writes it when you say so.",
     "YAGSL reads each module's motor type from its own file; all four must match what is fitted. Redeploy afterwards so the robot uses it.", "motor_inventory"],
   "battery.send": ["Saves each battery's grade into slothtune.json, so the robot shows it on the dashboard after the next deploy.",

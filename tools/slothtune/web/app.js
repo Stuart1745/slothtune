@@ -1097,6 +1097,10 @@ function paintHeader() {
   const deadman = [held ? "Deadman: HELD" : noPad ? "Deadman: no port 1 controller" : "Deadman: not held", held ? "good" : noPad ? "warn" : "",
     held ? "Held" : noPad ? "No pad" : ""];   // decision 219: beside the controller icon (the banner keeps the words)
   setChip($("#deadman-chip"), ...deadman);
+  // Decision 593: another Sloth Tune on this robot too (its page, or a command line).
+  const tools = on && st.laptops || [];
+  setHidden($("#laptops-chip"), tools.length < 2);
+  if (tools.length > 1) setChip($("#laptops-chip"), `${tools.length} copies of Sloth Tune on this robot: ${[...new Set(tools)].join(", ")}`, "info", String(tools.length));
   paintBuild(st.build, st.update);
 
   const t = (App.live && App.live.test) || st.test || {};

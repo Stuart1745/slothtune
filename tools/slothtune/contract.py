@@ -36,6 +36,7 @@ ENV_VISION_IN_USE = ROOT + "/Env/VisionInUse"
 CLIENT_HEARTBEAT = ROOT + "/Client/Heartbeat"
 CLIENT_DEADMAN = ROOT + "/Client/Deadman"
 CLIENT_ABORT_SEQ = ROOT + "/Client/AbortSeq"
+CLIENT = ROOT + "/Client/"      # decision 593: then this laptop's id and /Heartbeat or /Deadman
 
 # commands
 CMD_SEQ = ROOT + "/Cmd/Seq"
@@ -44,6 +45,7 @@ CMD_TEST = ROOT + "/Cmd/Test"
 CMD_MODULE = ROOT + "/Cmd/Module"
 CMD_ARG_KEYS = ROOT + "/Cmd/ArgKeys"
 CMD_ARG_VALUES = ROOT + "/Cmd/ArgValues"
+CMD_LAPTOP = ROOT + "/Cmd/Laptop"       # decision 593: "id:seq", whose command it is
 
 # acknowledgement
 ACK_SEQ = ROOT + "/Ack/Seq"
@@ -58,6 +60,7 @@ STATUS_MESSAGE = ROOT + "/Status/Message"
 STATUS_PROGRESS = ROOT + "/Status/Progress"
 STATUS_DEADMAN_HELD = ROOT + "/Status/DeadmanHeld"
 STATUS_DEADMAN_CONTROLLER = ROOT + "/Status/DeadmanController"
+STATUS_LAPTOPS = ROOT + "/Status/Laptops"
 STATUS_LIVE_NAMES = ROOT + "/Status/LiveNames"
 STATUS_LIVE_ROWS = ROOT + "/Status/LiveRows"
 

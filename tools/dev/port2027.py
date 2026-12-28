@@ -80,6 +80,8 @@ RULES = {
         (r"org\.wpilib\.util\.WPILibVersion", "org.wpilib.system.WPILibVersion", 1),
         (r"cl\.getSetpoint\(\)", "cl.getSetpoint().get()", 2),
         (r"c\.remote_id \+ \"@\" \+ c\.remote_ip \+ \":\" \+ c\.remote_port", 'c.remoteId + "@" + c.remoteIp + ":" + c.remotePort', 1),
+        (r"c\.remote_id\.startsWith", "c.remoteId.startsWith", 2),
+        (r'c\.remote_id \+ " " \+ c\.remote_ip', 'c.remoteId + " " + c.remoteIp', 1),
         (r"DriverStationSim\.setAutonomous\(false\);\n +DriverStationSim\.setTest\(false\);", "DriverStationSim.setRobotMode(org.wpilib.hardware.hal.RobotMode.TELEOPERATED);", 1),
     ],
     "AkLogging": [
@@ -149,6 +151,7 @@ RULES = {
         (r"RuntimeType\.kSimulation\b", "RuntimeType.SIMULATION", 1),
     ],
     "CommandLogTest": [(r"HAL\.initialize\(500, 0\)", "HAL.initialize()", 1)],
+    "SlothTuneHarnessTest": [(r"HAL\.initialize\(500, 0\)", "HAL.initialize()", 1)],
     "SettingSlipsTest": [(r"HAL\.initialize\(500, 0\)", "HAL.initialize()", 1)],
     "SystemControlTest": [
         (r"SparkBase\.ControlType;", "SparkLowLevel.ControlType;", 1),
