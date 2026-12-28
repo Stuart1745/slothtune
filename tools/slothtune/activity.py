@@ -683,7 +683,7 @@ def auto_steps(act):
             steps.append({"name": x["name"], "level": sum(1 for p in up if p["depth"] and not GROUP_NAME.fullmatch(p["name"])),
                           "t": round(x["t0"] - a, 2), "s": round(x["t1"] - x["t0"], 2), "note": note,
                           "pose": x.get("pose"), "raced": "race" in over["kinds"]})
-        return {"auto": top["name"], "alliance": act.get("alliance"), "s": round(top["t1"] - top["t0"], 2), "steps": steps[:STEPS_MAX],
+        return {"auto": top["name"], "at": a, "alliance": act.get("alliance"), "s": round(top["t1"] - top["t0"], 2), "steps": steps[:STEPS_MAX],
                 "more": max(0, len(steps) - STEPS_MAX)}
     return None
 

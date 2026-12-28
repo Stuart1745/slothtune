@@ -109,10 +109,11 @@ class ReportTest(unittest.TestCase):
 
 class RobotTest(unittest.TestCase):
     def test_the_robot_logs_what_this_reads(self):
+        from slothtune import pathends          # decision 569 reads the third
         with open(os.path.join(LIB, "AkLogging.java"), encoding="utf-8") as fh:
             ak = fh.read()
         keys = re.findall(r'recordOutput\("(SlothTune/Vision/\w+)"', ak)
-        self.assertEqual({"/RealOutputs/" + k for k in keys}, {T.TAGS, T.CAMERAS})
+        self.assertEqual({"/RealOutputs/" + k for k in keys}, {T.TAGS, T.CAMERAS, pathends.CAMERA})
         with open(os.path.join(LIB, "SlothTune.java"), encoding="utf-8") as fh:
             st = fh.read()
         self.assertIn(f"flat, 10 * i, {T.WIDTH});", st)

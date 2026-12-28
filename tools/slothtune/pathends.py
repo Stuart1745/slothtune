@@ -10,6 +10,9 @@ An auto that ends in the wrong place is one of two faults, and they are fixed in
 PathPlannerLib 2026.1.2 ends a path when its planned time is up, wherever the robot is
 (``FollowPathCommand.isFinished``), so the pose at that moment against the path file's last waypoint says which.
 The pose is the one the robot library logs every loop (``Odometry/Robot``); a camera that corrects it is in it.
+
+Decision 569, the other end of the auto: PathPlanner's Reset Odom tells the robot it stands at the auto's start,
+wherever it was set down. A camera that sees two tags before auto says where that was (``SlothTune/Vision/Pose``).
 """
 
 from __future__ import annotations
@@ -18,6 +21,7 @@ import json
 import math
 import os
 import re
+import statistics
 
 from .autocompare import IN, SPLIT_DEG, SPLIT_M
 from .codelines import no_comments
@@ -25,6 +29,10 @@ from .codelines import no_comments
 FIELD_X, FIELD_Y = 16.54, 8.07          # PathPlannerLib 2026.1.2's FlippingUtil, m
 FAR_IN = round(SPLIT_M * IN)            # 6 in, for autocompare's reasons
 FAR_DEG = SPLIT_DEG
+CAMERA = "/RealOutputs/SlothTune/Vision/Pose"
+BEFORE_S = 5.0                          # the camera's poses in the last of the wait before auto
+MIN_SEEN = 3
+SET_IN, SET_DEG = 3.0, 3.0              # what a still camera with two tags can be trusted to, a few meters off
 
 
 def mirroring(java):
@@ -53,6 +61,11 @@ def planned_end(path, how):
         deg = float(d["goalEndState"]["rotation"])
     except (OSError, ValueError, KeyError, IndexError, TypeError):
         return None
+    return turned(x, y, deg, how)
+
+
+def turned(x, y, deg, how):
+    """A place on the blue side, mirrored ``how``; None when how isn't known."""
     if how is None:
         return None
     if how == "rotational":
@@ -97,3 +110,71 @@ def gaps(got, ends, ran=None):
         seen.append(s)
     got["ends"] = {"paths": len(seen), "far": sum(s["far"] for s in seen), "worst_in": max(s["off_in"] for s in seen)} if seen else None
     return got
+
+
+def _first_path(command):
+    """The name of the first path in an auto file's command, the way PathPlannerAuto finds its start."""
+    d = (command or {}).get("data") or {}
+    if command and command.get("type") == "path":
+        return d.get("pathName")
+    return next((n for c in d.get("commands") or [] if (n := _first_path(c))), None)
+
+
+def starts(project):
+    """Where each auto that resets odometry starts: ``{auto: {"blue", "red", "saved"}}``, as :func:`table`."""
+    base, out = os.path.join(project.path, "src", "main", "deploy", "pathplanner"), {}
+    folder = os.path.join(base, "autos")
+    names = [f for f in os.listdir(folder) if f.endswith(".auto")] if os.path.isdir(folder) else []
+    how = mirroring(getattr(project, "java", None)) if names else None
+    for f in names:
+        try:
+            with open(os.path.join(folder, f), encoding="utf-8") as fh:
+                auto = json.load(fh)
+            path = os.path.join(base, "paths", f"{_first_path(auto.get('command'))}.path")
+            if auto.get("resetOdom", True) is False or auto.get("choreoAuto"):
+                continue
+            with open(path, encoding="utf-8") as fh:
+                d = json.load(fh)
+            at = d["waypoints"][0]["anchor"]
+            x, y, deg = float(at["x"]), float(at["y"]), float(d["idealStartingState"]["rotation"])
+        except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError):
+            continue
+        out[f[:-5]] = {"blue": (x, y, deg), "red": turned(x, y, deg, how),
+                       "saved": max(os.path.getmtime(os.path.join(folder, f)), os.path.getmtime(path))}
+    return out
+
+
+def stood(series, at):
+    """``[x m, y m, heading deg]`` where a camera had the robot standing just before auto began at ``at``: the middle
+    of its poses. None with too few of them, or with the robot still being moved."""
+    from .autocompare import _pose
+    seen = [q for t, p in series.get(CAMERA) or [] if at - BEFORE_S <= t <= at and (q := _pose(p))]
+    if len(seen) < MIN_SEEN:
+        return None
+    x, y = (statistics.median(q[k] for q in seen) for k in (0, 1))
+    turn = statistics.median((q[2] - seen[-1][2] + 180) % 360 - 180 for q in seen)
+    if statistics.median(math.hypot(q[0] - x, q[1] - y) for q in seen) * IN > SET_IN / 2:
+        return None
+    return [round(x, 3), round(y, 3), round(seen[-1][2] + turn, 1)]
+
+
+def set_down(steps, begins, ran=None):
+    """Decision 569: how far from the auto's start the robot stood, as someone placing it would say it:
+    ``{"ahead_in", "left_in", "turned_deg", "off_in", "far"}``, or None with nothing to compare. ``begins``:
+    :func:`starts`. ``ran``: as in :func:`gaps`."""
+    plan = begins.get((steps or {}).get("auto")) or {}
+    want, got = plan.get((steps or {}).get("alliance")), (steps or {}).get("stood")
+    if not want or not got or (ran is not None and plan["saved"] > ran):
+        return None
+    dx, dy, a = (got[0] - want[0]) * IN, (got[1] - want[1]) * IN, math.radians(want[2])
+    out = {"ahead_in": round(dx * math.cos(a) + dy * math.sin(a), 1), "left_in": round(dy * math.cos(a) - dx * math.sin(a), 1),
+           "turned_deg": round((got[2] - want[2] + 180) % 360 - 180, 1), "off_in": round(math.hypot(dx, dy), 1)}
+    return dict(out, far=out["off_in"] > SET_IN or abs(out["turned_deg"]) > SET_DEG)
+
+
+def set_down_words(g):
+    """"4 in too far left and 2 in too far forward, turned 3 degrees right"."""
+    bits = [f"{abs(v):.0f} in too far {a if v > 0 else b}" for v, a, b in ((g["left_in"], "left", "right"),
+                                                                         (g["ahead_in"], "forward", "back")) if abs(v) >= 1]
+    turn = f"turned {abs(g['turned_deg']):.0f} degrees {'left' if g['turned_deg'] > 0 else 'right'}" if abs(g["turned_deg"]) >= 1 else ""
+    return ", ".join(x for x in (" and ".join(bits), turn) if x)

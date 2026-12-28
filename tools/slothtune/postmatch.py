@@ -223,8 +223,10 @@ def read_match(path, wiring_map=None, cache=READS, ds_files=None):
     power(out, series, s.get("phases") or [])
     out["measures"] = measures(out)
     out["auto"] = AC.auto_track(series)
-    from . import activity                      # it reads this module's kept reads' folder too
+    from . import activity, pathends
     out["steps"] = activity.last_auto(series, s.get("phases") or [], float(s.get("duration_s") or 0))     # decision 568
+    if out["steps"]:
+        out["steps"]["stood"] = pathends.stood(series, out["steps"]["at"])                                # decision 569
     out["tags"] = tagcheck.read(series, time.localtime(mtime).tm_year)
     out["looked"] = dict(out["looked"], tag=out["tags"]["why"] or (None if out["tags"]["logged"] else "the tags the camera saw"))
     try:
@@ -1381,6 +1383,20 @@ CATALOG = {
             _c("rare", "PathPlanner is planning for a different robot", "Config tab, PathPlanner.",
                "Fix the listed values in the PathPlanner app.")],
         "learn": ["holonomic_follower", "ff_uses_setpoint", "pathplanner_settings"]},
+    # Decision 569: what a camera saw before Reset Odom told the robot it stood at the start.
+    "set_down": {
+        "title": "The robot wasn't set down where its auto starts", "level": "warn",
+        "what": "Just before auto a camera that saw two tags had the robot over 3 inches or 3 degrees from the auto's "
+                "start. Reset Odom then tells the robot it is at the start, so the whole auto is off by that much, "
+                "and a degree is 2 inches after 10 feet.",
+        "causes": [
+            _c("common", "Nothing shows the drive team where the robot goes", "Is it off another way each match?",
+               "Mark the start, or push the bumpers against something on the field, the same way each time."),
+            _c("less common", "The camera's place on the robot is wrong in the code", "Off the same way every match, "
+               "and a tape measure says the robot was right.", "Calibrate the camera: Field tab, Cameras."),
+            _c("rare", "The auto's start in PathPlanner isn't where the team means", "PathPlanner, the auto's first "
+               "path.", "Move its first point, or its heading, and redeploy.")],
+        "learn": ["pathplanner_settings", "vision_pose"]},
 }
 
 # Decision 505: the Troubleshoot problem each of these is, and the check there its evidence points at (by its
@@ -1404,7 +1420,7 @@ LINKS = {
     "no_code": ("no_robot_code", "Robot code running"), "estop": ("wont_enable", "Not E-stopped"),
     "gyro_config": ("gyro", "Gyro connected and ready"), "camera_gone": ("camera", "PhotonVision page opens"),
     "camera_name": ("camera", "Camera name matches the code"), "camera_version": ("camera", "PhotonVision matches PhotonLib"),
-    "path_end": ("auto_inaccurate", "It followed the path"),
+    "path_end": ("auto_inaccurate", "It followed the path"), "set_down": ("auto_inaccurate", "Set down where the auto starts"),
 }
 # No problem in Troubleshoot is this one: its own causes say what to do.
 NO_LINK = ("tag", "no_match_log", "rio_storage", "rio_rail")
@@ -1541,11 +1557,24 @@ def path_ends(matches, wiring_map):
     return out
 
 
+def set_downs(matches, wiring_map):
+    """Decision 569: each match's :func:`pathends.set_down`, or None; and in ``looked``, as :func:`path_ends`."""
+    from . import pathends
+    begins, out = (wiring_map or {}).get("autoStarts") or {}, []
+    for m in matches:
+        got = pathends.set_down(m.get("steps"), begins, m.get("mtime"))
+        m["looked"] = dict(m.get("looked") or {}, set_down=None if got else
+                           "a camera that saw two tags just before auto, and an auto file here no newer than the log")
+        out.append(got)
+    return out
+
+
 def issues(matches, ds=None, wiring_map=None, noun="match"):
     """Every trouble across ``matches`` (oldest first), worst and most urgent first."""
+    from . import pathends
     n = len(matches)
     ds = ds or [None] * n
-    ends = path_ends(matches, wiring_map)
+    ends, placed = path_ends(matches, wiring_map), set_downs(matches, wiring_map)
     groups = {}
 
     def add(kind, sub, i, item, source, value=None, level=None):
@@ -1573,6 +1602,9 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
             if s.get("far"):
                 add("path_end", None, i, f"{s['name']}, in {ends[i]['auto']} on {ends[i]['alliance']}: stopped {s['off_in']:.0f} in "
                     f"and {s['off_deg']:.0f} degrees from its end.", src, s["off_in"])
+        if (placed[i] or {}).get("far"):
+            add("set_down", None, i, f"{m['steps']['auto']} on {m['steps']['alliance']}: it stood "
+                f"{pathends.set_down_words(placed[i])}, by the camera.", src, placed[i]["off_in"])
         for a in m.get("acute") or []:
             if a["kind"] == "jam":
                 add("jam", a["motor"], i, f"{a['when']}: {a['text']}" + (" Then: " + "; ".join(a["after"]) if a["after"] else ""), src)
@@ -1686,7 +1718,7 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
             worst = f"lowest {min(vals):g} MB free"
         elif kind == "radio_lost" and vals:
             worst = f"longest {max(vals):.0f} s"
-        elif kind == "path_end" and vals:
+        elif kind in ("path_end", "set_down") and vals:
             worst = f"farthest {max(vals):.0f} in"
         evidence = [{"match": matches[i]["label"], "file": matches[i]["name"], "count": g["counts"][i],
                      "items": g["items"][i][:6], "more": max(0, len(g["items"][i]) - 6)}
@@ -1924,7 +1956,7 @@ CHECKED = [("brownout", "Brownouts"), ("near_miss", f"Near brownouts (dips under
            ("reboot", "Controllers rebooting"), ("breaker", "Breakers tripping"), ("guard", "Motors overheating"),
            ("overrun", "Long robot loops"), ("watch", "The robot's swerve checks"), ("jam", "Jams"),
            ("damage", "Trouble right after a hit"), ("tag", "Tags in the wrong place"),
-           ("path_end", "Autos stopping away from their path's end"), ("estop", "Emergency stops")]
+           ("path_end", "Autos stopping away from their path's end"), ("set_down", "The robot set down away from its auto's start"), ("estop", "Emergency stops")]
 
 
 SHORT_S = 10          # a log enabled for less than this says little

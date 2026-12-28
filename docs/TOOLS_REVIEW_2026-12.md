@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 568)
+## Through the night (2026-12-26 to 27, decisions 475 to 569)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1228,6 +1228,11 @@ Looked at and left alone, so nobody chases them again:
   its paths over 6 inches or 5 degrees off is a row with its trend (new, every match, gone), in the season too, and it opens Troubleshoot at
   the right check. A path file saved after a match isn't the path that match drove: it is left out, and the page says it couldn't tell.
   Recommendation: keep.
+- **569. Was the robot set down where its auto starts?** Reset Odom tells the robot it is at the start wherever it stands, so nothing in the
+  log showed a robot set down wrong. The library now logs where a camera that sees two tags puts the robot, and After the match compares the
+  last 5 seconds before auto with the auto's start: "4 in too far left, turned 2 degrees right", over 3 inches or 3 degrees, followed from
+  match to match. Checked in the simulator with a stand-in camera. It needs a deploy, and a camera given to Sloth Tune
+  (`setVisionSource`): neither robot has one today, so this is for the 2027 robot. Recommendation: keep.
 
 ## When the robots are back, in order
 

@@ -1024,7 +1024,8 @@ def _log_map():
         return m
     ids = {d["can_id"]: d["name"] for d in wiring.discover(S.project) if d.get("kind") == "controller" and d.get("can_id") is not None}
     from . import pathends
-    return dict(m, canIds=ids, tagOffsets=_tag_offsets(), pathEnds=pathends.table(S.project))    # decision 568
+    return dict(m, canIds=ids, tagOffsets=_tag_offsets(), pathEnds=pathends.table(S.project),       # decision 568
+                autoStarts=pathends.starts(S.project))                                                          # decision 569
 
 
 def _tag_offsets():

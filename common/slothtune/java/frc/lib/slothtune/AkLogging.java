@@ -591,6 +591,17 @@ public final class AkLogging {
     }
   }
 
+  /**
+   * Decision 569: where a camera that saw two or more tags puts the robot, {@code {x m, y m, heading deg}}. After
+   * the match reads the last ones before auto: where the robot was set down, before Reset Odom says otherwise. One
+   * tag alone is left out: its heading is a guess.
+   */
+  static void recordVisionPose(double[] p) {
+    if (started) {
+      Logger.recordOutput("SlothTune/Vision/Pose", new Pose2d(p[0], p[1], Rotation2d.fromDegrees(p[2])));
+    }
+  }
+
   /** Which battery is in ("" until picked), every loop, for the post-match summary. */
   static void recordBattery(String id) {
     if (started) {

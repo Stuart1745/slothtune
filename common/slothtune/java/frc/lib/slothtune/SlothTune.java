@@ -1444,6 +1444,9 @@ public final class SlothTune {
       if (v.accepted() && o.timestampS() >= lastVisionTimeS) {
         lastVisionPose = new double[] {o.xM(), o.yM(), o.headingDeg()};
         lastVisionTimeS = o.timestampS();
+        if (o.tagCount() >= 2) {
+          AkLogging.recordVisionPose(lastVisionPose);
+        }
       }
       if (v.accepted() && config.feedPoseEstimator) {
         double[] sd = VisionTrust.stdDevs(o);
