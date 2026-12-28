@@ -434,7 +434,7 @@ class Session:
                 doc["others"] = others_stood(before, self.link.systems(), (args or {}).get("system"))
             except Exception:  # noqa: BLE001 - a position that can't be read never costs a run
                 pass
-        if test == "system_id":
+        if test in ("system_id", "system_step"):
             try:
                 name = systems._system_note(doc)[0]
                 reg = next((s for s in self.link.systems() if s["name"] == name), None)

@@ -346,7 +346,11 @@ def run_feedforward(ch, kind, units=""):
     return {"kS": kS, "kV": kV, "kA": max(0.0, kA), "kG": kG, "r2": r2}
 
 
-def tune_options(name, positional, moves, gains, ff=None, k=None, kind="", fit=None):
+OWN_FF_WHY = ("Its code gives the SPARK volts of its own, so the same volts from the SPARK's gain would act twice. "
+              "Change the number in its code instead.")
+
+
+def tune_options(name, positional, moves, gains, ff=None, k=None, kind="", fit=None, own_ff=False):
     """Every change worth trying for a mechanism after its step test, the likeliest first: each
     ``{"title", "why", "action"}`` with a ``gains`` action (its own ``Name/k`` gains only) or a
     ``person`` one (a gain it doesn't have, a kP of 0); ``save`` alone when it meets every goal.
@@ -355,7 +359,8 @@ def tune_options(name, positional, moves, gains, ff=None, k=None, kind="", fit=N
     ringing (kP x0.7), lag behind the moving goal (kV from the physics, then kP x1.5), settling
     short (kP x1.5). A flywheel or roller: kV from the physics, overshoot (kP x0.7), then a steady
     miss (kV scaled by goal over what it reached, kept within half and double; then kP x1.5).
-    Without physics entered, kG and kV come from this run's own volts and speeds."""
+    Without physics entered, kG and kV come from this run's own volts and speeds. ``own_ff`` (decision 523):
+    its code adds its own feedforward, so kG and kV are named for a person to change there, never set here."""
     if not moves:
         return []
     worst_os = max(mv["overshoot_pct"] for mv in moves)
@@ -376,6 +381,12 @@ def tune_options(name, positional, moves, gains, ff=None, k=None, kind="", fit=N
     def change(key, value, title, why):
         out.append({"title": title, "why": why, "action": {"type": "gains", "values": {f"{name}/{key}": round(value, 8)}}})
 
+    def feed(key, value, title, why):
+        if own_ff:
+            out.append({"title": f"{title}, in its code", "why": f"{why} {OWN_FF_WHY}", "action": {"type": "person"}})
+        else:
+            change(key, value, title, why)
+
     def kp(factor, title, why):
         if not has("kP"):
             out.append({"title": f"{title}: it has no kP to change", "why": why, "action": {"type": "person"}})
@@ -387,7 +398,7 @@ def tune_options(name, positional, moves, gains, ff=None, k=None, kind="", fit=N
 
     if positional:
         if worst_err > ERROR_OK[True] and kind in ("ELEVATOR", "PIVOT") and has("kG") and not kG and phys_kg and phys_kg > 0.02:
-            change("kG", phys_kg, f"Add kG {phys_kg:.3g} V ({src_kg})",
+            feed("kG", phys_kg, f"Add kG {phys_kg:.3g} V ({src_kg})",
                    "Gravity pulls it short of every goal: kG holds it up so kP only has to move it.")
         if worst_os > OVERSHOOT_OK:
             kp(SLOWER, f"Overshoots {worst_os:.0f}%", "It passes the goal and comes back: less kP.")
@@ -395,15 +406,15 @@ def tune_options(name, positional, moves, gains, ff=None, k=None, kind="", fit=N
             kp(SLOWER, "Still ringing at the next move", "It swings past and back without settling: less kP.")
         if worst_lag > LAG_OK:
             if has("kV") and not kV and phys_kv:
-                change("kV", phys_kv, f"Add kV {phys_kv:.4g} ({src_kv})",
-                       "It falls behind the moving goal: kV gives the volts for the speed, so kP only corrects.")
+                feed("kV", phys_kv, f"Add kV {phys_kv:.4g} ({src_kv})",
+                     "It falls behind the moving goal: kV gives the volts for the speed, so kP only corrects.")
             if worst_os <= OVERSHOOT_OK:
                 kp(FASTER, f"Lags {worst_lag:.0f}% behind the moving goal", "It can't keep up with the goal as it moves: more kP.")
         elif (worst_err > ERROR_OK[True] or unsettled) and worst_os <= RING_OS:
             kp(FASTER, f"Settles {worst_err:.1f}% off its goals", "It stops short: more kP pulls it the rest of the way.")
     else:
         if has("kV") and not kV and phys_kv:
-            change("kV", phys_kv, f"Add kV {phys_kv:.4g} ({src_kv})", "kV gives the volts for each speed, so kP only corrects what is left.")
+            feed("kV", phys_kv, f"Add kV {phys_kv:.4g} ({src_kv})", "kV gives the volts for each speed, so kP only corrects what is left.")
         if worst_os > OVERSHOOT_OK:
             kp(SLOWER, f"Overshoots {worst_os:.0f}%", "It passes its speed and comes back: less kP.")
         if worst_err > ERROR_OK[False]:
@@ -421,9 +432,9 @@ def tune_options(name, positional, moves, gains, ff=None, k=None, kind="", fit=N
     return out
 
 
-def tune_next(name, positional, moves, gains, ff=None, k=None, kind="", fit=None):
+def tune_next(name, positional, moves, gains, ff=None, k=None, kind="", fit=None, own_ff=False):
     """The first of :func:`tune_options`: the one change to try next, or None without moves."""
-    opts = tune_options(name, positional, moves, gains, ff, k, kind, fit)
+    opts = tune_options(name, positional, moves, gains, ff, k, kind, fit, own_ff)
     return opts[0] if opts else None
 
 
@@ -537,6 +548,7 @@ def step_report(doc, all_settings=None, gains=None):
                          "max": (doc.get("meta") or {}).get("max")}) if entry else {"ok": False}
     ff = plan_.get("feedforward") if plan_.get("ok") else None
     k = plan_.get("scale") if plan_.get("ok") else None
+    own_ff = bool(((doc.get("mechanism") or {}).get("registered") or {}).get("own_ff"))
     actions = []
     if modeled or not sim:
         if worst_os > 15:
@@ -550,8 +562,11 @@ def step_report(doc, all_settings=None, gains=None):
                 kv = ff["kV"] / k
                 why += (f"the physics say a kV of {kv:.4g} volts per {units} holds it at speed "
                         "(the SPARK's own feedforward), so kP only has to correct what is left.")
-                actions.append({"type": "system_gains", "values": {f"{name}/kV": round(kv, 8)},
-                                "label": f"Try kV {kv:.4g} (from the physics)"})
+                if own_ff:
+                    why += " " + OWN_FF_WHY
+                else:
+                    actions.append({"type": "system_gains", "values": {f"{name}/kV": round(kv, 8)},
+                                    "label": f"Try kV {kv:.4g} (from the physics)"})
             else:
                 why += ("more kP pulls it the rest of the way; a mechanism that sags under gravity wants "
                         "kG (or kCos for an arm) so kP isn't holding it up.")
@@ -584,7 +599,7 @@ def step_report(doc, all_settings=None, gains=None):
                f"Simulator, practice only (it never counts for the real robot). {judged}" if modeled else
                "Simulator: the mechanism's physics aren't modeled, so only the sequence was checked.")
     judged_ok = modeled or not sim
-    options = tune_options(name, positional, moves, gains, ff, k, kind, run_feedforward(ch, kind, units)) if judged_ok else []
+    options = tune_options(name, positional, moves, gains, ff, k, kind, run_feedforward(ch, kind, units), own_ff) if judged_ok else []
     nxt = options[0] if options else None
     return {"test": "system_step", "env": doc.get("env", ""), "summary": summary, "findings": F, "targets": [],
             "score": score, "cost": step_cost(moves, positional) if judged_ok else None, "next": nxt, "options": options,
@@ -674,29 +689,67 @@ def control_name(told):
     return re.sub(r"Control$", "", told or "")
 
 
-def mode_in_code(project, name):
-    """The one closed-loop mode the file that registers a mechanism uses, or None (none, or more than one).
+def _arguments(src, start):
+    """The arguments of a call whose bracket opened just before ``start``, as the code has them."""
+    depth, at, out = 1, start, []
+    for i in range(start, len(src)):
+        c = src[i]
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth -= 1
+            if not depth:
+                return out + [src[at:i].strip()]
+        elif c == "," and depth == 1:
+            out.append(src[at:i].strip())
+            at = i + 1
+    return out
 
-    Decision 520: REVLib 2026 remembers a SPARK's control type only from ``setSetpoint(value, type)``. Code that
-    also gives a slot or a feedforward leaves it at "DutyCycle" for ever, so the robot can't say; its code can."""
+
+def code_use(project, name):
+    """How a mechanism's code runs its SPARK, read from the file that registers it: ``{"mode", "own_ff"}``.
+
+    ``mode`` (decision 520): the one closed-loop mode it uses, or None (none, or more than one). REVLib 2026
+    remembers a SPARK's control type only from ``setSetpoint(value, type)``; code that also gives a slot or a
+    feedforward leaves it at "DutyCycle" for ever, so the robot can't say, and its code can.
+    ``own_ff`` (decision 523): it gives setSetpoint volts of its own (an ArmFeedforward, a saved holding table),
+    which the SPARK adds to its own kS, kV, kA, kG and kCos.
+
+    The calls on the SPARK it hands to sparkGains count, or every one in the file when none is found on that."""
     from .codelines import no_comments
     for src in (getattr(project, "java", None) or {}).values():
-        if not re.search(r"\bsystem\(\s*\"" + re.escape(name or "") + r"\"", src):
+        if not name or f'"{name}"' not in src:
             continue
-        used = {control_name(t) for t in re.findall(r"\bControlType\.k(\w+)", no_comments(src))} & set(MODE_GAINS)
-        if len(used) == 1:
-            return used.pop()
-    return None
+        src = no_comments(src)
+        told = re.search(r"\bsystem\(\s*\"" + re.escape(name) + r"\"[^;]*", src)
+        if not told:
+            continue
+        spark = re.search(r"\.sparkGains\(\s*(?:this\.)?(\w+)\s*\)", told.group(0))
+        spark = spark.group(1) if spark else None
+        loops = set(re.findall(r"(\w+)\s*=\s*(?:this\.)?" + re.escape(spark) + r"\s*\.\s*getClosedLoopController\(\)", src)) if spark else set()
+        every, mine = [], []
+        for m in re.finditer(r"(?:\b(\w+)\s*\.\s*getClosedLoopController\(\)|\b(\w+))\s*\.\s*(?:setSetpoint|setReference)\s*\(", src):
+            args = _arguments(src, m.end())
+            every.append(args)
+            if (m.group(1) and m.group(1) == spark) or m.group(2) in loops:
+                mine.append(args)
+        calls = mine or every
+        used = {control_name(t) for a in calls for t in re.findall(r"\bk(\w+)", a[1] if len(a) > 1 else "")} & set(MODE_GAINS)
+        return {"mode": used.pop() if len(used) == 1 else None,
+                "own_ff": any(len(a) > 3 and not re.fullmatch(r"0+(?:\.0*)?[dDfF]?", a[3]) for a in calls)}
+    return {"mode": None, "own_ff": False}
 
 
 def with_mode(project, registered):
-    """``registered`` (one of :meth:`link.systems`) with its control mode read from the code when the robot
-    says only open loop, which it also says when it doesn't know (:func:`mode_in_code`)."""
-    if (registered or {}).get("control") in ("DutyCycle", "Voltage"):
-        mode = mode_in_code(project, registered.get("name"))
-        if mode:
-            return dict(registered, control=mode)
-    return registered or {}
+    """``registered`` (one of :meth:`link.systems`) with what only its code says (:func:`code_use`): its control
+    mode when the robot says open loop, which it also says when it doesn't know, and ``own_ff``."""
+    if not registered:
+        return {}
+    use = code_use(project, registered.get("name"))
+    out = dict(registered, own_ff=True) if use["own_ff"] else registered
+    if use["mode"] and registered.get("control") in ("DutyCycle", "Voltage"):
+        out = dict(out, control=use["mode"])
+    return out
 
 
 def run_facts(project, registered, motors):
@@ -707,7 +760,7 @@ def run_facts(project, registered, motors):
             return {k: clean(x) for k, x in v.items()}
         return None if isinstance(v, float) and not math.isfinite(v) else v
     reg = with_mode(project, registered)
-    return clean({"registered": {k: reg.get(k) for k in ("name", "kind", "units", "control", "gains")},
+    return clean({"registered": {k: reg.get(k) for k in ("name", "kind", "units", "control", "gains", "own_ff")},
                   "motor": system_motor(motors, registered)})
 
 
@@ -907,6 +960,7 @@ def id_report(doc, entry=None, registered=None, motor=None, aggressiveness=1.0):
              "ratio_v": ratio_v if ok(ratio_v) and ratio_v else 1.0, "angle_rad_per_unit": (arpu * per) if (arpu and ok(per)) else None,
              "control": control, "spark_units": spark_units, "per": per if ok(per) and per else 1.0,
              "refuse": refuse, "refuse_title": refuse_title, "kcos": kcos, "count": count,
+             "own_ff": bool(registered.get("own_ff")),
              # A real SPARK's loop runs every millisecond; REVLib's simulated one once a robot loop.
              "period": 0.02 if sim else M.SPARK_DT,
              # REVLib's simulated SPARK applies kD far harder than a real one (it wrecked the Examples
@@ -1101,7 +1155,19 @@ def model_gains(basis, aggressiveness=1.0, integral=True, pd=None):
     zero = set(MODE_ZERO.get(mode, ())) if keep else set()
     if keep:
         keep.add("vComp")   # never for open loop: it would change what the code's duty cycle means
-    if kind == "PIVOT":
+    own_ff = bool(basis.get("own_ff")) and bool(keep)
+    if own_ff:
+        # Decision 523: its code sends these volts itself, and the SPARK would add its own on top: an arm held up
+        # twice. Whatever the SPARK has of them now stays too: it is what the code was written against.
+        keep -= {"kS", "kV", "kA", "kG", "kCos"}
+        zero -= {"kS", "kG", "kCos"}
+        g = c["gains"]
+        lift = "" if not positional else f", kG {model['kG']:.3g}" + (" at level" if kind == "PIVOT" else "")
+        note_title = note_title or f"{name}'s code adds its own feedforward"
+        note = (f"Its code gives the SPARK volts of its own, so only the feedback gains are set: kS, kV, kA and gravity set here "
+                f"as well would act twice. For its code, in volts: kS {g['kS']:.3g}, kV {g['kV']:.4g}, kA {g['kA']:.4g}{lift}"
+                f" (kV and kA in its SPARK's units). " + (note or "")).strip()
+    if kind == "PIVOT" and not own_ff:
         keep.discard("kG")
         cos = basis.get("kcos") or {}
         if "kCos" in keep and not cos.get("ok"):
@@ -1120,7 +1186,7 @@ def model_gains(basis, aggressiveness=1.0, integral=True, pd=None):
                     + (note or ""))
         elif "kCos" in keep:
             zero.add("kG")   # gravity once: a constant kG left on top of kCos would hold it up twice
-    elif kind == "ELEVATOR":
+    elif kind == "ELEVATOR" and not own_ff:
         keep.discard("kCos")
         if "kG" in keep:
             zero.add("kCos")

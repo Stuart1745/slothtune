@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 522)
+## Through the night (2026-12-26 to 27, decisions 475 to 523)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -969,12 +969,17 @@ sessions). Two sweeps came back clean. Two found gaps.
   remembers the mode from `setSetpoint(value, type)`: code that also gives a slot or a feedforward, as an
   arm that holds itself against gravity does, reads "DutyCycle" for ever, so model tuning ended with nothing
   to apply and the live watch never judged its loop. The laptop now takes the mode from the robot's code
-  when its file uses only one, and the code can say it: `.control(ControlType.kPosition)`.
+  when it uses only one on that SPARK, and the code can say it: `.control(ControlType.kPosition)`.
 - **521. A measuring run keeps what the robot said of the mechanism.** Its saved report was read without the
   motor, the mode, kCosRatio or the gains' ranges, so opened later it applied nothing and asked for a
   redeploy that changed nothing. They are now saved with the run.
 - **522. The auto-tuners are rehearsed too.** `tools/dev/rehearse.py --tunes` runs each one in the simulator
   through the app's own code, to its end. Its first night found 516 to 521.
+- **523. Gravity isn't held up twice.** Code that works out its own feedforward (WPILib's `ArmFeedforward`, a
+  saved holding table) hands those volts to the SPARK, which adds its own kG, kCos and kV on top. The tuners
+  set those as well, from the model or as the first advice ("Add kG"). Sloth Tune now reads from the code
+  whether a mechanism's setpoints carry volts of their own. If they do, it tunes only the feedback gains
+  and gives the measured feedforward as numbers for the code.
 
 Looked at and left alone, so nobody chases them again:
 

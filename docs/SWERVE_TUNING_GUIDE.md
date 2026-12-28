@@ -424,7 +424,10 @@ tune.system("Intake pivot", TunableSystem.Kind.PIVOT)
     and kG.
   - `control(ControlType.kPosition)` says how the code runs that SPARK. Add it when `setSetpoint` is
     also given a slot or a feedforward: REVLib 2026 then never says the mode, and the mode decides
-    which gains apply. With one mode in the file, Sloth Tune reads it from the code by itself.
+    which gains apply. When the code uses one mode on that SPARK, Sloth Tune reads it by itself.
+  - A mechanism whose code gives `setSetpoint` its own feedforward volts (WPILib's `ArmFeedforward`, a
+    saved holding table) is tuned on kP, kI and kD only. The SPARK's kS, kV, kA, kG and kCos stay as
+    they are, because both would act at once, and the report gives the measured ones for the code.
   - `gain(...)` adds any other gain.
   - Live gains are never saved to the controller. After an auto-tune, **Save to slothtune.json…**
     writes the gains it changed under the mechanism (`systems.<name>.gains`); the robot sets them

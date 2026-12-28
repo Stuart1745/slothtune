@@ -44,13 +44,13 @@ class Names(unittest.TestCase):
 
 class FromTheCode(unittest.TestCase):
     def test_the_only_mode_in_its_file(self):
-        self.assertEqual(systems.mode_in_code(code(Arm=ARM), "Elbow"), "Position", "a commented-out line doesn't count")
-        self.assertIsNone(systems.mode_in_code(code(Arm=ARM), "Wrist"), "not registered there")
-        both = ARM.replace("void periodic() {", "void periodic() { wheel.setSetpoint(1, ControlType.kVelocity);")
-        self.assertIsNone(systems.mode_in_code(code(Arm=both), "Elbow"), "two modes: it doesn't guess")
-        open_loop = ARM.replace("ControlType.kPosition", "ControlType.kDutyCycle")
-        self.assertIsNone(systems.mode_in_code(code(Arm=open_loop), "Elbow"))
-        self.assertIsNone(systems.mode_in_code(None, "Elbow"))
+        mode = lambda src, name="Elbow": systems.code_use(code(Arm=src), name)["mode"]   # noqa: E731
+        self.assertEqual(mode(ARM), "Position", "a commented-out line doesn't count")
+        self.assertIsNone(mode(ARM, "Wrist"), "not registered there")
+        both = ARM.replace("void periodic() {", "void periodic() { elbow.getClosedLoopController().setSetpoint(1, ControlType.kVelocity);")
+        self.assertIsNone(mode(both), "two modes: it doesn't guess")
+        self.assertIsNone(mode(ARM.replace("ControlType.kPosition", "ControlType.kDutyCycle")))
+        self.assertIsNone(systems.code_use(None, "Elbow")["mode"])
 
     def test_the_robots_word_comes_first(self):
         p = code(Arm=ARM)
