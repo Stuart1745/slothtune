@@ -91,6 +91,8 @@ const Match = (() => {
       return f.length ? { ok: false, text: f[0].text + (f.length > 1 ? ` (and ${f.length - 1} more)` : ""), sym: f[0].symptom } : { ok: true, text: words.checks };
     }
     if (k === "controller") {
+      // Decision 597: the team's own code has no library to say it, and silence isn't a controller.
+      if (typeof L.deadman_controller !== "boolean") return { ok: null, text: "this robot's code doesn't say: look at the Driver Station's USB tab" };
       return L.deadman_controller === false ? { ok: false, text: "no controller on port 1" } : { ok: true, text: words.controller };
     }
     // Decision 298b: the auto the robot will run (its chooser's pick, or the one its code always builds).
@@ -319,8 +321,11 @@ const Match = (() => {
     const where = p.env === "SIM" ? " in the simulator" : "";
     if (p.stopped) return { ok: false, text: `stopped at ${p.stopped}${where}`, pit: true };
     if (bad.length) return { ok: false, text: `${bad.map(r => r.name).join(", ")} failed${where}`, pit: true };
-    return { ok: p.env === "SIM" ? null : true, pit: true,
-      text: `${ran.length} passed${warn.length ? ` (${warn.length} to look at)` : ""}${skipped ? `, ${skipped} skipped` : ""}${where}` };
+    // Decision 597: it ticks "every mechanism moves" only when each did. Steering and the wheels are the first two.
+    const byHand = skipped ? `, ${skipped} skipped: move ${skipped === 1 ? "it" : "them"} by hand, then tick this`
+      : p.results.length <= 2 ? ". The robot's code names no mechanisms here: move each by hand, then tick this" : "";
+    return { ok: p.env === "SIM" || byHand ? null : true, pit: true,
+      text: `${ran.length} passed${warn.length ? ` (${warn.length} to look at)` : ""}${where}${byHand}` };
   }
   function pitLevel(doc) {
     const F = (doc && doc.report && doc.report.findings) || [];

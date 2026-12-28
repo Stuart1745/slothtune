@@ -167,7 +167,7 @@ class OnThePage(unittest.TestCase):
         for t in ('"steer_step"', '"drive_step"', '"system_step"'):
             self.assertIn(t, js)
         # Practice in the simulator never ticks the real item.
-        self.assertIn('ok: p.env === "SIM" ? null : true', js)
+        self.assertIn('ok: p.env === "SIM" || byHand ? null : true', js)
 
     def test_the_pit_test_is_a_live_item_and_is_saved(self):
         items = MC.expand(MC.default("pre"), MECHS, "pre")

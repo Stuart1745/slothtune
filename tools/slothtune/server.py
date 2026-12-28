@@ -1952,8 +1952,9 @@ def api_live(_):
             "status": S.link.status(), "test": S.test_state, "names": names,
             "locations": S.link.robot_info()["locations"],
             "deadman": S.link.get("bool", C.STATUS_DEADMAN_HELD),
-            # A controller on the deadman's port (robot code from before this says nothing: True).
-            "deadman_controller": S.link.get("bool", C.STATUS_DEADMAN_CONTROLLER, True),
+            # A controller on the deadman's port; None when the robot's code doesn't say (decision 597).
+            "deadman_controller": S.link.get("bool", C.STATUS_DEADMAN_CONTROLLER, True)
+            if S.link.says("bool", C.STATUS_DEADMAN_CONTROLLER) else None,
             # A running test's newest rows, for a live graph (the Systems tab's).
             "test_live": S.link.test_live() if S.test_state.get("running") else None,
             # Decision 180: an auto-tune on the robot between two rounds keeps the test row (and a

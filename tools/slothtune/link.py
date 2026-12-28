@@ -287,6 +287,10 @@ class RobotLink:
             return d
         return _call(self._sub(kind, name, d), "get")
 
+    def says(self, kind, name):
+        """Whether the robot publishes this at all: an older library, or none, leaves things out."""
+        return not self._closed and bool(_call(self._topic(kind, name), "exists"))
+
     def put(self, kind, name, value):
         with self._lock:
             if not self._closed:      # its number may be the next robot's connection by now

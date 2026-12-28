@@ -11,14 +11,16 @@ team's call - so the item shows the one the robot will run, and says when there 
 is missing.
 """
 import glob
+import json
 import os
 import re
 
-from . import contract as C
+from . import contract as C, ppfiles
 
 CHOOSER_TYPE = "String Chooser"
 _BUILD = re.compile(r'AutoBuilder\s*\.\s*buildAuto\s*\(\s*"([^"]+)"\s*\)|new\s+PathPlannerAuto\s*\(\s*"([^"]+)"')
 _CHOOSER_IN_CODE = re.compile(r"\bbuildAutoChooser\s*\(|\bSendableChooser\s*<")
+NONE = ("none", "nothing", "do nothing", "no auto")   # a pick that leaves the robot still; "None" is PathPlanner's own
 _PP_CHOOSER = re.compile(r"\bbuildAutoChooser\s*\(")   # its options are the deployed .auto files
 
 
@@ -28,6 +30,38 @@ def autos_on_disk(project):
         return []
     folder = os.path.join(project.path, "src", "main", "deploy", "pathplanner", "autos")
     return sorted(os.path.splitext(os.path.basename(f))[0] for f in glob.glob(os.path.join(folder, "*.auto")))
+
+
+def fault(project, name):
+    """Decision 597: what is wrong inside this auto's file, or a path it drives, that keeps the robot from
+    running it; None when nothing is, or there is no file to look in."""
+    base = os.path.join(project.path, "src", "main", "deploy", "pathplanner")
+
+    def read(kind, folder, n):
+        file = os.path.join(base, folder, f"{n}.{folder[:-1]}")
+        if not os.path.exists(file):
+            return None, None
+        try:
+            with open(file, encoding="utf-8") as fh:
+                d = json.load(fh)
+            return (d, None) if isinstance(d, dict) else (None, ppfiles.unread(kind, n, file))
+        except (OSError, ValueError):
+            return None, ppfiles.unread(kind, n, file)
+
+    doc, bad = read("Auto", "autos", name)
+    if doc is None:
+        return bad and bad["title"]
+    wrong = ppfiles.auto(name, doc, {})
+    if any(f["level"] == "error" for f in wrong):
+        return next(f["title"] for f in wrong if f["level"] == "error")
+    for p in dict.fromkeys(ppfiles.order(doc.get("command"))):
+        d, bad = read("Path", "paths", p)
+        if d is None:
+            return bad["title"] if bad else f"it drives path '{p}', which isn't in the deploy folder"
+        hit = next((f for f in ppfiles.path(p, d) if f["level"] == "error"), None)
+        if hit:
+            return hit["title"]
+    return None
 
 
 def from_code(project):
@@ -86,6 +120,12 @@ def state(project, link):
         if code["pp_chooser"] and a != "None" and not exists(a):
             return {"ok": False, "auto": a, "from": "chooser",
                     "text": f"\"{a}\" is picked, but there is no {a}.auto in the deploy folder"}
+        if a.strip().lower() in NONE:
+            return {"ok": False, "auto": a, "from": "chooser",
+                    "text": f"\"{a}\" is picked: the robot sits still in auto. If that is the plan, tick it yourself"}
+        why = fault(project, a) if a in on_disk else None
+        if why:
+            return {"ok": False, "auto": a, "from": "chooser", "text": f"\"{a}\" is picked, but the robot can't run it: {why}"}
         return {"ok": True, "auto": a, "from": "chooser",
                 "text": f"\"{a}\" picked on the \"{pick['name']}\" chooser: is it this match's?"}
     if code["chooser"]:
@@ -96,6 +136,9 @@ def state(project, link):
         if not exists(a):
             return {"ok": False, "auto": a, "from": "code",
                     "text": f"the code runs \"{a}\", but there is no {a}.auto in the deploy folder"}
+        why = fault(project, a) if a in on_disk else None
+        if why:
+            return {"ok": False, "auto": a, "from": "code", "text": f"the code runs \"{a}\", but the robot can't: {why}"}
         more = f" (and builds {len(code['built']) - 1} more)" if len(code["built"]) > 1 else ""
         return {"ok": True, "auto": a, "from": "code",
                 "text": f"the code always runs \"{a}\"{more}: no chooser to pick from"}

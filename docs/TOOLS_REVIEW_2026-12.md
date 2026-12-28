@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 596)
+## Through the night (2026-12-26 to 27, decisions 475 to 597)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1335,6 +1335,10 @@ Looked at and left alone, so nobody chases them again:
   already flagged; and the PDH step passed having found no port. "Every wheel drives the right way" counted as done on an untuned robot
   without asking anyone which way the wheels turned. Each fault step now looks before you unplug, the PDH step doesn't pass on nothing,
   and the wheels always wait for a person's word.
+- **597. The match checklist ticks itself only on what it knows.** "All controllers plugged in" went green with the team's own code on the
+  robot, which never says. "The auto the robot will run" went green on "None", PathPlanner's own default, and on an auto whose file is
+  damaged or whose path is missing. The pit test ticked "every mechanism moves" with mechanisms skipped, or none known. Each now stays
+  open and says why, and a person can still tick it. Recommendation: keep.
   Recommendation: keep.
 
 ## When the robots are back, in order
