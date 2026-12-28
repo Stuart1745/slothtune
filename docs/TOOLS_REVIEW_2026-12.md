@@ -1013,7 +1013,9 @@ sessions). Two sweeps came back clean. Two found gaps.
   later ended the new one's readers: everything read zero and the robot refused every test as "sent to an
   earlier run of the robot program". The rehearsal found it, going from one robot to the next, and then called
   those refusals a pass. Both are fixed: a connection now lets go of everything when it closes, and a robot that
-  refuses every test fails the rehearsal. No saved session shows it.
+  refuses every test fails the rehearsal. No saved session shows it, and the app from before the fix, made to
+  reconnect to a simulator 15 times with its page's requests running flat out, didn't either: it lets go of the
+  old connection first.
 - **532. An arm that needs no homing can't be homed.** A mechanism the code calls `.absolute()` could still be
   homed from the command line, wherever it stood: its limits moved off its real ends, and the next test could
   have driven it into a stop. The robot now refuses. (The page never offered it.) A measuring run in a simulator
@@ -1033,6 +1035,8 @@ code again: it still gave both robots NEO 2.0 drives and Peashooter its old mech
 
 Looked at and left alone, so nobody chases them again:
 
+- A request that lands in the instant of a disconnect can fail inside the app (about 10 in thousands, under a load
+  no page makes). The page asks again a tenth of a second later and shows nothing.
 - In the simulator, model tuning gives the example lift softer gains than its code has. That is meant:
   REVLib's simulated loop runs every 20 ms, not every 1 ms, and applies kD far too hard, so there the
   tuner leaves kD out and softens kP. It keeps the lift's own gains, as it should.
