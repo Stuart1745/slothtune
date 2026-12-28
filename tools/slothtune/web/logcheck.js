@@ -790,6 +790,7 @@ const LogCheck = (() => {
         <div class="pmd-cols">
           <div><h3>What it means</h3><p>${esc(x.what || "")}</p>
             ${x.where && x.where.length ? `<h3>Where to look</h3><ul class="pmd-where">${x.where.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
+            ${x.reorder ? `<div class="row"><button class="btn small pmd-order" data-tip="match.after-order">Fix the order from this</button></div>` : ""}
             <h3>The evidence <span class="small muted">newest ${noun} first</span></h3>${ev}${after}</div>
           <div><h3>Possible causes <span class="small muted">most likely first</span></h3><ol class="pmd-causes">${causes}</ol>
             ${learn ? `<p class="small">Learn: ${learn}</p>` : ""}
@@ -816,6 +817,8 @@ const LogCheck = (() => {
       if (o.onOpen) o.onOpen();
       const xb = $(".pmd-x", o.detail);
       if (xb) xb.onclick = close;
+      const ob = $(".pmd-order", o.detail);
+      if (ob) ob.onclick = () => Wiring.fixOrder(x.reorder);   // decision 507
       const tb = $(".pmd-tr", o.detail);
       // Decision 505: on the check this problem's evidence points at, with what the logs saw beside it.
       if (tb) tb.onclick = () => o.symptom(x.symptom, x.check ? { check: x.check, said: x.title + (x.worst ? ` (${x.worst})` : "") } : null);

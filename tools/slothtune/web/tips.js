@@ -480,6 +480,7 @@ const TIPS = {
     "Lost packets with a steady battery are the radio or its cable. Lost packets as the battery dips are the radio losing power.", null],
   "time.strip-trip": ["How long a packet took to reach the robot and come back, in milliseconds. Each point is the highest in its slice of time.",
     "Over 20 ms most of the time, or spikes over 50 ms, is a slow or busy link, and the sticks feel late. The log holds at most 127.5 ms.", null],
+  "match.after-order": ["Opens the wiring map with the ones that dropped moved after the ones that stayed: the order one break in the cable needs.", "Nothing is saved until you press Save, which asks whether someone followed the cable on the robot.", "can_bus"],
   "match.after-close": ["Back to the Post-flight checklist. The issue list stays where it is.", "Esc does the same.", null],
   "match.after-scope-recent": ["The newest few matches, read closely: each issue match by match, the numbers, hits and jams, alerts and autos.",
     "Use it right after a match, for what to fix before the next one.", "after_match"],

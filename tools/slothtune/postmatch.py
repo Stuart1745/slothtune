@@ -1490,6 +1490,14 @@ def _where(kind, sub, wiring_map, pdh=None):
     return out
 
 
+def _order_fix(kind, sub, wiring_map, pdh=None):
+    """Decision 507: the map's chain in the order this drop needs, when the drop proves the map's wrong."""
+    if kind != "dropout" or not sub:
+        return None
+    placed = W.dropped_together(wiring_map, [d.strip() for d in sub.split(",")], pdh)
+    return next((x for x in map(W.dropped_order, placed) if x), None)
+
+
 def issues(matches, ds=None, wiring_map=None, noun="match"):
     """Every trouble across ``matches`` (oldest first), worst and most urgent first."""
     n = len(matches)
@@ -1636,7 +1644,8 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
         out.append({"key": f"{kind}:{sub or ''}", "kind": kind, "level": level, "title": title, "what": what,
                     "counts": g["counts"], "trend": word, "trend_text": sentence, "worst": worst,
                     "evidence": evidence, "where": _where(kind, sub, wiring_map, g.get("pdh")), "causes": causes,
-                    "learn": learn, "symptom": symptom, "check": cat.get("check"), "from": "logs"})
+                    "learn": learn, "symptom": symptom, "check": cat.get("check"), "from": "logs",
+                    "reorder": _order_fix(kind, sub, wiring_map, g.get("pdh"))})
     out = _merge_dropouts(out)
     _power_issues(out, matches)
     out.sort(key=lambda x: (LEVEL_RANK.get(x["level"], 2), TREND_RANK.get(x["trend"], 9), -sum(1 for c in x["counts"] if c)))

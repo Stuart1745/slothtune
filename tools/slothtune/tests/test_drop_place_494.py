@@ -141,6 +141,37 @@ class Words(unittest.TestCase):
         self.assertTrue(got[1].startswith("The Top CAN cable between C and D"), got)
 
 
+class TheOrderItNeeds(unittest.TestCase):
+    """Decision 507: a drop that proves the map's order wrong gives the order it needs."""
+
+    def test_one_break_with_others_past_it_that_stayed(self):
+        for confirmed in (True, False):
+            p = W.dropped_together(themap(confirmed=confirmed), ["B", "D"], True)[0]
+            self.assertEqual(W.dropped_order(p), {"bus": "rio", "chain": ["roboRIO", "A", "C", "E", "B", "D", "PDH"], "unsure": []})
+
+    def test_a_device_no_log_reports_is_named(self):
+        m = themap(canIds={1: "A", 2: "B", 4: "D", 5: "E"})   # C is a gyro, not a controller
+        self.assertEqual(W.dropped_order(W.dropped_together(m, ["B", "D"], True)[0])["unsure"], ["C"])
+
+    def test_the_new_order_places_the_same_drop_at_one_cable(self):
+        m = themap(confirmed=False)
+        m["buses"][0]["chain"] = W.dropped_order(W.dropped_together(m, ["B", "D"], True)[0])["chain"]
+        p = W.dropped_together(m, ["B", "D"], True)[0]
+        self.assertEqual((p["kind"], p["before"], p["first"]), ("run", "E", "B"))
+        self.assertIsNone(W.dropped_order(p))
+
+    def test_nothing_to_fix_without_proof_of_one_break(self):
+        for names, pdh in ((["B", "D"], None), (["B", "D"], False), (["D", "E"], True), (["B"], None)):
+            for p in W.dropped_together(themap(), names, pdh):
+                self.assertIsNone(W.dropped_order(p), (names, pdh))
+
+    def test_only_a_drop_has_one(self):
+        self.assertEqual(PM._order_fix("dropout", "D, B", themap(), True)["chain"][-3:], ["B", "D", "PDH"])
+        for args in (("reboot", "D, B", themap(), True), ("dropout", None, themap(), True), ("dropout", "D, B", None, True),
+                     ("dropout", "D, B", themap(), None)):
+            self.assertIsNone(PM._order_fix(*args))
+
+
 class WhereToLook(unittest.TestCase):
     def test_the_plug_named_is_before_the_first_along_the_cable(self):
         """It was the first by name: "E, D" named the plug between D and E, with the break really before D."""

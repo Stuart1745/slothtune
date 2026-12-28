@@ -694,8 +694,19 @@ def dropped_together(m, names, pdh=None):
             kind = "mixed" if len(on) > 1 or went else "one"
         out.append({"bus": bus, "first": on[0], "before": chain[chain.index(on[0]) - 1], "names": on, "stayed": stayed,
                     "confirmed": bool(bus.get("orderConfirmed")), "pdh": went, "pdh_stayed": kept,
+                    "unsure": [n for n in chain[1:] if n != "PDH" and n not in told],
                     "controller": chain[0], "kind": kind})
     return out
+
+
+def dropped_order(p):
+    """Decision 507: the chain order one :func:`dropped_together` needs, ``{"bus", "chain", "unsure"}`` for the
+    map's editor, or None. ``unsure``: devices on the chain that no log reports, so where they go isn't known. Only where one break is certain (the PDH left with them, and it has its own power) and
+    the map has controllers that stayed past the first that left, so its order can't be right."""
+    if p["kind"] != "mixed" or not p["pdh"]:
+        return None
+    return {"bus": p["bus"].get("name"), "chain": _reordered(list(p["bus"]["chain"]), set(p["names"])),
+            "unsure": list(p["unsure"])}
 
 
 def dropped_look(p, many=False):

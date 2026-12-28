@@ -768,7 +768,8 @@ const Wiring = (() => {
       editing.buses[i].chain = reorder.chain.slice();
       editing.buses[i].orderConfirmed = false;
       changed.add(editing.buses[i]);
-      editNote = "Moved the devices that went silent after the ones still heard, each in its old order. Check it on the robot: Save asks whether you did.";
+      editNote = "Moved the devices that went silent after the ones still heard, each in its old order. Check it on the robot: Save asks whether you did."
+        + ((reorder.unsure || []).length ? ` The logs don't say whether ${reorder.unsure.join(" or ")} stayed: put ${reorder.unsure.length > 1 ? "each" : "it"} where you find it on the cable.` : "");
     }
     paintEditor();
     if (i >= 0) { const s = $(`#w-editor [data-busi="${i}"]`, root); if (s) s.scrollIntoView({ block: "nearest" }); }
@@ -1725,5 +1726,17 @@ const Wiring = (() => {
   return {
     /** Shows the map as it was at a moment in a match log. */
     showLog(path, t) { logAt = { path, t }; App.show("wiring"); },
+    /** Decision 507: the map's editor, with the order a match log's drop needs. ``reorder``: { bus, chain }. */
+    async fixOrder(reorder) {
+      logAt = null; demo = "";
+      $("#w-demo", root).value = "";
+      App.show("wiring");
+      if (editing) { App.toast("The map is being edited: save or cancel that first.", 6000); return; }
+      await refresh();
+      const bus = ((data && data.map.buses) || []).find(b => b.name === reorder.bus);
+      const names = c => [...c].sort().join("|");
+      if (!bus || names(bus.chain) !== names(reorder.chain)) { App.toast("The map has changed since these logs were read: read them again first.", 7000); return; }
+      openEditor(reorder);
+    },
   };
 })();
