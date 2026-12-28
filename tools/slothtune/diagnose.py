@@ -1072,6 +1072,16 @@ SYMPTOMS = [
                   "limits sit in the wrong place.",
                   "Home it from the Systems tab, start the robot with it resting at its home, or read an "
                   "absolute encoder (a REV Through Bore).", tier=1, short="Homed, or an absolute encoder"),
+            # Decision 534: an absolute encoder passes the question above, and its zero can still be wrong.
+            check("Held against one of its hard stops, does it read what that end should? (No absolute encoder: yes.)",
+                  "Robot disabled, move it by hand to a stop you know and read its position in the Systems tab. The "
+                  "same amount off at both ends is the zero, not the mechanism.",
+                  DISABLED,
+                  "The encoder's zero is wrong: it was swapped, remounted or slipped on its shaft, or the zero was "
+                  "set only in REV Hardware Client and the code resets the SPARK's settings as it starts.",
+                  "Check its hex shaft or magnet is tight first. Then set the zero offset in the robot code, in turns "
+                  "from 0 to 1, so every start sends it again. Don't move the limits to fit a wrong zero.",
+                  tier=1, short="Absolute encoder's zero is right"),
             check("Robot disabled and in coast, does it move freely by hand through all its travel?",
                   "Feel for a tight spot: a rubbing belt, a bent shaft, a cable caught in it.",
                   DISABLED,
