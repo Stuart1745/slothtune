@@ -190,7 +190,8 @@ def _run_result(doc, what, passes_if_done=True):
     score = rep.get("score")
     summary = f"{what}: done" + (f", score {score}/100" if score is not None else "") + (
         f". {rep['summary']}" if rep.get("summary") else "")
-    verdict = "fail" if errs else "warn" if warns else ("pass" if passes_if_done else "person")
+    # Decision 596: a warning (an untuned robot's speed error) doesn't stand in for the person's look.
+    verdict = "fail" if errs else "person" if not passes_if_done else "warn" if warns else "pass"
     return _r(verdict, summary, details, files, {"score": score, "targets": rep.get("targets")})
 
 
@@ -436,7 +437,13 @@ def c_joysticks(ctx):
 
 def c_pdh(ctx):
     ctx.need_blocks()
-    return _run_result(_run(ctx, "pdh_map"), "Which PDH channel feeds each motor")
+    doc = _run(ctx, "pdh_map")
+    res = _run_result(doc, "Which PDH channel feeds each motor")
+    if res["verdict"] == "pass" and not ((doc.get("report") or {}).get("pdh") or {}).get("proposed"):
+        # Decision 596: "no port found for any motor" isn't a pass.
+        return _r("skip", "The simulator has no PDH: only the order of the pulses was checked.", run_files=res["runs"]) if ctx.sim \
+            else {**res, "verdict": "warn"}
+    return res
 
 
 # ---- 3. tuning
@@ -592,8 +599,6 @@ def _wait_for(lk, test, seconds, poll=0.1):
 
 def c_fault_encoder(ctx):
     with ctx.link() as lk:
-        ctx.countdown(3, "robot disabled: unplug ONE module's absolute encoder cable from its SPARK MAX")
-
         def flagged(lk):
             live = lk.live()
             names = lk.robot_info().get("modules") or []
@@ -601,17 +606,25 @@ def c_fault_encoder(ctx):
             watch = [c["who"] for c in (live.get("watch") or []) if c["rule"] == "absolute_read_issue" and c["active"]]
             return sorted(set(issue) | set(watch))
 
-        hit, after = _wait_for(lk, flagged, 15)
+        # Decision 596: what is flagged before anything is unplugged proves nothing.
+        before = flagged(lk)
+        ctx.countdown(3, "robot disabled: unplug ONE module's absolute encoder cable from its SPARK MAX")
+        hit, after = _wait_for(lk, lambda lk: [x for x in flagged(lk) if x not in before], 15)
         ctx.beep(2)
     if hit:
         return _r("pass", f"Spotted after {after:.1f} s: {', '.join(hit)}. Plug it back in.",
                   then="Plug it back in, then check the flag clears: session check watch.")
+    if before:
+        return _r("fail", f"Flagged before anything was unplugged: {', '.join(before)}. Nothing new was flagged in 15 s. "
+                          "Fix that one first, or unplug another module's.")
     return _r("fail", "Nothing flagged within 15 s of an unplugged absolute encoder: a Sloth Tune defect, or"
                       " the cable wasn't the encoder's. Log it: session issue \"...\".")
 
 
 def c_fault_controller(ctx):
     with ctx.link() as lk:
+        if lk.get("bool", C.STATUS_DEADMAN_CONTROLLER, True) is False:   # decision 596: nothing to unplug
+            return _r("fail", "No controller is on Driver Station port 1 to unplug. Plug it in, then run this again.")
         ctx.countdown(3, "unplug the deadman's controller (port 1) from the Driver Station laptop")
         hit, after = _wait_for(lk, lambda lk: lk.get("bool", C.STATUS_DEADMAN_CONTROLLER, True) is False, 15)
         ctx.beep(2)

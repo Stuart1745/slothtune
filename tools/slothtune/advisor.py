@@ -881,7 +881,7 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
             new_kp = _clamp_ratio(kP * 1.4, kP)
             halfway = hi is not None and new_kp >= hi
             F.append(finding(
-                "warn", f"Big moves are slow ({U.duration(worst['rise'])}) with no overshoot",
+                "warn", f"Big moves are slow ({U.duration(worst['rise']) if A.finite(worst['rise']) else 'never finished'}) with no overshoot",
                 "There is room to be more aggressive: no overshoot and the motor is not working "
                 "flat out. " + (f"kP {hi:.4g} went past earlier, so go halfway: {(kP + hi) / 2:.4g}."
                                 if halfway else "Raise kP 40%."),

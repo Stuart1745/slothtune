@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 595)
+## Through the night (2026-12-26 to 27, decisions 475 to 596)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1330,6 +1330,12 @@ Looked at and left alone, so nobody chases them again:
   from a command while a person holds the button on the page. To the robot those are two laptops, so 593 left the test waiting for a hold
   that never counted. A command has no button, so its test now takes the hold of any page that is there, and stops if that page goes. It
   takes the same deploy as 593. Recommendation: keep.
+- **596. A session step can't pass without testing anything.** Every step of the robot session was run in the simulator, by command with the
+  page open. "Unplug the controller" passed after 0.0 s with no controller ever plugged in; the encoder one would have passed on an encoder
+  already flagged; and the PDH step passed having found no port. "Every wheel drives the right way" counted as done on an untuned robot
+  without asking anyone which way the wheels turned. Each fault step now looks before you unplug, the PDH step doesn't pass on nothing,
+  and the wheels always wait for a person's word.
+  Recommendation: keep.
 
 ## When the robots are back, in order
 

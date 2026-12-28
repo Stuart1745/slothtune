@@ -310,6 +310,10 @@ class VerdictTest(unittest.TestCase):
             S.c_directions(FakeCtx())
         r = S.c_directions(FakeCtx({"run:drive_step": {"ok": True, "outcome": "DONE", "report": {}}}, opts={"blocks": True}))
         self.assertEqual(r["verdict"], "person", "the tool can't see which way a wheel turned on blocks: a person marks it")
+        untuned = {"summary": "s", "findings": [{"level": "warn", "title": "Holds speed 19% off target", "why": ""}]}
+        r = S.c_directions(FakeCtx({"run:drive_step": {"ok": True, "outcome": "DONE", "report": untuned}}, opts={"blocks": True}))
+        self.assertEqual(r["verdict"], "person", "a tuning warning is no look at the wheels")
+        self.assertIn("Watch: each wheel", r["then"])
 
     def test_letting_go_of_the_deadman_must_stop_the_test(self):
         stopped = {"run:drive_step": {"ok": False, "outcome": "ABORTED", "message": "Deadman released.", "code": "DEADMAN"}}
@@ -318,14 +322,32 @@ class VerdictTest(unittest.TestCase):
         self.assertEqual(S.c_fault_deadman(FakeCtx(ran, opts={"blocks": True}))["verdict"], "fail")
 
     def test_an_unplugged_encoder_must_be_named(self):
-        lk = FakeLink(live={"abs_issue": [0, 0, 1, 0], "watch": []})
-        r = S.c_fault_encoder(FakeCtx(link=lk))
+        ctx = FakeCtx(link=FakeLink(live={"abs_issue": [0, 0, 0, 0], "watch": []}))
+        ctx.countdown = lambda *_: ctx.lk.kw.update(live={"abs_issue": [0, 0, 1, 0], "watch": []})
+        r = S.c_fault_encoder(ctx)
         self.assertEqual(r["verdict"], "pass")
         self.assertIn("backleft", r["summary"])
 
+    def test_a_fault_that_was_there_before_the_unplugging_proves_nothing(self):
+        # Decision 596: in a rehearsal the controller step passed after 0.0 s with none ever plugged in.
+        with mock.patch.object(S, "_wait_for", lambda lk, test, seconds, poll=0.1: (test(lk) or None, 0.0)):
+            r = S.c_fault_encoder(FakeCtx(link=FakeLink(live={"abs_issue": [0, 0, 1, 0], "watch": []})))
+            self.assertEqual(r["verdict"], "fail")
+            self.assertIn("before anything was unplugged: backleft", r["summary"])
+            r = S.c_fault_controller(FakeCtx(link=FakeLink(**{C.STATUS_DEADMAN_CONTROLLER: False})))
+        self.assertEqual(r["verdict"], "fail")
+        self.assertIn("to unplug", r["summary"])
+
+    def test_a_pdh_step_that_found_no_port_is_no_pass(self):
+        def step(found, sim=False):
+            doc = {"ok": True, "outcome": "DONE", "report": {"summary": "s", "findings": [], "pdh": {"proposed": found}}}
+            return S.c_pdh(FakeCtx({"run:pdh_map": doc}, sim=sim, opts={"blocks": True}))["verdict"]
+        self.assertEqual([step({"frontleft drive": 3}), step({}), step({}, sim=True)], ["pass", "warn", "skip"])
+
     def test_an_unplugged_deadman_controller_must_be_noticed(self):
-        lk = FakeLink(**{C.STATUS_DEADMAN_CONTROLLER: False})
-        self.assertEqual(S.c_fault_controller(FakeCtx(link=lk))["verdict"], "pass")
+        ctx = FakeCtx(link=FakeLink(**{C.STATUS_DEADMAN_CONTROLLER: True}))
+        ctx.countdown = lambda *_: ctx.lk.kw.update({C.STATUS_DEADMAN_CONTROLLER: False})
+        self.assertEqual(S.c_fault_controller(ctx)["verdict"], "pass")
 
     def test_a_crash_in_a_check_is_recorded_as_a_tool_defect(self):
         with tempfile.TemporaryDirectory() as d:
