@@ -116,6 +116,8 @@ class Pull(unittest.TestCase):
 
     def test_jar_name(self):
         self.assertEqual(RC.jar_name('java -jar "/home/lvuser/Peashooter.jar" x'), "/home/lvuser/Peashooter.jar")
+        self.assertEqual(RC.jar_name('java -jar "/home/lvuser/Black team.jar" x'), "/home/lvuser/Black team.jar")
+        self.assertEqual(RC.jar_name("java -jar /home/lvuser/Peashooter.jar x"), "/home/lvuser/Peashooter.jar")
         self.assertIsNone(RC.jar_name("nothing"))
 
 

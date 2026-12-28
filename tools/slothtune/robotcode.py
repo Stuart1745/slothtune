@@ -47,8 +47,9 @@ def _read_text(sftp, path):
 
 def jar_name(robot_command):
     """The jar ``robotCommand`` runs (``... -jar "/home/lvuser/Peashooter.jar" ...``), or None."""
-    m = re.search(r'-jar\s+"?([^"\s]+\.jar)', robot_command or "")
-    return m.group(1) if m else None
+    # Quoted, the name can have a space in it ("Black team.jar"): until decision 545 that one wasn't found.
+    m = re.search(r'-jar\s+(?:"([^"]+\.jar)"|([^"\s]+\.jar))', robot_command or "")
+    return (m.group(1) or m.group(2)) if m else None
 
 
 def _walk(sftp, top):

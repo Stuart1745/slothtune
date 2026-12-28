@@ -1245,6 +1245,13 @@ def cmd_robot(args, out):
     if args.task == "sim":
         for w in yagslcfg.sim_warnings(project):   # a 2027 Canandgyro crashes the simulator on Windows
             out.say(w)
+    if args.task == "deploy":
+        # Decision 545: what is on the robot is kept, and settings from elsewhere are never replaced unasked.
+        from . import deploylook, link as L
+        seen = deploylook.look(project, L.team_from_project(project.path), out.say)
+        out.put(robot_had=seen.get("kept"), looked=seen["why"])
+        if not seen["go"] and not args.replace:
+            return out.done(out.fail(deploylook.words(project.name, seen), code="ROBOT_DIFFERS"))
     argv, cwd, env = robot_gradle(project, args.task, args.headless, args.offline, args.ds)
     out.say(f"{project.name}: gradlew {GRADLE_TASKS[args.task]} with this repo's library "
             f"({os.path.join(os.path.dirname(os.path.dirname(LIBRARY_SCRIPT)), 'common')})")
@@ -1254,6 +1261,8 @@ def cmd_robot(args, out):
     if code:
         return out.done(out.fail(f"gradlew {GRADLE_TASKS[args.task]} failed (exit {code}): read Gradle's output above.",
                                  code="GRADLE"))
+    if args.task == "deploy":
+        deploylook.deployed(project)
     return out.done()
 
 
@@ -1758,6 +1767,7 @@ def build_parser():
     s.add_argument("task", choices=list(GRADLE_TASKS))
     s.add_argument("--headless", action="store_true", help="sim: no simulator window")
     s.add_argument("--offline", action="store_true", help="only Gradle's cached libraries")
+    s.add_argument("--replace", action="store_true", help="deploy: over settings or code Sloth Tune didn't put on the robot")
     s.add_argument("--ds", action="store_true", help="sim: open the simulator's Driver Station socket, for fakeds")
     s.set_defaults(fn=cmd_robot)
 

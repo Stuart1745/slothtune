@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 544)
+## Through the night (2026-12-26 to 27, decisions 475 to 545)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1108,6 +1108,11 @@ Looked at and left alone, so nobody chases them again:
   pulled off the robot, when it is this robot's, and takes the ticked values from it or from the team's branch
   into this copy, showing the lines before writing them. Two sides written for different YAGSL years are only
   shown: the same name can be in other units.
+- **545. A deploy looks before it writes.** `robot deploy` first copies the robot's code off it and keeps the last
+  five. It stops and lists what differs when the robot's settings aren't this copy's and weren't put there by this
+  laptop's Sloth Tune, or when the robot runs another robot's code; `--replace` deploys anyway. A robot it can't read
+  never stops it. Found on the way: a robot whose name has a space in it had its program looked up wrongly, so a pull
+  took whichever program came first. *Checked with a made-up robot; a real roboRIO is on the robot-day list.*
 
 ## When the robots are back, in order
 

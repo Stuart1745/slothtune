@@ -239,6 +239,7 @@ Act on `next.action` and only on it. Every action is one the commands (`brief --
 | `FMS_ATTACHED`, `AUTONOMOUS` | Nothing runs on a match field or in autonomous. Stop. |
 | `ENV_UNSET`, `ENV_CHANGED` | Ask a person where the robot is; never set it to make a test run. |
 | `NO_HEARTBEAT`, `NOT_CONNECTED` | The laptop lost the robot. Reconnect; tell the person. |
+| `ROBOT_DIFFERS` | A deploy stopped: the robot has settings, or another robot's code, that this Sloth Tune didn't put there. It lists them, and a copy of what the robot runs is kept. Ask the person which to keep; `--replace` deploys over them. |
 | `READ_ONLY` | Sloth Tune's library isn't running in the robot code, so the tool only watches it: the code was deployed without it, or it is still starting, or it is stuck starting (the Driver Station shows No Robot Code). The app connects in full by itself once the library starts (538); from the command line, wait a few seconds and connect again before saying which. Tell the person; deploying the library is their call. |
 | `GYRO` | The gyro isn't reporting or is calibrating. Wait, then ask a person. |
 | `NO_SPACE` | A person must measure the clear floor and put the bumpers on (`env --mode FIELD --space --side --bumpers`). |
