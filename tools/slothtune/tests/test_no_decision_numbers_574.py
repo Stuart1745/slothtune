@@ -37,5 +37,13 @@ class NoDecisionNumbers(unittest.TestCase):
         self.assertFalse(SAYS.search(COMMENTS.sub("", "x = 1; // decision 12\n/* decision\n 13 and decision 14 */")))
 
 
+class ACommandToPaste(unittest.TestCase):
+    def test_a_robots_name_with_a_space_is_quoted(self):
+        # Decision 576: `--project Black team` is two words to a shell, and the command fails.
+        for f in glob.glob(os.path.join(HERE, "web", "*.js")):
+            with open(f, encoding="utf-8") as fh:
+                self.assertNotRegex(fh.read(), r"--project \$\{", os.path.basename(f))
+
+
 if __name__ == "__main__":
     unittest.main()

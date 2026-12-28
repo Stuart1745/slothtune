@@ -86,7 +86,7 @@ const Offline = (() => {
         <button class="btn" data-connect="sim" data-tip="header.target">Use the simulator</button>
         <button class="btn" data-netcheck data-tip="net.check">Check the networks</button></div>
       <p class="small muted">Connect uses the choice at the top of the page. The simulator has to be running first:
-        <code>py -3.12 tools/slothtune robot sim --project ${esc(project)}</code></p></div>`;
+        <code>py -3.12 tools/slothtune robot sim --project "${esc(project)}"</code></p></div>`;
   }
   document.addEventListener("click", e => {
     const b = e.target.closest && e.target.closest("[data-connect], [data-netcheck]");

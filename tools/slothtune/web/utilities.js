@@ -81,7 +81,7 @@
             <span class="small">${Learn.term("radio_program", "How")}</span></div>
           <div class="row ut-fw">
             <input id="ut-fw-file" type="file" aria-label="Radio firmware file" data-tip="util.fw-file">
-            <input id="ut-fw-sum" class="in-12 mono" maxlength="64" placeholder="SHA-256 from Vivid's page" aria-label="Firmware checksum" data-tip="util.fw-sum" autocomplete="off">
+            <input id="ut-fw-sum" class="in-12 mono" maxlength="64" placeholder="its SHA-256" aria-label="Firmware checksum" data-tip="util.fw-sum" autocomplete="off">
             <button class="btn" id="ut-fw-go" data-tip="util.fw-flash" disabled>Flash…</button>
             <span class="small">${Learn.term("radio_firmware", "Firmware")}</span>
           </div>

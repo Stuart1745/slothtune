@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 574)
+## Through the night (2026-12-26 to 27, decisions 475 to 576)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1247,6 +1247,12 @@ Looked at and left alone, so nobody chases them again:
   above the columns were cut off (570); narrow timeline blocks showed a letter or two of their names and now show their color only; Season
   has the button for the team's own checks; and nine places told the reader a decision number, which means nothing to a student: they now
   say what to do, and a test keeps it so. Recommendation: keep.
+- **575. The groups nobody named are left out of what the timeline says.** A PathPlanner auto read "W auto > SequentialCommandGroup >
+  ParallelCommandGroup > Path one"; it now reads "W auto > Path one", in Off the field and on the timeline. "Where the problems bunch
+  up" also counted every unnamed group in the match as one command, so unrelated ones could be named together as a suspect; it no
+  longer counts them. The bars still show each group. Recommendation: keep.
+- **576. The simulator's command can be pasted.** With the roboRIO 1 robot picked, the page showed its name without quotes, which a
+  terminal reads as two words. Three hints too long for their boxes are shorter. Recommendation: keep.
 
 ## When the robots are back, in order
 

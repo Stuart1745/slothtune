@@ -38,7 +38,7 @@ import re
 
 from . import logsummary as L
 
-ACT_VERSION = 3
+ACT_VERSION = 4
 COMMANDS = "/RealOutputs/SlothTune/Commands/"
 ACTIVE, ENDED = COMMANDS + "Active", COMMANDS + "Ended"
 CONSOLE = "/RealOutputs/Console"
@@ -93,6 +93,18 @@ def label_of(path):
     return " > ".join(p.partition("#")[0] or "(no name)" for p in str(path).split("/"))
 
 
+GROUP_NAME = re.compile(r"(?:Sequential|Parallel)CommandGroup|Parallel(?:Race|Deadline)Group|ProxyCommand")
+
+
+def said_of(path):
+    """Decision 575: ``(words, unnamed)``: a command's label without the groups inside it that nobody named, and
+    whether it is one of those itself. "W auto > SequentialCommandGroup > Path one" says no more than
+    "W auto > Path one". A group that was scheduled by itself keeps its name: it is all there is to say."""
+    parts = label_of(path).split(" > ")
+    return (" > ".join(parts[:1] + [p for p in parts[1:] if not GROUP_NAME.fullmatch(p)]),
+            len(parts) > 1 and bool(GROUP_NAME.fullmatch(parts[-1])))
+
+
 def command_blocks(series, end):
     """``(blocks, instants)`` from the robot's command log. A block: one command from the first sample
     it was running in to the first it was missing from (``how``: finished, interrupted, or running when
@@ -145,6 +157,7 @@ def command_blocks(series, end):
                         b["how"] = "interrupted"
     for b in blocks:
         b["label"] = label_of(b["path"])
+        b["said"], b["unnamed"] = said_of(b["path"])
         b["top"] = b["path"].split("/")[0].partition("#")[0]
     blocks.sort(key=lambda b: (b["t0"], b["depth"], b["path"]))
     return blocks, instants
@@ -412,14 +425,15 @@ def marks_of(summary, series, ph):
 def near(t, blocks, lanes):
     """What was going on at ``t``: the commands running (the innermost of each branch, named with its
     parents), the ones that had started or ended within :data:`BEFORE_S` before it, the motors working
-    and the buttons held."""
+    and the buttons held. A group nobody named is left out of all of them (decision 575)."""
     on = [b for b in blocks if b["t0"] <= t < b["t1"] or (b["t0"] == b["t1"] == t)]
     paths = {b["path"] for b in on}
     leaves = [b for b in on if not any(p.startswith(b["path"] + "/") for p in paths)]
-    out = {"commands": [b["label"] for b in leaves if not b.get("idle")],
-           "defaults": [b["label"] for b in leaves if b.get("idle")],
-           "began": [[b["label"], round(t - b["t0"], 2)] for b in on if 0 <= t - b["t0"] <= BEFORE_S],
-           "ended": [[b["label"], round(t - b["t1"], 2), b["how"]] for b in blocks if 0 < t - b["t1"] <= BEFORE_S],
+    out = {"commands": list(dict.fromkeys(b["said"] for b in leaves if not b.get("idle"))),
+           "defaults": list(dict.fromkeys(b["said"] for b in leaves if b.get("idle"))),
+           "began": [[b["said"], round(t - b["t0"], 2)] for b in on if 0 <= t - b["t0"] <= BEFORE_S and not b["unnamed"]],
+           "ended": [[b["said"], round(t - b["t1"], 2), b["how"]] for b in blocks
+                     if 0 < t - b["t1"] <= BEFORE_S and not b["unnamed"]],
            "motors": [], "buttons": []}
     for ln in lanes:
         hit = [b for b in ln["blocks"] if b["t0"] <= t < b["t1"]]
@@ -592,7 +606,7 @@ def read(series, summary=None, name=None):
         m["near"] = near(m["t"], blocks, lanes)
     things = {}
     for b in blocks:
-        if not b["idle"]:
+        if not b["idle"] and not b["unnamed"]:     # unnamed groups share a name: together they'd be one suspect
             things.setdefault(("command", b["name"]), []).append((b["t0"], b["t1"]))
     for ln in lanes:
         if ln["kind"] == "motor":
@@ -625,7 +639,7 @@ def read(series, summary=None, name=None):
         cant.append("The robot was never enabled in this log." if series.get("/DriverStation/Enabled") else
                     "When the robot was enabled: this log doesn't say.")
     alliance = path_poses(series, ph, blocks[:BLOCKS_MAX])
-    out_blocks = [{k: b[k] for k in ("name", "n", "step", "depth", "row", "t0", "t1", "needs", "kinds", "idle", "how", "by", "label", "top")} | ({"pose": b["pose"]} if "pose" in b else {})
+    out_blocks = [{k: b[k] for k in ("name", "n", "step", "depth", "row", "t0", "t1", "needs", "kinds", "idle", "how", "by", "label", "said", "unnamed", "top")} | ({"pose": b["pose"]} if "pose" in b else {})
                   for b in blocks[:BLOCKS_MAX]]
     for b in out_blocks:
         b["t0"], b["t1"] = round(b["t0"], 3), round(b["t1"], 3)
@@ -644,7 +658,6 @@ def read(series, summary=None, name=None):
             "simulated": bool(getattr(series, "simulated", False))}
 
 
-GROUP_NAME = re.compile(r"(?:Sequential|Parallel)CommandGroup|Parallel(?:Race|Deadline)Group|ProxyCommand")
 STEPS_MAX = 40
 
 

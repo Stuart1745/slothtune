@@ -155,7 +155,7 @@ const Trouble = (() => {
     try { folder = localStorage.getItem("slothtune.logfolder") || ""; } catch (e) { /* storage blocked */ }
     App.modal(`<h2>Run diagnostics on a match log</h2>
       <p>The log is played back through the robot's live checks, loop by loop, with the robot's files. Use it after a match, when the robot isn't here.</p>
-      <div class="row"><label class="row small" data-tip="runs.folder">Log folder <input id="tl-folder" value="${esc(folder)}" placeholder="USB stick or AdvantageScope downloads"></label>
+      <div class="row"><label class="row small" data-tip="runs.folder">Log folder <input id="tl-folder" value="${esc(folder)}" placeholder="such as D:\\logs"></label>
         <button class="btn" id="tl-go" data-tip="runs.list">List logs</button></div>
       <div id="tl-list" class="ts-loglist"></div>
       <div class="row"><button class="btn" id="tl-cancel">Cancel</button></div>`, box => {

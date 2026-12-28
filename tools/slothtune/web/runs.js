@@ -28,7 +28,7 @@
     const oneRobot = !!(mineOnly && robot);
     const logs = `<div class="panel runs-logs">
       <h2 data-tip="runs.logs">Match logs</h2>
-      <div class="row lg-pick"><label class="row small" data-tip="runs.folder">Log folder <input id="lg-folder" placeholder="USB stick or AdvantageScope downloads"></label>
+      <div class="row lg-pick"><label class="row small" data-tip="runs.folder">Log folder <input id="lg-folder" placeholder="such as D:\\logs"></label>
         <button class="btn" id="lg-browse" data-tip="runs.browse">Browse…</button>
         <button class="btn" id="lg-go" data-tip="runs.list">List logs</button></div>
       ${HowTo.block(`<p class="small">${App.byYear(LOGS_2026, LOGS_2027, LOGS_2026 + " " + LOGS_2027)} Copy them here, or point at the folder AdvantageScope downloads to.</p><p class="small">REVLib also writes its own log of every SPARK, REV_&lt;date&gt;_&lt;time&gt;.revlog, in the same folders, even when the robot code logs nothing. It has each drive motor's volts and speed, so <b>Tune from this log</b> works on it too.</p>`, "Where the logs are")}

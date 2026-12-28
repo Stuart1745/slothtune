@@ -75,6 +75,35 @@ class AnAutosSteps(unittest.TestCase):
         self.assertIsNone(self.steps([(5.0, ["Hold|Drive|default"]), (18.0, [])]), "a default command isn't an auto")
 
 
+class GroupsNobodyNamed(unittest.TestCase):
+    """Decision 575: "W auto > SequentialCommandGroup > Path one" says no more than "W auto > Path one"."""
+    TOP, SEQ, ONE = AnAutosSteps.TOP, AnAutosSteps.SEQ, AnAutosSteps.ONE
+
+    def test_what_is_said_leaves_them_out_and_the_label_keeps_them(self):
+        self.assertEqual(A.said_of(self.ONE), ("W auto > Path one", False))
+        self.assertEqual(A.said_of("W auto/SequentialCommandGroup#2"), ("W auto", True))
+        self.assertEqual(A.said_of("SequentialCommandGroup"), ("SequentialCommandGroup", False), "all there is to say")
+        self.assertEqual(A.label_of(self.ONE), "W auto > SequentialCommandGroup > Path one")
+
+    def test_a_group_starting_is_not_said_as_its_auto_starting(self):
+        s = log(active=[(5.0, [self.TOP]), (9.0, [self.TOP, self.SEQ, self.ONE + "|Drive|path"]), (18.0, [])])
+        blocks, _ = A.command_blocks(s, 110.0)
+        got = A.near(9.5, blocks, [])
+        self.assertEqual((got["commands"], got["began"]), (["W auto > Path one"], [["W auto > Path one", 0.5]]))
+        self.assertEqual([e[0] for e in A.near(18.5, blocks, [])["ended"]], ["W auto", "W auto > Path one"])
+
+    def test_between_its_steps_a_group_is_said_as_what_runs_it(self):
+        blocks, _ = A.command_blocks(log(active=[(5.0, [self.TOP, self.SEQ]), (18.0, [])]), 110.0)
+        self.assertEqual(A.near(9.0, blocks, [])["commands"], ["W auto"])
+
+    def test_two_commands_groups_are_not_pooled_into_one_suspect(self):
+        g = "/ParallelCommandGroup#1|Arm|par"
+        s = log(active=[(30.0, ["Score|Arm|seq", "Score" + g]), (32.0, []), (60.0, ["Climb|Arm|seq", "Climb" + g]), (62.0, [])])
+        got = A.read(s, summary([ev(31.0), ev(61.0)]))
+        self.assertNotIn("ParallelCommandGroup", [x["name"] for x in got["suspects"]])
+        self.assertEqual(got["suspects"], [], "one problem under each: neither is a pattern")
+
+
 class TheCommands(unittest.TestCase):
     def test_an_entry_is_a_path_what_it_needs_and_its_kinds(self):
         n = A.node("Score/Drive to tag#2|Arm,Drive|seq,default")

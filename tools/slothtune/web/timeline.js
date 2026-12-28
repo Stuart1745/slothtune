@@ -45,15 +45,18 @@ const Timeline = (() => {
     const cursor = () => at != null && at >= t0 && at <= t1 ? `<i class="tl-cur" style="left:${pct(at).toFixed(3)}%"></i>` : "";
 
     // What was going on at a time: the same rule as activity.near.
+    // Decision 575: the groups nobody named are left out of what is said (activity.said_of).
+    const said = b => b.said || b.label;
+    const once = xs => xs.filter((b, i) => xs.findIndex(x => said(x) === said(b)) === i);
     function nearAt(t) {
       const on = C.blocks.filter(b => b.t0 <= t && t < b.t1);
       const leaves = on.filter(b => !on.some(x => x !== b && x.label.startsWith(b.label + " > ")));
       const before = d.before_s || 1;
       return {
-        commands: leaves.filter(b => !b.idle),
-        defaults: leaves.filter(b => b.idle),
-        began: on.filter(b => t - b.t0 <= before),
-        ended: C.blocks.filter(b => t - b.t1 > 0 && t - b.t1 <= before),
+        commands: once(leaves.filter(b => !b.idle)),
+        defaults: once(leaves.filter(b => b.idle)),
+        began: on.filter(b => !b.unnamed && t - b.t0 <= before),
+        ended: C.blocks.filter(b => !b.unnamed && t - b.t1 > 0 && t - b.t1 <= before),
         motors: lanes.filter(l => l.kind === "motor").map(l => [l, l.blocks.find(b => b.t0 <= t && t < b.t1)]).filter(x => x[1]),
         buttons: lanes.filter(l => l.kind === "button").flatMap(l => l.blocks.filter(b => b.t0 <= t && t < b.t1).map(b => `${b.name} (controller ${l.key.split(":")[1]})`)),
         tests: lanes.filter(l => l.kind === "test").flatMap(l => l.blocks.filter(b => b.t0 <= t && t < b.t1).map(b => b.name)),
@@ -106,7 +109,7 @@ const Timeline = (() => {
       const rowOf = b => used.indexOf(b.row);
       const html = blocks.map(b => {
         const dur = b.t1 - b.t0;
-        const tip = `${b.label}: ${b.t0.toFixed(1)} to ${b.t1.toFixed(1)} s (${secs(dur)} s)`
+        const tip = `${b.unnamed ? b.label : said(b)}: ${b.t0.toFixed(1)} to ${b.t1.toFixed(1)} s (${secs(dur)} s)`
           + (b.needs.length ? `, uses ${b.needs.join(", ")}` : ", uses no mechanism")
           + b.kinds.filter(k => C.kind_words && C.kind_words[k]).map(k => `; ${C.kind_words[k]}`).join("")
           + (b.how ? `; ${HOW[b.how] || b.how}${b.by ? ` by ${b.by}` : ""}` : "");
@@ -179,15 +182,15 @@ const Timeline = (() => {
       const list = (title, xs) => xs.length ? `<h4>${title}</h4><ul class="small">${xs.map(x => `<li>${x}</li>`).join("")}</ul>` : "";
       const nums = strips.map(s => { const v = s.values[bucketAt(at)]; return v == null ? "" : `<span class="chip">${esc(s.label)} ${fmt(v, v >= 100 ? 0 : 1)} ${esc(s.unit)}</span>`; }).join("");
       const running = !C.logged ? ""
-        : N.commands.length ? list("Commands running", N.commands.map(b => `<b>${esc(b.label)}</b>${b.needs.length ? ` <span class="muted">uses ${esc(b.needs.join(", "))}</span>` : ""}`))
-        : `<h4>Commands running</h4><p class="small muted">None${N.defaults.length ? ` but the default${N.defaults.length === 1 ? "" : "s"}: ${esc(N.defaults.map(b => b.label).join(", "))}` : ""}.</p>`;
+        : N.commands.length ? list("Commands running", N.commands.map(b => `<b>${esc(said(b))}</b>${b.needs.length ? ` <span class="muted">uses ${esc(b.needs.join(", "))}</span>` : ""}`))
+        : `<h4>Commands running</h4><p class="small muted">None${N.defaults.length ? ` but the default${N.defaults.length === 1 ? "" : "s"}: ${esc(N.defaults.map(said).join(", "))}` : ""}.</p>`;
       return `<h3 id="${key}-at" tabindex="-1">At ${esc(when(at))}</h3>
         ${here.length ? `<ul class="tl-here">${here.map(m => `<li><span class="level ${m.level === "error" ? "error" : m.level === "warn" ? "warn" : "info"}">${LEVEL[m.level] || "Note"}</span> ${esc(m.text)}${m.n > 1 ? ` <span class="muted">(${m.n} times in ${secs(m.t1 - m.t)} s)</span>` : ""}
             <span class="small muted">From ${esc(m.src || "the log")}.</span></li>`).join("")}</ul>`
           : `<p class="small muted">No problem logged at this moment.</p>`}
         ${running}
-        ${list("Started in the second before", N.began.map(b => `${esc(b.label)} <span class="muted">${ago(at - b.t0)}</span>`))}
-        ${list("Ended in the second before", N.ended.map(b => `${esc(b.label)} <span class="muted">${ago(at - b.t1)}${b.how ? ", " + (HOW[b.how] || b.how) : ""}${b.by ? " by " + esc(b.by) : ""}</span>`))}
+        ${list("Started in the second before", N.began.map(b => `${esc(said(b))} <span class="muted">${ago(at - b.t0)}</span>`))}
+        ${list("Ended in the second before", N.ended.map(b => `${esc(said(b))} <span class="muted">${ago(at - b.t1)}${b.how ? ", " + (HOW[b.how] || b.how) : ""}${b.by ? " by " + esc(b.by) : ""}</span>`))}
         ${list("Sloth Tune test running", N.tests.map(esc))}
         ${list("Motors working", N.motors.map(([l, b]) => `${esc(l.label)}${b.note ? ` <span class="muted">${esc(b.note)} in this stretch</span>` : ""}`))}
         ${list("Buttons held", N.buttons.map(esc))}
