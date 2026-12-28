@@ -56,6 +56,7 @@ class Series(dict):
     year = 2026
     cut_short = False
     commands_v3 = False     # the running commands came from WPILib's Commands v3 scheduler (decision 501)
+    command_times = None    # which command used how much of the loop (commandsv3.times, decision 502)
     frames = None
     link = None
 
@@ -186,12 +187,15 @@ def read(path):
             v = list(v)
         out.setdefault(e[0], []).append((rec.getTimestamp() / 1e6, v))
     if v3 and not out.get(commandsv3.ACTIVE):       # Sloth Tune's own list says more: it comes first
-        running = commandsv3.active(commandsv3.pick(v3))
+        snaps = commandsv3.pick(v3)
+        if not out:         # WPILib's own log, not AdvantageKit's: its clock need not start near 0
+            snaps = [(t - snaps[0][0], b) for t, b in snaps]
+        running, loops = commandsv3.read(snaps)
         if any(lines for _, lines in running):
-            if not out:     # WPILib's own log, not AdvantageKit's: its clock need not start near 0
-                first = running[0][0]
-                running = [(t - first, lines) for t, lines in running]
             out[commandsv3.ACTIVE], out.commands_v3 = running, True
+            out.command_times = commandsv3.times(loops)         # decision 502
+            if out.command_times:
+                out[commandsv3.TIME] = [(t, ms) for t, ms, _ in loops if ms is not None]
     out.simulated = is_simulated(out)
     out.year = 2027 if wpilog.old_names(out) else 2026
     return out

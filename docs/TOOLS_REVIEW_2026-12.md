@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 501)
+## Through the night (2026-12-26 to 27, decisions 475 to 504)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -884,6 +884,14 @@ sessions). Two sweeps came back clean. Two found gaps.
   from any log that has it, with no Sloth Tune library needed. It can't say how a command ended.
   *Checked on the example log from AdvantageScope's pull request (a simulator's): 164 commands, four
   levels deep. Not yet on a real robot's.*
+- **502. What each command cost.** The 2027 command scheduler also times itself and every command,
+  each loop. The timeline has a new row for the scheduler's time and a table of the commands by how
+  much of the loop they used, with each one's slowest loop a tap away. A loop the commands alone made
+  late (20 ms or more) is a mark on the Problems row that names the command. A group's time leaves
+  out its steps'. *Needs a robot on Commands v3. Checked on the same example log.*
+- **504. "Hide default commands" hides their steps too.** A default command made of steps left the
+  steps on the timeline, and in the search for what the problems bunch up under. (503, a graph
+  style with a tick for every logged value, was offered and turned down: AdvantageScope has it.)
 
 Looked at and left alone, so nobody chases them again:
 

@@ -35,7 +35,7 @@ const Timeline = (() => {
       const p = phaseAt(t);
       return p && p[2] !== "disabled" ? `${p[2]} +${(t - p[0]).toFixed(1)} s` : `${t.toFixed(1)} s into the log${p ? ", disabled" : ""}`;
     };
-    const shown = b => !(noDefaults && (b.kinds || []).includes("default")) && (!mech || (b.needs || []).includes(mech));
+    const shown = b => !(noDefaults && b.idle) && (!mech || (b.needs || []).includes(mech));
     const span = (b, cls, row, text, tip) => {
       const a = Math.max(b.t0, t0), e = Math.min(b.t1, t1);
       if (e < t0 || a > t1 || (e <= a && b.t1 > b.t0)) return "";
@@ -50,8 +50,8 @@ const Timeline = (() => {
       const leaves = on.filter(b => !on.some(x => x !== b && x.label.startsWith(b.label + " > ")));
       const before = d.before_s || 1;
       return {
-        commands: leaves.filter(b => !b.kinds.includes("default")),
-        defaults: leaves.filter(b => b.kinds.includes("default")),
+        commands: leaves.filter(b => !b.idle),
+        defaults: leaves.filter(b => b.idle),
         began: on.filter(b => t - b.t0 <= before),
         ended: C.blocks.filter(b => t - b.t1 > 0 && t - b.t1 <= before),
         motors: lanes.filter(l => l.kind === "motor").map(l => [l, l.blocks.find(b => b.t0 <= t && t < b.t1)]).filter(x => x[1]),
@@ -110,7 +110,7 @@ const Timeline = (() => {
           + (b.needs.length ? `, uses ${b.needs.join(", ")}` : ", uses no mechanism")
           + b.kinds.filter(k => C.kind_words && C.kind_words[k]).map(k => `; ${C.kind_words[k]}`).join("")
           + (b.how ? `; ${HOW[b.how] || b.how}${b.by ? ` by ${b.by}` : ""}` : "");
-        const cls = `tl-c tl-c${colorOf(b)}${b.depth ? " tl-kid" : ""}${b.kinds.includes("default") ? " tl-def" : ""}${b.how === "interrupted" ? " tl-int" : ""}`;
+        const cls = `tl-c tl-c${colorOf(b)}${b.depth ? " tl-kid" : ""}${b.idle ? " tl-def" : ""}${b.how === "interrupted" ? " tl-int" : ""}`;
         return span(b, cls, rowOf(b), (b.step ? b.step + ". " : "") + b.name, tip);
       }).join("");
       const inst = (C.instants || []).filter(x => x.t >= t0 && x.t <= t1).map(x =>
@@ -162,8 +162,16 @@ const Timeline = (() => {
            <p class="small muted">A place to look, never proof: the same problems can come from the battery, a hit or a loose plug whatever the code was doing.</p>`
         : `<p class="small muted">${(d.moments || 0) < 2 ? "Fewer than two problem moments while enabled: nothing to compare." : "No pattern: the problems don't bunch up under any one command, motor or button more than luck would."}</p>`);
       const cant = (d.cant_see || []).length ? `<h3>What this log can't show</h3><ul class="small tl-cant">${d.cant_see.map(c => `<li>${esc(c)}</li>`).join("")}</ul>` : "";
+      // Decision 502: a 2027 robot's command scheduler times each command, every loop.
+      const T = C.times, ms = v => v < 0.1 ? "&lt;0.1" : fmt(v, v >= 10 ? 0 : 1);
+      const timesHtml = T ? `<h3 data-tip="time.command-times">What the commands cost</h3>
+        <p class="small muted">${T.slow.length ? `${T.slow.length} loop${T.slow.length === 1 ? " was" : "s were"} late from the commands alone: see the Problems row.`
+          : `At most ${ms(T.max_ms)} ms of a 20 ms loop: the commands never made it late.`}</p>
+        <table class="t tl-times"><thead><tr><th>Command</th><th class="num">Mean</th><th class="num">Worst</th></tr></thead><tbody>${T.rows.slice(0, 5).map(r =>
+          `<tr><td>${esc(r.label)}</td><td class="num">${ms(r.mean_ms)}</td><td class="num"><button class="linkbtn" data-goto="${r.max_at}" data-tip="time.command-worst" data-quiet>${ms(r.max_ms)}</button></td></tr>`).join("")}</tbody></table>
+        <p class="small muted">In ms a loop, its steps not counted in a group's.${T.rows.length > 5 ? ` The ${T.rows.length - 5} others never took longer than these.` : ""}</p>` : "";
       if (at == null) {
-        return `${susHtml}<h3>What was running</h3><p class="small muted">Pick a problem on the Problems row, or tap anywhere on the timeline: this says what the robot was doing at that moment.</p>${cant}`;
+        return `${susHtml}${timesHtml}<h3>What was running</h3><p class="small muted">Pick a problem on the Problems row, or tap anywhere on the timeline: this says what the robot was doing at that moment.</p>${cant}`;
       }
       const N = nearAt(at);
       const here = marks.filter(m => Math.abs(m.t - at) <= NEAR_S || (m.t <= at && at <= (m.t1 || m.t)));
@@ -186,7 +194,7 @@ const Timeline = (() => {
         ${nums ? `<h4>The numbers then</h4><div class="tl-nums">${nums}</div>` : ""}
         <div class="row"><button class="btn small" data-zoom="near" data-tip="time.zoom-near">Zoom to this moment</button>
           <button class="btn small" data-zoom="clear" data-tip="time.clear">Clear</button></div>
-        ${susHtml}${cant}`;
+        ${susHtml}${timesHtml}${cant}`;
     }
 
     function paint(focusCard) {
@@ -257,6 +265,7 @@ const Timeline = (() => {
       $$("[data-zoom]", el).forEach(b => b.onclick = () => zoom(b.dataset.zoom));
       $$("[data-step]", el).forEach(b => b.onclick = () => step(+b.dataset.step));
       $$("[data-sus]", el).forEach(b => b.onclick = () => { hot = d.suspects[+b.dataset.sus].t; goTo(hot[0], true); });
+      $$("[data-goto]", el).forEach(b => b.onclick = () => goTo(+b.dataset.goto, true));
       const def = $(`#${key}-def`, el);
       if (def) def.onchange = () => { noDefaults = def.checked; paint(); };
       const me = $(`#${key}-mech`, el);

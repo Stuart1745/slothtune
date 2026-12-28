@@ -38,7 +38,7 @@ import re
 
 from . import logsummary as L
 
-ACT_VERSION = 1
+ACT_VERSION = 2
 COMMANDS = "/RealOutputs/SlothTune/Commands/"
 ACTIVE, ENDED = COMMANDS + "Active", COMMANDS + "Ended"
 CONSOLE = "/RealOutputs/Console"
@@ -71,7 +71,8 @@ POV = {0: "D-pad up", 45: "D-pad up-right", 90: "D-pad right", 135: "D-pad down-
 STRIPS = [("battery", "Battery", "V", ("/SystemStats/BatteryVoltage", "/PowerDistribution/Voltage"), "min", 1.0),
           ("amps", "Total current", "A", ("/PowerDistribution/TotalCurrent",), "max", 1.0),
           ("can", "CAN bus use", "%", ("/SystemStats/CANBus/Utilization",), "max", 100.0),
-          ("loop", "Loop time", "ms", ("/RealOutputs/LoggedRobot/FullCycleMS",), "max", 1.0)]
+          ("loop", "Loop time", "ms", ("/RealOutputs/LoggedRobot/FullCycleMS",), "max", 1.0),
+          ("cmdms", "Commands' time", "ms", (COMMANDS + "SchedulerMS",), "max", 1.0)]      # 2027 only (502)
 
 
 # ------------------------------------------------------------------------------------------- commands
@@ -111,7 +112,9 @@ def command_blocks(series, end):
             if path not in open_:
                 up = now.get(n["parent"])
                 # Its number is its step when its parent runs its children in order.
-                open_[path] = dict(n, t0=t, t1=None, how=None, by=None,
+                # Decision 504: a default command's own steps run whenever it does, so they are the default too.
+                idle = "default" in n["kinds"] or bool((open_.get(n["parent"]) or {}).get("idle"))
+                open_[path] = dict(n, t0=t, t1=None, how=None, by=None, idle=idle,
                                    step=n["n"] if up and "seq" in up["kinds"] else None)
     for b in open_.values():
         b.update(t1=max(end, b["t0"]), how="running")
@@ -351,6 +354,32 @@ def console_marks(series, ph):
     return out
 
 
+def slow_marks(series, ph):
+    """Decision 502: the loops the 2027 command scheduler alone made late, by the command that took the most.
+    The same command again within SAME_S is the same mark, counted, with its worst loop's words."""
+    out, last = [], {}
+    for s in (getattr(series, "command_times", None) or {}).get("slow") or []:
+        top = s["top"][0][0] if s["top"] else None
+        text = f"The commands took {s['ms']:.0f} ms of a 20 ms loop"
+        if s["top"]:
+            text += ": " + " and ".join(f"{x:.0f} ms in {n}" for n, x in s["top"])
+        if s["rest_ms"] >= 5:
+            text += f"{';' if s['top'] else ':'} {s['rest_ms']:.0f} ms outside any command (triggers and what runs beside them)"
+        m = last.get(top)
+        if m and s["t"] - m["t1"] <= SAME_S:
+            m["t1"], m["n"] = s["t"], m["n"] + 1
+            if s["ms"] > m["ms"]:
+                m["ms"], m["text"] = s["ms"], text
+            continue
+        on = any(a <= s["t"] < b for a, b, mode in ph if mode != "disabled")
+        last[top] = {"t": s["t"], "t1": s["t"], "n": 1, "level": "warn" if on else "info", "text": text, "ms": s["ms"],
+                     "kind": "slow_command", "when": L._when(s["t"], ph), "src": "the command scheduler's own timing"}
+        out.append(last[top])
+    for m in out:
+        del m["ms"]
+    return out
+
+
 def marks_of(summary, series, ph):
     """Every error, warning and alert in the log on one clock: the summary's events, the robot's own
     alerts as they began (decision 321), and the console's errors and warnings."""
@@ -370,7 +399,7 @@ def marks_of(summary, series, ph):
                 out.append({"t": t, "t1": t, "n": 1, "level": "error" if level == "bad" else "warn",
                             "text": "The robot raised an alert: " + title,
                             "kind": "alert", "when": L._when(t, ph), "src": "the robot's own alerts"})
-    out += console_marks(series, ph)
+    out += console_marks(series, ph) + slow_marks(series, ph)
     out.sort(key=lambda m: (m["t"], {"error": 0, "warn": 1}.get(m["level"], 2)))
     left_out = 0
     if len(out) > MARKS_MAX:
@@ -387,8 +416,8 @@ def near(t, blocks, lanes):
     on = [b for b in blocks if b["t0"] <= t < b["t1"] or (b["t0"] == b["t1"] == t)]
     paths = {b["path"] for b in on}
     leaves = [b for b in on if not any(p.startswith(b["path"] + "/") for p in paths)]
-    out = {"commands": [b["label"] for b in leaves if "default" not in b["kinds"]],
-           "defaults": [b["label"] for b in leaves if "default" in b["kinds"]],
+    out = {"commands": [b["label"] for b in leaves if not b.get("idle")],
+           "defaults": [b["label"] for b in leaves if b.get("idle")],
            "began": [[b["label"], round(t - b["t0"], 2)] for b in on if 0 <= t - b["t0"] <= BEFORE_S],
            "ended": [[b["label"], round(t - b["t1"], 2), b["how"]] for b in blocks if 0 < t - b["t1"] <= BEFORE_S],
            "motors": [], "buttons": []}
@@ -541,7 +570,7 @@ def read(series, summary=None, name=None):
         m["near"] = near(m["t"], blocks, lanes)
     things = {}
     for b in blocks:
-        if "default" not in b["kinds"]:
+        if not b["idle"]:
             things.setdefault(("command", b["name"]), []).append((b["t0"], b["t1"]))
     for ln in lanes:
         if ln["kind"] == "motor":
@@ -573,7 +602,7 @@ def read(series, summary=None, name=None):
     if not enabled:
         cant.append("The robot was never enabled in this log." if series.get("/DriverStation/Enabled") else
                     "When the robot was enabled: this log doesn't say.")
-    out_blocks = [{k: b[k] for k in ("name", "n", "step", "depth", "row", "t0", "t1", "needs", "kinds", "how", "by", "label", "top")}
+    out_blocks = [{k: b[k] for k in ("name", "n", "step", "depth", "row", "t0", "t1", "needs", "kinds", "idle", "how", "by", "label", "top")}
                   for b in blocks[:BLOCKS_MAX]]
     for b in out_blocks:
         b["t0"], b["t1"] = round(b["t0"], 3), round(b["t1"], 3)
@@ -583,7 +612,8 @@ def read(series, summary=None, name=None):
     return {"ok": True, "v": ACT_VERSION, "name": name, "end": round(end, 3),
             "phases": [[round(a, 3), round(b, 3), mode] for a, b, mode in ph],
             "commands": {"logged": bool(series.get(ACTIVE)), "rows": rows, "blocks": out_blocks,
-                         "instants": instants[:BLOCKS_MAX], "needs": needs, "kind_words": KIND_WORDS},
+                         "instants": instants[:BLOCKS_MAX], "needs": needs, "kind_words": KIND_WORDS,
+                         "times": getattr(series, "command_times", None)},
             "lanes": lanes, "marks": marks, "marks_left_out": left_out,
             "moments": n_moments, "suspects": sus, "strips": strips, "buckets": BUCKETS,
             "before_s": BEFORE_S, "cant_see": cant,
