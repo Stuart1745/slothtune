@@ -1866,6 +1866,7 @@ public final class SlothTune {
     }
     bootReport = StickyLog.bootReport(guard.motors());
     AkLogging.recordBoot(bootReport);
+    AkLogging.recordBootSettings(bootSettings());
     AkLogging.recordBootHealth(health.rio(), health.pdh());
     bootNotes();
   }
@@ -1889,6 +1890,12 @@ public final class SlothTune {
       }
       bootPending.remove(i--);
     }
+  }
+
+  /** Decision 556: {@code name|settings} for each motor whose controller said what it is set to. */
+  String[] bootSettings() {
+    return guard.motors().stream().filter(m -> m.settings() != null && !m.settings().isEmpty())
+        .map(m -> m.name + "|" + m.settings()).toArray(String[]::new);
   }
 
   /** The boot report as logged; null until it is made. */

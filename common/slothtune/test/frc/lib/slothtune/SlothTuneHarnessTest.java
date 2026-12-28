@@ -1334,6 +1334,15 @@ class SlothTuneHarnessTest {
     assertArrayEquals(boot, tune.bootReport(), "made once");
   }
 
+  /** Decision 556: the match log gets what each SPARK said it is set to, and none that said nothing. */
+  @Test
+  void theBootReportHasEachSparksSettings() {
+    io.steerMotors[0].settingsText = "idle=brake;stallA=20;kP=0.01";
+    loop(1);
+    assertArrayEquals(new String[] {"frontleft steer|idle=brake;stallA=20;kP=0.01"},
+        tune.bootSettings());
+  }
+
   /** Decisions 430, 434: the roboRIO's and the PDH's health go out once a second, only on change. */
   @Test
   void theRioAndPdhHealthArePublishedWhenTheyChange() {

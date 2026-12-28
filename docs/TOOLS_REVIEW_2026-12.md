@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 555)
+## Through the night (2026-12-26 to 27, decisions 475 to 556)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1164,6 +1164,13 @@ Looked at and left alone, so nobody chases them again:
   problems it can cause, and in Run diagnostics. Gains changed live by Sloth Tune are left out. Checked against the roboRIO 1
   robot's code in the simulator: no difference with its own files, and both made-up ones found. *Not run on a robot. On YAGSL
   2027 the corners are compared only with each other: its files are in other units.* Recommendation: keep.
+- **556. The match log keeps the settings each SPARK started with.** 555 needs the robot connected, and by then its code has often
+  been restarted. The robot now writes what each SPARK said into the match log once, with the startup report (437). After the
+  match names a swerve SPARK that started with other settings than the other corners: a warning once, a fault when it is so in two
+  logs. Writing it turned up a trap: REVLib hands back a number even when the SPARK never answered, so a controller off the CAN bus
+  reads as zeros. The robot now marks the settings whose read ended in an error, and neither check judges those. Checked in the
+  simulator: all ten controllers' settings are in the log, and none is marked. *Not run on a robot, so what REVLib gives for a
+  SPARK that isn't there is from reading its code. Needs a deploy.* Recommendation: keep.
 
 ## When the robots are back, in order
 

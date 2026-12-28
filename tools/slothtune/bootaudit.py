@@ -13,7 +13,10 @@ matches running":
   cable before its first; anything else names none);
 * a controller that remembered a fault of its own (its sensor, its temperature, its insides);
 * controllers that had restarted, or seen low voltage, when the rest had not;
-* a controller on firmware from a different year than the rest.
+* a controller on firmware from a different year than the rest;
+* a swerve SPARK whose settings aren't the other corners' (decision 556, ``SlothTune/Boot/Settings``: what
+  each SPARK said it had). Corner against corner, not against the files: the files on the laptop may have
+  changed since that match.
 
 What it leaves alone, and why. Every controller remembering the same thing says nothing about one
 place: a robot just switched on has every controller restarted, and a bus waking up before the roboRIO
@@ -31,6 +34,7 @@ from __future__ import annotations
 import re
 
 from . import health as H
+from . import sparkset
 from . import wiring as W
 
 _YEAR = re.compile(r"(\d+)\.\d+")
@@ -71,7 +75,8 @@ def _plural(n, word):
 
 def read(series):
     """One log's boot report: ``{"motors": [{"name", "present", "firmware", "faults", "warnings"}],
-    "pdh_firmware"}``, or None from a log without one (robot code from before December 2026)."""
+    "pdh_firmware", "settings"}``, or None from a log without one (robot code from before December 2026).
+    ``settings``: ``{name: {...}}`` as link.motor_settings reads them, empty from code before decision 556."""
     lines = next((v for _, v in series.get(REPORT) or [] if v), None)
     if not lines:
         return None
@@ -82,7 +87,19 @@ def read(series):
             motors.append({"name": p[0], "present": p[1] == "1", "firmware": p[2],
                            "faults": H._names(p[3]), "warnings": H._names(p[4])})
     pdh = H.pdh(next((v for _, v in series.get(KEY + "Pdh") or [] if v), None))
-    return {"motors": motors, "pdh_firmware": (pdh or {}).get("firmware") or ""}
+    from .link import motor_settings
+
+    told = (str(x).partition("|") for x in next((v for _, v in series.get(KEY + "Settings") or [] if v), None) or [])
+    return {"motors": motors, "pdh_firmware": (pdh or {}).get("firmware") or "",
+            "settings": {name: motor_settings(text) for name, _, text in told if name and text}}
+
+
+def odd_settings(report):
+    """One startup's swerve SPARKs whose settings aren't the other corners': ``{name: sentence}`` (sparkset)."""
+    said = report.get("settings") or {}
+    modules = [n[:-len(" steer")] for n in said if n.endswith(" steer")]
+    result = sparkset.compare(modules, [{"name": n, "settings": s} for n, s in said.items()])
+    return {r["name"]: text for r, (_, text) in zip(result["odd"], sparkset.lines(result))}
 
 
 def _logs(k, n):
@@ -204,4 +221,18 @@ def judge(logs, wiring_map=None):
             "its own year: a controller a year behind may ignore settings or report a firmware fault.",
             "Update it with REV Hardware Client, and check the version after every swap.",
             "Motor controllers: firmware", ["spark_firmware"], [], 1)
+
+    # 6. A swerve SPARK that started with other settings than the other corners (decision 556).
+    who = {}
+    for b in reads:
+        for name, text in odd_settings(b).items():
+            who.setdefault(name, []).append(text)
+    for name, texts in who.items():
+        k = len(texts)
+        add("boot_settings", "bad" if k >= 2 else "warn", f"{name} started with other settings than the other corners",
+            f"As the robot code started, {texts[-1]}, {_logs(k, n)}.",
+            "It missed a setting: the controller didn't take it in time and kept an old one. Or the code gives that corner its own.",
+            "Connected, Troubleshoot's 'Every SPARK took its settings' compares it with the files. If it differs, restart the robot "
+            "code with everything powered; the same one again: its CAN plugs and its power wires.",
+            f"{name}: its CAN plugs and {port(name)}", ["can_bus", "new_or_chronic"], ["pod_slow", "pod_oscillates"], k)
     return F

@@ -51,13 +51,14 @@ def wanted(project):
 
 
 def _has(motor):
-    """What one SPARK said at startup, without what Sloth Tune changed live since; None from one that said
-    nothing (robot code with an older library, or a SPARK that wouldn't answer)."""
+    """What one SPARK said at startup, without what Sloth Tune changed live since, or what it may not have
+    answered for (``unsure``, decision 556); None from one that said nothing. A SPARK off the CAN bus reads as
+    zeros all through, and no working one has a current limit of 0."""
     s = motor.get("settings")
-    if not isinstance(s, dict) or _num(s.get("kP")) is None:
+    if not isinstance(s, dict) or _num(s.get("kP")) is None or not _num(s.get("stallA")):
         return None
     s = dict({k: 0.0 for k in ZERO_LEFT_OUT}, **s)
-    for k in str(s.pop("live", "")).split(","):
+    for k in f"{s.pop('live', '')},{s.pop('unsure', '')}".split(","):
         s.pop(k, None)
     return s
 

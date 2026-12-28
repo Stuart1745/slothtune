@@ -105,7 +105,7 @@ public final class SparkChannel implements MotorGuard.MotorChannel {
       }
     });
     settleBoot();
-    this.settingsMap = readSettings(a);
+    this.settingsMap = readSettings(a, () -> spark.getLastError() != com.revrobotics.REVLibError.kOk);
     this.settings = join(settingsMap, live);
     String err = settingsMap.get("allowedErr");
     this.allowedError = err == null ? 0 : Double.parseDouble(err);
@@ -321,12 +321,20 @@ public final class SparkChannel implements MotorGuard.MotorChannel {
    * Its settings, asked once at startup (each is a parameter read over CAN): idle mode, inversion,
    * current limits, ramp rate, slot 0's PID and feedforward, MAXMotion's cruise speed, acceleration
    * and allowed error. A value it won't give, or a zero for an optional one, is left out.
+   *
+   * <p>Decision 556: REVLib hands back a number whether or not the SPARK answered, and says which only
+   * through its last error. The settings read with an error are listed under {@code unsure}, so a zero
+   * that is an answer that never came isn't taken for the SPARK's setting.
+   *
+   * @param failed whether the last read ended in an error
    */
-  static java.util.Map<String, String> readSettings(SparkBaseConfigAccessor a) {
-    java.util.Map<String, String> out = new java.util.LinkedHashMap<>();
+  static java.util.Map<String, String> readSettings(SparkBaseConfigAccessor a,
+      java.util.function.BooleanSupplier failed) {
+    Asked out = new Asked(failed);
     if (a == null) {
       return out;
     }
+    out.failed();  // an error from before these reads is not theirs
     // REV's names start with a k (kBrake): "brake", "coast".
     put(out, "idle", () -> a.getIdleMode().name().replaceFirst("^k", "").toLowerCase(java.util.Locale.ROOT));
     put(out, "inverted", () -> a.getInverted() ? "yes" : "no");
@@ -370,7 +378,35 @@ public final class SparkChannel implements MotorGuard.MotorChannel {
     putNum(out, "quadMs", () -> (double) a.encoder.getQuadratureMeasurementPeriod(), true);
     putNum(out, "quadDepth", () -> (double) a.encoder.getQuadratureAverageDepth(), true);
     putNum(out, "follows", () -> (double) a.getFollowerModeLeaderId(), true);
+    if (!out.unsure.isEmpty()) {
+      out.put("unsure", String.join(",", out.unsure));
+    }
     return out;
+  }
+
+  /** The settings read so far, and which of those reads ended in an error. */
+  static final class Asked extends java.util.LinkedHashMap<String, String> {
+    private static final long serialVersionUID = 1;
+    private final transient java.util.function.BooleanSupplier failed;
+    final java.util.List<String> unsure = new java.util.ArrayList<>();
+
+    Asked(java.util.function.BooleanSupplier failed) {
+      this.failed = failed;
+    }
+
+    boolean failed() {
+      try {
+        return failed.getAsBoolean();
+      } catch (RuntimeException e) {
+        return false;  // it won't say
+      }
+    }
+
+    void read(String key) {
+      if (failed()) {
+        unsure.add(key);
+      }
+    }
   }
 
   /** The settings as published: each "name=value", then "live=" the names changed live. */
@@ -419,9 +455,10 @@ public final class SparkChannel implements MotorGuard.MotorChannel {
         .replace(".e", "e").replaceAll("\\.$", "");
   }
 
-  private static void put(java.util.Map<String, String> out, String key, java.util.function.Supplier<String> get) {
+  static void put(Asked out, String key, java.util.function.Supplier<String> get) {
     try {
       String v = get.get();
+      out.read(key);
       if (v != null && !v.isEmpty()) {
         out.put(key, v.replace(";", ",").replace("=", ":"));
       }
@@ -430,10 +467,10 @@ public final class SparkChannel implements MotorGuard.MotorChannel {
     }
   }
 
-  private static void putNum(java.util.Map<String, String> out, String key, java.util.function.DoubleSupplier get,
-      boolean skipZero) {
+  static void putNum(Asked out, String key, java.util.function.DoubleSupplier get, boolean skipZero) {
     try {
       double v = get.getAsDouble();
+      out.read(key);
       if (Double.isFinite(v) && !(skipZero && v == 0)) {
         out.put(key, num(v));
       }

@@ -61,6 +61,36 @@ class OneLogIsRead(unittest.TestCase):
         self.assertIsNone(BQ.read_log(L.Series(), "m.wpilog")["boot"])
 
 
+SET = "idle=brake;stallA=20;rampS=0.25;kP=0.01;kI=0;kD=0.06;sensor=PrimaryEncoder"
+
+
+def started_with(**other):
+    """A startup whose four steering SPARKs said SET, but for those given."""
+    names = ("FL steer", "FR steer", "BL steer", "BR steer")
+    return BA.read({BA.REPORT: [(2.1, [line(n) for n in names])], BA.KEY + "Settings": [
+        (2.1, [f"{n}|{other.get(n.replace(' ', '_'), SET)}" for n in names] + ["Shooter|kP=1;stallA=80"])]})
+
+
+class TheSettingsItStartedWith(unittest.TestCase):
+    """Decision 556."""
+
+    def test_they_are_read_and_a_log_without_them_has_none(self):
+        self.assertEqual(started_with()["settings"]["FR steer"]["kD"], 0.06)
+        self.assertEqual(started_with()["settings"]["Shooter"], {"kP": 1.0, "stallA": 80.0})
+        self.assertEqual(boot()["settings"], {})
+        self.assertEqual(BA.odd_settings(boot()), {})
+        self.assertEqual(BA.judge(logs(started_with()), wmap()), [])
+
+    def test_a_corner_that_missed_its_settings_is_named(self):
+        missed = started_with(BL_steer="idle=brake;stallA=80;kP=0;kI=0;kD=0;sensor=PrimaryEncoder")
+        F = BA.judge(logs(started_with(), missed), wmap())
+        self.assertEqual([(f["fid"], f["level"], f["logs"]) for f in F], [("boot_settings", "warn", 1)])
+        self.assertEqual(F[0]["title"], "BL steer started with other settings than the other corners")
+        self.assertIn("P 0, D 0, current limit 80 A, ramp 0 s (the others have P 0.01, D 0.06, current limit 20 A, ramp 0.25 s)",
+                      F[0]["seen"])
+        self.assertEqual(BA.judge(logs(missed, missed), wmap())[0]["level"], "bad", "twice is no accident")
+
+
 class WhatItFinds(unittest.TestCase):
     def test_a_clean_start_finds_nothing(self):
         self.assertEqual(BA.judge(logs(boot(), boot()), wmap()), [])

@@ -44,7 +44,8 @@ import org.littletonrobotics.junction.wpilog.WPILOGWriter;
  *       SPARK's own fault and warning words, sticky ones too ({@link StickyLog});
  *   <li>{@code SlothTune/Boot/Report}: once, what each SPARK still remembered from the run before;
  *       with {@code SlothTune/Boot/Rio} and {@code SlothTune/Boot/Pdh}, the roboRIO's and the PDH's
- *       health as it stood then ({@link HealthLog});
+ *       health as it stood then ({@link HealthLog}), and {@code SlothTune/Boot/Settings}, the
+ *       settings each SPARK said it had;
  *   <li>{@code SlothTune/Can/Silent}: the CAN devices not heard for a tenth of a second, when the
  *       CAN listener is switched on ({@link CanHeard});
  *   <li>{@code SlothTune/Can/Quiet}: each CAN device's quiet spells, counted, and the longest, so an
@@ -501,6 +502,17 @@ public final class AkLogging {
   static void recordBoot(String[] motors) {
     if (started) {
       Logger.recordOutput(BOOT_KEY + "Report", motors);
+    }
+  }
+
+  /**
+   * Decision 556: with the boot report, once: the settings each SPARK said it had as the code
+   * started, {@code name|name=value;name=value} ({@link SlothTuneTopics#MOTORS_SETTINGS}). A SPARK
+   * that missed one of its settings is in the match's own log this way.
+   */
+  static void recordBootSettings(String[] settings) {
+    if (started) {
+      Logger.recordOutput(BOOT_KEY + "Settings", settings);
     }
   }
 

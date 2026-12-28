@@ -87,6 +87,19 @@ class Compare(unittest.TestCase):
         self.assertEqual((r["compared"], told), (7, []))
         self.assertEqual(sparkset.compare(MODULES, [], WANT)["compared"], 0)
 
+    def test_an_answer_that_never_came_is_not_a_setting(self):
+        m = robot()                            # decision 556: what REVLib gives for a SPARK off the CAN bus
+        s = named(m, "backleft steer")
+        s.update(kP=0.0, kI=0.0, kD=0.0, stallA=0.0, idle="coast", inverted="no")
+        del s["iZone"], s["rampS"]
+        r, told = compare(m)
+        self.assertEqual((r["compared"], told), (7, []))
+        m = robot()                            # and for two reads that failed on one that is there
+        s = named(m, "backleft steer")
+        s.update(kD=0.0, unsure="kD,rampS")
+        del s["rampS"]
+        self.assertEqual(compare(m)[1], [])
+
     def test_with_no_files_to_compare_the_corners_are_compared(self):
         m = robot()
         self.assertEqual(compare(m, {})[1], [])
