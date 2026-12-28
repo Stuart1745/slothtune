@@ -173,7 +173,7 @@ class OlderAndSimulatedLogs(unittest.TestCase):
             rep = PM.report([p], None, ds_sessions=[], cache=os.path.join(tmp, "reads"))
             self.assertFalse(rep["faults_logged"])
             self.assertEqual(rep["faults"], [])
-            self.assertTrue(any("decision 320" in c for c in rep["cant_see"]), rep["cant_see"])
+            self.assertTrue(any("own radio checks (its Sloth Tune library is too old)" in c for c in rep["cant_see"]), rep["cant_see"])
             self.assertEqual(PM.log_checks(PM.read_match(p, None, os.path.join(tmp, "reads")))[0]["id"], "robotlog-restart")
 
     def test_the_simulator_never_reads_as_a_roborio_restart(self):

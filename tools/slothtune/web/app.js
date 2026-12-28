@@ -334,10 +334,13 @@ const App = {
     const p = await this.api("/api/save/preview", body);
     if (!p.ok) { this.toast(p.error); return false; }
     if (!p.diff) { this.toast("The files already say this. Nothing to change."); return false; }
+    // Decision 573: the lists only this laptop reads. The robot has no use for them, so no deploy is asked for.
+    const here = ["logChecks", "matchChecks"].includes((body.path || [])[0]);
     return new Promise(resolve => {
       this.modal(`<h2>${esc(title || "Save to the robot's files")}</h2>
-        <p>These lines change in the robot project. Nothing is written until you press Write. After
-        writing, redeploy the robot code so it loads them at startup, then commit the change.</p>
+        <p>These lines change in the robot project. Nothing is written until you press Write. ${here
+          ? "They work right away, with no deploy. Commit the change, so the team's other laptops get them."
+          : "After writing, redeploy the robot code so it loads them at startup, then commit the change."}</p>
         ${p.warn ? `<div class="callout warn">${esc(p.warn)}</div>` : ""}
         <pre class="diff">${colorDiff(p.diff)}</pre>
         <div class="row"><button class="btn${p.warn ? "" : " primary"}" id="m-write" data-tip="save.write">${p.warn ? "Write them anyway" : "Write files"}</button>
@@ -346,7 +349,8 @@ const App = {
         $("#m-write", root).onclick = async () => {
           const a = await this.api("/api/save/apply", p.warn ? { ...body, from_sim: true } : body);
           this.closeModal();
-          if (a.ok) this.toast("Written. The robot loads it after a deploy.", 9000, { label: "Deploy…", tip: "util.code-deploy", go: () => App.deploy() });
+          if (a.ok && here) this.toast("Written. It works now, with no deploy.");
+          else if (a.ok) this.toast("Written. The robot loads it after a deploy.", 9000, { label: "Deploy…", tip: "util.code-deploy", go: () => App.deploy() });
           else this.toast(a.error, 5000);
           this.emit("saved", body);
           if (a.ok && App.connected() && JSON.stringify(body).includes("slothtune.json")) App.syncNumbers();

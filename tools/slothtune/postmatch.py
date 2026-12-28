@@ -2081,7 +2081,7 @@ def report(paths, wiring_map=None, ds_sessions=None, cache=READS, noun="match", 
                     f"{plural(noun)}. The drive team's laptop has them: run this there too, or copy its Log Files folder.")
     real = [m for m in reads if not m.get("simulated")]
     if real and not any(m.get("radio_logged") for m in real):
-        cant.append("The radio: these logs don't have the robot's own radio checks (robot code from before decision 320). "
+        cant.append("The radio: these logs don't have the robot's own radio checks (its Sloth Tune library is too old). "
                     "Deploy the current robot library and the next logs will.")
     sims = sum(1 for m in reads if m.get("simulated"))
     if sims:

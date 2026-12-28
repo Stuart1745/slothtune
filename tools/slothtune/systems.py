@@ -1225,8 +1225,8 @@ def id_report(doc, entry=None, registered=None, motor=None, aggressiveness=1.0):
                                          "drags more than the physics know (a bearing, a belt too tight).", code="sys.kv_physics"))
     if low is not None:
         F.append(advisor.finding("info", f"The battery held {low:.2f} V at the hardest pull",
-                                 f"Voltage compensation at {vcomp:.1f} V keeps the gains the same as it drains "
-                                 "(decision 77): the motor gets the volts asked whatever the battery holds above that.", code="sys.battery_low"))
+                                 f"Voltage compensation at {vcomp:.1f} V keeps the gains the same as it drains: "
+                                 "the motor gets the volts asked whatever the battery holds above that.", code="sys.battery_low"))
     if not positional and sensor not in ("PrimaryEncoder", ""):
         filt = dict(filt, suggest=None)
         filt["why"] = ((filt.get("why") or "") + f" Its loop reads its {sensor}: that encoder's own filter is set in "

@@ -2867,6 +2867,9 @@ canvas.plot.resp-plot { height: 170px; }
 .tl-m.hot path { fill: var(--accent-ink); }
 .tl-m.on { outline: 2px solid var(--ink); outline-offset: -2px; }
 .tl-m:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* A block too narrow to say its name shows its color only: a letter or two of it reads as something else. */
+.tl-b, .tl-ph { container-type: inline-size; }
+@container (max-width: 28px) { .tl-tx { display: none; } }
 .tl-b { position: absolute; height: 20px; box-sizing: border-box; padding: 0 3px; font-size: 12px; line-height: 20px; overflow: hidden; white-space: nowrap; border-radius: 3px; color: var(--ink); }
 .tl-c { background: color-mix(in srgb, var(--c) 28%, var(--panel)); border-left: var(--mark-w) solid var(--c); }
 .tl-c.tl-kid { background: color-mix(in srgb, var(--c) 14%, var(--panel)); }

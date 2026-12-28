@@ -156,6 +156,13 @@ const LogCheck = (() => {
         <span class="pm-trend t-${x.trend}">${esc(TREND[x.trend] || "")}</span>${cells(x.counts, rep.matches.length)}</button></li>`;
     }
 
+    // Decision 570: the team's own checks. A change is read again in both scopes.
+    const OWN_BTN = `<button class="btn small lc-own" data-tip="own.open">Your own checks…</button>`;
+    function wireOwn() {
+      const b = q(".lc-own");
+      if (b) b.onclick = () => OwnChecks.open({ source, n, folder: source === "folder" ? logFolder() : "" }, () => { rep = null; sea = null; close(); paint(); });
+    }
+
     function paintReport() {
       const body = q(".lc-body");
       if (!body) return;
@@ -226,9 +233,8 @@ const LogCheck = (() => {
         + ((rep.used || []).length ? `<details class="pm-more"><summary>Other logs read with these <span class="muted">${rep.used.length}</span></summary><ul class="small">${rep.used.map(c => `<li>${esc(c)}</li>`).join("")}</ul></details>` : "")
         + (cant.length ? `<details class="pm-more"><summary>What the logs can't see</summary><ul class="small">${cant.map(c => `<li>${esc(c)}</li>`).join("")}</ul></details>` : "")
         + (rep.unreadable && rep.unreadable.length ? `<p class="small warn-t">Couldn't read: ${esc(rep.unreadable.join("; "))}</p>` : "")
-        + (rep.ds_only ? "" : `<button class="btn small lc-own" data-tip="own.open">Your own checks…</button>`);
-      const own = q(".lc-own");         // decision 570
-      if (own) own.onclick = () => OwnChecks.open({ source, n, folder: source === "folder" ? logFolder() : "" }, () => { rep = null; close(); paint(); });
+        + (rep.ds_only ? "" : OWN_BTN);
+      wireOwn();
       $$("[data-pm]", body).forEach(b => b.onclick = () => (open === +b.dataset.pm && o.closeLabel ? close() : openIssue(+b.dataset.pm)));
       if (open != null && !all[open]) close();
     }
@@ -315,7 +321,9 @@ const LogCheck = (() => {
         + (past.length ? `<details class="pm-more"${chronic.length + fresh.length ? "" : " open"}><summary data-tip="match.after-past">Once, or gone <span class="muted">${past.length}</span></summary>${list(past)}</details>` : "")
         + (dr.length ? "" : `<p class="small muted">No number slid over the season: each needs 6 ${nouns} with a value, and to move past its own step.</p>`)
         + leftOut()
-        + (sea.unreadable && sea.unreadable.length ? `<p class="small warn-t">Couldn't read: ${esc(sea.unreadable.join("; "))}</p>` : "");
+        + (sea.unreadable && sea.unreadable.length ? `<p class="small warn-t">Couldn't read: ${esc(sea.unreadable.join("; "))}</p>` : "")
+        + OWN_BTN;
+      wireOwn();
       $$("[data-se]", body).forEach(b => b.onclick = () => (sOpen === +b.dataset.se && o.closeLabel ? close() : openSeason(+b.dataset.se)));
       if (sOpen != null && !all[sOpen]) close();
     }
@@ -375,7 +383,7 @@ const LogCheck = (() => {
     // Alerts (decision 321): each Robot Health alert the robot raised, how many times it began in each
     // log and its trend; open one for when each began.
     function faultsHtml(ms, rows, head) {
-      if (!rep.faults_logged) return `<p class="small">These ${nouns} don't carry the robot's alert counts: robot code from before decision 321. Deploy the current robot library and the next ${nouns} will.</p>`;
+      if (!rep.faults_logged) return `<p class="small">These ${nouns} don't carry the robot's alert counts: its Sloth Tune library is too old. Deploy the current robot library and the next ${nouns} will.</p>`;
       if (!rows.length) return `<div class="callout good small">The robot raised no alerts in the last ${n_(ms.length)}.</div>`;
       const row = (x, i) => {
         const [word, cls] = LEVEL[x.level] || LEVEL.warn;

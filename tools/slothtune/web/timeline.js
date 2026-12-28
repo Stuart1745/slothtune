@@ -40,7 +40,7 @@ const Timeline = (() => {
       const a = Math.max(b.t0, t0), e = Math.min(b.t1, t1);
       if (e < t0 || a > t1 || (e <= a && b.t1 > b.t0)) return "";
       const l = pct(a), w = Math.max(pct(e) - l, 0.12);
-      return `<span class="tl-b ${cls}" style="left:${l.toFixed(3)}%;width:${w.toFixed(3)}%;top:${row * ROW}px" data-tip-text="${esc(tip)}" data-quiet>${esc(text)}</span>`;
+      return `<span class="tl-b ${cls}" style="left:${l.toFixed(3)}%;width:${w.toFixed(3)}%;top:${row * ROW}px" data-tip-text="${esc(tip)}" data-quiet><span class="tl-tx">${esc(text)}</span></span>`;
     };
     const cursor = () => at != null && at >= t0 && at <= t1 ? `<i class="tl-cur" style="left:${pct(at).toFixed(3)}%"></i>` : "";
 
@@ -69,7 +69,7 @@ const Timeline = (() => {
       }
       const bands = phases.map(p => {
         const a = Math.max(p[0], t0), e = Math.min(p[1], t1);
-        return e <= a ? "" : `<span class="tl-ph tl-ph-${p[2]}" style="left:${pct(a).toFixed(3)}%;width:${(pct(e) - pct(a)).toFixed(3)}%">${MODE[p[2]] || esc(p[2])}</span>`;
+        return e <= a ? "" : `<span class="tl-ph tl-ph-${p[2]}" style="left:${pct(a).toFixed(3)}%;width:${(pct(e) - pct(a)).toFixed(3)}%"><span class="tl-tx">${MODE[p[2]] || esc(p[2])}</span></span>`;
       }).join("");
       return `<div class="tl-row tl-axis"><span class="tl-l" data-tip="time.ruler">Seconds</span>
         <div class="tl-t tl-ruler" data-tip="time.ruler" data-quiet>${bands}${ticks}${cursor()}</div></div>`;

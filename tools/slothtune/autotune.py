@@ -2046,7 +2046,7 @@ class HeadingTune(_Loop):
                 break
             gains = self.runner.gains()
             if not any(k.startswith(self.PREFIX) for k in gains):
-                self._finish("stopped", "The robot has no heading PID to tune (its library is older than decision 305: redeploy).")
+                self._finish("stopped", "The robot has no heading PID to tune (its Sloth Tune library is too old: deploy the current one).")
                 break
             doc = self._test("heading", "the heading test, out and back")
             if doc is None:
