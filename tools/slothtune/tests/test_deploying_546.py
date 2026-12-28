@@ -156,6 +156,16 @@ class Server(unittest.TestCase):
         with mock.patch.object(D.Job, "running", return_value=True):
             self.assertIn("A deploy is running", server.api_code_pull({})["error"])
 
+    def test_errors_in_this_copy_are_said_before_it_goes_on_the_robot(self):
+        """Decision 561: read from the files as they are now, and never a reason to refuse."""
+        found = [{"level": "error", "title": "DIO port 3 is opened twice", "why": "It stops."}, {"level": "warn", "title": "Soft"}]
+        with mock.patch("slothtune.yagslcfg.Project") as fresh, mock.patch("slothtune.yagslcfg.lint", return_value=found):
+            self.assertEqual(server.api_deploy_state()["wrong"], [{"title": "DIO port 3 is opened twice", "why": "It stops."}])
+            fresh.assert_called_once_with("nowhere")
+            with mock.patch.object(D.Job, "running", return_value=True):
+                self.assertEqual(server.api_deploy_state()["wrong"], [], "not while one is running: it is asked twice a second")
+        self.assertEqual(D.wrong(server.S.project), [], "files it can't read say nothing")
+
     def test_the_yes_and_the_command_are_passed_on(self):
         with mock.patch("slothtune.cli.builds_the_library", return_value=True), mock.patch("slothtune.cli.clean_stale_classes"), \
                 mock.patch("slothtune.cli.robot_gradle", side_effect=lambda p, task, offline: (task, offline)), \

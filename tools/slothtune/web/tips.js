@@ -728,6 +728,8 @@ const TIPS = {
     "Once it is writing to the robot it can't be stopped: half a program wouldn't run.", null],
   "deploy.compare": ["Opens Compare settings, to take the robot's newer values into this copy before deploying.",
     "Pick What the robot runs in its list, tick the values to keep, then deploy again.", null],
+  "deploy.config": ["Opens the Config tab, where each error is listed with how to fix it.",
+    "Fix it there or in the code, then open Deploy again: it reads the files afresh each time.", null],
   "deploy.save": ["Shows the lines that would keep these gains in this copy of the code, then writes them if you say so.",
     "They were applied live, so only the running robot code has them. Deploy after saving, and it starts with them.", null],
   "deploy.back": ["Lists what this robot ran before each deploy, to put one of them back.",

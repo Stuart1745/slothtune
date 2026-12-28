@@ -25,15 +25,26 @@
   const saveThem = u => App.previewAndSave({ kind: "edits", edits: u.edits }, "Save the gains the robot is running");
   App.unsaved = { get: async () => ((await App.api("/api/unsaved").catch(() => null)) || {}).unsaved, html: unsavedHtml, save: saveThem };
 
+  // Decision 561: what the configuration check calls an error in the files about to go on the robot.
+  function wrongHtml(rows) {
+    if (!rows.length) return "";
+    const most = 4, more = rows.length - most;
+    return `<div class="callout bad"><b>The configuration check finds ${rows.length === 1 ? "an error" : `${rows.length} errors`} in this copy:</b>
+      <ul class="small">${rows.slice(0, most).map(x => `<li><b>${esc(x.title)}.</b> ${esc(x.why)}</li>`).join("")}</ul>
+      ${more > 0 ? `<p class="small">And ${more} more.</p>` : ""}
+      <div class="row"><button class="btn primary" id="dp-config" data-tip="deploy.config">Open the check</button></div></div>`;
+  }
+
   function first(r) {
+    const wrong = r.wrong || [];
     const n = r.changes ? r.changes.length : 0;
     const what = r.changes === null ? `<p class="small">Sloth Tune on this laptop hasn't deployed ${esc(r.robot)} before.</p>`
       : n ? `<p class="small">Saved here since the last deploy from this laptop:</p>${table(r.changes, "On the robot", "This copy", x => [cell(x.was), cell(x.now)])}`
         : `<p class="small">No setting has changed here since the last deploy from this laptop.</p>`;
     return `<p>Builds this copy of ${esc(r.robot)}'s code and puts it on the robot${r.team ? ` (team ${esc(r.team)})` : ""}. The robot's
-        program stops and starts again: <b>disable the robot first</b>, and put the arm or lift down.</p>${unsavedHtml(r.unsaved)}${what}
+        program stops and starts again: <b>disable the robot first</b>, and put the arm or lift down.</p>${wrongHtml(wrong)}${unsavedHtml(r.unsaved)}${what}
       ${r.blocked ? `<div class="callout warn">${esc(r.blocked)}</div>` : ""}
-      <div class="row"><button class="btn${r.unsaved ? "" : " primary"}" id="dp-go" data-tip="deploy.go">Deploy${r.unsaved ? " without them" : ""}</button>${backBtn(r)}<button class="btn" id="dp-close">Close</button></div>`;
+      <div class="row"><button class="btn${r.unsaved || wrong.length ? "" : " primary"}" id="dp-go" data-tip="deploy.go">Deploy${wrong.length ? " anyway" : r.unsaved ? " without them" : ""}</button>${backBtn(r)}<button class="btn" id="dp-close">Close</button></div>`;
   }
 
   // Decision 547: what the robot ran before, kept by each deploy.
@@ -90,6 +101,7 @@
     on("#dp-close", () => App.closeModal());
     on("#dp-go", () => go());
     on("#dp-save", () => saveThem(r.unsaved));
+    on("#dp-config", () => { App.closeModal(); App.show("config"); });
     on("#dp-yes", () => go(r.job.token, r.job.back));
     on("#dp-back", () => earlier(r));
     on("#dp-compare", () => App.compareSettings());

@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 560)
+## Through the night (2026-12-26 to 27, decisions 475 to 561)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1189,6 +1189,10 @@ Looked at and left alone, so nobody chases them again:
   the port and both files. On 2027 it also counts digital, PWM and analog together, because
   [SystemCore](https://docs.wpilib.org/en/2027/docs/software/systemcore-info/systemcore-introduction.html) has six ports for all of
   them, and says when a port isn't one of the six. Recommendation: keep.
+- **561. Deploy says what is wrong first.** The configuration check could hold an error that stops the robot code at startup, and
+  the Deploy window said nothing about it. It now lists the errors in the files as they are at that moment, with a button to the
+  check, and its own button says "Deploy anyway". `slothtune robot deploy` prints the same lines. Neither refuses. Warnings stay
+  in the Config tab. Recommendation: keep.
 
 ## When the robots are back, in order
 

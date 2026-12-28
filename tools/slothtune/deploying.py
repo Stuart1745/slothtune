@@ -88,6 +88,17 @@ def pending(project):
             for r in teamcode.compare(teamcode.texts(project.path), last)["rows"]]
 
 
+def wrong(project):
+    """Decision 561: the configuration check's errors in this copy as its files are now (the app may have opened
+    it hours ago): ``[{"title", "why"}]``. Something to know before a deploy, never a reason to refuse one."""
+    from . import yagslcfg
+    try:
+        found = yagslcfg.lint(yagslcfg.Project(project.path))
+    except Exception:  # noqa: BLE001 - a copy the check can't read still builds or doesn't
+        return []
+    return [{"title": f["title"], "why": f.get("why") or ""} for f in found if f["level"] == "error"]
+
+
 def _end(proc):
     """Ends a build this job started, and what it started."""
     if os.name == "nt":

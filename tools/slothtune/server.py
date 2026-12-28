@@ -4011,6 +4011,7 @@ def api_deploy_state(_query=None):
     return {"ok": True, "robot": S.project.name, "team": L.team_from_project(S.project.path), "job": job.view(),
             "kept": [] if job.running() else putback.kept(S.project.name), "unsaved": None if job.running() else _unsaved(),
             "changes": None if job.running() else deploying.pending(S.project), "blocked": _deploy_blocked(),
+            "wrong": [] if job.running() else deploying.wrong(S.project),
             "reconnects": S.wanted is not None and not _in_sim()}
 
 

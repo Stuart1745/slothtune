@@ -1247,7 +1247,11 @@ def cmd_robot(args, out):
             out.say(w)
     if args.task == "deploy":
         # Decision 545: what is on the robot is kept, and settings from elsewhere are never replaced unasked.
-        from . import deploylook, link as L
+        from . import deploying, deploylook, link as L
+        wrong = deploying.wrong(project)                 # decision 561: said, never a reason to stop
+        out.put(config_errors=[w["title"] for w in wrong])
+        for w in wrong:
+            out.say(f"The configuration check finds an error in this copy: {w['title']}")
         seen = deploylook.look(project, L.team_from_project(project.path), out.say)
         out.put(robot_had=seen.get("kept"), looked=seen["why"])
         if not seen["go"] and not args.replace:
