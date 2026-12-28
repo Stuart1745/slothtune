@@ -504,6 +504,41 @@ def _stall_clues(stalls, events):
             "library": _library_timing(events)}
 
 
+_RADIO_FW = re.compile(r"Radio Version:\s*VH-\d+_(\d+)\.(\d+)\.(\d+)")
+
+
+def _radio_fw(events):
+    """Decision 511: ``{"version": [2, 0, 1], "asked": bool}``, the radio's firmware as the Driver Station
+    read it and whether it asked for newer, or None when it never said."""
+    v, asked = None, False
+    for _, text in events:
+        m = _RADIO_FW.search(text or "")
+        v = [int(x) for x in m.groups()] if m else v
+        asked = asked or "Please update Radio firmware" in (text or "")
+    return {"version": v, "asked": asked} if v else None
+
+
+def _radio_fw_check(fw, where):
+    """The finding for :func:`_radio_fw`. The Driver Station asks for an update on the newest firmware too."""
+    from . import station
+    have, v = tuple(fw["version"]), ".".join(map(str, fw["version"]))
+    newest = ".".join(map(str, station.NEWEST_FIRMWARE))
+    asked = "The Driver Station's \"Please update Radio firmware\"" if fw["asked"] else ""
+    if have < station.MIN_FIRMWARE:
+        return _check("dslog-radio-firmware", "warn", f"The robot radio had old firmware: {v}",
+                      f"{where}, the Driver Station read it from the radio. {station.FIRMWARE_RULE}. Update it from "
+                      "Vivid-Hosting's releases on its page (about 3 minutes; don't cut its power).")
+    if have < station.NEWEST_FIRMWARE:
+        return _check("dslog-radio-firmware", "info", f"The robot radio had firmware {v}; {newest} is newer",
+                      f"{where}, the Driver Station read it from the radio. It is new enough for the 2026 events. Update it "
+                      "when there is time, never just before a match.")
+    return _check("dslog-radio-firmware", "ok", f"The robot radio's firmware was current: {v}",
+                  f"{where}, the Driver Station read it from the radio. "
+                  + (f"{asked} is a false alarm: {newest} was the newest there was when this version of Sloth Tune was "
+                     "made. Leave the radio as it is, unless its releases page now has a newer one." if asked else
+                     "It is the newest this version of Sloth Tune knows of."))
+
+
 def _overrun_steps(events):
     """Decision 510: what WPILib's own timing says of the late loops, or None with too little of it. After
     "Loop time of 0.02s overrun" it lists how long each part of the loop took. ``{"lists", "step", "count",
@@ -1743,7 +1778,7 @@ def summary(log, events=(), name="", tests=None):
             "cpu_p95_pct": round(100 * _pct([log["cpu"][i] for i in on], 0.95), 1) if on else None,
             "can_p95_pct": round(100 * _pct([log["can"][i] for i in on], 0.95), 1) if on else None,
             "overruns": sum(1 for _, t in events if t and _OVERRUN.match(t)),
-            "overrun_steps": _overrun_steps(events),
+            "overrun_steps": _overrun_steps(events), "radio_fw": _radio_fw(events),
             "stall_clues": clues,
             "rio": _storage(events), "team": _team(events), "told": _estops_seen(_timeouts_seen(_told(events), log, lk, events), log),
             "while_enabled": _while_enabled(log, on), "laptop": _laptop(events),
@@ -2398,6 +2433,8 @@ def checks(s):
     _held_start(s, out)
     out += _pdh_checks(s, where, out)
     out += _storage_checks(s.get("rio"))
+    if s.get("radio_fw"):
+        out.append(_radio_fw_check(s["radio_fw"], where))
     w = s.get("while_enabled")
     if w:
         sec = w["seconds"]

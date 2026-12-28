@@ -59,6 +59,7 @@ SCRIPT_GROUPS = {"internet": INTERNET, "vpn": INTERNET, "claude": INTERNET, "cla
 VERSIONS = "Software versions"   # versions.GROUP
 ORDER = [DS, ADDRESS, FIREWALL, RADIO, DSLOG, ROBOTLOG, ROBOT, VERSIONS, INTERNET]
 MIN_FIRMWARE = (2, 0, 0)   # what the 2026 events required (Vivid-Hosting's releases page)
+NEWEST_FIRMWARE = (2, 0, 1)   # the newest on Vivid-Hosting's changelog, 2026-02-06 (read 2026-12-27)
 FIRMWARE_RULE = "The 2026 events required 2.0.0 or newer, and their kiosk 2.0.1"
 
 

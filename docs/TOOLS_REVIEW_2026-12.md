@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 510)
+## Through the night (2026-12-26 to 27, decisions 475 to 511)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -913,6 +913,9 @@ sessions). Two sweeps came back clean. Two found gaps.
   measured itself at 10.6 ms a loop then). Run side by side in the simulator, today's library takes 35%
   less than that day's did (319 against 490 microseconds a loop on a laptop), with all that was added
   since. The simulator leaves out what reading real CAN devices costs: the first drive shows that.
+- **511. "Please update Radio firmware" can be a false alarm.** The Driver Station said it in five of the
+  saved sessions, to a radio with 2.0.1, the newest on Vivid-Hosting's changelog (2026-02-06). The link
+  check now reads the radio's version from the same message and says which it is: old, or nothing to do.
 
 Looked at and left alone, so nobody chases them again:
 

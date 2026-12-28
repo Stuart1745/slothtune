@@ -2094,6 +2094,9 @@ MORE_EVIDENCE = {
 # Windows is kept from saving power on the adapter ("the laptop plugged in"); busy, the link checks.
 MORE_EVIDENCE[("comms_drops", "Adapter never paused")] = {"net": ["dslog-laptop-battery"]}
 MORE_EVIDENCE[("jerky", "Link steady in the log")]["net"].append("dslog-laptop-cpu")
+# Decision 511: the radio's firmware as the Driver Station read it, for when the radio isn't here to ask.
+for _key in (("comms_drops", "Radio firmware current"), ("after_event", "Radio firmware current")):
+    MORE_EVIDENCE[_key] = {"net": ["dslog-radio-firmware"]}
 # Decision 485: REVLib saying a controller's own reports stopped coming is a controller off the bus: it
 # answers the checks that Sloth Tune's motor check saying so answers.
 for _key in (("nothing_moves", "Every SPARK on CAN"), ("sim_ok_robot_wrong", "Every SPARK answers, no faults"),
