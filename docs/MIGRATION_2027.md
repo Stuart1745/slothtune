@@ -37,8 +37,8 @@ filter; the SystemCore's input current, 5 V and 6 V rails and brownout voltage.
 
 **The laptop's side** already reads and saves YAGSL 2027's files (`yagslcfg.py`), in the same units. Until
 decision 554 it saved a drive gain as volts per m/s; it is volts per turn of the wheel a second, and kI and kD are
-per second. **Still to do there:** the check of a SPARK's own settings against the files, which compares the
-SPARK's units with the 2026 ones.
+per second. A SPARK's own gains, as the Wiring tab lists them, are in the SPARK's units: duty per turn of the
+sensor its loop runs on (or per RPM), not the page's.
 
 ## How the code is already set up for it
 
