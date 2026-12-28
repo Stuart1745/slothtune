@@ -1023,8 +1023,9 @@ def _log_map():
     if not m:
         return m
     ids = {d["can_id"]: d["name"] for d in wiring.discover(S.project) if d.get("kind") == "controller" and d.get("can_id") is not None}
-    from . import pathends
-    return dict(m, canIds=ids, tagOffsets=_tag_offsets(), pathEnds=pathends.table(S.project),       # decision 568
+    from . import ownchecks, pathends
+    return dict(m, canIds=ids, ownChecks=ownchecks.of(S.project.tune),                                      # decision 570
+                tagOffsets=_tag_offsets(), pathEnds=pathends.table(S.project),       # decision 568
                 autoStarts=pathends.starts(S.project))                                                          # decision 569
 
 
@@ -1073,6 +1074,57 @@ def api_postmatch(query=None):
     rep.update(source=source, folder=folder if source == "folder" else PM.cache_dir(S.project.name if S.project else None),
                n=n, robot=S.project.name if S.project else None, pull=dict(_PULL))
     return rep
+
+
+def _own_paths(q):
+    """The logs After the match is showing, newest last, as its page asked for them; or what is wrong."""
+    from . import postmatch as PM
+    source, folder = ("folder" if q.get("source") == "folder" else "robot"), str(q.get("folder") or "")
+    if source == "folder" and not os.path.isdir(os.path.expanduser(folder)):
+        return [], "Not a folder: " + folder
+    try:
+        n = max(1, min(12, int(q.get("n") or PM.NEWEST)))
+    except (TypeError, ValueError):
+        n = PM.NEWEST
+    paths = sorted(_postmatch_paths(source, folder, n), key=os.path.getmtime)
+    return paths, None if paths else "No match log on this laptop yet: a check picks what to watch from one."
+
+
+def api_ownchecks(query=None):
+    """Decision 570: this robot's own checks, and what its newest log has to watch (ownchecks.py)."""
+    from . import ownchecks as OC, postmatch as PM
+    if not S.project:
+        return {"ok": False, "error": "Pick a robot project first."}
+    S.reload_project()
+    checks = OC.of(S.project.tune)
+    out = {"ok": True, "robot": S.project.name, "checks": [dict(c, words=OC.words(c)) for c in checks], "names": [], "when": OC.WHEN}
+    paths, why = _own_paths(query or {})
+    if why:
+        return dict(out, why=why)
+    try:
+        return dict(out, names=OC.names(paths[-1]), log=PM.label({}, os.path.getmtime(paths[-1])))
+    except Exception as e:  # noqa: BLE001 - said on the page, not raised
+        _trace()
+        return dict(out, why=f"{os.path.basename(paths[-1])}: {e}")
+
+
+def api_ownchecks_try(body):
+    """One check as typed: what is wrong with it, or what it finds in each of the last logs. Saves nothing."""
+    from . import ownchecks as OC, postmatch as PM
+    b = body if isinstance(body, dict) else {}
+    c, errors = OC.clean(b.get("check"))
+    if errors:
+        return {"ok": False, "error": " ".join(errors)}
+    paths, why = _own_paths(b)
+    rows = []
+    for p in reversed(paths):
+        try:
+            got = OC.run(p, [c], PM.READS)[c["id"]]
+        except Exception as e:  # noqa: BLE001 - one unreadable log never hides the rest
+            _trace()
+            got = {"has": False, "count": 0, "events": [], "error": str(e)}
+        rows.append(dict(got, label=PM.label({}, os.path.getmtime(p)), events=got["events"][:3]))
+    return {"ok": True, "check": c, "words": OC.words(c), "logs": rows, "why": why}
 
 
 def api_postmatch_season(query=None):
@@ -5680,6 +5732,7 @@ GET = {"/api/projects": api_projects, "/api/models": api_models, "/api/day": api
        "/api/live": api_live, "/api/leds/patterns": api_leds_patterns, "/api/runs": api_runs, "/api/backlash": api_backlash, "/api/symptoms": api_symptoms, "/api/maneuvers": api_maneuvers,
        "/api/progress": api_progress_get, "/api/wiring": api_wiring, "/api/logs": api_logs, "/api/browse": api_browse, "/api/robots": api_robots, "/api/numbers": api_numbers, "/api/util/tools": api_util_tools,
        "/api/postmatch": api_postmatch, "/api/postmatch/pull": api_postmatch_pull_state,
+       "/api/ownchecks": api_ownchecks,
        "/api/postmatch/autos": api_postmatch_autos, "/api/postmatch/season": api_postmatch_season,
        "/api/postmatch/activity": api_postmatch_activity, "/api/postmatch/steps": api_postmatch_steps, "/api/offfield": api_offfield,
        "/api/cad": api_cad, "/api/robotcode": api_code, "/api/deploy": api_deploy_state, "/api/unsaved": api_unsaved,
@@ -5696,7 +5749,7 @@ GET = {"/api/projects": api_projects, "/api/models": api_models, "/api/day": api
        "/api/bringup": api_bringup, "/api/installers": api_installers, "/api/causes": api_causes,
        "/api/telemetry": api_telemetry, "/api/response": api_response}
 POST = {"/api/telemetry": api_telemetry_set, "/api/project": api_set_project, "/api/connect": api_connect, "/api/numbers/sync": api_numbers_sync, "/api/util/launch": api_util_launch, "/api/util/teams": api_util_teams,
-        "/api/postmatch/pull": api_postmatch_pull,
+        "/api/postmatch/pull": api_postmatch_pull, "/api/ownchecks/try": api_ownchecks_try,
         "/api/cad/import": api_cad_import, "/api/cad/match": api_cad_match,
         "/api/deploy": api_deploy, "/api/deploy/stop": api_deploy_stop, "/api/deploy/back": api_deploy_back,
         "/api/teamcode/patch": api_teamcode_patch, "/api/teamcode/take": api_teamcode_take, "/api/robotcode/pull": api_code_pull, "/api/robotcode/project": api_code_project,

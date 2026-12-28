@@ -331,6 +331,6 @@ def build(reads, wiring_map=None, noun="match", pending=0, bad=(), found=None, l
                       "from": ms[g["idx"][0]]["label"], "to": ms[g["idx"][-1]]["label"]} for g in days],
             "issues": troubles(ms, days, wiring_map, noun), "drift": drift(ms, noun),
             "enabled_s": sum(m.get("enabled_s") or 0 for m in ms), "left_out": left,
-            "not_followed": "The Driver Station's own logs, Build quality and the tag check aren't followed across "
+            "not_followed": "The Driver Station's own logs, Build quality, the tag check and your own checks aren't followed across "
                             "the season: the recent view has them.",
             "pending": pending, "read": len(reads), "unreadable": list(bad)}

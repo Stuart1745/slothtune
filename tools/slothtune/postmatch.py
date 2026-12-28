@@ -1364,6 +1364,8 @@ CATALOG = {
                "laptop sits while the robot is driven, and what is on it.", "Keep the keyboard clear; set the "
                "controllers beside the laptop, not on it.")],
         "learn": ["robot_mode"]},
+    # Decision 570: the team's own (ownchecks.py): its name, words and note are the team's, put in by issues().
+    "own": {"title": "Your own check", "level": "warn", "what": "", "causes": [], "learn": []},
     # Decision 568: pathends.py, for each match's auto. The robot's own position, so it is about following the path.
     "path_end": {
         "title": "Auto paths ended with the robot somewhere else", "level": "warn",
@@ -1423,7 +1425,7 @@ LINKS = {
     "path_end": ("auto_inaccurate", "It followed the path"), "set_down": ("auto_inaccurate", "Set down where the auto starts"),
 }
 # No problem in Troubleshoot is this one: its own causes say what to do.
-NO_LINK = ("tag", "no_match_log", "rio_storage", "rio_rail")
+NO_LINK = ("tag", "no_match_log", "rio_storage", "rio_rail", "own")
 for _kind, (_symptom, _check) in LINKS.items():
     CATALOG[_kind].update(symptom=_symptom, check=_check)
 
@@ -1571,9 +1573,10 @@ def set_downs(matches, wiring_map):
 
 def issues(matches, ds=None, wiring_map=None, noun="match"):
     """Every trouble across ``matches`` (oldest first), worst and most urgent first."""
-    from . import pathends
+    from . import ownchecks, pathends
     n = len(matches)
     ds = ds or [None] * n
+    own_checks = {c["id"]: c for c in (wiring_map or {}).get("ownChecks") or []}
     ends, placed = path_ends(matches, wiring_map), set_downs(matches, wiring_map)
     groups = {}
 
@@ -1602,6 +1605,11 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
             if s.get("far"):
                 add("path_end", None, i, f"{s['name']}, in {ends[i]['auto']} on {ends[i]['alliance']}: stopped {s['off_in']:.0f} in "
                     f"and {s['off_deg']:.0f} degrees from its end.", src, s["off_in"])
+        for cid, got in (m.get("own") or {}).items():            # decision 570
+            for e in got["events"] if cid in own_checks else []:
+                add("own", cid, i, e["text"] + ".", src, e.get("value"), own_checks[cid]["level"])
+            if got["events"] and cid in own_checks:
+                groups[("own", cid)]["counts"][i] = got["count"]
         if (placed[i] or {}).get("far"):
             add("set_down", None, i, f"{m['steps']['auto']} on {m['steps']['alliance']}: it stood "
                 f"{pathends.set_down_words(placed[i])}, by the camera.", src, placed[i]["off_in"])
@@ -1705,6 +1713,10 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
             title = f"PDH {sub}'s breaker tripped" + (f" ({m.group(1)})" if m else "")
         elif kind == "motor_flag":
             title = f"{sub}"
+        elif kind == "own":
+            mine = own_checks[sub]
+            title, level = mine["name"], mine["level"]
+            what = f"Your team's own check: {ownchecks.words(mine)}." + (f" What to do: {mine['do']}" if mine["do"] else "")
         elif sub and cat.get("title_sub"):
             title = cat["title_sub"].format(sub=sub)
         worst = None
@@ -2017,6 +2029,14 @@ def report(paths, wiring_map=None, ds_sessions=None, cache=READS, noun="match", 
     if ledger:
         feed_battery_history(reads)
     ds = [ds_session_for(m, sessions) for m in reads]
+    mine = (wiring_map or {}).get("ownChecks") or []
+    if mine:
+        from . import ownchecks
+        for m in reads:
+            try:
+                m["own"] = ownchecks.run(m["path"], mine, cache)
+            except Exception:  # noqa: BLE001 - a team's check never costs it the rest of the report
+                m["own"] = {c["id"]: {"has": False, "count": 0, "events": []} for c in mine}
     found = issues(reads, ds, wiring_map, noun)
     bq = BQ.judge_logs([m["bq"] for m in reads], wiring_map) if reads else []
     found += from_build_quality(bq, len(reads), found)
@@ -2036,6 +2056,12 @@ def report(paths, wiring_map=None, ds_sessions=None, cache=READS, noun="match", 
         elif could and k not in kinds:
             clean.append(f"{words}: none in {len(could)} {noun if len(could) == 1 else plural(noun)}"
                          + (f" ({short} more couldn't show it)" if short else ""))
+    for c in mine if reads else []:         # decision 570
+        could = [m for m in reads if m["own"][c["id"]]["has"]]
+        if not could:
+            blind.append(f"Your check \"{c['name']}\": these {plural(noun)} don't have {ownchecks.label(c['key'])}.")
+        elif not any(m["own"][c["id"]]["count"] for m in could):
+            clean.append(f"Your check \"{c['name']}\": none in {len(could)} {noun if len(could) == 1 else plural(noun)}")
     if reads and any(ds) and "ds_drop" not in kinds:
         clean.append("The Driver Station's link: no drops")
     radio = [m for m in reads if m.get("radio_answered")]

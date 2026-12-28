@@ -204,7 +204,7 @@ const LogCheck = (() => {
       vn("faults", fr.filter(r => r.trend !== "gone").length);
       vn("autos", autos && autos.ok !== false ? (autos.picked || []).length || "" : "");
       const head = (lead, cls) => `<div class="pm-cols${cls || ""}" style="--n:${ms.length}" aria-hidden="true"><span></span><span class="small muted">${lead}</span><span></span>
-        ${ms.map(m => `<span class="pm-mh">${esc(short(m.label))}</span>`).join("")}</div>`;
+        ${ms.map(m => `<span class="pm-mh${short(m.label).length > 3 ? " v" : ""}">${esc(short(m.label))}</span>`).join("")}</div>`;
       if (rep.ds_only && view !== "fix" && view !== "time") {
         body.innerHTML = `<p class="small">A Driver Station log has none of this: it is in the robot's own match log. To fix and Timeline show what the Driver Station recorded.</p>`;
         return;
@@ -225,7 +225,10 @@ const LogCheck = (() => {
         + (clean.length ? `<details class="pm-more"><summary>Checked and clean <span class="muted">${clean.length}${rep.enabled_s ? `, over ${mins(rep.enabled_s)} enabled` : ""}</span></summary><ul class="small">${clean.map(c => `<li>${esc(c)}</li>`).join("")}</ul></details>` : "")
         + ((rep.used || []).length ? `<details class="pm-more"><summary>Other logs read with these <span class="muted">${rep.used.length}</span></summary><ul class="small">${rep.used.map(c => `<li>${esc(c)}</li>`).join("")}</ul></details>` : "")
         + (cant.length ? `<details class="pm-more"><summary>What the logs can't see</summary><ul class="small">${cant.map(c => `<li>${esc(c)}</li>`).join("")}</ul></details>` : "")
-        + (rep.unreadable && rep.unreadable.length ? `<p class="small warn-t">Couldn't read: ${esc(rep.unreadable.join("; "))}</p>` : "");
+        + (rep.unreadable && rep.unreadable.length ? `<p class="small warn-t">Couldn't read: ${esc(rep.unreadable.join("; "))}</p>` : "")
+        + (rep.ds_only ? "" : `<button class="btn small lc-own" data-tip="own.open">Your own checks…</button>`);
+      const own = q(".lc-own");         // decision 570
+      if (own) own.onclick = () => OwnChecks.open({ source, n, folder: source === "folder" ? logFolder() : "" }, () => { rep = null; close(); paint(); });
       $$("[data-pm]", body).forEach(b => b.onclick = () => (open === +b.dataset.pm && o.closeLabel ? close() : openIssue(+b.dataset.pm)));
       if (open != null && !all[open]) close();
     }
@@ -792,7 +795,7 @@ const LogCheck = (() => {
             ${x.where && x.where.length ? `<h3>Where to look</h3><ul class="pmd-where">${x.where.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
             ${x.reorder ? `<div class="row"><button class="btn small pmd-order" data-tip="match.after-order">Fix the order from this</button></div>` : ""}
             <h3>The evidence <span class="small muted">newest ${noun} first</span></h3>${ev}${after}</div>
-          <div><h3>Possible causes <span class="small muted">most likely first</span></h3><ol class="pmd-causes">${causes}</ol>
+          <div>${causes ? `<h3>Possible causes <span class="small muted">most likely first</span></h3><ol class="pmd-causes">${causes}</ol>` : ""}
             ${learn ? `<p class="small">Learn: ${learn}</p>` : ""}
             ${x.symptom && o.symptom ? `<button class="btn small pmd-tr">Troubleshoot it step by step</button>` : ""}</div>
         </div>${tbl}`;
