@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 547)
+## Through the night (2026-12-26 to 27, decisions 475 to 548)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1126,6 +1126,10 @@ Looked at and left alone, so nobody chases them again:
   robot's program, then swaps the two, with the commands WPILib's own deploy uses. A copy built with other WPILib or
   vendor library versions is refused: those libraries aren't in the copy, and the program would crash without them. A look
   that finds the version kept already no longer uses up one of the five. *Checked on a made-up roboRIO only.*
+- **548. Gains that would be lost.** A gain applied live lasts until the robot code restarts, and a deploy, a reboot from
+  Utilities and 547 all restart it. Each now lists the gains the robot runs that no file has, and offers to save them
+  first. It compares with what the robot started with, when Sloth Tune was connected then; else with the files, for the
+  gains they set. A file changed since the last deploy isn't taken for a change on the robot.
 
 ## When the robots are back, in order
 

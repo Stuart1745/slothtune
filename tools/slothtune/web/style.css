@@ -847,7 +847,8 @@ table.t tr.history > td:first-child { box-shadow: inset var(--mark-w) 0 0 var(--
 .dp { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .dp p { margin: 0; }
 .dp progress { width: 100%; }
-.dp .tc-list td:first-child, .dp .tc-list th:first-child { width: 50%; }
+.dp .tc-list td:first-child, .dp .tc-list th:first-child, .callout .tc-list td:first-child { width: 50%; }
+.callout .tc-list { max-height: 24vh; }
 .modal-box:has(.tc-diff) .tc-list { max-height: 22vh; }
 .tc-list th[colspan] { text-align: left; }
 .tc-list td:first-child { width: 28px; }

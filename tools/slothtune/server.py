@@ -1366,6 +1366,7 @@ def api_state(_):
     except (TypeError, ValueError, AttributeError):   # a project file without numbers: say nothing
         st["limits"] = {}
     if S.link:
+        _note_first()
         st.update(robot=S.link.robot_info(), environment=S.link.environment(),
                   status=S.link.status(), gains=S.link.gains())
     from . import advisor
@@ -3955,6 +3956,38 @@ def api_code_pull(body):
 # ---------------------------------------------------------------- decision 546: Deploy from the page
 
 _DEPLOY = {"job": None}
+_FIRST = {"seen": None}     # decision 548: the gains the robot code started with (unsaved.First)
+
+
+def _note_first():
+    from . import unsaved
+
+    if _FIRST["seen"] is None:
+        _FIRST["seen"] = unsaved.First()
+    try:
+        if S.link.is_connected() and not standardnt.is_readonly(S.link):
+            _FIRST["seen"].note(S.link)
+    except Exception:  # noqa: BLE001 - never costs the page its state
+        _trace()
+
+
+def _unsaved():
+    """What a restart of the robot code would lose: unsaved.unsaved's answer, or None with no robot to ask, the
+    simulator, or another robot's code."""
+    from . import deploylook, teamcode, unsaved
+
+    if not (S.project and S.link and S.link.is_connected()) or standardnt.is_readonly(S.link) or _in_sim() or _other_robot():
+        return None
+    try:
+        r = unsaved.unsaved(S.project, S.link, _FIRST["seen"] or unsaved.First(), deploylook._last_put(S.project.name))
+        return dict(r, java=teamcode.gains_in_java(S.project.path)) if r["rows"] else None
+    except Exception:  # noqa: BLE001 - a warning that can't be worked out never stops a deploy
+        _trace()
+        return None
+
+
+def api_unsaved(_query=None):
+    return {"ok": True, "unsaved": _unsaved()}
 
 
 def _deploying():
@@ -3981,7 +4014,7 @@ def api_deploy_state(_query=None):
     job = _deploying()
     from . import putback
     return {"ok": True, "robot": S.project.name, "team": L.team_from_project(S.project.path), "job": job.view(),
-            "kept": [] if job.running() else putback.kept(S.project.name),
+            "kept": [] if job.running() else putback.kept(S.project.name), "unsaved": None if job.running() else _unsaved(),
             "changes": None if job.running() else deploying.pending(S.project), "blocked": _deploy_blocked(),
             "reconnects": S.wanted is not None and not _in_sim()}
 
@@ -5611,7 +5644,7 @@ GET = {"/api/projects": api_projects, "/api/models": api_models, "/api/day": api
        "/api/postmatch": api_postmatch, "/api/postmatch/pull": api_postmatch_pull_state,
        "/api/postmatch/autos": api_postmatch_autos, "/api/postmatch/season": api_postmatch_season,
        "/api/postmatch/activity": api_postmatch_activity, "/api/offfield": api_offfield,
-       "/api/cad": api_cad, "/api/robotcode": api_code, "/api/deploy": api_deploy_state,
+       "/api/cad": api_cad, "/api/robotcode": api_code, "/api/deploy": api_deploy_state, "/api/unsaved": api_unsaved,
        "/api/teamcode": api_teamcode, "/api/teamcode/compare": api_teamcode_compare,
        "/api/robotlog": api_robotlog, "/api/watch": api_watch, "/api/systems": api_systems,
        "/api/designs": api_designs,

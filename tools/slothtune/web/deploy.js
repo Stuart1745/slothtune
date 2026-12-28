@@ -13,15 +13,27 @@
       ${more > 0 ? `<p class="small">And ${more} more.</p>` : ""}`;
   }
 
+  // Decision 548: gains applied live and in no file: a restart of the robot code loses them.
+  function unsavedHtml(u) {
+    if (!u) return "";
+    const n = u.rows.length;
+    return `<div class="callout warn"><b>The robot runs ${n} gain${n === 1 ? "" : "s"} that ${n === 1 ? "isn't" : "aren't"} saved. This restarts its code, which loses ${n === 1 ? "it" : "them"}.</b>
+      ${table(u.rows, "On the robot", "In the files", x => [cell(x.robot), cell(x.file, x.file_set)])}
+      ${(u.java || []).length ? `<p class="small">This code's Java also sets the pods' gains itself (${esc(u.java.join(", "))}): put the ones to keep there too.</p>` : ""}
+      <div class="row"><button class="btn primary" id="dp-save" data-tip="deploy.save">Save ${n === 1 ? "it" : "them"} first…</button></div></div>`;
+  }
+  const saveThem = u => App.previewAndSave({ kind: "edits", edits: u.edits }, "Save the gains the robot is running");
+  App.unsaved = { get: async () => ((await App.api("/api/unsaved").catch(() => null)) || {}).unsaved, html: unsavedHtml, save: saveThem };
+
   function first(r) {
     const n = r.changes ? r.changes.length : 0;
     const what = r.changes === null ? `<p class="small">Sloth Tune on this laptop hasn't deployed ${esc(r.robot)} before.</p>`
       : n ? `<p class="small">Saved here since the last deploy from this laptop:</p>${table(r.changes, "On the robot", "This copy", x => [cell(x.was), cell(x.now)])}`
         : `<p class="small">No setting has changed here since the last deploy from this laptop.</p>`;
     return `<p>Builds this copy of ${esc(r.robot)}'s code and puts it on the robot${r.team ? ` (team ${esc(r.team)})` : ""}. The robot's
-        program stops and starts again: <b>disable the robot first</b>, and put the arm or lift down.</p>${what}
+        program stops and starts again: <b>disable the robot first</b>, and put the arm or lift down.</p>${unsavedHtml(r.unsaved)}${what}
       ${r.blocked ? `<div class="callout warn">${esc(r.blocked)}</div>` : ""}
-      <div class="row"><button class="btn primary" id="dp-go" data-tip="deploy.go">Deploy</button>${backBtn(r)}<button class="btn" id="dp-close">Close</button></div>`;
+      <div class="row"><button class="btn${r.unsaved ? "" : " primary"}" id="dp-go" data-tip="deploy.go">Deploy${r.unsaved ? " without them" : ""}</button>${backBtn(r)}<button class="btn" id="dp-close">Close</button></div>`;
   }
 
   // Decision 547: what the robot ran before, kept by each deploy.
@@ -29,7 +41,7 @@
   const backBtn = r => (r.kept || []).length ? `<button class="btn" id="dp-back" data-tip="deploy.back">Put an earlier one back…</button>` : "";
   function earlier(r) {
     $("#dp-body", box).innerHTML = `<p>What ${esc(r.robot)} ran before, as kept on this laptop. Putting one back needs no build and no internet. The robot's
-        program stops and starts again: <b>disable the robot first</b>. This copy of the code on the laptop stays as it is.</p>
+        program stops and starts again: <b>disable the robot first</b>. This copy of the code on the laptop stays as it is.</p>${unsavedHtml(r.unsaved)}
       <div class="tc-list" tabindex="0" role="region" aria-label="Earlier versions"><table class="t"><thead><tr><th>Put on the robot</th><th>Commit</th><th></th></tr></thead><tbody>
       ${r.kept.map(k => `<tr><td>${esc(when(k.deployed))}</td><td>${k.commit ? `<span class="mono">${esc(k.commit)}</span>${k.branch ? ` ${esc(k.branch)}` : ""}${k.changed ? `, ${k.changed} file${k.changed === 1 ? "" : "s"} not committed` : ""}` : `<span class="muted">not known</span>`}</td>
         <td><button class="btn small" data-back="${esc(k.id)}" data-tip="deploy.back-go">Put it back</button></td></tr>`).join("")}</tbody></table></div>
@@ -37,6 +49,7 @@
       <div class="row"><button class="btn" id="dp-close">Close</button></div>`;
     $$("[data-back]", box).forEach(b => b.onclick = () => go(null, b.dataset.back));
     $("#dp-close", box).onclick = () => App.closeModal();
+    if (r.unsaved) $("#dp-save", box).onclick = () => saveThem(r.unsaved);
   }
 
   const log = v => `<details id="dp-log"><summary class="small">What the build says</summary><pre class="diff tc-diff" tabindex="0">${esc((v.log || []).join("\n"))}</pre></details>`;
@@ -76,6 +89,7 @@
     const on = (id, f) => { const b = $(id, box); if (b) b.onclick = f; };
     on("#dp-close", () => App.closeModal());
     on("#dp-go", () => go());
+    on("#dp-save", () => saveThem(r.unsaved));
     on("#dp-yes", () => go(r.job.token, r.job.back));
     on("#dp-back", () => earlier(r));
     on("#dp-compare", () => App.compareSettings());

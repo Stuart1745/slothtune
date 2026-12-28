@@ -245,9 +245,13 @@
       confirm("Team number set", `<p>${esc(r.message)}</p><p class="small">Then set the same number in the Driver Station, VS Code and the radio: the Team numbers panel checks them all.</p>`,
         async () => { const x = await ctl({ action: "reboot" }); App.toast(x.ok ? x.message : x.error, 6000); }, "Reboot it now");
     };
-    $("#ut-ctl-reboot", root).onclick = () => confirm("Reboot the robot controller?",
-      `<p>The robot code stops, and comes back in about a minute. The robot must be disabled.</p>`,
-      async () => { const x = await ctl({ action: "reboot" }); App.toast(x.ok ? x.message : x.error, 6000); }, "Reboot");
+    $("#ut-ctl-reboot", root).onclick = async () => {
+      const u = await App.unsaved.get();
+      confirm("Reboot the robot controller?",
+        `<p>The robot code stops, and comes back in about a minute. The robot must be disabled.</p>${App.unsaved.html(u)}`,
+        async () => { const x = await ctl({ action: "reboot" }); App.toast(x.ok ? x.message : x.error, 6000); }, "Reboot");
+      if (u) $("#modal-body #dp-save").onclick = () => App.unsaved.save(u);
+    };
     $("#ut-ctl-blink", root).onclick = async () => { const x = await ctl({ action: "blink" }); App.toast(x.ok ? x.message : x.error); };
     $("#ut-ctl-web", root).onclick = () => {
       const on = last.controller.web_server;
