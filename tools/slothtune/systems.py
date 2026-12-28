@@ -837,6 +837,35 @@ def _terms(expr):
     return [x for x in out + [expr[at:].strip()] if x]
 
 
+def sent_volts(args, src=""):
+    """The parts of the feedforward a setSetpoint call gives of its own; none for a plain 0 or no feedforward. A name
+    ``src`` sets once is followed to what it is set to (``double ff = feedforward.calculate(...)``)."""
+    if len(args) < 4 or re.fullmatch(r"0+(?:\.0*)?[dDfF]?", args[3]):
+        return []
+    out = []
+    for t in _terms(args[3]):
+        set_to = re.findall(r"(?<![\w.])" + re.escape(t) + r"\s*=(?!=)\s*([^;]+);", src) if re.fullmatch(r"\w+", t) else []
+        out += _terms(" ".join(set_to[0].split())) if len(set_to) == 1 else [t]
+    return out
+
+
+def moves_with(term, src=""):
+    """Whether a part of a feedforward follows its profile's speed: True, False, or None when ``term`` is a name or a
+    method this file doesn't show. A method's own body is read for it."""
+    if re.search("velocity", term, re.I):
+        return True
+    call = re.match(r"(?:this\.)?(\w+)\s*\(", term)
+    if call:
+        body = re.search(r"\bdouble\s+" + call.group(1) + r"\s*\([^)]*\)\s*\{([^}]*)\}", src)
+        return bool(re.search("velocity", body.group(1), re.I)) if body else None
+    # Another object's method: only the library's own holding volts, and arithmetic, are known to have no speed in them.
+    if any(m not in ("gravityVolts",) and o != "Math" for o, m in re.findall(r"\b(\w+)\.(\w+)\s*\(", term)):
+        return None
+    if re.fullmatch(r"\w+", term) and not re.fullmatch(r"[A-Z][A-Z0-9_]*|k[A-Z]\w*|[\d.]+", term):
+        return None
+    return False
+
+
 LINE_NEEDS = ("It needs ClosedLoopSlot and SparkClosedLoopController.ArbFFUnits imported, and .control(ControlType.kPosition) "
               "where the mechanism is registered.")
 
@@ -890,15 +919,15 @@ def code_use(project, name):
         receivers, calls = [r for _, r in calls], [a for a, _ in calls]
         used = {control_name(t) for a in calls for t in re.findall(r"\bk(\w+)", a[1] if len(a) > 1 else "")} & set(MODE_GAINS)
         mode = used.pop() if len(used) == 1 else None
-        sent = [t for a in calls if len(a) > 3 and not re.fullmatch(r"0+(?:\.0*)?[dDfF]?", a[3]) for t in _terms(a[3])]
-        moving = [t for t in sent if re.search("velocity", t, re.I)]
-        only = [t for t in moving if not re.search(r"\bcalculate\w*\(", t)]
+        sent = [t for a in calls for t in sent_volts(a, src)]
+        moving = [t for t in sent if moves_with(t, src)]
+        only = [t for t in moving if re.search("velocity", t, re.I) and not re.search(r"\bcalculate\w*\(", t)]
         call = None
         for on, a in zip(receivers, calls):
             state = re.fullmatch(r"(\w+)\.position", a[0]) if a else None
             if mode == "Position" and state:
                 call = {"on": on, "state": state.group(1), "slot": a[2] if len(a) > 2 else "",
-                        "volts": a[3] if len(a) > 3 and sent else ""}
+                        "volts": a[3] if sent_volts(a) else ""}
                 break
         return {"mode": mode, "own_ff": bool(sent) and not (mode == "Position" and len(only) == len(sent)),
                 "speed": bool(moving), "call": call}

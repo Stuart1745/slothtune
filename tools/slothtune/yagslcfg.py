@@ -1598,6 +1598,8 @@ def lint(project, battery=None):
         else:
             F.append(_f(lvl, "pathplanner_mismatch", title, why, fix))
     F.extend(first_auto_findings(p))
+    from . import loopcode
+    F.extend(loopcode.findings(p))   # decision 530: a mechanism's closed loop, before anything moves
 
     # ---- library versions and the 2027 road
     yv = yagsl_vendordep(p.vendordeps)
