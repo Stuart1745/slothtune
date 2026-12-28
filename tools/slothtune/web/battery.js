@@ -32,8 +32,11 @@ const Battery = (() => {
     return m ? `${+m[2]}/${+m[3]} ${m[4]}:${m[5]}` : "";
   }
 
-  async function open() {
+  /** ``unasked``: opened by a new robot start, not a press. Then it waits for a robot that is really there
+   * (one that dropped meanwhile left a list nobody could tap) and never takes another dialog's place. */
+  async function open(unasked) {
     const r = await load();
+    if (unasked && (!r.connected || !$("#modal").hidden)) { askedBoot = null; return; }
     // Only the team's list (and "Borrowed"); a battery taken off the list keeps its history below.
     const shown = r.batteries.filter(b => b.listed);
     App.modal(`<h2>${r.connected ? "Which battery is in?" : "The team's batteries"}</h2>
@@ -158,7 +161,7 @@ const Battery = (() => {
       const boot = robot && robot.boot_id;
       if (boot && askedBoot !== boot && App.env() !== "SIM" && $("#modal").hidden && !(App.state.test || {}).running) {
         askedBoot = boot;
-        open();
+        open(true);
       }
       return;
     }

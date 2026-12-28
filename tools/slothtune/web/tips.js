@@ -29,7 +29,7 @@ const TIPS = {
   "header.connect": ["Links the tool to the robot so it can read every sensor and run tests.",
     "It talks over the robot's network, the same one the Driver Station uses: a NetworkTables client, like a dashboard. Connecting moves nothing.", "networktables"],
   "header.mode": ["Which robot is connected, and whether it is disabled, enabled or e-stopped.",
-    "Disabled: no motor can move. Enabled: motors follow commands. Only the Driver Station enables the robot. Read-only: Sloth Tune's library isn't running in the robot code, so the tool only watches (Live, messages, Run diagnostics); click for why.", "robot_mode"],
+    "Disabled: no motor can move. Enabled: motors follow commands. Only the Driver Station enables the robot. Read-only: Sloth Tune's library isn't running in the robot code, so the tool only watches (Live, messages, Run diagnostics); click for why. A robot that drops is connected to again by itself; press Connect only to choose another.", "robot_mode"],
   "header.bus": ["Voltage: the battery voltage the robot measures right now.",
     "Disabled, the battery is at rest: green from 12.7 V (charged), orange from 12.5 V, red below (charge it). Enabled, it sags when motors pull hard: orange under 12.2 V, red under 11.5 V. Tests refuse a battery that is too low.", "voltage_sag"],
   "header.battery": ["Battery: which numbered battery is in the robot. Tap it to pick.",

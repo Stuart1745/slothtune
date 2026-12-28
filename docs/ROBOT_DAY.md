@@ -42,7 +42,9 @@ it feeds the roboRIO and that kept running (decision 492).
 |---|---|---|
 | ☐ | Deploy the robot library: `slothtune robot deploy --project <robot>`. | The page stops saying the robot's library is older. |
 | ☐ | No internet at the robot? Add `--offline` to the deploy. | It deploys. The build laptop held everything both robots' deploys need on 12-28, the roboRIO's Java too. |
-| ☐ | Press Connect within 10 s of the code starting. | Connects read-only, says the code may still be starting, then that the library has started (487). |
+| ☐ | Press Connect within 10 s of the code starting. | Connects read-only, says the code may still be starting, then connects in full by itself (487, 538). |
+| ☐ | Connected, restart the robot code. | "Lost the robot · reconnecting", then "The robot is back", with nothing pressed. |
+| ☐ | Deployed from the team's own project? Watch the top of the page. | Within a minute it says Read-only: that code doesn't run the library (538). Deploy ours again to test. |
 | ☐ | Run the link check on a robot just switched on. | No dropped link; it says how many short gaps it left out (484). |
 | ☐ | Peashooter: the one-plug check. | Its CAN order and the hub's ports are proved. |
 | ☐ | Clear the hub's remembered faults once in REV Hardware Client. | Only new faults show from here on. |

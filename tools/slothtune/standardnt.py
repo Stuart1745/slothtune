@@ -37,11 +37,11 @@ READ_ONLY = ("Read-only: Sloth Tune's library isn't running in this robot's code
              "watch it (Live, the robot's messages, Run diagnostics). Tests, gains, where the robot is, the "
              "battery pick and the deadman need the library. Code that is still starting has not started "
              "it yet, and neither has code that is stuck starting (the Driver Station shows No Robot Code): "
-             "this says when the library is there. Code deployed without it: deploy the robot with it "
+             "the app connects in full by itself once the library is there. Code deployed without it: deploy the robot with it "
              "(py -3.12 tools/slothtune robot deploy --project <robot>).")
 READ_ONLY_NOW = ("Read-only, but Sloth Tune's library has started in the robot's code since this connected. "
-                 "Disconnect and connect again for tests, gains, where the robot is, the battery pick and the "
-                 "deadman.")
+                 "The app connects again by itself, once no test is running, for tests, gains, where the robot is, the "
+                 "battery pick and the deadman.")
 READ_ONLY_ASKED = ("Read-only, as asked: Sloth Tune only watches this robot (Live, the robot's messages, Run "
                    "diagnostics). Connect again without read-only for tests, gains and the deadman.")
 
@@ -544,8 +544,8 @@ def is_readonly(link):
 
 def why(link):
     """Decision 487: what a read-only link says of itself, "" for a link that isn't read-only. Asked for:
-    that. The library has started since it connected (the robot code was still starting): that, and to
-    connect again. Else the library isn't running, with the three reasons that can be."""
+    that. The library has started since it connected (the robot code was still starting): that, and that the
+    app connects again (decision 538: server.Session.refit). Else the library isn't running, with the three reasons that can be."""
     if not is_readonly(link):
         return ""
     if getattr(link, "asked", False):

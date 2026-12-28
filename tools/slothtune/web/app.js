@@ -470,6 +470,21 @@ function askWhere(now) {
   if ($("#modal").hidden) openEnvironment(null, why);
   else App.toast(`${why}: say where the robot is again (the "Where" chip at the top).`, 6000);
 }
+// Decision 538: a robot that drops comes back on the same connection; one whose code came back with something
+// else in it is connected to afresh (server.py refit). Said each time, before what it asks (askWhere).
+let relinkSeen = null, wasLost = false;
+function sayRelinked() {
+  const st = App.state, r = st.relinked || { n: 0 };
+  const fresh = relinkSeen !== null && r.n !== relinkSeen;
+  relinkSeen = r.n;
+  if (fresh && r.error) App.modal(`<h2>The robot came back with different code</h2><p>${esc(r.error)}</p>
+    <div class="row"><button class="btn" onclick="App.closeModal()" autofocus>Close</button></div>`);
+  else if (fresh && App.connected()) {
+    App.toast(st.readonly ? st.readonly_why : "The robot's code has Sloth Tune's library running now: connected in full.", st.readonly ? 14000 : 6000);
+    if (!st.readonly) { App.syncNumbers(); refreshLint(); }
+  } else if (wasLost && App.connected()) App.toast("The robot is back: connected again.");
+  wasLost = !!st.lost && !st.relinking;
+}
 // Decision 181: after a restart of the robot code "On blocks" is kept (server.py watch_restart): said,
 // not asked, with the Where chip at the top one tap away if the robot moved meanwhile.
 let keptSeen = null;
@@ -983,10 +998,6 @@ function paintHeader() {
   setHidden($("#bus-chip"), !on);
   setHidden($("#deadman-chip"), !(on && !ro && (env === "FIELD" || env === "BLOCKS")));
   if (document.body.classList.contains("readonly") !== ro) document.body.classList.toggle("readonly", ro);
-  // Decision 487: the robot code finished starting after this connected. Said once for each time it happens.
-  const libraryNow = !!(ro && st.library_now);
-  if (libraryNow && !App.libraryNowSaid) App.toast(st.readonly_why, 14000);
-  App.libraryNowSaid = libraryNow;
   paintNeedsLibrary();
   paintEstop(on && live ? live.mode : null);
   if (on && live) {
@@ -1000,7 +1011,8 @@ function paintHeader() {
     // charge it). Enabled, it sags with load: orange under 12.2, red under 11.5.
     setChip($("#bus-chip"), ...busChip(live));
   } else {
-    setChip($("#mode-chip"), on ? "Connected · waiting for data" : "Not connected");
+    setChip($("#mode-chip"), on ? "Connected · waiting for data"
+      : st.relinking ? "Connecting again…" : st.lost ? `Lost the ${st.target === "sim" ? "simulator" : "robot"} · reconnecting` : "Not connected", !on && st.lost ? "warn" : "");
     setChip($("#bus-chip"), "Voltage –", "", "–");
   }
   if (typeof Battery !== "undefined") Battery.paintChip(on && live, st.robot);
@@ -1615,6 +1627,7 @@ async function pollState() {
   try {
     App.state = await App.api("/api/state");
     App.emit("state", App.state);
+    sayRelinked();
     askWhere();
     sayKept();
   } catch (e) { /* server restarting */ }

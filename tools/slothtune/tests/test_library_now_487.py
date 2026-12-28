@@ -37,7 +37,7 @@ class WhatItSays(T.Base):
         self.assertEqual(said, standardnt.READ_ONLY)
         self.assertTrue(said.startswith("Read-only: Sloth Tune's library isn't running in this robot's code"))
         for part in ("still starting", "stuck starting (the Driver Station shows No Robot Code)", "deployed without it",
-                     "this says when the library is there"):
+                     "connects in full by itself once the library is there"):
             self.assertIn(part, said)
         self.assertNotIn("doesn't have", said, "it may well have it")
 
@@ -46,14 +46,14 @@ class WhatItSays(T.Base):
         said = standardnt.why(self.link)
         self.assertEqual(said, standardnt.READ_ONLY_NOW)
         self.assertIn("has started in the robot's code since this connected", said)
-        self.assertIn("Disconnect and connect again", said)
+        self.assertIn("connects again by itself, once no test is running", said)
 
     def test_the_librarys_other_topics_are_still_never_read(self):
         self.pub("double[]", C.LIVE_STEER_DEG, [99.0] * 4)
         self.started()
         self.assertEqual(self.link.get("int", C.PROTOCOL), 0)
         self.assertEqual(self.link.get("double[]", C.LIVE_STEER_DEG), [])
-        self.assertFalse(self.link.has_harness(), "the link stays what it was until the person connects again")
+        self.assertFalse(self.link.has_harness(), "the link stays what it was: the app makes a new one (decision 538)")
 
     def test_a_link_asked_to_be_read_only_says_that(self):
         self.link.asked = True
@@ -133,7 +133,7 @@ class Connecting(unittest.TestCase):
                 pass
 
         S = server.S
-        keep = (S.link, S.target, S.connect_error)
+        keep = (S.link, S.target, S.connect_error, S.wanted)
         made = mock.Mock(readonly=True, asked=None)
         try:
             S.link = None
@@ -141,7 +141,7 @@ class Connecting(unittest.TestCase):
                 self.assertTrue(S.connect("host", "127.0.0.1", **how))
             return S.link
         finally:
-            S.link, S.target, S.connect_error = keep
+            S.link, S.target, S.connect_error, S.wanted = keep
 
     @unittest.skipIf(L.ntcore is None, "pyntcore not installed")
     def test_no_library_yet_is_not_asked(self):
@@ -160,10 +160,9 @@ class TheWords(unittest.TestCase):
         with open(os.path.join(WEB, name), encoding="utf-8") as fh:
             return fh.read()
 
-    def test_the_page_says_why_as_it_connects_and_when_the_library_starts(self):
+    def test_the_page_says_why_as_it_connects(self):
         app = self.read("app.js")
         self.assertIn("if (r.readonly && r.message) App.toast(r.message, 14000);", app)
-        self.assertIn("if (libraryNow && !App.libraryNowSaid) App.toast(st.readonly_why, 14000);", app)
 
     def test_nothing_on_the_page_says_the_code_has_no_library(self):
         for name in ("app.js", "match.js", "tips.js"):

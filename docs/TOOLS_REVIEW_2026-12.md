@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 537)
+## Through the night (2026-12-26 to 27, decisions 475 to 538)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1073,6 +1073,16 @@ Looked at and left alone, so nobody chases them again:
   come 0.0 to 0.4 s before the record where the robot stops. In the other two the link was poor and
   the records went on repeating the last thing heard for 3.8 and 7.0 s. So a message can be set
   beside the numbers at its own time, as the timeline does.
+
+- **538. The connection follows what the robot is running.** (Stuart 12-28: yes.) A robot that drops
+  already came back on the same connection by itself; the page now says so while it waits, and says when
+  the robot is back. Three other cases didn't follow. A read-only connection stayed read-only after the
+  library started: it now connects in full by itself. Code that came back without the library, such as a
+  deploy from the team's own project, kept a "full" connection whose test buttons sent to nobody: after
+  30 s without the library it turns read-only and says why. The real robots take 10 to 17 s to start
+  theirs, so a restart never sets it off. A library that speaks another protocol ends the connection
+  with the reason. It never happens during a test or a tune, never starts one, and where the robot is
+  gets asked again. *Checked against a stand-in robot, not a real one.*
 
 ## When the robots are back, in order
 
