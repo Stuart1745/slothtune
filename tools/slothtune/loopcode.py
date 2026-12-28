@@ -68,10 +68,69 @@ def unseen_sensors(project):
     return F
 
 
+# Decision 557: a method the robot runs every loop, and a SPARK the file makes.
+EVERY_LOOP = re.compile(r"\bvoid\s+(\w*[pP]eriodic|execute)\s*\(\s*\)\s*\{")
+SPARK_MADE = re.compile(r"\b(\w+)\s*=\s*new\s+Spark(?:Max|Flex)\s*\(")
+CONFIGURE = re.compile(r"\b(\w+)\s*\.\s*configure(?:Async)?\s*\(")
+
+
+def _every_loop(src):
+    """The stretches of a file (comments out) the robot runs every loop: ``[(start, end, method)]``."""
+    out = []
+    for m in EVERY_LOOP.finditer(src):
+        depth, i = 1, m.end()
+        while i < len(src) and depth:
+            depth += {"{": 1, "}": -1}.get(src[i], 0)
+            i += 1
+        out.append((m.end(), i, m.group(1)))
+    return out
+
+
+def unsaved_sparks(project):
+    """Decision 557: a SPARK set up without saving, which restarts with its old settings, and one saved every
+    loop. REV's page "Configuring a SPARK" says to save as the program starts and not while it runs."""
+    from .yagslcfg import _f
+    F = []
+    for rel, raw in sorted((getattr(project, "java", None) or {}).items()):
+        if "PersistParameters" not in raw or "slothtune" in rel.replace("\\", "/").lower().split("/"):
+            continue
+        src, name = no_comments(raw), os.path.basename(rel)
+        loops, saved, unsaved, late = _every_loop(src), set(), [], []
+        for m in CONFIGURE.finditer(src):
+            said = re.search(r"\bk(No)?PersistParameters\b", " ".join(systems._arguments(src, m.end())))
+            at = next((x for a, b, x in loops if a <= m.start() < b), None)
+            if said and not said.group(1):
+                saved.add(m.group(1))
+                if at:
+                    late.append((m.group(1), at))
+            elif said:
+                unsaved.append(m.group(1))
+        made = set(SPARK_MADE.findall(src))
+        # A SPARK saved under another name (a loop over them all) could be any of them: nothing is said then.
+        left = [n for n in dict.fromkeys(unsaved) if n in made and n not in saved] if saved <= made else []
+        if left:
+            many = len(left) > 1
+            F.append(_f("warn", "spark_not_saved", f"{name}: {', '.join(left)} {'lose' if many else 'loses'} "
+                        f"{'their' if many else 'its'} settings if {'a SPARK' if many else 'the SPARK'} restarts",
+                        "It is set up with kNoPersistParameters, so its limit, direction and gains are not saved in it. A breaker "
+                        "trip, a loose power wire or a brownout restarts it, and it runs the rest of the match on whatever was "
+                        "saved before.",
+                        {"kind": "manual", "file": rel, "instruction": "Where the code sets it up as it starts, use "
+                         "PersistMode.kPersistParameters. Keep kNoPersistParameters for a change made while the robot runs."}))
+        if late:
+            who, method = late[0]
+            F.append(_f("warn", "spark_saved_running", f"{name} saves {who}'s settings in {method}(), which runs every loop",
+                        "Saving takes the SPARK a long time, and the robot's loop waits for it: every motor gets its next command "
+                        "late.",
+                        {"kind": "manual", "file": rel, "instruction": "Set it up once, in the constructor. For a change while the "
+                         "robot runs, make it only when it changes, with PersistMode.kNoPersistParameters."}))
+    return F
+
+
 def findings(project):
     """Rows for the configuration check (:func:`yagslcfg.lint`), one of each kind for a file."""
     from .yagslcfg import _f
-    F = unseen_sensors(project)
+    F = unseen_sensors(project) + unsaved_sparks(project)
     for rel, raw in sorted((getattr(project, "java", None) or {}).items()):
         if "setSetpoint" not in raw and "setReference" not in raw:
             continue

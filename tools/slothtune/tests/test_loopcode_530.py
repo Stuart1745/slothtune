@@ -34,6 +34,48 @@ def sends(volts, mode="kPosition"):
     return f"next.position, ControlType.{mode}, ClosedLoopSlot.kSlot0, {volts}, ArbFFUnits.kVoltage"
 
 
+class SavedSettings(unittest.TestCase):
+    """Decision 557: a SPARK's settings are saved as the code starts, and not while it runs."""
+    KEEP = "ResetMode.kResetSafeParameters, PersistMode.kPersistParameters"
+    DROP = "ResetMode.kResetSafeParameters, SparkBase.PersistMode.kNoPersistParameters"
+
+    def rows(self, setup, more=""):
+        src = ("class Lift { private final SparkMax motor = new SparkMax(9, MotorType.kBrushless); private final SparkFlex roller = "
+               "new SparkFlex(10, MotorType.kBrushless); Lift() { " + setup + " } " + more + " }")
+        return loopcode.findings(types.SimpleNamespace(java={"Lift.java": src}))
+
+    def test_one_set_up_without_saving_is_named(self):
+        f = self.rows(f"motor.configure(config, {self.DROP}); roller.configure(config.inverted(true), {self.KEEP});")
+        self.assertEqual([(x["id"], x["level"]) for x in f], [("spark_not_saved", "warn")])
+        self.assertEqual(f[0]["title"], "Lift.java: motor loses its settings if the SPARK restarts")
+        f = self.rows(f"motor.configure(config, {self.DROP}); roller.configureAsync(config, {self.DROP});")
+        self.assertEqual(f[0]["title"], "Lift.java: motor, roller lose their settings if a SPARK restarts")
+
+    def test_saved_at_the_start_and_changed_later_is_right(self):
+        coast = f"void coast() {{ motor.configure(coast, {self.DROP}); }}"
+        self.assertEqual(self.rows(f"motor.configure(config, {self.KEEP}); roller.configure(config, {self.KEEP});", coast), [])
+
+    def test_what_it_cant_read_plainly_says_nothing(self):
+        every = f"for (SparkBase s : all) {{ s.configure(config, {self.KEEP}); }}"
+        self.assertEqual(self.rows(every, f"void coast() {{ motor.configure(coast, {self.DROP}); }}"), [])
+        self.assertEqual(self.rows("motor.configure(config, reset, persist); // kNoPersistParameters"), [])
+        self.assertEqual(self.rows(f"other.configure(config, {self.DROP});"), [], "a SPARK made in another file")
+
+    def test_saving_every_loop_is_named(self):
+        keep = f"motor.configure(config, {self.KEEP});"
+        for method in ("periodic", "teleopPeriodic", "execute"):
+            f = self.rows("", f"public void {method}() {{ if (a) {{ b(); }} {keep} }}")
+            self.assertEqual([x["id"] for x in f], ["spark_saved_running"], method)
+            self.assertIn(f"in {method}()", f[0]["title"])
+        self.assertEqual(self.rows("", f"void periodic() {{ if (a) {{ b(); }} }} void setUp() {{ {keep} }}"), [])
+
+    def test_the_robots_and_examples_save_theirs(self):
+        for robot in ("Peashooter", "Black team", "Examples"):
+            p = yagslcfg.Project(os.path.join(REPO, robot))
+            self.assertTrue(any("kPersistParameters" in s for s in p.java.values()) or robot == "Peashooter", robot)
+            self.assertEqual([f["title"] for f in loopcode.unsaved_sparks(p)], [], robot)
+
+
 class Sensors(unittest.TestCase):
     def rows(self, body, name="Feeder.java"):
         src = "class Feeder { private final DigitalInput beam = new DigitalInput(0); " + body + " }"

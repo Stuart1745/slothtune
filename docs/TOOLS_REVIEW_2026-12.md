@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 556)
+## Through the night (2026-12-26 to 27, decisions 475 to 557)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1171,6 +1171,12 @@ Looked at and left alone, so nobody chases them again:
   reads as zeros. The robot now marks the settings whose read ended in an error, and neither check judges those. Checked in the
   simulator: all ten controllers' settings are in the log, and none is marked. *Not run on a robot, so what REVLib gives for a
   SPARK that isn't there is from reading its code. Needs a deploy.* Recommendation: keep.
+- **557. Code that doesn't save a SPARK's settings is pointed out.** A SPARK that restarts in a match (a breaker, a loose power
+  wire, a brownout) comes back with what its flash holds. Code that sets it up with kNoPersistParameters never put its limit,
+  direction or gains there. REV's page [Configuring a SPARK](https://docs.revrobotics.com/revlib/spark/configuring-a-spark) says
+  to save as the program starts, and not while it runs, because saving is slow and blocks. The configuration check now names a
+  SPARK whose file never saves it, and one saved in a method that runs every loop. Code it can't read plainly gets no row. Both
+  robots and the examples already do it right. Recommendation: keep.
 
 ## When the robots are back, in order
 
