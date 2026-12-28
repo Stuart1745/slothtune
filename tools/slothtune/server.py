@@ -1631,7 +1631,7 @@ def _keeps_records():
     return os.environ.get("SLOTHTUNE_UXLOG") != "0"
 
 
-def _flags_kept():
+def _flags_kept(live=None):
     """Decision 424: keeps what the live watch flags, and returns what the record says of each flag on
     this robot (``{"rule|module": {"word", "label", "text"}}``). The simulator's flags are not kept. The
     record is read again only when a line was written."""
@@ -1641,7 +1641,8 @@ def _flags_kept():
         env = S.link.environment().get("active")
         if not robot or env == "SIM" or not _keeps_records():
             return {}
-        S.flaglog.update(S.flags, robot, S.link.get("int", C.BOOT_ID) or None, env)
+        S.flaglog.update(S.flags, robot, S.link.get("int", C.BOOT_ID) or None, env,
+                         (live or {}).get("mode") not in ("DISABLED", "ESTOP", "UNKNOWN", None))
         mark = (robot, S.flaglog.changed, time.strftime("%Y%m%d"))
         if S.flag_seen[0] != mark:
             S.flag_seen = (mark, flaglog.flag_history(flaglog.read(S.flaglog.path), robot))
@@ -1947,7 +1948,7 @@ def api_live(_):
     S.flags = S.monitor.update(live, names, S.link.environment().get("active"))
     S.feed_sample(live, S.wiring_map())
     _watch_robot_messages()
-    return {"connected": S.link.is_connected(), "live": live, "flags": S.flags, "flag_history": _flags_kept(),
+    return {"connected": S.link.is_connected(), "live": live, "flags": S.flags, "flag_history": _flags_kept(live),
             "readonly": standardnt.is_readonly(S.link),
             "status": S.link.status(), "test": S.test_state, "names": names,
             "locations": S.link.robot_info()["locations"],

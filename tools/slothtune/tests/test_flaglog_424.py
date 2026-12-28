@@ -74,10 +74,13 @@ class Kept(unittest.TestCase):
         self.assertEqual([r["active_s"] for r in self.rows() if r.get("rule")], [9.0])
         self.assertEqual(self.rec.open, {})
 
-    def day(self, i, flags, n=1):
-        """A watched day ``i`` days after the first, with these flags raised ``n`` times."""
+    def day(self, i, flags, n=1, ran=FL.ENABLED_S + 1):
+        """A watched day ``i`` days after the first, with these flags raised ``n`` times, enabled for ``ran`` s."""
         self.clock.t = T0 + i * DAY
         rec = FL.Recorder(self.path, self.clock)
+        for _ in range(int(ran) + 1):
+            rec.update([], "Robo", enabled=True)
+            self.clock.t += 1
         for _ in range(n):
             rec.update(flags, "Robo")
             self.clock.t += 5
@@ -110,6 +113,34 @@ class Kept(unittest.TestCase):
         h = self.history()
         self.assertEqual((h["dropout|FL"]["word"], h["dropout|BR"]["word"]), ("again", "new"))
         self.assertEqual(FL.flag_history(self.rows(), "Other"), {})
+
+    def test_a_day_it_only_sat_there_does_not_count(self):
+        """Decision 600: two days on the bench, connected and disabled, don't make a flag gone."""
+        self.day(0, [])
+        self.day(1, [flag()])
+        self.day(2, [], ran=0)
+        self.day(3, [], ran=5)
+        h = self.history()["dropout|FL"]
+        self.assertEqual((h["word"], h["counts"]), ("new", [0, 1]))
+        self.day(4, [])
+        self.day(5, [])
+        self.assertEqual(self.history()["dropout|FL"]["word"], "gone")
+
+    def test_a_flag_on_a_disabled_robot_still_counts(self):
+        self.day(0, [])
+        self.day(1, [flag()], ran=0)
+        self.assertEqual(self.history()["dropout|FL"]["counts"], [0, 1])
+
+    def test_a_day_from_before_running_was_kept_counts_as_it_did(self):
+        FL._append(self.path, {"t": T0, "robot": "Robo", "kind": "day"})
+        self.day(1, [flag()])
+        self.assertEqual(self.history()["dropout|FL"]["counts"], [0, 1])
+
+    def test_far_apart_looks_are_not_enabled_time(self):
+        for _ in range(5):
+            self.rec.update([], "Robo", enabled=True)
+            self.clock.t += 60
+        self.assertEqual([r["kind"] for r in self.rows()], ["day"])
 
     def test_old_lines_are_dropped(self):
         self.day(0, [flag()])

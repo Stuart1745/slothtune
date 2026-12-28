@@ -8,7 +8,8 @@ Two small files beside the runs (``data/``), one line each:
 
 - ``live_flags.jsonl``: an EPISODE of one flag on one robot: when it began, how many times it was
   raised before it stayed clear for QUIET_S, and for how long in all. Plus one line for each day a
-  robot was watched at all, so a quiet day counts as a day without the flag.
+  robot was watched at all, and one once it had been enabled for ENABLED_S that day (decision 600): a
+  day it only sat there disabled can't say a flag was gone.
 - ``troubleshoot.jsonl``: a walk-through's outcome: the check that failed ("cause"), or every check
   passing ("clear").
 
@@ -32,6 +33,8 @@ OUTCOMES = os.path.join(runs.DATA, "troubleshoot.jsonl")
 KEEP_DAYS = 180
 QUIET_S = 30.0        # a flag clear this long has ended its episode
 DAYS = 10             # watched days looked back over
+ENABLED_S = 10.0      # a day counts as one without a flag once the robot was enabled this long
+POLL_S = 2.0          # polls further apart than this are not one stretch of enabled time
 SAME_S = 600.0        # the same outcome again within this long is the same walk-through
 _LOCK = threading.Lock()
 
@@ -89,17 +92,30 @@ class Recorder:
         self.path, self.clock = path or FLAGS, clock
         self.open = {}        # (robot, rule, module) -> its episode so far
         self.days = set()     # (robot, day) already written
+        self.on_s = {}        # (robot, day) -> seconds seen enabled, None once written
+        self.last_on = None   # when the robot was last seen enabled
         self.changed = 0      # bumps when a line is written: readers refresh then
 
-    def update(self, flags, robot, boot=None, env=None):
+    def _enabled(self, day, now, on):
+        """Counts the day's enabled time, and writes its line once there is enough of it."""
+        if on and self.last_on is not None and 0 < now - self.last_on <= POLL_S and self.on_s.get(day, 0.0) is not None:
+            self.on_s[day] = self.on_s.get(day, 0.0) + now - self.last_on
+            if self.on_s[day] >= ENABLED_S:
+                self.on_s[day] = None
+                _append(self.path, {"t": round(now, 1), "robot": day[0], "kind": "ran"})
+                self.changed += 1
+        self.last_on = now if on else None
+
+    def update(self, flags, robot, boot=None, env=None, enabled=False):
         if not robot:
             return
         now = self.clock()
         day = (robot, _day(now))
         if day not in self.days:
             self.days.add(day)
-            _append(self.path, {"t": round(now, 1), "robot": robot, "kind": "day"})
+            _append(self.path, {"t": round(now, 1), "robot": robot, "kind": "day", "ran": False})
             self.changed += 1
+        self._enabled(day, now, enabled)
         on = set()
         for f in flags or []:
             k = (robot, f.get("rule"), f.get("module"))
@@ -142,14 +158,16 @@ def flag_history(rows, robot, today=None):
     those of a match's troubles (``postmatch.trend``)."""
     from . import postmatch, runtrend
     mine = [r for r in rows if r.get("robot") == robot]
-    days = sorted({_day(r["t"]) for r in mine})[-DAYS:]
+    # Decision 600: a day counts when the robot ran, when it had a flag, or when its line is from before
+    # running was kept (no "ran" in it).
+    days = sorted({_day(r["t"]) for r in mine if r.get("kind") != "day" or "ran" not in r})[-DAYS:]
     if not days:
         return {}
     at = {d: i for i, d in enumerate(days)}
     per = {}
     for r in mine:
         d = _day(r["t"])
-        if r.get("kind") == "day" or d not in at or not r.get("rule"):
+        if r.get("kind") in ("day", "ran") or d not in at or not r.get("rule"):
             continue
         k = f"{r['rule']}|{r.get('module')}"
         per.setdefault(k, [0] * len(days))[at[d]] += int(r.get("n") or 1)
@@ -159,7 +177,7 @@ def flag_history(rows, robot, today=None):
         first = next(d for d, c in zip(days, counts) if c)
         out[k] = {"word": word, "label": {"new": "New", "every": "Every day", "again": "Again", "worse": "More often lately",
                                           "better": "Less often lately", "gone": "Gone lately", "once": ""}.get(word, ""),
-                  "text": f"{text} First on {runtrend.day_words(first, today)}; days are the ones this robot was watched in Sloth Tune.",
+                  "text": f"{text} First on {runtrend.day_words(first, today)}; days are the ones this robot ran while Sloth Tune watched.",
                   "days": days, "counts": counts}
     return out
 

@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 599)
+## Through the night (2026-12-26 to 27, decisions 475 to 600)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1348,6 +1348,11 @@ Looked at and left alone, so nobody chases them again:
   first log from a newer robot library made old troubles look new. The trend now skips a log enabled for under 10 s or without what the
   check reads, says how many it counted, and shows a dash in that log's box. The season view and the robot's alerts count the same way.
   Recommendation: keep.
+- **600. A stopped run, or a day on the bench, doesn't make a problem gone.** Of the 419 runs saved on this laptop, 51 were stopped
+  partway, by a person or a check, and each counted as a run without whatever it never got to measure: enough to call a problem "Gone",
+  and to be picked as "the last clean run" that What changed compares with. Only a run that finished now counts as one without, and a
+  stopped one still counts for what it did find. The live flags' record had the same fault with days: a robot connected but never enabled
+  made a flag "Gone lately". A day now counts once the robot has been enabled for 10 s. Recommendation: keep.
 
 ## When the robots are back, in order
 

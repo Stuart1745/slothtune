@@ -30,6 +30,7 @@ ROWS_MAX = 400        # runs of one test looked through for its sessions
 # Not followed: what is about the run itself (stopped, no data, a practice pod), and the battery,
 # which has a history of its own (the Battery screen).
 NOT_FOLLOWED = ("run.", "battery.")
+UNFINISHED = ("run.stopped", "run.no_data", "run.aborted")
 WORDS = {"new": "New", "every": "Every session", "again": "Back again", "worse": "More often lately",
          "better": "Less often lately", "gone": "Gone", "once": ""}
 
@@ -115,6 +116,12 @@ def tested(row, part):
     return part in (row.get("tested") or runs.tested_pods(row.get("module"), pods or [part]))
 
 
+def finished(row):
+    """Whether a run can say a problem was not there (decision 600): it ran to its end and recorded something.
+    A run stopped partway found nothing because it never got to look. One from before outcomes were kept counts."""
+    return row.get("outcome") in (None, "DONE") and not any(c[0] in UNFINISHED for c in row.get("codes") or [])
+
+
 def history(rows, upto=None, today=None):
     """What the sessions say of each problem.
 
@@ -137,7 +144,8 @@ def history(rows, upto=None, today=None):
     for k, it in seen.items():
         # Its own sessions: those with a run that tested its part (a one-pod run of another pod says
         # nothing of this one, neither that it was there nor that it had gone).
-        mine = [(s["day"], [r for r in s["runs"] if tested(r, it["part"])]) for s in S]
+        # Decision 600: nor does a run stopped partway, unless it found the problem before it stopped.
+        mine = [(s["day"], [r for r in s["runs"] if tested(r, it["part"]) and (finished(r) or k in keys_of(r))]) for s in S]
         mine = [(d, rr) for d, rr in mine if rr]
         counts = [sum(1 for r in rr if k in keys_of(r)) for _, rr in mine]
         shares = [c / len(rr) for c, (_, rr) in zip(counts, mine)]
@@ -279,13 +287,13 @@ def changed(clean, bad, prefixes=(), today=None):
 
 
 def clean_then_bad(rows, code, part=None, upto=None):
-    """The last run that tested ``part`` and went without ``code``, and the first run after it that
+    """The last finished run that tested ``part`` and went without ``code``, and the first run after it that
     had it (the start of the streak the run at ``upto`` is in): two run summaries, or None when the
     problem is in every run on record."""
     k = key(code, part)
     known = sorted((r for r in rows if r.get("codes") is not None and r.get("saved")
                     and (not upto or str(r["saved"]) <= str(upto))
-                    and tested(r, part)), key=lambda r: str(r["saved"]))
+                    and tested(r, part) and (finished(r) or k in keys_of(r))), key=lambda r: str(r["saved"]))
     has = [k in keys_of(r) for r in known]
     if not known or not has[-1]:
         return None
