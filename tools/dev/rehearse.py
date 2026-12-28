@@ -9,7 +9,8 @@ It builds the robot with this checkout's library, starts its simulator (no windo
 test with the arguments the app sends, and reads each result as the app does. A line a test: it finished and
 was read (OK), the robot refused it and said why (WARN: some need a part this robot or a simulator hasn't
 got), or it stopped, timed out, came back empty or could not be read (FAIL). Anything the robot's code threw
-is a FAIL too. The simulator has no friction, slip or real current, so the scores mean nothing: this finds a
+is a FAIL too, and so is a robot that refused every test, or one it says was sent to an earlier run of its
+program: nothing was rehearsed (decision 531). The simulator has no friction, slip or real current, so the scores mean nothing: this finds a
 test that is broken, not a robot that is. (Its steering jumps to the target, so a large step has no rise
 to time, with no friction the turning feedforward sometimes has no usable fit, and its field has pieces in
 the way, so a maneuver can end far from its plan.) Nothing is saved to the runs folder, and only a simulator this
@@ -33,6 +34,7 @@ import devlib as D
 
 sys.path.insert(0, D.TOOLS)
 PORT = 5810
+STALE = "earlier run of the robot program"      # the laptop's fault, never a part that is missing
 NOT_HERE = ("system_piece", "system_hold")      # they wait for a game piece, and a simulator has none
 BY_HAND = ("capture", "system_limits", "system_home")      # moved by hand: the app asks for it disabled
 ROBOTS = ("Peashooter", "Black team", "Examples")      # Examples: a lift, a pivot, a two-jointed arm, wheels
@@ -140,6 +142,7 @@ def tests(robot, only, s, keep):
         if not sim:
             return
         lk, project, said = sim
+        ran = refused = 0
         for name, test, args in plan(lk, only, project):
             before, t0 = len(said()), time.time()
             lk.sim_enable(test not in BY_HAND)
@@ -155,8 +158,11 @@ def tests(robot, only, s, keep):
             if threw:
                 s.line("fail", words + f"the robot's code said: {threw[0][:200]}")
             if not res.accepted:
-                s.line("warn", words + "refused. " + res.message[:200])
+                refused += 1
+                s.line("fail" if STALE in res.message or not res.message else "warn",
+                       words + "refused. " + (res.message[:200] or "It gave no reason."))
                 continue
+            ran += 1
             if res.outcome != "DONE" or not n:
                 s.line("fail", words + f"{res.outcome}, {n} samples, {took:.0f} s. {res.message[:200]}")
                 continue
@@ -169,6 +175,7 @@ def tests(robot, only, s, keep):
                 continue
             if not threw:
                 s.line("ok", words + f"{took:.0f} s, {n} samples. {str(rep.get('summary') or '')[:110]}")
+        s.line("ok" if ran else "fail", f"{robot}: {ran} tests ran, {refused} refused.")
 
 
 def tune_plan(lk, project):
@@ -251,7 +258,7 @@ def main(argv=None):
         print("       The tunes' runs: " + os.environ["SLOTHTUNE_DATA"])
     for robot in a.robot or ROBOTS:
         (tunes if a.tunes else tests)(robot, {x for x in a.only.split(",") if x}, s, a.keep)
-    return s.done("Every tune ended." if a.tunes else "Every test ran.")
+    return s.done("Every tune ended." if a.tunes else "Every test ran, or was refused for the reason on its line.")
 
 
 if __name__ == "__main__":

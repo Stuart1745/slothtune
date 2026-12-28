@@ -128,5 +128,7 @@ def check(alliances=("blue", "red"), connect_timeout=6.0):
     finally:
         ds.send_for(0.2, enabled=False)
         ds.close()
+        for sub in (pose, desired, control):      # decision 531: before their numbers are the next connection's
+            sub.close()
         L.ntcore.NetworkTableInstance.destroy(nt)
 

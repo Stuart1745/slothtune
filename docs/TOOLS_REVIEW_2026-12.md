@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 530)
+## Through the night (2026-12-26 to 27, decisions 475 to 531)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1008,6 +1008,12 @@ sessions). Two sweeps came back clean. Two found gaps.
   it, gravity sent by the code and by the SPARK, and a mode REVLib can't report. Each comes with the change to
   make. What it can't follow in the code it doesn't judge. It finds none in either robot today; it is for the
   code written for the next one.
+- **531. A connection that ended could break the next one.** NetworkTables gives a new connection the old one's
+  numbers. If anything still held the old one (a page asking for live values during a reconnect), freeing it
+  later ended the new one's readers: everything read zero and the robot refused every test as "sent to an
+  earlier run of the robot program". The rehearsal found it, going from one robot to the next, and then called
+  those refusals a pass. Both are fixed: a connection now lets go of everything when it closes, and a robot that
+  refuses every test fails the rehearsal. No saved session shows it.
 
 Looked at and left alone, so nobody chases them again:
 

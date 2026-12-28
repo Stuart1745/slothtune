@@ -232,6 +232,7 @@ class RobotLink:
     """One connection to one robot (or the simulator)."""
 
     readonly = False   # standardnt.StandardLink, for robot code without Sloth Tune's library, is True
+    _closed = False
 
     def __init__(self, hosts, client_name="slothtune"):
         if ntcore is None:
@@ -278,21 +279,42 @@ class RobotLink:
         defaults = {"double": float("nan"), "int": 0, "bool": False, "str": "", "double[]": [],
                     "str[]": [], "bool[]": []}
         d = defaults[kind] if default is None else default
+        if self._closed:
+            return d
         return _call(self._sub(kind, name, d), "get")
 
     def put(self, kind, name, value):
         with self._lock:
-            _call(self._pub(kind, name), "set", value)
+            if not self._closed:      # its number may be the next robot's connection by now
+                _call(self._pub(kind, name), "set", value)
 
     def flush(self):
-        _call(self.inst, "flush")
+        if not self._closed:
+            _call(self.inst, "flush")
 
     def close(self):
+        """Ends the connection. A closed link reads defaults and writes nothing.
+
+        Decision 531: ntcore gives the next connection this one's number, and its readers the same numbers
+        too. A reader left for Python to free later then ended the new connection's reader of the same
+        number: it read 0 from then on, and the robot refused every test as one "sent to an earlier run of
+        the robot program". So every reader and writer is closed here, while the numbers are still ours.
+        """
+        if self._closed:
+            return
         self.stop_heartbeat()
         try:
             _call(self.inst, "stopClient")
         except Exception:  # noqa: BLE001 - closing must never raise
             pass
+        with self._lock:
+            self._closed = True
+        held = [*self._subs.values(), *self._pubs.values(), *getattr(self, "_generic", {}).values(), self._everything]
+        for h in held:
+            try:
+                h.close()
+            except Exception:  # noqa: BLE001
+                pass
         # ntcore keeps at most 16 instances in a process; one never destroyed stays counted, so a
         # page that connected 16 times could never connect again.
         try:
@@ -304,7 +326,7 @@ class RobotLink:
 
     # ------------------------------------------------------------------ connection
     def is_connected(self):
-        return bool(_call(self.inst, "isConnected"))
+        return not self._closed and bool(_call(self.inst, "isConnected"))
 
     def wait_connected(self, timeout=6.0):
         end = time.time() + timeout

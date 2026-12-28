@@ -67,7 +67,7 @@ it feeds the roboRIO and that kept running (decision 492).
 | ☐ | On blocks, enabled: unplug one controller's CAN for a moment. Then pull the log. | After the match names that controller (477), and the log has the hub's current for every port. |
 | ☐ | On that row press **Troubleshoot it step by step**. | It opens on "CAN plugs latched", with what the log saw (505). |
 | ☐ | On blocks, open "A module shakes, buzzes or twitches" and run the test it asks for. | The check shows what the run found, and the record has the run (464 to 472). |
-| ☐ | One mechanism's step test and measuring run, after the library is deployed (the shooter on the roboRIO 1 robot). | The run is judged and nothing is refused. On an arm or lift, "told" is in the run, so its own profile isn't read as lag (527). |
+| ☐ | One mechanism's step test and measuring run, after the library is deployed (one mechanism is enough). | The run is judged and nothing is refused. On an arm or lift, "told" is in the run, so its own profile isn't read as lag (527). |
 | ☐ | Before a Tune everything, note the time the start window gives. | It ends inside it, pauses aside (524). If not, write down what it took. |
 | ☐ | One drive tune with "Fewer feedforward runs when they agree" ticked, then untick it. | How many runs a real robot's wheels take to settle (453). |
 | ☐ | After saving any mechanism table (Systems, Shape and limits), deploy. | The page says the robot has loaded the saved table. |
