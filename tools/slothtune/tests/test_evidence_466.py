@@ -305,7 +305,7 @@ class AskedAgain(Case):
 
     def test_the_page_holds_its_own_question_back_while_a_problem_opens(self):
         js = (WEB / "trouble.js").read_text(encoding="utf-8")
-        opens = js[js.index("let opening = false;"):js.index("async function openNow(id)")]
+        opens = js[js.index("let opening = false;"):js.index("async function openNow(id, log)")]
         self.assertIn("opening = true;", opens)
         self.assertIn("finally { opening = false; }", opens)
         self.assertIn("if (trShown && current && !opening) refreshEvidence();", js)
@@ -331,7 +331,7 @@ class Page(unittest.TestCase):
         self.assertIn("value: !r.now", fix)
 
     def test_a_findings_own_fix_sits_with_the_finding(self):
-        found = self.js[self.js.index("function evidenceHtml(k, i)"):self.js.index('if (k.suggest === "no")')]
+        found = self.js[self.js.index("function knownHtml(k, i)"):self.js.index('if (k.suggest === "no")')]
         self.assertIn("${findingFixesHtml(k, i)}</div>", found, "in the box that names it: in view at the small window")
         self.assertIn("By hand, in ${esc(f.file)}:", self.js)
 

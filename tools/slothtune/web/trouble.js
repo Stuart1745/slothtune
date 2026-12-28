@@ -502,7 +502,7 @@ const Trouble = (() => {
     if (!w) return;
     w.append(lcPanel, lcDetail);
     lc = lc || LogCheck.create({ panel: lcPanel, detail: lcDetail, key: "lc", shop: true, closeLabel: null, autoOpen: true,
-      symptom: id => open(id), active: () => trShown && homeView === "logs" && !current });
+      symptom: (id, log) => open(id, log), active: () => trShown && homeView === "logs" && !current });
     lc.paint();
   }
   // On a laptop screen the problem views fit the work area, scrolling inside themselves (style.css
@@ -726,17 +726,20 @@ const Trouble = (() => {
   // While a problem opens, the tab's own refresh waits: it would ask about the problem being left,
   // and its answer, landing second, would make that one's case the open one again.
   let opening = false;
-  async function open(id) {
+  // ``log`` (decision 505): opened from a problem the match logs show, { check, said }.
+  let logFirst = false;   // its check is asked first, until a person goes back to another
+  async function open(id, log) {
     opening = true;
-    try { await openNow(id); } finally { opening = false; }
+    try { await openNow(id, log); } finally { opening = false; }
   }
-  async function openNow(id) {
+  async function openNow(id, log) {
     App.show("trouble");
     // Back returns to the list it was picked from: Start here, or every problem grouped.
     if (homeView !== "all") homeView = "symptoms";
     // Decision 464: the problem opens with its case: a new one, or the one left open, answers and all.
-    const r = await App.api("/api/trouble/case", { action: "open", symptom: id }).catch(() => null);
+    const r = await App.api("/api/trouble/case", { action: "open", symptom: id, ...(log ? { log } : {}) }).catch(() => null);
     const ev = r && r.ev;
+    logFirst = true;
     if (!ev || !Array.isArray(ev.checks)) {
       App.toast((r && r.error) || "Couldn't open that problem.", 6000);
       current = null;
@@ -1022,7 +1025,9 @@ const Trouble = (() => {
       }).join("")}</ol></li>`).join("")}</ol>`;
   }
   // What the tool already knows about this check, in words; color carries only the result.
-  function evidenceHtml(k, i) {
+  // Decision 505: what sent the person here, over anything else known about the check.
+  const evidenceHtml = (k, i) => (k.from_log && k.auto_answer !== "no" ? `<div class="ts-note warn" data-tip="trouble.from-log" data-quiet><b>The logs point here:</b><span>${esc(k.from_log)}</span></div>` : "") + knownHtml(k, i);
+  function knownHtml(k, i) {
     if (k.auto_answer === "no") return `<div class="ts-note bad" data-tip="trouble.found" data-quiet><b>The tool found: not fine.</b><span>${esc((k.evidence || []).join(", "))}</span>${findingFixesHtml(k, i)}</div>`;
     // Decisions 466 and 468: a warning from the network check, or a run made for this case, suggests
     // the answer and shows why. A suggestion: the person still presses Yes or No.
@@ -1092,7 +1097,10 @@ const Trouble = (() => {
     const c = current;
     const firstOpen = answers.findIndex(a => a === null);
     const failed = answers.indexOf("no");
-    const at = failed >= 0 ? failed : firstOpen;
+    // Decision 505: the check the logs point at, until it is ruled out: before one the robot's files fail
+    // (a current limit a little high has nothing to do with a controller that left the CAN bus).
+    const said = logFirst ? c.checks.findIndex((k, i) => k.from_log && answers[i] !== "yes") : -1;
+    const at = said >= 0 ? said : failed >= 0 ? failed : firstOpen;
     const k = at >= 0 ? c.checks[at] : null;
     // Its picture: the robot itself for a hand test (decision 116), else where to look on FIRST's drawing.
     const robotAt = k && k.handtest ? at : -1;
@@ -1220,6 +1228,7 @@ const Trouble = (() => {
 
   // A step already answered, opened again: it and every step after it are asked again.
   function reopen(i) {
+    logFirst = false;
     answers[i] = null;
     for (let k = i; k < answers.length; k++) overs.delete(k);
     for (let k = i + 1; k < answers.length; k++) answers[k] = current.checks[k].auto_answer || null;

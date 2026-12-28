@@ -1563,6 +1563,7 @@ def api_trouble_case(body):
 
     - ``open`` (symptom): the problem's checks with their evidence, as /api/diagnose gives them, and its
       case: the one left open, with its answers, or a new one. ``recheck`` is the same, asked again.
+      ``log`` (check, said): what After the match saw, when it was opened from there (decision 505).
     - ``answer`` (check, a): a person's Yes or No; with no ``a`` the check is asked again (``after``: and
       every check behind it; ``why``: "fixed" after a fix).
     - ``note`` (text); ``close`` (result: fixed or not_fixed, text); ``reopen`` (id); ``leave``.
@@ -1580,8 +1581,10 @@ def api_trouble_case(body):
             # Asked again by a page that has since left this problem, for another or for the list: its
             # answer can land second. Today's evidence, and the open case (or none) stays as it is.
             return dict(none, stale=True)
+        log = body.get("log") if isinstance(body.get("log"), dict) else None
         if not (_keeps_cases() and robot):
             S.case = None
+            diagnose.from_log(ev, log)
             return none
         # Only opening the problem starts a case: asked again after its case was closed, none is made.
         c, resumed = caselog.open_case(robot, sid, ev.get("title"), _case_snapshot(), create=action == "open")
@@ -1590,7 +1593,8 @@ def api_trouble_case(body):
         S.case_left = None
         mine = S.case if S.case and S.case["id"] == c["id"] else {}
         S.case = {"id": c["id"], "robot": robot, "symptom": sid, "touched": time.time(), "gains": mine.get("gains"),
-                  "boot": mine.get("boot")}
+                  "boot": mine.get("boot"), "log": log or mine.get("log")}
+        diagnose.from_log(ev, S.case["log"])
         _case_gains()
         # Decision 468: a run made for this case suggests the answer of the check that asked for it.
         diagnose.fresh_runs(ev, {e.get("file") for e in c["entries"] if e.get("kind") == "run" and e.get("file")})

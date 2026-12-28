@@ -817,7 +817,8 @@ const LogCheck = (() => {
       const xb = $(".pmd-x", o.detail);
       if (xb) xb.onclick = close;
       const tb = $(".pmd-tr", o.detail);
-      if (tb) tb.onclick = () => o.symptom(x.symptom);
+      // Decision 505: on the check this problem's evidence points at, with what the logs saw beside it.
+      if (tb) tb.onclick = () => o.symptom(x.symptom, x.check ? { check: x.check, said: x.title + (x.worst ? ` (${x.worst})` : "") } : null);
     }
 
     function close() {

@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 504)
+## Through the night (2026-12-26 to 27, decisions 475 to 506)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -892,6 +892,12 @@ sessions). Two sweeps came back clean. Two found gaps.
 - **504. "Hide default commands" hides their steps too.** A default command made of steps left the
   steps on the timeline, and in the search for what the problems bunch up under. (503, a graph
   style with a tick for every logged value, was offered and turned down: AdvantageScope has it.)
+- **505. After the match opens the right check.** Most of its problems had no way into Troubleshoot.
+  Now each one that has a problem there opens it on the check its evidence points at (a controller
+  off the bus: the CAN plugs), with what the logs saw beside the question. It answers nothing by
+  itself: a log can't see whether a plug is latched.
+- **506. "A motor does nothing" asks about the CAN bus first.** It never did, and a controller with
+  no power or no CAN is the commonest cause. The logs' own words about it answer the question.
 
 Looked at and left alone, so nobody chases them again:
 

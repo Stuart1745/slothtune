@@ -439,7 +439,8 @@ def _power_issues(found, matches):
                       "title": f"Battery {bid} sags more than the others", "what": f"{cat['what']} Here: {why}.",
                       "counts": counts, "trend": word or "once", "trend_text": sentence, "worst": None,
                       "evidence": [dict(tally)], "where": [f"Battery {bid}: its lugs, its leads and its SB50, then the battery."],
-                      "causes": list(cat["causes"]), "learn": list(cat["learn"]), "symptom": None, "from": "logs"})
+                      "causes": list(cat["causes"]), "learn": list(cat["learn"]), "symptom": cat["symptom"],
+                      "check": cat["check"], "from": "logs"})
 
 
 def _causes_seen(causes, seen):
@@ -1018,7 +1019,7 @@ CATALOG = {
         "learn": ["current_limit", "heat_estimate"]},
     # Decision 320: the robot asks its radio how it is every 5.81 s; these read its answers.
     "radio_lost": {
-        "title": "The radio stopped answering the roboRIO", "level": "bad", "symptom": "comms_drops",
+        "title": "The radio stopped answering the roboRIO", "level": "bad",
         "what": "The roboRIO kept running and logging, but its radio stopped answering: while it was silent the "
                 "robot had no link to the Driver Station. About a minute silent is the radio restarting; a few "
                 "seconds is the cable between them.",
@@ -1035,7 +1036,6 @@ CATALOG = {
         "learn": ["robot_network", "radio_program", "wiggle_test"]},
     "log_cut": {
         "title": "The log stops while the robot was enabled: the roboRIO restarted", "level": "bad",
-        "symptom": "cuts_out",
         "what": "The robot code's log ends mid-run, while the robot was enabled: the roboRIO lost power or rebooted, "
                 "or the robot code crashed. A roboRIO is back in about 30 s; a radio restart instead leaves the log "
                 "running with the radio silent.",
@@ -1103,7 +1103,7 @@ CATALOG = {
     # Decision 476: what the robot code and its libraries said in words (dslog.told_findings). ``title_sub``
     # is the title when the trouble names one device.
     "code_crash": {
-        "title": "The robot code crashed", "level": "bad", "symptom": "no_robot_code",
+        "title": "The robot code crashed", "level": "bad",
         "what": "The robot code stopped with an error and had to start again. While it is down nothing on the robot "
                 "runs, and a crash as the code starts means it never ran at all. The Driver Station's messages name "
                 "the error and the line it came from.",
@@ -1120,7 +1120,7 @@ CATALOG = {
         "learn": []},
     # Decision 486: the roboRIO answered, and the robot code never reported.
     "no_code": {
-        "title": "The robot code never finished starting", "level": "bad", "symptom": "no_robot_code",
+        "title": "The robot code never finished starting", "level": "bad",
         "what": "The roboRIO answered the Driver Station and the robot code never reported, for far longer than the "
                 "15 s or so a start takes. The Driver Station showed No Robot Code, and the robot could not be enabled.",
         "causes": [
@@ -1139,7 +1139,6 @@ CATALOG = {
     # Decision 488: the robot library's own word for what its call costs each loop.
     "library_loop": {
         "title": "Sloth Tune's own library took over half of the robot's loop time", "level": "warn",
-        "symptom": "jerky",
         "what": "Sloth Tune's robot library times its own call in every robot loop, and says so in the Driver "
                 "Station's messages when it averages over 10 ms: half of the 20 ms the whole robot has. The robot's "
                 "own code is left the other half, so the loop runs late sooner, and a late loop sends the motors "
@@ -1159,7 +1158,7 @@ CATALOG = {
     # Decision 489: the robot library's count of late loops, under whose time they were.
     "late_loops": {
         "title": "The robot's loop ran late, from more than one cause",
-        "title_sub": "The robot's loop ran late, mostly {sub}", "level": "warn", "symptom": "jerky",
+        "title_sub": "The robot's loop ran late, mostly {sub}", "level": "warn",
         "what": "Sloth Tune's robot library counts the loops that take half as long again as they should (30 ms or "
                 "more from one of its calls to the next) while the robot is enabled, and puts each under whatever "
                 "took half or more of its extra time: Java's garbage collector, its own call, or the robot's other "
@@ -1178,7 +1177,7 @@ CATALOG = {
         "learn": []},
     "spark_config": {
         "title": "A motor controller didn't answer when sent its settings",
-        "title_sub": "Didn't answer when sent its settings: {sub}", "level": "warn", "symptom": "motor_dead",
+        "title_sub": "Didn't answer when sent its settings: {sub}", "level": "warn",
         "what": "As the robot code started it sent this controller its settings, and the controller didn't answer in "
                 "time. A setting that wasn't taken keeps its old value, so the motor can run with the wrong current "
                 "limit, ramp or gains, or not report what the code reads.",
@@ -1197,7 +1196,7 @@ CATALOG = {
     # Decision 485: a controller's own reports stopped coming while the code ran.
     "spark_quiet": {
         "title": "A motor controller stopped reporting on the CAN bus",
-        "title_sub": "Stopped reporting on the CAN bus: {sub}", "level": "warn", "symptom": "motor_dead",
+        "title_sub": "Stopped reporting on the CAN bus: {sub}", "level": "warn",
         "what": "The robot code read a value from this controller, and the report that carries it had not come: REVLib "
                 "printed a timeout. The controller was off the CAN bus, for a moment or for good. While it doesn't "
                 "report, the code works from old readings, and its motor may do nothing the code asks.",
@@ -1217,7 +1216,7 @@ CATALOG = {
     "spark_kind": {
         "title": "The code names another kind of motor controller than the one there",
         "title_sub": "{sub}: the code names another kind of motor controller than the one there",
-        "level": "warn", "symptom": "motor_dead",
+        "level": "warn",
         "what": "REVLib found a controller at this CAN ID that is not the kind the code makes: a SPARK MAX where "
                 "the code says SPARK Flex, or the other way around. REVLib warns that some functions may not work.",
         "causes": [
@@ -1229,7 +1228,7 @@ CATALOG = {
         "learn": ["can_bus"]},
     "gyro_config": {
         "title": "The gyro didn't take its settings", "title_sub": "The Canandgyro ({sub}) didn't take its settings",
-        "level": "warn", "symptom": "gyro",
+        "level": "warn",
         "what": "As the robot code started it sent the Canandgyro its settings, and the gyro didn't confirm them all "
                 "in time. It runs on its old settings until the code starts again.",
         "causes": [
@@ -1241,7 +1240,7 @@ CATALOG = {
                "never reads.")],
         "learn": ["can_bus"]},
     "camera_gone": {
-        "title": "The robot code couldn't find the camera computer", "level": "warn", "symptom": "camera",
+        "title": "The robot code couldn't find the camera computer", "level": "warn",
         "what": "PhotonLib in the robot code looked for PhotonVision's camera computer and found none, or got no "
                 "answer from it, for more than a minute and a half. Without it the robot sees no tags, so its place "
                 "on the field comes from the wheels alone.",
@@ -1257,7 +1256,7 @@ CATALOG = {
         "learn": ["vision_pose", "robot_network"]},
     "camera_name": {
         "title": "PhotonVision has no camera by the code's name", "title_sub": "PhotonVision has no camera named {sub}",
-        "level": "warn", "symptom": "camera",
+        "level": "warn",
         "what": "PhotonVision was running, with other cameras, but none had the name the robot code asks for. The "
                 "code gets nothing from that camera.",
         "causes": [
@@ -1267,7 +1266,7 @@ CATALOG = {
                "the camera there at all?", "Re-seat its USB cable.")],
         "learn": ["vision_pose"]},
     "camera_version": {
-        "title": "PhotonLib and PhotonVision are different versions", "level": "warn", "symptom": "camera",
+        "title": "PhotonLib and PhotonVision are different versions", "level": "warn",
         "what": "The robot code's PhotonLib and the camera computer's PhotonVision are different releases. They must "
                 "be the same, or the code can't read what the camera sends.",
         "causes": [
@@ -1292,7 +1291,6 @@ CATALOG = {
         "learn": ["power_path"]},
     "comms_stop": {
         "title": "The roboRIO switched the motors off: it had stopped hearing the Driver Station", "level": "bad",
-        "symptom": "comms_drops",
         "what": "The roboRIO heard nothing from the Driver Station for long enough that it switched every motor off "
                 "until it heard it again, and counted it (the Driver Station's CAN/Power tab: Comms Faults). On the "
                 "floor that is a twitch or a short stop, even when the Driver Station never showed the link as lost.",
@@ -1309,7 +1307,7 @@ CATALOG = {
                "Close what the match doesn't need, plug the laptop in, and turn off the adapter's power saving.")],
         "learn": ["robot_network"]},
     "ds_laptop": {
-        "title": "The Driver Station laptop fell behind", "level": "warn", "symptom": "jerky",
+        "title": "The Driver Station laptop fell behind", "level": "warn",
         "what": "The Driver Station said it wasn't keeping up with the rate it must send the robot its packets. The "
                 "sticks then reach the robot late, and the robot can stutter.",
         "causes": [
@@ -1322,7 +1320,7 @@ CATALOG = {
         "learn": []},
     # Decision 482: the Driver Station's own reading of its laptop's battery.
     "ds_battery": {
-        "title": "The Driver Station laptop ran on battery", "level": "warn", "symptom": "comms_drops",
+        "title": "The Driver Station laptop ran on battery", "level": "warn",
         "what": "The Driver Station's own reading of its laptop's battery fell while the robot was connected: the "
                 "laptop was not on its charger. On battery, Windows can slow the laptop and let its Wi-Fi adapter "
                 "save power, and both make the link to the robot worse. It is listed when the battery got low, or "
@@ -1339,7 +1337,7 @@ CATALOG = {
         "learn": ["robot_network"]},
     # Decision 479. A person pressed it (or a keyboard did): something to ask about, not a part to repair.
     "estop": {
-        "title": "The robot was E-stopped", "level": "warn", "symptom": "wont_enable",
+        "title": "The robot was E-stopped", "level": "warn",
         "what": "An emergency stop switches every motor off at once and holds until the robot code restarts (Driver "
                 "Station, Diagnostics tab, Restart Robot Code, about 20 s; if it stays, Reboot roboRIO). On the "
                 "Driver Station laptop the space bar "
@@ -1357,6 +1355,33 @@ CATALOG = {
                "controllers beside the laptop, not on it.")],
         "learn": ["robot_mode"]},
 }
+
+# Decision 505: the Troubleshoot problem each of these is, and the check there its evidence points at (by its
+# short name). The page opens on that check, with what the logs saw beside it. Until then most had no link.
+LINKS = {
+    "brownout": ("cuts_out", "No brownouts under load"), "near_miss": ("cuts_out", "Battery 12.5 V at rest"),
+    "tired_battery": ("cuts_out", "Battery 12.5 V at rest"), "low_supply": ("cuts_out", "Powerpoles clicked and flush"),
+    "reboot": ("cuts_out", "Powerpoles clicked and flush"), "log_cut": ("cuts_out", "Powerpoles clicked and flush"),
+    "pdh_fault": ("cuts_out", "PDH terminals clamped"), "busoff": ("cuts_out", "CAN plugs latched"),
+    "can_errors": ("cuts_out", "CAN plugs latched"), "dropout": ("cuts_out", "CAN plugs latched"),
+    "pdh_gone": ("cuts_out", "CAN plugs latched"), "breaker": ("motor_hot", "Turns freely by hand"),
+    "guard": ("motor_hot", "Turns freely by hand"), "jam": ("motor_hot", "No jams, stall time 0"),
+    "motor_flag": ("motor_dead", "Controller free of faults"), "spark_kind": ("motor_dead", "Controller free of faults"),
+    "spark_config": ("motor_dead", "Controller on the CAN bus"), "spark_quiet": ("motor_dead", "Controller on the CAN bus"),
+    "overrun": ("jerky", "No loop overruns"), "ds_stall": ("jerky", "No loop overruns"),
+    "late_loops": ("jerky", "No loop overruns"), "library_loop": ("jerky", "No loop overruns"),
+    "ds_laptop": ("jerky", "Link steady in the log"), "ds_link": ("comms_drops", "Laptop on a cable at home"),
+    "comms_stop": ("comms_drops", "Laptop on a cable at home"), "ds_battery": ("comms_drops", "Adapter never paused"),
+    "ds_drop": ("comms_drops", "Radio power, Ethernet tight"), "radio_lost": ("comms_drops", "Radio power, Ethernet tight"),
+    "damage": ("hit_wall", None), "code_crash": ("no_robot_code", "Robot code running"),
+    "no_code": ("no_robot_code", "Robot code running"), "estop": ("wont_enable", "Not E-stopped"),
+    "gyro_config": ("gyro", "Gyro connected and ready"), "camera_gone": ("camera", "PhotonVision page opens"),
+    "camera_name": ("camera", "Camera name matches the code"), "camera_version": ("camera", "PhotonVision matches PhotonLib"),
+}
+# No problem in Troubleshoot is this one: its own causes say what to do.
+NO_LINK = ("tag", "no_match_log", "rio_storage", "rio_rail")
+for _kind, (_symptom, _check) in LINKS.items():
+    CATALOG[_kind].update(symptom=_symptom, check=_check)
 
 
 def _watch_causes(symptom):
@@ -1611,7 +1636,7 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
         out.append({"key": f"{kind}:{sub or ''}", "kind": kind, "level": level, "title": title, "what": what,
                     "counts": g["counts"], "trend": word, "trend_text": sentence, "worst": worst,
                     "evidence": evidence, "where": _where(kind, sub, wiring_map, g.get("pdh")), "causes": causes,
-                    "learn": learn, "symptom": symptom, "from": "logs"})
+                    "learn": learn, "symptom": symptom, "check": cat.get("check"), "from": "logs"})
     out = _merge_dropouts(out)
     _power_issues(out, matches)
     out.sort(key=lambda x: (LEVEL_RANK.get(x["level"], 2), TREND_RANK.get(x["trend"], 9), -sum(1 for c in x["counts"] if c)))

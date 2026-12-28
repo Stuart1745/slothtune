@@ -239,7 +239,7 @@ const Match = (() => {
     onOpen: () => { setHidden($("#mc-list", root), true); setHidden($("#mc-pmd", root), false); $(".mc", root).classList.add("pm-open"); },
     onClose: () => { setHidden($("#mc-pmd", root), true); setHidden($("#mc-list", root), false); $(".mc", root).classList.remove("pm-open"); },
     onRead: t => { logRead = t; update(); },
-    symptom: id => { App.show("trouble"); Trouble.open(id); },
+    symptom: (id, log) => { App.show("trouble"); Trouble.open(id, log); },
     active: () => shown && phase === "post",
   });
 

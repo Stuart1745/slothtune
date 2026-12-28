@@ -34,7 +34,7 @@ class OneChecker(unittest.TestCase):
         self.assertIn('${on("logs")} data-tip="trouble.logs">From the logs</button>', t)
         self.assertIn('key: "lc", shop: true, closeLabel: null, autoOpen: true', t)
         # Its problems open Troubleshoot's own step-by-step, in the same tab.
-        self.assertIn("symptom: id => open(id)", t)
+        self.assertIn("symptom: (id, log) => open(id, log)", t)
 
     def test_the_shop_asks_for_log_words(self):
         lc = read("logcheck.js")

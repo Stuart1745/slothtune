@@ -1006,6 +1006,17 @@ SYMPTOMS = [
         "looks_like": "A motor that should run does not, buzzes, cogs, or is clearly weaker than "
                       "its twin; or the Motors panel shows a flag next to it.",
         "checks": [
+            # Decision 506: a controller off the bus is the commonest reason a motor does nothing.
+            check("Does the robot hear its motor controller on the CAN bus?",
+                  "Wiring tab: find it along the chain. If it isn't heard, look at its LED: dark means no power "
+                  "reaches it, lit means its CAN cable.",
+                  DISABLED,
+                  "The controller has no power, or its CAN cable is loose or broken: nothing the code sends reaches it.",
+                  "LED off: its power plug, then its port on the PDH. LED lit: reseat its two CAN plugs, then "
+                  "the plugs of the controller before it in the chain.",
+                  {"type": "tab", "tab": "wiring", "why": "it shows every controller the robot hears, along the chain"},
+                  {"monitor": ["module_off_can"]}, tier=1, short="Controller on the CAN bus",
+                  figure={"src": "img/ts/can-break.svg", "alt": "A CAN chain from the roboRIO through three SPARKs to the PDH, the signal stopping at a loose plug; the devices past it are not heard."}),
             check("Is its controller free of faults?",
                   "Motors tab, the Why column; the SPARK's LED blinks orange or red on a fault.",
                   DISABLED,
@@ -2069,7 +2080,8 @@ MORE_EVIDENCE = {
     ("sim_ok_robot_wrong", "Every SPARK answers, no faults"): {"net": ["dslog-spark-config", "dslog-spark-kind",
                                                                        "dslog-can-gone"]},
     ("pod_not_moving", "Module's controllers on the bus"): {"net": ["dslog-spark-config", "dslog-can-gone"]},
-    ("motor_dead", "Controller free of faults"): {"net": ["dslog-spark-config", "dslog-spark-kind"]},
+    ("motor_dead", "Controller free of faults"): {"net": ["dslog-spark-kind"]},
+    ("motor_dead", "Controller on the CAN bus"): {"net": ["dslog-spark-config", "dslog-can-gone"]},
     ("gear_ratio", "Ratios and motors are real"): {"net": ["dslog-spark-kind"]},
     ("cuts_out", "CAN plugs latched"): {"net": ["dslog-can-gone"]},
     ("hit_wall", "CAN plugs latched"): {"net": ["dslog-can-gone"]},
@@ -2086,7 +2098,7 @@ MORE_EVIDENCE[("jerky", "Link steady in the log")]["net"].append("dslog-laptop-c
 # answers the checks that Sloth Tune's motor check saying so answers.
 for _key in (("nothing_moves", "Every SPARK on CAN"), ("sim_ok_robot_wrong", "Every SPARK answers, no faults"),
              ("pod_not_moving", "Module's controllers on the bus"), ("cuts_out", "CAN plugs latched"),
-             ("hit_wall", "CAN plugs latched")):
+             ("hit_wall", "CAN plugs latched"), ("motor_dead", "Controller on the CAN bus")):
     MORE_EVIDENCE[_key]["net"].append("dslog-spark-quiet")
 # Decision 486: the roboRIO answering with no robot code, for longer than a start takes, is that check itself.
 MORE_EVIDENCE[("no_robot_code", "Robot code running")]["net"].append("dslog-no-code")
@@ -2535,6 +2547,17 @@ def fresh_runs(ev, files):
             c["evidence"] = list(r["missed"])
         else:
             c.pop("evidence", None)
+    return ev
+
+
+def from_log(ev, log):
+    """Decision 505: the problem was opened from one the match logs show. ``log``: ``{"check", "said"}``,
+    the check its evidence points at and what the logs saw. That check carries the words as ``from_log``
+    and the page asks it first. It answers nothing: a log can't see whether a plug is latched."""
+    short, said = str((log or {}).get("check") or ""), str((log or {}).get("said") or "").strip()[:240]
+    for c in ev.get("checks") or []:
+        if said and c.get("short") == short:
+            c["from_log"] = said
     return ev
 
 
