@@ -140,6 +140,16 @@ def main(argv=None):
         s.line("ok" if new == "0" else "warn",
                f"Team code: {cfg['branch']} at {tip}; last synced {cfg['base'][:7]} on {cfg.get('synced', '?')}"
                + ("" if new == "0" else f"; {new} new commit(s): tools/dev/sync_team.py"))
+        # Decision 543: robot code on a branch the sync doesn't follow, newer than what was synced, went unseen.
+        at, more = int(D.git("log", "-1", "--format=%ct", cfg["base"], cwd=team)), []
+        for row in D.git("for-each-ref", "--sort=-committerdate", "--format=%(committerdate:unix) %(refname:short)", "refs/remotes/origin", cwd=team).splitlines():
+            when, ref = row.split(" ", 1)
+            if int(when) > at and "/" in ref and not ref.endswith("/HEAD") and ref != cfg["branch"]:
+                n = len(D.git("diff", "--name-only", cfg["base"], ref, "--", *cfg["dirs"], cwd=team).splitlines())
+                if n:
+                    more.append(f"{ref} ({n} files)")
+        if more:
+            s.line("warn", "Other team branches with newer robot code: " + ", ".join(more[:5]))
     except (OSError, KeyError, ValueError, RuntimeError) as e:
         s.line("warn", f"Team code: not checked ({e})")
 

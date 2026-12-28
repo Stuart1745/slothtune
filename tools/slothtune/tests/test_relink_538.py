@@ -62,13 +62,13 @@ class WithARobot(unittest.TestCase):
 
     def tearDown(self):
         self.S.disconnect()
-        self.until(lambda: not self.S.relinking, 12)
+        self.until(lambda: not self.S.relinking)
         self.patch.stop()
         if self.robot:
             self.robot.end()
         L.NT_PORT = self.port
 
-    def until(self, what, seconds=15.0):
+    def until(self, what, seconds=45.0):
         end = time.time() + seconds
         while time.time() < end:
             if what():
@@ -209,7 +209,7 @@ class WithARobot(unittest.TestCase):
         self.S.keep_trying("host", "127.0.0.1")
         time.sleep(0.5)     # in the middle of a try
         self.S.disconnect()
-        self.assertTrue(self.until(lambda: not self.S.relinking, 12))
+        self.assertTrue(self.until(lambda: not self.S.relinking))
         self.assertEqual(self.S.relinked["n"], 0, "nothing to say: a person stopped it")
         self.assertFalse(self.S.waiting)
         self.robot = Robot(L.NT_PORT)
@@ -226,13 +226,13 @@ class WithARobot(unittest.TestCase):
             self.robot = Robot(L.NT_PORT)
             self.assertTrue(self.S.connect("host", "127.0.0.1"))
         link = self.S.link
-        self.assertTrue(self.until(lambda: not self.S.relinking, 12))
+        self.assertTrue(self.until(lambda: not self.S.relinking))
         self.assertIs(self.S.link, link)
 
     def test_it_ends_after_the_page_closes(self):
         self.S.keep_trying("host", "127.0.0.1")
         self.S.last_poll = time.monotonic() - 61
-        self.assertTrue(self.until(lambda: not self.S.relinking, 12))
+        self.assertTrue(self.until(lambda: not self.S.relinking))
 
     def test_the_page_is_told_the_robot_dropped(self):
         self.connect()

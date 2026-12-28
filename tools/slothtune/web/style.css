@@ -840,6 +840,11 @@ table.t tr.history > td:first-child { box-shadow: inset var(--mark-w) 0 0 var(--
 .ut-code-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
 .ut-code-list li { border: 1px solid var(--rule); border-radius: 8px; padding: 6px 8px; display: grid; gap: 2px; }
 .ut-code-list li.best { border-color: var(--ok); background: var(--ok-bg); }
+/* Decision 542: this copy against the team's code, the list scrolling so the buttons stay in view. */
+.tc-list { max-height: 48vh; overflow: auto; margin-block: 8px; }
+.tc-list th[colspan] { text-align: left; }
+.tc-list td:first-child { width: 28px; }
+.modal-box:has(.tc-list) { width: min(900px, 96vw); max-width: none; }
 .ut-code-path { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 .ut-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 10px; margin-block: 8px; }
 .ut-form label { display: grid; gap: 2px; }

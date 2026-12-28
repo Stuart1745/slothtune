@@ -40,11 +40,13 @@ it feeds the roboRIO and that kept running (decision 492).
 
 | ✓ | Do | What should come of it |
 |---|---|---|
+| ☐ | Peashooter, **before the first deploy**: Utilities, Robot code, **Pull it off the robot**, then **Compare with the team's code**, branch `heading-correction-1745-12/7`. | Which code it runs, and what the team tuned there on 12-10 (heading kP 0.7, kD 0, correction on) that our copy lacks. Decide what to keep before deploying over it (543). |
 | ☐ | Deploy the robot library: `slothtune robot deploy --project <robot>`. | The page stops saying the robot's library is older. |
 | ☐ | No internet at the robot? Add `--offline` to the deploy. | It deploys. The build laptop held everything both robots' deploys need on 12-28, the roboRIO's Java too. |
 | ☐ | Press Connect within 10 s of the code starting. | Connects read-only, says the code may still be starting, then connects in full by itself (487, 538). |
 | ☐ | Switch the robot on and press Connect at once, then **Keep trying**. | It connects by itself when the robot has started (541). |
 | ☐ | Connected, restart the robot code. | "Lost the robot · reconnecting", then "The robot is back", with nothing pressed. |
+| ☐ | After tuning: Utilities, Robot code, **Compare with the team's code**. | Every value the team's branch doesn't have, and a patch of the ones you tick (542). |
 | ☐ | Deployed from the team's own project? Watch the top of the page. | Within a minute it says Read-only: that code doesn't run the library (538). Deploy ours again to test. |
 | ☐ | Run the link check on a robot just switched on. | No dropped link; it says how many short gaps it left out (484). |
 | ☐ | Peashooter: the one-plug check. | Its CAN order and the hub's ports are proved. |

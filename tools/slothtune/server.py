@@ -4007,6 +4007,57 @@ def api_code_project(_body):
     return out
 
 
+_TEAMCODE = {}   # decision 542: the other copies last listed, {folder: its branches' refs}: only these are read
+
+
+def api_teamcode(_query=None):
+    """Decision 542: the other copies of the open robot's code on this laptop, and their branches."""
+    from . import teamcode
+
+    if not S.project:
+        return {"ok": False, "error": "Pick the robot code at the top first."}
+    got = teamcode.copies(S.project.name, S.project.path, _laptop_projects())
+    _TEAMCODE.clear()
+    _TEAMCODE.update({c["path"]: [b["ref"] for b in c["branches"]] for c in got})
+    return {"ok": True, "robot": S.project.name, "copies": got}
+
+
+def _teamcode_pair(q):
+    from . import teamcode
+
+    path, ref = q.get("path") or "", q.get("ref") or ""
+    if not S.project or ref not in _TEAMCODE.get(path, ()):
+        raise ValueError("Pick one of the copies in the list.")
+    return teamcode.texts(S.project.path), teamcode.texts(path, ref)
+
+
+def api_teamcode_compare(query=None):
+    from . import teamcode
+
+    try:
+        q = query or {}
+        return dict(teamcode.compare(*_teamcode_pair(q)), ok=True, java_mine=teamcode.gains_in_java(S.project.path),
+                    java_theirs=teamcode.gains_in_java(q["path"], q["ref"]))
+    except (OSError, ValueError) as e:
+        return {"ok": False, "error": str(e)}
+
+
+def api_teamcode_patch(body):
+    """Saves the picked settings as a patch for the team, in reports/. Nothing in their copy is written."""
+    from . import teamcode
+
+    ids = [str(i) for i in (body or {}).get("ids") or []]
+    if not ids:
+        return {"ok": False, "error": "Pick at least one setting first."}
+    try:
+        mine, theirs = _teamcode_pair(body)
+        repo = teamcode.repo_of(body["path"])
+        text = teamcode.patch(mine, theirs, ids, repo[1] if repo else "")
+        return {"ok": True, "path": teamcode.save(text, S.project.name, netcheck.REPORTS), "count": len(ids)}
+    except (OSError, ValueError) as e:
+        return {"ok": False, "error": str(e)}
+
+
 def api_systems_gains(body):
     if not (S.link and S.link.is_connected()):
         return {"ok": False, "error": "Connect to the robot first."}
@@ -5430,6 +5481,7 @@ GET = {"/api/projects": api_projects, "/api/models": api_models, "/api/day": api
        "/api/postmatch/autos": api_postmatch_autos, "/api/postmatch/season": api_postmatch_season,
        "/api/postmatch/activity": api_postmatch_activity, "/api/offfield": api_offfield,
        "/api/cad": api_cad, "/api/robotcode": api_code,
+       "/api/teamcode": api_teamcode, "/api/teamcode/compare": api_teamcode_compare,
        "/api/robotlog": api_robotlog, "/api/watch": api_watch, "/api/systems": api_systems,
        "/api/designs": api_designs,
        "/api/logsummary": api_logsummary, "/api/buildquality": api_buildquality, "/api/wiring/pdhfind": api_wiring_pdhfind,
@@ -5444,7 +5496,7 @@ GET = {"/api/projects": api_projects, "/api/models": api_models, "/api/day": api
 POST = {"/api/telemetry": api_telemetry_set, "/api/project": api_set_project, "/api/connect": api_connect, "/api/numbers/sync": api_numbers_sync, "/api/util/launch": api_util_launch, "/api/util/teams": api_util_teams,
         "/api/postmatch/pull": api_postmatch_pull,
         "/api/cad/import": api_cad_import, "/api/cad/match": api_cad_match,
-        "/api/robotcode/pull": api_code_pull, "/api/robotcode/project": api_code_project,
+        "/api/teamcode/patch": api_teamcode_patch, "/api/robotcode/pull": api_code_pull, "/api/robotcode/project": api_code_project,
         "/api/util/controller": api_util_controller, "/api/util/logs": api_util_logs, "/api/util/radio": api_util_radio, "/api/util/firmware": api_util_firmware, "/api/netcheck": api_netcheck, "/api/netcheck/save": api_netcheck_save,
         "/api/disconnect": api_disconnect, "/api/env": api_env, "/api/test": api_test,
         "/api/abort": api_abort, "/api/stop": api_stop, "/api/deadman": api_deadman,

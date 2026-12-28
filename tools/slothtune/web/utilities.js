@@ -58,7 +58,8 @@
         </div>
         <div class="panel" id="ut-code-p">
           <div class="row spread"><h2 data-tip="util.code">Robot code</h2>
-            <button class="btn" id="ut-code-pull" data-tip="util.code-pull">Pull it off the robot</button></div>
+            <span class="row"><button class="btn" id="ut-code-team" data-tip="util.code-team">Compare with the team's code…</button>
+            <button class="btn" id="ut-code-pull" data-tip="util.code-pull">Pull it off the robot</button></span></div>
           <div id="ut-code" class="small muted" aria-live="polite">What the robot runs: its program, its deploy files and, when the
             program carries it, its source. ${Learn.term("robot_code_pull", "How")}</div>
           <div id="ut-code-match"></div>
@@ -399,7 +400,83 @@
     if (r.last && (thenCompare || !$("#ut-code-match", root).innerHTML)) compare();
   }
 
+  // Decision 542: the values saved in this copy against the team's own repository, which this only reads.
+  const day = s => s ? new Date(s * 1000).toLocaleDateString([], { month: "short", day: "numeric" }) : "";
+  const val = (v, set) => set ? `<span class="mono">${esc(typeof v === "string" ? v : JSON.stringify(v))}</span>` : `<span class="muted">not set</span>`;
+  async function teamCode() {
+    App.modal(`<h2>This copy and the team's code</h2><p class="hint">Looking for other copies of this robot's code on this laptop…</p>`);
+    const r = await App.api("/api/teamcode");
+    const close = `<button class="btn" onclick="App.closeModal()">Close</button>`;
+    if (!r.ok || !r.copies.length) {
+      App.modal(`<h2>This copy and the team's code</h2><p>${esc(r.ok ? `No other copy of ${r.robot} is on this laptop. Clone the team's repository here (GitHub Desktop, or git clone), then look again.` : r.error)}</p>
+        <div class="row">${close}</div>`);
+      return;
+    }
+    const opts = r.copies.map((c, i) => `<optgroup label="${esc(c.path)}">${c.branches.map((b, k) =>
+      `<option value="${i}:${k}">${esc(b.name)}${b.when ? ` · ${esc(day(b.when))}` : ""}</option>`).join("")}</optgroup>`).join("");
+    App.modal(`<h2>${esc(r.robot)}: this copy and the team's code</h2>
+      <p class="small">A deploy from the team's code puts its own values on the robot. Pick the ones to pass on; where they
+        differ, either side may be the newer measurement, so ask before replacing theirs.</p>
+      <div class="row"><label class="row small">Compare with <select id="tc-src" data-tip="util.code-team-src">${opts}</select></label>
+        <span class="small muted" id="tc-when"></span></div>
+      <div id="tc-body" class="tc-list" tabindex="0" role="region" aria-label="Settings that differ" aria-live="polite"></div>
+      <div class="row"><button class="btn primary" id="tc-save" data-tip="util.code-team-save" disabled>Save a patch for the team</button>
+        <button class="btn" id="tc-none" data-tip="util.code-team-none">Pick none</button>${close}</div>
+      <div id="tc-said" class="small" aria-live="polite"></div>`, box => {
+      const src = $("#tc-src", box), body = $("#tc-body", box), save = $("#tc-save", box), said = $("#tc-said", box);
+      const pick = () => { const [i, k] = src.value.split(":"); const c = r.copies[+i]; return { c, b: c.branches[+k] }; };
+      const boxes = () => $$("input[data-tc]", body);
+      const count = () => {
+        const n = boxes().filter(x => x.checked).length;
+        save.disabled = !n;
+        save.textContent = n ? `Save a patch with ${n} setting${n === 1 ? "" : "s"}` : "Save a patch for the team";
+      };
+      const show = async () => {
+        const { c, b } = pick(), was = src.value;
+        said.textContent = "";
+        $("#tc-when", box).textContent = c.git ? `${b.subject}${c.fetched ? ` · as fetched ${when(c.fetched)}` : ""}` : "";
+        body.innerHTML = `<p class="small muted">Comparing…</p>`;
+        count();
+        const x = await App.api(`/api/teamcode/compare?path=${encodeURIComponent(c.path)}&ref=${encodeURIComponent(b.ref)}`);
+        if (src.value !== was || !body.isConnected) return;
+        if (!x.ok) { body.innerHTML = `<p class="bad-t">${esc(x.error)}</p>`; return; }
+        let group = null;
+        const rows = x.rows.map(q => (q.group !== group ? `<tr><th colspan="4" scope="colgroup">${esc(group = q.group)}</th></tr>` : "") +
+          `<tr><td>${q.pick ? `<input type="checkbox" data-tc="${esc(q.id)}" data-set="${esc(q.set || "")}" data-tip="util.code-team-pick" aria-label="Pass on ${esc(q.what)}">` : ""}</td>
+            <td>${esc(q.what)}</td><td>${val(q.mine, q.mine_set)}</td><td>${val(q.theirs, q.theirs_set)}</td></tr>`).join("");
+        const lib = x.only_mine.includes("swerve/slothtune.json");
+        const others = x.only_mine.filter(f => f !== "swerve/slothtune.json");
+        const inJava = [["This copy's", x.java_mine], ["The team's", x.java_theirs]].filter(j => (j[1] || []).length)
+          .map(j => `<div class="callout warn small">${esc(j[0])} Java sets the pods' gains itself (${esc(j[1].join(", "))}), after the settings files are read: the steering or drive gains listed for it aren't what it runs.</div>`).join("");
+        body.innerHTML = inJava + (rows ? `<table class="t"><thead><tr><th></th><th>Setting</th><th>This copy</th><th>The team's</th></tr></thead><tbody>${rows}</tbody></table>`
+          : `<p class="ok-t">Every setting both have is the same.</p>`) +
+          (lib ? `<p class="small">Theirs has no slothtune.json: feedforward, mechanism gains and limits saved there only work with Sloth Tune's library in the code, so they can't be passed on this way.</p>` : "") +
+          (others.length ? `<p class="small">Only in this copy: ${esc(others.join(", "))}.</p>` : "") +
+          (x.only_theirs.length ? `<p class="small">Only in theirs: ${esc(x.only_theirs.join(", "))}.</p>` : "") +
+          (x.bad.length ? `<p class="small warn-t">Not valid JSON, so not compared: ${esc(x.bad.join(", "))}.</p>` : "") +
+          `<p class="small muted">Settings files only: the rest of the Java isn't compared.</p>`;
+        boxes().forEach(i => i.onchange = () => {
+          if (i.dataset.set) boxes().forEach(o => { if (o.dataset.set === i.dataset.set) o.checked = i.checked; });
+          count();
+        });
+        count();
+      };
+      src.onchange = show;
+      $("#tc-none", box).onclick = () => { boxes().forEach(i => { i.checked = false; }); count(); };
+      save.onclick = async () => {
+        const { c, b } = pick();
+        save.disabled = true;
+        const x = await App.api("/api/teamcode/patch", { path: c.path, ref: b.ref, ids: boxes().filter(i => i.checked).map(i => i.dataset.tc) });
+        count();
+        said.innerHTML = x.ok ? `<b class="ok-t">Saved.</b> Nothing in the team's folder changed. Send them the file; in their repository, on ${esc(b.name)}:
+          <pre class="diff">git apply "${esc(x.path)}"</pre>` : `<span class="bad-t">${esc(x.error)}</span>`;
+      };
+      show();
+    });
+  }
+
   function wireCode() {
+    $("#ut-code-team", root).onclick = teamCode;
     $("#ut-code-pull", root).onclick = async () => {
       const x = await App.api("/api/robotcode/pull", { typed: typed() });
       if (!x.ok) App.toast(x.error, 6000);
