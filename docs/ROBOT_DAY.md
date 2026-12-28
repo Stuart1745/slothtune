@@ -68,21 +68,25 @@ it feeds the roboRIO and that kept running (decision 492).
 | ☐ | On that row press **Troubleshoot it step by step**. | It opens on "CAN plugs latched", with what the log saw (505). |
 | ☐ | On blocks, open "A module shakes, buzzes or twitches" and run the test it asks for. | The check shows what the run found, and the record has the run (464 to 472). |
 | ☐ | One mechanism's step test and measuring run, after the library is deployed (one mechanism is enough). | The run is judged and nothing is refused. On an arm or lift, "told" is in the run, so its own profile isn't read as lag (527). |
+| ☐ | With the page open and connected, Disconnect and Connect three times, then run the Sensor readout or CAN load test. | It runs each time. "Sent to an earlier run of the robot program" must not come back (531). |
+| ☐ | Disabled, move one mechanism that has an absolute encoder to each hard stop and read it in the Systems tab. | It reads its saved limits. The same amount off at both ends is its zero (533, 534). |
 | ☐ | Before a Tune everything, note the time the start window gives. | It ends inside it, pauses aside (524). If not, write down what it took. |
 | ☐ | One drive tune with "Fewer feedforward runs when they agree" ticked, then untick it. | How many runs a real robot's wheels take to settle (453). |
 | ☐ | After saving any mechanism table (Systems, Shape and limits), deploy. | The page says the robot has loaded the saved table. |
 
-## The robots' code (synced 11-28)
+## The robots' code (synced 12-05; the team had nothing newer on 12-28)
 
 Black team (team **9990**, 10.99.90.x) and Peashooter (team **1745**, 10.17.45.x) are the team's code
-from NTX2027Offseason `Daily` 651749e (11-21), with Sloth Tune hooked back in. Only this repo's copies
+from NTX2027Offseason, with Sloth Tune hooked back in: Black team from `Daily` 651749e (11-21), Peashooter
+from its cut-down branch (c103462, 12-05: drive only, no intake, feeder or shooter). Only this repo's copies
 change; the team repo is never edited. What is new from the team, and what this repo adds:
 
 - **Gyro: Redux Canandgyro** on both (Black team CAN 12, Peashooter CAN 40). Calibrate it with the robot
   still (the code starts its calibration at boot); Bring-up's **hand-gyro** and Calibrate's gyro panel check it.
-- **Drive motors are NEO 2.0s** on SPARK MAXes (the module files say `sparkmax_neo`; Stuart, 11-28,
-  decision 164): `"drive": "NEO 2.0"` under `"motors"` in each robot's `swerve/slothtune.json`, so the
-  motor guard allows their 80 A policy.
+- **Drive motors:** Peashooter's are NEO 2.0s on SPARK MAXes (`sparkmax_neo`, decision 164). The roboRIO 1
+  robot's are NEO Vortexes on SPARK Flexes (`sparkflex_vortex`), from how fast they turned per volt on 12-05:
+  read one motor's label to be sure (476). The name under `"motors"` in each robot's `swerve/slothtune.json`
+  sets the motor guard's limits.
 - **Peashooter** in this copy: sticks drive the right way on both alliances (decisions 129-132, checked
   in the simulator), the auto is built at boot again, and its swerve gains come from
   `modules/pidfproperties.json` (the team's code set them in Drive.java at boot, which would have undone

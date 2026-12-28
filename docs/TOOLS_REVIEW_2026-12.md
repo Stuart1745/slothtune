@@ -1028,6 +1028,9 @@ sessions). Two sweeps came back clean. Two found gaps.
   on a robot with four. It now says the shared gains don't meet every goal, and names each one missed with what
   it measured, in the tune's last message and in Tune everything's stages.
 
+The robot-day list has a row for each of 531, 533 and 534, and its notes on the robots' code match the
+code again: it still gave both robots NEO 2.0 drives and Peashooter its old mechanisms.
+
 Looked at and left alone, so nobody chases them again:
 
 - In the simulator, model tuning gives the example lift softer gains than its code has. That is meant:
