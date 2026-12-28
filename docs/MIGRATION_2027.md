@@ -225,7 +225,7 @@ Written down so nothing is forgotten. None of it goes further until a robot runs
 | What | Where it stands | What it needs |
 |---|---|---|
 | The timeline's commands (decision 440) | `CommandLog` hooks the Commands v2 scheduler's own callbacks. Commands v3 has a different scheduler and its own telemetry | A v3 hook in `CommandLog`, or reading v3's own scheduler data. The laptop reads the same keys either way |
-| The Driver Station's logs | `dslog.py` reads the FIRST Driver Station's `.wpilog` from its published key names | One real session: check the key names, and what it has for packet loss and pings |
+| The Driver Station's logs | `dslog.py` reads the FIRST Driver Station's `.wpilog` from its published key names, with the CAN use, laptop, pings and alerts its first beta logs (decision 500) | One real session: check the key names and units, and that a pulled radio plug reads as the radio's ping failing |
 | Field coordinates | `fieldframe.py` turns everything on reading. The robot still writes `FieldFrame` = `corner` | Change it to `center` in `AkLogging.start` with the port, and check one pose on a real field |
 | Where SystemCore keeps logs | Pulling logs off a SystemCore is refused. `AkLogging.chooseFolder` knows only the roboRIO 1 and 2, and the rule that turns REVLib's logging off (decision 458) is for a roboRIO 1 | The folder, the user name for the copy, and whether REVLib logs there by itself |
 | The CAN listener (decision 428) | Uses WPILib's CAN stream sessions (`CANJNI`) on one bus | The 2027 CAN calls (`CANPort`) and SystemCore's several buses |

@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 499)
+## Through the night (2026-12-26 to 27, decisions 475 to 500)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -868,6 +868,15 @@ sessions). Two sweeps came back clean. Two found gaps.
   code never finished starting and did not crash, the line for controllers that didn't answer
   is now a failure and not a warning, which is what opens the page on that check. The problem
   also shows under "CAN bus and wiring". *Read on that one saved session.*
+- **500. What the 2027 Driver Station's beta logs.** AdvantageScope's 2027 beta 2 came with a new
+  layout for the FIRST Driver Station's log, and that Driver Station's own beta now logs its
+  pings. Sloth Tune said those logs had no CAN use and no pings, and skipped the laptop's battery
+  and CPU and the Driver Station's alerts, which they also carry. It now reads all of them, into
+  the checks a 2026 log already gets. A dropped link of 2 s or more also says which side of the
+  robot's radio it broke on: the radio stopped answering pings too (its power, or the Wi-Fi), or
+  the radio kept answering and the robot controller did not (the Ethernet cable between them, or
+  the controller's power). A log from an older Driver Station still says what it lacks. *Made-up
+  logs only, from the published key names: there is no real 2027 session yet.*
 
 Looked at and left alone, so nobody chases them again:
 

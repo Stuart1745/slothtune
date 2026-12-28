@@ -565,13 +565,17 @@ def _laptop(events):
     if len(pts) < LAPTOP_MIN_LINES:
         return None
     cpu = sorted(c for c, _ in pts)
-    high, fall = pts[0][1], None
-    for _, b in pts:
+    return {"lines": len(pts), "cpu_pct": cpu[len(cpu) // 2], "battery": _battery_fell([b for _, b in pts])}
+
+
+def _battery_fell(readings):
+    """The largest fall of a laptop's battery number, ``{"from", "to"}``, or None under LAPTOP_FELL points."""
+    high, fall = -1, None
+    for b in readings:
         high = max(high, b)
         if high - b >= LAPTOP_FELL and (fall is None or high - b > fall[0] - fall[1]):
             fall = (high, b)
-    return {"lines": len(pts), "cpu_pct": cpu[len(cpu) // 2],
-            "battery": {"from": fall[0], "to": fall[1]} if fall else None}
+    return {"from": fall[0], "to": fall[1]} if fall else None
 
 
 def laptop_battery(s, where="In the last session"):
@@ -1752,8 +1756,15 @@ def _latest_dslog(found):
 # * Console lines, errors and crashes: /Dscomm/Console/ConsoleLine, ErrorInfo, ProgramCrashInfo,
 #   protobuf messages, decoded by the schemas the log carries (or, without one, their text).
 #
-# Not there, or not checked: packet loss as a share of packets (only a count of lost packets),
-# the Driver Station's own ping results (.4/.1/.2), CAN use per 20 ms, Wi-Fi signal. None of this
+# * Decision 500 (its docs' LoggingKeys.md, its v2027.1.0-beta notes and AdvantageScope 27.0.0-beta-2's
+#   own Driver Station layout, read December 28, 2026): CAN use of each bus
+#   /Dscomm/Status/Resources/CanBusUtilizations (percent), the laptop's CPU and battery
+#   /Dscomm/Status/DriverStation/DsCpuUtilization and DsBattery (percent, -1 = none), whether its pings
+#   were answered /Dscomm/Status/DriverStation/Ping/Radio, Robot and Fms (from that beta on), and its
+#   alerts /Dscomm/Alerts/{group}/{level}/{id}/active and text (level 0 error, 1 warning, 2 info).
+#
+# Not there, or not checked: packet loss as a share of packets (only a count of lost packets), Wi-Fi
+# signal. None of this
 # has been tried on a real FIRST Driver Station log yet (none on this laptop): the key names are
 # the docs', the folder too ("Public Documents/firstds" in its logging page,
 # Public\Documents\FIRSTDriverStation\Logs in WPILib's), so every folder is searched.
@@ -1766,8 +1777,12 @@ FIRST_DS_DIRS = [os.path.join(_PUBLIC, "Documents", "FIRSTDriverStation", "Logs"
                  os.path.join(os.path.expanduser("~"), ".firstds", "Logs")]
 FIRST_DS_GLOB = "*FIRST_DS*.wpilog*"
 FIRST_DS = "FIRST Driver Station"
-FIRST_DS_LACKS = ["packet loss as a share of packets (it logs only a count)", "its own ping results",
-                  "CAN use", "Wi-Fi signal"]
+FIRST_DS_LACKS = ["packet loss as a share of packets (it logs only a count)", "Wi-Fi signal"]
+FIRST_DS_PINGS = (("Radio", "the robot's radio"), ("Robot", "the robot controller"), ("Fms", "FMS"))
+PING_GAP_S = 2.0        # a drop shorter than this can end before a ping has had time to fail: nothing is said of it
+PING_OFF_S = 1.0        # a ping that fails this close to the last time the robot was heard is it being switched off
+_ALERT = re.compile(r"Alerts/([^/]+)/([012])/(.+)/active$")
+ALERT_LEVELS = {"0": "error", "1": "warning", "2": "info"}
 _DSCOMM = "/Dscomm/"
 STATUS_ENABLED, STATUS_BROWNOUT, STATUS_ESTOP = 0x004, 0x010, 0x080
 STATE_BROWNED_OUT = 22
@@ -1973,6 +1988,96 @@ def _at(changes, t):
     return v
 
 
+def _first_ds_can(samples, heard):
+    """The busiest CAN bus while the robot was heard: ``(its 95% use in percent, its number)``, or
+    ``(None, None)`` when the log has none. A SystemCore has several buses; one with nothing on it reads 0."""
+    buses = {}
+    for t, v in samples:
+        if isinstance(v, (list, tuple)) and any(a <= t <= b for a, b in heard):
+            for i, x in enumerate(v):
+                if isinstance(x, (int, float)) and 0 <= x <= 100:
+                    buses.setdefault(i, []).append(x)
+    top = max(((_pct(xs, 0.95), -i) for i, xs in buses.items()), default=(0, 0))
+    return (round(top[0], 1), -top[1]) if top[0] else (None, None)
+
+
+def _first_ds_laptop(cpu, batt, end):
+    """:func:`_laptop`'s reading, from the FIRST Driver Station's own numbers; None in under a minute."""
+    cpu = [v for _, v in cpu if isinstance(v, (int, float)) and 0 <= v <= 100]
+    batt = [int(v) for _, v in batt if isinstance(v, (int, float)) and 0 <= v <= 100]
+    if end < 60 or not (cpu or batt):
+        return None
+    return {"lines": max(len(cpu), len(batt)), "cpu_pct": int(round(sorted(cpu)[len(cpu) // 2])) if cpu else None,
+            "battery": _battery_fell(batt)}
+
+
+def _first_ds_pings(pings, heard):
+    """``{link: times its ping stopped being answered}`` while the robot was heard. A link that never
+    answered (FMS off the field) is not a link that failed, and the last failure as the robot is switched
+    off is not one either."""
+    out = {}
+    for key, name in FIRST_DS_PINGS:
+        vs = pings.get(key) or []
+        n = sum(1 for (_, was), (t, now) in zip(vs, vs[1:]) if was and not now and heard
+                and heard[0][0] <= t < heard[-1][1] - PING_OFF_S)
+        if n:
+            out[name] = n
+    return out
+
+
+def _drop_side(pings, a, b, end):
+    """Which side of the robot's radio a dropped link broke on, by the pings during it: "radio" when the
+    radio stopped answering too, "robot" when the radio answered all through it and the robot controller
+    did not, else None (no pings, too short to tell, or they don't say)."""
+    if b - a < PING_GAP_S:
+        return None
+    radio, robot = _steps(pings.get("Radio") or [], end), _steps(pings.get("Robot") or [], end)
+    over = [v for x, y, v in radio if y > a and x < b + 1.0]
+    if not over or not any(v for x, _, v in radio if x < a):
+        return None         # this radio's ping never worked in this session: it says nothing
+    if not all(over):
+        return "radio"
+    return "robot" if any(not v for x, y, v in robot if y > a and x < b) else None
+
+
+def _first_ds_alerts(s, heard, end):
+    """The Driver Station's own errors and warnings that were up while the robot was heard (or at any time,
+    in a session that never heard it): ``[{"level", "group", "text", "times", "seconds", "at_s"}]``, errors
+    first, then by how long."""
+    spans, out = heard or [(0.0, end)], {}
+    for key, vs in s.items():
+        m = _ALERT.search(key) if key.startswith(_DSCOMM) else None
+        if not m or m.group(2) == "2":
+            continue
+        texts, was = s.get(key[:-len("active")] + "text", []), False
+        for a, b, v in _steps(vs, end):
+            seen = [(max(a, x), min(b, y)) for x, y in spans if min(b, y) > max(a, x)] if v else []
+            if seen:
+                said = _at(texts, seen[-1][1]) or (texts[0][1] if texts else "") or m.group(3)
+                d = out.setdefault((m.group(2), m.group(1), said), {"level": ALERT_LEVELS[m.group(2)], "group": m.group(1),
+                                                                    "text": said, "times": 0, "seconds": 0.0,
+                                                                    "at_s": round(seen[0][0], 1)})
+                d["times"] += 0 if was else 1
+                d["seconds"] += sum(y - x for x, y in seen)
+            was = bool(v)
+    for d in out.values():
+        d["seconds"], d["times"] = round(d["seconds"], 1), max(1, d["times"])
+    return sorted(out.values(), key=lambda d: (d["level"] != "error", -d["seconds"], d["text"]))
+
+
+def _drop_side_words(drops):
+    """Decision 500: the drops by which side of the robot's radio they broke on, in words; "" when no ping says."""
+    radio, robot = (sum(1 for d in drops if d.get("side") == k) for k in ("radio", "robot"))
+    out = ""
+    if radio:
+        out += (f" In {radio} of them the robot's radio stopped answering the Driver Station's pings too: look at the "
+                "radio's power, and at the Wi-Fi.")
+    if robot:
+        out += (f" In {robot} of them the radio kept answering and the robot controller did not: look at the Ethernet "
+                "cable between them, and at the robot controller's own power.")
+    return out
+
+
 def first_ds_summary(log, name=""):
     """The same summary as :func:`summary` for a FIRST Driver Station log, plus ``errors``,
     ``crashes`` and ``lacks`` (what this log can't say). Values not in the log stay None."""
@@ -1987,6 +2092,12 @@ def first_ds_summary(log, name=""):
     word = S("Status/Robot/StatusWord")
     heard = [(a, b) for a, b, c in conn if c]
     drops, enabled_s = [], 0.0
+    pings = {k: S(f"Status/DriverStation/Ping/{k}") for k, _ in FIRST_DS_PINGS}
+    can, can_bus = _first_ds_can(S("Status/Resources/CanBusUtilizations"), heard)
+    if can is None:
+        lacks.append("CAN use")
+    if not any(pings.values()):
+        lacks.append("its own ping results")
     if heard:
         first, last = heard[0][0], heard[-1][1]
         for a, b, c in conn:
@@ -1994,6 +2105,9 @@ def first_ds_summary(log, name=""):
                 w = _at(word, a - 1e-6)
                 drops.append({"at_s": round(a, 2), "length_s": round(b - a, 2),
                               "while_enabled": bool(isinstance(w, int) and w & STATUS_ENABLED)})
+                side = _drop_side(pings, a, b, end)
+                if side:
+                    drops[-1]["side"] = side
     else:
         lacks.insert(0, "the link (no connection entries)" if not link else "a time the robot was heard")
     for a, b, w in _steps(word, end):
@@ -2023,7 +2137,10 @@ def first_ds_summary(log, name=""):
             "lost_packets": int(max(lost) - min(lost)) if lost else None,
             "brownouts": brown, "min_volts": round(min(volts), 2) if volts else None,
             "cpu_p95_pct": round(_pct(cpu, 0.95), 1) if cpu else None,
-            "ping_bad": {}, "messages": msgs.most_common(8), "errors": errs.most_common(8), "crashes": crashes[:5],
+            "can_p95_pct": can, "can_bus": can_bus,
+            "laptop": _first_ds_laptop(S("Status/DriverStation/DsCpuUtilization"), S("Status/DriverStation/DsBattery"), end),
+            "alerts": _first_ds_alerts(s, heard, end),
+            "ping_bad": _first_ds_pings(pings, heard), "messages": msgs.most_common(8), "errors": errs.most_common(8), "crashes": crashes[:5],
             "console_lines": len(log["console"]), "lacks": lacks}
 
 
@@ -2117,7 +2234,7 @@ def checks(s):
                           f"{where}, the robot went quiet "
                           + ", ".join(f"at {d['at_s']:g} s" for d in drops[:5]) + ("..." if len(drops) > 5 else "")
                           + ". With no brownout at the same time, look for a loose radio power or Ethernet connection, "
-                          "or the radio rebooting." + _drop_volts(drops) + _coming_up(s)))
+                          "or the radio rebooting." + _drop_volts(drops) + _drop_side_words(drops) + _coming_up(s)))
     elif not s.get("heard_s") and s.get("starting_s"):       # decision 486
         out.append(_check("dslog-drops", "info", "The Driver Station's log heard the roboRIO, never the robot code",
                           f"{where} the roboRIO answered for {s['starting_s']:g} s and the robot code never reported, so there "
@@ -2168,17 +2285,18 @@ def checks(s):
         slow = (s.get("told") or {}).get("ds_slow") or 0
         out.append(_check("dslog-laptop-cpu", "warn",
                           f"The Driver Station laptop's CPU was at {busy_pct}% or more for half the session",
-                          f"{where}, the Driver Station's own reading of its laptop's CPU, taken every 10 s, was that high "
+                          f"{where}, the Driver Station's own reading of its laptop's CPU{'' if first else ', taken every 10 s,'} was that high "
                           "half the time. A laptop that busy sends the robot its packets late, so the sticks reach "
                           "the robot late and it can stutter. "
                           + (f"The Driver Station said it was not keeping up {_n_times(slow)} in the same session. " if slow else "")
                           + "Close what driving doesn't need (a browser, camera streams, an update, a virus scan), "
                             "and plug the laptop in."))
     can = s.get("can_p95_pct")
-    if can is not None and not first:
+    if can is not None:
         busy = can > CAN_BUSY_PCT
+        which = f"CAN bus {s['can_bus']}, the busiest," if s.get("can_bus") is not None else "The CAN bus"
         out.append(_check("dslog-can", "warn" if busy else "ok",
-                          f"The CAN bus was {can:g}% busy at worst (95%)",
+                          f"{which} was {can:g}% busy at worst (95%)",
                           "A busy CAN bus delivers commands and readings late, so the robot lurches or stutters. "
                           "Slow the status frames the code never reads (REVLib's signals settings), and check "
                           "the bus for a bad joint that makes devices resend." if busy else "Room to spare on the CAN bus."))
@@ -2227,7 +2345,9 @@ def checks(s):
     if bad:
         parts = ", ".join(f"{k} {v}x" for k, v in list(bad.items())[:4])
         out.append(_check("dslog-ping", "info", f"The Driver Station's own pings found bad links: {parts}",
-                          "Which link failed: the DS radio (.4) is the access point side, the robot radio (.1) the "
+                          "Each is a link that answered, then stopped while the robot was connected: the radio is its power or "
+                          "the Wi-Fi; the robot controller with the radio still answering is the Ethernet cable between them."
+                          if first else "Which link failed: the DS radio (.4) is the access point side, the robot radio (.1) the "
                           "robot's radio, the roboRIO (.2) the robot itself. FMS and field radio lines are bad off the field."))
     if first:
         out += _first_ds_checks(s, where)
@@ -2325,6 +2445,14 @@ def _first_ds_checks(s, where):
                           f"{where}, the FIRST Driver Station logged: {crashes[0]['text'][:200]}. Read the whole message "
                           "and its stack in the log (its built-in AdvantageScope, http://localhost:6768/ascope), fix it, "
                           "and deploy again."))
+    alerts = s.get("alerts") or []
+    if alerts:
+        said = "; ".join(f"{x['text'][:120]} ({x['level']}, {x['seconds']:g} s" + (f", {x['times']} times" if x["times"] > 1 else "")
+                         + ")" for x in alerts[:5]) + ("; ..." if len(alerts) > 5 else "")
+        out.append(_check("dslog-ds-alerts", "warn" if alerts[0]["level"] == "error" else "info",
+                          f"The Driver Station raised {len(alerts)} alert{'s' if len(alerts) != 1 else ''}: {alerts[0]['text'][:80]}",
+                          f"{where}, the FIRST Driver Station's own alerts"
+                          + (" while the robot was connected" if s.get("heard_s") else "") + f": {said}."))
     errs = s.get("errors") or []
     if errs:
         top = "; ".join(f"{t[:80]} ({n}x)" for t, n in errs[:3])
