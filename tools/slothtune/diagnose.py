@@ -584,7 +584,8 @@ SYMPTOMS = [
             check("Let go, does the turning stick read 0 on the Driver Station's USB tab (Gamepad tab in 2027)?",
                   "Watch its axis with nobody touching it.", LAPTOP,
                   "The stick drifts, and the code turns the robot by that much.",
-                  "A deadband of 0.08 to 0.1 on that axis, or a new controller.", None,
+                  "A deadband of 0.08 to 0.1 on that axis, or a new controller.",
+                  {"type": "tab", "tab": "controllers", "why": "hands off, it measures how far each stick rests from center"},
                   tier=1, short="Turning stick reads 0"),
             check("Is the turning stick given a deadband where it enters the drive command?",
                   "The drive command: MathUtil.applyDeadband on getRightX().", LAPTOP,
@@ -1508,7 +1509,8 @@ SYMPTOMS = [
                   "Its USB tab (the Gamepad tab on the 2027 Driver Station): watch each axis with nobody "
                   "touching it.", LAPTOP,
                   "A stick rests a little off center, and the code drives that slowly.",
-                  "A deadband of 0.08 to 0.1 on each axis, or a new controller.", None,
+                  "A deadband of 0.08 to 0.1 on each axis, or a new controller.",
+                  {"type": "tab", "tab": "controllers", "why": "hands off, it measures how far each stick rests from center"},
                   tier=1, short="Sticks read 0 let go"),
             check("Does every stick get a deadband where it enters the drive command?",
                   "MathUtil.applyDeadband on getLeftY(), getLeftX() and getRightX().", LAPTOP,
@@ -2550,6 +2552,25 @@ def fresh_runs(ev, files):
             c["evidence"] = list(r["missed"])
         else:
             c.pop("evidence", None)
+    return ev
+
+
+# Decision 512: what each of the stick questions can be answered from.
+STICK_CHECKS = {("wont_drive_straight", "Turning stick reads 0"): "rest", ("creeps_when_idle", "Sticks read 0 let go"): "rest",
+                ("wont_drive_straight", "Turning stick has a deadband"): "code",
+                ("creeps_when_idle", "Every stick has a deadband"): "code"}
+
+
+def add_sticks(ev, code=None, rest=None):
+    """Decision 512: the stick questions' suggestions. ``code``: ``controllers.deadband_answer``, what the
+    robot's code does; ``rest``: ``controllers.rest_answer``, what the last saved joystick checks measured.
+    Each ``{"level": "ok" or "warn", "said"}`` or None. A suggestion: the person still answers."""
+    for c in ev.get("checks") or []:
+        by = STICK_CHECKS.get((ev.get("id"), c.get("short")))
+        x = {"code": code, "rest": rest}.get(by)
+        if x and not c.get("auto_answer") and not c.get("suggest"):
+            c.update(suggest="yes" if x["level"] == "ok" else "no", suggest_by="code" if by == "code" else "sticks",
+                     evidence=[x["said"]])
     return ev
 
 

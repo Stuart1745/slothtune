@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import math
 import re
+import time
 
 from . import analysis as A
 
@@ -177,6 +178,63 @@ def axes_read(project):
             if a is not None:
                 seen.add(a)
     return sorted(seen)
+
+
+REST_DAYS = 30              # a joystick check older than this says nothing of the joystick now
+
+
+def _no_deadband(project):
+    """``(axes the code reads, those with no deadband)``, or ``(axes, None)`` when it can't tell: a deadband on
+    a variable covers some axis, and with fewer of those than axes left over, which one isn't known."""
+    db, read = code_deadbands(project), axes_read(project)
+    covered = {a for n in round_sticks(db, read) for a in STICKS[n]}
+    left = [a for a in read if a not in covered and not any(d.get("axis") == a and not d.get("round") for d in db)]
+    loose = sum(1 for d in db if d.get("axis") is None and not d.get("round"))
+    if any(d.get("round") and not d.get("axes") for d in db) and not covered:
+        return read, None
+    return read, [] if loose >= len(left) else left if not loose else None
+
+
+def deadband_answer(project):
+    """Decision 512: whether the robot's code gives every stick axis it reads a deadband, for Troubleshoot:
+    ``{"level", "said"}``, or None when it reads no stick or the code doesn't tell."""
+    read, bare = _no_deadband(project)
+    if not read or bare is None:
+        return None
+    if bare:
+        one = len(bare) == 1
+        return {"level": "warn", "said": f"It reads {' and '.join(AXIS_NAMES[a] for a in bare)} with no deadband that Sloth "
+                                         f"Tune can find. If {'that' if one else 'one of those'} drives the robot, add one."}
+    db = code_deadbands(project)
+    vals, files = sorted({d["value"] for d in db}), sorted({d["file"] for d in db})
+    return {"level": "ok", "said": f"Every stick axis it reads has a deadband: {' and '.join(f'{v:g}' for v in vals)}, "
+                                   f"in {' and '.join(files)}."}
+
+
+def rest_answer(log, project=None, now=None):
+    """Decision 512: what the last saved check of each joystick measured with hands off, against the code's
+    smallest deadband (MIN_DEADBAND without one): ``{"level", "said"}``, or None with none in REST_DAYS."""
+    now = time.time() if now is None else now
+    last = {}
+    for e in log or []:
+        try:
+            t = time.mktime(time.strptime(e["when"], "%Y%m%d-%H%M%S"))
+        except (KeyError, TypeError, ValueError):
+            continue
+        if A.finite(e.get("worst_offset")) and 0 <= now - t <= REST_DAYS * 86400:
+            last[e.get("label") or "A joystick"] = (t, float(e["worst_offset"]))
+    if not last:
+        return None
+    bands = [d["value"] for d in code_deadbands(project)] if project else []
+    limit, what = (min(bands), "the code's {:g} deadband") if bands else (MIN_DEADBAND, "{:g}, and no deadband was found in the code")
+    what = what.format(limit)
+    day = lambda t: time.strftime("%b ", time.localtime(t)) + str(time.localtime(t).tm_mday)
+    over = {k: v for k, v in last.items() if v[1] >= limit}
+    if over:
+        return {"level": "warn", "said": "; ".join(f"{k} ({day(t)}) rested up to {w:.2f} from center, past {what}"
+                                                   for k, (t, w) in sorted(over.items()))}
+    return {"level": "ok", "said": "; ".join(f"{k} ({day(t)}) rested within {w:.2f} of center" for k, (t, w) in sorted(last.items()))
+                                   + f": inside {what}, so it can't move the robot" * bool(bands)}
 
 
 # ---------------------------------------------------------------------------- steps

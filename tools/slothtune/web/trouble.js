@@ -989,7 +989,7 @@ const Trouble = (() => {
   const loopOf = a => TEST_LOOP[a.test] || (a.loop === "chassis" ? "spin" : a.loop) || "spin";
 
   // A check the tool answers in another tab: which tab, by its name on the bar.
-  const TAB_NAME = { live: "Live", motors: "Motors", calibrate: "Calibrate", wiring: "Wiring", controllers: "Controllers", runs: "Runs" };
+  const TAB_NAME = { live: "Live", motors: "Motors", calibrate: "Calibrate", wiring: "Wiring", controllers: "Joysticks", runs: "Runs" };
   function actionButton(a) {
     if (!a) return "";
     let label = { guide: "Open that Guide step", troubleshoot: "Open that symptom", config: "Preview the file change",
@@ -1027,13 +1027,15 @@ const Trouble = (() => {
   // What the tool already knows about this check, in words; color carries only the result.
   // Decision 505: what sent the person here, over anything else known about the check.
   const evidenceHtml = (k, i) => (k.from_log && k.auto_answer !== "no" ? `<div class="ts-note warn" data-tip="trouble.from-log" data-quiet><b>The logs point here:</b><span>${esc(k.from_log)}</span></div>` : "") + knownHtml(k, i);
+  // A suggestion that shows its own words, and whose they are (decisions 479, 480 and 512).
+  const WHO_SAYS = { live: "The robot says, right now:", code: "The robot's code, read just now:", sticks: "The last joystick checks:" };
   function knownHtml(k, i) {
     if (k.auto_answer === "no") return `<div class="ts-note bad" data-tip="trouble.found" data-quiet><b>The tool found: not fine.</b><span>${esc((k.evidence || []).join(", "))}</span>${findingFixesHtml(k, i)}</div>`;
     // Decisions 466 and 468: a warning from the network check, or a run made for this case, suggests
     // the answer and shows why. A suggestion: the person still presses Yes or No.
-    if (k.suggest === "no") return `<div class="ts-note warn" data-tip="trouble.found" data-quiet><b>${k.suggest_by === "run" ? "The run just made for this found:" : k.suggest_by === "live" ? "The robot says, right now:" : "The network check has a warning here:"}</b><span>${esc((k.evidence || []).join("; "))}</span><span>Press No if you agree.</span></div>`;
+    if (k.suggest === "no") return `<div class="ts-note warn" data-tip="trouble.found" data-quiet><b>${k.suggest_by === "run" ? "The run just made for this found:" : WHO_SAYS[k.suggest_by] || "The network check has a warning here:"}</b><span>${esc((k.evidence || []).join("; "))}</span><span>Press No if you agree.</span></div>`;
     // Decisions 479 and 480: what the robot itself says right now (E-stopped or not; the battery at rest), with the reading.
-    if (k.suggest === "yes" && k.suggest_by === "live") return `<div class="ts-note ok" data-tip="trouble.found" data-quiet><b>The robot says, right now:</b><span>${esc((k.evidence || []).join("; "))}</span><span>Press Yes if you agree.</span></div>`;
+    if (k.suggest === "yes" && WHO_SAYS[k.suggest_by]) return `<div class="ts-note ok" data-tip="trouble.found" data-quiet><b>${WHO_SAYS[k.suggest_by]}</b><span>${esc((k.evidence || []).join("; "))}</span><span>Press Yes if you agree.</span></div>`;
     if (k.suggest === "yes") return `<div class="ts-note ok" data-tip="trouble.found" data-quiet><b>${k.suggest_by === "net" ? "The network check found this fine." : k.suggest_by === "run" ? "The run just made for this found nothing wrong." : "The robot's files look fine here."}</b><span>Press Yes if you agree.</span></div>`;
     const auto = k.auto || {};
     if ((auto.monitor || auto.net || auto.live) && !App.connected()) return `<div class="ts-note"><span>Connect to the robot to check this automatically.</span></div>`;

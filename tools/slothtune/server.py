@@ -5023,6 +5023,11 @@ def api_diagnose(sid):
     ev = diagnose.add_runs(ev, lambda t: runs.list_runs(40, test=t, real=True, robot=robot),   # decision 416: by test
                            robot, live=live, load=runs.load)
     _last_runs_seen(ev)
+    if S.project and any((ev.get("id"), c.get("short")) in diagnose.STICK_CHECKS for c in ev.get("checks") or []):
+        try:      # decision 512
+            diagnose.add_sticks(ev, controllers.deadband_answer(S.project), controllers.rest_answer(runs.controller_log(), S.project))
+        except Exception:  # noqa: BLE001 - code it can't read is still a question a person can answer
+            _trace()
     try:
         from . import flaglog
         ev["before"] = flaglog.outcomes_for(robot, ev.get("id") or diagnose.MERGED.get(sid, sid))   # decision 424
