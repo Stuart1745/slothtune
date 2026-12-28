@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 528)
+## Through the night (2026-12-26 to 27, decisions 475 to 529)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -998,6 +998,11 @@ sessions). Two sweeps came back clean. Two found gaps.
   gains asked for at least 1 V more, it has hit its current limit, a weak battery or drag. The report says so
   with both speeds, and the round-by-round tune stops and says it instead of raising kP. (Found on the example
   arm: REVLib's simulated SPARK took its motor for stalled, so in the simulator that arm has a higher limit.)
+- **529. The line of code that ends the lag.** In plain Position mode REV applies no kV, so a mechanism following
+  its own profile has to fall behind before kP moves it. The measuring run and the step test now write the
+  `setSetpoint` line with its speed's volts in it, from the measured kV and kS, using the code's own names.
+  Put into the example lift and shooter pivot, it took both to every goal on the model's first check. Volts
+  for speed alone no longer count as the code's own gravity, so kG and kCos are still tuned on the SPARK.
 
 Looked at and left alone, so nobody chases them again:
 

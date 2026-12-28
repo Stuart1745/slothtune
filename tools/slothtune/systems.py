@@ -416,7 +416,8 @@ OWN_FF_WHY = ("Its code gives the SPARK volts of its own, so the same volts from
               "Change the number in its code instead.")
 
 
-def tune_options(name, positional, moves, gains, ff=None, k=None, kind="", fit=None, own_ff=False, limit=None):
+def tune_options(name, positional, moves, gains, ff=None, k=None, kind="", fit=None, own_ff=False, limit=None,
+                 plain=False, speed=False):
     """Every change worth trying for a mechanism after its step test, the likeliest first: each
     ``{"title", "why", "action"}`` with a ``gains`` action (its own ``Name/k`` gains only) or a
     ``person`` one (a gain it doesn't have, a kP of 0); ``save`` alone when it meets every goal.
@@ -427,7 +428,8 @@ def tune_options(name, positional, moves, gains, ff=None, k=None, kind="", fit=N
     miss (kV scaled by goal over what it reached, kept within half and double; then kP x1.5).
     Without physics entered, kG and kV come from this run's own volts and speeds. ``own_ff`` (decision 523):
     its code adds its own feedforward, so kG and kV are named for a person to change there, never set here.
-    ``limit`` (decision 528): the title and why of a limit it hit; its lag is then no reason for more kP."""
+    ``plain`` (decision 529): plain Position mode, where REV applies no kV, so its speed's volts belong in the code;
+    ``speed``: the code sends some already. ``limit`` (decision 528): the title and why of a limit it hit; its lag is then no reason for more kP."""
     if not moves:
         return []
     worst_os = max(mv["overshoot_pct"] for mv in moves)
@@ -449,7 +451,11 @@ def tune_options(name, positional, moves, gains, ff=None, k=None, kind="", fit=N
         out.append({"title": title, "why": why, "action": {"type": "gains", "values": {f"{name}/{key}": round(value, 8)}}})
 
     def feed(key, value, title, why):
-        if own_ff:
+        if key == "kV" and plain and not speed:
+            out.append({"title": f"Send the volts for its speed with its setpoint: kV about {value:.4g} {src_kv}",
+                        "why": f"{why} REV applies no kV in plain Position mode, so the code has to send them.",
+                        "action": {"type": "person"}, "in_code": True})
+        elif own_ff or (key == "kV" and plain):
             # Decision 525: "in_code": a check for a person, which the tuner goes past to the kP it can change.
             # Whether the code's own number is right isn't known here, so it says check, not add.
             src = src_kg if key == "kG" else src_kv
@@ -634,7 +640,9 @@ def step_report(doc, all_settings=None, gains=None):
                          "max": (doc.get("meta") or {}).get("max")}) if entry else {"ok": False}
     ff = plan_.get("feedforward") if plan_.get("ok") else None
     k = plan_.get("scale") if plan_.get("ok") else None
-    own_ff = bool(((doc.get("mechanism") or {}).get("registered") or {}).get("own_ff"))
+    facts = (doc.get("mechanism") or {}).get("registered") or {}
+    own_ff, speed, plain = bool(facts.get("own_ff")), bool(facts.get("speed")), facts.get("control") == "Position"
+    run_ff = run_feedforward(ch, kind, units)
     actions = []
     limit = None
     if tops and max(mv["track_pct"] for mv in moves) > LAG_OK:
@@ -648,6 +656,14 @@ def step_report(doc, all_settings=None, gains=None):
     if modeled or not sim:
         if limit:
             F.append(advisor.finding("warn", limit[0], limit[1], code="sys.topped_out"))
+        lag = max(mv["track_pct"] for mv in moves) if positional else 0.0
+        kv = ff["kV"] / k if ff and ff.get("kV") and k else (run_ff or {}).get("kV")
+        line = speed_line(facts.get("call"), kv) if plain and not speed and not limit and lag > LAG_OK else ""
+        if line:
+            F.append(advisor.finding("warn", f"{name} runs {lag:.0f}% of the move behind: its setpoint carries no speed",
+                                     "In plain Position mode REV applies no kV, so it has to fall behind before kP moves it. With this "
+                                     f"line in its code the volts for its speed go out with the setpoint, and kP only corrects. {LINE_NEEDS}",
+                                     code="sys.no_speed_volts", line=line))
         if worst_os > 15:
             F.append(advisor.finding("warn", f"{name} overshoots {worst_os:.0f}%",
                                      "It passes the goal and comes back: less kP, or some kD to brake it.", code="sys.overshoot"))
@@ -702,8 +718,7 @@ def step_report(doc, all_settings=None, gains=None):
                f"Simulator, practice only (it never counts for the real robot). {judged}" if modeled else
                "Simulator: the mechanism's physics aren't modeled, so only the sequence was checked.")
     judged_ok = modeled or not sim
-    options = tune_options(name, positional, moves, gains, ff, k, kind, run_feedforward(ch, kind, units), own_ff,
-                           limit) if judged_ok else []
+    options = tune_options(name, positional, moves, gains, ff, k, kind, run_ff, own_ff, limit, plain, speed) if judged_ok else []
     nxt = options[0] if options else None
     return {"test": "system_step", "env": doc.get("env", ""), "summary": summary, "findings": F, "targets": [],
             "score": score, "cost": step_cost(moves, positional) if judged_ok else None, "next": nxt, "options": options,
@@ -811,14 +826,45 @@ def _arguments(src, start):
     return out
 
 
+def _terms(expr):
+    """The parts a sum in the code adds up, split where its + and - are outside every bracket."""
+    out, depth, at = [], 0, 0
+    for i, c in enumerate(expr):
+        depth += (c in "([{") - (c in ")]}")
+        if c in "+-" and not depth and expr[at:i].strip() and expr[:i].rstrip()[-1:] not in "*/(,+-":
+            out.append(expr[at:i].strip())
+            at = i + 1
+    return [x for x in out + [expr[at:].strip()] if x]
+
+
+LINE_NEEDS = ("It needs ClosedLoopSlot and SparkClosedLoopController.ArbFFUnits imported, and .control(ControlType.kPosition) "
+              "where the mechanism is registered.")
+
+
+def speed_line(call, kV, kS=0.0):
+    """Decision 529: the setSetpoint line of its code with the volts for its profile's speed added, or "" when its
+    code isn't one this can write for (:func:`code_use`'s ``call``)."""
+    if not call or not kV or kV != kV:
+        return ""
+    v = f"{call['state']}.velocity"
+    volts = " + ".join(([call["volts"]] if call.get("volts") else []) + [f"{kV:.4g} * {v}"]
+                       + ([f"{kS:.3g} * Math.signum({v})"] if kS and kS >= 0.02 else []))
+    return (f"{call['on']}.setSetpoint({call['state']}.position, ControlType.kPosition,\n"
+            f"    {call.get('slot') or 'ClosedLoopSlot.kSlot0'}, {volts}, ArbFFUnits.kVoltage);")
+
+
 def code_use(project, name):
-    """How a mechanism's code runs its SPARK, read from the file that registers it: ``{"mode", "own_ff"}``.
+    """How a mechanism's code runs its SPARK, read from the file that registers it: ``{"mode", "own_ff",
+    "speed", "call"}``.
 
     ``mode`` (decision 520): the one closed-loop mode it uses, or None (none, or more than one). REVLib 2026
     remembers a SPARK's control type only from ``setSetpoint(value, type)``; code that also gives a slot or a
     feedforward leaves it at "DutyCycle" for ever, so the robot can't say, and its code can.
     ``own_ff`` (decision 523): it gives setSetpoint volts of its own (an ArmFeedforward, a saved holding table),
     which the SPARK adds to its own kS, kV, kA, kG and kCos.
+    ``speed`` (decision 529): those volts follow its profile's speed. In plain Position mode, where REV applies no
+    kV, volts for speed alone leave gravity to the SPARK, so they don't count as ``own_ff``. ``call``: for code that
+    follows a profile in that mode, what :func:`speed_line` needs to write the line.
 
     The calls on the SPARK it hands to sparkGains count, or every one in the file when none is found on that."""
     from .codelines import no_comments
@@ -835,14 +881,28 @@ def code_use(project, name):
         every, mine = [], []
         for m in re.finditer(r"(?:\b(\w+)\s*\.\s*getClosedLoopController\(\)|\b(\w+))\s*\.\s*(?:setSetpoint|setReference)\s*\(", src):
             args = _arguments(src, m.end())
+            args.append(None)   # so a call's receiver can ride along at the end
+            args[-1] = re.sub(r"\s+", "", m.group(0)).rsplit(".", 1)[0]
             every.append(args)
             if (m.group(1) and m.group(1) == spark) or m.group(2) in loops:
                 mine.append(args)
-        calls = mine or every
+        calls = [(a[:-1], a[-1]) for a in (mine or every)]
+        receivers, calls = [r for _, r in calls], [a for a, _ in calls]
         used = {control_name(t) for a in calls for t in re.findall(r"\bk(\w+)", a[1] if len(a) > 1 else "")} & set(MODE_GAINS)
-        return {"mode": used.pop() if len(used) == 1 else None,
-                "own_ff": any(len(a) > 3 and not re.fullmatch(r"0+(?:\.0*)?[dDfF]?", a[3]) for a in calls)}
-    return {"mode": None, "own_ff": False}
+        mode = used.pop() if len(used) == 1 else None
+        sent = [t for a in calls if len(a) > 3 and not re.fullmatch(r"0+(?:\.0*)?[dDfF]?", a[3]) for t in _terms(a[3])]
+        moving = [t for t in sent if re.search("velocity", t, re.I)]
+        only = [t for t in moving if not re.search(r"\bcalculate\w*\(", t)]
+        call = None
+        for on, a in zip(receivers, calls):
+            state = re.fullmatch(r"(\w+)\.position", a[0]) if a else None
+            if mode == "Position" and state:
+                call = {"on": on, "state": state.group(1), "slot": a[2] if len(a) > 2 else "",
+                        "volts": a[3] if len(a) > 3 and sent else ""}
+                break
+        return {"mode": mode, "own_ff": bool(sent) and not (mode == "Position" and len(only) == len(sent)),
+                "speed": bool(moving), "call": call}
+    return {"mode": None, "own_ff": False, "speed": False, "call": None}
 
 
 def with_mode(project, registered):
@@ -851,7 +911,7 @@ def with_mode(project, registered):
     if not registered:
         return {}
     use = code_use(project, registered.get("name"))
-    out = dict(registered, own_ff=True) if use["own_ff"] else registered
+    out = dict(registered, **{k: use[k] for k in ("own_ff", "speed", "call") if use[k]})
     if use["mode"] and registered.get("control") in ("DutyCycle", "Voltage"):
         out = dict(out, control=use["mode"])
     return out
@@ -865,7 +925,7 @@ def run_facts(project, registered, motors):
             return {k: clean(x) for k, x in v.items()}
         return None if isinstance(v, float) and not math.isfinite(v) else v
     reg = with_mode(project, registered)
-    return clean({"registered": {k: reg.get(k) for k in ("name", "kind", "units", "control", "gains", "own_ff")},
+    return clean({"registered": {k: reg.get(k) for k in ("name", "kind", "units", "control", "gains", "own_ff", "speed", "call")},
                   "motor": system_motor(motors, registered)})
 
 
@@ -1065,7 +1125,7 @@ def id_report(doc, entry=None, registered=None, motor=None, aggressiveness=1.0):
              "ratio_v": ratio_v if ok(ratio_v) and ratio_v else 1.0, "angle_rad_per_unit": (arpu * per) if (arpu and ok(per)) else None,
              "control": control, "spark_units": spark_units, "per": per if ok(per) and per else 1.0,
              "refuse": refuse, "refuse_title": refuse_title, "kcos": kcos, "count": count,
-             "own_ff": bool(registered.get("own_ff")),
+             "own_ff": bool(registered.get("own_ff")), "speed": bool(registered.get("speed")), "call": registered.get("call"),
              # A real SPARK's loop runs every millisecond; REVLib's simulated one once a robot loop.
              "period": 0.02 if sim else M.SPARK_DT,
              # REVLib's simulated SPARK applies kD far harder than a real one (it wrecked the Examples
@@ -1139,7 +1199,8 @@ def id_report(doc, entry=None, registered=None, motor=None, aggressiveness=1.0):
                                  f"Its speed reading is {filt['delay_ms']:.0f} ms late" if filt.get("delay_ms") is not None
                                  else "Its speed reading's delay is unknown", filt["why"], code="sys.speed_late"))
     if computed.get("note"):
-        F.append(advisor.finding("info", computed["note_title"], computed["note"], code="sys.note"))
+        F.append(advisor.finding("info", computed["note_title"], computed["note"], code="sys.note",
+                                 **({"line": computed["line"]} if computed.get("line") else {})))
     if computed.get("kd_capped"):
         F.append(advisor.finding("info", f"kD held so one encoder count kicks at most {M.COUNT_KICK:.0%}",
                                  f"Its SPARK's sensor moves in steps of {count:.4g} of its units. The SPARK's D term acts on "
@@ -1230,7 +1291,7 @@ def model_gains(basis, aggressiveness=1.0, integral=True, pd=None):
                 "predicted": c["predicted"], "aggressiveness": aggressiveness, "clamped": [], "integral": c["integral"],
                 "note_title": f"Nothing applied to {name}: {basis['refuse_title']}", "note": basis["refuse"]}
     spark["vComp"] = basis["volts"]
-    note_title = note = ""
+    note_title = note = line = ""
     if control not in MODE_GAINS:
         guess = "Position" if positional else "Velocity"
         if control in ("DutyCycle", "Voltage"):
@@ -1256,6 +1317,15 @@ def model_gains(basis, aggressiveness=1.0, integral=True, pd=None):
                     f"speed feedforward and an onboard profile (setpoint every 10 ms, PID at 1 kHz): cruise "
                     f"{spark.get('mmCruise', 0):.4g}, acceleration "
                     f"{spark.get('mmAccel', 0):.4g} in its SPARK's units.")
+            g = c["gains"]
+            line = "" if basis.get("speed") else speed_line(basis.get("call"), g["kV"], g["kS"])
+            if line:
+                note_title = f"{name}'s setpoint carries no speed: this line in its code would"
+                note = ("In plain Position mode REV applies no kV, so it has to fall behind its profile before kP moves it. "
+                        f"These volts go out with the setpoint, from what this run measured. {LINE_NEEDS} " + note)
+            elif basis.get("speed"):
+                note_title = f"{name}'s code sends the volts for its speed itself"
+                note = f"This run measured kV {g['kV']:.4g} (volts for each unit a second) and kS {g['kS']:.3g} V: check its code's numbers."
     keep = set(keep)
     zero = set(MODE_ZERO.get(mode, ())) if keep else set()
     if keep:
@@ -1314,7 +1384,7 @@ def model_gains(basis, aggressiveness=1.0, integral=True, pd=None):
             apply[f"{name}/{k}"] = 0.0
     return {"apply": apply, "all": spark, "model_gains": c["gains"], "maxmotion": c["maxmotion"],
             "predicted": c["predicted"], "aggressiveness": aggressiveness, "clamped": clamped,
-            "note": note, "note_title": note_title, "kd_capped": bool(c["gains"].get("kd_capped")),
+            "note": note, "note_title": note_title, "line": line, "kd_capped": bool(c["gains"].get("kd_capped")),
             "count": count, "integral": c["integral"]}
 
 

@@ -431,6 +431,8 @@ tune.system("Intake pivot", TunableSystem.Kind.PIVOT)
   - A mechanism whose code moves its goal along a profile of its own (a `TrapezoidProfile`, MAXMotion) is
     judged against what its SPARK was told, not against the test's goal: the profile's own lateness isn't
     the gains' doing, and no kP would remove it. The report says how much later that profile ends.
+  - "Its setpoint carries no speed" comes with a line of code: in plain Position mode REV applies no kV, so
+    the volts for its profile's speed go out with the setpoint. Copy it over the `setSetpoint` it names.
   - "Stops at ... a second while its goal moves at ...: a limit, not its gains" means its speed stayed flat
     while it fell further behind. Look at the motor's current limit and the battery, then for something
     rubbing, then the gearing; or ask for less speed.

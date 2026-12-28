@@ -4,8 +4,10 @@ import com.revrobotics.PersistMode;
 import com.revrobotics.RelativeEncoder;
 import com.revrobotics.ResetMode;
 import com.revrobotics.sim.SparkFlexSim;
+import com.revrobotics.spark.ClosedLoopSlot;
 import com.revrobotics.spark.SparkBase.ControlType;
 import com.revrobotics.spark.SparkClosedLoopController;
+import com.revrobotics.spark.SparkClosedLoopController.ArbFFUnits;
 import com.revrobotics.spark.SparkFlex;
 import com.revrobotics.spark.SparkLowLevel.MotorType;
 import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
@@ -68,6 +70,7 @@ public class Elevator extends SubsystemBase {
   private static final double kP = 8.0;
   private static final double kD = 0.0;
   private static final double kG = 0.40;   // volts to hold the carriage up
+  private static final double kV = 3.70;   // volts for each meter a second it moves (its measuring run's)
   private static final double CRUISE_MPS = 1.5;
   private static final double ACCEL_MPS2 = 6.0;
 
@@ -113,7 +116,9 @@ public class Elevator extends SubsystemBase {
     } else {
       // Each loop, the profile's next step toward the goal; the SPARK's own loop follows it.
       setpoint = profile.calculate(0.02, setpoint, new TrapezoidProfile.State(target, 0));
-      controller.setSetpoint(setpoint.position, ControlType.kPosition);
+      // Plain Position mode applies no kV, so the volts for the profile's speed go out with the setpoint.
+      controller.setSetpoint(setpoint.position, ControlType.kPosition,
+          ClosedLoopSlot.kSlot0, kV * setpoint.velocity, ArbFFUnits.kVoltage);
     }
     Logger.recordOutput("Elevator/GoalMeters", target);
     Logger.recordOutput("Elevator/PositionMeters", encoder.getPosition());
@@ -168,6 +173,7 @@ public class Elevator extends SubsystemBase {
         .stop(this::holdHere)
         .subsystem(this)
         .motors("Elevator")
-        .sparkGains(motor);
+        .sparkGains(motor)
+        .control(ControlType.kPosition);  // setSetpoint is given a feedforward: REVLib can't say the mode then
   }
 }

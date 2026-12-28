@@ -84,7 +84,7 @@ def follow(cap=None, kP=0.03, kv=0.0336, ff=0.0, speed=90.0):
     """The same arm answering through kP (duty for each degree) and a speed feedforward, its speed at most ``cap``."""
     d = run(slow=speed)
     ch = d["channels"]
-    pos, x = [], 0.0
+    pos, vel, sent, x = [], [], [], 0.0
     was = ch["told"][0]
     for told in ch["told"]:
         volts = max(-12.0, min(12.0, 12 * kP * (told - x) + ff * (told - was) / DT))
@@ -93,7 +93,9 @@ def follow(cap=None, kP=0.03, kv=0.0336, ff=0.0, speed=90.0):
         v = max(-cap, min(cap, v)) if cap else v
         x += v * DT
         pos.append(x)
-    ch["pos"] = pos
+        vel.append(v)
+        sent.append(volts)
+    ch.update(pos=pos, vel=vel, volts0=sent)
     d["gains"] = {"Arm/kP": kP, "Arm/kV": 0.0}
     return d
 

@@ -5,9 +5,11 @@ import com.revrobotics.PersistMode;
 import com.revrobotics.ResetMode;
 import com.revrobotics.sim.SparkAbsoluteEncoderSim;
 import com.revrobotics.sim.SparkMaxSim;
+import com.revrobotics.spark.ClosedLoopSlot;
 import com.revrobotics.spark.FeedbackSensor;
 import com.revrobotics.spark.SparkBase.ControlType;
 import com.revrobotics.spark.SparkClosedLoopController;
+import com.revrobotics.spark.SparkClosedLoopController.ArbFFUnits;
 import com.revrobotics.spark.SparkLowLevel.MotorType;
 import com.revrobotics.spark.SparkMax;
 import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
@@ -71,6 +73,7 @@ public class ShooterPivot extends SubsystemBase {
   private static final double kP = 4.0 / 360;
   private static final double kD = 0.5 / 360;
   private static final double kCos = 0.42;   // volts to hold it level
+  private static final double kV = 0.0202;   // volts for each degree a second it moves, from the same physics
   private static final double CRUISE_DPS = 120;
   private static final double ACCEL_DPS2 = 400;
 
@@ -122,7 +125,9 @@ public class ShooterPivot extends SubsystemBase {
       holdHere();
     } else {
       setpoint = profile.calculate(0.02, setpoint, new TrapezoidProfile.State(target, 0));
-      controller.setSetpoint(setpoint.position, ControlType.kPosition);
+      // Plain Position mode applies no kV, so the volts for the profile's speed go out with the setpoint.
+      controller.setSetpoint(setpoint.position, ControlType.kPosition,
+          ClosedLoopSlot.kSlot0, kV * setpoint.velocity, ArbFFUnits.kVoltage);
     }
     Logger.recordOutput("ShooterPivot/GoalDegrees", target);
     Logger.recordOutput("ShooterPivot/AngleDegrees", angle.getPosition());
@@ -190,6 +195,7 @@ public class ShooterPivot extends SubsystemBase {
         .stop(this::holdHere)
         .subsystem(this)
         .motors("Shooter pivot right", "Shooter pivot left")
-        .sparkGains(right);
+        .sparkGains(right)
+        .control(ControlType.kPosition);  // setSetpoint is given a feedforward: REVLib can't say the mode then
   }
 }

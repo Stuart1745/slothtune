@@ -6,6 +6,8 @@
 
 const Systems = (() => {
   const root = $("#tab-systems");
+  // Decision 529: a line for its code, ready to copy, under what it is for.
+  const codeLine = f => f.line ? `<pre class="diff">${esc(f.line)}</pre>` : "";
   // A mechanism's test runs at half its planned speed until someone picks full: the first runs
   // on the real robot go slowly (the walkthrough's half-speed step).
   let data = null, pick = null, last = null, edits = {}, timer = null, speed = "half", view = "test", lastPiece = null;
@@ -807,7 +809,7 @@ const Systems = (() => {
     }
     const rep = last.report || {};
     out.innerHTML = `<p><b>${esc(rep.summary || "")}</b>${rep.score != null ? ` · score ${rep.score}` : ""}</p>
-      ${(rep.findings || []).map(f => `<div class="finding"><div class="head"><span class="level ${f.level}">${f.level}</span><span class="title">${esc(f.title)}</span></div><div class="why">${esc(f.why)}</div></div>`).join("")}
+      ${(rep.findings || []).map(f => `<div class="finding"><div class="head"><span class="level ${f.level}">${f.level}</span><span class="title">${esc(f.title)}</span></div><div class="why">${esc(f.why)}</div>${codeLine(f)}</div>`).join("")}
       ${(rep.actions || []).map((a, i) => `<button class="btn small" data-act="${i}" data-needs-library data-tip="sys.try">${esc(a.label)}</button>`).join(" ")}`;
     $$("[data-act]", out).forEach(b => b.onclick = async () => {
       const a = rep.actions[+b.dataset.act];
@@ -982,7 +984,7 @@ const Systems = (() => {
         <p class="small">${esc(m.summary)}</p>
         ${(m.findings || []).filter(f => f.level !== "info" || /kD|open loop|Not seen|level at/.test(f.title)).map(f =>
           `<div class="finding"><div class="head"><span class="level ${esc(f.level)}">${esc(f.level)}</span>
-          <span class="title">${esc(f.title)}</span></div><div class="why">${esc(f.why || "")}</div></div>`).join("")}</div>` : ""}
+          <span class="title">${esc(f.title)}</span></div><div class="why">${esc(f.why || "")}</div>${codeLine(f)}</div>`).join("")}</div>` : ""}
       ${rows.length ? `<table class="t" data-tip="sys.at-checks"><thead><tr><th>${term("check_runs", "Run")}</th><th class="num" data-tip="sys.at-hard" data-quiet>How hard</th>
         <th class="num">${term("overshoot", "Overshoot")}</th><th class="num" data-tip="sys.at-said" data-quiet>Model said</th><th data-tip="sys.at-settled" data-quiet>Settled</th><th class="num" data-tip="sys.at-cost">Cost, lower is better</th></tr></thead><tbody>
         ${rows.map(x => `<tr class="${x.best ? "best" : ""}"><td>${esc(x.name)}${x.best ? ` <span class="chip">best</span>` : ""}</td>
@@ -1120,7 +1122,7 @@ const Systems = (() => {
     const rows = (rep.pieces || []).map(p => `<tr><td>${p.piece}</td><td class="num">${p.peak_a == null ? "–" : p.peak_a.toFixed(1) + " A"}</td></tr>`).join("");
     out.innerHTML = `<p><b>${esc(rep.summary || "")}</b></p>
       ${rows ? `<table class="t small pc-table"><thead><tr><th>Piece</th><th class="num" data-tip="sys.piece-held" data-quiet>Held current</th></tr></thead><tbody>${rows}</tbody></table>` : ""}
-      ${(rep.findings || []).map(f => `<div class="finding"><div class="head"><span class="level ${f.level}">${f.level}</span><span class="title">${esc(f.title)}</span></div><div class="why">${esc(f.why)}</div></div>`).join("")}
+      ${(rep.findings || []).map(f => `<div class="finding"><div class="head"><span class="level ${f.level}">${f.level}</span><span class="title">${esc(f.title)}</span></div><div class="why">${esc(f.why)}</div>${codeLine(f)}</div>`).join("")}
       ${(rep.save || []).length ? `<button class="btn primary" id="pc-save" data-tip="sys.piece-save">Save to slothtune.json…</button>` : ""}`;
     const sv = $("#pc-save", out);
     if (sv) sv.onclick = () => App.previewAndSave({ kind: "edits", edits: rep.save, run: lastPiece._file }, "Save the calibration");
