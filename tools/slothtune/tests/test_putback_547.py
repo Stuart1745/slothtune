@@ -1,5 +1,6 @@
 """Decision 547: a kept copy of the robot's code goes back on the robot (putback.py), on a made-up roboRIO."""
 import hashlib
+import functools
 import io
 import json
 import os
@@ -19,6 +20,7 @@ JAR = HOME + "/Two words.jar"
 SETTING = "/swerve/modules/pidfproperties.json"
 
 
+@functools.lru_cache(None)      # a zip keeps the time it was made: two of the same made seconds apart differ
 def program(text, rev="2026.0.1"):
     b = io.BytesIO()
     with zipfile.ZipFile(b, "w") as z:

@@ -1,5 +1,6 @@
 """Decisions 550 and 551: the robot's code and logs come off a 2027 SystemCore, and a kept copy goes back on one
 (robotcontroller.py). On a made-up SystemCore laid out as WPILib 2027's deploy lays it out: none has been tried."""
+import functools
 import io
 import json
 import os
@@ -29,6 +30,7 @@ def args(*jars):
                       *[j + ":\\" for j in jars[:-1]], jars[-1] + '"', "frc.robot.Main", ""])
 
 
+@functools.lru_cache(None)      # a zip keeps the time it was made: two of the same made seconds apart differ
 def program(text):
     b = io.BytesIO()
     with zipfile.ZipFile(b, "w") as z:
