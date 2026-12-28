@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 590)
+## Through the night (2026-12-26 to 27, decisions 475 to 591)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1307,6 +1307,12 @@ Looked at and left alone, so nobody chases them again:
   robot would do, along with a step that has no path or command picked, a point off the field, and paths that don't join. A damaged
   settings.json was called missing; it isn't any more. On the robots here it found one auto step with no command picked. Paths with both
   points in one spot are left alone: that is a turn in place, and it works. Recommendation: keep.
+- **591. One failing part of the robot library doesn't take the rest with it.** The library's loop caught an error by skipping everything
+  after it, so a camera that made vision fail on every loop also stopped live gains, mechanisms, the match log and the health record until
+  the next reboot, and sent the Driver Station the same error 50 times a second. Now each of the loop's 20 parts runs on its own. An error
+  is said once with where it came from, then every 10 s in one line. If the brownout guard itself fails, its caps come off instead of
+  staying on for the match. A setting that throws as the robot starts is said and skipped. A running test still stops at any error.
+  Needs a deploy. Recommendation: keep.
 
 ## When the robots are back, in order
 

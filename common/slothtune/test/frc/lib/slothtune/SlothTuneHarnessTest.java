@@ -780,6 +780,44 @@ class SlothTuneHarnessTest {
   }
 
   @Test
+  void aPartThatFailsEveryLoopDoesNotStopTheRest() {
+    // Decision 591: vision throwing on every loop used to stop everything after it, for the whole match.
+    tune.setVisionSource(new VisionSource() {
+      @Override
+      public List<Observation> poll() {
+        throw new IllegalStateException("a camera answered with something odd");
+      }
+
+      @Override
+      public List<TagSighting> sightings() {
+        return List.of();
+      }
+    });
+    loop(1);
+    DoublePublisher kp = nt.getDoubleTopic(SlothTuneTopics.GAINS + "Steer/kP").publish();
+    IntegerPublisher apply = nt.getIntegerTopic(SlothTuneTopics.GAINS_APPLY_SEQ).publish();
+    IntegerPublisher boot = nt.getIntegerTopic(SlothTuneTopics.GAINS_BOOT_ID).publish();
+    kp.set(0.02);
+    boot.set(tune.bootId());
+    apply.set(1);
+    loop(2);
+    assertEquals(0.02, io.steerPid[0], 1e-12, "the gains come after vision in the loop");
+    assertEquals(3, tune.partErrorCount(), "and nothing else failed");
+  }
+
+  @Test
+  void aSettingThatThrowsAsItIsAppliedDoesNotStopTheRobotFromStarting() {
+    io.throwsOnFeedforward = true;
+    SlothTuneConfig config = SlothTuneConfig.parse("{\"driveFeedforward\": {\"backright\": {\"kS\": 0.2, \"kV\": 2.5}},"
+        + " \"podGains\": {\"frontleft\": {\"steer\": {\"p\": 0.03}}}}");
+    SlothTune t = new SlothTune(io, nt, ds, () -> now[0], "test robot", config, false, owner, true);
+    String said = String.join("\n", nt.getStringArrayTopic(SlothTuneTopics.STARTUP_REPORT).subscribe(new String[0]).get());
+    assertTrue(said.contains("driveFeedforward wasn't applied"), said);
+    assertEquals(0.03, io.podSteerPid[0][0], 1e-12, "the settings after it are");
+    t.periodic();
+  }
+
+  @Test
   void liveGainsApplyTogetherAndRefuseOutOfRangeGroupsWhole() {
     loop(1);
     DoublePublisher kp = nt.getDoubleTopic(SlothTuneTopics.GAINS + "Steer/kP").publish();

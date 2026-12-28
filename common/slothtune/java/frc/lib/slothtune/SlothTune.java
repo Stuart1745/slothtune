@@ -1325,14 +1325,24 @@ public final class SlothTune {
     }
   }
 
+  /** Applies one setting and says how it went: one that throws is said, and the robot starts all the same (591). */
+  private static String applied(String setting, java.util.function.Supplier<DrivetrainIO.ApplyResult> apply) {
+    try {
+      return apply.get().message();
+    } catch (RuntimeException e) {
+      DriverStation.reportError("[slothtune] slothtune.json's " + setting + " wasn't applied: " + e, e.getStackTrace());
+      return setting + " wasn't applied: " + e;
+    }
+  }
+
   private List<String> applyStartupConfig() {
     List<String> report = new ArrayList<>(config.warnings);
     if (config.canandgyroApply) {
-      DrivetrainIO.ApplyResult g = io.applyGyroFramePeriods(config.canandgyroYawMs / 1000.0,
+      String g = applied("canandgyro", () -> io.applyGyroFramePeriods(config.canandgyroYawMs / 1000.0,
           config.canandgyroAngularPositionMs / 1000.0, config.canandgyroAngularVelocityMs / 1000.0,
-          config.canandgyroAccelerationMs / 1000.0, config.canandgyroStatusMs / 1000.0);
-      if (!g.message().isEmpty()) {
-        report.add(g.message());
+          config.canandgyroAccelerationMs / 1000.0, config.canandgyroStatusMs / 1000.0));
+      if (!g.isEmpty()) {
+        report.add(g);
       }
     }
     if (!config.visionCameras.isEmpty()) {
@@ -1341,20 +1351,21 @@ public final class SlothTune {
           : "; poses shown on the Live tab only (vision.feedPoseEstimator is off)"));
     }
     if ("absolute".equals(config.steerFeedback)) {
-      report.add("Steer feedback: " + io.useAbsoluteSteerFeedback().message());
+      report.add("Steer feedback: " + applied("steerFeedback", io::useAbsoluteSteerFeedback));
     } else {
       // Decision 223: an offset absolute steering left in a SPARK would be taken twice on the motor encoder.
-      String left = io.clearLeftoverSteerOffsets().message();
+      String left = applied("steerFeedback", io::clearLeftoverSteerOffsets);
       if (!left.isEmpty()) {
         report.add("Steer feedback: " + left);
       }
     }
     if (config.encoderAutoSync) {
-      report.add(io.applyEncoderAutoSync(true, config.encoderAutoSyncDeadbandDeg).message());
+      report.add(applied("encoderAutoSync",
+          () -> io.applyEncoderAutoSync(true, config.encoderAutoSyncDeadbandDeg)));
     }
     if (config.driveVelocityPeriodMs > 0 && config.driveVelocityDepth > 0) {
-      report.add(io.applyDriveVelocityFilter(config.driveVelocityPeriodMs, config.driveVelocityDepth)
-          .message());
+      report.add(applied("driveVelocityFilter",
+          () -> io.applyDriveVelocityFilter(config.driveVelocityPeriodMs, config.driveVelocityDepth)));
     }
     for (Map.Entry<String, double[]> e : config.driveFeedforward.entrySet()) {
       int m = moduleIndex(e.getKey());
@@ -1363,7 +1374,7 @@ public final class SlothTune {
         continue;
       }
       double[] f = e.getValue();
-      report.add(io.applyDriveFeedforward(m, f[0], f[1], f[2]).message());
+      report.add(applied("driveFeedforward", () -> io.applyDriveFeedforward(m, f[0], f[1], f[2])));
     }
     // A pod's own gains, over the shared ones: a value it doesn't give keeps the shared one.
     for (Map.Entry<String, Map<String, double[]>> e : config.podGains.entrySet()) {
@@ -1375,30 +1386,29 @@ public final class SlothTune {
       double[] s = e.getValue().get("steer");
       if (s != null) {
         double[] k = merge(s, io.steerPid(m));
-        report.add(io.applySteerPid(m, k[0], k[1], k[2], k[3]).message());
+        report.add(applied("podGains", () -> io.applySteerPid(m, k[0], k[1], k[2], k[3])));
       }
       double[] d = e.getValue().get("drive");
       if (d != null) {
         double[] k = merge(d, io.drivePid(m));
-        report.add(io.applyDrivePid(m, k[0], k[1], k[2], k[3]).message());
+        report.add(applied("podGains", () -> io.applyDrivePid(m, k[0], k[1], k[2], k[3])));
       }
     }
     if (config.angularVelocityCompensationTeleop || config.angularVelocityCompensationAuto) {
-      report.add(io.applyAngularVelocityCompensation(
+      report.add(applied("angularVelocityCompensation", () -> io.applyAngularVelocityCompensation(
               config.angularVelocityCompensationTeleop,
               config.angularVelocityCompensationAuto,
-              config.angularVelocityCoefficient)
-          .message());
+              config.angularVelocityCoefficient)));
     }
     if (config.chassisDiscretizationTeleop != null || config.chassisDiscretizationAuto != null) {
-      report.add(io.applyChassisDiscretization(
+      report.add(applied("chassisDiscretization", () -> io.applyChassisDiscretization(
               config.chassisDiscretizationTeleop == null || config.chassisDiscretizationTeleop,
               config.chassisDiscretizationAuto != null && config.chassisDiscretizationAuto,
-              config.chassisDiscretizationDtS)
-          .message());
+              config.chassisDiscretizationDtS)));
     }
     if (config.headingCorrection != null) {
-      report.add(io.applyHeadingCorrection(config.headingCorrection, config.headingCorrectionDeadband).message());
+      report.add(applied("headingCorrection",
+          () -> io.applyHeadingCorrection(config.headingCorrection, config.headingCorrectionDeadband)));
     }
     if (report.isEmpty()) {
       report.add("slothtune.json changes nothing in the drive train; YAGSL runs exactly as configured.");
@@ -1681,68 +1691,61 @@ public final class SlothTune {
   public void periodic() {
     double now = clock.getAsDouble();
     loopMark = System.nanoTime();
-    try {
-      noteLoop(now);
-      trackClient(now);
-      trackChassis(now);
-      lap(0);
-      // The PDH first: the brownout guard sets its caps from this loop's battery before the motor
-      // guard sends any limit (decision 341).
-      readPdhPower();
-      lap(2);
-      guardBrownout(now);
-      lap(18);
-      guard.update(now);
-      lap(1);
-      edu.wpi.first.networktables.ConnectionInfo[] conns = nt.getConnections();
-      // Decision 340: enabled time with the FMS attached is a match, for the battery's freshness.
-      String batteryId = battery.update(now, conns.length, io.busVolts(), !signals.enabled(), signals.fmsAttached());
-      List<String> peerIds = new ArrayList<>(conns.length);
-      for (edu.wpi.first.networktables.ConnectionInfo c : conns) {
-        peerIds.add(c.remote_id + "@" + c.remote_ip + ":" + c.remote_port);
-      }
-      gains.peers(peerIds, now);  // decision 178: values re-sent on connecting aren't edits
-      if (dashboard != null) {
-        dashboard.battery(batteryId);
-      }
-      AkLogging.recordBattery(batteryId);
-      lap(3);
-      pollVision(now);
-      lap(4);
-      publishLive(now);
-      lap(6);
-      // Decision 256 (12-05: Sloth Tune's own loop took 10.6 ms of every 20, "motor data" the most): every
-      // motor's settings, firmware and status at 10 Hz (the laptop reads them at 10 Hz); the CAN error
-      // count, which catches glitches that last milliseconds, still every loop.
-      if (motorsLoop++ % MOTORS_EVERY == 0) {
-        publishMotors();
-      } else {
-        countCanErrors();
-      }
-      lap(7);
+    // Decision 591: each part on its own, so one that fails every loop doesn't take the rest with it.
+    // First what a match needs: the PDH, then the brownout guard, which sets its caps from this loop's
+    // battery before the motor guard sends any limit (decision 341).
+    part("loop times", now, () -> noteLoop(now));
+    part("the laptop's connection", now, () -> trackClient(now));
+    part("the robot's motion", now, () -> trackChassis(now));
+    lap(0);
+    part("PDH power", now, this::readPdhPower);
+    lap(2);
+    if (!part("the brownout guard", now, () -> guardBrownout(now))) {
+      brownout.letGo();
+    }
+    lap(18);
+    part("the motor guard", now, () -> guard.update(now));
+    lap(1);
+    part("the battery", now, () -> trackBattery(now));
+    lap(3);
+    part("vision", now, () -> pollVision(now));
+    lap(4);
+    part("live data", now, () -> publishLive(now));
+    lap(6);
+    // Decision 256 (12-05: Sloth Tune's own loop took 10.6 ms of every 20, "motor data" the most): every
+    // motor's settings, firmware and status at 10 Hz (the laptop reads them at 10 Hz); the CAN error
+    // count, which catches glitches that last milliseconds, still every loop.
+    boolean all = motorsLoop++ % MOTORS_EVERY == 0;
+    part("motor data", now, all ? this::publishMotors : this::countCanErrors);
+    lap(7);
+    part("the laptop's requests", now, () -> {
       handleMotorOverride(now);
       handleClearSticky();
       numbers.poll();
       applyCarpet();
-      lap(9);
-      ledBoard.periodic(now, signals.enabled(), signals.fmsAttached(), simulation);
-      lap(10);
-      // Decision 318: the module readings live data took this loop, and each motor at 10 Hz.
-      AkLogging.record(io, akSteer, akDriveV, akSteerSp, akDriveSp, guard.motors(),
-          state == State.RUNNING ? lastTest : "", motorsLoop);
-      lap(11);
+    });
+    lap(9);
+    part("the LEDs", now, () -> ledBoard.periodic(now, signals.enabled(), signals.fmsAttached(), simulation));
+    lap(10);
+    // Decision 318: the module readings live data took this loop, and each motor at 10 Hz.
+    part("the match log", now, () -> AkLogging.record(io, akSteer, akDriveV, akSteerSp, akDriveSp, guard.motors(),
+        state == State.RUNNING ? lastTest : "", motorsLoop));
+    lap(11);
+    // No gain changes during a match or a test, from any path: the laptop, an agent, AdvantageScope.
+    part("gains", now, () -> {
       handleSimEnable();
-      // No gain changes during a match or a test, from any path: the laptop, an agent, AdvantageScope.
-      String gainsBlocked = signals.fmsAttached() ? "the FMS is attached"
-          : state == State.RUNNING || state == State.WAITING ? "a test is running" : null;
-      gains.poll(gainsBlocked);
-      gains.pollTuning(gainsBlocked);
-      lap(12);
+      gains.poll(gainsBlocked());
+      gains.pollTuning(gainsBlocked());
+    });
+    lap(12);
+    part("mechanisms", now, () -> {
       if (systemBoard == null) {
         systemBoard = new SystemBoard(nt, bootId, systems);
       }
-      systemBoard.periodic(gainsBlocked);
-      lap(13);
+      systemBoard.periodic(gainsBlocked());
+    });
+    lap(13);
+    part("game pieces", now, () -> {
       for (CurrentSensor s : currentSensors) {
         s.update(now);
       }
@@ -1751,50 +1754,39 @@ public final class SlothTune {
       if (gainsNow != null) {
         AkLogging.recordGains(gainsNow, gains.reason());
       }
-      lap(14);
+    });
+    lap(14);
+    part("tests", now, () -> {
       handleAbort();
       handleCommand(now);
       runActive(now);
-      lap(15);
-      // Decisions 320 and 321: the radio's newest answer and the alerts' counts, each only when it changed.
+    });
+    lap(15);
+    // Decisions 320 and 321: the radio's newest answer and the alerts' counts, each only when it changed.
+    part("the radio", now, () -> {
       if (radio != null) {
         radio.record(radioSink);
       }
       if (dashboard != null && dashboard.faults.dirty()) {
         AkLogging.recordFaults(dashboard.faults);
       }
-      lap(17);
-      // Decision 440: what is running, walked every loop; written only on a loop where it changed.
+    });
+    lap(17);
+    // Decision 440: what is running, walked every loop; written only on a loop where it changed.
+    part("the command log", now, () -> {
       if (commands != null) {
         commands.update();
         if (commands.dirty()) {
           commands.drain(commandSink);
         }
       }
-      lap(19);
-      // Decisions 431, 437: each SPARK's fault words when they change, and the boot report, once.
-      sticky.update(now, guard);
-      if (sticky.dirty()) {
-        sticky.drain(stickySink);
-      }
-      // Decision 433: each SPARK's status frame periods, for the bus-load budget, when they change.
-      canFrames.update(guard);
-      if (canFrames.dirty()) {
-        canFrames.drain(canFramesSink);
-      }
-      // Decisions 430, 434: the roboRIO's and the PDH's health, once a second, sent on change.
-      health.update(now, signals, canHeard == null ? Double.NaN : canHeard.pdhSinceS(now));
-      if (health.dirty()) {
-        health.drain(healthSink);
-      }
-      if (bootReport == null) {
-        makeBootReport(now);
-      } else if (!bootPending.isEmpty()) {
-        bootNotes();
-      }
-      lap(20);
-      // Decision 428: who was last heard on the CAN bus. Off (null) unless slothtune.json asks; it
-      // is handed its own cost, and switches itself off if that is too much.
+    });
+    lap(19);
+    part("device health", now, () -> logHealth(now));
+    lap(20);
+    // Decision 428: who was last heard on the CAN bus. Off (null) unless slothtune.json asks; it
+    // is handed its own cost, and switches itself off if that is too much.
+    part("the CAN listener", now, () -> {
       if (canHeard != null) {
         if (canHeard.on()) {
           expectCanDevices();
@@ -1804,20 +1796,103 @@ public final class SlothTune {
           canHeard.drain(canSink);
         }
       }
-      long canNs = lap(21);
+    });
+    long canNs = lap(21);
+    part("status", now, () -> {
       if (canHeard != null) {
         canHeard.cost(canNs, now);
       }
+      publishStatus(isDeadmanHeld(now));
+      publishLive();
+    });
+    lap(16);
+    part("loop times", now, () -> loopReport(now));
+  }
+
+  /** Why no gain may change now, or null. */
+  private String gainsBlocked() {
+    return signals.fmsAttached() ? "the FMS is attached"
+        : state == State.RUNNING || state == State.WAITING ? "a test is running" : null;
+  }
+
+  private void trackBattery(double now) {
+    edu.wpi.first.networktables.ConnectionInfo[] conns = nt.getConnections();
+    // Decision 340: enabled time with the FMS attached is a match, for the battery's freshness.
+    String batteryId = battery.update(now, conns.length, io.busVolts(), !signals.enabled(), signals.fmsAttached());
+    List<String> peerIds = new ArrayList<>(conns.length);
+    for (edu.wpi.first.networktables.ConnectionInfo c : conns) {
+      peerIds.add(c.remote_id + "@" + c.remote_ip + ":" + c.remote_port);
+    }
+    gains.peers(peerIds, now);  // decision 178: values re-sent on connecting aren't edits
+    if (dashboard != null) {
+      dashboard.battery(batteryId);
+    }
+    AkLogging.recordBattery(batteryId);
+  }
+
+  private void logHealth(double now) {
+    // Decisions 431, 437: each SPARK's fault words when they change, and the boot report, once.
+    sticky.update(now, guard);
+    if (sticky.dirty()) {
+      sticky.drain(stickySink);
+    }
+    // Decision 433: each SPARK's status frame periods, for the bus-load budget, when they change.
+    canFrames.update(guard);
+    if (canFrames.dirty()) {
+      canFrames.drain(canFramesSink);
+    }
+    // Decisions 430, 434: the roboRIO's and the PDH's health, once a second, sent on change.
+    health.update(now, signals, canHeard == null ? Double.NaN : canHeard.pdhSinceS(now));
+    if (health.dirty()) {
+      health.drain(healthSink);
+    }
+    if (bootReport == null) {
+      makeBootReport(now);
+    } else if (!bootPending.isEmpty()) {
+      bootNotes();
+    }
+  }
+
+  /** How often a part that keeps failing is said again, seconds. */
+  static final double PART_AGAIN_S = 10;
+
+  /** The errors each part of the loop has had: {how many, when last said}. */
+  private final Map<String, double[]> partErrors = new java.util.HashMap<>();
+
+  /**
+   * Runs one part of the loop. An error in it is caught here: said at once with where it came from, then
+   * every {@value #PART_AGAIN_S} s in one line while it goes on, and a running test is stopped.
+   *
+   * @return whether it ran to its end
+   */
+  private boolean part(String what, double now, Runnable work) {
+    try {
+      work.run();
+      return true;
     } catch (RuntimeException e) {
-      DriverStation.reportError("[slothtune] " + e, e.getStackTrace());
+      double[] seen = partErrors.computeIfAbsent(what + " " + e.getClass().getName(), k -> new double[] {0, now});
+      seen[0]++;
+      if (seen[0] == 1) {
+        DriverStation.reportError("[slothtune] An error in " + what + "; the rest keeps running: " + e, e.getStackTrace());
+      } else if (now - seen[1] >= PART_AGAIN_S) {
+        seen[1] = now;
+        DriverStation.reportWarning("[slothtune] The error in " + what + " has now happened "
+            + (long) seen[0] + " times: " + e, false);
+      }
       if (proc != null) {
         finish(State.ABORTED, "The tuning harness hit an error and stopped the test: " + e);
       }
+      return false;
     }
-    publishStatus(isDeadmanHeld(now));
-    publishLive();
-    lap(16);
-    loopReport(now);
+  }
+
+  /** For tests: how many errors the loop's parts have had. */
+  int partErrorCount() {
+    double n = 0;
+    for (double[] seen : partErrors.values()) {
+      n += seen[0];
+    }
+    return (int) n;
   }
 
   /** Tells the CAN listener which devices should be there: the guard's real SPARKs, and the PDH. */

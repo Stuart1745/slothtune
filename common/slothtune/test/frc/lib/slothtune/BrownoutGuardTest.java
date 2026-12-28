@@ -102,6 +102,16 @@ class BrownoutGuardTest {
   // ------------------------------------------------------------------ trims
 
   @Test
+  void aGuardThatFailedLeavesNoCapOn() {
+    // Decision 591: it can't take a cap off again on its own, and the cap would hold for the whole match.
+    BrownoutGuard g = make(true);
+    run(g, 0.2, 6.9, 0);
+    assertEquals(30, shooter.brownoutCapA() + drive.brownoutCapA());
+    g.letGo();
+    assertEquals(0, shooter.brownoutCapA() + drive.brownoutCapA());
+  }
+
+  @Test
   void mechanismsGoFirstThenTheDriveAndSteeringNever() {
     BrownoutGuard g = make(true);
     run(g, 0.2, 7.9, 0);     // 20% into the band: the first half is the mechanisms'

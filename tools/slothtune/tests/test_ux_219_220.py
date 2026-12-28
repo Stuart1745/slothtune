@@ -186,7 +186,7 @@ class LoopTimer221(unittest.TestCase):
         s = self.src()
         body = s[s.index("public void periodic() {"):]
         self.assertIn("loopMark = System.nanoTime();", body[:200])
-        self.assertIn("lap(16);\n    loopReport(now);", body.replace("\r\n", "\n"))
+        self.assertIn("lap(16);\n    part(\"loop times\", now, () -> loopReport(now));", body.replace("\r\n", "\n"))
         self.assertIn("avgMs > LOOP_WARN_MS && now - loopSaidS >= LOOP_SAY_EVERY_S", s)
 
 
@@ -252,7 +252,7 @@ class AbsoluteSteeringGuard223(unittest.TestCase):
         self.assertIn("cfg.absoluteEncoder.zeroOffset(0);", clear)
         self.assertIn("PersistMode.kPersistParameters", clear)
         boot = self.src("SlothTune.java")
-        self.assertIn("io.clearLeftoverSteerOffsets().message()", boot)
+        self.assertIn("io::clearLeftoverSteerOffsets", boot)
 
     def test_the_motors_tab_shows_what_is_saved(self):
         self.assertIn('putNum(out, "absZero", a.absoluteEncoder::getZeroOffset, true);', self.src("SparkChannel.java"))

@@ -286,6 +286,13 @@ public final class BrownoutGuard {
     track(nowS);
   }
 
+  /** Takes every cap off: the guard itself failed, and a cap left on would hold for the whole match (591). */
+  void letGo() {
+    for (MotorGuard.Motor m : motors) {
+      m.brownoutCapA = 0;
+    }
+  }
+
   private void setCaps() {
     int drive = 0;
     int mech = 0;

@@ -34,6 +34,7 @@ final class FakeDrivetrain implements DrivetrainIO {
   /** Each change of the status frames, in order: true sped up, false back to normal. */
   final java.util.List<Boolean> fastTelemetry = new java.util.ArrayList<>();
   double[][] ff = new double[4][];
+  boolean throwsOnFeedforward;
   boolean gyroConnected = true;
   boolean gyroCalibrating = false;
   final List<String> applied = new ArrayList<>();
@@ -395,6 +396,9 @@ final class FakeDrivetrain implements DrivetrainIO {
 
   @Override
   public ApplyResult applyDriveFeedforward(int m, double kS, double kV, double kA) {
+    if (throwsOnFeedforward) {
+      throw new IllegalArgumentException("a library that won't take it");
+    }
     ff[m] = new double[] {kS, kV, kA};
     applied.add("ff" + m);
     return ApplyResult.ok("ff " + m);
