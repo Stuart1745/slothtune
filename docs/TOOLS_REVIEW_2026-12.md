@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 566)
+## Through the night (2026-12-26 to 27, decisions 475 to 567)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1219,6 +1219,11 @@ Looked at and left alone, so nobody chases them again:
   where the auto starts. The configuration check reads what the code hands `AutoBuilder.configure`: field-relative speeds where PathPlanner
   wants the robot's own (right until the robot turns), paths never mirrored for red, or mirrored on blue too. A method of the team's own
   whose name doesn't say is left alone. Both robots and Examples are set up right. Recommendation: keep.
+- **567. Did the robot miss the path, or was it lost?** An auto that ends in the wrong place is one of those two, and they are fixed in
+  different places. PathPlanner ends a path when its time is up, wherever the robot is, so its own logged position at that moment against
+  the path's last point tells them apart. "Autos end in the wrong place" now lists each path of the newest log's auto with how far off its
+  end it was: over 6 inches or 5 degrees (Compare autos' numbers) is off. Red is mirrored the way the code does it. A path that something
+  stopped is left out. In the simulator every path of "W auto" ended within 3 inches on both alliances. Recommendation: keep.
 
 ## When the robots are back, in order
 

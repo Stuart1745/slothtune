@@ -731,6 +731,16 @@ SYMPTOMS = [
                   "degree off there stays for the whole auto, and a degree is 2 inches after 10 feet.",
                   "Mark the start, or push the bumpers against something on the field, and set the robot down there "
                   "each time.", None, tier=1, short="Set down where the auto starts"),
+            # Decision 567: the two faults behind this problem, told apart by the robot's own pose.
+            check("In the newest log, did the robot think it ended each path where it should?",
+                  "Each path of the last auto is listed here, with how far off its end the robot's own position was.",
+                  LAPTOP,
+                  "The robot knew it was off, so it didn't follow the path: PathPlanner ends a path when its time is up, "
+                  "wherever the robot is. (All near, and still in the wrong place on the floor: it was lost. Answer yes "
+                  "and go on.)",
+                  "Measure the feedforward (below), start on a fresh battery, and lower the path's speed and acceleration "
+                  "limits to what the robot can do.", None,
+                  {"log": "ends"}, tier=1, short="It followed the path"),
             check("Right on blue, wrong on red? Does the code mirror its paths for red, and only for red?",
                   "Config tab, or the seventh argument of AutoBuilder.configure in the drive code.", LAPTOP,
                   "Paths are drawn from the blue side. Not mirrored, a red robot drives the blue path from the "

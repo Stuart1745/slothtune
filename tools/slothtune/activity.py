@@ -38,7 +38,7 @@ import re
 
 from . import logsummary as L
 
-ACT_VERSION = 2
+ACT_VERSION = 3
 COMMANDS = "/RealOutputs/SlothTune/Commands/"
 ACTIVE, ENDED = COMMANDS + "Active", COMMANDS + "Ended"
 CONSOLE = "/RealOutputs/Console"
@@ -602,7 +602,15 @@ def read(series, summary=None, name=None):
     if not enabled:
         cant.append("The robot was never enabled in this log." if series.get("/DriverStation/Enabled") else
                     "When the robot was enabled: this log doesn't say.")
-    out_blocks = [{k: b[k] for k in ("name", "n", "step", "depth", "row", "t0", "t1", "needs", "kinds", "idle", "how", "by", "label", "top")}
+    # Decision 567: where the robot thought it was as each path ended, and on which alliance.
+    from . import autocompare as AC
+    poses = [(t, q) for t, p in series.get(L.POSE) or [] if (q := AC._pose(p))]
+    for b in blocks[:BLOCKS_MAX]:
+        if "path" in b["kinds"]:
+            i = bisect.bisect_right(poses, b["t1"] + 1e-6, key=lambda q: q[0]) - 1
+            b["pose"] = [round(v, 3) for v in poses[i][1]] if i >= 0 else None
+    auto = next((a for a, _b, mode in ph if mode == "auto"), None)
+    out_blocks = [{k: b[k] for k in ("name", "n", "step", "depth", "row", "t0", "t1", "needs", "kinds", "idle", "how", "by", "label", "top")} | ({"pose": b["pose"]} if "pose" in b else {})
                   for b in blocks[:BLOCKS_MAX]]
     for b in out_blocks:
         b["t0"], b["t1"] = round(b["t0"], 3), round(b["t1"], 3)
@@ -617,6 +625,7 @@ def read(series, summary=None, name=None):
             "lanes": lanes, "marks": marks, "marks_left_out": left_out,
             "moments": n_moments, "suspects": sus, "strips": strips, "buckets": BUCKETS,
             "before_s": BEFORE_S, "cant_see": cant,
+            "alliance": AC.alliance_of(series, auto) if auto is not None else None,
             "simulated": bool(getattr(series, "simulated", False))}
 
 
@@ -657,8 +666,9 @@ def auto_steps(act):
             elif together and {"race", "deadline"} & set(over["kinds"]) and "path" not in x["kinds"]:   # a path is what times its group
                 note = "ended with its group"
             steps.append({"name": x["name"], "level": sum(1 for p in up if p["depth"] and not GROUP_NAME.fullmatch(p["name"])),
-                          "t": round(x["t0"] - a, 2), "s": round(x["t1"] - x["t0"], 2), "note": note})
-        return {"auto": top["name"], "s": round(top["t1"] - top["t0"], 2), "steps": steps[:STEPS_MAX],
+                          "t": round(x["t0"] - a, 2), "s": round(x["t1"] - x["t0"], 2), "note": note,
+                          "pose": x.get("pose"), "raced": "race" in over["kinds"]})
+        return {"auto": top["name"], "alliance": act.get("alliance"), "s": round(top["t1"] - top["t0"], 2), "steps": steps[:STEPS_MAX],
                 "more": max(0, len(steps) - STEPS_MAX)}
     return None
 

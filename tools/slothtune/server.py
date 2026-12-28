@@ -1128,6 +1128,7 @@ def api_postmatch_steps(_query=None):
     """Decision 565: the steps of the last auto in the newest match log that has one (three logs at most: a
     first look at each takes a few seconds)."""
     from . import activity as AV
+    from . import pathends
     from . import postmatch as PM
 
     paths = sorted(_postmatch_paths("robot", "", PM.NEWEST), key=os.path.getmtime, reverse=True)
@@ -1140,6 +1141,8 @@ def api_postmatch_steps(_query=None):
             _trace()
             continue
         if got:
+            if S.project:
+                pathends.gaps(got, S.project)      # decision 567: how far from its end each path stopped
             return dict(got, ok=True, name=os.path.basename(path), label=PM.label({}, os.path.getmtime(path)))
     return {"ok": False, "error": "The newest logs have no auto with a command in it."}
 
