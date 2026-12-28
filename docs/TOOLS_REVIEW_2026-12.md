@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 498)
+## Through the night (2026-12-26 to 27, decisions 475 to 499)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -857,6 +857,17 @@ sessions). Two sweeps came back clean. Two found gaps.
   entry length reads negative (a damaged file) was read for ever: the read now ends there.
   *Both files now read at every cut, checked by a test that cuts them at each byte. The 48
   saved sessions read as before.*
+- **499. "Communications, but no robot code" asks about the motor controllers first.** On the
+  one saved session where the robot code never finished starting, After the match named the
+  cause (controllers that didn't answer as the code set them up hold the start), but the
+  Troubleshoot problem it opens never asked about it. Its first check, "Is the robot code
+  deployed and running?", was answered No from the log, and its fix said to deploy again. The
+  code was there: it was waiting. The problem now opens with "Does every motor controller
+  answer as the code starts?", answered from the Driver Station's log, and its fix is to get
+  them back on the CAN bus and restart the robot code, not to deploy. In a session where the
+  code never finished starting and did not crash, the line for controllers that didn't answer
+  is now a failure and not a warning, which is what opens the page on that check. The problem
+  also shows under "CAN bus and wiring". *Read on that one saved session.*
 
 Looked at and left alone, so nobody chases them again:
 

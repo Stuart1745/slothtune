@@ -2083,6 +2083,23 @@ def _no_code_checks(s, where):
     return [_check("dslog-no-code", "fail" if nc["never"] else "warn", title, why)]
 
 
+def _held_start(s, out):
+    """Decision 499: in a session where the robot code never finished starting, and did not crash as it
+    started, the controllers that didn't answer as the code set them up are what the start was waiting
+    for. Their line becomes a failure, so that Troubleshoot's "no robot code" opens on them and not on
+    "deploy again". One that was only late once or twice (an "info" line) stays as it is."""
+    nc, told = s.get("no_code"), s.get("told") or {}
+    cfg = told.get("spark_config") or []
+    if not (nc and nc["never"] and cfg) or any(c.get("starting") for c in told.get("crashes") or []):
+        return
+    for c in out:
+        if c["id"] == "dslog-spark-config" and c["level"] == "warn":
+            c["level"] = "fail"
+            c["why"] += (" The robot code never finished starting in this session (its own line here), and a start "
+                         f"waits for a controller that doesn't answer: get {'it' if len(cfg) == 1 else 'them'} back "
+                         "on the bus before anything else.")
+
+
 def checks(s):
     """Checks from one session's summary, the network check's shape."""
     if not s:
@@ -2197,6 +2214,7 @@ def checks(s):
         out.append(_check("dslog-stall-tests", "info", "The robot loop paused only as Sloth Tune's tests started and ended",
                           "No other freeze while enabled. " + own.replace(" more came", " came", 1)))
     out += [_check(f["id"], f["level"], f["title"], f["why"]) for f in told_findings(s.get("told"), where)]
+    _held_start(s, out)
     out += _pdh_checks(s, where, out)
     out += _storage_checks(s.get("rio"))
     w = s.get("while_enabled")

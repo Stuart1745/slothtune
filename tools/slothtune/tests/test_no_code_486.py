@@ -110,7 +110,7 @@ class Checks(unittest.TestCase):
         self.assertIn("SPARK Flex 1, SPARK MAX 2 and SPARK MAX 4 didn't answer as the code set them up", c["why"])
         self.assertIn("can hold the start for minutes", c["why"])
         self.assertNotIn("don't say why", c["why"])
-        self.assertEqual(by["dslog-spark-config"]["level"], "warn", "and the controllers have their own line")
+        self.assertEqual(by["dslog-spark-config"]["level"], "fail", "and the controllers have their own line (499)")
 
     def test_nothing_is_said_of_a_link_or_a_loop_that_never_ran(self):
         by = self.by(never())

@@ -1242,6 +1242,18 @@ SYMPTOMS = [
         "title": "Communications, but no robot code",
         "looks_like": "Communications is green but Robot Code stays red.",
         "checks": [
+            # Decision 499: the one real session of this problem was a start held by controllers that didn't
+            # answer, and "deploy again" was the wrong fix for it. It is first so that its evidence opens the page.
+            check("Does every motor controller answer as the code starts?",
+                  "The Driver Station's console names any that doesn't as the code starts (REVLib says its CAN ID "
+                  "timed out), and Check the networks reads those lines from the last session. On the robot, a "
+                  "controller that is off the CAN bus shows it on its status light.", DISABLED,
+                  "The code is on the roboRIO and running, but it hasn't finished starting: it waits and tries "
+                  "again for each setting it sends a controller that doesn't answer, which can take minutes.",
+                  "Get each one back on the CAN bus: its power, its CAN plugs, and the chain before it (several at "
+                  "once is most often one break in the chain). Then restart the robot code from the Driver Station. "
+                  "Deploying again won't help: the code is already there.", NETCHECK,
+                  None, SEE_CAN, tier=1, short="Controllers answer at startup"),
             check("Is the robot code deployed and running?",
                   "When it runs, its NetworkTables port (5810) answers; a crash at startup shows in the robot's "
                   "messages here and in the console (RioLog).", DISABLED,
@@ -2078,6 +2090,9 @@ for _key in (("nothing_moves", "Every SPARK on CAN"), ("sim_ok_robot_wrong", "Ev
     MORE_EVIDENCE[_key]["net"].append("dslog-spark-quiet")
 # Decision 486: the roboRIO answering with no robot code, for longer than a start takes, is that check itself.
 MORE_EVIDENCE[("no_robot_code", "Robot code running")]["net"].append("dslog-no-code")
+# Decision 499: controllers that didn't answer as the code set them up hold its start. In a session where the
+# code never finished starting that line is a failure (dslog._held_start), so it answers this check.
+MORE_EVIDENCE[("no_robot_code", "Controllers answer at startup")] = {"net": ["dslog-spark-config"]}
 # Decision 488: Sloth Tune's robot library saying its own call took over half the loop answers the loop check.
 MORE_EVIDENCE[("jerky", "No loop overruns")]["net"].append("dslog-library-loop")
 # Decision 489: and its count of the late loops, under whose time they were.
@@ -2190,7 +2205,7 @@ DEVICES = [
 GROUPS = {
     "no_comms": (["connect"], ["network", "controller"]),
     "after_event": (["connect"], ["network"]),
-    "no_robot_code": (["connect"], ["controller"]),
+    "no_robot_code": (["connect"], ["controller", "can"]),
     "wont_enable": (["connect"], ["controller", "power"]),
     "nothing_moves": (["weak"], ["power", "can", "drive", "joysticks"]),
     "motor_dead": (["weak", "power"], ["drive", "steer", "mechanisms", "can", "power"]),
