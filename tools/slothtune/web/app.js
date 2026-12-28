@@ -102,9 +102,15 @@ const App = {
     return j;
   },
 
-  toast(msg, ms = 3200) {
+  toast(msg, ms = 3200, act) {
     const t = $("#toast");
     t.textContent = msg; t.hidden = false;
+    if (act) {   // one button, for the next step the words name
+      const b = document.createElement("button");
+      b.className = "btn small"; b.textContent = act.label; b.dataset.tip = act.tip;
+      b.onclick = () => { t.hidden = true; act.go(); };
+      t.append(" ", b);
+    }
     clearTimeout(this._toast);
     this._toast = setTimeout(() => { t.hidden = true; }, ms);
   },
@@ -340,7 +346,8 @@ const App = {
         $("#m-write", root).onclick = async () => {
           const a = await this.api("/api/save/apply", p.warn ? { ...body, from_sim: true } : body);
           this.closeModal();
-          this.toast(a.ok ? "Written. Redeploy the robot code to load it." : a.error, 5000);
+          if (a.ok) this.toast("Written. The robot loads it after a deploy.", 9000, { label: "Deploy…", tip: "util.code-deploy", go: () => App.deploy() });
+          else this.toast(a.error, 5000);
           this.emit("saved", body);
           if (a.ok && App.connected() && JSON.stringify(body).includes("slothtune.json")) App.syncNumbers();
           resolve(!!a.ok);

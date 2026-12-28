@@ -1,0 +1,105 @@
+/* Decision 546: Deploy from the page. "Redeploy" used to send a person to a terminal or VS Code, and a deploy
+   from there skips the look at what is on the robot (decision 545). deploying.py does the work; this asks it. */
+"use strict";
+(() => {
+  let timer = null, box = null;
+  const cell = (v, set) => set === false ? `<span class="muted">not set</span>` : `<span class="mono">${esc(typeof v === "string" ? v : JSON.stringify(v))}</span>`;
+  const open = () => !!box && box.isConnected && !!$("#dp-body", box);
+
+  function table(rows, a, b, get) {
+    const most = 40, more = rows.length - most;
+    return `<div class="tc-list" tabindex="0" role="region" aria-label="Settings"><table class="t"><thead><tr><th>Setting</th><th>${a}</th><th>${b}</th></tr></thead>
+      <tbody>${rows.slice(0, most).map(r => `<tr><td>${esc(r.what)}</td>${get(r).map(x => `<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+      ${more > 0 ? `<p class="small">And ${more} more.</p>` : ""}`;
+  }
+
+  function first(r) {
+    const n = r.changes ? r.changes.length : 0;
+    const what = r.changes === null ? `<p class="small">Sloth Tune on this laptop hasn't deployed ${esc(r.robot)} before.</p>`
+      : n ? `<p class="small">Saved here since the last deploy from this laptop:</p>${table(r.changes, "On the robot", "This copy", x => [cell(x.was), cell(x.now)])}`
+        : `<p class="small">No setting has changed here since the last deploy from this laptop.</p>`;
+    return `<p>Builds this copy of ${esc(r.robot)}'s code and puts it on the robot${r.team ? ` (team ${esc(r.team)})` : ""}. The robot's
+        program stops and starts again: <b>disable the robot first</b>, and put the arm or lift down.</p>${what}
+      ${r.blocked ? `<div class="callout warn">${esc(r.blocked)}</div>` : ""}
+      <div class="row"><button class="btn primary" id="dp-go" data-tip="deploy.go">Deploy</button><button class="btn" id="dp-close">Close</button></div>`;
+  }
+
+  const log = v => `<details id="dp-log"><summary class="small">What the build says</summary><pre class="diff tc-diff" tabindex="0">${esc((v.log || []).join("\n"))}</pre></details>`;
+  const again = `<button class="btn primary" id="dp-go" data-tip="deploy.go">Try again</button>`;
+
+  function paint(r) {
+    if (!open()) return;
+    const v = r.job, body = $("#dp-body", box), was = $("#dp-log", box), shown = !!was && was.open;
+    if (v.running) {
+      body.innerHTML = `<p aria-live="polite"><b>${esc(v.stage || "Starting")}…</b></p>
+        <progress aria-label="Deploying"></progress>
+        <p class="small">${v.writing ? "Leave the robot on and connected until this ends." : "The first build takes a minute or two. Closing this doesn't stop it."}</p>${log(v)}
+        <div class="row"><button class="btn" id="dp-stop" data-tip="deploy.stop"${v.writing ? " disabled" : ""}>Stop</button><button class="btn" id="dp-close">Close</button></div>`;
+    } else if (v.state === "asks") {
+      const differs = v.why === "differs";
+      body.innerHTML = `<div class="callout warn">${esc(v.text)}</div>
+        ${v.rows.length ? table(v.rows, "On the robot", "This copy", x => [cell(x.theirs, x.theirs_set), cell(x.mine, x.mine_set)]) : ""}
+        ${v.kept ? `<p class="small">Nothing has changed yet. A copy of what the robot runs is kept on this laptop.</p>` : ""}
+        <div class="row">${differs ? `<button class="btn primary" id="dp-compare" data-tip="deploy.compare">Choose which to keep…</button>` : ""}
+          <button class="btn${v.why === "no_robot" ? "" : " danger"}" id="dp-yes" data-tip="deploy.yes">${v.why === "no_robot" ? "Try anyway" : differs ? "Replace them all" : `Put ${esc(v.robot)} on it`}</button>
+          <button class="btn" id="dp-close">Cancel</button></div>`;
+    } else if (v.state === "done") {
+      body.innerHTML = `<p class="ok-t"><b>${esc(v.text)}</b></p>
+        <p>${App.connected() || r.reconnects ? "Sloth Tune connects again by itself." : "Then press Connect at the top."} Commit the change once the robot runs well with it.</p>
+        <div class="row"><button class="btn primary" id="dp-close">Close</button></div>`;
+    } else {
+      body.innerHTML = `<div class="callout ${v.state === "stopped" ? "" : "bad"}"><b>${esc(v.text || "It didn't run.")}</b>
+        ${(v.lines_out || []).length ? `<pre class="diff">${esc(v.lines_out.join("\n"))}</pre>` : ""}</div>${(v.log || []).length ? log(v) : ""}
+        <div class="row">${again}<button class="btn" id="dp-close">Close</button></div>`;
+    }
+    const d = $("#dp-log", box);
+    if (d && shown) { d.open = true; const p = $("pre", d); p.scrollTop = p.scrollHeight; }
+    wire(r);
+  }
+
+  function wire(r) {
+    const on = (id, f) => { const b = $(id, box); if (b) b.onclick = f; };
+    on("#dp-close", () => App.closeModal());
+    on("#dp-go", () => go());
+    on("#dp-yes", () => go(r.job.token));
+    on("#dp-compare", () => App.compareSettings());
+    on("#dp-stop", async () => {
+      const x = await App.api("/api/deploy/stop", {});
+      if (!x.ok) App.toast(x.error, 5000);
+    });
+  }
+
+  async function go(yes) {
+    const x = await App.api("/api/deploy", yes ? { yes } : {});
+    if (!x.ok) {
+      if (open()) { $("#dp-said", box).innerHTML = `<span class="bad-t">${esc(x.error)}</span>`; }
+      return;
+    }
+    if (open()) $("#dp-said", box).textContent = "";
+    watch();
+  }
+
+  async function watch() {
+    clearTimeout(timer);
+    const r = await App.api("/api/deploy").catch(() => null);
+    if (!r || !r.job) { timer = setTimeout(watch, 2000); return; }
+    if (open()) paint(r);
+    if (r.job.running) { timer = setTimeout(watch, 700); return; }
+    if (!open()) App.toast(r.job.state === "asks" ? "The deploy has a question: open Deploy again." : r.job.text || "The deploy ended.", 8000);
+  }
+
+  // Any step that ends in "redeploy" can carry a <button data-deploy>.
+  document.addEventListener("click", e => { if (e.target.closest("[data-deploy]")) App.deploy(); });
+
+  App.deploy = async () => {
+    const r = await App.api("/api/deploy");
+    if (!r.ok) { App.toast(r.error, 6000); return; }
+    App.modal(`<h2>Deploy ${esc(r.robot)}</h2><div id="dp-body" class="dp"></div><div id="dp-said" class="small" aria-live="polite"></div>`, b => {
+      box = b;
+      // One still going, or one waiting for an answer about this robot, is shown as it is.
+      if (r.job.running) { paint(r); watch(); }
+      else if (r.job.state === "asks" && r.job.robot === r.robot) paint(r);
+      else { $("#dp-body", b).innerHTML = first(r); wire(r); }
+    });
+  };
+})();

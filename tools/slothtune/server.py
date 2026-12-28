@@ -3935,6 +3935,8 @@ def api_code_pull(body):
     from . import utilities as UT
 
     body = body or {}
+    if _deploying().running():
+        return {"ok": False, "error": "A deploy is running, and it copies the robot's code itself. Try again when it ends."}
     with _CODE_LOCK:
         if _CODE.get("state") in ("finding", "pulling"):
             return {"ok": True, "pull": dict(_CODE)}
@@ -3948,6 +3950,73 @@ def api_code_pull(body):
     _CODE.update(state="pulling", host=host)
     threading.Thread(target=_code_run, args=(host,), name="robotcode-pull", daemon=True).start()
     return {"ok": True, "pull": dict(_CODE)}
+
+
+# ---------------------------------------------------------------- decision 546: Deploy from the page
+
+_DEPLOY = {"job": None}
+
+
+def _deploying():
+    from . import deploying
+
+    if _DEPLOY["job"] is None:
+        _DEPLOY["job"] = deploying.Job()
+    return _DEPLOY["job"]
+
+
+def _deploy_blocked():
+    """Why nothing may be put on the robot now, or None. The simulator being enabled is no reason."""
+    if S.test_state.get("running") or _test_under_way():
+        return "A test is running: let it end, or stop it."
+    return None if _in_sim() else _robot_enabled()
+
+
+def api_deploy_state(_query=None):
+    """The deploy under way (or how the last one ended), and what is saved here since the last one."""
+    from . import deploying, link as L
+
+    if not S.project:
+        return {"ok": False, "error": "Pick the robot code at the top first."}
+    job = _deploying()
+    return {"ok": True, "robot": S.project.name, "team": L.team_from_project(S.project.path), "job": job.view(),
+            "changes": None if job.running() else deploying.pending(S.project), "blocked": _deploy_blocked(),
+            "reconnects": S.wanted is not None and not _in_sim()}
+
+
+def api_deploy(body):
+    """Starts one. ``yes``: the token of what the person was shown and agreed to."""
+    from . import cli, link as L
+
+    project = S.project
+    if not project:
+        return {"ok": False, "error": "Pick the robot code at the top first."}
+    if not cli.builds_the_library(project):
+        return {"ok": False, "code": "NO_LIBRARY",
+                "error": f"{project.name}'s code doesn't build Sloth Tune's library, so this would take it off the robot. "
+                         "Deploy that code from VS Code, or open Sloth Tune's own copy of the robot at the top."}
+    why = _deploy_blocked()
+    if why:
+        return {"ok": False, "error": why}
+    if _CODE.get("state") in ("finding", "pulling"):
+        return {"ok": False, "error": "The robot's code is being copied: deploy when that ends."}
+
+    def gradle(offline):
+        cli.clean_stale_classes(project)
+        return cli.robot_gradle(project, "deploy", offline=offline)
+
+    def done(ok, v):
+        if v.get("state") in ("done", "error"):
+            _case_add("deploy", ok=ok, said=v.get("text"), changed=[c["what"] for c in (v.get("changed") or [])[:12]] or None)
+
+    if not _deploying().start(project, L.team_from_project(project.path), gradle, _deploy_blocked, (body or {}).get("yes"), done):
+        return {"ok": False, "error": "A deploy is already running."}
+    return {"ok": True}
+
+
+def api_deploy_stop(_body=None):
+    why = _deploying().stop()
+    return {"ok": not why, "error": why}
 
 
 def _laptop_projects(extra=None):
@@ -5518,7 +5587,7 @@ GET = {"/api/projects": api_projects, "/api/models": api_models, "/api/day": api
        "/api/postmatch": api_postmatch, "/api/postmatch/pull": api_postmatch_pull_state,
        "/api/postmatch/autos": api_postmatch_autos, "/api/postmatch/season": api_postmatch_season,
        "/api/postmatch/activity": api_postmatch_activity, "/api/offfield": api_offfield,
-       "/api/cad": api_cad, "/api/robotcode": api_code,
+       "/api/cad": api_cad, "/api/robotcode": api_code, "/api/deploy": api_deploy_state,
        "/api/teamcode": api_teamcode, "/api/teamcode/compare": api_teamcode_compare,
        "/api/robotlog": api_robotlog, "/api/watch": api_watch, "/api/systems": api_systems,
        "/api/designs": api_designs,
@@ -5534,6 +5603,7 @@ GET = {"/api/projects": api_projects, "/api/models": api_models, "/api/day": api
 POST = {"/api/telemetry": api_telemetry_set, "/api/project": api_set_project, "/api/connect": api_connect, "/api/numbers/sync": api_numbers_sync, "/api/util/launch": api_util_launch, "/api/util/teams": api_util_teams,
         "/api/postmatch/pull": api_postmatch_pull,
         "/api/cad/import": api_cad_import, "/api/cad/match": api_cad_match,
+        "/api/deploy": api_deploy, "/api/deploy/stop": api_deploy_stop,
         "/api/teamcode/patch": api_teamcode_patch, "/api/teamcode/take": api_teamcode_take, "/api/robotcode/pull": api_code_pull, "/api/robotcode/project": api_code_project,
         "/api/util/controller": api_util_controller, "/api/util/logs": api_util_logs, "/api/util/radio": api_util_radio, "/api/util/firmware": api_util_firmware, "/api/netcheck": api_netcheck, "/api/netcheck/save": api_netcheck_save,
         "/api/disconnect": api_disconnect, "/api/env": api_env, "/api/test": api_test,

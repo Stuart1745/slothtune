@@ -815,6 +815,9 @@ const Trouble = (() => {
       const more = (e.n || rows.length) - rows.length;
       text = `Changed ${esc((e.files || []).join(", ") || "a file")}${rows.length ? `: ${rows.join("; ")}${more > 0 ? `; and ${more} more` : ""}` : ""}.`;
       btn = live && (e.edits || []).some(x => "old" in x) ? `<button class="btn small" data-case-undo="${i}" data-tip="trouble.case-undo" data-quiet>Put the file back</button>` : "";
+    } else if (e.kind === "deploy") {
+      text = e.ok ? `Deployed the robot code${(e.changed || []).length ? `, with new ${esc(e.changed.join(", "))}` : ""}.` : `A deploy failed. ${esc(dot(e.said))}`;
+      if (!e.ok) { mark = "\u2715"; tone = "bad"; }
     } else if (e.kind === "netcheck") {
       text = `Checked the networks: ${e.fails ? `${plural(e.fails, "check")} failed${e.found ? ` (${esc(e.found.join("; "))})` : ""}` : "nothing failed"}${e.warns ? `, ${plural(e.warns, "warning")}` : ""}.`;
       if (e.fails) { mark = "\u2715"; tone = "bad"; }

@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 545)
+## Through the night (2026-12-26 to 27, decisions 475 to 546)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1113,6 +1113,14 @@ Looked at and left alone, so nobody chases them again:
   laptop's Sloth Tune, or when the robot runs another robot's code; `--replace` deploys anyway. A robot it can't read
   never stops it. Found on the way: a robot whose name has a space in it had its program looked up wrongly, so a pull
   took whichever program came first. *Checked with a made-up robot; a real roboRIO is on the robot-day list.*
+- **546. Deploy from the page.** Dozens of steps end in "redeploy", and the page couldn't: a person left for a terminal, or
+  for VS Code, whose deploy skips 545's look. **Deploy...** (Utilities, Robot code; three Guide steps; the message after
+  Write files) lists what was saved since the last deploy, runs the same look and the same build, and asks before
+  replacing settings from elsewhere, with a way to pick which to keep. It won't start while the robot is enabled or a
+  test runs, and stops the build if either begins before it writes. A failure is said in words: a compile error with its
+  file and line, no robot, a library not on this laptop (it tries once more without the internet), or cut off half way.
+  Troubleshoot's record of what was tried lists each deploy. *Checked with stand-in builds, and a real build with no robot
+  on; no real robot yet.*
 
 ## When the robots are back, in order
 

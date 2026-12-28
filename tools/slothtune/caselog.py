@@ -36,7 +36,7 @@ MERGE_S = 600.0          # runs of one test this close together are one line (a 
 NOTE_MAX = 600
 DIFF_MAX = 4000
 RESULTS = {"fixed": "Fixed", "not_fixed": "Not fixed"}
-KINDS = ("open", "answer", "note", "run", "gains", "edit", "netcheck", "faults", "close", "reopen")
+KINDS = ("open", "answer", "note", "run", "gains", "edit", "deploy", "netcheck", "faults", "close", "reopen")
 
 
 def _rows(path=None, now=None):

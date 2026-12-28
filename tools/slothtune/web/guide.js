@@ -137,7 +137,7 @@ const Guide = (() => {
              "Press Capture offsets and keep the wheels still for 4 seconds.",
              "Review the change, Write files, redeploy, then press Verify: every module must read within 2° of zero."],
       status: () => progress.offsets === "verified" ? "done" : progress.offsets === "written" ? "attention" : "todo",
-      body: () => `<div class="row"><button class="btn primary" id="g-off" data-needs-library data-robot data-tip="guide.off">Capture offsets</button><button class="btn" id="g-ver" data-robot data-tip="guide.ver">Verify after redeploy</button>${offline()}</div><div id="g-offres">${shown.offsets || ""}</div>`,
+      body: () => `<div class="row"><button class="btn primary" id="g-off" data-needs-library data-robot data-tip="guide.off">Capture offsets</button><button class="btn" data-deploy data-tip="util.code-deploy">Deploy…</button><button class="btn" id="g-ver" data-robot data-tip="guide.ver">Verify after redeploy</button>${offline()}</div><div id="g-offres">${shown.offsets || ""}</div>`,
       mount: box => {
         $("#g-off", box).onclick = async () => {
           try {
@@ -188,6 +188,7 @@ const Guide = (() => {
              { html: `${HowTo.link("Calibrate: Wheel sizes", { tab: "calibrate", panel: "cal-wheels" })}: record a 10 ft push in coast, type the distance, measure, save.` },
              "Redeploy, then come back and press Mark as done."],
       body: () => `<div class="row"><button class="btn primary" data-go="calibrate" data-tip="guide.calibrate">Open Calibrate</button>
+        <button class="btn" data-deploy data-tip="util.code-deploy">Deploy…</button>
         <button class="btn" id="g-geo-done" data-tip="guide.mark">${progress.geometry === "done" ? "Done ✓ (press to undo)" : "Mark as done"}</button></div>`,
       mount: box => {
         $("#g-geo-done", box).onclick = async () => { if (await mark({ geometry: progress.geometry === "done" ? "" : "done" })) paint(); };
@@ -288,7 +289,7 @@ const Guide = (() => {
              "Commit on your branch with a message saying what was measured, and open a pull request.",
              "If the team deploys from its own repository, pass the values on: Utilities, Robot code, Compare settings."],
       status: () => progress.commit === "done" ? "done" : "todo",
-      body: () => `<div class="row"><button class="btn" id="g-commit" data-tip="guide.mark">${progress.commit === "done" ? "Done ✓ (press to undo)" : "Mark done"}</button></div>`,
+      body: () => `<div class="row"><button class="btn" data-deploy data-tip="util.code-deploy">Deploy…</button><button class="btn" id="g-commit" data-tip="guide.mark">${progress.commit === "done" ? "Done ✓ (press to undo)" : "Mark done"}</button></div>`,
       mount: box => { $("#g-commit", box).onclick = async () => { if (await mark({ commit: progress.commit === "done" ? "" : "done" })) paint(); }; } },
   ];
 

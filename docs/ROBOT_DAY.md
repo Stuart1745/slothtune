@@ -41,8 +41,8 @@ it feeds the roboRIO and that kept running (decision 492).
 | ✓ | Do | What should come of it |
 |---|---|---|
 | ☐ | Peashooter, **before the first deploy**: Utilities, Robot code, **Pull it off the robot**, then **Compare settings**: with what the robot runs, then with the branch `heading-correction-1745-12/7`. | Which code it runs, and what the team tuned there on 12-10 (heading kP 0.7, kD 0, correction on) that our copy lacks. Tick what to keep and take it into our copy before deploying over it (543, 544). |
-| ☐ | Deploy the robot library: `slothtune robot deploy --project <robot>`. | It keeps a copy of what was there. If the robot has settings from elsewhere it stops and lists them (545). After it deploys, the page stops saying the robot's library is older. |
-| ☐ | No internet at the robot? Add `--offline` to the deploy. | It deploys. The build laptop held everything both robots' deploys need on 12-28, the roboRIO's Java too. |
+| ☐ | Deploy the robot library: Utilities, Robot code, **Deploy…** (or `slothtune robot deploy --project <robot>`). | It says what it is doing, then that the robot code is starting (546). It keeps a copy of what was there. If the robot has settings from elsewhere it stops and lists them (545). After it deploys, the page stops saying the robot's library is older. |
+| ☐ | No internet at the robot? The page's Deploy tries again by itself with what is on the laptop; for the command, add `--offline`. | It deploys. The build laptop held everything both robots' deploys need on 12-28, the roboRIO's Java too. |
 | ☐ | Press Connect within 10 s of the code starting. | Connects read-only, says the code may still be starting, then connects in full by itself (487, 538). |
 | ☐ | Switch the robot on and press Connect at once, then **Keep trying**. | It connects by itself when the robot has started (541). |
 | ☐ | Connected, restart the robot code. | "Lost the robot · reconnecting", then "The robot is back", with nothing pressed. |

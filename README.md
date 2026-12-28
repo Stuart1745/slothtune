@@ -133,7 +133,8 @@ extension, and not a driver dashboard. [docs/SWERVE_TUNING_GUIDE.md](docs/SWERVE
 For students, the app's **Help › User manual** ([tools/slothtune/web/manual.html](tools/slothtune/web/manual.html))
 walks through every screen, step by step, beside a drawing of it with its parts numbered.
 
-To build, simulate or deploy a robot with WPILib's JDK and this repo's robot library:
+To deploy a robot from the page: Utilities, Robot code, **Deploy…**. To build, simulate or deploy one from a terminal, with
+WPILib's JDK and this repo's robot library:
 `py -3.12 tools/slothtune robot deploy --project "Black team"` (or `build`, `test`, `sim --headless`).
 A robot from another checkout (`SLOTHTUNE_ROBOT_REPO`) gets this repo's library too, and no file there
 changes.

@@ -58,7 +58,8 @@
         </div>
         <div class="panel" id="ut-code-p">
           <div class="row spread"><h2 data-tip="util.code">Robot code</h2>
-            <span class="row"><button class="btn" id="ut-code-team" data-tip="util.code-team">Compare settings…</button>
+            <span class="row"><button class="btn primary" id="ut-code-deploy" data-tip="util.code-deploy">Deploy…</button>
+            <button class="btn" id="ut-code-team" data-tip="util.code-team">Compare settings…</button>
             <button class="btn" id="ut-code-pull" data-tip="util.code-pull">Pull it off the robot</button></span></div>
           <div id="ut-code" class="small muted" aria-live="polite">What the robot runs: its program, its deploy files and, when the
             program carries it, its source. ${Learn.term("robot_code_pull", "How")}</div>
@@ -480,7 +481,8 @@
         $("#tc-write", said).onclick = async () => {
           const w = await App.api("/api/teamcode/take", { ...ask, write: true, diff: p.diff });
           if (w.ok) { await show(); App.emit("saved", { kind: "taken" }); await refreshLint(); }
-          said.innerHTML = w.ok ? `<b class="ok-t">Written to this copy.</b> Deploy it to put it on the robot, then commit the change.` : `<span class="bad-t">${esc(w.error)}</span>`;
+          said.innerHTML = w.ok ? `<b class="ok-t">Written to this copy.</b> <button class="btn small" id="tc-deploy" data-tip="util.code-deploy">Deploy…</button> puts it on the robot; then commit the change.` : `<span class="bad-t">${esc(w.error)}</span>`;
+          if (w.ok) $("#tc-deploy", said).onclick = () => App.deploy();
         };
         $("#tc-write", said).scrollIntoView({ block: "nearest" });
       };
@@ -497,7 +499,10 @@
     });
   }
 
+  App.compareSettings = teamCode;   // decision 546: a deploy that found other settings on the robot sends people here
+
   function wireCode() {
+    $("#ut-code-deploy", root).onclick = () => App.deploy();
     $("#ut-code-team", root).onclick = teamCode;
     $("#ut-code-pull", root).onclick = async () => {
       const x = await App.api("/api/robotcode/pull", { typed: typed() });
