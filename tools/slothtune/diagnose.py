@@ -20,6 +20,8 @@ watch for.
 
 from __future__ import annotations
 
+from . import sparkset
+
 # Shorthand for the "where" of each check.
 DISABLED = "DISABLED"   # robot on, disabled: safest, nothing can move
 LAPTOP = "LAPTOP"       # at the Driver Station laptop: its settings, nothing on the robot
@@ -2102,6 +2104,19 @@ MORE_EVIDENCE = {
     ("camera", "Camera name matches the code"): {"net": ["dslog-camera-name"]},
     ("camera", "PhotonVision matches PhotonLib"): {"net": ["dslog-camera-version"]},
 }
+# Decision 555: a SPARK that missed a setting keeps its old one, with every file reading right. The same check
+# in each problem it can cause, last of its tier's checks that move nothing.
+SPARK_SETTINGS = "Every SPARK took its settings"
+SPARK_SETTINGS_FIX = ("Files changed since the last deploy? Deploy them. If not, restart the robot code with everything powered "
+                      "and look again. The same SPARK again: check its CAN plugs and its power, and look for code that sets "
+                      "that motor by itself.")
+for _sid, _tier in (("pod_oscillates", 1), ("pod_slow", 1), ("robot_slow", 1), ("pod_not_moving", 1), ("sim_ok_robot_wrong", 2)):
+    _checks = BY_ID[_sid]["checks"]
+    _checks.insert(next((i for i, c in enumerate(_checks) if c["tier"] > _tier or c["where"] in (BLOCKS, FIELD)), len(_checks)), check(
+        "Does every drive and steering SPARK have the gains, limit and ramp the files give it?",
+        "Connected, the tool compares what each SPARK said as the robot code started. By eye: the Wiring tab, tap a motor.",
+        DISABLED, "That SPARK missed a setting as the code started and kept an old one, so its motor behaves unlike the rest.",
+        SPARK_SETTINGS_FIX, auto={"live": ["live-spark-settings"]}, tier=_tier, short=SPARK_SETTINGS))
 # Decision 482: the Driver Station's own reading of its laptop. On battery answers the check that asks whether
 # Windows is kept from saving power on the adapter ("the laptop plugged in"); busy, the link checks.
 MORE_EVIDENCE[("comms_drops", "Adapter never paused")] = {"net": ["dslog-laptop-battery"]}
@@ -2158,7 +2173,7 @@ LIVE_REST_V = 12.5          # those checks' own line: "12.5 V or more at rest"
 LIVE_MODES = ("DISABLED", "TELEOP", "AUTO", "TEST", "UTILITY")
 
 
-def live_checks(live, battery=True):
+def live_checks(live, battery=True, settings=None):
     """Decisions 479 and 480: what the robot itself says right now (one ``link.RobotLink.live()``
     snapshot) as evidence a check reads: ``[{"id", "level", "title"}]``, the network check's levels.
 
@@ -2166,7 +2181,9 @@ def live_checks(live, battery=True):
     ``live-battery-rest``: the battery's voltage while the robot is not enabled, "ok" at LIVE_REST_V
     or more, else "warn": a battery just worked reads low for a while, so a low reading suggests and
     never answers. Nothing while enabled (that is not at rest), with ``battery`` false (a simulated
-    battery is not a battery), or from a robot that doesn't say."""
+    battery is not a battery), or from a robot that doesn't say.
+    ``live-spark-settings`` (decision 555): ``settings`` is sparkset.of_robot's comparison. "fail" for a SPARK
+    that says it has other settings than the files or its three twins, "warn" when a whole kind does."""
     live = live or {}
     out, mode = [], live.get("mode")
     if mode == "ESTOP":
@@ -2180,6 +2197,12 @@ def live_checks(live, battery=True):
         out.append({"id": "live-battery-rest", "level": "warn" if low else "ok",
                     "title": f"The battery reads {volts:.2f} V with the robot disabled"
                              + (f": under {LIVE_REST_V:g} V" if low else "")})
+    if settings:
+        told = sparkset.lines(settings)
+        fails = [t for level, t in told if level == "fail"]
+        out.append({"id": "live-spark-settings", "level": "fail" if fails else "warn" if told else "ok",
+                    "title": ". ".join(fails or [t for _, t in told]) or f"The {settings['compared']} swerve SPARKs say they have "
+                             + ("the files' settings" if settings["files"] else "the same settings as each other")})
     return out
 
 
@@ -2354,12 +2377,16 @@ def cause_states(lint_findings):
     return out
 
 
-def deployed_state(files, motors):
+def deployed_state(files, motors, settings=None):
     """The robot's own CAN IDs against the module files: does the robot run these files?
 
     ``files`` is {module: {"drive": id, "angle": id}} from the laptop's module files; ``motors``
     is the robot's published motor list (names "<module> drive" and "<module> steer", each with its
-    can_id). ``idle`` with no robot, or a robot that doesn't publish its IDs."""
+    can_id). ``idle`` with no robot, or a robot that doesn't publish its IDs.
+
+    Decision 555: ``settings`` (sparkset.of_robot) is what each SPARK says it has against the files. The same
+    CAN IDs alone don't say the robot runs these files, so without it the chip says only that. ``chip`` is the
+    result in a few words."""
     if not motors:
         return {"state": "idle", "text": "Connect to compare the robot's CAN IDs with these files.", "found": []}
     robot = {r.get("name"): r.get("can_id") for r in motors if r.get("name")}
@@ -2375,8 +2402,24 @@ def deployed_state(files, motors):
     if not compared:
         return {"state": "idle", "text": "The robot doesn't publish its CAN IDs.", "found": []}
     if found:
-        return {"state": "bad", "text": "The robot runs other CAN IDs than these files: deploy them.", "found": found}
-    return {"state": "ok", "text": f"The robot runs these files' CAN IDs ({compared} motors).", "found": []}
+        return {"state": "bad", "text": "The robot runs other CAN IDs than these files: deploy them.", "found": found,
+                "chip": "Found: the robot runs other CAN IDs"}
+    if not settings:
+        return {"state": "ok", "text": f"The robot runs these files' CAN IDs ({compared} motors).", "found": [],
+                "chip": "Checked: the robot runs these files' CAN IDs"}
+    told, odd = [t for _, t in sparkset.lines(settings)], settings["odd"]
+    if odd:
+        return {"state": "bad", "text": SPARK_SETTINGS_FIX, "found": told + [SPARK_SETTINGS_FIX],
+                "chip": f"Found: {'a SPARK has' if len(odd) == 1 else f'{len(odd)} SPARKs have'} other settings"}
+    if settings["all"]:
+        fix = "Deploy these files, or look for robot code that sets them after YAGSL does."
+        return {"state": "warn", "text": fix, "found": told + [fix], "chip": "Maybe: the robot runs other files"}
+    if not settings["files"]:
+        return {"state": "ok", "text": f"The robot runs these files' CAN IDs, and its {settings['compared']} swerve SPARKs "
+                "agree on their settings.", "found": [], "chip": "Checked: the robot runs these files' CAN IDs"}
+    return {"state": "ok", "text": f"The robot runs these files' CAN IDs, and its {settings['compared']} swerve SPARKs "
+            "say they have the files' gains, limits, ramps and directions.", "found": [],
+            "chip": "Checked: the robot runs these files"}
 
 
 # Each problem's likely causes, most likely first: Group by cause.

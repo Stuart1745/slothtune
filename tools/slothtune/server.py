@@ -49,7 +49,7 @@ from . import setup as setup_plans
 from . import testplan
 from . import (robotcontroller as CT, advisor, akit, battery, brownout, camcal, codelines, contract as C, controllers, diagnose, explain, fieldframe, fieldplan, fieldsurvey, geometry,
                designcheck, designlinks, leds, levels, logsummary, monitor, motorinv, netcheck, pdhports, plant, ppcheck, predict, progress,
-               paths, pfcam_api, rehearse, response, revspecs, robotlog, robotrepo, runs, session, stages, standardnt, systems, watch, wiring, wpilog, wpiyear, yagslcfg)
+               paths, pfcam_api, rehearse, response, revspecs, robotlog, robotrepo, runs, session, sparkset, stages, standardnt, systems, watch, wiring, wpilog, wpiyear, yagslcfg)
 
 # A fresh secret each run: only the page this run served can change anything (see Handler).
 TOKEN = secrets.token_urlsafe(18)
@@ -5322,13 +5322,28 @@ def api_causes(_):
     """Start here's files strip (decisions 115, 119): each cause as the files show it, and whether the robot runs these
     files' CAN IDs (only with a robot connected)."""
     lint = yagslcfg.lint(S.project) if S.project else []
+    motors = S.link.motors().get("motors") if S.link and S.link.is_connected() else None
+    return {"ok": True, "causes": diagnose.cause_states(lint),
+            "deployed": diagnose.deployed_state(_module_ids(), motors, _spark_settings(motors))}
+
+
+def _spark_settings(motors):
+    """Decision 555: what each swerve SPARK says it has, against the robot's files (sparkset). None with nothing to
+    compare, or when the robot's CAN IDs aren't these files': then it is another robot, or other files."""
+    files = _module_ids()
+    if not files or diagnose.deployed_state(files, motors)["state"] != "ok":
+        return None
+    return sparkset.of_robot(S.project, motors)
+
+
+def _module_ids():
+    """Each module's two CAN IDs in the robot's files: ``{module: {"drive": id, "angle": id}}``."""
     files = {}
     if S.project:
         for n in S.project.module_names():
             m = S.project.module(n)
             files[n] = {"drive": (m.get("drive") or {}).get("id"), "angle": (m.get("angle") or {}).get("id")}
-    motors = S.link.motors().get("motors") if S.link and S.link.is_connected() else None
-    return {"ok": True, "causes": diagnose.cause_states(lint), "deployed": diagnose.deployed_state(files, motors)}
+    return files
 
 
 def _live_evidence():
@@ -5336,7 +5351,8 @@ def _live_evidence():
     the battery at rest). Nothing when not connected; a simulated battery is not read."""
     try:
         if S.link and S.link.is_connected():
-            return diagnose.live_checks(S.link.live(), battery=S.target != "sim")
+            live = S.link.live()
+            return diagnose.live_checks(live, battery=S.target != "sim", settings=_spark_settings(live.get("motors")))
     except Exception:  # noqa: BLE001 - evidence only: never a reason for the page to fail
         _trace()
     return []

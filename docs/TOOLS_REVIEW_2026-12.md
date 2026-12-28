@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 554)
+## Through the night (2026-12-26 to 27, decisions 475 to 555)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1155,6 +1155,15 @@ Looked at and left alone, so nobody chases them again:
   December 8: a drive kP about 3 times too strong (4 in wheel), any kD 1,000 times too strong, any kI 1,000 times too weak. No robot
   is on 2027, so none got it. For 2026 too, Save kept six decimals: a kI of 0.0000015 was saved as 0.000002, and one under
   0.0000005 as 0. Both are fixed. Recommendation: keep.
+- **555. A SPARK that missed its settings is found.** A setting goes to each SPARK over CAN as the robot code starts, and one
+  that isn't taken leaves the old value there: one corner steers with no gains, or a limit nobody chose, while every file reads
+  right. The robot has always sent what each SPARK says it has, and nothing compared it. Worse, Troubleshoot said "the robot runs
+  these files" after comparing only CAN IDs. Now the eight swerve SPARKs' P, I, D, I zone, current limit, ramp and direction are
+  compared with the files, and their idle mode and sensor with each other. One that differs is named. All four alike is a
+  "maybe": other files on the robot, or code that sets its own. The new check, "Every SPARK took its settings", is in the five
+  problems it can cause, and in Run diagnostics. Gains changed live by Sloth Tune are left out. Checked against the roboRIO 1
+  robot's code in the simulator: no difference with its own files, and both made-up ones found. *Not run on a robot. On YAGSL
+  2027 the corners are compared only with each other: its files are in other units.* Recommendation: keep.
 
 ## When the robots are back, in order
 

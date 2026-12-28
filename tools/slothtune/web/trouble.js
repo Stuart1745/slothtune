@@ -123,7 +123,7 @@ const Trouble = (() => {
     return `<div class="tr-lint" role="group" aria-label="What the files show">
         <span class="small muted" data-tip="trouble.lint">In the files:</span>
         ${causeStates.causes.map(c => chip(c.state, `${LEAD[c.state] || LEAD.idle}: ${lower(c.name)}`)).join("")}
-        ${chip(ds, DEPLOYED[ds] || DEPLOYED.idle)}
+        ${chip(ds, d.chip || DEPLOYED[ds] || DEPLOYED.idle)}
         <button class="btn small" id="tr-lint-again" data-tip="trouble.lint-again">Check again</button></div>
       ${found.length ? `<ul class="small tr-lint-found">${found.map(f => `<li>${esc(f)}</li>`).join("")}</ul>`
         : `<p class="small muted">${esc(d.text || "")} A clean file can still hide a swapped cable: the hand checks find that.</p>`}`;
