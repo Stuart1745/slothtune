@@ -1078,6 +1078,8 @@ const Trouble = (() => {
     // Decisions 479 and 480: what the robot itself says right now (E-stopped or not; the battery at rest), with the reading.
     if (k.suggest === "yes" && WHO_SAYS[k.suggest_by]) return `<div class="ts-note ok" data-tip="trouble.found" data-quiet><b>${WHO_SAYS[k.suggest_by]}</b><span>${esc((k.evidence || []).join("; "))}</span><span>Press Yes if you agree.</span></div>`;
     if (k.suggest === "yes") return `<div class="ts-note ok" data-tip="trouble.found" data-quiet><b>${k.suggest_by === "net" ? "The network check found this fine." : k.suggest_by === "run" ? "The run just made for this found nothing wrong." : "The robot's files look fine here."}</b><span>Press Yes if you agree.</span></div>`;
+    // Decision 601: the files had nothing for this check to read, which is not the same as fine.
+    if (k.not_judged) return `<div class="ts-note" data-tip="trouble.found" data-quiet><span>Sloth Tune can't answer this one from the files: ${esc(k.not_judged)}</span></div>`;
     const auto = k.auto || {};
     if ((auto.monitor || auto.net || auto.live) && !App.connected()) return `<div class="ts-note"><span>Connect to the robot to check this automatically.</span></div>`;
     return "";

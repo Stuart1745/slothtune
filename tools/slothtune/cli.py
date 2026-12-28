@@ -938,10 +938,11 @@ def cmd_diagnose(args, out):
     args.symptom = diagnose.MERGED.get(args.symptom, args.symptom)
     if args.symptom not in diagnose.BY_ID:
         return out.done(out.fail(f"unknown symptom; run 'diagnose' to list them"))
-    lint = []
+    lint, p = [], None
     if args.project:
-        lint = yagslcfg.lint(resolve_project(args.project))
-    ev = diagnose.evaluate(args.symptom, lint, [])
+        p = resolve_project(args.project)
+        lint = yagslcfg.lint(p)
+    ev = diagnose.evaluate(args.symptom, lint, [], unread=yagslcfg.not_judged(p))
     robot = resolve_project(args.project).name if args.project else None
     diagnose.add_runs(ev, lambda t: runs.list_runs(40, test=t, real=True, robot=robot), robot, load=runs.load)
     out.put(symptom=ev)

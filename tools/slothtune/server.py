@@ -5575,7 +5575,9 @@ def _flip_rows(p, what):
 
 def api_diagnose(sid):
     lint = yagslcfg.lint(S.project) if S.project else []
-    ev = diagnose.evaluate(sid, lint, S.flags, S.netcheck_last, _live_evidence())
+    # Decision 601: a flag from before the robot went away is no answer about it now.
+    flags = S.flags if S.link and S.link.is_connected() else []
+    ev = diagnose.evaluate(sid, lint, flags, S.netcheck_last, _live_evidence(), yagslcfg.not_judged(S.project))
     # Decision 466: errors in the files that this problem's checks don't ask about.
     ev["unasked"] = diagnose.unasked(sid, lint)
     if S.project:

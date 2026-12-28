@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 600)
+## Through the night (2026-12-26 to 27, decisions 475 to 601)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1353,6 +1353,12 @@ Looked at and left alone, so nobody chases them again:
   and to be picked as "the last clean run" that What changed compares with. Only a run that finished now counts as one without, and a
   stopped one still counts for what it did find. The live flags' record had the same fault with days: a robot connected but never enabled
   made a flag "Gone lately". A day now counts once the robot has been enabled for 10 s. Recommendation: keep.
+- **601. Troubleshoot doesn't say "the files look fine" of what the files don't have.** On the roboRIO 1 robot it suggested yes to "is the
+  auto built at startup", "does PathPlanner's warmup run", "does every auto reset odometry" and "does the robot config match", and that
+  robot's code runs no PathPlanner autos at all. With no robot code open it suggested yes to all fifteen such questions. Each now says what
+  was missing and leaves the question to a person. The built-at-startup check also follows the methods autonomousInit calls (WPILib's
+  template builds the auto in one), the top speed is read from a constants file, and a live flag from before the robot disconnected no
+  longer answers. Recommendation: keep.
 
 ## When the robots are back, in order
 

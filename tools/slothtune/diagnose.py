@@ -2719,7 +2719,7 @@ def unasked(symptom_id, lint_findings=()):
     return [f.get("title") or f["id"] for f in lint_findings if f.get("level") == "error" and f["id"] not in asked]
 
 
-def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None, live=None):
+def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None, live=None, unread=None):
     """Pre-answers what the evidence settles.
 
     Each check may get ``auto_answer = "no"`` when evidence shows the problem (the linter or the
@@ -2735,6 +2735,8 @@ def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None, live=None
     reading that fails answers "no" like any other evidence. One that warns gives ``suggest = "no"``,
     and one that is fine ``suggest = "yes"``, both with ``suggest_by = "live"`` and the reading as the
     ``evidence``. What the robot says now outranks a warning from an older log on the same check.
+    Decision 601: ``unread`` is yagslcfg.not_judged: the config checks that had nothing to read. A question
+    they were to settle gets no suggestion, and ``not_judged`` says why.
     """
     symptom_id = MERGED.get(symptom_id, symptom_id)   # an old link to a problem merged in decision 299
     sym = BY_ID[symptom_id]
@@ -2792,7 +2794,8 @@ def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None, live=None
                 c["evidence"] = [net_warn[x] for x in auto["net"] if x in net_warn]
             elif "lint" in auto and "monitor" not in auto and any(
                     symptom_id == sid and c["q"].startswith(prefix) for sid, prefix in SETTLED_BY_CONFIG):
-                c["suggest"] = "yes"
+                why = next(((unread or {})[x] for x in ("*", *auto["lint"]) if x in (unread or {})), None)
+                c.update({"not_judged": why} if why else {"suggest": "yes"})
             elif "net" in auto and any(x in net_ok for x in auto["net"]):
                 # The network check found this part fine. A suggestion: the person still answers.
                 c["suggest"] = "yes"

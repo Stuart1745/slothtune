@@ -750,7 +750,8 @@ class Project:
             f"estimated as a {U.inches(length):.0f} x {U.inches(width):.0f} in slab (set robotMoiKgM2 in slothtune.json)")
 
     def create_swerve_max_speed(self):
-        """The maxSpeed literal passed to SwerveParser.createSwerveDrive, resolved if a constant."""
+        """The maxSpeed literal passed to SwerveParser.createSwerveDrive, resolved if a constant: in its own
+        file, or (decision 601) one other file has it under that name with one value, in m/s or in feet."""
         for rel, src in self.java.items():
             m = re.search(r"createSwerveDrive\(\s*([^,\)]+)", src)
             if not m:
@@ -763,7 +764,10 @@ class Project:
             c = re.search(r"\b" + re.escape(arg) + r"\s*=\s*([0-9.]+)", src)
             if c:
                 return float(c.group(1)), rel, arg
-            return None, rel, arg
+            name = re.escape(arg.split(".")[-1])
+            found = {float(v) * (0.3048 if feet else 1.0) for s in self.java.values() for feet, v in re.findall(
+                r"\b" + name + r"\s*=\s*(Units\s*\.\s*feetToMeters\s*\(\s*)?([0-9]+(?:\.[0-9]*)?)[dDfF]?\s*\)?\s*;", s)}
+            return (found.pop() if len(found) == 1 else None), rel, arg
         return None, None, None
 
     def can_devices(self):
@@ -1034,6 +1038,61 @@ def _braced(src, i):
     return src[i + 1:]
 
 
+def _uses_pp_autos(code):
+    """Used, not just imported: Black team's 11-21 code imports AutoBuilder and never calls it (11-28)."""
+    return bool(re.search(r"\bAutoBuilder\b|\bPathPlannerAuto\b", re.sub(r"(?m)^\s*import\s+[^;]*;", "", code)))
+
+
+_BUILDS_AUTO = re.compile(r"AutoBuilder\s*\.\s*(buildAuto|buildAutoChooser)\s*\(|new\s+PathPlannerAuto\s*\(")
+
+
+def _builds_auto(body, code, seen=(), depth=3):
+    """Whether this method body builds an auto, itself or in a method of the team's own that it calls
+    (decision 601: WPILib's template calls ``getAutonomousCommand()``, and the auto is built in there)."""
+    if _BUILDS_AUTO.search(body):
+        return True
+    if depth <= 0:
+        return False
+    for name in sorted(set(re.findall(r"\b([a-z]\w*)\s*\(", body)) - set(seen)):
+        for m in re.finditer(r"\b(?:void|\w*Command|PathPlannerAuto|Optional\s*<\s*Command\s*>)\s+" + name + r"\s*\([^)]*\)\s*\{", code):
+            if _builds_auto(_braced(code, m.end() - 1), code, (*seen, name), depth - 1):
+                return True
+    return False
+
+
+def not_judged(p):
+    """Decision 601: the config checks that had nothing to read on this robot, ``{finding id: why}``, or
+    ``{"*": why}`` with no robot code open. Such a check finding nothing says nothing: Troubleshoot must
+    not suggest its question's answer is yes."""
+    if p is None:
+        return {"*": "no robot code is open."}
+    out = {}
+    code = "\n".join((p.java or {}).values())
+    if not code:
+        out.update(dict.fromkeys(("auto_built_late", "pathplanner_no_warmup"), "it can't find this robot's Java code."))
+    elif not _uses_pp_autos(code):
+        out.update(dict.fromkeys(("auto_built_late", "pathplanner_no_warmup"), "this robot's code doesn't build a PathPlanner auto."))
+    autos = glob.glob(os.path.join(p.path, "src", "main", "deploy", "pathplanner", "autos", "*.auto"))
+    if not autos:
+        out["auto_no_reset_odom"] = "this robot has no PathPlanner autos saved."
+    ms, _where_, literal = p.create_swerve_max_speed()
+    if ms is None or not A_finite(p.max_module_speed()):
+        out.update(dict.fromkeys(("max_speed_unreal", "max_speed_low"),
+                                 f"it can't work out what number {literal} is in the code." if ms is None and literal else
+                                 "it can't find the speed in the code." if ms is None else
+                                 "the files don't give enough to work out the modules' top speed."))
+    from . import ppcheck
+    pp = ppcheck.check(p)
+    if p.pathplanner is None and not pp["findings"] or not pp["used"]:
+        out.update(dict.fromkeys(("pathplanner_mismatch", "pathplanner_defaults"), "this robot's code doesn't set up PathPlanner."))
+    elif any("built in code" in f["title"] for f in pp["findings"]):
+        out.update(dict.fromkeys(("pathplanner_mismatch", "pathplanner_defaults"),
+                                 "the code builds its own robot config: compare its numbers with the YAGSL files by hand."))
+    if p.yagsl_year == 2027 or (p.phys.get("rampRate") or {}).get("angle") is None:
+        out.update(dict.fromkeys(("steer_ramp", "steer_ramp_low"), "the files have no steering ramp."))
+    return out
+
+
 def first_auto_findings(p):
     """Why the first auto after a boot fails and the second works, as far as the code and the autos
     show it. PathPlanner's docs: the first path command after a boot loads every class it uses and
@@ -1043,15 +1102,12 @@ def first_auto_findings(p):
     looks fine."""
     java = p.java or {}
     code = "\n".join(java.values())
-    # Used, not just imported: Black team's 11-21 code imports AutoBuilder and never calls it (11-28).
-    used = re.sub(r"(?m)^\s*import\s+[^;]*;", "", code)
-    if not re.search(r"\bAutoBuilder\b|\bPathPlannerAuto\b", used):
+    if not _uses_pp_autos(code):
         return []
     F = []
     for rel, src in sorted(java.items()):
         for m in re.finditer(r"\bvoid\s+autonomousInit\s*\(\s*\)\s*\{", src):
-            if re.search(r"AutoBuilder\s*\.\s*(buildAuto|buildAutoChooser)\s*\(|new\s+PathPlannerAuto\s*\(",
-                         _braced(src, m.end() - 1)):
+            if _builds_auto(_braced(src, m.end() - 1), code):
                 F.append(_f("warn", "auto_built_late", f"{rel} builds its auto when auto starts",
                             "Building an auto reads its .auto and .path files, and the first time after a "
                             "boot it also loads every PathPlanner class, so the robot loop stalls just as "
