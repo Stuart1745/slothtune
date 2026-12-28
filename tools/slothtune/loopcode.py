@@ -220,6 +220,90 @@ def waits(project):
     return F
 
 
+ALLIANCE_GET = re.compile(r"\bgetAlliance\s*\(\s*\)\s*\.\s*(?:get|orElseThrow)\s*\(\s*\)")
+MAYBE = re.compile(r"\bOptional\s*<[^;=(){}]*>\s+(\w+)\s*=|\bvar\s+(\w+)\s*=[^;]*\bgetAlliance\s*\(\s*\)\s*;")
+# A command made of plain functions, and how many of them come before the subsystems it needs.
+PLAIN = re.compile(r"(?:Commands\s*\.\s*(run|runOnce|startEnd|runEnd)|new\s+(RunCommand|InstantCommand|StartEndCommand|FunctionalCommand))\s*\(")
+PLAIN_ARGS = {"run": 1, "runOnce": 1, "RunCommand": 1, "InstantCommand": 1, "startEnd": 2, "runEnd": 2, "StartEndCommand": 2, "FunctionalCommand": 4}
+JOINS = r"(?:sequence|parallel|race|deadline|repeatingSequence|andThen|beforeStarting|alongWith|raceWith|deadlineFor|deadlineWith)"
+JOINED = re.compile(rf"\b{JOINS}\s*\(")
+SENSED = re.compile(r"\bwhile\s*\((?=[^;{]*(?:\.\s*get\s*\(\s*\)|\bget(?:Position|Velocity|Distance|Angle|Voltage|FPGATimestamp)\s*\(|\bhasElapsed\s*\())")
+
+
+# Text compared with == or !=: a word in quotes on one side, and something other than null or a word on the other.
+SAME_TEXT = re.compile(r'(?<![\w"])(?!null\b)([A-Za-z_][\w.]*(?:\([^()";]*\))?)\s*[!=]=\s*"[^"\n]*"|"[^"\n]*"\s*[!=]=\s*(?!null\b)[A-Za-z_]')
+# Only run while the robot is enabled, so the Driver Station is there and has said the alliance.
+ENABLED_ONLY = re.compile(r"(?:teleop|autonomous)(?:Init|Periodic)")
+A_METHOD = re.compile(r"\b(\w+)\s*\([^(){};]*\)\s*(?:throws\s+[\w.,\s]+)?\{")
+
+
+def _in_method(src, at):
+    """The name of the method the code at ``at`` is in, or ""."""
+    names = [m.group(1) for m in A_METHOD.finditer(src, 0, at) if m.group(1) not in ("if", "for", "while", "switch", "catch", "synchronized")]
+    return names[-1] if names else ""
+
+
+def _joined_twice(src):
+    """The commands kept in one variable and put into more than one group, by name."""
+    names = re.findall(r"\bCommand\s+(\w+)\s*=", src)
+    uses = {n: 0 for n in names if names.count(n) == 1 and len(re.findall(rf"\b{n}\s*=(?!=)", src)) == 1}
+    for m in JOINED.finditer(src):
+        for a in systems._arguments(src, m.end()):
+            if a in uses:
+                uses[a] += 1
+    for n in uses:
+        uses[n] += len(re.findall(rf"\b{n}\s*\.\s*(?:{JOINS}|withTimeout|until|onlyIf|onlyWhile|unless|repeatedly|asProxy)\s*\(", src))
+    return [n for n, k in uses.items() if k > 1]
+
+
+def stops(project):
+    """Decision 592: code that throws the first time it runs, which ends the whole robot program. Each was run
+    against WPILib 2026 to see it throw."""
+    from .yagslcfg import _f
+    F = []
+    ends = "An error nobody catches ends the whole robot program: nothing moves until it has started again, and then it may happen again."
+    for rel, name, src in _own_files(project):
+        manual = lambda text, rel=rel: {"kind": "manual", "file": rel, "instruction": text}   # noqa: E731
+        if any(not ENABLED_ONLY.fullmatch(_in_method(src, m.start())) for m in ALLIANCE_GET.finditer(src)) and not re.search(r"getAlliance\s*\(\s*\)\s*\.\s*(?:isPresent|isEmpty)", src):
+            F.append(_f("error", "code_alliance", f"{name} asks for the alliance before it has to be known",
+                        "Until the Driver Station has connected there is no alliance, and getAlliance().get() then throws. In code that "
+                        "runs as the robot starts, that is every time. " + ends,
+                        manual("DriverStation.getAlliance().map(a -> a == DriverStation.Alliance.Red).orElse(false), asked when it is needed.")))
+        for m in MAYBE.finditer(src):
+            who = m.group(1) or m.group(2)
+            if re.search(rf"\b{who}\s*\.\s*(?:get|orElseThrow)\s*\(\s*\)", src) and not re.search(
+                    rf"\b{who}\s*\.\s*(?:isPresent|isEmpty|ifPresent\w*|or|orElse|orElseGet|map|filter)\s*\(", src):
+                F.append(_f("error", "code_maybe_empty", f"{name} uses {who} without asking whether there is one",
+                            f"It is an Optional: it can be empty, and {who}.get() then throws. A camera that sees no tag gives an empty one. " + ends,
+                            manual(f"if ({who}.isPresent()) {{ ... {who}.get() ... }}")))
+                break
+        for m in re.finditer(r"\bsetDefaultCommand\s*\(", src):
+            first = (systems._arguments(src, m.end()) or [""])[0]
+            p = PLAIN.match(first)
+            if p and "addRequirements" not in first and len(systems._arguments(first, p.end())) <= PLAIN_ARGS[p.group(1) or p.group(2)]:
+                F.append(_f("error", "code_default_command", f"{name} gives a subsystem a default command that doesn't name it",
+                            "WPILib refuses it: \"Default commands must require their subsystem\". That happens as the robot starts. " + ends,
+                            manual("Name the subsystem at the end, Commands.run(() -> ..., subsystem), or make it from the subsystem: subsystem.run(() -> ...).")))
+                break
+        for who in _joined_twice(src)[:1]:
+            F.append(_f("error", "code_command_twice", f"{name} puts the command {who} into two groups",
+                        "A command can be part of one group only, and the second one throws: \"Commands that have been composed may not be "
+                        "added to another composition\". " + ends,
+                        manual(f"Make {who} a method that returns a new command each time, and call it in both places.")))
+        same = next((ln for ln in src.splitlines() if SAME_TEXT.search(ln)), None)
+        if same:
+            F.append(_f("warn", "code_text_compared", f"{name} compares text with == instead of equals",
+                        "In Java == asks whether two pieces of text are the same one in memory, not whether they say the same. Text that came "
+                        "from the Driver Station, a dashboard or a file never is, so the answer is always no.",
+                        manual("\"text\".equals(value) in place of value == \"text\". It is here: " + " ".join(same.split())[:110])))
+        if SENSED.search(src) and not OWN_THREAD.search(src):
+            F.append(_f("warn", "code_waits_loop", f"{name} waits in a while loop for something to change",
+                        "Everything runs in one loop, every 20 ms. While this one goes round nothing else in the code runs, and a sensor that "
+                        "never gets there stops the robot for good. The motors keep doing what they were last told.",
+                        manual("In a command, use Commands.waitUntil(() -> ...) or until(() -> ...). Elsewhere, check it once each loop with an if.")))
+    return F
+
+
 SET_UP = re.compile(r"\bAutoBuilder\s*\.\s*configure\s*\(")
 ALWAYS = re.compile(r"\(\s*\)\s*->\s*(?:\{\s*return\s+)?(true|false)\s*(?:;\s*\})?")
 
@@ -264,7 +348,7 @@ def findings(project):
     """Rows for the configuration check (:func:`yagslcfg.lint`), one of each kind for a file."""
     from .yagslcfg import _f
     F = unseen_sensors(project) + unsaved_sparks(project) + unlimited_sparks(project) + ports_twice(project) + waits(project) \
-        + auto_setup(project)
+        + stops(project) + auto_setup(project)
     for rel, raw in sorted((getattr(project, "java", None) or {}).items()):
         if "setSetpoint" not in raw and "setReference" not in raw:
             continue

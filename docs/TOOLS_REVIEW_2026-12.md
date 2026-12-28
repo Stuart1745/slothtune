@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 591)
+## Through the night (2026-12-26 to 27, decisions 475 to 592)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1313,6 +1313,11 @@ Looked at and left alone, so nobody chases them again:
   is said once with where it came from, then every 10 s in one line. If the brownout guard itself fails, its caps come off instead of
   staying on for the match. A setting that throws as the robot starts is said and skipped. A running test still stops at any error.
   Needs a deploy. Recommendation: keep.
+- **592. The code check finds what stops a robot program.** Each was run against WPILib 2026 to see it throw: asking for the alliance before
+  the Driver Station has connected, using an Optional that may be empty, a default command that doesn't name its subsystem, and one command
+  put into two groups. Also a while loop that waits on a sensor, which holds up everything else, and text compared with ==, which is never
+  true for a game message or a dashboard's answer. Over 664 files of past robot code it found one real slip (a game message compared with
+  ==) and nothing false. Recommendation: keep.
 
 ## When the robots are back, in order
 
