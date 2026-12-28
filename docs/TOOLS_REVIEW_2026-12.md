@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 551)
+## Through the night (2026-12-26 to 27, decisions 475 to 553)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1142,6 +1142,15 @@ Looked at and left alone, so nobody chases them again:
 - **551. Logs come off a SystemCore.** Pulling them was refused until where it keeps them was known. WPILib 2027's DataLogManager
   says: `logs` on a USB stick, else `/home/systemcore/logs`. *Built,* with the same limits. Deleting old logs there is
   still refused: WPILib keeps room free itself.
+- **552. The robot library builds and runs on WPILib 2027's beta.** `tools/dev/port2027.py` makes a 2027 edition from the same
+  source the robots use now, in a real 2027 robot project, and runs the library's tests there: all but YAGSL's pass. Two changes
+  would have compiled and been dangerous: the deadman button would have moved from the right bumper to Start, and a dead motor
+  controller would have looked alive. Both have a test. The robots' own code isn't moved. Recommendation: keep; run it after each
+  WPILib or REVLib beta.
+- **553. YAGSL 2027's adapter.** YAGSL was written again: gains are volts per rotation instead of duty per degree. Ours keep their
+  meaning on the page and in saved runs, and each is turned into what the SPARK needs, checked against YAGSL's own math on its beta
+  branches. No YAGSL is published for the beta yet, so its 6 tests are skipped until then, and no swerve robot can move to
+  2027 before that. Recommendation: keep, and wait for YAGSL before moving a robot.
 
 ## When the robots are back, in order
 

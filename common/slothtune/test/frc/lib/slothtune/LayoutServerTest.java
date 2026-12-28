@@ -38,7 +38,8 @@ class LayoutServerTest {
     assertTrue(SlothTune.serve(port, deploy.toString()));
     try {
       assertFalse(SlothTune.serve(port, deploy.toString()), "started once per program");
-      HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+      // HTTP/1.1 as Elastic asks: WPILib 2027's server never answers Java's offer to switch to HTTP/2.
+      HttpClient http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(5)).build();
       String list = get(http, port, "/?format=json");
       assertTrue(list.contains("\"files\""), list);
       assertTrue(list.contains("drive-team-layout.json"), list);

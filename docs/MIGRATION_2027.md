@@ -1,9 +1,42 @@
 # Moving Sloth Tune to 2027 (WPILib 2027, SystemCore, REVLib 2027)
 
-Written October 2026, against **WPILib 2027 alpha 7**. REVLib's public changelog has no 2027
-release yet (its latest is 2026.0.5), and YAGSL and AdvantageKit are still on 2026. Don't port
-the competition robots until the vendors' 2027 libraries are out; this note is for whoever does it
-then, and for keeping new code from making it harder.
+Written October 2026 against WPILib 2027 alpha 7; brought up to **WPILib 2027.1-1.0-beta** on December
+28. The library is ported and tested on it (below). The robots stay on 2026: **YAGSL has no build for the
+beta yet**, so no swerve robot can move until it does. This note is for whoever moves them then, and for
+keeping new code from making it harder.
+
+## The library on 2027: done (decisions 552 and 553)
+
+`common/slothtune` stays the one source, for 2026. This makes the 2027 edition from it, in a real 2027
+robot project, and builds it with the WPILib 2027 on this laptop:
+
+    py -3.12 tools/dev/port2027.py --test
+
+It takes WPILib's own rename list from the installed VS Code extension, then applies the rules in
+`port2027.py`, each with how many times it must fit, then three parts written again for 2027 in
+`common/slothtune-2027`. It stops, naming the file, when the 2026 side changes in a way no rule covers, and
+`test_port2027.py` says so at once. On December 28 all 523 of the library's tests ran on 2027: 517 pass with
+the published libraries, and the other 6 (YAGSL's) pass against YAGSL's own beta branches and are
+skipped until those are published. Nothing here has run on a SystemCore.
+
+To move a robot: import it with WPILib's importer, run the script, and copy `build/port2027/src/main/java/frc/lib`
+over its library folder (or point its `srcDir` there). Then the robot code list below.
+
+**These compile either way and mean something else**, so an import alone gets them wrong:
+
+| On 2027 | What would go wrong | Where it is handled |
+|---|---|---|
+| A SPARK's status frame is never null; `.isValid()` says whether it was heard | `!= null` calls a dead controller alive, and every silence a reboot | `NOT_NULL` in `port2027.py` |
+| A gamepad's buttons count from 0 in a new order, and the right stick is axes 2 and 3 | The deadman (button 6, the right bumper) becomes Start, and a driver taking over with the right stick isn't seen | `RobotSignals.Wpilib`: `slothtune.json` keeps its 2026 numbers, and `Gamepad2027Test` presses the real buttons |
+| SPARKs count motor turns, with no conversion factor, and YAGSL's gains are volts per rotation | A steering kP copied over is 4,320 times too small | `YagslDrivetrainIO.Gains`: the page, saved runs and `slothtune.json` keep duty per degree and per m/s |
+| (0, 0) is the middle of the field | Every typed position is half a field off | `FieldFrame` is written `center`; the robot code's own positions are still to do |
+
+**What 2027 doesn't have**, and the library says so instead of failing: YAGSL's heading correction and
+its encoder auto-sync; separate teleop and auto settings for skew compensation; a SPARK MAX's velocity
+filter; the SystemCore's input current, 5 V and 6 V rails and brownout voltage.
+
+**Still to do on the laptop's side:** YAGSL 2027's files (new names, gains in volts per rotation), so Save
+to files can't write them yet, and the check of a SPARK's settings against those files.
 
 ## How the code is already set up for it
 
@@ -125,6 +158,12 @@ Three more, outside that table:
 
 ### YAGSL
 
+**Not for the beta yet (December 28).** The published 2026.12.18 is built for alpha 7. GradleRIO's beta
+refuses its vendor file ("still uses legacy 'wpilibYear'"), and by hand it still breaks: its simulation and its
+SPARK absolute encoder settings call things the beta and REVLib's beta moved. The work is in its open pull
+requests: YAMS 350 (WPILib 2027.1 beta) and 348 (REVLib 2027.0.0-beta-1). When they are published, put the
+new version in `YAGSL` in `port2027.py`, run it with `--test`, and the 6 skipped tests should run and pass.
+
 YAGSL 2026.8 and later move to a new JSON schema (built on YAMS) with renamed fields, and old files
 load without an error while silently dropping what was renamed. The config lint refuses to judge
 a newer YAGSL than it knows (`YAGSL_SCHEMA_MAX` in `yagslcfg.py`); update the reader and the lint
@@ -182,10 +221,10 @@ or `frcYear`, and either GradleRIO id), what is installed, or which logs exist.
   `tools/space_guard.ps1`, which needs a test on a real FIRST Driver Station (it reads keys a
   different way).
 
-## Robot code: still to do when we port (after WPILib 2027 Beta 1)
+## Robot code: still to do when we port
 
-Nothing here is started: the robots stay on 2026 for this season. Wait for Beta 1, which will
-change the vendordeps again. The renames, from WPILib 2027 alpha 7 and 8:
+Nothing here is started: the robots stay on 2026 until YAGSL has a build for the beta. The renames (the
+importer does many of them; the rules in `tools/dev/port2027.py` show each of the others in use):
 
 - **`DriverStation` is split**: the robot's state moves to `RobotState`, controllers to
   `getGenericHID(port)`, and `reportWarning` / `reportError` to `DriverStationErrors`.
@@ -199,20 +238,22 @@ change the vendordeps again. The renames, from WPILib 2027 alpha 7 and 8:
 - **Kinematics**: `SwerveModuleVelocity` and `ChassisVelocities`.
 - **The robot class**: `robotInit` is removed; `MatchState.getAlliance()`, with `RED` (ALL_CAPS).
 - **SmartDashboard is removed**: 10 calls in the robots (item 7 above).
-- **The build**: GradleRIO `org.wpilib.GradleRIO` `2027.0.0-alpha-7`, Java 25, Gradle 9.4.1,
+- **The build**: GradleRIO `org.wpilib.GradleRIO` `2027.1-1.0-beta`, Java 25, Gradle 9.4.1,
   `wpilibYear` in `settings.gradle`; CI's `ci.yml` still sets up Java 17.
 
 ### Vendor libraries for 2027 (December 2026)
 
-Every 2027 build below is for `2027_alpha7`.
+Checked December 28. "Beta" is a build for WPILib 2027.1-1.0-beta, from WPILib's own list
+(vendor-json-repo, `2027.1-1`); the others are still for `2027_alpha7`, which the beta's GradleRIO refuses.
 
 | Library | 2026 (now) | 2027 | Where | What changes |
 |---|---|---|---|---|
-| REVLib | 2026.0.5 | 2027.0.0-alpha-9 | software-metadata.revrobotics.com/REVLib-2027.json | Conversion factors removed (alpha-7); `SparkMax(CANPort, ...)`; `getCanPort`; `Signal.get` / `isValid`; `getPeriodicStatus0` and `hasReset` still exist |
-| YAGSL | 2026.4.1 | 2026.12.03 prerelease | cdn.yassrobotics.com/yagsl_commands2.json (and yams_commands2.json) | The new JSON schema (YAGSL above) |
+| REVLib | 2026.0.5 | **Beta:** 2027.0.0-beta-1 | software-metadata.revrobotics.com/REVLib-2027.json | Conversion factors removed (alpha-7); `SparkMax(CANPort, ...)`; `getCanPort`; `Signal.get` / `isValid`; `getPeriodicStatus0` and `hasReset` still exist |
+| YAGSL | 2026.4.1 | 2026.12.18, alpha 7 only | cdn.yassrobotics.com/yagsl_commands2.json (and yams_commands2.json) | The new JSON schema (YAGSL above) |
 | PathPlannerLib | 2026.1.2 | branch only, plus PathplannerLibSystemCoreAlpha.json 2027.0.0-alpha-4.1 | 3015rangerrobotics.github.io/pathplannerlib/PathplannerLibSystemCoreAlpha.json | Commands v2 only; `settings.json` keys unchanged |
-| ReduxLib | 2026.1.2 | 2027.0.0-alpha-7p1 | frcsdk.reduxrobotics.com/ReduxLib_2027.json | `Canandgyro` takes a `CANPort` |
-| Studica | 2026.0.0 | StudicaLib 2027.0.0-alpha-1 | dev.studica.com/maven/release/2027/json/StudicaLib.json | No `AHRS` class (navX3 `Navx` only) |
+| AdvantageKit | 2026 | **Beta:** 27.0.0-beta-1 | WPILib's vendor list | `.wpilogxz` logs |
+| ReduxLib | 2026.1.2 | **Beta:** 2027.0.0-beta-1 | frcsdk.reduxrobotics.com/ReduxLib_2027.json | `Canandgyro` takes a `CANPort` |
+| Studica | 2026.0.0 | **Beta:** StudicaLib 2027.1.1-beta-1 | dev.studica.com/maven/release/2027/json/StudicaLib.json | No `AHRS` class (navX3 `Navx` only) |
 | ThriftyLib | 2026 | 2027.0.0-alpha-6 | software.thethriftybot.com/frcvendor/ThriftyLib-2027.json | Unused in the code |
 | WPILibNewCommands | 2026 | CommandsV2.json or CommandsV3.json (not both) | built in | |
 
@@ -226,10 +267,10 @@ Written down so nothing is forgotten. None of it goes further until a robot runs
 |---|---|---|
 | The timeline's commands (decision 440) | `CommandLog` hooks the Commands v2 scheduler's own callbacks. Commands v3 has a different scheduler, which logs itself: the timeline reads that (`commandsv3.py`, decision 501), checked on a simulator's log | One real robot's log. Its data says what is running, not how a command ended or what kind of group it is; those still need a v3 hook in `CommandLog` |
 | The Driver Station's logs | `dslog.py` reads the FIRST Driver Station's `.wpilog` from its published key names, with the CAN use, laptop, pings and alerts its first beta logs (decision 500) | One real session: check the key names and units, and that a pulled radio plug reads as the radio's ping failing |
-| Field coordinates | `fieldframe.py` turns everything on reading. The robot still writes `FieldFrame` = `corner` | Change it to `center` in `AkLogging.start` with the port, and check one pose on a real field |
-| Where SystemCore keeps logs | WPILib 2027 writes to `/u/logs` on a USB stick, else `/home/systemcore/logs`, and Sloth Tune pulls from both (decision 551). `AkLogging.chooseFolder` knows only the roboRIO 1 and 2, and the rule that turns REVLib's logging off (decision 458) is for a roboRIO 1 | One pull from a real SystemCore, those two folders in `AkLogging.chooseFolder` with the port, and whether REVLib logs there by itself |
+| Field coordinates | `fieldframe.py` turns everything on reading, and the 2027 edition writes `FieldFrame` = `center` (decision 552) | Check one pose on a real field |
+| Where SystemCore keeps logs | WPILib 2027 writes to `/u/logs` on a USB stick, else `/home/systemcore/logs`, and Sloth Tune pulls from both (decision 551). The 2027 edition's `AkLogging` uses those two folders and leaves REVLib's logging on (decision 552) | One pull from a real SystemCore, and whether REVLib logs there by itself |
 | The robot's code (decision 550) | Copying it, the look before a deploy and Put an earlier one back follow WPILib 2027's deploy plugin (`robotcontroller.py`), checked on a made-up SystemCore | On a real one: copy the code, deploy, then put the earlier version back. Try it again after each WPILib beta: the folders and commands are the plugin's |
-| The CAN listener (decision 428) | Uses WPILib's CAN stream sessions (`CANJNI`) on one bus | The 2027 CAN calls (`CANPort`) and SystemCore's several buses |
+| The CAN listener (decision 428) | The 2027 edition listens on all five of a SystemCore's buses (decision 552), built but never heard a real one | One real robot: do the devices it hears match the design? |
 | The frozen-loop report (`LoopFreeze`) | Reads Java's garbage collector counters: nothing in it is 2026-only | Check that its line still lands in the Driver Station's messages after `reportWarning` moves |
 | The late-loop count (`LateLoops`, decision 489) | The same counters, and a 20 ms loop | The same check; and its 20 ms and 30 ms if the 2027 loop is not 20 ms |
 
