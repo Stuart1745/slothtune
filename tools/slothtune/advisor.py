@@ -3038,7 +3038,8 @@ def _analyze_test(result, gains=None, **kw):
     if test == "system_id":
         from . import systems
         name = systems._system_note(result)[0]
-        return systems.id_report(result, (kw.get("systems") or {}).get(name))
+        facts = result.get("mechanism") or {}   # decision 521: what the robot said of it as it ran
+        return systems.id_report(result, (kw.get("systems") or {}).get(name), facts.get("registered"), facts.get("motor"))
     if test in ("system_piece", "system_hold"):
         from . import piecesense
         rep = piecesense.calibration_report(result) if test == "system_piece" else piecesense.hold_report(result)

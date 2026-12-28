@@ -434,6 +434,14 @@ class Session:
                 doc["others"] = others_stood(before, self.link.systems(), (args or {}).get("system"))
             except Exception:  # noqa: BLE001 - a position that can't be read never costs a run
                 pass
+        if test == "system_id":
+            try:
+                name = systems._system_note(doc)[0]
+                reg = next((s for s in self.link.systems() if s["name"] == name), None)
+                if reg:
+                    doc["mechanism"] = systems.run_facts(self.project, reg, self.link.motors().get("motors") or [])
+            except Exception:  # noqa: BLE001 - its report is then read without them, as before decision 521
+                pass
         try:
             # Decision 401: how warm each motor was as the run ended, kept with it (a motor's resistance, and
             # so its torque for a given volt, changes as it warms: one of the things that moves a score).

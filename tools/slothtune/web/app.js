@@ -316,6 +316,14 @@ const App = {
     return r;
   },
 
+  /** Decision 519: a simulator run's numbers are never tried on the robot. True (and said) when that is what
+   *  this would do. */
+  simOntoRobot(run) {
+    if (!run || run.practice || run.env !== "SIM" || !this.connected() || this.env() === "SIM") return false;
+    this.toast("That advice is from a simulator run, and the robot is connected. Run the test on the robot, then use its own advice.", 7000);
+    return true;
+  },
+
   async previewAndSave(body, title) {
     const p = await this.api("/api/save/preview", body);
     if (!p.ok) { this.toast(p.error); return false; }

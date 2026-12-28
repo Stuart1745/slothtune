@@ -1064,11 +1064,7 @@ const Tune = (() => {
   }
 
   async function doAction(a, why) {
-    // Decision 519: a simulator run's numbers are never tried on the robot.
-    if (a.type === "gains" && target !== "practice" && current && current.env === "SIM" && App.connected() && App.env() !== "SIM") {
-      App.toast("That advice is from a simulator run, and the robot is connected. Run the test on the robot, then use its own advice.", 7000);
-      return;
-    }
+    if (a.type === "gains" && target !== "practice" && App.simOntoRobot(current)) return;   // decision 519
     if (a.type === "gains") {
       // The advice names the shared gains; in the Each pod stage it is about this pod's own.
       await applyEdits(podifyAll(Object.fromEntries(Object.entries(a.values).map(([k, v]) => [k, +v]))),  // needs-library: [data-i]

@@ -2678,10 +2678,11 @@ class RobotSystemRunner:
         self.s, self.name, self.args, self.id_args = session, name, dict(args), dict(id_args or {})
 
     def _system(self):
-        return next((x for x in self.s.link.systems() if x["name"] == self.name), None) or {}
+        return systems.with_mode(self.s.project, next((x for x in self.s.link.systems() if x["name"] == self.name), None))
 
     def control_now(self):
-        """The mode its code has run its SPARK in since it started ("Position", ...), "" when it won't say."""
+        """The mode its code runs its SPARK in ("Position", ...): what the robot has seen since it started, or
+        else what its code says (decision 520). "" when neither knows."""
         return self._system().get("control") or ""
 
     def gains(self):

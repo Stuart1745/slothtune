@@ -665,6 +665,52 @@ MODE_GAINS = {
 # winding up under the LQR's kP and kD; a kD in a speed loop).
 # Plain Position's kS too (decision 79): with no profile to sign it, an error-signed kS dithers at the target.
 MODE_ZERO = {"Position": ("kI", "kS"), "MAXMotionPosition": ("kI",), "Velocity": ("kD",), "MAXMotionVelocity": ("kD",)}
+
+
+def control_name(told):
+    """The robot's word for how its code runs a SPARK, as the tables here name it. REV's own names for MAXMotion
+    end in Control ("MAXMotionPositionControl"); decision 520: they were never recognized, so a mechanism on
+    MAXMotion was tuned as plain Position, without its kS, kV, kA, cruise and acceleration."""
+    return re.sub(r"Control$", "", told or "")
+
+
+def mode_in_code(project, name):
+    """The one closed-loop mode the file that registers a mechanism uses, or None (none, or more than one).
+
+    Decision 520: REVLib 2026 remembers a SPARK's control type only from ``setSetpoint(value, type)``. Code that
+    also gives a slot or a feedforward leaves it at "DutyCycle" for ever, so the robot can't say; its code can."""
+    from .codelines import no_comments
+    for src in (getattr(project, "java", None) or {}).values():
+        if not re.search(r"\bsystem\(\s*\"" + re.escape(name or "") + r"\"", src):
+            continue
+        used = {control_name(t) for t in re.findall(r"\bControlType\.k(\w+)", no_comments(src))} & set(MODE_GAINS)
+        if len(used) == 1:
+            return used.pop()
+    return None
+
+
+def with_mode(project, registered):
+    """``registered`` (one of :meth:`link.systems`) with its control mode read from the code when the robot
+    says only open loop, which it also says when it doesn't know (:func:`mode_in_code`)."""
+    if (registered or {}).get("control") in ("DutyCycle", "Voltage"):
+        mode = mode_in_code(project, registered.get("name"))
+        if mode:
+            return dict(registered, control=mode)
+    return registered or {}
+
+
+def run_facts(project, registered, motors):
+    """What :func:`id_report` needs of the robot, kept with a measuring run (decision 521): read again later, its
+    report knew neither the mode, the motor, kCosRatio nor a gain's range, and told people to redeploy."""
+    def clean(v):
+        if isinstance(v, dict):
+            return {k: clean(x) for k, x in v.items()}
+        return None if isinstance(v, float) and not math.isfinite(v) else v
+    reg = with_mode(project, registered)
+    return clean({"registered": {k: reg.get(k) for k in ("name", "kind", "units", "control", "gains")},
+                  "motor": system_motor(motors, registered)})
+
+
 # The sensors the robot reads for the measuring run (SparkChannel.feedback): any other, it reads none.
 READ_SENSORS = ("PrimaryEncoder", "AbsoluteEncoder", "AlternateOrExternalEncoder", "")
 
@@ -1029,8 +1075,10 @@ def model_gains(basis, aggressiveness=1.0, integral=True, pd=None):
     if control not in MODE_GAINS:
         guess = "Position" if positional else "Velocity"
         if control in ("DutyCycle", "Voltage"):
-            note_title = f"{name}'s code has only run its SPARK open loop ({control}) so far"
-            note = ("If its code runs a closed loop when it's used (a shooter at speed), run that once and measure "
+            note_title = f"{name}'s code hasn't been seen to close its SPARK's loop"
+            note = ("REVLib 2026 only says how a SPARK is run when setSetpoint is given two values. If its code also gives a "
+                    "slot or a feedforward, add .control(ControlType.kPosition) (or the type it uses) where it registers "
+                    f"{name}, and redeploy. If its code runs a closed loop when it's used (a shooter at speed), run that once and measure "
                     "again: nothing is applied until then. If it is always open loop, the SPARK's gains do nothing; "
                     f"its own feedforward would want, in volts: kS {c['gains']['kS']:.3f}, kV {c['gains']['kV']:.4g}, "
                     f"kA {c['gains']['kA']:.4g}.")

@@ -919,8 +919,9 @@ public final class SlothTune {
       SparkChannel ch = watchChannels[i];
       try {
         var cl = s.spark.getClosedLoopController();
-        int loop = loopOf(cl.getControlType());
-        if (loop != ModuleWatch.OPEN && ch != null) {
+        int loop = loopOf(s.controlType());
+        // A mode the code declared holds from startup: its loop is judged once it has been given a setpoint.
+        if (loop != ModuleWatch.OPEN && ch != null && (s.declared == null || cl.getSetpoint() != 0)) {
           in.sysLoop[i] = loop;
           in.sysSp[i] = cl.getSetpoint();
           in.sysFbPos[i] = ch.feedbackPosition();

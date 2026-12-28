@@ -808,6 +808,7 @@ const Systems = (() => {
       ${(rep.actions || []).map((a, i) => `<button class="btn small" data-act="${i}" data-needs-library data-tip="sys.try">${esc(a.label)}</button>`).join(" ")}`;
     $$("[data-act]", out).forEach(b => b.onclick = async () => {
       const a = rep.actions[+b.dataset.act];
+      if (App.simOntoRobot(last)) return;   // decision 519
       const r = await App.api("/api/systems/gains", { values: a.values });  // needs-library: [data-act]
       App.toast((r.status || r.error) + " Run again to see it.", 7000);
       load();

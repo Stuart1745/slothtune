@@ -3,6 +3,7 @@ package frc.lib.slothtune;
 import com.revrobotics.PersistMode;
 import com.revrobotics.ResetMode;
 import com.revrobotics.spark.SparkBase;
+import com.revrobotics.spark.SparkBase.ControlType;
 import com.revrobotics.spark.SparkFlex;
 import com.revrobotics.spark.SparkMax;
 import com.revrobotics.spark.config.SparkBaseConfig;
@@ -110,9 +111,11 @@ public final class TunableSystem {
   /**
    * The closed-loop mode the code last ran that SPARK in ("Position", "MAXMotionPosition",
    * "Velocity", ...): REV applies kV and kA only in some, so the tuner computes for this one.
-   * Empty until seen; not changed while a test runs the motor itself.
+   * Empty until seen; a test that runs the motor itself doesn't change it.
    */
   volatile String control = "";
+  /** The mode the code says it runs its SPARK in ({@link #control(ControlType)}); null when it doesn't say. */
+  ControlType declared;
 
   TunableSystem(String name, Kind kind) {
     this.name = name;
@@ -485,7 +488,22 @@ public final class TunableSystem {
   }
 
   /**
-   * Notes the mode the code runs its SPARK in; called while no test is running it. A closed loop,
+   * The closed-loop mode the code runs its SPARK in. Needed when the code gives {@code setSetpoint} a slot
+   * or a feedforward: REVLib 2026 then never says which mode it is in (decision 520). Sloth Tune works out
+   * the gains that mode uses, and the live watch judges its loop.
+   */
+  public TunableSystem control(ControlType type) {
+    declared = type;
+    return this;
+  }
+
+  /** The mode its SPARK is in: what the code said, else what REVLib remembers. */
+  ControlType controlType() {
+    return declared != null ? declared : spark.getClosedLoopController().getControlType();
+  }
+
+  /**
+   * Notes the mode the code runs its SPARK in. A closed loop,
    * once seen, stays: a shooter idles at duty cycle 0 between shots and runs its velocity loop when
    * it shoots, and the velocity loop is the one to tune. Open loop only until a closed loop is seen.
    */
@@ -494,7 +512,7 @@ public final class TunableSystem {
       return;
     }
     try {
-      var t = spark.getClosedLoopController().getControlType();
+      var t = controlType();
       if (t != null) {
         String name = t.name().replaceFirst("^k", "");
         boolean open = name.equals("DutyCycle") || name.equals("Voltage");

@@ -16,6 +16,14 @@ class Rehearse(unittest.TestCase):
         self.assertEqual(set(C.TESTS) - ran - left, set())
         self.assertLessEqual(left, set(C.TESTS))
 
+    def test_the_tunes_never_save_among_the_apps_runs(self):
+        # Decision 522: the throwaway folder is set before slothtune is imported, and checked before a tune starts.
+        main = SRC[SRC.index("def main("):]
+        self.assertLess(main.index('os.environ["SLOTHTUNE_DATA"] = tempfile.mkdtemp'), main.index("(tunes if a.tunes else tests)"))
+        self.assertNotRegex(SRC, r"(?m)^(?:from|import) slothtune")
+        body = SRC[SRC.index("def tunes("):SRC.index("def main(")]
+        self.assertLess(body.index("not in runs.RUNS"), body.index("start(body)"))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -122,7 +122,7 @@ class IdReportTest(unittest.TestCase):
     def test_open_loop_code_gets_nothing_applied(self):
         rep = report(practice(), "DutyCycle")
         self.assertEqual(rep["computed"]["apply"], {}, "not even compensation: it would change the code's duty cycle")
-        self.assertIn("open loop", rep["computed"]["note_title"])
+        self.assertIn("hasn't been seen to close", rep["computed"]["note_title"])
         self.assertIsNone(rep["next"])
 
     def test_a_gain_past_the_robots_range_is_held_and_said(self):

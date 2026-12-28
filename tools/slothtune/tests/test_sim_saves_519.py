@@ -74,9 +74,10 @@ class PageSaves(unittest.TestCase):
             src = fh.read()
         self.assertIn("p.warn ? { ...body, from_sim: true } : body", src)
         self.assertIn("Write them anyway", src)
-        with open(os.path.join(WEB, "tune.js"), encoding="utf-8") as fh:
-            act = re.search(r"async function doAction\(a, why\) \{.*?applyEdits", fh.read(), re.S).group(0)
-        self.assertIn('current.env === "SIM" && App.connected() && App.env() !== "SIM"', act)
+        for name, start in (("tune.js", r"async function doAction\(a, why\) \{.*?applyEdits"),
+                            ("systems.js", r"rep\.actions\[\+b.*?/api/systems/gains")):
+            with open(os.path.join(WEB, name), encoding="utf-8") as fh:
+                self.assertIn("App.simOntoRobot(", re.search(start, fh.read(), re.S).group(0), name)
 
 
 class CommandLine(unittest.TestCase):

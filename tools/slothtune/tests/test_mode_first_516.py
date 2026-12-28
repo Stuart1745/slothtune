@@ -64,7 +64,7 @@ class ModeFirst(unittest.TestCase):
 
     def test_the_robot_is_asked_through_its_link(self):
         link = types.SimpleNamespace(systems=lambda: [{"name": "Shooter", "control": "DutyCycle"}, {"name": "Lift"}])
-        ask = lambda n: A.RobotSystemRunner(types.SimpleNamespace(link=link), n, {}).control_now()
+        ask = lambda n: A.RobotSystemRunner(types.SimpleNamespace(link=link, project=None), n, {}).control_now()
         self.assertEqual((ask("Shooter"), ask("Lift"), ask("Gone")), ("DutyCycle", "", ""))
 
 

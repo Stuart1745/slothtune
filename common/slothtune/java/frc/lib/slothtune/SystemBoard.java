@@ -160,14 +160,13 @@ final class SystemBoard {
     tables.set(loaded);
     homed.set(hm);
     if (loops++ % 25 == 0) {
-      // Twice a second: the mode each SPARK's code runs it in. Not while a test runs it by voltage
-      // (gains are blocked then), which would hide the code's own mode.
+      // Twice a second: the mode each SPARK's code runs it in. During a test too (decision 520): a feeder
+      // closes its loop only while the step test runs it. A test that drives the motor itself uses
+      // setVoltage, which REVLib doesn't remember, and a closed loop once seen stays.
       String[] ctl = new String[n];
       for (int i = 0; i < n; i++) {
         TunableSystem s = systems.get(i);
-        if (gainsBlocked == null) {
-          s.noteControl();
-        }
+        s.noteControl();
         ctl[i] = s.control;
       }
       control.set(ctl);

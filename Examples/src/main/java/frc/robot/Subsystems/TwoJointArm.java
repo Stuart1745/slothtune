@@ -238,7 +238,8 @@ public class TwoJointArm extends SubsystemBase {
         .stop(this::holdShoulder)
         .subsystem(this)
         .motors("Arm shoulder", "Arm shoulder follower")
-        .sparkGains(shoulder);
+        .sparkGains(shoulder)
+        .control(ControlType.kPosition);  // setSetpoint is given a feedforward: REVLib can't say the mode then
     elbowSystem = tune.system("Arm elbow", TunableSystem.Kind.PIVOT)
         .absolute()  // its angle is the SPARK's absolute encoder: it never needs homing
         .units("degrees")
@@ -248,6 +249,7 @@ public class TwoJointArm extends SubsystemBase {
         .stop(this::holdElbow)
         .subsystem(this)
         .motors("Arm elbow")
-        .sparkGains(elbow);
+        .sparkGains(elbow)
+        .control(ControlType.kPosition);
   }
 }

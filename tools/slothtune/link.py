@@ -760,6 +760,7 @@ class RobotLink:
         "control", "homed"}]``: ``control`` is the mode its code runs its SPARK in ("Position", "Velocity", ...);
         ``homed`` whether its limits fit this boot's readings (robot code from before homing says nothing,
         read as homed: that code doesn't ask)."""
+        from .systems import control_name
         names = list(self.get("str[]", C.SYSTEMS_NAMES))
         col = lambda t: list(self.get("str[]", t))
         num = lambda t: list(self.get("double[]", t))
@@ -784,7 +785,7 @@ class RobotLink:
                         "position": at(pos, i), "velocity": at(vel, i), "goal": at(goal, i),
                         "min": at(lim, 4 * i), "max": at(lim, 4 * i + 1), "max_velocity": at(lim, 4 * i + 2),
                         "max_accel": at(lim, 4 * i + 3), "limits_from": at(frm, i, ""), "gains": gains.get(n, {}),
-                        "control": at(control, i, ""), "homed": bool(at(homed, i, True)),
+                        "control": control_name(at(control, i, "")), "homed": bool(at(homed, i, True)),
                         "model": parse_model(at(models, i, "")), "tables": parse_tables(at(tabs, i))})
         return out
 
