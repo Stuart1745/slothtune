@@ -1,16 +1,13 @@
 """Decision 548: gains the robot runs that no file has (unsaved.py), said before a restart loses them."""
-import copy
-import json
 import os
 import shutil
 import tempfile
 import unittest
-from unittest import mock
 
-from slothtune import contract as C, runs, teamcode, unsaved as U, yagslcfg
+from slothtune import contract as C, paths, teamcode, unsaved as U, yagslcfg
 
 LOADED = "Running the gains from the JSON files."
-JAVA = os.path.join(runs.ROBOTS, "common", "slothtune", "java", "frc", "lib", "slothtune")
+JAVA = os.path.join(paths.TOOL_REPO, "common", "slothtune", "java", "frc", "lib", "slothtune")
 
 
 class Link:
@@ -39,7 +36,7 @@ class Unsaved(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp(prefix="slothtune-548-")
         self.addCleanup(shutil.rmtree, self.dir, True)
-        src = next(p for p in yagslcfg.find_projects(runs.ROBOTS) if os.path.basename(p) == "Peashooter")
+        src = os.path.join(paths.TOOL_REPO, "Peashooter")     # this repo's own, in the pass with no robots too
         path = os.path.join(self.dir, "Peashooter")
         shutil.copytree(os.path.join(src, "src", "main", "deploy"), os.path.join(path, "src", "main", "deploy"))
         shutil.copy(os.path.join(src, "build.gradle"), path)
