@@ -1739,6 +1739,7 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
                     "counts": g["counts"], "trend": word, "trend_text": sentence, "worst": worst,
                     "evidence": evidence, "where": _where(kind, sub, wiring_map, g.get("pdh")), "causes": causes,
                     "learn": learn, "symptom": symptom, "check": cat.get("check"), "from": "logs",
+                    "do": own_checks[sub]["do"] if kind == "own" else "",
                     "reorder": _order_fix(kind, sub, wiring_map, g.get("pdh"))})
     out = _merge_dropouts(out)
     _power_issues(out, matches)
@@ -2036,7 +2037,7 @@ def report(paths, wiring_map=None, ds_sessions=None, cache=READS, noun="match", 
             try:
                 m["own"] = ownchecks.run(m["path"], mine, cache)
             except Exception:  # noqa: BLE001 - a team's check never costs it the rest of the report
-                m["own"] = {c["id"]: {"has": False, "count": 0, "events": []} for c in mine}
+                m["own"] = ownchecks.none(mine)
     found = issues(reads, ds, wiring_map, noun)
     bq = BQ.judge_logs([m["bq"] for m in reads], wiring_map) if reads else []
     found += from_build_quality(bq, len(reads), found)

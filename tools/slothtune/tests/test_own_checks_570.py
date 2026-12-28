@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from slothtune import logsummary as L, ownchecks as O, postmatch as PM
+from slothtune import logsummary as L, offfield, ownchecks as O, postmatch as PM, season as SE
 
 KEY = "/RealOutputs/Arm/Current"
 RAW = {"name": "Arm belt slipping", "key": KEY, "op": "over", "value": "40", "for_s": 1, "when": "enabled", "level": "bad", "do": "Tighten the belt."}
@@ -99,6 +99,11 @@ class Report(unittest.TestCase):
         self.assertEqual((x["title"], x["level"], x["counts"], x["causes"]), ("Arm belt slipping", "bad", [0, 1], []))
         self.assertIn("Arm/Current over 40 for 1 s or more, while enabled. What to do: Tighten the belt.", x["what"])
 
+    def test_just_off_the_field_says_what_the_team_wrote(self):
+        rep = self.report([series([(0.0, 1.0), (30.0, 50.0), (33.0, 1.0)])], [check()])
+        got, _ = offfield.from_log(rep["issues"], None)
+        self.assertEqual([x["do"] for x in got if x["title"].startswith("Arm belt")], ["Tighten the belt."])
+
     def test_clean_and_cant_see(self):
         rep = self.report([series([(0.0, 1.0)])], [check(), check(name="Lift", key="/RealOutputs/Lift/Current")])
         self.assertIn('Your check "Arm belt slipping": none in 1 match', rep["clean"])
@@ -106,6 +111,31 @@ class Report(unittest.TestCase):
 
     def test_without_any_nothing_changes(self):
         self.assertFalse([x for x in self.report([series([(0.0, 50.0)])], [])["issues"] if x["kind"] == "own"])
+
+
+class Season(unittest.TestCase):
+    """Decision 571."""
+
+    def test_a_new_check_is_run_on_every_match_a_few_at_a_time(self):
+        with tempfile.TemporaryDirectory() as d:
+            by, reads = {}, {}
+            for i in range(6):
+                p = os.path.join(d, f"m{i}.wpilog")
+                open(p, "wb").close()
+                os.utime(p, (1e9 + i, 1e9 + i))
+                by[p] = series([(0.0, 1.0), (30.0, 50.0), (33.0, 1.0)] if i > 2 else [(0.0, 1.0)] if i else [], KEY)
+                reads[p] = {"name": f"m{i}", "label": f"Qual {i}", "mtime": 1e9 + i, "enabled_s": 87, "events": [], "info": {}, "looked": {}}
+            clock = mock.Mock(side_effect=range(0, 10000, 5))
+            with mock.patch.object(PM, "read_match", side_effect=lambda p, *a: reads[p]), \
+                    mock.patch.object(O, "_scan", side_effect=lambda p, keep: (by[p], {})) as scan:
+                ask = lambda: SE.report(list(by), {"ownChecks": [check()]}, os.path.join(d, "kept"), [], 12, clock=clock)  # noqa: E731
+                rep, asked = ask(), 1
+                self.assertGreater(rep["pending"], 0, "not all in one go")
+                while rep["pending"] and asked < 20:
+                    rep, asked = ask(), asked + 1
+                self.assertEqual((rep["pending"], scan.call_count), (0, 6), "each log once")
+            x = next(x for x in rep["issues"] if x["kind"] == "own")
+            self.assertEqual((x["title"], x["seen"], x["of"]), ("Arm belt slipping", 3, 5), "one match never had it to see")
 
 
 if __name__ == "__main__":

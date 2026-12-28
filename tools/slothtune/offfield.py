@@ -366,7 +366,7 @@ def from_log(issues, activity=None, most=LOG_ITEMS):
         seen.append(_doing((first or {}).get("near")))
         out.append(item(x["level"], "log:" + str(x.get("key")), x.get("title") or str(x.get("kind")),
                         seen if any(seen) else [x.get("what") or ""], " ".join(x.get("where") or []),
-                        (x.get("causes") or [{}])[0].get("check") or "", LOG, x.get("symptom"), x.get("learn"),
+                        (x.get("causes") or [{}])[0].get("check") or x.get("do") or "", LOG, x.get("symptom"), x.get("learn"),
                         t=t0, causes=len(x.get("causes") or [])))
         out[-1]["topic"] = TOPIC.get(str(x.get("kind")), "")
     return out[:most], max(0, len(out) - most)

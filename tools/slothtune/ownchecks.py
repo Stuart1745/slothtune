@@ -27,6 +27,7 @@ SHORT = ("/RealOutputs/",)              # left off a name on the page
 GETTERS = {"boolean": "getBoolean", "int64": "getInteger", "double": "getDouble", "float": "getFloat"}
 MOST, EVENTS, KEYS = 30, 50, 2000       # checks a robot, times kept a log, names offered
 DS = "/DriverStation/"
+_MEMO = {}              # {a kept answer's file: the answer}: a season asks for hundreds each time it is shown
 VERSION = 2             # bump when an answer changes: kept ones are worked out again
 
 
@@ -180,16 +181,26 @@ def _kept(path, c, cache):
     return os.path.join(cache, "own_" + hashlib.sha1(raw.encode()).hexdigest()[:20] + ".json")
 
 
-def run(path, checks, cache=None):
+def none(checks):
+    """What a log that can't be read says: nothing, about each."""
+    return {c["id"]: {"has": False, "count": 0, "events": []} for c in checks}
+
+
+def run(path, checks, cache=None, kept_only=False):
     """:func:`judge` for a log file. Each answer is kept beside After the match's reads, so a new check reads the
-    logs once and the others aren't read again."""
+    logs once and the others aren't read again. ``kept_only``: None instead of reading the log."""
     out, left = {}, []
     for c in checks:
         try:
-            with open(_kept(path, c, cache), encoding="utf-8") as fh:
-                out[c["id"]] = json.load(fh)
+            kept = _kept(path, c, cache)
+            if kept not in _MEMO:
+                with open(kept, encoding="utf-8") as fh:
+                    _MEMO[kept] = json.load(fh)
+            out[c["id"]] = _MEMO[kept]
         except (OSError, ValueError, TypeError):
             left.append(c)
+    if left and kept_only:
+        return None
     if left:
         want = {c["key"] for c in left}
         series, _ = _scan(path, lambda n: n in want or n in MODES)

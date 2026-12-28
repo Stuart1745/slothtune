@@ -38,6 +38,7 @@ import time
 
 from . import dslog
 from . import otherlogs
+from . import ownchecks
 from . import postmatch as PM
 from . import wpilog
 
@@ -116,7 +117,7 @@ def gather(paths, wiring_map=None, cache=PM.READS, ds_files=None, budget_s=BUDGE
     never read again. One without is read now and kept, newest first, until ``budget_s`` is spent (the
     first always is, so asking again always gets further)."""
     ds_files = [f for f, _ in dslog.find_logs()] if ds_files is None else ds_files
-    ids = (wiring_map or {}).get("canIds")
+    ids, checks = (wiring_map or {}).get("canIds"), (wiring_map or {}).get("ownChecks") or []
     start, read_now = clock(), 0
     reads, pending, bad = [], [], []
     folders, ds = {}, _ds_times(ds_files)
@@ -156,6 +157,18 @@ def gather(paths, wiring_map=None, cache=PM.READS, ds_files=None, budget_s=BUDGE
                     bad.append(_BAD[(p, st.st_size, int(st.st_mtime))])
                     continue
             _SLIM[(cache, key)] = m
+            if checks:              # decision 571: the team's own, each answer kept too, on the same budget
+                try:
+                    own = ownchecks.run(p, checks, cache, kept_only=True)
+                    if own is None:
+                        if read_now and clock() - start > budget_s:
+                            pending.append(os.path.basename(p))
+                            continue
+                        read_now += 1
+                        own = ownchecks.run(p, checks, cache)
+                except Exception:  # noqa: BLE001 - a team's check never costs it the rest of the season
+                    own = ownchecks.none(checks)
+                m = dict(m, own=own)
             reads.append(m)
     reads.sort(key=lambda m: m["mtime"])
     return reads, pending, bad
@@ -233,6 +246,9 @@ def troubles(ms, days, wiring_map=None, noun="match"):
         seen = [i for i, c in enumerate(counts) if c]
         look = "watch" if x["kind"] == "watch_group" else x["kind"]
         could = {i for i, m in enumerate(ms) if not (m.get("looked") or {}).get(look)} | set(seen)
+        if x["kind"] == "own":
+            mine = x["key"].split(":", 1)[1]
+            could = {i for i, m in enumerate(ms) if ((m.get("own") or {}).get(mine) or {}).get("has")}
         word, sentence = season_trend(counts, ms, len(could), noun)
         if not word:
             continue
@@ -331,6 +347,6 @@ def build(reads, wiring_map=None, noun="match", pending=0, bad=(), found=None, l
                       "from": ms[g["idx"][0]]["label"], "to": ms[g["idx"][-1]]["label"]} for g in days],
             "issues": troubles(ms, days, wiring_map, noun), "drift": drift(ms, noun),
             "enabled_s": sum(m.get("enabled_s") or 0 for m in ms), "left_out": left,
-            "not_followed": "The Driver Station's own logs, Build quality, the tag check and your own checks aren't followed across "
+            "not_followed": "The Driver Station's own logs, Build quality and the tag check aren't followed across "
                             "the season: the recent view has them.",
             "pending": pending, "read": len(reads), "unreadable": list(bad)}
