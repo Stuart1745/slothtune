@@ -1,0 +1,131 @@
+"""Decision 513: the lines of the robot's own code a Troubleshoot question asks about.
+
+"Is the forward stick negated where it enters the drive command?" is answered by reading two or three lines
+of code, and finding them is the slow part. This finds them and says where they are. It gives no verdict: one
+robot negates a stick in Robot.java and another in Drive.java, and a wrong guess would send people to the
+wrong place. Comments are taken out first, so a line somebody turned off is never shown as one that runs.
+"""
+
+from __future__ import annotations
+
+import re
+
+MOST = 8            # the lines a check asks about are few; more than this is a search result
+LONGEST = 12        # lines of one statement
+
+_TOKEN = re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|//[^\n]*|/\*.*?\*/', re.S)
+
+
+def no_comments(src):
+    """Java with its comments blanked, each line still on its own number."""
+    return _TOKEN.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)) if m.group(0)[0] == "/" else m.group(0), src)
+
+
+_SUPPLIED = r"\.getAsDouble\(\)"     # a stick handed to the drive as a supplier: its sign can be here instead
+_FIELD = r"\bfield(?:R\w*|Oriented\w*)?\s*=[^=]|\bboolean\s+field\w*"
+_ZERO = r"\b(?:zeroGyro\w*|zeroHeading|zeroYaw|resetGyro|resetHeading|resetPose|resetOdometry|setGyro|setYaw)\s*\("
+_SHAPE = r"Math\.pow\(|copySign\(|copyDirectionPow\(|square\w*\(|cube\w*\("
+
+# (problem, check) -> what to look for; "none": what the page says no line does; "missing": a second thing
+# worth saying when no line has it.
+ASKS = {
+    ("robot_wrong_direction", "Forward stick negated"):
+        {"find": r"getLeftY\(\)|getRawAxis\(\s*1\s*\)", "drive": _SUPPLIED, "none": "reads the left stick's Y"},
+    ("robot_wrong_direction", "Side and turn sticks negated"):
+        {"find": r"getLeftX\(\)|getRightX\(\)|getRawAxis\(\s*[04]\s*\)", "drive": _SUPPLIED, "none": "reads the left or right stick's X"},
+    ("field_relative_wrong", "Red alliance forward is away"):
+        {"find": r"getAlliance\(|\bisRed\w*\(|allianceRelative\w*\(", "none": "asks which alliance the robot is on"},
+    ("twitchy", "Stick inputs shaped"):
+        {"find": r"applyDeadband\(|\.deadband\(|" + _SHAPE, "none": "gives a stick a deadband, or squares or cubes one",
+         "missing": (_SHAPE, "No line was found that squares or cubes a stick.")},
+    ("always_robot_centric", "Drive command is field-relative"):
+        {"find": r"\bdriveFieldOriented\w*\(|\bdriveRobotOriented\w*\(|\b\w*(?:[dD]rive|[sS]werve)\w*\.drive\(|" + _FIELD, "none": "drives the robot"},
+    ("always_robot_centric", "Robot-centric button is off"):
+        {"find": r"(?i:robot_?(?:relative|centric|oriented))|" + _FIELD, "none": "names robot-centric driving"},
+    ("always_robot_centric", "Heading zeroed only on request"): {"find": _ZERO, "none": "zeroes the heading"},
+    ("always_robot_centric", "Uses the robot's heading"):
+        {"find": r"fromFieldRelativeSpeeds\(|toRobotRelativeSpeeds\(|\.toRobotRelative\(", "none": "turns field speeds into robot speeds itself"},
+    ("creeps_when_idle", "Brake mode when enabled"):
+        {"find": r"setMotorBrake\(|setMotorIdleMode\(|\bidleMode\(|setIdleMode\(", "only_drive": True,
+         "none": "sets the drive motors' brake or coast",
+         # SwerveModule's constructor, read from YAGSL 2026.4.1: drive setMotorBrake(true), angle false.
+         "yagsl": "YAGSL itself puts them in brake mode when the code starts."},
+}
+
+_METHOD = re.compile(r"^\s*(?:@\w+\s+)*(?:(?:public|private|protected|static|final|synchronized)\s+)+(?:[\w<>\[\],.? ]+\s+)?(\w+)\s*\([^;]*$")
+_IS_DRIVE = re.compile(r"\bSwerveDrive\b|\bSwerveModule\b|\bChassisSpeeds\b")
+_SHOWS = re.compile(r"SmartDashboard\.|Shuffleboard\.|System\.out|Logger\.|DogLog\.|DataLogManager\.")   # shown, not driven
+
+
+def _inside(lines, i):
+    """The method line ``i`` is in, or None at the top of the class (or when line ``i`` starts it)."""
+    depth = 0
+    for k in range(i - 1, -1, -1):
+        depth += lines[k].count("}") - lines[k].count("{")
+        if depth < 0:
+            m = _METHOD.match(lines[k])
+            if m:
+                return m.group(1)
+            depth = 0       # an if, a lambda or a loop around it: keep going out
+    return None
+
+
+def _statement(lines, i):
+    """The lines of the call that starts on ``i``: through its last closing bracket."""
+    depth, out = 0, []
+    for text in lines[i:i + LONGEST]:
+        out.append(text)
+        depth += text.count("(") - text.count(")")
+        if depth <= 0 or text.rstrip().endswith("{"):
+            break
+    return out
+
+
+def _dedent(rows):
+    rows = [r.expandtabs(4).rstrip() for r in rows if r.strip()]
+    left = min((len(r) - len(r.lstrip()) for r in rows), default=0)
+    return "\n".join(r[left:] for r in rows)
+
+
+def answer(project, symptom, short):
+    """``{"rows": [{"file", "line", "inside", "code"}], "more", "said"}``: what the code has for this check, or
+    None when the check asks nothing of the code or no code is open. ``said``: what no line was found to do."""
+    ask = ASKS.get((symptom, short))
+    java = getattr(project, "java", None) if project else None
+    if not ask or not java:
+        return None
+    rows, then = [], []      # the stick's own line first, then where the drive uses it
+    for name, src in sorted(java.items()):
+        src = no_comments(src)
+        lines, done = src.split("\n"), -1
+        drive = ask.get("drive") if _IS_DRIVE.search(src) else None
+        if ask.get("only_drive") and not _IS_DRIVE.search(src):
+            continue
+        for i, text in enumerate(lines):
+            if i <= done or text.lstrip().startswith("import ") or _SHOWS.search(text):
+                continue
+            own = re.search(ask["find"], text)
+            if own or drive and re.search(drive, text):
+                part = _statement(lines, i)
+                done = i + len(part) - 1
+                (rows if own else then).append({"file": name.replace("\\", "/").split("/")[-1], "line": i + 1, "inside": _inside(lines, i),
+                                               "code": _dedent(part)})
+    said = None
+    if not rows:
+        said = f"Sloth Tune found no line in this robot's code that {ask['none']}."
+        if ask.get("yagsl") and any("swervelib." in src for src in java.values()):
+            said += " " + ask["yagsl"]
+        then = []
+    elif ask.get("missing") and not any(re.search(ask["missing"][0], r["code"]) for r in rows):
+        said = ask["missing"][1]
+    rows += then
+    return {"rows": rows[:MOST], "more": max(0, len(rows) - MOST), "said": said}
+
+
+def add(ev, project):
+    """Puts each check's lines on it as ``code``. It never answers or suggests anything."""
+    for c in ev.get("checks") or []:
+        got = answer(project, ev.get("id"), c.get("short"))
+        if got:
+            c["code"] = got
+    return ev

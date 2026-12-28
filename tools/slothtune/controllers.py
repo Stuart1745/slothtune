@@ -29,6 +29,7 @@ import re
 import time
 
 from . import analysis as A
+from .codelines import no_comments
 
 STICKS = {"left": (0, 1), "right": (2, 3)}
 AXIS_NAMES = ["Left stick X", "Left stick Y", "Right stick X", "Right stick Y"]
@@ -116,6 +117,7 @@ def code_deadbands(project):
     the call names both."""
     out = []
     for name, src in (project.java or {}).items():
+        src = no_comments(src)      # decision 513: a deadband somebody commented out is no deadband
         for m in re.finditer(r"applyDeadband\(([^;]*?),\s*([0-9.]+)\s*\)", src):
             arg = m.group(1)
             d = {"value": float(m.group(2)), "file": name.replace("\\", "/").split("/")[-1],
@@ -173,6 +175,7 @@ def axes_read(project):
     nothing reads can't move the robot."""
     seen = set()
     for src in (project.java or {}).values():
+        src = no_comments(src)
         for m in re.finditer(r"get(LeftX|LeftY|RightX|RightY)\(\)|getRawAxis\(\s*(\d)\s*\)", src):
             a = _GETTER_AXIS.get(m.group(1)) if m.group(1) else _WPILIB_TO_AXIS.get(int(m.group(2)))
             if a is not None:

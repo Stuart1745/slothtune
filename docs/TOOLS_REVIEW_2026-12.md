@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 512)
+## Through the night (2026-12-26 to 27, decisions 475 to 513)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -919,6 +919,12 @@ sessions). Two sweeps came back clean. Two found gaps.
 - **512. Troubleshoot's stick questions read the robot's code and the last joystick checks.** Whether
   every stick has a deadband was already read from the code for the Joysticks tab, and how far a stick
   rests from center was already measured there, but the four questions about them asked a person.
+- **513. A question about the code shows the lines it asks about.** Nine of Troubleshoot's questions are
+  answered by reading a few lines of the robot's code: is the forward stick negated, is the heading zeroed
+  every loop, does the code set brake mode. Each now shows those lines with their file, line number and
+  method. For a stick, its own line comes first, then the lines where the drive uses it. It gives no
+  verdict, because one of our robots negates its sticks in Robot.java and the other in Drive.java. Lines
+  that are commented out are left out, here and in the deadband checks.
 
 Looked at and left alone, so nobody chases them again:
 

@@ -47,7 +47,7 @@ class Server(ThreadingHTTPServer):
 
 from . import setup as setup_plans
 from . import testplan
-from . import (advisor, akit, battery, brownout, camcal, contract as C, controllers, diagnose, explain, fieldframe, fieldplan, fieldsurvey, geometry,
+from . import (advisor, akit, battery, brownout, camcal, codelines, contract as C, controllers, diagnose, explain, fieldframe, fieldplan, fieldsurvey, geometry,
                designcheck, designlinks, leds, levels, logsummary, monitor, motorinv, netcheck, pdhports, plant, ppcheck, predict, progress,
                paths, pfcam_api, rehearse, response, revspecs, robotlog, robotrepo, runs, session, stages, standardnt, systems, watch, wiring, wpilog, wpiyear, yagslcfg)
 
@@ -5028,6 +5028,10 @@ def api_diagnose(sid):
             diagnose.add_sticks(ev, controllers.deadband_answer(S.project), controllers.rest_answer(runs.controller_log(), S.project))
         except Exception:  # noqa: BLE001 - code it can't read is still a question a person can answer
             _trace()
+    try:
+        codelines.add(ev, S.project)      # decision 513: the lines a question about the code asks about
+    except Exception:  # noqa: BLE001
+        _trace()
     try:
         from . import flaglog
         ev["before"] = flaglog.outcomes_for(robot, ev.get("id") or diagnose.MERGED.get(sid, sid))   # decision 424

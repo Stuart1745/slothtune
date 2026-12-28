@@ -1029,6 +1029,13 @@ const Trouble = (() => {
   const evidenceHtml = (k, i) => (k.from_log && k.auto_answer !== "no" ? `<div class="ts-note warn" data-tip="trouble.from-log" data-quiet><b>The logs point here:</b><span>${esc(k.from_log)}</span></div>` : "") + knownHtml(k, i);
   // A suggestion that shows its own words, and whose they are (decisions 479, 480 and 512).
   const WHO_SAYS = { live: "The robot says, right now:", code: "The robot's code, read just now:", sticks: "The last joystick checks:" };
+  // Decision 513: the lines of this robot's code the question asks about. Shown, never judged.
+  function codeHtml(k) {
+    const c = k.code;
+    if (!c) return "";
+    const rows = c.rows.map(r => `<div><span class="small muted">${esc(r.file)}, line ${r.line}${r.inside ? `, in ${esc(r.inside)}()` : ""}</span><code>${esc(r.code)}</code></div>`).join("");
+    return `<div class="ts-note ts-code" data-tip="trouble.code" data-quiet><b>In this robot's code:</b>${rows}${c.more ? `<span class="small muted">and ${c.more} more</span>` : ""}${c.said ? `<span>${esc(c.said)}</span>` : ""}</div>`;
+  }
   function knownHtml(k, i) {
     if (k.auto_answer === "no") return `<div class="ts-note bad" data-tip="trouble.found" data-quiet><b>The tool found: not fine.</b><span>${esc((k.evidence || []).join(", "))}</span>${findingFixesHtml(k, i)}</div>`;
     // Decisions 466 and 468: a warning from the network check, or a run made for this case, suggests
@@ -1078,8 +1085,8 @@ const Trouble = (() => {
   function nodeHtml(c, i) {
     const k = c.checks[i], a = answers[i], t = k.tier || 1;
     const moves = k.where === "BLOCKS" || k.where === "FIELD";
-    const au = k.auto || {}, from = [au.lint && "files", (au.monitor || au.live) && "robot", au.net && "network"].filter(Boolean);
-    const look = `<div class="ts-look"><b>Look at:</b> ${Learn.link(k.how, 2)}</div>`;
+    const au = k.auto || {}, from = [(au.lint || k.code) && "files", (au.monitor || au.live) && "robot", au.net && "network"].filter(Boolean);
+    const look = `<div class="ts-look"><b>Look at:</b> ${Learn.link(k.how, 2)}</div>${codeHtml(k)}`;
     // The text scrolls; the buttons under it stay in view (as the record's note box does beside it).
     return `<div class="ts-node-body"><div class="ts-kicker">Tier ${t} · check ${i + 1} of ${c.checks.length} · <span class="chip" data-tip="trouble.where" data-quiet>${esc(whereWord(k.where))}</span></div>
       ${a === "no" ? "" : `<div class="ts-from" data-tip="trouble.src" data-quiet><span class="small muted">Answer from:</span> ${[...from, "you"].map(srcChip).join(from.length ? '<span class="small muted">or</span>' : "")}</div>`}

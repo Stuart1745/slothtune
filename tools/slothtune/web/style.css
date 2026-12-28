@@ -2032,6 +2032,9 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .ts-note.ok { background: var(--ok-bg); --tone: var(--ok); }
 .ts-note.bad { background: var(--bad-bg); --tone: var(--bad); }
 .ts-note.warn { background: var(--warn-bg); --tone: var(--warn); }
+/* Decision 513: the lines of the robot's code a question asks about. */
+.ts-code > div { display: grid; gap: 1px; }
+.ts-code code { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 1.4; }
 /* Decision 467: what the tool can change for a cause, under the cause. */
 .ts-fixes { display: grid; gap: 6px; }
 table.t.ts-flips th, table.t.ts-flips td { padding: 3px 8px; vertical-align: middle; }
