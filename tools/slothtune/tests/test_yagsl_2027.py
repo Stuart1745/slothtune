@@ -7,6 +7,7 @@ units (https://yagsl.yassrobotics.com/upgrading-from-2026-to-2027). Every test w
 """
 
 import json
+import math
 import os
 import shutil
 import tempfile
@@ -129,6 +130,38 @@ class SameRobotTest(unittest.TestCase):
             self.assertNotIn("f", self.b.pidf[loop], "2027 has no f")
         self.assertEqual(self.b.data["modules/pidfproperties.json"]["angle"]["p"], 43.2,
                          "the file keeps volts per rotation")
+
+    def test_a_gain_asks_the_motor_for_the_same_thing_in_either_year(self):
+        # Decision 554. Worked out from the robot, not from pid_scale: YAGSL 2027 (YAMS) puts out volts for an error
+        # in turns of the pod, or turns of the wheel a second; a 2026 SPARK puts out duty for degrees, or m/s.
+        a, b = (p.data["modules/pidfproperties.json"] for p in (self.a, self.b))
+        self.assertAlmostEqual(a["angle"]["p"] * 10 * 12, b["angle"]["p"] * 10 / 360, places=9, msg="10 degrees off")
+        self.assertAlmostEqual(a["drive"]["p"] * 0.5 * 12, b["drive"]["p"] * 0.5 / (math.pi * 3 * 0.0254), places=5, msg="0.5 m/s slow")
+        # An error changing at 90 degrees a second changes 0.09 of a degree in a SPARK's 1 ms loop.
+        self.assertAlmostEqual(a["angle"]["d"] * 0.09 * 12, b["angle"]["d"] * 90 / 360, places=12)
+        # 2 degrees off for half a second adds up 500 loops of 2 degrees.
+        self.assertAlmostEqual(1e-6 * 2 * 500 * 12, 1e-6 * Y.pid_scale("angle", "i", 1) * 2 / 360 * 0.5, places=12)
+
+    def test_a_tiny_gain_is_saved_as_it_is(self):
+        for src in (Y26, Y27):
+            c = Copy(src)
+            self.addCleanup(c.close)
+            p = c.project()
+            p.apply(Y.edits_for_gains(p, {"Drive/kI": 1.5e-6, "Steer/kD": 4e-7}))
+            back = c.project().pidf
+            self.assertAlmostEqual(back["drive"]["i"], 1.5e-6, delta=1e-11, msg=src)
+            self.assertAlmostEqual(back["angle"]["d"], 4e-7, delta=1e-11, msg=src)
+        self.assertEqual([Y._fmt(v) for v in (263.0, 0.0506, -0.0, 1e-17)], ["263", "0.0506", "0", "0"])
+
+    def test_no_wheel_diameter_refuses_a_drive_gain(self):
+        c = Copy(Y27)
+        self.addCleanup(c.close)
+        c.change("modules/physicalproperties.json", lambda d: d["gearing"]["drive"].update(diameter=0))
+        p = c.project()
+        self.assertNotIn("p", p.pidf["drive"], "not a number that would be wrong")
+        self.assertEqual(p.pidf["angle"]["p"], 0.01)
+        with self.assertRaisesRegex(ValueError, "no wheel diameter"):
+            p.year_edits([("modules/pidfproperties.json", ("drive", "p"), 0.1)])
 
     def test_current_limits_and_summary(self):
         self.assertEqual(self.a.phys["currentLimit"], self.b.phys["currentLimit"])
@@ -384,8 +417,9 @@ class WritesTest(CopyCase):
         self.assertEqual((fa["angle"]["p"], fa["angle"]["iz"], fa["drive"]["p"]), (0.02, 1.0, 0.1))
         self.assertEqual(a.read("modules/physicalproperties.json")["rampRate"]["angle"], 0.2)
         self.assertAlmostEqual(fb["angle"]["p"], 86.4, msg="0.02 duty a degree is 86.4 V a rotation")
-        self.assertAlmostEqual(fb["angle"]["d"], 0.864)
-        self.assertAlmostEqual(fb["drive"]["p"], 1.2, msg="0.1 duty per m/s is 1.2 V per m/s")
+        self.assertAlmostEqual(fb["angle"]["d"], 0.000864, places=9, msg="and a kD is per second, not per 1 ms loop")
+        turn = math.pi * 3 * 0.0254   # one turn of the 3 in wheel, meters
+        self.assertAlmostEqual(fb["drive"]["p"], 0.1 * 12 * turn, places=6, msg="volts per turn a second, not per m/s")
         self.assertNotIn("iz", fb["angle"], "2027 has no integral zone")
         self.assertNotIn("rampRate", b.read("modules/physicalproperties.json"), "nor a ramp rate")
         pa, pb = a.project(), b.project()

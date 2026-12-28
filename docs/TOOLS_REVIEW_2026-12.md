@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 553)
+## Through the night (2026-12-26 to 27, decisions 475 to 554)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1151,6 +1151,10 @@ Looked at and left alone, so nobody chases them again:
   meaning on the page and in saved runs, and each is turned into what the SPARK needs, checked against YAGSL's own math on its beta
   branches. No YAGSL is published for the beta yet, so its 6 tests are skipped until then, and no swerve robot can move to
   2027 before that. Recommendation: keep, and wait for YAGSL before moving a robot.
+- **554. Gains saved in the right units, and small ones kept.** Writing 553 showed that Save on a YAGSL 2027 robot was wrong since
+  December 8: a drive kP about 3 times too strong (4 in wheel), any kD 1,000 times too strong, any kI 1,000 times too weak. No robot
+  is on 2027, so none got it. For 2026 too, Save kept six decimals: a kI of 0.0000015 was saved as 0.000002, and one under
+  0.0000005 as 0. Both are fixed. Recommendation: keep.
 
 ## When the robots are back, in order
 

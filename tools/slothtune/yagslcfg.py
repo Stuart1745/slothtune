@@ -89,15 +89,18 @@ TYPES_KNOWN_2027 = {
     "gyro": {"navx3_can", "navx3_usb", "pigeon2_can", "canandgyro_can", "systemcore_internal", "custom"},
 }
 YAGSL_SETUP_URL = "https://config.yagsl.com/beta"   # YAGSL's Guided Setup: builds a 2027 swerve folder
-# 2027's closed loop outputs volts from an error in rotations (meters for the drive); the tool keeps
-# the 2026 SPARK units, duty cycle per degree and per m/s, at a nominal 12 V.
+# 2027's closed loops output volts, from an error in the module's rotations (steering) or the wheel's
+# rotations per second (drive), with kI and kD per second. The tool keeps the 2026 SPARK units: duty
+# cycle at a nominal 12 V, per degree and per m/s, with kI and kD per 1 ms controller loop.
+# (Decision 554: read from YAMS 2026.12.18's SparkWrapper.writeSparkPID and YAGSL's SwerveParser.)
 PID_VOLTS = 12.0
+SPARK_LOOP_S = 0.001
 
 
-def pid_scale(loop):
-    """2027 gain = 2026 gain x this: volts per rotation for the steering (360 degrees a turn), volts
-    per m/s for the drive."""
-    return PID_VOLTS * (360.0 if loop == "angle" else 1.0)
+def pid_scale(loop, k, wheel_m):
+    """2027 gain = 2026 gain x this, for ``k`` p, i or d; ``wheel_m`` the drive wheel's diameter, meters."""
+    turn = 360.0 if loop == "angle" else math.pi * wheel_m
+    return PID_VOLTS * turn * {"p": 1.0, "i": 1 / SPARK_LOOP_S, "d": SPARK_LOOP_S}[k]
 
 
 def version_tuple(v):
@@ -264,9 +267,10 @@ class _Spans:
 
 
 def _fmt(value):
-    """JSON text for a value, numbers kept short: 263.0 -> 263, 0.050600 -> 0.0506."""
+    """JSON text for a value, numbers kept short: 263.0 -> 263, 0.050600 -> 0.0506. Six digits, not six
+    decimals: a kI of 0.0000015 must not be saved as 0.000002, or a smaller one as 0 (decision 554)."""
     if isinstance(value, float) and not isinstance(value, bool):
-        return f"{round(value, 6):.6g}"
+        return f"{value:.6g}" if abs(value) > 1e-12 else "0"
     return json.dumps(value)
 
 
@@ -490,6 +494,14 @@ class Project:
             out["currentLimit"] = out["statorCurrentLimit"] = lim
         return out
 
+    def _pid_scale(self, loop, k):
+        """pid_scale for this robot; None for a drive gain when its files give no wheel diameter."""
+        try:
+            wheel = self.wheel_d_m() if loop == "drive" else 1.0
+        except (KeyError, TypeError, ValueError):
+            return None
+        return pid_scale(loop, k, wheel) if wheel > 0 else None
+
     @property
     def pidf(self):
         raw = self.data["modules/pidfproperties.json"]
@@ -501,7 +513,11 @@ class Project:
             g = {k: v for k, v in sub.items() if k not in REMOVED_2027["pidf"]}
             for k in ("p", "i", "d"):
                 if isinstance(g.get(k), (int, float)) and not isinstance(g.get(k), bool):
-                    g[k] = round(g[k] / pid_scale(loop), 12)   # 0.6 V/(m/s) reads 0.05, not 0.049999...
+                    scale = self._pid_scale(loop, k)
+                    if scale is None:
+                        del g[k]
+                    else:
+                        g[k] = float(f"{g[k] / scale:.5g}")   # the file keeps six digits: 0.05 comes back 0.05
             out[loop] = g
         return out
 
@@ -800,7 +816,11 @@ class Project:
                                      "never read it: nothing to save")
                 if kind == "pidf" and len(path) == 2 and path[0] in ("drive", "angle") and path[1] in ("p", "i", "d") \
                         and number:
-                    value = value * pid_scale(path[0])   # the tool's duty units to 2027's volts
+                    scale = self._pid_scale(path[0], path[1])   # the tool's duty units to 2027's volts
+                    if scale is None:
+                        raise ValueError("YAGSL 2027's drive gains are per turn of the wheel, and physicalproperties.json "
+                                         "gives no wheel diameter: fill in gearing > drive > diameter first")
+                    value = value * scale
                 if kind == "physical" and top == "statorCurrentLimit" and number:
                     value = int(round(value))            # whole amps, as 2027's schema takes them
             else:

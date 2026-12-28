@@ -35,8 +35,10 @@ over its library folder (or point its `srcDir` there). Then the robot code list 
 its encoder auto-sync; separate teleop and auto settings for skew compensation; a SPARK MAX's velocity
 filter; the SystemCore's input current, 5 V and 6 V rails and brownout voltage.
 
-**Still to do on the laptop's side:** YAGSL 2027's files (new names, gains in volts per rotation), so Save
-to files can't write them yet, and the check of a SPARK's settings against those files.
+**The laptop's side** already reads and saves YAGSL 2027's files (`yagslcfg.py`), in the same units. Until
+decision 554 it saved a drive gain as volts per m/s; it is volts per turn of the wheel a second, and kI and kD are
+per second. **Still to do there:** the check of a SPARK's own settings against the files, which compares the
+SPARK's units with the 2026 ones.
 
 ## How the code is already set up for it
 
