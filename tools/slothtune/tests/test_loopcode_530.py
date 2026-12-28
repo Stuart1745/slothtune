@@ -106,6 +106,36 @@ class NoLimit(unittest.TestCase):
         self.assertEqual(self.rows("wrist.configure(c, r, p);", 'void w(Watcher w) { w.watch("Wrist", wrist, MotorKind.NEO_550); }'), [])
 
 
+class PortsTwice(unittest.TestCase):
+    """Decision 560: a port the code opens twice stops the robot code as it starts."""
+
+    def rows(self, year=2026, **files):
+        java = {f"{n}.java": f"class {n} {{ {body} }}" for n, body in files.items()}
+        return [(f["id"], f["title"]) for f in loopcode.ports_twice(types.SimpleNamespace(java=java, yagsl_year=year))]
+
+    def test_two_sensors_on_one_port(self):
+        self.assertEqual(self.rows(Arm="DutyCycleEncoder e = new DutyCycleEncoder(3);", Feeder="DigitalInput b = new DigitalInput(BEAM); int BEAM = 3;"),
+                         [("port_twice", "DIO port 3 is opened twice: DutyCycleEncoder in Arm.java, DigitalInput in Feeder.java")])
+        self.assertEqual(len(self.rows(Lift="Encoder e = new Encoder(4, 5); DigitalInput b = new DigitalInput(5);")), 1)
+
+    def test_a_constant_from_another_file(self):
+        both = {"Constants": "static final int BEAM = 2; static final int DOOR = 2;", "Feeder": "x = new DigitalInput(Constants.BEAM);"}
+        self.assertEqual(self.rows(**both), [])
+        self.assertEqual(len(self.rows(Door="y = new DigitalInput(Constants.DOOR);", **both)), 1)
+
+    def test_other_kinds_of_port_and_comments_are_apart(self):
+        self.assertEqual(self.rows(A="a = new DigitalInput(0); b = new AnalogInput(0); c = new PWMSparkMax(0); // d = new DigitalInput(0);"), [])
+
+    def test_on_systemcore_every_kind_shares_six_ports(self):
+        got = self.rows(2027, A="a = new DigitalInput(0); b = new AnalogInput(0);", B="c = new DigitalInput(7);")
+        self.assertEqual([i for i, _ in got], ["port_twice", "port_missing"])
+        self.assertEqual(got[0][1], "Smart I/O port 0 is opened twice: DigitalInput in A.java, AnalogInput in A.java")
+
+    def test_the_robots_and_examples_have_none(self):
+        for robot in ("Peashooter", "Black team", "Examples"):
+            self.assertEqual(loopcode.ports_twice(yagslcfg.Project(os.path.join(REPO, robot))), [], robot)
+
+
 class Waits(unittest.TestCase):
     """Decision 559: code that stops the loop."""
 

@@ -272,17 +272,22 @@ def code_motors(project):
 
 
 def code_ports(project):
-    """Every roboRIO port the code opens: ``{class, kind, ports, file}``."""
-    out = []
+    """Every roboRIO port the code opens: ``{class, kind, ports, file}``. A constant is looked up in its own
+    file, then in any file that defines that name with one value (decision 560: ``Constants.BEAM_PORT``)."""
+    from .codelines import no_comments
+    out, everywhere = [], {}
+    files = {rel: no_comments(src) for rel, src in project.java.items() if "slothtune" not in rel.replace("\\", "/").split("/")}
+    per_file = {rel: {k: int(v) for k, v in re.findall(r"\b([A-Z_][A-Z0-9_]*)\s*=\s*(\d+)\s*;", src)} for rel, src in files.items()}
+    for own in per_file.values():
+        for k, v in own.items():
+            everywhere.setdefault(k, set()).add(v)
     cls = "|".join(sorted(PORT_CLASSES, key=len, reverse=True))
-    for rel, src in project.java.items():
-        if "/slothtune/" in rel.replace("\\", "/"):
-            continue
-        consts = {k: int(v) for k, v in re.findall(r"\b([A-Z_][A-Z0-9_]*)\s*=\s*(\d+)\s*;", src)}
+    for rel, src in files.items():
+        consts = dict({k: next(iter(v)) for k, v in everywhere.items() if len(v) == 1}, **per_file[rel])
         for c, args in re.findall(r"\bnew\s+(" + cls + r")\s*\(\s*([^)]*)\)", src):
             vals = []
             for a in [x.strip() for x in args.split(",")][: 2 if c == "Encoder" else 1]:
-                vals.append(int(a) if a.isdigit() else consts.get(a))
+                vals.append(int(a) if a.isdigit() else consts.get(a.split(".")[-1]))
             if vals and all(v is not None for v in vals):
                 out.append({"class": c, "kind": PORT_CLASSES[c], "ports": vals, "file": os.path.basename(rel)})
     return out

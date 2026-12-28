@@ -169,6 +169,35 @@ def unlimited_sparks(project):
     return F
 
 
+DIO = ("digital", "dutycycle", "encoder")      # three kinds of sensor on the roboRIO's one set of DIO ports
+SMART_PORTS = 6                                 # SystemCore: six ports, 0 to 5, each digital, PWM or analog
+
+
+def ports_twice(project):
+    """Decision 560: a port the code opens twice, which stops it at startup, and on 2027 a port SystemCore
+    hasn't got. There every kind shares the same six ports (WPILib 2027, "Systemcore introduction")."""
+    from . import design
+    from .yagslcfg import _f
+    y27, users, F = getattr(project, "yagsl_year", 2026) == 2027, {}, []
+    for p in design.code_ports(project):
+        kind = "Smart I/O" if y27 else "DIO" if p["kind"] in DIO else {"analog": "analog", "pwm": "PWM"}.get(p["kind"], p["kind"])
+        for port in p["ports"]:
+            users.setdefault((kind, port), []).append(f"{p['class']} in {p['file']}")
+    for (kind, port), who in sorted(users.items()):
+        if len(who) > 1:
+            F.append(_f("error", "port_twice", f"{kind} port {port} is opened twice: {', '.join(who)}",
+                        "The second one stops the robot code as it starts: WPILib lets a port be opened once."
+                        + (" On a SystemCore digital, PWM and analog share the same six ports." if y27 else ""),
+                        {"kind": "manual", "file": who[1].rsplit(" in ", 1)[-1],
+                         "instruction": "Correct the port that is wrong. If both read one sensor, make it once and hand it to both."}))
+        elif y27 and port >= SMART_PORTS:
+            F.append(_f("error", "port_missing", f"Port {port} ({who[0]}) is not on a SystemCore",
+                        "It has six Smart I/O ports, 0 to 5, for digital, PWM and analog together.",
+                        {"kind": "manual", "file": who[0].rsplit(" in ", 1)[-1], "instruction": "Move it to a free port, 0 to 5, "
+                         "or its sensor to a SPARK's data port."}))
+    return F
+
+
 WAIT = re.compile(r"\b(Thread\s*\.\s*sleep|Timer\s*\.\s*delay)\s*\(")
 OWN_THREAD = re.compile(r"\bnew\s+Thread\b|\bextends\s+Thread\b|\bNotifier\b|\bCompletableFuture\b|\bExecutor\w*\b|\bimplements\s+Runnable\b")
 
@@ -194,7 +223,7 @@ def waits(project):
 def findings(project):
     """Rows for the configuration check (:func:`yagslcfg.lint`), one of each kind for a file."""
     from .yagslcfg import _f
-    F = unseen_sensors(project) + unsaved_sparks(project) + unlimited_sparks(project) + waits(project)
+    F = unseen_sensors(project) + unsaved_sparks(project) + unlimited_sparks(project) + ports_twice(project) + waits(project)
     for rel, raw in sorted((getattr(project, "java", None) or {}).items()):
         if "setSetpoint" not in raw and "setReference" not in raw:
             continue

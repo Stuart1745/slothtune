@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 559)
+## Through the night (2026-12-26 to 27, decisions 475 to 560)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1184,6 +1184,11 @@ Looked at and left alone, so nobody chases them again:
 - **559. Code that waits is pointed out.** `Thread.sleep` or `Timer.delay` in a command stops the whole robot for as long: driving,
   every mechanism, every limit. The configuration check names the file and says what to use instead. A file that starts a thread of
   its own gets no row, because waiting there is fine. Neither robot nor the examples have either mistake. Recommendation: keep.
+- **560. A roboRIO port opened twice is an error.** WPILib stops the robot code at startup when two parts of it open one port, and
+  a digital sensor, a duty-cycle encoder and a quadrature encoder all use the same DIO ports. The configuration check now names
+  the port and both files. On 2027 it also counts digital, PWM and analog together, because
+  [SystemCore](https://docs.wpilib.org/en/2027/docs/software/systemcore-info/systemcore-introduction.html) has six ports for all of
+  them, and says when a port isn't one of the six. Recommendation: keep.
 
 ## When the robots are back, in order
 
