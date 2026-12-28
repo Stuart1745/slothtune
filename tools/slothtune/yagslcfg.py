@@ -21,7 +21,7 @@ import math
 import os
 import re
 
-from . import contract as C
+from . import badfile, contract as C, keep
 from .plant import MOTORS
 from . import revspecs
 from . import units as U
@@ -368,7 +368,8 @@ class Project:
             self._load("controllerproperties.json")   # 2026 only: 2027 has no such file
         self._load("modules/physicalproperties.json")
         self._load("modules/pidfproperties.json")
-        self.module_files = list(self.data["swervedrive.json"].get("modules", []))
+        mods = self.data["swervedrive.json"].get("modules")
+        self.module_files = [m for m in mods if isinstance(m, str)] if isinstance(mods, list) else []
         for mf in self.module_files:
             self._load("modules/" + mf)
         if os.path.exists(os.path.join(self.swerve, "slothtune.json")):
@@ -396,6 +397,7 @@ class Project:
         v = version_tuple(yagsl_vendordep(self.vendordeps))
         self.lib_year = ((2026 if v <= YAGSL_2026_MAX else 2027) if v else
                          (2027 if self.wpilib_year >= 2027 else 2026) if self.wpilib_year else None)
+        self._shape()
 
     @staticmethod
     def _read_json(path):
@@ -405,12 +407,88 @@ class Project:
         except (OSError, ValueError):
             return None
 
+    # Decision 585: what each file has to hold for the robot's numbers to be worked out, and what each
+    # setting is when it is there. (path, "group", "number" or "word", needed). A path part with "|" is
+    # the 2026 name and the 2027 one.
+    SHAPE = {
+        "swervedrive.json": ((("imu|gyro",), "group", False),),
+        "modules/physicalproperties.json": (
+            (("conversionFactors|gearing", "drive", "gearRatio"), "number", True),
+            (("conversionFactors|gearing", "drive", "diameter"), "number", True),
+            (("conversionFactors|gearing", "angle", "gearRatio"), "number", True),
+            (("conversionFactors|gearing", "drive", "factor"), "number", False),
+            (("conversionFactors|gearing", "angle", "factor"), "number", False),
+            (("currentLimit|statorCurrentLimit", "drive"), "number", False),
+            (("currentLimit|statorCurrentLimit", "angle"), "number", False),
+            (("rampRate", "drive"), "number", False), (("rampRate", "angle"), "number", False),
+            (("wheelGripCoefficientOfFriction",), "number", False)),
+        "modules/pidfproperties.json": tuple(((loop, k), "number", False) for loop in ("drive", "angle") for k in ("p", "i", "d", "f")),
+        "module": (
+            (("drive", "type"), "word", True), (("drive", "id"), "number", True),
+            (("angle", "type"), "word", True), (("angle", "id"), "number", True),
+            (("location", "front"), "number", True), (("location", "left"), "number", True),
+            (("encoder|absoluteEncoder",), "group", False), (("inverted",), "group", False),
+            (("absoluteEncoderOffset",), "number", False)),
+        "slothtune.json": tuple(((k,), "group", False) for k in ("encoderAutoSync", "motors", "pathplanner", "systems")),
+    }
+
+    def _shape(self):
+        """Raises BadFile for the first setting that is missing or isn't what it has to be. Read further
+        in, one missing gear ratio broke the configuration check itself, with only ``'gearRatio'`` said."""
+        mods = self.data["swervedrive.json"].get("modules")
+        if not (isinstance(mods, list) and mods and all(isinstance(m, str) for m in mods)):
+            raise self._not_right("swervedrive.json", ("modules",), "has to be the list of the module files, like [\"frontleft.json\", ...]")
+        for rel in [r for r in self.SHAPE if r != "module" and r in self.data] + ["modules/" + m for m in mods]:
+            if rel not in self.data:   # the module files aren't read yet
+                continue
+            for path, kind, needed in self.SHAPE["module" if rel[8:] in mods else rel]:
+                self._one(rel, path, kind, needed)
+        for n in self.data["slothtune.json"].get("systems") or {}:
+            for path in (("systems", n), ("systems", n, "physics")):
+                self._one("slothtune.json", path, "group", False)
+
+    def _one(self, rel, path, kind, needed):
+        at, went = self.data[rel], ()
+        for i, part in enumerate(path):
+            names = part.split("|")
+            name = next((n for n in names if n in at), names[-1] if self.yagsl_year == 2027 else names[0])
+            if name not in at:
+                full = went + (name,) + path[i + 1:]
+                if needed and not (path[0].endswith("|gearing") and len(self.module_gearing(*path[1:])) == len(self.module_files)):
+                    raise self._not_right(rel, full, "is missing", went)
+                return
+            at, went = at[name], went + (name,)
+            want = kind if i == len(path) - 1 else "group"
+            if want == "group":
+                if not isinstance(at, dict):
+                    raise self._not_right(rel, went, "has to be a group of settings between { and }")
+            elif want == "word":
+                if not isinstance(at, str):
+                    raise self._not_right(rel, went, "has to be a \"word\"")
+            else:
+                try:
+                    ok = math.isfinite(float(at))
+                except (TypeError, ValueError):
+                    ok = False
+                if not ok:
+                    raise self._not_right(rel, went, "has to be a number")
+
+    def _not_right(self, rel, path, what, inside=None):
+        line = None
+        try:
+            sp = _Spans(self.files[rel])
+            sp.value(())
+            a = sp.spans.get(tuple(path if inside is None else inside))
+            line = self.files[rel].count("\n", 0, a[0]) + 1 if a else None
+        except (AssertionError, IndexError):
+            pass
+        name = " > ".join(path)
+        why = f"{name} {what}" + (f" (line {line})" if line and inside is None else f" (it goes in the group on line {line})" if line and inside else "")
+        return badfile.BadFile(self.path, rel, why, line, shape=True)
+
     def _load(self, rel):
-        full = os.path.join(self.swerve, rel)
-        with open(full, encoding="utf-8") as fh:
-            text = fh.read()
-        self.files[rel] = text
-        self.data[rel] = json.loads(text)
+        # Decision 582: a file that doesn't read is named, with the line and what is wrong (badfile.py).
+        self.files[rel], self.data[rel] = badfile.check(self.path, rel)
 
     # ------------------------------------------------------------------ which YAGSL year
     def file_kind(self, rel):
@@ -763,10 +841,9 @@ class Project:
             return
         if text != self.files.get(rel):
             try:
-                data = json.loads(text)
-            except ValueError as e:
-                raise ValueError(f"{rel} doesn't read as JSON now ({e}): fix it, then save again") from e
-            self.files[rel], self.data[rel] = text, data
+                self.files[rel], self.data[rel] = badfile.check(getattr(self, "path", self.swerve), rel, self.swerve)
+            except badfile.BadFile as e:
+                raise ValueError(f"{rel} can't be read now ({e.why}): fix it, then save again") from e
 
     def key_path(self, rel, path):
         """``path`` in ``rel`` with its top key spelled as this robot's YAGSL year spells it (either
@@ -860,8 +937,7 @@ class Project:
         changes = self.preview(edits)
         text = []
         for rel, (old, new) in changes.items():
-            with open(os.path.join(self.swerve, rel), "w", encoding="utf-8", newline="") as fh:
-                fh.write(new)
+            keep.write_text(os.path.join(self.swerve, rel), new, newline="", insist=True)   # decision 583
             self.files[rel] = new
             self.data[rel] = json.loads(new)
             text.append(diff(old, new, rel))

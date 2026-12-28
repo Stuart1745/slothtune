@@ -30,7 +30,7 @@ import os
 import re
 import time
 
-from . import runs
+from . import keep, runs
 
 PATH = os.path.join(runs.DATA, "match_checks.jsonl")
 PHASES = ("pre", "post")
@@ -222,9 +222,7 @@ def save(robot, record, path=None):
     """One check, appended to this laptop's record. Returns what was written."""
     path = path or PATH
     rec = {"t": time.strftime("%Y-%m-%dT%H:%M:%S"), "robot": robot, **record}
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "a", encoding="utf-8") as fh:
-        fh.write(json.dumps(rec) + "\n")
+    keep.append(path, json.dumps(rec) + "\n")
     return rec
 
 

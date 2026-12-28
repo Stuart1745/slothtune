@@ -27,7 +27,7 @@ import urllib.error
 import urllib.request
 import uuid
 
-from . import paths
+from . import keep, paths
 
 # Cloud Run service slothtune-telemetry, project rawr-team-manager (168691998038), us-central1. Its bucket:
 # gs://rawr-team-manager-slothtune-logs (private, public access prevented, objects deleted after 730 days).
@@ -67,11 +67,7 @@ def load(path=None):
 
 def save(s, path=None):
     path = path or SETTINGS
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(s, fh, indent=1)
-    os.replace(tmp, path)
+    keep.write_json(path, s, indent=1)
 
 
 def sources(project=None, uxlog=None, runs=None, ds_dirs=None):

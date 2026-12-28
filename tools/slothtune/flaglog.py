@@ -25,7 +25,7 @@ import os
 import threading
 import time
 
-from . import runs
+from . import keep, runs
 
 FLAGS = os.path.join(runs.DATA, "live_flags.jsonl")
 OUTCOMES = os.path.join(runs.DATA, "troubleshoot.jsonl")
@@ -38,9 +38,7 @@ _LOCK = threading.Lock()
 
 def _append(path, row):
     with _LOCK:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "a", encoding="utf-8") as fh:
-            fh.write(json.dumps(row, separators=(",", ":")) + "\n")
+        keep.append(path, json.dumps(row, separators=(",", ":")) + "\n")
 
 
 def read(path, now=None, keep_days=KEEP_DAYS):

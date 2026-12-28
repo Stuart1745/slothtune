@@ -29,7 +29,7 @@ import os
 import re
 import threading
 
-from . import fieldframe, paths
+from . import fieldframe, keep, paths
 
 IN = 0.0254
 MM = 0.001
@@ -99,17 +99,17 @@ def _read_json(path, default):
     try:
         with open(path, encoding="utf-8") as fh:
             return json.load(fh)
-    except (OSError, ValueError):
+    except OSError:
+        return default
+    except ValueError:
+        # Decision 583: the camera's calibration took an hour; it isn't written over because a line of it broke.
+        keep.set_aside(path, "The practice field camera's " + os.path.basename(path))
         return default
 
 
 def _write_json(path, data):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + ".tmp"
     with _LOCK:
-        with open(tmp, "w", encoding="utf-8") as fh:
-            json.dump(data, fh, indent=1, sort_keys=True)
-        os.replace(tmp, path)
+        keep.write_json(path, data, indent=1, sort_keys=True)
 
 
 def default_settings():

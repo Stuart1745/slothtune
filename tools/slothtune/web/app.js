@@ -397,7 +397,8 @@ async function loadProjects() {
   fillTeam();
   sel.onchange = async () => {
     const r = await App.api("/api/project", sel.value.startsWith("path:") ? { path: sel.value.slice(5) } : { name: sel.value });
-    if (r.ok === false) App.toast(r.error || "Can't use that robot code.", 6000);
+    if (r.code === "BAD_FILE") App.state.bad_file = r.bad_file, paintBadFile();
+    else if (r.ok === false) App.toast(r.error || "Can't use that robot code.", 6000);
     fillTeam();
     await refreshLint();
   };
@@ -431,6 +432,52 @@ $("#team").addEventListener("input", e => {
   if (t.value) t.dataset.typed = "1"; else delete t.dataset.typed;
 });
 $("#team").addEventListener("focus", findRobots);
+
+// Decision 582: one missing comma in a settings file used to stop Sloth Tune from starting. Now the file
+// is named on every tab until it reads, and what can be mended is shown as a change first.
+let badShown = "";
+function paintBadFile() {
+  const b = App.state.bad_file, el = $("#bad-file"), key = b ? [b.robot, b.file, b.why].join("|") : "";
+  if (key === badShown) return;
+  const was = badShown;
+  badShown = key;
+  el.hidden = !b;
+  if (b) $("#bad-file-t").innerHTML = `<b>${esc(b.robot)}'s ${esc(b.file)} ${esc(b.state)}:</b> ${esc(b.why)}.`;
+  else if (was) { App.toast(`${was.split("|")[1]} is right again.`, 6000); loadProjects(); refreshLint(); }
+}
+async function openBadFile() {
+  const r = await App.api("/api/badfile"), b = r.bad;
+  if (!b) { App.state.bad_file = null; paintBadFile(); return; }
+  const word = f => f.id === "new" ? "What it held isn't used any more. The file is kept in Sloth Tune's data folder." : f.id === "git" ? "What was changed since then goes; the file as it is now is kept aside." : "Only commas and hidden marks change, never a number.";
+  App.modal(`<h2>${esc(b.file)} ${esc(b.state)}</h2>
+    <p>${esc(b.robot)}: ${esc(b.why)}. ${esc(b.robot_does)}</p>
+    ${b.near.length ? `<div class="bf-near" tabindex="0" role="region" aria-label="The lines round it">${b.near.map(l => `<div${l.here ? ' class="here"' : ""}><i>${l.n}</i><span>${esc(l.text) || " "}</span></div>`).join("")}</div>` : ""}
+    ${b.fixes.map((f, i) => `<h3 class="bf-h">${f.id === "mend" ? "What would change" : esc(f.say)}</h3><p class="small">${word(f)}</p>${f.diff ? `<pre class="diff">${colorDiff(f.diff)}</pre>` : ""}
+      <div class="row"><button class="btn${i ? "" : " primary"}" data-bf="${i}" data-tip="badfile.fix">${esc(f.id === "new" ? "Set it aside" : f.say)}</button></div>`).join("")}
+    <p class="small">${b.fixes.length ? "Or fix it" : "Fix it"} in your editor and save: this goes away by itself. The file: <span class="mono bf-path">${esc(b.path)}</span></p>
+    <div class="row"><button class="btn" id="bf-close">Close</button></div>`, root => {
+    $("#bf-close", root).onclick = () => App.closeModal();
+    root.querySelectorAll("[data-bf]").forEach(btn => btn.onclick = async () => {
+      const f = b.fixes[+btn.dataset.bf];
+      const a = await App.api("/api/badfile/fix", { id: f.id, diff: f.diff });
+      App.closeModal();
+      App.toast(a.ok ? a.message : a.error, 8000);
+      App.state = await App.api("/api/state");
+      paintBadFile();
+      if (a.more) openBadFile();
+    });
+  });
+}
+$("#bad-file-b").onclick = openBadFile;
+// Decision 583: a history this laptop couldn't read was kept aside, and a new one started. Said once.
+let asideSeen = 0;
+function sayAside() {
+  const a = (App.state.aside || []).filter(x => x.t > asideSeen);
+  if (!a.length) return;
+  asideSeen = a[a.length - 1].t;
+  const x = a[a.length - 1];
+  App.toast(`${x.what} couldn't be read, so a new one was started. The old file is kept as ${x.file}.`, 14000);
+}
 
 async function refreshLint() {
   App.lint = await App.api("/api/lint");
@@ -1654,6 +1701,8 @@ async function pollState() {
     sayRelinked();
     askWhere();
     sayKept();
+    paintBadFile();
+    sayAside();
   } catch (e) { /* server restarting */ }
   paintHeader();
   setTimeout(pollState, 1000);

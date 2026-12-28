@@ -13,7 +13,7 @@ import os
 import re
 import time
 
-from . import paths  # noqa: E402
+from . import keep, paths  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RUNS = paths.data("runs")   # beside the code from the repo; installed, the user's data folder (decision 263)
@@ -47,8 +47,7 @@ def save(result_json, report=None, gains=None, practice=False, codes=None):
     if codes is not None:
         doc["codes"] = codes   # decision 417: what it found by code and part (advisor.run_codes)
     path = os.path.join(RUNS, name)
-    with open(path, "w", encoding="utf-8") as fh:
-        json.dump(doc, fh, separators=(",", ":"))
+    keep.write_json(path, doc, separators=(",", ":"))   # decision 583: whole, or not at all
     # Decision 230 (12-05: /api/battery took 2.2 s mid-session): a run is summarized as it is saved,
     # from the document in hand, so no list of runs ever reads a new run in full.
     try:
@@ -113,12 +112,12 @@ def _save_index():
     if not _INDEX["dirty"]:
         return
     _INDEX["dirty"] = False
-    keep = {os.path.basename(f): [k[0], k[1], s] for f, (k, s) in list(_SUMMARIES.items())
+    rows = {os.path.basename(f): [k[0], k[1], s] for f, (k, s) in list(_SUMMARIES.items())
             if os.path.dirname(f) == RUNS and os.path.exists(f)}
     tmp = _index_path() + f".{os.getpid()}.tmp"
     try:
         with open(tmp, "w", encoding="utf-8") as fh:
-            json.dump({"v": SUMMARY_V, "runs": keep}, fh, separators=(",", ":"))
+            json.dump({"v": SUMMARY_V, "runs": rows}, fh, separators=(",", ":"))
         os.replace(tmp, _index_path())
     except OSError:
         try:
@@ -359,11 +358,7 @@ LEDGER = os.path.join(DATA, "batteries.json")
 
 def battery_ledger():
     """Battery measurements from match logs: ``{key: {"when", "id", "fit", "source"}}``."""
-    try:
-        with open(LEDGER, encoding="utf-8") as fh:
-            return json.load(fh)
-    except (OSError, ValueError):
-        return {}
+    return keep.read_json(LEDGER, dict, "The battery history")
 
 
 def battery_ledger_add(key, when, battery_id, fit, source):
@@ -372,11 +367,7 @@ def battery_ledger_add(key, when, battery_id, fit, source):
         return False
     led = battery_ledger()
     led[key] = {"when": when, "id": battery_id, "fit": fit, "source": source}
-    os.makedirs(os.path.dirname(LEDGER), exist_ok=True)
-    tmp = LEDGER + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(led, fh, indent=1)
-    os.replace(tmp, LEDGER)
+    keep.write_json(LEDGER, led, indent=1)
     return True
 
 
@@ -385,21 +376,13 @@ CONTROLLER_LOG = os.path.join(DATA, "controllers.json")
 
 def controller_log():
     """Every joystick check saved, oldest first."""
-    try:
-        with open(CONTROLLER_LOG, encoding="utf-8") as fh:
-            return json.load(fh)
-    except (OSError, ValueError):
-        return []
+    return keep.read_json(CONTROLLER_LOG, list, "The joystick check history")
 
 
 def controller_log_add(entry):
     log = controller_log()
     log.append(entry)
-    os.makedirs(os.path.dirname(CONTROLLER_LOG), exist_ok=True)
-    tmp = CONTROLLER_LOG + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(log[-1000:], fh, indent=1)
-    os.replace(tmp, CONTROLLER_LOG)
+    keep.write_json(CONTROLLER_LOG, log[-1000:], indent=1)
 
 
 def ff_history(robot, blocks, before=None, exclude=None, limit=200, env=None):

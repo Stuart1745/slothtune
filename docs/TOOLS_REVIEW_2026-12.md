@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 581)
+## Through the night (2026-12-26 to 27, decisions 475 to 585)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1271,6 +1271,19 @@ Looked at and left alone, so nobody chases them again:
 - **581. What the robot-day sheet says matches the tool.** Every button, page and step number in ROBOT_DAY.md was looked up in the
   tool, and every command in the docs and on the page was put to the tool's own parser. Two places had moved (Installers is in Help;
   the Day page is now Today) and are corrected; a test keeps the commands and step numbers right. Recommendation: keep.
+- **582. One missing comma no longer stops Sloth Tune.** A robot settings file that can't be read used to end the app as it started, with
+  Python's own words; the robot's code stops on the same file. Now the app opens, and a strip on every tab names the file, the line and what
+  is wrong. "Fix it..." shows the lines, and offers what can be done with the change shown first: the comma put right, or the version Git
+  last saved. The file as it was is kept. Fixed in an editor instead, the strip goes away by itself. Deploy and the command line say it
+  too. A broken wiring map or design file stops nothing, and is never written over. Recommendation: keep.
+- **583. A save is whole or not at all.** Runs, sessions, histories and the robot's settings are written beside the old file, pushed to the
+  disk, then swapped in, so a laptop that dies mid-save keeps the old one. A history that can't be read is set aside and said, where the
+  battery history used to be read as empty and then written over. Recommendation: keep.
+- **584. A robot project is read again from its own folder.** Robot code picked in another folder, with the same name as one of Sloth
+  Tune's, was swapped for Sloth Tune's own copy at the first look, with nothing said. Recommendation: keep.
+- **585. A missing setting is named.** Each setting in the three robots' files was taken out, emptied and made a word, 1,005 tries in all.
+  On Peashooter 78 of 280 broke a page, most often the configuration check itself. Now none does: the strip names the setting and the line
+  it goes on. Recommendation: keep.
 
 ## When the robots are back, in order
 

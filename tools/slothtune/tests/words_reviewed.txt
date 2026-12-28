@@ -575,3 +575,4 @@ Throttle
 Completable
 Elapsed
 Assignable
+Recursion

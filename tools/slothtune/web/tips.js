@@ -1620,6 +1620,10 @@ const TIPS = {
     "A code deadband smaller than this lets the robot creep with this joystick; one much bigger loses fine control near center.", "deadband"],
 
   // ---------------------------------------------------------------- practice field camera (decision 329)
+  "header.bad-file": ["Shows the line that's wrong and what can be done about it.",
+    "Nothing is written until you have seen the change. The file as it is now is kept.", null],
+  "badfile.fix": ["Writes the change shown above to the robot's file on this laptop.",
+    "The file as it is now is kept in Sloth Tune's data folder. The robot itself changes at the next deploy.", null],
   "header.settings": ["Settings for this laptop: the practice field's switch and how close counts as close enough.",
     "The switch is off until someone turns it on: the camera is only for our own practice field.", null],
   "pf.section": ["Our own practice field: its ceiling camera calibrated, and every field element and tape line put where the official field has it.",

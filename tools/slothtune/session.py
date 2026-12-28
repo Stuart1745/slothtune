@@ -32,7 +32,7 @@ import sys
 import time
 from contextlib import redirect_stdout
 
-from . import advisor, battery, bringup, contract as C, maneuvers, progress, runs, units as U
+from . import advisor, battery, bringup, contract as C, keep, maneuvers, progress, runs, units as U
 
 SESSIONS = os.path.join(runs.RUNS, "sessions")
 CURRENT = os.path.join(SESSIONS, "current.txt")
@@ -99,10 +99,7 @@ class Record:
             raise SessionError("No session yet: start one with  session start --project \"Black team\"") from None
 
     def save(self):
-        tmp = self.path + ".tmp"
-        with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
-            json.dump(self.data, fh, indent=1, default=str)
-        os.replace(tmp, self.path)
+        keep.write_json(self.path, self.data, newline="\n", indent=1, default=str)
 
     def add(self, kind, step=None, clock=time.time, **kw):
         ev = {"t": clock(), "kind": kind, "step": step, **kw}

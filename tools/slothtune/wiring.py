@@ -43,7 +43,7 @@ import math
 import os
 import re
 
-from . import units as U
+from . import badfile, units as U
 
 DEFAULT_SEGMENT_M = 0.5
 MAX_BUS_M = 40.0          # ISO 11898 high-speed CAN at 1 Mbit/s
@@ -236,14 +236,24 @@ def map_path(project):
     return os.path.join(project.path, "src", "main", "deploy", "wiring.json")
 
 
+def saved_map(project, strict=False):
+    """The map in the robot's files, or None. One that can't be read (decision 582) is none here, as it is
+    to the robot; ``strict`` raises instead, for a save that would write over it."""
+    if not os.path.exists(map_path(project)):
+        return None
+    try:
+        return badfile.check(project.path, "wiring.json", within=badfile.DEPLOY)[1]
+    except badfile.BadFile:
+        if strict:
+            raise
+        return None
+
+
 def load_map(project):
     """The robot's map, or a fresh one from the code. New devices in the code are added unconfirmed."""
-    path = map_path(project)
-    if os.path.exists(path):
-        with open(path, encoding="utf-8") as fh:
-            m = json.load(fh)
-    else:
-        m = default_map(project)
+    m = saved_map(project) or default_map(project)
+    if not (isinstance(m.get("buses"), list) and m["buses"]):   # a map with no bus in it
+        m["buses"] = default_map(project)["buses"]
     known = {name for bus in m["buses"] for name in bus["chain"]}
     design = _design(project)
     _from_design(m, design)

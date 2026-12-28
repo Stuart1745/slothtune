@@ -91,9 +91,11 @@ def pending(project):
 def wrong(project):
     """Decision 561: the configuration check's errors in this copy as its files are now (the app may have opened
     it hours ago): ``[{"title", "why"}]``. Something to know before a deploy, never a reason to refuse one."""
-    from . import yagslcfg
+    from . import badfile, yagslcfg
     try:
         found = yagslcfg.lint(yagslcfg.Project(project.path))
+    except badfile.BadFile as e:   # decision 582: the robot's code reads these files as it starts
+        return [{"title": f"{e.rel} {'isn' if e.shape else 'can'}'t {'right' if e.shape else 'be read'}", "why": f"{e.why[:1].upper()}{e.why[1:]}. {e.robot_does}"}]
     except Exception:  # noqa: BLE001 - a copy the check can't read still builds or doesn't
         return []
     return [{"title": f["title"], "why": f.get("why") or ""} for f in found if f["level"] == "error"]

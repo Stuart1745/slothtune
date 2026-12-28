@@ -47,7 +47,7 @@ class Server(ThreadingHTTPServer):
 
 from . import setup as setup_plans
 from . import testplan
-from . import (robotcontroller as CT, advisor, akit, battery, brownout, camcal, codelines, contract as C, controllers, diagnose, explain, fieldframe, fieldplan, fieldsurvey, geometry,
+from . import (robotcontroller as CT, advisor, akit, badfile, battery, brownout, camcal, codelines, contract as C, controllers, diagnose, explain, fieldframe, fieldplan, fieldsurvey, geometry, keep,
                designcheck, designlinks, leds, levels, logsummary, monitor, motorinv, netcheck, pdhports, plant, ppcheck, predict, progress,
                paths, pfcam_api, rehearse, response, revspecs, robotlog, robotrepo, runs, session, sparkset, stages, standardnt, systems, watch, wiring, wpilog, wpiyear, yagslcfg)
 
@@ -146,6 +146,14 @@ def others_stood(before, after, system):
     return {s["name"]: [real(s.get("position")), real(now.get(s["name"]))] for s in before if s.get("index") != own}
 
 
+def _stamp_of(path):
+    try:
+        st = os.stat(path)
+        return st.st_mtime_ns, st.st_size
+    except OSError:
+        return None
+
+
 class Session:
     """Everything the GUI is connected to. One per server."""
 
@@ -154,6 +162,8 @@ class Session:
         self.link = None
         self.target = None
         self.project = None
+        self.bad_file = None    # decision 582: a settings file of the robot code picked that can't be read
+        self._bad_seen = None
         self.monitor = monitor.Monitor()
         self.flags = []
         # Decision 424: what the live watch flagged, kept (flaglog.py), and what the record says of each.
@@ -253,18 +263,44 @@ class Session:
     def set_project(self, name):
         for d in yagslcfg.find_projects(runs.ROBOTS):
             if os.path.basename(d) == name:
-                self.project = yagslcfg.Project(d)
-                lim = self.project.phys.get("currentLimit", {})
-                self.monitor = monitor.Monitor(float(lim.get("drive", 40)))
+                self.open_project(d)
                 return True
         return False
+
+    def open_project(self, path):
+        """Opens a robot project. One with a file that can't be read (decision 582) is remembered as
+        ``bad_file``: read before, it stays open as it was; picked now, none is open, so nothing is done to
+        the robot code that was open before it. True when it opened."""
+        same = self.project is not None and os.path.normcase(self.project.path) == os.path.normcase(os.path.abspath(path))
+        try:
+            self.project = yagslcfg.Project(path)
+        except badfile.BadFile as e:
+            self.bad_file, self._bad_seen = e, _stamp_of(e.path)
+            if not same:
+                self.project, self.monitor = None, monitor.Monitor()
+            return False
+        # The wiring map and the design file: the project is open without them.
+        was, self.bad_file = self.bad_file, badfile.extra(self.project.path)
+        if (was is None) != (self.bad_file is None):
+            self._wiring = None
+        self._bad_seen = _stamp_of(self.bad_file.path) if self.bad_file else None
+        self.monitor = monitor.Monitor(float(self.project.phys.get("currentLimit", {}).get("drive", 40)))
+        return True
+
+    def look_again(self):
+        """The file that couldn't be read, once it has changed (someone mended it in their editor)."""
+        if self.bad_file and _stamp_of(self.bad_file.path) != self._bad_seen:
+            self.reload_project() if self.project else self.open_project(self.bad_file.project)
 
     def reload_project(self):
         """Re-reads the robot's files (a save may have changed them). The live monitor keeps what it
         has seen: rebuilding it on every card refresh cleared its timers and the drive-ratio check."""
         if self.project:
             keep = self.monitor
-            self.set_project(self.project.name)
+            # By its folder, not its name (decision 584): another folder's "Peashooter" was swapped for Sloth
+            # Tune's own copy at the first look, and what was saved after that went into the wrong one.
+            if os.path.isdir(self.project.path):
+                self.open_project(self.project.path)
             if keep is not None:
                 keep.limit = float(self.project.phys.get("currentLimit", {}).get("drive", 40))
                 self.monitor = keep
@@ -643,15 +679,44 @@ def api_set_project(body):
         if not ok:
             return {"ok": False, "error": "That isn't YAGSL robot code: Sloth Tune tunes YAGSL swerve robots."}
         try:
-            S.project = yagslcfg.Project(path)
+            opened = S.open_project(path)
         except (OSError, ValueError, KeyError) as e:
             return {"ok": False, "error": f"Can't read that robot code: {e}"}
-        lim = S.project.phys.get("currentLimit", {})
-        S.monitor = monitor.Monitor(float(lim.get("drive", 40)))
-        return {"ok": True, "current": S.project.name}
+        return {"ok": True, "current": S.project.name} if opened else _bad_pick()
     if not S.set_project(body.get("name", "")):
         return {"ok": False, "error": "No such project."}
-    return {"ok": True, "current": S.project.name}
+    return {"ok": True, "current": S.project.name} if S.project else _bad_pick()
+
+
+def _bad_pick():
+    return {"ok": False, "code": "BAD_FILE", "error": f"{S.bad_file}.", "bad_file": badfile.view(S.bad_file)}
+
+
+def api_badfile(_query=None):
+    """Decision 582: the robot's settings file that can't be read, the lines round the fault, and what can
+    be done about it (each with the change it would make)."""
+    S.look_again()
+    if not S.bad_file:
+        return {"ok": True, "bad": None}
+    v = badfile.view(S.bad_file, full=True)
+    v["robot_does"] = S.bad_file.robot_does
+    return {"ok": True, "bad": v}
+
+
+def api_badfile_fix(body):
+    """Writes the change shown, keeping the file as it was in the data folder."""
+    with S.lock:
+        if not S.bad_file:
+            return {"ok": True, "message": "The file reads now: nothing to fix."}
+        bad = S.bad_file
+        try:
+            kept = badfile.fix(bad, body.get("id"), body.get("diff"), os.path.join(runs.DATA, "setaside"))
+        except (ValueError, OSError) as e:
+            return {"ok": False, "error": f"Not fixed: {e}"}
+        S.open_project(bad.project)
+    if S.bad_file:
+        return {"ok": True, "message": f"That one is fixed. Next: {S.bad_file}.", "more": True, "kept": kept}
+    return {"ok": True, "message": f"Fixed: {bad.name} is open.", "kept": kept}
 
 
 def api_robots(query=None):
@@ -680,6 +745,9 @@ def api_lint(_):
         none = not yagslcfg.find_projects(runs.ROBOTS)
         return {"ok": False, "error": robotrepo.none_found(runs.ROBOTS) if none else "Pick a robot project first."}
     S.reload_project()
+    if S.bad_file and S.bad_file.stops:   # decision 582: never a clean check of what the files said before
+        b = S.bad_file
+        return {"ok": False, "code": "BAD_FILE", "error": f"{b}. The check needs it first."}
     bat = _budget_battery()
     try:
         worst = brownout.budget(S.project, *bat).get("worst")
@@ -1416,6 +1484,10 @@ def api_state(_):
     from . import link as L
     S.last_poll = time.monotonic()
     try:
+        S.look_again()
+    except (OSError, ValueError, KeyError):
+        pass
+    try:
         S.refit()
     except Exception:  # noqa: BLE001 - the state is still worth sending
         _trace()
@@ -1432,6 +1504,8 @@ def api_state(_):
           # between years follow it (2027's Driver Station says Utility where 2026's says Test).
           "year": _project_year(S.project)}
     st["brownout_setting"] = brownout_setting(S.project)
+    st["bad_file"] = badfile.view(S.bad_file) if S.bad_file else None    # decision 582
+    st["aside"] = keep.ASIDE[-5:]                                        # decision 583
     st.update(motor_kinds=C.MOTOR_KINDS, max_override_s=C.MAX_OVERRIDE_S,
               readonly=standardnt.is_readonly(S.link), readonly_why=standardnt.why(S.link))
     # Decision 487: a link made read-only while the robot code was still starting says when the library is there.
@@ -2524,6 +2598,7 @@ def api_ppcheck(_query=None):
 
 def _wiring_change(body):
     path = wiring.map_path(S.project)
+    wiring.saved_map(S.project, strict=True)   # decision 582: one that can't be read is never written over
     old = _read_or_empty(path)
     return path, old, wiring.map_text(body["map"])
 
@@ -2535,6 +2610,8 @@ def _design_change(body):
     if not isinstance(d, dict) or not isinstance(d.get("motors"), list):
         raise ValueError("not a design file (it needs a motors list)")
     path = D.path(S.project)
+    if os.path.exists(path):   # decision 582
+        badfile.check(S.project.path, "design/devices.json", within=badfile.DEPLOY)
     old = _read_or_empty(path)
     return path, old, D.text(d)
 
@@ -2617,8 +2694,8 @@ def api_uxlog(body):
         if isinstance(e, dict):
             lines.append(json.dumps({"t": round(now, 3), **ctx, **{k: v for k, v in e.items() if k not in ctx}},
                                     separators=(",", ":"), default=str)[:4000])
-    with open(path, "a", encoding="utf-8", newline="\n") as fh:
-        fh.write("".join(line + "\n" for line in lines))
+    if lines:
+        keep.append(path, "".join(line + "\n" for line in lines))
     return {"ok": True, "kept": len(lines)}
 
 
@@ -2723,9 +2800,7 @@ def api_save_apply(body):
             path, old, new = CHANGES[body["kind"]](body)
         except (ValueError, KeyError, OSError) as e:
             return {"ok": False, "error": f"Not saved: {e}"}
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8", newline="\n") as fh:
-            fh.write(new)
+        keep.write_text(path, new, newline="\n", insist=True)
         S._wiring = None
         if body["kind"] == "pathplanner":
             S.reload_project()
@@ -3851,10 +3926,7 @@ def _cad_doc():
 
 def _cad_save(doc):
     f = _cad_file()
-    os.makedirs(os.path.dirname(f), exist_ok=True)
-    with open(f + ".part", "w", encoding="utf-8") as fh:
-        json.dump(doc, fh, indent=1)
-    os.replace(f + ".part", f)
+    keep.write_json(f, doc, indent=1)
 
 
 def _cad_registered():
@@ -4290,8 +4362,7 @@ def api_teamcode_take(body):
             if text != body.get("diff"):
                 return {"ok": False, "error": "The files changed since this was shown: look at the change again."}
             for rel, t in new.items():
-                with open(os.path.join(S.project.path, *teamcode.DEPLOY.split("/"), *rel.split("/")), "w", encoding="utf-8", newline="") as fh:
-                    fh.write(t)
+                keep.write_text(os.path.join(S.project.path, *teamcode.DEPLOY.split("/"), *rel.split("/")), t, newline="", insist=True)
             S.reload_project()
             _case_add("edit", what="taken from the robot" if body.get("ref") == teamcode.PULLED else "taken from the team's code",
                       files=sorted(new), diff=text)
@@ -5730,7 +5801,7 @@ def api_telemetry_set(body):
     return dict(telemetry.set_enabled(body["enabled"]), ok=True)
 
 
-GET = {"/api/projects": api_projects, "/api/models": api_models, "/api/day": api_day, "/api/lint": api_lint, "/api/state": api_state, "/api/autotune": api_autotune,
+GET = {"/api/projects": api_projects, "/api/badfile": api_badfile, "/api/models": api_models, "/api/day": api_day, "/api/lint": api_lint, "/api/state": api_state, "/api/autotune": api_autotune,
        "/api/systems/autotune": api_sys_autotune,
        "/api/camera/lighting": api_camera_lighting_state, "/api/newfield": api_newfield, "/api/field": api_field, "/api/fieldplan": api_fieldplan,
        "/api/live": api_live, "/api/leds/patterns": api_leds_patterns, "/api/runs": api_runs, "/api/backlash": api_backlash, "/api/symptoms": api_symptoms, "/api/maneuvers": api_maneuvers,
@@ -5752,7 +5823,7 @@ GET = {"/api/projects": api_projects, "/api/models": api_models, "/api/day": api
        "/api/setup": api_setup, "/api/parts": api_parts, "/api/parts/plan": api_part_plan,
        "/api/bringup": api_bringup, "/api/installers": api_installers, "/api/causes": api_causes,
        "/api/telemetry": api_telemetry, "/api/response": api_response}
-POST = {"/api/telemetry": api_telemetry_set, "/api/project": api_set_project, "/api/connect": api_connect, "/api/numbers/sync": api_numbers_sync, "/api/util/launch": api_util_launch, "/api/util/teams": api_util_teams,
+POST = {"/api/telemetry": api_telemetry_set, "/api/project": api_set_project, "/api/badfile/fix": api_badfile_fix, "/api/connect": api_connect, "/api/numbers/sync": api_numbers_sync, "/api/util/launch": api_util_launch, "/api/util/teams": api_util_teams,
         "/api/postmatch/pull": api_postmatch_pull, "/api/ownchecks/try": api_ownchecks_try,
         "/api/cad/import": api_cad_import, "/api/cad/match": api_cad_match,
         "/api/deploy": api_deploy, "/api/deploy/stop": api_deploy_stop, "/api/deploy/back": api_deploy_back,
@@ -5993,6 +6064,16 @@ def gzipped(full, data, key=True):
     return hit[1]
 
 
+NO_PROJECT = ("Pick a robot project first.", "Pick the robot code at the top first.", "Pick the robot at the top first.", "Pick the robot code first.")
+
+
+def _say_bad(r):
+    """Decision 582: "Pick a robot project first" is no help when one is picked and a file of it can't be read."""
+    if S.bad_file and not S.project and isinstance(r, dict) and r.get("error") in NO_PROJECT:
+        return dict(r, error=f"{S.bad_file}. Press Fix it at the top.", code="BAD_FILE")
+    return r
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *a):  # keep the console readable
         pass
@@ -6041,7 +6122,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(403, {"ok": False, "error": "wrong host"})
         try:
             if path in GET:
-                return self._send(200, GET[path](dict(parse_qsl(urlparse(self.path).query))))
+                return self._send(200, _say_bad(GET[path](dict(parse_qsl(urlparse(self.path).query)))))
             if path in RAW_GET:
                 return RAW_GET[path](self, dict(parse_qsl(urlparse(self.path).query)))
             if path.startswith("/api/runs/"):
@@ -6108,7 +6189,7 @@ class Handler(BaseHTTPRequestHandler):
             if path in standardnt.ROBOT_WRITES and standardnt.is_readonly(S.link) and not practice_only(path, body):
                 said = standardnt.why(S.link) or standardnt.READ_ONLY
                 return self._send(200, {"ok": False, "code": "READ_ONLY", "error": said, "message": said})
-            return self._send(200, POST[path](body))
+            return self._send(200, _say_bad(POST[path](body)))
         except standardnt.ReadOnly as e:
             return self._send(200, {"ok": False, "code": "READ_ONLY", "error": str(e), "message": str(e)})
         except Exception as e:  # noqa: BLE001
@@ -6139,6 +6220,8 @@ def main(args):
                   + ", ".join(os.path.basename(p) for p in projects))
     else:
         S.set_project(os.path.basename(projects[0]))
+    if S.bad_file:   # decision 582: the app starts all the same, and the page says what to do
+        print(f"{S.bad_file}. The page that opens shows how to fix it.")
     port = getattr(args, "port", 1745)
     srv = bind(port)
     _LISTENING.append(srv)

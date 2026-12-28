@@ -29,7 +29,7 @@ import threading
 import time
 import os
 
-from . import runs
+from . import keep, runs
 
 PATH = os.path.join(runs.DATA, "guide_progress.json")
 
@@ -72,10 +72,7 @@ def _read():
         d = json.loads(text)
     except ValueError:
         # Unreadable: keep it aside rather than let the next write erase every robot's progress.
-        try:
-            os.replace(PATH, PATH + time.strftime(".unreadable-%Y%m%d-%H%M%S"))
-        except OSError:
-            pass
+        keep.set_aside(PATH, "The Guide's progress")
         return {}
     return d if isinstance(d, dict) else {}
 
@@ -86,6 +83,8 @@ def _write(d):
     tmp = f"{PATH}.{os.getpid()}.{threading.get_ident()}.tmp"
     with open(tmp, "w", encoding="utf-8") as fh:
         json.dump(d, fh, indent=1)
+        fh.flush()
+        os.fsync(fh.fileno())   # decision 583: on the disk before it takes the old one's place
     try:
         _busy(lambda: os.replace(tmp, PATH))
     except OSError:

@@ -18,7 +18,7 @@ import os
 import threading
 import time
 
-from . import runs
+from . import keep, runs
 
 PATH = os.path.join(runs.DATA, "tune_left.json")
 HOURS = 12   # older than this it isn't offered: the robot, its battery and the room have moved on
@@ -38,11 +38,7 @@ def _read():
 
 
 def _write(d):
-    os.makedirs(os.path.dirname(PATH), exist_ok=True)
-    tmp = PATH + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(d, fh, indent=1)
-    os.replace(tmp, PATH)
+    keep.write_json(PATH, d, indent=1)
 
 
 def _numbers(gains):

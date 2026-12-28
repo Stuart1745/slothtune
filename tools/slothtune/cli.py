@@ -27,7 +27,7 @@ import re
 import sys
 import time
 
-from . import (advisor, akit, analysis, contract as C, diagnose, explain, logsummary, monitor, motorinv,
+from . import (advisor, akit, analysis, badfile, contract as C, diagnose, explain, logsummary, monitor, motorinv,
                netcheck, paths, pdhports, plant, ppcheck, predict, rehearse, robotrepo, runs, units as U, wiring, wpilog, yagslcfg)
 
 REPO = runs.REPO
@@ -1868,6 +1868,10 @@ def main(argv=None):
         return out.done(130)
     except CliError as e:
         return out.done(out.fail(str(e), code=e.code))
+    except badfile.BadFile as e:   # decision 582
+        can = badfile.fixes(e)
+        how = (" Sloth Tune's page can fix it: " + " or ".join(f["say"][:1].lower() + f["say"][1:] for f in can) + ".") if can else ""
+        return out.done(out.fail(f"{e}. The file: {e.path}.{how}", code="BAD_FILE", file=e.rel, line=e.line))
     except RuntimeError as e:
         if getattr(e, "code", None) != "READ_ONLY":
             raise
