@@ -1124,6 +1124,26 @@ def api_postmatch_activity(query=None):
     return dict(out, name=os.path.basename(path), label=PM.label({}, os.path.getmtime(path)))
 
 
+def api_postmatch_steps(_query=None):
+    """Decision 565: the steps of the last auto in the newest match log that has one (three logs at most: a
+    first look at each takes a few seconds)."""
+    from . import activity as AV
+    from . import postmatch as PM
+
+    paths = sorted(_postmatch_paths("robot", "", PM.NEWEST), key=os.path.getmtime, reverse=True)
+    if not paths:
+        return {"ok": False, "error": "No match log from this robot on this laptop yet. From the logs copies them."}
+    for path in paths[:3]:
+        try:
+            got = AV.auto_steps(AV.read_file(path, _log_map(), PM.READS))
+        except Exception:  # noqa: BLE001 - the next log may read
+            _trace()
+            continue
+        if got:
+            return dict(got, ok=True, name=os.path.basename(path), label=PM.label({}, os.path.getmtime(path)))
+    return {"ok": False, "error": "The newest logs have no auto with a command in it."}
+
+
 def _ds_activity(want, n):
     """Decision 473: the timeline of a Driver Station session, for a robot with no match log on this
     laptop: the session named ``want`` (one of the ``n`` After the match lists), or the newest. None
@@ -5655,7 +5675,7 @@ GET = {"/api/projects": api_projects, "/api/models": api_models, "/api/day": api
        "/api/progress": api_progress_get, "/api/wiring": api_wiring, "/api/logs": api_logs, "/api/browse": api_browse, "/api/robots": api_robots, "/api/numbers": api_numbers, "/api/util/tools": api_util_tools,
        "/api/postmatch": api_postmatch, "/api/postmatch/pull": api_postmatch_pull_state,
        "/api/postmatch/autos": api_postmatch_autos, "/api/postmatch/season": api_postmatch_season,
-       "/api/postmatch/activity": api_postmatch_activity, "/api/offfield": api_offfield,
+       "/api/postmatch/activity": api_postmatch_activity, "/api/postmatch/steps": api_postmatch_steps, "/api/offfield": api_offfield,
        "/api/cad": api_cad, "/api/robotcode": api_code, "/api/deploy": api_deploy_state, "/api/unsaved": api_unsaved,
        "/api/teamcode": api_teamcode, "/api/teamcode/compare": api_teamcode_compare,
        "/api/robotlog": api_robotlog, "/api/watch": api_watch, "/api/systems": api_systems,

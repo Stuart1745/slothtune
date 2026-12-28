@@ -772,13 +772,13 @@ SYMPTOMS = [
                   "Move the marker earlier, or take the step off the path and put it in the auto, in a parallel "
                   "group with the path.", None, tier=1, short="Marker done before the path ends"),
             check("In the robot's newest log, does the step start, and run as long as it needs?",
-                  "Match log, beside this list: zoom in on the auto. Its steps and paths sit under it, each as long as it "
-                  "ran. (Only the auto's name there: deploy the newest Sloth Tune library, then run it again.)", LAPTOP,
+                  "The steps it ran are listed here. Match log, at the right, draws them beside the motors and errors.",
+                  LAPTOP,
                   "Never there: the auto didn't reach it. There for an instant: its command says it is finished as "
                   "soon as it starts. There, but short: something stopped it.",
                   "For an instant one, give the command an end that waits for the job: until(...) with the sensor "
                   "or the speed it needs, and a withTimeout(...) so it can't hang the auto.", None,
-                  tier=1, short="The log shows the step running"),
+                  {"log": "steps"}, tier=1, short="The log shows the step running"),
             check("In teleop, does the same command do its job from a button?",
                   "Bind it to a spare button, robot on blocks or clear all round, and press it once.", BLOCKS,
                   "The mechanism or its command is at fault, not the auto.",

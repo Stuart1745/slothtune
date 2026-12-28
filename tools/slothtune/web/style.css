@@ -2048,6 +2048,8 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .ts-note.warn { background: var(--warn-bg); --tone: var(--warn); }
 /* Decision 513: the lines of the robot's code a question asks about. */
 .ts-code > div { display: grid; gap: 1px; }
+.ts-ran { width: 100%; }
+.ts-ran td, .ts-ran th { padding-block: 2px; }
 .ts-code code { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 1.4; }
 /* Decision 467: what the tool can change for a cause, under the cause. */
 .ts-fixes { display: grid; gap: 6px; }

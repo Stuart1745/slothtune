@@ -1039,6 +1039,25 @@ const Trouble = (() => {
     const rows = c.rows.map(r => `<div><span class="small muted">${esc(r.file)}, line ${r.line}${r.inside ? `, in ${esc(r.inside)}()` : ""}</span><code>${esc(r.code)}</code></div>`).join("");
     return `<div class="ts-note ts-code" data-tip="trouble.code" data-quiet><b>In this robot's code:</b>${rows}${c.more ? `<span class="small muted">and ${c.more} more</span>` : ""}${c.said ? `<span>${esc(c.said)}</span>` : ""}</div>`;
   }
+  // Decision 565: what the newest log's auto ran, step by step. Shown, never judged.
+  let autoSteps = null;
+  const secs = s => s < 0.05 ? "an instant" : `${s.toFixed(1)} s`;
+  function stepsHtml(r) {
+    if (!r) return `<b>The newest auto in the logs:</b><span class="small muted" role="status">Reading\u2026</span>`;
+    if (!r.ok) return `<b>The newest auto in the logs:</b><span>${esc(r.error)}</span>`;
+    const rows = r.steps.map(s => `<tr><td style="padding-left:${8 + 14 * s.level}px">${esc(s.name)}</td><td class="num">${s.t.toFixed(1)} s</td><td class="num">${secs(s.s)}</td><td>${esc(s.note || "")}</td></tr>`).join("");
+    return `<b>${esc(r.auto)}, ${esc(r.label)}:</b>${rows
+      ? `<table class="t ts-ran"><thead><tr><th>Step</th><th class="num">Began</th><th class="num">Ran</th><th></th></tr></thead><tbody>${rows}</tbody></table>${r.more ? `<span class="small muted">and ${r.more} more</span>` : ""}${r.steps.some(s => s.name === "InstantCommand") ? `<span>InstantCommand is a step with nothing to wait for. PathPlanner puts an empty one in for a name the code hasn't registered.</span>` : ""}`
+      : `<span>The log has only the auto's name. Deploy the newest Sloth Tune library, then run the auto again.</span>`}`;
+  }
+  async function loadSteps() {
+    if (!$("#ts-steps", root)) return;
+    if (!autoSteps) {
+      try { autoSteps = await App.api("/api/postmatch/steps"); } catch (e) { autoSteps = { ok: false, error: String(e.message || e) }; }
+    }
+    const box = $("#ts-steps", root);
+    if (box) box.innerHTML = stepsHtml(autoSteps);
+  }
   function knownHtml(k, i) {
     if (k.auto_answer === "no") return `<div class="ts-note bad" data-tip="trouble.found" data-quiet><b>The tool found: not fine.</b>${(k.evidence || []).map(x => `<span>${esc(x)}</span>`).join("")}${findingFixesHtml(k, i)}</div>`;
     // Decisions 466 and 468: a warning from the network check, or a run made for this case, suggests
@@ -1089,7 +1108,7 @@ const Trouble = (() => {
     const k = c.checks[i], a = answers[i], t = k.tier || 1;
     const moves = k.where === "BLOCKS" || k.where === "FIELD";
     const au = k.auto || {}, from = [(au.lint || k.code) && "files", (au.monitor || au.live) && "robot", au.net && "network"].filter(Boolean);
-    const look = `<div class="ts-look"><b>Look at:</b> ${Learn.link(k.how, 2)}</div>${codeHtml(k)}`;
+    const look = `<div class="ts-look"><b>Look at:</b> ${Learn.link(k.how, 2)}</div>${codeHtml(k)}${(k.auto || {}).log === "steps" ? `<div class="ts-note" id="ts-steps" data-tip="trouble.steps" data-quiet>${stepsHtml(autoSteps)}</div>` : ""}`;
     // The text scrolls; the buttons under it stay in view (as the record's note box does beside it).
     return `<div class="ts-node-body"><div class="ts-kicker">Tier ${t} · check ${i + 1} of ${c.checks.length} · <span class="chip" data-tip="trouble.where" data-quiet>${esc(whereWord(k.where))}</span></div>
       ${a === "no" ? "" : `<div class="ts-from" data-tip="trouble.src" data-quiet><span class="small muted">Answer from:</span> ${[...from, "you"].map(srcChip).join(from.length ? '<span class="small muted">or</span>' : "")}</div>`}
@@ -1412,6 +1431,7 @@ const Trouble = (() => {
   function sidePaint() {
     if (!current) return;
     loadSideMsgs();
+    loadSteps();
     if (sideTab === "live") paintLivePane(true);
     else if (sideTab === "match") loadSideMatch();
   }
@@ -1499,7 +1519,7 @@ const Trouble = (() => {
   App.on("tab", t => {
     trShown = t === "trouble";
     if (trShown && lc) lc.reset();   // logs pulled from the Checklist since: read them again
-    if (trShown) sideAct = null;
+    if (trShown) sideAct = autoSteps = null;
     if (trShown && !current) list();
     if (trShown && current && !opening) refreshEvidence();   // decisions 464, 468: a run or a change made in another tab is on the case, and in the evidence
   });

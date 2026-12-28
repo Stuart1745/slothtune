@@ -620,6 +620,49 @@ def read(series, summary=None, name=None):
             "simulated": bool(getattr(series, "simulated", False))}
 
 
+GROUP_NAME = re.compile(r"(?:Sequential|Parallel)CommandGroup|Parallel(?:Race|Deadline)Group|ProxyCommand")
+STEPS_MAX = 40
+
+
+def auto_steps(act):
+    """Decision 565: what the last auto of a timeline (:func:`read`) ran, step by step: ``{"auto", "steps":
+    [{"name", "level", "t", "s", "note"}]}`` with ``t`` in seconds from the start of auto, or None when no command
+    started in one. ``note`` says only what the log shows: over within a loop or two, or stopped as its path,
+    its group or the auto period ended. A group nobody named is left out, and its steps kept."""
+    blocks = act["commands"]["blocks"]
+    for a, b, mode in reversed(act["phases"]):
+        if mode != "auto":
+            continue
+        # A command can be scheduled as auto starts, a loop before the log says auto.
+        tops = [x for x in blocks if not x["depth"] and not x["idle"] and a - 0.5 <= x["t0"] < b]
+        if not tops:
+            continue
+        top = max(tops, key=lambda x: x["t1"] - x["t0"])
+        inside = [x for x in blocks if x["label"].startswith(top["label"] + " > ") and top["t0"] <= x["t0"] <= x["t1"] <= top["t1"] + EDGE_S]
+        steps = []
+        for x in inside:
+            up = [p for p in [top] + inside if p["depth"] < x["depth"] and x["label"].startswith(p["label"] + " > ")
+                  and p["t0"] <= x["t0"] and x["t1"] <= p["t1"] + EDGE_S]
+            if GROUP_NAME.fullmatch(x["name"]):
+                continue
+            over = max(up, key=lambda p: p["depth"])
+            together = abs(x["t1"] - over["t1"]) <= EDGE_S / 2
+            note = None
+            if abs(x["t1"] - b) <= EDGE_S:
+                note = "still running when auto ended"
+            elif x["t1"] - x["t0"] <= EDGE_S / 2 and not any(k["label"].startswith(x["label"] + " > ") for k in inside):
+                note = "over as soon as it started"
+            elif together and "path" in over["kinds"]:
+                note = "stopped as its path ended"
+            elif together and {"race", "deadline"} & set(over["kinds"]) and "path" not in x["kinds"]:   # a path is what times its group
+                note = "ended with its group"
+            steps.append({"name": x["name"], "level": sum(1 for p in up if p["depth"] and not GROUP_NAME.fullmatch(p["name"])),
+                          "t": round(x["t0"] - a, 2), "s": round(x["t1"] - x["t0"], 2), "note": note})
+        return {"auto": top["name"], "s": round(top["t1"] - top["t0"], 2), "steps": steps[:STEPS_MAX],
+                "more": max(0, len(steps) - STEPS_MAX)}
+    return None
+
+
 def read_file(path, wiring_map=None, cache=None):
     """:func:`read` for a log file, kept beside After the match's reads so a second look is instant."""
     st = os.stat(path)

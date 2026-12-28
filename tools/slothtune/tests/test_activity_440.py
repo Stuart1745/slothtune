@@ -44,6 +44,37 @@ def by_label(blocks):
     return {b["label"]: b for b in blocks}
 
 
+class AnAutosSteps(unittest.TestCase):
+    """Decision 565: the last auto, step by step, with only what the log shows said about each."""
+    TOP, SEQ = "W auto|Drive|seq", "W auto/SequentialCommandGroup#2|Drive|seq"
+    ONE = SEQ.split("|")[0] + "/Path one#1"
+    PAR = SEQ.split("|")[0] + "/ParallelDeadlineGroup#2"
+
+    def steps(self, active, phases=PH):
+        s = log(active=active)
+        got = A.auto_steps(A.read(s, dict(summary(), phases=phases)))
+        return got and [(x["name"], x["level"], x["t"], x["s"], x["note"]) for x in got["steps"]]
+
+    def test_each_step_when_it_began_and_what_stopped_it(self):
+        path, spin = self.ONE + "|Drive|path", self.ONE + "/Spin|Shooter|"
+        dead, two = self.PAR + "|Drive|deadline", self.PAR + "/Path two|Drive|path"
+        got = self.steps([(5.0, [self.TOP, self.SEQ, path]), (6.0, [self.TOP, self.SEQ, path, spin]),
+                          (8.0, [self.TOP, self.SEQ, dead, two, self.PAR + "/Intake|Intake|", self.PAR + "/InstantCommand||"]),
+                          (8.02, [self.TOP, self.SEQ, dead, two, self.PAR + "/Intake|Intake|"]),
+                          (10.0, [self.TOP, self.SEQ, self.SEQ.split("|")[0] + "/Shoot Hub#3|Shooter|"]), (20.0, [])])
+        self.assertEqual(got, [("Path one", 0, 0.0, 3.0, None), ("Spin", 1, 1.0, 2.0, "stopped as its path ended"),
+                               ("InstantCommand", 0, 3.0, 0.02, "over as soon as it started"),
+                               ("Intake", 0, 3.0, 2.0, "ended with its group"), ("Path two", 0, 3.0, 2.0, None),
+                               ("Shoot Hub", 0, 5.0, 10.0, "still running when auto ended")])
+
+    def test_an_older_library_gives_the_autos_name_and_no_steps(self):
+        self.assertEqual(self.steps([(5.0, ["W auto|Drive|"]), (18.0, [])]), [])
+
+    def test_a_log_with_no_auto_or_no_command_in_it(self):
+        self.assertIsNone(self.steps([(30.0, [self.TOP]), (32.0, [])]))
+        self.assertIsNone(self.steps([(5.0, ["Hold|Drive|default"]), (18.0, [])]), "a default command isn't an auto")
+
+
 class TheCommands(unittest.TestCase):
     def test_an_entry_is_a_path_what_it_needs_and_its_kinds(self):
         n = A.node("Score/Drive to tag#2|Arm,Drive|seq,default")
