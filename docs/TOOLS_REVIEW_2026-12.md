@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 508)
+## Through the night (2026-12-26 to 27, decisions 475 to 510)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -902,6 +902,17 @@ sessions). Two sweeps came back clean. Two found gaps.
   controllers and the map has others past them that stayed, the map's order is wrong. The live check
   could already put the order right; now the log's row does too, with no robot. Save still asks
   whether someone followed the cable.
+- **509. Peashooter printed every tag it saw, every frame.** Taken out of this repo's copy, as it was
+  from the other robot's. (A check for too much printing was looked at and not built: none of the 48
+  sessions has it.)
+- **510. The link check names the part of the loop that runs late.** WPILib lists each part's time after
+  a late loop, and only full freezes read it. In the saved sessions robotPeriodic() was the slowest
+  part in about 97 of 100 late loops, 30 to 38 ms typically, and the command scheduler hardly ever
+  said it ran long. On that robot robotPeriodic() runs the commands and Sloth Tune's own library and
+  nothing else, and the commands took under 20 ms, so a third or more of that time was this tool's (it
+  measured itself at 10.6 ms a loop then). Run side by side in the simulator, today's library takes 35%
+  less than that day's did (319 against 490 microseconds a loop on a laptop), with all that was added
+  since. The simulator leaves out what reading real CAN devices costs: the first drive shows that.
 
 Looked at and left alone, so nobody chases them again:
 

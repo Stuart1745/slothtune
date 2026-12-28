@@ -372,6 +372,7 @@ LIBRARY_START_S = 30.0          # a report this soon after the robot program sta
 LIBRARY_SAME_S = 5.0            # the Driver Station keeps a warning twice: the same words this close are one report
 LIBRARY_PARTS = 3               # how many of the library's parts a finding names
 LOOP_MS = 20.0                  # the robot's loop
+STEPS_MIN = 5                   # decision 510: this many of WPILib's lists before one part is named
 # Decision 489: the robot library's count of late loops and whose time they were (LateLoops.java's FORMAT; a
 # test holds the two together). It counts while enabled and says so for each minute with three or more.
 _LATE_LOOPS = re.compile(r"(\d+) robot loops ran late in (\d+) s enabled \(over (\d+) ms, the longest (\d+) ms\): "
@@ -501,6 +502,64 @@ def _stall_clues(stalls, events):
     return {"rhythm": _rhythm(stalls), "traced": traced, "step": step and {"name": step["name"], "ms": step["ms"]},
             "scheduler": named if named and 2 * sum(len(v) for v in sched.values()) >= traced else None,
             "library": _library_timing(events)}
+
+
+def _overrun_steps(events):
+    """Decision 510: what WPILib's own timing says of the late loops, or None with too little of it. After
+    "Loop time of 0.02s overrun" it lists how long each part of the loop took. ``{"lists", "step", "count",
+    "ms"``: of that many lists, the part that was slowest most often, in how many, and its typical time;
+    ``"sched"``: how many lists the command scheduler printed (it does when it alone runs over the loop), and
+    ``"sched_step"``, ``"sched_ms"``: the slowest part there most often}``."""
+    loop, sched, lists, sched_lists = {}, {}, 0, 0
+    for _, text in events:
+        steps = {}
+        for name, sec in _STEP.findall(text or ""):
+            try:
+                steps[name.strip()] = max(steps.get(name.strip(), 0.0), float(sec))
+            except ValueError:
+                pass
+        mine = {k: v for k, v in steps.items() if _LOOP_STEP.match(k) and v > 0}
+        rest = {k: v for k, v in steps.items() if not _LOOP_STEP.match(k) and v > 0}
+        if mine:
+            lists += 1
+            k = max(mine, key=mine.get)
+            loop.setdefault(k, []).append(mine[k])
+        if rest:
+            sched_lists += 1
+            k = max(rest, key=rest.get)
+            sched.setdefault(k, []).append(rest[k])
+    if lists < STEPS_MIN:
+        return None
+    step = max(loop, key=lambda k: len(loop[k]))
+    if 2 * len(loop[step]) < lists:
+        return None
+    named = max(sched, key=lambda k: len(sched[k])) if sched else None
+    return {"lists": lists, "step": step, "count": len(loop[step]), "ms": round(1000 * _pct(loop[step], 0.5)),
+            "sched": sched_lists, "sched_step": named, "sched_ms": round(1000 * _pct(sched[named], 0.5)) if named else None}
+
+
+def overrun_step_words(st):
+    """:func:`_overrun_steps` as sentences for a person, "" without any."""
+    if not st:
+        return ""
+    out = (f"WPILib timed the parts of {st['lists']} late loops: {st['step']} was the slowest in {st['count']}, "
+           f"{st['ms']} ms typically. ")
+    if st["step"] == "robotPeriodic()":
+        if 2 * st["sched"] >= st["count"]:
+            return out + (f"The command scheduler ran long too, most often in {st['sched_step']} ({st['sched_ms']} ms): "
+                          "look there first.")
+        said = "never did" if not st["sched"] else f"did {_n_times(st['sched'])}"
+        # A quiet scheduler proves only that the commands stayed under the loop's 20 ms: what is over that is the rest's.
+        rest = st["ms"] - LOOP_MS
+        out += f"The command scheduler says so when the commands alone take over 20 ms, and it {said}"
+        return out + (f": so {rest:.0f} ms or more of it is what robotPeriodic() runs besides the commands (Sloth Tune's own "
+                      "library is there too). Look there, then at the commands." if rest >= 1 else
+                      ". Look at the commands and at what else robotPeriodic() runs.")
+    if st["step"] in ("SmartDashboard.updateValues()", "Shuffleboard.update()"):
+        return out + "That is sending the dashboard its data: send fewer things, or send them less often."
+    if st["step"] == "LiveWindow.updateValues()":
+        return out + "That is LiveWindow sending every sensor's value: LiveWindow.disableAllTelemetry() stops it."
+    return out + f"Look at what the robot code does in {st['step']}."
 
 
 def stall_words(clues):
@@ -1684,6 +1743,7 @@ def summary(log, events=(), name="", tests=None):
             "cpu_p95_pct": round(100 * _pct([log["cpu"][i] for i in on], 0.95), 1) if on else None,
             "can_p95_pct": round(100 * _pct([log["can"][i] for i in on], 0.95), 1) if on else None,
             "overruns": sum(1 for _, t in events if t and _OVERRUN.match(t)),
+            "overrun_steps": _overrun_steps(events),
             "stall_clues": clues,
             "rio": _storage(events), "team": _team(events), "told": _estops_seen(_timeouts_seen(_told(events), log, lk, events), log),
             "while_enabled": _while_enabled(log, on), "laptop": _laptop(events),
@@ -2312,12 +2372,15 @@ def checks(s):
         if (s.get("told") or {}).get("late_loops"):     # decision 489
             ours += ("Sloth Tune's library counted the late loops under whose time they were (its own line here): "
                      "that says where to look. ")
+        # Decision 510: WPILib's own times name the part of the loop; without them, what it usually is.
+        look = overrun_step_words(s.get("overrun_steps")) or (
+            "Look for work that blocks the loop: a print or log line every loop, a camera or file read, or setting up a "
+            "motor or an auto while enabled.")
         out.append(_check("dslog-overrun", "warn" if n else "ok",
                           f"The robot code overran its 20 ms loop {n} time{'s' if n != 1 else ''}{per}" if n
                           else "The robot code kept its 20 ms loop",
                           "A loop that runs late sends the motors their commands late: the robot hesitates, then "
-                          f"catches up. {ours}Look for work that blocks the loop: a print or log line every loop, a "
-                          "camera or file read, or setting up a motor or an auto while enabled." if n
+                          f"catches up. {ours}{look}" if n
                           else "No loop overrun messages in the Driver Station's log."))
     froze = [x for x in s.get("stalls") or [] if x["while_enabled"] and not x.get("test")]
     own = test_stall_words(s.get("stalls"))
