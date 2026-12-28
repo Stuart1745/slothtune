@@ -1083,6 +1083,12 @@ Looked at and left alone, so nobody chases them again:
   theirs, so a restart never sets it off. A library that speaks another protocol ends the connection
   with the reason. It never happens during a test or a tune, never starts one, and where the robot is
   gets asked again. *Checked against a stand-in robot, not a real one.*
+- **539. YAGSL's telemetry on LOW, to be tried on the roboRIO 1 robot.** (Stuart 12-28: yes, on robot day.) On HIGH,
+  YAGSL reads and publishes every pod's numbers each loop. In the simulator, two runs of each in turn, LOW took the
+  average loop from 1.25 and 1.46 ms to 0.72 and 1.16, and the slowest twentieth from 2.35 and 3.38 ms to 1.19 and
+  2.14; the Live tab read the same and a drive test ran. The steps are in ROBOT_DAY.md. The code still says HIGH.
+- **540. The late-loop and crash settings of 486, 488 and 489 stay as they are** until real match logs can set them.
+  (Stuart 12-28: yes.)
 - **541. Keep trying.** Connect gave a robot six seconds to answer, so one still starting up needed the
   button pressed over and over. When nothing answers, **Keep trying** now tries every few seconds until
   the robot does. The button at the top says Stop trying meanwhile, and closing the page ends it.

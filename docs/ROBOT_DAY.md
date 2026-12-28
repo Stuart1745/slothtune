@@ -60,6 +60,7 @@ it feeds the roboRIO and that kept running (decision 492).
 | ☐ | Drive five minutes, part of it with the laptop off its charger. | The link check says the laptop ran on battery, with the numbers its icon showed (482). |
 | ☐ | Read the link check's overrun line. | It does not say the library's own call took over half the loop (488). If it does, that is Sloth Tune's to fix first. |
 | ☐ | Read its late-loops line. | How many came with garbage collection, with Sloth Tune's call, and with the robot's other code (489). |
+| ☐ | After those five minutes, change `TelemetryVerbosity.HIGH` to `LOW` in our copy's Drive.java (three places), deploy, and drive five minutes the same way. | The late-loops line says fewer (539). If it doesn't, put HIGH back. On LOW a dashboard's YAGSL swerve widget stops moving; Sloth Tune's Live tab doesn't need it. |
 | ☐ | Read its count of lost Driver Station packets. | It matches Comms Faults on the Driver Station's CAN/Power tab (478). |
 | ☐ | Disabled: pull one mechanism controller's breaker for a second and push it back. | The motor check says it rebooted, and the link check counts no new freeze (491, 492). |
 | ☐ | Switch the robot off with the Driver Station still connected. | The link check still says No brownout (483). |
