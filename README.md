@@ -144,8 +144,8 @@ once, the steps in order, a record of the day).
 
 When something is wrong, the app's **Troubleshoot** tab starts from what the robot is doing, asks
 one question at a time with the easiest checks first, and its **Run diagnostics** suggests what
-might be wrong from everything the tool can see (`py -3.12 tools/slothtune diagnose --all --project
-"Black team"` does the files' part).
+might be wrong from everything the tool can see (this does the files' part:
+`py -3.12 tools/slothtune diagnose --all --project "Black team"`).
 
 At a competition, the **Checklist** (at the left of the stage bar) is the team's A Check: a Pre-flight list
 before every match and a Post-flight list after it, with what the robot can show ticking itself.

@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 580)
+## Through the night (2026-12-26 to 27, decisions 475 to 581)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1268,6 +1268,9 @@ Looked at and left alone, so nobody chases them again:
   Two faults: "Read them all" in Utilities stopped with an error nobody saw when the read was refused, and Troubleshoot's Status lights
   scrolled the page by a few pixels on the smaller laptop screen. Both are fixed, and the page check run after a change to the page now
   opens the pages inside each tab too, not only the first. Recommendation: keep.
+- **581. What the robot-day sheet says matches the tool.** Every button, page and step number in ROBOT_DAY.md was looked up in the
+  tool, and every command in the docs and on the page was put to the tool's own parser. Two places had moved (Installers is in Help;
+  the Day page is now Today) and are corrected; a test keeps the commands and step numbers right. Recommendation: keep.
 
 ## When the robots are back, in order
 

@@ -136,8 +136,8 @@ change; the team repo is never edited. What is new from the team, and what this 
    robots: `[Environment]::SetEnvironmentVariable("SLOTHTUNE_ROBOT_REPO", $null, "User")` in
    PowerShell, then open a new terminal (or double-click `Sloth Tune.cmd` in this repo for the app). Install the packages: `py -3.12 -m pip install -r tools/requirements.txt`.
    The robots build with WPILib 2026.2.1 (GradleRIO): a laptop with an older WPILib needs the
-   internet for that build, or WPILib 2026.2.1 installed first. The app's **Installers** button (top
-   bar) makes one offline zip of the season's installers and the robots' vendor libraries, for a
+   internet for that build, or WPILib 2026.2.1 installed first. The app's **Installers** button (in
+   Help, the ? at the top right) makes one offline zip of the season's installers and the robots' vendor libraries, for a
    laptop with no internet (`py -3.12 tools/slothtune installers` does the same).
 2. **Black team's drive gear ratio is 4.71:1** (decision 109, set 10-31 in this repo's copy). Its
    modules are MAXSwerve High (14T pinion), and
@@ -241,7 +241,7 @@ and every run is in `tools/slothtune/runs/`. Neither is committed.
 ## The steps
 
 Each step has ONE ID, its stage's number and its place in that stage (decision 161): `2.4` is
-hand-wheels. The app's Day page, the Guide, every tool's list and `session plan` all show it, and
+hand-wheels. The app's Today panel and Guide (Get connected), every tool's list and `session plan` all show it, and
 the commands take either: `session check 2.4` is `session check hand-wheels`.
 
 | Phase | Steps | Where the robot is |
