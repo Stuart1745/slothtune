@@ -524,6 +524,21 @@ class SystemProceduresTest {
   }
 
   @Test
+  void aTestNeverStartsFromOutsideTheLimits() {
+    Pivot p = new Pivot();
+    p.pos = 40;  // its encoder lost its zero: it can't really be there
+    TunableSystem s = p.system().absolute();
+    s.setLimits(0, 18, "slothtune.json");
+    String why = new SystemStepProcedure().validate(
+        ctx(s, new String[] {"system", "vmax", "amax", "a", "b"}, new double[] {0, 5, 20, 4, 14}));
+    assertTrue(why.contains("outside its limits (") && why.contains("zero offset"), why);
+    assertTrue(new SystemIdProcedure().validate(ctx(s, new String[] {"system", "vmax"}, new double[] {0, 5}))
+        .contains("outside its limits ("));
+    p.pos = 18.3;  // resting a little past its limit is where it stops
+    assertNull(s.notReady());
+  }
+
+  @Test
   void homingRefusesAnAbsoluteSensorAndLeavesItsLimitsAlone() {
     TunableSystem s = new Pivot().system().absolute();
     s.setLimits(0, 18, "slothtune.json");

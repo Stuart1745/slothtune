@@ -374,7 +374,7 @@ STOP_CODES = [
     ("No sensors to read", "NO_SENSORS"), ("can't read the CAN bus", "NO_CAN_STATUS"), ("without turning", "JAMMED"),
     # Systems: a mechanism's limits and its closed-loop test.
     # Homing a relative encoder (system_home), and what refuses a mechanism that isn't homed.
-    ("never needs homing", "HOME_NOT_NEEDED"),
+    ("never needs homing", "HOME_NOT_NEEDED"), (", outside its limits (", "OUTSIDE_LIMITS"),
     ("first: its encoder starts wherever", "NOT_HOMED"), ("no saved limits to home to", "NO_LIMITS"),
     ("is homed;", "BAD_ARGS"), ("while it was read", "HOMING_MOVED"),
     # A reading that dropped out (more specific than "can't read", a missing hook, below).

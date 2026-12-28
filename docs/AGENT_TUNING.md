@@ -258,6 +258,7 @@ Act on `next.action` and only on it. Every action is one the commands (`brief --
 | `NO_LIMITS` | A pivot or elevator without limits: run `system_limits` with a person moving it by hand. Never invent them. |
 | `NOT_HOMED` | A pivot or elevator on a relative encoder hasn't been homed this boot, so its saved limits may be in the wrong place. A person runs `system_home` (holding it at one end) or `system_limits`. Never home it yourself by guessing the end. |
 | `HOME_NOT_NEEDED` | Its sensor is absolute, so its limits already fit: go on with the test. If the limits are wrong, a person runs `system_limits`. |
+| `OUTSIDE_LIMITS` | It reads outside its saved limits, so nothing started. A person looks where it really is: past its end, a lost encoder zero, or wrong limits. Never widen the limits to get past this. |
 | `HOMING_MOVED` | It moved while `system_home` read it: a person holds it still at its end and homes it again. |
 | `SENSOR_LOST` | The code's position reading dropped out (NaN, or no reading at all): a sensor or its CAN messages. A person checks its wiring and CAN ID before anything runs on the mechanism. |
 | `ENABLED_BY_HAND` | The robot was enabled while a person had their hands on the mechanism (limits by hand, homing): the test stopped and nothing was saved. Tell the person; never enable during those tests. |

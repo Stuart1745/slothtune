@@ -589,6 +589,16 @@ public final class TunableSystem {
           + "its saved limits may be in the wrong place. Move it by hand to one of its ends and press Home it "
           + "(Systems tab, Limits), or set its limits again.";
     }
+    // Decision 533: started from out here a test stopped at once and said it "went past its limits", and nothing had moved.
+    double p = read(position);
+    double slack = SystemStepProcedure.OVERRUN * (max - min);
+    if (Double.isFinite(p) && (p < min - slack || p > max + slack)) {
+      return String.format(Locale.ROOT, "%s reads %.3f %s, outside its limits (%.3f to %.3f). If it really is past its "
+          + "end, move it back by hand. If it isn't, %s. If the reading is right and the limits are wrong, set them by "
+          + "hand (Systems tab, Limits).", name, shown(p), shownUnits(), shown(min), shown(max),
+          absolute ? "its encoder's zero is wrong or was lost (a factory reset clears it): set its zero offset again"
+              : "it was homed at the wrong end or its encoder slipped: set its limits by hand again");
+    }
     // Decision 410: a test never starts from inside a keep-out zone.
     double out = outsideAllowed();
     if (out == Double.POSITIVE_INFINITY) {

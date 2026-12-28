@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 532)
+## Through the night (2026-12-26 to 27, decisions 475 to 533)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1018,6 +1018,9 @@ sessions). Two sweeps came back clean. Two found gaps.
   homed from the command line, wherever it stood: its limits moved off its real ends, and the next test could
   have driven it into a stop. The robot now refuses. (The page never offered it.) A measuring run in a simulator
   without the mechanism's physics now says so, instead of "jammed".
+- **533. A mechanism that reads outside its limits is refused before it starts.** The test used to start, stop at
+  once and say it "went past its limits", though nothing had moved. It now gives the reading, the limits and the
+  three things to look at, with a lost encoder zero among them.
 
 Looked at and left alone, so nobody chases them again:
 
