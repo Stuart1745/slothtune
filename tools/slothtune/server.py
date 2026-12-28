@@ -47,7 +47,7 @@ class Server(ThreadingHTTPServer):
 
 from . import setup as setup_plans
 from . import testplan
-from . import (advisor, akit, battery, brownout, camcal, codelines, contract as C, controllers, diagnose, explain, fieldframe, fieldplan, fieldsurvey, geometry,
+from . import (robotcontroller as CT, advisor, akit, battery, brownout, camcal, codelines, contract as C, controllers, diagnose, explain, fieldframe, fieldplan, fieldsurvey, geometry,
                designcheck, designlinks, leds, levels, logsummary, monitor, motorinv, netcheck, pdhports, plant, ppcheck, predict, progress,
                paths, pfcam_api, rehearse, response, revspecs, robotlog, robotrepo, runs, session, stages, standardnt, systems, watch, wiring, wpilog, wpiyear, yagslcfg)
 
@@ -953,7 +953,7 @@ def api_util_logs(body):
         if why:
             return {"ok": False, "error": why.replace("disable it first", "disable it first: its logs are deleted on a disabled robot")}
     if S.project and wpiyear.systemcore(_project_year(S.project)):
-        # A SystemCore has its own login, which this tool doesn't keep.
+        # WPILib's own DataLogManager keeps room free there, and which files may go hasn't been seen on a real one.
         return {"ok": False, "error": "This robot's code is for a SystemCore: its logs are managed from its own page."}
     host = str(body.get("host") or "")
     if host not in UT.controller_hosts(_util_teams(UT.valid_team(body.get("typed")))):
@@ -1258,13 +1258,13 @@ def api_postmatch_autos(query=None):
     return PM.compare_autos(paths, pick, _log_map())
 
 
-def _pull_run(host, dest, n):
+def _pull_run(host, dest, n, c=None):
     from . import postmatch as PM
 
     def progress(name, done, total):
         _PULL.update(state="pulling", file=name, done=done, total=total)
     try:
-        r = PM.pull(host, dest, n, progress=progress)
+        r = PM.pull(host, dest, n, progress=progress, c=c)
         _PULL.update(state="done", result=r, file=None)
     except Exception as e:  # noqa: BLE001 - said on the page, not raised
         _PULL.update(state="error", error=f"{host}: {e}", file=None)
@@ -1286,22 +1286,17 @@ def api_postmatch_pull(body):
             return {"ok": True, "pull": dict(_PULL)}
         _PULL.clear()
         _PULL.update(state="finding")
-    if wpiyear.systemcore(_project_year(S.project)):
-        # A SystemCore has its own login, which this tool doesn't keep.
-        _PULL.update(state="error", error="This robot's code is for a SystemCore. Copy its logs with AdvantageScope "
-                                          "(File: Download Logs) or from the USB stick, then pick that folder here.")
-        return {"ok": True, "pull": dict(_PULL)}
-    host = UT.find_controller(_util_teams(UT.valid_team(body.get("typed"))))
+    c = CT.of(S.project)
+    host = CT.find(_util_teams(UT.valid_team(body.get("typed"))), c)
     if not host:
-        _PULL.update(state="error", error="No roboRIO answered over USB or at the team's address. Plug in its USB "
-                                          "cable, or join the robot's network.")
+        _PULL.update(state="error", error=CT.nobody())
         return {"ok": False, "error": _PULL["error"], "pull": dict(_PULL)}
     try:
         n = max(1, min(12, int(body.get("n") or PM.NEWEST)))
     except ValueError:
         n = PM.NEWEST
     _PULL.update(state="pulling", host=host)
-    threading.Thread(target=_pull_run, args=(host, PM.cache_dir(S.project.name), n), name="postmatch-pull",
+    threading.Thread(target=_pull_run, args=(host, PM.cache_dir(S.project.name), n, c), name="postmatch-pull",
                      daemon=True).start()
     return {"ok": True, "pull": dict(_PULL)}
 
@@ -3919,13 +3914,13 @@ def _code_dir():
     return paths.data("robotcode", "last")
 
 
-def _code_run(host):
+def _code_run(host, c=None):
     from . import robotcode
 
     def progress(what, done, total):
         _CODE.update(state="pulling", file=what, done=done, total=total)
     try:
-        r = robotcode.pull(host, _code_dir(), progress=progress)
+        r = robotcode.pull(host, _code_dir(), progress=progress, c=c)
         _CODE.update(state="done", result=r, file=None)
     except Exception as e:  # noqa: BLE001 - said on the page, not raised
         _CODE.update(state="error", error=f"{host}: {e}", file=None)
@@ -3943,13 +3938,13 @@ def api_code_pull(body):
             return {"ok": True, "pull": dict(_CODE)}
         _CODE.clear()
         _CODE.update(state="finding")
-    host = UT.find_controller(_util_teams(UT.valid_team(body.get("typed"))))
+    c = CT.of(S.project)
+    host = CT.find(_util_teams(UT.valid_team(body.get("typed"))), c)
     if not host:
-        _CODE.update(state="error", error="No roboRIO answered over USB or at the team's address. Plug in its USB "
-                                          "cable, or join the robot's network.")
+        _CODE.update(state="error", error=CT.nobody())
         return {"ok": False, "error": _CODE["error"], "pull": dict(_CODE)}
     _CODE.update(state="pulling", host=host)
-    threading.Thread(target=_code_run, args=(host,), name="robotcode-pull", daemon=True).start()
+    threading.Thread(target=_code_run, args=(host, c), name="robotcode-pull", daemon=True).start()
     return {"ok": True, "pull": dict(_CODE)}
 
 

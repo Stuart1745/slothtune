@@ -192,23 +192,29 @@ CMD_GET_NAME = _NIRTCFG + " --file=/etc/natinst/share/ni-rt.ini --get section=sy
 
 class Ssh:
     """One SSH session to a roboRIO as ``admin`` with its blank password (paramiko), as the setter does.
-    ``user="lvuser"`` (also a blank password) is how AdvantageScope downloads logs (decision 310)."""
+    ``user="lvuser"`` (also a blank password) is how AdvantageScope downloads logs (decision 310).
+    A SystemCore has its own account, and a password (robotcontroller.sign_in)."""
 
-    def __init__(self, host, timeout=4.0, user="admin"):
+    def __init__(self, host, timeout=4.0, user="admin", password=""):
         import paramiko
 
         self.client = paramiko.SSHClient()
         # A roboRIO's host key changes with every image: there is nothing to pin it to.
         self.client.set_missing_host_key_policy(paramiko.AutoAddPolicy())  # noqa: S507
         try:
-            self.client.connect(host, port=22, username=user, password="", timeout=timeout, banner_timeout=timeout,
+            self.client.connect(host, port=22, username=user, password=password, timeout=timeout, banner_timeout=timeout,
                                 auth_timeout=timeout, allow_agent=False, look_for_keys=False)
         except paramiko.ssh_exception.SSHException:
             # Some images take "none" for a blank password rather than an empty one.
             t = self.client.get_transport()
-            if t is None or not t.is_active():
+            if password or t is None or not t.is_active():
+                self.close()
                 raise
-            t.auth_none(user)
+            try:
+                t.auth_none(user)
+            except paramiko.ssh_exception.SSHException:
+                self.close()
+                raise
 
     def run(self, cmd, timeout=20.0):
         """``(exit status, output)``."""
@@ -242,10 +248,15 @@ def controller_hosts(teams):
 
 
 def find_controller(teams, timeout=0.8, probe=_port_open):
-    """The first address answering SSH, or None."""
+    """The first of a roboRIO's addresses answering SSH, or None."""
+    return first_answering(controller_hosts(teams), timeout, probe)
+
+
+def first_answering(hosts, timeout=0.8, probe=_port_open):
     from concurrent.futures import ThreadPoolExecutor
 
-    hosts = controller_hosts(teams)
+    if not hosts:
+        return None
     with ThreadPoolExecutor(max_workers=len(hosts)) as pool:
         answers = list(pool.map(lambda h: probe(h, 22, timeout), hosts))
     return next((h for h, ok in zip(hosts, answers) if ok), None)

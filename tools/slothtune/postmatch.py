@@ -42,6 +42,7 @@ import time
 
 from . import autocompare as AC
 from . import buildquality as BQ
+from . import robotcontroller as CT
 from . import diagnose
 from . import dslog
 from . import logsummary as L
@@ -54,7 +55,7 @@ from . import wpilog
 from .runs import DATA
 
 READ_VERSION = 15                     # bump when a match's read changes shape: old reads are read again
-ROBOT_DIRS = ("/U/logs", "/home/lvuser/logs")   # AkLogging.USB_LOGS, AkLogging.SD_LOGS
+ROBOT_DIRS = CT.ROBORIO.logs
 CONSOLE = "/RealOutputs/Console"                 # what the robot code printed (AdvantageKit; activity.CONSOLE)
 CACHE = os.path.join(DATA, "robotlogs")
 READS = os.path.join(DATA, "postmatch_reads")
@@ -117,19 +118,24 @@ def remote_revlogs(sftp, logs, dirs=ROBOT_DIRS):
     return out
 
 
-def pull(host, dest, newest=NEWEST, opener=open_sftp, progress=None):
+def pull(host, dest, newest=NEWEST, opener=None, progress=None, c=None):
     """Copies the robot's newest ``newest`` logs that ``dest`` doesn't already hold (same name and
     size). ``progress(name, done, total)`` is told as it goes. The newest log may still be being
-    written by the running robot code: it is copied as it is, and again next time if it has grown."""
+    written by the running robot code: it is copied as it is, and again next time if it has grown.
+    ``c``: the controller to expect (robotcontroller.py); the robot's sign-in says which it is (decision 551)."""
     os.makedirs(dest, exist_ok=True)
-    ssh, sftp = opener(host)
+    c = c or CT.ROBORIO
+    if opener:
+        ssh, sftp = opener(host)
+    else:
+        ssh, sftp, c = CT.connect(host, c)
     pulled, kept = [], []
     try:
-        files = remote_logs(sftp)
+        files = remote_logs(sftp, c.logs)
         if not files:
             return {"ok": True, "pulled": [], "kept": [], "found": 0, "message": "The robot has no match logs in "
-                    + " or ".join(ROBOT_DIRS) + ". Is a USB stick in, or AdvantageKit logging on?"}
-        for i, f in enumerate(files[:newest] + remote_revlogs(sftp, files[:newest])):
+                    + " or ".join(c.logs) + ". Is a USB stick in, or AdvantageKit logging on?"}
+        for i, f in enumerate(files[:newest] + remote_revlogs(sftp, files[:newest], c.logs)):
             local = os.path.join(dest, f["name"])
             if os.path.exists(local) and os.path.getsize(local) == f["size"]:
                 kept.append(f["name"])

@@ -19,7 +19,7 @@ import re
 import shutil
 import time
 
-from . import paths, robotcode, teamcode
+from . import robotcontroller as CT, paths, robotcode, teamcode
 
 KEEP = 5
 
@@ -93,19 +93,20 @@ def keep(pulled, name, now=None, spare=None):
 def look(project, team, say, find=None, pull=None, spare=None):
     """Copies the robot's code off it, keeps it, and judges: :func:`judge`'s answer, with ``kept`` (its folder)
     and ``runs`` (the name of what the robot runs)."""
-    from . import utilities as UT
-
-    host = (find or UT.find_controller)([team] if team else [])
+    c = CT.of(project)
+    host = (find or (lambda teams: CT.find(teams, c)))([team] if team else [])
     if not host:
-        say("No roboRIO answered, so what is on it wasn't looked at.")
-        return {"go": True, "why": "no_robot", "rows": []}
+        say(f"No {c.word} answered, so what is on it wasn't looked at.")
+        return {"go": True, "why": "no_robot", "rows": [], "controller": c.word}
     dest = paths.data("robotcode", "last")
     say(f"Keeping a copy of what the robot at {host} runs (a few seconds)...")
     try:
-        got = (pull or robotcode.pull)(host, dest)
+        got = (pull or (lambda h, d: robotcode.pull(h, d, c=c)))(host, dest)
+        if CT.named(got.get("controller")) is not c:
+            raise ValueError(f"it has a {CT.named(got.get('controller')).word}, and this code is for a {c.word}")
         kept = keep(dest, got.get("name") or "robot", spare=spare)
         on_robot = teamcode.texts(dest, teamcode.PULLED)
-    except Exception as e:  # noqa: BLE001 - a robot with no code yet, or one that isn't a roboRIO: nothing to lose or to read
+    except Exception as e:  # noqa: BLE001 - a robot with no code yet, or one with the other year's controller: nothing this could replace
         say(f"Couldn't copy it ({e}): deploying without one.")
         return {"go": True, "why": "unread", "rows": []}
     say(f"Kept in {kept}")

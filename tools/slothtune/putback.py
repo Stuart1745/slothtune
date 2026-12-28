@@ -6,8 +6,8 @@ no build, no internet.
 
 Everything is uploaded beside what is there and checked before the robot's program is stopped; then the two are
 swapped with renames and the program is started, with the commands WPILib's own deploy uses (GradleRIO 2026.2.1:
-FRCProgramKillArtifact, FRCJavaArtifact, FRCProgramStartArtifact). A roboRIO with no room for both at once has the
-old program taken off first, and it says so.
+FRCProgramKillArtifact, FRCJavaArtifact, FRCProgramStartArtifact; a 2027 SystemCore's are in robotcontroller.py, decision
+550). A robot with no room for both at once has the old program taken off first, and it says so.
 
 A program needs the native libraries it was built with, and those aren't in a copy: a copy whose WPILib or vendor
 library versions aren't what the robot has now (or can't be told) is refused, with what to do instead.
@@ -22,15 +22,10 @@ import posixpath
 import re
 import shlex
 
-from . import paths, robotcode
+from . import robotcontroller as CT, paths, robotcode, wpiyear
 from .deploylook import _slug
 
-HOME = robotcode.LVUSER
-NEW_JAR, NEW_DEPLOY, OLD_DEPLOY = HOME + "/slothtune-back.jar", HOME + "/slothtune-back", HOME + "/slothtune-was"
-KILL = ". /etc/profile.d/natinst-path.sh; /usr/local/frc/bin/frcKillRobot.sh -t 2> /dev/null"
-START = ". /etc/profile.d/natinst-path.sh; /usr/local/frc/bin/frcKillRobot.sh -t -r 2> /dev/null"
 SPARE = 8 * 1024 * 1024      # left free on the robot's disk
-PLAIN = re.compile(r"/home/lvuser/[\w .+()-]+\.jar")
 
 
 class Half(Exception):
@@ -42,7 +37,7 @@ def libs(folder):
     src = os.path.join(folder, "source")
     try:
         with open(os.path.join(src, "build.gradle"), encoding="utf-8", errors="replace") as fh:
-            m = re.search(r"edu\.wpi\.first\.GradleRIO[\"']\s+version\s+[\"']([^\"']+)", fh.read())
+            m = wpiyear.gradlerio(fh.read())
         out = {"WPILib": m[1]} if m else None
         for f in sorted(os.listdir(os.path.join(src, "vendordeps"))) if out else ():
             if f.endswith(".json"):
@@ -54,11 +49,32 @@ def libs(folder):
         return None
 
 
+def _args(folder):
+    try:
+        with open(os.path.join(folder, robotcode.ARGS), encoding="utf-8", newline="") as fh:
+            return fh.read()
+    except OSError:
+        return ""
+
+
+def _whole(folder, m, c):
+    """Whether the copy has all it takes to run: its program, and the command that runs that program."""
+    jar = m.get("jar") or ""
+    if not os.path.isfile(os.path.join(folder, "robot.jar")) or m.get("command_cut") \
+            or not re.fullmatch(re.escape(c.jars) + r"/[\w .+()-]+\.jar", jar):
+        return False
+    if c is CT.SYSTEMCORE:
+        return f"@{c.home}/{robotcode.ARGS}" in (m.get("robot_command") or "") and jar in CT.classpath(_args(folder))
+    return robotcode.jar_name(m.get("robot_command")) == jar
+
+
 def unfit(folder, now):
     """Why the copy in ``folder`` can't go on a robot running what is in ``now`` (a fresh pull), or None."""
     m = robotcode.summary(folder) or {}
-    if not os.path.isfile(os.path.join(folder, "robot.jar")) or not PLAIN.fullmatch(m.get("jar") or "") \
-            or robotcode.jar_name(m.get("robot_command")) != m["jar"] or m.get("command_cut"):
+    c, has = CT.named(m.get("controller")), CT.named((robotcode.summary(now) or {}).get("controller"))
+    if c is not has:
+        return f"That copy came off a {c.word}, and this robot has a {has.word}."
+    if not _whole(folder, m, c):
         return "That copy has no whole program in it, so it can't run."
     a, b = libs(folder), libs(now)
     if a is None or b is None:
@@ -102,13 +118,16 @@ def put(folder, host, stage=lambda s, writing=False: None, blocked=lambda: None,
     from . import utilities as UT
 
     m, q = robotcode.summary(folder), shlex.quote
+    c = CT.named(m.get("controller"))
+    new_jar, new_deploy, old_deploy = (f"{c.home}/slothtune-{x}" for x in ("back.jar", "back", "was"))
     jar, local, deploy = m["jar"], os.path.join(folder, "robot.jar"), os.path.join(folder, "deploy")
     files = _files(deploy)
-    ssh = (opener or UT.Ssh)(host)
+    # A roboRIO's stop and start are for its admin account; a SystemCore's one account does it all.
+    ssh = opener(host) if opener else UT.Ssh(host) if c is CT.ROBORIO else CT.sign_in(host, c)
     stopped = False
     try:
         sftp = ssh.client.open_sftp()
-        clean = f"rm -rf {q(NEW_JAR)} {q(NEW_DEPLOY)}"
+        clean = f"rm -rf {q(new_jar)} {q(new_deploy)}"
 
         def upload_jar(to):
             stage("Copying the program to the robot", stopped)
@@ -123,8 +142,14 @@ def put(folder, host, stage=lambda s, writing=False: None, blocked=lambda: None,
             if why:
                 raise ValueError(why)
         try:
-            _run(ssh, f"{clean} {q(OLD_DEPLOY)}", "Making room")
-            free = int(_run(ssh, f"df -Pk {q(HOME)} | tail -1", "Reading the free space").split()[3]) * 1024
+            if c is CT.SYSTEMCORE:
+                there = {e.filename for e in sftp.listdir_attr(c.jars)}
+                gone = [n for n in map(posixpath.basename, CT.classpath(_args(folder))) if n not in there and n != posixpath.basename(jar)]
+                if gone:
+                    raise OSError(f"It needs libraries the robot no longer has ({', '.join(gone[:3])}{' and more' if len(gone) > 3 else ''}). "
+                                  "Deploy that version from its own project instead")
+            _run(ssh, f"{clean} {q(old_deploy)}", "Making room")
+            free = int(_run(ssh, f"df -Pk {q(c.home)} | tail -1", "Reading the free space").split()[3]) * 1024
             small = sum(os.path.getsize(p) for p, _r in files)
             size = os.path.getsize(local)
             roomy = free > size + small + SPARE
@@ -136,31 +161,33 @@ def put(folder, host, stage=lambda s, writing=False: None, blocked=lambda: None,
                 if free <= size + small + SPARE:
                     raise OSError(f"The robot has {free / 1e6:.0f} MB free and this needs {(size + small + SPARE) / 1e6:.0f}. Clear old logs first (Old logs, under Robot controller)")
             stage("Copying the settings to the robot")
-            _run(ssh, f"mkdir -p {q(NEW_DEPLOY)}", "Making a folder")
+            _run(ssh, f"mkdir -p {q(new_deploy)}", "Making a folder")
             made = set()
             for p, rel in files:
                 d = posixpath.dirname(rel)
                 if d and d not in made:
-                    _run(ssh, f"mkdir -p {q(NEW_DEPLOY + '/' + d)}", "Making a folder")
+                    _run(ssh, f"mkdir -p {q(new_deploy + '/' + d)}", "Making a folder")
                     made.add(d)
-                sftp.put(p, f"{NEW_DEPLOY}/{rel}")
+                sftp.put(p, f"{new_deploy}/{rel}")
             if roomy:
-                upload_jar(NEW_JAR)
+                upload_jar(new_jar)
             hold()
             stage("Swapping the program", True)
             stopped = True
-            ssh.run(KILL, timeout=60.0)    # as WPILib's deploy: a program that wasn't running is no failure
+            ssh.run(c.stop, timeout=60.0)    # as WPILib's deploy: a program that wasn't running is no failure
             if not roomy:
                 _run(ssh, f"rm -f {q(jar)}", "Taking the old program off")
-                upload_jar(NEW_JAR)
-            _run(ssh, f"mv -f {q(NEW_JAR)} {q(jar)} && if [ -e {q(robotcode.DEPLOY)} ]; then mv {q(robotcode.DEPLOY)} {q(OLD_DEPLOY)}; fi && "
-                      f"mv {q(NEW_DEPLOY)} {q(robotcode.DEPLOY)}", "Swapping the program")
-            with sftp.open(HOME + "/robotCommand", "w") as fh:
+                upload_jar(new_jar)
+            _run(ssh, f"mv -f {q(new_jar)} {q(jar)} && if [ -e {q(c.deploy)} ]; then mv {q(c.deploy)} {q(old_deploy)}; fi && "
+                      f"mv {q(new_deploy)} {q(c.deploy)}", "Swapping the program")
+            with sftp.open(c.home + "/robotCommand", "w") as fh:
                 fh.write((m["robot_command"] + "\n").encode("utf-8"))
-            _run(ssh, f"chmod +x {q(jar)} {HOME}/robotCommand && chown lvuser {q(jar)} {HOME}/robotCommand && {{ "
-                      f"chmod -R 777 {robotcode.DEPLOY} || true; chown -R lvuser:ni {robotcode.DEPLOY}; rm -rf {q(OLD_DEPLOY)}; sync; }}", "Setting it up")
+            if c is CT.SYSTEMCORE:
+                with sftp.open(f"{c.home}/{robotcode.ARGS}", "w") as fh:
+                    fh.write(_args(folder).encode("utf-8"))
+            _run(ssh, f"{c.own.format(jar=q(jar))} && {{ rm -rf {q(old_deploy)}; sync; }}", "Setting it up")
             stage("Starting the robot code", True)
-            _run(ssh, START, "Starting the robot code")
+            _run(ssh, c.start, "Starting the robot code")
         except Exception as e:
             if stopped:
                 raise Half(str(e)) from e

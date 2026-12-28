@@ -167,8 +167,8 @@ or `frcYear`, and either GradleRIO id), what is installed, or which logs exist.
   results, and the check says so. Written from its published key names, not yet tried on a real log.
 - **AdvantageKit's logs.** Its 2027 beta writes `.wpilogxz` (compressed) with many keys renamed.
   `wpilog.py` opens both kinds and gives the new keys their 2026 names, so every check reads them.
-  Written from its published source, not yet tried on a real log. Pulling logs off a SystemCore is
-  refused with a message until where it keeps them is known.
+  Written from its published source, not yet tried on a real log. Logs are pulled off a SystemCore as off
+  a roboRIO (decision 551), not yet tried on a real one.
 - **Field frame.** `AkLogging.start` writes `FieldFrame` = `corner` in each log: change it to `center`
   with the 2027 port. `fieldframe.py` does the turning.
 - **Robot mode.** `standardnt.py` reads `/DriverStation/ControlWord` beside `/FMSInfo/FMSControlData`;
@@ -227,7 +227,8 @@ Written down so nothing is forgotten. None of it goes further until a robot runs
 | The timeline's commands (decision 440) | `CommandLog` hooks the Commands v2 scheduler's own callbacks. Commands v3 has a different scheduler, which logs itself: the timeline reads that (`commandsv3.py`, decision 501), checked on a simulator's log | One real robot's log. Its data says what is running, not how a command ended or what kind of group it is; those still need a v3 hook in `CommandLog` |
 | The Driver Station's logs | `dslog.py` reads the FIRST Driver Station's `.wpilog` from its published key names, with the CAN use, laptop, pings and alerts its first beta logs (decision 500) | One real session: check the key names and units, and that a pulled radio plug reads as the radio's ping failing |
 | Field coordinates | `fieldframe.py` turns everything on reading. The robot still writes `FieldFrame` = `corner` | Change it to `center` in `AkLogging.start` with the port, and check one pose on a real field |
-| Where SystemCore keeps logs | Pulling logs off a SystemCore is refused. `AkLogging.chooseFolder` knows only the roboRIO 1 and 2, and the rule that turns REVLib's logging off (decision 458) is for a roboRIO 1 | The folder, the user name for the copy, and whether REVLib logs there by itself |
+| Where SystemCore keeps logs | WPILib 2027 writes to `/u/logs` on a USB stick, else `/home/systemcore/logs`, and Sloth Tune pulls from both (decision 551). `AkLogging.chooseFolder` knows only the roboRIO 1 and 2, and the rule that turns REVLib's logging off (decision 458) is for a roboRIO 1 | One pull from a real SystemCore, those two folders in `AkLogging.chooseFolder` with the port, and whether REVLib logs there by itself |
+| The robot's code (decision 550) | Copying it, the look before a deploy and Put an earlier one back follow WPILib 2027's deploy plugin (`robotcontroller.py`), checked on a made-up SystemCore | On a real one: copy the code, deploy, then put the earlier version back. Try it again after each WPILib beta: the folders and commands are the plugin's |
 | The CAN listener (decision 428) | Uses WPILib's CAN stream sessions (`CANJNI`) on one bus | The 2027 CAN calls (`CANPort`) and SystemCore's several buses |
 | The frozen-loop report (`LoopFreeze`) | Reads Java's garbage collector counters: nothing in it is 2026-only | Check that its line still lands in the Driver Station's messages after `reportWarning` moves |
 | The late-loop count (`LateLoops`, decision 489) | The same counters, and a 20 ms loop | The same check; and its 20 ms and 30 ms if the 2027 loop is not 20 ms |

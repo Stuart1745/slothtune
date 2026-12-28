@@ -70,7 +70,7 @@ def token(project, seen):
 
 def words(name, seen):
     if seen["why"] == "no_robot":
-        return ("No roboRIO answered over USB or at the team's address, so what it runs can't be copied first. "
+        return (f"No {seen.get('controller') or 'roboRIO'} answered over USB or at the team's address, so what it runs can't be copied first. "
                 "WPILib's deploy looks in a few more places.")
     if seen["why"] == "other":
         return f"This robot runs {seen['runs']}, not {name}. Is it the right robot?"

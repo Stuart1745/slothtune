@@ -68,10 +68,10 @@ class Rio(FakeRobot):
         self.cmds.append(cmd)
         if self.fail and re.search(self.fail, cmd):
             return 1, "no"
-        if cmd == P.KILL:
+        if cmd == P.CT.ROBORIO.stop:
             self.running = False
             return 1, ""      # nothing was running: no failure
-        if cmd == P.START:
+        if cmd == P.CT.ROBORIO.start:
             self.running = True
             return 0, ""
         if cmd.startswith("df "):
@@ -130,7 +130,7 @@ class PutBack(unittest.TestCase):
         self.assertEqual(v["state"], "done", v)
         self.assertEqual(self.robot.files, files(program("old"), b'{"kP": 1}'), "and nothing left over, nor the newer code's own file")
         self.assertTrue(self.robot.running)
-        self.assertLess(self.robot.cmds.index(next(c for c in self.robot.cmds if c.startswith("md5sum"))), self.robot.cmds.index(P.KILL),
+        self.assertLess(self.robot.cmds.index(next(c for c in self.robot.cmds if c.startswith("md5sum"))), self.robot.cmds.index(P.CT.ROBORIO.stop),
                         "checked before the program is stopped")
         self.assertEqual(len(P.kept("Two words")), 2, "what it replaced is kept")
 

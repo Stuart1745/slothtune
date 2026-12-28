@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 549)
+## Through the night (2026-12-26 to 27, decisions 475 to 551)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1133,6 +1133,15 @@ Looked at and left alone, so nobody chases them again:
 - **549. The robot-day script says why a deploy stopped.** Since 545 a deploy can stop and ask. `robot_day.ps1 -Deploy`
   showed only "failed" and an empty build log. It now shows the reason and the settings, and takes `-Replace`. The
   messages that said to deploy from a terminal name the page's Deploy too, and "Could not connect" has the button.
+- **550. The robot's code on a 2027 SystemCore.** Copying the robot's code, the look before a deploy (545) and Put an earlier
+  one back (547) knew only a roboRIO's folders and sign-in, so on a 2027 robot every deploy would have gone ahead with nothing
+  compared or kept. *Built,* from what WPILib 2027's own deploy plugin does. The robot's sign-in says which controller it has,
+  so a 2026 robot with 2027 code picked is named as that. The SystemCore's password is read from WPILib's plugin on the laptop
+  each time and is nowhere in Sloth Tune. A copy whose libraries the robot no longer has is refused before anything is touched.
+  Checked on a made-up SystemCore and a real SSH server on the laptop, never on a real SystemCore.
+- **551. Logs come off a SystemCore.** Pulling them was refused until where it keeps them was known. WPILib 2027's DataLogManager
+  says: `logs` on a USB stick, else `/home/systemcore/logs`. *Built,* with the same limits. Deleting old logs there is
+  still refused: WPILib keeps room free itself.
 
 ## When the robots are back, in order
 

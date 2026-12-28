@@ -2,7 +2,8 @@
 
 A deploy puts two things on a roboRIO (GradleRIO's FRCJavaArtifact and its FileTreeArtifact): the
 robot program's jar, named in ``/home/lvuser/robotCommand``, and ``src/main/deploy`` copied to
-``/home/lvuser/deploy``. No source - except that WPILib's 2026 template, which the team's robots use,
+``/home/lvuser/deploy``. On a 2027 SystemCore (decision 550) the program is one jar among its libraries',
+listed in ``/home/systemcore/robotCommand.args`` (robotcontroller.py). No source - except that WPILib's 2026 template, which the team's robots use,
 packs ``src/``, ``vendordeps/`` and ``build.gradle`` into the jar's ``backup/`` folder. Our copies of
 the team's robots (Peashooter, Black team) add the rest a build needs (``settings.gradle``, the
 Gradle wrapper, the shared Sloth Tune library in ``../common``) and ``backup/slothtune-source.json``:
@@ -28,8 +29,9 @@ import subprocess
 import time
 import zipfile
 
-LVUSER = "/home/lvuser"
-DEPLOY = LVUSER + "/deploy"
+from . import robotcontroller as CT
+
+ARGS = "robotCommand.args"
 INFO = "slothtune-source.json"
 # The deploy folder is settings and paths, rarely more than a few MB: a cap against a stray video.
 MAX_FILES = 3000
@@ -70,23 +72,41 @@ def _walk(sftp, top):
     return out
 
 
-def pull(host, dest, opener=None, progress=None, now=None):
+def _newest(sftp, paths):
+    """The one written last: a deploy sends the program again each time, and a library only when it changed."""
+    def when(p):
+        try:
+            return int(sftp.stat(p).st_mtime or 0)
+        except (OSError, IOError):
+            return -1
+    return max(paths, key=when) if paths else None
+
+
+def pull(host, dest, opener=None, progress=None, now=None, c=None):
     """Copies the robot's jar and deploy folder to ``dest`` (replacing an earlier pull there), and
     unpacks the jar's ``backup/`` source when it has one. ``progress(what, done, total)`` is told as
-    it goes. Returns :func:`summary` of what came."""
-    if opener is None:
-        from .postmatch import open_sftp as opener
+    it goes. ``c``: the controller to expect (robotcontroller.py); the robot's sign-in says which it is.
+    Returns :func:`summary` of what came."""
     part = dest.rstrip("\\/") + ".part"
     shutil.rmtree(part, ignore_errors=True)
     os.makedirs(os.path.join(part, "deploy"))
-    ssh, sftp = opener(host)
+    c = c or CT.ROBORIO
+    if opener:
+        ssh, sftp = opener(host)
+    else:
+        ssh, sftp, c = CT.connect(host, c)
+    args = None
     try:
-        cmd = _read_text(sftp, LVUSER + "/robotCommand")
-        jar = jar_name(cmd)
-        if not jar:
-            jars = [e.filename for e in sftp.listdir_attr(LVUSER) if e.filename.lower().endswith(".jar")]
-            jar = f"{LVUSER}/{jars[0]}" if jars else None
-        files = _walk(sftp, DEPLOY)
+        cmd = _read_text(sftp, c.home + "/robotCommand")
+        if c is CT.SYSTEMCORE:
+            args = _read_text(sftp, f"{c.home}/{ARGS}")
+            jar = _newest(sftp, CT.own_jar(args))
+        else:
+            jar = jar_name(cmd)
+            if not jar:
+                jars = [e.filename for e in sftp.listdir_attr(c.jars) if e.filename.lower().endswith(".jar")]
+                jar = f"{c.jars}/{jars[0]}" if jars else None
+        files = _walk(sftp, c.deploy)
         total = sum(f[2] for f in files)
         if total > MAX_BYTES:
             raise ValueError(f"The robot's deploy folder holds {total / 1e6:.0f} MB: too much to copy here.")
@@ -111,8 +131,11 @@ def pull(host, dest, opener=None, progress=None, now=None):
             sftp.close()
         finally:
             ssh.close()
+    if args is not None:
+        with open(os.path.join(part, ARGS), "w", encoding="utf-8", newline="") as fh:
+            fh.write(args)
     source = unpack(os.path.join(part, "robot.jar"), os.path.join(part, "source")) if jar else None
-    meta = {"host": host, "pulled": int(now or time.time()), "robot_command": (cmd or "").strip()[:4000],
+    meta = {"host": host, "controller": c.word, "pulled": int(now or time.time()), "robot_command": (cmd or "").strip()[:4000],
             "command_cut": len((cmd or "").strip()) > 4000,
             "jar": jar, "jar_mtime": jar_mtime, "deploy_files": len(files), "source": source}
     with open(os.path.join(part, "pulled.json"), "w", encoding="utf-8") as fh:
