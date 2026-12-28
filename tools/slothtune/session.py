@@ -232,7 +232,7 @@ def c_link(ctx):
     if missing:
         verdict = "fail"
         details.insert(0, "The robot's code is older than this tool (missing: " + ", ".join(missing) + ")"
-                       + ". Deploy it with this repo's robot library:  slothtune robot deploy --project \"" + ctx.project
+                       + ". Deploy it with this repo's robot library (Utilities, Robot code, Deploy):  slothtune robot deploy --project \"" + ctx.project
                        + "\"  then check again.")
     if live.get("mode") in (None, "UNKNOWN"):
         verdict = "fail" if verdict == "fail" else "warn"

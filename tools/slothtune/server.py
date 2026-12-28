@@ -307,7 +307,7 @@ class Session:
             self.wanted, self.refused = None, how   # trying again can't change it: only a deploy can
             self.connect_error = (f"Robot speaks protocol {proto}, this tool {C.PROTOCOL_VERSION}: the robot code "
                                   "and this tool come from different versions of Sloth Tune. Deploy the robot code "
-                                  "with this one (py -3.12 tools/slothtune robot deploy --project <robot>), so the "
+                                  "with this one (Utilities, Robot code, Deploy; or py -3.12 tools/slothtune robot deploy --project <robot>), so the "
                                   "two match.")
             return False
         lk.set_gui_deadman(False)  # this client owns the deadman topic

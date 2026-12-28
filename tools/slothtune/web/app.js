@@ -450,10 +450,11 @@ $("#connect").onclick = async () => {
   const r = await App.api("/api/connect", to);
   $("#connect").disabled = false;
   if (!r.ok) App.modal(`<h2>Could not connect</h2><p>${esc(r.error)}</p>
-      <p class="hint">Robot code must be running with Sloth Tune in it: deploy it with
+      <p class="hint">Robot code must be running with Sloth Tune in it: press Deploy, or run
       <code>py -3.12 tools/slothtune robot deploy --project &lt;robot&gt;</code>, or start the simulator. With the robot on one network and the internet (or a VPN) on another, check how this laptop routes them.</p>
       <div class="row">${r.retry ? `<button class="btn primary" id="cc-keep" data-tip="connect.keep">Keep trying</button>` : ""}
         <button class="btn" id="cc-net" data-tip="net.check">Check the networks</button>
+        <button class="btn" data-deploy data-tip="util.code-deploy">Deploy…</button>
         <button class="btn" onclick="App.closeModal()">Close</button></div>`, root => {
         const keep = $("#cc-keep", root);
         if (keep) keep.onclick = async () => {

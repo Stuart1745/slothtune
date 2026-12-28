@@ -23,6 +23,10 @@
 .PARAMETER Deploy
   Build and deploy the robot code, then wait for it.
 
+.PARAMETER Replace
+  With -Deploy: also when the robot has settings, or another robot's code, that this Sloth Tune did not put
+  there (decision 545). A copy of what it runs is kept on this laptop either way.
+
 .PARAMETER Wait
   Wait for the robot code (already deployed) and read it.
 
@@ -41,7 +45,7 @@
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File tools\robot_day.ps1 -Robot Peashooter -Deploy
 #>
-param([Parameter(Mandatory = $true)][string]$Robot, [switch]$Deploy, [switch]$Wait, [int]$WaitSeconds = 90,
+param([Parameter(Mandatory = $true)][string]$Robot, [switch]$Deploy, [switch]$Replace, [switch]$Wait, [int]$WaitSeconds = 90,
       [switch]$Fix, [switch]$NoApp, [switch]$NoGuard)
 
 $ErrorActionPreference = 'Stop'
@@ -165,9 +169,14 @@ else {
 if ($Deploy) {
     $log = Join-Path $env:TEMP ("slothtune-deploy-{0}.log" -f ($Robot -replace '\W', ''))
     Write-Host "       Deploying $Robot (about a minute)..." -ForegroundColor Cyan
-    $dep = Slothtune @('robot', 'deploy') $log
+    $dep = Slothtune (@('robot', 'deploy') + $(if ($Replace) { @('--replace') } else { @() })) $log
     if ($dep -and $dep.ok) { Line ok "Deploy: done (Gradle's output: $log)" }
-    else {
+    elseif ($dep -and $dep.code -eq 'ROBOT_DIFFERS') {
+        # Decision 549: nothing was built, so the log says nothing: the reason is in the answer.
+        Line fail 'Deploy: stopped before changing the robot'
+        "$($dep.error)" -split '\r?\n' | ForEach-Object { Write-Host "       $_" }
+        Write-Host '       (For this script: -Replace.)'
+    } else {
         Line fail "Deploy: failed (Gradle's output: $log)"
         Get-Content $log -Tail 12 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "       $_" }
     }

@@ -386,7 +386,7 @@ LATE_ADVICE = {
           "the dashboard less each loop. The collector clears the whole program's objects, Sloth Tune's library's "
           "too, so this does not say whose they were.",
     "own": "That is this tool's time, not the robot code's: don't look for it there. Deploy the robot with this "
-           "version of Sloth Tune (py -3.12 tools/slothtune robot deploy --project <robot>) and read this again. If "
+           "version of Sloth Tune (Utilities, Robot code, Deploy; or py -3.12 tools/slothtune robot deploy --project <robot>) and read this again. If "
            "it still says so then, it is Sloth Tune's to fix.",
     "other": "Not garbage collection and not Sloth Tune's call: the time went to the robot's own code or a library it "
              "calls. WPILib prints which step after each 'Loop time of 0.02s overrun' in the Driver Station's "
@@ -1441,7 +1441,7 @@ def told_findings(told, where="In the last session"):
             f"That leaves the robot's own code the rest of its {LOOP_MS:g} ms, so the loop runs late sooner. It is "
             "this tool's time, not the robot code's: don't look for it there. Newer versions of the library read "
             "the slow motor data (temperatures, faults, bus voltage) ten times a second, not every loop: deploy the "
-            "robot with this version of Sloth Tune (py -3.12 tools/slothtune robot deploy --project <robot>), then "
+            "robot with this version of Sloth Tune (Utilities, Robot code, Deploy; or py -3.12 tools/slothtune robot deploy --project <robot>), then "
             "read this again. If it still says so then, it is Sloth Tune's to fix.",
             [{"sub": None, "count": lib["times"], "text": "Sloth Tune's library: " + library_loop_words(lib)}])
     late = told.get("late_loops")

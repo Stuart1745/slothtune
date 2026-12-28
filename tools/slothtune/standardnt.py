@@ -38,7 +38,7 @@ READ_ONLY = ("Read-only: Sloth Tune's library isn't running in this robot's code
              "battery pick and the deadman need the library. Code that is still starting has not started "
              "it yet, and neither has code that is stuck starting (the Driver Station shows No Robot Code): "
              "the app connects in full by itself once the library is there. Code deployed without it: deploy the robot with it "
-             "(py -3.12 tools/slothtune robot deploy --project <robot>).")
+             "(Utilities, Robot code, Deploy; or py -3.12 tools/slothtune robot deploy --project <robot>).")
 READ_ONLY_NOW = ("Read-only, but Sloth Tune's library has started in the robot's code since this connected. "
                  "The app connects again by itself, once no test is running, for tests, gains, where the robot is, the "
                  "battery pick and the deadman.")

@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 548)
+## Through the night (2026-12-26 to 27, decisions 475 to 549)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1130,6 +1130,9 @@ Looked at and left alone, so nobody chases them again:
   Utilities and 547 all restart it. Each now lists the gains the robot runs that no file has, and offers to save them
   first. It compares with what the robot started with, when Sloth Tune was connected then; else with the files, for the
   gains they set. A file changed since the last deploy isn't taken for a change on the robot.
+- **549. The robot-day script says why a deploy stopped.** Since 545 a deploy can stop and ask. `robot_day.ps1 -Deploy`
+  showed only "failed" and an empty build log. It now shows the reason and the settings, and takes `-Replace`. The
+  messages that said to deploy from a terminal name the page's Deploy too, and "Could not connect" has the button.
 
 ## When the robots are back, in order
 

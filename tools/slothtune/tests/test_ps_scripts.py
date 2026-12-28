@@ -47,6 +47,26 @@ class PsScriptsTest(unittest.TestCase):
         for p in ("$Robot", "$NoApp", "$SkipPreflight"):
             self.assertIn(p, params)
 
+    def test_robot_day_says_why_a_deploy_stopped(self):
+        # Decision 549: the deploy stops and asks (545); the script showed "failed" and an empty Gradle log.
+        day = read("robot_day.ps1")
+        with open(os.path.join(TOOLS, "slothtune", "cli.py"), encoding="utf-8") as fh:
+            self.assertIn('code="ROBOT_DIFFERS"', fh.read())
+        shell = shutil.which("powershell") or SHELL
+        if not shell:
+            self.skipTest("no PowerShell on this machine")
+        step = day[day.index("# --- 5. Deploy"):day.index("# --- 6. ")]
+        cmd = ("$Deploy = $true; $Replace = $REPLACE; $Robot = 'X'; function Line($l, $t) { Write-Host \"$l $t\" }; "
+               "function Slothtune($c, $log) { Write-Host ('ran ' + ($c -join ' ')); [pscustomobject]@{ ok = $false; "
+               "code = 'ROBOT_DIFFERS'; error = \"Stopped: other settings`n  Steering kP\" } }\n") + step
+        for replace, ran in (("false", "ran robot deploy\n"), ("true", "ran robot deploy --replace\n")):
+            r = subprocess.run([shell, "-NoProfile", "-NonInteractive", "-Command", cmd.replace("$REPLACE", "$" + replace)],
+                               capture_output=True, text=True, timeout=120)
+            self.assertIn(ran, r.stdout.replace("\r", ""), r.stderr)
+            self.assertIn("fail Deploy: stopped before changing the robot", r.stdout)
+            self.assertIn("Steering kP", r.stdout)
+            self.assertNotIn("Gradle", r.stdout)
+
     def test_robot_day_survives_stderr_in_every_powershell(self):
         # Review 12-02: under Windows PowerShell 5.1 with 'Stop', the first stderr line of a native program
         # (Gradle, under --json) was a terminating error, and robot_day -Deploy died mid-deploy.
