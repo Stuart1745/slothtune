@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 534)
+## Through the night (2026-12-26 to 27, decisions 475 to 535)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1024,6 +1024,9 @@ sessions). Two sweeps came back clean. Two found gaps.
 - **534. The troubleshooter asks about an absolute encoder's zero.** "An arm, elevator or shooter doesn't get
   where it's told" passed any absolute encoder at its first question. The next one now holds it against a stop
   and compares its reading, and says why a zero set only in REV Hardware Client doesn't last.
+- **535. Tuning one set of gains for every pod says which goals it missed.** It said "0 of 1 pods met every goal"
+  on a robot with four. It now says the shared gains don't meet every goal, and names each one missed with what
+  it measured, in the tune's last message and in Tune everything's stages.
 
 Looked at and left alone, so nobody chases them again:
 

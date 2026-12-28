@@ -87,5 +87,18 @@ class SimTunesTest(unittest.TestCase):
             self.assertIn(said, t.message)
 
 
+class SharedGainsSayWhatTheyMissed(unittest.TestCase):
+    def test_one_set_for_every_pod_is_never_counted_as_one_pod(self):
+        # Decision 535: "0 of 1 pods met every goal", on a robot with four.
+        t = autotune.SharedTune.__new__(autotune.SharedTune)
+        t.pods = [autotune.Pod(t.ALL)]
+        t.pods[0].best = {"goals": [["Overshoot", 12.0, 5.0, False], ["Delay", 0.02, 0.03, True]]}
+        said = t._finished(0, 0)
+        self.assertNotIn("of 1", said)
+        self.assertIn("Overshoot 12 (goal 5)", said)
+        self.assertNotIn("Delay", said)
+        self.assertNotIn("missed", t._finished(1, 0))
+
+
 if __name__ == "__main__":
     unittest.main()

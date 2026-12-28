@@ -643,7 +643,7 @@ class AutoTune(_Loop):
                 self._checked = self.round
                 done = sum(p.status == "done" for p in self.pods)
                 self.state, self.message = "paused", (
-                    f"{self.round} rounds done: {done} of {len(self.pods)} pods meet every goal. Continue for "
+                    f"{self.round} rounds done: {self._met_words(done)}. Continue for "
                     f"{self.check_every} more rounds, or Stop: every pod goes back to its best gains."
                     + (f" Check and finish runs the best gains against the starting ones, {CHECK_ROUNDS} rounds, "
                        "then ends." if self.method == "smart" else ""))
@@ -696,8 +696,11 @@ class AutoTune(_Loop):
             self.state = "stopped" if self._stop else "finished"
             self.message = self.message if self._stop else self._finished(done, kept)
 
+    def _met_words(self, done):
+        return f"{done} of {len(self.pods)} pods meet every goal"
+
     def _finished(self, done, kept):
-        return (f"Finished: {done} of {len(self.pods)} pods meet every goal. "
+        return (f"Finished: {self._met_words(done)}. "
                 + (f"{kept} of {len(self.pods)} kept the gains it started on: nothing beat them by more than the "
                    "noise. " if kept else "")
                 + "Each pod is back on its best gains; Save gains writes them to the robot's files.")
@@ -1288,8 +1291,11 @@ class SharedTune(AutoTune):
     def to_json(self):
         return dict(super().to_json(), shared=True)
 
+    def _met_words(self, done):      # decision 535: its one "pod" is every pod, never "0 of 1 pods"
+        return "the gains every pod shares " + ("meet every goal" if done else "don't meet every goal")
+
     def _finished(self, done, kept):
-        return ("Finished: the gains every pod shares " + ("meet every goal. " if done else "don't meet every goal. ")
+        return (f"Finished: {self._met_words(done)}.{'' if done else self._missed(self.pods[0])} "
                 + ("They are the ones it started on: nothing beat them by more than the noise. " if kept else "")
                 + "Every pod is on the best ones; Save gains writes them to the robot's files.")
 
@@ -1891,7 +1897,10 @@ class FullTune(_Loop):
                            + (" (settled early)" if sub.settled_at else "") if kvs else "no feedforward fit")
                 self.ff_none[st["where"]] = not kvs
             else:
-                summary = (f"best {min(best)}-{max(best)}" if best else "no score") + f", {met} of {len(res['pods'])} pods met every goal"
+                low, high = (min(best), max(best)) if best else (None, None)
+                summary = ("no score" if low is None else f"best {low}" if low == high else f"best {low}-{high}") + f", {sub._met_words(met)}"
+                if res.get("shared") and not met:
+                    summary += "." + sub._missed(sub.pods[0])
             self.done[i].update(state="stopped" if self._stop else "done", summary=summary)
             if st["key"] == "ff_floor":
                 self.ff_floor = any(p.get("best") for p in res["pods"])
