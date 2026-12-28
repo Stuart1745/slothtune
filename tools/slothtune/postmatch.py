@@ -54,7 +54,7 @@ from . import wiring as W
 from . import wpilog
 from .runs import DATA
 
-READ_VERSION = 16                     # bump when a match's read changes shape: old reads are read again
+READ_VERSION = 17                     # bump when a match's read changes shape: old reads are read again
 ROBOT_DIRS = CT.ROBORIO.logs
 CONSOLE = "/RealOutputs/Console"                 # what the robot code printed (AdvantageKit; activity.CONSOLE)
 CACHE = os.path.join(DATA, "robotlogs")
@@ -175,6 +175,12 @@ def _read_key(path, ds_files=(), ids=None):
     return hashlib.sha1(raw.encode()).hexdigest()[:20]
 
 
+def partly(reads):
+    """For "Couldn't read": the logs damaged partway, and up to when each was read (decision 586)."""
+    return [f"{m['name']} after {m.get('read_to') or 0:.0f} s (the file is damaged there; {m['unread']:.0%} of it comes after)"
+            for m in reads if m.get("unread")]
+
+
 def label(info, mtime):
     """'Qual 12' for a match the field ran, else the local time it ended."""
     try:
@@ -207,6 +213,7 @@ def read_match(path, wiring_map=None, cache=READS, ds_files=None):
     info = s.get("info") or {}
     out = {"name": os.path.basename(path), "path": path, "mtime": mtime, "label": label(info, mtime),
            "info": info, "fms": bool(info.get("FMSAttached")), "duration_s": s.get("duration_s"),
+           "unread": series.unread, "read_to": max((v[-1][0] for v in series.values() if v), default=0),     # decision 586
            "simulated": s.get("simulated"), "battery": (s.get("battery") or {}).get("id"),
            "battery_fit": (s.get("battery") or {}).get("fit"),   # decision 421: for the battery history
            "battery_min": s.get("battery_min"), "loop_overruns": s.get("loop_overruns"),
@@ -2008,7 +2015,7 @@ def compare_autos(paths, pick=None, wiring_map=None, cache=READS):
                         "auto": m["auto"].get("name"), "alliance": m["auto"].get("alliance"),
                         "length_s": m["auto"].get("length_s"), "why": m["auto"].get("why"),
                         "points": m["auto"].get("points") or []} for m in ms],
-           "picked": picked, "picked_why": why, "warn": warn, "unreadable": bad,
+           "picked": picked, "picked_why": why, "warn": warn, "unreadable": bad + partly(reads),
            "named": any(m["auto"].get("name") for m in ms)}
     out.update(AC.compare(tracks))
     return out
@@ -2093,6 +2100,6 @@ def report(paths, wiring_map=None, ds_sessions=None, cache=READS, noun="match", 
                 "duration_s": m["duration_s"], "enabled_s": m.get("enabled_s"), "battery": m["battery"], "battery_min": m["battery_min"],
                 "events": len(m.get("events") or []), "ds": (d or {}).get("name")} for m, d in zip(reads, ds)]
     acute_all = [dict(a, match=m["label"], file=m["name"]) for m in reversed(reads) for a in (m.get("acute") or [])]
-    return {"ok": True, "matches": matches, "issues": found, "clean": clean, "cant_see": cant, "used": used, "unreadable": bad,
+    return {"ok": True, "matches": matches, "issues": found, "clean": clean, "cant_see": cant, "used": used, "unreadable": bad + partly(reads),
             "enabled_s": sum(m.get("enabled_s") or 0 for m in reads), "trends": trends(reads), "acute": acute_all, "faults": fault_rows(reads, noun),
             "faults_logged": any(m.get("faults_logged") for m in reads)}

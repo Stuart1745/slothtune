@@ -55,6 +55,8 @@ class Series(dict):
     simulated = False
     year = 2026
     cut_short = False
+    damaged = 0         # decision 586: records that couldn't be read
+    unread = 0.0        # and how much of the file (0 to 1) comes after damage the reader can't get past
     commands_v3 = False     # the running commands came from WPILib's Commands v3 scheduler (decision 501)
     command_times = None    # which command used how much of the loop (commandsv3.times, decision 502)
     frames = None
@@ -147,10 +149,14 @@ def read(path):
                "string": "getString", "double[]": "getDoubleArray", "string[]": "getStringArray",
                # A controller's axes and D-pad (decision 440's buttons lane).
                "float[]": "getFloatArray", "int64[]": "getIntegerArray", "boolean[]": "getBooleanArray"}
+    size = 0
     for rec in reader:
+        size += wpilog.length(rec)
         if rec.isStart():
-            d = rec.getStartData()
-            if d.name.startswith(REPLAY_PREFIX):
+            d = wpilog.start_of(rec)
+            if d is None:
+                out.damaged += 1
+            elif d.name.startswith(REPLAY_PREFIX):
                 out.replayed = True
             elif d.type == "structschema":
                 starts[d.entry] = (d.name, "schema")
@@ -186,6 +192,7 @@ def read(path):
         if isinstance(v, tuple) or e[1].endswith("Array"):
             v = list(v)
         out.setdefault(e[0], []).append((rec.getTimestamp() / 1e6, v))
+    out.unread = wpilog.unread(path, size)
     if v3 and not out.get(commandsv3.ACTIVE):       # Sloth Tune's own list says more: it comes first
         snaps = commandsv3.pick(v3)
         if not out:         # WPILib's own log, not AdvantageKit's: its clock need not start near 0
@@ -1150,6 +1157,12 @@ def log_notes(series):
                     "why": "AdvantageKit's replay added ReplayOutputs, what this laptop's copy of the code "
                            "worked out afterwards. They are left out: this summary is the robot's own "
                            "outputs (RealOutputs) from the match."})
+    if getattr(series, "unread", 0):
+        end = max((v[-1][0] for v in series.values() if v), default=0)
+        out.append({"level": "warn", "title": f"The log is damaged after {end:.0f} s, and can't be read past that",
+                    "why": f"{series.unread:.0%} of the file comes after the damage. The robot didn't stop there: only the record of it "
+                           "did. Copy the log off the robot again if it is still there; a USB stick pulled while it was being "
+                           "written does this, so change one that does it twice."})
     if getattr(series, "cut_short", False):
         out.append({"level": "info", "title": "The log's last moments are missing",
                     "why": "The robot was switched off while it was writing a compressed log, so the end never "

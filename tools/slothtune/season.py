@@ -349,4 +349,4 @@ def build(reads, wiring_map=None, noun="match", pending=0, bad=(), found=None, l
             "enabled_s": sum(m.get("enabled_s") or 0 for m in ms), "left_out": left,
             "not_followed": "The Driver Station's own logs, Build quality and the tag check aren't followed across "
                             "the season: the recent view has them.",
-            "pending": pending, "read": len(reads), "unreadable": list(bad)}
+            "pending": pending, "read": len(reads), "unreadable": list(bad) + PM.partly(reads)}

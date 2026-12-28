@@ -93,7 +93,9 @@ def _scan(path, keep):
     ids, out, types = {}, L.Series(), {}
     for rec in reader:
         if rec.isStart():
-            d = rec.getStartData()
+            d = wpilog.start_of(rec)
+            if d is None:       # damaged: the rest is still read (decision 586)
+                continue
             if d.type in GETTERS and not d.name.startswith((L.REPLAY_PREFIX, "/RealMetadata/")):
                 types[d.name] = d.type
                 if keep(d.name):

@@ -74,6 +74,33 @@ def open_reader(path):
     return reader, cut
 
 
+def start_of(rec):
+    """A start record's data, or None when the record is damaged (decision 586): the rest of the log is
+    still read. One flipped bit in 450 kB lost the whole match."""
+    try:
+        return rec.getStartData()
+    except (TypeError, ValueError, UnicodeDecodeError):
+        return None
+
+
+def length(rec):
+    """A record's length in the file: its data, and its header of one byte and three numbers, each as
+    short as it can be written."""
+    size, e, us = rec.getSize(), rec.getEntry(), rec.getTimestamp()
+    return size + 1 + (e.bit_length() + 7 >> 3 or 1) + (size.bit_length() + 7 >> 3 or 1) + (us.bit_length() + 7 >> 3 or 1)
+
+
+def unread(path, size):
+    """How much of a plain log (0 to 1) lies past where the reader stopped, after records ``size`` bytes
+    long in all (:func:`length`): 0 for one that is whole or was cut off mid-record, as a robot switched off leaves it.
+    The reader stops at damage and says nothing: a 30 s log read as one of 16 s."""
+    if str(path).lower().endswith(".wpilogxz"):
+        return 0.0
+    whole = os.path.getsize(path)
+    left = whole - size - 12        # the file's own header; what is left of a cut record is small
+    return left / whole if left > max(4096, 0.02 * whole) else 0.0
+
+
 # ---------------------------------------------------------------------------- 2027's names, as 2026's
 
 _SAME = {STATS + "Faults/Brownout": STATS + "BrownedOut", STATS + "CPU/Temperature": STATS + "CPUTempCelsius",

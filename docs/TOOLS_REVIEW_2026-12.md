@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 585)
+## Through the night (2026-12-26 to 27, decisions 475 to 586)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1284,6 +1284,10 @@ Looked at and left alone, so nobody chases them again:
 - **585. A missing setting is named.** Each setting in the three robots' files was taken out, emptied and made a word, 1,005 tries in all.
   On Peashooter 78 of 280 broke a page, most often the configuration check itself. Now none does: the strip names the setting and the line
   it goes on. Recommendation: keep.
+- **586. A log damaged partway says so.** 420 damaged copies of robot and Driver Station logs were put through every reader: none crashed or
+  hung, and a log cut off by the robot being switched off reads up to its end, as before. But one damaged record could lose the whole log,
+  and damage in the middle ended the reading with nothing said, so a 30 s log looked like a robot that died at 16 s. Now the record is
+  passed over where it can be, and where it can't the page says up to when the log was read and how much of it comes after. Recommendation: keep.
 
 ## When the robots are back, in order
 

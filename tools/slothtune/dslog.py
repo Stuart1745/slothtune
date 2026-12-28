@@ -2030,7 +2030,9 @@ def read_first_ds(path):
     t0 = None
     for rec in reader:
         if rec.isStart():
-            d = rec.getStartData()
+            d = wpilog.start_of(rec)
+            if d is None:       # damaged: the rest is still read (decision 586)
+                continue
             name = d.name[3:] if d.name.startswith("DS:") else d.name
             if name.startswith("/.schema/proto:") or d.type == "proto:FileDescriptorProto":
                 starts[d.entry] = (name, "schema", "")
