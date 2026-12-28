@@ -150,6 +150,36 @@ def _against_code(d, src, names):
     return F
 
 
+def _matches(title, rows):
+    """The line for a design nothing was found wrong with: only what was compared agrees (decision 602).
+    ``rows``: ``[(what, compared, why not)]``."""
+    did = [w for w, ok, _ in rows if ok]
+    left = "; ".join(f"{w} ({why})" for w, ok, why in rows if not ok)
+    if not did:
+        return _f("info", "Nothing in this design could be compared with the robot", f"Not compared: {left}.")
+    said = ", ".join(did[:-1]) + (" and " if len(did) > 1 else "") + did[-1]
+    return _f("ok", title if not left else f"{title} in what could be compared",
+              f"{said[0].upper()}{said[1:]} agree{'' if len(did) > 1 else 's'}." + (f" Not compared: {left}." if left else ""))
+
+
+def _compared(d, src, rows):
+    """What :func:`check_mechanism` could compare for this design, for :func:`_matches`."""
+    m, ratio, src = d.get("motor") or {}, d.get("ratio"), src or ""
+    no_code = "no code found that registers these motors with the motor guard"
+    pos, vel = position_setpoints(src), velocity_setpoints(src)
+    ranged = (d.get("kind") == "arm" and d.get("angles_deg")) or (d.get("travel_m") and d.get("spool_diameter_m"))
+    placed = ranged and ratio and len(pos) >= 2 and "positionConversionFactor" not in src
+    spun = d.get("target_rpm") and ratio and vel and "velocityConversionFactor" not in src
+    return [("the motor", bool(m.get("key") and any(_family(r.get("motor") or "") for r in rows)),
+             "the design or the motor inventory doesn't name it"),
+            ("the motor count", bool(m.get("count")), "the design doesn't say"),
+            ("the current limit", bool(d.get("current_limit_a") and code_current_limits(src)),
+             "the design doesn't say" if not d.get("current_limit_a") else no_code),
+            ("the targets", bool(placed or spun),
+             no_code if not src else "the design has no range or speed" if not (ranged or d.get("target_rpm")) else
+             "the code's targets aren't plain numbers in motor units")]
+
+
 # ---------------------------------------------------------------------------- mechanisms
 def check_mechanism(d, project, rows, stats=None):
     """Findings for a mechanism design against the motors it is attached to.
@@ -214,7 +244,7 @@ def check_mechanism(d, project, rows, stats=None):
         F.extend(_against_code(d, code, names))
     F.extend(_from_log(d, rows, stats))
     if not [f for f in F if f["level"] != "ok"]:
-        F.append(_f("ok", "The design matches the robot", "Motor, count, current limit and targets agree with the code."))
+        F.append(_matches("The design matches the robot", _compared(d, code, rows)))
     return F
 
 
@@ -303,7 +333,10 @@ def check_drivetrain(d, project, summary=None):
                     "Grip sets how hard an auto can accelerate. The slip test measures the real number on carpet.",
                     learn="traction"))
     if not F:
-        F.append(_f("ok", "The design matches the drivetrain's files", "Motor, gearing, wheel and mass agree."))
+        no = "the design doesn't say"
+        F.append(_matches("The design matches the drivetrain's files", [
+            ("the motor", bool(m.get("key") and dk), no if not m.get("key") else "the files don't say"),
+            ("the gearing", bool(ratio), no), ("the wheel", bool(wheel), no), ("the mass", bool(d.get("mass_kg")), no)]))
     return F, edits
 
 

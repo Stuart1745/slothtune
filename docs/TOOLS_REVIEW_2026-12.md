@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 601)
+## Through the night (2026-12-26 to 27, decisions 475 to 602)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1359,6 +1359,10 @@ Looked at and left alone, so nobody chases them again:
   was missing and leaves the question to a person. The built-at-startup check also follows the methods autonomousInit calls (WPILib's
   template builds the auto in one), the top speed is read from a constants file, and a live flag from before the robot disconnected no
   longer answers. Recommendation: keep.
+- **602. "The design matches the robot" names what it compared.** It said "motor, count, current limit and targets agree with the code" of
+  any design it found nothing wrong with, also when it never found the mechanism's code or the design had no limit or target. It now lists
+  what agrees and what it could not compare, with the reason, and doesn't call a design with nothing to compare a match. The same for a
+  drivetrain design. Recommendation: keep.
 
 ## When the robots are back, in order
 
