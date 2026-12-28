@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 535)
+## Through the night (2026-12-26 to 27, decisions 475 to 537)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1029,6 +1029,13 @@ sessions). Two sweeps came back clean. Two found gaps.
 - **535. Tuning one set of gains for every pod says which goals it missed.** It said "0 of 1 pods met every goal"
   on a robot with four. It now says the shared gains don't meet every goal, and names each one missed with what
   it measured, in the tune's last message and in Tune everything's stages.
+- **536. A sensor the code never registers is pointed out.** The robot code holds a sensor's port, so bring-up's
+  readout can't open it, and an unplugged beam break shows up nowhere. The configuration check now gives the line
+  to add. The example feeder had the same gap: its beam is registered now, so the readout has something to read
+  in the simulator too.
+- **537. A simulator never gives a hold current to save.** With nothing in the rollers it said "holds at 3 A". It
+  says there is no piece, and no number from a game-piece test in a simulator can be saved. The rehearsal now runs
+  those two tests as well, so no test is left out of it.
 
 The robot-day list has a row for each of 531, 533 and 534, and its notes on the robots' code match the
 code again: it still gave both robots NEO 2.0 drives and Peashooter its old mechanisms.

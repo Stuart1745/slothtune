@@ -216,6 +216,9 @@ def hold_report(doc, motor_limits=None):
     t, temp, phase = ch.get("t") or [], ch.get("temp") or [], ch.get("phase") or []
     motor = next((n.split(": ", 1)[1] for n in doc.get("notes") or [] if n.startswith("hold: ")), "the motor")
     slip, hold = meta.get("slip_a"), meta.get("hold_a")
+    if _num(hold) and doc.get("env") == "SIM":
+        # Decision 537: it read "holds at 3 A", ready to save, with nothing in the rollers.
+        return {"summary": "Simulator: there is no piece to hold, so only the sequence was checked.", "score": None, "findings": []}
     if not _num(hold):
         return {"summary": "The run stopped before it found the hold current.", "score": None, "findings": [
             _f("error", "No hold current found", "Run it again with a piece in, pulling it steadily as the banner says.")]}

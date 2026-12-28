@@ -41,10 +41,37 @@ def _spark_sets(src, name):
                for v in re.findall(r"feedForward\b[^;]*?\.\s*" + name + r"\(\s*([^()]+?)\s*\)", src))
 
 
+# Decision 536: the sensors a roboRIO port holds for the code alone, and what reads each.
+SENSORS = {"DigitalInput": "get", "AnalogInput": "getVoltage", "AnalogPotentiometer": "get", "AnalogEncoder": "get",
+           "DutyCycleEncoder": "get", "Encoder": "getDistance"}
+SENSOR = re.compile(r"\b(\w+)\s*=\s*new\s+(" + "|".join(SENSORS) + r")\s*\(")
+
+
+def unseen_sensors(project):
+    """Decision 536: sensors a file makes that no file registers (``watchSensor``) or gives a mechanism to read by."""
+    from .yagslcfg import _f
+    files = {rel: no_comments(raw) for rel, raw in sorted((getattr(project, "java", None) or {}).items())
+             if "slothtune" not in rel.replace("\\", "/").lower().split("/")}
+    F = []
+    for rel, src in files.items():
+        shown = " ".join(m.group(0) for m in re.finditer(r"\.\s*(?:watchSensor|position|velocity)\([^;]*?(?=;|\.\s*\w+\(\s*\w+\s*->)", src))
+        left = [(n, kind) for n, kind in SENSOR.findall(src) if not re.search(rf"\b{n}\b", shown)]
+        if not left:
+            continue
+        lines = " ".join(f'tune.watchSensor("{n}", {n}::{SENSORS[kind]});' for n, kind in left)
+        many = len(left) > 1
+        F.append(_f("info", "sensor_unseen", f"{os.path.basename(rel)} reads {'sensors' if many else 'a sensor'} Sloth Tune can't show",
+                    f"{'These hold their ports' if many else 'It holds its port'} for the robot code, so bring-up's sensor readout can't open "
+                    f"{'them' if many else 'it'}: unplugged, wired wrong or stuck, it shows up nowhere until something doesn't work.",
+                    {"kind": "manual", "file": rel, "instruction": f"Where the code sets Sloth Tune up, add {lines} "
+                     "Give each the name people call it by."}))
+    return F
+
+
 def findings(project):
     """Rows for the configuration check (:func:`yagslcfg.lint`), one of each kind for a file."""
     from .yagslcfg import _f
-    F = []
+    F = unseen_sensors(project)
     for rel, raw in sorted((getattr(project, "java", None) or {}).items()):
         if "setSetpoint" not in raw and "setReference" not in raw:
             continue

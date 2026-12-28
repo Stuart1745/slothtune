@@ -35,7 +35,6 @@ import devlib as D
 sys.path.insert(0, D.TOOLS)
 PORT = 5810
 STALE = "earlier run of the robot program"      # the laptop's fault, never a part that is missing
-NOT_HERE = ("system_piece", "system_hold")      # they wait for a game piece, and a simulator has none
 BY_HAND = ("capture", "system_limits", "system_home")      # moved by hand: the app asks for it disabled
 ROBOTS = ("Peashooter", "Black team", "Examples")      # Examples: a lift, a pivot, a two-jointed arm, wheels
 START_S = 300          # Gradle's first build of the day
@@ -79,6 +78,12 @@ def plan(lk, only, project):
                 (f"{who}: identify", "system_id", dict(server.id_args(who) or {}, **({"vmax": p["vmax"]} if p.get("vmax") else {})))]
         if by_hand:      # last: nobody holds it at its end here, so its limits are wrong from then on
             out.append((f"{who}: home", "system_home", {"system": i, "end": 0}))
+    # These wait for a game piece, and a simulator has none: only their sequence is checked (decision 537).
+    for n, p in enumerate(lk.pieces()):
+        who = next((s for s in lk.systems() if p.get("motor") in (s.get("motors") or []) and s["kind"] not in ("PIVOT", "ELEVATOR")), None)
+        if who:
+            out.append((f"{p['name']}: calibrate", "system_piece", {"sensor": n, "system": who["index"], "pieces": 1, "goal": who.get("max_velocity") or 1000}))
+    out += [(f"{h.get('motor')}: hold", "system_hold", {"hold": n}) for n, h in enumerate(lk.holds())]
     return [x for x in out if not only or x[1] in only]
 
 

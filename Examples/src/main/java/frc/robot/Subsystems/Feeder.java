@@ -131,6 +131,8 @@ public class Feeder extends SubsystemBase {
         .subsystem(this)
         .motors("Feeder")
         .sparkGains(motor);
+    // The beam break, for bring-up's sensor readout: it can't open a port the code already has.
+    tune.watchSensor("Feeder beam", beam::get);
     // A note sensed through the roller's own current, a second way beside the beam break; and held
     // by a current limit, as in 2024. Both are calibrated on the Systems tab's Game pieces.
     noteByCurrent = tune.currentSensor("Feeder has note", "Feeder");

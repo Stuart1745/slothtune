@@ -3043,7 +3043,8 @@ def _analyze_test(result, gains=None, **kw):
     if test in ("system_piece", "system_hold"):
         from . import piecesense
         rep = piecesense.calibration_report(result) if test == "system_piece" else piecesense.hold_report(result)
-        rep["save"] = [{"file": f, "path": list(p), "value": v} for f, p, v in piecesense.edits(rep.get("suggest"))]
+        rep["save"] = [{"file": f, "path": list(p), "value": v} for f, p, v in piecesense.edits(rep.get("suggest"))
+                       if result.get("env") != "SIM"]     # decision 537: a simulator's number never reaches a robot's file
         return rep
     if test == "spin_ff":
         history = kw.get("history")

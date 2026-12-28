@@ -34,6 +34,32 @@ def sends(volts, mode="kPosition"):
     return f"next.position, ControlType.{mode}, ClosedLoopSlot.kSlot0, {volts}, ArbFFUnits.kVoltage"
 
 
+class Sensors(unittest.TestCase):
+    def rows(self, body, name="Feeder.java"):
+        src = "class Feeder { private final DigitalInput beam = new DigitalInput(0); " + body + " }"
+        return loopcode.findings(types.SimpleNamespace(java={name: src}))
+
+    def test_a_sensor_nobody_registers_is_said_with_its_line(self):
+        f = self.rows("boolean has() { return !beam.get(); }")
+        self.assertEqual([x["id"] for x in f], ["sensor_unseen"])
+        self.assertIn('tune.watchSensor("beam", beam::get);', f[0]["fix"]["instruction"])
+        self.assertEqual(f[0]["level"], "info")
+
+    def test_a_registered_one_is_not(self):
+        self.assertEqual(self.rows('void t() { tune.watchSensor("Feeder beam", beam::get); }'), [])
+        self.assertEqual(self.rows('void t() { tune.watchSensor("Feeder beam", () -> !beam.get()); }'), [])
+        self.assertEqual([x["id"] for x in self.rows('void t() { // tune.watchSensor("x", beam::get);\n }')], ["sensor_unseen"])
+
+    def test_one_a_mechanism_reads_by_shows_on_the_systems_tab(self):
+        src = 'class Arm { Arm() { enc = new DutyCycleEncoder(3); tune.system("Arm", K).position(enc::get).goal(d -> at = d); } }'
+        self.assertEqual(loopcode.findings(types.SimpleNamespace(java={"Arm.java": src})), [])
+
+    def test_the_robots_and_examples_have_none(self):
+        for robot in ("Peashooter", "Black team", "Examples"):
+            p = yagslcfg.Project(os.path.join(REPO, robot))
+            self.assertEqual([f["title"] for f in loopcode.unseen_sensors(p)], [], robot)
+
+
 class Speed(unittest.TestCase):
     def test_a_profile_with_no_speed_volts(self):
         self.assertEqual(ids(), ["loop_no_speed_volts"])

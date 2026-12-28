@@ -105,6 +105,15 @@ class ArmTest(unittest.TestCase):
         self.assertIn("small", r["findings"][0]["why"], "near vertical a piece adds little")
 
 
+class SimulatorTest(unittest.TestCase):
+    def test_a_simulator_has_no_piece_so_no_hold_to_save(self):
+        # Decision 537: it said "hold at 3 A" with nothing in the rollers.
+        r = P.hold_report(dict(hold_run(), env="SIM"))
+        self.assertIn("no piece to hold", r["summary"])
+        self.assertNotIn("suggest", r)
+        self.assertIn("suggest", P.hold_report(dict(hold_run(), env="BLOCKS")))
+
+
 class HoldTest(unittest.TestCase):
     def test_slipped_then_held_with_a_margin(self):
         r = P.hold_report(hold_run())
