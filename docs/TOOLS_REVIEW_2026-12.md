@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 538)
+## Through the night (2026-12-26 to 27, decisions 475 to 541)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1083,6 +1083,9 @@ Looked at and left alone, so nobody chases them again:
   theirs, so a restart never sets it off. A library that speaks another protocol ends the connection
   with the reason. It never happens during a test or a tune, never starts one, and where the robot is
   gets asked again. *Checked against a stand-in robot, not a real one.*
+- **541. Keep trying.** Connect gave a robot six seconds to answer, so one still starting up needed the
+  button pressed over and over. When nothing answers, **Keep trying** now tries every few seconds until
+  the robot does. The button at the top says Stop trying meanwhile, and closing the page ends it.
 
 ## When the robots are back, in order
 

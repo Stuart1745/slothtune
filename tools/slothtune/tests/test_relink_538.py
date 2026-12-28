@@ -181,6 +181,59 @@ class WithARobot(unittest.TestCase):
         self.assertIsNone(self.S.link)
         self.assertEqual(self.S.relinked["n"], 0)
 
+    def test_keep_trying_connects_when_the_robot_answers(self):
+        """Decision 541."""
+        with mock.patch.object(L.RobotLink, "wait_connected", lambda lk, timeout=6.0, w=L.RobotLink.wait_connected: w(lk, 0.5)):
+            r = server.api_connect({"target": "host", "host": "127.0.0.1", "keep": True})
+            self.assertEqual((r["ok"], r["trying"]), (True, True))
+            self.assertTrue(server.api_state(None)["waiting"])
+            time.sleep(1.5)
+            self.assertIsNone(self.S.link)
+            self.robot = Robot(L.NT_PORT)
+            self.assertTrue(self.until(lambda: self.S.relinked["n"] == 1))
+        self.assertEqual(self.S.relinked["why"], "waited")
+        self.assertFalse(standardnt.is_readonly(self.S.link))
+        self.assertTrue(self.until(lambda: not server.api_state(None)["waiting"]))
+
+    def test_only_a_robot_that_did_not_answer_is_worth_trying_again(self):
+        self.robot = Robot(L.NT_PORT, protocol=C.PROTOCOL_VERSION + 1)
+        r = server.api_connect({"target": "host", "host": "127.0.0.1"})
+        self.assertEqual((r["ok"], r["retry"]), (False, False))
+        self.robot.end()
+        with mock.patch.object(L.RobotLink, "wait_connected", lambda lk, timeout=6.0: False):
+            r = server.api_connect({"target": "host", "host": "127.0.0.1"})
+        self.assertEqual((r["ok"], r["retry"]), (False, True))
+        self.assertIsNone(self.S.wanted)
+
+    def test_stop_trying_stops(self):
+        self.S.keep_trying("host", "127.0.0.1")
+        time.sleep(0.5)     # in the middle of a try
+        self.S.disconnect()
+        self.assertTrue(self.until(lambda: not self.S.relinking, 12))
+        self.assertEqual(self.S.relinked["n"], 0, "nothing to say: a person stopped it")
+        self.assertFalse(self.S.waiting)
+        self.robot = Robot(L.NT_PORT)
+        time.sleep(1)
+        self.assertIsNone(self.S.link)
+
+    def test_a_connect_meanwhile_is_not_undone_by_the_old_try(self):
+        self.S.keep_trying("host", "127.0.0.1")
+        old = self.S.relinker
+        self.S.keep_trying("host", "127.0.0.1")
+        time.sleep(0.2)
+        self.assertIsNot(self.S.relinker, old)
+        with self.S.lock:
+            self.robot = Robot(L.NT_PORT)
+            self.assertTrue(self.S.connect("host", "127.0.0.1"))
+        link = self.S.link
+        self.assertTrue(self.until(lambda: not self.S.relinking, 12))
+        self.assertIs(self.S.link, link)
+
+    def test_it_ends_after_the_page_closes(self):
+        self.S.keep_trying("host", "127.0.0.1")
+        self.S.last_poll = time.monotonic() - 61
+        self.assertTrue(self.until(lambda: not self.S.relinking, 12))
+
     def test_the_page_is_told_the_robot_dropped(self):
         self.connect()
         self.assertFalse(server.api_state(None)["lost"])
@@ -194,7 +247,7 @@ class ThePage(unittest.TestCase):
     def test_it_says_each(self):
         with open(os.path.join(WEB, "app.js"), encoding="utf-8") as fh:
             app = fh.read()
-        for part in ("· reconnecting`", "The robot is back: connected again.", "The robot came back with different code",
+        for part in ("· reconnecting`", "The robot is back: connected again.", "The robot runs a different version",
                      "library running now: connected in full."):
             self.assertIn(part, app)
 

@@ -429,21 +429,31 @@ $("#target").onchange = () => {
   $("#team").hidden = $("#target").value !== "robot";
 };
 $("#connect").onclick = async () => {
-  if (App.connected()) {
+  if (App.connected() || App.state.waiting) {
+    const was = App.connected();
     await App.api("/api/disconnect", {});
-    App.toast("Disconnected.");
+    App.state.waiting = false;
+    App.toast(was ? "Disconnected." : "Stopped trying.");
     return;
   }
   $("#connect").disabled = true;
   $("#connect").textContent = "Connecting…";  // paintHeader leaves the label alone while disabled
-  const r = await App.api("/api/connect", { target: $("#target").value, host: $("#host").value,
-    team: $("#target").value === "robot" ? $("#team").value.trim() : "" });
+  const to = { target: $("#target").value, host: $("#host").value,
+    team: $("#target").value === "robot" ? $("#team").value.trim() : "" };
+  const r = await App.api("/api/connect", to);
   $("#connect").disabled = false;
   if (!r.ok) App.modal(`<h2>Could not connect</h2><p>${esc(r.error)}</p>
       <p class="hint">Robot code must be running with Sloth Tune in it: deploy it with
       <code>py -3.12 tools/slothtune robot deploy --project &lt;robot&gt;</code>, or start the simulator. With the robot on one network and the internet (or a VPN) on another, check how this laptop routes them.</p>
-      <div class="row"><button class="btn primary" id="cc-net" data-tip="net.check">Check the networks</button>
+      <div class="row">${r.retry ? `<button class="btn primary" id="cc-keep" data-tip="connect.keep">Keep trying</button>` : ""}
+        <button class="btn" id="cc-net" data-tip="net.check">Check the networks</button>
         <button class="btn" onclick="App.closeModal()">Close</button></div>`, root => {
+        const keep = $("#cc-keep", root);
+        if (keep) keep.onclick = async () => {
+          App.closeModal();
+          const k = await App.api("/api/connect", { ...to, keep: true });
+          if (!k.ok) App.toast(k.error, 6000); else App.state.waiting = true;
+        };
         $("#cc-net", root).onclick = () => { App.closeModal(); checkNetworks(); };
       });
   else {
@@ -477,10 +487,10 @@ function sayRelinked() {
   const st = App.state, r = st.relinked || { n: 0 };
   const fresh = relinkSeen !== null && r.n !== relinkSeen;
   relinkSeen = r.n;
-  if (fresh && r.error) App.modal(`<h2>The robot came back with different code</h2><p>${esc(r.error)}</p>
+  if (fresh && r.error) App.modal(`<h2>The robot runs a different version</h2><p>${esc(r.error)}</p>
     <div class="row"><button class="btn" onclick="App.closeModal()" autofocus>Close</button></div>`);
   else if (fresh && App.connected()) {
-    App.toast(st.readonly ? st.readonly_why : "The robot's code has Sloth Tune's library running now: connected in full.", st.readonly ? 14000 : 6000);
+    App.toast(st.readonly ? st.readonly_why : r.why === "waited" ? "It answered: connected." : "The robot's code has Sloth Tune's library running now: connected in full.", st.readonly ? 14000 : 6000);
     if (!st.readonly) { App.syncNumbers(); refreshLint(); }
   } else if (wasLost && App.connected()) App.toast("The robot is back: connected again.");
   wasLost = !!st.lost && !st.relinking;
@@ -982,9 +992,9 @@ function paintHeader() {
   const on = App.connected();
   const btn = $("#connect");
   // Written only when it changes: this runs ten times a second.
-  const btnWord = on ? "Disconnect" : "Connect";
+  const btnWord = on ? "Disconnect" : st.waiting ? "Stop trying" : "Connect";
   if (!btn.disabled && btn.textContent !== btnWord) btn.textContent = btnWord;
-  btn.classList.toggle("primary", !on);  // when nothing is connected, Connect is the one thing to do
+  btn.classList.toggle("primary", !on && !st.waiting);  // when nothing is connected, Connect is the one thing to do
   // Connected, what it is connected to is the chips' to say (the robot's name, Simulator), and the
   // choice can't change until Disconnect: it gives its room back, so the header stays one row at
   // 1536 px with every chip (decision 154). It is back the moment the link drops.
@@ -1012,7 +1022,7 @@ function paintHeader() {
     setChip($("#bus-chip"), ...busChip(live));
   } else {
     setChip($("#mode-chip"), on ? "Connected · waiting for data"
-      : st.relinking ? "Connecting again…" : st.lost ? `Lost the ${st.target === "sim" ? "simulator" : "robot"} · reconnecting` : "Not connected", !on && st.lost ? "warn" : "");
+      : st.waiting ? `Waiting for the ${($("#target").value === "sim") ? "simulator" : "robot"} to answer…` : st.relinking ? "Connecting again…" : st.lost ? `Lost the ${st.target === "sim" ? "simulator" : "robot"} · reconnecting` : "Not connected", !on && st.lost ? "warn" : "");
     setChip($("#bus-chip"), "Voltage –", "", "–");
   }
   if (typeof Battery !== "undefined") Battery.paintChip(on && live, st.robot);

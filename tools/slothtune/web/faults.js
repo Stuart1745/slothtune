@@ -94,7 +94,7 @@ const Offline = (() => {
     if (b.hasAttribute("data-netcheck")) { App.checkNetworks(); return; }
     const target = $("#target");
     if (b.dataset.connect && target) { target.value = b.dataset.connect; target.dispatchEvent(new Event("change")); }
-    if (!App.connected()) $("#connect").click();
+    if (!App.connected() && !App.state.waiting) $("#connect").click();
   });
   return { html };
 })();

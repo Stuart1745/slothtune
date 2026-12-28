@@ -174,6 +174,9 @@ class Session:
         # when the robot's code comes back with something else in it; and each time that has happened.
         self.wanted = None
         self.relinking = False
+        self.refused = None         # the "how" a library with another protocol ended
+        self.relinker = None        # the "how" being tried: a newer Connect's own try is never ended by an older one
+        self.waiting = False        # decision 541: it is a first connection being tried until the robot answers
         self.no_library_since = None
         self.relinked = {"n": 0, "why": "", "error": ""}
         # What the robot keeps reporting: its console (a real roboRIO) and its alerts, counted.
@@ -272,6 +275,7 @@ class Session:
         from . import link as L
 
         self.disconnect()
+        self.refused = None
         self.wanted = how = how or {"target": target, "host": host, "readonly": readonly, "team": team}
         if L.ntcore is None:
             self.connect_error = L.INSTALL_HINT
@@ -300,7 +304,7 @@ class Session:
         proto = lk.get("int", C.PROTOCOL)
         if proto != C.PROTOCOL_VERSION:
             lk.close()
-            self.wanted = None          # trying again can't change it: only a deploy can
+            self.wanted, self.refused = None, how   # trying again can't change it: only a deploy can
             self.connect_error = (f"Robot speaks protocol {proto}, this tool {C.PROTOCOL_VERSION}: the robot code "
                                   "and this tool come from different versions of Sloth Tune. Deploy the robot code "
                                   "with this one (py -3.12 tools/slothtune robot deploy --project <robot>), so the "
@@ -351,9 +355,17 @@ class Session:
         why = self.misfit()
         if not why or self.test_state.get("running") or _test_under_way():
             return False
-        self.relinking, self.no_library_since = True, None
+        self.relinking, self.relinker, self.no_library_since = True, self.wanted, None
         threading.Thread(target=self._relink, args=(self.wanted, why), name="slothtune-relink", daemon=True).start()
         return True
+
+    def keep_trying(self, target, host=None, readonly=False, team=None):
+        """Decision 541: Connect, tried until the robot answers (one still starting up). It ends when the robot
+        answers, on Disconnect or another Connect, or a minute after the page closes."""
+        self.disconnect()
+        self.wanted = {"target": target, "host": host, "readonly": readonly, "team": team}
+        self.relinking, self.waiting, self.relinker = True, True, self.wanted
+        threading.Thread(target=self._relink, args=(self.wanted, "waited"), name="slothtune-relink", daemon=True).start()
 
     def _relink(self, how, why):
         try:
@@ -362,18 +374,20 @@ class Session:
                     if self.wanted is not how:
                         return          # disconnected, or connected to something else, meanwhile
                     ok = self.connect(**how, how=how)
-                    if ok or (self.wanted is None and self.connect_error):
+                    if ok or self.refused is how:
                         self.relinked = {"n": self.relinked["n"] + 1, "why": why if ok else "version",
                                          "error": "" if ok else self.connect_error}
                         return
                 # It went away in between: keep trying while the page is still open.
                 if time.monotonic() - self.last_poll > 60:
+                    self.wanted = None
                     return
                 time.sleep(2.0)
         except Exception:  # noqa: BLE001 - the page still has its Connect button
             _trace()
         finally:
-            self.relinking = False
+            if self.relinker is how:    # else a newer one is trying, and these are its
+                self.relinking, self.waiting, self.relinker = False, False, None
 
     def disconnect(self):
         self.wanted = None
@@ -698,10 +712,13 @@ def api_connect(body):
             return {"ok": False, "error": "A team number is digits only, like 1745."}
         if team is not None and not 0 < team < 100000:
             return {"ok": False, "error": "A team number is 1 to 99999."}
+        if body.get("keep"):
+            S.keep_trying(body.get("target", "robot"), body.get("host"), readonly=bool(body.get("readonly")), team=team)
+            return {"ok": True, "trying": True}
         ok = S.connect(body.get("target", "robot"), body.get("host"), readonly=bool(body.get("readonly")), team=team)
         if not ok:
             S.wanted = None
-    return {"ok": ok, "error": S.connect_error,
+    return {"ok": ok, "error": S.connect_error, "retry": not ok and S.refused is None,
             "address": (S.link.connected_to() if ok and hasattr(S.link, "connected_to") else ""),
             "readonly": bool(ok and standardnt.is_readonly(S.link)),
             "message": standardnt.why(S.link) if ok else ""}
@@ -1330,7 +1347,7 @@ def api_state(_):
           "last_run": S.last_run, "connect_error": S.connect_error, "where_asked": S.where_asked,
           "where_kept": S.where_kept,
           # Decision 538: the robot dropped and this is still trying; and each time it connected afresh.
-          "lost": bool(S.relinking or (S.link is not None and not S.link.is_connected())), "relinking": S.relinking,
+          "lost": bool(S.relinking or (S.link is not None and not S.link.is_connected())), "relinking": S.relinking, "waiting": S.waiting,
           "relinked": S.relinked,
           # Decision 160: Tune's "Run on" names the robot it runs on ("Robot 1745"), from the project.
           "team": L.team_from_project(S.project.path) if S.project else None,
