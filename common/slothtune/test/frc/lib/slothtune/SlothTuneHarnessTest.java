@@ -807,6 +807,38 @@ class SlothTuneHarnessTest {
   }
 
   @Test
+  void aCommandLinesTestRunsOnThePagesHoldAndStopsIfThePageGoes() {
+    // The session's steps: a command starts the test, a person holds Hold to run on the page.
+    onTheField();
+    Laptop page = new Laptop("aaaa1111");
+    page.hold.set(false);
+    DoublePublisher beat = nt.getDoubleTopic(SlothTuneTopics.CLIENT + "cccc3333/Heartbeat").publish();
+    double[] n = {0};
+    java.util.function.BiConsumer<Integer, Boolean> run = (loops, pageThere) -> {
+      for (int i = 0; i < loops; i++) {
+        beat.set(++n[0]);
+        if (pageThere) {
+          loopWith(1, page);
+        } else {
+          loopWith(1);
+        }
+      }
+    };
+    run.accept(2, true);
+    nt.getStringTopic(SlothTuneTopics.CMD_LAPTOP).publish().set("cccc3333:" + (seq + 1));
+    send("spin", "ALL");
+    run.accept(10, true);
+    assertEquals(SlothTune.State.WAITING, tune.state(), ackMessage() + tune.message());
+    page.hold.set(true);
+    guiDeadman.set(true);
+    run.accept(10, true);
+    assertEquals(SlothTune.State.RUNNING, tune.state(), tune.message());
+    run.accept(40, false); // the page's laptop drops with the button held
+    assertEquals(SlothTune.State.ABORTED, tune.state());
+    assertTrue(tune.message().contains("Deadman released"), tune.message());
+  }
+
+  @Test
   void twoLaptopsCommandsAtOnceAreRefusedNotMixed() {
     onTheField();
     Laptop a = new Laptop("aaaa1111");

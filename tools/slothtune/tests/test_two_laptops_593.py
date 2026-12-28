@@ -50,6 +50,14 @@ class TwoLaptops(unittest.TestCase):
         self.assertNotEqual(a.laptop, b.laptop)
         subs = {lk: (self.srv.getDoubleTopic(f"{C.CLIENT}{lk.laptop}/Heartbeat").subscribe(-1.0),
                      self.srv.getBooleanTopic(f"{C.CLIENT}{lk.laptop}/Deadman").subscribe(False)) for lk in self.links}
+        # Decision 595: a command line has no hold of its own, and writes none: its test takes a page's.
+        cli = L.RobotLink(["127.0.0.1"], client_name="slothtune-cli")
+        self.addCleanup(cli.close)
+        self.assertTrue(cli.wait_connected(8))
+        cli_beat = self.srv.getDoubleTopic(f"{C.CLIENT}{cli.laptop}/Heartbeat").subscribe(-1.0)
+        cli.start_heartbeat()
+        self.assertTrue(self.until(lambda: cli_beat.get() > 3))
+        self.assertFalse(self.srv.getBooleanTopic(f"{C.CLIENT}{cli.laptop}/Deadman").exists())
         for lk in self.links:
             lk.set_gui_deadman(False)
             lk.start_heartbeat()

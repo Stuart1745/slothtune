@@ -2102,8 +2102,9 @@ public final class SlothTune {
 
   /** Hold to run on a laptop that is there: while a test runs, the one that started it (decision 593). */
   private boolean laptopHolds(double now) {
-    return (ownerLaptop.known() ? ownerLaptop.held() : guiDeadman.get())
-        && heartbeatAgeS(now) < config.limits.heartbeatTimeoutS;
+    double timeoutS = config.limits.heartbeatTimeoutS;
+    return ownerLaptop.known() ? ownerLaptop.held(now, timeoutS, guiDeadman::get)
+        : guiDeadman.get() && now - lastHeartbeatS < timeoutS;
   }
 
   private SafetySupervisor.Inputs gatherInputs(double now) {

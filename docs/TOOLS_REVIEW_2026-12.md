@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 594)
+## Through the night (2026-12-26 to 27, decisions 475 to 595)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1326,6 +1326,10 @@ Looked at and left alone, so nobody chases them again:
 - **594. A second laptop connecting doesn't stop the first one's test.** Connecting always told the robot "where it is: not set", so that a
   person says it again. With another laptop's page open on the robot that ended the test it was running. Now the second laptop takes the
   answer the first one gave, and says so. With nobody else there it still asks. It needs no deploy. Recommendation: keep.
+- **595. A command's test takes the page's Hold to run (a mistake in 593, mended before any robot had it).** The session's steps start a test
+  from a command while a person holds the button on the page. To the robot those are two laptops, so 593 left the test waiting for a hold
+  that never counted. A command has no button, so its test now takes the hold of any page that is there, and stops if that page goes. It
+  takes the same deploy as 593. Recommendation: keep.
 
 ## When the robots are back, in order
 
