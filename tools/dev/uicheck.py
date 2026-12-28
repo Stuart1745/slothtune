@@ -8,6 +8,9 @@
 The sizes are the two the UI must fit with no page scroll and no sideways scroll: 1920x940 (the laptop's
 own 1920x1080 panel, less the browser) and 1536x740 (125% scaling). One line per size, mode and scheme;
 a failing line names each tab and how far it overflows (down x across, in px). Page errors are listed.
+In light, every page inside a tab is opened too (decision 580: Troubleshoot's Status lights scrolled the page
+and only its first page was ever looked at). While they are, whatever the page sends is refused, so a
+check never changes a setting.
 The app it starts uses a scratch checklist file, so nothing on record changes.
 """
 import argparse
@@ -24,6 +27,35 @@ import devlib as D  # noqa: E402
 SIZES = ((1920, 940), (1536, 740))
 TABS = "[...document.querySelectorAll('main section.tab')].map(s => s.id.slice(4))"
 FIT = "() => [document.scrollingElement.scrollHeight - innerHeight, document.scrollingElement.scrollWidth - innerWidth]"
+
+
+# The buttons that switch what a tab shows: each group's, but not a motion button's.
+INSIDE = """tab => [...document.querySelectorAll('#tab-' + tab + ' .seg button')].filter(b => b.offsetParent && !b.disabled
+  && !b.classList.contains('moves')).map(b => [b.id, JSON.stringify(b.dataset), b.innerText.trim().split('\\n')[0].slice(0, 30)])"""
+PRESS = """([tab, id, data, text]) => { const b = [...document.querySelectorAll('#tab-' + tab + ' .seg button')].find(b => b.offsetParent
+  && b.id === id && JSON.stringify(b.dataset) === data && b.innerText.trim().startsWith(text)); if (b) b.click(); return !!b; }"""
+
+
+def inside(pg, tab, fails):
+    """Opens every page inside ``tab``, and the ones inside those, and adds each that doesn't fit to ``fails``."""
+    done = set()
+    for _ in range(60):
+        todo = [x for x in pg.evaluate(INSIDE, tab) if tuple(x) not in done]
+        if not todo:
+            return
+        done.add(tuple(todo[0]))
+        pg.evaluate(PRESS, [tab, *todo[0]])
+        pg.wait_for_timeout(150)
+        down, across = pg.evaluate(FIT)
+        if down > 0 or across > 0:
+            fails.append((f"{tab} > {todo[0][2]}", down, across))
+
+
+def refuse(route):
+    if route.request.method == "GET":
+        route.continue_()
+    else:
+        route.fulfill(status=200, content_type="application/json", body='{"ok": false, "error": "The page check sends nothing."}')
 
 
 def free_port():
@@ -88,6 +120,14 @@ def check(port, connect, shots, schemes, modes):
                             if shots:
                                 os.makedirs(shots, exist_ok=True)
                                 pg.screenshot(path=os.path.join(shots, f"{tab}_{w}x{h}_{mode}_{scheme}.png"))
+                    if scheme == "light":
+                        fails = []
+                        ctx.route("**/api/**", refuse)
+                        for tab in pg.evaluate(TABS):
+                            pg.evaluate(f"App.show('{tab}')")
+                            pg.wait_for_timeout(200)
+                            inside(pg, tab, fails)
+                        bad += [f"{name} {down}x{across}" for name, down, across in fails]
                     where = f"{w}x{h} {mode:5s} {scheme:5s}" + (" connected" if connect else "")
                     s.line("fail" if bad else "ok", f"{where}: " + ("; ".join(bad) if bad else "every tab fits"))
                     ctx.close()

@@ -484,7 +484,7 @@ const Trouble = (() => {
   // beside the grouped list was two ways in to the same problems. The switch carries the messages'
   // count, red while an error keeps happening.
   let homeView = "symptoms";
-  const LIST_VIEWS = ["symptoms", "all", "quality", "logs", "field", "history"];
+  const LIST_VIEWS = ["symptoms", "all", "quality", "logs", "field", "history", "lights"];
   // From the logs (decision 310b, Stuart 12-11: "a version of the match log checker inside of the
   // troubleshooting tab ... while we are troubleshooting things in the shop"): logcheck.js, the same
   // checker as the Checklist's Post-flight, worded for logs, the issue list left and the issue it opens

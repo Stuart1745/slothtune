@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 579)
+## Through the night (2026-12-26 to 27, decisions 475 to 580)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1263,6 +1263,11 @@ Looked at and left alone, so nobody chases them again:
   to run for it: the robot waited for a hold that only a controller could give. The robot itself always asked for the hold, so nothing
   could move without one. A test now compares the page's list with the robot code's.
   Recommendation: keep.
+- **580. Every button pressed.** A script pressed every button on every tab, with no robot, on the Peashooter simulator and on one with
+  mechanisms, with everything the page sent refused; it then walked all 38 Troubleshoot problems. Every refusal was said on the page.
+  Two faults: "Read them all" in Utilities stopped with an error nobody saw when the read was refused, and Troubleshoot's Status lights
+  scrolled the page by a few pixels on the smaller laptop screen. Both are fixed, and the page check run after a change to the page now
+  opens the pages inside each tab too, not only the first. Recommendation: keep.
 
 ## When the robots are back, in order
 

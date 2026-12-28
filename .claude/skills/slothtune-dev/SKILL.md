@@ -21,7 +21,7 @@ failure: read its lines, not raw tool output. Run them with `py -3.12`.
    After any change to an auto-tuner: `tools/dev/rehearse.py --tunes` (about an hour; `--only shoulder` for one).
    After any change to the robot library or a test: `tools/dev/rehearse.py` runs every test on both robots'
    simulators (~15 min; `--only steer_step,spin`, `--robot NAME`).
-   After any web change: `tools/dev/uicheck.py` (every tab at 1920x940 and 1536x740, mouse and touch,
+   After any web change: `tools/dev/uicheck.py` (every tab, and every page inside one, at 1920x940 and 1536x740, mouse and touch,
    light and dark: no page or sideways scroll).
 5. **Simulator:** `py -3.12 tools/slothtune robot sim --headless --ds --offline --project P` (run it in
    the background), then `py -3.12 tools/slothtune fakeds --check` for the sticks on both alliances, and

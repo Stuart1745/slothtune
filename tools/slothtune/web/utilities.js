@@ -148,7 +148,9 @@
     b.disabled = true;
     b.textContent = "Reading…";
     try {
-      last = await App.api("/api/util/teams", { typed: typed(), radio_password: $("#ut-r-pw", root).value });
+      const r = await App.api("/api/util/teams", { typed: typed(), radio_password: $("#ut-r-pw", root).value });
+      if (!r || !r.table) { App.toast((r && r.error) || "Couldn't read them. Try again.", 7000); return; }
+      last = r;
       paintTable(last.table);
       paintController(last.controller);
       paintRadio(last.radio);
