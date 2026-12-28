@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 561)
+## Through the night (2026-12-26 to 27, decisions 475 to 562)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1193,6 +1193,11 @@ Looked at and left alone, so nobody chases them again:
   the Deploy window said nothing about it. It now lists the errors in the files as they are at that moment, with a button to the
   check, and its own button says "Deploy anyway". `slothtune robot deploy` prints the same lines. Neither refuses. Warnings stay
   in the Config tab. Recommendation: keep.
+- **562. A named command registered too late.** PathPlannerLib looks a name up at the moment it builds the auto (read from its 2026.1.2
+  classes) and puts a command that does nothing in place of one it doesn't have yet. The PathPlanner check now follows the order the code
+  starts in (fields, then the constructor, with a method counted where the constructor calls it) and says which names are registered after
+  the auto that uses them is built. It speaks only when one file does both and the order can be followed. Two wrong answers went with it: a
+  registration that is commented out counted as registered, and a name given by a constant or a map was called never registered.
 
 ## When the robots are back, in order
 

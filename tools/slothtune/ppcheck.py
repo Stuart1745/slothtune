@@ -11,8 +11,8 @@ or overshoots. This checks, in four parts:
    (``MAX_SPEED``), and the measured mass and moment of inertia in ``slothtune.json``.
 2. **The limits in the paths**: the default and per-path speed, acceleration and turn limits,
    against what this robot can physically do. A limit above that is a promise the robot can't keep.
-3. **Named commands**: every one an auto or event marker uses must be registered in the code;
-   PathPlanner skips an unregistered one with only a console warning.
+3. **Named commands**: every one an auto or event marker uses must be registered in the code, before
+   the auto is built (decision 562); PathPlanner skips one it doesn't know yet with only a console warning.
 4. **Names**: every path an auto uses, and every auto or path the code loads by name, must exist.
 
 The robot model can be written to match (``fixes``); paths are the students' designs, so their
@@ -28,6 +28,7 @@ import os
 import re
 
 from . import units as U
+from .codelines import no_comments
 from . import yagslcfg as Y
 
 G = 9.81
@@ -178,6 +179,76 @@ def _limits(where, c, cap, F):
                   "why": "The robot will be asked for whatever the path needs. Fine for testing, not for a match."})
 
 
+REGISTER = re.compile(r'NamedCommands\s*\.\s*registerCommand\(\s*(?:"([^"]+)")?')
+BUILDS = re.compile(r'\b(?:AutoBuilder\s*\.\s*(buildAutoChooser\w*|buildAuto)|new\s+(PathPlannerAuto)|'
+                    r'PathPlannerPath\s*\.\s*(fromPathFile))\s*\(\s*(?:"([^"]*)")?')
+METHOD = re.compile(r"\b(?:void|[A-Z]\w*(?:<[^;{}()]*>)?)\s+(\w+)\s*\([^;{}()]*\)\s*(?:throws\s+[\w.,\s]+)?\{")
+
+
+def _end(src, i):
+    """Where the brace opened just before ``i`` closes."""
+    depth = 1
+    while i < len(src) and depth:
+        depth += {"{": 1, "}": -1}.get(src[i], 0)
+        i += 1
+    return i
+
+
+def _starts_up(src, name):
+    """Puts the places of a file (comments out) in the order the robot reaches them as it starts, or None for
+    a place this can't follow: ``f(pos)``. Fields come first, then the constructor (or robotInit), with a method
+    of the same file counted where the constructor calls it."""
+    made = re.search(rf"\bpublic\s+{re.escape(name)}\s*\([^;{{}}]*?\)\s*\{{", src) \
+        or re.search(r"\bvoid\s+robotInit\s*\(\s*\)\s*\{", src)
+    body = (made.end(), _end(src, made.end())) if made else None
+    methods = [(m.end(), _end(src, m.end()), m.group(1)) for m in METHOD.finditer(src)]
+
+    def at(pos):
+        # Inside a lambda it runs later, whenever that is.
+        if "->" in src[max(src.rfind(c, 0, pos) for c in ";{}") + 1:pos]:
+            return None
+        if body and body[0] <= pos < body[1]:
+            return 1, pos
+        inside = next((n for a, b, n in methods if a <= pos < b), None)
+        if inside:
+            called = [m.start() for m in re.finditer(rf"(?<![\w.])(?:this\s*\.\s*)?{inside}\s*\(", src)
+                      if body and body[0] <= m.start() < body[1]]
+            return (1, called[0]) if len(called) == 1 else None
+        return (0, pos) if not body or pos < body[0] or pos >= body[1] else None
+    return at
+
+
+def late_names(java, by_auto, by_path):
+    """Decision 562: the names a file registers only after it builds an auto or path that uses them:
+    ``[{"name", "file", "built"}]``. PathPlannerLib looks each name up as it builds (2026.1.2,
+    ``CommandUtil.namedCommandFromData``) and puts a command that does nothing in place of one it doesn't
+    have yet. Said only where one file does both and its order can be followed."""
+    out, seen = [], {}
+    files = {rel: no_comments(src) for rel, src in sorted(java.items())}
+    for src in files.values():
+        for x in REGISTER.findall(src):
+            seen[x] = seen.get(x, 0) + 1
+    for rel, src in files.items():
+        if "NamedCommands" not in src or not BUILDS.search(src):
+            continue
+        at = _starts_up(src, os.path.splitext(os.path.basename(rel))[0])
+        first = {}
+        for m in BUILDS.finditer(src):
+            when, how, which = at(m.start()), m.group(1) or m.group(2) or m.group(3), m.group(4)
+            if when is None:
+                continue
+            uses = (set().union(*by_auto.values()) if how.startswith("buildAutoChooser") and by_auto else
+                    (by_path if how == "fromPathFile" else by_auto).get(which, ()))
+            for x in uses:
+                if x not in first or when < first[x][0]:
+                    first[x] = (when, how)
+        for m in REGISTER.finditer(src):
+            x, when = m.group(1), at(m.start())
+            if x in first and seen[x] == 1 and when is not None and when > first[x][0]:
+                out.append({"name": x, "file": rel, "built": first[x][1]})
+    return out
+
+
 def check(project):
     """Every finding, the robot-model rows, and the fixes: ``{"rows", "findings", "fixes", ...}``."""
     base = _pp_dir(project)
@@ -227,7 +298,7 @@ def check(project):
                                            "maxAcceleration": pp.get("defaultMaxAccel"),
                                            "maxAngularVelocity": pp.get("defaultMaxAngVel"),
                                            "maxAngularAcceleration": pp.get("defaultMaxAngAccel")}, cap, F)
-    named_used = {}
+    named_used, by_auto, by_path, auto_paths = {}, {}, {}, {}
     for name, f in sorted(paths.items()):
         try:
             d = _read(f)
@@ -243,6 +314,7 @@ def check(project):
             _walk(mk.get("command"), n, p)
             for x in n:
                 named_used.setdefault(x, set()).add(f"path '{name}'")
+                by_path.setdefault(name, set()).add(x)
     for f in autos:
         name = os.path.splitext(os.path.basename(f))[0]
         try:
@@ -254,16 +326,28 @@ def check(project):
         _walk(d.get("command"), n, p)
         for x in n:
             named_used.setdefault(x, set()).add(f"auto '{name}'")
+        by_auto[name] = set(n).union(*(by_path.get(x, set()) for x in p))
         for x in sorted(set(p) - set(paths)):
             F.append({"level": "error", "kind": "names", "title": f"Auto '{name}' uses path '{x}', which doesn't exist",
                       "why": "The auto fails to load. Renamed or deleted in the PathPlanner app?"})
-    registered = set(re.findall(r'NamedCommands\.registerCommand\(\s*"([^"]+)"', code))
+    plain = no_comments(code)      # one somebody turned off isn't registered (562)
+    registered = set(REGISTER.findall(plain)) - {""}
+    # Names given by a constant, a loop or a map can't be read here, so "never registers it" may be wrong.
+    unread = "" in REGISTER.findall(plain) or re.search(r"NamedCommands\s*\.\s*registerCommands\s*\(", plain)
     # Names the team keeps unregistered on purpose ("Shoot B", decision 16) stay listed, as warnings,
     # so CI's PathPlanner check isn't red on every run and then ignored.
     known = set(((project.data.get("slothtune.json") or {}).get("pathplanner") or {}).get("knownUnregistered") or [])
     for x in sorted(set(named_used) - registered):
         # Never suggest renaming it: only the auto's author knows which command it means (the team
         # keeps "Shoot B" by name for exactly that reason).
+        if unread and x not in known:
+            if not re.search(rf'"{re.escape(x)}"', plain):
+                F.append({"level": "warn", "kind": "names",
+                          "title": f"Named command '{x}' is used by {', '.join(sorted(named_used[x]))} and isn't in the code by that name",
+                          "why": "The code registers some names by a constant, a loop or a map, so this one may be among them, but "
+                                 "its text is nowhere in the code. If it isn't registered, that step of the auto does nothing: "
+                                 "names are case- and space-sensitive."})
+            continue
         F.append({"level": "warn" if x in known else "error", "kind": "names",
                   "title": f"Named command '{x}' is used by {', '.join(sorted(named_used[x]))} but the code never registers it"
                            + (" (kept on purpose: slothtune.json knownUnregistered)" if x in known else ""),
@@ -273,6 +357,17 @@ def check(project):
                             if x in known else
                             "does nothing. Ask whoever wrote the auto which command it means, then register it in "
                             "the robot code with NamedCommands.registerCommand. This doesn't affect swerve tuning.")})
+    late = late_names(project.java, by_auto, by_path)
+    for rel in dict.fromkeys(r["file"] for r in late):
+        mine = [r for r in late if r["file"] == rel]
+        names, many = ", ".join(f"'{r['name']}'" for r in mine), len(mine) > 1
+        F.append({"level": "error", "kind": "names",
+                  "title": f"{os.path.basename(rel)} registers {names} after {mine[0]['built']} has already built "
+                           f"the auto that uses {'them' if many else 'it'}",
+                  "why": f"PathPlanner looks a name up as it builds the auto. It didn't know {'these' if many else 'this one'} yet, "
+                         f"so {'those steps do' if many else 'that step does'} nothing, and the only sign is one warning as the code "
+                         f"starts. Move {'the NamedCommands.registerCommand lines' if many else 'the NamedCommands.registerCommand line'} "
+                         f"above {mine[0]['built']}."})
     for x in sorted(registered - set(named_used)):
         F.append({"level": "info", "kind": "names", "title": f"Named command '{x}' is registered but no auto uses it",
                   "why": "Harmless; listed so a typo on either side is easy to spot."})
