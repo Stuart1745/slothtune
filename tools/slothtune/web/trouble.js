@@ -1059,7 +1059,7 @@ const Trouble = (() => {
       ? `<table class="t ts-ran"><thead><tr><th>Path</th><th class="num">Off by</th><th class="num">Turned</th><th></th></tr></thead><tbody>${rows}</tbody></table><span>${e.far
         ? "The robot knew it was off, so it didn't follow the path."
         : "By its own position it got there. If it stood somewhere else, it was lost: set down wrong, or its wheels or gyro misled it."}</span>`
-      : `<span>No path in it ran to its end with its file in this project, so there is nothing to compare.</span>`}`;
+      : `<span>${r.edited ? "Its path files were saved after this log, so they may not be the paths it drove. Run the auto again to compare." : "No path in it ran to its end with its file in this project, so there is nothing to compare."}</span>`}`;
   }
   const LOG_HTML = { steps: stepsHtml, ends: endsHtml };
   async function loadSteps() {

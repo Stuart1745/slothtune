@@ -48,7 +48,7 @@ DRIFT_ENDS = 3        # the first and the last this many are compared
 EVIDENCE = 4          # the newest matches whose evidence a season's trouble carries
 # What of a kept read the season uses: the rest (the auto's path, build quality's rows) stays on disk.
 KEEP = ("name", "label", "mtime", "info", "fms", "duration_s", "simulated", "battery", "battery_fit", "battery_min",
-        "loop_overruns", "enabled_s", "looked", "events", "acute", "power", "measures")
+        "loop_overruns", "enabled_s", "looked", "events", "acute", "power", "measures", "steps")
 
 _LOCK = threading.Lock()   # one season is gathered at a time: two would read the same logs twice
 _KEYS = {}                 # {(log, its size and time, the logs beside it, the CAN IDs): its kept read's key}

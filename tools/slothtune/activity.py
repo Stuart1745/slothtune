@@ -556,6 +556,28 @@ def speed_strip(series, end, buckets=BUCKETS):
 
 # ---------------------------------------------------------------------------------------- the whole read
 
+def path_poses(series, ph, blocks):
+    """Decision 567: puts on each path's block where the robot thought it was as the path ended (``pose``), and
+    answers with the alliance."""
+    from . import autocompare as AC
+    poses = [(t, q) for t, p in series.get(L.POSE) or [] if (q := AC._pose(p))]
+    for b in blocks:
+        if "path" in b["kinds"]:
+            i = bisect.bisect_right(poses, b["t1"] + 1e-6, key=lambda q: q[0]) - 1
+            b["pose"] = [round(v, 3) for v in poses[i][1]] if i >= 0 else None
+    auto = next((a for a, _b, mode in ph if mode == "auto"), None)
+    return AC.alliance_of(series, auto) if auto is not None else None
+
+
+def last_auto(series, ph, end):
+    """Decision 568: :func:`auto_steps` of a log, without the rest of its timeline."""
+    blocks, _ = command_blocks(series, end)
+    layout(blocks)
+    blocks = blocks[:BLOCKS_MAX]
+    alliance = path_poses(series, ph, blocks)
+    return auto_steps({"commands": {"blocks": blocks}, "phases": ph, "alliance": alliance})
+
+
 def read(series, summary=None, name=None):
     """The timeline of one log (see the module's docstring)."""
     summary = summary if summary is not None else L.summarize(series)
@@ -602,14 +624,7 @@ def read(series, summary=None, name=None):
     if not enabled:
         cant.append("The robot was never enabled in this log." if series.get("/DriverStation/Enabled") else
                     "When the robot was enabled: this log doesn't say.")
-    # Decision 567: where the robot thought it was as each path ended, and on which alliance.
-    from . import autocompare as AC
-    poses = [(t, q) for t, p in series.get(L.POSE) or [] if (q := AC._pose(p))]
-    for b in blocks[:BLOCKS_MAX]:
-        if "path" in b["kinds"]:
-            i = bisect.bisect_right(poses, b["t1"] + 1e-6, key=lambda q: q[0]) - 1
-            b["pose"] = [round(v, 3) for v in poses[i][1]] if i >= 0 else None
-    auto = next((a for a, _b, mode in ph if mode == "auto"), None)
+    alliance = path_poses(series, ph, blocks[:BLOCKS_MAX])
     out_blocks = [{k: b[k] for k in ("name", "n", "step", "depth", "row", "t0", "t1", "needs", "kinds", "idle", "how", "by", "label", "top")} | ({"pose": b["pose"]} if "pose" in b else {})
                   for b in blocks[:BLOCKS_MAX]]
     for b in out_blocks:
@@ -625,7 +640,7 @@ def read(series, summary=None, name=None):
             "lanes": lanes, "marks": marks, "marks_left_out": left_out,
             "moments": n_moments, "suspects": sus, "strips": strips, "buckets": BUCKETS,
             "before_s": BEFORE_S, "cant_see": cant,
-            "alliance": AC.alliance_of(series, auto) if auto is not None else None,
+            "alliance": alliance,
             "simulated": bool(getattr(series, "simulated", False))}
 
 

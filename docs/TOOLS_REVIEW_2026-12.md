@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 567)
+## Through the night (2026-12-26 to 27, decisions 475 to 568)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1224,6 +1224,10 @@ Looked at and left alone, so nobody chases them again:
   the path's last point tells them apart. "Autos end in the wrong place" now lists each path of the newest log's auto with how far off its
   end it was: over 6 inches or 5 degrees (Compare autos' numbers) is off. Red is mirrored the way the code does it. A path that something
   stopped is left out. In the simulator every path of "W auto" ended within 3 inches on both alliances. Recommendation: keep.
+- **568. After the match says when an auto missed its path.** 567's measurement is now made for every match log, so an auto that ends
+  its paths over 6 inches or 5 degrees off is a row with its trend (new, every match, gone), in the season too, and it opens Troubleshoot at
+  the right check. A path file saved after a match isn't the path that match drove: it is left out, and the page says it couldn't tell.
+  Recommendation: keep.
 
 ## When the robots are back, in order
 

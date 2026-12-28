@@ -1023,7 +1023,8 @@ def _log_map():
     if not m:
         return m
     ids = {d["can_id"]: d["name"] for d in wiring.discover(S.project) if d.get("kind") == "controller" and d.get("can_id") is not None}
-    return dict(m, canIds=ids, tagOffsets=_tag_offsets())
+    from . import pathends
+    return dict(m, canIds=ids, tagOffsets=_tag_offsets(), pathEnds=pathends.table(S.project))    # decision 568
 
 
 def _tag_offsets():
@@ -1142,7 +1143,8 @@ def api_postmatch_steps(_query=None):
             continue
         if got:
             if S.project:
-                pathends.gaps(got, S.project)      # decision 567: how far from its end each path stopped
+                # Decision 567: how far from its end each path stopped.
+                got = pathends.gaps(got, pathends.table(S.project), os.path.getmtime(path))
             return dict(got, ok=True, name=os.path.basename(path), label=PM.label({}, os.path.getmtime(path)))
     return {"ok": False, "error": "The newest logs have no auto with a command in it."}
 

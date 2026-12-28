@@ -44,9 +44,8 @@ def mirroring(java):
     return "rotational"
 
 
-def planned_end(project, name, red):
-    """``(x m, y m, heading deg)`` where a path should end on this alliance, or None."""
-    path = os.path.join(project.path, "src", "main", "deploy", "pathplanner", "paths", name + ".path")
+def planned_end(path, how):
+    """``(x m, y m, heading deg)`` where the path file ``path`` ends, mirrored ``how`` (:func:`mirroring`), or None."""
     try:
         with open(path, encoding="utf-8") as fh:
             d = json.load(fh)
@@ -54,7 +53,6 @@ def planned_end(project, name, red):
         deg = float(d["goalEndState"]["rotation"])
     except (OSError, ValueError, KeyError, IndexError, TypeError):
         return None
-    how = mirroring(getattr(project, "java", None)) if red else "none"
     if how is None:
         return None
     if how == "rotational":
@@ -62,16 +60,35 @@ def planned_end(project, name, red):
     return (FIELD_X - x, y, 180 - deg) if how == "mirrored" else (x, y, deg)
 
 
-def gaps(got, project):
-    """Puts ``off_in`` and ``off_deg`` on each path of :func:`activity.auto_steps` that ran to its end and has a
-    file here, and ``ends`` on the whole: ``{"paths", "far", "worst_in"}``, or None with no path to compare."""
-    red, seen = got.get("alliance") == "red", []
+def table(project):
+    """Where each path file of the project ends: ``{name: {"blue", "red", "saved"}}``, ``saved`` when the file was
+    last written."""
+    folder, out = os.path.join(project.path, "src", "main", "deploy", "pathplanner", "paths"), {}
+    names = [f for f in os.listdir(folder) if f.endswith(".path")] if os.path.isdir(folder) else []
+    how = mirroring(getattr(project, "java", None)) if names else None
+    for f in names:
+        path = os.path.join(folder, f)
+        out[f[:-5]] = {"blue": planned_end(path, "none"), "red": planned_end(path, how), "saved": os.path.getmtime(path)}
+    return out
+
+
+def gaps(got, ends, ran=None):
+    """:func:`activity.auto_steps` again, with ``off_in`` and ``off_deg`` on each path that ran to its end and is in
+    ``ends`` (:func:`table`), and ``ends`` on the whole: ``{"paths", "far", "worst_in"}``, or None with no path to
+    compare. ``ran``: when the log was made. A path file saved after it is not the path the robot drove, so it is
+    counted in ``edited`` and not compared (decision 568)."""
+    got = dict(got, steps=[dict(s) for s in got["steps"]], edited=0)
+    seen = []
     for s in got["steps"]:
         name = s["name"][5:] if s["name"].startswith("Path ") else None
         if not name or not s.get("pose") or s["note"] or s.get("raced") or got.get("alliance") is None:
             continue
-        want = planned_end(project, name, red)
+        plan = ends.get(name) or {}
+        want = plan.get(got["alliance"])
         if not want:
+            continue
+        if ran is not None and plan["saved"] > ran:
+            got["edited"] += 1
             continue
         x, y, deg = s["pose"]
         s["off_in"] = round(math.hypot(x - want[0], y - want[1]) * IN, 1)

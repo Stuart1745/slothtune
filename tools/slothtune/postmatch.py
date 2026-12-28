@@ -54,7 +54,7 @@ from . import wiring as W
 from . import wpilog
 from .runs import DATA
 
-READ_VERSION = 15                     # bump when a match's read changes shape: old reads are read again
+READ_VERSION = 16                     # bump when a match's read changes shape: old reads are read again
 ROBOT_DIRS = CT.ROBORIO.logs
 CONSOLE = "/RealOutputs/Console"                 # what the robot code printed (AdvantageKit; activity.CONSOLE)
 CACHE = os.path.join(DATA, "robotlogs")
@@ -223,6 +223,8 @@ def read_match(path, wiring_map=None, cache=READS, ds_files=None):
     power(out, series, s.get("phases") or [])
     out["measures"] = measures(out)
     out["auto"] = AC.auto_track(series)
+    from . import activity                      # it reads this module's kept reads' folder too
+    out["steps"] = activity.last_auto(series, s.get("phases") or [], float(s.get("duration_s") or 0))     # decision 568
     out["tags"] = tagcheck.read(series, time.localtime(mtime).tm_year)
     out["looked"] = dict(out["looked"], tag=out["tags"]["why"] or (None if out["tags"]["logged"] else "the tags the camera saw"))
     try:
@@ -1360,6 +1362,25 @@ CATALOG = {
                "laptop sits while the robot is driven, and what is on it.", "Keep the keyboard clear; set the "
                "controllers beside the laptop, not on it.")],
         "learn": ["robot_mode"]},
+    # Decision 568: pathends.py, for each match's auto. The robot's own position, so it is about following the path.
+    "path_end": {
+        "title": "Auto paths ended with the robot somewhere else", "level": "warn",
+        "what": "PathPlanner ends a path when its planned time is up, wherever the robot is. By its own position the "
+                "robot was over 6 inches or 5 degrees from where the path file ends, so what comes next in the auto "
+                "starts from the wrong place.",
+        "causes": [
+            _c("common", "The path asks for more speed than the robot has, most of all on a tired battery",
+               "Is the fastest path the farthest off? Look at the battery during auto in What the robot was doing.",
+               "Start on a fresh battery, and lower the path's speed and acceleration limits in PathPlanner."),
+            _c("common", "The drive feedforward isn't measured, so the robot runs behind the path",
+               "Do most of the paths stop short?", "Run the Feedforward test on the floor and save what it finds."),
+            _c("less common", "Another robot or a field piece held it", "What the robot was doing: a hit or a jam "
+               "during auto. Only one match has it.", "Nothing on the robot, if the other matches ended well."),
+            _c("less common", "A camera moved the robot's position late in the path", "Compare autos: the line "
+               "jumps.", "Calibrate that camera, or trust it less while driving."),
+            _c("rare", "PathPlanner is planning for a different robot", "Config tab, PathPlanner.",
+               "Fix the listed values in the PathPlanner app.")],
+        "learn": ["holonomic_follower", "ff_uses_setpoint", "pathplanner_settings"]},
 }
 
 # Decision 505: the Troubleshoot problem each of these is, and the check there its evidence points at (by its
@@ -1383,6 +1404,7 @@ LINKS = {
     "no_code": ("no_robot_code", "Robot code running"), "estop": ("wont_enable", "Not E-stopped"),
     "gyro_config": ("gyro", "Gyro connected and ready"), "camera_gone": ("camera", "PhotonVision page opens"),
     "camera_name": ("camera", "Camera name matches the code"), "camera_version": ("camera", "PhotonVision matches PhotonLib"),
+    "path_end": ("auto_inaccurate", "It followed the path"),
 }
 # No problem in Troubleshoot is this one: its own causes say what to do.
 NO_LINK = ("tag", "no_match_log", "rio_storage", "rio_rail")
@@ -1504,10 +1526,26 @@ def _order_fix(kind, sub, wiring_map, pdh=None):
     return next((x for x in map(W.dropped_order, placed) if x), None)
 
 
+def path_ends(matches, wiring_map):
+    """Decision 568: each match's auto with how far from its planned end each path stopped (pathends.py), or None.
+    Also says in each match's ``looked`` whether there was a path to compare: that depends on the project's path
+    files today, so it isn't in the kept read."""
+    from . import pathends
+    table, out = (wiring_map or {}).get("pathEnds") or {}, []
+    for m in matches:
+        got = pathends.gaps(m["steps"], table, m.get("mtime")) if m.get("steps") else None
+        got = got if got and got["ends"] else None
+        m["looked"] = dict(m.get("looked") or {}, path_end=None if got else
+                           "an auto path that ran to its end and whose file here is no newer than the log")
+        out.append(got)
+    return out
+
+
 def issues(matches, ds=None, wiring_map=None, noun="match"):
     """Every trouble across ``matches`` (oldest first), worst and most urgent first."""
     n = len(matches)
     ds = ds or [None] * n
+    ends = path_ends(matches, wiring_map)
     groups = {}
 
     def add(kind, sub, i, item, source, value=None, level=None):
@@ -1531,6 +1569,10 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
         if (m.get("loop_overruns") or 0) > 0:
             add("overrun", None, i, f"{m['loop_overruns']} loops ran longer than {L.OVERRUN_MS:g} ms.", src, m["loop_overruns"])
             groups[("overrun", None)]["counts"][i] = m["loop_overruns"]
+        for s in (ends[i] or {}).get("steps") or []:
+            if s.get("far"):
+                add("path_end", None, i, f"{s['name']}, in {ends[i]['auto']} on {ends[i]['alliance']}: stopped {s['off_in']:.0f} in "
+                    f"and {s['off_deg']:.0f} degrees from its end.", src, s["off_in"])
         for a in m.get("acute") or []:
             if a["kind"] == "jam":
                 add("jam", a["motor"], i, f"{a['when']}: {a['text']}" + (" Then: " + "; ".join(a["after"]) if a["after"] else ""), src)
@@ -1644,6 +1686,8 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
             worst = f"lowest {min(vals):g} MB free"
         elif kind == "radio_lost" and vals:
             worst = f"longest {max(vals):.0f} s"
+        elif kind == "path_end" and vals:
+            worst = f"farthest {max(vals):.0f} in"
         evidence = [{"match": matches[i]["label"], "file": matches[i]["name"], "count": g["counts"][i],
                      "items": g["items"][i][:6], "more": max(0, len(g["items"][i]) - 6)}
                     for i in range(n - 1, -1, -1) if g["counts"][i]]
@@ -1879,7 +1923,8 @@ def log_checks(read, have=None):
 CHECKED = [("brownout", "Brownouts"), ("near_miss", f"Near brownouts (dips under {BATT.NEAR_MISS_V:.1f} V)"), ("busoff", "The CAN bus shutting down"), ("dropout", "Devices dropping off CAN"),
            ("reboot", "Controllers rebooting"), ("breaker", "Breakers tripping"), ("guard", "Motors overheating"),
            ("overrun", "Long robot loops"), ("watch", "The robot's swerve checks"), ("jam", "Jams"),
-           ("damage", "Trouble right after a hit"), ("tag", "Tags in the wrong place"), ("estop", "Emergency stops")]
+           ("damage", "Trouble right after a hit"), ("tag", "Tags in the wrong place"),
+           ("path_end", "Autos stopping away from their path's end"), ("estop", "Emergency stops")]
 
 
 SHORT_S = 10          # a log enabled for less than this says little

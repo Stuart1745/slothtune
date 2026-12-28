@@ -36,8 +36,9 @@ class OneLog(unittest.TestCase):
         self.assertIn("never enabled", L.summarize(full(0))["summary"])
 
     def test_every_checked_kind_has_its_needs(self):
-        self.assertEqual({k for k, _ in PM.CHECKED} - {k for k, *_ in L.NEEDS}, {"tag"},
-                         "a tag takes several matches to judge: postmatch looks for its rows itself (decision 396)")
+        self.assertEqual({k for k, _ in PM.CHECKED} - {k for k, *_ in L.NEEDS}, {"tag", "path_end"},
+                         "postmatch looks for these itself: a tag takes several matches to judge (decision 396), and a "
+                         "path's end is in the project's path file (decision 568)")
 
 
 class Matches(unittest.TestCase):

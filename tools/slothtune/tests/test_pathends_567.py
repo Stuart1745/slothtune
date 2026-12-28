@@ -28,7 +28,7 @@ class PathEnds(unittest.TestCase):
 
     def got(self, pose, alliance="blue", note=None, name="Path one", raced=False, **project):
         got = {"alliance": alliance, "steps": [{"name": name, "pose": pose, "note": note, "raced": raced}]}
-        return E.gaps(got, self.project(**project))
+        return E.gaps(got, E.table(self.project(**project)))
 
     def test_near_and_off(self):
         near = self.got([6.05, 5.0, 91.0])
@@ -56,7 +56,7 @@ class PathEnds(unittest.TestCase):
         s[A.ACTIVE] = [(5.0, ["W auto|Drive|seq", "W auto/Path one#1|Drive|path"]), (8.0, ["W auto|Drive|seq", "W auto/Wait#2||"]), (9.0, [])]
         s[L.POSE] = [(t / 10, {"translation": {"x": t / 10, "y": 5.0}, "rotation": {"value": math.pi / 2}}) for t in range(100)]
         act = A.read(s, {"phases": [(0.0, 5.0, "disabled"), (5.0, 20.0, "auto")], "duration_s": 20.0, "events": [], "faults": {}})
-        got = E.gaps(A.auto_steps(act), self.project())
+        got = E.gaps(A.auto_steps(act), E.table(self.project()))
         self.assertEqual(got["steps"][0]["pose"], [8.0, 5.0, 90.0])
         self.assertEqual((got["alliance"], got["ends"]["worst_in"]), ("blue", 78.7))
 
