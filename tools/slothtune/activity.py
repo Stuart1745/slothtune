@@ -11,7 +11,8 @@ What each part needs:
 * **Commands** need robot code with Sloth Tune's command log (``CommandLog.java``, December 2026). It
   writes ``SlothTune/Commands/Active``, every running command as ``path|needs|kinds`` (parents first),
   and ``SlothTune/Commands/Ended``, each top-level command that ended as ``seq|element|how|by``. A
-  command is drawn from the first sample it is in to the first sample it is missing from.
+  command is drawn from the first sample it is in to the first sample it is missing from. A 2027 robot
+  on Commands v3 needs none of that: WPILib's scheduler logs itself (:mod:`commandsv3`, decision 501).
 * **Motors, buttons, the mode and the numbers** come from any log the library wrote.
 * **Console lines** come from AdvantageKit's ``Console`` output when the log has one.
 
@@ -562,12 +563,16 @@ def read(series, summary=None, name=None):
     if not series.get(ACTIVE):
         cant.append("Which commands were running: this log has no command list. The robot code needs Sloth Tune's "
                     "library from December 2026 or later (deploy it, then the next log has them).")
+    if getattr(series, "commands_v3", False):
+        cant.append("How each command ended, and what kind of group it was: the 2027 command scheduler (Commands v3) logs "
+                    "what is running, not why it stopped.")
     if not series.get(CONSOLE):
         cant.append("What the robot code printed: this log has no console lines.")
     if not any(ln["kind"] == "motor" for ln in lanes):
         cant.append("Which motors were working: this log has no motor rows.")
     if not enabled:
-        cant.append("The robot was never enabled in this log.")
+        cant.append("The robot was never enabled in this log." if series.get("/DriverStation/Enabled") else
+                    "When the robot was enabled: this log doesn't say.")
     out_blocks = [{k: b[k] for k in ("name", "n", "step", "depth", "row", "t0", "t1", "needs", "kinds", "how", "by", "label", "top")}
                   for b in blocks[:BLOCKS_MAX]]
     for b in out_blocks:

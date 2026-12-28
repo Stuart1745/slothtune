@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 500)
+## Through the night (2026-12-26 to 27, decisions 475 to 501)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -877,6 +877,13 @@ sessions). Two sweeps came back clean. Two found gaps.
   the radio kept answering and the robot controller did not (the Ethernet cable between them, or
   the controller's power). A log from an older Driver Station still says what it lacks. *Made-up
   logs only, from the published key names: there is no real 2027 session yet.*
+- **501. The timeline reads the 2027 command scheduler.** The timeline's commands came from Sloth
+  Tune's robot library, which hooks the 2026 (v2) command scheduler. WPILib's Commands v3 has a
+  different one that logs itself, and AdvantageScope's 2027 beta 2 draws it. The timeline now reads
+  the same data: every running command under its parent, what it requires, and the default commands,
+  from any log that has it, with no Sloth Tune library needed. It can't say how a command ended.
+  *Checked on the example log from AdvantageScope's pull request (a simulator's): 164 commands, four
+  levels deep. Not yet on a real robot's.*
 
 Looked at and left alone, so nobody chases them again:
 

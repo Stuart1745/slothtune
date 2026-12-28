@@ -55,6 +55,7 @@ class Series(dict):
     simulated = False
     year = 2026
     cut_short = False
+    commands_v3 = False     # the running commands came from WPILib's Commands v3 scheduler (decision 501)
     frames = None
     link = None
 
@@ -134,11 +135,12 @@ def read(path):
     Structs (``struct:Pose2d``, ``struct:SwerveModuleState[]``...) come out as dicts and lists of
     dicts (:mod:`structs`), decoded by the schemas the log carries; WPILib's own geometry decodes
     even before its schema record."""
-    from . import structs
+    from . import commandsv3, structs
 
     reader, cut = wpilog.open_reader(path)
     starts, out = {}, Series()
     out.cut_short = cut
+    v3 = {}             # decision 501: WPILib's Commands v3 scheduler, wherever the robot logs it
     schemas = structs.registry()
     getters = {"boolean": "getBoolean", "int64": "getInteger", "double": "getDouble", "float": "getFloat",
                "string": "getString", "double[]": "getDoubleArray", "string[]": "getStringArray",
@@ -151,6 +153,8 @@ def read(path):
                 out.replayed = True
             elif d.type == "structschema":
                 starts[d.entry] = (d.name, "schema")
+            elif d.type == commandsv3.TYPE:
+                starts[d.entry] = (d.name, "v3")
             elif d.type.startswith(structs.SCHEMA_PREFIX) and d.name.startswith(STRUCT_PREFIX):
                 starts[d.entry] = (d.name, d.type)
             elif d.name.startswith(PREFIXES) and d.type in getters:
@@ -165,6 +169,9 @@ def read(path):
             if e[1] == "schema":
                 schemas.add_entry(e[0], rec.getRaw())
                 continue
+            if e[1] == "v3":
+                v3.setdefault(e[0], []).append((rec.getTimestamp() / 1e6, bytes(rec.getRaw())))
+                continue
             if e[1].startswith(structs.SCHEMA_PREFIX):
                 try:
                     v = schemas.decode(e[1], rec.getRaw())
@@ -178,6 +185,13 @@ def read(path):
         if isinstance(v, tuple) or e[1].endswith("Array"):
             v = list(v)
         out.setdefault(e[0], []).append((rec.getTimestamp() / 1e6, v))
+    if v3 and not out.get(commandsv3.ACTIVE):       # Sloth Tune's own list says more: it comes first
+        running = commandsv3.active(commandsv3.pick(v3))
+        if any(lines for _, lines in running):
+            if not out:     # WPILib's own log, not AdvantageKit's: its clock need not start near 0
+                first = running[0][0]
+                running = [(t - first, lines) for t, lines in running]
+            out[commandsv3.ACTIVE], out.commands_v3 = running, True
     out.simulated = is_simulated(out)
     out.year = 2027 if wpilog.old_names(out) else 2026
     return out
