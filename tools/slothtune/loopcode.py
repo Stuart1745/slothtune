@@ -91,10 +91,9 @@ def unsaved_sparks(project):
     loop. REV's page "Configuring a SPARK" says to save as the program starts and not while it runs."""
     from .yagslcfg import _f
     F = []
-    for rel, raw in sorted((getattr(project, "java", None) or {}).items()):
-        if "PersistParameters" not in raw or "slothtune" in rel.replace("\\", "/").lower().split("/"):
+    for rel, name, src in _own_files(project):
+        if "PersistParameters" not in src:
             continue
-        src, name = no_comments(raw), os.path.basename(rel)
         loops, saved, unsaved, late = _every_loop(src), set(), [], []
         for m in CONFIGURE.finditer(src):
             said = re.search(r"\bk(No)?PersistParameters\b", " ".join(systems._arguments(src, m.end())))
@@ -127,10 +126,75 @@ def unsaved_sparks(project):
     return F
 
 
+def _own_files(project):
+    """The team's own files, comments out: ``[(path, file name, source)]``."""
+    return [(rel, os.path.basename(rel), no_comments(raw)) for rel, raw in sorted((getattr(project, "java", None) or {}).items())
+            if "slothtune" not in rel.replace("\\", "/").lower().split("/")]
+
+
+def _has_limit(src, config):
+    """Whether a ``configure(config, ...)`` gives a current limit; None when the file alone can't say."""
+    if "smartCurrentLimit" in config:
+        return True
+    if re.match(r"new\s+Spark(?:Max|Flex)Config\b", config):
+        return None if ".apply(" in config else False
+    if not re.fullmatch(r"\w+", config) or not re.search(rf"\b{config}\s*=\s*new\s+Spark(?:Max|Flex)Config\b", src):
+        return None                                     # built by a method, or in another file
+    if re.search(rf"\b{config}\b[^;]*\bsmartCurrentLimit\b", src):
+        return True
+    # Copied from another configuration, or handed to a method that may set it.
+    given = re.sub(rf"\.\s*configure(?:Async)?\s*\(\s*{config}\b", "", src)
+    return None if re.search(rf"\b{config}\b[^;]*\.\s*apply\s*\(|[(,]\s*{config}\s*[,)]", given) else False
+
+
+def unlimited_sparks(project):
+    """Decision 558: a SPARK set up with no current limit, unless the motor guard holds it to its motor's."""
+    from .yagslcfg import _f
+    F = []
+    for rel, name, src in _own_files(project):
+        watched = set(re.findall(r'\.\s*watch\(\s*"[^"]*"\s*,\s*(\w+)\s*,\s*MotorKind\.', src))
+        said = {}
+        for m in CONFIGURE.finditer(src):
+            config = (systems._arguments(src, m.end()) or [""])[0]
+            said.setdefault(m.group(1), []).append(_has_limit(src, config))
+        left = [n for n in dict.fromkeys(SPARK_MADE.findall(src))
+                if n not in watched and said.get(n) and all(x is False for x in said[n])]
+        if left:
+            many = len(left) > 1
+            F.append(_f("warn", "spark_no_limit", f"{name}: {', '.join(left)} {'have' if many else 'has'} no current limit",
+                        "With none in the code a SPARK allows 80 A, its default. In REV's stall test a NEO 550 failed in about 2 s "
+                        "at 80 A, and a jam at that limit can trip a 40 A breaker.",
+                        {"kind": "manual", "file": rel, "instruction": "Add .smartCurrentLimit(...) to its configuration: 20 for a "
+                         "NEO 550, 40 to 60 for a NEO V1.1, 80 at most for a NEO 2.0 or a Vortex. Less if it does its job with less."}))
+    return F
+
+
+WAIT = re.compile(r"\b(Thread\s*\.\s*sleep|Timer\s*\.\s*delay)\s*\(")
+OWN_THREAD = re.compile(r"\bnew\s+Thread\b|\bextends\s+Thread\b|\bNotifier\b|\bCompletableFuture\b|\bExecutor\w*\b|\bimplements\s+Runnable\b")
+
+
+def waits(project):
+    """Decision 559: code that waits, in a program whose every part runs in one 20 ms loop. A file that starts
+    a thread of its own may well wait there: it gets no row."""
+    from .yagslcfg import _f
+    F = []
+    for rel, name, src in _own_files(project):
+        found = None if OWN_THREAD.search(src) else WAIT.search(src)
+        if not found:
+            continue
+        call = re.sub(r"\s+", "", found.group(1))
+        F.append(_f("warn", "code_waits", f"{name} stops the whole robot with {call}",
+                    "Everything runs in one loop, every 20 ms. While this waits nothing else in the code runs: no driving, "
+                    "no stopping at a limit, no other mechanism. The motors keep doing what they were last told.",
+                    {"kind": "manual", "file": rel, "instruction": "In a command, use Commands.waitSeconds(...) between two steps, or "
+                     "withTimeout(...). Elsewhere, start a Timer and check hasElapsed(...) each loop."}))
+    return F
+
+
 def findings(project):
     """Rows for the configuration check (:func:`yagslcfg.lint`), one of each kind for a file."""
     from .yagslcfg import _f
-    F = unseen_sensors(project) + unsaved_sparks(project)
+    F = unseen_sensors(project) + unsaved_sparks(project) + unlimited_sparks(project) + waits(project)
     for rel, raw in sorted((getattr(project, "java", None) or {}).items()):
         if "setSetpoint" not in raw and "setReference" not in raw:
             continue

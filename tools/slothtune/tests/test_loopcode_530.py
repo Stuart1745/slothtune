@@ -42,7 +42,7 @@ class SavedSettings(unittest.TestCase):
     def rows(self, setup, more=""):
         src = ("class Lift { private final SparkMax motor = new SparkMax(9, MotorType.kBrushless); private final SparkFlex roller = "
                "new SparkFlex(10, MotorType.kBrushless); Lift() { " + setup + " } " + more + " }")
-        return loopcode.findings(types.SimpleNamespace(java={"Lift.java": src}))
+        return loopcode.unsaved_sparks(types.SimpleNamespace(java={"Lift.java": src}))
 
     def test_one_set_up_without_saving_is_named(self):
         f = self.rows(f"motor.configure(config, {self.DROP}); roller.configure(config.inverted(true), {self.KEEP});")
@@ -74,6 +74,58 @@ class SavedSettings(unittest.TestCase):
             p = yagslcfg.Project(os.path.join(REPO, robot))
             self.assertTrue(any("kPersistParameters" in s for s in p.java.values()) or robot == "Peashooter", robot)
             self.assertEqual([f["title"] for f in loopcode.unsaved_sparks(p)], [], robot)
+
+
+class NoLimit(unittest.TestCase):
+    """Decision 558: a SPARK the code gives no current limit."""
+
+    def rows(self, setup, more="", name="Wrist.java"):
+        src = ("class Wrist { private final SparkMax wrist = new SparkMax(30, MotorType.kBrushless); Wrist() { "
+               "SparkMaxConfig c = new SparkMaxConfig(); " + setup + " } " + more + " }")
+        return [f["id"] for f in loopcode.findings(types.SimpleNamespace(java={name: src}))]
+
+    def test_one_without_a_limit_is_named(self):
+        self.assertEqual(self.rows("c.idleMode(IdleMode.kBrake).inverted(true); wrist.configure(c, reset, persist);"), ["spark_no_limit"])
+        self.assertEqual(self.rows("wrist.configure(new SparkMaxConfig().inverted(true), reset, persist);"), ["spark_no_limit"])
+        self.assertEqual(self.rows("// c.smartCurrentLimit(20);\n wrist.configure(c, reset, persist);"), ["spark_no_limit"])
+
+    def test_one_with_a_limit_is_not(self):
+        for setup in ("c.smartCurrentLimit(20); wrist.configure(c, r, p);", "c.idleMode(IdleMode.kBrake)\n.smartCurrentLimit(40, 20); wrist.configure(c, r, p);",
+                      "wrist.configure(new SparkMaxConfig().smartCurrentLimit(AMPS), r, p);"):
+            self.assertEqual(self.rows(setup), [], setup)
+        # Set up once with its limit, then changed without one: the limit stays.
+        self.assertEqual(self.rows("c.smartCurrentLimit(20); wrist.configure(c, r, p);",
+                                   "void coast() { SparkMaxConfig d = new SparkMaxConfig(); wrist.configure(d, r, p); }"), [])
+
+    def test_what_the_file_alone_cant_say_gets_no_row(self):
+        for setup in ("wrist.configure(Configs.WRIST, r, p);", "wrist.configure(wheel(true), r, p);", "c.apply(base); wrist.configure(c, r, p);",
+                      "limits(c); wrist.configure(c, r, p);", "", "wrist.configure(new SparkMaxConfig().apply(base), r, p);"):
+            self.assertEqual(self.rows(setup), [], setup)
+
+    def test_the_motor_guard_holds_one_it_watches(self):
+        self.assertEqual(self.rows("wrist.configure(c, r, p);", 'void w(Watcher w) { w.watch("Wrist", wrist, MotorKind.NEO_550); }'), [])
+
+
+class Waits(unittest.TestCase):
+    """Decision 559: code that stops the loop."""
+
+    def rows(self, src, name="Shoot.java"):
+        return loopcode.findings(types.SimpleNamespace(java={name: src}))
+
+    def test_a_wait_is_named(self):
+        for call in ("Thread.sleep(500)", "Timer.delay(0.5)"):
+            f = self.rows("class Shoot { void initialize() { spin(); " + call + "; feed(); } }")
+            self.assertEqual([x["id"] for x in f], ["code_waits"], call)
+            self.assertEqual(f[0]["title"], f"Shoot.java stops the whole robot with {call.split('(')[0]}")
+
+    def test_one_on_a_thread_of_its_own_is_not(self):
+        self.assertEqual(self.rows("class Gyro { Gyro() { new Thread(() -> { Thread.sleep(1000); zero(); }).start(); } }"), [])
+        self.assertEqual(self.rows("class A { /* Thread.sleep(5) */ void a() { say(\"Timer.delay(2)\".length()); } }".replace('"Timer.delay(2)"', "text")), [])
+
+    def test_the_robots_and_examples_have_none_of_these(self):
+        for robot in ("Peashooter", "Black team", "Examples"):
+            p = yagslcfg.Project(os.path.join(REPO, robot))
+            self.assertEqual([f["title"] for f in loopcode.unlimited_sparks(p) + loopcode.waits(p)], [], robot)
 
 
 class Sensors(unittest.TestCase):
