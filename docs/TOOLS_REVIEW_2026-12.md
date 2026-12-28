@@ -1113,7 +1113,7 @@ Looked at and left alone, so nobody chases them again:
   laptop's Sloth Tune, or when the robot runs another robot's code; `--replace` deploys anyway. A robot it can't read
   never stops it. Found on the way: a robot whose name has a space in it had its program looked up wrongly, so a pull
   took whichever program came first. *Checked with a made-up robot; a real roboRIO is on the robot-day list.*
-- **546. Deploy from the page.** Dozens of steps end in "redeploy", and the page couldn't: a person left for a terminal, or
+- **546. Deploy from the page.** Many steps end in "redeploy", and the page couldn't: a person left for a terminal, or
   for VS Code, whose deploy skips 545's look. **Deploy...** (Utilities, Robot code; three Guide steps; the message after
   Write files) lists what was saved since the last deploy, runs the same look and the same build, and asks before
   replacing settings from elsewhere, with a way to pick which to keep. It won't start while the robot is enabled or a
