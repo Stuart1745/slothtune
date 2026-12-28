@@ -41,6 +41,7 @@ it feeds the roboRIO and that kept running (decision 492).
 | ✓ | Do | What should come of it |
 |---|---|---|
 | ☐ | Deploy the robot library: `slothtune robot deploy --project <robot>`. | The page stops saying the robot's library is older. |
+| ☐ | No internet at the robot? Add `--offline` to the deploy. | It deploys. The build laptop held everything both robots' deploys need on 12-28, the roboRIO's Java too. |
 | ☐ | Press Connect within 10 s of the code starting. | Connects read-only, says the code may still be starting, then that the library has started (487). |
 | ☐ | Run the link check on a robot just switched on. | No dropped link; it says how many short gaps it left out (484). |
 | ☐ | Peashooter: the one-plug check. | Its CAN order and the hub's ports are proved. |
