@@ -77,6 +77,18 @@ class FirstAutoTest(unittest.TestCase):
         self.assertEqual(lints, ["auto_built_late", "pathplanner_no_warmup", "auto_no_reset_odom"])
         self.assertIn("autos", diagnose.groups("auto_first_run")["devices"])
 
+    def test_a_skipped_step_has_its_own_problem(self):
+        """Decision 563: the names check marks its first question, and PathPlanner's own warning opens it."""
+        from slothtune import watch
+        found = [{"id": "pathplanner_names", "level": "error", "title": "Named command 'Shoot' ..."}]
+        first = diagnose.evaluate("auto_skips_step", found)["checks"][0]
+        self.assertEqual((first["short"], first["auto_answer"]), ("The code knows every step's name", "no"))
+        said = watch.match("PathPlanner attempted to create a command 'Shoot' that has not been registered with "
+                           "NamedCommands.registerCommand")
+        self.assertEqual(said["symptoms"], ["auto_skips_step"])
+        self.assertNotIn("file name", said["cause"])
+        self.assertIn("auto_inaccurate", watch.match("Could not load PathPlanner path")["symptoms"])
+
     @needs_robots
     def test_peashooter_builds_its_auto_at_boot_and_warms_up(self):
         f = Y.first_auto_findings(Y.Project(os.path.join(ROBOTS, "Peashooter")))

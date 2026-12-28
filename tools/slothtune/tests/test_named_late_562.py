@@ -47,7 +47,7 @@ class Order(unittest.TestCase):
                          [("Intake", "fromPathFile")])
 
 
-class Check(unittest.TestCase):
+class Small(unittest.TestCase):
     """The whole PathPlanner check on a small project: one auto that shoots."""
 
     def setUp(self):
@@ -57,19 +57,23 @@ class Check(unittest.TestCase):
         os.makedirs(autos)
         with open(os.path.join(autos, "A.auto"), "w", encoding="utf-8") as fh:
             json.dump({"command": {"type": "sequential", "data": {"commands": [
-                {"type": "named", "data": {"name": "Shoot"}}]}}}, fh)
+                {"type": "named", "data": {"name": "Shoot"}}, *self.more]}}}, fh)
 
-    def names(self, code):
+    more = ()
+
+    def names(self, code, data=None):
         whole = P.robot_model, P.capabilities
         P.robot_model, P.capabilities = (lambda *_: []), (lambda *_: dict.fromkeys(
             ("max_speed", "max_accel", "max_ang_vel_deg", "max_ang_accel_deg"), 1e9))
         try:
-            r = P.check(types.SimpleNamespace(path=self.dir, pathplanner={}, data={}, java={"RobotContainer.java":
+            r = P.check(types.SimpleNamespace(path=self.dir, pathplanner={}, data=data or {}, java={"RobotContainer.java":
                         "public class RobotContainer { public RobotContainer() { %s } }" % code}))
         finally:
             P.robot_model, P.capabilities = whole
         return [(f["level"], f["title"]) for f in r["findings"] if f["kind"] == "names"]
 
+
+class Check(Small):
     def test_too_late_is_an_error_that_names_the_file(self):
         got = self.names("c = AutoBuilder.buildAutoChooser(); " + REG)
         self.assertEqual(got, [("error", "RobotContainer.java registers 'Shoot' after buildAutoChooser has already "
@@ -87,6 +91,20 @@ class Check(unittest.TestCase):
         (level, title), = self.names('String S = "Shoot Hub"; NamedCommands.registerCommand(S, shooter.shoot());')
         self.assertEqual(level, "warn")
         self.assertIn("isn't in the code by that name", title)
+
+
+class KeptOnPurpose(Small):
+    """Decision 563: names the team keeps unregistered are one row between them, not a row each."""
+    more = ({"type": "named", "data": {"name": "Intake"}},)
+
+    def test_two_are_one_row(self):
+        (level, title), = self.names("", {"slothtune.json": {"pathplanner": {"knownUnregistered": ["Shoot", "Intake"]}}})
+        self.assertEqual((level, title), ("warn", "2 named commands the autos use aren't registered, kept on purpose: "
+                                                  "'Intake' (auto 'A'); 'Shoot' (auto 'A')"))
+
+    def test_a_name_off_the_list_keeps_its_own_row(self):
+        got = self.names("", {"slothtune.json": {"pathplanner": {"knownUnregistered": ["Shoot"]}}})
+        self.assertEqual([lv for lv, _ in got], ["error", "warn"], "one off the list is still an error of its own")
 
 
 if __name__ == "__main__":

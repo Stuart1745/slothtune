@@ -4,6 +4,7 @@ import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import edu.wpi.first.wpilibj2.command.ConditionalCommand;
 import edu.wpi.first.wpilibj2.command.DeferredCommand;
+import edu.wpi.first.wpilibj2.command.FunctionalCommand;
 import edu.wpi.first.wpilibj2.command.ParallelCommandGroup;
 import edu.wpi.first.wpilibj2.command.ParallelDeadlineGroup;
 import edu.wpi.first.wpilibj2.command.ParallelRaceGroup;
@@ -35,6 +36,7 @@ import java.util.function.Function;
  *       subsystems it requires, sorted and joined by commas; {@code kinds} any of {@code default}
  *       (it is its subsystem's default command), {@code seq}, {@code par}, {@code race},
  *       {@code deadline}, {@code pick} (a conditional or a select), {@code repeat}, {@code defer},
+ *       {@code path} (a PathPlanner path, over the event markers' commands it is running),
  *       joined by commas and empty for a plain command. Written only when it changes.
  *   <li>{@code SlothTune/Commands/Ended}: on a loop where scheduled commands ended, each as
  *       {@code seq|element|how|by}: a counter that makes every entry different, the command's name
@@ -59,6 +61,14 @@ import java.util.function.Function;
  * {@code m_selectedCommand}; a repeat's, a wrapper's and a deferred command's {@code m_command}).
  * A proxy or a schedule command is not looked into: what it starts is scheduled on its own and
  * shows as its own entry.
+ *
+ * <p>Decision 564, PathPlanner's own commands (checked against PathPlannerLib 2026.1.2 with {@code javap -p}).
+ * An auto is one entry with its steps under it ({@code PathPlannerAuto.autoCommand}). A path is named
+ * for its path, with the event markers' commands under it while they run ({@code FollowPathCommand.eventScheduler},
+ * {@code EventScheduler.eventCommands}). A named command, which PathPlanner wraps in a nameless
+ * {@code FunctionalCommand}, has the name it was registered by. All by reflection: robot code without
+ * PathPlanner needs nothing, and one with a PathPlanner this can't read warns once and lists those
+ * commands with nothing inside.
  *
  * <p>Limits, stated plainly. Nothing here has run on a real robot. A later WPILib can rename a
  * private field: the first time one can't be read, this warns once and from then on lists only the
@@ -97,7 +107,8 @@ final class CommandLog {
     CONDITIONAL("pick"),
     SELECT("pick"),
     REPEAT("repeat"),
-    DEFER("defer");
+    DEFER("defer"),
+    PATH("path");
 
     final String word;
 
@@ -130,6 +141,32 @@ final class CommandLog {
       repeatCommand = finder.find(RepeatCommand.class, "m_command");
       wrapperCommand = finder.find(WrapperCommand.class, "m_command");
       deferredCommand = finder.find(DeferredCommand.class, "m_command");
+    }
+  }
+
+  /** Decision 564: PathPlanner's private fields, found by name so nothing here needs PathPlanner. */
+  private static final class PathPlannerFields {
+    final Class<?> auto;
+    final Field autoCommand;
+    final Class<?> follow;
+    final Field followPath;
+    final Field pathName;
+    final Field scheduler;
+    final Field eventCommands;
+    final Field onInit;
+    final Map<?, ?> named;
+
+    PathPlannerFields(Finder finder) throws ReflectiveOperationException {
+      // The first line throws ClassNotFoundException on a robot without PathPlanner.
+      auto = Class.forName("com.pathplanner.lib.commands.PathPlannerAuto");
+      autoCommand = finder.find(auto, "autoCommand");
+      follow = Class.forName("com.pathplanner.lib.commands.FollowPathCommand");
+      followPath = finder.find(follow, "originalPath");
+      pathName = finder.find(followPath.getType(), "name");
+      scheduler = finder.find(follow, "eventScheduler");
+      eventCommands = finder.find(scheduler.getType(), "eventCommands");
+      onInit = finder.find(FunctionalCommand.class, "m_onInit");
+      named = (Map<?, ?>) finder.find(Class.forName("com.pathplanner.lib.auto.NamedCommands"), "namedCommands").get(null);
     }
   }
 
@@ -190,6 +227,10 @@ final class CommandLog {
   private final Consumer<String> warn;
   private final Map<Class<?>, Kind> kinds = new HashMap<>();
   private Fields fields;
+  /** Null without PathPlanner, or with one this can't read: its commands are then plain ones. */
+  private PathPlannerFields pathPlanner;
+  /** Where a named command's wrapper keeps the command it wraps, by the wrapper's lambda class. */
+  private final Map<Class<?>, Field> captured = new HashMap<>();
   /** False once a field couldn't be read: only the scheduled commands are listed from then on. */
   private boolean deep = true;
   /** False once even that failed: nothing more is written. */
@@ -225,6 +266,14 @@ final class CommandLog {
       fields = new Fields(finder);
     } catch (ReflectiveOperationException | RuntimeException e) {
       shallow(e);
+      return;
+    }
+    try {
+      pathPlanner = new PathPlannerFields(finder);
+    } catch (ClassNotFoundException e) {
+      pathPlanner = null;  // no PathPlanner in this robot's code
+    } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+      noPathPlanner(e);
     }
   }
 
@@ -268,7 +317,7 @@ final class CommandLog {
         top = newTop(command);  // started before this was hooked up: its end is still worth a line
       }
       endedLines.add(++endedSeq + "|" + top.element + "|" + (interrupted ? "interrupted" : "finished") + "|"
-          + (by == null ? "" : clean(by.getName(), by)));
+          + (by == null ? "" : nameOf(by)));
       if (tops.isEmpty()) {
         nodes.clear();  // nothing running: what it kept of commands now over can go
       }
@@ -381,7 +430,7 @@ final class CommandLog {
           Command kid = (Command) list.get(i);
           Node k = n.kidNodes[i];
           if (k == null || k.command != kid) {
-            k = node(kid, n, clean(kid.getName(), kid) + "#" + (i + 1), false);
+            k = node(kid, n, nameOf(kid) + "#" + (i + 1), false);
             n.kidNodes[i] = k;
           }
           visit(k);
@@ -411,6 +460,25 @@ final class CommandLog {
       case SELECT -> only(n, fields.selectSelected);
       case REPEAT -> only(n, fields.repeatCommand);
       case DEFER -> only(n, fields.deferredCommand);
+      case PATH -> {
+        // PathPlanner adds a marker's command to its map as it starts it, and empties the map for the next run:
+        // each keeps the place and the name it got first.
+        Map<?, ?> map = (Map<?, ?>) n.group;
+        int have = 0;
+        for (int i = 0; n.kids != null && i < n.kids.length; i++) {
+          have += map.containsKey(n.kids[i]) ? 1 : 0;
+        }
+        if (have != map.size()) {
+          Set<Object> all = new java.util.LinkedHashSet<>(n.kids == null ? List.of() : java.util.Arrays.asList(n.kids));
+          all.addAll(map.keySet());
+          snapshot(n, all);
+        }
+        for (int i = 0; n.kids != null && i < n.kids.length; i++) {
+          if (Boolean.TRUE.equals(map.get(n.kids[i]))) {
+            visit(kid(n, i));
+          }
+        }
+      }
       case LEAF -> { }
     }
   }
@@ -422,22 +490,22 @@ final class CommandLog {
       return;
     }
     if (n.child == null || n.child.command != c) {
-      n.child = node(c, n, clean(c.getName(), c), false);
+      n.child = node(c, n, nameOf(c), false);
     }
     visit(n.child);
   }
 
   /** A group's commands in its own order, and their names: a second one of a name is {@code name#2}. */
-  private static void snapshot(Node n, Collection<?> commands) {
+  private void snapshot(Node n, Collection<?> commands) {
     Command[] kids = new Command[commands.size()];
     String[] names = new String[kids.length];
     int k = 0;
     for (Object o : commands) {
       Command c = (Command) o;
-      String name = clean(c.getName(), c);
+      String name = nameOf(c);
       int count = 1;
       for (int j = 0; j < k; j++) {
-        if (clean(kids[j].getName(), kids[j]).equals(name)) {
+        if (nameOf(kids[j]).equals(name)) {
           count++;
         }
       }
@@ -468,12 +536,14 @@ final class CommandLog {
       return known;
     }
     Command core = command;
-    for (int i = 0; deep && core instanceof WrapperCommand && i < MAX_WRAPPERS; i++) {
-      Object inner = fields.wrapperCommand.get(core);
-      if (!(inner instanceof Command c)) {
+    for (int i = 0; deep && i < MAX_WRAPPERS; i++) {
+      Command inner = core instanceof WrapperCommand
+          ? fields.wrapperCommand.get(core) instanceof Command c ? c : null
+          : insidePathPlanner(core);
+      if (inner == null) {
         break;
       }
-      core = c;
+      core = inner;
     }
     Kind kind = kindOf(core);
     String words = kind.word;
@@ -487,12 +557,13 @@ final class CommandLog {
         case PAR -> fields.parCommands.get(core);
         case DEADLINE -> fields.deadlineCommands.get(core);
         case RACE -> fields.raceCommands.get(core);
+        case PATH -> pathPlanner.eventCommands.get(pathPlanner.scheduler.get(core));
         default -> null;
       };
       // A field of another type than this expects is as good as a renamed one.
       boolean fits = switch (kind) {
         case SEQ -> n.group instanceof List;
-        case PAR, DEADLINE -> n.group instanceof Map;
+        case PAR, DEADLINE, PATH -> n.group instanceof Map;
         case RACE -> n.group instanceof Set;
         default -> true;
       };
@@ -515,13 +586,97 @@ final class CommandLog {
           : core instanceof SelectCommand ? Kind.SELECT
           : core instanceof RepeatCommand ? Kind.REPEAT
           : core instanceof DeferredCommand ? Kind.DEFER
+          : pathPlanner != null && pathPlanner.follow.isInstance(core) ? Kind.PATH
           : Kind.LEAF;
       kinds.put(core.getClass(), k);
     }
     return k;
   }
 
+  // ------------------------------------------------------------------ PathPlanner
+
+  /** What a PathPlanner auto or named command's wrapper runs, or null for any other command. */
+  private Command insidePathPlanner(Command c) {
+    if (pathPlanner == null) {
+      return null;
+    }
+    try {
+      return pathPlanner.auto.isInstance(c) ? (Command) pathPlanner.autoCommand.get(c) : namedCommand(c);
+    } catch (ReflectiveOperationException | RuntimeException e) {
+      noPathPlanner(e);
+      return null;
+    }
+  }
+
+  /**
+   * The registered command a named step runs. {@code CommandUtil.wrappedEventCommand} makes it a
+   * {@code FunctionalCommand} of {@code command::initialize} and so on, so the first of those holds the
+   * command. Only one that is registered counts: a team's own {@code FunctionalCommand} stays as it is.
+   */
+  private Command namedCommand(Command c) throws ReflectiveOperationException {
+    if (c.getClass() != FunctionalCommand.class || pathPlanner.named.isEmpty()) {
+      return null;
+    }
+    Object init = pathPlanner.onInit.get(c);
+    if (init == null) {
+      return null;
+    }
+    Field holds = captured.get(init.getClass());
+    if (holds == null && !captured.containsKey(init.getClass())) {
+      for (Field f : init.getClass().getDeclaredFields()) {
+        if (Command.class.isAssignableFrom(f.getType())) {
+          f.setAccessible(true);
+          holds = f;
+          break;
+        }
+      }
+      captured.put(init.getClass(), holds);
+    }
+    Command inner = holds == null ? null : (Command) holds.get(init);
+    return inner != null && registeredAs(inner) != null ? inner : null;
+  }
+
+  private String registeredAs(Command c) {
+    for (Map.Entry<?, ?> e : pathPlanner.named.entrySet()) {
+      if (e.getValue() == c) {
+        return (String) e.getKey();
+      }
+    }
+    return null;
+  }
+
+  /** PathPlanner's own commands can't be read: say so once, and list them with nothing inside. */
+  private void noPathPlanner(Throwable e) {
+    pathPlanner = null;
+    kinds.clear();
+    warn.accept("[slothtune] The command log can't read inside this PathPlannerLib (" + e
+        + "): an auto is listed without its steps. Sloth Tune needs an update.");
+  }
+
   // ------------------------------------------------------------------ names
+
+  /** A command's name in the lists: its own, a path's for one following it, or the one it is registered by. */
+  private String nameOf(Command c) {
+    if (pathPlanner != null) {
+      try {
+        // A name somebody gave it wins over ours.
+        if (pathPlanner.follow.isInstance(c) && c.getName().equals(c.getClass().getSimpleName())) {
+          Object path = pathPlanner.followPath.get(c);
+          Object name = path == null ? null : pathPlanner.pathName.get(path);
+          if (name instanceof String s && !s.isBlank()) {
+            return clean("Path " + s, c);
+          }
+        }
+        Command inner = namedCommand(c);
+        if (inner != null) {
+          return clean(registeredAs(inner), inner);
+        }
+      } catch (ReflectiveOperationException | RuntimeException e) {
+        noPathPlanner(e);
+      }
+    }
+    return clean(c.getName(), c);
+  }
 
   private Top find(Command command) {
     for (int i = 0; i < tops.size(); i++) {
@@ -534,7 +689,7 @@ final class CommandLog {
 
   /** A scheduled command's entry: its name, and the lowest number no running one of that name has. */
   private Top newTop(Command command) {
-    String base = clean(command.getName(), command);
+    String base = nameOf(command);
     int number = 1;
     for (int i = 0; i < tops.size(); i++) {
       Top t = tops.get(i);

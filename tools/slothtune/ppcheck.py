@@ -337,7 +337,14 @@ def check(project):
     # Names the team keeps unregistered on purpose ("Shoot B", decision 16) stay listed, as warnings,
     # so CI's PathPlanner check isn't red on every run and then ignored.
     known = set(((project.data.get("slothtune.json") or {}).get("pathplanner") or {}).get("knownUnregistered") or [])
-    for x in sorted(set(named_used) - registered):
+    kept = sorted((set(named_used) - registered) & known)
+    if len(kept) > 1:         # one row for them all (563): eight rows saying the same thing hid the rest
+        F.append({"level": "warn", "kind": "names",
+                  "title": f"{len(kept)} named commands the autos use aren't registered, kept on purpose: "
+                           + "; ".join(f"'{x}' ({', '.join(sorted(named_used[x]))})" for x in kept),
+                  "why": "Each of those steps does nothing. The team keeps it that way on purpose (pathplanner.knownUnregistered in "
+                         "slothtune.json); take a name off that list once its command is registered."})
+    for x in sorted(set(named_used) - registered - (set(kept) if len(kept) > 1 else set())):
         # Never suggest renaming it: only the auto's author knows which command it means (the team
         # keeps "Shoot B" by name for exactly that reason).
         if unread and x not in known:

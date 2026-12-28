@@ -70,6 +70,12 @@ MESSAGES = [
      "It's stalled against something, its current limit is too high, or the mechanism binds.",
      "Let it cool, free the mechanism by hand, and check the current limit.",
      ["motor_hot"]),
+    # Decision 563: PathPlannerLib's own words for a name it doesn't have; the row below would blame a file.
+    (r"has not been registered with NamedCommands",
+     "The auto uses a named command the code hasn't registered",
+     "The code never registers that name, or does it after the auto is built, so that step does nothing.",
+     "Register it above the line that builds the auto, with the same name, capitals and spaces too.",
+     ["auto_skips_step"]),
     (r"pathplanner|failed to load (path|auto)|(path|auto).*not found",
      "An auto or path didn't load",
      "Its file name in the code doesn't match the file deployed, or the file wasn't deployed.",

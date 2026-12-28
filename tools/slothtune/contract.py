@@ -198,7 +198,7 @@ RADIO_CONNECTED = ROOT + "/Radio/Connected"    # did the radio answer the roboRI
 RADIO_STATUS = ROOT + "/Radio/Status"          # its status page as it answered, "" when it didn't
 # Decision 440 (CommandLog.java): the commands running now, a parent before its children, each
 # "path|needs|kinds": names joined by "/" (a sequence's step is "name#3"), the subsystems it requires
-# joined by commas, and any of default, seq, par, race, deadline, pick, repeat, defer. On change only.
+# joined by commas, and any of default, seq, par, race, deadline, pick, repeat, defer, path (564). On change only.
 COMMANDS_ACTIVE = ROOT + "/Commands/Active"
 # Decisions 431, 437 (StickyLog.java): one entry per motor, "name|faults|stickyFaults|warnings|
 # stickyWarnings", REVLib's names in each field joined by commas; every field empty in the simulator.

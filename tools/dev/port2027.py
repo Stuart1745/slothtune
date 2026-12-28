@@ -173,6 +173,10 @@ BLOCKS = [
 WHOLE = {"YagslDrivetrainIO": "8173952d1a9f"}
 
 
+# Tests of a library with no 2027 build yet: take one out once it has (PathPlannerLib, decision 564).
+NOT_YET = {"CommandLogPathPlannerTest"}
+
+
 class Unported(Exception):
     pass
 
@@ -234,6 +238,8 @@ def write(out, tests=False):
     for top, to in (("slothtune/java", "main"),) + ((("slothtune/test", "test"),) if tests else ()):
         for p in sources(top):
             name = os.path.basename(p)[:-5]
+            if name in NOT_YET:
+                continue
             with open(p, encoding="utf-8") as fh:
                 text = fh.read()
             try:

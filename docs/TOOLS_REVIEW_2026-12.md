@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 562)
+## Through the night (2026-12-26 to 27, decisions 475 to 564)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1198,6 +1198,18 @@ Looked at and left alone, so nobody chases them again:
   starts in (fields, then the constructor, with a method counted where the constructor calls it) and says which names are registered after
   the auto that uses them is built. It speaks only when one file does both and the order can be followed. Two wrong answers went with it: a
   registration that is commented out counted as registered, and a name given by a constant or a map was called never registered.
+  Recommendation: keep.
+- **563. A problem for "The auto drives, but skips a step".** Troubleshoot had none. It asks, easiest first: does the code know the name,
+  does the step's group last long enough, is a marker's command done before its path ends, does the log show the step running, and does
+  the same command work from a button. PathPlanner stops a marker's command when its path ends, and a race or deadline group stops what is
+  still running. The live watch also blamed a missing file for PathPlanner's "has not been registered" warning; it now says what that
+  warning means and opens this problem. Names a team keeps unregistered on purpose are now one row together, not a row each.
+  Recommendation: keep.
+- **564. The match log shows what is inside a PathPlanner auto.** The command log (440) reads WPILib's groups, and a PathPlanner auto isn't
+  one, so its line on the timeline had nothing under it. It now shows the auto's steps by the names they are registered by, each path by
+  its own name, and the event markers' commands under the path while they run. A PathPlannerLib it can't read gives one warning and the
+  log it gave before. Tested with PathPlannerLib 2026.1.2's own classes and with "W auto"
+  in the simulator; needs a deploy, and has not run on a robot. Recommendation: keep.
 
 ## When the robots are back, in order
 

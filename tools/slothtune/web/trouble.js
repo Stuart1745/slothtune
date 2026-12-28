@@ -1040,7 +1040,7 @@ const Trouble = (() => {
     return `<div class="ts-note ts-code" data-tip="trouble.code" data-quiet><b>In this robot's code:</b>${rows}${c.more ? `<span class="small muted">and ${c.more} more</span>` : ""}${c.said ? `<span>${esc(c.said)}</span>` : ""}</div>`;
   }
   function knownHtml(k, i) {
-    if (k.auto_answer === "no") return `<div class="ts-note bad" data-tip="trouble.found" data-quiet><b>The tool found: not fine.</b><span>${esc((k.evidence || []).join(", "))}</span>${findingFixesHtml(k, i)}</div>`;
+    if (k.auto_answer === "no") return `<div class="ts-note bad" data-tip="trouble.found" data-quiet><b>The tool found: not fine.</b>${(k.evidence || []).map(x => `<span>${esc(x)}</span>`).join("")}${findingFixesHtml(k, i)}</div>`;
     // Decisions 466 and 468: a warning from the network check, or a run made for this case, suggests
     // the answer and shows why. A suggestion: the person still presses Yes or No.
     if (k.suggest === "no") return `<div class="ts-note warn" data-tip="trouble.found" data-quiet><b>${k.suggest_by === "run" ? "The run just made for this found:" : WHO_SAYS[k.suggest_by] || "The network check has a warning here:"}</b><span>${esc((k.evidence || []).join("; "))}</span><span>Press No if you agree.</span></div>`;

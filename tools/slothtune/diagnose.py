@@ -745,6 +745,47 @@ SYMPTOMS = [
                   "Measure and save the feedforward.", {"type": "run", "test": "drive_ff", "env": FIELD}, tier=3, short="Feedforward measured"),
         ],
     },
+    # Decision 563: each cause read from PathPlannerLib 2026.1.2 or WPILib's groups, not from a robot.
+    {
+        "id": "auto_skips_step",
+        "title": "The auto drives, but skips a step",
+        "looks_like": "The path runs, but the robot doesn't shoot, pick up or raise its arm along the way, or it "
+                      "starts to and stops part way.",
+        "checks": [
+            check("Does the robot code know every name the auto uses, before it builds the auto?",
+                  "Config tab, PathPlanner: it lists each name that isn't registered, and each one registered too "
+                  "late.", LAPTOP,
+                  "PathPlanner looks a name up as it builds the auto. One it doesn't know yet becomes a step that "
+                  "does nothing, with one warning as the code starts.",
+                  "Register it with NamedCommands.registerCommand above the line that builds the auto or its "
+                  "chooser. The name must match PathPlanner's, capitals and spaces too. Redeploy.", None,
+                  {"lint": ["pathplanner_names"]}, tier=1, short="The code knows every step's name"),
+            check("In PathPlanner, does the group the step is in last long enough for it? (Not in one: yes.)",
+                  "Open the auto and find the step. A race group ends when its first command to finish does; a "
+                  "deadline group ends with the command at its top.", LAPTOP,
+                  "The group ended first, and stopped the step part way.",
+                  "Put the step in a sequential group to wait for it, or a parallel group to run beside the path "
+                  "until both are done.", None, tier=1, short="Its group lasts long enough"),
+            check("If the step is an event marker on a path, is it done before the path ends? (Not a marker: yes.)",
+                  "Open the path: find its marker, and how much of the path is left after it.", LAPTOP,
+                  "PathPlanner stops a marker's command when its path ends, so a slow one is cut off.",
+                  "Move the marker earlier, or take the step off the path and put it in the auto, in a parallel "
+                  "group with the path.", None, tier=1, short="Marker done before the path ends"),
+            check("In the robot's newest log, does the step start, and run as long as it needs?",
+                  "Match log, beside this list: zoom in on the auto. Its steps and paths sit under it, each as long as it "
+                  "ran. (Only the auto's name there: deploy the newest Sloth Tune library, then run it again.)", LAPTOP,
+                  "Never there: the auto didn't reach it. There for an instant: its command says it is finished as "
+                  "soon as it starts. There, but short: something stopped it.",
+                  "For an instant one, give the command an end that waits for the job: until(...) with the sensor "
+                  "or the speed it needs, and a withTimeout(...) so it can't hang the auto.", None,
+                  tier=1, short="The log shows the step running"),
+            check("In teleop, does the same command do its job from a button?",
+                  "Bind it to a spare button, robot on blocks or clear all round, and press it once.", BLOCKS,
+                  "The mechanism or its command is at fault, not the auto.",
+                  "Fix the mechanism first: 'An arm, elevator or shooter doesn't get where it's told'.",
+                  {"type": "troubleshoot", "symptom": "mechanism_off"}, tier=2, short="Same command works in teleop"),
+        ],
+    },
     {
         "id": "auto_first_run",
         "title": "The first auto after a boot fails or doesn't run; the second works",
@@ -2284,6 +2325,7 @@ GROUPS = {
     "wheel_slip": (["accuracy"], ["drive", "settings", "autos"]),
     "auto_inaccurate": (["accuracy"], ["autos", "drive", "settings"]),
     "auto_first_run": (["accuracy"], ["autos", "controller"]),
+    "auto_skips_step": (["weak"], ["autos", "mechanisms"]),
     "drive_encoder": (["accuracy", "direction"], ["drive", "settings"]),
     "gyro": (["accuracy", "direction"], ["gyro"]),
     "camera": (["accuracy"], ["vision", "autos"]),
@@ -2313,8 +2355,8 @@ ENTRY = [            # (key, label, what it looks like, problems)
      ["wont_drive_straight", "creeps_when_idle", "skew_when_rotating", "pod_drifts", "gear_ratio"]),
     ("feel", "Shaky, sluggish or slipping", "A module shakes or twitches, it lurches, driving is twitchy, "
      "steering lags, it's slow, or the wheels spin.", ["pod_oscillates", "jerky", "twitchy", "pod_slow", "robot_slow", "wheel_slip"]),
-    ("autos", "Autos miss their spot", "Paths run but end off target, or the first auto after a boot "
-     "fails.", ["auto_inaccurate", "auto_first_run"]),
+    ("autos", "Autos go wrong", "Paths run but end off target, a step is skipped, or the first auto after a "
+     "boot fails.", ["auto_inaccurate", "auto_skips_step", "auto_first_run"]),
     ("sensors", "A sensor reads wrong", "A drive encoder, the gyro or the camera reads nothing, jumps or "
      "counts the wrong way.", ["drive_encoder", "gyro", "camera"]),
     ("cuts", "Works, then cuts out", "It stutters, stops, loses communication or reboots, often driving "

@@ -64,7 +64,7 @@ KIND_WORDS = {"default": "the default command", "seq": "runs its steps in order"
               "par": "runs these together", "race": "runs these together; the first to finish ends them all",
               "deadline": "runs these together until its deadline command finishes",
               "pick": "picks one to run", "repeat": "runs it again each time it finishes",
-              "defer": "built when it started"}
+              "defer": "built when it started", "path": "drives a path; its markers' commands show under it"}
 XBOX = ["A", "B", "X", "Y", "Left bumper", "Right bumper", "Back", "Start", "Left stick", "Right stick"]
 POV = {0: "D-pad up", 45: "D-pad up-right", 90: "D-pad right", 135: "D-pad down-right", 180: "D-pad down",
        225: "D-pad down-left", 270: "D-pad left", 315: "D-pad up-left"}

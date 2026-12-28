@@ -75,6 +75,7 @@ it feeds the roboRIO and that kept running (decision 492).
 |---|---|---|
 | ☐ | Peashooter: ten enabled minutes with the CAN listener on. | Off the field shows what it heard and what it cost each loop. Over half a millisecond, it switches itself off and says so. |
 | ☐ | On blocks, enabled: unplug one controller's CAN for a moment. Then pull the log. | After the match names that controller (477), and the log has the hub's current for every port. |
+| ☐ | After the library is deployed, run one PathPlanner auto on the floor, then pull the log and zoom in on it in After the match. | Under the auto: each path by its name and each step by its registered name, as long as it ran (564). |
 | ☐ | On that row press **Troubleshoot it step by step**. | It opens on "CAN plugs latched", with what the log saw (505). |
 | ☐ | On blocks, open "A module shakes, buzzes or twitches" and run the test it asks for. | The check shows what the run found, and the record has the run (464 to 472). |
 | ☐ | One mechanism's step test and measuring run, after the library is deployed (one mechanism is enough). | The run is judged and nothing is refused. On an arm or lift, "told" is in the run, so its own profile isn't read as lag (527). |
