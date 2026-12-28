@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 543)
+## Through the night (2026-12-26 to 27, decisions 475 to 544)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1094,7 +1094,7 @@ Looked at and left alone, so nobody chases them again:
   the robot does. The button at the top says Stop trying meanwhile, and closing the page ends it.
 - **542. The tuned values reach the team's code.** Values are saved in Sloth Tune's copy of a robot's code,
   and the next deploy from the team's repository put the old ones back with nobody told. Utilities, Robot
-  code, **Compare with the team's code** lists every setting that differs from any branch of it on this
+  code, **Compare settings** lists every setting that differs from any branch of it on this
   laptop, and saves the ticked ones as a patch the team can apply. It only reads their folder. It doesn't
   say which side is right: tried on the real ones it showed our steering gains missing there, and a heading
   gain the team had changed since our last sync. Where a side's Java sets the pods' gains itself, it says
@@ -1104,6 +1104,10 @@ Looked at and left alone, so nobody chases them again:
   kD 0, and takes out the Java that set the pods' gains, so its files' drive kP of 1 (ours: 0.05) now runs.
   Our copy was synced before that. Which is better is for the robot to say, so nothing was copied; pulling
   and comparing it is first on the robot-day list.
+- **544. The other way round: what the robot runs, into this copy.** Compare settings also lists what was last
+  pulled off the robot, when it is this robot's, and takes the ticked values from it or from the team's branch
+  into this copy, showing the lines before writing them. Two sides written for different YAGSL years are only
+  shown: the same name can be in other units.
 
 ## When the robots are back, in order
 

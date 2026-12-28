@@ -58,7 +58,7 @@
         </div>
         <div class="panel" id="ut-code-p">
           <div class="row spread"><h2 data-tip="util.code">Robot code</h2>
-            <span class="row"><button class="btn" id="ut-code-team" data-tip="util.code-team">Compare with the team's code…</button>
+            <span class="row"><button class="btn" id="ut-code-team" data-tip="util.code-team">Compare settings…</button>
             <button class="btn" id="ut-code-pull" data-tip="util.code-pull">Pull it off the robot</button></span></div>
           <div id="ut-code" class="small muted" aria-live="polite">What the robot runs: its program, its deploy files and, when the
             program carries it, its source. ${Learn.term("robot_code_pull", "How")}</div>
@@ -404,30 +404,35 @@
   const day = s => s ? new Date(s * 1000).toLocaleDateString([], { month: "short", day: "numeric" }) : "";
   const val = (v, set) => set ? `<span class="mono">${esc(typeof v === "string" ? v : JSON.stringify(v))}</span>` : `<span class="muted">not set</span>`;
   async function teamCode() {
-    App.modal(`<h2>This copy and the team's code</h2><p class="hint">Looking for other copies of this robot's code on this laptop…</p>`);
+    App.modal(`<h2>Compare settings</h2><p class="hint">Looking for other copies of this robot's code on this laptop…</p>`);
     const r = await App.api("/api/teamcode");
     const close = `<button class="btn" onclick="App.closeModal()">Close</button>`;
     if (!r.ok || !r.copies.length) {
-      App.modal(`<h2>This copy and the team's code</h2><p>${esc(r.ok ? `No other copy of ${r.robot} is on this laptop. Clone the team's repository here (GitHub Desktop, or git clone), then look again.` : r.error)}</p>
+      App.modal(`<h2>Compare settings</h2><p>${esc(r.ok ? `No other copy of ${r.robot} is on this laptop. Pull it off the robot, or clone the team's repository here (GitHub Desktop, or git clone), then look again.` : r.error)}</p>
         <div class="row">${close}</div>`);
       return;
     }
-    const opts = r.copies.map((c, i) => `<optgroup label="${esc(c.path)}">${c.branches.map((b, k) =>
-      `<option value="${i}:${k}">${esc(b.name)}${b.when ? ` · ${esc(day(b.when))}` : ""}</option>`).join("")}</optgroup>`).join("");
-    App.modal(`<h2>${esc(r.robot)}: this copy and the team's code</h2>
-      <p class="small">A deploy from the team's code puts its own values on the robot. Pick the ones to pass on; where they
-        differ, either side may be the newer measurement, so ask before replacing theirs.</p>
+    const opts = r.copies.map((c, i) => `<optgroup label="${esc(c.pulled ? "Off the robot" : c.path)}">${c.branches.map((b, k) =>
+      `<option value="${i}:${k}">${esc(b.name)}${c.pulled ? ` · pulled ${esc(when(c.pulled))}` : b.when ? ` · ${esc(day(b.when))}` : ""}</option>`).join("")}</optgroup>`).join("");
+    App.modal(`<h2>${esc(r.robot)}: compare settings</h2>
+      <p class="small">A deploy puts its own copy's values on the robot. Where two differ, either may be the newer measurement:
+        ask before replacing one. Tick settings to take them into this copy, or to pass this copy's on.${r.pulled_other ? ` <span class="warn-t">What was last pulled off a robot is ${esc(r.pulled_other)}, not this one.</span>` : ""}</p>
       <div class="row"><label class="row small">Compare with <select id="tc-src" data-tip="util.code-team-src">${opts}</select></label>
         <span class="small muted" id="tc-when"></span></div>
       <div id="tc-body" class="tc-list" tabindex="0" role="region" aria-label="Settings that differ" aria-live="polite"></div>
       <div class="row"><button class="btn primary" id="tc-save" data-tip="util.code-team-save" disabled>Save a patch for the team</button>
+        <button class="btn" id="tc-take" data-tip="util.code-team-take" disabled>Take into this copy…</button>
         <button class="btn" id="tc-none" data-tip="util.code-team-none">Pick none</button>${close}</div>
       <div id="tc-said" class="small" aria-live="polite"></div>`, box => {
-      const src = $("#tc-src", box), body = $("#tc-body", box), save = $("#tc-save", box), said = $("#tc-said", box);
+      const src = $("#tc-src", box), body = $("#tc-body", box), save = $("#tc-save", box), said = $("#tc-said", box), take = $("#tc-take", box);
       const pick = () => { const [i, k] = src.value.split(":"); const c = r.copies[+i]; return { c, b: c.branches[+k] }; };
       const boxes = () => $$("input[data-tc]", body);
+      const ticked = () => boxes().filter(x => x.checked);
       const count = () => {
-        const n = boxes().filter(x => x.checked).length;
+        const n = ticked().length;
+        setHidden(save, !!pick().c.pulled);
+        take.classList.toggle("primary", !!pick().c.pulled);
+        take.disabled = !ticked().some(x => x.dataset.take);
         save.disabled = !n;
         save.textContent = n ? `Save a patch with ${n} setting${n === 1 ? "" : "s"}` : "Save a patch for the team";
       };
@@ -442,26 +447,43 @@
         if (!x.ok) { body.innerHTML = `<p class="bad-t">${esc(x.error)}</p>`; return; }
         let group = null;
         const rows = x.rows.map(q => (q.group !== group ? `<tr><th colspan="4" scope="colgroup">${esc(group = q.group)}</th></tr>` : "") +
-          `<tr><td>${q.pick ? `<input type="checkbox" data-tc="${esc(q.id)}" data-set="${esc(q.set || "")}" data-tip="util.code-team-pick" aria-label="Pass on ${esc(q.what)}">` : ""}</td>
+          `<tr><td>${q.pick ? `<input type="checkbox" data-tc="${esc(q.id)}" data-set="${esc(q.set || "")}" ${q.take ? `data-take="1"` : ""} data-tip="util.code-team-pick" aria-label="${esc(q.what)}">` : ""}</td>
             <td>${esc(q.what)}</td><td>${val(q.mine, q.mine_set)}</td><td>${val(q.theirs, q.theirs_set)}</td></tr>`).join("");
         const lib = x.only_mine.includes("swerve/slothtune.json");
         const others = x.only_mine.filter(f => f !== "swerve/slothtune.json");
-        const inJava = [["This copy's", x.java_mine], ["The team's", x.java_theirs]].filter(j => (j[1] || []).length)
+        const inJava = [["This copy's", x.java_mine], [c.pulled ? "The robot's" : "The team's", x.java_theirs]].filter(j => (j[1] || []).length)
           .map(j => `<div class="callout warn small">${esc(j[0])} Java sets the pods' gains itself (${esc(j[1].join(", "))}), after the settings files are read: the steering or drive gains listed for it aren't what it runs.</div>`).join("");
-        body.innerHTML = inJava + (rows ? `<table class="t"><thead><tr><th></th><th>Setting</th><th>This copy</th><th>The team's</th></tr></thead><tbody>${rows}</tbody></table>`
+        const years = x.years ? `<div class="callout warn small">This copy is written for YAGSL ${esc(x.years[0])} and that one for ${esc(x.years[1])}: the same name can be in other units, so nothing can be passed either way.</div>` : "";
+        body.innerHTML = years + inJava + (rows ? `<table class="t"><thead><tr><th></th><th>Setting</th><th>This copy</th><th>${c.pulled ? "On the robot" : "The team's"}</th></tr></thead><tbody>${rows}</tbody></table>`
           : `<p class="ok-t">Every setting both have is the same.</p>`) +
-          (lib ? `<p class="small">Theirs has no slothtune.json: feedforward, mechanism gains and limits saved there only work with Sloth Tune's library in the code, so they can't be passed on this way.</p>` : "") +
+          (lib && !c.pulled ? `<p class="small">Theirs has no slothtune.json: feedforward, mechanism gains and limits saved there only work with Sloth Tune's library in the code, so they can't be passed on this way.</p>` : "") +
           (others.length ? `<p class="small">Only in this copy: ${esc(others.join(", "))}.</p>` : "") +
           (x.only_theirs.length ? `<p class="small">Only in theirs: ${esc(x.only_theirs.join(", "))}.</p>` : "") +
           (x.bad.length ? `<p class="small warn-t">Not valid JSON, so not compared: ${esc(x.bad.join(", "))}.</p>` : "") +
           `<p class="small muted">Settings files only: the rest of the Java isn't compared.</p>`;
         boxes().forEach(i => i.onchange = () => {
           if (i.dataset.set) boxes().forEach(o => { if (o.dataset.set === i.dataset.set) o.checked = i.checked; });
+          said.textContent = "";   // a change shown for other ticks
           count();
         });
         count();
       };
       src.onchange = show;
+      take.onclick = async () => {
+        const { c, b } = pick();
+        const ask = { path: c.path, ref: b.ref, ids: ticked().filter(i => i.dataset.take).map(i => i.dataset.tc) };
+        const p = await App.api("/api/teamcode/take", ask);
+        if (!p.ok) { said.innerHTML = `<span class="bad-t">${esc(p.error)}</span>`; return; }
+        said.innerHTML = `These lines change in this copy. Nothing is written until you press Write.
+          <pre class="diff tc-diff" tabindex="0">${colorDiff(p.diff)}</pre>
+          <button class="btn primary" id="tc-write" data-tip="save.write">Write files</button>`;
+        $("#tc-write", said).onclick = async () => {
+          const w = await App.api("/api/teamcode/take", { ...ask, write: true, diff: p.diff });
+          if (w.ok) { await show(); App.emit("saved", { kind: "taken" }); await refreshLint(); }
+          said.innerHTML = w.ok ? `<b class="ok-t">Written to this copy.</b> Deploy it to put it on the robot, then commit the change.` : `<span class="bad-t">${esc(w.error)}</span>`;
+        };
+        $("#tc-write", said).scrollIntoView({ block: "nearest" });
+      };
       $("#tc-none", box).onclick = () => { boxes().forEach(i => { i.checked = false; }); count(); };
       save.onclick = async () => {
         const { c, b } = pick();

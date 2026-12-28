@@ -842,6 +842,8 @@ table.t tr.history > td:first-child { box-shadow: inset var(--mark-w) 0 0 var(--
 .ut-code-list li.best { border-color: var(--ok); background: var(--ok-bg); }
 /* Decision 542: this copy against the team's code, the list scrolling so the buttons stay in view. */
 .tc-list { max-height: 48vh; overflow: auto; margin-block: 8px; }
+.tc-diff { max-height: 34vh; overflow: auto; }
+.modal-box:has(.tc-diff) .tc-list { max-height: 22vh; }
 .tc-list th[colspan] { text-align: left; }
 .tc-list td:first-child { width: 28px; }
 .modal-box:has(.tc-list) { width: min(900px, 96vw); max-width: none; }

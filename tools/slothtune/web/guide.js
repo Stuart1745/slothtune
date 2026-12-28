@@ -286,7 +286,7 @@ const Guide = (() => {
       need: ["git"],
       todo: ["Save gains for steering, drive and feedforward (each tuner has Save to files).", "Redeploy, reconnect, and check the Live tab's startup list shows the measured feedforward.",
              "Commit on your branch with a message saying what was measured, and open a pull request.",
-             "If the team deploys from its own repository, pass the values on: Utilities, Robot code, Compare with the team's code."],
+             "If the team deploys from its own repository, pass the values on: Utilities, Robot code, Compare settings."],
       status: () => progress.commit === "done" ? "done" : "todo",
       body: () => `<div class="row"><button class="btn" id="g-commit" data-tip="guide.mark">${progress.commit === "done" ? "Done ✓ (press to undo)" : "Mark done"}</button></div>`,
       mount: box => { $("#g-commit", box).onclick = async () => { if (await mark({ commit: progress.commit === "done" ? "" : "done" })) paint(); }; } },

@@ -125,6 +125,57 @@ class WithGit(unittest.TestCase):
         self.assertEqual(T.gains_in_java(self.theirs, "refs/heads/main"), ["Drive.java:3"])
         self.assertEqual(T.gains_in_java(self.theirs, "refs/heads/daily"), [])
 
+    def test_taking_values_writes_only_those_here(self):
+        """Decision 544."""
+        mine, theirs = T.texts(self.mine), T.texts(self.theirs, "refs/heads/daily")
+        rows = {r["what"]: r for r in T.compare(mine, theirs)["rows"]}
+        new, text = T.take(mine, theirs, [rows["Drive kP"]["id"]])
+        self.assertEqual(list(new), ["swerve/modules/pidfproperties.json"])
+        self.assertEqual(new["swerve/modules/pidfproperties.json"], mine["swerve/modules/pidfproperties.json"].replace("0.05,", "1,"))
+        self.assertIn('+    "p": 1,', text)
+
+    def test_two_yagsl_years_are_shown_and_never_mixed(self):
+        old, new = '{"currentLimit": {"drive": 40}, "a": 1}', '{"statorCurrentLimit": {"drive": 40}, "a": 2}'
+        c = T.compare({"swerve/modules/physicalproperties.json": old}, {"swerve/modules/physicalproperties.json": new})
+        self.assertEqual(c["years"], [2026, 2027])
+        self.assertTrue(c["rows"] and not any(r["pick"] or r["take"] for r in c["rows"]))
+
+    def test_what_was_pulled_off_the_robot(self):
+        pulled, S = os.path.join(self.dir, "last"), mock.Mock(project=mock.Mock(path=self.mine))
+        S.project.name = "Robot A"
+        for rel, text in {"swerve/modules/pidfproperties.json": PIDF, "swerve/modules/backleft.json": POD}.items():
+            p = os.path.join(pulled, "deploy", *rel.split("/"))
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write(text)
+        meta = {"jar": "/home/lvuser/Robot A.jar", "pulled": 1700000000, "source": None}
+        with mock.patch.object(server, "S", S), mock.patch.object(server, "_laptop_projects", self.found), mock.patch.object(server, "_TEAMCODE", {}), \
+                mock.patch.object(server, "_code_dir", lambda: pulled), mock.patch.object(server, "_other_robot", lambda: None), \
+                mock.patch.object(server, "_case_add", lambda *a, **k: False):
+            with open(os.path.join(pulled, "pulled.json"), "w", encoding="utf-8") as fh:
+                json.dump(meta, fh)
+            c = server.api_teamcode()["copies"][0]
+            ask = {"path": c["path"], "ref": c["branches"][0]["ref"]}
+            self.assertEqual((c["pulled"], ask["ref"]), (1700000000, T.PULLED))
+            rows = {r["what"]: r for r in server.api_teamcode_compare(ask)["rows"]}
+            self.assertEqual(set(rows), {"Drive kP", "Steering kD"})
+            ask["ids"] = [rows["Drive kP"]["id"]]
+            self.assertFalse(server.api_teamcode_patch(ask)["ok"], "a patch is for the team's code")
+            before = T.texts(self.mine)
+            shown = server.api_teamcode_take(ask)
+            self.assertTrue(shown["ok"])
+            self.assertEqual(T.texts(self.mine), before, "shown, not written")
+            self.assertFalse(server.api_teamcode_take(dict(ask, write=True, diff="other"))["ok"])
+            self.assertTrue(server.api_teamcode_take(dict(ask, write=True, diff=shown["diff"]))["ok"])
+            S.reload_project.assert_called_once()
+            pid = json.loads(T.texts(self.mine)["swerve/modules/pidfproperties.json"])
+            self.assertEqual((pid["drive"]["p"], pid["angle"]["d"]), (1, 0.0001))
+            with open(os.path.join(pulled, "pulled.json"), "w", encoding="utf-8") as fh:
+                json.dump(dict(meta, jar="/home/lvuser/Robot B.jar"), fh)
+            r = server.api_teamcode()
+            self.assertEqual(r["pulled_other"], "Robot B")
+            self.assertFalse(any(x.get("pulled") for x in r["copies"]), "another robot's code is never compared")
+
     def test_files_changed_since_are_refused(self):
         mine, theirs = T.texts(self.mine), T.texts(self.theirs, "refs/heads/daily")
         with self.assertRaises(ValueError):

@@ -1,4 +1,4 @@
-"""Decision 542: this copy's settings against the team's own code.
+"""Decisions 542 and 544: this copy's settings against the team's own code, or what the robot runs.
 
 Sloth Tune tunes the robot code it has open and saves the values in that copy. The team's matches are
 played from the team's repository, and the next deploy from there puts the old values back with nobody
@@ -6,7 +6,10 @@ told. This reads another copy of the same robot on this laptop (a git checkout's
 fetched, or a plain folder), lists every setting that differs, and writes the ones a person picks as a
 patch for the team to look at and apply.
 
-It only reads: nothing is fetched, checked out, committed or written in the other copy. It doesn't say
+The other way round (decision 544), the ticked values are taken into this copy, from the team's code or from
+the deploy files last pulled off the robot (robotcode.py): what the robot runs may have been tuned since.
+
+It only reads the other side: nothing is fetched, checked out, committed or written in the other copy. It doesn't say
 which side is right, because it can't know: the team may have measured something since.
 Only settings files (deploy/swerve and PathPlanner's settings) are compared, not Java.
 """
@@ -28,6 +31,7 @@ DEPLOY = "src/main/deploy"
 _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 MAX_BRANCHES = 12
 SAME = 1e-9
+PULLED = "pulled"       # a source's ``ref`` for the deploy files last pulled off the robot
 FILES_NOW = ""          # a source's ``ref`` for a folder that isn't in git
 
 POD = {"frontleft": "Front left", "frontright": "Front right", "backleft": "Back left", "backright": "Back right"}
@@ -131,8 +135,8 @@ def _wanted(rel):
 
 def texts(path, ref=FILES_NOW):
     """``{file under deploy: its text}`` of the settings files in a folder, or in a branch of its repository."""
-    if ref == FILES_NOW:
-        out, top = {}, os.path.join(path, *DEPLOY.split("/"))
+    if ref in (FILES_NOW, PULLED):
+        out, top = {}, os.path.join(path, "deploy") if ref == PULLED else os.path.join(path, *DEPLOY.split("/"))
         for d, _, names in os.walk(top):
             for n in names:
                 rel = os.path.relpath(os.path.join(d, n), top).replace("\\", "/")
@@ -164,8 +168,8 @@ def gains_in_java(path, ref=FILES_NOW):
     """Where the robot's Java gives a swerve pod its gains as numbers, ``["Drive.java:51"]``: those are set after
     YAGSL reads the settings files, so there the files' gains aren't what runs."""
     found = []
-    if ref == FILES_NOW:
-        for d, _, names in os.walk(os.path.join(path, "src", "main", "java")):
+    if ref in (FILES_NOW, PULLED):
+        for d, _, names in os.walk(os.path.join(path, *(["source"] if ref == PULLED else []), "src", "main", "java")):
             for n in sorted(names):
                 if n.endswith(".java"):
                     with open(os.path.join(d, n), encoding="utf-8", errors="replace") as fh:
@@ -214,6 +218,15 @@ def label(rel, path):
     return os.path.basename(rel), key
 
 
+def year(files):
+    """The YAGSL year a side's files are written for, 2026 or 2027, or None: the same key can be in another unit."""
+    try:
+        d = json.loads(files.get("swerve/modules/physicalproperties.json", "{}"))
+    except ValueError:
+        return None
+    return 2027 if "gearing" in d or "statorCurrentLimit" in d else 2026 if "conversionFactors" in d or "currentLimit" in d else None
+
+
 GROUPS = ["Gains", "Swerve pods", "Drive base", "PathPlanner"]
 
 
@@ -222,6 +235,8 @@ def compare(mine, theirs):
     differs (``mine``/``theirs`` None where a side doesn't set it; ``pick`` where a patch can carry it), and
     whole files only one side has."""
     rows, bad = [], []
+    years = (year(mine), year(theirs))
+    apart = None not in years and years[0] != years[1]
     for rel in sorted(mine.keys() & theirs.keys()):
         try:
             a, b = (dict(_leaves(json.loads(t[rel]))) for t in (mine, theirs))
@@ -236,10 +251,11 @@ def compare(mine, theirs):
                          "mine": a.get(path), "theirs": b.get(path), "mine_set": path in a, "theirs_set": path in b,
                          # One loop's gains were tuned together: half of a set is worse than either whole one.
                          "set": f"{rel}#{path[0]}" if group == "Gains" else None,
-                         "pick": path in a and not isinstance(a[path], (dict, list))})
+                         "pick": not apart and path in a and not isinstance(a[path], (dict, list)),
+                         "take": not apart and path in a and path in b and not isinstance(b[path], (dict, list))})
     order = lambda r: (GROUPS.index(r["group"]) if r["group"] in GROUPS else len(GROUPS))  # noqa: E731
     return {"rows": sorted(rows, key=order), "only_mine": sorted(mine.keys() - theirs.keys()),
-            "only_theirs": sorted(theirs.keys() - mine.keys()), "bad": bad}
+            "only_theirs": sorted(theirs.keys() - mine.keys()), "bad": bad, "years": list(years) if apart else None}
 
 
 def _udiff(old, new, name):
@@ -265,6 +281,19 @@ def patch(mine, theirs, ids, inside=""):
                 text = yagslcfg.json_set(text, picked[i]["path"], picked[i]["mine"])
         out.append(_udiff(theirs[rel], text, "/".join(x for x in (inside, DEPLOY, rel) if x)))
     return "".join(out)
+
+
+def take(mine, theirs, ids):
+    """Decision 544: the picked rows' values from the other side put into this copy's files: ``({file: its new
+    text}, the change as a diff)``. Only those values change."""
+    picked = {r["id"]: r for r in compare(mine, theirs)["rows"] if r["take"]}
+    if any(i not in picked for i in ids):
+        raise ValueError("The files changed since they were compared, or this copy has no such setting: compare them again.")
+    new = {}
+    for i in ids:
+        r = picked[i]
+        new[r["file"]] = yagslcfg.json_set(new.get(r["file"], mine[r["file"]]), r["path"], r["theirs"])
+    return new, "".join(_udiff(mine[f], t, f) for f, t in sorted(new.items()))
 
 
 def save(text, robot, folder, now=None):

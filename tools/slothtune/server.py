@@ -4017,9 +4017,18 @@ def api_teamcode(_query=None):
     if not S.project:
         return {"ok": False, "error": "Pick the robot code at the top first."}
     got = teamcode.copies(S.project.name, S.project.path, _laptop_projects())
+    # Decision 544: what the robot runs, as last pulled off it, when that was this robot's code.
+    from . import robotcode
+    last, other = robotcode.summary(_code_dir()), None
+    if last:
+        if (last.get("name") or "").lower() == S.project.name.lower():
+            got.insert(0, {"path": _code_dir(), "git": False, "pulled": last.get("pulled"), "fetched": None, "branches": [
+                {"ref": teamcode.PULLED, "name": "What the robot runs", "commit": "", "when": last.get("pulled"), "subject": ""}]})
+        else:
+            other = last.get("name") or "another robot's code"
     _TEAMCODE.clear()
     _TEAMCODE.update({c["path"]: [b["ref"] for b in c["branches"]] for c in got})
-    return {"ok": True, "robot": S.project.name, "copies": got}
+    return {"ok": True, "robot": S.project.name, "copies": got, "pulled_other": other}
 
 
 def _teamcode_pair(q):
@@ -4051,9 +4060,38 @@ def api_teamcode_patch(body):
         return {"ok": False, "error": "Pick at least one setting first."}
     try:
         mine, theirs = _teamcode_pair(body)
+        if body.get("ref") == teamcode.PULLED:
+            return {"ok": False, "error": "A patch is for the team's code: pick one of its branches."}
         repo = teamcode.repo_of(body["path"])
         text = teamcode.patch(mine, theirs, ids, repo[1] if repo else "")
         return {"ok": True, "path": teamcode.save(text, S.project.name, netcheck.REPORTS), "count": len(ids)}
+    except (OSError, ValueError) as e:
+        return {"ok": False, "error": str(e)}
+
+
+def api_teamcode_take(body):
+    """Decision 544: the picked settings from the other side, into this copy. ``write``: else only the change."""
+    from . import teamcode
+
+    body = body or {}
+    ids = [str(i) for i in body.get("ids") or []]
+    if not ids:
+        return {"ok": False, "error": "Pick at least one setting first."}
+    other = _other_robot()
+    if other:
+        return _wrong_robot(other)
+    try:
+        new, text = teamcode.take(*_teamcode_pair(body), ids)
+        if body.get("write") is True:
+            if text != body.get("diff"):
+                return {"ok": False, "error": "The files changed since this was shown: look at the change again."}
+            for rel, t in new.items():
+                with open(os.path.join(S.project.path, *teamcode.DEPLOY.split("/"), *rel.split("/")), "w", encoding="utf-8", newline="") as fh:
+                    fh.write(t)
+            S.reload_project()
+            _case_add("edit", what="taken from the robot" if body.get("ref") == teamcode.PULLED else "taken from the team's code",
+                      files=sorted(new), diff=text)
+        return {"ok": True, "diff": text, "count": len(ids)}
     except (OSError, ValueError) as e:
         return {"ok": False, "error": str(e)}
 
@@ -5496,7 +5534,7 @@ GET = {"/api/projects": api_projects, "/api/models": api_models, "/api/day": api
 POST = {"/api/telemetry": api_telemetry_set, "/api/project": api_set_project, "/api/connect": api_connect, "/api/numbers/sync": api_numbers_sync, "/api/util/launch": api_util_launch, "/api/util/teams": api_util_teams,
         "/api/postmatch/pull": api_postmatch_pull,
         "/api/cad/import": api_cad_import, "/api/cad/match": api_cad_match,
-        "/api/teamcode/patch": api_teamcode_patch, "/api/robotcode/pull": api_code_pull, "/api/robotcode/project": api_code_project,
+        "/api/teamcode/patch": api_teamcode_patch, "/api/teamcode/take": api_teamcode_take, "/api/robotcode/pull": api_code_pull, "/api/robotcode/project": api_code_project,
         "/api/util/controller": api_util_controller, "/api/util/logs": api_util_logs, "/api/util/radio": api_util_radio, "/api/util/firmware": api_util_firmware, "/api/netcheck": api_netcheck, "/api/netcheck/save": api_netcheck_save,
         "/api/disconnect": api_disconnect, "/api/env": api_env, "/api/test": api_test,
         "/api/abort": api_abort, "/api/stop": api_stop, "/api/deadman": api_deadman,
