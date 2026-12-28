@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 507)
+## Through the night (2026-12-26 to 27, decisions 475 to 508)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -934,79 +934,9 @@ Looked at and left alone, so nobody chases them again:
 
 ## When the robots are back, in order
 
-Nothing from decision 416 on has run on a real robot. This is the order that closes the most with the
-least time, about an hour for both robots.
-
-1. **The roboRIO 1 robot: a USB stick before power.** Put a FAT32 USB stick in one of its USB ports.
-   Match logs and REV's logs then go to the stick, and After the match has a real log to read.
-2. **Deploy the robot library to both robots** (`slothtune robot deploy --project <robot>`). The page
-   says when a robot's library is older than the laptop's.
-3. **Drive the roboRIO 1 robot enabled for five minutes,** then open Troubleshoot's Off the field. If
-   its loop still freezes, the Driver Station's messages now have a line that says how long, how much
-   of it was Sloth Tune's own call and which part, and how much was garbage collection. That names
-   the freezes that are the robot's own (the ones as a Sloth Tune test starts or ends are explained and
-   left out, decision 474). The link check also says how many times the roboRIO lost the Driver
-   Station (decision 478): it should match Comms Faults on the Driver Station's CAN/Power tab. Press
-   the space bar once on blocks, enabled (decisions 479 and 481): Troubleshoot's "Code runs, but it won't
-   enable" should say the robot is E-stopped, Restart Robot Code should clear it, and the link check
-   should then count one. Do part of the drive with the laptop off its charger (decision 482): the
-   link check should say the laptop ran on battery, with the numbers its battery icon showed. Switch
-   the robot off with the Driver Station still connected (decision 483): the link check should still
-   say No brownout. Open the Driver Station on a robot just switched on (decision 484): the link check
-   should say No dropped link, and how many short gaps it left out. Press Connect in Sloth Tune
-   within 10 s of the robot code starting (decision 487): it should connect read-only, say the code
-   may still be starting, and a few seconds later say the library has started. Read the link
-   check's overrun line (decision 488): it was 1 to 22 a minute on this robot in December, and the
-   library said its own call took over half the loop. With this week's library it should not say
-   so; if it does, the line names the parts, and that is this tool's to fix before anything in the
-   robot code is. After a minute enabled the link check should also have the library's count of the
-   late loops (decision 489): how many came with garbage collection, how many were its own call, and
-   how many the robot's other code. That is the first answer to why this robot's loop runs late. And it
-   says how much storage is free: under 50 MB, pull what
-   is worth keeping (After the match, Pull now), then delete the old logs with Utilities, Robot
-   controller, Old logs (decision 462). This is its first use on a real roboRIO: check that the list
-   matches what is there, that the log being written is marked kept, and that the room free goes up.
-4. **The one-plug check on each robot** (Wiring tab, decision 426). It proves the CAN chain order and
-   the PDH ports; until then every "look between A and B" is marked unproven. On the roboRIO 1 robot,
-   look at the CAN chain first: in its last driven session five controllers dropped off the bus
-   together, mid-drive, and stayed off, and in the session after it the robot code never finished
-   starting because four of them still didn't answer (decisions 485 and 486). With the robot on,
-   read the status light of each of those controllers before touching anything. The Driver
-   Station's own records of that session say when and what: at 22.9 s the CAN bus load fell from
-   about 50% to about 25% and the power distribution hub's readings stopped changing, and they
-   were still stuck at the same numbers all through the next session. Six devices went off the bus
-   in one instant, the hub among them, and the hub had power (it feeds the roboRIO, which kept
-   running). So look for one break in the CAN wiring, between the devices that stayed and those
-   six: a plug pulled out or a wire broken, not a power fault (decision 492). Sloth Tune now says
-   so itself: that session and the one after it each have the finding "The PDH went off the CAN
-   bus" (decision 493), and a session recorded after the repair should not. After the match's
-   row for the drop says where (decision 494): the order by CAN ID can't be the cable's order,
-   the controllers that stayed are before the break, and the five that left and the hub are past
-   it. Follow the cable from the roboRIO to the first of the five. When it is fixed,
-   with the robot disabled, pull one mechanism controller's breaker out of the hub for a second
-   and push it back (decisions 491 and 492): the motor check should say it rebooted, and the link
-   check should count no new freeze of the robot program.
-5. **Peashooter: ten enabled minutes with the CAN listener on.** Off the field then shows what it heard
-   and what it cost each loop. If it cost more than half a millisecond it switched itself off and said
-   so in the Driver Station's messages.
-6. **The PDH.** Clear its remembered faults once in REV Hardware Client (the library never does), then
-   check that the first real match log has the PDH's currents for every port. That log is also the
-   first real test of decision 477: unplug one motor controller's CAN for a moment while enabled on
-   blocks, pull the log, and After the match should name it with "what the robot code printed" or
-   the log's own motor rows as the source.
-7. **After any table is saved** (a mechanism's holding volts or its limits, Systems tab, Shape and
-   limits): deploy the robot code, then look for "the robot has loaded the saved table" on that page.
-8. **Smaller checks:** the label on one of the roboRIO 1 robot's drive motors (Vortex or NEO; REVLib's
-   own warnings say its drive controllers are SPARK Flexes, which mount on a Vortex: decision 476); the tag
-   check on a real match log (decision 396); the Wi-Fi numbers' scale, from the first session that has
-   them; one drive tune with "Fewer feedforward runs when they agree" ticked (decision 453), to see
-   how many runs a real robot's wheels take to settle.
-9. **Troubleshoot with a robot connected** (decisions 464 to 472), ten minutes on blocks. Open "A
-   module shakes, buzzes or twitches". Beside the question, Live should draw the last minute and
-   name the worst module; Messages should match the Driver Station's messages. Run the test a check
-   asks for and come back: the check should show what that run found, and the record should have the
-   run. Press "Preview the fix" on a check the files answer No, read the change, and cancel or write
-   it. Close the case, then find it under History.
+Moved to [ROBOT_DAY.md](ROBOT_DAY.md), "The first day back" (decision 508): one thing to do on each line
+and what should come of it. The CAN break on the roboRIO 1 robot now comes before the driving, which
+needs it fixed.
 
 ## Later, or not
 

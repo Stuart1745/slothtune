@@ -9,6 +9,67 @@ The order is how a robot is brought up: **connect**, **bring-up** (robot disable
 where you cause a known fault on purpose and the tool must spot it. That last part tests Sloth Tune
 itself as much as the robot.
 
+## The first day back
+
+Nothing from decision 416 on (December 2026) has run on a real robot. This list closes the most in
+the least time, in an order that works: find the CAN break first, because the roboRIO 1 robot's code
+could not finish starting with it there. Each line is one thing to do and what should come of it. When
+what comes is something else, write down what it said and go on.
+
+"Link check" is **Check the networks**, in Connect's window and in Troubleshoot. "After the match" is on
+the Checklist tab, under Post-flight. "Off the field" is in Troubleshoot.
+
+### A. The roboRIO 1 robot, before it drives
+
+| ✓ | Do | What should come of it |
+|---|---|---|
+| ☐ | Robot off: put a FAT32 USB stick in one of the roboRIO's USB ports. | Match logs and REV's logs go to it. |
+| ☐ | Switch it on, disabled. **Before touching a wire,** read the status light of each of the five controllers After the match says went off the CAN bus. | Lit: power is there, so it is the CAN cable. Dark: power. |
+| ☐ | In After the match, open the row "Off the CAN bus" and press **Fix the order from this** (decision 507). | The map opens with the five that dropped after the ones that stayed. |
+| ☐ | Follow the CAN cable from the roboRIO, put the devices in the order you meet them, and save. | The row then names the two devices the break is between. |
+| ☐ | Look at that cable and both its plugs, and fix it. | All five are heard in the Wiring tab, and the power distribution hub too. |
+| ☐ | Restart the robot code. | It finishes starting. The link check no longer says the hub went off the CAN bus. |
+| ☐ | Run the one-plug check (Wiring tab). | The order is proved, and alerts stop saying it is a guess. |
+| ☐ | Read the label on one drive motor. | Vortex or NEO: tell whoever keeps the files (decision 476). |
+
+Why one cable: in its last driven session, 22.9 s in, the bus load fell from about 50% to about 25%, five
+controllers went, and the hub's readings stopped changing, all in one instant. The hub had power, because
+it feeds the roboRIO and that kept running (decision 492).
+
+### B. Both robots
+
+| ✓ | Do | What should come of it |
+|---|---|---|
+| ☐ | Deploy the robot library: `slothtune robot deploy --project <robot>`. | The page stops saying the robot's library is older. |
+| ☐ | Press Connect within 10 s of the code starting. | Connects read-only, says the code may still be starting, then that the library has started (487). |
+| ☐ | Run the link check on a robot just switched on. | No dropped link; it says how many short gaps it left out (484). |
+| ☐ | Peashooter: the one-plug check. | Its CAN order and the hub's ports are proved. |
+| ☐ | Clear the hub's remembered faults once in REV Hardware Client. | Only new faults show from here on. |
+
+### C. The roboRIO 1 robot, five minutes enabled
+
+| ✓ | Do | What should come of it |
+|---|---|---|
+| ☐ | On blocks, enabled: press the space bar once. | "Code runs, but it won't enable" says the robot is E-stopped. Restart Robot Code clears it, and the link check counts one (479, 481). |
+| ☐ | Drive five minutes, part of it with the laptop off its charger. | The link check says the laptop ran on battery, with the numbers its icon showed (482). |
+| ☐ | Read the link check's overrun line. | It does not say the library's own call took over half the loop (488). If it does, that is Sloth Tune's to fix first. |
+| ☐ | Read its late-loops line. | How many came with garbage collection, with Sloth Tune's call, and with the robot's other code (489). |
+| ☐ | Read its count of lost Driver Station packets. | It matches Comms Faults on the Driver Station's CAN/Power tab (478). |
+| ☐ | Disabled: pull one mechanism controller's breaker for a second and push it back. | The motor check says it rebooted, and the link check counts no new freeze (491, 492). |
+| ☐ | Switch the robot off with the Driver Station still connected. | The link check still says No brownout (483). |
+| ☐ | If it says under 50 MB is free: After the match, **Pull now**, then Utilities, Robot controller, **Old logs**. | The list matches what is there, the log being written is kept, and the free room goes up (462). |
+
+### D. The first real match logs
+
+| ✓ | Do | What should come of it |
+|---|---|---|
+| ☐ | Peashooter: ten enabled minutes with the CAN listener on. | Off the field shows what it heard and what it cost each loop. Over half a millisecond, it switches itself off and says so. |
+| ☐ | On blocks, enabled: unplug one controller's CAN for a moment. Then pull the log. | After the match names that controller (477), and the log has the hub's current for every port. |
+| ☐ | On that row press **Troubleshoot it step by step**. | It opens on "CAN plugs latched", with what the log saw (505). |
+| ☐ | On blocks, open "A module shakes, buzzes or twitches" and run the test it asks for. | The check shows what the run found, and the record has the run (464 to 472). |
+| ☐ | One drive tune with "Fewer feedforward runs when they agree" ticked, then untick it. | How many runs a real robot's wheels take to settle (453). |
+| ☐ | After saving any mechanism table (Systems, Shape and limits), deploy. | The page says the robot has loaded the saved table. |
+
 ## The robots' code (synced 11-28)
 
 Black team (team **9990**, 10.99.90.x) and Peashooter (team **1745**, 10.17.45.x) are the team's code
@@ -164,9 +225,8 @@ checks first, and its **Run diagnostics** checks everything the tool can see at 
 the robot's files, the robot's own live checks) and suggests what might be wrong; the `diagnose`
 step runs the same sweep.
 
-What has never run on a real robot, and the order to close it in when one is next switched on, is
-at the end of the December 2026 review: [TOOLS_REVIEW_2026-12.md](TOOLS_REVIEW_2026-12.md), "When the
-robots are back, in order".
+What has never run on a real robot, and the order to close it in, is at the top of this page: "The
+first day back".
 
 ## Black team's wheels: measured by the team, checked here
 
