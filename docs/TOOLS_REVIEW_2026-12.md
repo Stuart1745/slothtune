@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 589)
+## Through the night (2026-12-26 to 27, decisions 475 to 590)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1300,6 +1300,13 @@ Looked at and left alone, so nobody chases them again:
   diameter of 0 broke the check. Now each is named with its file, what is wrong with it and, where it can be told, a one-press fix. A gain
   below 0 is an error, so it shows before a deploy too. A gear ratio or wheel diameter that isn't above 0 is handled like a damaged file
   (585). None of it goes off on the three robots here. Recommendation: keep.
+- **590. The configuration check looks inside every path and auto.** Each slip was built with PathPlannerLib 2026.1.2 itself to see what the
+  robot does. A path that is missing or can't be read turns the whole auto into one that does nothing. A path with a piece missing, or an
+  auto that drives two paths at once, throws as it is built, which stops the robot code; with an auto chooser one bad file does that
+  whichever auto is picked. A path's speed limit of 0 is no limit, so the robot drives it as fast as it can. Each is now said with what the
+  robot would do, along with a step that has no path or command picked, a point off the field, and paths that don't join. A damaged
+  settings.json was called missing; it isn't any more. On the robots here it found one auto step with no command picked. Paths with both
+  points in one spot are left alone: that is a turn in place, and it works. Recommendation: keep.
 
 ## When the robots are back, in order
 

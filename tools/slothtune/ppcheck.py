@@ -14,6 +14,7 @@ or overshoots. This checks, in four parts:
 3. **Named commands**: every one an auto or event marker uses must be registered in the code, before
    the auto is built (decision 562); PathPlanner skips one it doesn't know yet with only a console warning.
 4. **Names**: every path an auto uses, and every auto or path the code loads by name, must exist.
+5. **What is inside** each path and auto (ppfiles, decision 590): a piece missing stops the robot code.
 
 The robot model can be written to match (``fixes``); paths are the students' designs, so their
 limits are only reported.
@@ -27,6 +28,7 @@ import math
 import os
 import re
 
+from . import ppfiles
 from . import units as U
 from .codelines import no_comments
 from . import yagslcfg as Y
@@ -263,9 +265,12 @@ def check(project):
     F = []
     if pp is None:
         if sets_up or autos:
-            found = [{"level": "error", "kind": "model", "title": "The code uses PathPlanner but there is no settings.json",
-                      "why": "RobotConfig.fromGUISettings() reads deploy/pathplanner/settings.json; open the project "
-                             "in the PathPlanner app and set the robot config."}]
+            there = os.path.exists(settings_path(project))
+            found = [{"level": "error", "kind": "model",
+                      "title": "PathPlanner's settings.json can't be read" if there else "The code uses PathPlanner but there is no settings.json",
+                      "why": "RobotConfig.fromGUISettings() reads deploy/pathplanner/settings.json; "
+                             + ("put back the last good copy from Git, or " if there else "")
+                             + "open the project in the PathPlanner app and set the robot config."}]
         elif uses_pp:
             found = [{"level": "info", "kind": "model", "title": "PathPlanner is imported but never set up",
                       "why": "Nothing calls AutoBuilder.configure or reads settings.json, so this robot runs no "
@@ -298,12 +303,19 @@ def check(project):
                                            "maxAcceleration": pp.get("defaultMaxAccel"),
                                            "maxAngularVelocity": pp.get("defaultMaxAngVel"),
                                            "maxAngularAcceleration": pp.get("defaultMaxAngAccel")}, cap, F)
-    named_used, by_auto, by_path, auto_paths = {}, {}, {}, {}
+    named_used, by_auto, by_path, read = {}, {}, {}, {}
     for name, f in sorted(paths.items()):
         try:
             d = _read(f)
+            if not isinstance(d, dict):
+                raise ValueError("not a path")
         except (OSError, ValueError):
-            F.append({"level": "error", "kind": "names", "title": f"Path '{name}' can't be read", "why": f})
+            F.append(ppfiles.unread("Path", name, f))
+            continue
+        read[name] = d
+        inside = ppfiles.path(name, d)
+        F.extend(inside)
+        if any("can't be used" in x["title"] for x in inside):
             continue
         if not d.get("useDefaultConstraints", True):
             _limits(f"Path '{name}'", d.get("globalConstraints") or {}, cap, F)
@@ -319,8 +331,13 @@ def check(project):
         name = os.path.splitext(os.path.basename(f))[0]
         try:
             d = _read(f)
+            if not isinstance(d, dict):
+                raise ValueError("not an auto")
         except (OSError, ValueError):
-            F.append({"level": "error", "kind": "names", "title": f"Auto '{name}' can't be read", "why": f})
+            F.append(ppfiles.unread("Auto", name, f))
+            continue
+        F.extend(ppfiles.auto(name, d, read))
+        if not isinstance(d.get("command"), dict):
             continue
         n, p = [], []
         _walk(d.get("command"), n, p)
@@ -329,7 +346,7 @@ def check(project):
         by_auto[name] = set(n).union(*(by_path.get(x, set()) for x in p))
         for x in sorted(set(p) - set(paths)):
             F.append({"level": "error", "kind": "names", "title": f"Auto '{name}' uses path '{x}', which doesn't exist",
-                      "why": "The auto fails to load. Renamed or deleted in the PathPlanner app?"})
+                      "why": "The whole auto does nothing: the robot sits still. Renamed or deleted in the PathPlanner app?"})
     plain = no_comments(code)      # one somebody turned off isn't registered (562)
     registered = set(REGISTER.findall(plain)) - {""}
     # Names given by a constant, a loop or a map can't be read here, so "never registers it" may be wrong.
