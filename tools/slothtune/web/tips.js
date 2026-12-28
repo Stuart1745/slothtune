@@ -1259,6 +1259,7 @@ const TIPS = {
     "An error that swaps sides with the turn is a turn error that depends on direction.", null],
   "tune.auto": ["Tunes every pod's own gains by itself, round by round, while a person holds the deadman.",
     "It runs the test on all four pods, changes each pod's gains on its own, and stops when each meets every goal. It shows what to check first.", null],
+  "autotune.time": ["About how long this takes with the choices above, with the deadman held all the while.", "From how fast rounds followed each other on the robot and in the simulator. Waiting for you (moving the robot, a battery, a deadman let go) is not in it.", null],
   "autotune.start": ["Starts the first round: it waits for the deadman, like any test.", "Every box above must be ticked first.", null],
   "autotune.cancel": ["Closes this without starting.", "Nothing has changed.", null],
   "autotune.panel": ["What the auto-tuner is doing now, and what each pod has done.", "It updates twice a second while it runs. Its cards stay readable during a round.", "auto_tune"],

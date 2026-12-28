@@ -280,6 +280,7 @@ def mechanism(doc, basis=None):
     t, pos, sp, goal = (ch.get(k) or [] for k in ("t", "pos", "sp", "goal"))
     n = min(len(t), len(pos), len(sp), len(goal))
     legs = systems._legs(t[:n], goal[:n])
+    sp, _ = systems.asked(ch, legs)   # decision 527: what its SPARK was told, not the test's goal
     moves = []
     for k, (i0, g) in enumerate(legs):
         if k == 0 and len(legs) > 1:

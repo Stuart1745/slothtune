@@ -790,7 +790,10 @@ const Systems = (() => {
     const ch = last.channels || {}, s = current(), pos = positional(s), { label, k } = unit(s);
     // New arrays in the team's units: the run keeps its own.
     const show = a => (a || []).map(v => v == null ? v : v * k);
-    const actual = show(pos ? ch.pos : ch.vel), sp = show(ch.sp);
+    // Decision 527: once it has ended, against what its own code asked of the SPARK, as the report judges it.
+    const told = (last.report || {}).told;
+    const actual = show(pos ? ch.pos : ch.vel);
+    const sp = told && ch.told ? show(ch.told.map(v => v == null ? v : told[0] * v + told[1])) : show(ch.sp);
     // The same time axis as the live graphs, so the end of a run doesn't jump.
     const xrange = [0, Math.max(5, (ch.t || [])[(ch.t || []).length - 1] || 0)];
     if (note) note.innerHTML = `<b>Last run</b>: ${errLine(s)}`;

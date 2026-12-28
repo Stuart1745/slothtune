@@ -21,7 +21,8 @@ import java.util.Locale;
  *
  * <p>Args: {@code system} (index), {@code a}, {@code b}, {@code vmax}, {@code amax}, {@code hold_s},
  * {@code moves}, {@code stop_amps}. Channels: {@code pos}, {@code vel}, {@code sp} (the moving goal),
- * {@code sp_vel}, {@code goal} (where it is headed), and {@code amps0..}, {@code volts0..} for its motors.
+ * {@code sp_vel}, {@code goal} (where it is headed), {@code told} (what its SPARK was asked, in the SPARK's
+ * units: a pivot or elevator with sparkGains), and {@code amps0..}, {@code volts0..} for its motors.
  */
 final class SystemStepProcedure implements Procedure {
   /** Goals stay this far inside the limits, as a fraction of the range. */
@@ -174,6 +175,9 @@ final class SystemStepProcedure implements Procedure {
         .channel("sp", () -> sp)
         .channel("sp_vel", () -> spVel)
         .channel("goal", () -> target);
+    if (sys.spark != null && sys.kind.positional) {
+      ctx.sampler.channel("told", sys::told);  // decision 527: what its own code asked of the SPARK
+    }
     int i = 0;
     mine.clear();
     spark = null;

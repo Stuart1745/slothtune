@@ -1797,6 +1797,7 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .at-dlg > section > h3 { margin-bottom: 6px; }
 .at-dlg .checklist { margin: 0; }
 .at-foot { justify-content: flex-end; padding-top: 4px; }
+.at-foot .at-time { flex: 1 1 16em; margin: 0; }   /* decision 524: beside the buttons, so it adds no height */
 .at-panel table.at-pods td { vertical-align: top; }
 .at-why { margin: 6px 0; padding-left: 18px; }
 .at-why li + li { margin-top: 2px; }
@@ -2167,7 +2168,7 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 
 /* Decision 238: a tall auto-tune dialog (Tune everything) keeps Cancel and Start at its foot while the
    checklist above them scrolls, on a 695 px window too. */
-.at-dlg .at-foot { position: sticky; bottom: 0; z-index: 2; background: var(--panel); padding-block: 8px; margin-block-end: -8px;
+.at-dlg .at-foot { position: sticky; bottom: -18px; z-index: 2; background: var(--panel); padding-block: 8px 18px; margin-block-end: -18px;
   box-shadow: 0 -1px 0 var(--rule); }
 
 /* Decision 239: Tap to hold, beside Hold to run: the same height, plainer until it holds; held, it

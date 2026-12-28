@@ -503,6 +503,26 @@ public final class TunableSystem {
   }
 
   /**
+   * What its SPARK is following now, in the SPARK's own units: the setpoint the code last gave it, or the
+   * moving one of MAXMotion's own profile. A mechanism whose code moves its goal along a profile of its own
+   * is behind a test's goal however well it is tuned; this says what it was really asked (decision 527).
+   * NaN when it can't say.
+   */
+  double told() {
+    if (spark == null) {
+      return Double.NaN;
+    }
+    try {
+      var loop = spark.getClosedLoopController();
+      var type = controlType();
+      return type != null && type.name().startsWith("kMAXMotionPosition")
+          ? loop.getMAXMotionSetpointPosition() : loop.getSetpoint();
+    } catch (RuntimeException e) {
+      return Double.NaN;
+    }
+  }
+
+  /**
    * Notes the mode the code runs its SPARK in. A closed loop,
    * once seen, stays: a shooter idles at duty cycle 0 between shots and runs its velocity loop when
    * it shoots, and the velocity loop is the one to tune. Open loop only until a closed loop is seen.

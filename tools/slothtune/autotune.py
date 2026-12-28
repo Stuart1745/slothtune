@@ -2318,6 +2318,7 @@ class SystemTune(_Loop):
         self.stalls = 0
         self.seen = set()
         self.banned = set()       # (gain, "set"/"up"/"down") that made it much worse
+        self.in_code = None       # decision 525: what the last run asked a person to check in the mechanism's code
         self.last = None          # the change made after the last round
 
     def to_json(self):
@@ -2386,12 +2387,18 @@ class SystemTune(_Loop):
             if self.stalls >= STALL:
                 self._finish("stopped", f"{STALL} rounds without beating its best: it goes back to round {self.best['round']}'s gains.")
                 break
-            nxt = next((o for o in options if o["action"]["type"] != "gains"
-                        or systems.change_key(o["action"]["values"], gains) not in self.banned), None)
+            # Decision 525: a feedforward its own code holds is for a person to check, and no reason to stop
+            # before kP was tried: said at the end, and the next change the tuner can make is made.
+            self.in_code = next((o["title"] for o in options if o.get("in_code")), None)
+            nxt = next((o for o in options if not o.get("in_code") and (o["action"]["type"] != "gains"
+                        or systems.change_key(o["action"]["values"], gains) not in self.banned)), None)
+            if nxt is None and self.in_code:
+                self._finish("stopped", "Needs a person.")
+                break
             if not worse:
                 entry["advice"], entry["why"] = (nxt["title"], nxt.get("why")) if nxt else (None, None)
             if not nxt or nxt["action"]["type"] != "gains":
-                self._finish("stopped", "Needs a person: " + (nxt["title"] if nxt else "every change it could try made it worse."))
+                self._finish("stopped", f"Needs a person: {nxt['title']}." if nxt else "Needs a person: every change it could try made it worse.")
                 break
             if worse:
                 entry["advice"] += f" Next: {nxt['title']}."
@@ -2406,6 +2413,8 @@ class SystemTune(_Loop):
             self.seen.add(key)
             self.last = systems.change_key(change, gains)
             self.runner.apply(change, f"Auto-tune {self.name}, round {self.round}")
+        if self.in_code and self.reason and self.status != "done":
+            self.reason = f"{self.reason} {self.in_code}."
         if self.best:
             now = self.runner.gains()
             back = {k: v for k, v in self.best["gains"].items() if now.get(k) != v}
@@ -2515,7 +2524,8 @@ class ModelTune(_Loop):
                  "gains": comp["apply"],
                  "cost": rep.get("cost"), "score": rep.get("score"), "summary": rep.get("summary"),
                  "measured": measured, "predicted": comp["predicted"], "run": doc.get("_run"),
-                 "meets": bool((rep.get("options") or [{}])[0].get("action", {}).get("type") == "save")}
+                 "meets": bool((rep.get("options") or [{}])[0].get("action", {}).get("type") == "save"),
+                 "limit": rep.get("limit")}   # decision 528: a limit it hit, which no gains get past
         self.checks.append(entry)
         self.round += 1
         if entry["cost"] is not None and (self.best is None or entry["cost"] < self.best["cost"]):
@@ -2648,7 +2658,8 @@ class ModelTune(_Loop):
                         self.best = None
                     else:
                         self._finish("done", f"{len(self.checks)} checks: the best was {self.best['aggressiveness']:g}x"
-                                             f"{self._variant(self.best.get('integral'))} (cost {self.best['cost']:.3g}).")
+                                             f"{self._variant(self.best.get('integral'))} (cost {self.best['cost']:.3g})."
+                                             + (f" {self.best['limit']}." if self.best.get("limit") else ""))
         if self.best:
             now = self.runner.gains()
             back = {k: v for k, v in self.best["gains"].items() if now.get(k) != v}

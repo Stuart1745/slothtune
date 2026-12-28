@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 523)
+## Through the night (2026-12-26 to 27, decisions 475 to 528)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -980,6 +980,24 @@ sessions). Two sweeps came back clean. Two found gaps.
   set those as well, from the model or as the first advice ("Add kG"). Sloth Tune now reads from the code
   whether a mechanism's setpoints carry volts of their own. If they do, it tunes only the feedback gains
   and gives the measured feedforward as numbers for the code.
+- **524. How long a tune takes, before it starts.** Average of 3 on three driving levels is nine runs a round,
+  and Tune everything has four tuning stages of up to 12 rounds. The start window now adds that up as the
+  choices change, from the pace measured on the robot (a drive round every 8 s, a steering round every 9 s) and
+  from a whole tune in the simulator.
+- **525. Round by round goes past the code's own feedforward.** On an arm that works out its own feedforward,
+  the round-by-round tune stopped at round 1 ("Add kV, in its code") and never tried kP. It now tunes kP and
+  says at the end which of the code's numbers to check. A flywheel like that, on its speed, counts as done.
+- **526. The example two-joint arm gets its speed volts.** Its code gave each joint the volts that hold it and
+  none for moving, so it trailed its profile the whole way. A plain position setpoint carries no speed, so
+  these go out with the setpoint.
+- **527. Judged against what the SPARK was told.** The step test moves the goal along a profile, and most
+  mechanisms' code runs a second one behind it. On the example arm that lateness was 28% of the move at every
+  kP from 0.008 to 0.088, and it was read as lag, so every tune kept asking for more kP. The robot now records
+  the setpoint its SPARK is following, and the reports, the tuners and the graph use that.
+- **528. A limit isn't a gain.** When a mechanism falls further behind while its speed stays flat, though its
+  gains asked for at least 1 V more, it has hit its current limit, a weak battery or drag. The report says so
+  with both speeds, and the round-by-round tune stops and says it instead of raising kP. (Found on the example
+  arm: REVLib's simulated SPARK took its motor for stalled, so in the simulator that arm has a higher limit.)
 
 Looked at and left alone, so nobody chases them again:
 

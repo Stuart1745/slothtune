@@ -428,6 +428,12 @@ tune.system("Intake pivot", TunableSystem.Kind.PIVOT)
   - A mechanism whose code gives `setSetpoint` its own feedforward volts (WPILib's `ArmFeedforward`, a
     saved holding table) is tuned on kP, kI and kD only. The SPARK's kS, kV, kA, kG and kCos stay as
     they are, because both would act at once, and the report gives the measured ones for the code.
+  - A mechanism whose code moves its goal along a profile of its own (a `TrapezoidProfile`, MAXMotion) is
+    judged against what its SPARK was told, not against the test's goal: the profile's own lateness isn't
+    the gains' doing, and no kP would remove it. The report says how much later that profile ends.
+  - "Stops at ... a second while its goal moves at ...: a limit, not its gains" means its speed stayed flat
+    while it fell further behind. Look at the motor's current limit and the battery, then for something
+    rubbing, then the gearing; or ask for less speed.
   - `gain(...)` adds any other gain.
   - Live gains are never saved to the controller. After an auto-tune, **Save to slothtune.json…**
     writes the gains it changed under the mechanism (`systems.<name>.gains`); the robot sets them

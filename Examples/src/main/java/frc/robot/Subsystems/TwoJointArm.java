@@ -53,9 +53,9 @@ import org.littletonrobotics.junction.Logger;
  * <p>What a real arm like this adds (decisions 409, 410): give each joint its shape in the Systems
  * tab's Shape and limits, and the tool saves a table of the volts that hold it at every pair of
  * angles, and each joint's limits by the other's angle. {@link #periodic} already asks for both:
- * {@link TunableSystem#gravityVolts(double)} goes out with the setpoint, and the elbow's goal is held
+ * {@link TunableSystem#gravityVolts(double)} goes out with the setpoint and its speed volts, and the elbow's goal is held
  * inside {@link TunableSystem#clampAllowed(double)}. This robot's slothtune.json saves neither (its
- * simulator has no gravity to hold against), so here the volts are 0 and every goal passes through.
+ * simulator has no gravity to hold against), so here those volts are 0 and every goal passes through.
  */
 public class TwoJointArm extends SubsystemBase {
 
@@ -91,6 +91,15 @@ public class TwoJointArm extends SubsystemBase {
   // Assumed for the simulator (see above).
   private static final double SHOULDER_GEARING = 100.0, SHOULDER_MOI = 1.5;
   private static final double ELBOW_GEARING = 80.0, ELBOW_MOI = 0.4;
+
+  /**
+   * The volts each joint needs for each degree a second it moves: one motor's volts per speed, times the
+   * gearing. Without them the arm only moves because it is behind, and trails its profile the whole way.
+   * A plain position setpoint carries no speed, so a kV on the SPARK would do nothing: they go out with
+   * the setpoint. On a real arm use the kV its measuring run gives (Systems tab).
+   */
+  private static final double SHOULDER_KV = SHOULDER_GEARING / Math.toDegrees(DCMotor.getNEO(1).KvRadPerSecPerVolt);
+  private static final double ELBOW_KV = ELBOW_GEARING / Math.toDegrees(DCMotor.getNEO(1).KvRadPerSecPerVolt);
 
   // 2023: shoulder CAN 10 (leader) and 9, elbow CAN 11.
   private final SparkMax shoulder = new SparkMax(54, MotorType.kBrushless);
@@ -140,7 +149,9 @@ public class TwoJointArm extends SubsystemBase {
 
   private static SparkMaxConfig joint(double p, double d, boolean inverted, double zeroOffset, int amps, double gearing) {
     SparkMaxConfig c = new SparkMaxConfig();
-    c.idleMode(IdleMode.kBrake).smartCurrentLimit(amps).inverted(inverted);
+    // REVLib 2026's simulated SPARK reads its motor's speed from the encoder its loop uses, the joint's here, so it
+    // takes a turning motor for a stalled one: at 40 A the shoulder stopped at 67 degrees a second there.
+    c.idleMode(IdleMode.kBrake).smartCurrentLimit(RobotBase.isSimulation() ? 80 : amps).inverted(inverted);
     // Both encoders in degrees of the joint: the absolute one on its shaft, the motor's through the gearing.
     c.absoluteEncoder.positionConversionFactor(360).velocityConversionFactor(6.0).zeroOffset(zeroOffset);
     c.encoder.positionConversionFactor(360 / gearing).velocityConversionFactor(6.0 / gearing);
@@ -162,9 +173,11 @@ public class TwoJointArm extends SubsystemBase {
       shoulderSetpoint = profile.calculate(0.02, shoulderSetpoint, new TrapezoidProfile.State(shoulderTarget, 0));
       elbowSetpoint = profile.calculate(0.02, elbowSetpoint, new TrapezoidProfile.State(elbowGoal, 0));
       shoulder.getClosedLoopController().setSetpoint(shoulderSetpoint.position, ControlType.kPosition,
-          ClosedLoopSlot.kSlot0, holdVolts(shoulderSystem, shoulderAngle.getPosition()), ArbFFUnits.kVoltage);
+          ClosedLoopSlot.kSlot0, holdVolts(shoulderSystem, shoulderAngle.getPosition())
+              + SHOULDER_KV * shoulderSetpoint.velocity, ArbFFUnits.kVoltage);
       elbow.getClosedLoopController().setSetpoint(elbowSetpoint.position, ControlType.kPosition,
-          ClosedLoopSlot.kSlot0, holdVolts(elbowSystem, elbowAngle.getPosition()), ArbFFUnits.kVoltage);
+          ClosedLoopSlot.kSlot0, holdVolts(elbowSystem, elbowAngle.getPosition())
+              + ELBOW_KV * elbowSetpoint.velocity, ArbFFUnits.kVoltage);
     }
     Logger.recordOutput("Arm/ShoulderDegrees", shoulderAngle.getPosition());
     Logger.recordOutput("Arm/ElbowDegrees", elbowAngle.getPosition());

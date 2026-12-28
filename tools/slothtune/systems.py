@@ -284,6 +284,72 @@ def _legs(t, goal):
     return out
 
 
+def told_map(told, legs, n):
+    """``(a, b)`` that turn what the SPARK was told (its own units) into the mechanism's: ``a x told + b``, from
+    where it stood as each move ended against that move's goal; None when the two don't fit (decision 527)."""
+    ends = []
+    for i, (_, g) in enumerate(legs):
+        i1 = legs[i + 1][0] if i + 1 < len(legs) else n
+        last = [x for x in told[max(0, i1 - 6):i1] if x is not None and x == x]
+        # Still moving as the move ended: its code hadn't finished, so this end says nothing.
+        if len(last) >= 3 and max(last) - min(last) <= 1e-4 * max(1e-9, abs(last[-1])):
+            ends.append((last[-1], g))
+    if len(ends) < 2:
+        return None
+    lo, hi = min(ends, key=lambda e: e[1]), max(ends, key=lambda e: e[1])
+    if hi[1] - lo[1] <= 0 or abs(hi[0] - lo[0]) < 1e-9:
+        return None
+    a = (hi[1] - lo[1]) / (hi[0] - lo[0])
+    b = lo[1] - a * lo[0]
+    return (a, b) if all(abs(a * c + b - g) <= 0.01 * (hi[1] - lo[1]) for c, g in ends) else None
+
+
+def asked(ch, legs):
+    """The setpoint a pivot's or elevator's gains had to follow, and :func:`told_map`'s fit: what its SPARK was
+    told, or the test's own moving goal (and None) when that isn't known. Decision 527: code that moves its goal
+    along a profile of its own is behind the test's goal whatever its gains."""
+    sp, told = ch.get("sp") or [], ch.get("told")
+    fit = told_map(told, legs, len(ch.get("t") or [])) if told else None
+    if not fit:
+        return sp, None
+    return [fit[0] * x + fit[1] if x is not None and x == x else s for x, s in zip(told, sp)], fit
+
+
+TOP_WINDOW_S = 0.4      # its speed is read over this long, in two halves
+TOP_VOLTS = 1.0         # the gains asked for this much more, and it went no faster
+
+
+def topped_out(t, meas, sp, i0, i1, volts_per):
+    """Decision 528: whether it hit a limit on this move: its speed flat and below its goal's while the error
+    grew, though the growing error asked for ``TOP_VOLTS`` more (``volts_per``: kP's volts for each unit of
+    error). ``{"speed", "asked"}`` (units a second), or None. A current limit, a weak battery or drag does
+    this, and more kP does nothing for it."""
+    if not volts_per or i1 - i0 < 8 or not all(x == x for x in t[i0:i1]):
+        return None
+    flat, b = [], i0
+    for i in range(i0, i1):
+        while b < i1 and t[b] - t[i] < TOP_WINDOW_S:
+            b += 1
+        if b >= i1:
+            break
+        m = next((k for k in range(i, b) if t[k] - t[i] >= TOP_WINDOW_S / 2), None)
+        if m is None or m == i or m == b or any(meas[k] != meas[k] or sp[k] != sp[k] for k in (i, m, b)):
+            continue
+        v1, v2 = (meas[m] - meas[i]) / (t[m] - t[i]), (meas[b] - meas[m]) / (t[b] - t[m])
+        want = (sp[b] - sp[i]) / (t[b] - t[i])
+        v = (v1 + v2) / 2
+        if v * want > 0 and abs(want) >= 1.1 * abs(v) and abs(v2 - v1) <= 0.05 * abs(v):
+            flat.append((i, b, v, want))
+    if not flat:
+        return None
+    first, last = flat[0][0], flat[-1][1]
+    grew = abs(sp[last] - meas[last]) - abs(sp[first] - meas[first])
+    if grew * abs(volts_per) < TOP_VOLTS:
+        return None
+    mid = flat[len(flat) // 2]
+    return {"speed": abs(mid[2]), "asked": abs(mid[3])}
+
+
 # What a mechanism's step test must show to be done tuning (the auto-tuner's targets).
 OVERSHOOT_OK = 15.0          # percent of the move
 RING_OS = 5.0                # still ringing at the next move with this much overshoot: too much kP
@@ -350,7 +416,7 @@ OWN_FF_WHY = ("Its code gives the SPARK volts of its own, so the same volts from
               "Change the number in its code instead.")
 
 
-def tune_options(name, positional, moves, gains, ff=None, k=None, kind="", fit=None, own_ff=False):
+def tune_options(name, positional, moves, gains, ff=None, k=None, kind="", fit=None, own_ff=False, limit=None):
     """Every change worth trying for a mechanism after its step test, the likeliest first: each
     ``{"title", "why", "action"}`` with a ``gains`` action (its own ``Name/k`` gains only) or a
     ``person`` one (a gain it doesn't have, a kP of 0); ``save`` alone when it meets every goal.
@@ -360,7 +426,8 @@ def tune_options(name, positional, moves, gains, ff=None, k=None, kind="", fit=N
     short (kP x1.5). A flywheel or roller: kV from the physics, overshoot (kP x0.7), then a steady
     miss (kV scaled by goal over what it reached, kept within half and double; then kP x1.5).
     Without physics entered, kG and kV come from this run's own volts and speeds. ``own_ff`` (decision 523):
-    its code adds its own feedforward, so kG and kV are named for a person to change there, never set here."""
+    its code adds its own feedforward, so kG and kV are named for a person to change there, never set here.
+    ``limit`` (decision 528): the title and why of a limit it hit; its lag is then no reason for more kP."""
     if not moves:
         return []
     worst_os = max(mv["overshoot_pct"] for mv in moves)
@@ -383,7 +450,12 @@ def tune_options(name, positional, moves, gains, ff=None, k=None, kind="", fit=N
 
     def feed(key, value, title, why):
         if own_ff:
-            out.append({"title": f"{title}, in its code", "why": f"{why} {OWN_FF_WHY}", "action": {"type": "person"}})
+            # Decision 525: "in_code": a check for a person, which the tuner goes past to the kP it can change.
+            # Whether the code's own number is right isn't known here, so it says check, not add.
+            src = src_kg if key == "kG" else src_kv
+            out.append({"title": f"Check {key} in its code: about {value:.3g} V {src}" if key == "kG" else
+                        f"Check {key} in its code: about {value:.4g} {src}", "why": f"{why} {OWN_FF_WHY}",
+                        "action": {"type": "person"}, "in_code": True})
         else:
             change(key, value, title, why)
 
@@ -404,7 +476,9 @@ def tune_options(name, positional, moves, gains, ff=None, k=None, kind="", fit=N
             kp(SLOWER, f"Overshoots {worst_os:.0f}%", "It passes the goal and comes back: less kP.")
         elif unsettled and worst_os > RING_OS:
             kp(SLOWER, "Still ringing at the next move", "It swings past and back without settling: less kP.")
-        if worst_lag > LAG_OK:
+        if worst_lag > LAG_OK and limit:
+            out.append({"title": limit[0], "why": limit[1], "action": {"type": "person"}})
+        elif worst_lag > LAG_OK:
             if has("kV") and not kV and phys_kv:
                 feed("kV", phys_kv, f"Add kV {phys_kv:.4g} ({src_kv})",
                      "It falls behind the moving goal: kV gives the volts for the speed, so kP only corrects.")
@@ -413,7 +487,7 @@ def tune_options(name, positional, moves, gains, ff=None, k=None, kind="", fit=N
         elif (worst_err > ERROR_OK[True] or unsettled) and worst_os <= RING_OS:
             kp(FASTER, f"Settles {worst_err:.1f}% off its goals", "It stops short: more kP pulls it the rest of the way.")
     else:
-        if has("kV") and not kV and phys_kv:
+        if has("kV") and not kV and phys_kv and not (own_ff and worst_err <= ERROR_OK[False] and not unsettled):
             feed("kV", phys_kv, f"Add kV {phys_kv:.4g} ({src_kv})", "kV gives the volts for each speed, so kP only corrects what is left.")
         if worst_os > OVERSHOOT_OK:
             kp(SLOWER, f"Overshoots {worst_os:.0f}%", "It passes its speed and comes back: less kP.")
@@ -502,6 +576,9 @@ def step_report(doc, all_settings=None, gains=None):
     modeled = bool(seen) and max(seen) - min(seen) > 1e-6
     F, moves = [], []
     legs = _legs(t, goal)
+    test_sp, own_late, tops = sp, [], []
+    kp_now = _gain(gains or doc.get("gains") or {}, name, "kP")
+    sp, fit = asked(ch, legs) if positional else (sp, None)
     sizes = [abs(g - legs[n - 1][1]) for n, (_, g) in enumerate(legs) if n]
     biggest = max(sizes, default=0.0)
     for n, (i0, g) in enumerate(legs):
@@ -516,8 +593,17 @@ def step_report(doc, all_settings=None, gains=None):
         if not step or step != step or (biggest and abs(step) < 0.05 * biggest):
             continue
         # The goal reaches its target when sp does; after that, the hold.
-        arrive = next((i for i in range(i0, i1) if i < len(sp) and abs(sp[i] - g) < 1e-9), i1 - 1)
+        near = 0.002 * abs(step) if fit else 1e-9
+        arrive = next((i for i in range(i0, i1) if i < len(sp) and abs(sp[i] - g) <= near), i1 - 1)
+        if fit:
+            due = next((i for i in range(i0, i1) if i < len(test_sp) and abs(test_sp[i] - g) < 1e-9), None)
+            if due is not None:
+                own_late.append(t[arrive] - t[due])
         track = max((abs(meas[i] - sp[i]) for i in range(i0, arrive) if i < len(meas) and meas[i] == meas[i]), default=0.0)
+        # REV's kP is the part of full output for each unit of error (the SPARK's): 12 V of it.
+        top = topped_out(t, meas, sp, i0, min(i1, len(meas), len(sp)), 12.0 * kp_now / fit[0]) if fit and kp_now else None
+        if top:
+            tops.append(top)
         hold = [meas[i] for i in range(arrive, i1) if i < len(meas) and meas[i] == meas[i]]
         if not hold:
             continue
@@ -550,7 +636,18 @@ def step_report(doc, all_settings=None, gains=None):
     k = plan_.get("scale") if plan_.get("ok") else None
     own_ff = bool(((doc.get("mechanism") or {}).get("registered") or {}).get("own_ff"))
     actions = []
+    limit = None
+    if tops and max(mv["track_pct"] for mv in moves) > LAG_OK:
+        said, f_said = U.system_unit(units)
+        top = max(tops, key=lambda x: x["asked"] - x["speed"])
+        limit = (f"{name} stops at {top['speed'] * f_said:.3g} {said} a second while its goal moves at {top['asked'] * f_said:.3g}: "
+                 "a limit, not its gains",
+                 "It fell further behind, its gains asked for more volts, and it went no faster. Look at its motor's current limit "
+                 "and the battery first, then for something rubbing, then its gearing. Or ask for less speed, in the test and in "
+                 "its code.")
     if modeled or not sim:
+        if limit:
+            F.append(advisor.finding("warn", limit[0], limit[1], code="sys.topped_out"))
         if worst_os > 15:
             F.append(advisor.finding("warn", f"{name} overshoots {worst_os:.0f}%",
                                      "It passes the goal and comes back: less kP, or some kD to brake it.", code="sys.overshoot"))
@@ -572,6 +669,12 @@ def step_report(doc, all_settings=None, gains=None):
                         "kG (or kCos for an arm) so kP isn't holding it up.")
             F.append(advisor.finding("warn", f"{name} settles {worst_err:.1f}% {word} its goals", why, code="sys.settles_off"))
         buzzy = [mv for mv in moves if (mv.get("buzz_v") or 0) > BUZZ_V]
+        late = sorted(own_late)[len(own_late) // 2] if own_late else 0.0
+        if late >= 0.1:
+            F.append(advisor.finding("info", f"{name}'s own profile ends {late:.1f} s after the test's",
+                                     "Its code moves the goal at its own speed and acceleration, slower than this test asks. That "
+                                     "isn't the gains' doing, so it is judged against what its SPARK was told. To make it quicker, "
+                                     "raise the speed or the acceleration in its code, a little at a time.", code="sys.own_profile"))
         if buzzy and positional and not sim:
             bv = max(mv["buzz_v"] for mv in buzzy)
             ba = max((mv.get("buzz_a") or 0) for mv in buzzy)
@@ -599,11 +702,13 @@ def step_report(doc, all_settings=None, gains=None):
                f"Simulator, practice only (it never counts for the real robot). {judged}" if modeled else
                "Simulator: the mechanism's physics aren't modeled, so only the sequence was checked.")
     judged_ok = modeled or not sim
-    options = tune_options(name, positional, moves, gains, ff, k, kind, run_feedforward(ch, kind, units), own_ff) if judged_ok else []
+    options = tune_options(name, positional, moves, gains, ff, k, kind, run_feedforward(ch, kind, units), own_ff,
+                           limit) if judged_ok else []
     nxt = options[0] if options else None
     return {"test": "system_step", "env": doc.get("env", ""), "summary": summary, "findings": F, "targets": [],
             "score": score, "cost": step_cost(moves, positional) if judged_ok else None, "next": nxt, "options": options,
-            "modules": {}, "moves": moves, "actions": actions,
+            "modules": {}, "moves": moves, "actions": actions, "told": list(fit) if fit else None,
+            "limit": limit[0] if limit else None,
             "system": {"name": name, "kind": kind, "units": units}}
 
 

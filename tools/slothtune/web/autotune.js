@@ -25,6 +25,37 @@ const AutoTuneUI = (() => {
   const LEVEL_WORD = ["Gentle", "Normal", "Flat out"], LEVEL_KEY = ["gentle", "normal", "flat_out"];
   const LEVELS_KEY = "slothtune.autotune.levels";
   const batteryNow = () => ((App.live && App.live.live) || {}).battery_id || "";
+  // Decision 524: how long a tune takes, said before it starts, as the choices are made. Seconds from one
+  // run's start to the next: drive and steer from 163 back-to-back runs on the robot (12-05), the others from
+  // a whole tune in the simulator (12-27), which kept the same pace for those two.
+  const RUN_S = { drive: 8, steer: 9, ffBlocks: 15, ffFloor: 19, backlash: 4, spin: 8, straight: 20, heading: 11, slip: 2 };
+  const STAGE_ROUNDS = 12, CHECK_RUNS = 4, FF_RUNS = 12, ASK_EVERY = 5;
+  const span = s => s < 90 ? `${Math.max(5, Math.round(s / 5) * 5)} s` : s < 3600 ? `${Math.round(s / 60)} min`
+    : (m => `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`)(Math.round(s / 300) * 5);
+  /** ``c``: {full, loop, floor, levels, repeats, ff, until}. Whole seconds: ``round``, ``ff``, ``ask`` (to the
+      first question) and, for Tune everything, ``most`` (every stage using all its rounds). */
+  function tuneSeconds(c) {
+    const runs = Math.max(1, c.levels) * Math.max(1, c.repeats);
+    const stage = loop => (STAGE_ROUNDS + CHECK_RUNS) * runs * RUN_S[loop];
+    if (!c.full) {
+      const ff = c.ff && c.loop === "drive" ? FF_RUNS * (c.floor ? RUN_S.ffFloor : RUN_S.ffBlocks) : 0;
+      return { round: runs * RUN_S[c.loop], ff, ask: ff + ASK_EVERY * runs * RUN_S[c.loop] };
+    }
+    const pids = stage("drive") + stage("steer");
+    const floor = 3 * RUN_S.backlash + FF_RUNS * RUN_S.ffFloor + pids + Math.max(1, c.levels) * (2 * RUN_S.spin + 3 * RUN_S.straight)
+      + STAGE_ROUNDS * RUN_S.heading + 3 * RUN_S.slip;
+    return { most: floor + (c.floor ? 0 : FF_RUNS * RUN_S.ffBlocks + pids) };
+  }
+  function timeSaid(c) {
+    const t = tuneSeconds(c), runs = Math.max(1, c.levels) * Math.max(1, c.repeats);
+    if (!c.full) {
+      const ff = t.ff ? `The feedforward first: about ${span(t.ff)}. Then about` : "About";
+      return `${ff} <b>${span(t.round)} a round</b>${runs > 1 ? ` (${runs} runs)` : ""}${c.until ? ", until every goal is met." : `: ${span(t.ask)} in all to its first question.`}`;
+    }
+    if (c.until) return `<b>No set time</b>: each tuning stage runs until every goal is met. With 12 rounds each it would be ${span(t.most)}.`;
+    const quick = c.repeats > 1 ? ` With one run a round: ${span(tuneSeconds(Object.assign({}, c, { repeats: 1 })).most)}.` : "";
+    return `<b>Up to about ${span(t.most)}</b> with the deadman held. A stage ends sooner once every pod meets its goals.${quick}`;
+  }
   // What a round does on the robot, for the second's wait (decision 160) and the Start/Continue buttons.
   const moves = loop => loop === "steer" ? "steers every wheel" : loop === "heading" ? "drives out and back" : "spins every wheel";
   const testOf = loop => loop === "steer" ? "steer_step" : loop === "heading" ? "heading" : "drive_step";
@@ -50,7 +81,7 @@ const AutoTuneUI = (() => {
       <details class="at-how" open><summary data-tip="autotune.how"><b>What happens</b></summary>
       <ol class="small">
         <li>Each round drives out along a line and back to where it started. A second into each leg, the heading it is told to hold <b>jumps 10&deg;</b> (and back on the return), and the turn comes from the heading PID exactly as heading correction would.</li>
-        <li>It reads how the heading followed: how fast, how far past, how long to settle, what is left. Then the first change the advice gives to <b>kP or kD</b>, and again, until every goal is met (up to 12 rounds).</li>
+        <li>It reads how the heading followed: how fast, how far past, how long to settle, what is left. Then the first change the advice gives to <b>kP or kD</b>, and again, until every goal is met (up to 12 rounds, about 11 s each).</li>
         ${robot ? `<li><b>Let go of the deadman at any time</b>: the round stops and the tuner waits; hold it and press <b>Continue</b>. <b>ABORT</b> (or Esc) stops it for good.</li>` : ""}
         <li>At the end the robot runs the best round's gains. <b>Nothing is written to a file</b> until you press Save, which writes controllerproperties.json.</li>
       </ol></details>
@@ -196,12 +227,13 @@ const AutoTuneUI = (() => {
       <section><h3 data-tip="autotune.levels">Driving levels</h3>
       <div class="row small at-levels" role="group" aria-label="Driving levels">
         ${[0, 1, 2].map(lv => `<label class="row" data-tip="autotune.level.${LEVEL_KEY[lv]}"><input type="checkbox" data-at-level="${lv}" ${levelsPick.includes(lv) ? "checked" : ""}> <b>${LEVEL_WORD[lv]}</b></label>`).join("")}
-        <span class="muted">Every round runs each one ticked${method !== 1 ? `, ${AVG_RUNS} runs each` : ""}; a goal counts only when every level meets it.</span>
+        <span class="muted">Every round runs each one ticked<span id="at-each">${method !== 1 ? `, ${AVG_RUNS} runs each` : ""}</span>; a goal counts only when every level meets it.</span>
       </div></section>
       <section ${o.full ? "hidden" : ""}><h3>First</h3>
       <div class="checklist small">${o.loop === "drive" && !o.full ? `<label class="row" data-tip="autotune.fffirst"><input type="checkbox" id="at-fffirst" ${ffFirst ? "checked" : ""}> <span><b>Feedforward first</b>: round 1 measures ${floorOnly ? "each free wheel's kS and kV (live only on blocks; Save keeps the PID)" : "kS, kV and kA"}, then the PID is tuned on top.</span></label>` : ""}
         ${o.full ? "" : `<label class="row" data-tip="autotune.explore"><input type="checkbox" id="at-explore" ${explore ? "checked" : ""}> <span><b>Explore first</b>: before the advice, try kP and kD at half, the same and double (8 more rounds), and start from the best of them.</span></label>`}</div></section>
       <div class="row at-foot">
+        ${robot ? `<p class="small at-time" id="at-time" role="status" data-tip="autotune.time"></p>` : ""}
         <button class="btn" id="at-cancel" data-tip="autotune.cancel">Cancel</button>
         ${robot ? `<button class="btn moves" id="at-carry" data-tip="autotune.carry" data-tip-live data-needs-library hidden disabled>Carry on</button>` : ""}
         <button class="btn ${o.target !== "practice" ? "moves" : "primary"}" id="at-start" data-tip="autotune.start" ${o.target !== "practice" ? "data-needs-library" : ""} ${robot ? "disabled" : ""}>${o.target !== "practice" ? `Start: ${moves(o.loop)}` : "Start"}</button></div></div>`, root => {
@@ -215,6 +247,16 @@ const AutoTuneUI = (() => {
         if (noLevel) start.dataset.tipNow = "Tick at least one driving level."; else delete start.dataset.tipNow;
         if (all) all.checked = boxes.every(b => b.checked);
       };
+      const time = $("#at-time", root), on = id => !!($(id, root) || {}).checked;
+      const sayTime = () => {
+        $("#at-each", root).textContent = on("input[name=at-method][value='1']") ? "" : `, ${AVG_RUNS} runs each`;
+        if (!time) return;
+        const n = lvBoxes.filter(b => b.checked).length;
+        time.innerHTML = !n ? "" : timeSaid({ full: !!o.full, loop: o.loop, floor: env === "FIELD", levels: n,
+          repeats: +(($("input[name=at-method]:checked", root) || {}).value || 1), ff: on("#at-fffirst"), until: on("#at-until") });
+      };
+      root.addEventListener("change", sayTime);
+      sayTime();
       boxes.forEach(b => b.onchange = ready);
       lvBoxes.forEach(b => b.onchange = ready);
       if (all) all.onchange = () => { boxes.forEach(b => { b.checked = all.checked; }); ready(); };

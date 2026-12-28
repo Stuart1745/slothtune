@@ -28,6 +28,21 @@ class SystemControlTest {
   }
 
   @Test
+  void itSaysWhatItsSparkWasTold() {
+    assertTrue(HAL.initialize(500, 0));
+    TunableSystem none = new TunableSystem("Bare", TunableSystem.Kind.PIVOT);
+    assertTrue(Double.isNaN(none.told()), "no SPARK to ask");
+    try (SparkMax spark = new SparkMax(59, MotorType.kBrushless)) {
+      TunableSystem s = new TunableSystem("Arm", TunableSystem.Kind.PIVOT);
+      s.spark = spark;
+      s.control(ControlType.kPosition);
+      assertTrue(Double.isFinite(s.told()), "a number the tool can check against the goals");
+      s.control(ControlType.kMAXMotionPositionControl);
+      assertTrue(Double.isFinite(s.told()));
+    }
+  }
+
+  @Test
   void withNothingDeclaredItIsWhatRevLibRemembers() {
     assertTrue(HAL.initialize(500, 0));
     try (SparkMax spark = new SparkMax(58, MotorType.kBrushless)) {
