@@ -1,5 +1,6 @@
 """Decision 545: a deploy looks at what is on the robot first (deploylook.py)."""
 import argparse
+import json
 import os
 import shutil
 import tempfile
@@ -64,7 +65,12 @@ class Look(unittest.TestCase):
 
     def test_only_the_newest_copies_are_kept(self):
         self.look()
+        meta = D.paths.data("robotcode", "last", "pulled.json")
+        with open(meta, encoding="utf-8") as fh:
+            was = json.load(fh)
         for i in range(8):
+            with open(meta, "w", encoding="utf-8") as fh:
+                json.dump(dict(was, jar_mtime=1700000000 + i), fh)     # another program each time
             D.keep(D.paths.data("robotcode", "last"), "Two words", now=1700000000 + 60 * i)
         D.keep(D.paths.data("robotcode", "last"), "Other", now=1700000000)
         names = os.listdir(D.paths.data("robotcode", "kept"))

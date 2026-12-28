@@ -3979,7 +3979,9 @@ def api_deploy_state(_query=None):
     if not S.project:
         return {"ok": False, "error": "Pick the robot code at the top first."}
     job = _deploying()
+    from . import putback
     return {"ok": True, "robot": S.project.name, "team": L.team_from_project(S.project.path), "job": job.view(),
+            "kept": [] if job.running() else putback.kept(S.project.name),
             "changes": None if job.running() else deploying.pending(S.project), "blocked": _deploy_blocked(),
             "reconnects": S.wanted is not None and not _in_sim()}
 
@@ -4010,6 +4012,28 @@ def api_deploy(body):
             _case_add("deploy", ok=ok, said=v.get("text"), changed=[c["what"] for c in (v.get("changed") or [])[:12]] or None)
 
     if not _deploying().start(project, L.team_from_project(project.path), gradle, _deploy_blocked, (body or {}).get("yes"), done):
+        return {"ok": False, "error": "A deploy is already running."}
+    return {"ok": True}
+
+
+def api_deploy_back(body):
+    """Decision 547: puts a kept copy back. ``id``: one the page was listed; ``yes`` as for a deploy."""
+    from . import link as L
+
+    project, body = S.project, body or {}
+    if not project:
+        return {"ok": False, "error": "Pick the robot code at the top first."}
+    why = _deploy_blocked()
+    if why:
+        return {"ok": False, "error": why}
+    if _CODE.get("state") in ("finding", "pulling"):
+        return {"ok": False, "error": "The robot's code is being copied: try again when that ends."}
+
+    def done(ok, v):
+        if v.get("state") in ("done", "error"):
+            _case_add("deploy", ok=ok, said=v.get("text"), back=True)
+
+    if not _deploying().back(project, L.team_from_project(project.path), str(body.get("id") or ""), _deploy_blocked, body.get("yes"), done):
         return {"ok": False, "error": "A deploy is already running."}
     return {"ok": True}
 
@@ -5603,7 +5627,7 @@ GET = {"/api/projects": api_projects, "/api/models": api_models, "/api/day": api
 POST = {"/api/telemetry": api_telemetry_set, "/api/project": api_set_project, "/api/connect": api_connect, "/api/numbers/sync": api_numbers_sync, "/api/util/launch": api_util_launch, "/api/util/teams": api_util_teams,
         "/api/postmatch/pull": api_postmatch_pull,
         "/api/cad/import": api_cad_import, "/api/cad/match": api_cad_match,
-        "/api/deploy": api_deploy, "/api/deploy/stop": api_deploy_stop,
+        "/api/deploy": api_deploy, "/api/deploy/stop": api_deploy_stop, "/api/deploy/back": api_deploy_back,
         "/api/teamcode/patch": api_teamcode_patch, "/api/teamcode/take": api_teamcode_take, "/api/robotcode/pull": api_code_pull, "/api/robotcode/project": api_code_project,
         "/api/util/controller": api_util_controller, "/api/util/logs": api_util_logs, "/api/util/radio": api_util_radio, "/api/util/firmware": api_util_firmware, "/api/netcheck": api_netcheck, "/api/netcheck/save": api_netcheck_save,
         "/api/disconnect": api_disconnect, "/api/env": api_env, "/api/test": api_test,

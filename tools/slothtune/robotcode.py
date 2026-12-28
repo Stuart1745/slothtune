@@ -112,7 +112,8 @@ def pull(host, dest, opener=None, progress=None, now=None):
         finally:
             ssh.close()
     source = unpack(os.path.join(part, "robot.jar"), os.path.join(part, "source")) if jar else None
-    meta = {"host": host, "pulled": int(now or time.time()), "robot_command": (cmd or "").strip()[:400],
+    meta = {"host": host, "pulled": int(now or time.time()), "robot_command": (cmd or "").strip()[:4000],
+            "command_cut": len((cmd or "").strip()) > 4000,
             "jar": jar, "jar_mtime": jar_mtime, "deploy_files": len(files), "source": source}
     with open(os.path.join(part, "pulled.json"), "w", encoding="utf-8") as fh:
         json.dump(meta, fh, indent=1)

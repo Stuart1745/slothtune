@@ -816,7 +816,7 @@ const Trouble = (() => {
       text = `Changed ${esc((e.files || []).join(", ") || "a file")}${rows.length ? `: ${rows.join("; ")}${more > 0 ? `; and ${more} more` : ""}` : ""}.`;
       btn = live && (e.edits || []).some(x => "old" in x) ? `<button class="btn small" data-case-undo="${i}" data-tip="trouble.case-undo" data-quiet>Put the file back</button>` : "";
     } else if (e.kind === "deploy") {
-      text = e.ok ? `Deployed the robot code${(e.changed || []).length ? `, with new ${esc(e.changed.join(", "))}` : ""}.` : `A deploy failed. ${esc(dot(e.said))}`;
+      text = e.ok && e.back ? "Put an earlier version of the robot code back." : e.ok ? `Deployed the robot code${(e.changed || []).length ? `, with new ${esc(e.changed.join(", "))}` : ""}.` : `${e.back ? "Putting an earlier version back" : "A deploy"} failed. ${esc(dot(e.said))}`;
       if (!e.ok) { mark = "\u2715"; tone = "bad"; }
     } else if (e.kind === "netcheck") {
       text = `Checked the networks: ${e.fails ? `${plural(e.fails, "check")} failed${e.found ? ` (${esc(e.found.join("; "))})` : ""}` : "nothing failed"}${e.warns ? `, ${plural(e.warns, "warning")}` : ""}.`;

@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 546)
+## Through the night (2026-12-26 to 27, decisions 475 to 547)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1121,6 +1121,11 @@ Looked at and left alone, so nobody chases them again:
   file and line, no robot, a library not on this laptop (it tries once more without the internet), or cut off half way.
   Troubleshoot's record of what was tried lists each deploy. *Checked with stand-in builds, and a real build with no robot
   on; no real robot yet.*
+- **547. Put an earlier version back.** When new code misbehaves in the pit, the Deploy dialog lists what the robot ran before
+  (545's copies) and puts one back without a build or the internet. It uploads and checks everything before stopping the
+  robot's program, then swaps the two, with the commands WPILib's own deploy uses. A copy built with other WPILib or
+  vendor library versions is refused: those libraries aren't in the copy, and the program would crash without them. A look
+  that finds the version kept already no longer uses up one of the five. *Checked on a made-up roboRIO only.*
 
 ## When the robots are back, in order
 

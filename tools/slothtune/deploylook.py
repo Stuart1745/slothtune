@@ -63,21 +63,34 @@ def judge(name, on_robot, robot_name, here, last_put=None):
     return {"go": not rows, "why": "differs" if rows else "same", "rows": rows}
 
 
-def keep(pulled, name, now=None):
-    """A copy of the pull that the next pull doesn't replace; the oldest beyond KEEP for this robot go."""
+def _is(folder):
+    """What a pulled copy is, to know the same one again: its program (name, time written and size) and settings."""
+    m = robotcode.summary(folder) or {}
+    prog = os.path.join(folder, "robot.jar")
+    return m.get("jar"), m.get("jar_mtime"), os.path.getsize(prog) if os.path.isfile(prog) else None, teamcode.texts(folder, teamcode.PULLED)
+
+
+def keep(pulled, name, now=None, spare=None):
+    """A copy of the pull that the next pull doesn't replace; the oldest beyond KEEP for this robot go, but never
+    ``spare``. The robot running what was kept last is no new copy: five looks would push out the older versions."""
     top = paths.data("robotcode", "kept")
     os.makedirs(top, exist_ok=True)
     slug = _slug(name)
+    ours = lambda: sorted(d for d in os.listdir(top) if re.fullmatch(re.escape(slug) + r"-\d{8}-\d{6}", d))  # noqa: E731
+    what = _is(pulled)
+    same = next((d for d in reversed(ours()) if what[1] and _is(os.path.join(top, d)) == what), None)
+    if same:
+        return os.path.join(top, same)
     path = os.path.join(top, f"{slug}-{time.strftime('%Y%m%d-%H%M%S', time.localtime(now))}")
     if not os.path.isdir(path):
         shutil.copytree(pulled, path)
-    mine = sorted(d for d in os.listdir(top) if re.fullmatch(re.escape(slug) + r"-\d{8}-\d{6}", d))
-    for d in mine[:-KEEP]:
-        shutil.rmtree(os.path.join(top, d), ignore_errors=True)
+    for d in ours()[:-KEEP]:
+        if d != os.path.basename(spare or ""):
+            shutil.rmtree(os.path.join(top, d), ignore_errors=True)
     return path
 
 
-def look(project, team, say, find=None, pull=None):
+def look(project, team, say, find=None, pull=None, spare=None):
     """Copies the robot's code off it, keeps it, and judges: :func:`judge`'s answer, with ``kept`` (its folder)
     and ``runs`` (the name of what the robot runs)."""
     from . import utilities as UT
@@ -90,14 +103,14 @@ def look(project, team, say, find=None, pull=None):
     say(f"Keeping a copy of what the robot at {host} runs (a few seconds)...")
     try:
         got = (pull or robotcode.pull)(host, dest)
-        kept = keep(dest, got.get("name") or "robot")
+        kept = keep(dest, got.get("name") or "robot", spare=spare)
         on_robot = teamcode.texts(dest, teamcode.PULLED)
     except Exception as e:  # noqa: BLE001 - a robot with no code yet, or one that isn't a roboRIO: nothing to lose or to read
         say(f"Couldn't copy it ({e}): deploying without one.")
         return {"go": True, "why": "unread", "rows": []}
     say(f"Kept in {kept}")
     return dict(judge(project.name, on_robot, got.get("name"), teamcode.texts(project.path), _last_put(project.name)),
-                kept=kept, runs=got.get("name"))
+                kept=kept, runs=got.get("name"), host=host)
 
 
 def words(name, v, most=12):

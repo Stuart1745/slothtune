@@ -21,7 +21,22 @@
     return `<p>Builds this copy of ${esc(r.robot)}'s code and puts it on the robot${r.team ? ` (team ${esc(r.team)})` : ""}. The robot's
         program stops and starts again: <b>disable the robot first</b>, and put the arm or lift down.</p>${what}
       ${r.blocked ? `<div class="callout warn">${esc(r.blocked)}</div>` : ""}
-      <div class="row"><button class="btn primary" id="dp-go" data-tip="deploy.go">Deploy</button><button class="btn" id="dp-close">Close</button></div>`;
+      <div class="row"><button class="btn primary" id="dp-go" data-tip="deploy.go">Deploy</button>${backBtn(r)}<button class="btn" id="dp-close">Close</button></div>`;
+  }
+
+  // Decision 547: what the robot ran before, kept by each deploy.
+  const when = s => s ? new Date(s * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "?";
+  const backBtn = r => (r.kept || []).length ? `<button class="btn" id="dp-back" data-tip="deploy.back">Put an earlier one back…</button>` : "";
+  function earlier(r) {
+    $("#dp-body", box).innerHTML = `<p>What ${esc(r.robot)} ran before, as kept on this laptop. Putting one back needs no build and no internet. The robot's
+        program stops and starts again: <b>disable the robot first</b>. This copy of the code on the laptop stays as it is.</p>
+      <div class="tc-list" tabindex="0" role="region" aria-label="Earlier versions"><table class="t"><thead><tr><th>Put on the robot</th><th>Commit</th><th></th></tr></thead><tbody>
+      ${r.kept.map(k => `<tr><td>${esc(when(k.deployed))}</td><td>${k.commit ? `<span class="mono">${esc(k.commit)}</span>${k.branch ? ` ${esc(k.branch)}` : ""}${k.changed ? `, ${k.changed} file${k.changed === 1 ? "" : "s"} not committed` : ""}` : `<span class="muted">not known</span>`}</td>
+        <td><button class="btn small" data-back="${esc(k.id)}" data-tip="deploy.back-go">Put it back</button></td></tr>`).join("")}</tbody></table></div>
+      ${r.blocked ? `<div class="callout warn">${esc(r.blocked)}</div>` : ""}
+      <div class="row"><button class="btn" id="dp-close">Close</button></div>`;
+    $$("[data-back]", box).forEach(b => b.onclick = () => go(null, b.dataset.back));
+    $("#dp-close", box).onclick = () => App.closeModal();
   }
 
   const log = v => `<details id="dp-log"><summary class="small">What the build says</summary><pre class="diff tc-diff" tabindex="0">${esc((v.log || []).join("\n"))}</pre></details>`;
@@ -33,7 +48,7 @@
     if (v.running) {
       body.innerHTML = `<p aria-live="polite"><b>${esc(v.stage || "Starting")}…</b></p>
         <progress aria-label="Deploying"></progress>
-        <p class="small">${v.writing ? "Leave the robot on and connected until this ends." : "The first build takes a minute or two. Closing this doesn't stop it."}</p>${log(v)}
+        <p class="small">${v.writing ? "Leave the robot on and connected until this ends." : v.back ? "Nothing on the robot has changed yet." : "The first build takes a minute or two. Closing this doesn't stop it."}</p>${log(v)}
         <div class="row"><button class="btn" id="dp-stop" data-tip="deploy.stop"${v.writing ? " disabled" : ""}>Stop</button><button class="btn" id="dp-close">Close</button></div>`;
     } else if (v.state === "asks") {
       const differs = v.why === "differs";
@@ -45,12 +60,12 @@
           <button class="btn" id="dp-close">Cancel</button></div>`;
     } else if (v.state === "done") {
       body.innerHTML = `<p class="ok-t"><b>${esc(v.text)}</b></p>
-        <p>${App.connected() || r.reconnects ? "Sloth Tune connects again by itself." : "Then press Connect at the top."} Commit the change once the robot runs well with it.</p>
-        <div class="row"><button class="btn primary" id="dp-close">Close</button></div>`;
+        <p>${App.connected() || r.reconnects ? "Sloth Tune connects again by itself." : "Then press Connect at the top."} ${v.back ? "The code on this laptop is still the newer one: the next deploy puts that one on again." : "Commit the change once the robot runs well with it."}</p>
+        <div class="row"><button class="btn primary" id="dp-close">Close</button>${v.back ? "" : backBtn(r)}</div>`;
     } else {
       body.innerHTML = `<div class="callout ${v.state === "stopped" ? "" : "bad"}"><b>${esc(v.text || "It didn't run.")}</b>
         ${(v.lines_out || []).length ? `<pre class="diff">${esc(v.lines_out.join("\n"))}</pre>` : ""}</div>${(v.log || []).length ? log(v) : ""}
-        <div class="row">${again}<button class="btn" id="dp-close">Close</button></div>`;
+        <div class="row">${v.back ? "" : again}${backBtn(r)}<button class="btn" id="dp-close">Close</button></div>`;
     }
     const d = $("#dp-log", box);
     if (d && shown) { d.open = true; const p = $("pre", d); p.scrollTop = p.scrollHeight; }
@@ -61,7 +76,8 @@
     const on = (id, f) => { const b = $(id, box); if (b) b.onclick = f; };
     on("#dp-close", () => App.closeModal());
     on("#dp-go", () => go());
-    on("#dp-yes", () => go(r.job.token));
+    on("#dp-yes", () => go(r.job.token, r.job.back));
+    on("#dp-back", () => earlier(r));
     on("#dp-compare", () => App.compareSettings());
     on("#dp-stop", async () => {
       const x = await App.api("/api/deploy/stop", {});
@@ -69,8 +85,8 @@
     });
   }
 
-  async function go(yes) {
-    const x = await App.api("/api/deploy", yes ? { yes } : {});
+  async function go(yes, back) {
+    const x = await App.api(back ? "/api/deploy/back" : "/api/deploy", { ...(yes ? { yes } : {}), ...(back ? { id: back } : {}) });
     if (!x.ok) {
       if (open()) { $("#dp-said", box).innerHTML = `<span class="bad-t">${esc(x.error)}</span>`; }
       return;
