@@ -34,7 +34,8 @@ const Match = (() => {
         <div id="mc-count" class="mc-count" role="status"></div>
         <div class="row"><button class="btn primary" id="mc-save" data-tip="match.save">Save this check</button>
           <button class="btn" id="mc-clear" data-tip="match.clear">Start over</button></div>
-        <button class="btn small" id="mc-edit" data-tip="match.edit">Edit the list…</button>
+        <div class="row"><button class="btn small" id="mc-edit" data-tip="match.edit">Edit the list…</button>
+          <button class="btn small" id="mc-first" data-tip="first.open">First day back…</button></div>
         <div id="mc-stuck" class="mc-stuck" hidden></div>
         <h3 data-tip="match.history">Saved checks</h3>
         <ol id="mc-history" class="mc-history"></ol>
@@ -450,6 +451,7 @@ const Match = (() => {
   $("#mc-save", root).onclick = save;
   $("#mc-clear", root).onclick = () => { cur = blank(); keep(); paintAll(); };
   $("#mc-edit", root).onclick = () => data && editList();
+  $("#mc-first", root).onclick = () => FirstDay.open();
 
   let last = 0;
   App.on("tab", t => { shown = t === "match"; if (shown) { pmc.reset(); load(); } });

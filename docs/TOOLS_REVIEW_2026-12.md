@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 621)
+## Through the night (2026-12-26 to 27, decisions 475 to 622)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1443,6 +1443,9 @@ Looked at and left alone, so nobody chases them again:
   to zero it, After the match lists it, and Troubleshoot asks about it for a wrong forward, a wrong auto and a bad gyro. The heading is not put
   back: Redux's pages don't say what it reads after a restart, or what calibrating on a moving robot does to it. The robot-day check answers
   the first. Needs a deploy. Recommendation: keep.
+- **622. The first day back is a list in the app.** What needs a real robot had grown to 54 checks in ROBOT_DAY.md, with boxes to tick on paper
+  and nowhere to say what happened. Checklist, First day back… reads those same tables. Each check takes one of three answers and a note, for each
+  robot. The report puts what went differently first. Notes stay on the laptop. Recommendation: keep.
 
 ## When the robots are back, in order
 

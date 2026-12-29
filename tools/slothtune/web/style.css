@@ -2910,6 +2910,24 @@ canvas.plot.resp-plot { height: 170px; }
   .ts-home-body.lc-wrap:has(> .lc-panel[data-narrow]) { grid-template-columns: minmax(280px, 320px) minmax(0, 1fr); }
 }
 
+/* The first day back (decision 622): the parts at the left, one part's checks at the right. */
+.modal-box:has(.fd) { width: min(1080px, 96vw); max-width: none; }
+.fd { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 18px; margin: 10px 0 12px; }
+.fd-nav { display: grid; gap: 6px; align-content: start; }
+.fd-g { display: grid; gap: 2px; padding: 8px 10px; text-align: left; font: inherit; color: var(--ink); background: var(--seg); border: 1px solid var(--edge); border-radius: 8px; cursor: pointer; }
+.fd-g:hover { background: var(--seg-hover); }
+.fd-g.on { background: var(--here-bg); border-color: var(--accent); }
+.fd-body { height: 58vh; overflow: auto; padding-right: 8px; }
+.fd-body > p { margin: 0 0 10px; }
+.fd-rows { list-style: none; margin: 0; padding: 0; }
+.fd-rows li { display: grid; gap: 6px; padding: 12px 0; border-top: 1px solid var(--edge); overflow-wrap: anywhere; }
+.fd-rows li:first-child { border-top: 0; padding-top: 0; }
+.fd-rows p { margin: 0; max-width: 78ch; }
+.fd-note { display: grid; gap: 3px; }
+.fd-note textarea { width: 100%; }
+.fd-hour li { margin-bottom: 10px; max-width: 74ch; }
+@media (max-width: 900px) { .fd { grid-template-columns: minmax(0, 1fr); } .fd-body { height: auto; } }
+
 /* Your own checks (decision 570). */
 .modal-box:has(.oc) { width: min(1040px, 96vw); max-width: none; }
 .oc { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 20px; }

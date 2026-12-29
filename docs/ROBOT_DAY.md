@@ -16,6 +16,9 @@ the least time, in an order that works: find the CAN break first, because the ro
 could not finish starting with it there. Each line is one thing to do and what should come of it. When
 what comes is something else, write down what it said and go on.
 
+The app has this list too, read from this page: Checklist tab, **First day back…**. Say there what came of each line, and
+**Copy what was found** gives it all as text, what went differently first. `py -3.12 tools/slothtune firstday` prints the same.
+
 "Link check" is **Check the networks**, in Connect's window and in Troubleshoot. "After the match" is on
 the Checklist tab, under Post-flight. "Off the field" is in Troubleshoot.
 

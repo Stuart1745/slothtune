@@ -1539,6 +1539,15 @@ def cmd_sessionwatch(args, out):
     return out.done()
 
 
+def cmd_firstday(args, out):
+    """Decision 622: what was found on the first day back."""
+    from . import firstday
+    v = firstday.view(None)
+    out.put(done=v["done"], total=v["total"], groups=v["groups"])
+    out.say(firstday.report())
+    return out.done()
+
+
 def cmd_brief(args, out):
     path = os.path.join(REPO, "docs", "AGENT_TUNING.md")
     if not os.path.exists(path):
@@ -1816,6 +1825,7 @@ def build_parser():
     s.add_argument("--start", action="store_true", help="start (or start over) that part's checklist")
     s.add_argument("--live", action="store_true", help="also ask the robot (connects)")
     s.set_defaults(fn=cmd_setup)
+    sub.add_parser("firstday", help="the first day back with the robots: what was found, and what is left").set_defaults(fn=cmd_firstday)
     s = sub.add_parser("brief", help="the rules an AI agent follows (the reference parts with --section or --all)")
     s.add_argument("--section", action="append", help="only the part(s) whose heading has this word, e.g. commands")
     s.add_argument("--all", action="store_true", help="the whole brief, reference parts too")

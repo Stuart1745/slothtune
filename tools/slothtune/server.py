@@ -1172,6 +1172,27 @@ def _own_paths(q):
     return paths, None if paths else "No match log on this laptop yet: a check picks what to watch from one."
 
 
+def api_firstday(query=None):
+    """Decision 622: the first day back, check by check, with what was found on this robot (firstday.py)."""
+    from . import firstday
+    if not S.project:
+        return {"ok": False, "error": "Pick a robot project first."}
+    v = firstday.view(S.project.name)
+    return dict(v, ok=True) if v["groups"] else {"ok": False, "error": "docs/ROBOT_DAY.md has no first day back in it."}
+
+
+def api_firstday_set(body):
+    from . import firstday
+    b = body if isinstance(body, dict) else {}
+    wrong = firstday.add(b.get("id"), S.project.name if S.project else None, b.get("result"), b.get("note"))
+    return {"ok": False, "error": wrong} if wrong else api_firstday()
+
+
+def api_firstday_report(query=None):
+    from . import firstday
+    return {"ok": True, "text": firstday.report()}
+
+
 def api_ownchecks(query=None):
     """Decision 570: this robot's own checks, and what its newest log has to watch (ownchecks.py)."""
     from . import ownchecks as OC, postmatch as PM
@@ -5840,7 +5861,7 @@ GET = {"/api/projects": api_projects, "/api/badfile": api_badfile, "/api/models"
        "/api/live": api_live, "/api/leds/patterns": api_leds_patterns, "/api/runs": api_runs, "/api/backlash": api_backlash, "/api/symptoms": api_symptoms, "/api/maneuvers": api_maneuvers,
        "/api/progress": api_progress_get, "/api/wiring": api_wiring, "/api/logs": api_logs, "/api/browse": api_browse, "/api/robots": api_robots, "/api/numbers": api_numbers, "/api/util/tools": api_util_tools,
        "/api/postmatch": api_postmatch, "/api/postmatch/pull": api_postmatch_pull_state,
-       "/api/ownchecks": api_ownchecks,
+       "/api/ownchecks": api_ownchecks, "/api/firstday": api_firstday, "/api/firstday/report": api_firstday_report,
        "/api/postmatch/autos": api_postmatch_autos, "/api/postmatch/season": api_postmatch_season,
        "/api/postmatch/activity": api_postmatch_activity, "/api/postmatch/steps": api_postmatch_steps, "/api/offfield": api_offfield,
        "/api/cad": api_cad, "/api/robotcode": api_code, "/api/deploy": api_deploy_state, "/api/unsaved": api_unsaved,
@@ -5857,7 +5878,7 @@ GET = {"/api/projects": api_projects, "/api/badfile": api_badfile, "/api/models"
        "/api/bringup": api_bringup, "/api/installers": api_installers, "/api/causes": api_causes,
        "/api/telemetry": api_telemetry, "/api/response": api_response}
 POST = {"/api/telemetry": api_telemetry_set, "/api/project": api_set_project, "/api/badfile/fix": api_badfile_fix, "/api/connect": api_connect, "/api/numbers/sync": api_numbers_sync, "/api/util/launch": api_util_launch, "/api/util/teams": api_util_teams,
-        "/api/postmatch/pull": api_postmatch_pull, "/api/ownchecks/try": api_ownchecks_try,
+        "/api/postmatch/pull": api_postmatch_pull, "/api/ownchecks/try": api_ownchecks_try, "/api/firstday": api_firstday_set,
         "/api/cad/import": api_cad_import, "/api/cad/match": api_cad_match,
         "/api/deploy": api_deploy, "/api/deploy/stop": api_deploy_stop, "/api/deploy/back": api_deploy_back,
         "/api/teamcode/patch": api_teamcode_patch, "/api/teamcode/take": api_teamcode_take, "/api/robotcode/pull": api_code_pull, "/api/robotcode/project": api_code_project,
