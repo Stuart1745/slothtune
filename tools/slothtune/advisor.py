@@ -1719,7 +1719,11 @@ def spin_report(result):
     radius = [math.hypot(meta.get(f"m{i}.x", 0.3), meta.get(f"m{i}.y", 0.3)) for i in range(max(mods) + 1)]
     spinning = [abs(c) > 0.05 for c in cmd]
     F.extend(drive_ratio_findings(result, mask=spinning, radius=radius))
-    if w_ratio < 0.92 and g_ratio > 0:
+    if w_ratio < 0.92 and g_ratio > 0 and env == "SIM":   # decision 638: no gain changes a simulated wheel (637)
+        F.append(finding("info", "The simulator's wheels fall short of the commanded spin",
+                         "They run on its own controllers, which hold a speed 15 to 30% low whatever the gains. "
+                         "There is nothing here to tune.", code="spin.sim_wheels_short"))
+    elif w_ratio < 0.92 and g_ratio > 0:
         F.append(finding("warn", "Wheels fall short of the commanded spin",
                          "The drive velocity loop is not keeping up; tune drive first.",
                          {"type": "run", "test": "drive_step", "env": "FIELD", "args": {}}, code="spin.wheels_short"))

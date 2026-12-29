@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 637)
+## Through the night (2026-12-26 to 27, decisions 475 to 639)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1529,6 +1529,16 @@ Looked at and left alone, so nobody chases them again:
   the practice pods, and a tune stops after one round with nothing changed (steering 59 to 20 s, drive 238 to 16 s). A wheel
   that doesn't turn as told is still reported. The steering rise time there was always "never finished": it was timed on the motor's
   encoder, which the simulator never turns. It is now timed on the absolute encoder. Runs on a robot are judged as before. Recommendation: keep.
+- **638. Two more things the simulator can't show are no longer called faults.** Tuning a mechanism "from its model" where the simulator has no
+  physics for it stopped with "jammed, or something holds it"; it now says the simulator didn't move it, as the run's own report has since 532.
+  And the spin test's "wheels fall short of the commanded spin" (tune the drive first) is, in the simulator, its wheels' own low speed (637):
+  said so, with nothing to tune. Both are told as before on a robot. Recommendation: keep.
+- **639. Where an arm is level is told only when it can be known, and never as a reason to zero a two-jointed arm.** The example two-jointed arm's
+  simulated joints hold no gravity (0.002 V), and the measuring run still said they were level at 84 and 112 degrees and to zero the encoder: an
+  angle worked out of noise. A real arm balanced by a spring would have been told the same. Under 0.05 V of gravity the run now says the arm holds next
+  to none, and kCos is no longer held back for an angle that doesn't matter. An arm whose code adds its own gravity volts isn't told to
+  zero for the SPARK, and the advice says that on a two-jointed arm the angle moves with the other joint: use the saved table of volts
+  (409). A plain arm zeroed in the wrong place is still told. Recommendation: keep.
 
 ## When the robots are back, in order
 

@@ -2645,6 +2645,11 @@ class ModelTune(_Loop):
         # The baseline first then, not after: it has to be run either way, and the measuring run can use what it shows.
         doc = None if self._open_so_far() and self._baseline() is None else self._test("system_id", f"measuring {self.name}")
         if doc is None:
+            # Decision 638: a mechanism the simulator has no physics for isn't jammed.
+            cut = (self.stopped_run or (None,))[0]
+            if cut and cut.get("env") == "SIM" and cut.get("test") == "system_id" \
+                    and self.runner.id_report(cut).get("summary") == systems.SIM_STILL:
+                self.message = "Stopped. " + systems.SIM_STILL
             if self.status == "tuning":
                 self._finish("stopped", self.message or "Stopped.")
         else:

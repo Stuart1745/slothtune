@@ -728,6 +728,12 @@ def step_report(doc, all_settings=None, gains=None):
 
 
 UNMODELED = "Simulator: the mechanism's physics aren't modeled, so only the sequence was checked."
+# Decision 532: a measuring run in a simulator without its physics, which the robot program calls jammed.
+SIM_STILL = ("Simulator: it never moved. Either its physics aren't modeled here, or something in the simulator holds it. "
+             "Nothing was measured.")
+# Decision 639, volts: an arm that holds less gravity than this (a spring balances it, or a simulator gives it none)
+# can't say where level is, and being wrong about level then costs it under a tenth of a volt.
+LEVEL_KG = 0.05
 
 
 def home_report(doc):
@@ -1058,8 +1064,7 @@ def id_report(doc, entry=None, registered=None, motor=None, aggressiveness=1.0):
     # Decision 532: a simulator without this mechanism's physics never moves it, and the robot calls that jammed.
     seen = [_finite(ch.get(k) or []) for k in ("pos", "vel")]
     if sim and any(seen) and all(max(x) - min(x) <= 1e-6 for x in seen if x):
-        return dict(base, findings=[], summary="Simulator: it never moved. Either its physics aren't modeled here, or "
-                                                "something in the simulator holds it. Nothing was measured.")
+        return dict(base, findings=[], summary=SIM_STILL)
     if n < 40:
         return dict(base, summary="Too short to fit: it stopped before it had moved much.", findings=[])
     pos = (ch.get("pos") or [float("nan")] * n)[:n]
@@ -1186,10 +1191,23 @@ def id_report(doc, entry=None, registered=None, motor=None, aggressiveness=1.0):
                                  "has none); kS is left at zero.", code="sys.friction_negative"))
     if kind == "PIVOT" and angle is not None:
         off = math.degrees(fit["offset_rad"])
-        if abs(off) > 3:
+        if fit["kG"] < LEVEL_KG:
+            F.append(advisor.finding("info", f"{name} holds next to no gravity: {fit['kG']:.3f} V",
+                                     ("The simulator gives it none. " if sim else "A spring that balances it does that, or a "
+                                      "very light arm. If it is neither, check that its angle is right (unitsPerRadian). ")
+                                     + "Where it is level can't be read from this run.", code="sys.no_gravity"))
+        elif abs(off) > 3 and registered.get("own_ff"):
+            F.append(advisor.finding("info", f"Gravity pulls hardest on {name} at {off:.1f} degrees, not 0",
+                                     "Its code adds its own gravity volts, so nothing has to be zeroed for the SPARK. If that code "
+                                     f"works them out from the cosine of the angle, give it this reading less {off:.1f} degrees. On a "
+                                     "two-jointed arm this angle moves with the other joint: use the table of volts its Shape "
+                                     "and limits view saves.", code="sys.level_offset"))
+        elif abs(off) > 3:
             F.append(advisor.finding("warn", f"{name} is level at {off:.1f} degrees, not 0",
                                      "REV's kCos assumes the position reads 0 when the arm is level. Either zero the "
-                                     f"encoder so level reads 0, or the gravity it holds is off by cos({off:.0f} degrees).", code="sys.level_offset"))
+                                     f"encoder so level reads 0, or the gravity it holds is off by cos({off:.0f} degrees). On a "
+                                     "two-jointed arm this angle moves with the other joint: don't zero for it, use the table of "
+                                     "volts its Shape and limits view saves.", code="sys.level_offset"))
     # Decision 411: the hold across its travel, read straight off the slow sweeps (holdmap.py), beside
     # the one number the fit gives it. Where they part, a table follows it better than any one gain.
     hold_map = None
@@ -1382,7 +1400,7 @@ def model_gains(basis, aggressiveness=1.0, integral=True, pd=None):
     if kind == "PIVOT" and not own_ff:
         keep.discard("kG")
         cos = basis.get("kcos") or {}
-        if "kCos" in keep and not cos.get("ok"):
+        if "kCos" in keep and not cos.get("ok") and abs(model["kG"]) >= LEVEL_KG:   # decision 639: no gravity, no angle to be wrong
             # REV would put gravity's volts at the wrong angle: kCos (and the code's kG) left as they are.
             keep.discard("kCos")
             ratio = f"{cos['ratio']:.5g}" if cos.get("ratio") else "the arm's rotations per sensor unit"
