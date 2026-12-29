@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 607)
+## Through the night (2026-12-26 to 27, decisions 475 to 608)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1386,6 +1386,10 @@ Looked at and left alone, so nobody chases them again:
   steering) now says which pod, from when, and to check its light and connectors, and an auto-tune stops there instead of searching on. In
   182 real runs the longest such stretch is 0.085 s.
   Recommendation: keep.
+- **608. A gyro that freezes partway through a test is caught too.** 603 named one that never changed at all. One that worked and then held
+  its last number made a straight line look perfectly straight: 100, no warnings. A heading that holds one exact number for a second while
+  the wheels turn is now an error, with when it happened, and the straight, spin, heading and maneuver tests aren't scored on it. The
+  longest such stretch in real runs is 0.46 s, on blocks. Recommendation: keep.
 
 ## When the robots are back, in order
 

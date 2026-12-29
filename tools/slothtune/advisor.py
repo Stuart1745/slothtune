@@ -3050,13 +3050,37 @@ def _stuck(t, xs):
             and len({x for x in xs if x is not None and A.finite(x)}) <= 1)
 
 
+# Decision 608: the longest a real heading has held one exact number with the wheels turning is 0.46 s, on blocks.
+GYRO_HELD_S = 1.0
+
+
+def _gyro_froze(ch):
+    """The finding for a gyro that worked and then held one exact number while the wheels turned, or None."""
+    t, h = ch.get("t") or [], ch["heading"]
+    vs = [ch[f"m{i}.v"] for i in _modules_in(ch, "v")]
+    if not vs or len(h) != len(t):
+        return None
+    rolls = lambda k: A.median([abs(v[k]) if k < len(v) and v[k] is not None and A.finite(v[k]) else 0.0 for v in vs]) > FROZEN_MPS  # noqa: E731
+    for a, b in _held(h):
+        if t[b] - t[a] >= GYRO_HELD_S and sum(map(rolls, range(a, b + 1))) > 0.9 * (b - a + 1):
+            return finding(
+                "error", f"The gyro stopped changing {t[a] - t[0]:.1f} s into the test",
+                f"It held one exact number for {t[b] - t[a]:.1f} s while the wheels turned. A working gyro's last digits move even "
+                "when the robot drives perfectly straight, so the robot code had stopped getting fresh readings: check the gyro's "
+                "power and its CAN or USB cable, and tug each connector. Nothing that uses the heading can be judged from this run.",
+                {"type": "troubleshoot", "symptom": "gyro"}, code="gyro.froze")
+    return None
+
+
 def gyro_stuck(result):
     """The finding for a gyro that never changed during a run on the real robot, or None. The robot stops a
     test by itself when the gyro says it is disconnected; this is one that says it is fine."""
     ch = result.get("channels") or {}
     h = ch.get("heading")
-    if not h or result.get("practice") or result.get("env") == "SIM" or not _stuck(ch.get("t") or [], h):
+    if not h or result.get("practice") or result.get("env") == "SIM":
         return None
+    if not _stuck(ch.get("t") or [], h):
+        return _gyro_froze(ch)
     at = next((x for x in h if x is not None and A.finite(x)), None)
     return finding(
         "error", "The gyro never changed" + (f": it read {at:.1f}° for the whole run" if at is not None else ": it gave no heading"),
