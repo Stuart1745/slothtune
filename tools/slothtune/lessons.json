@@ -245,7 +245,8 @@
    "lessons": [
     "deadband",
     "stick_drift",
-    "button_bounce"
+    "button_bounce",
+    "button_path"
    ]
   },
   {
@@ -7339,6 +7340,46 @@
      "src": "img/lesson/button_bounce.svg",
      "alt": "One press of a finger on a worn button is read by the robot as two presses with a release shorter than 30 ms between them, so an intake toggle turns on and straight back off.",
      "caption": "One press of a worn button can read as a double-tap; a toggle ends where it started."
+    }
+   ],
+   "links": [
+    {
+     "url": "https://tea.texas.gov/laws-and-rules/sboe-rules-tac/sboe-tac-currently-effect/ch127i.pdf",
+     "label": "The Texas standards (TEKS) for engineering and robotics courses, TEA"
+    }
+   ]
+  },
+  "button_path": {
+   "title": "From a button to a command",
+   "short": "A press goes through the controller, the laptop, a port number, a binding and a command before anything moves. When a button does nothing, one of those steps is where it stopped.",
+   "body": [
+    "<b>The controller.</b> A button is a switch, a stick is two sensors and a trigger is one. The controller sends all of them down its USB cable many times a second.",
+    "<b>The laptop.</b> The Driver Station lists each controller on its USB tab (the Gamepad tab in 2027), numbered from 0 at the top. That number is the controller's port. Press a button and its row lights up, which is the quickest way to tell two controllers apart. Dragging a row moves it to another port, and locking it keeps it there when its cable is pulled and put back.",
+    "<b>The mode.</b> A Logitech F310 has a switch on its back. On X it sends what an Xbox controller sends, and WPILib's XboxController reads it right. On D its triggers are plain buttons and its buttons have other numbers, so the code's A is some other button.",
+    "<b>The code reads a port.</b> About 50 times a second the Driver Station sends every controller's buttons and sticks to the robot. The code asks for them by port: <code>new CommandXboxController(0)</code> is the controller on port 0. With the controller on port 1 the code still reads port 0, finds nothing there, and WPILib warns that a joystick button is not available.",
+    "<b>The binding.</b> One line ties a button to a command: <code>controller.a().onTrue(shoot)</code>. <code>onTrue</code> starts the command once for each press. <code>whileTrue</code> runs it while the button is held and stops it on release. <code>toggleOnTrue</code> starts it on one press and stops it on the next. The wrong one of these looks like a broken button: an intake that stops the moment the button is let go was bound with whileTrue.",
+    "<b>The command.</b> A command that needs a subsystem takes it from whatever was running on it, because a subsystem runs one command at a time. So a command can start and be stopped at once by another button's command, or it can end by itself because its finish test is already true. Match log draws each command as a bar, so a press that made a bar only an instant long is easy to see.",
+    "<b>Then the mechanism.</b> If the bar is there and as long as it should be, the controls did their job. What is left is the motor, its wiring and its settings.",
+    "Troubleshoot's problem <i>A button or stick does nothing, or does the wrong thing</i> checks these steps in this order."
+   ],
+   "tables": [
+    {
+     "caption": "Texas standards (TEKS)",
+     "head": [
+      "Standard",
+      "The student"
+     ],
+     "rows": [
+      [
+       "Introduced: Robotics I §127.395(d)(5)(A)",
+       "demonstrate the use of computers to manipulate a robotic or automated system and associated subsystems"
+      ],
+      [
+       "Introduced: Robotics II §127.396(d)(5)(A)",
+       "demonstrate the use of computers to manipulate a robotic or automated system and associated subsystems"
+      ]
+     ],
+     "note": "Texas Education Agency, 19 TAC Chapter 127, Subchapter I. Taught: explained here, with an example or a drawing. Introduced: the background, or one part of it."
     }
    ],
    "links": [
@@ -23699,7 +23740,7 @@
       [
        "5A",
        "demonstrate the use of computers to manipulate a robotic or automated system and associated subsystems",
-       "<span class=\"term\" tabindex=\"0\" data-learn=\"robot_mode\">Robot modes</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"first_ds_2027\">The 2027 FIRST Driver Station</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"systemcore_2027\">Moving to SystemCore in 2027</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"robot_network\">The robot's network</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"team_numbers\">One team number, everywhere</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"networktables\">NetworkTables</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"dashboards\">Dashboards</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"deadband\">Deadband</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"yagsl\">YAGSL</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"redeploy\">Why redeploy</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"robot_code_pull\">Pulling the robot's code off the robot</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"robot_mode\">Robot modes</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"first_ds_2027\">The 2027 FIRST Driver Station</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"systemcore_2027\">Moving to SystemCore in 2027</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"robot_network\">The robot's network</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"team_numbers\">One team number, everywhere</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"networktables\">NetworkTables</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"dashboards\">Dashboards</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"deadband\">Deadband</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"button_path\">From a button to a command</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"yagsl\">YAGSL</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"redeploy\">Why redeploy</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"robot_code_pull\">Pulling the robot's code off the robot</span>",
        "Go further in the lessons that introduce it, or do it in class"
       ],
       [
@@ -23908,7 +23949,7 @@
       [
        "5A",
        "demonstrate the use of computers to manipulate a robotic or automated system and associated subsystems",
-       "<span class=\"term\" tabindex=\"0\" data-learn=\"first_ds_2027\">The 2027 FIRST Driver Station</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"yagsl\">YAGSL</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"pathplanner_settings\">PathPlanner's settings and the first auto</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"first_ds_2027\">The 2027 FIRST Driver Station</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"button_path\">From a button to a command</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"yagsl\">YAGSL</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"pathplanner_settings\">PathPlanner's settings and the first auto</span>",
        "Go further in the lessons that introduce it, or do it in class"
       ],
       [
@@ -24945,7 +24986,7 @@
        "5A",
        "demonstrate the use of computers to manipulate a robotic or automated system and associated subsystems",
        "<b>◐ Introduced only</b>",
-       "<span class=\"term\" tabindex=\"0\" data-learn=\"robot_mode\">Robot modes</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"first_ds_2027\">The 2027 FIRST Driver Station</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"systemcore_2027\">Moving to SystemCore in 2027</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"robot_network\">The robot's network</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"team_numbers\">One team number, everywhere</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"networktables\">NetworkTables</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"dashboards\">Dashboards</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"deadband\">Deadband</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"yagsl\">YAGSL</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"redeploy\">Why redeploy</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"robot_code_pull\">Pulling the robot's code off the robot</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"robot_mode\">Robot modes</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"first_ds_2027\">The 2027 FIRST Driver Station</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"systemcore_2027\">Moving to SystemCore in 2027</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"robot_network\">The robot's network</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"team_numbers\">One team number, everywhere</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"networktables\">NetworkTables</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"dashboards\">Dashboards</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"deadband\">Deadband</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"button_path\">From a button to a command</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"yagsl\">YAGSL</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"redeploy\">Why redeploy</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"robot_code_pull\">Pulling the robot's code off the robot</span>",
        "None: the lessons that introduce it could go further"
       ],
       [
@@ -25525,7 +25566,7 @@
        "5A",
        "demonstrate the use of computers to manipulate a robotic or automated system and associated subsystems",
        "<b>◐ Introduced only</b>",
-       "<span class=\"term\" tabindex=\"0\" data-learn=\"first_ds_2027\">The 2027 FIRST Driver Station</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"yagsl\">YAGSL</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"pathplanner_settings\">PathPlanner's settings and the first auto</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"first_ds_2027\">The 2027 FIRST Driver Station</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"button_path\">From a button to a command</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"yagsl\">YAGSL</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"pathplanner_settings\">PathPlanner's settings and the first auto</span>",
        "None: the lessons that introduce it could go further"
       ],
       [

@@ -27,7 +27,7 @@ _ZERO = r"\b(?:zeroGyro\w*|zeroHeading|zeroYaw|resetGyro|resetHeading|resetPose|
 _SHAPE = r"Math\.pow\(|copySign\(|copyDirectionPow\(|square\w*\(|cube\w*\("
 
 # (problem, check) -> what to look for; "none": what the page says no line does; "missing": a second thing
-# worth saying when no line has it.
+# worth saying when no line has it; "brief": a list to scan, so the first line of each, and twice as many.
 ASKS = {
     ("robot_wrong_direction", "Forward stick negated"):
         {"find": r"getLeftY\(\)|getRawAxis\(\s*1\s*\)", "drive": _SUPPLIED, "none": "reads the left stick's Y"},
@@ -45,6 +45,14 @@ ASKS = {
     ("always_robot_centric", "Heading zeroed only on request"): {"find": _ZERO, "none": "zeroes the heading"},
     ("always_robot_centric", "Uses the robot's heading"):
         {"find": r"fromFieldRelativeSpeeds\(|toRobotRelativeSpeeds\(|\.toRobotRelative\(", "none": "turns field speeds into robot speeds itself"},
+    # Decision 661: where the code makes each controller (its port), and where it binds buttons to commands.
+    ("button_wrong", "Controller on the code's port"):
+        {"find": r"\bnew\s+(?:Command)?(?:XboxController|PS4Controller|PS5Controller|Joystick|GenericHID)\s*\(",
+         "none": "makes a controller"},
+    ("button_wrong", "Button bound as you expect"):
+        {"find": r"\.(?:onTrue|onFalse|whileTrue|whileFalse|toggleOnTrue|toggleOnFalse)\s*\(|\bnew\s+JoystickButton\s*\("
+                 r"|\.get(?:[ABXY]|LeftBumper|RightBumper|Start|Back|Raw)Button\w*\(",
+         "none": "binds a button to a command or reads one", "brief": True},
     ("creeps_when_idle", "Brake mode when enabled"):
         {"find": r"setMotorBrake\(|setMotorIdleMode\(|\bidleMode\(|setIdleMode\(", "only_drive": True,
          "none": "sets the drive motors' brake or coast",
@@ -108,8 +116,11 @@ def answer(project, symptom, short):
             if own or drive and re.search(drive, text):
                 part = _statement(lines, i)
                 done = i + len(part) - 1
+                code = _dedent(part)
+                if ask.get("brief") and "\n" in code:      # the first line names the button
+                    code = code.split("\n")[0] + " \u2026"
                 (rows if own else then).append({"file": name.replace("\\", "/").split("/")[-1], "line": i + 1, "inside": _inside(lines, i),
-                                               "code": _dedent(part)})
+                                               "code": code})
     said = None
     if not rows:
         said = f"Sloth Tune found no line in this robot's code that {ask['none']}."
@@ -119,7 +130,11 @@ def answer(project, symptom, short):
     elif ask.get("missing") and not any(re.search(ask["missing"][0], r["code"]) for r in rows):
         said = ask["missing"][1]
     rows += then
-    return {"rows": rows[:MOST], "more": max(0, len(rows) - MOST), "said": said}
+    most = MOST * 2 if ask.get("brief") else MOST
+    got = {"rows": rows[:most], "more": max(0, len(rows) - most), "said": said}
+    if ask.get("brief"):
+        got["brief"] = True      # the page puts these one to a line
+    return got
 
 
 def add(ev, project):

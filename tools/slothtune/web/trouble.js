@@ -1112,7 +1112,10 @@ const Trouble = (() => {
   function codeHtml(k) {
     const c = k.code;
     if (!c) return "";
-    const rows = c.rows.map(r => `<div><span class="small muted">${esc(r.file)}, line ${r.line}${r.inside ? `, in ${esc(r.inside)}()` : ""}</span><code>${esc(r.code)}</code></div>`).join("");
+    // A list to scan (the button bindings) goes one to a line, under the name of the file it is in.
+    const rows = c.brief
+      ? c.rows.map((r, n) => `${n && c.rows[n - 1].file === r.file ? "" : `<span class="small muted">${esc(r.file)}</span>`}<div class="ts-code-1"><span class="small muted">line ${r.line}</span><code>${esc(r.code)}</code></div>`).join("")
+      : c.rows.map(r => `<div><span class="small muted">${esc(r.file)}, line ${r.line}${r.inside ? `, in ${esc(r.inside)}()` : ""}</span><code>${esc(r.code)}</code></div>`).join("");
     return `<div class="ts-note ts-code" data-tip="trouble.code" data-quiet><b>In this robot's code:</b>${rows}${c.more ? `<span class="small muted">and ${c.more} more</span>` : ""}${c.said ? `<span>${esc(c.said)}</span>` : ""}</div>`;
   }
   // Decision 565: what the newest log's auto ran, step by step. Shown, never judged.

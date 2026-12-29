@@ -579,3 +579,5 @@ Recursion
 Joiner
 Limts
 Notepad
+Rescan
+Logitech

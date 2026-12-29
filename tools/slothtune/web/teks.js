@@ -372,6 +372,7 @@ const TEKS = {
     deadband: ["", "R1-5A R2-6H"],
     stick_drift: ["", "R1-5B"],
     button_bounce: ["", "R1-5B"],
+    button_path: ["", "R1-5A R2-5A"],
     pull_resistor: ["", "P-7D R1-5D R2-5D"],
     limit_switch: ["R1-5D", "R2-5D"],
     contact_bounce: ["", "R1-5D R2-6H"],

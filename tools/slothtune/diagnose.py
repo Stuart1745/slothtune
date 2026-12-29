@@ -1579,6 +1579,72 @@ SYMPTOMS = [
         ],
     },
     {
+        # Decision 661: the controls themselves. Every other problem starts at the robot; this one follows a
+        # press from the controller to the command, the way the Driver Station and WPILib pass it along.
+        "id": "button_wrong",
+        "title": "A button or stick does nothing, or does the wrong thing",
+        "looks_like": "You press a button and its mechanism doesn't run, or something else does. Or one stick or "
+                      "trigger does nothing, while the rest of the robot works.",
+        "note": "Follow the press along its path: the controller, the laptop, the port the code reads, the "
+                "binding, the command, then the mechanism. Each check is one step of that path.",
+        "checks": [
+            check("Does the Driver Station list the controller, and does its row light up when you press a button?",
+                  "The Driver Station's USB tab (the Gamepad tab in 2027) lists every controller on the laptop. "
+                  "Press any button on it and watch its row.", LAPTOP,
+                  "The laptop doesn't see the controller: a loose or worn USB cable, a hub with no power, or a "
+                  "wireless controller that is asleep.",
+                  "Plug it straight into the laptop. Press Rescan on that tab (F1 on the 2026 Driver Station) so it "
+                  "looks again. Still not listed? Try another cable, then another controller.",
+                  None, tier=1, short="Laptop sees the controller"),
+            check("Is each controller on the port the code reads it from?",
+                  "The code makes each controller with a port number: new CommandXboxController(0) reads port 0. "
+                  "The USB tab numbers its list from 0 at the top.", LAPTOP,
+                  "A controller is on a port the code doesn't read, or two have traded places, so the code reads "
+                  "buttons nobody is pressing.",
+                  "Drag each controller to its port on the USB tab. Double-click it there to lock it (2027: its "
+                  "Locked box), so plugging it in again doesn't move it.",
+                  None, tier=1, short="Controller on the code's port"),
+            check("Is the controller in the mode the code expects? (An Xbox controller has no switch: yes.)",
+                  "A Logitech F310 has a switch on its back. X is the mode WPILib's XboxController reads. On D its "
+                  "triggers are plain buttons and its buttons have other numbers. Its MODE light should be off: "
+                  "lit, the D-pad and the left stick trade places.", LAPTOP,
+                  "The controller is in the other mode, so the button the code reads is a different button on it.",
+                  "Robot disabled: slide the switch to X, and press MODE until its light is off. Then check its "
+                  "port again: a controller that changes mode is listed as a new one.",
+                  None, tier=1, short="Controller in X mode"),
+            check("Does the button, stick or trigger itself work?",
+                  "The Joysticks tab, with the controller plugged into this laptop: a button lights while it is "
+                  "held, a stick should reach its edge every way, and a trigger should travel all the way.", LAPTOP,
+                  "That button, stick or trigger is worn out. The rest of the controller can still work.",
+                  "Swap in another controller, and mark the worn one so it doesn't come back.",
+                  {"type": "tab", "tab": "controllers", "why": "it lights each button as you press it and measures each stick, with no robot needed"},
+                  tier=2, short="The button itself works"),
+            check("Is that button bound in the code to what you expect?",
+                  "The code ties buttons to commands, most often in Robot or RobotContainer. controller.a().onTrue(...) "
+                  "starts a command once for each press. whileTrue(...) runs it only while the button is held. "
+                  "toggleOnTrue(...) starts it on one press and stops it on the next.", LAPTOP,
+                  "The button is bound to something else or to nothing, or bound the other way: onTrue where "
+                  "whileTrue was meant.",
+                  "Change the binding. Deploy. Try it with the robot on blocks.",
+                  None, tier=2, short="Button bound as you expect"),
+            check("When you press it, does its command start, and run as long as it should?",
+                  "Robot on blocks, enabled: press the button, then disable. Match log, at the right, draws each "
+                  "command as a bar beside the motors and the errors: press Read again there.", BLOCKS,
+                  "No bar: the press never reached a command. A bar an instant long: the command says it is "
+                  "finished as soon as it starts. A bar cut short: another command that needs the same subsystem "
+                  "took over, or its default command did.",
+                  "An instant one needs an end that waits for the job: until(...) with its sensor. For one cut "
+                  "short, find the other command that uses that subsystem: a subsystem runs one command at a time.",
+                  None, tier=3, short="Its command runs when pressed"),
+            check("Run another way, does the mechanism do its job?",
+                  "Run it from Sloth Tune and not from the button: Motors, or Systems for an arm, an elevator or "
+                  "a shooter.", BLOCKS,
+                  "The controls are fine. The fault is in the mechanism: its motor, its wiring or its settings.",
+                  "Go on with 'A motor does nothing, or runs weak or rough'.",
+                  {"type": "troubleshoot", "symptom": "motor_dead"}, tier=3, short="Mechanism works another way"),
+        ],
+    },
+    {
         "id": "always_robot_centric",
         "title": "Always robot-centric, never field-centric",
         "looks_like": "Forward on the stick always drives the way the robot faces, not away from the "
@@ -2209,6 +2275,7 @@ MORE_EVIDENCE = {
     ("wont_enable", "Code survives Enable"): {"net": ["dslog-crash", "dslog-code-restart"]},
     ("hit_wall", "Code keeps running after a hit"): {"net": ["dslog-crash", "dslog-code-restart"]},
     ("nothing_moves", "Controller on port 0"): {"net": ["dslog-joystick"]},
+    ("button_wrong", "Controller on the code's port"): {"net": ["dslog-joystick"]},   # decision 661
     ("jerky", "Link steady in the log"): {"net": ["dslog-ds-slow", "dslog-comms-timeout"]},
     # Decision 478: the roboRIO's own count of the times it stopped hearing the Driver Station while enabled
     # and switched the motors off. It answers the link, and it outranks "no dropped link in the log".
@@ -2388,6 +2455,7 @@ GROUPS = {
     "motor_dead": (["weak", "power"], ["drive", "steer", "mechanisms", "can", "power"]),
     "pod_not_moving": (["weak"], ["steer", "power", "can"]),
     "mechanism_off": (["weak", "accuracy"], ["mechanisms", "settings"]),
+    "button_wrong": (["weak"], ["joysticks", "mechanisms", "settings"]),
     "motor_hot": (["power"], ["drive", "steer", "mechanisms", "settings"]),
     "leds_dark": (["weak"], ["leds", "power"]),
     "robot_wrong_direction": (["direction"], ["joysticks", "drive", "gyro", "settings"]),
@@ -2430,8 +2498,8 @@ ENTRY = [            # (key, label, what it looks like, problems)
     ("start", "Connects, but won't run", "Robot Code stays red, Enable does nothing, or it enables and "
      "nothing moves.", ["no_robot_code", "wont_enable", "nothing_moves"]),
     ("one", "One part doesn't work, or is weak", "One motor, module or mechanism does nothing, runs weak "
-     "or rough, or gets hot; or the LEDs stay dark.",
-     ["motor_dead", "pod_not_moving", "mechanism_off", "motor_hot", "leds_dark"]),
+     "or rough, or gets hot; a button or stick does nothing; or the LEDs stay dark.",
+     ["motor_dead", "pod_not_moving", "mechanism_off", "button_wrong", "motor_hot", "leds_dark"]),
     ("wrong", "Goes, points or turns the wrong way", "The stick says one way and the robot goes another, "
      "a wheel points wrong, or forward isn't away from the driver station.",
      ["robot_wrong_direction", "wheel_backwards", "pod_wrong_direction", "drives_sideways",

@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 660)
+## Through the night (2026-12-26 to 29, decisions 475 to 662)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1666,6 +1666,25 @@ they are seeing and walking them through testing and fixing the problem with del
   student to them; the capture step says the button below opens it; on a short window the list's rows sit closer;
   and the page says "More below" if it ever runs on, as every other page of the walk does. All 38 last pages now
   fit at 1536x740 in that longest case. Recommendation: keep.
+- **661. A problem for "A button or stick does nothing, or does the wrong thing".** Every problem started at the
+  robot. A student at the driver station who presses a button and sees nothing happen had only "A motor does
+  nothing" to open, which starts at the motor's CAN plug. The cause is more often on the laptop's side of the
+  radio: a controller the laptop doesn't list, one that sits on another port than the code reads, a Logitech
+  controller with its switch on D, a worn button, or a binding that isn't what the student thinks it is. The new
+  problem (the 39th, under "One part doesn't work, or is weak") follows the press along its path, one step to a
+  check: the laptop sees the controller; it sits on the port the code reads; it is in X mode; the button itself
+  works (the Controllers tab lights it, with no robot); the button is bound as expected; its command runs when
+  pressed (the match log's bars beside the walk); and only then the mechanism, where it hands over to "A motor
+  does nothing". Nothing has to move for the first five. Two checks show the robot's own code: the lines that
+  make each controller, with its port number, and the lines that bind or read a button, one line to a binding
+  so the list can be scanned (found in both robots' code, which bind in Robot). What WPILib logged about a button read on a port that had no controller answers
+  the port check without the student. Not yet checked against a live Driver Station: the scan and lock steps
+  are written from the WPILib documents. Recommendation: keep.
+- **662. A lesson, "From a button to a command".** The same path as a lesson, in the same order: the
+  controller, the laptop, the mode, the port the code reads, the binding, the command, then the mechanism, and
+  what each step looks like when it is the one that is broken. It sits in the joysticks chapter after the
+  lessons on deadband, stick drift and button bounce; the problem's hover text opens it; and the standards map
+  lists it as introducing the use of computers to run a robot in both Robotics classes. Recommendation: keep.
 
 ## When the robots are back, in order
 
