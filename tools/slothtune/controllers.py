@@ -336,10 +336,19 @@ def returns(samples):
     return out
 
 
+def _none_seen(rows, what):
+    """Decision 605: a step that got nothing said "nothing wrong"."""
+    if not rows:
+        return {"level": "warn", "title": "No joystick readings came in", "why": "Check it is plugged in and on the right port, then do this step again."}
+    return {"level": "warn", "title": f"This joystick reports no {what}", "why": f"Nothing about its {what} was checked. A flight stick can have none; a gamepad should."}
+
+
 def triggers(samples):
     """Squeeze both triggers fully a few times."""
     rows = _rows(samples)
     out = {"triggers": {}, "findings": []}
+    if not any(len(r) > 5 + b for r in rows for b in TRIGGERS):
+        out["findings"].append(_none_seen(rows, "triggers"))
     for b, (name, wpi) in TRIGGERS.items():
         v = [r[5 + b] for r in rows if len(r) > 5 + b]
         if not v:
@@ -361,6 +370,8 @@ def buttons(samples):
     rows = _rows(samples)
     out = {"buttons": {}, "findings": []}
     bounced = []
+    if not rows or not any(len(rows[0]) > 5 + b for b in DIGITAL):
+        out["findings"].append(_none_seen(rows, "buttons"))
     for b in DIGITAL:
         if not rows or len(rows[0]) <= 5 + b:
             continue

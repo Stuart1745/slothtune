@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 604)
+## Through the night (2026-12-26 to 27, decisions 475 to 605)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1371,6 +1371,11 @@ Looked at and left alone, so nobody chases them again:
 - **604. After the match's pages don't go green on empty logs.** "Nothing to fix" was green for logs in which the robot was never enabled, and "No hard hits or jams" for logs without the wheel or motor speeds that show them. The Alerts page
   had it backwards: a robot that raised no alert was told its library was too old, because the library writes its first count with the first
   alert. Each now says which it is. Recommendation: keep.
+- **605. No reading is neither a pass nor a flat battery.** With no voltage from the robot, the top bar went red, Match checks said
+  "– V: swap it" and the guided session failed the battery. The session also passed a robot that listed no controllers ("0 of 0 answer"),
+  an offsets capture with no encoders in it, and settings, PathPlanner, version and network checks that had read nothing. The joystick's
+  trigger and button steps said "nothing wrong" with no readings, and the settings compare said "the same" with no file in both. Each now
+  says nothing was read. Recommendation: keep.
 
 ## When the robots are back, in order
 

@@ -32,7 +32,7 @@ import sys
 import time
 from contextlib import redirect_stdout
 
-from . import advisor, battery, bringup, contract as C, keep, maneuvers, progress, runs, units as U
+from . import advisor, analysis as A, battery, bringup, contract as C, keep, maneuvers, progress, runs, units as U
 
 SESSIONS = os.path.join(runs.RUNS, "sessions")
 CURRENT = os.path.join(SESSIONS, "current.txt")
@@ -212,8 +212,13 @@ def c_network(ctx):
         details.append("As Administrator: " + d["fix"])
     summary = (f"Robot adapter {d.get('robot_adapter') or 'not found'}; internet adapter "
                f"{d.get('internet_adapter') or 'not found'}" + ("; VPN up" if d.get("vpn") else ""))
-    return _r("fail" if bad else "warn" if warn else "pass", summary, details,
+    # Decision 605: no checks isn't no problems.
+    return _r("fail" if bad else "warn" if warn or not checks else "pass", summary if checks else "Nothing was checked. " + summary, details,
               evidence={"robot_adapter": d.get("robot_adapter"), "internet_adapter": d.get("internet_adapter")})
+
+
+def _volts(live):
+    return f"{live['bus']:.1f} V" if A.finite(live.get("bus")) else "not read"
 
 
 def c_link(ctx):
@@ -235,14 +240,16 @@ def c_link(ctx):
     if live.get("mode") in (None, "UNKNOWN"):
         verdict = "fail" if verdict == "fail" else "warn"
         details.append("The robot doesn't say its mode: is the Driver Station connected?")
-    summary = (f"{info.get('name')} at {info.get('address')}, mode {live.get('mode')}, battery {live.get('bus', 0):.1f} V,"
+    summary = (f"{info.get('name')} at {info.get('address')}, mode {live.get('mode')}, battery {_volts(live)},"
                f" image {info.get('image') or '?'}, WPILib {info.get('wpilib') or '?'}")
     return _r(verdict, summary, details, evidence={"robot": info.get("name"), "mode": live.get("mode")})
 
 
 def c_config(ctx):
     _code, d = ctx.cli("lint")
-    res = (d.get("projects") or {}).get(ctx.project_name()) or {}
+    res = (d.get("projects") or {}).get(ctx.project_name())
+    if res is None:                                                      # decision 605: unread isn't clean
+        return _r("error", d.get("error") or f"This robot's configuration files weren't read ({ctx.project_name()}).")
     findings = res.get("findings") or []
     # The design file, when the robot has one: code that disagrees with it (a swerve gear ratio, a
     # CAN ID) is fixed before anything moves. A robot with no design file has nothing to compare.
@@ -265,14 +272,16 @@ def c_versions(ctx):
     checks = d.get("checks") or []
     bad = [c for c in checks if c.get("level") in ("fail", "error")]
     warn = [c for c in checks if c.get("level") == "warn"]
-    return _r("fail" if bad else "warn" if warn else "pass", f"{len(checks)} software versions checked",
+    return _r("fail" if bad else "warn" if warn or not checks else "pass", f"{len(checks)} software versions checked",
               [f"{c['level'].upper()}: {c['title']}" for c in bad + warn])
 
 
 def c_battery(ctx):
     with ctx.link() as lk:
         live = lk.live()
-    v, mode = live.get("bus") or 0.0, live.get("mode")
+    v, mode = live.get("bus"), live.get("mode")
+    if not (A.finite(v) and v > 1):                                      # decision 605: not a flat battery
+        return _r("warn", "The robot isn't sending its battery voltage: read it with a meter, or check again in a few seconds.")
     if mode not in ("DISABLED", None, "UNKNOWN"):
         return _r("warn", f"{v:.2f} V, but the robot is {mode}: read it disabled, at rest.")
     if v >= battery.REST_LOW_V:
@@ -313,6 +322,9 @@ def c_controllers(ctx):
     with ctx.link() as lk:
         live = lk.motors()["motors"]
         enc = lk.live().get("abs_encoder") or []
+    if not live:                                                         # decision 605: 0 of 0 isn't all of them
+        return _r("fail", "The robot listed no motor controllers. Wait a few seconds after it starts, then check again; if "
+                          "it stays empty, deploy this repo's robot library: slothtune robot deploy.")
     findings = motorinv.table(ctx.project_obj(), live)["findings"]
     missing = [m["name"] for m in live if m.get("present") != 1]
     flaky = [f"{m['name']} ({m.get('dropouts') or 0:.0f} dropouts, {m.get('resets') or 0:.0f} resets)" for m in live
@@ -403,6 +415,8 @@ def c_offsets(ctx):
     if not d.get("ok"):
         return _r("fail", d.get("error") or "No offsets.", run_files=files)
     offs = d.get("offsets") or {}
+    if not offs:                                                         # decision 605
+        return _r("fail", "The capture holds no module's absolute encoder: nothing to take an offset from.", run_files=files)
     moved = {n: r["new"] - r["old"] for n, r in offs.items()}
     big = {n: m for n, m in moved.items() if abs(((m + 180) % 360) - 180) > 1.0}
     details = [f"{n}: {offs[n]['old']:.2f} -> {offs[n]['new']:.2f} deg" for n in offs]
@@ -549,7 +563,9 @@ def c_pathplanner(ctx):
     _code, d = ctx.cli("ppcheck")
     if not d.get("pathplanner") and d.get("error"):
         return _r("error", d["error"])
-    r = (d.get("pathplanner") or {}).get(ctx.project_name()) or {}
+    r = (d.get("pathplanner") or {}).get(ctx.project_name())
+    if r is None:                                                        # decision 605
+        return _r("error", f"This robot's PathPlanner files weren't read ({ctx.project_name()}).")
     if not r.get("used", True):
         return _r("skip", "This robot doesn't use PathPlanner.")
     findings = (r or {}).get("findings") or []

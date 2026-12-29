@@ -462,7 +462,7 @@
           .map(j => `<div class="callout warn small">${esc(j[0])} Java sets the pods' gains itself (${esc(j[1].join(", "))}), after the settings files are read: the steering or drive gains listed for it aren't what it runs.</div>`).join("");
         const years = x.years ? `<div class="callout warn small">This copy is written for YAGSL ${esc(x.years[0])} and that one for ${esc(x.years[1])}: the same name can be in other units, so nothing can be passed either way.</div>` : "";
         body.innerHTML = years + inJava + (rows ? `<table class="t"><thead><tr><th></th><th>Setting</th><th>This copy</th><th>${c.pulled ? "On the robot" : "The team's"}</th></tr></thead><tbody>${rows}</tbody></table>`
-          : `<p class="ok-t">Every setting both have is the same.</p>`) +
+          : x.both ? `<p class="ok-t">Every setting both have is the same.</p>` : `<p class="warn-ink">No settings file could be read in both, so nothing was compared.</p>`) +
           (lib && !c.pulled ? `<p class="small">Theirs has no slothtune.json: feedforward, mechanism gains and limits saved there only work with Sloth Tune's library in the code, so they can't be passed on this way.</p>` : "") +
           (others.length ? `<p class="small">Only in this copy: ${esc(others.join(", "))}.</p>` : "") +
           (x.only_theirs.length ? `<p class="small">Only in theirs: ${esc(x.only_theirs.join(", "))}.</p>` : "") +

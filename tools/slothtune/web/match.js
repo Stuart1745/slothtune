@@ -76,6 +76,7 @@ const Match = (() => {
     if (k === "battery") {
       const v = live.bus;
       if (live.mode !== "DISABLED") return { ok: null, text: "read it disabled" };
+      if (!(v > 1)) return { ok: null, text: "no voltage from the robot yet" };      // decision 605
       return v >= ((battery && battery.fresh_v) || 12.8) ? { ok: true, text: `${fmt(v, 1)} V at rest` } : { ok: false, text: `${fmt(v, 1)} V at rest: swap it` };
     }
     if (k === "motors") {
@@ -84,6 +85,7 @@ const Match = (() => {
       const broken = rows.filter(m => m.flags), hot = rows.filter(m => m.stage && m.stage !== "OK");
       if (broken.length) return { ok: false, text: `${broken.length} broken now: ${broken.map(m => m.name).join(", ")}`, go: "motors" };
       if (hot.length) return { ok: false, text: hot.map(m => `${m.name}: ${m.stage}`).join(", "), go: "motors" };
+      if (!rows.some(m => m.stage)) return { ok: null, text: "this robot's code doesn't say" };      // decision 605
       return { ok: true, text: words.motors };
     }
     if (k === "checks") {

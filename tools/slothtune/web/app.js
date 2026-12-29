@@ -1377,6 +1377,7 @@ function waitForRestart(was) {
 
 function busChip(live) {
   const rest = live.mode === "DISABLED", v = live.bus;
+  if (!(v > 1)) return ["Voltage –", "", "–"];      // decision 605: no reading isn't a flat battery
   return ["Voltage " + fmt(v, 1) + " V" + (rest ? " at rest" : ""),
     rest ? (v >= 12.8 ? "good" : v >= 12.5 ? "warn" : "bad") : (v < 11.5 ? "bad" : v < 12.2 ? "warn" : "good"),
     fmt(v, 1) + " V"];   // decision 219: beside the bolt icon, the number alone

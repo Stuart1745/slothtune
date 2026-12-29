@@ -231,7 +231,8 @@ GROUPS = ["Gains", "Swerve pods", "Drive base", "PathPlanner"]
 
 
 def compare(mine, theirs):
-    """``{"rows", "only_mine", "only_theirs", "bad"}`` from two :func:`texts`: a row for each setting that
+    """``{"rows", "only_mine", "only_theirs", "bad", "both"}`` from two :func:`texts` (``both``: how many files
+    both have and could be read): a row for each setting that
     differs (``mine``/``theirs`` None where a side doesn't set it; ``pick`` where a patch can carry it), and
     whole files only one side has."""
     rows, bad = [], []
@@ -255,7 +256,8 @@ def compare(mine, theirs):
                          "take": not apart and path in a and path in b and not isinstance(b[path], (dict, list))})
     order = lambda r: (GROUPS.index(r["group"]) if r["group"] in GROUPS else len(GROUPS))  # noqa: E731
     return {"rows": sorted(rows, key=order), "only_mine": sorted(mine.keys() - theirs.keys()),
-            "only_theirs": sorted(theirs.keys() - mine.keys()), "bad": bad, "years": list(years) if apart else None}
+            "only_theirs": sorted(theirs.keys() - mine.keys()), "bad": bad, "years": list(years) if apart else None,
+            "both": len(mine.keys() & theirs.keys()) - len(bad)}
 
 
 def _udiff(old, new, name):
