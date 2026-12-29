@@ -1643,6 +1643,7 @@ def told_findings(told, where="In the last session"):
 NO_CODE_S = 30.0                # the roboRIO answering this long with no robot code: the code isn't starting
 TEST_FAST_S = (2.0, 4.0)        # a test's fast status frames begin this long before its samples, and end this long after
 JUDGED_MIN_S = 10.0             # enabled this long: the link, the CPU and the bus are judged on that time alone (629)
+LATE_ENABLED_S = 0.5            # enabled within this long before an overrun is told: the loop was driving (634)
 OVERRUN_RATE_MIN_S = 60.0       # the robot code heard this long before overruns are given as so many a minute
 RIO_VOLTS = 1.0                 # with no roboRIO the battery reads 0
 _PROGRAM_START = "Robot program starting"
@@ -1876,6 +1877,11 @@ def summary(log, events=(), name="", tests=None):
     late = [t for t, text in events if text and _OVERRUN.match(text)]
     own_events = [(t, text) for t, text in events if not any(a <= t <= b for a, b in ours)]      # decision 632
     own_late = sum(1 for _, text in own_events if text and _OVERRUN.match(text))
+    # Decision 634: a loop that runs late while disabled moves nothing.
+    near = int(round(LATE_ENABLED_S / PERIOD))
+    on_events = [(t, text) for t, text in own_events
+                 if any(log["enabled"][max(0, int(t / PERIOD) - near):max(0, int(t / PERIOD) + 1)])]
+    on_late = sum(1 for _, text in on_events if text and _OVERRUN.match(text)) if driving else None
     trip = [log["trip_ms"][i] for i in judged]
     loss = [log["loss"][i] for i in judged]
     brown, off = brownouts(log)
@@ -1909,7 +1915,8 @@ def summary(log, events=(), name="", tests=None):
             "can_typical_pct": round(100 * _pct([log["can"][i] for i in judged], 0.5), 1) if on else None,
             "judged": "enabled" if driving else "all", "tests_out": len(ours),
             "overruns": own_late, "overruns_in_tests": len(late) - own_late, "alone_s": round(len(alone) * PERIOD, 1),
-            "overrun_steps": _overrun_steps(own_events), "radio_fw": _radio_fw(events),
+            "overruns_enabled": on_late, "judged_s": round(len(judged) * PERIOD, 1),
+            "overrun_steps": _overrun_steps(on_events if on_late else own_events), "radio_fw": _radio_fw(events),
             "stall_clues": clues,
             "rio": _storage(events), "team": _team(events), "told": told,
             "while_enabled": _while_enabled(log, on), "laptop": _laptop(events),
@@ -2548,14 +2555,21 @@ def checks(s):
                           "Slow the status frames the code never reads (REVLib's signals settings), and check "
                           "the bus for a bad joint that makes devices resend." if busy else "Room to spare on the CAN bus."))
     if s.get("overruns") is not None and (s["overruns"] or s.get("heard_s")):    # no code ran: nothing to keep (486)
-        n = s["overruns"]
+        # Decision 634: with enough driving to judge, the loops that ran late in it are what counts.
+        on = s.get("overruns_enabled")
+        n = s["overruns"] if on is None else on
         # Decision 488: a count means little without how long the code ran, and Sloth Tune's own library
         # may have said the time was its own.
-        ran = s.get("alone_s", s.get("heard_s")) or 0
+        ran = (s.get("alone_s", s.get("heard_s")) if on is None else s.get("judged_s")) or 0
         rate = 60.0 * n / ran if ran >= OVERRUN_RATE_MIN_S else 0.0
         tests = s.get("overruns_in_tests") or 0         # decision 632: a test's own work is not the robot code's
         aside = (f" {tests} more came during Sloth Tune's own tests and {'is' if tests == 1 else 'are'} not counted: that does not "
                  "happen in a match.") if tests else ""
+        still = s["overruns"] - n
+        if still:
+            aside = (f" {still} {'more ' if n else ''}came while disabled, when nothing moves: starting up and reading a camera or an auto "
+                     "often do that.") + aside
+        driving = " while enabled" if on is not None else ""
         per = f" ({rate:.0f} a minute)" if rate >= 10 else f" ({rate:.1f} a minute)" if rate >= 0.1 else ""
         lib = (s.get("told") or {}).get("library_loop")
         ours = (f"Sloth Tune's own library said it took {lib['ms']:g} ms of each loop in this session (its own line "
@@ -2568,11 +2582,12 @@ def checks(s):
             "Look for work that blocks the loop: a print or log line every loop, a camera or file read, or setting up a "
             "motor or an auto while enabled.")
         out.append(_check("dslog-overrun", "warn" if n else "ok",
-                          f"The robot code overran its 20 ms loop {n} time{'s' if n != 1 else ''}{per}" if n
-                          else "The robot code kept its 20 ms loop",
+                          f"The robot code overran its 20 ms loop {n} time{'s' if n != 1 else ''}{driving}{per}" if n
+                          else f"The robot code kept its 20 ms loop{driving}",
                           "A loop that runs late sends the motors their commands late: the robot hesitates, then "
                           f"catches up. {ours}{look}{aside}" if n
-                          else ("No other loop overrun messages in the Driver Station's log." + aside if tests
+                          else (f"No {'loop overrun messages from then' if on is not None else 'other loop overrun messages'} in the "
+                                "Driver Station's log." + aside if tests or still
                                 else "No loop overrun messages in the Driver Station's log.")))
     froze = [x for x in s.get("stalls") or [] if x["while_enabled"] and not x.get("test")]
     own = test_stall_words(s.get("stalls"))

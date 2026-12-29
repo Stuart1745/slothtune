@@ -23,7 +23,7 @@ class Overruns(unittest.TestCase):
 
     def test_only_a_tests_own_is_a_loop_that_kept_its_time(self):
         s, c = check([103])
-        self.assertEqual((c["level"], c["title"]), ("ok", "The robot code kept its 20 ms loop"))
+        self.assertEqual((c["level"], c["title"]), ("ok", "The robot code kept its 20 ms loop while enabled"))
         self.assertIn("1 more came during Sloth Tune's own tests and is not counted", c["why"])
 
     def test_the_rate_is_over_the_time_outside_the_tests(self):
