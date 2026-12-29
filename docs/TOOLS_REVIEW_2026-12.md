@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 620)
+## Through the night (2026-12-26 to 27, decisions 475 to 621)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1438,6 +1438,11 @@ Looked at and left alone, so nobody chases them again:
   put back, which undoes the jump. It takes both signs, the fall to zero and the controller saying it restarted, so the place is wrong for
   about a third of a second. If it doesn't take, the Driver Station is told. This one acts in matches too. Needs a deploy; never tried on a real robot.
   Recommendation: keep, after the robot-day check.
+- **621. A gyro that lost power for a moment is said.** Both robots read a Canandgyro, and nothing noticed when it restarted: field-relative driving
+  and the autos would just point the wrong way. It calibrates by itself only when it powers on, so that is the sign. The Driver Station now says
+  to zero it, After the match lists it, and Troubleshoot asks about it for a wrong forward, a wrong auto and a bad gyro. The heading is not put
+  back: Redux's pages don't say what it reads after a restart, or what calibrating on a moving robot does to it. The robot-day check answers
+  the first. Needs a deploy. Recommendation: keep.
 
 ## When the robots are back, in order
 

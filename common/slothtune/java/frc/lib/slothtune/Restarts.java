@@ -3,7 +3,7 @@ package frc.lib.slothtune;
 import java.util.List;
 
 /**
- * Decisions 616 to 618 and 620: what a motor controller loses when its power blinks (a loose lead, a breaker)
+ * Decisions 616 to 618, 620 and 621: what a motor controller, or the gyro, loses when its power blinks (a loose lead, a breaker)
  * while the robot code keeps running, put back or said. It starts again with what is saved in it:
  *
  * <ul>
@@ -16,6 +16,9 @@ import java.util.List;
  *   <li>the gains sent to it since the code started were never saved in it: they are sent again,
  *       never on a match field or during a test.
  * </ul>
+ *
+ * <p>The gyro's heading isn't put back: nobody has seen yet what it reads after a restart, or how well it
+ * calibrates on a moving robot. It is said, with what it read before and after.
  *
  * <p>The motor guard sees the restart (the controller's own reset flag) and counts it.
  */
@@ -59,6 +62,17 @@ final class Restarts {
   private final double[] putBackAtS;
   private final int[] putBackTries;
   private double startS = Double.NaN;
+  /** The gyro is looked at this often, and its headings before a restart are from one to two of these ago. */
+  private static final double GYRO_LOOK_S = 0.1;
+  private static final double GYRO_BEFORE_S = 0.5;
+  private double gyroLookS = Double.NEGATIVE_INFINITY;
+  /** Ready once since the code started: before that, calibrating is only the robot switching on. */
+  private boolean gyroWasReady;
+  private int gyroReadyLooks;
+  private int gyroStartLooks;
+  private double headingShiftS = Double.NEGATIVE_INFINITY;
+  private double headingNewDeg = Double.NaN;
+  private double headingOldDeg = Double.NaN;
   private double gainsAtS = Double.NaN;
   private int gainTries;
 
@@ -129,6 +143,7 @@ final class Restarts {
         seed(m, now);
       }
     }
+    gyro(now);
     if (now >= gainsAtS && blocked == null) {
       sendGains(now);
     }
@@ -231,6 +246,38 @@ final class Restarts {
       }
       putBackTries[m]++;
       putBackAtS[m] = now + SEED_WAIT_S;
+    }
+  }
+
+  /** Decision 621: a gyro that restarted, said once as it happens and once when it is ready again. */
+  private void gyro(double now) {
+    if (now < gyroLookS) {
+      return;
+    }
+    gyroLookS = now + GYRO_LOOK_S;
+    if (io.gyroStarting()) {
+      // Two looks in a row: its two flags can change between one reading and the next.
+      if (++gyroStartLooks == 2 && gyroWasReady) {
+        guard.alert(now, "The gyro lost power for a moment and restarted: the robot's heading may be wrong. Face the robot"
+            + " straight away from your driver station and zero the gyro. After the match, check its power and CAN wires.");
+      }
+      return;
+    }
+    if (gyroStartLooks >= 2 && gyroWasReady) {
+      guard.log(now, String.format("The gyro is ready again after its restart: its heading read %.0f degrees just before and"
+          + " %.0f now.", headingOldDeg, io.headingDeg()));
+      headingShiftS = Double.NEGATIVE_INFINITY;
+    }
+    gyroStartLooks = 0;
+    if (!gyroWasReady) {
+      gyroReadyLooks = io.gyroStatus().connected() ? gyroReadyLooks + 1 : 0;
+      gyroWasReady = gyroReadyLooks >= 10;
+    }
+    if (now - headingShiftS >= GYRO_BEFORE_S) {
+      // The heading can fall before the gyro says why, so the one kept is at least this old.
+      headingOldDeg = headingShiftS == Double.NEGATIVE_INFINITY ? io.headingDeg() : headingNewDeg;
+      headingNewDeg = io.headingDeg();
+      headingShiftS = now;
     }
   }
 

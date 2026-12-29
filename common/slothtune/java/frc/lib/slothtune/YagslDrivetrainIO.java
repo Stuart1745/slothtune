@@ -390,6 +390,18 @@ public final class YagslDrivetrainIO implements DrivetrainIO {
     return new GyroStatus(imu == null ? "unknown" : imu.getClass().getSimpleName(), true, false, "");
   }
 
+  @Override
+  public boolean gyroStarting() {
+    if (sim) {
+      return false;
+    }
+    Object imu = drive.getGyro().getIMU();
+    if (imu instanceof Canandgyro c) {
+      return !c.isCalibrating() && c.getActiveFaults().calibrating();
+    }
+    return imu instanceof AHRS navx && navx.isConnected() && navx.isCalibrating();
+  }
+
   /** A Canandgyro's faults in words, the same words the laptop's status lights match. */
   private static List<String> faultWords(CanandgyroFaults f, boolean sticky) {
     List<String> out = new ArrayList<>();

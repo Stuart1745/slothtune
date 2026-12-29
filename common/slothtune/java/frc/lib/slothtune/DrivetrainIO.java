@@ -170,6 +170,14 @@ public interface DrivetrainIO {
   /** The gyro's health. Motion tests wait for a calibrating gyro and stop if it drops out. */
   GyroStatus gyroStatus();
 
+  /**
+   * The gyro is calibrating and no code asked it to: it has just powered on (decision 621). Cheap enough to
+   * ask ten times a second.
+   */
+  default boolean gyroStarting() {
+    return false;
+  }
+
   /** Odometry pose, {@code {x m, y m, heading deg}}. */
   double[] pose();
 

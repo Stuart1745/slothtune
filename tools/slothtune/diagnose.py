@@ -92,6 +92,15 @@ def _powered(who, q, if_no, fix, tier):
                  tier=tier, short="Controller kept its power")
 
 
+def _gyro_powered():
+    """Decision 621: a gyro that lost power for a moment, as the robot library said in the last logs."""
+    return check("Did the gyro keep its power the whole time?",
+                 "Network check: it reads the last log for a gyro that restarted. After the match lists it too.", DISABLED,
+                 "It started and calibrated again in the middle of the run, so its heading can start over.",
+                 "Zero the gyro with the robot facing straight away from the driver station. Then, robot off: tug its power and "
+                 "CAN wires at both ends.", NETCHECK, None, SEE_FEED, tier=1, short="Gyro kept its power")
+
+
 # Where to look, on FIRST's drawing of the control system (web/frcmap.js: a view, parts to outline).
 def _spot(part, label):
     return {"part": part, "state": "here", "label": label}
@@ -375,6 +384,7 @@ SYMPTOMS = [
                   "Forward is wherever the robot faced when the heading was zeroed.",
                   "Face the robot away from the driver station and press the zero-gyro button "
                   "(Peashooter: Y).", None, tier=1, short="Zeroed facing away"),
+            _gyro_powered(),
             check("Turning the robot counter-clockwise by hand, does the heading go UP?",
                   "Robot disabled, on the floor, push it round by hand, watch the heading.",
                   DISABLED,
@@ -781,6 +791,7 @@ SYMPTOMS = [
                      "Robot off: tug that controller's power wires at both ends and tighten its PDH port. The next enable starts from "
                      "the right place once the auto sets its starting pose. Deploy a Sloth Tune library from 2026-12-29 or later: "
                      "it puts the place back by itself.", 1),
+            _gyro_powered(),
             check("Does odometry go the right way (robot forward = pose x up)?",
                   "'Goes the wrong way for the stick': stick forward, pose x up.", FIELD,
                   "Odometry runs backwards, so every path is mirrored.",
@@ -1914,6 +1925,7 @@ SYMPTOMS = [
                   "Not powered, not seated, still calibrating, or faulted.",
                   "Robot off: reseat the navX on the MXP port. Then power on with the robot still.",
                   None, {"monitor": ["gyro_problem"]}, tier=1, short="Gyro connected and ready"),
+            _gyro_powered(),
             check("Was the robot still and flat for the first seconds after power-on, until the navX's "
                   "CAL light went off?",
                   "About a second on a navX2, up to about 15 s on an older navX.", DISABLED,
@@ -2197,6 +2209,9 @@ MORE_EVIDENCE = {
     ("cuts_out", "CAN plugs latched"): {"net": ["dslog-can-gone"]},
     ("hit_wall", "CAN plugs latched"): {"net": ["dslog-can-gone"]},
     ("gyro", "Gyro connected and ready"): {"net": ["dslog-gyro-config"]},
+    ("gyro", "Gyro kept its power"): {"net": ["dslog-gyro-reboot"]},                    # decision 621
+    ("field_relative_wrong", "Gyro kept its power"): {"net": ["dslog-gyro-reboot"]},
+    ("auto_inaccurate", "Gyro kept its power"): {"net": ["dslog-gyro-reboot"]},
     ("camera", "PhotonVision page opens"): {"net": ["dslog-camera-gone"]},
     ("camera", "Camera name matches the code"): {"net": ["dslog-camera-name"]},
     ("camera", "PhotonVision matches PhotonLib"): {"net": ["dslog-camera-version"]},
@@ -2250,7 +2265,7 @@ MORE_EVIDENCE[("wont_enable", "Not E-stopped")] = {"live": ["live-estop"]}
 # answer the same checks. Not a crash, the rails or the Driver Station falling behind: a match log has
 # none of those (dslog.CONSOLE_TOLD).
 ROBOTLOG_TOLD = ("joystick", "spark-config", "spark-kind", "spark-quiet", "can-gone", "gyro-config", "camera-gone",
-                 "camera-name", "camera-version", "library-loop", "late-loops", "rebooted")
+                 "camera-name", "camera-version", "library-loop", "late-loops", "rebooted", "gyro-reboot")
 # Decision 478: the match log has that count itself (logsummary.comms_disables), not from its console.
 ROBOTLOG_OWN = ("comms-timeout",)
 for (_sid, _short), _more in MORE_EVIDENCE.items():

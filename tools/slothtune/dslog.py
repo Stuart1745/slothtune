@@ -787,6 +787,7 @@ _CAN_GONE = re.compile(r"\[motors\] ([^\[\]:.]{1,40}?) dropped off the CAN bus")
 # Decision 496: the same check saying it is heard again. Every library that says the one says the other.
 _CAN_BACK = re.compile(r"\[motors\] ([^\[\]:.]{1,40}?) is back on the CAN bus")
 # Decision 490: the same check saying a controller restarted because its power dropped out (MotorGuard.java).
+_GYRO_REBOOT = "[motors] The gyro lost power for a moment and restarted"      # decision 621
 _REBOOTED = re.compile(r"\[motors\] ([^\[\]:.]{1,40}?) rebooted: it lost power")
 REBOOT_NEAR_S = 5.0             # a reboot this soon before controllers dropped off the bus is the same trouble
 # Decision 492: a library from before 2026-12-27 read the reset flag from a fault report that had already timed
@@ -866,7 +867,7 @@ def _told(events):
     (within :data:`REBOOT_DOUBT_S`: not a reboot, decision 492). ``rebooted`` ``[{"name", "times", "at_s",
     "then_gone_s"}]`` (decision 490): the same check saying a controller restarted because it lost power, when it
     first said so, and how long after it another controller dropped off the bus (only when one did within
-    :data:`REBOOT_NEAR_S`); never one said as the controller itself dropped. ``gyro_config`` ``[{"id", "settings"}]``. ``camera`` ``[{"kind", "name", "times", "span_s"}]``:
+    :data:`REBOOT_NEAR_S`); never one said as the controller itself dropped. ``gyro_config`` ``[{"id", "settings"}]``. ``gyro_reboot`` ``{"times", "at_s"}`` (decision 621). ``camera`` ``[{"kind", "name", "times", "span_s"}]``:
     PhotonLib's "none" (no camera computer), "name", "started", "clock" or "version" (with ``lib`` and
     ``coprocessor``). ``rails`` ``{"5V": 2}``: the roboRIO's own rails that faulted. ``timeouts`` ``[{"at_s", "n"}]`` (decision
     478): each time the roboRIO's count of communication timeouts went up, and by how many;
@@ -889,7 +890,7 @@ def _told(events):
     joy, slow, kinds, cfg, gone, gyro, cams, rails = {}, set(), {}, {}, {}, {}, {}, {}
     timeouts, counted, estops, quiet = [], None, [], {}
     loops, loop_said, began, late = [], {}, None, []
-    reboots, gone_at, back_at = {}, {}, {}
+    reboots, gone_at, back_at, gyro_at = {}, {}, {}, []
     for t, text in events:
         if not text:
             continue
@@ -937,6 +938,8 @@ def _told(events):
             back_at.setdefault(name.strip(), []).append(t)
         for name in _REBOOTED.findall(text):
             reboots.setdefault(name.strip(), []).append(t)
+        if _GYRO_REBOOT in text and (not gyro_at or t - gyro_at[-1] > LIBRARY_SAME_S):
+            gyro_at.append(t)
         for n, cid in _GYRO_SET.findall(text):
             gyro[int(cid)] = max(gyro.get(int(cid), 0), int(n))
         for kind, pat in _CAMERA:
@@ -1023,6 +1026,8 @@ def _told(events):
             real.append(d)
         if real:
             out["rebooted"] = real
+    if gyro_at:
+        out["gyro_reboot"] = {"times": len(gyro_at), "at_s": round(gyro_at[0], 1)}
     if gyro:
         out["gyro_config"] = [{"id": i, "settings": gyro[i]} for i in sorted(gyro)]
     if cams:
@@ -1099,7 +1104,7 @@ def _estops_seen(told, log):
 # Decision 477: what a robot's own match log can hold of that. Not a crash: the log stops before those
 # words are written. Not the rails or falling behind: those are the Driver Station's own lines.
 CONSOLE_TOLD = ("joystick", "spark_kind", "spark_config", "spark_quiet", "can_gone", "gyro_config", "camera",
-                "library_loop", "late_loops", "rebooted")
+                "library_loop", "late_loops", "rebooted", "gyro_reboot")
 
 
 def told_from_console(lines):
@@ -1452,6 +1457,16 @@ def told_findings(told, where="In the last session"):
             [{"sub": f"CAN ID {x['id']}", "count": 1,
               "text": f"Redux's library: {x['settings']} settings could not be applied to the Canandgyro, CAN ID {x['id']}."}
              for x in gyro])
+    gone = told.get("gyro_reboot")
+    if gone:
+        add("gyro_reboot", "dslog-gyro-reboot", "warn",
+            "The gyro restarted: it lost power for a moment",
+            f"{where}, Sloth Tune's library on the robot said so, {_n_times(gone['times'])}: the gyro was ready, then began to "
+            "calibrate by itself, as it does when it powers on. Its heading can start over, and it calibrated on a robot that may "
+            "have been moving: field-relative driving and the autos point the wrong way until the gyro is zeroed. Robot off: tug "
+            "its power and CAN wires at both ends.",
+            [{"sub": None, "count": gone["times"], "text": "Sloth Tune's library on the robot: the gyro lost power for a moment and "
+                                                           "restarted."}])
     lib = told.get("library_loop")
     if lib:
         add("library_loop", "dslog-library-loop", "warn",

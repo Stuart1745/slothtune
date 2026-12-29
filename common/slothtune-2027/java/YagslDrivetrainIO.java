@@ -486,6 +486,18 @@ public final class YagslDrivetrainIO implements DrivetrainIO {
     return new GyroStatus(imu == null ? "unknown" : imu.getClass().getSimpleName(), true, false, "");
   }
 
+  @Override
+  public boolean gyroStarting() {
+    if (sim) {
+      return false;
+    }
+    Object imu = gyro();
+    if (imu instanceof Canandgyro c) {
+      return !c.isCalibrating() && c.getActiveFaults().calibrating();
+    }
+    return imu instanceof Navx navx && navx.isConnected() && navx.getRotation3d().isEmpty();
+  }
+
   private static List<String> faultWords(CanandgyroFaults f, boolean sticky) {
     List<String> out = new ArrayList<>();
     if (sticky && f.powerCycle()) out.add("restarted");

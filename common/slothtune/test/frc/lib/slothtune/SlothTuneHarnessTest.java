@@ -673,6 +673,36 @@ class SlothTuneHarnessTest {
   }
 
   @Test
+  void aGyroThatRestartsIsSaidWithItsHeadingBeforeAndAfter() {
+    // Decision 621. Switching the robot on is no restart.
+    ds.enabled = false;
+    io.gyroStarting = true;
+    loop(30);
+    io.gyroStarting = false;
+    loop(100);
+    assertTrue(tune.motors().events().stream().noneMatch(e -> e.contains("gyro")), tune.motors().events().toString());
+
+    io.heading = 143;
+    loop(100);
+    io.gyroStarting = true;   // for one look only: its two flags changing
+    loop(4);
+    io.gyroStarting = false;
+    loop(20);
+    assertTrue(tune.motors().events().stream().noneMatch(e -> e.contains("gyro")), tune.motors().events().toString());
+
+    io.heading = 2;           // it falls a moment before the gyro says why
+    loop(4);
+    io.gyroStarting = true;
+    loop(100);
+    assertEquals(1, tune.motors().events().stream()
+        .filter(e -> e.contains("The gyro lost power for a moment and restarted")).count(), "once");
+    io.gyroStarting = false;
+    loop(10);
+    assertTrue(tune.motors().events().stream().anyMatch(e -> e.contains("read 143 degrees just before and 2 now")),
+        tune.motors().events().toString());
+  }
+
+  @Test
   void gainsBeingTriedAreSentAgainAfterARestartButNeverOnAMatchField() {
     loop(1);
     nt.getDoubleTopic(SlothTuneTopics.GAINS + "Steer/kP").publish().set(0.02);

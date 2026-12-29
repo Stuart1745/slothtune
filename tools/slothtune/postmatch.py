@@ -769,7 +769,7 @@ def ds_only(team=None, newest=NEWEST, summaries=None, noun="session", wiring_map
 # said dropped off the bus is the match log's own dropout. A missing controller button is left out: it
 # is how the Driver Station was set up that day, not something to repair on the robot.
 TOLD_KINDS = {"crash": "code_crash", "can_gone": "dropout", "spark_config": "spark_config", "spark_quiet": "spark_quiet",
-              "spark_kind": "spark_kind", "gyro_config": "gyro_config", "camera_gone": "camera_gone",
+              "spark_kind": "spark_kind", "gyro_config": "gyro_config", "gyro_reboot": "gyro_reboot", "camera_gone": "camera_gone",
               "camera_name": "camera_name", "camera_version": "camera_version", "rio_rail": "rio_rail",
               "ds_slow": "ds_laptop", "comms_timeout": "comms_stop", "estop": "estop",
               "library_loop": "library_loop", "late_loops": "late_loops", "rebooted": "reboot"}
@@ -1258,6 +1258,18 @@ CATALOG = {
             _c("less common", "Two controllers have each other's CAN IDs", "The REV Hardware Client: each "
                "controller's ID against the code.", "Set the IDs to match the code.")],
         "learn": ["can_bus"]},
+    "gyro_reboot": {
+        "title": "The gyro lost power and restarted", "level": "bad",
+        "what": "The gyro's power was cut for an instant, so it started and calibrated again in the middle of the run. The robot's "
+                "heading can start over: field-relative driving and the autos point the wrong way until the gyro is zeroed.",
+        "causes": [
+            _c("common", "A loose power wire at the gyro or where its power comes from", "With the robot off, tug its red and "
+               "black wires at both ends.", "Re-strip and re-seat the wire until it can't be pulled out."),
+            _c("less common", "What feeds it lost power too: a breaker, a fuse, or a dip in the battery's voltage", "Whether "
+               "anything else on the same feed restarted at that moment, and the lowest battery voltage.",
+               "Feed the gyro from its own PDH port."),
+            _c("rare", "The gyro itself", "It happens again with new wires.", "Swap the gyro.")],
+        "learn": ["can_bus"]},
     "gyro_config": {
         "title": "The gyro didn't take its settings", "title_sub": "The Canandgyro ({sub}) didn't take its settings",
         "level": "warn",
@@ -1442,6 +1454,7 @@ LINKS = {
     "ds_drop": ("comms_drops", "Radio power, Ethernet tight"), "radio_lost": ("comms_drops", "Radio power, Ethernet tight"),
     "damage": ("hit_wall", None), "code_crash": ("no_robot_code", "Robot code running"),
     "no_code": ("no_robot_code", "Robot code running"), "estop": ("wont_enable", "Not E-stopped"),
+    "gyro_reboot": ("gyro", "Gyro kept its power"),
     "gyro_config": ("gyro", "Gyro connected and ready"), "camera_gone": ("camera", "PhotonVision page opens"),
     "camera_name": ("camera", "Camera name matches the code"), "camera_version": ("camera", "PhotonVision matches PhotonLib"),
     "path_end": ("auto_inaccurate", "It followed the path"), "set_down": ("auto_inaccurate", "Set down where the auto starts"),

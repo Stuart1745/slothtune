@@ -37,6 +37,8 @@ final class FakeDrivetrain implements DrivetrainIO {
   boolean throwsOnFeedforward;
   boolean gyroConnected = true;
   boolean gyroCalibrating = false;
+  /** Calibrating with nobody asking: it has just powered on. */
+  boolean gyroStarting;
   final List<String> applied = new ArrayList<>();
   /** Steering motors as the motor guard sees them: NEO 550s at 20 A. Drive motors are not watched. */
   final FakeMotorChannel[] steerMotors = {
@@ -278,6 +280,11 @@ final class FakeDrivetrain implements DrivetrainIO {
   @Override
   public Optional<double[]> accelMps2() {
     return Optional.of(new double[] {0, 0, 0});
+  }
+
+  @Override
+  public boolean gyroStarting() {
+    return gyroStarting;
   }
 
   @Override
